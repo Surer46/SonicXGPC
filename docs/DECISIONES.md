@@ -26,8 +26,8 @@ correcciones de Zuy ya aplicadas en el texto. Los ejecutores no implementan nada
 ### 1. Alineación de personajes
 
 - **Sonic & Tails (nuevo modo principal `+`):** el jugador controla a Sonic; Tails va controlado por IA estilo *Sonic 3*.
-  La IA repite los inputs de Sonic con un **retraso fijo de 16 frames** (búfer circular; constante en
-  `physics_constants.gd`) y usa `RESPAWN_FLY` para volver a entrar a pantalla volando cuando se queda atrás.
+  La IA lee del búfer circular **los inputs y la posición de Sonic de 16 frames antes** (retraso fijo; constante en
+  `physics_constants.gd`), como en *Sonic 3*: usa esos inputs y se dirige hacia esa posición. Además usa `RESPAWN_FLY` para volver a entrar a pantalla volando cuando se queda atrás.
   Si un **segundo jugador** toma el control de Tails, se habilita el vuelo asistido `CARRY`; con la IA, `CARRY` no existe.
 - **Sonic / Tails / Knuckles (campañas individuales):** se mantienen como campañas independientes idénticas al original.
   Knuckles conserva su historia de Sonic XG sin cambios y su fuerza de salto en `6`.

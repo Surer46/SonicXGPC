@@ -106,13 +106,13 @@ Valores en píxeles por frame a 60 fps. Verificar cada uno contra la Sonic Physi
 
 ### Fase 3b — Modo Sonic & Tails
 Va después de la Fase 3 y no renumera las demás. Diseño completo en `docs/DECISIONES.md` (propuesta 2). **No se empieza hasta que Zuy pase esa propuesta a "Decidida".**
-- Tails como segunda instancia de la escena del jugador (reglas 6c–6e de `AGENTS.md`), con una fuente de entrada de IA estilo *Sonic 3*: repite los inputs de Sonic con un retraso fijo de 16 frames (constante en `physics_constants.gd`) y vuelve a entrar con `RESPAWN_FLY` cuando se queda atrás.
+- Tails como segunda instancia de la escena del jugador (reglas 6c–6e de `AGENTS.md`), con una fuente de entrada de IA estilo *Sonic 3*: lee de un búfer circular **los inputs y la posición de Sonic de 16 frames antes** (retraso fijo, constante en `physics_constants.gd`), como en *Sonic 3*: usa esos inputs y se dirige hacia esa posición. Vuelve a entrar con `RESPAWN_FLY` cuando se queda atrás.
 - `duo_activo` se deriva de la zona y el acto actuales: activo en las zonas 1–12 y desactivado en Furious Finale. No depende de eventos ni de la transformación a Super Sonic.
 - Estados de la IA: `CUTSCENE_LOCKED` y `DISABLED` (con `RESPAWN_FLY` bloqueado). La separación se dispara con el evento de fin de Sunken Star Acto 2; se implementa cuando esa zona se porte en la Fase 5, pero los estados y la prueba existen desde esta fase.
 - `CARRY` solo con un segundo jugador controlando a Tails; nunca con la IA. Opcional en esta fase.
 - **Aceptación:**
   - Final Fall Acto 1 se completa en modo dúo con una repetición automática, y la repetición es determinista (mismas posiciones de Sonic y Tails en cada corrida).
-  - Prueba: los inputs que recibe Tails son exactamente los de Sonic 16 frames antes.
+  - Prueba: en cada frame `t` (desde `t = 16`), lo que lee la IA de Tails del búfer coincide exactamente con lo que hizo Sonic en `t − 16`: **los inputs** y **la posición** (en subpíxeles). Se compara lo que la IA lee, no la posición final de Tails, que depende de su propia física.
   - Prueba: `duo_activo` da el valor correcto para cada zona y acto al empezar, morir, perder todas las vidas y cargar partida.
   - Prueba: activar la transformación a Super Sonic no cambia el estado de la IA de Tails.
   - Las campañas individuales de Sonic, Tails y Knuckles siguen igual que antes (sus pruebas pasan sin cambios).
