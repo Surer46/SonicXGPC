@@ -42,6 +42,7 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 6e. La cámara sigue a un **`target` asignable** (cualquier nodo), no a "el jugador" fijo.
 7. Todas las constantes de física viven en **un solo archivo** (`port/engine/physics_constants.gd`). Ningún valor numérico de física hardcodeado en otro lugar.
 8. Física a **60 ticks fijos**, cálculos en subpíxeles (1/256 de píxel) para reproducir el redondeo original.
+8b. **Godot 4.7.2 estable (edición estándar) es la versión fija del proyecto**, instalada en `C:\Godot\4.7.2` y fijada en winget (`winget pin`). Cambiar de versión es una decisión de Zuy (`docs/DECISIONES.md`) y solo se hace con la suite completa en verde antes y después del cambio, porque una versión nueva puede alterar el redondeo o el orden de procesos y romper los replays.
 9. Las pruebas corren **headless** (`godot --headless`). No abrir ventanas durante corridas automáticas.
 10. Los pasos que requieren GUI de Windows (editor de Fusion, descompiladores con interfaz) se hacen en **un solo worktree a la vez** y se documentan en `docs/`.
 11. Si una tarea requiere decisión de diseño (ej. altura de salto final), se detiene y se deja registrada en `docs/DECISIONES.md` para Zuy.
