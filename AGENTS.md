@@ -37,6 +37,9 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 5. **Nada se fusiona a `main` si alguna prueba falla.** El orquestador corre la suite completa antes de cada merge.
 6. Física **propia con sensores**, siguiendo la Sonic Physics Guide. **Prohibido** usar `CharacterBody2D` o la física integrada de Godot para el jugador.
 6b. El terreno usa **tablas de altura, ancho y ángulo por tile** (ver `docs/PLAN.md`, sección 3.1), generadas desde las máscaras de píxeles de Fusion. Nada de polígonos genéricos para el terreno.
+6c. El jugador es una **escena instanciable** (`.tscn`), sin singleton ni autoload: tiene que poder haber más de un jugador en el nivel a la vez.
+6d. El jugador **no lee el teclado ni la pantalla táctil directamente**. Su entrada viene de una **fuente intercambiable** (jugador humano, IA o replay) que se le asigna al instanciarlo y se puede cambiar en tiempo de ejecución, sin tocar la física.
+6e. La cámara sigue a un **`target` asignable** (cualquier nodo), no a "el jugador" fijo.
 7. Todas las constantes de física viven en **un solo archivo** (`port/engine/physics_constants.gd`). Ningún valor numérico de física hardcodeado en otro lugar.
 8. Física a **60 ticks fijos**, cálculos en subpíxeles (1/256 de píxel) para reproducir el redondeo original.
 9. Las pruebas corren **headless** (`godot --headless`). No abrir ventanas durante corridas automáticas.

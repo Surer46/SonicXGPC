@@ -30,8 +30,38 @@ El `.rar` contiene un solo archivo: el ejecutable independiente de Fusion, con l
 
 Fecha de modificación dentro del `.rar`: 2023-07-03.
 
-Todo `original/` está marcado como solo lectura (`attrib +R /S /D`). Ojo: en Windows ese atributo protege los archivos,
-pero no impide crear archivos nuevos dentro de las carpetas.
+## Protección de `original/`
+
+Dos capas, aplicadas el 2026-12-04:
+
+1. **Atributo de solo lectura** en todos los archivos y carpetas (`attrib +R /S /D`). Protege los archivos, pero por sí
+   solo no impide crear archivos nuevos dentro de las carpetas.
+2. **Regla de denegación (ACL)** en `original/` para el usuario `SHIVER\hiver`, heredada a subcarpetas y archivos
+   (`ContainerInherit, ObjectInherit`). Niega: escribir datos, crear archivos y carpetas, escribir atributos y
+   atributos extendidos, borrar y borrar contenido. La lectura sigue permitida.
+
+Comprobado el 2026-12-04: crear un archivo (en `original/` y en una subcarpeta), crear una carpeta, escribir, renombrar,
+quitar el atributo de solo lectura y borrar fallan con acceso denegado. Leer funciona y los SHA-256 siguen coincidiendo.
+
+> **Por qué no `icacls /deny ...:(W,D,DC)`:** `icacls` agrega `Synchronize` a toda regla de denegación, y negar
+> `Synchronize` bloquea también la **lectura** (abrir un archivo lo pide). Por eso la regla se aplicó con `Set-Acl`:
+>
+> ```powershell
+> $o = "C:\ProyectosNE\SXGPC\original"; $u = "$env:USERDOMAIN\$env:USERNAME"
+> $acl = Get-Acl $o
+> $rights = [Security.AccessControl.FileSystemRights]'WriteData,AppendData,WriteExtendedAttributes,WriteAttributes,Delete,DeleteSubdirectoriesAndFiles'
+> $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($u, $rights, 'ContainerInherit,ObjectInherit', 'None', 'Deny')))
+> Set-Acl -Path $o -AclObject $acl
+> ```
+
+**Para revertir** (por ejemplo, si hay que reemplazar la descarga), en PowerShell:
+
+```powershell
+icacls "C:\ProyectosNE\SXGPC\original" /remove:d "$env:USERDOMAIN\$env:USERNAME"
+```
+
+Eso quita solo la regla de denegación. Para quitar también el atributo de solo lectura:
+`attrib -R "C:\ProyectosNE\SXGPC\original\*" /S /D`. Al terminar, volver a aplicar ambas capas.
 
 ## Versión del juego
 
