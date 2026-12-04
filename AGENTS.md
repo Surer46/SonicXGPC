@@ -1,0 +1,57 @@
+# Sonic XG+ Classic — Reglas para orquestador y ejecutores
+
+Raíz del proyecto: `SXGPC/`. Nombre público: **Sonic XG+ Classic**.
+Plan completo, fases y contexto: `docs/PLAN.md`. Léelo antes de planear cualquier tarea.
+
+## Qué es este proyecto
+
+Mejora y port del fangame **Sonic XG Classic: Community's Cut** (v1.2.0, modificación de Darlex sobre Sonic XG de Sir Euan y Joseph Waters / Nitemare). El original está hecho en **Clickteam Fusion 2.5** y las 13 zonas están completas.
+
+Objetivos:
+1. Físicas fieles a Sonic 2 / Sonic 3 (el original se siente "pesado").
+2. Animaciones un poco más fluidas (cambio pequeño, no rediseño).
+3. Port a **Godot 4** con versión Android pulida al nivel de los ports oficiales de Sonic en móvil.
+4. Rellenar con tiles/sprites existentes las áreas que las nuevas físicas permitan alcanzar.
+
+Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles oficiales de Sonic 1/2 (Retro Engine).
+
+## Distribución (no negociable)
+
+- Proyecto **personal**. Solo se muestra en **videos**.
+- Ninguna versión descargable sin permiso explícito del autor de Community's Cut.
+- Siempre gratuito y sin lucro. No se publica en tiendas de apps.
+
+## Roles
+
+- **Orquestador (tú):** planea, divide tareas, asigna worktrees, audita, corre las pruebas y fusiona a `main`. No implementa features grandes por su cuenta.
+- **Ejecutor A:** motor de juego (`port/engine/`). Dueño único de `port/project.godot`.
+- **Ejecutor B:** extracción, importadores, assets y pruebas (`decompiled/` durante la extracción, `port/assets/`, `port/levels/`, `tests/`).
+- Cada ejecutor trabaja en su propio `git worktree` y rama. Ningún ejecutor edita carpetas asignadas al otro sin que el orquestador lo reasigne.
+
+## Reglas duras
+
+1. `original/` es **solo lectura**. Nunca se modifica, mueve ni borra nada ahí.
+2. `decompiled/` queda **solo lectura** una vez terminada la extracción.
+3. `original/` y `decompiled/` no van en git. Assets pesados (sprites, tiles, audio) van con **Git LFS**.
+4. `.godot/` siempre en `.gitignore`.
+5. **Nada se fusiona a `main` si alguna prueba falla.** El orquestador corre la suite completa antes de cada merge.
+6. Física **propia con sensores**, siguiendo la Sonic Physics Guide. **Prohibido** usar `CharacterBody2D` o la física integrada de Godot para el jugador.
+6b. El terreno usa **tablas de altura, ancho y ángulo por tile** (ver `docs/PLAN.md`, sección 3.1), generadas desde las máscaras de píxeles de Fusion. Nada de polígonos genéricos para el terreno.
+7. Todas las constantes de física viven en **un solo archivo** (`port/engine/physics_constants.gd`). Ningún valor numérico de física hardcodeado en otro lugar.
+8. Física a **60 ticks fijos**, cálculos en subpíxeles (1/256 de píxel) para reproducir el redondeo original.
+9. Las pruebas corren **headless** (`godot --headless`). No abrir ventanas durante corridas automáticas.
+10. Los pasos que requieren GUI de Windows (editor de Fusion, descompiladores con interfaz) se hacen en **un solo worktree a la vez** y se documentan en `docs/`.
+11. Si una tarea requiere decisión de diseño (ej. altura de salto final), se detiene y se deja registrada en `docs/DECISIONES.md` para Zuy.
+12. **Explorar antes de crear.** Antes de crear un archivo, buscar si ya existe uno con el mismo propósito y extenderlo en lugar de duplicarlo. Cada entrega de un ejecutor incluye la lista de archivos **creados** y **modificados**; el orquestador revisa duplicados antes del merge.
+13. **Este `AGENTS.md` es la única fuente de reglas.** `CLAUDE.md` solo lo importa. Prohibido crear `GEMINI.md` u otros archivos de instrucciones; cualquier cambio de reglas se hace aquí.
+
+## Cómo medir avance
+
+Por **pruebas pasando**, no por número de commits. Cada fase en `docs/PLAN.md` tiene criterios de aceptación; una fase no se cierra hasta cumplirlos todos.
+
+## Hardware de esta PC
+
+Ryzen AI 7 350 (8n/16h), 16 GB RAM compartida con la Radeon 860M, pantalla táctil 1920x1200 a 60 Hz, escalado de Windows al 125%.
+- La RAM es el recurso más justo: no dejar el editor de Godot ni Fusion abiertos durante corridas largas.
+- Revisiones visuales de pixel-perfect: a 100% de escalado o con el proyecto ignorando el DPI de Windows.
+- La pantalla táctil sirve para iterar los controles móviles antes de probar en teléfono.

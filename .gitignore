@@ -1,0 +1,30 @@
+# Godot
+.godot/
+
+# Juego original y salida del descompilador (reglas 1-3 de AGENTS.md)
+/original/
+/decompiled/
+
+# Copia del .mfa para Fusion: derivada del original, no va en git
+/fusion_mod/*
+!/fusion_mod/.gitkeep
+
+# Grabaciones antes/después: pesadas, no son fuente
+/videos/*
+!/videos/.gitkeep
+
+# Exportaciones y firmas de Android
+/export/
+*.apk
+*.aab
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Configuración local de herramientas
+.claude/settings.local.json
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
