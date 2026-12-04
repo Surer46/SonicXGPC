@@ -24,8 +24,8 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 ## Roles
 
 - **Orquestador (tú):** planea, divide tareas, asigna worktrees, audita, corre las pruebas y fusiona a `main`. No implementa features grandes por su cuenta.
-- **Ejecutor A:** motor de juego (`port/engine/`). Dueño único de `port/project.godot`.
-- **Ejecutor B:** extracción, importadores, assets y pruebas (`decompiled/` durante la extracción, `port/assets/`, `port/levels/`, `tests/`).
+- **Ejecutor A (Claude Sonnet 5.5, CLI `claude`):** motor de juego (`port/engine/`). Dueño único de `port/project.godot`.
+- **Ejecutor B (Gemini 4 Neon Medium, CLI `agy`):** extracción, importadores, assets y pruebas (`decompiled/` durante la extracción, `port/assets/`, `port/levels/`, `tests/`). Sus bloques técnicos llevan prompts cerrados (pasos, rutas y criterios de aceptación medibles); si uno falla dos veces seguidas, el orquestador propone a Zuy pasarlo al Ejecutor A.
 - Cada ejecutor trabaja en su propio `git worktree` y rama. Ningún ejecutor edita carpetas asignadas al otro sin que el orquestador lo reasigne.
 
 ## Reglas duras
