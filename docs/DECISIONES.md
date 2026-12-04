@@ -5,3 +5,87 @@ Registro de decisiones que necesitan a Zuy (regla 11 de `AGENTS.md`). Quien encu
 | # | Fecha | Tema | Opciones | Estado | Resolución |
 |---|---|---|---|---|---|
 | 1 | 2026-12-04 | Altura de salto final | 6.5 (clásico Sonic 2/3) u otro valor si abre áreas no diseñadas | Pendiente (se decide con el mapa de alcance, Fase 4) | |
+| 2 | 2026-12-04 | Modo Sonic & Tails | Ver la propuesta 2 más abajo | **Propuesta** (no es decisión cerrada) | |
+
+---
+
+## Propuesta 2 — Modo Sonic & Tails
+
+**Estado: propuesta, no decisión cerrada.** Basada en el informe de diseño `+` entregado el 2026-12-04, con las
+correcciones de Zuy ya aplicadas en el texto. Los ejecutores no implementan nada de esto hasta que pase a "Decidida".
+
+### Correcciones de Zuy (2026-12-04)
+
+1. La separación del dúo se dispara con el **evento de fin de Sunken Star Acto 2**, nunca con la transformación a Super Sonic.
+2. El modo dúo **se calcula a partir de la zona y el acto actuales** (activo en las zonas 1–12, desactivado en Furious Finale), para que funcione igual tras morir, perder todas las vidas o cargar partida.
+3. Retraso de Tails: **16 frames fijos**, como constante en `port/engine/physics_constants.gd`.
+4. `CARRY` **solo cuando un segundo jugador controla a Tails**, nunca con la IA.
+5. Knuckles **conserva su historia de Sonic XG sin cambios**.
+6. Pendiente de verificar en la Fase 1 (ver la sección "Por verificar").
+
+### 1. Alineación de personajes
+
+- **Sonic & Tails (nuevo modo principal `+`):** el jugador controla a Sonic; Tails va controlado por IA estilo *Sonic 3*.
+  La IA repite los inputs de Sonic con un **retraso fijo de 16 frames** (búfer circular; constante en
+  `physics_constants.gd`) y usa `RESPAWN_FLY` para volver a entrar a pantalla volando cuando se queda atrás.
+  Si un **segundo jugador** toma el control de Tails, se habilita el vuelo asistido `CARRY`; con la IA, `CARRY` no existe.
+- **Sonic / Tails / Knuckles (campañas individuales):** se mantienen como campañas independientes idénticas al original.
+  Knuckles conserva su historia de Sonic XG sin cambios y su fuerza de salto en `6`.
+
+### 2. Secuencia original (referencia visual del informe)
+
+En *Sonic XG Classic: Community's Cut* las campañas están separadas, pero comparten escenario y cronología en el tramo final.
+Los tiempos (`1"50`, etc.) son los del video de referencia del informe.
+
+1. **Cierre de Sunken Star Zone Act 2 (primera transformación):** Sonic llega al último tramo intacto de la Death Egg
+   (bajo el agua, con escudo de burbuja) y se transforma en Super Sonic para perseguir la nave de Eggman entre los
+   escombros submarinos.
+2. **Pérdida de la primera transformación (`1"50` – `1"51`) y ascenso breve:** Eggman escapa hacia arriba; los anillos
+   llegan a `0`, Sonic pierde la transformación en el aire, recupera su escudo de burbuja y cae sobre una plataforma
+   metálica inclinada. Desde ahí sube unos cuantos escombros en solitario (~9 s de juego) hasta mitad del acto.
+3. **Rescate a mitad del acto (`2"00` – `2"06`):** Metal Sonic intercepta a Sonic por la izquierda y dispara un rayo
+   horizontal. Tails entra volando desde arriba, sujeta a Sonic, lo deja sobre una plataforma inferior y vuelve a subir
+   hasta salir por arriba de la pantalla.
+4. **Cierre de Furious Finale Zone (Actos 1 y 2):**
+   - Sonic y Tails recorren **el mismo mapa de escombros submarinos** desde la misma plataforma metálica inclinada,
+     en tiempos distintos y con finales distintos.
+   - **Ruta de Sonic:** sigue solo hasta la superficie; entra la tarjeta de Furious Finale Act 2 con la segunda
+     transformación a Super Sonic (vuelo horizontal sobre el mar rojo, estilo *The Doomsday Zone*).
+   - **Ruta de Tails (campaña individual):** más adelante en el mismo ascenso (`2"41` – `2"46`), Metal Sonic lo embiste
+     por la espalda, le revienta el escudo, lo lanza hacia arriba mientras la plataforma se parte y lo arrastra bajo el
+     agua, lo que dispara la cuenta regresiva de ahogo.
+
+### 3. Integración del modo Sonic & Tails (cero sprites nuevos)
+
+- **Cálculo del modo dúo:** `duo_activo` no se guarda como estado que cambia con eventos; se **deriva de la zona y el
+  acto actuales** cada vez que se carga un acto: activo en las zonas 1–12 (orden del juego, ver `docs/ZONAS.md`),
+  desactivado en Furious Finale (zona 13). Así da el mismo resultado al empezar, morir, perder todas las vidas o
+  cargar partida.
+- **Separación:** la dispara el **evento de fin de Sunken Star Acto 2**. La transformación a Super Sonic **no** cambia
+  el estado de Tails. En el evento de fin de acto, la IA de Tails pasa a `CUTSCENE_LOCKED` (sale de pantalla con su
+  animación de nado ascendente detrás de Sonic) y después a `DISABLED`, con `RESPAWN_FLY` bloqueado.
+- **Rescate de Metal Sonic:** la cinemática original donde Tails rescata a Sonic corre intacta y sin duplicar al
+  personaje, porque en ese punto la IA ya está en `DISABLED`.
+- **Furious Finale (Actos 1 y 2):** 100 % en solitario, idéntico a la campaña estándar de Sonic (sin IA de Tails ni
+  excepciones de cámara). Extra opcional: un corte breve con la emboscada de Metal Sonic a Tails, con los sprites
+  originales del `.mfa`, antes de la tarjeta del Acto 2.
+
+### 4. Requisitos técnicos para el plan
+
+- **Fase 2 (Ejecutor A):** ya cubierto por las reglas 6c–6e de `AGENTS.md` (jugador instanciable, entrada
+  intercambiable, cámara con `target` asignable). La IA de Tails es una fuente de entrada más.
+- **Fase 3 (Ejecutor B):** el tramo de escombros de Furious Finale Act 1 es un solo mapa compartido; no hay escenas
+  duplicadas por personaje.
+- **Fase 4 (mapa de alcance):** `CARRY` solo existe con segundo jugador. Si se implementa, las corridas de exploración
+  lo incluyen o se define un tope estricto de techo/cámara para que no se salga del mapa por arriba.
+
+### Por verificar en la Fase 1
+
+- [ ] Si la escena de Super Sonic de Sunken Star Act 2 es **por guion y se reproduce siempre** (o depende de las
+      esmeraldas o de los anillos).
+- [ ] Si el **rescate de Metal Sonic aparece también en la campaña de Tails**.
+- [ ] La **animación completa de nado de Tails** (frames disponibles para `CUTSCENE_LOCKED`).
+- [ ] Nota del orquestador: el informe ubica la transformación, el ascenso y el rescate al cierre de Sunken Star
+      Act 2, y también habla del mismo tramo de escombros en Furious Finale Act 1. Hay que confirmar **en qué acto cae
+      cada parte**: si el rescate ocurre antes del evento de fin de Sunken Star Act 2, Tails seguiría activo en ese
+      momento y se duplicaría con el Tails de la cinemática.
