@@ -216,7 +216,7 @@ Historia que sigue el port (Zuy):
 | Super Emeralds en el menú (frame 5) | Siempre de piedra. Al ganar la fase N, la Chaos Emerald N aparece sobre su pedestal. La relación entre fase y esmeralda sale de `bscom1`–`bscom7`. | - [x] Zuy (2026-12-05) |
 | Final de la fase especial (#469, `Active 10`) | Sale la Chaos Emerald mediana (las del frame 51, con su brillo), no la Super Emerald grande. | - [x] Zuy (2026-12-05) |
 | Resultados (#515–#522) | No se porta la recuperación de color de las piedras. Las Chaos Emeralds se cuentan por fase. | - [x] Zuy (2026-12-05) |
-| Chaos Emeralds que aún no tienes | Propuesta: silueta oscura hecha con la imagen 95 del frame 51. Alternativa: gris apagado. | - [ ] Zuy |
+| Chaos Emeralds que aún no tienes | Gris apagado, como en el original. | - [x] Zuy (2026-12-05): gris apagado |
 | Color de la tercera esmeralda | Morado en todo el juego, como las de Metal. | - [x] Orquestador |
 
 ### Hidden Palace (frame 4, 2026-12-05)
