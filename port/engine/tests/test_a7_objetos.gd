@@ -437,21 +437,68 @@ func test_monitor_eggman() -> Variant:
 	return true
 
 
-## Contenido pendiente (feather, super_form, spring_red, spring_yellow): se
-## rompe sin efecto.
+## Contenido pendiente (feather, super_form): se rompe sin efecto. Fija la
+## lista: si alguien porta uno, esta prueba obliga a actualizarla.
 func test_monitores_pendientes_sin_efecto() -> Variant:
+	if Monitor.PENDING != ["feather", "super_form"]:
+		return "PENDING: %s" % str(Monitor.PENDING)
 	var lv := _lv()
 	var p := _standing(lv, 200)
-	var before := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt]
-	for c in ["feather", "super_form", "spring_red", "spring_yellow"]:
+	var before := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt,
+		p.ysp, p.grounded]
+	for c in Monitor.PENDING:
 		if not Monitor.supports(c):
 			lv.free()
 			return "%s no soportado" % c
 		Monitor.create(1, "m", 300, 784, c).apply_effect(p, lv)
-	var after := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt]
+	var after := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt,
+		p.ysp, p.grounded]
 	lv.free()
-	if before != [0, 3, 0, false, false, false] or after != before:
+	if before != [0, 3, 0, false, false, false, 0, true] or after != before:
 		return "pendientes: %s -> %s" % [str(before), str(after)]
+	return true
+
+
+## Monitores spring (A8): rojo -> y_vel -$1000 = -4096, amarillo -> -$A00 =
+## -2560 (fuerzas S2 de resorte), en el aire y sin objeto bajo los pies.
+## Herido: no se lanza.
+func test_monitores_spring() -> Variant:
+	var r := []
+	for c in ["spring_red", "spring_yellow"]:
+		var lv := _lv()
+		var p := _standing(lv, 200)
+		Monitor.create(1, "m", 300, 784, c).apply_effect(p, lv)
+		r.append([p.ysp, p.grounded, p.on_object])
+		lv.free()
+	if r != [[-4096, false, false], [-2560, false, false]]:
+		return "spring rojo / amarillo: %s" % str(r)
+	var lv2 := _lv()
+	var q := _standing(lv2, 200)
+	q.hurt = true
+	Monitor.create(1, "m", 300, 784, "spring_red").apply_effect(q, lv2)
+	var h := [q.ysp, q.grounded]
+	lv2.free()
+	if h != [0, true]:
+		return "herido lanzado: %s" % str(h)
+	return true
+
+
+## Rompiendo un monitor spring amarillo de verdad: el icono sube 32 ticks y
+## entonces lanza al jugador que lo rompió (y_vel -2560 en el tick de efecto).
+func test_monitor_spring_rompiendo() -> Variant:
+	var m := Monitor.create(1, "m", 300, 784, "spring_yellow")
+	var lv := _lv([], [m])
+	var p := _standing(lv, 200)
+	m.breaker = p
+	m.break_pending = true
+	var n := 0
+	while not m.effect_done and n < 100:
+		lv.tick()
+		n += 1
+	var r := [m.effect_done, p.ysp, p.grounded]
+	lv.free()
+	if r != [true, -2560, false]:
+		return "rompiendo (%d ticks): %s" % [n, str(r)]
 	return true
 
 
