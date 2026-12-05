@@ -17,6 +17,7 @@ extends RefCounted
 
 const SUBPIXELS_PER_PIXEL := 256
 const SUBPIXEL_SHIFT := 8          # x_sub >> 8 == píxel (piso), 256 = 1 << 8
+const SUBPIXEL_MASK := 255         # x_sub & 255 == subpíxel (palabra baja de x_pos)
 const TILE_SIZE := 16              # celda de colisión de 16x16 px (SPG: Solid Tiles)
 const TILE_SHIFT := 4              # px >> 4 == celda
 const TILE_MASK := 15              # px & 15 == columna/fila dentro de la celda
@@ -280,3 +281,103 @@ const CAMERA_DELAY_STEP := 0x100
 # --- Modo Sonic & Tails (Fase 3b; aún no se usa) ------------------------------
 
 const TAILS_AI_DELAY_FRAMES := 16  # retraso fijo de la IA de Tails (estilo Sonic 3)
+
+# --- Objetos (A6): anillos, SolidObject, resortes, cambiadores de capa -------
+
+## Touch_Rings (s2.asm L32000): caja del jugador. left = x - 8, ancho 16
+## ("subq.w #8,d2 / moveq #$10,d4"); top = y - (y_radius - 3), alto
+## 2 * (y_radius - 3) ("subq.b #3,d5 / sub.w d5,d3 / add.w d5,d5").
+const PLAYER_TOUCH_X_OFFSET := 8
+const PLAYER_TOUCH_WIDTH := 16
+const PLAYER_TOUCH_Y_SHRINK := 3
+## Touch_Rings: agachado (mapping_frame $4D) "addi.w #$C,d3 / moveq #$A,d5":
+## top += 12 y d5 = 10, alto 20.
+const PLAYER_TOUCH_DUCK_TOP := 12
+const PLAYER_TOUCH_DUCK_HALF := 10
+## Touch_Rings: caja del anillo. d0 = (anillo.x - 6) - left; toca si
+## -12 <= d0 <= d4 ("subq.w #6,d0 / ... addi.w #$C,d0"). Igual en y.
+const RING_TOUCH_OFFSET := 6
+const RING_TOUCH_WIDTH := 12
+## Touch_Rings: "cmpi.b #$5A,invulnerable_time(a0) / bhs.w Touch_Rings_Done".
+## invulnerable_time todavía no existe (daño: Fase 3).
+const RING_INVULNERABLE_LIMIT := 0x5A
+
+## SolidObject_cont (L35204): "addq.w #4,d3" (margen vertical de la caja).
+const SOLID_Y_MARGIN := 4
+## SolidObject_cont: "andi.w #$7FF,d3" (envuelve y a 2048).
+const SOLID_Y_WRAP_MASK := 0x7FF
+## SolidObject_LeftRight: "cmpi.w #4,d1 / bls.s SolidObject_SideAir".
+const SOLID_SIDE_AIR_LIMIT := 4
+## SolidObject_TopBottom: "cmpi.w #$10,d3 / blo.s SolidObject_Landed".
+const SOLID_LAND_LIMIT := 0x10
+## SolidObject_Squash: "cmpi.w #$10,d0 / blo.w SolidObject_LeftRight".
+const SOLID_SQUASH_LIMIT := 0x10
+
+## Obj41_Init: objoff_30 = -$1000 (rojo) / -$A00 (amarillo, bit 1 del
+## subtipo) ("move.w #-$1000,objoff_30(a0)" / "move.w #-$A00,objoff_30(a0)").
+const SPRING_FORCE_RED := -0x1000
+const SPRING_FORCE_YELLOW := -0xA00
+## Obj41_Up / Obj41_Down (L33966, L34218): SolidObject con d1 = $1B,
+## d2 = 8, d3 = $10; width_pixels = $10 (Obj41_Init).
+const SPRING_V_D1 := 0x1B
+const SPRING_V_D2 := 8
+const SPRING_V_D3 := 0x10
+const SPRING_V_WIDTH_PIXELS := 0x10
+## Obj41_Horizontal (L34041): d1 = $13, d2 = $E, d3 = $F; width_pixels = 8.
+const SPRING_H_D1 := 0x13
+const SPRING_H_D2 := 0xE
+const SPRING_H_D3 := 0xF
+const SPRING_H_WIDTH_PIXELS := 8
+## Obj41_DiagonallyUp (L34293): SlopedSolid con d1 = $1B, d2 = $10;
+## width_pixels = $10 (como Up; supuesto, ver entrega A6).
+const SPRING_D_D1 := 0x1B
+const SPRING_D_D2 := 0x10
+const SPRING_D_WIDTH_PIXELS := 0x10
+## Obj41_SlopeData_DiagUp: alturas por cada 2 px de la caja (28 bytes).
+const SPRING_DIAG_SLOPE := [
+	0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10,
+	0x0E, 0x0C, 0x0A, 0x08, 0x06, 0x04, 0x02, 0x00, 0xFE,
+	0xFC, 0xFC, 0xFC, 0xFC, 0xFC, 0xFC, 0xFC,
+]
+## loc_189CA (Up): "addq.w #8,y_pos(a1)"; loc_18CC6 (Down): "subq.w #8,y_pos(a1)".
+const SPRING_V_PUSH := 8
+## loc_18AEE (Horizontal): "addq.w #8,x_pos(a1)" y, sin volteo,
+## "subi.w #$10,x_pos(a1)".
+const SPRING_H_PUSH := 8
+const SPRING_H_PUSH_FLIP := 0x10
+## loc_18AEE: "move.w #$F,move_lock(a1)".
+const SPRING_H_MOVE_LOCK := 0xF
+## loc_18BC6: zona de disparo por cercanía, x en [xo, xo + $28) (volteado
+## [xo - $28, xo)) e y en [yo - $18, yo + $18).
+const SPRING_H_ZONE_X := 0x28
+const SPRING_H_ZONE_Y := 0x18
+## loc_18DD8 (Diagonal): "addq.w #6,y_pos(a1) / addq.w #6,x_pos(a1)" y,
+## sin volteo, "subi.w #$C,x_pos(a1)".
+const SPRING_D_PUSH := 6
+const SPRING_D_PUSH_FLIP := 0xC
+## Obj41_DiagonallyUp: se dispara si xo - 4 < xj (sin volteo) o
+## xo + 4 >= xj (volteado) ("subq.w #4,d0" / "addq.w #4,d0").
+const SPRING_D_TRIGGER_X := 4
+## Ani_obj41 (scripts de AnimateSprite: duración, frames..., comando).
+## $FF = volver al frame 0, $FD = cambiar a la animación del byte siguiente.
+const ANIM_CMD_LOOP := 0xFF
+const ANIM_CMD_CHANGE := 0xFD
+const SPRING_ANIMS := [
+	[0x0F, 0, 0xFF],                                 # 0: vertical quieto
+	[0, 1, 0, 0, 2, 2, 2, 2, 2, 2, 0xFD, 0],         # 1: vertical disparo
+	[0x0F, 3, 0xFF],                                 # 2: horizontal quieto
+	[0, 4, 3, 3, 5, 5, 5, 5, 5, 5, 0xFD, 2],         # 3: horizontal disparo
+	[0x0F, 7, 0xFF],                                 # 4: diagonal quieto
+	[0, 8, 7, 7, 9, 9, 9, 9, 9, 9, 0xFD, 4],         # 5: diagonal disparo
+]
+const SPRING_ANIM_V_FIRE := 1
+const SPRING_ANIM_H_IDLE := 2
+const SPRING_ANIM_H_FIRE := 3
+const SPRING_ANIM_D_IDLE := 4
+const SPRING_ANIM_D_FIRE := 5
+
+## Cambiadores de capa de Final Fall (eventos #514-#517 del .mfa): la prueba
+## es solape de rectángulos con la caja del Player de Fusion, 28x28 con
+## hotspot (14, 14), constante (no cambia al rodar).
+const FUSION_PLAYER_BOX_HALF := 14
+const FUSION_PLAYER_BOX_SIZE := 28

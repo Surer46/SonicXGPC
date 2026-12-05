@@ -7,8 +7,17 @@ extends Node2D
 ##   1. WaterLevel.update(players)   <- WaterEffects / DynamicWater (L5309)
 ##   2. step() de cada jugador, en el orden de players
 ##                                    <- RunObjects (Obj01_Control, L36291)
-##   3. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
+##      y, justo después de cada jugador (A6):
+##      a. Ring.touch_rings(p, rings)  <- Touch_Rings (L32000), que S2 llama
+##                                       desde Obj01_Control tras el modo
+##      b. LayerSwitcher.apply_all(p)  <- eventos #514-#517 del original
+##   3. step() de cada resorte, en orden de id (A6). Cada uno recorre a los
+##      jugadores en el orden de players  <- RunObjects: los objetos del nivel
+##                                       van después de los slots de jugador
+##   4. sync_position() de cada jugador (los objetos pueden moverlo)
+##   5. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
 ##                                       ScrollVerti)
+## Los pasos 2a, 2b, 3 y 4 solo cambian algo si el nivel tiene layout.
 ## Los jugadores agregados con add_player() tienen driven_by_level = true:
 ## su _physics_process no hace nada y solo los avanza este tick (sin doble
 ## paso). Fuera de un nivel, el jugador se sigue avanzando solo.
@@ -36,6 +45,19 @@ var players: Array[Player] = []
 var camera: PixelCamera = null
 ## Punto de inicio (parámetro del nivel; ver add_start_player()).
 var start_position := Vector2i.ZERO
+## Objetos del layout (A6). Vacíos si no hay layout o si no cargó.
+var rings: Array = []
+var switchers: Array = []
+var springs: Array = []
+## {id, object, kind, x, y} de lo que todavía no se instancia.
+var inert_objects: Array = []
+## kind -> objetos descartados por estar fuera del mapa.
+var discarded_by_kind := {}
+## true si se pidió un layout (aunque no haya cargado): los cambiadores de
+## capa del mapa de colisión no se usan.
+var has_layout := false
+## Ruta del layout pedido ("" = sin layout).
+var layout_path := ""
 ## Ticks avanzados.
 var tick_count := 0
 ## Tamaño de pantalla forzado para la cámara (pruebas headless, donde el
@@ -62,12 +84,17 @@ func _physics_process(_delta: float) -> void:
 
 ## Carga mapa y agua. Ante cualquier error: push_error, loaded = false, sin
 ## mapa ni agua (no se carga un nivel a medias). Devuelve loaded.
-func load_level(collision_path: String, water_path: String, p_frame_index: int, start := Vector2i.ZERO) -> bool:
+## p_layout_path (A6, opcional): layout de objetos. Si falla (archivo,
+## schema_version, clave), push_error y el nivel queda cargado SIN objetos.
+func load_level(collision_path: String, water_path: String, p_frame_index: int, start := Vector2i.ZERO, p_layout_path := "") -> bool:
 	loaded = false
 	collision_map = null
 	water_level = null
 	frame_index = p_frame_index
 	start_position = start
+	_clear_objects()
+	layout_path = p_layout_path
+	has_layout = p_layout_path != ""
 	var m := LevelCollisionMap.load_json(collision_path)
 	if m == null:
 		push_error("Level.load_level: no cargó el mapa %s" % collision_path)
@@ -78,11 +105,48 @@ func load_level(collision_path: String, water_path: String, p_frame_index: int, 
 		return false
 	collision_map = m
 	water_level = wr[1]
+	if has_layout:
+		_load_objects(p_layout_path)
 	_ensure_camera()
 	loaded = true
 	_refresh_limits()
 	queue_redraw()
 	return true
+
+
+## Carga un nivel desde un mapa ya construido en memoria (pruebas y niveles
+## generados; sin archivos). water puede ser null. Sin objetos: se asignan con
+## set_objects(). Devuelve loaded.
+func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index := -1, start := Vector2i.ZERO) -> bool:
+	loaded = false
+	_clear_objects()
+	layout_path = ""
+	has_layout = false
+	if map == null:
+		push_error("Level.load_map: mapa null")
+		collision_map = null
+		water_level = null
+		return false
+	collision_map = map
+	water_level = water
+	frame_index = p_frame_index
+	start_position = start
+	_ensure_camera()
+	loaded = true
+	_refresh_limits()
+	queue_redraw()
+	return true
+
+
+## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
+## objetos y apaga los cambiadores de capa del mapa en los jugadores.
+func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array) -> void:
+	rings = p_rings
+	switchers = p_switchers
+	springs = p_springs
+	has_layout = true
+	for p in players:
+		p.use_map_switchers = false
 
 
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
@@ -98,6 +162,7 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 	p.water_level = water_level
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	p.driven_by_level = true
+	p.use_map_switchers = not has_layout
 	_apply_bounds(p)
 	p.set_pixel_position(x, y)
 	add_child(p)
@@ -132,8 +197,48 @@ func tick() -> void:
 		water_level.update(players)
 	for p in players:
 		p.step()
+		if has_layout:
+			Ring.touch_rings(p, rings)
+			LayerSwitcher.apply_all(p, switchers)
+	if has_layout:
+		for s: Spring in springs:
+			s.step(self)
+		for p in players:
+			p.sync_position()
 	camera.tick()
 	tick_count += 1
+
+
+## Anillos activos (no recogidos).
+func active_ring_count() -> int:
+	var n := 0
+	for r: Ring in rings:
+		if r.active:
+			n += 1
+	return n
+
+
+func _clear_objects() -> void:
+	rings = []
+	switchers = []
+	springs = []
+	inert_objects = []
+	discarded_by_kind = {}
+
+
+func _load_objects(path: String) -> void:
+	var res := ObjectLoader.load_layout(path)
+	if not res.ok:
+		push_error("Level.load_level: el layout %s no cargó; el nivel queda sin objetos" % path)
+		return
+	if res.width_px != collision_map.width_px or res.height_px != collision_map.height_px:
+		push_error("Level.load_level: el layout %s mide %dx%d y el mapa %dx%d; el nivel queda sin objetos" % [path, res.width_px, res.height_px, collision_map.width_px, collision_map.height_px])
+		return
+	rings = res.rings
+	switchers = res.switchers
+	springs = res.springs
+	inert_objects = res.inert
+	discarded_by_kind = res.discarded_by_kind
 
 
 ## Límites del jugador como Sonic_LevelBound (s2.asm L37301):
