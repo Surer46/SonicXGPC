@@ -174,3 +174,18 @@ punto (381, -915) no cambia.
 | Colisión por encima del mapa | `get_cell` devuelve celda vacía. Sonic 2 envuelve la fila cada 2048 px, pero aquí haría que Sonic pisara un suelo falso en y = -80 al empezar Final Fall 1. Los mapas de Fusion no envuelven. | - [x] Orquestador: celda vacía |
 | Entrada de Final Fall 1 | Sonic cae desde (381, -915) y aterriza en y = 1968, en el frame 219 (unos 3,65 s). B6 confirmó que la caída es intencional en el original. | - [x] Orquestador: se mantiene |
 | Cámara durante esa caída | Como en Sonic 2: queda clavada en y = 0 y Sonic no se ve durante unos 95 frames (1,6 s). Después lo alcanza con el tope de 16 px por frame. La otra opción es colocar la cámara desde el inicio sobre el punto de aterrizaje, o seguir la caída desde que Sonic entra al mapa. | - [ ] Zuy |
+
+### Resortes y cambiadores de capa (bloque A6, 2026-12-04)
+
+Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
+
+| Dónde | Defecto u observación | Qué hace hoy el port | Decide |
+|---|---|---|---|
+| Fuerzas de resortes (#1229, #1234, #1235, #1242, #1243) | El original no coincide con Sonic 2 en 4 casos: rojo arriba −14 (S2 −16), rojo diagonal ±12/−12 (S2 ±16/−16), amarillo diagonal derecha 6/−6 y amarillo diagonal izquierda −8/−8 (S2 ±10/−10). Los demás resortes coinciden. | Usa Sonic 2 (Obj41). | - [ ] Zuy |
+| #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Simétrico, con S2. | - [x] Orquestador |
+| #1235 (`RedSpring_UpLeft 2`) | Único resorte que usa la colisión de `Player` y no pide velocidad vertical ≥ 0: dispara en cualquier contacto. | Igual que los demás diagonales (SlopedSolid de S2). | - [x] Orquestador |
+| #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
+| #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. Se revisa en A7 al descifrar `N`. | Orquestador (pendiente A7) |
+| #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | Se revisa en A7 con los escudos. | Orquestador (pendiente A7) |
+| `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [ ] Zuy |
+| Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
