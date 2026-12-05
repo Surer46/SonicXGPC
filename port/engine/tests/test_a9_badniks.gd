@@ -289,9 +289,11 @@ func test_carga_motobugs_ff1() -> Variant:
 
 # --- Crabmeat ----------------------------------------------------------------
 
-## Camina a +1 px/tick hasta limit_right (620), se detiene en pausa 64 ticks y
-## dispara dos bolas en el tick 61 de la pausa si hay jugador a < 220 px en x.
-## Tras la pausa camina a -1 px/tick. y_radius 15 -> suelo 800 -> y = 784.
+## Camina a +1 px/tick hasta limit_right (620), se detiene en pausa y arma
+## G = 70 (#1308) con jugador a < 220 px en x (baja a 69 en el mismo tick 20).
+## En los 59 ticks siguientes G llega a 10 (0 proyectiles); en los 9 ticks
+## siguientes (G de 9 a 1) suelta 9 pares (18 proyectiles), uno por frame; luego
+## G llega a 0 y no suelta más. y_radius 15 -> suelo 800 -> y = 784.
 func test_crabmeat_movimiento_y_disparo() -> Variant:
 	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784, 580, 620)
 	var lv := _lv([cm])
@@ -299,28 +301,26 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 	_ticks(lv, 19)
 	var t19 := [cm.x, cm.y, cm.paused(), cm.dir]
 	lv.tick()
-	var t20 := [cm.x, cm.paused(), cm.dir]
-	_ticks(lv, 60)
-	var before_fire := [cm.x, lv.projectiles.size()]
+	var t20 := [cm.x, cm.paused(), cm.dir, cm.fire_counter]
+	_ticks(lv, 59)
+	var before_burst := [cm.fire_counter, lv.projectiles.size()]
+	var counts: Array = []
+	for i in 9:
+		lv.tick()
+		counts.append(lv.projectiles.size())
 	lv.tick()
-	var at_fire := [cm.x, lv.projectiles.size()]
-	_ticks(lv, 3)
-	var after_pause := [cm.paused(), cm.x]
-	_ticks(lv, 10)
-	var walked_back := [cm.x, cm.y, cm.dir]
+	var after_burst := [cm.fire_counter, lv.projectiles.size(), cm.paused(), cm.dir]
 	lv.free()
 	if t19 != [619, 784, false, 1]:
 		return "tick 19: %s" % str(t19)
-	if t20 != [620, true, -1]:
+	if t20 != [620, true, -1, 69]:
 		return "tick 20: %s" % str(t20)
-	if before_fire != [620, 0]:
-		return "antes disparo: %s" % str(before_fire)
-	if at_fire != [620, 2]:
-		return "al disparar: %s" % str(at_fire)
-	if after_pause != [false, 620]:
-		return "fin pausa: %s" % str(after_pause)
-	if walked_back != [610, 784, -1]:
-		return "vuelta: %s" % str(walked_back)
+	if before_burst != [10, 0]:
+		return "antes ráfaga: %s" % str(before_burst)
+	if counts != [2, 4, 6, 8, 10, 12, 14, 16, 18]:
+		return "9 pares: %s" % str(counts)
+	if after_burst != [0, 18, false, -1]:
+		return "tras ráfaga: %s" % str(after_burst)
 	return true
 
 

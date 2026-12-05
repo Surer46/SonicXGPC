@@ -571,10 +571,11 @@ const CRAB_LIMIT_LEFT_DX := 21
 const CRAB_LIMIT_RIGHT_DX := -38
 const CRAB_LIMIT_Y_RANGE := 32
 ## Pausa al girar (anim6; duración no volcada, estimada) y disparo dentro de
-## la pausa si el jugador está a menos de 220 px en x (#1308: G = 70, dispara
-## con G < 10, o sea 61 frames después).
+## la pausa si el jugador está a menos de 220 px en x (#1308-1311: G = 70,
+## baja 1 por tick y dispara un par por frame mientras 0 < G < 10 -> 9 pares).
 const CRAB_PAUSE_TICKS := 64
-const CRAB_FIRE_TICK := 61
+const CRAB_FIRE_COUNTDOWN := 70
+const CRAB_FIRE_BURST_END := 10
 const CRAB_FIRE_RANGE_X := 220
 ## Bolas en (+-13, -5). Movimiento no volcado: misil del Crabmeat de S1
 ## (x_vel +-$100, y_vel -$400, ObjectFall +$38).
