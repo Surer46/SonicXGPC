@@ -360,18 +360,31 @@ func test_crabmeat_dano_de_lado() -> Variant:
 
 # --- Buzzbomber --------------------------------------------------------------
 
-## Vuela a -3 px/tick desde (600, 700). Jugador en (490, 780): below = 80,
-## entra en diagonal cuando x = 573 (tick 9: ahead = 83, |83-80| = 3 < 4).
-## Se para 30 ticks, dispara bala en (573 - 12, 700 + 20) que avanza (-2, +2)
-## en el mismo tick (quedan 559, 722) y sigue volando en AFTER_FIRE.
+## #1270-1272: condición asimétrica D = (bx - px) - (by - py) < 4 sin valor
+## absoluto.
+## - Yendo a la izquierda (dir -1) desde (600, 700) con jugador en (490, 780):
+##   D = (x - 490) + 80 >= 80 mientras esté delante -> no dispara nunca.
+## - Yendo a la derecha (dir +1) desde (600, 700) con jugador en (685, 780):
+##   tick 1 x = 603, D = (603 - 685) - (700 - 780) = -2 < 4 -> FIRING; tras
+##   30 ticks dispara bala en (603 + 12, 700 + 20) que avanza (+2, +2) a
+##   (617, 722) y sigue volando en AFTER_FIRE.
 func test_buzzbomber_movimiento_y_disparo() -> Variant:
-	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	# Asimetría yendo a la izquierda: D siempre >= 80 mientras x > 490.
+	var bb_l := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	var lv_l := _lv([bb_l])
+	_standing(lv_l, 490)
+	_ticks(lv_l, 35)
+	var left_res := [bb_l.x, bb_l.state, lv_l.projectiles.size()]
+	lv_l.free()
+
+	# Yendo a la derecha: entra en FIRING en tick 1.
+	var bb := Buzzbomber.create(4, "Badnik_Buzzbomber", 600, 700)
+	bb.dir = 1
+	bb.facing_left = false
 	var lv := _lv([bb])
-	_standing(lv, 490)
-	_ticks(lv, 8)
-	var t8 := [bb.x, bb.y, bb.state]
+	_standing(lv, 685)
 	lv.tick()
-	var t9 := [bb.x, bb.state]
+	var t1 := [bb.x, bb.state]
 	_ticks(lv, 29)
 	var before_fire := [bb.x, bb.state, lv.projectiles.size()]
 	lv.tick()
@@ -380,17 +393,18 @@ func test_buzzbomber_movimiento_y_disparo() -> Variant:
 	_ticks(lv, 5)
 	var after_fire := [bb.x, bb.y]
 	lv.free()
-	if t8 != [576, 700, Buzzbomber.State.PATROL]:
-		return "tick 8: %s" % str(t8)
-	if t9 != [573, Buzzbomber.State.FIRING]:
-		return "tick 9: %s" % str(t9)
-	if before_fire != [573, Buzzbomber.State.FIRING, 0]:
+
+	if left_res != [495, Buzzbomber.State.PATROL, 0]:
+		return "izquierda no dispara: %s" % str(left_res)
+	if t1 != [603, Buzzbomber.State.FIRING]:
+		return "tick 1: %s" % str(t1)
+	if before_fire != [603, Buzzbomber.State.FIRING, 0]:
 		return "antes disparo: %s" % str(before_fire)
-	if at_fire != [573, Buzzbomber.State.AFTER_FIRE, 1]:
+	if at_fire != [603, Buzzbomber.State.AFTER_FIRE, 1]:
 		return "al disparar: %s" % str(at_fire)
-	if shot_pos != [559, 722]:
+	if shot_pos != [617, 722]:
 		return "bala: %s" % str(shot_pos)
-	if after_fire != [558, 700]:
+	if after_fire != [618, 700]:
 		return "tras disparo: %s" % str(after_fire)
 	return true
 

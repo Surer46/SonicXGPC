@@ -592,8 +592,8 @@ const BUZZ_TOUCH_HH := 24
 ## +-3 px/frame, gira al pasar C +- 320.
 const BUZZ_SPEED := 0x300
 const BUZZ_RANGE := 320
-## Dispara con el jugador delante y debajo, en la diagonal: |dx - dy| < 4
-## (el original usa D = dx - dy sin valor absoluto, asimétrico; entrega A9).
+## #1270-1272: D = (bx - px) - (by - py) sin valor absoluto; dispara si D < 4
+## con el jugador delante y debajo.
 const BUZZ_FIRE_TOLERANCE := 4
 ## Parado mientras dispara (anim6; duración no volcada, estimada).
 const BUZZ_FIRE_PAUSE := 30
