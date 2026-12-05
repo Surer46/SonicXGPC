@@ -363,3 +363,65 @@ func test_shooter_bot_dano_de_lado() -> Variant:
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
 	return true
+
+
+# --- Frog (Mantis Badnik) ----------------------------------------------------
+
+## En suelo plano (y_radius 14 -> y = 785). Jugador en x = 540 (60 px delante
+## a la izquierda): tick 1 activa salto (ysp = -$400); tick 2 sube 4 px a 781;
+## tras caer y aterrizar vuelve a y = 785. Luego cuenta attack_count hasta >120
+## (61 ticks) y en el tick 11 de ataque saca la lengua en x = 576.
+func test_frog_salto_y_lengua() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	_standing(lv, 540)
+	lv.tick()
+	var t1 := [fg.x, fg.y, fg.jumped, fg.landed]
+	lv.tick()
+	var t2 := [fg.x, fg.y]
+	_ticks(lv, 65)
+	var landed_state := [fg.x, fg.y, fg.landed]
+	# Esperar hasta que saque la lengua (como máximo 80 ticks).
+	var got_tongue := []
+	for i in 80:
+		lv.tick()
+		if lv.projectiles.size() > 0:
+			got_tongue = [lv.projectiles[0].x, lv.projectiles[0].y, fg.attacking]
+			break
+	lv.free()
+	if t1 != [600, 785, true, false]:
+		return "tick 1: %s" % str(t1)
+	if t2 != [600, 781]:
+		return "tick 2: %s" % str(t2)
+	if landed_state != [600, 785, true]:
+		return "aterrizaje: %s" % str(landed_state)
+	if got_tongue != [576, 785, true]:
+		return "lengua: %s" % str(got_tongue)
+	return true
+
+
+## Jugador rodando cayendo sobre el Frog lo destruye.
+func test_frog_destruido_al_rodar() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	var p := _falling_ball(lv, 600, 768, 0x200)
+	lv.tick()
+	var r := [fg.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_frog_dano_de_lado() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, fg.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true

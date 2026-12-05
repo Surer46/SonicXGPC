@@ -37,9 +37,9 @@ func test_carga_layout_final_fall_1() -> Variant:
 	var r := [res.width_px, res.height_px, res.rings.size(), res.switchers.size(),
 		res.springs.size(), res.inert.size(), res.discarded]
 	# A7: los 12 pinchos y 23 monitores dentro del mapa dejan de ser inertes
-	# (175 -> 140). A9: 3 Lamp Posts, 6 Motobug y 5 ShooterBot pasan a
-	# lamp_posts / badniks (140 -> 126).
-	if r != [12000, 4000, 149, 33, 11, 126, 64]:
+	# (175 -> 140). A9: 3 Lamp Posts, 6 Motobug, 5 ShooterBot y 9 Frog pasan a
+	# lamp_posts / badniks (140 -> 117).
+	if r != [12000, 4000, 149, 33, 11, 117, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
 	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
 		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
@@ -49,7 +49,7 @@ func test_carga_layout_final_fall_1() -> Variant:
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
 	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 13, "trigger": 31,
-		"enemy": 23, "platform": 36, "goal": 15}
+		"enemy": 14, "platform": 36, "goal": 15}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:
 		return "inertes por kind: %s" % str(got_inert)
