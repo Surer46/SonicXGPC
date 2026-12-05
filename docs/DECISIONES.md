@@ -7,6 +7,7 @@ Registro de decisiones que necesitan a Zuy (regla 11 de `AGENTS.md`). Quien encu
 | 1 | 2026-12-04 | Altura de salto final | 6.5 (clásico Sonic 2/3) u otro valor si abre áreas no diseñadas | Pendiente (se decide con el mapa de alcance, Fase 4) | |
 | 2 | 2026-12-04 | Modo Sonic & Tails | Ver la propuesta 2 más abajo | **Propuesta** (no es decisión cerrada) | |
 | 3 | 2026-12-04 | Resolución base y panorámico | 320x224 (Mega Drive), un ancho panorámico fijo (ej. 398x224 o 424x240) o ancho variable según la pantalla (Fase 6) | Pendiente. El motor usa 320x224 **provisional** desde el bloque A1, definido en un solo lugar | |
+| 4 | 2026-12-04 | Logo de Sonic XG+ Classic | Retoque del original, logo nuevo estilo Mega Drive o logo nuevo estilo moderno; texto con o sin "based on Community's Cut" | **Decidida** | Zuy (2026-12-04): retoque del logo original del `.mfa` (mismo estilo y piezas, pixel art pulido), con el texto "Sonic XG+ Classic" sin subtítulo. Bloque B5 |
 
 ---
 
