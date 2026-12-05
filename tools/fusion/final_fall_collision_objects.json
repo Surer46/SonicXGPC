@@ -1,0 +1,3367 @@
+{
+  "schema_version": 1,
+  "source_mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
+  "notes": "Clasificación explícita de todos los objetos con qualifiers 14, 15, 17 o 18 en Final Fall Act 1 (frame 9) y Act 2 (frame 10). El generador falla si encuentra un objeto con estos qualifiers fuera de esta lista.",
+  "frames": {
+    "9": {
+      "frame_index": 9,
+      "frame_name": "Final Fall Act 1",
+      "objects": [
+        {
+          "handle": 175,
+          "name": "Level_Layer1_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 184,
+          "name": "Level_Layer1_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 188,
+          "name": "Level_Layer1_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 189,
+          "name": "Level_Layer1_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 191,
+          "name": "Hazard_Spikes_Up 6",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 195,
+          "name": "Level_Layer1_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 196,
+          "name": "Level_Layer1_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 200,
+          "name": "Gimmick_Teleporter_Orb02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 202,
+          "name": "Level_Layer1_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 204,
+          "name": "Level_Layer1_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 205,
+          "name": "Level_Layer1_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 208,
+          "name": "Level_Layer1_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 209,
+          "name": "Level_Layer1_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 210,
+          "name": "Gimmick_SkySanTeleport_OrbUp",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 211,
+          "name": "Level_Layer0_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 212,
+          "name": "Gimmick_Flipper_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 214,
+          "name": "Level_Layer1_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 218,
+          "name": "Level_Layer0_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 221,
+          "name": "Hazard_Spikes_Up 4",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 222,
+          "name": "Level_Layer1_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 226,
+          "name": "Level_Platform_13",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 228,
+          "name": "Level_Layer0_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 229,
+          "name": "Hazard_Spikes_Up 5",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 230,
+          "name": "RedSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 234,
+          "name": "Gimmick_Cork",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal))."
+        },
+        {
+          "handle": 238,
+          "name": "Level_Layer0_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 239,
+          "name": "Gimmick_PolePod_Case_Outer",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=2(SetX), 3(SetY), 24(Destroy), 35(SetFlagOn), 36(SetFlagOff), 58(Act58))."
+        },
+        {
+          "handle": 245,
+          "name": "Level_MovingPlatform01",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 249,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 254,
+          "name": "Level_Layer1_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 256,
+          "name": "Gimmick_CollapsingPlatform_Left",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 257,
+          "name": "Level_MovingPlatform02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 269,
+          "name": "Level_Layer1_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 276,
+          "name": "Level_Layer0_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 277,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 279,
+          "name": "Gimmick_Screw",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 40(?))."
+        },
+        {
+          "handle": 287,
+          "name": "Level_Layer0_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 296,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 297,
+          "name": "Gimmick_Teleporter_Orb05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 302,
+          "name": "Gimmick_Teleporter_Orb01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 307,
+          "name": "Master_Groups_A",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 312,
+          "name": "Gimmick_Flipper_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 316,
+          "name": "Level_Layer1_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 355,
+          "name": "Player_ActionValuesB",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 366,
+          "name": "Player_ActionValuesA",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 374,
+          "name": "Level_Layer1_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 379,
+          "name": "Gimmick_Teleporter_Orb03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 386,
+          "name": "RedSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 391,
+          "name": "YellowSpring_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy))."
+        },
+        {
+          "handle": 393,
+          "name": "Monitor_FlameShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 399,
+          "name": "RedSpring_Up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy))."
+        },
+        {
+          "handle": 402,
+          "name": "Monitor_LightingShield 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 408,
+          "name": "Hazard_Spikes_Up 3",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 412,
+          "name": "Monitor_10Rings 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 413,
+          "name": "Level_Layer0_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 414,
+          "name": "YellowSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 415,
+          "name": "Monitor_AquaShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 420,
+          "name": "YellowSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 425,
+          "name": "Monitor_Shield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 426,
+          "name": "RedSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 429,
+          "name": "YellowSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 430,
+          "name": "Monitor_Invincibility 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 431,
+          "name": "Monitor_Eggman",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 436,
+          "name": "Monitor_SpeedSneakers 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 437,
+          "name": "Monitor_SuperForm",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 444,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 446,
+          "name": "Level_Platform_01",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 447,
+          "name": "Monitor_1up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 451,
+          "name": "Level_Layer1_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 454,
+          "name": "Hazard_Spikes_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 457,
+          "name": "Level_Platform_12",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 459,
+          "name": "Level_Platform_05",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 461,
+          "name": "Level_Layer1_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 465,
+          "name": "Level_Platform_06",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 467,
+          "name": "Level_Platform_14",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 468,
+          "name": "Level_Layer1_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 470,
+          "name": "Level_Platform_07",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 472,
+          "name": "Level_Layer0_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 473,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 476,
+          "name": "Level_Platform_08",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 477,
+          "name": "Level_Layer0_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 480,
+          "name": "Hazard_Spikes_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 481,
+          "name": "Level_Platform_09",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 485,
+          "name": "Hazard_Spikes_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 487,
+          "name": "Level_Platform_10",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 489,
+          "name": "Level_Layer0_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 493,
+          "name": "Hazard_Spikes_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 494,
+          "name": "Level_Platform_11",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 495,
+          "name": "Gimmick_Bridge_Log",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 34(?))."
+        },
+        {
+          "handle": 497,
+          "name": "Gimmick_Flipper_Leftb",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 498,
+          "name": "Level_Layer0_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 503,
+          "name": "Level_Layer0_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 509,
+          "name": "Level_Layer0_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 514,
+          "name": "Level_Layer0_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 520,
+          "name": "Level_Layer0_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 521,
+          "name": "Gimmick_CollapsingPlatform_Right",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 524,
+          "name": "Level_Layer0_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 526,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 531,
+          "name": "Level_Layer0_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 533,
+          "name": "Level_Platform_02",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 534,
+          "name": "Level_Layer0_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 537,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 538,
+          "name": "Level_Layer0_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 539,
+          "name": "Level_Platform_03",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 540,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 543,
+          "name": "Level_Layer0_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 544,
+          "name": "Level_Platform_04",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 545,
+          "name": "Gimmick_ConveyorBelt_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            47
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 866,
+          "name": "Active 43",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: caja roja invisible 64x32 sin acciones en eventos, pero ubicada como hitbox base dentro de la Cápsula de Animales (Active object 18); pertenece al objeto interactivo y no al terreno."
+        },
+        {
+          "handle": 872,
+          "name": "Knux Rocks 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Roca rompible de Knuckles (mov=[4], acciones=3(SetY), 6(SetSpeed), 23(MakeInvisible), 24(Destroy), 31(SetAltVal), 32(AddAltVal), 35(SetFlagOn), 88(Act88))."
+        },
+        {
+          "handle": 881,
+          "name": "Great! A WALL!",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: muro vertical 56x704 con movimiento Static (0), pero los eventos lo destruyen (acción 24=Destroy) según valor global/cutscene (muro condicional por personaje/ruta)."
+        },
+        {
+          "handle": 897,
+          "name": "MovingBlock 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil; eventos ejecutan SetY/AltVal (mov=[0], acciones=3(SetY), 31(SetAltVal), 32(AddAltVal))."
+        },
+        {
+          "handle": 904,
+          "name": "MovingBlock1",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil; eventos ejecutan SetY/AltVal (mov=[0], acciones=3(SetY), 31(SetAltVal), 32(AddAltVal))."
+        },
+        {
+          "handle": 943,
+          "name": "Active 72",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Mitad de entrada del loop (Capa A, qualifier 17); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 960,
+          "name": "Monitor_Feather 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 967,
+          "name": "extrabossvalues",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto controlador/contenedor de valores del jefe (flags 0xe334, oculto dentro del techo); no es terreno."
+        },
+        {
+          "handle": 970,
+          "name": "Active 2",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla sin uso fuera del frame (x=-243, y=1880, 192x8); no intersecta el área jugable."
+        },
+        {
+          "handle": 976,
+          "name": "Active 75",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Mitad de salida del loop (Capa B, qualifier 18); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 977,
+          "name": "bossplatform",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Plataforma de arena del jefe; eventos ejecutan SetY y Reappear (mov=[0], acciones=3(SetY), 27(Reappear), 31(SetAltVal), 35(SetFlagOn), 36(SetFlagOff), 58(Act58), 61(Act61))."
+        },
+        {
+          "handle": 980,
+          "name": "PlatformFall",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Plataforma que cae; eventos ejecutan SetY/Flag (mov=[0], acciones=3(SetY), 31(SetAltVal), 35(SetFlagOn))."
+        },
+        {
+          "handle": 998,
+          "name": "Monitor_Spring [Yellow]",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 1001,
+          "name": "Gimmick_SwingingPlatform_Platform",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            41,
+            40
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 1020,
+          "name": "Blue Spring",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 1023,
+          "name": "YellowSpring_UpLeft",
+          "type": "Active",
+          "qualifiers": [
+            16,
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 1026,
+          "name": "Active 69",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pistón/tronco con pinchos que se desplaza horizontalmente; eventos ejecutan SetX (mov=[0], acciones=2(SetX), 31(SetAltVal))."
+        },
+        {
+          "handle": 1028,
+          "name": "YellowSpring_UpRight",
+          "type": "Active",
+          "qualifiers": [
+            16,
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 1032,
+          "name": "Active 67",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pistón/tronco con pinchos que se desplaza horizontalmente; eventos ejecutan SetX (mov=[0], acciones=2(SetX), 31(SetAltVal))."
+        },
+        {
+          "handle": 1078,
+          "name": "Monitor_Spring [Red]",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 1079,
+          "name": "Active 27",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Caja auxiliar/borde rojo (qualifier 33, 2 animaciones, colocada en x=-72 fuera del frame, acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 1093,
+          "name": "Knux Rocks",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Roca rompible de Knuckles (mov=[0], acciones=24(Destroy), 35(SetFlagOn))."
+        },
+        {
+          "handle": 1121,
+          "name": "Active object 18",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Cápsula de animales de fin de acto (3 animaciones, acciones=17(ChangeAnim), 57(Act57))."
+        },
+        {
+          "handle": 1147,
+          "name": "Active 74",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque flotante que cae y se destruye; eventos ejecutan SetY y Destroy (mov=[0], acciones=3(SetY), 24(Destroy), 32(AddAltVal), 35(SetFlagOn))."
+        },
+        {
+          "handle": 1157,
+          "name": "Active 54",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de arco curvo 402x100 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues y Player_SensorBottomBig (colisión condicional/gimmick)."
+        },
+        {
+          "handle": 1158,
+          "name": "Active 23",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de espiral vertical 107x310 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues (colisión condicional por velocidad)."
+        }
+      ]
+    },
+    "10": {
+      "frame_index": 10,
+      "frame_name": "Final Fall Act 2",
+      "objects": [
+        {
+          "handle": 175,
+          "name": "Level_Layer1_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 184,
+          "name": "Level_Layer1_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 188,
+          "name": "Level_Layer1_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 189,
+          "name": "Level_Layer1_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 191,
+          "name": "Hazard_Spikes_Up 6",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 195,
+          "name": "Level_Layer1_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 196,
+          "name": "Level_Layer1_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 200,
+          "name": "Gimmick_Teleporter_Orb02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 202,
+          "name": "Level_Layer1_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 204,
+          "name": "Level_Layer1_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 205,
+          "name": "Level_Layer1_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 208,
+          "name": "Level_Layer1_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 209,
+          "name": "Level_Layer1_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 210,
+          "name": "Gimmick_SkySanTeleport_OrbUp",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 211,
+          "name": "Level_Layer0_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 212,
+          "name": "Gimmick_Flipper_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 214,
+          "name": "Level_Layer1_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 218,
+          "name": "Level_Layer0_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 221,
+          "name": "Hazard_Spikes_Up 4",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 222,
+          "name": "Level_Layer1_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 226,
+          "name": "Level_Platform_13",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 228,
+          "name": "Level_Layer0_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 229,
+          "name": "Hazard_Spikes_Up 5",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 230,
+          "name": "RedSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 234,
+          "name": "Gimmick_Cork",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal))."
+        },
+        {
+          "handle": 238,
+          "name": "Level_Layer0_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 239,
+          "name": "Gimmick_PolePod_Case_Outer",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=2(SetX), 3(SetY), 24(Destroy), 35(SetFlagOn), 36(SetFlagOff), 58(Act58))."
+        },
+        {
+          "handle": 245,
+          "name": "Level_MovingPlatform01",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 249,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 254,
+          "name": "Level_Layer1_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 256,
+          "name": "Gimmick_CollapsingPlatform_Left",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 257,
+          "name": "Level_MovingPlatform02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 260,
+          "name": "Orange Block",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "static_platform",
+          "doubtful": false,
+          "reason": "Plataforma unidireccional estática invisible sobre pedestales decorativos (qualifier 15, 7 instancias); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 267,
+          "name": "YellowSpring_UpLeft 2",
+          "type": "Active",
+          "qualifiers": [
+            16,
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 269,
+          "name": "Level_Layer1_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 276,
+          "name": "Level_Layer0_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 277,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 279,
+          "name": "Gimmick_Screw",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 40(?))."
+        },
+        {
+          "handle": 287,
+          "name": "Level_Layer0_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 296,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 297,
+          "name": "Gimmick_Teleporter_Orb05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 302,
+          "name": "Gimmick_Teleporter_Orb01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 307,
+          "name": "Master_Groups_A",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 312,
+          "name": "Gimmick_Flipper_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 316,
+          "name": "Level_Layer1_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 355,
+          "name": "Player_ActionValuesB",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 366,
+          "name": "Player_ActionValuesA",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 374,
+          "name": "Level_Layer1_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 379,
+          "name": "Gimmick_Teleporter_Orb03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 386,
+          "name": "RedSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 391,
+          "name": "YellowSpring_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy))."
+        },
+        {
+          "handle": 393,
+          "name": "Monitor_FlameShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 399,
+          "name": "RedSpring_Up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy))."
+        },
+        {
+          "handle": 401,
+          "name": "YellowSpring_UpRight 2",
+          "type": "Active",
+          "qualifiers": [
+            16,
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 402,
+          "name": "Monitor_LightingShield 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 408,
+          "name": "Hazard_Spikes_Up 3",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 412,
+          "name": "Monitor_10Rings 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 413,
+          "name": "Level_Layer0_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 414,
+          "name": "YellowSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 415,
+          "name": "Monitor_AquaShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 420,
+          "name": "YellowSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 425,
+          "name": "Monitor_Shield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 426,
+          "name": "RedSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 429,
+          "name": "YellowSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 430,
+          "name": "Monitor_Invincibility 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 431,
+          "name": "Monitor_Eggman",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 436,
+          "name": "Monitor_SpeedSneakers 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 437,
+          "name": "Monitor_SuperForm",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 444,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 446,
+          "name": "Level_Platform_01",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 447,
+          "name": "Monitor_1up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=17(ChangeAnim), 24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 451,
+          "name": "Level_Layer1_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 454,
+          "name": "Hazard_Spikes_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 457,
+          "name": "Level_Platform_12",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 459,
+          "name": "Level_Platform_05",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 461,
+          "name": "Level_Layer1_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 465,
+          "name": "Level_Platform_06",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 467,
+          "name": "Level_Platform_14",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 468,
+          "name": "Level_Layer1_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 470,
+          "name": "Level_Platform_07",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 472,
+          "name": "Level_Layer0_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 473,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 476,
+          "name": "Level_Platform_08",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 477,
+          "name": "Level_Layer0_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 480,
+          "name": "Hazard_Spikes_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 481,
+          "name": "Level_Platform_09",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 485,
+          "name": "Hazard_Spikes_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 487,
+          "name": "Level_Platform_10",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 489,
+          "name": "Level_Layer0_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 493,
+          "name": "Hazard_Spikes_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos/peligro interactivo (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 494,
+          "name": "Level_Platform_11",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 495,
+          "name": "Gimmick_Bridge_Log",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 34(?))."
+        },
+        {
+          "handle": 497,
+          "name": "Gimmick_Flipper_Leftb",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20,
+            8
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 498,
+          "name": "Level_Layer0_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 503,
+          "name": "Level_Layer0_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 509,
+          "name": "Level_Layer0_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 514,
+          "name": "Level_Layer0_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 520,
+          "name": "Level_Layer0_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 521,
+          "name": "Gimmick_CollapsingPlatform_Right",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=24(Destroy))."
+        },
+        {
+          "handle": 524,
+          "name": "Level_Layer0_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 526,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 531,
+          "name": "Level_Layer0_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 533,
+          "name": "Level_Platform_02",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 534,
+          "name": "Level_Layer0_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 537,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 538,
+          "name": "Level_Layer0_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 539,
+          "name": "Level_Platform_03",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 540,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=3(SetY), 24(Destroy), 31(SetAltVal), 33(?), 35(SetFlagOn))."
+        },
+        {
+          "handle": 543,
+          "name": "Level_Layer0_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 544,
+          "name": "Level_Platform_04",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/controlador Sonic Worlds fuera del frame (mov=[0])."
+        },
+        {
+          "handle": 545,
+          "name": "Gimmick_ConveyorBelt_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            47
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 866,
+          "name": "Active 43",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: caja roja invisible 64x32 sin acciones en eventos, pero ubicada como hitbox base dentro de la Cápsula de Animales (Active object 18); pertenece al objeto interactivo y no al terreno."
+        },
+        {
+          "handle": 872,
+          "name": "Knux Rocks 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Roca rompible de Knuckles (mov=[4], acciones=3(SetY), 6(SetSpeed), 23(MakeInvisible), 24(Destroy), 31(SetAltVal), 32(AddAltVal), 35(SetFlagOn), 88(Act88))."
+        },
+        {
+          "handle": 897,
+          "name": "MovingBlock 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil; eventos ejecutan SetY/AltVal (mov=[0], acciones=3(SetY), 31(SetAltVal), 32(AddAltVal))."
+        },
+        {
+          "handle": 904,
+          "name": "MovingBlock1",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil; eventos ejecutan SetY/AltVal (mov=[0], acciones=3(SetY), 31(SetAltVal), 32(AddAltVal))."
+        },
+        {
+          "handle": 943,
+          "name": "Active 72",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Mitad de entrada del loop (Capa A, qualifier 17); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 976,
+          "name": "Active 75",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Mitad de salida del loop (Capa B, qualifier 18); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1001,
+          "name": "Gimmick_SwingingPlatform_Platform",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            41,
+            40
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Gimmick/plataforma móvil de Sonic Worlds (objeto de nivel, mov=[0], acciones=ninguna)."
+        },
+        {
+          "handle": 1026,
+          "name": "Active 69",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pistón/tronco con pinchos que se desplaza horizontalmente; eventos ejecutan SetX (mov=[0], acciones=2(SetX), 31(SetAltVal))."
+        },
+        {
+          "handle": 1032,
+          "name": "Active 67",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pistón/tronco con pinchos que se desplaza horizontalmente; eventos ejecutan SetX (mov=[0], acciones=2(SetX), 31(SetAltVal))."
+        },
+        {
+          "handle": 1078,
+          "name": "Monitor_Spring [Red]",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor interactivo (objeto de nivel, mov=[0], acciones=24(Destroy), 36(SetFlagOff))."
+        },
+        {
+          "handle": 1093,
+          "name": "Knux Rocks",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Roca rompible de Knuckles (mov=[0], acciones=24(Destroy), 35(SetFlagOn))."
+        },
+        {
+          "handle": 1147,
+          "name": "Active 74",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque flotante que cae y se destruye; eventos ejecutan SetY y Destroy (mov=[0], acciones=3(SetY), 24(Destroy), 32(AddAltVal), 35(SetFlagOn))."
+        },
+        {
+          "handle": 1157,
+          "name": "Active 54",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de arco curvo 402x100 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues y Player_SensorBottomBig (colisión condicional/gimmick)."
+        },
+        {
+          "handle": 1158,
+          "name": "Active 23",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de espiral vertical 107x310 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues (colisión condicional por velocidad)."
+        },
+        {
+          "handle": 1194,
+          "name": "pushspring",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Resorte interactivo (objeto de nivel, mov=[0], acciones=2(SetX), 17(ChangeAnim))."
+        },
+        {
+          "handle": 1195,
+          "name": "Active 25",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1199,
+          "name": "PlatformFall",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Plataforma que cae; eventos ejecutan SetY/Flag (mov=[0], acciones=3(SetY), 31(SetAltVal), 35(SetFlagOn))."
+        },
+        {
+          "handle": 1202,
+          "name": "Active 27",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Caja auxiliar/borde rojo (qualifier 33, 2 animaciones, colocada en x=-72 fuera del frame, acciones=17(ChangeAnim))."
+        },
+        {
+          "handle": 1212,
+          "name": "Great! A WALL!",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: muro vertical 56x704 con movimiento Static (0), pero los eventos lo destruyen (acción 24=Destroy) según valor global (muro condicional por personaje/ruta)."
+        },
+        {
+          "handle": 1215,
+          "name": "Active 17",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1217,
+          "name": "Active 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Bloque de terreno estático con césped (128x128); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1239,
+          "name": "Active object 18",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Cápsula de animales de fin de acto (3 animaciones, acciones=17(ChangeAnim), 57(Act57))."
+        },
+        {
+          "handle": 1241,
+          "name": "Active 9",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Bloque de terreno/techo estático (150x149, sobresale en borde superior y=0); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1243,
+          "name": "Active 22",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1252,
+          "name": "Active 58",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1253,
+          "name": "Active 26",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1262,
+          "name": "Active 71",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de espiral vertical 107x310 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues (colisión condicional por velocidad)."
+        },
+        {
+          "handle": 1268,
+          "name": "Active 14",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Dudoso -> dynamic: máscara de puente/domo curvo 929x212 sin traslación, pero los eventos alternan flags (acciones 35/36) según Player_MovementValues (colisión condicional)."
+        },
+        {
+          "handle": 1280,
+          "name": "Active 18",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14, sobresale en borde superior y=0); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1306,
+          "name": "Active 12",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        },
+        {
+          "handle": 1308,
+          "name": "Active 21",
+          "type": "Active",
+          "qualifiers": [
+            80,
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Máscara invisible de tubo/túnel estático (qualifiers 80, 14); movimiento Static (0), 0 acciones en eventos."
+        }
+      ]
+    }
+  }
+}

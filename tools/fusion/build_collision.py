@@ -1,0 +1,1111 @@
+"""Build 16x16 Mega Drive / Sonic Physics Guide collision tables from a Fusion .mfa.
+
+Reuses tools/fusion/mfa_reader.py without duplicating .mfa parsing or loading all
+game images into memory at once. Rasterizes full-act collision masks onto 1-bit
+bitmaps per layer (A, B) and solidity (full, top_only), slices into 16x16 cells
+strip-by-strip, computes signed heights/widths and Mega Drive clockwise angles,
+deduplicates tiles, extracts layer switchers, logs unrepresentable cells to
+docs/colision_revisar.md, and optionally renders visual review/diff PNGs.
+
+Angle calculation (deterministic, reproducible):
+- Completely solid cell (all 16 columns == 16): angle = 255 (FLAGGED_ANGLE).
+- Exposed surface points are taken from partial columns (0 < |heights[c]| < 16)
+  and partial rows (0 < |widths[r]| < 16):
+    * Floor (heights[c] > 0): top edge at y = 16 - heights[c], oriented left-to-right.
+    * Ceiling (heights[c] < 0): bottom edge at y = -heights[c], oriented right-to-left.
+    * Left wall (widths[r] < 0): right edge at x = -widths[r], oriented top-to-bottom.
+    * Right wall (widths[r] > 0): left edge at x = 16 - widths[r], oriented bottom-to-top.
+  In all cases the tangent vector (tx, ty) in screen coordinates (+x right, +y down)
+  keeps solid pixels on its right (outward normal = (ty, -tx)).
+- For solidity == "top_only" with at least one positive partial column, the floor
+  surface (heights > 0) is always used. Otherwise, the longer set of partial surface
+  samples (horizontal vs vertical; horizontal wins ties) defines the line segment
+  between its first and last sample points, yielding integer vector (tx, ty) with
+  tx, ty in [-15..15].
+- Mega Drive clockwise angle in 0..255 (matching port/engine/collision/tile_collision.gd,
+  where degrees = (256 - angle) * 1.40625 mod 360):
+      angle = int(math.floor(math.atan2(ty, tx) * 128.0 / math.pi + 0.5)) % 256
+  By Niven's theorem, tan(q * pi) is rational only at multiples of pi/4 (which yield
+  exact integer angles 0, 32, 64, 96, 128, 160, 192, 224), so atan2(ty, tx) * 128 / pi
+  never lands on a half-integer for integer (tx, ty) in [-15..15]^2; rounding half-up
+  is therefore bit-exact and reproducible across platforms. Angle 255 is reserved
+  strictly for FLAGGED_ANGLE (completely full cells).
+
+Usage:
+    python -I tools/fusion/build_collision.py build ^
+      --mfa "<path.mfa>" --frame-index 9 ^
+      --classification tools/fusion/final_fall_collision_objects.json ^
+      --out port/assets/final_fall/collision/act1.json
+
+    python -I tools/fusion/build_collision.py build-final-fall ^
+      --mfa "<path.mfa>" --images "<DUMP/Images>" ^
+      --classification tools/fusion/final_fall_collision_objects.json ^
+      --out-dir port/assets/final_fall/collision ^
+      --review-md docs/colision_revisar.md ^
+      --previews-dir "<decompiled/previews>" ^
+      --visual-out-dir "<decompiled/collision>"
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import mfa_reader  # noqa: E402
+
+SCHEMA_VERSION = 1
+TILE_SIZE = 16
+EMPTY_INDEX = -1
+FLAGGED_ANGLE = 255
+GENERATOR_ID = "tools/fusion/build_collision.py"
+
+COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
+VALID_CLASSIFICATIONS = frozenset({"static_solid", "static_platform", "dynamic", "ignore"})
+
+LAYER_SWITCHER_KINDS: dict[str, str] = {
+    "LayerChange_To0": "to_a",
+    "LayerChange_To1": "to_b",
+    "LayerChange_Switch": "toggle",
+}
+
+# Loop 1 of Final Fall Act 1 (same crop region verified in B2)
+ACT1_LOOP1_CROP = (3350, 1920, 4150, 2620)
+
+
+def _classify_1d_line(bits: list[int] | tuple[int, ...]) -> tuple[int | None, str | None]:
+    """Encode a 16-pixel 1D slice into a signed length or return an exact failure reason.
+
+    Returns:
+        (0, None) if all empty.
+        (16, None) if all solid.
+        (+k, None) if solid pixels form one contiguous run touching index 15 (bottom/right).
+        (-k, None) if solid pixels form one contiguous run touching index 0 (top/left).
+        (None, reason) if not representable:
+            - "both_edges_gap": touches both index 0 and index 15 with a gap in between.
+            - "floating": single run touching neither index 0 nor index 15.
+            - "internal_gap": multiple runs without touching both outer edges.
+    """
+    total = sum(bits)
+    if total == 0:
+        return 0, None
+    if total == TILE_SIZE:
+        return TILE_SIZE, None
+
+    runs: list[tuple[int, int]] = []
+    i = 0
+    while i < TILE_SIZE:
+        if bits[i]:
+            j = i
+            while j < TILE_SIZE and bits[j]:
+                j += 1
+            runs.append((i, j))
+            i = j
+        else:
+            i += 1
+
+    if len(runs) == 1:
+        start, end = runs[0]
+        if start == 0:
+            return -(end - start), None
+        if end == TILE_SIZE:
+            return end - start, None
+        return None, "floating"
+
+    if bits[0] and bits[TILE_SIZE - 1]:
+        return None, "both_edges_gap"
+    return None, "internal_gap"
+
+
+def reconstruct_from_heights(heights: list[int]) -> list[list[int]]:
+    """Reconstruct a 16x16 binary pixel grid (row-major [y][x]) from signed heights."""
+    if len(heights) != TILE_SIZE:
+        raise ValueError(f"Expected {TILE_SIZE} heights, got {len(heights)}")
+    grid = [[0] * TILE_SIZE for _ in range(TILE_SIZE)]
+    for x, h in enumerate(heights):
+        if h == 0:
+            continue
+        if h == TILE_SIZE:
+            for y in range(TILE_SIZE):
+                grid[y][x] = 1
+        elif 0 < h < TILE_SIZE:
+            for y in range(TILE_SIZE - h, TILE_SIZE):
+                grid[y][x] = 1
+        elif -TILE_SIZE < h < 0:
+            for y in range(-h):
+                grid[y][x] = 1
+        else:
+            raise ValueError(f"Invalid height value {h} at column {x}")
+    return grid
+
+
+def reconstruct_from_widths(widths: list[int]) -> list[list[int]]:
+    """Reconstruct a 16x16 binary pixel grid (row-major [y][x]) from signed widths."""
+    if len(widths) != TILE_SIZE:
+        raise ValueError(f"Expected {TILE_SIZE} widths, got {len(widths)}")
+    grid = [[0] * TILE_SIZE for _ in range(TILE_SIZE)]
+    for y, w in enumerate(widths):
+        if w == 0:
+            continue
+        if w == TILE_SIZE:
+            for x in range(TILE_SIZE):
+                grid[y][x] = 1
+        elif 0 < w < TILE_SIZE:
+            for x in range(TILE_SIZE - w, TILE_SIZE):
+                grid[y][x] = 1
+        elif -TILE_SIZE < w < 0:
+            for x in range(-w):
+                grid[y][x] = 1
+        else:
+            raise ValueError(f"Invalid width value {w} at row {y}")
+    return grid
+
+
+def _vector_to_md_angle(tx: int, ty: int) -> int:
+    """Convert oriented screen-space tangent (tx, ty) to Mega Drive angle 0..254."""
+    if tx == 0 and ty == 0:
+        return 0
+    raw = math.atan2(ty, tx) * (128.0 / math.pi)
+    angle = int(math.floor(raw + 0.5)) % 256
+    if angle == FLAGGED_ANGLE:
+        return 0
+    return angle
+
+
+def compute_angle(heights: list[int], widths: list[int], solidity: str = "full") -> int:
+    """Compute Mega Drive clockwise surface angle (0..255) for a representable tile."""
+    if all(h == TILE_SIZE for h in heights):
+        return FLAGGED_ANGLE
+
+    pos_h = [(c, TILE_SIZE - heights[c]) for c in range(TILE_SIZE) if 0 < heights[c] < TILE_SIZE]
+    neg_h = [(c, -heights[c]) for c in range(TILE_SIZE) if -TILE_SIZE < heights[c] < 0]
+    neg_w = [(-widths[r], r) for r in range(TILE_SIZE) if -TILE_SIZE < widths[r] < 0]
+    pos_w = [(TILE_SIZE - widths[r], r) for r in range(TILE_SIZE) if 0 < widths[r] < TILE_SIZE]
+
+    # One-way platforms always expose their walkable top surface when present.
+    if solidity == "top_only" and pos_h:
+        if len(pos_h) >= 2:
+            x0, y0 = pos_h[0]
+            x1, y1 = pos_h[-1]
+            return _vector_to_md_angle(x1 - x0, y1 - y0)
+        return 0
+
+    if len(pos_h) >= len(neg_h):
+        h_pts, h_is_ceil = pos_h, False
+    else:
+        h_pts, h_is_ceil = neg_h, True
+
+    if len(neg_w) >= len(pos_w):
+        w_pts, w_is_right = neg_w, False
+    else:
+        w_pts, w_is_right = pos_w, True
+
+    use_horizontal = (len(h_pts) >= len(w_pts) and (len(h_pts) >= 2 or len(w_pts) < 2)) or (
+        len(h_pts) >= 2 and len(w_pts) < 2
+    )
+
+    if use_horizontal:
+        if len(h_pts) >= 2:
+            x0, y0 = h_pts[0]
+            x1, y1 = h_pts[-1]
+            if h_is_ceil:
+                # Ceiling: solid is above -> tangent goes right-to-left
+                return _vector_to_md_angle(x0 - x1, y0 - y1)
+            # Floor: solid is below -> tangent goes left-to-right
+            return _vector_to_md_angle(x1 - x0, y1 - y0)
+        return 128 if h_is_ceil else 0
+
+    if len(w_pts) >= 2:
+        x0, y0 = w_pts[0]
+        x1, y1 = w_pts[-1]
+        if w_is_right:
+            # Right wall: solid on right -> tangent goes bottom-to-top
+            return _vector_to_md_angle(x0 - x1, y0 - y1)
+        # Left wall: solid on left -> tangent goes top-to-bottom
+        return _vector_to_md_angle(x1 - x0, y1 - y0)
+    return 192 if w_is_right else 64
+
+
+def _format_failure_reason(h_reasons: set[str], w_reasons: set[str]) -> str:
+    """Build a canonical Spanish reason label for unrepresentable cells."""
+    h_map = {
+        "floating": "columna_flotante",
+        "both_edges_gap": "columna_arriba_y_abajo",
+        "internal_gap": "columna_hueco_interno",
+    }
+    w_map = {
+        "floating": "fila_flotante",
+        "both_edges_gap": "fila_izquierda_y_derecha",
+        "internal_gap": "fila_hueco_interno",
+    }
+    parts: list[str] = []
+    for k in sorted(h_reasons):
+        parts.append(h_map[k])
+    for k in sorted(w_reasons):
+        parts.append(w_map[k])
+    return " + ".join(parts)
+
+
+def analyze_cell_16x16(
+    full_grid: list[list[int]],
+    top_grid: list[list[int]] | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Analyze one 16x16 cell from full and optional top_only binary grids.
+
+    Returns:
+        (None, None) if cell is completely empty.
+        (tile_dict, None) if cell is exactly representable by both heights and widths.
+        (None, reason_str) if cell cannot be represented without approximation.
+    """
+    has_full = any(any(row) for row in full_grid)
+    has_top = any(any(row) for row in top_grid) if top_grid is not None else False
+    if not has_full and not has_top:
+        return None, None
+    if has_full and has_top:
+        return None, "solidez_mixta_full_y_top_only"
+
+    grid = full_grid if has_full else top_grid
+    assert grid is not None
+    solidity = "full" if has_full else "top_only"
+
+    heights: list[int] = []
+    h_reasons: set[str] = set()
+    for c in range(TILE_SIZE):
+        val, rsn = _classify_1d_line([1 if grid[r][c] else 0 for r in range(TILE_SIZE)])
+        if rsn is not None:
+            h_reasons.add(rsn)
+        else:
+            assert val is not None
+            heights.append(val)
+
+    widths: list[int] = []
+    w_reasons: set[str] = set()
+    for r in range(TILE_SIZE):
+        val, rsn = _classify_1d_line([1 if grid[r][c] else 0 for c in range(TILE_SIZE)])
+        if rsn is not None:
+            w_reasons.add(rsn)
+        else:
+            assert val is not None
+            widths.append(val)
+
+    if h_reasons or w_reasons:
+        return None, _format_failure_reason(h_reasons, w_reasons)
+
+    angle = compute_angle(heights, widths, solidity=solidity)
+    return {
+        "heights": heights,
+        "widths": widths,
+        "angle": angle,
+        "solidity": solidity,
+    }, None
+
+
+def load_classification(path: Path, frame_index: int) -> dict[int, dict[str, Any]]:
+    """Load explicit object classification map for a frame from JSON."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    frames = raw.get("frames", {})
+    key = str(frame_index)
+    if key not in frames:
+        raise ValueError(f"Frame index {frame_index} not present in classification file {path}")
+    by_handle: dict[int, dict[str, Any]] = {}
+    for entry in frames[key].get("objects", []):
+        h = int(entry["handle"])
+        cls = entry["classification"]
+        if cls not in VALID_CLASSIFICATIONS:
+            raise ValueError(f"Invalid classification {cls!r} for handle {h} in {path}")
+        if h in by_handle:
+            raise ValueError(f"Duplicate handle {h} for frame {frame_index} in {path}")
+        by_handle[h] = entry
+    return by_handle
+
+
+def validate_frame_classification(
+    frame: mfa_reader.FrameData,
+    classification_map: dict[int, dict[str, Any]],
+) -> None:
+    """Fail if any object with qualifier 14, 15, 17, or 18 is missing or mismatched."""
+    missing: list[str] = []
+    mismatched: list[str] = []
+    for h, obj in sorted(frame.objects.items()):
+        if not (set(obj.qualifiers) & COLLISION_QUALIFIERS):
+            continue
+        entry = classification_map.get(h)
+        if entry is None:
+            missing.append(f"handle={h} name={obj.name!r} qualifiers={obj.qualifiers}")
+        elif entry["name"] != obj.name:
+            mismatched.append(
+                f"handle={h}: expected name={entry['name']!r}, found {obj.name!r}"
+            )
+    if missing or mismatched:
+        parts = []
+        if missing:
+            parts.append("Unclassified qualified objects: " + "; ".join(missing))
+        if mismatched:
+            parts.append("Name mismatches: " + "; ".join(mismatched))
+        raise ValueError(f"Frame {frame.index} ({frame.name}): " + " | ".join(parts))
+
+
+def _paste_alpha_1bit(
+    mask_img: Image.Image,
+    sprite_rgba: Image.Image,
+    x: int,
+    y: int,
+    clip_w: int,
+    clip_h: int,
+) -> None:
+    """OR opaque pixels (alpha > 0) of sprite_rgba into 1-bit mask_img clipped to clip_w x clip_h."""
+    sw, sh = sprite_rgba.size
+    x0 = max(0, x)
+    y0 = max(0, y)
+    x1 = min(clip_w, x + sw)
+    y1 = min(clip_h, y + sh)
+    if x0 >= x1 or y0 >= y1:
+        return
+    sx0, sy0 = x0 - x, y0 - y
+    sx1, sy1 = x1 - x, y1 - y
+    crop = (
+        sprite_rgba
+        if (sx0 == 0 and sy0 == 0 and sx1 == sw and sy1 == sh)
+        else sprite_rgba.crop((sx0, sy0, sx1, sy1))
+    )
+    alpha = crop.getchannel("A")
+    bm = alpha.point(lambda a: 255 if a > 0 else 0, mode="1")
+    mask_img.paste(1, (x0, y0, x1, y1), bm)
+
+
+def _rasterize_quick_backdrop_1bit(
+    target_imgs: list[Image.Image],
+    x: int,
+    y: int,
+    obj: mfa_reader.ObjectItem,
+    get_img: Any,
+    clip_w: int,
+    clip_h: int,
+) -> None:
+    raw_w = int(obj.extra.get("width", 0))
+    raw_h = int(obj.extra.get("height", 0))
+    if raw_w < 0:
+        x += raw_w
+        raw_w = -raw_w
+    if raw_h < 0:
+        y += raw_h
+        raw_h = -raw_h
+    if raw_w <= 0 or raw_h <= 0:
+        return
+
+    rx0 = max(0, x)
+    ry0 = max(0, y)
+    rx1 = min(clip_w, x + raw_w)
+    ry1 = min(clip_h, y + raw_h)
+    if rx0 >= rx1 or ry0 >= ry1:
+        return
+
+    if obj.collision_type == "box" or not obj.images:
+        for img in target_imgs:
+            ImageDraw.Draw(img).rectangle([rx0, ry0, rx1 - 1, ry1 - 1], fill=1)
+        return
+
+    tile = get_img(obj.images[0])
+    tw, th = tile.size
+    if tw <= 0 or th <= 0:
+        return
+    for ty in range(y, y + raw_h, th):
+        if ty >= ry1 or ty + th <= ry0:
+            continue
+        for tx in range(x, x + raw_w, tw):
+            if tx >= rx1 or tx + tw <= rx0:
+                continue
+            cx0 = max(rx0, tx)
+            cy0 = max(ry0, ty)
+            cx1 = min(rx1, tx + tw)
+            cy1 = min(ry1, ty + th)
+            sub = tile.crop((cx0 - tx, cy0 - ty, cx1 - tx, cy1 - ty))
+            for img in target_imgs:
+                _paste_alpha_1bit(img, sub, cx0, cy0, clip_w, clip_h)
+
+
+def rasterize_frame_collision(
+    mfa: mfa_reader.MFAReader,
+    frame: mfa_reader.FrameData,
+    classification_map: dict[int, dict[str, Any]],
+    images_dir: Path | None = None,
+) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image, list[dict[str, Any]]]:
+    """Rasterize full-act 1-bit masks (a_full, b_full, a_top, b_top) and extract layer switchers."""
+    validate_frame_classification(frame, classification_map)
+
+    w_px, h_px = frame.width, frame.height
+    w_cells = (w_px + TILE_SIZE - 1) // TILE_SIZE
+    h_cells = (h_px + TILE_SIZE - 1) // TILE_SIZE
+    bw, bh = w_cells * TILE_SIZE, h_cells * TILE_SIZE
+
+    a_full = Image.new("1", (bw, bh), 0)
+    b_full = Image.new("1", (bw, bh), 0)
+    a_top = Image.new("1", (bw, bh), 0)
+    b_top = Image.new("1", (bw, bh), 0)
+
+    @functools.lru_cache(maxsize=128)
+    def get_img(handle: int) -> Image.Image:
+        if images_dir is not None:
+            p = images_dir / f"{handle}.png"
+            if p.exists():
+                with Image.open(p) as im:
+                    return im.convert("RGBA")
+        return mfa.decode_image(handle)
+
+    layer_switchers: list[dict[str, Any]] = []
+
+    for inst in frame.instances:
+        obj = frame.objects.get(inst.handle)
+        if obj is None:
+            continue
+
+        # Layer switchers (Active objects named LayerChange_*)
+        if obj.type_id == 2 and obj.name in LAYER_SWITCHER_KINDS:
+            if obj.images:
+                ih = obj.images[0]
+                ie = mfa.images[ih]
+                sprite = get_img(ih)
+                bbox = sprite.getchannel("A").getbbox()
+                if bbox is not None:
+                    bx0, by0, bx1, by1 = bbox
+                    rx = inst.x - ie.hotspot_x + bx0
+                    ry = inst.y - ie.hotspot_y + by0
+                    rw = bx1 - bx0
+                    rh = by1 - by0
+                    if rx < w_px and ry < h_px and rx + rw > 0 and ry + rh > 0:
+                        layer_switchers.append(
+                            {
+                                "kind": LAYER_SWITCHER_KINDS[obj.name],
+                                "x": rx,
+                                "y": ry,
+                                "width": rw,
+                                "height": rh,
+                                "source_object": obj.name,
+                            }
+                        )
+            continue
+
+        if obj.type_id == 0:  # Quick Backdrop
+            if obj.obstacle_type == "solid":
+                _rasterize_quick_backdrop_1bit([a_full, b_full], inst.x, inst.y, obj, get_img, w_px, h_px)
+            elif obj.obstacle_type == "platform":
+                _rasterize_quick_backdrop_1bit([a_top, b_top], inst.x, inst.y, obj, get_img, w_px, h_px)
+
+        elif obj.type_id == 1:  # Backdrop (top-left at inst.x, inst.y)
+            if obj.obstacle_type not in ("solid", "platform") or not obj.images:
+                continue
+            targets = [a_full, b_full] if obj.obstacle_type == "solid" else [a_top, b_top]
+            ih = obj.images[0]
+            ie = mfa.images[ih]
+            x0 = max(0, inst.x)
+            y0 = max(0, inst.y)
+            x1 = min(w_px, inst.x + ie.width)
+            y1 = min(h_px, inst.y + ie.height)
+            if x0 >= x1 or y0 >= y1:
+                continue
+            if obj.collision_type == "box":
+                for tgt in targets:
+                    ImageDraw.Draw(tgt).rectangle([x0, y0, x1 - 1, y1 - 1], fill=1)
+            else:
+                sprite = get_img(ih)
+                for tgt in targets:
+                    _paste_alpha_1bit(tgt, sprite, inst.x, inst.y, w_px, h_px)
+
+        elif obj.type_id == 2:  # Active (inst.x, inst.y is hotspot)
+            entry = classification_map.get(obj.handle)
+            if entry is None:
+                continue
+            cls = entry["classification"]
+            if cls not in ("static_solid", "static_platform"):
+                continue
+            if not obj.images:
+                continue
+            ih = obj.images[0]
+            ie = mfa.images[ih]
+            dx = inst.x - ie.hotspot_x
+            dy = inst.y - ie.hotspot_y
+            if dx >= w_px or dy >= h_px or dx + ie.width <= 0 or dy + ie.height <= 0:
+                continue
+            sprite = get_img(ih)
+            if cls == "static_platform":
+                targets = [a_top, b_top]
+            else:
+                qset = set(obj.qualifiers)
+                if 17 in qset and 18 not in qset:
+                    targets = [a_full]
+                elif 18 in qset and 17 not in qset:
+                    targets = [b_full]
+                else:
+                    targets = [a_full, b_full]
+            for tgt in targets:
+                _paste_alpha_1bit(tgt, sprite, dx, dy, w_px, h_px)
+
+    get_img.cache_clear()
+    layer_switchers.sort(
+        key=lambda s: (s["y"], s["x"], s["kind"], s["width"], s["height"], s["source_object"])
+    )
+    return a_full, b_full, a_top, b_top, layer_switchers
+
+
+def build_collision_from_bitmaps(
+    width_px: int,
+    height_px: int,
+    a_full: Image.Image,
+    b_full: Image.Image,
+    a_top: Image.Image,
+    b_top: Image.Image,
+    source_info: dict[str, Any],
+    layer_switchers: list[dict[str, Any]] | None = None,
+    act_label: str | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Slice 1-bit collision bitmaps strip-by-strip into contract collision dict + review entries."""
+    width_cells = (width_px + TILE_SIZE - 1) // TILE_SIZE
+    height_cells = (height_px + TILE_SIZE - 1) // TILE_SIZE
+    bw, bh = width_cells * TILE_SIZE, height_cells * TILE_SIZE
+
+    for name, im in [("a_full", a_full), ("b_full", b_full), ("a_top", a_top), ("b_top", b_top)]:
+        if im.size != (bw, bh):
+            raise ValueError(f"Bitmap {name} size {im.size} != expected {(bw, bh)}")
+
+    tiles: list[dict[str, Any]] = []
+    tile_to_idx: dict[tuple[tuple[int, ...], tuple[int, ...], int, str], int] = {}
+    layers_out: dict[str, list[list[int]]] = {"A": [], "B": []}
+    review_entries: list[dict[str, Any]] = []
+    label = act_label or str(source_info.get("frame_name", ""))
+
+    # Process layer A then layer B in row-major order, one 16-px horizontal strip at a time
+    for layer_name, full_im, top_im in [("A", a_full, a_top), ("B", b_full, b_top)]:
+        layer_rows: list[list[int]] = []
+        for cy in range(height_cells):
+            y0 = cy * TILE_SIZE
+            y1 = y0 + TILE_SIZE
+            full_strip = full_im.crop((0, y0, bw, y1)).convert("L").tobytes()
+            top_strip = top_im.crop((0, y0, bw, y1)).convert("L").tobytes()
+            row_indices: list[int] = []
+            for cx in range(width_cells):
+                x0 = cx * TILE_SIZE
+                full_grid = [
+                    [1 if full_strip[r * bw + x0 + c] else 0 for c in range(TILE_SIZE)]
+                    for r in range(TILE_SIZE)
+                ]
+                top_grid = [
+                    [1 if top_strip[r * bw + x0 + c] else 0 for c in range(TILE_SIZE)]
+                    for r in range(TILE_SIZE)
+                ]
+                tile, reason = analyze_cell_16x16(full_grid, top_grid)
+                if reason is not None:
+                    row_indices.append(EMPTY_INDEX)
+                    review_entries.append(
+                        {
+                            "act": label,
+                            "frame_index": source_info.get("frame_index"),
+                            "layer": layer_name,
+                            "cx": cx,
+                            "cy": cy,
+                            "x_px": cx * TILE_SIZE,
+                            "y_px": cy * TILE_SIZE,
+                            "reason": reason,
+                        }
+                    )
+                elif tile is None:
+                    row_indices.append(EMPTY_INDEX)
+                else:
+                    tkey = (
+                        tuple(tile["heights"]),
+                        tuple(tile["widths"]),
+                        tile["angle"],
+                        tile["solidity"],
+                    )
+                    idx = tile_to_idx.get(tkey)
+                    if idx is None:
+                        idx = len(tiles)
+                        tile_to_idx[tkey] = idx
+                        tiles.append(tile)
+                    row_indices.append(idx)
+            layer_rows.append(row_indices)
+        layers_out[layer_name] = layer_rows
+
+    collision_doc = {
+        "schema_version": SCHEMA_VERSION,
+        "source": {
+            "mfa": source_info["mfa"],
+            "frame_index": source_info["frame_index"],
+            "frame_name": source_info["frame_name"],
+            "generator": GENERATOR_ID,
+        },
+        "tile_size": TILE_SIZE,
+        "width_px": width_px,
+        "height_px": height_px,
+        "width_cells": width_cells,
+        "height_cells": height_cells,
+        "empty_index": EMPTY_INDEX,
+        "flagged_angle": FLAGGED_ANGLE,
+        "tiles": tiles,
+        "layers": layers_out,
+        "layer_switchers": list(layer_switchers or []),
+    }
+    return collision_doc, review_entries
+
+
+def format_collision_json(collision_doc: dict[str, Any]) -> str:
+    """Serialize collision.json deterministically with one row per line in layers.A/B."""
+    lines: list[str] = ["{"]
+    lines.append(f'  "schema_version": {json.dumps(collision_doc["schema_version"])},')
+    lines.append('  "source": {')
+    src = collision_doc["source"]
+    lines.append(f'    "mfa": {json.dumps(src["mfa"], ensure_ascii=False)},')
+    lines.append(f'    "frame_index": {json.dumps(src["frame_index"])},')
+    lines.append(f'    "frame_name": {json.dumps(src["frame_name"], ensure_ascii=False)},')
+    lines.append(f'    "generator": {json.dumps(src["generator"], ensure_ascii=False)}')
+    lines.append("  },")
+    for k in ("tile_size", "width_px", "height_px", "width_cells", "height_cells", "empty_index", "flagged_angle"):
+        lines.append(f'  "{k}": {json.dumps(collision_doc[k])},')
+
+    # Tiles (compact per tile for readability & clean diffs)
+    tiles = collision_doc["tiles"]
+    if not tiles:
+        lines.append('  "tiles": [],')
+    else:
+        lines.append('  "tiles": [')
+        for i, t in enumerate(tiles):
+            comma = "," if i + 1 < len(tiles) else ""
+            t_str = (
+                f'    {{"heights": {json.dumps(t["heights"], separators=(", ", ": "))}, '
+                f'"widths": {json.dumps(t["widths"], separators=(", ", ": "))}, '
+                f'"angle": {t["angle"]}, '
+                f'"solidity": {json.dumps(t["solidity"])}}}{comma}'
+            )
+            lines.append(t_str)
+        lines.append("  ],")
+
+    # Layers: strictly one row per line for git diff
+    lines.append('  "layers": {')
+    for li, lname in enumerate(("A", "B")):
+        rows = collision_doc["layers"][lname]
+        lcomma = "," if li == 0 else ""
+        if not rows:
+            lines.append(f'    "{lname}": []{lcomma}')
+        else:
+            lines.append(f'    "{lname}": [')
+            for ri, row in enumerate(rows):
+                rcomma = "," if ri + 1 < len(rows) else ""
+                lines.append("      " + json.dumps(row, separators=(",", ":")) + rcomma)
+            lines.append(f"    ]{lcomma}")
+    lines.append("  },")
+
+    # Layer switchers
+    switchers = collision_doc["layer_switchers"]
+    if not switchers:
+        lines.append('  "layer_switchers": []')
+    else:
+        lines.append('  "layer_switchers": [')
+        for i, sw in enumerate(switchers):
+            comma = "," if i + 1 < len(switchers) else ""
+            lines.append("    " + json.dumps(sw, ensure_ascii=False, separators=(", ", ": ")) + comma)
+        lines.append("  ]")
+
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def compute_stats(collision_doc: dict[str, Any], review_entries: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute summary counts required for acceptance criteria and delivery reporting."""
+    tiles = collision_doc["tiles"]
+    tile_is_top = [t["solidity"] == "top_only" for t in tiles]
+    tile_has_neg = [
+        any(h < 0 for h in t["heights"]) or any(w < 0 for w in t["widths"])
+        for t in tiles
+    ]
+
+    layer_non_empty: dict[str, int] = {}
+    layer_top_only: dict[str, int] = {}
+    layer_negative: dict[str, int] = {}
+    for lname in ("A", "B"):
+        ne = 0
+        to = 0
+        neg = 0
+        for row in collision_doc["layers"][lname]:
+            for idx in row:
+                if idx != EMPTY_INDEX:
+                    ne += 1
+                    if tile_is_top[idx]:
+                        to += 1
+                    if tile_has_neg[idx]:
+                        neg += 1
+        layer_non_empty[lname] = ne
+        layer_top_only[lname] = to
+        layer_negative[lname] = neg
+
+    review_by_layer_reason: dict[str, dict[str, int]] = {"A": {}, "B": {}}
+    review_by_reason: dict[str, int] = {}
+    for e in review_entries:
+        r = e["reason"]
+        review_by_reason[r] = review_by_reason.get(r, 0) + 1
+        lmap = review_by_layer_reason[e["layer"]]
+        lmap[r] = lmap.get(r, 0) + 1
+
+    sw_counts: dict[str, int] = {"to_a": 0, "to_b": 0, "toggle": 0}
+    for sw in collision_doc["layer_switchers"]:
+        sw_counts[sw["kind"]] = sw_counts.get(sw["kind"], 0) + 1
+
+    return {
+        "frame_index": collision_doc["source"]["frame_index"],
+        "frame_name": collision_doc["source"]["frame_name"],
+        "width_px": collision_doc["width_px"],
+        "height_px": collision_doc["height_px"],
+        "width_cells": collision_doc["width_cells"],
+        "height_cells": collision_doc["height_cells"],
+        "distinct_tiles": len(tiles),
+        "distinct_top_only_tiles": sum(1 for x in tile_is_top if x),
+        "distinct_negative_tiles": sum(1 for x in tile_has_neg if x),
+        "non_empty_cells": layer_non_empty,
+        "top_only_cells": layer_top_only,
+        "negative_cells": layer_negative,
+        "review_total": len(review_entries),
+        "review_by_reason": dict(sorted(review_by_reason.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "review_by_layer_reason": {
+            ln: dict(sorted(m.items(), key=lambda kv: (-kv[1], kv[0])))
+            for ln, m in review_by_layer_reason.items()
+        },
+        "layer_switchers": sw_counts,
+    }
+
+
+def write_review_markdown(
+    out_path: Path,
+    all_review_entries: list[dict[str, Any]],
+) -> None:
+    """Write docs/colision_revisar.md with grouped summary by reason and full cell list."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = [
+        "# Celdas de colisión no representables para revisión",
+        "",
+        "Generado automáticamente por `tools/fusion/build_collision.py` (regla 3.1 de `docs/PLAN.md`).",
+        "Cada celda listada aquí no puede representarse exactamente mediante tablas de altura (`heights`) y ancho (`widths`) de 16×16 sin aproximar píxeles, por lo que se dejó vacía (`-1`) en su capa correspondiente.",
+        "",
+        "## Resumen agrupado por motivo",
+        "",
+    ]
+
+    # Global summary by reason
+    global_by_reason: dict[str, int] = {}
+    by_act_layer_reason: dict[tuple[str, str], dict[str, int]] = {}
+    for e in all_review_entries:
+        r = e["reason"]
+        global_by_reason[r] = global_by_reason.get(r, 0) + 1
+        key = (e["act"], e["layer"])
+        m = by_act_layer_reason.setdefault(key, {})
+        m[r] = m.get(r, 0) + 1
+
+    lines.append(f"**Total de entradas (acto × capa):** {len(all_review_entries)}")
+    lines.append("")
+    lines.append("| Motivo | Conteo total |")
+    lines.append("|---|---:|")
+    for rsn, cnt in sorted(global_by_reason.items(), key=lambda kv: (-kv[1], kv[0])):
+        lines.append(f"| `{rsn}` | {cnt} |")
+    lines.append("")
+
+    lines.append("### Desglose por acto y capa")
+    lines.append("")
+    lines.append("| Acto | Capa | Motivo | Conteo |")
+    lines.append("|---|---|---|---:|")
+    for (act, layer), rmap in sorted(by_act_layer_reason.items()):
+        for rsn, cnt in sorted(rmap.items(), key=lambda kv: (-kv[1], kv[0])):
+            lines.append(f"| {act} | {layer} | `{rsn}` | {cnt} |")
+    lines.append("")
+
+    lines.append("## Detalle de celdas")
+    lines.append("")
+    lines.append("| Acto | Capa | cx | cy | x (px) | y (px) | Motivo |")
+    lines.append("|---|---|---:|---:|---:|---:|---|")
+    for e in sorted(all_review_entries, key=lambda x: (x["act"], x["layer"], x["cy"], x["cx"])):
+        lines.append(
+            f"| {e['act']} | {e['layer']} | {e['cx']} | {e['cy']} | {e['x_px']} | {e['y_px']} | `{e['reason']}` |"
+        )
+    lines.append("")
+
+    out_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+
+
+def render_review_images(
+    collision_doc: dict[str, Any],
+    review_entries: list[dict[str, Any]],
+    a_full: Image.Image,
+    b_full: Image.Image,
+    a_top: Image.Image,
+    b_top: Image.Image,
+    preview_path: Path,
+    visual_out_dir: Path,
+    act_tag: str,
+    loop1_crop: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Render per-layer overlay and pixel-difference PNGs (plus optional Loop 1 crops)."""
+    visual_out_dir.mkdir(parents=True, exist_ok=True)
+    w_px = collision_doc["width_px"]
+    h_px = collision_doc["height_px"]
+    w_cells = collision_doc["width_cells"]
+    h_cells = collision_doc["height_cells"]
+    bw, bh = w_cells * TILE_SIZE, h_cells * TILE_SIZE
+    tiles = collision_doc["tiles"]
+
+    # Precompute 16x16 1-bit masks from heights for each palette tile
+    tile_masks_1bit: list[Image.Image] = []
+    for t in tiles:
+        grid = reconstruct_from_heights(t["heights"])
+        im = Image.new("1", (TILE_SIZE, TILE_SIZE), 0)
+        px = bytearray(TILE_SIZE * TILE_SIZE)
+        for r in range(TILE_SIZE):
+            off = r * TILE_SIZE
+            row = grid[r]
+            for c in range(TILE_SIZE):
+                if row[c]:
+                    px[off + c] = 255
+        im = Image.frombytes("L", (TILE_SIZE, TILE_SIZE), bytes(px)).convert("1")
+        tile_masks_1bit.append(im)
+
+    review_by_layer: dict[str, set[tuple[int, int]]] = {"A": set(), "B": set()}
+    for e in review_entries:
+        review_by_layer[e["layer"]].add((e["cx"], e["cy"]))
+
+    with Image.open(preview_path) as base_im:
+        base_rgb = base_im.convert("RGB")
+        # Dim background slightly (60%) so collision overlay stands out cleanly
+        base_dim = base_rgb.point(lambda v: (v * 6) // 10)
+
+    results: dict[str, Any] = {}
+
+    for lname, orig_full, orig_top in [("A", a_full, a_top), ("B", b_full, b_top)]:
+        recon_full = Image.new("1", (bw, bh), 0)
+        recon_top = Image.new("1", (bw, bh), 0)
+        rows = collision_doc["layers"][lname]
+
+        for cy in range(h_cells):
+            y0 = cy * TILE_SIZE
+            row = rows[cy]
+            for cx in range(w_cells):
+                idx = row[cx]
+                if idx == EMPTY_INDEX:
+                    continue
+                x0 = cx * TILE_SIZE
+                tm = tile_masks_1bit[idx]
+                if tiles[idx]["solidity"] == "top_only":
+                    recon_top.paste(1, (x0, y0, x0 + TILE_SIZE, y0 + TILE_SIZE), tm)
+                else:
+                    recon_full.paste(1, (x0, y0, x0 + TILE_SIZE, y0 + TILE_SIZE), tm)
+
+        # 1) Overlay on dimmed B2 preview:
+        #    - full solid: bright green (0, 230, 80)
+        #    - top_only: bright yellow (255, 220, 0)
+        #    - review cells: magenta box + semi-tint (255, 0, 200)
+        overlay = base_dim.copy()
+        rf_crop = recon_full.crop((0, 0, w_px, h_px))
+        rt_crop = recon_top.crop((0, 0, w_px, h_px))
+        overlay.paste((0, 230, 80), (0, 0, w_px, h_px), rf_crop)
+        overlay.paste((255, 220, 0), (0, 0, w_px, h_px), rt_crop)
+        draw_ov = ImageDraw.Draw(overlay)
+        for cx, cy in sorted(review_by_layer[lname]):
+            x0 = cx * TILE_SIZE
+            y0 = cy * TILE_SIZE
+            x1 = min(w_px - 1, x0 + TILE_SIZE - 1)
+            y1 = min(h_px - 1, y0 + TILE_SIZE - 1)
+            if x0 <= x1 and y0 <= y1:
+                draw_ov.rectangle([x0, y0, x1, y1], fill=(255, 0, 200), outline=(255, 255, 255))
+
+        ov_path = visual_out_dir / f"final_fall_{act_tag}_layer{lname}_overlay.png"
+        overlay.save(ov_path, format="PNG", optimize=True)
+
+        loop_crop_path = None
+        if loop1_crop is not None:
+            loop_crop_path = visual_out_dir / f"final_fall_{act_tag}_loop1_layer{lname}.png"
+            overlay.crop(loop1_crop).save(loop_crop_path, format="PNG", optimize=True)
+
+        # 2) Difference image against original rasterization (strip-by-strip to save RAM):
+        #    - matching solid: dark green (0, 80, 30)
+        #    - mismatching pixels: bright red (255, 0, 0)
+        #    - matching empty: black (0, 0, 0)
+        diff_img = Image.new("RGB", (w_px, h_px), (0, 0, 0))
+        diff_outside_review = 0
+        diff_inside_review = 0
+        rev_set = review_by_layer[lname]
+
+        for cy in range(h_cells):
+            y0 = cy * TILE_SIZE
+            y1 = min(h_px, y0 + TILE_SIZE)
+            sh = y1 - y0
+            if sh <= 0:
+                continue
+            of_b = orig_full.crop((0, y0, w_px, y1)).convert("L").tobytes()
+            ot_b = orig_top.crop((0, y0, w_px, y1)).convert("L").tobytes()
+            rf_b = recon_full.crop((0, y0, w_px, y1)).convert("L").tobytes()
+            rt_b = recon_top.crop((0, y0, w_px, y1)).convert("L").tobytes()
+            strip_rgb = bytearray(w_px * sh * 3)
+            for i in range(w_px * sh):
+                o_sol = 1 if (of_b[i] or ot_b[i]) else 0
+                r_sol = 1 if (rf_b[i] or rt_b[i]) else 0
+                if o_sol != r_sol:
+                    strip_rgb[i * 3] = 255
+                    cx = (i % w_px) // TILE_SIZE
+                    if (cx, cy) in rev_set:
+                        diff_inside_review += 1
+                    else:
+                        diff_outside_review += 1
+                elif o_sol:
+                    strip_rgb[i * 3 + 1] = 80
+                    strip_rgb[i * 3 + 2] = 30
+            diff_strip = Image.frombytes("RGB", (w_px, sh), bytes(strip_rgb))
+            diff_img.paste(diff_strip, (0, y0))
+
+        diff_path = visual_out_dir / f"final_fall_{act_tag}_layer{lname}_diff.png"
+        diff_img.save(diff_path, format="PNG", optimize=True)
+
+        results[lname] = {
+            "overlay_path": str(ov_path),
+            "diff_path": str(diff_path),
+            "loop1_crop_path": str(loop_crop_path) if loop_crop_path else None,
+            "diff_pixels_outside_review": diff_outside_review,
+            "diff_pixels_inside_review": diff_inside_review,
+        }
+
+    return results
+
+
+def build_act_collision(
+    mfa_path: Path,
+    frame_index: int,
+    classification_path: Path,
+    out_json_path: Path,
+    images_dir: Path | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[Image.Image, Image.Image, Image.Image, Image.Image]]:
+    """Build and write collision.json for one frame index from an .mfa."""
+    cls_map = load_classification(classification_path, frame_index)
+    with mfa_reader.MFAReader(mfa_path) as mfa:
+        frame = mfa.read_frame(frame_index)
+        a_full, b_full, a_top, b_top, switchers = rasterize_frame_collision(
+            mfa, frame, cls_map, images_dir=images_dir
+        )
+        source_info = {
+            "mfa": mfa.path.name,
+            "frame_index": frame.index,
+            "frame_name": frame.name,
+        }
+    collision_doc, review_entries = build_collision_from_bitmaps(
+        width_px=frame.width,
+        height_px=frame.height,
+        a_full=a_full,
+        b_full=b_full,
+        a_top=a_top,
+        b_top=b_top,
+        source_info=source_info,
+        layer_switchers=switchers,
+        act_label=frame.name,
+    )
+    out_json_path.parent.mkdir(parents=True, exist_ok=True)
+    out_json_path.write_text(format_collision_json(collision_doc), encoding="utf-8", newline="\n")
+    return collision_doc, review_entries, (a_full, b_full, a_top, b_top)
+
+
+def _cmd_build(args: argparse.Namespace) -> int:
+    doc, reviews, bitmaps = build_act_collision(
+        mfa_path=args.mfa,
+        frame_index=args.frame_index,
+        classification_path=args.classification,
+        out_json_path=args.out,
+        images_dir=args.images,
+    )
+    stats = compute_stats(doc, reviews)
+    print(json.dumps(stats, ensure_ascii=False, indent=2))
+    if args.review_md:
+        write_review_markdown(args.review_md, reviews)
+        print(f"Wrote review markdown: {args.review_md} ({len(reviews)} entries)")
+    if args.preview and args.visual_out_dir:
+        tag = args.act_tag or f"frame{args.frame_index}"
+        crop = ACT1_LOOP1_CROP if args.loop1_crop else None
+        vis_res = render_review_images(
+            doc, reviews, bitmaps[0], bitmaps[1], bitmaps[2], bitmaps[3],
+            args.preview, args.visual_out_dir, tag, loop1_crop=crop
+        )
+        print(json.dumps(vis_res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_build_final_fall(args: argparse.Namespace) -> int:
+    acts = [
+        ("act1", 9, ACT1_LOOP1_CROP),
+        ("act2", 10, None),
+    ]
+    all_reviews: list[dict[str, Any]] = []
+    summary: dict[str, Any] = {}
+
+    for tag, fi, loop_crop in acts:
+        out_json = args.out_dir / f"{tag}.json"
+        doc, reviews, bitmaps = build_act_collision(
+            mfa_path=args.mfa,
+            frame_index=fi,
+            classification_path=args.classification,
+            out_json_path=out_json,
+            images_dir=args.images,
+        )
+        all_reviews.extend(reviews)
+        st = compute_stats(doc, reviews)
+        st["json_bytes"] = out_json.stat().st_size
+
+        if args.previews_dir and args.visual_out_dir:
+            prev_path = args.previews_dir / f"final_fall_{tag}.png"
+            st["visual_review"] = render_review_images(
+                doc, reviews, bitmaps[0], bitmaps[1], bitmaps[2], bitmaps[3],
+                prev_path, args.visual_out_dir, tag, loop1_crop=loop_crop
+            )
+        summary[tag] = st
+
+    if args.review_md:
+        write_review_markdown(args.review_md, all_reviews)
+        summary["review_md"] = str(args.review_md)
+        summary["total_review_entries"] = len(all_reviews)
+
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build 16x16 Sonic collision maps from Fusion .mfa")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_build = sub.add_parser("build", help="Build collision.json for a single frame index")
+    p_build.add_argument("--mfa", type=Path, required=True, help="Path to extracted .mfa")
+    p_build.add_argument("--frame-index", type=int, required=True, help="0-based frame index")
+    p_build.add_argument("--classification", type=Path, required=True, help="Object classification JSON")
+    p_build.add_argument("--out", type=Path, required=True, help="Output collision.json path")
+    p_build.add_argument("--images", type=Path, default=None, help="Optional DUMP/Images directory")
+    p_build.add_argument("--review-md", type=Path, default=None, help="Optional colision_revisar.md output")
+    p_build.add_argument("--preview", type=Path, default=None, help="Optional B2 preview PNG for overlay")
+    p_build.add_argument("--visual-out-dir", type=Path, default=None, help="Optional dir for overlay/diff PNGs")
+    p_build.add_argument("--act-tag", type=str, default=None, help="Optional tag for visual output filenames")
+    p_build.add_argument("--loop1-crop", action="store_true", help="Also crop Act 1 Loop 1")
+    p_build.set_defaults(func=_cmd_build)
+
+    p_ff = sub.add_parser("build-final-fall", help="Build both Final Fall acts, review markdown, and visual PNGs")
+    p_ff.add_argument("--mfa", type=Path, required=True, help="Path to extracted .mfa")
+    p_ff.add_argument("--classification", type=Path, required=True, help="Object classification JSON")
+    p_ff.add_argument("--out-dir", type=Path, required=True, help="Output directory for act1.json and act2.json")
+    p_ff.add_argument("--images", type=Path, default=None, help="Optional DUMP/Images directory")
+    p_ff.add_argument("--review-md", type=Path, default=None, help="Output path for docs/colision_revisar.md")
+    p_ff.add_argument("--previews-dir", type=Path, default=None, help="B2 previews directory")
+    p_ff.add_argument("--visual-out-dir", type=Path, default=None, help="Output directory for visual review PNGs")
+    p_ff.set_defaults(func=_cmd_build_final_fall)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
