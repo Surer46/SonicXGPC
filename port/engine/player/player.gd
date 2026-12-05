@@ -22,7 +22,15 @@ extends Node2D
 ## Una celda que no es sólida para el sensor cuenta como vacía y no escribe su
 ## ángulo (FindFloor: btst d5,d4).
 ##
-## Fuera de alcance: agua, objetos (stick_to_convex, pinball_mode, estar sobre
+## Agua (A4): water_level es del nivel (WaterLevel, o null si el acto no tiene
+## agua). Sonic_Water corre al final del frame (Obj01_Control, tras el modo):
+## cambia el bit underwater y aplica las velocidades de entrada/salida. Con
+## underwater, cada rutina usa los valores de Sonic 2 bajo el agua (en S2 son
+## la RAM Sonic_top_speed/acceleration/deceleration; aquí se eligen por el
+## bit, por jugador). Después corre la cuenta de aire (Obj0A, subtipo $81) y,
+## al ahogarse, Obj0A_PlayerHasDrowned. Señales sin sonido ni gráficos.
+##
+## Fuera de alcance: objetos (stick_to_convex, pinball_mode, estar sobre
 ## un objeto), balanceo en bordes (Sonic_Balance) y animaciones.
 
 const C = preload("res://engine/physics_constants.gd")
@@ -79,6 +87,29 @@ var level_left := 0
 var level_right := -1
 var level_bottom := -1
 
+## Agua del nivel (A4). null = el acto no tiene agua: nunca bajo el agua.
+var water_level: WaterLevel = null
+## Bajo el agua (bit 6 de status en S2).
+var underwater := false
+## Segundos de aire (air_left). Se repone a AIR_START al entrar, al salir y al
+## ahogarse (ResumeMusic).
+var air_left := C.AIR_START
+## Ahogándose: input y modos bloqueados (obj_control = $81), el jugador cae
+## sin colisión durante DROWN_FREEZE_FRAMES frames.
+var drowning := false
+## Muerto (rutina 6). Por ahora solo lo pone el ahogo; la secuencia de muerte
+## es de la Fase 3.
+var dead := false
+
+## Se cruzó la superficie con y_vel != 0 (salpicadura; el objeto es Fase 3).
+signal water_splash(entering: bool)
+## Aviso de poco aire (air_left 25, 20 y 15; en S2 suena SndID_WaterWarning).
+signal air_warning
+## Número de la cuenta regresiva (5..0; en S2 sale una burbuja con el número).
+signal air_countdown(n: int)
+## Se acabó el aire (frame del ahogo).
+signal drowned
+
 var width_radius := C.SONIC_WIDTH_RADIUS
 var height_radius := C.SONIC_HEIGHT_RADIUS
 
@@ -90,6 +121,13 @@ var frame_count := 0
 var _angle_slots := PackedInt32Array([C.SENSOR_ANGLE_INIT, C.SENSOR_ANGLE_INIT])
 ## Por cambiador de capa: 1 si el centro estaba dentro el frame anterior.
 var _switcher_inside := PackedByteArray()
+## Estado del objeto Obj0A de la cuenta de aire (por jugador). En S2 el
+## objeto no se borra al salir del agua: Sonic_Water solo reescribe id y
+## subtipo al volver a entrar, así que los temporizadores CONSERVAN su fase
+## entre inmersiones (se porta tal cual; ver la entrega A4).
+var _air_timer := 0           # obj0a_timer (word)
+var _air_number_timer := 0    # obj0a_seconds_between_numbers_timer (byte)
+var _drown_timer := 0         # obj0a_time_until_freeze
 
 
 func _physics_process(_delta: float) -> void:
@@ -115,13 +153,22 @@ func pixel_y() -> int:
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	last_input = input
-	if not grounded:
-		_air_step(input)
-	elif rolling:
-		_roll_step(input)
-	else:
-		_ground_step(input)
+	if dead:
+		# Rutina 6 (Obj01_Dead): ni modos ni Sonic_Water. Fase 3.
+		frame_count += 1
+		return
+	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
+	# Sonic_Water sigue corriendo.
+	if not drowning:
+		if not grounded:
+			_air_step(input)
+		elif rolling:
+			_roll_step(input)
+		else:
+			_ground_step(input)
 	_layer_switchers()
+	_water()
+	_air_countdown()
 	_sync_node_position()
 	frame_count += 1
 
@@ -225,11 +272,12 @@ func _roll_speed(input: InputState) -> void:
 			_roll_left()
 		if input.right:
 			_roll_right()
-	# Fricción de rodar ($6 = aceleración / 2) hacia 0, siempre.
+	# Fricción de rodar ($6 = aceleración / 2; bajo el agua 3) hacia 0, siempre.
+	var rf := C.UW_ROLL_FRICTION if underwater else C.ROLL_FRICTION
 	if gsp > 0:
-		gsp = maxi(gsp - C.ROLL_FRICTION, 0)
+		gsp = maxi(gsp - rf, 0)
 	elif gsp < 0:
-		gsp = mini(gsp + C.ROLL_FRICTION, 0)
+		gsp = mini(gsp + rf, 0)
 	if gsp == 0:
 		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
 		rolling = false
@@ -347,17 +395,17 @@ func _slope_resist() -> void:
 func _move_left() -> void:
 	if gsp > 0:
 		# TurnLeft: sub.w d4,d0 / bcc: solo si el resultado es < 0 pasa a -0x80.
-		gsp -= C.DECEL
+		gsp -= _decel()
 		if gsp < 0:
 			gsp = -C.DECEL_QUIRK_SPEED
 		return
 	facing_left = true
-	var g := gsp - C.ACCEL
-	if g <= -C.TOP_SPEED:
+	var g := gsp - _accel()
+	if g <= -_top_speed():
 		# Por encima de la velocidad máxima se conserva (no se acelera más).
-		g += C.ACCEL
-		if g > -C.TOP_SPEED:
-			g = -C.TOP_SPEED
+		g += _accel()
+		if g > -_top_speed():
+			g = -_top_speed()
 	gsp = g
 
 
@@ -365,25 +413,25 @@ func _move_left() -> void:
 func _move_right() -> void:
 	if gsp < 0:
 		# TurnRight: add.w d4,d0 / bcc: si el resultado es >= 0 pasa a +0x80.
-		gsp += C.DECEL
+		gsp += _decel()
 		if gsp >= 0:
 			gsp = C.DECEL_QUIRK_SPEED
 		return
 	facing_left = false
-	var g := gsp + C.ACCEL
-	if g >= C.TOP_SPEED:
-		g -= C.ACCEL
-		if g < C.TOP_SPEED:
-			g = C.TOP_SPEED
+	var g := gsp + _accel()
+	if g >= _top_speed():
+		g -= _accel()
+		if g < _top_speed():
+			g = _top_speed()
 	gsp = g
 
 
 ## Sonic_Move sin izquierda ni derecha: fricción hacia 0 sin cruzarlo.
 func _friction() -> void:
 	if gsp > 0:
-		gsp = maxi(gsp - C.FRICTION, 0)
+		gsp = maxi(gsp - _friction_value(), 0)
 	elif gsp < 0:
-		gsp = mini(gsp + C.FRICTION, 0)
+		gsp = mini(gsp + _friction_value(), 0)
 
 
 ## Obj01_Traction: xsp = (gsp * cos) >> 8, ysp = (gsp * sin) >> 8 (asr.l #8).
@@ -542,8 +590,10 @@ func _jump() -> bool:
 		return false
 	var a := (ground_angle - C.ANGLE_RIGHT_ANGLE) & 0xFF
 	# Se SUMA a la velocidad que ya tenía (add.w d1,x_vel / add.w d0,y_vel).
-	xsp += (MdTrig.cos_md(a) * C.JUMP_FORCE) >> C.SUBPIXEL_SHIFT
-	ysp += (MdTrig.sin_md(a) * C.JUMP_FORCE) >> C.SUBPIXEL_SHIFT
+	# Sonic_Jump: d2 = $680; bajo el agua $380 ("btst #6,status / move.w #$380,d2").
+	var force := C.UW_JUMP_FORCE if underwater else C.JUMP_FORCE
+	xsp += (MdTrig.cos_md(a) * force) >> C.SUBPIXEL_SHIFT
+	ysp += (MdTrig.sin_md(a) * force) >> C.SUBPIXEL_SHIFT
 	grounded = false
 	pushing = false
 	jumping = true
@@ -590,7 +640,9 @@ func _air_step(input: InputState) -> void:
 	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
 	x_sub += xsp
 	y_sub += ysp
-	ysp += C.GRAVITY
+	# Bajo el agua S2 suma $38 y luego resta $28 ("btst #6,status / subi.w
+	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10.
+	ysp += C.UW_GRAVITY if underwater else C.GRAVITY
 	if ysp > C.MAX_FALL_SPEED:
 		ysp = C.MAX_FALL_SPEED
 	_jump_angle()
@@ -610,11 +662,12 @@ func _jump_angle() -> void:
 			ground_angle = 0
 
 
-## Sonic_JumpHeight / Sonic_UpVelCap.
+## Sonic_JumpHeight / Sonic_UpVelCap. d1 = -$400; bajo el agua -$200.
 func _jump_height(input: InputState) -> void:
 	if jumping:
-		if ysp < -C.JUMP_RELEASE_CAP and not input.jump_held:
-			ysp = -C.JUMP_RELEASE_CAP
+		var cap := C.UW_JUMP_RELEASE_CAP if underwater else C.JUMP_RELEASE_CAP
+		if ysp < -cap and not input.jump_held:
+			ysp = -cap
 	elif ysp < -C.UP_VEL_CAP:
 		ysp = -C.UP_VEL_CAP
 
@@ -622,19 +675,21 @@ func _jump_height(input: InputState) -> void:
 ## Sonic_ChgJumpDir: aceleración en el aire; el tope recorta incluso si ya
 ## se iba más rápido que TOP_SPEED. Tras un salto desde rodar (rolljumping) no
 ## hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate sí corre.
+## d6 = Sonic_top_speed, d5 = Sonic_acceleration asl 1 (bajo el agua $300 y $C).
 func _chg_jump_dir(input: InputState) -> void:
 	if rolljumping:
 		return
+	var acc := C.UW_AIR_ACCEL if underwater else C.AIR_ACCEL
 	if input.left:
 		facing_left = true
-		xsp -= C.AIR_ACCEL
-		if xsp <= -C.TOP_SPEED:
-			xsp = -C.TOP_SPEED
+		xsp -= acc
+		if xsp <= -_top_speed():
+			xsp = -_top_speed()
 	if input.right:
 		facing_left = false
-		xsp += C.AIR_ACCEL
-		if xsp >= C.TOP_SPEED:
-			xsp = C.TOP_SPEED
+		xsp += acc
+		if xsp >= _top_speed():
+			xsp = _top_speed()
 
 
 ## Sonic_JumpPeakDecelerate: con -1024 <= ysp <= -1, xsp -= xsp asr 5 sin
@@ -756,6 +811,134 @@ func _reset_on_floor() -> void:
 	pushing = false
 	jumping = false
 	rolljumping = false
+
+
+# --- Agua (Sonic_Water, Obj0A; bloque A4) -------------------------------------
+
+## Valores de Sonic_Move y Sonic_ChgJumpDir según el bit underwater. En S2 son
+## RAM (Sonic_top_speed / Sonic_acceleration / Sonic_deceleration) que
+## Obj01_InWater y Obj01_OutWater reescriben; aquí son por jugador.
+func _top_speed() -> int:
+	return C.UW_TOP_SPEED if underwater else C.TOP_SPEED
+
+
+func _accel() -> int:
+	return C.UW_ACCEL if underwater else C.ACCEL
+
+
+func _decel() -> int:
+	return C.UW_DECEL if underwater else C.DECEL
+
+
+## Sonic_Move frena con d5 (= aceleración) cuando no se pulsa izquierda/derecha.
+func _friction_value() -> int:
+	return C.UW_FRICTION if underwater else C.FRICTION
+
+
+## Sonic_Water (al final de Obj01_Control, después del modo):
+##   move.w (Water_Level_1).w,d0 / cmp.w y_pos(a0),d0 / bge.s Obj01_OutWater
+## Bajo el agua solo si y_pos > Water_Level_1 (píxeles enteros). El .mfa usa
+## Player.Y >= nivel; se sigue S2 (ver la entrega A4).
+## Obj01_InWater: bset #6 (si ya estaba, rts), ResumeMusic (air_left = 30),
+##   velocidades bajo el agua, "asr.w x_vel", "asr.w y_vel" dos veces; con
+##   y_vel != 0, salpicadura. inertia (gsp) no se toca.
+## Obj01_OutWater: bclr #6 (si no estaba, rts), ResumeMusic, velocidades
+##   normales; salvo herido (rutina 4, todavía no existe en el port) "asl
+##   y_vel"; con y_vel != 0, salpicadura y tope "cmpi.w #-$1000,y_vel / bgt /
+##   move.w #-$1000,y_vel". inertia no se toca.
+func _water() -> void:
+	if water_level == null:
+		return
+	if water_level.level_y >= pixel_y():
+		if not underwater:
+			return
+		underwater = false
+		air_left = C.AIR_START
+		ysp <<= C.UW_EXIT_YSP_SHIFT
+		if ysp != 0:
+			if ysp <= -C.UW_EXIT_YSP_CAP:
+				ysp = -C.UW_EXIT_YSP_CAP
+			water_splash.emit(false)
+		return
+	if underwater:
+		return
+	underwater = true
+	air_left = C.AIR_START
+	xsp >>= C.UW_ENTRY_XSP_SHIFT
+	ysp >>= C.UW_ENTRY_YSP_SHIFT
+	if ysp != 0:
+		water_splash.emit(true)
+
+
+## Obj0A_Countdown (subtipo $81, un objeto por jugador; corre después del
+## jugador en el mismo frame, así que el primer segundo se descuenta el frame
+## de entrar):
+## - obj0a_time_until_freeze != 0 -> Obj0A_PlayerHasDrowned.
+## - Nada si el jugador está muerto (rutina >= 6) o fuera del agua.
+## - "subq.w #1,obj0a_timer / bpl": solo cada 60 frames (recarga #59).
+## - air_left 25, 20, 15: aviso (sonido solo del jugador 1 en S2).
+## - air_left > 12: solo ReduceAir. air_left 12: música de ahogo (Fase 3).
+## - air_left <= 12: "subq.b #1,seconds_between_numbers_timer / bpl"; al
+##   pasar de 0 se recarga con 1 y toca número (cada 2 segundos).
+## - ReduceAir: "subq.b #1,air_left / bcc": con préstamo (0 -> $FF) se ahoga.
+##   El número es air_left >> 1, ya descontado, si air_left < 12.
+func _air_countdown() -> void:
+	if _drown_timer != 0:
+		_drowned_motion()
+		return
+	if dead or not underwater:
+		return
+	_air_timer -= 1
+	if _air_timer >= 0:
+		return
+	_air_timer = C.AIR_SECOND_RELOAD
+	var a := air_left
+	var number := false
+	if a == C.AIR_WARNING_1 or a == C.AIR_WARNING_2 or a == C.AIR_WARNING_3:
+		air_warning.emit()
+	elif a <= C.AIR_COUNTDOWN_START:
+		_air_number_timer -= 1
+		if _air_number_timer < 0:
+			_air_number_timer = C.AIR_NUMBER_INTERVAL
+			number = true
+	air_left = a - 1
+	if air_left < 0:
+		_drown()
+		return
+	if number and air_left < C.AIR_COUNTDOWN_START:
+		air_countdown.emit(air_left >> 1)
+
+
+## Rama del ahogo de Obj0A_Countdown: obj_control = $81 (sin input ni modos),
+## obj0a_time_until_freeze = 120, ResumeMusic (air_left = 30),
+## Sonic_ResetOnFloor_Part2 (limpia pushing, rolljump y jumping; NO cambia
+## radios ni rolling), bset in_air, y_vel = x_vel = inertia = 0. El jugador 1
+## además pone Deform_lock (el agua deja de moverse: WaterLevel.update).
+func _drown() -> void:
+	drowning = true
+	_drown_timer = C.DROWN_FREEZE_FRAMES
+	air_left = C.AIR_START
+	pushing = false
+	rolljumping = false
+	jumping = false
+	grounded = false
+	xsp = 0
+	ysp = 0
+	gsp = 0
+	drowned.emit()
+
+
+## Obj0A_PlayerHasDrowned (frames siguientes): "subq.w #1,time_until_freeze";
+## al llegar a 0, rutina 6 (muerto). Si no, ObjectMove sobre el jugador (sin
+## colisión) y "addi.w #$10,y_vel".
+func _drowned_motion() -> void:
+	_drown_timer -= 1
+	if _drown_timer == 0:
+		dead = true
+		return
+	x_sub += xsp
+	y_sub += ysp
+	ysp += C.DROWN_GRAVITY
 
 
 # --- Pares de sensores ----------------------------------------------------------
