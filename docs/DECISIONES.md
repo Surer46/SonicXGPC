@@ -268,3 +268,25 @@ Historia que sigue el port (Zuy):
 |---|---|---|---|
 | `Master Emerald` en (521, −61) | Está por encima del borde superior del frame (el sprite 350 mide 72×54 con hotspot (36, 27), así que ocupa y −88..−34). No se ve. Solo la usa el evento #1283 como ancla de la cámara: la X de la cámara es el punto medio entre el jugador y la esmeralda. Contradice la historia: Metal se la lleva en Death Egg Fall. | No se instancia ninguna Master Emerald en Hidden Palace. El altar queda vacío. La cámara usa un punto fijo (521, −61) con el mismo cálculo, así que el encuadre no cambia. | - [x] Zuy (2026-12-05) |
 | Las 7 esmeraldas de los pedestales (#1436–#1449) | Recuperan el color según la cantidad (`GlobalVal(7)`), igual que los resultados de la fase especial. | Igual que el menú: la piedra de la Super Emerald queda gris siempre y la Chaos Emerald de esa fase aparece sobre su pedestal. Ver "Historia: esmeraldas y formas". | - [x] Zuy (2026-12-05) |
+
+## Badniks y Lamp Post: decisiones del bloque A9 (2026-12-05)
+
+Zuy eligió **mantener el original** en todo lo que cambia cómo se juega. Se aplica en el bloque A9b.
+
+| Tema | Original (lo que queda) | Lo que había puesto A9 | Decide |
+|---|---|---|---|
+| Rebote al destruir badnik | `G = min(-5, -G)`: siempre sube al menos 5 px/frame | `Touch_KillEnemy` de Sonic 2 | - [x] Zuy: original |
+| Puntos en cadena | Tabla 100/200/500/1000/10000 (#2252–2263), suma tras 32 ticks; Motobug da 100 fijos sin cadena | Suma inmediata; Motobug en la cadena | - [x] Zuy: original |
+| Daño por contacto | Motobug (#2170) y ShooterBot (#1714) solo dañan con el jugador en el suelo; Motobug solo muere parado (#2172–2174) y hace de bumper; Asteron (#2194) daña aunque el jugador ruede | `Touch_Enemy` de Sonic 2 en todos | - [x] Zuy: original |
+| Crabmeat (#1308) | 9 pares de bolas seguidos por pausa | 1 par | - [x] Zuy: original |
+| Buzzbomber (#1265–1283) | `D = dx - dy` sin valor absoluto | condición simétrica | - [x] Zuy: original |
+| Frog (#1631) | `attack_count = -Random(40)` | 0 fijo | - [x] Zuy: original, con generador pseudoaleatorio con semilla por nivel para que los replays sigan siendo deterministas |
+| Velocidades (`speed n` de Fusion, duraciones de animación) | Valores exactos del `.mfa` | estimados (`n/8`, `BUZZ_FIRE_PAUSE = 30`, ciclos del ShooterBot 16/8) | - [x] Zuy: original; donde el dato no esté extraído, se marca como estimado en la constante |
+
+Correcciones obvias que decide el orquestador (se quedan como en A9):
+
+| Dónde | Defecto | Corrección | Decide |
+|---|---|---|---|
+| Final Fall 1, Mantis (#1660–1661) y Butterfly (#1683–1685) | No suman a la cadena de puntos | Suman como los demás | - [x] Orquestador |
+| Final Fall 1 y 2, plantillas fuera del mapa (buzzbomber, crabmeat, asteron, shooter_bot, frog, Lamp Post; ver entrega A9) | Objetos fuera del frame | `ObjectLoader` los descarta | - [x] Orquestador |
+| Mantis (#1629 y #1630) | Eventos duplicados: `C` sube 2 por frame | Se conserva `FROG_ATTACK_STEP = 2` (es el ritmo que se juega) | - [x] Orquestador |
