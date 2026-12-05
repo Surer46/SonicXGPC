@@ -90,3 +90,14 @@ Los tiempos (`1"50`, etc.) son los del video de referencia del informe.
       Act 2, y también habla del mismo tramo de escombros en Furious Finale Act 1. Hay que confirmar **en qué acto cae
       cada parte**: si el rescate ocurre antes del evento de fin de Sunken Star Act 2, Tails seguiría activo en ese
       momento y se duplicaría con el Tails de la cinemática.
+
+## Física: diferencias entre docs/PLAN.md y Sonic 2 (bloque A2, 2026-12-04)
+
+El Ejecutor A siguió el desensamblado de Sonic 2 (`s2.asm`) en lo que es un hecho del original. Pendiente de Zuy:
+
+- [ ] **Tope de caída de 16 px/frame (`MAX_FALL_SPEED`).** Sonic 2 no lo tiene. Hoy está activo porque lo pide el plan.
+      Opciones: mantenerlo (más seguro para las áreas nuevas) o quitarlo (fiel a Sonic 2).
+- [ ] **Velocidad en el aire.** En Sonic 2, mantener la dirección en el aire recorta xsp a la velocidad máxima aunque
+      viniera más rápido (por ejemplo, de una rampa). Sonic 3 conserva la velocidad. Hoy se comporta como Sonic 2.
+- Hechos aplicados sin decisión (corregir el plan): la resistencia del aire usa `asr` (piso) e incluye ysp = -4; el
+  quirk de frenado es asimétrico (frenar a la izquierda hasta 0 exacto se queda en 0).
