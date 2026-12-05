@@ -114,6 +114,41 @@ func load_level(collision_path: String, water_path: String, p_frame_index: int, 
 	return true
 
 
+## Carga un nivel desde un mapa ya construido en memoria (pruebas y niveles
+## generados; sin archivos). water puede ser null. Sin objetos: se asignan con
+## set_objects(). Devuelve loaded.
+func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index := -1, start := Vector2i.ZERO) -> bool:
+	loaded = false
+	_clear_objects()
+	layout_path = ""
+	has_layout = false
+	if map == null:
+		push_error("Level.load_map: mapa null")
+		collision_map = null
+		water_level = null
+		return false
+	collision_map = map
+	water_level = water
+	frame_index = p_frame_index
+	start_position = start
+	_ensure_camera()
+	loaded = true
+	_refresh_limits()
+	queue_redraw()
+	return true
+
+
+## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
+## objetos y apaga los cambiadores de capa del mapa en los jugadores.
+func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array) -> void:
+	rings = p_rings
+	switchers = p_switchers
+	springs = p_springs
+	has_layout = true
+	for p in players:
+		p.use_map_switchers = false
+
+
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
 ## lo coloca en (x, y) píxeles. El primero pasa a ser el target de la cámara
 ## (que se coloca como LevelSizeLoad). Devuelve null si el nivel no cargó.
