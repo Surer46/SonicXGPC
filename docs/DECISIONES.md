@@ -181,7 +181,7 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 
 | Dónde | Defecto u observación | Qué hace hoy el port | Decide |
 |---|---|---|---|
-| Fuerzas de resortes (#1229, #1234, #1235, #1242, #1243) | El original no coincide con Sonic 2 en 4 casos: rojo arriba −14 (S2 −16), rojo diagonal ±12/−12 (S2 ±16/−16), amarillo diagonal derecha 6/−6 y amarillo diagonal izquierda −8/−8 (S2 ±10/−10). Los demás resortes coinciden. | Usa Sonic 2 (Obj41). | - [ ] Zuy |
+| Fuerzas de resortes (#1229, #1234, #1235, #1242, #1243) | El original no coincide con Sonic 2 en 4 casos: rojo arriba −14 (S2 −16), rojo diagonal ±12/−12 (S2 ±16/−16), amarillo diagonal derecha 6/−6 y amarillo diagonal izquierda −8/−8 (S2 ±10/−10). Los demás resortes coinciden. | Usa Sonic 2 (Obj41). | - [x] Zuy (2026-12-04): Sonic 2 |
 | #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Simétrico, con S2. | - [x] Orquestador |
 | #1235 (`RedSpring_UpLeft 2`) | Único resorte que usa la colisión de `Player` y no pide velocidad vertical ≥ 0: dispara en cualquier contacto. | Igual que los demás diagonales (SlopedSolid de S2). | - [x] Orquestador |
 | #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
