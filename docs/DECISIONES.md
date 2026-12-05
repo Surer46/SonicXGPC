@@ -190,6 +190,24 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 | `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [x] Zuy (2026-12-04): se porta fiel al original (eventos #12750 en adelante). En Final Fall solo está la copia de la paleta, fuera del mapa; se porta cuando una zona lo use dentro del mapa. |
 | Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
 
+### Animaciones de Final Fall (bloque B7, 2026-12-05)
+
+Manifiesto en `port/assets/final_fall/animations.json` (los defectos también van en su `notes`). Eventos de los frames 9 (acto 1) y 10 (acto 2).
+
+| Dónde | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| `PlayerSkin_Tails'Tails` (#904, #907 del frame 9; #830, #833 del frame 10) | Piden la animación 1, que no existe. `Active 38` pide la 0, que tampoco existe. Fusion ignora la orden. | Se ignoran esas órdenes (código muerto). | - [x] Orquestador |
+| `PlayerSkin_Sonic` anim 20 (#907 frame 9, #833 frame 10) | Tiene `repeat` = 0 (bucle infinito), pero los eventos esperan "animación terminada" (`c = -2`), que nunca se cumple. | La transición sale del estado de física, no del fin de la animación. | - [x] Orquestador |
+| Equilibrio de Tails, acto 2 | Usa la animación 0 en lugar de la 28 y la 29, como el acto 1. | Animaciones 28 y 29 en los dos actos. | - [x] Orquestador |
+| `tailsbird` (handle 349), anim 12 | Velocidad 0 en el acto 2 y 10 en el acto 1: queda congelada. | Velocidad 10 en los dos actos. | - [x] Orquestador |
+| `Super Knuckles` anim 16 | La primera imagen se repite por error. | Sin la copia. | - [x] Orquestador |
+| Direcciones 0 y 16 (derecha e izquierda) | Algunas animaciones tienen datos distintos según el lado; por ejemplo, Tails anim 23 va a velocidad 10 a un lado y 12 al otro. | Iguales a los dos lados: se usa la dirección 0 y se voltea el sprite. | - [x] Orquestador |
+| `Monitor_1up 2` | Las animaciones 1, 5 y 6 son copias idénticas. | Una sola animación. | - [x] Orquestador |
+| `Knuckles` anim 19 (la elige `Y == 43`) | 11 de sus imágenes son sprites de Sonic (990–1000; la imagen 9 es la 2240). Knuckles se convierte en Sonic durante esa animación. | Propuesta: usar sprites de Knuckles de una animación equivalente o no portarla. | - [ ] Zuy |
+| `YellowSpring_Down` | El hotspot está en la pieza que empuja, no en la base como en los demás resortes. Al animarse, la base se mueve. | Propuesta: hotspot en la base, igual que los otros resortes. | - [ ] Zuy |
+
+Por confirmar en un bloque posterior: la fórmula de Fusion que pasa la velocidad de animación a ticks por imagen. B7 la dejó "sin confirmar". El jugador no la necesita, porque Sonic Worlds fija su velocidad con la acción 19. Los objetos sí.
+
 ## Historia: esmeraldas y formas (2026-12-05)
 
 Lo que hace el original:
