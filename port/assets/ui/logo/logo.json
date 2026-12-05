@@ -4,7 +4,7 @@
   "source_object_handle": 30,
   "plus_glyph": {
     "origin": [
-      120,
+      124,
       45
     ],
     "mask_width": 27,
@@ -62,7 +62,7 @@
         0
       ],
       "xg_offset": [
-        -6,
+        -10,
         0
       ],
       "classic_offset": [
@@ -70,7 +70,7 @@
         0
       ],
       "opaque_pixels_original": 10930,
-      "opaque_pixels_final": 11290,
+      "opaque_pixels_final": 11355,
       "polish_pixels_changed": 24,
       "polish_percent": 0.2196,
       "plus_pixels_changed": 458,
@@ -84,7 +84,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 64,
+          "x": 60,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
@@ -305,12 +305,12 @@
         0
       ],
       "xg_offset": [
-        -6,
+        -10,
         0
       ],
       "classic_offset": null,
       "opaque_pixels_original": 8761,
-      "opaque_pixels_final": 9115,
+      "opaque_pixels_final": 9180,
       "polish_pixels_changed": 2,
       "polish_percent": 0.0228,
       "plus_pixels_changed": 458,
@@ -324,7 +324,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 64,
+          "x": 60,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
@@ -369,7 +369,7 @@
         0
       ],
       "xg_offset": [
-        -6,
+        -10,
         0
       ],
       "classic_offset": [
@@ -377,7 +377,7 @@
         0
       ],
       "opaque_pixels_original": 15797,
-      "opaque_pixels_final": 16150,
+      "opaque_pixels_final": 16215,
       "polish_pixels_changed": 11,
       "polish_percent": 0.0696,
       "plus_pixels_changed": 458,
@@ -391,7 +391,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 64,
+          "x": 60,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
