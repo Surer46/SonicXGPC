@@ -118,11 +118,15 @@ func test_motobug_destruido_al_saltar() -> Variant:
 	var p := _falling_ball(lv, 600, 770, 0x200)
 	lv.tick()
 	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp, p.hurt]
+	var sig_ok: bool = got.size() == 1 and got[0][0] == mb and got[0][1] == 100 and got[0][2] == p
+	var sig_str := str(got)
+	# Rompe el ciclo RefCounted: mb -> señal -> closure -> got -> mb.
+	got.clear()
 	lv.free()
 	if r != [true, false, 100, 0, C.BADNIK_BOUNCE_MIN_Y, false]:
 		return "tras el choque: %s" % str(r)
-	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
-		return "señal destroyed: %s" % str(got)
+	if not sig_ok:
+		return "señal destroyed: %s" % sig_str
 	return true
 
 
