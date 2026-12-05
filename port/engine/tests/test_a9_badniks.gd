@@ -241,3 +241,67 @@ func test_crabmeat_dano_de_lado() -> Variant:
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
 	return true
+
+
+# --- Buzzbomber --------------------------------------------------------------
+
+## Vuela a -3 px/tick desde (600, 700). Jugador en (490, 780): below = 80,
+## entra en diagonal cuando x = 573 (tick 9: ahead = 83, |83-80| = 3 < 4).
+## Se para 30 ticks, dispara bala en (573 - 12, 700 + 20) que avanza (-2, +2)
+## en el mismo tick (quedan 559, 722) y sigue volando en AFTER_FIRE.
+func test_buzzbomber_movimiento_y_disparo() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	var lv := _lv([bb])
+	_standing(lv, 490)
+	_ticks(lv, 8)
+	var t8 := [bb.x, bb.y, bb.state]
+	lv.tick()
+	var t9 := [bb.x, bb.state]
+	_ticks(lv, 29)
+	var before_fire := [bb.x, bb.state, lv.projectiles.size()]
+	lv.tick()
+	var at_fire := [bb.x, bb.state, lv.projectiles.size()]
+	var shot_pos := [lv.projectiles[0].x, lv.projectiles[0].y] if lv.projectiles.size() > 0 else []
+	_ticks(lv, 5)
+	var after_fire := [bb.x, bb.y]
+	lv.free()
+	if t8 != [576, 700, Buzzbomber.State.PATROL]:
+		return "tick 8: %s" % str(t8)
+	if t9 != [573, Buzzbomber.State.FIRING]:
+		return "tick 9: %s" % str(t9)
+	if before_fire != [573, Buzzbomber.State.FIRING, 0]:
+		return "antes disparo: %s" % str(before_fire)
+	if at_fire != [573, Buzzbomber.State.AFTER_FIRE, 1]:
+		return "al disparar: %s" % str(at_fire)
+	if shot_pos != [559, 722]:
+		return "bala: %s" % str(shot_pos)
+	if after_fire != [558, 700]:
+		return "tras disparo: %s" % str(after_fire)
+	return true
+
+
+## Jugador rodando cayendo sobre el Buzzbomber lo destruye.
+func test_buzzbomber_destruido_al_rodar() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	var lv := _lv([bb])
+	var p := _falling_ball(lv, 600, 675, 0x200)
+	lv.tick()
+	var r := [bb.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador sin rodar tocándolo de lado recibe daño.
+func test_buzzbomber_dano_de_lado() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 780)
+	var lv := _lv([bb])
+	var p := _standing(lv, 635)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, bb.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
