@@ -44,8 +44,9 @@ HANDLE_EMBLEM = 4307
 TITLE_FRAME_INDEX = 1
 
 # Horizontal shift applied to the entire original "XG" lettering so "XG+"
-# remains centered under "SONIC" (x=0..150, center=75.0) without growing the canvas.
-XG_SHIFT_X = -6
+# remains centered under "SONIC" (x=0..150, center=75.0) with clean separation
+# between G and "+" and without growing the canvas.
+XG_SHIFT_X = -10
 
 # Palette for the "+" glyph masks: every color exists in the original {3350, 568, 2223}.
 PLUS_PALETTE: dict[str, RGBA] = {
@@ -76,7 +77,9 @@ PLUS_PALETTE: dict[str, RGBA] = {
 # Origin (top-left pixel) of the 27x22 "+" glyph masks in the 151-wide SONIC XG+ canvas.
 # Foreground (without 5-px upward 3D extrusion) spans y=50..66 (height 17 px = 73.9% of G's 23 px;
 # red face spans y=52..65, height 14 px = 70.0% of G's 20 px face; centered at y=58.0 / 58.5).
-PLUS_ORIGIN = (120, 45)
+# With XG_SHIFT_X = -10 (XG at x=0..125) and PLUS_ORIGIN = (124, 45) ("+" at x=124..150),
+# XG+ spans x=0..150 (center 75.0) with >= 1 px transparent separation from G on every row.
+PLUS_ORIGIN = (124, 45)
 
 # Upward 5-px 3D metallic extrusion layer for "+" (drawn behind XG and SONIC).
 PLUS_EXTRUSION_MASK: tuple[str, ...] = (
@@ -88,7 +91,7 @@ PLUS_EXTRUSION_MASK: tuple[str, ...] = (
     "..YY123456..............567",  # y=50
     "..YY123456.............4567",  # y=51
     "..YY123456.............4567",  # y=52
-    ".1YY123456.............4567",  # y=53
+    "..YY123456.............4567",  # y=53
     "...........................",  # y=54
     "...........................",  # y=55
     "...........................",  # y=56
@@ -405,13 +408,7 @@ def build_sonic_xg_plus(
                 for y in range(42, 47):
                     out.putpixel((nx, y), c_ext)
 
-    # 2. '+' upward 3D extrusion (only where nothing is drawn yet)
-    for (px, py), col in plus_ext.items():
-        if 0 <= px < w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
-            out.putpixel((px, py), col)
-            plus_coords.add((px, py))
-
-    # 3. Shifted original XG main lettering (y=47..69) verbatim
+    # 2. Shifted original XG main lettering (y=47..69) verbatim
     for x in range(w):
         nx = x + XG_SHIFT_X
         if 0 <= nx < w:
@@ -420,25 +417,22 @@ def build_sonic_xg_plus(
                 if p[3] > 0:
                     out.putpixel((nx, y), p)
 
-    # 4. '+' foreground (border + beveled red face); never overwrite G's red/pink/white face
-    red_faces: frozenset[RGBA] = frozenset(
-        {
-            PLUS_PALETTE["R"],
-            PLUS_PALETTE["P"],
-            PLUS_PALETTE["L"],
-            PLUS_PALETTE["W"],
-        }
-    )
-    for (px, py), col in plus_fg.items():
-        if 0 <= px < w and 0 <= py < h:
-            existing = out.getpixel((px, py))
-            if existing[3] == 0 or existing not in red_faces or col in red_faces:
-                out.putpixel((px, py), col)
-                plus_coords.add((px, py))
-
-    # 5. Original SONIC word on top (unmoved, pixel-accurate)
+    # 3. Original SONIC word on top (unmoved, pixel-accurate)
     for x, y in sonic_mask:
         out.putpixel((x, y), orig_568.getpixel((x, y)))
+
+    # 4. '+' foreground (border + beveled red face); only paint transparent canvas pixels
+    # so the "+" can never overwrite any opaque pixel of XG or SONIC.
+    for (px, py), col in plus_fg.items():
+        if 0 <= px < w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
+            out.putpixel((px, py), col)
+            plus_coords.add((px, py))
+
+    # 5. '+' upward 3D extrusion (only where canvas is still transparent, behind XG/SONIC/foreground)
+    for (px, py), col in plus_ext.items():
+        if 0 <= px < w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
+            out.putpixel((px, py), col)
+            plus_coords.add((px, py))
 
     # 6. Apply explicit polish edits for SONIC and XG
     applied_polish: list[dict[str, Any]] = []
@@ -488,6 +482,31 @@ def render_polish_overlay_4x(
     for x, y in sorted(polish_coords):
         x0, y0 = x * scale, y * scale
         draw.rectangle([x0, y0, x0 + scale - 1, y0 + scale - 1], outline=(255, 0, 255, 255))
+    save_deterministic_png(canvas, out_path)
+
+
+def render_solape_10x(orig_568: Image.Image, logo_xg: Image.Image, out_path: Path) -> None:
+    """Render 10x zoom of x=100..end, y=40..70 comparing shifted original XG vs new logo_xg."""
+    scale = 10
+    gap = 10
+    x0, y0, y1 = 100, 40, 70
+    w, h = logo_xg.size
+
+    shifted_orig = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for y in range(h):
+        for x in range(orig_568.width):
+            nx = x + XG_SHIFT_X
+            if 0 <= nx < w:
+                p = orig_568.getpixel((x, y))
+                if p[3] > 0:
+                    shifted_orig.putpixel((nx, y), p)
+
+    crop_orig = shifted_orig.crop((x0, y0, w, y1))
+    crop_new = logo_xg.crop((x0, y0, w, y1))
+    cw, ch = crop_new.width * scale, crop_new.height * scale
+    canvas = Image.new("RGBA", (cw * 2 + gap, ch), (40, 40, 60, 255))
+    canvas.alpha_composite(crop_orig.resize((cw, ch), Image.Resampling.NEAREST), (0, 0))
+    canvas.alpha_composite(crop_new.resize((cw, ch), Image.Resampling.NEAREST), (cw + gap, 0))
     save_deterministic_png(canvas, out_path)
 
 
@@ -686,6 +705,8 @@ def export_logo_assets(
                 plus_coords,
                 review_dir / "pulido_logo_parts.png",
             )
+
+            render_solape_10x(orig_xg, logo_xg, review_dir / "solape_mas_G_10x_corregido.png")
 
             render_title_composite(
                 mfa,
