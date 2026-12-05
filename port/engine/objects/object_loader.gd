@@ -11,7 +11,10 @@ extends RefCounted
 ##   dirección conocida (Spring.supports).
 ## - A7: spikes con params.direction conocida (Spikes.supports) y monitor con
 ##   params.content conocido (Monitor.supports).
-## - Todo lo demás (resortes azules, pushspring, enemigos, ...) va
+## - A8: un spring con params.pushable = true es un PushSpring (va en
+##   springs); sus límites salen de los trigger pushspring_limit_left /
+##   pushspring_limit_right, que siguen en la lista inerte.
+## - Todo lo demás (resortes azules, enemigos, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
 ## - Filtro fuera del mapa: descarta las entradas con (x, y) fuera de
@@ -95,6 +98,22 @@ static func load_layout(layout_path: String) -> Result:
 				return _fail(empty, "%s: al objeto %s le falta '%s'" % [layout_path, str((e as Dictionary).get("id")), k])
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 
+	# A8: rectángulos de imagen de los bloques límite del pushspring (el
+	# trigger sigue en la lista inerte).
+	var push_limits := {"pushspring_limit_left": Rect2i(), "pushspring_limit_right": Rect2i()}
+	for e: Dictionary in entries:
+		var tt := ""
+		if e["params"] is Dictionary:
+			tt = str((e["params"] as Dictionary).get("trigger_type", ""))
+		if str(e["kind"]) != "trigger" or not push_limits.has(tt):
+			continue
+		var tkey := str(int(e.get("image", -1)))
+		if not images.has(tkey):
+			return _fail(empty, "%s: la imagen %s del objeto %s no está en %s" % [layout_path, tkey, str(e["id"]), mpath])
+		var timg: Dictionary = images[tkey]
+		push_limits[tt] = Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
+			int(timg["width"]), int(timg["height"]))
+
 	for e: Dictionary in entries:
 		var id := int(e["id"])
 		var oname := str(e["object"])
@@ -131,7 +150,12 @@ static func load_layout(layout_path: String) -> Result:
 			"ring":
 				res.rings.append(Ring.create(id, oname, cx, cy))
 			"spring":
-				res.springs.append(Spring.create(id, oname, cx, cy, str(params["color"]), str(params["direction"])))
+				if bool(params.get("pushable", false)):
+					var lim := PushSpring.limits_from_blocks(push_limits["pushspring_limit_left"],
+						push_limits["pushspring_limit_right"], w)
+					res.springs.append(PushSpring.create_push(id, oname, cx, cy, lim.x, lim.y))
+				else:
+					res.springs.append(Spring.create(id, oname, cx, cy, str(params["color"]), str(params["direction"])))
 			"spikes":
 				res.spikes.append(Spikes.create(id, oname, cx, cy, str(params["direction"])))
 			"monitor":

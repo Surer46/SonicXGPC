@@ -323,6 +323,16 @@ const SPRING_V_D1 := 0x1B
 const SPRING_V_D2 := 8
 const SPRING_V_D3 := 0x10
 const SPRING_V_WIDTH_PIXELS := 0x10
+## Pushspring de Final Fall 2 (A8; no existe en S2). Su imagen (1652) mide
+## 33 x 54: caja sólida con media anchura 16 (d1 = 16 + $B, como Obj41) y
+## media altura 27 (d2); d3 = d2 + 8, el mismo patrón que Obj41_Up.
+const PUSH_SPRING_D1 := 0x1B
+const PUSH_SPRING_D2 := 0x1B
+const PUSH_SPRING_D3 := 0x23
+const PUSH_SPRING_WIDTH_PIXELS := 0x10
+## Eventos #2204 / #2205: mientras el jugador lo empuja, el pushspring y el
+## jugador avanzan 1 px por tick.
+const PUSH_SPRING_STEP := 1
 ## Obj41_Horizontal (L34041): d1 = $13, d2 = $E, d3 = $F; width_pixels = 8.
 const SPRING_H_D1 := 0x13
 const SPRING_H_D2 := 0xE

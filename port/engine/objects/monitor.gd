@@ -33,9 +33,10 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## params.content del layout cuyo efecto está implementado.
 const EFFECTS := ["10rings", "1up", "invincibility", "speed_sneakers", "shield",
-	"flame_shield", "lightning_shield", "aqua_shield", "eggman"]
-## Se rompen sin efecto: falta el evento del original (pendiente, entrega A7).
-const PENDING := ["feather", "super_form", "spring_red", "spring_yellow"]
+	"flame_shield", "lightning_shield", "aqua_shield", "eggman", "spring_red", "spring_yellow"]
+## Se rompen sin efecto: feather (variable I de MovementValues y grupo 226 sin
+## descifrar) y super_form (fuera de alcance). Ver entrega A8.
+const PENDING := ["feather", "super_form"]
 
 var content := ""
 var y_sub := 0
@@ -173,8 +174,27 @@ func apply_effect(p: Player, level: Node) -> void:
 			p.shield = PlayerHealth.SHIELD_AQUA
 		"eggman":
 			PlayerHealth.touch_chk_hurt(p, x, level as Level)
+		"spring_red":
+			_spring_launch(p, C.SPRING_FORCE_RED)
+		"spring_yellow":
+			_spring_launch(p, C.SPRING_FORCE_YELLOW)
 		_:
-			pass  # feather, super_form, spring_red, spring_yellow: pendientes.
+			pass  # feather, super_form: pendientes (ver entrega A8).
+
+
+## Monitores spring (#1171 amarillo, #1175 rojo de Final Fall): lanzan al
+## jugador hacia arriba como un resorte vertical. El original usa G = -10 y
+## -14 px/frame; el port usa las fuerzas de resorte de S2 (decisión de Zuy
+## sobre resortes), igual que Spring._fire_up pero sin el empujón de 8 px.
+## Un jugador muerto o herido no se lanza.
+func _spring_launch(p: Player, force: int) -> void:
+	if p.dead or p.hurt:
+		return
+	p.ysp = force
+	p.grounded = false
+	p.on_object = false
+	if p.standing_on != null:
+		p.standing_on = null
 
 
 ## MarkObjGone: recargado con el estado del layout, salvo roto (queda roto).
