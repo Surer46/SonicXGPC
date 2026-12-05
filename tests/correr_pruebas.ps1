@@ -5,8 +5,12 @@
 #
 # 1. Busca Godot_v4.7.2-stable_win64_console.exe en el PATH o en C:\Godot\4.7.2.
 # 2. Importa el proyecto en headless (.godot/ no está en git).
-# 3. Corre port/tests/runner.gd.
-# Sale con 0 solo si todo pasa.
+# 3. Corre port/tests/runner.gd (pruebas del motor en Godot).
+# 4. Corre las pruebas de Python de tests/fusion desde la raíz del repo:
+#      python -I -B -m unittest discover -s tests\fusion -t . -p "test_*.py"
+#    Si python no está en el PATH es una FALLA, no se salta.
+# Corre las dos partes siempre, imprime un resumen de cada una y sale con 0
+# solo si las dos pasan (1 si alguna falla).
 
 $ErrorActionPreference = 'Stop'
 $exeName = 'Godot_v4.7.2-stable_win64_console.exe'
@@ -39,11 +43,31 @@ if ($importCode -ne 0) {
     exit 3
 }
 
-Write-Host "== Pruebas =="
+Write-Host "== Pruebas Godot =="
 & $godot --headless --path $portDir --script res://tests/runner.gd
-$testCode = $LASTEXITCODE
-if ($testCode -ne 0) {
-    Write-Host "RESULTADO: FALLA (codigo $testCode)"
+$godotCode = $LASTEXITCODE
+
+Write-Host "== Pruebas Python (tests/fusion) =="
+$pyCode = $null
+$python = Get-Command python -ErrorAction SilentlyContinue
+if (-not $python) {
+    Write-Host "ERROR: no se encontro python en el PATH"
+    $pyCode = 'sin python'
+} else {
+    Push-Location $repoRoot
+    try {
+        & $python.Source -I -B -m unittest discover -s tests\fusion -t . -p "test_*.py"
+        $pyCode = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+}
+
+Write-Host "== Resumen =="
+if ($godotCode -eq 0) { Write-Host "Godot:  OK" } else { Write-Host "Godot:  FALLA (codigo $godotCode)" }
+if ($pyCode -eq 0) { Write-Host "Python: OK" } else { Write-Host "Python: FALLA ($pyCode)" }
+if ($godotCode -ne 0 -or $pyCode -ne 0) {
+    Write-Host "RESULTADO: FALLA"
     exit 1
 }
 Write-Host "RESULTADO: OK"
