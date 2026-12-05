@@ -187,5 +187,5 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 | #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
 | #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. Se revisa en A7 al descifrar `N`. | Orquestador (pendiente A7) |
 | #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | Se revisa en A7 con los escudos. | Orquestador (pendiente A7) |
-| `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [ ] Zuy |
+| `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [x] Zuy (2026-12-04): se porta fiel al original (eventos #12750 en adelante). En Final Fall solo está la copia de la paleta, fuera del mapa; se porta cuando una zona lo use dentro del mapa. |
 | Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
