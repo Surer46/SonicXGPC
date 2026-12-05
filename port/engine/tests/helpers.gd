@@ -120,3 +120,21 @@ static func jump_input(held: int, total: int, right := false, left := false) -> 
 		r.add(InputState.make(left, right, false, false, false, true), held - 1)
 	r.add(InputState.make(left, right), maxi(total - held, 0))
 	return r
+
+
+## Avanza un tick de nivel: primero el agua (si hay) y después cada jugador,
+## en el orden de la lista (como hará el nivel: WaterLevel.update antes de la
+## física). Repite frames veces.
+static func step_level(wl: WaterLevel, players: Array, frames := 1) -> void:
+	for i in frames:
+		if wl != null:
+			wl.update(players)
+		for p in players:
+			p.step()
+
+
+## Jugador con agua asignada (referencia compartida, como collision_map).
+static func make_water_player(map: LevelCollisionMap, source: InputSource, wl: WaterLevel) -> Player:
+	var p := make_player(map, source)
+	p.water_level = wl
+	return p

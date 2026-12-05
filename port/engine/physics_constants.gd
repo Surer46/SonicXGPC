@@ -106,7 +106,7 @@ const LEVEL_BOUND_RIGHT_MARGIN := 40
 ## Abajo: Camera_Max_Y_pos + $E0; con 224 px de alto = alto del nivel + 0.
 const LEVEL_BOUND_BOTTOM_MARGIN := 0
 
-# --- Bajo el agua (Hydro Haven; SPG: Underwater) ------------------------------
+# --- Bajo el agua (todos los actos con agua; SPG: Underwater; s2.asm) ---------
 
 const UW_ACCEL := 6                # 0.0234375 px/frame
 const UW_DECEL := 64               # 0.25 px/frame
@@ -114,6 +114,36 @@ const UW_FRICTION := 6             # 0.0234375 px/frame
 const UW_TOP_SPEED := 768          # 3 px/frame
 const UW_GRAVITY := 16             # 0.0625 px/frame
 const UW_JUMP_FORCE := 896         # 3.5 px/frame
+# Bloque A4. Valores de Sonic 2 (s2.asm) en TODOS los actos con agua (decisión
+# de Zuy, docs/DECISIONES.md). Ninguno sale del .mfa (perfiles de la entrega B4 §5).
+# UW_ACCEL/UW_DECEL/UW_TOP_SPEED: Obj01_InWater ($6, $40, $300). UW_FRICTION =
+# aceleración (Sonic_Move usa d5 para la fricción). UW_GRAVITY = $38 - $28
+# (Obj01_MdAir/MdJump: "btst #6,status / subi.w #$28,y_vel" tras ObjectMoveAndFall).
+# UW_JUMP_FORCE: Sonic_Jump "move.w #$380,d2".
+const UW_AIR_ACCEL := 12           # S2: aceleración asl 1 = $C (Sonic_ChgJumpDir)
+const UW_ROLL_FRICTION := 3        # S2: aceleración asr 1 = 3 (Sonic_RollSpeed)
+const UW_JUMP_RELEASE_CAP := 512   # S2: -$200 (Sonic_JumpHeight bajo el agua)
+## Al entrar (Obj01_InWater): "asr.w x_vel" una vez y "asr.w y_vel" dos veces.
+const UW_ENTRY_XSP_SHIFT := 1      # S2: xsp asr 1 (mitad)
+const UW_ENTRY_YSP_SHIFT := 2      # S2: ysp asr 2 (cuarta parte)
+## Al salir (Obj01_OutWater): "asl y_vel" (salvo herido) y tope "-$1000".
+const UW_EXIT_YSP_SHIFT := 1       # S2: ysp asl 1 (doble)
+const UW_EXIT_YSP_CAP := 4096      # S2: y_vel <= -$1000 queda en -$1000 (16 px/frame)
+
+# --- Aire bajo el agua (Obj0A, subtipo $81; ResumeMusic) ----------------------
+
+const AIR_START := 30              # S2: "move.b #30,air_left" (ResumeMusic)
+## Obj0A_Countdown: "subq.w #1,obj0a_timer / bpl" y recarga "#59": un segundo
+## de aire cada 60 frames; el primero se descuenta el mismo frame de entrar
+## (el temporizador de un objeto nuevo vale 0).
+const AIR_SECOND_RELOAD := 59      # S2: move.w #59,obj0a_timer
+const AIR_WARNING_1 := 25          # S2: cmpi.w #25,d0 (aviso; sonido en la Fase 3)
+const AIR_WARNING_2 := 20          # S2: cmpi.w #20,d0
+const AIR_WARNING_3 := 15          # S2: cmpi.w #15,d0
+const AIR_COUNTDOWN_START := 12    # S2: cmpi.w #12,d0 (música y números desde aquí)
+const AIR_NUMBER_INTERVAL := 1     # S2: subtipo $81 & $7F = 1 (un número cada 2 s)
+const DROWN_FREEZE_FRAMES := 120   # S2: obj0a_time_until_freeze = 120
+const DROWN_GRAVITY := 16          # S2: "addi.w #$10,y_vel(a2)" (Obj0A_PlayerHasDrowned)
 
 # --- Tamaño del jugador (SPG: Characters / Solid Tiles; en PÍXELES) -----------
 

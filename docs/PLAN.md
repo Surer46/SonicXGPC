@@ -54,7 +54,7 @@ Valores en píxeles por frame a 60 fps. Verificar cada uno contra la Sonic Physi
 | Desaceleración rodando | 0.125 |
 | Velocidad vertical máxima | 16 |
 
-**Bajo el agua (Hydro Haven):** aceleración 0.0234375, desaceleración 0.25, fricción 0.0234375, velocidad máxima 3, gravedad 0.0625, salto 3.5.
+**Bajo el agua (todos los actos con agua, valores de Sonic 2/3; decisión de Zuy en `docs/DECISIONES.md`):** aceleración 0.0234375, desaceleración 0.25, fricción 0.0234375, velocidad máxima 3, gravedad 0.0625, salto 3.5, tope al soltar el salto 2, entrada xsp/2 e ysp/4, salida ysp×2 con tope de -16. Implementado en el bloque A4.
 
 **Resistencia del aire:** si `-4 < ysp < 0`, aplicar `xsp -= (xsp div 0.125) / 256`, donde `div` es **división entera truncada hacia cero** (no `floor`). Equivale a no aplicar resistencia cuando `|xsp| < 0.125`. Con aritmética de subpíxeles enteros (regla 8 de `AGENTS.md`) sale de forma natural; en punto flotante sin truncar se aplicaría una micro-fricción constante.
 
