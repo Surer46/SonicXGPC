@@ -103,6 +103,16 @@ El Ejecutor A siguió el desensamblado de Sonic 2 (`s2.asm`) en lo que es un hec
 - Hechos aplicados sin decisión (corregir el plan): la resistencia del aire usa `asr` (piso) e incluye ysp = -4; el
   quirk de frenado es asimétrico (frenar a la izquierda hasta 0 exacto se queda en 0).
 
+## Agua: decisiones del bloque A4 (2026-12-04)
+
+Del Ejecutor A (`entregas/entrega-2026-12-04-A4.md`, "Decisiones para Zuy"). Hoy el port hace lo que dice "Estado actual".
+
+- [ ] **Oscilación de la superficie.** Sonic 2 suma una oscilación de unos píxeles al nivel del agua (`Oscillating_Data`), lo que mueve un poco el punto exacto donde Sonic entra y sale. Estado actual: no se portó (nivel fijo salvo los cambios). Opciones: portarla (fiel a Sonic 2) o dejar el nivel fijo.
+- [ ] **Contador de aire al volver a entrar.** En Sonic 2 el reloj interno del contador no se reinicia al salir del agua: al volver a entrar, el primer segundo descontado puede caer antes. Estado actual: igual que Sonic 2. Opción: reiniciarlo al entrar.
+- [ ] **Tope de caída bajo el agua.** Va con la decisión de `MAX_FALL_SPEED` (sección "Física"). Estado actual: el tope se aplica también bajo el agua; con gravedad 0.0625 casi nunca se alcanza.
+- [ ] **Agua congelada al ahogarse con varios jugadores.** En Sonic 2 el nivel del agua deja de moverse si se ahoga el jugador 1 (`Deform_lock`). Estado actual: solo `players[0]`. Opción: que lo congele cualquier jugador. Va con la propuesta 2 (Sonic & Tails).
+- [x] **Peak Panic Act 2, x = 14600 exacto** (orquestador, corrección obvia): ningún cambio cumple en ese píxel y el agua volvía al 5797 del defecto ya registrado. En el original tampoco se dispara ninguno de los dos eventos, así que el agua se queda donde estaba. Corrección: si ningún cambio `player_x_*` cumple y ya hubo uno activo, se mantiene el último objetivo. Pendiente de implementar en el próximo bloque del Ejecutor A.
+
 ## Defectos del original (regla 11b de AGENTS.md)
 
 No se migran los bugs del original: se corrigen en el port. La extracción los deja tal cual y marcados; aquí se registra
