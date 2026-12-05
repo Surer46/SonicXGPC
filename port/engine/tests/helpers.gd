@@ -29,8 +29,8 @@ static func hold(right: bool, left: bool, frames: int) -> ReplayInput:
 
 ## Celda con las alturas dadas (por columna) y su ángulo. Los anchos se
 ## derivan contando, por fila, las columnas sólidas (válido para celdas cuyo
-## sólido parte del borde derecho, como "/"; las demás llevan anchos 0 hasta
-## que TileCollision acepte anchos con signo, en A3).
+## sólido parte del borde derecho, como "/"). Desde A3 TileCollision acepta
+## alturas y anchos con signo; las pruebas que los necesitan los arman a mano.
 static func make_tile(h: Array, angle: int, derive_widths := true) -> TileCollision:
 	var t := TileCollision.new()
 	for c in 16:

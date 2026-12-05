@@ -26,8 +26,10 @@ extends RefCounted
 ## - Con esta convención el original NO niega el seno:
 ##   xsp = (gsp * cos(a)) >> 8, ysp = (gsp * sin(a)) >> 8 (Obj01_Traction).
 ##   En 0xE0 sin = -181, así que avanzar a la derecha da ysp < 0 (sube).
-## - Los ángulos impares son una marca (bit 0): el código usa el ángulo cardinal
-##   del modo actual. 255 (TileCollision.FLAGGED_ANGLE) es la marca usual.
+## - SOLO 255 (TileCollision.FLAGGED_ANGLE) es marca: el código usa el ángulo
+##   cardinal del modo actual. En Sonic 2 cualquier impar es marca (btst #0),
+##   pero los datos de Final Fall tienen ángulos impares reales; aquí un impar
+##   es un ángulo normal (desviación consciente, decisión del orquestador en A3).
 ##
 ## Los desplazamientos ">> 8" de GDScript sobre int con signo son aritméticos
 ## (piso), igual que asr.l del 68000.
