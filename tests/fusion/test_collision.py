@@ -1,0 +1,745 @@
+"""Unit and integration tests for tools/fusion/build_collision.py.
+
+Run from the worktree root:
+    python -I -B -m unittest discover -s tests\\fusion -t . -p "test_*.py" -v
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FUSION_TOOLS_DIR = REPO_ROOT / "tools" / "fusion"
+if str(FUSION_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(FUSION_TOOLS_DIR))
+
+import build_collision  # noqa: E402
+import mfa_reader  # noqa: E402
+
+DUMP_DIR = Path(
+    r"C:\ProyectosNE\SXGPC\decompiled\_nebula\Dumps\Sonic XG Classic Community's Cut"
+)
+MFA_PATH = DUMP_DIR / "SonicXGClassic-compressed 16by9ONLY.mfa"
+IMAGES_DIR = DUMP_DIR / "Images"
+CLASSIFICATION_PATH = FUSION_TOOLS_DIR / "final_fall_collision_objects.json"
+ACT1_JSON_PATH = REPO_ROOT / "port" / "assets" / "final_fall" / "collision" / "act1.json"
+ACT2_JSON_PATH = REPO_ROOT / "port" / "assets" / "final_fall" / "collision" / "act2.json"
+REVIEW_MD_PATH = REPO_ROOT / "docs" / "colision_revisar.md"
+
+
+def _empty_grid() -> list[list[int]]:
+    return [[0] * 16 for _ in range(16)]
+
+
+def _parse_review_md_sections(
+    md_path: Path,
+) -> tuple[
+    dict[tuple[str, str], dict[tuple[int, int], str]],
+    dict[tuple[str, str], dict[tuple[int, int], str]],
+]:
+    """Parse empty and approx-width cell maps (cx, cy) -> reason from docs/colision_revisar.md."""
+    text = md_path.read_text(encoding="utf-8")
+    empty_out: dict[tuple[str, str], dict[tuple[int, int], str]] = {}
+    approx_out: dict[tuple[str, str], dict[tuple[int, int], str]] = {}
+    row_re = re.compile(
+        r"^\|\s*(Final Fall Act [12])\s*\|\s*([AB])\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|$"
+    )
+    section: str | None = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped == "## Celdas vacías (no representables)":
+            section = "empty"
+            continue
+        if stripped == "## Celdas con anchos aproximados":
+            section = "approx"
+            continue
+        m = row_re.match(stripped)
+        if m and section is not None:
+            act, layer, cx, cy, reason = (
+                m.group(1),
+                m.group(2),
+                int(m.group(3)),
+                int(m.group(4)),
+                m.group(7),
+            )
+            target = empty_out if section == "empty" else approx_out
+            target.setdefault((act, layer), {})[(cx, cy)] = reason
+    return empty_out, approx_out
+
+
+class TestSyntheticCollision(unittest.TestCase):
+    """Synthetic collision tests with hand-written literal expected values (no .mfa required)."""
+
+    def test_full_cell_has_flagged_angle_255(self) -> None:
+        grid = [[1] * 16 for _ in range(16)]
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
+                "widths": [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
+                "angle": 255,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_empty_cell_returns_none(self) -> None:
+        grid = _empty_grid()
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(tile)
+        self.assertIsNone(reason)
+
+    def test_flat_half_height_floor(self) -> None:
+        grid = _empty_grid()
+        for y in range(8, 16):
+            for x in range(16):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+                "widths": [0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16, 16, 16, 16, 16],
+                "angle": 0,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_ramp_slash_45_rising_right_angle_224(self) -> None:
+        # "/" ramp: heights = 1..16 (rising to the right at 45 degrees -> angle 224 / 0xE0)
+        grid = _empty_grid()
+        for x in range(16):
+            h = x + 1
+            for y in range(16 - h, 16):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                "widths": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                "angle": 224,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_ramp_backslash_45_descending_right_angle_32(self) -> None:
+        # "\" ramp: heights = 16..1 (descending to the right at 45 degrees -> angle 32 / 0x20)
+        grid = _empty_grid()
+        for x in range(16):
+            h = 16 - x
+            for y in range(16 - h, 16):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+                "widths": [-1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14, -15, 16],
+                "angle": 32,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_hanging_ceiling_4px_negative_heights_angle_128(self) -> None:
+        grid = _empty_grid()
+        for y in range(4):
+            for x in range(16):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [-4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+                "widths": [16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "angle": 128,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_left_wall_4px_negative_widths_angle_64(self) -> None:
+        grid = _empty_grid()
+        for y in range(16):
+            for x in range(4):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "widths": [-4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+                "angle": 64,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+        self.assertEqual(build_collision.reconstruct_from_widths(tile["widths"]), grid)
+
+    def test_right_wall_4px_positive_widths_angle_192(self) -> None:
+        grid = _empty_grid()
+        for y in range(16):
+            for x in range(12, 16):
+                grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16],
+                "widths": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                "angle": 192,
+                "solidity": "full",
+                "widths_exact": True,
+            },
+        )
+
+    def test_cell_with_internal_gap_goes_to_review(self) -> None:
+        # Solid block with a 4x4 internal hole in the middle
+        grid = [[1] * 16 for _ in range(16)]
+        for y in range(6, 10):
+            for x in range(6, 10):
+                grid[y][x] = 0
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(tile)
+        self.assertEqual(reason, "columna_arriba_y_abajo + fila_izquierda_y_derecha")
+
+        # Floating island inside cell (touches no edge)
+        grid_float = _empty_grid()
+        for y in range(4, 12):
+            for x in range(4, 12):
+                grid_float[y][x] = 1
+        tile_f, reason_f = build_collision.analyze_cell_16x16(grid_float)
+        self.assertIsNone(tile_f)
+        self.assertEqual(reason_f, "columna_flotante + fila_flotante")
+
+    def test_top_only_platform(self) -> None:
+        empty = _empty_grid()
+        top_grid = _empty_grid()
+        for y in range(12, 16):
+            for x in range(16):
+                top_grid[y][x] = 1
+        tile, reason = build_collision.analyze_cell_16x16(empty, top_grid)
+        self.assertIsNone(reason)
+        self.assertEqual(
+            tile,
+            {
+                "heights": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                "widths": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16],
+                "angle": 0,
+                "solidity": "top_only",
+                "widths_exact": True,
+            },
+        )
+
+    def test_approx_widths_both_edges_right_longer(self) -> None:
+        # (a) Ceiling overhang: exact heights, row 3 has left 3 px and right 5 px -> w = 5
+        grid = _empty_grid()
+        for y in range(3):
+            for x in range(16):
+                grid[y][x] = 1
+        for x in range(3):
+            grid[3][x] = 1
+        for x in range(11, 16):
+            grid[3][x] = 1
+
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertEqual(reason, "fila_izquierda_y_derecha")
+        self.assertEqual(
+            tile,
+            {
+                "heights": [-4, -4, -4, -3, -3, -3, -3, -3, -3, -3, -3, -4, -4, -4, -4, -4],
+                "widths": [16, 16, 16, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "angle": 128,
+                "solidity": "full",
+                "widths_exact": False,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+
+    def test_approx_widths_both_edges_left_longer(self) -> None:
+        # (b) Ceiling overhang: exact heights, row 3 has left 7 px and right 4 px -> w = -7
+        grid = _empty_grid()
+        for y in range(3):
+            for x in range(16):
+                grid[y][x] = 1
+        for x in range(7):
+            grid[3][x] = 1
+        for x in range(12, 16):
+            grid[3][x] = 1
+
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertEqual(reason, "fila_izquierda_y_derecha")
+        self.assertEqual(
+            tile,
+            {
+                "heights": [-4, -4, -4, -4, -4, -4, -4, -3, -3, -3, -3, -3, -4, -4, -4, -4],
+                "widths": [16, 16, 16, -7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "angle": 128,
+                "solidity": "full",
+                "widths_exact": False,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+
+    def test_approx_widths_both_edges_tie_positive(self) -> None:
+        # (c) Ceiling overhang: exact heights, row 3 has left 4 px and right 4 px -> tie -> w = 4
+        grid = _empty_grid()
+        for y in range(3):
+            for x in range(16):
+                grid[y][x] = 1
+        for x in range(4):
+            grid[3][x] = 1
+        for x in range(12, 16):
+            grid[3][x] = 1
+
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertEqual(reason, "fila_izquierda_y_derecha")
+        self.assertEqual(
+            tile,
+            {
+                "heights": [-4, -4, -4, -4, -3, -3, -3, -3, -3, -3, -3, -3, -4, -4, -4, -4],
+                "widths": [16, 16, 16, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "angle": 128,
+                "solidity": "full",
+                "widths_exact": False,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+
+    def test_approx_widths_floating_row_becomes_zero(self) -> None:
+        # (d) Ceiling overhang: exact heights, row 3 has floating solid pixels (x=5..10) -> w = 0
+        grid = _empty_grid()
+        for y in range(3):
+            for x in range(16):
+                grid[y][x] = 1
+        for x in range(5, 11):
+            grid[3][x] = 1
+
+        tile, reason = build_collision.analyze_cell_16x16(grid)
+        self.assertEqual(reason, "fila_flotante")
+        self.assertEqual(
+            tile,
+            {
+                "heights": [-3, -3, -3, -3, -3, -4, -4, -4, -4, -4, -4, -3, -3, -3, -3, -3],
+                "widths": [16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "angle": 128,
+                "solidity": "full",
+                "widths_exact": False,
+            },
+        )
+        self.assertEqual(build_collision.reconstruct_from_heights(tile["heights"]), grid)
+
+    def test_column_top_and_bottom_remains_empty_in_map_and_review(self) -> None:
+        # (e) Cell with columna_arriba_y_abajo stays empty (-1) and goes to empty review
+        a_full = Image.new("1", (16, 16), 0)
+        b_full = Image.new("1", (16, 16), 0)
+        a_top = Image.new("1", (16, 16), 0)
+        b_top = Image.new("1", (16, 16), 0)
+        draw = ImageDraw.Draw(a_full)
+        draw.rectangle([0, 0, 15, 2], fill=1)
+        draw.rectangle([0, 13, 15, 15], fill=1)
+
+        doc, reviews = build_collision.build_collision_from_bitmaps(
+            16, 16, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthColGap"},
+        )
+        self.assertEqual(doc["layers"]["A"], [[-1]])
+        self.assertEqual(doc["layers"]["B"], [[-1]])
+        self.assertEqual(doc["tiles"], [])
+        self.assertEqual(len(reviews), 1)
+        self.assertEqual(reviews[0]["kind"], "empty")
+        self.assertEqual(reviews[0]["reason"], "columna_arriba_y_abajo")
+
+    def test_two_overlapping_pieces_combine_cleanly(self) -> None:
+        # Piece 1: bottom 8 rows of cell (0,0); Piece 2: right 8 columns of cell (0,0)
+        # Combined: L-shape with heights [8]*8 + [16]*8 and widths [8]*8 + [16]*8
+        a_full = Image.new("1", (16, 16), 0)
+        b_full = Image.new("1", (16, 16), 0)
+        a_top = Image.new("1", (16, 16), 0)
+        b_top = Image.new("1", (16, 16), 0)
+        draw = ImageDraw.Draw(a_full)
+        draw.rectangle([0, 8, 15, 15], fill=1)
+        draw.rectangle([8, 0, 15, 15], fill=1)
+
+        doc, reviews = build_collision.build_collision_from_bitmaps(
+            16, 16, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthOverlap"},
+        )
+        self.assertEqual(reviews, [])
+        self.assertEqual(doc["layers"]["A"], [[0]])
+        self.assertEqual(doc["layers"]["B"], [[-1]])
+        self.assertEqual(len(doc["tiles"]), 1)
+        self.assertEqual(
+            doc["tiles"][0]["heights"],
+            [8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16],
+        )
+        self.assertEqual(
+            doc["tiles"][0]["widths"],
+            [8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16],
+        )
+        self.assertTrue(doc["tiles"][0]["widths_exact"])
+
+    def test_unaligned_piece_crossing_four_cells(self) -> None:
+        # 16x16 solid square placed at (6, 10) -> spans x=[6..21], y=[10..25]
+        # Crosses 4 cells in a 32x32 map:
+        #   (0,0): x=6..15 (10px right), y=10..15 (6px bottom)
+        #   (1,0): x=0..5  (6px left),   y=10..15 (6px bottom)
+        #   (0,1): x=6..15 (10px right), y=0..9   (10px top)
+        #   (1,1): x=0..5  (6px left),   y=0..9   (10px top)
+        a_full = Image.new("1", (32, 32), 0)
+        b_full = Image.new("1", (32, 32), 0)
+        a_top = Image.new("1", (32, 32), 0)
+        b_top = Image.new("1", (32, 32), 0)
+        ImageDraw.Draw(a_full).rectangle([6, 10, 21, 25], fill=1)
+
+        doc, reviews = build_collision.build_collision_from_bitmaps(
+            32, 32, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthUnaligned"},
+        )
+        self.assertEqual(reviews, [])
+        self.assertEqual(doc["layers"]["A"], [[0, 1], [2, 3]])
+        self.assertEqual(len(doc["tiles"]), 4)
+        # Cell (0,0)
+        self.assertEqual(doc["tiles"][0]["heights"], [0, 0, 0, 0, 0, 0, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6])
+        self.assertEqual(doc["tiles"][0]["widths"], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10])
+        self.assertEqual(doc["tiles"][0]["angle"], 0)
+        # Cell (1,0)
+        self.assertEqual(doc["tiles"][1]["heights"], [6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(doc["tiles"][1]["widths"], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -6, -6, -6, -6, -6, -6])
+        self.assertEqual(doc["tiles"][1]["angle"], 0)
+        # Cell (0,1)
+        self.assertEqual(doc["tiles"][2]["heights"], [0, 0, 0, 0, 0, 0, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10])
+        self.assertEqual(doc["tiles"][2]["widths"], [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(doc["tiles"][2]["angle"], 128)
+        # Cell (1,1): 6 px wide x 10 px tall -> longer exposed edge is the 10 px left wall (angle 64)
+        self.assertEqual(doc["tiles"][3]["heights"], [-10, -10, -10, -10, -10, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(doc["tiles"][3]["widths"], [-6, -6, -6, -6, -6, -6, -6, -6, -6, -6, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(doc["tiles"][3]["angle"], 64)
+        for t in doc["tiles"]:
+            self.assertTrue(t["widths_exact"])
+
+    def test_unclassified_qualified_object_raises(self) -> None:
+        fake_obj = mfa_reader.ObjectItem(
+            handle=999, name="MysteryBlock", type_id=2, type_name="Active", qualifiers=[14]
+        )
+        fake_frame = mfa_reader.FrameData(
+            index=9, handle=3, name="Fake", width=64, height=64,
+            background_color=[0, 0, 0], flags=0, layers=[],
+            objects={999: fake_obj}, instances=[],
+        )
+        with self.assertRaises(ValueError):
+            build_collision.validate_frame_classification(fake_frame, {})
+
+
+class TestRealFinalFallCollision(unittest.TestCase):
+    """Integration tests on real Final Fall Act 1 & Act 2 from the extracted .mfa."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not MFA_PATH.exists() or not IMAGES_DIR.exists():
+            raise unittest.SkipTest(f"DUMP not found at {DUMP_DIR}")
+        cls.mfa = mfa_reader.MFAReader(MFA_PATH)
+        cls.empty_review_cells, cls.approx_review_cells = _parse_review_md_sections(REVIEW_MD_PATH)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if hasattr(cls, "mfa") and cls.mfa is not None:
+            cls.mfa.close()
+
+    def test_all_qualified_objects_in_classification_file(self) -> None:
+        for fi in (9, 10):
+            with self.subTest(frame_index=fi):
+                fr = self.mfa.read_frame(fi)
+                cls_map = build_collision.load_classification(CLASSIFICATION_PATH, fi)
+                build_collision.validate_frame_classification(fr, cls_map)
+                # Ensure no spring, monitor, spikes, moving block, or falling platform is static
+                for h, entry in cls_map.items():
+                    lname = entry["name"].lower()
+                    if any(
+                        kw in lname
+                        for kw in ("monitor_", "spring", "spikes", "movingblock", "platformfall", "knux rocks")
+                    ):
+                        self.assertNotIn(
+                            entry["classification"],
+                            ("static_solid", "static_platform"),
+                            f"Dynamic object {entry['name']} (h={h}) marked static in frame {fi}",
+                        )
+
+    def test_pixel_exact_reconstruction_and_contract_for_both_acts(self) -> None:
+        expected_switchers = {
+            9: {"to_a": 14, "to_b": 16, "toggle": 3},
+            10: {"to_a": 6, "to_b": 10, "toggle": 2},
+        }
+        committed_paths = {9: ACT1_JSON_PATH, 10: ACT2_JSON_PATH}
+
+        for fi in (9, 10):
+            with self.subTest(frame_index=fi):
+                committed_path = committed_paths[fi]
+                self.assertTrue(committed_path.exists(), f"Missing {committed_path}")
+                doc = json.loads(committed_path.read_text(encoding="utf-8"))
+
+                # Contract keys & schema checks
+                self.assertEqual(doc["schema_version"], 1)
+                self.assertEqual(doc["tile_size"], 16)
+                self.assertEqual(doc["empty_index"], -1)
+                self.assertEqual(doc["flagged_angle"], 255)
+                self.assertEqual(doc["source"]["frame_index"], fi)
+
+                tiles = doc["tiles"]
+                wc = doc["width_cells"]
+                hc = doc["height_cells"]
+                self.assertEqual(wc, (doc["width_px"] + 15) // 16)
+                self.assertEqual(hc, (doc["height_px"] + 15) // 16)
+
+                # Validate tile palette entries, key order, and deduplication
+                seen_keys = set()
+                recon_h_cache = []
+                recon_w_cache = []
+                for t in tiles:
+                    self.assertEqual(
+                        list(t.keys()),
+                        ["heights", "widths", "angle", "solidity", "widths_exact"],
+                        "Tile keys must follow contract order with widths_exact after solidity",
+                    )
+                    self.assertIsInstance(t["widths_exact"], bool)
+                    self.assertEqual(len(t["heights"]), 16)
+                    self.assertEqual(len(t["widths"]), 16)
+                    self.assertIn(t["solidity"], ("full", "top_only"))
+                    self.assertGreaterEqual(t["angle"], 0)
+                    self.assertLessEqual(t["angle"], 255)
+                    key = (
+                        tuple(t["heights"]),
+                        tuple(t["widths"]),
+                        t["angle"],
+                        t["solidity"],
+                        t["widths_exact"],
+                    )
+                    self.assertNotIn(key, seen_keys, "Duplicate tile in palette")
+                    seen_keys.add(key)
+                    gh = build_collision.reconstruct_from_heights(t["heights"])
+                    gw = build_collision.reconstruct_from_widths(t["widths"])
+                    if t["widths_exact"]:
+                        self.assertEqual(gh, gw, "heights and widths disagree on widths_exact=true tile")
+                    else:
+                        self.assertNotEqual(gh, gw, "widths_exact=false tile unexpectedly exact on widths")
+                    recon_h_cache.append(gh)
+                    recon_w_cache.append(gw)
+
+                # Validate layer indices and first-appearance palette order (A then B, row-major)
+                next_new_idx = 0
+                for lname in ("A", "B"):
+                    rows = doc["layers"][lname]
+                    self.assertEqual(len(rows), hc)
+                    for row in rows:
+                        self.assertEqual(len(row), wc)
+                        for idx in row:
+                            self.assertGreaterEqual(idx, -1)
+                            self.assertLess(idx, len(tiles))
+                            if idx >= next_new_idx:
+                                self.assertEqual(idx, next_new_idx, "Palette not ordered by first appearance")
+                                next_new_idx += 1
+                self.assertEqual(next_new_idx, len(tiles))
+
+                # Validate layer_switchers counts and (y, x) ordering
+                switchers = doc["layer_switchers"]
+                sw_counts = {"to_a": 0, "to_b": 0, "toggle": 0}
+                prev_yx = (-10**9, -10**9)
+                for sw in switchers:
+                    sw_counts[sw["kind"]] += 1
+                    cur_yx = (sw["y"], sw["x"])
+                    self.assertGreaterEqual(cur_yx, prev_yx, "layer_switchers not sorted by (y, x)")
+                    prev_yx = cur_yx
+                self.assertEqual(sw_counts, expected_switchers[fi])
+
+                # Pixel-by-pixel verification against rasterization (docs/PLAN.md 3.1 acceptance)
+                fr = self.mfa.read_frame(fi)
+                cls_map = build_collision.load_classification(CLASSIFICATION_PATH, fi)
+                a_full, b_full, a_top, b_top, _ = build_collision.rasterize_frame_collision(
+                    self.mfa, fr, cls_map, images_dir=IMAGES_DIR
+                )
+                bw = wc * 16
+                for lname, orig_full, orig_top in [("A", a_full, a_top), ("B", b_full, b_top)]:
+                    empty_rev_map = self.empty_review_cells.get((fr.name, lname), {})
+                    approx_rev_map = self.approx_review_cells.get((fr.name, lname), {})
+                    for coord, rsn in empty_rev_map.items():
+                        parts = [p.strip() for p in rsn.split("+")]
+                        self.assertTrue(
+                            any(p.startswith("columna_") for p in parts),
+                            f"Empty review cell {coord} in {fr.name} {lname} lacks columna_* reason: {rsn}",
+                        )
+                    for coord, rsn in approx_rev_map.items():
+                        parts = [p.strip() for p in rsn.split("+")]
+                        self.assertTrue(
+                            all(p.startswith("fila_") for p in parts) and len(parts) > 0,
+                            f"Approx review cell {coord} in {fr.name} {lname} has non-fila_* reason: {rsn}",
+                        )
+                    rows = doc["layers"][lname]
+                    mismatches_heights = 0
+                    mismatches_widths_exact = 0
+                    seen_approx_coords: set[tuple[int, int]] = set()
+                    for cy in range(hc):
+                        y0 = cy * 16
+                        f_strip = orig_full.crop((0, y0, bw, y0 + 16)).convert("L").tobytes()
+                        t_strip = orig_top.crop((0, y0, bw, y0 + 16)).convert("L").tobytes()
+                        row = rows[cy]
+                        for cx in range(wc):
+                            idx = row[cx]
+                            if (cx, cy) in empty_rev_map:
+                                self.assertEqual(idx, -1, f"Empty review cell {(cx, cy)} must be empty (-1)")
+                                continue
+                            x0 = cx * 16
+                            orig_f_grid = [
+                                [1 if f_strip[r * bw + x0 + c] else 0 for c in range(16)]
+                                for r in range(16)
+                            ]
+                            orig_t_grid = [
+                                [1 if t_strip[r * bw + x0 + c] else 0 for c in range(16)]
+                                for r in range(16)
+                            ]
+                            if idx == -1:
+                                if any(any(r) for r in orig_f_grid) or any(any(r) for r in orig_t_grid):
+                                    mismatches_heights += 1
+                            else:
+                                expected_grid = orig_t_grid if tiles[idx]["solidity"] == "top_only" else orig_f_grid
+                                other_grid = orig_f_grid if tiles[idx]["solidity"] == "top_only" else orig_t_grid
+                                if any(any(r) for r in other_grid):
+                                    mismatches_heights += 1
+                                elif recon_h_cache[idx] != expected_grid:
+                                    mismatches_heights += 1
+                                if tiles[idx]["widths_exact"]:
+                                    if recon_w_cache[idx] != expected_grid:
+                                        mismatches_widths_exact += 1
+                                else:
+                                    seen_approx_coords.add((cx, cy))
+                    self.assertEqual(
+                        mismatches_heights,
+                        0,
+                        f"Found {mismatches_heights} height-mismatched cells outside empty review in {fr.name} layer {lname}",
+                    )
+                    self.assertEqual(
+                        mismatches_widths_exact,
+                        0,
+                        f"Found {mismatches_widths_exact} width-mismatched widths_exact=true cells in {fr.name} layer {lname}",
+                    )
+                    self.assertEqual(
+                        seen_approx_coords,
+                        set(approx_rev_map.keys()),
+                        f"Approx widths cells in map do not match colision_revisar.md in {fr.name} layer {lname}",
+                    )
+
+    def test_act1_loop1_regression_b3_review_cells_now_solid(self) -> None:
+        # Act 1 Loop 1 crop: x 3350..4150, y 1920..2620.
+        # B3 review cells with only fila_* reasons MUST now be non-empty (widths_exact=False).
+        # B3 review cells with columna_arriba_y_abajo stay empty (-1).
+        doc = json.loads(ACT1_JSON_PATH.read_text(encoding="utf-8"))
+        tiles = doc["tiles"]
+        layer_a = doc["layers"]["A"]
+        layer_b = doc["layers"]["B"]
+
+        expected_non_empty_a = [
+            (233, 140),
+            (234, 140),
+            (235, 140),
+            (239, 145),
+            (219, 150),
+            (225, 150),
+            (229, 150),
+            (219, 151),
+            (225, 151),
+            (227, 151),
+            (229, 151),
+        ]
+        expected_non_empty_b = [
+            (224, 140),
+            (227, 145),
+            (239, 145),
+            (227, 146),
+            (229, 157),
+            (231, 157),
+            (232, 157),
+            (233, 157),
+            (239, 157),
+        ]
+        expected_still_empty_a = [(220, 130), (239, 130), (239, 133), (233, 141)]
+        expected_still_empty_b = [(220, 130), (239, 130), (220, 133), (221, 133)]
+
+        for cx, cy in expected_non_empty_a:
+            idx = layer_a[cy][cx]
+            self.assertNotEqual(idx, -1, f"Act 1 Loop 1 Layer A ({cx}, {cy}) must not be empty")
+            self.assertFalse(tiles[idx]["widths_exact"])
+
+        for cx, cy in expected_non_empty_b:
+            idx = layer_b[cy][cx]
+            self.assertNotEqual(idx, -1, f"Act 1 Loop 1 Layer B ({cx}, {cy}) must not be empty")
+            self.assertFalse(tiles[idx]["widths_exact"])
+
+        for cx, cy in expected_still_empty_a:
+            self.assertEqual(layer_a[cy][cx], -1, f"Act 1 Loop 1 Layer A ({cx}, {cy}) has columna_* and must stay -1")
+        for cx, cy in expected_still_empty_b:
+            self.assertEqual(layer_b[cy][cx], -1, f"Act 1 Loop 1 Layer B ({cx}, {cy}) has columna_* and must stay -1")
+
+    def test_regeneration_determinism_and_matches_committed_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            for fi, committed in [(9, ACT1_JSON_PATH), (10, ACT2_JSON_PATH)]:
+                with self.subTest(frame_index=fi):
+                    out_1 = tmp / f"act_{fi}_1.json"
+                    out_2 = tmp / f"act_{fi}_2.json"
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        rc1 = build_collision.main([
+                            "build",
+                            "--mfa", str(MFA_PATH),
+                            "--images", str(IMAGES_DIR),
+                            "--frame-index", str(fi),
+                            "--classification", str(CLASSIFICATION_PATH),
+                            "--out", str(out_1),
+                        ])
+                        rc2 = build_collision.main([
+                            "build",
+                            "--mfa", str(MFA_PATH),
+                            "--images", str(IMAGES_DIR),
+                            "--frame-index", str(fi),
+                            "--classification", str(CLASSIFICATION_PATH),
+                            "--out", str(out_2),
+                        ])
+                    self.assertEqual(rc1, 0)
+                    self.assertEqual(rc2, 0)
+                    b1 = out_1.read_bytes()
+                    b2 = out_2.read_bytes()
+                    self.assertEqual(b1, b2, "Two runs did not produce identical bytes")
+                    self.assertEqual(b1, committed.read_bytes(), f"Regenerated output differs from {committed}")
+
+
+if __name__ == "__main__":
+    unittest.main()

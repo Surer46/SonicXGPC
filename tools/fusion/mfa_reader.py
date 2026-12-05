@@ -894,18 +894,22 @@ class MFAReader:
             alt_strings.append({"name": sname, "value": sval})
 
         mov_count = r.read_i32()
+        movements: list[dict[str, Any]] = []
         for _ in range(mov_count):
-            _mname = r.read_auto_string()
-            _mext = r.read_auto_string()
-            _mid = r.read_i32()
+            mname = r.read_auto_string()
+            mext = r.read_auto_string()
+            mid = r.read_i32()
             mdata_size = r.read_i32()
             r.skip(mdata_size)
+            movements.append({"name": mname, "extension": mext, "id": mid, "data_size": mdata_size})
 
         beh_count = r.read_i32()
+        behaviors: list[dict[str, Any]] = []
         for _ in range(beh_count):
-            _bname = r.read_auto_string()
+            bname = r.read_auto_string()
             bdata_size = r.read_i32()
             r.skip(bdata_size)
+            behaviors.append({"name": bname, "data_size": bdata_size})
 
         if r.read_u8() == 1:
             _skip_transition(r)
@@ -919,6 +923,8 @@ class MFAReader:
             "qualifiers": qualifiers,
             "alterable_values": alt_values,
             "alterable_strings": alt_strings,
+            "movements": movements,
+            "behaviors": behaviors,
         }
 
     def _read_frame_object(
@@ -995,6 +1001,8 @@ class MFAReader:
             new_obj_flags = common["new_object_flags"]
             extra["alterable_values"] = common["alterable_values"]
             extra["alterable_strings"] = common["alterable_strings"]
+            extra["movements"] = common["movements"]
+            extra["behaviors"] = common["behaviors"]
 
             if obj_type == 2:  # Active
                 animations, images = self._read_active_animations(r)
