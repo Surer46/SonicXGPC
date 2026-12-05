@@ -193,7 +193,7 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 ## Historia: esmeraldas y formas (2026-12-05)
 
 Lo que hace el original:
-- `The Doomsday` (frame 7, handle 49) es el prólogo jugable: se entra desde Partida nueva (Data Select, eventos #191 y #193) y desde Level Select (#93). Sonic, en forma Super, vuela contra el Egg Mask, igual que el final de S3K. Después pasa a `Death Egg Fall` (handle 9), donde Metal se lleva la Master Emerald (#78–#82).
+- `The Doomsday` (frame 7, handle 49) es el prólogo jugable de XG y recrea la pelea final de S3K (Doomsday Zone): se entra desde Partida nueva (Data Select, eventos #191 y #193) y desde Level Select (#93). Sonic, en forma Super, vuela contra el Egg Mask. Después pasa a `Death Egg Fall` (handle 9), donde Metal se lleva la Master Emerald (#78–#82).
 - Las fases especiales (frame 6) usan las Super Emeralds grandes como si fueran esmeraldas normales.
   - Al tocar `emeraldfinish` (#469) se crea una Super Emerald grande (`Active 10`) y se suma 1 a `GlobalVal(7)`.
   - En los resultados (#515–#522), las piedras recuperan el color por cantidad de esmeraldas, no por fase.
