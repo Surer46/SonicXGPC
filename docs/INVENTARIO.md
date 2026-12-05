@@ -278,6 +278,135 @@ Layouts extraídos con `tools/fusion/export_layout.py` usando la clasificación 
 - **`system`** (21 objetos; Acto 1: 20 inst., Acto 2: 17 inst.): `Blue Spring values` (1/0), `Dash Values` (1/0), `EvenMoreValues!`, `Ini`, `Master_Camera`, `Master_Groups_A`, `Master_Groups_B`, `Master_Input`, `Master_Level`, `Master_RingLoss`, `NewVolumeController`, `Text Blitter` (0/1), `Window Control`, `background`, `chaos dash`, `explosion count`, `explosion count 2`, `extrabossvalues` (1/0), `feathervalues` (1/0), `walljump`, `zonesecret`.
 - **`unused_template`** (140 objetos; Acto 1: 174 inst., Acto 2: 158 inst.): `Active 2` (1/0), `Active 27`, `Active 29`, `Active 3` (2/2), `Active 4` (2/2), `Active 52` (2/2), `Active 83` (1/0), `Active object 9` (0/1), `Badnik_Crabmeat_Limiter`, `Chain Link 1` (0/1), `Chain Link 2` (0/1), `Chain Link 3` (0/1), `EnemyHang` (2/2), `General_AngleChanger_165`, `General_AngleChanger_255`, `General_AngleChanger_285`, `General_AngleChanger_75`, `General_Edge01`..`General_Edge05`, `Gimmick_Accelerator`, `Gimmick_Bridge_12Logs`, `Gimmick_Bridge_Log` (2/1), `Gimmick_CollapsingPlatform_Left`, `Gimmick_CollapsingPlatform_Left_Brick01`..`05` (2/1 salvo `02` 2/2), `Gimmick_CollapsingPlatform_Right`, `Gimmick_CollapsingPlatform_Right_Brick01`..`05` (2/1 salvo `01` 2/2), `Gimmick_ConveyorBelt_Right`, `Gimmick_Cork`, `Gimmick_Cork_CeilingSensor`, `Gimmick_FireThrower`, `Gimmick_FireThrower_Fire` (2/2), `Gimmick_Flipper_Left`, `Gimmick_Flipper_Leftb`, `Gimmick_Flipper_Right`, `Gimmick_HangingIdle_Bar`, `Gimmick_HangingIdle_Sensor`, `Gimmick_HangingMoving_Bar`, `Gimmick_HangingMoving_Chasis`, `Gimmick_HangingMoving_Sensor`, `Gimmick_PodPole_Bend`, `Gimmick_PodPole_Straight`, `Gimmick_PolePod_Case_Inner` (2/2), `Gimmick_PolePod_Case_Outer` (2/2), `Gimmick_PolePod_Creator`, `Gimmick_PolePod_Door` (2/2), `Gimmick_Screw` (2/2), `Gimmick_Screw_BottomSensor` (2/2), `Gimmick_Screw_Pillar` (3/3), `Gimmick_Screw_TopSensor` (2/2), `Gimmick_SkySanTeleport_BeamOfLight` (2/2), `Gimmick_SkySanTeleport_End`, `Gimmick_SkySanTeleport_Holder`, `Gimmick_SkySanTeleport_OrbUp`, `Gimmick_SwingingPlatform_Base` (2/1), `Gimmick_SwingingPlatform_Chain01`..`08` (2/1 salvo `08` 2/2), `Gimmick_SwingingPlatform_Master_LeftToRight`, `Gimmick_SwingingPlatform_Master_RightToLeft` (2/2), `Gimmick_SwingingPlatform_Platform` (2/1), `Gimmick_Teleporter_BeamOfLight` (2/1), `Gimmick_Teleporter_Orb01` (3/3), `Gimmick_Teleporter_Orb02`, `Gimmick_Teleporter_Orb03`, `Gimmick_Teleporter_Orb05`, `HandleEnemyDestination`, `Level_Layer0_01`..`16`, `Level_Layer0_Loop01`..`04`, `Level_Layer1_01`..`16`, `Level_Layer1_Loop01`..`04`, `Level_MovingPlatform01`, `Level_MovingPlatform02`, `Level_Platform_01`..`14`, `PoleUpLarge`, `Wrecking Ball` (0/1).
 
+## Animaciones del jugador
+
+Animaciones extraídas de Final Fall Acto 1 (`[09]`) y Acto 2 (`[10]`) a `port/assets/final_fall/animations.json` (`schema_version = 1`, `505` objetos `Active` únicos, `911` animaciones, `1,244` direcciones, `2,690` handles de imagen). En el `.mfa` reconstruido desde el `.exe` por NebulaFD **todos los nombres de animación del editor están vacíos (`""`)**, ya que Fusion los descarta al compilar.
+
+Referencias de eventos leídas con `tools/fusion/mfa_reader.py eventos` en frames `9` y `10`:
+- La dirección horizontal se fija en `F9 E#852..E#853 [G104]` / `F10 E#778..E#779 [G101]` (`Player_MovementValues.AltVal(16:Q) == 1` → dir `0`, `== -1` → dir `16`).
+- La velocidad se sobreescribe dinámicamente con la acción `a=19` en `F9 E#938..E#942 [G109]` / `F10 E#864..E#868 [G106]` para los estados `Y==1` (`7 + Int(B)*5`), `Y==2` (`17 + Int(B)*2`), `Y==3` (`20 + Int(B)*3`), `Y==8` (`7 + Int(B)*5`) y `Y==7` (`Int(J)*4`), y en `F9 E#42..E#43 [G3]` / `F10 E#44..E#45 [G2]` para peel-out (`Y==199`). Se restaura (`a=22`) en `F9 E#937` / `F10 E#863`.
+- Abreviaturas en las tablas: `Y` = `Player_Others.AltVal(24:Y)`, `R` = `Player_Others.AltVal(17:R)`, `T` = `Player_Others.AltVal(19:T)`, `B` = `Player_MovementValues.AltVal(1:B)`, `G` = `Player_MovementValues.AltVal(6:G)`, `N` = `EvenMoreValues!.AltVal(13:N)`, `O` = `EvenMoreValues!.AltVal(14:O)`, `CS.G` = `Player_CharacterSensor.AltVal(6:G)`. La columna «Nombre (.mfa)» refleja el campo literal del `.mfa` (`""`), acompañado entre paréntesis de la referencia visual observada en las hojas de revisión.
+
+### `PlayerSkin_Sonic` (`object_handle = 372`, frames `[9, 10]`, 39 animaciones)
+
+| Índice | Nombre (.mfa) | Imágenes (por dir) | Velocidad (`min..max`) | `repeat` (`@repeat_frame`) | Eventos `a=17` en F9 y F10 (condición resumida) |
+|---:|---|---|---|---|---|
+| 0 | `""` *(espera / idle)* | d0: 31, d16: 31 | 10..10 | `0` (`@22`) | F9 `E#861 [G105]`, F10 `E#787 [G102]`: `Y==0 & R==0 & T==0` |
+| 1 | `""` *(caminar)* | d0: 9, d16: 9 | 10..10 *(din. `a=19`)* | `0` | F9 `E#42 [G3]` / F10 `E#44 [G2]`: `0<CS.G<40 & Y==199`; F9 `E#865` / F10 `E#791`: `Y==1 & N==0`; F9 `E#885` / F10 `E#811`: `O==25`; F9 `E#904` / F10 `E#830`: `Knuckles anim 30 terminada`; F9 `E#907` / F10 `E#833`: `Sonic anim 20 terminada` |
+| 2 | `""` *(correr)* | d0: 8, d16: 8 | 10..10 *(din. `a=19`)* | `0` | F9 `E#43 [G3]` / F10 `E#45 [G2]`: `40<CS.G<80 & Y==199`; F9 `E#867 [G105]` / F10 `E#793 [G102]`: `N==0 & Int(B)<=7 & Y==2` |
+| 4 | `""` *(muerte)* | d0: 1 | 50..50 | `0` | F9 `E#893 [G105]`, F10 `E#819 [G102]`: `N==0 & Y==10` |
+| 5 | `""` *(ahogo)* | d0: 1 | 50..50 | `0` | F9 `E#1814 [G195]`, F10 `E#1729 [G190]`: `N>0 & Y==10` |
+| 7 | `""` *(salto / rodar)* | d0: 8, d16: 8 | 17..17 *(din. `a=19`)* | `0` | F9 `E#864,E#886,E#891,E#894..E#897 [G105]`, F10 `E#790,E#812,E#817,E#820..E#823 [G102]`: `N==1`; `O==0 & Y==3`; `Y∈{8,20,21,22,23}` |
+| 8 | `""` *(daño)* | d0: 1, d16: 1 | 9..9 | `0` | F9 `E#892 [G105]`, F10 `E#818 [G102]`: `Y==9` |
+| 10 | `""` *(agacharse)* | d0: 1, d16: 1 | 14..14 | `0` | F9 `E#888 [G105]`, F10 `E#814 [G102]`: `Y==5` |
+| 11 | `""` *(mirar arriba)* | d0: 1, d16: 1 | 13..13 | `0` | F9 `E#887 [G105]`, F10 `E#813 [G102]`: `Y==4` |
+| 12 | `""` *(pose de espera/sin uso)* | d0: 2, d16: 2 | 13..13 | `0` | Ningún evento |
+| 13 | `""` *(spindash)* | d0: 10, d16: 10 | 20..20 *(din. `a=19`)* | `0` | F9 `E#890 [G105]`, F10 `E#816 [G102]`: `Y==7` |
+| 14 | `""` *(resorte / giro vertical)* | d0: 5, d16: 5 | 24..24 | `0` | F9 `E#905,E#908 [G105]`, F10 `E#831,E#834 [G102]`: `Y∈{39,40} & G<0.0` |
+| 15 | `""` *(tomar aire / burbuja)* | d0: 1, d16: 1 | 12..12 | `0` | F9 `E#910 [G105]`, F10 `E#836 [G102]`: `Y==41` |
+| 16 | `""` *(frenar / derrape)* | d0: 2, d16: 2 | 16..16 | `0` | F9 `E#889 [G105]`, F10 `E#815 [G102]`: `Y==6` |
+| 17 | `""` *(espera alterna / sin uso)* | d0: 4, d16: 4 | 10..10 | `0` | Ningún evento |
+| 18 | `""` *(giro horizontal / sin uso)* | d0: 5 | 16..16 | `0` | Ningún evento |
+| 19 | `""` *(giro 360° en poste)* | d0: 12 | 20..20 | `0` | F9 `E#911 [G105]`, F10 `E#837 [G102]`: `Y==43` *(frame forzado con `a=40` en `G177`/`G172`)* |
+| 20 | `""` *(caída tras resorte)* | d0: 2, d16: 2 | 50..50 | `0` | F9 `E#906,E#909 [G105]`, F10 `E#832,E#835 [G102]`: `Y∈{39,40} & G>=0.0` |
+| 21 | `""` *(equilibrio en borde der.)* | d0: 4 | 12..12 | `0` | F9 `E#862 [G105]`, F10 `E#788 [G102]`: `Y==0 & T==1` |
+| 22 | `""` *(equilibrio en borde izq.)* | d16: 4 | 12..12 | `0` | F9 `E#863 [G105]`, F10 `E#789 [G102]`: `Y==0 & T==-1` |
+| 23 | `""` *(empujar der.)* | d0: 4 | 8..8 | `0` | F9 `E#859 [G105]`, F10 `E#785 [G102]`: `Y==0 & R==1 & T==0` |
+| 24 | `""` *(empujar izq., en d0)* | d0: 4 | 8..8 | `0` | F9 `E#860 [G105]`, F10 `E#786 [G102]`: `Y==0 & R==-1 & T==0` |
+| 25 | `""` *(transformación Super)* | d0: 6, d16: 6 | 24..24 | `2` (`@4`) | F9 `E#912 [G105]`, F10 `E#838 [G102]`: `Y==45` |
+| 26 | `""` *(victoria)* | d0: 2, d16: 2 | 12..12 | `0` | F9 `E#914 [G105]`, F10 `E#840 [G102]`: `Y==90` |
+| 27 | `""` *(impulso / acción `O`)* | d0: 1, d16: 1 | 5..5 | `4` | F9 `E#884 [G105]`, F10 `E#810 [G102]`: `0<O<25` |
+| 28 | `""` *(colgado / pared)* | d0: 2, d16: 2 | 15..15 | `0` | F9 `E#915 [G105]`, F10 `E#841 [G102]`: `Y==49` |
+| 29 | `""` *(peel-out / carrera rápida)* | d0: 4, d16: 4 | 40..40 | `0` | F9 `E#44 [G3]` / F10 `E#46 [G2]`: `CS.G>80 & Y==199`; F9 `E#866 [G105]` / F10 `E#792 [G102]`: `N==0 & Int(B)>7 & Y==2` |
+| 30 | `""` *(giro en barra)* | d0: 7 | 30..30 | `0` (`@1`) | Ningún evento |
+| 31 | `""` *(tornillo / giro horiz.)* | d0: 5 | 22..22 | `0` | Ningún evento |
+| 32 | `""` *(caída alterna)* | d0: 2, d16: 2 | 20..20 | `0` | Ningún evento |
+| 33 | `""` *(snowboard plano)* | d0: 2 | 5..5 | `0` | Ningún evento |
+| 34 | `""` *(snowboard bajada)* | d0: 2 | 15..15 | `0` | Ningún evento |
+| 35 | `""` *(snowboard bajada pron.)* | d0: 2 | 15..15 | `0` | Ningún evento |
+| 36 | `""` *(snowboard subida)* | d0: 2 | 15..15 | `0` | Ningún evento |
+| 37 | `""` *(snowboard salto/truco)* | d0: 7 | 25..25 | `2` (`@1`) | Ningún evento |
+| 38 | `""` *(túnel de viento)* | d0: 2 | 15..15 | `0` | Ningún evento |
+| 40 | `""` *(pose extra / escena)* | d0: 12, d16: 12 | 12..12 | d0: `0`, d16: `1` | Ningún evento |
+| 41 | `""` *(ojos rojos / easter egg)* | d0: 3 | 10..10 | `1` | Ningún evento |
+| 42 | `""` *(bola girando extra)* | d0: 4, d16: 4 | d0: 20, d16: 50 | d0: `0`, d16: `1` | Ningún evento |
+
+### `PlayerSkin_Tails` (`object_handle = 1039` en F9 y `385` en F10; animaciones idénticas, 32 animaciones)
+
+| Índice | Nombre (.mfa) | Imágenes (por dir) | Velocidad (`min..max`) | `repeat` (`@repeat_frame`) | Eventos `a=17` en F9 y F10 (condición resumida) |
+|---:|---|---|---|---|---|
+| 0 | `""` *(espera / idle)* | d0: 20, d16: 20 | 10..10 | `0` (`@16`) | F9 `E#861,E#911 [G105]`, F10 `E#787,E#837 [G102]`: `Y==0 & R==0 & T==0`; `Y==43`. **Solo F10** `E#788,E#789 [G102]`: `Y==0 & T==±1` *(defecto: en F9 elige anim 28/29)* |
+| 1 | `""` *(caminar)* | d0: 8, d16: 8 | 10..10 *(din. `a=19`)* | `0` | F9 `E#865,E#904,E#907 [G105]`, F10 `E#791,E#830,E#833 [G102]`: `Y==1 & N==0`; `Knuckles anim 30 terminada`; `Sonic anim 20 terminada` |
+| 2 | `""` *(correr)* | d0: 4, d16: 4 | 10..10 *(din. `a=19`)* | `0` | F9 `E#866,E#867 [G105]`, F10 `E#792,E#793 [G102]`: `N==0 & Y==2` (`Int(B)>7` y `<=7`) |
+| 4 | `""` *(muerte / ahogo)* | d0: 1 | 50..50 | `0` | F9 `E#893 [G105], E#1814 [G195]`, F10 `E#819 [G102], E#1729 [G190]`: `Y==10` (`N==0` y `N>0`) |
+| 7 | `""` *(salto / rodar)* | d0: 6, d16: 6 | 17..17 *(din. `a=19`)* | `0` | F9 `E#864,E#884..E#886,E#891 [G105]`, F10 `E#790,E#810..E#812,E#817 [G102]`: `N==1`; `0<O<=25`; `O==0 & Y==3`; `Y==8` |
+| 8 | `""` *(daño)* | d0: 1, d16: 1 | 9..9 | `0` | F9 `E#892 [G105]`, F10 `E#818 [G102]`: `Y==9` |
+| 10 | `""` *(agacharse)* | d0: 4, d16: 4 | 8..8 | `0` (`@1`) | F9 `E#888 [G105]`, F10 `E#814 [G102]`: `Y==5` |
+| 11 | `""` *(mirar arriba)* | d0: 4, d16: 4 | 10..10 | `0` | F9 `E#887 [G105]`, F10 `E#813 [G102]`: `Y==4` |
+| 12 | `""` *(espera / sin uso)* | d0: 4, d16: 4 | 13..13 | `0` | Ningún evento |
+| 13 | `""` *(spindash)* | d0: 3, d16: 3 | 16..16 *(din. `a=19`)* | `0` | F9 `E#890 [G105]`, F10 `E#816 [G102]`: `Y==7` |
+| 14 | `""` *(resorte subida)* | d0: 2, d16: 2 | 24..24 | `0` | F9 `E#905,E#908 [G105]`, F10 `E#831,E#834 [G102]`: `Y∈{39,40} & G<0.0` |
+| 15 | `""` *(tomar aire / burbuja)* | d0: 4, d16: 4 | 12..12 | `0` | F9 `E#910 [G105]`, F10 `E#836 [G102]`: `Y==41` |
+| 16 | `""` *(frenar / derrape)* | d0: 2, d16: 2 | 10..10 | `0` | F9 `E#889 [G105]`, F10 `E#815 [G102]`: `Y==6` |
+| 17 | `""` *(colgar / sin uso)* | d0: 2, d16: 2 | 12..12 | `0` | Ningún evento |
+| 18 | `""` *(giro horizontal / sin uso)* | d0: 5, d16: 5 | 16..16 | `0` | Ningún evento |
+| 19 | `""` *(volar)* | d0: 7, d16: 7 | 40..40 | `0` | F9 `E#894 [G105]`, F10 `E#820 [G102]`: `Y==20` |
+| 20 | `""` *(volar cansado)* | d0: 2, d16: 2 | 10..10 | `0` | F9 `E#895 [G105]`, F10 `E#821 [G102]`: `Y==21` |
+| 22 | `""` *(nadar)* | d0: 5, d16: 5 | 16..16 | `0` | F9 `E#896 [G105]`, F10 `E#822 [G102]`: `Y==22` |
+| 23 | `""` *(nadar cansado)* | d0: 4, d16: 4 | d0: 10, d16: 12 | `0` | F9 `E#897 [G105]`, F10 `E#823 [G102]`: `Y==23` |
+| 24 | `""` *(caída tras resorte)* | d0: 2, d16: 2 | 10..10 | `0` | F9 `E#906,E#909 [G105]`, F10 `E#832,E#835 [G102]`: `Y∈{39,40} & G>=0.0` |
+| 25 | `""` *(victoria)* | d0: 2, d16: 2 | 14..14 | `0` (`@1`) | F9 `E#914 [G105]`, F10 `E#840 [G102]`: `Y==90` |
+| 26 | `""` *(empujar der.)* | d0: 4 | 8..8 | `0` | F9 `E#859 [G105]`, F10 `E#785 [G102]`: `Y==0 & R==1 & T==0` |
+| 27 | `""` *(empujar izq.)* | d16: 4 | 8..8 | `0` | F9 `E#860 [G105]`, F10 `E#786 [G102]`: `Y==0 & R==-1 & T==0` |
+| 28 | `""` *(equilibrio en borde der.)* | d0: 2 | 8..8 | `0` | **Solo F9** `E#862 [G105]`: `Y==0 & T==1` *(en F10 ningún evento la elige)* |
+| 29 | `""` *(equilibrio en borde izq.)* | d16: 2 | 8..8 | `0` | **Solo F9** `E#863 [G105]`: `Y==0 & T==-1` *(en F10 ningún evento la elige)* |
+| 30 | `""` *(transformación Super)* | d0: 4, d16: 4 | 24..24 | `0` (`@2`) | F9 `E#912 [G105]`, F10 `E#838 [G102]`: `Y==45` |
+| 31 | `""` *(giro en barra)* | d0: 6 | 30..30 | `0` | Ningún evento |
+| 32 | `""` *(tornillo / giro horiz.)* | d0: 5 | 30..30 | `0` | Ningún evento |
+| 33 | `""` *(túnel de viento)* | d0: 2 | 15..15 | `0` | Ningún evento |
+| 34 | `""` *(caída alterna)* | d0: 2, d16: 2 | 20..20 | `0` | Ningún evento |
+| 35 | `""` *(pose frontal)* | d0: 1 | 50..50 | `1` | Ningún evento |
+| 36 | `""` *(pose de caída/salto)* | d0: 1, d16: 1 | 50..50 | `1` | Ningún evento |
+
+### `Knuckles` (`object_handle = 227`, frames `[9, 10]`, 34 animaciones)
+
+| Índice | Nombre (.mfa) | Imágenes (por dir) | Velocidad (`min..max`) | `repeat` (`@repeat_frame`) | Eventos `a=17` en F9 y F10 (condición resumida) |
+|---:|---|---|---|---|---|
+| 0 | `""` *(espera / idle)* | d0: 20, d16: 20 | 10..10 | `0` (`@17`) | F9 `E#861 [G105]`, F10 `E#787 [G102]`: `Y==0 & R==0 & T==0` |
+| 1 | `""` *(caminar)* | d0: 7, d16: 7 | 10..10 *(din. `a=19`)* | `0` | F9 `E#865,E#885,E#904,E#907 [G105]`, F10 `E#791,E#811,E#830,E#833 [G102]`: `Y==1 & N==0`; `O==25`; `Knuckles anim 30 terminada`; `Sonic anim 20 terminada` |
+| 2 | `""` *(correr)* | d0: 8, d16: 8 | 10..10 *(din. `a=19`)* | `0` | F9 `E#866,E#867 [G105]`, F10 `E#792,E#793 [G102]`: `N==0 & Y==2` (`Int(B)>7` y `<=7`) |
+| 4 | `""` *(muerte)* | d0: 1 | 50..50 | `0` | F9 `E#893 [G105]`, F10 `E#819 [G102]`: `N==0 & Y==10` |
+| 5 | `""` *(ahogo — misma imagen que 4)* | d0: 1 | 50..50 | `0` | F9 `E#1814 [G195]`, F10 `E#1729 [G190]`: `N>0 & Y==10` |
+| 7 | `""` *(salto / rodar)* | d0: 8, d16: 8 | 17..17 *(din. `a=19`)* | `0` | F9 `E#864,E#886,E#891,E#894..E#897 [G105]`, F10 `E#790,E#812,E#817,E#820..E#823 [G102]`: `N==1`; `O==0 & Y==3`; `Y∈{8,20,21,22,23}` |
+| 8 | `""` *(daño)* | d0: 1, d16: 1 | 9..9 | `0` | F9 `E#892 [G105]`, F10 `E#818 [G102]`: `Y==9` |
+| 10 | `""` *(agacharse)* | d0: 1, d16: 1 | 14..14 | `0` | F9 `E#888 [G105]`, F10 `E#814 [G102]`: `Y==5` |
+| 11 | `""` *(mirar arriba)* | d0: 1, d16: 1 | 13..13 | `0` | F9 `E#887 [G105]`, F10 `E#813 [G102]`: `Y==4` |
+| 13 | `""` *(spindash)* | d0: 10, d16: 10 | 16..16 *(din. `a=19`)* | `0` | F9 `E#890 [G105]`, F10 `E#816 [G102]`: `Y==7` |
+| 14 | `""` *(resorte subida)* | d0: 2, d16: 2 | 24..24 | `0` | F9 `E#905,E#908 [G105]`, F10 `E#831,E#834 [G102]`: `Y∈{39,40} & G<0.0` |
+| 15 | `""` *(tomar aire / burbuja)* | d0: 1, d16: 1 | 12..12 | `0` | F9 `E#910 [G105]`, F10 `E#836 [G102]`: `Y==41` |
+| 16 | `""` *(frenar / derrape)* | d0: 3, d16: 3 | 20..20 | `0` (`@2`) | F9 `E#889 [G105]`, F10 `E#815 [G102]`: `Y==6` |
+| 17 | `""` *(sprites residuales de Sonic)* | d0: 2, d16: 2 | d0: 12, d16: 17 | `0` | Ningún evento |
+| 18 | `""` *(sprites residuales de Sonic)* | d0: 5 | 16..16 | `0` | Ningún evento |
+| 19 | `""` *(giro 360° — 11/12 frames Sonic)* | d0: 12 | 20..20 | `0` | F9 `E#911 [G105]`, F10 `E#837 [G102]`: `Y==43` |
+| 20 | `""` *(caída tras resorte)* | d0: 2, d16: 2 | 20..20 | `0` | F9 `E#906,E#909 [G105]`, F10 `E#832,E#835 [G102]`: `Y∈{39,40} & G>=0.0` |
+| 21 | `""` *(equilibrio en borde der.)* | d0: 7 | 12..12 | `0` (`@4`) | F9 `E#862 [G105]`, F10 `E#788 [G102]`: `Y==0 & T==1` |
+| 22 | `""` *(equilibrio en borde izq.)* | d16: 7 | 12..12 | `0` (`@4`) | F9 `E#863 [G105]`, F10 `E#789 [G102]`: `Y==0 & T==-1` |
+| 23 | `""` *(empujar der.)* | d0: 4 | 8..8 | `0` | F9 `E#859 [G105]`, F10 `E#785 [G102]`: `Y==0 & R==1 & T==0` |
+| 24 | `""` *(empujar izq., en d0)* | d0: 4 | 8..8 | `0` | F9 `E#860 [G105]`, F10 `E#786 [G102]`: `Y==0 & R==-1 & T==0` |
+| 25 | `""` *(planear / glide)* | d0: 2, d16: 2 | 50..50 | `0` | F9 `E#898 [G105]`, F10 `E#824 [G102]`: `Y==24` |
+| 26 | `""` *(caída tras planear)* | d0: 2, d16: 2 | 20..20 | `0` (`@1`) | F9 `E#899 [G105]`, F10 `E#825 [G102]`: `Y==25` |
+| 27 | `""` *(deslizar al aterrizar)* | d0: 1, d16: 1 | 50..50 | `0` | F9 `E#900 [G105]`, F10 `E#826 [G102]`: `Y==26` |
+| 28 | `""` *(trepar pared)* | d0: 8, d16: 8 | 15..15 | `0` | F9 `E#766 [G91]` / F10 `E#692 [G88]`: `Inicio de frame / trigger [G91/G88]`; F9 `E#901 [G105]` / F10 `E#827 [G102]`: `Y==27` |
+| 29 | `""` *(trepar pared bajando)* | d0: 8, d16: 8 | 15..15 | `0` | F9 `E#902 [G105]`, F10 `E#828 [G102]`: `Y==28` |
+| 30 | `""` *(subir cornisa)* | d0: 2, d16: 2 | 8..8 | `1` | F9 `E#903 [G105]`, F10 `E#829 [G102]`: `Y==29` |
+| 31 | `""` *(transformación Super)* | d0: 8, d16: 8 | 20..20 | `0` (`@2`) | F9 `E#912 [G105]`, F10 `E#838 [G102]`: `Y==45` |
+| 32 | `""` *(victoria)* | d0: 1, d16: 1 | 10..10 | `1` | F9 `E#914 [G105]`, F10 `E#840 [G102]`: `Y==90` |
+| 33 | `""` *(impulso / acción `O`)* | d0: 1, d16: 1 | 5..5 | `2` | F9 `E#884 [G105]`, F10 `E#810 [G102]`: `0<O<25` |
+| 34 | `""` *(giro en barra)* | d0: 6 | 30..30 | `0` | Ningún evento |
+| 35 | `""` *(tornillo / giro horiz.)* | d0: 5 | 30..30 | `0` | Ningún evento |
+| 36 | `""` *(caída alterna)* | d0: 2, d16: 2 | 30..30 | `0` | Ningún evento |
+| 37 | `""` *(túnel de viento)* | d0: 2 | 15..15 | `0` | Ningún evento |
+
 ## Estado de la Fase 1
 
 - [x] Versión de Fusion (`2.5+ Build 292.22`) y descompilador usado (`NebulaFD`, build `a24d4d1`)
