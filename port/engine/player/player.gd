@@ -96,6 +96,10 @@ var fell_out := false
 ## Anillos recogidos (A6). Por jugador: en S2 Ring_count es de P1 y
 ## Ring_count_2P de P2.
 var rings := 0
+## Puntos (A9, Score de S2) y cadena de badniks (Chain_Bonus_counter de S2):
+## Badnik.touch suma la cadena; se reinicia al tocar el suelo.
+var score := 0
+var chain_bonus := 0
 ## De pie sobre un objeto (bit 3 de status, on_object). Lo ponen y lo quitan
 ## los objetos (SolidObject.ride / _release y los resortes al disparar).
 var on_object := false
@@ -972,6 +976,7 @@ func _reset_on_floor() -> void:
 	pushing = false
 	jumping = false
 	rolljumping = false
+	chain_bonus = 0
 
 
 # --- Agua (Sonic_Water, Obj0A; bloque A4) -------------------------------------

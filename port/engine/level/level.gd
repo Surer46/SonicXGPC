@@ -19,6 +19,9 @@ extends Node2D
 ##      Luego (A7) pinchos y monitores, en orden de id y cada uno con su
 ##      MarkObjGone (cámara del nivel, la del tick anterior), y los anillos
 ##      perdidos (Obj37) con ChangeRingFrame al final.
+##      A9: tras los monitores, los badniks (cada uno con MarkObjGone), sus
+##      proyectiles y los Lamp Posts; TouchResponse (2a2) también recorre
+##      badniks y proyectiles.
 ##   4. sync_position() de cada jugador (los objetos pueden moverlo)
 ##   4b. (A7) reaparición de los jugadores con Obj01_Gone terminado
 ##   5. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
@@ -67,6 +70,14 @@ var monitors: Array = []
 ## anillos perdidos se borran. Uno por nivel, compartido por los jugadores.
 var lost_rings: Array = []
 var lost_ring_timer := 0
+## Badniks (Badnik), sus proyectiles activos (BadnikProjectile) y Lamp Posts
+## (LampPost) del layout (A9).
+var badniks: Array = []
+var projectiles: Array = []
+var lamp_posts: Array = []
+## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
+## _respawn lo usa en lugar de start_position.
+var checkpoints := {}
 ## {id, object, kind, x, y} de lo que todavía no se instancia.
 var inert_objects: Array = []
 ## kind -> objetos descartados por estar fuera del mapa.
@@ -158,12 +169,17 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 
 ## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
-func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = []) -> void:
+func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = [],
+		p_badniks: Array = [], p_lamp_posts: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
 	spikes = p_spikes
 	monitors = p_monitors
+	badniks = p_badniks
+	lamp_posts = p_lamp_posts
+	projectiles = []
+	checkpoints = {}
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
@@ -219,7 +235,7 @@ func tick() -> void:
 		p.step()
 		if has_layout:
 			Ring.touch_rings(p, rings)
-			TouchResponse.run(p, monitors, lost_rings)
+			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		for s: Spring in springs:
@@ -230,6 +246,12 @@ func tick() -> void:
 		for m: Monitor in monitors:
 			m.step(self)
 			m.mark_obj_gone(camera.cam_x)
+		for b: Badnik in badniks:
+			b.step(self)
+			b.mark_obj_gone(camera.cam_x)
+		_step_projectiles()
+		for lp: LampPost in lamp_posts:
+			lp.step(self)
 		_step_lost_rings()
 		for p in players:
 			p.sync_position()
@@ -259,10 +281,28 @@ func _step_lost_rings() -> void:
 		lost_ring_timer -= 1
 
 
+## Proyectil nuevo de un badnik (A9): se avanza desde este mismo tick.
+func add_projectile(proj: BadnikProjectile) -> void:
+	projectiles.append(proj)
+
+
+## Avanza los proyectiles y borra los inactivos. Los que se crean durante el
+## recorrido (ninguno hoy) esperan al tick siguiente.
+func _step_projectiles() -> void:
+	var current := projectiles.duplicate()
+	for b: BadnikProjectile in current:
+		b.step(self)
+	projectiles = projectiles.filter(func(b: BadnikProjectile) -> bool: return b.active)
+
+
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:
-	PlayerHealth.respawn(p, start_position.x, start_position.y)
+	var pos := start_position
+	var cp: LampPost.Checkpoint = checkpoints.get(p.get_instance_id())
+	if cp != null:
+		pos = Vector2i(cp.x, cp.y)
+	PlayerHealth.respawn(p, pos.x, pos.y)
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	_apply_bounds(p)
 	if camera.target == p:
@@ -284,6 +324,10 @@ func _clear_objects() -> void:
 	springs = []
 	spikes = []
 	monitors = []
+	badniks = []
+	projectiles = []
+	lamp_posts = []
+	checkpoints = {}
 	lost_rings = []
 	lost_ring_timer = 0
 	inert_objects = []
@@ -303,6 +347,8 @@ func _load_objects(path: String) -> void:
 	springs = res.springs
 	spikes = res.spikes
 	monitors = res.monitors
+	badniks = res.badniks
+	lamp_posts = res.lamp_posts
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 

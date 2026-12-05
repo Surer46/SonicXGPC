@@ -1,0 +1,534 @@
+extends RefCounted
+## Bloque A9: badniks de Final Fall (regla común de Badnik y cada tipo).
+##
+## Mapa común (el de test_a7_objetos): 128 x 64 celdas, superficie y = 800.
+## De pie el jugador queda en y = 780. El Motobug (y_radius 12) apoyado en el
+## suelo tiene centro y = 787 (último píxel libre 799 - 12).
+
+const C := preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+
+
+static func _lv(badniks: Array) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m)
+	lv.set_objects([], [], [], [], [], badniks)
+	return lv
+
+
+## Jugador de pie y quieto en (x, 780).
+static func _standing(lv: Level, x: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, 780)
+	p.grounded = true
+	p.ground_angle = 0
+	p.xsp = 0
+	p.ysp = 0
+	p.gsp = 0
+	return p
+
+
+## Jugador en el aire, hecho bola y cayendo a ysp.
+static func _falling_ball(lv: Level, x: int, y: int, ysp: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, y)
+	p.grounded = false
+	p.jumping = true
+	p.rolling = true
+	p.xsp = 0
+	p.ysp = ysp
+	p.gsp = 0
+	return p
+
+
+static func _ticks(lv: Level, n: int) -> void:
+	for i in n:
+		lv.tick()
+
+
+# --- Motobug -----------------------------------------------------------------
+
+## x = 600 + int(cos(D) * 30), D += 2 por tick: tick 1 -> D 2, cos 0.99939 ->
+## 29 -> 629; tick 45 -> D 90 -> 0 -> 600; tick 90 -> D 180 -> -30 -> 570;
+## tick 180 -> D 0 -> 630. Jugador en x = 300: fuera de rango (|dx| >= 270),
+## no se para nunca. y queda en 787 (TileSensor, suelo plano).
+func test_motobug_movimiento() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 787)
+	var lv := _lv([mb])
+	_standing(lv, 300)
+	lv.tick()
+	var t1 := [mb.x, mb.y, mb.facing_left]
+	_ticks(lv, 44)
+	var t45 := [mb.x, mb.facing_left]
+	_ticks(lv, 45)
+	var t90 := [mb.x, mb.y]
+	_ticks(lv, 90)
+	var t180 := [mb.x, mb.facing_left, mb.stopped(), mb.dead]
+	lv.free()
+	if t1 != [629, 787, false]:
+		return "tick 1: %s" % str(t1)
+	if t45 != [600, true]:
+		return "tick 45: %s" % str(t45)
+	if t90 != [570, 787]:
+		return "tick 90: %s" % str(t90)
+	if t180 != [630, false, false, false]:
+		return "tick 180: %s" % str(t180)
+	return true
+
+
+## Jugador más cercano en x = 540 (el otro en 300): |dx| entre 30 y 90 < 100,
+## |dy| = 8 < 60, sin tocarlo (dx de choque mínimo 570 - 21 - 532 = 17 > 16).
+## E llega a 40 en el tick 40 (D = 80 -> int(5.209) = 5 -> x 605) y se para:
+## x no cambia en los 30 ticks siguientes.
+func test_motobug_se_para_con_el_mas_cercano() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var lv := _lv([mb])
+	var far := _standing(lv, 300)
+	var near := _standing(lv, 540)
+	var nearest := mb.nearest_player(lv)
+	_ticks(lv, 39)
+	var t39 := [mb.stopped(), mb.near_count]
+	lv.tick()
+	var t40 := [mb.stopped(), mb.x]
+	_ticks(lv, 30)
+	var t70 := [mb.stopped(), mb.x, near.hurt, far.hurt]
+	lv.free()
+	if nearest != near:
+		return "nearest_player no es el de x = 540"
+	if t39 != [false, 39]:
+		return "tick 39: %s" % str(t39)
+	if t40 != [true, 605]:
+		return "tick 40: %s" % str(t40)
+	if t70 != [true, 605, false, false]:
+		return "tick 70: %s" % str(t70)
+	return true
+
+
+## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Tick 1: el jugador
+## baja a y = 772 (caja 761-783 con y_radius 14), choca (cima del Motobug 776)
+## y como está encima con ysp >= 0, Touch_KillEnemy niega ysp. Cadena 1 ->
+## 100 puntos, señal destroyed.
+func test_motobug_destruido_al_saltar() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var got := []
+	mb.destroyed.connect(func(b: Badnik, pts: int, by: Player) -> void: got.append([b, pts, by]))
+	var lv := _lv([mb])
+	var p := _falling_ball(lv, 600, 770, 0x200)
+	lv.tick()
+	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, false, 100, 1, true, false]:
+		return "tras el choque: %s" % str(r)
+	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
+		return "señal destroyed: %s" % str(got)
+	return true
+
+
+## De pie en x = 625 sin rodar y con 5 anillos: en el tick 1 el Motobug sigue en
+## 600 (TouchResponse va antes de su paso), hay choque (dx = 600 - 21 - 617 =
+## -38 >= -42) y HurtCharacter lo empuja a la derecha (x_vel $200, y_vel
+## -$400). El Motobug no se destruye.
+func test_motobug_dano_de_lado() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var lv := _lv([mb])
+	var p := _standing(lv, 625)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, p.dead, p.xsp, p.ysp, mb.dead, p.score]
+	lv.free()
+	if r[0] != true or r[1] != false or r[2] != 0x200 or r[4] != false or r[5] != 0:
+		return "tras el choque: %s" % str(r)
+	return true
+
+
+## Cadena: tres badniks seguidos en el aire -> 100 + 200 + 500; tocar el
+## suelo la reinicia.
+func test_cadena_de_puntos() -> Variant:
+	var lv := _lv([])
+	var p := _falling_ball(lv, 600, 500, 0x200)
+	for i in 3:
+		var b := Motobug.create(i + 1, "HazardEnemy_Test 2", 600, 520)
+		b.kill_by(p)
+	var air := [p.score, p.chain_bonus]
+	p.ysp = 0x400
+	_ticks(lv, 60)
+	var landed := [p.grounded, p.chain_bonus]
+	lv.free()
+	if air != [800, 3]:
+		return "en el aire: %s" % str(air)
+	if landed != [true, 0]:
+		return "al aterrizar: %s" % str(landed)
+	return true
+
+
+## Carga real del acto 1: los Motobug del mapa van en badniks y son Motobug.
+func test_carga_motobugs_ff1() -> Variant:
+	var res := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	if not res.ok:
+		return "no cargó act1"
+	var n := 0
+	for b: Badnik in res.badniks:
+		if b == null:
+			return "make_badnik devolvió null"
+		if b is Motobug:
+			n += 1
+	if n != 6:
+		return "motobugs: %d" % n
+	return true
+
+
+# --- Crabmeat ----------------------------------------------------------------
+
+## Camina a +1 px/tick hasta limit_right (620), se detiene en pausa 64 ticks y
+## dispara dos bolas en el tick 61 de la pausa si hay jugador a < 220 px en x.
+## Tras la pausa camina a -1 px/tick. y_radius 15 -> suelo 800 -> y = 784.
+func test_crabmeat_movimiento_y_disparo() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784, 580, 620)
+	var lv := _lv([cm])
+	_standing(lv, 500)
+	_ticks(lv, 19)
+	var t19 := [cm.x, cm.y, cm.paused(), cm.dir]
+	lv.tick()
+	var t20 := [cm.x, cm.paused(), cm.dir]
+	_ticks(lv, 60)
+	var before_fire := [cm.x, lv.projectiles.size()]
+	lv.tick()
+	var at_fire := [cm.x, lv.projectiles.size()]
+	_ticks(lv, 3)
+	var after_pause := [cm.paused(), cm.x]
+	_ticks(lv, 10)
+	var walked_back := [cm.x, cm.y, cm.dir]
+	lv.free()
+	if t19 != [619, 784, false, 1]:
+		return "tick 19: %s" % str(t19)
+	if t20 != [620, true, -1]:
+		return "tick 20: %s" % str(t20)
+	if before_fire != [620, 0]:
+		return "antes disparo: %s" % str(before_fire)
+	if at_fire != [620, 2]:
+		return "al disparar: %s" % str(at_fire)
+	if after_pause != [false, 620]:
+		return "fin pausa: %s" % str(after_pause)
+	if walked_back != [610, 784, -1]:
+		return "vuelta: %s" % str(walked_back)
+	return true
+
+
+## Jugador rodando cayendo sobre el Crabmeat lo destruye (+100, rebote).
+func test_crabmeat_destruido_al_rodar() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784)
+	var lv := _lv([cm])
+	var p := _falling_ball(lv, 600, 766, 0x200)
+	lv.tick()
+	var r := [cm.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_crabmeat_dano_de_lado() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784)
+	var lv := _lv([cm])
+	var p := _standing(lv, 625)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, cm.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
+
+
+# --- Buzzbomber --------------------------------------------------------------
+
+## Vuela a -3 px/tick desde (600, 700). Jugador en (490, 780): below = 80,
+## entra en diagonal cuando x = 573 (tick 9: ahead = 83, |83-80| = 3 < 4).
+## Se para 30 ticks, dispara bala en (573 - 12, 700 + 20) que avanza (-2, +2)
+## en el mismo tick (quedan 559, 722) y sigue volando en AFTER_FIRE.
+func test_buzzbomber_movimiento_y_disparo() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	var lv := _lv([bb])
+	_standing(lv, 490)
+	_ticks(lv, 8)
+	var t8 := [bb.x, bb.y, bb.state]
+	lv.tick()
+	var t9 := [bb.x, bb.state]
+	_ticks(lv, 29)
+	var before_fire := [bb.x, bb.state, lv.projectiles.size()]
+	lv.tick()
+	var at_fire := [bb.x, bb.state, lv.projectiles.size()]
+	var shot_pos := [lv.projectiles[0].x, lv.projectiles[0].y] if lv.projectiles.size() > 0 else []
+	_ticks(lv, 5)
+	var after_fire := [bb.x, bb.y]
+	lv.free()
+	if t8 != [576, 700, Buzzbomber.State.PATROL]:
+		return "tick 8: %s" % str(t8)
+	if t9 != [573, Buzzbomber.State.FIRING]:
+		return "tick 9: %s" % str(t9)
+	if before_fire != [573, Buzzbomber.State.FIRING, 0]:
+		return "antes disparo: %s" % str(before_fire)
+	if at_fire != [573, Buzzbomber.State.AFTER_FIRE, 1]:
+		return "al disparar: %s" % str(at_fire)
+	if shot_pos != [559, 722]:
+		return "bala: %s" % str(shot_pos)
+	if after_fire != [558, 700]:
+		return "tras disparo: %s" % str(after_fire)
+	return true
+
+
+## Jugador rodando cayendo sobre el Buzzbomber lo destruye.
+func test_buzzbomber_destruido_al_rodar() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 700)
+	var lv := _lv([bb])
+	var p := _falling_ball(lv, 600, 675, 0x200)
+	lv.tick()
+	var r := [bb.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador sin rodar tocándolo de lado recibe daño.
+func test_buzzbomber_dano_de_lado() -> Variant:
+	var bb := Buzzbomber.create(3, "Badnik_Buzzbomber", 600, 780)
+	var lv := _lv([bb])
+	var p := _standing(lv, 635)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, bb.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
+
+
+# --- ShooterBot --------------------------------------------------------------
+
+## Fijo en (600, 780). Con jugador en (500, 780) (dx = 100 < 120): tras 120
+## ticks entra en firing; a los 8 ticks dispara la 1ª bala (xsp -1, ysp -5 ->
+## queda en (599, 775) tras el paso del mismo tick). Tras los 5 ciclos (80
+## ticks) vuelve a firing = false con wake_count = -60.
+func test_shooter_bot_rafaga() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	_standing(lv, 500)
+	_ticks(lv, 119)
+	var t119 := [sb.x, sb.y, sb.firing, sb.wake_count]
+	lv.tick()
+	var t120 := [sb.firing, lv.projectiles.size()]
+	_ticks(lv, 8)
+	var shot1 := [lv.projectiles.size(), lv.projectiles[0].x, lv.projectiles[0].y] if lv.projectiles.size() > 0 else []
+	_ticks(lv, 72)
+	var after_burst := [sb.x, sb.y, sb.firing, sb.wake_count, lv.projectiles.size()]
+	lv.free()
+	if t119 != [600, 780, false, 119]:
+		return "tick 119: %s" % str(t119)
+	if t120 != [true, 0]:
+		return "tick 120: %s" % str(t120)
+	if shot1 != [1, 599, 775]:
+		return "bala 1: %s" % str(shot1)
+	if after_burst[0] != 600 or after_burst[1] != 780 or after_burst[2] != false \
+			or after_burst[3] != C.SHOOTER_COOLDOWN or after_burst[4] < 4:
+		return "fin ráfaga: %s" % str(after_burst)
+	return true
+
+
+## Jugador rodando cayendo sobre el ShooterBot lo destruye.
+func test_shooter_bot_destruido_al_rodar() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _falling_ball(lv, 600, 760, 0x200)
+	lv.tick()
+	var r := [sb.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_shooter_bot_dano_de_lado() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _standing(lv, 630)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, sb.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
+
+
+# --- Frog (Mantis Badnik) ----------------------------------------------------
+
+## En suelo plano (y_radius 14 -> y = 785). Jugador en x = 540 (60 px delante
+## a la izquierda): tick 1 activa salto (ysp = -$400); tick 2 sube 4 px a 781;
+## tras caer y aterrizar vuelve a y = 785. Luego cuenta attack_count hasta >120
+## (61 ticks) y en el tick 11 de ataque saca la lengua en x = 576.
+func test_frog_salto_y_lengua() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	_standing(lv, 540)
+	lv.tick()
+	var t1 := [fg.x, fg.y, fg.jumped, fg.landed]
+	lv.tick()
+	var t2 := [fg.x, fg.y]
+	_ticks(lv, 65)
+	var landed_state := [fg.x, fg.y, fg.landed]
+	# Esperar hasta que saque la lengua (como máximo 80 ticks).
+	var got_tongue := []
+	for i in 80:
+		lv.tick()
+		if lv.projectiles.size() > 0:
+			got_tongue = [lv.projectiles[0].x, lv.projectiles[0].y, fg.attacking]
+			break
+	lv.free()
+	if t1 != [600, 785, true, false]:
+		return "tick 1: %s" % str(t1)
+	if t2 != [600, 781]:
+		return "tick 2: %s" % str(t2)
+	if landed_state != [600, 785, true]:
+		return "aterrizaje: %s" % str(landed_state)
+	if got_tongue != [576, 785, true]:
+		return "lengua: %s" % str(got_tongue)
+	return true
+
+
+## Jugador rodando cayendo sobre el Frog lo destruye.
+func test_frog_destruido_al_rodar() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	var p := _falling_ball(lv, 600, 768, 0x200)
+	lv.tick()
+	var r := [fg.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_frog_dano_de_lado() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	var lv := _lv([fg])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, fg.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
+
+
+# --- Butterfly ---------------------------------------------------------------
+
+## En (600, 780) con jugador más cercano en (500, 780) (dx = -100 < 170, dy = 0;
+## otro jugador lejos en x = 200): despierta en tick 1 con speed_level 1
+## (-$20/tick). En 30 ticks recorre 30 * (-32) = -960 subpíxeles (-3.75 px ->
+## x = 596). Tick 31 sube a speed_level 2 (-$40/tick): 30 ticks más (1 de -32
+## ya hecho + 30 de -64 -> total -960 - 1920 = -2880 = -11.25 px -> x = 588).
+func test_butterfly_persecucion() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 780)
+	var lv := _lv([bf])
+	_standing(lv, 200)
+	_standing(lv, 500)
+	_ticks(lv, 30)
+	var t30 := [bf.x, bf.y, bf.chasing, bf.speed_level]
+	_ticks(lv, 30)
+	var t60 := [bf.x, bf.y, bf.speed_level]
+	lv.free()
+	if t30 != [596, 780, true, 1]:
+		return "tick 30: %s" % str(t30)
+	if t60 != [588, 780, 2]:
+		return "tick 60: %s" % str(t60)
+	return true
+
+
+## Jugador rodando cayendo sobre la Butterfly la destruye.
+func test_butterfly_destruido_al_rodar() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 700)
+	var lv := _lv([bf])
+	var p := _falling_ball(lv, 600, 682, 0x200)
+	lv.tick()
+	var r := [bf.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándola de lado recibe daño.
+func test_butterfly_dano_de_lado() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 780)
+	var lv := _lv([bf])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, bf.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
+
+
+# --- Asteron -----------------------------------------------------------------
+
+## En (600, 740) con jugador en (540, 780) (dx = -60, dy = 40; dentro de +-70 x
+## +-60 y): tick 1 se arma hacia el jugador; avanza 100 ticks (sin explotar aún)
+## y en el tick 102 (fuse = 101 > 100) se autodestruye lanzando 5 flechas.
+func test_asteron_persecucion_y_explosion() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 740)
+	var lv := _lv([ast])
+	_standing(lv, 540)
+	lv.tick()
+	var t1 := [ast.armed, ast.x, ast.y]
+	_ticks(lv, 40)
+	var t41 := [ast.x, ast.y, ast.dead, lv.projectiles.size()]
+	_ticks(lv, 60)
+	var t101 := [ast.dead, ast.fuse, lv.projectiles.size()]
+	lv.tick()
+	var t102 := [ast.dead, lv.projectiles.size()]
+	lv.free()
+	if t1 != [true, 600, 740]:
+		return "tick 1: %s" % str(t1)
+	if t41 != [591, 745, false, 0]:
+		return "tick 41: %s" % str(t41)
+	if t101 != [false, 100, 0]:
+		return "tick 101: %s" % str(t101)
+	if t102 != [true, 5]:
+		return "tick 102: %s" % str(t102)
+	return true
+
+
+## Jugador rodando cayendo sobre el Asteron lo destruye.
+func test_asteron_destruido_al_rodar() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 740)
+	var lv := _lv([ast])
+	var p := _falling_ball(lv, 600, 724, 0x200)
+	lv.tick()
+	var r := [ast.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_asteron_dano_de_lado() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 780)
+	var lv := _lv([ast])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, ast.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true

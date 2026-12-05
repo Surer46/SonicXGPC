@@ -14,7 +14,9 @@ extends RefCounted
 ## - A8: un spring con params.pushable = true es un PushSpring (va en
 ##   springs); sus límites salen de los trigger pushspring_limit_left /
 ##   pushspring_limit_right, que siguen en la lista inerte.
-## - Todo lo demás (resortes azules, enemigos, ...) va
+## - A9: los enemigos con params.enemy_type en IMPLEMENTED_BADNIKS van en
+##   badniks (make_badnik) y los checkpoint (Lamp Post) en lamp_posts.
+## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
 ## - Filtro fuera del mapa: descarta las entradas con (x, y) fuera de
@@ -38,6 +40,9 @@ extends RefCounted
 
 const SCHEMA_VERSION := 1
 const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
+## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
+## plantilla test_template siguen inertes).
+const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron"]
 
 
 class Result:
@@ -51,6 +56,9 @@ class Result:
 	## A7: pinchos de dirección conocida y monitores de contenido conocido.
 	var spikes: Array = []
 	var monitors: Array = []
+	## A9: badniks con enemy_type portado y Lamp Posts.
+	var badniks: Array = []
+	var lamp_posts: Array = []
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -133,6 +141,10 @@ static func load_layout(layout_path: String) -> Result:
 		elif kind == "spring":
 			instance_it = str(params.get("color", "")) in IMPLEMENTED_SPRING_COLORS \
 				and Spring.supports(str(params.get("direction", "")))
+		elif kind == "enemy":
+			instance_it = str(params.get("enemy_type", "")) in IMPLEMENTED_BADNIKS
+		elif kind == "checkpoint":
+			instance_it = true
 		if not instance_it:
 			res.inert.append({"id": id, "object": oname, "kind": kind, "x": x, "y": y})
 			continue
@@ -160,6 +172,10 @@ static func load_layout(layout_path: String) -> Result:
 				res.spikes.append(Spikes.create(id, oname, cx, cy, str(params["direction"])))
 			"monitor":
 				res.monitors.append(Monitor.create(id, oname, cx, cy, str(params["content"])))
+			"enemy":
+				res.badniks.append(make_badnik(str(params["enemy_type"]), id, oname, cx, cy))
+			"checkpoint":
+				res.lamp_posts.append(LampPost.create(id, oname, cx, cy))
 			"layer_switcher":
 				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
 					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
@@ -168,6 +184,26 @@ static func load_layout(layout_path: String) -> Result:
 				res.switchers.append(LayerSwitcher.create(id, oname, r, to))
 	res.ok = true
 	return res
+
+
+## Badnik de enemy_type t (uno de IMPLEMENTED_BADNIKS) con centro (cx, cy).
+static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> Badnik:
+	match t:
+		"motobug":
+			return Motobug.create(id, oname, cx, cy)
+		"crabmeat":
+			return Crabmeat.create(id, oname, cx, cy)
+		"buzzbomber":
+			return Buzzbomber.create(id, oname, cx, cy)
+		"shooter_bot":
+			return ShooterBot.create(id, oname, cx, cy)
+		"frog":
+			return Frog.create(id, oname, cx, cy)
+		"butterfly":
+			return Butterfly.create(id, oname, cx, cy)
+		"asteron":
+			return Asteron.create(id, oname, cx, cy)
+	return null
 
 
 static func _read_json(path: String) -> Variant:
