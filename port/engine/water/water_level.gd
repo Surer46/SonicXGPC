@@ -26,7 +26,12 @@ extends RefCounted
 ##   CONTINUAS: en cada tick el objetivo es el target_y (y su velocidad) del
 ##   PRIMER cambio player_x_* (en el orden del arreglo) que cumpla algún
 ##   jugador (x del centro, en píxeles; Fusion compara Player.X). Si ninguno
-##   cumple, el objetivo es el base: initial_level_y o el de set_target().
+##   cumple y ya hubo uno activo, se mantiene el ÚLTIMO objetivo activo (y su
+##   velocidad): en Fusion los eventos "fijar agua" solo actúan cuando se
+##   cumplen, así que el agua se queda donde estaba (corrección del
+##   orquestador, docs/DECISIONES.md, "Peak Panic Act 2, x = 14600 exacto",
+##   bloque A5). Si nunca hubo uno activo, el objetivo es el base:
+##   initial_level_y o el de set_target().
 ## - Los cambios "other" (interruptores, grupos de eventos) son de la Fase 3:
 ##   solo se cargan como datos (changes) y se expone set_target(y, speed).
 ## - speed_px_per_frame null = instantáneo (el nivel salta al objetivo en el
@@ -67,6 +72,11 @@ var target_y := 0
 ## Objetivo base (sin cambios player_x_* activos) y su velocidad (INSTANT o >= 1).
 var base_target_y := 0
 var base_speed := INSTANT
+## Último cambio player_x_* que cumplió (A5): se mantiene mientras ninguno
+## cumpla. set_target() lo borra (el objetivo nuevo pasa a ser el base).
+var has_last_active := false
+var last_active_target_y := 0
+var last_active_speed := INSTANT
 ## Cambios cargados (sin los descartados), en el orden del JSON. Cada uno:
 ## {kind, value, detail, target_y, speed (INSTANT o >= 1), group, event}.
 var changes: Array[Dictionary] = []
@@ -92,6 +102,25 @@ static func load_json(frame: int, path := PATH) -> WaterLevel:
 	var data: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	return from_data(data, frame, path)
+
+
+## Para el nivel (A5): distingue "acto sin agua" de "error". Devuelve
+## [ok, agua]: [true, null] si el frame existe y no tiene agua, [true, agua] si
+## la tiene y cargó, [false, null] ante cualquier error (con push_error).
+static func load_for_level(frame: int, path := PATH) -> Array:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("WaterLevel.load_for_level: no se pudo abrir %s" % path)
+		return [false, null]
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(data) == TYPE_DICTIONARY and typeof(data.get("frames")) == TYPE_ARRAY:
+		for e in data["frames"]:
+			if typeof(e) == TYPE_DICTIONARY and e.has("frame_index") and int(e["frame_index"]) == frame \
+					and not e.get("has_water", false) and int(data.get("schema_version", -1)) == JSON_SCHEMA_VERSION:
+				return [true, null]
+	var w := from_data(data, frame, path)
+	return [w != null, w]
 
 
 ## Igual que load_json() pero desde el JSON ya parseado.
@@ -186,10 +215,12 @@ static func _is_discarded(frame: int, group: int, event: int) -> bool:
 
 ## Fija el objetivo base (lo que pedirán los cambios "other" en la Fase 3).
 ## speed null = instantáneo; si no, píxeles por tick (entero >= 1). Un cambio
-## player_x_* activo tiene prioridad sobre el base (semántica provisional).
+## player_x_* que cumpla tiene prioridad sobre el base (semántica provisional).
+## Borra el último objetivo player_x_* mantenido: lo más reciente manda.
 func set_target(y: int, speed: Variant = null) -> void:
 	base_target_y = y
 	base_speed = INSTANT if speed == null else maxi(int(speed), 1)
+	has_last_active = false
 
 
 ## Avanza un tick. players: los jugadores del nivel; el primero hace de
@@ -202,12 +233,18 @@ func update(players: Array) -> void:
 			return
 	var t := base_target_y
 	var s := base_speed
+	if has_last_active:
+		t = last_active_target_y
+		s = last_active_speed
 	for c in changes:
 		if c["kind"] == TRIGGER_OTHER:
 			continue
 		if _any_player_matches(players, c):
 			t = c["target_y"]
 			s = c["speed"]
+			has_last_active = true
+			last_active_target_y = t
+			last_active_speed = s
 			break
 	target_y = t
 	if s == INSTANT:

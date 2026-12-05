@@ -1,23 +1,217 @@
 class_name PixelCamera
 extends Camera2D
-## Cámara que sigue a un target asignable (regla 6e), en píxeles enteros.
-## Sin bordes ni retraso estilo Sonic 2 todavía (llegan después).
+## Cámara de píxeles enteros que sigue a un target asignable (regla 6e).
+##
+## Dos modos:
+## - Libre (por defecto, como en A1): cada _process se clava en el píxel
+##   entero del target. Sin nivel.
+## - Nivel (A5, level_driven = true): la mueve Level.tick() una vez por tick
+##   fijo, DESPUÉS de los jugadores, con la cámara de Sonic 2 (s2.asm
+##   DeformBgLayer L15142 -> ScrollHoriz L18086 y ScrollVerti L18189).
+##   cam_x / cam_y son la esquina superior izquierda en píxeles enteros.
+##
+## El tamaño de pantalla se lee del viewport en tiempo de ejecución (no hay
+## 320 ni 224 aquí). El suavizado, el arrastre y los límites de Camera2D
+## quedan desactivados: los límites se aplican a mano (Camera_Min/Max_X/Y).
+##
+## Target: cualquier Node2D. Si es un Player, además usa su estado (en el
+## aire, rodando, inertia, bias de mirar arriba/abajo, retraso del spindash y
+## registro de posiciones). Si no, se trata como un jugador en el suelo, de
+## pie, con inertia 0 y bias normal (decisión registrada en la entrega A5).
 
-## Cualquier Node2D: jugador, Tails, un objeto de cinemática...
+const C = preload("res://engine/physics_constants.gd")
+## Límites de Camera2D "desactivados" (valor por defecto de Godot).
+const _NO_LIMIT := 10000000
+
 @export var target: Node2D = null
+
+## A5: true si la mueve un Level (tick()); entonces _process no la toca.
+var level_driven := false
+## Esquina superior izquierda de la vista, en píxeles (Camera_X_pos / Camera_Y_pos).
+var cam_x := 0
+var cam_y := 0
+## Camera_Min_X_pos / Camera_Max_X_pos / Camera_Min_Y_pos / Camera_Max_Y_pos.
+var min_x := 0
+var max_x := 0
+var min_y := 0
+var max_y := 0
+## Tamaño de pantalla forzado (solo pruebas sin árbol). (0, 0) = viewport.
+var screen_size_override := Vector2i.ZERO
 
 
 func _ready() -> void:
-	position_smoothing_enabled = false
-	snap_to_target()
+	_disable_builtin()
+	if not level_driven:
+		snap_to_target()
 
 
 func _process(_delta: float) -> void:
+	if level_driven:
+		return
 	snap_to_target()
 
 
-## Pone la cámara en la posición entera (piso) del target.
 func snap_to_target() -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	global_position = target.global_position.floor()
+
+
+## Tamaño de la pantalla en píxeles, leído del viewport (o del override).
+func screen_size() -> Vector2i:
+	if screen_size_override != Vector2i.ZERO:
+		return screen_size_override
+	if is_inside_tree():
+		var s := get_viewport_rect().size
+		return Vector2i(int(s.x), int(s.y))
+	return Vector2i.ZERO
+
+
+## Límites a partir del tamaño del mapa: la vista queda dentro de
+## [0, w] x [0, h] (LevelSize: Min 0, Max = tamaño - pantalla).
+func set_limits_from_map(map_w: int, map_h: int) -> void:
+	var s := screen_size()
+	min_x = 0
+	min_y = 0
+	max_x = maxi(map_w - s.x, 0)
+	max_y = maxi(map_h - s.y, 0)
+
+
+## Coloca la cámara sobre el target como LevelSizeLoad (s2.asm L14837):
+## camX = x - w/2, camY = y - (h/2 - 16); si queda negativa, 0; tope Max.
+## (S2 resta sin signo: una y negativa daría una cámara negativa; aquí se
+## resta con signo, porque Final Fall empieza por encima del mapa.)
+func reset_to_target() -> void:
+	_disable_builtin()
+	level_driven = true
+	if target == null or not is_instance_valid(target):
+		return
+	var s := screen_size()
+	var t := _target_pixel()
+	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x)
+	cam_y = mini(maxi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0), max_y)
+	_apply()
+
+
+## Cambia el target en tiempo de ejecución. La cámara no salta: sigue desde
+## donde está con sus topes de velocidad.
+func set_target(t: Node2D) -> void:
+	target = t
+
+
+## Un tick de cámara (DeformBgLayer: ScrollHoriz y luego ScrollVerti).
+func tick() -> void:
+	level_driven = true
+	if target == null or not is_instance_valid(target):
+		_apply()
+		return
+	var s := screen_size()
+	_scroll_horiz(s.x)
+	_scroll_verti(s.y)
+	_apply()
+
+
+## Píxel del target: el del Player (x_pos/y_pos) o el piso de su posición.
+func _target_pixel() -> Vector2i:
+	var p := target as Player
+	if p != null:
+		return Vector2i(p.pixel_x(), p.pixel_y())
+	var g := target.global_position.floor()
+	return Vector2i(int(g.x), int(g.y))
+
+
+## ScrollHoriz (s2.asm L18086, rama original sin fixBugs). Con retraso de
+## spindash: val -= $100 y se usa la x de hace (byte alto de val) frames del
+## registro de posiciones. Zona muerta x - camX en [w/2 - 16, w/2); fuera, se
+## mueve lo que falte con tope 16, sin pasar Min/Max.
+func _scroll_horiz(w: int) -> void:
+	var x := _target_pixel().x
+	var p := target as Player
+	if p != null and p.horiz_scroll_delay != 0:
+		p.horiz_scroll_delay -= C.CAMERA_DELAY_STEP
+		x = p.recorded_x((p.horiz_scroll_delay >> 8) & 0xFF)
+	var d := x - cam_x - (w / 2 - C.CAMERA_X_DEADZONE_OFFSET)
+	if d < 0:
+		d = maxi(d, -C.CAMERA_X_MAX_SPEED)
+		var nx := cam_x + d
+		cam_x = nx if nx > min_x else min_x
+		return
+	d -= C.CAMERA_X_DEADZONE_WIDTH
+	if d < 0:
+		return
+	d = mini(d, C.CAMERA_X_MAX_SPEED)
+	var nx2 := cam_x + d
+	cam_x = nx2 if nx2 < max_x else max_x
+
+
+## ScrollVerti (s2.asm L18189). d = y - camY (rodando, - 5).
+## Aire: u = d + $20; si u >= 0 y u < bias, sube con u - bias; si
+## 0 <= u - bias < $40, no se mueve; si no, con u - bias - $40 (es la
+## semántica sin signo de "sub.w d3,d0 / bcs" y "subi.w #$40,d0 / bcc").
+## Tope 16.
+## Suelo: d - bias; 0 = no se mueve. Tope 2 si el bias no es el normal, 16 si
+## |inertia| >= $800, 6 si no.
+## Límites: arriba Min_Y; abajo Max_Y. (S2, al pasar Max_Y, resta $800 si la
+## nueva posición es >= $800: es el envoltorio vertical de niveles de 2048 px
+## de alto; aquí los mapas son más altos y se clava en Max_Y. Adaptación.)
+func _scroll_verti(h: int) -> void:
+	var t := _target_pixel()
+	var p := target as Player
+	var in_air := false
+	var rolling := false
+	var inertia := 0
+	var bias_offset := 0
+	if p != null:
+		in_air = not p.grounded
+		rolling = p.rolling
+		inertia = p.gsp
+		bias_offset = p.camera_bias_offset
+	var bias := h / 2 - C.CAMERA_Y_BIAS_OFFSET + bias_offset
+	var dy := t.y - cam_y
+	if rolling:
+		dy -= C.CAMERA_Y_ROLL_OFFSET
+	var d := 0
+	var cap := C.CAMERA_Y_SPEED_FAST
+	if in_air:
+		var u := dy + C.CAMERA_Y_AIR_WINDOW_TOP
+		var a := u - bias
+		if u >= 0 and a < 0:
+			d = a
+		elif u >= 0 and a < C.CAMERA_Y_AIR_WINDOW_HEIGHT:
+			return
+		else:
+			d = a - C.CAMERA_Y_AIR_WINDOW_HEIGHT
+	else:
+		d = dy - bias
+		if d == 0:
+			return
+		if bias_offset != 0:
+			cap = C.CAMERA_Y_SPEED_SLOW
+		elif absi(inertia) < C.CAMERA_Y_FAST_INERTIA:
+			cap = C.CAMERA_Y_SPEED_MEDIUM
+	d = clampi(d, -cap, cap)
+	var ny := cam_y + d
+	if d >= 0:
+		cam_y = ny if ny < max_y else max_y
+	else:
+		cam_y = ny if ny > min_y else min_y
+
+
+func _apply() -> void:
+	anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	global_position = Vector2(cam_x, cam_y)
+
+
+## Suavizado, arrastre y límites de Camera2D desactivados (los hace tick()).
+func _disable_builtin() -> void:
+	position_smoothing_enabled = false
+	rotation_smoothing_enabled = false
+	drag_horizontal_enabled = false
+	drag_vertical_enabled = false
+	limit_smoothed = false
+	limit_left = -_NO_LIMIT
+	limit_top = -_NO_LIMIT
+	limit_right = _NO_LIMIT
+	limit_bottom = _NO_LIMIT
+	if "limit_enabled" in self:
+		set("limit_enabled", false)

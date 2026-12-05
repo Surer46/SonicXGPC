@@ -81,6 +81,13 @@ func test_peak_panic_2_cambios_continuos() -> Variant:
 
 
 # --- Wood Works acto 1 (frame 13): x >= 7409 -> 2142; si no, 1907 -------------
+# A5: literal de la vuelta cambiado de 1907 a 2142 por la corrección del
+# orquestador "Peak Panic Act 2, x = 14600 exacto" (docs/DECISIONES.md): si
+# ningún cambio player_x_* cumple y ya hubo uno activo, se mantiene el último.
+# A mano: frame 13 solo tiene "x >= 7409 -> 2142" (más uno "other"); ningún
+# evento baja el agua al volver, así que en el original se queda en 2142.
+# Tick 1 x 7408: nada cumple, nunca hubo -> base 1907. Tick 2 x 7409: cumple
+# -> 2142 (instantáneo). Tick 3 x 7408: nada cumple, hubo -> se mantiene 2142.
 
 func test_wood_works_1_ida_y_vuelta() -> Variant:
 	var w := WaterLevel.load_json(13)
@@ -97,8 +104,8 @@ func test_wood_works_1_ida_y_vuelta() -> Variant:
 	w.update([p])
 	got.append(w.level_y)
 	p.free()
-	if got != [1907, 2142, 1907]:
-		return "x 7408 / 7409 / 7408: %s, esperado [1907, 2142, 1907]" % str(got)
+	if got != [1907, 2142, 2142]:
+		return "x 7408 / 7409 / 7408: %s, esperado [1907, 2142, 2142]" % str(got)
 	return true
 
 
