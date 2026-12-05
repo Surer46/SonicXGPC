@@ -476,3 +476,59 @@ func test_butterfly_dano_de_lado() -> Variant:
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
 	return true
+
+
+# --- Asteron -----------------------------------------------------------------
+
+## En (600, 740) con jugador en (540, 780) (dx = -60, dy = 40; dentro de +-70 x
+## +-60 y): tick 1 se arma hacia el jugador; avanza 100 ticks (sin explotar aún)
+## y en el tick 102 (fuse = 101 > 100) se autodestruye lanzando 5 flechas.
+func test_asteron_persecucion_y_explosion() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 740)
+	var lv := _lv([ast])
+	_standing(lv, 540)
+	lv.tick()
+	var t1 := [ast.armed, ast.x, ast.y]
+	_ticks(lv, 40)
+	var t41 := [ast.x, ast.y, ast.dead, lv.projectiles.size()]
+	_ticks(lv, 60)
+	var t101 := [ast.dead, ast.fuse, lv.projectiles.size()]
+	lv.tick()
+	var t102 := [ast.dead, lv.projectiles.size()]
+	lv.free()
+	if t1 != [true, 600, 740]:
+		return "tick 1: %s" % str(t1)
+	if t41 != [591, 745, false, 0]:
+		return "tick 41: %s" % str(t41)
+	if t101 != [false, 100, 0]:
+		return "tick 101: %s" % str(t101)
+	if t102 != [true, 5]:
+		return "tick 102: %s" % str(t102)
+	return true
+
+
+## Jugador rodando cayendo sobre el Asteron lo destruye.
+func test_asteron_destruido_al_rodar() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 740)
+	var lv := _lv([ast])
+	var p := _falling_ball(lv, 600, 724, 0x200)
+	lv.tick()
+	var r := [ast.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_asteron_dano_de_lado() -> Variant:
+	var ast := Asteron.create(7, "Asteron 2", 600, 780)
+	var lv := _lv([ast])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, ast.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
