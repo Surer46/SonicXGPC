@@ -64,6 +64,47 @@ const SLOPE_FACTOR_ROLL_UP := 20        # 0.078125 px/frame
 const SLOPE_FACTOR_ROLL_DOWN := 80      # 0.3125 px/frame
 const ROLL_FRICTION := 6                # 0.0234375 px/frame
 const ROLL_DECEL := 32                  # 0.125 px/frame
+# Sonic 2 (Sonic_RollRepel) no usa dos factores: d0 = (sin * $50) >> 8 y, si
+# d0 va contra el movimiento (cuesta arriba), d0 = d0 asr 2. Da lo mismo que
+# (sin * 20) >> 8 (pisos anidados), pero se escribe como el original.
+# SLOPE_FACTOR_ROLL_UP queda como referencia del plan (= 80 / 4).
+const ROLL_REPEL_UP_SHIFT := 2          # asr.l #2 (Sonic_RollRepel)
+## Sonic_Roll: solo se empieza a rodar con |gsp| >= $80 (0.5 px/frame).
+const ROLL_MIN_SPEED := 128
+## Sonic_RollLeft/Right (frenar rodando): al cruzar se pasa a ∓$80 (0.5 px/frame).
+## Asimetría como en Sonic_TurnLeft/Right (ver player.gd).
+const ROLL_DECEL_QUIRK_SPEED := 128
+## Sonic_SetRollSpeeds: xsp se recorta a ±$1000 (16 px/frame) al rodar.
+const ROLL_X_SPEED_CAP := 4096
+
+# --- Spindash (Sonic 2: Sonic_CheckSpindash / Sonic_UpdateSpindash) ----------
+
+const SPINDASH_BASE_SPEED := 2048      # $800 = 8 px/frame (SpindashSpeeds[0])
+const SPINDASH_SPEED_STEP := 128       # $80 por índice (SpindashSpeeds: $800..$C00)
+const SPINDASH_CHARGE_ADD := 512       # $200 por cada salto presionado al cargar
+const SPINDASH_CHARGE_MAX := 2048      # $800 (índice máximo 8 -> $C00 = 12 px/frame)
+const SPINDASH_CHARGE_INDEX_SHIFT := 8 # índice = byte alto del contador (move.b)
+const SPINDASH_DECAY_SHIFT := 5        # contador -= contador lsr 5 cada frame
+
+# --- Modos de 360° y control lock (Sonic_SlopeRepel, Sonic_JumpAngle) ---------
+
+## Sonic_SlopeRepel: en pared o techo con |gsp| < $280 (2.5 px/frame) se
+## suelta del suelo y se bloquea el control 30 frames ($1E, move_lock).
+const SLOPE_REPEL_MIN_SPEED := 640
+const MOVE_LOCK_FRAMES := 30
+## Sonic_JumpAngle: en el aire el ángulo vuelve hacia 0 de 2 en 2.
+const JUMP_ANGLE_STEP := 2
+
+# --- Límites del nivel (Sonic_LevelBound; en PÍXELES) -------------------------
+
+## Izquierda: Camera_Min_X_pos + $10.
+const LEVEL_BOUND_LEFT_MARGIN := 16
+## Derecha: Camera_Max_X_pos + $128 + $40 (sin jefe). Con la cámara de 320 px
+## de ancho, Camera_Max_X_pos = ancho del nivel - 320, así que el límite queda
+## en ancho del nivel + 40. Depende de la decisión #3 (resolución).
+const LEVEL_BOUND_RIGHT_MARGIN := 40
+## Abajo: Camera_Max_Y_pos + $E0; con 224 px de alto = alto del nivel + 0.
+const LEVEL_BOUND_BOTTOM_MARGIN := 0
 
 # --- Bajo el agua (Hydro Haven; SPG: Underwater) ------------------------------
 
@@ -108,12 +149,17 @@ const GROUND_SNAP_MIN_DISTANCE := -14
 ## min(|xsp en px| + GROUND_SNAP_SPEED_MARGIN, GROUND_SNAP_MAX_DISTANCE) (Sonic 2).
 const GROUND_SNAP_SPEED_MARGIN := 4
 const GROUND_SNAP_MAX_DISTANCE := 14
-## Valor inicial de los ángulos de sensor en AnglePos (impar = "sin ángulo").
-const SENSOR_ANGLE_INIT := 3
+## Valor inicial de los ángulos de sensor en AnglePos ("sin ángulo").
+## Sonic 2 usa 3 (impar = marca); aquí solo 255 es marca (ver FLAGGED_ANGLE).
+const SENSOR_ANGLE_INIT := 255
 
 # --- Ángulos (unidades Mega Drive, 256 = vuelta; ver engine/math/md_trig.gd) ---
 
-const ANGLE_FLAG_BIT := 1          # ángulo impar = marca (SPG: flagged tiles)
+## Ángulo marcado ("sin ángulo", SPG: flagged tiles). Sonic 2 marca con
+## cualquier impar (btst #0); aquí SOLO 255, porque los datos de Final Fall
+## tienen ángulos impares reales (decisión del orquestador, A3). Debe ser igual
+## a TileCollision.FLAGGED_ANGLE.
+const FLAGGED_ANGLE := 255
 const ANGLE_QUADRANT_MASK := 0xC0  # cuadrante = (ángulo + 0x20) & 0xC0
 const ANGLE_QUADRANT_ROUND := 0x20 # 45°: redondeo al cuadrante más cercano
 const ANGLE_QUADRANT_ROUND_LOW := 0x1F  # CalcRoomInFront redondea con $1F/$20

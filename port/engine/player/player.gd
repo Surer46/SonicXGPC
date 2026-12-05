@@ -8,14 +8,22 @@ extends Node2D
 ## - step() avanza exactamente un tick; _physics_process solo lo llama una vez.
 ## - Sin autoload: puede haber varias instancias a la vez (regla 6c).
 ##
-## Bloque A2: modo suelo en pendientes, salto, aire, paredes, techos y
-## aterrizaje. Cada rutina es un port de Sonic 2 (s2disasm, s2.asm) cuyo nombre
-## se cita en el comentario; el orden de operaciones es el del original
-## (Obj01_MdNormal en suelo, Obj01_MdJump/Obj01_MdAir en el aire).
-## Ángulos en unidades Mega Drive (ver engine/math/md_trig.gd).
+## Bloques A2 y A3: suelo en pendientes, salto, aire, paredes, techos,
+## aterrizaje (A2); rodar, spindash, modos de 360° (suelo, pared derecha,
+## techo, pared izquierda), control lock (SlopeRepel), aterrizar en techos,
+## Sonic_LevelBound y cambiadores de capa (A3). Cada rutina es un port de
+## Sonic 2 (s2disasm, s2.asm) cuyo nombre se cita en el comentario; el orden de
+## operaciones es el del original (Obj01_MdNormal, Obj01_MdRoll,
+## Obj01_MdAir/Obj01_MdJump). Ángulos en unidades Mega Drive (md_trig.gd).
 ##
-## Fuera de alcance (A3 o después): rodar, spindash, modos de pared/techo,
-## SlopeRepel (control lock), aterrizar en techos, Sonic_LevelBound, agua.
+## Sólido por lado (A3): los sensores de suelo (Sonic_CheckFloor, AnglePos en
+## sus 4 modos, ChkFloorEdge) usan el bit top_solid y ven celdas FULL y
+## TOP_ONLY; paredes, techos y CalcRoomInFront usan lrb_solid y solo ven FULL.
+## Una celda que no es sólida para el sensor cuenta como vacía y no escribe su
+## ángulo (FindFloor: btst d5,d4).
+##
+## Fuera de alcance: agua, objetos (stick_to_convex, pinball_mode, estar sobre
+## un objeto), balanceo en bordes (Sonic_Balance) y animaciones.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -47,8 +55,29 @@ var grounded := true
 var jumping := false
 ## Empujando una pared (bit 5 de status). Solo informativo (animación).
 var pushing := false
-## Radios de rodar (bit 2 de status). En A2 solo lo activa el salto.
+## Rodando (bit 2 de status): radios 14/7. Lo activan el salto, Sonic_Roll
+## y el spindash. En el suelo cambia el modo a Obj01_MdRoll.
 var rolling := false
+## Salto desde rodar (bit 4 de status): sin control en el aire.
+var rolljumping := false
+## Mirando a la izquierda (bit 0 de status). Decide la dirección del spindash.
+var facing_left := false
+## Control lock (move_lock): frames sin input de izquierda/derecha en el suelo.
+var move_lock := 0
+## Agachado (anim == Duck en S2): habilita el spindash el frame siguiente.
+var ducking := false
+## Cargando spindash (spindash_flag) y su contador (spindash_counter).
+var spindash := false
+var spindash_counter := 0
+## Se salió por debajo del nivel (Sonic_LevelBound -> KillCharacter). Sin
+## muerte todavía: solo se marca.
+var fell_out := false
+
+## Límites del nivel en píxeles (Camera_Min_X_pos, ancho y alto del nivel).
+## -1 = usar el tamaño del mapa de colisión.
+var level_left := 0
+var level_right := -1
+var level_bottom := -1
 
 var width_radius := C.SONIC_WIDTH_RADIUS
 var height_radius := C.SONIC_HEIGHT_RADIUS
@@ -59,6 +88,8 @@ var last_input := InputState.new()
 var frame_count := 0
 
 var _angle_slots := PackedInt32Array([C.SENSOR_ANGLE_INIT, C.SENSOR_ANGLE_INIT])
+## Por cambiador de capa: 1 si el centro estaba dentro el frame anterior.
+var _switcher_inside := PackedByteArray()
 
 
 func _physics_process(_delta: float) -> void:
@@ -84,34 +115,222 @@ func pixel_y() -> int:
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	last_input = input
-	if grounded:
-		_ground_step(input)
-	else:
+	if not grounded:
 		_air_step(input)
+	elif rolling:
+		_roll_step(input)
+	else:
+		_ground_step(input)
+	_layer_switchers()
 	_sync_node_position()
 	frame_count += 1
 
 
 # --- Suelo (Obj01_MdNormal) ---------------------------------------------------
 
-## Orden de Obj01_MdNormal: Sonic_Jump (si salta, termina el frame) ->
-## Sonic_SlopeResist -> Sonic_Move (MoveLeft, MoveRight, fricción, Traction,
-## CheckWallsOnGround) -> ObjectMove -> AnglePos.
+## Orden de Obj01_MdNormal: Sonic_CheckSpindash (si carga o suelta, termina
+## el frame) -> Sonic_Jump (si salta, termina el frame) -> Sonic_SlopeResist ->
+## Sonic_Move (MoveLeft, MoveRight, fricción, Traction, CheckWallsOnGround) ->
+## Sonic_Roll -> Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 func _ground_step(input: InputState) -> void:
+	if _check_spindash(input):
+		return
 	if input.jump_pressed and _jump():
 		return
 	_slope_resist()
-	if input.left:
-		_move_left()
-	if input.right:
-		_move_right()
+	_move(input)
+	_roll(input)
+	_level_bound()
+	x_sub += xsp
+	y_sub += ysp
+	_angle_pos()
+	_slope_repel()
+
+
+## Orden de Obj01_MdRoll: Sonic_Jump -> Sonic_RollRepel -> Sonic_RollSpeed
+## (frenado, fricción, desenrollar, SetRollSpeeds, CheckWallsOnGround) ->
+## Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
+func _roll_step(input: InputState) -> void:
+	if input.jump_pressed and _jump():
+		return
+	_roll_repel()
+	_roll_speed(input)
+	_level_bound()
+	x_sub += xsp
+	y_sub += ysp
+	_angle_pos()
+	_slope_repel()
+
+
+## Sonic_Move. Con move_lock no se lee izquierda/derecha ni se agacha, pero la
+## fricción sí mira los botones sostenidos (Obj01_UpdateSpeedOnGround usa
+## Ctrl_1_Held_Logical sin mirar move_lock).
+func _move(input: InputState) -> void:
+	if move_lock == 0:
+		if input.left:
+			_move_left()
+		if input.right:
+			_move_right()
+		if input.left or input.right:
+			ducking = false
+		# Quieto en suelo plano: anim Wait; con abajo (y sin arriba), Duck
+		# (Sonic_Lookup / Sonic_Duck). Sin Sonic_Balance (ver cabecera).
+		if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0 and gsp == 0:
+			ducking = input.down and not input.up
 	if not input.left and not input.right:
 		_friction()
 	_traction()
 	_check_walls_on_ground()
-	x_sub += xsp
-	y_sub += ysp
+
+
+## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
+## rodar (radios 14/7, y += 5). El "gsp = $200 si gsp == 0" de Obj01_DoRoll
+## no se alcanza desde aquí (exige |gsp| >= $80) y no se porta.
+func _roll(input: InputState) -> void:
+	if absi(gsp) < C.ROLL_MIN_SPEED:
+		return
+	if input.left or input.right or not input.down:
+		return
+	if rolling:
+		return
+	_start_rolling()
+
+
+func _start_rolling() -> void:
+	rolling = true
+	ducking = false
+	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
+	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
+	y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+
+
+## Sonic_RollRepel: d0 = (sin * $50) >> 8; si va contra el movimiento
+## (cuesta arriba) se divide con asr 2. No actúa en techos. No mira gsp == 0.
+func _roll_repel() -> void:
+	if ((ground_angle + C.SLOPE_RESIST_OFFSET) & 0xFF) >= C.SLOPE_RESIST_LIMIT:
+		return
+	var d := (MdTrig.sin_md(ground_angle) * C.SLOPE_FACTOR_ROLL_DOWN) >> C.SUBPIXEL_SHIFT
+	if gsp >= 0:
+		if d < 0:
+			d >>= C.ROLL_REPEL_UP_SHIFT
+	elif d >= 0:
+		d >>= C.ROLL_REPEL_UP_SHIFT
+	gsp += d
+
+
+## Sonic_RollSpeed + Sonic_SetRollSpeeds.
+func _roll_speed(input: InputState) -> void:
+	if move_lock == 0:
+		if input.left:
+			_roll_left()
+		if input.right:
+			_roll_right()
+	# Fricción de rodar ($6 = aceleración / 2) hacia 0, siempre.
+	if gsp > 0:
+		gsp = maxi(gsp - C.ROLL_FRICTION, 0)
+	elif gsp < 0:
+		gsp = mini(gsp + C.ROLL_FRICTION, 0)
+	if gsp == 0:
+		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
+		rolling = false
+		width_radius = C.SONIC_WIDTH_RADIUS
+		height_radius = C.SONIC_HEIGHT_RADIUS
+		y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
+	_check_walls_on_ground()
+
+
+## Sonic_RollLeft: rodando a la derecha, frena $20; si gsp < $20 (sub.w con
+## acarreo) pasa a -$80. Quieto o a la izquierda: solo mira a la izquierda.
+func _roll_left() -> void:
+	if gsp <= 0:
+		facing_left = true
+		return
+	if gsp < C.ROLL_DECEL:
+		gsp = -C.ROLL_DECEL_QUIRK_SPEED
+	else:
+		gsp -= C.ROLL_DECEL
+
+
+## Sonic_RollRight: rodando a la izquierda, frena $20; si gsp >= -$20 (add.w
+## con acarreo) pasa a +$80. Quieto o a la derecha: solo mira a la derecha.
+func _roll_right() -> void:
+	if gsp >= 0:
+		facing_left = false
+		return
+	if gsp >= -C.ROLL_DECEL:
+		gsp = C.ROLL_DECEL_QUIRK_SPEED
+	else:
+		gsp += C.ROLL_DECEL
+
+
+## Sonic_CheckSpindash / Sonic_UpdateSpindash. Devuelve true si el frame
+## termina aquí (addq.l #4,sp): solo corren Sonic_LevelBound y AnglePos.
+## El retraso de cámara del original (Horiz_scroll_delay_val =
+## $2000 - ((gsp - $800) * 2 & $1F00)) es de la cámara: no se porta aquí.
+func _check_spindash(input: InputState) -> bool:
+	if spindash:
+		if not input.down:
+			# Soltar: radios de rodar, y += 5, gsp de SpindashSpeeds.
+			spindash = false
+			_start_rolling()
+			gsp = C.SPINDASH_BASE_SPEED + C.SPINDASH_SPEED_STEP * (spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT)
+			if facing_left:
+				gsp = -gsp
+		else:
+			# Cargando: decae (lsr #5) y cada salto suma $200 (tope $800).
+			if spindash_counter != 0:
+				spindash_counter -= spindash_counter >> C.SPINDASH_DECAY_SHIFT
+			if input.jump_pressed:
+				spindash_counter = mini(spindash_counter + C.SPINDASH_CHARGE_ADD, C.SPINDASH_CHARGE_MAX)
+	else:
+		if not ducking or not input.jump_pressed:
+			return false
+		spindash = true
+		spindash_counter = 0
+		ducking = false
+	_level_bound()
 	_angle_pos()
+	return true
+
+
+## Sonic_SlopeRepel: con move_lock activo solo lo descuenta. Si no, en pared o
+## techo ((ángulo + $20) & $C0 != 0) con |gsp| < $280 se suelta del suelo:
+## gsp = 0, en el aire, move_lock = 30. Corre aunque AnglePos ya lo haya
+## soltado (como el original).
+func _slope_repel() -> void:
+	if move_lock != 0:
+		move_lock -= 1
+		return
+	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0:
+		return
+	if absi(gsp) >= C.SLOPE_REPEL_MIN_SPEED:
+		return
+	gsp = 0
+	grounded = false
+	move_lock = C.MOVE_LOCK_FRAMES
+
+
+## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
+## [izquierda + 16, derecha + 40) se clava en el límite (subpíxel 0, xsp = 0,
+## gsp = 0). Por debajo del nivel se marca fell_out (en S2, KillCharacter).
+## El original compara sin signo; aquí con signo (x negativas no existen en
+## un nivel bien armado).
+func _level_bound() -> void:
+	if collision_map == null:
+		return
+	var px := (x_sub + xsp) >> C.SUBPIXEL_SHIFT
+	var left := level_left + C.LEVEL_BOUND_LEFT_MARGIN
+	var right_edge := level_right if level_right >= 0 else collision_map.width_px
+	var right := right_edge + C.LEVEL_BOUND_RIGHT_MARGIN
+	if px < left or px >= right:
+		x_sub = (left if px < left else right) << C.SUBPIXEL_SHIFT
+		xsp = 0
+		gsp = 0
+	var bottom_edge := level_bottom if level_bottom >= 0 else collision_map.height_px
+	if pixel_y() > bottom_edge + C.LEVEL_BOUND_BOTTOM_MARGIN:
+		fell_out = true
 
 
 ## Sonic_SlopeResist: gsp += (sin(ángulo) * 0x20) >> 8. No actúa en techos
@@ -132,6 +351,7 @@ func _move_left() -> void:
 		if gsp < 0:
 			gsp = -C.DECEL_QUIRK_SPEED
 		return
+	facing_left = true
 	var g := gsp - C.ACCEL
 	if g <= -C.TOP_SPEED:
 		# Por encima de la velocidad máxima se conserva (no se acelera más).
@@ -149,6 +369,7 @@ func _move_right() -> void:
 		if gsp >= 0:
 			gsp = C.DECEL_QUIRK_SPEED
 		return
+	facing_left = false
 	var g := gsp + C.ACCEL
 	if g >= C.TOP_SPEED:
 		g -= C.ACCEL
@@ -207,15 +428,16 @@ func _calc_room_in_front(test: int) -> int:
 	_angle_slots[SLOT_PRIMARY] = test
 	_angle_slots[SLOT_SECONDARY] = test
 	var q := _round_quadrant(test)
+	# CalcRoomInFront usa lrb_solid en las cuatro direcciones.
 	if q == 0:
-		return _sense_floor(px, py + C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY)
+		return _sense_floor(px, py + C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false)
 	if q == C.ANGLE_HALF_TURN:
-		return _sense_ceiling(px, py - C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY)
+		return _sense_ceiling(px, py - C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false)
 	if (test & C.PUSH_SENSOR_FLAT_MASK) == 0:
 		py += C.PUSH_SENSOR_FLAT_Y_OFFSET
 	if q == C.ANGLE_RIGHT_ANGLE:
-		return _sense_left_wall(px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY)
-	return _sense_right_wall(px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY)
+		return _sense_left_wall(px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false)
+	return _sense_right_wall(px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false)
 
 
 ## Redondeo a cuadrante de CalcRoomInFront y AnglePos: los 45° exactos se
@@ -230,41 +452,77 @@ static func _round_quadrant(a: int) -> int:
 	return t & C.ANGLE_QUADRANT_MASK
 
 
-## AnglePos en modo suelo: sensores A (izquierda, Secondary) y B (derecha,
-## Primary) bajo los pies; Sonic_Angle elige ángulo; luego se ajusta y.
+## AnglePos (Sonic_AnglePos): elige el modo por el cuadrante del ángulo
+## (_round_quadrant) y mira dos sensores con top_solid:
+## - suelo ($00): A/B a (x -/+ radio_x, y + radio_y), FindFloor hacia abajo;
+##   ajusta y += d. Velocidad para soltarse: |xsp|.
+## - pared derecha ($C0, WalkVertR): (x + radio_y, y -/+ radio_x), FindWall
+##   hacia la derecha; x += d. Velocidad: |ysp|.
+## - techo ($80, WalkCeiling): (x +/- radio_x, y - radio_y), FindFloor hacia
+##   arriba (eori #$F, volteo); y -= d. Velocidad: |xsp|.
+## - pared izquierda ($40, WalkVertL): (x - radio_y, y -/+ radio_x), FindWall
+##   hacia la izquierda (eori #$F, volteo); x -= d. Velocidad: |ysp|.
+## Primary es el sensor de +radio_x en suelo/techo y el de -radio_x (arriba)
+## en las paredes, como en el original.
 func _angle_pos() -> void:
 	_angle_slots[SLOT_PRIMARY] = C.SENSOR_ANGLE_INIT
 	_angle_slots[SLOT_SECONDARY] = C.SENSOR_ANGLE_INIT
 	var px := pixel_x()
-	var sy := pixel_y() + height_radius
-	var d_right := _sense_floor(px + width_radius, sy, SLOT_PRIMARY)
-	var d_left := _sense_floor(px - width_radius, sy, SLOT_SECONDARY)
-	var dist := _sonic_angle(d_right, d_left)
+	var py := pixel_y()
+	var mode := _round_quadrant(ground_angle)
+	var d_p: int
+	var d_s: int
+	var speed: int
+	if mode == C.ANGLE_QUADRANT_MASK:
+		d_p = _sense_right_wall(px + height_radius, py - width_radius, SLOT_PRIMARY, true)
+		d_s = _sense_right_wall(px + height_radius, py + width_radius, SLOT_SECONDARY, true)
+		speed = ysp
+	elif mode == C.ANGLE_HALF_TURN:
+		d_p = _sense_ceiling(px + width_radius, py - height_radius, SLOT_PRIMARY, true)
+		d_s = _sense_ceiling(px - width_radius, py - height_radius, SLOT_SECONDARY, true)
+		speed = xsp
+	elif mode == C.ANGLE_RIGHT_ANGLE:
+		d_p = _sense_left_wall(px - height_radius, py - width_radius, SLOT_PRIMARY, true)
+		d_s = _sense_left_wall(px - height_radius, py + width_radius, SLOT_SECONDARY, true)
+		speed = ysp
+	else:
+		d_p = _sense_floor(px + width_radius, py + height_radius, SLOT_PRIMARY, true)
+		d_s = _sense_floor(px - width_radius, py + height_radius, SLOT_SECONDARY, true)
+		speed = xsp
+	var dist := _sonic_angle(d_p, d_s)
 	if dist == 0:
 		return
-	if dist < 0:
-		if dist >= C.GROUND_SNAP_MIN_DISTANCE:
-			y_sub += dist << C.SUBPIXEL_SHIFT
-		return
-	var limit := mini(absi(xsp >> C.SUBPIXEL_SHIFT) + C.GROUND_SNAP_SPEED_MARGIN, C.GROUND_SNAP_MAX_DISTANCE)
-	if dist > limit:
-		grounded = false
-		pushing = false
+	if dist > 0:
+		# mvabs.b del byte alto de la velocidad + 4, tope 14.
+		var limit := mini(absi(speed >> C.SUBPIXEL_SHIFT) + C.GROUND_SNAP_SPEED_MARGIN, C.GROUND_SNAP_MAX_DISTANCE)
+		if dist > limit:
+			grounded = false
+			pushing = false
+			return
+	elif dist < C.GROUND_SNAP_MIN_DISTANCE:
 		return
 	# Se ajusta solo la parte entera, como el original (el subpíxel se conserva).
-	y_sub += dist << C.SUBPIXEL_SHIFT
+	var d := dist << C.SUBPIXEL_SHIFT
+	if mode == C.ANGLE_QUADRANT_MASK:
+		x_sub += d
+	elif mode == C.ANGLE_HALF_TURN:
+		y_sub -= d
+	elif mode == C.ANGLE_RIGHT_ANGLE:
+		x_sub -= d
+	else:
+		y_sub += d
 
 
-## Sonic_Angle: gana el sensor más cercano (empate: el izquierdo, A). Si su
-## ángulo es impar (marcado) o difiere 0x20 o más del actual, el ángulo actual
-## se redondea al cuadrante. Devuelve la distancia elegida.
-func _sonic_angle(d_right: int, d_left: int) -> int:
+## Sonic_Angle: gana el sensor más cercano (empate: Secondary). Si su ángulo
+## está marcado (255) o difiere 0x20 o más del actual, el ángulo actual se
+## redondea al cuadrante. Devuelve la distancia elegida.
+func _sonic_angle(d_primary: int, d_secondary: int) -> int:
 	var chosen := _angle_slots[SLOT_SECONDARY]
-	var dist := d_left
-	if d_left > d_right:
+	var dist := d_secondary
+	if d_secondary > d_primary:
 		chosen = _angle_slots[SLOT_PRIMARY]
-		dist = d_right
-	var snap := (chosen & C.ANGLE_FLAG_BIT) != 0
+		dist = d_primary
+	var snap := chosen == C.FLAGGED_ANGLE
 	if not snap:
 		var diff := (chosen - ground_angle) & 0xFF
 		if diff >= C.ANGLE_HALF_TURN:
@@ -289,6 +547,15 @@ func _jump() -> bool:
 	grounded = false
 	pushing = false
 	jumping = true
+	ducking = false
+	# Sonic_Jump pone primero los radios de pie (19/9). Si ya rodaba solo marca
+	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5: rareza de
+	# Sonic 2 que se porta tal cual (decisión pendiente para Zuy, ver entrega A3).
+	width_radius = C.SONIC_WIDTH_RADIUS
+	height_radius = C.SONIC_HEIGHT_RADIUS
+	if rolling:
+		rolljumping = true
+		return true
 	rolling = true
 	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
 	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
@@ -313,18 +580,34 @@ func _calc_room_over_head(a: int) -> int:
 # --- Aire (Obj01_MdJump / Obj01_MdAir) ----------------------------------------
 
 ## Orden: Sonic_JumpHeight -> Sonic_ChgJumpDir (con JumpPeakDecelerate al
-## final) -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) -> DoLevelCollision.
+## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
+## Sonic_JumpAngle -> DoLevelCollision.
 func _air_step(input: InputState) -> void:
 	_jump_height(input)
 	_chg_jump_dir(input)
 	_jump_peak_decelerate()
+	_level_bound()
 	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
 	x_sub += xsp
 	y_sub += ysp
 	ysp += C.GRAVITY
 	if ysp > C.MAX_FALL_SPEED:
 		ysp = C.MAX_FALL_SPEED
+	_jump_angle()
 	_do_level_collision()
+
+
+## Sonic_JumpAngle: el ángulo vuelve hacia 0 de 2 en 2 ($01..$7F baja,
+## $80..$FF sube; si cruza 0 queda en 0).
+func _jump_angle() -> void:
+	if ground_angle == 0:
+		return
+	if ground_angle < C.ANGLE_HALF_TURN:
+		ground_angle = maxi(ground_angle - C.JUMP_ANGLE_STEP, 0)
+	else:
+		ground_angle += C.JUMP_ANGLE_STEP
+		if ground_angle > 0xFF:
+			ground_angle = 0
 
 
 ## Sonic_JumpHeight / Sonic_UpVelCap.
@@ -337,13 +620,18 @@ func _jump_height(input: InputState) -> void:
 
 
 ## Sonic_ChgJumpDir: aceleración en el aire; el tope recorta incluso si ya
-## se iba más rápido que TOP_SPEED.
+## se iba más rápido que TOP_SPEED. Tras un salto desde rodar (rolljumping) no
+## hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate sí corre.
 func _chg_jump_dir(input: InputState) -> void:
+	if rolljumping:
+		return
 	if input.left:
+		facing_left = true
 		xsp -= C.AIR_ACCEL
 		if xsp <= -C.TOP_SPEED:
 			xsp = -C.TOP_SPEED
 	if input.right:
+		facing_left = false
 		xsp += C.AIR_ACCEL
 		if xsp >= C.TOP_SPEED:
 			xsp = C.TOP_SPEED
@@ -381,8 +669,13 @@ func _do_level_collision() -> void:
 		var c := _check_ceiling()
 		if c.x < 0:
 			y_sub -= c.x << C.SUBPIXEL_SHIFT
-			# Aterrizar en techos empinados queda para A3: siempre ysp = 0.
-			ysp = 0
+			if ((c.z + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) == 0:
+				ysp = 0
+			else:
+				# Sonic_HitCeiling2: techo empinado -> aterriza en él.
+				ground_angle = c.z
+				_reset_on_floor()
+				gsp = ysp if c.z < C.ANGLE_HALF_TURN else -ysp
 	elif q == C.ANGLE_QUADRANT_MASK:
 		var dr := _check_right_wall_dist()
 		if dr < 0:
@@ -462,6 +755,7 @@ func _reset_on_floor() -> void:
 	grounded = true
 	pushing = false
 	jumping = false
+	rolljumping = false
 
 
 # --- Pares de sensores ----------------------------------------------------------
@@ -470,8 +764,8 @@ func _reset_on_floor() -> void:
 func _check_floor() -> Vector3i:
 	var px := pixel_x()
 	var sy := pixel_y() + height_radius
-	var dr := _sense_floor(px + width_radius, sy, SLOT_PRIMARY)
-	var dl := _sense_floor(px - width_radius, sy, SLOT_SECONDARY)
+	var dr := _sense_floor(px + width_radius, sy, SLOT_PRIMARY, true)
+	var dl := _sense_floor(px - width_radius, sy, SLOT_SECONDARY, true)
 	return _nearest(dr, dl, 0)
 
 
@@ -479,40 +773,40 @@ func _check_floor() -> Vector3i:
 func _check_ceiling() -> Vector3i:
 	var px := pixel_x()
 	var sy := pixel_y() - height_radius
-	var dr := _sense_ceiling(px + width_radius, sy, SLOT_PRIMARY)
-	var dl := _sense_ceiling(px - width_radius, sy, SLOT_SECONDARY)
+	var dr := _sense_ceiling(px + width_radius, sy, SLOT_PRIMARY, false)
+	var dl := _sense_ceiling(px - width_radius, sy, SLOT_SECONDARY, false)
 	return _nearest(dr, dl, C.ANGLE_HALF_TURN)
 
 
 ## CheckRightCeilingDist: par de sensores hacia la derecha a x + radio_y.
 func _check_right_ceiling_dist() -> Vector3i:
 	var sx := pixel_x() + height_radius
-	var dr := _sense_right_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY)
-	var dl := _sense_right_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY)
+	var dr := _sense_right_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY, false)
+	var dl := _sense_right_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY, false)
 	return _nearest(dr, dl, C.ANGLE_QUADRANT_MASK)
 
 
 ## CheckLeftCeilingDist: par de sensores hacia la izquierda a x - radio_y.
 func _check_left_ceiling_dist() -> Vector3i:
 	var sx := pixel_x() - height_radius
-	var dr := _sense_left_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY)
-	var dl := _sense_left_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY)
+	var dr := _sense_left_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY, false)
+	var dl := _sense_left_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY, false)
 	return _nearest(dr, dl, C.ANGLE_RIGHT_ANGLE)
 
 
 ## CheckRightWallDist (sensor F en el aire): x + 10, a la altura del centro.
 func _check_right_wall_dist() -> int:
-	return _sense_right_wall(pixel_x() + C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY)
+	return _sense_right_wall(pixel_x() + C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY, false)
 
 
 ## CheckLeftWallDist (sensor E en el aire): x - 10, a la altura del centro.
 func _check_left_wall_dist() -> int:
-	return _sense_left_wall(pixel_x() - C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY)
+	return _sense_left_wall(pixel_x() - C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY, false)
 
 
 ## Cola común de los pares de sensores: gana el más cercano (empate:
-## Secondary); ángulo impar -> odd_default.
-func _nearest(d_primary: int, d_secondary: int, odd_default: int) -> Vector3i:
+## Secondary); ángulo marcado (255) -> flag_default.
+func _nearest(d_primary: int, d_secondary: int, flag_default: int) -> Vector3i:
 	var a := _angle_slots[SLOT_SECONDARY]
 	var near := d_secondary
 	var other := d_primary
@@ -520,29 +814,30 @@ func _nearest(d_primary: int, d_secondary: int, odd_default: int) -> Vector3i:
 		a = _angle_slots[SLOT_PRIMARY]
 		near = d_primary
 		other = d_secondary
-	if (a & C.ANGLE_FLAG_BIT) != 0:
-		a = odd_default
+	if a == C.FLAGGED_ANGLE:
+		a = flag_default
 	return Vector3i(near, other, a)
 
 
 # --- Sensores sueltos (FindFloor / FindWall) ------------------------------------
 
-func _sense_floor(sx: int, sy: int, slot: int) -> int:
-	return _find_floor(true, sy, sx, C.TILE_SIZE, false, slot)
+## top: true = bit top_solid (ve FULL y TOP_ONLY); false = lrb_solid (solo FULL).
+func _sense_floor(sx: int, sy: int, slot: int, top: bool) -> int:
+	return _find_floor(true, sy, sx, C.TILE_SIZE, false, slot, top)
 
 
 ## Techo: la coordenada se invierte dentro de la celda (eori.w #$F) y las
 ## alturas se niegan (bit de volteo vertical en d6).
-func _sense_ceiling(sx: int, sy: int, slot: int) -> int:
-	return _find_floor(true, sy ^ C.TILE_MASK, sx, -C.TILE_SIZE, true, slot)
+func _sense_ceiling(sx: int, sy: int, slot: int, top: bool) -> int:
+	return _find_floor(true, sy ^ C.TILE_MASK, sx, -C.TILE_SIZE, true, slot, top)
 
 
-func _sense_right_wall(sx: int, sy: int, slot: int) -> int:
-	return _find_floor(false, sx, sy, C.TILE_SIZE, false, slot)
+func _sense_right_wall(sx: int, sy: int, slot: int, top: bool) -> int:
+	return _find_floor(false, sx, sy, C.TILE_SIZE, false, slot, top)
 
 
-func _sense_left_wall(sx: int, sy: int, slot: int) -> int:
-	return _find_floor(false, sx ^ C.TILE_MASK, sy, -C.TILE_SIZE, true, slot)
+func _sense_left_wall(sx: int, sy: int, slot: int, top: bool) -> int:
+	return _find_floor(false, sx ^ C.TILE_MASK, sy, -C.TILE_SIZE, true, slot, top)
 
 
 ## FindFloor / FindWall (son la misma rutina sobre alturas o anchos).
@@ -550,23 +845,23 @@ func _sense_left_wall(sx: int, sy: int, slot: int) -> int:
 ## eje de búsqueda; across: la otra. dir: +16 o -16. Devuelve la distancia en
 ## píxeles (0 = en el último píxel libre; negativa = dentro del sólido) y deja
 ## el ángulo de la última celda no vacía en la ranura slot.
-func _find_floor(vertical: bool, along: int, across: int, dir: int, flip: bool, slot: int) -> int:
-	var h := _tile_h(vertical, along, across, flip, slot)
+func _find_floor(vertical: bool, along: int, across: int, dir: int, flip: bool, slot: int, top: bool) -> int:
+	var h := _tile_h(vertical, along, across, flip, slot, top)
 	var c := along & C.TILE_MASK
 	if h == 0:
-		return _find_floor2(vertical, along + dir, across, flip, slot) + C.TILE_SIZE
+		return _find_floor2(vertical, along + dir, across, flip, slot, top) + C.TILE_SIZE
 	if h == C.TILE_SIZE:
-		return _find_floor2(vertical, along - dir, across, flip, slot) - C.TILE_SIZE
+		return _find_floor2(vertical, along - dir, across, flip, slot, top) - C.TILE_SIZE
 	if h > 0:
 		return C.TILE_MASK - (h + c)
 	if c + h >= 0:
-		return _find_floor2(vertical, along + dir, across, flip, slot) + C.TILE_SIZE
-	return _find_floor2(vertical, along - dir, across, flip, slot) - C.TILE_SIZE
+		return _find_floor2(vertical, along + dir, across, flip, slot, top) + C.TILE_SIZE
+	return _find_floor2(vertical, along - dir, across, flip, slot, top) - C.TILE_SIZE
 
 
 ## FindFloor2 / FindWall2: la celda vecina, sin seguir buscando.
-func _find_floor2(vertical: bool, along: int, across: int, flip: bool, slot: int) -> int:
-	var h := _tile_h(vertical, along, across, flip, slot)
+func _find_floor2(vertical: bool, along: int, across: int, flip: bool, slot: int, top: bool) -> int:
+	var h := _tile_h(vertical, along, across, flip, slot, top)
 	var c := along & C.TILE_MASK
 	if h == 0:
 		return C.TILE_MASK - c
@@ -577,11 +872,14 @@ func _find_floor2(vertical: bool, along: int, across: int, flip: bool, slot: int
 	return -c - 1
 
 
-## Altura (o ancho) con signo de la celda en el punto; 0 si no hay celda.
-## Si hay celda, su ángulo se escribe en la ranura aunque la altura sea 0.
-func _tile_h(vertical: bool, along: int, across: int, flip: bool, slot: int) -> int:
+## Altura (o ancho) con signo de la celda en el punto; 0 si no hay celda o si
+## no es sólida para este sensor (TOP_ONLY con lrb). Si cuenta, su ángulo se
+## escribe en la ranura aunque la altura sea 0.
+func _tile_h(vertical: bool, along: int, across: int, flip: bool, slot: int, top: bool) -> int:
 	var cell := _cell(across, along) if vertical else _cell(along, across)
 	if cell == null:
+		return 0
+	if not top and not cell.is_solid_all_sides():
 		return 0
 	_angle_slots[slot] = cell.angle
 	var idx := across & C.TILE_MASK
@@ -592,6 +890,35 @@ func _tile_h(vertical: bool, along: int, across: int, flip: bool, slot: int) -> 
 ## Byte con signo (comparaciones cmp.b del original).
 static func _sbyte(v: int) -> int:
 	return ((v & 0xFF) ^ 0x80) - 0x80
+
+
+## Cambiadores de capa (objetos "path swapper"; corren después del jugador,
+## como los objetos de Sonic 2). Se prueba el píxel del centro:
+## - TO_A / TO_B: fijan la capa mientras el centro esté dentro.
+## - TOGGLE: invierte la capa una sola vez al ENTRAR (fuera el frame anterior,
+##   dentro ahora). Al crear el jugador se considera que estaba fuera de todos.
+## La capa es estado del jugador, no del mapa (regla 6c).
+func _layer_switchers() -> void:
+	if collision_map == null:
+		return
+	var n := collision_map.switcher_count()
+	if _switcher_inside.size() != n:
+		_switcher_inside.resize(n)
+		_switcher_inside.fill(0)
+	var px := pixel_x()
+	var py := pixel_y()
+	for i in n:
+		var r := collision_map.switcher_rects[i]
+		var inside := px >= r.position.x and px < r.end.x and py >= r.position.y and py < r.end.y
+		var kind := collision_map.switcher_kinds[i]
+		if inside:
+			if kind == LevelCollisionMap.SwitcherKind.TO_A:
+				collision_layer_index = LevelCollisionMap.Layer.A
+			elif kind == LevelCollisionMap.SwitcherKind.TO_B:
+				collision_layer_index = LevelCollisionMap.Layer.B
+			elif _switcher_inside[i] == 0:
+				collision_layer_index = LevelCollisionMap.Layer.B if collision_layer_index == LevelCollisionMap.Layer.A else LevelCollisionMap.Layer.A
+		_switcher_inside[i] = 1 if inside else 0
 
 
 func _cell(px: int, py: int) -> TileCollision:
