@@ -142,3 +142,35 @@ cada uno con su corrección. "Orquestador" = corrección obvia ya decidida; "Zuy
 | Frame | Defecto en el `.mfa` | Corrección en el port | Decide |
 |---|---|---|---|
 | Title Screen (1) | El objeto `Active` (30) guarda la imagen 939 ("SONIC NEXUS", sobrante de otro fangame) en la animación 1; ningún evento la muestra. | No se porta (contenido muerto). | Orquestador |
+
+### Final Fall: objetos y layout (bloque B6, 2026-12-04)
+
+Coordenadas en píxeles del frame. Lista completa de instancias en `notes` de `port/assets/final_fall/layout/act1.json` y `act2.json`.
+
+| Acto | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| Final Fall 1 y 2 | `HazardEnemy_Test 2` (6 en el acto 1, 5 en el acto 2): Motobug funcional con nombre de prueba. | Se instancia como Motobug en las mismas posiciones. | Orquestador |
+| Final Fall 1 y 2 | `ZoneSkipDebug` olvidado dentro del nivel (acto 1 (10688, 1261), acto 2 (13221, 1493)). | No se instancia (solo en un modo debug del port, si existe). | Orquestador |
+| Final Fall 1 y 2 | `Boss_MechaSonic` fuera del mapa (acto 1 (12064, 1783), acto 2 (15230, 1534)), sin uso. | No se instancia. | Orquestador |
+| Final Fall 1 | `Active 75` en (9000, 624) duplicado en las capas 1 y 3. | Una sola copia. | Orquestador |
+| Final Fall 2 | `Backdrop 70` duplicado exacto en (12153, 1219) en la capa 1. | Una sola copia en la capa 1. | Orquestador |
+| Final Fall 1 y 2 | Paletas de objetos de la plantilla en x < 0 y restos fuera del mapa (26 en el acto 1, 39 en el acto 2) que ningún evento crea ni mueve. | El cargador no instancia objetos con posición fuera de [0, ancho) × [0, alto), salvo `player_start` y los objetos que un evento crea en tiempo de ejecución. | Orquestador |
+| Final Fall 2 | Orden de capas invertido respecto al acto 1 (capa 4 GUI, capa 5 composición de objetos). | El cargador resuelve capas por nombre y por `exported`, nunca por índice. | Orquestador |
+| Final Fall 2 | `Monitor_1up 2` en (15087, 1519), fuera del borde derecho: inalcanzable. | Se mueve dentro del mapa: al punto alcanzable más cercano, a la misma altura y apoyado en suelo. La posición exacta la propone el bloque que porte los objetos, con imagen de revisión, y Zuy la confirma. | - [x] Zuy (2026-12-04): moverlo |
+| Final Fall 2 | `Master Emerald` en (6154, 2096), bajo el borde inferior, junto a 7 `Active 19` también fuera. | Propuesta: no portarlo (parece decorado de una escena no usada). | - [ ] Zuy |
+| Final Fall 2 | `Boss Cannon L` y `Boss Cannon R` sin eventos en el frame. | Se decide al portar el jefe del acto 2. | Orquestador (pendiente) |
+
+No son defectos: el `Mantis Badnik` escondido en el césped es su diseño (sale al acercarse) y se porta igual; la caída
+de Sonic y Tails desde (381, -915) en el acto 1 es intencional.
+
+Corrección del orquestador: en el prompt de B6 (y en la nota de A5) se dijo que los eventos 318 y 319 ponen la X y la Y
+de Sonic. En realidad el 318 coloca a Sonic (X e Y), el 319 a Tails y el 320 a Knuckles, según `GlobalVal(1)`. El
+punto (381, -915) no cambia.
+
+### Nivel y cámara (bloque A5, 2026-12-04)
+
+| Tema | Qué hace hoy el port | Decide |
+|---|---|---|
+| Colisión por encima del mapa | `get_cell` devuelve celda vacía. Sonic 2 envuelve la fila cada 2048 px, pero aquí haría que Sonic pisara un suelo falso en y = -80 al empezar Final Fall 1. Los mapas de Fusion no envuelven. | - [x] Orquestador: celda vacía |
+| Entrada de Final Fall 1 | Sonic cae desde (381, -915) y aterriza en y = 1968, en el frame 219 (unos 3,65 s). B6 confirmó que la caída es intencional en el original. | - [x] Orquestador: se mantiene |
+| Cámara durante esa caída | Como en Sonic 2: queda clavada en y = 0 y Sonic no se ve durante unos 95 frames (1,6 s). Después lo alcanza con el tope de 16 px por frame. La otra opción es colocar la cámara desde el inicio sobre el punto de aterrizaje, o seguir la caída desde que Sonic entra al mapa. | - [ ] Zuy |

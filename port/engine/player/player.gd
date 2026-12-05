@@ -30,6 +30,12 @@ extends Node2D
 ## bit, por jugador). Después corre la cuenta de aire (Obj0A, subtipo $81) y,
 ## al ahogarse, Obj0A_PlayerHasDrowned. Señales sin sonido ni gráficos.
 ##
+## Nivel y cámara (A5): dentro de un Level, driven_by_level = true y solo el
+## tick del nivel llama a step() (agua -> jugadores -> cámara). El jugador
+## lleva el estado de cámara de S2 que es suyo: Sonic_RecordPos (pos_record),
+## Camera_Y_pos_bias (camera_bias_offset) con Sonic_Lookup / Sonic_Duck /
+## Obj01_ResetScr, y Horiz_scroll_delay_val del spindash.
+##
 ## Fuera de alcance: objetos (stick_to_convex, pinball_mode, estar sobre
 ## un objeto), balanceo en bordes (Sonic_Balance) y animaciones.
 
@@ -129,8 +135,30 @@ var _air_timer := 0           # obj0a_timer (word)
 var _air_number_timer := 0    # obj0a_seconds_between_numbers_timer (byte)
 var _drown_timer := 0         # obj0a_time_until_freeze
 
+## A5: true cuando un Level avanza a este jugador en su tick (Level.tick()).
+## Entonces _physics_process no llama a step() (sin doble paso). Fuera de un
+## nivel queda en false y el jugador se avanza solo, como antes.
+var driven_by_level := false
+
+## Estado de cámara del jugador (A5). En S2 son RAM global de Sonic; aquí son
+## por jugador (regla 6c) y la cámara los lee del target.
+## Desplazamiento de Camera_Y_pos_bias respecto al de defecto (h/2 - 16):
+## + mira arriba, - mira abajo. 0 = bias normal.
+var camera_bias_offset := 0
+## Sonic_Look_delay_counter.
+var look_delay_counter := 0
+## Horiz_scroll_delay_val (palabra): lo pone el spindash al soltar y lo
+## descuenta la cámara (ScrollHoriz).
+var horiz_scroll_delay := 0
+## Sonic_Pos_Record_Buf / Sonic_Pos_Record_Index: x, y de los últimos 64
+## frames. El índice apunta a la entrada que se escribe en el próximo frame.
+var pos_record := PackedInt32Array()
+var pos_record_index := 0
+
 
 func _physics_process(_delta: float) -> void:
+	if driven_by_level:
+		return
 	step()
 
 
@@ -138,7 +166,27 @@ func _physics_process(_delta: float) -> void:
 func set_pixel_position(px: int, py: int) -> void:
 	x_sub = px << C.SUBPIXEL_SHIFT
 	y_sub = py << C.SUBPIXEL_SHIFT
+	reset_pos_record()
 	_sync_node_position()
+
+
+## Llena el registro de posiciones con la posición actual e índice 0, como
+## Obj01_Init (s2.asm: "move.w #0,(Sonic_Pos_Record_Index)" y 64 llamadas a
+## Sonic_RecordPos). Se llama al colocar al jugador (aparecer o teletransporte).
+func reset_pos_record() -> void:
+	pos_record.resize(C.POS_RECORD_ENTRIES * 2)
+	for i in C.POS_RECORD_ENTRIES:
+		pos_record[i * 2] = pixel_x()
+		pos_record[i * 2 + 1] = pixel_y()
+	pos_record_index = 0
+	horiz_scroll_delay = 0
+
+
+## x del registro de hace n frames (0 = la de este frame). Solo válida
+## después del step() del frame.
+func recorded_x(n: int) -> int:
+	var i := (pos_record_index - 1 - n) & (C.POS_RECORD_ENTRIES - 1)
+	return pos_record[i * 2]
 
 
 func pixel_x() -> int:
@@ -167,10 +215,58 @@ func step() -> void:
 		else:
 			_ground_step(input)
 	_layer_switchers()
+	_record_pos()
 	_water()
 	_air_countdown()
 	_sync_node_position()
 	frame_count += 1
+
+
+## Sonic_RecordPos (s2.asm L36409): Obj01_Control la llama después del modo y
+## antes de Sonic_Water, también ahogándose (obj_control solo salta el modo).
+func _record_pos() -> void:
+	if pos_record.size() != C.POS_RECORD_ENTRIES * 2:
+		reset_pos_record()
+	pos_record[pos_record_index * 2] = pixel_x()
+	pos_record[pos_record_index * 2 + 1] = pixel_y()
+	pos_record_index = (pos_record_index + 1) & (C.POS_RECORD_ENTRIES - 1)
+
+
+# --- Bias de cámara (Sonic_Lookup / Sonic_Duck / *_ResetScr) -----------------
+
+## Obj01_ResetScr_Part2 (y Roll_/Jump_/Spindash_ResetScr): el bias vuelve 2 px
+## por frame hacia el de defecto. No toca el contador.
+func _reset_scr_part2() -> void:
+	if camera_bias_offset > 0:
+		camera_bias_offset -= C.LOOK_BIAS_STEP
+	elif camera_bias_offset < 0:
+		camera_bias_offset += C.LOOK_BIAS_STEP
+
+
+## Obj01_ResetScr: contador a 0 y bias hacia el de defecto.
+func _reset_scr() -> void:
+	look_delay_counter = 0
+	_reset_scr_part2()
+
+
+## Sonic_Lookup / Sonic_Duck (s2.asm L36797 / L36811): con arriba (o abajo)
+## sostenido cuenta hasta $78 frames y luego mueve el bias 2 px por frame
+## hasta +104 (o -88). Antes de llegar a $78 el bias sigue volviendo
+## (ResetScr_Part2). Sin arriba ni abajo: Obj01_ResetScr.
+func _lookup(input: InputState) -> void:
+	if not input.up and not input.down:
+		_reset_scr()
+		return
+	look_delay_counter += 1
+	if look_delay_counter < C.LOOK_DELAY_FRAMES:
+		_reset_scr_part2()
+		return
+	look_delay_counter = C.LOOK_DELAY_FRAMES
+	if input.up:
+		if camera_bias_offset != C.LOOK_UP_MAX_OFFSET:
+			camera_bias_offset += C.LOOK_BIAS_STEP
+	elif camera_bias_offset != C.LOOK_DOWN_MIN_OFFSET:
+		camera_bias_offset -= C.LOOK_BIAS_STEP
 
 
 # --- Suelo (Obj01_MdNormal) ---------------------------------------------------
@@ -212,8 +308,12 @@ func _roll_step(input: InputState) -> void:
 ## Sonic_Move. Con move_lock no se lee izquierda/derecha ni se agacha, pero la
 ## fricción sí mira los botones sostenidos (Obj01_UpdateSpeedOnGround usa
 ## Ctrl_1_Held_Logical sin mirar move_lock).
+## Bias de cámara (A5): move_lock, pendiente o gsp != 0 -> Obj01_ResetScr;
+## quieto en plano -> Sonic_Lookup / Sonic_Duck.
 func _move(input: InputState) -> void:
-	if move_lock == 0:
+	if move_lock != 0:
+		_reset_scr()
+	else:
 		if input.left:
 			_move_left()
 		if input.right:
@@ -224,6 +324,9 @@ func _move(input: InputState) -> void:
 		# (Sonic_Lookup / Sonic_Duck). Sin Sonic_Balance (ver cabecera).
 		if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0 and gsp == 0:
 			ducking = input.down and not input.up
+			_lookup(input)
+		else:
+			_reset_scr()
 	if not input.left and not input.right:
 		_friction()
 	_traction()
@@ -284,6 +387,7 @@ func _roll_speed(input: InputState) -> void:
 		width_radius = C.SONIC_WIDTH_RADIUS
 		height_radius = C.SONIC_HEIGHT_RADIUS
 		y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+	_reset_scr_part2()   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
 	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
 	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
 	_check_walls_on_ground()
@@ -315,8 +419,10 @@ func _roll_right() -> void:
 
 ## Sonic_CheckSpindash / Sonic_UpdateSpindash. Devuelve true si el frame
 ## termina aquí (addq.l #4,sp): solo corren Sonic_LevelBound y AnglePos.
-## El retraso de cámara del original (Horiz_scroll_delay_val =
-## $2000 - ((gsp - $800) * 2 & $1F00)) es de la cámara: no se porta aquí.
+## Al soltar pone el retraso de cámara de la rama original (sin fixBugs):
+## Horiz_scroll_delay_val = $2000 - (((gsp - $800) * 2) & $1F00), con gsp
+## antes de negarlo. Cargando y soltando corre Obj01_Spindash_ResetScr; al
+## empezar a cargar no.
 func _check_spindash(input: InputState) -> bool:
 	if spindash:
 		if not input.down:
@@ -324,6 +430,7 @@ func _check_spindash(input: InputState) -> bool:
 			spindash = false
 			_start_rolling()
 			gsp = C.SPINDASH_BASE_SPEED + C.SPINDASH_SPEED_STEP * (spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT)
+			horiz_scroll_delay = C.SPINDASH_CAMERA_DELAY_BASE - (((gsp - C.SPINDASH_BASE_SPEED) * 2) & C.SPINDASH_CAMERA_DELAY_MASK)
 			if facing_left:
 				gsp = -gsp
 		else:
@@ -332,6 +439,7 @@ func _check_spindash(input: InputState) -> bool:
 				spindash_counter -= spindash_counter >> C.SPINDASH_DECAY_SHIFT
 			if input.jump_pressed:
 				spindash_counter = mini(spindash_counter + C.SPINDASH_CHARGE_ADD, C.SPINDASH_CHARGE_MAX)
+		_reset_scr_part2()   # Obj01_Spindash_ResetScr
 	else:
 		if not ducking or not input.jump_pressed:
 			return false
@@ -635,6 +743,7 @@ func _calc_room_over_head(a: int) -> int:
 func _air_step(input: InputState) -> void:
 	_jump_height(input)
 	_chg_jump_dir(input)
+	_reset_scr_part2()   # Obj01_Jump_ResetScr (también tras rolljumping)
 	_jump_peak_decelerate()
 	_level_bound()
 	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
