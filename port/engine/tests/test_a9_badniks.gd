@@ -305,3 +305,61 @@ func test_buzzbomber_dano_de_lado() -> Variant:
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
 	return true
+
+
+# --- ShooterBot --------------------------------------------------------------
+
+## Fijo en (600, 780). Con jugador en (500, 780) (dx = 100 < 120): tras 120
+## ticks entra en firing; a los 8 ticks dispara la 1ª bala (xsp -1, ysp -5 ->
+## queda en (599, 775) tras el paso del mismo tick). Tras los 5 ciclos (80
+## ticks) vuelve a firing = false con wake_count = -60.
+func test_shooter_bot_rafaga() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	_standing(lv, 500)
+	_ticks(lv, 119)
+	var t119 := [sb.x, sb.y, sb.firing, sb.wake_count]
+	lv.tick()
+	var t120 := [sb.firing, lv.projectiles.size()]
+	_ticks(lv, 8)
+	var shot1 := [lv.projectiles.size(), lv.projectiles[0].x, lv.projectiles[0].y] if lv.projectiles.size() > 0 else []
+	_ticks(lv, 72)
+	var after_burst := [sb.x, sb.y, sb.firing, sb.wake_count, lv.projectiles.size()]
+	lv.free()
+	if t119 != [600, 780, false, 119]:
+		return "tick 119: %s" % str(t119)
+	if t120 != [true, 0]:
+		return "tick 120: %s" % str(t120)
+	if shot1 != [1, 599, 775]:
+		return "bala 1: %s" % str(shot1)
+	if after_burst[0] != 600 or after_burst[1] != 780 or after_burst[2] != false \
+			or after_burst[3] != C.SHOOTER_COOLDOWN or after_burst[4] < 4:
+		return "fin ráfaga: %s" % str(after_burst)
+	return true
+
+
+## Jugador rodando cayendo sobre el ShooterBot lo destruye.
+func test_shooter_bot_destruido_al_rodar() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _falling_ball(lv, 600, 760, 0x200)
+	lv.tick()
+	var r := [sb.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_shooter_bot_dano_de_lado() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _standing(lv, 630)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, sb.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
