@@ -224,6 +224,59 @@ const LANDING_STEEP_YSP_CAP := 4032   # 15.75 px/frame ($FC0)
 ## Sólo aterriza si el sensor está a lo sumo (ysp en px + 8) px dentro del suelo.
 const LANDING_SANITY_MARGIN := 8
 
+# --- Cámara (A5; s2.asm ScrollHoriz / ScrollVerti / LevelSizeLoad; en PÍXELES) --
+# El tamaño de pantalla NO va aquí: se lee del viewport en tiempo de ejecución.
+# Con 320x224 las fórmulas dan los números fijos de S2 ($90, $A0, $60).
+
+## ScrollHoriz: zona muerta horizontal. No hay scroll si
+## x - camX está en [w/2 - 16, w/2) ("subi.w #(screen_width/2)-16" y
+## "subi.w #16"). Es el mismo 16 para el borde y para el ancho de la zona.
+const CAMERA_X_DEADZONE_OFFSET := 16
+const CAMERA_X_DEADZONE_WIDTH := 16
+## ScrollHoriz: tope de 16 px por frame (".scrollLeft: cmpi.w #-16" /
+## ".scrollRight: cmpi.w #16").
+const CAMERA_X_MAX_SPEED := 16
+## Camera_Y_pos_bias por defecto = h/2 - 16 ($60 con 224; LevelSizeLoad y
+## Obj01_ResetScr: "cmpi.w #(screen_height/2)-16").
+const CAMERA_Y_BIAS_OFFSET := 16
+## ScrollVerti en el aire: ventana de $20 arriba y $40 de alto alrededor del
+## bias ("addi.w #$20,d0" / "subi.w #$40,d0").
+const CAMERA_Y_AIR_WINDOW_TOP := 32
+const CAMERA_Y_AIR_WINDOW_HEIGHT := 64
+## ScrollVerti: topes por frame. Lento 2 (bias movido, ".doScroll_slow"),
+## medio 6 (suelo con |inertia| < $800), rápido 16 (aire o |inertia| >= $800,
+## ".doScroll_fast").
+const CAMERA_Y_SPEED_SLOW := 2
+const CAMERA_Y_SPEED_MEDIUM := 6
+const CAMERA_Y_SPEED_FAST := 16
+## ScrollVerti: |inertia| >= $800 (8 px/frame, en subpíxeles) usa el tope rápido.
+const CAMERA_Y_FAST_INERTIA := 2048
+## ScrollVerti: rodando se restan 5 px ("subq.w #5,d0"); es la diferencia de
+## alto entre de pie y rodando (igual a ROLL_Y_SHIFT, se deja aparte porque es
+## otra rutina).
+const CAMERA_Y_ROLL_OFFSET := 5
+
+## Sonic_Lookup / Sonic_Duck: frames con arriba/abajo antes de mover el bias
+## ("cmpi.w #$78,(Sonic_Look_delay_counter)").
+const LOOK_DELAY_FRAMES := 120
+## Paso del bias por frame al mirar y al volver (addq/subq #2; ResetScr:
+## "addq.w #4 / subq.w #2" = +2 o -2).
+const LOOK_BIAS_STEP := 2
+## Desplazamiento del bias respecto al de defecto (S2: $C8 - $60 = 104 hacia
+## arriba, 8 - $60 = -88 hacia abajo). Se guarda como desplazamiento para no
+## depender del alto de pantalla.
+const LOOK_UP_MAX_OFFSET := 104
+const LOOK_DOWN_MIN_OFFSET := -88
+
+## Sonic_RecordPos: 64 entradas (índice de byte que avanza de 4 en 4).
+const POS_RECORD_ENTRIES := 64
+## Sonic_UpdateSpindash (rama original, sin fixBugs):
+## Horiz_scroll_delay_val = $2000 - (((inertia - $800) * 2) & $1F00).
+## ScrollHoriz le resta $100 por frame y usa el byte alto como frames atrás.
+const SPINDASH_CAMERA_DELAY_BASE := 0x2000
+const SPINDASH_CAMERA_DELAY_MASK := 0x1F00
+const CAMERA_DELAY_STEP := 0x100
+
 # --- Modo Sonic & Tails (Fase 3b; aún no se usa) ------------------------------
 
 const TAILS_AI_DELAY_FRAMES := 16  # retraso fijo de la IA de Tails (estilo Sonic 3)

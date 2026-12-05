@@ -1,0 +1,167 @@
+class_name Level
+extends Node2D
+## Escena de nivel (A5): mapa de colisión, agua, jugadores y cámara, avanzados
+## en UN tick fijo por frame de física (regla 8).
+##
+## Orden del tick (s2.asm Level_MainLoop, L5120):
+##   1. WaterLevel.update(players)   <- WaterEffects / DynamicWater (L5309)
+##   2. step() de cada jugador, en el orden de players
+##                                    <- RunObjects (Obj01_Control, L36291)
+##   3. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
+##                                       ScrollVerti)
+## Los jugadores agregados con add_player() tienen driven_by_level = true:
+## su _physics_process no hace nada y solo los avanza este tick (sin doble
+## paso). Fuera de un nivel, el jugador se sigue avanzando solo.
+##
+## Sin autoload ni singleton (regla 6c): cada Level es una instancia y puede
+## tener varios jugadores.
+##
+## Encima del mapa (y < 0) y fuera de él el mapa de colisión devuelve celda
+## vacía (LevelCollisionMap.get_cell -> null): el jugador cae libre hasta
+## entrar en el mapa. S2 (Find_Tile, L43434) envuelve la fila cada 2048 px;
+## aquí no (ver entrega A5, sección 7).
+
+const PLAYER_SCENE := preload("res://engine/player/player.tscn")
+
+## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
+const FINAL_FALL_1_START := Vector2i(381, -915)
+
+var collision_map: LevelCollisionMap = null
+## null = el acto no tiene agua.
+var water_level: WaterLevel = null
+var frame_index := -1
+## true solo si load_level() terminó sin errores.
+var loaded := false
+var players: Array[Player] = []
+var camera: PixelCamera = null
+## Punto de inicio (parámetro del nivel; ver add_start_player()).
+var start_position := Vector2i.ZERO
+## Ticks avanzados.
+var tick_count := 0
+## Tamaño de pantalla forzado para la cámara (pruebas headless, donde el
+## nivel puede no estar aún en el árbol). (0, 0) = tamaño del viewport.
+var screen_size_override := Vector2i.ZERO:
+	set(v):
+		screen_size_override = v
+		if camera != null:
+			camera.screen_size_override = v
+			_refresh_limits()
+
+
+func _ready() -> void:
+	_ensure_camera()
+	# Si se cargó antes de entrar al árbol, el tamaño de pantalla ya se puede
+	# leer: rehacer límites de cámara y jugadores.
+	_refresh_limits()
+
+
+func _physics_process(_delta: float) -> void:
+	if loaded:
+		tick()
+
+
+## Carga mapa y agua. Ante cualquier error: push_error, loaded = false, sin
+## mapa ni agua (no se carga un nivel a medias). Devuelve loaded.
+func load_level(collision_path: String, water_path: String, p_frame_index: int, start := Vector2i.ZERO) -> bool:
+	loaded = false
+	collision_map = null
+	water_level = null
+	frame_index = p_frame_index
+	start_position = start
+	var m := LevelCollisionMap.load_json(collision_path)
+	if m == null:
+		push_error("Level.load_level: no cargó el mapa %s" % collision_path)
+		return false
+	var wr := WaterLevel.load_for_level(p_frame_index, water_path)
+	if not wr[0]:
+		push_error("Level.load_level: no cargó el agua del frame %d (%s)" % [p_frame_index, water_path])
+		return false
+	collision_map = m
+	water_level = wr[1]
+	_ensure_camera()
+	loaded = true
+	_refresh_limits()
+	queue_redraw()
+	return true
+
+
+## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
+## lo coloca en (x, y) píxeles. El primero pasa a ser el target de la cámara
+## (que se coloca como LevelSizeLoad). Devuelve null si el nivel no cargó.
+func add_player(input_source: InputSource, x: int, y: int) -> Player:
+	if not loaded:
+		push_error("Level.add_player: el nivel no está cargado")
+		return null
+	var p: Player = PLAYER_SCENE.instantiate()
+	p.input_source = input_source
+	p.collision_map = collision_map
+	p.water_level = water_level
+	p.collision_layer_index = LevelCollisionMap.Layer.A
+	p.driven_by_level = true
+	_apply_bounds(p)
+	p.set_pixel_position(x, y)
+	add_child(p)
+	players.append(p)
+	if camera.target == null or not is_instance_valid(camera.target):
+		camera.set_target(p)
+		camera.reset_to_target()
+	return p
+
+
+## Cambia el agua del nivel (null = sin agua) y la de todos sus jugadores.
+func set_water(w: WaterLevel) -> void:
+	water_level = w
+	for p in players:
+		p.water_level = w
+
+
+## add_player() en el punto de inicio del nivel (start_position).
+func add_start_player(input_source: InputSource) -> Player:
+	return add_player(input_source, start_position.x, start_position.y)
+
+
+## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
+func remove_player(p: Player) -> void:
+	players.erase(p)
+	p.driven_by_level = false
+
+
+## Un tick fijo del nivel (ver orden en la cabecera).
+func tick() -> void:
+	if water_level != null:
+		water_level.update(players)
+	for p in players:
+		p.step()
+	camera.tick()
+	tick_count += 1
+
+
+## Límites del jugador como Sonic_LevelBound (s2.asm L37301):
+## izquierda Camera_Min_X (+16 en el jugador), derecha
+## Camera_Max_X + pantalla (el jugador suma 40 = -24 + $40), abajo
+## Camera_Max_Y + pantalla. Con el mapa más grande que la pantalla da el
+## tamaño del mapa.
+func _apply_bounds(p: Player) -> void:
+	var s := camera.screen_size()
+	p.level_left = camera.min_x
+	p.level_right = camera.max_x + s.x
+	p.level_bottom = camera.max_y + s.y
+
+
+## Límites de cámara desde el mapa y del jugador desde los de la cámara.
+func _refresh_limits() -> void:
+	if not loaded or camera == null:
+		return
+	camera.set_limits_from_map(collision_map.width_px, collision_map.height_px)
+	for p in players:
+		_apply_bounds(p)
+
+
+func _ensure_camera() -> void:
+	if camera != null:
+		return
+	camera = PixelCamera.new()
+	camera.name = "Camera"
+	camera.level_driven = true
+	camera.screen_size_override = screen_size_override
+	add_child(camera)
