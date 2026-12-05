@@ -156,7 +156,7 @@ Coordenadas en píxeles del frame. Lista completa de instancias en `notes` de `p
 | Final Fall 2 | `Backdrop 70` duplicado exacto en (12153, 1219) en la capa 1. | Una sola copia en la capa 1. | Orquestador |
 | Final Fall 1 y 2 | Paletas de objetos de la plantilla en x < 0 y restos fuera del mapa (26 en el acto 1, 39 en el acto 2) que ningún evento crea ni mueve. | El cargador no instancia objetos con posición fuera de [0, ancho) × [0, alto), salvo `player_start` y los objetos que un evento crea en tiempo de ejecución. | Orquestador |
 | Final Fall 2 | Orden de capas invertido respecto al acto 1 (capa 4 GUI, capa 5 composición de objetos). | El cargador resuelve capas por nombre y por `exported`, nunca por índice. | Orquestador |
-| Final Fall 2 | `Monitor_1up 2` en (15087, 1519), fuera del borde derecho: inalcanzable. | Propuesta: no portarlo. Alternativa: moverlo dentro del mapa (cambia cómo se juega). | - [ ] Zuy |
+| Final Fall 2 | `Monitor_1up 2` en (15087, 1519), fuera del borde derecho: inalcanzable. | Se mueve dentro del mapa: al punto alcanzable más cercano, a la misma altura y apoyado en suelo. La posición exacta la propone el bloque que porte los objetos, con imagen de revisión, y Zuy la confirma. | - [x] Zuy (2026-12-04): moverlo |
 | Final Fall 2 | `Master Emerald` en (6154, 2096), bajo el borde inferior, junto a 7 `Active 19` también fuera. | Propuesta: no portarlo (parece decorado de una escena no usada). | - [ ] Zuy |
 | Final Fall 2 | `Boss Cannon L` y `Boss Cannon R` sin eventos en el frame. | Se decide al portar el jefe del acto 2. | Orquestador (pendiente) |
 
