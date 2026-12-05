@@ -1,0 +1,179 @@
+extends RefCounted
+## Bloque A9: badniks de Final Fall (regla común de Badnik y cada tipo).
+##
+## Mapa común (el de test_a7_objetos): 128 x 64 celdas, superficie y = 800.
+## De pie el jugador queda en y = 780. El Motobug (y_radius 12) apoyado en el
+## suelo tiene centro y = 787 (último píxel libre 799 - 12).
+
+const C := preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+
+
+static func _lv(badniks: Array) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m)
+	lv.set_objects([], [], [], [], [], badniks)
+	return lv
+
+
+## Jugador de pie y quieto en (x, 780).
+static func _standing(lv: Level, x: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, 780)
+	p.grounded = true
+	p.ground_angle = 0
+	p.xsp = 0
+	p.ysp = 0
+	p.gsp = 0
+	return p
+
+
+## Jugador en el aire, hecho bola y cayendo a ysp.
+static func _falling_ball(lv: Level, x: int, y: int, ysp: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, y)
+	p.grounded = false
+	p.jumping = true
+	p.rolling = true
+	p.xsp = 0
+	p.ysp = ysp
+	p.gsp = 0
+	return p
+
+
+static func _ticks(lv: Level, n: int) -> void:
+	for i in n:
+		lv.tick()
+
+
+# --- Motobug -----------------------------------------------------------------
+
+## x = 600 + int(cos(D) * 30), D += 2 por tick: tick 1 -> D 2, cos 0.99939 ->
+## 29 -> 629; tick 45 -> D 90 -> 0 -> 600; tick 90 -> D 180 -> -30 -> 570;
+## tick 180 -> D 0 -> 630. Jugador en x = 300: fuera de rango (|dx| >= 270),
+## no se para nunca. y queda en 787 (TileSensor, suelo plano).
+func test_motobug_movimiento() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 787)
+	var lv := _lv([mb])
+	_standing(lv, 300)
+	lv.tick()
+	var t1 := [mb.x, mb.y, mb.facing_left]
+	_ticks(lv, 44)
+	var t45 := [mb.x, mb.facing_left]
+	_ticks(lv, 45)
+	var t90 := [mb.x, mb.y]
+	_ticks(lv, 90)
+	var t180 := [mb.x, mb.facing_left, mb.stopped(), mb.dead]
+	lv.free()
+	if t1 != [629, 787, false]:
+		return "tick 1: %s" % str(t1)
+	if t45 != [600, true]:
+		return "tick 45: %s" % str(t45)
+	if t90 != [570, 787]:
+		return "tick 90: %s" % str(t90)
+	if t180 != [630, false, false, false]:
+		return "tick 180: %s" % str(t180)
+	return true
+
+
+## Jugador más cercano en x = 540 (el otro en 300): |dx| entre 30 y 90 < 100,
+## |dy| = 8 < 60, sin tocarlo (dx de choque mínimo 570 - 21 - 532 = 17 > 16).
+## E llega a 40 en el tick 40 (D = 80 -> int(5.209) = 5 -> x 605) y se para:
+## x no cambia en los 30 ticks siguientes.
+func test_motobug_se_para_con_el_mas_cercano() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var lv := _lv([mb])
+	var far := _standing(lv, 300)
+	var near := _standing(lv, 540)
+	var nearest := mb.nearest_player(lv)
+	_ticks(lv, 39)
+	var t39 := [mb.stopped(), mb.near_count]
+	lv.tick()
+	var t40 := [mb.stopped(), mb.x]
+	_ticks(lv, 30)
+	var t70 := [mb.stopped(), mb.x, near.hurt, far.hurt]
+	lv.free()
+	if nearest != near:
+		return "nearest_player no es el de x = 540"
+	if t39 != [false, 39]:
+		return "tick 39: %s" % str(t39)
+	if t40 != [true, 605]:
+		return "tick 40: %s" % str(t40)
+	if t70 != [true, 605, false, false]:
+		return "tick 70: %s" % str(t70)
+	return true
+
+
+## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Tick 1: el jugador
+## baja a y = 772 (caja 761-783 con y_radius 14), choca (cima del Motobug 776)
+## y como está encima con ysp >= 0, Touch_KillEnemy niega ysp. Cadena 1 ->
+## 100 puntos, señal destroyed.
+func test_motobug_destruido_al_saltar() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var got := []
+	mb.destroyed.connect(func(b: Badnik, pts: int, by: Player) -> void: got.append([b, pts, by]))
+	var lv := _lv([mb])
+	var p := _falling_ball(lv, 600, 770, 0x200)
+	lv.tick()
+	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, false, 100, 1, true, false]:
+		return "tras el choque: %s" % str(r)
+	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
+		return "señal destroyed: %s" % str(got)
+	return true
+
+
+## De pie en x = 625 sin rodar y con 5 anillos: en el tick 1 el Motobug sigue en
+## 600 (TouchResponse va antes de su paso), hay choque (dx = 600 - 21 - 617 =
+## -38 >= -42) y HurtCharacter lo empuja a la derecha (x_vel $200, y_vel
+## -$400). El Motobug no se destruye.
+func test_motobug_dano_de_lado() -> Variant:
+	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var lv := _lv([mb])
+	var p := _standing(lv, 625)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, p.dead, p.xsp, p.ysp, mb.dead, p.score]
+	lv.free()
+	if r[0] != true or r[1] != false or r[2] != 0x200 or r[4] != false or r[5] != 0:
+		return "tras el choque: %s" % str(r)
+	return true
+
+
+## Cadena: tres badniks seguidos en el aire -> 100 + 200 + 500; tocar el
+## suelo la reinicia.
+func test_cadena_de_puntos() -> Variant:
+	var lv := _lv([])
+	var p := _falling_ball(lv, 600, 500, 0x200)
+	for i in 3:
+		var b := Motobug.create(i + 1, "HazardEnemy_Test 2", 600, 520)
+		b.kill_by(p)
+	var air := [p.score, p.chain_bonus]
+	p.ysp = 0x400
+	_ticks(lv, 60)
+	var landed := [p.grounded, p.chain_bonus]
+	lv.free()
+	if air != [800, 3]:
+		return "en el aire: %s" % str(air)
+	if landed != [true, 0]:
+		return "al aterrizar: %s" % str(landed)
+	return true
+
+
+## Carga real del acto 1: los Motobug del mapa van en badniks y son Motobug.
+func test_carga_motobugs_ff1() -> Variant:
+	var res := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	if not res.ok:
+		return "no cargó act1"
+	var n := 0
+	for b: Badnik in res.badniks:
+		if b == null:
+			return "make_badnik devolvió null"
+		if b is Motobug:
+			n += 1
+	if n != 6:
+		return "motobugs: %d" % n
+	return true

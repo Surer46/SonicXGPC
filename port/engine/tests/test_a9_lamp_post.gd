@@ -1,0 +1,107 @@
+extends RefCounted
+## Bloque A9: Lamp Post de Final Fall (#13, #1924-1928).
+##
+## Mapa común: 128 x 64 celdas, superficie y = 800, borde inferior 1024. El
+## poste (media altura 32) apoyado en el suelo tiene centro y = 768 y pie 800.
+
+const C := preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+
+
+static func _lv(lamps: Array) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m)
+	lv.set_objects([], [], [], [], [], [], lamps)
+	return lv
+
+
+static func _standing(lv: Level, x: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, 780)
+	p.grounded = true
+	p.ground_angle = 0
+	p.xsp = 0
+	p.ysp = 0
+	p.gsp = 0
+	return p
+
+
+static func _ticks(lv: Level, n: int) -> void:
+	for i in n:
+		lv.tick()
+
+
+## De pie sobre el poste en (400, 768): dx 0, dy 12 (< $28). Tick 1: guarda
+## x 400, y = pie 800 - 16 = 784, tiempo 0 (tick_count antes del incremento al
+## final de tick) y 10 anillos. Con menos de 25 anillos no hay estrella. Lejos
+## del poste (x 300) no se enciende.
+func test_lamp_post_guarda_checkpoint() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 768)
+	var lit := []
+	var stars := []
+	lp.activated.connect(func(_l: LampPost, q: Player) -> void: lit.append(q))
+	lp.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: stars.append(pos))
+	var lv := _lv([lp])
+	var other := _standing(lv, 300)
+	var p := _standing(lv, 400)
+	p.rings = 10
+	lv.tick()
+	_ticks(lv, 5)
+	var cp: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
+	var r := [lit.size(), stars.size(), lp.is_lit(p), lp.is_lit(other),
+		lv.checkpoints.has(other.get_instance_id())]
+	var data := [] if cp == null else [cp.lamp_id, cp.x, cp.y, cp.time, cp.rings]
+	lv.free()
+	if r != [1, 0, true, false, false]:
+		return "encendido: %s" % str(r)
+	if data != [5, 400, 784, 0, 10]:
+		return "checkpoint: %s" % str(data)
+	return true
+
+
+## #13: con 25 anillos o más la señal bonus_star sale en (400, 800 - 77).
+func test_lamp_post_estrella_bonus() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 768)
+	var stars := []
+	lp.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: stars.append(pos))
+	var lv := _lv([lp])
+	var p := _standing(lv, 400)
+	p.rings = 25
+	lv.tick()
+	lv.free()
+	if stars != [Vector2i(400, 723)]:
+		return "estrella: %s" % str(stars)
+	return true
+
+
+## Muere después de encender el poste (KillCharacter, mismo recorrido que
+## test_a7_dano: reaparece en el tick 154). Reaparece en el checkpoint con 0
+## anillos, no en start_position, y el poste no se vuelve a encender.
+func test_lamp_post_reaparicion() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 768)
+	var lit := []
+	lp.activated.connect(func(_l: LampPost, q: Player) -> void: lit.append(q))
+	var lv := _lv([lp])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 400)
+	p.rings = 10
+	lv.tick()
+	p.rings = 0
+	PlayerHealth.kill(p)
+	_ticks(lv, 153)
+	var before := [p.gone]
+	lv.tick()
+	var after := [p.dead, p.gone, p.pixel_x(), p.rings, lit.size()]
+	_ticks(lv, 10)
+	var settled := [p.grounded, p.pixel_y(), lit.size()]
+	lv.free()
+	if before != [true]:
+		return "antes de reaparecer: %s" % str(before)
+	if after != [false, false, 400, 0, 1]:
+		return "al reaparecer: %s" % str(after)
+	if settled[0] != true or settled[1] != 780 or settled[2] != 1:
+		return "después: %s" % str(settled)
+	return true

@@ -2,6 +2,8 @@ class_name TouchResponse
 extends RefCounted
 ## TouchResponse de Sonic 2 para los objetos con collision_flags (bloque A7):
 ## monitores (Touch_Monitor) y anillos perdidos (clase $40, Touch_ChkValue).
+## A9: badniks (Touch_Enemy, ver Badnik.touch) y sus proyectiles (Touch_Hurt),
+## entre los monitores y los anillos perdidos.
 ## Los anillos del layout van por Touch_Rings (Ring.touch_rings), que S2
 ## llama al principio de TouchResponse.
 ##
@@ -46,7 +48,8 @@ static func hits(box: Rect2i, ox: int, oy: int, hw: int, hh: int) -> bool:
 
 ## TouchResponse del jugador p (después de Touch_Rings). Devuelve el objeto
 ## tocado o null.
-static func run(p: Player, monitors: Array, lost_rings: Array) -> LevelObject:
+static func run(p: Player, monitors: Array, lost_rings: Array, badniks: Array = [],
+		projectiles: Array = [], level: Node = null) -> LevelObject:
 	if p.dead or p.hurt or p.drowning:
 		return null
 	var box := player_box(p)
@@ -56,6 +59,19 @@ static func run(p: Player, monitors: Array, lost_rings: Array) -> LevelObject:
 		if hits(box, m.x, m.y, C.MONITOR_TOUCH_HALF, C.MONITOR_TOUCH_HALF):
 			m.touch(p)
 			return m
+	# A9: Touch_Enemy (badniks) y Touch_Hurt (proyectiles).
+	for b: Badnik in badniks:
+		if not b.touchable():
+			continue
+		if hits(box, b.x, b.y, b.touch_hw, b.touch_hh):
+			b.touch(p, level)
+			return b
+	for s: BadnikProjectile in projectiles:
+		if not s.touchable():
+			continue
+		if hits(box, s.x, s.y, s.half_w, s.half_h):
+			s.touch(p, level)
+			return s
 	for r: LostRing in lost_rings:
 		if not r.active:
 			continue

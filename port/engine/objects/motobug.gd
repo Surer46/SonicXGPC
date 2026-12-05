@@ -1,0 +1,57 @@
+class_name Motobug
+extends Badnik
+## Motobug de Final Fall (HazardEnemy_Test 2, eventos #2169-2188). Bloque A9.
+##
+## Original, cada frame:
+##   - Mientras E < 40: D = (D + 2) mod 360 y x = C + cos(D) * 30 truncado (C =
+##     x del layout): va y viene 30 px a cada lado, una vuelta cada 180 frames.
+##   - Jugador en +-100 x / +-60 y: E += 1. Con E == 40 se para (anim1).
+##   - Parado (E >= 40) y jugador fuera de rango: F += 1; con F >= 60, E = F =
+##     0 y vuelve a moverse. F no se reinicia si el jugador vuelve a entrar.
+## Port: lo mismo con el jugador más cercano, pegado al suelo con TileSensor
+## (el original no mira el suelo; la y del layout queda igual en suelo plano).
+##
+## Diferencias (entrega A9): en el original solo hace daño con el jugador en
+## el suelo (#2170), solo se destruye parado (#2172-2174) y parado hace de
+## bumper (G = -4). Aquí usa la regla común de Badnik en todo estado.
+
+var center_x := 0
+var angle := 0
+var near_count := 0
+var far_count := 0
+
+
+static func create(p_id: int, p_name: String, px: int, py: int) -> Motobug:
+	var m := Motobug.new()
+	m.setup(p_id, p_name, px, py, C.MOTOBUG_TOUCH_HW, C.MOTOBUG_TOUCH_HH)
+	m.center_x = px
+	return m
+
+
+func stopped() -> bool:
+	return near_count >= C.MOTOBUG_STOP_COUNT
+
+
+func _think(level: Node) -> void:
+	if not stopped():
+		angle = (angle + C.MOTOBUG_ANGLE_STEP) % 360
+		var nx := center_x + int(cos(deg_to_rad(angle)) * C.MOTOBUG_AMPLITUDE)
+		if nx != x:
+			facing_left = nx < x
+		x = nx
+		x_sub = x << C.SUBPIXEL_SHIFT
+		stick_to_floor(level, C.MOTOBUG_Y_RADIUS)
+	var p := nearest_player(level)
+	if in_range(p, C.MOTOBUG_RANGE_X, C.MOTOBUG_RANGE_Y):
+		near_count += 1
+	elif stopped():
+		far_count += 1
+		if far_count >= C.MOTOBUG_RESUME_COUNT:
+			near_count = 0
+			far_count = 0
+
+
+func _reset_state() -> void:
+	angle = 0
+	near_count = 0
+	far_count = 0
