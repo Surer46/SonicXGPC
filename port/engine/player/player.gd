@@ -36,8 +36,14 @@ extends Node2D
 ## Camera_Y_pos_bias (camera_bias_offset) con Sonic_Lookup / Sonic_Duck /
 ## Obj01_ResetScr, y Horiz_scroll_delay_val del spindash.
 ##
-## Fuera de alcance: objetos (stick_to_convex, pinball_mode, estar sobre
-## un objeto), balanceo en bordes (Sonic_Balance) y animaciones.
+## Objetos (A6): el jugador no conoce a los objetos; ellos lo empujan desde
+## su step() (SolidObject) o en el tick del nivel (anillos, cambiadores de
+## capa). Lleva el estado que S2 guarda en él: rings (por jugador), on_object
+## (bit 3 de status) y standing_on (interact). Con on_object, Sonic_AnglePos
+## no toca el suelo del mapa: el objeto fija la y (MvSonicOnPtfm).
+##
+## Fuera de alcance: stick_to_convex, pinball_mode, balanceo en bordes
+## (Sonic_Balance) y animaciones.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -86,6 +92,19 @@ var spindash_counter := 0
 ## Se salió por debajo del nivel (Sonic_LevelBound -> KillCharacter). Sin
 ## muerte todavía: solo se marca.
 var fell_out := false
+
+## Anillos recogidos (A6). Por jugador: en S2 Ring_count es de P1 y
+## Ring_count_2P de P2.
+var rings := 0
+## De pie sobre un objeto (bit 3 de status, on_object). Lo ponen y lo quitan
+## los objetos (SolidObject.ride / _release y los resortes al disparar).
+var on_object := false
+## Objeto sobre el que está de pie (interact(a0) de S2). null = ninguno.
+var standing_on: Object = null
+## true = usa los cambiadores de capa del mapa de colisión (_layer_switchers,
+## A3). Un Level con layout lo pone en false: entonces los cambiadores son
+## objetos del layout (LayerSwitcher) y no se aplican dos veces.
+var use_map_switchers := true
 
 ## Límites del nivel en píxeles (Camera_Min_X_pos, ancho y alto del nivel).
 ## -1 = usar el tamaño del mapa de colisión.
@@ -621,6 +640,12 @@ static func _round_quadrant(a: int) -> int:
 ## Primary es el sensor de +radio_x en suelo/techo y el de -radio_x (arriba)
 ## en las paredes, como en el original.
 func _angle_pos() -> void:
+	# "btst #3,status(a0) / beq.s +": de pie sobre un objeto, ángulos a 0 y
+	# sin sensores de suelo (s2.asm, Sonic_AnglePos).
+	if on_object:
+		_angle_slots[SLOT_PRIMARY] = 0
+		_angle_slots[SLOT_SECONDARY] = 0
+		return
 	_angle_slots[SLOT_PRIMARY] = C.SENSOR_ANGLE_INIT
 	_angle_slots[SLOT_SECONDARY] = C.SENSOR_ANGLE_INIT
 	var px := pixel_x()
@@ -1191,7 +1216,7 @@ static func _sbyte(v: int) -> int:
 ##   dentro ahora). Al crear el jugador se considera que estaba fuera de todos.
 ## La capa es estado del jugador, no del mapa (regla 6c).
 func _layer_switchers() -> void:
-	if collision_map == null:
+	if collision_map == null or not use_map_switchers:
 		return
 	var n := collision_map.switcher_count()
 	if _switcher_inside.size() != n:
@@ -1221,6 +1246,30 @@ func _cell(px: int, py: int) -> TileCollision:
 
 func _sync_node_position() -> void:
 	position = Vector2(pixel_x(), pixel_y())
+
+
+# --- API para objetos (A6) ----------------------------------------------------
+
+## Copia la posición de física al nodo. El Level la llama después de los
+## objetos, que pueden mover al jugador tras su step().
+func sync_position() -> void:
+	_sync_node_position()
+
+
+## Fija el píxel x y conserva el subpíxel ("move.w d0,x_pos(a1)" de S2 solo
+## escribe la palabra de píxeles).
+func set_pixel_x_keep_sub(px: int) -> void:
+	x_sub = (px << C.SUBPIXEL_SHIFT) | (x_sub & C.SUBPIXEL_MASK)
+
+
+## Igual que set_pixel_x_keep_sub, para y.
+func set_pixel_y_keep_sub(py: int) -> void:
+	y_sub = (py << C.SUBPIXEL_SHIFT) | (y_sub & C.SUBPIXEL_MASK)
+
+
+## Sonic_ResetOnFloor para objetos (RideObject_SetRide al aterrizar).
+func reset_on_floor() -> void:
+	_reset_on_floor()
 
 
 ## Placeholder visual hasta la Fase 3: rectángulo del tamaño de la caja de colisión.

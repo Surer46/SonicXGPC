@@ -1,0 +1,150 @@
+class_name ObjectLoader
+extends RefCounted
+## Cargador de objetos del layout de un acto (bloque A6).
+##
+## Lee port/assets/<zona>/layout/actN.json (schema_version 1, lo genera el
+## Ejecutor B) y el manifiesto de imágenes de la zona
+## (port/assets/<zona>/images/manifest.json, junto a la carpeta layout/) para
+## anclar cada objeto por su hotspot.
+##
+## - Instancia: ring, layer_switcher y spring de color red o yellow con
+##   dirección conocida (Spring.supports).
+## - Todo lo demás (resortes azules, pushspring, enemigos, monitores, ...) va
+##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
+##   posteriores.
+## - Filtro fuera del mapa: descarta las entradas con (x, y) fuera de
+##   [0, width_px) x [0, height_px) y cuenta los descartes por kind. No se
+##   descartan los start_marker (puntos de inicio; el de Sonic de Final Fall 1
+##   está en y = -931, sobre el mapa, a propósito). Los objetos que crea un
+##   evento no están en "objects" (van en "skipped" con reason
+##   event_create_ref), así que el filtro no los toca.
+## - Todo sale ordenado por id.
+## - Cualquier error (archivo, JSON, schema_version, clave que falta, imagen
+##   que no está en el manifiesto) hace push_error y devuelve ok = false SIN
+##   objetos: todo o nada, nunca un nivel a medias.
+##
+## Posición (convención de A6, ver la entrega): el layout da la posición del
+## hotspot de la imagen de Fusion. El centro del objeto (x_pos / y_pos de S2)
+## es el centro de la imagen: (x - hx + (w + 1) / 2, y - hy + (h + 1) / 2).
+## Con ella la cara superior del resorte vertical (yo - 8 en el mapping de
+## Obj41) coincide con el borde superior de la imagen del original. El
+## cambiador de capa usa su rectángulo de imagen tal cual: (x - hx, y - hy) con
+## el ancho y alto de params.
+
+const SCHEMA_VERSION := 1
+const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
+
+
+class Result:
+	extends RefCounted
+	var ok := false
+	var width_px := 0
+	var height_px := 0
+	var rings: Array = []
+	var switchers: Array = []
+	var springs: Array = []
+	## {id, object, kind, x, y} de lo que no se instancia en A6.
+	var inert: Array = []
+	## kind -> cantidad descartada por estar fuera del mapa.
+	var discarded_by_kind := {}
+	var discarded := 0
+
+
+## Ruta del manifiesto de imágenes que corresponde a un layout.
+static func manifest_path_for(layout_path: String) -> String:
+	return layout_path.get_base_dir().get_base_dir() + "/images/manifest.json"
+
+
+static func load_layout(layout_path: String) -> Result:
+	var empty := Result.new()
+	var data: Variant = _read_json(layout_path)
+	if data == null:
+		return empty
+	if not data is Dictionary:
+		return _fail(empty, "%s: la raíz no es un objeto" % layout_path)
+	var d: Dictionary = data
+	if not d.has("schema_version") or int(d["schema_version"]) != SCHEMA_VERSION:
+		return _fail(empty, "%s: schema_version %s (se espera %d)" % [layout_path, str(d.get("schema_version")), SCHEMA_VERSION])
+	for k in ["width_px", "height_px", "objects"]:
+		if not d.has(k):
+			return _fail(empty, "%s: falta la clave '%s'" % [layout_path, k])
+	if not d["objects"] is Array:
+		return _fail(empty, "%s: 'objects' no es una lista" % layout_path)
+	var mpath := manifest_path_for(layout_path)
+	var mdata: Variant = _read_json(mpath)
+	if mdata == null:
+		return empty
+	if not mdata is Dictionary or not (mdata as Dictionary).has("images"):
+		return _fail(empty, "%s: falta la clave 'images'" % mpath)
+	var images: Dictionary = mdata["images"]
+
+	var res := Result.new()
+	res.width_px = int(d["width_px"])
+	res.height_px = int(d["height_px"])
+	var entries: Array = (d["objects"] as Array).duplicate()
+	for e: Variant in entries:
+		if not e is Dictionary:
+			return _fail(empty, "%s: un objeto no es un diccionario" % layout_path)
+		for k in ["id", "object", "kind", "x", "y", "params"]:
+			if not (e as Dictionary).has(k):
+				return _fail(empty, "%s: al objeto %s le falta '%s'" % [layout_path, str((e as Dictionary).get("id")), k])
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+
+	for e: Dictionary in entries:
+		var id := int(e["id"])
+		var oname := str(e["object"])
+		var kind := str(e["kind"])
+		var x := int(e["x"])
+		var y := int(e["y"])
+		var params: Dictionary = e["params"] if e["params"] is Dictionary else {}
+		if kind != "start_marker" and (x < 0 or x >= res.width_px or y < 0 or y >= res.height_px):
+			res.discarded_by_kind[kind] = int(res.discarded_by_kind.get(kind, 0)) + 1
+			res.discarded += 1
+			continue
+		var instance_it := kind == "ring" or kind == "layer_switcher"
+		if kind == "spring":
+			instance_it = str(params.get("color", "")) in IMPLEMENTED_SPRING_COLORS \
+				and Spring.supports(str(params.get("direction", "")))
+		if not instance_it:
+			res.inert.append({"id": id, "object": oname, "kind": kind, "x": x, "y": y})
+			continue
+		var img_key := str(int(e.get("image", -1)))
+		if not images.has(img_key):
+			return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, img_key, id, mpath])
+		var img: Dictionary = images[img_key]
+		var w := int(img["width"])
+		var h := int(img["height"])
+		var hx := int(img["hotspot"][0])
+		var hy := int(img["hotspot"][1])
+		var cx := x - hx + (w + 1) / 2
+		var cy := y - hy + (h + 1) / 2
+		match kind:
+			"ring":
+				res.rings.append(Ring.create(id, oname, cx, cy))
+			"spring":
+				res.springs.append(Spring.create(id, oname, cx, cy, str(params["color"]), str(params["direction"])))
+			"layer_switcher":
+				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
+					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
+				var to: int = -1 if params["to_layer"] == null else int(params["to_layer"])
+				var r := Rect2i(x - hx, y - hy, int(params["width"]), int(params["height"]))
+				res.switchers.append(LayerSwitcher.create(id, oname, r, to))
+	res.ok = true
+	return res
+
+
+static func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		push_error("ObjectLoader: no existe %s" % path)
+		return null
+	var text := FileAccess.get_file_as_string(path)
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		push_error("ObjectLoader: JSON inválido en %s (línea %d): %s" % [path, json.get_error_line(), json.get_error_message()])
+		return null
+	return json.data
+
+
+static func _fail(empty: Result, msg: String) -> Result:
+	push_error("ObjectLoader: " + msg)
+	return empty

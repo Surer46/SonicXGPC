@@ -11,19 +11,29 @@ extends Node2D
 ##   naranja = solo por arriba (TOP_ONLY);
 ## - la línea del agua (cian);
 ## - el rectángulo de cada jugador (radios de ancho y alto), verde en el
-##   suelo y rojo en el aire, con su centro.
+##   suelo y rojo en el aire, con su centro;
+## - los objetos del layout (A6): anillos activos (amarillo, su caja de toque
+##   de 12x12 alrededor de x-6, y-6), cambiadores de capa (magenta; relleno
+##   si es To0/To1, solo borde si es Switch) y resortes (rojo o amarillo, su
+##   caja sólida 2*d1 x 2*d2).
 ## Sin nodos de física de Godot: solo dibujo.
 
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 const COLLISION := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const FRAME := 9
+const LAYOUT := "res://assets/final_fall/layout/act1.json"
+const C = preload("res://engine/physics_constants.gd")
 
 const COLOR_FULL := Color(0.25, 0.45, 0.95, 0.75)
 const COLOR_TOP_ONLY := Color(1.0, 0.6, 0.1, 0.75)
 const COLOR_WATER := Color(0.2, 0.9, 1.0, 0.9)
 const COLOR_GROUND := Color(0.2, 1.0, 0.3)
 const COLOR_AIR := Color(1.0, 0.25, 0.25)
+const COLOR_RING := Color(1.0, 0.9, 0.1)
+const COLOR_SWITCHER := Color(1.0, 0.2, 1.0, 0.8)
+const COLOR_SPRING_RED := Color(1.0, 0.1, 0.1)
+const COLOR_SPRING_YELLOW := Color(1.0, 0.85, 0.0)
 
 var level: Level = null
 
@@ -34,7 +44,7 @@ func _ready() -> void:
 		return
 	level = LEVEL_SCENE.instantiate()
 	add_child(level)
-	if not level.load_level(COLLISION, WATER, FRAME, Level.FINAL_FALL_1_START):
+	if not level.load_level(COLLISION, WATER, FRAME, Level.FINAL_FALL_1_START, LAYOUT):
 		return
 	level.add_start_player(HumanInput.new())
 	# El dibujo va encima del nivel: este nodo se dibuja antes que sus hijos,
@@ -83,6 +93,23 @@ func _draw_overlay(o: Node2D) -> void:
 	if level.water_level != null:
 		var wy := level.water_level.level_y
 		o.draw_line(Vector2(cam.cam_x, wy), Vector2(cam.cam_x + s.x, wy), COLOR_WATER, 1.0)
+	for sw: LayerSwitcher in level.switchers:
+		o.draw_rect(Rect2(sw.rect), COLOR_SWITCHER, sw.to_layer != -1, 1.0)
+	for r: Ring in level.rings:
+		if r.active:
+			o.draw_rect(Rect2(r.x - C.RING_TOUCH_OFFSET, r.y - C.RING_TOUCH_OFFSET,
+				C.RING_TOUCH_WIDTH, C.RING_TOUCH_WIDTH), COLOR_RING, false, 1.0)
+	for sp: Spring in level.springs:
+		var hw := C.SPRING_V_D1
+		var hh := C.SPRING_V_D2
+		if sp.dir == Spring.Dir.HORIZONTAL:
+			hw = C.SPRING_H_D1
+			hh = C.SPRING_H_D2
+		elif sp.dir == Spring.Dir.DIAGONAL_UP:
+			hw = C.SPRING_D_D1
+			hh = C.SPRING_D_D2
+		var sc := COLOR_SPRING_RED if sp.color == "red" else COLOR_SPRING_YELLOW
+		o.draw_rect(Rect2(sp.x - hw, sp.y - hh, hw * 2, hh * 2), sc, false, 1.0)
 	for p in level.players:
 		var c := COLOR_GROUND if p.grounded else COLOR_AIR
 		var r := Rect2(p.pixel_x() - p.width_radius, p.pixel_y() - p.height_radius,
