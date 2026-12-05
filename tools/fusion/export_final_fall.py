@@ -278,6 +278,118 @@ def render_frame_previews(
     }
 
 
+def render_frame_visual_scaled(
+    mfa: mfa_reader.MFAReader,
+    frame: mfa_reader.FrameData,
+    images_dir: Path | None,
+    scale: int = 8,
+) -> Image.Image:
+    """Render a reduced 1/scale visual preview (backdrops and static actives) without 1:1 allocation."""
+    if scale < 1:
+        raise ValueError(f"scale must be >= 1, got {scale}")
+
+    cw = max(1, (frame.width + scale - 1) // scale)
+    ch = max(1, (frame.height + scale - 1) // scale)
+
+    @functools.lru_cache(maxsize=256)
+    def get_scaled_img(handle: int) -> Image.Image:
+        if images_dir is not None:
+            p = images_dir / f"{handle}.png"
+            if p.exists():
+                with Image.open(p) as im:
+                    rgba = im.convert("RGBA")
+            else:
+                rgba = mfa.decode_image(handle)
+        else:
+            rgba = mfa.decode_image(handle)
+        if scale == 1:
+            return rgba
+        sw = max(1, (rgba.width + scale // 2) // scale)
+        sh = max(1, (rgba.height + scale // 2) // scale)
+        return rgba.resize((sw, sh), Image.Resampling.BOX)
+
+    bg = tuple(frame.background_color[:3])
+    canvas = Image.new("RGB", (cw, ch), bg)
+    draw = ImageDraw.Draw(canvas)
+
+    by_layer: dict[int, list[mfa_reader.InstanceInfo]] = {}
+    for inst in frame.instances:
+        by_layer.setdefault(inst.layer, []).append(inst)
+
+    for layer_idx in sorted(by_layer.keys()):
+        for inst in by_layer[layer_idx]:
+            obj = frame.objects.get(inst.handle)
+            if obj is None:
+                continue
+
+            if obj.type_id == 0:  # Quick Backdrop
+                raw_w = int(obj.extra.get("width", 0))
+                raw_h = int(obj.extra.get("height", 0))
+                qx, qy = inst.x, inst.y
+                if raw_w < 0:
+                    qx += raw_w
+                    raw_w = -raw_w
+                if raw_h < 0:
+                    qy += raw_h
+                    raw_h = -raw_h
+                if raw_w <= 0 or raw_h <= 0:
+                    continue
+                rx0 = max(0, qx // scale)
+                ry0 = max(0, qy // scale)
+                rx1 = min(cw, (qx + raw_w + scale - 1) // scale)
+                ry1 = min(ch, (qy + raw_h + scale - 1) // scale)
+                if rx0 >= rx1 or ry0 >= ry1:
+                    continue
+                fill_type = obj.extra.get("fill_type", 0)
+                if fill_type == 3 and obj.images:
+                    tile = get_scaled_img(obj.images[0])
+                    tw, th = tile.size
+                    if tw > 0 and th > 0:
+                        for ty in range(qy // scale, (qy + raw_h + scale - 1) // scale, th):
+                            if ty >= ry1 or ty + th <= ry0:
+                                continue
+                            for tx in range(qx // scale, (qx + raw_w + scale - 1) // scale, tw):
+                                if tx >= rx1 or tx + tw <= rx0:
+                                    continue
+                                cx0, cy0 = max(rx0, tx), max(ry0, ty)
+                                cx1, cy1 = min(rx1, tx + tw), min(ry1, ty + th)
+                                sub = tile.crop((cx0 - tx, cy0 - ty, cx1 - tx, cy1 - ty))
+                                canvas.paste(sub, (cx0, cy0), sub)
+                elif fill_type in (1, 2):
+                    c1 = obj.extra.get("color1", [128, 128, 128, 255])
+                    draw.rectangle([rx0, ry0, rx1 - 1, ry1 - 1], fill=(c1[0], c1[1], c1[2]))
+
+            elif obj.type_id == 1:  # Backdrop
+                if not obj.images:
+                    continue
+                ie = mfa.images.get(obj.images[0])
+                if ie is None:
+                    continue
+                if inst.x >= frame.width or inst.y >= frame.height or inst.x + ie.width <= 0 or inst.y + ie.height <= 0:
+                    continue
+                sprite = get_scaled_img(obj.images[0])
+                _paste_clipped(canvas, sprite, inst.x // scale, inst.y // scale)
+
+            elif obj.type_id == 2:  # Active (static preview: first animation frame)
+                if not obj.images:
+                    continue
+                # Skip invisible runtime-only controller/sensor actives if offscreen
+                ih = obj.images[0]
+                ie = mfa.images.get(ih)
+                if ie is None:
+                    continue
+                dx = inst.x - ie.hotspot_x
+                dy = inst.y - ie.hotspot_y
+                if dx >= frame.width or dy >= frame.height or dx + ie.width <= 0 or dy + ie.height <= 0:
+                    continue
+                # Skip hidden-at-start actives (object_flags bit 3 == 0x08 is NOT visible? Wait: keep same as B2!)
+                sprite = get_scaled_img(ih)
+                _paste_clipped(canvas, sprite, dx // scale, dy // scale)
+
+    get_scaled_img.cache_clear()
+    return canvas
+
+
 def export_final_fall_assets(
     mfa: mfa_reader.MFAReader,
     frames: list[mfa_reader.FrameData],

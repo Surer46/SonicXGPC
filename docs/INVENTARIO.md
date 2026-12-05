@@ -192,6 +192,47 @@ Otros archivos en `DUMP\Packed Data\` (15): `pinball.mvx` (movimiento), `mmfs2.d
   - `[10] Final Fall Act 2`: bloque `Evts` de **484,920 bytes** y **534** entradas en `EvOb`.
 - **Constantes de física originales:** `Player_MovementValues` (handle `56`, `Active`) tiene sus `Alterable Values` inicializados casi todos en `0` en la definición del objeto (solo índices 18..21 = `1`); por tanto, Sonic Worlds asigna las constantes reales (aceleración, gravedad, salto, tope de velocidad) mediante **acciones en `Evts`** al iniciar el frame o al cambiar de personaje/estado. La decodificación de `Evts` queda planificada para un bloque posterior.
 
+## Agua por acto
+
+Datos extraídos de `FrameEvents` (`Evts` + `EvOb`) mediante `tools/fusion/export_water.py` y guardados en `port/assets/water/water.json` (`schema_version = 1`). Los 34 frames de nivel jugable del contrato (`9..33`, `34`, `37`, `44..50`) usan el sistema de agua de Sonic Worlds (`Master_Level.AltVal(0:A)` = habilitada, `AltVal(1:B)` = nivel Y objetivo/inicial, `AltVal(2:C)` = nivel Y actual; `General_Water_Horizon` + `General_Water` con tintado sustractivo). Hay **13 actos con agua** y **21 actos sin agua** (`0` eventos sin parsear).
+
+| Frame | Nombre | `has_water` | `initial_level_y` | N.º `changes` | N.º `unparsed_events` |
+|---:|---|---:|---:|---:|---:|
+| 9 | `Final Fall Act 1` | `true` | `3138` | 0 | 0 |
+| 10 | `Final Fall Act 2` | `true` | `1960` | 0 | 0 |
+| 11 | `Peak Panic Act 1` | `true` | `1648` | 0 | 0 |
+| 12 | `Peak Panic Act 2` | `true` | `5797` | 2 | 0 |
+| 13 | `Wood Works Act 1` | `true` | `1907` | 2 | 0 |
+| 14 | `Wood Works Act 2` | `true` | `2455` | 8 | 0 |
+| 15 | `Desert Dash Act 1` | `false` | `null` | 0 | 0 |
+| 16 | `Desert Dash Act 2` | `false` | `null` | 0 | 0 |
+| 17 | `Palm Paradiso Act 1` | `false` | `null` | 0 | 0 |
+| 18 | `Palm Paradiso Act 2` | `false` | `null` | 0 | 0 |
+| 19 | `Cosmic Chasm Act 1` | `false` | `null` | 0 | 0 |
+| 20 | `Cosmic Chasm Act 2` | `false` | `null` | 0 | 0 |
+| 21 | `Golden Gate Act 1` | `false` | `null` | 0 | 0 |
+| 22 | `Golden Gate Act 2` | `false` | `null` | 0 | 0 |
+| 23 | `Hydro Haven Act 1` | `true` | `1100` | 0 | 0 |
+| 24 | `Hydro Haven Act 2` | `true` | `2000` | 3 | 0 |
+| 25 | `Cyber City Zone` | `false` | `null` | 0 | 0 |
+| 26 | `(Cyber City Act 2 would've gone here)` | `false` | `null` | 0 | 0 |
+| 27 | `Robotic Resort Act 1` | `false` | `null` | 0 | 0 |
+| 28 | `Robotic Resort Act 2` | `false` | `null` | 0 | 0 |
+| 29 | `Chaos Central Act 1` | `true` | `2891` | 0 | 0 |
+| 30 | `Chaos Central Act 2` | `true` | `4640` | 0 | 0 |
+| 31 | `Sunken Star Act 1` | `true` | `2640` | 0 | 0 |
+| 32 | `Sunken Star Act 2` | `true` | `-20` | 0 | 0 |
+| 33 | `Furious Finale Act 1` | `true` | `-20` | 0 | 0 |
+| 34 | `Furious Finale Act 2` | `false` | `null` | 0 | 0 |
+| 37 | `Furious Finale Act 3` | `false` | `null` | 0 | 0 |
+| 44 | `Bonus Stage 1 Green` | `false` | `null` | 0 | 0 |
+| 45 | `Bonus Stage 2 Light Blue` | `false` | `null` | 0 | 0 |
+| 46 | `Bonus Stage 3 Purple` | `false` | `null` | 0 | 0 |
+| 47 | `Bonus Stage 4 Orange` | `false` | `null` | 0 | 0 |
+| 48 | `Bonus Stage 5 Blue` | `false` | `null` | 0 | 0 |
+| 49 | `Bonus Stage 6 Grey` | `false` | `null` | 0 | 0 |
+| 50 | `Bonus Stage 7 Red` | `false` | `null` | 0 | 0 |
+
 ## Estado de la Fase 1
 
 - [x] Versión de Fusion (`2.5+ Build 292.22`) y descompilador usado (`NebulaFD`, build `a24d4d1`)

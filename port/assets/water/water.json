@@ -1,0 +1,579 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "frames": [
+    {
+      "frame_index": 9,
+      "frame_name": "Final Fall Act 1",
+      "has_water": true,
+      "initial_level_y": 3138,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 10,
+      "frame_name": "Final Fall Act 2",
+      "has_water": true,
+      "initial_level_y": 1960,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 11,
+      "frame_name": "Peak Panic Act 1",
+      "has_water": true,
+      "initial_level_y": 1648,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 12,
+      "frame_name": "Peak Panic Act 2",
+      "has_water": true,
+      "initial_level_y": 5797,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [
+        {
+          "trigger": {
+            "kind": "player_x_le",
+            "value": 14599,
+            "detail": ""
+          },
+          "target_y": 7000,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": 9,
+            "event": 277
+          }
+        },
+        {
+          "trigger": {
+            "kind": "player_x_ge",
+            "value": 14601,
+            "detail": ""
+          },
+          "target_y": 5285,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": 9,
+            "event": 278
+          }
+        }
+      ],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6). Horizontal split: E#4 sets 5797 unconditionally each tick, immediately overridden by G9: Player.X < 14600 -> 7000 (below frame H=6000, dry snowboard slope; Sonic starts at x=13) and Player.X > 14600 -> 5285 (flooded ice cavern; Knuckles starts at x=14878)."
+    },
+    {
+      "frame_index": 13,
+      "frame_name": "Wood Works Act 1",
+      "has_water": true,
+      "initial_level_y": 1907,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [
+        {
+          "trigger": {
+            "kind": "player_x_ge",
+            "value": 7409,
+            "detail": ""
+          },
+          "target_y": 2142,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": null,
+            "event": 4
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Player overlaps waterrise at (6078, 1775) [E#1604 G177 sets flag 1]"
+          },
+          "target_y": 1200,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": null,
+            "event": 5
+          }
+        }
+      ],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 14,
+      "frame_name": "Wood Works Act 2",
+      "has_water": true,
+      "initial_level_y": 2455,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [
+        {
+          "trigger": {
+            "kind": "player_x_ge",
+            "value": 11450,
+            "detail": ""
+          },
+          "target_y": 2455,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": null,
+            "event": 4
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": 11468,
+            "detail": "waterlower.x < Player.x - 50 (waterlower at x=11417, Player.x >= 11468) [E#1780 G184] (instance offscreen at (11417, -117)) while Player.x < 10800 and boss Active 64 flag 0 OFF"
+          },
+          "target_y": 2455,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": null,
+            "event": 5
+          }
+        },
+        {
+          "trigger": {
+            "kind": "player_x_ge",
+            "value": 10255,
+            "detail": ""
+          },
+          "target_y": 739,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": null,
+            "event": 7
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Group 231 activated (E#2322 G230)"
+          },
+          "target_y": 1920,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": 231,
+            "event": 2325
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Active 64(code=-27)[AltVal(14:O), > 0] & Active 64(code=-27)[AltVal(18:S), < 1400] & Active 64(code=-27)[AltVal(18:S), > 120] & Active 64(code=-27)[AltVal(1:B), < Storyboard.expr_2 + 155]"
+          },
+          "target_y": 1700,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": 232,
+            "event": 2335
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Active 64(code=-27)[AltVal(14:O), == 0]"
+          },
+          "target_y": 1876,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": 232,
+            "event": 2336
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Active 64(code=-27)[AltVal(14:O), > 0] & Active 64(code=-27)[AltVal(18:S), > 1400]"
+          },
+          "target_y": 1876,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": 232,
+            "event": 2337
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Active 64(code=-27)[AltVal(14:O), > 0] & Active 64(code=-27)[AltVal(18:S), < 120]"
+          },
+          "target_y": 1876,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": 232,
+            "event": 2338
+          }
+        }
+      ],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 15,
+      "frame_name": "Desert Dash Act 1",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 16,
+      "frame_name": "Desert Dash Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 17,
+      "frame_name": "Palm Paradiso Act 1",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 18,
+      "frame_name": "Palm Paradiso Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 19,
+      "frame_name": "Cosmic Chasm Act 1",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 20,
+      "frame_name": "Cosmic Chasm Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 21,
+      "frame_name": "Golden Gate Act 1",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 22,
+      "frame_name": "Golden Gate Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 23,
+      "frame_name": "Hydro Haven Act 1",
+      "has_water": true,
+      "initial_level_y": 1100,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 24,
+      "frame_name": "Hydro Haven Act 2",
+      "has_water": true,
+      "initial_level_y": 2000,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Player overlaps switch 2 at (9216, 2508) [E#15 G1 sets flag 1]"
+          },
+          "target_y": 1573,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": 1,
+            "event": 19
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "switch 3 flag 2 ON at (9061, -53) [E#29 G1] (instance offscreen at (9061, -53))"
+          },
+          "target_y": 650,
+          "speed_px_per_frame": 1.0,
+          "event_ref": {
+            "group": 1,
+            "event": 31
+          }
+        },
+        {
+          "trigger": {
+            "kind": "other",
+            "value": null,
+            "detail": "Group 242 activated (E#2510 G241)"
+          },
+          "target_y": 2568,
+          "speed_px_per_frame": null,
+          "event_ref": {
+            "group": 242,
+            "event": 2523
+          }
+        }
+      ],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 25,
+      "frame_name": "Cyber City Zone",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 26,
+      "frame_name": "(Cyber City Act 2 would've gone here)",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 27,
+      "frame_name": "Robotic Resort Act 1",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 28,
+      "frame_name": "Robotic Resort Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 29,
+      "frame_name": "Chaos Central Act 1",
+      "has_water": true,
+      "initial_level_y": 2891,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6). General_Water uses green-subtractive tint (32,232,24 -> purple/magenta chemical liquid) with standard underwater physics and drowning timer."
+    },
+    {
+      "frame_index": 30,
+      "frame_name": "Chaos Central Act 2",
+      "has_water": true,
+      "initial_level_y": 4640,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6). General_Water uses green-subtractive tint (32,232,24 -> purple/magenta chemical liquid) with standard underwater physics and drowning timer."
+    },
+    {
+      "frame_index": 31,
+      "frame_name": "Sunken Star Act 1",
+      "has_water": true,
+      "initial_level_y": 2640,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6)."
+    },
+    {
+      "frame_index": 32,
+      "frame_name": "Sunken Star Act 2",
+      "has_water": true,
+      "initial_level_y": -20,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6). Entire act starts underwater (initial_level_y < 0, horizon above frame top)."
+    },
+    {
+      "frame_index": 33,
+      "frame_name": "Furious Finale Act 1",
+      "has_water": true,
+      "initial_level_y": -20,
+      "surface_object": "General_Water_Horizon",
+      "level_source": "event_set",
+      "changes": [],
+      "unparsed_events": [],
+      "notes": "Master_Level.AltVal(1:B) sets both underwater physics threshold (Player.Y >= level) and General_Water top edge (hotspot_y=0); General_Water_Horizon (12px tall, hotspot_y=6) is centered at level Y (visible top edge at Y-6). Entire act starts underwater (initial_level_y < 0, horizon above frame top)."
+    },
+    {
+      "frame_index": 34,
+      "frame_name": "Furious Finale Act 2",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 37,
+      "frame_name": "Furious Finale Act 3",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 44,
+      "frame_name": "Bonus Stage 1 Green",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 45,
+      "frame_name": "Bonus Stage 2 Light Blue",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 46,
+      "frame_name": "Bonus Stage 3 Purple",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 47,
+      "frame_name": "Bonus Stage 4 Orange",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 48,
+      "frame_name": "Bonus Stage 5 Blue",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 49,
+      "frame_name": "Bonus Stage 6 Grey",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    },
+    {
+      "frame_index": 50,
+      "frame_name": "Bonus Stage 7 Red",
+      "has_water": false,
+      "initial_level_y": null,
+      "surface_object": null,
+      "level_source": null,
+      "changes": [],
+      "unparsed_events": [],
+      "notes": ""
+    }
+  ]
+}
