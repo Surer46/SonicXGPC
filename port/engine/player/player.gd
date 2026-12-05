@@ -144,6 +144,8 @@ var last_input := InputState.new()
 var frame_count := 0
 
 var _angle_slots := PackedInt32Array([C.SENSOR_ANGLE_INIT, C.SENSOR_ANGLE_INIT])
+## Salida de ángulo de TileSensor (un elemento; se copia a/desde la ranura).
+var _angle_out := [0]
 ## Por cambiador de capa: 1 si el centro estaba dentro el frame anterior.
 var _switcher_inside := PackedByteArray()
 ## Estado del objeto Obj0A de la cuenta de aire (por jugador). En S2 el
@@ -1157,51 +1159,16 @@ func _sense_left_wall(sx: int, sy: int, slot: int, top: bool) -> int:
 	return _find_floor(false, sx ^ C.TILE_MASK, sy, -C.TILE_SIZE, true, slot, top)
 
 
-## FindFloor / FindWall (son la misma rutina sobre alturas o anchos).
-## vertical: alturas (suelo/techo) o anchos (paredes). along: coordenada en el
-## eje de búsqueda; across: la otra. dir: +16 o -16. Devuelve la distancia en
-## píxeles (0 = en el último píxel libre; negativa = dentro del sólido) y deja
-## el ángulo de la última celda no vacía en la ranura slot.
+## FindFloor / FindWall: la rutina vive en TileSensor (A7, compartida con los
+## objetos); aquí solo se pasa la capa del jugador y la ranura de ángulo.
+## Devuelve la distancia en píxeles (0 = en el último píxel libre; negativa =
+## dentro del sólido) y deja el ángulo de la última celda no vacía en la
+## ranura slot.
 func _find_floor(vertical: bool, along: int, across: int, dir: int, flip: bool, slot: int, top: bool) -> int:
-	var h := _tile_h(vertical, along, across, flip, slot, top)
-	var c := along & C.TILE_MASK
-	if h == 0:
-		return _find_floor2(vertical, along + dir, across, flip, slot, top) + C.TILE_SIZE
-	if h == C.TILE_SIZE:
-		return _find_floor2(vertical, along - dir, across, flip, slot, top) - C.TILE_SIZE
-	if h > 0:
-		return C.TILE_MASK - (h + c)
-	if c + h >= 0:
-		return _find_floor2(vertical, along + dir, across, flip, slot, top) + C.TILE_SIZE
-	return _find_floor2(vertical, along - dir, across, flip, slot, top) - C.TILE_SIZE
-
-
-## FindFloor2 / FindWall2: la celda vecina, sin seguir buscando.
-func _find_floor2(vertical: bool, along: int, across: int, flip: bool, slot: int, top: bool) -> int:
-	var h := _tile_h(vertical, along, across, flip, slot, top)
-	var c := along & C.TILE_MASK
-	if h == 0:
-		return C.TILE_MASK - c
-	if h > 0:
-		return C.TILE_MASK - (h + c)
-	if c + h >= 0:
-		return C.TILE_MASK - c
-	return -c - 1
-
-
-## Altura (o ancho) con signo de la celda en el punto; 0 si no hay celda o si
-## no es sólida para este sensor (TOP_ONLY con lrb). Si cuenta, su ángulo se
-## escribe en la ranura aunque la altura sea 0.
-func _tile_h(vertical: bool, along: int, across: int, flip: bool, slot: int, top: bool) -> int:
-	var cell := _cell(across, along) if vertical else _cell(along, across)
-	if cell == null:
-		return 0
-	if not top and not cell.is_solid_all_sides():
-		return 0
-	_angle_slots[slot] = cell.angle
-	var idx := across & C.TILE_MASK
-	var h := cell.height_at(idx) if vertical else cell.width_at(idx)
-	return -h if flip else h
+	_angle_out[0] = _angle_slots[slot]
+	var d := TileSensor.find_floor(collision_map, collision_layer_index, vertical, along, across, dir, flip, top, _angle_out)
+	_angle_slots[slot] = _angle_out[0]
+	return d
 
 
 ## Byte con signo (comparaciones cmp.b del original).
@@ -1236,12 +1203,6 @@ func _layer_switchers() -> void:
 			elif _switcher_inside[i] == 0:
 				collision_layer_index = LevelCollisionMap.Layer.B if collision_layer_index == LevelCollisionMap.Layer.A else LevelCollisionMap.Layer.A
 		_switcher_inside[i] = 1 if inside else 0
-
-
-func _cell(px: int, py: int) -> TileCollision:
-	if collision_map == null:
-		return null
-	return collision_map.get_cell_at(collision_layer_index, px, py)
 
 
 func _sync_node_position() -> void:
