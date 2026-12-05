@@ -189,3 +189,32 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 | #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | Se revisa en A7 con los escudos. | Orquestador (pendiente A7) |
 | `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [x] Zuy (2026-12-04): se porta fiel al original (eventos #12750 en adelante). En Final Fall solo está la copia de la paleta, fuera del mapa; se porta cuando una zona lo use dentro del mapa. |
 | Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
+
+## Historia: esmeraldas y formas (2026-12-05)
+
+Lo que hace el original:
+- `The Doomsday` (frame 7, handle 49) es el prólogo jugable: se entra desde Partida nueva (Data Select, eventos #191 y #193) y desde Level Select (#93). Sonic, en forma Super, vuela contra el Egg Mask, igual que el final de S3K. Después pasa a `Death Egg Fall` (handle 9), donde Metal se lleva la Master Emerald (#78–#82).
+- Las fases especiales (frame 6) usan las Super Emeralds grandes como si fueran esmeraldas normales.
+  - Al tocar `emeraldfinish` (#469) se crea una Super Emerald grande (`Active 10`) y se suma 1 a `GlobalVal(7)`.
+  - En los resultados (#515–#522), las piedras recuperan el color por cantidad de esmeraldas, no por fase.
+  - Con 7 esmeraldas se obtiene la forma Super.
+  - El menú (frame 5, `Emerald`) también muestra la Super Emerald grande.
+  - Los datos `bscom1`–`bscom7` (#4) se leen pero ningún evento los usa.
+- Color: la tercera Super Emerald es rosa (`3pink`), pero la Chaos Emerald equivalente es morada (las de Metal en `Active 19` y las del frame 51).
+
+Defecto: según el canon, las Super Emeralds quedan de piedra y no se recolectan como Chaos Emeralds.
+
+Historia que sigue el port (Zuy):
+1. XG continúa el final de S3K con las 14 fases especiales. Por eso Sonic usa la forma **Hyper** solo en `The Doomsday`, la única vez canónica. Esto explica que la Master Emerald brille y parpadee en la introducción, como en el final Hyper de S3K (en el final de Sonic 3 solo no brilla).
+2. En `Death Egg Fall` Sonic y Tails se confían y Metal se lleva la Master Emerald. Las Super Emeralds se quedan de piedra para siempre.
+3. Cada fase especial extrae la Chaos Emerald chica de su Super Emerald de piedra. Así se explica de dónde salen las esmeraldas chicas, algo que el canon nunca aclara.
+4. Con las 7 Chaos Emeralds se obtiene la forma Super en el resto del juego. No hay forma Hyper fuera de `The Doomsday`.
+
+| Tema | Corrección en el port | Decide |
+|---|---|---|
+| Forma de `The Doomsday` | Hyper Sonic: los sprites de Super Sonic con la paleta parpadeando y las estelas de S3K, sin dibujar sprites nuevos. Los detalles se proponen en el bloque de cinemáticas y prólogo. | - [x] Zuy (2026-12-05) |
+| Super Emeralds en el menú (frame 5) | Siempre de piedra. Al ganar la fase N, la Chaos Emerald N aparece sobre su pedestal. La relación entre fase y esmeralda sale de `bscom1`–`bscom7`. | - [x] Zuy (2026-12-05) |
+| Final de la fase especial (#469, `Active 10`) | Sale la Chaos Emerald mediana (las del frame 51, con su brillo), no la Super Emerald grande. | - [x] Zuy (2026-12-05) |
+| Resultados (#515–#522) | No se porta la recuperación de color de las piedras. Las Chaos Emeralds se cuentan por fase. | - [x] Zuy (2026-12-05) |
+| Chaos Emeralds que aún no tienes | Propuesta: silueta oscura hecha con la imagen 95 del frame 51. Alternativa: gris apagado. | - [ ] Zuy |
+| Color de la tercera esmeralda | Morado en todo el juego, como las de Metal. | - [x] Orquestador |
