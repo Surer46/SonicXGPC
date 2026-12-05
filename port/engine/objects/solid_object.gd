@@ -19,8 +19,8 @@ extends RefCounted
 ## mueven la palabra de píxeles y CONSERVAN el subpíxel.
 ##
 ## Diferencias con S2 (anotadas en la entrega A6):
-## - KillCharacter (aplastado entre objeto y suelo) no existe todavía: se
-##   devuelve BOTTOM sin matar (Fase 3).
+## - Aplastado entre objeto y suelo (SolidObject_Squash): KillCharacter desde
+##   A7 (PlayerHealth.kill).
 ## - Debug_placement_mode no existe.
 ## - Las animaciones del jugador (Walk al dejar de empujar) no existen.
 
@@ -196,7 +196,8 @@ static func _top_bottom(obj: LevelObject, p: Player, d0: int, dist_y: int, dy: i
 				return BOTTOM
 			if absi(d0) < C.SOLID_SQUASH_LIMIT:
 				return _left_right(obj, p, d0, dist_y)
-			return BOTTOM    # KillCharacter: Fase 3.
+			PlayerHealth.kill(p)
+			return BOTTOM
 		if p.ysp > 0:
 			return BOTTOM
 		p.y_sub -= dy << C.SUBPIXEL_SHIFT

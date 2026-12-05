@@ -299,7 +299,7 @@ const PLAYER_TOUCH_DUCK_HALF := 10
 const RING_TOUCH_OFFSET := 6
 const RING_TOUCH_WIDTH := 12
 ## Touch_Rings: "cmpi.b #$5A,invulnerable_time(a0) / bhs.w Touch_Rings_Done".
-## invulnerable_time todavía no existe (daño: Fase 3).
+## invulnerable_time lo pone HurtCharacter (A7, player_health.gd).
 const RING_INVULNERABLE_LIMIT := 0x5A
 
 ## SolidObject_cont (L35204): "addq.w #4,d3" (margen vertical de la caja).
@@ -381,3 +381,132 @@ const SPRING_ANIM_D_FIRE := 5
 ## hotspot (14, 14), constante (no cambia al rodar).
 const FUSION_PLAYER_BOX_HALF := 14
 const FUSION_PLAYER_BOX_SIZE := 28
+
+# --- Daño, muerte y vidas (A7; s2.asm HurtCharacter, KillCharacter, Obj01) ----
+#
+# Sin acceso a s2.asm en la sesión de A7: las rutinas se citan por nombre y los
+# valores se cruzaron a mano (ver entrega A7, sección de citas).
+
+## HurtCharacter: "move.w #-$400,y_vel / move.w #-$200,x_vel"; bajo el agua
+## "move.w #-$200,y_vel / move.w #-$100,x_vel". x_vel se niega si el jugador
+## no está a la izquierda del objeto ("cmp.w x_pos(a2),d0 / blo").
+const HURT_Y_VEL := -0x400
+const HURT_X_VEL := 0x200
+const UW_HURT_Y_VEL := -0x200
+const UW_HURT_X_VEL := 0x100
+## Obj01_Hurt: "addi.w #$30,y_vel" y bajo el agua "subi.w #$20,y_vel" (neto $10).
+const HURT_GRAVITY := 0x30
+const UW_HURT_GRAVITY := 0x10
+## HurtCharacter y Obj01_HurtStop: "move.b #$78,invulnerable_time".
+const INVULNERABLE_TIME := 0x78
+## KillCharacter: "move.w #-$700,y_vel / move.w #0,x_vel / move.w #0,inertia".
+const DEATH_Y_VEL := -0x700
+## ObjectMoveAndFall (Obj01_Dead): "addi.w #$38,y_vel".
+const DEATH_GRAVITY := 0x38
+## CheckGameOver: muerto y con y > Camera_Max_Y_pos + $100 pasa a la rutina 8.
+## Aquí relativo a level_bottom (= Camera_Max_Y_pos + $E0 con 224 de alto,
+## ver LEVEL_BOUND_BOTTOM_MARGIN): $100 - $E0 = $20 px.
+const DEATH_GONE_MARGIN := 0x100 - 0xE0
+## CheckGameOver: "move.w #60,restart_countdown"; Obj01_Gone lo descuenta y
+## al llegar a 0 reinicia el nivel (aquí: el jugador reaparece en el inicio).
+const RESTART_COUNTDOWN := 60
+## Life_count inicial de S2.
+const LIVES_START := 3
+
+# --- Anillos perdidos (Obj37; s2.asm HurtCharacter -> Obj37) -------------------
+
+## Obj37_Init: "cmpi.w #32,d5 / blo" (como mucho 32 anillos).
+const LOST_RINGS_MAX := 32
+## SpillRingData: velocidades (x_vel, y_vel) de cada anillo, en orden. Los
+## 16 primeros son el círculo grande, los 16 siguientes el pequeño (la mitad).
+## Se generan en S1 con CalcSine en pasos de $10 de ángulo y velocidad $400
+## (y $200 tras 16 anillos); S2 los guarda ya calculados.
+const LOST_RING_VELS := [
+	[-0xC4, -0x3EC], [0xC4, -0x3EC], [-0x238, -0x350], [0x238, -0x350],
+	[-0x350, -0x238], [0x350, -0x238], [-0x3EC, -0xC4], [0x3EC, -0xC4],
+	[-0x3EC, 0xC4], [0x3EC, 0xC4], [-0x350, 0x238], [0x350, 0x238],
+	[-0x238, 0x350], [0x238, 0x350], [-0xC4, 0x3EC], [0xC4, 0x3EC],
+	[-0x62, -0x1F6], [0x62, -0x1F6], [-0x11C, -0x1A8], [0x11C, -0x1A8],
+	[-0x1A8, -0x11C], [0x1A8, -0x11C], [-0x1F6, -0x62], [0x1F6, -0x62],
+	[-0x1F6, 0x62], [0x1F6, 0x62], [-0x1A8, 0x11C], [0x1A8, 0x11C],
+	[-0x11C, 0x1A8], [0x11C, 0x1A8], [-0x62, 0x1F6], [0x62, 0x1F6],
+]
+## Obj37_Main: "addi.w #$18,y_vel".
+const LOST_RING_GRAVITY := 0x18
+## Obj37_Main: busca suelo solo si "(Vint_runcount + d7) & 7 == 0". d7 es el
+## contador de ExecuteObjects; aquí se usa el índice del anillo (aproximación).
+const LOST_RING_FLOOR_MASK := 7
+## y_radius de Obj37 (RingCheckFloorDist mira y + 8).
+const LOST_RING_Y_RADIUS := 8
+## Rebote: "asr.w #2,d0 / sub.w d0,y_vel / neg.w y_vel" (pierde 1/4).
+const LOST_RING_BOUNCE_SHIFT := 2
+## Ring_spill_anim_counter: "move.b #-1" al soltar; ChangeRingFrame le resta 1
+## por frame después de los objetos; con 0 los anillos se borran.
+const LOST_RING_LIFE := 0xFF
+## collision_flags $47 = Touch_Sizes 7: medio ancho y medio alto 6.
+const LOST_RING_TOUCH_HALF := 6
+## Obj37_ChkDel: se borran con y > Camera_Max_Y_pos + $E0 (= level_bottom).
+const LOST_RING_BOTTOM_MARGIN := 0
+
+# --- TouchResponse (s2.asm TouchResponse / Touch_Monitor) ---------------------
+
+## Touch_ChkValue: los objetos de clase $40 (anillos perdidos) no se recogen
+## con invulnerable_time >= 90 ("cmpi.w #90,invulnerable_time / bhs").
+const TOUCH_INVULNERABLE_LIMIT := 90
+## Touch_Monitor: rompe desde abajo solo si y_jugador - $10 >= y_monitor.
+const MONITOR_BELOW_MARGIN := 0x10
+## Touch_Monitor: "move.w #-$180,y_vel(a1)" (el monitor salta y cae).
+const MONITOR_BUMP_Y_VEL := -0x180
+
+# --- Monitores (Obj26 / Obj2E) -------------------------------------------------
+
+## collision_flags $46 = Touch_Sizes 6: medio ancho y medio alto $10.
+const MONITOR_TOUCH_HALF := 0x10
+## Obj26_Main: SolidObject_Monitor con d1 = $1A, d2 = $F, d3 = $10.
+const MONITOR_SOLID_D1 := 0x1A
+const MONITOR_SOLID_D2 := 0x0F
+const MONITOR_SOLID_D3 := 0x10
+## Obj26_Init: y_radius $F (ObjCheckFloorDist al caer), width_pixels $E.
+const MONITOR_Y_RADIUS := 0x0F
+const MONITOR_WIDTH_PIXELS := 0x0E
+## Obj26 cayendo: ObjectMoveAndFall ("addi.w #$38,y_vel").
+const MONITOR_GRAVITY := 0x38
+## Obj2E_Init: "move.w #-$300,y_vel"; Obj2E_Raise: "addi.w #$18,y_vel"; el
+## efecto se aplica cuando y_vel deja de ser negativa (32 frames después).
+const MONITOR_ICON_Y_VEL := -0x300
+const MONITOR_ICON_GRAVITY := 0x18
+## Obj2E: anillos del monitor de anillos ("addi.w #10,(Ring_count)").
+const MONITOR_RINGS := 10
+## Obj2E: "move.w #20*60,invincibility_time" / "move.w #20*60,speedshoes_time".
+const INVINCIBILITY_TIME := 20 * 60
+const SPEEDSHOES_TIME := 20 * 60
+## Obj2E (zapatillas): "move.w #$C00,(Sonic_top_speed) / #$18,(Sonic_acceleration)
+## / #$80,(Sonic_deceleration)". Como en Sonic_Move y Sonic_ChgJumpDir, la
+## fricción es la aceleración, la aceleración en el aire es el doble y la
+## fricción de rodar la mitad (ver FRICTION, AIR_ACCEL y ROLL_FRICTION).
+const SHOES_TOP_SPEED := 0xC00
+const SHOES_ACCEL := 0x18
+const SHOES_DECEL := 0x80
+const SHOES_FRICTION := 0x18
+const SHOES_AIR_ACCEL := 0x30
+const SHOES_ROLL_FRICTION := 0x0C
+
+# --- Pinchos (Obj36) -----------------------------------------------------------
+
+## Obj36_InitData subtipo 0 ($10, $10): width_pixels y y_radius. Las imágenes
+## de Final Fall (31x30 y 30x31) son el grupo de dos pinchos de S2.
+const SPIKES_WIDTH_PIXELS := 0x10
+const SPIKES_Y_RADIUS := 0x10
+## Obj36_Upright / _Upsidedown: SolidObject con d1 = width_pixels + $B,
+## d2 = y_radius, d3 = y_radius + 1. Obj36_Sideways usa los mismos d1/d2/d3
+## (con width_pixels = y_radius = $10 la caja es cuadrada).
+const SPIKES_SOLID_EXTRA_W := 0x0B
+const SPIKES_SOLID_EXTRA_D3 := 1
+
+# --- MarkObjGone (s2.asm MarkObjGone) -------------------------------------------
+
+## El objeto se descarga si ((x & $FF80) - Camera_X_pos_coarse) sin signo
+## > $280, con coarse = (Camera_X_pos - $80) & $FF80.
+const OBJ_GONE_MASK := 0xFF80
+const OBJ_GONE_CAMERA_OFFSET := 0x80
+const OBJ_GONE_RANGE := 0x280
