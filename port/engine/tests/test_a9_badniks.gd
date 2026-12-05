@@ -577,6 +577,44 @@ func test_frog_dano_de_lado() -> Variant:
 	return true
 
 
+## #1631: attack_count = -Random(40) usando el PRNG con semilla fija de Level.
+## Dos niveles con la misma semilla producen exactamente la misma secuencia de
+## attack_count; una semilla distinta produce otra secuencia.
+func test_frog_random_determinista_por_semilla() -> Variant:
+	var run_seq := func(seed_val: int) -> Array:
+		var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+		fg.jumped = true
+		fg.landed = true
+		var lv := _lv([fg])
+		lv.rng_seed = seed_val
+		_standing(lv, 540)
+		var seq: Array = []
+		var was_attacking := false
+		for i in 1200:
+			lv.tick()
+			if fg.attacking and not was_attacking:
+				seq.append(fg.attack_count)
+				if seq.size() == 5:
+					break
+			was_attacking = fg.attacking
+		lv.free()
+		return seq
+
+	var s1: Array = run_seq.call(42)
+	var s2: Array = run_seq.call(42)
+	var s3: Array = run_seq.call(999)
+	if s1.size() != 5:
+		return "pocos ataques: %s" % str(s1)
+	if s1 != s2:
+		return "misma semilla difiere: %s vs %s" % [str(s1), str(s2)]
+	if s1 == s3:
+		return "semilla distinta igual: %s" % str(s1)
+	for v: int in s1:
+		if v > 0 or v <= -C.FROG_ATTACK_RANDOM:
+			return "fuera de rango (-39..0): %s" % str(s1)
+	return true
+
+
 # --- Butterfly ---------------------------------------------------------------
 
 ## En (600, 780) con jugador más cercano en (500, 780) (dx = -100 < 170, dy = 0;

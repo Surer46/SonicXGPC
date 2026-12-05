@@ -13,8 +13,8 @@ extends Badnik
 ##     la lengua (Tongue, vive 80 ticks) a +-24 px; al tocar al jugador lo
 ##     atrae hacia la rana (xsp +-2 px/frame, ysp 0) sin dañar (#1638/#1641).
 ##   - En el tick 121 del ataque vuelve a reposo.
-##   - Nota: en el original #1631 reinicia C a -Random(40); aquí usa 0 para
-##     mantener determinismo (anotado en entrega A9).
+##   - #1631: al entrar en ataque reinicia C a -Random(40) usando el generador
+##     pseudoaleatorio con semilla fija de Level (replays deterministas).
 
 
 ## Lengua de la Mantis: atrae al jugador hacia el badnik sin dañarlo (#1638/#1641).
@@ -98,7 +98,7 @@ func _think(level: Node) -> void:
 	if in_range(p, C.FROG_ATTACK_RANGE_X, C.FROG_ATTACK_RANGE_Y):
 		attack_count += C.FROG_ATTACK_STEP
 		if attack_count > C.FROG_ATTACK_COUNT:
-			attack_count = 0
+			attack_count = -level.next_random(C.FROG_ATTACK_RANDOM)
 			attacking = true
 			attack_timer = 0
 			tongue_spawned = false

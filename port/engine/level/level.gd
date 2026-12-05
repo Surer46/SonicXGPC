@@ -92,6 +92,13 @@ var has_layout := false
 var layout_path := ""
 ## Ticks avanzados.
 var tick_count := 0
+## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
+var rng_seed := C.LEVEL_DEFAULT_RNG_SEED:
+	set(v):
+		rng_seed = v
+		if _rng != null:
+			_rng.seed = v
+var _rng: RandomNumberGenerator = null
 ## Tamaño de pantalla forzado para la cámara (pruebas headless, donde el
 ## nivel puede no estar aún en el árbol). (0, 0) = tamaño del viewport.
 var screen_size_override := Vector2i.ZERO:
@@ -100,6 +107,11 @@ var screen_size_override := Vector2i.ZERO:
 		if camera != null:
 			camera.screen_size_override = v
 			_refresh_limits()
+
+
+func _init() -> void:
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = rng_seed
 
 
 func _ready() -> void:
@@ -299,6 +311,14 @@ func _step_projectiles() -> void:
 	projectiles = projectiles.filter(func(b: BadnikProjectile) -> bool: return b.active)
 
 
+## Entero pseudoaleatorio en [0, limit - 1] (0 si limit <= 0), determinista
+## según rng_seed (para replays). Equivalente a Random(limit) de Fusion.
+func next_random(limit: int) -> int:
+	if limit <= 0:
+		return 0
+	return int(_rng.randi() % limit)
+
+
 ## Encola puntos de un badnik destruido para sumarlos tras delay ticks (#2252).
 func add_pending_score(p: Player, points: int, delay: int) -> void:
 	pending_scores.append({"player": p, "points": points, "ticks": delay})
@@ -354,6 +374,8 @@ func _clear_objects() -> void:
 	lamp_posts = []
 	checkpoints = {}
 	pending_scores = []
+	if _rng != null:
+		_rng.seed = rng_seed
 	lost_rings = []
 	lost_ring_timer = 0
 	inert_objects = []

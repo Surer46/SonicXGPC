@@ -640,6 +640,8 @@ const FROG_ATTACK_RANGE_Y := 130
 const FROG_ATTACK_STEP := 2
 const FROG_ATTACK_COUNT := 120
 const FROG_ATTACK_RANDOM := 40
+## Semilla por defecto del generador pseudoaleatorio de Level (replays deterministas).
+const LEVEL_DEFAULT_RNG_SEED := 1
 ## D > 10: lengua; D > 120: fin del ataque.
 const FROG_TONGUE_TICK := 10
 const FROG_ATTACK_END := 120
