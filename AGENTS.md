@@ -12,6 +12,7 @@ Objetivos:
 2. Animaciones un poco más fluidas (cambio pequeño, no rediseño).
 3. Port a **Godot 4** con versión Android pulida al nivel de los ports oficiales de Sonic en móvil.
 4. Rellenar con tiles/sprites existentes las áreas que las nuevas físicas permitan alcanzar.
+5. **No migrar los defectos del original:** los bugs de su código (eventos rotos, contenido muerto o inalcanzable, colisiones mal puestas, valores incoherentes entre actos) se corrigen en el port, no se copian.
 
 Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles oficiales de Sonic 1/2 (Retro Engine).
 
@@ -46,6 +47,7 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 9. Las pruebas corren **headless** (`godot --headless`). No abrir ventanas durante corridas automáticas.
 10. Los pasos que requieren GUI de Windows (editor de Fusion, descompiladores con interfaz) se hacen en **un solo worktree a la vez** y se documentan en `docs/`.
 11. Si una tarea requiere decisión de diseño (ej. altura de salto final), se detiene y se deja registrada en `docs/DECISIONES.md` para Zuy.
+11b. **Defectos del original:** la extracción (`tools/`, JSON en `port/assets/`) refleja el `.mfa` tal cual y marca el defecto en `notes` y en la entrega; la corrección se hace en el port. Cada defecto encontrado se anota en `docs/DECISIONES.md` con acto, evento u objeto y la corrección propuesta. Si la corrección es obvia (código muerto, objeto fuera del mapa, error claro), el orquestador la decide y la registra; si cambia cómo se juega o se ve, la decide Zuy.
 12. **Explorar antes de crear.** Antes de crear un archivo, buscar si ya existe uno con el mismo propósito y extenderlo en lugar de duplicarlo. Cada entrega de un ejecutor incluye la lista de archivos **creados** y **modificados**; el orquestador revisa duplicados antes del merge.
 13. **Este `AGENTS.md` es la única fuente de reglas.** `CLAUDE.md` solo lo importa. Prohibido crear `GEMINI.md` u otros archivos de instrucciones; cualquier cambio de reglas se hace aquí.
 

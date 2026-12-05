@@ -101,3 +101,19 @@ El Ejecutor A siguió el desensamblado de Sonic 2 (`s2.asm`) en lo que es un hec
       viniera más rápido (por ejemplo, de una rampa). Sonic 3 conserva la velocidad. Hoy se comporta como Sonic 2.
 - Hechos aplicados sin decisión (corregir el plan): la resistencia del aire usa `asr` (piso) e incluye ysp = -4; el
   quirk de frenado es asimétrico (frenar a la izquierda hasta 0 exacto se queda en 0).
+
+## Defectos del original (regla 11b de AGENTS.md)
+
+No se migran los bugs del original: se corrigen en el port. La extracción los deja tal cual y marcados; aquí se registra
+cada uno con su corrección. "Orquestador" = corrección obvia ya decidida; "Zuy" = cambia cómo se juega o se ve.
+
+### Agua (bloque B4, 2026-12-04)
+
+| Acto | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| Hydro Haven Act 2 (24) | `switch 3` está fuera del mapa en (9061, -53); su evento `E#31 G1` sube el agua a 650 y nunca se puede activar. | Se ignora ese cambio de nivel (contenido muerto). | Orquestador |
+| Golden Gate Act 1/2 (21, 22) | Copia muerta del agua de Hydro Haven: nivel por debajo del mapa (5050, 11100) e interruptores fuera del frame. | Sin agua. | Orquestador |
+| Desert Dash Act 1/2 (15, 16) | `Master_Level` deja el agua en 3500, en el vacío bajo el nivel. | Sin agua. | Orquestador |
+| Sunken Star Act 2 (32), Furious Finale Act 1 (33) | Botones de subir/bajar agua de la plantilla de Sonic Worlds colocados fuera del mapa, sin efecto. | Se ignoran. | Orquestador |
+| Peak Panic Act 2 (12) | `E#4` fija 5797 y en el mismo tick `G9` lo sobrescribe según la X del jugador (7000 si x < 14600, 5285 si x > 14600). El 5797 nunca se ve. | El port usa solo los dos tramos por X. | Orquestador |
+| 13 actos con agua | Dos juegos de física bajo el agua sin criterio (g 0.08 / salto 3.7 contra g 0.10938 / salto 4.4), y entrada ×0.2 / salida ×1.3 en vez de los de Sonic 2. | Propuesta: valores de Sonic 2/3 en todos los actos (g 0.0625, salto 3.5, entrada ysp/4, salida ysp×2), según el objetivo 1. | - [ ] Zuy |
