@@ -25,3 +25,98 @@ static func make_player(map: LevelCollisionMap, source: InputSource) -> Player:
 
 static func hold(right: bool, left: bool, frames: int) -> ReplayInput:
 	return ReplayInput.new().add(InputState.make(left, right), frames)
+
+
+## Celda con las alturas dadas (por columna) y su ángulo. Los anchos se
+## derivan contando, por fila, las columnas sólidas (válido para celdas cuyo
+## sólido parte del borde derecho, como "/"; las demás llevan anchos 0 hasta
+## que TileCollision acepte anchos con signo, en A3).
+static func make_tile(h: Array, angle: int, derive_widths := true) -> TileCollision:
+	var t := TileCollision.new()
+	for c in 16:
+		t.heights[c] = h[c]
+	for r in 16:
+		var n := 0
+		if derive_widths:
+			for c in 16:
+				if h[c] >= 16 - r:
+					n += 1
+		t.widths[r] = n
+	t.angle = angle
+	return t
+
+
+## Rampa "/" a 45° (ángulo 0xE0) sobre celdas (cx, cy) con cx + cy = 20 y
+## cx en [cx_from, cx_to]; debajo, celdas llenas. Superficie: T(x) = 335 - x.
+static func add_ramp_45(m: LevelCollisionMap, cx_from: int, cx_to: int) -> void:
+	var h := []
+	for c in 16:
+		h.append(c + 1)
+	var ramp := m.add_tile(make_tile(h, 0xE0))
+	var full := m.add_tile(TileCollision.make_full())
+	for cx in range(cx_from, cx_to + 1):
+		var cy := 20 - cx
+		if cy < 0 or cy > 15:
+			continue
+		m.set_cell(LevelCollisionMap.Layer.A, cx, cy, ramp)
+		m.set_cell(LevelCollisionMap.Layer.B, cx, cy, ramp)
+		if cy < 15:
+			m.fill_rect(cx, cy + 1, 1, 15 - cy, full)
+
+
+## Mapa de 64x16 vacío salvo la rampa de 45° en cx = 5..20.
+static func ramp_45_map() -> LevelCollisionMap:
+	var m := LevelCollisionMap.create(64, 16)
+	add_ramp_45(m, 5, 20)
+	return m
+
+
+## Mapa de 64x16 con rampa "/" a ~22.5° (ángulo 0xF0): pares de celdas
+## (alturas 1,1,2,2,..,8,8 y 9,9,..,16,16) que suben 16 px cada 32 px.
+## El par k ocupa cx = 2k, 2k+1 en la fila cy = 15 - k (k = 0..15).
+## Superficie: T(x) = 255 - floor(x / 2) (primer píxel sólido de la columna x).
+static func ramp_22_map() -> LevelCollisionMap:
+	var m := LevelCollisionMap.create(64, 16)
+	var ha := []
+	var hb := []
+	for c in 16:
+		ha.append(c / 2 + 1)
+		hb.append(c / 2 + 9)
+	var ta := m.add_tile(make_tile(ha, 0xF0))
+	var tb := m.add_tile(make_tile(hb, 0xF0))
+	var full := m.add_tile(TileCollision.make_full())
+	for k in 16:
+		var cy := 15 - k
+		m.set_cell(LevelCollisionMap.Layer.A, 2 * k, cy, ta)
+		m.set_cell(LevelCollisionMap.Layer.B, 2 * k, cy, ta)
+		m.set_cell(LevelCollisionMap.Layer.A, 2 * k + 1, cy, tb)
+		m.set_cell(LevelCollisionMap.Layer.B, 2 * k + 1, cy, tb)
+		if cy < 15:
+			m.fill_rect(2 * k, cy + 1, 2, 15 - cy, full)
+	return m
+
+
+## Jugador en el aire, con radios de rodar (como tras un salto), en subpíxeles.
+static func make_air_player(map: LevelCollisionMap, source: InputSource, x_sub: int, y_sub: int, xsp: int, ysp: int) -> Player:
+	var p := make_player(map, source)
+	p.x_sub = x_sub
+	p.y_sub = y_sub
+	p.xsp = xsp
+	p.ysp = ysp
+	p.grounded = false
+	p.jumping = true
+	p.rolling = true
+	p.width_radius = 7
+	p.height_radius = 14
+	return p
+
+
+## Entrada: salto presionado en el frame 1 y sostenido hasta el frame held
+## (inclusive); después nada. right/left se sostienen todo el tiempo.
+static func jump_input(held: int, total: int, right := false, left := false) -> ReplayInput:
+	var r := ReplayInput.new()
+	r.add(InputState.make(left, right, false, false, true, true), 1)
+	if held > 1:
+		r.add(InputState.make(left, right, false, false, false, true), held - 1)
+	r.add(InputState.make(left, right), maxi(total - held, 0))
+	return r

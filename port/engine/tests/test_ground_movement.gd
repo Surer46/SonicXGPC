@@ -58,9 +58,11 @@ func test_friccion_desde_vmax() -> Variant:
 func test_frenado_desde_vmax() -> Variant:
 	var p := _player(H.hold(false, true, 20))
 	p.gsp = 1536
-	# Frames 1..11: 1536 - 128*f. Frame 12: 0 -> quirk de la guía -> -128.
-	# Frames 13, 14: aceleración normal hacia la izquierda (-12 por frame).
-	var expected: Array[int] = [1408, 1280, 1152, 1024, 896, 768, 640, 512, 384, 256, 128, -128, -140, -152]
+	# Frames 1..11: 1536 - 128*f. Frame 12: 128 - 128 = 0. En Sonic 2
+	# (s2.asm, Sonic_TurnLeft: sub.w d4,d0 / bcc.s) el salto a -0x80 solo ocurre
+	# si la resta pide préstamo (resultado < 0); exactamente 0 se queda en 0.
+	# Frames 13, 14: aceleración normal desde 0 hacia la izquierda (-12, -24).
+	var expected: Array[int] = [1408, 1280, 1152, 1024, 896, 768, 640, 512, 384, 256, 128, 0, -12, -24]
 	for i in expected.size():
 		p.step()
 		if p.gsp != expected[i]:

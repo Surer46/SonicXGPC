@@ -20,7 +20,9 @@ extends Resource
 ##   HORARIO: grados = (256 - angle) * 1.40625 (mod 360). Ej.: 0x40 (64) = 270° y
 ##   0xC0 (192) = 90° (paredes); 0x80 (128) = 180° (techo).
 ##   FLAGGED_ANGLE (255) marca una celda "sin ángulo": el jugador usa el ángulo
-##   cardinal de su modo actual (SPG: "flagged tiles").
+##   cardinal de su modo actual (SPG: "flagged tiles"). En Sonic 2 cualquier
+##   ángulo IMPAR es marca (Sonic_Angle: btst #0); los ángulos reales son pares.
+##   Convención y tablas: engine/math/md_trig.gd.
 ##
 ## Celdas con sólidos que no parten de un borde (huecos internos) no se pueden
 ## describir así: el importador las anota en docs/colision_revisar.md.
