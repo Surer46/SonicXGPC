@@ -10,8 +10,8 @@ extends LevelObject
 ##   invencible, hace spindash o rueda (el salto también rueda), el badnik se
 ##   destruye (Touch_KillEnemy: rebote y cadena de puntos); si no, el jugador
 ##   recibe daño (Touch_ChkHurt).
-## - Rebote de Touch_KillEnemy: y_vel < 0 -> y_vel += $100; si no, con el
-##   jugador por encima del badnik -> y_vel = -y_vel; si no, y_vel -= $100.
+## - Rebote del original (#1715, #1719, #2171, #2174): G = min(-5, -G), en
+##   subpíxeles ysp = min(-$500, -ysp). Siempre sube al menos 5 px/frame.
 ## - Cadena: chain_bonus del jugador + 1 y puntos de la tabla del original
 ##   (badnikkillpoints, #2252-2263): 100, 200, 500, 1000 y 10000 desde el
 ##   quinto. El jugador la reinicia al tocar el suelo (Sonic_ResetOnFloor).
@@ -71,14 +71,9 @@ func touch(p: Player, level: Node) -> bool:
 	return false
 
 
-## Touch_KillEnemy: rebote, cadena y puntos.
+## Destruye el badnik: rebote del original (G = min(-5, -G)), cadena y puntos.
 func kill_by(p: Player) -> void:
-	if p.ysp < 0:
-		p.ysp += C.BADNIK_BOUNCE_Y
-	elif p.pixel_y() < y:
-		p.ysp = -p.ysp
-	else:
-		p.ysp -= C.BADNIK_BOUNCE_Y
+	p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
 	p.chain_bonus += 1
 	var table: Array = C.BADNIK_CHAIN_POINTS
 	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]

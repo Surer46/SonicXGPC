@@ -529,9 +529,9 @@ const OBJ_GONE_RANGE := 0x280
 # imagen de Fusion; las de los proyectiles (sin imagen en el layout) son
 # estimadas.
 
-## Touch_KillEnemy de S2: rebote al destruir. ysp < 0 -> ysp += $100; si no,
-## con el jugador por encima del badnik -> ysp = -ysp; si no, ysp -= $100.
-const BADNIK_BOUNCE_Y := 0x100
+## Rebote al destruir un badnik (#1715, #1719, #2171, #2174): G = min(-5, -G).
+## Siempre sube al menos 5 px/frame (-$500 subpíxeles/tick).
+const BADNIK_BOUNCE_MIN_Y := -0x500
 ## badnikkillpoints (#2252-2263): puntos por posición en la cadena
 ## (NewVolumeController.B - 1, tope 4): 100, 200, 500, 1000, 10000.
 const BADNIK_CHAIN_POINTS := [100, 200, 500, 1000, 10000]

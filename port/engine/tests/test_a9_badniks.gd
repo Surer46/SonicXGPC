@@ -106,10 +106,8 @@ func test_motobug_se_para_con_el_mas_cercano() -> Variant:
 	return true
 
 
-## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Tick 1: el jugador
-## baja a y = 772 (caja 761-783 con y_radius 14), choca (cima del Motobug 776)
-## y como está encima con ysp >= 0, Touch_KillEnemy niega ysp. Cadena 1 ->
-## 100 puntos, señal destroyed.
+## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Rebote del original:
+## ysp = min(-$500, -ysp) -> -$500. Cadena 1 -> 100 puntos, señal destroyed.
 func test_motobug_destruido_al_saltar() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
 	var got := []
@@ -117,12 +115,34 @@ func test_motobug_destruido_al_saltar() -> Variant:
 	var lv := _lv([mb])
 	var p := _falling_ball(lv, 600, 770, 0x200)
 	lv.tick()
-	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp < 0, p.hurt]
+	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp, p.hurt]
 	lv.free()
-	if r != [true, false, 100, 1, true, false]:
+	if r != [true, false, 100, 1, C.BADNIK_BOUNCE_MIN_Y, false]:
 		return "tras el choque: %s" % str(r)
 	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
 		return "señal destroyed: %s" % str(got)
+	return true
+
+
+## Rebote del original: G = min(-5, -G) en subpíxeles.
+## $200 -> -$500; $700 -> -$700; -$200 -> -$500.
+func test_rebote_badnik_original() -> Variant:
+	var lv := _lv([])
+	var p := _falling_ball(lv, 600, 500, 0x200)
+	var b1 := Crabmeat.create(1, "Badnik_Crabmeat", 600, 520)
+	b1.kill_by(p)
+	var y1 := p.ysp
+	p.ysp = 0x700
+	var b2 := Crabmeat.create(2, "Badnik_Crabmeat", 600, 520)
+	b2.kill_by(p)
+	var y2 := p.ysp
+	p.ysp = -0x200
+	var b3 := Crabmeat.create(3, "Badnik_Crabmeat", 600, 520)
+	b3.kill_by(p)
+	var y3 := p.ysp
+	lv.free()
+	if [y1, y2, y3] != [-0x500, -0x700, -0x500]:
+		return "rebotes: %s" % str([y1, y2, y3])
 	return true
 
 
