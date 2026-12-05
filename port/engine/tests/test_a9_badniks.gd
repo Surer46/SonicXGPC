@@ -177,3 +177,67 @@ func test_carga_motobugs_ff1() -> Variant:
 	if n != 6:
 		return "motobugs: %d" % n
 	return true
+
+
+# --- Crabmeat ----------------------------------------------------------------
+
+## Camina a +1 px/tick hasta limit_right (620), se detiene en pausa 64 ticks y
+## dispara dos bolas en el tick 61 de la pausa si hay jugador a < 220 px en x.
+## Tras la pausa camina a -1 px/tick. y_radius 15 -> suelo 800 -> y = 784.
+func test_crabmeat_movimiento_y_disparo() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784, 580, 620)
+	var lv := _lv([cm])
+	_standing(lv, 500)
+	_ticks(lv, 19)
+	var t19 := [cm.x, cm.y, cm.paused(), cm.dir]
+	lv.tick()
+	var t20 := [cm.x, cm.paused(), cm.dir]
+	_ticks(lv, 60)
+	var before_fire := [cm.x, lv.projectiles.size()]
+	lv.tick()
+	var at_fire := [cm.x, lv.projectiles.size()]
+	_ticks(lv, 3)
+	var after_pause := [cm.paused(), cm.x]
+	_ticks(lv, 10)
+	var walked_back := [cm.x, cm.y, cm.dir]
+	lv.free()
+	if t19 != [619, 784, false, 1]:
+		return "tick 19: %s" % str(t19)
+	if t20 != [620, true, -1]:
+		return "tick 20: %s" % str(t20)
+	if before_fire != [620, 0]:
+		return "antes disparo: %s" % str(before_fire)
+	if at_fire != [620, 2]:
+		return "al disparar: %s" % str(at_fire)
+	if after_pause != [false, 620]:
+		return "fin pausa: %s" % str(after_pause)
+	if walked_back != [610, 784, -1]:
+		return "vuelta: %s" % str(walked_back)
+	return true
+
+
+## Jugador rodando cayendo sobre el Crabmeat lo destruye (+100, rebote).
+func test_crabmeat_destruido_al_rodar() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784)
+	var lv := _lv([cm])
+	var p := _falling_ball(lv, 600, 766, 0x200)
+	lv.tick()
+	var r := [cm.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándolo de lado recibe daño.
+func test_crabmeat_dano_de_lado() -> Variant:
+	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784)
+	var lv := _lv([cm])
+	var p := _standing(lv, 625)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, cm.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true
