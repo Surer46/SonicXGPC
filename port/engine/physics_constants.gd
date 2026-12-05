@@ -328,7 +328,7 @@ const SPRING_H_D1 := 0x13
 const SPRING_H_D2 := 0xE
 const SPRING_H_D3 := 0xF
 const SPRING_H_WIDTH_PIXELS := 8
-## Obj41_DiagonallyUp (L34277): SlopedSolid con d1 = $1B, d2 = $10;
+## Obj41_DiagonallyUp (L34293): SlopedSolid con d1 = $1B, d2 = $10;
 ## width_pixels = $10 (como Up; supuesto, ver entrega A6).
 const SPRING_D_D1 := 0x1B
 const SPRING_D_D2 := 0x10
