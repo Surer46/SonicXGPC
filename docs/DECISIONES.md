@@ -166,3 +166,11 @@ de Sonic y Tails desde (381, -915) en el acto 1 es intencional.
 Corrección del orquestador: en el prompt de B6 (y en la nota de A5) se dijo que los eventos 318 y 319 ponen la X y la Y
 de Sonic. En realidad el 318 coloca a Sonic (X e Y), el 319 a Tails y el 320 a Knuckles, según `GlobalVal(1)`. El
 punto (381, -915) no cambia.
+
+### Nivel y cámara (bloque A5, 2026-12-04)
+
+| Tema | Qué hace hoy el port | Decide |
+|---|---|---|
+| Colisión por encima del mapa | `get_cell` devuelve celda vacía. Sonic 2 envuelve la fila cada 2048 px, pero aquí haría que Sonic pisara un suelo falso en y = -80 al empezar Final Fall 1. Los mapas de Fusion no envuelven. | - [x] Orquestador: celda vacía |
+| Entrada de Final Fall 1 | Sonic cae desde (381, -915) y aterriza en y = 1968, en el frame 219 (unos 3,65 s). B6 confirmó que la caída es intencional en el original. | - [x] Orquestador: se mantiene |
+| Cámara durante esa caída | Como en Sonic 2: queda clavada en y = 0 y Sonic no se ve durante unos 95 frames (1,6 s). Después lo alcanza con el tope de 16 px por frame. La otra opción es colocar la cámara desde el inicio sobre el punto de aterrizaje, o seguir la caída desde que Sonic entra al mapa. | - [ ] Zuy |
