@@ -10,6 +10,7 @@ Usage:
     python -I tools/fusion/mfa_reader.py frames "<path-to-mfa>"
     python -I tools/fusion/mfa_reader.py frame "<path-to-mfa>" <frame_index> [--out layout.json]
     python -I tools/fusion/mfa_reader.py imagen "<path-to-mfa>" <handle> <output.png>
+    python -I tools/fusion/mfa_reader.py eventos "<path-to-mfa>" <frame_index> [--objeto <nombre>]
 """
 
 from __future__ import annotations
@@ -88,6 +89,83 @@ IMG_FLAG_ALPHA = 1 << 4
 IMG_FLAG_ACE = 1 << 5
 IMG_FLAG_MAC = 1 << 6
 IMG_FLAG_RGBA = 1 << 7
+
+SYSTEM_OBJECT_NAMES: dict[int, str] = {
+    -1: "Special",
+    -2: "Sound",
+    -3: "Storyboard",
+    -4: "Timer",
+    -5: "Create",
+    -6: "Keyboard/Mouse",
+    -7: "Player",
+}
+
+COMPARISON_NAMES: dict[int, str] = {
+    0: "==",
+    1: "!=",
+    2: "<=",
+    3: "<",
+    4: ">=",
+    5: ">",
+}
+
+EXPR_OPERATOR_NAMES: dict[int, str] = {
+    2: "+",
+    4: "-",
+    6: "*",
+    8: "/",
+    10: "mod",
+    14: "pow",
+    16: "and",
+    18: "or",
+    20: "xor",
+}
+
+SPECIAL_EXPR_NAMES: dict[int, str] = {
+    1: "Random",
+    4: "Str$",
+    8: "Hex$",
+    10: "Sin",
+    11: "Cos",
+    28: "Val",
+    29: "Int",
+    30: "Abs",
+    31: "Ceil",
+    34: "Floor",
+    40: "Min",
+    41: "Max",
+    42: "GetRGB",
+    46: "LoopIndex",
+    65: "FloatToString$",
+}
+
+OBJECT_EXPR_NAMES: dict[int, str] = {
+    1: "Y",
+    2: "Speed",
+    3: "Dir",
+    6: "ActionX",
+    7: "ActionY",
+    8: "XLeft",
+    9: "XRight",
+    10: "YTop",
+    11: "X",
+    14: "AnimFrame",
+    15: "AnimNum",
+    16: "AltVal",
+    17: "YBottom",
+    19: "AltStr",
+    23: "Fixed",
+}
+
+EXPR_PARAM_CODES: frozenset[int] = frozenset({15, 22, 23, 27, 45, 46})
+
+KNOWN_PARAM_CODES: frozenset[int] = frozenset(
+    {
+        1, 2, 3, 5, 6, 9, 10, 13, 14, 15, 16, 17, 18, 19,
+        22, 23, 25, 26, 27, 29, 32, 35, 38, 39, 45, 46,
+        49, 50, 58, 61,
+    }
+)
 
 
 class BinaryStreamReader:
@@ -303,6 +381,688 @@ class FrameData:
     instances: list[InstanceInfo]
     events_info: dict[str, Any] = field(default_factory=dict)
     unknown_chunks: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class EventObject:
+    handle: int
+    event_type: int
+    object_type: int
+    name: str
+    type_name: str
+    flags: int = 0
+    item_handle: int | None = None
+    instance_handle: int | None = None
+    system_qualifier: int | None = None
+
+    @property
+    def display_name(self) -> str:
+        if self.name:
+            return self.name
+        if self.event_type == 3 and self.system_qualifier is not None:
+            return f"Qualifier:{self.system_qualifier}({self.type_name})"
+        return f"Obj#{self.handle}({self.type_name})"
+
+
+@dataclass
+class EventParameter:
+    code: int
+    kind: str
+    value: Any
+
+
+@dataclass
+class EventClause:
+    is_condition: bool
+    object_type: int
+    code: int
+    object_info: int
+    object_info_list: int
+    object_name: str
+    flags: int = 0
+    other_flags: int = 0
+    def_type: int = 0
+    identifier: int | None = None
+    params: list[EventParameter] = field(default_factory=list)
+
+
+@dataclass
+class EventEntry:
+    index: int
+    flags: int
+    group_id: int | None
+    group_name: str | None
+    conditions: list[EventClause] = field(default_factory=list)
+    actions: list[EventClause] = field(default_factory=list)
+
+
+@dataclass
+class FrameEventsData:
+    frame_index: int
+    frame_name: str
+    version: int
+    frame_type: int
+    evob: dict[int, EventObject]
+    events: list[EventEntry]
+    warnings: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _alt_value_label(index: int) -> str:
+    if index < 0:
+        return str(index)
+    chars: list[str] = []
+    n = index
+    while True:
+        chars.append(chr(ord("A") + (n % 26)))
+        n = n // 26 - 1
+        if n < 0:
+            break
+    return "".join(reversed(chars))
+
+
+def _decode_utf16le_z(raw: bytes) -> str:
+    even_len = len(raw) - (len(raw) % 2)
+    text = raw[:even_len].decode("utf-16le", errors="replace")
+    nul = text.find("\x00")
+    return text[:nul] if nul >= 0 else text
+
+
+def _resolve_event_object_name(
+    object_type: int,
+    object_info: int,
+    evob_map: dict[int, EventObject] | None,
+    frame_objects: dict[int, ObjectItem] | None = None,
+) -> str:
+    if object_type < 0:
+        return SYSTEM_OBJECT_NAMES.get(object_type, f"System({object_type})")
+    if evob_map is not None and object_info in evob_map:
+        return evob_map[object_info].display_name
+    if frame_objects is not None and object_info in frame_objects:
+        return frame_objects[object_info].name
+    return f"Object({object_type}:{object_info})"
+
+
+def _eval_constant_tokens(tokens: list[dict[str, Any]]) -> int | float | str | None:
+    """Evaluate a pure-constant expression token stream, returning int/float/str or None."""
+    if not tokens:
+        return None
+    if len(tokens) == 1:
+        t0 = tokens[0]
+        if t0["kind"] in ("int", "double", "string"):
+            return t0["value"]
+        return None
+
+    # Only attempt arithmetic evaluation if every token is numeric literal, op, or parens.
+    allowed_ops = {"+", "-", "*", "/"}
+    for tok in tokens:
+        k = tok["kind"]
+        if k in ("int", "double", "lparen", "rparen"):
+            continue
+        if k == "op" and tok["op"] in allowed_ops:
+            continue
+        return None
+
+    pos = 0
+    n = len(tokens)
+
+    def parse_expr() -> int | float:
+        nonlocal pos
+        val = parse_term()
+        while pos < n and tokens[pos]["kind"] == "op" and tokens[pos]["op"] in ("+", "-"):
+            op = tokens[pos]["op"]
+            pos += 1
+            rhs = parse_term()
+            val = val + rhs if op == "+" else val - rhs
+        return val
+
+    def parse_term() -> int | float:
+        nonlocal pos
+        val = parse_unary()
+        while pos < n and tokens[pos]["kind"] == "op" and tokens[pos]["op"] in ("*", "/"):
+            op = tokens[pos]["op"]
+            pos += 1
+            rhs = parse_unary()
+            if op == "*":
+                val = val * rhs
+            else:
+                if rhs == 0:
+                    raise ZeroDivisionError("division by zero in expression")
+                if isinstance(val, int) and isinstance(rhs, int) and val % rhs == 0:
+                    val = val // rhs
+                else:
+                    val = val / rhs
+        return val
+
+    def parse_unary() -> int | float:
+        nonlocal pos
+        if pos < n and tokens[pos]["kind"] == "op" and tokens[pos]["op"] in ("+", "-"):
+            op = tokens[pos]["op"]
+            pos += 1
+            val = parse_unary()
+            return -val if op == "-" else val
+        return parse_primary()
+
+    def parse_primary() -> int | float:
+        nonlocal pos
+        if pos >= n:
+            raise ValueError("unexpected end of expression")
+        tok = tokens[pos]
+        if tok["kind"] in ("int", "double"):
+            pos += 1
+            return tok["value"]
+        if tok["kind"] == "lparen":
+            pos += 1
+            val = parse_expr()
+            if pos >= n or tokens[pos]["kind"] != "rparen":
+                raise ValueError("unclosed paren")
+            pos += 1
+            return val
+        raise ValueError(f"unexpected token {tok}")
+
+    try:
+        res = parse_expr()
+        if pos != n:
+            return None
+        return res
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def _format_expr_tokens(tokens: list[dict[str, Any]]) -> str:
+    parts: list[str] = []
+    for tok in tokens:
+        k = tok["kind"]
+        if k == "int":
+            parts.append(str(tok["value"]))
+        elif k == "double":
+            parts.append(repr(tok["value"]))
+        elif k == "string":
+            parts.append(repr(tok["value"]))
+        elif k == "op":
+            parts.append(f" {tok['op']} ")
+        elif k == "lparen":
+            parts.append("(")
+        elif k == "rparen":
+            parts.append(")")
+        elif k == "comma":
+            parts.append(", ")
+        elif k == "global_value":
+            label = tok.get("name") or _alt_value_label(tok["index"])
+            parts.append(f"GlobalVal({tok['index']}:{label})")
+        elif k == "global_string":
+            label = tok.get("name") or _alt_value_label(tok["index"])
+            parts.append(f"GlobalStr({tok['index']}:{label})")
+        elif k == "alterable_value":
+            parts.append(f"AltVal({tok['object_name']!r}, {tok['index']}:{tok['label']})")
+        elif k == "alterable_string":
+            parts.append(f"AltStr({tok['object_name']!r}, {tok['index']}:{tok['label']})")
+        elif k == "obj_expr":
+            parts.append(f"{tok['expr_name']}({tok['object_name']!r})")
+        elif k == "special_func":
+            parts.append(f"{tok['name']}(")
+        elif k == "sys_expr":
+            parts.append(f"{tok['object_name']}.expr_{tok['code']}")
+        else:
+            parts.append(f"Tok({tok.get('object_type')},{tok.get('code')})")
+    return "".join(parts)
+
+
+def decode_expression_payload(
+    payload: bytes,
+    evob_map: dict[int, EventObject] | None = None,
+    global_values: list[dict[str, Any]] | None = None,
+    frame_objects: dict[int, ObjectItem] | None = None,
+    warn_list: list[dict[str, Any]] | None = None,
+    base_offset: int = 0,
+) -> dict[str, Any]:
+    """Decode an MFA expression parameter payload (i16 comparison + token stream)."""
+    if len(payload) < 2:
+        return {"comparison": 0, "comparison_op": "==", "tokens": [], "constant_value": None, "text": ""}
+    comparison = struct.unpack_from("<h", payload, 0)[0]
+    pos = 2
+    end = len(payload)
+    tokens: list[dict[str, Any]] = []
+
+    while pos + 4 <= end:
+        eot, ecode = struct.unpack_from("<hh", payload, pos)
+        if eot == 0 and ecode == 0:
+            break
+        if pos + 6 > end:
+            msg = f"Truncated expression token at offset=0x{base_offset + pos:X}"
+            warnings.warn(msg, stacklevel=2)
+            if warn_list is not None:
+                warn_list.append({"scope": "Expression", "offset": base_offset + pos, "reason": "truncated"})
+            break
+        esz = struct.unpack_from("<H", payload, pos + 4)[0]
+        if esz < 6 or pos + esz > end:
+            msg = f"Invalid expression token size={esz} (ot={eot}, code={ecode}) at offset=0x{base_offset + pos:X}"
+            warnings.warn(msg, stacklevel=2)
+            if warn_list is not None:
+                warn_list.append({"scope": "Expression", "offset": base_offset + pos, "size": esz, "ot": eot, "code": ecode})
+            break
+        tdata = payload[pos + 6 : pos + esz]
+
+        if eot == 0:
+            op = EXPR_OPERATOR_NAMES.get(ecode, f"op_{ecode}")
+            tokens.append({"kind": "op", "op": op, "code": ecode})
+        elif eot == -1:
+            if ecode == -1:
+                tokens.append({"kind": "lparen"})
+            elif ecode == -2:
+                tokens.append({"kind": "rparen"})
+            elif ecode == -3:
+                tokens.append({"kind": "comma"})
+            elif ecode == 0 and len(tdata) >= 4:
+                val = struct.unpack_from("<i", tdata, 0)[0]
+                tokens.append({"kind": "int", "value": val})
+            elif ecode == 3:
+                tokens.append({"kind": "string", "value": _decode_utf16le_z(tdata)})
+            elif ecode == 23 and len(tdata) >= 8:
+                dval = struct.unpack_from("<d", tdata, 0)[0]
+                tokens.append({"kind": "double", "value": dval})
+            elif ecode == 24 and len(tdata) >= 6:
+                gv_idx = struct.unpack_from("<H", tdata, 4)[0]
+                gv_name = ""
+                if global_values and 0 <= gv_idx < len(global_values):
+                    gv_name = global_values[gv_idx].get("name", "")
+                tokens.append({"kind": "global_value", "index": gv_idx, "name": gv_name})
+            elif ecode == 50 and len(tdata) >= 6:
+                gs_idx = struct.unpack_from("<H", tdata, 4)[0]
+                tokens.append({"kind": "global_string", "index": gs_idx, "name": ""})
+            elif len(tdata) == 0:
+                tokens.append(
+                    {
+                        "kind": "special_func",
+                        "code": ecode,
+                        "name": SPECIAL_EXPR_NAMES.get(ecode, f"SpecialExpr_{ecode}"),
+                    }
+                )
+            else:
+                msg = (
+                    f"Unknown special expression token code={ecode} size={esz} "
+                    f"at offset=0x{base_offset + pos:X}, skipped"
+                )
+                warnings.warn(msg, stacklevel=2)
+                if warn_list is not None:
+                    warn_list.append({"scope": "Expression", "ot": eot, "code": ecode, "size": esz, "offset": base_offset + pos})
+                tokens.append({"kind": "unknown_token", "object_type": eot, "code": ecode, "raw_size": len(tdata)})
+        elif eot < -1:
+            sys_name = SYSTEM_OBJECT_NAMES.get(eot, f"System({eot})")
+            if len(tdata) == 0:
+                tokens.append({"kind": "sys_expr", "object_type": eot, "object_name": sys_name, "code": ecode})
+            elif len(tdata) == 4:
+                oi, oil = struct.unpack_from("<HH", tdata, 0)
+                tokens.append(
+                    {
+                        "kind": "sys_expr",
+                        "object_type": eot,
+                        "object_name": sys_name,
+                        "code": ecode,
+                        "object_info": oi,
+                        "object_info_list": oil,
+                    }
+                )
+            else:
+                msg = (
+                    f"Unknown system expression token ot={eot} code={ecode} size={esz} "
+                    f"at offset=0x{base_offset + pos:X}, skipped"
+                )
+                warnings.warn(msg, stacklevel=2)
+                if warn_list is not None:
+                    warn_list.append({"scope": "Expression", "ot": eot, "code": ecode, "size": esz, "offset": base_offset + pos})
+                tokens.append({"kind": "unknown_token", "object_type": eot, "code": ecode, "raw_size": len(tdata)})
+        else:  # eot >= 2 (object expression)
+            if len(tdata) >= 4:
+                oi, oil = struct.unpack_from("<HH", tdata, 0)
+                obj_name = _resolve_event_object_name(eot, oi, evob_map, frame_objects)
+                if ecode == 16 and len(tdata) >= 6:
+                    idx = struct.unpack_from("<h", tdata, 4)[0]
+                    tokens.append(
+                        {
+                            "kind": "alterable_value",
+                            "object_type": eot,
+                            "object_info": oi,
+                            "object_name": obj_name,
+                            "index": idx,
+                            "label": _alt_value_label(idx),
+                        }
+                    )
+                elif ecode == 19 and len(tdata) >= 6:
+                    idx = struct.unpack_from("<h", tdata, 4)[0]
+                    tokens.append(
+                        {
+                            "kind": "alterable_string",
+                            "object_type": eot,
+                            "object_info": oi,
+                            "object_name": obj_name,
+                            "index": idx,
+                            "label": _alt_value_label(idx),
+                        }
+                    )
+                else:
+                    if eot == 7 and ecode == 80:
+                        ename = "CounterValue"
+                    else:
+                        ename = OBJECT_EXPR_NAMES.get(ecode, f"expr_{ecode}")
+                    tok_dict: dict[str, Any] = {
+                        "kind": "obj_expr",
+                        "object_type": eot,
+                        "object_info": oi,
+                        "object_info_list": oil,
+                        "object_name": obj_name,
+                        "code": ecode,
+                        "expr_name": ename,
+                    }
+                    if len(tdata) >= 6:
+                        tok_dict["extra_i16"] = struct.unpack_from("<h", tdata, 4)[0]
+                    tokens.append(tok_dict)
+            else:
+                msg = (
+                    f"Unknown object expression token ot={eot} code={ecode} size={esz} "
+                    f"at offset=0x{base_offset + pos:X}, skipped"
+                )
+                warnings.warn(msg, stacklevel=2)
+                if warn_list is not None:
+                    warn_list.append({"scope": "Expression", "ot": eot, "code": ecode, "size": esz, "offset": base_offset + pos})
+                tokens.append({"kind": "unknown_token", "object_type": eot, "code": ecode, "raw_size": len(tdata)})
+
+        pos += esz
+
+    const_val = _eval_constant_tokens(tokens)
+    return {
+        "comparison": comparison,
+        "comparison_op": COMPARISON_NAMES.get(comparison, f"cmp_{comparison}"),
+        "tokens": tokens,
+        "constant_value": const_val,
+        "text": _format_expr_tokens(tokens),
+    }
+
+
+def _decode_position_struct(data: bytes) -> dict[str, Any]:
+    oi_parent, flags, x, y, slope, angle, direction, type_parent, oi_list, layer = struct.unpack_from(
+        "<HHhhhhihhh", data, 0
+    )
+    return {
+        "object_info_parent": oi_parent,
+        "flags": flags,
+        "x": x,
+        "y": y,
+        "slope": slope,
+        "angle": angle,
+        "dir": direction,
+        "type_parent": type_parent,
+        "object_info_list": oi_list,
+        "layer": layer,
+    }
+
+
+def decode_event_parameter(
+    pcode: int,
+    payload: bytes,
+    evob_map: dict[int, EventObject] | None = None,
+    global_values: list[dict[str, Any]] | None = None,
+    frame_objects: dict[int, ObjectItem] | None = None,
+    warn_list: list[dict[str, Any]] | None = None,
+    offset: int = 0,
+) -> EventParameter:
+    """Decode a single MFA event parameter by code; unknown codes warn and skip safely."""
+    if pcode in EXPR_PARAM_CODES:
+        expr = decode_expression_payload(
+            payload, evob_map, global_values, frame_objects, warn_list, base_offset=offset + 4
+        )
+        kind = "comparison" if pcode in (23, 46) else "expression"
+        return EventParameter(code=pcode, kind=kind, value=expr)
+
+    if pcode == 1 and len(payload) >= 6:  # Object
+        oil, oi, ot = struct.unpack_from("<HHh", payload, 0)
+        return EventParameter(
+            code=pcode,
+            kind="object",
+            value={
+                "object_info_list": oil,
+                "object_info": oi,
+                "object_type": ot,
+                "object_name": _resolve_event_object_name(ot, oi, evob_map, frame_objects),
+            },
+        )
+    if pcode == 2 and len(payload) >= 10:  # Time
+        timer, loops, comp = struct.unpack_from("<iih", payload, 0)
+        return EventParameter(
+            code=pcode,
+            kind="time",
+            value={"timer": timer, "loops": loops, "comparison": comp},
+        )
+    if pcode in (3, 10, 14, 17, 26, 32) and len(payload) >= 2:  # i16 values (Short/Anim/Key/Joy/Frame/Click)
+        val = struct.unpack_from("<h", payload, 0)[0]
+        kind_map = {3: "short", 10: "animation", 14: "key", 17: "joystick", 26: "frame", 32: "click"}
+        return EventParameter(code=pcode, kind=kind_map[pcode], value=val)
+    if pcode in (5, 25) and len(payload) >= 4:  # i32
+        val = struct.unpack_from("<i", payload, 0)[0]
+        return EventParameter(code=pcode, kind="int", value=val)
+    if pcode in (6, 35) and len(payload) >= 4:  # Sample
+        shandle, sflags = struct.unpack_from("<hH", payload, 0)
+        sname = _decode_utf16le_z(payload[4:])
+        return EventParameter(
+            code=pcode,
+            kind="sample",
+            value={"handle": shandle, "flags": sflags, "name": sname},
+        )
+    if pcode == 9 and len(payload) >= 26:  # Create
+        pos_d = _decode_position_struct(payload[:22])
+        oil, oi = struct.unpack_from("<HH", payload, 22)
+        pos_d["create_object_info_list"] = oil
+        pos_d["create_object_info"] = oi
+        pos_d["create_object_name"] = _resolve_event_object_name(2, oi, evob_map, frame_objects)
+        return EventParameter(code=pcode, kind="create", value=pos_d)
+    if pcode == 13 and len(payload) >= 8:  # Every
+        delay, compt = struct.unpack_from("<ii", payload, 0)
+        return EventParameter(code=pcode, kind="every", value={"delay": delay, "compt": compt})
+    if pcode == 16 and len(payload) >= 22:  # Position
+        return EventParameter(code=pcode, kind="position", value=_decode_position_struct(payload[:22]))
+    if pcode == 18 and len(payload) >= 32:  # Shoot
+        pos_d = _decode_position_struct(payload[:22])
+        oil, oi, _unk, speed = struct.unpack_from("<HHhi", payload, 22)
+        pos_d["shoot_object_info_list"] = oil
+        pos_d["shoot_object_info"] = oi
+        pos_d["shoot_object_name"] = _resolve_event_object_name(2, oi, evob_map, frame_objects)
+        pos_d["speed"] = speed
+        return EventParameter(code=pcode, kind="shoot", value=pos_d)
+    if pcode == 19 and len(payload) >= 8:  # Zone
+        x1, y1, x2, y2 = struct.unpack_from("<hhhh", payload, 0)
+        return EventParameter(code=pcode, kind="zone", value={"x1": x1, "y1": y1, "x2": x2, "y2": y2})
+    if pcode == 29 and len(payload) >= 4:  # NewDirection
+        dirs = struct.unpack_from("<I", payload, 0)[0]
+        return EventParameter(code=pcode, kind="direction", value=dirs)
+    if pcode == 38 and len(payload) >= 4:  # Group header
+        gflags, gid = struct.unpack_from("<HH", payload, 0)
+        gname = _decode_utf16le_z(payload[4:196])
+        return EventParameter(code=pcode, kind="group", value={"flags": gflags, "id": gid, "name": gname})
+    if pcode == 39 and len(payload) >= 8:  # GroupPointer
+        ptr, gid, _unk = struct.unpack_from("<ihh", payload, 0)
+        return EventParameter(code=pcode, kind="group_pointer", value={"pointer": ptr, "id": gid})
+    if pcode == 49 and len(payload) >= 2:  # GlobalValue
+        gv_idx = struct.unpack_from("<H", payload, 0)[0]
+        gv_name = ""
+        if global_values and 0 <= gv_idx < len(global_values):
+            gv_name = global_values[gv_idx].get("name", "")
+        return EventParameter(
+            code=pcode,
+            kind="global_value",
+            value={"index": gv_idx, "label": _alt_value_label(gv_idx), "name": gv_name},
+        )
+    if pcode == 50 and len(payload) >= 2:  # AlterableValue
+        av_idx = struct.unpack_from("<h", payload, 0)[0]
+        return EventParameter(
+            code=pcode,
+            kind="alterable_value",
+            value={"index": av_idx, "label": _alt_value_label(av_idx)},
+        )
+    if pcode == 58 and len(payload) >= 2:  # GlobalString
+        gs_idx = struct.unpack_from("<h", payload, 0)[0]
+        return EventParameter(
+            code=pcode,
+            kind="global_string",
+            value={"index": gs_idx, "label": _alt_value_label(gs_idx)},
+        )
+    if pcode == 61 and len(payload) >= 2:  # AlterableString
+        as_idx = struct.unpack_from("<h", payload, 0)[0]
+        return EventParameter(
+            code=pcode,
+            kind="alterable_string",
+            value={"index": as_idx, "label": _alt_value_label(as_idx)},
+        )
+
+    msg = f"Unknown event parameter code={pcode} (size={len(payload) + 4}) at offset=0x{offset:X}, skipped"
+    warnings.warn(msg, stacklevel=2)
+    if warn_list is not None:
+        warn_list.append({"scope": "EventParameter", "code": pcode, "size": len(payload) + 4, "offset": offset})
+    return EventParameter(code=pcode, kind="unknown", value={"raw_size": len(payload)})
+
+
+def decode_evts_block(
+    data: bytes,
+    evob_map: dict[int, EventObject] | None = None,
+    global_values: list[dict[str, Any]] | None = None,
+    frame_objects: dict[int, ObjectItem] | None = None,
+    warn_list: list[dict[str, Any]] | None = None,
+) -> list[EventEntry]:
+    """Decode a raw MFA Evts payload into a list of EventEntry objects."""
+    events: list[EventEntry] = []
+    pos = 0
+    total = len(data)
+    group_stack: list[tuple[int, str]] = []
+    event_seq = 0
+
+    while pos + 2 <= total:
+        raw_sz = struct.unpack_from("<h", data, pos)[0]
+        if raw_sz == 0:
+            break
+        gsz = -raw_sz if raw_sz < 0 else raw_sz
+        if gsz < 14 or pos + gsz > total:
+            msg = f"Invalid EventGroup size={raw_sz} at offset=0x{pos:X} (len={total}), stopping"
+            warnings.warn(msg, stacklevel=2)
+            if warn_list is not None:
+                warn_list.append({"scope": "EventGroup", "size": raw_sz, "offset": pos})
+            break
+
+        n_cond = data[pos + 2]
+        n_act = data[pos + 3]
+        gflags = struct.unpack_from("<H", data, pos + 4)[0]
+        group_end = pos + gsz
+        cur = pos + 14
+
+        conditions: list[EventClause] = []
+        actions: list[EventClause] = []
+        malformed = False
+
+        for is_cond, count, hdr_sz, target_list in (
+            (True, n_cond, 16, conditions),
+            (False, n_act, 14, actions),
+        ):
+            for _ in range(count):
+                if cur + hdr_sz > group_end:
+                    msg = f"Truncated {'condition' if is_cond else 'action'} at offset=0x{cur:X}"
+                    warnings.warn(msg, stacklevel=2)
+                    if warn_list is not None:
+                        warn_list.append({"scope": "EventClause", "offset": cur, "reason": "truncated"})
+                    malformed = True
+                    break
+                csz, otype, code, oi, oil = struct.unpack_from("<HhhHH", data, cur)
+                if csz < hdr_sz or cur + csz > group_end:
+                    msg = f"Invalid clause size={csz} at offset=0x{cur:X}"
+                    warnings.warn(msg, stacklevel=2)
+                    if warn_list is not None:
+                        warn_list.append({"scope": "EventClause", "offset": cur, "size": csz})
+                    malformed = True
+                    break
+                cflags = data[cur + 10]
+                other_flags = data[cur + 11]
+                n_params = data[cur + 12]
+                def_type = data[cur + 13]
+                ident = struct.unpack_from("<H", data, cur + 14)[0] if is_cond else None
+                obj_name = _resolve_event_object_name(otype, oi, evob_map, frame_objects)
+
+                params: list[EventParameter] = []
+                pcur = cur + hdr_sz
+                clause_end = cur + csz
+                for _ in range(n_params):
+                    if pcur + 4 > clause_end:
+                        msg = f"Truncated parameter header at offset=0x{pcur:X}"
+                        warnings.warn(msg, stacklevel=2)
+                        if warn_list is not None:
+                            warn_list.append({"scope": "EventParameter", "offset": pcur, "reason": "truncated"})
+                        break
+                    psz, pcode = struct.unpack_from("<Hh", data, pcur)
+                    if psz < 4 or pcur + psz > clause_end:
+                        msg = f"Invalid parameter size={psz} code={pcode} at offset=0x{pcur:X}"
+                        warnings.warn(msg, stacklevel=2)
+                        if warn_list is not None:
+                            warn_list.append({"scope": "EventParameter", "code": pcode, "size": psz, "offset": pcur})
+                        break
+                    payload = data[pcur + 4 : pcur + psz]
+                    params.append(
+                        decode_event_parameter(
+                            pcode, payload, evob_map, global_values, frame_objects, warn_list, offset=pcur
+                        )
+                    )
+                    pcur += psz
+
+                target_list.append(
+                    EventClause(
+                        is_condition=is_cond,
+                        object_type=otype,
+                        code=code,
+                        object_info=oi,
+                        object_info_list=oil,
+                        object_name=obj_name,
+                        flags=cflags,
+                        other_flags=other_flags,
+                        def_type=def_type,
+                        identifier=ident,
+                        params=params,
+                    )
+                )
+                cur += csz
+            if malformed:
+                break
+
+        # Track Fusion Event Editor group start (-10) and end (-11)
+        is_group_start = (
+            len(conditions) == 1
+            and conditions[0].object_type == -1
+            and conditions[0].code == -10
+            and len(conditions[0].params) >= 1
+            and conditions[0].params[0].kind == "group"
+        )
+        is_group_end = (
+            len(conditions) == 1
+            and conditions[0].object_type == -1
+            and conditions[0].code == -11
+        )
+        if is_group_start:
+            gval = conditions[0].params[0].value
+            group_stack.append((gval["id"], gval["name"]))
+
+        cur_gid = group_stack[-1][0] if group_stack else None
+        cur_gname = group_stack[-1][1] if group_stack else None
+        event_seq += 1
+        events.append(
+            EventEntry(
+                index=event_seq,
+                flags=gflags,
+                group_id=cur_gid,
+                group_name=cur_gname,
+                conditions=conditions,
+                actions=actions,
+            )
+        )
+
+        if is_group_end and group_stack:
+            group_stack.pop()
+
+        pos = group_end
+
+    return events
 
 
 def _skip_transition(reader: BinaryStreamReader) -> dict[str, Any]:
@@ -550,6 +1310,8 @@ class MFAReader:
         self.image_bank_graphic_mode: int = 0
         self.image_palette: list[list[int]] = []
         self.images: dict[int, ImageEntry] = {}
+        self.global_values: list[dict[str, Any]] = []
+        self.global_strings: list[dict[str, Any]] = []
         self.unknown_chunks: list[dict[str, Any]] = []
         self._is_unicode: bool = True
         self._parse_header_and_index()
@@ -672,6 +1434,7 @@ class MFAReader:
             _gtype = r.read_i32()
             gval = r.read_i32()
             global_values.append({"name": gname, "value": gval})
+        self.global_values = global_values
 
         # Global strings
         gs_count = r.read_i32()
@@ -681,6 +1444,7 @@ class MFAReader:
             _gtype = r.read_i32()
             gval = r.read_auto_string()
             global_strings.append({"name": gname, "value": gval})
+        self.global_strings = global_strings
 
         # Global events
         global_events_size = r.read_u32()
@@ -1367,6 +2131,115 @@ class MFAReader:
             unknown_chunks=frame_warnings,
         )
 
+    def read_frame_events(self, frame_index: int) -> FrameEventsData:
+        """Decode FrameEvents (Evts + EvOb) for a single frame by 0-based index."""
+        frame = self.read_frame(frame_index)
+        ei = frame.events_info
+        r = self._get_reader()
+        max_offset = (
+            self.frame_offsets[frame_index + 1]
+            if frame_index + 1 < len(self.frame_offsets)
+            else self.return_offset
+        )
+        warn_list: list[dict[str, Any]] = []
+        evob: dict[int, EventObject] = {}
+        evts_raw = b""
+        version = 0
+        frame_type = 0
+
+        if ei.get("present") and ei.get("offset") is not None:
+            r.seek(ei["offset"])
+            if r.tell() + 4 <= max_offset:
+                header_val = r.read_u32()
+                version = header_val & 0xFFFF
+                frame_type = (header_val >> 16) & 0xFFFF
+
+            while r.tell() + 4 <= max_offset:
+                tag_off = r.tell()
+                tag = r.read_ascii(4)
+                if tag == "!DNE":
+                    break
+                elif tag in ("Evts", "STVE"):
+                    sz = r.read_i32()
+                    if sz < 0 or r.tell() + sz > max_offset:
+                        msg = f"Invalid Evts size={sz} in frame {frame_index} at offset=0x{tag_off:X}"
+                        warnings.warn(msg, stacklevel=2)
+                        warn_list.append({"scope": "FrameEvents", "tag": tag, "offset": tag_off, "size": sz})
+                        break
+                    evts_raw = r.read_bytes(sz)
+                elif tag in ("EvOb", "SJBO"):
+                    cnt = r.read_i32()
+                    for _ in range(cnt):
+                        ehandle = r.read_u32()
+                        etype = r.read_u16()
+                        otype = r.read_i16()
+                        ename = r.read_auto_string()
+                        etname = r.read_auto_string()
+                        eflags = r.read_u16()
+                        if etype == 1:
+                            item_h = r.read_i32()
+                            inst_h = r.read_i32()
+                            evob[ehandle] = EventObject(
+                                handle=ehandle,
+                                event_type=etype,
+                                object_type=otype,
+                                name=ename,
+                                type_name=etname,
+                                flags=eflags,
+                                item_handle=item_h,
+                                instance_handle=inst_h,
+                            )
+                        elif etype in (2, 3):
+                            sys_q = r.read_u16()
+                            evob[ehandle] = EventObject(
+                                handle=ehandle,
+                                event_type=etype,
+                                object_type=otype,
+                                name=ename,
+                                type_name=etname,
+                                flags=eflags,
+                                system_qualifier=sys_q,
+                            )
+                        else:
+                            msg = (
+                                f"Unknown EvOb event_type={etype} in frame {frame_index} "
+                                f"at offset=0x{r.tell():X}, stopping EvOb"
+                            )
+                            warnings.warn(msg, stacklevel=2)
+                            warn_list.append({"scope": "EvOb", "event_type": etype, "offset": r.tell()})
+                            break
+                elif tag == "EvEd":
+                    r.skip(6)
+                elif tag == "EvTs":
+                    r.skip(22)
+                elif tag == "EvLs":
+                    r.skip(18)
+                elif tag == "EvCs":
+                    r.skip(20)
+                elif tag in ("E2Ts", "TYAL"):
+                    sz = r.read_i32()
+                    r.skip(sz)
+                else:
+                    msg = f"Unknown FrameEvents tag={tag!r} in frame {frame_index} at offset=0x{tag_off:X}, skipped"
+                    warnings.warn(msg, stacklevel=2)
+                    warn_list.append({"scope": "FrameEvents", "tag": tag, "offset": tag_off})
+                    break
+
+        events = (
+            decode_evts_block(evts_raw, evob, self.global_values, frame.objects, warn_list)
+            if evts_raw
+            else []
+        )
+        return FrameEventsData(
+            frame_index=frame.index,
+            frame_name=frame.name,
+            version=version,
+            frame_type=frame_type,
+            evob=evob,
+            events=events,
+            warnings=warn_list,
+        )
+
     def get_image_info(self, handle: int) -> ImageEntry:
         if handle not in self.images:
             raise KeyError(f"Image handle {handle} not found in ImageBank")
@@ -1489,6 +2362,74 @@ def _cmd_imagen(args: argparse.Namespace) -> int:
     return 0
 
 
+def _format_event_param(p: EventParameter) -> str:
+    if p.kind in ("expression", "comparison"):
+        v = p.value
+        prefix = f"{v['comparison_op']} " if p.kind == "comparison" else ""
+        if v["constant_value"] is not None:
+            return f"{prefix}{v['constant_value']!r}"
+        return f"{prefix}{v['text']}"
+    if p.kind == "global_value":
+        return f"GlobalVal({p.value['index']}:{p.value['label']})"
+    if p.kind == "alterable_value":
+        return f"AltVal({p.value['index']}:{p.value['label']})"
+    if p.kind == "object":
+        return f"Obj({p.value['object_name']!r})"
+    if p.kind == "position":
+        return f"Pos(x={p.value['x']}, y={p.value['y']})"
+    if p.kind == "create":
+        return f"Create({p.value['create_object_name']!r} at {p.value['x']},{p.value['y']})"
+    if p.kind == "group":
+        return f"Group({p.value['id']}: {p.value['name']!r})"
+    if p.kind == "sample":
+        return f"Sample({p.value['name']!r})"
+    return f"{p.kind}({p.value!r})"
+
+
+def _event_touches_object(ev: EventEntry, target_lower: str) -> bool:
+    for clause in (*ev.conditions, *ev.actions):
+        if target_lower in clause.object_name.lower():
+            return True
+        for p in clause.params:
+            if p.kind == "object" and target_lower in str(p.value.get("object_name", "")).lower():
+                return True
+            if p.kind == "create" and target_lower in str(p.value.get("create_object_name", "")).lower():
+                return True
+            if p.kind == "shoot" and target_lower in str(p.value.get("shoot_object_name", "")).lower():
+                return True
+            if p.kind in ("expression", "comparison"):
+                for tok in p.value.get("tokens", ()):
+                    if target_lower in str(tok.get("object_name", "")).lower():
+                        return True
+    return False
+
+
+def _cmd_eventos(args: argparse.Namespace) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    with MFAReader(args.mfa) as mfa:
+        fe = mfa.read_frame_events(args.frame_index)
+    target = args.objeto.lower() if args.objeto else None
+    matched = [ev for ev in fe.events if target is None or _event_touches_object(ev, target)]
+    print(
+        f"Frame [{fe.frame_index:02d}] {fe.frame_name!r}: "
+        f"{len(matched)}/{len(fe.events)} events (evob={len(fe.evob)}, warnings={len(fe.warnings)})"
+    )
+    for ev in matched:
+        grp = f"G{ev.group_id}" if ev.group_id is not None else "G-"
+        if ev.group_name:
+            grp += f"({ev.group_name})"
+        print(f"Event #{ev.index} [{grp}]")
+        for c in ev.conditions:
+            pstr = ", ".join(_format_event_param(p) for p in c.params)
+            neg = "!" if (c.flags & 0x02) else ""
+            print(f"  C: {neg}{c.object_name} (ot={c.object_type}, code={c.code}) [{pstr}]")
+        for a in ev.actions:
+            pstr = ", ".join(_format_event_param(p) for p in a.params)
+            print(f"  A: {a.object_name} (ot={a.object_type}, code={a.code}) [{pstr}]")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Clickteam Fusion 2.5 (.mfa) read-only inspector")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1512,6 +2453,12 @@ def main(argv: list[str] | None = None) -> int:
     p_img.add_argument("handle", type=int, help="Image handle in ImageBank")
     p_img.add_argument("output", type=Path, help="Output PNG path")
     p_img.set_defaults(func=_cmd_imagen)
+
+    p_evt = sub.add_parser("eventos", help="Decode and list FrameEvents for a frame")
+    p_evt.add_argument("mfa", type=Path, help="Path to .mfa file")
+    p_evt.add_argument("frame_index", type=int, help="0-based frame index")
+    p_evt.add_argument("--objeto", type=str, default=None, help="Filter events touching this object name")
+    p_evt.set_defaults(func=_cmd_eventos)
 
     args = parser.parse_args(argv)
     return args.func(args)
