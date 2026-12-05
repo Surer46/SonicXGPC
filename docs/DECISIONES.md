@@ -185,10 +185,23 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 | #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Simétrico, con S2. | - [x] Orquestador |
 | #1235 (`RedSpring_UpLeft 2`) | Único resorte que usa la colisión de `Player` y no pide velocidad vertical ≥ 0: dispara en cualquier contacto. | Igual que los demás diagonales (SlopedSolid de S2). | - [x] Orquestador |
 | #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
-| #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. Se revisa en A7 al descifrar `N`. | Orquestador (pendiente A7) |
-| #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | Se revisa en A7 con los escudos. | Orquestador (pendiente A7) |
+| #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. A7 no pudo leer los eventos (sin acceso a `mfa_reader`); pasa al bloque siguiente. | Orquestador (pendiente A8) |
+| #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | A7 portó los escudos sin habilidades y no pudo leer este evento; pasa al bloque siguiente. | Orquestador (pendiente A8) |
 | `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [x] Zuy (2026-12-04): se porta fiel al original (eventos #12750 en adelante). En Final Fall solo está la copia de la paleta, fuera del mapa; se porta cuando una zona lo use dentro del mapa. |
 | Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
+
+### Daño, pinchos y monitores (bloque A7, 2026-12-05)
+
+Entrega: `entregas/entrega-2026-12-05-A7.md`. A7 no tuvo acceso a los eventos del original ni a `s2.asm`: las constantes de daño, muerte, invencibilidad y zapatillas son las de Sonic 2 citadas de memoria (golpe −$400/±$200, gravedad $30, invulnerabilidad 120 ticks, muerte −$700, 20 s, zapatillas $C00/$18, 32 anillos perdidos). Se verifican contra `s2.asm` y el `.mfa` en el bloque siguiente.
+
+| Dónde | Defecto u observación | Qué hace hoy el port | Decide |
+|---|---|---|---|
+| Final Fall 1 | 18 monitores y 8 pinchos en x < 0 (paleta de la plantilla). | No se instancian (ya cubierto por la fila de paletas de B6). | - [x] Orquestador |
+| Final Fall 2, `Monitor_1up 2` (id 318) | Ya decidido moverlo dentro del mapa. A7 propone reflejarlo respecto al borde derecho: centro (14898, 1538). No verificó el suelo bajo y = 1554 ni hizo imagen de revisión. | Sin instanciar hasta confirmar la posición. | - [ ] Zuy (con imagen de revisión del bloque siguiente) |
+| Varios jugadores | Desvíos de S2: cualquier jugador rompe monitores; si dos lo tocan en el mismo tick gana el primero de `level.players`; el efecto del icono se aplica en el tick de la rotura; un monitor roto no reaparece. | Así. | - [ ] Zuy |
+| `MarkObjGone` | Descarga y recarga con la misma ventana (en S2 la de recarga es más ancha). | Así; sin efecto visible con la cámara actual. | - [x] Orquestador |
+| Monitores `Feather`, `Spring` rojo y amarillo, `SuperForm` | Sus eventos no se leyeron. | Se rompen sin efecto (prueba `test_monitores_pendientes_sin_efecto`). | Orquestador (pendiente A8) |
+| Escudos de fuego, rayo y agua | Habilidades sin portar. | Protegen de un golpe, sin habilidad. | Orquestador (pendiente A8) |
 
 ### Animaciones de Final Fall (bloque B7, 2026-12-05)
 
