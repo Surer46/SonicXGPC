@@ -535,6 +535,8 @@ const BADNIK_BOUNCE_MIN_Y := -0x500
 ## badnikkillpoints (#2252-2263): puntos por posición en la cadena
 ## (NewVolumeController.B - 1, tope 4): 100, 200, 500, 1000, 10000.
 const BADNIK_CHAIN_POINTS := [100, 200, 500, 1000, 10000]
+## badnikkillpoints (#2252, #2255-2260): sube 32 ticks antes de sumar los puntos.
+const BADNIK_SCORE_DELAY := 32
 ## Caminantes (TileSensor): se pegan al suelo si -8 <= d < 12 (como
 ## ObjFloorDist en el Motobug/Crabmeat de S1); fuera de eso, giran.
 const BADNIK_FLOOR_MIN := -8
@@ -553,6 +555,8 @@ const MOTOBUG_RANGE_Y := 60
 const MOTOBUG_STOP_COUNT := 40
 ## Parado y jugador fuera de rango: F += 1; con F >= 60 vuelve a moverse.
 const MOTOBUG_RESUME_COUNT := 60
+## #2171, #2174: suma 100 puntos fijos inmediatos sin entrar en la cadena.
+const MOTOBUG_KILL_POINTS := 100
 
 ## Crabmeat (Badnik_Crabmeat, #1295-1321). Imagen 42 x 31.
 const CRAB_TOUCH_HW := 21

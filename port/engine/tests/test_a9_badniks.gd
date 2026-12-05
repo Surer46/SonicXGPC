@@ -107,7 +107,8 @@ func test_motobug_se_para_con_el_mas_cercano() -> Variant:
 
 
 ## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Rebote del original:
-## ysp = min(-$500, -ysp) -> -$500. Cadena 1 -> 100 puntos, señal destroyed.
+## ysp = min(-$500, -ysp) -> -$500. Motobug da 100 fijos inmediatos y no entra
+## en la cadena (chain_bonus = 0).
 func test_motobug_destruido_al_saltar() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
 	var got := []
@@ -117,7 +118,7 @@ func test_motobug_destruido_al_saltar() -> Variant:
 	lv.tick()
 	var r := [mb.dead, mb.touchable(), p.score, p.chain_bonus, p.ysp, p.hurt]
 	lv.free()
-	if r != [true, false, 100, 1, C.BADNIK_BOUNCE_MIN_Y, false]:
+	if r != [true, false, 100, 0, C.BADNIK_BOUNCE_MIN_Y, false]:
 		return "tras el choque: %s" % str(r)
 	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
 		return "señal destroyed: %s" % str(got)
@@ -163,21 +164,38 @@ func test_motobug_dano_de_lado() -> Variant:
 	return true
 
 
-## Cadena: tres badniks seguidos en el aire -> 100 + 200 + 500; tocar el
-## suelo la reinicia.
+## Cadena: Frog, Butterfly y Crabmeat en el aire -> 100 + 200 + 500 que llegan
+## en el tick 32; Motobug da 100 fijos inmediatos y no altera chain_bonus.
+## Tocar el suelo reinicia chain_bonus.
 func test_cadena_de_puntos() -> Variant:
 	var lv := _lv([])
 	var p := _falling_ball(lv, 600, 500, 0x200)
-	for i in 3:
-		var b := Motobug.create(i + 1, "HazardEnemy_Test 2", 600, 520)
-		b.kill_by(p)
-	var air := [p.score, p.chain_bonus]
+	var fg := Frog.create(1, "Mantis Badnik", 600, 520)
+	var bf := Butterfly.create(2, "Butterfly", 600, 520)
+	var cm := Crabmeat.create(3, "Badnik_Crabmeat", 600, 520)
+	var mb := Motobug.create(4, "HazardEnemy_Test 2", 600, 520)
+	fg.kill_by(p, lv)
+	bf.kill_by(p, lv)
+	cm.kill_by(p, lv)
+	var before_mb := [p.score, p.chain_bonus]
+	mb.kill_by(p, lv)
+	var after_mb := [p.score, p.chain_bonus]
+	_ticks(lv, 31)
+	var at_t31 := p.score
+	lv.tick()
+	var at_t32 := p.score
 	p.ysp = 0x400
 	_ticks(lv, 60)
 	var landed := [p.grounded, p.chain_bonus]
 	lv.free()
-	if air != [800, 3]:
-		return "en el aire: %s" % str(air)
+	if before_mb != [0, 3]:
+		return "antes motobug: %s" % str(before_mb)
+	if after_mb != [100, 3]:
+		return "tras motobug: %s" % str(after_mb)
+	if at_t31 != 100:
+		return "tick 31: %d" % at_t31
+	if at_t32 != 900:
+		return "tick 32: %d" % at_t32
 	if landed != [true, 0]:
 		return "al aterrizar: %s" % str(landed)
 	return true
@@ -236,16 +254,23 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 	return true
 
 
-## Jugador rodando cayendo sobre el Crabmeat lo destruye (+100, rebote).
+## Jugador rodando cayendo sobre el Crabmeat lo destruye; los 100 puntos llegan
+## en el tick 32 (#2252-2263).
 func test_crabmeat_destruido_al_rodar() -> Variant:
 	var cm := Crabmeat.create(2, "Badnik_Crabmeat", 600, 784)
 	var lv := _lv([cm])
 	var p := _falling_ball(lv, 600, 766, 0x200)
 	lv.tick()
-	var r := [cm.dead, p.score, p.ysp < 0, p.hurt]
+	var t1 := [cm.dead, p.score, p.ysp, p.hurt]
+	_ticks(lv, 30)
+	var t31 := p.score
+	lv.tick()
+	var t32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if t1 != [true, 0, C.BADNIK_BOUNCE_MIN_Y, false]:
+		return "tick 1: %s" % str(t1)
+	if t31 != 0 or t32 != 100:
+		return "puntos t31/t32: %s" % str([t31, t32])
 	return true
 
 
@@ -307,9 +332,11 @@ func test_buzzbomber_destruido_al_rodar() -> Variant:
 	var p := _falling_ball(lv, 600, 675, 0x200)
 	lv.tick()
 	var r := [bb.dead, p.score, p.ysp < 0, p.hurt]
+	_ticks(lv, 31)
+	var s32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if r != [true, 0, true, false] or s32 != 100:
+		return "destruido: %s s32=%d" % [str(r), s32]
 	return true
 
 
@@ -365,9 +392,11 @@ func test_shooter_bot_destruido_al_rodar() -> Variant:
 	var p := _falling_ball(lv, 600, 760, 0x200)
 	lv.tick()
 	var r := [sb.dead, p.score, p.ysp < 0, p.hurt]
+	_ticks(lv, 31)
+	var s32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if r != [true, 0, true, false] or s32 != 100:
+		return "destruido: %s s32=%d" % [str(r), s32]
 	return true
 
 
@@ -427,9 +456,11 @@ func test_frog_destruido_al_rodar() -> Variant:
 	var p := _falling_ball(lv, 600, 768, 0x200)
 	lv.tick()
 	var r := [fg.dead, p.score, p.ysp < 0, p.hurt]
+	_ticks(lv, 31)
+	var s32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if r != [true, 0, true, false] or s32 != 100:
+		return "destruido: %s s32=%d" % [str(r), s32]
 	return true
 
 
@@ -478,9 +509,11 @@ func test_butterfly_destruido_al_rodar() -> Variant:
 	var p := _falling_ball(lv, 600, 682, 0x200)
 	lv.tick()
 	var r := [bf.dead, p.score, p.ysp < 0, p.hurt]
+	_ticks(lv, 31)
+	var s32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if r != [true, 0, true, false] or s32 != 100:
+		return "destruido: %s s32=%d" % [str(r), s32]
 	return true
 
 
@@ -534,9 +567,11 @@ func test_asteron_destruido_al_rodar() -> Variant:
 	var p := _falling_ball(lv, 600, 724, 0x200)
 	lv.tick()
 	var r := [ast.dead, p.score, p.ysp < 0, p.hurt]
+	_ticks(lv, 31)
+	var s32 := p.score
 	lv.free()
-	if r != [true, 100, true, false]:
-		return "destruido: %s" % str(r)
+	if r != [true, 0, true, false] or s32 != 100:
+		return "destruido: %s s32=%d" % [str(r), s32]
 	return true
 
 

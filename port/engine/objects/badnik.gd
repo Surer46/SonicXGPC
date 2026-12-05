@@ -14,7 +14,9 @@ extends LevelObject
 ##   subpíxeles ysp = min(-$500, -ysp). Siempre sube al menos 5 px/frame.
 ## - Cadena: chain_bonus del jugador + 1 y puntos de la tabla del original
 ##   (badnikkillpoints, #2252-2263): 100, 200, 500, 1000 y 10000 desde el
-##   quinto. El jugador la reinicia al tocar el suelo (Sonic_ResetOnFloor).
+##   quinto, sumados 32 ticks después de destruir el badnik. El jugador la
+##   reinicia al tocar el suelo (Sonic_ResetOnFloor). El Motobug da 100 fijos
+##   inmediatos y no entra en la cadena (uses_chain_score() = false).
 ## - Explosión y animal: solo la señal destroyed (sin gráficos en A9).
 ## - Cada badnik reacciona al jugador vivo más cercano (nearest_player), así
 ##   que funciona con varios jugadores (regla 6c).
@@ -62,22 +64,34 @@ func touchable() -> bool:
 	return loaded and not dead
 
 
+## true si entra en la cadena con retraso de 32 ticks (false en Motobug).
+func uses_chain_score() -> bool:
+	return true
+
+
 ## Touch_Enemy: destruye o hace daño. Devuelve true si se destruyó.
 func touch(p: Player, level: Node) -> bool:
 	if p.invincible or p.spindash or p.rolling:
-		kill_by(p)
+		kill_by(p, level)
 		return true
 	PlayerHealth.touch_chk_hurt(p, x, level as Level)
 	return false
 
 
 ## Destruye el badnik: rebote del original (G = min(-5, -G)), cadena y puntos.
-func kill_by(p: Player) -> void:
+func kill_by(p: Player, level: Node = null) -> void:
 	p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	p.score += points
+	var points := C.MOTOBUG_KILL_POINTS
+	if uses_chain_score():
+		p.chain_bonus += 1
+		var table: Array = C.BADNIK_CHAIN_POINTS
+		points = table[mini(p.chain_bonus - 1, table.size() - 1)]
+		if level != null:
+			level.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
+		else:
+			p.score += points
+	else:
+		p.score += points
 	destroy()
 	destroyed.emit(self, points, p)
 

@@ -32,6 +32,11 @@ func stopped() -> bool:
 	return near_count >= C.MOTOBUG_STOP_COUNT
 
 
+## #2171, #2174: el Motobug da 100 puntos fijos sin entrar en la cadena.
+func uses_chain_score() -> bool:
+	return false
+
+
 func _think(level: Node) -> void:
 	if not stopped():
 		angle = (angle + C.MOTOBUG_ANGLE_STEP) % 360
