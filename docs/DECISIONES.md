@@ -185,8 +185,8 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 | #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Simétrico, con S2. | - [x] Orquestador |
 | #1235 (`RedSpring_UpLeft 2`) | Único resorte que usa la colisión de `Player` y no pide velocidad vertical ≥ 0: dispara en cualquier contacto. | Igual que los demás diagonales (SlopedSolid de S2). | - [x] Orquestador |
 | #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
-| #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. A7 no pudo leer los eventos (sin acceso a `mfa_reader`); pasa al bloque siguiente. | Orquestador (pendiente A8) |
-| #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | A7 portó los escudos sin habilidades y no pudo leer este evento; pasa al bloque siguiente. | Orquestador (pendiente A8) |
+| #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. A8: con `N == 180` (jugador en el techo) pone `B = -16`; ver la sección A8. | - [ ] Zuy (sección A8) |
+| #1238 vs #1229 | El amarillo arriba reinicia `Q` y el escudo acuático, el rojo no. | A8: solo cancela el rebote del escudo acuático. Nada que portar hasta que exista ese escudo; entonces todos los resortes deben cancelarlo. | - [x] Orquestador |
 | `Blue Spring` | No existe en Sonic 2. En el acto 1 está fuera del mapa (descartado). En el acto 2 queda inerte. | Inerte. | - [x] Zuy (2026-12-04): se porta fiel al original (eventos #12750 en adelante). En Final Fall solo está la copia de la paleta, fuera del mapa; se porta cuando una zona lo use dentro del mapa. |
 | Cambiadores de capa (#514–#517) | Se portan como en el original: To0, To1 y Switch según el signo de la velocidad X, con la caja de 28×28 del jugador contra 16×48. | Original, no Obj03 de S2. | - [x] Orquestador |
 
@@ -197,11 +197,23 @@ Entrega: `entregas/entrega-2026-12-05-A7.md`. A7 no tuvo acceso a los eventos de
 | Dónde | Defecto u observación | Qué hace hoy el port | Decide |
 |---|---|---|---|
 | Final Fall 1 | 18 monitores y 8 pinchos en x < 0 (paleta de la plantilla). | No se instancian (ya cubierto por la fila de paletas de B6). | - [x] Orquestador |
-| Final Fall 2, `Monitor_1up 2` (id 318) | Ya decidido moverlo dentro del mapa. A7 propone reflejarlo respecto al borde derecho: centro (14898, 1538). No verificó el suelo bajo y = 1554 ni hizo imagen de revisión. | Sin instanciar hasta confirmar la posición. | - [ ] Zuy (con imagen de revisión del bloque siguiente) |
+| Final Fall 2, `Monitor_1up 2` (id 318) | Ya decidido moverlo dentro del mapa. A7 propone reflejarlo respecto al borde derecho: centro (14898, 1538). No verificó el suelo bajo y = 1554 ni hizo imagen de revisión. | Sin instanciar. A8 midió el suelo: (14898, 1538) cae dentro de un bloque macizo (y 1512-1600); la superficie está en y = 1512. Propuesta corregida: centro (14898, 1497). | - [ ] Zuy (con imagen de revisión) |
 | Varios jugadores | Desvíos de S2: cualquier jugador rompe monitores; si dos lo tocan en el mismo tick gana el primero de `level.players`; el efecto del icono se aplica en el tick de la rotura; un monitor roto no reaparece. | Así. | - [ ] Zuy |
 | `MarkObjGone` | Descarga y recarga con la misma ventana (en S2 la de recarga es más ancha). | Así; sin efecto visible con la cámara actual. | - [x] Orquestador |
-| Monitores `Feather`, `Spring` rojo y amarillo, `SuperForm` | Sus eventos no se leyeron. | Se rompen sin efecto (prueba `test_monitores_pendientes_sin_efecto`). | Orquestador (pendiente A8) |
-| Escudos de fuego, rayo y agua | Habilidades sin portar. | Protegen de un golpe, sin habilidad. | Orquestador (pendiente A8) |
+| Monitores `Feather`, `Spring` rojo y amarillo, `SuperForm` | A8 leyó sus eventos. | Spring rojo y amarillo: lanzan hacia arriba (A8). `Feather` (usa la variable `I` y el grupo 226, sin descifrar) y `SuperForm` (necesita la forma Super) se rompen sin efecto. | Orquestador (feather y super_form pendientes) |
+| Escudos de fuego, rayo y agua | Habilidades sin portar. | Protegen de un golpe, sin habilidad. | Orquestador (bloque propio, fuera de A8) |
+
+### Pendientes de A7 con eventos (bloque A8, 2026-12-05)
+
+Entrega: `entregas/entrega-2026-12-05-A8.md`, con la tabla de `L`/`M`/`N`/`Q` de `Player_MovementValues`: `L` es en el suelo (1) o en el aire (0), `N` es el ángulo del suelo en grados, `Q` es la dirección (1 derecha, −1 izquierda) y `M` es el estado de acción (0 normal, 1 bola, 4 derrape, 5 spindash, 6 rodar, 8 herido, 9 muerto, 23 empujar, 39/40 resortes, entre otros).
+
+| Dónde | Defecto u observación | Qué hace hoy el port | Decide |
+|---|---|---|---|
+| #1230 | Con `N == 180` (jugador en el techo), `RedSpring_Right` pone `B = -16`. Solo existe para ese resorte: #1232 y los amarillos #1239/#1240 no tienen la variante. | No se porta. Propuesta de A8: dar el signo de `gsp` según el cuadrante del ángulo en todos los resortes horizontales. | - [ ] Zuy |
+| #1229 | El rojo hacia arriba no cancela el rebote del escudo acuático; #1238 y #1152 sí. | Irrelevante hasta portar ese escudo; entonces todos lo cancelan. | - [x] Orquestador |
+| Monitores spring | El original lanza con `G = -10` (amarillo) y `-14` (rojo) y aplica el efecto con `A == 40`; los demás monitores, con `A == 64`. | Fuerzas de resorte de S2 (−$A00 / −$1000); efecto cuando el icono se detiene, como los demás. | - [ ] Zuy (fuerza: S2 u original) |
+| Pushspring (FF2, id 181) | Resorte amarillo hacia arriba (#1152) que el jugador empuja 1 px por tick entre `LBlock` y `RBlock` (#2204/#2205). El signo de #2204/#2205 no está confirmado. | Portado: `PushSpring`, caja 33 × 54, centro entre x 3189 y 3413. | - [x] Orquestador |
+| Daño y potenciadores | Original frente al port (S2): golpe x ±563 subpx frente a ±512; golpe y −1075 frente a −1024; invulnerabilidad `E = 250` (unidades sin confirmar) frente a 120 ticks; invencibilidad 1280 frente a 1200 ticks; zapatillas 900 (15 s) frente a 1200 ticks (20 s). Los anillos perdidos coinciden. | Valores de S2 (decisión de A2). | - [ ] Zuy |
 
 ### Animaciones de Final Fall (bloque B7, 2026-12-05)
 

@@ -28,3 +28,6 @@ export_credentials.cfg
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Notas y salidas temporales de los ejecutores
+.scratch/
