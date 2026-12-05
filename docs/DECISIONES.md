@@ -7,7 +7,7 @@ Registro de decisiones que necesitan a Zuy (regla 11 de `AGENTS.md`). Quien encu
 | 1 | 2026-12-04 | Altura de salto final | 6.5 (clásico Sonic 2/3) u otro valor si abre áreas no diseñadas | Pendiente (se decide con el mapa de alcance, Fase 4) | |
 | 2 | 2026-12-04 | Modo Sonic & Tails | Ver la propuesta 2 más abajo | **Propuesta** (no es decisión cerrada) | |
 | 3 | 2026-12-04 | Resolución base y panorámico | 320x224 (Mega Drive), un ancho panorámico fijo (ej. 398x224 o 424x240) o ancho variable según la pantalla (Fase 6) | Pendiente. El motor usa 320x224 **provisional** desde el bloque A1, definido en un solo lugar | |
-| 4 | 2026-12-04 | Logo de Sonic XG+ Classic | Retoque del original, logo nuevo estilo Mega Drive o logo nuevo estilo moderno; texto con o sin "based on Community's Cut" | **Decidida** | Zuy (2026-12-04): retoque del logo original del `.mfa` (mismo estilo y piezas, pixel art pulido), con el texto "Sonic XG+ Classic" sin subtítulo. Bloque B5 |
+| 4 | 2026-12-04 | Logo de Sonic XG+ Classic | Retoque del original, logo nuevo estilo Mega Drive o logo nuevo estilo moderno; texto con o sin "based on Community's Cut" | **Decidida** | Zuy (2026-12-04): retoque del logo original del `.mfa` (mismo estilo y piezas, pixel art pulido), con el texto "Sonic XG+ Classic" sin subtítulo. Bloque B5 (fusionado 2026-12-04). Pendientes de Zuy en la sección "Logo: preguntas del bloque B5" |
 
 ---
 
@@ -113,6 +113,14 @@ Del Ejecutor A (`entregas/entrega-2026-12-04-A4.md`, "Decisiones para Zuy"). Hoy
 - [ ] **Agua congelada al ahogarse con varios jugadores.** En Sonic 2 el nivel del agua deja de moverse si se ahoga el jugador 1 (`Deform_lock`). Estado actual: solo `players[0]`. Opción: que lo congele cualquier jugador. Va con la propuesta 2 (Sonic & Tails).
 - [x] **Peak Panic Act 2, x = 14600 exacto** (orquestador, corrección obvia): ningún cambio cumple en ese píxel y el agua volvía al 5797 del defecto ya registrado. En el original tampoco se dispara ninguno de los dos eventos, así que el agua se queda donde estaba. Corrección: si ningún cambio `player_x_*` cumple y ya hubo uno activo, se mantiene el último objetivo. Pendiente de implementar en el próximo bloque del Ejecutor A.
 
+## Logo: preguntas del bloque B5 (2026-12-04)
+
+Revisión visual: `decompiled/logo/antes_despues_logo_full.png` y `decompiled/logo/titulo_compuesto_3x.png`.
+
+- [ ] **Tamaño y posición del "+".** Hoy la cara roja mide 14 px de alto (70 % de la G), con brazos de 4 px, y está centrada con la G. Se lee pequeño, casi como superíndice. Opciones: dejarlo así o agrandarlo, con el riesgo de ensanchar el lienzo.
+- [ ] **"XG" movida 6 px a la izquierda** para centrar "XG+" bajo "SONIC" sin cambiar el tamaño del lienzo (151 px). Opciones: dejarlo así o mover menos y ensanchar el lienzo.
+- [ ] **Entrada del logo.** En el original, la imagen de piezas separadas (2223) y "SONIC XG" (568) nunca se muestran. Opciones: el port usa solo el logo completo, o una animación de entrada nueva con las piezas.
+
 ## Defectos del original (regla 11b de AGENTS.md)
 
 No se migran los bugs del original: se corrigen en el port. La extracción los deja tal cual y marcados; aquí se registra
@@ -128,3 +136,9 @@ cada uno con su corrección. "Orquestador" = corrección obvia ya decidida; "Zuy
 | Sunken Star Act 2 (32), Furious Finale Act 1 (33) | Botones de subir/bajar agua de la plantilla de Sonic Worlds colocados fuera del mapa, sin efecto. | Se ignoran. | Orquestador |
 | Peak Panic Act 2 (12) | `E#4` fija 5797 y en el mismo tick `G9` lo sobrescribe según la X del jugador (7000 si x < 14600, 5285 si x > 14600). El 5797 nunca se ve. | El port usa solo los dos tramos por X. | Orquestador |
 | 13 actos con agua | Dos juegos de física bajo el agua sin criterio (g 0.08 / salto 3.7 contra g 0.10938 / salto 4.4), y entrada ×0.2 / salida ×1.3 en vez de los de Sonic 2. | Valores de Sonic 2/3 en todos los actos (g 0.0625, salto 3.5, entrada ysp/4, salida ysp×2), según el objetivo 1. | - [x] Zuy (2026-12-04): aprobado, es un error del original |
+
+### Pantalla de título (bloque B5, 2026-12-04)
+
+| Frame | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| Title Screen (1) | El objeto `Active` (30) guarda la imagen 939 ("SONIC NEXUS", sobrante de otro fangame) en la animación 1; ningún evento la muestra. | No se porta (contenido muerto). | Orquestador |
