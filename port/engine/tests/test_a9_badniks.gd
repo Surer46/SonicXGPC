@@ -310,6 +310,8 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 		counts.append(lv.projectiles.size())
 	lv.tick()
 	var after_burst := [cm.fire_counter, lv.projectiles.size(), cm.paused(), cm.dir]
+	_ticks(lv, 31)
+	var after_pause := [cm.paused(), cm.x]
 	lv.free()
 	if t19 != [619, 784, false, 1]:
 		return "tick 19: %s" % str(t19)
@@ -319,8 +321,10 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 		return "antes ráfaga: %s" % str(before_burst)
 	if counts != [2, 4, 6, 8, 10, 12, 14, 16, 18]:
 		return "9 pares: %s" % str(counts)
-	if after_burst != [0, 18, false, -1]:
+	if after_burst != [0, 18, true, -1]:
 		return "tras ráfaga: %s" % str(after_burst)
+	if after_pause != [false, 620]:
+		return "tras pausa: %s" % str(after_pause)
 	return true
 
 
@@ -385,7 +389,7 @@ func test_buzzbomber_movimiento_y_disparo() -> Variant:
 	_standing(lv, 685)
 	lv.tick()
 	var t1 := [bb.x, bb.state]
-	_ticks(lv, 29)
+	_ticks(lv, C.BUZZ_FIRE_PAUSE - 1)
 	var before_fire := [bb.x, bb.state, lv.projectiles.size()]
 	lv.tick()
 	var at_fire := [bb.x, bb.state, lv.projectiles.size()]
@@ -543,7 +547,7 @@ func test_frog_salto_y_lengua() -> Variant:
 		return "tick 2: %s" % str(t2)
 	if landed_state != [600, 785, true]:
 		return "aterrizaje: %s" % str(landed_state)
-	if got_tongue != [576, 785, true]:
+	if got_tongue != [573, 785, true]:
 		return "lengua: %s" % str(got_tongue)
 	return true
 
@@ -587,7 +591,7 @@ func test_frog_random_determinista_por_semilla() -> Variant:
 		fg.landed = true
 		var lv := _lv([fg])
 		lv.rng_seed = seed_val
-		_standing(lv, 540)
+		_standing(lv, 515)
 		var seq: Array = []
 		var was_attacking := false
 		for i in 1200:

@@ -570,20 +570,20 @@ const CRAB_SPEED := 0x100
 const CRAB_LIMIT_LEFT_DX := 21
 const CRAB_LIMIT_RIGHT_DX := -38
 const CRAB_LIMIT_Y_RANGE := 32
-## Pausa al girar (anim6; duración no volcada, estimada) y disparo dentro de
-## la pausa si el jugador está a menos de 220 px en x (#1308-1311: G = 70,
-## baja 1 por tick y dispara un par por frame mientras 0 < G < 10 -> 9 pares).
-const CRAB_PAUSE_TICKS := 64
+## Pausa al girar (anim6 de Badnik_Crabmeat en animations.json: 4 frames a
+## speed 4, repeat 1 -> 4 * 100 / 4 = 100 ticks) y disparo dentro de la pausa
+## si el jugador está a menos de 220 px en x (#1308-1311: G = 70, baja 1 por
+## tick y dispara un par por frame mientras 0 < G < 10 -> 9 pares).
+const CRAB_PAUSE_TICKS := 100
 const CRAB_FIRE_COUNTDOWN := 70
 const CRAB_FIRE_BURST_END := 10
 const CRAB_FIRE_RANGE_X := 220
-## Bolas en (+-13, -5). Movimiento no volcado: misil del Crabmeat de S1
-## (x_vel +-$100, y_vel -$400, ObjectFall +$38).
+## Bolas en (+-13, -5). Imagen 697: 12 x 12 (hotspot 6, 6).
 const CRAB_SHOT_DX := 13
 const CRAB_SHOT_DY := -5
-const CRAB_SHOT_XSP := 0x100
-const CRAB_SHOT_YSP := -0x400
-const CRAB_SHOT_GRAVITY := 0x38
+const CRAB_SHOT_XSP := 0x100 # ESTIMADO: movimiento de Active object 5/6 no volcado (misil Crabmeat S1)
+const CRAB_SHOT_YSP := -0x400 # ESTIMADO: movimiento de Active object 5/6 no volcado (misil Crabmeat S1)
+const CRAB_SHOT_GRAVITY := 0x38 # ESTIMADO: gravedad de Active object 5/6 no volcada (ObjectFall S1)
 const CRAB_SHOT_HALF := 6
 
 ## Buzzbomber (Badnik_Buzzbomber, #1262-1283). Imagen 64 x 48.
@@ -595,13 +595,14 @@ const BUZZ_RANGE := 320
 ## #1270-1272: D = (bx - px) - (by - py) sin valor absoluto; dispara si D < 4
 ## con el jugador delante y debajo.
 const BUZZ_FIRE_TOLERANCE := 4
-## Parado mientras dispara (anim6; duración no volcada, estimada).
-const BUZZ_FIRE_PAUSE := 30
-## Bala en (+-12, +20); avanza (+-2, +2) px/frame.
+## Parado mientras dispara (anim6 de Badnik_Buzzbomber en animations.json:
+## 17 frames a speed 30, repeat 1 -> ceil(17 * 100 / 30) = 57 ticks).
+const BUZZ_FIRE_PAUSE := 57
+## Bala en (+-12, +20); avanza (+-2, +2) px/frame. Imagen 672: 12 x 12.
 const BUZZ_SHOT_DX := 12
 const BUZZ_SHOT_DY := 20
 const BUZZ_SHOT_SPEED := 0x200
-const BUZZ_SHOT_HALF := 4
+const BUZZ_SHOT_HALF := 6
 
 ## Shooter bot (#1699-1723). Imagen 55 x 39.
 const SHOOTER_TOUCH_HW := 27
@@ -612,16 +613,17 @@ const SHOOTER_RANGE_Y := 130
 const SHOOTER_WAKE_COUNT := 120
 ## Tras las 5 balas A = -60 (espera 180 frames hasta volver a disparar).
 const SHOOTER_COOLDOWN := -60
-## Ciclo de anim6 por bala y frame del disparo (frame 2): no volcados,
-## estimados.
+## Ciclo de anim6 por bala (Shooter bot en animations.json: 4 frames a speed
+## 25, repeat 1 -> 4 ticks/frame, ciclo 16 ticks, frame 2 en tick 8).
 const SHOOTER_FIRE_PERIOD := 16
 const SHOOTER_FIRE_TICK := 8
 ## Bala B = 1..5: velocidad de Fusion -8, -4, 0, 4, 8 (n/8 px/frame).
-const SHOOTER_SHOT_XSP := [-0x100, -0x80, 0, 0x80, 0x100]
+const SHOOTER_SHOT_XSP := [-0x100, -0x80, 0, 0x80, 0x100] # ESTIMADO: speed n de Fusion como n/8 px/frame
 ## y += A/2 con A = -10 y A += 0.5: y_vel -5 px/frame, +0,25 px/frame^2.
 const SHOOTER_SHOT_YSP := -0x500
 const SHOOTER_SHOT_GRAVITY := 0x40
-const SHOOTER_SHOT_HALF := 4
+## Imagen 1835 (Shooterbullet): 7 x 7 (hotspot 3, 3).
+const SHOOTER_SHOT_HALF := 3
 
 ## Frog / Mantis Badnik (#1624-1663). Imagen 33 x 29.
 const FROG_TOUCH_HW := 16
@@ -646,12 +648,13 @@ const LEVEL_DEFAULT_RNG_SEED := 1
 const FROG_TONGUE_TICK := 10
 const FROG_ATTACK_END := 120
 ## Lengua: vive 80 frames; al tocar al jugador lo atrae (x_vel +-2 px/frame,
-## y_vel 0) sin dañar. Posición y tamaño no volcados: estimados.
+## y_vel 0) sin dañar. Imágenes 6380/6385 (frogtongueleft/right): 54 x 10 con
+## hotspot en el extremo unido a la rana -> centro a +-27 px, media caja 27 x 5.
 const FROG_TONGUE_LIFE := 80
 const FROG_TONGUE_PULL := 0x200
-const FROG_TONGUE_DX := 24
-const FROG_TONGUE_HW := 16
-const FROG_TONGUE_HH := 4
+const FROG_TONGUE_DX := 27
+const FROG_TONGUE_HW := 27
+const FROG_TONGUE_HH := 5
 
 ## Butterfly (#1666-1688). Imagen 32 x 32.
 const BUTTERFLY_TOUCH_HW := 16
@@ -667,7 +670,7 @@ const BUTTERFLY_SLEEP_Y := 150
 const BUTTERFLY_SPEED_START := 1
 const BUTTERFLY_SPEED_MAX := 10
 const BUTTERFLY_SPEED_PERIOD := 30
-const BUTTERFLY_SPEED_UNIT := 0x20
+const BUTTERFLY_SPEED_UNIT := 0x20 # ESTIMADO: speed 1 de Fusion como 1/8 px/frame
 
 ## Asteron (Asteron 2, #2191-2200). Imagen 32 x 28.
 const ASTERON_TOUCH_HW := 16
@@ -676,12 +679,12 @@ const ASTERON_TOUCH_HH := 14
 ## (0,25 px/frame) y explota a los 100 frames en 5 flechas de velocidad 12.
 const ASTERON_RANGE_X := 70
 const ASTERON_RANGE_Y := 60
-const ASTERON_SPEED := 0x40
+const ASTERON_SPEED := 0x40 # ESTIMADO: speed 2 de Fusion como 2/8 px/frame
 const ASTERON_FUSE := 100
-const ASTERON_SHOT_SPEED := 0x180
-## Flechas en diagonal: 1,5 * cos(45) px/frame.
-const ASTERON_SHOT_DIAG := 0x10F
-const ASTERON_SHOT_HALF := 4
+const ASTERON_SHOT_SPEED := 0x180 # ESTIMADO: speed 12 de Fusion como 12/8 px/frame
+## Flechas en diagonal: 1,5 * cos(45) px/frame. Imagen 855 (stararrowup): 7 x 6.
+const ASTERON_SHOT_DIAG := 0x10F # ESTIMADO: speed 12 de Fusion * cos(45)
+const ASTERON_SHOT_HALF := 3
 
 # --- Lamp Post (A9, #1924-1928) -----------------------------------------------
 
