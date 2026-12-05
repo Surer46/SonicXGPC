@@ -218,3 +218,10 @@ Historia que sigue el port (Zuy):
 | Resultados (#515–#522) | No se porta la recuperación de color de las piedras. Las Chaos Emeralds se cuentan por fase. | - [x] Zuy (2026-12-05) |
 | Chaos Emeralds que aún no tienes | Propuesta: silueta oscura hecha con la imagen 95 del frame 51. Alternativa: gris apagado. | - [ ] Zuy |
 | Color de la tercera esmeralda | Morado en todo el juego, como las de Metal. | - [x] Orquestador |
+
+### Hidden Palace (frame 4, 2026-12-05)
+
+| Dónde | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| `Master Emerald` en (521, −61) | Está por encima del borde superior del frame (el sprite 350 mide 72×54 con hotspot (36, 27), así que ocupa y −88..−34). No se ve. Solo la usa el evento #1283 como ancla de la cámara: la X de la cámara es el punto medio entre el jugador y la esmeralda. Contradice la historia: Metal se la lleva en Death Egg Fall. | No se instancia ninguna Master Emerald en Hidden Palace. El altar queda vacío. La cámara usa un punto fijo (521, −61) con el mismo cálculo, así que el encuadre no cambia. | - [x] Zuy (2026-12-05) |
+| Las 7 esmeraldas de los pedestales (#1436–#1449) | Recuperan el color según la cantidad (`GlobalVal(7)`), igual que los resultados de la fase especial. | Igual que el menú: la piedra de la Super Emerald queda gris siempre y la Chaos Emerald de esa fase aparece sobre su pedestal. Ver "Historia: esmeraldas y formas". | - [x] Zuy (2026-12-05) |
