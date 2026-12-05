@@ -3,9 +3,10 @@
 Reuses tools/fusion/mfa_reader.py without duplicating .mfa parsing or loading all
 game images into memory at once. Rasterizes full-act collision masks onto 1-bit
 bitmaps per layer (A, B) and solidity (full, top_only), slices into 16x16 cells
-strip-by-strip, computes signed heights/widths and Mega Drive clockwise angles,
-deduplicates tiles, extracts layer switchers, logs unrepresentable cells to
-docs/colision_revisar.md, and optionally renders visual review/diff PNGs.
+strip-by-strip, computes signed heights/widths, widths_exact flag, and Mega Drive
+clockwise angles, deduplicates tiles, extracts layer switchers, logs empty
+unrepresentable cells (columna_*) and approximate-width cells (widths_exact=false)
+to docs/colision_revisar.md, and optionally renders visual review/diff PNGs.
 
 Angle calculation (deterministic, reproducible):
 - Completely solid cell (all 16 columns == 16): angle = 255 (FLAGGED_ANGLE).
@@ -125,6 +126,32 @@ def _classify_1d_line(bits: list[int] | tuple[int, ...]) -> tuple[int | None, st
     if bits[0] and bits[TILE_SIZE - 1]:
         return None, "both_edges_gap"
     return None, "internal_gap"
+
+
+def _approximate_row_width(bits: list[int] | tuple[int, ...]) -> int:
+    """Compute approximate signed width for a 16-pixel row from edge-contiguous runs.
+
+    Contract rule (B3b):
+    - Full row (all 16 solid): 16.
+    - Let r be the contiguous solid run touching the right edge (index 15),
+      and l be the contiguous solid run touching the left edge (index 0).
+    - If r == 0 and l == 0 (empty or floating row): 0.
+    - If r >= l: +r.
+    - If l > r: -l.
+    """
+    if all(bits):
+        return TILE_SIZE
+    left_run = 0
+    while left_run < TILE_SIZE and bits[left_run]:
+        left_run += 1
+    right_run = 0
+    while right_run < TILE_SIZE and bits[TILE_SIZE - 1 - right_run]:
+        right_run += 1
+    if right_run == 0 and left_run == 0:
+        return 0
+    if right_run >= left_run:
+        return right_run
+    return -left_run
 
 
 def reconstruct_from_heights(heights: list[int]) -> list[list[int]]:
@@ -264,8 +291,9 @@ def analyze_cell_16x16(
 
     Returns:
         (None, None) if cell is completely empty.
-        (tile_dict, None) if cell is exactly representable by both heights and widths.
-        (None, reason_str) if cell cannot be represented without approximation.
+        (None, reason_str) if cell has any columna_* failure or mixed solidity (stays empty).
+        (tile_dict, None) if cell is exactly representable by both heights and widths (widths_exact=True).
+        (tile_dict, reason_str) if heights are exact but widths fail (widths_exact=False, approximated widths).
     """
     has_full = any(any(row) for row in full_grid)
     has_top = any(any(row) for row in top_grid) if top_grid is not None else False
@@ -291,23 +319,29 @@ def analyze_cell_16x16(
     widths: list[int] = []
     w_reasons: set[str] = set()
     for r in range(TILE_SIZE):
-        val, rsn = _classify_1d_line([1 if grid[r][c] else 0 for c in range(TILE_SIZE)])
+        row_bits = [1 if grid[r][c] else 0 for c in range(TILE_SIZE)]
+        val, rsn = _classify_1d_line(row_bits)
         if rsn is not None:
             w_reasons.add(rsn)
+            widths.append(_approximate_row_width(row_bits))
         else:
             assert val is not None
             widths.append(val)
 
-    if h_reasons or w_reasons:
+    if h_reasons:
         return None, _format_failure_reason(h_reasons, w_reasons)
 
+    widths_exact = len(w_reasons) == 0
     angle = compute_angle(heights, widths, solidity=solidity)
-    return {
+    tile = {
         "heights": heights,
         "widths": widths,
         "angle": angle,
         "solidity": solidity,
-    }, None
+        "widths_exact": widths_exact,
+    }
+    approx_reason = None if widths_exact else _format_failure_reason(set(), w_reasons)
+    return tile, approx_reason
 
 
 def load_classification(path: Path, frame_index: int) -> dict[int, dict[str, Any]]:
@@ -578,7 +612,7 @@ def build_collision_from_bitmaps(
             raise ValueError(f"Bitmap {name} size {im.size} != expected {(bw, bh)}")
 
     tiles: list[dict[str, Any]] = []
-    tile_to_idx: dict[tuple[tuple[int, ...], tuple[int, ...], int, str], int] = {}
+    tile_to_idx: dict[tuple[tuple[int, ...], tuple[int, ...], int, str, bool], int] = {}
     layers_out: dict[str, list[list[int]]] = {"A": [], "B": []}
     review_entries: list[dict[str, Any]] = []
     label = act_label or str(source_info.get("frame_name", ""))
@@ -603,28 +637,29 @@ def build_collision_from_bitmaps(
                     for r in range(TILE_SIZE)
                 ]
                 tile, reason = analyze_cell_16x16(full_grid, top_grid)
-                if reason is not None:
+                if tile is None:
                     row_indices.append(EMPTY_INDEX)
-                    review_entries.append(
-                        {
-                            "act": label,
-                            "frame_index": source_info.get("frame_index"),
-                            "layer": layer_name,
-                            "cx": cx,
-                            "cy": cy,
-                            "x_px": cx * TILE_SIZE,
-                            "y_px": cy * TILE_SIZE,
-                            "reason": reason,
-                        }
-                    )
-                elif tile is None:
-                    row_indices.append(EMPTY_INDEX)
+                    if reason is not None:
+                        review_entries.append(
+                            {
+                                "kind": "empty",
+                                "act": label,
+                                "frame_index": source_info.get("frame_index"),
+                                "layer": layer_name,
+                                "cx": cx,
+                                "cy": cy,
+                                "x_px": cx * TILE_SIZE,
+                                "y_px": cy * TILE_SIZE,
+                                "reason": reason,
+                            }
+                        )
                 else:
                     tkey = (
                         tuple(tile["heights"]),
                         tuple(tile["widths"]),
                         tile["angle"],
                         tile["solidity"],
+                        tile["widths_exact"],
                     )
                     idx = tile_to_idx.get(tkey)
                     if idx is None:
@@ -632,6 +667,20 @@ def build_collision_from_bitmaps(
                         tile_to_idx[tkey] = idx
                         tiles.append(tile)
                     row_indices.append(idx)
+                    if reason is not None:
+                        review_entries.append(
+                            {
+                                "kind": "approx_widths",
+                                "act": label,
+                                "frame_index": source_info.get("frame_index"),
+                                "layer": layer_name,
+                                "cx": cx,
+                                "cy": cy,
+                                "x_px": cx * TILE_SIZE,
+                                "y_px": cy * TILE_SIZE,
+                                "reason": reason,
+                            }
+                        )
             layer_rows.append(row_indices)
         layers_out[layer_name] = layer_rows
 
@@ -683,7 +732,8 @@ def format_collision_json(collision_doc: dict[str, Any]) -> str:
                 f'    {{"heights": {json.dumps(t["heights"], separators=(", ", ": "))}, '
                 f'"widths": {json.dumps(t["widths"], separators=(", ", ": "))}, '
                 f'"angle": {t["angle"]}, '
-                f'"solidity": {json.dumps(t["solidity"])}}}{comma}'
+                f'"solidity": {json.dumps(t["solidity"])}, '
+                f'"widths_exact": {json.dumps(t["widths_exact"])}}}{comma}'
             )
             lines.append(t_str)
         lines.append("  ],")
@@ -726,14 +776,17 @@ def compute_stats(collision_doc: dict[str, Any], review_entries: list[dict[str, 
         any(h < 0 for h in t["heights"]) or any(w < 0 for w in t["widths"])
         for t in tiles
     ]
+    tile_widths_approx = [not t["widths_exact"] for t in tiles]
 
     layer_non_empty: dict[str, int] = {}
     layer_top_only: dict[str, int] = {}
     layer_negative: dict[str, int] = {}
+    layer_widths_approx: dict[str, int] = {}
     for lname in ("A", "B"):
         ne = 0
         to = 0
         neg = 0
+        wa = 0
         for row in collision_doc["layers"][lname]:
             for idx in row:
                 if idx != EMPTY_INDEX:
@@ -742,17 +795,34 @@ def compute_stats(collision_doc: dict[str, Any], review_entries: list[dict[str, 
                         to += 1
                     if tile_has_neg[idx]:
                         neg += 1
+                    if tile_widths_approx[idx]:
+                        wa += 1
         layer_non_empty[lname] = ne
         layer_top_only[lname] = to
         layer_negative[lname] = neg
+        layer_widths_approx[lname] = wa
 
-    review_by_layer_reason: dict[str, dict[str, int]] = {"A": {}, "B": {}}
-    review_by_reason: dict[str, int] = {}
-    for e in review_entries:
-        r = e["reason"]
-        review_by_reason[r] = review_by_reason.get(r, 0) + 1
-        lmap = review_by_layer_reason[e["layer"]]
-        lmap[r] = lmap.get(r, 0) + 1
+    empty_entries = [e for e in review_entries if e.get("kind", "empty") == "empty"]
+    approx_entries = [e for e in review_entries if e.get("kind") == "approx_widths"]
+
+    def _summarize(entries: list[dict[str, Any]]) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
+        by_reason: dict[str, int] = {}
+        by_layer_reason: dict[str, dict[str, int]] = {"A": {}, "B": {}}
+        for e in entries:
+            r = e["reason"]
+            by_reason[r] = by_reason.get(r, 0) + 1
+            lmap = by_layer_reason[e["layer"]]
+            lmap[r] = lmap.get(r, 0) + 1
+        return (
+            dict(sorted(by_reason.items(), key=lambda kv: (-kv[1], kv[0]))),
+            {
+                ln: dict(sorted(m.items(), key=lambda kv: (-kv[1], kv[0])))
+                for ln, m in by_layer_reason.items()
+            },
+        )
+
+    empty_by_reason, empty_by_layer_reason = _summarize(empty_entries)
+    approx_by_reason, approx_by_layer_reason = _summarize(approx_entries)
 
     sw_counts: dict[str, int] = {"to_a": 0, "to_b": 0, "toggle": 0}
     for sw in collision_doc["layer_switchers"]:
@@ -768,46 +838,45 @@ def compute_stats(collision_doc: dict[str, Any], review_entries: list[dict[str, 
         "distinct_tiles": len(tiles),
         "distinct_top_only_tiles": sum(1 for x in tile_is_top if x),
         "distinct_negative_tiles": sum(1 for x in tile_has_neg if x),
+        "distinct_widths_approx_tiles": sum(1 for x in tile_widths_approx if x),
         "non_empty_cells": layer_non_empty,
         "top_only_cells": layer_top_only,
         "negative_cells": layer_negative,
-        "review_total": len(review_entries),
-        "review_by_reason": dict(sorted(review_by_reason.items(), key=lambda kv: (-kv[1], kv[0]))),
-        "review_by_layer_reason": {
-            ln: dict(sorted(m.items(), key=lambda kv: (-kv[1], kv[0])))
-            for ln, m in review_by_layer_reason.items()
-        },
+        "widths_exact_false_cells": layer_widths_approx,
+        "empty_review_total": len(empty_entries),
+        "empty_review_by_reason": empty_by_reason,
+        "empty_review_by_layer_reason": empty_by_layer_reason,
+        "approx_review_total": len(approx_entries),
+        "approx_review_by_reason": approx_by_reason,
+        "approx_review_by_layer_reason": approx_by_layer_reason,
         "layer_switchers": sw_counts,
     }
 
 
-def write_review_markdown(
-    out_path: Path,
-    all_review_entries: list[dict[str, Any]],
+def _append_review_section(
+    lines: list[str],
+    heading: str,
+    description: str,
+    entries: list[dict[str, Any]],
 ) -> None:
-    """Write docs/colision_revisar.md with grouped summary by reason and full cell list."""
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    lines: list[str] = [
-        "# Celdas de colisión no representables para revisión",
-        "",
-        "Generado automáticamente por `tools/fusion/build_collision.py` (regla 3.1 de `docs/PLAN.md`).",
-        "Cada celda listada aquí no puede representarse exactamente mediante tablas de altura (`heights`) y ancho (`widths`) de 16×16 sin aproximar píxeles, por lo que se dejó vacía (`-1`) en su capa correspondiente.",
-        "",
-        "## Resumen agrupado por motivo",
-        "",
-    ]
+    """Append one review section (summary by reason, breakdown by act/layer, cell list)."""
+    lines.append(f"## {heading}")
+    lines.append("")
+    lines.append(description)
+    lines.append("")
+    lines.append(f"**Total de entradas (acto × capa):** {len(entries)}")
+    lines.append("")
 
-    # Global summary by reason
     global_by_reason: dict[str, int] = {}
     by_act_layer_reason: dict[tuple[str, str], dict[str, int]] = {}
-    for e in all_review_entries:
+    for e in entries:
         r = e["reason"]
         global_by_reason[r] = global_by_reason.get(r, 0) + 1
         key = (e["act"], e["layer"])
         m = by_act_layer_reason.setdefault(key, {})
         m[r] = m.get(r, 0) + 1
 
-    lines.append(f"**Total de entradas (acto × capa):** {len(all_review_entries)}")
+    lines.append("### Resumen por motivo")
     lines.append("")
     lines.append("| Motivo | Conteo total |")
     lines.append("|---|---:|")
@@ -824,15 +893,44 @@ def write_review_markdown(
             lines.append(f"| {act} | {layer} | `{rsn}` | {cnt} |")
     lines.append("")
 
-    lines.append("## Detalle de celdas")
+    lines.append("### Lista de celdas")
     lines.append("")
     lines.append("| Acto | Capa | cx | cy | x (px) | y (px) | Motivo |")
     lines.append("|---|---|---:|---:|---:|---:|---|")
-    for e in sorted(all_review_entries, key=lambda x: (x["act"], x["layer"], x["cy"], x["cx"])):
+    for e in sorted(entries, key=lambda x: (x["act"], x["layer"], x["cy"], x["cx"])):
         lines.append(
             f"| {e['act']} | {e['layer']} | {e['cx']} | {e['cy']} | {e['x_px']} | {e['y_px']} | `{e['reason']}` |"
         )
     lines.append("")
+
+
+def write_review_markdown(
+    out_path: Path,
+    all_review_entries: list[dict[str, Any]],
+) -> None:
+    """Write docs/colision_revisar.md in two sections: empty cells and approximate-width cells."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    empty_entries = [e for e in all_review_entries if e.get("kind", "empty") == "empty"]
+    approx_entries = [e for e in all_review_entries if e.get("kind") == "approx_widths"]
+
+    lines: list[str] = [
+        "# Celdas de colisión para revisión",
+        "",
+        "Generado automáticamente por `tools/fusion/build_collision.py` (regla 3.1 de `docs/PLAN.md`).",
+        "",
+    ]
+    _append_review_section(
+        lines,
+        "Celdas vacías (no representables)",
+        "Celdas con al menos un motivo `columna_*` (alturas no representables sin aproximar). Quedan vacías (`-1`) en su capa correspondiente.",
+        empty_entries,
+    )
+    _append_review_section(
+        lines,
+        "Celdas con anchos aproximados",
+        "Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en `collision.json` con `widths_exact = false` y `widths` aproximados por tramos contiguos desde los bordes izquierdo y derecho.",
+        approx_entries,
+    )
 
     out_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
@@ -873,9 +971,10 @@ def render_review_images(
         im = Image.frombytes("L", (TILE_SIZE, TILE_SIZE), bytes(px)).convert("1")
         tile_masks_1bit.append(im)
 
-    review_by_layer: dict[str, set[tuple[int, int]]] = {"A": set(), "B": set()}
+    empty_review_by_layer: dict[str, set[tuple[int, int]]] = {"A": set(), "B": set()}
     for e in review_entries:
-        review_by_layer[e["layer"]].add((e["cx"], e["cy"]))
+        if e.get("kind", "empty") == "empty":
+            empty_review_by_layer[e["layer"]].add((e["cx"], e["cy"]))
 
     with Image.open(preview_path) as base_im:
         base_rgb = base_im.convert("RGB")
@@ -887,6 +986,8 @@ def render_review_images(
     for lname, orig_full, orig_top in [("A", a_full, a_top), ("B", b_full, b_top)]:
         recon_full = Image.new("1", (bw, bh), 0)
         recon_top = Image.new("1", (bw, bh), 0)
+        recon_approx = Image.new("1", (bw, bh), 0)
+        approx_cells: list[tuple[int, int]] = []
         rows = collision_doc["layers"][lname]
 
         for cy in range(h_cells):
@@ -898,22 +999,38 @@ def render_review_images(
                     continue
                 x0 = cx * TILE_SIZE
                 tm = tile_masks_1bit[idx]
-                if tiles[idx]["solidity"] == "top_only":
+                t = tiles[idx]
+                if t["solidity"] == "top_only":
                     recon_top.paste(1, (x0, y0, x0 + TILE_SIZE, y0 + TILE_SIZE), tm)
+                    if not t["widths_exact"]:
+                        approx_cells.append((cx, cy))
+                elif not t["widths_exact"]:
+                    recon_approx.paste(1, (x0, y0, x0 + TILE_SIZE, y0 + TILE_SIZE), tm)
+                    approx_cells.append((cx, cy))
                 else:
                     recon_full.paste(1, (x0, y0, x0 + TILE_SIZE, y0 + TILE_SIZE), tm)
 
-        # 1) Overlay on dimmed B2 preview:
-        #    - full solid: bright green (0, 230, 80)
-        #    - top_only: bright yellow (255, 220, 0)
-        #    - review cells: magenta box + semi-tint (255, 0, 200)
+        # 1) Overlay on dimmed B2 preview (all reconstructed from heights):
+        #    - full solid (widths_exact=true): bright green (0, 230, 80)
+        #    - top_only: bright yellow (255, 220, 0) (same as B3)
+        #    - widths_exact=false: bright yellow (255, 240, 0) solid pixels + amber outline (255, 160, 0)
+        #    - empty review cells (columna_*): magenta box (255, 0, 200) + white outline
         overlay = base_dim.copy()
         rf_crop = recon_full.crop((0, 0, w_px, h_px))
         rt_crop = recon_top.crop((0, 0, w_px, h_px))
+        ra_crop = recon_approx.crop((0, 0, w_px, h_px))
         overlay.paste((0, 230, 80), (0, 0, w_px, h_px), rf_crop)
         overlay.paste((255, 220, 0), (0, 0, w_px, h_px), rt_crop)
+        overlay.paste((255, 240, 0), (0, 0, w_px, h_px), ra_crop)
         draw_ov = ImageDraw.Draw(overlay)
-        for cx, cy in sorted(review_by_layer[lname]):
+        for cx, cy in approx_cells:
+            x0 = cx * TILE_SIZE
+            y0 = cy * TILE_SIZE
+            x1 = min(w_px - 1, x0 + TILE_SIZE - 1)
+            y1 = min(h_px - 1, y0 + TILE_SIZE - 1)
+            if x0 <= x1 and y0 <= y1:
+                draw_ov.rectangle([x0, y0, x1, y1], outline=(255, 160, 0))
+        for cx, cy in sorted(empty_review_by_layer[lname]):
             x0 = cx * TILE_SIZE
             y0 = cy * TILE_SIZE
             x1 = min(w_px - 1, x0 + TILE_SIZE - 1)
@@ -929,14 +1046,14 @@ def render_review_images(
             loop_crop_path = visual_out_dir / f"final_fall_{act_tag}_loop1_layer{lname}.png"
             overlay.crop(loop1_crop).save(loop_crop_path, format="PNG", optimize=True)
 
-        # 2) Difference image against original rasterization (strip-by-strip to save RAM):
+        # 2) Difference image against original rasterization (reconstructed from heights):
         #    - matching solid: dark green (0, 80, 30)
         #    - mismatching pixels: bright red (255, 0, 0)
         #    - matching empty: black (0, 0, 0)
         diff_img = Image.new("RGB", (w_px, h_px), (0, 0, 0))
         diff_outside_review = 0
         diff_inside_review = 0
-        rev_set = review_by_layer[lname]
+        rev_set = empty_review_by_layer[lname]
 
         for cy in range(h_cells):
             y0 = cy * TILE_SIZE
@@ -948,10 +1065,11 @@ def render_review_images(
             ot_b = orig_top.crop((0, y0, w_px, y1)).convert("L").tobytes()
             rf_b = recon_full.crop((0, y0, w_px, y1)).convert("L").tobytes()
             rt_b = recon_top.crop((0, y0, w_px, y1)).convert("L").tobytes()
+            ra_b = recon_approx.crop((0, y0, w_px, y1)).convert("L").tobytes()
             strip_rgb = bytearray(w_px * sh * 3)
             for i in range(w_px * sh):
                 o_sol = 1 if (of_b[i] or ot_b[i]) else 0
-                r_sol = 1 if (rf_b[i] or rt_b[i]) else 0
+                r_sol = 1 if (rf_b[i] or rt_b[i] or ra_b[i]) else 0
                 if o_sol != r_sol:
                     strip_rgb[i * 3] = 255
                     cx = (i % w_px) // TILE_SIZE
