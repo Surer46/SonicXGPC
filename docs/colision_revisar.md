@@ -1,11 +1,117 @@
-# Celdas de colisión no representables para revisión
+# Celdas de colisión para revisión
 
 Generado automáticamente por `tools/fusion/build_collision.py` (regla 3.1 de `docs/PLAN.md`).
-Cada celda listada aquí no puede representarse exactamente mediante tablas de altura (`heights`) y ancho (`widths`) de 16×16 sin aproximar píxeles, por lo que se dejó vacía (`-1`) en su capa correspondiente.
 
-## Resumen agrupado por motivo
+## Celdas vacías (no representables)
 
-**Total de entradas (acto × capa):** 1005
+Celdas con al menos un motivo `columna_*` (alturas no representables sin aproximar). Quedan vacías (`-1`) en su capa correspondiente.
+
+**Total de entradas (acto × capa):** 64
+
+### Resumen por motivo
+
+| Motivo | Conteo total |
+|---|---:|
+| `columna_arriba_y_abajo` | 54 |
+| `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 4 |
+| `columna_arriba_y_abajo + fila_hueco_interno` | 2 |
+| `columna_flotante + fila_flotante` | 2 |
+| `columna_flotante + fila_izquierda_y_derecha` | 2 |
+
+### Desglose por acto y capa
+
+| Acto | Capa | Motivo | Conteo |
+|---|---|---|---:|
+| Final Fall Act 1 | A | `columna_arriba_y_abajo` | 15 |
+| Final Fall Act 1 | B | `columna_arriba_y_abajo` | 18 |
+| Final Fall Act 1 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 2 |
+| Final Fall Act 2 | A | `columna_arriba_y_abajo` | 8 |
+| Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
+| Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
+| Final Fall Act 2 | A | `columna_flotante + fila_flotante` | 1 |
+| Final Fall Act 2 | A | `columna_flotante + fila_izquierda_y_derecha` | 1 |
+| Final Fall Act 2 | B | `columna_arriba_y_abajo` | 13 |
+| Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
+| Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
+| Final Fall Act 2 | B | `columna_flotante + fila_flotante` | 1 |
+| Final Fall Act 2 | B | `columna_flotante + fila_izquierda_y_derecha` | 1 |
+
+### Lista de celdas
+
+| Acto | Capa | cx | cy | x (px) | y (px) | Motivo |
+|---|---|---:|---:|---:|---:|---|
+| Final Fall Act 1 | A | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 581 | 49 | 9296 | 784 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 582 | 49 | 9312 | 784 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 348 | 79 | 5568 | 1264 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 349 | 79 | 5584 | 1264 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 239 | 133 | 3824 | 2128 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | A | 233 | 141 | 3728 | 2256 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 563 | 49 | 9008 | 784 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 564 | 49 | 9024 | 784 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 567 | 57 | 9072 | 912 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 568 | 57 | 9088 | 912 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 330 | 79 | 5280 | 1264 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 334 | 87 | 5344 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 335 | 87 | 5360 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 337 | 102 | 5392 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
+| Final Fall Act 1 | B | 339 | 102 | 5424 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
+| Final Fall Act 1 | B | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 220 | 133 | 3520 | 2128 | `columna_arriba_y_abajo` |
+| Final Fall Act 1 | B | 221 | 133 | 3536 | 2128 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
+| Final Fall Act 2 | A | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
+| Final Fall Act 2 | A | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 203 | 87 | 3248 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
+| Final Fall Act 2 | A | 271 | 94 | 4336 | 1504 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | A | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
+| Final Fall Act 2 | B | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
+| Final Fall Act 2 | B | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
+| Final Fall Act 2 | B | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 184 | 87 | 2944 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 185 | 87 | 2960 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
+| Final Fall Act 2 | B | 252 | 94 | 4032 | 1504 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 253 | 94 | 4048 | 1504 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 188 | 95 | 3008 | 1520 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 189 | 95 | 3024 | 1520 | `columna_arriba_y_abajo` |
+| Final Fall Act 2 | B | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
+| Final Fall Act 2 | B | 257 | 102 | 4112 | 1632 | `columna_arriba_y_abajo` |
+
+## Celdas con anchos aproximados
+
+Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en `collision.json` con `widths_exact = false` y `widths` aproximados por tramos contiguos desde los bordes izquierdo y derecho.
+
+**Total de entradas (acto × capa):** 941
+
+### Resumen por motivo
 
 | Motivo | Conteo total |
 |---|---:|
@@ -15,12 +121,7 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | `fila_hueco_interno` | 146 |
 | `fila_izquierda_y_derecha + fila_hueco_interno` | 92 |
 | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 64 |
-| `columna_arriba_y_abajo` | 54 |
 | `fila_izquierda_y_derecha + fila_flotante` | 26 |
-| `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 4 |
-| `columna_arriba_y_abajo + fila_hueco_interno` | 2 |
-| `columna_flotante + fila_flotante` | 2 |
-| `columna_flotante + fila_izquierda_y_derecha` | 2 |
 
 ### Desglose por acto y capa
 
@@ -32,7 +133,6 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | A | `fila_hueco_interno` | 52 |
 | Final Fall Act 1 | A | `fila_izquierda_y_derecha + fila_hueco_interno` | 41 |
 | Final Fall Act 1 | A | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 29 |
-| Final Fall Act 1 | A | `columna_arriba_y_abajo` | 15 |
 | Final Fall Act 1 | A | `fila_izquierda_y_derecha + fila_flotante` | 13 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha` | 81 |
 | Final Fall Act 1 | B | `fila_flotante` | 64 |
@@ -40,33 +140,21 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | B | `fila_hueco_interno` | 54 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_hueco_interno` | 41 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 29 |
-| Final Fall Act 1 | B | `columna_arriba_y_abajo` | 18 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_flotante` | 13 |
-| Final Fall Act 1 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 2 |
 | Final Fall Act 2 | A | `fila_izquierda_y_derecha` | 54 |
 | Final Fall Act 2 | A | `fila_flotante` | 27 |
 | Final Fall Act 2 | A | `fila_hueco_interno` | 19 |
 | Final Fall Act 2 | A | `fila_flotante + fila_hueco_interno` | 13 |
-| Final Fall Act 2 | A | `columna_arriba_y_abajo` | 8 |
 | Final Fall Act 2 | A | `fila_izquierda_y_derecha + fila_hueco_interno` | 5 |
 | Final Fall Act 2 | A | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 3 |
-| Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
-| Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
-| Final Fall Act 2 | A | `columna_flotante + fila_flotante` | 1 |
-| Final Fall Act 2 | A | `columna_flotante + fila_izquierda_y_derecha` | 1 |
 | Final Fall Act 2 | B | `fila_izquierda_y_derecha` | 58 |
 | Final Fall Act 2 | B | `fila_flotante` | 23 |
 | Final Fall Act 2 | B | `fila_hueco_interno` | 21 |
-| Final Fall Act 2 | B | `columna_arriba_y_abajo` | 13 |
 | Final Fall Act 2 | B | `fila_flotante + fila_hueco_interno` | 13 |
 | Final Fall Act 2 | B | `fila_izquierda_y_derecha + fila_hueco_interno` | 5 |
 | Final Fall Act 2 | B | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 3 |
-| Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
-| Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
-| Final Fall Act 2 | B | `columna_flotante + fila_flotante` | 1 |
-| Final Fall Act 2 | B | `columna_flotante + fila_izquierda_y_derecha` | 1 |
 
-## Detalle de celdas
+### Lista de celdas
 
 | Acto | Capa | cx | cy | x (px) | y (px) | Motivo |
 |---|---|---:|---:|---:|---:|---|
@@ -74,27 +162,16 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | A | 568 | 40 | 9088 | 640 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 575 | 40 | 9200 | 640 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 575 | 41 | 9200 | 656 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | A | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 581 | 49 | 9296 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 582 | 49 | 9312 | 784 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 578 | 55 | 9248 | 880 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 576 | 56 | 9216 | 896 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 578 | 56 | 9248 | 896 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 582 | 60 | 9312 | 960 | `fila_flotante` |
 | Final Fall Act 1 | A | 582 | 61 | 9312 | 976 | `fila_flotante` |
 | Final Fall Act 1 | A | 572 | 66 | 9152 | 1056 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | A | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 348 | 79 | 5568 | 1264 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 349 | 79 | 5584 | 1264 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 343 | 86 | 5488 | 1376 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 313 | 88 | 5008 | 1408 | `fila_hueco_interno` |
 | Final Fall Act 1 | A | 264 | 89 | 4224 | 1424 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 349 | 90 | 5584 | 1440 | `fila_flotante` |
-| Final Fall Act 1 | A | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 337 | 97 | 5392 | 1552 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 503 | 118 | 8048 | 1888 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 346 | 119 | 5536 | 1904 | `fila_izquierda_y_derecha` |
@@ -210,14 +287,10 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | A | 364 | 129 | 5824 | 2064 | `fila_hueco_interno` |
 | Final Fall Act 1 | A | 365 | 129 | 5840 | 2064 | `fila_flotante` |
 | Final Fall Act 1 | A | 366 | 129 | 5856 | 2064 | `fila_flotante + fila_hueco_interno` |
-| Final Fall Act 1 | A | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 181 | 133 | 2896 | 2128 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | A | 239 | 133 | 3824 | 2128 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 233 | 140 | 3728 | 2240 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 234 | 140 | 3744 | 2240 | `fila_flotante` |
 | Final Fall Act 1 | A | 235 | 140 | 3760 | 2240 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | A | 233 | 141 | 3728 | 2256 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | A | 0 | 142 | 0 | 2272 | `fila_hueco_interno` |
 | Final Fall Act 1 | A | 2 | 142 | 32 | 2272 | `fila_hueco_interno` |
 | Final Fall Act 1 | A | 4 | 142 | 64 | 2272 | `fila_flotante` |
@@ -440,30 +513,14 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | B | 568 | 40 | 9088 | 640 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 575 | 40 | 9200 | 640 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 575 | 41 | 9200 | 656 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 563 | 49 | 9008 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 564 | 49 | 9024 | 784 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 567 | 56 | 9072 | 896 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 567 | 57 | 9072 | 912 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 568 | 57 | 9088 | 912 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 582 | 60 | 9312 | 960 | `fila_hueco_interno` |
 | Final Fall Act 1 | B | 570 | 61 | 9120 | 976 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 330 | 79 | 5280 | 1264 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 334 | 86 | 5344 | 1376 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 334 | 87 | 5344 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 335 | 87 | 5360 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 313 | 88 | 5008 | 1408 | `fila_hueco_interno` |
 | Final Fall Act 1 | B | 264 | 89 | 4224 | 1424 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 349 | 90 | 5584 | 1440 | `fila_flotante` |
 | Final Fall Act 1 | B | 337 | 91 | 5392 | 1456 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 337 | 102 | 5392 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 339 | 102 | 5424 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 503 | 118 | 8048 | 1888 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 346 | 119 | 5536 | 1904 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 347 | 119 | 5552 | 1904 | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` |
@@ -578,11 +635,7 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 1 | B | 364 | 129 | 5824 | 2064 | `fila_hueco_interno` |
 | Final Fall Act 1 | B | 365 | 129 | 5840 | 2064 | `fila_flotante` |
 | Final Fall Act 1 | B | 366 | 129 | 5856 | 2064 | `fila_flotante + fila_hueco_interno` |
-| Final Fall Act 1 | B | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 181 | 133 | 2896 | 2128 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 220 | 133 | 3520 | 2128 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 221 | 133 | 3536 | 2128 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 224 | 140 | 3584 | 2240 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 0 | 142 | 0 | 2272 | `fila_hueco_interno` |
 | Final Fall Act 1 | B | 2 | 142 | 32 | 2272 | `fila_hueco_interno` |
@@ -805,8 +858,6 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 2 | A | 289 | 13 | 4624 | 208 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 289 | 14 | 4624 | 224 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 225 | 17 | 3600 | 272 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
 | Final Fall Act 2 | A | 395 | 35 | 6320 | 560 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 21 | 48 | 336 | 768 | `fila_flotante` |
 | Final Fall Act 2 | A | 96 | 68 | 1536 | 1088 | `fila_izquierda_y_derecha` |
@@ -822,28 +873,18 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 2 | A | 325 | 78 | 5200 | 1248 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 594 | 78 | 9504 | 1248 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 594 | 79 | 9504 | 1264 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 264 | 85 | 4224 | 1360 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 264 | 86 | 4224 | 1376 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 203 | 87 | 3248 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 254 | 87 | 4064 | 1392 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 111 | 88 | 1776 | 1408 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 254 | 88 | 4064 | 1408 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
 | Final Fall Act 2 | A | 199 | 93 | 3184 | 1488 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 197 | 94 | 3152 | 1504 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 199 | 94 | 3184 | 1504 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 271 | 94 | 4336 | 1504 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 344 | 95 | 5504 | 1520 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 353 | 97 | 5648 | 1552 | `fila_hueco_interno` |
 | Final Fall Act 2 | A | 354 | 97 | 5664 | 1552 | `fila_flotante + fila_hueco_interno` |
 | Final Fall Act 2 | A | 355 | 97 | 5680 | 1552 | `fila_flotante + fila_hueco_interno` |
-| Final Fall Act 2 | A | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 373 | 97 | 5968 | 1552 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 375 | 97 | 6000 | 1552 | `fila_hueco_interno` |
 | Final Fall Act 2 | A | 376 | 97 | 6016 | 1552 | `fila_flotante` |
@@ -938,8 +979,6 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 2 | B | 289 | 13 | 4624 | 208 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 289 | 14 | 4624 | 224 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 225 | 17 | 3600 | 272 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
 | Final Fall Act 2 | B | 395 | 35 | 6320 | 560 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 21 | 48 | 336 | 768 | `fila_flotante` |
 | Final Fall Act 2 | B | 96 | 68 | 1536 | 1088 | `fila_izquierda_y_derecha` |
@@ -955,30 +994,16 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 2 | B | 325 | 78 | 5200 | 1248 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 594 | 78 | 9504 | 1248 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 594 | 79 | 9504 | 1264 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 264 | 85 | 4224 | 1360 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 264 | 86 | 4224 | 1376 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 184 | 87 | 2944 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 185 | 87 | 2960 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 254 | 87 | 4064 | 1392 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 111 | 88 | 1776 | 1408 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 254 | 88 | 4064 | 1408 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
 | Final Fall Act 2 | B | 188 | 94 | 3008 | 1504 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 252 | 94 | 4032 | 1504 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 253 | 94 | 4048 | 1504 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 188 | 95 | 3008 | 1520 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 189 | 95 | 3024 | 1520 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 344 | 95 | 5504 | 1520 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 353 | 97 | 5648 | 1552 | `fila_hueco_interno` |
 | Final Fall Act 2 | B | 354 | 97 | 5664 | 1552 | `fila_flotante + fila_hueco_interno` |
 | Final Fall Act 2 | B | 355 | 97 | 5680 | 1552 | `fila_flotante + fila_hueco_interno` |
-| Final Fall Act 2 | B | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 373 | 97 | 5968 | 1552 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 375 | 97 | 6000 | 1552 | `fila_hueco_interno` |
 | Final Fall Act 2 | B | 376 | 97 | 6016 | 1552 | `fila_flotante` |
@@ -1013,7 +1038,6 @@ Cada celda listada aquí no puede representarse exactamente mediante tablas de a
 | Final Fall Act 2 | B | 360 | 100 | 5760 | 1600 | `fila_hueco_interno` |
 | Final Fall Act 2 | B | 359 | 101 | 5744 | 1616 | `fila_hueco_interno` |
 | Final Fall Act 2 | B | 360 | 101 | 5760 | 1616 | `fila_hueco_interno` |
-| Final Fall Act 2 | B | 257 | 102 | 4112 | 1632 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 398 | 103 | 6368 | 1648 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 399 | 103 | 6384 | 1648 | `fila_flotante` |
 | Final Fall Act 2 | B | 400 | 103 | 6400 | 1648 | `fila_izquierda_y_derecha` |
