@@ -1,0 +1,3629 @@
+{
+  "schema_version": 1,
+  "notes": "Clasificación manual de los 731 nombres de objeto que aparecen en Final Fall Act 1 (frame 9) y Final Fall Act 2 (frame 10). Cada nombre se asigna a target ('objects', 'decor' o 'skipped'), kind (para 'objects') y una razón corta. La sección frame_overrides desambigua nombres auto-generados por Clickteam Fusion que corresponden a objetos distintos entre Act 1 y Act 2.",
+  "valid_kinds": [
+    "ring",
+    "monitor",
+    "spring",
+    "spikes",
+    "enemy",
+    "checkpoint",
+    "goal",
+    "platform",
+    "layer_switcher",
+    "hazard",
+    "start_marker",
+    "water",
+    "scenery",
+    "trigger",
+    "unknown"
+  ],
+  "objects": {
+    "Act": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Activate boss camera": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "boss_camera_lock"
+      },
+      "reason": "Sensor que bloquea la cámara para el jefe (G189/G184)"
+    },
+    "Activate boss camera min": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "boss_camera_min"
+      },
+      "reason": "Sensor de límite mínimo de cámara del jefe (G189/G184)"
+    },
+    "Active": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 10": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "butterfly_anchor"
+      },
+      "reason": "Ver frame_overrides (Act 1 ancla de Butterfly; Act 2 bloque decorativo)"
+    },
+    "Active 11": {
+      "target": "decor",
+      "reason": "Ver frame_overrides (Act 1 copa de árbol decorativa; Act 2 trigger de cinemática)"
+    },
+    "Active 12": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 13": {
+      "target": "decor",
+      "reason": "Detalle decorativo vertical en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 14": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "speed_ramp_long"
+      },
+      "reason": "Rampa horizontal de alta velocidad en Act 2 (G214)"
+    },
+    "Active 15": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_bomb_cutscene"
+      },
+      "reason": "Disparador de escena de bomba de Fang en Act 2 (G3)"
+    },
+    "Active 16": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "fang_bomb"
+      },
+      "reason": "Bomba colocada por Fang en escena de Act 2 (G3)"
+    },
+    "Active 17": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 18": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 19": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "7 mini esmeraldas orbitando a Metal Sonic en cinemática de Act 2 (G221)"
+    },
+    "Active 2": {
+      "target": "decor",
+      "reason": "Ver frame_overrides (Act 1 plantilla sin eventos; Act 2 bloque sólido estático)"
+    },
+    "Active 20": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "butterfly_anchor"
+      },
+      "reason": "Ancla de patrulla de Butterfly en Act 2 (G178)"
+    },
+    "Active 21": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 22": {
+      "target": "decor",
+      "reason": "Ver frame_overrides (Act 1 objeto en GUI; Act 2 geometría sólida estática)"
+    },
+    "Active 23": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "speed_ramp"
+      },
+      "reason": "Rampa curva lanzadora con velocidad mínima (G218/G214)"
+    },
+    "Active 24": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 25": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 26": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 27": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 28": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "giant_ring"
+      },
+      "reason": "Anillo gigante de acceso a Special Stage (G211/G206)"
+    },
+    "Active 29": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 3": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 30": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 31": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "special_ring_id_1"
+      },
+      "reason": "Marcador S1 asociado a Anillo Gigante (G211/G206)"
+    },
+    "Active 32": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "special_ring_id_2"
+      },
+      "reason": "Marcador S2 asociado a Anillo Gigante (G211/G206)"
+    },
+    "Active 33": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "special_ring_id_3"
+      },
+      "reason": "Marcador S3 asociado a Anillo Gigante (G211/G206)"
+    },
+    "Active 34": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Active 35": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Active 36": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 37": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 38": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 39": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 4": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 40": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 41": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "signpost"
+      },
+      "reason": "Poste de meta giratorio (signpost, G215/G211)"
+    },
+    "Active 42": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 43": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule_base"
+      },
+      "reason": "Base sólida roja de la cápsula de meta"
+    },
+    "Active 44": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule_button"
+      },
+      "reason": "Botón superior de la cápsula de meta (G216/G212)"
+    },
+    "Active 45": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule_door_left"
+      },
+      "reason": "Puerta izquierda de la cápsula de meta"
+    },
+    "Active 46": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule_door_right"
+      },
+      "reason": "Puerta derecha de la cápsula de meta"
+    },
+    "Active 47": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule_animal"
+      },
+      "reason": "Animal/Flicky liberado por la cápsula de meta"
+    },
+    "Active 48": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Active 49": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 5": {
+      "target": "objects",
+      "kind": "trigger",
+      "reason": "Ver frame_overrides (Act 1 trigger de caída inicial; Act 2 Tails en final)"
+    },
+    "Active 50": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 51": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 52": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 53": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Sprite visual del tirabuzón (ordenado en Z por G218/G214)"
+    },
+    "Active 54": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "corkscrew_collision"
+      },
+      "reason": "Rampa de colisión del tirabuzón (G218/G214)"
+    },
+    "Active 55": {
+      "target": "decor",
+      "reason": "Superposición visual de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 56": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 57": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Active 58": {
+      "target": "decor",
+      "reason": "Geometría estática sólida de túnel en Act 2 (static_solid)"
+    },
+    "Active 59": {
+      "target": "decor",
+      "reason": "Superposición visual curva de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 6": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Active 60": {
+      "target": "decor",
+      "reason": "Superposición visual curva de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 61": {
+      "target": "decor",
+      "reason": "Superposición visual recta de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 62": {
+      "target": "decor",
+      "reason": "Superposición visual curva de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 63": {
+      "target": "decor",
+      "reason": "Superposición visual vertical de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 64": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "enemy_type": "eggman"
+      },
+      "reason": "Jefe Dr. Eggman de Final Fall"
+    },
+    "Active 65": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_flame"
+      },
+      "reason": "Proyectil de fuego del jefe Eggman"
+    },
+    "Active 66": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Active 67": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "spiked_ram_right"
+      },
+      "reason": "Ariete horizontal con pinchos oscilante (G4/G224)"
+    },
+    "Active 68": {
+      "target": "decor",
+      "reason": "Superposición visual de túnel en capa frontal de Act 2 (0 eventos)"
+    },
+    "Active 69": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "spiked_ram_left"
+      },
+      "reason": "Ariete horizontal con pinchos oscilante opuesto (G4/G224)"
+    },
+    "Active 7": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Active 70": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Active 71": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "speed_ramp_mirror"
+      },
+      "reason": "Rampa curva lanzadora invertida en Act 2 (G214)"
+    },
+    "Active 72": {
+      "target": "decor",
+      "reason": "Geometría estática de entrada de loop (Capa A, static_solid)"
+    },
+    "Active 73": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_meteor_glow"
+      },
+      "reason": "Resplandor/proyectil de meteoro del jefe Act 2 (G210)"
+    },
+    "Active 74": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "crumbling_block"
+      },
+      "reason": "Bloque musgoso que se derrumba al pisarlo (G221/G217)"
+    },
+    "Active 75": {
+      "target": "decor",
+      "reason": "Geometría estática de salida de loop (Capa B, static_solid)"
+    },
+    "Active 76": {
+      "target": "decor",
+      "reason": "Ver frame_overrides (Act 1 escombro de explosión de Fang; Act 2 bloque decorativo)"
+    },
+    "Active 77": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 78": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 79": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 8": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "enemy_type": "fang_drill"
+      },
+      "reason": "Ver frame_overrides (Act 1 minijefe Fang; Act 2 efecto de cinemática)"
+    },
+    "Active 80": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active 81": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_fireball_sub"
+      },
+      "reason": "Sub-proyectil de fuego del jefe Act 1 (G8)"
+    },
+    "Active 82": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_flame_trail"
+      },
+      "reason": "Estela de fuego del jefe Act 1 (G8)"
+    },
+    "Active 83": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Active 9": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_hitbox"
+      },
+      "reason": "Ver frame_overrides (Act 1 hitbox de Fang; Act 2 bloque sólido estático)"
+    },
+    "Active object 10": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "boss_turret_left"
+      },
+      "reason": "Pieza/proyectil de jefe Act 2 (G209)"
+    },
+    "Active object 11": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "boss_turret_right"
+      },
+      "reason": "Pieza/proyectil de jefe Act 2 (G209)"
+    },
+    "Active object 12": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "enemy_type": "eggman_body"
+      },
+      "reason": "Cuerpo/cabina auxiliar del jefe Eggman (G214/G209)"
+    },
+    "Active object 13": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Vehículo Marvelous Queen de Fang en escena de Act 2 (G3)"
+    },
+    "Active object 14": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "enemy_type": "fang_escape"
+      },
+      "reason": "Ver frame_overrides (Act 1 Fang en vehículo; Act 2 Fang en cinemática)"
+    },
+    "Active object 15": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Avioneta Tornado en el final de Act 2"
+    },
+    "Active object 18": {
+      "target": "objects",
+      "kind": "goal",
+      "params": {
+        "part": "capsule"
+      },
+      "reason": "Cápsula de animales de fin de acto (G216/G212)"
+    },
+    "Active object 3": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "fang_projectile"
+      },
+      "reason": "Proyectil del minijefe Fang en Act 1 (G6)"
+    },
+    "Active object 5": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active object 6": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Active object 7": {
+      "target": "decor",
+      "reason": "Panel decorativo de pilares en primer plano (0 eventos)"
+    },
+    "Active object 8": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Metal Sonic en la cinemática de esmeraldas de Act 2 (G221)"
+    },
+    "Active object 9": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Asteron 2": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "asteron"
+      },
+      "reason": "Badnik Asteron fuera del mapa (G224/G220)"
+    },
+    "Backdrop": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 10": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 11": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 12": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 13": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 14": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 15": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 16": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 17": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 18": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 19": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 2": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 20": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 21": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 22": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 23": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 24": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 25": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 26": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 27": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 28": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 29": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 3": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 30": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 31": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 32": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 33": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 34": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 35": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 36": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 37": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 38": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 39": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 4": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 40": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 41": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 42": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 43": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 44": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 45": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 46": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 47": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 48": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 49": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 5": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 50": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 51": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 52": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 53": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 54": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 55": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 56": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 57": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 58": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 59": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 6": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 60": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 61": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 62": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 63": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 64": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 65": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 66": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 67": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 68": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 69": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 7": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 70": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 71": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 72": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 73": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 74": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 75": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 76": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 77": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 78": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 79": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 8": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 80": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 81": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 82": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 83": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 84": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 85": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 86": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 87": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 88": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 89": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 9": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 90": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 91": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 92": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 93": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop 94": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop object 24": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop object 28": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop object 29": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Backdrop object 32": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Badnik_Buzzbomber": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "buzzbomber"
+      },
+      "reason": "Badnik Buzzbomber plantilla fuera del mapa (G160/G155)"
+    },
+    "Badnik_Buzzbomber_Bullet": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Badnik_Crabmeat": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "crabmeat"
+      },
+      "reason": "Badnik Crabmeat plantilla fuera del mapa (G161/G156)"
+    },
+    "Badnik_Crabmeat_Bullet": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Badnik_Crabmeat_Limiter": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Blue Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald azul en cámara de Act 2"
+    },
+    "Blue Spring": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "blue",
+        "direction": "up"
+      },
+      "reason": "Resorte azul hacia arriba (G234)"
+    },
+    "Blue Spring values": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Boss Cannon L": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "cannon_left"
+      },
+      "reason": "Cañón izquierdo del jefe Eggman"
+    },
+    "Boss Cannon L 2": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "laser_beam"
+      },
+      "reason": "Haz/cañón láser del jefe de Act 2 (G209)"
+    },
+    "Boss Cannon L 3": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "laser_emitter"
+      },
+      "reason": "Emisor láser dañino del jefe de Act 2 (G209)"
+    },
+    "Boss Cannon R": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "part": "cannon_right"
+      },
+      "reason": "Cañón derecho del jefe Eggman"
+    },
+    "Boss Destroy": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Boss Explosion": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Boss_MechaSonic": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "boss": true,
+        "enemy_type": "mecha_sonic"
+      },
+      "reason": "Jefe Mecha Sonic residual sin eventos fuera del borde derecho"
+    },
+    "Bubble Small": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Bubble Small 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Butterfly": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "butterfly"
+      },
+      "reason": "Badnik volador tipo avispa/mariposa (G183/G178)"
+    },
+    "Card": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Chain Link 1": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Chain Link 2": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Chain Link 3": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Dash Values": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Discord Rich Presence": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Drown Timer 2": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Effects_Dust01": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion01": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion02": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion03": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion04": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion05": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion06": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion07": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion08": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion09": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion10": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion11": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion12": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion13": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_Explosion14": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Effects_WaterSplash": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Emerald holders": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Encased pillar 2": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "EnemyHang": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "EvenMoreValues!": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Explosion": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Explosion 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Fang limit [Left]": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_limit_left"
+      },
+      "reason": "Límite izquierdo de patrulla del minijefe Fang (G6)"
+    },
+    "Fang limit [Right]": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_limit_right"
+      },
+      "reason": "Límite derecho de patrulla del minijefe Fang (G6)"
+    },
+    "Fire Ball": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_fireball"
+      },
+      "reason": "Bola de fuego del jefe Eggman"
+    },
+    "FlagAllowXto1": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fall_intro_unlock"
+      },
+      "reason": "Sensor que libera el control tras la caída inicial de Act 1"
+    },
+    "GUI_FPS_Rate": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Icon": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Lives": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Pause": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Rings": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Score": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_ScoreTimeRings": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_ScoreTimeRings 2": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Timer_Minutes": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Timer_Seconds": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "GUI_Timer_SecondsDecades": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "General Time 2": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "General_AngleChanger_165": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_AngleChanger_255": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_AngleChanger_285": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_AngleChanger_75": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Edge01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Edge02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Edge03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Edge04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Edge05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "General_Water": {
+      "target": "objects",
+      "kind": "water",
+      "params": {
+        "part": "body"
+      },
+      "reason": "Cuerpo visual del agua sustractiva (controlado por Master_Level)"
+    },
+    "General_Water_Horizon": {
+      "target": "objects",
+      "kind": "water",
+      "params": {
+        "part": "surface"
+      },
+      "reason": "Línea animada de superficie del agua"
+    },
+    "Gimmick_Accelerator": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Bridge_12Logs": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Bridge_Log": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left_Brick01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left_Brick02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left_Brick03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left_Brick04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Left_Brick05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right_Brick01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right_Brick02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right_Brick03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right_Brick04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_CollapsingPlatform_Right_Brick05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_ConveyorBelt_Right": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Cork": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Cork_CeilingSensor": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_FireThrower": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_FireThrower_Fire": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Flipper_Left": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Flipper_Leftb": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Flipper_Right": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_HangingIdle_Bar": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_HangingIdle_Sensor": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_HangingMoving_Bar": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_HangingMoving_Chasis": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_HangingMoving_Sensor": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PodPole_Bend": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PodPole_Straight": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PolePod_Case_Inner": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PolePod_Case_Outer": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PolePod_Creator": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_PolePod_Door": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Screw": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Screw_BottomSensor": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Screw_Pillar": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Screw_TopSensor": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SkySanTeleport_BeamOfLight": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SkySanTeleport_End": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SkySanTeleport_Holder": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SkySanTeleport_OrbUp": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Base": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain06": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain07": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Chain08": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Master_LeftToRight": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Master_RightToLeft": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_SwingingPlatform_Platform": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Teleporter_BeamOfLight": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Teleporter_Orb01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Teleporter_Orb02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Teleporter_Orb03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Gimmick_Teleporter_Orb05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Great! A WALL!": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "character_barrier"
+      },
+      "reason": "Muro sólido alto que se destruye según personaje (G225/G222)"
+    },
+    "Green Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald verde en cámara de Act 2"
+    },
+    "Grey / Silver Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald gris/plata en cámara de Act 2"
+    },
+    "HandleEnemyDestination": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "HazardEnemy_Test": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "test_template"
+      },
+      "reason": "Enemigo de plantilla Sonic Worlds fuera del mapa"
+    },
+    "HazardEnemy_Test 2": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "motobug"
+      },
+      "reason": "Badnik Motobug funcional con nombre de prueba residual (G223/G219)"
+    },
+    "Hazard_Spikes_Down": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "down"
+      },
+      "reason": "Pinchos plantilla hacia abajo"
+    },
+    "Hazard_Spikes_Left": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "left"
+      },
+      "reason": "Pinchos plantilla hacia la izquierda"
+    },
+    "Hazard_Spikes_Right": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "right"
+      },
+      "reason": "Pinchos plantilla hacia la derecha"
+    },
+    "Hazard_Spikes_Up": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "up"
+      },
+      "reason": "Pinchos plantilla hacia arriba"
+    },
+    "Hazard_Spikes_Up 3": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "up"
+      },
+      "reason": "Pinchos de nivel hacia arriba (G205/G200 SensorBottomBig)"
+    },
+    "Hazard_Spikes_Up 4": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "right"
+      },
+      "reason": "Pinchos hacia la derecha clonados sin renombrar (SensorLeftBig)"
+    },
+    "Hazard_Spikes_Up 5": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "down"
+      },
+      "reason": "Pinchos hacia abajo clonados sin renombrar (SensorTopBig)"
+    },
+    "Hazard_Spikes_Up 6": {
+      "target": "objects",
+      "kind": "spikes",
+      "params": {
+        "direction": "left"
+      },
+      "reason": "Pinchos hacia la izquierda clonados sin renombrar (SensorRightBig)"
+    },
+    "Ignore this, this is just here to fill in this 1 pixel gap, lol": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Ini": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "InvincibleMask": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Knuckles": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Knuckles Climb": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Knuckles Climb 2": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Knux Rocks": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "knuckles_breakable"
+      },
+      "reason": "Pared de rocas rompible por Knuckles (G222/G218)"
+    },
+    "Knux Rocks 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "L. Blue Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald celeste en cámara de Act 2"
+    },
+    "LBlock": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "pushspring_limit_left"
+      },
+      "reason": "Límite izquierdo del resorte empujable pushspring (G225)"
+    },
+    "Lamp Post": {
+      "target": "objects",
+      "kind": "checkpoint",
+      "reason": "Poste de control (checkpoint, G210/G205)"
+    },
+    "LampPostStar": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "LayerChange_Switch": {
+      "target": "objects",
+      "kind": "layer_switcher",
+      "params": {
+        "to_layer": null
+      },
+      "reason": "Sensor que alterna la capa de colisión A/B en el ápice del loop"
+    },
+    "LayerChange_To0": {
+      "target": "objects",
+      "kind": "layer_switcher",
+      "params": {
+        "to_layer": 0
+      },
+      "reason": "Sensor que cambia la colisión del jugador a Capa A (Layer 0)"
+    },
+    "LayerChange_To1": {
+      "target": "objects",
+      "kind": "layer_switcher",
+      "params": {
+        "to_layer": 1
+      },
+      "reason": "Sensor que cambia la colisión del jugador a Capa B (Layer 1)"
+    },
+    "LevelCard_Base": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "LevelCard_Fade": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "LevelCard_Fade 2": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "LevelCard_Title": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "LevelCard_Zone": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Level_Backdrop_ 22": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_ 23": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_01": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_02": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_03": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_04": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_05": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_06": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_07": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_08": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_09": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_10": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_11": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_12": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_13": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_14": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_15": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_16": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_17": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_18": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_19": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_20": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_21": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_22": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_23": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Backdrop_24": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_ 10": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_01": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_02": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_03": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_04": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_05": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_07": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_08": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_09": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_10": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Detail_11": {
+      "target": "decor",
+      "reason": "Decorado Backdrop del nivel"
+    },
+    "Level_Layer0_01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_06": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_07": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_08": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_09": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_10": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_11": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_12": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_13": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_14": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_15": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_16": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_Loop01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_Loop02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_Loop03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer0_Loop04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_06": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_07": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_08": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_09": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_10": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_11": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_12": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_13": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_14": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_15": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_16": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_Loop01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_Loop02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_Loop03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Layer1_Loop04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_MovingPlatform01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_MovingPlatform02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Parallax_Piece 1": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 15": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 16": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 2": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 3": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 4": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece 5": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Parallax_Piece0": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "Level_Platform_01": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_02": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_03": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_04": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_05": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_06": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_07": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_08": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_09": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_10": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_11": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_12": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_13": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Level_Platform_14": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Lightning Star 1": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Lightning Star 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Lightning Star 3": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Lightning Star 4": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Mantis Badnik": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "frog"
+      },
+      "reason": "Badnik rana (sprite rana, G182/G177)"
+    },
+    "Master Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Master Emerald en cámara de Act 2 (colocada bajo y=2000)"
+    },
+    "Master_Camera": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Master_Groups_A": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Master_Groups_B": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Master_Input": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Master_Level": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Master_RingLoss": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Meteor Debri 2": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_meteor"
+      },
+      "reason": "Meteoro/escombro de ataque del jefe Act 2 (G210)"
+    },
+    "Meteor Debri 3": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_meteor_small"
+      },
+      "reason": "Fragmento de meteoro del jefe Act 2 (G210)"
+    },
+    "Meteor Debri 4": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "boss_meteor_core"
+      },
+      "reason": "Núcleo de meteoro del jefe Act 2 (G210)"
+    },
+    "MonitorIcon_10Rings": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_1up": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_AquaShield": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Eggman": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Feather": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_FlameShield": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Invincibility": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_LightingShield": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Shield": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_SpeedSneakers": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Spring [Red]": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_Spring [Yellow]": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "MonitorIcon_SuperForm": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Monitor_10Rings 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "10rings"
+      },
+      "reason": "Monitor de 10 anillos"
+    },
+    "Monitor_1up 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "1up"
+      },
+      "reason": "Monitor de vida extra (1-Up)"
+    },
+    "Monitor_AquaShield": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "aqua_shield"
+      },
+      "reason": "Monitor de escudo de burbuja"
+    },
+    "Monitor_Broken": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Monitor_Eggman": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "eggman"
+      },
+      "reason": "Monitor trampa de Eggman"
+    },
+    "Monitor_Feather 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "feather"
+      },
+      "reason": "Monitor de pluma (power-up XG)"
+    },
+    "Monitor_FlameShield": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "flame_shield"
+      },
+      "reason": "Monitor de escudo de fuego"
+    },
+    "Monitor_Invincibility 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "invincibility"
+      },
+      "reason": "Monitor de invencibilidad"
+    },
+    "Monitor_LightingShield 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "lightning_shield"
+      },
+      "reason": "Monitor de escudo eléctrico"
+    },
+    "Monitor_Shield": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "shield"
+      },
+      "reason": "Monitor de escudo normal"
+    },
+    "Monitor_SpeedSneakers 2": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "speed_sneakers"
+      },
+      "reason": "Monitor de zapatillas de velocidad"
+    },
+    "Monitor_Spring [Red]": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "spring_red"
+      },
+      "reason": "Monitor de resorte rojo"
+    },
+    "Monitor_Spring [Yellow]": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "spring_yellow"
+      },
+      "reason": "Monitor de resorte amarillo"
+    },
+    "Monitor_SuperForm": {
+      "target": "objects",
+      "kind": "monitor",
+      "params": {
+        "content": "super_form"
+      },
+      "reason": "Monitor de transformación Super"
+    },
+    "MovingBlock 2": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "moving_block_2"
+      },
+      "reason": "Bloque sólido móvil 2 (G186/G181)"
+    },
+    "MovingBlock1": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "moving_block_1"
+      },
+      "reason": "Bloque sólido móvil 1 (G186/G181)"
+    },
+    "NewVolumeController": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Object_LightningRIng": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Object_MovingRing": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Object_MovingRing 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Object_Ring": {
+      "target": "objects",
+      "kind": "ring",
+      "reason": "Anillo coleccionable estándar"
+    },
+    "Orange Block": {
+      "target": "decor",
+      "reason": "Plataforma estática unidireccional en cámara de Act 2 (static_platform, 0 eventos)"
+    },
+    "Orange Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald naranja en cámara de Act 2"
+    },
+    "Peel Out Boom": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Platform End": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "platform_fall_stop"
+      },
+      "reason": "Tope inferior visual/referencia para PlatformFall"
+    },
+    "Platform Fragment 1": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Platform Fragment 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "PlatformFall": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "falling"
+      },
+      "reason": "Plataforma de madera que cae al pisarla (G207/G202)"
+    },
+    "Player": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_Sonic": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_Sonic 2": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_Sonic 3": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_SuperTails": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_Tails": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_Tails'Tails": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "PlayerSkin_TailsSuperTails": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_ActionValuesA": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_ActionValuesB": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_CharacterSensor": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_GimmickActions": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_Input": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_MovementValues": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_Others": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorBottom": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorBottomBig": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorLeft": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorLeftAngle": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorLeftBig": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorLeftEdge": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorPlatform": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorRight": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorRightAngle": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorRightBig": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorRightEdge": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorSlopes": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorTop": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_SensorTopBig": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Player_StartingPointKnuckles": {
+      "target": "objects",
+      "kind": "start_marker",
+      "params": {
+        "character": "knuckles"
+      },
+      "reason": "Marcador de inicio para Knuckles (G35/G32)"
+    },
+    "Player_StartingPointSonic": {
+      "target": "objects",
+      "kind": "start_marker",
+      "params": {
+        "character": "sonic"
+      },
+      "reason": "Marcador de inicio para Sonic y Tails (G35/G32)"
+    },
+    "PoleUpLarge": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "Purple Emerald 2": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald púrpura en cámara de Act 2"
+    },
+    "Quick Backdrop": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 10": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 11": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 12": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 13": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 14": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 15": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 16": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 17": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 18": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 19": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 2": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 20": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 21": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 22": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 23": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 24": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 25": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 26": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 27": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 28": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 29": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 3": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 30": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 31": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 32": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 33": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 34": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 35": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 36": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 37": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 38": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 39": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 4": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 40": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 5": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 6": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 7": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 8": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "Quick Backdrop 9": {
+      "target": "decor",
+      "reason": "Decorado Quick Backdrop del nivel"
+    },
+    "RBlock": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "pushspring_limit_right"
+      },
+      "reason": "Límite derecho del resorte empujable pushspring (G225)"
+    },
+    "Red Emerald": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Chaos Emerald roja en cámara de Act 2"
+    },
+    "RedSpring_Down": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "down"
+      },
+      "reason": "Resorte rojo hacia abajo"
+    },
+    "RedSpring_Left": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "left"
+      },
+      "reason": "Resorte rojo hacia la izquierda"
+    },
+    "RedSpring_Right": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "right"
+      },
+      "reason": "Resorte rojo hacia la derecha"
+    },
+    "RedSpring_Up 2": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "up"
+      },
+      "reason": "Resorte rojo hacia arriba"
+    },
+    "RedSpring_UpLeft 2": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "diagonal_up_left"
+      },
+      "reason": "Resorte rojo diagonal arriba-izquierda"
+    },
+    "RedSpring_UpRight": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "red",
+        "direction": "diagonal_up_right"
+      },
+      "reason": "Resorte rojo diagonal arriba-derecha"
+    },
+    "Ring Flash": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Ring Flash 2": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "RingBonus": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Rotate Block": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "rotate_block"
+      },
+      "reason": "Bloque giratorio de agarre (G208/G203)"
+    },
+    "Rotate Hang Position": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "rotate_hang"
+      },
+      "reason": "Punto de agarre giratorio (G208/G203)"
+    },
+    "Score_Lives": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Score_Rings": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Score_Score": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Score_Seconds": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Score_TEnSeconds": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Score_minutes": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "Secret Sensor": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "zone_secret"
+      },
+      "reason": "Sensor de área secreta de zona (G219/G215)"
+    },
+    "Separator_Effects": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_LayerChange": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_MasterObjects": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_Monitors": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_PlayerObjects": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_Rings": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_Spikes": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_Springs": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Separator_Water": {
+      "target": "skipped",
+      "reason": "editor_separator"
+    },
+    "Shield Flash": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Shield_Aquatic": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Shield_Flame_Back": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Shield_Flame_Front": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Shield_Magnetic": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Shield_Normal": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Shooter bot": {
+      "target": "objects",
+      "kind": "enemy",
+      "params": {
+        "enemy_type": "shooter_bot"
+      },
+      "reason": "Badnik torreta que dispara proyectiles (G185/G180)"
+    },
+    "Shooterbullet": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Shooterbullet 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Start the level facing left": {
+      "target": "objects",
+      "kind": "start_marker",
+      "params": {
+        "facing_left": true
+      },
+      "reason": "Sensor inicial que orienta al jugador hacia la izquierda (E#2329/E#2284)"
+    },
+    "String": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "String 2": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Super Knuckles": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "Super Sonic 2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "Text Blitter": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "TimeBonus": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "TotalBonus": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "Waterfall": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Cascada animada de fondo en Act 1 (sin física de agua)"
+    },
+    "Window Control": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "Wrecking Ball": {
+      "target": "skipped",
+      "reason": "unused_template"
+    },
+    "YellowSpring_Down": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "down"
+      },
+      "reason": "Resorte amarillo hacia abajo"
+    },
+    "YellowSpring_Left": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "left"
+      },
+      "reason": "Resorte amarillo hacia la izquierda"
+    },
+    "YellowSpring_Right": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "right"
+      },
+      "reason": "Resorte amarillo hacia la derecha"
+    },
+    "YellowSpring_Up": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "up"
+      },
+      "reason": "Resorte amarillo hacia arriba"
+    },
+    "YellowSpring_UpLeft": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "diagonal_up_left"
+      },
+      "reason": "Resorte amarillo diagonal arriba-izquierda"
+    },
+    "YellowSpring_UpLeft 2": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "diagonal_up_left"
+      },
+      "reason": "Resorte amarillo diagonal arriba-izquierda (Act 2)"
+    },
+    "YellowSpring_UpRight": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "diagonal_up_right"
+      },
+      "reason": "Resorte amarillo diagonal arriba-derecha"
+    },
+    "YellowSpring_UpRight 2": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "diagonal_up_right"
+      },
+      "reason": "Resorte amarillo diagonal arriba-derecha (Act 2)"
+    },
+    "ZoneSkipDebug": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "debug_zone_skip"
+      },
+      "reason": "Objeto de depuración residual dejado dentro del mapa"
+    },
+    "background": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "badnikkillpoints": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "bossexplod1": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "bossexplod2": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "bossexplod3": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "bossexplod4": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "bossplatform": {
+      "target": "objects",
+      "kind": "platform",
+      "params": {
+        "behavior": "boss_platform"
+      },
+      "reason": "Plataforma unidireccional de la arena del jefe Act 1 (G213)"
+    },
+    "bossthing": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "bossthing 2": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "chaos dash": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "crabexplode1": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "cutscebe": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "cutscene_eggman"
+      },
+      "reason": "Disparador de cinemática de Eggman en Act 2 (G221)"
+    },
+    "cutscebe 2": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "music_trigger_2"
+      },
+      "reason": "Sensor de cambio de música/escena en Act 2 (E#2282/2283)"
+    },
+    "cutscebe 3": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "music_trigger_3"
+      },
+      "reason": "Sensor de música/escena en Act 2 (E#2283)"
+    },
+    "cutscebe 4": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "cutscene_trigger_4"
+      },
+      "reason": "Sensor de evento/escena (destruye muro en Act 1 / música en Act 2)"
+    },
+    "cutscebe 5": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "knuckles_cutscene_clear"
+      },
+      "reason": "Sensor que limpia escena de Metal Sonic para Knuckles en Act 2 (E#2287)"
+    },
+    "eggman chase big": {
+      "target": "objects",
+      "kind": "scenery",
+      "reason": "Dr. Eggman en la cinemática de persecución de Act 2 (G221)"
+    },
+    "explosion count": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "explosion count 2": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "extrabossvalues": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "fangbomb": {
+      "target": "objects",
+      "kind": "hazard",
+      "params": {
+        "hazard_type": "fang_bomb_blast"
+      },
+      "reason": "Área de explosión de bomba de Fang en Act 2 (G3)"
+    },
+    "fangboss": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_boss_stop"
+      },
+      "reason": "Sensor de parada del jugador ante Fang en Act 1 (G5)"
+    },
+    "fangboss 2": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_boss_floor"
+      },
+      "reason": "Sensor de suelo de escombros del minijefe Fang (G10)"
+    },
+    "fangstart": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "fang_boss_start"
+      },
+      "reason": "Disparador de inicio del minijefe Fang en Act 1 (G5)"
+    },
+    "feathervalues": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "ff2. 6": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "finalmaskbonusrings": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "finalmaskbonustime": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "finalmaskbonustotal": {
+      "target": "skipped",
+      "reason": "level_card"
+    },
+    "finalmaskmilli": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskmillishadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskminutes": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings 3": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings 4": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings 5": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings 6": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskrings 7": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskscore": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskscoreshadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmaskseconds": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "finalmasksecondsshadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "frogtongueleft": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "frogtongueright": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "hp1. 2": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1. 3": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1. 4": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1. 5": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1. 6": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1. 7": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1.1": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1.2": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1.3": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "hp1.4": {
+      "target": "skipped",
+      "reason": "parallax"
+    },
+    "inside": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "bg_inside"
+      },
+      "reason": "Sensor que cambia el fondo parallax a interior (G225/G222)"
+    },
+    "inside 2": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "bg_inside_2"
+      },
+      "reason": "Sensor secundario de cambio de fondo a interior (G225/G222)"
+    },
+    "knuckles destroy": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "knuckles_spring_filter"
+      },
+      "reason": "Sensor que destruye RedSpring_Up 2 en ruta de Knuckles (G225/G222)"
+    },
+    "livesmaskfinal": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "livesmaskfinalshadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "minuteshadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "outside": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "bg_outside"
+      },
+      "reason": "Sensor que cambia el fondo parallax a exterior (G225/G222)"
+    },
+    "outside 2": {
+      "target": "objects",
+      "kind": "trigger",
+      "params": {
+        "trigger_type": "bg_outside_2"
+      },
+      "reason": "Sensor secundario de cambio de fondo a exterior en Act 2 (G222)"
+    },
+    "pushspring": {
+      "target": "objects",
+      "kind": "spring",
+      "params": {
+        "color": "yellow",
+        "direction": "up",
+        "pushable": true
+      },
+      "reason": "Pedestal con resorte empujable (G151/G225, YSpeed=-10)"
+    },
+    "ringsshadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "secretsparkle": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "sparklegold": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "stararrowdl": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "stararrowdr": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "stararrowl": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "stararrowr": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "stararrowup": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "starl 3": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "starl 4": {
+      "target": "skipped",
+      "reason": "runtime_effect"
+    },
+    "tailsbird": {
+      "target": "skipped",
+      "reason": "player_system"
+    },
+    "timerdivider": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "timerdividershadow": {
+      "target": "skipped",
+      "reason": "hud"
+    },
+    "walljump": {
+      "target": "skipped",
+      "reason": "system"
+    },
+    "zonesecret": {
+      "target": "skipped",
+      "reason": "system"
+    }
+  },
+  "frame_overrides": {
+    "9": {
+      "Active 2": {
+        "target": "skipped",
+        "reason": "unused_template"
+      },
+      "Active 5": {
+        "target": "objects",
+        "kind": "trigger",
+        "params": {
+          "trigger_type": "fall_intro_lock"
+        },
+        "reason": "Sensor vertical de caída inicial de Sonic en Act 1"
+      },
+      "Active 8": {
+        "target": "objects",
+        "kind": "enemy",
+        "params": {
+          "boss": true,
+          "enemy_type": "fang_drill"
+        },
+        "reason": "Minijefe Fang the Sniper en taladro (Act 1, G5/G6)"
+      },
+      "Active 9": {
+        "target": "objects",
+        "kind": "trigger",
+        "params": {
+          "trigger_type": "fang_hitbox"
+        },
+        "reason": "Caja auxiliar del minijefe Fang en Act 1 (G6)"
+      },
+      "Active 10": {
+        "target": "objects",
+        "kind": "trigger",
+        "params": {
+          "trigger_type": "butterfly_anchor"
+        },
+        "reason": "Ancla de patrulla de Butterfly en Act 1 (G183)"
+      },
+      "Active 11": {
+        "target": "decor",
+        "reason": "Copa de árbol decorativa en Act 1 (0 eventos)"
+      },
+      "Active 22": {
+        "target": "skipped",
+        "reason": "hud"
+      },
+      "Active 64": {
+        "target": "objects",
+        "kind": "enemy",
+        "params": {
+          "boss": true,
+          "enemy_type": "eggman_act1"
+        },
+        "reason": "Jefe Dr. Eggman de Final Fall Act 1 (G213/G214)"
+      },
+      "Active 76": {
+        "target": "skipped",
+        "reason": "runtime_effect"
+      },
+      "Active object 14": {
+        "target": "objects",
+        "kind": "enemy",
+        "params": {
+          "boss": true,
+          "enemy_type": "fang_escape"
+        },
+        "reason": "Fang en vehículo tras derrotar el taladro en Act 1 (G6)"
+      }
+    },
+    "10": {
+      "Active 2": {
+        "target": "decor",
+        "reason": "Bloque sólido estático de terreno en Act 2 (static_solid)"
+      },
+      "Active 5": {
+        "target": "objects",
+        "kind": "scenery",
+        "reason": "Tails junto al Tornado al final de Act 2"
+      },
+      "Active 8": {
+        "target": "skipped",
+        "reason": "runtime_effect"
+      },
+      "Active 9": {
+        "target": "decor",
+        "reason": "Bloque sólido estático de terreno en Act 2 (static_solid)"
+      },
+      "Active 10": {
+        "target": "decor",
+        "reason": "Bloque decorativo de primer plano en Act 2 (L3, 0 eventos)"
+      },
+      "Active 11": {
+        "target": "objects",
+        "kind": "trigger",
+        "params": {
+          "trigger_type": "cutscene_metal_sonic"
+        },
+        "reason": "Disparador de cinemática de Metal Sonic en Act 2 (G221)"
+      },
+      "Active 22": {
+        "target": "decor",
+        "reason": "Geometría sólida estática de túnel en Act 2 (static_solid)"
+      },
+      "Active 64": {
+        "target": "objects",
+        "kind": "enemy",
+        "params": {
+          "boss": true,
+          "enemy_type": "eggman_act2"
+        },
+        "reason": "Jefe Dr. Eggman de Final Fall Act 2 (G208/G209/G210)"
+      },
+      "Active 76": {
+        "target": "decor",
+        "reason": "Bloque decorativo en Act 2 (0 eventos)"
+      },
+      "Active object 14": {
+        "target": "objects",
+        "kind": "scenery",
+        "reason": "Fang en cinemática de bomba de Act 2 (G3)"
+      }
+    }
+  }
+}
