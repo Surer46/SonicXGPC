@@ -10,8 +10,8 @@ extends Badnik
 ##     gravedad +0,25 px/frame^2), una cada SHOOTER_FIRE_PERIOD ticks en el
 ##     tick SHOOTER_FIRE_TICK.
 ##   - Tras la 5ª bala apaga flag0 y pone A = -60 (cooldown de 180 frames).
-##   - Daño: regla común de Badnik (en el original #1714 solo daña en suelo;
-##     diferencia anotada en la entrega A9).
+##   - Daño (#1714, #1715, #1719): muere si el jugador es invencible o ataca
+##     (rodando/spindash); si no, solo daña con el jugador en el suelo (L == 1).
 
 var firing := false
 var wake_count := 0
@@ -23,6 +23,16 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> ShooterBot:
 	var s := ShooterBot.new()
 	s.setup(p_id, p_name, px, py, C.SHOOTER_TOUCH_HW, C.SHOOTER_TOUCH_HH)
 	return s
+
+
+## #1714, #1715, #1719: solo daña con el jugador en el suelo.
+func touch(p: Player, level: Node) -> bool:
+	if p.invincible or p.spindash or p.rolling:
+		kill_by(p, level)
+		return true
+	if p.grounded:
+		PlayerHealth.touch_chk_hurt(p, x, level as Level)
+	return false
 
 
 func _think(level: Node) -> void:

@@ -11,9 +11,13 @@ extends Badnik
 ## Port: lo mismo con el jugador más cercano, pegado al suelo con TileSensor
 ## (el original no mira el suelo; la y del layout queda igual en suelo plano).
 ##
-## Diferencias (entrega A9): en el original solo hace daño con el jugador en
-## el suelo (#2170), solo se destruye parado (#2172-2174) y parado hace de
-## bumper (G = -4). Aquí usa la regla común de Badnik en todo estado.
+## Reglas de contacto del original (#2170-2174):
+##   - #2170: solo daña con el jugador en el suelo (L == 1), sin atacar (Z == 0)
+##     y sin invencibilidad (C == 0). En el aire sin atacar no daña.
+##   - #2171: invencible lo destruye en cualquier estado (+100, G = min(-5, -G)).
+##   - #2172-2174: solo muere al rodar/saltar cuando está parado (anim1). Parado
+##     hace de bumper (G = -4 si G >= 0); si además rueda en el suelo invierte
+##     la velocidad horizontal (B = -B). En movimiento, rodar no hace nada.
 
 var center_x := 0
 var angle := 0
@@ -34,6 +38,28 @@ func stopped() -> bool:
 
 ## #2171, #2174: el Motobug da 100 puntos fijos sin entrar en la cadena.
 func uses_chain_score() -> bool:
+	return false
+
+
+## #2170-2174: contacto del Motobug original.
+func touch(p: Player, level: Node) -> bool:
+	if p.invincible:
+		kill_by(p, level)
+		return true
+	var attacking := p.rolling or p.spindash
+	if p.grounded and not attacking:
+		PlayerHealth.touch_chk_hurt(p, x, level as Level)
+		return false
+	if not stopped():
+		return false
+	if attacking and p.grounded:
+		p.xsp = -p.xsp
+		p.gsp = -p.gsp
+	if p.ysp >= 0:
+		p.ysp = C.MOTOBUG_BUMPER_Y
+	if attacking:
+		kill_by(p, level)
+		return true
 	return false
 
 

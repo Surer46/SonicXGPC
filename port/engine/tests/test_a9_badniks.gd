@@ -106,11 +106,12 @@ func test_motobug_se_para_con_el_mas_cercano() -> Variant:
 	return true
 
 
-## Bola cayendo (ysp $200) sobre el Motobug en (600, 788). Rebote del original:
-## ysp = min(-$500, -ysp) -> -$500. Motobug da 100 fijos inmediatos y no entra
-## en la cadena (chain_bonus = 0).
+## Bola cayendo (ysp $200) sobre el Motobug parado (anim1, #2174) en (600, 788).
+## Rebote del original: ysp = min(-$500, -ysp) -> -$500. Motobug da 100 fijos
+## inmediatos y no entra en la cadena (chain_bonus = 0).
 func test_motobug_destruido_al_saltar() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	mb.near_count = C.MOTOBUG_STOP_COUNT
 	var got := []
 	mb.destroyed.connect(func(b: Badnik, pts: int, by: Player) -> void: got.append([b, pts, by]))
 	var lv := _lv([mb])
@@ -122,6 +123,75 @@ func test_motobug_destruido_al_saltar() -> Variant:
 		return "tras el choque: %s" % str(r)
 	if got.size() != 1 or got[0][0] != mb or got[0][1] != 100 or got[0][2] != p:
 		return "señal destroyed: %s" % str(got)
+	return true
+
+
+## Reglas de contacto del Motobug (#2170-2174):
+## - En movimiento: no muere al rodar ni daña en el aire; invencible sí lo mata.
+## - Parado y jugador en el aire sin rodar (G >= 0): bumper (G = -4), no daña
+##   ni muere.
+## - Parado y jugador rodando en suelo: invierte B (#2172) y lo destruye (#2174).
+func test_motobug_contacto_original() -> Variant:
+	# 1) En movimiento, jugador cayendo sin rodar: ni daña ni muere.
+	var mb1 := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
+	var lv1 := _lv([mb1])
+	var p1 := _falling_ball(lv1, 600, 770, 0x200)
+	p1.rolling = false
+	p1.rings = 5
+	lv1.tick()
+	var air_moving := [p1.hurt, mb1.dead, p1.ysp > 0]
+	lv1.free()
+
+	# 2) En movimiento, jugador rodando: no muere (#2174 exige anim1).
+	var mb2 := Motobug.create(2, "HazardEnemy_Test 2", 600, 788)
+	var lv2 := _lv([mb2])
+	var p2 := _falling_ball(lv2, 600, 770, 0x200)
+	lv2.tick()
+	var roll_moving := [p2.hurt, mb2.dead]
+	lv2.free()
+
+	# 3) Parado, jugador en el aire sin rodar cayendo: bumper G = -4 (#2173).
+	var mb3 := Motobug.create(3, "HazardEnemy_Test 2", 600, 788)
+	mb3.near_count = C.MOTOBUG_STOP_COUNT
+	var lv3 := _lv([mb3])
+	var p3 := _falling_ball(lv3, 600, 770, 0x200)
+	p3.rolling = false
+	p3.rings = 5
+	lv3.tick()
+	var bumper := [p3.hurt, mb3.dead, p3.ysp]
+	lv3.free()
+
+	# 4) En movimiento, invencible: muere con +100 (#2171).
+	var mb4 := Motobug.create(4, "HazardEnemy_Test 2", 600, 788)
+	var lv4 := _lv([mb4])
+	var p4 := _standing(lv4, 625)
+	p4.invincible = true
+	lv4.tick()
+	var inv := [mb4.dead, p4.score, p4.chain_bonus, p4.hurt]
+	lv4.free()
+
+	# 5) Parado, rodando en suelo: invierte xsp/gsp (#2172) y destruye (#2174).
+	var mb5 := Motobug.create(5, "HazardEnemy_Test 2", 600, 788)
+	mb5.near_count = C.MOTOBUG_STOP_COUNT
+	var lv5 := _lv([mb5])
+	var p5 := _standing(lv5, 575)
+	p5.rolling = true
+	p5.gsp = 0x400
+	p5.xsp = 0x400
+	lv5.tick()
+	var ground_roll := [mb5.dead, p5.score, p5.xsp < 0, p5.gsp < 0]
+	lv5.free()
+
+	if air_moving != [false, false, true]:
+		return "aire moviendo: %s" % str(air_moving)
+	if roll_moving != [false, false]:
+		return "rodando moviendo: %s" % str(roll_moving)
+	if bumper != [false, false, C.MOTOBUG_BUMPER_Y]:
+		return "bumper: %s" % str(bumper)
+	if inv != [true, 100, 0, false]:
+		return "invencible: %s" % str(inv)
+	if ground_roll != [true, 100, true, true]:
+		return "rodando en suelo: %s" % str(ground_roll)
 	return true
 
 
@@ -400,7 +470,7 @@ func test_shooter_bot_destruido_al_rodar() -> Variant:
 	return true
 
 
-## Jugador de pie sin rodar tocándolo de lado recibe daño.
+## Jugador de pie sin rodar tocándolo de lado recibe daño (#1714: L == 1).
 func test_shooter_bot_dano_de_lado() -> Variant:
 	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
 	var lv := _lv([sb])
@@ -411,6 +481,21 @@ func test_shooter_bot_dano_de_lado() -> Variant:
 	lv.free()
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
+	return true
+
+
+## Jugador en el aire sin rodar tocando el ShooterBot no recibe daño (#1714).
+func test_shooter_bot_no_dana_en_el_aire() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _falling_ball(lv, 600, 760, 0x200)
+	p.rolling = false
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, sb.dead, p.score]
+	lv.free()
+	if r != [false, false, 0]:
+		return "aire: %s" % str(r)
 	return true
 
 
@@ -560,18 +645,30 @@ func test_asteron_persecucion_y_explosion() -> Variant:
 	return true
 
 
-## Jugador rodando cayendo sobre el Asteron lo destruye.
-func test_asteron_destruido_al_rodar() -> Variant:
+## #2194: Asteron daña aunque el jugador ruede; con invencibilidad no daña y
+## tampoco se destruye por contacto.
+func test_asteron_dana_al_rodar_y_no_con_invencibilidad() -> Variant:
 	var ast := Asteron.create(7, "Asteron 2", 600, 740)
 	var lv := _lv([ast])
 	var p := _falling_ball(lv, 600, 724, 0x200)
+	p.rings = 5
 	lv.tick()
-	var r := [ast.dead, p.score, p.ysp < 0, p.hurt]
-	_ticks(lv, 31)
-	var s32 := p.score
+	var r_roll := [p.hurt, ast.dead, p.score]
 	lv.free()
-	if r != [true, 0, true, false] or s32 != 100:
-		return "destruido: %s s32=%d" % [str(r), s32]
+
+	var ast2 := Asteron.create(8, "Asteron 2", 600, 740)
+	var lv2 := _lv([ast2])
+	var p2 := _falling_ball(lv2, 600, 724, 0x200)
+	p2.invincible = true
+	p2.rings = 5
+	lv2.tick()
+	var r_inv := [p2.hurt, ast2.dead, p2.score]
+	lv2.free()
+
+	if r_roll != [true, false, 0]:
+		return "rodando: %s" % str(r_roll)
+	if r_inv != [false, false, 0]:
+		return "invencible: %s" % str(r_inv)
 	return true
 
 

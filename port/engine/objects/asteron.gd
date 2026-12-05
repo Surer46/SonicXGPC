@@ -9,9 +9,8 @@ extends Badnik
 ##   - Cada tick con flag0 on suma A += 1; al pasar A > 100 se autodestruye y
 ##     crea 5 flechas a velocidad 12 ($180 = 1,5 px/frame): arriba, izquierda,
 ##     derecha, abajo-izquierda (225°) y abajo-derecha (315°).
-##   - Diferencia (entrega A9): en el original #2194 el contacto siempre pide
-##     daño si no hay invencibilidad; aquí usa la regla común de Badnik (como
-##     ObjA4 de S2).
+##   - Contacto (#2194): daña incluso si el jugador rueda, salvo invencibilidad.
+##     No se destruye por contacto del jugador (solo explota cuando A > 100).
 
 var armed := false
 var fuse := 0
@@ -23,6 +22,14 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Asteron:
 	var a := Asteron.new()
 	a.setup(p_id, p_name, px, py, C.ASTERON_TOUCH_HW, C.ASTERON_TOUCH_HH)
 	return a
+
+
+## #2194: daña aunque el jugador ruede, salvo invencibilidad; nunca se destruye
+## por contacto.
+func touch(p: Player, level: Node) -> bool:
+	if not p.invincible:
+		PlayerHealth.touch_chk_hurt(p, x, level as Level)
+	return false
 
 
 func _think(level: Node) -> void:

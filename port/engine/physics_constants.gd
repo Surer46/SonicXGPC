@@ -557,6 +557,8 @@ const MOTOBUG_STOP_COUNT := 40
 const MOTOBUG_RESUME_COUNT := 60
 ## #2171, #2174: suma 100 puntos fijos inmediatos sin entrar en la cadena.
 const MOTOBUG_KILL_POINTS := 100
+## #2173: parado (anim1) y jugador con G >= 0 hace de bumper (G = -4 px/frame).
+const MOTOBUG_BUMPER_Y := -0x400
 
 ## Crabmeat (Badnik_Crabmeat, #1295-1321). Imagen 42 x 31.
 const CRAB_TOUCH_HW := 21
