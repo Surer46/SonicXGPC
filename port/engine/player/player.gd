@@ -122,9 +122,26 @@ var air_left := C.AIR_START
 ## Ahogándose: input y modos bloqueados (obj_control = $81), el jugador cae
 ## sin colisión durante DROWN_FREEZE_FRAMES frames.
 var drowning := false
-## Muerto (rutina 6). Por ahora solo lo pone el ahogo; la secuencia de muerte
-## es de la Fase 3.
+## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
 var dead := false
+
+## Daño, muerte y vidas (A7). La lógica vive en player_health.gd; aquí solo
+## el estado por jugador (status_secondary y timers de S2).
+## Herido (rutina 4, Obj01_Hurt).
+var hurt := false
+## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
+var gone := false
+## Sin vidas: queda en la rutina 8 sin reaparecer.
+var game_over := false
+var lives := C.LIVES_START
+var restart_countdown := 0
+var invulnerable_time := 0
+var invincible := false
+var invincibility_time := 0
+var speed_shoes := false
+var speedshoes_time := 0
+## Escudo (PlayerHealth.SHIELD_*). Todos protegen de un golpe.
+var shield := 0
 
 ## Se cruzó la superficie con y_vel != 0 (salpicadura; el objeto es Fase 3).
 signal water_splash(entering: bool)
@@ -222,8 +239,10 @@ func pixel_y() -> int:
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	last_input = input
-	if dead:
-		# Rutina 6 (Obj01_Dead): ni modos ni Sonic_Water. Fase 3.
+	if dead or hurt:
+		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
+		PlayerHealth.step_routine(self)
+		_sync_node_position()
 		frame_count += 1
 		return
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
@@ -235,6 +254,7 @@ func step() -> void:
 			_roll_step(input)
 		else:
 			_ground_step(input)
+	PlayerHealth.display_timers(self)
 	_layer_switchers()
 	_record_pos()
 	_water()
@@ -397,7 +417,7 @@ func _roll_speed(input: InputState) -> void:
 		if input.right:
 			_roll_right()
 	# Fricción de rodar ($6 = aceleración / 2; bajo el agua 3) hacia 0, siempre.
-	var rf := C.UW_ROLL_FRICTION if underwater else C.ROLL_FRICTION
+	var rf := C.UW_ROLL_FRICTION if underwater else (C.SHOES_ROLL_FRICTION if speed_shoes else C.ROLL_FRICTION)
 	if gsp > 0:
 		gsp = maxi(gsp - rf, 0)
 	elif gsp < 0:
@@ -491,7 +511,8 @@ func _slope_repel() -> void:
 
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
 ## [izquierda + 16, derecha + 40) se clava en el límite (subpíxel 0, xsp = 0,
-## gsp = 0). Por debajo del nivel se marca fell_out (en S2, KillCharacter).
+## gsp = 0). Por debajo del nivel se marca fell_out y, dentro de un Level,
+## KillCharacter (A7).
 ## El original compara sin signo; aquí con signo (x negativas no existen en
 ## un nivel bien armado).
 func _level_bound() -> void:
@@ -508,6 +529,10 @@ func _level_bound() -> void:
 	var bottom_edge := level_bottom if level_bottom >= 0 else collision_map.height_px
 	if pixel_y() > bottom_edge + C.LEVEL_BOUND_BOTTOM_MARGIN:
 		fell_out = true
+		# KillCharacter solo dentro de un Level (A7): las vidas y la
+		# reaparición son suyas. Suelto (pruebas de física) solo se marca.
+		if driven_by_level:
+			PlayerHealth.kill(self)
 
 
 ## Sonic_SlopeResist: gsp += (sin(ángulo) * 0x20) >> 8. No actúa en techos
@@ -815,7 +840,7 @@ func _jump_height(input: InputState) -> void:
 func _chg_jump_dir(input: InputState) -> void:
 	if rolljumping:
 		return
-	var acc := C.UW_AIR_ACCEL if underwater else C.AIR_ACCEL
+	var acc := C.UW_AIR_ACCEL if underwater else (C.SHOES_AIR_ACCEL if speed_shoes else C.AIR_ACCEL)
 	if input.left:
 		facing_left = true
 		xsp -= acc
@@ -954,21 +979,23 @@ func _reset_on_floor() -> void:
 ## Valores de Sonic_Move y Sonic_ChgJumpDir según el bit underwater. En S2 son
 ## RAM (Sonic_top_speed / Sonic_acceleration / Sonic_deceleration) que
 ## Obj01_InWater y Obj01_OutWater reescriben; aquí son por jugador.
+## Con zapatillas (A7, speed_shoes) fuera del agua: los valores de Obj2E
+## (ver SHOES_* en physics_constants.gd). Bajo el agua mandan los del agua.
 func _top_speed() -> int:
-	return C.UW_TOP_SPEED if underwater else C.TOP_SPEED
+	return C.UW_TOP_SPEED if underwater else (C.SHOES_TOP_SPEED if speed_shoes else C.TOP_SPEED)
 
 
 func _accel() -> int:
-	return C.UW_ACCEL if underwater else C.ACCEL
+	return C.UW_ACCEL if underwater else (C.SHOES_ACCEL if speed_shoes else C.ACCEL)
 
 
 func _decel() -> int:
-	return C.UW_DECEL if underwater else C.DECEL
+	return C.UW_DECEL if underwater else (C.SHOES_DECEL if speed_shoes else C.DECEL)
 
 
 ## Sonic_Move frena con d5 (= aceleración) cuando no se pulsa izquierda/derecha.
 func _friction_value() -> int:
-	return C.UW_FRICTION if underwater else C.FRICTION
+	return C.UW_FRICTION if underwater else (C.SHOES_FRICTION if speed_shoes else C.FRICTION)
 
 
 ## Sonic_Water (al final de Obj01_Control, después del modo):
@@ -1231,6 +1258,30 @@ func set_pixel_y_keep_sub(py: int) -> void:
 ## Sonic_ResetOnFloor para objetos (RideObject_SetRide al aterrizar).
 func reset_on_floor() -> void:
 	_reset_on_floor()
+
+
+# --- API para player_health.gd (A7) -------------------------------------------
+
+## Sonic_DoLevelCollision, Sonic_LevelBound y Sonic_RecordPos para Obj01_Hurt.
+func do_level_collision() -> void:
+	_do_level_collision()
+
+
+func level_bound() -> void:
+	_level_bound()
+
+
+func record_pos() -> void:
+	_record_pos()
+
+
+## y > borde inferior del nivel + margin (Camera_Max_Y_pos + $E0 + margin).
+## Sin mapa de colisión no hay borde.
+func below_bottom(margin: int) -> bool:
+	if collision_map == null:
+		return false
+	var bottom_edge := level_bottom if level_bottom >= 0 else collision_map.height_px
+	return pixel_y() > bottom_edge + margin
 
 
 ## Placeholder visual hasta la Fase 3: rectángulo del tamaño de la caja de colisión.

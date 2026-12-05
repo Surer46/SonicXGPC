@@ -12,6 +12,8 @@ extends RefCounted
 ## p1/p2_pushing_bit) aquí son diccionarios por jugador (get_instance_id), así
 ## que no hay límite de dos jugadores (regla 6c).
 
+const C_OBJ = preload("res://engine/physics_constants.gd")
+
 ## Id del objeto en el layout (orden de instancia del .mfa).
 var id := 0
 ## Nombre del objeto de Fusion y kind del layout.
@@ -24,6 +26,12 @@ var y := 0
 var width_pixels := 0
 ## false = ya no participa (un anillo recogido).
 var active := true
+## Posición del layout (A7): MarkObjGone recarga el objeto aquí.
+var spawn_x := 0
+var spawn_y := 0
+## false = descargado por MarkObjGone (fuera de la cámara): no hace nada
+## hasta que la cámara vuelva a acercarse (A7).
+var loaded := true
 
 var _standing := {}
 var _pushing := {}
@@ -32,6 +40,36 @@ var _pushing := {}
 ## Avanza un tick del objeto. Por defecto no hace nada.
 func step(_level: Node) -> void:
 	pass
+
+
+## MarkObjGone (A7): fuera de rango si ((x & $FF80) - coarse) sin signo >
+## $280, con coarse = (Camera_X_pos - $80) & $FF80. Usa spawn_x, que es la
+## x del layout (en S2 la x actual; los objetos de A7 no se mueven en x).
+static func out_of_range(obj_x: int, camera_x: int) -> bool:
+	var coarse := (camera_x - C_OBJ.OBJ_GONE_CAMERA_OFFSET) & C_OBJ.OBJ_GONE_MASK
+	return (((obj_x & C_OBJ.OBJ_GONE_MASK) - coarse) & 0xFFFF) > C_OBJ.OBJ_GONE_RANGE
+
+
+## MarkObjGone con la cámara del nivel (camera_x = Camera_X_pos). Al salir de
+## rango el objeto se descarga (reset_spawn + loaded = false); al volver a
+## entrar se recarga. S2 recarga desde ObjectsManager con otra ventana (un
+## poco más ancha); aquí la misma, diferencia anotada en la entrega A7.
+func mark_obj_gone(camera_x: int) -> void:
+	var out := out_of_range(spawn_x, camera_x)
+	if loaded and out:
+		loaded = false
+		reset_spawn()
+	elif not loaded and not out:
+		loaded = true
+
+
+## Estado recién cargado del layout. Por defecto: posición de spawn y sin
+## jugadores encima ni empujando.
+func reset_spawn() -> void:
+	x = spawn_x
+	y = spawn_y
+	_standing.clear()
+	_pushing.clear()
 
 
 ## Bit de standing (p1/p2_standing_bit) del jugador p.

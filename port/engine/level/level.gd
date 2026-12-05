@@ -11,13 +11,22 @@ extends Node2D
 ##      a. Ring.touch_rings(p, rings)  <- Touch_Rings (L32000), que S2 llama
 ##                                       desde Obj01_Control tras el modo
 ##      b. LayerSwitcher.apply_all(p)  <- eventos #514-#517 del original
+##      a2. TouchResponse.run(p, ...)  <- resto de TouchResponse (A7):
+##                                       monitores y anillos perdidos
 ##   3. step() de cada resorte, en orden de id (A6). Cada uno recorre a los
 ##      jugadores en el orden de players  <- RunObjects: los objetos del nivel
 ##                                       van después de los slots de jugador
+##      Luego (A7) pinchos y monitores, en orden de id y cada uno con su
+##      MarkObjGone (cámara del nivel, la del tick anterior), y los anillos
+##      perdidos (Obj37) con ChangeRingFrame al final.
 ##   4. sync_position() de cada jugador (los objetos pueden moverlo)
+##   4b. (A7) reaparición de los jugadores con Obj01_Gone terminado
 ##   5. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
 ##                                       ScrollVerti)
-## Los pasos 2a, 2b, 3 y 4 solo cambian algo si el nivel tiene layout.
+## Los pasos 2a, 2a2, 2b, 3 y 4 solo cambian algo si el nivel tiene layout.
+## MarkObjGone usa SIEMPRE la cámara del nivel, que sigue a un solo target
+## (el primer jugador): con varios jugadores, un objeto lejos de la cámara
+## se descarga aunque otro jugador esté al lado (como Tails en S2 1P).
 ## Los jugadores agregados con add_player() tienen driven_by_level = true:
 ## su _physics_process no hace nada y solo los avanza este tick (sin doble
 ## paso). Fuera de un nivel, el jugador se sigue avanzando solo.
@@ -30,6 +39,7 @@ extends Node2D
 ## entrar en el mapa. S2 (Find_Tile, L43434) envuelve la fila cada 2048 px;
 ## aquí no (ver entrega A5, sección 7).
 
+const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/player/player.tscn")
 
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
@@ -49,6 +59,14 @@ var start_position := Vector2i.ZERO
 var rings: Array = []
 var switchers: Array = []
 var springs: Array = []
+## Pinchos (Spikes) y monitores (Monitor) del layout (A7).
+var spikes: Array = []
+var monitors: Array = []
+## Anillos perdidos activos (LostRing, A7) y Ring_spill_anim_counter: lo
+## pone en $FF cada derrame y baja 1 por tick tras los objetos; con 0 los
+## anillos perdidos se borran. Uno por nivel, compartido por los jugadores.
+var lost_rings: Array = []
+var lost_ring_timer := 0
 ## {id, object, kind, x, y} de lo que todavía no se instancia.
 var inert_objects: Array = []
 ## kind -> objetos descartados por estar fuera del mapa.
@@ -140,10 +158,12 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 
 ## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
-func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array) -> void:
+func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
+	spikes = p_spikes
+	monitors = p_monitors
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
@@ -199,14 +219,54 @@ func tick() -> void:
 		p.step()
 		if has_layout:
 			Ring.touch_rings(p, rings)
+			TouchResponse.run(p, monitors, lost_rings)
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		for s: Spring in springs:
 			s.step(self)
+		for o: Spikes in spikes:
+			o.step(self)
+			o.mark_obj_gone(camera.cam_x)
+		for m: Monitor in monitors:
+			m.step(self)
+			m.mark_obj_gone(camera.cam_x)
+		_step_lost_rings()
 		for p in players:
 			p.sync_position()
+	for p in players:
+		if PlayerHealth.needs_respawn(p):
+			_respawn(p)
 	camera.tick()
 	tick_count += 1
+
+
+## HurtCharacter -> Obj37: count anillos perdidos en (px, py), con las
+## velocidades de SpillRingData. Ring_spill_anim_counter = $FF.
+func spill_rings(px: int, py: int, count: int) -> void:
+	for i in count:
+		lost_rings.append(LostRing.create(px, py, i))
+	lost_ring_timer = C.LOST_RING_LIFE
+
+
+## Obj37_Main de cada anillo perdido y luego ChangeRingFrame
+## ("subq.b #1,(Ring_spill_anim_counter)").
+func _step_lost_rings() -> void:
+	var bottom := camera.max_y + camera.screen_size().y
+	for r: LostRing in lost_rings:
+		r.step_ring(collision_map, LevelCollisionMap.Layer.A, tick_count, lost_ring_timer, bottom)
+	lost_rings = lost_rings.filter(func(r: LostRing) -> bool: return r.active)
+	if lost_ring_timer > 0:
+		lost_ring_timer -= 1
+
+
+## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
+## (S2 reinicia el nivel entero; ver PlayerHealth).
+func _respawn(p: Player) -> void:
+	PlayerHealth.respawn(p, start_position.x, start_position.y)
+	p.collision_layer_index = LevelCollisionMap.Layer.A
+	_apply_bounds(p)
+	if camera.target == p:
+		camera.reset_to_target()
 
 
 ## Anillos activos (no recogidos).
@@ -222,6 +282,10 @@ func _clear_objects() -> void:
 	rings = []
 	switchers = []
 	springs = []
+	spikes = []
+	monitors = []
+	lost_rings = []
+	lost_ring_timer = 0
 	inert_objects = []
 	discarded_by_kind = {}
 
@@ -237,6 +301,8 @@ func _load_objects(path: String) -> void:
 	rings = res.rings
 	switchers = res.switchers
 	springs = res.springs
+	spikes = res.spikes
+	monitors = res.monitors
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 

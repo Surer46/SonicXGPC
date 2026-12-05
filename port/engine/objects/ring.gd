@@ -25,30 +25,20 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Ring:
 
 
 ## Touch_Rings para el jugador p. Devuelve cuántos anillos recogió. Se salta
-## muerto o ahogándose (obj_control < 0: Obj01_Control no llega a la
-## colisión). invulnerable_time >= $5A no existe todavía (Fase 3).
+## muerto, herido (Obj01_Hurt no llama a TouchResponse) o ahogándose
+## (obj_control < 0: Obj01_Control no llega a la colisión), y con
+## invulnerable_time >= $5A ("cmpi.b #$5A,invulnerable_time(a0) / bhs").
 static func touch_rings(p: Player, rings: Array) -> int:
-	if p.dead or p.drowning:
+	if p.dead or p.hurt or p.drowning:
 		return 0
-	var left := p.pixel_x() - C.PLAYER_TOUCH_X_OFFSET
-	var half := p.height_radius - C.PLAYER_TOUCH_Y_SHRINK
-	var top := p.pixel_y() - half
-	# Agachado: S2 mira mapping_frame $4D (último frame de Duck de Sonic);
-	# aquí se aproxima con ducking (no hay animaciones todavía).
-	if p.ducking:
-		top += C.PLAYER_TOUCH_DUCK_TOP
-		half = C.PLAYER_TOUCH_DUCK_HALF
-	var w := C.PLAYER_TOUCH_WIDTH
-	var h := half * 2
+	if p.invulnerable_time >= C.RING_INVULNERABLE_LIMIT:
+		return 0
+	var box := TouchResponse.player_box(p)
 	var got := 0
 	for r: Ring in rings:
 		if not r.active:
 			continue
-		var dx := r.x - C.RING_TOUCH_OFFSET - left
-		if dx < -C.RING_TOUCH_WIDTH or dx > w:
-			continue
-		var dy := r.y - C.RING_TOUCH_OFFSET - top
-		if dy < -C.RING_TOUCH_WIDTH or dy > h:
+		if not TouchResponse.hits(box, r.x, r.y, C.RING_TOUCH_OFFSET, C.RING_TOUCH_OFFSET):
 			continue
 		r.active = false
 		p.rings += 1

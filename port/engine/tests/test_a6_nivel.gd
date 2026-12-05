@@ -36,15 +36,19 @@ func test_carga_layout_final_fall_1() -> Variant:
 		return "el layout no cargó"
 	var r := [res.width_px, res.height_px, res.rings.size(), res.switchers.size(),
 		res.springs.size(), res.inert.size(), res.discarded]
-	if r != [12000, 4000, 149, 33, 11, 175, 64]:
+	# A7: los 12 pinchos y 23 monitores dentro del mapa dejan de ser inertes
+	# (175 -> 140).
+	if r != [12000, 4000, 149, 33, 11, 140, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
+	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
+		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
 	var want_disc := {"trigger": 3, "hazard": 3, "platform": 1, "goal": 1, "enemy": 7,
 		"spring": 15, "monitor": 18, "spikes": 8, "checkpoint": 2, "layer_switcher": 3,
 		"ring": 1, "water": 2}
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
 	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 13, "trigger": 31,
-		"checkpoint": 3, "enemy": 34, "spikes": 12, "platform": 36, "goal": 15, "monitor": 23}
+		"checkpoint": 3, "enemy": 34, "platform": 36, "goal": 15}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:
 		return "inertes por kind: %s" % str(got_inert)

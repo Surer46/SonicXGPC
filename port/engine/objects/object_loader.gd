@@ -9,7 +9,9 @@ extends RefCounted
 ##
 ## - Instancia: ring, layer_switcher y spring de color red o yellow con
 ##   dirección conocida (Spring.supports).
-## - Todo lo demás (resortes azules, pushspring, enemigos, monitores, ...) va
+## - A7: spikes con params.direction conocida (Spikes.supports) y monitor con
+##   params.content conocido (Monitor.supports).
+## - Todo lo demás (resortes azules, pushspring, enemigos, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
 ## - Filtro fuera del mapa: descarta las entradas con (x, y) fuera de
@@ -43,7 +45,10 @@ class Result:
 	var rings: Array = []
 	var switchers: Array = []
 	var springs: Array = []
-	## {id, object, kind, x, y} de lo que no se instancia en A6.
+	## A7: pinchos de dirección conocida y monitores de contenido conocido.
+	var spikes: Array = []
+	var monitors: Array = []
+	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
 	var discarded_by_kind := {}
@@ -102,7 +107,11 @@ static func load_layout(layout_path: String) -> Result:
 			res.discarded += 1
 			continue
 		var instance_it := kind == "ring" or kind == "layer_switcher"
-		if kind == "spring":
+		if kind == "spikes":
+			instance_it = Spikes.supports(str(params.get("direction", "")))
+		elif kind == "monitor":
+			instance_it = Monitor.supports(str(params.get("content", "")))
+		elif kind == "spring":
 			instance_it = str(params.get("color", "")) in IMPLEMENTED_SPRING_COLORS \
 				and Spring.supports(str(params.get("direction", "")))
 		if not instance_it:
@@ -123,6 +132,10 @@ static func load_layout(layout_path: String) -> Result:
 				res.rings.append(Ring.create(id, oname, cx, cy))
 			"spring":
 				res.springs.append(Spring.create(id, oname, cx, cy, str(params["color"]), str(params["direction"])))
+			"spikes":
+				res.spikes.append(Spikes.create(id, oname, cx, cy, str(params["direction"])))
+			"monitor":
+				res.monitors.append(Monitor.create(id, oname, cx, cy, str(params["content"])))
 			"layer_switcher":
 				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
 					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
