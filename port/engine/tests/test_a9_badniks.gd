@@ -425,3 +425,54 @@ func test_frog_dano_de_lado() -> Variant:
 	if r != [true, false, 0]:
 		return "daño: %s" % str(r)
 	return true
+
+
+# --- Butterfly ---------------------------------------------------------------
+
+## En (600, 780) con jugador más cercano en (500, 780) (dx = -100 < 170, dy = 0;
+## otro jugador lejos en x = 200): despierta en tick 1 con speed_level 1
+## (-$20/tick). En 30 ticks recorre 30 * (-32) = -960 subpíxeles (-3.75 px ->
+## x = 596). Tick 31 sube a speed_level 2 (-$40/tick): 30 ticks más (1 de -32
+## ya hecho + 30 de -64 -> total -960 - 1920 = -2880 = -11.25 px -> x = 588).
+func test_butterfly_persecucion() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 780)
+	var lv := _lv([bf])
+	_standing(lv, 200)
+	_standing(lv, 500)
+	_ticks(lv, 30)
+	var t30 := [bf.x, bf.y, bf.chasing, bf.speed_level]
+	_ticks(lv, 30)
+	var t60 := [bf.x, bf.y, bf.speed_level]
+	lv.free()
+	if t30 != [596, 780, true, 1]:
+		return "tick 30: %s" % str(t30)
+	if t60 != [588, 780, 2]:
+		return "tick 60: %s" % str(t60)
+	return true
+
+
+## Jugador rodando cayendo sobre la Butterfly la destruye.
+func test_butterfly_destruido_al_rodar() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 700)
+	var lv := _lv([bf])
+	var p := _falling_ball(lv, 600, 682, 0x200)
+	lv.tick()
+	var r := [bf.dead, p.score, p.ysp < 0, p.hurt]
+	lv.free()
+	if r != [true, 100, true, false]:
+		return "destruido: %s" % str(r)
+	return true
+
+
+## Jugador de pie sin rodar tocándola de lado recibe daño.
+func test_butterfly_dano_de_lado() -> Variant:
+	var bf := Butterfly.create(6, "Butterfly", 600, 780)
+	var lv := _lv([bf])
+	var p := _standing(lv, 620)
+	p.rings = 5
+	lv.tick()
+	var r := [p.hurt, bf.dead, p.score]
+	lv.free()
+	if r != [true, false, 0]:
+		return "daño: %s" % str(r)
+	return true

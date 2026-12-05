@@ -42,7 +42,7 @@ const SCHEMA_VERSION := 1
 const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 ## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
 ## plantilla test_template siguen inertes).
-const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog"]
+const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly"]
 
 
 class Result:
@@ -199,6 +199,8 @@ static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> 
 			return ShooterBot.create(id, oname, cx, cy)
 		"frog":
 			return Frog.create(id, oname, cx, cy)
+		"butterfly":
+			return Butterfly.create(id, oname, cx, cy)
 	return null
 
 
