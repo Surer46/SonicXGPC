@@ -1,0 +1,166 @@
+extends RefCounted
+## A13: decorado de Final Fall acto 1 y escena jugable final_fall_1.tscn.
+
+const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
+const SCENE := preload("res://levels/final_fall_1.tscn")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LAYOUT := "res://assets/final_fall/layout/act1.json"
+const SCREEN := Vector2i(320, 224)
+
+
+static func _layout() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+
+
+## Z efectivo de un CanvasItem: suma de z_index relativos hacia la raíz.
+static func _effective_z(n: Node) -> int:
+	var z := 0
+	var cur := n
+	while cur != null:
+		if cur is CanvasItem:
+			z += cur.z_index
+			if not cur.z_as_relative:
+				break
+		cur = cur.get_parent()
+	return z
+
+
+# a) Un sprite por entrada de decor de capa exportada, con los conteos del JSON.
+func test_sprites_por_capa() -> Variant:
+	var data := _layout()
+	var want := {0: 0, 1: 0, 2: 0, 3: 0}
+	for e in data["decor"]:
+		if want.has(int(e["layer"])):
+			want[int(e["layer"])] += 1
+	var d: Node2D = DECOR_SCRIPT.new()
+	if not d.build(LAYOUT):
+		d.free()
+		return "build falló"
+	var got := {}
+	for idx in want:
+		got[idx] = d.layer_nodes[idx].get_child_count()
+	var total: int = d.sprite_count
+	d.free()
+	var sum := 0
+	for idx in want:
+		sum += want[idx]
+	if got != want or total != sum or sum == 0:
+		return "capas: %s esperado %s (total %d)" % [str(got), str(want), total]
+	return true
+
+
+# b) Primer sprite de decor: Backdrop 45, esquina superior izquierda (entrega B2).
+func test_primer_sprite_posicion() -> Variant:
+	var first: Dictionary = _layout()["decor"][0]
+	var d: Node2D = DECOR_SCRIPT.new()
+	d.build(LAYOUT)
+	var s: Sprite2D = d.layer_nodes[int(first["layer"])].get_child(0)
+	var r := [s.position, s.texture != null, s.texture_filter, s.centered]
+	d.free()
+	var want := [Vector2(first["x"], first["y"]), true, CanvasItem.TEXTURE_FILTER_NEAREST, false]
+	if first["type"] != "Backdrop" or r != want:
+		return "primer sprite: %s esperado %s" % [str(r), str(want)]
+	return true
+
+
+# b2) Active: la esquina es (x, y) menos el hotspot del manifiesto.
+func test_active_menos_hotspot() -> Variant:
+	var data := _layout()
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DECOR_SCRIPT.MANIFEST))
+	var d: Node2D = DECOR_SCRIPT.new()
+	d.build(LAYOUT)
+	# Cada capa conserva el orden de decor: busca el primer Active de su capa.
+	var per_layer := {0: 0, 1: 0, 2: 0, 3: 0}
+	for e in data["decor"]:
+		var idx := int(e["layer"])
+		var i: int = per_layer[idx]
+		per_layer[idx] = i + 1
+		if e["type"] != "Active":
+			continue
+		var hs: Array = manifest["images"][str(int(e["image"]))]["hotspot"]
+		var want := Vector2(int(e["x"]) - int(hs[0]), int(e["y"]) - int(hs[1]))
+		var s: Sprite2D = d.layer_nodes[idx].get_child(i)
+		var got := s.position
+		d.free()
+		if got != want:
+			return "Active %s: %s esperado %s" % [e["object"], str(got), str(want)]
+		return true
+	d.free()
+	return "el layout no trae Active en decor"
+
+
+# c) Una carga por id de imagen.
+func test_cache_una_carga_por_id() -> Variant:
+	var ids := {}
+	for e in _layout()["decor"]:
+		ids[int(e["image"])] = true
+	var d: Node2D = DECOR_SCRIPT.new()
+	d.build(LAYOUT)
+	var loads: int = d.texture_loads
+	d.free()
+	if loads != ids.size():
+		return "cargas %d, ids distintos %d" % [loads, ids.size()]
+	return true
+
+
+# d) Orden de dibujo: Low < Middle < MiddleFront < jugador < High.
+func test_orden_de_dibujo() -> Variant:
+	var sc: Node2D = SCENE.instantiate()
+	sc.setup(SCREEN)
+	var z: Array = []
+	for idx in [0, 1, 2]:
+		z.append(_effective_z(sc.decor.layer_nodes[idx]))
+	var zp := _effective_z(sc.player)
+	var zh := _effective_z(sc.decor.layer_nodes[3])
+	var anim_ok := true
+	for c in sc.player.get_children():
+		if c is CanvasItem and _effective_z(c) != zp:
+			anim_ok = false
+	sc.free()
+	if not (z[0] < z[1] and z[1] < z[2] and z[2] < zp and zp < zh and anim_ok):
+		return "z: capas %s jugador %d High %d (hijos del jugador en su z: %s)" % [str(z), zp, zh, str(anim_ok)]
+	return true
+
+
+# e) Escena en headless: nivel cargado, jugador con HumanInput, cámara con target;
+# 120 ticks dan la misma posición que un Level igual sin decorado.
+func test_escena_carga_y_no_cambia_la_fisica() -> Variant:
+	var sc: Node2D = SCENE.instantiate()
+	if not sc.setup(SCREEN):
+		sc.free()
+		return "setup falló"
+	var r := [sc.level.loaded, sc.player != null, sc.player.input_source is HumanInput,
+		sc.level.camera.target == sc.player, sc.level.players.size()]
+	for i in 120:
+		sc.level.tick()
+	var pos := Vector2i(sc.player.pixel_x(), sc.player.pixel_y())
+
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = SCREEN
+	lv.load_level(sc.COLLISION, sc.WATER, sc.FRAME, Level.FINAL_FALL_1_START, sc.LAYOUT)
+	var p := lv.add_start_player(HumanInput.new())
+	for i in 120:
+		lv.tick()
+	var pos2 := Vector2i(p.pixel_x(), p.pixel_y())
+	var cam := Vector2i(sc.level.camera.cam_x, sc.level.camera.cam_y)
+	var cam2 := Vector2i(lv.camera.cam_x, lv.camera.cam_y)
+	sc.free()
+	lv.free()
+	if r != [true, true, true, true, 1]:
+		return "estado: %s" % str(r)
+	if pos != pos2 or cam != cam2:
+		return "con decorado %s/%s, sin decorado %s/%s" % [str(pos), str(cam), str(pos2), str(cam2)]
+	return true
+
+
+# f) project.godot: escena principal y resolución.
+func test_project_main_scene_y_resolucion() -> Variant:
+	var cfg := ConfigFile.new()
+	if cfg.load("res://project.godot") != OK:
+		return "no abre project.godot"
+	var r := [cfg.get_value("application", "run/main_scene", ""),
+		cfg.get_value("display", "window/size/viewport_width", 0),
+		cfg.get_value("display", "window/size/viewport_height", 0)]
+	if r != ["res://levels/final_fall_1.tscn", 320, 224]:
+		return "project.godot: %s" % str(r)
+	return true
