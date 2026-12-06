@@ -35,8 +35,10 @@ const ANIM_SKID := 16       # fila 16: Y==6
 const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_RUN_FAST := 29   # fila 29: N==0 & Int(B)>7 & Y==2
-# Pendientes (el Player no expone el estado todavía; ver entrega A10):
-# 21/22 equilibrio en borde (Y==0 & T==±1), 14/20 resorte (Y∈{39,40}).
+const ANIM_SPRING_UP := 14    # fila 14: Y∈{39,40} & G<0 (Player.spring_launched, ysp < 0)
+const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ysp >= 0)
+const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
+const ANIM_BALANCE_LEFT := 22   # fila 22: Y==0 & T==-1 (Player.balance -1; solo dir 16)
 
 const SONIC_OBJECT_HANDLE := 372
 
@@ -88,6 +90,13 @@ const ROTATION_SECTOR_SHIFT := 5
 const ROTATION_STEP_DEG := 45
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
+
+# --- Parpadeo de invulnerabilidad (Sonic 2, Obj01_Display) -------------------
+## "move.w invulnerable_time(a0),d0 / beq (dibuja) / subq.w #1 / lsr.w #3,d0 /
+## bcc.s Obj01_ChkInvin": con el contador d0 (antes de restar) distinto de 0,
+## se dibuja solo si el bit que sale por el carry (bit 2 de d0) vale 1:
+## 4 ticks visible, 4 oculto. Player.blink_time es ese d0.
+const BLINK_SHIFT := 3
 
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
@@ -143,11 +152,14 @@ func tick() -> void:
 			visible = false
 			return
 	visible = true
+	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
+	# Herido o muerto: Obj01_Hurt / _Dead no pasan por Obj01_Display, siempre se ve.
+	sprite.visible = p.hurt or p.dead or blink_visible(p.blink_time)
 	var next := anim_for(p, anim)
 	var changed := next != anim
 	if changed:
 		set_animation(next)
-	direction = DIR_LEFT if p.facing_left else DIR_RIGHT
+	direction = direction_for(p, anim)
 	var d := current_direction()
 	if d == null:
 		return
@@ -223,6 +235,10 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.hurt:
 		return ANIM_HURT
 	if not p.grounded:
+		# Resorte (filas 14/20, G = velocidad Y): gana a la bola, como en S2,
+		# donde AniIDSonAni_Spring reemplaza la anim aunque siga rodando.
+		if p.spring_launched:
+			return ANIM_SPRING_UP if p.ysp < 0 else ANIM_SPRING_FALL
 		if p.rolling or p.jumping:
 			return ANIM_ROLL
 		# Caída sin rodar (bajar de un borde): como Sonic 2, sigue con la
@@ -240,6 +256,14 @@ static func anim_for(p: Player, previous := -1) -> int:
 		if p.move_lock == 0 and against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
 		return _anim_by_speed(p)
+	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
+	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
+	# no da balance con move_lock; en el borde _move() impide agacharse
+	# (Sonic_Balance salta Sonic_Duck), así que balance y Duck no coinciden.
+	if p.balance > 0:
+		return ANIM_BALANCE_RIGHT
+	if p.balance < 0:
+		return ANIM_BALANCE_LEFT
 	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
 	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
 	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
@@ -252,6 +276,26 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## Obj01_Display: t es invulnerable_time antes de restarle 1 (Player.blink_time).
+## Visible con t == 0 o con el carry de "lsr.w #3" (bit 2 de t) a 1.
+static func blink_visible(t: int) -> bool:
+	if t == 0:
+		return true
+	return ((t >> (BLINK_SHIFT - 1)) & 1) == 1
+
+
+## Dirección pedida para la animación: la de facing, salvo el equilibrio, que
+## mira siempre hacia el borde (INVENTARIO filas 21/22: la 21 solo tiene dir 0
+## y la 22 solo dir 16). Como Sonic 1 (Sonic_Balance fuerza el bit 0 de
+## status), pero aquí solo en el dibujo: facing_left no cambia.
+static func direction_for(p: Player, index: int) -> int:
+	if index == ANIM_BALANCE_RIGHT:
+		return DIR_RIGHT
+	if index == ANIM_BALANCE_LEFT:
+		return DIR_LEFT
+	return DIR_LEFT if p.facing_left else DIR_RIGHT
 
 
 ## El jugador pulsa hacia donde mira (y no hacia el otro lado).
