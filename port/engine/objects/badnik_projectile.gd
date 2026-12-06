@@ -25,7 +25,8 @@ var life := 0
 var source: Badnik = null
 ## true si desaparece al herir (#1286: la bala del Buzzbomber no se destruye).
 var destroy_on_hit := true
-## true si desaparece al tocar a un jugador invencible (#1716: Shooterbullet).
+## true si desaparece al tocar a un jugador invencible o invulnerable post-golpe
+## (#1716: Shooterbullet).
 var destroy_on_invincible := false
 
 
@@ -60,7 +61,8 @@ func touchable() -> bool:
 ## Contacto con el jugador p. Devuelve true si el proyectil desaparece.
 func touch(p: Player, level: Node) -> bool:
 	var hurt := PlayerHealth.touch_chk_hurt(p, x, level as Level)
-	if (hurt and destroy_on_hit) or (p.invincible and destroy_on_invincible):
+	var immune := not p.hurt and not p.dead and (p.invincible or p.invulnerable_time > 0)
+	if (hurt and destroy_on_hit) or (immune and destroy_on_invincible):
 		active = false
 		return true
 	return false
