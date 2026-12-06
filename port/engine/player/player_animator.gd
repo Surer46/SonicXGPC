@@ -34,7 +34,8 @@ const ANIM_SPINDASH := 13   # fila 13: Y==7
 const ANIM_SKID := 16       # fila 16: Y==6
 const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
-const ANIM_RUN_FAST := 29   # fila 29: N==0 & Int(B)>7 & Y==2
+const ANIM_VICTORY := 26    # fila 26: Y==90 (pose de fin de acto, #572; Player.victory_pose)
+const ANIM_RUN_FAST := 29  # fila 29: N==0 & Int(B)>7 & Y==2
 const ANIM_SPRING_UP := 14    # fila 14: Y∈{39,40} & G<0 (Player.spring_launched, ysp < 0)
 const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ysp >= 0)
 const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
@@ -234,6 +235,8 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_DEATH
 	if p.hurt:
 		return ANIM_HURT
+	if p.victory_pose and p.grounded:
+		return ANIM_VICTORY
 	if not p.grounded:
 		# Resorte (filas 14/20, G = velocidad Y): gana a la bola, como en S2,
 		# donde AniIDSonAni_Spring reemplaza la anim aunque siga rodando.

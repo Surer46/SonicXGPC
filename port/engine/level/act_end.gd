@@ -136,10 +136,13 @@ func step(level: Level) -> void:
 ## port; ver DECISIONES.md), así que no se usan las ventanas de G258.
 func _step_bonus_tally(level: Level) -> void:
 	act_text_anim = end_kind - 1
+	_step_victory_pose(level)
 	if finished != 1:
 		return
 	var p: Player = level.players[0] if not level.players.is_empty() else null
-	# #2088 (la detención del jugador la aplica Level / Player: control_locked).
+	# #2088: todos los jugadores dejan de recibir entrada.
+	for q in level.players:
+		q.control_locked = true
 	tally_frames += 1
 	if not _tally_started:
 		_tally_started = true
@@ -270,6 +273,14 @@ func _step_boss_camera(level: Level) -> void:
 		_boss_requested = true
 		sound_requested.emit("boss")
 		boss_fight_requested.emit()
+
+
+## G74 #572 / #573: con el jugador en el suelo y B == 0 (Int de |velocidad| = 0), Y = 90 si D == 1
+## y Y = 0 si D == 0. Con B != 0 no cambia (el jugador se frena solo con la fricción).
+func _step_victory_pose(level: Level) -> void:
+	for q in level.players:
+		if q.grounded and (absi(q.gsp) >> C.SUBPIXEL_SHIFT) == 0:
+			q.victory_pose = finished == 1
 
 
 ## Gancho público (#2026): el jefe fue derrotado. Solo cambia I; el letrero y la cápsula lo leen.

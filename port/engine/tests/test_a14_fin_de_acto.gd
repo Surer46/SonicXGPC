@@ -343,6 +343,41 @@ func test_cuenta_de_bonos() -> Variant:
 	return true
 
 
+## #572 / #573 / #2088: con D == 1 todos los jugadores dejan de recibir entrada, frenan solos y,
+## en el suelo y quietos, toman la pose de victoria (anim 26); con D == 0 vuelve la pose normal.
+func test_pose_de_victoria_y_jugadores_detenidos() -> Variant:
+	var lv := _lv()
+	var runner := lv.add_player(ReplayInput.new().add(InputState.make(false, true), 1000), 300, 780)
+	var idle := lv.add_player(ReplayInput.new(), 700, 780)
+	for p in [runner, idle]:
+		p.grounded = true
+		p.ground_angle = 0
+	for i in 60:
+		lv.tick()
+	var moving := absi(runner.gsp) >> 8
+	var before := [runner.victory_pose, idle.victory_pose, runner.control_locked, idle.control_locked]
+	lv.act_end.finished = 1
+	for i in 200:
+		lv.tick()
+	var x_stop := runner.pixel_x()
+	var locked := [runner.victory_pose, idle.victory_pose, runner.control_locked, idle.control_locked,
+		runner.gsp, idle.gsp, PlayerAnimator.anim_for(runner), PlayerAnimator.anim_for(idle)]
+	for i in 30:
+		lv.tick()
+	var still := runner.pixel_x() == x_stop
+	lv.act_end.finished = 0
+	lv.tick()
+	var after := [runner.victory_pose, PlayerAnimator.anim_for(runner)]
+	lv.free()
+	if moving < 2 or before != [false, false, false, false]:
+		return "antes: velocidad %d, %s" % [moving, str(before)]
+	if locked != [true, true, true, true, 0, 0, 26, 26] or not still:
+		return "detenidos: %s, quieto %s" % [str(locked), str(still)]
+	if after[0] != false or after[1] == 26:
+		return "D == 0: %s" % str(after)
+	return true
+
+
 ## En el acto 1 (H == 1) la cápsula del layout no se carga (contenido muerto); en el acto 2 sí.
 func test_capsula_solo_en_el_acto_2() -> Variant:
 	var r1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
