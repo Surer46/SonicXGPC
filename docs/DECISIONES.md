@@ -230,6 +230,9 @@ Manifiesto en `port/assets/final_fall/animations.json` (los defectos también va
 | `Monitor_1up 2` | Las animaciones 1, 5 y 6 son copias idénticas. | Una sola animación. | - [x] Orquestador |
 | `Knuckles` anim 19 (la elige `Y == 43`) | 11 de sus imágenes son sprites de Sonic (990–1000; la imagen 9 es la 2240). Knuckles se convierte en Sonic durante esa animación. | Propuesta: usar sprites de Knuckles de una animación equivalente o no portarla. | - [ ] Zuy |
 | `YellowSpring_Down` | El hotspot está en la pieza que empuja, no en la base como en los demás resortes. Al animarse, la base se mueve. | Propuesta: hotspot en la base, igual que los otros resortes. | - [ ] Zuy |
+| `PlayerSkin_Sonic` anim 7 (acción 19: #938..#942 frame 9, #864..#868 frame 10) (A10) | La misma animación de bola va a dos velocidades: `Y == 3` usa `20 + Int(B)*3` y `Y == 8` usa la de caminar, `7 + Int(B)*5`. | Propuesta: `20 + Int(B)*3` siempre que se dibuje la bola (así lo hace el animador A10). | - [ ] Zuy |
+| `PlayerSkin_Sonic` anim 13, spindash (acción 19, `Y == 7`) (A10) | La velocidad es `Int(J)*4`: con carga 0 (al empezar el spindash) da 0 y la animación queda congelada en la primera imagen. No está confirmado que J valga 0 en el original. | Con `J = 0` se usa la velocidad del JSON (20). | - [x] Orquestador |
+| Rotación del sprite en pendientes (A10) | No es un defecto: decisión de dibujo del port. No se revisó cómo gira el original. | Pasos de 45° como Sonic 2 (`Sonic_Animate`: sectores de `$20` con sesgo `$10`); en el aire y rodando, sin giro. | - [ ] Zuy |
 
 Por confirmar en un bloque posterior: la fórmula de Fusion que pasa la velocidad de animación a ticks por imagen. B7 la dejó "sin confirmar". El jugador no la necesita, porque Sonic Worlds fija su velocidad con la acción 19. Los objetos sí.
 

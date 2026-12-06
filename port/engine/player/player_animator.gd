@@ -1,0 +1,324 @@
+class_name PlayerAnimator
+extends Node2D
+## Animador del jugador (bloque A10): dibuja a un Player con los sprites
+## originales de PlayerSkin_Sonic (object_handle 372) según su estado.
+##
+## - SOLO DIBUJO: lee el estado del target y nunca escribe en él ni en el
+##   nivel. La física y los replays no cambian con o sin animador.
+## - target asignable (regla 6c): cualquier Player; puede haber varios
+##   animadores, cada uno con el suyo. Si es el padre, el sprite queda en el
+##   origen del nodo; si no, se coloca en la posición del target.
+## - Los datos salen de animations.json/manifest.json (PlayerAnimationData);
+##   nada de AnimationPlayer ni SpriteFrames.
+## - Avanza un tick por _physics_process, con prioridad alta para correr
+##   después del jugador y del nivel. tick() se puede llamar a mano (pruebas).
+##
+## Todos los valores de dibujo están aquí (no son física: no van en
+## physics_constants.gd). La física se lee en subpíxeles (1 px = 256).
+
+const C = preload("res://engine/physics_constants.gd")
+
+# --- Índices de animación de PlayerSkin_Sonic (docs/INVENTARIO.md) ----------
+# Cada uno cita la fila de la tabla «PlayerSkin_Sonic» de INVENTARIO y el
+# estado Y de Fusion que la elige (eventos a=17 de F9/F10).
+const ANIM_IDLE := 0        # fila 0: Y==0 & R==0 & T==0 (espera, bucle @22)
+const ANIM_WALK := 1        # fila 1: Y==1 & N==0
+const ANIM_RUN := 2         # fila 2: N==0 & Int(B)<=7 & Y==2
+const ANIM_DEATH := 4       # fila 4: N==0 & Y==10
+const ANIM_DROWN := 5       # fila 5: N>0 & Y==10
+const ANIM_ROLL := 7        # fila 7: N==1; O==0 & Y==3; Y∈{8,20,21,22,23}
+const ANIM_HURT := 8        # fila 8: Y==9
+const ANIM_DUCK := 10       # fila 10: Y==5
+const ANIM_LOOK_UP := 11    # fila 11: Y==4
+const ANIM_SPINDASH := 13   # fila 13: Y==7
+const ANIM_SKID := 16       # fila 16: Y==6
+const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
+const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
+const ANIM_RUN_FAST := 29   # fila 29: N==0 & Int(B)>7 & Y==2
+# Pendientes (el Player no expone el estado todavía; ver entrega A10):
+# 21/22 equilibrio en borde (Y==0 & T==±1), 14/20 resorte (Y∈{39,40}).
+
+const SONIC_OBJECT_HANDLE := 372
+
+## Direcciones de Fusion (B7, sección 2): 0 = derecha, 16 = izquierda.
+const DIR_RIGHT := 0
+const DIR_LEFT := 16
+
+# --- Selección por velocidad ------------------------------------------------
+## Int(B) a partir del cual se corre en lugar de caminar.
+## ESTIMADO: el corte Y==1 -> Y==2 del original no está en INVENTARIO ni en
+## B7; se usa el de Sonic 2 (Sonic_Animate: correr desde $600 = 6 px/tick).
+const RUN_MIN_PX := 6
+## Int(B) máximo de la animación de correr (original: Int(B)<=7 correr,
+## >7 carrera rápida; INVENTARIO filas 2 y 29).
+const RUN_MAX_PX := 7
+## ESTIMADO: velocidad mínima para empezar a frenar (anim 16). El original lo
+## decide en el evento Y==6, no resumido en INVENTARIO; se usa el de Sonic 2
+## (Sonic_TurnLeft/TurnRight: inertia >= $400 tras restar la desaceleración).
+const SKID_MIN_SPEED := 0x400
+
+# --- Velocidad dinámica del original (acción a=19, F9 E#938..E#942) --------
+## Velocidad = base + Int(B) * factor, con B = |gsp| en px/tick.
+const WALK_SPEED_BASE := 7      # Y==1 (y Y==8): 7 + Int(B)*5
+const WALK_SPEED_FACTOR := 5
+const RUN_SPEED_BASE := 17      # Y==2: 17 + Int(B)*2 (también la anim 29)
+const RUN_SPEED_FACTOR := 2
+const ROLL_SPEED_BASE := 20     # Y==3: 20 + Int(B)*3
+const ROLL_SPEED_FACTOR := 3
+const SPINDASH_SPEED_FACTOR := 4  # Y==7: Int(J)*4
+## J = byte alto de spindash_counter (0..8: cada salto suma $200, tope $800).
+## ESTIMADO: la escala de J en Sonic Worlds no está documentada; con J = 0 la
+## fórmula da velocidad 0 (spindash congelado), y entonces se usa la
+## velocidad del JSON (anim 13: 20). Ver la entrega A10.
+
+# --- Acumulador de imágenes (estilo Fusion) ---------------------------------
+## ESTIMADO: fórmula del runtime de Fusion 2.5 no confirmada (B7, sección 2:
+## «Fórmula exacta del runtime ... SIN CONFIRMAR»). Se usa: acum += velocidad
+## cada tick; mientras acum >= 100, siguiente imagen y acum -= 100.
+const FRAME_STEP := 100
+## Velocidad máxima de una animación de Fusion (rango observado 0..100).
+const SPEED_MAX := 100
+
+# --- Rotación en pendientes (Sonic 2, Sonic_Animate) ------------------------
+## El ángulo del suelo (0..255, MD) se redondea a 8 sectores de 45°:
+## sector = ((ángulo - (1 si 0 < ángulo < $80)) + $10) >> 5 (byte).
+## Pendiente de Zuy (docs/DECISIONES.md).
+const ROTATION_SECTOR_BIAS := 0x10
+const ROTATION_SECTOR_SHIFT := 5
+const ROTATION_STEP_DEG := 45
+const ANGLE_HALF := 0x80
+const ANGLE_MASK := 0xFF
+
+## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
+const PROCESS_PRIORITY := 100
+
+## Jugador que se dibuja. Se puede cambiar en tiempo de ejecución. Si no es
+## un Player, el animador se oculta.
+@export var target: Node2D = null
+## Objeto Active de Fusion con los sprites.
+@export var object_handle := SONIC_OBJECT_HANDLE
+
+## Estado de la animación (solo lectura desde fuera).
+var data: PlayerAnimationData = null
+var anim := -1
+var direction := DIR_RIGHT
+var frame := 0
+var accumulator := 0
+## Pasadas completas (para repeat N > 0).
+var loops := 0
+## repeat N > 0 terminado: queda en la última imagen.
+var finished := false
+## Sector de rotación (0..7, pasos de 45°).
+var rotation_sector := 0
+## Píxel donde se dibuja (el centro del target).
+var draw_x := 0
+var draw_y := 0
+
+var sprite: Sprite2D
+
+
+func _init() -> void:
+	process_physics_priority = PROCESS_PRIORITY
+	sprite = Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sprite)
+
+
+func _physics_process(_delta: float) -> void:
+	tick()
+
+
+## Un tick de dibujo: elige animación, avanza la imagen y coloca el sprite.
+func tick() -> void:
+	# Sin target, o un target que no es un Player: no hay nada que dibujar.
+	var p := target as Player
+	if p == null:
+		visible = false
+		return
+	if data == null:
+		data = PlayerAnimationData.for_object(object_handle)
+		if data == null:
+			visible = false
+			return
+	visible = true
+	var next := anim_for(p, anim)
+	var changed := next != anim
+	if changed:
+		set_animation(next)
+	direction = DIR_LEFT if p.facing_left else DIR_RIGHT
+	var d := current_direction()
+	if d == null:
+		return
+	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
+	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
+	# un tick aunque la velocidad sea 100.
+	if not changed:
+		advance(anim_speed(p, anim, d.speed))
+	rotation_sector = rotation_sector_for(p, anim)
+	_place(p, current_direction())
+
+
+## Cambia de animación: imagen 0, acumulador 0.
+func set_animation(index: int) -> void:
+	anim = index
+	frame = 0
+	accumulator = 0
+	loops = 0
+	finished = false
+
+
+## Datos de la dirección que se dibuja: la de facing; si la animación no la
+## tiene, la 0 tal cual (anim 24: ya dibuja hacia la izquierda), sin voltear.
+## null si la animación no existe en el objeto.
+func current_direction() -> PlayerAnimationData.Direction:
+	if data == null:
+		return null
+	var d := data.get_direction(anim, direction)
+	if d == null:
+		d = data.get_direction(anim, DIR_RIGHT)
+	return d
+
+
+## Dirección que realmente se dibuja (0 o 16).
+func drawn_direction() -> int:
+	var d := current_direction()
+	return d.direction if d != null else -1
+
+
+## Avanza la imagen un tick con la velocidad dada (0..100).
+## ESTIMADO (B7, sección 2): acumulador al estilo de Fusion. Al pasar la
+## última imagen: repeat 0 vuelve a repeat_frame; repeat N > 0 vuelve a
+## repeat_frame hasta completar N pasadas y luego se queda en la última.
+func advance(speed: int) -> void:
+	var d := current_direction()
+	if d == null or finished:
+		return
+	var count := d.frame_count()
+	if frame >= count:
+		frame = count - 1
+	accumulator += clampi(speed, 0, SPEED_MAX)
+	while accumulator >= FRAME_STEP:
+		accumulator -= FRAME_STEP
+		if frame + 1 < count:
+			frame += 1
+			continue
+		if d.repeat > 0:
+			loops += 1
+			if loops >= d.repeat:
+				finished = true
+				accumulator = 0
+				return
+		frame = clampi(d.repeat_frame, 0, count - 1)
+
+
+## Animación para el estado del jugador. Función pura: solo lee p (y la
+## animación anterior, para que el frenado siga hasta cambiar de sentido).
+static func anim_for(p: Player, previous := -1) -> int:
+	if p.drowning:
+		return ANIM_DROWN
+	if p.dead:
+		return ANIM_DEATH
+	if p.hurt:
+		return ANIM_HURT
+	if not p.grounded:
+		if p.rolling or p.jumping:
+			return ANIM_ROLL
+		# Caída sin rodar (bajar de un borde): como Sonic 2, sigue con la
+		# animación de moverse según la velocidad.
+		return _anim_by_speed(p)
+	if p.spindash:
+		return ANIM_SPINDASH
+	if p.rolling:
+		return ANIM_ROLL
+	if p.gsp != 0:
+		# Con move_lock el jugador ignora izquierda/derecha (Player._move):
+		# no frena aunque se pulse el lado contrario.
+		var input := p.last_input
+		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
+		if p.move_lock == 0 and against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
+			return ANIM_SKID
+		return _anim_by_speed(p)
+	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
+	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
+	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
+	if p.pushing and _pressing_forward(p):
+		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
+	if p.ducking:
+		return ANIM_DUCK
+	# Mirar arriba: como Player._move, sin move_lock y en suelo plano.
+	var flat := ((p.ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0
+	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
+		return ANIM_LOOK_UP
+	return ANIM_IDLE
+
+
+## El jugador pulsa hacia donde mira (y no hacia el otro lado).
+static func _pressing_forward(p: Player) -> bool:
+	var input := p.last_input
+	if p.facing_left:
+		return input.left and not input.right
+	return input.right and not input.left
+
+
+## Int(B) del original: |gsp| en píxeles por tick (entero).
+static func speed_px(p: Player) -> int:
+	return absi(p.gsp) >> C.SUBPIXEL_SHIFT
+
+
+static func _anim_by_speed(p: Player) -> int:
+	var b := speed_px(p)
+	if b < RUN_MIN_PX:
+		return ANIM_WALK
+	if b <= RUN_MAX_PX:
+		return ANIM_RUN
+	return ANIM_RUN_FAST
+
+
+## Velocidad de la animación este tick: la dinámica del original (a=19) en
+## caminar, correr, rodar y spindash; la del JSON en las demás.
+static func anim_speed(p: Player, index: int, data_speed: int) -> int:
+	var b := speed_px(p)
+	match index:
+		ANIM_WALK:
+			return WALK_SPEED_BASE + b * WALK_SPEED_FACTOR
+		ANIM_RUN, ANIM_RUN_FAST:
+			return RUN_SPEED_BASE + b * RUN_SPEED_FACTOR
+		ANIM_ROLL:
+			return ROLL_SPEED_BASE + b * ROLL_SPEED_FACTOR
+		ANIM_SPINDASH:
+			var j := p.spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT
+			var s := j * SPINDASH_SPEED_FACTOR
+			return s if s > 0 else data_speed
+	return data_speed
+
+
+## Sector de rotación (0..7, pasos de 45° en sentido horario en pantalla,
+## como el ángulo MD). En el aire y rodando, 0.
+static func rotation_sector_for(p: Player, index: int) -> int:
+	if not p.grounded or p.rolling or index == ANIM_ROLL:
+		return 0
+	var a := p.ground_angle & ANGLE_MASK
+	if a > 0 and a < ANGLE_HALF:
+		a -= 1
+	return ((a + ROTATION_SECTOR_BIAS) & ANGLE_MASK) >> ROTATION_SECTOR_SHIFT
+
+
+func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
+	draw_x = p.pixel_x()
+	draw_y = p.pixel_y()
+	if get_parent() == p:
+		position = Vector2.ZERO
+	elif is_inside_tree() and p.is_inside_tree():
+		global_position = Vector2(draw_x, draw_y)
+	else:
+		position = Vector2(draw_x, draw_y)
+	var f := clampi(frame, 0, d.frame_count() - 1)
+	var hs := d.hotspots[f]
+	sprite.texture = d.textures[f]
+	# El hotspot queda en el origen: el sprite gira alrededor del centro del
+	# jugador y se alinea a su píxel entero.
+	sprite.offset = Vector2(-hs.x, -hs.y)
+	sprite.position = Vector2.ZERO
+	sprite.rotation_degrees = rotation_sector * ROTATION_STEP_DEG
