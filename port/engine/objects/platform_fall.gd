@@ -14,24 +14,19 @@ extends LevelObject
 ## - #1902/#1903: al llegar a Y(agua) - 10 fija Flag 2 ON y se detiene allí.
 ## - #1904: Y = B.
 ##
-## En el .mfa los 6 triggers "Platform End" no tienen eventos ni calificadores
-## (defecto registrado en docs/DECISIONES.md); se pasan como límite opcional
-## stop_y además del terreno sólido y el nivel del agua.
+## En el .mfa los 6 triggers "Platform End" tienen 0 eventos y 0 calificadores
+## (ver docs/DECISIONES.md); la plataforma se detiene únicamente por terreno
+## sólido (#1899/#1900) o por el nivel del agua (#1902/#1903).
 
 const C = preload("res://engine/physics_constants.gd")
-
-const NO_LIMIT := -1
 
 var y_sub := 0
 var ysp_sub := 0
 var triggered := false
 var at_water := false
-## Límite inferior opcional (borde superior del trigger "Platform End" debajo).
-## NO_LIMIT = solo terreno y agua.
-var stop_y := NO_LIMIT
 
 
-static func create(p_id: int, p_name: String, px: int, py: int, p_stop_y: int = NO_LIMIT) -> PlatformFall:
+static func create(p_id: int, p_name: String, px: int, py: int) -> PlatformFall:
 	var pf := PlatformFall.new()
 	pf.id = p_id
 	pf.object_name = p_name
@@ -42,7 +37,6 @@ static func create(p_id: int, p_name: String, px: int, py: int, p_stop_y: int = 
 	pf.spawn_y = py
 	pf.y_sub = py << C.SUBPIXEL_SHIFT
 	pf.width_pixels = C.PLATFORM_FALL_WIDTH_PIXELS
-	pf.stop_y = p_stop_y
 	return pf
 
 
@@ -83,10 +77,6 @@ func step(level: Node) -> void:
 				next_y = water_limit
 				y_sub = water_limit << C.SUBPIXEL_SHIFT
 				ysp_sub = 0
-			elif stop_y != NO_LIMIT and next_y + C.PLATFORM_FALL_Y_RADIUS >= stop_y:
-				next_y = stop_y - C.PLATFORM_FALL_Y_RADIUS
-				y_sub = next_y << C.SUBPIXEL_SHIFT
-				ysp_sub = 0
 			y = next_y
 			hit_floor = _touches_stop(level)
 
@@ -114,8 +104,6 @@ func step(level: Node) -> void:
 
 
 func _touches_stop(level: Node) -> bool:
-	if stop_y != NO_LIMIT and y + C.PLATFORM_FALL_Y_RADIUS >= stop_y:
-		return true
 	var map: LevelCollisionMap = level.collision_map
 	if map != null:
 		var d := TileSensor.object_floor_dist(map, LevelCollisionMap.Layer.A, x, y, C.PLATFORM_FALL_Y_RADIUS)

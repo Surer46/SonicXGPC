@@ -61,11 +61,9 @@ func test_carga_plataformas_acto1() -> Variant:
 	var mb1_count := 0
 	var mb2_count := 0
 	var cb_count := 0
-	var pf_stops := {}
 	for o: LevelObject in res.platforms:
 		if o is PlatformFall:
 			pf_count += 1
-			pf_stops[o.id] = (o as PlatformFall).stop_y
 		elif o is MovingBlock:
 			if (o as MovingBlock).phase_sign == 1:
 				mb1_count += 1
@@ -75,10 +73,6 @@ func test_carga_plataformas_acto1() -> Variant:
 			cb_count += 1
 	if [pf_count, mb1_count, mb2_count, cb_count, res.platforms.size()] != [7, 2, 2, 9, 20]:
 		return "cuentas de plataformas: %s" % str([pf_count, mb1_count, mb2_count, cb_count, res.platforms.size()])
-	# Los 7 PlatformFall tienen su Platform End debajo (ids 252 y 276 comparten el de y=2314).
-	var want_stops := {157: 1491, 161: 1599, 189: 1699, 235: 2036, 252: 2314, 276: 2314, 300: 2266}
-	if pf_stops != want_stops:
-		return "stop_y de PlatformFall: %s" % str(pf_stops)
 	var inert_plat := {}
 	for e: Dictionary in res.inert:
 		if str(e["kind"]) == "platform":
@@ -100,10 +94,17 @@ func test_carga_plataformas_acto1() -> Variant:
 
 
 ## b) PlatformFall: el jugador se mantiene encima, la plataforma acelera y cae
-## al pisarla y se detiene al llegar a su límite (Platform End / terreno / agua).
+## al pisarla y se detiene al tocar terreno sólido (#1899/#1900) o agua (#1902).
 func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
-	var pf := PlatformFall.create(1, "PlatformFall", 400, 400, 430)
-	var lv := _lv([pf])
+	# Mapa de prueba sin Platform End: suelo sólido en y = 432 (fila 27).
+	var pf := PlatformFall.create(1, "PlatformFall", 400, 400)
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 27, 128, 37, full)
+	lv.load_map(m)
+	lv.set_objects([], [], [], [], [], [], [], [pf])
 	# Cara superior de apoyo: y - d3 - height_radius = 400 - 7 - 19 = 374.
 	var p := _player_on(lv, 400, 374)
 	p.grounded = false
@@ -119,12 +120,31 @@ func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
 		lv.free()
 		return "no cayó/arrastró tras 25 ticks: %s" % str(mid)
 	_ticks(lv, 120)
-	var want_y := 430 - C.PLATFORM_FALL_Y_RADIUS
-	var end_state := [pf.y, pf.active, pf.ysp_sub, p.standing_on == pf,
-		p.pixel_y() == want_y - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - p.height_radius]
+	var floor_dist := TileSensor.object_floor_dist(lv.collision_map, LevelCollisionMap.Layer.A, pf.x, pf.y, C.PLATFORM_FALL_Y_RADIUS)
+	var stopped_y := pf.y
+	_ticks(lv, 20)
+	var stayed := pf.y == stopped_y
+	var end_state := [floor_dist <= 0, stayed, pf.active, p.standing_on == pf,
+		p.pixel_y() == pf.y - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - p.height_radius]
 	lv.free()
-	if end_state != [want_y, true, 0, true, true]:
-		return "límite stop_y: %s (esperado y=%d)" % [str(end_state), want_y]
+	if end_state != [true, true, true, true, true]:
+		return "parada en terreno (mapa prueba): %s (y=%d d=%d)" % [str(end_state), stopped_y, floor_dist]
+
+	# Acto 1 real: id=157 se detiene con su borde inferior sobre el suelo real (y=1495).
+	var lv1 := _load_ff1()
+	var pf157 := _find_platform(lv1, 157) as PlatformFall
+	var p157 := lv1.add_player(ReplayInput.new(), pf157.x, pf157.y - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - C.SONIC_HEIGHT_RADIUS)
+	p157.grounded = false
+	p157.ysp = 0x100
+	_ticks(lv1, 200)
+	var d157 := TileSensor.object_floor_dist(lv1.collision_map, LevelCollisionMap.Layer.A, pf157.x, pf157.y, C.PLATFORM_FALL_Y_RADIUS)
+	var bot157 := pf157.y + C.PLATFORM_FALL_Y_RADIUS
+	var y157 := pf157.y
+	_ticks(lv1, 20)
+	var stayed157 := pf157.y == y157
+	lv1.free()
+	if d157 != 0 or bot157 != 1494 or not stayed157:
+		return "parada terreno id=157: y=%d bot=%d d=%d stayed=%s (suelo real y=1495)" % [y157, bot157, d157, str(stayed157)]
 
 	# Límite por nivel del agua (#1902/#1903: Y('General_Water_Horizon') - 10).
 	var w := WaterLevel.create(430)
@@ -246,7 +266,7 @@ func test_dos_jugadores_en_misma_plataforma() -> Variant:
 ## inicial mediante reset_spawn().
 func test_respawn_lamp_post_reinicia_plataformas() -> Variant:
 	var lp := LampPost.create(1, "Lamp Post", 300, 769)
-	var pf := PlatformFall.create(2, "PlatformFall", 400, 400, 430)
+	var pf := PlatformFall.create(2, "PlatformFall", 400, 400)
 	var mb := MovingBlock.create(3, "MovingBlock1", 500, 500, 1)
 	var cb := CrumblingBlock.create(4, "Active 74", 600, 400)
 	var lv := _lv([pf, mb, cb], [lp])

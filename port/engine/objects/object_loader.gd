@@ -18,7 +18,7 @@ extends RefCounted
 ##   badniks (make_badnik) y los checkpoint (Lamp Post) en lamp_posts.
 ## - A11: las plataformas con params.behavior en IMPLEMENTED_PLATFORMS van en
 ##   platforms (PlatformFall, MovingBlock y CrumblingBlock); los triggers
-##   platform_fall_stop dan el límite opcional a PlatformFall y siguen inertes.
+##   platform_fall_stop no tienen eventos en el .mfa y siguen inertes.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -114,14 +114,13 @@ static func load_layout(layout_path: String) -> Result:
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 
 	# A8: rectángulos de imagen de los bloques límite del pushspring (el
-	# trigger sigue en la lista inerte). A11: límites platform_fall_stop.
+	# trigger sigue en la lista inerte).
 	var push_limits := {"pushspring_limit_left": Rect2i(), "pushspring_limit_right": Rect2i()}
-	var platform_fall_stops: Array[Rect2i] = []
 	for e: Dictionary in entries:
 		var tt := ""
 		if e["params"] is Dictionary:
 			tt = str((e["params"] as Dictionary).get("trigger_type", ""))
-		if str(e["kind"]) != "trigger" or (not push_limits.has(tt) and tt != "platform_fall_stop"):
+		if str(e["kind"]) != "trigger" or not push_limits.has(tt):
 			continue
 		var tkey := str(int(e.get("image", -1)))
 		if not images.has(tkey):
@@ -129,10 +128,7 @@ static func load_layout(layout_path: String) -> Result:
 		var timg: Dictionary = images[tkey]
 		var trect := Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
 			int(timg["width"]), int(timg["height"]))
-		if tt == "platform_fall_stop":
-			platform_fall_stops.append(trect)
-		else:
-			push_limits[tt] = trect
+		push_limits[tt] = trect
 
 	for e: Dictionary in entries:
 		var id := int(e["id"])
@@ -191,7 +187,7 @@ static func load_layout(layout_path: String) -> Result:
 			"checkpoint":
 				res.lamp_posts.append(LampPost.create(id, oname, cx, cy))
 			"platform":
-				res.platforms.append(_make_platform(str(params["behavior"]), id, oname, cx, cy, w, platform_fall_stops))
+				res.platforms.append(_make_platform(str(params["behavior"]), id, oname, cx, cy))
 			"layer_switcher":
 				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
 					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
@@ -222,10 +218,10 @@ static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> 
 	return null
 
 
-static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int, w: int, stops: Array[Rect2i]) -> LevelObject:
+static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int) -> LevelObject:
 	match beh:
 		"falling":
-			return PlatformFall.create(id, oname, cx, cy, _platform_fall_stop_y(stops, cx, cy, w))
+			return PlatformFall.create(id, oname, cx, cy)
 		"moving_block_1":
 			return MovingBlock.create(id, oname, cx, cy, 1)
 		"moving_block_2":
@@ -233,16 +229,6 @@ static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int
 		"crumbling_block":
 			return CrumblingBlock.create(id, oname, cx, cy)
 	return null
-
-
-static func _platform_fall_stop_y(stops: Array[Rect2i], cx: int, cy: int, w: int) -> int:
-	var half_w := (w + 1) / 2
-	var best := PlatformFall.NO_LIMIT
-	for r: Rect2i in stops:
-		if r.position.y >= cy and r.position.x < cx + half_w and r.end.x > cx - half_w:
-			if best == PlatformFall.NO_LIMIT or r.position.y < best:
-				best = r.position.y
-	return best
 
 
 static func _read_json(path: String) -> Variant:
