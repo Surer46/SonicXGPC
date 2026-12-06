@@ -358,6 +358,67 @@ func test_dos_jugadores_equilibrio() -> Variant:
 	return true
 
 
+# --- A12b: correcciones de AUD-A12 ----------------------------------------------
+
+# Hallazgo 1. Sonic_ResetOnFloor reinicia la anim al aterrizar también sobre
+# un objeto sólido: tras un resorte, caer sobre un Monitor y saltar en el tick
+# siguiente da anim 7 (rodar), no 14/20.
+func test_resorte_aterriza_en_objeto_y_salta() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(_tall_map())
+	lv.set_objects([], [], [], [], [Monitor.create(1, "Monitor_10Rings", 120, 785, "10rings")])
+	var p := lv.add_player(ReplayInput.new(), 120, 730)
+	p.grounded = false
+	p.spring_launched = true
+	p.ysp = 0x200
+	var a: PlayerAnimator = p.get_node("Animator")
+	var landed := -1
+	var r := []
+	for f in range(1, 30):
+		lv.tick()
+		a.tick()
+		if landed < 0 and p.on_object:
+			landed = f
+			r.append(p.spring_launched)
+			p.input_source = ReplayInput.new().add(InputState.make(false, false, false, false, true, true), 1).add(InputState.make(false, false, false, false, false, true), 10)
+		elif landed > 0 and f <= landed + 4:
+			r.append([p.jumping, p.spring_launched, a.anim])
+	lv.free()
+	if landed < 0:
+		return "no aterrizó sobre el monitor"
+	var want := [false, [true, false, 7], [true, false, 7], [true, false, 7], [true, false, 7]]
+	if r != want:
+		return "resultado: %s; esperado %s" % [str(r), str(want)]
+	return true
+
+
+# Hallazgo 1. Daño de pinchos con el flag puesto: queda en false ese mismo tick.
+func test_resorte_dano_pinchos_mismo_tick() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map())
+	lv.set_objects([], [], [], [Spikes.create(1, "Hazard_Spikes_Up", 120, 144, "up")])
+	var p := lv.add_player(ReplayInput.new(), 120, 100)
+	p.rings = 10
+	p.grounded = false
+	p.spring_launched = true
+	p.ysp = 0x200
+	var r: Variant = null
+	for f in range(1, 30):
+		lv.tick()
+		if p.hurt:
+			r = p.spring_launched
+			break
+	lv.free()
+	if r == null:
+		return "no recibió daño"
+	if r != false:
+		return "spring_launched debe ser false en el tick del daño"
+	return true
+
+
+
 # e) Dos jugadores: el resorte de uno no marca al otro. P1 cae sobre el
 # resorte Up (120, 792); P2 cae lejos (x = 400) y aterriza en el suelo.
 func test_dos_jugadores_resorte() -> Variant:

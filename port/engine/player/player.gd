@@ -1066,6 +1066,9 @@ func _reset_on_floor() -> void:
 	jumping = false
 	rolljumping = false
 	chain_bonus = 0
+	# Sonic_ResetOnFloor reinicia la animación (Walk) al aterrizar, también
+	# sobre un objeto: el resorte deja de dibujarse. Solo dibujo.
+	spring_launched = false
 
 
 # --- Agua (Sonic_Water, Obj0A; bloque A4) -------------------------------------
