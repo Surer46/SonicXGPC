@@ -456,6 +456,70 @@ func test_resorte_aterriza_en_objeto_y_salta() -> Variant:
 	return true
 
 
+# Hallazgo 4. Resorte diagonal (Obj41_DiagonallyUp): activa spring_launched.
+# Diagonal up_right en (120, 792); el jugador cae desde (125, 740).
+func test_resorte_diagonal_marca() -> Variant:
+	var lv := _spring_level(_tall_map(), [Spring.create(1, "Spring", 120, 792, "red", "diagonal_up_right")])
+	var p := _drop(lv, 125, 740)
+	var r: Variant = null
+	for f in range(1, 40):
+		lv.tick()
+		if p.ysp < 0 and not p.grounded:
+			r = [p.spring_launched, PlayerAnimator.anim_for(p)]
+			break
+	lv.free()
+	if r != [true, 14]:
+		return "resultado: %s; esperado [true, 14]" % str(r)
+	return true
+
+
+# Hallazgo 4. Resorte Down: no activa spring_launched (en el original los
+# eventos #1233/#1241 sí ponen M = 39/40; pendiente de Zuy en DECISIONES.md).
+# Montaje de test_resorte_abajo_desde_abajo: resorte en (120, 400), jugador
+# en (120, 460) con ysp -1024; dispara en el frame 15 (ysp pasa a positivo).
+func test_resorte_down_no_marca() -> Variant:
+	var lv := _spring_level(_tall_map(), [Spring.create(1, "Spring", 120, 400, "yellow", "down")])
+	var p := _drop(lv, 120, 460)
+	p.ysp = -1024
+	var fired := -1
+	for f in range(1, 20):
+		lv.tick()
+		if p.ysp > 2000 and fired < 0:
+			fired = f
+			break
+	var r := [fired > 0, p.spring_launched]
+	lv.free()
+	if r != [true, false]:
+		return "resultado: %s; esperado [true, false]" % str(r)
+	return true
+
+
+# Hallazgo 4. Exclusiones de Sonic_Balance: en x = 324 (borde, balance 1) no
+# hay equilibrio si rueda, carga spindash, tiene move_lock o el suelo no es
+# plano ((ángulo + $20) & $C0 != 0).
+func test_equilibrio_exclusiones() -> Variant:
+	var r := []
+	for which in ["base", "rolling", "spindash", "move_lock", "pendiente"]:
+		var p := H.make_player(_platform_map(), ReplayInput.new())
+		p.set_pixel_position(324, 140)
+		p.step()
+		match which:
+			"rolling":
+				p.rolling = true
+			"spindash":
+				p.spindash = true
+			"move_lock":
+				p.move_lock = 5
+			"pendiente":
+				p.ground_angle = 0x40
+		p._update_balance()
+		r.append(p.balance)
+		p.free()
+	if r != [1, 0, 0, 0, 0]:
+		return "resultado: %s; esperado [1, 0, 0, 0, 0]" % str(r)
+	return true
+
+
 # Hallazgo 1. Daño de pinchos con el flag puesto: queda en false ese mismo tick.
 func test_resorte_dano_pinchos_mismo_tick() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
