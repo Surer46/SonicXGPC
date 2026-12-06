@@ -261,11 +261,25 @@ func test_cambiar_animacion_reinicia() -> Variant:
 	p.gsp = 3 * 256
 	a.tick()
 	var walk := [a.anim, a.frame, a.accumulator]
+	a.tick()
+	walk.append_array([a.frame, a.accumulator])
+	# Velocidad 100 (rodar a 27 px: 20 + 27*3, tope 100): la imagen 0 se ve
+	# el tick del cambio y la 1 el siguiente.
+	p.rolling = true
+	p.gsp = 27 * 256
+	a.tick()
+	var roll := [a.anim, a.frame, a.accumulator]
+	a.tick()
+	roll.append_array([a.frame, a.accumulator])
 	a.free()
 	p.free()
-	# Espera: 2 ticks a 10. Caminar: imagen 0 y acumulador 0 + 22 este tick.
-	if idle != [0, 20] or walk != [1, 0, 22]:
+	# ESTIMADO (B7, sección 2): el tick del cambio no avanza la imagen.
+	# Espera: el 1.er tick la elige (sin avanzar), el 2.º suma 10.
+	# Caminar: imagen 0 y acumulador 0 el tick del cambio; luego + 22.
+	if idle != [0, 10] or walk != [1, 0, 0, 0, 22]:
 		return "espera %s, caminar %s" % [str(idle), str(walk)]
+	if roll != [7, 0, 0, 1, 0]:
+		return "rodar a velocidad 100: %s" % str(roll)
 	return true
 
 

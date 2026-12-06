@@ -142,13 +142,18 @@ func tick() -> void:
 	visible = true
 	var p := target as Player
 	var next := anim_for(p, anim)
-	if next != anim:
+	var changed := next != anim
+	if changed:
 		set_animation(next)
 	direction = DIR_LEFT if p.facing_left else DIR_RIGHT
 	var d := current_direction()
 	if d == null:
 		return
-	advance(anim_speed(p, anim, d.speed))
+	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
+	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
+	# un tick aunque la velocidad sea 100.
+	if not changed:
+		advance(anim_speed(p, anim, d.speed))
 	rotation_sector = rotation_sector_for(p, anim)
 	_place(p, current_direction())
 
