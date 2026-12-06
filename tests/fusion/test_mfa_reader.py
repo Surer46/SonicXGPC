@@ -296,6 +296,46 @@ class TestRealMFA(unittest.TestCase):
             with Image.open(out_png) as exported, Image.open(IMAGES_DIR / "2285.png") as ref:
                 self.assertEqual(exported.convert("RGBA").tobytes(), ref.convert("RGBA").tobytes())
 
+    def test_final_fall_negated_conditions_other_flags(self) -> None:
+        neg_flag = 0x01
+        fe9 = self.mfa.read_frame_events(9)
+        fe10 = self.mfa.read_frame_events(10)
+
+        neg_f9 = [
+            (ev.index, c)
+            for ev in fe9.events
+            for c in ev.conditions
+            if c.other_flags & neg_flag
+        ]
+        neg_f10 = [
+            (ev.index, c)
+            for ev in fe10.events
+            for c in ev.conditions
+            if c.other_flags & neg_flag
+        ]
+        self.assertEqual(len(neg_f9), 72)
+        self.assertEqual(len(neg_f10), 80)
+
+        by_idx_f9 = {ev.index: ev for ev in fe9.events}
+        ev_595 = by_idx_f9[595]
+        ev_596 = by_idx_f9[596]
+        self.assertTrue(
+            any(c.object_name == "Player_SensorLeftBig" and (c.other_flags & neg_flag) for c in ev_595.conditions),
+            "Expected negated Player_SensorLeftBig condition in F9 #595",
+        )
+        self.assertTrue(
+            any(c.object_name == "Player_SensorRightBig" and (c.other_flags & neg_flag) for c in ev_596.conditions),
+            "Expected negated Player_SensorRightBig condition in F9 #596",
+        )
+
+        # Known non-negated condition from docs/eventos/final-fall-a16.txt (F9 Event #2212)
+        ev_2212 = by_idx_f9[2212]
+        self.assertEqual(len(ev_2212.conditions), 1)
+        c_2212 = ev_2212.conditions[0]
+        self.assertEqual(c_2212.object_name, "Player")
+        self.assertEqual(c_2212.code, -4)
+        self.assertEqual(c_2212.other_flags & neg_flag, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
