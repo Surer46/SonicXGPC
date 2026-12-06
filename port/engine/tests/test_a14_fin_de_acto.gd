@@ -52,6 +52,10 @@ func test_camara_de_jefe() -> Variant:
 	var p := _standing(lv, 600)
 	_hold(lv, p, 600, 30)
 	var r1 := [lv.act_end.boss_lock_active, lv.act_end.boss_min_active, fights.size()]
+	# #1769: la vista ya sube entre los dos disparadores; B / 2 truncado (B = 30 y 31 dan 15).
+	var up := [lv.act_end.boss_b, lv.camera.boss_offset_y]
+	_hold(lv, p, 600, 1)
+	up.append_array([lv.act_end.boss_b, lv.camera.boss_offset_y])
 	_hold(lv, p, 760, 60)
 	var cam_x := lv.camera.cam_x
 	var r2 := [lv.act_end.boss_lock_active, lv.act_end.boss_min_active]
@@ -63,6 +67,8 @@ func test_camara_de_jefe() -> Variant:
 	lv.free()
 	if r1 != [true, false, 0]:
 		return "entre disparadores: %s" % str(r1)
+	if up != [30, 15, 31, 15]:
+		return "subida entre disparadores (B, offset): %s" % str(up)
 	if r2 != [false, true]:
 		return "tras el min: %s" % str(r2)
 	if r3 != [true, true, 50, true, 100, ["boss"], 1]:

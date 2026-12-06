@@ -251,14 +251,15 @@ func _step_boss_camera(level: Level) -> void:
 		tally_frames = C.BOSS_CAM_F_START
 	var grounded := p != null and p.grounded
 	# #1964: con B == 100 y el jugador en el suelo, la Y de la vista se congela (#1769 deja de actuar).
-	if not boss_z and grounded and boss_b == C.BOSS_CAM_B_MAX and boss_min_active:
-		boss_z = true
-		cam.boss_offset_y = (boss_b + C.BOSS_CAM_Y_DIVISOR - 1) / C.BOSS_CAM_Y_DIVISOR
-		cam.lock_y(cam.cam_y)
-	elif not boss_z and boss_min_active:
-		# #1769: la vista sube B / 2 (Ceil).
-		cam.boss_offset_y = maxi((boss_b + C.BOSS_CAM_Y_DIVISOR - 1) / C.BOSS_CAM_Y_DIVISOR, 0)
-		cam._apply()
+	if not boss_z:
+		# #1769 (solo exige Z == 0): la vista sube B / 2, con la división entera de Fusion (el Ceil
+		# del evento se aplica a Master_Camera B, no a este cociente).
+		cam.boss_offset_y = maxi(boss_b / C.BOSS_CAM_Y_DIVISOR, 0)
+		if grounded and boss_b == C.BOSS_CAM_B_MAX and boss_min_active:
+			boss_z = true
+			cam.lock_y(cam.cam_y)
+		else:
+			cam._apply()
 	# #1770 - #1772: con J == 1 la vista avanza hacia la cápsula.
 	if capsule_ready == 1 and p != null:
 		var px := p.pixel_x()
