@@ -64,7 +64,7 @@ func test_lamp_post_guarda_checkpoint() -> Variant:
 
 
 ## #13: con 25 anillos o más y Timer > 3000 ms (> 180 ticks a 60 Hz) la señal
-## bonus_star sale en (400, 800 - 77); con tick_count <= 180 no sale.
+## bonus_star sale en (400, 800 - 77); con tick_count <= 180 o rings < 25 no sale.
 func test_lamp_post_estrella_bonus() -> Variant:
 	var lp_early := LampPost.create(5, "Lamp Post", 400, 769)
 	var early_stars := []
@@ -75,6 +75,16 @@ func test_lamp_post_estrella_bonus() -> Variant:
 	p_early.rings = 25
 	lv_early.tick()
 	lv_early.free()
+
+	var lp_low := LampPost.create(7, "Lamp Post", 400, 769)
+	var low_stars := []
+	lp_low.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: low_stars.append(pos))
+	var lv_low := _lv([lp_low])
+	lv_low.tick_count = 181
+	var p_low := _standing(lv_low, 400)
+	p_low.rings = 24
+	lv_low.tick()
+	lv_low.free()
 
 	var lp := LampPost.create(6, "Lamp Post", 400, 769)
 	var stars := []
@@ -87,6 +97,8 @@ func test_lamp_post_estrella_bonus() -> Variant:
 	lv.free()
 	if not early_stars.is_empty():
 		return "no debía emitir con tick_count 180: %s" % str(early_stars)
+	if not low_stars.is_empty():
+		return "no debía emitir con 24 anillos: %s" % str(low_stars)
 	if stars != [Vector2i(400, 723)]:
 		return "estrella: %s" % str(stars)
 	return true

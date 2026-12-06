@@ -50,10 +50,10 @@ static func _ticks(lv: Level, n: int) -> void:
 
 # --- Motobug -----------------------------------------------------------------
 
-## x = 600 + int(cos(D) * 30), D += 2 por tick: tick 1 -> D 2, cos 0.99939 ->
-## 29 -> 629; tick 45 -> D 90 -> 0 -> 600; tick 90 -> D 180 -> -30 -> 570;
-## tick 180 -> D 0 -> 630. Jugador en x = 300: fuera de rango (|dx| >= 270),
-## no se para nunca. y queda en 787 (TileSensor, suelo plano).
+## x = 600 + MOTOBUG_SWAY_OFFSETS[D / 2], D += 2 por tick: tick 1 -> D 2 -> 629;
+## tick 45 -> D 90 -> 600; tick 60 -> D 120 -> 585; tick 90 -> D 180 -> 570;
+## tick 120 -> D 240 -> 585; tick 180 -> D 0 -> 630. Jugador en x = 300: fuera
+## de rango (|dx| >= 270), no se para nunca. y queda en 787 (TileSensor, suelo plano).
 func test_motobug_movimiento() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 787)
 	var lv := _lv([mb])
@@ -62,17 +62,25 @@ func test_motobug_movimiento() -> Variant:
 	var t1 := [mb.x, mb.y, mb.facing_left]
 	_ticks(lv, 44)
 	var t45 := [mb.x, mb.facing_left]
-	_ticks(lv, 45)
+	_ticks(lv, 15)
+	var t60 := [mb.x, mb.phase * 2]
+	_ticks(lv, 30)
 	var t90 := [mb.x, mb.y]
-	_ticks(lv, 90)
+	_ticks(lv, 30)
+	var t120 := [mb.x, mb.phase * 2]
+	_ticks(lv, 60)
 	var t180 := [mb.x, mb.facing_left, mb.stopped(), mb.dead]
 	lv.free()
 	if t1 != [629, 787, false]:
 		return "tick 1: %s" % str(t1)
 	if t45 != [600, true]:
 		return "tick 45: %s" % str(t45)
+	if t60 != [585, 120]:
+		return "tick 60: %s" % str(t60)
 	if t90 != [570, 787]:
 		return "tick 90: %s" % str(t90)
+	if t120 != [585, 240]:
+		return "tick 120: %s" % str(t120)
 	if t180 != [630, false, false, false]:
 		return "tick 180: %s" % str(t180)
 	return true
@@ -679,7 +687,8 @@ func test_frog_salto_y_lengua() -> Variant:
 	return true
 
 
-## #1638/#1641: Frog.Tongue.touch() atrae al jugador hacia la rana sin dañarlo.
+## #1638/#1641: Frog.Tongue.touch() atrae al jugador hacia la rana sin dañarlo
+## y pone ysp a 0 incluso con el jugador en el aire.
 func test_frog_lengua_atrae_sin_dano() -> Variant:
 	var lv := _lv([])
 	var p := _standing(lv, 573)
@@ -692,8 +701,25 @@ func test_frog_lengua_atrae_sin_dano() -> Variant:
 	lv.tick()
 	var r := [p.hurt, p.rings, p.xsp, p.gsp, p.ysp, t.active]
 	lv.free()
+
+	var lv_air := _lv([])
+	var p_air := _falling_ball(lv_air, 573, 760, -0x300)
+	p_air.rolling = false
+	p_air.jumping = false
+	p_air.rings = 5
+	var t_air := Frog.Tongue.new()
+	t_air.setup("frog_tongue", 573, 757, 0, 0, 0, C.FROG_TONGUE_HW, C.FROG_TONGUE_HH)
+	t_air.life = C.FROG_TONGUE_LIFE
+	t_air.pull_xsp = C.FROG_TONGUE_PULL
+	lv_air.add_projectile(t_air)
+	lv_air.tick()
+	var r_air := [p_air.hurt, p_air.rings, p_air.grounded, p_air.xsp, p_air.ysp, t_air.active]
+	lv_air.free()
+
 	if r != [false, 5, C.FROG_TONGUE_PULL, C.FROG_TONGUE_PULL, 0, false]:
-		return "lengua touch: %s" % str(r)
+		return "lengua touch suelo: %s" % str(r)
+	if r_air != [false, 5, false, C.FROG_TONGUE_PULL, 0, false]:
+		return "lengua touch aire: %s" % str(r_air)
 	return true
 
 
@@ -935,32 +961,55 @@ func test_asteron_persecucion_y_explosion() -> Variant:
 
 
 ## Fidelidad proyectiles: Shooterbullet (#1716) se destruye al tocar incluso
-## con jugador invencible; bala de Buzzbomber (#1286) no se destruye al herir.
+## con jugador invencible o con invulnerabilidad post-golpe; bala de Buzzbomber
+## (#1286) no se destruye al herir. Las balas salen de un ShooterBot y un
+## Buzzbomber reales sin tocar flags.
 func test_proyectiles_fidelidad_shooter_y_buzzbomber() -> Variant:
-	var lv1 := _lv([])
-	var p1 := _standing(lv1, 600)
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv1 := _lv([sb])
+	var p1 := _standing(lv1, 559)
 	p1.invincible = true
-	var sb_shot := BadnikProjectile.create("shooter_bullet",
-		600, 780, 0, 0, 0, C.SHOOTER_SHOT_HALF, C.SHOOTER_SHOT_HALF)
-	sb_shot.destroy_on_invincible = true
-	lv1.add_projectile(sb_shot)
-	lv1.tick()
+	_ticks(lv1, 129)
+	if lv1.projectiles.is_empty():
+		lv1.free()
+		return "shooter no disparó"
+	var sb_shot: BadnikProjectile = lv1.projectiles[0]
+	_ticks(lv1, 40)
 	var shooter_inv := [p1.hurt, sb_shot.active]
 	lv1.free()
 
-	var lv2 := _lv([])
-	var p2 := _standing(lv2, 600)
+	var sb_i := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv_i := _lv([sb_i])
+	var p_i := _standing(lv_i, 559)
+	_ticks(lv_i, 129)
+	if lv_i.projectiles.is_empty():
+		lv_i.free()
+		return "shooter (invuln) no disparó"
+	var sb_shot_i: BadnikProjectile = lv_i.projectiles[0]
+	p_i.invulnerable_time = 60
+	_ticks(lv_i, 40)
+	var shooter_invuln := [p_i.hurt, sb_shot_i.active, p_i.invulnerable_time > 0]
+	lv_i.free()
+
+	var bb := Buzzbomber.create(4, "Badnik_Buzzbomber", 600, 700)
+	bb.dir = 1
+	bb.facing_left = false
+	var lv2 := _lv([bb])
+	var p2 := _standing(lv2, 685)
 	p2.rings = 5
-	var bb_shot := BadnikProjectile.create("buzzbomber_shot",
-		600, 780, 0, 0, 0, C.BUZZ_SHOT_HALF, C.BUZZ_SHOT_HALF)
-	bb_shot.destroy_on_hit = false
-	lv2.add_projectile(bb_shot)
-	lv2.tick()
+	_ticks(lv2, 58)
+	if lv2.projectiles.is_empty():
+		lv2.free()
+		return "buzzbomber no disparó"
+	var bb_shot: BadnikProjectile = lv2.projectiles[0]
+	_ticks(lv2, 30)
 	var buzz_hit := [p2.hurt, bb_shot.active]
 	lv2.free()
 
 	if shooter_inv != [false, false]:
 		return "shooter invencible: %s" % str(shooter_inv)
+	if shooter_invuln != [false, false, true]:
+		return "shooter invulnerable: %s" % str(shooter_invuln)
 	if buzz_hit != [true, true]:
 		return "buzzbomber al herir: %s" % str(buzz_hit)
 	return true
