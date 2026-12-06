@@ -66,6 +66,8 @@ class Result:
 	## A14: piezas del fin de acto (kind goal con part en END_GOAL_PARTS): {id, object, part, x, y}
 	## con la x, y del hotspot del layout. Las usa ActEnd.
 	var goal_parts: Array = []
+	## A14: plataformas del jefe (bossplatform, behavior boss_platform).
+	var boss_platforms: Array = []
 	## A14: X de los disparadores boss_camera_lock / boss_camera_min (-1 = no hay).
 	var boss_lock_x := -1
 	var boss_min_x := -1
@@ -146,6 +148,15 @@ static func load_layout(layout_path: String) -> Result:
 		# A14: piezas del fin de acto y disparadores de la cámara de jefe (ActEnd).
 		if kind == "goal" and str(params.get("part", "")) in END_GOAL_PARTS:
 			res.goal_parts.append({"id": id, "object": oname, "part": str(params["part"]), "x": x, "y": y})
+			continue
+		if kind == "platform" and str(params.get("behavior", "")) == "boss_platform":
+			var pimg_key := str(int(e.get("image", -1)))
+			if not images.has(pimg_key):
+				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, pimg_key, id, mpath])
+			var pimg: Dictionary = images[pimg_key]
+			res.boss_platforms.append(BossPlatform.create(id, oname,
+				x - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
+				y - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2))
 			continue
 		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_lock":
 			res.boss_lock_x = x

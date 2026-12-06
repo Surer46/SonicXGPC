@@ -78,6 +78,8 @@ var projectiles: Array = []
 var lamp_posts: Array = []
 ## A14: fin de acto (cámara de jefe, letrero, cápsula, cuenta de bonos). null sin layout.
 var act_end: ActEnd = null
+## A14: plataformas de la arena del jefe (G226).
+var boss_platforms: Array = []
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
@@ -273,6 +275,8 @@ func tick() -> void:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x)
 		_step_projectiles()
+		for bp: BossPlatform in boss_platforms:
+			bp.step(self)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
 	# cp.time guarde el act_time ya incrementado de este mismo tick; también
 	# corre cuando not has_layout.
@@ -406,6 +410,7 @@ func _clear_objects() -> void:
 	projectiles = []
 	lamp_posts = []
 	act_end = null
+	boss_platforms = []
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -435,6 +440,7 @@ func _load_objects(path: String) -> void:
 	monitors = res.monitors
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
+	boss_platforms = res.boss_platforms
 	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	inert_objects = res.inert

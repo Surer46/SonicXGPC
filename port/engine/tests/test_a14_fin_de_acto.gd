@@ -97,6 +97,49 @@ func test_camara_avanza_a_la_capsula() -> Variant:
 	return true
 
 
+## G226: el layout real da las plataformas 391 y 392 (imagen 61 x 50, hotspot (30, 32)).
+func test_plataformas_del_jefe_en_el_layout() -> Variant:
+	var res := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	var got := []
+	for b: BossPlatform in res.boss_platforms:
+		got.append([b.id, b.x, b.y])
+	if got != [[391, 11218, 1256], [392, 11480, 1256]]:
+		return "plataformas: %s" % str(got)
+	if res.boss_lock_x != 11076 or res.boss_min_x != 11345:
+		return "disparadores: %d, %d" % [res.boss_lock_x, res.boss_min_x]
+	return true
+
+
+## #2218-#2223: el jugador de pie la hunde 3 px en 15 ticks (0,2 por tick); al irse vuelve a su sitio.
+func test_plataforma_del_jefe_se_hunde() -> Variant:
+	var lv := _lv()
+	var bp := BossPlatform.create(391, "bossplatform", 400, 700)
+	lv.boss_platforms = [bp]
+	var p := lv.add_player(ReplayInput.new(), 400, 640)
+	p.grounded = false
+	p.jumping = false
+	for i in 40:
+		lv.tick()
+	var on := [bp.is_standing(p), p.grounded, bp.steps, bp.y]
+	var top_ok: bool = p.pixel_y() + p.height_radius == bp.y - C.BOSS_PLATFORM_HALF_HEIGHT
+	# Salta fuera (L == 0, #2219): si se fuera caminando, el flag 2 se queda apagado y la plataforma
+	# sigue hundida hasta el siguiente salto.
+	p.set_pixel_position(100, 770)
+	p.grounded = false
+	for i in 3:
+		lv.tick()
+	var mid := [bp.steps, bp.y]
+	for i in 20:
+		lv.tick()
+	var off := [bp.steps, bp.y]
+	lv.free()
+	if on != [true, true, 15, 703] or not top_ok:
+		return "encima: %s, tope %s" % [str(on), str(top_ok)]
+	if mid != [12, 702] or off != [0, 700]:
+		return "al irse: %s, %s" % [str(mid), str(off)]
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)
