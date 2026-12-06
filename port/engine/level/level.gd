@@ -366,7 +366,10 @@ func _respawn(p: Player) -> void:
 	var cp: LampPost.Checkpoint = checkpoints.get(p.get_instance_id())
 	if cp != null:
 		pos = Vector2i(cp.x, cp.y)
+	var was_time_over := p.time_over
 	PlayerHealth.respawn(p, pos.x, pos.y)
+	p.act_time = 0 if (was_time_over or cp == null) else cp.time
+	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	_apply_bounds(p)
 	if camera.target == p:
