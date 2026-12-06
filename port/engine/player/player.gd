@@ -283,7 +283,8 @@ func step() -> void:
 			_roll_step(input)
 		else:
 			_ground_step(input)
-	blink_time = invulnerable_time
+	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
+	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
 	_layer_switchers()
 	_record_pos()

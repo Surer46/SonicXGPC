@@ -153,7 +153,8 @@ func tick() -> void:
 			return
 	visible = true
 	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
-	sprite.visible = blink_visible(p.blink_time)
+	# Herido o muerto: Obj01_Hurt / _Dead no pasan por Obj01_Display, siempre se ve.
+	sprite.visible = p.hurt or p.dead or blink_visible(p.blink_time)
 	var next := anim_for(p, anim)
 	var changed := next != anim
 	if changed:

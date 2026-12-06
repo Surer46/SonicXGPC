@@ -418,6 +418,29 @@ func test_resorte_dano_pinchos_mismo_tick() -> Variant:
 	return true
 
 
+# Hallazgo 3. Time Over con invulnerable_time = 10 (bit 2 en 0): el sprite
+# sigue visible y anim 4 (muerte). blink_time puede valer 10 en el primer tick
+# (Time Over se activa en Level después de step()); el dibujo ya no lo mira.
+func test_muerte_con_invulnerabilidad_visible() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map())
+	var p := lv.add_player(ReplayInput.new(), 120, 140)
+	p.invulnerable_time = 10
+	p.act_time = PhysicsConstants.TIME_OVER_TICKS - 1
+	var a: PlayerAnimator = p.get_node("Animator")
+	var r := []
+	for i in 2:
+		lv.tick()
+		a.tick()
+		r.append([p.dead, a.anim, a.sprite.visible])
+	lv.free()
+	var want := [[true, 4, true], [true, 4, true]]
+	if r != want:
+		return "resultado: %s; esperado %s" % [str(r), str(want)]
+	return true
+
+
 
 # e) Dos jugadores: el resorte de uno no marca al otro. P1 cae sobre el
 # resorte Up (120, 792); P2 cae lejos (x = 400) y aterriza en el suelo.
