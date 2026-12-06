@@ -101,6 +101,10 @@ var balance := 0
 ## spring.gd). Lo marca Spring; se borra al tocar el suelo, al recibir daño o
 ## al morir.
 var spring_launched := false
+## invulnerable_time tal como lo leyó Obj01_Display este tick, antes de
+## restarle 1 (SOLO DIBUJO, A12). 0 = sin parpadeo; herido o muerto, 0 (S2
+## dibuja siempre en Obj01_Hurt / _Dead). Lo usa PlayerAnimator.
+var blink_time := 0
 ## Se salió por debajo del nivel (Sonic_LevelBound -> KillCharacter). Sin
 ## muerte todavía: solo se marca.
 var fell_out := false
@@ -264,6 +268,7 @@ func step() -> void:
 	if dead or hurt:
 		balance = 0
 		spring_launched = false
+		blink_time = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()
@@ -278,6 +283,7 @@ func step() -> void:
 			_roll_step(input)
 		else:
 			_ground_step(input)
+	blink_time = invulnerable_time
 	PlayerHealth.display_timers(self)
 	_layer_switchers()
 	_record_pos()

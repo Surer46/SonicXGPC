@@ -91,6 +91,13 @@ const ROTATION_STEP_DEG := 45
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
 
+# --- Parpadeo de invulnerabilidad (Sonic 2, Obj01_Display) -------------------
+## "move.w invulnerable_time(a0),d0 / beq (dibuja) / subq.w #1 / lsr.w #3,d0 /
+## bcc.s Obj01_ChkInvin": con el contador d0 (antes de restar) distinto de 0,
+## se dibuja solo si el bit que sale por el carry (bit 2 de d0) vale 1:
+## 4 ticks visible, 4 oculto. Player.blink_time es ese d0.
+const BLINK_SHIFT := 3
+
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
 
@@ -145,6 +152,8 @@ func tick() -> void:
 			visible = false
 			return
 	visible = true
+	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
+	sprite.visible = blink_visible(p.blink_time)
 	var next := anim_for(p, anim)
 	var changed := next != anim
 	if changed:
@@ -265,6 +274,14 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## Obj01_Display: t es invulnerable_time antes de restarle 1 (Player.blink_time).
+## Visible con t == 0 o con el carry de "lsr.w #3" (bit 2 de t) a 1.
+static func blink_visible(t: int) -> bool:
+	if t == 0:
+		return true
+	return ((t >> (BLINK_SHIFT - 1)) & 1) == 1
 
 
 ## Dirección pedida para la animación: la de facing, salvo el equilibrio, que

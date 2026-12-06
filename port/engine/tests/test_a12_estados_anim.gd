@@ -251,6 +251,60 @@ func test_resorte_lateral_no_marca() -> Variant:
 	return true
 
 
+# c) Parpadeo (Obj01_Display: d0 = invulnerable_time antes de restar; dibuja
+# si el bit 2 de d0 es 1). Con invulnerable_time = 16, los ticks 1..16 ven
+# d0 = 16, 15, ..., 1: 16 oculto; 15..12 visible; 11..8 oculto; 7..4
+# visible; 3..1 oculto. El tick 17 ve 0: visible.
+func _blink(invuln: int, ticks: int) -> Array:
+	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
+	p.invulnerable_time = invuln
+	var a: PlayerAnimator = p.get_node("Animator")
+	var out := []
+	for i in ticks:
+		p.step()
+		a.tick()
+		out.append(a.sprite.visible)
+	out.append(a.visible)
+	p.free()
+	return out
+
+
+func test_parpadeo_patron() -> Variant:
+	var r := _blink(16, 17)
+	var want := [false, true, true, true, true, false, false, false, false, true, true, true, true, false, false, false, true, true]
+	if r != want:
+		return "visibilidad: %s; esperado %s" % [str(r), str(want)]
+	return true
+
+
+func test_parpadeo_sin_invulnerabilidad() -> Variant:
+	var r := _blink(0, 16)
+	for v in r:
+		if not v:
+			return "con invulnerable_time 0 debe verse siempre: %s" % str(r)
+	return true
+
+
+# Herido: S2 dibuja siempre (Obj01_Hurt no pasa por Obj01_Display).
+func test_parpadeo_herido_visible() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
+	p.set_pixel_position(64, 60)
+	p.grounded = false
+	p.hurt = true
+	p.invulnerable_time = 120
+	var a: PlayerAnimator = p.get_node("Animator")
+	var r := []
+	for i in 8:
+		p.step()
+		a.tick()
+		r.append(a.sprite.visible)
+	r.append(p.blink_time)
+	p.free()
+	if r != [true, true, true, true, true, true, true, true, 0]:
+		return "resultado: %s" % str(r)
+	return true
+
+
 # d) Solo dibujo: el replay de test_instances_and_replay da la misma traza
 # (posición, velocidades y estado) con el animador y sin él, y el cálculo del
 # equilibrio no cambia nada (se compara también con el cálculo desactivado:
