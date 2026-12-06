@@ -103,6 +103,9 @@ var chain_bonus := 0
 ## Reloj del acto por jugador en ticks a 60 Hz (A9e, General Time 2 en #1860).
 ## Sube 1 por tick en Level.tick() mientras el jugador no está muerto.
 var act_time := 0
+## Marcado al morir por Time Over (act_time >= TIME_OVER_TICKS): _respawn
+## reinicia act_time a 0 en lugar de restaurar el tiempo del checkpoint.
+var time_over := false
 ## De pie sobre un objeto (bit 3 de status, on_object). Lo ponen y lo quitan
 ## los objetos (SolidObject.ride / _release y los resortes al disparar).
 var on_object := false

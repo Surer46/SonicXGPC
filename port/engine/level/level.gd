@@ -202,6 +202,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	for p in players:
 		p.use_map_switchers = false
 		p.act_time = 0
+		p.time_over = false
 
 
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
@@ -346,10 +347,16 @@ func _step_pending_scores() -> void:
 
 
 ## Avanza el reloj del acto de cada jugador vivo (1 tick a 60 Hz, A9e).
+## Al llegar a TIME_OVER_TICKS (#1864) mata al jugador por la vía normal y
+## marca time_over para que _respawn reinicie su reloj a 0.
 func _step_act_times() -> void:
 	for p in players:
-		if not p.dead and not p.gone:
-			p.act_time += 1
+		if p.dead or p.gone:
+			continue
+		p.act_time += 1
+		if p.act_time >= C.TIME_OVER_TICKS:
+			p.time_over = true
+			PlayerHealth.kill(p)
 
 
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
@@ -389,6 +396,7 @@ func _clear_objects() -> void:
 	tick_count = 0
 	for p in players:
 		p.act_time = 0
+		p.time_over = false
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []
