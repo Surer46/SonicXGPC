@@ -383,3 +383,32 @@ func test_reloj_se_detiene_al_ahogarse() -> Variant:
 	if at_respawn != [true, true, false, 400, saved_time, false]:
 		return "al reaparecer tras ahogo: %s (esperado cp.time=%d)" % [str(at_respawn), saved_time]
 	return true
+
+
+## A9h (3): Time Over mata ignorando escudo, invincible, invulnerable_time y
+## hurt, sin derramar anillos (lost_rings == 0) y con time_over == true.
+func test_reloj_time_over_mata_con_protecciones() -> Variant:
+	var cases := ["shield", "invincible", "invulnerable", "hurt"]
+	for kind: String in cases:
+		var lv := _lv([])
+		lv.start_position = Vector2i(100, 780)
+		var p := _standing(lv, 300)
+		p.rings = 15
+		match kind:
+			"shield":
+				p.shield = PlayerHealth.SHIELD_NORMAL
+			"invincible":
+				PlayerHealth.give_invincibility(p)
+			"invulnerable":
+				p.invulnerable_time = 60
+			"hurt":
+				p.hurt = true
+				p.grounded = false
+				p.ysp = -512
+		p.act_time = C.TIME_OVER_TICKS - 1
+		lv.tick()
+		var r := [p.dead, p.time_over, lv.lost_rings.size(), p.ysp]
+		lv.free()
+		if r != [true, true, 0, C.DEATH_Y_VEL]:
+			return "caso %s: %s" % [kind, str(r)]
+	return true
