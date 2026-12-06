@@ -395,6 +395,7 @@ Preguntas para Zuy:
 | Tema | Pregunta | Decide |
 |---|---|---|
 | Paredes del salto de pared | **¿En qué paredes se permite el salto de pared?** Datos (corregidos en A17b): `Active 27` es el marco del borde de pantalla y el original lo pide negado, así que permite todas las paredes salvo ese borde; el port hace hoy eso. Opciones: (a) ninguna, (b) todas las paredes sólidas (como ahora), (c) zonas que Zuy marque a mano (habría que volver a añadirlas). | - [ ] Zuy |
+| Borde del salto de pared (AUD-A17b) | `Level.touches_camera_edge()` compara el sensor con los límites del nivel, pero `_level_bound` deja a Sonic 16 px dentro, así que nunca se cumple: hoy el port permite el salto en **todas** las paredes. En el original, `Active 27` es un marco del tamaño de la **pantalla visible** (320 o 428 px), no del nivel. Opciones: (a) bordes de la vista visible, como el original (con varios jugadores, la vista de cada cámara); (b) bordes del nivel con el margen de `_level_bound`; (c) quitar la excepción. | - [ ] Zuy |
 | Super Sonic | El original tiene variantes de peel-out y chaos dash para `A == 1` (Super Sonic, `PlayerSkin_Sonic 2`, efecto `Super Sonic 2`). El port aún no tiene Super; no se portaron. | - [ ] Orquestador (con el bloque de Super) |
 | Tails y Knuckles | Las tres habilidades son solo de Sonic (`GlobalVal B == 0`). El jugador del port todavía no tiene personaje; no se filtra por personaje. | - [ ] Orquestador |
 

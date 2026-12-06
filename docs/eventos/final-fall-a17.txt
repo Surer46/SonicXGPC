@@ -40,7 +40,7 @@
 #   Player_CharacterSensor.G(6) = CS.G: contador de carga del peel-out (+1 por tick).
 #   Player_ActionValuesA.C(2) = 1 al saltar (rodando).
 #   Contadores: "walljump" (baja 1 por tick), "chaos dash" (sube 1 por tick).
-#   GlobalVal AD(29) = aspecto de pantalla (Ini 'stats','aspect': 0 = 4:3, 1 = 16:9).
+#   GlobalVal AD(29) = aspecto de pantalla (Ini 'stats','aspect': 1 = 4:3, 0 = 16:9).
 #
 # Active 27: marco del borde de pantalla, no una zona de pared. Imágenes huecas con
 #   borde rojo arriba, izquierda y derecha (1961/8705 en frame 9, 377/8173 en frame 10),
