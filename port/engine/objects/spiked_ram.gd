@@ -1,0 +1,130 @@
+class_name SpikedRam
+extends LevelObject
+## Arietes con pinchos de Final Fall (bloque A15): Active 67 (spiked_ram_right)
+## y Active 69 (spiked_ram_left).
+##
+## Eventos del original (frame 9 G4 #69-#72; frame 10 G224 #2198-#2201):
+## - Calificador [14] en ambos -> sólidos por todos lados (SolidObject).
+## - #69 / #2198: al iniciar el frame, AltVal A = X inicial y AltVal C = 40.
+## - #70 / #2199: cada tick, B = (B + 0.7) mod 360:
+##     Active 69 (spiked_ram_left):  X = A + Cos(B) * 40 (phase_sign = +1)
+##     Active 67 (spiked_ram_right): X = A - Cos(B) * 40 (phase_sign = -1)
+##   B se guarda en décimas de grado enteras (+7 mod 3600) y Cos(B) * 40 se
+##   calcula con tabla entera de cuarto de onda e interpolación lineal entera
+##   (sin sin/cos en float, determinista al píxel respecto al truncado de Fusion).
+## - #71 / #2200: Player_SensorLeftBig solapa Active 67 -> daño (R = 1).
+##   Equivale a choque lateral con el jugador a la derecha del ariete (lado de
+##   los pinchos de Active 67).
+## - #72 / #2201: Player_SensorRightBig solapa Active 69 -> daño (R = 1).
+##   Equivale a choque lateral con el jugador a la izquierda del ariete (lado de
+##   los pinchos de Active 69).
+
+const C = preload("res://engine/physics_constants.gd")
+
+const HAZARD_TYPES := ["spiked_ram_right", "spiked_ram_left"]
+
+## +1 para Active 69 (X = A + cos*40), -1 para Active 67 (X = A - cos*40).
+var phase_sign := -1
+## +1 = pinchos a la derecha (Active 67), -1 = pinchos a la izquierda (Active 69).
+var spike_side := 1
+## AltVal B de Fusion en décimas de grado enteras [0, 3599].
+var angle_tenths := 0
+
+
+static func supports(hazard_type: String) -> bool:
+	return hazard_type in HAZARD_TYPES
+
+
+static func cos_offset(tenths: int) -> int:
+	var t := posmod(tenths, C.SPIKED_RAM_ANGLE_MOD_TENTHS)
+	var sign := 1
+	var u := t
+	if t <= C.SPIKED_RAM_QUARTER_TENTHS:
+		sign = 1
+		u = t
+	elif t <= C.SPIKED_RAM_HALF_TENTHS:
+		sign = -1
+		u = C.SPIKED_RAM_HALF_TENTHS - t
+	elif t <= C.SPIKED_RAM_THREE_QUARTER_TENTHS:
+		sign = -1
+		u = t - C.SPIKED_RAM_HALF_TENTHS
+	else:
+		sign = 1
+		u = C.SPIKED_RAM_ANGLE_MOD_TENTHS - t
+	var deg: int = u / C.SPIKED_RAM_TENTHS_PER_DEG
+	var rem: int = u % C.SPIKED_RAM_TENTHS_PER_DEG
+	var scaled: int
+	if rem == 0:
+		scaled = int(C.SPIKED_RAM_COS_40_Q[deg])
+	else:
+		var a := int(C.SPIKED_RAM_COS_40_Q[deg])
+		var b := int(C.SPIKED_RAM_COS_40_Q[deg + 1])
+		scaled = (a * (C.SPIKED_RAM_TENTHS_PER_DEG - rem) + b * rem + (C.SPIKED_RAM_TENTHS_PER_DEG / 2)) / C.SPIKED_RAM_TENTHS_PER_DEG
+	return sign * (scaled / C.SPIKED_RAM_COS_SCALE)
+
+
+static func create(p_id: int, p_name: String, px: int, py: int, hazard_type: String) -> SpikedRam:
+	var ram := SpikedRam.new()
+	ram.id = p_id
+	ram.object_name = p_name
+	ram.kind = "hazard"
+	ram.spawn_x = px
+	ram.spawn_y = py
+	ram.y = py
+	ram.phase_sign = -1 if hazard_type == "spiked_ram_right" else 1
+	ram.spike_side = -ram.phase_sign
+	ram.angle_tenths = 0
+	ram.x = px + ram.phase_sign * cos_offset(0)
+	ram.width_pixels = C.SPIKED_RAM_WIDTH_PIXELS
+	return ram
+
+
+func reset_spawn() -> void:
+	super.reset_spawn()
+	angle_tenths = 0
+	x = spawn_x + phase_sign * cos_offset(0)
+	active = true
+
+
+## El ciclo de ángulo corre siempre (como #70 en Fusion) para que pares de
+## arietes separados >128 px mantengan la sincronización al entrar en cámara.
+func mark_obj_gone(camera_x: int) -> void:
+	var out := out_of_range(spawn_x, camera_x)
+	if loaded and out:
+		loaded = false
+		_standing.clear()
+		_pushing.clear()
+	elif not loaded and not out:
+		loaded = true
+
+
+func step(level: Node) -> void:
+	if not active:
+		return
+
+	# #70 / #2199: B = (B + 0.7) mod 360; X = A +- Cos(B) * 40.
+	angle_tenths = (angle_tenths + C.SPIKED_RAM_ANGLE_STEP_TENTHS) % C.SPIKED_RAM_ANGLE_MOD_TENTHS
+	var prev_x := x
+	x = spawn_x + phase_sign * cos_offset(angle_tenths)
+	var dx := x - prev_x
+
+	if not loaded:
+		return
+
+	if dx != 0:
+		for p: Player in level.players:
+			if not p.dead and not p.drowning and is_standing(p) and p.standing_on == self:
+				p.x_sub += dx << C.SUBPIXEL_SHIFT
+
+	var d1 := width_pixels + C.SPIKED_RAM_SOLID_EXTRA_W
+	var d2 := C.SPIKED_RAM_Y_RADIUS
+	var d3 := C.SPIKED_RAM_Y_RADIUS + C.SPIKED_RAM_SOLID_EXTRA_D3
+	for p: Player in level.players:
+		var r := SolidObject.solid_always(self, p, d1, d2, d3)
+		if r == SolidObject.SIDE:
+			# #71 (Active 67: jugador a la derecha toca con SensorLeftBig) y
+			# #72 (Active 69: jugador a la izquierda toca con SensorRightBig).
+			var on_spike_side := (spike_side > 0 and p.pixel_x() >= x) or (spike_side < 0 and p.pixel_x() <= x)
+			if on_spike_side:
+				PlayerHealth.touch_chk_hurt2(p, x, level as Level)
+				set_pushing(p, false)

@@ -817,3 +817,38 @@ const CRUMBLING_BLOCK_DELAY := 60
 const CRUMBLING_BLOCK_FALL_DIV := 4
 ## #2156: se destruye si Y > borde inferior visible + 150.
 const CRUMBLING_BLOCK_DESTROY_MARGIN := 150
+
+# --- A15 hazards (Final Fall, G4 / G222) --------------------------------------
+
+## Arietes con pinchos: Active 67 (spiked_ram_right) y Active 69
+## (spiked_ram_left). Frame 9 G4 (#69-#72) y frame 10 G224 (#2198-#2201).
+## Imágenes 1646 / 1444: 115 x 33; calificador [14] -> sólido por todos lados.
+const SPIKED_RAM_WIDTH_PIXELS := 57
+const SPIKED_RAM_Y_RADIUS := 16
+const SPIKED_RAM_SOLID_EXTRA_W := 0x0B
+const SPIKED_RAM_SOLID_EXTRA_D3 := 1
+## #69 / #2198: AltVal C = 40 (amplitud en píxeles desde A = X inicial).
+const SPIKED_RAM_AMPLITUDE := 40
+## #70 / #2199: AltVal B = (B + 0.7) mod 360. Representado en décimas de grado
+## enteras: +7 mod 3600 (sin acumulación de error en punto flotante).
+const SPIKED_RAM_ANGLE_STEP_TENTHS := 7
+const SPIKED_RAM_ANGLE_MOD_TENTHS := 3600
+const SPIKED_RAM_QUARTER_TENTHS := 900
+const SPIKED_RAM_HALF_TENTHS := 1800
+const SPIKED_RAM_THREE_QUARTER_TENTHS := 2700
+const SPIKED_RAM_TENTHS_PER_DEG := 10
+## Escala entera (4096) de la tabla de cuarto de onda cos(deg) * 40 para
+## interpolación lineal entera por décima de grado sin usar sin/cos en float.
+const SPIKED_RAM_COS_SCALE := 4096
+const SPIKED_RAM_COS_40_Q := [
+	163840, 163815, 163740, 163615, 163441, 163217, 162942, 162619, 162246, 161823,
+	161351, 160830, 160260, 159641, 158973, 158257, 157493, 156681, 155821, 154914,
+	153959, 152958, 151910, 150816, 149675, 148489, 147258, 145983, 144662, 143298,
+	141890, 140438, 138944, 137408, 135830, 134210, 132549, 130848, 129108, 127328,
+	125509, 123652, 121757, 119825, 117857, 115852, 113813, 111739, 109630, 107489,
+	105314, 103108, 100870, 98601, 96303, 93975, 91618, 89234, 86822, 84384,
+	81920, 79431, 76918, 74382, 71823, 69242, 66640, 64017, 61376, 58715,
+	56037, 53341, 50629, 47902, 45160, 42405, 39636, 36856, 34064, 31262,
+	28451, 25630, 22802, 19967, 17126, 14280, 11429, 8575, 5718, 2859,
+	0,
+]
