@@ -403,39 +403,40 @@ func test_respawn_act1_fondo_segun_y_2814() -> Variant:
 
 func test_respawn_act2_reinicia_contador_2190() -> Variant:
 	var lv := _make_level(C.FRAME_FINAL_FALL_2)
-	var p := lv.add_player(ReplayInput.new(), 1600, 100)
+	var p := lv.add_player(ReplayInput.new(), 1698, 100)
 	var lt := LevelTriggers.new()
-	lt.setup([], C.FRAME_FINAL_FALL_2)
-	# Simular que el nivel ya lleva 500 ticks antes del respawn (independiente de level.tick_count).
+	var t_in := LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(1680, 80, 40, 40))
+	lt.setup([t_in], C.FRAME_FINAL_FALL_2)
+	# Simular que el nivel ya lleva 500 ticks y más de 30 ticks desde carga (independiente de level.tick_count).
 	lv.tick_count = 500
-	for _i in range(301):
+	for _i in range(31):
 		lt.step(lv)
-	if lt.background_state != 1:
+	if lt.background_state != 2:
 		lv.free()
-		return "antes del respawn #2190 no se activó en tick 301"
+		return "antes del respawn #2190 debía dejar de forzar 1 en tick 31 (bg_inside=2), obtenido %d" % lt.background_state
 
-	# Respawn en Acto 2 con X > 1500: reinicia contador y fondo a 0.
+	# Respawn en Acto 2 con X > 1500: reinicia contador y vuelve a disparar #2190 durante 30 ticks.
 	p.set_pixel_position(1698, 100)
 	lt.on_player_respawn(p)
 	if lt.background_state != 0:
 		lv.free()
 		return "tras respawn en Acto 2 bg esperado 0, obtenido %d" % lt.background_state
 
-	# Durante los primeros 300 ticks tras el respawn no debe activarse #2190.
-	for i in range(300):
+	# Durante los primeros 30 ticks tras el respawn #2190 fuerza 1 sobre bg_inside (2).
+	for i in range(30):
 		lv.tick_count += 1
 		lt.step(lv)
-		if lt.background_state != 0:
+		if lt.background_state != 1:
 			lv.free()
-			return "#2190 se activó antes de tiempo en tick %d tras respawn" % (i + 1)
+			return "#2190 no disparó en tick %d tras respawn: bg=%d" % [i + 1, lt.background_state]
 
-	# En el tick 301 tras el respawn debe activarse #2190 -> background = 1.
+	# En el tick 31 tras el respawn deja de disparar y bg_inside (2) prevalece.
 	lv.tick_count += 1
 	lt.step(lv)
-	var bg_after := lt.background_state
+	var bg_31 := lt.background_state
 	lv.free()
-	if bg_after != 1:
-		return "#2190 no se reactivó tras 300 ticks del respawn (tick 301): bg=%d" % bg_after
+	if bg_31 != 2:
+		return "#2190 siguió forzando en tick 31 tras respawn: esperado bg=2, obtenido %d" % bg_31
 	return true
 
 
@@ -565,33 +566,41 @@ func test_evento_2203_borde_y_2814_y_2815() -> Variant:
 	return true
 
 
-func test_evento_2190_bordes_x_1500_y_ticks_300() -> Variant:
-	# Frame 10 #2190: X > 1500 y ticks > 300 -> background = 1.
-	# Borde X: 1500 no dispara ni en tick 301; 1501 sí dispara en tick 301.
-	# Borde ticks: 300 ticks no disparan con X = 1501; tick 301 sí dispara.
+func test_evento_2190_bordes_x_1500_y_primeros_30_ticks() -> Variant:
+	# Frame 10 #2190: X > 1500 y Timer < 500 ms (primeros 30 ticks: 0..29) -> background = 1.
+	# (a) X = 1500 no pone background = 1 en ningún tick (1..31).
 	var lv := _make_level(C.FRAME_FINAL_FALL_2)
 	var p := lv.add_player(ReplayInput.new(), 1500, 100)
 	var lt := LevelTriggers.new()
 	lt.setup([], C.FRAME_FINAL_FALL_2)
-	for _i in range(301):
+	for i in range(31):
 		lt.step(lv)
-	if lt.background_state != 0:
-		lv.free()
-		return "X=1500 no debe disparar #2190 en tick 301: bg=%d" % lt.background_state
+		if lt.background_state != 0:
+			lv.free()
+			return "X=1500 no debe disparar #2190 en tick %d: bg=%d" % [i + 1, lt.background_state]
 
-	# Reiniciar con X = 1501: 300 ticks no disparan, tick 301 sí dispara.
+	# (b) X = 1501 pone background = 1 desde el 1.er tick (sin triggers).
 	p.set_pixel_position(1501, 100)
 	lt.setup([], C.FRAME_FINAL_FALL_2)
-	for _i in range(300):
-		lt.step(lv)
-	if lt.background_state != 0:
-		lv.free()
-		return "300 ticks con X=1501 no deben disparar #2190: bg=%d" % lt.background_state
 	lt.step(lv)
-	var bg_301 := lt.background_state
+	if lt.background_state != 1:
+		lv.free()
+		return "X=1501 debe disparar #2190 en el 1.er tick (bg=1), obtenido %d" % lt.background_state
+
+	# (b-c) Con bg_inside (2) solapando en X = 1501: #2190 fuerza 1 en ticks 1..30 (incluidos 1.º y 30.º)
+	# y deja de forzar en el 31.º tick, quedando background = 2 por bg_inside.
+	var t_in := LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(1490, 80, 40, 40))
+	lt.setup([t_in], C.FRAME_FINAL_FALL_2)
+	for i in range(30):
+		lt.step(lv)
+		if lt.background_state != 1:
+			lv.free()
+			return "X=1501 con bg_inside debía forzar bg=1 en tick %d, obtenido %d" % [i + 1, lt.background_state]
+	lt.step(lv)
+	var bg_31 := lt.background_state
 	lv.free()
-	if bg_301 != 1:
-		return "tick 301 con X=1501 debe disparar #2190 (bg=1), obtenido %d" % bg_301
+	if bg_31 != 2:
+		return "tick 31 con X=1501 y bg_inside debía quedar bg=2, obtenido %d" % bg_31
 	return true
 
 

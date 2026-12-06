@@ -2362,6 +2362,7 @@ Event #2190 [G222(Group 222)]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(23:X), > 1500]
   C: Timer (ot=-4, code=-2) [time({'timer': 500, 'loops': 0, 'comparison': 34})]
   A: background (ot=7, code=80) [1]
+# Nota #2190 (AUD-A16b / A16c): Timer (ot=-4) va en milisegundos (500 ms = 30 ticks a 60 Hz, 0,5 s). code=-1 es ">" y code=-2 es "<"; "comparison" (34) no es el operador. Por tanto #2190 exige X > 1500 y Timer < 500 ms (primeros 30 ticks tras la carga del acto o el respawn).
 Event #2191 [G222(Group 222)]
   C: Special (ot=-1, code=-11) []
   A: Special (ot=-1, code=0) []

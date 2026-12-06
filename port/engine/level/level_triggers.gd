@@ -246,11 +246,11 @@ func step(level: Node) -> void:
 	if not _initialized:
 		_initialized = true
 		_apply_start_of_frame_bg(players)
-	_bg_timer_ticks += 1
 	_step_knuckles_spring_filter(level, players)
 	_step_zone_secret(players)
 	_step_bg(players)
 	_step_fall_intro(players)
+	_bg_timer_ticks += 1
 
 
 func _apply_start_of_frame_bg(players: Array) -> void:
@@ -273,8 +273,8 @@ func _step_bg(players: Array) -> void:
 					var st := bg_state_for(tt, frame_index)
 					if st >= 0:
 						_set_background_state(st)
-		# Frame 10 G222 #2190: X > 1500 y Timer > 5,00 s (300 ticks desde carga/respawn) -> background = 1.
-		if frame_index == C.FRAME_FINAL_FALL_2 and _bg_timer_ticks > C.BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > C.BG_FF2_CHECKPOINT_X:
+		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (0..29 ticks desde carga/respawn) -> background = 1.
+		if frame_index == C.FRAME_FINAL_FALL_2 and _bg_timer_ticks < C.BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > C.BG_FF2_CHECKPOINT_X:
 			_set_background_state(C.BG_STATE_FF2_OUTSIDE)
 
 
