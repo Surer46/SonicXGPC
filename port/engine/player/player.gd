@@ -198,9 +198,9 @@ var wall_stuck := false
 var walljump_counter := 0
 ## Lado de la pared a la que está pegado: -1 izquierda, 1 derecha.
 var wall_side := 0
-## Consulta de zonas de salto de pared: Callable(Rect2i) -> bool. Lo pone el
-## Level (Level.touches_wall_jump_zone). Sin zona válida nunca se pega.
-var wall_zone_query := Callable()
+## Consulta del borde de cámara: Callable(Rect2i) -> bool. Lo pone el Level
+## (Level.touches_camera_edge). Sin función (jugador sin nivel) no hay bordes.
+var wall_edge_query := Callable()
 ## Contador "chaos dash" y bandera de "una vez por racha" (Special -7).
 var chaos_dash_counter := 0
 var chaos_dash_fired := false
@@ -702,8 +702,8 @@ func _wall_touching(side: int) -> bool:
 	return d <= C.WALLJUMP_SENSOR_MARGIN
 
 
-## Rectángulo del sensor grande del lado side, en píxeles, para la consulta de
-## zonas (Obj('Active 27') solapado con SensorLeftBig / SensorRightBig).
+## Rectángulo del sensor grande del lado side, en píxeles, para la consulta del
+## borde (SensorLeftBig / SensorRightBig contra Obj('Active 27')).
 func _wall_sensor_rect(side: int) -> Rect2i:
 	var m := C.WALLJUMP_SENSOR_MARGIN
 	var sx := pixel_x() + side * C.PUSH_SENSOR_DISTANCE
@@ -711,18 +711,22 @@ func _wall_sensor_rect(side: int) -> Rect2i:
 	return Rect2i(x0, pixel_y() - height_radius, m + 1, height_radius * 2)
 
 
-func _in_wall_zone(side: int) -> bool:
-	return wall_zone_query.is_valid() and bool(wall_zone_query.call(_wall_sensor_rect(side)))
+## El sensor del lado side toca el borde izquierdo o derecho de la cámara, donde
+## el original recorta los sensores (#365, #375) y está el marco "Active 27".
+func _at_camera_edge(side: int) -> bool:
+	return wall_edge_query.is_valid() and bool(wall_edge_query.call(_wall_sensor_rect(side)))
 
 
 ## #595/#596: en el aire, en salto, con salto sostenido y un sensor lateral
-## tocando una zona de salto de pared: se pega (B = G = 0, M = 49) y el
-## contador "walljump" = 30. Sin zona (o sin función de zona) no se pega nunca.
-## Se consulta la zona antes que los sensores, para no tocar nada sin zonas.
+## tocando una pared fuera del borde de cámara (!overlapping Active 27): se pega
+## (B = G = 0, M = 49) y el contador "walljump" = 30. El original no filtra el
+## ángulo de la pared.
 func _try_wall_stick(input: InputState) -> bool:
-	if not jumping or not input.jump_held or not wall_zone_query.is_valid():
+	if not jumping or not input.jump_held:
 		return false
-	if not ((_in_wall_zone(-1) and _wall_touching(-1)) or (_in_wall_zone(1) and _wall_touching(1))):
+	var left := _wall_touching(-1) and not _at_camera_edge(-1)
+	var right := _wall_touching(1) and not _at_camera_edge(1)
+	if not (left or right):
 		return false
 	wall_stuck = true
 	walljump_counter = C.WALLJUMP_STICK_TICKS

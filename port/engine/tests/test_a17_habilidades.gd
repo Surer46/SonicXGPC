@@ -193,14 +193,10 @@ static func _wall_map() -> LevelCollisionMap:
 
 ## Jugador en el aire, en salto, a la altura y = 100, con la pared a la
 ## derecha (x = 309: sensor en 319, último píxel libre) o a la izquierda
-## (x = 362: sensor en 352).
-static func _wall_player(input: ReplayInput, right_wall := true, zone := true) -> Player:
+## (x = 362: sensor en 352). Sin nivel: no hay borde de cámara.
+static func _wall_player(input: ReplayInput, right_wall := true) -> Player:
 	var x := 309 if right_wall else 362
-	var p := H.make_air_player(_wall_map(), input, x << 8, 100 << 8, 0, 0)
-	if zone:
-		var area := Rect2i(300, 0, 70, 160)
-		p.wall_zone_query = func(rect: Rect2i) -> bool: return area.intersects(rect)
-	return p
+	return H.make_air_player(_wall_map(), input, x << 8, 100 << 8, 0, 0)
 
 
 static func _held(n: int) -> ReplayInput:
@@ -297,26 +293,7 @@ func test_pared_cae_al_separarse() -> Variant:
 	return true if got == [false, 0x38] else "%s; esperado [false, 56]" % str(got)
 
 
-# Sin zona (sin función de zona o zona lejos) no se pega nunca.
-func test_pared_sin_zona_no_se_pega() -> Variant:
-	var p := _wall_player(_held(5), true, false)
-	for i in 5:
-		p.step()
-	var sin_funcion := p.wall_stuck
-	p.free()
-	var q := _wall_player(_held(5), true, false)
-	var lejos := Rect2i(0, 0, 50, 50)
-	q.wall_zone_query = func(rect: Rect2i) -> bool: return lejos.intersects(rect)
-	for i in 5:
-		q.step()
-	var zona_lejos := q.wall_stuck
-	q.free()
-	if sin_funcion or zona_lejos:
-		return "se pegó: sin función %s, zona lejos %s" % [str(sin_funcion), str(zona_lejos)]
-	return true
-
-
-# Sin salto sostenido no se pega aunque haya zona.
+# Sin salto sostenido no se pega aunque haya pared.
 func test_pared_requiere_salto_sostenido() -> Variant:
 	var p := _wall_player(ReplayInput.new())
 	for i in 3:
@@ -326,14 +303,53 @@ func test_pared_requiere_salto_sostenido() -> Variant:
 	return true if not got else "se pegó sin salto"
 
 
-# El Level pasa su consulta de zonas a cada jugador.
-func test_pared_level_consulta_zonas() -> Variant:
+# El sensor que toca el borde de cámara no pega (#595/#596). Rectángulo del
+# sensor derecho en x = 309: 319..321; del izquierdo en x = 362: 350..352.
+func test_pared_borde_de_camara_no_pega() -> Variant:
+	var got := []
+	for right_wall in [true, false]:
+		var p := _wall_player(_held(1), right_wall)
+		var rects: Array = []
+		p.wall_edge_query = func(rect: Rect2i) -> bool:
+			rects.append(rect)
+			return true
+		p.step()
+		var x0 := 319 if right_wall else 350
+		got.append([p.wall_stuck, rects.has(Rect2i(x0, 86, 3, 28))])
+		p.free()
+	var want := [[false, true], [false, true]]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
+# Borde de cámara del Level: mapa de 2048 px, solo izquierda y derecha.
+func test_pared_level_borde_de_camara() -> Variant:
 	var lv := Level.new()
-	lv.wall_jump_zones.append(Rect2i(10, 10, 5, 5))
-	var a := lv.touches_wall_jump_zone(Rect2i(14, 14, 4, 4))
-	var b := lv.touches_wall_jump_zone(Rect2i(15, 15, 4, 4))
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map())
+	var got := [
+		lv.touches_camera_edge(Rect2i(0, 50, 3, 28)),
+		lv.touches_camera_edge(Rect2i(1, 50, 3, 28)),
+		lv.touches_camera_edge(Rect2i(2045, 50, 3, 28)),
+		lv.touches_camera_edge(Rect2i(2044, 50, 3, 28)),
+		lv.touches_camera_edge(Rect2i(500, 0, 3, 28)),
+	]
 	lv.free()
-	return true if (a and not b) else "intersección: %s, %s; esperado true, false" % [str(a), str(b)]
+	var want := [true, false, true, false, false]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
+# Documenta el comportamiento actual (como el original, sin filtro de ángulo):
+# en una pendiente de 45 grados también se pega. Decisión pendiente en
+# docs/DECISIONES.md.
+func test_pared_en_pendiente_45_se_pega() -> Variant:
+	var m := H.flat_floor_map()
+	var slope := m.add_tile(H.make_tile(range(1, 17), 0xE0))
+	m.fill_rect(20, 0, 2, 10, slope)
+	var p := H.make_air_player(m, _held(1), 312 << 8, 108 << 8, 0, 0)
+	p.step()
+	var got := [p.wall_stuck, p.walljump_counter]
+	p.free()
+	return true if got == [true, 30] else "%s; esperado [true, 30]" % str(got)
 
 
 # --- Chaos dash -----------------------------------------------------------------
