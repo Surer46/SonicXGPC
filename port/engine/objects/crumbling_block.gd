@@ -70,10 +70,15 @@ func step(level: Node) -> void:
 		var d1 := width_pixels + C.PLATFORM_SOLID_EXTRA_W
 		var d2 := C.CRUMBLING_BLOCK_Y_RADIUS
 		var d3 := C.CRUMBLING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+		var just_triggered := false
 		for p: Player in level.players:
 			SolidObject.solid_always(self, p, d1, d2, d3)
 			if not triggered and is_standing(p) and p.grounded:
 				triggered = true
+				just_triggered = true
+		if just_triggered:
+			# #2152/#2154: en Fusion Flag 1 ON y AltVal A += 1 ocurren en el mismo tick.
+			timer += 1
 
 
 func _release_all(level: Node) -> void:

@@ -210,24 +210,24 @@ func test_crumbling_block_retardo_caida_y_destruccion() -> Variant:
 	var p := _player_on(lv, 400, start_py)
 	p.grounded = false
 	p.ysp = 0x100
-	# Tick 1: aterriza y dispara triggered = true (timer sigue en 0 ese tick).
+	# Tick 1: aterriza, dispara triggered = true y timer pasa a 1 en el mismo tick (#2152/#2154).
 	lv.tick()
-	if not cb.triggered or not cb.solid or cb.y != 400 or not cb.is_standing(p):
-		var s1 := [cb.triggered, cb.solid, cb.y, cb.is_standing(p)]
+	if not cb.triggered or cb.timer != 1 or not cb.solid or cb.y != 400 or not cb.is_standing(p):
+		var s1 := [cb.triggered, cb.timer, cb.solid, cb.y, cb.is_standing(p)]
 		lv.free()
 		return "tick 1 Active 74: %s" % str(s1)
-	# 60 ticks más: timer llega a 60 -> sigue sólido en y = 400.
-	_ticks(lv, 60)
+	# 59 ticks más (total 60 ticks sólido): timer llega a 60 -> sigue sólido en y = 400.
+	_ticks(lv, 59)
 	if [cb.timer, cb.solid, cb.y, cb.is_standing(p)] != [60, true, 400, true]:
-		var s61 := [cb.timer, cb.solid, cb.y, cb.is_standing(p)]
+		var s60 := [cb.timer, cb.solid, cb.y, cb.is_standing(p)]
 		lv.free()
-		return "tick 61 Active 74: %s" % str(s61)
-	# Siguiente tick (timer = 61 > 60): pierde solidez y suelta al jugador.
+		return "tick 60 Active 74: %s" % str(s60)
+	# Tick 61 (timer = 61 > 60): pierde solidez y suelta al jugador.
 	lv.tick()
 	if cb.solid or p.on_object or p.standing_on != null:
-		var s62 := [cb.solid, p.on_object, p.standing_on]
+		var s61 := [cb.solid, p.on_object, p.standing_on]
 		lv.free()
-		return "tick 62 Active 74 no soltó: %s" % str(s62)
+		return "tick 61 Active 74 no soltó: %s" % str(s61)
 	# 8 ticks más (timer = 69): ya cayó varios píxeles.
 	_ticks(lv, 8)
 	var fell := cb.y > 400
