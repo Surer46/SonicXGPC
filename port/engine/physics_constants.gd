@@ -742,6 +742,152 @@ const LAMP_POST_STAR_RISE := 77
 ## (9 * 3600 + 59 * 60 = 35940 ticks).
 const TIME_OVER_TICKS := 35940
 
+
+# --- A14 fin de acto (Final Fall, frame 9; docs/eventos/final-fall-fin-de-acto.txt) -----------
+# Cada constante cita el evento de Fusion de donde sale. Los valores de Fusion que son
+# velocidades (0..100) se convierten a px/tick con ACT_END_FUSION_SPEED_DIV (ESTIMADO, igual
+# que ASTERON_SPEED: 1/8 px por unidad).
+
+## EvenMoreValues H (tipo de fin de acto): 1 = letrero (#2030), 2 = cápsula (#2061, #2114).
+const ACT_END_KIND_SIGNPOST := 1
+const ACT_END_KIND_CAPSULE := 2
+## H inicial por frame: el frame 9 (Final Fall 1) empieza con 1 y el 10 (Final Fall 2) con 2
+## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). Otro frame: letrero.
+const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2}
+const ACT_END_KIND_DEFAULT := 1
+## Unidades de velocidad de Fusion -> px por tick (ESTIMADO, 1/8 px por unidad).
+const ACT_END_FUSION_SPEED_DIV := 8.0
+## Fusion mide los temporizadores en ms; a 60 Hz: ms * 60 / 1000 redondeado (como 50 ms = 3).
+## #2046 every 100 ms; #2055 every 80 ms (4,8 -> 5); #2105 / #2107 every 40 ms (2,4 -> 2).
+const ACT_END_DECEL_TICKS := 6
+const ACT_END_SPARKLE_TICKS := 5
+const ACT_END_BLIP_TICKS := 2
+
+# Cámara de jefe (G213, G189).
+## #1956-#1958: Activate boss camera B sube 1 por tick hasta 100 y baja 5 por tick con J == 1.
+const BOSS_CAM_B_MAX := 100
+const BOSS_CAM_B_UP := 1
+const BOSS_CAM_B_DOWN := 5
+## #1769: la vista sube B / 2 píxeles.
+const BOSS_CAM_Y_DIVISOR := 2
+## #1770: con J == 1, M avanza 2 px por tick hacia la X de la cápsula.
+const BOSS_CAM_CAPSULE_STEP := 2
+## #1959: con B == 100 y la cámara entre los dos disparadores, F = 1.
+const BOSS_CAM_F_START := 1
+
+# Plataformas del jefe (G226).
+## #2221 / #2222: B baja o sube 0,2 por tick entre 0 y 3 (en quintos, para no acumular error).
+const BOSS_PLATFORM_STEPS_PER_PX := 5
+const BOSS_PLATFORM_MAX_STEPS := 15
+## Imagen 3368: 61 x 50, hotspot (30, 32).
+const BOSS_PLATFORM_HALF_WIDTH := 30
+const BOSS_PLATFORM_HALF_HEIGHT := 25
+
+# Letrero (G215, Active 41).
+## #2030: nace 32 px sobre el borde superior de la vista.
+const SIGNPOST_SPAWN_ABOVE := 32
+## #2031 / #2032: A += 0,06 (flag 1 activo) o 0,1 mientras A < 6.
+const SIGNPOST_GRAVITY_SLOW := 0.06
+const SIGNPOST_GRAVITY_FAST := 0.1
+const SIGNPOST_FALL_LIMIT := 6.0
+## #2033: Y += A / 2.
+const SIGNPOST_FALL_DIVISOR := 2.0
+## #2036-#2041: hasta 6 px por tick hacia arriba si está dentro del terreno.
+const SIGNPOST_EMBED_PUSH_MAX := 6
+## #2042 / #2043: al golpe A = -3 y velocidad = Int(B del jugador) * 10; puntos Min(100 * D, 1000).
+const SIGNPOST_HIT_A := -3.0
+const SIGNPOST_HIT_SPEED_FACTOR := 10
+const SIGNPOST_POINTS_STEP := 100
+const SIGNPOST_POINTS_MAX := 1000
+## #2046: la velocidad baja 1 cada 100 ms.
+const SIGNPOST_DECEL_STEP := 1
+## #2047 / #2048: D (fin de acto) = 1 cuando C > 60.
+const SIGNPOST_REST_TICKS := 60
+## Imagen 2437: 48 x 49, hotspot (24, 48): caja desde Y - 48 hasta Y.
+const SIGNPOST_HALF_WIDTH := 24
+const SIGNPOST_HEIGHT := 48
+## #2055-#2057: destello en X + (Random(50) - 25), Y - 30 + (Random(30) - 15).
+const SIGNPOST_SPARKLE_RANGE_X := 50
+const SIGNPOST_SPARKLE_RANGE_Y := 30
+const SIGNPOST_SPARKLE_RISE := 30
+## #2057: el destello se destruye al acabar su animación. port/assets/final_fall/animations.json,
+## Active 42, animación 0: 3 fotogramas a velocidad 15 sin repetir = 3 * 100 / 15 = 20 ticks.
+const SIGNPOST_SPARKLE_LIFE := 20
+## #2049-#2054: animación del letrero por personaje (GlobalVal B: 0, 1, 2) como
+## [en movimiento (flag 0 activo), quieto].
+const SIGNPOST_ANIMS := [[0, 1], [0, 7], [5, 6]]
+
+# Cápsula (G216).
+## #2064: con el contador del botón en 120 y L == 0, D = 1.
+const CAPSULE_BUTTON_TICKS := 120
+## Imagen 1817 (botón): 26 x 4, hotspot (0, 0). Sensor inferior grande: ESTIMADO, ancho del
+## jugador y 4 px bajo sus pies.
+const CAPSULE_BUTTON_WIDTH := 26
+const CAPSULE_BUTTON_HEIGHT := 4
+const CAPSULE_SENSOR_DEPTH := 4
+## #2062: animación 12 de la cápsula y puertas en (-17, -38) y (18, -37) respecto a la cápsula.
+const CAPSULE_OPEN_ANIM := 12
+const CAPSULE_DOOR_A_OFFSET := Vector2i(-17, -38)
+const CAPSULE_DOOR_B_OFFSET := Vector2i(18, -37)
+## #2062: velocidad 7 y A = -4 (puerta A); #2066: A += 0,2 hasta 10; #2067: Y += A / 2.
+const CAPSULE_DOOR_SPEED := 7
+const CAPSULE_DOOR_A_START := -4.0
+const CAPSULE_DOOR_GRAVITY := 0.2
+const CAPSULE_DOOR_A_LIMIT := 10.0
+const CAPSULE_DOOR_DIVISOR := 2.0
+## #2068: las puertas se destruyen 20 px bajo el borde inferior de la vista.
+const CAPSULE_DOOR_DESTROY_MARGIN := 20
+## #2069: A = Random(60) + 60 y D = Random(3).
+const CAPSULE_ANIMAL_DELAY_BASE := 60
+const CAPSULE_ANIMAL_DELAY_RANGE := 60
+const CAPSULE_ANIMAL_KINDS := 3
+## #2070 / #2071: C = -4 al llegar el contador; luego C += 0,2 por tick; #2074: Y += C / 2.
+const CAPSULE_ANIMAL_RELEASE_C := -4.0
+const CAPSULE_ANIMAL_GRAVITY := 0.2
+const CAPSULE_ANIMAL_DIVISOR := 2.0
+## #2072: primer contacto con el suelo: C = -4 - Random(3), velocidad 10 + Random(10).
+const CAPSULE_ANIMAL_FIRST_HOP := -4.0
+const CAPSULE_ANIMAL_FIRST_HOP_RANGE := 3
+const CAPSULE_ANIMAL_RUN_BASE := 10
+const CAPSULE_ANIMAL_RUN_RANGE := 10
+## #2073: cada contacto siguiente: C = -3 - Random(4).
+const CAPSULE_ANIMAL_HOP := -3.0
+const CAPSULE_ANIMAL_HOP_RANGE := 4
+## #2075 / #2076: se destruyen 10 px fuera de la vista.
+const CAPSULE_ANIMAL_OFFSCREEN_MARGIN := 10
+## Imagen 1943 (animal): 11 x 18, hotspot (5, 9): la base queda 8 px bajo Y.
+const CAPSULE_ANIMAL_FOOT := 8
+## #2077-#2082: animación por D con el flag 1 activo (cayendo) o apagado (corriendo).
+const CAPSULE_ANIMAL_ANIM_FALL := [0, 2, 6]
+const CAPSULE_ANIMAL_ANIM_RUN := [1, 5, 7]
+
+# Cuenta de bonos (G217).
+## #2087: Active 36 se desplaza -300; 37-40, +300. #2098-#2101: 20 px por tick (aspect == 1).
+const BONUS_PANEL_SLIDE := 300
+const BONUS_PANEL_STEP := 20
+## Ventanas de F (exclusivas en ambos extremos) por panel Active 36..40; el 36 y el 37 comparten la
+## primera (#2098), cada una de 15 ticks.
+const BONUS_PANEL_WINDOWS := [[130, 146], [175, 191], [190, 206], [205, 221]]
+## #2102 / #2103 / #2104: F == 230 / 245 / 260 muestran TimeBonus, RingBonus y TotalBonus.
+const BONUS_SHOW_TIME_F := 230
+const BONUS_SHOW_RING_F := 245
+const BONUS_SHOW_TOTAL_F := 260
+## #2105-#2108: con F > 300 pasan 100 por tick.
+const BONUS_TALLY_START_F := 300
+const BONUS_TALLY_STEP := 100
+## #2089: RingBonus = anillos * 100.
+const BONUS_RING_VALUE := 100
+## #2093-#2097: TimeBonus por el reloj del acto en ticks (General Time 2).
+const BONUS_TIME_LIMITS := [2400, 3600, 5400, 7200]
+const BONUS_TIME_VALUES := [50000, 10000, 5000, 1000]
+const BONUS_TIME_DEFAULT := 500
+## #2111: Ring Flash 2 con G == 120. #2112: con G == 150, siguiente frame 6.
+const BONUS_FLASH_G := 120
+const BONUS_END_G := 150
+const BONUS_NEXT_FRAME := 6
+## El frame 10 (Final Fall 2) termina en otro: su #2030 va al frame 51 (el 9, #2112, al 6).
+const BONUS_NEXT_FRAME_BY_FRAME := {9: 6, 10: 51}
+
 # --- Plataformas (A11) --------------------------------------------------------
 
 ## Margen horizontal (+$B) y ajuste de altura (+1) de SolidObject (mismo patrón

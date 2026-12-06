@@ -54,6 +54,10 @@ const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron"]
 ## A11: params.behavior de las plataformas de la ruta de Sonic portadas.
 const IMPLEMENTED_PLATFORMS := ["falling", "moving_block_1", "moving_block_2", "crumbling_block"]
+## A14: params.part de los objetos goal que usa ActEnd (el resto, torretas y cañones del jefe,
+## sigue inerte). El letrero del layout (y = -19) cae fuera del mapa y se descarta (#2087).
+const END_GOAL_PARTS := ["signpost", "capsule", "capsule_base", "capsule_button", "capsule_door_left",
+	"capsule_door_right", "capsule_animal"]
 
 
 class Result:
@@ -70,6 +74,14 @@ class Result:
 	## A9: badniks con enemy_type portado y Lamp Posts.
 	var badniks: Array = []
 	var lamp_posts: Array = []
+	## A14: piezas del fin de acto (kind goal con part en END_GOAL_PARTS): {id, object, part, x, y}
+	## con la x, y del hotspot del layout. Las usa ActEnd.
+	var goal_parts: Array = []
+	## A14: plataformas del jefe (bossplatform, behavior boss_platform).
+	var boss_platforms: Array = []
+	## A14: X de los disparadores boss_camera_lock / boss_camera_min (-1 = no hay).
+	var boss_lock_x := -1
+	var boss_min_x := -1
 	## A11: plataformas portadas (PlatformFall, MovingBlock, CrumblingBlock).
 	var platforms: Array = []
 	## A15: arietes con pinchos (Active 67 / 69) y Knux Rocks.
@@ -151,6 +163,25 @@ static func load_layout(layout_path: String) -> Result:
 		if kind != "start_marker" and (x < 0 or x >= res.width_px or y < 0 or y >= res.height_px):
 			res.discarded_by_kind[kind] = int(res.discarded_by_kind.get(kind, 0)) + 1
 			res.discarded += 1
+			continue
+		# A14: piezas del fin de acto y disparadores de la cámara de jefe (ActEnd).
+		if kind == "goal" and str(params.get("part", "")) in END_GOAL_PARTS:
+			res.goal_parts.append({"id": id, "object": oname, "part": str(params["part"]), "x": x, "y": y})
+			continue
+		if kind == "platform" and str(params.get("behavior", "")) == "boss_platform":
+			var pimg_key := str(int(e.get("image", -1)))
+			if not images.has(pimg_key):
+				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, pimg_key, id, mpath])
+			var pimg: Dictionary = images[pimg_key]
+			res.boss_platforms.append(BossPlatform.create(id, oname,
+				x - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
+				y - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2))
+			continue
+		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_lock":
+			res.boss_lock_x = x
+			continue
+		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_min":
+			res.boss_min_x = x
 			continue
 		var instance_it := kind == "ring" or kind == "layer_switcher"
 		if kind == "spikes":

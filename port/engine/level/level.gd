@@ -81,6 +81,10 @@ var lost_ring_timer := 0
 var badniks: Array = []
 var projectiles: Array = []
 var lamp_posts: Array = []
+## A14: fin de acto (cámara de jefe, letrero, cápsula, cuenta de bonos). null sin layout.
+var act_end: ActEnd = null
+## A14: plataformas de la arena del jefe (G226).
+var boss_platforms: Array = []
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
@@ -307,6 +311,8 @@ func tick() -> void:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x)
 		_step_projectiles()
+		for bp: BossPlatform in boss_platforms:
+			bp.step(self)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
 	# cp.time guarde el act_time ya incrementado de este mismo tick; también
 	# corre cuando not has_layout.
@@ -314,6 +320,8 @@ func tick() -> void:
 	if has_layout:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
+		if act_end != null:
+			act_end.step(self)
 		_step_pending_scores()
 		_step_lost_rings()
 		triggers.step(self)
@@ -394,6 +402,9 @@ func _step_pending_scores() -> void:
 ## mata al jugador por la vía normal y marca time_over para que _respawn
 ## reinicie su reloj a 0.
 func _step_act_times() -> void:
+	# G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
+	if act_end != null and act_end.finished == 1:
+		return
 	for p in players:
 		if p.dead or p.gone or p.drowning:
 			continue
@@ -439,6 +450,15 @@ func _respawn(p: Player) -> void:
 				q.pushing = false
 		hz.reset_spawn()
 		hz.loaded = not LevelObject.out_of_range(hz.spawn_x, camera.cam_x)
+	for bp: BossPlatform in boss_platforms:
+		for q in players:
+			if bp.is_standing(q) and q.standing_on == bp:
+				q.on_object = false
+				q.standing_on = null
+				q.grounded = false
+			if bp.is_pushing(q):
+				q.pushing = false
+		bp.reset_spawn()
 
 
 ## Anillos activos (no recogidos).
@@ -461,6 +481,8 @@ func _clear_objects() -> void:
 	badniks = []
 	projectiles = []
 	lamp_posts = []
+	act_end = null
+	boss_platforms = []
 	platforms = []
 	triggers.clear()
 	checkpoints = {}
@@ -495,6 +517,10 @@ func _load_objects(path: String) -> void:
 	knux_rocks = res.knux_rocks
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
+	boss_platforms = res.boss_platforms
+	act_end = ActEnd.create(frame_index)
+	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
+	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
 	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert

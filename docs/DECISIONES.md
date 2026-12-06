@@ -301,6 +301,46 @@ Correcciones obvias que decide el orquestador (se quedan como en A9):
 | Final Fall 1 y 2, plantillas fuera del mapa (buzzbomber, crabmeat, asteron, shooter_bot, frog, Lamp Post; ver entrega A9) | Objetos fuera del frame | `ObjectLoader` los descarta | - [x] Orquestador |
 | Mantis (#1629 y #1630) | Eventos duplicados: `C` sube 2 por frame | Se conserva `FROG_ATTACK_STEP = 2` (es el ritmo que se juega) | - [x] Orquestador |
 
+## Fin de acto de Final Fall: defectos y preguntas del bloque A14 (2026-12-06)
+
+Eventos del frame 9 (`docs/eventos/final-fall-fin-de-acto.txt`). La extracción no se tocó.
+
+Defectos y correcciones (regla 11b):
+
+| Dónde | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| Acto 1: cápsula (`Active object 18`, base, botón, 2 puertas, 10 animales; layout ids 95-148) | Contenido muerto en el acto 1. `J` (cápsula lista) solo se pone con `H == 2` (#2061) y el acto 1 termina con el letrero (`H == 1`). El botón (#2062) no mira `H` ni `J`, así que pisarlo daría `D = 1` sin jefe. | `ActEnd` no carga la cápsula con `H == 1` (`unused_capsule_parts = 15`). | - [x] Orquestador |
+| Acto 1 y 2: letrero del layout (`Active 41`, id 11 en y = -19 en el acto 1) | Letrero sobrante. #2087 lo destruye al empezar; ya cae fuera del mapa (descartado por `ObjectLoader`). | No se carga ningún letrero del layout. El letrero lo crea #2030. | - [x] Orquestador |
+| Acto 1: puertas del layout (`Active 45` / `46`, ids 95 y 100) | #2065 las destruye al empezar; las que caen las crea el botón (#2062). | No se cargan las del layout. | - [x] Orquestador |
+| #1957 / #1958 y #1963 / #1964, #1961 / #1962 | Eventos duplicados (el segundo de cada par repite al primero sin la condición del sensor de la plataforma). | Una sola condición por par. | - [x] Orquestador |
+| Botón de la cápsula (#2062) | No exige `J == 1`: en el acto 2 se podría pisar antes de derrotar al jefe y terminar el acto. | **Pendiente:** exigir `J == 1`. El port lo deja como el original. | - [ ] Zuy |
+| Plataforma del jefe (#2218-#2220) | No es un defecto: A14 leyó #2218 sin su negación (`docs/eventos/negadas-f9-f10.txt`). La condición es "el jugador NO está encima", así que al irse caminando la plataforma sube. | Corregido en A14b (`boss_platform.gd`). | - [x] Orquestador (AUD-A14, A14b) |
+
+Diferencias del frame 10 (Acto 2) revisadas en A14b. El port sigue al frame 10 en el Acto 2:
+
+| Dónde | Diferencia con el frame 9 | En el port | Decide |
+|---|---|---|---|
+| Frame 10 #1684 (≈ #1769) y sin #1963 / #1964 | La Y de la vista nunca se congela: baja de nuevo cuando B baja con `J == 1`. | Sin congelado de Y en el acto 2. | - [x] Orquestador (se sigue el frame) |
+| Frame 10 #1870 | Con `J == 0` y la cámara a la izquierda del disparador min, `M` copia `Master_Camera A`. | Copia el centro de la vista. Tras bloquearse la cámara el port ya no distingue `Master_Camera A` del centro: si el jugador retrocede en la arena, `M` no baja. | - [ ] Orquestador |
+| Frame 10 #2030 (≈ #2112) | Siguiente frame 51 en vez de 6. | `BONUS_NEXT_FRAME_BY_FRAME`. | - [x] Orquestador (se sigue el frame) |
+| Frame 10 #1980, #2007, #1952, #1878 | Cambian solo canales de sonido y música, y `Player_Others A` no se toca en #1952. | Sin cambios: no se portan. | - [x] Orquestador |
+| Frame 10, `bossplatform` | No hay eventos ni instancias en el layout del acto 2. | Sin plataformas del jefe. | - [x] Orquestador |
+
+Preguntas de diseño (no las decide el ejecutor):
+
+| Tema | Qué falta | Valor provisional del port | Decide |
+|---|---|---|---|
+| X del letrero (#2030) | El volcado no trae el padre del `Create('Active 41' at 0,-500)`; solo se ve que Y se pone en el borde superior de la vista menos 32. | X = centro de la vista cuando aparece. | - [ ] Zuy |
+| `aspect` del ini `stats` (#2098-#2101 contra #2394-#2397) | No existe en el port. Con `aspect == 0` los paneles se mueven 23 / -17 px por tick en lugar de ±20. | `aspect == 1` (20 px por tick). | - [ ] Zuy |
+| Forma de las plataformas del jefe | No se sabe si son sólidas por todos lados o solo por arriba. | Sólidas (`SolidObject.solid_always`). | - [ ] Zuy |
+| `L` de #2064 (`AnimNum('Active 47')`) | Se lee una sola vez al empezar; si no fuera 0 el acto no terminaría por la cápsula. | `L = 0` (animación inicial de los animales). | - [ ] Zuy |
+| Redondeo y velocidades | Y de Fusion es entera (`Y + A / 2` se trunca); velocidades de movimiento a `n / 8` px por tick; 80 ms = 5 ticks, 40 ms = 2 ticks. | Marcados ESTIMADO en `physics_constants.gd`. | - [ ] Zuy |
+| Sensor del botón de la cápsula (#2062) | No se conoce el tamaño de `Player_SensorBottomBig`. | Ancho del jugador y 4 px bajo sus pies (`CAPSULE_SENSOR_DEPTH`, ESTIMADO). | - [ ] Zuy |
+| Eventos de cámara no portados | #1752-#1759 y #1763 (adelanto horizontal de `Master_Camera` y límite izquierdo con `fangstart`) son de la cámara propia de Fusion; el port usa la de Sonic 2 con los topes de #1954, #1955, #1964 y #1770-#1772. | Sin ellos. | - [ ] Zuy |
+| Otros estados sin equivalente | `Player_Others A` (#2034, #2062: no hay Super en el port), `Player_Others D / E` (#2313), `EvenMoreValues M` y la música (#1796, #1826-#1830, #1960). | No se portan. | - [ ] Zuy |
+| Límites del jugador en la arena del jefe | La cámara se bloquea pero los límites del jugador (`Sonic_LevelBound`) no se cierran. | Sin cerrar. | - [ ] Zuy |
+| Plataformas del jefe con varios jugadores (regla 6c) | El original tiene un solo jugador. ¿La plataforma se hunde con que uno esté de pie encima, o hace falta otra regla (por ejemplo, hundirse más con dos)? | Se hunde si cualquiera está de pie encima y sube cuando ninguno lo está. | - [ ] Zuy |
+
 ## Plataformas de Final Fall Act 1: defectos del original (bloque A11, 2026-12-05)
 
 Hallazgos en frame 9 (`Final Fall Act 1`) al portar las plataformas de la ruta de Sonic (regla 11b):

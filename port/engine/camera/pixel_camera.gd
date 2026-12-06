@@ -37,6 +37,12 @@ var min_y := 0
 var max_y := 0
 ## Tamaño de pantalla forzado (solo pruebas sin árbol). (0, 0) = viewport.
 var screen_size_override := Vector2i.ZERO
+## A14 (G189 #1769): píxeles que la vista sube sobre cam_y en la cámara de jefe. Solo afecta a
+## la posición dibujada (view_y()); cam_y y la lógica de la cámara no cambian.
+var boss_offset_y := 0
+## Límites del mapa (los últimos de set_limits_from_map), para acotar los bloqueos de A14.
+var _map_max_x := 0
+var _map_max_y := 0
 
 
 func _ready() -> void:
@@ -75,6 +81,31 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	min_y = 0
 	max_x = maxi(map_w - s.x, 0)
 	max_y = maxi(map_h - s.y, 0)
+	_map_max_x = max_x
+	_map_max_y = max_y
+	boss_offset_y = 0
+
+
+## A14 (cámara de jefe): clava la X en v (acotada al mapa) y cierra min_x = max_x = v para que
+## tick() no la mueva. Un nuevo set_limits_from_map() abre los límites otra vez.
+func lock_x(v: int) -> void:
+	cam_x = clampi(v, 0, _map_max_x)
+	min_x = cam_x
+	max_x = cam_x
+	_apply()
+
+
+## A14: clava la Y como lock_x().
+func lock_y(v: int) -> void:
+	cam_y = clampi(v, 0, _map_max_y)
+	min_y = cam_y
+	max_y = cam_y
+	_apply()
+
+
+## Y que se dibuja: cam_y menos el desplazamiento de la cámara de jefe.
+func view_y() -> int:
+	return cam_y - boss_offset_y
 
 
 ## Coloca la cámara sobre el target como LevelSizeLoad (s2.asm L14837):
@@ -199,7 +230,7 @@ func _scroll_verti(h: int) -> void:
 
 func _apply() -> void:
 	anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	global_position = Vector2(cam_x, cam_y)
+	global_position = Vector2(cam_x, cam_y - boss_offset_y)
 
 
 ## Suavizado, arrastre y límites de Camera2D desactivados (los hace tick()).

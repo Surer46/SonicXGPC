@@ -80,7 +80,7 @@ func test_carga_plataformas_acto1() -> Variant:
 			inert_plat[nm] = int(inert_plat.get(nm, 0)) + 1
 	var want_inert_plat := {
 		"Rotate Hang Position": 6,
-		"bossplatform": 2,
+		# A14: las 2 bossplatform ya no son inertes (van en boss_platforms).
 		"Active 23": 1,
 		"Active 54": 1,
 		"Great! A WALL!": 1,

@@ -45,7 +45,10 @@ func test_carga_layout_final_fall_1() -> Variant:
 	# A16: 10 disparadores dentro del mapa (3 bg_outside, 3 bg_inside,
 	# 1 bg_inside_2, 1 fall_intro_lock, 1 fall_intro_unlock,
 	# 1 knuckles_spring_filter) pasan a triggers (77 -> 67).
-	if r != [12000, 4000, 149, 33, 11, 67, 64]:
+	# A14: los 15 goal (cápsula y piezas) pasan a ActEnd (67 -> 52), también los
+	# 2 disparadores de la cámara de jefe (52 -> 50), y las 2 plataformas del
+	# jefe (ids 391 y 392) pasan a boss_platforms (50 -> 48).
+	if r != [12000, 4000, 149, 33, 11, 48, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
 	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
 		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
@@ -54,8 +57,8 @@ func test_carga_layout_final_fall_1() -> Variant:
 		"ring": 1, "water": 2}
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
-	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 6, "trigger": 21,
-		"enemy": 6, "platform": 11, "goal": 15}
+	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 6, "trigger": 19,
+		"enemy": 6, "platform": 9}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:
 		return "inertes por kind: %s" % str(got_inert)

@@ -60,6 +60,11 @@ const SLOT_SECONDARY := 1
 
 ## Fuente de entrada. Se puede cambiar en tiempo de ejecución.
 var input_source: InputSource = null
+## A14 (#2088 "Player" action 2): el fin de acto le quita la entrada; la fuente se sigue leyendo
+## pero el jugador actúa como si no pulsara nada. Lo pone ActEnd.
+var control_locked := false
+## A14 (#572 / #573): Player_Others Y == 90, pose de victoria. Solo dibujo; lo pone ActEnd.
+var victory_pose := false
 ## Mapa de colisión del nivel.
 var collision_map: LevelCollisionMap = null
 ## Capa de colisión activa (LevelCollisionMap.Layer.A / B).
@@ -291,6 +296,9 @@ func pixel_y() -> int:
 ## Avanza un tick de física.
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
+	if control_locked:
+		# A14 (#2088): durante la cuenta de bonos el jugador no recibe entrada.
+		input = InputState.new()
 	last_input = input
 	# Las habilidades de A17 se cancelan sin velocidad si el estado que las
 	# permite desaparece (daño, muerte, ahogo, perder el suelo, rodar).
