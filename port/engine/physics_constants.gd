@@ -876,8 +876,8 @@ const CHARACTER_TAILS := 1
 const CHARACTER_KNUCKLES := 2
 
 ## Knux Rocks (Final Fall 1 G222 #2160-#2166; Final Fall 2 G218 #2087-#2093).
-## Imagen 2581: 99 x 128, hotspot (-6, -10). Calificadores [14, 33] (sólido
-## por todos lados mientras Flag 0 está OFF).
+## Imagen 2581: 99 x 128, hotspot (-6, -10). Solidez por Qualifier:14 con
+## Flag 0 OFF (Qualifier:33 corresponde a superficies escalables por Knuckles).
 const KNUX_ROCK_WIDTH_PIXELS := 49
 const KNUX_ROCK_Y_RADIUS := 64
 const KNUX_ROCK_SOLID_EXTRA_W := 0x0B

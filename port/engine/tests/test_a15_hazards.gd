@@ -263,11 +263,13 @@ func test_knux_rock_trozos_deterministas_y_destruccion() -> Variant:
 		return "los 10 trozos no se destruyeron al salir de cámara + 50"
 
 	# (a) Verifica snap0 contra RNG independiente (semilla 42) y orden exacto de #2164
-	# y (b) un tick concreto de #2165 (vel_a += 1, y += vel_a / 4, angle_c, x_sub).
+	# más el primer paso de #2165 en el mismo tick de rotura (#2161-#2165),
+	# y (b) el siguiente tick concreto de #2165 (vel_a += 1, y += vel_a / 4, angle_c, x_sub).
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	var origin_x := 400 - C.KNUX_ROCK_HOTSPOT_TO_CENTER_X
 	var origin_y := 736 - C.KNUX_ROCK_HOTSPOT_TO_CENTER_Y
+	var want_init_y := []
 	var want_snap0 := []
 	var want_snap1 := []
 	for off: Array in C.KNUX_ROCK_CHUNK_OFFSETS:
@@ -280,17 +282,27 @@ func test_knux_rock_trozos_deterministas_y_destruccion() -> Variant:
 		var vel_a := -(int(rng.randi() % C.KNUX_ROCK_CHUNK_Y_VEL_RAND) + C.KNUX_ROCK_CHUNK_Y_VEL_BASE)
 		var spin_b := C.KNUX_ROCK_CHUNK_SPIN_BASE + int(rng.randi() % C.KNUX_ROCK_CHUNK_SPIN_RAND)
 		var angle_c := int(rng.randi() % C.KNUX_ROCK_CHUNK_ANGLE_RAND)
-		want_snap0.append([cx, cy, cx_sub, xsp_sub, vel_a, spin_b, angle_c])
-		var vel_a1 := vel_a + C.KNUX_ROCK_CHUNK_Y_ACCEL
-		var cy1 := cy + (vel_a1 / C.KNUX_ROCK_CHUNK_Y_DIV)
-		var angle_c1 := (angle_c + spin_b) % C.KNUX_ROCK_CHUNK_ANGLE_MOD
-		var cx_sub1 := cx_sub + xsp_sub
+		want_init_y.append(cy)
+		# Mismo tick de rotura (#2165 corre justo después de #2161-#2164):
+		var vel_a0 := vel_a + C.KNUX_ROCK_CHUNK_Y_ACCEL
+		var cy0 := cy + (vel_a0 / C.KNUX_ROCK_CHUNK_Y_DIV)
+		var angle_c0 := (angle_c + spin_b) % C.KNUX_ROCK_CHUNK_ANGLE_MOD
+		var cx_sub0 := cx_sub + xsp_sub
+		var cx0 := cx_sub0 >> C.SUBPIXEL_SHIFT
+		want_snap0.append([cx0, cy0, cx_sub0, xsp_sub, vel_a0, spin_b, angle_c0])
+		# Siguiente tick de #2165:
+		var vel_a1 := vel_a0 + C.KNUX_ROCK_CHUNK_Y_ACCEL
+		var cy1 := cy0 + (vel_a1 / C.KNUX_ROCK_CHUNK_Y_DIV)
+		var angle_c1 := (angle_c0 + spin_b) % C.KNUX_ROCK_CHUNK_ANGLE_MOD
+		var cx_sub1 := cx_sub0 + xsp_sub
 		var cx1 := cx_sub1 >> C.SUBPIXEL_SHIFT
 		want_snap1.append([cx1, cy1, cx_sub1, vel_a1, spin_b, angle_c1])
 	if snap0 != want_snap0:
-		return "snap0 (#2164) difiere del generador independiente:\nobt=%s\nesp=%s" % [str(snap0[0]), str(want_snap0[0])]
+		return "snap0 (#2164+#2165 mismo tick) difiere del generador independiente:\nobt=%s\nesp=%s" % [str(snap0[0]), str(want_snap0[0])]
+	if snap0[0][1] == want_init_y[0]:
+		return "los trozos no avanzaron en el mismo tick de rotura (#2161-#2165)"
 	if snap1 != want_snap1:
-		return "tick 1 (#2165) difiere del esperado:\nobt=%s\nesp=%s" % [str(snap1[0]), str(want_snap1[0])]
+		return "tick 2 (#2165) difiere del esperado:\nobt=%s\nesp=%s" % [str(snap1[0]), str(want_snap1[0])]
 
 	# (c) Umbral exacto de #2166: y == borde inferior + 50 sigue activo; + 51 ya no.
 	var lv_lim := _make_level()

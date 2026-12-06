@@ -3,10 +3,12 @@ extends LevelObject
 ## Rocas rompibles por Knuckles (Knux Rocks de Final Fall, bloque A15).
 ##
 ## Eventos del original (frame 9 G222 #2160-#2166; frame 10 G218 #2087-#2093):
-## - Calificadores [14, 33]: sólidas por todos lados mientras Flag 0 está OFF.
-## - #2160 / #2087: con Player_MovementValues A == 2 (Knuckles) y Run Once,
-##   pone Flag 0 ON en Knux Rocks (apaga la solidez para que sus sensores
-##   puedan entrar en contacto). Para Sonic/Tails (A != 2) sigue sólida.
+## - Calificador 14: sólido por todos lados mientras Flag 0 está OFF
+##   (Calificador 33 corresponde a superficies escalables por Knuckles, G90).
+## - #2160 / #2087: con Player_MovementValues A == 2 (Knuckles) y Special
+##   code=-7 («Only one action when event loops»), pone Flag 0 ON en Knux Rocks
+##   (apaga la solidez para que sus sensores puedan entrar en contacto). Para
+##   Sonic/Tails (A != 2) sigue sólida.
 ##   En el port la comprobación es por jugador (regla 6c): los jugadores con
 ##   A != 2 chocan contra SolidObject y los jugadores con A == 2 la rompen.
 ## - #2161 / #2162: Knuckles tocando con Player_SensorLeftBig o RightBig
@@ -112,27 +114,26 @@ func mark_obj_gone(camera_x: int) -> void:
 
 
 func step(level: Node) -> void:
+	if loaded and active and not broken:
+		var d1 := width_pixels + C.KNUX_ROCK_SOLID_EXTRA_W
+		var d2 := C.KNUX_ROCK_Y_RADIUS
+		var d3 := C.KNUX_ROCK_Y_RADIUS + C.KNUX_ROCK_SOLID_EXTRA_D3
+		for p: Player in level.players:
+			if is_knuckles(p):
+				if p.dead or p.gone:
+					continue
+				var contact := _knuckles_contact(p)
+				if contact != 0:
+					_break_rock(p, contact == 2, level)
+					break
+			else:
+				SolidObject.solid_always(self, p, d1, d2, d3)
+
+	# #2165-#2166 corren después de #2161-#2164 en el mismo tick.
 	if not chunks.is_empty():
 		for ch: Chunk in chunks:
 			ch.step(level)
 		chunks = chunks.filter(func(ch: Chunk) -> bool: return ch.active)
-
-	if not loaded or not active or broken:
-		return
-
-	var d1 := width_pixels + C.KNUX_ROCK_SOLID_EXTRA_W
-	var d2 := C.KNUX_ROCK_Y_RADIUS
-	var d3 := C.KNUX_ROCK_Y_RADIUS + C.KNUX_ROCK_SOLID_EXTRA_D3
-	for p: Player in level.players:
-		if is_knuckles(p):
-			if p.dead or p.gone:
-				continue
-			var contact := _knuckles_contact(p)
-			if contact != 0:
-				_break_rock(p, contact == 2, level)
-				return
-		else:
-			SolidObject.solid_always(self, p, d1, d2, d3)
 
 
 ## 0 = sin contacto, 1 = sensor lateral izquierdo/derecho (#2161/#2162),
