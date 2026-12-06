@@ -306,9 +306,9 @@ func test_parpadeo_herido_visible() -> Variant:
 
 
 # d) Solo dibujo: el replay de test_instances_and_replay da la misma traza
-# (posición, velocidades y estado) con el animador y sin él, y el cálculo del
-# equilibrio no cambia nada (se compara también con el cálculo desactivado:
-# balance se pone a 0 tras cada tick y la traza sigue igual).
+# (posición, velocidades y estado) con el animador y sin él. Además se fija su
+# estado final como constante, medido en la rama antes de A12b punto 5 (la
+# física coincide con main: A12 solo añade estado de dibujo).
 func _trace(with_animator: bool) -> PackedInt64Array:
 	var script: ReplayInput = REPLAY_TEST.new()._script()
 	var p := H.make_player(H.flat_floor_map(), script)
@@ -334,6 +334,69 @@ func test_solo_dibujo_replay() -> Variant:
 		return "traza incompleta"
 	if without != with_a:
 		return "el animador cambió la física"
+	# Últimos 10 valores de la traza: x_sub, y_sub, gsp, xsp, ysp, facing_left,
+	# grounded, rolling, jumping, ground_angle.
+	var final := Array(without.slice(without.size() - 10))
+	var want := [73469, 27400, -512, 204, 1360, 0, 0, 1, 1, 0]
+	if final != want:
+		return "estado final: %s; esperado %s" % [str(final), str(want)]
+	return true
+
+
+# Replay con Level: resorte, borde de equilibrio e invulnerabilidad. Suelo en
+# las columnas 0..24 (borde derecho en x = 400); resorte Up en (128, 792);
+# el jugador cae sobre él (tick ~15), vuela, aterriza, corre a la derecha 40
+# ticks y frena junto al borde (x = 403, balance 1). invulnerable_time = 330.
+# Devuelve la traza y los contadores [ticks con balance, spring_launched,
+# blink_time].
+func _level_trace(with_animator: bool) -> Array:
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 25, 14, full)
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(m)
+	lv.set_objects([], [], [Spring.create(1, "Spring", 128, 792, "yellow", "up")])
+	var src := ReplayInput.new()
+	src.add(InputState.make(), 140)
+	src.add(InputState.make(false, true), 40)
+	src.add(InputState.make(), 120)
+	var p := lv.add_player(src, 128, 740)
+	p.grounded = false
+	p.invulnerable_time = 330
+	var a: PlayerAnimator = p.get_node("Animator")
+	if not with_animator:
+		p.remove_child(a)
+		a.free()
+		a = null
+	var out := PackedInt64Array()
+	var cover := [0, 0, 0]
+	for i in 300:
+		lv.tick()
+		if a != null:
+			a.tick()
+		out.append_array([p.x_sub, p.y_sub, p.gsp, p.xsp, p.ysp, int(p.facing_left), int(p.grounded), int(p.rolling), int(p.jumping), p.ground_angle])
+		cover[0] += int(p.balance != 0)
+		cover[1] += int(p.spring_launched)
+		cover[2] += int(p.blink_time != 0)
+	lv.free()
+	return [out, cover]
+
+
+func test_solo_dibujo_replay_borde_resorte_parpadeo() -> Variant:
+	var without := _level_trace(false)
+	var with_a := _level_trace(true)
+	if without[0] != with_a[0]:
+		return "el animador cambió la física"
+	var cover: Array = without[1]
+	for c in cover:
+		if c == 0:
+			return "el replay no ejercitó balance/spring_launched/blink_time: %s" % str(cover)
+	var trace: PackedInt64Array = without[0]
+	var final := Array(trace.slice(trace.size() - 10))
+	var want := [103375, 199888, 0, 0, 0, 0, 1, 0, 0, 0]
+	if final != want:
+		return "estado final: %s; esperado %s" % [str(final), str(want)]
 	return true
 
 
