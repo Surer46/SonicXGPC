@@ -11,7 +11,10 @@ extends LevelObject
 ## - #1731: si el jugador no está muerto (M != 9):
 ##     MovingBlock1: Y = A + Cos(C) * 27 (phase_sign = +1)
 ##     MovingBlock 2: Y = A - Cos(C) * 27 (phase_sign = -1)
-## - #1732-#1735: aplastamiento (lo cubre SolidObject_Squash en SolidObject).
+## - #1732/#1734: aplastamiento contra el techo estando encima del bloque
+##   (sondeo de techo con TileSensor tras SolidObject.solid_always).
+## - #1733/#1735: aplastamiento contra el suelo debajo del bloque
+##   (lo cubre SolidObject_Squash en SolidObject).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -45,11 +48,23 @@ func reset_spawn() -> void:
 	active = true
 
 
+func mark_obj_gone(camera_x: int) -> void:
+	var out := out_of_range(spawn_x, camera_x)
+	if loaded and out:
+		loaded = false
+		_standing.clear()
+		_pushing.clear()
+	elif not loaded and not out:
+		loaded = true
+
+
 func step(level: Node) -> void:
-	if not loaded or not active:
+	if not active:
 		return
 
 	# #1728, #1729, #1730: pausa y avance de ángulo en orden exacto del original.
+	# El ciclo corre siempre (cargado o no) como en Fusion para mantener en fase
+	# opuesta a bloques separados por tramos de mark_obj_gone.
 	if pause_timer < C.MOVING_BLOCK_PAUSE_TICKS:
 		pause_timer += 1
 	if pause_timer == C.MOVING_BLOCK_PAUSE_TICKS:
@@ -67,6 +82,9 @@ func step(level: Node) -> void:
 			break
 	if any_alive:
 		y = spawn_y + phase_sign * int(C.MOVING_BLOCK_COS_27[angle_deg])
+
+	if not loaded:
+		return
 
 	var d1 := width_pixels + C.PLATFORM_SOLID_EXTRA_W
 	var d2 := C.MOVING_BLOCK_Y_RADIUS

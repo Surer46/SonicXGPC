@@ -331,3 +331,48 @@ func test_moving_block_aplastamiento_techo_y_suelo() -> Variant:
 	if dead_tick_floor == -1:
 		return "aplastamiento suelo id=330 no mató al jugador"
 	return true
+
+
+## h) MovingBlock mantiene el mismo angle_deg y fase opuesta aunque bloques
+## separados >128 px entren en cámara en ticks distintos (#1728-#1731).
+func test_moving_block_sincronizado_fuera_de_camara() -> Variant:
+	# Mapa de prueba: dos bloques separados 256 px (distintos tramos de mark_obj_gone).
+	var mb1 := MovingBlock.create(40, "MovingBlock1", 800, 500, 1)
+	var mb2 := MovingBlock.create(41, "MovingBlock 2", 1056, 500, -1)
+	var lv := _lv([mb1, mb2])
+	var p := _player_on(lv, 100, 780)
+	lv.tick()
+	# Acerca la cámara para cargar solo mb1 durante 100 ticks y luego ambos.
+	p.set_pixel_position(450, 780)
+	lv.camera.reset_to_target()
+	_ticks(lv, 100)
+	var mid_ok := mb1.loaded and not mb2.loaded and mb1.angle_deg == mb2.angle_deg and mb1.pause_timer == mb2.pause_timer
+	p.set_pixel_position(900, 780)
+	lv.camera.reset_to_target()
+	_ticks(lv, 60)
+	var end_ok := mb1.loaded and mb2.loaded and mb1.angle_deg == mb2.angle_deg and (mb1.y - 500) == -(mb2.y - 500)
+	lv.free()
+	if not mid_ok or not end_ok:
+		return "desincronización en mapa de prueba: mid=%s end=%s" % [str(mid_ok), str(end_ok)]
+
+	# Acto 1 real (CHECK3_DESYNC): ids 329, 330 y 331 mantienen idéntico angle_deg.
+	var lv1 := _load_ff1()
+	var mb329 := _find_platform(lv1, 329) as MovingBlock
+	var mb330 := _find_platform(lv1, 330) as MovingBlock
+	var mb331 := _find_platform(lv1, 331) as MovingBlock
+	var p1 := lv1.add_player(ReplayInput.new(), 5800, 2400)
+	p1.grounded = true
+	lv1.tick()
+	p1.set_pixel_position(6450, 2400)
+	lv1.camera.reset_to_target()
+	_ticks(lv1, 120)
+	p1.set_pixel_position(6850, 2400)
+	lv1.camera.reset_to_target()
+	_ticks(lv1, 60)
+	var angles := [mb329.angle_deg, mb330.angle_deg, mb331.angle_deg]
+	var loaded_all := mb329.loaded and mb330.loaded and mb331.loaded
+	var opp_phase := (mb329.y - mb329.spawn_y) == -(mb330.y - mb330.spawn_y) and mb329.y == mb331.y
+	lv1.free()
+	if not loaded_all or angles[0] != angles[1] or angles[1] != angles[2] or not opp_phase:
+		return "desincronización Act 1 ids 329/330/331: angles=%s loaded=%s opp=%s" % [str(angles), str(loaded_all), str(opp_phase)]
+	return true
