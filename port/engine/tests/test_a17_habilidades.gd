@@ -264,17 +264,49 @@ func test_pared_ventana_del_contador() -> Variant:
 	return true if got2 == [false, -0x300] else "tick 4: %s; esperado [false, -768]" % str(got2)
 
 
-# Se agota el contador: 29 ticks pegado sin gravedad (el contador pasa 30 -> 1) y al
-# 30.º tick pegado cae con gravedad normal.
+# #712: pegado resbala 1 px por tick (10 ticks tras el de pegarse = 10 px).
+func test_pared_resbala_1px_por_tick() -> Variant:
+	var p := _wall_player(_held(1))
+	p.step()
+	p.input_source = ReplayInput.new()
+	for i in 10:
+		p.step()
+	var got := [p.wall_stuck, p.walljump_counter, p.y_sub, p.ysp]
+	p.free()
+	var want := [true, 20, (100 << 8) + (10 << 8), 0]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
+# Si al resbalar llega al suelo, se suelta y aterriza. Desde y = 140 (pies en
+# 154, suelo en 160): 5 px libres, al 6.º entra 1 px; queda de pie en y = 140.
+func test_pared_resbala_hasta_el_suelo() -> Variant:
+	var p := _wall_player(_held(1))
+	p.y_sub = 140 << 8
+	p.step()
+	p.input_source = ReplayInput.new()
+	for i in 5:
+		p.step()
+	var mid := [p.wall_stuck, p.grounded, p.y_sub]
+	p.step()
+	var got := [p.wall_stuck, p.grounded, p.jumping, p.rolling, p.y_sub, p.gsp, p.ysp]
+	p.free()
+	if mid != [true, false, 145 << 8]:
+		return "5 ticks: %s; esperado [true, false, 37120]" % str(mid)
+	var want := [false, true, false, false, 140 << 8, 0, 0]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
+# Se agota el contador: 29 ticks pegado sin gravedad (el contador pasa 30 -> 1,
+# resbalando 29 px) y al 30.º tick pegado cae con gravedad normal.
 func test_pared_cae_al_agotarse() -> Variant:
 	var r := ReplayInput.new().add(_is(false, false, false, false, false, true), 1)
 	var p := _wall_player(r)
 	for i in 30:
 		p.step()
 	var got := [p.wall_stuck, p.walljump_counter, p.y_sub, p.ysp]
-	if got != [true, 1, 100 << 8, 0]:
+	if got != [true, 1, 129 << 8, 0]:
 		p.free()
-		return "tick 30: %s; esperado [true, 1, 25600, 0]" % str(got)
+		return "tick 30: %s; esperado [true, 1, 33024, 0]" % str(got)
 	p.step()
 	var got2 := [p.wall_stuck, p.walljump_counter, p.ysp]
 	p.free()

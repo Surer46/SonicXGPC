@@ -737,11 +737,12 @@ func _try_wall_stick(input: InputState) -> bool:
 	return true
 
 
-## #707-#714, un tick pegado. Devuelve true si sigue pegado (el tick termina sin
-## gravedad ni movimiento); false si saltó o se soltó (el resto del tick es el
-## aire normal). Orden del original: B = G = 0; Q según el lado (#708/#709);
-## salto con el contador en 1..28 (#710 derecha, #711 izquierda); contador - 1
-## (#712); contador 0 -> cae (#713); sin pared en ningún lado -> cae (#714).
+## #707-#714, un tick pegado. Devuelve true si el tick termina aquí (sigue pegado
+## sin gravedad, o resbaló hasta el suelo y aterrizó); false si saltó o se soltó
+## en el aire (el resto del tick es el aire normal). Orden del original:
+## B = G = 0; Q según el lado (#708/#709); salto con el contador en 1..28 (#710
+## derecha, #711 izquierda); contador - 1 y resbala 1 px (#712); contador 0 ->
+## cae (#713); sin pared en ningún lado -> cae (#714).
 func _wall_stuck_step(input: InputState) -> bool:
 	xsp = 0
 	ysp = 0
@@ -760,6 +761,12 @@ func _wall_stuck_step(input: InputState) -> bool:
 		return false
 	if c > 0:
 		walljump_counter -= 1
+		y_sub += C.WALLJUMP_SLIDE_SPEED
+		var f := _check_floor()
+		if f.x < 0:
+			_release_wall()
+			_land(f.x, f.z)
+			return true
 	if walljump_counter == 0 or (not left and not right):
 		_release_wall()
 		return false

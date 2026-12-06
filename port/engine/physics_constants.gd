@@ -945,6 +945,8 @@ const WALLJUMP_LEAP_MAX_COUNTER := 28
 ## G85 #710/#711: B = ±3 (alejándose de la pared) y G = -5 px/frame.
 const WALLJUMP_LEAP_XSP := 0x0300
 const WALLJUMP_LEAP_YSP := -0x0500
+## G85 #712 (code 33 resta -1 a la posición Y): pegado, resbala 1 px por tick.
+const WALLJUMP_SLIDE_SPEED := 0x0100
 ## ESTIMADO: alcance extra del sensor de pared grande (SensorLeftBig/RightBig,
 ## Z == 1) sobre el sensor normal; mismo margen que KNUX_ROCK_SENSOR_MARGIN.
 const WALLJUMP_SENSOR_MARGIN := 2
