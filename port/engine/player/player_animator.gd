@@ -225,19 +225,30 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_SPINDASH
 	if p.rolling:
 		return ANIM_ROLL
-	if p.pushing:
-		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	if p.gsp != 0:
 		var input := p.last_input
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
 		if against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
 		return _anim_by_speed(p)
+	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
+	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
+	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
+	if p.pushing and _pressing_forward(p):
+		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	if p.ducking:
 		return ANIM_DUCK
 	if p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## El jugador pulsa hacia donde mira (y no hacia el otro lado).
+static func _pressing_forward(p: Player) -> bool:
+	var input := p.last_input
+	if p.facing_left:
+		return input.left and not input.right
+	return input.right and not input.left
 
 
 ## Int(B) del original: |gsp| en píxeles por tick (entero).

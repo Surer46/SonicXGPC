@@ -98,10 +98,11 @@ func test_anim_for_mirar_arriba_empujar_frenar() -> Variant:
 	var r := []
 	p.last_input = InputState.make(false, false, true, false)
 	r.append(PlayerAnimator.anim_for(p))           # arriba: 11
-	p.last_input = InputState.new()
 	p.pushing = true
+	p.last_input = InputState.make(false, true)
 	r.append(PlayerAnimator.anim_for(p))           # empuja a la derecha: 23
 	p.facing_left = true
+	p.last_input = InputState.make(true, false)
 	r.append(PlayerAnimator.anim_for(p))           # empuja a la izquierda: 24
 	p.pushing = false
 	p.facing_left = false
@@ -113,6 +114,33 @@ func test_anim_for_mirar_arriba_empujar_frenar() -> Variant:
 	r.append(PlayerAnimator.anim_for(p, 1))        # sin frenar antes: 1
 	p.free()
 	if r != [11, 23, 24, 16, 16, 1]:
+		return "anims: %s" % str(r)
+	return true
+
+
+# Auditoría A10, hallazgo 1: Player.pushing puede quedar en true tras tocar
+# la pared; empujar exige quieto (Y==0) y pulsar hacia donde mira.
+func test_empujar_solo_quieto_y_pulsando() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var r := []
+	p.pushing = true
+	p.gsp = 3 * 256
+	p.last_input = InputState.make(false, true)
+	r.append(PlayerAnimator.anim_for(p))           # gsp 3 px: caminar 1
+	p.gsp = 6 * 256
+	r.append(PlayerAnimator.anim_for(p))           # gsp 6 px: correr 2
+	p.gsp = -3 * 256
+	p.last_input = InputState.make(true, false)
+	r.append(PlayerAnimator.anim_for(p))           # se aleja: caminar 1
+	p.gsp = 0
+	p.last_input = InputState.new()
+	r.append(PlayerAnimator.anim_for(p))           # sin pulsar: espera 0
+	p.last_input = InputState.make(true, false)
+	r.append(PlayerAnimator.anim_for(p))           # mira a la derecha, pulsa izquierda: 0
+	p.last_input = InputState.make(false, true)
+	r.append(PlayerAnimator.anim_for(p))           # pulsa hacia la pared: 23
+	p.free()
+	if r != [1, 2, 1, 0, 0, 23]:
 		return "anims: %s" % str(r)
 	return true
 
@@ -225,6 +253,7 @@ func test_direccion() -> Variant:
 	var walk := [a.anim, a.drawn_direction()]
 	p.gsp = 0
 	p.pushing = true
+	p.last_input = InputState.make(true, false)
 	a.tick()
 	var push := [a.anim, a.drawn_direction()]
 	var tex_ok := a.sprite.texture == a.current_direction().textures[0]
