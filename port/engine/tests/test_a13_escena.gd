@@ -139,32 +139,78 @@ func test_orden_de_dibujo() -> Variant:
 	return true
 
 
-# e) Escena en headless: nivel cargado, jugador con HumanInput, cámara con target;
-# 120 ticks dan la misma posición que un Level igual sin decorado.
-func test_escena_carga_y_no_cambia_la_fisica() -> Variant:
-	var sc: Node2D = SCENE.instantiate()
-	if not sc.setup(SCREEN):
-		sc.free()
-		return "setup falló"
-	var r := [sc.level.loaded, sc.player != null, sc.player.input_source is HumanInput,
-		sc.level.camera.target == sc.player, sc.level.players.size()]
-	for i in 120:
-		sc.level.tick()
-	var pos := Vector2i(sc.player.pixel_x(), sc.player.pixel_y())
+static func _make_replay() -> ReplayInput:
+	var rp := ReplayInput.new()
+	rp.add(InputState.make(false, true), 40)
+	rp.add(InputState.make(false, true, false, false, true, true), 1)
+	rp.add(InputState.make(false, true, false, false, false, true), 20)
+	rp.add(InputState.make(false, true), 59)
+	return rp
 
+
+static func _tick_until_landed(lv: Level, p: Player, max_ticks := 400) -> bool:
+	var fell := false
+	for i in max_ticks:
+		lv.tick()
+		if not p.grounded:
+			fell = true
+		elif fell:
+			return true
+	return false
+
+
+# e) Escena en árbol (_ready()): nivel cargado, jugador con HumanInput por defecto,
+# cámara con target; tras aterrizar, 120 ticks con ReplayInput (derecha + salto)
+# cambian X y dan posición y cámara idénticas con y sin decorado.
+func test_escena_carga_y_no_cambia_la_fisica() -> Variant:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return "sin SceneTree activo"
+	var sc: Node2D = SCENE.instantiate()
+	tree.root.add_child(sc)
+	if not sc.is_node_ready():
+		sc._ready()
+	var r := [sc.get_parent() == tree.root, sc.level != null and sc.level.loaded, sc.player != null,
+		sc.player != null and sc.player.input_source is HumanInput,
+		sc.level != null and sc.level.camera.target == sc.player,
+		sc.level.players.size() if sc.level != null else 0]
+	if r != [true, true, true, true, true, 1]:
+		tree.root.remove_child(sc)
+		sc.free()
+		return "estado tras _ready: %s" % str(r)
+
+	sc.level.screen_size_override = SCREEN
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = SCREEN
 	lv.load_level(sc.COLLISION, sc.WATER, sc.FRAME, Level.FINAL_FALL_1_START, sc.LAYOUT)
 	var p := lv.add_start_player(HumanInput.new())
+
+	var landed_sc := _tick_until_landed(sc.level, sc.player)
+	var landed_lv := _tick_until_landed(lv, p)
+	if not landed_sc or not landed_lv:
+		tree.root.remove_child(sc)
+		sc.free()
+		lv.free()
+		return "no aterrizó: con decorado=%s, sin decorado=%s" % [str(landed_sc), str(landed_lv)]
+
+	var start_x: int = sc.player.pixel_x()
+	sc.player.input_source = _make_replay()
+	p.input_source = _make_replay()
+	var jumped := false
 	for i in 120:
+		sc.level.tick()
 		lv.tick()
+		if not sc.player.grounded:
+			jumped = true
+	var pos := Vector2i(sc.player.pixel_x(), sc.player.pixel_y())
 	var pos2 := Vector2i(p.pixel_x(), p.pixel_y())
 	var cam := Vector2i(sc.level.camera.cam_x, sc.level.camera.cam_y)
 	var cam2 := Vector2i(lv.camera.cam_x, lv.camera.cam_y)
+	tree.root.remove_child(sc)
 	sc.free()
 	lv.free()
-	if r != [true, true, true, true, 1]:
-		return "estado: %s" % str(r)
+	if pos.x == start_x or not jumped:
+		return "sin movimiento/salto real: x %d -> %d, jumped=%s" % [start_x, pos.x, str(jumped)]
 	if pos != pos2 or cam != cam2:
 		return "con decorado %s/%s, sin decorado %s/%s" % [str(pos), str(cam), str(pos2), str(cam2)]
 	return true
