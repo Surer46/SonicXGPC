@@ -376,3 +376,34 @@ func test_moving_block_sincronizado_fuera_de_camara() -> Variant:
 	if not loaded_all or angles[0] != angles[1] or angles[1] != angles[2] or not opp_phase:
 		return "desincronización Act 1 ids 329/330/331: angles=%s loaded=%s opp=%s" % [str(angles), str(loaded_all), str(opp_phase)]
 	return true
+
+
+## i) Al desplomarse CrumblingBlock, un jugador que solo empujaba su costado
+## desde el suelo mantiene grounded == true y pierde pushing (CHECK4_CRUMBLE_PUSH).
+func test_crumbling_block_empujando_mantiene_grounded() -> Variant:
+	var cb := CrumblingBlock.create(42, "Active 74", 400, 760)
+	var lv := _lv([cb])
+	var inp1 := ReplayInput.new().add(InputState.make(false, true), 80)
+	var p1 := lv.add_player(inp1, 355, 781)
+	p1.grounded = true
+	var d3 := C.CRUMBLING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var p2 := _player_on(lv, 400, 760 - d3 - C.SONIC_HEIGHT_RADIUS)
+	p2.grounded = false
+	p2.ysp = 0x100
+	var p1_was_pushing := false
+	var p1_grounded_after := false
+	var p1_pushing_after := true
+	for i in 65:
+		lv.tick()
+		if cb.is_pushing(p1):
+			p1_was_pushing = true
+		if not cb.solid:
+			p1_grounded_after = p1.grounded
+			p1_pushing_after = p1.pushing
+			break
+	var cb_solid := cb.solid
+	lv.free()
+	if not p1_was_pushing or cb_solid or not p1_grounded_after or p1_pushing_after:
+		return "crumble push: was_push=%s solid=%s grounded=%s pushing=%s" % [
+			str(p1_was_pushing), str(cb_solid), str(p1_grounded_after), str(p1_pushing_after)]
+	return true

@@ -78,11 +78,11 @@ func step(level: Node) -> void:
 
 func _release_all(level: Node) -> void:
 	for p: Player in level.players:
-		if is_standing(p) or is_pushing(p):
+		if is_standing(p) and p.standing_on == self:
 			p.on_object = false
-			if p.standing_on == self:
-				p.standing_on = null
-			p.pushing = false
+			p.standing_on = null
 			p.grounded = false
+		if is_pushing(p):
+			p.pushing = false
 	_standing.clear()
 	_pushing.clear()

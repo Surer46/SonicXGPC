@@ -387,12 +387,12 @@ func _respawn(p: Player) -> void:
 	_apply_bounds(p)
 	for pf: LevelObject in platforms:
 		for q in players:
-			if pf.is_standing(q) or pf.is_pushing(q):
+			if pf.is_standing(q) and q.standing_on == pf:
 				q.on_object = false
-				if q.standing_on == pf:
-					q.standing_on = null
-				q.pushing = false
+				q.standing_on = null
 				q.grounded = false
+			if pf.is_pushing(q):
+				q.pushing = false
 		pf.reset_spawn()
 		pf.loaded = true
 	if camera.target == p:
