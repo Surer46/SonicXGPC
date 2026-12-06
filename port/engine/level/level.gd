@@ -20,8 +20,9 @@ extends Node2D
 ##      MarkObjGone (cámara del nivel, la del tick anterior), y los anillos
 ##      perdidos (Obj37) con ChangeRingFrame al final.
 ##      A9: tras los monitores, los badniks (cada uno con MarkObjGone), sus
-##      proyectiles y los Lamp Posts; TouchResponse (2a2) también recorre
-##      badniks y proyectiles.
+##      proyectiles, el reloj del acto (_step_act_times, G202 #1860; corre
+##      también sin layout) y luego los Lamp Posts (G210 #1926/#1927);
+##      TouchResponse (2a2) también recorre badniks y proyectiles.
 ##   4. sync_position() de cada jugador (los objetos pueden moverlo)
 ##   4b. (A7) reaparición de los jugadores con Obj01_Gone terminado
 ##   5. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
@@ -201,6 +202,8 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
+		p.act_time = 0
+		p.time_over = false
 
 
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
@@ -268,6 +271,11 @@ func tick() -> void:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x)
 		_step_projectiles()
+	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
+	# cp.time guarde el act_time ya incrementado de este mismo tick; también
+	# corre cuando not has_layout.
+	_step_act_times()
+	if has_layout:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
 		_step_pending_scores()
@@ -343,6 +351,21 @@ func _step_pending_scores() -> void:
 	pending_scores = keep
 
 
+## Avanza el reloj del acto de cada jugador vivo (1 tick a 60 Hz, A9e).
+## Omite muertos, idos y ahogándose (en el original #1812 pone R = 2 y N = 1,
+## #842 pone M = 9 y #1860 exige M != 9). Al llegar a TIME_OVER_TICKS (#1864)
+## mata al jugador por la vía normal y marca time_over para que _respawn
+## reinicie su reloj a 0.
+func _step_act_times() -> void:
+	for p in players:
+		if p.dead or p.gone or p.drowning:
+			continue
+		p.act_time += 1
+		if p.act_time >= C.TIME_OVER_TICKS:
+			p.time_over = true
+			PlayerHealth.kill(p)
+
+
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:
@@ -350,7 +373,10 @@ func _respawn(p: Player) -> void:
 	var cp: LampPost.Checkpoint = checkpoints.get(p.get_instance_id())
 	if cp != null:
 		pos = Vector2i(cp.x, cp.y)
+	var was_time_over := p.time_over
 	PlayerHealth.respawn(p, pos.x, pos.y)
+	p.act_time = 0 if (was_time_over or cp == null) else cp.time
+	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	_apply_bounds(p)
 	if camera.target == p:
@@ -378,6 +404,9 @@ func _clear_objects() -> void:
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
+	for p in players:
+		p.act_time = 0
+		p.time_over = false
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []

@@ -100,6 +100,12 @@ var rings := 0
 ## Badnik.touch suma la cadena; se reinicia al tocar el suelo.
 var score := 0
 var chain_bonus := 0
+## Reloj del acto por jugador en ticks a 60 Hz (A9e, General Time 2 en #1860).
+## Sube 1 por tick en Level.tick() mientras el jugador no está muerto.
+var act_time := 0
+## Marcado al morir por Time Over (act_time >= TIME_OVER_TICKS): _respawn
+## reinicia act_time a 0 en lugar de restaurar el tiempo del checkpoint.
+var time_over := false
 ## De pie sobre un objeto (bit 3 de status, on_object). Lo ponen y lo quitan
 ## los objetos (SolidObject.ride / _release y los resortes al disparar).
 var on_object := false
@@ -557,7 +563,9 @@ func _move_left() -> void:
 		if gsp < 0:
 			gsp = -C.DECEL_QUIRK_SPEED
 		return
-	facing_left = true
+	if not facing_left:
+		facing_left = true
+		pushing = false
 	var g := gsp - _accel()
 	if g <= -_top_speed():
 		# Por encima de la velocidad máxima se conserva (no se acelera más).
@@ -575,7 +583,9 @@ func _move_right() -> void:
 		if gsp >= 0:
 			gsp = C.DECEL_QUIRK_SPEED
 		return
-	facing_left = false
+	if facing_left:
+		facing_left = false
+		pushing = false
 	var g := gsp + _accel()
 	if g >= _top_speed():
 		g -= _accel()

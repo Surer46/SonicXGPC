@@ -725,3 +725,11 @@ const LAMP_POST_RESPAWN_RISE := 16
 const LAMP_POST_STAR_RINGS := 25
 const LAMP_POST_STAR_MIN_TICKS := 180
 const LAMP_POST_STAR_RISE := 77
+
+# --- Reloj del acto y Time Over (A9e, Final Fall 1 #1860-#1864) ---------------
+
+## Frame 9 #1860-#1864: General Time 2 sube 1 por tick a 60 Hz; en #1861
+## Score_minutes = General Time 2 / 3600 y Score_Seconds = (General Time 2 / 60) mod 60.
+## #1864 mata al jugador (Player_MovementValues.R = 2, #841) al llegar a 9:59
+## (9 * 3600 + 59 * 60 = 35940 ticks).
+const TIME_OVER_TICKS := 35940

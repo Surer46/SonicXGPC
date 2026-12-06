@@ -146,6 +146,7 @@ static func respawn(p: Player, x: int, y: int) -> void:
 	p.hurt = false
 	p.drowning = false
 	p.fell_out = false
+	p.time_over = false
 	p.restart_countdown = 0
 	p.rings = 0
 	p.shield = SHIELD_NONE

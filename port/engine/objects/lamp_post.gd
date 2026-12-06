@@ -15,9 +15,9 @@ extends LevelObject
 ## Port:
 ##   - Caja de contacto de Obj79 de S2 (|dx| < 8, -$40 <= dy < $28).
 ##   - Checkpoint por jugador (regla 6c): Level.checkpoints[jugador] con x, y
-##     (pie - 16), tiempo (Level.tick_count) y anillos (guardados para la
+##     (pie - 16), tiempo (Player.act_time) y anillos (guardados para la
 ##     etapa especial; PlayerHealth.respawn los pone a 0). Level._respawn
-##     usa la posición guardada.
+##     usa la posición y el tiempo guardados (o 0 tras Time Over).
 ##   - Cada jugador lo enciende una vez; tocar otro poste guarda ese (como el
 ##     original, sin el orden de postes de S2).
 ##   - La estrella del bonus es solo la señal bonus_star: el bonus no se porta.
@@ -86,8 +86,7 @@ func activate(p: Player, level: Node) -> void:
 	cp.lamp_id = id
 	cp.x = x
 	cp.y = foot_y() - C.LAMP_POST_RESPAWN_RISE
-	# Se guarda sin usar en _respawn: restauración de reloj pendiente de decisión de Zuy.
-	cp.time = level.tick_count
+	cp.time = p.act_time
 	cp.rings = p.rings
 	level.checkpoints[p.get_instance_id()] = cp
 	activated.emit(self, p)

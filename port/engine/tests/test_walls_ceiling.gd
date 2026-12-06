@@ -152,3 +152,44 @@ func test_techo_demasiado_cerca_no_salta() -> Variant:
 	if r != [false, -1664]:
 		return "h=3: %s, esperado [false, -1664] (salta)" % str(r)
 	return true
+
+
+func test_pushing_se_limpia_al_girar() -> Variant:
+	# Sonic_MoveLeft / Sonic_MoveRight (S2): al cambiar facing_left se limpia pushing.
+	# 1) Pared a la derecha: 4 frames derecha dejan pushing = true; pulsar izquierda
+	#    en el frame 5 gira a facing_left = true y limpia pushing = false.
+	var src_r := ReplayInput.new()
+	src_r.add(InputState.make(false, true), 4)
+	src_r.add(InputState.make(true, false), 1)
+	var pr := H.make_player(_wall_map(20), src_r)
+	pr.set_pixel_position(290, 140)
+	pr.gsp = 1536
+	for _i in 4:
+		pr.step()
+	var against_r := [pr.facing_left, pr.pushing]
+	pr.step()
+	var turned_l := [pr.facing_left, pr.pushing]
+	pr.free()
+	if against_r != [false, true]:
+		return "contra pared derecha: %s" % str(against_r)
+	if turned_l != [true, false]:
+		return "al girar a izquierda: %s" % str(turned_l)
+
+	# 2) Simétrico con pared a la izquierda: girar a derecha limpia pushing.
+	var src_l := ReplayInput.new()
+	src_l.add(InputState.make(true, false), 4)
+	src_l.add(InputState.make(false, true), 1)
+	var pl := H.make_player(_wall_map(2), src_l)
+	pl.set_pixel_position(80, 140)
+	pl.gsp = -1536
+	for _i in 4:
+		pl.step()
+	var against_l := [pl.facing_left, pl.pushing]
+	pl.step()
+	var turned_r := [pl.facing_left, pl.pushing]
+	pl.free()
+	if against_l != [true, true]:
+		return "contra pared izquierda: %s" % str(against_l)
+	if turned_r != [false, false]:
+		return "al girar a derecha: %s" % str(turned_r)
+	return true
