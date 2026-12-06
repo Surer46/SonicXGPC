@@ -176,7 +176,7 @@ func test_letrero_cae_y_termina_el_acto() -> Variant:
 		return "creación: %s" % str(r.slice(0, 2))
 	if r[2] < 0 or r[3] - r[2] != C.SIGNPOST_REST_TICKS or r[4] != 799 or r[6] != 61 or r[7] != 1:
 		return "aterrizaje: %s" % str(r.slice(2, 8))
-	if r[8] != ["twinkie star"] or r[9].is_empty():
+	if r[8] != ["twinkie star", "zoneend"] or r[9].is_empty():
 		return "sonido o destellos: %s %s" % [str(r[8]), str(r[9])]
 	if runs[0] != runs[1]:
 		return "no determinista: %s vs %s" % [str(runs[0]), str(runs[1])]
@@ -251,11 +251,11 @@ func test_capsula_boton_animales_y_fin() -> Variant:
 				finished_at = t
 			deaths.append(cap.animals_alive())
 		var first_free := deaths.find(9)
-		runs.append([before, lv.act_end.capsule_ready, cap.anim, sounds, door_ticks, cap.doors_destroyed,
+		runs.append([before, lv.act_end.capsule_ready, cap.anim, sounds.slice(0, 2), door_ticks, cap.doors_destroyed,
 			finished_at, cap.button_a, cap.animals_alive(), first_free, deaths.find(0)])
 		lv.free()
 	var r: Array = runs[0]
-	if r[0] != [0, false] or r[1] != 1 or r[2] != C.CAPSULE_OPEN_ANIM or r[3] != ["Sound_Destroy"]:
+	if r[0] != [0, false] or r[1] != 1 or r[2] != C.CAPSULE_OPEN_ANIM or r[3] != ["Sound_Destroy", "zoneend"]:
 		return "botón: %s" % str(r.slice(0, 4))
 	if r[4] != 2 or r[5] != true:
 		return "puertas: %s" % str(r.slice(4, 6))
@@ -266,6 +266,80 @@ func test_capsula_boton_animales_y_fin() -> Variant:
 		return "animales vivos %d, todos fuera en %d" % [r[8], r[10]]
 	if runs[0] != runs[1]:
 		return "no determinista: %s vs %s" % [str(runs[0]), str(runs[1])]
+	return true
+
+
+## G217 #2093-#2097: TimeBonus por el reloj del acto (ticks).
+func test_bono_de_tiempo_por_tramos() -> Variant:
+	var cases := [[0, 50000], [2400, 50000], [2401, 10000], [3600, 10000], [3601, 5000], [5400, 5000],
+		[5401, 1000], [7200, 1000], [7201, 500], [30000, 500]]
+	var got := []
+	for c: Array in cases:
+		var lv := _lv()
+		var p := _standing(lv, 600)
+		p.act_time = c[0]
+		lv.act_end.finished = 1
+		_hold(lv, p, 600, 1)
+		got.append([c[0], lv.act_end.time_bonus])
+		lv.free()
+	if got != cases:
+		return "tramos: %s" % str(got)
+	return true
+
+
+## G217 #2088-#2112: 37 anillos y 3000 ticks de reloj: RingBonus 3700, TimeBonus 10000; paneles
+## dentro en F 145 / 190 / 205 / 220; la transferencia (100 por tick, primero tiempo y luego anillos)
+## acaba en F == 436 (tiempo 301..400, anillos 400..436); G == 2 ese tick, Ring Flash con G == 120
+## (tick 554), fin con G == 150 (tick 584), una sola vez. El puntaje sube 13700 y el reloj se detiene.
+func test_cuenta_de_bonos() -> Variant:
+	var lv := _lv()
+	var a := lv.act_end
+	var p := _standing(lv, 600)
+	p.rings = 37
+	p.act_time = 3000
+	var sounds := []
+	var next_frames := []
+	var flashes := []
+	a.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	a.act_finished.connect(func(f: int) -> void: next_frames.append(f))
+	a.ring_flash_requested.connect(func(v: Vector2i) -> void: flashes.append(v))
+	var score0 := p.score
+	a.finished = 1
+	var seen := {}
+	var offsets_at := {}
+	for i in 700:
+		_hold(lv, p, 600, 1)
+		var f := a.tally_frames
+		if f == 1:
+			seen["start"] = [a.time_bonus, a.ring_bonus, a.total_bonus, a.panel_offsets.duplicate()]
+		if f == 229 or f == 230:
+			seen["t%d" % f] = a.time_bonus_shown
+		if f == 245 or f == 260:
+			seen["s%d" % f] = [a.ring_bonus_shown, a.total_bonus_shown]
+		if f == 221:
+			offsets_at["panels"] = a.panel_offsets.duplicate()
+		if a.final_frames == 2 and not seen.has("jingle"):
+			seen["jingle"] = [f, a.time_bonus, a.ring_bonus, a.total_bonus, p.score - score0]
+		if a.final_frames == C.BONUS_FLASH_G and not seen.has("flash"):
+			seen["flash"] = f
+		if next_frames.size() == 1 and not seen.has("end"):
+			seen["end"] = [f, a.final_frames, p.rings, a.global_i]
+	var r := [seen.get("start"), seen.get("t229"), seen.get("t230"), seen.get("s245"), seen.get("s260"),
+		offsets_at.get("panels"), seen.get("jingle"), seen.get("end"), next_frames, p.act_time,
+		p.score - score0, flashes.size()]
+	lv.free()
+	if r[0] != [10000, 3700, 0, [-300, 300, 300, 300, 300]]:
+		return "inicio: %s" % str(r[0])
+	if r[1] != false or r[2] != true or r[3] != [true, false] or r[4] != [true, true]:
+		return "contadores visibles: %s" % str(r.slice(1, 5))
+	if r[5] != [0, 0, 0, 0, 0]:
+		return "paneles: %s" % str(r[5])
+	if r[6] != [436, 0, 0, 13700, 13700]:
+		return "fin de la transferencia: %s" % str(r[6])
+	if r[7] != [584, 150, 0, 1] or r[8] != [6]:
+		return "fin: %s %s" % [str(r[7]), str(r[8])]
+	if r[9] != 3000 or r[10] != 13700 or r[11] != 1:
+		return "reloj, puntaje, destellos: %s" % str(r.slice(9, 12))
 	return true
 
 

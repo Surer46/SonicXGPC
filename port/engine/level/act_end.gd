@@ -20,6 +20,11 @@ const C = preload("res://engine/physics_constants.gd")
 ## Sample de Fusion que hay que reproducir ('boss', 'zoneend', 'Blip', 'Jingle', ...).
 signal sound_requested(sample_name: String)
 
+## G217 #2112: terminó la cuenta; el que lleva el juego carga el frame next_frame (6 en los eventos).
+## El port no cambia de escena.
+signal act_finished(next_frame: int)
+## G217 #2111: Ring Flash 2 en la esquina superior izquierda de la vista.
+signal ring_flash_requested(position: Vector2i)
 ## Gancho del jefe (#1961 / #1962 activan el grupo 214): el jugador está en la arena y no hay
 ## letrero. El bloque del jefe se conecta aquí.
 signal boss_fight_requested
@@ -54,6 +59,25 @@ var signpost: Signpost = null
 ## GlobalVal B: personaje del jugador (0 = Sonic). El port solo tiene a Sonic.
 var character := 0
 var _signpost_made := false
+
+## --- Cuenta de bonos (G217) ---
+## TimeBonus, RingBonus y TotalBonus (contadores de Fusion).
+var time_bonus := 0
+var ring_bonus := 0
+var total_bonus := 0
+## Desplazamiento x de los paneles Active 36..40 respecto a su sitio (#2087: -300 y +300).
+var panel_offsets := [-C.BONUS_PANEL_SLIDE, C.BONUS_PANEL_SLIDE, C.BONUS_PANEL_SLIDE,
+	C.BONUS_PANEL_SLIDE, C.BONUS_PANEL_SLIDE]
+## Los contadores visibles (#2102 - #2104).
+var time_bonus_shown := false
+var ring_bonus_shown := false
+var total_bonus_shown := false
+## Animación de "Act N" (Active 37 y Act): H - 1 (#2113 / #2114).
+var act_text_anim := 0
+## GlobalVal I = 1 al terminar (#2112): vuelta de la etapa especial; borra el checkpoint.
+var global_i := 0
+var _tally_started := false
+var _jingle_done := false
 
 ## --- Cápsula (G216) ---
 ## null si H == 1 (acto 1: contenido muerto, ver DECISIONES.md) o si el layout no la trae.
@@ -104,6 +128,78 @@ func step(level: Level) -> void:
 	_step_boss_camera(level)
 	_step_signpost(level)
 	_step_capsule(level)
+	_step_bonus_tally(level)
+
+
+## G217 #2086-#2116. Los contadores de anillos y puntaje son los del primer jugador (Fusion tiene
+## uno solo); GUI_Rings = 0 al final se aplica a todos. aspect == 1 (el ini 'stats' no existe en el
+## port; ver DECISIONES.md), así que no se usan las ventanas de G258.
+func _step_bonus_tally(level: Level) -> void:
+	act_text_anim = end_kind - 1
+	if finished != 1:
+		return
+	var p: Player = level.players[0] if not level.players.is_empty() else null
+	# #2088 (la detención del jugador la aplica Level / Player: control_locked).
+	tally_frames += 1
+	if not _tally_started:
+		_tally_started = true
+		# #2089 y #2093 - #2097 (una vez: "-7").
+		sound_requested.emit("zoneend")
+		ring_bonus = (p.rings if p != null else 0) * C.BONUS_RING_VALUE
+		var t := p.act_time if p != null else 0
+		time_bonus = C.BONUS_TIME_DEFAULT
+		for i in C.BONUS_TIME_LIMITS.size():
+			if t <= int(C.BONUS_TIME_LIMITS[i]):
+				time_bonus = int(C.BONUS_TIME_VALUES[i])
+				break
+	# #2098 - #2101: paneles que entran a 20 px por tick.
+	var f := tally_frames
+	if f > C.BONUS_PANEL_WINDOWS[0][0] and f < C.BONUS_PANEL_WINDOWS[0][1]:
+		panel_offsets[0] += C.BONUS_PANEL_STEP
+		panel_offsets[1] -= C.BONUS_PANEL_STEP
+	for i in range(1, C.BONUS_PANEL_WINDOWS.size()):
+		if f > C.BONUS_PANEL_WINDOWS[i][0] and f < C.BONUS_PANEL_WINDOWS[i][1]:
+			panel_offsets[i + 1] -= C.BONUS_PANEL_STEP
+	# #2102 - #2104.
+	if f == C.BONUS_SHOW_TIME_F:
+		time_bonus_shown = true
+	if f == C.BONUS_SHOW_RING_F:
+		ring_bonus_shown = true
+	if f == C.BONUS_SHOW_TOTAL_F:
+		total_bonus_shown = true
+	# #2105 - #2108: con F > 300, 100 por tick; primero TimeBonus y luego RingBonus.
+	var blink: bool = level.tick_count % C.ACT_END_BLIP_TICKS == 0
+	if f > C.BONUS_TALLY_START_F:
+		if time_bonus > 0 and blink:
+			sound_requested.emit("Blip")
+		if time_bonus > 0:
+			time_bonus -= C.BONUS_TALLY_STEP
+			total_bonus += C.BONUS_TALLY_STEP
+			if p != null:
+				p.score += C.BONUS_TALLY_STEP
+		if ring_bonus > 0 and time_bonus == 0 and blink:
+			sound_requested.emit("Blip")
+		if ring_bonus > 0 and time_bonus == 0:
+			total_bonus += C.BONUS_TALLY_STEP
+			ring_bonus -= C.BONUS_TALLY_STEP
+			if p != null:
+				p.score += C.BONUS_TALLY_STEP
+		# #2109 (una vez): terminó la transferencia.
+		if not _jingle_done and ring_bonus == 0 and time_bonus == 0:
+			_jingle_done = true
+			sound_requested.emit("Jingle")
+			final_frames = 1
+	# #2110 - #2112.
+	if final_frames > 0:
+		final_frames += 1
+	if final_frames == C.BONUS_FLASH_G:
+		ring_flash_requested.emit(Vector2i(level.camera.cam_x, level.camera.view_y()))
+	if final_frames == C.BONUS_END_G:
+		for q in level.players:
+			q.rings = 0
+		global_i = 1
+		level.lamp_posts = []
+		act_finished.emit(C.BONUS_NEXT_FRAME)
 
 
 ## G216 #2061: J = 1 con I == 1 y H == 2; después avanza la cápsula.

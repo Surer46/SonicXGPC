@@ -365,6 +365,9 @@ func _step_pending_scores() -> void:
 ## mata al jugador por la vía normal y marca time_over para que _respawn
 ## reinicie su reloj a 0.
 func _step_act_times() -> void:
+	# G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
+	if act_end != null and act_end.finished == 1:
+		return
 	for p in players:
 		if p.dead or p.gone or p.drowning:
 			continue
