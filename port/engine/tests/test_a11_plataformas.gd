@@ -180,22 +180,27 @@ func test_moving_block_posicion_y_arrastre() -> Variant:
 		var s59 := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y(), p.standing_on == mb1]
 		lv.free()
 		return "tras pausa 59 ticks: %s" % str(s59)
-	# 121 ticks más -> angle_deg = 121, COS_27[121] = -13.
+	# 121 ticks más -> angle_deg = 121, COS_27[121] = -13 -> literales 487 / 513.
 	_ticks(lv, 121)
-	var want_y1 := 500 + int(C.MOVING_BLOCK_COS_27[121])
-	var want_y2 := 500 - int(C.MOVING_BLOCK_COS_27[121])
-	var delta_block := want_y1 - 527
 	var delta_player := p.pixel_y() - start_py
-	if [mb1.y, mb2.y, delta_player] != [want_y1, want_y2, delta_block]:
-		var s180 := [mb1.y, mb2.y, delta_player, delta_block]
+	if [mb1.y, mb2.y, delta_player] != [487, 513, -40]:
+		var s180 := [mb1.y, mb2.y, delta_player]
 		lv.free()
-		return "tick 180: %s" % str(s180)
+		return "tick 180: %s (esperado [487, 513, -40])" % str(s180)
 	# 59 ticks más -> angle_deg = 180, extremo opuesto (473 / 527).
 	_ticks(lv, 59)
-	var end_s := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y() - start_py]
+	var at_180 := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y() - start_py]
+	if at_180 != [473, 527, 180, -54]:
+		lv.free()
+		return "extremo 180 grados: %s" % str(at_180)
+	# #1730: segunda pausa de 59 ticks en 180°; en el tick 60 reanuda (angle_deg = 181).
+	_ticks(lv, 59)
+	var after_pause2 := [mb1.angle_deg, mb1.pause_timer, mb1.y, mb2.y]
+	lv.tick()
+	var after_resume := mb1.angle_deg
 	lv.free()
-	if end_s != [473, 527, 180, -54]:
-		return "extremo 180 grados: %s" % str(end_s)
+	if after_pause2 != [180, 59, 473, 527] or after_resume != 181:
+		return "segunda pausa 180 grados (#1730): pause=%s resume=%d" % [str(after_pause2), after_resume]
 	return true
 
 
@@ -228,15 +233,15 @@ func test_crumbling_block_retardo_caida_y_destruccion() -> Variant:
 		var s61 := [cb.solid, p.on_object, p.standing_on]
 		lv.free()
 		return "tick 61 Active 74 no soltó: %s" % str(s61)
-	# 8 ticks más (timer = 69): ya cayó varios píxeles.
+	# 8 ticks más (timer = 69): suma de (A - 60) / 4 para A = 61..69 es exactamente 8 -> y == 408.
 	_ticks(lv, 8)
-	var fell := cb.y > 400
+	var y_after_8 := cb.y
 	# Al llegar al suelo en y = 800 se destruye (active = false).
 	_ticks(lv, 120)
 	var destroyed := not cb.active
 	lv.free()
-	if not fell or not destroyed:
-		return "caída / destrucción Active 74: fell=%s destroyed=%s" % [str(fell), str(destroyed)]
+	if y_after_8 != 408 or not destroyed:
+		return "caída / destrucción Active 74: y_after_8=%d (esperado 408) destroyed=%s" % [y_after_8, str(destroyed)]
 	return true
 
 
@@ -439,15 +444,29 @@ func test_platform_fall_frenado_desde_tope() -> Variant:
 	var p := _player_on(lv, 400, 200 - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - C.SONIC_HEIGHT_RADIUS)
 	p.grounded = false
 	p.ysp = 0x100
-	# Acelera hasta el tope 1,5 px/tick (98304 en 16.16).
+	# Acelera hasta el tope 1,5 px/tick (98304 en 16.16) y verifica que no lo supera.
 	for i in 100:
 		lv.tick()
 		if pf.ysp_sub >= C.PLATFORM_FALL_MAX_SPEED:
 			break
+	_ticks(lv, 20)
 	if pf.ysp_sub != C.PLATFORM_FALL_MAX_SPEED:
 		var sp := pf.ysp_sub
 		lv.free()
-		return "no alcanzó tope 16.16: ysp_sub=%d" % sp
+		return "tope 16.16 incorrecto: ysp_sub=%d (esperado %d)" % [sp, C.PLATFORM_FALL_MAX_SPEED]
+	# Al aterrizar en otro suelo (grounded == true fuera de la plataforma), #1901 NO frena.
+	pf.set_standing(p, false)
+	p.set_pixel_position(100, 780)
+	p.grounded = true
+	p.on_object = false
+	p.standing_on = null
+	p.ysp = 0
+	var sp_before_ground := pf.ysp_sub
+	_ticks(lv, 10)
+	var sp_after_ground := pf.ysp_sub
+	if not p.grounded or sp_after_ground != sp_before_ground:
+		lv.free()
+		return "#1901 frenó con jugador en suelo: grounded=%s antes=%d después=%d" % [str(p.grounded), sp_before_ground, sp_after_ground]
 	# Separa al jugador en el aire fuera de la plataforma y cuenta ticks hasta ysp_sub == 0.
 	var decel_ticks := 0
 	for i in 200:
@@ -464,4 +483,56 @@ func test_platform_fall_frenado_desde_tope() -> Variant:
 	lv.free()
 	if final_sp != 0 or absi(decel_ticks - 150) > 1:
 		return "frenado 16.16: ticks=%d (esperado 150+-1) ysp_sub=%d" % [decel_ticks, final_sp]
+	return true
+
+
+## k) MovingBlock congela su Y cuando el jugador está muerto (#1731).
+func test_moving_block_congelado_con_jugador_muerto() -> Variant:
+	var mb := MovingBlock.create(44, "MovingBlock1", 400, 500, 1)
+	var lv := _lv([mb])
+	var p := _player_on(lv, 300, 780)
+	_ticks(lv, 80)
+	PlayerHealth.kill(p)
+	var y_frozen := mb.y
+	var angle_before := mb.angle_deg
+	_ticks(lv, 30)
+	var y_after := mb.y
+	var angle_after := mb.angle_deg
+	lv.free()
+	if y_after != y_frozen or angle_after <= angle_before:
+		return "congelado con jugador muerto (#1731): y %d->%d angle %d->%d" % [y_frozen, y_after, angle_before, angle_after]
+	return true
+
+
+## l) CrumblingBlock se destruye al pasar el borde inferior de cámara + 150 sin suelo (#2156).
+func test_crumbling_block_destruccion_fuera_de_camara() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64) # Sin suelo sólido.
+	lv.load_map(m)
+	var cb := CrumblingBlock.create(45, "Active 74", 400, 300)
+	lv.set_objects([], [], [], [], [], [], [], [cb])
+	var d3 := C.CRUMBLING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var p := _player_on(lv, 400, 300 - d3 - C.SONIC_HEIGHT_RADIUS)
+	p.grounded = false
+	p.ysp = 0x100
+	lv.tick()
+	if not cb.triggered:
+		lv.free()
+		return "Active 74 no se activó en mapa sin suelo"
+	# Mantiene la cámara fija arriba mientras el bloque cae sin suelo debajo.
+	for i in 120:
+		p.set_pixel_position(300, 100)
+		p.grounded = false
+		p.ysp = 0
+		lv.camera.reset_to_target()
+		lv.tick()
+		if not cb.active:
+			break
+	var bottom: int = lv.camera.cam_y + lv.camera.screen_size().y + C.CRUMBLING_BLOCK_DESTROY_MARGIN
+	var still_active := cb.active
+	var final_y := cb.y
+	lv.free()
+	if still_active or final_y <= bottom:
+		return "destrucción #2156 sin suelo: active=%s y=%d bottom=%d" % [str(still_active), final_y, bottom]
 	return true
