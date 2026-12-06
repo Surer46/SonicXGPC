@@ -315,6 +315,7 @@ func test_cuenta_de_bonos() -> Variant:
 	a.act_finished.connect(func(f: int) -> void: next_frames.append(f))
 	a.ring_flash_requested.connect(func(v: Vector2i) -> void: flashes.append(v))
 	var score0 := p.score
+	lv.lamp_posts = [LampPost.create(1, "Lamp Post", 1900, 700)]
 	a.finished = 1
 	var seen := {}
 	var offsets_at := {}
@@ -338,7 +339,13 @@ func test_cuenta_de_bonos() -> Variant:
 	var r := [seen.get("start"), seen.get("t229"), seen.get("t230"), seen.get("s245"), seen.get("s260"),
 		offsets_at.get("panels"), seen.get("jingle"), seen.get("end"), next_frames, p.act_time,
 		p.score - score0, flashes.size()]
+	# #2111, sonidos (#2089, #2105 / #2107 cada 2 ticks, #2109), #2112 (Lamp Posts) y #2113.
+	# Blip: 50 en F 301..400 (tiempo) y 18 en F 401..436 (anillos), en los F impares.
+	var extra := [seen.get("flash"), sounds.size(), sounds.count("zoneend"), sounds.count("Blip"),
+		sounds.count("Jingle"), sounds.slice(0, 1), sounds.slice(-1), lv.lamp_posts.size(), a.act_text_anim]
 	lv.free()
+	if extra != [554, 70, 1, 68, 1, ["zoneend"], ["Jingle"], 0, 0]:
+		return "destello, sonidos, postes, texto: %s" % str(extra)
 	if r[0] != [10000, 3700, 0, [-300, 300, 300, 300, 300]]:
 		return "inicio: %s" % str(r[0])
 	if r[1] != false or r[2] != true or r[3] != [true, false] or r[4] != [true, true]:
@@ -367,9 +374,15 @@ func test_pose_de_victoria_y_jugadores_detenidos() -> Variant:
 		lv.tick()
 	var moving := absi(runner.gsp) >> 8
 	var before := [runner.victory_pose, idle.victory_pose, runner.control_locked, idle.control_locked]
+	var sources := [runner.input_source, idle.input_source]
 	lv.act_end.finished = 1
-	for i in 200:
+	lv.tick()
+	# Cada jugador posa por su cuenta: el quieto ya, el que frena todavía no (regla 6c).
+	var split := [runner.victory_pose, idle.victory_pose]
+	for i in 199:
 		lv.tick()
+	# El bloqueo de control no cambia la fuente de entrada (regla 6d).
+	var same_sources: bool = runner.input_source == sources[0] and idle.input_source == sources[1]
 	var x_stop := runner.pixel_x()
 	var locked := [runner.victory_pose, idle.victory_pose, runner.control_locked, idle.control_locked,
 		runner.gsp, idle.gsp, PlayerAnimator.anim_for(runner), PlayerAnimator.anim_for(idle)]
@@ -382,6 +395,8 @@ func test_pose_de_victoria_y_jugadores_detenidos() -> Variant:
 	lv.free()
 	if moving < 2 or before != [false, false, false, false]:
 		return "antes: velocidad %d, %s" % [moving, str(before)]
+	if split != [false, true] or not same_sources:
+		return "por separado: %s, mismas fuentes %s" % [str(split), str(same_sources)]
 	if locked != [true, true, true, true, 0, 0, 26, 26] or not still:
 		return "detenidos: %s, quieto %s" % [str(locked), str(still)]
 	if after[0] != false or after[1] == 26:
@@ -401,6 +416,77 @@ func test_capsula_solo_en_el_acto_2() -> Variant:
 		a2.capsule.animals.size() if a2.capsule != null else -1]
 	if got != [true, 15, true, 10]:
 		return "cápsula por acto: %s" % str(got)
+	return true
+
+
+## #2044 - #2046: en el aire, el letrero rebota en los bordes de la vista y pierde 1 de velocidad
+## cada 100 ms (6 ticks).
+func test_letrero_rebota_y_frena() -> Variant:
+	var lv := _lv()
+	var cam_left := lv.camera.cam_x
+	var sp := Signpost.create(cam_left - 5, 300)
+	sp.speed = 60
+	sp.step(lv)
+	var dir_left := sp.direction
+	sp.x = cam_left + lv.camera.screen_size().x + 5
+	sp.step(lv)
+	var dir_right := sp.direction
+	sp.speed = 60
+	for t in 60:
+		lv.tick_count = t
+		sp.a = 0.0
+		sp.step(lv)
+	var r := [dir_left, dir_right, sp.airborne, sp.speed]
+	lv.free()
+	if r != [1, -1, true, 50]:
+		return "bordes y freno: %s" % str(r)
+	return true
+
+
+## #1959: con B == 100 entre los dos disparadores, F = 1. #1772: con J == 1 y el jugador a la
+## izquierda del disparador min, M vuelve a su X.
+func test_camara_de_jefe_f_y_retorno() -> Variant:
+	var lv := _lv()
+	lv.act_end.set_boss_camera(500, 900)
+	var p := _standing(lv, 600)
+	_hold(lv, p, 600, 99)
+	var r := [lv.act_end.boss_b, lv.act_end.tally_frames]
+	_hold(lv, p, 600, 1)
+	r.append_array([lv.act_end.boss_b, lv.act_end.tally_frames])
+	lv.act_end.capsule_ready = 1
+	lv.act_end.capsule_x = 1200
+	lv.act_end.camera_m = 950
+	_hold(lv, p, 600, 1)
+	r.append(lv.act_end.camera_m)
+	lv.free()
+	if r != [99, 0, 100, 1, 900]:
+		return "B, F, B, F, M: %s" % str(r)
+	return true
+
+
+## #2064: con L != 0 el botón pisado no termina el acto.
+func test_capsula_con_l_distinto_de_cero() -> Variant:
+	var lv := _lv(10)
+	lv.act_end.set_goal_parts(_capsule_parts())
+	var cap := lv.act_end.capsule
+	cap.animal_l = 1
+	var p := _standing(lv, 1000)
+	_hold(lv, p, 1000, 200)
+	var r := [cap.pressed, cap.button_a > C.CAPSULE_BUTTON_TICKS, lv.act_end.finished]
+	lv.free()
+	if r != [true, true, 0]:
+		return "pisado, contador, D: %s" % str(r)
+	return true
+
+
+## #2113 / #2114: la animación de "Act N" es H - 1.
+func test_texto_de_acto_2() -> Variant:
+	var lv := _lv(10)
+	lv.tick()
+	var anim := lv.act_end.act_text_anim
+	lv.free()
+	if anim != 1:
+		return "act_text_anim en el acto 2: %d" % anim
 	return true
 
 
