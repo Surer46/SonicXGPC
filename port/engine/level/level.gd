@@ -61,6 +61,11 @@ var players: Array[Player] = []
 var camera: PixelCamera = null
 ## Punto de inicio (parámetro del nivel; ver add_start_player()).
 var start_position := Vector2i.ZERO
+## Zonas donde se permite el salto de pared (A17), en píxeles. VACÍO por
+## defecto: el original solo las consulta contra "Active 27", un rectángulo de
+## depuración fuera del mapa (docs/DECISIONES.md); cuando Zuy decida las
+## paredes, se llena desde datos y no hace falta tocar el jugador.
+var wall_jump_zones: Array[Rect2i] = []
 ## Objetos del layout (A6). Vacíos si no hay layout o si no cargó.
 var rings: Array = []
 var switchers: Array = []
@@ -230,6 +235,7 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 	p.water_level = water_level
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	p.driven_by_level = true
+	p.wall_zone_query = touches_wall_jump_zone
 	p.use_map_switchers = not has_layout
 	_apply_bounds(p)
 	p.set_pixel_position(x, y)
@@ -239,6 +245,15 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 		camera.set_target(p)
 		camera.reset_to_target()
 	return p
+
+
+## ¿El rectángulo (píxeles) solapa alguna zona de salto de pared? Es la consulta
+## que usa el jugador (Player.wall_zone_query).
+func touches_wall_jump_zone(rect: Rect2i) -> bool:
+	for z in wall_jump_zones:
+		if z.intersects(rect):
+			return true
+	return false
 
 
 ## Cambia el agua del nivel (null = sin agua) y la de todos sus jugadores.

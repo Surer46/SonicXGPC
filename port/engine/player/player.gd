@@ -183,6 +183,28 @@ signal air_countdown(n: int)
 ## Se acabó el aire (frame del ahogo).
 signal drowned
 
+## Habilidades propias de Sonic (A17). Todo el estado es de la instancia (6c).
+## Sonido pedido (nombre de la muestra de Fusion). Sin reproductor todavía.
+signal sound_requested(name: String)
+## Efecto pedido (nombre del objeto de Fusion), con el desfase desde el centro
+## del jugador y hacia dónde mira. No hay mecanismo de efectos todavía.
+signal effect_requested(name: String, offset: Vector2i, facing_left: bool)
+
+## Cargando el peel-out (M == 199 en Fusion) y su contador (CS.G).
+var peelout := false
+var peelout_counter := 0
+## Pegado a una pared de salto (M == 49) y contador "walljump" (30 -> 0).
+var wall_stuck := false
+var walljump_counter := 0
+## Lado de la pared a la que está pegado: -1 izquierda, 1 derecha.
+var wall_side := 0
+## Consulta de zonas de salto de pared: Callable(Rect2i) -> bool. Lo pone el
+## Level (Level.touches_wall_jump_zone). Sin zona válida nunca se pega.
+var wall_zone_query := Callable()
+## Contador "chaos dash" y bandera de "una vez por racha" (Special -7).
+var chaos_dash_counter := 0
+var chaos_dash_fired := false
+
 var width_radius := C.SONIC_WIDTH_RADIUS
 var height_radius := C.SONIC_HEIGHT_RADIUS
 
@@ -270,10 +292,18 @@ func pixel_y() -> int:
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	last_input = input
+	# Las habilidades de A17 se cancelan sin velocidad si el estado que las
+	# permite desaparece (daño, muerte, ahogo, perder el suelo, rodar).
+	if peelout and (dead or hurt or drowning or not grounded or rolling):
+		_cancel_peelout()
+	if wall_stuck and (dead or hurt or drowning or grounded):
+		_release_wall()
 	if dead or hurt:
 		balance = 0
 		spring_launched = false
 		blink_time = 0
+		chaos_dash_counter = 0
+		chaos_dash_fired = false
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()
@@ -288,6 +318,7 @@ func step() -> void:
 			_roll_step(input)
 		else:
 			_ground_step(input)
+		_chaos_dash()
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
@@ -415,6 +446,9 @@ func _lookup(input: InputState) -> void:
 ## Sonic_Move (MoveLeft, MoveRight, fricción, Traction, CheckWallsOnGround) ->
 ## Sonic_Roll -> Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 func _ground_step(input: InputState) -> void:
+	if peelout or _try_peelout(input):
+		_peelout_step(input)
+		return
 	if _check_spindash(input):
 		return
 	if input.jump_pressed and _jump():
@@ -599,6 +633,192 @@ func _check_spindash(input: InputState) -> bool:
 	_level_bound()
 	_angle_pos()
 	return true
+
+
+# --- Peel-out (A17; G3 #37-#48 de Final Fall, docs/eventos/final-fall-a17.txt) -----
+
+## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
+## sin equilibrio, con arriba (y sin abajo).
+func _looking_up(input: InputState) -> bool:
+	if not grounded or rolling or spindash or ducking or move_lock != 0 or gsp != 0 or balance != 0:
+		return false
+	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) != 0:
+		return false
+	return input.up and not input.down
+
+
+## #37: salto pulsado mirando arriba en el suelo -> carga (M = 199) y suena.
+## Va antes del spindash: abajo + salto (ducking) sigue siendo el spindash.
+func _try_peelout(input: InputState) -> bool:
+	if not input.jump_pressed or not _looking_up(input):
+		return false
+	peelout = true
+	peelout_counter = 0
+	sound_requested.emit(C.PEELOUT_CHARGE_SOUND)
+	return true
+
+
+## #38-#48. Cada tick de carga: CS.G += 1, B = 0 (sin caminar). Con el contador
+## ya sumado: al pasar de PEELOUT_CHARGE_TICKS suena "dash" y sale "Peel Out
+## Boom" (#45, una vez); al soltar arriba, > 80 sale con B = Q * 12 (#39) y si
+## no se cancela (#40; el hueco de G == 80 se cancela, ver DECISIONES.md).
+## El tick de inicio ya cuenta (#37 y #38 corren en el mismo tick).
+## Como el spindash, el tick termina en Sonic_LevelBound y AnglePos.
+func _peelout_step(input: InputState) -> void:
+	peelout_counter += 1
+	gsp = 0
+	xsp = 0
+	if peelout_counter == C.PEELOUT_CHARGE_TICKS + 1:
+		sound_requested.emit(C.PEELOUT_DASH_SOUND)
+		effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, facing_left)
+	if not input.up:
+		var launch := peelout_counter > C.PEELOUT_CHARGE_TICKS
+		peelout = false
+		peelout_counter = 0
+		if launch:
+			gsp = -C.PEELOUT_SPEED if facing_left else C.PEELOUT_SPEED
+	elif peelout_counter > C.PEELOUT_DUST_MIN_TICKS:
+		effect_requested.emit(C.PEELOUT_DUST_EFFECT, Vector2i(0, C.PEELOUT_DUST_OFFSET_Y), facing_left)
+	_lookup(input)
+	_level_bound()
+	_angle_pos()
+
+
+## Cancela la carga sin velocidad (se perdió el suelo, daño, muerte...).
+func _cancel_peelout() -> void:
+	peelout = false
+	peelout_counter = 0
+
+
+# --- Salto de pared (A17; G75 #595/#596 y G85 #707-#714) ---------------------------
+
+## Z == 1 del sensor grande del lado side (-1 izquierda, 1 derecha): toca un
+## sólido a menos de WALLJUMP_SENSOR_MARGIN px de los sensores E/F. Restaura la
+## ranura de ángulo primaria: la consulta no debe cambiar la física.
+func _wall_touching(side: int) -> bool:
+	var saved := _angle_slots[SLOT_PRIMARY]
+	var d := _check_left_wall_dist() if side < 0 else _check_right_wall_dist()
+	_angle_slots[SLOT_PRIMARY] = saved
+	return d <= C.WALLJUMP_SENSOR_MARGIN
+
+
+## Rectángulo del sensor grande del lado side, en píxeles, para la consulta de
+## zonas (Obj('Active 27') solapado con SensorLeftBig / SensorRightBig).
+func _wall_sensor_rect(side: int) -> Rect2i:
+	var m := C.WALLJUMP_SENSOR_MARGIN
+	var sx := pixel_x() + side * C.PUSH_SENSOR_DISTANCE
+	var x0 := sx if side > 0 else sx - m
+	return Rect2i(x0, pixel_y() - height_radius, m + 1, height_radius * 2)
+
+
+func _in_wall_zone(side: int) -> bool:
+	return wall_zone_query.is_valid() and bool(wall_zone_query.call(_wall_sensor_rect(side)))
+
+
+## #595/#596: en el aire, en salto, con salto sostenido y un sensor lateral
+## tocando una zona de salto de pared: se pega (B = G = 0, M = 49) y el
+## contador "walljump" = 30. Sin zona (o sin función de zona) no se pega nunca.
+## Se consulta la zona antes que los sensores, para no tocar nada sin zonas.
+func _try_wall_stick(input: InputState) -> bool:
+	if not jumping or not input.jump_held or not wall_zone_query.is_valid():
+		return false
+	if not ((_in_wall_zone(-1) and _wall_touching(-1)) or (_in_wall_zone(1) and _wall_touching(1))):
+		return false
+	wall_stuck = true
+	walljump_counter = C.WALLJUMP_STICK_TICKS
+	xsp = 0
+	ysp = 0
+	gsp = 0
+	sound_requested.emit(C.WALLJUMP_STICK_SOUND)
+	return true
+
+
+## #707-#714, un tick pegado. Devuelve true si sigue pegado (el tick termina sin
+## gravedad ni movimiento); false si saltó o se soltó (el resto del tick es el
+## aire normal). Orden del original: B = G = 0; Q según el lado (#708/#709);
+## salto con el contador en 1..28 (#710 derecha, #711 izquierda); contador - 1
+## (#712); contador 0 -> cae (#713); sin pared en ningún lado -> cae (#714).
+func _wall_stuck_step(input: InputState) -> bool:
+	xsp = 0
+	ysp = 0
+	gsp = 0
+	var left := _wall_touching(-1)
+	var right := _wall_touching(1)
+	if left:
+		wall_side = -1
+		facing_left = true
+	if right:
+		wall_side = 1
+		facing_left = false
+	var c := walljump_counter
+	if c >= 1 and c <= C.WALLJUMP_LEAP_MAX_COUNTER and input.jump_held and (left or right):
+		_wall_leap(-1 if right else 1)
+		return false
+	if c > 0:
+		walljump_counter -= 1
+	if walljump_counter == 0 or (not left and not right):
+		_release_wall()
+		return false
+	_reset_scr_part2()
+	return true
+
+
+## #710/#711: G = -5, B = ±3 alejándose de la pared, estado de salto (rodando,
+## sin rolljump), Sound_Jump.
+func _wall_leap(away: int) -> void:
+	_release_wall()
+	xsp = away * C.WALLJUMP_LEAP_XSP
+	ysp = C.WALLJUMP_LEAP_YSP
+	jumping = true
+	rolljumping = false
+	if not rolling:
+		rolling = true
+		width_radius = C.SONIC_ROLL_WIDTH_RADIUS
+		height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
+		y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+	sound_requested.emit(C.WALLJUMP_LEAP_SOUND)
+
+
+## Deja de estar pegado (cae con gravedad normal: M = 39).
+func _release_wall() -> void:
+	wall_stuck = false
+	walljump_counter = 0
+	wall_side = 0
+
+
+# --- Chaos dash (A17; G86 #717-#722) ----------------------------------------------
+
+## B del original: gsp en el suelo, xsp en el aire.
+func _chaos_speed() -> int:
+	return gsp if grounded else xsp
+
+
+## Cuenta ticks con |B| >= 5 px/frame (#717-#718; sin condición de suelo ni de
+## rodar) y vuelve a 0 por debajo (#719). Al pasar de CHAOS_DASH_TICKS, una vez
+## por racha (Special -7): "dash", "Peel Out Boom" y B * 6/5 con un mínimo de
+## CHAOS_DASH_SPEED (PROVISIONAL, adaptación de Zuy). Cada
+## CHAOS_DASH_STAR_INTERVAL_TICKS ticks con el contador > 100 pide "starl 4".
+func _chaos_dash() -> void:
+	var b := _chaos_speed()
+	if absi(b) >= C.CHAOS_DASH_MIN_SPEED:
+		chaos_dash_counter += 1
+	else:
+		chaos_dash_counter = 0
+		chaos_dash_fired = false
+	if chaos_dash_counter <= C.CHAOS_DASH_TICKS:
+		return
+	if not chaos_dash_fired:
+		chaos_dash_fired = true
+		var boosted := maxi(absi(b) * C.CHAOS_DASH_MULT_NUM / C.CHAOS_DASH_MULT_DEN, C.CHAOS_DASH_SPEED)
+		var boosted_b := boosted if b >= 0 else -boosted
+		if grounded:
+			gsp = boosted_b
+		else:
+			xsp = boosted_b
+		sound_requested.emit(C.PEELOUT_DASH_SOUND)
+		effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, facing_left)
+	if frame_count % C.CHAOS_DASH_STAR_INTERVAL_TICKS == 0:
+		effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i(C.CHAOS_DASH_STAR_OFFSET_X, C.CHAOS_DASH_STAR_OFFSET_Y), facing_left)
 
 
 ## Sonic_SlopeRepel: con move_lock activo solo lo descuenta. Si no, en pared o
@@ -906,6 +1126,11 @@ func _calc_room_over_head(a: int) -> int:
 ## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
 ## Sonic_JumpAngle -> DoLevelCollision.
 func _air_step(input: InputState) -> void:
+	if wall_stuck:
+		if _wall_stuck_step(input):
+			return   # pegado: sin gravedad ni movimiento (M == 49)
+	elif _try_wall_stick(input):
+		return
 	_jump_height(input)
 	_chg_jump_dir(input)
 	_reset_scr_part2()   # Obj01_Jump_ResetScr (también tras rolljumping)
