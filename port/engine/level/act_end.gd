@@ -48,6 +48,13 @@ var camera_m := 0
 var capsule_x := -1
 var _boss_requested := false
 
+## --- Letrero (G215) ---
+## Letrero creado por #2030 (null hasta que I == 1 y H == 1).
+var signpost: Signpost = null
+## GlobalVal B: personaje del jugador (0 = Sonic). El port solo tiene a Sonic.
+var character := 0
+var _signpost_made := false
+
 
 ## H inicial del frame (9 -> 1, 10 -> 2; otro -> letrero).
 static func end_kind_for_frame(frame_index: int) -> int:
@@ -70,6 +77,19 @@ func set_boss_camera(lock_x: int, min_x: int) -> void:
 ## Un tick, antes de la cámara del nivel (Level.tick).
 func step(level: Level) -> void:
 	_step_boss_camera(level)
+	_step_signpost(level)
+
+
+## G215 #2030: con I == 1 y H == 1 aparece el letrero 32 px sobre la vista. X provisional: el
+## centro de la vista (el Create "at 0,-500" no trae el padre en el volcado; DECISIONES.md).
+func _step_signpost(level: Level) -> void:
+	if not _signpost_made and boss_is_defeated == 1 and end_kind == C.ACT_END_KIND_SIGNPOST:
+		_signpost_made = true
+		var cam := level.camera
+		signpost = Signpost.create(cam.cam_x + cam.screen_size().x / 2, cam.view_y() - C.SIGNPOST_SPAWN_ABOVE)
+		signpost.sound_requested.connect(func(n: String) -> void: sound_requested.emit(n))
+	if signpost != null:
+		signpost.step(level)
 
 
 ## G213 #1954-#1959, #1963/#1964, #1961/#1962 y G189 #1768-#1772. La cámara sigue a su target (regla

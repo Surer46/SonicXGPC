@@ -140,6 +140,80 @@ func test_plataforma_del_jefe_se_hunde() -> Variant:
 	return true
 
 
+## G215 #2030-#2048: el letrero nace al derrotar al jefe (I == 1, H == 1), cae, aterriza y 60 ticks
+## después de aterrizar (C > 60) pone D = 1. Mismo resultado con la misma semilla.
+func test_letrero_cae_y_termina_el_acto() -> Variant:
+	var runs := []
+	for run in 2:
+		var lv := _lv()
+		var p := _standing(lv, 1000)
+		_hold(lv, p, 1000, 3)
+		var sounds := []
+		lv.act_end.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+		var before := lv.act_end.signpost == null
+		lv.act_end.boss_defeated()
+		var land := -1
+		var done := -1
+		var first_y := 0
+		var spark_at_40 := []
+		for t in 600:
+			_hold(lv, p, 1000, 1)
+			var sp := lv.act_end.signpost
+			if t == 0:
+				first_y = sp.y
+			if t == 40:
+				spark_at_40 = sp.sparkles.duplicate(true)
+			if land < 0 and not sp.airborne:
+				land = t
+			if done < 0 and lv.act_end.finished == 1:
+				done = t
+				break
+		var sp2 := lv.act_end.signpost
+		runs.append([before, first_y, land, done, sp2.y, sp2.x, sp2.rest, sp2.anim, sounds, spark_at_40])
+		lv.free()
+	var r: Array = runs[0]
+	if r[0] != true or r[1] < 600 or r[1] > 660:
+		return "creación: %s" % str(r.slice(0, 2))
+	if r[2] < 0 or r[3] - r[2] != C.SIGNPOST_REST_TICKS or r[4] != 799 or r[6] != 61 or r[7] != 1:
+		return "aterrizaje: %s" % str(r.slice(2, 8))
+	if r[8] != ["twinkie star"] or r[9].is_empty():
+		return "sonido o destellos: %s %s" % [str(r[8]), str(r[9])]
+	if runs[0] != runs[1]:
+		return "no determinista: %s vs %s" % [str(runs[0]), str(runs[1])]
+	return true
+
+
+## #2042 / #2043: cada golpe desde abajo da Min(100 * D, 1000) puntos, con D creciente.
+func test_letrero_gira_con_puntos_crecientes() -> Variant:
+	var lv := _lv()
+	var p := _standing(lv, 1000)
+	_hold(lv, p, 1000, 3)
+	lv.act_end.boss_defeated()
+	_hold(lv, p, 1000, 1)
+	var sp := lv.act_end.signpost
+	var deltas := []
+	var info := []
+	for i in 12:
+		sp.y = 500
+		sp.a = 1.0
+		p.set_pixel_position(sp.x, sp.y - 20)
+		p.grounded = false
+		p.ysp = -0x100
+		p.gsp = 6 << 8
+		p.facing_left = (i == 0)
+		var s0 := p.score
+		lv.tick()
+		deltas.append(p.score - s0)
+		if i < 2:
+			info.append([sp.a, sp.direction, sp.speed, sp.hits])
+	lv.free()
+	if deltas != [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1000, 1000]:
+		return "puntos: %s" % str(deltas)
+	if info != [[-3.0, -1, 60, 2], [-3.0, 1, 60, 3]]:
+		return "giro: %s" % str(info)
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)
