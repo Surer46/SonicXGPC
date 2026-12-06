@@ -306,7 +306,8 @@ func step() -> void:
 ## pero con gsp == 0 la posición solo cambia por el ajuste de AnglePos.
 ## Condiciones de Sonic_Move para llegar a Sonic_Balance: Obj01_MdNormal (en
 ## el suelo, sin rodar), sin move_lock, suelo plano ((ángulo + $20) & $C0 ==
-## 0) e inertia == 0. Además, sin agacharse ni cargar spindash (prompt A12).
+## 0) e inertia == 0. Además, sin rodar ni cargar spindash. Sin excluir
+## ducking: Sonic_Balance corre antes de Sonic_Duck y lo impide (_move).
 ## - Sobre un objeto (bit 3 de status): d1 = width_pixels + x - x_obj; borde
 ##   a la izquierda si d1 < 2, a la derecha si d1 >= width_pixels*2 - 2.
 ##   El "tst.b status(a1) / bmi" de S2 (objeto marcado) no se porta.
@@ -316,7 +317,7 @@ func step() -> void:
 ##   derecha; si no, el de la izquierda (tilt) -> borde a la izquierda.
 func _update_balance() -> void:
 	balance = 0
-	if not grounded or rolling or ducking or spindash or drowning:
+	if not grounded or rolling or spindash or drowning:
 		return
 	if move_lock != 0 or gsp != 0:
 		return
@@ -451,11 +452,21 @@ func _move(input: InputState) -> void:
 		if input.left or input.right:
 			ducking = false
 		# Quieto en suelo plano: anim Wait; con abajo (y sin arriba), Duck
-		# (Sonic_Lookup / Sonic_Duck). Sonic_Balance es solo dibujo y se
-		# calcula aparte (_update_balance, al final del tick).
+		# (Sonic_Lookup / Sonic_Duck). Sonic_Balance (s2.asm, Sonic_Move)
+		# corre ANTES, con la posición previa al movimiento, igual que en
+		# S2: en el borde (balance != 0) salta Sonic_Lookup / Sonic_Duck y
+		# llama a Obj01_ResetScr, así que no se agacha (sin ducking no hay
+		# spindash) y la cámara no se mueve con arriba/abajo. El equilibrio
+		# sigue siendo solo dibujo; lo único que afecta a la física es ese
+		# salto de Lookup/Duck.
 		if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0 and gsp == 0:
-			ducking = input.down and not input.up
-			_lookup(input)
+			_update_balance()
+			if balance != 0:
+				ducking = false
+				_reset_scr()
+			else:
+				ducking = input.down and not input.up
+				_lookup(input)
 		else:
 			_reset_scr()
 	if not input.left and not input.right:

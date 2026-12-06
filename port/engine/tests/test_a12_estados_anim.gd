@@ -86,16 +86,53 @@ func test_equilibrio_con_gsp() -> Variant:
 	return true
 
 
-# Agachado o rodando tampoco hay equilibrio.
+# Con abajo: en medio de la plataforma se agacha (anim 10, sin equilibrio); en
+# el borde Sonic_Balance corre antes de Sonic_Duck y lo impide (A12b punto 5):
+# no se agacha y sigue el equilibrio (anim 21).
 func test_equilibrio_agachado() -> Variant:
-	var src := ReplayInput.new().add(InputState.make(false, false, false, true), 2)
-	var p := H.make_player(_platform_map(), src)
-	p.set_pixel_position(324, 140)
-	p.step()
-	var r := [p.ducking, p.balance, PlayerAnimator.anim_for(p)]
-	p.free()
-	if r != [true, 0, 10]:
-		return "resultado: %s; esperado [true, 0, 10]" % str(r)
+	var r := []
+	for x in [240, 324]:
+		var src := ReplayInput.new().add(InputState.make(false, false, false, true), 2)
+		var p := H.make_player(_platform_map(), src)
+		p.set_pixel_position(x, 140)
+		p.step()
+		r.append([p.ducking, p.balance, PlayerAnimator.anim_for(p)])
+		p.free()
+	var want := [[true, 0, 10], [false, 1, 21]]
+	if r != want:
+		return "resultado: %s; esperado %s" % [str(r), str(want)]
+	return true
+
+
+# A12b punto 5 (Sonic_Balance salta Sonic_Lookup / Sonic_Duck y llama a
+# Obj01_ResetScr). Borde derecho (x = 324): con abajo 130 ticks no se agacha,
+# balance 1, bias de cámara 0; salto en el tick 131 = salto normal, sin
+# spindash. Con arriba 130 ticks el bias tampoco se mueve.
+func test_equilibrio_borde_sin_agacharse_ni_camara() -> Variant:
+	var down_src := ReplayInput.new().add(InputState.make(false, false, false, true), 130).add(InputState.make(false, false, false, true, true, true), 1)
+	var pd := H.make_player(_platform_map(), down_src)
+	pd.set_pixel_position(324, 140)
+	var ad: PlayerAnimator = pd.get_node("Animator")
+	for i in 130:
+		pd.step()
+		ad.tick()
+	var r := [pd.ducking, pd.balance, pd.camera_bias_offset, ad.anim]
+	pd.step()
+	ad.tick()
+	r.append([pd.spindash, pd.jumping, pd.grounded])
+	pd.free()
+	var want := [false, 1, 0, 21, [false, true, false]]
+	if r != want:
+		return "abajo: %s; esperado %s" % [str(r), str(want)]
+	var up_src := ReplayInput.new().add(InputState.make(false, false, true, false), 130)
+	var pu := H.make_player(_platform_map(), up_src)
+	pu.set_pixel_position(324, 140)
+	for i in 130:
+		pu.step()
+	var ru := [pu.balance, pu.camera_bias_offset, pu.look_delay_counter]
+	pu.free()
+	if ru != [1, 0, 0]:
+		return "arriba: %s; esperado [1, 0, 0]" % str(ru)
 	return true
 
 
