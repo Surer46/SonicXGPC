@@ -4,7 +4,23 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const COLLISION := "res://assets/final_fall/collision/act1.json"
+const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
+
+
+static func _load_ff1() -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(COLLISION, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	return lv
+
+
+static func _find_platform(lv: Level, id: int) -> LevelObject:
+	for o: LevelObject in lv.platforms:
+		if o.id == id:
+			return o
+	return null
 
 
 static func _lv(platforms: Array, lamps: Array = [], water: WaterLevel = null) -> Level:
@@ -272,4 +288,46 @@ func test_respawn_lamp_post_reinicia_plataformas() -> Variant:
 	lv.free()
 	if state != [true, true, true, true, true]:
 		return "estado tras respawn en Lamp Post: %s" % str(state)
+	return true
+
+
+## g) MovingBlock aplasta contra el techo (#1732/#1734) y contra el suelo (#1733/#1735)
+## en Final Fall Act 1 real (ids 329 y 330).
+func test_moving_block_aplastamiento_techo_y_suelo() -> Variant:
+	# Techo (#1734): MovingBlock1 id=329 en (6821, 2384), techo real en y=2324.
+	var lv1 := _load_ff1()
+	var mb329 := _find_platform(lv1, 329) as MovingBlock
+	var d3 := C.MOVING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var start_py := mb329.y - d3 - C.SONIC_HEIGHT_RADIUS
+	var p1 := lv1.add_player(ReplayInput.new(), mb329.x, start_py)
+	p1.grounded = false
+	p1.ysp = 0x100
+	var dead_tick_ceil := -1
+	var head_at_death := 0
+	var on_obj_at_death := true
+	for i in 260:
+		lv1.tick()
+		if p1.dead and dead_tick_ceil == -1:
+			dead_tick_ceil = i + 1
+			head_at_death = p1.pixel_y() - p1.height_radius
+			on_obj_at_death = p1.on_object
+			break
+	lv1.free()
+	if dead_tick_ceil == -1 or head_at_death < 2324 or on_obj_at_death:
+		return "aplastamiento techo id=329: dead_tick=%d head=%d on_obj=%s" % [dead_tick_ceil, head_at_death, str(on_obj_at_death)]
+
+	# Suelo (#1733): MovingBlock 2 id=330 en (6943, 2384), suelo real en y=2442.
+	var lv2 := _load_ff1()
+	var mb330 := _find_platform(lv2, 330) as MovingBlock
+	var p2 := lv2.add_player(ReplayInput.new(), mb330.x, 2442 - C.SONIC_HEIGHT_RADIUS)
+	p2.grounded = true
+	var dead_tick_floor := -1
+	for i in 260:
+		lv2.tick()
+		if p2.dead and dead_tick_floor == -1:
+			dead_tick_floor = i + 1
+			break
+	lv2.free()
+	if dead_tick_floor == -1:
+		return "aplastamiento suelo id=330 no mató al jugador"
 	return true

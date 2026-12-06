@@ -73,3 +73,21 @@ func step(level: Node) -> void:
 	var d3 := C.MOVING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
 	for p: Player in level.players:
 		SolidObject.solid_always(self, p, d1, d2, d3)
+		# #1732, #1734: aplastamiento contra el techo estando encima del bloque.
+		if not p.dead and is_standing(p) and p.standing_on == self and _head_in_ceiling(level.collision_map, p):
+			p.on_object = false
+			p.standing_on = null
+			p.grounded = false
+			set_standing(p, false)
+			PlayerHealth.kill(p)
+
+
+func _head_in_ceiling(map: LevelCollisionMap, p: Player) -> bool:
+	if map == null:
+		return false
+	var sy := p.pixel_y() - p.height_radius
+	var along := sy ^ C.TILE_MASK
+	var ang := [0]
+	var d_left := TileSensor.find_floor(map, p.collision_layer_index, true, along, p.pixel_x() - p.width_radius, -C.TILE_SIZE, true, false, ang)
+	var d_right := TileSensor.find_floor(map, p.collision_layer_index, true, along, p.pixel_x() + p.width_radius, -C.TILE_SIZE, true, false, ang)
+	return mini(d_left, d_right) < 0
