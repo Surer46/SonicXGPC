@@ -145,3 +145,49 @@ func test_lamp_post_reaparicion() -> Variant:
 	if settled[0] != true or settled[1] != 780 or settled[2] != 1:
 		return "después: %s" % str(settled)
 	return true
+
+
+## Tocar un segundo Lamp Post sobrescribe el checkpoint del jugador.
+func test_lamp_post_segundo_sobrescribe_checkpoint() -> Variant:
+	var lp1 := LampPost.create(5, "Lamp Post", 400, 769)
+	var lp2 := LampPost.create(6, "Lamp Post", 600, 769)
+	var lv := _lv([lp1, lp2])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 400)
+	lv.tick()
+	var cp1: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
+	var first := [] if cp1 == null else [cp1.lamp_id, cp1.x]
+	p.set_pixel_position(600, 780)
+	lv.tick()
+	var cp2: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
+	var second := [] if cp2 == null else [cp2.lamp_id, cp2.x]
+	PlayerHealth.kill(p)
+	_ticks(lv, 154)
+	var respawn_x := p.pixel_x()
+	lv.free()
+	if first != [5, 400]:
+		return "primer poste: %s" % str(first)
+	if second != [6, 600]:
+		return "segundo poste: %s" % str(second)
+	if respawn_x != 600:
+		return "reaparición en segundo poste: x=%d" % respawn_x
+	return true
+
+
+## Dos jugadores activan postes distintos y cada uno reaparece en el suyo.
+func test_lamp_post_dos_jugadores_reaparecen_en_su_poste() -> Variant:
+	var lp1 := LampPost.create(5, "Lamp Post", 400, 769)
+	var lp2 := LampPost.create(6, "Lamp Post", 600, 769)
+	var lv := _lv([lp1, lp2])
+	lv.start_position = Vector2i(100, 780)
+	var p1 := _standing(lv, 400)
+	var p2 := _standing(lv, 600)
+	lv.tick()
+	PlayerHealth.kill(p1)
+	PlayerHealth.kill(p2)
+	_ticks(lv, 154)
+	var r := [p1.dead, p1.gone, p1.pixel_x(), p2.dead, p2.gone, p2.pixel_x()]
+	lv.free()
+	if r != [false, false, 400, false, false, 600]:
+		return "dos jugadores: %s" % str(r)
+	return true

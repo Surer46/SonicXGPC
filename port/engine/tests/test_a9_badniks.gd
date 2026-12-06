@@ -186,6 +186,38 @@ func test_motobug_contacto_original() -> Variant:
 	var ground_roll := [mb5.dead, p5.score, p5.xsp < 0, p5.gsp < 0]
 	lv5.free()
 
+	# 6) Parado, en suelo sin rodar: daña por #2170 (no bumper #2173).
+	var mb6 := Motobug.create(6, "HazardEnemy_Test 2", 600, 788)
+	mb6.near_count = C.MOTOBUG_STOP_COUNT
+	var lv6 := _lv([mb6])
+	var p6 := _standing(lv6, 625)
+	p6.rings = 5
+	lv6.tick()
+	var stopped_ground_hurt := [p6.hurt, mb6.dead, p6.score]
+	lv6.free()
+
+	# 7) En movimiento, rodando en suelo: ni muere ni invierte gsp/xsp (#2172/#2174).
+	var mb7 := Motobug.create(7, "HazardEnemy_Test 2", 600, 788)
+	var lv7 := _lv([mb7])
+	var p7 := _standing(lv7, 575)
+	p7.rolling = true
+	p7.gsp = 0x400
+	p7.xsp = 0x400
+	lv7.tick()
+	var moving_ground_roll := [mb7.dead, p7.hurt, p7.xsp > 0, p7.gsp > 0]
+	lv7.free()
+
+	# 8) Parado, en el aire sin rodar y subiendo (ysp < 0): sin bumper (#2173).
+	var mb8 := Motobug.create(8, "HazardEnemy_Test 2", 600, 788)
+	mb8.near_count = C.MOTOBUG_STOP_COUNT
+	var lv8 := _lv([mb8])
+	var p8 := _falling_ball(lv8, 600, 770, -0x200)
+	p8.rolling = false
+	p8.rings = 5
+	lv8.tick()
+	var stopped_air_rising := [p8.hurt, mb8.dead, p8.ysp]
+	lv8.free()
+
 	if air_moving != [false, false, true]:
 		return "aire moviendo: %s" % str(air_moving)
 	if roll_moving != [false, false]:
@@ -196,6 +228,12 @@ func test_motobug_contacto_original() -> Variant:
 		return "invencible: %s" % str(inv)
 	if ground_roll != [true, 100, true, true]:
 		return "rodando en suelo: %s" % str(ground_roll)
+	if stopped_ground_hurt != [true, false, 0]:
+		return "parado suelo sin rodar: %s" % str(stopped_ground_hurt)
+	if moving_ground_roll != [false, false, true, true]:
+		return "moviendo rodando en suelo: %s" % str(moving_ground_roll)
+	if stopped_air_rising != [false, false, -0x200 + C.GRAVITY]:
+		return "parado aire subiendo: %s" % str(stopped_air_rising)
 	return true
 
 
@@ -238,20 +276,28 @@ func test_motobug_dano_de_lado() -> Variant:
 	return true
 
 
-## Cadena: Frog, Butterfly y Crabmeat en el aire -> 100 + 200 + 500 que llegan
-## en el tick 32; Motobug da 100 fijos inmediatos y no altera chain_bonus.
-## Tocar el suelo reinicia chain_bonus.
+## Cadena completa: 6 badniks en el aire -> 100, 200, 500, 1000, 10000 y tope
+## 10000 (total 21800) que llegan en el tick 32; Motobug da 100 fijos inmediatos
+## y no altera chain_bonus. Al aterrizar chain_bonus vuelve a 0 y el siguiente
+## badnik vuelve a dar 100.
 func test_cadena_de_puntos() -> Variant:
 	var lv := _lv([])
 	var p := _falling_ball(lv, 600, 500, 0x200)
-	var fg := Frog.create(1, "Mantis Badnik", 600, 520)
-	var bf := Butterfly.create(2, "Butterfly", 600, 520)
-	var cm := Crabmeat.create(3, "Badnik_Crabmeat", 600, 520)
-	var mb := Motobug.create(4, "HazardEnemy_Test 2", 600, 520)
-	fg.kill_by(p, lv)
-	bf.kill_by(p, lv)
-	cm.kill_by(p, lv)
+	var chain_badniks: Array[Badnik] = [
+		Frog.create(1, "Mantis Badnik", 600, 520),
+		Butterfly.create(2, "Butterfly", 600, 520),
+		Crabmeat.create(3, "Badnik_Crabmeat", 600, 520),
+		Buzzbomber.create(4, "Badnik_Buzzbomber", 600, 520),
+		ShooterBot.create(5, "Shooter_Bot", 600, 520),
+		Crabmeat.create(6, "Badnik_Crabmeat", 600, 520),
+	]
+	for b: Badnik in chain_badniks:
+		b.kill_by(p, lv)
+	var queued_pts: Array[int] = []
+	for e: Dictionary in lv.pending_scores:
+		queued_pts.append(int(e["points"]))
 	var before_mb := [p.score, p.chain_bonus]
+	var mb := Motobug.create(7, "HazardEnemy_Test 2", 600, 520)
 	mb.kill_by(p, lv)
 	var after_mb := [p.score, p.chain_bonus]
 	_ticks(lv, 31)
@@ -261,17 +307,25 @@ func test_cadena_de_puntos() -> Variant:
 	p.ysp = 0x400
 	_ticks(lv, 60)
 	var landed := [p.grounded, p.chain_bonus]
+	var after_land := Crabmeat.create(8, "Badnik_Crabmeat", 600, 520)
+	after_land.kill_by(p, lv)
+	_ticks(lv, 32)
+	var reset_chain := [p.chain_bonus, p.score]
 	lv.free()
-	if before_mb != [0, 3]:
+	if queued_pts != [100, 200, 500, 1000, 10000, 10000]:
+		return "escalones cadena: %s" % str(queued_pts)
+	if before_mb != [0, 6]:
 		return "antes motobug: %s" % str(before_mb)
-	if after_mb != [100, 3]:
+	if after_mb != [100, 6]:
 		return "tras motobug: %s" % str(after_mb)
 	if at_t31 != 100:
 		return "tick 31: %d" % at_t31
-	if at_t32 != 900:
+	if at_t32 != 21900:
 		return "tick 32: %d" % at_t32
 	if landed != [true, 0]:
 		return "al aterrizar: %s" % str(landed)
+	if reset_chain != [1, 22000]:
+		return "tras aterrizar (vuelve a 100): %s" % str(reset_chain)
 	return true
 
 
@@ -397,7 +451,7 @@ func test_buzzbomber_movimiento_y_disparo() -> Variant:
 	_standing(lv, 685)
 	lv.tick()
 	var t1 := [bb.x, bb.state]
-	_ticks(lv, C.BUZZ_FIRE_PAUSE - 1)
+	_ticks(lv, 56)
 	var before_fire := [bb.x, bb.state, lv.projectiles.size()]
 	lv.tick()
 	var at_fire := [bb.x, bb.state, lv.projectiles.size()]
@@ -479,8 +533,7 @@ func test_shooter_bot_rafaga() -> Variant:
 		return "tick 8 no debe disparar: %d" % before_shot1
 	if shot1 != [1, 599, 775]:
 		return "bala 1: %s" % str(shot1)
-	if after_burst[0] != 600 or after_burst[1] != 780 or after_burst[2] != false \
-			or after_burst[3] != C.SHOOTER_COOLDOWN or after_burst[4] < 4:
+	if after_burst != [600, 780, false, C.SHOOTER_COOLDOWN, 4]:
 		return "fin ráfaga: %s" % str(after_burst)
 	return true
 
@@ -529,6 +582,35 @@ func test_shooter_bot_no_dana_en_el_aire() -> Variant:
 	return true
 
 
+## ShooterBot muere al tocarlo con invencibilidad (#1715) y su bala daña (#1716).
+func test_shooter_bot_invencible_y_bala_dana() -> Variant:
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv := _lv([sb])
+	var p := _standing(lv, 630)
+	p.invincible = true
+	lv.tick()
+	var inv_hit := [sb.dead, p.hurt, p.score]
+	_ticks(lv, 31)
+	var inv_score := p.score
+	lv.free()
+
+	var lv2 := _lv([])
+	var p2 := _standing(lv2, 600)
+	p2.rings = 5
+	var shot := BadnikProjectile.create("shooter_bullet",
+		600, 780, 0, 0, 0, C.SHOOTER_SHOT_HALF, C.SHOOTER_SHOT_HALF)
+	lv2.add_projectile(shot)
+	lv2.tick()
+	var bullet_hit := [p2.hurt, shot.active]
+	lv2.free()
+
+	if inv_hit != [true, false, 0] or inv_score != 100:
+		return "invencible: %s score32=%d" % [str(inv_hit), inv_score]
+	if bullet_hit != [true, false]:
+		return "bala daña: %s" % str(bullet_hit)
+	return true
+
+
 # --- Frog (Mantis Badnik) ----------------------------------------------------
 
 ## En suelo plano (y_radius 14 -> y = 785). Jugador en x = 540 (60 px delante
@@ -561,6 +643,24 @@ func test_frog_salto_y_lengua() -> Variant:
 		return "aterrizaje: %s" % str(landed_state)
 	if got_tongue != [573, 785, true]:
 		return "lengua: %s" % str(got_tongue)
+	return true
+
+
+## #1638/#1641: Frog.Tongue.touch() atrae al jugador hacia la rana sin dañarlo.
+func test_frog_lengua_atrae_sin_dano() -> Variant:
+	var lv := _lv([])
+	var p := _standing(lv, 573)
+	p.rings = 5
+	var t := Frog.Tongue.new()
+	t.setup("frog_tongue", 573, 785, 0, 0, 0, C.FROG_TONGUE_HW, C.FROG_TONGUE_HH)
+	t.life = C.FROG_TONGUE_LIFE
+	t.pull_xsp = C.FROG_TONGUE_PULL
+	lv.add_projectile(t)
+	lv.tick()
+	var r := [p.hurt, p.rings, p.xsp, p.gsp, p.ysp, t.active]
+	lv.free()
+	if r != [false, 5, C.FROG_TONGUE_PULL, C.FROG_TONGUE_PULL, 0, false]:
+		return "lengua touch: %s" % str(r)
 	return true
 
 
