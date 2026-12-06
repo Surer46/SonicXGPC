@@ -211,7 +211,7 @@ func test_zone_secret_una_sola_vez_y_sonido_por_acto() -> Variant:
 	p.set_pixel_position(187, 100)
 	lt.step(lv)
 	lt.step(lv)
-	if not lt.secret_discovered or found != [[true, 5]] or sounds != [C.TRIGGER_SECRET_SOUND_FF1]:
+	if not lt.secret_discovered or found != [[true, 5]] or sounds != ["54"]:
 		lv.free()
 		return "Acto 1 secret: disc=%s found=%s sounds=%s" % [str(lt.secret_discovered), str(found), str(sounds)]
 
@@ -223,7 +223,7 @@ func test_zone_secret_una_sola_vez_y_sonido_por_acto() -> Variant:
 	], C.FRAME_FINAL_FALL_2)
 	lt.step(lv)
 	lv.free()
-	if sounds != [C.TRIGGER_SECRET_SOUND_FF2] or found != [[true, 1]]:
+	if sounds != ["Secret!"] or found != [[true, 1]]:
 		return "Acto 2 secret: found=%s sounds=%s" % [str(found), str(sounds)]
 	return true
 
@@ -232,8 +232,9 @@ func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
 	var lv := _make_level(C.FRAME_FINAL_FALL_1)
 	var p := lv.add_player(ReplayInput.new(), 100, 100)
 	var s_target := Spring.create(311, "RedSpring_Up 2", 4460, 2235, "red", "up")
+	var s_other_name := Spring.create(312, "YellowSpring_Up", 4460, 2235, "yellow", "up")
 	var s_other := Spring.create(202, "RedSpring_Up 2", 1724, 1706, "red", "up")
-	lv.set_objects([], [], [s_target, s_other])
+	lv.set_objects([], [], [s_target, s_other_name, s_other])
 
 	var lt := LevelTriggers.new()
 	var filtered := []
@@ -245,19 +246,20 @@ func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
 
 	# Con Sonic: no borra ningún resorte.
 	lt.step(lv)
-	if lv.springs.size() != 2 or not filtered.is_empty():
+	if lv.springs.size() != 3 or not filtered.is_empty():
 		lv.free()
 		return "filtró resorte con Sonic: springs=%d filtered=%s" % [lv.springs.size(), str(filtered)]
 
-	# Con Knuckles: borra solo el RedSpring_Up 2 que solapa (311), deja el 202.
+	# Con Knuckles: borra solo el RedSpring_Up 2 que solapa (311); conserva
+	# YellowSpring_Up solapando la misma caja (312) y el RedSpring_Up 2 lejano (202).
 	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
 	lt.step(lv)
 	var rem_ids := []
 	for s: Spring in lv.springs:
 		rem_ids.append(s.id)
 	lv.free()
-	if rem_ids != [202] or filtered != [[311, 304]]:
-		return "con Knuckles esperado rem=[202] filtered=[[311,304]], obtenido rem=%s filtered=%s" % [str(rem_ids), str(filtered)]
+	if rem_ids != [312, 202] or filtered != [[311, 304]]:
+		return "con Knuckles esperado rem=[312, 202] filtered=[[311,304]], obtenido rem=%s filtered=%s" % [str(rem_ids), str(filtered)]
 	return true
 
 
@@ -285,6 +287,25 @@ func test_carga_real_disparadores_act1_y_act2() -> Variant:
 	var got1 := _count_trigger_types(res1.triggers)
 	if got1 != want1 or res1.triggers.size() != 10:
 		return "act1 triggers: %s (esperado %s)" % [str(got1), str(want1)]
+
+	# Verificar Rect2i reales de 3 disparadores de act1.json (pos - hotspot, w, h):
+	# - id 15 (Active 5): (367, 424) - (15, 1381), 32x2950 -> (352, -957, 32, 2950)
+	# - id 258 (FlagAllowXto1): (449, 2002) - (209, 15), 447x32 -> (240, 1987, 447, 32)
+	# - id 304 (knuckles destroy): (4437, 2218) - (-2, -4), 43x56 -> (4439, 2222, 43, 56)
+	var by_id1 := {}
+	for t: LevelTriggers.Trigger in res1.triggers:
+		by_id1[t.id] = t
+	var want_rects := {
+		15: Rect2i(352, -957, 32, 2950),
+		258: Rect2i(240, 1987, 447, 32),
+		304: Rect2i(4439, 2222, 43, 56),
+	}
+	for tid: int in want_rects:
+		if not by_id1.has(tid):
+			return "act1 falta trigger id %d" % tid
+		var tr: LevelTriggers.Trigger = by_id1[tid]
+		if tr.rect != want_rects[tid]:
+			return "act1 trigger id %d rect=%s (esperado %s)" % [tid, str(tr.rect), str(want_rects[tid])]
 
 	var res2 := ObjectLoader.load_layout("res://assets/final_fall/layout/act2.json")
 	if not res2.ok:
@@ -571,4 +592,70 @@ func test_evento_2190_bordes_x_1500_y_ticks_300() -> Variant:
 	lv.free()
 	if bg_301 != 1:
 		return "tick 301 con X=1501 debe disparar #2190 (bg=1), obtenido %d" % bg_301
+	return true
+
+
+func test_clear_restaura_inputs_y_reinicia_estado() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var inp := ReplayInput.new()
+	var p := lv.add_player(inp, 367, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([
+		LevelTriggers.Trigger.create(15, "Active 5", "fall_intro_lock", Rect2i(352, -957, 32, 2950)),
+		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(350, 80, 40, 40)),
+		LevelTriggers.Trigger.create(5, "Secret Sensor", "zone_secret", Rect2i(350, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_1)
+	lt.step(lv)
+	if not lt.is_player_intro_locked(p) or p.input_source == inp or lt.background_state != 1 or not lt.secret_discovered:
+		lv.free()
+		return "estado previo a clear() inesperado"
+
+	lt.clear()
+	var restored := p.input_source == inp and not lt.is_player_intro_locked(p)
+	var clean := lt.triggers.is_empty() and lt.frame_index == -1 and lt.background_state == 0 and not lt.secret_discovered
+	lv.free()
+	if not restored or not clean:
+		return "clear() no restauró/limpió estado: restored=%s clean=%s" % [str(restored), str(clean)]
+	return true
+
+
+func test_bg_solapados_gana_orden_fusion() -> Variant:
+	# Frame 9: orden #2211 outside (0) -> #2212 inside (1) -> #2213 inside 2 (1).
+	# Aunque bg_inside aparezca antes en la lista, #2212 se evalúa después de #2211 -> gana 1.
+	var lv1 := _make_level(C.FRAME_FINAL_FALL_1)
+	lv1.add_player(ReplayInput.new(), 210, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
+		LevelTriggers.Trigger.create(2, "outside", "bg_outside", Rect2i(200, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_1)
+	lt.step(lv1)
+	var bg_f9 := lt.background_state
+	lv1.free()
+	if bg_f9 != 1:
+		return "Frame 9 solapados (inside+outside): esperado 1, obtenido %d" % bg_f9
+
+	# Frame 10: orden #2186 outside (1) -> #2187 inside (2) -> #2188 outside 2 (0) -> #2189 inside 2 (2).
+	# Solapando outside 2 e inside (en orden inverso en el array): gana #2188 outside 2 (0).
+	var lv2 := _make_level(C.FRAME_FINAL_FALL_2)
+	lv2.add_player(ReplayInput.new(), 210, 100)
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
+		LevelTriggers.Trigger.create(2, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_2)
+	lt.step(lv2)
+	if lt.background_state != 0:
+		lv2.free()
+		return "Frame 10 solapados (outside_2+inside): esperado 0, obtenido %d" % lt.background_state
+
+	# Solapando inside 2 y outside 2 (en orden inverso): gana #2189 inside 2 (2).
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "inside 2", "bg_inside_2", Rect2i(200, 80, 40, 40)),
+		LevelTriggers.Trigger.create(2, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_2)
+	lt.step(lv2)
+	var bg_f10 := lt.background_state
+	lv2.free()
+	if bg_f10 != 2:
+		return "Frame 10 solapados (inside_2+outside_2): esperado 2, obtenido %d" % bg_f10
 	return true
