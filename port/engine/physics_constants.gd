@@ -884,3 +884,230 @@ const BONUS_NEXT_FRAME := 6
 
 # Pose de victoria (#572 / #573): Player_Others Y = 90 (anim 26 de PlayerSkin_Sonic).
 const PLAYER_VICTORY_Y := 90
+
+# --- Plataformas (A11) --------------------------------------------------------
+
+## Margen horizontal (+$B) y ajuste de altura (+1) de SolidObject (mismo patrón
+## que Obj36/Spikes en Sonic 2 para aterrizar y mantener al jugador sin salto
+## de 1 px).
+const PLATFORM_SOLID_EXTRA_W := 0x0B
+const PLATFORM_SOLID_EXTRA_D3 := 1
+
+## PlatformFall (Final Fall 1, Grupo 207 #1897-#1904). Imagen 8239: 75 x 13.
+const PLATFORM_FALL_WIDTH_PIXELS := 37
+const PLATFORM_FALL_Y_RADIUS := 6
+## Desplazamiento de velocidad 16.16 (1/65536 px/tick) a subpíxeles 1/256 (8 bits).
+const PLATFORM_FALL_SPEED_TO_SUB_SHIFT := 8
+## #1900: AltVal A sube 0,02 px/frame mientras el jugador está encima hasta
+## tope 1,5 px/frame. En 16.16 (1/65536 px/tick): 0,02 * 65536 = 1310,72 -> 1311.
+const PLATFORM_FALL_ACCEL := 1311
+## #1901: AltVal A baja 0,01 px/frame cuando el jugador está en el aire sin
+## pisarla. En 16.16: 0,01 * 65536 = 655,36 -> 655 (tope a 0 en 151 ticks, +-1 vs Fusion 150).
+const PLATFORM_FALL_DECEL := 655
+## #1900: tope de velocidad 1,5 px/frame = 98304 (1,5 * 65536) en 16.16.
+const PLATFORM_FALL_MAX_SPEED := 98304
+## #1899, #1902, #1903: tope sobre el horizonte del agua (Y('General_Water_Horizon') - 10).
+const PLATFORM_FALL_WATER_OFFSET := 10
+## Desfase hotspot -> centro en Y para imagen 8239 (75x13, hotspot (-9, -6)):
+## center_y = hotspot_y - (-6) + (13 + 1) / 2 = hotspot_y + 13 (#1902/#1903).
+const PLATFORM_FALL_HOTSPOT_TO_CENTER_Y := 13
+
+## MovingBlock1 y MovingBlock 2 (Final Fall 1, Grupo 186 #1727-#1735).
+## Imágenes 842 y 847: 64 x 64.
+const MOVING_BLOCK_WIDTH_PIXELS := 32
+const MOVING_BLOCK_Y_RADIUS := 32
+## #1728, #1729: B sube de 0 a 60 (59 ticks de pausa; en el tick 60 B == 60 y
+## empieza a girar C += 1 mod 360).
+const MOVING_BLOCK_PAUSE_TICKS := 60
+## #1730: tras 180 grados (D >= 180) reinicia B = 0 y D = 0 para otra pausa.
+const MOVING_BLOCK_HALF_CYCLE := 180
+## #1731: y = A +/- Cos(C) * 27. En Fusion se evalúa en float y se trunca al
+## entero Y al final; para A positiva equivale a A + floor(+/-Cos(C) * 27).
+## Tabla entera fija de 360 entradas escalada por 4096 (1 << 12) para aplicar
+## (phase_sign * MOVING_BLOCK_COS_27[C]) >> 12 sin punto flotante.
+const MOVING_BLOCK_COS_SHIFT := 12
+const MOVING_BLOCK_COS_27 := [
+	110592, 110575, 110525, 110440, 110323, 110171, 109986, 109768, 109516, 109230,
+	108912, 108560, 108175, 107758, 107307, 106824, 106308, 105760, 105179, 104567,
+	103922, 103247, 102539, 101800, 101031, 100230, 99399, 98538, 97647, 96726,
+	95775, 94796, 93787, 92750, 91685, 90592, 89471, 88323, 87148, 85946,
+	84718, 83465, 82186, 80882, 79553, 78200, 76824, 75424, 74000, 72555,
+	71087, 69598, 68087, 66556, 65004, 63433, 61842, 60233, 58605, 56959,
+	55296, 53616, 51920, 50208, 48480, 46738, 44982, 43212, 41428, 39633,
+	37825, 36005, 34175, 32334, 30483, 28623, 26755, 24878, 22993, 21102,
+	19204, 17300, 15391, 13478, 11560, 9639, 7715, 5788, 3860, 1930,
+	0, -1930, -3860, -5788, -7715, -9639, -11560, -13478, -15391, -17300,
+	-19204, -21102, -22993, -24878, -26755, -28623, -30483, -32334, -34175, -36005,
+	-37825, -39633, -41428, -43212, -44982, -46738, -48480, -50208, -51920, -53616,
+	-55296, -56959, -58605, -60233, -61842, -63433, -65004, -66556, -68087, -69598,
+	-71087, -72555, -74000, -75424, -76824, -78200, -79553, -80882, -82186, -83465,
+	-84718, -85946, -87148, -88323, -89471, -90592, -91685, -92750, -93787, -94796,
+	-95775, -96726, -97647, -98538, -99399, -100230, -101031, -101800, -102539, -103247,
+	-103922, -104567, -105179, -105760, -106308, -106824, -107307, -107758, -108175, -108560,
+	-108912, -109230, -109516, -109768, -109986, -110171, -110323, -110440, -110525, -110575,
+	-110592, -110575, -110525, -110440, -110323, -110171, -109986, -109768, -109516, -109230,
+	-108912, -108560, -108175, -107758, -107307, -106824, -106308, -105760, -105179, -104567,
+	-103922, -103247, -102539, -101800, -101031, -100230, -99399, -98538, -97647, -96726,
+	-95775, -94796, -93787, -92750, -91685, -90592, -89471, -88323, -87148, -85946,
+	-84718, -83465, -82186, -80882, -79553, -78200, -76824, -75424, -74000, -72555,
+	-71087, -69598, -68087, -66556, -65004, -63433, -61842, -60233, -58605, -56959,
+	-55296, -53616, -51920, -50208, -48480, -46738, -44982, -43212, -41428, -39633,
+	-37825, -36005, -34175, -32334, -30483, -28623, -26755, -24878, -22993, -21102,
+	-19204, -17300, -15391, -13478, -11560, -9639, -7715, -5788, -3860, -1930,
+	0, 1930, 3860, 5788, 7715, 9639, 11560, 13478, 15391, 17300,
+	19204, 21102, 22993, 24878, 26755, 28623, 30483, 32334, 34175, 36005,
+	37825, 39633, 41428, 43212, 44982, 46738, 48480, 50208, 51920, 53616,
+	55296, 56959, 58605, 60233, 61842, 63433, 65004, 66556, 68087, 69598,
+	71087, 72555, 74000, 75424, 76824, 78200, 79553, 80882, 82186, 83465,
+	84718, 85946, 87148, 88323, 89471, 90592, 91685, 92750, 93787, 94796,
+	95775, 96726, 97647, 98538, 99399, 100230, 101031, 101800, 102539, 103247,
+	103922, 104567, 105179, 105760, 106308, 106824, 107307, 107758, 108175, 108560,
+	108912, 109230, 109516, 109768, 109986, 110171, 110323, 110440, 110525, 110575,
+]
+
+## Active 74 / CrumblingBlock (Final Fall 1, Grupo 221 #2152-#2157).
+## Imagen 911: 61 x 65.
+const CRUMBLING_BLOCK_WIDTH_PIXELS := 30
+const CRUMBLING_BLOCK_Y_RADIUS := 32
+## #2154, #2155: AltVal A sube 1 por tick al pisarlo; con A > 60 pierde solidez
+## (Flag 0 ON) y cae (A - 60) / 4 px por tick.
+const CRUMBLING_BLOCK_DELAY := 60
+const CRUMBLING_BLOCK_FALL_DIV := 4
+## #2156: se destruye si Y > borde inferior visible + 150.
+const CRUMBLING_BLOCK_DESTROY_MARGIN := 150
+
+# --- A15 hazards (Final Fall, G4 / G222) --------------------------------------
+
+## Arietes con pinchos: Active 67 (spiked_ram_right) y Active 69
+## (spiked_ram_left). Frame 9 G4 (#69-#72) y frame 10 G224 (#2198-#2201).
+## Imágenes 1646 / 1444: 115 x 33; calificador [14] -> sólido por todos lados.
+const SPIKED_RAM_WIDTH_PIXELS := 57
+const SPIKED_RAM_Y_RADIUS := 16
+const SPIKED_RAM_SOLID_EXTRA_W := 0x0B
+const SPIKED_RAM_SOLID_EXTRA_D3 := 1
+## #69 / #2198: AltVal C = 40 (amplitud en píxeles desde A = X inicial).
+const SPIKED_RAM_AMPLITUDE := 40
+## #70 / #2199: AltVal B = (B + 0.7) mod 360. Representado en décimas de grado
+## enteras: +7 mod 3600 (sin acumulación de error en punto flotante).
+const SPIKED_RAM_ANGLE_STEP_TENTHS := 7
+const SPIKED_RAM_ANGLE_MOD_TENTHS := 3600
+const SPIKED_RAM_QUARTER_TENTHS := 900
+const SPIKED_RAM_HALF_TENTHS := 1800
+const SPIKED_RAM_THREE_QUARTER_TENTHS := 2700
+const SPIKED_RAM_TENTHS_PER_DEG := 10
+## Escala entera (4096 = 1 << 12) de la tabla de cuarto de onda cos(deg) * 40
+## para interpolación lineal entera por décima de grado sin sin/cos en float.
+const SPIKED_RAM_COS_SCALE := 4096
+const SPIKED_RAM_COS_SHIFT := 12
+const SPIKED_RAM_COS_40_Q := [
+	163840, 163815, 163740, 163615, 163441, 163217, 162942, 162619, 162246, 161823,
+	161351, 160830, 160260, 159641, 158973, 158257, 157493, 156681, 155821, 154914,
+	153959, 152958, 151910, 150816, 149675, 148489, 147258, 145983, 144662, 143298,
+	141890, 140438, 138944, 137408, 135830, 134210, 132549, 130848, 129108, 127328,
+	125509, 123652, 121757, 119825, 117857, 115852, 113813, 111739, 109630, 107489,
+	105314, 103108, 100870, 98601, 96303, 93975, 91618, 89234, 86822, 84384,
+	81920, 79431, 76918, 74382, 71823, 69242, 66640, 64017, 61376, 58715,
+	56037, 53341, 50629, 47902, 45160, 42405, 39636, 36856, 34064, 31262,
+	28451, 25630, 22802, 19967, 17126, 14280, 11429, 8575, 5718, 2859,
+	0,
+]
+
+## Identificadores de personaje de Player_MovementValues AltVal 0:A
+## (G222 #2160-#2163: A == 2 es Knuckles).
+const CHARACTER_SONIC := 0
+const CHARACTER_TAILS := 1
+const CHARACTER_KNUCKLES := 2
+
+## Knux Rocks (Final Fall 1 G222 #2160-#2166; Final Fall 2 G218 #2087-#2093).
+## Imagen 2581: 99 x 128, hotspot (-6, -10). Solidez por Qualifier:14 con
+## Flag 0 OFF (Qualifier:33 corresponde a superficies escalables por Knuckles).
+const KNUX_ROCK_WIDTH_PIXELS := 49
+const KNUX_ROCK_Y_RADIUS := 64
+const KNUX_ROCK_SOLID_EXTRA_W := 0x0B
+const KNUX_ROCK_SOLID_EXTRA_D3 := 1
+## Desfase hotspot -> centro para imagen 2581 (99x128, hotspot (-6, -10)):
+## center = hotspot - (-6, -10) + ((99+1)/2, (128+1)/2) = hotspot + (56, 74).
+const KNUX_ROCK_HOTSPOT_TO_CENTER_X := 56
+const KNUX_ROCK_HOTSPOT_TO_CENTER_Y := 74
+## Margen de los sensores grandes (Player_SensorLeftBig / RightBig / BottomBig)
+## para detectar contacto de Knuckles contra Knux Rocks (#2161-#2163).
+const KNUX_ROCK_SENSOR_MARGIN := 2
+## #2163 / #2090: rebote hacia arriba al pisar Knux Rocks con Knuckles
+## (Player_MovementValues AltVal(6:G) = -5 px/frame -> -$500 subpíxeles/tick).
+const KNUX_ROCK_BOUNCE_Y := -0x500
+## #2161-#2163 / #2088-#2090: muestra de audio de Fusion al romperse la roca.
+const KNUX_ROCK_BREAK_SOUND := "39lo"
+## #2161-#2163 / #2088-#2090: posiciones relativas (rx, ry) de los 10 trozos
+## Knux Rocks 2 respecto al hotspot de Knux Rocks.
+const KNUX_ROCK_CHUNK_OFFSETS := [
+	[53, 116], [76, 83], [29, 88], [73, 38], [36, 17],
+	[86, 122], [18, 120], [19, 45], [25, 79], [93, 50],
+]
+## Trozos Knux Rocks 2 (#2164-#2166 / #2091-#2093):
+## - #2164: direction(65537) = bit 0 (derecha) o bit 16 (izquierda), 2 opciones.
+## - #2164: speed = Random(20); unidad speed 1 de Fusion = $20 subpx/tick (ESTIMADO, igual que A9).
+## - #2164: AltVal A = -(Random(20) + 10); AltVal B = 1 + Random(2); AltVal C = Random(360).
+## - #2165: A += 1, Y += A / 4 (división entera truncada), C = (C + B) mod 360.
+## - #2166: destruir si Y > Storyboard.expr_5 + 50 (borde inferior cámara + 50).
+const KNUX_ROCK_CHUNK_DIR_COUNT := 2
+const KNUX_ROCK_CHUNK_SPEED_RAND := 20
+const KNUX_ROCK_CHUNK_SPEED_UNIT := 0x20 # ESTIMADO: speed n de Fusion como n/8 px/frame
+const KNUX_ROCK_CHUNK_Y_VEL_RAND := 20
+const KNUX_ROCK_CHUNK_Y_VEL_BASE := 10
+const KNUX_ROCK_CHUNK_Y_ACCEL := 1
+const KNUX_ROCK_CHUNK_Y_DIV := 4
+const KNUX_ROCK_CHUNK_SPIN_BASE := 1
+const KNUX_ROCK_CHUNK_SPIN_RAND := 2
+const KNUX_ROCK_CHUNK_ANGLE_RAND := 360
+const KNUX_ROCK_CHUNK_ANGLE_MOD := 360
+const KNUX_ROCK_CHUNK_DESTROY_MARGIN := 50
+
+# --- A16 disparadores (Final Fall, frames 9 y 10) -----------------------------
+
+## Índices de frame en el .mfa para los disparadores que cambian según el acto.
+const FRAME_FINAL_FALL_1 := 9
+const FRAME_FINAL_FALL_2 := 10
+
+## Estado del contador `background` de Fusion (A17 parallax).
+## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
+## Frame 10 (G222 #2186-#2189): outside 2 = 0, outside = 1, inside / inside 2 = 2.
+const BG_STATE_DEFAULT := 0
+const BG_STATE_FF1_OUTSIDE := 0
+const BG_STATE_FF1_INSIDE := 1
+const BG_STATE_FF2_OUTSIDE_2 := 0
+const BG_STATE_FF2_OUTSIDE := 1
+const BG_STATE_FF2_INSIDE := 2
+## Frame 9 G225 #2203: al iniciar el frame, si Player_MovementValues.Y > 2814
+## (ruta inicial de Knuckles), background = 1.
+const BG_FF1_START_INSIDE_Y := 2814
+## Frame 10 G222 #2190: con Player_MovementValues.X > 1500, background = 1.
+const BG_FF2_CHECKPOINT_X := 1500
+## Timer < 500 ms (code=-2, ms) = primeros 30 ticks a 60 Hz desde la carga o el respawn; F10 G222 #2190
+const BG_FF2_CHECKPOINT_TICKS := 30
+
+## Caja de Player_CharacterSensor en Fusion (imagen 400 en manifest.json:
+## 27x34 con hotspot (13, 20), usado en #2390 y #2391 para Active 5 y
+## FlagAllowXto1). El borde inferior se extiende a max(14, y_radius + 1)
+## para compensar la diferencia de radio vertical entre Sonic Worlds (14 px)
+## y Sonic 2 (SONIC_HEIGHT_RADIUS = 19 px) y permitir tocar FlagAllowXto1 al aterrizar.
+const FUSION_CHAR_SENSOR_LEFT := 13
+const FUSION_CHAR_SENSOR_TOP := 20
+const FUSION_CHAR_SENSOR_WIDTH := 27
+const FUSION_CHAR_SENSOR_BOTTOM := 14
+## Margen inferior sobre y_radius (en píxeles) para compensar Sonic Worlds (14)
+## frente a Sonic 2 (19) en Player_CharacterSensor al tocar FlagAllowXto1 (#2391).
+const FUSION_CHAR_SENSOR_FLOOR_MARGIN := 1
+
+## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
+## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).
+const TRIGGER_SECRET_SOUND_FF1 := "54"
+const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
+
+## knuckles destroy (frame 9 G225 #2206; frame 10 G222 #2173): destruye los
+## RedSpring_Up 2 (imagen 334: 32x15, centro -> media caja 16x8) que solapen
+## el disparador cuando GlobalVal(1) == 2 (Knuckles).
+const TRIGGER_KNUX_SPRING_NAME := "RedSpring_Up 2"
+const TRIGGER_KNUX_SPRING_HALF_W := 16
+const TRIGGER_KNUX_SPRING_HALF_H := 8
+const TRIGGER_KNUX_SPRING_W := 32
+const TRIGGER_KNUX_SPRING_H := 15

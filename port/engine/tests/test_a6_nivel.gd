@@ -38,11 +38,17 @@ func test_carga_layout_final_fall_1() -> Variant:
 		res.springs.size(), res.inert.size(), res.discarded]
 	# A7: los 12 pinchos y 23 monitores dentro del mapa dejan de ser inertes
 	# (175 -> 140). A9: 3 Lamp Posts, 6 Motobug, 5 ShooterBot, 9 Frog y 8
-	# Butterfly pasan a lamp_posts / badniks (140 -> 109).
-	# A14: los 15 goal (cápsula y piezas) y los 2 disparadores de la cámara de jefe pasan a ActEnd
-	# (109 -> 92).
-	# Las 2 plataformas del jefe (ids 391 y 392) pasan a boss_platforms (92 -> 90).
-	if r != [12000, 4000, 149, 33, 11, 90, 64]:
+	# Butterfly pasan a lamp_posts / badniks (140 -> 109). A11: 7 PlatformFall,
+	# 2 MovingBlock1, 2 MovingBlock 2 y 9 Active 74 pasan a platforms (109 -> 89).
+	# A15: 7 arietes (4 Active 67 + 3 Active 69 dentro del mapa) y 5 Knux Rocks
+	# pasan a spiked_rams / knux_rocks (89 -> 77).
+	# A16: 10 disparadores dentro del mapa (3 bg_outside, 3 bg_inside,
+	# 1 bg_inside_2, 1 fall_intro_lock, 1 fall_intro_unlock,
+	# 1 knuckles_spring_filter) pasan a triggers (77 -> 67).
+	# A14: los 15 goal (cápsula y piezas) pasan a ActEnd (67 -> 52), también los
+	# 2 disparadores de la cámara de jefe (52 -> 50), y las 2 plataformas del
+	# jefe (ids 391 y 392) pasan a boss_platforms (50 -> 48).
+	if r != [12000, 4000, 149, 33, 11, 48, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
 	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
 		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
@@ -51,13 +57,13 @@ func test_carga_layout_final_fall_1() -> Variant:
 		"ring": 1, "water": 2}
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
-	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 13, "trigger": 29,
-		"enemy": 6, "platform": 34}
+	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 6, "trigger": 19,
+		"enemy": 6, "platform": 9}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:
 		return "inertes por kind: %s" % str(got_inert)
 	# Orden por id en todas las listas.
-	for lst: Array in [res.rings, res.switchers, res.springs]:
+	for lst: Array in [res.rings, res.switchers, res.springs, res.platforms]:
 		for i in range(1, lst.size()):
 			if lst[i - 1].id >= lst[i].id:
 				return "lista no ordenada por id en %d" % i

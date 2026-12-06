@@ -37,6 +37,12 @@ static func create(p_id: int, p_name: String, cx: int, cy: int) -> BossPlatform:
 	return b
 
 
+func reset_spawn() -> void:
+	super.reset_spawn()
+	steps = 0
+	rising = true
+
+
 func step(level: Node) -> void:
 	var players: Array = level.players
 	var any_on := false

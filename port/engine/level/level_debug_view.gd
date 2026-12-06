@@ -3,8 +3,8 @@ extends Node2D
 ## "Ejecutar escena actual" (F6) sobre level_debug_view.tscn. En un export
 ## (sin la feature "editor") se borra sola y no hace nada.
 ##
-## Carga Final Fall acto 1 (frame 9) con un jugador humano en el punto de
-## inicio y dibuja con _draw, en coordenadas de mundo (la cámara del nivel ya
+## Instancia la escena jugable res://levels/final_fall_1.tscn (Final Fall acto
+## 1, frame 9, jugador humano en el punto de inicio) y dibuja con _draw, en coordenadas de mundo (la cámara del nivel ya
 ## está en píxeles enteros):
 ## - las celdas de la capa activa del jugador visibles en pantalla, columna por
 ##   columna según su tabla de alturas: azul = sólida por todos lados (FULL),
@@ -18,11 +18,7 @@ extends Node2D
 ##   caja sólida 2*d1 x 2*d2).
 ## Sin nodos de física de Godot: solo dibujo.
 
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
-const COLLISION := "res://assets/final_fall/collision/act1.json"
-const WATER := "res://assets/water/water.json"
-const FRAME := 9
-const LAYOUT := "res://assets/final_fall/layout/act1.json"
+const FINAL_FALL_1 := preload("res://levels/final_fall_1.tscn")
 const C = preload("res://engine/physics_constants.gd")
 
 const COLOR_FULL := Color(0.25, 0.45, 0.95, 0.75)
@@ -42,15 +38,19 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		queue_free()
 		return
-	level = LEVEL_SCENE.instantiate()
-	add_child(level)
-	if not level.load_level(COLLISION, WATER, FRAME, Level.FINAL_FALL_1_START, LAYOUT):
+	# A13: la carga del nivel vive en la escena jugable; aquí solo se le pone
+	# encima el overlay (con el decorado dibujado debajo).
+	var scene: Node2D = FINAL_FALL_1.instantiate()
+	add_child(scene)
+	level = scene.level
+	if level == null or not level.loaded:
 		return
-	level.add_start_player(HumanInput.new())
 	# El dibujo va encima del nivel: este nodo se dibuja antes que sus hijos,
-	# así que el overlay es un hijo aparte, al final.
+	# así que el overlay es un hijo aparte, al final, y por encima de la capa
+	# High del decorado.
 	var overlay := Node2D.new()
 	overlay.name = "Overlay"
+	overlay.z_index = 100
 	overlay.draw.connect(_draw_overlay.bind(overlay))
 	add_child(overlay)
 	set_meta("overlay", overlay)

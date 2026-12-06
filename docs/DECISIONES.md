@@ -290,6 +290,8 @@ Zuy eligió **mantener el original** en todo lo que cambia cómo se juega. Se ap
 | Frog (#1631) | `attack_count = -Random(40)` | 0 fijo | - [x] Zuy: original, con generador pseudoaleatorio con semilla por nivel para que los replays sigan siendo deterministas |
 | Velocidades (`speed n` de Fusion, duraciones de animación) | Valores exactos del `.mfa` | estimados (`n/8`, `BUZZ_FIRE_PAUSE = 30`, ciclos del ShooterBot 16/8) | - [x] Zuy: original; donde el dato no esté extraído, se marca como estimado en la constante |
 | Reloj al reaparecer en un Lamp Post | El poste guarda `General Time 2` en `J` (#1926) | `cp.time` guardado sin usar; se reaparecía con el reloj corriendo | - [x] Zuy (2026-12-05): se restaura el tiempo guardado en el poste; si la muerte fue por tiempo agotado (Time Over), el reloj vuelve a 0. Cada jugador lleva su propio reloj del acto (regla 6c), separado de `Level.tick_count` |
+| Muerte contra el jefe (G214) | Los Lamp Post de Final Fall están siempre antes del combate | — | - [x] Zuy (2026-12-06): al morir contra el jefe, el combate se reinicia desde el comienzo (jefe con toda su vida, entrada desde el inicio); el reloj vuelve al tiempo guardado en el poste, como en la fila anterior |
+| Replay oficial del Acto 1 (A20) | — | — | - [x] Zuy (2026-12-06): una corrida limpia completa hasta el final del acto **y** un segundo replay que muere y reaparece en un Lamp Post (incluida una muerte contra el jefe); los dos con hash idéntico en dos corridas headless |
 
 Correcciones obvias que decide el orquestador (se quedan como en A9):
 
@@ -326,3 +328,88 @@ Preguntas de diseño (no las decide el ejecutor):
 | Eventos de cámara no portados | #1752-#1759 y #1763 (adelanto horizontal de `Master_Camera` y límite izquierdo con `fangstart`) son de la cámara propia de Fusion; el port usa la de Sonic 2 con los topes de #1954, #1955, #1964 y #1770-#1772. | Sin ellos. | - [ ] Zuy |
 | Otros estados sin equivalente | `Player_Others A` (#2034, #2062: no hay Super en el port), `Player_Others D / E` (#2313), `EvenMoreValues M` y la música (#1796, #1826-#1830, #1960). | No se portan. | - [ ] Zuy |
 | Límites del jugador en la arena del jefe | La cámara se bloquea pero los límites del jugador (`Sonic_LevelBound`) no se cierran. | Sin cerrar. | - [ ] Zuy |
+
+## Plataformas de Final Fall Act 1: defectos del original (bloque A11, 2026-12-05)
+
+Hallazgos en frame 9 (`Final Fall Act 1`) al portar las plataformas de la ruta de Sonic (regla 11b):
+
+| Dónde | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| `Platform End` (6 instancias, `kind: trigger`, `trigger_type: platform_fall_stop`) | Tiene 0 eventos y 0 calificadores en frame 9 (y en frame 10). Las 6 instancias están debajo de los 7 `PlatformFall` (ids 252 y 276 comparten id 323) 3–5 px por encima del borde superior del terreno sólido; en Fusion `PlatformFall` se detiene solo al solapar backdrop (`code=-23`, #1899/#1900) o el agua (#1902). | Se retira `stop_y` de `PlatformFall` y `ObjectLoader`: `PlatformFall` se detiene únicamente al tocar terreno sólido (capa A) o el nivel del agua (#1902/#1903, compensando +13 px hotspot->centro). Los 6 triggers siguen en la lista inerte. | - [x] Orquestador (se retira `stop_y`) |
+| `PlatformFall` (#1903 y #1904) | #1903 fija `Y = Y('General_Water_Horizon') - 10` cuando Flag 2 está ON, pero #1904 (`Always`) sobreescribe `Y = AltVal B` sin haber clavado `B` en `agua - 10`, por lo que la plataforma queda ligeramente por debajo de `agua - 10`. | Al alcanzar el límite de agua (`water_y - 10 + 13`) se fijan `y`, `y_sub` y `ysp_sub = 0`. | - [ ] Orquestador |
+| `MovingBlock 2` (#1728–#1730) | No tiene su propio temporizador `B`/`D`: #1729 avanza `C` de `MovingBlock 2` solo cuando `MovingBlock1.B == 60`. Si faltara `MovingBlock1` en un acto, `MovingBlock 2` nunca se movería. | Cada `MovingBlock` lleva su propio `pause_timer` y `move_steps` con el mismo ciclo (59 ticks de pausa + 180 de movimiento), avanzando cada tick cargado o no (sin depender de `mark_obj_gone`), manteniendo la sincronización exacta entre `MovingBlock1` y `MovingBlock 2`. | - [ ] Orquestador |
+| `MovingBlock1` / `MovingBlock 2` (#1731, defecto de port de A11 corregido en A15b) | En A11, `MOVING_BLOCK_COS_27` truncaba `Cos(C) * 27` hacia cero antes de sumar/restar a `A`, dando `+1 px` de desfase frente a `int(A ± Cos(C) * 27)` de Fusion en la mitad del ciclo donde `±Cos(C) * 27 < 0` y no es entero. | `MOVING_BLOCK_COS_27` guarda `round(cos(C) * 27 * 4096)` y `MovingBlock.cos_offset()` aplica `(phase_sign * val) >> 12` (suelo con el signo dentro, 360/360 grados idénticos a Fusion, unificado con `SpikedRam`). | - [x] Orquestador (AUD-A15 hallazgo 2) |
+| `Rotate Block` (id 8, `pos = (1376, -193)`) | Plantilla colocada fuera del mapa (`y < 0`) que #1910 teletransporta al `Rotate Hang Position` más cercano al jugador (se rompe con dos jugadores). | `ObjectLoader` descarta `Rotate Block` por estar fuera del mapa y deja las 6 `Rotate Hang Position` inertes para un bloque futuro (requiere mecánica de colgarse, calificador 46). | - [ ] Orquestador |
+| `Knux Rocks` (5 instancias, calificadores `[14, 33]`, #2160) | En el `.mfa` solo apagan solidez con Knuckles (`A == 2`); para Sonic son paredes sólidas. En A11 quedaron inertes al tratarse como ruta de Knuckles. | Deben ser sólidas para Sonic (#2160, calificadores `[14, 33]`); pendiente del bloque de objetos de ruta / personajes. | - [x] Hecho en A15 (`knux_rock.gd`) |
+
+Pregunta de diseño para Zuy (hallazgo 6 de AUD-A11, multijugador regla 6c):
+
+| Tema | Pregunta | Decide |
+|---|---|---|
+| Reinicio de plataformas en respawn (`Level._respawn`) | Con varios jugadores, ¿las plataformas se reinician al reaparecer cualquier jugador o solo cuando no queda ninguno vivo? | - [ ] Zuy |
+
+### Decorado de Final Fall (bloque A13, 2026-12-05)
+
+Decorado de acto 1 dibujado por `LevelDecor`. Imágenes faltantes: 0 (el manifiesto cubre todos los ids; no hubo `push_warning`). El JSON no se tocó (regla 11b).
+
+| Dónde | Defecto | Corrección propuesta | Decide |
+|---|---|---|---|
+| Act 1, `Active 75` en (9000, 624) | Duplicado en capas 1 y 3 del decorado | Ya decidido en bloque B6 (ver sección "Final Fall: objetos y layout", línea ~155: dejar una sola copia) | - [x] Orquestador (bloque B6) |
+| Act 1, `Backdrop 38` (`image: 1746`) en (9885, 840) | Duplicado en capas 1 y 3 del decorado; el JSON conserva el `.mfa` tal cual (regla 11b) | Dejar una sola copia en la capa que corresponda | - [ ] Orquestador (obvia) |
+| Act 1, objetos de decorado con y < 0 o x < 0 (p. ej. `Backdrop 61` en (4436, -843), capa 1) | Piezas por encima o a la izquierda del mapa; se dibujan, pero solo se ven con la cámara fuera del mapa (la cámara está limitada a [0, ancho] x [0, alto]) | Revisar en la vista si alguna tapa algo; si no, descartarlas al cargar | - [ ] Orquestador (obvia, tras revisión visual de Zuy) |
+| Act 1, parallax (`Extension:KcBoxB`, capa 0) | No dibujado todavía | Bloque aparte (fondo con parallax) | - [ ] Zuy |
+
+**Pendiente de optimización para Fase 6 (Android):** medición en auditoría AUD-A13 (PC headless, Ryzen AI 7 350): 155 ms en `LevelDecor.build`, 299 ms en carga completa de `final_fall_1.tscn`, 1312 `Sprite2D` creados simultáneamente y doble parseo de `act1.json` (y `manifest.json`). Se optimizará al perfilar en Android (partición/reuso de JSON y reducción de nodos en carga).
+
+## Arietes con pinchos y Knux Rocks: defectos y decisiones del bloque A15 (2026-12-06)
+
+Eventos revisados: frame 9 (`Final Fall Act 1`, G4 `#69–#72` y G222 `#2160–#2166`) y frame 10 (`Final Fall Act 2`, G224 `#2198–#2201` y G218 `#2087–#2093`). Ambos actos son idénticos en condiciones, acciones, constantes y las 10 coordenadas relativas de `Knux Rocks 2`; no se encontraron eventos de G222 fuera de grupo ni valores incoherentes entre los frames 9 y 10.
+
+| Dónde | Defecto u observación en el `.mfa` | Corrección o estado en el port | Decide |
+|---|---|---|---|
+| Final Fall 1, `Active 67` (id 6, `(3849, -278)`) y `Active 69` (id 7, `(4087, -195)`) | Instancias de plantilla colocadas por encima del mapa (`y < 0`). | `ObjectLoader` las descarta por estar fuera de `[0, ancho) × [0, alto)` (quedan 4 + 3 = 7 arietes activos en el Acto 1). | - [x] Orquestador (regla de paletas de B6) |
+| Final Fall 2, `Active 67` (id 9, `(4332, 0)`) y `Active 69` (id 17, `(4548, 128)`) | Instancias en el borde superior del mapa (`y = 0` y `y = 128`), en posición análoga a las copias de plantilla descartadas del Acto 1; al caer en `y >= 0`, `ObjectLoader` las instancia (7 + 9 = 16). | Se instancian por estar dentro del mapa; pendiente revisar visualmente si son restos de plantilla que conviene retirar. | - [ ] Zuy |
+| `Knux Rocks` (#2160 / #2087) y ausencia de `character_id` en `Player` | En el `.mfa`, `Player_MovementValues A == 2` pone `Flag 0 ON` en `Knux Rocks` de forma global para desactivar su solidez (`qualifiers [14, 33]`). Además, `Player` aún no declara un campo de personaje (`character_id`). | En el port, la comprobación se hace por jugador (regla 6c): `SolidObject` para `A != 2` y rotura por sensores para `A == 2`. `KnuxRock.is_knuckles(p)` lee `p.get("character_id")` si existe y, mientras tanto, `p.get_meta("character_id", 0)` (`2` = Knuckles). Cuando se porte la selección de personajes en `player.gd`, bastará con exponer `var character_id := 0`. | - [x] Orquestador (puente temporal sin tocar `player.gd`) |
+| `Knux Rocks 2` (#2164 / #2091), velocidad `Random(20)` | La conversión exacta de `speed n` del movimiento integrado de Fusion sigue marcada como estimada desde A9. | Se usa `KNUX_ROCK_CHUNK_SPEED_UNIT = 0x20` (`n / 8` px/frame, mismo criterio estimado que A9). | - [ ] Zuy (pendiente de confirmación general de `speed n`) |
+
+Preguntas de diseño para Zuy (multijugador, regla 6c):
+
+| Tema | Pregunta | Decide |
+|---|---|---|
+| Reinicio de `Knux Rocks` en respawn (`Level._respawn`) | Al reaparecer un jugador tras morir, ¿las `Knux Rocks` ya rotas deben restaurarse (como ocurre hoy en `_respawn`, igual que las plataformas de A11) o permanecer rotas hasta reiniciar el acto? | - [ ] Zuy |
+
+## Habilidades propias de Sonic del fangame (decisión de Zuy, 2026-12-06)
+
+Revisadas en frame 9 (`Final Fall Act 1`): peel-out (G3 `#37–#44`), salto de pared (G75 `#595–#596`, G85 `#710–#714`) y chaos dash (G86 `#717–#722`). Ninguna estaba en el port.
+
+| Tema | Decisión | Decide |
+|---|---|---|
+| Portar peel-out, salto de pared y chaos dash | Se portan las tres como en el original (bloque A17), con los valores de Fusion llevados a la escala de Sonic 2 (1 px/frame de Fusion = 256 subpíxeles). | - [x] Zuy |
+| Velocidad del chaos dash | En el original (`B × 1.2` al pasar 100 ticks con `|B| >= 5`) el impulso es muy bajo. Se adapta a las físicas nuevas: valor propio en `physics_constants.gd`, provisional hasta que Zuy lo vea en video. Hay partes del nivel pensadas para movimientos que con las físicas originales no salían al 100%. | - [x] Zuy (adaptar); - [ ] Zuy (valor final) |
+
+## Disparadores de Final Fall: defectos y decisiones del bloque A16 (2026-12-06)
+
+Eventos volcados en `docs/eventos/final-fall-a16.txt` (frames 9 y 10). Implementación en `port/engine/level/level_triggers.gd`.
+
+| Dónde | Defecto u observación en el `.mfa` | Corrección propuesta o estado en el port | Decide |
+|---|---|---|---|
+| Final Fall 1 (`id 5`, `(2219, -455)`) y Final Fall 2 (`id 1`, `(2451, -445)`; `id 2`, `(512, -442)`), `Secret Sensor` (`zone_secret`) | Todas las instancias están por encima del mapa (`y < 0`, caja `32×421` termina en `y = -34` / `-21`) y ningún evento las mueve: son inalcanzables. Además el sonido difiere entre actos (`Sample('54')` en Acto 1 `#2131` frente a `Sample('Secret!')` + escritura `Ini` en Acto 2 `#2058`). | `ObjectLoader` las descarta por estar fuera de `[0, ancho) × [0, alto)` (regla de paletas de B6). `LevelTriggers` soporta `zone_secret` para actos que sí lo coloquen dentro del mapa. | - [ ] Orquestador (inalcanzables) |
+| Final Fall 1, `inside 2` (`#2213` G225 y `#2331` fuera de grupo) | `#2213` fija `background = 1` al solapar `inside 2` sin condición; `#2331` repite exactamente lo mismo pidiendo `background == 0` (evento redundante). | Se ignora `#2331`. | - [ ] Orquestador |
+| Final Fall 2, `cutscebe 3` (`music_trigger_3`, `#2283`) | Al tocar `cutscebe 3`, la acción de destrucción borra `cutscebe 2` en vez de `cutscebe 3` (error de copia de `#2282`). | Al portar música/cinemáticas, destruir o consumir `cutscebe 3`. | - [ ] Orquestador (pendiente de bloque de música/cinemáticas) |
+| Final Fall 1 y 2, `cutscebe 4` (`cutscene_trigger_4`) | Comportamiento distinto entre actos: en Acto 1 (`#2330`, `id 352` en `(6020, 2425)`) destruye `Great! A WALL!` para Knuckles; en Acto 2 (`#6`, `id 6` en `(3901, -55)`) arranca la música y está fuera del mapa (`y < 0`, inalcanzable). | En Acto 2 se descarta por `y < 0`; en Acto 1 queda inerte hasta portar `Great! A WALL!` / A18. | - [ ] Orquestador |
+| Final Fall 1 (`Active 10`) y Acto 2 (`Active 20`, en `(451, -22)` fuera del mapa), `butterfly_anchor` | No es un disparador estático: `#1677`/`#1592` lo mueven a `(792, -25)` en cada tick y `#1678`/`#1593` lo colocan sobre `Butterfly` al atacar para dañar (`#1679`/`#1594`). En A9 `Butterfly` ya daña directamente por `TouchResponse`. | Queda inerte (auxiliar ya cubierto por `Butterfly` en A9). | - [ ] Orquestador |
+| Final Fall 1 y 2, `Active 31`–`33` (`special_ring_id_1..3`) | En Acto 1 (`Active 32/33` en `y = -41`) y Acto 2 (`Active 32/33` en `y < 0`, `Active 31` en `y = 2068 >= 2000`) están fuera del mapa porque Fusion solo compara su `X ± 200` contra `Active 28` (`#1933–#1935`, `#1848–#1850`). | Anotado para A19 (anillos gigantes): leer sus `X` antes del filtro de mapa, como hace `ObjectLoader` con `pushspring_limit_*`. | - [ ] Orquestador (pendiente de A19) |
+| Final Fall 1, `FlagAllowXto1` (`fall_intro_unlock`, `#2391`) frente a `SONIC_HEIGHT_RADIUS` | En Sonic Worlds (`y_radius = 14`), Sonic aterriza en `y = 1974` y `Player_CharacterSensor` (imagen 400: `27×34`, hotspot `(13, 20)`) llega a `y = 1988`, solapando `FlagAllowXto1` (`y ∈ [1987, 2019)`). En el port (Sonic 2, `SONIC_HEIGHT_RADIUS = 19`), Sonic aterriza en `y = 1968` y `1968 + 14 = 1982 < 1987` nunca lo tocaría, dejando el control bloqueado para siempre. | `LevelTriggers.character_sensor_box` extiende el borde inferior a `max(14, y_radius + 1)` (`1968 + 20 = 1988 > 1987`), desbloqueando en el frame exacto del aterrizaje (frame 219). | - [ ] Orquestador (adaptación necesaria para evitar bloqueo) |
+| Final Fall 2, `#2190` (`G222`, `Timer < 500 ms` y `X > 1500`) | En Fusion (`ot=-4, code=-2`), `timer: 500` va en ms (`0,5 s / 30 ticks` a 60 Hz), `code=-2` es `<` (`code=-1` es `>`) y `comparison: 34` no es el operador. Fija `background = 1` durante los primeros `30` ticks tras carga o respawn cuando `X > 1500`, sin sobrescribir `bg_inside` (`2`) después de esos `0,5 s`. | Corregido en `level_triggers.gd` (`_bg_timer_ticks < BG_FF2_CHECKPOINT_TICKS`, `BG_FF2_CHECKPOINT_TICKS := 30`, incremento tras `_step_bg`). | - [ ] Orquestador: #2190 = primeros 0,5 s tras carga o respawn (Timer en ms, code=-2 es '<'), AUD-A16b |
+
+Preguntas de diseño para Zuy (multijugador, regla 6c):
+
+| Tema | Pregunta | Decide |
+|---|---|---|
+| `bg_*` con varios jugadores | En Fusion solo existe un jugador; hoy `LevelTriggers` evalúa cada jugador en orden de `level.players` (gana el último que solape). Con varios jugadores, ¿el estado de fondo (`background_state`) debe seguir solo a `camera.target` (`players[0]`) o a cualquier jugador? | - [ ] Zuy |
+| `knuckles_spring_filter` con varios jugadores | En Fusion (`#2206`/`#2173`), si `GlobalVal(1) == 2` se destruye `RedSpring_Up 2` para todo el acto. Si coinciden Sonic y Knuckles en el mismo nivel, ¿el resorte se elimina para todos o solo se ignora para Knuckles? | - [ ] Zuy |
+| `fall_intro_lock` / `fall_intro_unlock` con varios jugadores | En Fusion (`#2214`), Knuckles destruye ambos disparadores globalmente; hoy `LevelTriggers` evalúa el bloqueo por jugador e ignora a Knuckles sin afectar a Sonic. ¿Se mantiene por jugador? | - [ ] Zuy |
+| Primer tick libre de `fall_intro` | Como `triggers.step(self)` corre tras `p.step()` (orden de `#2390` en Fusion), en el tick 1 el jugador recibe 1 tick de entrada real antes del bloqueo. ¿Se conserva el primer tick libre de `fall_intro`, como en Fusion, o se bloquea antes del primer `p.step()`? | - [ ] Zuy |
+| Política de `background_state` con varios jugadores y respawn | Con varios jugadores y al reaparecer (`on_player_respawn`), ¿qué política se adopta para `background_state`? Propuesta: el estado lo fija el último jugador que respawnea o pisa el disparador. | - [ ] Zuy |
+| Ampliación de `character_sensor_box` | Para compensar `SONIC_HEIGHT_RADIUS` (19 px frente a 14 px de Sonic Worlds) y tocar `FlagAllowXto1` en el frame 219, ¿se aprueba ampliar el borde inferior de `character_sensor_box` a `max(14, y_radius + 1)`? | - [ ] Zuy |
+| Sonido secreto por acto (`Secret Sensor`) | En actos donde `Secret Sensor` sea alcanzable, el original reproduce `Sample('54')` en Acto 1 (`#2131`) y `Sample('Secret!')` en Acto 2 (`#2058`). ¿Se mantiene distinto por acto o se unifica? | - [ ] Zuy |

@@ -19,7 +19,9 @@ extends Node2D
 ##      Luego (A7) pinchos y monitores, en orden de id y cada uno con su
 ##      MarkObjGone (cámara del nivel, la del tick anterior), y los anillos
 ##      perdidos (Obj37) con ChangeRingFrame al final.
-##      A9: tras los monitores, los badniks (cada uno con MarkObjGone), sus
+##      A11: tras los monitores, las plataformas (`platforms`, cada una con
+##      MarkObjGone; el ciclo de MovingBlock corre siempre).
+##      A9: tras las plataformas, los badniks (cada uno con MarkObjGone), sus
 ##      proyectiles, el reloj del acto (_step_act_times, G202 #1860; corre
 ##      también sin layout) y luego los Lamp Posts (G210 #1926/#1927);
 ##      TouchResponse (2a2) también recorre badniks y proyectiles.
@@ -66,6 +68,9 @@ var springs: Array = []
 ## Pinchos (Spikes) y monitores (Monitor) del layout (A7).
 var spikes: Array = []
 var monitors: Array = []
+## Arietes con pinchos (SpikedRam) y Knux Rocks (KnuxRock) del layout (A15).
+var spiked_rams: Array = []
+var knux_rocks: Array = []
 ## Anillos perdidos activos (LostRing, A7) y Ring_spill_anim_counter: lo
 ## pone en $FF cada derrame y baja 1 por tick tras los objetos; con 0 los
 ## anillos perdidos se borran. Uno por nivel, compartido por los jugadores.
@@ -80,6 +85,10 @@ var lamp_posts: Array = []
 var act_end: ActEnd = null
 ## A14: plataformas de la arena del jefe (G226).
 var boss_platforms: Array = []
+## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
+var platforms: Array = []
+## Disparadores del layout (A16: LevelTriggers).
+var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
@@ -190,7 +199,8 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 ## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
 func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = [],
-		p_badniks: Array = [], p_lamp_posts: Array = []) -> void:
+		p_badniks: Array = [], p_lamp_posts: Array = [], p_platforms: Array = [],
+		p_spiked_rams: Array = [], p_knux_rocks: Array = [], p_triggers: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
@@ -198,6 +208,10 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	monitors = p_monitors
 	badniks = p_badniks
 	lamp_posts = p_lamp_posts
+	platforms = p_platforms
+	spiked_rams = p_spiked_rams
+	knux_rocks = p_knux_rocks
+	triggers.setup(p_triggers, frame_index)
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -248,6 +262,7 @@ func add_start_player(input_source: InputSource) -> Player:
 
 ## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
 func remove_player(p: Player) -> void:
+	triggers.on_player_removed(p)
 	players.erase(p)
 	p.driven_by_level = false
 
@@ -268,9 +283,18 @@ func tick() -> void:
 		for o: Spikes in spikes:
 			o.step(self)
 			o.mark_obj_gone(camera.cam_x)
+		for sr: SpikedRam in spiked_rams:
+			sr.step(self)
+			sr.mark_obj_gone(camera.cam_x)
+		for kr: KnuxRock in knux_rocks:
+			kr.step(self)
+			kr.mark_obj_gone(camera.cam_x)
 		for m: Monitor in monitors:
 			m.step(self)
 			m.mark_obj_gone(camera.cam_x)
+		for pf: LevelObject in platforms:
+			pf.step(self)
+			pf.mark_obj_gone(camera.cam_x)
 		for b: Badnik in badniks:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x)
@@ -288,6 +312,7 @@ func tick() -> void:
 			act_end.step(self)
 		_step_pending_scores()
 		_step_lost_rings()
+		triggers.step(self)
 		for p in players:
 			p.sync_position()
 	for p in players:
@@ -389,9 +414,39 @@ func _respawn(p: Player) -> void:
 	p.act_time = 0 if (was_time_over or cp == null) else cp.time
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
+	triggers.on_player_respawn(p)
 	_apply_bounds(p)
 	if camera.target == p:
 		camera.reset_to_target()
+	for pf: LevelObject in platforms:
+		for q in players:
+			if pf.is_standing(q) and q.standing_on == pf:
+				q.on_object = false
+				q.standing_on = null
+				q.grounded = false
+			if pf.is_pushing(q):
+				q.pushing = false
+		pf.reset_spawn()
+		pf.loaded = not LevelObject.out_of_range(pf.spawn_x, camera.cam_x)
+	for hz: LevelObject in spiked_rams + knux_rocks:
+		for q in players:
+			if hz.is_standing(q) and q.standing_on == hz:
+				q.on_object = false
+				q.standing_on = null
+				q.grounded = false
+			if hz.is_pushing(q):
+				q.pushing = false
+		hz.reset_spawn()
+		hz.loaded = not LevelObject.out_of_range(hz.spawn_x, camera.cam_x)
+	for bp: BossPlatform in boss_platforms:
+		for q in players:
+			if bp.is_standing(q) and q.standing_on == bp:
+				q.on_object = false
+				q.standing_on = null
+				q.grounded = false
+			if bp.is_pushing(q):
+				q.pushing = false
+		bp.reset_spawn()
 
 
 ## Anillos activos (no recogidos).
@@ -409,11 +464,15 @@ func _clear_objects() -> void:
 	springs = []
 	spikes = []
 	monitors = []
+	spiked_rams = []
+	knux_rocks = []
 	badniks = []
 	projectiles = []
 	lamp_posts = []
 	act_end = null
 	boss_platforms = []
+	platforms = []
+	triggers.clear()
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -441,12 +500,16 @@ func _load_objects(path: String) -> void:
 	springs = res.springs
 	spikes = res.spikes
 	monitors = res.monitors
+	spiked_rams = res.spiked_rams
+	knux_rocks = res.knux_rocks
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
 	boss_platforms = res.boss_platforms
 	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
+	platforms = res.platforms
+	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 
