@@ -77,23 +77,26 @@ func test_camara_avanza_a_la_capsula() -> Variant:
 	var lv := _lv()
 	lv.act_end.set_boss_camera(500, 700)
 	lv.act_end.capsule_x = 1000
-	var p := _standing(lv, 760)
-	_hold(lv, p, 760, 60)
-	var start := lv.camera.cam_x
+	var p := _standing(lv, 600)
+	# El jugador avanza 1 px por tick: la cámara cruza el disparador min siguiéndolo.
+	for x in range(600, 761):
+		_hold(lv, p, x, 1)
+	var start := lv.camera.cam_x + 160
 	lv.act_end.capsule_ready = 1
 	_hold(lv, p, 1100, 1)
-	var after1 := lv.camera.cam_x
+	var after1 := lv.camera.cam_x + 160
 	_hold(lv, p, 1100, 9)
-	var after10 := lv.camera.cam_x
+	var after10 := lv.camera.cam_x + 160
 	_hold(lv, p, 1100, 400)
-	var end_x := lv.camera.cam_x
+	var end_x := lv.camera.cam_x + 160
 	var b := lv.act_end.boss_b
 	lv.free()
-	# La vista parte del disparador min (700) y suma 2 por tick.
-	if [after1, after10] != [702, 720]:
+	# El centro de la vista (160 px a la derecha de cam_x) se congela al cruzar el disparador min
+	# (700) y desde ahí suma 2 por tick: sin salto.
+	if start != 701 or [after1, after10] != [702, 720]:
 		return "avance: %d, %d (partía de %d)" % [after1, after10, start]
 	if end_x != 1000 or b != 0:
-		return "final: x %d, B %d" % [end_x, b]
+		return "final: centro %d, B %d" % [end_x, b]
 	return true
 
 

@@ -47,7 +47,7 @@ var boss_min_active := false
 var boss_b := 0
 ## Activate boss camera min Z (#1963 / #1964): Y de la vista congelada.
 var boss_z := false
-## Master_Camera M (#1743): X izquierda de la vista con J == 1.
+## Master_Camera M (#1743): X del centro de la vista con J == 1 (#1771, como Master_Camera A en #1768).
 var camera_m := 0
 ## X de la cápsula (Active object 18); -1 = no hay.
 var capsule_x := -1
@@ -267,7 +267,7 @@ func _step_boss_camera(level: Level) -> void:
 		elif px > boss_min_x:
 			if px > camera_m and capsule_x >= 0 and camera_m < capsule_x:
 				camera_m += C.BOSS_CAM_CAPSULE_STEP
-			cam.lock_x(camera_m)
+			cam.lock_x(camera_m - cam.screen_size().x / 2)  # M es el centro de la vista
 	# #1961 / #1962: el combate empieza con el jugador en el suelo tras el disparador min.
 	if not _boss_requested and boss_min_active and grounded and boss_is_defeated == 0:
 		_boss_requested = true
