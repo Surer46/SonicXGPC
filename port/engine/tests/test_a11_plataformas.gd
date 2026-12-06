@@ -146,7 +146,7 @@ func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
 	if d157 > 0 or bot157 != 1495 or (bot157 + d157) != 1494 or not stayed157:
 		return "parada terreno id=157: y=%d bot=%d d=%d stayed=%s (suelo real y=1495)" % [y157, bot157, d157, str(stayed157)]
 
-	# Límite por nivel del agua (#1902/#1903: Y('General_Water_Horizon') - 10).
+	# Límite por nivel del agua (#1902/#1903: hotspot en water_y - 10 -> centro en water_y - 10 + 13 = 433).
 	var w := WaterLevel.create(430)
 	var pfw := PlatformFall.create(2, "PlatformFall", 400, 400)
 	var lvw := _lv([pfw], [], w)
@@ -156,7 +156,7 @@ func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
 	_ticks(lvw, 150)
 	var water_state := [pfw.y, pfw.at_water, pfw.ysp_sub]
 	lvw.free()
-	if water_state != [420, true, 0]:
+	if water_state != [433, true, 0]:
 		return "límite agua: %s" % str(water_state)
 	return true
 

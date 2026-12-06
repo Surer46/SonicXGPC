@@ -757,6 +757,9 @@ const PLATFORM_FALL_DECEL := 655
 const PLATFORM_FALL_MAX_SPEED := 98304
 ## #1899, #1902, #1903: tope sobre el horizonte del agua (Y('General_Water_Horizon') - 10).
 const PLATFORM_FALL_WATER_OFFSET := 10
+## Desfase hotspot -> centro en Y para imagen 8239 (75x13, hotspot (-9, -6)):
+## center_y = hotspot_y - (-6) + (13 + 1) / 2 = hotspot_y + 13 (#1902/#1903).
+const PLATFORM_FALL_HOTSPOT_TO_CENTER_Y := 13
 
 ## MovingBlock1 y MovingBlock 2 (Final Fall 1, Grupo 186 #1727-#1735).
 ## Imágenes 842 y 847: 64 x 64.

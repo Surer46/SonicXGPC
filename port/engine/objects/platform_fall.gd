@@ -58,7 +58,9 @@ func step(level: Node) -> void:
 	var has_water: bool = level.water_level != null
 	var water_limit := 0
 	if has_water:
-		water_limit = level.water_level.level_y - C.PLATFORM_FALL_WATER_OFFSET
+		# #1902/#1903 comparan Y del hotspot contra Y(agua) - 10; se compensa
+		# +13 px (imagen 8239: 75x13, hotspot (-9, -6)) al trabajar con centro Y.
+		water_limit = level.water_level.level_y - C.PLATFORM_FALL_WATER_OFFSET + C.PLATFORM_FALL_HOTSPOT_TO_CENTER_Y
 
 	var hit_floor := _touches_stop(level)
 
