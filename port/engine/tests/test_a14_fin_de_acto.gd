@@ -214,6 +214,76 @@ func test_letrero_gira_con_puntos_crecientes() -> Variant:
 	return true
 
 
+static func _capsule_parts() -> Array:
+	var parts := [
+		{"id": 148, "object": "Active object 18", "part": "capsule", "x": 1000, "y": 780},
+		{"id": 106, "object": "Active 44", "part": "capsule_button", "x": 990, "y": 796},
+		{"id": 134, "object": "Active 43", "part": "capsule_base", "x": 980, "y": 790},
+	]
+	for i in 10:
+		parts.append({"id": 123 + i, "object": "Active 47", "part": "capsule_animal", "x": 985 + i * 3, "y": 770})
+	return parts
+
+
+## G216: con J == 1 el botón pisado da D == 1 a los 120 ticks (A == 120 y L == 0); nacen las
+## puertas, se destruyen bajo la vista y los 10 animales salen y se destruyen. Misma semilla,
+## mismo resultado.
+func test_capsula_boton_animales_y_fin() -> Variant:
+	var runs := []
+	for run in 2:
+		var lv := _lv(10)
+		lv.act_end.set_goal_parts(_capsule_parts())
+		var sounds := []
+		lv.act_end.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+		var p := _standing(lv, 1100)
+		_hold(lv, p, 1100, 3)
+		var cap := lv.act_end.capsule
+		var before := [lv.act_end.capsule_ready, cap.pressed]
+		lv.act_end.boss_defeated()
+		var deaths := []
+		var finished_at := -1
+		var door_ticks := 0
+		for t in 700:
+			_hold(lv, p, 1000, 1)
+			if t == 0:
+				door_ticks = cap.doors.size()
+			if finished_at < 0 and lv.act_end.finished == 1:
+				finished_at = t
+			deaths.append(cap.animals_alive())
+		var first_free := deaths.find(9)
+		runs.append([before, lv.act_end.capsule_ready, cap.anim, sounds, door_ticks, cap.doors_destroyed,
+			finished_at, cap.button_a, cap.animals_alive(), first_free, deaths.find(0)])
+		lv.free()
+	var r: Array = runs[0]
+	if r[0] != [0, false] or r[1] != 1 or r[2] != C.CAPSULE_OPEN_ANIM or r[3] != ["Sound_Destroy"]:
+		return "botón: %s" % str(r.slice(0, 4))
+	if r[4] != 2 or r[5] != true:
+		return "puertas: %s" % str(r.slice(4, 6))
+	# El botón se pisa en el tick 0 (A = 1): A == 120 en el tick 119.
+	if r[6] != C.CAPSULE_BUTTON_TICKS - 1:
+		return "D == 1 en el tick %d" % r[6]
+	if r[8] != 0 or r[10] < 0:
+		return "animales vivos %d, todos fuera en %d" % [r[8], r[10]]
+	if runs[0] != runs[1]:
+		return "no determinista: %s vs %s" % [str(runs[0]), str(runs[1])]
+	return true
+
+
+## En el acto 1 (H == 1) la cápsula del layout no se carga (contenido muerto); en el acto 2 sí.
+func test_capsula_solo_en_el_acto_2() -> Variant:
+	var r1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	var r2 := ObjectLoader.load_layout("res://assets/final_fall/layout/act2.json")
+	var a1 := ActEnd.create(9)
+	a1.set_goal_parts(r1.goal_parts)
+	var a2 := ActEnd.create(10)
+	a2.set_goal_parts(r2.goal_parts)
+	var got := [a1.capsule == null, a1.unused_capsule_parts, a2.capsule != null,
+		a2.capsule.animals.size() if a2.capsule != null else -1]
+	if got != [true, 15, true, 10]:
+		return "cápsula por acto: %s" % str(got)
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)

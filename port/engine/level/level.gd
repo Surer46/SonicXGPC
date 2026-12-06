@@ -443,6 +443,7 @@ func _load_objects(path: String) -> void:
 	boss_platforms = res.boss_platforms
 	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
+	act_end.set_goal_parts(res.goal_parts)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 

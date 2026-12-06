@@ -55,6 +55,12 @@ var signpost: Signpost = null
 var character := 0
 var _signpost_made := false
 
+## --- Cápsula (G216) ---
+## null si H == 1 (acto 1: contenido muerto, ver DECISIONES.md) o si el layout no la trae.
+var capsule: Capsule = null
+## Piezas de cápsula del layout que el port no carga por ser H == 1.
+var unused_capsule_parts := 0
+
 
 ## H inicial del frame (9 -> 1, 10 -> 2; otro -> letrero).
 static func end_kind_for_frame(frame_index: int) -> int:
@@ -75,9 +81,37 @@ func set_boss_camera(lock_x: int, min_x: int) -> void:
 
 
 ## Un tick, antes de la cámara del nivel (Level.tick).
+## Piezas del fin de acto del layout (ObjectLoader.Result.goal_parts). Con H == 1 la cápsula no se
+## carga: en el acto 1 es contenido muerto (el botón no depende de J ni de H, pero el acto termina
+## por el letrero; ver DECISIONES.md).
+func set_goal_parts(parts: Array) -> void:
+	capsule = null
+	unused_capsule_parts = 0
+	var caps: Array = []
+	for e: Dictionary in parts:
+		if str(e["part"]) != "signpost":
+			caps.append(e)
+	if end_kind != C.ACT_END_KIND_CAPSULE:
+		unused_capsule_parts = caps.size()
+		return
+	capsule = Capsule.create(caps)
+	if capsule != null:
+		capsule_x = capsule.x
+		capsule.sound_requested.connect(func(n: String) -> void: sound_requested.emit(n))
+
+
 func step(level: Level) -> void:
 	_step_boss_camera(level)
 	_step_signpost(level)
+	_step_capsule(level)
+
+
+## G216 #2061: J = 1 con I == 1 y H == 2; después avanza la cápsula.
+func _step_capsule(level: Level) -> void:
+	if boss_is_defeated == 1 and end_kind == C.ACT_END_KIND_CAPSULE:
+		capsule_ready = 1
+	if capsule != null:
+		capsule.step(level)
 
 
 ## G215 #2030: con I == 1 y H == 1 aparece el letrero 32 px sobre la vista. X provisional: el
