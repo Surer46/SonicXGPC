@@ -4,6 +4,12 @@ Orden de Zuy (2026-12-05): las auditorías de las entregas las hace Gemini 4 Neo
 orquestador. El orquestador solo da las órdenes, lee el informe y decide. Este archivo no es un archivo de
 instrucciones del proyecto: es la plantilla que el orquestador copia al principio de cada prompt de auditoría.
 
+Ajuste de Zuy (2026-12-05), para ahorrar cuota de Gemini AI Pro: los bloques **pequeños** los audita el orquestador y
+los **grandes**, Neon High. Un bloque es pequeño si cumple las tres condiciones: `git diff --shortstat main..HEAD` suma
+300 líneas o menos (añadidas más borradas), toca 6 archivos o menos, y no cambia la física del jugador (sensores,
+terreno, movimiento) ni un importador de datos del original. Si falta una, es grande. Las correcciones de una auditoría
+cuentan como bloque propio. Ante la duda, grande.
+
 Lanzamiento (siempre en el worktree auditado, cuando el ejecutor ya terminó):
 
     & C:\ProyectosNE\SXGPC\flujo\flujo.cmd ejecutor --cli gemini --repo <worktree> --bloque AUD-<bloque> --model gemini-4-neon-high --prompt <prompt de auditoría>
