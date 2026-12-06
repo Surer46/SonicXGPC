@@ -951,6 +951,9 @@ const FUSION_CHAR_SENSOR_LEFT := 13
 const FUSION_CHAR_SENSOR_TOP := 20
 const FUSION_CHAR_SENSOR_WIDTH := 27
 const FUSION_CHAR_SENSOR_BOTTOM := 14
+## Margen inferior sobre y_radius (en píxeles) para compensar Sonic Worlds (14)
+## frente a Sonic 2 (19) en Player_CharacterSensor al tocar FlagAllowXto1 (#2391).
+const FUSION_CHAR_SENSOR_FLOOR_MARGIN := 1
 
 ## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
 ## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).

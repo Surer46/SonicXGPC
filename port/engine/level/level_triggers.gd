@@ -115,7 +115,7 @@ static func player_box(p: Player) -> Rect2i:
 ## (y_radius 14) frente a Sonic 2 (y_radius 19).
 static func character_sensor_box(p: Player) -> Rect2i:
 	var yr := C.SONIC_ROLL_HEIGHT_RADIUS if p.rolling else C.SONIC_HEIGHT_RADIUS
-	var bottom := maxi(C.FUSION_CHAR_SENSOR_BOTTOM, yr + 1)
+	var bottom := maxi(C.FUSION_CHAR_SENSOR_BOTTOM, yr + C.FUSION_CHAR_SENSOR_FLOOR_MARGIN)
 	return Rect2i(
 		p.pixel_x() - C.FUSION_CHAR_SENSOR_LEFT,
 		p.pixel_y() - C.FUSION_CHAR_SENSOR_TOP,
@@ -147,7 +147,7 @@ static func bg_state_for(trigger_type: String, p_frame_index: int) -> int:
 				return C.BG_STATE_FF2_INSIDE
 	else:
 		match trigger_type:
-			"bg_outside", "bg_outside_2":
+			"bg_outside":
 				return C.BG_STATE_FF1_OUTSIDE
 			"bg_inside", "bg_inside_2":
 				return C.BG_STATE_FF1_INSIDE
@@ -160,7 +160,7 @@ static func bg_state_for(trigger_type: String, p_frame_index: int) -> int:
 static func _bg_order(p_frame_index: int) -> Array[String]:
 	if p_frame_index == C.FRAME_FINAL_FALL_2:
 		return ["bg_outside", "bg_inside", "bg_outside_2", "bg_inside_2"]
-	return ["bg_outside", "bg_inside", "bg_inside_2", "bg_outside_2"]
+	return ["bg_outside", "bg_inside", "bg_inside_2"]
 
 
 func setup(p_triggers: Array, p_frame_index: int = -1) -> void:
@@ -206,6 +206,32 @@ func on_player_respawn(p: Player) -> void:
 	if frame_index == C.FRAME_FINAL_FALL_1 and p.pixel_y() > C.BG_FF1_START_INSIDE_Y:
 		initial_bg = C.BG_STATE_FF1_INSIDE
 	_set_background_state(initial_bg)
+
+
+## Limpieza al quitar un jugador en Level.remove_player(p): restaura la fuente
+## de entrada original si estaba bloqueada por fall_intro_lock.
+func on_player_removed(p: Player) -> void:
+	if p == null:
+		return
+	var pid := p.get_instance_id()
+	if _locked_inputs.has(pid):
+		var entry: Dictionary = _locked_inputs[pid]
+		p.input_source = entry["input"]
+		_locked_inputs.erase(pid)
+		fall_intro_changed.emit(p, false)
+	_fall_intro_done.erase(pid)
+
+
+## Desactiva los disparadores cuyo object_name o trigger_type coincida con nombre
+## (p. ej. Frame 10 #2160: cuando cutscebe.A > 340, desactiva "outside 2" e
+## "inside 2"). Devuelve la cantidad de disparadores desactivados.
+func disable_trigger(nombre: String) -> int:
+	var count := 0
+	for t: Trigger in triggers:
+		if t.active and (t.object_name == nombre or t.trigger_type == nombre):
+			t.active = false
+			count += 1
+	return count
 
 
 ## true si el jugador p tiene la entrada bloqueada por fall_intro_lock.

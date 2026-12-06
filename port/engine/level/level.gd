@@ -258,6 +258,7 @@ func add_start_player(input_source: InputSource) -> Player:
 
 ## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
 func remove_player(p: Player) -> void:
+	triggers.on_player_removed(p)
 	players.erase(p)
 	p.driven_by_level = false
 

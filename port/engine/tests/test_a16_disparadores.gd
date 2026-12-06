@@ -659,3 +659,84 @@ func test_bg_solapados_gana_orden_fusion() -> Variant:
 	if bg_f10 != 2:
 		return "Frame 10 solapados (inside_2+outside_2): esperado 2, obtenido %d" % bg_f10
 	return true
+
+
+func test_bg_outside_2_en_frame9_devuelve_menos_uno() -> Variant:
+	var st := LevelTriggers.bg_state_for("bg_outside_2", C.FRAME_FINAL_FALL_1)
+	if st != -1:
+		return "bg_outside_2 en Frame 9 esperado -1, obtenido %d" % st
+	# Pisar bg_outside_2 en Frame 9 no cambia background_state.
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	lv.add_player(ReplayInput.new(), 210, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
+		LevelTriggers.Trigger.create(2, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_1)
+	lt.step(lv)
+	var bg := lt.background_state
+	lv.free()
+	if bg != 1:
+		return "bg_outside_2 no debe sobreescribir bg en Frame 9: bg=%d" % bg
+	return true
+
+
+func test_disable_trigger_evento_2160_acto2() -> Variant:
+	# Frame 10 #2160: cutscebe.A > 340 desactiva "outside 2" e "inside 2".
+	var lv := _make_level(C.FRAME_FINAL_FALL_2)
+	var p := lv.add_player(ReplayInput.new(), 100, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
+		LevelTriggers.Trigger.create(2, "inside 2", "bg_inside_2", Rect2i(300, 80, 40, 40)),
+		LevelTriggers.Trigger.create(3, "outside", "bg_outside", Rect2i(400, 80, 40, 40)),
+	], C.FRAME_FINAL_FALL_2)
+
+	var d_out2 := lt.disable_trigger("outside 2")
+	var d_in2 := lt.disable_trigger("inside 2")
+	if d_out2 != 1 or d_in2 != 1:
+		lv.free()
+		return "disable_trigger conteo esperado 1 y 1, obtenido %d y %d" % [d_out2, d_in2]
+
+	# outside (activo) fija bg = 1.
+	p.set_pixel_position(410, 100)
+	lt.step(lv)
+	if lt.background_state != 1:
+		lv.free()
+		return "outside activo debía fijar bg=1, obtenido %d" % lt.background_state
+
+	# outside 2 e inside 2 desactivados no cambian bg.
+	p.set_pixel_position(210, 100)
+	lt.step(lv)
+	p.set_pixel_position(310, 100)
+	lt.step(lv)
+	var bg_final := lt.background_state
+	lv.free()
+	if bg_final != 1:
+		return "triggers desactivados cambiaron bg: %d" % bg_final
+	return true
+
+
+func test_level_remove_player_restaura_input_bloqueado() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(
+		"res://assets/final_fall/collision/act1.json",
+		"res://assets/water/water.json",
+		C.FRAME_FINAL_FALL_1,
+		Level.FINAL_FALL_1_START,
+		"res://assets/final_fall/layout/act1.json"
+	)
+	var inp := ReplayInput.new()
+	var p := lv.add_start_player(inp)
+	lv.tick()
+	if not lv.triggers.is_player_intro_locked(p) or p.input_source == inp:
+		lv.free()
+		return "el jugador no quedó bloqueado en tick 1"
+
+	lv.remove_player(p)
+	var restored := p.input_source == inp and not lv.triggers.is_player_intro_locked(p)
+	lv.free()
+	if not restored:
+		return "Level.remove_player no restauró la fuente original del jugador bloqueado"
+	return true
