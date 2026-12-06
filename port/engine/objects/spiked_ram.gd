@@ -11,7 +11,8 @@ extends LevelObject
 ##     Active 67 (spiked_ram_right): X = A - Cos(B) * 40 (phase_sign = -1)
 ##   B se guarda en décimas de grado enteras (+7 mod 3600) y Cos(B) * 40 se
 ##   calcula con tabla entera de cuarto de onda e interpolación lineal entera
-##   (sin sin/cos en float, determinista al píxel respecto al truncado de Fusion).
+##   con desplazamiento aritmético >> 12 (suelo con el signo dentro, igual que
+##   int(A +- Cos(B) * 40) en Fusion para A positiva).
 ## - #71 / #2200: Player_SensorLeftBig solapa Active 67 -> daño (R = 1).
 ##   Equivale a choque lateral con el jugador a la derecha del ariete (lado de
 ##   los pinchos de Active 67).
@@ -35,7 +36,7 @@ static func supports(hazard_type: String) -> bool:
 	return hazard_type in HAZARD_TYPES
 
 
-static func cos_offset(tenths: int) -> int:
+static func cos_offset(tenths: int, p_phase_sign: int = 1) -> int:
 	var t := posmod(tenths, C.SPIKED_RAM_ANGLE_MOD_TENTHS)
 	var sign := 1
 	var u := t
@@ -60,7 +61,7 @@ static func cos_offset(tenths: int) -> int:
 		var a := int(C.SPIKED_RAM_COS_40_Q[deg])
 		var b := int(C.SPIKED_RAM_COS_40_Q[deg + 1])
 		scaled = (a * (C.SPIKED_RAM_TENTHS_PER_DEG - rem) + b * rem + (C.SPIKED_RAM_TENTHS_PER_DEG / 2)) / C.SPIKED_RAM_TENTHS_PER_DEG
-	return sign * (scaled / C.SPIKED_RAM_COS_SCALE)
+	return (p_phase_sign * sign * scaled) >> C.SPIKED_RAM_COS_SHIFT
 
 
 static func create(p_id: int, p_name: String, px: int, py: int, hazard_type: String) -> SpikedRam:
@@ -74,7 +75,7 @@ static func create(p_id: int, p_name: String, px: int, py: int, hazard_type: Str
 	ram.phase_sign = -1 if hazard_type == "spiked_ram_right" else 1
 	ram.spike_side = -ram.phase_sign
 	ram.angle_tenths = 0
-	ram.x = px + ram.phase_sign * cos_offset(0)
+	ram.x = px + cos_offset(0, ram.phase_sign)
 	ram.width_pixels = C.SPIKED_RAM_WIDTH_PIXELS
 	return ram
 
@@ -82,7 +83,7 @@ static func create(p_id: int, p_name: String, px: int, py: int, hazard_type: Str
 func reset_spawn() -> void:
 	super.reset_spawn()
 	angle_tenths = 0
-	x = spawn_x + phase_sign * cos_offset(0)
+	x = spawn_x + cos_offset(0, phase_sign)
 	active = true
 
 
@@ -105,7 +106,7 @@ func step(level: Node) -> void:
 	# #70 / #2199: B = (B + 0.7) mod 360; X = A +- Cos(B) * 40.
 	angle_tenths = (angle_tenths + C.SPIKED_RAM_ANGLE_STEP_TENTHS) % C.SPIKED_RAM_ANGLE_MOD_TENTHS
 	var prev_x := x
-	x = spawn_x + phase_sign * cos_offset(angle_tenths)
+	x = spawn_x + cos_offset(angle_tenths, phase_sign)
 	var dx := x - prev_x
 
 	if not loaded:

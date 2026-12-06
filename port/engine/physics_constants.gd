@@ -837,9 +837,10 @@ const SPIKED_RAM_QUARTER_TENTHS := 900
 const SPIKED_RAM_HALF_TENTHS := 1800
 const SPIKED_RAM_THREE_QUARTER_TENTHS := 2700
 const SPIKED_RAM_TENTHS_PER_DEG := 10
-## Escala entera (4096) de la tabla de cuarto de onda cos(deg) * 40 para
-## interpolación lineal entera por décima de grado sin usar sin/cos en float.
+## Escala entera (4096 = 1 << 12) de la tabla de cuarto de onda cos(deg) * 40
+## para interpolación lineal entera por décima de grado sin sin/cos en float.
 const SPIKED_RAM_COS_SCALE := 4096
+const SPIKED_RAM_COS_SHIFT := 12
 const SPIKED_RAM_COS_40_Q := [
 	163840, 163815, 163740, 163615, 163441, 163217, 162942, 162619, 162246, 161823,
 	161351, 160830, 160260, 159641, 158973, 158257, 157493, 156681, 155821, 154914,

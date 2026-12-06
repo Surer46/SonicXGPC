@@ -29,41 +29,57 @@ static func _player_on(lv: Level, px: int, py: int) -> Player:
 
 
 ## 1a) Arietes: en 515 ticks (360 / 0.7 ~= 514.3) la X vuelve a su valor inicial
-## +-1 px y nunca se aleja más de 40 px de A (spawn_x). Active 67 y Active 69
-## oscilan en fase opuesta.
+## +-1 px, recorre exactamente [A-40, A+39] durante los 515 ticks y coincide con
+## int(A +- Cos(B) * 40) de Fusion en los ticks 1, 129 y 257 para Active 67 y 69.
 func test_spiked_ram_oscilacion_515_ticks() -> Variant:
 	var lv := _make_level()
 	var ram_r := SpikedRam.create(1, "Active 67", 400, 760, "spiked_ram_right")
-	var ram_l := SpikedRam.create(2, "Active 69", 600, 760, "spiked_ram_left")
+	var ram_l := SpikedRam.create(2, "Active 69", 400, 760, "spiked_ram_left")
 	var x0_r := ram_r.x
 	var x0_l := ram_l.x
 	var max_dist_r := 0
 	var max_dist_l := 0
-	var min_x_r := ram_r.x
-	var max_x_r := ram_r.x
+	var min_x_r := 1 << 30
+	var max_x_r := -(1 << 30)
+	var min_x_l := 1 << 30
+	var max_x_l := -(1 << 30)
+	var checkpoints := {1: [360, 439], 129: [400, 399], 257: [439, 360]}
 	for i in 515:
 		ram_r.step(lv)
 		ram_l.step(lv)
-		var dr := absi(ram_r.x - ram_r.spawn_x)
-		var dl := absi(ram_l.x - ram_l.spawn_x)
-		if dr > max_dist_r:
-			max_dist_r = dr
-		if dl > max_dist_l:
-			max_dist_l = dl
+		var tick := i + 1
+		if checkpoints.has(tick):
+			var want: Array = checkpoints[tick]
+			if [ram_r.x, ram_l.x] != want:
+				var got := [ram_r.x, ram_l.x]
+				lv.free()
+				return "tick %d (A=400): obtenido %s, esperado %s" % [tick, str(got), str(want)]
+		var off_r := ram_r.x - ram_r.spawn_x
+		var off_l := ram_l.x - ram_l.spawn_x
+		if absi(off_r) > max_dist_r:
+			max_dist_r = absi(off_r)
+		if absi(off_l) > max_dist_l:
+			max_dist_l = absi(off_l)
 		if ram_r.x < min_x_r:
 			min_x_r = ram_r.x
 		if ram_r.x > max_x_r:
 			max_x_r = ram_r.x
-		if (ram_r.x - ram_r.spawn_x) != -(ram_l.x - ram_l.spawn_x):
+		if ram_l.x < min_x_l:
+			min_x_l = ram_l.x
+		if ram_l.x > max_x_l:
+			max_x_l = ram_l.x
+		# Con suelo (>> 12), floor(v) + floor(-v) es 0 si v es entero y -1 si no.
+		var sum := off_r + off_l
+		if sum != 0 and sum != -1:
 			lv.free()
-			return "fase opuesta rota en tick %d: %d vs %d" % [i + 1, ram_r.x - ram_r.spawn_x, ram_l.x - ram_l.spawn_x]
+			return "fase opuesta rota en tick %d: %d vs %d" % [tick, off_r, off_l]
 	var end_diff_r := absi(ram_r.x - x0_r)
 	var end_diff_l := absi(ram_l.x - x0_l)
 	lv.free()
 	if max_dist_r > C.SPIKED_RAM_AMPLITUDE or max_dist_l > C.SPIKED_RAM_AMPLITUDE:
 		return "amplitud excedida: r=%d l=%d" % [max_dist_r, max_dist_l]
-	if min_x_r != 360 or max_x_r != 439:
-		return "recorrido esperado [360, 439], obtenido [%d, %d]" % [min_x_r, max_x_r]
+	if min_x_r != 360 or max_x_r != 439 or min_x_l != 360 or max_x_l != 439:
+		return "recorrido esperado [360, 439], obtenido r=[%d, %d] l=[%d, %d]" % [min_x_r, max_x_r, min_x_l, max_x_l]
 	if end_diff_r > 1 or end_diff_l > 1:
 		return "retorno tras 515 ticks > 1 px: diff_r=%d diff_l=%d" % [end_diff_r, end_diff_l]
 	return true
