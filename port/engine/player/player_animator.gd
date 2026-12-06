@@ -35,8 +35,8 @@ const ANIM_SKID := 16       # fila 16: Y==6
 const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_RUN_FAST := 29   # fila 29: N==0 & Int(B)>7 & Y==2
-# Pendientes (el Player no expone el estado todavía; ver entrega A10):
-# 21/22 equilibrio en borde (Y==0 & T==±1), 14/20 resorte (Y∈{39,40}).
+const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
+const ANIM_BALANCE_LEFT := 22   # fila 22: Y==0 & T==-1 (Player.balance -1; solo dir 16)
 
 const SONIC_OBJECT_HANDLE := 372
 
@@ -147,7 +147,7 @@ func tick() -> void:
 	var changed := next != anim
 	if changed:
 		set_animation(next)
-	direction = DIR_LEFT if p.facing_left else DIR_RIGHT
+	direction = direction_for(p, anim)
 	var d := current_direction()
 	if d == null:
 		return
@@ -240,6 +240,13 @@ static func anim_for(p: Player, previous := -1) -> int:
 		if p.move_lock == 0 and against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
 		return _anim_by_speed(p)
+	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
+	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
+	# no da balance agachado ni con move_lock.
+	if p.balance > 0:
+		return ANIM_BALANCE_RIGHT
+	if p.balance < 0:
+		return ANIM_BALANCE_LEFT
 	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
 	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
 	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
@@ -252,6 +259,18 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## Dirección pedida para la animación: la de facing, salvo el equilibrio, que
+## mira siempre hacia el borde (INVENTARIO filas 21/22: la 21 solo tiene dir 0
+## y la 22 solo dir 16). Como Sonic 1 (Sonic_Balance fuerza el bit 0 de
+## status), pero aquí solo en el dibujo: facing_left no cambia.
+static func direction_for(p: Player, index: int) -> int:
+	if index == ANIM_BALANCE_RIGHT:
+		return DIR_RIGHT
+	if index == ANIM_BALANCE_LEFT:
+		return DIR_LEFT
+	return DIR_LEFT if p.facing_left else DIR_RIGHT
 
 
 ## El jugador pulsa hacia donde mira (y no hacia el otro lado).

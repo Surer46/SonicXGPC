@@ -183,6 +183,14 @@ const GROUND_SNAP_MAX_DISTANCE := 14
 ## Valor inicial de los ángulos de sensor en AnglePos ("sin ángulo").
 ## Sonic 2 usa 3 (impar = marca); aquí solo 255 es marca (ver FLAGGED_ANGLE).
 const SENSOR_ANGLE_INIT := 255
+## Sonic_Balance (s2.asm, Sonic_Move; SPG: Balancing): solo se mira el borde
+## si ChkFloorEdge (sensor en x, y + radio_y) no ve suelo a menos de $C px
+## ("cmpi.w #$C,d1 / blt.w Sonic_Lookup").
+const BALANCE_MIN_FLOOR_DISTANCE := 12
+## Sonic_Balance sobre un objeto: d1 = width_pixels + x - x_obj; borde a la
+## izquierda si d1 < 2, a la derecha si d1 >= width_pixels*2 - 2
+## ("cmpi.w #2,d1" / "subq.w #2,d2").
+const BALANCE_OBJECT_MARGIN := 2
 
 # --- Ángulos (unidades Mega Drive, 256 = vuelta; ver engine/math/md_trig.gd) ---
 

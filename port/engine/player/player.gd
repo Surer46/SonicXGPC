@@ -42,8 +42,11 @@ extends Node2D
 ## (bit 3 de status) y standing_on (interact). Con on_object, Sonic_AnglePos
 ## no toca el suelo del mapa: el objeto fija la y (MvSonicOnPtfm).
 ##
-## Fuera de alcance: stick_to_convex, pinball_mode, balanceo en bordes
-## (Sonic_Balance) y animaciones.
+## Fuera de alcance: stick_to_convex, pinball_mode y animaciones.
+##
+## Estado de solo dibujo (A12): balance (Sonic_Balance), spring_launched
+## (AniIDSonAni_Spring) y blink_time (Obj01_Display). Se calculan sin escribir
+## ninguna variable de física; los lee PlayerAnimator.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -89,6 +92,10 @@ var ducking := false
 ## Cargando spindash (spindash_flag) y su contador (spindash_counter).
 var spindash := false
 var spindash_counter := 0
+## Equilibrio en el borde (SOLO DIBUJO, A12): 0 = no; 1 = borde a la derecha;
+## -1 = borde a la izquierda. Lo calcula _update_balance() al final del tick
+## (Sonic_Balance de S2) sin tocar la física.
+var balance := 0
 ## Se salió por debajo del nivel (Sonic_LevelBound -> KillCharacter). Sin
 ## muerte todavía: solo se marca.
 var fell_out := false
@@ -250,6 +257,7 @@ func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	last_input = input
 	if dead or hurt:
+		balance = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()
@@ -269,8 +277,62 @@ func step() -> void:
 	_record_pos()
 	_water()
 	_air_countdown()
+	_update_balance()
 	_sync_node_position()
 	frame_count += 1
+
+
+## Sonic_Balance (s2.asm, Sonic_Move; SPG: Balancing). SOLO DIBUJO: no
+## escribe ninguna variable de física (ni las ranuras de ángulo: los sensores
+## usan su propia salida de ángulo). Se evalúa al final del tick con el estado
+## ya movido; en S2 corre dentro de Sonic_Move, antes de ObjectMove/AnglePos,
+## pero con gsp == 0 la posición solo cambia por el ajuste de AnglePos.
+## Condiciones de Sonic_Move para llegar a Sonic_Balance: Obj01_MdNormal (en
+## el suelo, sin rodar), sin move_lock, suelo plano ((ángulo + $20) & $C0 ==
+## 0) e inertia == 0. Además, sin agacharse ni cargar spindash (prompt A12).
+## - Sobre un objeto (bit 3 de status): d1 = width_pixels + x - x_obj; borde
+##   a la izquierda si d1 < 2, a la derecha si d1 >= width_pixels*2 - 2.
+##   El "tst.b status(a1) / bmi" de S2 (objeto marcado) no se porta.
+## - En el terreno: ChkFloorEdge (sensor en x, y + radio_y) debe dar $C o más.
+##   Luego "cmpi.b #3,next_tilt": el sensor A/B de la derecha (x + radio_x)
+##   no encontró celda (su ángulo sigue en el valor inicial) -> borde a la
+##   derecha; si no, el de la izquierda (tilt) -> borde a la izquierda.
+func _update_balance() -> void:
+	balance = 0
+	if not grounded or rolling or ducking or spindash or drowning:
+		return
+	if move_lock != 0 or gsp != 0:
+		return
+	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) != 0:
+		return
+	if on_object:
+		var obj := standing_on as LevelObject
+		if obj == null:
+			return
+		var d1 := obj.width_pixels + pixel_x() - obj.x
+		if d1 < C.BALANCE_OBJECT_MARGIN:
+			balance = -1
+		elif d1 >= obj.width_pixels * 2 - C.BALANCE_OBJECT_MARGIN:
+			balance = 1
+		return
+	if collision_map == null:
+		return
+	var feet := pixel_y() + height_radius
+	var px := pixel_x()
+	if _probe_floor(feet, px)[0] < C.BALANCE_MIN_FLOOR_DISTANCE:
+		return
+	if not _probe_floor(feet, px + width_radius)[1]:
+		balance = 1
+	elif not _probe_floor(feet, px - width_radius)[1]:
+		balance = -1
+
+
+## Sensor de suelo de solo lectura (FindFloor con top_solid, hacia abajo):
+## [distancia, encontró celda]. No toca _angle_slots.
+func _probe_floor(sy: int, sx: int) -> Array:
+	var out := [null]
+	var d := TileSensor.find_floor(collision_map, collision_layer_index, true, sy, sx, C.TILE_SIZE, false, true, out)
+	return [d, out[0] != null]
 
 
 ## Sonic_RecordPos (s2.asm L36409): Obj01_Control la llama después del modo y
@@ -372,7 +434,8 @@ func _move(input: InputState) -> void:
 		if input.left or input.right:
 			ducking = false
 		# Quieto en suelo plano: anim Wait; con abajo (y sin arriba), Duck
-		# (Sonic_Lookup / Sonic_Duck). Sin Sonic_Balance (ver cabecera).
+		# (Sonic_Lookup / Sonic_Duck). Sonic_Balance es solo dibujo y se
+		# calcula aparte (_update_balance, al final del tick).
 		if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0 and gsp == 0:
 			ducking = input.down and not input.up
 			_lookup(input)
