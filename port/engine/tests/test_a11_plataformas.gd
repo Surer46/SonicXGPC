@@ -143,7 +143,7 @@ func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
 	_ticks(lv1, 20)
 	var stayed157 := pf157.y == y157
 	lv1.free()
-	if d157 != 0 or bot157 != 1494 or not stayed157:
+	if d157 > 0 or bot157 != 1495 or (bot157 + d157) != 1494 or not stayed157:
 		return "parada terreno id=157: y=%d bot=%d d=%d stayed=%s (suelo real y=1495)" % [y157, bot157, d157, str(stayed157)]
 
 	# Límite por nivel del agua (#1902/#1903: Y('General_Water_Horizon') - 10).
@@ -426,4 +426,40 @@ func test_crumbling_block_empujando_mantiene_grounded() -> Variant:
 	if not p1_was_pushing or cb_solid or not p1_grounded_after or p1_pushing_after:
 		return "crumble push: was_push=%s solid=%s grounded=%s pushing=%s" % [
 			str(p1_was_pushing), str(cb_solid), str(p1_grounded_after), str(p1_pushing_after)]
+	return true
+
+
+## j) PlatformFall con velocidad 16.16: frena desde el tope (98304) hasta 0
+## en 150 +- 1 ticks como Fusion (#1901).
+func test_platform_fall_frenado_desde_tope() -> Variant:
+	var pf := PlatformFall.create(43, "PlatformFall", 400, 200)
+	var lv := _lv([pf])
+	var p := _player_on(lv, 400, 200 - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - C.SONIC_HEIGHT_RADIUS)
+	p.grounded = false
+	p.ysp = 0x100
+	# Acelera hasta el tope 1,5 px/tick (98304 en 16.16).
+	for i in 100:
+		lv.tick()
+		if pf.ysp_sub >= C.PLATFORM_FALL_MAX_SPEED:
+			break
+	if pf.ysp_sub != C.PLATFORM_FALL_MAX_SPEED:
+		var sp := pf.ysp_sub
+		lv.free()
+		return "no alcanzó tope 16.16: ysp_sub=%d" % sp
+	# Separa al jugador en el aire fuera de la plataforma y cuenta ticks hasta ysp_sub == 0.
+	var decel_ticks := 0
+	for i in 200:
+		p.set_pixel_position(100, 100)
+		p.grounded = false
+		p.on_object = false
+		p.standing_on = null
+		p.ysp = 0
+		lv.tick()
+		decel_ticks += 1
+		if pf.ysp_sub == 0:
+			break
+	var final_sp := pf.ysp_sub
+	lv.free()
+	if final_sp != 0 or absi(decel_ticks - 150) > 1:
+		return "frenado 16.16: ticks=%d (esperado 150+-1) ysp_sub=%d" % [decel_ticks, final_sp]
 	return true

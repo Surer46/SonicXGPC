@@ -8,9 +8,9 @@ extends LevelObject
 ## - #1898: jugador en el suelo encima y Flag 1 OFF -> Flag 1 ON (activa caída).
 ## - #1899: Flag 1 ON, Y < Y(agua) - 10 y sin tocar terreno -> B += A.
 ## - #1900: jugador encima, Flag 1 ON, A < 1,5, Y < Y(agua) - 10 y sin tocar
-##   terreno -> A += 0,02 px/frame (5 subpíxeles/tick^2).
+##   terreno -> A += 0,02 px/frame (1311 en 16.16).
 ## - #1901: A > 0, Flag 2 OFF, jugador en el aire sin pisarla -> A -= 0,01
-##   px/frame (3 subpíxeles/tick^2).
+##   px/frame (655 en 16.16).
 ## - #1902/#1903: al llegar a Y(agua) - 10 fija Flag 2 ON y se detiene allí.
 ## - #1904: Y = B.
 ##
@@ -20,7 +20,9 @@ extends LevelObject
 
 const C = preload("res://engine/physics_constants.gd")
 
+## Posición vertical en subpíxeles (1/256 px).
 var y_sub := 0
+## Velocidad vertical en punto fijo 16.16 (1/65536 px/tick).
 var ysp_sub := 0
 var triggered := false
 var at_water := false
@@ -70,7 +72,9 @@ func step(level: Node) -> void:
 			y_sub = water_limit << C.SUBPIXEL_SHIFT
 			ysp_sub = 0
 		elif not hit_floor:
-			y_sub += ysp_sub
+			# Convierte velocidad 16.16 a subpíxeles 1/256 truncando los 8 bits bajos
+			# (redondeo hacia cero / piso al ser ysp_sub >= 0).
+			y_sub += ysp_sub >> C.PLATFORM_FALL_SPEED_TO_SUB_SHIFT
 			var next_y := y_sub >> C.SUBPIXEL_SHIFT
 			if has_water and next_y >= water_limit:
 				at_water = true

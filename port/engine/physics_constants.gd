@@ -745,14 +745,16 @@ const PLATFORM_SOLID_EXTRA_D3 := 1
 ## PlatformFall (Final Fall 1, Grupo 207 #1897-#1904). Imagen 8239: 75 x 13.
 const PLATFORM_FALL_WIDTH_PIXELS := 37
 const PLATFORM_FALL_Y_RADIUS := 6
+## Desplazamiento de velocidad 16.16 (1/65536 px/tick) a subpíxeles 1/256 (8 bits).
+const PLATFORM_FALL_SPEED_TO_SUB_SHIFT := 8
 ## #1900: AltVal A sube 0,02 px/frame mientras el jugador está encima hasta
-## tope 1,5 px/frame ($180 subpíxeles/tick). 0,02 * 256 = 5,12 -> 5 subpíxeles.
-const PLATFORM_FALL_ACCEL := 5
+## tope 1,5 px/frame. En 16.16 (1/65536 px/tick): 0,02 * 65536 = 1310,72 -> 1311.
+const PLATFORM_FALL_ACCEL := 1311
 ## #1901: AltVal A baja 0,01 px/frame cuando el jugador está en el aire sin
-## pisarla. 0,01 * 256 = 2,56 -> 3 subpíxeles.
-const PLATFORM_FALL_DECEL := 3
-## #1900: tope de velocidad 1,5 px/frame = 384 ($180) subpíxeles/tick.
-const PLATFORM_FALL_MAX_SPEED := 0x180
+## pisarla. En 16.16: 0,01 * 65536 = 655,36 -> 655 (tope a 0 en 151 ticks, +-1 vs Fusion 150).
+const PLATFORM_FALL_DECEL := 655
+## #1900: tope de velocidad 1,5 px/frame = 98304 (1,5 * 65536) en 16.16.
+const PLATFORM_FALL_MAX_SPEED := 98304
 ## #1899, #1902, #1903: tope sobre el horizonte del agua (Y('General_Water_Horizon') - 10).
 const PLATFORM_FALL_WATER_OFFSET := 10
 
