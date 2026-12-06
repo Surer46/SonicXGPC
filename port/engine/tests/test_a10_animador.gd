@@ -145,6 +145,33 @@ func test_empujar_solo_quieto_y_pulsando() -> Variant:
 	return true
 
 
+# Auditoría A10, hallazgo 2: con move_lock no se frena ni se mira arriba;
+# mirar arriba además exige suelo plano.
+func test_move_lock_sin_frenar_ni_mirar_arriba() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var r := []
+	p.gsp = 0x500
+	p.last_input = InputState.make(true, false)
+	p.move_lock = 20
+	r.append(PlayerAnimator.anim_for(p))           # bloqueado: caminar según gsp (5 px): 1
+	r.append(PlayerAnimator.anim_for(p, 16))       # tampoco sigue frenando: 1
+	p.move_lock = 0
+	r.append(PlayerAnimator.anim_for(p))           # sin bloqueo: 16
+	p.gsp = 0
+	p.last_input = InputState.make(false, false, true, false)
+	p.move_lock = 20
+	r.append(PlayerAnimator.anim_for(p))           # arriba bloqueado: 0
+	p.move_lock = 0
+	p.ground_angle = 0x20
+	r.append(PlayerAnimator.anim_for(p))           # arriba en pendiente de 45°: 0
+	p.ground_angle = 0x1F
+	r.append(PlayerAnimator.anim_for(p))           # arriba, cuadrante de suelo: 11
+	p.free()
+	if r != [1, 1, 16, 0, 0, 11]:
+		return "anims: %s" % str(r)
+	return true
+
+
 func test_velocidad_dinamica() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), null)
 	p.gsp = -3 * 256 - 100

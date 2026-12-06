@@ -226,9 +226,11 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.rolling:
 		return ANIM_ROLL
 	if p.gsp != 0:
+		# Con move_lock el jugador ignora izquierda/derecha (Player._move):
+		# no frena aunque se pulse el lado contrario.
 		var input := p.last_input
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
-		if against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
+		if p.move_lock == 0 and against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
 		return _anim_by_speed(p)
 	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
@@ -238,7 +240,9 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	if p.ducking:
 		return ANIM_DUCK
-	if p.last_input.up and not p.last_input.down:
+	# Mirar arriba: como Player._move, sin move_lock y en suelo plano.
+	var flat := ((p.ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0
+	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
 
