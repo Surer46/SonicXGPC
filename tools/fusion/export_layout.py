@@ -220,7 +220,7 @@ def extract_parallax_setup(
     piece_names: set[str],
 ) -> dict[str, dict[str, int | float]]:
     """Read the constants each parallax piece receives in AltVal D, E, F, G at frame setup."""
-    event = fe.events[PARALLAX_SETUP_EVENT[fe.frame_index]]
+    event = next(ev for ev in fe.events if ev.index == PARALLAX_SETUP_EVENT[fe.frame_index])
     values: dict[str, dict[str, int | float]] = {}
     for a in event.actions:
         if a.object_name not in piece_names or a.code != 31 or len(a.params) < 2:
@@ -637,6 +637,7 @@ def build_act_layout(
     decor_raw: list[dict[str, Any]] = []
     objects_raw: list[dict[str, Any]] = []
     skipped_counts: dict[str, dict[str, Any]] = {}
+    parallax_raw: list[tuple[mfa_reader.ObjectItem, mfa_reader.InstanceInfo]] = []
 
     def add_skipped(obj: mfa_reader.ObjectItem, reason: str) -> None:
         rec = skipped_counts.get(obj.name)
@@ -668,7 +669,12 @@ def build_act_layout(
             add_skipped(obj, reason)
             continue
 
-        # 3. Objects explicitly marked skipped in final_fall_object_kinds.json
+        # 3. Parallax pieces (KcBoxB) go to their own list instead of skipped
+        if target == "skipped" and cls["reason"] == "parallax":
+            parallax_raw.append((obj, inst))
+            continue
+
+        # 4. Objects explicitly marked skipped in final_fall_object_kinds.json
         if target == "skipped":
             add_skipped(obj, cls["reason"])
             continue
@@ -747,8 +753,14 @@ def build_act_layout(
 
     skipped_list = [skipped_counts[k] for k in sorted(skipped_counts.keys())]
 
+    # Parallax entries keep the frame instance order
+    setup = extract_parallax_setup(fe, {obj.name for obj, _ in parallax_raw})
+    parallax_list = [build_parallax_entry(obj, inst, setup[obj.name]) for obj, inst in parallax_raw]
+
     # Verify instance conservation invariant
-    total_accounted = len(decor_raw) + len(objects_raw) + sum(s["count"] for s in skipped_list)
+    total_accounted = (
+        len(decor_raw) + len(objects_raw) + len(parallax_list) + sum(s["count"] for s in skipped_list)
+    )
     if total_accounted != len(frame.instances):
         raise AssertionError(
             f"Frame {frame.index}: instance count mismatch ({total_accounted} != {len(frame.instances)})"
@@ -770,7 +782,9 @@ def build_act_layout(
             "Los 3 personajes inician mirando a la izquierda por 'Start the level facing left' en (587, 774) [E#2284]."
         )
     note_parts.append(
-        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en skipped, reason='parallax'). "
+        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento "
+        f"#{PARALLAX_SETUP_EVENT[frame.index]}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
+        f"y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). "
         f"Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). "
         f"Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual ({comp_count} en objects) para fidelidad con el .mfa."
     )
@@ -818,6 +832,7 @@ def build_act_layout(
         "objects": objects_raw,
         "skipped": skipped_list,
         "notes": " ".join(note_parts),
+        "parallax": parallax_list,
     }
     return layout_doc, defects
 
@@ -1122,6 +1137,7 @@ def export_final_fall_layouts(
                 "decor": len(layout_doc["decor"]),
                 "objects": len(layout_doc["objects"]),
                 "skipped_instances": sum(s["count"] for s in layout_doc["skipped"]),
+                "parallax": len(layout_doc["parallax"]),
                 "defects": len(defects),
                 "visuals": visuals,
             }
@@ -1172,7 +1188,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"[{tag}] {info['path']} ({info['bytes']:,} B) | "
             f"decor={info['decor']}, objects={info['objects']}, "
-            f"skipped={info['skipped_instances']}, defects={info['defects']}"
+            f"skipped={info['skipped_instances']}, parallax={info['parallax']}, defects={info['defects']}"
         )
         for vp in info["visuals"]:
             print(f"  visual: {vp}")

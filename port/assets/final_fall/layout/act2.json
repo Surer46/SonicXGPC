@@ -18934,54 +18934,6 @@
       "reason": "unused_template"
     },
     {
-      "object": "Level_Parallax_Piece 1",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 15",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 16",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 2",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 3",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 4",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece 5",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "Level_Parallax_Piece0",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
       "object": "Level_Platform_01",
       "type": "Active",
       "count": 1,
@@ -19690,12 +19642,6 @@
       "reason": "event_create_ref"
     },
     {
-      "object": "ff2. 6",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
       "object": "finalmaskbonusrings",
       "type": "Counter",
       "count": 1,
@@ -19772,66 +19718,6 @@
       "type": "Active",
       "count": 2,
       "reason": "runtime_effect"
-    },
-    {
-      "object": "hp1. 2",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1. 3",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1. 4",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1. 5",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1. 6",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1. 7",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1.1",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1.2",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1.3",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
-    },
-    {
-      "object": "hp1.4",
-      "type": "Extension:KcBoxB",
-      "count": 1,
-      "reason": "parallax"
     },
     {
       "object": "livesmaskfinal",
@@ -19930,5 +19816,406 @@
       "reason": "system"
     }
   ],
-  "notes": "Orden de capas invertido respecto al Acto 1: GUI está en capa 4 (exported=false) y Object Composition Layer en capa 5 (exported=true). Los 3 personajes inician mirando a la izquierda por 'Start the level facing left' en (587, 774) [E#2284]. Parallax de fondo en capa 0 mediante Extension:KcBoxB (en skipped, reason='parallax'). Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual (34 en objects) para fidelidad con el .mfa. Defectos del original (regla 11b): duplicados exactos: Backdrop 70@(12153,1219) L1 | nombre de prueba residual HazardEnemy_Test 2 (Motobug, 5 inst: (3847,617), (6425,806), (7428,890), (6388,1053), (11956,1469)) | debug residual: ZoneSkipDebug@(13221,1493) | objeto muerto fuera del mapa: Boss_MechaSonic@(15230,1534) | objetos en capas de nivel fuera del mapa (39): Great! A WALL!@(5463,-608), Secret Sensor@(2451,-445), Secret Sensor@(512,-442), Active 41@(4223,-120), Active 28@(7430,-111), Active 33@(3898,-95), cutscebe 4@(3901,-55), Active 32@(3337,-44), Active 20@(451,-22), Monitor_SuperForm@(-159,308), Monitor_Spring [Red]@(-460,315), Shooter bot@(-212,493), YellowSpring_Up@(-55,526), RedSpring_Up 2@(-99,527), Monitor_Invincibility 2@(-77,547), Badnik_Buzzbomber@(-173,550), Badnik_Crabmeat@(-173,598), Monitor_1up 2@(-102,609), Hazard_Spikes_Up 5@(-210,661), Hazard_Spikes_Up 4@(-185,674), Hazard_Spikes_Up 6@(-81,679), Hazard_Spikes_Up 3@(-133,688), Mantis Badnik@(-231,753), Monitor_FlameShield@(-57,770), Asteron 2@(-53,925), Monitor_SuperForm@(-57,963), Monitor_1up 2@(15087,1519), Active 19@(6310,2061), LayerChange_To0@(2849,2068), Active 31@(7436,2068), LayerChange_To1@(2753,2073), Active 19@(6313,2091), Master Emerald@(6154,2096), Active 19@(6300,2120), LayerChange_To0@(2685,2124), Active 19@(6287,2132), Active 19@(6280,2152), Active 19@(6271,2174), Active 19@(6234,2175)."
+  "notes": "Orden de capas invertido respecto al Acto 1: GUI está en capa 4 (exported=false) y Object Composition Layer en capa 5 (exported=true). Los 3 personajes inician mirando a la izquierda por 'Start the level facing left' en (587, 774) [E#2284]. Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento #162, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual (34 en objects) para fidelidad con el .mfa. Defectos del original (regla 11b): duplicados exactos: Backdrop 70@(12153,1219) L1 | nombre de prueba residual HazardEnemy_Test 2 (Motobug, 5 inst: (3847,617), (6425,806), (7428,890), (6388,1053), (11956,1469)) | debug residual: ZoneSkipDebug@(13221,1493) | objeto muerto fuera del mapa: Boss_MechaSonic@(15230,1534) | objetos en capas de nivel fuera del mapa (39): Great! A WALL!@(5463,-608), Secret Sensor@(2451,-445), Secret Sensor@(512,-442), Active 41@(4223,-120), Active 28@(7430,-111), Active 33@(3898,-95), cutscebe 4@(3901,-55), Active 32@(3337,-44), Active 20@(451,-22), Monitor_SuperForm@(-159,308), Monitor_Spring [Red]@(-460,315), Shooter bot@(-212,493), YellowSpring_Up@(-55,526), RedSpring_Up 2@(-99,527), Monitor_Invincibility 2@(-77,547), Badnik_Buzzbomber@(-173,550), Badnik_Crabmeat@(-173,598), Monitor_1up 2@(-102,609), Hazard_Spikes_Up 5@(-210,661), Hazard_Spikes_Up 4@(-185,674), Hazard_Spikes_Up 6@(-81,679), Hazard_Spikes_Up 3@(-133,688), Mantis Badnik@(-231,753), Monitor_FlameShield@(-57,770), Asteron 2@(-53,925), Monitor_SuperForm@(-57,963), Monitor_1up 2@(15087,1519), Active 19@(6310,2061), LayerChange_To0@(2849,2068), Active 31@(7436,2068), LayerChange_To1@(2753,2073), Active 19@(6313,2091), Master Emerald@(6154,2096), Active 19@(6300,2120), LayerChange_To0@(2685,2124), Active 19@(6287,2132), Active 19@(6280,2152), Active 19@(6271,2174), Active 19@(6234,2175).",
+  "parallax": [
+    {
+      "object": "hp1.4",
+      "handle": 1218,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 478,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "ff2. 6",
+      "handle": 1266,
+      "x": 0,
+      "y": -440,
+      "layer": 0,
+      "width": 424,
+      "height": 423,
+      "image": 8693,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1. 7",
+      "handle": 1343,
+      "x": 0,
+      "y": -240,
+      "layer": 0,
+      "width": 428,
+      "height": 480,
+      "image": 8890,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1.2",
+      "handle": 1305,
+      "x": 0,
+      "y": -240,
+      "layer": 0,
+      "width": 320,
+      "height": 480,
+      "image": 1047,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1.3",
+      "handle": 1316,
+      "x": 0,
+      "y": 1,
+      "layer": 0,
+      "width": 320,
+      "height": 700,
+      "image": 1678,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1.1",
+      "handle": 1230,
+      "x": 0,
+      "y": -240,
+      "layer": 0,
+      "width": 320,
+      "height": 480,
+      "image": 1050,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1. 2",
+      "handle": 1200,
+      "x": 0,
+      "y": -240,
+      "layer": 0,
+      "width": 320,
+      "height": 480,
+      "image": 1360,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 1,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "Level_Parallax_Piece0",
+      "handle": 1031,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 123,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.96,
+      "E": 1,
+      "F": null,
+      "G": -0.2
+    },
+    {
+      "object": "Level_Parallax_Piece 1",
+      "handle": 1053,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 1248,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.92,
+      "E": 1,
+      "F": null,
+      "G": -0.4
+    },
+    {
+      "object": "Level_Parallax_Piece 2",
+      "handle": 1144,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 1304,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.88,
+      "E": 1,
+      "F": null,
+      "G": -0.1
+    },
+    {
+      "object": "Level_Parallax_Piece 3",
+      "handle": 973,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 2373,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.84,
+      "E": 1,
+      "F": null,
+      "G": -0.05
+    },
+    {
+      "object": "Level_Parallax_Piece 15",
+      "handle": 1110,
+      "x": 10,
+      "y": -61,
+      "layer": 0,
+      "width": 568,
+      "height": 36,
+      "image": 1920,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.96,
+      "E": 1,
+      "F": null,
+      "G": -0.2
+    },
+    {
+      "object": "Level_Parallax_Piece 16",
+      "handle": 1114,
+      "x": 10,
+      "y": -81,
+      "layer": 0,
+      "width": 676,
+      "height": 36,
+      "image": 1923,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.96,
+      "E": 1,
+      "F": null,
+      "G": -0.4
+    },
+    {
+      "object": "hp1. 5",
+      "handle": 1299,
+      "x": 1,
+      "y": -1,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 792,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.95,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1. 3",
+      "handle": 1234,
+      "x": 1,
+      "y": -1,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 828,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.9,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1. 4",
+      "handle": 1237,
+      "x": 1,
+      "y": -241,
+      "layer": 0,
+      "width": 320,
+      "height": 480,
+      "image": 829,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.85,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "hp1. 6",
+      "handle": 1240,
+      "x": 1,
+      "y": -1,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 6940,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.85,
+      "E": 1,
+      "F": 0,
+      "G": 0
+    },
+    {
+      "object": "Level_Parallax_Piece 4",
+      "handle": 1049,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 640,
+      "height": 240,
+      "image": 5702,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.77,
+      "E": 1,
+      "F": null,
+      "G": null
+    },
+    {
+      "object": "Level_Parallax_Piece 5",
+      "handle": 1055,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "width": 320,
+      "height": 240,
+      "image": 5705,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.67,
+      "E": 1,
+      "F": null,
+      "G": null
+    }
+  ]
 }
