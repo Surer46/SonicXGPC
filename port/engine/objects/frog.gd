@@ -6,11 +6,12 @@ extends Badnik
 ##   - Espera en reposo hasta que el jugador más cercano está delante a menos
 ##     de 100 px en x y +-100 px en y (#1645/#1646): salta verticalmente con
 ##     ysp = -$400 y gravedad +$22 (#1647) y aterriza en el suelo (TileSensor).
-##   - En el suelo (flag2): mira hacia el jugador más cercano. Si está en
-##     +-100 x / +-130 y suma +2 por frame a attack_count (#1629/#1630
-##     duplicados); fuera de rango lo pone a 0 (#1627/#1628).
+##   - Durante el salto (anim 5) mira hacia el jugador más cercano (#1625-#1626).
+##   - En el suelo (flag2): si está en +-100 x / +-130 y suma +2 por frame a
+##     attack_count (#1629/#1630 duplicados); reinicia attack_count a 0 solo
+##     cuando |dx| >= 100 (#1627-#1628).
 ##   - Cuando attack_count > 120 entra en ataque (flag3): en el tick 11 saca
-##     la lengua (Tongue, vive 80 ticks) a +-24 px; al tocar al jugador lo
+##     la lengua (Tongue, vive 80 ticks) a +-27 px; al tocar al jugador lo
 ##     atrae hacia la rana (xsp +-2 px/frame, ysp 0) sin dañar (#1638/#1641).
 ##   - En el tick 121 del ataque vuelve a reposo.
 ##   - #1631: al entrar en ataque reinicia C a -Random(40) usando el generador

@@ -687,7 +687,8 @@ func test_frog_salto_y_lengua() -> Variant:
 	return true
 
 
-## #1638/#1641: Frog.Tongue.touch() atrae al jugador hacia la rana sin dañarlo.
+## #1638/#1641: Frog.Tongue.touch() atrae al jugador hacia la rana sin dañarlo
+## y pone ysp a 0 incluso con el jugador en el aire.
 func test_frog_lengua_atrae_sin_dano() -> Variant:
 	var lv := _lv([])
 	var p := _standing(lv, 573)
@@ -700,8 +701,25 @@ func test_frog_lengua_atrae_sin_dano() -> Variant:
 	lv.tick()
 	var r := [p.hurt, p.rings, p.xsp, p.gsp, p.ysp, t.active]
 	lv.free()
+
+	var lv_air := _lv([])
+	var p_air := _falling_ball(lv_air, 573, 760, -0x300)
+	p_air.rolling = false
+	p_air.jumping = false
+	p_air.rings = 5
+	var t_air := Frog.Tongue.new()
+	t_air.setup("frog_tongue", 573, 757, 0, 0, 0, C.FROG_TONGUE_HW, C.FROG_TONGUE_HH)
+	t_air.life = C.FROG_TONGUE_LIFE
+	t_air.pull_xsp = C.FROG_TONGUE_PULL
+	lv_air.add_projectile(t_air)
+	lv_air.tick()
+	var r_air := [p_air.hurt, p_air.rings, p_air.grounded, p_air.xsp, p_air.ysp, t_air.active]
+	lv_air.free()
+
 	if r != [false, 5, C.FROG_TONGUE_PULL, C.FROG_TONGUE_PULL, 0, false]:
-		return "lengua touch: %s" % str(r)
+		return "lengua touch suelo: %s" % str(r)
+	if r_air != [false, 5, false, C.FROG_TONGUE_PULL, 0, false]:
+		return "lengua touch aire: %s" % str(r_air)
 	return true
 
 
