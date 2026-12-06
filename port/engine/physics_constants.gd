@@ -592,7 +592,9 @@ const CRAB_PAUSE_TICKS := 100 # ESTIMADO: fórmula de animación de Fusion sin c
 const CRAB_FIRE_COUNTDOWN := 70
 const CRAB_FIRE_BURST_END := 10
 const CRAB_FIRE_RANGE_X := 220
-## Bolas en (+-13, -5). Imagen 697: 12 x 12 (hotspot 6, 6).
+## Bolas en (+-13, -5): Active object 5/6 (#1311), imágenes 1467/1469 y
+## 1470/1471 (alternan entre 6x6 hotspot 3,3 y 12x12 hotspot 6,6). La caja fija
+## toma el frame grande (12x12 -> media caja 6).
 const CRAB_SHOT_DX := 13
 const CRAB_SHOT_DY := -5
 const CRAB_SHOT_XSP := 0x100 # ESTIMADO: movimiento de Active object 5/6 no volcado (misil Crabmeat S1)
