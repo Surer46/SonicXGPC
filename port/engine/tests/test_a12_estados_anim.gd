@@ -623,6 +623,33 @@ func test_muerte_con_invulnerabilidad_visible() -> Variant:
 	if r != want:
 		return "resultado: %s; esperado %s" % [str(r), str(want)]
 	return true
+# Hallazgo 2. Muerte dentro de step(): caída por debajo del borde inferior del
+# nivel (_level_bound -> KillCharacter) con invulnerable_time = 10. En el tick
+# de la muerte dead ya es true cuando se evalúa Obj01_Display: blink_time = 0,
+# anim 4 y sprite visible (sin la guarda valdría 10 y el bit 2 lo ocultaría).
+func test_muerte_en_step_con_invulnerabilidad_visible() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(_platform_map())
+	var p := lv.add_player(ReplayInput.new(), 64, 250)
+	p.grounded = false
+	p.ysp = 0x400
+	p.invulnerable_time = 10
+	var a: PlayerAnimator = p.get_node("Animator")
+	var r: Variant = null
+	for f in 60:
+		lv.tick()
+		a.tick()
+		if p.dead:
+			r = [p.dead, p.blink_time, a.anim, a.sprite.visible]
+			break
+	lv.free()
+	if r == null:
+		return "no murió por caída"
+	var want := [true, 0, 4, true]
+	if r != want:
+		return "resultado: %s; esperado %s" % [str(r), str(want)]
+	return true
 
 
 
