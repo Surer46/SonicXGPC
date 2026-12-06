@@ -46,7 +46,10 @@ extends Node2D
 ##
 ## Estado de solo dibujo (A12): balance (Sonic_Balance), spring_launched
 ## (AniIDSonAni_Spring) y blink_time (Obj01_Display). Se calculan sin escribir
-## ninguna variable de física; los lee PlayerAnimator.
+## ninguna variable de física; los lee PlayerAnimator. Salvedad: balance
+## también se calcula en _move(), antes de arriba/abajo, porque en S2
+## Sonic_Balance salta Sonic_Lookup / Sonic_Duck (no se agacha, no hay
+## spindash y la cámara no se mueve en el borde).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -92,9 +95,11 @@ var ducking := false
 ## Cargando spindash (spindash_flag) y su contador (spindash_counter).
 var spindash := false
 var spindash_counter := 0
-## Equilibrio en el borde (SOLO DIBUJO, A12): 0 = no; 1 = borde a la derecha;
-## -1 = borde a la izquierda. Lo calcula _update_balance() al final del tick
-## (Sonic_Balance de S2) sin tocar la física.
+## Equilibrio en el borde (Sonic_Balance de S2): 0 = no; 1 = borde a la
+## derecha; -1 = borde a la izquierda. Lo calcula _update_balance() en _move()
+## (antes de arriba/abajo, para impedir agacharse, el spindash y mover la
+## cámara en el borde) y al final del tick. No toca posición, velocidades,
+## ángulo ni sensores.
 var balance := 0
 ## Lanzado por un resorte hacia arriba (SOLO DIBUJO, A12): Obj41_Up pone
 ## "move.b #AniIDSonAni_Spring,anim(a1)" (el diagonal también lo marca; ver
@@ -299,14 +304,17 @@ func step() -> void:
 	frame_count += 1
 
 
-## Sonic_Balance (s2.asm, Sonic_Move; SPG: Balancing). SOLO DIBUJO: no
-## escribe ninguna variable de física (ni las ranuras de ángulo: los sensores
-## usan su propia salida de ángulo). Se evalúa al final del tick con el estado
-## ya movido; en S2 corre dentro de Sonic_Move, antes de ObjectMove/AnglePos,
-## pero con gsp == 0 la posición solo cambia por el ajuste de AnglePos.
+## Sonic_Balance (s2.asm, Sonic_Move; SPG: Balancing). Solo escribe balance:
+## no toca posición, velocidades, ángulo, grounded ni las ranuras de ángulo
+## (los sensores usan su propia salida de ángulo). Corre dos veces por tick:
+## en _move(), antes de arriba/abajo, con la posición previa al movimiento
+## (en S2 Sonic_Balance salta Sonic_Lookup / Sonic_Duck y llama a
+## Obj01_ResetScr, así que impide agacharse, el spindash y mover la cámara
+## en el borde), y al final del tick con el estado ya movido (lo que lee el
+## dibujo); con gsp == 0 la posición solo cambia por el ajuste de AnglePos.
 ## Condiciones de Sonic_Move para llegar a Sonic_Balance: Obj01_MdNormal (en
 ## el suelo, sin rodar), sin move_lock, suelo plano ((ángulo + $20) & $C0 ==
-## 0) e inertia == 0. Además, sin rodar ni cargar spindash. Sin excluir
+## 0) e inertia == 0. Además, sin rodar ni cargar spindash. No se excluye
 ## ducking: Sonic_Balance corre antes de Sonic_Duck y lo impide (_move).
 ## - Sobre un objeto (bit 3 de status): d1 = width_pixels + x - x_obj; borde
 ##   a la izquierda si d1 < 2, a la derecha si d1 >= width_pixels*2 - 2.

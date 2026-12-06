@@ -258,7 +258,8 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return _anim_by_speed(p)
 	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
 	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
-	# no da balance agachado ni con move_lock.
+	# no da balance con move_lock; en el borde _move() impide agacharse
+	# (Sonic_Balance salta Sonic_Duck), así que balance y Duck no coinciden.
 	if p.balance > 0:
 		return ANIM_BALANCE_RIGHT
 	if p.balance < 0:
