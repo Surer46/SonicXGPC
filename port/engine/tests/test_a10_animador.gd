@@ -32,6 +32,29 @@ func test_cargador_objeto_372() -> Variant:
 	return true
 
 
+# Auditoría A10, hallazgo 5: objeto o archivo inexistente da null (con
+# push_error) sin romper la corrida; el animador queda oculto.
+func test_cargador_objeto_inexistente() -> Variant:
+	var r := [
+		PlayerAnimationData.for_object(99999) == null,
+		PlayerAnimationData.for_object(SONIC, "res://assets/final_fall/no_existe.json") == null,
+		PlayerAnimationData.for_object(SONIC, PlayerAnimationData.ANIMATIONS_PATH, "res://assets/final_fall/no_existe.json") == null,
+	]
+	var p := H.make_player(H.flat_floor_map(), null)
+	var a := PlayerAnimator.new()
+	a.object_handle = 99999
+	a.target = p
+	a.tick()
+	r.append_array([a.visible, a.data == null])
+	a.free()
+	p.free()
+	# El objeto bueno sigue cargando después de los errores.
+	r.append(PlayerAnimationData.for_object(SONIC) != null)
+	if r != [true, true, true, false, true, true]:
+		return "resultado: %s" % str(r)
+	return true
+
+
 # Escena: player.tscn trae el animador con target = el Player padre; sin
 # árbol (headless, sin _ready) también dibuja.
 func test_escena_trae_animador() -> Variant:
@@ -248,6 +271,25 @@ func test_bucle_y_repeat() -> Variant:
 	b.free()
 	if frames != [1, 2, 2, 2, 2] or not done:
 		return "anim 41: %s, terminada %s" % [str(frames), str(done)]
+	# anim 25 (transformación Super): 6 imágenes, repeat 2 @4 (INVENTARIO).
+	# Primera pasada 0..5, vuelve a 4, segunda pasada 4..5 y se queda en 5.
+	var c := _animator(25)
+	var cd := c.current_direction()
+	if cd.repeat != 2 or cd.repeat_frame != 4 or cd.frame_count() != 6:
+		c.free()
+		return "anim 25 debe tener repeat 2 @4 y 6 imágenes"
+	var frames25 := []
+	var done25 := []
+	for i in 9:
+		c.advance(100)
+		frames25.append(c.frame)
+		done25.append(c.finished)
+	c.free()
+	if frames25 != [1, 2, 3, 4, 5, 4, 5, 5, 5]:
+		return "anim 25: %s" % str(frames25)
+	# La segunda pasada termina al intentar pasar de la 5 (tick 8).
+	if done25 != [false, false, false, false, false, false, false, true, true]:
+		return "anim 25 terminada: %s" % str(done25)
 	return true
 
 
@@ -346,6 +388,34 @@ func test_rotacion_por_sectores() -> Variant:
 	p.free()
 	if r != [0, 0, 1, 1, 2, 7, 0, 7, 0, 0]:
 		return "sectores: %s" % str(r)
+	return true
+
+
+# Auditoría A10, hallazgo 5: tick() aplica el sector al sprite, que gira
+# alrededor del hotspot (posición 0, offset = -hotspot).
+func test_rotacion_aplicada_al_sprite() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var a := PlayerAnimator.new()
+	a.target = p
+	p.gsp = 3 * 256
+	var r := []
+	for ang in [0x20, 0x40, 0xE0, 0x00]:
+		p.ground_angle = ang
+		a.tick()
+		var hs: Vector2i = a.current_direction().hotspots[a.frame]
+		# rotation_degrees pasa por radianes: 315 vuelve como 314.99997.
+		r.append([a.anim, a.rotation_sector, roundi(a.sprite.rotation_degrees),
+			a.sprite.position == Vector2.ZERO, a.sprite.offset == Vector2(-hs.x, -hs.y)])
+	a.free()
+	p.free()
+	var expected := [
+		[1, 1, 45, true, true],
+		[1, 2, 90, true, true],
+		[1, 7, 315, true, true],
+		[1, 0, 0, true, true],
+	]
+	if r != expected:
+		return "rotación: %s" % str(r)
 	return true
 
 
