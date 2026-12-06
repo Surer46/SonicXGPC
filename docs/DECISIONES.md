@@ -349,3 +349,12 @@ Preguntas de diseño para Zuy (multijugador, regla 6c):
 | Tema | Pregunta | Decide |
 |---|---|---|
 | Reinicio de `Knux Rocks` en respawn (`Level._respawn`) | Al reaparecer un jugador tras morir, ¿las `Knux Rocks` ya rotas deben restaurarse (como ocurre hoy en `_respawn`, igual que las plataformas de A11) o permanecer rotas hasta reiniciar el acto? | - [ ] Zuy |
+
+## Habilidades propias de Sonic del fangame (decisión de Zuy, 2026-12-06)
+
+Revisadas en frame 9 (`Final Fall Act 1`): peel-out (G3 `#37–#44`), salto de pared (G75 `#595–#596`, G85 `#710–#714`) y chaos dash (G86 `#717–#722`). Ninguna estaba en el port.
+
+| Tema | Decisión | Decide |
+|---|---|---|
+| Portar peel-out, salto de pared y chaos dash | Se portan las tres como en el original (bloque A17), con los valores de Fusion llevados a la escala de Sonic 2 (1 px/frame de Fusion = 256 subpíxeles). | - [x] Zuy |
+| Velocidad del chaos dash | En el original (`B × 1.2` al pasar 100 ticks con `|B| >= 5`) el impulso es muy bajo. Se adapta a las físicas nuevas: valor propio en `physics_constants.gd`, provisional hasta que Zuy lo vea en video. Hay partes del nivel pensadas para movimientos que con las físicas originales no salían al 100%. | - [x] Zuy (adaptar); - [ ] Zuy (valor final) |
