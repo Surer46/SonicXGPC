@@ -464,9 +464,10 @@ func test_platform_fall_frenado_desde_tope() -> Variant:
 	var sp_before_ground := pf.ysp_sub
 	_ticks(lv, 10)
 	var sp_after_ground := pf.ysp_sub
-	if not p.grounded or sp_after_ground != sp_before_ground:
+	var p_grounded := p.grounded
+	if not p_grounded or sp_after_ground != sp_before_ground:
 		lv.free()
-		return "#1901 frenó con jugador en suelo: grounded=%s antes=%d después=%d" % [str(p.grounded), sp_before_ground, sp_after_ground]
+		return "#1901 frenó con jugador en suelo: grounded=%s antes=%d después=%d" % [str(p_grounded), sp_before_ground, sp_after_ground]
 	# Separa al jugador en el aire fuera de la plataforma y cuenta ticks hasta ysp_sub == 0.
 	var decel_ticks := 0
 	for i in 200:
