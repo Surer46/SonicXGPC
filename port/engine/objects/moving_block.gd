@@ -69,7 +69,7 @@ func step(level: Node) -> void:
 		pause_timer += 1
 	if pause_timer == C.MOVING_BLOCK_PAUSE_TICKS:
 		move_steps += 1
-		angle_deg = (angle_deg + 1) % 360
+		angle_deg = (angle_deg + 1) % C.MOVING_BLOCK_COS_27.size()
 	if move_steps >= C.MOVING_BLOCK_HALF_CYCLE:
 		pause_timer = 0
 		move_steps = 0
