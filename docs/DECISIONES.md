@@ -294,3 +294,14 @@ Correcciones obvias que decide el orquestador (se quedan como en A9):
 | Final Fall 1, Mantis (#1660–1661) y Butterfly (#1683–1685) | No suman a la cadena de puntos | Suman como los demás | - [x] Orquestador |
 | Final Fall 1 y 2, plantillas fuera del mapa (buzzbomber, crabmeat, asteron, shooter_bot, frog, Lamp Post; ver entrega A9) | Objetos fuera del frame | `ObjectLoader` los descarta | - [x] Orquestador |
 | Mantis (#1629 y #1630) | Eventos duplicados: `C` sube 2 por frame | Se conserva `FROG_ATTACK_STEP = 2` (es el ritmo que se juega) | - [x] Orquestador |
+
+## Plataformas de Final Fall Act 1: defectos del original (bloque A11, 2026-12-05)
+
+Hallazgos en frame 9 (`Final Fall Act 1`) al portar las plataformas de la ruta de Sonic (regla 11b):
+
+| Dónde | Defecto en el `.mfa` | Corrección en el port | Decide |
+|---|---|---|---|
+| `Platform End` (6 instancias, `kind: trigger`, `trigger_type: platform_fall_stop`) | Tiene 0 eventos y 0 calificadores en frame 9 (y en frame 10). Las 6 instancias están debajo de los 7 `PlatformFall` (ids 252 y 276 comparten id 323) justo sobre el borde del terreno sólido; en Fusion `PlatformFall` en realidad se detiene al solapar backdrop (`code=-23`, #1899/#1900) o el agua (#1902). | `PlatformFall` se detiene al tocar terreno sólido (capa A), el nivel del agua (`level_y - 10`) o el borde superior de su `Platform End` (`stop_y`), lo que ocurra primero. Los 6 triggers siguen en la lista inerte. | - [ ] Orquestador |
+| `PlatformFall` (#1903 y #1904) | #1903 fija `Y = Y('General_Water_Horizon') - 10` cuando Flag 2 está ON, pero #1904 (`Always`) sobreescribe `Y = AltVal B` sin haber clavado `B` en `agua - 10`, por lo que la plataforma queda ligeramente por debajo de `agua - 10`. | Al alcanzar `agua - 10` se fijan `y`, `y_sub` en `agua - 10` y `ysp_sub = 0`. | - [ ] Orquestador |
+| `MovingBlock 2` (#1728–#1730) | No tiene su propio temporizador `B`/`D`: #1729 avanza `C` de `MovingBlock 2` solo cuando `MovingBlock1.B == 60`. Si faltara `MovingBlock1` en un acto, `MovingBlock 2` nunca se movería. | Cada `MovingBlock` lleva su propio `pause_timer` y `move_steps` con el mismo ciclo (59 ticks de pausa + 180 de movimiento), manteniendo la sincronización exacta entre `MovingBlock1` y `MovingBlock 2`. | - [ ] Orquestador |
+| `Rotate Block` (id 8, `pos = (1376, -193)`) | Plantilla colocada fuera del mapa (`y < 0`) que #1910 teletransporta al `Rotate Hang Position` más cercano al jugador (se rompe con dos jugadores). | `ObjectLoader` descarta `Rotate Block` por estar fuera del mapa y deja las 6 `Rotate Hang Position` inertes para un bloque futuro (requiere mecánica de colgarse, calificador 46). | - [ ] Orquestador |
