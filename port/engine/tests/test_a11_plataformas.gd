@@ -1,0 +1,275 @@
+extends RefCounted
+## Bloque A11: plataformas de la ruta de Sonic en Final Fall Act 1
+## (PlatformFall, MovingBlock1 / MovingBlock 2 y Active 74 / CrumblingBlock).
+
+const C := preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LAYOUT := "res://assets/final_fall/layout/act1.json"
+
+
+static func _lv(platforms: Array, lamps: Array = [], water: WaterLevel = null) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	# Suelo sólido en y = 800..1023.
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m, water)
+	lv.set_objects([], [], [], [], [], [], lamps, platforms)
+	return lv
+
+
+static func _player_on(lv: Level, px: int, py: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), px, py)
+	p.grounded = true
+	p.ground_angle = 0
+	p.xsp = 0
+	p.ysp = 0
+	p.gsp = 0
+	return p
+
+
+static func _ticks(lv: Level, n: int) -> void:
+	for i in n:
+		lv.tick()
+
+
+## a) El cargador instancia las 20 plataformas de la ruta de Sonic en FF1
+## (7 PlatformFall, 2 MovingBlock1, 2 MovingBlock 2, 9 Active 74) y deja
+## inertes las 16 restantes dentro del mapa (1 descartada fuera del mapa).
+func test_carga_plataformas_acto1() -> Variant:
+	var res := ObjectLoader.load_layout(LAYOUT)
+	if not res.ok:
+		return "no cargó %s" % LAYOUT
+	var pf_count := 0
+	var mb1_count := 0
+	var mb2_count := 0
+	var cb_count := 0
+	var pf_stops := {}
+	for o: LevelObject in res.platforms:
+		if o is PlatformFall:
+			pf_count += 1
+			pf_stops[o.id] = (o as PlatformFall).stop_y
+		elif o is MovingBlock:
+			if (o as MovingBlock).phase_sign == 1:
+				mb1_count += 1
+			else:
+				mb2_count += 1
+		elif o is CrumblingBlock:
+			cb_count += 1
+	if [pf_count, mb1_count, mb2_count, cb_count, res.platforms.size()] != [7, 2, 2, 9, 20]:
+		return "cuentas de plataformas: %s" % str([pf_count, mb1_count, mb2_count, cb_count, res.platforms.size()])
+	# Los 7 PlatformFall tienen su Platform End debajo (ids 252 y 276 comparten el de y=2314).
+	var want_stops := {157: 1491, 161: 1599, 189: 1699, 235: 2036, 252: 2314, 276: 2314, 300: 2266}
+	if pf_stops != want_stops:
+		return "stop_y de PlatformFall: %s" % str(pf_stops)
+	var inert_plat := {}
+	for e: Dictionary in res.inert:
+		if str(e["kind"]) == "platform":
+			var nm := str(e["object"])
+			inert_plat[nm] = int(inert_plat.get(nm, 0)) + 1
+	var want_inert_plat := {
+		"Rotate Hang Position": 6,
+		"Knux Rocks": 5,
+		"bossplatform": 2,
+		"Active 23": 1,
+		"Active 54": 1,
+		"Great! A WALL!": 1,
+	}
+	if inert_plat != want_inert_plat:
+		return "plataformas inertes: %s" % str(inert_plat)
+	if int(res.discarded_by_kind.get("platform", 0)) != 1:
+		return "descartes platform: %s" % str(res.discarded_by_kind)
+	return true
+
+
+## b) PlatformFall: el jugador se mantiene encima, la plataforma acelera y cae
+## al pisarla y se detiene al llegar a su límite (Platform End / terreno / agua).
+func test_platform_fall_cae_y_se_detiene_en_limite() -> Variant:
+	var pf := PlatformFall.create(1, "PlatformFall", 400, 400, 430)
+	var lv := _lv([pf])
+	# Cara superior de apoyo: y - d3 - height_radius = 400 - 7 - 19 = 374.
+	var p := _player_on(lv, 400, 374)
+	p.grounded = false
+	p.ysp = 0x100
+	lv.tick()
+	if not pf.is_standing(p) or not pf.triggered:
+		var st := [pf.is_standing(p), pf.triggered, p.pixel_y(), pf.y]
+		lv.free()
+		return "no aterrizó/activó en tick 1: %s" % str(st)
+	_ticks(lv, 25)
+	if pf.y <= 400 or p.standing_on != pf or p.pixel_y() != pf.y - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - p.height_radius:
+		var mid := [pf.y, p.pixel_y(), p.standing_on == pf]
+		lv.free()
+		return "no cayó/arrastró tras 25 ticks: %s" % str(mid)
+	_ticks(lv, 120)
+	var want_y := 430 - C.PLATFORM_FALL_Y_RADIUS
+	var end_state := [pf.y, pf.active, pf.ysp_sub, p.standing_on == pf,
+		p.pixel_y() == want_y - (C.PLATFORM_FALL_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3) - p.height_radius]
+	lv.free()
+	if end_state != [want_y, true, 0, true, true]:
+		return "límite stop_y: %s (esperado y=%d)" % [str(end_state), want_y]
+
+	# Límite por nivel del agua (#1902/#1903: Y('General_Water_Horizon') - 10).
+	var w := WaterLevel.create(430)
+	var pfw := PlatformFall.create(2, "PlatformFall", 400, 400)
+	var lvw := _lv([pfw], [], w)
+	var pw := _player_on(lvw, 400, 374)
+	pw.grounded = false
+	pw.ysp = 0x100
+	_ticks(lvw, 150)
+	var water_state := [pfw.y, pfw.at_water, pfw.ysp_sub]
+	lvw.free()
+	if water_state != [420, true, 0]:
+		return "límite agua: %s" % str(water_state)
+	return true
+
+
+## c) MovingBlock1 y MovingBlock 2: pausa 59 ticks, luego oscilan en fase opuesta
+## con Cos(C)*27; el jugador parado encima se desplaza lo mismo en píxeles enteros.
+func test_moving_block_posicion_y_arrastre() -> Variant:
+	var mb1 := MovingBlock.create(10, "MovingBlock1", 400, 500, 1)
+	var mb2 := MovingBlock.create(11, "MovingBlock 2", 520, 500, -1)
+	if mb1.y != 527 or mb2.y != 473:
+		return "y inicial: %s" % str([mb1.y, mb2.y])
+	var lv := _lv([mb1, mb2])
+	var d3 := C.MOVING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var start_py := 527 - d3 - C.SONIC_HEIGHT_RADIUS
+	var p := _player_on(lv, 400, start_py)
+	p.grounded = false
+	p.ysp = 0x100
+	# 59 ticks de pausa: C sigue en 0, mb1 sigue en 527.
+	_ticks(lv, 59)
+	if [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y(), p.standing_on == mb1] != [527, 473, 0, start_py, true]:
+		var s59 := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y(), p.standing_on == mb1]
+		lv.free()
+		return "tras pausa 59 ticks: %s" % str(s59)
+	# 121 ticks más -> angle_deg = 121, COS_27[121] = -13.
+	_ticks(lv, 121)
+	var want_y1 := 500 + int(C.MOVING_BLOCK_COS_27[121])
+	var want_y2 := 500 - int(C.MOVING_BLOCK_COS_27[121])
+	var delta_block := want_y1 - 527
+	var delta_player := p.pixel_y() - start_py
+	if [mb1.y, mb2.y, delta_player] != [want_y1, want_y2, delta_block]:
+		var s180 := [mb1.y, mb2.y, delta_player, delta_block]
+		lv.free()
+		return "tick 180: %s" % str(s180)
+	# 59 ticks más -> angle_deg = 180, extremo opuesto (473 / 527).
+	_ticks(lv, 59)
+	var end_s := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y() - start_py]
+	lv.free()
+	if end_s != [473, 527, 180, -54]:
+		return "extremo 180 grados: %s" % str(end_s)
+	return true
+
+
+## d) Active 74 (CrumblingBlock): al pisarlo aguanta 60 ticks sólido; al tick 61
+## pierde solidez (suelta al jugador) y cae (A - 60) / 4 px/tick hasta tocar el
+## suelo y destruirse (#2152-#2156).
+func test_crumbling_block_retardo_caida_y_destruccion() -> Variant:
+	var cb := CrumblingBlock.create(20, "Active 74", 400, 400)
+	var lv := _lv([cb])
+	var d3 := C.CRUMBLING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var start_py := 400 - d3 - C.SONIC_HEIGHT_RADIUS
+	var p := _player_on(lv, 400, start_py)
+	p.grounded = false
+	p.ysp = 0x100
+	# Tick 1: aterriza y dispara triggered = true (timer sigue en 0 ese tick).
+	lv.tick()
+	if not cb.triggered or not cb.solid or cb.y != 400 or not cb.is_standing(p):
+		var s1 := [cb.triggered, cb.solid, cb.y, cb.is_standing(p)]
+		lv.free()
+		return "tick 1 Active 74: %s" % str(s1)
+	# 60 ticks más: timer llega a 60 -> sigue sólido en y = 400.
+	_ticks(lv, 60)
+	if [cb.timer, cb.solid, cb.y, cb.is_standing(p)] != [60, true, 400, true]:
+		var s61 := [cb.timer, cb.solid, cb.y, cb.is_standing(p)]
+		lv.free()
+		return "tick 61 Active 74: %s" % str(s61)
+	# Siguiente tick (timer = 61 > 60): pierde solidez y suelta al jugador.
+	lv.tick()
+	if cb.solid or p.on_object or p.standing_on != null:
+		var s62 := [cb.solid, p.on_object, p.standing_on]
+		lv.free()
+		return "tick 62 Active 74 no soltó: %s" % str(s62)
+	# 8 ticks más (timer = 69): ya cayó varios píxeles.
+	_ticks(lv, 8)
+	var fell := cb.y > 400
+	# Al llegar al suelo en y = 800 se destruye (active = false).
+	_ticks(lv, 120)
+	var destroyed := not cb.active
+	lv.free()
+	if not fell or not destroyed:
+		return "caída / destrucción Active 74: fell=%s destroyed=%s" % [str(fell), str(destroyed)]
+	return true
+
+
+## e) Dos jugadores en la misma plataforma: los dos son llevados por el bloque
+## sin interferirse (regla 6c).
+func test_dos_jugadores_en_misma_plataforma() -> Variant:
+	var mb := MovingBlock.create(30, "MovingBlock1", 400, 500, 1)
+	var lv := _lv([mb])
+	var d3 := C.MOVING_BLOCK_Y_RADIUS + C.PLATFORM_SOLID_EXTRA_D3
+	var start_py := 527 - d3 - C.SONIC_HEIGHT_RADIUS
+	var p1 := _player_on(lv, 390, start_py)
+	var p2 := _player_on(lv, 410, start_py)
+	p1.grounded = false
+	p1.ysp = 0x100
+	p2.grounded = false
+	p2.ysp = 0x100
+	_ticks(lv, 180)
+	var want_py := mb.y - d3 - C.SONIC_HEIGHT_RADIUS
+	var r := [p1.standing_on == mb, p2.standing_on == mb, p1.pixel_y() == want_py, p2.pixel_y() == want_py, mb.y < 527]
+	lv.free()
+	if r != [true, true, true, true, true]:
+		return "dos jugadores en plataforma: %s" % str(r)
+	return true
+
+
+## f) Respawn desde un Lamp Post: todas las plataformas vuelven a su estado
+## inicial mediante reset_spawn().
+func test_respawn_lamp_post_reinicia_plataformas() -> Variant:
+	var lp := LampPost.create(1, "Lamp Post", 300, 769)
+	var pf := PlatformFall.create(2, "PlatformFall", 400, 400, 430)
+	var mb := MovingBlock.create(3, "MovingBlock1", 500, 500, 1)
+	var cb := CrumblingBlock.create(4, "Active 74", 600, 400)
+	var lv := _lv([pf, mb, cb], [lp])
+	var p := _player_on(lv, 300, 780)
+	# Activa el Lamp Post en x = 300.
+	lv.tick()
+	if not lv.checkpoints.has(p.get_instance_id()):
+		lv.free()
+		return "no activó Lamp Post"
+	# Altera el estado de las tres plataformas (cae pf, avanza mb, destruye cb).
+	pf.triggered = true
+	pf.ysp_sub = 0x100
+	pf.y = 420
+	pf.y_sub = 420 << C.SUBPIXEL_SHIFT
+	_ticks(lv, 90)
+	cb.triggered = true
+	cb.solid = false
+	cb.timer = 90
+	cb.y = 550
+	cb.active = false
+	if mb.angle_deg == 0 or pf.y == 400 or cb.active:
+		lv.free()
+		return "las plataformas no se alteraron antes del respawn"
+	# Mata al jugador y avanza hasta que reaparezca en el Lamp Post.
+	PlayerHealth.kill(p)
+	var respawned := false
+	for i in 240:
+		lv.tick()
+		if not p.dead and not p.gone:
+			respawned = true
+			break
+	var state := [
+		respawned,
+		p.pixel_x() == 300,
+		pf.y == 400 and not pf.triggered and pf.ysp_sub == 0,
+		mb.y == 527 and mb.angle_deg == 0 and mb.pause_timer <= 1,
+		cb.y == 400 and cb.active and cb.solid and not cb.triggered and cb.timer == 0,
+	]
+	lv.free()
+	if state != [true, true, true, true, true]:
+		return "estado tras respawn en Lamp Post: %s" % str(state)
+	return true

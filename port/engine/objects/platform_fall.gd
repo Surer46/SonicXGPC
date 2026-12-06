@@ -62,7 +62,7 @@ func step(level: Node) -> void:
 	var has_water: bool = level.water_level != null
 	var water_limit := 0
 	if has_water:
-		water_limit = level.water_level.current_y - C.PLATFORM_FALL_WATER_OFFSET
+		water_limit = level.water_level.level_y - C.PLATFORM_FALL_WATER_OFFSET
 
 	var hit_floor := _touches_stop(level)
 
