@@ -975,3 +975,53 @@ const CHAOS_DASH_STAR_EFFECT := "starl 4"
 const CHAOS_DASH_STAR_INTERVAL_TICKS := 2
 const CHAOS_DASH_STAR_SPREAD := 32
 const CHAOS_DASH_STAR_OFFSET := -16
+
+# --- A16 disparadores (Final Fall, frames 9 y 10) -----------------------------
+
+## Índices de frame en el .mfa para los disparadores que cambian según el acto.
+const FRAME_FINAL_FALL_1 := 9
+const FRAME_FINAL_FALL_2 := 10
+
+## Estado del contador `background` de Fusion (A17 parallax).
+## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
+## Frame 10 (G222 #2186-#2189): outside 2 = 0, outside = 1, inside / inside 2 = 2.
+const BG_STATE_DEFAULT := 0
+const BG_STATE_FF1_OUTSIDE := 0
+const BG_STATE_FF1_INSIDE := 1
+const BG_STATE_FF2_OUTSIDE_2 := 0
+const BG_STATE_FF2_OUTSIDE := 1
+const BG_STATE_FF2_INSIDE := 2
+## Frame 9 G225 #2203: al iniciar el frame, si Player_MovementValues.Y > 2814
+## (ruta inicial de Knuckles), background = 1.
+const BG_FF1_START_INSIDE_Y := 2814
+## Frame 10 G222 #2190: con Player_MovementValues.X > 1500, background = 1.
+const BG_FF2_CHECKPOINT_X := 1500
+## Timer < 500 ms (code=-2, ms) = primeros 30 ticks a 60 Hz desde la carga o el respawn; F10 G222 #2190
+const BG_FF2_CHECKPOINT_TICKS := 30
+
+## Caja de Player_CharacterSensor en Fusion (imagen 400 en manifest.json:
+## 27x34 con hotspot (13, 20), usado en #2390 y #2391 para Active 5 y
+## FlagAllowXto1). El borde inferior se extiende a max(14, y_radius + 1)
+## para compensar la diferencia de radio vertical entre Sonic Worlds (14 px)
+## y Sonic 2 (SONIC_HEIGHT_RADIUS = 19 px) y permitir tocar FlagAllowXto1 al aterrizar.
+const FUSION_CHAR_SENSOR_LEFT := 13
+const FUSION_CHAR_SENSOR_TOP := 20
+const FUSION_CHAR_SENSOR_WIDTH := 27
+const FUSION_CHAR_SENSOR_BOTTOM := 14
+## Margen inferior sobre y_radius (en píxeles) para compensar Sonic Worlds (14)
+## frente a Sonic 2 (19) en Player_CharacterSensor al tocar FlagAllowXto1 (#2391).
+const FUSION_CHAR_SENSOR_FLOOR_MARGIN := 1
+
+## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
+## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).
+const TRIGGER_SECRET_SOUND_FF1 := "54"
+const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
+
+## knuckles destroy (frame 9 G225 #2206; frame 10 G222 #2173): destruye los
+## RedSpring_Up 2 (imagen 334: 32x15, centro -> media caja 16x8) que solapen
+## el disparador cuando GlobalVal(1) == 2 (Knuckles).
+const TRIGGER_KNUX_SPRING_NAME := "RedSpring_Up 2"
+const TRIGGER_KNUX_SPRING_HALF_W := 16
+const TRIGGER_KNUX_SPRING_HALF_H := 8
+const TRIGGER_KNUX_SPRING_W := 32
+const TRIGGER_KNUX_SPRING_H := 15

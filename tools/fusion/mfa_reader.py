@@ -2422,7 +2422,7 @@ def _cmd_eventos(args: argparse.Namespace) -> int:
         print(f"Event #{ev.index} [{grp}]")
         for c in ev.conditions:
             pstr = ", ".join(_format_event_param(p) for p in c.params)
-            neg = "!" if (c.flags & 0x02) else ""
+            neg = "!" if (c.other_flags & 0x01) else ""  # EVFLAG2_NOT vive en otherFlags (AUD-A17)
             print(f"  C: {neg}{c.object_name} (ot={c.object_type}, code={c.code}) [{pstr}]")
         for a in ev.actions:
             pstr = ", ".join(_format_event_param(p) for p in a.params)

@@ -1,4 +1,4 @@
-# Reglamento del auditor (Gemini 4 Neon High)
+# Reglamento del auditor (Gemini 4 Neon; Medium por defecto)
 
 Orden de Zuy (2026-12-05): las auditorías de las entregas las hace Gemini 4 Neon en High, como mano derecha del
 orquestador. El orquestador solo da las órdenes, lee el informe y decide. Este archivo no es un archivo de
@@ -12,7 +12,8 @@ cuentan como bloque propio. Ante la duda, grande.
 
 Lanzamiento (siempre en el worktree auditado, cuando el ejecutor ya terminó):
 
-    & C:\ProyectosNE\SXGPC\flujo\flujo.cmd ejecutor --cli gemini --repo <worktree> --bloque AUD-<bloque> --model gemini-4-neon-high --prompt <prompt de auditoría>
+    & C:\ProyectosNE\SXGPC\flujo\flujo.cmd ejecutor --cli gemini --repo <worktree> --bloque AUD-<bloque> --model gemini-4-neon-medium --prompt <prompt de auditoría>
+    (Desde 2026-12-06, por cuota: `gemini-4-neon-medium` por defecto; `gemini-4-neon-high` solo si el bloque toca la física del jugador.)
 
 Cada prompt de auditoría = el bloque `text` de abajo + una sección ORDEN con el bloque, la rama, la entrega y los
 puntos que el orquestador quiere revisar con más cuidado.
