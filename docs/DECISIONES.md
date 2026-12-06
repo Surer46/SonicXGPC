@@ -385,3 +385,16 @@ Preguntas de diseño para Zuy (multijugador, regla 6c):
 | Política de `background_state` con varios jugadores y respawn | Con varios jugadores y al reaparecer (`on_player_respawn`), ¿qué política se adopta para `background_state`? Propuesta: el estado lo fija el último jugador que respawnea o pisa el disparador. | - [ ] Zuy |
 | Ampliación de `character_sensor_box` | Para compensar `SONIC_HEIGHT_RADIUS` (19 px frente a 14 px de Sonic Worlds) y tocar `FlagAllowXto1` en el frame 219, ¿se aprueba ampliar el borde inferior de `character_sensor_box` a `max(14, y_radius + 1)`? | - [ ] Zuy |
 | Sonido secreto por acto (`Secret Sensor`) | En actos donde `Secret Sensor` sea alcanzable, el original reproduce `Sample('54')` en Acto 1 (`#2131`) y `Sample('Secret!')` en Acto 2 (`#2058`). ¿Se mantiene distinto por acto o se unifica? | - [ ] Zuy |
+
+## Condiciones negadas mal leídas en A9–A16 (bloque NEG, 2026-12-06)
+
+Cruce completo en `entregas/cruce-negadas-2026-12-06.md`. Se detectaron 6 errores (en A9, 3 en F9 y 3 equivalentes en F10):
+
+| Dónde | Defecto | Corrección propuesta | Decide |
+|---|---|---|---|
+| `port/engine/objects/frog.gd:65-66` (F9 `#1625`, `G182`) | `#1625` pide `!Mantis Badnik animation(5)` (no saltando, en el suelo sin atacar) y `X > Player.X` para girar a la izquierda; el port gira solo durante el salto (`if not landed:`) y nunca en el suelo (`test_a9_badniks.gd:726-745`). | Orientar `facing_left` hacia el jugador más cercano en suelo (`not jumped` y `landed and not attacking`), manteniendo fija la orientación durante el salto. | - [ ] Orquestador |
+| `port/engine/objects/frog.gd:65-66` (F9 `#1626`, `G182`) | `#1626` pide `!Mantis Badnik animation(5)` (en el suelo sin atacar) y `X < Player.X` para girar a la derecha; el port gira solo durante el salto (`if not landed:`). | Misma corrección que F9 `#1625`: orientar en suelo sin ataque y congelar orientación durante el salto. | - [ ] Orquestador |
+| `port/engine/objects/motobug.gd:53-62` (F9 `#2174`, `G223`) | `#2174` pide `!HazardEnemy_Test 2 animation(1)` (en movimiento) para destruir al Motobug al atacar (`Z == 1`); el port exige `stopped()` (`if not stopped(): return false`) y lo destruye parado, mientras que `#2172`/`#2173` parado solo rebotan sin destruirlo. | En `Motobug.touch()`: destruir al atacar (`attacking`) solo cuando `not stopped()`; cuando `stopped()`, aplicar únicamente el rebote/inversión de `#2172`/`#2173` (solo `p.invincible` lo mata en cualquier estado). | - [ ] Orquestador |
+| `port/engine/objects/frog.gd:65-66` (F10 `#1540`, `G177`) | Equivalente en Acto 2 de F9 `#1625`: `#1540` exige `!Mantis Badnik animation(5)` para girar a la izquierda, pero `frog.gd` gira solo en el salto (`not landed`). | Misma corrección que F9 `#1625`. | - [ ] Orquestador |
+| `port/engine/objects/frog.gd:65-66` (F10 `#1541`, `G177`) | Equivalente en Acto 2 de F9 `#1626`: `#1541` exige `!Mantis Badnik animation(5)` para girar a la derecha, pero `frog.gd` gira solo en el salto (`not landed`). | Misma corrección que F9 `#1626`. | - [ ] Orquestador |
+| `port/engine/objects/motobug.gd:53-62` (F10 `#2101`, `G219`) | Equivalente en Acto 2 de F9 `#2174`: `#2101` exige `!HazardEnemy_Test 2 animation(1)` (en movimiento) para morir al atacar, pero `Motobug.touch()` lo destruye parado (`stopped()`). | Misma corrección que F9 `#2174`. | - [ ] Orquestador |
