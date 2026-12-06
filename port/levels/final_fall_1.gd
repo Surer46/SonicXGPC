@@ -38,7 +38,8 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		decor = DECOR_SCRIPT.new()
 		decor.name = "Decor"
 		add_child(decor)
-		decor.build(LAYOUT)
+		if not decor.build(LAYOUT):
+			push_warning("final_fall_1: no se pudo construir el decorado (%s)" % LAYOUT)
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
 	level.screen_size_override = p_screen
