@@ -3,6 +3,8 @@ extends RefCounted
 ## Los valores esperados salen de docs/INVENTARIO.md (tabla de PlayerSkin_Sonic)
 ## y de port/assets/final_fall/animations.json.
 
+const H := preload("res://engine/tests/helpers.gd")
+const REPLAY_TEST := preload("res://engine/tests/test_instances_and_replay.gd")
 const SONIC := 372
 
 
@@ -27,4 +29,280 @@ func test_cargador_objeto_372() -> Variant:
 		return "anim 1 debe tener dir 0 y 16: %s" % str(d.directions(1))
 	if PlayerAnimationData.for_object(SONIC) != d:
 		return "la caché debe devolver la misma instancia"
+	return true
+
+
+# b) anim_for.
+func test_anim_for_estados() -> Variant:
+	var map := H.flat_floor_map()
+	var r := []
+	var p := H.make_player(map, null)
+	r.append(PlayerAnimator.anim_for(p))           # quieto: 0
+	p.gsp = 3 * 256
+	r.append(PlayerAnimator.anim_for(p))           # 3 px/tick: 1
+	p.gsp = 6 * 256
+	r.append(PlayerAnimator.anim_for(p))           # 6 px/tick: 2
+	p.gsp = 8 * 256
+	r.append(PlayerAnimator.anim_for(p))           # 8 px/tick: 29
+	p.gsp = 4 * 256
+	p.rolling = true
+	r.append(PlayerAnimator.anim_for(p))           # rodando: 7
+	p.rolling = false
+	p.gsp = 0
+	p.grounded = false
+	p.jumping = true
+	p.rolling = true
+	r.append(PlayerAnimator.anim_for(p))           # saltando: 7
+	p.grounded = true
+	p.jumping = false
+	p.rolling = false
+	p.ducking = true
+	r.append(PlayerAnimator.anim_for(p))           # agachado: 10
+	p.ducking = false
+	p.spindash = true
+	r.append(PlayerAnimator.anim_for(p))           # spindash: 13
+	p.spindash = false
+	p.hurt = true
+	r.append(PlayerAnimator.anim_for(p))           # daño: 8
+	p.hurt = false
+	p.dead = true
+	r.append(PlayerAnimator.anim_for(p))           # muerto: 4
+	p.drowning = true
+	r.append(PlayerAnimator.anim_for(p))           # ahogado: 5
+	p.free()
+	if r != [0, 1, 2, 29, 7, 7, 10, 13, 8, 4, 5]:
+		return "anims: %s" % str(r)
+	return true
+
+
+func test_anim_for_mirar_arriba_empujar_frenar() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var r := []
+	p.last_input = InputState.make(false, false, true, false)
+	r.append(PlayerAnimator.anim_for(p))           # arriba: 11
+	p.last_input = InputState.new()
+	p.pushing = true
+	r.append(PlayerAnimator.anim_for(p))           # empuja a la derecha: 23
+	p.facing_left = true
+	r.append(PlayerAnimator.anim_for(p))           # empuja a la izquierda: 24
+	p.pushing = false
+	p.facing_left = false
+	p.gsp = 0x400
+	p.last_input = InputState.make(true, false)
+	r.append(PlayerAnimator.anim_for(p))           # izquierda a $400: 16
+	p.gsp = 0x100
+	r.append(PlayerAnimator.anim_for(p, 16))       # sigue frenando: 16
+	r.append(PlayerAnimator.anim_for(p, 1))        # sin frenar antes: 1
+	p.free()
+	if r != [11, 23, 24, 16, 16, 1]:
+		return "anims: %s" % str(r)
+	return true
+
+
+func test_velocidad_dinamica() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	p.gsp = -3 * 256 - 100
+	var r := [
+		PlayerAnimator.anim_speed(p, 1, 10),   # 7 + 3*5
+		PlayerAnimator.anim_speed(p, 2, 10),   # 17 + 3*2
+		PlayerAnimator.anim_speed(p, 29, 40),  # 17 + 3*2
+		PlayerAnimator.anim_speed(p, 7, 17),   # 20 + 3*3
+		PlayerAnimator.anim_speed(p, 13, 20),  # J = 0: la del JSON
+		PlayerAnimator.anim_speed(p, 10, 14),  # sin fórmula: la del JSON
+	]
+	p.spindash_counter = 0x600
+	r.append(PlayerAnimator.anim_speed(p, 13, 20))  # J = 6: 24
+	p.free()
+	if r != [22, 23, 23, 29, 20, 14, 24]:
+		return "velocidades: %s" % str(r)
+	return true
+
+
+func _animator(index: int) -> PlayerAnimator:
+	var a := PlayerAnimator.new()
+	a.data = PlayerAnimationData.for_object(SONIC)
+	a.set_animation(index)
+	return a
+
+
+## Ticks (1-based) en los que cambió la imagen.
+func _changes(index: int, speed: int, ticks: int) -> Array:
+	var a := _animator(index)
+	var out := []
+	var last := a.frame
+	for t in range(1, ticks + 1):
+		a.advance(speed)
+		if a.frame != last:
+			out.append(t)
+			last = a.frame
+	a.free()
+	return out
+
+
+# c) Acumulador.
+func test_acumulador() -> Variant:
+	var r50 := _changes(1, 50, 8)
+	var r100 := _changes(1, 100, 5)
+	var r10 := _changes(1, 10, 30)
+	if r50 != [2, 4, 6, 8]:
+		return "velocidad 50: %s" % str(r50)
+	if r100 != [1, 2, 3, 4, 5]:
+		return "velocidad 100: %s" % str(r100)
+	if r10 != [10, 20, 30]:
+		return "velocidad 10: %s" % str(r10)
+	return true
+
+
+# d) Bucle con repeat_frame y repeat N.
+func test_bucle_y_repeat() -> Variant:
+	var a := _animator(0)
+	a.frame = 30
+	a.advance(100)
+	var idle_frame := a.frame
+	a.free()
+	if idle_frame != 22:
+		return "anim 0 tras la última imagen: %d, esperado 22" % idle_frame
+	# anim 41: 3 imágenes, repeat 1 (INVENTARIO).
+	var b := _animator(41)
+	if b.current_direction().repeat != 1 or b.current_direction().frame_count() != 3:
+		b.free()
+		return "anim 41 debe tener repeat 1 y 3 imágenes"
+	var frames := []
+	for i in 5:
+		b.advance(100)
+		frames.append(b.frame)
+	var done := b.finished
+	b.free()
+	if frames != [1, 2, 2, 2, 2] or not done:
+		return "anim 41: %s, terminada %s" % [str(frames), str(done)]
+	return true
+
+
+func test_cambiar_animacion_reinicia() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var a := PlayerAnimator.new()
+	a.target = p
+	a.tick()
+	a.tick()
+	var idle := [a.anim, a.accumulator]
+	p.gsp = 3 * 256
+	a.tick()
+	var walk := [a.anim, a.frame, a.accumulator]
+	a.free()
+	p.free()
+	# Espera: 2 ticks a 10. Caminar: imagen 0 y acumulador 0 + 22 este tick.
+	if idle != [0, 20] or walk != [1, 0, 22]:
+		return "espera %s, caminar %s" % [str(idle), str(walk)]
+	return true
+
+
+# e) Dirección.
+func test_direccion() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var a := PlayerAnimator.new()
+	a.target = p
+	p.facing_left = true
+	p.gsp = -3 * 256
+	a.tick()
+	var walk := [a.anim, a.drawn_direction()]
+	p.gsp = 0
+	p.pushing = true
+	a.tick()
+	var push := [a.anim, a.drawn_direction()]
+	var tex_ok := a.sprite.texture == a.current_direction().textures[0]
+	a.free()
+	p.free()
+	if walk != [1, 16]:
+		return "caminar a la izquierda: %s" % str(walk)
+	if push != [24, 0]:
+		return "empujar a la izquierda: %s" % str(push)
+	if not tex_ok:
+		return "textura de la anim 24 no asignada"
+	return true
+
+
+func test_rotacion_por_sectores() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var r := []
+	for ang in [0x00, 0x10, 0x11, 0x20, 0x40, 0xE0, 0xF0, 0xEF]:
+		p.ground_angle = ang
+		r.append(PlayerAnimator.rotation_sector_for(p, 1))
+	p.ground_angle = 0xE0
+	p.rolling = true
+	r.append(PlayerAnimator.rotation_sector_for(p, 7))
+	p.rolling = false
+	p.grounded = false
+	r.append(PlayerAnimator.rotation_sector_for(p, 1))
+	p.free()
+	if r != [0, 0, 1, 1, 2, 7, 0, 7, 0, 0]:
+		return "sectores: %s" % str(r)
+	return true
+
+
+# f) Solo dibujo: el replay da lo mismo con y sin animador.
+func _trace(with_animator: bool) -> Array:
+	var script: ReplayInput = REPLAY_TEST.new()._script()
+	var p := H.make_player(H.flat_floor_map(), script)
+	var a: PlayerAnimator = null
+	if with_animator:
+		a = PlayerAnimator.new()
+		a.target = p
+	var out := PackedInt64Array()
+	var anims := {}
+	for i in 200:
+		p.step()
+		if a != null:
+			a.tick()
+			anims[a.anim] = true
+		out.append_array([p.x_sub, p.y_sub, p.gsp, p.xsp, p.ysp, int(p.facing_left), int(p.grounded), int(p.rolling)])
+	if a != null:
+		a.free()
+	p.free()
+	return [out, anims]
+
+
+func test_solo_dibujo_replay() -> Variant:
+	var without: Array = _trace(false)
+	var with_a: Array = _trace(true)
+	if without[0].size() != 1600:
+		return "traza incompleta"
+	if without[0] != with_a[0]:
+		return "el animador cambió la física"
+	var anims: Dictionary = with_a[1]
+	if not (anims.has(1) and anims.has(7)):
+		return "el replay debería pasar por caminar y saltar: %s" % str(anims.keys())
+	return true
+
+
+# g) Dos jugadores, cada uno con su animador.
+func test_dos_jugadores() -> Variant:
+	var map := H.flat_floor_map()
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var pa := H.make_player(map, H.hold(true, false, 10))
+	var pb := H.make_player(map, H.hold(false, true, 10))
+	pb.set_pixel_position(300, 140)
+	var aa := PlayerAnimator.new()
+	var ab := PlayerAnimator.new()
+	aa.target = pa
+	ab.target = pb
+	for n in [pa, pb, aa, ab]:
+		root.add_child(n)
+	for i in 10:
+		pa.step()
+		pb.step()
+		aa.tick()
+		ab.tick()
+	var r := [
+		aa.global_position == Vector2(pa.pixel_x(), pa.pixel_y()),
+		ab.global_position == Vector2(pb.pixel_x(), pb.pixel_y()),
+		aa.drawn_direction(), ab.drawn_direction(), aa.anim, ab.anim,
+	]
+	# Cambiar de target en tiempo de ejecución.
+	aa.target = pb
+	aa.tick()
+	r.append(aa.global_position == Vector2(pb.pixel_x(), pb.pixel_y()))
+	for n in [pa, pb, aa, ab]:
+		n.free()
+	if r != [true, true, 0, 16, 1, 1, true]:
+		return "resultado: %s" % str(r)
 	return true
