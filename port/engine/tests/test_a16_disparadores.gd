@@ -513,3 +513,62 @@ func test_fall_intro_fuente_falsa_un_poll_por_tick_y_sin_salto_espurio() -> Vari
 	if jumped:
 		return "mantener salto durante el bloqueo produjo jump_pressed en el primer tick libre"
 	return true
+
+
+func test_evento_2203_borde_y_2814_y_2815() -> Variant:
+	# Frame 9 #2203: Start of frame, Y > 2814 -> background = 1.
+	# Borde exacto: 2814 no dispara; 2815 sí dispara.
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var p := lv.add_player(ReplayInput.new(), 100, 2814)
+	var lt := LevelTriggers.new()
+	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.step(lv)
+	if lt.background_state != 0:
+		lv.free()
+		return "Y=2814 no debe disparar #2203: bg=%d" % lt.background_state
+
+	# Solo aplica al inicio de frame: moverse a 2815 en el tick 2 sin respawn no dispara #2203.
+	p.set_pixel_position(100, 2815)
+	lt.step(lv)
+	if lt.background_state != 0:
+		lv.free()
+		return "#2203 no debe disparar fuera del inicio de frame: bg=%d" % lt.background_state
+
+	# Inicio de frame en Y = 2815 -> dispara background = 1.
+	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.step(lv)
+	var bg_2815 := lt.background_state
+	lv.free()
+	if bg_2815 != 1:
+		return "Y=2815 debe disparar #2203 (bg=1), obtenido %d" % bg_2815
+	return true
+
+
+func test_evento_2190_bordes_x_1500_y_ticks_300() -> Variant:
+	# Frame 10 #2190: X > 1500 y ticks > 300 -> background = 1.
+	# Borde X: 1500 no dispara ni en tick 301; 1501 sí dispara en tick 301.
+	# Borde ticks: 300 ticks no disparan con X = 1501; tick 301 sí dispara.
+	var lv := _make_level(C.FRAME_FINAL_FALL_2)
+	var p := lv.add_player(ReplayInput.new(), 1500, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([], C.FRAME_FINAL_FALL_2)
+	for _i in range(301):
+		lt.step(lv)
+	if lt.background_state != 0:
+		lv.free()
+		return "X=1500 no debe disparar #2190 en tick 301: bg=%d" % lt.background_state
+
+	# Reiniciar con X = 1501: 300 ticks no disparan, tick 301 sí dispara.
+	p.set_pixel_position(1501, 100)
+	lt.setup([], C.FRAME_FINAL_FALL_2)
+	for _i in range(300):
+		lt.step(lv)
+	if lt.background_state != 0:
+		lv.free()
+		return "300 ticks con X=1501 no deben disparar #2190: bg=%d" % lt.background_state
+	lt.step(lv)
+	var bg_301 := lt.background_state
+	lv.free()
+	if bg_301 != 1:
+		return "tick 301 con X=1501 debe disparar #2190 (bg=1), obtenido %d" % bg_301
+	return true
