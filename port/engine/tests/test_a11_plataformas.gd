@@ -269,7 +269,8 @@ func test_respawn_lamp_post_reinicia_plataformas() -> Variant:
 	var pf := PlatformFall.create(2, "PlatformFall", 400, 400)
 	var mb := MovingBlock.create(3, "MovingBlock1", 500, 500, 1)
 	var cb := CrumblingBlock.create(4, "Active 74", 600, 400)
-	var lv := _lv([pf, mb, cb], [lp])
+	var pf_far := PlatformFall.create(5, "PlatformFall", 1800, 400)
+	var lv := _lv([pf, mb, cb, pf_far], [lp])
 	var p := _player_on(lv, 300, 780)
 	# Activa el Lamp Post en x = 300.
 	lv.tick()
@@ -301,12 +302,13 @@ func test_respawn_lamp_post_reinicia_plataformas() -> Variant:
 	var state := [
 		respawned,
 		p.pixel_x() == 300,
-		pf.y == 400 and not pf.triggered and pf.ysp_sub == 0,
-		mb.y == 527 and mb.angle_deg == 0 and mb.pause_timer <= 1,
-		cb.y == 400 and cb.active and cb.solid and not cb.triggered and cb.timer == 0,
+		pf.y == 400 and not pf.triggered and pf.ysp_sub == 0 and pf.loaded,
+		mb.y == 527 and mb.angle_deg == 0 and mb.pause_timer == 0 and mb.loaded,
+		cb.y == 400 and cb.active and cb.solid and not cb.triggered and cb.timer == 0 and cb.loaded,
+		not pf_far.loaded,
 	]
 	lv.free()
-	if state != [true, true, true, true, true]:
+	if state != [true, true, true, true, true, true]:
 		return "estado tras respawn en Lamp Post: %s" % str(state)
 	return true
 

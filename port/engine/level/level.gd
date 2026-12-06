@@ -385,6 +385,8 @@ func _respawn(p: Player) -> void:
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	_apply_bounds(p)
+	if camera.target == p:
+		camera.reset_to_target()
 	for pf: LevelObject in platforms:
 		for q in players:
 			if pf.is_standing(q) and q.standing_on == pf:
@@ -394,9 +396,7 @@ func _respawn(p: Player) -> void:
 			if pf.is_pushing(q):
 				q.pushing = false
 		pf.reset_spawn()
-		pf.loaded = true
-	if camera.target == p:
-		camera.reset_to_target()
+		pf.loaded = not LevelObject.out_of_range(pf.spawn_x, camera.cam_x)
 
 
 ## Anillos activos (no recogidos).
