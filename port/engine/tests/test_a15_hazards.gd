@@ -226,11 +226,15 @@ static func _run_chunks_trace(seed_val: int) -> Array:
 	var trace := []
 	var snap0 := []
 	for ch: KnuxRock.Chunk in rock.chunks:
-		snap0.append([ch.x, ch.y, ch.xsp_sub, ch.vel_a, ch.spin_b, ch.angle_c])
+		snap0.append([ch.x, ch.y, ch.x_sub, ch.xsp_sub, ch.vel_a, ch.spin_b, ch.angle_c])
 	trace.append(snap0)
+	var snap1 := []
 	var ticks_to_clear := -1
 	for t in 180:
 		rock.step(lv)
+		if t == 0:
+			for ch: KnuxRock.Chunk in rock.chunks:
+				snap1.append([ch.x, ch.y, ch.x_sub, ch.vel_a, ch.spin_b, ch.angle_c])
 		if t == 14:
 			var snap15 := []
 			for ch: KnuxRock.Chunk in rock.chunks:
@@ -239,6 +243,7 @@ static func _run_chunks_trace(seed_val: int) -> Array:
 		if rock.chunks.is_empty() and ticks_to_clear == -1:
 			ticks_to_clear = t + 1
 			break
+	trace.insert(1, snap1)
 	trace.append(ticks_to_clear)
 	lv.free()
 	return trace
@@ -250,11 +255,65 @@ func test_knux_rock_trozos_deterministas_y_destruccion() -> Variant:
 	if t1 != t2:
 		return "trozos no deterministas con misma semilla"
 	var snap0: Array = t1[0]
+	var snap1: Array = t1[1]
 	var ticks_to_clear: int = t1[t1.size() - 1]
 	if snap0.size() != 10:
 		return "cantidad inicial de trozos: %d (esperado 10)" % snap0.size()
 	if ticks_to_clear <= 0:
 		return "los 10 trozos no se destruyeron al salir de cámara + 50"
+
+	# (a) Verifica snap0 contra RNG independiente (semilla 42) y orden exacto de #2164
+	# y (b) un tick concreto de #2165 (vel_a += 1, y += vel_a / 4, angle_c, x_sub).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var origin_x := 400 - C.KNUX_ROCK_HOTSPOT_TO_CENTER_X
+	var origin_y := 736 - C.KNUX_ROCK_HOTSPOT_TO_CENTER_Y
+	var want_snap0 := []
+	var want_snap1 := []
+	for off: Array in C.KNUX_ROCK_CHUNK_OFFSETS:
+		var cx := origin_x + int(off[0])
+		var cy := origin_y + int(off[1])
+		var cx_sub := cx << C.SUBPIXEL_SHIFT
+		var dir_sign := 1 if int(rng.randi() % C.KNUX_ROCK_CHUNK_DIR_COUNT) == 0 else -1
+		var spd := int(rng.randi() % C.KNUX_ROCK_CHUNK_SPEED_RAND)
+		var xsp_sub := dir_sign * spd * C.KNUX_ROCK_CHUNK_SPEED_UNIT
+		var vel_a := -(int(rng.randi() % C.KNUX_ROCK_CHUNK_Y_VEL_RAND) + C.KNUX_ROCK_CHUNK_Y_VEL_BASE)
+		var spin_b := C.KNUX_ROCK_CHUNK_SPIN_BASE + int(rng.randi() % C.KNUX_ROCK_CHUNK_SPIN_RAND)
+		var angle_c := int(rng.randi() % C.KNUX_ROCK_CHUNK_ANGLE_RAND)
+		want_snap0.append([cx, cy, cx_sub, xsp_sub, vel_a, spin_b, angle_c])
+		var vel_a1 := vel_a + C.KNUX_ROCK_CHUNK_Y_ACCEL
+		var cy1 := cy + (vel_a1 / C.KNUX_ROCK_CHUNK_Y_DIV)
+		var angle_c1 := (angle_c + spin_b) % C.KNUX_ROCK_CHUNK_ANGLE_MOD
+		var cx_sub1 := cx_sub + xsp_sub
+		var cx1 := cx_sub1 >> C.SUBPIXEL_SHIFT
+		want_snap1.append([cx1, cy1, cx_sub1, vel_a1, spin_b, angle_c1])
+	if snap0 != want_snap0:
+		return "snap0 (#2164) difiere del generador independiente:\nobt=%s\nesp=%s" % [str(snap0[0]), str(want_snap0[0])]
+	if snap1 != want_snap1:
+		return "tick 1 (#2165) difiere del esperado:\nobt=%s\nesp=%s" % [str(snap1[0]), str(want_snap1[0])]
+
+	# (c) Umbral exacto de #2166: y == borde inferior + 50 sigue activo; + 51 ya no.
+	var lv_lim := _make_level()
+	var _p_lim := _player_on(lv_lim, 345, 780)
+	lv_lim.camera.reset_to_target()
+	var screen_bottom: int = lv_lim.camera.cam_y + lv_lim.camera.screen_size().y
+	var ch := KnuxRock.Chunk.new()
+	ch.x = 400
+	ch.x_sub = 400 << C.SUBPIXEL_SHIFT
+	ch.xsp_sub = 0
+	ch.spin_b = 1
+	ch.angle_c = 10
+	ch.vel_a = 3
+	ch.y = screen_bottom + C.KNUX_ROCK_CHUNK_DESTROY_MARGIN - 1
+	ch.step(lv_lim)
+	var at_50 := [ch.y == screen_bottom + C.KNUX_ROCK_CHUNK_DESTROY_MARGIN, ch.active]
+	ch.step(lv_lim)
+	var at_51 := [ch.y == screen_bottom + C.KNUX_ROCK_CHUNK_DESTROY_MARGIN + 1, ch.active]
+	lv_lim.free()
+	if at_50 != [true, true]:
+		return "umbral #2166 en bottom+50: %s (esperado [true, true])" % str(at_50)
+	if at_51 != [true, false]:
+		return "umbral #2166 en bottom+51: %s (esperado [true, false])" % str(at_51)
 	return true
 
 
