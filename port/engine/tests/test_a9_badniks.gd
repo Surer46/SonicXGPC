@@ -147,12 +147,11 @@ func test_motobug_reanuda_por_ejes_fuera() -> Variant:
 	return true
 
 
-## Bola cayendo (ysp $200) sobre el Motobug parado (anim1, #2174) en (600, 788).
-## Rebote del original: ysp = min(-$500, -ysp) -> -$500. Motobug da 100 fijos
-## inmediatos y no entra en la cadena (chain_bonus = 0).
+## Bola cayendo (ysp $200) sobre el Motobug en movimiento (!animation(1), #2174 negada)
+## en (600, 788). Rebote del original: ysp = min(-$500, -ysp) -> -$500. Motobug da
+## 100 fijos inmediatos y no entra en la cadena (chain_bonus = 0).
 func test_motobug_destruido_al_saltar() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
-	mb.near_count = C.MOTOBUG_STOP_COUNT
 	var got := []
 	mb.destroyed.connect(func(b: Badnik, pts: int, by: Player) -> void: got.append([b, pts, by]))
 	var lv := _lv([mb])
@@ -171,11 +170,12 @@ func test_motobug_destruido_al_saltar() -> Variant:
 	return true
 
 
-## Reglas de contacto del Motobug (#2170-2174):
-## - En movimiento: no muere al rodar ni daña en el aire; invencible sí lo mata.
-## - Parado y jugador en el aire sin rodar (G >= 0): bumper (G = -4), no daña
-##   ni muere.
-## - Parado y jugador rodando en suelo: invierte B (#2172) y lo destruye (#2174).
+## Reglas de contacto del Motobug (#2170-2174, #2174 negada):
+## - En movimiento (!anim1): muere al atacar con +100 y rebote (#2174 negada);
+##   sin atacar en el aire no daña ni muere; invencible lo mata (#2171).
+## - Parado (anim1): nunca muere salvo invencible (#2171). Con G >= 0 hace de
+##   bumper (G = -4, #2173); rodando en suelo invierte B (#2172) sin morir;
+##   en suelo sin rodar daña (#2170).
 func test_motobug_contacto_original() -> Variant:
 	# 1) En movimiento, jugador cayendo sin rodar: ni daña ni muere.
 	var mb1 := Motobug.create(1, "HazardEnemy_Test 2", 600, 788)
@@ -187,12 +187,12 @@ func test_motobug_contacto_original() -> Variant:
 	var air_moving := [p1.hurt, mb1.dead, p1.ysp > 0]
 	lv1.free()
 
-	# 2) En movimiento, jugador rodando: no muere (#2174 exige anim1).
+	# 2) En movimiento, jugador rodando cayendo: muere con +100 y rebote (#2174 negada).
 	var mb2 := Motobug.create(2, "HazardEnemy_Test 2", 600, 788)
 	var lv2 := _lv([mb2])
 	var p2 := _falling_ball(lv2, 600, 770, 0x200)
 	lv2.tick()
-	var roll_moving := [p2.hurt, mb2.dead]
+	var roll_moving := [p2.hurt, mb2.dead, p2.score, p2.ysp]
 	lv2.free()
 
 	# 3) Parado, jugador en el aire sin rodar cayendo: bumper G = -4 (#2173).
@@ -206,16 +206,25 @@ func test_motobug_contacto_original() -> Variant:
 	var bumper := [p3.hurt, mb3.dead, p3.ysp]
 	lv3.free()
 
-	# 4) En movimiento, invencible: muere con +100 (#2171).
+	# 4) Invencible: muere con +100 tanto en movimiento como parado (#2171).
 	var mb4 := Motobug.create(4, "HazardEnemy_Test 2", 600, 788)
 	var lv4 := _lv([mb4])
 	var p4 := _standing(lv4, 625)
 	p4.invincible = true
 	lv4.tick()
-	var inv := [mb4.dead, p4.score, p4.chain_bonus, p4.hurt]
+	var inv_moving := [mb4.dead, p4.score, p4.chain_bonus, p4.hurt]
 	lv4.free()
 
-	# 5) Parado, rodando en suelo: invierte xsp/gsp (#2172) y destruye (#2174).
+	var mb4b := Motobug.create(40, "HazardEnemy_Test 2", 600, 788)
+	mb4b.near_count = C.MOTOBUG_STOP_COUNT
+	var lv4b := _lv([mb4b])
+	var p4b := _standing(lv4b, 625)
+	p4b.invincible = true
+	lv4b.tick()
+	var inv_stopped := [mb4b.dead, p4b.score, p4b.chain_bonus, p4b.hurt]
+	lv4b.free()
+
+	# 5) Parado, rodando en suelo: invierte xsp/gsp (#2172), bumper (#2173) y NO muere.
 	var mb5 := Motobug.create(5, "HazardEnemy_Test 2", 600, 788)
 	mb5.near_count = C.MOTOBUG_STOP_COUNT
 	var lv5 := _lv([mb5])
@@ -224,7 +233,7 @@ func test_motobug_contacto_original() -> Variant:
 	p5.gsp = 0x400
 	p5.xsp = 0x400
 	lv5.tick()
-	var ground_roll := [mb5.dead, p5.score, p5.xsp < 0, p5.gsp < 0]
+	var ground_roll := [mb5.dead, p5.score, p5.xsp < 0, p5.gsp < 0, p5.ysp]
 	lv5.free()
 
 	# 6) Parado, en suelo sin rodar: daña por #2170 (no bumper #2173).
@@ -237,7 +246,7 @@ func test_motobug_contacto_original() -> Variant:
 	var stopped_ground_hurt := [p6.hurt, mb6.dead, p6.score]
 	lv6.free()
 
-	# 7) En movimiento, rodando en suelo: ni muere ni invierte gsp/xsp (#2172/#2174).
+	# 7) En movimiento, rodando en suelo: muere con +100 (#2174 negada), sin invertir xsp/gsp.
 	var mb7 := Motobug.create(7, "HazardEnemy_Test 2", 600, 788)
 	var lv7 := _lv([mb7])
 	var p7 := _standing(lv7, 575)
@@ -245,7 +254,7 @@ func test_motobug_contacto_original() -> Variant:
 	p7.gsp = 0x400
 	p7.xsp = 0x400
 	lv7.tick()
-	var moving_ground_roll := [mb7.dead, p7.hurt, p7.xsp > 0, p7.gsp > 0]
+	var moving_ground_roll := [mb7.dead, p7.score, p7.hurt, p7.xsp > 0, p7.gsp > 0]
 	lv7.free()
 
 	# 8) Parado, en el aire sin rodar y subiendo (ysp < 0): sin bumper (#2173).
@@ -259,22 +268,35 @@ func test_motobug_contacto_original() -> Variant:
 	var stopped_air_rising := [p8.hurt, mb8.dead, p8.ysp]
 	lv8.free()
 
+	# 9) Parado, jugador rodando cayendo: bumper G = -4 (#2173) y NO muere (#2174 negada).
+	var mb9 := Motobug.create(9, "HazardEnemy_Test 2", 600, 788)
+	mb9.near_count = C.MOTOBUG_STOP_COUNT
+	var lv9 := _lv([mb9])
+	var p9 := _falling_ball(lv9, 600, 770, 0x200)
+	lv9.tick()
+	var stopped_air_roll := [p9.hurt, mb9.dead, p9.score, p9.ysp]
+	lv9.free()
+
 	if air_moving != [false, false, true]:
 		return "aire moviendo: %s" % str(air_moving)
-	if roll_moving != [false, false]:
+	if roll_moving != [false, true, 100, C.BADNIK_BOUNCE_MIN_Y]:
 		return "rodando moviendo: %s" % str(roll_moving)
 	if bumper != [false, false, C.MOTOBUG_BUMPER_Y]:
 		return "bumper: %s" % str(bumper)
-	if inv != [true, 100, 0, false]:
-		return "invencible: %s" % str(inv)
-	if ground_roll != [true, 100, true, true]:
-		return "rodando en suelo: %s" % str(ground_roll)
+	if inv_moving != [true, 100, 0, false]:
+		return "invencible moviendo: %s" % str(inv_moving)
+	if inv_stopped != [true, 100, 0, false]:
+		return "invencible parado: %s" % str(inv_stopped)
+	if ground_roll != [false, 0, true, true, C.MOTOBUG_BUMPER_Y]:
+		return "parado rodando en suelo: %s" % str(ground_roll)
 	if stopped_ground_hurt != [true, false, 0]:
 		return "parado suelo sin rodar: %s" % str(stopped_ground_hurt)
-	if moving_ground_roll != [false, false, true, true]:
+	if moving_ground_roll != [true, 100, false, true, true]:
 		return "moviendo rodando en suelo: %s" % str(moving_ground_roll)
 	if stopped_air_rising != [false, false, -0x200 + C.GRAVITY]:
 		return "parado aire subiendo: %s" % str(stopped_air_rising)
+	if stopped_air_roll != [false, false, 0, C.MOTOBUG_BUMPER_Y]:
+		return "parado rodando cayendo: %s" % str(stopped_air_roll)
 	return true
 
 
@@ -723,10 +745,37 @@ func test_frog_lengua_atrae_sin_dano() -> Variant:
 	return true
 
 
-## Fidelidad Frog (#1625-1628, #1637/#1640): en suelo no cambia facing_left,
-## solo reinicia attack_count por |dx| >= 100 (no por Y), y al morir borra su
-## lengua activa.
+## Fidelidad Frog (#1625/#1626 negadas, #1627-1628, #1637/#1640):
+## - Gira hacia el jugador más cercano si flag 3 está apagado y !animation(5)
+##   (reposo previo y suelo sin atacar), salvo si X == jugador.
+## - No gira durante el salto (animation 5) ni durante el ataque (flag 3).
+## - Solo reinicia attack_count por |dx| >= 100 (no por Y), y al morir borra su
+##   lengua activa.
 func test_frog_fidelidad_facing_y_lengua_al_morir() -> Variant:
+	# 1) Reposo antes de saltar (anim 0, flag 3 apagado): gira hacia el jugador; si X == x no cambia.
+	var fg_idle := Frog.create(1, "Mantis Badnik", 600, 785)
+	var lv_idle := _lv([fg_idle])
+	var p_idle := _standing(lv_idle, 750)
+	lv_idle.tick()
+	var idle_turn := [fg_idle.facing_left, fg_idle.jumped]
+	p_idle.set_pixel_position(600, 780)
+	lv_idle.tick()
+	var idle_same_x := [fg_idle.facing_left, fg_idle.jumped]
+	lv_idle.free()
+
+	# 2) Salto (animation 5): no gira aunque el jugador esté al otro lado.
+	var fg_jump := Frog.create(2, "Mantis Badnik", 600, 785)
+	fg_jump.jumped = true
+	fg_jump.landed = false
+	fg_jump.ysp = C.FROG_JUMP_YSP
+	fg_jump.facing_left = true
+	var lv_jump := _lv([fg_jump])
+	_standing(lv_jump, 650)
+	lv_jump.tick()
+	var jump_no_turn := [fg_jump.facing_left, fg_jump.landed]
+	lv_jump.free()
+
+	# 3) Suelo sin atacar (anim 1, flag 3 apagado) y ataque (flag 3 encendido).
 	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
 	fg.jumped = true
 	fg.landed = true
@@ -734,31 +783,45 @@ func test_frog_fidelidad_facing_y_lengua_al_morir() -> Variant:
 	fg.attack_count = 40
 	var lv := _lv([fg])
 	# Jugador a la derecha (x = 650) pero fuera en Y (y = 600, |dy| = 185 >= 130):
-	# no cambia facing_left ni reinicia attack_count.
+	# sí gira a la derecha (#1626 negada), pero no reinicia attack_count (#1627-1628).
 	var p := _falling_ball(lv, 650, 600, 0)
 	p.grounded = true
 	lv.tick()
 	var out_y := [fg.facing_left, fg.attack_count]
-	# Ahora fuera en X (x = 750, |dx| = 150 >= 100): reinicia attack_count a 0.
-	p.set_pixel_position(750, 780)
+	# Ahora a la izquierda y fuera en X (x = 450, |dx| = 150 >= 100):
+	# gira a la izquierda (#1625 negada) y reinicia attack_count a 0.
+	p.set_pixel_position(450, 780)
 	lv.tick()
 	var out_x := [fg.facing_left, fg.attack_count]
-	# Saca la lengua y muere: la lengua queda inactiva de inmediato (#1637/#1640).
+	# Atacando (flag 3 encendido): no gira aunque el jugador pase a la derecha,
+	# saca la lengua a la izquierda y al morir la lengua queda inactiva (#1637/#1640).
+	p.set_pixel_position(650, 780)
 	fg.attacking = true
 	fg.attack_timer = C.FROG_TONGUE_TICK
 	fg.tongue_spawned = false
 	lv.tick()
+	var attack_facing := fg.facing_left
 	var tongue_ref: BadnikProjectile = lv.projectiles[0] if lv.projectiles.size() > 0 else null
 	var tongue_alive := tongue_ref != null and tongue_ref.active
+	var tongue_dx := tongue_ref.x if tongue_ref != null else -1
 	fg.kill_by(p, lv)
 	var tongue_after_death := tongue_ref != null and tongue_ref.active
 	lv.free()
-	if out_y != [true, 40]:
+
+	if idle_turn != [false, false]:
+		return "reposo gira: %s" % str(idle_turn)
+	if idle_same_x != [false, false]:
+		return "reposo X igual: %s" % str(idle_same_x)
+	if jump_no_turn != [true, false]:
+		return "salto no gira: %s" % str(jump_no_turn)
+	if out_y != [false, 40]:
 		return "fuera en Y: %s" % str(out_y)
 	if out_x != [true, 0]:
 		return "fuera en X: %s" % str(out_x)
-	if not tongue_alive or tongue_after_death:
-		return "lengua al morir: alive=%s after=%s" % [str(tongue_alive), str(tongue_after_death)]
+	if not attack_facing:
+		return "atacando no debe girar"
+	if not tongue_alive or tongue_dx != 573 or tongue_after_death:
+		return "lengua al morir: alive=%s x=%d after=%s" % [str(tongue_alive), tongue_dx, str(tongue_after_death)]
 	return true
 
 

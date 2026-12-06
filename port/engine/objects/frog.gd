@@ -6,7 +6,9 @@ extends Badnik
 ##   - Espera en reposo hasta que el jugador más cercano está delante a menos
 ##     de 100 px en x y +-100 px en y (#1645/#1646): salta verticalmente con
 ##     ysp = -$400 y gravedad +$22 (#1647) y aterriza en el suelo (TileSensor).
-##   - Durante el salto (anim 5) mira hacia el jugador más cercano (#1625-#1626).
+##   - En reposo previo y en el suelo sin atacar (flag 3 apagado y !animation(5),
+##     #1625-#1626 negadas) mira hacia el jugador más cercano si X != jugador;
+##     durante el salto (anim 5) y durante el ataque (flag 3 encendido) no gira.
 ##   - En el suelo (flag2): si está en +-100 x / +-130 y suma +2 por frame a
 ##     attack_count (#1629/#1630 duplicados); reinicia attack_count a 0 solo
 ##     cuando |dx| >= 100 (#1627-#1628).
@@ -50,9 +52,16 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Frog:
 	return f
 
 
+func _face_player(p: Player) -> void:
+	if p != null and p.pixel_x() != x:
+		facing_left = p.pixel_x() < x
+
+
 func _think(level: Node) -> void:
 	var p := nearest_player(level)
 	if not jumped:
+		# #1625/#1626 negadas: en reposo (anim 0 != 5, flag 3 apagado) gira hacia p.
+		_face_player(p)
 		if p != null:
 			var ahead := (x - p.pixel_x()) if facing_left else (p.pixel_x() - x)
 			var dy := absi(y - p.pixel_y())
@@ -62,8 +71,6 @@ func _think(level: Node) -> void:
 		return
 
 	if not landed:
-		if p != null and p.pixel_x() != x:
-			facing_left = p.pixel_x() < x
 		y_sub += ysp
 		y = y_sub >> C.SUBPIXEL_SHIFT
 		ysp += C.FROG_JUMP_GRAVITY
@@ -98,7 +105,8 @@ func _think(level: Node) -> void:
 			_active_tongue = null
 		return
 
-	# #1625-1626 solo cambian orientación durante el salto (anim 5).
+	# #1625-1626 negadas: en suelo sin atacar (flag 3 apagado, anim 1 != 5) gira.
+	_face_player(p)
 	# #1627-1628 reinician attack_count solo cuando |dx| >= 100.
 	if in_range(p, C.FROG_ATTACK_RANGE_X, C.FROG_ATTACK_RANGE_Y):
 		attack_count += C.FROG_ATTACK_STEP
