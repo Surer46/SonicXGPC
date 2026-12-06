@@ -203,3 +203,143 @@ func test_lamp_post_dos_jugadores_reaparecen_en_su_poste() -> Variant:
 	if r != [false, false, 400, false, false, 600]:
 		return "dos jugadores: %s" % str(r)
 	return true
+
+
+## A9e (a): el reloj del acto sube 1 por tick, no sube con el jugador muerto
+## y se reinicia a 0 en set_objects().
+func test_reloj_sube_y_para_al_morir() -> Variant:
+	var lv := _lv([])
+	var p := _standing(lv, 300)
+	var t0 := p.act_time
+	_ticks(lv, 10)
+	var t_alive := [p.act_time, lv.tick_count]
+	PlayerHealth.kill(p)
+	_ticks(lv, 50)
+	var t_dead := [p.act_time, lv.tick_count]
+	lv.set_objects([], [], [])
+	var t_reset := p.act_time
+	lv.free()
+	if t0 != 0:
+		return "inicio: %d" % t0
+	if t_alive != [10, 10]:
+		return "vivo: %s" % str(t_alive)
+	if t_dead != [10, 60]:
+		return "muerto: %s" % str(t_dead)
+	if t_reset != 0:
+		return "tras set_objects: %d" % t_reset
+	return true
+
+
+## A9e (b): muerte normal tras tocar un poste en act_time = 600 reaparece con
+## act_time == 600 y sigue contando en el tick siguiente.
+func test_reloj_muerte_normal_restaura_checkpoint() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 769)
+	var lv := _lv([lp])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 200)
+	_ticks(lv, 600)
+	var before_touch := p.act_time
+	p.set_pixel_position(400, 780)
+	lv.tick()
+	var cp: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
+	var saved_time := -1 if cp == null else cp.time
+	_ticks(lv, 20)
+	var before_kill := p.act_time
+	PlayerHealth.kill(p)
+	_ticks(lv, 154)
+	var at_respawn := [p.dead, p.pixel_x(), p.act_time, p.time_over]
+	lv.tick()
+	var after_one := p.act_time
+	lv.free()
+	if before_touch != 600 or saved_time != 600 or before_kill != 621:
+		return "antes de morir: touch=%d cp=%d kill=%d" % [before_touch, saved_time, before_kill]
+	if at_respawn != [false, 400, 600, false]:
+		return "al reaparecer: %s" % str(at_respawn)
+	if after_one != 601:
+		return "tick siguiente: %d" % after_one
+	return true
+
+
+## A9e (c): muerte normal sin poste reaparece en start_position con act_time == 0.
+func test_reloj_muerte_normal_sin_poste_reinicia() -> Variant:
+	var lv := _lv([])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 300)
+	_ticks(lv, 250)
+	PlayerHealth.kill(p)
+	_ticks(lv, 154)
+	var r := [p.dead, p.pixel_x(), p.act_time, p.time_over]
+	lv.free()
+	if r != [false, 100, 0, false]:
+		return "sin poste: %s" % str(r)
+	return true
+
+
+## A9e (d): Time Over con poste tocado muere en el tick exacto TIME_OVER_TICKS
+## (sin derramar anillos) y reaparece en el poste con act_time == 0.
+func test_reloj_time_over_con_poste_reinicia_a_cero() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 769)
+	var lv := _lv([lp])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 200)
+	_ticks(lv, 600)
+	p.set_pixel_position(400, 780)
+	p.rings = 15
+	lv.tick()
+	p.act_time = C.TIME_OVER_TICKS - 2
+	lv.tick()
+	var before_limit := [p.act_time, p.dead, p.time_over]
+	lv.tick()
+	var at_limit := [p.act_time, p.dead, p.time_over, lv.lost_rings.is_empty(), p.ysp]
+	_ticks(lv, 154)
+	var at_respawn := [p.dead, p.pixel_x(), p.act_time, p.time_over]
+	lv.free()
+	if before_limit != [C.TIME_OVER_TICKS - 1, false, false]:
+		return "antes del límite: %s" % str(before_limit)
+	if at_limit != [C.TIME_OVER_TICKS, true, true, true, C.DEATH_Y_VEL]:
+		return "en TIME_OVER_TICKS: %s" % str(at_limit)
+	if at_respawn != [false, 400, 0, false]:
+		return "al reaparecer tras Time Over: %s" % str(at_respawn)
+	return true
+
+
+## A9e (e): dos jugadores tienen relojes independientes; Time Over o muerte de
+## uno no altera el act_time del otro.
+func test_reloj_dos_jugadores_independientes() -> Variant:
+	var lv := _lv([])
+	lv.start_position = Vector2i(100, 780)
+	var p1 := _standing(lv, 300)
+	var p2 := _standing(lv, 500)
+	_ticks(lv, 100)
+	p1.act_time = C.TIME_OVER_TICKS - 1
+	lv.tick()
+	var at_to := [p1.dead, p1.time_over, p1.act_time, p2.dead, p2.time_over, p2.act_time]
+	_ticks(lv, 154)
+	var after_p1 := [p1.dead, p1.act_time, p2.dead, p2.act_time]
+	PlayerHealth.kill(p2)
+	_ticks(lv, 10)
+	var after_p2_kill := [p1.act_time, p2.dead, p2.act_time]
+	lv.free()
+	if at_to != [true, true, C.TIME_OVER_TICKS, false, false, 101]:
+		return "en Time Over de p1: %s" % str(at_to)
+	if after_p1 != [false, 0, false, 255]:
+		return "tras reaparición de p1: %s" % str(after_p1)
+	if after_p2_kill != [10, true, 255]:
+		return "tras muerte de p2: %s" % str(after_p2_kill)
+	return true
+
+
+## A9e (f): Level.tick_count sigue subiendo 1 por tick de simulación aunque el
+## jugador muera o reaparezca.
+func test_reloj_no_altera_tick_count() -> Variant:
+	var lv := _lv([])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 300)
+	_ticks(lv, 50)
+	PlayerHealth.kill(p)
+	_ticks(lv, 154)
+	var r := [lv.tick_count, p.act_time]
+	lv.free()
+	if r != [204, 0]:
+		return "tick_count vs act_time: %s" % str(r)
+	return true
