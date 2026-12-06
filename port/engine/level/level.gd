@@ -347,11 +347,13 @@ func _step_pending_scores() -> void:
 
 
 ## Avanza el reloj del acto de cada jugador vivo (1 tick a 60 Hz, A9e).
-## Al llegar a TIME_OVER_TICKS (#1864) mata al jugador por la vía normal y
-## marca time_over para que _respawn reinicie su reloj a 0.
+## Omite muertos, idos y ahogándose (en el original #1812 pone R = 2 y N = 1,
+## #842 pone M = 9 y #1860 exige M != 9). Al llegar a TIME_OVER_TICKS (#1864)
+## mata al jugador por la vía normal y marca time_over para que _respawn
+## reinicie su reloj a 0.
 func _step_act_times() -> void:
 	for p in players:
-		if p.dead or p.gone:
+		if p.dead or p.gone or p.drowning:
 			continue
 		p.act_time += 1
 		if p.act_time >= C.TIME_OVER_TICKS:

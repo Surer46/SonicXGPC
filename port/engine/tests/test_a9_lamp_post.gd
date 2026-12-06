@@ -343,3 +343,43 @@ func test_reloj_no_altera_tick_count() -> Variant:
 	if r != [204, 0]:
 		return "tick_count vs act_time: %s" % str(r)
 	return true
+
+
+## A9h (1): mientras el jugador se ahoga (p.drowning), el reloj se detiene,
+## no dispara Time Over y el ahogo termina en muerte normal restaurando cp.time.
+func test_reloj_se_detiene_al_ahogarse() -> Variant:
+	var lp := LampPost.create(5, "Lamp Post", 400, 769)
+	var lv := _lv([lp])
+	lv.start_position = Vector2i(100, 780)
+	var p := _standing(lv, 200)
+	_ticks(lv, 200)
+	p.set_pixel_position(400, 780)
+	lv.tick()
+	var cp: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
+	if cp == null or cp.time <= 0:
+		lv.free()
+		return "poste no guardó tiempo: %s" % str(cp)
+	var saved_time := cp.time
+	p._drown()
+	p.act_time = C.TIME_OVER_TICKS - 1
+	lv.tick()
+	var after_one := [p.act_time, p.time_over, p.dead, p.drowning]
+	var saw_dead := false
+	var saw_time_over := false
+	var respawned := false
+	for _i in 400:
+		lv.tick()
+		if p.time_over:
+			saw_time_over = true
+		if p.dead:
+			saw_dead = true
+		elif saw_dead and not p.gone and not p.drowning:
+			respawned = true
+			break
+	var at_respawn := [respawned, saw_dead, saw_time_over, p.pixel_x(), p.act_time, p.time_over]
+	lv.free()
+	if after_one != [C.TIME_OVER_TICKS - 1, false, false, true]:
+		return "tras 1 tick de ahogo: %s" % str(after_one)
+	if at_respawn != [true, true, false, 400, saved_time, false]:
+		return "al reaparecer tras ahogo: %s (esperado cp.time=%d)" % [str(at_respawn), saved_time]
+	return true
