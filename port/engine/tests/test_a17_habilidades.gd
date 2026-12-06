@@ -293,6 +293,59 @@ func test_pared_cae_al_separarse() -> Variant:
 	return true if got == [false, 0x38] else "%s; esperado [false, 56]" % str(got)
 
 
+## Tras soltarse de la pared: salto sostenido junto a ella sin volver a pegarse;
+## luego aterriza, salta de nuevo y sí se pega.
+static func _no_restick(p: Player) -> Variant:
+	p.input_source = _held(10)
+	for i in 10:
+		p.step()
+		if p.wall_stuck:
+			return "se volvió a pegar en el aire (tick %d)" % (i + 1)
+	p.input_source = ReplayInput.new()
+	for i in 120:
+		p.step()
+		if p.grounded:
+			break
+	if not p.grounded:
+		return "no aterrizó"
+	var r := ReplayInput.new()
+	r.add(_is(false, false, false, false, true, true), 1)
+	r.add(_is(false, false, false, false, false, true), 1)
+	p.input_source = r
+	p.step()
+	p.step()
+	return true if p.wall_stuck else "tras saltar de nuevo no se pegó"
+
+
+func test_pared_no_repega_tras_agotarse() -> Variant:
+	var p := _wall_player(_held(1))
+	p.step()
+	p.input_source = ReplayInput.new()
+	for i in 30:
+		p.step()
+	var got := [p.wall_stuck, p.jumping]
+	var res: Variant = "tick 31: %s; esperado [false, false]" % str(got)
+	if got == [false, false]:
+		res = _no_restick(p)
+	p.free()
+	return res
+
+
+func test_pared_no_repega_tras_separarse() -> Variant:
+	var p := _wall_player(_held(1))
+	p.step()
+	p.input_source = ReplayInput.new()
+	p.x_sub -= 20 << 8
+	p.step()
+	var got := [p.wall_stuck, p.jumping]
+	p.x_sub += 20 << 8
+	var res: Variant = "al separarse: %s; esperado [false, false]" % str(got)
+	if got == [false, false]:
+		res = _no_restick(p)
+	p.free()
+	return res
+
+
 # Sin salto sostenido no se pega aunque haya pared.
 func test_pared_requiere_salto_sostenido() -> Variant:
 	var p := _wall_player(ReplayInput.new())

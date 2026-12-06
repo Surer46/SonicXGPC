@@ -783,8 +783,11 @@ func _wall_leap(away: int) -> void:
 	sound_requested.emit(C.WALLJUMP_LEAP_SOUND)
 
 
-## Deja de estar pegado (cae con gravedad normal: M = 39).
+## Deja de estar pegado (cae con gravedad normal: M = 39, #713/#714). Como
+## M deja de ser 1 (salto), no puede volver a pegarse (#595/#596) hasta tocar
+## el suelo y saltar de nuevo. _wall_leap() vuelve a marcar el salto.
 func _release_wall() -> void:
+	jumping = false
 	wall_stuck = false
 	walljump_counter = 0
 	wall_side = 0
