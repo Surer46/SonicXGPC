@@ -92,7 +92,8 @@ const ANGLE_MASK := 0xFF
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
 
-## Jugador que se dibuja. Se puede cambiar en tiempo de ejecución.
+## Jugador que se dibuja. Se puede cambiar en tiempo de ejecución. Si no es
+## un Player, el animador se oculta.
 @export var target: Node2D = null
 ## Objeto Active de Fusion con los sprites.
 @export var object_handle := SONIC_OBJECT_HANDLE
@@ -131,7 +132,9 @@ func _physics_process(_delta: float) -> void:
 
 ## Un tick de dibujo: elige animación, avanza la imagen y coloca el sprite.
 func tick() -> void:
-	if target == null:
+	# Sin target, o un target que no es un Player: no hay nada que dibujar.
+	var p := target as Player
+	if p == null:
 		visible = false
 		return
 	if data == null:
@@ -140,7 +143,6 @@ func tick() -> void:
 			visible = false
 			return
 	visible = true
-	var p := target as Player
 	var next := anim_for(p, anim)
 	var changed := next != anim
 	if changed:

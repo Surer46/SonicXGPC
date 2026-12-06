@@ -283,6 +283,28 @@ func test_cambiar_animacion_reinicia() -> Variant:
 	return true
 
 
+# Auditoría A10, hallazgo 4: un target que no es Player oculta el animador.
+func test_target_no_player_se_oculta() -> Variant:
+	var n := Node2D.new()
+	var a := PlayerAnimator.new()
+	a.target = n
+	a.tick()
+	var r := [a.visible, a.anim]
+	# Vuelve a dibujar al asignarle un Player.
+	var p := H.make_player(H.flat_floor_map(), null)
+	a.target = p
+	a.tick()
+	r.append_array([a.visible, a.anim])
+	a.target = n
+	a.tick()
+	r.append(a.visible)
+	for x in [a, n, p]:
+		x.free()
+	if r != [false, -1, true, 0, false]:
+		return "resultado: %s" % str(r)
+	return true
+
+
 # e) Dirección.
 func test_direccion() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), null)
