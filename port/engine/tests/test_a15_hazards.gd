@@ -240,3 +240,74 @@ func test_knux_rock_trozos_deterministas_y_destruccion() -> Variant:
 	if ticks_to_clear <= 0:
 		return "los 10 trozos no se destruyeron al salir de cámara + 50"
 	return true
+
+
+## 3a) Carga de act1.json y act2.json:
+## - Acto 1: 4 Active 67 + 3 Active 69 dentro del mapa (id 6 y 7 están en y < 0,
+##   descartados; total en el JSON 5+4) y 5 Knux Rocks.
+## - Acto 2: 7 Active 67 + 9 Active 69 dentro del mapa y 6 Knux Rocks.
+func test_carga_act1_y_act2() -> Variant:
+	var r1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	if not r1.ok:
+		return "no cargó act1.json"
+	var a1_r := 0
+	var a1_l := 0
+	for sr: SpikedRam in r1.spiked_rams:
+		if sr.spike_side > 0:
+			a1_r += 1
+		else:
+			a1_l += 1
+	if [a1_r, a1_l, r1.knux_rocks.size()] != [4, 3, 5]:
+		return "Acto 1 esperado [4, 3, 5] (más 2 fuera del mapa), obtenido %s" % str([a1_r, a1_l, r1.knux_rocks.size()])
+
+	var r2 := ObjectLoader.load_layout("res://assets/final_fall/layout/act2.json")
+	if not r2.ok:
+		return "no cargó act2.json"
+	var a2_r := 0
+	var a2_l := 0
+	for sr: SpikedRam in r2.spiked_rams:
+		if sr.spike_side > 0:
+			a2_r += 1
+		else:
+			a2_l += 1
+	if [a2_r, a2_l, r2.knux_rocks.size()] != [7, 9, 6]:
+		return "Acto 2 esperado [7, 9, 6], obtenido %s" % str([a2_r, a2_l, r2.knux_rocks.size()])
+	return true
+
+
+## 3b) Integración en Level.tick() y reinicio en Level._respawn():
+## los arietes oscilan, las Knux Rocks se rompen y al reaparecer ambos vuelven
+## a su estado inicial.
+func test_level_tick_y_respawn_a15() -> Variant:
+	var lv := _make_level()
+	var lp := LampPost.create(1, "Lamp Post", 300, 769)
+	var ram := SpikedRam.create(2, "Active 67", 500, 760, "spiked_ram_right")
+	var rock := KnuxRock.create(3, "Knux Rocks", 400, 736)
+	lv.set_objects([], [], [], [], [], [], [lp], [], [ram], [rock])
+	var p := _player_on(lv, 300, 780)
+	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	lv.tick()
+	# Rompe la roca moviendo a Knuckles contra ella.
+	p.set_pixel_position(345, 780)
+	lv.tick()
+	if not rock.broken or rock.chunks.size() != 10 or ram.angle_tenths == 0:
+		var st := [rock.broken, rock.chunks.size(), ram.angle_tenths]
+		lv.free()
+		return "tick de nivel A15: %s" % str(st)
+	# Muerte y reaparición en Lamp Post: reinicia ariete y roca.
+	PlayerHealth.kill(p)
+	var respawned := false
+	for i in 240:
+		lv.tick()
+		if not p.dead and not p.gone:
+			respawned = true
+			break
+	var state := [
+		respawned,
+		not rock.broken and rock.active and rock.chunks.is_empty(),
+		ram.angle_tenths == 0 and ram.x == ram.spawn_x - C.SPIKED_RAM_AMPLITUDE,
+	]
+	lv.free()
+	if state != [true, true, true]:
+		return "respawn A15: %s" % str(state)
+	return true
