@@ -38,6 +38,8 @@ var background_color := Color.BLACK
 var background: ColorRect = null
 ## Cuántos .png se cargaron del disco (una vez por id).
 var texture_loads := 0
+## Cuántos avisos se emitieron por ids de imagen faltantes (una vez por id).
+var missing_warnings := 0
 
 var _textures := {}
 var _missing := {}
@@ -145,6 +147,7 @@ func _texture(id: int) -> Texture2D:
 		tex = load(path)
 	if tex == null:
 		_missing[id] = true
+		missing_warnings += 1
 		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, path])
 		return null
 	texture_loads += 1

@@ -25,13 +25,22 @@ static func _effective_z(n: Node) -> int:
 	return z
 
 
-# a) Un sprite por entrada de decor de capa exportada, con los conteos del JSON.
+# a) Un sprite por entrada de decor de capa exportada (leída del JSON),
+# excluyendo las capas con exported == false.
 func test_sprites_por_capa() -> Variant:
 	var data := _layout()
-	var want := {0: 0, 1: 0, 2: 0, 3: 0}
+	var want := {}
+	var excluded: Array[int] = []
+	for l in data["layers"]:
+		var idx := int(l["index"])
+		if not bool(l.get("exported", false)):
+			excluded.append(idx)
+		elif DECOR_SCRIPT.LAYER_SPEC.has(str(l.get("name", ""))):
+			want[idx] = 0
 	for e in data["decor"]:
-		if want.has(int(e["layer"])):
-			want[int(e["layer"])] += 1
+		var idx := int(e["layer"])
+		if want.has(idx):
+			want[idx] += 1
 	var d: Node2D = DECOR_SCRIPT.new()
 	if not d.build(LAYOUT):
 		d.free()
@@ -39,11 +48,17 @@ func test_sprites_por_capa() -> Variant:
 	var got := {}
 	for idx in want:
 		got[idx] = d.layer_nodes[idx].get_child_count()
+	var excluded_present: Array[int] = []
+	for idx in excluded:
+		if d.layer_nodes.has(idx):
+			excluded_present.append(idx)
 	var total: int = d.sprite_count
 	d.free()
 	var sum := 0
 	for idx in want:
 		sum += want[idx]
+	if excluded.is_empty() or not excluded_present.is_empty():
+		return "capas exported=false: declaradas %s, creadas %s" % [str(excluded), str(excluded_present)]
 	if got != want or total != sum or sum == 0:
 		return "capas: %s esperado %s (total %d)" % [str(got), str(want), total]
 	return true
@@ -286,6 +301,80 @@ func test_capas_por_nombre_y_exported() -> Variant:
 	if not ok2 or got_z != want_z or has_unknown or not warned_unknown or count2 != 2:
 		return "capas orden: ok=%s z=%s has4=%s warned4=%s count=%d" % [
 			str(ok2), str(got_z), str(has_unknown), str(warned_unknown), count2]
+	return true
+
+
+# h) Quick Backdrop (img 1369 en (4582, -745)): region_enabled, region_rect y texture_repeat.
+func test_quick_backdrop_region_y_repeat() -> Variant:
+	var data := _layout()
+	var d: Node2D = DECOR_SCRIPT.new()
+	if not d.build(LAYOUT):
+		d.free()
+		return "build falló"
+	var per_layer := {0: 0, 1: 0, 2: 0, 3: 0}
+	for e in data["decor"]:
+		var idx := int(e["layer"])
+		var i: int = per_layer[idx]
+		per_layer[idx] = i + 1
+		if int(e["image"]) != 1369 or int(e["x"]) != 4582 or int(e["y"]) != -745:
+			continue
+		var q: Dictionary = e["quick"]
+		var s: Sprite2D = d.layer_nodes[idx].get_child(i)
+		var got := [s.position, s.region_enabled, s.region_rect, s.texture_repeat]
+		d.free()
+		var want := [Vector2(4582, -745), true, Rect2(0, 0, int(q["width"]), int(q["height"])),
+			CanvasItem.TEXTURE_REPEAT_ENABLED]
+		if got != want:
+			return "Quick Backdrop 1369: %s esperado %s" % [str(got), str(want)]
+		return true
+	d.free()
+	return "no se encontró Quick Backdrop img 1369 en (4582, -745)"
+
+
+# i) Id de imagen faltante: push_warning una sola vez aunque aparezca repetido.
+func test_id_faltante_avisa_una_vez() -> Variant:
+	var p := "user://a13b_id_faltante.json"
+	_write_temp_layout(p, {
+		"schema_version": 1,
+		"background_color": [0, 0, 0],
+		"layers": [
+			{"index": 0, "name": "Level (Low) Layer", "exported": true},
+		],
+		"decor": [
+			{"layer": 0, "type": "Backdrop", "object": "M1", "image": 999999, "x": 0, "y": 0},
+			{"layer": 0, "type": "Backdrop", "object": "M2", "image": 999999, "x": 16, "y": 0},
+			{"layer": 0, "type": "Backdrop", "object": "M3", "image": 999999, "x": 32, "y": 0},
+			{"layer": 0, "type": "Backdrop", "object": "OK", "image": 869, "x": 48, "y": 0},
+		],
+	})
+	var d: Node2D = DECOR_SCRIPT.new()
+	var ok: bool = d.build(p)
+	var res := [ok, d.sprite_count, d.missing_warnings, d.texture_loads, d._missing.has(999999)]
+	d.free()
+	_remove_temp(p)
+	if res != [true, 1, 1, 1, true]:
+		return "id faltante: %s esperado [true, 1, 1, 1, true]" % str(res)
+	return true
+
+
+# j) background_color y CanvasLayer de fondo.
+func test_fondo_background_color() -> Variant:
+	var data := _layout()
+	var bg: Array = data["background_color"]
+	var want_color := Color8(int(bg[0]), int(bg[1]), int(bg[2]))
+	var d: Node2D = DECOR_SCRIPT.new()
+	if not d.build(LAYOUT):
+		d.free()
+		return "build falló"
+	var rect: ColorRect = d.background
+	var cl: Node = rect.get_parent() if rect != null else null
+	var ok: bool = (d.background_color == want_color and rect != null and rect.color == want_color
+		and rect.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and cl is CanvasLayer and cl.name == "Background" and (cl as CanvasLayer).layer == -100
+		and cl.get_parent() == d)
+	d.free()
+	if not ok:
+		return "fondo inválido (color esperado %s)" % str(want_color)
 	return true
 
 
