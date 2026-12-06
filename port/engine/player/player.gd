@@ -563,7 +563,9 @@ func _move_left() -> void:
 		if gsp < 0:
 			gsp = -C.DECEL_QUIRK_SPEED
 		return
-	facing_left = true
+	if not facing_left:
+		facing_left = true
+		pushing = false
 	var g := gsp - _accel()
 	if g <= -_top_speed():
 		# Por encima de la velocidad máxima se conserva (no se acelera más).
@@ -581,7 +583,9 @@ func _move_right() -> void:
 		if gsp >= 0:
 			gsp = C.DECEL_QUIRK_SPEED
 		return
-	facing_left = false
+	if facing_left:
+		facing_left = false
+		pushing = false
 	var g := gsp + _accel()
 	if g >= _top_speed():
 		g -= _accel()
