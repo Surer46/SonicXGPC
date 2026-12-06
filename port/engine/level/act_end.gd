@@ -22,8 +22,8 @@ const C = preload("res://engine/physics_constants.gd")
 ## Sample de Fusion que hay que reproducir ('boss', 'zoneend', 'Blip', 'Jingle', ...).
 signal sound_requested(sample_name: String)
 
-## G217 #2112: terminó la cuenta; el que lleva el juego carga el frame next_frame (6 en los eventos).
-## El port no cambia de escena.
+## G217 #2112: terminó la cuenta; el que lleva el juego carga el frame next_frame (6 desde el
+## frame 9; 51 desde el 10). El port no cambia de escena.
 signal act_finished(next_frame: int)
 ## G217 #2111: Ring Flash 2 en la esquina superior izquierda de la vista.
 signal ring_flash_requested(position: Vector2i)
@@ -37,6 +37,8 @@ var final_frames := 0
 var end_kind := C.ACT_END_KIND_DEFAULT
 var boss_is_defeated := 0
 var capsule_ready := 0
+## Frame al que se pasa al terminar la cuenta.
+var next_frame := C.BONUS_NEXT_FRAME
 
 ## --- Cámara de jefe (G213 / G189) ---
 ## X de los disparadores "Activate boss camera" y "Activate boss camera min" (-1 = no hay).
@@ -96,6 +98,7 @@ static func end_kind_for_frame(frame_index: int) -> int:
 static func create(frame_index: int) -> ActEnd:
 	var a := ActEnd.new()
 	a.end_kind = end_kind_for_frame(frame_index)
+	a.next_frame = int(C.BONUS_NEXT_FRAME_BY_FRAME.get(frame_index, C.BONUS_NEXT_FRAME))
 	return a
 
 
@@ -203,7 +206,7 @@ func _step_bonus_tally(level: Level) -> void:
 			q.rings = 0
 		global_i = 1
 		level.lamp_posts = []
-		act_finished.emit(C.BONUS_NEXT_FRAME)
+		act_finished.emit(next_frame)
 
 
 ## G216 #2061: J = 1 con I == 1 y H == 2; después avanza la cápsula.
@@ -255,11 +258,18 @@ func _step_boss_camera(level: Level) -> void:
 		# #1769 (solo exige Z == 0): la vista sube B / 2, con la división entera de Fusion (el Ceil
 		# del evento se aplica a Master_Camera B, no a este cociente).
 		cam.boss_offset_y = maxi(boss_b / C.BOSS_CAM_Y_DIVISOR, 0)
-		if grounded and boss_b == C.BOSS_CAM_B_MAX and boss_min_active:
+		# #1963 / #1964 solo existen en el frame 9: en el acto 2 (cápsula) la Y no se congela
+		# y la vista vuelve a bajar cuando B baja con J == 1.
+		if end_kind == C.ACT_END_KIND_SIGNPOST and grounded and boss_b == C.BOSS_CAM_B_MAX \
+				and boss_min_active:
 			boss_z = true
 			cam.lock_y(cam.cam_y)
 		else:
 			cam._apply()
+	# Frame 10 #1870 (sin equivalente en el 9): antes de la cápsula, M sigue al centro de la vista
+	# mientras está a la izquierda del disparador min.
+	if end_kind == C.ACT_END_KIND_CAPSULE and capsule_ready == 0 and center < boss_min_x:
+		camera_m = center
 	# #1770 - #1772: con J == 1 la vista avanza hacia la cápsula.
 	if capsule_ready == 1 and p != null:
 		var px := p.pixel_x()

@@ -570,6 +570,61 @@ func test_limites_nuevos_quitan_el_desplazamiento() -> Variant:
 	return true
 
 
+## Frame 10: la Y no se congela (no hay #1963 / #1964), M sigue a la cámara antes de la cápsula
+## (#1870) y la cuenta termina en el frame 51.
+func test_camara_de_jefe_del_acto_2() -> Variant:
+	var lv := _lv(10)
+	lv.act_end.set_boss_camera(500, 700)
+	lv.act_end.capsule_x = 1000
+	var p := _standing(lv, 600)
+	for x in range(600, 761):
+		_hold(lv, p, x, 1)
+	_hold(lv, p, 760, 120)
+	var r := [lv.act_end.camera_m, lv.act_end.boss_z, lv.camera.boss_offset_y]
+	lv.act_end.capsule_ready = 1
+	_hold(lv, p, 1100, 25)
+	r.append_array([lv.camera.boss_offset_y, lv.camera.cam_x + 160])
+	r.append_array([ActEnd.create(9).next_frame, lv.act_end.next_frame])
+	lv.free()
+	# M = 699 (último centro < 700); 25 ticks de +2 desde ahí: 749.
+	if r != [699, false, 50, 0, 749, 6, 51]:
+		return "M, Z, offset, offset con J, centro, frames: %s" % str(r)
+	return true
+
+
+## Acto 2 con el mapa real: pisar el botón de la cápsula suelta los 10 animales y ninguno arranca
+## dentro del terreno.
+func test_capsula_del_acto_2_en_el_mapa_real() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level("res://assets/final_fall/collision/act2.json", "res://assets/water/water.json", 10,
+		Vector2i.ZERO, "res://assets/final_fall/layout/act2.json")
+	var cap: Capsule = lv.act_end.capsule if lv.act_end != null else null
+	if cap == null:
+		lv.free()
+		return "el acto 2 no cargó la cápsula"
+	var p := lv.add_player(ReplayInput.new(), cap.button_x + 13, cap.button_y - 40)
+	p.set_pixel_position(cap.button_x + 13, cap.button_y - p.height_radius)
+	p.grounded = true
+	var pressed_before := cap.pressed
+	var in_terrain := 0
+	for an: Dictionary in cap.animals:
+		for dy: int in [0, C.CAPSULE_ANIMAL_FOOT]:
+			if Signpost.solid_at(lv.collision_map, int(an["x"]), int(an["y"]) + dy):
+				in_terrain += 1
+				break
+	lv.tick()
+	var released := 0
+	for an: Dictionary in cap.animals:
+		if an["alive"] and an["released"]:
+			released += 1
+	var r := [pressed_before, cap.pressed, cap.animals.size(), released, in_terrain]
+	lv.free()
+	if r != [false, true, 10, 10, 0]:
+		return "pisado antes, pisado, animales, sueltos, dentro del terreno: %s" % str(r)
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)

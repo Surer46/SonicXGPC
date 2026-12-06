@@ -316,6 +316,16 @@ Defectos y correcciones (regla 11b):
 | Botón de la cápsula (#2062) | No exige `J == 1`: en el acto 2 se podría pisar antes de derrotar al jefe y terminar el acto. | **Pendiente:** exigir `J == 1`. El port lo deja como el original. | - [ ] Zuy |
 | Plataforma del jefe (#2218-#2220) | No es un defecto: A14 leyó #2218 sin su negación (`docs/eventos/negadas-f9-f10.txt`). La condición es "el jugador NO está encima", así que al irse caminando la plataforma sube. | Corregido en A14b (`boss_platform.gd`). | - [x] Orquestador (AUD-A14, A14b) |
 
+Diferencias del frame 10 (Acto 2) revisadas en A14b. El port sigue al frame 10 en el Acto 2:
+
+| Dónde | Diferencia con el frame 9 | En el port | Decide |
+|---|---|---|---|
+| Frame 10 #1684 (≈ #1769) y sin #1963 / #1964 | La Y de la vista nunca se congela: baja de nuevo cuando B baja con `J == 1`. | Sin congelado de Y en el acto 2. | - [x] Orquestador (se sigue el frame) |
+| Frame 10 #1870 | Con `J == 0` y la cámara a la izquierda del disparador min, `M` copia `Master_Camera A`. | Copia el centro de la vista. Tras bloquearse la cámara el port ya no distingue `Master_Camera A` del centro: si el jugador retrocede en la arena, `M` no baja. | - [ ] Orquestador |
+| Frame 10 #2030 (≈ #2112) | Siguiente frame 51 en vez de 6. | `BONUS_NEXT_FRAME_BY_FRAME`. | - [x] Orquestador (se sigue el frame) |
+| Frame 10 #1980, #2007, #1952, #1878 | Cambian solo canales de sonido y música, y `Player_Others A` no se toca en #1952. | Sin cambios: no se portan. | - [x] Orquestador |
+| Frame 10, `bossplatform` | No hay eventos ni instancias en el layout del acto 2. | Sin plataformas del jefe. | - [x] Orquestador |
+
 Preguntas de diseño (no las decide el ejecutor):
 
 | Tema | Qué falta | Valor provisional del port | Decide |

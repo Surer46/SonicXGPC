@@ -885,6 +885,8 @@ const BONUS_TIME_DEFAULT := 500
 const BONUS_FLASH_G := 120
 const BONUS_END_G := 150
 const BONUS_NEXT_FRAME := 6
+## El frame 10 (Final Fall 2) termina en otro: su #2030 va al frame 51 (el 9, #2112, al 6).
+const BONUS_NEXT_FRAME_BY_FRAME := {9: 6, 10: 51}
 
 # --- Plataformas (A11) --------------------------------------------------------
 
