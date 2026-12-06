@@ -921,7 +921,7 @@ const KNUX_ROCK_CHUNK_DESTROY_MARGIN := 50
 
 # --- Habilidades propias de Sonic del fangame (A17) ----------------------------
 # Fuente: docs/eventos/final-fall-a17.txt (frame 9; el frame 10 es igual salvo
-# el sonido "walljump" al pegarse). 1 px/frame de Fusion = 256 subpíxeles.
+# los números de grupo y de evento). 1 px/frame de Fusion = 256 subpíxeles.
 
 ## Peel-out, G3 #39/#40: se sale si el contador CS.G (que suma 1 por tick de
 ## carga, antes de comparar) es > 80; si no, se cancela. Con G == 80 exacto el
@@ -950,7 +950,8 @@ const WALLJUMP_SLIDE_SPEED := 0x0100
 ## ESTIMADO: alcance extra del sensor de pared grande (SensorLeftBig/RightBig,
 ## Z == 1) sobre el sensor normal; mismo margen que KNUX_ROCK_SENSOR_MARGIN.
 const WALLJUMP_SENSOR_MARGIN := 2
-## Sonidos: G85 #710 (Sound_Jump al saltar) y frame 10 G82 #632 (al pegarse).
+## Sonidos: G85 #710 (Sound_Jump al saltar); al pegarse, G85 #706 (frame 10:
+## G82 #632).
 const WALLJUMP_STICK_SOUND := "walljump"
 const WALLJUMP_LEAP_SOUND := "Sound_Jump"
 

@@ -5,6 +5,7 @@ extends RefCounted
 ## Los esperados están escritos a mano a partir de los eventos.
 
 const H := preload("res://engine/tests/helpers.gd")
+const C := preload("res://engine/physics_constants.gd")
 
 
 ## Registro de sonidos y efectos pedidos por un jugador.
@@ -12,6 +13,16 @@ class Log:
 	extends RefCounted
 	var sounds: Array = []
 	var effects: Array = []
+	## [nombre, desfase, facing_left] de cada efecto pedido.
+	var effect_args: Array = []
+
+	## Valores distintos de [desfase, facing_left] pedidos para el efecto n.
+	func args_of(n: String) -> Array:
+		var out: Array = []
+		for e in effect_args:
+			if e[0] == n and not out.has([e[1], e[2]]):
+				out.append([e[1], e[2]])
+		return out
 
 	func count_sound(n: String) -> int:
 		return sounds.count(n)
@@ -27,7 +38,9 @@ class Log:
 static func _watch(p: Player) -> Log:
 	var l := Log.new()
 	p.sound_requested.connect(func(n: String) -> void: l.sounds.append(n))
-	p.effect_requested.connect(func(n: String, _o: Vector2i, _f: bool) -> void: l.effects.append(n))
+	p.effect_requested.connect(func(n: String, o: Vector2i, f: bool) -> void:
+		l.effects.append(n)
+		l.effect_args.append([n, o, f]))
 	return l
 
 
@@ -558,6 +571,86 @@ func test_chaos_destello() -> Variant:
 	p.free()
 	# Ticks con contador > 100: 101..111 (11 ticks) -> los pares del frame_count.
 	return true if stars >= 5 and stars <= 6 else "destellos %d; esperado 5 o 6" % stars
+
+
+# Desfase y dirección de cada efecto. Peel-out mirando a la izquierda: polvo en
+# (0, 16) y "Peel Out Boom" en (0, 0). Chaos dash: "starl 4" sin desfase.
+func test_efectos_desfase_y_direccion() -> Variant:
+	var r := _charge(80, true)
+	var log: Log = r[1]
+	var p: Player = r[0]
+	p.free()
+	var got := [log.args_of("Effects_Dust01"), log.args_of("Peel Out Boom")]
+	var want := [[[Vector2i(0, 16), true]], [[Vector2i.ZERO, true]]]
+	if got != want:
+		return "peel-out: %s; esperado %s" % [str(got), str(want)]
+	var l := []
+	var q := _dash_run(0x500, 111, l)
+	q.free()
+	var star: Array = l[0].args_of("starl 4")
+	return true if star == [[Vector2i.ZERO, false]] else "starl 4: %s" % str(star)
+
+
+# #723: Random(32) - 16 en cada eje, o sea de -16 a +15 px alrededor del jugador.
+func test_chaos_rango_del_destello() -> Variant:
+	var got := [C.CHAOS_DASH_STAR_OFFSET, C.CHAOS_DASH_STAR_OFFSET + C.CHAOS_DASH_STAR_SPREAD - 1]
+	return true if got == [-16, 15] else "rango %s; esperado [-16, 15]" % str(got)
+
+
+# --- Enlace con el Level --------------------------------------------------------
+
+# load_map + add_player da al jugador la consulta del borde; remove_player la quita.
+func test_level_enlaza_y_suelta_la_consulta() -> Variant:
+	var lv := Level.new()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(_wall_map())
+	var p := lv.add_player(_held(1), 100, 140)
+	var linked: bool = p.wall_edge_query == Callable(lv, "touches_camera_edge")
+	# Por el enlace: el borde del mapa responde que sí y el interior que no.
+	var edge: bool = linked and bool(p.wall_edge_query.call(Rect2i(0, 0, 3, 28)))
+	var inside: bool = linked and bool(p.wall_edge_query.call(Rect2i(319, 86, 3, 28)))
+	lv.remove_player(p)
+	var after := p.wall_edge_query == Callable()
+	p.free()
+	lv.free()
+	var got := [linked, edge, inside, after]
+	var want := [true, true, false, true]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
+# Recargar el nivel (_clear_objects) no deja estado de A17 en sus jugadores y
+# conserva el enlace.
+func test_level_recarga_limpia_habilidades() -> Variant:
+	var lv := Level.new()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map())
+	var p := lv.add_player(ReplayInput.new(), 64, 140)
+	_dirty_abilities(p)
+	lv.load_map(H.flat_floor_map())
+	var got := _abilities(p)
+	var linked := p.wall_edge_query.is_valid()
+	lv.free()
+	if got != _CLEAN_ABILITIES:
+		return "%s; esperado %s" % [str(got), str(_CLEAN_ABILITIES)]
+	return true if linked else "perdió la consulta del borde al recargar"
+
+
+const _CLEAN_ABILITIES := [false, 0, false, 0, 0, 0, false]
+
+
+static func _dirty_abilities(p: Player) -> void:
+	p.peelout = true
+	p.peelout_counter = 50
+	p.wall_stuck = true
+	p.walljump_counter = 10
+	p.wall_side = 1
+	p.chaos_dash_counter = 90
+	p.chaos_dash_fired = true
+
+
+static func _abilities(p: Player) -> Array:
+	return [p.peelout, p.peelout_counter, p.wall_stuck, p.walljump_counter,
+		p.wall_side, p.chaos_dash_counter, p.chaos_dash_fired]
 
 
 # En el aire cuenta xsp (B es la velocidad X en el aire en el original).

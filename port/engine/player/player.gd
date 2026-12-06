@@ -637,6 +637,18 @@ func _check_spindash(input: InputState) -> bool:
 
 # --- Peel-out (A17; G3 #37-#48 de Final Fall, docs/eventos/final-fall-a17.txt) -----
 
+## Estado de las tres habilidades como en un jugador recién creado (recarga del
+## nivel y reaparición). No toca wall_edge_query: es el enlace con el Level.
+func reset_abilities() -> void:
+	peelout = false
+	peelout_counter = 0
+	wall_stuck = false
+	walljump_counter = 0
+	wall_side = 0
+	chaos_dash_counter = 0
+	chaos_dash_fired = false
+
+
 ## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
 ## sin equilibrio, con arriba (y sin abajo, izquierda ni derecha).
 func _looking_up(input: InputState) -> bool:

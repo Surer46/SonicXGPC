@@ -268,6 +268,7 @@ func add_start_player(input_source: InputSource) -> Player:
 func remove_player(p: Player) -> void:
 	players.erase(p)
 	p.driven_by_level = false
+	p.wall_edge_query = Callable()
 
 
 ## Un tick fijo del nivel (ver orden en la cabecera).
@@ -461,6 +462,7 @@ func _clear_objects() -> void:
 	for p in players:
 		p.act_time = 0
 		p.time_over = false
+		p.reset_abilities()
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []

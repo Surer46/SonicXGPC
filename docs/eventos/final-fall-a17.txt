@@ -7,10 +7,12 @@
 # los códigos de condición del objeto Player (solo el parámetro joystick, pcode
 # 17); lo que sigue es INFERIDO del uso en los eventos, no leído del lector:
 #   Player code -4  joystick(16)  = botón de salto PULSADO (estado "sostenido").
-#   Player code -6  joystick(1)   = dirección ARRIBA NO pulsada (estado, no flanco).
-#       Evidencia de -6: G91 #770..#773 (Knuckles en pared) piden -6 con joystick(1)
-#       Y joystick(2) en el mismo evento: arriba y abajo "soltados" a la vez, imposible
-#       como flanco y natural como "ninguno pulsado".
+#   Player code -6  joystick(1)   = dirección ARRIBA pulsada (estado, no flanco). En los
+#       eventos de aquí va NEGADA ("C: !Player ..."): arriba no pulsada.
+#       G91 #773 (Knuckles en pared) niega joystick(1) y joystick(2) a la vez:
+#       ninguna de las dos pulsada.
+#   "C: !" = condición negada (A17b: las líneas negadas se volvieron a copiar de los
+#       volcados nuevos; los de A17 no marcaban la negación).
 #   Player code -5: no aparece nunca (probablemente "pulsado una vez").
 #   Special -8  GlobalVal(1:B)==0   = el personaje es Sonic (1 = Tails, 2 = Knuckles:
 #       #9 y #319/#320 eligen StartingPointSonic/Knuckles; #999.. usan B==1 con Tails).
@@ -21,7 +23,10 @@
 #   Timer code -4 every(delay) : delay en MILISEGUNDOS (ver entregas/auditoria-A9b.md).
 #
 # Variables (AltVal de los objetos del jugador):
-#   Player_MovementValues:  B(1) = velocidad (suelo: gsp; aire: x; el salto de pared
+#   Player_MovementValues:  A(0) = personaje: 0 Sonic, 1 Tails, 2 Knuckles (#589/#590
+#       ramifican con A==2 y A==1; #595/#596 exigen A==0). No confundir con
+#       Player_Others.A, que es Super Sonic.
+#                           B(1) = velocidad (suelo: gsp; aire: x; el salto de pared
 #       pone G=-5 y B=±3, así que G es la velocidad Y y B la X en el aire)
 #       G(6) = velocidad Y        L(11) = 1 en el suelo, 0 en el aire
 #       M(12) = modo de movimiento: 0 normal, 1 salto/aire, 2 mirando arriba,
@@ -37,16 +42,18 @@
 #   Contadores: "walljump" (baja 1 por tick), "chaos dash" (sube 1 por tick).
 #   GlobalVal AD(29) = aspecto de pantalla (Ini 'stats','aspect': 0 = 4:3, 1 = 16:9).
 #
-# Active 27 (G250 #2367/#2368): solo cambia de animación según GlobalVal AD
-#   (anim 0 con aspecto 1, anim 1 con aspecto 0) y activa grupos de interfaz. Es un
-#   rectángulo rojo de depuración (imágenes 1961/8705 en frame 9, 377/8173 en frame 10),
-#   una sola instancia por acto, fuera del mapa jugable. Ver DECISIONES.md.
+# Active 27: marco del borde de pantalla, no una zona de pared. Imágenes huecas con
+#   borde rojo arriba, izquierda y derecha (1961/8705 en frame 9, 377/8173 en frame 10),
+#   del tamaño de la pantalla 4:3 o 16:9; G250 #2367/#2368 eligen la animación según
+#   GlobalVal AD. #595/#596 lo piden NEGADO: Sonic se pega a cualquier pared salvo si
+#   el sensor toca ese marco. Los sensores se recortan a los límites de Master_Camera
+#   (#365 izquierda, #375 derecha), así que en el borde quedan sobre el marco.
 #
 # Diferencias frame 9 / frame 10 (mismas condiciones y acciones salvo):
 #   - Números de grupo: peel-out G3 -> G2; pegarse G75 -> G72; salto/caída de pared
 #     G85 -> G82; chaos dash G86 -> G83; animación de pared G105 #915 -> G102 #841.
-#   - Frame 10 #632 (G82): al activarse el grupo suena Sample('walljump'). El frame 9
-#     (G85) no tiene ese sonido.
+#   - El sonido "walljump" al activarse el grupo está en los dos: frame 9 G85 #706 y
+#     frame 10 G82 #632.
 #   - Los números de evento también cambian (peel-out #37 -> #39, pegarse #595 -> #521...).
 #
 # ===== FRAME 9: peel-out (G3 #37-#51) =====
@@ -63,13 +70,13 @@ Event #38 [G3(Group 3)]
   A: Player_CharacterSensor (ot=2, code=32) [AltVal(6:G), 1]
   A: Player_MovementValues (ot=2, code=31) [AltVal(1:B), 0]
 Event #39 [G3(Group 3)]
-  C: Player (ot=-7, code=-6) [joystick(1)]
+  C: !Player (ot=-7, code=-6) [joystick(1)]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 199]
   C: Player_CharacterSensor (ot=2, code=-27) [AltVal(6:G), > 80]
   A: Player_MovementValues (ot=2, code=31) [AltVal(12:M), 0]
   A: Player_MovementValues (ot=2, code=31) [AltVal(1:B), AltVal('Player_MovementValues', 16:Q) * 12]
 Event #40 [G3(Group 3)]
-  C: Player (ot=-7, code=-6) [joystick(1)]
+  C: !Player (ot=-7, code=-6) [joystick(1)]
   C: Player_CharacterSensor (ot=2, code=-27) [AltVal(6:G), < 80]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 199]
   A: Player_MovementValues (ot=2, code=31) [AltVal(12:M), 0]
@@ -122,8 +129,8 @@ Event #49 [G3(Group 3)]
 Event #50 [G3(Group 3)]
   C: Player_Others (ot=2, code=-27) [AltVal(0:A), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), != 199]
-  C: PlayerSkin_Sonic (ot=2, code=-3) [animation(29)]
-  C: PlayerSkin_Sonic (ot=2, code=-3) [animation(2)]
+  C: !PlayerSkin_Sonic (ot=2, code=-3) [animation(29)]
+  C: !PlayerSkin_Sonic (ot=2, code=-3) [animation(2)]
   A: Peel Out Boom (ot=2, code=24) []
 Event #51 [G3(Group 3)]
   C: Player_Others (ot=2, code=-27) [AltVal(0:A), == 0]
@@ -137,7 +144,7 @@ Event #568 [G72(Group 72)]
 Event #595 [G75(Group 75)]
   C: Player (ot=-7, code=-4) [joystick(16)]
   C: Player_SensorLeftBig (ot=2, code=-27) [AltVal(25:Z), == 1]
-  C: Player_SensorLeftBig (ot=2, code=-4) [Obj('Active 27')]
+  C: !Player_SensorLeftBig (ot=2, code=-4) [Obj('Active 27')]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 1]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(0:A), == 0]
@@ -149,7 +156,7 @@ Event #595 [G75(Group 75)]
 Event #596 [G75(Group 75)]
   C: Player (ot=-7, code=-4) [joystick(16)]
   C: Player_SensorRightBig (ot=2, code=-27) [AltVal(25:Z), == 1]
-  C: Player_SensorRightBig (ot=2, code=-4) [Obj('Active 27')]
+  C: !Player_SensorRightBig (ot=2, code=-4) [Obj('Active 27')]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 1]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(0:A), == 0]
@@ -158,7 +165,10 @@ Event #596 [G75(Group 75)]
   A: Player_MovementValues (ot=2, code=31) [AltVal(12:M), 49]
   A: Player_MovementValues (ot=2, code=31) [AltVal(18:S), 0]
   A: walljump (ot=7, code=80) [30]
-# ===== FRAME 9: G85 #707-#714 (salto/caída de pared), G86 #717-#724 (chaos dash), G105 #915 (animación 28), G250 #2367-#2368 (Active 27) =====
+# ===== FRAME 9: G85 #706-#714 (salto/caída de pared), G86 #717-#724 (chaos dash), G105 #915 (animación 28), G250 #2367-#2368 (Active 27) =====
+Event #706 [G85(Group 85)]
+  C: Special (ot=-1, code=-7) []
+  A: Sound (ot=-2, code=0) [Sample('walljump')]
 Event #707 [G85(Group 85)]
   C: Special (ot=-1, code=-3) [0, == 0]
   A: Player_MovementValues (ot=2, code=31) [AltVal(1:B), 0]
@@ -281,6 +291,7 @@ Event #841 [G102(Group 102)]
   C: Player_Others (ot=2, code=-27) [AltVal(24:Y), == 49]
   A: PlayerSkin_Sonic (ot=2, code=17) [animation(28)]
   A: PlayerSkin_Sonic 2 (ot=2, code=17) [animation(25)]
+Event #39 [G2(Group 2)]
   C: Player (ot=-7, code=-4) [joystick(16)]
   C: Special (ot=-1, code=-8) [GlobalVal(1:B), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 2]
@@ -293,13 +304,13 @@ Event #40 [G2(Group 2)]
   A: Player_CharacterSensor (ot=2, code=32) [AltVal(6:G), 1]
   A: Player_MovementValues (ot=2, code=31) [AltVal(1:B), 0]
 Event #41 [G2(Group 2)]
-  C: Player (ot=-7, code=-6) [joystick(1)]
+  C: !Player (ot=-7, code=-6) [joystick(1)]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 199]
   C: Player_CharacterSensor (ot=2, code=-27) [AltVal(6:G), > 80]
   A: Player_MovementValues (ot=2, code=31) [AltVal(12:M), 0]
   A: Player_MovementValues (ot=2, code=31) [AltVal(1:B), AltVal('Player_MovementValues', 16:Q) * 12]
 Event #42 [G2(Group 2)]
-  C: Player (ot=-7, code=-6) [joystick(1)]
+  C: !Player (ot=-7, code=-6) [joystick(1)]
   C: Player_CharacterSensor (ot=2, code=-27) [AltVal(6:G), < 80]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 199]
   A: Player_MovementValues (ot=2, code=31) [AltVal(12:M), 0]
@@ -337,7 +348,7 @@ Event #48 [G2(Group 2)]
 Event #521 [G72(Group 72)]
   C: Player (ot=-7, code=-4) [joystick(16)]
   C: Player_SensorLeftBig (ot=2, code=-27) [AltVal(25:Z), == 1]
-  C: Player_SensorLeftBig (ot=2, code=-4) [Obj('Active 27')]
+  C: !Player_SensorLeftBig (ot=2, code=-4) [Obj('Active 27')]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 1]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(0:A), == 0]
@@ -349,7 +360,7 @@ Event #521 [G72(Group 72)]
 Event #522 [G72(Group 72)]
   C: Player (ot=-7, code=-4) [joystick(16)]
   C: Player_SensorRightBig (ot=2, code=-27) [AltVal(25:Z), == 1]
-  C: Player_SensorRightBig (ot=2, code=-4) [Obj('Active 27')]
+  C: !Player_SensorRightBig (ot=2, code=-4) [Obj('Active 27')]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 0]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(12:M), == 1]
   C: Player_MovementValues (ot=2, code=-27) [AltVal(0:A), == 0]

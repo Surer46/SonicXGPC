@@ -367,11 +367,18 @@ Defectos del original (regla 11b) y su corrección en el port:
 
 | Acto, evento u objeto | Defecto | Corrección propuesta | Decide |
 |---|---|---|---|
-| `Active 27` (frame 9 `#595/#596`, `#2367/#2368`; frame 10 `#521/#522` y su `G250` equivalente) | El salto de pared solo se activa si el sensor grande solapa `Active 27`. Ese objeto es un rectángulo rojo de depuración (imágenes 1961/8705 en el frame 9, 377/8173 en el frame 10; 330 o 439 px de ancho según el aspecto de pantalla), con **una sola instancia por acto en (-72, -485) (frame 9) y (-72, -23) (frame 10)**, sin máscara, y `G250` solo le cambia la animación según `GlobalVal AD`. No marca paredes: el salto de pared es inalcanzable en la práctica. | La mecánica está portada y la consulta de zona vive en `Level.touches_wall_jump_zone()` (`Level.wall_jump_zones`, vacío por defecto). Sin zonas, el jugador no se pega nunca. `ObjectLoader` sigue descartando `Active 27` como `unused_template`. | - [ ] Zuy (ver pregunta abajo) |
+| `Active 27` (frame 9 `#595/#596`, `#2367/#2368`; frame 10 `#521/#522` y su `G250` equivalente) | No es un defecto (corrige el diagnóstico de A17, leído de un volcado sin negaciones). `#595/#596` piden **no** solapar `Active 27`, que es el marco del borde de pantalla (hueco, borde rojo; 330 o 439 px de ancho según el aspecto), no una zona de pared. | Sonic se pega a cualquier pared que toque el sensor, salvo si el sensor toca el borde izquierdo o derecho de los límites de cámara (`Level.touches_camera_edge()`). `ObjectLoader` sigue descartando `Active 27` como `unused_template`. | - [ ] Orquestador (ver tabla siguiente) |
 | Peel-out, `G3 #39/#40` (frame 10 `#41/#42`) | Soltar arriba con `CS.G == 80` exacto no cumple `> 80` ni `< 80`: no pasa nada; con `joystick(1)` como estado (no flanco) sale un tick más tarde con `G == 81`. | `> 80` sale, cualquier otro valor (incluido 80) se cancela (`PEELOUT_CHARGE_TICKS`). | - [x] Orquestador (corrección obvia; confirmar) |
 | Peel-out, animación `G3 #42-#44` | Huecos en `CS.G == 40` y `CS.G == 80`: no cambia de animación (se queda la anterior). | Se replica: `1..40` anim 1, `41..80` anim 2, `> 80` anim 29. | - [x] Orquestador |
-| Pegarse a la pared, frame 9 `G85` vs frame 10 `G82 #632` | El frame 10 reproduce `Sample('walljump')` al pegarse; el frame 9 no. | Se usa el sonido en los dos actos (`WALLJUMP_STICK_SOUND`). | - [x] Orquestador (confirmar) |
 | Chaos dash, `G86 #722` | El destello `starl 4` usa `Timer every(30)`: son **30 ms** (el delay de Fusion es en milisegundos, ver `entregas/auditoria-A9b.md`), no 30 ticks como decía el encargo de A17. | Cada 2 ticks a 60 Hz (`CHAOS_DASH_STAR_INTERVAL_TICKS`). Si Zuy lo quiere más espaciado, cambiar esa constante. | - [ ] Zuy (ver tabla de provisionales) |
+
+Salto de pared tras la auditoría AUD-A17 (bloque A17b):
+
+| Tema | Decisión propuesta | Decide |
+|---|---|---|
+| (a) Paredes del salto de pared | En todas las paredes salvo en el borde de cámara, como el original. | - [ ] Orquestador |
+| (b) Pegarse también en pendientes | El original no filtra el ángulo y el port tampoco: hoy en una pendiente de 45° sí se pega. | - [ ] Zuy |
+| (c) Deslizamiento de `#712` | Portado: pegado, Sonic resbala 1 px por tick (`WALLJUMP_SLIDE_SPEED`) y aterriza si llega al suelo. | - [ ] Orquestador |
 
 Valores provisionales de A17 (Zuy los fija tras verlos en video):
 
@@ -387,6 +394,6 @@ Preguntas para Zuy:
 
 | Tema | Pregunta | Decide |
 |---|---|---|
-| Paredes del salto de pared | **¿En qué paredes se permite el salto de pared?** Datos: `Active 27` es un rectángulo de depuración fuera del mapa jugable (una instancia por acto), así que en el original casi nunca se activa. Opciones: (a) ninguna (mecánica portada pero inactiva), (b) todas las paredes sólidas de Sonic, (c) zonas que Zuy marque a mano (`Level.wall_jump_zones`). | - [ ] Zuy |
+| Paredes del salto de pared | **¿En qué paredes se permite el salto de pared?** Datos (corregidos en A17b): `Active 27` es el marco del borde de pantalla y el original lo pide negado, así que permite todas las paredes salvo ese borde; el port hace hoy eso. Opciones: (a) ninguna, (b) todas las paredes sólidas (como ahora), (c) zonas que Zuy marque a mano (habría que volver a añadirlas). | - [ ] Zuy |
 | Super Sonic | El original tiene variantes de peel-out y chaos dash para `A == 1` (Super Sonic, `PlayerSkin_Sonic 2`, efecto `Super Sonic 2`). El port aún no tiene Super; no se portaron. | - [ ] Orquestador (con el bloque de Super) |
 | Tails y Knuckles | Las tres habilidades son solo de Sonic (`GlobalVal B == 0`). El jugador del port todavía no tiene personaje; no se filtra por personaje. | - [ ] Orquestador |
