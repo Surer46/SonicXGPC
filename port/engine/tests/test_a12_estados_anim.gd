@@ -136,6 +136,26 @@ func test_equilibrio_borde_sin_agacharse_ni_camara() -> Variant:
 	return true
 
 
+# A12b punto 5, estado previo no trivial: en el borde (x = 324) con ducking,
+# contador de espera y bias de cámara ya puestos, un tick con abajo sostenido
+# deja ducking en false, balance 1 y contador 0 (Obj01_ResetScr), y el bias
+# baja 2 px hacia 0 (40 -> 38).
+func test_equilibrio_borde_limpia_agachado_y_camara() -> Variant:
+	var src := ReplayInput.new().add(InputState.make(false, false, false, true), 2)
+	var p := H.make_player(_platform_map(), src)
+	p.set_pixel_position(324, 140)
+	p.camera_bias_offset = 40
+	p.look_delay_counter = 120
+	p.ducking = true
+	p.step()
+	var r := [p.ducking, p.balance, p.look_delay_counter, p.camera_bias_offset]
+	p.free()
+	var want := [false, 1, 0, 38]
+	if r != want:
+		return "resultado: %s; esperado %s" % [str(r), str(want)]
+	return true
+
+
 # El cálculo no toca la física: en el borde, llamar a _update_balance varias
 # veces no cambia posición, velocidades, ángulo ni las ranuras de ángulo.
 func test_equilibrio_no_toca_fisica() -> Variant:
