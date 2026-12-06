@@ -76,6 +76,8 @@ var lost_ring_timer := 0
 var badniks: Array = []
 var projectiles: Array = []
 var lamp_posts: Array = []
+## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
+var platforms: Array = []
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
@@ -186,7 +188,7 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 ## Asigna objetos a mano (como si vinieran de un layout). Activa el tick de
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
 func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = [],
-		p_badniks: Array = [], p_lamp_posts: Array = []) -> void:
+		p_badniks: Array = [], p_lamp_posts: Array = [], p_platforms: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
@@ -194,6 +196,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	monitors = p_monitors
 	badniks = p_badniks
 	lamp_posts = p_lamp_posts
+	platforms = p_platforms
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -267,6 +270,9 @@ func tick() -> void:
 		for m: Monitor in monitors:
 			m.step(self)
 			m.mark_obj_gone(camera.cam_x)
+		for pf: LevelObject in platforms:
+			pf.step(self)
+			pf.mark_obj_gone(camera.cam_x)
 		for b: Badnik in badniks:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x)
@@ -379,6 +385,16 @@ func _respawn(p: Player) -> void:
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	_apply_bounds(p)
+	for pf: LevelObject in platforms:
+		for q in players:
+			if pf.is_standing(q) or pf.is_pushing(q):
+				q.on_object = false
+				if q.standing_on == pf:
+					q.standing_on = null
+				q.pushing = false
+				q.grounded = false
+		pf.reset_spawn()
+		pf.loaded = true
 	if camera.target == p:
 		camera.reset_to_target()
 
@@ -401,6 +417,7 @@ func _clear_objects() -> void:
 	badniks = []
 	projectiles = []
 	lamp_posts = []
+	platforms = []
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -430,6 +447,7 @@ func _load_objects(path: String) -> void:
 	monitors = res.monitors
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
+	platforms = res.platforms
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 

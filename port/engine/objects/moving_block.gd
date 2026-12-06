@@ -60,7 +60,7 @@ func step(level: Node) -> void:
 		move_steps = 0
 
 	# #1731: actualiza Y salvo que todos los jugadores presentes estén muertos.
-	var any_alive := level.players.is_empty()
+	var any_alive: bool = level.players.is_empty()
 	for p: Player in level.players:
 		if not p.dead:
 			any_alive = true
