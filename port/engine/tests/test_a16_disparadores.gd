@@ -323,9 +323,98 @@ func test_integracion_level_caida_act1_y_respawn() -> Variant:
 	for _i in range(218):
 		lv.tick()
 	var unlocked := not lv.triggers.is_player_intro_locked(p) and p.input_source == inp
-	lv.free()
 	if not unlocked:
+		lv.free()
 		return "no desbloqueó al aterrizar en frame 219"
+
+	# Simular que el jugador entró en bg_inside (bg = 1), muere sin checkpoint y reaparece en (381, -915).
+	lv.triggers._set_background_state(1)
+	PlayerHealth.kill(p)
+	var respawned := false
+	for _i in range(400):
+		lv.tick()
+		if not p.dead and not p.gone:
+			respawned = true
+			break
+	if not respawned:
+		lv.free()
+		return "el jugador no reapareció tras morir"
+	# Tras respawn en inicio (y = -915 <= 2814): bg debe volver a 0 y fall_intro_lock debe reactivarse.
+	var bg_after := lv.triggers.background_state
+	lv.tick()
+	var relocked := lv.triggers.is_player_intro_locked(p)
+	lv.free()
+	if bg_after != 0:
+		return "tras respawn en inicio (y=-915) bg esperado 0, obtenido %d" % bg_after
+	if not relocked:
+		return "tras respawn en inicio fall_intro_lock no volvió a bloquear"
+	return true
+
+
+func test_respawn_act1_fondo_segun_y_2814() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var p := lv.add_player(ReplayInput.new(), 100, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.step(lv)
+	if lt.background_state != 0:
+		lv.free()
+		return "estado inicial inesperado: %d" % lt.background_state
+
+	# Respawn en Acto 1 por debajo de Y = 2814 (y = 2900) -> background = 1 desde el primer tick.
+	p.set_pixel_position(100, 2900)
+	lt.on_player_respawn(p)
+	lt.step(lv)
+	if lt.background_state != 1:
+		lv.free()
+		return "respawn bajo Y=2814 esperado bg=1, obtenido %d" % lt.background_state
+
+	# Respawn en Acto 1 por encima de Y = 2814 (y = 2000) -> background = 0 desde el primer tick.
+	p.set_pixel_position(100, 2000)
+	lt.on_player_respawn(p)
+	lt.step(lv)
+	var bg_above := lt.background_state
+	lv.free()
+	if bg_above != 0:
+		return "respawn sobre Y=2814 esperado bg=0, obtenido %d" % bg_above
+	return true
+
+
+func test_respawn_act2_reinicia_contador_2190() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_2)
+	var p := lv.add_player(ReplayInput.new(), 1600, 100)
+	var lt := LevelTriggers.new()
+	lt.setup([], C.FRAME_FINAL_FALL_2)
+	# Simular que el nivel ya lleva 500 ticks antes del respawn (independiente de level.tick_count).
+	lv.tick_count = 500
+	for _i in range(301):
+		lt.step(lv)
+	if lt.background_state != 1:
+		lv.free()
+		return "antes del respawn #2190 no se activó en tick 301"
+
+	# Respawn en Acto 2 con X > 1500: reinicia contador y fondo a 0.
+	p.set_pixel_position(1698, 100)
+	lt.on_player_respawn(p)
+	if lt.background_state != 0:
+		lv.free()
+		return "tras respawn en Acto 2 bg esperado 0, obtenido %d" % lt.background_state
+
+	# Durante los primeros 300 ticks tras el respawn no debe activarse #2190.
+	for i in range(300):
+		lv.tick_count += 1
+		lt.step(lv)
+		if lt.background_state != 0:
+			lv.free()
+			return "#2190 se activó antes de tiempo en tick %d tras respawn" % (i + 1)
+
+	# En el tick 301 tras el respawn debe activarse #2190 -> background = 1.
+	lv.tick_count += 1
+	lt.step(lv)
+	var bg_after := lt.background_state
+	lv.free()
+	if bg_after != 1:
+		return "#2190 no se reactivó tras 300 ticks del respawn (tick 301): bg=%d" % bg_after
 	return true
 
 

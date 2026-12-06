@@ -937,10 +937,10 @@ const BG_STATE_FF2_INSIDE := 2
 ## Frame 9 G225 #2203: al iniciar el frame, si Player_MovementValues.Y > 2814
 ## (ruta inicial de Knuckles), background = 1.
 const BG_FF1_START_INSIDE_Y := 2814
-## Frame 10 G222 #2190: con Player_MovementValues.X > 1500 y Timer < 500 ms
-## (30 ticks a 60 Hz), background = 1.
+## Frame 10 G222 #2190: con Player_MovementValues.X > 1500 y Timer > 5,00 s
+## (300 ticks a 60 Hz desde la carga del acto o el último respawn), background = 1.
 const BG_FF2_CHECKPOINT_X := 1500
-const BG_FF2_CHECKPOINT_TICKS := 30
+const BG_FF2_CHECKPOINT_TICKS := 300
 
 ## Caja de Player_CharacterSensor en Fusion (imagen 400 en manifest.json:
 ## 27x34 con hotspot (13, 20), usado en #2390 y #2391 para Active 5 y

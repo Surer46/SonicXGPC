@@ -87,6 +87,8 @@ var background_state := C.BG_STATE_DEFAULT
 ## Contador `zonesecret` (0 = no encontrado, true = 1).
 var secret_discovered := false
 var _initialized := false
+## Ticks transcurridos desde la carga del acto o el último respawn (Timer de Fusion para #2190).
+var _bg_timer_ticks := 0
 ## Jugadores con la entrada bloqueada por fall_intro_lock (instance_id -> {player, input}).
 var _locked_inputs := {}
 ## Jugadores que ya completaron fall_intro_unlock (instance_id -> true).
@@ -168,6 +170,7 @@ func setup(p_triggers: Array, p_frame_index: int = -1) -> void:
 	background_state = C.BG_STATE_DEFAULT
 	secret_discovered = false
 	_initialized = false
+	_bg_timer_ticks = 0
 	_fall_intro_done = {}
 	for t: Trigger in triggers:
 		t.active = true
@@ -180,11 +183,13 @@ func clear() -> void:
 	background_state = C.BG_STATE_DEFAULT
 	secret_discovered = false
 	_initialized = false
+	_bg_timer_ticks = 0
 	_fall_intro_done = {}
 
 
-## Limpieza por jugador al reaparecer en Level._respawn(p): restaura la fuente
-## de entrada si estaba bloqueada por fall_intro_lock.
+## Limpieza al reaparecer en Level._respawn(p): restaura la fuente de entrada si
+## estaba bloqueada, limpia _fall_intro_done, reinicia el contador de #2190 y
+## restablece background_state reevaluando los eventos de inicio de frame (#2203).
 func on_player_respawn(p: Player) -> void:
 	if p == null:
 		return
@@ -194,6 +199,13 @@ func on_player_respawn(p: Player) -> void:
 		p.input_source = entry["input"]
 		_locked_inputs.erase(pid)
 		fall_intro_changed.emit(p, false)
+	_fall_intro_done.erase(pid)
+	_bg_timer_ticks = 0
+	_initialized = false
+	var initial_bg := C.BG_STATE_DEFAULT
+	if frame_index == C.FRAME_FINAL_FALL_1 and p.pixel_y() > C.BG_FF1_START_INSIDE_Y:
+		initial_bg = C.BG_STATE_FF1_INSIDE
+	_set_background_state(initial_bg)
 
 
 ## true si el jugador p tiene la entrada bloqueada por fall_intro_lock.
@@ -208,9 +220,10 @@ func step(level: Node) -> void:
 	if not _initialized:
 		_initialized = true
 		_apply_start_of_frame_bg(players)
+	_bg_timer_ticks += 1
 	_step_knuckles_spring_filter(level, players)
 	_step_zone_secret(players)
-	_step_bg(players, level.tick_count)
+	_step_bg(players)
 	_step_fall_intro(players)
 
 
@@ -222,7 +235,7 @@ func _apply_start_of_frame_bg(players: Array) -> void:
 				_set_background_state(C.BG_STATE_FF1_INSIDE)
 
 
-func _step_bg(players: Array, tick_count: int) -> void:
+func _step_bg(players: Array) -> void:
 	var order := _bg_order(frame_index)
 	for p: Player in players:
 		var box := player_box(p)
@@ -234,8 +247,8 @@ func _step_bg(players: Array, tick_count: int) -> void:
 					var st := bg_state_for(tt, frame_index)
 					if st >= 0:
 						_set_background_state(st)
-		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (30 ticks) -> background = 1.
-		if frame_index == C.FRAME_FINAL_FALL_2 and tick_count < C.BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > C.BG_FF2_CHECKPOINT_X:
+		# Frame 10 G222 #2190: X > 1500 y Timer > 5,00 s (300 ticks desde carga/respawn) -> background = 1.
+		if frame_index == C.FRAME_FINAL_FALL_2 and _bg_timer_ticks > C.BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > C.BG_FF2_CHECKPOINT_X:
 			_set_background_state(C.BG_STATE_FF2_OUTSIDE)
 
 
