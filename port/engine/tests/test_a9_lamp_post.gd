@@ -58,7 +58,7 @@ func test_lamp_post_guarda_checkpoint() -> Variant:
 	lv.free()
 	if r != [1, 0, true, false, false]:
 		return "encendido: %s" % str(r)
-	if data != [5, 400, 784, 0, 10]:
+	if data != [5, 400, 784, 1, 10]:
 		return "checkpoint: %s" % str(data)
 	return true
 
@@ -230,8 +230,8 @@ func test_reloj_sube_y_para_al_morir() -> Variant:
 	return true
 
 
-## A9e (b): muerte normal tras tocar un poste en act_time = 600 reaparece con
-## act_time == 600 y sigue contando en el tick siguiente.
+## A9e (b): muerte normal tras tocar un poste en el tick 601 (act_time == 601)
+## reaparece con act_time == 601 y sigue contando en el tick siguiente.
 func test_reloj_muerte_normal_restaura_checkpoint() -> Variant:
 	var lp := LampPost.create(5, "Lamp Post", 400, 769)
 	var lv := _lv([lp])
@@ -251,11 +251,11 @@ func test_reloj_muerte_normal_restaura_checkpoint() -> Variant:
 	lv.tick()
 	var after_one := p.act_time
 	lv.free()
-	if before_touch != 600 or saved_time != 600 or before_kill != 621:
+	if before_touch != 600 or saved_time != 601 or before_kill != 621:
 		return "antes de morir: touch=%d cp=%d kill=%d" % [before_touch, saved_time, before_kill]
-	if at_respawn != [false, 400, 600, false]:
+	if at_respawn != [false, 400, 601, false]:
 		return "al reaparecer: %s" % str(at_respawn)
-	if after_one != 601:
+	if after_one != 602:
 		return "tick siguiente: %d" % after_one
 	return true
 
