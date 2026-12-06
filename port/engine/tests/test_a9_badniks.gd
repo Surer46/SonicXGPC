@@ -304,7 +304,7 @@ func test_motobug_dano_de_lado() -> Variant:
 	lv.tick()
 	var r := [p.hurt, p.dead, p.xsp, p.ysp, mb.dead, p.score]
 	lv.free()
-	if r[0] != true or r[1] != false or r[2] != 0x200 or r[4] != false or r[5] != 0:
+	if r != [true, false, 0x200, -0x400, false, 0]:
 		return "tras el choque: %s" % str(r)
 	return true
 
@@ -465,7 +465,7 @@ func test_crabmeat_dano_de_lado() -> Variant:
 ##   D = (x - 490) + 80 >= 80 mientras esté delante -> no dispara nunca.
 ## - Yendo a la derecha (dir +1) desde (600, 700) con jugador en (685, 780):
 ##   tick 1 x = 603, D = (603 - 685) - (700 - 780) = -2 < 4 -> FIRING; tras
-##   30 ticks dispara bala en (603 + 12, 700 + 20) que avanza (+2, +2) a
+##   57 ticks dispara bala en (603 + 12, 700 + 20) que avanza (+2, +2) a
 ##   (617, 722) y sigue volando en AFTER_FIRE.
 func test_buzzbomber_movimiento_y_disparo() -> Variant:
 	# Asimetría yendo a la izquierda: D siempre >= 80 mientras x > 490.
@@ -649,7 +649,7 @@ func test_shooter_bot_invencible_y_bala_dana() -> Variant:
 ## En suelo plano (y_radius 14 -> y = 785). Jugador en x = 540 (60 px delante
 ## a la izquierda): tick 1 activa salto (ysp = -$400); tick 2 sube 4 px a 781;
 ## tras caer y aterrizar vuelve a y = 785. Luego cuenta attack_count hasta >120
-## (61 ticks) y en el tick 11 de ataque saca la lengua en x = 576.
+## (61 ticks) y en el tick 11 de ataque saca la lengua en x = 573.
 func test_frog_salto_y_lengua() -> Variant:
 	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
 	var lv := _lv([fg])

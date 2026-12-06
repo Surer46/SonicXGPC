@@ -51,8 +51,8 @@ func _think(level: Node) -> void:
 		return
 	var ang := MdTrig.calc_angle(dx, dy)
 	var spd := speed_level * C.BUTTERFLY_SPEED_UNIT
-	x_sub += (spd * MdTrig.cos_md(ang)) >> 8
-	y_sub += (spd * MdTrig.sin_md(ang)) >> 8
+	x_sub += (spd * MdTrig.cos_md(ang)) >> C.SUBPIXEL_SHIFT
+	y_sub += (spd * MdTrig.sin_md(ang)) >> C.SUBPIXEL_SHIFT
 	_sync_pixels()
 
 

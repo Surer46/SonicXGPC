@@ -17,8 +17,8 @@ var xsp := 0
 var ysp := 0
 var gravity := 0
 ## Media caja de contacto.
-var half_w := 4
-var half_h := 4
+var half_w := C.PROJECTILE_DEFAULT_HALF
+var half_h := C.PROJECTILE_DEFAULT_HALF
 ## Ticks de vida que quedan (0 = sin límite).
 var life := 0
 ## Badnik que lo creó.

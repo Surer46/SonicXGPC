@@ -23,9 +23,8 @@ extends LevelObject
 ## - Destruido no vuelve (bit de respawn de S2); MarkObjGone lo descarga y lo
 ##   recarga en su posición del layout (reset_spawn de cada subclase).
 ##
-## Diferencias con el original (entrega A9): Fusion usa G = min(-5, -G) como
-## rebote, el Motobug suma 100 fijos y la Mantis y la Butterfly del acto 1 no
-## cuentan para la cadena; aquí todos usan la regla común de S2 + la tabla.
+## Nota: en el acto 1 original la Mantis y la Butterfly no suman cadena; aquí
+## usan la cadena común de badniks (salvo Motobug, uses_chain_score() = false).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -33,8 +32,8 @@ const C = preload("res://engine/physics_constants.gd")
 signal destroyed(badnik: Badnik, points: int, by: Player)
 
 ## Media caja de contacto (Touch_Sizes de S2).
-var touch_hw := 8
-var touch_hh := 8
+var touch_hw := C.BADNIK_DEFAULT_TOUCH_HALF
+var touch_hh := C.BADNIK_DEFAULT_TOUCH_HALF
 ## Subpíxeles de la posición (x_pos / y_pos de 16.8).
 var x_sub := 0
 var y_sub := 0

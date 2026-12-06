@@ -45,8 +45,8 @@ func _think(level: Node) -> void:
 				facing_left = dx < 0
 			if dx != 0 or dy != 0:
 				var ang := MdTrig.calc_angle(dx, dy)
-				xsp = (C.ASTERON_SPEED * MdTrig.cos_md(ang)) >> 8
-				ysp = (C.ASTERON_SPEED * MdTrig.sin_md(ang)) >> 8
+				xsp = (C.ASTERON_SPEED * MdTrig.cos_md(ang)) >> C.SUBPIXEL_SHIFT
+				ysp = (C.ASTERON_SPEED * MdTrig.sin_md(ang)) >> C.SUBPIXEL_SHIFT
 			else:
 				xsp = 0
 				ysp = 0

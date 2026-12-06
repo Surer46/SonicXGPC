@@ -525,9 +525,12 @@ const OBJ_GONE_RANGE := 0x280
 #
 # Velocidades en subpíxeles por tick (1 px/frame de Fusion = $100). Los
 # movimientos de Fusion con "speed n" se toman como n/8 px por frame (supuesto
-# anotado en la entrega A9). Las medias cajas de contacto son la mitad de la
-# imagen de Fusion; las de los proyectiles (sin imagen en el layout) son
-# estimadas.
+# marcado como ESTIMADO). Las medias cajas de contacto de badniks y proyectiles
+# salen de las imágenes de Fusion en manifest.json.
+
+## Medias cajas por defecto de Badnik y BadnikProjectile (sobrescritas por cada subclase).
+const BADNIK_DEFAULT_TOUCH_HALF := 8
+const PROJECTILE_DEFAULT_HALF := 4
 
 ## Rebote al destruir un badnik (#1715, #1719, #2171, #2174): G = min(-5, -G).
 ## Siempre sube al menos 5 px/frame (-$500 subpíxeles/tick).
@@ -580,10 +583,6 @@ const CRAB_TOUCH_HH := 15
 const CRAB_Y_RADIUS := 15
 ## C += B con B = +-1 px/frame.
 const CRAB_SPEED := 0x100
-## Limiter: izquierda D = x + 21, derecha E = x - 38 (misma y +-32).
-const CRAB_LIMIT_LEFT_DX := 21
-const CRAB_LIMIT_RIGHT_DX := -38
-const CRAB_LIMIT_Y_RANGE := 32
 ## Pausa al girar (anim6 de Badnik_Crabmeat en animations.json: 4 frames a
 ## speed 4, repeat 1 -> 4 * 100 / 4 = 100 ticks) y disparo dentro de la pausa
 ## si el jugador está a menos de 220 px en x (#1308-1311: G = 70, baja 1 por
