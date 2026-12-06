@@ -936,26 +936,33 @@ func test_asteron_persecucion_y_explosion() -> Variant:
 
 ## Fidelidad proyectiles: Shooterbullet (#1716) se destruye al tocar incluso
 ## con jugador invencible; bala de Buzzbomber (#1286) no se destruye al herir.
+## Las balas salen de un ShooterBot y un Buzzbomber reales sin tocar flags.
 func test_proyectiles_fidelidad_shooter_y_buzzbomber() -> Variant:
-	var lv1 := _lv([])
-	var p1 := _standing(lv1, 600)
+	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
+	var lv1 := _lv([sb])
+	var p1 := _standing(lv1, 559)
 	p1.invincible = true
-	var sb_shot := BadnikProjectile.create("shooter_bullet",
-		600, 780, 0, 0, 0, C.SHOOTER_SHOT_HALF, C.SHOOTER_SHOT_HALF)
-	sb_shot.destroy_on_invincible = true
-	lv1.add_projectile(sb_shot)
-	lv1.tick()
+	_ticks(lv1, 129)
+	if lv1.projectiles.is_empty():
+		lv1.free()
+		return "shooter no disparó"
+	var sb_shot: BadnikProjectile = lv1.projectiles[0]
+	_ticks(lv1, 40)
 	var shooter_inv := [p1.hurt, sb_shot.active]
 	lv1.free()
 
-	var lv2 := _lv([])
-	var p2 := _standing(lv2, 600)
+	var bb := Buzzbomber.create(4, "Badnik_Buzzbomber", 600, 700)
+	bb.dir = 1
+	bb.facing_left = false
+	var lv2 := _lv([bb])
+	var p2 := _standing(lv2, 685)
 	p2.rings = 5
-	var bb_shot := BadnikProjectile.create("buzzbomber_shot",
-		600, 780, 0, 0, 0, C.BUZZ_SHOT_HALF, C.BUZZ_SHOT_HALF)
-	bb_shot.destroy_on_hit = false
-	lv2.add_projectile(bb_shot)
-	lv2.tick()
+	_ticks(lv2, 58)
+	if lv2.projectiles.is_empty():
+		lv2.free()
+		return "buzzbomber no disparó"
+	var bb_shot: BadnikProjectile = lv2.projectiles[0]
+	_ticks(lv2, 30)
 	var buzz_hit := [p2.hurt, bb_shot.active]
 	lv2.free()
 
