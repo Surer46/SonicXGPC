@@ -15,9 +15,11 @@ extends Badnik
 ##   - #2170: solo daña con el jugador en el suelo (L == 1), sin atacar (Z == 0)
 ##     y sin invencibilidad (C == 0). En el aire sin atacar no daña.
 ##   - #2171: invencible lo destruye en cualquier estado (+100, G = min(-5, -G)).
-##   - #2172-2174: solo muere al rodar/saltar cuando está parado (anim1). Parado
-##     hace de bumper (G = -4 si G >= 0); si además rueda en el suelo invierte
-##     la velocidad horizontal (B = -B). En movimiento, rodar no hace nada.
+##   - #2172-2173: parado (anim1), sin destruir al Motobug: con Z == 1 y L == 1
+##     invierte la velocidad horizontal (B = -B, #2172); con G >= 0 hace de
+##     bumper (G = -4, #2173).
+##   - #2174 (!animation(1) negada): en movimiento y atacando (Z == 1, R == 0)
+##     lo destruye (+100, G = min(-5, -G)).
 
 var center_x := 0
 var phase := 0
@@ -51,15 +53,15 @@ func touch(p: Player, level: Node) -> bool:
 		PlayerHealth.touch_chk_hurt(p, x, level as Level)
 		return false
 	if not stopped():
+		if attacking:
+			kill_by(p, level)
+			return true
 		return false
 	if attacking and p.grounded:
 		p.xsp = -p.xsp
 		p.gsp = -p.gsp
 	if p.ysp >= 0:
 		p.ysp = C.MOTOBUG_BUMPER_Y
-	if attacking:
-		kill_by(p, level)
-		return true
 	return false
 
 
