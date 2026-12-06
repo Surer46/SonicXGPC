@@ -318,3 +318,20 @@ Pregunta de diseño para Zuy (hallazgo 6 de AUD-A11, multijugador regla 6c):
 | Tema | Pregunta | Decide |
 |---|---|---|
 | Reinicio de plataformas en respawn (`Level._respawn`) | Con varios jugadores, ¿las plataformas se reinician al reaparecer cualquier jugador o solo cuando no queda ninguno vivo? | - [ ] Zuy |
+
+## Arietes con pinchos y Knux Rocks: defectos y decisiones del bloque A15 (2026-12-06)
+
+Eventos revisados: frame 9 (`Final Fall Act 1`, G4 `#69–#72` y G222 `#2160–#2166`) y frame 10 (`Final Fall Act 2`, G224 `#2198–#2201` y G218 `#2087–#2093`). Ambos actos son idénticos en condiciones, acciones, constantes y las 10 coordenadas relativas de `Knux Rocks 2`; no se encontraron eventos de G222 fuera de grupo ni valores incoherentes entre los frames 9 y 10.
+
+| Dónde | Defecto u observación en el `.mfa` | Corrección o estado en el port | Decide |
+|---|---|---|---|
+| Final Fall 1, `Active 67` (id 6, `(3849, -278)`) y `Active 69` (id 7, `(4087, -195)`) | Instancias de plantilla colocadas por encima del mapa (`y < 0`). | `ObjectLoader` las descarta por estar fuera de `[0, ancho) × [0, alto)` (quedan 4 + 3 = 7 arietes activos en el Acto 1). | - [x] Orquestador (regla de paletas de B6) |
+| Final Fall 2, `Active 67` (id 9, `(4332, 0)`) y `Active 69` (id 17, `(4548, 128)`) | Instancias en el borde superior del mapa (`y = 0` y `y = 128`), en posición análoga a las copias de plantilla descartadas del Acto 1; al caer en `y >= 0`, `ObjectLoader` las instancia (7 + 9 = 16). | Se instancian por estar dentro del mapa; pendiente revisar visualmente si son restos de plantilla que conviene retirar. | - [ ] Zuy |
+| `Knux Rocks` (#2160 / #2087) y ausencia de `character_id` en `Player` | En el `.mfa`, `Player_MovementValues A == 2` pone `Flag 0 ON` en `Knux Rocks` de forma global para desactivar su solidez (`qualifiers [14, 33]`). Además, `Player` aún no declara un campo de personaje (`character_id`). | En el port, la comprobación se hace por jugador (regla 6c): `SolidObject` para `A != 2` y rotura por sensores para `A == 2`. `KnuxRock.is_knuckles(p)` lee `p.get("character_id")` si existe y, mientras tanto, `p.get_meta("character_id", 0)` (`2` = Knuckles). Cuando se porte la selección de personajes en `player.gd`, bastará con exponer `var character_id := 0`. | - [x] Orquestador (puente temporal sin tocar `player.gd`) |
+| `Knux Rocks 2` (#2164 / #2091), velocidad `Random(20)` | La conversión exacta de `speed n` del movimiento integrado de Fusion sigue marcada como estimada desde A9. | Se usa `KNUX_ROCK_CHUNK_SPEED_UNIT = 0x20` (`n / 8` px/frame, mismo criterio estimado que A9). | - [ ] Zuy (pendiente de confirmación general de `speed n`) |
+
+Preguntas de diseño para Zuy (multijugador, regla 6c):
+
+| Tema | Pregunta | Decide |
+|---|---|---|
+| Reinicio de `Knux Rocks` en respawn (`Level._respawn`) | Al reaparecer un jugador tras morir, ¿las `Knux Rocks` ya rotas deben restaurarse (como ocurre hoy en `_respawn`, igual que las plataformas de A11) o permanecer rotas hasta reiniciar el acto? | - [ ] Zuy |
