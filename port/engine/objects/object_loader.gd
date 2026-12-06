@@ -16,6 +16,9 @@ extends RefCounted
 ##   pushspring_limit_right, que siguen en la lista inerte.
 ## - A9: los enemigos con params.enemy_type en IMPLEMENTED_BADNIKS van en
 ##   badniks (make_badnik) y los checkpoint (Lamp Post) en lamp_posts.
+## - A11: las plataformas con params.behavior en IMPLEMENTED_PLATFORMS van en
+##   platforms (PlatformFall, MovingBlock y CrumblingBlock); los triggers
+##   platform_fall_stop no tienen eventos en el .mfa y siguen inertes.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -43,6 +46,8 @@ const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 ## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
 ## plantilla test_template siguen inertes).
 const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron"]
+## A11: params.behavior de las plataformas de la ruta de Sonic portadas.
+const IMPLEMENTED_PLATFORMS := ["falling", "moving_block_1", "moving_block_2", "crumbling_block"]
 
 
 class Result:
@@ -59,6 +64,8 @@ class Result:
 	## A9: badniks con enemy_type portado y Lamp Posts.
 	var badniks: Array = []
 	var lamp_posts: Array = []
+	## A11: plataformas portadas (PlatformFall, MovingBlock, CrumblingBlock).
+	var platforms: Array = []
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -119,8 +126,9 @@ static func load_layout(layout_path: String) -> Result:
 		if not images.has(tkey):
 			return _fail(empty, "%s: la imagen %s del objeto %s no está en %s" % [layout_path, tkey, str(e["id"]), mpath])
 		var timg: Dictionary = images[tkey]
-		push_limits[tt] = Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
+		var trect := Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
 			int(timg["width"]), int(timg["height"]))
+		push_limits[tt] = trect
 
 	for e: Dictionary in entries:
 		var id := int(e["id"])
@@ -145,6 +153,8 @@ static func load_layout(layout_path: String) -> Result:
 			instance_it = str(params.get("enemy_type", "")) in IMPLEMENTED_BADNIKS
 		elif kind == "checkpoint":
 			instance_it = true
+		elif kind == "platform":
+			instance_it = str(params.get("behavior", "")) in IMPLEMENTED_PLATFORMS
 		if not instance_it:
 			res.inert.append({"id": id, "object": oname, "kind": kind, "x": x, "y": y})
 			continue
@@ -176,6 +186,8 @@ static func load_layout(layout_path: String) -> Result:
 				res.badniks.append(make_badnik(str(params["enemy_type"]), id, oname, cx, cy))
 			"checkpoint":
 				res.lamp_posts.append(LampPost.create(id, oname, cx, cy))
+			"platform":
+				res.platforms.append(_make_platform(str(params["behavior"]), id, oname, cx, cy))
 			"layer_switcher":
 				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
 					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
@@ -203,6 +215,19 @@ static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> 
 			return Butterfly.create(id, oname, cx, cy)
 		"asteron":
 			return Asteron.create(id, oname, cx, cy)
+	return null
+
+
+static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int) -> LevelObject:
+	match beh:
+		"falling":
+			return PlatformFall.create(id, oname, cx, cy)
+		"moving_block_1":
+			return MovingBlock.create(id, oname, cx, cy, 1)
+		"moving_block_2":
+			return MovingBlock.create(id, oname, cx, cy, -1)
+		"crumbling_block":
+			return CrumblingBlock.create(id, oname, cx, cy)
 	return null
 
 

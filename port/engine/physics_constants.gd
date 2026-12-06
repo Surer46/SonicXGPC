@@ -741,3 +741,79 @@ const LAMP_POST_STAR_RISE := 77
 ## #1864 mata al jugador (Player_MovementValues.R = 2, #841) al llegar a 9:59
 ## (9 * 3600 + 59 * 60 = 35940 ticks).
 const TIME_OVER_TICKS := 35940
+
+# --- Plataformas (A11) --------------------------------------------------------
+
+## Margen horizontal (+$B) y ajuste de altura (+1) de SolidObject (mismo patrón
+## que Obj36/Spikes en Sonic 2 para aterrizar y mantener al jugador sin salto
+## de 1 px).
+const PLATFORM_SOLID_EXTRA_W := 0x0B
+const PLATFORM_SOLID_EXTRA_D3 := 1
+
+## PlatformFall (Final Fall 1, Grupo 207 #1897-#1904). Imagen 8239: 75 x 13.
+const PLATFORM_FALL_WIDTH_PIXELS := 37
+const PLATFORM_FALL_Y_RADIUS := 6
+## Desplazamiento de velocidad 16.16 (1/65536 px/tick) a subpíxeles 1/256 (8 bits).
+const PLATFORM_FALL_SPEED_TO_SUB_SHIFT := 8
+## #1900: AltVal A sube 0,02 px/frame mientras el jugador está encima hasta
+## tope 1,5 px/frame. En 16.16 (1/65536 px/tick): 0,02 * 65536 = 1310,72 -> 1311.
+const PLATFORM_FALL_ACCEL := 1311
+## #1901: AltVal A baja 0,01 px/frame cuando el jugador está en el aire sin
+## pisarla. En 16.16: 0,01 * 65536 = 655,36 -> 655 (tope a 0 en 151 ticks, +-1 vs Fusion 150).
+const PLATFORM_FALL_DECEL := 655
+## #1900: tope de velocidad 1,5 px/frame = 98304 (1,5 * 65536) en 16.16.
+const PLATFORM_FALL_MAX_SPEED := 98304
+## #1899, #1902, #1903: tope sobre el horizonte del agua (Y('General_Water_Horizon') - 10).
+const PLATFORM_FALL_WATER_OFFSET := 10
+## Desfase hotspot -> centro en Y para imagen 8239 (75x13, hotspot (-9, -6)):
+## center_y = hotspot_y - (-6) + (13 + 1) / 2 = hotspot_y + 13 (#1902/#1903).
+const PLATFORM_FALL_HOTSPOT_TO_CENTER_Y := 13
+
+## MovingBlock1 y MovingBlock 2 (Final Fall 1, Grupo 186 #1727-#1735).
+## Imágenes 842 y 847: 64 x 64.
+const MOVING_BLOCK_WIDTH_PIXELS := 32
+const MOVING_BLOCK_Y_RADIUS := 32
+## #1728, #1729: B sube de 0 a 60 (59 ticks de pausa; en el tick 60 B == 60 y
+## empieza a girar C += 1 mod 360).
+const MOVING_BLOCK_PAUSE_TICKS := 60
+## #1730: tras 180 grados (D >= 180) reinicia B = 0 y D = 0 para otra pausa.
+const MOVING_BLOCK_HALF_CYCLE := 180
+## #1731: y = A +/- Cos(C) * 27 (truncado hacia cero como en Fusion). Tabla
+## entera fija de 360 entradas para determinismo sin punto flotante.
+const MOVING_BLOCK_COS_27 := [
+	27, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26,
+	26, 25, 25, 25, 25, 25, 25, 25, 24, 24, 24, 24, 24, 23, 23,
+	23, 23, 22, 22, 22, 22, 21, 21, 21, 20, 20, 20, 20, 19, 19,
+	19, 18, 18, 18, 17, 17, 16, 16, 16, 15, 15, 15, 14, 14, 13,
+	13, 13, 12, 12, 11, 11, 10, 10, 10, 9, 9, 8, 8, 7, 7,
+	6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0,
+	0, 0, 0, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5, -6, -6,
+	-6, -7, -7, -8, -8, -9, -9, -10, -10, -10, -11, -11, -12, -12, -13,
+	-13, -13, -14, -14, -15, -15, -15, -16, -16, -16, -17, -17, -18, -18, -18,
+	-19, -19, -19, -20, -20, -20, -20, -21, -21, -21, -22, -22, -22, -22, -23,
+	-23, -23, -23, -24, -24, -24, -24, -24, -25, -25, -25, -25, -25, -25, -25,
+	-26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26,
+	-27, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26, -26,
+	-26, -25, -25, -25, -25, -25, -25, -25, -24, -24, -24, -24, -24, -23, -23,
+	-23, -23, -22, -22, -22, -22, -21, -21, -21, -20, -20, -20, -20, -19, -19,
+	-19, -18, -18, -18, -17, -17, -16, -16, -16, -15, -15, -15, -14, -14, -13,
+	-13, -13, -12, -12, -11, -11, -10, -10, -10, -9, -9, -8, -8, -7, -7,
+	-6, -6, -6, -5, -5, -4, -4, -3, -3, -2, -2, -1, -1, 0, 0,
+	0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+	6, 7, 7, 8, 8, 9, 9, 10, 10, 10, 11, 11, 12, 12, 13,
+	13, 13, 14, 14, 15, 15, 15, 16, 16, 16, 17, 17, 18, 18, 18,
+	19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 22, 22, 22, 22, 23,
+	23, 23, 23, 24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 25, 25,
+	26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26,
+]
+
+## Active 74 / CrumblingBlock (Final Fall 1, Grupo 221 #2152-#2157).
+## Imagen 911: 61 x 65.
+const CRUMBLING_BLOCK_WIDTH_PIXELS := 30
+const CRUMBLING_BLOCK_Y_RADIUS := 32
+## #2154, #2155: AltVal A sube 1 por tick al pisarlo; con A > 60 pierde solidez
+## (Flag 0 ON) y cae (A - 60) / 4 px por tick.
+const CRUMBLING_BLOCK_DELAY := 60
+const CRUMBLING_BLOCK_FALL_DIV := 4
+## #2156: se destruye si Y > borde inferior visible + 150.
+const CRUMBLING_BLOCK_DESTROY_MARGIN := 150
