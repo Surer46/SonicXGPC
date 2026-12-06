@@ -55,9 +55,9 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> LampPost:
 	return lp
 
 
-## Pie del poste (Y del hotspot en Fusion).
+## Pie del poste (Y del hotspot en Fusion: cy = y_layout - 31 -> pie = cy + 31).
 func foot_y() -> int:
-	return y + C.LAMP_POST_HALF_HEIGHT
+	return y + C.LAMP_POST_HALF_HEIGHT - 1
 
 
 func is_lit(p: Player) -> bool:
@@ -86,9 +86,13 @@ func activate(p: Player, level: Node) -> void:
 	cp.lamp_id = id
 	cp.x = x
 	cp.y = foot_y() - C.LAMP_POST_RESPAWN_RISE
+	# Se guarda sin usar en _respawn: restauración de reloj pendiente de decisión de Zuy.
 	cp.time = level.tick_count
 	cp.rings = p.rings
 	level.checkpoints[p.get_instance_id()] = cp
 	activated.emit(self, p)
-	if p.rings >= C.LAMP_POST_STAR_RINGS:
+	# #13: GUI_Rings >= 25 y Timer > 3000 ms (180 ticks a 60 Hz). Faltan
+	# condiciones aún no existentes en el motor: GlobalVal(7:H) > 0 (esmeraldas),
+	# NewVolumeController.W == 0 (sin estrella activa) y frame 13 de anim12.
+	if p.rings >= C.LAMP_POST_STAR_RINGS and level.tick_count > C.LAMP_POST_STAR_MIN_TICKS:
 		bonus_star.emit(self, p, Vector2i(x, foot_y() - C.LAMP_POST_STAR_RISE))

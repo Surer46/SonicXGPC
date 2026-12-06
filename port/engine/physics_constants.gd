@@ -709,10 +709,13 @@ const ASTERON_SHOT_HALF := 3
 const LAMP_POST_TOUCH_X := 8
 const LAMP_POST_TOUCH_TOP := 0x40
 const LAMP_POST_TOUCH_BOTTOM := 0x28
-## Media altura de la imagen: el pie del poste es y_centro + 32.
+## Media altura de la imagen (30 x 64, hotspot [15, 63]): el pie del poste es
+## y_centro + LAMP_POST_HALF_HEIGHT - 1 (coincide con Y('Lamp Post') en Fusion).
 const LAMP_POST_HALF_HEIGHT := 32
 ## #1926: reaparición en Y('Lamp Post') - 16 (Y = pie del poste).
 const LAMP_POST_RESPAWN_RISE := 16
-## #13: con 25 anillos o más aparece la estrella del bonus en (x, pie - 77).
+## #13: con 25 anillos o más y Timer > 3000 ms (180 ticks a 60 Hz) aparece la
+## estrella del bonus en (x, pie - 77).
 const LAMP_POST_STAR_RINGS := 25
+const LAMP_POST_STAR_MIN_TICKS := 180
 const LAMP_POST_STAR_RISE := 77
