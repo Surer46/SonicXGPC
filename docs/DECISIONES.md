@@ -359,6 +359,46 @@ Revisadas en frame 9 (`Final Fall Act 1`): peel-out (G3 `#37–#44`), salto de p
 | Portar peel-out, salto de pared y chaos dash | Se portan las tres como en el original (bloque A17), con los valores de Fusion llevados a la escala de Sonic 2 (1 px/frame de Fusion = 256 subpíxeles). | - [x] Zuy |
 | Velocidad del chaos dash | En el original (`B × 1.2` al pasar 100 ticks con `|B| >= 5`) el impulso es muy bajo. Se adapta a las físicas nuevas: valor propio en `physics_constants.gd`, provisional hasta que Zuy lo vea en video. Hay partes del nivel pensadas para movimientos que con las físicas originales no salían al 100%. | - [x] Zuy (adaptar); - [ ] Zuy (valor final) |
 
+### Bloque A17: hallazgos, defectos y valores provisionales (2026-12-06)
+
+Eventos copiados a `docs/eventos/final-fall-a17.txt` (tabla de códigos y variables al inicio del archivo).
+
+Defectos del original (regla 11b) y su corrección en el port:
+
+| Acto, evento u objeto | Defecto | Corrección propuesta | Decide |
+|---|---|---|---|
+| `Active 27` (frame 9 `#595/#596`, `#2367/#2368`; frame 10 `#521/#522` y su `G250` equivalente) | No es un defecto (corrige el diagnóstico de A17, leído de un volcado sin negaciones). `#595/#596` piden **no** solapar `Active 27`, que es el marco del borde de pantalla (hueco, borde rojo; 330 o 439 px de ancho según el aspecto), no una zona de pared. | Sonic se pega a cualquier pared que toque el sensor, salvo si el sensor toca el borde izquierdo o derecho de los límites de cámara (`Level.touches_camera_edge()`). `ObjectLoader` sigue descartando `Active 27` como `unused_template`. | - [ ] Orquestador (ver tabla siguiente) |
+| Peel-out, `G3 #39/#40` (frame 10 `#41/#42`) | Soltar arriba con `CS.G == 80` exacto no cumple `> 80` ni `< 80`: no pasa nada; con `joystick(1)` como estado (no flanco) sale un tick más tarde con `G == 81`. | `> 80` sale, cualquier otro valor (incluido 80) se cancela (`PEELOUT_CHARGE_TICKS`). | - [x] Orquestador (corrección obvia; confirmar) |
+| Peel-out, animación `G3 #42-#44` | Huecos en `CS.G == 40` y `CS.G == 80`: no cambia de animación (se queda la anterior). | Se replica: `1..40` anim 1, `41..80` anim 2, `> 80` anim 29. | - [x] Orquestador |
+| Chaos dash, `G86 #722` | El destello `starl 4` usa `Timer every(30)`: son **30 ms** (el delay de Fusion es en milisegundos, ver `entregas/auditoria-A9b.md`), no 30 ticks como decía el encargo de A17. | Cada 2 ticks a 60 Hz (`CHAOS_DASH_STAR_INTERVAL_TICKS`). Si Zuy lo quiere más espaciado, cambiar esa constante. | - [ ] Zuy (ver tabla de provisionales) |
+
+Salto de pared tras la auditoría AUD-A17 (bloque A17b):
+
+| Tema | Decisión propuesta | Decide |
+|---|---|---|
+| (a) Paredes del salto de pared | En todas las paredes salvo en el borde de cámara, como el original. | - [ ] Orquestador |
+| (b) Pegarse también en pendientes | El original no filtra el ángulo y el port tampoco: hoy en una pendiente de 45° sí se pega. | - [ ] Zuy |
+| (c) Deslizamiento de `#712` | Portado: pegado, Sonic resbala 1 px por tick (`WALLJUMP_SLIDE_SPEED`) y aterriza si llega al suelo. | - [ ] Orquestador |
+
+Valores provisionales de A17 (Zuy los fija tras verlos en video):
+
+| Constante | Valor | Origen y motivo | Decide |
+|---|---|---|---|
+| `CHAOS_DASH_SPEED` | `0x0A00` (10 px/frame) | Adaptación de Zuy: mínimo tras el impulso. El original multiplica `B × 1.2` (`CHAOS_DASH_MULT_NUM/DEN` = 6/5), que con `|B| ≈ 5..6` da 6..7 px/frame. | - [ ] Zuy |
+| `CHAOS_DASH_STAR_INTERVAL_TICKS` | `2` | 30 ms de Fusion = 1,8 ticks, redondeado a 2. Genera muchos destellos. | - [ ] Zuy |
+| `WALLJUMP_SENSOR_MARGIN` | `2` px | ESTIMADO: alcance del sensor grande (`SensorLeftBig/RightBig`, `Z == 1`) sobre los sensores E/F; mismo margen que `KNUX_ROCK_SENSOR_MARGIN`. | - [ ] Zuy / orquestador |
+| Semántica de `joystick(16)` con código `-4` | "salto sostenido" (`jump_held`) en el salto de pared; "salto pulsado" (`jump_pressed`) para empezar el peel-out | No decodificado por `tools/fusion`; ver `docs/eventos/final-fall-a17.txt`. Con "sostenido", pegarse y saltar de la pared ocurre a los 3 ticks si el botón sigue pulsado; para quedarse pegado hay que soltarlo (hasta 29 ticks) y volver a pulsar. | - [ ] Zuy |
+| Chaos dash en el aire | Cuenta `xsp` (el `B` del original es la velocidad X en el aire) y también al rodar: el evento no tiene condición de suelo. | Se replica. | - [ ] Zuy |
+
+Preguntas para Zuy:
+
+| Tema | Pregunta | Decide |
+|---|---|---|
+| Paredes del salto de pared | **¿En qué paredes se permite el salto de pared?** Datos (corregidos en A17b): `Active 27` es el marco del borde de pantalla y el original lo pide negado, así que permite todas las paredes salvo ese borde; el port hace hoy eso. Opciones: (a) ninguna, (b) todas las paredes sólidas (como ahora), (c) zonas que Zuy marque a mano (habría que volver a añadirlas). | - [ ] Zuy |
+| Borde del salto de pared (AUD-A17b) | `Level.touches_camera_edge()` compara el sensor con los límites del nivel, pero `_level_bound` deja a Sonic 16 px dentro, así que nunca se cumple: hoy el port permite el salto en **todas** las paredes. En el original, `Active 27` es un marco del tamaño de la **pantalla visible** (320 o 428 px), no del nivel. Opciones: (a) bordes de la vista visible, como el original (con varios jugadores, la vista de cada cámara); (b) bordes del nivel con el margen de `_level_bound`; (c) quitar la excepción. | - [ ] Zuy |
+| Super Sonic | El original tiene variantes de peel-out y chaos dash para `A == 1` (Super Sonic, `PlayerSkin_Sonic 2`, efecto `Super Sonic 2`). El port aún no tiene Super; no se portaron. | - [ ] Orquestador (con el bloque de Super) |
+| Tails y Knuckles | Las tres habilidades son solo de Sonic (`GlobalVal B == 0`). El jugador del port todavía no tiene personaje; no se filtra por personaje. | - [ ] Orquestador |
+
 ## Disparadores de Final Fall: defectos y decisiones del bloque A16 (2026-12-06)
 
 Eventos volcados en `docs/eventos/final-fall-a16.txt` (frames 9 y 10). Implementación en `port/engine/level/level_triggers.gd`.

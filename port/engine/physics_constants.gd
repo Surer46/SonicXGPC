@@ -919,6 +919,63 @@ const KNUX_ROCK_CHUNK_ANGLE_RAND := 360
 const KNUX_ROCK_CHUNK_ANGLE_MOD := 360
 const KNUX_ROCK_CHUNK_DESTROY_MARGIN := 50
 
+# --- Habilidades propias de Sonic del fangame (A17) ----------------------------
+# Fuente: docs/eventos/final-fall-a17.txt (frame 9; el frame 10 es igual salvo
+# los números de grupo y de evento). 1 px/frame de Fusion = 256 subpíxeles.
+
+## Peel-out, G3 #39/#40: se sale si el contador CS.G (que suma 1 por tick de
+## carga, antes de comparar) es > 80; si no, se cancela. Con G == 80 exacto el
+## original no hace nada (hueco): aquí 80 cancela (docs/DECISIONES.md).
+const PEELOUT_CHARGE_TICKS := 80
+## G3 #39: B = Q * 12 px/frame al soltar arriba.
+const PEELOUT_SPEED := 0x0C00
+## G3 #37 (suena al empezar), #45 (dash + Peel Out Boom al pasar de 80).
+const PEELOUT_CHARGE_SOUND := "peelout_charge"
+const PEELOUT_DASH_SOUND := "dash"
+const PEELOUT_BOOM_EFFECT := "Peel Out Boom"
+## G3 #47/#48: polvo "Effects_Dust01" en (0, 16) cada tick con CS.G > 40.
+const PEELOUT_DUST_EFFECT := "Effects_Dust01"
+const PEELOUT_DUST_MIN_TICKS := 40
+const PEELOUT_DUST_OFFSET_Y := 16
+
+## Salto de pared, G75 #595/#596: contador "walljump" = 30 al pegarse.
+const WALLJUMP_STICK_TICKS := 30
+## G85 #710/#711: se salta con el contador en 1..28 (walljump > 0 y < 29).
+const WALLJUMP_LEAP_MAX_COUNTER := 28
+## G85 #710/#711: B = ±3 (alejándose de la pared) y G = -5 px/frame.
+const WALLJUMP_LEAP_XSP := 0x0300
+const WALLJUMP_LEAP_YSP := -0x0500
+## G85 #712 (code 33 resta -1 a la posición Y): pegado, resbala 1 px por tick.
+const WALLJUMP_SLIDE_SPEED := 0x0100
+## ESTIMADO: alcance extra del sensor de pared grande (SensorLeftBig/RightBig,
+## Z == 1) sobre el sensor normal; mismo margen que KNUX_ROCK_SENSOR_MARGIN.
+const WALLJUMP_SENSOR_MARGIN := 2
+## Sonidos: G85 #710 (Sound_Jump al saltar); al pegarse, G85 #706 (frame 10:
+## G82 #632).
+const WALLJUMP_STICK_SOUND := "walljump"
+const WALLJUMP_LEAP_SOUND := "Sound_Jump"
+
+## Chaos dash, G86 #717-#722: cuenta mientras |B| >= 5 px/frame (B = gsp en el
+## suelo, xsp en el aire), vuelve a 0 por debajo; al pasar de 100, una vez por
+## racha, suena "dash", sale "Peel Out Boom" y B *= 1.2.
+const CHAOS_DASH_MIN_SPEED := 0x0500
+const CHAOS_DASH_TICKS := 100
+## B * 1.2 del original = 6 / 5.
+const CHAOS_DASH_MULT_NUM := 6
+const CHAOS_DASH_MULT_DEN := 5
+## PROVISIONAL (adaptación de Zuy, docs/DECISIONES.md): velocidad mínima tras el
+## impulso; el x1.2 del original es muy bajo con las físicas nuevas.
+const CHAOS_DASH_SPEED := 0x0A00
+## G86 #722: destello "starl 4" cada Timer every(30). El delay de Fusion es en
+## MILISEGUNDOS (entregas/auditoria-A9b.md): 30 ms = 1.8 ticks -> cada 2 ticks a
+## 60 Hz. El (-21, -33) de #722 es solo el punto de creación: #723 lo mueve en el
+## mismo tick a la posición del jugador + Random(SPREAD) + OFFSET en cada eje
+## (de -16 a +15 px). El reparto aleatorio lo hará el sistema de efectos.
+const CHAOS_DASH_STAR_EFFECT := "starl 4"
+const CHAOS_DASH_STAR_INTERVAL_TICKS := 2
+const CHAOS_DASH_STAR_SPREAD := 32
+const CHAOS_DASH_STAR_OFFSET := -16
+
 # --- A16 disparadores (Final Fall, frames 9 y 10) -----------------------------
 
 ## Índices de frame en el .mfa para los disparadores que cambian según el acto.

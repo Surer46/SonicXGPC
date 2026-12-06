@@ -40,6 +40,18 @@ const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ys
 const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
 const ANIM_BALANCE_LEFT := 22   # fila 22: Y==0 & T==-1 (Player.balance -1; solo dir 16)
 
+const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F10 #841)
+
+# --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = Player.peelout_counter) ---
+## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
+## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
+## y G == 80 (no cambia de animación): ahí se queda la anterior.
+const PEELOUT_ANIM_WALK_MAX := 40
+const PEELOUT_ANIM_RUN_MAX := 80
+const PEELOUT_WALK_SPEED_DIV := 4
+const PEELOUT_WALK_SPEED_BASE := 20
+const PEELOUT_RUN_SPEED := 70
+
 const SONIC_OBJECT_HANDLE := 372
 
 ## Direcciones de Fusion (B7, sección 2): 0 = derecha, 16 = izquierda.
@@ -234,6 +246,10 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_DEATH
 	if p.hurt:
 		return ANIM_HURT
+	if p.wall_stuck:
+		return ANIM_WALL
+	if p.peelout:
+		return _peelout_anim(p.peelout_counter)
 	if not p.grounded:
 		# Resorte (filas 14/20, G = velocidad Y): gana a la bola, como en S2,
 		# donde AniIDSonAni_Spring reemplaza la anim aunque siga rodando.
@@ -276,6 +292,15 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## Animación de la carga del peel-out según CS.G (ver PEELOUT_ANIM_*).
+static func _peelout_anim(counter: int) -> int:
+	if counter <= PEELOUT_ANIM_WALK_MAX:
+		return ANIM_WALK
+	if counter <= PEELOUT_ANIM_RUN_MAX:
+		return ANIM_RUN
+	return ANIM_RUN_FAST
 
 
 ## Obj01_Display: t es invulnerable_time antes de restarle 1 (Player.blink_time).
@@ -323,6 +348,13 @@ static func _anim_by_speed(p: Player) -> int:
 ## Velocidad de la animación este tick: la dinámica del original (a=19) en
 ## caminar, correr, rodar y spindash; la del JSON en las demás.
 static func anim_speed(p: Player, index: int, data_speed: int) -> int:
+	if p.peelout:
+		# Carga (gsp = 0): velocidad por CS.G (#42/#43); la anim 29 no la cambia.
+		if index == ANIM_WALK:
+			return p.peelout_counter / PEELOUT_WALK_SPEED_DIV + PEELOUT_WALK_SPEED_BASE
+		if index == ANIM_RUN:
+			return PEELOUT_RUN_SPEED
+		return data_speed
 	var b := speed_px(p)
 	match index:
 		ANIM_WALK:

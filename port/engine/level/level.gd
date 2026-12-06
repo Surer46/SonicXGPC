@@ -233,6 +233,7 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 	p.water_level = water_level
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	p.driven_by_level = true
+	p.wall_edge_query = touches_camera_edge
 	p.use_map_switchers = not has_layout
 	_apply_bounds(p)
 	p.set_pixel_position(x, y)
@@ -242,6 +243,16 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 		camera.set_target(p)
 		camera.reset_to_target()
 	return p
+
+
+## ¿El rectángulo (píxeles) toca el borde izquierdo o derecho de los límites de
+## cámara? Allí no se permite pegarse a la pared (#595/#596, "Active 27"). Es la
+## consulta que usa el jugador (Player.wall_edge_query).
+func touches_camera_edge(rect: Rect2i) -> bool:
+	if camera == null:
+		return false
+	var right_edge := camera.max_x + camera.screen_size().x
+	return rect.position.x <= camera.min_x or rect.end.x >= right_edge
 
 
 ## Cambia el agua del nivel (null = sin agua) y la de todos sus jugadores.
@@ -261,6 +272,7 @@ func remove_player(p: Player) -> void:
 	triggers.on_player_removed(p)
 	players.erase(p)
 	p.driven_by_level = false
+	p.wall_edge_query = Callable()
 
 
 ## Un tick fijo del nivel (ver orden en la cabecera).
@@ -457,6 +469,7 @@ func _clear_objects() -> void:
 	for p in players:
 		p.act_time = 0
 		p.time_over = false
+		p.reset_abilities()
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []
