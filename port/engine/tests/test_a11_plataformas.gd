@@ -537,3 +537,42 @@ func test_crumbling_block_destruccion_fuera_de_camara() -> Variant:
 	if still_active or final_y <= bottom:
 		return "destrucción #2156 sin suelo: active=%s y=%d bottom=%d" % [str(still_active), final_y, bottom]
 	return true
+
+
+## m) Al reaparecer P1 (Level._respawn), un segundo jugador P2 que empujaba
+## el costado de una plataforma desde el suelo mantiene grounded == true y
+## limpia pushing == false (separación standing/pushing en level.gd:394-399).
+func test_respawn_empujando_plataforma_mantiene_grounded() -> Variant:
+	var lp := LampPost.create(46, "Lamp Post", 300, 769)
+	var cb := CrumblingBlock.create(47, "Active 74", 400, 760)
+	var lv := _lv([cb], [lp])
+	var p1 := _player_on(lv, 300, 780)
+	var inp2 := ReplayInput.new().add(InputState.make(false, true), 300)
+	var p2 := lv.add_player(inp2, 355, 781)
+	p2.grounded = true
+	var p2_was_pushing := false
+	for i in 30:
+		lv.tick()
+		if cb.is_pushing(p2) and p2.pushing and p2.grounded:
+			p2_was_pushing = true
+			break
+	if not p2_was_pushing:
+		var st := [cb.is_pushing(p2), p2.pushing, p2.grounded]
+		lv.free()
+		return "P2 no llegó a empujar la plataforma antes de morir P1: %s" % str(st)
+	PlayerHealth.kill(p1)
+	var respawned := false
+	var p2_grounded := false
+	var p2_pushing := true
+	for i in 240:
+		lv.tick()
+		if not p1.dead and not p1.gone:
+			respawned = true
+			p2_grounded = p2.grounded
+			p2_pushing = p2.pushing
+			break
+	lv.free()
+	if not respawned or not p2_grounded or p2_pushing:
+		return "respawn empujando plataforma: respawned=%s grounded=%s pushing=%s" % [
+			str(respawned), str(p2_grounded), str(p2_pushing)]
+	return true
