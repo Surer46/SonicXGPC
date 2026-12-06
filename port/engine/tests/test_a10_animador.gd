@@ -32,6 +32,24 @@ func test_cargador_objeto_372() -> Variant:
 	return true
 
 
+# Escena: player.tscn trae el animador con target = el Player padre; sin
+# árbol (headless, sin _ready) también dibuja.
+func test_escena_trae_animador() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	var a := p.get_node_or_null("Animator") as PlayerAnimator
+	if a == null:
+		p.free()
+		return "player.tscn sin nodo Animator"
+	var r := [a.target == p]
+	a.tick()
+	r.append_array([a.anim, a.visible, a.position, a.sprite.texture != null, a.sprite.offset])
+	p.free()
+	# 10326.png: hotspot (30, 30).
+	if r != [true, 0, true, Vector2.ZERO, true, Vector2(-30, -30)]:
+		return "resultado: %s" % str(r)
+	return true
+
+
 # b) anim_for.
 func test_anim_for_estados() -> Variant:
 	var map := H.flat_floor_map()
@@ -243,10 +261,12 @@ func test_rotacion_por_sectores() -> Variant:
 func _trace(with_animator: bool) -> Array:
 	var script: ReplayInput = REPLAY_TEST.new()._script()
 	var p := H.make_player(H.flat_floor_map(), script)
-	var a: PlayerAnimator = null
-	if with_animator:
-		a = PlayerAnimator.new()
-		a.target = p
+	# El animador viene en player.tscn; «sin él» = quitarlo de la instancia.
+	var a: PlayerAnimator = p.get_node("Animator")
+	if not with_animator:
+		p.remove_child(a)
+		a.free()
+		a = null
 	var out := PackedInt64Array()
 	var anims := {}
 	for i in 200:
@@ -255,8 +275,6 @@ func _trace(with_animator: bool) -> Array:
 			a.tick()
 			anims[a.anim] = true
 		out.append_array([p.x_sub, p.y_sub, p.gsp, p.xsp, p.ysp, int(p.facing_left), int(p.grounded), int(p.rolling)])
-	if a != null:
-		a.free()
 	p.free()
 	return [out, anims]
 
@@ -281,12 +299,11 @@ func test_dos_jugadores() -> Variant:
 	var pa := H.make_player(map, H.hold(true, false, 10))
 	var pb := H.make_player(map, H.hold(false, true, 10))
 	pb.set_pixel_position(300, 140)
-	var aa := PlayerAnimator.new()
-	var ab := PlayerAnimator.new()
-	aa.target = pa
-	ab.target = pb
-	for n in [pa, pb, aa, ab]:
-		root.add_child(n)
+	# Cada jugador trae su animador de player.tscn.
+	var aa: PlayerAnimator = pa.get_node("Animator")
+	var ab: PlayerAnimator = pb.get_node("Animator")
+	root.add_child(pa)
+	root.add_child(pb)
 	for i in 10:
 		pa.step()
 		pb.step()
@@ -297,12 +314,17 @@ func test_dos_jugadores() -> Variant:
 		ab.global_position == Vector2(pb.pixel_x(), pb.pixel_y()),
 		aa.drawn_direction(), ab.drawn_direction(), aa.anim, ab.anim,
 	]
-	# Cambiar de target en tiempo de ejecución.
-	aa.target = pb
-	aa.tick()
-	r.append(aa.global_position == Vector2(pb.pixel_x(), pb.pixel_y()))
-	for n in [pa, pb, aa, ab]:
+	# Un animador suelto (no hijo) que cambia de target en tiempo de ejecución.
+	var free_a := PlayerAnimator.new()
+	root.add_child(free_a)
+	free_a.target = pa
+	free_a.tick()
+	r.append(free_a.global_position == Vector2(pa.pixel_x(), pa.pixel_y()))
+	free_a.target = pb
+	free_a.tick()
+	r.append(free_a.global_position == Vector2(pb.pixel_x(), pb.pixel_y()))
+	for n in [pa, pb, free_a]:
 		n.free()
-	if r != [true, true, 0, 16, 1, 1, true]:
+	if r != [true, true, 0, 16, 1, 1, true, true]:
 		return "resultado: %s" % str(r)
 	return true
