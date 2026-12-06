@@ -195,6 +195,9 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	lamp_posts = p_lamp_posts
 	projectiles = []
 	checkpoints = {}
+	pending_scores = []
+	if _rng != null:
+		_rng.seed = rng_seed
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
@@ -374,6 +377,7 @@ func _clear_objects() -> void:
 	lamp_posts = []
 	checkpoints = {}
 	pending_scores = []
+	tick_count = 0
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []

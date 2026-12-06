@@ -631,6 +631,45 @@ func test_frog_random_determinista_por_semilla() -> Variant:
 	return true
 
 
+## Recargar el mismo Level con load_map() o set_objects() reinicia el PRNG,
+## pending_scores y (en load_map) tick_count.
+func test_level_reinicia_prng_al_recargar() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.rng_seed = 42
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m)
+	var s1: Array[int] = []
+	for i in 6:
+		s1.append(lv.next_random(40))
+	var p := _standing(lv, 200)
+	lv.add_pending_score(p, 100, 32)
+	_ticks(lv, 5)
+	lv.load_map(m)
+	var after_load := [lv.tick_count, lv.pending_scores.size()]
+	var s2: Array[int] = []
+	for i in 6:
+		s2.append(lv.next_random(40))
+	lv.add_pending_score(p, 100, 32)
+	lv.set_objects([], [], [], [], [], [])
+	var after_set := lv.pending_scores.size()
+	var s3: Array[int] = []
+	for i in 6:
+		s3.append(lv.next_random(40))
+	lv.free()
+	if after_load != [0, 0]:
+		return "tras load_map: %s" % str(after_load)
+	if after_set != 0:
+		return "pending_scores tras set_objects: %d" % after_set
+	if s1 != s2:
+		return "load_map no reinició RNG: %s vs %s" % [str(s1), str(s2)]
+	if s1 != s3:
+		return "set_objects no reinició RNG: %s vs %s" % [str(s1), str(s3)]
+	return true
+
+
 # --- Butterfly ---------------------------------------------------------------
 
 ## En (600, 780) con jugador más cercano en (500, 780) (dx = -100 < 170, dy = 0;
