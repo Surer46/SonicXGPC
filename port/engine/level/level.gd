@@ -83,6 +83,8 @@ var projectiles: Array = []
 var lamp_posts: Array = []
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
+## Disparadores del layout (A16: LevelTriggers).
+var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
@@ -194,7 +196,7 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
 func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = [],
 		p_badniks: Array = [], p_lamp_posts: Array = [], p_platforms: Array = [],
-		p_spiked_rams: Array = [], p_knux_rocks: Array = []) -> void:
+		p_spiked_rams: Array = [], p_knux_rocks: Array = [], p_triggers: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
@@ -205,6 +207,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	platforms = p_platforms
 	spiked_rams = p_spiked_rams
 	knux_rocks = p_knux_rocks
+	triggers.setup(p_triggers, frame_index)
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -300,6 +303,7 @@ func tick() -> void:
 			lp.step(self)
 		_step_pending_scores()
 		_step_lost_rings()
+		triggers.step(self)
 		for p in players:
 			p.sync_position()
 	for p in players:
@@ -398,6 +402,7 @@ func _respawn(p: Player) -> void:
 	p.act_time = 0 if (was_time_over or cp == null) else cp.time
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
+	triggers.on_player_respawn(p)
 	_apply_bounds(p)
 	if camera.target == p:
 		camera.reset_to_target()
@@ -444,6 +449,7 @@ func _clear_objects() -> void:
 	projectiles = []
 	lamp_posts = []
 	platforms = []
+	triggers.clear()
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -476,6 +482,7 @@ func _load_objects(path: String) -> void:
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
 	platforms = res.platforms
+	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 

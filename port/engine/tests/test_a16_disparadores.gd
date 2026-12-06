@@ -241,3 +241,71 @@ func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
 	if rem_ids != [202] or filtered != [[311, 304]]:
 		return "con Knuckles esperado rem=[202] filtered=[[311,304]], obtenido rem=%s filtered=%s" % [str(rem_ids), str(filtered)]
 	return true
+
+
+# --- Paso 4: integración con act1.json, act2.json y Level ---------------------
+
+static func _count_trigger_types(list: Array) -> Dictionary:
+	var d := {}
+	for t: LevelTriggers.Trigger in list:
+		d[t.trigger_type] = int(d.get(t.trigger_type, 0)) + 1
+	return d
+
+
+func test_carga_real_disparadores_act1_y_act2() -> Variant:
+	var res1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	if not res1.ok:
+		return "act1.json no cargó"
+	var want1 := {
+		"fall_intro_lock": 1,
+		"fall_intro_unlock": 1,
+		"bg_outside": 3,
+		"bg_inside": 3,
+		"bg_inside_2": 1,
+		"knuckles_spring_filter": 1,
+	}
+	var got1 := _count_trigger_types(res1.triggers)
+	if got1 != want1 or res1.triggers.size() != 10:
+		return "act1 triggers: %s (esperado %s)" % [str(got1), str(want1)]
+
+	var res2 := ObjectLoader.load_layout("res://assets/final_fall/layout/act2.json")
+	if not res2.ok:
+		return "act2.json no cargó"
+	var want2 := {
+		"bg_outside_2": 1,
+		"bg_inside_2": 1,
+		"bg_outside": 3,
+		"bg_inside": 2,
+		"knuckles_spring_filter": 1,
+	}
+	var got2 := _count_trigger_types(res2.triggers)
+	if got2 != want2 or res2.triggers.size() != 8:
+		return "act2 triggers: %s (esperado %s)" % [str(got2), str(want2)]
+	return true
+
+
+func test_integracion_level_caida_act1_y_respawn() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(
+		"res://assets/final_fall/collision/act1.json",
+		"res://assets/water/water.json",
+		C.FRAME_FINAL_FALL_1,
+		Level.FINAL_FALL_1_START,
+		"res://assets/final_fall/layout/act1.json"
+	)
+	var inp := ReplayInput.new()
+	var p := lv.add_start_player(inp)
+	# Tick 1: Sonic en (381, -915) cae dentro de Active 5 -> queda bloqueado.
+	lv.tick()
+	if not lv.triggers.is_player_intro_locked(p):
+		lv.free()
+		return "no bloqueó al caer en tick 1"
+	# Avanzar hasta el aterrizaje (frame 219): debe desbloquearse y restaurar inp.
+	for _i in range(218):
+		lv.tick()
+	var unlocked := not lv.triggers.is_player_intro_locked(p) and p.input_source == inp
+	lv.free()
+	if not unlocked:
+		return "no desbloqueó al aterrizar en frame 219"
+	return true
