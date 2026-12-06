@@ -294,3 +294,14 @@ Correcciones obvias que decide el orquestador (se quedan como en A9):
 | Final Fall 1, Mantis (#1660–1661) y Butterfly (#1683–1685) | No suman a la cadena de puntos | Suman como los demás | - [x] Orquestador |
 | Final Fall 1 y 2, plantillas fuera del mapa (buzzbomber, crabmeat, asteron, shooter_bot, frog, Lamp Post; ver entrega A9) | Objetos fuera del frame | `ObjectLoader` los descarta | - [x] Orquestador |
 | Mantis (#1629 y #1630) | Eventos duplicados: `C` sube 2 por frame | Se conserva `FROG_ATTACK_STEP = 2` (es el ritmo que se juega) | - [x] Orquestador |
+
+### Decorado de Final Fall (bloque A13, 2026-12-05)
+
+Decorado de acto 1 dibujado por `LevelDecor`. Imágenes faltantes: 0 (el manifiesto cubre todos los ids; no hubo `push_warning`). El JSON no se tocó (regla 11b).
+
+| Dónde | Defecto | Corrección propuesta | Decide |
+|---|---|---|---|
+| Act 1, `Active 75` en (9000, 624) | Duplicado en varias capas del decorado (ya anotado en `notes` del layout); se dibuja una vez por capa | Dejar una sola copia, en la capa que corresponda | - [ ] Orquestador (obvia) |
+| Act 1, objetos de decorado con y < 0 o x < 0 (p. ej. `Backdrop 61` en (4436, -843), capa 1) | Piezas por encima o a la izquierda del mapa; se dibujan, pero solo se ven con la cámara fuera del mapa (la cámara está limitada a [0, ancho] x [0, alto]) | Revisar en la vista si alguna tapa algo; si no, descartarlas al cargar | - [ ] Orquestador (obvia, tras revisión visual de Zuy) |
+| Act 1, `Quick Backdrop` con `fill` distinto de "motif" | `LevelDecor` repite la imagen siempre; si alguno es de color liso se verá distinto del original | Revisar visualmente | - [ ] Zuy |
+| Act 1, parallax (`Extension:KcBoxB`, capa 0) | No dibujado todavía | Bloque aparte (fondo con parallax) | - [ ] Zuy |
