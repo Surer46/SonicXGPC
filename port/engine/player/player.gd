@@ -96,6 +96,11 @@ var spindash_counter := 0
 ## -1 = borde a la izquierda. Lo calcula _update_balance() al final del tick
 ## (Sonic_Balance de S2) sin tocar la física.
 var balance := 0
+## Lanzado por un resorte hacia arriba (SOLO DIBUJO, A12): Obj41_Up pone
+## "move.b #AniIDSonAni_Spring,anim(a1)" (el diagonal también lo marca; ver
+## spring.gd). Lo marca Spring; se borra al tocar el suelo, al recibir daño o
+## al morir.
+var spring_launched := false
 ## Se salió por debajo del nivel (Sonic_LevelBound -> KillCharacter). Sin
 ## muerte todavía: solo se marca.
 var fell_out := false
@@ -258,6 +263,7 @@ func step() -> void:
 	last_input = input
 	if dead or hurt:
 		balance = 0
+		spring_launched = false
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()
@@ -277,6 +283,10 @@ func step() -> void:
 	_record_pos()
 	_water()
 	_air_countdown()
+	# Al aterrizar, S2 cambia la anim (Sonic_ResetOnFloor: Walk): el resorte
+	# deja de dibujarse. Solo dibujo.
+	if grounded:
+		spring_launched = false
 	_update_balance()
 	_sync_node_position()
 	frame_count += 1

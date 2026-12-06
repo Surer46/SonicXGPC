@@ -115,6 +115,8 @@ func _fire_up(p: Player) -> void:
 	p.ysp = force
 	p.grounded = false
 	p.on_object = false
+	# "move.b #AniIDSonAni_Spring,anim(a1)": solo dibujo (A12).
+	p.spring_launched = true
 
 
 ## loc_18CC6 (Down): golpe desde abajo.
@@ -191,6 +193,9 @@ func _fire_diagonal(p: Player) -> void:
 		p.xsp = -p.xsp
 	p.grounded = false
 	p.on_object = false
+	# ESTIMADO: lanza hacia arriba, así que usa la anim de resorte como
+	# Obj41_Up (solo dibujo, A12; los laterales y el de abajo no la ponen).
+	p.spring_launched = true
 
 
 ## "move.w #(n<<8)|(0<<0),anim(a0)": anim = n y prev_anim = 0, así que la

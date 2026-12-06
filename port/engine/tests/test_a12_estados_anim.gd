@@ -5,6 +5,7 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const REPLAY_TEST := preload("res://engine/tests/test_instances_and_replay.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 
 
 ## Plataforma de terreno: celdas llenas en las columnas 10..19 y filas
@@ -133,6 +134,123 @@ func test_equilibrio_sobre_objeto() -> Variant:
 	return true
 
 
+# b) Resorte. Mismo montaje que test_a6_resortes (resorte Up amarillo en
+# (120, 792), suelo en y = 800, jugador cae desde (120, 740)): dispara en el
+# frame 15 con ysp -2560. Desde ahí, en el aire, anim 14 con ysp < 0 y 20
+# con ysp >= 0 (ysp sube 56 por frame: >= 0 desde el frame 61).
+static func _spring_level(m: LevelCollisionMap, springs: Array) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(m)
+	lv.set_objects([], [], springs)
+	return lv
+
+
+## 128 x 64 celdas, suelo lleno en las filas 50..63: superficie y = 800.
+static func _tall_map() -> LevelCollisionMap:
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	return m
+
+
+static func _drop(lv: Level, x: int, y: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, y)
+	p.grounded = false
+	p.jumping = false
+	p.ysp = 0
+	p.xsp = 0
+	p.gsp = 0
+	return p
+
+
+func test_resorte_arriba_anims() -> Variant:
+	var lv := _spring_level(_tall_map(), [Spring.create(1, "Spring", 120, 792, "yellow", "up")])
+	var p := _drop(lv, 120, 740)
+	var a: PlayerAnimator = p.get_node("Animator")
+	var at := {}
+	var bad := []
+	for f in range(1, 100):
+		lv.tick()
+		a.tick()
+		if f in [14, 15, 16, 60, 61, 62]:
+			at[f] = [p.spring_launched, p.ysp < 0, a.anim]
+		if f >= 16 and not p.grounded:
+			var want := 14 if p.ysp < 0 else 20
+			if a.anim != want or not p.spring_launched:
+				bad.append(f)
+	lv.free()
+	var want_at := {
+		14: [false, false, 1],
+		15: [true, true, 14],
+		16: [true, true, 14],
+		60: [true, true, 14],
+		61: [true, false, 20],
+		62: [true, false, 20],
+	}
+	for f in want_at:
+		if at[f] != want_at[f]:
+			return "frame %d: %s; esperado %s" % [f, str(at[f]), str(want_at[f])]
+	if not bad.is_empty():
+		return "anim de resorte incorrecta en los frames %s" % str(bad)
+	return true
+
+
+# Al aterrizar, spring_launched vuelve a false (y la anim deja el resorte).
+# Suelo plano (y = 160); el jugador cae desde y = 100 con el flag puesto.
+func test_resorte_se_borra_al_aterrizar() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
+	p.set_pixel_position(64, 100)
+	p.grounded = false
+	p.spring_launched = true
+	var a: PlayerAnimator = p.get_node("Animator")
+	var landed := -1
+	var seen_fall := false
+	for f in 60:
+		p.step()
+		a.tick()
+		if not p.grounded:
+			seen_fall = seen_fall or a.anim == 20
+		elif landed < 0:
+			landed = f
+	var r := [landed >= 0, seen_fall, p.spring_launched, a.anim]
+	p.free()
+	if r != [true, true, false, 0]:
+		return "resultado: %s; esperado [true, true, false, 0]" % str(r)
+	return true
+
+
+# Daño o muerte borran el flag (sin tocar la física: solo se mira el flag).
+func test_resorte_se_borra_con_dano() -> Variant:
+	var r := []
+	for which in ["hurt", "dead"]:
+		var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
+		p.set_pixel_position(64, 60)
+		p.grounded = false
+		p.spring_launched = true
+		p.set(which, true)
+		p.step()
+		r.append(p.spring_launched)
+		p.free()
+	if r != [false, false]:
+		return "resultado: %s; esperado [false, false]" % str(r)
+	return true
+
+
+# Un resorte lateral no lo activa (montaje de test_resorte_lateral_por_cercania:
+# rojo "right" en (200, 144), jugador quieto en (220, 140), dispara en el
+# primer tick).
+func test_resorte_lateral_no_marca() -> Variant:
+	var lv := _spring_level(H.flat_floor_map(), [Spring.create(1, "Spring", 200, 144, "red", "right")])
+	var p := lv.add_player(ReplayInput.new(), 220, 140)
+	lv.tick()
+	var r := [p.xsp, p.spring_launched]
+	lv.free()
+	if r != [4096, false]:
+		return "resultado: %s; esperado [4096, false]" % str(r)
+	return true
+
+
 # d) Solo dibujo: el replay de test_instances_and_replay da la misma traza
 # (posición, velocidades y estado) con el animador y sin él, y el cálculo del
 # equilibrio no cambia nada (se compara también con el cálculo desactivado:
@@ -183,4 +301,23 @@ func test_dos_jugadores_equilibrio() -> Variant:
 	pb.free()
 	if r != [1, 0, 21, 0]:
 		return "resultado: %s; esperado [1, 0, 21, 0]" % str(r)
+	return true
+
+
+# e) Dos jugadores: el resorte de uno no marca al otro. P1 cae sobre el
+# resorte Up (120, 792); P2 cae lejos (x = 400) y aterriza en el suelo.
+func test_dos_jugadores_resorte() -> Variant:
+	var lv := _spring_level(_tall_map(), [Spring.create(1, "Spring", 120, 792, "yellow", "up")])
+	var pa := _drop(lv, 120, 740)
+	var pb := _drop(lv, 400, 740)
+	var aa: PlayerAnimator = pa.get_node("Animator")
+	var ab: PlayerAnimator = pb.get_node("Animator")
+	for f in 30:
+		lv.tick()
+		aa.tick()
+		ab.tick()
+	var r := [pa.spring_launched, pb.spring_launched, aa.anim, ab.anim, pb.grounded]
+	lv.free()
+	if r != [true, false, 14, 0, true]:
+		return "resultado: %s; esperado [true, false, 14, 0, true]" % str(r)
 	return true
