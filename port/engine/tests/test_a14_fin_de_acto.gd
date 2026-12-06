@@ -5,6 +5,98 @@ extends RefCounted
 const C := preload("res://engine/physics_constants.gd")
 
 
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+
+
+## Mapa 128 x 64 celdas (2048 x 1024), suelo desde y = 800. Pantalla 320 x 224.
+static func _lv(frame := 9) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m, null, frame)
+	lv.set_objects([], [], [], [], [], [], [])
+	lv.act_end = ActEnd.create(frame)
+	return lv
+
+
+static func _standing(lv: Level, x: int) -> Player:
+	var p := lv.add_player(ReplayInput.new(), x, 780)
+	p.grounded = true
+	p.ground_angle = 0
+	return p
+
+
+## Deja al jugador quieto en x durante n ticks.
+static func _hold(lv: Level, p: Player, x: int, n: int) -> void:
+	for i in n:
+		p.set_pixel_position(x, 780)
+		p.grounded = true
+		p.xsp = 0
+		p.ysp = 0
+		p.gsp = 0
+		lv.tick()
+
+
+## G213 / G189: al cruzar "Activate boss camera min" la X de la cámara se congela y no vuelve
+## atrás; la vista sube B / 2 (B de 0 a 100 en 100 ticks: 50 px) y se congela con el jugador en
+## el suelo (#1964). Con el combate pedido una vez (sonido 'boss', señal boss_fight_requested).
+func test_camara_de_jefe() -> Variant:
+	var lv := _lv()
+	lv.act_end.set_boss_camera(500, 700)
+	var sounds := []
+	var fights := []
+	lv.act_end.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	lv.act_end.boss_fight_requested.connect(func() -> void: fights.append(1))
+	var p := _standing(lv, 600)
+	_hold(lv, p, 600, 30)
+	var r1 := [lv.act_end.boss_lock_active, lv.act_end.boss_min_active, fights.size()]
+	_hold(lv, p, 760, 60)
+	var cam_x := lv.camera.cam_x
+	var r2 := [lv.act_end.boss_lock_active, lv.act_end.boss_min_active]
+	_hold(lv, p, 1000, 120)
+	var r3 := [lv.camera.cam_x == cam_x, lv.camera.min_x == lv.camera.max_x, lv.camera.boss_offset_y,
+		lv.act_end.boss_z, lv.act_end.boss_b, sounds, fights.size()]
+	_hold(lv, p, 300, 5)
+	var back := lv.camera.cam_x
+	lv.free()
+	if r1 != [true, false, 0]:
+		return "entre disparadores: %s" % str(r1)
+	if r2 != [false, true]:
+		return "tras el min: %s" % str(r2)
+	if r3 != [true, true, 50, true, 100, ["boss"], 1]:
+		return "congelada: %s" % str(r3)
+	if back != cam_x:
+		return "la cámara retrocedió: %d -> %d" % [cam_x, back]
+	return true
+
+
+## #1770 - #1772: con J == 1 la vista avanza 2 px por tick hasta la X de la cápsula; B baja 5 por tick.
+func test_camara_avanza_a_la_capsula() -> Variant:
+	var lv := _lv()
+	lv.act_end.set_boss_camera(500, 700)
+	lv.act_end.capsule_x = 1000
+	var p := _standing(lv, 760)
+	_hold(lv, p, 760, 60)
+	var start := lv.camera.cam_x
+	lv.act_end.capsule_ready = 1
+	_hold(lv, p, 1100, 1)
+	var after1 := lv.camera.cam_x
+	_hold(lv, p, 1100, 9)
+	var after10 := lv.camera.cam_x
+	_hold(lv, p, 1100, 400)
+	var end_x := lv.camera.cam_x
+	var b := lv.act_end.boss_b
+	lv.free()
+	# La vista parte del disparador min (700) y suma 2 por tick.
+	if [after1, after10] != [702, 720]:
+		return "avance: %d, %d (partía de %d)" % [after1, after10, start]
+	if end_x != 1000 or b != 0:
+		return "final: x %d, B %d" % [end_x, b]
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)

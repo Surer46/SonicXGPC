@@ -76,6 +76,8 @@ var lost_ring_timer := 0
 var badniks: Array = []
 var projectiles: Array = []
 var lamp_posts: Array = []
+## A14: fin de acto (cámara de jefe, letrero, cápsula, cuenta de bonos). null sin layout.
+var act_end: ActEnd = null
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
@@ -278,6 +280,8 @@ func tick() -> void:
 	if has_layout:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
+		if act_end != null:
+			act_end.step(self)
 		_step_pending_scores()
 		_step_lost_rings()
 		for p in players:
@@ -401,6 +405,7 @@ func _clear_objects() -> void:
 	badniks = []
 	projectiles = []
 	lamp_posts = []
+	act_end = null
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -430,6 +435,8 @@ func _load_objects(path: String) -> void:
 	monitors = res.monitors
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
+	act_end = ActEnd.create(frame_index)
+	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 
