@@ -63,30 +63,47 @@ func test_primer_sprite_posicion() -> Variant:
 	return true
 
 
-# b2) Active: la esquina es (x, y) menos el hotspot del manifiesto.
+# b2) Active resta el hotspot del manifiesto; Backdrop NO resta el hotspot.
 func test_active_menos_hotspot() -> Variant:
 	var data := _layout()
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DECOR_SCRIPT.MANIFEST))
 	var d: Node2D = DECOR_SCRIPT.new()
 	d.build(LAYOUT)
-	# Cada capa conserva el orden de decor: busca el primer Active de su capa.
+	# Cada capa conserva el orden de decor: busca el primer Active y el primer
+	# Backdrop con hotspot distinto de [0, 0].
 	var per_layer := {0: 0, 1: 0, 2: 0, 3: 0}
+	var active_ok := false
+	var backdrop_ok := false
 	for e in data["decor"]:
 		var idx := int(e["layer"])
 		var i: int = per_layer[idx]
 		per_layer[idx] = i + 1
-		if e["type"] != "Active":
-			continue
 		var hs: Array = manifest["images"][str(int(e["image"]))]["hotspot"]
-		var want := Vector2(int(e["x"]) - int(hs[0]), int(e["y"]) - int(hs[1]))
+		if int(hs[0]) == 0 and int(hs[1]) == 0:
+			continue
 		var s: Sprite2D = d.layer_nodes[idx].get_child(i)
-		var got := s.position
-		d.free()
-		if got != want:
-			return "Active %s: %s esperado %s" % [e["object"], str(got), str(want)]
-		return true
+		if e["type"] == "Active" and not active_ok:
+			var want := Vector2(int(e["x"]) - int(hs[0]), int(e["y"]) - int(hs[1]))
+			if e["object"] != "Active object 7" or want != Vector2(4974, 2005) or s.position != want:
+				var got := s.position
+				d.free()
+				return "Active %s: %s esperado %s" % [e["object"], str(got), str(want)]
+			active_ok = true
+		elif e["type"] == "Backdrop" and not backdrop_ok:
+			var want := Vector2(int(e["x"]), int(e["y"]))
+			if e["object"] != "Backdrop 33" or want != Vector2(-657, -498) or s.position != want:
+				var got := s.position
+				d.free()
+				return "Backdrop %s: %s esperado %s" % [e["object"], str(got), str(want)]
+			backdrop_ok = true
+		if active_ok and backdrop_ok:
+			break
 	d.free()
-	return "el layout no trae Active en decor"
+	if not active_ok:
+		return "el layout no trae Active con hotspot distinto de [0, 0]"
+	if not backdrop_ok:
+		return "el layout no trae Backdrop con hotspot distinto de [0, 0]"
+	return true
 
 
 # c) Una carga por id de imagen.
