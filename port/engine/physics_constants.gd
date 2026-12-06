@@ -665,11 +665,11 @@ const BUTTERFLY_WAKE_X := 170
 const BUTTERFLY_WAKE_Y := 130
 const BUTTERFLY_SLEEP_X := 180
 const BUTTERFLY_SLEEP_Y := 150
-## Velocidad de Fusion 1 al despertar, +1 cada 0,5 s (30 frames) mientras
-## esté entre 1 y 9 (tope 10); 1 = $20 subpíxeles por frame.
+## Velocidad de Fusion 1 al despertar, +1 cada 50 ms (3 frames a 60 Hz, #1680)
+## mientras esté entre 1 y 9 (tope 10); 1 = $20 subpíxeles por frame.
 const BUTTERFLY_SPEED_START := 1
 const BUTTERFLY_SPEED_MAX := 10
-const BUTTERFLY_SPEED_PERIOD := 30
+const BUTTERFLY_SPEED_PERIOD := 3
 const BUTTERFLY_SPEED_UNIT := 0x20 # ESTIMADO: speed 1 de Fusion como 1/8 px/frame
 
 ## Asteron (Asteron 2, #2191-2200). Imagen 32 x 28.

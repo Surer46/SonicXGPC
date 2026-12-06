@@ -627,23 +627,27 @@ func test_frog_random_determinista_por_semilla() -> Variant:
 
 ## En (600, 780) con jugador más cercano en (500, 780) (dx = -100 < 170, dy = 0;
 ## otro jugador lejos en x = 200): despierta en tick 1 con speed_level 1
-## (-$20/tick). En 30 ticks recorre 30 * (-32) = -960 subpíxeles (-3.75 px ->
-## x = 596). Tick 31 sube a speed_level 2 (-$40/tick): 30 ticks más (1 de -32
-## ya hecho + 30 de -64 -> total -960 - 1920 = -2880 = -11.25 px -> x = 588).
+## (-$20/tick) y sube +1 cada 3 ticks (50 ms a 60 Hz, #1680) hasta tope 10.
+## Tick 3: -96 subpx (x = 599, speed 1). Tick 6: -288 subpx (x = 598, speed 2).
+## Tick 30: -3*32*(1+2+...+10) = -5280 subpx (x = 579, tope speed 10).
 func test_butterfly_persecucion() -> Variant:
 	var bf := Butterfly.create(6, "Butterfly", 600, 780)
 	var lv := _lv([bf])
 	_standing(lv, 200)
 	_standing(lv, 500)
-	_ticks(lv, 30)
-	var t30 := [bf.x, bf.y, bf.chasing, bf.speed_level]
-	_ticks(lv, 30)
-	var t60 := [bf.x, bf.y, bf.speed_level]
+	_ticks(lv, 3)
+	var t3 := [bf.x, bf.y, bf.chasing, bf.speed_level]
+	_ticks(lv, 3)
+	var t6 := [bf.x, bf.y, bf.speed_level]
+	_ticks(lv, 24)
+	var t30 := [bf.x, bf.y, bf.speed_level]
 	lv.free()
-	if t30 != [596, 780, true, 1]:
+	if t3 != [599, 780, true, 1]:
+		return "tick 3: %s" % str(t3)
+	if t6 != [598, 780, 2]:
+		return "tick 6: %s" % str(t6)
+	if t30 != [579, 780, 10]:
 		return "tick 30: %s" % str(t30)
-	if t60 != [588, 780, 2]:
-		return "tick 60: %s" % str(t60)
 	return true
 
 
