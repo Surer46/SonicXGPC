@@ -55,6 +55,7 @@ func _think(level: Node) -> void:
 		var shot := BadnikProjectile.create("shooter_bullet",
 			x, y, xsp, C.SHOOTER_SHOT_YSP, C.SHOOTER_SHOT_GRAVITY,
 			C.SHOOTER_SHOT_HALF, C.SHOOTER_SHOT_HALF)
+		shot.destroy_on_invincible = true
 		shot.source = self
 		spawn(level, shot)
 	if fire_timer >= C.SHOOTER_FIRE_PERIOD:

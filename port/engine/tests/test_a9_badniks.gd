@@ -106,6 +106,39 @@ func test_motobug_se_para_con_el_mas_cercano() -> Variant:
 	return true
 
 
+## #2184-2187: Motobug parado suma +1 a far_count por cada eje fuera de rango
+## (60 ticks si falla 1 eje, 30 ticks si fallan X e Y a la vez).
+func test_motobug_reanuda_por_ejes_fuera() -> Variant:
+	# 1 eje fuera (|dx| = 200 >= 100, |dy| = 7 < 60) -> reanuda en tick 60.
+	var mb1 := Motobug.create(1, "HazardEnemy_Test 2", 600, 787)
+	mb1.near_count = C.MOTOBUG_STOP_COUNT
+	var lv1 := _lv([mb1])
+	_standing(lv1, 400)
+	_ticks(lv1, 59)
+	var one_59 := [mb1.stopped(), mb1.far_count]
+	lv1.tick()
+	var one_60 := [mb1.stopped(), mb1.far_count]
+	lv1.free()
+
+	# 2 ejes fuera (|dx| = 200 >= 100, |dy| = 287 >= 60) -> +2/tick -> tick 30.
+	var mb2 := Motobug.create(2, "HazardEnemy_Test 2", 600, 787)
+	mb2.near_count = C.MOTOBUG_STOP_COUNT
+	var lv2 := _lv([mb2])
+	var p2 := _falling_ball(lv2, 400, 500, 0)
+	p2.grounded = true
+	_ticks(lv2, 29)
+	var two_29 := [mb2.stopped(), mb2.far_count]
+	lv2.tick()
+	var two_30 := [mb2.stopped(), mb2.far_count]
+	lv2.free()
+
+	if one_59 != [true, 59] or one_60 != [false, 0]:
+		return "1 eje: %s -> %s" % [str(one_59), str(one_60)]
+	if two_29 != [true, 58] or two_30 != [false, 0]:
+		return "2 ejes: %s -> %s" % [str(two_29), str(two_30)]
+	return true
+
+
 ## Bola cayendo (ysp $200) sobre el Motobug parado (anim1, #2174) en (600, 788).
 ## Rebote del original: ysp = min(-$500, -ysp) -> -$500. Motobug da 100 fijos
 ## inmediatos y no entra en la cadena (chain_bonus = 0).
@@ -664,6 +697,45 @@ func test_frog_lengua_atrae_sin_dano() -> Variant:
 	return true
 
 
+## Fidelidad Frog (#1625-1628, #1637/#1640): en suelo no cambia facing_left,
+## solo reinicia attack_count por |dx| >= 100 (no por Y), y al morir borra su
+## lengua activa.
+func test_frog_fidelidad_facing_y_lengua_al_morir() -> Variant:
+	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
+	fg.jumped = true
+	fg.landed = true
+	fg.facing_left = true
+	fg.attack_count = 40
+	var lv := _lv([fg])
+	# Jugador a la derecha (x = 650) pero fuera en Y (y = 600, |dy| = 185 >= 130):
+	# no cambia facing_left ni reinicia attack_count.
+	var p := _falling_ball(lv, 650, 600, 0)
+	p.grounded = true
+	lv.tick()
+	var out_y := [fg.facing_left, fg.attack_count]
+	# Ahora fuera en X (x = 750, |dx| = 150 >= 100): reinicia attack_count a 0.
+	p.set_pixel_position(750, 780)
+	lv.tick()
+	var out_x := [fg.facing_left, fg.attack_count]
+	# Saca la lengua y muere: la lengua queda inactiva de inmediato (#1637/#1640).
+	fg.attacking = true
+	fg.attack_timer = C.FROG_TONGUE_TICK
+	fg.tongue_spawned = false
+	lv.tick()
+	var tongue_ref: BadnikProjectile = lv.projectiles[0] if lv.projectiles.size() > 0 else null
+	var tongue_alive := tongue_ref != null and tongue_ref.active
+	fg.kill_by(p, lv)
+	var tongue_after_death := tongue_ref != null and tongue_ref.active
+	lv.free()
+	if out_y != [true, 40]:
+		return "fuera en Y: %s" % str(out_y)
+	if out_x != [true, 0]:
+		return "fuera en X: %s" % str(out_x)
+	if not tongue_alive or tongue_after_death:
+		return "lengua al morir: alive=%s after=%s" % [str(tongue_alive), str(tongue_after_death)]
+	return true
+
+
 ## Jugador rodando cayendo sobre el Frog lo destruye.
 func test_frog_destruido_al_rodar() -> Variant:
 	var fg := Frog.create(5, "Mantis Badnik", 600, 785)
@@ -830,29 +902,67 @@ func test_butterfly_dano_de_lado() -> Variant:
 # --- Asteron -----------------------------------------------------------------
 
 ## En (600, 740) con jugador en (540, 780) (dx = -60, dy = 40; dentro de +-70 x
-## +-60 y): tick 1 se arma hacia el jugador; avanza 100 ticks (sin explotar aún)
-## y en el tick 102 (fuse = 101 > 100) se autodestruye lanzando 5 flechas.
+## +-60 y): tick 1 se arma hacia el jugador con fuse = 1 (#2191/#2192); en el
+## tick 100 fuse = 100 (aún vivo) y en el tick 101 (fuse = 101 > 100) explota
+## lanzando 5 flechas con cajas por dirección (7x6 -> 3x3, 7x4 -> 3x2, 5x5 -> 2x2).
 func test_asteron_persecucion_y_explosion() -> Variant:
 	var ast := Asteron.create(7, "Asteron 2", 600, 740)
 	var lv := _lv([ast])
 	_standing(lv, 540)
 	lv.tick()
-	var t1 := [ast.armed, ast.x, ast.y]
+	var t1 := [ast.armed, ast.x, ast.y, ast.fuse]
 	_ticks(lv, 40)
 	var t41 := [ast.x, ast.y, ast.dead, lv.projectiles.size()]
-	_ticks(lv, 60)
-	var t101 := [ast.dead, ast.fuse, lv.projectiles.size()]
+	_ticks(lv, 59)
+	var t100 := [ast.dead, ast.fuse, lv.projectiles.size()]
 	lv.tick()
-	var t102 := [ast.dead, lv.projectiles.size()]
+	var t101 := [ast.dead, lv.projectiles.size()]
+	var boxes: Array = []
+	for pr: BadnikProjectile in lv.projectiles:
+		boxes.append([pr.half_w, pr.half_h])
 	lv.free()
-	if t1 != [true, 600, 740]:
+	if t1 != [true, 600, 740, 1]:
 		return "tick 1: %s" % str(t1)
 	if t41 != [591, 745, false, 0]:
 		return "tick 41: %s" % str(t41)
-	if t101 != [false, 100, 0]:
+	if t100 != [false, 100, 0]:
+		return "tick 100: %s" % str(t100)
+	if t101 != [true, 5]:
 		return "tick 101: %s" % str(t101)
-	if t102 != [true, 5]:
-		return "tick 102: %s" % str(t102)
+	if boxes != [[3, 3], [3, 2], [3, 2], [2, 2], [2, 2]]:
+		return "cajas stararrow: %s" % str(boxes)
+	return true
+
+
+## Fidelidad proyectiles: Shooterbullet (#1716) se destruye al tocar incluso
+## con jugador invencible; bala de Buzzbomber (#1286) no se destruye al herir.
+func test_proyectiles_fidelidad_shooter_y_buzzbomber() -> Variant:
+	var lv1 := _lv([])
+	var p1 := _standing(lv1, 600)
+	p1.invincible = true
+	var sb_shot := BadnikProjectile.create("shooter_bullet",
+		600, 780, 0, 0, 0, C.SHOOTER_SHOT_HALF, C.SHOOTER_SHOT_HALF)
+	sb_shot.destroy_on_invincible = true
+	lv1.add_projectile(sb_shot)
+	lv1.tick()
+	var shooter_inv := [p1.hurt, sb_shot.active]
+	lv1.free()
+
+	var lv2 := _lv([])
+	var p2 := _standing(lv2, 600)
+	p2.rings = 5
+	var bb_shot := BadnikProjectile.create("buzzbomber_shot",
+		600, 780, 0, 0, 0, C.BUZZ_SHOT_HALF, C.BUZZ_SHOT_HALF)
+	bb_shot.destroy_on_hit = false
+	lv2.add_projectile(bb_shot)
+	lv2.tick()
+	var buzz_hit := [p2.hurt, bb_shot.active]
+	lv2.free()
+
+	if shooter_inv != [false, false]:
+		return "shooter invencible: %s" % str(shooter_inv)
+	if buzz_hit != [true, true]:
+		return "buzzbomber al herir: %s" % str(buzz_hit)
 	return true
 
 

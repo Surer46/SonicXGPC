@@ -76,7 +76,14 @@ func _think(level: Node) -> void:
 	if in_range(p, C.MOTOBUG_RANGE_X, C.MOTOBUG_RANGE_Y):
 		near_count += 1
 	elif stopped():
-		far_count += 1
+		# #2184-2187: cuatro eventos separados, +1 por cada eje fuera de rango.
+		if p == null:
+			far_count += 1
+		else:
+			if absi(x - p.pixel_x()) >= C.MOTOBUG_RANGE_X:
+				far_count += 1
+			if absi(y - p.pixel_y()) >= C.MOTOBUG_RANGE_Y:
+				far_count += 1
 		if far_count >= C.MOTOBUG_RESUME_COUNT:
 			near_count = 0
 			far_count = 0

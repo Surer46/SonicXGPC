@@ -35,6 +35,7 @@ func _think(level: Node) -> void:
 				x + dir * C.BUZZ_SHOT_DX, y + C.BUZZ_SHOT_DY,
 				dir * C.BUZZ_SHOT_SPEED, C.BUZZ_SHOT_SPEED, 0,
 				C.BUZZ_SHOT_HALF, C.BUZZ_SHOT_HALF)
+			shot.destroy_on_hit = false
 			shot.source = self
 			spawn(level, shot)
 			state = State.AFTER_FIRE

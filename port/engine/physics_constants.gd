@@ -698,9 +698,16 @@ const ASTERON_RANGE_Y := 60
 const ASTERON_SPEED := 0x40 # ESTIMADO: speed 2 de Fusion como 2/8 px/frame
 const ASTERON_FUSE := 100
 const ASTERON_SHOT_SPEED := 0x180 # ESTIMADO: speed 12 de Fusion como 12/8 px/frame
-## Flechas en diagonal: 1,5 * cos(45) px/frame. Imagen 855 (stararrowup): 7 x 6.
+## Flechas en diagonal: 1,5 * cos(45) px/frame.
+## Cajas desde manifest.json: stararrowup (855, 7x6 -> 3x3), stararrowl/r
+## (852/854, 7x4 -> 3x2), stararrowdl/dr (857/859, 5x5 -> 2x2).
 const ASTERON_SHOT_DIAG := 0x10F # ESTIMADO: speed 12 de Fusion * cos(45)
-const ASTERON_SHOT_HALF := 3
+const ASTERON_ARROW_UP_HW := 3
+const ASTERON_ARROW_UP_HH := 3
+const ASTERON_ARROW_SIDE_HW := 3
+const ASTERON_ARROW_SIDE_HH := 2
+const ASTERON_ARROW_DIAG_HW := 2
+const ASTERON_ARROW_DIAG_HH := 2
 
 # --- Lamp Post (A9, #1924-1928) -----------------------------------------------
 
