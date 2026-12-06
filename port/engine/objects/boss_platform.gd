@@ -4,8 +4,9 @@ extends LevelObject
 ##
 ## Original: A = Y inicial (#2217). Con un jugador encima y en el suelo, B sube 0,2 por tick hasta 3
 ## (#2222) y la plataforma baja B px; en el aire o sin nadie encima B baja 0,2 hasta 0 (#2221).
-## Y = A + B (#2223). El flag 2 lo ponen #2218 (jugador encima), #2219 (L == 0, jugador en el
-## aire) y #2220 (encima y L == 1: lo apaga); el flag que no cambia ninguno de los tres se queda.
+## Y = A + B (#2223). El flag 2 lo ponen #2218 (condición NEGADA: el jugador NO está encima,
+## docs/eventos/negadas-f9-f10.txt), #2219 (L == 0, jugador en el aire) y #2220 (encima y L == 1:
+## lo apaga).
 ## Port:
 ##   - Sólido con SolidObject.solid_always (imagen 61 x 50). Supuesto: sólido completo, no solo la
 ##     cara superior (ver DECISIONES.md).
@@ -13,7 +14,8 @@ extends LevelObject
 ##     (Fusion asigna Y entera: el valor se trunca).
 ##   - Flag 2 inicial: encendido (B baja hacia 0, en reposo arriba). Supuesto: el volcado no
 ##     dice el valor inicial; "36" = encender y "35" = apagar se deduce de los eventos del Mantis.
-##   - L es el del primer jugador (Fusion tiene uno solo).
+##   - Varios jugadores (regla 6c; Fusion tiene uno solo): se hunde si cualquiera está de pie
+##     encima y sube cuando ninguno lo está (pregunta para Zuy en DECISIONES.md).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -45,18 +47,12 @@ func reset_spawn() -> void:
 
 func step(level: Node) -> void:
 	var players: Array = level.players
-	var any_on := false
+	# #2218 / #2219 / #2220: el flag queda apagado solo si alguien está encima y en el suelo
+	# (L == 1); si no está encima (#2218) o está en el aire (#2219), encendido.
+	rising = true
 	for p: Player in players:
-		if is_standing(p):
-			any_on = true
-	var first_grounded: bool = players.is_empty() or (players[0] as Player).grounded
-	# #2218 / #2219 / #2220, en ese orden.
-	if any_on:
-		rising = true
-	if not first_grounded:
-		rising = true
-	if any_on and first_grounded:
-		rising = false
+		if is_standing(p) and p.grounded:
+			rising = false
 	# #2221 / #2222.
 	if rising and steps > 0:
 		steps -= 1

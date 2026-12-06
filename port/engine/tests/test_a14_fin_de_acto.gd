@@ -119,7 +119,8 @@ func test_plataformas_del_jefe_en_el_layout() -> Variant:
 	return true
 
 
-## #2218-#2223: el jugador de pie la hunde 3 px en 15 ticks (0,2 por tick); al irse vuelve a su sitio.
+## #2218-#2223: el jugador de pie la hunde 3 px en 15 ticks (0,2 por tick); al irse vuelve a su sitio,
+## también si se va sin saltar (#2218 es una condición negada).
 func test_plataforma_del_jefe_se_hunde() -> Variant:
 	var lv := _lv()
 	var bp := BossPlatform.create(391, "bossplatform", 400, 700)
@@ -131,10 +132,8 @@ func test_plataforma_del_jefe_se_hunde() -> Variant:
 		lv.tick()
 	var on := [bp.is_standing(p), p.grounded, bp.steps, bp.y]
 	var top_ok: bool = p.pixel_y() + p.height_radius == bp.y - C.BOSS_PLATFORM_HALF_HEIGHT
-	# Salta fuera (L == 0, #2219): si se fuera caminando, el flag 2 se queda apagado y la plataforma
-	# sigue hundida hasta el siguiente salto.
+	# Se va sin saltar (sigue en el suelo): #2218 negado la hace subir.
 	p.set_pixel_position(100, 770)
-	p.grounded = false
 	for i in 3:
 		lv.tick()
 	var mid := [bp.steps, bp.y]
@@ -144,8 +143,77 @@ func test_plataforma_del_jefe_se_hunde() -> Variant:
 	lv.free()
 	if on != [true, true, 15, 703] or not top_ok:
 		return "encima: %s, tope %s" % [str(on), str(top_ok)]
-	if mid != [12, 702] or off != [0, 700]:
+	# El primer tick fuera todavía figura encima (SolidObject corre después): baja 2 en 3 ticks.
+	if mid != [13, 702] or off != [0, 700]:
 		return "al irse: %s, %s" % [str(mid), str(off)]
+	return true
+
+
+## #2219: al saltar, en el primer tick el jugador todavía figura encima pero ya está en el aire:
+## la plataforma empieza a subir en ese mismo tick.
+func test_plataforma_del_jefe_sube_al_saltar() -> Variant:
+	var lv := _lv()
+	var bp := BossPlatform.create(391, "bossplatform", 400, 700)
+	lv.boss_platforms = [bp]
+	var source := ReplayInput.new().add(InputState.new(), 40)
+	source.add(InputState.make(false, false, false, false, true, true), 1)
+	var p := lv.add_player(source, 400, 640)
+	p.grounded = false
+	for i in 40:
+		lv.tick()
+	var before := [bp.is_standing(p), p.grounded, bp.steps]
+	lv.tick()
+	var after := [p.grounded, bp.steps]
+	lv.free()
+	if before != [true, true, 15] or after != [false, 14]:
+		return "antes %s, al saltar %s" % [str(before), str(after)]
+	return true
+
+
+## Regla 6c: con dos jugadores se hunde si cualquiera está de pie encima (aunque el primero esté en
+## el aire o en otro sitio) y sube cuando ninguno lo está.
+func test_plataforma_del_jefe_dos_jugadores() -> Variant:
+	var lv := _lv()
+	var bp := BossPlatform.create(391, "bossplatform", 400, 700)
+	lv.boss_platforms = [bp]
+	var first := lv.add_player(ReplayInput.new(), 100, 300)
+	var second := lv.add_player(ReplayInput.new(), 400, 640)
+	first.grounded = false
+	second.grounded = false
+	for i in 40:
+		# El primer jugador se queda en el aire, lejos.
+		first.set_pixel_position(100, 300)
+		first.grounded = false
+		first.ysp = 0
+		lv.tick()
+	var sunk := [bp.is_standing(first), bp.is_standing(second), bp.steps]
+	# El primero en el suelo en otro punto y el segundo se va: sube.
+	for i in 20:
+		first.set_pixel_position(100, 780)
+		first.grounded = true
+		second.set_pixel_position(700, 770)
+		lv.tick()
+	var up := bp.steps
+	lv.free()
+	if sunk != [false, true, 15] or up != 0:
+		return "hundida %s, al irse %d" % [str(sunk), up]
+	return true
+
+
+## #2048 se ejecuta una sola vez: si algo vuelve a poner D = 0, el letrero quieto no lo repite.
+func test_letrero_pone_d_una_sola_vez() -> Variant:
+	var lv := _lv()
+	var sp := Signpost.create(1000, 799)
+	sp.airborne = false
+	for i in C.SIGNPOST_REST_TICKS + 1:
+		sp.step(lv)
+	var first := lv.act_end.finished
+	lv.act_end.finished = 0
+	sp.step(lv)
+	var again := lv.act_end.finished
+	lv.free()
+	if [first, again] != [1, 0]:
+		return "D: %d y después %d" % [first, again]
 	return true
 
 

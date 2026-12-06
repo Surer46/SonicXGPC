@@ -314,7 +314,7 @@ Defectos y correcciones (regla 11b):
 | Acto 1: puertas del layout (`Active 45` / `46`, ids 95 y 100) | #2065 las destruye al empezar; las que caen las crea el botón (#2062). | No se cargan las del layout. | - [x] Orquestador |
 | #1957 / #1958 y #1963 / #1964, #1961 / #1962 | Eventos duplicados (el segundo de cada par repite al primero sin la condición del sensor de la plataforma). | Una sola condición por par. | - [x] Orquestador |
 | Botón de la cápsula (#2062) | No exige `J == 1`: en el acto 2 se podría pisar antes de derrotar al jefe y terminar el acto. | **Pendiente:** exigir `J == 1`. El port lo deja como el original. | - [ ] Zuy |
-| Plataforma del jefe (#2218-#2220) | El flag 2 solo cambia con un jugador encima o en el aire; si el jugador se va caminando queda hundida (3 px) hasta el siguiente salto. | Igual que el original (la diferencia es de 3 px). | - [ ] Zuy |
+| Plataforma del jefe (#2218-#2220) | No es un defecto: A14 leyó #2218 sin su negación (`docs/eventos/negadas-f9-f10.txt`). La condición es "el jugador NO está encima", así que al irse caminando la plataforma sube. | Corregido en A14b (`boss_platform.gd`). | - [x] Orquestador (AUD-A14, A14b) |
 
 Preguntas de diseño (no las decide el ejecutor):
 
@@ -328,6 +328,7 @@ Preguntas de diseño (no las decide el ejecutor):
 | Eventos de cámara no portados | #1752-#1759 y #1763 (adelanto horizontal de `Master_Camera` y límite izquierdo con `fangstart`) son de la cámara propia de Fusion; el port usa la de Sonic 2 con los topes de #1954, #1955, #1964 y #1770-#1772. | Sin ellos. | - [ ] Zuy |
 | Otros estados sin equivalente | `Player_Others A` (#2034, #2062: no hay Super en el port), `Player_Others D / E` (#2313), `EvenMoreValues M` y la música (#1796, #1826-#1830, #1960). | No se portan. | - [ ] Zuy |
 | Límites del jugador en la arena del jefe | La cámara se bloquea pero los límites del jugador (`Sonic_LevelBound`) no se cierran. | Sin cerrar. | - [ ] Zuy |
+| Plataformas del jefe con varios jugadores (regla 6c) | El original tiene un solo jugador. ¿La plataforma se hunde con que uno esté de pie encima, o hace falta otra regla (por ejemplo, hundirse más con dos)? | Se hunde si cualquiera está de pie encima y sube cuando ninguno lo está. | - [ ] Zuy |
 
 ## Plataformas de Final Fall Act 1: defectos del original (bloque A11, 2026-12-05)
 

@@ -115,7 +115,8 @@ func step(p_level: Node) -> void:
 	# #2047 / #2048.
 	if not airborne:
 		rest += 1
-		if rest > C.SIGNPOST_REST_TICKS and level.act_end != null:
+		# #2048 lleva "Only one action when event loops": D = 1 una sola vez.
+		if rest == C.SIGNPOST_REST_TICKS + 1 and level.act_end != null:
 			level.act_end.finished = 1
 	# #2049 - #2054.
 	anim = anim_for(level.act_end.character if level.act_end != null else 0, airborne)
