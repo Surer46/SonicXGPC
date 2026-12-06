@@ -133,3 +133,110 @@ func test_spiked_ram_dos_jugadores_independientes() -> Variant:
 	if state != [true, 0, false, 4]:
 		return "dos jugadores en ariete: %s (esperado [true, 0, false, 4])" % str(state)
 	return true
+
+
+## 2a) Knux Rocks: Sonic (A != 2) no la rompe y queda bloqueado como SolidObject.
+func test_knux_rock_solida_para_sonic() -> Variant:
+	var lv := _make_level()
+	var rock := KnuxRock.create(30, "Knux Rocks", 400, 736)
+	var p := _player_on(lv, 345, 780)
+	p.xsp = 0x200
+	p.gsp = 0x200
+	rock.step(lv)
+	var state := [rock.broken, rock.active, rock.chunks.is_empty(), p.xsp == 0, p.pixel_x() < 345, p.pushing]
+	lv.free()
+	if state != [false, true, true, true, true, true]:
+		return "Sonic ante KnuxRock: %s" % str(state)
+	return true
+
+
+## 2b) Knux Rocks: Knuckles (A == 2) la rompe por el lado izquierdo (#2161), por
+## el lado derecho (#2162) y desde arriba (#2163 con rebote G=-5, L=0, M=1),
+## emite '39lo' y genera los 10 trozos Knux Rocks 2.
+func test_knux_rock_rotura_knuckles_lados_y_arriba() -> Variant:
+	# Lado izquierdo de la roca (Player_SensorRightBig, #2162).
+	var lv1 := _make_level()
+	var r1 := KnuxRock.create(31, "Knux Rocks", 400, 736)
+	var sounds1: Array[String] = []
+	r1.sound_requested.connect(func(n: String) -> void: sounds1.append(n))
+	var k1 := _player_on(lv1, 345, 780)
+	k1.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	r1.step(lv1)
+	var s1 := [r1.broken, not r1.active, r1.chunks.size(), sounds1, k1.ysp]
+	lv1.free()
+	if s1 != [true, true, 10, [C.KNUX_ROCK_BREAK_SOUND], 0]:
+		return "Knuckles lado izquierdo: %s" % str(s1)
+
+	# Lado derecho de la roca (Player_SensorLeftBig, #2161).
+	var lv2 := _make_level()
+	var r2 := KnuxRock.create(32, "Knux Rocks", 400, 736)
+	var sounds2: Array[String] = []
+	r2.sound_requested.connect(func(n: String) -> void: sounds2.append(n))
+	var k2 := _player_on(lv2, 455, 780)
+	k2.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	r2.step(lv2)
+	var s2 := [r2.broken, not r2.active, r2.chunks.size(), sounds2, k2.ysp]
+	lv2.free()
+	if s2 != [true, true, 10, [C.KNUX_ROCK_BREAK_SOUND], 0]:
+		return "Knuckles lado derecho: %s" % str(s2)
+
+	# Desde arriba (Player_SensorBottomBig, #2163): rebote G = -5, L = 0, M = 1.
+	var lv3 := _make_level()
+	var r3 := KnuxRock.create(33, "Knux Rocks", 400, 736)
+	var sounds3: Array[String] = []
+	r3.sound_requested.connect(func(n: String) -> void: sounds3.append(n))
+	# Borde superior de la roca: 736 - 64 = 672; pies de Knuckles en 672 -> py = 653.
+	var k3 := _player_on(lv3, 400, 653)
+	k3.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	r3.step(lv3)
+	var s3 := [r3.broken, not r3.active, r3.chunks.size(), sounds3, k3.ysp, k3.grounded, k3.rolling]
+	lv3.free()
+	if s3 != [true, true, 10, [C.KNUX_ROCK_BREAK_SOUND], C.KNUX_ROCK_BOUNCE_Y, false, true]:
+		return "Knuckles desde arriba (#2163): %s" % str(s3)
+	return true
+
+
+## 2c) Los 10 trozos Knux Rocks 2 caen, giran, se destruyen al pasar el borde
+## inferior de la cámara + 50 (#2166) y dan exactamente el mismo resultado en
+## dos corridas con la misma semilla.
+static func _run_chunks_trace(seed_val: int) -> Array:
+	var lv := _make_level()
+	lv.rng_seed = seed_val
+	var rock := KnuxRock.create(34, "Knux Rocks", 400, 736)
+	var k := _player_on(lv, 345, 780)
+	k.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	lv.camera.reset_to_target()
+	rock.step(lv)
+	var trace := []
+	var snap0 := []
+	for ch: KnuxRock.Chunk in rock.chunks:
+		snap0.append([ch.x, ch.y, ch.xsp_sub, ch.vel_a, ch.spin_b, ch.angle_c])
+	trace.append(snap0)
+	var ticks_to_clear := -1
+	for t in 180:
+		rock.step(lv)
+		if t == 14:
+			var snap15 := []
+			for ch: KnuxRock.Chunk in rock.chunks:
+				snap15.append([ch.x, ch.y, ch.vel_a, ch.angle_c])
+			trace.append(snap15)
+		if rock.chunks.is_empty() and ticks_to_clear == -1:
+			ticks_to_clear = t + 1
+			break
+	trace.append(ticks_to_clear)
+	lv.free()
+	return trace
+
+
+func test_knux_rock_trozos_deterministas_y_destruccion() -> Variant:
+	var t1 := _run_chunks_trace(42)
+	var t2 := _run_chunks_trace(42)
+	if t1 != t2:
+		return "trozos no deterministas con misma semilla"
+	var snap0: Array = t1[0]
+	var ticks_to_clear: int = t1[t1.size() - 1]
+	if snap0.size() != 10:
+		return "cantidad inicial de trozos: %d (esperado 10)" % snap0.size()
+	if ticks_to_clear <= 0:
+		return "los 10 trozos no se destruyeron al salir de cámara + 50"
+	return true
