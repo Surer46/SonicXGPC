@@ -653,6 +653,16 @@ static func _abilities(p: Player) -> Array:
 		p.wall_side, p.chaos_dash_counter, p.chaos_dash_fired]
 
 
+# Reaparecer (sin ningún step() previo con dead) reinicia las tres habilidades.
+func test_respawn_limpia_habilidades() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
+	_dirty_abilities(p)
+	PlayerHealth.respawn(p, 64, 140)
+	var got := _abilities(p)
+	p.free()
+	return true if got == _CLEAN_ABILITIES else "%s; esperado %s" % [str(got), str(_CLEAN_ABILITIES)]
+
+
 # En el aire cuenta xsp (B es la velocidad X en el aire en el original).
 func test_chaos_cuenta_en_el_aire() -> Variant:
 	var r := ReplayInput.new()

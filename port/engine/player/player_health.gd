@@ -170,6 +170,7 @@ static func respawn(p: Player, x: int, y: int) -> void:
 	p.ducking = false
 	p.spindash = false
 	p.spindash_counter = 0
+	p.reset_abilities()
 	p.move_lock = 0
 	p.ground_angle = 0
 	p.xsp = 0
