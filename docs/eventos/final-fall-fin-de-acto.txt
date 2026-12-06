@@ -132,7 +132,7 @@ Event #2115 [G217(Group 217)] | C: Active 41 (ot=2, code=-16) [> Storyboard.expr
 Event #2116 [G217(Group 217)] | C: Special (ot=-1, code=-11) [] ; A: Special (ot=-1, code=0) []
 Event #2216 [G226(Group 226)] | C: Special (ot=-1, code=-10) [Group(226: 'Group 226')] ; A: Special (ot=-1, code=0) []
 Event #2217 [G226(Group 226)] | C: Storyboard (ot=-3, code=-1) [] ; A: bossplatform (ot=2, code=31) [AltVal(0:A), Y('bossplatform')]
-Event #2218 [G226(Group 226)] | C: Player_SensorBottomBig (ot=2, code=-4) [Obj('bossplatform')] ; A: bossplatform (ot=2, code=36) [2]
+Event #2218 [G226(Group 226)] | C: !Player_SensorBottomBig (ot=2, code=-4) [Obj('bossplatform')] ; A: bossplatform (ot=2, code=36) [2]
 Event #2219 [G226(Group 226)] | C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 0] ; A: bossplatform (ot=2, code=36) [2]
 Event #2220 [G226(Group 226)] | C: Player_SensorBottomBig (ot=2, code=-4) [Obj('bossplatform')] ; C: Player_MovementValues (ot=2, code=-27) [AltVal(11:L), == 1] ; A: bossplatform (ot=2, code=35) [2]
 Event #2221 [G226(Group 226)] | C: bossplatform (ot=2, code=-27) [AltVal(1:B), > 0] ; C: bossplatform (ot=2, code=-24) [2] ; A: bossplatform (ot=2, code=31) [AltVal(1:B), AltVal('bossplatform', 1:B) - 0.2]
