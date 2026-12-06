@@ -201,6 +201,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
+		p.act_time = 0
 
 
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
@@ -274,6 +275,7 @@ func tick() -> void:
 		_step_lost_rings()
 		for p in players:
 			p.sync_position()
+	_step_act_times()
 	for p in players:
 		if PlayerHealth.needs_respawn(p):
 			_respawn(p)
@@ -343,6 +345,13 @@ func _step_pending_scores() -> void:
 	pending_scores = keep
 
 
+## Avanza el reloj del acto de cada jugador vivo (1 tick a 60 Hz, A9e).
+func _step_act_times() -> void:
+	for p in players:
+		if not p.dead and not p.gone:
+			p.act_time += 1
+
+
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:
@@ -378,6 +387,8 @@ func _clear_objects() -> void:
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
+	for p in players:
+		p.act_time = 0
 	if _rng != null:
 		_rng.seed = rng_seed
 	lost_rings = []
