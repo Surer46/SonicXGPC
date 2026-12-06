@@ -13,7 +13,7 @@
     ],
     "exporter": "tools/fusion/export_final_fall.py"
   },
-  "image_count": 2957,
+  "image_count": 2976,
   "images": {
     "0": {
       "width": 98,
@@ -3785,6 +3785,34 @@
           "object_handle": 494,
           "object_name": "Level_Platform_11",
           "object_type": "Active"
+        }
+      ]
+    },
+    "123": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1031,
+          "object_name": "Level_Parallax_Piece0",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1031,
+          "object_name": "Level_Parallax_Piece0",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -14603,6 +14631,27 @@
         }
       ]
     },
+    "478": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1218,
+          "object_name": "hp1.4",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "479": {
       "width": 27,
       "height": 34,
@@ -22072,6 +22121,34 @@
         }
       ]
     },
+    "792": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 898,
+          "object_name": "hp1.4",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1299,
+          "object_name": "hp1. 5",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "793": {
       "width": 48,
       "height": 48,
@@ -22734,6 +22811,62 @@
           "object_handle": 330,
           "object_name": "Backdrop object 29",
           "object_type": "Backdrop"
+        }
+      ]
+    },
+    "828": {
+      "width": 320,
+      "height": 480,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 859,
+          "object_name": "hp1.2",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1234,
+          "object_name": "hp1. 3",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
+    "829": {
+      "width": 320,
+      "height": 480,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 865,
+          "object_name": "hp1.3",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1237,
+          "object_name": "hp1. 4",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -26524,6 +26657,27 @@
         }
       ]
     },
+    "1047": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1305,
+          "object_name": "hp1.2",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "1048": {
       "width": 72,
       "height": 72,
@@ -26549,6 +26703,27 @@
           "object_handle": 282,
           "object_name": "PlayerSkin_Sonic 2",
           "object_type": "Active"
+        }
+      ]
+    },
+    "1050": {
+      "width": 320,
+      "height": 480,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1230,
+          "object_name": "hp1.1",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -30892,6 +31067,34 @@
         }
       ]
     },
+    "1248": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1053,
+          "object_name": "Level_Parallax_Piece 1",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1053,
+          "object_name": "Level_Parallax_Piece 1",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "1251": {
       "width": 32,
       "height": 32,
@@ -32915,6 +33118,34 @@
         }
       ]
     },
+    "1304": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1144,
+          "object_name": "Level_Parallax_Piece 2",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1144,
+          "object_name": "Level_Parallax_Piece 2",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "1305": {
       "width": 64,
       "height": 64,
@@ -33822,6 +34053,27 @@
           "object_handle": 1012,
           "object_name": "Shield_Aquatic",
           "object_type": "Active"
+        }
+      ]
+    },
+    "1360": {
+      "width": 320,
+      "height": 480,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1200,
+          "object_name": "hp1. 2",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -41728,6 +41980,27 @@
         }
       ]
     },
+    "1678": {
+      "width": 639,
+      "height": 479,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1316,
+          "object_name": "hp1.3",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "1679": {
       "width": 246,
       "height": 215,
@@ -45221,6 +45494,34 @@
         }
       ]
     },
+    "1920": {
+      "width": 284,
+      "height": 33,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1110,
+          "object_name": "Level_Parallax_Piece 15",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1110,
+          "object_name": "Level_Parallax_Piece 15",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "1921": {
       "width": 60,
       "height": 60,
@@ -45267,6 +45568,34 @@
           "object_handle": 1109,
           "object_name": "Backdrop 39",
           "object_type": "Backdrop"
+        }
+      ]
+    },
+    "1923": {
+      "width": 338,
+      "height": 39,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1114,
+          "object_name": "Level_Parallax_Piece 16",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1114,
+          "object_name": "Level_Parallax_Piece 16",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -53464,6 +53793,34 @@
           "object_handle": 925,
           "object_name": "Backdrop object 28",
           "object_type": "Backdrop"
+        }
+      ]
+    },
+    "2373": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 973,
+          "object_name": "Level_Parallax_Piece 3",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 973,
+          "object_name": "Level_Parallax_Piece 3",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -69021,6 +69378,62 @@
         }
       ]
     },
+    "5702": {
+      "width": 640,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1049,
+          "object_name": "Level_Parallax_Piece 4",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1049,
+          "object_name": "Level_Parallax_Piece 4",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
+    "5705": {
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 1055,
+          "object_name": "Level_Parallax_Piece 5",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1055,
+          "object_name": "Level_Parallax_Piece 5",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "5712": {
       "width": 60,
       "height": 60,
@@ -73204,6 +73617,34 @@
           "object_handle": 354,
           "object_name": "PlayerSkin_Sonic 3",
           "object_type": "Active"
+        }
+      ]
+    },
+    "6940": {
+      "width": 320,
+      "height": 480,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 9,
+          "frame_name": "Final Fall Act 1",
+          "object_handle": 871,
+          "object_name": "hp1.1",
+          "object_type": "Extension:KcBoxB"
+        },
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1240,
+          "object_name": "hp1. 6",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },
@@ -77946,6 +78387,27 @@
         }
       ]
     },
+    "8693": {
+      "width": 425,
+      "height": 423,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1266,
+          "object_name": "ff2. 6",
+          "object_type": "Extension:KcBoxB"
+        }
+      ]
+    },
     "8700": {
       "width": 427,
       "height": 263,
@@ -79063,6 +79525,27 @@
           "object_handle": 889,
           "object_name": "PlayerSkin_SuperTails",
           "object_type": "Active"
+        }
+      ]
+    },
+    "8890": {
+      "width": 428,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 10,
+          "frame_name": "Final Fall Act 2",
+          "object_handle": 1343,
+          "object_name": "hp1. 7",
+          "object_type": "Extension:KcBoxB"
         }
       ]
     },

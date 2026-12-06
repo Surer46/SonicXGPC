@@ -397,6 +397,9 @@ def export_final_fall_assets(
     assets_out_dir: Path,
 ) -> dict[str, Any]:
     """Copy PNGs used by Final Fall instances and write manifest.json."""
+    # Imported here because export_layout imports this module.
+    import export_layout
+
     assets_out_dir.mkdir(parents=True, exist_ok=True)
     handle_usage: dict[int, list[dict[str, Any]]] = {}
     seen_pairs: set[tuple[int, int, int]] = set()
@@ -405,7 +408,13 @@ def export_final_fall_assets(
         used_obj_handles = {inst.handle for inst in frame.instances}
         for oh in sorted(used_obj_handles):
             obj = frame.objects[oh]
-            for ih in obj.images:
+            image_handles = list(obj.images)
+            # KcBoxB keeps its image handle in the extension data, not in obj.images
+            if obj.extra.get("extension_name") == "KcBoxB":
+                box_image = export_layout.decode_kcboxb(obj.extra["extension_data_raw"])["image"]
+                if box_image in mfa.images:
+                    image_handles.append(box_image)
+            for ih in image_handles:
                 key = (ih, frame.index, oh)
                 if key in seen_pairs:
                     continue

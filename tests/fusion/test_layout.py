@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -43,7 +44,26 @@ EXPECTED_TOP_KEYS = [
     "objects",
     "skipped",
     "notes",
+    "parallax",
 ]
+EXPECTED_PARALLAX_KEYS = [
+    "object",
+    "handle",
+    "x",
+    "y",
+    "layer",
+    "width",
+    "height",
+    "image",
+    "flags_raw",
+    "colors_raw",
+    "alterable_values",
+    "D",
+    "E",
+    "F",
+    "G",
+]
+IMAGES_ASSET_DIR = REPO_ROOT / "port" / "assets" / "final_fall" / "images"
 EXPECTED_LAYER_KEYS = ["index", "name", "scroll_x", "scroll_y", "exported"]
 EXPECTED_START_KEYS = ["x", "y", "facing_left", "marker_object", "offset", "event_refs"]
 EXPECTED_DECOR_KEYS = [
@@ -134,6 +154,16 @@ class TestSyntheticLayoutValidation(unittest.TestCase):
             bad_path.write_text(json.dumps(bad_doc), encoding="utf-8")
             with self.assertRaises(ValueError):
                 export_layout.load_object_kinds(bad_path)
+
+
+    def test_decode_kcboxb_offsets(self) -> None:
+        data = struct.pack("<HHIIIII", 320, 240, 0x00040622, 1, 2, 3, 792) + bytes(196)
+        self.assertEqual(
+            export_layout.decode_kcboxb(data),
+            {"width": 320, "height": 240, "image": 792, "flags_raw": 0x00040622, "colors_raw": [1, 2, 3]},
+        )
+        with self.assertRaises(ValueError):
+            export_layout.decode_kcboxb(data[:23])
 
 
 class TestRealFinalFallLayout(unittest.TestCase):
@@ -263,7 +293,8 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 "frame_instances": 2241,
                 "decor": 1312,
                 "objects": 432,
-                "skipped_instances": 497,
+                "skipped_instances": 485,
+                "parallax": 12,
                 "kinds": {
                     "ring": 150,
                     "monitor": 41,
@@ -286,7 +317,8 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 "frame_instances": 1954,
                 "decor": 1090,
                 "objects": 407,
-                "skipped_instances": 457,
+                "skipped_instances": 438,
+                "parallax": 19,
                 "kinds": {
                     "ring": 119,
                     "monitor": 32,
@@ -312,8 +344,10 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 self.assertEqual(len(doc["objects"]), exp["objects"])
                 skipped_sum = sum(s["count"] for s in doc["skipped"])
                 self.assertEqual(skipped_sum, exp["skipped_instances"])
+                self.assertEqual(len(doc["parallax"]), exp["parallax"])
+                self.assertNotIn("parallax", {s["reason"] for s in doc["skipped"]})
                 self.assertEqual(
-                    len(doc["decor"]) + len(doc["objects"]) + skipped_sum,
+                    len(doc["decor"]) + len(doc["objects"]) + len(doc["parallax"]) + skipped_sum,
                     exp["frame_instances"],
                 )
 
@@ -444,6 +478,52 @@ class TestRealFinalFallLayout(unittest.TestCase):
         self.assertEqual(a2_spr["kind"], "spring")
         self.assertEqual(a2_spr["params"], {"color": "yellow", "direction": "up"})
         self.assertEqual(a2_spr["image"], 1057)
+
+    def test_parallax_contract_and_instance_order(self) -> None:
+        for doc, fi in ((self.act1, 9), (self.act2, 10)):
+            with self.subTest(frame=fi):
+                frame = self.mfa.read_frame(fi)
+                for p in doc["parallax"]:
+                    self.assertEqual(list(p.keys()), EXPECTED_PARALLAX_KEYS)
+                    self.assertEqual(len(p["colors_raw"]), 3)
+                    self.assertIsInstance(p["flags_raw"], int)
+                    self.assertIsInstance(p["alterable_values"], list)
+                    self.assertGreater(p["width"], 0)
+                    self.assertGreater(p["height"], 0)
+                names = {p["object"] for p in doc["parallax"]}
+                in_frame_order = [
+                    (frame.objects[i.handle].name, i.handle, i.x, i.y, i.layer)
+                    for i in frame.instances
+                    if frame.objects[i.handle].name in names
+                ]
+                self.assertEqual(
+                    [(p["object"], p["handle"], p["x"], p["y"], p["layer"]) for p in doc["parallax"]],
+                    in_frame_order,
+                )
+
+    def test_parallax_setup_value_literals(self) -> None:
+        def piece(doc: dict, name: str) -> dict:
+            matches = [p for p in doc["parallax"] if p["object"] == name]
+            self.assertEqual(len(matches), 1, f"Expected 1 parallax piece named {name}")
+            return matches[0]
+
+        a1_lpp2 = piece(self.act1, "Level_Parallax_Piece 2")
+        self.assertEqual((a1_lpp2["D"], a1_lpp2["G"]), (0.88, -0.1))
+        self.assertIsNone(a1_lpp2["F"])
+        a1_hp14 = piece(self.act1, "hp1.4")
+        self.assertEqual((a1_hp14["D"], a1_hp14["F"], a1_hp14["G"]), (0.95, 0, 0))
+        self.assertEqual(piece(self.act2, "hp1. 3")["D"], 0.9)
+        self.assertIsNone(piece(self.act1, "Level_Parallax_Piece 4")["G"])
+
+    def test_parallax_images_exist_in_bank_and_assets(self) -> None:
+        for doc in (self.act1, self.act2):
+            for p in doc["parallax"]:
+                with self.subTest(frame=doc["frame_index"], piece=p["object"]):
+                    self.assertIn(p["image"], self.mfa.images)
+                    info = self.mfa.images[p["image"]]
+                    self.assertGreater(info.width, 0)
+                    self.assertGreater(info.height, 0)
+                    self.assertTrue((IMAGES_ASSET_DIR / f"{p['image']}.png").is_file())
 
     def test_all_object_names_in_both_frames_exist_in_kinds_file(self) -> None:
         all_names: set[str] = set()

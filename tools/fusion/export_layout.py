@@ -17,6 +17,7 @@ import argparse
 import functools
 import hashlib
 import json
+import struct
 import sys
 from pathlib import Path
 from typing import Any
@@ -55,6 +56,11 @@ VALID_KINDS: tuple[str, ...] = (
 VALID_KINDS_SET: frozenset[str] = frozenset(VALID_KINDS)
 
 NON_EXPORTED_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card"})
+
+# Frame index -> event that assigns the per-piece parallax constants.
+PARALLAX_SETUP_EVENT: dict[int, int] = {9: 236, 10: 162}
+# Alterable value index -> key in the exported entry.
+PARALLAX_VALUE_KEYS: dict[int, str] = {3: "D", 4: "E", 5: "F", 6: "G"}
 
 QUICK_SHAPE_NAMES: dict[int, str] = {
     0: "none",
@@ -183,6 +189,88 @@ def validate_all_frame_objects_classified(
             f"Frame {frame.index} ({frame.name}) has {len(missing)} unclassified object name(s): "
             + ", ".join(repr(n) for n in missing[:20])
         )
+
+
+def decode_kcboxb(data: bytes) -> dict[str, Any]:
+    """Decode the known fields of a KcBoxB extension_data_raw block (little-endian).
+
+    Offsets:
+        0      u16     box width           confirmado por el orquestador (A18a-bis)
+        2      u16     box height          confirmado por el orquestador (A18a-bis)
+        20     u32     image handle        confirmado por el orquestador (A18a-bis)
+        4..7   u32     flags               sin confirmar (visto: 22 06 04 00)
+        8..19  3x u32  colors              sin confirmar (visto: ffff0000 x3)
+        24     u32     (visto: 18)         sin confirmar, no se exporta
+        36..           parece un LOGFONT   sin confirmar, no se exporta
+    """
+    if len(data) < 24:
+        raise ValueError(f"KcBoxB data too short: {len(data)} bytes")
+    width, height, flags_raw, c0, c1, c2, image = struct.unpack_from("<HHIIIII", data, 0)
+    return {
+        "width": width,
+        "height": height,
+        "image": image,
+        "flags_raw": flags_raw,
+        "colors_raw": [c0, c1, c2],
+    }
+
+
+def extract_parallax_setup(
+    fe: mfa_reader.FrameEventsData,
+    piece_names: set[str],
+) -> dict[str, dict[str, int | float]]:
+    """Read the constants each parallax piece receives in AltVal D, E, F, G at frame setup."""
+    event = next(ev for ev in fe.events if ev.index == PARALLAX_SETUP_EVENT[fe.frame_index])
+    values: dict[str, dict[str, int | float]] = {}
+    for a in event.actions:
+        if a.object_name not in piece_names or a.code != 31 or len(a.params) < 2:
+            continue
+        if a.params[0].kind != "alterable_value" or a.params[1].kind != "expression":
+            continue
+        key = PARALLAX_VALUE_KEYS.get(a.params[0].value.get("index"))
+        if key is None:
+            continue
+        constant = a.params[1].value.get("constant_value")
+        if not isinstance(constant, (int, float)):
+            raise ValueError(
+                f"Frame {fe.frame_index}: non-constant parallax value {key} for {a.object_name!r}"
+            )
+        values.setdefault(a.object_name, {})[key] = constant
+
+    missing = sorted(piece_names - values.keys())
+    if missing:
+        raise ValueError(
+            f"Frame {fe.frame_index}: event #{event.index} assigns no value to {', '.join(map(repr, missing))}"
+        )
+    return values
+
+
+def build_parallax_entry(
+    obj: mfa_reader.ObjectItem,
+    inst: mfa_reader.InstanceInfo,
+    setup: dict[str, int | float],
+) -> dict[str, Any]:
+    """Build one 'parallax' entry; D..G stay None when the setup event does not assign them."""
+    if obj.extra.get("extension_name") != "KcBoxB":
+        raise ValueError(f"Parallax object {obj.name!r} is not a KcBoxB: {obj.extra.get('extension_name')!r}")
+    box = decode_kcboxb(obj.extra["extension_data_raw"])
+    return {
+        "object": obj.name,
+        "handle": obj.handle,
+        "x": inst.x,
+        "y": inst.y,
+        "layer": inst.layer,
+        "width": box["width"],
+        "height": box["height"],
+        "image": box["image"],
+        "flags_raw": box["flags_raw"],
+        "colors_raw": box["colors_raw"],
+        "alterable_values": [
+            {"name": av.get("name", ""), "value": av.get("value", 0)}
+            for av in obj.extra.get("alterable_values", [])
+        ],
+        **{key: setup.get(key) for key in PARALLAX_VALUE_KEYS.values()},
+    }
 
 
 def _extract_marker_and_offset(expr_val: dict[str, Any], expected_expr_name: str) -> tuple[str | None, int]:
@@ -549,6 +637,7 @@ def build_act_layout(
     decor_raw: list[dict[str, Any]] = []
     objects_raw: list[dict[str, Any]] = []
     skipped_counts: dict[str, dict[str, Any]] = {}
+    parallax_raw: list[tuple[mfa_reader.ObjectItem, mfa_reader.InstanceInfo]] = []
 
     def add_skipped(obj: mfa_reader.ObjectItem, reason: str) -> None:
         rec = skipped_counts.get(obj.name)
@@ -580,7 +669,12 @@ def build_act_layout(
             add_skipped(obj, reason)
             continue
 
-        # 3. Objects explicitly marked skipped in final_fall_object_kinds.json
+        # 3. Parallax pieces (KcBoxB) go to their own list instead of skipped
+        if target == "skipped" and cls["reason"] == "parallax":
+            parallax_raw.append((obj, inst))
+            continue
+
+        # 4. Objects explicitly marked skipped in final_fall_object_kinds.json
         if target == "skipped":
             add_skipped(obj, cls["reason"])
             continue
@@ -659,8 +753,14 @@ def build_act_layout(
 
     skipped_list = [skipped_counts[k] for k in sorted(skipped_counts.keys())]
 
+    # Parallax entries keep the frame instance order
+    setup = extract_parallax_setup(fe, {obj.name for obj, _ in parallax_raw})
+    parallax_list = [build_parallax_entry(obj, inst, setup[obj.name]) for obj, inst in parallax_raw]
+
     # Verify instance conservation invariant
-    total_accounted = len(decor_raw) + len(objects_raw) + sum(s["count"] for s in skipped_list)
+    total_accounted = (
+        len(decor_raw) + len(objects_raw) + len(parallax_list) + sum(s["count"] for s in skipped_list)
+    )
     if total_accounted != len(frame.instances):
         raise AssertionError(
             f"Frame {frame.index}: instance count mismatch ({total_accounted} != {len(frame.instances)})"
@@ -682,7 +782,9 @@ def build_act_layout(
             "Los 3 personajes inician mirando a la izquierda por 'Start the level facing left' en (587, 774) [E#2284]."
         )
     note_parts.append(
-        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en skipped, reason='parallax'). "
+        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento "
+        f"#{PARALLAX_SETUP_EVENT[frame.index]}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
+        f"y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). "
         f"Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). "
         f"Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual ({comp_count} en objects) para fidelidad con el .mfa."
     )
@@ -730,6 +832,7 @@ def build_act_layout(
         "objects": objects_raw,
         "skipped": skipped_list,
         "notes": " ".join(note_parts),
+        "parallax": parallax_list,
     }
     return layout_doc, defects
 
@@ -1034,6 +1137,7 @@ def export_final_fall_layouts(
                 "decor": len(layout_doc["decor"]),
                 "objects": len(layout_doc["objects"]),
                 "skipped_instances": sum(s["count"] for s in layout_doc["skipped"]),
+                "parallax": len(layout_doc["parallax"]),
                 "defects": len(defects),
                 "visuals": visuals,
             }
@@ -1084,7 +1188,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"[{tag}] {info['path']} ({info['bytes']:,} B) | "
             f"decor={info['decor']}, objects={info['objects']}, "
-            f"skipped={info['skipped_instances']}, defects={info['defects']}"
+            f"skipped={info['skipped_instances']}, parallax={info['parallax']}, defects={info['defects']}"
         )
         for vp in info["visuals"]:
             print(f"  visual: {vp}")
