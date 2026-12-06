@@ -20,7 +20,7 @@ extends Badnik
 ##     la velocidad horizontal (B = -B). En movimiento, rodar no hace nada.
 
 var center_x := 0
-var angle := 0
+var phase := 0
 var near_count := 0
 var far_count := 0
 
@@ -65,8 +65,8 @@ func touch(p: Player, level: Node) -> bool:
 
 func _think(level: Node) -> void:
 	if not stopped():
-		angle = (angle + C.MOTOBUG_ANGLE_STEP) % 360
-		var nx := center_x + int(cos(deg_to_rad(angle)) * C.MOTOBUG_AMPLITUDE)
+		phase = (phase + 1) % C.MOTOBUG_SWAY_OFFSETS.size()
+		var nx := center_x + int(C.MOTOBUG_SWAY_OFFSETS[phase])
 		if nx != x:
 			facing_left = nx < x
 		x = nx
@@ -83,6 +83,6 @@ func _think(level: Node) -> void:
 
 
 func _reset_state() -> void:
-	angle = 0
+	phase = 0
 	near_count = 0
 	far_count = 0
