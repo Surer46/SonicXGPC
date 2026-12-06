@@ -40,7 +40,7 @@ func _think(level: Node) -> void:
 		if pause_timer > C.CRAB_PAUSE_TICKS:
 			pause_timer = 0
 			armed_this_pause = false
-	else:
+	if pause_timer == 0:
 		var prev_x_sub := x_sub
 		var prev_x := x
 		x_sub += dir * C.CRAB_SPEED

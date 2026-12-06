@@ -588,7 +588,7 @@ const CRAB_LIMIT_Y_RANGE := 32
 ## speed 4, repeat 1 -> 4 * 100 / 4 = 100 ticks) y disparo dentro de la pausa
 ## si el jugador está a menos de 220 px en x (#1308-1311: G = 70, baja 1 por
 ## tick y dispara un par por frame mientras 0 < G < 10 -> 9 pares).
-const CRAB_PAUSE_TICKS := 100
+const CRAB_PAUSE_TICKS := 100 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
 const CRAB_FIRE_COUNTDOWN := 70
 const CRAB_FIRE_BURST_END := 10
 const CRAB_FIRE_RANGE_X := 220
@@ -611,7 +611,7 @@ const BUZZ_RANGE := 320
 const BUZZ_FIRE_TOLERANCE := 4
 ## Parado mientras dispara (anim6 de Badnik_Buzzbomber en animations.json:
 ## 17 frames a speed 30, repeat 1 -> ceil(17 * 100 / 30) = 57 ticks).
-const BUZZ_FIRE_PAUSE := 57
+const BUZZ_FIRE_PAUSE := 57 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
 ## Bala en (+-12, +20); avanza (+-2, +2) px/frame. Imagen 672: 12 x 12.
 const BUZZ_SHOT_DX := 12
 const BUZZ_SHOT_DY := 20
@@ -628,9 +628,9 @@ const SHOOTER_WAKE_COUNT := 120
 ## Tras las 5 balas A = -60 (espera 180 frames hasta volver a disparar).
 const SHOOTER_COOLDOWN := -60
 ## Ciclo de anim6 por bala (Shooter bot en animations.json: 4 frames a speed
-## 25, repeat 1 -> 4 ticks/frame, ciclo 16 ticks, frame 2 en tick 8).
-const SHOOTER_FIRE_PERIOD := 16
-const SHOOTER_FIRE_TICK := 8
+## 25, repeat 1 -> 4 ticks/frame, ciclo 16 ticks, entra en frame 2 en tick 9).
+const SHOOTER_FIRE_PERIOD := 16 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
+const SHOOTER_FIRE_TICK := 9 # ESTIMADO: frame 2 de anim6; fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
 ## Bala B = 1..5: velocidad de Fusion -8, -4, 0, 4, 8 (n/8 px/frame).
 const SHOOTER_SHOT_XSP := [-0x100, -0x80, 0, 0x80, 0x100] # ESTIMADO: speed n de Fusion como n/8 px/frame
 ## y += A/2 con A = -10 y A += 0.5: y_vel -5 px/frame, +0,25 px/frame^2.

@@ -314,7 +314,9 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 		counts.append(lv.projectiles.size())
 	lv.tick()
 	var after_burst := [cm.fire_counter, lv.projectiles.size(), cm.paused(), cm.dir]
-	_ticks(lv, 31)
+	_ticks(lv, 30)
+	var end_pause := [cm.paused(), cm.x]
+	lv.tick()
 	var after_pause := [cm.paused(), cm.x]
 	lv.free()
 	if t19 != [619, 784, false, 1]:
@@ -327,8 +329,10 @@ func test_crabmeat_movimiento_y_disparo() -> Variant:
 		return "9 pares: %s" % str(counts)
 	if after_burst != [0, 18, true, -1]:
 		return "tras ráfaga: %s" % str(after_burst)
-	if after_pause != [false, 620]:
-		return "tras pausa: %s" % str(after_pause)
+	if end_pause != [true, 620]:
+		return "fin pausa (tick 100 de pausa): %s" % str(end_pause)
+	if after_pause != [false, 619]:
+		return "tras pausa (tick 101): %s" % str(after_pause)
 	return true
 
 
@@ -449,9 +453,9 @@ func test_buzzbomber_dano_de_lado() -> Variant:
 # --- ShooterBot --------------------------------------------------------------
 
 ## Fijo en (600, 780). Con jugador en (500, 780) (dx = 100 < 120): tras 120
-## ticks entra en firing; a los 8 ticks dispara la 1ª bala (xsp -1, ysp -5 ->
-## queda en (599, 775) tras el paso del mismo tick). Tras los 5 ciclos (80
-## ticks) vuelve a firing = false con wake_count = -60.
+## ticks entra en firing; a los 9 ticks (entrada a frame 2) dispara la 1ª bala
+## (xsp -1, ysp -5 -> queda en (599, 775) tras el paso del mismo tick). Tras los
+## 5 ciclos (80 ticks) vuelve a firing = false con wake_count = -60.
 func test_shooter_bot_rafaga() -> Variant:
 	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
 	var lv := _lv([sb])
@@ -461,14 +465,18 @@ func test_shooter_bot_rafaga() -> Variant:
 	lv.tick()
 	var t120 := [sb.firing, lv.projectiles.size()]
 	_ticks(lv, 8)
+	var before_shot1 := lv.projectiles.size()
+	lv.tick()
 	var shot1 := [lv.projectiles.size(), lv.projectiles[0].x, lv.projectiles[0].y] if lv.projectiles.size() > 0 else []
-	_ticks(lv, 72)
+	_ticks(lv, 71)
 	var after_burst := [sb.x, sb.y, sb.firing, sb.wake_count, lv.projectiles.size()]
 	lv.free()
 	if t119 != [600, 780, false, 119]:
 		return "tick 119: %s" % str(t119)
 	if t120 != [true, 0]:
 		return "tick 120: %s" % str(t120)
+	if before_shot1 != 0:
+		return "tick 8 no debe disparar: %d" % before_shot1
 	if shot1 != [1, 599, 775]:
 		return "bala 1: %s" % str(shot1)
 	if after_burst[0] != 600 or after_burst[1] != 780 or after_burst[2] != false \
