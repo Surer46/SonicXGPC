@@ -324,7 +324,8 @@ Preguntas de diseño (no las decide el ejecutor):
 | `aspect` del ini `stats` (#2098-#2101 contra #2394-#2397) | No existe en el port. Con `aspect == 0` los paneles se mueven 23 / -17 px por tick en lugar de ±20. | `aspect == 1` (20 px por tick). | - [ ] Zuy |
 | Forma de las plataformas del jefe | No se sabe si son sólidas por todos lados o solo por arriba. | Sólidas (`SolidObject.solid_always`). | - [ ] Zuy |
 | `L` de #2064 (`AnimNum('Active 47')`) | Se lee una sola vez al empezar; si no fuera 0 el acto no terminaría por la cápsula. | `L = 0` (animación inicial de los animales). | - [ ] Zuy |
-| Redondeo y velocidades | Y de Fusion es entera (`Y + A / 2` se trunca); velocidades de movimiento a `n / 8` px por tick; 80 ms = 5 ticks, 40 ms = 2 ticks; duración del destello de `Active 42` = 12 ticks. | Marcados ESTIMADO en `physics_constants.gd`. | - [ ] Zuy |
+| Redondeo y velocidades | Y de Fusion es entera (`Y + A / 2` se trunca); velocidades de movimiento a `n / 8` px por tick; 80 ms = 5 ticks, 40 ms = 2 ticks. | Marcados ESTIMADO en `physics_constants.gd`. | - [ ] Zuy |
+| Sensor del botón de la cápsula (#2062) | No se conoce el tamaño de `Player_SensorBottomBig`. | Ancho del jugador y 4 px bajo sus pies (`CAPSULE_SENSOR_DEPTH`, ESTIMADO). | - [ ] Zuy |
 | Eventos de cámara no portados | #1752-#1759 y #1763 (adelanto horizontal de `Master_Camera` y límite izquierdo con `fangstart`) son de la cámara propia de Fusion; el port usa la de Sonic 2 con los topes de #1954, #1955, #1964 y #1770-#1772. | Sin ellos. | - [ ] Zuy |
 | Otros estados sin equivalente | `Player_Others A` (#2034, #2062: no hay Super en el port), `Player_Others D / E` (#2313), `EvenMoreValues M` y la música (#1796, #1826-#1830, #1960). | No se portan. | - [ ] Zuy |
 | Límites del jugador en la arena del jefe | La cámara se bloquea pero los límites del jugador (`Sonic_LevelBound`) no se cierran. | Sin cerrar. | - [ ] Zuy |

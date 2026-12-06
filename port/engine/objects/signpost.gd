@@ -48,8 +48,8 @@ static func create(px: int, py: int) -> Signpost:
 
 ## Animación por personaje (GlobalVal B: 0 Sonic, 1, 2) y flag 0 (#2049-#2054).
 static func anim_for(character: int, in_motion: bool) -> int:
-	var table := [[0, 1], [0, 7], [5, 6]]
-	return int(table[clampi(character, 0, 2)][0 if in_motion else 1])
+	var row: Array = C.SIGNPOST_ANIMS[clampi(character, 0, C.SIGNPOST_ANIMS.size() - 1)]
+	return int(row[0 if in_motion else 1])
 
 
 ## true si el píxel (px, py) está dentro de una celda sólida de la capa A.

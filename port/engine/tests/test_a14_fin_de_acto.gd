@@ -558,6 +558,18 @@ func test_texto_de_acto_2() -> Variant:
 	return true
 
 
+## Al poner los límites de otro mapa, la cámara pierde el desplazamiento de la cámara de jefe.
+func test_limites_nuevos_quitan_el_desplazamiento() -> Variant:
+	var lv := _lv()
+	lv.camera.boss_offset_y = 50
+	lv.camera.set_limits_from_map(2048, 1024)
+	var offset := lv.camera.boss_offset_y
+	lv.free()
+	if offset != 0:
+		return "boss_offset_y: %d" % offset
+	return true
+
+
 ## H inicial por frame (frame 9 -> 1, frame 10 -> 2) y boss_defeated() solo cambia I.
 func test_estado_inicial_por_acto() -> Variant:
 	var a1 := ActEnd.create(9)

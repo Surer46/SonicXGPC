@@ -810,8 +810,12 @@ const SIGNPOST_HEIGHT := 48
 const SIGNPOST_SPARKLE_RANGE_X := 50
 const SIGNPOST_SPARKLE_RANGE_Y := 30
 const SIGNPOST_SPARKLE_RISE := 30
-## ESTIMADO: duración de la animación 0 de Active 42.
-const SIGNPOST_SPARKLE_LIFE := 12
+## #2057: el destello se destruye al acabar su animación. port/assets/final_fall/animations.json,
+## Active 42, animación 0: 3 fotogramas a velocidad 15 sin repetir = 3 * 100 / 15 = 20 ticks.
+const SIGNPOST_SPARKLE_LIFE := 20
+## #2049-#2054: animación del letrero por personaje (GlobalVal B: 0, 1, 2) como
+## [en movimiento (flag 0 activo), quieto].
+const SIGNPOST_ANIMS := [[0, 1], [0, 7], [5, 6]]
 
 # Cápsula (G216).
 ## #2064: con el contador del botón en 120 y L == 0, D = 1.
@@ -881,9 +885,6 @@ const BONUS_TIME_DEFAULT := 500
 const BONUS_FLASH_G := 120
 const BONUS_END_G := 150
 const BONUS_NEXT_FRAME := 6
-
-# Pose de victoria (#572 / #573): Player_Others Y = 90 (anim 26 de PlayerSkin_Sonic).
-const PLAYER_VICTORY_Y := 90
 
 # --- Plataformas (A11) --------------------------------------------------------
 

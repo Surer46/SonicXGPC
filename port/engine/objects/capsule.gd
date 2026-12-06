@@ -31,7 +31,6 @@ var doors: Array = []
 var doors_destroyed := false
 ## Animales: {x, y, fx, a, c, d, released, running, speed, dir, moving, alive, ready, anim}.
 var animals: Array = []
-var _animal_seeded := false
 
 
 ## parts: goal_parts del layout (ObjectLoader.Result.goal_parts). null si no hay cápsula.
@@ -55,7 +54,7 @@ static func create(parts: Array) -> Capsule:
 				cap.button_x = int(e["x"])
 				cap.button_y = int(e["y"])
 			"capsule_animal":
-				cap.animals.append({"x": int(e["x"]), "y": int(e["y"]), "fx": float(int(e["x"])), "fy": 0.0,
+				cap.animals.append({"x": int(e["x"]), "y": int(e["y"]), "fx": float(int(e["x"])),
 					"a": 0, "c": 0.0, "d": 0, "released": false, "running": false, "speed": 0, "dir": 1,
 					"moving": false, "alive": true, "ready": false, "anim": 0})
 	return cap

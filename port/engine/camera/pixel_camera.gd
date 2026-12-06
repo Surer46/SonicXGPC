@@ -83,6 +83,7 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	max_y = maxi(map_h - s.y, 0)
 	_map_max_x = max_x
 	_map_max_y = max_y
+	boss_offset_y = 0
 
 
 ## A14 (cámara de jefe): clava la X en v (acotada al mapa) y cierra min_x = max_x = v para que
