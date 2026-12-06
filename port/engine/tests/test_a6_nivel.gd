@@ -40,7 +40,9 @@ func test_carga_layout_final_fall_1() -> Variant:
 	# (175 -> 140). A9: 3 Lamp Posts, 6 Motobug, 5 ShooterBot, 9 Frog y 8
 	# Butterfly pasan a lamp_posts / badniks (140 -> 109). A11: 7 PlatformFall,
 	# 2 MovingBlock1, 2 MovingBlock 2 y 9 Active 74 pasan a platforms (109 -> 89).
-	if r != [12000, 4000, 149, 33, 11, 89, 64]:
+	# A15: 7 arietes (4 Active 67 + 3 Active 69 dentro del mapa) y 5 Knux Rocks
+	# pasan a spiked_rams / knux_rocks (89 -> 77).
+	if r != [12000, 4000, 149, 33, 11, 77, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
 	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
 		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
@@ -49,8 +51,8 @@ func test_carga_layout_final_fall_1() -> Variant:
 		"ring": 1, "water": 2}
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
-	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 13, "trigger": 31,
-		"enemy": 6, "platform": 16, "goal": 15}
+	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 6, "trigger": 31,
+		"enemy": 6, "platform": 11, "goal": 15}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:
 		return "inertes por kind: %s" % str(got_inert)

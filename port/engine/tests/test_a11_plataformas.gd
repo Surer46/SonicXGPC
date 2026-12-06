@@ -80,7 +80,6 @@ func test_carga_plataformas_acto1() -> Variant:
 			inert_plat[nm] = int(inert_plat.get(nm, 0)) + 1
 	var want_inert_plat := {
 		"Rotate Hang Position": 6,
-		"Knux Rocks": 5,
 		"bossplatform": 2,
 		"Active 23": 1,
 		"Active 54": 1,
@@ -180,13 +179,17 @@ func test_moving_block_posicion_y_arrastre() -> Variant:
 		var s59 := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y(), p.standing_on == mb1]
 		lv.free()
 		return "tras pausa 59 ticks: %s" % str(s59)
-	# 121 ticks más -> angle_deg = 121, COS_27[121] = -13 -> literales 487 / 513.
+	# 121 ticks más -> angle_deg = 121, cos(121°)*27 = -13.906 (negativo no entero):
+	# floor(-13.906) = -14 -> 486; floor(+13.906) = +13 -> 513 (igual que Fusion #1731).
 	_ticks(lv, 121)
 	var delta_player := p.pixel_y() - start_py
-	if [mb1.y, mb2.y, delta_player] != [487, 513, -40]:
+	if [mb1.y, mb2.y, delta_player] != [486, 513, -41]:
 		var s180 := [mb1.y, mb2.y, delta_player]
 		lv.free()
-		return "tick 180: %s (esperado [487, 513, -40])" % str(s180)
+		return "tick 180: %s (esperado [486, 513, -41])" % str(s180)
+	if MovingBlock.cos_offset(91, 1) != -1 or MovingBlock.cos_offset(91, -1) != 0:
+		lv.free()
+		return "suelo en 91 grados: +1=%d -1=%d (esperado -1, 0)" % [MovingBlock.cos_offset(91, 1), MovingBlock.cos_offset(91, -1)]
 	# 59 ticks más -> angle_deg = 180, extremo opuesto (473 / 527).
 	_ticks(lv, 59)
 	var at_180 := [mb1.y, mb2.y, mb1.angle_deg, p.pixel_y() - start_py]
@@ -377,7 +380,9 @@ func test_moving_block_sincronizado_fuera_de_camara() -> Variant:
 	p.set_pixel_position(900, 780)
 	lv.camera.reset_to_target()
 	_ticks(lv, 60)
-	var end_ok := mb1.loaded and mb2.loaded and mb1.angle_deg == mb2.angle_deg and (mb1.y - 500) == -(mb2.y - 500)
+	var end_ok := (mb1.loaded and mb2.loaded and mb1.angle_deg == mb2.angle_deg
+		and mb1.y == 500 + MovingBlock.cos_offset(mb1.angle_deg, 1)
+		and mb2.y == 500 + MovingBlock.cos_offset(mb2.angle_deg, -1))
 	lv.free()
 	if not mid_ok or not end_ok:
 		return "desincronización en mapa de prueba: mid=%s end=%s" % [str(mid_ok), str(end_ok)]
@@ -398,7 +403,9 @@ func test_moving_block_sincronizado_fuera_de_camara() -> Variant:
 	_ticks(lv1, 60)
 	var angles := [mb329.angle_deg, mb330.angle_deg, mb331.angle_deg]
 	var loaded_all := mb329.loaded and mb330.loaded and mb331.loaded
-	var opp_phase := (mb329.y - mb329.spawn_y) == -(mb330.y - mb330.spawn_y) and mb329.y == mb331.y
+	var opp_phase := (mb329.y == mb329.spawn_y + MovingBlock.cos_offset(mb329.angle_deg, 1)
+		and mb330.y == mb330.spawn_y + MovingBlock.cos_offset(mb330.angle_deg, -1)
+		and mb329.y == mb331.y)
 	lv1.free()
 	if not loaded_all or angles[0] != angles[1] or angles[1] != angles[2] or not opp_phase:
 		return "desincronización Act 1 ids 329/330/331: angles=%s loaded=%s opp=%s" % [str(angles), str(loaded_all), str(opp_phase)]

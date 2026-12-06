@@ -25,6 +25,10 @@ var angle_deg := 0
 var move_steps := 0
 
 
+static func cos_offset(deg: int, p_phase_sign: int) -> int:
+	return (p_phase_sign * int(C.MOVING_BLOCK_COS_27[deg])) >> C.MOVING_BLOCK_COS_SHIFT
+
+
 static func create(p_id: int, p_name: String, px: int, py: int, p_phase_sign: int = 1) -> MovingBlock:
 	var mb := MovingBlock.new()
 	mb.id = p_id
@@ -34,7 +38,7 @@ static func create(p_id: int, p_name: String, px: int, py: int, p_phase_sign: in
 	mb.x = px
 	mb.spawn_x = px
 	mb.spawn_y = py
-	mb.y = py + mb.phase_sign * int(C.MOVING_BLOCK_COS_27[0])
+	mb.y = py + cos_offset(0, mb.phase_sign)
 	mb.width_pixels = C.MOVING_BLOCK_WIDTH_PIXELS
 	return mb
 
@@ -44,7 +48,7 @@ func reset_spawn() -> void:
 	pause_timer = 0
 	angle_deg = 0
 	move_steps = 0
-	y = spawn_y + phase_sign * int(C.MOVING_BLOCK_COS_27[0])
+	y = spawn_y + cos_offset(0, phase_sign)
 	active = true
 
 
@@ -81,7 +85,7 @@ func step(level: Node) -> void:
 			any_alive = true
 			break
 	if any_alive:
-		y = spawn_y + phase_sign * int(C.MOVING_BLOCK_COS_27[angle_deg])
+		y = spawn_y + cos_offset(angle_deg, phase_sign)
 
 	if not loaded:
 		return
