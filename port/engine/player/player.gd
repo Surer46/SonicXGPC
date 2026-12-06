@@ -732,6 +732,9 @@ func _try_wall_stick(input: InputState) -> bool:
 	var right := _wall_touching(1) and not _at_camera_edge(1)
 	if not (left or right):
 		return false
+	# Mira a la pared desde este tick (#708/#709; con las dos, gana la derecha).
+	wall_side = 1 if right else -1
+	facing_left = not right
 	wall_stuck = true
 	walljump_counter = C.WALLJUMP_STICK_TICKS
 	xsp = 0
@@ -836,7 +839,9 @@ func _chaos_dash() -> void:
 		sound_requested.emit(C.PEELOUT_DASH_SOUND)
 		effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, facing_left)
 	if frame_count % C.CHAOS_DASH_STAR_INTERVAL_TICKS == 0:
-		effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i(C.CHAOS_DASH_STAR_OFFSET_X, C.CHAOS_DASH_STAR_OFFSET_Y), facing_left)
+		# Desfase cero: el reparto aleatorio de #723 (CHAOS_DASH_STAR_SPREAD y
+		# _OFFSET) le toca al sistema de efectos, no a la simulación.
+		effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, facing_left)
 
 
 ## Sonic_SlopeRepel: con move_lock activo solo lo descuenta. Si no, en pared o

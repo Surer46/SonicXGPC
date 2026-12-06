@@ -240,6 +240,19 @@ func test_pared_se_pega() -> Variant:
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
 
 
+# El mismo tick en que se pega ya mira a la pared, aunque llegue de espaldas.
+func test_pared_mira_a_la_pared_desde_el_primer_tick() -> Variant:
+	var got := []
+	for right_wall in [true, false]:
+		var p := _wall_player(_held(1), right_wall)
+		p.facing_left = right_wall
+		p.step()
+		got.append([p.wall_stuck, p.wall_side, p.facing_left])
+		p.free()
+	var want := [[true, 1, false], [true, -1, true]]
+	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
+
+
 # Salto a la izquierda desde una pared a la derecha: con salto sostenido el contador
 # 28 llega en el 3.er tick pegado (tick 4); xsp = -0x300, ysp = -0x500 + gravedad.
 func test_pared_salto_a_la_izquierda() -> Variant:

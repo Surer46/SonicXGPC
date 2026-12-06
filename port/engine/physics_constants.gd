@@ -965,10 +965,12 @@ const CHAOS_DASH_MULT_DEN := 5
 ## PROVISIONAL (adaptación de Zuy, docs/DECISIONES.md): velocidad mínima tras el
 ## impulso; el x1.2 del original es muy bajo con las físicas nuevas.
 const CHAOS_DASH_SPEED := 0x0A00
-## G86 #722: destello "starl 4" en (-21, -33) cada Timer every(30). El delay de
-## Fusion es en MILISEGUNDOS (entregas/auditoria-A9b.md): 30 ms = 1.8 ticks ->
-## cada 2 ticks a 60 Hz.
+## G86 #722: destello "starl 4" cada Timer every(30). El delay de Fusion es en
+## MILISEGUNDOS (entregas/auditoria-A9b.md): 30 ms = 1.8 ticks -> cada 2 ticks a
+## 60 Hz. El (-21, -33) de #722 es solo el punto de creación: #723 lo mueve en el
+## mismo tick a la posición del jugador + Random(SPREAD) + OFFSET en cada eje
+## (de -16 a +15 px). El reparto aleatorio lo hará el sistema de efectos.
 const CHAOS_DASH_STAR_EFFECT := "starl 4"
 const CHAOS_DASH_STAR_INTERVAL_TICKS := 2
-const CHAOS_DASH_STAR_OFFSET_X := -21
-const CHAOS_DASH_STAR_OFFSET_Y := -33
+const CHAOS_DASH_STAR_SPREAD := 32
+const CHAOS_DASH_STAR_OFFSET := -16
