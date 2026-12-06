@@ -13,8 +13,8 @@ extends Badnik
 ##     la lengua (Tongue, vive 80 ticks) a +-24 px; al tocar al jugador lo
 ##     atrae hacia la rana (xsp +-2 px/frame, ysp 0) sin dañar (#1638/#1641).
 ##   - En el tick 121 del ataque vuelve a reposo.
-##   - Nota: en el original #1631 reinicia C a -Random(40); aquí usa 0 para
-##     mantener determinismo (anotado en entrega A9).
+##   - #1631: al entrar en ataque reinicia C a -Random(40) usando el generador
+##     pseudoaleatorio con semilla fija de Level (replays deterministas).
 
 
 ## Lengua de la Mantis: atrae al jugador hacia el badnik sin dañarlo (#1638/#1641).
@@ -38,6 +38,8 @@ var ysp := 0
 var attack_count := 0
 var attack_timer := 0
 var tongue_spawned := false
+## Referencia débil para evitar ciclo RefCounted (Tongue.source -> Frog).
+var _active_tongue: WeakRef = null
 
 
 static func create(p_id: int, p_name: String, px: int, py: int) -> Frog:
@@ -85,25 +87,37 @@ func _think(level: Node) -> void:
 			t.life = C.FROG_TONGUE_LIFE
 			t.pull_xsp = -dir * C.FROG_TONGUE_PULL
 			t.source = self
+			_active_tongue = weakref(t)
 			spawn(level, t)
 			tongue_spawned = true
 		if attack_timer > C.FROG_ATTACK_END:
 			attacking = false
 			attack_timer = 0
 			tongue_spawned = false
+			_active_tongue = null
 		return
 
-	if p != null and p.pixel_x() != x:
-		facing_left = p.pixel_x() < x
+	# #1625-1626 solo cambian orientación durante el salto (anim 5).
+	# #1627-1628 reinician attack_count solo cuando |dx| >= 100.
 	if in_range(p, C.FROG_ATTACK_RANGE_X, C.FROG_ATTACK_RANGE_Y):
 		attack_count += C.FROG_ATTACK_STEP
 		if attack_count > C.FROG_ATTACK_COUNT:
-			attack_count = 0
+			attack_count = -level.next_random(C.FROG_ATTACK_RANDOM)
 			attacking = true
 			attack_timer = 0
 			tongue_spawned = false
-	else:
+	elif p != null and absi(x - p.pixel_x()) >= C.FROG_ATTACK_RANGE_X:
 		attack_count = 0
+
+
+## #1637/#1640: al morir la Mantis borra su lengua activa.
+func destroy() -> void:
+	super.destroy()
+	if _active_tongue != null:
+		var t: Tongue = _active_tongue.get_ref() as Tongue
+		if t != null:
+			t.active = false
+		_active_tongue = null
 
 
 func _reset_state() -> void:
@@ -114,3 +128,4 @@ func _reset_state() -> void:
 	attack_count = 0
 	attack_timer = 0
 	tongue_spawned = false
+	_active_tongue = null

@@ -6,16 +6,18 @@ extends Badnik
 ##   - Camina horizontalmente a B = +-1 px/frame (C += B, empieza con B = 1).
 ##   - Al pasar sus límites (D/E de Limiter) o perder el suelo (TileSensor),
 ##     invierte B y entra en pausa (A = 1, anim6).
-##   - Durante la pausa, si el jugador más cercano está a menos de 220 px en x,
-##     dispara dos bolas en (+-13, -5) con trayectoria de misil de Crabmeat de
-##     S1 (x_vel +-$100, y_vel -$400, gravedad +$38).
+##   - Durante la pausa (#1308-1311), si el jugador más cercano está a menos de
+##     220 px en x, pone G = 70 (una vez por pausa); G baja 1 por tick y
+##     dispara un par de bolas en (+-13, -5) cada frame mientras G va de 9 a 1
+##     (9 pares seguidos, trayectoria de misil de Crabmeat de S1).
 ##   - Al terminar la pausa (CRAB_PAUSE_TICKS) vuelve a caminar.
 
 var dir := 1
 var limit_left := -1
 var limit_right := -1
 var pause_timer := 0
-var fired_this_pause := false
+var armed_this_pause := false
+var fire_counter := 0
 
 
 static func create(p_id: int, p_name: String, px: int, py: int,
@@ -34,34 +36,41 @@ func paused() -> bool:
 
 func _think(level: Node) -> void:
 	if pause_timer > 0:
-		if pause_timer == C.CRAB_FIRE_TICK and not fired_this_pause:
-			var p := nearest_player(level)
-			if p != null and absi(x - p.pixel_x()) < C.CRAB_FIRE_RANGE_X:
-				_fire(level)
-				fired_this_pause = true
 		pause_timer += 1
 		if pause_timer > C.CRAB_PAUSE_TICKS:
 			pause_timer = 0
-			fired_this_pause = false
-		return
-
-	var prev_x_sub := x_sub
-	var prev_x := x
-	x_sub += dir * C.CRAB_SPEED
-	x = x_sub >> C.SUBPIXEL_SHIFT
-	facing_left = dir < 0
-
-	var hit_limit := (limit_left >= 0 and dir < 0 and x <= limit_left) \
-		or (limit_right >= 0 and dir > 0 and x >= limit_right)
-	var on_floor := stick_to_floor(level, C.CRAB_Y_RADIUS)
-	if hit_limit or not on_floor:
-		if not on_floor:
-			x_sub = prev_x_sub
-			x = prev_x
-		dir = -dir
+			armed_this_pause = false
+	if pause_timer == 0:
+		var prev_x_sub := x_sub
+		var prev_x := x
+		x_sub += dir * C.CRAB_SPEED
+		x = x_sub >> C.SUBPIXEL_SHIFT
 		facing_left = dir < 0
-		pause_timer = 1
-		fired_this_pause = false
+
+		var hit_limit := (limit_left >= 0 and dir < 0 and x <= limit_left) \
+			or (limit_right >= 0 and dir > 0 and x >= limit_right)
+		var on_floor := stick_to_floor(level, C.CRAB_Y_RADIUS)
+		if hit_limit or not on_floor:
+			if not on_floor:
+				x_sub = prev_x_sub
+				x = prev_x
+			dir = -dir
+			facing_left = dir < 0
+			pause_timer = 1
+			armed_this_pause = false
+
+	# #1308: una vez por pausa, con jugador a < 220 px en x -> G = 70.
+	if pause_timer > 0 and not armed_this_pause:
+		var p := nearest_player(level)
+		if p != null and absi(x - p.pixel_x()) < C.CRAB_FIRE_RANGE_X:
+			fire_counter = C.CRAB_FIRE_COUNTDOWN
+			armed_this_pause = true
+
+	# #1310-1311: G baja 1 por tick; mientras 0 < G < 10 dispara un par por frame.
+	if fire_counter > 0:
+		fire_counter -= 1
+		if fire_counter > 0 and fire_counter < C.CRAB_FIRE_BURST_END:
+			_fire(level)
 
 
 func _fire(level: Node) -> void:
@@ -83,4 +92,5 @@ func _reset_state() -> void:
 	dir = 1
 	facing_left = false
 	pause_timer = 0
-	fired_this_pause = false
+	armed_this_pause = false
+	fire_counter = 0

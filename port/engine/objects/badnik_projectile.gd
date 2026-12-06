@@ -17,12 +17,16 @@ var xsp := 0
 var ysp := 0
 var gravity := 0
 ## Media caja de contacto.
-var half_w := 4
-var half_h := 4
+var half_w := C.PROJECTILE_DEFAULT_HALF
+var half_h := C.PROJECTILE_DEFAULT_HALF
 ## Ticks de vida que quedan (0 = sin límite).
 var life := 0
 ## Badnik que lo creó.
 var source: Badnik = null
+## true si desaparece al herir (#1286: la bala del Buzzbomber no se destruye).
+var destroy_on_hit := true
+## true si desaparece al tocar a un jugador invencible (#1716: Shooterbullet).
+var destroy_on_invincible := false
 
 
 static func create(p_name: String, px: int, py: int, p_xsp: int, p_ysp: int, p_gravity: int,
@@ -55,7 +59,8 @@ func touchable() -> bool:
 
 ## Contacto con el jugador p. Devuelve true si el proyectil desaparece.
 func touch(p: Player, level: Node) -> bool:
-	if PlayerHealth.touch_chk_hurt(p, x, level as Level):
+	var hurt := PlayerHealth.touch_chk_hurt(p, x, level as Level)
+	if (hurt and destroy_on_hit) or (p.invincible and destroy_on_invincible):
 		active = false
 		return true
 	return false

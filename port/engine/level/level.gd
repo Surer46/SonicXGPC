@@ -78,6 +78,9 @@ var lamp_posts: Array = []
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
 ## _respawn lo usa en lugar de start_position.
 var checkpoints := {}
+## Puntos pendientes de badniks (badnikkillpoints #2252-2263): se suman tras
+## BADNIK_SCORE_DELAY ticks (32). Cada elemento: {player, points, ticks}.
+var pending_scores: Array = []
 ## {id, object, kind, x, y} de lo que todavía no se instancia.
 var inert_objects: Array = []
 ## kind -> objetos descartados por estar fuera del mapa.
@@ -89,6 +92,13 @@ var has_layout := false
 var layout_path := ""
 ## Ticks avanzados.
 var tick_count := 0
+## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
+var rng_seed := C.LEVEL_DEFAULT_RNG_SEED:
+	set(v):
+		rng_seed = v
+		if _rng != null:
+			_rng.seed = v
+var _rng: RandomNumberGenerator = null
 ## Tamaño de pantalla forzado para la cámara (pruebas headless, donde el
 ## nivel puede no estar aún en el árbol). (0, 0) = tamaño del viewport.
 var screen_size_override := Vector2i.ZERO:
@@ -97,6 +107,11 @@ var screen_size_override := Vector2i.ZERO:
 		if camera != null:
 			camera.screen_size_override = v
 			_refresh_limits()
+
+
+func _init() -> void:
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = rng_seed
 
 
 func _ready() -> void:
@@ -180,6 +195,9 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	lamp_posts = p_lamp_posts
 	projectiles = []
 	checkpoints = {}
+	pending_scores = []
+	if _rng != null:
+		_rng.seed = rng_seed
 	has_layout = true
 	for p in players:
 		p.use_map_switchers = false
@@ -252,6 +270,7 @@ func tick() -> void:
 		_step_projectiles()
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
+		_step_pending_scores()
 		_step_lost_rings()
 		for p in players:
 			p.sync_position()
@@ -295,6 +314,35 @@ func _step_projectiles() -> void:
 	projectiles = projectiles.filter(func(b: BadnikProjectile) -> bool: return b.active)
 
 
+## Entero pseudoaleatorio en [0, limit - 1] (0 si limit <= 0), determinista
+## según rng_seed (para replays). Equivalente a Random(limit) de Fusion.
+func next_random(limit: int) -> int:
+	if limit <= 0:
+		return 0
+	return int(_rng.randi() % limit)
+
+
+## Encola puntos de un badnik destruido para sumarlos tras delay ticks (#2252).
+func add_pending_score(p: Player, points: int, delay: int) -> void:
+	pending_scores.append({"player": p, "points": points, "ticks": delay})
+
+
+## Avanza los badnikkillpoints pendientes y suma al jugador al llegar a 0.
+func _step_pending_scores() -> void:
+	if pending_scores.is_empty():
+		return
+	var keep: Array = []
+	for entry: Dictionary in pending_scores:
+		entry["ticks"] -= 1
+		if entry["ticks"] <= 0:
+			var p: Player = entry["player"]
+			if is_instance_valid(p):
+				p.score += int(entry["points"])
+		else:
+			keep.append(entry)
+	pending_scores = keep
+
+
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:
@@ -328,6 +376,10 @@ func _clear_objects() -> void:
 	projectiles = []
 	lamp_posts = []
 	checkpoints = {}
+	pending_scores = []
+	tick_count = 0
+	if _rng != null:
+		_rng.seed = rng_seed
 	lost_rings = []
 	lost_ring_timer = 0
 	inert_objects = []

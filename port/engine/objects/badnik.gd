@@ -10,20 +10,21 @@ extends LevelObject
 ##   invencible, hace spindash o rueda (el salto también rueda), el badnik se
 ##   destruye (Touch_KillEnemy: rebote y cadena de puntos); si no, el jugador
 ##   recibe daño (Touch_ChkHurt).
-## - Rebote de Touch_KillEnemy: y_vel < 0 -> y_vel += $100; si no, con el
-##   jugador por encima del badnik -> y_vel = -y_vel; si no, y_vel -= $100.
+## - Rebote del original (#1715, #1719, #2171, #2174): G = min(-5, -G), en
+##   subpíxeles ysp = min(-$500, -ysp). Siempre sube al menos 5 px/frame.
 ## - Cadena: chain_bonus del jugador + 1 y puntos de la tabla del original
 ##   (badnikkillpoints, #2252-2263): 100, 200, 500, 1000 y 10000 desde el
-##   quinto. El jugador la reinicia al tocar el suelo (Sonic_ResetOnFloor).
+##   quinto, sumados 32 ticks después de destruir el badnik. El jugador la
+##   reinicia al tocar el suelo (Sonic_ResetOnFloor). El Motobug da 100 fijos
+##   inmediatos y no entra en la cadena (uses_chain_score() = false).
 ## - Explosión y animal: solo la señal destroyed (sin gráficos en A9).
 ## - Cada badnik reacciona al jugador vivo más cercano (nearest_player), así
 ##   que funciona con varios jugadores (regla 6c).
 ## - Destruido no vuelve (bit de respawn de S2); MarkObjGone lo descarga y lo
 ##   recarga en su posición del layout (reset_spawn de cada subclase).
 ##
-## Diferencias con el original (entrega A9): Fusion usa G = min(-5, -G) como
-## rebote, el Motobug suma 100 fijos y la Mantis y la Butterfly del acto 1 no
-## cuentan para la cadena; aquí todos usan la regla común de S2 + la tabla.
+## Nota: en el acto 1 original la Mantis y la Butterfly no suman cadena; aquí
+## usan la cadena común de badniks (salvo Motobug, uses_chain_score() = false).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -31,8 +32,8 @@ const C = preload("res://engine/physics_constants.gd")
 signal destroyed(badnik: Badnik, points: int, by: Player)
 
 ## Media caja de contacto (Touch_Sizes de S2).
-var touch_hw := 8
-var touch_hh := 8
+var touch_hw := C.BADNIK_DEFAULT_TOUCH_HALF
+var touch_hh := C.BADNIK_DEFAULT_TOUCH_HALF
 ## Subpíxeles de la posición (x_pos / y_pos de 16.8).
 var x_sub := 0
 var y_sub := 0
@@ -62,27 +63,34 @@ func touchable() -> bool:
 	return loaded and not dead
 
 
+## true si entra en la cadena con retraso de 32 ticks (false en Motobug).
+func uses_chain_score() -> bool:
+	return true
+
+
 ## Touch_Enemy: destruye o hace daño. Devuelve true si se destruyó.
 func touch(p: Player, level: Node) -> bool:
 	if p.invincible or p.spindash or p.rolling:
-		kill_by(p)
+		kill_by(p, level)
 		return true
 	PlayerHealth.touch_chk_hurt(p, x, level as Level)
 	return false
 
 
-## Touch_KillEnemy: rebote, cadena y puntos.
-func kill_by(p: Player) -> void:
-	if p.ysp < 0:
-		p.ysp += C.BADNIK_BOUNCE_Y
-	elif p.pixel_y() < y:
-		p.ysp = -p.ysp
+## Destruye el badnik: rebote del original (G = min(-5, -G)), cadena y puntos.
+func kill_by(p: Player, level: Node = null) -> void:
+	p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
+	var points := C.MOTOBUG_KILL_POINTS
+	if uses_chain_score():
+		p.chain_bonus += 1
+		var table: Array = C.BADNIK_CHAIN_POINTS
+		points = table[mini(p.chain_bonus - 1, table.size() - 1)]
+		if level != null:
+			level.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
+		else:
+			p.score += points
 	else:
-		p.ysp -= C.BADNIK_BOUNCE_Y
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	p.score += points
+		p.score += points
 	destroy()
 	destroyed.emit(self, points, p)
 

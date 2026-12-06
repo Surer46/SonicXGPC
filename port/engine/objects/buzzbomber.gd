@@ -4,8 +4,9 @@ extends Badnik
 ##
 ## Original:
 ##   - Vuela horizontalmente a +-3 px/frame (C = x0) y gira al pasar C +- 320.
-##   - En patrulla (A == 0), si el jugador más cercano está delante y debajo en
-##     la diagonal (|ahead - below| < 4), se detiene a disparar (A = 1, anim6).
+##   - En patrulla (A == 0), calcula D = (bx - px) - (by - py) sin valor
+##     absoluto (#1270). Si el jugador más cercano está delante y debajo con
+##     D < 4 (#1271-1272), se detiene a disparar (A = 1, anim6).
 ##   - Al terminar la pausa (BUZZ_FIRE_PAUSE) dispara una bala en (+-12, +20)
 ##     que avanza (+-2, +2) px/frame y pasa a A = 2 (sigue volando sin volver a
 ##     disparar hasta girar en C +- 320).
@@ -34,6 +35,7 @@ func _think(level: Node) -> void:
 				x + dir * C.BUZZ_SHOT_DX, y + C.BUZZ_SHOT_DY,
 				dir * C.BUZZ_SHOT_SPEED, C.BUZZ_SHOT_SPEED, 0,
 				C.BUZZ_SHOT_HALF, C.BUZZ_SHOT_HALF)
+			shot.destroy_on_hit = false
 			shot.source = self
 			spawn(level, shot)
 			state = State.AFTER_FIRE
@@ -54,9 +56,10 @@ func _think(level: Node) -> void:
 	if state == State.PATROL:
 		var p := nearest_player(level)
 		if p != null:
+			var d := (x - p.pixel_x()) - (y - p.pixel_y())
 			var ahead := (p.pixel_x() - x) * dir
 			var below := p.pixel_y() - y
-			if ahead > 0 and below > 0 and absi(ahead - below) < C.BUZZ_FIRE_TOLERANCE:
+			if ahead > 0 and below > 0 and d < C.BUZZ_FIRE_TOLERANCE:
 				state = State.FIRING
 				fire_timer = 0
 

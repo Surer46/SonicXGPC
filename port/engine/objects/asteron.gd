@@ -9,9 +9,8 @@ extends Badnik
 ##   - Cada tick con flag0 on suma A += 1; al pasar A > 100 se autodestruye y
 ##     crea 5 flechas a velocidad 12 ($180 = 1,5 px/frame): arriba, izquierda,
 ##     derecha, abajo-izquierda (225°) y abajo-derecha (315°).
-##   - Diferencia (entrega A9): en el original #2194 el contacto siempre pide
-##     daño si no hay invencibilidad; aquí usa la regla común de Badnik (como
-##     ObjA4 de S2).
+##   - Contacto (#2194): daña incluso si el jugador rueda, salvo invencibilidad.
+##     No se destruye por contacto del jugador (solo explota cuando A > 100).
 
 var armed := false
 var fuse := 0
@@ -25,20 +24,29 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Asteron:
 	return a
 
 
+## #2194: daña aunque el jugador ruede, salvo invencibilidad; nunca se destruye
+## por contacto.
+func touch(p: Player, level: Node) -> bool:
+	if not p.invincible:
+		PlayerHealth.touch_chk_hurt(p, x, level as Level)
+	return false
+
+
 func _think(level: Node) -> void:
 	if not armed:
 		var p := nearest_player(level)
 		if in_range(p, C.ASTERON_RANGE_X, C.ASTERON_RANGE_Y):
 			armed = true
-			fuse = 0
+			# #2191 y #2192 corren en el mismo tick 1 -> explota en el tick 101.
+			fuse = 1
 			var dx := p.pixel_x() - x
 			var dy := p.pixel_y() - y
 			if dx != 0:
 				facing_left = dx < 0
 			if dx != 0 or dy != 0:
 				var ang := MdTrig.calc_angle(dx, dy)
-				xsp = (C.ASTERON_SPEED * MdTrig.cos_md(ang)) >> 8
-				ysp = (C.ASTERON_SPEED * MdTrig.sin_md(ang)) >> 8
+				xsp = (C.ASTERON_SPEED * MdTrig.cos_md(ang)) >> C.SUBPIXEL_SHIFT
+				ysp = (C.ASTERON_SPEED * MdTrig.sin_md(ang)) >> C.SUBPIXEL_SHIFT
 			else:
 				xsp = 0
 				ysp = 0
@@ -54,16 +62,16 @@ func _think(level: Node) -> void:
 
 
 func _explode(level: Node) -> void:
-	var dirs := [
-		Vector2i(0, -C.ASTERON_SHOT_SPEED),
-		Vector2i(-C.ASTERON_SHOT_SPEED, 0),
-		Vector2i(C.ASTERON_SHOT_SPEED, 0),
-		Vector2i(-C.ASTERON_SHOT_DIAG, C.ASTERON_SHOT_DIAG),
-		Vector2i(C.ASTERON_SHOT_DIAG, C.ASTERON_SHOT_DIAG),
+	var specs := [
+		[0, -C.ASTERON_SHOT_SPEED, C.ASTERON_ARROW_UP_HW, C.ASTERON_ARROW_UP_HH],
+		[-C.ASTERON_SHOT_SPEED, 0, C.ASTERON_ARROW_SIDE_HW, C.ASTERON_ARROW_SIDE_HH],
+		[C.ASTERON_SHOT_SPEED, 0, C.ASTERON_ARROW_SIDE_HW, C.ASTERON_ARROW_SIDE_HH],
+		[-C.ASTERON_SHOT_DIAG, C.ASTERON_SHOT_DIAG, C.ASTERON_ARROW_DIAG_HW, C.ASTERON_ARROW_DIAG_HH],
+		[C.ASTERON_SHOT_DIAG, C.ASTERON_SHOT_DIAG, C.ASTERON_ARROW_DIAG_HW, C.ASTERON_ARROW_DIAG_HH],
 	]
-	for d: Vector2i in dirs:
+	for s: Array in specs:
 		var arrow := BadnikProjectile.create("asteron_arrow",
-			x, y, d.x, d.y, 0, C.ASTERON_SHOT_HALF, C.ASTERON_SHOT_HALF)
+			x, y, int(s[0]), int(s[1]), 0, int(s[2]), int(s[3]))
 		arrow.source = self
 		spawn(level, arrow)
 

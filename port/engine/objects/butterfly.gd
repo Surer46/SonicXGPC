@@ -5,8 +5,8 @@ extends Badnik
 ## Original:
 ##   - Duerme hasta que el jugador más cercano entra en +-170 x / +-130 y.
 ##   - Al despertar persigue al jugador más cercano con velocidad inicial 1
-##     ($20 subpíxeles/frame = 0,125 px/frame), subiendo +1 cada 30 frames
-##     hasta el tope 10 ($140 subpíxeles/frame = 1,25 px/frame).
+##     ($20 subpíxeles/frame = 0,125 px/frame), subiendo +1 cada 3 frames
+##     (50 ms a 60 Hz, #1680) hasta el tope 10 ($140 subpíxeles/frame = 1,25 px/frame).
 ##   - Si el jugador más cercano sale de +-180 x / +-150 y, vuelve a dormir
 ##     (velocidad 0).
 ##   - Dirección entera con MdTrig.calc_angle / cos_md / sin_md (determinista).
@@ -51,8 +51,8 @@ func _think(level: Node) -> void:
 		return
 	var ang := MdTrig.calc_angle(dx, dy)
 	var spd := speed_level * C.BUTTERFLY_SPEED_UNIT
-	x_sub += (spd * MdTrig.cos_md(ang)) >> 8
-	y_sub += (spd * MdTrig.sin_md(ang)) >> 8
+	x_sub += (spd * MdTrig.cos_md(ang)) >> C.SUBPIXEL_SHIFT
+	y_sub += (spd * MdTrig.sin_md(ang)) >> C.SUBPIXEL_SHIFT
 	_sync_pixels()
 
 

@@ -525,16 +525,21 @@ const OBJ_GONE_RANGE := 0x280
 #
 # Velocidades en subpíxeles por tick (1 px/frame de Fusion = $100). Los
 # movimientos de Fusion con "speed n" se toman como n/8 px por frame (supuesto
-# anotado en la entrega A9). Las medias cajas de contacto son la mitad de la
-# imagen de Fusion; las de los proyectiles (sin imagen en el layout) son
-# estimadas.
+# marcado como ESTIMADO). Las medias cajas de contacto de badniks y proyectiles
+# salen de las imágenes de Fusion en manifest.json.
 
-## Touch_KillEnemy de S2: rebote al destruir. ysp < 0 -> ysp += $100; si no,
-## con el jugador por encima del badnik -> ysp = -ysp; si no, ysp -= $100.
-const BADNIK_BOUNCE_Y := 0x100
+## Medias cajas por defecto de Badnik y BadnikProjectile (sobrescritas por cada subclase).
+const BADNIK_DEFAULT_TOUCH_HALF := 8
+const PROJECTILE_DEFAULT_HALF := 4
+
+## Rebote al destruir un badnik (#1715, #1719, #2171, #2174): G = min(-5, -G).
+## Siempre sube al menos 5 px/frame (-$500 subpíxeles/tick).
+const BADNIK_BOUNCE_MIN_Y := -0x500
 ## badnikkillpoints (#2252-2263): puntos por posición en la cadena
 ## (NewVolumeController.B - 1, tope 4): 100, 200, 500, 1000, 10000.
 const BADNIK_CHAIN_POINTS := [100, 200, 500, 1000, 10000]
+## badnikkillpoints (#2252, #2255-2260): sube 32 ticks antes de sumar los puntos.
+const BADNIK_SCORE_DELAY := 32
 ## Caminantes (TileSensor): se pegan al suelo si -8 <= d < 12 (como
 ## ObjFloorDist en el Motobug/Crabmeat de S1); fuera de eso, giran.
 const BADNIK_FLOOR_MIN := -8
@@ -544,15 +549,33 @@ const BADNIK_FLOOR_MAX := 12
 const MOTOBUG_TOUCH_HW := 21
 const MOTOBUG_TOUCH_HH := 12
 const MOTOBUG_Y_RADIUS := 12
-## x = C + cos(D) * 30 (truncado), D += 2 grados por frame.
-const MOTOBUG_AMPLITUDE := 30
-const MOTOBUG_ANGLE_STEP := 2
+## x = C + cos(D) * 30 (truncado simétrico por cuadrante), D += 2 grados por
+## frame (180 pasos por vuelta). Tabla entera fija para determinismo entre
+## plataformas (sin punto flotante).
+const MOTOBUG_SWAY_OFFSETS := [
+	30, 29, 29, 29, 29, 29, 29, 29, 28, 28, 28, 27, 27, 26, 26,
+	25, 25, 24, 24, 23, 22, 22, 21, 20, 20, 19, 18, 17, 16, 15,
+	15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+	0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14,
+	-15, -15, -16, -17, -18, -19, -20, -20, -21, -22, -22, -23, -24, -24, -25,
+	-25, -26, -26, -27, -27, -28, -28, -28, -29, -29, -29, -29, -29, -29, -29,
+	-30, -29, -29, -29, -29, -29, -29, -29, -28, -28, -28, -27, -27, -26, -26,
+	-25, -25, -24, -24, -23, -22, -22, -21, -20, -20, -19, -18, -17, -16, -15,
+	-15, -14, -13, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1,
+	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+	15, 15, 16, 17, 18, 19, 20, 20, 21, 22, 22, 23, 24, 24, 25,
+	25, 26, 26, 27, 27, 28, 28, 28, 29, 29, 29, 29, 29, 29, 29,
+]
 ## Jugador en +-100 x / +-60 y: E += 1; con E == 40 se para (anim1).
 const MOTOBUG_RANGE_X := 100
 const MOTOBUG_RANGE_Y := 60
 const MOTOBUG_STOP_COUNT := 40
 ## Parado y jugador fuera de rango: F += 1; con F >= 60 vuelve a moverse.
 const MOTOBUG_RESUME_COUNT := 60
+## #2171, #2174: suma 100 puntos fijos inmediatos sin entrar en la cadena.
+const MOTOBUG_KILL_POINTS := 100
+## #2173: parado (anim1) y jugador con G >= 0 hace de bumper (G = -4 px/frame).
+const MOTOBUG_BUMPER_Y := -0x400
 
 ## Crabmeat (Badnik_Crabmeat, #1295-1321). Imagen 42 x 31.
 const CRAB_TOUCH_HW := 21
@@ -560,23 +583,22 @@ const CRAB_TOUCH_HH := 15
 const CRAB_Y_RADIUS := 15
 ## C += B con B = +-1 px/frame.
 const CRAB_SPEED := 0x100
-## Limiter: izquierda D = x + 21, derecha E = x - 38 (misma y +-32).
-const CRAB_LIMIT_LEFT_DX := 21
-const CRAB_LIMIT_RIGHT_DX := -38
-const CRAB_LIMIT_Y_RANGE := 32
-## Pausa al girar (anim6; duración no volcada, estimada) y disparo dentro de
-## la pausa si el jugador está a menos de 220 px en x (#1308: G = 70, dispara
-## con G < 10, o sea 61 frames después).
-const CRAB_PAUSE_TICKS := 64
-const CRAB_FIRE_TICK := 61
+## Pausa al girar (anim6 de Badnik_Crabmeat en animations.json: 4 frames a
+## speed 4, repeat 1 -> 4 * 100 / 4 = 100 ticks) y disparo dentro de la pausa
+## si el jugador está a menos de 220 px en x (#1308-1311: G = 70, baja 1 por
+## tick y dispara un par por frame mientras 0 < G < 10 -> 9 pares).
+const CRAB_PAUSE_TICKS := 100 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
+const CRAB_FIRE_COUNTDOWN := 70
+const CRAB_FIRE_BURST_END := 10
 const CRAB_FIRE_RANGE_X := 220
-## Bolas en (+-13, -5). Movimiento no volcado: misil del Crabmeat de S1
-## (x_vel +-$100, y_vel -$400, ObjectFall +$38).
+## Bolas en (+-13, -5): Active object 5/6 (#1311), imágenes 1467/1469 y
+## 1470/1471 (alternan entre 6x6 hotspot 3,3 y 12x12 hotspot 6,6). La caja fija
+## toma el frame grande (12x12 -> media caja 6).
 const CRAB_SHOT_DX := 13
 const CRAB_SHOT_DY := -5
-const CRAB_SHOT_XSP := 0x100
-const CRAB_SHOT_YSP := -0x400
-const CRAB_SHOT_GRAVITY := 0x38
+const CRAB_SHOT_XSP := 0x100 # ESTIMADO: movimiento de Active object 5/6 no volcado (misil Crabmeat S1)
+const CRAB_SHOT_YSP := -0x400 # ESTIMADO: movimiento de Active object 5/6 no volcado (misil Crabmeat S1)
+const CRAB_SHOT_GRAVITY := 0x38 # ESTIMADO: gravedad de Active object 5/6 no volcada (ObjectFall S1)
 const CRAB_SHOT_HALF := 6
 
 ## Buzzbomber (Badnik_Buzzbomber, #1262-1283). Imagen 64 x 48.
@@ -585,16 +607,17 @@ const BUZZ_TOUCH_HH := 24
 ## +-3 px/frame, gira al pasar C +- 320.
 const BUZZ_SPEED := 0x300
 const BUZZ_RANGE := 320
-## Dispara con el jugador delante y debajo, en la diagonal: |dx - dy| < 4
-## (el original usa D = dx - dy sin valor absoluto, asimétrico; entrega A9).
+## #1270-1272: D = (bx - px) - (by - py) sin valor absoluto; dispara si D < 4
+## con el jugador delante y debajo.
 const BUZZ_FIRE_TOLERANCE := 4
-## Parado mientras dispara (anim6; duración no volcada, estimada).
-const BUZZ_FIRE_PAUSE := 30
-## Bala en (+-12, +20); avanza (+-2, +2) px/frame.
+## Parado mientras dispara (anim6 de Badnik_Buzzbomber en animations.json:
+## 17 frames a speed 30, repeat 1 -> ceil(17 * 100 / 30) = 57 ticks).
+const BUZZ_FIRE_PAUSE := 57 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
+## Bala en (+-12, +20); avanza (+-2, +2) px/frame. Imagen 672: 12 x 12.
 const BUZZ_SHOT_DX := 12
 const BUZZ_SHOT_DY := 20
 const BUZZ_SHOT_SPEED := 0x200
-const BUZZ_SHOT_HALF := 4
+const BUZZ_SHOT_HALF := 6
 
 ## Shooter bot (#1699-1723). Imagen 55 x 39.
 const SHOOTER_TOUCH_HW := 27
@@ -605,16 +628,17 @@ const SHOOTER_RANGE_Y := 130
 const SHOOTER_WAKE_COUNT := 120
 ## Tras las 5 balas A = -60 (espera 180 frames hasta volver a disparar).
 const SHOOTER_COOLDOWN := -60
-## Ciclo de anim6 por bala y frame del disparo (frame 2): no volcados,
-## estimados.
-const SHOOTER_FIRE_PERIOD := 16
-const SHOOTER_FIRE_TICK := 8
+## Ciclo de anim6 por bala (Shooter bot en animations.json: 4 frames a speed
+## 25, repeat 1 -> 4 ticks/frame, ciclo 16 ticks, entra en frame 2 en tick 9).
+const SHOOTER_FIRE_PERIOD := 16 # ESTIMADO: fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
+const SHOOTER_FIRE_TICK := 9 # ESTIMADO: frame 2 de anim6; fórmula de animación de Fusion sin confirmar (docs/DECISIONES.md)
 ## Bala B = 1..5: velocidad de Fusion -8, -4, 0, 4, 8 (n/8 px/frame).
-const SHOOTER_SHOT_XSP := [-0x100, -0x80, 0, 0x80, 0x100]
+const SHOOTER_SHOT_XSP := [-0x100, -0x80, 0, 0x80, 0x100] # ESTIMADO: speed n de Fusion como n/8 px/frame
 ## y += A/2 con A = -10 y A += 0.5: y_vel -5 px/frame, +0,25 px/frame^2.
 const SHOOTER_SHOT_YSP := -0x500
 const SHOOTER_SHOT_GRAVITY := 0x40
-const SHOOTER_SHOT_HALF := 4
+## Imagen 1835 (Shooterbullet): 7 x 7 (hotspot 3, 3).
+const SHOOTER_SHOT_HALF := 3
 
 ## Frog / Mantis Badnik (#1624-1663). Imagen 33 x 29.
 const FROG_TOUCH_HW := 16
@@ -633,16 +657,19 @@ const FROG_ATTACK_RANGE_Y := 130
 const FROG_ATTACK_STEP := 2
 const FROG_ATTACK_COUNT := 120
 const FROG_ATTACK_RANDOM := 40
+## Semilla por defecto del generador pseudoaleatorio de Level (replays deterministas).
+const LEVEL_DEFAULT_RNG_SEED := 1
 ## D > 10: lengua; D > 120: fin del ataque.
 const FROG_TONGUE_TICK := 10
 const FROG_ATTACK_END := 120
 ## Lengua: vive 80 frames; al tocar al jugador lo atrae (x_vel +-2 px/frame,
-## y_vel 0) sin dañar. Posición y tamaño no volcados: estimados.
+## y_vel 0) sin dañar. Imágenes 6380/6385 (frogtongueleft/right): 54 x 10 con
+## hotspot en el extremo unido a la rana -> centro a +-27 px, media caja 27 x 5.
 const FROG_TONGUE_LIFE := 80
 const FROG_TONGUE_PULL := 0x200
-const FROG_TONGUE_DX := 24
-const FROG_TONGUE_HW := 16
-const FROG_TONGUE_HH := 4
+const FROG_TONGUE_DX := 27
+const FROG_TONGUE_HW := 27
+const FROG_TONGUE_HH := 5
 
 ## Butterfly (#1666-1688). Imagen 32 x 32.
 const BUTTERFLY_TOUCH_HW := 16
@@ -653,12 +680,12 @@ const BUTTERFLY_WAKE_X := 170
 const BUTTERFLY_WAKE_Y := 130
 const BUTTERFLY_SLEEP_X := 180
 const BUTTERFLY_SLEEP_Y := 150
-## Velocidad de Fusion 1 al despertar, +1 cada 0,5 s (30 frames) mientras
-## esté entre 1 y 9 (tope 10); 1 = $20 subpíxeles por frame.
+## Velocidad de Fusion 1 al despertar, +1 cada 50 ms (3 frames a 60 Hz, #1680)
+## mientras esté entre 1 y 9 (tope 10); 1 = $20 subpíxeles por frame.
 const BUTTERFLY_SPEED_START := 1
 const BUTTERFLY_SPEED_MAX := 10
-const BUTTERFLY_SPEED_PERIOD := 30
-const BUTTERFLY_SPEED_UNIT := 0x20
+const BUTTERFLY_SPEED_PERIOD := 3
+const BUTTERFLY_SPEED_UNIT := 0x20 # ESTIMADO: speed 1 de Fusion como 1/8 px/frame
 
 ## Asteron (Asteron 2, #2191-2200). Imagen 32 x 28.
 const ASTERON_TOUCH_HW := 16
@@ -667,12 +694,19 @@ const ASTERON_TOUCH_HH := 14
 ## (0,25 px/frame) y explota a los 100 frames en 5 flechas de velocidad 12.
 const ASTERON_RANGE_X := 70
 const ASTERON_RANGE_Y := 60
-const ASTERON_SPEED := 0x40
+const ASTERON_SPEED := 0x40 # ESTIMADO: speed 2 de Fusion como 2/8 px/frame
 const ASTERON_FUSE := 100
-const ASTERON_SHOT_SPEED := 0x180
+const ASTERON_SHOT_SPEED := 0x180 # ESTIMADO: speed 12 de Fusion como 12/8 px/frame
 ## Flechas en diagonal: 1,5 * cos(45) px/frame.
-const ASTERON_SHOT_DIAG := 0x10F
-const ASTERON_SHOT_HALF := 4
+## Cajas desde manifest.json: stararrowup (855, 7x6 -> 3x3), stararrowl/r
+## (852/854, 7x4 -> 3x2), stararrowdl/dr (857/859, 5x5 -> 2x2).
+const ASTERON_SHOT_DIAG := 0x10F # ESTIMADO: speed 12 de Fusion * cos(45)
+const ASTERON_ARROW_UP_HW := 3
+const ASTERON_ARROW_UP_HH := 3
+const ASTERON_ARROW_SIDE_HW := 3
+const ASTERON_ARROW_SIDE_HH := 2
+const ASTERON_ARROW_DIAG_HW := 2
+const ASTERON_ARROW_DIAG_HH := 2
 
 # --- Lamp Post (A9, #1924-1928) -----------------------------------------------
 
@@ -681,10 +715,13 @@ const ASTERON_SHOT_HALF := 4
 const LAMP_POST_TOUCH_X := 8
 const LAMP_POST_TOUCH_TOP := 0x40
 const LAMP_POST_TOUCH_BOTTOM := 0x28
-## Media altura de la imagen: el pie del poste es y_centro + 32.
+## Media altura de la imagen (30 x 64, hotspot [15, 63]): el pie del poste es
+## y_centro + LAMP_POST_HALF_HEIGHT - 1 (coincide con Y('Lamp Post') en Fusion).
 const LAMP_POST_HALF_HEIGHT := 32
 ## #1926: reaparición en Y('Lamp Post') - 16 (Y = pie del poste).
 const LAMP_POST_RESPAWN_RISE := 16
-## #13: con 25 anillos o más aparece la estrella del bonus en (x, pie - 77).
+## #13: con 25 anillos o más y Timer > 3000 ms (180 ticks a 60 Hz) aparece la
+## estrella del bonus en (x, pie - 77).
 const LAMP_POST_STAR_RINGS := 25
+const LAMP_POST_STAR_MIN_TICKS := 180
 const LAMP_POST_STAR_RISE := 77
