@@ -6,6 +6,24 @@ const H = preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 
 
+class _CountingHoldInput extends InputSource:
+	var poll_count := 0
+	var hold_left := false
+	var hold_right := false
+	var hold_jump := false
+	var _jump_was_held := false
+
+	func poll() -> InputState:
+		poll_count += 1
+		var s := InputState.new()
+		s.left = hold_left
+		s.right = hold_right
+		s.jump_held = hold_jump
+		s.jump_pressed = s.jump_held and not _jump_was_held
+		_jump_was_held = s.jump_held
+		return s
+
+
 static func _make_level(frame_idx: int = C.FRAME_FINAL_FALL_1) -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
@@ -308,4 +326,101 @@ func test_integracion_level_caida_act1_y_respawn() -> Variant:
 	lv.free()
 	if not unlocked:
 		return "no desbloqueó al aterrizar en frame 219"
+	return true
+
+
+func test_fall_intro_locked_input_avanza_replay_y_hace_poll() -> Variant:
+	# (a) ReplayInput de N ticks: tras 218 ticks bloqueados el cursor avanzó 218.
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(
+		"res://assets/final_fall/collision/act1.json",
+		"res://assets/water/water.json",
+		C.FRAME_FINAL_FALL_1,
+		Level.FINAL_FALL_1_START,
+		"res://assets/final_fall/layout/act1.json"
+	)
+	var inp := ReplayInput.new()
+	var neutral := InputState.new()
+	var hold_right := InputState.new()
+	hold_right.right = true
+	hold_right.jump_held = true
+	hold_right.jump_pressed = true
+	# Tick 1 neutro (antes del lock), ticks 2..219 con right+jump (218 ticks bloqueados),
+	# tick 220 neutro (primer tick libre).
+	inp.add(neutral, 1)
+	inp.add(hold_right, 218)
+	inp.add(neutral, 1)
+	var p := lv.add_start_player(inp)
+	# Tick 1: cae dentro de Active 5 -> bloquea al final del tick 1 (cursor == 1).
+	lv.tick()
+	if not lv.triggers.is_player_intro_locked(p) or inp.cursor != 1:
+		var c0 := inp.cursor
+		lv.free()
+		return "tick 1: locked=%s cursor=%d" % [str(lv.triggers.is_player_intro_locked(p)), c0]
+	var x_at_lock := p.pixel_x()
+	# 218 ticks bloqueados hasta aterrizar en el tick 219.
+	for _i in range(218):
+		lv.tick()
+	var cursor_after := inp.cursor
+	var x_after := p.pixel_x()
+	var xsp_after := p.xsp
+	var unlocked := not lv.triggers.is_player_intro_locked(p) and p.input_source == inp
+	lv.free()
+	if not unlocked:
+		return "no desbloqueó tras 218 ticks bloqueados"
+	if cursor_after != 219:
+		return "ReplayInput.cursor esperado 219 (1 + 218 bloqueados), obtenido %d" % cursor_after
+	if x_after != x_at_lock or xsp_after != 0:
+		return "la física no ignoró derecha durante el bloqueo: x=%d->%d xsp=%d" % [x_at_lock, x_after, xsp_after]
+	return true
+
+
+func test_fall_intro_fuente_falsa_un_poll_por_tick_y_sin_salto_espurio() -> Variant:
+	# (b) Fuente falsa cuenta poll(): exactamente un poll por tick.
+	# (c) Mantener salto durante todo el bloqueo no produce jump_pressed en el primer tick libre.
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(
+		"res://assets/final_fall/collision/act1.json",
+		"res://assets/water/water.json",
+		C.FRAME_FINAL_FALL_1,
+		Level.FINAL_FALL_1_START,
+		"res://assets/final_fall/layout/act1.json"
+	)
+	var inp := _CountingHoldInput.new()
+	var p := lv.add_start_player(inp)
+	# Tick 1 sin pulsar nada: activa el bloqueo.
+	lv.tick()
+	if inp.poll_count != 1 or not lv.triggers.is_player_intro_locked(p):
+		var c1 := inp.poll_count
+		lv.free()
+		return "tick 1: poll_count=%d locked=%s" % [c1, str(lv.triggers.is_player_intro_locked(p))]
+
+	# Durante los 218 ticks bloqueados se mantiene salto y derecha pulsados.
+	inp.hold_jump = true
+	inp.hold_right = true
+	for _i in range(218):
+		lv.tick()
+	if inp.poll_count != 219:
+		var c2 := inp.poll_count
+		lv.free()
+		return "poll_count tras 219 ticks esperado 219, obtenido %d" % c2
+	if lv.triggers.is_player_intro_locked(p) or p.input_source != inp:
+		lv.free()
+		return "no restauró la fuente original al aterrizar"
+	if not p.grounded:
+		lv.free()
+		return "debería estar en el suelo tras aterrizar en tick 219"
+
+	# Primer tick libre (tick 220): salto sigue pulsado -> no debe generar jump_pressed ni saltar.
+	inp.hold_right = false
+	lv.tick()
+	var jumped := not p.grounded or p.ysp < 0 or p.jumping
+	var c3 := inp.poll_count
+	lv.free()
+	if c3 != 220:
+		return "poll_count en tick 220 esperado 220, obtenido %d" % c3
+	if jumped:
+		return "mantener salto durante el bloqueo produjo jump_pressed en el primer tick libre"
 	return true

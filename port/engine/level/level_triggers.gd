@@ -64,6 +64,22 @@ class Trigger:
 		return t
 
 
+## Fuente de entrada neutra durante fall_intro_lock: cumple el contrato de
+## InputSource llamando poll() exactamente una vez por tick sobre inner,
+## descartando su estado y devolviendo entrada vacía.
+class _LockedInput:
+	extends InputSource
+	var inner: InputSource
+
+	func _init(p_inner: InputSource = null) -> void:
+		inner = p_inner
+
+	func poll() -> InputState:
+		if inner != null:
+			inner.poll()
+		return InputState.new()
+
+
 var triggers: Array = []
 var frame_index := -1
 ## Valor actual del contador `background` de Fusion (para A17).
@@ -282,7 +298,7 @@ func _step_fall_intro(players: Array) -> void:
 			if t.rect.intersects(sbox):
 				if not _locked_inputs.has(pid):
 					_locked_inputs[pid] = {"player": p, "input": p.input_source}
-					p.input_source = ReplayInput.new()
+					p.input_source = _LockedInput.new(p.input_source)
 					fall_intro_changed.emit(p, true)
 				break
 		# #2391: Player_CharacterSensor solapa FlagAllowXto1 -> Restore Control y
