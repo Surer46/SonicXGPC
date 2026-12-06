@@ -167,6 +167,32 @@ func test_peelout_no_pisa_spindash_ni_salto() -> Variant:
 	return true
 
 
+# Con izquierda o derecha no se mira arriba: arriba + salto desde reposo salta.
+func test_peelout_con_direccion_salta() -> Variant:
+	for right in [true, false]:
+		var r := ReplayInput.new().add(_is(not right, right, true, false, true, true), 1)
+		var p := H.make_player(H.flat_floor_map(), r)
+		p.step()
+		var got := [p.peelout, p.grounded, p.jumping]
+		p.free()
+		if got != [false, false, true]:
+			return "derecha=%s: %s; esperado [false, false, true]" % [str(right), str(got)]
+	return true
+
+
+# Cargando con arriba sostenido 130 ticks la cámara no se mueve.
+func test_peelout_no_mueve_la_camara() -> Variant:
+	var r := ReplayInput.new()
+	r.add(_is(false, false, true, false, true, true), 1)
+	r.add(_is(false, false, true, false, false, false), 129)
+	var p := H.make_player(H.flat_floor_map(), r)
+	for i in 130:
+		p.step()
+	var got := [p.peelout, p.camera_bias_offset, p.look_delay_counter]
+	p.free()
+	return true if got == [true, 0, 0] else "%s; esperado [true, 0, 0]" % str(got)
+
+
 # Dos jugadores: la carga de uno no toca al otro (regla 6c).
 func test_peelout_por_instancia() -> Variant:
 	var a := H.make_player(H.flat_floor_map(), ReplayInput.new().add(_is(false, false, true, false, true, true), 5))

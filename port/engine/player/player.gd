@@ -638,8 +638,10 @@ func _check_spindash(input: InputState) -> bool:
 # --- Peel-out (A17; G3 #37-#48 de Final Fall, docs/eventos/final-fall-a17.txt) -----
 
 ## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
-## sin equilibrio, con arriba (y sin abajo).
+## sin equilibrio, con arriba (y sin abajo, izquierda ni derecha).
 func _looking_up(input: InputState) -> bool:
+	if input.left or input.right:
+		return false
 	if not grounded or rolling or spindash or ducking or move_lock != 0 or gsp != 0 or balance != 0:
 		return false
 	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) != 0:
@@ -679,7 +681,9 @@ func _peelout_step(input: InputState) -> void:
 			gsp = -C.PEELOUT_SPEED if facing_left else C.PEELOUT_SPEED
 	elif peelout_counter > C.PEELOUT_DUST_MIN_TICKS:
 		effect_requested.emit(C.PEELOUT_DUST_EFFECT, Vector2i(0, C.PEELOUT_DUST_OFFSET_Y), facing_left)
-	_lookup(input)
+	# Cargando no se mira arriba (M == 199, no 2): el bias vuelve, como en el
+	# spindash.
+	_reset_scr_part2()
 	_level_bound()
 	_angle_pos()
 
