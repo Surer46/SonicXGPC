@@ -146,7 +146,8 @@ func _hit(level: Level, p: Player) -> void:
 	a = C.SIGNPOST_HIT_A
 	direction = -1 if p.facing_left else 1
 	moving = true
-	speed = (absi(p.gsp) >> C.SUBPIXEL_SHIFT) * C.SIGNPOST_HIT_SPEED_FACTOR
+	# B de Fusion es la velocidad horizontal también en el aire; ahí el port solo actualiza xsp.
+	speed = (absi(p.xsp) >> C.SUBPIXEL_SHIFT) * C.SIGNPOST_HIT_SPEED_FACTOR
 	_fx = float(x)
 	slow_gravity = false
 	_play(level, "twinkie star")

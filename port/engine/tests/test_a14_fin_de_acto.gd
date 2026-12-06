@@ -207,8 +207,10 @@ func test_letrero_gira_con_puntos_crecientes() -> Variant:
 		sp.a = 1.0
 		p.set_pixel_position(sp.x, sp.y - 20)
 		p.grounded = false
-		p.ysp = -0x100
-		p.gsp = 6 << 8
+		# ysp por debajo de -$400: sin arrastre de aire, xsp se conserva en el tick.
+		p.ysp = -0x500
+		p.xsp = 6 << 8
+		p.gsp = 0
 		p.facing_left = (i == 0)
 		var s0 := p.score
 		lv.tick()
