@@ -478,3 +478,14 @@ Cruce completo en `entregas/cruce-negadas-2026-12-06.md`. Se detectaron 6 errore
 | `port/engine/objects/frog.gd:65-66` (F10 `#1540`, `G177`) | Equivalente en Acto 2 de F9 `#1625`: `#1540` exige `!Mantis Badnik animation(5)` para girar a la izquierda, pero `frog.gd` gira solo en el salto (`not landed`). Corregido en NEGb. | Misma corrección que F9 `#1625`. | - [ ] Orquestador |
 | `port/engine/objects/frog.gd:65-66` (F10 `#1541`, `G177`) | Equivalente en Acto 2 de F9 `#1626`: `#1541` exige `!Mantis Badnik animation(5)` para girar a la derecha, pero `frog.gd` gira solo en el salto (`not landed`). Corregido en NEGb. | Misma corrección que F9 `#1626`. | - [ ] Orquestador |
 | `port/engine/objects/motobug.gd:53-62` (F10 `#2101`, `G219`) | Equivalente en Acto 2 de F9 `#2174`: `#2101` exige `!HazardEnemy_Test 2 animation(1)` (en movimiento) para morir al atacar, pero `Motobug.touch()` lo destruye parado (`stopped()`). Corregido en NEGb. | Misma corrección que F9 `#2174`. | - [ ] Orquestador |
+
+## A18a
+
+Parallax de Final Fall: defectos y dudas encontrados al leer los eventos (frames 9 y 10). La extracción de los datos al layout está **pendiente** (ver `entregas/entrega-2026-12-06-A18a.md`).
+
+| Dónde | Defecto o duda | Corrección propuesta | Decide |
+|---|---|---|---|
+| Paso por tick, F9 `#1856` (G201) frente a F10 `#1771` (G196) | El signo de `AltVal Y(24)` cambia entre actos: `K + Y` en el Acto 1 y `K − Y` en el Acto 2. En el Acto 2 casi todas las piezas animadas restan de `Y` (`#1899`, `#2179`, `#2184`), así que bajan igual. `hp1.3` suma 5 en ambos actos (F9 `#2209`, F10 `#2179`): baja en el Acto 1 y sube en el Acto 2. | No corregir en la extracción. Al portar, decidir el sentido de `hp1.3` en el Acto 2 tras compararlo con el original. | - [ ] Zuy |
+| `hp1.1`–`hp1.4`, F9 `#236` frente a F10 `#162` | El factor X (`D`) es `0.8`, `0.9`, `0.85` y `0.95` en el Acto 1 y `1` en las cuatro en el Acto 2. | Conservar los valores de cada acto salvo que en video se vea como un error. | - [ ] Zuy |
+| `Level_Parallax_Piece*`, F9 `#236` y F10 `#162` | Ninguna recibe `F` en la preparación; `Level_Parallax_Piece 4` y `5` tampoco reciben `G`. | Extraer como `null`; el port los trata como 0 si los valores alterables iniciales del objeto lo confirman. | - [ ] Orquestador |
+| `schema_version` de los layouts (encargo A18a) | Subirlo a 2 hace que `port/engine/objects/object_loader.gd:112` y `port/engine/render/level_decor.gd:56` rechacen los layouts, y A18a no permite tocar `port/engine/`. | Mantener `schema_version = 1` y añadir `parallax` como clave nueva. | - [ ] Orquestador |
