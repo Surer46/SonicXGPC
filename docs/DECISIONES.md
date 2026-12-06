@@ -301,9 +301,9 @@ Decorado de acto 1 dibujado por `LevelDecor`. Imágenes faltantes: 0 (el manifie
 
 | Dónde | Defecto | Corrección propuesta | Decide |
 |---|---|---|---|
-| Act 1, `Active 75` en (9000, 624) | Duplicado en varias capas del decorado (ya anotado en `notes` del layout); se dibuja una vez por capa | Dejar una sola copia, en la capa que corresponda | - [ ] Orquestador (obvia) |
+| Act 1, `Active 75` en (9000, 624) | Duplicado en capas 1 y 3 del decorado | Ya decidido en bloque B6 (ver sección "Final Fall: objetos y layout", línea ~155: dejar una sola copia) | - [x] Orquestador (bloque B6) |
+| Act 1, `Backdrop 38` (`image: 1746`) en (9885, 840) | Duplicado en capas 1 y 3 del decorado; el JSON conserva el `.mfa` tal cual (regla 11b) | Dejar una sola copia en la capa que corresponda | - [ ] Orquestador (obvia) |
 | Act 1, objetos de decorado con y < 0 o x < 0 (p. ej. `Backdrop 61` en (4436, -843), capa 1) | Piezas por encima o a la izquierda del mapa; se dibujan, pero solo se ven con la cámara fuera del mapa (la cámara está limitada a [0, ancho] x [0, alto]) | Revisar en la vista si alguna tapa algo; si no, descartarlas al cargar | - [ ] Orquestador (obvia, tras revisión visual de Zuy) |
-| Act 1, `Quick Backdrop` con `fill` distinto de "motif" | `LevelDecor` repite la imagen siempre; si alguno es de color liso se verá distinto del original | Revisar visualmente | - [ ] Zuy |
 | Act 1, parallax (`Extension:KcBoxB`, capa 0) | No dibujado todavía | Bloque aparte (fondo con parallax) | - [ ] Zuy |
 
 **Pendiente de optimización para Fase 6 (Android):** medición en auditoría AUD-A13 (PC headless, Ryzen AI 7 350): 155 ms en `LevelDecor.build`, 299 ms en carga completa de `final_fall_1.tscn`, 1312 `Sprite2D` creados simultáneamente y doble parseo de `act1.json` (y `manifest.json`). Se optimizará al perfilar en Android (partición/reuso de JSON y reducción de nodos en carga).
