@@ -282,6 +282,7 @@ Zuy eligió **mantener el original** en todo lo que cambia cómo se juega. Se ap
 | Buzzbomber (#1265–1283) | `D = dx - dy` sin valor absoluto | condición simétrica | - [x] Zuy: original |
 | Frog (#1631) | `attack_count = -Random(40)` | 0 fijo | - [x] Zuy: original, con generador pseudoaleatorio con semilla por nivel para que los replays sigan siendo deterministas |
 | Velocidades (`speed n` de Fusion, duraciones de animación) | Valores exactos del `.mfa` | estimados (`n/8`, `BUZZ_FIRE_PAUSE = 30`, ciclos del ShooterBot 16/8) | - [x] Zuy: original; donde el dato no esté extraído, se marca como estimado en la constante |
+| Reloj al reaparecer en un Lamp Post | El poste guarda `General Time 2` en `J` (#1926) | `cp.time` guardado sin usar; se reaparecía con el reloj corriendo | - [x] Zuy (2026-12-05): se restaura el tiempo guardado en el poste; si la muerte fue por tiempo agotado (Time Over), el reloj vuelve a 0. Cada jugador lleva su propio reloj del acto (regla 6c), separado de `Level.tick_count` |
 
 Correcciones obvias que decide el orquestador (se quedan como en A9):
 
