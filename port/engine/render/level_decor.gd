@@ -20,11 +20,16 @@ const IMAGES_DIR := "res://assets/final_fall/images/"
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
 const SUPPORTED_SCHEMA := 1
 
-## z_index de cada capa del layout. El jugador y sus objetos usan 0.
+## Capas del layout resueltas por nombre (docs/DECISIONES.md:158). El jugador
+## y sus objetos usan z_index 0.
 # ESTIMADO: el orden jugador/capas no consta en la entrega; en Fusion una
 # capa posterior se dibuja encima, y "Level (High) Layer" tapa al jugador.
-const LAYER_Z := {0: -3, 1: -2, 2: -1, 3: 1}
-const LAYER_NAMES := {0: "Low", 1: "Middle", 2: "MiddleFront", 3: "High"}
+const LAYER_SPEC := {
+	"Level (Low) Layer": {"name": "Low", "z": -3},
+	"Level (Middle) Layer": {"name": "Middle", "z": -2},
+	"Level (MiddleFront) Layer": {"name": "MiddleFront", "z": -1},
+	"Level (High) Layer": {"name": "High", "z": 1},
+}
 
 var layer_nodes := {}
 var sprite_count := 0
@@ -36,6 +41,7 @@ var texture_loads := 0
 
 var _textures := {}
 var _missing := {}
+var _warned_layers := {}
 var _hotspots: Variant = null
 
 
@@ -52,21 +58,28 @@ func build(layout_path: String) -> bool:
 	var bg: Array = data.get("background_color", [0, 0, 0])
 	background_color = Color8(int(bg[0]), int(bg[1]), int(bg[2]))
 	_make_background()
-	var exported := {}
+	var unknown_layers := {}
 	for l in data.get("layers", []):
-		exported[int(l["index"])] = bool(l.get("exported", true))
-	for idx in LAYER_Z:
-		if not exported.get(idx, true):
+		if not bool(l.get("exported", false)):
 			continue
+		var idx := int(l["index"])
+		var lname := str(l.get("name", ""))
+		if not LAYER_SPEC.has(lname):
+			unknown_layers[idx] = lname
+			continue
+		var spec: Dictionary = LAYER_SPEC[lname]
 		var n := Node2D.new()
-		n.name = LAYER_NAMES[idx]
-		n.z_index = LAYER_Z[idx]
+		n.name = spec["name"]
+		n.z_index = int(spec["z"])
 		add_child(n)
 		layer_nodes[idx] = n
 		sprites_by_layer[idx] = 0
 	for e in data["decor"]:
 		var idx := int(e["layer"])
 		if not layer_nodes.has(idx):
+			if unknown_layers.has(idx) and not _warned_layers.has(idx):
+				_warned_layers[idx] = true
+				push_warning("LevelDecor: capa desconocida '%s' (índice %d); no se dibuja" % [unknown_layers[idx], idx])
 			continue
 		var s := _make_sprite(e)
 		if s == null:
@@ -83,6 +96,7 @@ func clear() -> void:
 		c.free()
 	layer_nodes.clear()
 	sprites_by_layer.clear()
+	_warned_layers.clear()
 	sprite_count = 0
 	background = null
 

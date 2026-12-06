@@ -216,6 +216,79 @@ func test_escena_carga_y_no_cambia_la_fisica() -> Variant:
 	return true
 
 
+static func _write_temp_layout(path: String, data: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+
+
+static func _remove_temp(path: String) -> void:
+	var abs_path := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(abs_path)
+
+
+# g) Capas resueltas por nombre y exported (default false para ausentes);
+# capas en otro orden toman el z_index de su nombre; nombre desconocido no se dibuja.
+func test_capas_por_nombre_y_exported() -> Variant:
+	var p1 := "user://a13b_capas_exp.json"
+	_write_temp_layout(p1, {
+		"schema_version": 1,
+		"background_color": [0, 0, 0],
+		"layers": [
+			{"index": 0, "name": "Level (Low) Layer", "exported": true},
+			{"index": 1, "name": "Level (Middle) Layer", "exported": false},
+		],
+		"decor": [
+			{"layer": 0, "type": "Backdrop", "object": "B0", "image": 869, "x": 10, "y": 20},
+			{"layer": 1, "type": "Backdrop", "object": "B1", "image": 869, "x": 30, "y": 40},
+			{"layer": 2, "type": "Backdrop", "object": "B2", "image": 869, "x": 50, "y": 60},
+		],
+	})
+	var d: Node2D = DECOR_SCRIPT.new()
+	var ok1: bool = d.build(p1)
+	var keys1: Array = d.layer_nodes.keys()
+	var count1: int = d.sprite_count
+	d.free()
+	_remove_temp(p1)
+	if not ok1 or keys1 != [0] or count1 != 1:
+		return "capas exp: ok=%s keys=%s count=%d" % [str(ok1), str(keys1), count1]
+
+	var p2 := "user://a13b_capas_orden.json"
+	_write_temp_layout(p2, {
+		"schema_version": 1,
+		"background_color": [0, 0, 0],
+		"layers": [
+			{"index": 0, "name": "Level (High) Layer", "exported": true},
+			{"index": 1, "name": "Level (Low) Layer", "exported": true},
+			{"index": 2, "name": "Level (MiddleFront) Layer", "exported": true},
+			{"index": 3, "name": "Level (Middle) Layer", "exported": true},
+			{"index": 4, "name": "Capa Desconocida", "exported": true},
+		],
+		"decor": [
+			{"layer": 0, "type": "Backdrop", "object": "BH", "image": 869, "x": 0, "y": 0},
+			{"layer": 1, "type": "Backdrop", "object": "BL", "image": 869, "x": 0, "y": 0},
+			{"layer": 4, "type": "Backdrop", "object": "BU1", "image": 869, "x": 0, "y": 0},
+			{"layer": 4, "type": "Backdrop", "object": "BU2", "image": 869, "x": 16, "y": 0},
+		],
+	})
+	var d2: Node2D = DECOR_SCRIPT.new()
+	var ok2: bool = d2.build(p2)
+	var got_z := {}
+	for idx in d2.layer_nodes:
+		got_z[idx] = d2.layer_nodes[idx].z_index
+	var has_unknown: bool = d2.layer_nodes.has(4)
+	var warned_unknown: bool = d2._warned_layers.has(4)
+	var count2: int = d2.sprite_count
+	d2.free()
+	_remove_temp(p2)
+	var want_z := {0: 1, 1: -3, 2: -1, 3: -2}
+	if not ok2 or got_z != want_z or has_unknown or not warned_unknown or count2 != 2:
+		return "capas orden: ok=%s z=%s has4=%s warned4=%s count=%d" % [
+			str(ok2), str(got_z), str(has_unknown), str(warned_unknown), count2]
+	return true
+
+
 # f) project.godot: escena principal y resolución.
 func test_project_main_scene_y_resolucion() -> Variant:
 	var cfg := ConfigFile.new()
