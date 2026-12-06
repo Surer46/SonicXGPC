@@ -16,8 +16,6 @@ extends LevelObject
 
 const C = preload("res://engine/physics_constants.gd")
 
-signal sound_requested(sample_name: String)
-
 var a := 0.0
 var airborne := true
 var slow_gravity := true
@@ -104,7 +102,7 @@ func step(p_level: Node) -> void:
 	if a > 0.0 and airborne:
 		for p: Player in level.players:
 			if p.ysp < 0 and overlaps(p):
-				_hit(p)
+				_hit(level, p)
 				break
 	# #2044 / #2045.
 	if airborne and x < left:
@@ -136,7 +134,7 @@ func step(p_level: Node) -> void:
 	# #2115: suena al entrar en la vista.
 	if pending_chime and y > cam.view_y():
 		pending_chime = false
-		sound_requested.emit("twinkie star")
+		_play(level, "twinkie star")
 	# Movimiento de Fusion (después de los eventos).
 	if moving:
 		_fx += direction * speed / C.ACT_END_FUSION_SPEED_DIV
@@ -144,13 +142,19 @@ func step(p_level: Node) -> void:
 
 
 ## #2042 / #2043: el jugador p golpea el letrero hacia arriba.
-func _hit(p: Player) -> void:
+func _hit(level: Level, p: Player) -> void:
 	a = C.SIGNPOST_HIT_A
 	direction = -1 if p.facing_left else 1
 	moving = true
 	speed = (absi(p.gsp) >> C.SUBPIXEL_SHIFT) * C.SIGNPOST_HIT_SPEED_FACTOR
 	_fx = float(x)
 	slow_gravity = false
-	sound_requested.emit("twinkie star")
+	_play(level, "twinkie star")
 	p.score += mini(C.SIGNPOST_POINTS_STEP * hits, C.SIGNPOST_POINTS_MAX)
 	hits += 1
+
+
+## Pide un sample por la señal de ActEnd.
+static func _play(level: Level, sample_name: String) -> void:
+	if level.act_end != null:
+		level.act_end.sound_requested.emit(sample_name)

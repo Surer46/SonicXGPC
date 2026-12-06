@@ -15,8 +15,6 @@ extends LevelObject
 
 const C = preload("res://engine/physics_constants.gd")
 
-signal sound_requested(sample_name: String)
-
 ## Botón: esquina superior izquierda (hotspot (0, 0), 26 x 4).
 var button_x := 0
 var button_y := 0
@@ -83,7 +81,7 @@ func step(p_level: Node) -> void:
 	if not pressed:
 		for p: Player in level.players:
 			if _on_button(p):
-				_press()
+				_press(level)
 				break
 	# #2063.
 	if pressed:
@@ -154,10 +152,11 @@ func _on_ground(level: Level, an: Dictionary) -> bool:
 
 
 ## #2062: apaga el flag del botón, abre la cápsula y crea las puertas.
-func _press() -> void:
+func _press(level: Level) -> void:
 	pressed = true
 	anim = C.CAPSULE_OPEN_ANIM
-	sound_requested.emit("Sound_Destroy")
+	if level.act_end != null:
+		level.act_end.sound_requested.emit("Sound_Destroy")
 	doors = [
 		{"x": x + C.CAPSULE_DOOR_A_OFFSET.x, "y": y + C.CAPSULE_DOOR_A_OFFSET.y, "a": C.CAPSULE_DOOR_A_START,
 			"dir": -1, "fx": float(x + C.CAPSULE_DOOR_A_OFFSET.x)},

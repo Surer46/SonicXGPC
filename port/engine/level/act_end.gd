@@ -13,7 +13,9 @@ extends RefCounted
 ##   J = capsule_ready   cápsula lista (#2061: I == 1 y H == 2)
 ##
 ## Sin autoload ni singleton (regla 6c): lo crea y lo avanza un Level. No reproduce audio: pide
-## los samples por sound_requested(name) con el nombre del sample de Fusion.
+## los samples por sound_requested(name) con el nombre del sample de Fusion. El letrero y la
+## cápsula emiten esta misma señal a través de level.act_end: conectar lambdas de ActEnd a señales
+## de sus hijos creaba un ciclo de RefCounted que no se liberaba.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -121,7 +123,6 @@ func set_goal_parts(parts: Array) -> void:
 	capsule = Capsule.create(caps)
 	if capsule != null:
 		capsule_x = capsule.x
-		capsule.sound_requested.connect(func(n: String) -> void: sound_requested.emit(n))
 
 
 func step(level: Level) -> void:
@@ -220,7 +221,6 @@ func _step_signpost(level: Level) -> void:
 		_signpost_made = true
 		var cam := level.camera
 		signpost = Signpost.create(cam.cam_x + cam.screen_size().x / 2, cam.view_y() - C.SIGNPOST_SPAWN_ABOVE)
-		signpost.sound_requested.connect(func(n: String) -> void: sound_requested.emit(n))
 	if signpost != null:
 		signpost.step(level)
 
