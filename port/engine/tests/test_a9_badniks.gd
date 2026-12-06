@@ -50,10 +50,10 @@ static func _ticks(lv: Level, n: int) -> void:
 
 # --- Motobug -----------------------------------------------------------------
 
-## x = 600 + int(cos(D) * 30), D += 2 por tick: tick 1 -> D 2, cos 0.99939 ->
-## 29 -> 629; tick 45 -> D 90 -> 0 -> 600; tick 90 -> D 180 -> -30 -> 570;
-## tick 180 -> D 0 -> 630. Jugador en x = 300: fuera de rango (|dx| >= 270),
-## no se para nunca. y queda en 787 (TileSensor, suelo plano).
+## x = 600 + MOTOBUG_SWAY_OFFSETS[D / 2], D += 2 por tick: tick 1 -> D 2 -> 629;
+## tick 45 -> D 90 -> 600; tick 60 -> D 120 -> 585; tick 90 -> D 180 -> 570;
+## tick 120 -> D 240 -> 585; tick 180 -> D 0 -> 630. Jugador en x = 300: fuera
+## de rango (|dx| >= 270), no se para nunca. y queda en 787 (TileSensor, suelo plano).
 func test_motobug_movimiento() -> Variant:
 	var mb := Motobug.create(1, "HazardEnemy_Test 2", 600, 787)
 	var lv := _lv([mb])
@@ -62,17 +62,25 @@ func test_motobug_movimiento() -> Variant:
 	var t1 := [mb.x, mb.y, mb.facing_left]
 	_ticks(lv, 44)
 	var t45 := [mb.x, mb.facing_left]
-	_ticks(lv, 45)
+	_ticks(lv, 15)
+	var t60 := [mb.x, mb.phase * 2]
+	_ticks(lv, 30)
 	var t90 := [mb.x, mb.y]
-	_ticks(lv, 90)
+	_ticks(lv, 30)
+	var t120 := [mb.x, mb.phase * 2]
+	_ticks(lv, 60)
 	var t180 := [mb.x, mb.facing_left, mb.stopped(), mb.dead]
 	lv.free()
 	if t1 != [629, 787, false]:
 		return "tick 1: %s" % str(t1)
 	if t45 != [600, true]:
 		return "tick 45: %s" % str(t45)
+	if t60 != [585, 120]:
+		return "tick 60: %s" % str(t60)
 	if t90 != [570, 787]:
 		return "tick 90: %s" % str(t90)
+	if t120 != [585, 240]:
+		return "tick 120: %s" % str(t120)
 	if t180 != [630, false, false, false]:
 		return "tick 180: %s" % str(t180)
 	return true
