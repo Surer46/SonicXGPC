@@ -19,7 +19,9 @@ extends Node2D
 ##      Luego (A7) pinchos y monitores, en orden de id y cada uno con su
 ##      MarkObjGone (cámara del nivel, la del tick anterior), y los anillos
 ##      perdidos (Obj37) con ChangeRingFrame al final.
-##      A9: tras los monitores, los badniks (cada uno con MarkObjGone), sus
+##      A11: tras los monitores, las plataformas (`platforms`, cada una con
+##      MarkObjGone; el ciclo de MovingBlock corre siempre).
+##      A9: tras las plataformas, los badniks (cada uno con MarkObjGone), sus
 ##      proyectiles, el reloj del acto (_step_act_times, G202 #1860; corre
 ##      también sin layout) y luego los Lamp Posts (G210 #1926/#1927);
 ##      TouchResponse (2a2) también recorre badniks y proyectiles.
