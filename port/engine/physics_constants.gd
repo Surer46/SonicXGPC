@@ -941,3 +941,27 @@ const BG_FF1_START_INSIDE_Y := 2814
 ## (30 ticks a 60 Hz), background = 1.
 const BG_FF2_CHECKPOINT_X := 1500
 const BG_FF2_CHECKPOINT_TICKS := 30
+
+## Caja de Player_CharacterSensor en Fusion (imagen 400 en manifest.json:
+## 27x34 con hotspot (13, 20), usado en #2390 y #2391 para Active 5 y
+## FlagAllowXto1). El borde inferior se extiende a max(14, y_radius + 1)
+## para compensar la diferencia de radio vertical entre Sonic Worlds (14 px)
+## y Sonic 2 (SONIC_HEIGHT_RADIUS = 19 px) y permitir tocar FlagAllowXto1 al aterrizar.
+const FUSION_CHAR_SENSOR_LEFT := 13
+const FUSION_CHAR_SENSOR_TOP := 20
+const FUSION_CHAR_SENSOR_WIDTH := 27
+const FUSION_CHAR_SENSOR_BOTTOM := 14
+
+## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
+## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).
+const TRIGGER_SECRET_SOUND_FF1 := "54"
+const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
+
+## knuckles destroy (frame 9 G225 #2206; frame 10 G222 #2173): destruye los
+## RedSpring_Up 2 (imagen 334: 32x15, centro -> media caja 16x8) que solapen
+## el disparador cuando GlobalVal(1) == 2 (Knuckles).
+const TRIGGER_KNUX_SPRING_NAME := "RedSpring_Up 2"
+const TRIGGER_KNUX_SPRING_HALF_W := 16
+const TRIGGER_KNUX_SPRING_HALF_H := 8
+const TRIGGER_KNUX_SPRING_W := 32
+const TRIGGER_KNUX_SPRING_H := 15

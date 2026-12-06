@@ -121,3 +121,123 @@ func test_bg_dos_jugadores_evaluados_en_orden() -> Variant:
 	if lt.background_state != 0 or events != [1, 0]:
 		return "P1 inside + P2 outside: st=%d events=%s" % [lt.background_state, str(events)]
 	return true
+
+
+# --- Paso 3: disparadores de juego A16 ----------------------------------------
+
+func test_fall_intro_bloquea_y_desbloquea_control_y_ignora_knuckles() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var inp_sonic := ReplayInput.new()
+	var sonic := lv.add_player(inp_sonic, 367, 100)
+	var inp_knux := ReplayInput.new()
+	var knux := lv.add_player(inp_knux, 367, 100)
+	knux.set_meta("character_id", C.CHARACTER_KNUCKLES)
+
+	var lt := LevelTriggers.new()
+	var log := []
+	lt.fall_intro_changed.connect(func(p: Player, locked: bool) -> void:
+		log.append([p == sonic, locked])
+	)
+	# Cajas exactas de act1.json: Active 5 (352, -957, 32, 2950) y FlagAllowXto1 (240, 1987, 447, 32).
+	lt.setup([
+		LevelTriggers.Trigger.create(15, "Active 5", "fall_intro_lock", Rect2i(352, -957, 32, 2950)),
+		LevelTriggers.Trigger.create(258, "FlagAllowXto1", "fall_intro_unlock", Rect2i(240, 1987, 447, 32)),
+	], C.FRAME_FINAL_FALL_1)
+
+	# Tick 1: Sonic dentro de Active 5 -> bloqueado; Knuckles ignorado (#2214).
+	lt.step(lv)
+	if not lt.is_player_intro_locked(sonic) or lt.is_player_intro_locked(knux):
+		lv.free()
+		return "lock inicial: sonic=%s knux=%s" % [str(lt.is_player_intro_locked(sonic)), str(lt.is_player_intro_locked(knux))]
+	if sonic.input_source == inp_sonic or knux.input_source != inp_knux:
+		lv.free()
+		return "input_source tras lock incorrecto"
+
+	# Sonic aterriza en y = 1968 (borde inferior sensor = 1968 + 20 = 1988 > 1987) -> desbloquea (#2391).
+	sonic.set_pixel_position(381, 1968)
+	lt.step(lv)
+	if lt.is_player_intro_locked(sonic) or sonic.input_source != inp_sonic:
+		lv.free()
+		return "no desbloqueó al tocar FlagAllowXto1"
+
+	# Volver a entrar en Active 5 tras desbloquear: ya no vuelve a bloquear (una sola vez).
+	sonic.set_pixel_position(367, 100)
+	lt.step(lv)
+	var still_locked := lt.is_player_intro_locked(sonic)
+	lv.free()
+	if still_locked or log != [[true, true], [true, false]]:
+		return "re-bloqueó o señales inesperadas: %s" % str(log)
+	return true
+
+
+func test_zone_secret_una_sola_vez_y_sonido_por_acto() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var p := lv.add_player(ReplayInput.new(), 50, 100)
+	var lt := LevelTriggers.new()
+	var found := []
+	var sounds := []
+	lt.zone_secret_found.connect(func(pl: Player, tid: int) -> void: found.append([pl == p, tid]))
+	lt.sound_requested.connect(func(s: String) -> void: sounds.append(s))
+	lt.setup([
+		LevelTriggers.Trigger.create(5, "Secret Sensor", "zone_secret", Rect2i(200, 80, 32, 421)),
+	], C.FRAME_FINAL_FALL_1)
+
+	# Fuera: no dispara.
+	p.set_pixel_position(186, 100)
+	lt.step(lv)
+	if lt.secret_discovered or not found.is_empty():
+		lv.free()
+		return "disparó fuera de Secret Sensor"
+
+	# Dentro: dispara una sola vez con Sample('54').
+	p.set_pixel_position(187, 100)
+	lt.step(lv)
+	lt.step(lv)
+	if not lt.secret_discovered or found != [[true, 5]] or sounds != [C.TRIGGER_SECRET_SOUND_FF1]:
+		lv.free()
+		return "Acto 1 secret: disc=%s found=%s sounds=%s" % [str(lt.secret_discovered), str(found), str(sounds)]
+
+	# Acto 2 usa Sample('Secret!').
+	sounds.clear()
+	found.clear()
+	lt.setup([
+		LevelTriggers.Trigger.create(1, "Secret Sensor", "zone_secret", Rect2i(200, 80, 32, 421)),
+	], C.FRAME_FINAL_FALL_2)
+	lt.step(lv)
+	lv.free()
+	if sounds != [C.TRIGGER_SECRET_SOUND_FF2] or found != [[true, 1]]:
+		return "Acto 2 secret: found=%s sounds=%s" % [str(found), str(sounds)]
+	return true
+
+
+func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
+	var lv := _make_level(C.FRAME_FINAL_FALL_1)
+	var p := lv.add_player(ReplayInput.new(), 100, 100)
+	var s_target := Spring.create(311, "RedSpring_Up 2", 4460, 2235, "red", "up")
+	var s_other := Spring.create(202, "RedSpring_Up 2", 1724, 1706, "red", "up")
+	lv.set_objects([], [], [s_target, s_other])
+
+	var lt := LevelTriggers.new()
+	var filtered := []
+	lt.spring_filtered.connect(func(s: Spring, tid: int) -> void: filtered.append([s.id, tid]))
+	# Caja exacta de act1.json id 304: pos (4437, 2218), img 825 43x56 hs (-2, -4) -> (4439, 2222, 43, 56).
+	lt.setup([
+		LevelTriggers.Trigger.create(304, "knuckles destroy", "knuckles_spring_filter", Rect2i(4439, 2222, 43, 56)),
+	], C.FRAME_FINAL_FALL_1)
+
+	# Con Sonic: no borra ningún resorte.
+	lt.step(lv)
+	if lv.springs.size() != 2 or not filtered.is_empty():
+		lv.free()
+		return "filtró resorte con Sonic: springs=%d filtered=%s" % [lv.springs.size(), str(filtered)]
+
+	# Con Knuckles: borra solo el RedSpring_Up 2 que solapa (311), deja el 202.
+	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	lt.step(lv)
+	var rem_ids := []
+	for s: Spring in lv.springs:
+		rem_ids.append(s.id)
+	lv.free()
+	if rem_ids != [202] or filtered != [[311, 304]]:
+		return "con Knuckles esperado rem=[202] filtered=[[311,304]], obtenido rem=%s filtered=%s" % [str(rem_ids), str(filtered)]
+	return true
