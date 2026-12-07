@@ -12,6 +12,17 @@ extends Node
 ##     sin opciones       juega normal, sin grabar
 ## Con --path, una ruta relativa es relativa a la carpeta port/.
 ##
+## Capturas (--write-movie): MovieWriter fija el tamaño de los cuadros al arrancar,
+## con el inicial de project.godot (el de 16:9), y el cambio de vista posterior no
+## lo cambia. Hay que pasar siempre --resolution (opción de Godot, antes de "--")
+## con la pantalla de la línea "screen" del archivo. La carpeta de salida debe
+## existir. --quit-after: ticks del archivo + 10.
+##   16:9 (replay con "screen 427 240"):
+##     godot --path port --resolution 427x240 --write-movie <carpeta>/f.png --fixed-fps 60 --quit-after <n> res://engine/replay/replay_session.tscn -- --replay <ruta>
+##   4:3 (replay con "screen 320 224", como tests/replays/ff1-ejemplo.sxr):
+##     godot --path port --resolution 320x224 --write-movie <carpeta>/f.png --fixed-fps 60 --quit-after <n> res://engine/replay/replay_session.tscn -- --replay <ruta>
+##   Un replay de 16:9 anterior a A24b ("screen 427 224") usa --resolution 427x224.
+##
 ## Instancia el acto y llama a setup() con la fuente de entrada ANTES de
 ## añadirlo al árbol (su _ready ya no hace nada: setup es idempotente). La
 ## pantalla de la simulación se pasa fija (la del modo, o la del archivo),
