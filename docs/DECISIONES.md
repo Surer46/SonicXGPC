@@ -694,3 +694,13 @@ Grabación y reproducción de la entrada (`port/engine/input/replay_file.gd`, `p
 | Hash de estado | `ReplayFile.hash_step` repite el cálculo de `test_replay_a2.gd` y `test_a3_modos.gd` (A22 no podía tocarlos); una prueba comprueba que coinciden. Esas pruebas podrían pasar a usarlo. | - [ ] Orquestador |
 | Anillo gigante en una sesión | La sesión no atiende la Special Stage: el jugador queda capturado y ya no se graban más ticks. | - [ ] Orquestador |
 | Reanudar tras la reproducción | Al acabar, el juego sigue con entrada neutra; no se devuelve el control al teclado. | - [ ] Orquestador |
+
+## Revisión visual del replay de ejemplo (2026-12-07)
+
+Primera revisión con ventana, sobre `tests/replays/ff1-ejemplo.sxr` (A22). Cuadros grabados con `--write-movie`.
+
+| Punto | Qué se ve | Estado / corrección | Decide |
+|---|---|---|---|
+| Sonic flota ~7 px | La física apoya bien: centro en y = suelo − 19 (radio de Sonic 2). Pero en los sprites de `PlayerSkin_Sonic` (60×60) el hotspot está solo 13 px sobre los pies. Fusion pone el sprite en la X/Y del jugador (`#355`), así que el desfase viene de usar el radio de S2 con los sprites de XG. | Desplazar solo el dibujo (animador) para que los pies toquen el suelo, por pose (bola, radio 14). Bloque A23. Captura del original (Zuy, 2026-12-07, mismo sitio que el tick 239 del replay): los zapatos quedan sobre la línea del césped, con las puntas de la hierba tapando apenas la suela. | - [x] Orquestador |
+| Columna dorada del Acto 1 (x ≈ 1196, y ≈ 2032), tras la ladera de la flor roja | El port la trata como pared y Sonic queda empujándola. En la colisión extraída no se ve pared ahí. | Pendiente: Zuy compara con el original (¿se detiene o pasa por delante?). | - [ ] Zuy |
+| Zona negra a la izquierda (cuadro 500 del replay) | Gran área negra en pantalla. | Igual en el original (captura de Zuy, 2026-12-07): el muro es negro con piedras doradas. Correcto, sin cambios. | - [x] Zuy |
