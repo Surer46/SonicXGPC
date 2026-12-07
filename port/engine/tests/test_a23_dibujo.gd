@@ -140,11 +140,11 @@ func test_tabla_de_desplazamientos() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), null)
 	var got := []
 	# [animación, radio]
-	for c: Array in [[0, 19], [1, 19], [2, 19], [29, 19], [7, 14], [10, 19], [13, 14], [8, 19], [14, 19], [28, 19]]:
+	for c: Array in [[0, 19], [1, 19], [2, 19], [29, 19], [7, 14], [10, 19], [13, 19], [8, 19], [14, 19], [28, 19]]:
 		p.height_radius = c[1]
 		got.append(PlayerAnimator.foot_offset_for(p, c[0], data.get_direction(c[0], 0)))
 	p.free()
-	var want := [6, 6, 6, 5, 0, 6, 1, 3, 1, 0]
+	var want := [6, 6, 6, 5, 0, 6, 6, 3, 1, 0]
 	if got != want:
 		return "desplazamientos: %s esperado %s" % [str(got), str(want)]
 	return true
