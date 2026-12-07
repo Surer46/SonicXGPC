@@ -704,3 +704,16 @@ Primera revisión con ventana, sobre `tests/replays/ff1-ejemplo.sxr` (A22). Cuad
 | Sonic flota ~7 px | La física apoya bien: centro en y = suelo − 19 (radio de Sonic 2). Pero en los sprites de `PlayerSkin_Sonic` (60×60) el hotspot está solo 13 px sobre los pies. Fusion pone el sprite en la X/Y del jugador (`#355`), así que el desfase viene de usar el radio de S2 con los sprites de XG. | Desplazar solo el dibujo (animador) para que los pies toquen el suelo, por pose (bola, radio 14). Bloque A23. Captura del original (Zuy, 2026-12-07, mismo sitio que el tick 239 del replay): los zapatos quedan sobre la línea del césped, con las puntas de la hierba tapando apenas la suela. | - [x] Orquestador |
 | Columna dorada del Acto 1 (x ≈ 1196, y ≈ 2032), tras la ladera de la flor roja | No es pared: Sonic se detiene en el borde del césped (x = 1186, entrada neutra) con la pose de equilibrio (anim 21), igual que en el original. Lo que falla es el dibujo: en el original (capturas y video de Zuy, 2026-12-07) el borde derecho de la columna queda ~21 px a la izquierda del borde del césped; en el port la columna cae encima del borde (~40 px más a la derecha). No aparece en `decor` de act1.json cubriendo ese punto: rastrear de dónde sale. | Corregir la posición del dibujo en A23; la colisión no cambia. | - [x] Orquestador |
 | Zona negra a la izquierda (cuadro 500 del replay) | Gran área negra en pantalla. | Igual en el original (captura de Zuy, 2026-12-07): el muro es negro con piedras doradas. Correcto, sin cambios. | - [x] Zuy |
+
+## A23
+
+Correcciones de dibujo; la física y los replays no cambian.
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Pies de Sonic | `desplazamiento = height_radius + 1 - pie`, donde `pie` es la mediana del borde inferior opaco (desde el hotspot) de las imágenes de la animación y dirección. Gira con el sprite. Se aplica también en el aire. En la pose de pared (anim 28) es 0: no hay suelo que tocar. | - [ ] Orquestador |
+| Columna dorada: origen | Es `Level_Parallax_Piece 4` (imagen 5702, D = 0.77). La fórmula de F9 `#1854`-`#1856` estaba bien portada; usa el borde izquierdo de la vista, y la del original mide 427 px (`INVENTARIO.md`) frente a 320 del port. El desfase es `53 × D` px de mundo (41 px en esta pieza) en cualquier posición de cámara salvo junto a los bordes del mapa. | - [x] Orquestador |
+| Columna dorada: corrección | El parallax toma el borde izquierdo de la vista de 427 px centrada donde la del port (`LevelParallax.original_left`), sin salirse del mapa. Afecta a todas las piezas de parallax de los dos actos (todas usan la misma fórmula; cada una se mueve `53 × D` px). Con una vista de 427 px o más no hace nada. | - [x] Orquestador |
+| Modo 4:3 del original | La referencia es el video de Zuy, en 16:9. Con `aspect == 1` (4:3, vista de 320 px) el original colocaría el fondo como lo hacía el port antes de A23. Si Zuy prefiere esa referencia, hay que quitar el margen. | - [ ] Zuy |
+| Resolución | El port muestra 320 px de ancho y el original 427: se ven unos 53 px menos por cada lado. No se cambia en A23. | - [ ] Zuy |
+| Cámara fija del jefe | Con la cámara bloqueada, el margen se calcula igual (centrado); no hay referencia del original para esa zona. | - [ ] Orquestador |

@@ -16,6 +16,11 @@ extends Node2D
 ##   una sola vez, sobre la suma completa. J, F y AltY siguen en coma flotante.
 ##   Por ese truncado X puede valer exactamente izq - A; la caja, de al menos
 ##   H + A píxeles, sigue cubriendo la vista.
+## "izq" es el borde izquierdo de la vista DEL ORIGINAL, de 427 px de ancho
+## (docs/INVENTARIO.md, «Tamaño de ventana 427 × 224»), no el de la vista del
+## port (A23). La vista del port es el recorte central de aquella: izq = cámara
+## - (427 - ancho) / 2, sin salirse del mapa; por eso H también usa 427. Con una
+## vista de 427 px o más, izq es la cámara.
 ## Después, y en ese orden porque en el original van más abajo en la lista de
 ## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
 ## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
@@ -31,6 +36,9 @@ extends Node2D
 
 const C = preload("res://engine/physics_constants.gd")
 const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
+
+## Ancho de la vista del original (valor de dibujo, A23).
+const ORIGINAL_VIEW_WIDTH := 427
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
@@ -120,6 +128,8 @@ var ff2_group_209_active := false
 
 var _by_name := {}
 var _prepared := false
+## "width_px" del layout (0 = sin tope derecho).
+var _map_width := 0
 
 
 ## Carga las piezas del layout. Devuelve false (con push_error) si el archivo
@@ -139,6 +149,7 @@ func build(layout_path: String, p_frame_index: int) -> bool:
 		push_error("LevelParallax.build: frame sin parallax portado: %d" % p_frame_index)
 		return false
 	frame_index = p_frame_index
+	_map_width = int(data.get("width_px", 0))
 	z_index = C.PARALLAX_Z_INDEX
 	# El cargador de imágenes (caché y aviso por id faltante) es el del decorado.
 	var loader: Node2D = DECOR_SCRIPT.new()
@@ -157,6 +168,7 @@ func clear() -> void:
 	pieces.clear()
 	_by_name.clear()
 	_prepared = false
+	_map_width = 0
 	frame_index = -1
 	ff2_group_209_active = false
 
@@ -173,7 +185,7 @@ func step(level: Level) -> void:
 		return
 	if not _prepared:
 		_prepare(level.camera.screen_size().x)
-	var left := level.camera.cam_x
+	var left := original_left(level.camera.cam_x, level.camera.screen_size().x)
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
@@ -186,6 +198,17 @@ func step(level: Level) -> void:
 		_animate_ff1(background)
 	else:
 		_animate_ff2(background)
+
+
+## Borde izquierdo que tendría la vista del original centrada donde la del port.
+func original_left(cam_x: int, view_width: int) -> int:
+	var margin := (ORIGINAL_VIEW_WIDTH - view_width) / 2
+	if margin <= 0:
+		return cam_x
+	var left := maxi(cam_x - margin, 0)
+	if _map_width > ORIGINAL_VIEW_WIDTH:
+		left = mini(left, _map_width - ORIGINAL_VIEW_WIDTH)
+	return left
 
 
 func _add_piece(entry: Dictionary, tex: Texture2D) -> void:
@@ -218,7 +241,7 @@ static func _number(v: Variant) -> float:
 
 
 func _prepare(view_width: int) -> void:
-	var h := view_width + C.PARALLAX_VIEW_MARGIN
+	var h := maxi(view_width, ORIGINAL_VIEW_WIDTH) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
 		p.sprite.region_rect = Rect2(0, 0, p.box_width, p.b)
