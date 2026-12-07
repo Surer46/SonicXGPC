@@ -50,6 +50,7 @@ extends RefCounted
 ## cambiador de capa usa su rectángulo de imagen tal cual: (x - hx, y - hy) con
 ## el ancho y alto de params.
 
+const C = preload("res://engine/physics_constants.gd")
 const SCHEMA_VERSION := 1
 const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 ## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
@@ -191,7 +192,8 @@ static func load_layout(layout_path: String) -> Result:
 		# A19a: minijefe Fang y sus plantillas.
 		if kind == "enemy" and str(params.get("enemy_type", "")) == "fang_drill":
 			if res.fang == null:
-				res.fang = FangBoss.create(id, oname, x, y)
+				var alt: Dictionary = params.get("alterable_values", {})
+				res.fang = FangBoss.create(id, oname, x, y, int(alt.get("2", C.FANG_HITS)))
 			continue
 		if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
 				or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):

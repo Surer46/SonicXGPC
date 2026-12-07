@@ -36,16 +36,44 @@ var level_volume := C.FANG_LEVEL_MUSIC_VOLUME
 var defeat_ticks := 0
 ## Jugador que lleva la pelea.
 var lead: Player = null
+## Dirección de Active 8 (la imagen del layout mira a la derecha).
+var facing_left := false
+## Active 8 A: ticks desde que empezó la pelea (#106).
+var wait_ticks := 0
+## Bandera 0 de Active 8 (#107): la patrulla corre.
+var patrol_on := false
+## Active 8 B: contador de la patrulla (#108-#117).
+var patrol := 0
+## Active 8 C: golpes que le quedan.
+var hits_left := C.FANG_HITS
+## Active 8 D: ticks sin recibir golpes.
+var invuln := 0
+## Active 8 K: la frase ya sonó en este salto.
+var taunted := false
+## Bandera 2 de Active 8 (#125): ya disparó.
+var shot_done := false
+## Animación de Active 8.
+var anim := C.FANG_ANIM_NORMAL
+## Active object 3: bala (posición del hotspot).
+var bullet_active := false
+var bullet_x := 0
+var bullet_y := 0
+var bullet_left := false
 
 ## Jugadores a los que este objeto quitó el control (instance_id -> Player).
 var _locked := {}
 var _boss_music_started := false
 var _level_capped := false
 var _camera_locked := false
+## #115 / #116 solo actúan al empezar el solape ("una vez").
+var _on_left_limit := false
+var _on_right_limit := false
+var _bullet_x_sub := 0
 
 
-static func create(p_id: int, p_name: String, px: int, py: int) -> FangBoss:
+static func create(p_id: int, p_name: String, px: int, py: int, p_hits := C.FANG_HITS) -> FangBoss:
 	var f := FangBoss.new()
+	f.hits_left = p_hits
 	f.id = p_id
 	f.object_name = p_name
 	f.kind = "enemy"
@@ -62,6 +90,11 @@ func step(level: Node) -> void:
 	_step_entry(level)
 	_step_camera(level)
 	_step_music()
+	_step_taunt()
+	_step_bullet(level)
+	_step_patrol(level)
+	_step_animation()
+	_step_shot()
 
 
 ## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
@@ -221,6 +254,120 @@ func _step_music() -> void:
 func _set_level_volume(v: int) -> void:
 	level_volume = v
 	music_requested.emit("channel_volume", C.FANG_MUSIC_LEVEL, v)
+
+
+# --- Cajas ----------------------------------------------------------------------
+
+## Cuerpo de Active 8.
+func body_rect() -> Rect2i:
+	var hot := C.FANG_BODY_HOT_X_LEFT if facing_left else C.FANG_BODY_HOT_X_RIGHT
+	return Rect2i(x - hot, y - C.FANG_BODY_HOT_Y, C.FANG_BODY_W, C.FANG_BODY_H)
+
+
+## Active 9: hitbox de ataque delante de Fang (#123 / #124).
+func hitbox_rect() -> Rect2i:
+	var hx := x + (-C.FANG_HITBOX_DX if facing_left else C.FANG_HITBOX_DX)
+	return Rect2i(hx - C.FANG_HITBOX_HOT_X, y + C.FANG_HITBOX_DY - C.FANG_HITBOX_HOT_Y,
+		C.FANG_HITBOX_W, C.FANG_HITBOX_H)
+
+
+func bullet_rect() -> Rect2i:
+	return Rect2i(bullet_x, bullet_y - C.FANG_BULLET_HOT_Y, C.FANG_BULLET_W, C.FANG_BULLET_H)
+
+
+# --- Frase (G7 #101-#103; #118) -----------------------------------------------
+
+func _step_taunt() -> void:
+	if lead == null:
+		return
+	if not lead.grounded and not taunted and hits_left > 0 and _segment() != 0:
+		taunted = true
+		sound_requested.emit(C.FANG_SOUND_TAUNT)
+	# #118: se rearma al volver al suelo.
+	if lead.grounded:
+		taunted = false
+
+
+# --- Patrulla y disparo (G6 #106-#126) ----------------------------------------
+
+## Sentido del tramo actual de B (0 = pausa).
+func _segment() -> int:
+	for s: Array in C.FANG_PATROL_SEGMENTS:
+		if patrol > int(s[0]) and patrol < int(s[1]):
+			return int(s[2])
+	return 0
+
+
+func _step_patrol(level: Node) -> void:
+	# #106 / #107.
+	if fight_on:
+		wait_ticks += 1
+	if wait_ticks > C.FANG_START_DELAY:
+		patrol_on = true
+	# #108.
+	if hits_left > 0 and patrol_on:
+		patrol += 1
+	# #109 - #114.
+	var dir := _segment()
+	if hits_left > 0 and dir != 0 and lead != null:
+		var v := C.FANG_SPEED_PLAYER_GROUNDED if lead.grounded else C.FANG_SPEED_PLAYER_AIRBORNE
+		x += dir * v
+		facing_left = dir < 0
+	# #115 / #116.
+	var body := body_rect()
+	var left: Rect2i = level.triggers.rect_of("fang_limit_left")
+	var right: Rect2i = level.triggers.rect_of("fang_limit_right")
+	var on_left := left.has_area() and body.intersects(left)
+	var on_right := right.has_area() and body.intersects(right)
+	if on_left and not _on_left_limit:
+		patrol = C.FANG_PATROL_AT_LEFT_LIMIT
+		facing_left = false
+	if on_right and not _on_right_limit:
+		patrol = C.FANG_PATROL_AT_RIGHT_LIMIT
+		facing_left = true
+	_on_left_limit = on_left
+	_on_right_limit = on_right
+	# #117.
+	if patrol > C.FANG_PATROL_END:
+		patrol = C.FANG_PATROL_RESTART
+
+
+## #121 / #122: animación sin golpe reciente.
+func _step_animation() -> void:
+	if invuln == 0:
+		anim = C.FANG_ANIM_LOW if hits_left <= C.FANG_LOW_HITS else C.FANG_ANIM_NORMAL
+
+
+## #125 / #126: una sola bala, con C <= 1.
+func _step_shot() -> void:
+	if shot_done or hits_left > C.FANG_LOW_HITS:
+		return
+	shot_done = true
+	bullet_active = true
+	bullet_left = facing_left
+	bullet_x = x + (-C.FANG_BULLET_DX if facing_left else C.FANG_BULLET_DX)
+	bullet_y = y + C.FANG_BULLET_DY
+	_bullet_x_sub = bullet_x << C.SUBPIXEL_SHIFT
+	sound_requested.emit(C.FANG_SOUND_SHOT)
+
+
+## Movimiento de la bala; #149 la borra pasado el borde derecho de la vista. El
+## port también la borra al salir del mapa (hacia la izquierda no hay evento).
+func _step_bullet(level: Node) -> void:
+	if not bullet_active:
+		return
+	_bullet_x_sub += -C.FANG_BULLET_SPEED if bullet_left else C.FANG_BULLET_SPEED
+	bullet_x = _bullet_x_sub >> C.SUBPIXEL_SHIFT
+	var width: int = level.collision_map.width_px
+	if bullet_x > _view_right(level) + C.FANG_OFFSCREEN_MARGIN or bullet_x < -C.FANG_BULLET_W \
+			or bullet_x >= width:
+		bullet_active = false
+
+
+## Storyboard.expr_3: borde derecho de la vista.
+func _view_right(level: Node) -> int:
+	var cam: PixelCamera = level.camera
+	return cam.cam_x + cam.screen_size().x
 
 
 # --- Control del jugador -------------------------------------------------------

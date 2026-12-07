@@ -28,6 +28,10 @@ static func _mini(fx := 800, fy := 119, lim_l := 0, lim_r := 1900) -> Level:
 	return lv
 
 
+static func _log_sounds(f: FangBoss, log: Array) -> void:
+	f.sound_requested.connect(func(n: String) -> void: log.append(["sound", n]))
+
+
 static func _log_audio(f: FangBoss, log: Array) -> void:
 	f.sound_requested.connect(func(n: String) -> void: log.append(["sound", n]))
 	f.music_requested.connect(func(a: String, n: String, v: int) -> void: log.append([a, n, v]))
@@ -40,8 +44,8 @@ func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 	if not res.ok or res.fang == null:
 		return "act1.json no cargó o no trae Fang"
 	var f := res.fang
-	if [f.id, f.object_name, f.x, f.y] != [359, "Active 8", 6357, 2560]:
-		return "Fang: %s" % str([f.id, f.object_name, f.x, f.y])
+	if [f.id, f.object_name, f.x, f.y, f.hits_left] != [359, "Active 8", 6357, 2560, 8]:
+		return "Fang: %s" % str([f.id, f.object_name, f.x, f.y, f.hits_left])
 	var lt := LevelTriggers.new()
 	lt.setup(res.triggers, 9)
 	var r := [lt.rect_of("fang_limit_left"), lt.rect_of("fang_limit_right"),
@@ -176,3 +180,157 @@ func test_b_fangboss_sin_fangstart_no_frena() -> Variant:
 	var r := [lv.fang.stop_reached, p.gsp > 0x3E0, p.control_locked]
 	lv.free()
 	return true if r == [false, true, false] else "sin fangstart: %s" % str(r)
+
+
+# --- c) Patrulla --------------------------------------------------------------
+
+## Pelea ya empezada, con el jugador p quieto fuera del alcance de Fang. Con
+## airborne se le mantiene en el aire (L == 0) antes de cada tick.
+static func _arena(fx := 800, lim_l := 0, lim_r := 1900) -> Array:
+	var lv := _mini(fx, 119, lim_l, lim_r)
+	var p := lv.add_player(ReplayInput.new(), 100, 141)
+	var f := lv.fang
+	f.entry_started = true
+	f.stop_reached = true
+	f.fight_on = true
+	f.lead = p
+	return [lv, p, f]
+
+
+static func _tick_air(lv: Level, p: Player, airborne: bool) -> void:
+	if airborne:
+		p.set_pixel_position(100, 20)
+		p.grounded = false
+		p.ysp = 0
+	lv.tick()
+
+
+## Posición, dirección y B en ticks elegidos. A > 80 en el tick 81 (B = 1). Con
+## jugador en el suelo (2 px): B 1..179 izquierda, 201..459 derecha, 481..739
+## izquierda y 761 -> 200.
+func test_c_patrulla_con_las_dos_velocidades() -> Variant:
+	for air: bool in [false, true]:
+		var v := 5 if air else 2
+		var a := _arena(2000, 0, 3000)
+		var lv: Level = a[0]
+		var f: FangBoss = a[2]
+		var got := []
+		var want := [
+			[80, 0, 2000, false],
+			[81, 1, 2000 - v, true],
+			[259, 179, 2000 - 179 * v, true],
+			[260, 180, 2000 - 179 * v, true],
+			[281, 201, 2000 - 178 * v, false],
+			[539, 459, 2000 + 80 * v, false],
+			[561, 481, 2000 + 79 * v, true],
+			[819, 739, 2000 - 179 * v, true],
+			[841, 200, 2000 - 179 * v, true],
+			[842, 201, 2000 - 178 * v, false],
+		]
+		var t := 0
+		for w: Array in want:
+			while t < int(w[0]):
+				_tick_air(lv, a[1], air)
+				t += 1
+			got.append([t, f.patrol, f.x, f.facing_left])
+		lv.free()
+		if got != want:
+			return "patrulla (aire=%s): %s" % [air, str(got)]
+	return true
+
+
+## #115 / #116: el límite izquierdo pone B = 740 y mira a la derecha; el derecho
+## B = 480 y mira a la izquierda. Solo al empezar el solape.
+func test_c_limites() -> Variant:
+	# Límite izquierdo en [600, 616): el cuerpo mirando a la izquierda empieza
+	# en x - 70, así que solapa cuando x - 70 < 616 (x < 686).
+	var a := _arena(700, 600, 1900)
+	var lv: Level = a[0]
+	var f: FangBoss = a[2]
+	while f.patrol != 740 and lv.tick_count < 200:
+		lv.tick()
+	var r := [lv.tick_count, f.x, f.facing_left]
+	lv.tick()
+	r.append(f.patrol)
+	lv.free()
+	if r != [88, 684, false, 741]:
+		return "límite izquierdo: %s" % str(r)
+	# Límite derecho en [900, 916): mirando a la derecha el cuerpo acaba en
+	# x + 71, así que solapa cuando x + 71 > 900 (x > 829).
+	a = _arena(800, 0, 900)
+	lv = a[0]
+	f = a[2]
+	f.patrol_on = true
+	f.wait_ticks = 81
+	f.patrol = 200
+	while f.patrol != 480 and lv.tick_count < 200:
+		lv.tick()
+	r = [lv.tick_count, f.x, f.facing_left]
+	lv.tick()
+	r.append_array([f.patrol, f.x])
+	lv.free()
+	if r != [15, 830, true, 481, 828]:
+		return "límite derecho: %s" % str(r)
+	return true
+
+
+## #123 / #124: Active 9 delante según la dirección.
+func test_c_hitbox_segun_direccion() -> Variant:
+	var f := FangBoss.create(1, "Active 8", 1000, 100)
+	var right := f.hitbox_rect()
+	f.facing_left = true
+	var left := f.hitbox_rect()
+	if right != Rect2i(1034, 105, 46, 32) or left != Rect2i(920, 105, 46, 32):
+		return "hitbox: %s / %s" % [str(right), str(left)]
+	return true
+
+
+## #101-#103 / #118: una frase por salto, solo en un tramo de la patrulla.
+func test_c_frase_una_por_salto() -> Variant:
+	var a := _arena(1000)
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	var log := []
+	_log_sounds(f, log)
+	for i in 10:
+		_tick_air(lv, p, true)
+	var before := log.size()
+	f.patrol_on = true
+	f.wait_ticks = 81
+	for i in 20:
+		_tick_air(lv, p, true)
+	var one := log.duplicate()
+	p.set_pixel_position(100, 141)
+	p.grounded = true
+	lv.tick()
+	for i in 20:
+		_tick_air(lv, p, true)
+	lv.free()
+	if before != 0 or one != [["sound", "A cheap trick"]] or log.size() != 2:
+		return "frase: antes=%d primera=%s total=%s" % [before, str(one), str(log)]
+	return true
+
+
+## #121 / #122 / #125 / #126: con C <= 1 cambia de animación y dispara una sola
+## bala a (±38, 19) que avanza 6 px por tick y se borra fuera de la vista.
+func test_c_disparo_unico() -> Variant:
+	var a := _arena(800)
+	var lv: Level = a[0]
+	var f: FangBoss = a[2]
+	var log := []
+	_log_sounds(f, log)
+	lv.tick()
+	var r := [f.anim, f.bullet_active]
+	f.hits_left = 1
+	lv.tick()
+	r.append_array([f.anim, f.bullet_active, f.bullet_x, f.bullet_y, f.bullet_left])
+	lv.tick()
+	r.append(f.bullet_x)
+	for i in 200:
+		lv.tick()
+	r.append_array([f.bullet_active, log])
+	lv.free()
+	if r != [0, false, 1, true, 838, 138, false, 844, false, [["sound", "Sound_Release"]]]:
+		return "disparo: %s" % str(r)
+	return true

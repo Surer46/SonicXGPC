@@ -1249,3 +1249,55 @@ const FANG_MUSIC_SUPER_VOLUME := 100
 const FANG_MUSIC_BOSS := "Fang Boss 1"
 const FANG_MUSIC_LEVEL := "Final Fall Act 1"
 const FANG_MUSIC_SUPER := "Preview 4"
+## Golpes iniciales (Active 8 C; params.alterable_values["2"] del layout).
+const FANG_HITS := 8
+## #107: con Active 8 A > 80 empieza la patrulla.
+const FANG_START_DELAY := 80
+## #109 / #111 / #113: px por tick con el jugador en el suelo (L == 1).
+const FANG_SPEED_PLAYER_GROUNDED := 2
+## #110 / #112 / #114: px por tick con el jugador en el aire (L == 0).
+const FANG_SPEED_PLAYER_AIRBORNE := 5
+## #109-#114: tramos de B (extremos excluidos): [desde, hasta, sentido].
+const FANG_PATROL_SEGMENTS := [[0, 180, -1], [200, 460, 1], [480, 740, -1]]
+## #115 / #116: B que ponen Fang limit [Left] y [Right].
+const FANG_PATROL_AT_LEFT_LIMIT := 740
+const FANG_PATROL_AT_RIGHT_LIMIT := 480
+## #117: con B > 760 vuelve a 200.
+const FANG_PATROL_END := 760
+const FANG_PATROL_RESTART := 200
+## Caja del cuerpo (imagen 835: 115x72, hotspot (44, 31); la 5364, mirando a la
+## izquierda, tiene hotspot (70, 31)). ESTIMADO: Fusion usa la máscara.
+const FANG_BODY_W := 115
+const FANG_BODY_H := 72
+const FANG_BODY_HOT_X_RIGHT := 44
+const FANG_BODY_HOT_X_LEFT := 70
+const FANG_BODY_HOT_Y := 31
+## #123 / #124: Active 9 a (-57, 20) o (57, 20) del hotspot de Fang.
+const FANG_HITBOX_DX := 57
+const FANG_HITBOX_DY := 20
+## Imagen 5386 de Active 9: 46x32, hotspot (23, 15).
+const FANG_HITBOX_W := 46
+const FANG_HITBOX_H := 32
+const FANG_HITBOX_HOT_X := 23
+const FANG_HITBOX_HOT_Y := 15
+## #121 / #125: con C <= 1 cambian las animaciones y dispara.
+const FANG_LOW_HITS := 1
+## #121 / #122 / #135 / #136: animaciones de Active 8.
+const FANG_ANIM_NORMAL := 0
+const FANG_ANIM_LOW := 1
+const FANG_ANIM_HURT := 2
+const FANG_ANIM_HURT_LOW := 3
+## #125 / #126: la bala sale a (-38, 19) o (38, 19).
+const FANG_BULLET_DX := 38
+const FANG_BULLET_DY := 19
+## Movimiento propio de Active object 3 (no está en los eventos). ESTIMADO.
+const FANG_BULLET_SPEED := 0x600
+## Imagen 5380 de la bala: 32x23, hotspot (0, 11).
+const FANG_BULLET_W := 32
+const FANG_BULLET_H := 23
+const FANG_BULLET_HOT_Y := 11
+## #148 / #149: se borra al pasar el borde derecho de la vista + 60.
+const FANG_OFFSCREEN_MARGIN := 60
+const FANG_SOUND_SHOT := "Sound_Release"
+## #101-#103: frase cuando el jugador salta.
+const FANG_SOUND_TAUNT := "A cheap trick"
