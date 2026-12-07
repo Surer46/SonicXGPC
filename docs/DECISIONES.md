@@ -507,3 +507,51 @@ Dibujo y movimiento del parallax de Final Fall (`port/engine/render/level_parall
 | F10 `#1899` | La fila de A18a dice que `#1899` también resta de `AltVal Y`. El encargo A18b limita la Y animada a `#2179`–`#2185` y ese evento no se leyó. | No portado. Revisar qué pieza mueve y cuándo. | - [ ] Orquestador |
 | Reaparición del jugador | El port no reinicia el frame al reaparecer: `F`, la Y animada y la visibilidad del parallax continúan. | Sin reinicio. | - [ ] Orquestador |
 | Ancho de la vista | La caja se calcula una vez, en el primer paso (como `#237`/`#163`). Si el ancho de la vista cambiara en marcha (pantalla adaptable), no se recalcula. | Sin recálculo. | - [ ] Orquestador |
+
+## A19a
+
+Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa de valores completo está en `entregas/entrega-2026-12-06-A19a.md`.
+
+### Defectos del original
+
+| Dónde | Defecto | Corrección en el port | Decide |
+|---|---|---|---|
+| F9 `#83` | Lleva la condición de sistema `Never` (`Special code=-2`): código muerto. Si corriera, quitaría la bandera 2 de `fangstart` nada más empezar y Fang no se movería. | No se porta. El paneo de cámara ocurre solo tras la derrota (`#148`, `#84`–`#92`). | - [x] Orquestador |
+| F9 `#76` | No exige la bandera 0 de `fangstart`: quien salte por encima de `fangstart` y toque `fangboss` queda frenado (`#81`) para siempre. | `#76` solo se evalúa si la entrada ya empezó. | - [x] Orquestador |
+| F9 `#75` | La entrada solo empieza al solapar la caja de `fangstart`: pasando por encima se salta la pelea. | Empieza cuando un jugador vivo cruza la franja horizontal de `fangstart` a cualquier altura por encima del borde inferior de su caja (o solapándola); por debajo de ese borde, no. | - [x] Zuy, 2026-12-06 |
+| F9 `#76` | Con la corrección de `#75`, un jugador sin control que cruce `fangboss` por encima de su caja no se frenaría y seguiría empujado a la derecha sin control (bloqueo). | La misma regla que `#75`: se frena al cruzar la franja horizontal de `fangboss` por encima de su borde inferior (o solapándola). | - [x] Orquestador (consecuencia de la decisión de Zuy) |
+| F9 `#84`/`#86`, `#85`/`#87`, `#88`/`#90`, `#89`/`#91` | Eventos duplicados: el paneo avanza 2 px por tick, no 1. | Se porta el efecto (2 px por tick). | - [x] Orquestador |
+| F9 `#125`/`#126` | La bandera 2 de `Active 8` nunca se apaga: Fang dispara una sola bala en toda la pelea. | Se porta tal cual: una sola bala. | - [x] Zuy, 2026-12-06 |
+| F9 `#101`–`#103` y `#119`/`#120` | Desactiva y reactiva el grupo 7 para rearmar la frase. | Equivale a un cerrojo `K`: una frase por salto. | - [x] Orquestador |
+
+### Hipótesis sin confirmar
+
+| Dónde | Hipótesis | Estado en el port | Decide |
+|---|---|---|---|
+| `Player_MovementValues` `L` (`#476`, `#502`) | `L` es "en el suelo" (1) o "en el aire" (0), no un modo fácil. Fang va a 2 px por tick con el jugador en el suelo y a 5 con el jugador en el aire. | `Player.grounded`. | - [ ] Orquestador |
+| `Player_MovementValues` `Z` (`#546`–`#564`) | `Z` es "el jugador ataca". | `rolling`, `spindash` o forma Super. | - [ ] Orquestador |
+| `Player_MovementValues` `S` (`#81`) | Sin identificar. | No se porta. | - [ ] Orquestador |
+| `Sound.expr_232` | Volumen del canal 32 (música del nivel). Se asume que vale 100 al entrar. | `FANG_LEVEL_MUSIC_VOLUME`. | - [ ] Orquestador |
+| Movimiento propio de `Active object 3` | Los eventos no dan la velocidad de la bala (es el movimiento del objeto en el `.mfa`, que no está volcado). | 6 px por tick, en horizontal. ESTIMADO. Se ajusta en video y se leerá del `.mfa` en un bloque futuro de herramientas. | - [x] Zuy, 2026-12-06 |
+| Colisiones | Fusion usa máscaras de píxeles; el port usa la caja de la imagen (Fang 115x72) y cajas estimadas para `Player_SensorBottomBig`, `LeftBig` y `RightBig`. | ESTIMADO. Revisar en video. | - [ ] Orquestador |
+| `Qualifier:52` (`#174`–`#178`) | Agrupa los restos de Fang (`Active 76`–`80`). | Se asume. | - [ ] Orquestador |
+
+### Reglas del port con varios jugadores (el original tiene uno)
+
+| Dónde | Regla | Decide |
+|---|---|---|
+| Entrada (`#75`–`#82`) | Solo pierde el control y camina el jugador que tocó `fangstart`; su estado en el suelo decide la velocidad de Fang. Si muere o sale, lo hereda el primer jugador vivo. | - [x] Zuy, 2026-12-06 |
+| Golpes (`#127`–`#134`) | Cada jugador se evalúa por separado, en el orden de `level.players`. El primer golpe del tick pone `D = 40` y los demás ya no golpean ni reciben daño del cuerpo (la bala sí daña). | - [ ] Zuy |
+| `#131` | El golpe "con invencibilidad" (`EvenMoreValues C > 0`) usa `Player.invincible`; no exige atacar. | - [x] Orquestador |
+| `#130` con `#134` | Rodando en el suelo, el original daña al jugador y a la vez quita un golpe a Fang. Se porta tal cual. | - [x] Zuy, 2026-12-06 |
+
+### Preguntas para Zuy
+
+| Tema | Pregunta y opción que quedó | Decide |
+|---|---|---|
+| Reaparición | Los eventos no la tratan (el original reinicia el frame). Opción: si la pelea no terminó y no queda otro jugador vivo, vuelven Fang, sus 8 golpes, la música del nivel y la cámara libre. Con otro jugador vivo, la pelea sigue. Ganada la pelea, no se repite (aunque el original la repetiría si el Lamp Post queda antes). Sí, como se propuso. | - [x] Zuy, 2026-12-06 |
+| Salir de la arena | La cámara queda congelada, pero nada encierra al jugador ni a Fang: pueden salir de la vista (Fang patrulla 767 px y la vista mide 320). ¿Añadir paredes? Decidido: sin paredes, como el original. | - [x] Zuy, 2026-12-06 |
+| Saltarse la pelea | Pasando por encima de `fangstart` (y < 2444) no empieza la pelea. Con las físicas nuevas puede ser posible. Opción: como el original. | - [x] Zuy, 2026-12-06: no; ver la fila `#75` |
+| Bala | Velocidad estimada de 6 px por tick y un solo disparo en toda la pelea. Se deja un solo disparo; la velocidad se ajusta en video y se leerá del `.mfa` en un bloque futuro de herramientas. | - [x] Zuy, 2026-12-06 |
+| Temblor (`Player_Others M`) | `fang.shake` y `fang.shake_ticks` se calculan pero la cámara no los aplica (falta en el dibujo). El original además destruye badniks cercanos mientras `M > 0` (p. ej. Mantis y Butterfly); no se porta en este bloque. | - [ ] Orquestador |
+| Dibujo y audio | Fang, bala, huida y restos no se dibujan todavía; música y sonidos son peticiones por señal (`sound_requested`, `music_requested`, `effect_requested`) sin reproductor. | - [ ] Orquestador |

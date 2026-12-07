@@ -1209,3 +1209,174 @@ const PARALLAX_FF2_HP1__2_LIMIT := -240.0
 const PARALLAX_FF2_HP1__4_STEP := -5.0
 const PARALLAX_FF2_HP1__4_Z_STEP := 1
 const PARALLAX_FF2_HP1__4_Z_LIMIT := 47
+
+
+# --- Fang (A19a) ---------------------------------------------------------------
+# Minijefe del Acto 1 (frame 9): G5, G6, G7, G10 y G189. Velocidades en
+# subpíxeles por tick; posiciones y tamaños en píxeles.
+## #75 / #76: tipos de disparador del layout (LevelTriggers).
+const FANG_TRIGGER_START := "fang_boss_start"
+const FANG_TRIGGER_STOP := "fang_boss_stop"
+## #115 / #116: 'Fang limit [Left]' y '[Right]'.
+const FANG_TRIGGER_LIMIT_LEFT := "fang_limit_left"
+const FANG_TRIGGER_LIMIT_RIGHT := "fang_limit_right"
+## #78 / #79: aceleración de la caminata de entrada (0,1 normal; 0,2 Super).
+const FANG_WALK_ACCEL := 26
+const FANG_WALK_ACCEL_SUPER := 51
+## #78 / #79: acelera mientras B < 2.
+const FANG_WALK_MIN_SPEED := 0x200
+## #80: frena 0,2 mientras B > 3.
+const FANG_WALK_MAX_SPEED := 0x300
+const FANG_WALK_BRAKE := 51
+## #81: frenado tras tocar fangboss (0,2 por tick).
+const FANG_STOP_BRAKE := 51
+## #82: con B <= 0,2 devuelve el control y empieza la pelea.
+const FANG_STOP_SPEED := 51
+## #77 / #93: fangstart B, píxeles que sube la vista (#1769), de 1 en 1.
+const FANG_CAMERA_RISE_MAX := 50
+## #84-#91: paneo de vuelta (dos eventos de 1 px por tick en cada eje).
+const FANG_CAMERA_PAN_SPEED := 2
+## #92: el paneo acaba con la cámara a menos de 2 px del jugador.
+const FANG_CAMERA_PAN_THRESHOLD := 2
+## #75: volumen del canal 32 (música del nivel) al entrar. HIPÓTESIS.
+const FANG_LEVEL_MUSIC_VOLUME := 100
+## #94 / #97: fundido de 1 por tick.
+const FANG_MUSIC_FADE_STEP := 1
+## #94: se funde mientras Active 8 E < 120; #97: vuelve con E > 120.
+const FANG_MUSIC_RETURN_E := 120
+## #95 / #96: volumen del canal 20 (música de Fang).
+const FANG_MUSIC_BOSS_VOLUME := 90
+## #98: con el volumen sobre 64, la música del nivel queda en 64 y Preview 4 en 100.
+const FANG_MUSIC_LEVEL_CAP := 64
+const FANG_MUSIC_SUPER_VOLUME := 100
+const FANG_MUSIC_BOSS := "Fang Boss 1"
+const FANG_MUSIC_LEVEL := "Final Fall Act 1"
+const FANG_MUSIC_SUPER := "Preview 4"
+## Golpes iniciales (Active 8 C; params.alterable_values["2"] del layout).
+const FANG_HITS := 8
+## #107: con Active 8 A > 80 empieza la patrulla.
+const FANG_START_DELAY := 80
+## #109 / #111 / #113: px por tick con el jugador en el suelo (L == 1).
+const FANG_SPEED_PLAYER_GROUNDED := 2
+## #110 / #112 / #114: px por tick con el jugador en el aire (L == 0).
+const FANG_SPEED_PLAYER_AIRBORNE := 5
+## #109-#114: tramos de B (extremos excluidos): [desde, hasta, sentido].
+const FANG_PATROL_SEGMENTS := [[0, 180, -1], [200, 460, 1], [480, 740, -1]]
+## #115 / #116: B que ponen Fang limit [Left] y [Right].
+const FANG_PATROL_AT_LEFT_LIMIT := 740
+const FANG_PATROL_AT_RIGHT_LIMIT := 480
+## #117: con B > 760 vuelve a 200.
+const FANG_PATROL_END := 760
+const FANG_PATROL_RESTART := 200
+## Caja del cuerpo (imagen 835: 115x72, hotspot (44, 31); la 5364, mirando a la
+## izquierda, tiene hotspot (70, 31)). ESTIMADO: Fusion usa la máscara.
+const FANG_BODY_W := 115
+const FANG_BODY_H := 72
+const FANG_BODY_HOT_X_RIGHT := 44
+const FANG_BODY_HOT_X_LEFT := 70
+const FANG_BODY_HOT_Y := 31
+## #123 / #124: Active 9 a (-57, 20) o (57, 20) del hotspot de Fang.
+const FANG_HITBOX_DX := 57
+const FANG_HITBOX_DY := 20
+## Imagen 5386 de Active 9: 46x32, hotspot (23, 15).
+const FANG_HITBOX_W := 46
+const FANG_HITBOX_H := 32
+const FANG_HITBOX_HOT_X := 23
+const FANG_HITBOX_HOT_Y := 15
+## #121 / #125: con C <= 1 cambian las animaciones y dispara.
+const FANG_LOW_HITS := 1
+## #121 / #122 / #135 / #136: animaciones de Active 8.
+const FANG_ANIM_NORMAL := 0
+const FANG_ANIM_LOW := 1
+const FANG_ANIM_HURT := 2
+const FANG_ANIM_HURT_LOW := 3
+## #125 / #126: la bala sale a (-38, 19) o (38, 19).
+const FANG_BULLET_DX := 38
+const FANG_BULLET_DY := 19
+## Movimiento propio de Active object 3 (no está en los eventos). ESTIMADO.
+const FANG_BULLET_SPEED := 0x600
+## Imagen 5380 de la bala: 32x23, hotspot (0, 11).
+const FANG_BULLET_W := 32
+const FANG_BULLET_H := 23
+const FANG_BULLET_HOT_Y := 11
+## #148 / #149: se borra al pasar el borde derecho de la vista + 60.
+const FANG_OFFSCREEN_MARGIN := 60
+const FANG_SOUND_SHOT := "Sound_Release"
+## #101-#103: frase cuando el jugador salta.
+const FANG_SOUND_TAUNT := "A cheap trick"
+## #131-#134: Active 8 D tras un golpe.
+const FANG_HIT_INVULN := 40
+## #128: la hitbox Active 9 solo daña con C > 1.
+const FANG_HITBOX_MIN_HITS := 2
+## #131: rebote con invencibilidad, G = Min(-6, -G).
+const FANG_BOUNCE_INVINCIBLE := -0x600
+## #132-#134: rebote atacando, G = Min(-5, -G).
+const FANG_BOUNCE := -0x500
+## #132 / #133: velocidad horizontal mínima de rebote, Max(3, -B) o Min(-3, -B).
+const FANG_BOUNCE_SIDE_X := 0x300
+const FANG_SOUND_HIT := "2c"
+## Player_SensorBottomBig (a los pies) y LeftBig / RightBig (a ±12, -2; G35
+## #318). Los tamaños son ESTIMADOS (los sensores no están en el layout).
+const FANG_SENSOR_BOTTOM_HALF_W := 8
+const FANG_SENSOR_BOTTOM_MARGIN := 2
+const FANG_SENSOR_SIDE_DX := 12
+const FANG_SENSOR_SIDE_DY := -2
+const FANG_SENSOR_SIDE_HALF_W := 2
+const FANG_SENSOR_SIDE_HALF_H := 8
+## #138 / #140 y #139: "Every" de 110 ms y 200 ms. A 60 Hz se acumulan 1000
+## unidades por tick y se dispara al llegar a ms * 60 (6,6 y 12 ticks).
+const FANG_TIMER_SHORT_MS := 110
+const FANG_TIMER_LONG_MS := 200
+const FANG_TIMER_PER_TICK := 1000
+const FANG_TICKS_PER_SECOND := 60
+## #138-#140: explosiones mientras 0 < E < 80.
+const FANG_DEFEAT_EXPLOSIONS_END := 80
+## #141: destello 'Boss Destroy' y fin de 'Fang Boss 1'.
+const FANG_DEFEAT_FLASH_E := 80
+## #143 / #167: Fang se oculta, huye y suelta restos.
+const FANG_DEFEAT_ESCAPE_E := 120
+## #144: crabexplode1 en X + Random(86) - 43, Y + 15 + Random(48) - 24.
+const FANG_EXPLOSION_RAND_X := 86
+const FANG_EXPLOSION_RAND_Y := 48
+const FANG_EXPLOSION_DY := 15
+const FANG_SOUND_BOOM := "39lo"
+## #143: Active object 14 sale a (4, -7) de Fang.
+const FANG_ESCAPE_DX := 4
+const FANG_ESCAPE_DY := -7
+## #146 / #147: acelera 0,2 px/tick hasta 3. Se cuenta en quintos de píxel.
+const FANG_FIFTHS := 5
+const FANG_ESCAPE_MAX_SPEED_5 := 15
+const FANG_ESCAPE_ACCEL_5 := 1
+## #167: restos [objeto, dx, dy] respecto a Fang.
+const FANG_DEBRIS := [[76, 19, 11], [80, -14, 5], [77, -21, 24], [77, 41, 22], [77, 18, 25], [77, -11, 23]]
+## #170-#173: orden en que se sortea el ángulo (Active 77 no gira) y #179-#184.
+const FANG_DEBRIS_SPIN_ORDER := [80, 78, 79, 76]
+const FANG_DEBRIS_ANGLE_MOD := 360
+const FANG_DEBRIS_SPIN := 3
+## #174: dirección al azar entre dos, velocidad 2 + Random(7) y B = -3 - Random(8).
+const FANG_DEBRIS_DIR_COUNT := 2
+const FANG_DEBRIS_SPEED_BASE := 2
+const FANG_DEBRIS_SPEED_RAND := 7
+const FANG_DEBRIS_SPEED_UNIT := 0x20 # ESTIMADO: speed n de Fusion como n/8 px/tick
+const FANG_DEBRIS_VY_BASE := 3
+const FANG_DEBRIS_VY_RAND := 8
+## #177: gravedad 0,2 (1 quinto por tick).
+const FANG_DEBRIS_GRAVITY_5 := 1
+## #178: se borra bajo la vista + 50.
+const FANG_DEBRIS_BOTTOM_MARGIN := 50
+## #185: Active 76 con B > 2 que toca fangboss 2. Imagen 5389: 65x32, hs (32, 16).
+const FANG_TRIGGER_FLOOR := "fang_boss_floor"
+const FANG_DEBRIS_IMPACT_VY_5 := 10
+## #185: 'Active 76', el resto grande que se parte al chocar.
+const FANG_DEBRIS_BIG_OBJECT := 76
+const FANG_DEBRIS_BIG_W := 65
+const FANG_DEBRIS_BIG_H := 32
+const FANG_DEBRIS_BIG_HOT_X := 32
+const FANG_DEBRIS_BIG_HOT_Y := 16
+## #185: Active 78 a (10, -1) y 79 a (-8, 0) del resto que explota.
+const FANG_DEBRIS_SPLIT := [[78, 10, -1], [79, -8, 0]]
+## #185 / #2322: Player_Others M, ticks de temblor de pantalla; N y O =
+## Random(6) - 3.
+const FANG_SHAKE_TICKS := 15
+const FANG_SHAKE_RAND := 6
+const FANG_SHAKE_OFFSET := 3

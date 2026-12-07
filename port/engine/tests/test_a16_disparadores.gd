@@ -283,9 +283,16 @@ func test_carga_real_disparadores_act1_y_act2() -> Variant:
 		"bg_inside": 3,
 		"bg_inside_2": 1,
 		"knuckles_spring_filter": 1,
+		# A19a: disparadores de la arena de Fang.
+		"fang_boss_start": 1,
+		"fang_boss_stop": 1,
+		"fang_limit_left": 1,
+		"fang_limit_right": 1,
+		"fang_boss_floor": 1,
+		"fang_hitbox": 1,
 	}
 	var got1 := _count_trigger_types(res1.triggers)
-	if got1 != want1 or res1.triggers.size() != 10:
+	if got1 != want1 or res1.triggers.size() != 16:
 		return "act1 triggers: %s (esperado %s)" % [str(got1), str(want1)]
 
 	# Verificar Rect2i reales de 3 disparadores de act1.json (pos - hotspot, w, h):
