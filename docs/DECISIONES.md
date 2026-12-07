@@ -555,3 +555,48 @@ Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa d
 | Bala | Velocidad estimada de 6 px por tick y un solo disparo en toda la pelea. Se deja un solo disparo; la velocidad se ajusta en video y se leerá del `.mfa` en un bloque futuro de herramientas. | - [x] Zuy, 2026-12-06 |
 | Temblor (`Player_Others M`) | `fang.shake` y `fang.shake_ticks` se calculan pero la cámara no los aplica (falta en el dibujo). El original además destruye badniks cercanos mientras `M > 0` (p. ej. Mantis y Butterfly); no se porta en este bloque. | - [ ] Orquestador |
 | Dibujo y audio | Fang, bala, huida y restos no se dibujan todavía; música y sonidos son peticiones por señal (`sound_requested`, `music_requested`, `effect_requested`) sin reproductor. | - [ ] Orquestador |
+
+## A19b
+
+Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1932`–`#1947`, G244 `#2346`–`#2349`; frame 10 G6 `#94`–`#98`, G206 `#1847`–`#1862`, G236 `#2302`–`#2305`. El mapa de valores está en `entregas/entrega-2026-12-06-A19b.md`.
+
+### Defectos del original
+
+| Dónde | Defecto | Corrección en el port | Decide |
+|---|---|---|---|
+| F9 `#1942` / F10 `#1857` | Código muerto: exige 7 esmeraldas y la bandera 1 del anillo, pero esa bandera solo se pone tras la bandera 0 (`#1938`), que exige menos de 7. | No se porta. El +50 se da una sola vez (`#1937`). | - [x] Orquestador |
+| F10 `#97` frente a F9 `#163` | Solo el acto 2 limita los destellos (menos de 20 `sparklegold`). | El límite de 20 vale en los dos actos. Con un destello cada 2 ticks y 35 ticks de vida no se alcanza con un solo anillo. | - [x] Orquestador |
+| F10 `#1859` frente a F9 `#1944` | El acto 1 oculta `PlayerSkin_Tails'Tails` (acción 26) y el acto 2 lo destruye (acción 24). | Sin efecto en el port: se oculta el jugador entero. | - [x] Orquestador |
+| F10, `Active 28` id 4 en (7430, −111) | Queda por encima del borde superior del mapa. Su identificador es 0 (`Active 31`, x = 7436, y = 2068). | Se descarta como el resto de objetos fuera del mapa: el acto 2 carga 2 anillos. | - [ ] Zuy: ¿moverlo dentro del mapa? ¿Dónde? |
+| F9 `#1937`/`#1938` | Solo ocultan 4 sprites de escudo (no `Shield_Normal`) y no cambian el estado del escudo, así que otros eventos pueden volver a mostrarlo. | Se quita el escudo (cualquiera de los cuatro del port, incluido el normal). | - [ ] Zuy |
+
+### Hipótesis sin confirmar
+
+| Dónde | Hipótesis | Estado en el port | Decide |
+|---|---|---|---|
+| Condiciones `Timer` (`code=-1` / `code=-2`) | `-1` es "mayor que" y `-2` "menor que", en ms desde el inicio del frame (como en A9 y A16). | Cuenta `Level.tick_count`, que no se reinicia al reaparecer. | - [ ] Orquestador |
+| `GlobalVal(23:X)` (`#1932`) | Lo pone la Special Stage al volver con la séptima esmeralda (frame 6, no volcado). Sirve para quitar el anillo junto al que reaparece el jugador. | `SaveState.seventh_emerald_return`. | - [ ] Orquestador |
+| `GlobalVal(10:K)` = `Storyboard.expr_8` | Es el número del frame al que hay que volver. | `SaveState.return_frame` guarda el `frame_index` del port (−1 = sin vuelta). | - [ ] Orquestador |
+| `every(40 ms)` (`#163`) | 2,4 ticks se redondea a 2, como en A14. | `GIANT_RING_SPARKLE_TICKS = 2`. | - [ ] Orquestador |
+| Vida del destello (`#162`) | Animación 0 de `sparklegold`: 7 imágenes a velocidad 20, sin repetir. | 35 ticks. | - [ ] Orquestador |
+| Toque (`Player` solapa `Active 28`) | Fusion usa máscaras de píxeles. | Caja de 28x28 del jugador contra la caja de la imagen 2525 (52x62). ESTIMADO. | - [ ] Orquestador |
+| `Sound` `code=15 [32]` (`#1938`) | Detiene o baja el canal 32 (música del nivel). | No se porta: no hay reproductor. | - [ ] Orquestador |
+| `Player_MovementValues` `M = 48` (G99 `#820`) | Congela al jugador: pone a 0 `S`, `T` y `U` (velocidades) en cada tick. | Velocidades a 0 y el nivel deja de avanzar a ese jugador. | - [x] Orquestador |
+
+### Reglas del port
+
+| Dónde | Regla | Decide |
+|---|---|---|
+| `#1933`–`#1936` | El anillo usado se quita en el primer tick, no a los 500 ms, para que no se vea y desaparezca. | - [x] Orquestador |
+| Varios jugadores (`#1937`, `#1938`) | El primer jugador que toca, en el orden de `level.players`, decide. Con menos de 7 esmeraldas solo ese jugador queda oculto y sin control; mientras haya una petición pendiente, los demás anillos no responden. Los otros jugadores siguen jugando. | - [ ] Zuy |
+| Varios jugadores (`#163`, `#1932`) | La distancia en X vale con cualquier jugador vivo. | - [ ] Orquestador |
+| Jugador capturado | No recibe daño de los objetos (invulnerabilidad mientras dura) y su reloj de acto no avanza. | - [x] Orquestador |
+| Anillo sin identificador | Con menos de 7 esmeraldas no responde (en el original guardaría la vuelta sin llegar a entrar). No ocurre en Final Fall. | - [x] Orquestador |
+| Claves de `Ini` | El acto 1 guarda `'0'`–`'2'` y el acto 2 `'3'`–`'5'`. `SaveState` usa (acto, identificador 0–2). | - [x] Orquestador |
+
+### Preguntas para Zuy
+
+| Tema | Pregunta y opción que quedó | Decide |
+|---|---|---|
+| Anillo de +50 y muerte | Con 7 esmeraldas el original reinicia el frame al morir y el anillo vuelve, así que los +50 se pueden repetir. En el port el anillo sigue quitado hasta recargar el nivel. | - [ ] Zuy |
+| Transición a la Special Stage | `#1944`–`#1947` (destello `Ring Flash` y sonido `EnterSS` a los 30 ticks, cambio de frame a los 90 y colocación al volver) quedan para el bloque de la Special Stage. | - [ ] Orquestador |
