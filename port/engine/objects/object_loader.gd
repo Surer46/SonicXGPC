@@ -170,7 +170,9 @@ static func load_layout(layout_path: String) -> Result:
 		push_limits[tt] = trect
 
 	# A19b: X de Active 31, 32 y 33 (special_ring_id_1..3), antes del filtro
-	# fuera del mapa: en Final Fall casi todos están por encima de y = 0.
+	# fuera del mapa: en Final Fall casi todos están por encima de y = 0, y
+	# Active 31 del Acto 2 está por debajo del borde inferior (y = 2068). Solo
+	# cuenta su X: no se dibujan ni colisionan.
 	var ring_markers: Array = [null, null, null]
 	for e: Dictionary in entries:
 		if str(e["kind"]) != "trigger" or not e["params"] is Dictionary:

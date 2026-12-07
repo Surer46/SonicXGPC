@@ -280,6 +280,23 @@ func test_a_acto_2_tres_anillos_con_el_id_4_movido() -> Variant:
 	return true
 
 
+## A19c: Active 31 (7436, 2068) está fuera del mapa (alto 2000). El filtro lo
+## descarta como objeto, pero su X sigue asociando el identificador 0.
+func test_a_acto_2_marcador_fuera_del_mapa_asocia_igual() -> Variant:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT2))
+	var markers: Array = data["objects"].filter(func(e: Dictionary) -> bool:
+		return e["params"] is Dictionary and e["params"].get("trigger_type", "") == "special_ring_id_1")
+	var got := markers.map(func(e: Dictionary) -> Array: return [int(e["x"]), int(e["y"])])
+	if got != [[7436, 2068]] or int(data["height_px"]) != 2000:
+		return "marcador: %s, alto %s" % [str(got), str(data["height_px"])]
+	var res := ObjectLoader.load_layout(LAYOUT2)
+	if res.inert.any(func(o: Dictionary) -> bool: return o["id"] == int(markers[0]["id"])):
+		return "el marcador fuera del mapa quedó en la lista inerte"
+	var ids := res.giant_rings.filter(func(r: GiantRing) -> bool: return r.id == 4) \
+		.map(func(r: GiantRing) -> int: return r.ring_id)
+	return true if ids == [0] else "identificador del id 4: %s" % str(ids)
+
+
 func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
 	var save := SaveState.new()
 	save.use_ring(2, 2)
