@@ -611,3 +611,72 @@ Escena jugable de Final Fall Acto 2 (`port/levels/final_fall_2.tscn`) y F10 `#18
 | Altura del inicio del Acto 2 | La Y del original (838) está en la convención de sensores de Fusion (`#244`: sensor inferior a +12). En el port (radio vertical 19) deja al jugador unos 18 px dentro del suelo: no cae ni sale, y al andar la pared lo expulsa a la derecha a 32 px por tick. | `FINAL_FALL_2_START = (587, 821)`, la altura de reposo sobre ese suelo. La X no cambia. El `player_start` del layout se deja como el original. | - [ ] Orquestador |
 | Mirada al reaparecer sin Lamp Post | El original reinicia el frame y `#2284` vuelve a girar al jugador a la izquierda. El port no reinicia el frame y la reaparición conserva la mirada anterior. | Sin cambio (no se toca `port/engine/player/`). | - [ ] Orquestador |
 | F10 `#1899` (G209) y `#1878` | El único evento que activa o desactiva el grupo 209 es `#1878` (lo activa al empezar la pelea del jefe, junto con la música `boss`). Se infiere que el grupo empieza inactivo: el volcado no da las opciones del grupo. | `LevelParallax.ff2_group_209_active`, en `false`. El jefe del Acto 2 no está portado, así que en el juego `ff2. 6` no se mueve todavía: el bloque del jefe debe ponerlo en `true` con las condiciones de `#1878`. | - [ ] Orquestador |
+
+## A21
+
+Objetos del nivel dibujados con sus sprites (`port/engine/render/level_objects_view.gd`).
+
+### Regla de visibilidad
+
+El layout y `animations.json` no traen la bandera «visible al inicio» del `.mfa`. La regla sale del `kind` del layout y de los eventos.
+
+| Qué no se dibuja | Fuente |
+|---|---|
+| `kind` `trigger` (disparadores y sensores). Excepción: los anillos gigantes (`giant_ring`), que se dibujan desde `level.giant_rings`. | `kind`; F9 `#2348` / F10 `#2304` ocultan `Active 31`–`33`; F10 `#2206` oculta `LBlock` y `RBlock`. |
+| `kind` `layer_switcher` | `kind` (cambiadores de capa). |
+| `kind` `start_marker` | `kind` (marcadores de inicio). |
+| `kind` `water` (`General_Water`, `General_Water_Horizon`) | F9 `#1794` / F10 `#1709` los hacen reaparecer; el dibujo del agua queda pendiente. |
+| Inertes `enemy` y `hazard` (Eggman, cañones, torretas, Mecha Sonic, fuego, meteoritos, bombas, plantillas) | Jefes y cinemáticas sin portar. F9 `#1965` / F10 `#1879` ocultan a Eggman al cargar. |
+| Plataformas `speed_ramp`, `speed_ramp_long`, `speed_ramp_mirror`, `corkscrew_collision`, `rotate_hang` | Sensores: imágenes de máscara lisa; F9 `#1909` / F10 `#1824` ocultan `Rotate Hang Position`. |
+| `eggman chase big` | F10 `#2137` lo hace reaparecer. |
+| Plataformas del jefe antes de que empiece el jefe | F9 `#5` las hace reaparecer al activarse el grupo 214. |
+| Cualquier objeto no `active` o no `loaded`; objetos fuera del mapa (los descarta el cargador) | Estado del motor. |
+
+Los objetos de valores no están en `objects` del layout (van en `skipped`).
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Orden entre decorado y objetos de la misma capa | Los objetos van sobre el decorado de su capa (en Fusion se intercalan por instancia). | - [ ] Orquestador |
+| Piezas de la cápsula del Acto 1 | No se dibujan: contenido muerto (A14). | - [ ] Orquestador |
+| Jefes sin portar y agua | No se dibujan. Pendiente de sus bloques. | - [ ] Orquestador |
+| Culling por cámara | Sin él la vista cuesta ~1,8 ms por tick; con él ~0,6. Solo se muestran los sprites cuyo alcance (desde el hotspot) llega a menos de 32 px de la vista. Al volver, la animación recupera los ticks y conserva la fase. El destello de un anillo recogido fuera de la vista se descarta. Un Motobug que arranca fuera de la vista pasa a la animación 0 al volver, no antes: su fase puede diferir de la que tendría sin culling. | Decidido en el bloque. |
+
+### Estados → animación (`animations.json`)
+
+Eventos del frame 9; entre paréntesis o tras «/», los del frame 10. Todo lo demás usa la animación 0, dirección 0.
+
+| Objeto y estado (leído del motor) | Animación | Evento que la elige |
+|---|---|---|
+| Anillo recogido (`active`) | destello `Active 24` (306), anim 4, una vez | `#1058` |
+| Anillos perdidos | `Object_MovingRing` (417), anim 0 | Objeto de los anillos perdidos (`#1053` anima su cuadro) |
+| Resorte disparado (`Spring.anim` de disparo) | 1; si el resorte no la tiene (diagonales), 0 | `#1229`, `#1238` (F10 `#1143`, `#1152`, `#1153`) |
+| Monitor roto (`broken`) | `Monitor_Broken` (406), anim 0, en el hotspot del monitor | `#1117`–`#1119` |
+| Lamp Post encendido (`is_lit`) | 12 | `#1928` / `#1843` |
+| Badniks mirando a un lado (`facing_left`) | dirección 16 (izquierda) o 0; con una sola dirección, la que haya (sin voltear) | `#1282`/`#1283`, `#1306`/`#1307` |
+| Motobug parado / arrancando / andando | 1 / 2 (una vez) / 0 | `#2182`, `#2183`, `#2188` |
+| Mantis quieta / salto / en el suelo / ataque | 0 / 5 / 1 / 2 | `#1645`–`#1646`, `#1649`, `#1632`, `#1648` |
+| Buzzbomber vuelo / disparo | 1 / 6 | `#1279`, `#1281` / `#1280` |
+| Crabmeat camina / pausa | 1 / 6 | `#1304` / `#1305` |
+| Shooter bot quieto / ráfaga | 0 / 6 | `#1706` / `#1705` |
+| Asteron dormido / armado | 0 / 1 | `#2191` (F10 `#2118`) |
+| Bala del Crabmeat, del Buzzbomber y del Shooter bot | `Badnik_Crabmeat_Bullet` (352), `Badnik_Buzzbomber_Bullet` (416), `Shooterbullet` (1142), anim 0 | Buzzbomber `#1273`/`#1274`; Shooter bot `#1707`–`#1711`; Crabmeat `#1310`–`#1311` (según `crabmeat.gd`; borrado en `#1291`) |
+| Lengua de la Mantis | `frogtongueleft` (989) / `frogtongueright` (1033), anim 0 | `#1633`, `#1634` |
+| Flechas del Asteron | `stararrowup` (1080), `l` (908), `r` (912), `dl` (916), `dr` (907) | `#2193` |
+| Letrero girando / quieto | la de `Signpost.anim` (Sonic: 0 / 1) | `#2049`, `#2050` (F10 `#1967`, `#1968`) |
+| Cápsula cerrada / abierta (`Capsule.anim`) | 0 / 12 | `#2062` (F10 `#1980`) |
+| Animales de la cápsula (`anim`, `dir`) | la que calcula `Capsule` | `#2077`–`#2082` (F10 `#1995`–`#2000`) |
+| Puertas de la cápsula (`Capsule.doors`) | anim 0; las del layout no se dibujan | `#2065`, `#2066`–`#2068` |
+| Fang (`anim`, `facing_left`, `visible`) | la que calcula `FangBoss` (0–3) | `#121`, `#122`, `#135`, `#136`, `#143` |
+| Bala y huida de Fang | anim 0 | `#125`, `#143` |
+| Anillo gigante (`active`) | 0 | `#1936` (se destruye) |
+
+### ESTIMADO
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| ESTIMADO: avance de cuadros | El acumulador de `PlayerAnimator` (acum += speed; cada 100, un cuadro). La velocidad es `min_speed` de los datos. | - [ ] Orquestador |
+| ESTIMADO: resortes horizontales y hacia abajo disparados | El original no cambia su animación (`#1230`–`#1235` no la ponen); el port usa la 1 si el resorte la tiene, como los verticales. | - [ ] Zuy |
+| ESTIMADO: duración del resorte comprimido | La del estado de disparo del motor (Obj41 de S2), no la de la animación de Fusion. | - [ ] Orquestador |
+| ESTIMADO: posición de proyectiles, lengua, anillos perdidos y destello | Imagen centrada en el centro de la caja de contacto del motor (en el destello, el del anillo). | - [ ] Orquestador |
+| ESTIMADO: capa de lo creado en juego | z 0 (la del jugador), dibujado encima de él. El destello usa la capa de su anillo. | - [ ] Orquestador |
+| Pendiente | Icono que sube del monitor, destellos del letrero y del anillo gigante, desaparición del anillo gigante (anim 4), restos de Fang y de las Knux Rocks, explosiones, puntos, agua, giro de `Rotate Block`, jefes sin portar. | - [ ] Orquestador |

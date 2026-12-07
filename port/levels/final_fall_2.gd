@@ -12,6 +12,7 @@ extends Node2D
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
 const PARALLAX_SCRIPT := preload("res://engine/render/level_parallax.gd")
+const OBJECTS_SCRIPT := preload("res://engine/render/level_objects_view.gd")
 
 const COLLISION := "res://assets/final_fall/collision/act2.json"
 const WATER := "res://assets/water/water.json"
@@ -24,6 +25,8 @@ const START_FACING_LEFT := true
 var level: Level = null
 var decor: Node2D = null
 var parallax: Node2D = null
+## Sprites de los objetos (A21); solo con decorado.
+var objects_view: LevelObjectsView = null
 var player: Player = null
 
 
@@ -33,7 +36,7 @@ func _ready() -> void:
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
 ## p_screen: tamaño de pantalla fijo (pruebas fuera del árbol); ZERO = el del
-## viewport. p_decor = false omite el decorado y el parallax. p_input: fuente de
+## viewport. p_decor = false omite el decorado, el parallax y los objetos. p_input: fuente de
 ## entrada del jugador (null = HumanInput).
 func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
 	if level != null:
@@ -58,8 +61,19 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
 	if player != null:
 		player.facing_left = START_FACING_LEFT
-	if parallax != null:
-		level.ticked.connect(parallax.step.bind(level))
+	if p_decor:
+		objects_view = OBJECTS_SCRIPT.new()
+		objects_view.name = "Objects"
+		add_child(objects_view)
+		if not objects_view.setup(level):
+			push_warning("final_fall_2: no se pudo construir la vista de objetos")
+		# Una sola conexión: parallax y objetos, tras cada tick del nivel.
+		level.ticked.connect(_after_level_tick)
 		# Primer paso con la cámara ya colocada sobre el jugador.
 		parallax.step(level)
 	return player != null
+
+
+func _after_level_tick() -> void:
+	parallax.step(level)
+	objects_view.tick()
