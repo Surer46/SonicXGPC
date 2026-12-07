@@ -9,6 +9,8 @@ const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT1 := "res://assets/final_fall/layout/act1.json"
+const FF2 := "res://assets/final_fall/collision/act2.json"
+const LAYOUT2 := "res://assets/final_fall/layout/act2.json"
 
 
 ## Nivel mínimo (suelo en y = 160, jugador de pie en y = 141) con un anillo
@@ -216,6 +218,53 @@ func test_c_sin_identificador_o_muerto_no_hace_nada() -> Variant:
 	if no_id != [0, [true, true], true]:
 		return "sin identificador: %s" % str(no_id)
 	return true if dead == [0, [true, true]] else "muerto: %s" % str(dead)
+
+
+# --- Acto 2 (frame 10) con act2.json ------------------------------------------
+
+## El layout trae 3: el id 4 (7430, -111) queda fuera del mapa y se descarta.
+func test_a_acto_2_dos_anillos_dentro_del_mapa() -> Variant:
+	var res := ObjectLoader.load_layout(LAYOUT2)
+	if not res.ok:
+		return "act2.json no cargó"
+	var got := res.giant_rings.map(func(r: GiantRing) -> Array: return [r.id, r.x, r.y, r.ring_id])
+	if got != [[10, 3915, 47, 2], [108, 3345, 705, 1]]:
+		return "anillos: %s" % str(got)
+	# El descartado sería el identificador 0 (Active 31, x = 7436).
+	return true if GiantRing.ring_id_for(7430, [7436, 3337, 3898]) == 0 else "id del descartado"
+
+
+func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
+	var save := SaveState.new()
+	save.use_ring(2, 2)
+	# El identificador 1 usado en el acto 1 no afecta al acto 2.
+	save.use_ring(1, 1)
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.save_state = save
+	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
+	var p := lv.add_player(H.hold(false, false, 4000), 200, 200)
+	var log := _log_stage(lv)
+	_ticks(lv, 61)
+	var actives := _actives(lv)
+	p.set_pixel_position(3345, 705)
+	p.act_time = 500
+	lv.tick()
+	var got := [log, save.is_ring_used(2, 1), save.return_frame, save.return_time,
+		save.return_x, save.return_y, lv.is_captured(p)]
+	# Recargar con la misma partida: ninguno de los dos vuelve.
+	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
+	var released := [p.visible, p.control_locked]
+	lv.tick()
+	var again := _actives(lv)
+	lv.free()
+	if actives != [false, true]:
+		return "activos: %s" % str(actives)
+	if got != [[[2, 1]], true, 10, 501, 3345, 705, true]:
+		return "toque: %s" % str(got)
+	if released != [true, false] or again != [false, false]:
+		return "recarga: %s %s" % [str(released), str(again)]
+	return true
 
 
 # --- d) Toque con 7 esmeraldas ------------------------------------------------
