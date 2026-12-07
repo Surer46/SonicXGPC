@@ -103,8 +103,8 @@ func reset_spawn() -> void:
 
 
 ## Una roca rota no reaparece al volver a entrar en cámara; solo en reset_spawn.
-func mark_obj_gone(camera_x: int) -> void:
-	var out := out_of_range(spawn_x, camera_x)
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	var out := out_of_range(spawn_x, camera_x, view_width)
 	if loaded and out:
 		loaded = false
 		_standing.clear()

@@ -100,9 +100,10 @@ const JUMP_ANGLE_STEP := 2
 
 ## Izquierda: Camera_Min_X_pos + $10.
 const LEVEL_BOUND_LEFT_MARGIN := 16
-## Derecha: Camera_Max_X_pos + $128 + $40 (sin jefe). Con la cámara de 320 px
-## de ancho, Camera_Max_X_pos = ancho del nivel - 320, así que el límite queda
-## en ancho del nivel + 40. Depende de la decisión #3 (resolución).
+## Derecha: Camera_Max_X_pos + $128 + $40 (sin jefe); $128 = 320 - 24. Como
+## Camera_Max_X_pos = ancho del nivel - ancho de la vista, el límite queda en
+## ancho del nivel + 40 con cualquier vista (Level._apply_bounds suma la vista).
+## No cambia con la decisión #3 (427 o 320).
 const LEVEL_BOUND_RIGHT_MARGIN := 40
 ## Abajo: Camera_Max_Y_pos + $E0; con 224 px de alto = alto del nivel + 0.
 const LEVEL_BOUND_BOTTOM_MARGIN := 0
@@ -528,6 +529,11 @@ const SPIKES_SOLID_EXTRA_D3 := 1
 const OBJ_GONE_MASK := 0xFF80
 const OBJ_GONE_CAMERA_OFFSET := 0x80
 const OBJ_GONE_RANGE := 0x280
+## A24: $280 = 128 + 320 (pantalla) + 192. Con una vista más ancha se suma lo
+## que sobra de 320 y se redondea hacia arriba a bloques de $80 (768 con 427),
+## para que los márgenes fuera de pantalla no encojan. DECISIONES.md, A24.
+const OBJ_GONE_BASE_WIDTH := 320
+const OBJ_GONE_STEP := 0x80
 
 # --- Badniks (A9) ----------------------------------------------------------------
 #
@@ -865,6 +871,10 @@ const CAPSULE_ANIMAL_ANIM_RUN := [1, 5, 7]
 ## #2087: Active 36 se desplaza -300; 37-40, +300. #2098-#2101: 20 px por tick (aspect == 1).
 const BONUS_PANEL_SLIDE := 300
 const BONUS_PANEL_STEP := 20
+## G258 #2394-#2397 (F10 #2346-#2349), aspect == 0 (16:9): Active 36 entra a 23
+## px por tick y 37-40 a 17; los cinco acaban 45 px a la derecha de su sitio.
+const BONUS_PANEL_STEP_WIDE_FIRST := 23
+const BONUS_PANEL_STEP_WIDE := 17
 ## Ventanas de F (exclusivas en ambos extremos) por panel Active 36..40; el 36 y el 37 comparten la
 ## primera (#2098), cada una de 15 ticks.
 const BONUS_PANEL_WINDOWS := [[130, 146], [175, 191], [190, 206], [205, 221]]

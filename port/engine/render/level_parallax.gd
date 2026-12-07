@@ -16,11 +16,12 @@ extends Node2D
 ##   una sola vez, sobre la suma completa. J, F y AltY siguen en coma flotante.
 ##   Por ese truncado X puede valer exactamente izq - A; la caja, de al menos
 ##   H + A píxeles, sigue cubriendo la vista.
-## "izq" es el borde izquierdo de la vista DEL ORIGINAL, de 427 px de ancho
-## (docs/INVENTARIO.md, «Tamaño de ventana 427 × 224»), no el de la vista del
-## port (A23). La vista del port es el recorte central de aquella: izq = cámara
-## - (427 - ancho) / 2, sin salirse del mapa; por eso H también usa 427. Con una
-## vista de 427 px o más, izq es la cámara.
+## "izq" es el borde izquierdo de la vista DEL ORIGINAL (A23). El original tiene
+## dos: 427 px (16:9) y 320 px (Ini 'stats','aspect' == 1, 4:3). Desde A24 la
+## vista del port es una de las dos (ScreenMode), así que izq es la cámara y H
+## sale de ese mismo ancho. Si la vista fuera de un ancho intermedio, se trata
+## como el recorte central de la del original que la contiene, sin salirse del
+## mapa.
 ## Después, y en ese orden porque en el original van más abajo en la lista de
 ## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
 ## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
@@ -36,9 +37,6 @@ extends Node2D
 
 const C = preload("res://engine/physics_constants.gd")
 const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
-
-## Ancho de la vista del original (valor de dibujo, A23).
-const ORIGINAL_VIEW_WIDTH := 427
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
@@ -63,8 +61,9 @@ const FF1_VISIBILITY := {
 	},
 }
 
-## Frame 10: G222 #2174/#2175 (background 0), #2176 (1) y #2178 (2). #2176 es
-## la variante con Ini 'stats','aspect' == 1 (4:3); #2177 (16:9) no se porta.
+## Frame 10: G222 #2174/#2175 (background 0, iguales en los dos modos), #2176 /
+## #2177 (1) y #2178 (2). Esta tabla es la de aspect == 1 (4:3, #2176); en 16:9
+## (#2177) se aplica encima FF2_VISIBILITY_16_9.
 ## Lo que un evento no nombra conserva su visibilidad ("hp1. 2" no sale en
 ## ninguno y "hp1. 7" no sale en #2178).
 const FF2_VISIBILITY := {
@@ -95,6 +94,12 @@ const FF2_VISIBILITY := {
 		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
 		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
 	},
+}
+
+
+## F10 #2177 (aspect == 0): lo que cambia respecto a #2176.
+const FF2_VISIBILITY_16_9 := {
+	C.BG_STATE_FF2_OUTSIDE: {"hp1.2": HIDE, "hp1. 7": SHOW},
 }
 
 
@@ -183,9 +188,10 @@ func piece(object: String) -> Piece:
 func step(level: Level) -> void:
 	if level == null or level.camera == null:
 		return
+	var view_width := level.camera.screen_size().x
 	if not _prepared:
-		_prepare(level.camera.screen_size().x)
-	var left := original_left(level.camera.cam_x, level.camera.screen_size().x)
+		_prepare(view_width)
+	var left := original_left(level.camera.cam_x, view_width)
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
@@ -193,21 +199,27 @@ func step(level: Level) -> void:
 	if frame_index == C.FRAME_FINAL_FALL_2 and ff2_group_209_active:
 		_animate_ff2_boss()
 	var background := level.triggers.background_state
-	_apply_visibility(background)
+	_apply_visibility(background, ScreenMode.aspect_for_width(view_width))
 	if frame_index == C.FRAME_FINAL_FALL_1:
 		_animate_ff1(background)
 	else:
 		_animate_ff2(background)
 
 
+## Ancho de la vista del original que corresponde a una vista de view_width.
+static func original_width(view_width: int) -> int:
+	return ScreenMode.size_of(ScreenMode.aspect_for_width(view_width)).x
+
+
 ## Borde izquierdo que tendría la vista del original centrada donde la del port.
 func original_left(cam_x: int, view_width: int) -> int:
-	var margin := (ORIGINAL_VIEW_WIDTH - view_width) / 2
+	var width := original_width(view_width)
+	var margin := (width - view_width) / 2
 	if margin <= 0:
 		return cam_x
 	var left := maxi(cam_x - margin, 0)
-	if _map_width > ORIGINAL_VIEW_WIDTH:
-		left = mini(left, _map_width - ORIGINAL_VIEW_WIDTH)
+	if _map_width > width:
+		left = mini(left, _map_width - width)
 	return left
 
 
@@ -241,7 +253,7 @@ static func _number(v: Variant) -> float:
 
 
 func _prepare(view_width: int) -> void:
-	var h := maxi(view_width, ORIGINAL_VIEW_WIDTH) + C.PARALLAX_VIEW_MARGIN
+	var h := maxi(view_width, original_width(view_width)) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
 		p.sprite.region_rect = Rect2(0, 0, p.box_width, p.b)
@@ -257,9 +269,11 @@ func _move(p: Piece, left: int, top: int) -> void:
 	p.sprite.position = Vector2(int(x), int(y))
 
 
-func _apply_visibility(background: int) -> void:
+func _apply_visibility(background: int, aspect: ScreenMode.Aspect) -> void:
 	var table: Dictionary = FF1_VISIBILITY if frame_index == C.FRAME_FINAL_FALL_1 else FF2_VISIBILITY
 	var wanted: Dictionary = table.get(background, {})
+	if frame_index == C.FRAME_FINAL_FALL_2 and aspect == ScreenMode.Aspect.ASPECT_16_9:
+		wanted = wanted.merged(FF2_VISIBILITY_16_9.get(background, {}), true)
 	for object: String in wanted:
 		var p := piece(object)
 		if p != null:

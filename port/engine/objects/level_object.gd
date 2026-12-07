@@ -45,17 +45,23 @@ func step(_level: Node) -> void:
 ## MarkObjGone (A7): fuera de rango si ((x & $FF80) - coarse) sin signo >
 ## $280, con coarse = (Camera_X_pos - $80) & $FF80. Usa spawn_x, que es la
 ## x del layout (en S2 la x actual; los objetos de A7 no se mueven en x).
-static func out_of_range(obj_x: int, camera_x: int) -> bool:
+static func out_of_range(obj_x: int, camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> bool:
 	var coarse := (camera_x - C_OBJ.OBJ_GONE_CAMERA_OFFSET) & C_OBJ.OBJ_GONE_MASK
-	return (((obj_x & C_OBJ.OBJ_GONE_MASK) - coarse) & 0xFFFF) > C_OBJ.OBJ_GONE_RANGE
+	return (((obj_x & C_OBJ.OBJ_GONE_MASK) - coarse) & 0xFFFF) > gone_range(view_width)
+
+
+## $280 de S2 ampliado con lo que la vista pase de 320 (A24), en bloques de $80.
+static func gone_range(view_width: int) -> int:
+	var extra := maxi(view_width - C_OBJ.OBJ_GONE_BASE_WIDTH, 0)
+	return C_OBJ.OBJ_GONE_RANGE + (extra + C_OBJ.OBJ_GONE_STEP - 1) / C_OBJ.OBJ_GONE_STEP * C_OBJ.OBJ_GONE_STEP
 
 
 ## MarkObjGone con la cámara del nivel (camera_x = Camera_X_pos). Al salir de
 ## rango el objeto se descarga (reset_spawn + loaded = false); al volver a
 ## entrar se recarga. S2 recarga desde ObjectsManager con otra ventana (un
 ## poco más ancha); aquí la misma, diferencia anotada en la entrega A7.
-func mark_obj_gone(camera_x: int) -> void:
-	var out := out_of_range(spawn_x, camera_x)
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	var out := out_of_range(spawn_x, camera_x, view_width)
 	if loaded and out:
 		loaded = false
 		reset_spawn()

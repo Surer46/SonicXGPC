@@ -9,7 +9,8 @@ const PARALLAX_SCRIPT := preload("res://engine/render/level_parallax.gd")
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
-const SCREEN := Vector2i(320, 224)
+## A24: la vista de 16:9, la de las capturas del original.
+const SCREEN := Vector2i(427, 224)
 ## Primera fila sólida de H.flat_floor_map().
 const FLOOR := 160
 
@@ -161,11 +162,12 @@ static func _level(cam_x: int) -> Level:
 
 
 # d) La columna dorada ("Level_Parallax_Piece 4", columnas 401..433 y 512..544
-# de la imagen 5702) en tres posiciones de cámara.
-#  - 1026 (tick 1200 del replay): izq = 973, X = int(973 - 223.79) = 749; el
-#    borde derecho queda en 749 + 433 = 1182, a 22 px del borde del césped (1204).
-#  - 888 y 609: capturas s052 y s008 del original (izq 835 y 556), donde la
-#    columna derecha empieza en x = 320 y 384 de la pantalla de 427 px.
+# de la imagen 5702) en tres posiciones de la cámara de 16:9 (A24: izq = cámara).
+#  - 973 (tick 1200 del replay en 4:3, 1026, menos 53): X = int(973 - 223.79) =
+#    749; el borde derecho queda en 749 + 433 = 1182, a 22 px del borde del
+#    césped (1204).
+#  - 835 y 556: capturas s052 y s008 del original, donde la columna derecha
+#    empieza en x = 320 y 384 de la pantalla de 427 px.
 func test_d_columna_en_su_sitio() -> Variant:
 	var px: Node2D = PARALLAX_SCRIPT.new()
 	px.build(LAYOUT_1, C.FRAME_FINAL_FALL_1)
@@ -174,14 +176,15 @@ func test_d_columna_en_su_sitio() -> Variant:
 	var edges := [image.get_pixel(400, 200).a, image.get_pixel(401, 200).a,
 		image.get_pixel(432, 200).a, image.get_pixel(433, 200).a]
 	var got := []
-	for cam_x: int in [1026, 888, 609]:
+	for cam_x: int in [973, 835, 556]:
 		var lv := _level(cam_x)
 		px.step(lv)
 		got.append(int(piece.sprite.position.x))
 		lv.free()
-	# Borde izquierdo de la columna 512 en la pantalla original (izq = cam - 53).
+	# Borde izquierdo de la columna 512 en la pantalla original.
 	var screen_s052 := int(got[1]) + 512 - 835
 	var screen_s008 := int(got[2]) + 512 - 556
+	# A24: ni 427 ni 320 (los dos modos del original) llevan margen.
 	var start := [px.original_left(20, 320), px.original_left(1026, 427), px.original_left(11680, 320)]
 	px.free()
 	if edges != [0.0, 1.0, 1.0, 0.0]:
@@ -190,7 +193,7 @@ func test_d_columna_en_su_sitio() -> Variant:
 		return "X de la pieza: %s esperado [749, 642, 428]" % str(got)
 	if absi(screen_s052 - 320) > 1 or absi(screen_s008 - 384) > 1:
 		return "frente al original: s052 %d (320), s008 %d (384)" % [screen_s052, screen_s008]
-	if start != [0, 1026, 11573]:
+	if start != [20, 1026, 11680]:
 		return "topes de izq: %s" % str(start)
 	return true
 

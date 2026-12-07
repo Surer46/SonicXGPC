@@ -717,3 +717,33 @@ Correcciones de dibujo; la física y los replays no cambian.
 | Modo 4:3 del original | La referencia es el video de Zuy, en 16:9. Con `aspect == 1` (4:3, vista de 320 px) el original colocaría el fondo como lo hacía el port antes de A23. Zuy (2026-12-07, decisión #3): 16:9 es la principal y 4:3 será una opción; en 4:3 el margen es 0. Bloque A24. | - [x] Zuy |
 | Resolución | El port muestra 320 px de ancho y el original 427: se ven unos 53 px menos por cada lado. No se cambia en A23. Zuy (2026-12-07, decisión #3): pasa a 427 × 224 en 16:9, con opción 4:3 (320 × 224). Bloque A24. | - [x] Zuy |
 | Cámara fija del jefe | Con la cámara bloqueada, el margen se calcula igual (centrado); no hay referencia del original para esa zona. | - [ ] Orquestador |
+
+## A24
+
+Pantalla 427 × 224 (16:9) por defecto y modo 4:3 (320 × 224), decisión #3. El modo vive en `port/engine/screen_mode.gd`; el motor lee el ancho de la vista de la cámara, así que un replay se comporta según la pantalla de su archivo.
+
+### Marcado para Zuy (cambia cómo se juega)
+
+| Caso | Qué pasa | Estado en el port | Decide |
+|---|---|---|---|
+| Carga y descarga de objetos (`MarkObjGone`, `OBJ_GONE_RANGE`) | En S2, `$280` = 128 + 320 de pantalla + 192. Dejarlo en 640 con 427 px de vista reduce el margen por delante en 107 px. Ampliarlo cambia cuándo se activan y se reinician badniks, plataformas y peligros respecto a 320. | Ampliado: `$280` más lo que la vista pase de 320, redondeado a `$80` (768 en 16:9, 640 en 4:3). Alternativa: 640 en los dos modos (tampoco hace aparecer nada dentro de la pantalla: carga al menos hasta cámara + 512). | - [ ] Zuy |
+| Todo lo que usa los bordes o el centro de la vista, en 16:9 | La vista es 107 px más ancha: el letrero rebota entre bordes más separados, las balas y la huida de Fang y los animales de la cápsula desaparecen más tarde, y la cámara de jefe se bloquea con el mismo centro pero 53 px más a cada lado. El original en 16:9 usa esos mismos bordes. | Se lee la vista del modo, sin cambiar eventos. En 4:3 se comporta como antes de A24. | - [ ] Zuy |
+| Marco del borde de pantalla (`Active 27`, 330 o 439 px) y salto de pared | Sigue pendiente la fila «Borde del salto de pared (AUD-A17b)»: el port compara con los límites del nivel, no con la vista. | Sin cambios en A24. | - [ ] Zuy |
+
+### Eventos que leen `aspect` (frames 9 y 10)
+
+| Eventos | Qué hacen (`aspect == 1` es 4:3; `== 0`, 16:9) | Estado en el port | Decide |
+|---|---|---|---|
+| `#2`, `#3` (los dos frames) | Copian `aspect` a `GlobalVal(29:AD)`. | No hace falta: el modo sale de `ScreenMode`. | - [x] Orquestador |
+| F10 `#2174`-`#2177` (G222) | Visibilidad del parallax. `#2174`/`#2175` son iguales; `#2177` (16:9) oculta `hp1.2` y muestra `hp1. 7`, al revés que `#2176`. | Portados los dos. Resuelve la fila de A18b. | - [x] Zuy |
+| F9 `#2098`-`#2101` y `#2394`-`#2397`; F10 `#2016`-`#2019` y `#2346`-`#2349` | Paneles del recuento: ±20 px por tick en 4:3; +23 / −17 en 16:9. | Portados los dos. Resuelve la fila de A14. | - [x] Orquestador |
+| F9 `#655`-`#696` (G82), F10 `#581`-`#622` (G79) | Mueven `Active 34` / `Active 35` respecto a los bordes de la vista (±160 en 4:3, ±210 en 16:9). | No portados (esos objetos no existen en el port). | - [ ] Orquestador |
+| `#2367`/`#2368` (`GlobalVal AD`, G250) y su equivalente del frame 10 | Eligen la animación de `Active 27` y activan los grupos 252/254/203 (4:3) o 253/255/204/258 (16:9): posición de `GUI_Pause` y de `Active 34`, y la tarjeta de nivel. | No portados (sin marco, pausa ni tarjeta), salvo G258 (paneles, arriba). | - [ ] Orquestador |
+| F9 `#2385` (G256), F10 `#2339` (G247) | En 16:9, sobre `Active 50`, `Active 51` y `Act` (tarjeta de nivel). | No portados. | - [ ] Orquestador |
+
+### Otros
+
+| Caso | Qué pasa | Estado en el port | Decide |
+|---|---|---|---|
+| F10 `#2178` en 16:9, `hp1. 7` | `#2178` no la nombra: al pasar de `background` 1 a 2 sigue visible en 16:9 (en 4:3 ya estaba oculta). | Reproducido tal cual. Revisar en video. | - [ ] Orquestador |
+| Límite derecho del jugador | Sigue en ancho del nivel + 40 en los dos modos: la vista se resta y se vuelve a sumar. | Sin cambios. | - [x] Orquestador |

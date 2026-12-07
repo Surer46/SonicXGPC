@@ -325,26 +325,27 @@ func tick() -> void:
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
+		var view_width := camera.screen_size().x
 		for s: Spring in springs:
 			s.step(self)
 		for o: Spikes in spikes:
 			o.step(self)
-			o.mark_obj_gone(camera.cam_x)
+			o.mark_obj_gone(camera.cam_x, view_width)
 		for sr: SpikedRam in spiked_rams:
 			sr.step(self)
-			sr.mark_obj_gone(camera.cam_x)
+			sr.mark_obj_gone(camera.cam_x, view_width)
 		for kr: KnuxRock in knux_rocks:
 			kr.step(self)
-			kr.mark_obj_gone(camera.cam_x)
+			kr.mark_obj_gone(camera.cam_x, view_width)
 		for m: Monitor in monitors:
 			m.step(self)
-			m.mark_obj_gone(camera.cam_x)
+			m.mark_obj_gone(camera.cam_x, view_width)
 		for pf: LevelObject in platforms:
 			pf.step(self)
-			pf.mark_obj_gone(camera.cam_x)
+			pf.mark_obj_gone(camera.cam_x, view_width)
 		for b: Badnik in badniks:
 			b.step(self)
-			b.mark_obj_gone(camera.cam_x)
+			b.mark_obj_gone(camera.cam_x, view_width)
 		_step_projectiles()
 		for bp: BossPlatform in boss_platforms:
 			bp.step(self)
@@ -528,7 +529,7 @@ func _respawn(p: Player) -> void:
 			if pf.is_pushing(q):
 				q.pushing = false
 		pf.reset_spawn()
-		pf.loaded = not LevelObject.out_of_range(pf.spawn_x, camera.cam_x)
+		pf.loaded = not LevelObject.out_of_range(pf.spawn_x, camera.cam_x, camera.screen_size().x)
 	for hz: LevelObject in spiked_rams + knux_rocks:
 		for q in players:
 			if hz.is_standing(q) and q.standing_on == hz:
@@ -538,7 +539,7 @@ func _respawn(p: Player) -> void:
 			if hz.is_pushing(q):
 				q.pushing = false
 		hz.reset_spawn()
-		hz.loaded = not LevelObject.out_of_range(hz.spawn_x, camera.cam_x)
+		hz.loaded = not LevelObject.out_of_range(hz.spawn_x, camera.cam_x, camera.screen_size().x)
 	for bp: BossPlatform in boss_platforms:
 		for q in players:
 			if bp.is_standing(q) and q.standing_on == bp:
