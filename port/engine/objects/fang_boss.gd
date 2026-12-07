@@ -247,10 +247,11 @@ func _pick_lead(level: Node) -> void:
 func _step_entry(level: Node) -> void:
 	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
 	var stop: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_STOP)
-	# #75: bandera 0, Ignore Control, M = 0.
+	# #75: bandera 0, Ignore Control, M = 0. Corrección del port: saltar por
+	# encima de fangstart también cuenta (ver DECISIONES.md).
 	if not entry_started and not fight_on and not consumed and start.has_area():
 		for p: Player in level.players:
-			if _alive(p) and start.intersects(LevelTriggers.player_box(p)):
+			if _alive(p) and crosses_start(LevelTriggers.player_box(p), start):
 				entry_started = true
 				lead = p
 				entry_volume = level_volume
@@ -288,6 +289,13 @@ func _step_entry(level: Node) -> void:
 		fight_on = true
 		_set_speed_x(lead, 0)
 		_unlock(lead)
+
+
+## true si la caja del jugador está en la franja horizontal de fangstart y a
+## cualquier altura por encima de su borde inferior (o solapándola).
+static func crosses_start(box: Rect2i, start: Rect2i) -> bool:
+	return box.position.x < start.end.x and box.end.x > start.position.x \
+		and box.position.y < start.end.y
 
 
 # --- Cámara (G189 #1762-#1769; G5 #84-#93) -----------------------------------

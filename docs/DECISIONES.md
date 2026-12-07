@@ -518,6 +518,7 @@ Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa d
 |---|---|---|---|
 | F9 `#83` | Lleva la condición de sistema `Never` (`Special code=-2`): código muerto. Si corriera, quitaría la bandera 2 de `fangstart` nada más empezar y Fang no se movería. | No se porta. El paneo de cámara ocurre solo tras la derrota (`#148`, `#84`–`#92`). | - [x] Orquestador |
 | F9 `#76` | No exige la bandera 0 de `fangstart`: quien salte por encima de `fangstart` y toque `fangboss` queda frenado (`#81`) para siempre. | `#76` solo se evalúa si la entrada ya empezó. | - [x] Orquestador |
+| F9 `#75` | La entrada solo empieza al solapar la caja de `fangstart`: pasando por encima se salta la pelea. | Empieza cuando un jugador vivo cruza la franja horizontal de `fangstart` a cualquier altura por encima del borde inferior de su caja (o solapándola); por debajo de ese borde, no. `#76` no cambia: sigue exigiendo solapar `fangboss`. | - [x] Zuy, 2026-12-06 |
 | F9 `#84`/`#86`, `#85`/`#87`, `#88`/`#90`, `#89`/`#91` | Eventos duplicados: el paneo avanza 2 px por tick, no 1. | Se porta el efecto (2 px por tick). | - [x] Orquestador |
 | F9 `#125`/`#126` | La bandera 2 de `Active 8` nunca se apaga: Fang dispara una sola bala en toda la pelea. | Se porta tal cual. ¿Debería disparar más veces? | - [ ] Zuy |
 | F9 `#101`–`#103` y `#119`/`#120` | Desactiva y reactiva el grupo 7 para rearmar la frase. | Equivale a un cerrojo `K`: una frase por salto. | - [x] Orquestador |

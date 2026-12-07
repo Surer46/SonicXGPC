@@ -182,6 +182,56 @@ func test_b_fangboss_sin_fangstart_no_frena() -> Variant:
 	return true if r == [false, true, false] else "sin fangstart: %s" % str(r)
 
 
+## #75 (corrección del port): un salto que pasa por encima de fangstart sin
+## tocar su caja arranca la pelea. Caja en y [100, 160).
+func test_b_salto_por_encima_de_fangstart() -> Variant:
+	var lv := _mini()
+	var start := Rect2i(300, 100, 16, 60)
+	lv.triggers.triggers[0].rect = start
+	var p := lv.add_player(ReplayInput.new(), 270, 70)
+	p.grounded = false
+	p.xsp = 0x400
+	p.ysp = -0x300
+	var touched := false
+	var n := 0
+	while not lv.fang.entry_started and n < 30:
+		lv.tick()
+		n += 1
+		touched = touched or start.intersects(LevelTriggers.player_box(p))
+	var r := [lv.fang.entry_started, touched, p.control_locked, p.pixel_y() < 86]
+	while not lv.fang.fight_on and n < 400:
+		lv.tick()
+		n += 1
+	r.append_array([lv.fang.fight_on, p.control_locked])
+	lv.free()
+	if r != [true, false, true, true, true, false]:
+		return "salto por encima: %s tras %d" % [str(r), n]
+	return true
+
+
+## Por debajo del borde inferior no: con el borde en la parte alta de la caja del
+## jugador (o más arriba) pasa de largo; 1 px más abajo ya la solapa.
+func test_b_por_debajo_de_fangstart_no() -> Variant:
+	var got := []
+	# Borde inferior respecto a la parte alta de la caja del jugador en el suelo.
+	for offset: int in [-27, 0, 1]:
+		var lv := _mini()
+		var p := lv.add_player(ReplayInput.new(), 200, 141)
+		lv.tick()
+		var top := LevelTriggers.player_box(p).position.y
+		lv.triggers.triggers[0].rect = Rect2i(300, 0, 16, top + offset)
+		p.gsp = 0x600
+		var n := 0
+		while p.pixel_x() <= 330 and not lv.fang.entry_started and n < 60:
+			lv.tick()
+			n += 1
+		got.append([lv.fang.entry_started, p.pixel_x() > 330])
+		lv.free()
+	if got != [[false, true], [false, true], [true, false]]:
+		return "por debajo: %s" % str(got)
+	return true
+
+
 # --- c) Patrulla --------------------------------------------------------------
 
 ## Pelea ya empezada, con el jugador p quieto fuera del alcance de Fang. Con
