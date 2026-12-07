@@ -331,7 +331,7 @@ Preguntas de diseño (no las decide el ejecutor):
 | Tema | Qué falta | Valor provisional del port | Decide |
 |---|---|---|---|
 | X del letrero (#2030) | El volcado no trae el padre del `Create('Active 41' at 0,-500)`; solo se ve que Y se pone en el borde superior de la vista menos 32. | X = centro de la vista cuando aparece. | - [ ] Zuy |
-| `aspect` del ini `stats` (#2098-#2101 contra #2394-#2397) | No existe en el port. Con `aspect == 0` los paneles se mueven 23 / -17 px por tick en lugar de ±20. | `aspect == 1` (20 px por tick). | - [ ] Zuy |
+| `aspect` del ini `stats` (#2098-#2101 contra #2394-#2397) | No existe en el port. Con `aspect == 0` los paneles se mueven 23 / -17 px por tick en lugar de ±20. | `aspect == 1` (20 px por tick). Resuelto en A24: cada modo usa su velocidad (ver sección A24). | - [x] Orquestador |
 | Forma de las plataformas del jefe | No se sabe si son sólidas por todos lados o solo por arriba. | Sólidas (`SolidObject.solid_always`). | - [ ] Zuy |
 | `L` de #2064 (`AnimNum('Active 47')`) | Se lee una sola vez al empezar; si no fuera 0 el acto no terminaría por la cápsula. | `L = 0` (animación inicial de los animales). | - [ ] Zuy |
 | Redondeo y velocidades | Y de Fusion es entera (`Y + A / 2` se trunca); velocidades de movimiento a `n / 8` px por tick; 80 ms = 5 ticks, 40 ms = 2 ticks. | Marcados ESTIMADO en `physics_constants.gd`. | - [ ] Zuy |
