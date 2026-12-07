@@ -1320,3 +1320,58 @@ const FANG_SENSOR_SIDE_DX := 12
 const FANG_SENSOR_SIDE_DY := -2
 const FANG_SENSOR_SIDE_HALF_W := 2
 const FANG_SENSOR_SIDE_HALF_H := 8
+## #138 / #140 y #139: "Every" de 110 ms y 200 ms. A 60 Hz se acumulan 1000
+## unidades por tick y se dispara al llegar a ms * 60 (6,6 y 12 ticks).
+const FANG_TIMER_SHORT_MS := 110
+const FANG_TIMER_LONG_MS := 200
+const FANG_TIMER_PER_TICK := 1000
+const FANG_TICKS_PER_SECOND := 60
+## #138-#140: explosiones mientras 0 < E < 80.
+const FANG_DEFEAT_EXPLOSIONS_END := 80
+## #141: destello 'Boss Destroy' y fin de 'Fang Boss 1'.
+const FANG_DEFEAT_FLASH_E := 80
+## #143 / #167: Fang se oculta, huye y suelta restos.
+const FANG_DEFEAT_ESCAPE_E := 120
+## #144: crabexplode1 en X + Random(86) - 43, Y + 15 + Random(48) - 24.
+const FANG_EXPLOSION_RAND_X := 86
+const FANG_EXPLOSION_RAND_Y := 48
+const FANG_EXPLOSION_DY := 15
+const FANG_SOUND_BOOM := "39lo"
+## #143: Active object 14 sale a (4, -7) de Fang.
+const FANG_ESCAPE_DX := 4
+const FANG_ESCAPE_DY := -7
+## #146 / #147: acelera 0,2 px/tick hasta 3. Se cuenta en quintos de píxel.
+const FANG_FIFTHS := 5
+const FANG_ESCAPE_MAX_SPEED_5 := 15
+const FANG_ESCAPE_ACCEL_5 := 1
+## #167: restos [objeto, dx, dy] respecto a Fang.
+const FANG_DEBRIS := [[76, 19, 11], [80, -14, 5], [77, -21, 24], [77, 41, 22], [77, 18, 25]]
+## #170-#173: orden en que se sortea el ángulo (Active 77 no gira) y #179-#184.
+const FANG_DEBRIS_SPIN_ORDER := [80, 78, 79, 76]
+const FANG_DEBRIS_ANGLE_MOD := 360
+const FANG_DEBRIS_SPIN := 3
+## #174: dirección al azar entre dos, velocidad 2 + Random(7) y B = -3 - Random(8).
+const FANG_DEBRIS_DIR_COUNT := 2
+const FANG_DEBRIS_SPEED_BASE := 2
+const FANG_DEBRIS_SPEED_RAND := 7
+const FANG_DEBRIS_SPEED_UNIT := 0x20 # ESTIMADO: speed n de Fusion como n/8 px/tick
+const FANG_DEBRIS_VY_BASE := 3
+const FANG_DEBRIS_VY_RAND := 8
+## #177: gravedad 0,2 (1 quinto por tick).
+const FANG_DEBRIS_GRAVITY_5 := 1
+## #178: se borra bajo la vista + 50.
+const FANG_DEBRIS_BOTTOM_MARGIN := 50
+## #185: Active 76 con B > 2 que toca fangboss 2. Imagen 5389: 65x32, hs (32, 16).
+const FANG_TRIGGER_FLOOR := "fang_boss_floor"
+const FANG_DEBRIS_IMPACT_VY_5 := 10
+const FANG_DEBRIS_BIG_W := 65
+const FANG_DEBRIS_BIG_H := 32
+const FANG_DEBRIS_BIG_HOT_X := 32
+const FANG_DEBRIS_BIG_HOT_Y := 16
+## #185: Active 78 a (10, -1) y 79 a (-8, 0) del resto que explota.
+const FANG_DEBRIS_SPLIT := [[78, 10, -1], [79, -8, 0]]
+## #185 / #2322: Player_Others M, ticks de temblor de pantalla; N y O =
+## Random(6) - 3.
+const FANG_SHAKE_TICKS := 15
+const FANG_SHAKE_RAND := 6
+const FANG_SHAKE_OFFSET := 3

@@ -489,3 +489,168 @@ func test_e_dos_jugadores() -> Variant:
 	var r := [f.hits_left, p.ysp, q.hurt]
 	lv.free()
 	return true if r == [7, -0x500, false] else "dos jugadores: %s" % str(r)
+
+
+# --- f) Derrota ---------------------------------------------------------------
+
+## Pelea con Fang en (800, 119), cámara congelada en (0, 0) y el jugador lejos.
+## Deja a Fang sin golpes: el primer tick pone E = 1.
+static func _defeated() -> Array:
+	var a := _arena()
+	var f: FangBoss = a[2]
+	f.camera_rise = 50
+	(a[0] as Level).tick()
+	f.hits_left = 0
+	return a
+
+
+## E == 1 en el tick del último golpe, 80 y 120 con 'Boss Destroy' y la huida,
+## flags 2 -> 3/4 y la cámara de vuelta en el jugador con el control devuelto.
+func test_f_derrota_huida_y_camara() -> Variant:
+	var a := _defeated()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	var log := []
+	_log_audio(f, log)
+	var effects := []
+	f.effect_requested.connect(func(n: String, _pos: Vector2i) -> void: effects.append(n))
+	# La cámara queda lejos del jugador (x = 100) para que haya paneo.
+	lv.camera.lock_x(300)
+	var t0 := lv.tick_count
+	var marks := {}
+	var seen := {}
+	var locked_during := false
+	for i in 400:
+		lv.tick()
+		var t := lv.tick_count - t0
+		if f.flash_on and not seen.has("flash"):
+			seen["flash"] = true
+			marks["flash"] = [t, f.defeat_ticks]
+		if f.escape_active and not seen.has("escape"):
+			seen["escape"] = true
+			marks["escape"] = [t, f.defeat_ticks, f.escape_x, f.escape_y, f.visible, f.flash_on, f.debris.size()]
+		if f.consumed and not seen.has("gone"):
+			seen["gone"] = true
+			marks["gone"] = [f.fight_on, f.returning, f.escape_active, f.escape_x > lv.camera.cam_x + 380,
+				p.control_locked, lv.camera.cam_x]
+		locked_during = locked_during or p.control_locked
+		if seen.has("gone") and not f.returning and not seen.has("back"):
+			seen["back"] = true
+			marks["back"] = [p.control_locked, f.camera_rise, lv.camera.cam_x,
+				lv.camera.max_x > 0, lv.camera.cam_y - lv.camera.view_y()]
+	var booms := log.count(["sound", "39lo"])
+	var stops := log.count(["stop", "Fang Boss 1", 0])
+	var capped := log.count(["sample_volume", "Final Fall Act 1", 64])
+	var volume := f.level_volume
+	var short := effects.count("crabexplode1")
+	lv.free()
+	if marks.get("flash") != [80, 80]:
+		return "destello: %s" % str(marks.get("flash"))
+	if marks.get("escape") != [120, 120, 804, 112, false, false, 5]:
+		return "huida: %s" % str(marks.get("escape"))
+	if not marks.has("gone") or marks["gone"] != [false, true, false, true, true, 300]:
+		return "salida: %s" % str(marks.get("gone"))
+	if not locked_during or marks.get("back") != [false, 0, 0, true, 0]:
+		return "vuelta: %s (bloqueado=%s)" % [str(marks.get("back")), locked_during]
+	# 'Boss Fang 1' se para una vez; 39lo: E == 80, E == 120 y el resto que choca.
+	if stops != 1 or booms < 2 or capped != 1 or volume != 100:
+		return "audio: stop=%d boom=%d cap=%d volumen=%d" % [stops, booms, capped, volume]
+	# Every 110 ms durante 79 ticks (1319 ms): 11 o 12 disparos.
+	if short < 11 or short > 12:
+		return "explosiones cortas: %d" % short
+	return true
+
+
+## 110 ms = 6,6 ticks y 200 ms = 12 ticks, contados desde la carga.
+func test_f_temporizadores() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var f: FangBoss = a[2]
+	f.hits_left = 0
+	var short := []
+	var long := []
+	f.effect_requested.connect(func(n: String, _pos: Vector2i) -> void:
+		(short if n == "crabexplode1" else long).append(lv.tick_count + 1))
+	for i in 40:
+		lv.tick()
+	lv.free()
+	if short != [7, 14, 20, 27, 33, 40] or long != [12, 24, 36]:
+		return "110 ms: %s; 200 ms: %s" % [str(short), str(long)]
+	return true
+
+
+## #185: el resto grande explota contra fangboss 2, se parte y tiembla 15 ticks.
+func test_f_resto_contra_el_suelo() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var f: FangBoss = a[2]
+	var log := []
+	_log_sounds(f, log)
+	f.debris = [FangBoss._make_debris(76, 600, 130)]
+	f.debris[0]["vy_5"] = 14
+	var n := 0
+	while f.shake_ticks == 0 and n < 40:
+		lv.tick()
+		n += 1
+	var objs := f.debris.map(func(d: Dictionary) -> int: return d["object"])
+	var r := [objs, f.shake_ticks, log]
+	for i in 20:
+		lv.tick()
+	var after := [f.shake_ticks, f.shake]
+	lv.free()
+	if r != [[78, 79], 14, [["sound", "39lo"]]] or after != [0, Vector2i.ZERO]:
+		return "impacto: %s / %s tras %d" % [str(r), str(after), n]
+	return true
+
+
+# --- g) y h) Determinismo y fugas ---------------------------------------------
+
+static func _run_fight(seed_value: int) -> Array:
+	var lv := _mini(800, 119, 400, 1200)
+	lv.rng_seed = seed_value
+	var p := lv.add_player(H.jump_input(20, 900, true), 290, 141)
+	var out := []
+	for i in 900:
+		if i == 500:
+			lv.fang.hits_left = 0
+		lv.tick()
+		out.append([p.pixel_x(), p.pixel_y(), lv.fang.snapshot()])
+	lv.free()
+	return out
+
+
+func test_g_determinismo() -> Variant:
+	var a := _run_fight(7)
+	var b := _run_fight(7)
+	for i in a.size():
+		if str(a[i]) != str(b[i]):
+			return "difiere en el tick %d" % (i + 1)
+	var c := _run_fight(8)
+	if str(a) == str(c):
+		return "la semilla del nivel no cambia nada (los restos no usan el RNG)"
+	return true
+
+
+## Liberar el nivel a mitad de la pelea (con restos y bala) no deja nada vivo.
+func test_h_sin_fugas() -> Variant:
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var a := _defeated()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	f.effect_requested.connect(func(_n: String, _pos: Vector2i) -> void: pass)
+	f.bullet_active = true
+	for i in 125:
+		lv.tick()
+	var mid := [f.debris.size() > 0, p.control_locked]
+	var weak: WeakRef = weakref(f)
+	lv.free()
+	a.clear()
+	f = null
+	var left := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes
+	if mid != [true, true]:
+		return "no estaba a mitad de la pelea: %s" % str(mid)
+	if left != 0 or weak.get_ref() != null:
+		return "nodos de más: %d; Fang vivo: %s" % [left, weak.get_ref() != null]
+	return true

@@ -19,6 +19,8 @@ signal sound_requested(sample_name: String)
 ## Música: action es "channel_volume" (música del nivel), "play", "pause",
 ## "resume", "stop" o "sample_volume"; value es el volumen cuando aplica.
 signal music_requested(action: String, sample_name: String, value: int)
+## Efecto visual de Fusion ('Effects_Explosion01', 'crabexplode1') en (x, y).
+signal effect_requested(effect_name: String, pos: Vector2i)
 
 ## Banderas 0..4 de `fangstart`.
 var entry_started := false   # 0 (#75)
@@ -59,6 +61,19 @@ var bullet_active := false
 var bullet_x := 0
 var bullet_y := 0
 var bullet_left := false
+## false desde E == 120 (#143).
+var visible := true
+## 'Boss Destroy' en pantalla (#141 / #143).
+var flash_on := false
+## Active object 14: Fang huyendo (hotspot).
+var escape_active := false
+var escape_x := 0
+var escape_y := 0
+## Restos de G10: {object, x, y, x_sub, y_5, vx, vy_5, angle}.
+var debris: Array = []
+## Player_Others M, N y O: temblor de pantalla (solo se exponen).
+var shake_ticks := 0
+var shake := Vector2i.ZERO
 
 ## Jugadores a los que este objeto quitó el control (instance_id -> Player).
 var _locked := {}
@@ -69,6 +84,11 @@ var _camera_locked := false
 var _on_left_limit := false
 var _on_right_limit := false
 var _bullet_x_sub := 0
+var _timer_short := 0
+var _timer_long := 0
+## Active object 14 A y C en quintos de píxel.
+var _escape_x_5 := 0
+var _escape_speed_5 := 0
 
 
 static func create(p_id: int, p_name: String, px: int, py: int, p_hits := C.FANG_HITS) -> FangBoss:
@@ -97,6 +117,18 @@ func step(level: Node) -> void:
 	_step_shot()
 	_step_contacts(level)
 	_step_hit_timer()
+	_step_defeat(level)
+	_step_debris(level)
+	_step_shake(level)
+
+
+## Estado de la pelea, para comparar corridas tick a tick.
+func snapshot() -> Array:
+	var bits := [entry_started, stop_reached, fight_on, returning, consumed]
+	var rest := debris.map(func(d: Dictionary) -> Array:
+		return [d["object"], d["x"], d["y"], d["angle"]])
+	return [x, y, facing_left, patrol, hits_left, invuln, defeat_ticks, anim, bits, camera_rise,
+		level_volume, bullet_active, bullet_x, visible, escape_active, escape_x, rest, shake_ticks, shake]
 
 
 ## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
@@ -456,6 +488,141 @@ func _step_hit_timer() -> void:
 	if invuln > 0:
 		invuln -= 1
 		anim = C.FANG_ANIM_HURT_LOW if hits_left <= C.FANG_LOW_HITS else C.FANG_ANIM_HURT
+
+
+# --- Derrota (G6 #137-#148) ---------------------------------------------------
+
+func _step_defeat(level: Node) -> void:
+	# "Every": corren siempre, desde la carga del acto.
+	_timer_short += C.FANG_TIMER_PER_TICK
+	_timer_long += C.FANG_TIMER_PER_TICK
+	var short_limit := C.FANG_TIMER_SHORT_MS * C.FANG_TICKS_PER_SECOND
+	var long_limit := C.FANG_TIMER_LONG_MS * C.FANG_TICKS_PER_SECOND
+	var short_fired := _timer_short >= short_limit
+	var long_fired := _timer_long >= long_limit
+	if short_fired:
+		_timer_short -= short_limit
+	if long_fired:
+		_timer_long -= long_limit
+	if hits_left > 0:
+		return
+	# #137.
+	defeat_ticks += 1
+	var exploding := defeat_ticks < C.FANG_DEFEAT_EXPLOSIONS_END
+	# #138.
+	if exploding and short_fired:
+		sound_requested.emit(C.FANG_SOUND_HIT)
+		_lock(lead)
+	# #139.
+	if exploding and long_fired:
+		effect_requested.emit("Effects_Explosion01", Vector2i(x, y))
+	# #140 / #144.
+	if exploding and short_fired:
+		var ex: int = x + level.next_random(C.FANG_EXPLOSION_RAND_X) - C.FANG_EXPLOSION_RAND_X / 2
+		var ey: int = y + C.FANG_EXPLOSION_DY + level.next_random(C.FANG_EXPLOSION_RAND_Y) \
+			- C.FANG_EXPLOSION_RAND_Y / 2
+		effect_requested.emit("crabexplode1", Vector2i(ex, ey))
+	# #141 / #142.
+	if defeat_ticks == C.FANG_DEFEAT_FLASH_E:
+		sound_requested.emit(C.FANG_SOUND_BOOM)
+		flash_on = true
+		if is_super(lead):
+			music_requested.emit("resume", C.FANG_MUSIC_SUPER, 0)
+		music_requested.emit("stop", C.FANG_MUSIC_BOSS, 0)
+	# #143 y #167.
+	if defeat_ticks == C.FANG_DEFEAT_ESCAPE_E:
+		sound_requested.emit(C.FANG_SOUND_BOOM)
+		flash_on = false
+		visible = false
+		escape_active = true
+		escape_x = x + C.FANG_ESCAPE_DX
+		escape_y = y + C.FANG_ESCAPE_DY
+		_escape_x_5 = escape_x * C.FANG_FIFTHS
+		_escape_speed_5 = 0
+		for d: Array in C.FANG_DEBRIS:
+			debris.append(_make_debris(d[0], x + int(d[1]), y + int(d[2])))
+		_init_debris(level, debris)
+	if defeat_ticks <= C.FANG_DEFEAT_ESCAPE_E or not escape_active:
+		return
+	# #146 / #147.
+	escape_x = _escape_x_5 / C.FANG_FIFTHS
+	_escape_x_5 += _escape_speed_5
+	if _escape_speed_5 < C.FANG_ESCAPE_MAX_SPEED_5:
+		_escape_speed_5 += C.FANG_ESCAPE_ACCEL_5
+	# #148: fuera de la vista, la cámara vuelve (banderas 2 -> 3 y 4).
+	if escape_x > _view_right(level) + C.FANG_OFFSCREEN_MARGIN:
+		escape_active = false
+		if fight_on and not returning and not consumed:
+			fight_on = false
+			returning = true
+			consumed = true
+
+
+# --- Restos y temblor (G10 #167-#185; #2322) -----------------------------------
+
+static func _make_debris(object: int, px: int, py: int) -> Dictionary:
+	return {"object": object, "x": px, "y": py, "x_sub": px << C.SUBPIXEL_SHIFT,
+		"y_5": py * C.FANG_FIFTHS, "vx": 0, "vy_5": 0, "angle": 0}
+
+
+## #170-#174: ángulo, dirección y velocidades de los restos recién creados.
+func _init_debris(level: Node, created: Array) -> void:
+	for object: int in C.FANG_DEBRIS_SPIN_ORDER:
+		for d: Dictionary in created:
+			if d["object"] == object:
+				d["angle"] = level.next_random(C.FANG_DEBRIS_ANGLE_MOD)
+	for d: Dictionary in created:
+		var left: bool = level.next_random(C.FANG_DEBRIS_DIR_COUNT) == 1
+		var speed: int = C.FANG_DEBRIS_SPEED_BASE + level.next_random(C.FANG_DEBRIS_SPEED_RAND)
+		d["vx"] = (-speed if left else speed) * C.FANG_DEBRIS_SPEED_UNIT
+		d["vy_5"] = -(C.FANG_DEBRIS_VY_BASE + level.next_random(C.FANG_DEBRIS_VY_RAND)) * C.FANG_FIFTHS
+
+
+func _step_debris(level: Node) -> void:
+	if debris.is_empty():
+		return
+	var cam: PixelCamera = level.camera
+	var bottom := cam.view_y() + cam.screen_size().y + C.FANG_DEBRIS_BOTTOM_MARGIN
+	var floor_rect: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_FLOOR)
+	var keep: Array = []
+	var split: Array = []
+	for d: Dictionary in debris:
+		# Movimiento horizontal de Fusion y #177.
+		d["x_sub"] += d["vx"]
+		d["x"] = d["x_sub"] >> C.SUBPIXEL_SHIFT
+		d["vy_5"] += C.FANG_DEBRIS_GRAVITY_5
+		d["y"] = floori(float(d["y_5"]) / C.FANG_FIFTHS)
+		d["y_5"] += d["vy_5"]
+		# #178.
+		if d["y"] > bottom:
+			continue
+		# #179-#184.
+		if d["object"] in C.FANG_DEBRIS_SPIN_ORDER:
+			d["angle"] = (d["angle"] + C.FANG_DEBRIS_SPIN) % C.FANG_DEBRIS_ANGLE_MOD
+		# #185.
+		if d["object"] == 76 and d["vy_5"] > C.FANG_DEBRIS_IMPACT_VY_5 and floor_rect.has_area() \
+				and floor_rect.intersects(Rect2i(d["x"] - C.FANG_DEBRIS_BIG_HOT_X,
+					d["y"] - C.FANG_DEBRIS_BIG_HOT_Y, C.FANG_DEBRIS_BIG_W, C.FANG_DEBRIS_BIG_H)):
+			effect_requested.emit("Effects_Explosion01", Vector2i(d["x"], d["y"]))
+			for s: Array in C.FANG_DEBRIS_SPLIT:
+				split.append(_make_debris(s[0], d["x"] + int(s[1]), d["y"] + int(s[2])))
+			shake_ticks = C.FANG_SHAKE_TICKS
+			sound_requested.emit(C.FANG_SOUND_BOOM)
+			continue
+		keep.append(d)
+	_init_debris(level, split)
+	debris = keep + split
+
+
+## #2322 / #2323.
+func _step_shake(level: Node) -> void:
+	if shake_ticks == 0:
+		shake = Vector2i.ZERO
+		return
+	shake_ticks -= 1
+	var n: int = level.next_random(C.FANG_SHAKE_RAND) - C.FANG_SHAKE_OFFSET
+	var o: int = level.next_random(C.FANG_SHAKE_RAND) - C.FANG_SHAKE_OFFSET
+	shake = Vector2i(n, o)
 
 
 # --- Control del jugador -------------------------------------------------------
