@@ -209,6 +209,33 @@ func test_b_salto_por_encima_de_fangstart() -> Variant:
 	return true
 
 
+## #76 con la misma regla que #75 (corrección del orquestador): si el jugador
+## sin control cruza fangboss por encima de su caja, también se frena. Sin esto
+## seguiría empujado a la derecha y sin control (bloqueo).
+func test_b_por_encima_de_fangboss_tambien_frena() -> Variant:
+	var lv := _mini()
+	lv.triggers.triggers[1].rect = Rect2i(500, 170, 16, 10)
+	var p := lv.add_player(ReplayInput.new(), 200, 141)
+	lv.tick()
+	if not (LevelTriggers.player_box(p).end.y <= 170):
+		lv.free()
+		return "el jugador ya solapa la caja de fangboss"
+	p.gsp = 0x600
+	var n := 0
+	while not lv.fang.stop_reached and n < 200:
+		lv.tick()
+		n += 1
+	var r := [lv.fang.entry_started, lv.fang.stop_reached]
+	while not lv.fang.fight_on and n < 600:
+		lv.tick()
+		n += 1
+	r.append_array([lv.fang.fight_on, p.control_locked])
+	lv.free()
+	if r != [true, true, true, false]:
+		return "por encima de fangboss: %s tras %d" % [str(r), n]
+	return true
+
+
 ## Por debajo del borde inferior no: con el borde en la parte alta de la caja del
 ## jugador (o más arriba) pasa de largo; 1 px más abajo ya la solapa.
 func test_b_por_debajo_de_fangstart_no() -> Variant:

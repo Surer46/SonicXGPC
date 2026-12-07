@@ -262,7 +262,7 @@ func _step_entry(level: Node) -> void:
 		return
 	# #76 (con la corrección de DECISIONES.md: exige la bandera 0).
 	if entry_started and not stop_reached and not consumed and stop.has_area() \
-			and stop.intersects(LevelTriggers.player_box(lead)):
+			and crosses_start(LevelTriggers.player_box(lead), stop):
 		stop_reached = true
 		_stand(lead)
 	# #77.
