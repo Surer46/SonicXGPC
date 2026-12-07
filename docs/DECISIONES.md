@@ -757,6 +757,15 @@ La vista 16:9 pasa a 427 × 240 (decisión #3); 4:3 sigue en 320 × 224. Donde l
 | Cámara vertical con 240 | El bias de S2 es alto/2 − 16: pasa de 96 a 104. Mirar arriba y abajo conserva el recorrido (+104 / −88), así que el jugador queda a 208 y 16 px del borde superior (en 224: 200 y 8). | Se aplica la fórmula de S2 al alto de la vista. | - [ ] Orquestador |
 | Parallax del acto 2 con `background` 2: última fila | `hp1. 3`, `hp1. 5` y `hp1. 6` están en y = −1 con 240 de alto, y `hp1. 4` en −241 con 480: acaban en la fila 238 de la pantalla. Con 224 de alto no se veía. La fila 239 puede mostrar otra capa o el color de fondo. Deducido de los datos, no visto en pantalla. | Sin cambios (datos del original). Revisar en la revisión visual. | - [ ] Orquestador |
 
+## A25
+
+Terreno dibujado contra colisión en los dos actos de Final Fall. Solo dibujo; la colisión, la física y los replays no cambian.
+
+| Caso | Qué pasa | Corrección | Decide |
+|---|---|---|---|
+| Orden de dibujo del decorado (defecto de extracción, regla 11b) | `tools/fusion/export_layout.py` ordena `decor` por `(layer, y, x, object_handle)` y pierde el orden de instancia del `.mfa`, que es el orden de dibujo de Fusion. Una pieza de follaje con `y` mayor que la del césped queda delante. En el valle del Acto 1 (`Backdrop object 28`, imagen 2372, y = 2034, sobre `Backdrop 57`, y = 2020) tapa hasta 22 px de césped. En el video del original el césped va delante del arbusto. La colisión coincide al píxel con la cima opaca del césped. | En el port: tabla en `LevelDecor` (follaje de suelo y piezas con césped); cada pieza de follaje se dibuja detrás de las piezas con césped de su capa que se solapan con ella. `port/assets/` no cambia. | - [ ] Orquestador |
+| Corrección de raíz pendiente | La regla del port es una aproximación: el orden real solo está en el `.mfa`. | Propuesta para el Ejecutor B: exportar en `decor` el índice de instancia (o conservar su orden) y quitar la tabla del port. | - [ ] Orquestador |
+
 ## Referencias visuales (2026-12-07)
 
 - **Animaciones de Sonic (objetivo 2):** la mejora se basará en el video de la versión antigua del ReWork oficial (GitHub). Zuy lo descargará; cuando esté, va en `videos/` (fuera de git) y se extraen cuadros con ffmpeg para el bloque de animaciones. Hasta entonces no se rediseña ninguna animación.
