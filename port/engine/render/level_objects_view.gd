@@ -54,6 +54,12 @@ const HIDDEN_OBJECTS := ["eggman chase big"]
 ## z de los objetos sin capa de LevelDecor (la del jugador).
 const DEFAULT_Z := 0
 
+## Culling: solo se muestran y actualizan los sprites cuyo hotspot está a menos
+## de su alcance (lo más lejos del hotspot que llega alguna de sus imágenes)
+## más CULL_MARGIN px de la vista. El alcance es por objeto porque hay imágenes
+## muy altas (la barrera, 704 px).
+const CULL_MARGIN := 32
+
 
 # --- Estados con animación propia (DECISIONES.md, A21: tabla de citas) -------
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
@@ -118,16 +124,24 @@ class Entry:
 	## Id del layout (-1 = creado en tiempo de ejecución): orden de dibujo.
 	var order := -1
 	var data: PlayerAnimationData = null
+	## Alcance de sus imágenes desde el hotspot, en px.
+	var reach := 0
 	var anim := -1
 	var direction := -1
 	var frame := 0
 	var accumulator := 0
 	var loops := 0
 	var finished := false
+	## true = se debe dibujar (aunque el culling lo oculte).
+	var shown := false
+	## Pasada en la que se avanzó la animación por última vez.
+	var advanced_at := 0
 	## Última pasada de tick() que lo vio.
 	var seen := 0
 
 
+## false = sin culling por cámara (pruebas y mediciones).
+var culling := true
 ## Cuántos sprites hay creados (visibles o no).
 var sprite_count := 0
 
@@ -146,6 +160,12 @@ var _pass := 0
 var _ids_by_part := {}
 ## clave del destello -> {x, y, layer} de los anillos recién recogidos.
 var _sparkles := {}
+## id del layout de lo inerte -> si se dibuja (se decide una vez).
+var _inert_ok := {}
+## object_handle -> alcance de sus imágenes.
+var _reach := {}
+## Rectángulo de la vista ampliado con CULL_MARGIN.
+var _near_rect := Rect2i()
 
 
 ## Arma los sprites del nivel cargado y deja la vista en su estado inicial.
@@ -190,6 +210,8 @@ func clear() -> void:
 	_data.clear()
 	_ids_by_part.clear()
 	_sparkles.clear()
+	_inert_ok.clear()
+	_reach.clear()
 	_level = null
 	sprite_count = 0
 
@@ -199,6 +221,8 @@ func tick() -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
 	_pass += 1
+	var cam := _level.camera
+	_near_rect = Rect2i(Vector2i(cam.cam_x, cam.view_y()), cam.screen_size()).grow(CULL_MARGIN)
 	for r: Ring in _level.rings:
 		_put_ring(r)
 	for list: Array in [_level.spikes, _level.spiked_rams, _level.knux_rocks, _level.platforms]:
@@ -220,7 +244,9 @@ func tick() -> void:
 		_put_at_hotspot(r.get_instance_id(), r.id, r.x, r.y, r.active)
 	for e: Dictionary in _level.inert_objects:
 		var id := int(e["id"])
-		if _inert_visible(id):
+		if not _inert_ok.has(id):
+			_inert_ok[id] = _inert_visible(id)
+		if _inert_ok[id]:
 			_put_at_hotspot("inert%d" % id, id, int(e["x"]), int(e["y"]), true)
 	_put_fang()
 	_put_act_end()
@@ -238,6 +264,7 @@ func sprite_of(key: Variant) -> Sprite2D:
 	return e.sprite if e != null else null
 
 
+## Sprites que se están mostrando (tras el culling).
 func visible_count() -> int:
 	var n := 0
 	for e: Entry in _entries.values():
@@ -260,7 +287,7 @@ func _inert_visible(id: int) -> bool:
 func _put_ring(r: Ring) -> void:
 	var key := r.get_instance_id()
 	var e: Entry = _entries.get(key)
-	if not r.active and e != null and e.sprite.visible:
+	if not r.active and e != null and e.shown:
 		var le: Dictionary = _layout[r.id]
 		_sparkles["spark%d" % key] = {"x": r.x, "y": r.y, "layer": int(le["layer"])}
 	_put_object(r, r.active and r.loaded)
@@ -278,6 +305,9 @@ func _put_sparkles() -> void:
 		var e := _draw_entry(key, -1, HANDLE_RING_SPARKLE, s["layer"], s["x"], s["y"], true,
 			ANIM_RING_SPARKLE, DIR_RIGHT)
 		_center(e)
+		# Fuera de la vista no avanzaría nunca hasta su fin: se descarta.
+		if not e.sprite.visible:
+			done.append(key)
 	for key: String in done:
 		_sparkles.erase(key)
 
@@ -402,6 +432,13 @@ func _center(e: Entry) -> void:
 ## Objeto del motor con (x, y) = centro de la imagen del layout. handle >= 0
 ## cambia el objeto que se dibuja (monitor roto), en la misma posición.
 func _put_object(o: LevelObject, show: bool, anim := ANIM_BASE, direction := DIR_RIGHT, handle := -1) -> void:
+	# Atajo para lo que ya está montado y fuera de la vista.
+	if culling and show:
+		var e: Entry = _entries.get(o.get_instance_id())
+		if e != null and e.shown and e.anim == anim and not _near(o.x, o.y, 2 * e.reach):
+			e.sprite.visible = false
+			e.seen = _pass
+			return
 	var le: Variant = _layout.get(o.id)
 	if le == null:
 		return
@@ -445,61 +482,109 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 	if handle != e.handle:
 		e.handle = handle
 		e.data = _data_for(handle)
+		e.reach = _reach.get(handle, 0)
 		e.anim = -1
-	e.sprite.visible = show and e.data != null
-	if not e.sprite.visible:
+	e.shown = show and e.data != null
+	if not e.shown:
 		# Al volver a mostrarse empieza de nuevo, como un objeto recargado.
+		e.sprite.visible = false
 		e.anim = -1
 		return e
+	if culling and not _near(px, py, e.reach):
+		# Fuera de la vista no se avanza, pero se anota cuándo empezó cada
+		# animación para que al volver tenga la misma fase que sin culling.
+		e.sprite.visible = false
+		if anim != e.anim:
+			_start(e, anim)
+		return e
+	e.sprite.visible = true
 	_animate(e, anim, direction)
 	e.sprite.position = Vector2(px, py)
 	return e
 
 
+## Primera imagen de la animación anim.
+func _start(e: Entry, anim: int) -> void:
+	e.anim = anim
+	e.frame = 0
+	e.accumulator = 0
+	e.loops = 0
+	e.finished = false
+	e.advanced_at = _pass
+
+
 ## Elige animación y dirección, avanza la imagen y pone textura y hotspot.
 func _animate(e: Entry, anim: int, direction: int) -> void:
-	if not e.data.has_animation(anim):
-		anim = e.data.animation_indices()[0]
-	var d := e.data.get_direction(anim, direction)
+	var index := anim if e.data.has_animation(anim) else int(e.data.animation_indices()[0])
+	var d := e.data.get_direction(index, direction)
 	if d == null:
-		d = e.data.get_direction(anim, e.data.directions(anim)[0])
+		d = e.data.get_direction(index, e.data.directions(index)[0])
 	if anim != e.anim:
 		# Como PlayerAnimator: en el tick del cambio no se avanza.
-		e.anim = anim
-		e.frame = 0
-		e.accumulator = 0
-		e.loops = 0
-		e.finished = false
+		_start(e, anim)
 	elif not e.finished:
-		_advance(e, d)
+		# Los ticks que pasó fuera de la vista se recuperan de una vez, para
+		# que, por ejemplo, los anillos sigan en fase entre sí.
+		_advance(e, d, _pass - e.advanced_at)
+	e.advanced_at = _pass
 	e.direction = d.direction
 	var f := mini(e.frame, d.frame_count() - 1)
 	e.sprite.texture = d.textures[f]
 	e.sprite.offset = Vector2(-d.hotspots[f])
 
 
-## Acumulador de imágenes de PlayerAnimator (ESTIMADO allí: B7, sección 2).
-func _advance(e: Entry, d: PlayerAnimationData.Direction) -> void:
+## Acumulador de imágenes de PlayerAnimator (ESTIMADO allí: B7, sección 2),
+## para ticks ticks de una vez.
+func _advance(e: Entry, d: PlayerAnimationData.Direction, ticks: int) -> void:
 	var count := d.frame_count()
-	e.accumulator += clampi(d.speed, 0, PlayerAnimator.SPEED_MAX)
-	while e.accumulator >= PlayerAnimator.FRAME_STEP:
-		e.accumulator -= PlayerAnimator.FRAME_STEP
-		if e.frame + 1 < count:
-			e.frame += 1
-			continue
-		if d.repeat > 0:
-			e.loops += 1
-			if e.loops >= d.repeat:
-				e.finished = true
-				e.accumulator = 0
-				return
-		e.frame = clampi(d.repeat_frame, 0, count - 1)
+	e.accumulator += clampi(d.speed, 0, PlayerAnimator.SPEED_MAX) * ticks
+	var steps := e.accumulator / PlayerAnimator.FRAME_STEP
+	e.accumulator %= PlayerAnimator.FRAME_STEP
+	if steps == 0:
+		return
+	var back := clampi(d.repeat_frame, 0, count - 1)
+	var target := e.frame + steps
+	if target < count:
+		e.frame = target
+		return
+	# Pasó la última imagen: cuántas veces y en cuál quedó.
+	var over := target - count
+	var cycle := count - back
+	if d.repeat > 0:
+		e.loops += 1 + over / cycle
+		if e.loops >= d.repeat:
+			e.finished = true
+			e.accumulator = 0
+			e.frame = count - 1
+			return
+	e.frame = back + over % cycle
 
 
 func _data_for(handle: int) -> PlayerAnimationData:
 	if not _data.has(handle):
 		_data[handle] = PlayerAnimationData.for_object(handle)
+		_reach[handle] = _reach_of(_data[handle])
 	return _data[handle]
+
+
+static func _reach_of(data: PlayerAnimationData) -> int:
+	var reach := 0
+	if data == null:
+		return reach
+	for anim: int in data.animation_indices():
+		for direction: int in data.directions(anim):
+			var d := data.get_direction(anim, direction)
+			for i in d.frame_count():
+				var h := d.hotspots[i]
+				var size := Vector2i(d.textures[i].get_size())
+				reach = maxi(reach, maxi(maxi(absi(h.x), absi(size.x - h.x)), maxi(absi(h.y), absi(size.y - h.y))))
+	return reach
+
+
+## (px, py) a menos de reach px del rectángulo de la vista ampliado.
+func _near(px: int, py: int, reach: int) -> bool:
+	return px >= _near_rect.position.x - reach and px < _near_rect.end.x + reach \
+		and py >= _near_rect.position.y - reach and py < _near_rect.end.y + reach
 
 
 ## Borra los sprites de lo que ya no está en el nivel.

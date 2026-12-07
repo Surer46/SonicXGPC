@@ -639,6 +639,7 @@ Los objetos de valores no están en `objects` del layout (van en `skipped`).
 | Orden entre decorado y objetos de la misma capa | Los objetos van sobre el decorado de su capa (en Fusion se intercalan por instancia). | - [ ] Orquestador |
 | Piezas de la cápsula del Acto 1 | No se dibujan: contenido muerto (A14). | - [ ] Orquestador |
 | Jefes sin portar y agua | No se dibujan. Pendiente de sus bloques. | - [ ] Orquestador |
+| Culling por cámara | Sin él la vista cuesta ~1,8 ms por tick; con él ~0,6. Solo se muestran los sprites cuyo alcance (desde el hotspot) llega a menos de 32 px de la vista. Al volver, la animación recupera los ticks y conserva la fase. El destello de un anillo recogido fuera de la vista se descarta. Un Motobug que arranca fuera de la vista pasa a la animación 0 al volver, no antes: su fase puede diferir de la que tendría sin culling. | Decidido en el bloque. |
 
 ### Estados → animación (`animations.json`)
 
