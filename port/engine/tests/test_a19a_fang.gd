@@ -530,6 +530,10 @@ func test_f_derrota_huida_y_camara() -> Variant:
 		if f.escape_active and not seen.has("escape"):
 			seen["escape"] = true
 			marks["escape"] = [t, f.defeat_ticks, f.escape_x, f.escape_y, f.visible, f.flash_on, f.debris.size()]
+			# #167: los cuatro 'Active 77' se mueven y ninguno gira (#179-#184).
+			var small: Array = f.debris.filter(func(d: Dictionary) -> bool: return d["object"] == 77)
+			marks["small"] = [small.size(), small.all(func(d: Dictionary) -> bool:
+				return d["angle"] == 0 and d["vx"] != 0 and d["vy_5"] < 0)]
 		if f.consumed and not seen.has("gone"):
 			seen["gone"] = true
 			marks["gone"] = [f.fight_on, f.returning, f.escape_active, f.escape_x > lv.camera.cam_x + 380,
@@ -547,8 +551,10 @@ func test_f_derrota_huida_y_camara() -> Variant:
 	lv.free()
 	if marks.get("flash") != [80, 80]:
 		return "destello: %s" % str(marks.get("flash"))
-	if marks.get("escape") != [120, 120, 804, 112, false, false, 5]:
+	if marks.get("escape") != [120, 120, 804, 112, false, false, 6]:
 		return "huida: %s" % str(marks.get("escape"))
+	if marks.get("small") != [4, true]:
+		return "restos pequeños: %s" % str(marks.get("small"))
 	if not marks.has("gone") or marks["gone"] != [false, true, false, true, true, 300]:
 		return "salida: %s" % str(marks.get("gone"))
 	if not locked_during or marks.get("back") != [false, 0, 0, true, 0]:

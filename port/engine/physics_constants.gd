@@ -1345,7 +1345,7 @@ const FANG_FIFTHS := 5
 const FANG_ESCAPE_MAX_SPEED_5 := 15
 const FANG_ESCAPE_ACCEL_5 := 1
 ## #167: restos [objeto, dx, dy] respecto a Fang.
-const FANG_DEBRIS := [[76, 19, 11], [80, -14, 5], [77, -21, 24], [77, 41, 22], [77, 18, 25]]
+const FANG_DEBRIS := [[76, 19, 11], [80, -14, 5], [77, -21, 24], [77, 41, 22], [77, 18, 25], [77, -11, 23]]
 ## #170-#173: orden en que se sortea el ángulo (Active 77 no gira) y #179-#184.
 const FANG_DEBRIS_SPIN_ORDER := [80, 78, 79, 76]
 const FANG_DEBRIS_ANGLE_MOD := 360
