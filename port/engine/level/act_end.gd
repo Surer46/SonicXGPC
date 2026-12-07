@@ -136,8 +136,8 @@ func step(level: Level) -> void:
 
 
 ## G217 #2086-#2116. Los contadores de anillos y puntaje son los del primer jugador (Fusion tiene
-## uno solo); GUI_Rings = 0 al final se aplica a todos. aspect == 1 (el ini 'stats' no existe en el
-## port; ver DECISIONES.md), así que no se usan las ventanas de G258.
+## uno solo); GUI_Rings = 0 al final se aplica a todos. La velocidad de los paneles depende del
+## modo de pantalla (Ini 'stats','aspect'): G217 en 4:3 y G258 en 16:9, con las mismas ventanas.
 func _step_bonus_tally(level: Level) -> void:
 	act_text_anim = end_kind - 1
 	_step_victory_pose(level)
@@ -159,14 +159,19 @@ func _step_bonus_tally(level: Level) -> void:
 			if t <= int(C.BONUS_TIME_LIMITS[i]):
 				time_bonus = int(C.BONUS_TIME_VALUES[i])
 				break
-	# #2098 - #2101: paneles que entran a 20 px por tick.
+	# #2098 - #2101 (4:3): 20 px por tick. G258 #2394 - #2397 (16:9): 23 y 17.
+	var first_step := C.BONUS_PANEL_STEP
+	var step_px := C.BONUS_PANEL_STEP
+	if ScreenMode.aspect_for_width(level.camera.screen_size().x) == ScreenMode.Aspect.ASPECT_16_9:
+		first_step = C.BONUS_PANEL_STEP_WIDE_FIRST
+		step_px = C.BONUS_PANEL_STEP_WIDE
 	var f := tally_frames
 	if f > C.BONUS_PANEL_WINDOWS[0][0] and f < C.BONUS_PANEL_WINDOWS[0][1]:
-		panel_offsets[0] += C.BONUS_PANEL_STEP
-		panel_offsets[1] -= C.BONUS_PANEL_STEP
+		panel_offsets[0] += first_step
+		panel_offsets[1] -= step_px
 	for i in range(1, C.BONUS_PANEL_WINDOWS.size()):
 		if f > C.BONUS_PANEL_WINDOWS[i][0] and f < C.BONUS_PANEL_WINDOWS[i][1]:
-			panel_offsets[i + 1] -= C.BONUS_PANEL_STEP
+			panel_offsets[i + 1] -= step_px
 	# #2102 - #2104.
 	if f == C.BONUS_SHOW_TIME_F:
 		time_bonus_shown = true

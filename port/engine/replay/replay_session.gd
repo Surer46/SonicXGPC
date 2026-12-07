@@ -7,12 +7,14 @@ extends Node
 ##     --grabar [ruta]    juega con teclado y graba; sin ruta usa
 ##                        user://replays/acto<n>-<fecha-hora>.sxr
 ##     --replay <ruta>    reproduce un archivo (ver replay_file.gd)
+##     --aspect 16:9|4:3  modo de pantalla (ScreenMode); un replay usa la del
+##                        archivo
 ##     sin opciones       juega normal, sin grabar
 ## Con --path, una ruta relativa es relativa a la carpeta port/.
 ##
 ## Instancia el acto y llama a setup() con la fuente de entrada ANTES de
 ## añadirlo al árbol (su _ready ya no hace nada: setup es idempotente). La
-## pantalla de la simulación se pasa fija (la del proyecto, o la del archivo),
+## pantalla de la simulación se pasa fija (la del modo, o la del archivo),
 ## porque la cámara decide qué objetos están cargados.
 ##
 ## Grabando, guarda cada SAVE_EVERY ticks y al cerrar la ventana. Reproduciendo,
@@ -48,6 +50,8 @@ var file: ReplayFile = null
 var result := ""
 ## Aviso de versión de Godot distinta (regla 8b); "" si coincide.
 var version_warning := ""
+## Pantalla de la simulación.
+var screen := Vector2i.ZERO
 ## Motivo por el que start() falló.
 var error_message := ""
 
@@ -67,6 +71,8 @@ func _ready() -> void:
 		push_error("replay_session: %s" % error_message)
 		print("ERROR: %s" % error_message)
 		get_tree().quit(1)
+		return
+	ScreenMode.apply(get_window(), screen)
 
 
 func _notification(what: int) -> void:
@@ -82,10 +88,11 @@ func start(args: PackedStringArray, p_decor := true, p_source: InputSource = nul
 		return true
 	if not _parse(args):
 		return false
-	var screen := Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
-		int(ProjectSettings.get_setting("display/window/size/viewport_height")))
+	screen = ScreenMode.size_of(ScreenMode.current(args))
 	var source: InputSource = p_source if p_source != null else HumanInput.new()
 	if mode == MODE_REPLAY:
+		if args.has(ScreenMode.ARGUMENT):
+			push_warning("replay_session: se usa la pantalla del archivo; se ignora --aspect")
 		screen = file.screen
 		_replay = ReplayInput.new(file.frames)
 		source = _replay
@@ -156,6 +163,9 @@ func _parse(args: PackedStringArray) -> bool:
 			"--grabar":
 				record = true
 				record_path = value
+			ScreenMode.ARGUMENT:
+				if not ScreenMode.NAMES.has(value):
+					return _fail("--aspect necesita 16:9 o 4:3")
 			"--replay":
 				if value == "":
 					return _fail("--replay necesita la ruta del archivo")

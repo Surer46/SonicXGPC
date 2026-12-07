@@ -9,13 +9,16 @@ const C = preload("res://engine/physics_constants.gd")
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
 const LAYOUT_2 := "res://assets/final_fall/layout/act2.json"
 const SCREEN := Vector2i(320, 224)
+## A24: la vista de 16:9, la del original. Las pruebas de posición y de caja la
+## usan: la cámara es el borde izquierdo de la vista.
+const WIDE := Vector2i(427, 224)
 
 
 ## Nivel sin mapa ni jugadores: solo la cámara (que se coloca a mano) y los
 ## disparadores (para fijar `background`). step() no usa nada más.
-static func _level(cam_x := 0, cam_y := 0) -> Level:
+static func _level(cam_x := 0, cam_y := 0, screen := SCREEN) -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
-	lv.screen_size_override = SCREEN
+	lv.screen_size_override = screen
 	lv._ensure_camera()
 	lv.camera.cam_x = cam_x
 	lv.camera.cam_y = cam_y
@@ -36,14 +39,14 @@ static func _free(px: Node2D, lv: Level) -> void:
 	lv.free()
 
 
-# a) 12 y 19 piezas; ancho de caja = ((H / A) + 2) * A con H = 428 (A23: la
-# vista del original, 427 px, no la del port).
+# a) 12 y 19 piezas; ancho de caja = ((H / A) + 2) * A con H = 428 (la vista de
+# 427 px más 1).
 func test_piezas_y_ancho_de_caja() -> Variant:
 	for act in [1, 2]:
 		var layout: String = LAYOUT_1 if act == 1 else LAYOUT_2
 		var entries: Array = JSON.parse_string(FileAccess.get_file_as_string(layout))["parallax"]
 		var px := _parallax(act)
-		var lv := _level()
+		var lv := _level(0, 0, WIDE)
 		px.step(lv)
 		var want_count: int = 12 if act == 1 else 19
 		var error := ""
@@ -73,12 +76,12 @@ func test_piezas_y_ancho_de_caja() -> Variant:
 	return true
 
 
-# b) hp1.4 del acto 1: D 0.95, F 0, G 0, C 0, A 320; cam (1000, 500).
-# A23: izq = 1000 - (427 - 320) / 2 = 947. J = 899.65; J - 947 = -47.35;
+# b) hp1.4 del acto 1: D 0.95, F 0, G 0, C 0, A 320; cam (947, 500) en 16:9.
+# izq = 947. J = 899.65; J - 947 = -47.35;
 # fmod(-47.35, 320) = -47.35; X = int(899.65) = 899. K = 500 * 1 + 0.
 func test_formula_hp1_4() -> Variant:
 	var px := _parallax(1)
-	var lv := _level(1000, 500)
+	var lv := _level(947, 500, WIDE)
 	px.step(lv)
 	var pos: Vector2 = px.piece("hp1.4").sprite.position
 	_free(px, lv)
@@ -87,13 +90,13 @@ func test_formula_hp1_4() -> Variant:
 	return true
 
 
-# c) "Level_Parallax_Piece 2": D 0.88, G -0.1, A 320; cámara quieta en x 1000.
-# A23: izq = 947, J = 833.36 + F.
+# c) "Level_Parallax_Piece 2": D 0.88, G -0.1, A 320; cámara quieta en x 947 (16:9).
+# izq = 947, J = 833.36 + F.
 # Tras 53 ticks F = -5.3: J - 947 = -118.94, X = int(828.06) = 828.
 # Tras 2503 ticks F = -250.3: J - 947 = -363.94, fmod = -43.94, X = 903.
 func test_desplazamiento_con_g() -> Variant:
 	var px := _parallax(1)
-	var lv := _level(1000, 500)
+	var lv := _level(947, 500, WIDE)
 	var p = px.piece("Level_Parallax_Piece 2")
 	var done := 0
 	var error := ""
@@ -110,24 +113,20 @@ func test_desplazamiento_con_g() -> Variant:
 
 # d) X entre izq - A e izq en los dos actos, también con J - izq negativo, y la
 # caja cubre la vista. El extremo izq - A solo sale del truncado a entero.
-# A23: izq es el de la vista del original (cam_x - 53, sin salirse del mapa); la
-# cámara mayor pasa de 12345 a 11680, la última posible en el acto 1.
+# A24: en 16:9 izq es la cámara. Las posiciones son las de la vista de 427 px:
+# la última del acto 1 es 12000 - 427 = 11573 y la del acto 2, 15000 - 427 =
+# 14573 (AUD-A23, hallazgo 3).
 func test_x_dentro_del_rango() -> Variant:
 	var error := ""
 	var negatives := 0
 	for act in [1, 2]:
 		var px := _parallax(act)
-		var lv := _level()
-		# cámara -> izq. En el acto 1, 11680 topa en 12000 - 427 = 11573; el acto 2
-		# mide 15000 y no llega al tope.
-		var lefts := {0: 0, 1: 0, 7: 0, 319: 266, 320: 267, 1000: 947, 4097: 4044,
-			11680: 11573 if act == 1 else 11627}
+		var lv := _level(0, 0, WIDE)
+		var lefts := [0, 1, 7, 266, 267, 947, 4044, 11573 if act == 1 else 11627]
 		if act == 2:
-			# Tope derecho del acto 2: 15000 - 427 = 14573 (AUD-A23, hallazgo 3).
-			lefts[14680] = 14573
-		for cam_x: int in lefts:
-			var left: int = lefts[cam_x]
-			lv.camera.cam_x = cam_x
+			lefts.append(14573)
+		for left: int in lefts:
+			lv.camera.cam_x = left
 			for i in 40:
 				px.step(lv)
 				for p in px.pieces:
@@ -135,8 +134,8 @@ func test_x_dentro_del_rango() -> Variant:
 					if left * p.d + p.f - left < 0.0:
 						negatives += 1
 					if x != floorf(x) or x > left or x < left - p.a \
-							or x + p.box_width < cam_x + SCREEN.x:
-						error = "acto %d %s cam_x %d: X %f, A %d, caja %d" % [act, p.object, cam_x, x, p.a, p.box_width]
+							or x + p.box_width < left + WIDE.x:
+						error = "acto %d %s cam_x %d: X %f, A %d, caja %d" % [act, p.object, left, x, p.a, p.box_width]
 		_free(px, lv)
 	if error != "":
 		return error
@@ -258,7 +257,7 @@ func test_build_invalido() -> Variant:
 # cada tick del nivel lo avanza una vez.
 func test_escena_integra_el_parallax() -> Variant:
 	var sc: Node2D = SCENE.instantiate()
-	sc.setup(SCREEN)
+	sc.setup(WIDE)
 	var p = sc.parallax.piece("Level_Parallax_Piece0")
 	var low_z: int = DECOR_SCRIPT.LAYER_SPEC["Level (Low) Layer"]["z"]
 	var behind: bool = sc.parallax.z_index < low_z
@@ -269,8 +268,8 @@ func test_escena_integra_el_parallax() -> Variant:
 	for i in 10:
 		sc.level.tick()
 	var f10: float = p.f
-	# A23: borde izquierdo de la vista del original.
-	var left: int = sc.level.camera.cam_x - 53
+	# A24: en 16:9 el borde izquierdo de la vista del original es la cámara.
+	var left: int = sc.level.camera.cam_x
 	var x: float = p.sprite.position.x
 	var want_x := float(int(left + fmod(left * p.d + p.f - left, float(p.a))))
 	sc.free()
