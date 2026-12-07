@@ -6,8 +6,9 @@ extends Node2D
 ## - SOLO DIBUJO: lee el estado del target y nunca escribe en él ni en el
 ##   nivel. La física y los replays no cambian con o sin animador.
 ## - target asignable (regla 6c): cualquier Player; puede haber varios
-##   animadores, cada uno con el suyo. Si es el padre, el sprite queda en el
-##   origen del nodo; si no, se coloca en la posición del target.
+##   animadores, cada uno con el suyo. Si es el padre, el nodo queda en el
+##   origen; si no, se coloca en la posición del target. El sprite se aparta del
+##   nodo solo para apoyar los pies (A23, foot_offset_for).
 ## - Los datos salen de animations.json/manifest.json (PlayerAnimationData);
 ##   nada de AnimationPlayer ni SpriteFrames.
 ## - Avanza un tick por _physics_process, con prioridad alta para correr
@@ -111,6 +112,15 @@ const ANGLE_MASK := 0xFF
 ## 4 ticks visible, 4 oculto. Player.blink_time es ese d0.
 const BLINK_SHIFT := 3
 
+# --- Pies sobre el suelo (A23) -----------------------------------------------
+## Fusion pone el sprite en la X/Y del jugador (F9 #355), pero su física no usa
+## los radios de Sonic 2. Aquí el dibujo baja (o sube) lo que haga falta para
+## que el borde inferior opaco quede en el borde de la caja de colisión:
+##   desplazamiento = height_radius + FLOOR_GAP - foot_line(dirección)
+## FLOOR_GAP: de pie en un suelo cuya superficie es la fila S, el centro queda
+## en S - height_radius - 1; el suelo está height_radius + 1 px bajo el centro.
+const FLOOR_GAP := 1
+
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
 
@@ -135,8 +145,13 @@ var rotation_sector := 0
 ## Píxel donde se dibuja (el centro del target).
 var draw_x := 0
 var draw_y := 0
+## Desplazamiento del sprite hacia los pies, en px, antes de girarlo (A23).
+var foot_offset := 0
 
 var sprite: Sprite2D
+
+## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
+static var _foot_lines := {}
 
 
 func _init() -> void:
@@ -396,8 +411,36 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	var f := clampi(frame, 0, d.frame_count() - 1)
 	var hs := d.hotspots[f]
 	sprite.texture = d.textures[f]
-	# El hotspot queda en el origen: el sprite gira alrededor del centro del
-	# jugador y se alinea a su píxel entero.
+	# El sprite gira alrededor de su hotspot, que parte del centro del jugador y
+	# se aparta de él hacia los pies (A23), siempre en píxeles enteros.
 	sprite.offset = Vector2(-hs.x, -hs.y)
-	sprite.position = Vector2.ZERO
 	sprite.rotation_degrees = rotation_sector * ROTATION_STEP_DEG
+	foot_offset = foot_offset_for(p, anim, d)
+	# El desplazamiento gira con el sprite: sigue la normal del suelo.
+	sprite.position = Vector2(0, foot_offset).rotated(deg_to_rad(rotation_sector * ROTATION_STEP_DEG)).round()
+
+
+## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
+## que tocar: queda donde lo pone Fusion.
+static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
+	if index == ANIM_WALL:
+		return 0
+	return p.height_radius + FLOOR_GAP - foot_line(d)
+
+
+## Borde inferior opaco de la animación, en px bajo el hotspot (primera fila
+## libre). Es la mediana de sus imágenes: así un cuadro con los pies en el aire
+## (anim 1, imagen 7) o la bola, que cambia de alto, no hacen saltar el dibujo.
+static func foot_line(d: PlayerAnimationData.Direction) -> int:
+	if _foot_lines.has(d):
+		return _foot_lines[d]
+	var lines: Array[int] = []
+	for i in d.frame_count():
+		var image := d.textures[i].get_image()
+		if image.is_compressed():
+			image.decompress()
+		lines.append(image.get_used_rect().end.y - d.hotspots[i].y)
+	lines.sort()
+	var line := lines[lines.size() / 2]
+	_foot_lines[d] = line
+	return line
