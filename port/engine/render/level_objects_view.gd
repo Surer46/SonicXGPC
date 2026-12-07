@@ -52,6 +52,7 @@ const HIDDEN_BEHAVIORS := ["speed_ramp", "speed_ramp_long", "speed_ramp_mirror",
 const HIDDEN_OBJECTS := ["eggman chase big"]
 
 ## z de los objetos sin capa de LevelDecor (la del jugador).
+# ESTIMADO: capa de los objetos creados en juego (DECISIONES.md, A21).
 const DEFAULT_Z := 0
 
 ## Culling: solo se muestran y actualizan los sprites cuyo hotspot está a menos
@@ -313,6 +314,8 @@ func _put_sparkles() -> void:
 
 
 func _spring_anim(s: Spring) -> int:
+	# ESTIMADO: resortes horizontales y hacia abajo y duración del disparo
+	# (DECISIONES.md, A21).
 	# El resorte dice si está disparado con su animación de Obj41.
 	var fired := s.anim == C.SPRING_ANIM_V_FIRE or s.anim == C.SPRING_ANIM_H_FIRE \
 		or s.anim == C.SPRING_ANIM_D_FIRE
@@ -420,6 +423,8 @@ func _put_layout_entry(id: int) -> void:
 
 ## Objeto creado en juego, con la imagen centrada en (px, py) (el centro de su
 ## caja de contacto).
+# ESTIMADO: centrado de proyectiles, anillos perdidos y destellos
+# (DECISIONES.md, A21).
 func _put_centered(key: Variant, handle: int, px: int, py: int, show: bool) -> void:
 	_center(_draw_entry(key, -1, handle, -1, px, py, show, ANIM_BASE, DIR_RIGHT))
 
@@ -435,7 +440,7 @@ func _put_object(o: LevelObject, show: bool, anim := ANIM_BASE, direction := DIR
 	# Atajo para lo que ya está montado y fuera de la vista.
 	if culling and show:
 		var e: Entry = _entries.get(o.get_instance_id())
-		if e != null and e.shown and e.anim == anim and not _near(o.x, o.y, 2 * e.reach):
+		if e != null and e.shown and e.anim == anim and (handle < 0 or e.handle == handle) and not _near(o.x, o.y, 2 * e.reach):
 			e.sprite.visible = false
 			e.seen = _pass
 			return
