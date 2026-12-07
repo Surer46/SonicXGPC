@@ -411,6 +411,25 @@ func test_d_ocho_golpes() -> Variant:
 	return true if end == [0, 0x400, 8] else "final: %s" % str(end)
 
 
+## #131: invencible y SIN atacar (en el aire y en el suelo) golpea a Fang,
+## rebota con -0x600 y no recibe daño.
+func test_d_invencible_sin_atacar() -> Variant:
+	for grounded: bool in [false, true]:
+		var a := _arena()
+		var lv: Level = a[0]
+		var p: Player = a[1]
+		var f: FangBoss = a[2]
+		_place(p, 800, 141 if grounded else 100, false, grounded, 0, 0 if grounded else 0x100)
+		p.invincible = true
+		var attacking := FangBoss.is_attacking(p)
+		f._step_contacts(lv)
+		var got := [attacking, f.hits_left, f.invuln, p.ysp, p.hurt, p.rings]
+		lv.free()
+		if got != [false, 7, 40, -0x600, false, 1]:
+			return "suelo=%s: %s" % [grounded, str(got)]
+	return true
+
+
 ## Un salto real sobre Fang le quita un golpe y rebota al jugador.
 func test_d_golpe_con_tick_real() -> Variant:
 	var a := _arena()
