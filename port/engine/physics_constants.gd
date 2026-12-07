@@ -1380,3 +1380,43 @@ const FANG_DEBRIS_SPLIT := [[78, 10, -1], [79, -8, 0]]
 const FANG_SHAKE_TICKS := 15
 const FANG_SHAKE_RAND := 6
 const FANG_SHAKE_OFFSET := 3
+
+# --- Anillo gigante (A19b) ------------------------------------------------------
+## Active 28 de Final Fall: frame 9 G9 #163 y G211 #1932-#1943; frame 10 G6 #97
+## y G206 #1847-#1858.
+
+## GlobalVal(7:H): con 7 esmeraldas el anillo da anillos (#1937) en lugar de
+## abrir la Special Stage (#1938).
+const EMERALD_COUNT := 7
+## #1932-#1935, #1939-#1941: |X del anillo - X de referencia| < 200.
+const GIANT_RING_ID_RANGE := 200
+## #163 / #97: destellos solo con |X del anillo - X del jugador| < 230.
+const GIANT_RING_SPARKLE_RANGE := 230
+## #163: cada 40 ms (2,4 ticks -> 2).
+const GIANT_RING_SPARKLE_TICKS := 2
+## #163: posición = anillo - 25 + Random(50) en cada eje.
+const GIANT_RING_SPARKLE_OFFSET := 25
+const GIANT_RING_SPARKLE_SPREAD := 50
+## #161: el destello baja 1 px por tick.
+const GIANT_RING_SPARKLE_FALL := 1
+## #162: se destruye al acabar la animación 0 (7 imágenes a velocidad 20).
+const GIANT_RING_SPARKLE_LIFE := 35
+## F10 #97: menos de 20 sparklegold vivos (el port lo aplica en los dos actos).
+const GIANT_RING_SPARKLE_MAX := 20
+## #1932: Timer > 500 ms y < 1000 ms (30 < tick_count < 60).
+const GIANT_RING_REMOVE_AFTER_TICKS := 30
+const GIANT_RING_REMOVE_BEFORE_TICKS := 60
+## #1937 / #1938: Timer > 1000 ms (tick_count > 60).
+const GIANT_RING_TOUCH_AFTER_TICKS := 60
+## #1937: GUI_Rings + 50.
+const GIANT_RING_BONUS_RINGS := 50
+## Imagen 2525 de Active 28 (para anillos creados sin manifiesto).
+const GIANT_RING_W := 52
+const GIANT_RING_H := 62
+const GIANT_RING_HOT_X := 26
+const GIANT_RING_HOT_Y := 31
+const GIANT_RING_SOUND := "WarpRing"
+const GIANT_RING_SPARKLE_EFFECT := "sparklegold"
+## Invulnerabilidad del jugador oculto mientras espera la Special Stage (no se
+## descuenta porque el nivel no lo avanza).
+const GIANT_RING_CAPTURE_INVULNERABLE := 600
