@@ -1,8 +1,8 @@
 ; Archivo de configuración del motor (dueño único: Ejecutor A).
 ;
-; RESOLUCIÓN BASE PROVISIONAL: 320x224 (Mega Drive). Este es el ÚNICO lugar donde
-; se define (display/window/size/viewport_width y viewport_height). La resolución
-; final y el panorámico son una decisión pendiente de Zuy (docs/DECISIONES.md, #3).
+; RESOLUCIÓN BASE: 427x224 (16:9, docs/DECISIONES.md, #3), ventana a escala x3.
+; Aquí solo va el tamaño inicial: los modos de pantalla (16:9 y 4:3) y su elección
+; viven en res://engine/screen_mode.gd, que aplica el modo al arrancar cada escena.
 ; Ojo: el editor de Godot borra los comentarios de este archivo al guardarlo.
 
 config_version=5
@@ -15,9 +15,9 @@ run/main_scene="res://levels/final_fall_1.tscn"
 
 [display]
 
-window/size/viewport_width=320
+window/size/viewport_width=427
 window/size/viewport_height=224
-window/size/window_width_override=960
+window/size/window_width_override=1281
 window/size/window_height_override=672
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"

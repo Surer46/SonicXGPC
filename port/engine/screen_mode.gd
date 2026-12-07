@@ -1,0 +1,78 @@
+class_name ScreenMode
+extends RefCounted
+## Modo de pantalla (A24, decisión #3): ÚNICO lugar del motor con los tamaños
+## de la vista. 16:9 (427 x 224, el del original) es el principal; 4:3
+## (320 x 224) es la variante con Ini 'stats','aspect' == 1.
+##
+## El modo se elige, por este orden: argumento "--aspect 16:9|4:3", archivo de
+## configuración del usuario (config_path, en user://) y, si no hay, 16:9.
+## project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
+## (test_a24_pantalla comprueba que coinciden).
+##
+## El motor no pregunta por el modo: lee el ancho de la vista de la cámara
+## (PixelCamera.screen_size()) y, donde el original distinguía aspect, usa
+## aspect_for_width(). Así un replay se comporta según la pantalla de su archivo.
+
+enum Aspect { ASPECT_16_9, ASPECT_4_3 }
+
+const SIZES := {
+	Aspect.ASPECT_16_9: Vector2i(427, 224),
+	Aspect.ASPECT_4_3: Vector2i(320, 224),
+}
+const NAMES := {"16:9": Aspect.ASPECT_16_9, "4:3": Aspect.ASPECT_4_3}
+const DEFAULT_ASPECT := Aspect.ASPECT_16_9
+## Escala entera de la ventana.
+const WINDOW_SCALE := 3
+const ARGUMENT := "--aspect"
+const CONFIG_SECTION := "video"
+const CONFIG_KEY := "aspect"
+
+## Archivo de configuración del usuario. Las pruebas lo cambian.
+static var config_path := "user://settings.cfg"
+
+
+static func size_of(aspect: Aspect) -> Vector2i:
+	return SIZES[aspect]
+
+
+## Modo de una vista de ese ancho: hasta el de 4:3 es 4:3; más ancha, 16:9.
+static func aspect_for_width(width: int) -> Aspect:
+	return Aspect.ASPECT_4_3 if width <= SIZES[Aspect.ASPECT_4_3].x else Aspect.ASPECT_16_9
+
+
+## Modo guardado por el usuario; DEFAULT_ASPECT si no hay archivo o no vale.
+static func load_config() -> Aspect:
+	var cfg := ConfigFile.new()
+	if cfg.load(config_path) != OK:
+		return DEFAULT_ASPECT
+	var value := str(cfg.get_value(CONFIG_SECTION, CONFIG_KEY, ""))
+	return NAMES.get(value, DEFAULT_ASPECT)
+
+
+## Guarda el modo (para un menú futuro) sin tocar el resto del archivo.
+static func save_config(aspect: Aspect) -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(config_path)
+	cfg.set_value(CONFIG_SECTION, CONFIG_KEY, NAMES.find_key(aspect))
+	return cfg.save(config_path) == OK
+
+
+## Modo vigente según los argumentos de usuario y la configuración. Un valor de
+## --aspect que no vale avisa y se ignora.
+static func current(args := PackedStringArray()) -> Aspect:
+	var i := args.find(ARGUMENT)
+	if i >= 0:
+		var value := args[i + 1] if i + 1 < args.size() else ""
+		if NAMES.has(value):
+			return NAMES[value]
+		push_warning("ScreenMode: %s necesita 16:9 o 4:3, no \"%s\"" % [ARGUMENT, value])
+	return load_config()
+
+
+## Pone la vista en size y la ventana a escala entera.
+static func apply(window: Window, size: Vector2i) -> void:
+	if window == null:
+		return
+	window.content_scale_size = size
+	if window.mode == Window.MODE_WINDOWED:
+		window.size = size * WINDOW_SCALE

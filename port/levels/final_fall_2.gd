@@ -31,12 +31,17 @@ var player: Player = null
 
 
 func _ready() -> void:
+	var first := level == null
 	setup()
+	# Solo la escena que se juega sola toca la ventana; si otro la armó antes
+	# (replay_session, pruebas), él decide la pantalla.
+	if first and level != null and level.camera != null:
+		ScreenMode.apply(get_window(), level.camera.screen_size())
 
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
-## p_screen: tamaño de pantalla fijo (pruebas fuera del árbol); ZERO = el del
-## viewport. p_decor = false omite el decorado, el parallax y los objetos. p_input: fuente de
+## p_screen: tamaño de pantalla (replays y pruebas); ZERO = el del modo de
+## pantalla (ScreenMode, con --aspect). p_decor = false omite el decorado, el parallax y los objetos. p_input: fuente de
 ## entrada del jugador (null = HumanInput).
 func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
 	if level != null:
@@ -54,7 +59,8 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 			push_warning("final_fall_2: no se pudo construir el parallax (%s)" % LAYOUT)
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
-	level.screen_size_override = p_screen
+	level.screen_size_override = p_screen if p_screen != Vector2i.ZERO \
+			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	add_child(level)
 	if not level.load_level(COLLISION, WATER, FRAME, Level.FINAL_FALL_2_START, LAYOUT):
 		return false

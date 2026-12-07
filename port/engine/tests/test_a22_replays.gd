@@ -242,7 +242,8 @@ static func _args(list: Array) -> PackedStringArray:
 ## Devuelve [hash calculado aquí, posición final].
 static func _record(path: String, source: InputSource, ticks: int) -> Array:
 	var s: Node = SESSION.instantiate()
-	s.start(_args(["--grabar", path]), false, source)
+	# A24: el defecto pasó a 16:9; estas pruebas graban y comparan en 320 x 224.
+	s.start(_args(["--grabar", path, "--aspect", "4:3"]), false, source)
 	var h := 0
 	for i in ticks:
 		s.level.tick()
