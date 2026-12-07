@@ -1217,6 +1217,9 @@ const PARALLAX_FF2_HP1__4_Z_LIMIT := 47
 ## #75 / #76: tipos de disparador del layout (LevelTriggers).
 const FANG_TRIGGER_START := "fang_boss_start"
 const FANG_TRIGGER_STOP := "fang_boss_stop"
+## #115 / #116: 'Fang limit [Left]' y '[Right]'.
+const FANG_TRIGGER_LIMIT_LEFT := "fang_limit_left"
+const FANG_TRIGGER_LIMIT_RIGHT := "fang_limit_right"
 ## #78 / #79: aceleración de la caminata de entrada (0,1 normal; 0,2 Super).
 const FANG_WALK_ACCEL := 26
 const FANG_WALK_ACCEL_SUPER := 51
@@ -1364,6 +1367,8 @@ const FANG_DEBRIS_BOTTOM_MARGIN := 50
 ## #185: Active 76 con B > 2 que toca fangboss 2. Imagen 5389: 65x32, hs (32, 16).
 const FANG_TRIGGER_FLOOR := "fang_boss_floor"
 const FANG_DEBRIS_IMPACT_VY_5 := 10
+## #185: 'Active 76', el resto grande que se parte al chocar.
+const FANG_DEBRIS_BIG_OBJECT := 76
 const FANG_DEBRIS_BIG_W := 65
 const FANG_DEBRIS_BIG_H := 32
 const FANG_DEBRIS_BIG_HOT_X := 32

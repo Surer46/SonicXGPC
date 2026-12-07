@@ -424,8 +424,8 @@ func _step_patrol(level: Node) -> void:
 		facing_left = dir < 0
 	# #115 / #116.
 	var body := body_rect()
-	var left: Rect2i = level.triggers.rect_of("fang_limit_left")
-	var right: Rect2i = level.triggers.rect_of("fang_limit_right")
+	var left: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_LEFT)
+	var right: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_RIGHT)
 	var on_left := left.has_area() and body.intersects(left)
 	var on_right := right.has_area() and body.intersects(right)
 	if on_left and not _on_left_limit:
@@ -675,7 +675,7 @@ func _step_debris(level: Node) -> void:
 		if d["object"] in C.FANG_DEBRIS_SPIN_ORDER:
 			d["angle"] = (d["angle"] + C.FANG_DEBRIS_SPIN) % C.FANG_DEBRIS_ANGLE_MOD
 		# #185.
-		if d["object"] == 76 and d["vy_5"] > C.FANG_DEBRIS_IMPACT_VY_5 and floor_rect.has_area() \
+		if d["object"] == C.FANG_DEBRIS_BIG_OBJECT and d["vy_5"] > C.FANG_DEBRIS_IMPACT_VY_5 and floor_rect.has_area() \
 				and floor_rect.intersects(Rect2i(d["x"] - C.FANG_DEBRIS_BIG_HOT_X,
 					d["y"] - C.FANG_DEBRIS_BIG_HOT_Y, C.FANG_DEBRIS_BIG_W, C.FANG_DEBRIS_BIG_H)):
 			effect_requested.emit("Effects_Explosion01", Vector2i(d["x"], d["y"]))
