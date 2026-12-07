@@ -553,7 +553,7 @@ func test_f_derrota_huida_y_camara() -> Variant:
 		return "salida: %s" % str(marks.get("gone"))
 	if not locked_during or marks.get("back") != [false, 0, 0, true, 0]:
 		return "vuelta: %s (bloqueado=%s)" % [str(marks.get("back")), locked_during]
-	# 'Boss Fang 1' se para una vez; 39lo: E == 80, E == 120 y el resto que choca.
+	# 'Fang Boss 1' se para una vez; 39lo: E == 80, E == 120 y el resto que choca.
 	if stops != 1 or booms < 2 or capped != 1 or volume != 100:
 		return "audio: stop=%d boom=%d cap=%d volumen=%d" % [stops, booms, capped, volume]
 	# Every 110 ms durante 79 ticks (1319 ms): 11 o 12 disparos.
