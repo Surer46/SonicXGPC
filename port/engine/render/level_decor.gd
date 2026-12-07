@@ -31,6 +31,21 @@ const LAYER_SPEC := {
 	"Level (High) Layer": {"name": "High", "z": 1},
 }
 
+## Orden de dibujo entre follaje y césped (A25, DECISIONES.md).
+## El layout viene ordenado por (capa, y, x) y no conserva el orden de instancia
+## del .mfa, así que un arbusto con "y" mayor que la del césped quedaba delante.
+## En el original el césped tapa la base del follaje.
+## Follaje que nace del suelo: arbusto, laderas de hojas y flores.
+const GROUND_FOLIAGE := [851, 861, 1076, 1078, 1079, 1081, 1919, 2372, 2573, 2574, 6352]
+## Piezas con césped: se dibujan delante del follaje que se solapa con ellas.
+## La tierra sin césped no está: el follaje va delante de los rellenos.
+const GRASS_PIECES := [52, 63, 67, 128, 289, 656, 751, 831, 858, 911, 1724, 1746, 2121, 2122,
+	2253, 2285, 2330, 2378, 2473, 2475, 2480, 2481, 2489, 2494, 2555, 2558, 2559, 2562, 2579,
+	4369, 6353, 6361, 8662, 9624, 9822, 9854, 9855]
+## Rellenos de tierra: un follaje dibujado delante de uno de ellos (y de un
+## césped anterior) no se mueve, porque quedaría escondido detrás del relleno.
+const DIRT_FILLS := [61, 120, 125, 1959]
+
 var layer_nodes := {}
 var sprite_count := 0
 var sprites_by_layer := {}
@@ -89,7 +104,47 @@ func build(layout_path: String) -> bool:
 		layer_nodes[idx].add_child(s)
 		sprites_by_layer[idx] += 1
 		sprite_count += 1
+	for n: Node2D in layer_nodes.values():
+		_put_foliage_behind_grass(n)
 	return true
+
+
+## Mueve cada pieza de follaje justo antes de la primera pieza con césped de su
+## capa que se dibuja antes y se solapa con ella.
+func _put_foliage_behind_grass(layer: Node2D) -> void:
+	var grass: Array[Sprite2D] = []
+	var foliage: Array[Sprite2D] = []
+	for s: Sprite2D in layer.get_children():
+		var id: int = s.get_meta("image")
+		if GRASS_PIECES.has(id):
+			grass.append(s)
+		elif GROUND_FOLIAGE.has(id):
+			foliage.append(s)
+	for f in foliage:
+		var rect := sprite_rect(f)
+		for g in grass:
+			# grass está en orden de dibujo: pasado f ya no hay nada que mover.
+			if g.get_index() > f.get_index():
+				break
+			if sprite_rect(g).intersects(rect):
+				if not _has_dirt_fill_between(layer, g.get_index(), f):
+					layer.move_child(f, g.get_index())
+				break
+
+
+func _has_dirt_fill_between(layer: Node2D, from: int, f: Sprite2D) -> bool:
+	var rect := sprite_rect(f)
+	for i in range(from + 1, f.get_index()):
+		var s: Sprite2D = layer.get_child(i)
+		if DIRT_FILLS.has(s.get_meta("image")) and sprite_rect(s).intersects(rect):
+			return true
+	return false
+
+
+## Rectángulo de mundo que cubre un sprite del decorado.
+static func sprite_rect(s: Sprite2D) -> Rect2:
+	var size := s.region_rect.size if s.region_enabled else s.texture.get_size()
+	return Rect2(s.position, size)
 
 
 func clear() -> void:
@@ -123,6 +178,7 @@ func _make_sprite(e: Dictionary) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.centered = false
 	s.texture = tex
+	s.set_meta("image", id)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var pos := Vector2i(int(e["x"]), int(e["y"]))
 	if e["type"] == "Active":
