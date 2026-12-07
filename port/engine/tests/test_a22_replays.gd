@@ -484,13 +484,13 @@ static func _example_path() -> String:
 # Regenera el ejemplo SOLO si se pide (al cambiar la física o la versión de
 # Godot), desde la raíz del repo:
 #   godot --headless --path port --script res://tests/runner.gd -- --generar-replay-ejemplo
-# En la suite normal no escribe nada.
-func test_0_generar_ejemplo_si_se_pide() -> Variant:
+# No es una prueba: va en _init(), que se ejecuta cuando el runner instancia este
+# script, antes de las pruebas. En la suite normal no escribe nada.
+func _init() -> void:
 	if not OS.get_cmdline_user_args().has("--generar-replay-ejemplo"):
-		return true
+		return
 	_record(_example_path(), _example_input(), _example_input().frames.size())
 	print("Generado %s" % _example_path())
-	return true
 
 
 # El ejemplo guardado es el recorrido de arriba y en él hay carrera, saltos,
