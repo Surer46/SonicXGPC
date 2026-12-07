@@ -183,3 +183,202 @@ func test_d_archivos_malos() -> Variant:
 	if not crlf.from_text(good.replace("\n", "\r\n")):
 		return "con CRLF no carga: %s" % crlf.error_message
 	return true
+
+
+# --- Sesión ------------------------------------------------------------------
+
+const SESSION := preload("res://engine/replay/replay_session.tscn")
+
+
+static func _args(list: Array) -> PackedStringArray:
+	return PackedStringArray(list)
+
+
+## Graba ticks ticks del Acto 1 en path con la fuente dada y cierra la ventana.
+## Devuelve [hash calculado aquí, posición final].
+static func _record(path: String, source: InputSource, ticks: int) -> Array:
+	var s: Node = SESSION.instantiate()
+	s.start(_args(["--grabar", path]), false, source)
+	var h := 0
+	for i in ticks:
+		s.level.tick()
+		h = MODOS._hash_step(h, s.player)
+	s.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	var out := [h, Vector2i(s.player.x_sub, s.player.y_sub)]
+	s.free()
+	return out
+
+
+## Reproduce path hasta que haya resultado: [resultado, ticks, posición, aviso].
+static func _play(path: String, decor := false) -> Array:
+	var s: Node = SESSION.instantiate()
+	if not s.start(_args(["--replay", path]), decor):
+		var error: String = s.error_message
+		s.free()
+		return [error, 0, Vector2i.ZERO, ""]
+	var limit: int = s.file.frames.size() + 10
+	var ticks := 0
+	while s.result == "" and ticks < limit:
+		s.level.tick()
+		ticks += 1
+	var out := [s.result, ticks, Vector2i(s.player.x_sub, s.player.y_sub), s.version_warning]
+	s.free()
+	return out
+
+
+# b) Grabar, guardar, cargar y reproducir en un nivel nuevo: mismo hash y misma
+# posición final.
+func test_b_grabar_y_reproducir() -> Variant:
+	var path := _tmp("b.sxr")
+	var ticks := _short_input().frames.size()
+	var recorded := _record(path, _short_input(), ticks)
+	var f := ReplayFile.new()
+	if not f.load(path):
+		return f.error_message
+	var got := [f.frame, f.rng_seed, f.screen, f.frames.size(), f.final_hash, f.final_pos, f.checks.size()]
+	var want := [9, int(preload("res://engine/physics_constants.gd").LEVEL_DEFAULT_RNG_SEED), SCREEN, ticks,
+		recorded[0], recorded[1], ticks / ReplayFile.CHECK_EVERY]
+	if got != want:
+		return "archivo %s, esperado %s" % [str(got), str(want)]
+	var plain := _run_act(_short_input(), ticks)
+	if plain != [recorded[0], recorded[1].x, recorded[1].y]:
+		return "la sesión grabando difiere del acto sin sesión: %s / %s" % [str(recorded), str(plain)]
+	var played := _play(path)
+	DirAccess.remove_absolute(path)
+	if played != ["REPLAY OK", ticks, recorded[1], ""]:
+		return "reproducción: %s, esperado OK en %d ticks y %s" % [str(played), ticks, str(recorded[1])]
+	return true
+
+
+# El resultado delata una divergencia (tick del primer check distinto o el
+# último) y una versión de Godot distinta solo avisa.
+func test_divergencia_y_version_distinta() -> Variant:
+	var path := _tmp("div.sxr")
+	var ticks := _short_input().frames.size()
+	_record(path, _short_input(), ticks)
+	var f := ReplayFile.new()
+	f.load(path)
+	var good_hash := f.final_hash
+	f.final_hash = good_hash + 1
+	f.save(path)
+	var at_end := _play(path)
+	f.final_hash = good_hash
+	f.checks[2][1] += 1
+	f.save(path)
+	var at_check := _play(path)
+	f.checks[2][1] -= 1
+	f.godot_version = "0.0-otra"
+	f.save(path)
+	var other := _play(path)
+	DirAccess.remove_absolute(path)
+	if at_end[0] != "REPLAY DIVERGE en tick %d" % ticks:
+		return "hash final malo: %s" % at_end[0]
+	if at_check[0] != "REPLAY DIVERGE en tick %d" % (3 * ReplayFile.CHECK_EVERY):
+		return "check malo: %s" % at_check[0]
+	if other[0] != "REPLAY OK" or not str(other[3]).contains("0.0-otra"):
+		return "otra versión: %s" % str(other)
+	return true
+
+
+## Reproduce un archivo de entrada neutra con la semilla dada, deja al jugador
+## junto a la primera Frog del acto y devuelve [rng_seed del nivel, recuentos
+## de la rana al empezar cada ataque].
+static func _frog_attacks(rng_seed: int) -> Array:
+	var neutral: Array[InputState] = []
+	for i in 2000:
+		neutral.append(InputState.make())
+	var f := _sample(neutral)
+	f.rng_seed = rng_seed
+	f.checks = []
+	var path := _tmp("frog.sxr")
+	f.save(path)
+	var s: Node = SESSION.instantiate()
+	s.start(_args(["--replay", path]), false)
+	var lv: Level = s.level
+	var p: Player = s.player
+	var frog: Frog = null
+	for b: Badnik in lv.badniks:
+		if b is Frog and frog == null:
+			frog = b
+	var counts: Array = []
+	var was := false
+	var x := frog.x - 60
+	var y := frog.y
+	for i in 2000:
+		p.set_pixel_position(x, y)
+		p.xsp = 0
+		p.ysp = 0
+		p.gsp = 0
+		p.invulnerable_time = 60
+		if i == 0:
+			lv.camera.reset_to_target()
+		lv.tick()
+		if frog.attacking and not was:
+			counts.append(frog.attack_count)
+		was = frog.attacking
+	var out := [lv.rng_seed, counts]
+	s.free()
+	DirAccess.remove_absolute(path)
+	return out
+
+
+# e) La sesión usa la rng_seed del archivo y con otra cambia el azar (Frog).
+func test_e_la_semilla_del_archivo() -> Variant:
+	var a := _frog_attacks(111)
+	var again := _frog_attacks(111)
+	var b := _frog_attacks(222)
+	if a[0] != 111 or b[0] != 222:
+		return "semillas del nivel: %s y %s" % [str(a[0]), str(b[0])]
+	if a[1].size() < 4 or a != again:
+		return "misma semilla: %s / %s" % [str(a[1]), str(again[1])]
+	if a[1] == b[1]:
+		return "otra semilla da el mismo azar: %s" % str(a[1])
+	return true
+
+
+# g) Grabando, se escribe el archivo cada 600 ticks sin esperar al cierre.
+func test_g_guardado_periodico() -> Variant:
+	var path := _tmp("g.sxr")
+	DirAccess.remove_absolute(path)
+	var s: Node = SESSION.instantiate()
+	s.start(_args(["--grabar", path]), false, ReplayInput.new())
+	var seen: Array = []
+	for i in range(1, 1201):
+		s.level.tick()
+		if i in [599, 600, 1199, 1200]:
+			var f := ReplayFile.new()
+			seen.append(f.frames.size() if f.load(path) else -1)
+	s.free()
+	DirAccess.remove_absolute(path)
+	if seen != [-1, 600, 600, 1200]:
+		return "ticks guardados en 599, 600, 1199 y 1200: %s" % str(seen)
+	return true
+
+
+# Argumentos: acto, rutas por defecto y errores claros.
+func test_argumentos() -> Variant:
+	var plain: Node = SESSION.instantiate()
+	plain.start(_args([]), false)
+	var got := [plain.mode, plain.act, plain.path, plain.level.frame_index,
+		plain.player.input_source is HumanInput, plain.level.ticked.get_connections().size()]
+	plain.free()
+	if got != ["jugar", 1, "", 9, true, 0]:
+		return "sin argumentos: %s" % str(got)
+	var rec: Node = SESSION.instantiate()
+	rec.start(_args(["--acto", "2", "--grabar"]), false)
+	var rec_got := [rec.mode, rec.act, rec.level.frame_index, rec.file.frame,
+		rec.path.begins_with("user://replays/acto2-"), rec.path.ends_with(".sxr"),
+		rec.player.input_source is RecordingInput, rec.player.input_source.source is HumanInput,
+		rec.player.facing_left]
+	rec.free()
+	if rec_got != ["grabar", 2, 10, 10, true, true, true, true, true]:
+		return "--acto 2 --grabar: %s" % str(rec_got)
+	for bad: Array in [["--acto", "3"], ["--acto"], ["--replay"], ["--otra"], ["--replay", _tmp("no.sxr")],
+			["--grabar", "x.sxr", "--replay", "y.sxr"]]:
+		var s: Node = SESSION.instantiate()
+		var ok: bool = s.start(_args(bad), false)
+		var clear: bool = s.error_message != "" and s.scene == null
+		s.free()
+		if ok or not clear:
+			return "%s no falló con mensaje" % str(bad)
+	return true
