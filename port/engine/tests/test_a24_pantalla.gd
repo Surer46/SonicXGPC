@@ -1,7 +1,9 @@
 extends RefCounted
 ## A24 / A24b: pantalla 427 x 240 (16:9) por defecto y modo 4:3 (320 x 224).
 ## Los tamaños esperados van escritos aquí, no leídos de ScreenMode.
-## Las pruebas usan su propio archivo de configuración, nunca el del usuario.
+## Ninguna prueba lee la configuración del usuario: port/tests/runner.gd redirige
+## ScreenMode.config_path para toda la suite. Las de aquí que escriben
+## configuración usan además su propio archivo.
 
 const SESSION := preload("res://engine/replay/replay_session.tscn")
 const SCENE := preload("res://levels/final_fall_1.tscn")
@@ -53,6 +55,17 @@ static func _session_screen(args: Array) -> Array:
 	var got := [s.screen, s.level.camera.screen_size() if s.level != null else Vector2i.ZERO]
 	s.free()
 	return got
+
+
+# A24b: el runner ya apartó la configuración del equipo y no hay archivo, así
+# que sin argumentos el modo es 16:9 en cualquier PC.
+func test_a_suite_aislada_del_usuario() -> Variant:
+	var path := ScreenMode.config_path
+	if path == "user://settings.cfg" or FileAccess.file_exists(path):
+		return "la suite lee %s (existe: %s)" % [path, str(FileAccess.file_exists(path))]
+	if ScreenMode.current() != ScreenMode.Aspect.ASPECT_16_9:
+		return "modo %s" % str(ScreenMode.current())
+	return true
 
 
 # a) Sin configuración, 16:9 y 427 x 240; con --aspect 4:3, 320 x 224.
