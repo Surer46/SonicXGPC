@@ -1189,6 +1189,11 @@ const PARALLAX_FF1_HP1_3_STEP := 5.0
 const PARALLAX_FF1_HP1_3_Z_STEP := 1
 const PARALLAX_FF1_HP1_3_Z_LIMIT := 47
 
+## Acto 2, "ff2. 6": mientras Y > -240, Y -= 0.25 por tick, sin condición de
+## background (F10 G209 #1899). No vuelve a 0. El grupo 209 lo activa #1878.
+const PARALLAX_FF2_FF2__6_STEP := -0.25
+const PARALLAX_FF2_FF2__6_LIMIT := -240.0
+
 ## Acto 2 con background == 1: paso de Y por tick de cada pieza (F10 G222 #2179).
 const PARALLAX_FF2_HP1_3_STEP := 5.0
 const PARALLAX_FF2_HP1_2_STEP := -0.25
