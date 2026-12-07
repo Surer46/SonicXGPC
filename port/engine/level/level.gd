@@ -438,6 +438,8 @@ func _respawn(p: Player) -> void:
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	triggers.on_player_respawn(p)
+	if fang != null:
+		fang.on_player_respawn(p, self)
 	_apply_bounds(p)
 	if camera.target == p:
 		camera.reset_to_target()

@@ -89,11 +89,13 @@ var _timer_long := 0
 ## Active object 14 A y C en quintos de píxel.
 var _escape_x_5 := 0
 var _escape_speed_5 := 0
+var _initial_hits := C.FANG_HITS
 
 
 static func create(p_id: int, p_name: String, px: int, py: int, p_hits := C.FANG_HITS) -> FangBoss:
 	var f := FangBoss.new()
 	f.hits_left = p_hits
+	f._initial_hits = p_hits
 	f.id = p_id
 	f.object_name = p_name
 	f.kind = "enemy"
@@ -140,6 +142,79 @@ static func is_super(p: Player) -> bool:
 func release(camera: PixelCamera) -> void:
 	_unlock_all()
 	_release_camera(camera)
+
+
+## Reaparición de p (Level._respawn, antes de fijar sus límites). El original
+## reinicia el frame al morir: si la pelea no ha terminado y no queda otro
+## jugador vivo, todo vuelve al estado de carga (Fang, golpes, música y
+## cámara). Con otro jugador vivo la pelea sigue. Una pelea ya terminada
+## (bandera 4) no se repite (ver DECISIONES.md).
+func on_player_respawn(p: Player, level: Node) -> void:
+	_unlock(p)
+	if not entry_started:
+		return
+	if consumed:
+		if returning:
+			returning = false
+			camera_rise = 0
+			level.camera.arena_offset_y = 0
+			_release_camera(level.camera)
+			_unlock_all()
+		return
+	for q: Player in level.players:
+		if q != p and _alive(q):
+			return
+	reset_fight(level.camera)
+
+
+## Estado recién cargado del layout.
+func reset_fight(camera: PixelCamera) -> void:
+	release(camera)
+	if camera != null:
+		camera.arena_offset_y = 0
+	if _boss_music_started:
+		music_requested.emit("stop", C.FANG_MUSIC_BOSS, 0)
+	if level_volume != entry_volume:
+		_set_level_volume(entry_volume)
+	reset_spawn()
+	lead = null
+	entry_started = false
+	stop_reached = false
+	fight_on = false
+	returning = false
+	consumed = false
+	camera_rise = 0
+	defeat_ticks = 0
+	facing_left = false
+	wait_ticks = 0
+	patrol_on = false
+	patrol = 0
+	hits_left = _initial_hits
+	invuln = 0
+	taunted = false
+	shot_done = false
+	anim = C.FANG_ANIM_NORMAL
+	bullet_active = false
+	bullet_x = 0
+	bullet_y = 0
+	bullet_left = false
+	visible = true
+	flash_on = false
+	escape_active = false
+	escape_x = 0
+	escape_y = 0
+	debris = []
+	shake_ticks = 0
+	shake = Vector2i.ZERO
+	_boss_music_started = false
+	_level_capped = false
+	_on_left_limit = false
+	_on_right_limit = false
+	_bullet_x_sub = 0
+	_timer_short = 0
+	_timer_long = 0
+	_escape_x_5 = 0
+	_escape_speed_5 = 0
 
 
 ## El jugador p sale del nivel.

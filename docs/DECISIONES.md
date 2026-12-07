@@ -542,3 +542,14 @@ Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa d
 | Golpes (`#127`–`#134`) | Cada jugador se evalúa por separado, en el orden de `level.players`. El primer golpe del tick pone `D = 40` y los demás ya no golpean ni reciben daño del cuerpo (la bala sí daña). | - [ ] Zuy |
 | `#131` | El golpe "con invencibilidad" (`EvenMoreValues C > 0`) usa `Player.invincible`; no exige atacar. | - [x] Orquestador |
 | `#130` con `#134` | Rodando en el suelo, el original daña al jugador y a la vez quita un golpe a Fang. Se porta tal cual. | - [ ] Zuy |
+
+### Preguntas para Zuy
+
+| Tema | Pregunta y opción que quedó | Decide |
+|---|---|---|
+| Reaparición | Los eventos no la tratan (el original reinicia el frame). Opción: si la pelea no terminó y no queda otro jugador vivo, vuelven Fang, sus 8 golpes, la música del nivel y la cámara libre. Con otro jugador vivo, la pelea sigue. Ganada la pelea, no se repite (aunque el original la repetiría si el Lamp Post queda antes). | - [ ] Zuy |
+| Salir de la arena | La cámara queda congelada, pero nada encierra al jugador ni a Fang: pueden salir de la vista (Fang patrulla 767 px y la vista mide 320). ¿Añadir paredes? Opción: como el original. | - [ ] Zuy |
+| Saltarse la pelea | Pasando por encima de `fangstart` (y < 2444) no empieza la pelea. Con las físicas nuevas puede ser posible. Opción: como el original. | - [ ] Zuy |
+| Bala | Velocidad estimada de 6 px por tick y un solo disparo en toda la pelea. | - [ ] Zuy |
+| Temblor (`Player_Others M`) | `fang.shake` y `fang.shake_ticks` se calculan pero la cámara no los aplica (falta en el dibujo). El original además destruye badniks cercanos mientras `M > 0` (p. ej. Mantis y Butterfly); no se porta en este bloque. | - [ ] Orquestador |
+| Dibujo y audio | Fang, bala, huida y restos no se dibujan todavía; música y sonidos son peticiones por señal (`sound_requested`, `music_requested`, `effect_requested`) sin reproductor. | - [ ] Orquestador |

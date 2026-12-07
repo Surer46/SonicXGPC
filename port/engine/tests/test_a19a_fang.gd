@@ -654,3 +654,63 @@ func test_h_sin_fugas() -> Variant:
 	if left != 0 or weak.get_ref() != null:
 		return "nodos de más: %d; Fang vivo: %s" % [left, weak.get_ref() != null]
 	return true
+
+
+# --- Reaparición --------------------------------------------------------------
+
+static func _kill_and_respawn(lv: Level, p: Player) -> void:
+	PlayerHealth.kill(p)
+	var n := 0
+	while (n == 0 or p.dead or p.gone) and n < 600:
+		lv.tick()
+		n += 1
+
+
+## Morir a mitad de la pelea sin otro jugador vivo la reinicia entera.
+func test_reaparicion_reinicia_la_pelea() -> Variant:
+	var lv := _mini(1000)
+	lv.start_position = Vector2i(100, 141)
+	var log := []
+	_log_audio(lv.fang, log)
+	var p := lv.add_player(ReplayInput.new(), 290, 141)
+	var f := lv.fang
+	var fresh := f.snapshot()
+	for i in 300:
+		lv.tick()
+	f.hits_left = 3
+	var mid := [f.fight_on, f.x != 1000, lv.camera.min_x == lv.camera.max_x]
+	_kill_and_respawn(lv, p)
+	var r := [f.snapshot() == fresh, p.control_locked, p.dead, lv.camera.min_x, lv.camera.max_x,
+		lv.camera.arena_offset_y, p.level_right]
+	var tail := log.slice(log.size() - 2)
+	var cx := lv.camera.cam_x
+	lv.free()
+	if mid != [true, true, true]:
+		return "no estaba peleando: %s" % str(mid)
+	if r != [true, false, false, 0, 1728, 0, 2048] or cx != 0:
+		return "reinicio: %s cam=%d" % [str(r), cx]
+	if tail != [["stop", "Fang Boss 1", 0], ["channel_volume", "Final Fall Act 1", 100]]:
+		return "música al reiniciar: %s" % str(tail)
+	return true
+
+
+## Con otro jugador vivo la pelea sigue; terminada, no se repite.
+func test_reaparicion_con_otro_jugador_y_tras_ganar() -> Variant:
+	var a := _arena(1000)
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	lv.start_position = Vector2i(100, 141)
+	var q := lv.add_player(ReplayInput.new(), 150, 141)
+	lv.tick()
+	f.hits_left = 3
+	_kill_and_respawn(lv, p)
+	var r := [f.fight_on, f.hits_left, f.lead == q]
+	f.fight_on = false
+	f.consumed = true
+	f.hits_left = 0
+	lv.remove_player(q)
+	_kill_and_respawn(lv, p)
+	r.append_array([f.consumed, f.hits_left])
+	lv.free()
+	return true if r == [true, 3, true, true, 0] else "reaparición: %s" % str(r)
