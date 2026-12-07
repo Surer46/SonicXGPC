@@ -306,11 +306,15 @@ func test_divergencia_y_version_distinta() -> Variant:
 	f.final_hash = good_hash + 1
 	f.save(path)
 	var at_end := _play(path)
-	f.final_hash = good_hash
-	f.checks[2][1] += 1
+	# Desde el tercer check todo está mal, hasta el hash final: se informa el
+	# primer tick que diverge, no el último.
+	var good_checks := f.checks.duplicate(true)
+	for i in range(2, f.checks.size()):
+		f.checks[i][1] += 1
 	f.save(path)
 	var at_check := _play(path)
-	f.checks[2][1] -= 1
+	f.final_hash = good_hash
+	f.checks = good_checks
 	f.godot_version = "0.0-otra"
 	f.save(path)
 	var other := _play(path)
@@ -321,6 +325,51 @@ func test_divergencia_y_version_distinta() -> Variant:
 		return "check malo: %s" % at_check[0]
 	if other[0] != "REPLAY OK" or not str(other[3]).contains("0.0-otra"):
 		return "otra versión: %s" % str(other)
+	return true
+
+
+# El acto lo manda el frame del archivo, aunque se pida otro con --acto; un
+# frame sin escena da un error claro y no se reproduce nada.
+func test_el_frame_del_archivo_manda() -> Variant:
+	var path := _tmp("acto2.sxr")
+	var input := ReplayInput.new()
+	input.add(InputState.make(), 60)
+	input.add(InputState.make(true), 60)
+	var rec: Node = SESSION.instantiate()
+	rec.start(_args(["--acto", "2", "--grabar", path]), false, input)
+	for i in 120:
+		rec.level.tick()
+	rec.save_recording()
+	rec.free()
+	var f := ReplayFile.new()
+	if not f.load(path) or f.frame != 10:
+		return "grabación del Acto 2: frame %d %s" % [f.frame, f.error_message]
+
+	var s: Node = SESSION.instantiate()
+	if not s.start(_args(["--acto", "1", "--replay", path]), false):
+		var why: String = s.error_message
+		s.free()
+		return why
+	var got := [s.act, s.level.frame_index]
+	for i in 130:
+		if s.result == "":
+			s.level.tick()
+	got.append(s.result)
+	s.free()
+	if got != [2, 10, "REPLAY OK"]:
+		DirAccess.remove_absolute(path)
+		return "--acto 1 con un archivo del Acto 2: %s" % str(got)
+
+	f.frame = 99
+	f.save(path)
+	var bad: Node = SESSION.instantiate()
+	var ok: bool = bad.start(_args(["--replay", path]), false)
+	var error: String = bad.error_message
+	var idle: bool = bad.scene == null and bad.level == null and bad.result == ""
+	bad.free()
+	DirAccess.remove_absolute(path)
+	if ok or not idle or not error.contains("frame 99"):
+		return "frame 99: ok %s, sin reproducir %s, error \"%s\"" % [str(ok), str(idle), error]
 	return true
 
 
