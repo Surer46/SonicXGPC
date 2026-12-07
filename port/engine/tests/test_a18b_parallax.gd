@@ -122,6 +122,9 @@ func test_x_dentro_del_rango() -> Variant:
 		# mide 15000 y no llega al tope.
 		var lefts := {0: 0, 1: 0, 7: 0, 319: 266, 320: 267, 1000: 947, 4097: 4044,
 			11680: 11573 if act == 1 else 11627}
+		if act == 2:
+			# Tope derecho del acto 2: 15000 - 427 = 14573 (AUD-A23, hallazgo 3).
+			lefts[14680] = 14573
 		for cam_x: int in lefts:
 			var left: int = lefts[cam_x]
 			lv.camera.cam_x = cam_x
