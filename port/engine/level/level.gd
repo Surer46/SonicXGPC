@@ -45,6 +45,10 @@ extends Node2D
 ## entrar en el mapa. S2 (Find_Tile, L43434) envuelve la fila cada 2048 px;
 ## aquí no (ver entrega A5, sección 7).
 
+## A18b: fin de cada tick(), con la cámara y tick_count ya avanzados (para lo
+## que solo dibuja, como el parallax).
+signal ticked
+
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/player/player.tscn")
 
@@ -332,6 +336,7 @@ func tick() -> void:
 			_respawn(p)
 	camera.tick()
 	tick_count += 1
+	ticked.emit()
 
 
 ## HurtCharacter -> Obj37: count anillos perdidos en (px, py), con las
