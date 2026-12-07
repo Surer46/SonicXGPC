@@ -1171,3 +1171,41 @@ const TRIGGER_KNUX_SPRING_HALF_W := 16
 const TRIGGER_KNUX_SPRING_HALF_H := 8
 const TRIGGER_KNUX_SPRING_W := 32
 const TRIGGER_KNUX_SPRING_H := 15
+
+# --- Parallax (A18b) ----------------------------------------------------------
+## Fondo de Final Fall: frames 9 y 10 (valores D, E, F y G en el layout).
+
+## z_index del parallax: por debajo de "Level (Low) Layer" de LevelDecor (-3).
+## No sale de un evento: en el frame las piezas son las de más atrás.
+const PARALLAX_Z_INDEX := -4
+## H = ancho de la vista + 1 (F9 #235, F10 #161).
+const PARALLAX_VIEW_MARGIN := 1
+## Anchos de imagen que se suman a H / A para el ancho de la caja (F9 #237, F10 #163).
+const PARALLAX_EXTRA_TILES := 2
+
+## Acto 1, hp1.3 con background == 1: Z += 1 e Y += 5 por tick (F9 G225 #2209);
+## con Z > 47, Y = Z = 0 (F9 G225 #2210).
+const PARALLAX_FF1_HP1_3_STEP := 5.0
+const PARALLAX_FF1_HP1_3_Z_STEP := 1
+const PARALLAX_FF1_HP1_3_Z_LIMIT := 47
+
+## Acto 2 con background == 1: paso de Y por tick de cada pieza (F10 G222 #2179).
+const PARALLAX_FF2_HP1_3_STEP := 5.0
+const PARALLAX_FF2_HP1_2_STEP := -0.25
+const PARALLAX_FF2_HP1_1_STEP := -0.5
+const PARALLAX_FF2_HP1__2_STEP := -1.3
+const PARALLAX_FF2_HP1__7_STEP := -0.25
+## hp1.3: con Y >= 480, Y = 0 (F10 G222 #2180).
+const PARALLAX_FF2_HP1_3_LIMIT := 480.0
+## hp1.2: con Y <= -240, Y = 0 en hp1.2 y en "hp1. 7" (F10 G222 #2181).
+const PARALLAX_FF2_HP1_2_LIMIT := -240.0
+## hp1.1: con Y <= -240, Y = 0 (F10 G222 #2182).
+const PARALLAX_FF2_HP1_1_LIMIT := -240.0
+## "hp1. 2": con Y <= -240, Y = 0 (F10 G222 #2183).
+const PARALLAX_FF2_HP1__2_LIMIT := -240.0
+
+## Acto 2, "hp1. 4" con background == 2: Z += 1 e Y -= 5 por tick (F10 G222
+## #2184); con Z > 47, Y = Z = 0 (F10 G222 #2185).
+const PARALLAX_FF2_HP1__4_STEP := -5.0
+const PARALLAX_FF2_HP1__4_Z_STEP := 1
+const PARALLAX_FF2_HP1__4_Z_LIMIT := 47

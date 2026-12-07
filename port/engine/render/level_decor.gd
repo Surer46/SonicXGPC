@@ -14,7 +14,7 @@ extends Node2D
 ## capa es un nodo hijo con su z_index; el jugador (z 0) queda entre
 ## MiddleFront (-1) y High (+1). Las capas con exported=false no se dibujan.
 ## Sin nodos de física. La cámara del nivel ya se mueve en píxeles enteros.
-## Pendiente: parallax (layout "skipped", reason "parallax"), ink effects.
+## Pendiente: ink effects. El parallax lo dibuja level_parallax.gd.
 
 const IMAGES_DIR := "res://assets/final_fall/images/"
 const MANIFEST := "res://assets/final_fall/images/manifest.json"

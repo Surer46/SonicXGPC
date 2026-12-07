@@ -1,0 +1,286 @@
+class_name LevelParallax
+extends Node2D
+## Parallax de Final Fall (A18b): un Sprite2D por entrada de "parallax" del
+## layout (frame 9 = acto 1, frame 10 = acto 2). Sin nodos de física.
+##
+## Preparación, una vez, en el primer step() (F9 #235-#237, F10 #161-#163):
+##   A, B = ancho y alto de la imagen; C = "y" de la instancia;
+##   H = ancho de la vista + 1; caja = ((H / A) + 2) * A (división entera) x B.
+##   El tamaño de caja del .mfa no se usa. F y G null valen 0. (El original
+##   también calcula I = alto de la vista + 1, que estos eventos no usan.)
+## Cada tick (F9 #1854-#1856, F10 #1769-#1771):
+##   F += G;  J = izq * D + F;  K = sup * E + C
+##   X = izq + fmod(J - izq, A)        (el mod sigue el signo del dividendo)
+##   Y = K + AltY (frame 9)  o  K - AltY (frame 10)
+##   Fusion guarda la posición en enteros: X e Y se truncan hacia cero (int())
+##   una sola vez, sobre la suma completa. J, F y AltY siguen en coma flotante.
+##   Por ese truncado X puede valer exactamente izq - A; la caja, de al menos
+##   H + A píxeles, sigue cubriendo la vista.
+## Después, y en ese orden porque en el original van más abajo en la lista de
+## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
+## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
+##
+## Orden de dibujo: todo el nodo va en PARALLAX_Z_INDEX, detrás del decorado.
+## Entre piezas manda el orden del layout (el de instancias del frame): cada
+## una tapa a las anteriores, así que la última queda delante
+## ("Level_Parallax_Piece 16" en el acto 1, "Level_Parallax_Piece 5" en el 2).
+## Cada imagen se repite en horizontal desde su esquina superior izquierda
+## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
+
+const C = preload("res://engine/physics_constants.gd")
+const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
+
+## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
+## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
+const SHOW := true
+const HIDE := false
+
+## Frame 9: background -> {pieza: visible} (G225 #2207 y #2208).
+const FF1_VISIBILITY := {
+	C.BG_STATE_FF1_OUTSIDE: {
+		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
+		"Level_Parallax_Piece0": SHOW, "Level_Parallax_Piece 1": SHOW,
+		"Level_Parallax_Piece 2": SHOW, "Level_Parallax_Piece 3": SHOW,
+		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
+		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
+	},
+	C.BG_STATE_FF1_INSIDE: {
+		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
+		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
+		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
+		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
+		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
+	},
+}
+
+## Frame 10: G222 #2174/#2175 (background 0), #2176 (1) y #2178 (2). #2176 es
+## la variante con Ini 'stats','aspect' == 1 (4:3); #2177 (16:9) no se porta.
+## Lo que un evento no nombra conserva su visibilidad ("hp1. 2" no sale en
+## ninguno y "hp1. 7" no sale en #2178).
+const FF2_VISIBILITY := {
+	C.BG_STATE_FF2_OUTSIDE_2: {
+		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
+		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
+		"hp1. 7": HIDE, "ff2. 6": HIDE,
+		"Level_Parallax_Piece0": SHOW, "Level_Parallax_Piece 1": SHOW,
+		"Level_Parallax_Piece 2": SHOW, "Level_Parallax_Piece 3": SHOW,
+		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
+		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
+	},
+	C.BG_STATE_FF2_OUTSIDE: {
+		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
+		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
+		"hp1. 7": HIDE, "ff2. 6": SHOW,
+		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
+		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
+		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
+		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
+	},
+	C.BG_STATE_FF2_INSIDE: {
+		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
+		"hp1. 3": SHOW, "hp1. 4": SHOW, "hp1. 5": SHOW, "hp1. 6": SHOW,
+		"ff2. 6": HIDE,
+		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
+		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
+		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
+		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
+	},
+}
+
+
+## Una pieza: parámetros del layout, estado por tick y su sprite.
+class Piece:
+	var object := ""
+	var sprite: Sprite2D = null
+	## Tamaño de la imagen (AltVal A y B).
+	var a := 0
+	var b := 0
+	## AltVal C, D, E, F y G.
+	var c := 0
+	var d := 0.0
+	var e := 0.0
+	var f := 0.0
+	var g := 0.0
+	## AltVal Y(24) y Z(25): la Y animada y su contador.
+	var alt_y := 0.0
+	var alt_z := 0
+	## Ancho de la caja tras la preparación (0 = sin preparar).
+	var box_width := 0
+
+
+## En el orden del layout.
+var pieces: Array[Piece] = []
+var frame_index := -1
+
+var _by_name := {}
+var _prepared := false
+
+
+## Carga las piezas del layout. Devuelve false (con push_error) si el archivo
+## no existe, el schema no es el esperado, no trae "parallax" o el frame no es
+## de Final Fall; no deja nada a medias. Una imagen faltante avisa y se omite,
+## como en LevelDecor.
+func build(layout_path: String, p_frame_index: int) -> bool:
+	clear()
+	var text := FileAccess.get_file_as_string(layout_path)
+	var data: Variant = JSON.parse_string(text)
+	if typeof(data) != TYPE_DICTIONARY \
+			or int(data.get("schema_version", 0)) != DECOR_SCRIPT.SUPPORTED_SCHEMA \
+			or typeof(data.get("parallax")) != TYPE_ARRAY:
+		push_error("LevelParallax.build: layout inválido: %s" % layout_path)
+		return false
+	if p_frame_index != C.FRAME_FINAL_FALL_1 and p_frame_index != C.FRAME_FINAL_FALL_2:
+		push_error("LevelParallax.build: frame sin parallax portado: %d" % p_frame_index)
+		return false
+	frame_index = p_frame_index
+	z_index = C.PARALLAX_Z_INDEX
+	# El cargador de imágenes (caché y aviso por id faltante) es el del decorado.
+	var loader: Node2D = DECOR_SCRIPT.new()
+	for entry: Dictionary in data["parallax"]:
+		var tex: Texture2D = loader._texture(int(entry["image"]))
+		if tex != null:
+			_add_piece(entry, tex)
+	loader.free()
+	return true
+
+
+func clear() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
+	pieces.clear()
+	_by_name.clear()
+	_prepared = false
+	frame_index = -1
+
+
+## Pieza por nombre de objeto del layout; null si no está.
+func piece(object: String) -> Piece:
+	return _by_name.get(object)
+
+
+## Un tick: coloca cada pieza según la cámara del nivel y luego aplica la
+## visibilidad y la Y animada del valor actual de `background`.
+func step(level: Level) -> void:
+	if level == null or level.camera == null:
+		return
+	if not _prepared:
+		_prepare(level.camera.screen_size().x)
+	var left := level.camera.cam_x
+	var top := level.camera.view_y()
+	for p in pieces:
+		_move(p, left, top)
+	var background := level.triggers.background_state
+	_apply_visibility(background)
+	if frame_index == C.FRAME_FINAL_FALL_1:
+		_animate_ff1(background)
+	else:
+		_animate_ff2(background)
+
+
+func _add_piece(entry: Dictionary, tex: Texture2D) -> void:
+	var p := Piece.new()
+	p.object = str(entry["object"])
+	p.a = tex.get_width()
+	p.b = tex.get_height()
+	p.c = int(entry["y"])
+	p.d = _number(entry.get("D"))
+	p.e = _number(entry.get("E"))
+	p.f = _number(entry.get("F"))
+	p.g = _number(entry.get("G"))
+	var s := Sprite2D.new()
+	s.name = "Piece%d" % pieces.size()
+	s.centered = false
+	s.texture = tex
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	s.region_enabled = true
+	s.region_rect = Rect2(0, 0, p.a, p.b)
+	s.position = Vector2(int(entry["x"]), p.c)
+	add_child(s)
+	p.sprite = s
+	pieces.append(p)
+	_by_name[p.object] = p
+
+
+static func _number(v: Variant) -> float:
+	return 0.0 if v == null else float(v)
+
+
+func _prepare(view_width: int) -> void:
+	var h := view_width + C.PARALLAX_VIEW_MARGIN
+	for p in pieces:
+		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
+		p.sprite.region_rect = Rect2(0, 0, p.box_width, p.b)
+	_prepared = true
+
+
+func _move(p: Piece, left: int, top: int) -> void:
+	p.f += p.g
+	var j := left * p.d + p.f
+	var k := top * p.e + p.c
+	var x := left + fmod(j - left, float(p.a))
+	var y := k + p.alt_y if frame_index == C.FRAME_FINAL_FALL_1 else k - p.alt_y
+	p.sprite.position = Vector2(int(x), int(y))
+
+
+func _apply_visibility(background: int) -> void:
+	var table: Dictionary = FF1_VISIBILITY if frame_index == C.FRAME_FINAL_FALL_1 else FF2_VISIBILITY
+	var wanted: Dictionary = table.get(background, {})
+	for object: String in wanted:
+		var p := piece(object)
+		if p != null:
+			p.sprite.visible = wanted[object]
+
+
+## F9 G225 #2209 y #2210.
+func _animate_ff1(background: int) -> void:
+	var p := piece("hp1.3")
+	if p == null:
+		return
+	if background == C.BG_STATE_FF1_INSIDE:
+		p.alt_z += C.PARALLAX_FF1_HP1_3_Z_STEP
+		p.alt_y += C.PARALLAX_FF1_HP1_3_STEP
+	if p.alt_z > C.PARALLAX_FF1_HP1_3_Z_LIMIT:
+		p.alt_y = 0.0
+		p.alt_z = 0
+
+
+## F10 G222 #2179-#2185, en el orden de los eventos.
+func _animate_ff2(background: int) -> void:
+	if background == C.BG_STATE_FF2_OUTSIDE:
+		_add_y("hp1.3", C.PARALLAX_FF2_HP1_3_STEP)
+		_add_y("hp1.2", C.PARALLAX_FF2_HP1_2_STEP)
+		_add_y("hp1.1", C.PARALLAX_FF2_HP1_1_STEP)
+		_add_y("hp1. 2", C.PARALLAX_FF2_HP1__2_STEP)
+		_add_y("hp1. 7", C.PARALLAX_FF2_HP1__7_STEP)
+	var p := piece("hp1.3")
+	if p != null and p.alt_y >= C.PARALLAX_FF2_HP1_3_LIMIT:
+		p.alt_y = 0.0
+	p = piece("hp1.2")
+	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1_2_LIMIT:
+		p.alt_y = 0.0
+		var twin := piece("hp1. 7")
+		if twin != null:
+			twin.alt_y = 0.0
+	p = piece("hp1.1")
+	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1_1_LIMIT:
+		p.alt_y = 0.0
+	p = piece("hp1. 2")
+	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1__2_LIMIT:
+		p.alt_y = 0.0
+	p = piece("hp1. 4")
+	if p == null:
+		return
+	if background == C.BG_STATE_FF2_INSIDE:
+		p.alt_z += C.PARALLAX_FF2_HP1__4_Z_STEP
+		p.alt_y += C.PARALLAX_FF2_HP1__4_STEP
+	if p.alt_z > C.PARALLAX_FF2_HP1__4_Z_LIMIT:
+		p.alt_y = 0.0
+		p.alt_z = 0
+
+
+func _add_y(object: String, amount: float) -> void:
+	var p := piece(object)
+	if p != null:
+		p.alt_y += amount
