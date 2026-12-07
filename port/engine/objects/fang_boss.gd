@@ -288,21 +288,18 @@ func _step_entry(level: Node) -> void:
 		fight_on = true
 		_set_speed_x(lead, 0)
 		_unlock(lead)
-	# #93.
-	if returning and camera_rise > 0:
-		camera_rise -= 1
 
 
-# --- Cámara (G189 #1762-#1769; G5 #84-#92) -----------------------------------
+# --- Cámara (G189 #1762-#1769; G5 #84-#93) -----------------------------------
 
 ## Con la bandera 2 la cámara deja de seguir al jugador (#1762-#1766). Tras la
 ## derrota (bandera 3) panea hacia el target a 2 px por tick y, a menos de 2 px
-## y con B == 0, vuelve a la cámara normal y devuelve el control (#92).
+## y con B == 0, vuelve a la cámara normal y devuelve el control (#92). B baja
+## después de esa comprobación (#93), como en el orden de eventos del original.
 func _step_camera(level: Node) -> void:
 	var cam: PixelCamera = level.camera
 	if cam == null or not entry_started:
 		return
-	cam.arena_offset_y = camera_rise
 	if fight_on:
 		if not _camera_locked:
 			_camera_locked = true
@@ -319,6 +316,11 @@ func _step_camera(level: Node) -> void:
 			returning = false
 			_release_camera(cam)
 			_unlock_all()
+		# #93.
+		if returning and camera_rise > 0:
+			camera_rise -= 1
+	# #1769 (G189) corre después de G5: la vista usa B ya actualizado.
+	cam.arena_offset_y = camera_rise
 	cam._apply()
 
 

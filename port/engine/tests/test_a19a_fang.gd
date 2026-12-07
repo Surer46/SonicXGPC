@@ -587,6 +587,30 @@ func test_f_derrota_huida_y_camara() -> Variant:
 	return true
 
 
+## #92 se evalúa antes que #93: con la cámara ya en rango y B = 1, el primer
+## tick solo baja B; el control se devuelve en el segundo.
+func test_f_control_un_tick_despues_de_b_cero() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	lv.tick()
+	lv.camera.reset_to_target()
+	f.fight_on = false
+	f.returning = true
+	f.consumed = true
+	f.camera_rise = 1
+	f._lock(p)
+	var got := []
+	for i in 2:
+		lv.tick()
+		got.append([f.camera_rise, f.returning, p.control_locked, lv.camera.cam_y - lv.camera.view_y()])
+	lv.free()
+	if got != [[0, true, true, 0], [0, false, false, 0]]:
+		return "fin del paneo: %s" % str(got)
+	return true
+
+
 ## 110 ms = 6,6 ticks y 200 ms = 12 ticks, contados desde la carga.
 func test_f_temporizadores() -> Variant:
 	var a := _arena()
