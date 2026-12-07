@@ -639,3 +639,43 @@ Los objetos de valores no están en `objects` del layout (van en `skipped`).
 | Orden entre decorado y objetos de la misma capa | Los objetos van sobre el decorado de su capa (en Fusion se intercalan por instancia). | - [ ] Orquestador |
 | Piezas de la cápsula del Acto 1 | No se dibujan: contenido muerto (A14). | - [ ] Orquestador |
 | Jefes sin portar y agua | No se dibujan. Pendiente de sus bloques. | - [ ] Orquestador |
+
+### Estados → animación (`animations.json`)
+
+Eventos del frame 9; entre paréntesis o tras «/», los del frame 10. Todo lo demás usa la animación 0, dirección 0.
+
+| Objeto y estado (leído del motor) | Animación | Evento que la elige |
+|---|---|---|
+| Anillo recogido (`active`) | destello `Active 24` (306), anim 4, una vez | `#1058` |
+| Anillos perdidos | `Object_MovingRing` (417), anim 0 | Objeto de los anillos perdidos (`#1053` anima su cuadro) |
+| Resorte disparado (`Spring.anim` de disparo) | 1; si el resorte no la tiene (diagonales), 0 | `#1229`, `#1238` (F10 `#1143`, `#1152`, `#1153`) |
+| Monitor roto (`broken`) | `Monitor_Broken` (406), anim 0, en el hotspot del monitor | `#1117`–`#1119` |
+| Lamp Post encendido (`is_lit`) | 12 | `#1928` / `#1843` |
+| Badniks mirando a un lado (`facing_left`) | dirección 16 (izquierda) o 0; con una sola dirección, la que haya (sin voltear) | `#1282`/`#1283`, `#1306`/`#1307` |
+| Motobug parado / arrancando / andando | 1 / 2 (una vez) / 0 | `#2182`, `#2183`, `#2188` |
+| Mantis quieta / salto / en el suelo / ataque | 0 / 5 / 1 / 2 | `#1645`–`#1646`, `#1649`, `#1632`, `#1648` |
+| Buzzbomber vuelo / disparo | 1 / 6 | `#1279`, `#1281` / `#1280` |
+| Crabmeat camina / pausa | 1 / 6 | `#1304` / `#1305` |
+| Shooter bot quieto / ráfaga | 0 / 6 | `#1706` / `#1705` |
+| Asteron dormido / armado | 0 / 1 | `#2191` (F10 `#2118`) |
+| Bala del Crabmeat, del Buzzbomber y del Shooter bot | `Badnik_Crabmeat_Bullet` (352), `Badnik_Buzzbomber_Bullet` (416), `Shooterbullet` (1142), anim 0 | Buzzbomber `#1273`/`#1274`; Shooter bot `#1707`–`#1711`; Crabmeat `#1310`–`#1311` (según `crabmeat.gd`; borrado en `#1291`) |
+| Lengua de la Mantis | `frogtongueleft` (989) / `frogtongueright` (1033), anim 0 | `#1633`, `#1634` |
+| Flechas del Asteron | `stararrowup` (1080), `l` (908), `r` (912), `dl` (916), `dr` (907) | `#2193` |
+| Letrero girando / quieto | la de `Signpost.anim` (Sonic: 0 / 1) | `#2049`, `#2050` (F10 `#1967`, `#1968`) |
+| Cápsula cerrada / abierta (`Capsule.anim`) | 0 / 12 | `#2062` (F10 `#1980`) |
+| Animales de la cápsula (`anim`, `dir`) | la que calcula `Capsule` | `#2077`–`#2082` (F10 `#1995`–`#2000`) |
+| Puertas de la cápsula (`Capsule.doors`) | anim 0; las del layout no se dibujan | `#2065`, `#2066`–`#2068` |
+| Fang (`anim`, `facing_left`, `visible`) | la que calcula `FangBoss` (0–3) | `#121`, `#122`, `#135`, `#136`, `#143` |
+| Bala y huida de Fang | anim 0 | `#125`, `#143` |
+| Anillo gigante (`active`) | 0 | `#1936` (se destruye) |
+
+### ESTIMADO
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| ESTIMADO: avance de cuadros | El acumulador de `PlayerAnimator` (acum += speed; cada 100, un cuadro). La velocidad es `min_speed` de los datos. | - [ ] Orquestador |
+| ESTIMADO: resortes horizontales y hacia abajo disparados | El original no cambia su animación (`#1230`–`#1235` no la ponen); el port usa la 1 si el resorte la tiene, como los verticales. | - [ ] Zuy |
+| ESTIMADO: duración del resorte comprimido | La del estado de disparo del motor (Obj41 de S2), no la de la animación de Fusion. | - [ ] Orquestador |
+| ESTIMADO: posición de proyectiles, lengua, anillos perdidos y destello | Imagen centrada en el centro de la caja de contacto del motor (en el destello, el del anillo). | - [ ] Orquestador |
+| ESTIMADO: capa de lo creado en juego | z 0 (la del jugador), dibujado encima de él. El destello usa la capa de su anillo. | - [ ] Orquestador |
+| Pendiente | Icono que sube del monitor, destellos del letrero y del anillo gigante, desaparición del anillo gigante (anim 4), restos de Fang y de las Knux Rocks, explosiones, puntos, agua, giro de `Rotate Block`, jefes sin portar. | - [ ] Orquestador |

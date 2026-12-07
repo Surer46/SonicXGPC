@@ -35,8 +35,9 @@ extends Node2D
 ## Los valores de dibujo están aquí (no son física: no van en
 ## physics_constants.gd), como en player_animator.gd.
 
+## Solo para leer las animaciones del resorte (nombres de estado).
+const C = preload("res://engine/physics_constants.gd")
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
-const IMAGES_DIR := "res://assets/final_fall/images/"
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]
@@ -54,10 +55,66 @@ const HIDDEN_OBJECTS := ["eggman chase big"]
 const DEFAULT_Z := 0
 
 
+# --- Estados con animación propia (DECISIONES.md, A21: tabla de citas) -------
+## Fusion: dirección 0 = derecha, 16 = izquierda.
+const DIR_RIGHT := 0
+const DIR_LEFT := 16
+
+## Animación base de cualquier objeto.
+const ANIM_BASE := 0
+## Resorte disparado: F9 #1229 / #1238, F10 #1143 / #1152 / #1153.
+const ANIM_SPRING_FIRED := 1
+## Lamp Post encendido: F9 #1928 / F10 #1843.
+const ANIM_LAMP_LIT := 12
+## Motobug: #2182 parado, #2183 arranca, #2188 vuelve a 0 al acabar la 2.
+const ANIM_MOTOBUG_STOPPED := 1
+const ANIM_MOTOBUG_RESUME := 2
+## Mantis: #1649 en el suelo, #1632 / #1648 ataque, #1645 / #1646 salto.
+const ANIM_FROG_LANDED := 1
+const ANIM_FROG_ATTACK := 2
+const ANIM_FROG_JUMP := 5
+## Buzzbomber: #1279 / #1281 vuelo, #1280 disparo.
+const ANIM_BUZZ_FLY := 1
+const ANIM_BUZZ_FIRE := 6
+## Crabmeat: #1304 camina, #1305 pausa de disparo.
+const ANIM_CRAB_WALK := 1
+const ANIM_CRAB_FIRE := 6
+## Shooter bot: #1705 dispara (#1706 vuelve a 0).
+const ANIM_SHOOTER_FIRE := 6
+## Asteron: #2191 armado.
+const ANIM_ASTERON_ARMED := 1
+
+## Objetos que crean los eventos (no están en el layout): object_handle.
+## Destello del anillo: 'Active 24' (F9 #1058), animación 4.
+const HANDLE_RING_SPARKLE := 306
+const ANIM_RING_SPARKLE := 4
+## 'Monitor_Broken' (F9 #1117-#1119).
+const HANDLE_MONITOR_BROKEN := 406
+## 'Object_MovingRing' (anillos perdidos).
+const HANDLE_LOST_RING := 417
+## BadnikProjectile.object_name -> object_handle.
+const PROJECTILE_HANDLES := {
+	"crabmeat_shot": 352,   # Badnik_Crabmeat_Bullet
+	"buzzbomber_shot": 416, # Badnik_Buzzbomber_Bullet
+	"shooter_bullet": 1142, # Shooterbullet
+}
+## Lengua de la Mantis: frogtongueleft / frogtongueright (#1633 / #1634).
+const HANDLE_TONGUE_LEFT := 989
+const HANDLE_TONGUE_RIGHT := 1033
+## Flechas del Asteron, por signo de la velocidad: stararrowup, stararrowl,
+## stararrowr, stararrowdl y stararrowdr.
+const HANDLE_ARROW_UP := 1080
+const HANDLE_ARROW_LEFT := 908
+const HANDLE_ARROW_RIGHT := 912
+const HANDLE_ARROW_DOWN_LEFT := 916
+const HANDLE_ARROW_DOWN_RIGHT := 907
+
+
 ## Estado de dibujo de un sprite.
 class Entry:
 	extends RefCounted
 	var sprite: Sprite2D = null
+	var handle := -1
 	## Id del layout (-1 = creado en tiempo de ejecución): orden de dibujo.
 	var order := -1
 	var data: PlayerAnimationData = null
@@ -85,6 +142,10 @@ var _data := {}
 ## clave -> Entry.
 var _entries := {}
 var _pass := 0
+## params.part / enemy_type / hazard_type -> ids del layout, en orden.
+var _ids_by_part := {}
+## clave del destello -> {x, y, layer} de los anillos recién recogidos.
+var _sparkles := {}
 
 
 ## Arma los sprites del nivel cargado y deja la vista en su estado inicial.
@@ -107,6 +168,13 @@ func setup(level: Level) -> bool:
 			_layer_z[int(l["index"])] = int(spec["z"])
 	for e: Dictionary in data.get("objects", []):
 		_layout[int(e["id"])] = e
+		var params: Dictionary = e["params"]
+		for k in ["part", "enemy_type", "hazard_type"]:
+			if params.has(k):
+				var part := str(params[k])
+				if not _ids_by_part.has(part):
+					_ids_by_part[part] = []
+				_ids_by_part[part].append(int(e["id"]))
 	tick()
 	_sort_children()
 	return true
@@ -120,6 +188,8 @@ func clear() -> void:
 	_layout.clear()
 	_layer_z.clear()
 	_data.clear()
+	_ids_by_part.clear()
+	_sparkles.clear()
 	_level = null
 	sprite_count = 0
 
@@ -129,10 +199,20 @@ func tick() -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
 	_pass += 1
-	for list: Array in [_level.rings, _level.springs, _level.spikes, _level.monitors, _level.spiked_rams,
-			_level.knux_rocks, _level.badniks, _level.lamp_posts, _level.platforms]:
+	for r: Ring in _level.rings:
+		_put_ring(r)
+	for list: Array in [_level.spikes, _level.spiked_rams, _level.knux_rocks, _level.platforms]:
 		for o: LevelObject in list:
 			_put_object(o, o.active and o.loaded)
+	for s: Spring in _level.springs:
+		_put_object(s, s.active and s.loaded, _spring_anim(s))
+	for m: Monitor in _level.monitors:
+		_put_object(m, m.active and m.loaded, ANIM_BASE, DIR_RIGHT,
+			HANDLE_MONITOR_BROKEN if m.broken else -1)
+	for b: Badnik in _level.badniks:
+		_put_object(b, b.active and b.loaded, _badnik_anim(b), DIR_LEFT if b.facing_left else DIR_RIGHT)
+	for lp: LampPost in _level.lamp_posts:
+		_put_object(lp, lp.active and lp.loaded, ANIM_LAMP_LIT if _is_lit(lp) else ANIM_BASE)
 	for bp: BossPlatform in _level.boss_platforms:
 		# F9 #5: reaparecen al activarse el grupo 214 (empieza el jefe).
 		_put_object(bp, _level.act_end != null and _level.act_end._boss_requested)
@@ -142,6 +222,13 @@ func tick() -> void:
 		var id := int(e["id"])
 		if _inert_visible(id):
 			_put_at_hotspot("inert%d" % id, id, int(e["x"]), int(e["y"]), true)
+	_put_fang()
+	_put_act_end()
+	for r: LostRing in _level.lost_rings:
+		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
+	for p: BadnikProjectile in _level.projectiles:
+		_put_centered(p.get_instance_id(), _projectile_handle(p), p.x, p.y, p.active)
+	_put_sparkles()
 	_drop_unseen()
 
 
@@ -169,13 +256,158 @@ func _inert_visible(id: int) -> bool:
 	return not str((e["params"] as Dictionary).get("behavior", "")) in HIDDEN_BEHAVIORS
 
 
-## Objeto del motor con (x, y) = centro de la imagen del layout.
-func _put_object(o: LevelObject, show: bool) -> void:
+## Anillo: al pasar de dibujado a recogido deja un destello.
+func _put_ring(r: Ring) -> void:
+	var key := r.get_instance_id()
+	var e: Entry = _entries.get(key)
+	if not r.active and e != null and e.sprite.visible:
+		var le: Dictionary = _layout[r.id]
+		_sparkles["spark%d" % key] = {"x": r.x, "y": r.y, "layer": int(le["layer"])}
+	_put_object(r, r.active and r.loaded)
+
+
+## Destellos vivos: se borran el tick siguiente a terminar la animación.
+func _put_sparkles() -> void:
+	var done: Array = []
+	for key: String in _sparkles:
+		var old: Entry = _entries.get(key)
+		if old != null and old.finished:
+			done.append(key)
+			continue
+		var s: Dictionary = _sparkles[key]
+		var e := _draw_entry(key, -1, HANDLE_RING_SPARKLE, s["layer"], s["x"], s["y"], true,
+			ANIM_RING_SPARKLE, DIR_RIGHT)
+		_center(e)
+	for key: String in done:
+		_sparkles.erase(key)
+
+
+func _spring_anim(s: Spring) -> int:
+	# El resorte dice si está disparado con su animación de Obj41.
+	var fired := s.anim == C.SPRING_ANIM_V_FIRE or s.anim == C.SPRING_ANIM_H_FIRE \
+		or s.anim == C.SPRING_ANIM_D_FIRE
+	return ANIM_SPRING_FIRED if fired else ANIM_BASE
+
+
+func _badnik_anim(b: Badnik) -> int:
+	if b is Motobug:
+		if (b as Motobug).stopped():
+			return ANIM_MOTOBUG_STOPPED
+		# #2183 / #2188: la 2 solo al arrancar; se recuerda en la vista.
+		var e: Entry = _entries.get(b.get_instance_id())
+		if e != null and (e.anim == ANIM_MOTOBUG_STOPPED or (e.anim == ANIM_MOTOBUG_RESUME and not e.finished)):
+			return ANIM_MOTOBUG_RESUME
+		return ANIM_BASE
+	if b is Frog:
+		var f := b as Frog
+		if not f.jumped:
+			return ANIM_BASE
+		if not f.landed:
+			return ANIM_FROG_JUMP
+		return ANIM_FROG_ATTACK if f.attacking else ANIM_FROG_LANDED
+	if b is Buzzbomber:
+		return ANIM_BUZZ_FIRE if (b as Buzzbomber).state == Buzzbomber.State.FIRING else ANIM_BUZZ_FLY
+	if b is Crabmeat:
+		return ANIM_CRAB_FIRE if (b as Crabmeat).paused() else ANIM_CRAB_WALK
+	if b is ShooterBot:
+		return ANIM_SHOOTER_FIRE if (b as ShooterBot).firing else ANIM_BASE
+	if b is Asteron:
+		return ANIM_ASTERON_ARMED if (b as Asteron).armed else ANIM_BASE
+	# Butterfly: su animación 6 (#1678) tiene las mismas imágenes que la 0.
+	return ANIM_BASE
+
+
+## Encendido por cualquier jugador (en el original solo hay uno).
+func _is_lit(lp: LampPost) -> bool:
+	for p: Player in _level.players:
+		if lp.is_lit(p):
+			return true
+	return false
+
+
+func _projectile_handle(p: BadnikProjectile) -> int:
+	if p is Frog.Tongue:
+		return HANDLE_TONGUE_LEFT if (p as Frog.Tongue).pull_xsp > 0 else HANDLE_TONGUE_RIGHT
+	if p.object_name == "asteron_arrow":
+		if p.ysp < 0:
+			return HANDLE_ARROW_UP
+		if p.ysp == 0:
+			return HANDLE_ARROW_LEFT if p.xsp < 0 else HANDLE_ARROW_RIGHT
+		return HANDLE_ARROW_DOWN_LEFT if p.xsp < 0 else HANDLE_ARROW_DOWN_RIGHT
+	return PROJECTILE_HANDLES.get(p.object_name, -1)
+
+
+## Minijefe: cuerpo, bala y huida (x, y son hotspots). La animación ya la
+## calcula FangBoss (#121, #122, #135, #136).
+func _put_fang() -> void:
+	var f := _level.fang
+	if f == null:
+		return
+	_put_at_hotspot(f.get_instance_id(), f.id, f.x, f.y, f.active and f.visible, f.anim,
+		DIR_LEFT if f.facing_left else DIR_RIGHT)
+	for id: int in _ids_by_part.get("fang_projectile", []):
+		_put_at_hotspot("fang_bullet", id, f.bullet_x, f.bullet_y, f.bullet_active, ANIM_BASE,
+			DIR_LEFT if f.bullet_left else DIR_RIGHT)
+	for id: int in _ids_by_part.get("fang_escape", []):
+		_put_at_hotspot("fang_escape", id, f.escape_x, f.escape_y, f.escape_active)
+
+
+## Letrero (anim de Signpost, #2049-#2054) y cápsula (#2062, #2077-#2082).
+func _put_act_end() -> void:
+	var end := _level.act_end
+	if end == null:
+		return
+	var s := end.signpost
+	if s != null:
+		for id: int in _ids_by_part.get("signpost", []):
+			_put_at_hotspot(s.get_instance_id(), id, s.x, s.y, true, s.anim)
+	var cap := end.capsule
+	if cap == null:
+		return
+	for id: int in _ids_by_part.get("capsule_base", []):
+		_put_layout_entry(id)
+	_put_at_hotspot(cap.get_instance_id(), cap.id, cap.x, cap.y, true, cap.anim)
+	for id: int in _ids_by_part.get("capsule_button", []):
+		_put_layout_entry(id)
+	var animal_ids: Array = _ids_by_part.get("capsule_animal", [])
+	for i in mini(animal_ids.size(), cap.animals.size()):
+		var an: Dictionary = cap.animals[i]
+		_put_at_hotspot("animal%d" % i, animal_ids[i], int(an["x"]), int(an["y"]), an["alive"],
+			int(an["anim"]), DIR_LEFT if int(an["dir"]) < 0 else DIR_RIGHT)
+	# #2065: las puertas del layout no existen; las que caen las crea el botón.
+	var door_parts := ["capsule_door_left", "capsule_door_right"]
+	for i in mini(cap.doors.size(), door_parts.size()):
+		var door: Dictionary = cap.doors[i]
+		for id: int in _ids_by_part.get(door_parts[i], []):
+			_put_at_hotspot("door%d" % i, id, int(door["x"]), int(door["y"]), true)
+
+
+## Pieza fija en su posición del layout.
+func _put_layout_entry(id: int) -> void:
+	var le: Dictionary = _layout[id]
+	_put_at_hotspot("part%d" % id, id, int(le["x"]), int(le["y"]), true)
+
+
+## Objeto creado en juego, con la imagen centrada en (px, py) (el centro de su
+## caja de contacto).
+func _put_centered(key: Variant, handle: int, px: int, py: int, show: bool) -> void:
+	_center(_draw_entry(key, -1, handle, -1, px, py, show, ANIM_BASE, DIR_RIGHT))
+
+
+func _center(e: Entry) -> void:
+	if e.sprite.visible:
+		e.sprite.offset = -(e.sprite.texture.get_size() / 2.0).floor()
+
+
+## Objeto del motor con (x, y) = centro de la imagen del layout. handle >= 0
+## cambia el objeto que se dibuja (monitor roto), en la misma posición.
+func _put_object(o: LevelObject, show: bool, anim := ANIM_BASE, direction := DIR_RIGHT, handle := -1) -> void:
 	var le: Variant = _layout.get(o.id)
 	if le == null:
 		return
 	var off := _center_offset(int(le["image"]))
-	_put_at_hotspot(o.get_instance_id(), o.id, o.x - off.x, o.y - off.y, show)
+	_draw_entry(o.get_instance_id(), o.id, handle if handle >= 0 else int(le["object_handle"]),
+		int(le["layer"]), o.x - off.x, o.y - off.y, show, anim, direction)
 
 
 ## Objeto del layout id con su hotspot en (px, py).
@@ -202,7 +434,6 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 	if e == null:
 		e = Entry.new()
 		e.order = order
-		e.data = _data_for(handle)
 		e.sprite = Sprite2D.new()
 		e.sprite.centered = false
 		e.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -211,6 +442,10 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 		_entries[key] = e
 		sprite_count += 1
 	e.seen = _pass
+	if handle != e.handle:
+		e.handle = handle
+		e.data = _data_for(handle)
+		e.anim = -1
 	e.sprite.visible = show and e.data != null
 	if not e.sprite.visible:
 		# Al volver a mostrarse empieza de nuevo, como un objeto recargado.
