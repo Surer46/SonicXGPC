@@ -330,6 +330,31 @@ func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
 	return true
 
 
+## A19c: tocar el anillo movido con 6 esmeraldas marca el identificador 0 del
+## acto 2 y ningún otro.
+func test_c_acto_2_toque_del_anillo_movido_marca_el_identificador_0() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 6
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.save_state = save
+	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
+	var p := lv.add_player(H.hold(false, false, 4000), 200, 200)
+	var log := _log_stage(lv)
+	_ticks(lv, 61)
+	p.set_pixel_position(7430, 225)
+	lv.tick()
+	var used := []
+	for act in [1, 2]:
+		for ring_id in 3:
+			if save.is_ring_used(act, ring_id):
+				used.append([act, ring_id])
+	var got := [log, used, save.return_frame, save.return_x, save.return_y, lv.is_captured(p), _actives(lv)]
+	lv.free()
+	var want := [[[2, 0]], [[2, 0]], 10, 7430, 225, true, [false, true, true]]
+	return true if got == want else "toque: %s" % str(got)
+
+
 # --- d) Toque con 7 esmeraldas ------------------------------------------------
 
 func test_d_toque_con_siete_da_50_anillos() -> Variant:
