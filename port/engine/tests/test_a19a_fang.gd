@@ -334,3 +334,158 @@ func test_c_disparo_unico() -> Variant:
 	if r != [0, false, 1, true, 838, 138, false, 844, false, [["sound", "Sound_Release"]]]:
 		return "disparo: %s" % str(r)
 	return true
+
+
+# --- d) y e) Golpes y daño ----------------------------------------------------
+# Fang quieto en (800, 119) mirando a la derecha: cuerpo Rect2i(756, 88, 115, 72)
+# y Active 9 Rect2i(834, 124, 46, 32). Se llama a la fase de contactos.
+
+## Deja al jugador en (px, py), sano, con un anillo y las velocidades dadas.
+static func _place(p: Player, px: int, py: int, attack: bool, grounded: bool, xsp := 0, ysp := 0) -> void:
+	p.hurt = false
+	p.invulnerable_time = 0
+	p.invincible = false
+	p.rings = 1
+	p.rolling = attack
+	p.jumping = attack and not grounded
+	p.width_radius = 7 if attack else 9
+	p.height_radius = 14 if attack else 19
+	p.grounded = grounded
+	p.xsp = xsp
+	p.gsp = xsp if grounded else 0
+	p.ysp = ysp
+	p.set_pixel_position(px, py)
+
+
+static func _contact(lv: Level, f: FangBoss) -> void:
+	f._step_contacts(lv)
+	f._step_hit_timer()
+
+
+## Ocho golpes mezclados. Cada fila: [x, y, xsp, ysp, invencible, ysp esperada,
+## xsp esperada].
+func test_d_ocho_golpes() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	var log := []
+	_log_sounds(f, log)
+	var rows := [
+		[800, 76, 0x100, 0x400, false, -0x500, 0x100],    # desde arriba (#134)
+		[800, 76, 0, 0x700, false, -0x700, 0],            # Min(-5, -G) con G = 7
+		[876, 100, -0x400, 0x200, false, -0x500, 0x400],  # #132: sale a la derecha
+		[751, 100, 0x100, 0x200, false, -0x500, -0x300],  # #133: sale a la izquierda
+		[800, 76, 0, -0x200, false, -0x500, 0],           # subiendo
+		[800, 76, 0x80, 0x100, true, -0x600, 0x80],       # #131: invencible
+		[876, 100, -0x100, 0x100, false, -0x500, 0x300],  # Max(3, -B)
+		[800, 76, 0, 0x580, false, -0x580, 0],
+	]
+	for i in rows.size():
+		var w: Array = rows[i]
+		_place(p, w[0], w[1], true, false, w[2], w[3])
+		p.invincible = w[4]
+		_contact(lv, f)
+		var got := [f.hits_left, f.invuln, p.ysp, p.xsp, p.hurt]
+		if got != [7 - i, 39, w[5], w[6], false]:
+			lv.free()
+			return "golpe %d: %s" % [i + 1, str(got)]
+		var want_anim := 3 if f.hits_left <= 1 else 2
+		if f.anim != want_anim:
+			lv.free()
+			return "golpe %d: animación %d" % [i + 1, f.anim]
+		# Sin golpes mientras D > 0 (40 ticks contando el del golpe).
+		for k in 39:
+			_place(p, 800, 76, true, false, 0, 0x400)
+			_contact(lv, f)
+			if f.hits_left != 7 - i or p.ysp != 0x400:
+				lv.free()
+				return "golpe %d: contó con D > 0 (k = %d)" % [i + 1, k]
+		if f.invuln != 0:
+			lv.free()
+			return "D no llegó a 0: %d" % f.invuln
+	_place(p, 800, 76, true, false, 0, 0x400)
+	_contact(lv, f)
+	var end := [f.hits_left, p.ysp, log.count(["sound", "2c"])]
+	lv.free()
+	return true if end == [0, 0x400, 8] else "final: %s" % str(end)
+
+
+## Un salto real sobre Fang le quita un golpe y rebota al jugador.
+func test_d_golpe_con_tick_real() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	_place(p, 800, 70, true, false, 0, 0x400)
+	var n := 0
+	while f.hits_left == 8 and n < 10:
+		lv.tick()
+		n += 1
+	var r := [f.hits_left, p.ysp, p.hurt]
+	lv.free()
+	return true if r == [7, -0x500, false] else "salto real: %s tras %d" % [str(r), n]
+
+
+## Cada caso: [nombre, x, y, ataca, en suelo, C, D, herido, golpes que quita].
+func test_e_dano_del_cuerpo_y_la_hitbox() -> Variant:
+	var cases := [
+		["#127 sin atacar en el aire", 800, 100, false, false, 8, 0, true, 0],
+		["atacando en el aire", 800, 76, true, false, 8, 0, false, 1],
+		["#130 rodando en el suelo", 800, 141, true, true, 8, 0, true, 1],
+		["#128 hitbox atacando", 840, 130, true, false, 8, 0, true, 1],
+		["#128 con C = 1", 840, 130, true, false, 1, 0, false, 1],
+		["con D > 0", 800, 100, false, false, 8, 5, false, 0],
+		["hitbox con D > 0", 840, 130, true, false, 8, 5, false, 0],
+		["con C = 0", 800, 141, false, true, 0, 0, false, 0],
+		["solo Active 9, sin el cuerpo", 885, 130, false, false, 8, 0, false, 0],
+		["lejos", 600, 141, false, true, 8, 0, false, 0],
+	]
+	for c: Array in cases:
+		var a := _arena()
+		var lv: Level = a[0]
+		var p: Player = a[1]
+		var f: FangBoss = a[2]
+		f.hits_left = c[5]
+		f.invuln = c[6]
+		_place(p, c[1], c[2], c[3], c[4])
+		f._step_contacts(lv)
+		var got := [p.hurt, int(c[5]) - f.hits_left]
+		lv.free()
+		if got != [c[7], c[8]]:
+			return "%s: %s" % [c[0], str(got)]
+	return true
+
+
+## #129: la bala daña solo en el suelo, aun con D > 0, y no desaparece.
+func test_e_bala() -> Variant:
+	var r := []
+	for grounded: bool in [true, false]:
+		var a := _arena()
+		var lv: Level = a[0]
+		var p: Player = a[1]
+		var f: FangBoss = a[2]
+		f.invuln = 10
+		f.bullet_active = true
+		f.bullet_x = 190
+		f.bullet_y = 141
+		_place(p, 200, 141, false, grounded)
+		f._step_contacts(lv)
+		r.append_array([p.hurt, f.bullet_active])
+		lv.free()
+	return true if r == [true, true, false, true] else "bala: %s" % str(r)
+
+
+## Dos jugadores: el primer golpe del tick pone D = 40 y el segundo no cuenta.
+func test_e_dos_jugadores() -> Variant:
+	var a := _arena()
+	var lv: Level = a[0]
+	var p: Player = a[1]
+	var f: FangBoss = a[2]
+	var q := lv.add_player(ReplayInput.new(), 100, 141)
+	_place(p, 800, 76, true, false, 0, 0x400)
+	_place(q, 800, 100, false, false)
+	f._step_contacts(lv)
+	var r := [f.hits_left, p.ysp, q.hurt]
+	lv.free()
+	return true if r == [7, -0x500, false] else "dos jugadores: %s" % str(r)

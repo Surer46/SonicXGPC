@@ -533,3 +533,12 @@ Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa d
 | Movimiento propio de `Active object 3` | Los eventos no dan la velocidad de la bala (es el movimiento del objeto en el `.mfa`, que no está volcado). | 6 px por tick, en horizontal. ESTIMADO. | - [ ] Zuy |
 | Colisiones | Fusion usa máscaras de píxeles; el port usa la caja de la imagen (Fang 115x72) y cajas estimadas para `Player_SensorBottomBig`, `LeftBig` y `RightBig`. | ESTIMADO. Revisar en video. | - [ ] Orquestador |
 | `Qualifier:52` (`#174`–`#178`) | Agrupa los restos de Fang (`Active 76`–`80`). | Se asume. | - [ ] Orquestador |
+
+### Reglas del port con varios jugadores (el original tiene uno)
+
+| Dónde | Regla | Decide |
+|---|---|---|
+| Entrada (`#75`–`#82`) | Solo pierde el control y camina el jugador que tocó `fangstart`; su estado en el suelo decide la velocidad de Fang. Si muere o sale, lo hereda el primer jugador vivo. | - [ ] Zuy |
+| Golpes (`#127`–`#134`) | Cada jugador se evalúa por separado, en el orden de `level.players`. El primer golpe del tick pone `D = 40` y los demás ya no golpean ni reciben daño del cuerpo (la bala sí daña). | - [ ] Zuy |
+| `#131` | El golpe "con invencibilidad" (`EvenMoreValues C > 0`) usa `Player.invincible`; no exige atacar. | - [x] Orquestador |
+| `#130` con `#134` | Rodando en el suelo, el original daña al jugador y a la vez quita un golpe a Fang. Se porta tal cual. | - [ ] Zuy |

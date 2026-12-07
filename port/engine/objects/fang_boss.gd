@@ -95,6 +95,8 @@ func step(level: Node) -> void:
 	_step_patrol(level)
 	_step_animation()
 	_step_shot()
+	_step_contacts(level)
+	_step_hit_timer()
 
 
 ## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
@@ -368,6 +370,92 @@ func _step_bullet(level: Node) -> void:
 func _view_right(level: Node) -> int:
 	var cam: PixelCamera = level.camera
 	return cam.cam_x + cam.screen_size().x
+
+
+# --- Golpes (G6 #127-#136) ----------------------------------------------------
+
+## Player_MovementValues Z == 1: el jugador ataca.
+static func is_attacking(p: Player) -> bool:
+	return p.rolling or p.spindash or is_super(p)
+
+
+static func bottom_sensor(p: Player) -> Rect2i:
+	var m := C.FANG_SENSOR_BOTTOM_MARGIN
+	return Rect2i(p.pixel_x() - C.FANG_SENSOR_BOTTOM_HALF_W, p.pixel_y() + p.height_radius - m,
+		C.FANG_SENSOR_BOTTOM_HALF_W * 2 + 1, m * 2 + 1)
+
+
+## side: -1 = Player_SensorLeftBig, 1 = Player_SensorRightBig.
+static func side_sensor(p: Player, side: int) -> Rect2i:
+	var hw := C.FANG_SENSOR_SIDE_HALF_W
+	var hh := C.FANG_SENSOR_SIDE_HALF_H
+	return Rect2i(p.pixel_x() + side * C.FANG_SENSOR_SIDE_DX - hw,
+		p.pixel_y() + C.FANG_SENSOR_SIDE_DY - hh, hw * 2, hh * 2)
+
+
+## Cada jugador se evalúa por separado, en el orden de level.players. El primer
+## golpe del tick pone D = 40: los siguientes ya no golpean ni reciben daño del
+## cuerpo. Como en Fusion, el daño (R = 1) se resuelve después del rebote.
+func _step_contacts(level: Node) -> void:
+	for p: Player in level.players:
+		if not _alive(p):
+			continue
+		var body := body_rect()
+		var sensor := LevelTriggers.character_sensor_box(p)
+		var touching := sensor.intersects(body)
+		var grounded := p.grounded
+		var ready := invuln == 0 and hits_left > 0
+		var hurt_x := 0
+		var hurt := false
+		# #127 (sin atacar) y #130 (en el suelo).
+		if ready and touching and (not is_attacking(p) or grounded):
+			hurt = true
+			hurt_x = body.get_center().x
+		# #128: Active 9, aunque ataque.
+		if invuln == 0 and hits_left >= C.FANG_HITBOX_MIN_HITS and touching \
+				and sensor.intersects(hitbox_rect()):
+			hurt = true
+			hurt_x = body.get_center().x
+		# #129: la bala solo daña en el suelo.
+		if bullet_active and grounded and sensor.intersects(bullet_rect()):
+			hurt = true
+			hurt_x = bullet_rect().get_center().x
+		if ready:
+			_check_hit(p, body, touching)
+		if hurt:
+			PlayerHealth.touch_chk_hurt(p, hurt_x, level as Level)
+
+
+## #131 (invencible) y #132-#134 (atacando, con SensorBottomBig).
+func _check_hit(p: Player, body: Rect2i, touching: bool) -> void:
+	if p.invincible and touching:
+		_take_hit(p, C.FANG_BOUNCE_INVINCIBLE)
+		return
+	if not is_attacking(p) or not bottom_sensor(p).intersects(body):
+		return
+	var v := _speed_x(p)
+	var from_left := side_sensor(p, -1).intersects(body)
+	var from_right := side_sensor(p, 1).intersects(body)
+	_take_hit(p, C.FANG_BOUNCE)
+	# #132: toca por la izquierda del jugador -> sale hacia la derecha.
+	if from_left:
+		_set_speed_x(p, maxi(C.FANG_BOUNCE_SIDE_X, -v))
+	elif from_right:
+		_set_speed_x(p, mini(-C.FANG_BOUNCE_SIDE_X, -v))
+
+
+func _take_hit(p: Player, bounce: int) -> void:
+	invuln = C.FANG_HIT_INVULN
+	p.ysp = mini(bounce, -p.ysp)
+	hits_left -= 1
+	sound_requested.emit(C.FANG_SOUND_HIT)
+
+
+## #135 / #136.
+func _step_hit_timer() -> void:
+	if invuln > 0:
+		invuln -= 1
+		anim = C.FANG_ANIM_HURT_LOW if hits_left <= C.FANG_LOW_HITS else C.FANG_ANIM_HURT
 
 
 # --- Control del jugador -------------------------------------------------------

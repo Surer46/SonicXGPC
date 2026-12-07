@@ -1301,3 +1301,22 @@ const FANG_OFFSCREEN_MARGIN := 60
 const FANG_SOUND_SHOT := "Sound_Release"
 ## #101-#103: frase cuando el jugador salta.
 const FANG_SOUND_TAUNT := "A cheap trick"
+## #131-#134: Active 8 D tras un golpe.
+const FANG_HIT_INVULN := 40
+## #128: la hitbox Active 9 solo daña con C > 1.
+const FANG_HITBOX_MIN_HITS := 2
+## #131: rebote con invencibilidad, G = Min(-6, -G).
+const FANG_BOUNCE_INVINCIBLE := -0x600
+## #132-#134: rebote atacando, G = Min(-5, -G).
+const FANG_BOUNCE := -0x500
+## #132 / #133: velocidad horizontal mínima de rebote, Max(3, -B) o Min(-3, -B).
+const FANG_BOUNCE_SIDE_X := 0x300
+const FANG_SOUND_HIT := "2c"
+## Player_SensorBottomBig (a los pies) y LeftBig / RightBig (a ±12, -2; G35
+## #318). Los tamaños son ESTIMADOS (los sensores no están en el layout).
+const FANG_SENSOR_BOTTOM_HALF_W := 8
+const FANG_SENSOR_BOTTOM_MARGIN := 2
+const FANG_SENSOR_SIDE_DX := 12
+const FANG_SENSOR_SIDE_DY := -2
+const FANG_SENSOR_SIDE_HALF_W := 2
+const FANG_SENSOR_SIDE_HALF_H := 8
