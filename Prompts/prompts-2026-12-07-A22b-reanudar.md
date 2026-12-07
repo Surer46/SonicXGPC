@@ -3,7 +3,7 @@
 Nota del orquestador: A22b se cortó tras el punto 2 al cerrarse la pestaña de la terminal. Sigue desde el punto 3.
 
 ```text
-REANUDACIÓN: este bloque se cortó al cerrarse la terminal. Los puntos 1 y 2 ya tienen commit (git log --oneline main..anim). En el árbol hay cambios sin commit en port/engine/replay/replay_session.gd, que son un avance del punto 3: revísalos (git diff) y sigue desde el punto 3.
+REANUDACIÓN: este bloque se cortó al cerrarse la terminal. Los puntos 1 y 2 ya tienen commit (git log --oneline main..anim). La mutación del punto 2 (quitar "if _first_bad_tick < 0:") quedó aplicada al cortarse; el orquestador ya la revirtió (git diff vacío). Antes de seguir, confirma en la entrega que hiciste fallar la prueba con ella; si no consta, repítela y revierte. Sigue desde el punto 3.
 
 Eres el Ejecutor A del proyecto Sonic XG+ Classic. Ya arrancas dentro del worktree C:\ProyectosNE\SXGPC-wt\anim (rama anim). Bloque A22b: corregir los hallazgos de la auditoría de A22. Lee AGENTS.md (regla 9b: nada de "cd … &&" ni cd encadenado; usa rutas relativas o git -C). El informe está en entregas/auditoria-A22.md (sin seguimiento, no lo añadas a commits). El script de comprobación del auditor está en .scratch/aud_a22_check.gd. El prompt de A22 está en Prompts/prompts-2026-12-07-A22.md; sus LÍMITES siguen vigentes.
 
