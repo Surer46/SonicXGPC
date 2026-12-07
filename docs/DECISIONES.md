@@ -717,3 +717,9 @@ Correcciones de dibujo; la física y los replays no cambian.
 | Modo 4:3 del original | La referencia es el video de Zuy, en 16:9. Con `aspect == 1` (4:3, vista de 320 px) el original colocaría el fondo como lo hacía el port antes de A23. Zuy (2026-12-07, decisión #3): 16:9 es la principal y 4:3 será una opción; en 4:3 el margen es 0. Bloque A24. | - [x] Zuy |
 | Resolución | El port muestra 320 px de ancho y el original 427: se ven unos 53 px menos por cada lado. No se cambia en A23. Zuy (2026-12-07, decisión #3): pasa a 427 × 224 en 16:9, con opción 4:3 (320 × 224). Bloque A24. | - [x] Zuy |
 | Cámara fija del jefe | Con la cámara bloqueada, el margen se calcula igual (centrado); no hay referencia del original para esa zona. | - [ ] Orquestador |
+
+## Referencias visuales (2026-12-07)
+
+- **Animaciones de Sonic (objetivo 2):** la mejora se basará en el video de la versión antigua del ReWork oficial (GitHub). Zuy lo descargará; cuando esté, va en `videos/` (fuera de git) y se extraen cuadros con ffmpeg para el bloque de animaciones. Hasta entonces no se rediseña ninguna animación.
+- **Campo de visión:** el de esa misma versión (decisión #3, 427 × 240).
+- **Comportamiento del original:** el gameplay de Community's Cut que grabó Zuy (`videos/2026-12-07 14-37-42.mp4`, cuadros en `.scratch/video_original/` de `anim`).
