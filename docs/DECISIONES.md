@@ -507,3 +507,29 @@ Dibujo y movimiento del parallax de Final Fall (`port/engine/render/level_parall
 | F10 `#1899` | La fila de A18a dice que `#1899` también resta de `AltVal Y`. El encargo A18b limita la Y animada a `#2179`–`#2185` y ese evento no se leyó. | No portado. Revisar qué pieza mueve y cuándo. | - [ ] Orquestador |
 | Reaparición del jugador | El port no reinicia el frame al reaparecer: `F`, la Y animada y la visibilidad del parallax continúan. | Sin reinicio. | - [ ] Orquestador |
 | Ancho de la vista | La caja se calcula una vez, en el primer paso (como `#237`/`#163`). Si el ancho de la vista cambiara en marcha (pantalla adaptable), no se recalcula. | Sin recálculo. | - [ ] Orquestador |
+
+## A19a
+
+Minijefe Fang del Acto 1 (frame 9). Eventos en G5, G6, G7, G10 y G189. El mapa de valores completo está en `entregas/entrega-2026-12-06-A19a.md`.
+
+### Defectos del original
+
+| Dónde | Defecto | Corrección en el port | Decide |
+|---|---|---|---|
+| F9 `#83` | Lleva la condición de sistema `Never` (`Special code=-2`): código muerto. Si corriera, quitaría la bandera 2 de `fangstart` nada más empezar y Fang no se movería. | No se porta. El paneo de cámara ocurre solo tras la derrota (`#148`, `#84`–`#92`). | - [x] Orquestador |
+| F9 `#76` | No exige la bandera 0 de `fangstart`: quien salte por encima de `fangstart` y toque `fangboss` queda frenado (`#81`) para siempre. | `#76` solo se evalúa si la entrada ya empezó. | - [x] Orquestador |
+| F9 `#84`/`#86`, `#85`/`#87`, `#88`/`#90`, `#89`/`#91` | Eventos duplicados: el paneo avanza 2 px por tick, no 1. | Se porta el efecto (2 px por tick). | - [x] Orquestador |
+| F9 `#125`/`#126` | La bandera 2 de `Active 8` nunca se apaga: Fang dispara una sola bala en toda la pelea. | Se porta tal cual. ¿Debería disparar más veces? | - [ ] Zuy |
+| F9 `#101`–`#103` y `#119`/`#120` | Desactiva y reactiva el grupo 7 para rearmar la frase. | Equivale a un cerrojo `K`: una frase por salto. | - [x] Orquestador |
+
+### Hipótesis sin confirmar
+
+| Dónde | Hipótesis | Estado en el port | Decide |
+|---|---|---|---|
+| `Player_MovementValues` `L` (`#476`, `#502`) | `L` es "en el suelo" (1) o "en el aire" (0), no un modo fácil. Fang va a 2 px por tick con el jugador en el suelo y a 5 con el jugador en el aire. | `Player.grounded`. | - [ ] Orquestador |
+| `Player_MovementValues` `Z` (`#546`–`#564`) | `Z` es "el jugador ataca". | `rolling`, `spindash` o forma Super. | - [ ] Orquestador |
+| `Player_MovementValues` `S` (`#81`) | Sin identificar. | No se porta. | - [ ] Orquestador |
+| `Sound.expr_232` | Volumen del canal 32 (música del nivel). Se asume que vale 100 al entrar. | `FANG_LEVEL_MUSIC_VOLUME`. | - [ ] Orquestador |
+| Movimiento propio de `Active object 3` | Los eventos no dan la velocidad de la bala (es el movimiento del objeto en el `.mfa`, que no está volcado). | 6 px por tick, en horizontal. ESTIMADO. | - [ ] Zuy |
+| Colisiones | Fusion usa máscaras de píxeles; el port usa la caja de la imagen (Fang 115x72) y cajas estimadas para `Player_SensorBottomBig`, `LeftBig` y `RightBig`. | ESTIMADO. Revisar en video. | - [ ] Orquestador |
+| `Qualifier:52` (`#174`–`#178`) | Agrupa los restos de Fang (`Active 76`–`80`). | Se asume. | - [ ] Orquestador |
