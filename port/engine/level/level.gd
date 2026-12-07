@@ -60,6 +60,10 @@ const PLAYER_SCENE := preload("res://engine/player/player.tscn")
 
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
 const FINAL_FALL_1_START := Vector2i(381, -915)
+## Punto de inicio de Final Fall acto 2 (frame 10), en píxeles: marcador
+## Player_StartingPointSonic + (16, 16) (F10 G32 #244 Sonic y #245 Tails), el
+## "player_start" de act2.json. Knuckles empieza en (609, 837) (#246).
+const FINAL_FALL_2_START := Vector2i(587, 838)
 
 var collision_map: LevelCollisionMap = null
 ## null = el acto no tiene agua.

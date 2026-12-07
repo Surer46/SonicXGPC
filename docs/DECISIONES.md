@@ -600,3 +600,12 @@ Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1
 |---|---|---|
 | Anillo de +50 y muerte | Con 7 esmeraldas el original reinicia el frame al morir y el anillo vuelve, así que los +50 se pueden repetir. En el port el anillo sigue quitado hasta recargar el nivel. | - [ ] Zuy |
 | Transición a la Special Stage | `#1944`–`#1947` (destello `Ring Flash` y sonido `EnterSS` a los 30 ticks, cambio de frame a los 90 y colocación al volver) quedan para el bloque de la Special Stage. | - [ ] Orquestador |
+
+## A20
+
+Escena jugable de Final Fall Acto 2 (`port/levels/final_fall_2.tscn`) y F10 `#1899`.
+
+| Dónde | Duda o hipótesis | Estado en el port | Decide |
+|---|---|---|---|
+| Inicio del Acto 2, F10 G32 `#244`–`#248` y `#2284` | El jugador se coloca en el marcador + (16, 16): Sonic y Tails en (587, 838). `#2284` (jugador sobre `Start the level facing left`, al empezar) lo pone mirando a la izquierda. No hay cinemática de entrada que mueva al jugador. | `Level.FINAL_FALL_2_START`; la escena pone `facing_left = true`. | - [x] Orquestador |
+| Mirada al reaparecer sin Lamp Post | El original reinicia el frame y `#2284` vuelve a girar al jugador a la izquierda. El port no reinicia el frame y la reaparición conserva la mirada anterior. | Sin cambio (no se toca `port/engine/player/`). | - [ ] Orquestador |
