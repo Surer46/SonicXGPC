@@ -4,6 +4,13 @@ extends LevelObject
 ##
 ## Frame 9: destellos G9 #161-#163; G211 #1932-#1936 (cuándo se quita).
 ## Frame 10: G6 #95-#97 y G206 #1847-#1851 (igual, con las claves '3'..'5').
+## Toque (F9 #1937-#1943 / F10 #1852-#1858), solo pasados 1000 ms:
+## - con 7 esmeraldas: quita el escudo, +50 anillos y el anillo desaparece;
+## - con menos: marca el identificador en SaveState, guarda la vuelta, quita el
+##   escudo, el anillo desaparece y el nivel captura al jugador y pide la
+##   Special Stage.
+## El primer jugador que lo toca, en el orden de level.players, decide.
+## #1942 (segundo +50) es código muerto y no se porta.
 ##
 ## x, y son el hotspot del layout (X('Active 28') / Y('Active 28')). El nivel
 ## llama a step_all() una vez por tick con todos sus anillos. Un anillo quitado
@@ -86,6 +93,38 @@ static func step_all(level: Level, giant_rings: Array) -> void:
 			if total < C.GIANT_RING_SPARKLE_MAX and r.active and r._player_near(level, C.GIANT_RING_SPARKLE_RANGE):
 				r._add_sparkle(level)
 				total += 1
+	if t > C.GIANT_RING_TOUCH_AFTER_TICKS:
+		for r: GiantRing in giant_rings:
+			r._step_touch(level, act)
+
+
+## El jugador toca la caja de la imagen (caja de 28x28 de Player).
+func touches(p: Player) -> bool:
+	return rect.intersects(LevelTriggers.player_box(p))
+
+
+## #1937 y #1938-#1943: lo resuelve el primer jugador que lo toca.
+func _step_touch(level: Level, act: int) -> void:
+	if not active:
+		return
+	var save := level.save_state
+	var bonus := save.has_all_emeralds()
+	# Con menos de 7 hace falta identificador y que no haya otra petición.
+	if not bonus and (ring_id < 0 or level.has_captured_players()):
+		return
+	for p: Player in level.players:
+		if p.dead or p.gone or level.is_captured(p) or not touches(p):
+			continue
+		p.shield = PlayerHealth.SHIELD_NONE
+		sound_requested.emit(C.GIANT_RING_SOUND)
+		remove()
+		if bonus:
+			p.rings += C.GIANT_RING_BONUS_RINGS
+		else:
+			save.use_ring(act, ring_id)
+			save.store_return(level.frame_index, p.act_time, x, y)
+			level.capture_for_special_stage(p, act, ring_id)
+		return
 
 
 ## #1933-#1936: con menos de 7 esmeraldas, el anillo ya usado se quita.

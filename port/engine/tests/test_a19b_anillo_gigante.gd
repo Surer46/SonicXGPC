@@ -130,6 +130,164 @@ func test_d_vuelta_no_actua_con_seis_ni_pasados_1000_ms() -> Variant:
 	return true if got == [true] else "pasados 1000 ms se quitó"
 
 
+# --- c) Toque con menos de 7 esmeraldas ---------------------------------------
+
+static func _log_stage(lv: Level) -> Array:
+	var log: Array = []
+	lv.special_stage_requested.connect(func(act: int, ring_id: int) -> void: log.append([act, ring_id]))
+	return log
+
+
+func test_c_toque_con_seis_pide_la_special_stage() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 6
+	var lv := _mini([[200, 2]], save)
+	var p := lv.add_player(H.hold(true, false, 4000), 50, 141)
+	var log := _log_stage(lv)
+	var sounds: Array = []
+	var ring: GiantRing = lv.giant_rings[0]
+	ring.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	_ticks(lv, 61)
+	p.shield = PlayerHealth.SHIELD_FIRE
+	p.rings = 3
+	# Lo coloca sobre el anillo, corriendo.
+	p.set_pixel_position(195, 141)
+	p.gsp = 600
+	lv.tick()
+	var px := p.pixel_x()
+	var got := [log, sounds, ring.active, save.is_ring_used(1, 2), p.shield, p.rings,
+		p.visible, p.control_locked, lv.is_captured(p)]
+	var want := [[[1, 2]], ["WarpRing"], false, true, 0, 3, false, true, true]
+	var back := [save.return_frame, save.return_time, save.return_x, save.return_y]
+	# Quieto, sin avanzar su reloj y sin repetir la señal aunque siga ahí.
+	_ticks(lv, 120)
+	var still := [p.pixel_x(), p.xsp, p.ysp, p.gsp, p.act_time, log.size(), p.is_inside_tree() or p.get_parent() == lv]
+	lv.release_captured_players()
+	var freed := [p.visible, p.control_locked, p.invulnerable_time, lv.is_captured(p)]
+	lv.free()
+	if got != want:
+		return "toque: %s" % str(got)
+	if back != [9, 62, 200, 130]:
+		return "vuelta (K, T, U, V): %s" % str(back)
+	if still != [px, 0, 0, 0, 62, 1, true]:
+		return "capturado: %s (x %d)" % [str(still), px]
+	if freed != [true, false, 0, false]:
+		return "liberado: %s" % str(freed)
+	return true
+
+
+## Dos jugadores a la vez: decide el primero; el segundo sigue jugando y no
+## puede abrir otro anillo mientras la petición está pendiente.
+func test_c_varios_jugadores_decide_el_primero() -> Variant:
+	var lv := _mini([[200, 0], [600, 1]])
+	var a := _idle(lv, 50)
+	var b := _idle(lv, 60)
+	var log := _log_stage(lv)
+	_ticks(lv, 61)
+	a.set_pixel_position(200, 141)
+	b.set_pixel_position(200, 141)
+	lv.tick()
+	var first := [lv.is_captured(a), lv.is_captured(b), b.visible]
+	b.set_pixel_position(600, 141)
+	_ticks(lv, 5)
+	var second := [log, lv.is_captured(b), _actives(lv)]
+	lv.remove_player(a)
+	var removed := [a.visible, a.control_locked, lv.has_captured_players()]
+	a.free()
+	lv.free()
+	if first != [true, false, true]:
+		return "primero: %s" % str(first)
+	if second != [[[1, 0]], false, [false, true]]:
+		return "segundo: %s" % str(second)
+	return true if removed == [true, false, false] else "quitado: %s" % str(removed)
+
+
+func test_c_sin_identificador_o_muerto_no_hace_nada() -> Variant:
+	var lv := _mini([[200, -1], [600, 1]])
+	var p := _idle(lv, 200)
+	var log := _log_stage(lv)
+	_ticks(lv, 70)
+	var no_id := [log.size(), _actives(lv), p.visible]
+	PlayerHealth.kill(p)
+	p.set_pixel_position(600, 141)
+	lv.tick()
+	var dead := [log.size(), _actives(lv)]
+	lv.free()
+	if no_id != [0, [true, true], true]:
+		return "sin identificador: %s" % str(no_id)
+	return true if dead == [0, [true, true]] else "muerto: %s" % str(dead)
+
+
+# --- d) Toque con 7 esmeraldas ------------------------------------------------
+
+func test_d_toque_con_siete_da_50_anillos() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 7
+	var lv := _mini([[200, 0]], save)
+	var p := _idle(lv, 50)
+	var log := _log_stage(lv)
+	var sounds: Array = []
+	var ring: GiantRing = lv.giant_rings[0]
+	ring.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	_ticks(lv, 61)
+	p.shield = PlayerHealth.SHIELD_AQUA
+	p.rings = 3
+	p.set_pixel_position(200, 141)
+	_ticks(lv, 10)
+	var got := [p.rings, p.shield, ring.active, log.size(), sounds, p.visible, p.control_locked,
+		save.is_ring_used(1, 0), save.has_return()]
+	lv.free()
+	var want := [53, 0, false, 0, ["WarpRing"], true, false, false, false]
+	return true if got == want else "con 7: %s" % str(got)
+
+
+# --- e) Temporizadores --------------------------------------------------------
+
+## Con el jugador encima desde el inicio, el toque llega en el tick con
+## tick_count 61 (> 1000 ms), ni antes.
+func test_e_el_toque_espera_mas_de_1000_ms() -> Variant:
+	for emeralds in [0, 7]:
+		var save := SaveState.new()
+		save.emeralds = emeralds
+		var lv := _mini([[200, 0]], save)
+		var p := _idle(lv, 200)
+		_ticks(lv, 61)
+		var before := [_actives(lv), p.rings, p.visible]
+		lv.tick()
+		var after := [_actives(lv), p.rings, p.visible]
+		lv.free()
+		if before != [[true], 0, true]:
+			return "%d esmeraldas, antes: %s" % [emeralds, str(before)]
+		var want: Array = [[false], 50, true] if emeralds == 7 else [[false], 0, false]
+		if after != want:
+			return "%d esmeraldas, después: %s" % [emeralds, str(after)]
+	return true
+
+
+# --- g) Sin fugas -------------------------------------------------------------
+
+func test_g_liberar_con_anillos_y_destellos_vivos_no_deja_nodos() -> Variant:
+	var nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT1)
+	var p := lv.add_player(H.hold(false, false, 100), 3250, 1234)
+	_ticks(lv, 20)
+	var live: int = lv.giant_rings[0].sparkles.size()
+	var ring: WeakRef = weakref(lv.giant_rings[0])
+	var player: WeakRef = weakref(p)
+	lv.capture_for_special_stage(p, 1, 1)
+	lv.free()
+	var left: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes
+	if live == 0:
+		return "no había destellos vivos"
+	if left != 0:
+		return "quedan %d nodos" % left
+	if ring.get_ref() != null or player.get_ref() != null:
+		return "el anillo o el jugador siguen vivos"
+	return true
+
+
 # --- f) Destellos -------------------------------------------------------------
 
 func test_f_un_destello_cada_dos_ticks_dentro_de_25_px() -> Variant:

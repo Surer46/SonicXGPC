@@ -49,6 +49,11 @@ extends Node2D
 ## A18b: fin de cada tick(), con la cámara y tick_count ya avanzados (para lo
 ## que solo dibuja, como el parallax).
 signal ticked
+## A19b: un jugador entró en el anillo gigante del acto (1 o 2) con
+## identificador ring_id (0 a 2). El jugador ya está capturado y SaveState tiene
+## el anillo marcado y la vuelta. La transición (#1944-#1946) es de quien
+## escuche.
+signal special_stage_requested(act: int, ring_id: int)
 
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/player/player.tscn")
@@ -97,6 +102,9 @@ var giant_rings: Array = []
 ## A19b: estado de la partida (esmeraldas, anillos gigantes usados). Quien lleva
 ## la partida asigna el suyo antes del primer tick; si no, queda uno vacío.
 var save_state: SaveState = SaveState.new()
+## A19b: jugadores ocultos esperando la Special Stage (get_instance_id ->
+## {player, control_locked, visible, invulnerable_time} de antes de entrar).
+var _captured := {}
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
@@ -224,6 +232,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	spiked_rams = p_spiked_rams
 	knux_rocks = p_knux_rocks
 	triggers.setup(p_triggers, frame_index)
+	release_captured_players()
 	giant_rings = p_giant_rings
 	projectiles = []
 	checkpoints = {}
@@ -286,6 +295,7 @@ func add_start_player(input_source: InputSource) -> Player:
 
 ## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
 func remove_player(p: Player) -> void:
+	release_captured_player(p)
 	triggers.on_player_removed(p)
 	if fang != null:
 		fang.on_player_removed(p)
@@ -299,6 +309,10 @@ func tick() -> void:
 	if water_level != null:
 		water_level.update(players)
 	for p in players:
+		if is_captured(p):
+			# G99 #820 (M = 48): quieto; no se avanza ni toca objetos.
+			_freeze(p)
+			continue
 		p.step()
 		if has_layout:
 			Ring.touch_rings(p, rings)
@@ -351,6 +365,54 @@ func tick() -> void:
 	camera.tick()
 	tick_count += 1
 	ticked.emit()
+
+
+## A19b (#1943): oculta a p, le quita el control y deja de avanzarlo, sin
+## destruirlo, y pide la Special Stage. Mientras está capturado es invulnerable
+## y su reloj de acto no corre. Se deshace con release_captured_player(s),
+## remove_player() o al cargar otro nivel.
+func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
+	if not is_captured(p):
+		_captured[p.get_instance_id()] = {"player": p, "control_locked": p.control_locked,
+			"visible": p.visible, "invulnerable_time": p.invulnerable_time}
+		p.control_locked = true
+		p.visible = false
+		p.invulnerable_time = C.GIANT_RING_CAPTURE_INVULNERABLE
+		_freeze(p)
+	special_stage_requested.emit(act, ring_id)
+
+
+func is_captured(p: Player) -> bool:
+	return _captured.has(p.get_instance_id())
+
+
+## true mientras haya una Special Stage pedida sin atender.
+func has_captured_players() -> bool:
+	return not _captured.is_empty()
+
+
+## Devuelve al jugador como estaba antes de entrar en el anillo (quieto).
+func release_captured_player(p: Player) -> void:
+	if p == null or not is_captured(p):
+		return
+	var before: Dictionary = _captured[p.get_instance_id()]
+	p.control_locked = before["control_locked"]
+	p.visible = before["visible"]
+	p.invulnerable_time = before["invulnerable_time"]
+	_captured.erase(p.get_instance_id())
+
+
+func release_captured_players() -> void:
+	for entry: Dictionary in _captured.values():
+		if is_instance_valid(entry["player"]):
+			release_captured_player(entry["player"])
+	_captured = {}
+
+
+func _freeze(p: Player) -> void:
+	p.xsp = 0
+	p.ysp = 0
+	p.gsp = 0
 
 
 ## HurtCharacter -> Obj37: count anillos perdidos en (px, py), con las
@@ -425,7 +487,7 @@ func _step_act_times() -> void:
 	if act_end != null and act_end.finished == 1:
 		return
 	for p in players:
-		if p.dead or p.gone or p.drowning:
+		if p.dead or p.gone or p.drowning or is_captured(p):
 			continue
 		p.act_time += 1
 		if p.act_time >= C.TIME_OVER_TICKS:
@@ -510,6 +572,7 @@ func _clear_objects() -> void:
 			camera.arena_offset_y = 0
 		fang = null
 	platforms = []
+	release_captured_players()
 	giant_rings = []
 	triggers.clear()
 	checkpoints = {}
