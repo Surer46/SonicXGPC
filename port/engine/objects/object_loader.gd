@@ -25,6 +25,9 @@ extends RefCounted
 ## - A16: los trigger con params.trigger_type en LevelTriggers.SUPPORTED_TYPES
 ##   van en triggers (bg_*, fall_intro_lock/unlock, zone_secret,
 ##   knuckles_spring_filter); el resto de triggers siguen inertes.
+## - A19a: el enemigo fang_drill es el minijefe (Result.fang, una sola vez);
+##   fang_escape y fang_projectile son plantillas que FangBoss crea él mismo y
+##   no se instancian ni quedan inertes. Los trigger fang_* van en triggers.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -89,6 +92,8 @@ class Result:
 	var knux_rocks: Array = []
 	## A16: disparadores portados (LevelTriggers.Trigger).
 	var triggers: Array = []
+	## A19a: minijefe Fang (null = el acto no lo tiene).
+	var fang: FangBoss = null
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -182,6 +187,14 @@ static func load_layout(layout_path: String) -> Result:
 			continue
 		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_min":
 			res.boss_min_x = x
+			continue
+		# A19a: minijefe Fang y sus plantillas.
+		if kind == "enemy" and str(params.get("enemy_type", "")) == "fang_drill":
+			if res.fang == null:
+				res.fang = FangBoss.create(id, oname, x, y)
+			continue
+		if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
+				or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
 			continue
 		var instance_it := kind == "ring" or kind == "layer_switcher"
 		if kind == "spikes":

@@ -1209,3 +1209,43 @@ const PARALLAX_FF2_HP1__2_LIMIT := -240.0
 const PARALLAX_FF2_HP1__4_STEP := -5.0
 const PARALLAX_FF2_HP1__4_Z_STEP := 1
 const PARALLAX_FF2_HP1__4_Z_LIMIT := 47
+
+
+# --- Fang (A19a) ---------------------------------------------------------------
+# Minijefe del Acto 1 (frame 9): G5, G6, G7, G10 y G189. Velocidades en
+# subpíxeles por tick; posiciones y tamaños en píxeles.
+## #75 / #76: tipos de disparador del layout (LevelTriggers).
+const FANG_TRIGGER_START := "fang_boss_start"
+const FANG_TRIGGER_STOP := "fang_boss_stop"
+## #78 / #79: aceleración de la caminata de entrada (0,1 normal; 0,2 Super).
+const FANG_WALK_ACCEL := 26
+const FANG_WALK_ACCEL_SUPER := 51
+## #78 / #79: acelera mientras B < 2.
+const FANG_WALK_MIN_SPEED := 0x200
+## #80: frena 0,2 mientras B > 3.
+const FANG_WALK_MAX_SPEED := 0x300
+const FANG_WALK_BRAKE := 51
+## #81: frenado tras tocar fangboss (0,2 por tick).
+const FANG_STOP_BRAKE := 51
+## #82: con B <= 0,2 devuelve el control y empieza la pelea.
+const FANG_STOP_SPEED := 51
+## #77 / #93: fangstart B, píxeles que sube la vista (#1769), de 1 en 1.
+const FANG_CAMERA_RISE_MAX := 50
+## #84-#91: paneo de vuelta (dos eventos de 1 px por tick en cada eje).
+const FANG_CAMERA_PAN_SPEED := 2
+## #92: el paneo acaba con la cámara a menos de 2 px del jugador.
+const FANG_CAMERA_PAN_THRESHOLD := 2
+## #75: volumen del canal 32 (música del nivel) al entrar. HIPÓTESIS.
+const FANG_LEVEL_MUSIC_VOLUME := 100
+## #94 / #97: fundido de 1 por tick.
+const FANG_MUSIC_FADE_STEP := 1
+## #94: se funde mientras Active 8 E < 120; #97: vuelve con E > 120.
+const FANG_MUSIC_RETURN_E := 120
+## #95 / #96: volumen del canal 20 (música de Fang).
+const FANG_MUSIC_BOSS_VOLUME := 90
+## #98: con el volumen sobre 64, la música del nivel queda en 64 y Preview 4 en 100.
+const FANG_MUSIC_LEVEL_CAP := 64
+const FANG_MUSIC_SUPER_VOLUME := 100
+const FANG_MUSIC_BOSS := "Fang Boss 1"
+const FANG_MUSIC_LEVEL := "Final Fall Act 1"
+const FANG_MUSIC_SUPER := "Preview 4"

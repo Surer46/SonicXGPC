@@ -1,0 +1,178 @@
+extends RefCounted
+## A19a: minijefe Fang del Acto 1. Eventos de G5, G6, G7, G10 y G189 (frame 9).
+## Los valores esperados son literales sacados de los eventos y del layout.
+
+const H := preload("res://engine/tests/helpers.gd")
+const C = preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const FF1 := "res://assets/final_fall/collision/act1.json"
+const WATER := "res://assets/water/water.json"
+const LAYOUT := "res://assets/final_fall/layout/act1.json"
+
+
+## Nivel mínimo: suelo plano en y = 160, fangstart en x 300 y fangboss en x 500.
+## Fang en (fx, fy) con sus límites en x = lim_l y lim_r (16 px de ancho).
+static func _mini(fx := 800, fy := 119, lim_l := 0, lim_r := 1900) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map())
+	var tr := [
+		LevelTriggers.Trigger.create(1, "fangstart", "fang_boss_start", Rect2i(300, 0, 16, 208)),
+		LevelTriggers.Trigger.create(2, "fangboss", "fang_boss_stop", Rect2i(500, 0, 16, 208)),
+		LevelTriggers.Trigger.create(3, "Fang limit [Left]", "fang_limit_left", Rect2i(lim_l, 0, 16, 208)),
+		LevelTriggers.Trigger.create(4, "Fang limit [Right]", "fang_limit_right", Rect2i(lim_r, 0, 16, 208)),
+		LevelTriggers.Trigger.create(5, "fangboss 2", "fang_boss_floor", Rect2i(0, 160, 2048, 38)),
+	]
+	lv.set_objects([], [], [], [], [], [], [], [], [], [], tr)
+	lv.fang = FangBoss.create(10, "Active 8", fx, fy)
+	return lv
+
+
+static func _log_audio(f: FangBoss, log: Array) -> void:
+	f.sound_requested.connect(func(n: String) -> void: log.append(["sound", n]))
+	f.music_requested.connect(func(a: String, n: String, v: int) -> void: log.append([a, n, v]))
+
+
+# --- a) Layout ----------------------------------------------------------------
+
+func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
+	var res := ObjectLoader.load_layout(LAYOUT)
+	if not res.ok or res.fang == null:
+		return "act1.json no cargó o no trae Fang"
+	var f := res.fang
+	if [f.id, f.object_name, f.x, f.y] != [359, "Active 8", 6357, 2560]:
+		return "Fang: %s" % str([f.id, f.object_name, f.x, f.y])
+	var lt := LevelTriggers.new()
+	lt.setup(res.triggers, 9)
+	var r := [lt.rect_of("fang_limit_left"), lt.rect_of("fang_limit_right"),
+		lt.rect_of("fang_boss_start"), lt.rect_of("fang_boss_stop"), lt.rect_of("fang_boss_floor")]
+	var want := [Rect2i(5856, 2450, 16, 208), Rect2i(6623, 2450, 16, 208),
+		Rect2i(6046, 2444, 16, 208), Rect2i(6236, 2451, 16, 208), Rect2i(5856, 2599, 784, 38)]
+	if r != want:
+		return "disparadores: %s" % str(r)
+	for e: Dictionary in res.inert:
+		if str(e["object"]) in ["Active 8", "Active 9", "Active object 3", "Active object 14"]:
+			return "%s sigue inerte" % e["object"]
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	var ok := lv.fang != null and lv.fang.id == 359
+	for b: Badnik in lv.badniks:
+		if b.object_name == "Active 8":
+			ok = false
+	lv.free()
+	return true if ok else "el nivel no instancia Fang una sola vez"
+
+
+# --- b) Entrada y música ------------------------------------------------------
+
+## Con la entrada sostenida a la izquierda: al tocar fangstart pierde el control,
+## camina a la derecha, frena en fangboss y lo recupera con B <= 0.2 (51).
+func test_b_entrada_bloquea_camina_frena_y_devuelve() -> Variant:
+	var lv := _mini()
+	var inp := H.hold(false, true, 2000)
+	var p := lv.add_player(inp, 290, 141)
+	lv.tick()
+	# Tick 1: el jugador aún obedece (gsp = -12) y luego #78 suma 26.
+	if not (p.control_locked and lv.fang.entry_started and p.gsp == 14):
+		var msg := "tick 1: locked=%s gsp=%d" % [p.control_locked, p.gsp]
+		lv.free()
+		return msg
+	var max_v := 0
+	var n := 1
+	while not lv.fang.fight_on and n < 400:
+		lv.tick()
+		n += 1
+		max_v = maxi(max_v, p.gsp)
+	var r := [lv.fang.stop_reached, lv.fang.fight_on, p.control_locked, p.gsp, p.input_source == inp]
+	var px := p.pixel_x()
+	var cam := [lv.camera.cam_x, lv.camera.cam_y]
+	for i in 60:
+		lv.tick()
+	var moved_left := p.pixel_x() < px
+	var cam2 := [lv.camera.cam_x, lv.camera.cam_y]
+	var rise := [lv.fang.camera_rise, lv.camera.cam_y - lv.camera.view_y()]
+	lv.free()
+	if r != [true, true, false, 0, true]:
+		return "al empezar la pelea: %s tras %d ticks" % [str(r), n]
+	# #78 suma 26 mientras B < 512: el pico queda entre 512 y 537.
+	if max_v < 0x200 or max_v >= 0x200 + 26:
+		return "velocidad máxima de la caminata: %d" % max_v
+	if not moved_left:
+		return "tras devolver el control no obedece la entrada"
+	if cam != cam2:
+		return "la cámara se movió en la pelea: %s -> %s" % [str(cam), str(cam2)]
+	if rise != [50, 50]:
+		return "subida de la vista: %s" % str(rise)
+	return true
+
+
+## #94 funde la música del nivel de 100 a 0 (1 por tick) y #95 pide 'Fang Boss 1'
+## a volumen 90 una sola vez.
+func test_b_musica_en_orden() -> Variant:
+	var lv := _mini()
+	var log := []
+	_log_audio(lv.fang, log)
+	lv.add_player(ReplayInput.new(), 290, 141)
+	for i in 300:
+		lv.tick()
+	lv.free()
+	if log.size() != 101:
+		return "peticiones: %d" % log.size()
+	for i in 100:
+		if log[i] != ["channel_volume", "Final Fall Act 1", 99 - i]:
+			return "petición %d: %s" % [i, str(log[i])]
+	if log[100] != ["play", "Fang Boss 1", 90]:
+		return "última petición: %s" % str(log[100])
+	return true
+
+
+## Super (#96): además pausa 'Preview 4' y acelera 0,2 (#79).
+func test_b_entrada_super() -> Variant:
+	var lv := _mini()
+	var log := []
+	_log_audio(lv.fang, log)
+	var p := lv.add_player(ReplayInput.new(), 290, 141)
+	p.set_meta("super", true)
+	lv.tick()
+	var v := p.gsp
+	for i in 150:
+		lv.tick()
+	lv.free()
+	if v != 51:
+		return "aceleración Super: %d" % v
+	var tail := log.slice(100)
+	if tail != [["play", "Fang Boss 1", 90], ["pause", "Preview 4", 0]]:
+		return "música Super: %s" % str(tail)
+	return true
+
+
+## La entrada también funciona en el nivel real.
+func test_b_entrada_en_act1() -> Variant:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	var p := lv.add_player(ReplayInput.new(), 6050, 2560)
+	var locked_seen := false
+	var n := 0
+	while not lv.fang.fight_on and n < 600:
+		lv.tick()
+		n += 1
+		locked_seen = locked_seen or p.control_locked
+	var r := [locked_seen, lv.fang.fight_on, p.control_locked, p.hurt, p.dead]
+	var pos := [p.pixel_x(), p.pixel_y()]
+	lv.free()
+	if r != [true, true, false, false, false] or pos[0] < 6222 or pos[0] > 6330:
+		return "entrada real: %s en %s tras %d ticks" % [str(r), str(pos), n]
+	return true
+
+
+## #76 corregido: tocar fangboss sin haber tocado fangstart no frena a nadie.
+func test_b_fangboss_sin_fangstart_no_frena() -> Variant:
+	var lv := _mini()
+	var p := lv.add_player(ReplayInput.new(), 508, 141)
+	p.gsp = 0x400
+	lv.tick()
+	var r := [lv.fang.stop_reached, p.gsp > 0x3E0, p.control_locked]
+	lv.free()
+	return true if r == [false, true, false] else "sin fangstart: %s" % str(r)

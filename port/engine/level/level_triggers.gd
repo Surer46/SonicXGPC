@@ -43,7 +43,14 @@ const SUPPORTED_TYPES := [
 	"fall_intro_unlock",
 	"zone_secret",
 	"knuckles_spring_filter",
+	"fang_boss_start",
+	"fang_boss_stop",
+	"fang_limit_left",
+	"fang_limit_right",
+	"fang_boss_floor",
+	"fang_hitbox",
 ]
+## Los fang_* (A19a) solo se guardan aquí: los evalúa FangBoss con rect_of().
 
 
 class Trigger:
@@ -232,6 +239,14 @@ func disable_trigger(nombre: String) -> int:
 			t.active = false
 			count += 1
 	return count
+
+
+## Rectángulo del primer disparador activo de ese tipo (Rect2i() si no hay).
+func rect_of(trigger_type: String) -> Rect2i:
+	for t: Trigger in triggers:
+		if t.active and t.trigger_type == trigger_type:
+			return t.rect
+	return Rect2i()
 
 
 ## true si el jugador p tiene la entrada bloqueada por fall_intro_lock.

@@ -89,6 +89,8 @@ var lamp_posts: Array = []
 var act_end: ActEnd = null
 ## A14: plataformas de la arena del jefe (G226).
 var boss_platforms: Array = []
+## A19a: minijefe Fang del acto (null si no hay).
+var fang: FangBoss = null
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
@@ -278,6 +280,8 @@ func add_start_player(input_source: InputSource) -> Player:
 ## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
 func remove_player(p: Player) -> void:
 	triggers.on_player_removed(p)
+	if fang != null:
+		fang.on_player_removed(p)
 	players.erase(p)
 	p.driven_by_level = false
 	p.wall_edge_query = Callable()
@@ -317,6 +321,8 @@ func tick() -> void:
 		_step_projectiles()
 		for bp: BossPlatform in boss_platforms:
 			bp.step(self)
+		if fang != null:
+			fang.step(self)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
 	# cp.time guarde el act_time ya incrementado de este mismo tick; también
 	# corre cuando not has_layout.
@@ -488,6 +494,11 @@ func _clear_objects() -> void:
 	lamp_posts = []
 	act_end = null
 	boss_platforms = []
+	if fang != null:
+		fang.release(camera)
+		if camera != null:
+			camera.arena_offset_y = 0
+		fang = null
 	platforms = []
 	triggers.clear()
 	checkpoints = {}
@@ -523,6 +534,7 @@ func _load_objects(path: String) -> void:
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
 	boss_platforms = res.boss_platforms
+	fang = res.fang
 	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)

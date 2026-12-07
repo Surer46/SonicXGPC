@@ -40,6 +40,9 @@ var screen_size_override := Vector2i.ZERO
 ## A14 (G189 #1769): píxeles que la vista sube sobre cam_y en la cámara de jefe. Solo afecta a
 ## la posición dibujada (view_y()); cam_y y la lógica de la cámara no cambian.
 var boss_offset_y := 0
+## A19a (#1769, "- fangstart B"): píxeles que la vista sube además en la arena de Fang. Va
+## aparte de boss_offset_y porque ActEnd reescribe aquel en cada tick.
+var arena_offset_y := 0
 ## Límites del mapa (los últimos de set_limits_from_map), para acotar los bloqueos de A14.
 var _map_max_x := 0
 var _map_max_y := 0
@@ -84,6 +87,31 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	_map_max_x = max_x
 	_map_max_y = max_y
 	boss_offset_y = 0
+	arena_offset_y = 0
+
+
+## A19a: abre otra vez los límites tras lock_x() / lock_y(), sin tocar los desplazamientos.
+func unlock() -> void:
+	min_x = 0
+	min_y = 0
+	max_x = _map_max_x
+	max_y = _map_max_y
+
+
+## Tope de cam_x y cam_y según el mapa (no cambia con los bloqueos).
+func map_max_x() -> int:
+	return _map_max_x
+
+
+func map_max_y() -> int:
+	return _map_max_y
+
+
+## Píxel del target (A19a: lo usa el paneo de Fang).
+func target_pixel() -> Vector2i:
+	if target == null or not is_instance_valid(target):
+		return Vector2i(cam_x, cam_y)
+	return _target_pixel()
 
 
 ## A14 (cámara de jefe): clava la X en v (acotada al mapa) y cierra min_x = max_x = v para que
@@ -103,9 +131,9 @@ func lock_y(v: int) -> void:
 	_apply()
 
 
-## Y que se dibuja: cam_y menos el desplazamiento de la cámara de jefe.
+## Y que se dibuja: cam_y menos los desplazamientos de las cámaras de jefe.
 func view_y() -> int:
-	return cam_y - boss_offset_y
+	return cam_y - boss_offset_y - arena_offset_y
 
 
 ## Coloca la cámara sobre el target como LevelSizeLoad (s2.asm L14837):
@@ -230,7 +258,7 @@ func _scroll_verti(h: int) -> void:
 
 func _apply() -> void:
 	anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	global_position = Vector2(cam_x, cam_y - boss_offset_y)
+	global_position = Vector2(cam_x, view_y())
 
 
 ## Suavizado, arrastre y límites de Camera2D desactivados (los hace tick()).

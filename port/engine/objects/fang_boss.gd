@@ -1,0 +1,269 @@
+class_name FangBoss
+extends LevelObject
+## Minijefe Fang the Sniper del Acto 1 de Final Fall (bloque A19a, frame 9).
+## Eventos: G5 (entrada y música), G6 (combate y derrota), G7 (frase), G10
+## (restos) y G189 (cámara). Cada método cita su evento.
+##
+## x / y son el HOTSPOT de `Active 8` (la posición de Fusion), no el centro.
+## Datos + step(level), sin nodos ni física de Godot (regla 6). No guarda
+## referencias al nivel. No reproduce audio: lo pide por señales, como ActEnd.
+##
+## `lead` es el jugador que tocó `fangstart`: a él se le quita el control, se
+## le hace caminar y su estado (en el suelo o no) decide la velocidad de Fang.
+## Los demás jugadores conservan el control (regla 6c).
+
+const C = preload("res://engine/physics_constants.gd")
+
+## Sample de Fusion que hay que reproducir una vez.
+signal sound_requested(sample_name: String)
+## Música: action es "channel_volume" (música del nivel), "play", "pause",
+## "resume", "stop" o "sample_volume"; value es el volumen cuando aplica.
+signal music_requested(action: String, sample_name: String, value: int)
+
+## Banderas 0..4 de `fangstart`.
+var entry_started := false   # 0 (#75)
+var stop_reached := false    # 1 (#76)
+var fight_on := false        # 2 (#82; la quita #148)
+var returning := false       # 3 (#148; la quita #92)
+var consumed := false        # 4 (#148)
+## fangstart B: píxeles que sube la vista (#77 / #93, #1769).
+var camera_rise := 0
+## fangstart G: volumen de la música del nivel al entrar (#75).
+var entry_volume := C.FANG_LEVEL_MUSIC_VOLUME
+## Volumen actual del canal 32 (música del nivel).
+var level_volume := C.FANG_LEVEL_MUSIC_VOLUME
+## Active 8 E: cuenta de la derrota (#137).
+var defeat_ticks := 0
+## Jugador que lleva la pelea.
+var lead: Player = null
+
+## Jugadores a los que este objeto quitó el control (instance_id -> Player).
+var _locked := {}
+var _boss_music_started := false
+var _level_capped := false
+var _camera_locked := false
+
+
+static func create(p_id: int, p_name: String, px: int, py: int) -> FangBoss:
+	var f := FangBoss.new()
+	f.id = p_id
+	f.object_name = p_name
+	f.kind = "enemy"
+	f.x = px
+	f.y = py
+	f.spawn_x = px
+	f.spawn_y = py
+	return f
+
+
+## Un tick, después de los jugadores y antes de la cámara (Level.tick).
+func step(level: Node) -> void:
+	_pick_lead(level)
+	_step_entry(level)
+	_step_camera(level)
+	_step_music()
+
+
+## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
+static func is_super(p: Player) -> bool:
+	return p != null and bool(p.get_meta("super", false))
+
+
+## Libera el control y la cámara (nivel descargado o pelea reiniciada).
+func release(camera: PixelCamera) -> void:
+	_unlock_all()
+	_release_camera(camera)
+
+
+## El jugador p sale del nivel.
+func on_player_removed(p: Player) -> void:
+	_unlock(p)
+	if lead == p:
+		lead = null
+
+
+func _alive(p: Player) -> bool:
+	return p != null and is_instance_valid(p) and not p.dead and not p.gone
+
+
+## Si el jugador que llevaba la pelea muere o sale, la hereda el primero vivo.
+func _pick_lead(level: Node) -> void:
+	if not entry_started:
+		return
+	if lead != null and _alive(lead) and level.players.has(lead):
+		return
+	_unlock_all()
+	lead = null
+	for p: Player in level.players:
+		if _alive(p):
+			lead = p
+			return
+
+
+# --- Entrada (G5 #75-#82, #92, #93) -------------------------------------------
+
+func _step_entry(level: Node) -> void:
+	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
+	var stop: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_STOP)
+	# #75: bandera 0, Ignore Control, M = 0.
+	if not entry_started and not fight_on and not consumed and start.has_area():
+		for p: Player in level.players:
+			if _alive(p) and start.intersects(LevelTriggers.player_box(p)):
+				entry_started = true
+				lead = p
+				entry_volume = level_volume
+				_lock(p)
+				_stand(p)
+				break
+	if lead == null:
+		return
+	# #76 (con la corrección de DECISIONES.md: exige la bandera 0).
+	if entry_started and not stop_reached and not consumed and stop.has_area() \
+			and stop.intersects(LevelTriggers.player_box(lead)):
+		stop_reached = true
+		_stand(lead)
+	# #77.
+	if entry_started and not returning and not consumed and camera_rise < C.FANG_CAMERA_RISE_MAX:
+		camera_rise += 1
+	# #78 - #80: caminata hacia la derecha.
+	if entry_started and not stop_reached and not consumed:
+		var v := _speed_x(lead)
+		if v < C.FANG_WALK_MIN_SPEED:
+			v += C.FANG_WALK_ACCEL_SUPER if is_super(lead) else C.FANG_WALK_ACCEL
+			lead.facing_left = false
+		if v > C.FANG_WALK_MAX_SPEED:
+			v -= C.FANG_WALK_BRAKE
+		_set_speed_x(lead, v)
+	# #81: frenado.
+	if stop_reached and not fight_on and not consumed:
+		var v := _speed_x(lead)
+		if v > 0:
+			_stand(lead)
+			_set_speed_x(lead, v - C.FANG_STOP_BRAKE)
+	# #82: devuelve el control y empieza la pelea. (#83 es código muerto.)
+	if entry_started and stop_reached and not fight_on and not returning and not consumed \
+			and _speed_x(lead) <= C.FANG_STOP_SPEED:
+		fight_on = true
+		_set_speed_x(lead, 0)
+		_unlock(lead)
+	# #93.
+	if returning and camera_rise > 0:
+		camera_rise -= 1
+
+
+# --- Cámara (G189 #1762-#1769; G5 #84-#92) -----------------------------------
+
+## Con la bandera 2 la cámara deja de seguir al jugador (#1762-#1766). Tras la
+## derrota (bandera 3) panea hacia el target a 2 px por tick y, a menos de 2 px
+## y con B == 0, vuelve a la cámara normal y devuelve el control (#92).
+func _step_camera(level: Node) -> void:
+	var cam: PixelCamera = level.camera
+	if cam == null or not entry_started:
+		return
+	cam.arena_offset_y = camera_rise
+	if fight_on:
+		if not _camera_locked:
+			_camera_locked = true
+			cam.lock_x(cam.cam_x)
+			cam.lock_y(cam.cam_y)
+	elif returning:
+		var goal := _camera_goal(cam)
+		var s := C.FANG_CAMERA_PAN_SPEED
+		_camera_locked = true
+		cam.lock_x(cam.cam_x + clampi(goal.x - cam.cam_x, -s, s))
+		cam.lock_y(cam.cam_y + clampi(goal.y - cam.cam_y, -s, s))
+		if camera_rise == 0 and absi(goal.x - cam.cam_x) < C.FANG_CAMERA_PAN_THRESHOLD \
+				and absi(goal.y - cam.cam_y) < C.FANG_CAMERA_PAN_THRESHOLD:
+			returning = false
+			_release_camera(cam)
+			_unlock_all()
+	cam._apply()
+
+
+## Posición de cámara que corresponde al target (como PixelCamera.reset_to_target).
+func _camera_goal(cam: PixelCamera) -> Vector2i:
+	var t := cam.target_pixel()
+	var s := cam.screen_size()
+	return Vector2i(clampi(t.x - s.x / 2, 0, cam.map_max_x()),
+		clampi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0, cam.map_max_y()))
+
+
+func _release_camera(cam: PixelCamera) -> void:
+	if cam == null or not _camera_locked:
+		return
+	_camera_locked = false
+	cam.unlock()
+
+
+# --- Música (G5 #94-#98) ------------------------------------------------------
+
+func _step_music() -> void:
+	# #94: fundido de la música del nivel.
+	if entry_started and defeat_ticks < C.FANG_MUSIC_RETURN_E and level_volume > 0:
+		_set_level_volume(level_volume - C.FANG_MUSIC_FADE_STEP)
+	# #95 / #96 (una vez).
+	if entry_started and not _boss_music_started and level_volume == 0:
+		_boss_music_started = true
+		music_requested.emit("play", C.FANG_MUSIC_BOSS, C.FANG_MUSIC_BOSS_VOLUME)
+		if is_super(lead):
+			music_requested.emit("pause", C.FANG_MUSIC_SUPER, 0)
+	# #97.
+	if defeat_ticks > C.FANG_MUSIC_RETURN_E and level_volume < entry_volume:
+		_set_level_volume(level_volume + C.FANG_MUSIC_FADE_STEP)
+	# #98 (el evento se repite; la petición es idempotente y se emite una vez).
+	if defeat_ticks > C.FANG_MUSIC_RETURN_E and level_volume > C.FANG_MUSIC_LEVEL_CAP \
+			and not _level_capped:
+		_level_capped = true
+		music_requested.emit("sample_volume", C.FANG_MUSIC_SUPER, C.FANG_MUSIC_SUPER_VOLUME)
+		music_requested.emit("sample_volume", C.FANG_MUSIC_LEVEL, C.FANG_MUSIC_LEVEL_CAP)
+
+
+func _set_level_volume(v: int) -> void:
+	level_volume = v
+	music_requested.emit("channel_volume", C.FANG_MUSIC_LEVEL, v)
+
+
+# --- Control del jugador -------------------------------------------------------
+
+func _lock(p: Player) -> void:
+	if p == null or p.control_locked:
+		return
+	p.control_locked = true
+	_locked[p.get_instance_id()] = p
+
+
+## Devuelve el control solo si lo quitó este objeto.
+func _unlock(p: Player) -> void:
+	if p == null or not _locked.has(p.get_instance_id()):
+		return
+	_locked.erase(p.get_instance_id())
+	if is_instance_valid(p):
+		p.control_locked = false
+
+
+func _unlock_all() -> void:
+	for pid: int in _locked:
+		var p: Variant = _locked[pid]
+		if is_instance_valid(p):
+			p.control_locked = false
+	_locked = {}
+
+
+## Player_MovementValues M = 0: estado normal (sin rodar ni cargar).
+func _stand(p: Player) -> void:
+	p.spindash = false
+	p.spindash_counter = 0
+	if p.grounded and p.rolling:
+		p.reset_on_floor()
+
+
+## Player_MovementValues B: velocidad horizontal.
+static func _speed_x(p: Player) -> int:
+	return p.gsp if p.grounded else p.xsp
+
+
+static func _set_speed_x(p: Player, v: int) -> void:
+	if p.grounded:
+		p.gsp = v
+	else:
+		p.xsp = v
