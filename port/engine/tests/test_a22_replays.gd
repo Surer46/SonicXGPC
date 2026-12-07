@@ -328,6 +328,32 @@ func test_divergencia_y_version_distinta() -> Variant:
 	return true
 
 
+# Un replay de 0 ticks también se comprueba: vale lo que escribe save_recording()
+# sin haber jugado ningún tick, y otro hash u otra posición divergen.
+func test_replay_de_cero_ticks() -> Variant:
+	var path := _tmp("cero.sxr")
+	DirAccess.remove_absolute(path)
+	_record(path, ReplayInput.new(), 0)
+	var f := ReplayFile.new()
+	if not f.load(path) or not f.frames.is_empty():
+		return "grabación de 0 ticks: %d ticks %s" % [f.frames.size(), f.error_message]
+	var got: Array = [_play(path)[0]]
+	var good_pos := f.final_pos
+	f.final_hash += 1
+	f.save(path)
+	got.append(_play(path)[0])
+	f.final_hash -= 1
+	for offset: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		f.final_pos = good_pos + offset
+		f.save(path)
+		got.append(_play(path)[0])
+	DirAccess.remove_absolute(path)
+	var diverges := "REPLAY DIVERGE en tick 0"
+	if got != ["REPLAY OK", diverges, diverges, diverges]:
+		return "bueno, otro hash, otra x, otra y: %s" % str(got)
+	return true
+
+
 # El acto lo manda el frame del archivo, aunque se pida otro con --acto; un
 # frame sin escena da un error claro y no se reproduce nada.
 func test_el_frame_del_archivo_manda() -> Variant:

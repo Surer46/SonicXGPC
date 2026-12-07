@@ -117,6 +117,9 @@ func start(args: PackedStringArray, p_decor := true, p_source: InputSource = nul
 	elif mode == MODE_REPLAY:
 		print("Reproduciendo %s (%d ticks)" % [path, file.frames.size()])
 		if file.frames.is_empty():
+			# Sin ticks, save_recording() deja hash 0 y posición (0, 0).
+			if file.final_hash != 0 or file.final_pos != Vector2i.ZERO:
+				_mark_bad(0)
 			_finish()
 	return true
 
