@@ -748,6 +748,15 @@ Pantalla 427 × 224 (16:9) por defecto y modo 4:3 (320 × 224), decisión #3. El
 | F10 `#2178` en 16:9, `hp1. 7` | `#2178` no la nombra: al pasar de `background` 1 a 2 sigue visible en 16:9 (en 4:3 ya estaba oculta). | Reproducido tal cual. Revisar en video. | - [ ] Orquestador |
 | Límite derecho del jugador | Sigue en ancho del nivel + 40 en los dos modos: la vista se resta y se vuelve a sumar. | Sin cambios. | - [x] Orquestador |
 
+## A24b
+
+La vista 16:9 pasa a 427 × 240 (decisión #3); 4:3 sigue en 320 × 224. Donde la sección A24 dice 427 × 224, ahora es 427 × 240.
+
+| Caso | Qué pasa | Estado en el port | Decide |
+|---|---|---|---|
+| Cámara vertical con 240 | El bias de S2 es alto/2 − 16: pasa de 96 a 104. Mirar arriba y abajo conserva el recorrido (+104 / −88), así que el jugador queda a 208 y 16 px del borde superior (en 224: 200 y 8). | Se aplica la fórmula de S2 al alto de la vista. | - [ ] Orquestador |
+| Parallax del acto 2 con `background` 2: última fila | `hp1. 3`, `hp1. 5` y `hp1. 6` están en y = −1 con 240 de alto, y `hp1. 4` en −241 con 480: acaban en la fila 238 de la pantalla. Con 224 de alto no se veía. La fila 239 puede mostrar otra capa o el color de fondo. Deducido de los datos, no visto en pantalla. | Sin cambios (datos del original). Revisar en la revisión visual. | - [ ] Orquestador |
+
 ## Referencias visuales (2026-12-07)
 
 - **Animaciones de Sonic (objetivo 2):** la mejora se basará en el video de la versión antigua del ReWork oficial (GitHub). Zuy lo descargará; cuando esté, va en `videos/` (fuera de git) y se extraen cuadros con ffmpeg para el bloque de animaciones. Hasta entonces no se rediseña ninguna animación.

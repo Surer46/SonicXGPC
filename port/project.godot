@@ -16,9 +16,9 @@ run/main_scene="res://levels/final_fall_1.tscn"
 [display]
 
 window/size/viewport_width=427
-window/size/viewport_height=224
+window/size/viewport_height=240
 window/size/window_width_override=1281
-window/size/window_height_override=672
+window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
 

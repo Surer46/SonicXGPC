@@ -105,7 +105,10 @@ const LEVEL_BOUND_LEFT_MARGIN := 16
 ## ancho del nivel + 40 con cualquier vista (Level._apply_bounds suma la vista).
 ## No cambia con la decisión #3 (427 o 320).
 const LEVEL_BOUND_RIGHT_MARGIN := 40
-## Abajo: Camera_Max_Y_pos + $E0; con 224 px de alto = alto del nivel + 0.
+## Abajo: Camera_Max_Y_pos + $E0 ($E0 = el alto de pantalla de S2). Como
+## Camera_Max_Y_pos = alto del nivel - alto de la vista, el límite queda en alto
+## del nivel + 0 con cualquier vista (Level._apply_bounds suma la vista; 240 en
+## 16:9 y 224 en 4:3 desde A24b).
 const LEVEL_BOUND_BOTTOM_MARGIN := 0
 
 # --- Bajo el agua (todos los actos con agua; SPG: Underwater; s2.asm) ---------
@@ -246,7 +249,7 @@ const CAMERA_X_DEADZONE_WIDTH := 16
 ## ScrollHoriz: tope de 16 px por frame (".scrollLeft: cmpi.w #-16" /
 ## ".scrollRight: cmpi.w #16").
 const CAMERA_X_MAX_SPEED := 16
-## Camera_Y_pos_bias por defecto = h/2 - 16 ($60 con 224; LevelSizeLoad y
+## Camera_Y_pos_bias por defecto = h/2 - 16 ($60 con 224, $68 con 240; LevelSizeLoad y
 ## Obj01_ResetScr: "cmpi.w #(screen_height/2)-16").
 const CAMERA_Y_BIAS_OFFSET := 16
 ## ScrollVerti en el aire: ventana de $20 arriba y $40 de alto alrededor del
@@ -423,8 +426,8 @@ const DEATH_Y_VEL := -0x700
 ## ObjectMoveAndFall (Obj01_Dead): "addi.w #$38,y_vel".
 const DEATH_GRAVITY := 0x38
 ## CheckGameOver: muerto y con y > Camera_Max_Y_pos + $100 pasa a la rutina 8.
-## Aquí relativo a level_bottom (= Camera_Max_Y_pos + $E0 con 224 de alto,
-## ver LEVEL_BOUND_BOTTOM_MARGIN): $100 - $E0 = $20 px.
+## Aquí relativo a level_bottom (= Camera_Max_Y_pos + alto de la vista, que en S2
+## es $E0; ver LEVEL_BOUND_BOTTOM_MARGIN): $100 - $E0 = $20 px bajo el nivel.
 const DEATH_GONE_MARGIN := 0x100 - 0xE0
 ## CheckGameOver: "move.w #60,restart_countdown"; Obj01_Gone lo descuenta y
 ## al llegar a 0 reinicia el nivel (aquí: el jugador reaparece en el inicio).
