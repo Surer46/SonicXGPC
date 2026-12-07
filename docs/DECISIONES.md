@@ -680,3 +680,17 @@ Eventos del frame 9; entre paréntesis o tras «/», los del frame 10. Todo lo d
 | ESTIMADO: posición de proyectiles, lengua, anillos perdidos y destello | Imagen centrada en el centro de la caja de contacto del motor (en el destello, el del anillo). | - [ ] Orquestador |
 | ESTIMADO: capa de lo creado en juego | z 0 (la del jugador), dibujado encima de él. El destello usa la capa de su anillo. | - [ ] Orquestador |
 | Pendiente | Icono que sube del monitor, destellos del letrero y del anillo gigante, desaparición del anillo gigante (anim 4), restos de Fang y de las Knux Rocks, explosiones, puntos, agua, giro de `Rotate Block`, jefes sin portar. | - [ ] Orquestador |
+
+## A22
+
+Grabación y reproducción de la entrada (`port/engine/input/replay_file.gd`, `port/engine/replay/`). No son defectos del original.
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Datos extra en el archivo | Además de lo pedido: `screen` (la pantalla decide qué objetos carga la cámara) y `checks`, el hash acumulado cada 60 ticks. | - [ ] Orquestador |
+| Tick de «REPLAY DIVERGE» | Es el primer check que no coincide (precisión de 60 ticks) o, si todos coinciden, el último tick. | - [ ] Orquestador |
+| Acto al reproducir | Lo manda la cabecera del archivo; un `--acto` distinto se ignora con aviso. | - [ ] Orquestador |
+| Pantalla al grabar | La del proyecto (320 × 224), fijada antes de `setup()`. Si cambia la resolución (decisión #3), los replays viejos siguen usando la suya. | - [ ] Orquestador |
+| Hash de estado | `ReplayFile.hash_step` repite el cálculo de `test_replay_a2.gd` y `test_a3_modos.gd` (A22 no podía tocarlos); una prueba comprueba que coinciden. Esas pruebas podrían pasar a usarlo. | - [ ] Orquestador |
+| Anillo gigante en una sesión | La sesión no atiende la Special Stage: el jugador queda capturado y ya no se graban más ticks. | - [ ] Orquestador |
+| Reanudar tras la reproducción | Al acabar, el juego sigue con entrada neutra; no se devuelve el control al teclado. | - [ ] Orquestador |
