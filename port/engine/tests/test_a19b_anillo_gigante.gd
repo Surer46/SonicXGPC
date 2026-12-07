@@ -412,7 +412,20 @@ func test_f_deterministas_con_la_misma_semilla() -> Variant:
 	return true if runs[0] != runs[2] else "otra semilla, mismo resultado"
 
 
-# --- SaveState ----------------------------------------------------------------
+## Tope de destellos (F10 #97, menos de 20 vivos entre todos los anillos):
+## con dos anillos cerca del jugador, sin tope habría 36 tras 71 ticks.
+func test_f_tope_de_20_destellos() -> Variant:
+	var lv := _mini([[400, 0], [440, 1]], null, 10)
+	_idle(lv, 300)
+	var most := 0
+	for i in 71:
+		lv.tick()
+		var total := 0
+		for r: GiantRing in lv.giant_rings:
+			total += r.sparkles.size()
+		most = maxi(most, total)
+	lv.free()
+	return true if most == C.GIANT_RING_SPARKLE_MAX else "máximo de destellos vivos: %d" % most
 
 
 # --- SaveState ----------------------------------------------------------------
