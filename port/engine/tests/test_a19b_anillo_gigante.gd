@@ -5,6 +5,207 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const C = preload("res://engine/physics_constants.gd")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const FF1 := "res://assets/final_fall/collision/act1.json"
+const WATER := "res://assets/water/water.json"
+const LAYOUT1 := "res://assets/final_fall/layout/act1.json"
+
+
+## Nivel mínimo (suelo en y = 160, jugador de pie en y = 141) con un anillo
+## gigante por cada [x, identificador], centrado en y = 130.
+static func _mini(rings: Array, save: SaveState = null, frame := 9) -> Level:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.load_map(H.flat_floor_map(), null, frame)
+	var list := []
+	for i in rings.size():
+		list.append(GiantRing.create(100 + i, "Active 28", rings[i][0], 130, rings[i][1]))
+	lv.set_objects([], [], [], [], [], [], [], [], [], [], [], list)
+	if save != null:
+		lv.save_state = save
+	return lv
+
+
+static func _idle(lv: Level, x: int) -> Player:
+	return lv.add_player(H.hold(false, false, 4000), x, 141)
+
+
+static func _ticks(lv: Level, n: int) -> void:
+	for i in n:
+		lv.tick()
+
+
+static func _actives(lv: Level) -> Array:
+	return lv.giant_rings.map(func(r: GiantRing) -> bool: return r.active)
+
+
+# --- a) Layout ----------------------------------------------------------------
+
+func test_a_acto_1_tres_anillos_con_identificador() -> Variant:
+	var res := ObjectLoader.load_layout(LAYOUT1)
+	if not res.ok:
+		return "act1.json no cargó"
+	var got := res.giant_rings.map(func(r: GiantRing) -> Array: return [r.id, r.x, r.y, r.ring_id])
+	if got != [[102, 3352, 1234, 1], [209, 3908, 1752, 2], [362, 7438, 2571, 0]]:
+		return "anillos: %s" % str(got)
+	if res.giant_rings[0].rect != Rect2i(3326, 1203, 52, 62):
+		return "caja: %s" % str(res.giant_rings[0].rect)
+	return true
+
+
+func test_a_identificador_por_distancia_menor_de_200() -> Variant:
+	var m := [1000, 2000, null]
+	var got := [GiantRing.ring_id_for(1199, m), GiantRing.ring_id_for(1200, m),
+		GiantRing.ring_id_for(801, m), GiantRing.ring_id_for(800, m), GiantRing.ring_id_for(2000, m)]
+	return true if got == [0, -1, 0, -1, 1] else "identificadores: %s" % str(got)
+
+
+# --- b) Anillos usados --------------------------------------------------------
+
+func test_b_el_anillo_usado_no_aparece_y_los_demas_si() -> Variant:
+	var save := SaveState.new()
+	save.use_ring(1, 1)
+	# El mismo identificador del otro acto no cuenta.
+	save.use_ring(2, 0)
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.save_state = save
+	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT1)
+	lv.tick()
+	var got := _actives(lv)
+	var same := lv.save_state == save
+	lv.free()
+	if not same:
+		return "load_level cambió la partida"
+	return true if got == [false, true, true] else "activos: %s" % str(got)
+
+
+## Con las 7 esmeraldas #1933-#1935 no corren: el anillo usado vuelve.
+func test_b_con_siete_esmeraldas_los_usados_aparecen() -> Variant:
+	var save := SaveState.new()
+	save.use_ring(1, 0)
+	save.emeralds = 7
+	var lv := _mini([[400, 0]], save)
+	lv.tick()
+	var got := _actives(lv)
+	lv.free()
+	return true if got == [true] else "activos: %s" % str(got)
+
+
+## #1932: con X == 1 y 7 esmeraldas, el anillo a menos de 200 px del jugador se
+## quita entre tick_count 31 y 59, y X vuelve a 0.
+func test_d_vuelta_con_la_septima_quita_el_anillo_cercano() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 7
+	save.seventh_emerald_return = true
+	var lv := _mini([[400, 0], [900, 1]], save)
+	_idle(lv, 201)
+	_ticks(lv, 31)
+	var before := _actives(lv)
+	lv.tick()
+	var after := _actives(lv)
+	var flag := save.seventh_emerald_return
+	lv.free()
+	if before != [true, true]:
+		return "antes de 500 ms: %s" % str(before)
+	if after != [false, true] or flag:
+		return "después: %s, X %s" % [str(after), str(flag)]
+	return true
+
+
+func test_d_vuelta_no_actua_con_seis_ni_pasados_1000_ms() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 6
+	save.seventh_emerald_return = true
+	var lv := _mini([[400, 0]], save)
+	_idle(lv, 201)
+	_ticks(lv, 60)
+	if _actives(lv) != [true]:
+		lv.free()
+		return "con 6 esmeraldas se quitó"
+	save.emeralds = 7
+	_ticks(lv, 5)
+	var got := _actives(lv)
+	lv.free()
+	return true if got == [true] else "pasados 1000 ms se quitó"
+
+
+# --- f) Destellos -------------------------------------------------------------
+
+func test_f_un_destello_cada_dos_ticks_dentro_de_25_px() -> Variant:
+	var lv := _mini([[400, 0]])
+	_idle(lv, 200)
+	var log: Array = []
+	lv.giant_rings[0].effect_requested.connect(func(n: String, p: Vector2i) -> void: log.append([lv.tick_count, n, p]))
+	_ticks(lv, 201)
+	var live: int = lv.giant_rings[0].sparkles.size()
+	lv.free()
+	if log.size() != 100 or log[0][0] != 2 or log[1][0] != 4:
+		return "destellos: %d, primeros %s" % [log.size(), str(log.slice(0, 2))]
+	var lo := Vector2i(9999, 9999)
+	var hi := Vector2i(-9999, -9999)
+	for e: Array in log:
+		if e[1] != "sparklegold":
+			return "efecto: %s" % e[1]
+		lo = lo.min(e[2])
+		hi = hi.max(e[2])
+	# x en [375, 424] e y en [105, 154]; con 100 sorteos se ocupa casi todo.
+	if lo.x < 375 or hi.x > 424 or lo.y < 105 or hi.y > 154:
+		return "fuera de rango: %s %s" % [str(lo), str(hi)]
+	if hi.x - lo.x < 40 or hi.y - lo.y < 40:
+		return "sin dispersión: %s %s" % [str(lo), str(hi)]
+	# 35 ticks de vida y uno cada 2: 18 vivos.
+	return true if live == 18 else "vivos: %d" % live
+
+
+func test_f_solo_con_el_jugador_a_menos_de_230_px() -> Variant:
+	var got := []
+	for px in [170, 171]:
+		var lv := _mini([[400, 0]])
+		_idle(lv, px)
+		_ticks(lv, 11)
+		got.append(lv.giant_rings[0].sparkles.size())
+		lv.free()
+	return true if got == [0, 5] else "destellos a 230 y 229 px: %s" % str(got)
+
+
+func test_f_bajan_un_px_por_tick_y_mueren_a_los_35() -> Variant:
+	var lv := _mini([[400, 0]])
+	var p := _idle(lv, 200)
+	_ticks(lv, 3)
+	var ring: GiantRing = lv.giant_rings[0]
+	if ring.sparkles.size() != 1:
+		lv.free()
+		return "no salió el primer destello"
+	var y0: int = ring.sparkles[0]["y"]
+	p.set_pixel_position(50, 141)
+	_ticks(lv, 34)
+	var last: Array = [ring.sparkles.size(), ring.sparkles[0]["y"] - y0 if ring.sparkles.size() > 0 else -1]
+	lv.tick()
+	var after := ring.sparkles.size()
+	lv.free()
+	if last != [1, 34] or after != 0:
+		return "vivos y caída: %s, luego %d" % [str(last), after]
+	return true
+
+
+func test_f_deterministas_con_la_misma_semilla() -> Variant:
+	var runs := []
+	for seed_value in [7, 7, 8]:
+		var lv := _mini([[400, 0]])
+		lv.rng_seed = seed_value
+		_idle(lv, 200)
+		var log: Array = []
+		lv.giant_rings[0].effect_requested.connect(func(_n: String, p: Vector2i) -> void: log.append(p))
+		_ticks(lv, 61)
+		runs.append(log)
+		lv.free()
+	if runs[0] != runs[1]:
+		return "misma semilla, distinto resultado"
+	return true if runs[0] != runs[2] else "otra semilla, mismo resultado"
+
+
+# --- SaveState ----------------------------------------------------------------
 
 
 # --- SaveState ----------------------------------------------------------------

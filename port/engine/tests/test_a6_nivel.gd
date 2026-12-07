@@ -50,7 +50,8 @@ func test_carga_layout_final_fall_1() -> Variant:
 	# jefe (ids 391 y 392) pasan a boss_platforms (50 -> 48).
 	# A19a: los 6 disparadores fang_* pasan a triggers y fang_drill, fang_escape y
 	# fang_projectile pasan a FangBoss (48 -> 39).
-	if r != [12000, 4000, 149, 33, 11, 39, 64]:
+	# A19b: los 3 anillos gigantes pasan a giant_rings (39 -> 36).
+	if r != [12000, 4000, 149, 33, 11, 36, 64]:
 		return "ancho, alto, anillos, cambiadores, resortes, inertes, descartados: %s" % str(r)
 	if [res.spikes.size(), res.monitors.size()] != [12, 23]:
 		return "pinchos, monitores: %s" % str([res.spikes.size(), res.monitors.size()])
@@ -59,7 +60,7 @@ func test_carga_layout_final_fall_1() -> Variant:
 		"ring": 1, "water": 2}
 	if res.discarded_by_kind != want_disc:
 		return "descartes por kind: %s" % str(res.discarded_by_kind)
-	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 5, "trigger": 13,
+	var want_inert := {"scenery": 5, "start_marker": 3, "hazard": 5, "trigger": 10,
 		"enemy": 4, "platform": 9}
 	var got_inert := _count_by_kind(res.inert)
 	if got_inert != want_inert:

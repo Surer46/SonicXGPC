@@ -25,6 +25,7 @@ extends Node2D
 ##      proyectiles, el reloj del acto (_step_act_times, G202 #1860; corre
 ##      también sin layout) y luego los Lamp Posts (G210 #1926/#1927);
 ##      TouchResponse (2a2) también recorre badniks y proyectiles.
+##      A19b: tras los Lamp Posts, los anillos gigantes (G211).
 ##   4. sync_position() de cada jugador (los objetos pueden moverlo)
 ##   4b. (A7) reaparición de los jugadores con Obj01_Gone terminado
 ##   5. cámara                        <- DeformBgLayer (L15142: ScrollHoriz,
@@ -91,6 +92,11 @@ var act_end: ActEnd = null
 var boss_platforms: Array = []
 ## A19a: minijefe Fang del acto (null si no hay).
 var fang: FangBoss = null
+## A19b: anillos gigantes del acto (GiantRing).
+var giant_rings: Array = []
+## A19b: estado de la partida (esmeraldas, anillos gigantes usados). Quien lleva
+## la partida asigna el suyo antes del primer tick; si no, queda uno vacío.
+var save_state: SaveState = SaveState.new()
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
@@ -206,7 +212,7 @@ func load_map(map: LevelCollisionMap, water: WaterLevel = null, p_frame_index :=
 ## objetos y apaga los cambiadores de capa del mapa en los jugadores.
 func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes: Array = [], p_monitors: Array = [],
 		p_badniks: Array = [], p_lamp_posts: Array = [], p_platforms: Array = [],
-		p_spiked_rams: Array = [], p_knux_rocks: Array = [], p_triggers: Array = []) -> void:
+		p_spiked_rams: Array = [], p_knux_rocks: Array = [], p_triggers: Array = [], p_giant_rings: Array = []) -> void:
 	rings = p_rings
 	switchers = p_switchers
 	springs = p_springs
@@ -218,6 +224,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	spiked_rams = p_spiked_rams
 	knux_rocks = p_knux_rocks
 	triggers.setup(p_triggers, frame_index)
+	giant_rings = p_giant_rings
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -330,6 +337,7 @@ func tick() -> void:
 	if has_layout:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
+		GiantRing.step_all(self, giant_rings)
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
@@ -502,6 +510,7 @@ func _clear_objects() -> void:
 			camera.arena_offset_y = 0
 		fang = null
 	platforms = []
+	giant_rings = []
 	triggers.clear()
 	checkpoints = {}
 	pending_scores = []
@@ -541,6 +550,7 @@ func _load_objects(path: String) -> void:
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
+	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind

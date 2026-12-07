@@ -28,6 +28,10 @@ extends RefCounted
 ## - A19a: el enemigo fang_drill es el minijefe (Result.fang, una sola vez);
 ##   fang_escape y fang_projectile son plantillas que FangBoss crea él mismo y
 ##   no se instancian ni quedan inertes. Los trigger fang_* van en triggers.
+## - A19b: los trigger giant_ring van en giant_rings (GiantRing). Su
+##   identificador sale de la X de los trigger special_ring_id_1..3 (aunque
+##   estén fuera del mapa), que siguen como antes en la lista inerte o en los
+##   descartes. Un anillo gigante fuera del mapa se descarta.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -62,6 +66,8 @@ const IMPLEMENTED_PLATFORMS := ["falling", "moving_block_1", "moving_block_2", "
 ## sigue inerte). El letrero del layout (y = -19) cae fuera del mapa y se descarta (#2087).
 const END_GOAL_PARTS := ["signpost", "capsule", "capsule_base", "capsule_button", "capsule_door_left",
 	"capsule_door_right", "capsule_animal"]
+## A19b: marcadores Active 31, 32 y 33, en el orden de sus identificadores 0-2.
+const SPECIAL_RING_MARKERS := ["special_ring_id_1", "special_ring_id_2", "special_ring_id_3"]
 
 
 class Result:
@@ -95,6 +101,8 @@ class Result:
 	var triggers: Array = []
 	## A19a: minijefe Fang (null = el acto no lo tiene).
 	var fang: FangBoss = null
+	## A19b: anillos gigantes (GiantRing), ordenados por id.
+	var giant_rings: Array = []
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -159,6 +167,16 @@ static func load_layout(layout_path: String) -> Result:
 			int(timg["width"]), int(timg["height"]))
 		push_limits[tt] = trect
 
+	# A19b: X de Active 31, 32 y 33 (special_ring_id_1..3), antes del filtro
+	# fuera del mapa: en Final Fall casi todos están por encima de y = 0.
+	var ring_markers: Array = [null, null, null]
+	for e: Dictionary in entries:
+		if str(e["kind"]) != "trigger" or not e["params"] is Dictionary:
+			continue
+		var marker := SPECIAL_RING_MARKERS.find(str((e["params"] as Dictionary).get("trigger_type", "")))
+		if marker >= 0:
+			ring_markers[marker] = int(e["x"])
+
 	for e: Dictionary in entries:
 		var id := int(e["id"])
 		var oname := str(e["object"])
@@ -197,6 +215,16 @@ static func load_layout(layout_path: String) -> Result:
 			continue
 		if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
 				or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
+			continue
+		# A19b: anillo gigante.
+		if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring":
+			var gkey := str(int(e.get("image", -1)))
+			if not images.has(gkey):
+				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, gkey, id, mpath])
+			var gimg: Dictionary = images[gkey]
+			var grect := Rect2i(x - int(gimg["hotspot"][0]), y - int(gimg["hotspot"][1]),
+				int(gimg["width"]), int(gimg["height"]))
+			res.giant_rings.append(GiantRing.create(id, oname, x, y, GiantRing.ring_id_for(x, ring_markers), grect))
 			continue
 		var instance_it := kind == "ring" or kind == "layer_switcher"
 		if kind == "spikes":
