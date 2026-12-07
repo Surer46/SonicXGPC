@@ -31,7 +31,9 @@ extends RefCounted
 ## - A19b: los trigger giant_ring van en giant_rings (GiantRing). Su
 ##   identificador sale de la X de los trigger special_ring_id_1..3 (aunque
 ##   estén fuera del mapa), que siguen como antes en la lista inerte o en los
-##   descartes. Un anillo gigante fuera del mapa se descarta.
+##   descartes. Un anillo gigante fuera del mapa se descarta, salvo los de
+##   GIANT_RING_POSITION_FIXES (A19c), que se mueven antes del filtro según el
+##   frame_index del layout.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -177,6 +179,9 @@ static func load_layout(layout_path: String) -> Result:
 		if marker >= 0:
 			ring_markers[marker] = int(e["x"])
 
+	# A19c: correcciones de posición del port para este frame.
+	var ring_fixes: Dictionary = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
+
 	for e: Dictionary in entries:
 		var id := int(e["id"])
 		var oname := str(e["object"])
@@ -184,6 +189,10 @@ static func load_layout(layout_path: String) -> Result:
 		var x := int(e["x"])
 		var y := int(e["y"])
 		var params: Dictionary = e["params"] if e["params"] is Dictionary else {}
+		if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring" and ring_fixes.has(id):
+			var fixed: Vector2i = ring_fixes[id]
+			x = fixed.x
+			y = fixed.y
 		if kind != "start_marker" and (x < 0 or x >= res.width_px or y < 0 or y >= res.height_px):
 			res.discarded_by_kind[kind] = int(res.discarded_by_kind.get(kind, 0)) + 1
 			res.discarded += 1
