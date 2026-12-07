@@ -504,7 +504,7 @@ Dibujo y movimiento del parallax de Final Fall (`port/engine/render/level_parall
 | Orden entre piezas | Se asume que el orden de instancias del frame es el de dibujo: la última queda delante (`Level_Parallax_Piece 16` en el Acto 1, `Level_Parallax_Piece 5` en el Acto 2). | Orden de hijos = orden del layout; `z_index` -4 para todo el parallax. | - [ ] Orquestador |
 | F10, `hp1. 2` | Ningún evento de visibilidad (`#2174`–`#2178`) la nombra, pero `#2179` la anima. | Visible siempre; las piezas posteriores en el layout la tapan donde son opacas. Revisar en video. | - [ ] Orquestador |
 | F10 `#2178`, `hp1. 7` | Con `background == 2` no se nombra: conserva la visibilidad anterior. Con `aspect == 1` ya venía oculta. | Reproducido tal cual. | - [ ] Orquestador |
-| F10 `#1899` | La fila de A18a dice que `#1899` también resta de `AltVal Y`. El encargo A18b limita la Y animada a `#2179`–`#2185` y ese evento no se leyó. | No portado. Revisar qué pieza mueve y cuándo. | - [ ] Orquestador |
+| F10 `#1899` | La fila de A18a dice que `#1899` también resta de `AltVal Y`. El encargo A18b limita la Y animada a `#2179`–`#2185` y ese evento no se leyó. | Portado en A20: `ff2. 6` baja 0,25 por tick mientras `Y > -240`, sin condición de `background`. Solo con el grupo 209 activo (ver sección A20). | - [x] Orquestador |
 | Reaparición del jugador | El port no reinicia el frame al reaparecer: `F`, la Y animada y la visibilidad del parallax continúan. | Sin reinicio. | - [ ] Orquestador |
 | Ancho de la vista | La caja se calcula una vez, en el primer paso (como `#237`/`#163`). Si el ancho de la vista cambiara en marcha (pantalla adaptable), no se recalcula. | Sin recálculo. | - [ ] Orquestador |
 
@@ -600,3 +600,14 @@ Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1
 |---|---|---|
 | Anillo de +50 y muerte | Con 7 esmeraldas el original reinicia el frame al morir y el anillo vuelve, así que los +50 se pueden repetir. En el port el anillo sigue quitado hasta recargar el nivel. | - [ ] Zuy |
 | Transición a la Special Stage | `#1944`–`#1947` (destello `Ring Flash` y sonido `EnterSS` a los 30 ticks, cambio de frame a los 90 y colocación al volver) quedan para el bloque de la Special Stage. | - [ ] Orquestador |
+
+## A20
+
+Escena jugable de Final Fall Acto 2 (`port/levels/final_fall_2.tscn`) y F10 `#1899`.
+
+| Dónde | Duda o hipótesis | Estado en el port | Decide |
+|---|---|---|---|
+| Inicio del Acto 2, F10 G32 `#244`–`#248` y `#2284` | El jugador se coloca en el marcador + (16, 16): Sonic y Tails en (587, 838). `#2284` (jugador sobre `Start the level facing left`, al empezar) lo pone mirando a la izquierda. No hay cinemática de entrada que mueva al jugador. | `Level.FINAL_FALL_2_START`; la escena pone `facing_left = true`. La Y se ajusta (fila siguiente). | - [x] Orquestador |
+| Altura del inicio del Acto 2 | La Y del original (838) está en la convención de sensores de Fusion (`#244`: sensor inferior a +12). En el port (radio vertical 19) deja al jugador unos 18 px dentro del suelo: no cae ni sale, y al andar la pared lo expulsa a la derecha a 32 px por tick. | `FINAL_FALL_2_START = (587, 821)`, la altura de reposo sobre ese suelo. La X no cambia. El `player_start` del layout se deja como el original. | - [ ] Orquestador |
+| Mirada al reaparecer sin Lamp Post | El original reinicia el frame y `#2284` vuelve a girar al jugador a la izquierda. El port no reinicia el frame y la reaparición conserva la mirada anterior. | Sin cambio (no se toca `port/engine/player/`). | - [ ] Orquestador |
+| F10 `#1899` (G209) y `#1878` | El único evento que activa o desactiva el grupo 209 es `#1878` (lo activa al empezar la pelea del jefe, junto con la música `boss`). Se infiere que el grupo empieza inactivo: el volcado no da las opciones del grupo. | `LevelParallax.ff2_group_209_active`, en `false`. El jefe del Acto 2 no está portado, así que en el juego `ff2. 6` no se mueve todavía: el bloque del jefe debe ponerlo en `true` con las condiciones de `#1878`. | - [ ] Orquestador |

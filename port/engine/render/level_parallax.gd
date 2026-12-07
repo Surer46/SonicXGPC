@@ -19,6 +19,8 @@ extends Node2D
 ## Después, y en ese orden porque en el original van más abajo en la lista de
 ## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
 ## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
+## En el acto 2, entre el movimiento y el G222 va "ff2. 6" (G209 #1899), solo
+## con el grupo 209 activo (ver ff2_group_209_active).
 ##
 ## Orden de dibujo: todo el nodo va en PARALLAX_Z_INDEX, detrás del decorado.
 ## Entre piezas manda el orden del layout (el de instancias del frame): cada
@@ -111,6 +113,10 @@ class Piece:
 ## En el orden del layout.
 var pieces: Array[Piece] = []
 var frame_index := -1
+## Grupo 209 del frame 10 (pelea del jefe). Lo activa F10 #1878 al empezar la
+## pelea y ningún evento lo desactiva. El jefe del acto 2 no está portado: lo
+## pondrá en true quien lo porte.
+var ff2_group_209_active := false
 
 var _by_name := {}
 var _prepared := false
@@ -152,6 +158,7 @@ func clear() -> void:
 	_by_name.clear()
 	_prepared = false
 	frame_index = -1
+	ff2_group_209_active = false
 
 
 ## Pieza por nombre de objeto del layout; null si no está.
@@ -170,6 +177,9 @@ func step(level: Level) -> void:
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
+	# G209 va antes que G222 en la lista de eventos (#1899 < #2174).
+	if frame_index == C.FRAME_FINAL_FALL_2 and ff2_group_209_active:
+		_animate_ff2_boss()
 	var background := level.triggers.background_state
 	_apply_visibility(background)
 	if frame_index == C.FRAME_FINAL_FALL_1:
@@ -244,6 +254,13 @@ func _animate_ff1(background: int) -> void:
 	if p.alt_z > C.PARALLAX_FF1_HP1_3_Z_LIMIT:
 		p.alt_y = 0.0
 		p.alt_z = 0
+
+
+## F10 G209 #1899.
+func _animate_ff2_boss() -> void:
+	var p := piece("ff2. 6")
+	if p != null and p.alt_y > C.PARALLAX_FF2_FF2__6_LIMIT:
+		p.alt_y += C.PARALLAX_FF2_FF2__6_STEP
 
 
 ## F10 G222 #2179-#2185, en el orden de los eventos.

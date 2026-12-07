@@ -60,6 +60,12 @@ const PLAYER_SCENE := preload("res://engine/player/player.tscn")
 
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
 const FINAL_FALL_1_START := Vector2i(381, -915)
+## Punto de inicio de Final Fall acto 2 (frame 10), en píxeles. La X es la del
+## "player_start" de act2.json: marcador Player_StartingPointSonic + 16 (F10 G32
+## #244 Sonic y #245 Tails). La Y del original es 838, pero en el port (radio
+## vertical 19) ahí el jugador queda hundido en el suelo: se usa la Y de reposo
+## sobre ese mismo suelo. Ver docs/DECISIONES.md, A20.
+const FINAL_FALL_2_START := Vector2i(587, 821)
 
 var collision_map: LevelCollisionMap = null
 ## null = el acto no tiene agua.
