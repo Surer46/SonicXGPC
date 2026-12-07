@@ -28,6 +28,10 @@ extends RefCounted
 ## tras cada tick en el que el jugador leyó la entrada. Los "checks" (cada
 ## CHECK_EVERY ticks) solo sirven para decir dónde empezó una divergencia.
 ##
+## Rangos que exige from_text(): frame > 0; ticks entre 0 y MAX_TICKS; pantalla
+## positiva; cada hash en [0, HASH_MODULUS); el tick de cada check entre 1 y
+## "ticks", estrictamente creciente. Solo rng_seed y pos admiten negativos.
+##
 ## Un archivo sin "end" está truncado y no se carga. load() no deja el objeto a
 ## medias: si falla, no cambia ningún dato y error_message dice por qué.
 
@@ -176,6 +180,8 @@ func from_text(text: String) -> bool:
 	if p_frame == null or p_seed == null or p_screen == null or p_ticks == null \
 			or not lines[4].begins_with("godot ") or lines[6] != "body":
 		return _fail("archivo corrupto: cabecera mal formada")
+	if p_frame[0] <= 0:
+		return _fail("archivo corrupto: frame fuera de rango")
 	var ticks: int = p_ticks[0]
 	if ticks < 0 or ticks > MAX_TICKS or p_screen[0] <= 0 or p_screen[1] <= 0:
 		return _fail("archivo corrupto: ticks o pantalla fuera de rango")
@@ -198,11 +204,16 @@ func from_text(text: String) -> bool:
 		return _fail("archivo corrupto: el cuerpo tiene %d ticks y la cabecera %d" % [new_frames.size(), ticks])
 
 	var new_checks: Array = []
+	var prev_tick := 0
 	i += 1
 	while i < lines.size() and not lines[i].begins_with("hash "):
 		var check: Variant = _numbers(lines[i], "", 2)
 		if check == null:
 			return _fail("archivo corrupto: check mal formado en la línea %d" % (i + 1))
+		# La sesión los recorre en orden: uno fuera de sitio taparía los siguientes.
+		if check[0] <= prev_tick or check[0] > ticks or not _is_hash(check[1]):
+			return _fail("archivo corrupto: check fuera de rango o de orden en la línea %d" % (i + 1))
+		prev_tick = check[0]
 		new_checks.append([check[0], check[1]])
 		i += 1
 	if i != lines.size() - 3:
@@ -211,6 +222,8 @@ func from_text(text: String) -> bool:
 	var p_pos: Variant = _numbers(lines[i + 1], "pos", 2)
 	if p_hash == null or p_pos == null:
 		return _fail("archivo corrupto: hash o posición mal formados")
+	if not _is_hash(p_hash[0]):
+		return _fail("archivo corrupto: hash final fuera de rango")
 
 	frame = p_frame[0]
 	rng_seed = p_seed[0]
@@ -221,6 +234,10 @@ func from_text(text: String) -> bool:
 	final_hash = p_hash[0]
 	final_pos = Vector2i(p_pos[0], p_pos[1])
 	return true
+
+
+static func _is_hash(value: int) -> bool:
+	return value >= 0 and value < HASH_MODULUS
 
 
 ## Los count enteros de la línea, precedidos por key ("" = sin clave); null si

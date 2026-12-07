@@ -87,7 +87,7 @@ static func _sample(frames: Array[InputState]) -> ReplayFile:
 	f.screen = SCREEN
 	f.godot_version = ReplayFile.current_godot_version()
 	f.frames = frames
-	f.checks = [[60, 111], [120, 222]]
+	f.checks = [[60, 111], [120, 222]].filter(func(c: Array) -> bool: return c[0] <= frames.size())
 	f.final_hash = 987654321
 	f.final_pos = Vector2i(97536, -234240)
 	return f
@@ -163,8 +163,18 @@ func test_c_ida_y_vuelta() -> Variant:
 # d) Versión desconocida, truncado o corrupto: load() falla con mensaje y no
 # cambia el objeto.
 func test_d_archivos_malos() -> Variant:
-	var frames: Array[InputState] = [InputState.make(false, true), InputState.make(false, true), InputState.make()]
+	# 120 ticks, para que haya dos checks válidos (60 y 120, el último tick).
+	var frames: Array[InputState] = []
+	for i in 119:
+		frames.append(InputState.make(false, true))
+	frames.append(InputState.make())
 	var good := _sample(frames).to_text()
+	var control := ReplayFile.new()
+	if not control.from_text(good) or control.checks.size() != 2:
+		return "el archivo bueno no carga: %s" % control.error_message
+	var limits := good.replace("60 111\n", "60 0\n").replace("hash 987654321\n", "hash 1000000006\n")
+	if not control.from_text(limits):
+		return "los hashes 0 y HASH_MODULUS - 1 son válidos: %s" % control.error_message
 	var bad := {
 		"versión desconocida": good.replace("SXR 1\n", "SXR 2\n"),
 		"otra firma": good.replace("SXR 1\n", "XXX 1\n"),
@@ -174,7 +184,23 @@ func test_d_archivos_malos() -> Variant:
 		"tramo de más": good.replace("\n0 1\n", "\n0 2\n"),
 		"tramo enorme": good.replace("\n0 1\n", "\n0 999999999999\n"),
 		"máscara fuera de rango": good.replace("\n0 1\n", "\n64 1\n"),
-		"ticks enorme": good.replace("ticks 3", "ticks 999999999999"),
+		"ticks enorme": good.replace("ticks 120", "ticks 999999999999"),
+		"frame cero": good.replace("frame 9\n", "frame 0\n"),
+		"frame negativo": good.replace("frame 9\n", "frame -1\n"),
+		"ticks negativo": good.replace("ticks 120\n", "ticks -1\n"),
+		"ancho de pantalla negativo": good.replace("screen 320 224\n", "screen -320 224\n"),
+		"alto de pantalla negativo": good.replace("screen 320 224\n", "screen 320 -224\n"),
+		"máscara negativa": good.replace("\n0 1\n", "\n-1 1\n"),
+		"repeticiones negativas": good.replace("\n0 1\n", "\n0 -1\n"),
+		"hash final negativo": good.replace("hash 987654321\n", "hash -1\n"),
+		"hash final = módulo": good.replace("hash 987654321\n", "hash 1000000007\n"),
+		"check con tick negativo": good.replace("60 111\n", "-60 111\n"),
+		"check con tick cero": good.replace("60 111\n", "0 111\n"),
+		"check pasado el final": good.replace("120 222\n", "121 222\n"),
+		"checks desordenados": good.replace("60 111\n120 222\n", "120 222\n60 111\n"),
+		"check repetido": good.replace("120 222\n", "60 222\n"),
+		"check con hash negativo": good.replace("60 111\n", "60 -1\n"),
+		"check con hash = módulo": good.replace("60 111\n", "60 1000000007\n"),
 		"número inválido": good.replace("rng_seed -12345", "rng_seed abc"),
 		"sin hash": good.replace("hash 987654321\n", ""),
 	}
@@ -184,6 +210,8 @@ func test_d_archivos_malos() -> Variant:
 		bad["cortado en %d líneas" % n] = "\n".join(lines.slice(0, n)) + "\n"
 	for key: String in bad:
 		var f := ReplayFile.new()
+		if bad[key] == good:
+			return "%s: el caso no cambia el archivo" % key
 		if f.from_text(bad[key]) or f.error_message == "":
 			return "%s: se cargó o no dio mensaje" % key
 		if f.frame != 0 or not f.frames.is_empty():
