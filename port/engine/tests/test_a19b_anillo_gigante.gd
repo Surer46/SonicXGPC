@@ -222,16 +222,79 @@ func test_c_sin_identificador_o_muerto_no_hace_nada() -> Variant:
 
 # --- Acto 2 (frame 10) con act2.json ------------------------------------------
 
-## El layout trae 3: el id 4 (7430, -111) queda fuera del mapa y se descarta.
-func test_a_acto_2_dos_anillos_dentro_del_mapa() -> Variant:
+## true si el píxel es sólido en alguna capa, por alturas o por anchos.
+static func _solid(map: LevelCollisionMap, px: int, py: int) -> bool:
+	for layer in [LevelCollisionMap.Layer.A, LevelCollisionMap.Layer.B]:
+		var t := map.get_cell_at(layer, px, py)
+		if t == null:
+			continue
+		var col := px & C.TILE_MASK
+		var row := py & C.TILE_MASK
+		var h := t.height_at(col)
+		var w := t.width_at(row)
+		if (h > 0 and row >= C.TILE_SIZE - h) or (h < 0 and row < -h) \
+				or (w > 0 and col >= C.TILE_SIZE - w) or (w < 0 and col < -w):
+			return true
+	return false
+
+
+## A19c: la caja del anillo movido (52x62 en (7404, 194)) no pisa terreno y hay
+## suelo debajo de su centro.
+func test_a_acto_2_anillo_movido_sin_terreno_y_con_suelo_debajo() -> Variant:
+	var map := LevelCollisionMap.load_json(FF2)
+	if map == null:
+		return "act2.json de colisión no cargó"
+	var inside := 0
+	for py in range(194, 256):
+		for px in range(7404, 7456):
+			if _solid(map, px, py):
+				inside += 1
+	var floor_y := -1
+	for py in range(256, map.height_px):
+		if _solid(map, 7430, py):
+			floor_y = py
+			break
+	var columns := 0
+	for px in range(7404, 7456):
+		for py in range(256, map.height_px):
+			if _solid(map, px, py):
+				columns += 1
+				break
+	print("A19c terreno: píxeles sólidos en la caja %d, suelo en x=7430 y=%d, columnas con suelo %d/52" % [
+		inside, floor_y, columns])
+	if inside != 0 or floor_y < 0:
+		return "sólidos en la caja %d, suelo %d" % [inside, floor_y]
+	return true
+
+
+## A19c: el id 4, en (7430, -111) en el layout, se carga en (7430, 225).
+func test_a_acto_2_tres_anillos_con_el_id_4_movido() -> Variant:
 	var res := ObjectLoader.load_layout(LAYOUT2)
 	if not res.ok:
 		return "act2.json no cargó"
 	var got := res.giant_rings.map(func(r: GiantRing) -> Array: return [r.id, r.x, r.y, r.ring_id])
-	if got != [[10, 3915, 47, 2], [108, 3345, 705, 1]]:
+	if got != [[4, 7430, 225, 0], [10, 3915, 47, 2], [108, 3345, 705, 1]]:
 		return "anillos: %s" % str(got)
-	# El descartado sería el identificador 0 (Active 31, x = 7436).
-	return true if GiantRing.ring_id_for(7430, [7436, 3337, 3898]) == 0 else "id del descartado"
+	if res.giant_rings[0].rect != Rect2i(7404, 194, 52, 62):
+		return "caja: %s" % str(res.giant_rings[0].rect)
+	return true
+
+
+## A19c: Active 31 (7436, 2068) está fuera del mapa (alto 2000). El filtro lo
+## descarta como objeto, pero su X sigue asociando el identificador 0.
+func test_a_acto_2_marcador_fuera_del_mapa_asocia_igual() -> Variant:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT2))
+	var markers: Array = data["objects"].filter(func(e: Dictionary) -> bool:
+		return e["params"] is Dictionary and e["params"].get("trigger_type", "") == "special_ring_id_1")
+	var got := markers.map(func(e: Dictionary) -> Array: return [int(e["x"]), int(e["y"])])
+	if got != [[7436, 2068]] or int(data["height_px"]) != 2000:
+		return "marcador: %s, alto %s" % [str(got), str(data["height_px"])]
+	var res := ObjectLoader.load_layout(LAYOUT2)
+	if res.inert.any(func(o: Dictionary) -> bool: return o["id"] == int(markers[0]["id"])):
+		return "el marcador fuera del mapa quedó en la lista inerte"
+	var ids := res.giant_rings.filter(func(r: GiantRing) -> bool: return r.id == 4) \
+		.map(func(r: GiantRing) -> int: return r.ring_id)
+	return true if ids == [0] else "identificador del id 4: %s" % str(ids)
 
 
 func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
@@ -252,19 +315,44 @@ func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
 	lv.tick()
 	var got := [log, save.is_ring_used(2, 1), save.return_frame, save.return_time,
 		save.return_x, save.return_y, lv.is_captured(p)]
-	# Recargar con la misma partida: ninguno de los dos vuelve.
+	# Recargar con la misma partida: ninguno de los dos usados vuelve.
 	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
 	var released := [p.visible, p.control_locked]
 	lv.tick()
 	var again := _actives(lv)
 	lv.free()
-	if actives != [false, true]:
+	if actives != [true, false, true]:
 		return "activos: %s" % str(actives)
 	if got != [[[2, 1]], true, 10, 501, 3345, 705, true]:
 		return "toque: %s" % str(got)
-	if released != [true, false] or again != [false, false]:
+	if released != [true, false] or again != [true, false, false]:
 		return "recarga: %s %s" % [str(released), str(again)]
 	return true
+
+
+## A19c: tocar el anillo movido con 6 esmeraldas marca el identificador 0 del
+## acto 2 y ningún otro.
+func test_c_acto_2_toque_del_anillo_movido_marca_el_identificador_0() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 6
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	lv.save_state = save
+	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
+	var p := lv.add_player(H.hold(false, false, 4000), 200, 200)
+	var log := _log_stage(lv)
+	_ticks(lv, 61)
+	p.set_pixel_position(7430, 225)
+	lv.tick()
+	var used := []
+	for act in [1, 2]:
+		for ring_id in 3:
+			if save.is_ring_used(act, ring_id):
+				used.append([act, ring_id])
+	var got := [log, used, save.return_frame, save.return_x, save.return_y, lv.is_captured(p), _actives(lv)]
+	lv.free()
+	var want := [[[2, 0]], [[2, 0]], 10, 7430, 225, true, [false, true, true]]
+	return true if got == want else "toque: %s" % str(got)
 
 
 # --- d) Toque con 7 esmeraldas ------------------------------------------------

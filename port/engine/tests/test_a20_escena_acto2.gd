@@ -208,7 +208,9 @@ func test_objetos_del_motor_contra_el_layout() -> Variant:
 			all_giant += 1
 		if _param(e, "enemy_type") == "fang_drill":
 			all_fang += 1
-	var giant := _inside(data, func(e: Dictionary) -> bool: return _param(e, "trigger_type") == "giant_ring")
+	# A19c: cargan los 3; el que está fuera del mapa en el layout se mueve dentro.
+	var giant: Array = data["objects"].filter(func(e: Dictionary) -> bool:
+		return _param(e, "trigger_type") == "giant_ring")
 	var rings := _inside(data, func(e: Dictionary) -> bool: return e["kind"] == "ring")
 	var lamps := _inside(data, func(e: Dictionary) -> bool: return e["kind"] == "checkpoint")
 	var boss_platforms := _inside(data, func(e: Dictionary) -> bool: return _param(e, "behavior") == "boss_platform")
@@ -235,7 +237,7 @@ func test_objetos_del_motor_contra_el_layout() -> Variant:
 		want_ids.append(int(e["id"]))
 	want_ids.sort()
 	var want := [giant.size(), rings.size(), lamps.size(), boss_platforms.size(), true, true]
-	if all_giant != 3 or giant.size() != 2 or all_fang != 0 or rings.is_empty() or capsule_parts.is_empty() \
+	if all_giant != 3 or giant.size() != 3 or all_fang != 0 or rings.is_empty() or capsule_parts.is_empty() \
 			or locks.is_empty() or mins.is_empty():
 		return "layout inesperado: anillos gigantes %d/%d, fang %d, anillos %d, cápsula %d" % [
 			giant.size(), all_giant, all_fang, rings.size(), capsule_parts.size()]

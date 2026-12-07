@@ -1425,3 +1425,8 @@ const GIANT_RING_SPARKLE_EFFECT := "sparklegold"
 ## Invulnerabilidad del jugador oculto mientras espera la Special Stage (no se
 ## descuenta porque el nivel no lo avanza).
 const GIANT_RING_CAPTURE_INVULNERABLE := 600
+## Corrección del port (regla 11b; docs/DECISIONES.md, A19b, Zuy 2026-12-07):
+## frame_index -> {id del layout: posición del hotspot}. En el frame 10 el
+## Active 28 id 4 está en (7430, -111), sobre el borde superior del mapa; se
+## carga en (7430, 225). El layout sigue reflejando el .mfa.
+const GIANT_RING_POSITION_FIXES := {10: {4: Vector2i(7430, 225)}}
