@@ -611,3 +611,31 @@ Escena jugable de Final Fall Acto 2 (`port/levels/final_fall_2.tscn`) y F10 `#18
 | Altura del inicio del Acto 2 | La Y del original (838) está en la convención de sensores de Fusion (`#244`: sensor inferior a +12). En el port (radio vertical 19) deja al jugador unos 18 px dentro del suelo: no cae ni sale, y al andar la pared lo expulsa a la derecha a 32 px por tick. | `FINAL_FALL_2_START = (587, 821)`, la altura de reposo sobre ese suelo. La X no cambia. El `player_start` del layout se deja como el original. | - [ ] Orquestador |
 | Mirada al reaparecer sin Lamp Post | El original reinicia el frame y `#2284` vuelve a girar al jugador a la izquierda. El port no reinicia el frame y la reaparición conserva la mirada anterior. | Sin cambio (no se toca `port/engine/player/`). | - [ ] Orquestador |
 | F10 `#1899` (G209) y `#1878` | El único evento que activa o desactiva el grupo 209 es `#1878` (lo activa al empezar la pelea del jefe, junto con la música `boss`). Se infiere que el grupo empieza inactivo: el volcado no da las opciones del grupo. | `LevelParallax.ff2_group_209_active`, en `false`. El jefe del Acto 2 no está portado, así que en el juego `ff2. 6` no se mueve todavía: el bloque del jefe debe ponerlo en `true` con las condiciones de `#1878`. | - [ ] Orquestador |
+
+## A21
+
+Objetos del nivel dibujados con sus sprites (`port/engine/render/level_objects_view.gd`).
+
+### Regla de visibilidad
+
+El layout y `animations.json` no traen la bandera «visible al inicio» del `.mfa`. La regla sale del `kind` del layout y de los eventos.
+
+| Qué no se dibuja | Fuente |
+|---|---|
+| `kind` `trigger` (disparadores y sensores). Excepción: los anillos gigantes (`giant_ring`), que se dibujan desde `level.giant_rings`. | `kind`; F9 `#2348` / F10 `#2304` ocultan `Active 31`–`33`; F10 `#2206` oculta `LBlock` y `RBlock`. |
+| `kind` `layer_switcher` | `kind` (cambiadores de capa). |
+| `kind` `start_marker` | `kind` (marcadores de inicio). |
+| `kind` `water` (`General_Water`, `General_Water_Horizon`) | F9 `#1794` / F10 `#1709` los hacen reaparecer; el dibujo del agua queda pendiente. |
+| Inertes `enemy` y `hazard` (Eggman, cañones, torretas, Mecha Sonic, fuego, meteoritos, bombas, plantillas) | Jefes y cinemáticas sin portar. F9 `#1965` / F10 `#1879` ocultan a Eggman al cargar. |
+| Plataformas `speed_ramp`, `speed_ramp_long`, `speed_ramp_mirror`, `corkscrew_collision`, `rotate_hang` | Sensores: imágenes de máscara lisa; F9 `#1909` / F10 `#1824` ocultan `Rotate Hang Position`. |
+| `eggman chase big` | F10 `#2137` lo hace reaparecer. |
+| Plataformas del jefe antes de que empiece el jefe | F9 `#5` las hace reaparecer al activarse el grupo 214. |
+| Cualquier objeto no `active` o no `loaded`; objetos fuera del mapa (los descarta el cargador) | Estado del motor. |
+
+Los objetos de valores no están en `objects` del layout (van en `skipped`).
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Orden entre decorado y objetos de la misma capa | Los objetos van sobre el decorado de su capa (en Fusion se intercalan por instancia). | - [ ] Orquestador |
+| Piezas de la cápsula del Acto 1 | No se dibujan: contenido muerto (A14). | - [ ] Orquestador |
+| Jefes sin portar y agua | No se dibujan. Pendiente de sus bloques. | - [ ] Orquestador |
