@@ -567,8 +567,8 @@ Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1
 | F9 `#1942` / F10 `#1857` | Código muerto: exige 7 esmeraldas y la bandera 1 del anillo, pero esa bandera solo se pone tras la bandera 0 (`#1938`), que exige menos de 7. | No se porta. El +50 se da una sola vez (`#1937`). | - [x] Orquestador |
 | F10 `#97` frente a F9 `#163` | Solo el acto 2 limita los destellos (menos de 20 `sparklegold`). | El límite de 20 vale en los dos actos. Con un destello cada 2 ticks y 35 ticks de vida no se alcanza con un solo anillo. | - [x] Orquestador |
 | F10 `#1859` frente a F9 `#1944` | El acto 1 oculta `PlayerSkin_Tails'Tails` (acción 26) y el acto 2 lo destruye (acción 24). | Sin efecto en el port: se oculta el jugador entero. | - [x] Orquestador |
-| F10, `Active 28` id 4 en (7430, −111) | Queda por encima del borde superior del mapa. Su identificador es 0 (`Active 31`, x = 7436, y = 2068). | Se descarta como el resto de objetos fuera del mapa: el acto 2 carga 2 anillos. | - [ ] Zuy: ¿moverlo dentro del mapa? ¿Dónde? |
-| F9 `#1937`/`#1938` | Solo ocultan 4 sprites de escudo (no `Shield_Normal`) y no cambian el estado del escudo, así que otros eventos pueden volver a mostrarlo. | Se quita el escudo (cualquiera de los cuatro del port, incluido el normal). | - [ ] Zuy |
+| F10, `Active 28` id 4 en (7430, −111) | Queda por encima del borde superior del mapa. Su identificador es 0 (`Active 31`, x = 7436, y = 2068). | Corrección del port (A19c): se mueve a (7430, 225) (`GIANT_RING_POSITION_FIXES`) y el acto 2 carga 3 anillos, este con identificador 0. Ahí la caja no pisa terreno y el suelo queda debajo (y = 274 en x = 7430). `act2.json` no cambia. | - [x] Zuy, 2026-12-07 |
+| F9 `#1937`/`#1938` | Solo ocultan 4 sprites de escudo (no `Shield_Normal`) y no cambian el estado del escudo, así que otros eventos pueden volver a mostrarlo. | Se quita el escudo (cualquiera de los cuatro del port, incluido el normal). | - [x] Zuy, 2026-12-07: sí |
 
 ### Hipótesis sin confirmar
 
@@ -588,7 +588,7 @@ Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1
 | Dónde | Regla | Decide |
 |---|---|---|
 | `#1933`–`#1936` | El anillo usado se quita en el primer tick, no a los 500 ms, para que no se vea y desaparezca. | - [x] Orquestador |
-| Varios jugadores (`#1937`, `#1938`) | El primer jugador que toca, en el orden de `level.players`, decide. Con menos de 7 esmeraldas solo ese jugador queda oculto y sin control; mientras haya una petición pendiente, los demás anillos no responden. Los otros jugadores siguen jugando. | - [ ] Zuy |
+| Varios jugadores (`#1937`, `#1938`) | El primer jugador que toca, en el orden de `level.players`, decide. Con menos de 7 esmeraldas solo ese jugador queda oculto y sin control; mientras haya una petición pendiente, los demás anillos no responden. Los otros jugadores siguen jugando. | - [x] Zuy, 2026-12-07: sí |
 | Varios jugadores (`#163`, `#1932`) | La distancia en X vale con cualquier jugador vivo. | - [ ] Orquestador |
 | Jugador capturado | No recibe daño de los objetos (invulnerabilidad mientras dura) y su reloj de acto no avanza. | - [x] Orquestador |
 | Anillo sin identificador | Con menos de 7 esmeraldas no responde (en el original guardaría la vuelta sin llegar a entrar). No ocurre en Final Fall. | - [x] Orquestador |
@@ -598,7 +598,7 @@ Anillo gigante (`Active 28`) de Final Fall: frame 9 G9 `#160`–`#164`, G211 `#1
 
 | Tema | Pregunta y opción que quedó | Decide |
 |---|---|---|
-| Anillo de +50 y muerte | Con 7 esmeraldas el original reinicia el frame al morir y el anillo vuelve, así que los +50 se pueden repetir. En el port el anillo sigue quitado hasta recargar el nivel. | - [ ] Zuy |
+| Anillo de +50 y muerte | Con 7 esmeraldas el original reinicia el frame al morir y el anillo vuelve, así que los +50 se pueden repetir. En el port el anillo sigue quitado hasta recargar el nivel. | - [x] Zuy, 2026-12-07: sí, el +50 no se repite tras morir |
 | Transición a la Special Stage | `#1944`–`#1947` (destello `Ring Flash` y sonido `EnterSS` a los 30 ticks, cambio de frame a los 90 y colocación al volver) quedan para el bloque de la Special Stage. | - [ ] Orquestador |
 
 ## A20
