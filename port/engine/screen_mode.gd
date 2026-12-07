@@ -1,8 +1,9 @@
 class_name ScreenMode
 extends RefCounted
 ## Modo de pantalla (A24, decisión #3): ÚNICO lugar del motor con los tamaños
-## de la vista. 16:9 (427 x 224, el del original) es el principal; 4:3
-## (320 x 224) es la variante con Ini 'stats','aspect' == 1.
+## de la vista. 16:9 (427 x 240, decisión #3; A24b) es el principal; 4:3
+## (320 x 224) es la variante con Ini 'stats','aspect' == 1. El original en 16:9
+## mide 427 x 224 (docs/INVENTARIO.md): el port ve 16 px más de alto.
 ##
 ## El modo se elige, por este orden: argumento "--aspect 16:9|4:3", archivo de
 ## configuración del usuario (config_path, en user://) y, si no hay, 16:9.
@@ -16,7 +17,7 @@ extends RefCounted
 enum Aspect { ASPECT_16_9, ASPECT_4_3 }
 
 const SIZES := {
-	Aspect.ASPECT_16_9: Vector2i(427, 224),
+	Aspect.ASPECT_16_9: Vector2i(427, 240),
 	Aspect.ASPECT_4_3: Vector2i(320, 224),
 }
 const NAMES := {"16:9": Aspect.ASPECT_16_9, "4:3": Aspect.ASPECT_4_3}

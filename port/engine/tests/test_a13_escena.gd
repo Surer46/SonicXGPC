@@ -386,7 +386,7 @@ func test_project_main_scene_y_resolucion() -> Variant:
 	var r := [cfg.get_value("application", "run/main_scene", ""),
 		cfg.get_value("display", "window/size/viewport_width", 0),
 		cfg.get_value("display", "window/size/viewport_height", 0)]
-	# A24 (decisión #3): la referencia pasa a 16:9, 427 x 224.
-	if r != ["res://levels/final_fall_1.tscn", 427, 224]:
+	# A24 (decisión #3): la referencia pasa a 16:9; A24b: 427 x 240.
+	if r != ["res://levels/final_fall_1.tscn", 427, 240]:
 		return "project.godot: %s" % str(r)
 	return true

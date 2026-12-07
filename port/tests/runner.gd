@@ -11,12 +11,21 @@ extends SceneTree
 ## No hace falta heredar de ninguna clase base.
 ##
 ## Código de salida: 0 si todo pasa; 1 si hay fallos o no se encontró ninguna prueba.
+##
+## Antes de la primera prueba, ScreenMode.config_path pasa a SUITE_CONFIG (A24b):
+## ninguna lee la configuración del equipo (user://settings.cfg). Una prueba que
+## necesite escribir configuración usa su propio archivo y restaura la ruta.
+
+const SUITE_CONFIG := "user://test_suite_settings.cfg"
 
 var _total := 0
 var _failures := 0
 
 
 func _initialize() -> void:
+	# El archivo no debe existir: sin él, el modo es el por defecto.
+	DirAccess.remove_absolute(SUITE_CONFIG)
+	ScreenMode.config_path = SUITE_CONFIG
 	var files: Array[String] = []
 	_collect("res://", files)
 	files.sort()

@@ -1,7 +1,9 @@
 extends RefCounted
-## A24: pantalla 427 x 224 (16:9) por defecto y modo 4:3 (320 x 224).
+## A24 / A24b: pantalla 427 x 240 (16:9) por defecto y modo 4:3 (320 x 224).
 ## Los tamaños esperados van escritos aquí, no leídos de ScreenMode.
-## Las pruebas usan su propio archivo de configuración, nunca el del usuario.
+## Ninguna prueba lee la configuración del usuario: port/tests/runner.gd redirige
+## ScreenMode.config_path para toda la suite. Las de aquí que escriben
+## configuración usan además su propio archivo.
 
 const SESSION := preload("res://engine/replay/replay_session.tscn")
 const SCENE := preload("res://levels/final_fall_1.tscn")
@@ -12,10 +14,15 @@ const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
 const LAYOUT_2 := "res://assets/final_fall/layout/act2.json"
 const CONFIG := "user://test_a24_settings.cfg"
 const REPLAY := "user://test_a24.sxr"
-const WIDE := Vector2i(427, 224)
+const WIDE := Vector2i(427, 240)
 const NARROW := Vector2i(320, 224)
-## Ancho de Final Fall acto 1 en píxeles.
+## Grabado con el código de A24 (vista de 427 x 224) y la entrada de
+## ff1-ejemplo.sxr, antes de pasar la vista a 240 (A24b).
+const OLD_WIDE_REPLAY := "res://engine/tests/a24b-427x224.sxr"
+const OLD_WIDE := Vector2i(427, 224)
+## Ancho y alto de Final Fall acto 1 en píxeles.
 const MAP_WIDTH := 12000
+const MAP_HEIGHT := 4000
 
 
 ## Aparta la configuración del usuario; devuelve la ruta que hay que restaurar.
@@ -50,7 +57,18 @@ static func _session_screen(args: Array) -> Array:
 	return got
 
 
-# a) Sin configuración, 16:9 y 427 x 224; con --aspect 4:3, 320 x 224.
+# A24b: el runner ya apartó la configuración del equipo y no hay archivo, así
+# que sin argumentos el modo es 16:9 en cualquier PC.
+func test_a_suite_aislada_del_usuario() -> Variant:
+	var path := ScreenMode.config_path
+	if path == "user://settings.cfg" or FileAccess.file_exists(path):
+		return "la suite lee %s (existe: %s)" % [path, str(FileAccess.file_exists(path))]
+	if ScreenMode.current() != ScreenMode.Aspect.ASPECT_16_9:
+		return "modo %s" % str(ScreenMode.current())
+	return true
+
+
+# a) Sin configuración, 16:9 y 427 x 240; con --aspect 4:3, 320 x 224.
 func test_a_modo_por_defecto_y_argumento() -> Variant:
 	var previous := _isolate()
 	var modes := [ScreenMode.current(), ScreenMode.current(_args(["--aspect", "4:3"])),
@@ -91,7 +109,7 @@ func test_a_proyecto_y_ventana() -> Variant:
 	var got := []
 	for key: String in ["viewport_width", "viewport_height", "window_width_override", "window_height_override"]:
 		got.append(cfg.get_value("display", "window/size/" + key, 0))
-	if got != [427, 224, 1281, 672]:
+	if got != [427, 240, 1281, 720]:
 		return "project.godot: %s" % str(got)
 	var window := Window.new()
 	ScreenMode.apply(window, NARROW)
@@ -133,6 +151,40 @@ func test_b_camara_dentro_del_mapa() -> Variant:
 		return "16:9: %s" % str(wide)
 	if narrow != [[0, 0], [11680, 11680], 11680, MAP_WIDTH]:
 		return "4:3: %s" % str(narrow)
+	return true
+
+
+## [cam_y inicial, max_y, borde inferior del jugador, y del jugador - cam_y tras
+## un reposo en el suelo].
+static func _camera_vertical(screen: Vector2i) -> Array:
+	var sc := _act(screen)
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	p.set_pixel_position(p.pixel_x(), 2000)
+	lv.camera.reset_to_target()
+	var out := [lv.camera.cam_y, lv.camera.max_y, p.level_bottom]
+	# Suelo y quieto: ScrollVerti lleva al jugador al bias (h / 2 - 16).
+	p.grounded = true
+	lv.camera.cam_y -= 40
+	for i in 30:
+		lv.camera.tick()
+	out.append(p.pixel_y() - lv.camera.cam_y)
+	sc.free()
+	return out
+
+
+# b) A24b: centrado, límite y arrastre verticales salen del alto de la vista:
+# bias 104 y max_y 3760 con 240; 96 y 3776 con 224. El borde inferior del
+# jugador es el alto del mapa en los dos.
+func test_b_camara_vertical() -> Variant:
+	var previous := _isolate()
+	var wide := _camera_vertical(Vector2i.ZERO)
+	var narrow := _camera_vertical(NARROW)
+	_restore(previous)
+	if wide != [1896, MAP_HEIGHT - 240, MAP_HEIGHT, 104]:
+		return "240: %s" % str(wide)
+	if narrow != [1904, MAP_HEIGHT - 224, MAP_HEIGHT, 96]:
+		return "224: %s" % str(narrow)
 	return true
 
 
@@ -281,6 +333,17 @@ func test_e_replay_de_ejemplo() -> Variant:
 	var want := ["REPLAY OK", NARROW, NARROW]
 	if got != [want, want]:
 		return "ejemplo: %s" % str(got)
+	return true
+
+
+# e) A24b: un replay de 427 x 224 grabado antes del cambio de alto se reproduce
+# con su pantalla, no con la del proyecto.
+func test_e_replay_anterior_en_427_x_224() -> Variant:
+	var previous := _isolate()
+	var got := _play(OLD_WIDE_REPLAY)
+	_restore(previous)
+	if got != ["REPLAY OK", OLD_WIDE, OLD_WIDE]:
+		return "reproducción: %s" % str(got)
 	return true
 
 
