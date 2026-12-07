@@ -680,3 +680,13 @@ Eventos del frame 9; entre paréntesis o tras «/», los del frame 10. Todo lo d
 | ESTIMADO: posición de proyectiles, lengua, anillos perdidos y destello | Imagen centrada en el centro de la caja de contacto del motor (en el destello, el del anillo). | - [ ] Orquestador |
 | ESTIMADO: capa de lo creado en juego | z 0 (la del jugador), dibujado encima de él. El destello usa la capa de su anillo. | - [ ] Orquestador |
 | Pendiente | Icono que sube del monitor, destellos del letrero y del anillo gigante, desaparición del anillo gigante (anim 4), restos de Fang y de las Knux Rocks, explosiones, puntos, agua, giro de `Rotate Block`, jefes sin portar. | - [ ] Orquestador |
+
+## Revisión visual del replay de ejemplo (2026-12-07)
+
+Primera revisión con ventana, sobre `tests/replays/ff1-ejemplo.sxr` (A22). Cuadros grabados con `--write-movie`.
+
+| Punto | Qué se ve | Estado / corrección | Decide |
+|---|---|---|---|
+| Sonic flota ~7 px | La física apoya bien: centro en y = suelo − 19 (radio de Sonic 2). Pero en los sprites de `PlayerSkin_Sonic` (60×60) el hotspot está solo 13 px sobre los pies. Fusion pone el sprite en la X/Y del jugador (`#355`), así que el desfase viene de usar el radio de S2 con los sprites de XG. | Desplazar solo el dibujo (animador) para que los pies toquen el suelo, por pose (bola, radio 14). Bloque A23. | - [x] Orquestador |
+| Columna dorada del Acto 1 (x ≈ 1196, y ≈ 2032), tras la ladera de la flor roja | El port la trata como pared y Sonic queda empujándola. En la colisión extraída no se ve pared ahí. | Pendiente: Zuy compara con el original (¿se detiene o pasa por delante?). | - [ ] Zuy |
+| Zona negra a la izquierda (cuadro 500 del replay) | Gran área negra en pantalla. | Pendiente: comparar con el original (¿falta decorado en el port?). | - [ ] Zuy |
