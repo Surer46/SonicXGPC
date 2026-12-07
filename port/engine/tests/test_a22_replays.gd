@@ -6,20 +6,36 @@ const MODOS := preload("res://engine/tests/test_a3_modos.gd")
 const SCREEN := Vector2i(320, 224)
 
 
-## Recorrido corto del Acto 1: espera, corre, salta, vuelve y carga spindash.
-static func _short_input() -> ReplayInput:
+## El recorrido del replay de ejemplo (20 s del Acto 1): cae hasta el suelo,
+## corre, salta a por los primeros anillos, frena, vuelve y carga un spindash.
+static func _example_input() -> ReplayInput:
 	var r := ReplayInput.new()
-	r.add(InputState.make(), 90)
-	r.add(InputState.make(false, true), 90)
+	var run := InputState.make(false, true)
+	var back := InputState.make(true)
+	var duck := InputState.make(false, false, false, true)
+	var rev := InputState.make(false, false, false, true, true, true)
+	r.add(InputState.make(), 240)
+	r.add(run, 55)
 	r.add(InputState.make(false, true, false, false, true, true), 1)
-	r.add(InputState.make(false, true, false, false, false, true), 20)
-	r.add(InputState.make(false, true), 60)
-	r.add(InputState.make(true), 60)
+	r.add(InputState.make(false, true, false, false, false, true), 4)
+	r.add(run, 36)
+	r.add(back, 100)
+	r.add(InputState.make(), 120)
+	# Mirar a la derecha y cargar el spindash.
+	r.add(run, 3)
 	r.add(InputState.make(), 60)
-	r.add(InputState.make(false, false, false, true), 5)
-	r.add(InputState.make(false, false, false, true, true, true), 1)
-	r.add(InputState.make(false, false, false, true), 10)
-	r.add(InputState.make(), 90)
+	r.add(duck, 10)
+	for i in 3:
+		r.add(rev, 1)
+		r.add(duck, 8)
+	r.add(InputState.make(), 40)
+	r.add(back, 90)
+	r.add(InputState.make(), 60)
+	# Salto y carrera por la segunda fila de anillos.
+	r.add(InputState.make(false, true, false, false, true, true), 1)
+	r.add(InputState.make(false, true, false, false, false, true), 25)
+	r.add(run, 44)
+	r.add(InputState.make(), 284)
 	return r
 
 
@@ -38,13 +54,13 @@ static func _run_act(source: InputSource, ticks: int) -> Array:
 
 # a) El grabador no altera la partida y guarda exactamente lo que entregó.
 func test_a_grabar_no_altera_la_partida() -> Variant:
-	var ticks := _short_input().frames.size()
-	var plain := _run_act(_short_input(), ticks)
-	var rec := RecordingInput.new(_short_input())
+	var ticks := _example_input().frames.size()
+	var plain := _run_act(_example_input(), ticks)
+	var rec := RecordingInput.new(_example_input())
 	var recorded := _run_act(rec, ticks)
 	if plain != recorded:
 		return "sin grabador %s, con grabador %s" % [str(plain), str(recorded)]
-	var want := _short_input().frames
+	var want := _example_input().frames
 	if rec.frames.size() != ticks:
 		return "grabó %d estados en %d ticks" % [rec.frames.size(), ticks]
 	for i in ticks:
@@ -230,8 +246,8 @@ static func _play(path: String, decor := false) -> Array:
 # posición final.
 func test_b_grabar_y_reproducir() -> Variant:
 	var path := _tmp("b.sxr")
-	var ticks := _short_input().frames.size()
-	var recorded := _record(path, _short_input(), ticks)
+	var ticks := _example_input().frames.size()
+	var recorded := _record(path, _example_input(), ticks)
 	var f := ReplayFile.new()
 	if not f.load(path):
 		return f.error_message
@@ -240,7 +256,7 @@ func test_b_grabar_y_reproducir() -> Variant:
 		recorded[0], recorded[1], ticks / ReplayFile.CHECK_EVERY]
 	if got != want:
 		return "archivo %s, esperado %s" % [str(got), str(want)]
-	var plain := _run_act(_short_input(), ticks)
+	var plain := _run_act(_example_input(), ticks)
 	if plain != [recorded[0], recorded[1].x, recorded[1].y]:
 		return "la sesión grabando difiere del acto sin sesión: %s / %s" % [str(recorded), str(plain)]
 	var played := _play(path)
@@ -254,8 +270,8 @@ func test_b_grabar_y_reproducir() -> Variant:
 # último) y una versión de Godot distinta solo avisa.
 func test_divergencia_y_version_distinta() -> Variant:
 	var path := _tmp("div.sxr")
-	var ticks := _short_input().frames.size()
-	_record(path, _short_input(), ticks)
+	var ticks := _example_input().frames.size()
+	_record(path, _example_input(), ticks)
 	var f := ReplayFile.new()
 	f.load(path)
 	var good_hash := f.final_hash
@@ -352,6 +368,74 @@ func test_g_guardado_periodico() -> Variant:
 	DirAccess.remove_absolute(path)
 	if seen != [-1, 600, 600, 1200]:
 		return "ticks guardados en 599, 600, 1199 y 1200: %s" % str(seen)
+	return true
+
+
+# --- Replay de ejemplo ---------------------------------------------------------
+
+## tests/replays/ queda fuera del proyecto de Godot (port/).
+static func _example_path() -> String:
+	return ProjectSettings.globalize_path("res://").path_join("../tests/replays/ff1-ejemplo.sxr").simplify_path()
+
+
+# Regenera el ejemplo SOLO si se pide (al cambiar la física o la versión de
+# Godot), desde la raíz del repo:
+#   godot --headless --path port --script res://tests/runner.gd -- --generar-replay-ejemplo
+# En la suite normal no escribe nada.
+func test_0_generar_ejemplo_si_se_pide() -> Variant:
+	if not OS.get_cmdline_user_args().has("--generar-replay-ejemplo"):
+		return true
+	_record(_example_path(), _example_input(), _example_input().frames.size())
+	print("Generado %s" % _example_path())
+	return true
+
+
+# El ejemplo guardado es el recorrido de arriba y en él hay carrera, saltos,
+# spindash y anillos recogidos, sin muerte ni daño.
+func test_el_ejemplo_es_el_recorrido() -> Variant:
+	var f := ReplayFile.new()
+	if not f.load(_example_path()):
+		return f.error_message
+	var want := _example_input().frames
+	if f.frame != 9 or f.frames.size() != want.size():
+		return "frame %d, %d ticks (esperado 9 y %d)" % [f.frame, f.frames.size(), want.size()]
+	for i in want.size():
+		if not f.frames[i].equals(want[i]):
+			return "el archivo difiere del recorrido en el tick %d" % (i + 1)
+	var sc: Node2D = SCENE_1.instantiate()
+	sc.setup(f.screen, false, ReplayInput.new(f.frames))
+	sc.level.rng_seed = f.rng_seed
+	var p: Player = sc.player
+	var jumps := 0
+	var was_jumping := false
+	var spindash := false
+	var top_speed := 0
+	var harmed := false
+	for i in f.frames.size():
+		sc.level.tick()
+		if p.jumping and not was_jumping:
+			jumps += 1
+		was_jumping = p.jumping
+		spindash = spindash or p.spindash
+		if p.grounded:
+			top_speed = maxi(top_speed, absi(p.gsp))
+		harmed = harmed or p.dead or p.hurt
+	var rings := p.rings
+	sc.free()
+	if jumps < 2 or not spindash or rings < 2 or top_speed < 1536 or harmed:
+		return "saltos %d, spindash %s, anillos %d, gsp máx %d, daño %s" % [
+			jumps, str(spindash), rings, top_speed, str(harmed)]
+	return true
+
+
+# f) La sesión en --replay, sin ventana y con su dibujo, llega a "REPLAY OK".
+func test_f_replay_del_ejemplo_ok() -> Variant:
+	var f := ReplayFile.new()
+	if not f.load(_example_path()):
+		return f.error_message
+	var played := _play(_example_path(), true)
+	if played[0] != "REPLAY OK" or played[1] != f.frames.size() or played[2] != f.final_pos:
+		return "ejemplo: %s, esperado OK en %d ticks y %s" % [str(played), f.frames.size(), str(f.final_pos)]
 	return true
 
 
