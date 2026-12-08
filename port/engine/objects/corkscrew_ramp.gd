@@ -29,8 +29,14 @@ var cum := PackedInt32Array()
 ## Ángulo de la superficie en cada punto (unidades Mega Drive).
 var angles := PackedInt32Array()
 ## Pieza encadenada tras el final y antes del principio (null = ninguna).
+## _prev usa WeakRef para no formar ciclos de referencias en RefCounted.
 var next: CorkscrewRamp = null
-var prev: CorkscrewRamp = null
+var _prev: WeakRef = null
+var prev: CorkscrewRamp:
+	get:
+		return _prev.get_ref() as CorkscrewRamp if _prev != null else null
+	set(value):
+		_prev = weakref(value) if value != null else null
 
 
 ## mask: imagen del objeto; top_left: esquina de la imagen en el nivel. Devuelve
