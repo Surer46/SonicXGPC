@@ -281,6 +281,35 @@ func test_monitor_roto() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 2c. #2319-#2321: el icono de 1up es el del personaje que rompe el monitor
+# (Sonic y Tails animación 0; Knuckles la 1). Sin dato de personaje, Sonic.
+func test_icono_1up_segun_el_personaje() -> Variant:
+	# [character_id (null = sin dato), animación esperada].
+	var cases := [[null, 0], [0, 0], [1, 0], [2, 1]]
+	var bad: Array = []
+	if _texture(452, 0) == _texture(452, 1):
+		bad.append("las animaciones 0 y 1 no se distinguen")
+	for c: Array in cases:
+		var sc := _scene()
+		var level: Level = sc.level
+		var p: Player = sc.player
+		var v := _view(level)
+		if c[0] != null:
+			p.set_meta("character_id", c[0])
+		var m: Monitor = level.monitors[0]
+		m.content = "1up"
+		m.break_pending = true
+		m.breaker = p
+		m.step(level)
+		v.tick()
+		var icons: Array = v.effects.of_handle(452)
+		if icons.size() != 1 or icons[0].sprite.texture != _texture(452, c[1]):
+			bad.append("personaje %s: iconos %d" % [str(c[0]), icons.size()])
+		v.free()
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
 # 3. #1943: al quitarse el anillo gigante sale su animación 4 (4 imágenes a
 # velocidad 30: se borra en el tick 15) en su sitio.
 func test_anillo_gigante_desaparece() -> Variant:

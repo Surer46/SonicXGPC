@@ -880,6 +880,13 @@ Efectos de objetos (`port/engine/render/level_effects.gd`). Solo dibujo. Cierra 
 | ESTIMADO: dirección de `Active 77` (resto de Fang) | La izquierda (16) si va hacia la izquierda. | - [ ] Orquestador |
 | ESTIMADO: rueda | Posiciones truncadas a entero; el ángulo sale de `level.tick_count`; con `background` 2 el bloque usa la animación 1. | - [ ] Orquestador |
 
+### Icono de 1up por personaje
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Animación de `MonitorIcon_1up` (F9 `#2316`-`#2321`) | Fuera de la forma súper (`Player_Others A == 0`): Sonic 0 (`#2319`), Tails 0 (`#2320`), Knuckles 1 (`#2321`). Las animaciones 5, 5 y 6 (`#2316`-`#2318`) son las de la forma súper (`A == 1`, `#913`), sin portar. La auditoría A28 y el bloque A28b indicaban «0 Sonic, 5 Tails, 6 Knuckles»; se siguieron los eventos. | - [ ] Orquestador |
+| El jugador no declara su personaje | Se lee `character_id` (propiedad o metadata, como `KnuxRock.is_knuckles`) del jugador que rompió el monitor; sin dato, Sonic. Hoy siempre es Sonic. | - [ ] Orquestador |
+
 ### Fuera del alcance
 
 | Caso | Qué falta | Estado |

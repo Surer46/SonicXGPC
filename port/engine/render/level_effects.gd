@@ -17,7 +17,8 @@ extends Node2D
 ## Los valores de dibujo están aquí (no son física: no van en
 ## physics_constants.gd). Citas del frame 9; las del 10, en DECISIONES.md (A28).
 
-## Solo para leer la vida de los destellos del letrero.
+## Solo para leer la vida de los destellos del letrero y los números de
+## personaje.
 const PhysicsC = preload("res://engine/physics_constants.gd")
 
 ## Termina al acabar su animación.
@@ -45,6 +46,10 @@ const ICON_RISE_TICKS := 31
 const ICON_LIFE := 64
 const ICON_LIFE_SPRING := 40
 const ICON_SPRING_CONTENTS := ["spring_yellow", "spring_red"]
+## Animación de MonitorIcon_1up por personaje (Player_MovementValues A: Sonic,
+## Tails, Knuckles) con Player_Others A == 0: #2319, #2320 y #2321. Las 5, 5 y 6
+## de #2316-#2318 son las de la forma súper (A == 1, #913), sin portar.
+const ICON_1UP_ANIMS := [0, 0, 1]
 
 # --- Badnik destruido --------------------------------------------------------
 ## 'Effects_Explosion01': Create en #1658 / #1660 / #1661 / #1663 (Mantis),
@@ -247,7 +252,19 @@ func _spawn_monitor(m: Monitor) -> void:
 	_spawn(KIND_ONCE, HANDLE_MONITOR_EXPLOSION, ANIM_EXPLOSION, at + MONITOR_EXPLOSION_AT)
 	if ICON_HANDLES.has(m.content):
 		var life := ICON_LIFE_SPRING if m.content in ICON_SPRING_CONTENTS else ICON_LIFE
-		_spawn(KIND_ICON, ICON_HANDLES[m.content], 0, at, life)
+		var anim: int = ICON_1UP_ANIMS[_character_of(m.breaker)] if m.content == "1up" else 0
+		_spawn(KIND_ICON, ICON_HANDLES[m.content], anim, at, life)
+
+
+## Personaje de p, como KnuxRock.is_knuckles: Player aún no declara
+## character_id; se lee la propiedad si existiera y si no la metadata. Sin dato,
+## Sonic.
+static func _character_of(p: Player) -> int:
+	if p == null:
+		return PhysicsC.CHARACTER_SONIC
+	var id: Variant = p.get("character_id") if "character_id" in p \
+		else p.get_meta("character_id", PhysicsC.CHARACTER_SONIC)
+	return clampi(int(id), 0, ICON_1UP_ANIMS.size() - 1)
 
 
 ## Anillos gigantes que dejan de estar puestos: animación de desaparición.
