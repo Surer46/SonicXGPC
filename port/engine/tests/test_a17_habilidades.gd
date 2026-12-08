@@ -242,9 +242,13 @@ static func _held(n: int) -> ReplayInput:
 	return ReplayInput.new().add(_is(false, false, false, false, false, true), n)
 
 
+static func _press() -> ReplayInput:
+	return ReplayInput.new().add(_is(false, false, false, false, true, true), 1)
+
+
 # Se pega: B = G = 0, contador 30, sin gravedad, sonido "walljump".
 func test_pared_se_pega() -> Variant:
-	var p := _wall_player(_held(1))
+	var p := _wall_player(_press())
 	var log := _watch(p)
 	p.step()
 	var got := [p.wall_stuck, p.walljump_counter, p.xsp, p.ysp, p.y_sub, log.count_sound("walljump")]
@@ -257,7 +261,7 @@ func test_pared_se_pega() -> Variant:
 func test_pared_mira_a_la_pared_desde_el_primer_tick() -> Variant:
 	var got := []
 	for right_wall in [true, false]:
-		var p := _wall_player(_held(1), right_wall)
+		var p := _wall_player(_press(), right_wall)
 		p.facing_left = right_wall
 		p.step()
 		got.append([p.wall_stuck, p.wall_side, p.facing_left])
@@ -266,10 +270,15 @@ func test_pared_mira_a_la_pared_desde_el_primer_tick() -> Variant:
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
 
 
-# Salto a la izquierda desde una pared a la derecha: con salto sostenido el contador
-# 28 llega en el 3.er tick pegado (tick 4); xsp = -0x300, ysp = -0x500 + gravedad.
+# Salto a la izquierda desde una pared a la derecha: con una pulsación para
+# pegarse y otra pulsación nueva en el tick 4 (contador 28); xsp = -0x300,
+# ysp = -0x500 + gravedad (decisión de Zuy, A32).
 func test_pared_salto_a_la_izquierda() -> Variant:
-	var p := _wall_player(_held(4), true)
+	var r := ReplayInput.new()
+	r.add(_is(false, false, false, false, true, true), 1)
+	r.add(InputState.new(), 2)
+	r.add(_is(false, false, false, false, true, true), 1)
+	var p := _wall_player(r, true)
 	var log := _watch(p)
 	for i in 4:
 		p.step()
@@ -280,7 +289,11 @@ func test_pared_salto_a_la_izquierda() -> Variant:
 
 
 func test_pared_salto_a_la_derecha() -> Variant:
-	var p := _wall_player(_held(4), false)
+	var r := ReplayInput.new()
+	r.add(_is(false, false, false, false, true, true), 1)
+	r.add(InputState.new(), 2)
+	r.add(_is(false, false, false, false, true, true), 1)
+	var p := _wall_player(r, false)
 	for i in 4:
 		p.step()
 	var got := [p.wall_stuck, p.xsp, p.ysp, p.jumping, p.x_sub]
@@ -289,14 +302,13 @@ func test_pared_salto_a_la_derecha() -> Variant:
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
 
 
-# Sin soltar el salto en la ventana no hay salto: el contador 30 y 29 no valen
-# (se salta con 1..28). Con salto solo en el tick 3 (contador 29 en ese tick)
-# no sale; en el tick 4 (contador 28) sí.
+# El contador 30 y 29 no valen (se salta con 1..28). Con pulsación nueva en el
+# tick 3 (contador 29 en ese tick) no sale; en el tick 4 (contador 28) sí.
 func test_pared_ventana_del_contador() -> Variant:
 	var r := ReplayInput.new()
-	r.add(_is(false, false, false, false, false, true), 1)   # pegarse
+	r.add(_is(false, false, false, false, true, true), 1)    # pegarse
 	r.add(InputState.new(), 1)                               # tick 2: contador 30 -> 29
-	r.add(_is(false, false, false, false, false, true), 1)   # tick 3: contador 29, no salta
+	r.add(_is(false, false, false, false, true, true), 1)    # tick 3: contador 29, no salta
 	var p := _wall_player(r)
 	for i in 3:
 		p.step()
@@ -305,9 +317,9 @@ func test_pared_ventana_del_contador() -> Variant:
 	if got != [true, 28]:
 		return "tick 3: %s; esperado [true, 28]" % str(got)
 	var r2 := ReplayInput.new()
-	r2.add(_is(false, false, false, false, false, true), 1)
+	r2.add(_is(false, false, false, false, true, true), 1)
 	r2.add(InputState.new(), 2)
-	r2.add(_is(false, false, false, false, false, true), 1)  # tick 4: contador 28, salta
+	r2.add(_is(false, false, false, false, true, true), 1)   # tick 4: contador 28, salta
 	var q := _wall_player(r2)
 	for i in 4:
 		q.step()
@@ -318,7 +330,7 @@ func test_pared_ventana_del_contador() -> Variant:
 
 # #712: pegado resbala 1 px por tick (10 ticks tras el de pegarse = 10 px).
 func test_pared_resbala_1px_por_tick() -> Variant:
-	var p := _wall_player(_held(1))
+	var p := _wall_player(_press())
 	p.step()
 	p.input_source = ReplayInput.new()
 	for i in 10:
@@ -332,7 +344,7 @@ func test_pared_resbala_1px_por_tick() -> Variant:
 # Si al resbalar llega al suelo, se suelta y aterriza. Desde y = 140 (pies en
 # 154, suelo en 160): 5 px libres, al 6.º entra 1 px; queda de pie en y = 140.
 func test_pared_resbala_hasta_el_suelo() -> Variant:
-	var p := _wall_player(_held(1))
+	var p := _wall_player(_press())
 	p.y_sub = 140 << 8
 	p.step()
 	p.input_source = ReplayInput.new()
@@ -351,8 +363,7 @@ func test_pared_resbala_hasta_el_suelo() -> Variant:
 # Se agota el contador: 29 ticks pegado sin gravedad (el contador pasa 30 -> 1,
 # resbalando 29 px) y al 30.º tick pegado cae con gravedad normal.
 func test_pared_cae_al_agotarse() -> Variant:
-	var r := ReplayInput.new().add(_is(false, false, false, false, false, true), 1)
-	var p := _wall_player(r)
+	var p := _wall_player(_press())
 	for i in 30:
 		p.step()
 	var got := [p.wall_stuck, p.walljump_counter, p.y_sub, p.ysp]
@@ -367,8 +378,7 @@ func test_pared_cae_al_agotarse() -> Variant:
 
 # Se separa de la pared mientras está pegado: cae.
 func test_pared_cae_al_separarse() -> Variant:
-	var r := ReplayInput.new().add(_is(false, false, false, false, false, true), 1)
-	var p := _wall_player(r)
+	var p := _wall_player(_press())
 	p.step()
 	p.x_sub -= 20 << 8
 	p.step()
@@ -377,10 +387,10 @@ func test_pared_cae_al_separarse() -> Variant:
 	return true if got == [false, 0x38] else "%s; esperado [false, 56]" % str(got)
 
 
-## Tras soltarse de la pared: salto sostenido junto a ella sin volver a pegarse;
-## luego aterriza, salta de nuevo y sí se pega.
+## Tras soltarse de la pared: pulsaciones nuevas junto a ella sin volver a
+## pegarse; luego aterriza, salta de nuevo, suelta y pulsa de nuevo: sí se pega.
 static func _no_restick(p: Player) -> Variant:
-	p.input_source = _held(10)
+	p.input_source = ReplayInput.new().add(_is(false, false, false, false, true, true), 10)
 	for i in 10:
 		p.step()
 		if p.wall_stuck:
@@ -394,15 +404,17 @@ static func _no_restick(p: Player) -> Variant:
 		return "no aterrizó"
 	var r := ReplayInput.new()
 	r.add(_is(false, false, false, false, true, true), 1)
-	r.add(_is(false, false, false, false, false, true), 1)
+	r.add(InputState.new(), 1)
+	r.add(_is(false, false, false, false, true, true), 1)
 	p.input_source = r
+	p.step()
 	p.step()
 	p.step()
 	return true if p.wall_stuck else "tras saltar de nuevo no se pegó"
 
 
 func test_pared_no_repega_tras_agotarse() -> Variant:
-	var p := _wall_player(_held(1))
+	var p := _wall_player(_press())
 	p.step()
 	p.input_source = ReplayInput.new()
 	for i in 30:
@@ -416,7 +428,7 @@ func test_pared_no_repega_tras_agotarse() -> Variant:
 
 
 func test_pared_no_repega_tras_separarse() -> Variant:
-	var p := _wall_player(_held(1))
+	var p := _wall_player(_press())
 	p.step()
 	p.input_source = ReplayInput.new()
 	p.x_sub -= 20 << 8
@@ -430,14 +442,21 @@ func test_pared_no_repega_tras_separarse() -> Variant:
 	return res
 
 
-# Sin salto sostenido no se pega aunque haya pared.
-func test_pared_requiere_salto_sostenido() -> Variant:
+# Sin pulsación nueva de salto no se pega (ni sin pulsar ni manteniéndolo).
+func test_pared_requiere_salto_pulsado() -> Variant:
 	var p := _wall_player(ReplayInput.new())
 	for i in 3:
 		p.step()
-	var got := p.wall_stuck
+	var got_none := p.wall_stuck
 	p.free()
-	return true if not got else "se pegó sin salto"
+	if got_none:
+		return "se pegó sin salto"
+	var q := _wall_player(_held(3))
+	for i in 3:
+		q.step()
+	var got_held := q.wall_stuck
+	q.free()
+	return true if not got_held else "se pegó con salto sostenido sin nueva pulsación"
 
 
 # El sensor que toca el borde de cámara no pega (#595/#596). Rectángulo del
@@ -445,7 +464,7 @@ func test_pared_requiere_salto_sostenido() -> Variant:
 func test_pared_borde_de_camara_no_pega() -> Variant:
 	var got := []
 	for right_wall in [true, false]:
-		var p := _wall_player(_held(1), right_wall)
+		var p := _wall_player(_press(), right_wall)
 		var rects: Array = []
 		p.wall_edge_query = func(rect: Rect2i) -> bool:
 			rects.append(rect)
@@ -482,7 +501,7 @@ func test_pared_en_pendiente_45_se_pega() -> Variant:
 	var m := H.flat_floor_map()
 	var slope := m.add_tile(H.make_tile(range(1, 17), 0xE0))
 	m.fill_rect(20, 0, 2, 10, slope)
-	var p := H.make_air_player(m, _held(1), 312 << 8, 108 << 8, 0, 0)
+	var p := H.make_air_player(m, _press(), 312 << 8, 108 << 8, 0, 0)
 	p.step()
 	var got := [p.wall_stuck, p.walljump_counter]
 	p.free()
