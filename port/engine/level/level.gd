@@ -113,6 +113,9 @@ var save_state: SaveState = SaveState.new()
 var _captured := {}
 ## Plataformas del layout (A11: PlatformFall, MovingBlock, CrumblingBlock).
 var platforms: Array = []
+## Ruedas de Rotate Block (RotateWheel, A30), una por 'Rotate Hang Position'.
+## El ancla sigue además en inert_objects, como en el layout.
+var wheels: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
 var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
@@ -130,8 +133,13 @@ var discarded_by_kind := {}
 var has_layout := false
 ## Ruta del layout pedido ("" = sin layout).
 var layout_path := ""
-## Ticks avanzados.
-var tick_count := 0
+## Ticks avanzados. Las ruedas (A30) quedan en el ángulo del último tick hecho,
+## también si el reloj se cambia a mano.
+var tick_count := 0:
+	set(v):
+		tick_count = v
+		for w: RotateWheel in wheels:
+			w.step(maxi(v - 1, 0))
 ## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
 var rng_seed := C.LEVEL_DEFAULT_RNG_SEED:
 	set(v):
@@ -240,6 +248,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	triggers.setup(p_triggers, frame_index)
 	release_captured_players()
 	giant_rings = p_giant_rings
+	_clear_wheels()
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -306,6 +315,7 @@ func remove_player(p: Player) -> void:
 	if fang != null:
 		fang.on_player_removed(p)
 	players.erase(p)
+	p.release_hang()
 	p.driven_by_level = false
 	p.wall_edge_query = Callable()
 
@@ -314,6 +324,9 @@ func remove_player(p: Player) -> void:
 func tick() -> void:
 	if water_level != null:
 		water_level.update(players)
+	# A30: las ruedas giran antes que los jugadores, haya o no alguno colgado.
+	for w: RotateWheel in wheels:
+		w.step(tick_count)
 	for p in players:
 		if is_captured(p):
 			# G99 #820 (M = 48): quieto; no se avanza ni toca objetos.
@@ -321,6 +334,7 @@ func tick() -> void:
 			continue
 		p.step()
 		if has_layout:
+			RotateWheel.update_player(p, wheels)
 			Ring.touch_rings(p, rings)
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
@@ -510,6 +524,7 @@ func _respawn(p: Player) -> void:
 	if cp != null:
 		pos = Vector2i(cp.x, cp.y)
 	var was_time_over := p.time_over
+	p.release_hang()
 	PlayerHealth.respawn(p, pos.x, pos.y)
 	p.act_time = 0 if (was_time_over or cp == null) else cp.time
 	p.time_over = false
@@ -582,6 +597,7 @@ func _clear_objects() -> void:
 	release_captured_players()
 	giant_rings = []
 	triggers.clear()
+	_clear_wheels()
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -624,6 +640,16 @@ func _load_objects(path: String) -> void:
 	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
+	for e: Dictionary in inert_objects:
+		if str(e["object"]) == C.ROTATE_ANCHOR_NAME:
+			wheels.append(RotateWheel.create(int(e["id"]), Vector2i(int(e["x"]), int(e["y"]))))
+
+
+## Quita las ruedas y suelta a quien colgara de ellas.
+func _clear_wheels() -> void:
+	wheels = []
+	for p in players:
+		p.release_hang()
 
 
 ## Límites del jugador como Sonic_LevelBound (s2.asm L37301):

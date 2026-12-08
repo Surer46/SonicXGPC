@@ -209,6 +209,10 @@ var wall_edge_query := Callable()
 ## Contador "chaos dash" y bandera de "una vez por racha" (Special -7).
 var chaos_dash_counter := 0
 var chaos_dash_fired := false
+## Colgado de un Rotate Block (M == 41; A30): rueda y brazo, o null y -1. Lo
+## mueve RotateWheel; aquí no corre la física de movimiento.
+var hang_wheel: RotateWheel = null
+var hang_arm := -1
 
 var width_radius := C.SONIC_WIDTH_RADIUS
 var height_radius := C.SONIC_HEIGHT_RADIUS
@@ -306,6 +310,9 @@ func step() -> void:
 		_cancel_peelout()
 	if wall_stuck and (dead or hurt or drowning or grounded):
 		_release_wall()
+	# #806: el daño suelta de la barra sin cambiar la velocidad.
+	if hang_wheel != null and (dead or hurt or drowning):
+		release_hang()
 	if dead or hurt:
 		balance = 0
 		spring_launched = false
@@ -319,7 +326,9 @@ func step() -> void:
 		return
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
-	if not drowning:
+	if hang_wheel != null:
+		_hang_step(input)
+	elif not drowning:
 		if not grounded:
 			_air_step(input)
 		elif rolling:
@@ -826,6 +835,59 @@ func _release_wall() -> void:
 	wall_stuck = false
 	walljump_counter = 0
 	wall_side = 0
+
+
+# --- Colgado de un Rotate Block (A30; G96 #801-#808) --------------------------
+
+## #1398: queda colgado del brazo arm de wheel.
+func grab_hang(wheel: RotateWheel, arm: int) -> void:
+	reset_abilities()
+	hang_wheel = wheel
+	hang_arm = arm
+	grounded = false
+	on_object = false
+	standing_on = null
+	pushing = false
+	jumping = false
+	rolling = false
+	rolljumping = false
+	ducking = false
+	spindash = false
+	spring_launched = false
+	gsp = 0
+	xsp = 0
+	ysp = 0
+	ground_angle = 0
+	width_radius = C.SONIC_WIDTH_RADIUS
+	height_radius = C.SONIC_HEIGHT_RADIUS
+	sound_requested.emit(C.ROTATE_GRAB_SOUND)
+
+
+## Deja la barra sin tocar las velocidades.
+func release_hang() -> void:
+	hang_wheel = null
+	hang_arm = -1
+
+
+## #804, #807, #808: xsp sigue a la dirección pulsada (izquierda gana). #805:
+## saltar suelta en bola con ysp = -6 px/tick; el movimiento empieza en el tick
+## siguiente.
+func _hang_step(input: InputState) -> void:
+	xsp = 0
+	if input.right:
+		xsp = C.ROTATE_JUMP_XSP
+		facing_left = false
+	if input.left:
+		xsp = -C.ROTATE_JUMP_XSP
+		facing_left = true
+	if not input.jump_pressed:
+		return
+	release_hang()
+	ysp = C.ROTATE_JUMP_YSP
+	jumping = true
+	rolling = true
+	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
+	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
 
 
 # --- Chaos dash (A17; G86 #717-#722) ----------------------------------------------

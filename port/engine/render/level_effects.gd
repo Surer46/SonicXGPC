@@ -100,16 +100,11 @@ const FANG_DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
 ## FangBoss.effect_requested (#139, #140 / #144, #185): nombre -> [handle, anim].
 const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0]}
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
-## Objeto del layout alrededor del que gira (#1910).
-const WHEEL_ANCHOR := "Rotate Hang Position"
 ## #1910: solo con |X del ancla - X del jugador| < 240.
 const WHEEL_RANGE := 240
 ## [handle, radio] de Active 7, Active 6 y Active 4 (#1909); #1908 crea 4 de
-## cada uno.
+## cada uno (PhysicsC.ROTATE_ARMS); el giro es de RotateWheel.
 const WHEEL_SPOKES := [[273, 32], [264, 48], [253, 62]]
-const WHEEL_COPIES := 4
-## #1908: B = índice * 90 grados; #1909 le suma 1 cada tick.
-const WHEEL_SPREAD_DEG := 90
 ## 'Rotate Block': #2207 (background == 0) animación 0; #2208 animación 1.
 const HANDLE_ROTATE_BLOCK := 1022
 
@@ -315,26 +310,22 @@ func _mirror_debris() -> void:
 			fx.sprite.rotation = -deg_to_rad(int(d["angle"]))
 
 
-## Bloque y brazos que giran en cada ancla con un jugador cerca. El giro sale de
-## level.tick_count. En el original hay una sola rueda, que salta de ancla en
+## Bloque y brazos que giran en cada ancla con un jugador cerca. El giro y las
+## posiciones son los de la rueda física (RotateWheel, A30). En el original hay una sola rueda, que salta de ancla en
 ## ancla; aquí cada ancla tiene la suya (DECISIONES.md, A28). Sin culling de
 ## creación habría 13 sprites por cada ancla del mapa.
 func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
 	var margin: int = WHEEL_SPOKES[-1][1]
 	var block_anim := 0 if _level.triggers.background_state == 0 else 1
-	for e: Dictionary in _level.inert_objects:
-		if str(e["object"]) != WHEEL_ANCHOR:
-			continue
-		var center := Vector2i(int(e["x"]), int(e["y"]))
+	for w: RotateWheel in _level.wheels:
+		var center := w.center
 		if not _player_near_x(center.x, WHEEL_RANGE) or (culling and not near_rect.grow(2 * margin).has_point(center)):
 			continue
-		var id := int(e["id"])
+		var id := w.id
 		for spoke: Array in WHEEL_SPOKES:
-			for i in WHEEL_COPIES:
-				var angle := deg_to_rad(i * WHEEL_SPREAD_DEG + _level.tick_count - 1)
-				# ESTIMADO: Fusion trunca la posición a entero.
-				_mirror("wheel%d_%d_%d" % [id, spoke[0], i], spoke[0], DIR_RIGHT,
-					int(center.x + cos(angle) * spoke[1]), int(center.y + sin(angle) * spoke[1]))
+			for i in PhysicsC.ROTATE_ARMS:
+				var at := w.arm_point(i, spoke[1])
+				_mirror("wheel%d_%d_%d" % [id, spoke[0], i], spoke[0], DIR_RIGHT, at.x, at.y)
 		_mirror("block%d_%d" % [id, block_anim], HANDLE_ROTATE_BLOCK, DIR_RIGHT, center.x, center.y, block_anim)
 
 

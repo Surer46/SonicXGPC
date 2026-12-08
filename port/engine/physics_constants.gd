@@ -1443,3 +1443,32 @@ const GIANT_RING_CAPTURE_INVULNERABLE := 600
 ## Active 28 id 4 está en (7430, -111), sobre el borde superior del mapa; se
 ## carga en (7430, 225). El layout sigue reflejando el .mfa.
 const GIANT_RING_POSITION_FIXES := {10: {4: Vector2i(7430, 225)}}
+
+
+# --- Rotate Block (A30) -----------------------------------------------------------
+# F9 G208 #1907-#1910, G167 #1398, G163 #1337 y G96 #801-#808 (F10 #1822-#1825).
+## Objeto del layout alrededor del que gira la rueda (#1910).
+const ROTATE_ANCHOR_NAME := "Rotate Hang Position"
+## #1908: cuatro brazos, B = índice * 90 grados.
+const ROTATE_ARMS := 4
+const ROTATE_ARM_SPREAD_DEG := 90
+## #1909: B += 1 en cada tick (sentido horario en pantalla).
+const ROTATE_STEP_DEG := 1
+## #1909: radio de la barra 'Active 4' (Qualifier:46), la única que se agarra.
+const ROTATE_HANG_RADIUS := 62
+## Barra 'Active 4' (imagen 146): 30x9 con hotspot (15, 4).
+const ROTATE_BAR_SIZE := Vector2i(30, 9)
+const ROTATE_BAR_HOT := Vector2i(15, 4)
+## Player_SensorTopBig (imagen 17): 11x11 con hotspot (5, 5), en (X, Y - 13)
+## (B = -13). ESTIMADO: Fusion compara máscaras; aquí, rectángulos.
+const ROTATE_SENSOR_SIZE := Vector2i(11, 11)
+const ROTATE_SENSOR_HOT := Vector2i(5, 5)
+const ROTATE_SENSOR_OFFSET_Y := -13
+## #1337 / #1398: Y del jugador = Y de la barra + 28.
+const ROTATE_HANG_OFFSET_Y := 28
+## #805: al saltar, G = -6 px/tick.
+const ROTATE_JUMP_YSP := -0x0600
+## #807 / #808: B = ±2 px/tick según la dirección pulsada (#804: sin ella, 0).
+const ROTATE_JUMP_XSP := 0x0200
+## #1398: Sample('25').
+const ROTATE_GRAB_SOUND := "25"

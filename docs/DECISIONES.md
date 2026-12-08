@@ -950,6 +950,58 @@ Medido píxel a píxel en las 16 capturas de `.scratch/ref_ui/` que muestran el 
 | La placa de TIME sale 10 px más larga que la de SCORE: las cifras de A29 llegan más a la derecha que en la referencia y la placa crece para encerrarlas. | Aplicado. | - [ ] Zuy |
 | Posiciones de `movil` de A29 (divididas entre 1,2): con la escala 1:1, las de la referencia son otras (rótulo en (4, 3)). | Pendiente. | - [ ] Orquestador |
 
+## A30
+
+Medios loops del Acto 1 y `Rotate Block`.
+
+### Atasco en el medio loop (dos causas, ninguna es la rueda)
+
+Los loops están en x ≈ 3512, 5268 y 8998. El atasco no depende de la rueda: con la corrección de capa, el loop de 3512 lanza a Sonic hasta la rueda de (4420, 1726) (por ejemplo a 12 px/tick sin saltar). Con velocidades de 1536 a 4096 (de 128 en 128) y saltos en distintos ticks, desde los loops de 5268 y 8998 no se alcanza ninguna rueda. Barrido: carrera hacia la derecha con 41 velocidades de 1536 a 4096 (6 a 16 px/tick) en cada loop, 400 ticks.
+
+| Estado del motor | No salen (de 123) | Corridas con clavado de 10 ticks o más |
+|---|---|---|
+| Antes de A30 | 110 (41, 29 y 40) | 27 (0, 22 y 5) |
+| Con la corrección de capa | 28 (11, 12 y 5) | 27 (0, 22 y 5) |
+| Capa y ángulos ideales en el contorno (solo en memoria, no aplicado) | 2 (0, 2 y 0) | 0 |
+
+| Defecto | Dónde | Corrección | Decide |
+|---|---|---|---|
+| Del port: `LayerChange_Switch` miraba `xsp`; `#516` / `#517` miran `Player_MovementValues B`, la velocidad sobre el suelo. En el techo del loop la capa se quedaba en A, la bajada izquierda (solo capa B) no existía y el jugador quedaba encerrado. | `layer_switcher.gd` | Corregido: `gsp` apoyado, `xsp` en el aire. | - [x] Corregido en A30 |
+| De datos: ángulos de colisión erróneos en el contorno de los loops. Ejemplo (capa A, loop 5268): la celda en (5504, 1184) tiene ángulo 192 entre vecinas de 165 y 155. A unos 12 px/tick, Sonic la lee, pasa a modo pared bajo el techo, el sensor frontal le frena y queda clavado en (5467, 1185) unos 78 ticks (1,3 s, como en el video) hasta que `SlopeRepel` lo suelta. | `port/assets/final_fall/collision/` (genera `tools/fusion/build_collision.py`) | SIN CORREGIR: fuera de las carpetas permitidas en A30. Propuesta: revisar los ángulos del contorno de los loops en el generador. | - [ ] Orquestador |
+
+### Mecánica de la rueda (F9 `#1398`, `#1337`, `#801`-`#808`; F10 `#1313`, `#1252`, `#731` y siguientes; giro F10 G203 `#1822`-`#1825`)
+
+La barra que se agarra es `Active 4` (radio 62, `Qualifier:46`; entrega A11). `Active 6` y `Active 7` (radios 48 y 32) son solo dibujo.
+
+| Corrección o estimación | Detalle | Decide |
+|---|---|---|
+| Una rueda por ancla (A28). | Todas giran en fase con el reloj del nivel. Una barra admite a varios jugadores. | - [ ] Zuy |
+| Posible defecto del original, SIN VERIFICAR en el juego | `#1395` apaga el grupo 167 (agarre) al empezar el acto si no hay ningún `Qualifier:46`, y las barras se crean después (`#1908`). El port agarra siempre. | - [ ] Orquestador |
+| Del original: `#1337` coloca al jugador antes de que `#1909` mueva la barra (1 tick de retraso). | El port gira primero: el jugador va con la barra dibujada. | - [ ] Orquestador |
+| Del original: `#1398` se repite en cada tick de solape (sonido incluido). | El port agarra y suena una vez. | - [ ] Orquestador |
+| ESTIMADO | Solape por rectángulos (Fusion usa máscaras); agarre solo en el aire; posiciones truncadas a entero; el tope de salto al soltar el botón es el del port (`JUMP_RELEASE_CAP`); colgado no se comprueba el terreno. | - [ ] Orquestador |
+| Pendiente: animación de colgado | El original usa la animación 15 (`Player_Others` Y = 41). `player_animator.gd` queda fuera de A30: colgado se ve la animación de caída. | - [ ] Orquestador |
+
+## A33
+
+Sonic no podía saltar estando pegado a una pared.
+
+### Diagnóstico
+
+La geometría de los sensores es la de Sonic 2 y no es la causa. De pie y empujando:
+
+| Sensores | Posición respecto al centro | Frente a la pared |
+|---|---|---|
+| A/B (suelo) | x ± 9, y + 19 | – |
+| C/D (techo) | x ± 9, y − 19 | La pared empieza en x ± 11: quedan fuera de ella. |
+| E/F (empuje) | x ± 10, y + 8 en suelo plano | El empuje para con E/F en el último píxel libre (distancia 0). |
+
+`CalcRoomOverHead` da sitio (25 px en el mapa sintético, 28 px en el lugar de la captura) y `_jump` salta. El fallo está en el tick siguiente: `_try_wall_stick` (salto de pared, `#595`/`#596`) ve el salto sostenido y la pared al lado, pone las velocidades a 0 y pega a Sonic a la pared. Resbala 1 px (`#712`), toca el suelo del que acaba de salir y aterriza. Resultado: sube 0 px.
+
+Afecta a cualquier pared que llegue al centro del jugador en el aire (unos 15 px o más sobre los pies), alta o baja. Con un toque de salto de un solo tick sí se salta.
+
+Lugar de la captura: Acto 1, capa A, centro (1554, 2207), pared a la izquierda, escalón de 36 px.
+
 ## A31
 
 Ritmo de las animaciones de caminar, correr, bola, spindash y peel-out (decisión de Zuy, 2026-12-07; ajustado en A31b). Solo dibujo.
@@ -1035,3 +1087,9 @@ Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-0
 |---|---|---|
 | Caída inicial de Final Fall Act 1 (`not p.grounded` mientras `LevelTriggers.is_player_intro_locked(p)`): `PlayerAnimator` muestra la animación `8` (`ANIM_HURT`), con la velocidad de `animations.json` (`9`), hasta que Sonic toca el suelo. | Aplicado en `PlayerAnimator.anim_for` (`port/engine/player/player_animator.gd`). | - [x] Zuy (2026-12-08) |
 | ¿La animación `8` (u otra) debe aplicarse también a cualquier caída sin salto (salir de un borde caminando), o solo a la caída inicial del acto como en el original y en Sonic 2? | Hoy solo caída inicial; bajar de un borde mantiene caminar/correr según `gsp`. | - [ ] Zuy |
+
+## A33
+
+Salto pegado a un desnivel (Zuy, 2026-12-08). Diagnóstico de Sonnet: no era la geometría de los sensores. `_jump` saltaba bien, pero en el tick siguiente `_try_wall_stick` (salto de pared de A17, entonces con `jump_held`) pegaba a Sonic a la pared y aterrizaba sin subir. Revisión general: 337 posiciones de pie junto a una pared no subían con sitio encima (dos actos, capas A y B).
+
+Decisión del orquestador: A32 (pegarse a la pared pide una pulsación nueva, `jump_pressed`) ya lo corrige: con A32 las 6 pruebas de `test_a33_salto_pegado.gd` pasan sin el cambio de `player.gd` que propuso A33 (`takeoff_wall_left/right`). Ese cambio se descarta (guardado en `.scratch/a33_sin_commit.patch` de `physics`) y se conservan las pruebas como regresión. Pendiente sin cambiar: a 3 px de la pared, con salto y dirección, Sonic puede agarrarse a media subida si vuelve a pulsar (comportamiento del salto de pared).
