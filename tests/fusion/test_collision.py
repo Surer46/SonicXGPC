@@ -9,10 +9,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import re
 import sys
 import tempfile
 import unittest
+from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -38,6 +40,54 @@ REVIEW_MD_PATH = REPO_ROOT / "docs" / "colision_revisar.md"
 
 def _empty_grid() -> list[list[int]]:
     return [[0] * 16 for _ in range(16)]
+
+
+LOOP_CENTERS_X_PX = (3512, 5268, 8998)
+LOOP_WINDOW_CELLS = 40
+MAX_CONTOUR_ANGLE_DEVIATION = 16
+
+
+def _circular_mean(a: int, b: int) -> float:
+    """Mean of two Mega Drive angles, wrapping at 256."""
+    delta = ((b - a + 128) % 256) - 128
+    return (a + delta / 2.0) % 256.0
+
+
+def _circular_diff(angle: int, reference: float) -> float:
+    """Signed distance from angle to reference in -128..127 (angles wrap at 256)."""
+    return ((angle - reference + 128.0) % 256.0) - 128.0
+
+
+def _enclosed_empty_holes(
+    solid: list[list[bool]], x_lo: int, x_hi: int
+) -> list[list[tuple[int, int]]]:
+    """Flood-fill empty cells inside the x window and keep components that do not
+    touch the window border (the loop holes)."""
+    hc = len(solid)
+    wc = len(solid[0])
+    seen = [[False] * wc for _ in range(hc)]
+    holes: list[list[tuple[int, int]]] = []
+    for start_y in range(hc):
+        for start_x in range(x_lo, x_hi):
+            if solid[start_y][start_x] or seen[start_y][start_x]:
+                continue
+            comp: list[tuple[int, int]] = []
+            queue = deque([(start_x, start_y)])
+            seen[start_y][start_x] = True
+            touches_border = False
+            while queue:
+                x, y = queue.popleft()
+                comp.append((x, y))
+                if x == x_lo or x == x_hi - 1 or y == 0 or y == hc - 1:
+                    touches_border = True
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if x_lo <= nx < x_hi and 0 <= ny < hc:
+                        if not solid[ny][nx] and not seen[ny][nx]:
+                            seen[ny][nx] = True
+                            queue.append((nx, ny))
+            if not touches_border:
+                holes.append(comp)
+    return holes
 
 
 def _parse_review_md_sections(
@@ -739,6 +789,110 @@ class TestRealFinalFallCollision(unittest.TestCase):
                     b2 = out_2.read_bytes()
                     self.assertEqual(b1, b2, "Two runs did not produce identical bytes")
                     self.assertEqual(b1, committed.read_bytes(), f"Regenerated output differs from {committed}")
+
+
+class TestFinalFallLoopContourAngles(unittest.TestCase):
+    """B10 regression: surface angles must be smooth along the Act 1 loop arcs.
+
+    The contour is located from the JSON alone (no .mfa): for each loop centre
+    given in the B10 prompt (x in pixels) a +/-40 cell window is flood-filled on
+    the union of layers A and B, and the largest empty component that does not
+    touch the window border is taken as the loop hole (areas are 94-95 cells).
+    Per layer, the contour is the set of non-empty cells 8-adjacent to that hole
+    whose angle is not the 255 "full cell" flag (a full cell exposes no surface),
+    sorted by their angle around the hole centroid. Consecutive cells that are
+    not 8-adjacent are flat cut ends (layer switch between A and B, or a blunt
+    cap). Those ends and the cells next to them are exempt: the 8 px
+    neighbourhood tangent of a cell still includes the neighbouring cap.
+    """
+
+    def test_act1_loop_contour_angles(self) -> None:
+        self.assertTrue(ACT1_JSON_PATH.exists(), f"Missing {ACT1_JSON_PATH}")
+        doc = json.loads(ACT1_JSON_PATH.read_text(encoding="utf-8"))
+        wc = doc["width_cells"]
+        hc = doc["height_cells"]
+        tiles = doc["tiles"]
+        flagged = doc["flagged_angle"]
+
+        # B10: this cell was at 192, between neighbours of 165 and 155.
+        idx = doc["layers"]["A"][1184 // 16][5504 // 16]
+        self.assertNotEqual(idx, -1, "Act 1 layer A cell (5504, 1184) is empty")
+        angle = tiles[idx]["angle"]
+        self.assertGreaterEqual(angle, 155, f"Cell (5504, 1184) angle {angle} < 155")
+        self.assertLessEqual(angle, 165, f"Cell (5504, 1184) angle {angle} > 165")
+
+        solid = [
+            [doc["layers"]["A"][y][x] != -1 or doc["layers"]["B"][y][x] != -1 for x in range(wc)]
+            for y in range(hc)
+        ]
+
+        for center_px in LOOP_CENTERS_X_PX:
+            with self.subTest(loop_x=center_px):
+                center_cell = center_px // 16
+                x_lo = max(0, center_cell - LOOP_WINDOW_CELLS)
+                x_hi = min(wc, center_cell + LOOP_WINDOW_CELLS)
+                holes = _enclosed_empty_holes(solid, x_lo, x_hi)
+                self.assertTrue(holes, f"No enclosed loop hole found near x={center_px}")
+                hole = min(
+                    holes,
+                    key=lambda comp: (
+                        -len(comp),
+                        min(p[0] for p in comp),
+                        min(p[1] for p in comp),
+                    ),
+                )
+                hole_set = set(hole)
+                hole_cx = sum(p[0] for p in hole) / len(hole)
+                hole_cy = sum(p[1] for p in hole) / len(hole)
+
+                for layer_name in ("A", "B"):
+                    layer = doc["layers"][layer_name]
+                    contour: set[tuple[int, int]] = set()
+                    for hx, hy in hole_set:
+                        for dx in (-1, 0, 1):
+                            for dy in (-1, 0, 1):
+                                x, y = hx + dx, hy + dy
+                                if not (0 <= x < wc and 0 <= y < hc):
+                                    continue
+                                cell_idx = layer[y][x]
+                                if cell_idx != -1 and tiles[cell_idx]["angle"] != flagged:
+                                    contour.add((x, y))
+                    self.assertGreater(len(contour), 3, f"Loop {center_px} layer {layer_name} contour too small")
+                    ordered = sorted(
+                        contour,
+                        key=lambda p: (math.atan2(p[1] - hole_cy, p[0] - hole_cx), p[1], p[0]),
+                    )
+
+                    def adjacent(a: tuple[int, int], b: tuple[int, int]) -> bool:
+                        return max(abs(a[0] - b[0]), abs(a[1] - b[1])) <= 1
+
+                    n = len(ordered)
+                    adj_prev = [adjacent(ordered[i], ordered[i - 1]) for i in range(n)]
+                    adj_next = [adjacent(ordered[i], ordered[(i + 1) % n]) for i in range(n)]
+                    endpoint = [not (adj_prev[i] and adj_next[i]) for i in range(n)]
+                    checked = 0
+                    for i in range(n):
+                        prev_i = (i - 1) % n
+                        next_i = (i + 1) % n
+                        if endpoint[i] or endpoint[prev_i] or endpoint[next_i]:
+                            continue
+                        prev_angle = tiles[layer[ordered[prev_i][1]][ordered[prev_i][0]]]["angle"]
+                        next_angle = tiles[layer[ordered[next_i][1]][ordered[next_i][0]]]["angle"]
+                        cell_angle = tiles[layer[ordered[i][1]][ordered[i][0]]]["angle"]
+                        expected = _circular_mean(prev_angle, next_angle)
+                        deviation = _circular_diff(cell_angle, expected)
+                        self.assertLessEqual(
+                            abs(deviation),
+                            MAX_CONTOUR_ANGLE_DEVIATION,
+                            (
+                                f"Loop x={center_px} layer {layer_name} cell "
+                                f"{tuple(c * 16 for c in ordered[i])} angle {cell_angle} "
+                                f"deviates {deviation:+.1f} from neighbours "
+                                f"{prev_angle}/{next_angle} (mean {expected:.1f})"
+                            ),
+                        )
+                        checked += 1
+                    self.assertGreater(checked, 0, f"Loop {center_px} layer {layer_name} checked no contour cells")
 
 
 if __name__ == "__main__":
