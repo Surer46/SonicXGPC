@@ -53,8 +53,13 @@ const ICON_SPRING_CONTENTS := ["spring_yellow", "spring_red"]
 ## destruye el objeto al acabarla.
 const HANDLE_EXPLOSION := 424
 const ANIM_EXPLOSION := 4
-## 'badnikkillpoints': Create en #1658, #1660, #1682, #9723...
+## 'badnikkillpoints': solo lo crean la Mantis (#1658, #1660-#1663; F10 #1573,
+## #1575-#1578), la Butterfly (#1682, #1684-#1688; F10 #1597, #1599-#1603) y el
+## Shooter bot (#1715, #1717-#1719; F10 #1630, #1632-#1634).
 const HANDLE_POINTS := 1069
+## Opción para Zuy (DECISIONES.md, A28): true = todo badnik destruido con
+## puntos los muestra. false = como el original.
+const POINTS_ON_EVERY_BADNIK := false
 ## Animación (= AltVal B, #2253 / #2254) -> puntos que suma (#2255-#2260).
 const POINTS_BY_ANIM := [100, 200, 500, 1000, 10000]
 ## #2252: sube 1 px por tick mientras A < 32.
@@ -211,11 +216,13 @@ func _on_fang_effect(effect_name: String, pos: Vector2i) -> void:
 		_spawn(KIND_ONCE, FANG_EFFECTS[effect_name][0], FANG_EFFECTS[effect_name][1], pos)
 
 
-## Explosión y puntos en el hotspot del badnik (Create ... at 0,0). El valor es
-## el que ya cuenta el motor (cadena de level.gd).
+## Explosión y, según el badnik, puntos en su hotspot (Create ... at 0,0). El
+## valor es el que ya cuenta el motor (cadena de level.gd).
 func _on_badnik_destroyed(badnik: Badnik, points: int, _by: Player) -> void:
 	var at: Vector2i = _hotspot_of.call(badnik)
 	_spawn(KIND_ONCE, HANDLE_EXPLOSION, ANIM_EXPLOSION, at)
+	if not (POINTS_ON_EVERY_BADNIK or badnik is Frog or badnik is Butterfly or badnik is ShooterBot):
+		return
 	var anim := POINTS_BY_ANIM.find(points)
 	if anim >= 0:
 		_spawn(KIND_POINTS, HANDLE_POINTS, anim, at)

@@ -43,6 +43,13 @@ func _chain_badniks(level: Level) -> Array:
 	return level.badniks.filter(func(b: Badnik) -> bool: return b.uses_chain_score())
 
 
+## Badniks cuyos eventos crean 'badnikkillpoints': Mantis, Butterfly y Shooter
+## bot.
+func _point_badniks(level: Level) -> Array:
+	return level.badniks.filter(func(b: Badnik) -> bool:
+		return b is Frog or b is Butterfly or b is ShooterBot)
+
+
 # 1. #1660 / #1682 y G229: al destruir un badnik salen la explosión (anim 4) y
 # los puntos en su hotspot. Los puntos suben 1 px por tick 32 ticks, se
 # desvanecen desde el 49 y desaparecen en el 64; la explosión, al acabar sus 5
@@ -52,7 +59,7 @@ func test_badnik_destruido() -> Variant:
 	var level: Level = sc.level
 	var p: Player = sc.player
 	var v := _view(level)
-	var b: Badnik = _chain_badniks(level)[0]
+	var b: Badnik = _point_badniks(level)[0]
 	var at := _layout_pos(b.id)
 	var before := v.effects.count()
 	b.kill_by(p, level)
@@ -102,7 +109,7 @@ func test_puntos_de_la_cadena() -> Variant:
 	var level: Level = sc.level
 	var p: Player = sc.player
 	var v := _view(level)
-	var list := _chain_badniks(level)
+	var list := _point_badniks(level)
 	var got: Array = []
 	for i in 6:
 		(list[i] as Badnik).kill_by(p, level)
@@ -164,7 +171,42 @@ func test_asteron_explota_por_la_mecha() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-# 1d. #2171 / #2174: el Motobug destruido deja la explosión en su hotspot.
+# 1e. Tabla del original: explosión en todos; puntos solo en Mantis (#1658),
+# Butterfly (#1682) y Shooter bot (#1715). Buzzbomber (#1287) y Crabmeat
+# (#1320) no los crean, aunque el motor sí los suma.
+func test_puntos_segun_el_badnik() -> Variant:
+	var cases := [["mantis", true], ["butterfly", true], ["shooter", true],
+		["buzzbomber", false], ["crabmeat", false]]
+	var bad: Array = []
+	for c: Array in cases:
+		var sc := _scene()
+		var level: Level = sc.level
+		var p: Player = sc.player
+		var v := _view(level)
+		var x := p.pixel_x()
+		var y := p.pixel_y()
+		var b: Badnik = null
+		match c[0]:
+			"mantis": b = Frog.create(-1, "Mantis Badnik", x, y)
+			"butterfly": b = Butterfly.create(-1, "Butterfly", x, y)
+			"shooter": b = ShooterBot.create(-1, "Shooter bot", x, y)
+			"buzzbomber": b = Buzzbomber.create(-1, "Badnik_Buzzbomber", x, y)
+			"crabmeat": b = Crabmeat.create(-1, "Badnik_Crabmeat", x, y)
+		level.badniks.append(b)
+		v.tick()
+		b.kill_by(p, level)
+		v.tick()
+		var booms: int = v.effects.of_handle(EXPLOSION).size()
+		var pts: int = v.effects.of_handle(POINTS).size()
+		if booms != 1 or pts != (1 if c[1] else 0):
+			bad.append("%s: explosiones %d, puntos %d" % [c[0], booms, pts])
+		v.free()
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 1d. #2171 / #2174: el Motobug destruido deja la explosión en su hotspot, sin
+# 'badnikkillpoints' (suma 100 directos).
 func test_motobug_destruido() -> Variant:
 	var sc := _scene()
 	var level: Level = sc.level
@@ -183,6 +225,8 @@ func test_motobug_destruido() -> Variant:
 		if boom.size() != 1 or boom[0].sprite.position != _layout_pos(m.id) \
 				or boom[0].sprite.texture != _texture(EXPLOSION, 4):
 			bad.append("explosiones %d" % boom.size())
+		if not v.effects.of_handle(POINTS).is_empty():
+			bad.append("con puntos")
 		if p.score != score + 100:
 			bad.append("puntuación %d" % (p.score - score))
 	v.free()
@@ -573,7 +617,7 @@ func test_sin_fugas() -> Variant:
 	var p: Player = sc.player
 	var v := _view(level, true)
 	v.tick()
-	for b: Badnik in _chain_badniks(level).slice(0, 4):
+	for b: Badnik in _point_badniks(level).slice(0, 4):
 		b.kill_by(p, level)
 	for m: Monitor in level.monitors.slice(0, 3):
 		m.break_pending = true
