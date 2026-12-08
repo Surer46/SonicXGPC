@@ -277,6 +277,82 @@ func test_destellos_del_letrero() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 5. #2161-#2166: los 10 trozos de una Knux Rock se dibujan donde dice el motor,
+# girados, y se borran con él.
+func test_restos_de_knux_rock() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var rock: KnuxRock = level.knux_rocks[0]
+	rock._break_rock(p, false, level)
+	var bad: Array = []
+	v.tick()
+	var fx: Array = v.effects.of_handle(872)
+	if rock.chunks.size() != 10 or fx.size() != 10:
+		bad.append("trozos %d, dibujados %d" % [rock.chunks.size(), fx.size()])
+	else:
+		var ch: KnuxRock.Chunk = rock.chunks[0]
+		var s: Sprite2D = fx[0].sprite
+		if s.position != Vector2(ch.x, ch.y) or s.texture != _texture(872, 0) \
+				or not is_equal_approx(s.rotation, -deg_to_rad(ch.angle_c)):
+			bad.append("trozo en %s" % str(s.position))
+		for i in 600:
+			rock.step(level)
+			v.tick()
+			if v.effects.of_handle(872).size() != rock.chunks.size():
+				bad.append("tick %d: no coincide" % i)
+				break
+			if rock.chunks.is_empty():
+				break
+		if not rock.chunks.is_empty() or v.effects.get_child_count() != 0:
+			bad.append("quedan %d trozos y %d nodos" % [rock.chunks.size(), v.effects.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 5b. #167 / #185: restos de Fang con su objeto, giro y dirección; sus
+# explosiones salen donde las pide la señal y se borran al acabar.
+func test_restos_y_explosiones_de_fang() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var v := _view(level)
+	var fang: FangBoss = level.fang
+	v.tick()
+	# [N de 'Active N', object_handle].
+	var objects := [[76, 983], [77, 1007], [78, 1000], [79, 996], [80, 1042]]
+	var x := fang.x
+	for o: Array in objects:
+		x += 10
+		fang.debris.append({"object": o[0], "x": x, "y": fang.y, "vx": -1, "angle": 90})
+	fang.effect_requested.emit("Effects_Explosion01", Vector2i(300, 400))
+	fang.effect_requested.emit("crabexplode1", Vector2i(320, 410))
+	v.tick()
+	var bad: Array = []
+	for n in objects.size():
+		var fx: Array = v.effects.of_handle(objects[n][1])
+		var want := PlayerAnimationData.for_object(objects[n][1])
+		var texture: Texture2D = want.get_direction(0, 16 if 16 in want.directions(0) else 0).textures[0]
+		if fx.size() != 1 or fx[0].sprite.position != Vector2(fang.x + 10 * (n + 1), fang.y) \
+				or fx[0].sprite.texture != texture or not is_equal_approx(fx[0].sprite.rotation, -PI / 2.0):
+			bad.append("resto %d" % objects[n][0])
+	var boom: Array = v.effects.of_handle(424)
+	var crab: Array = v.effects.of_handle(1074)
+	if boom.size() != 1 or boom[0].sprite.position != Vector2(300, 400) or boom[0].sprite.texture != _texture(424, 4):
+		bad.append("explosión")
+	if crab.size() != 1 or crab[0].sprite.position != Vector2(320, 410) or crab[0].sprite.texture != _texture(1074, 0):
+		bad.append("crabexplode1")
+	fang.debris.clear()
+	for i in 60:
+		v.tick()
+	if v.effects.count() != 0 or v.effects.get_child_count() != 0:
+		bad.append("quedan %d" % v.effects.count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
 # 2b. Un monitor que ya estaba roto al montar la vista no suelta nada.
 func test_monitor_ya_roto() -> Variant:
 	var sc := _scene()

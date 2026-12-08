@@ -78,6 +78,21 @@ const SPARKLEGOLD_HANDLES := {9: 1084, 10: 1332}
 const HANDLE_SIGN_SPARKLE := 1116
 
 
+# --- Restos de las Knux Rocks ------------------------------------------------
+## 'Knux Rocks 2' (#2161-#2166): estado en KnuxRock.chunks; #2165 le pone el
+## ángulo C (en grados, sentido antihorario de Fusion).
+const HANDLE_ROCK_CHUNK := 872
+
+# --- Restos y explosiones de Fang --------------------------------------------
+## FangBoss.debris[].object (el N de 'Active N', #167 y #185) -> handle.
+const FANG_DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
+## FangBoss.effect_requested (#139, #140 / #144, #185): nombre -> [handle, anim].
+const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0]}
+## Fusion: dirección 0 = derecha, 16 = izquierda.
+const DIR_RIGHT := 0
+const DIR_LEFT := 16
+
+
 ## Un efecto o un elemento reflejado, con su sprite.
 class Fx:
 	extends RefCounted
@@ -138,6 +153,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_watch_giant_rings()
 	_step_timed()
 	_mirror_sparkles()
+	_mirror_debris()
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
 		_cull(fx, near_rect, culling)
@@ -165,6 +181,15 @@ func _connect_signals() -> void:
 	for b: Badnik in _level.badniks:
 		if not b.destroyed.is_connected(_on_badnik_destroyed):
 			b.destroyed.connect(_on_badnik_destroyed)
+	var fang := _level.fang
+	if fang != null and not fang.effect_requested.is_connected(_on_fang_effect):
+		fang.effect_requested.connect(_on_fang_effect)
+
+
+## pos es la posición de Fusion (hotspot) del Create.
+func _on_fang_effect(effect_name: String, pos: Vector2i) -> void:
+	if FANG_EFFECTS.has(effect_name):
+		_spawn(KIND_ONCE, FANG_EFFECTS[effect_name][0], FANG_EFFECTS[effect_name][1], pos)
 
 
 ## Explosión y puntos en el hotspot del badnik (Create ... at 0,0). El valor es
@@ -220,6 +245,26 @@ func _mirror_sparkles() -> void:
 	for s: Dictionary in end.signpost.sparkles:
 		_mirror_once(s, HANDLE_SIGN_SPARKLE, int(s["x"]), int(s["y"]),
 			PhysicsC.SIGNPOST_SPARKLE_LIFE - int(s["life"]))
+
+
+## Trozos de roca y restos de Fang, con su giro (Fusion gira al revés que
+## Godot).
+func _mirror_debris() -> void:
+	for kr: KnuxRock in _level.knux_rocks:
+		for ch: KnuxRock.Chunk in kr.chunks:
+			var rock := _mirror(ch, HANDLE_ROCK_CHUNK, DIR_RIGHT, ch.x, ch.y)
+			if rock != null:
+				rock.sprite.rotation = -deg_to_rad(ch.angle_c)
+	var fang := _level.fang
+	if fang == null:
+		return
+	for d: Dictionary in fang.debris:
+		var handle: int = FANG_DEBRIS_HANDLES.get(d["object"], -1)
+		if handle < 0:
+			continue
+		var fx := _mirror(d, handle, DIR_LEFT if int(d["vx"]) < 0 else DIR_RIGHT, int(d["x"]), int(d["y"]))
+		if fx != null:
+			fx.sprite.rotation = -deg_to_rad(int(d["angle"]))
 
 
 ## Destello con animación de una pasada, a la edad que dice el motor.
