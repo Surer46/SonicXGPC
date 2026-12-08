@@ -1086,3 +1086,9 @@ Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-0
 |---|---|---|
 | Caída inicial de Final Fall Act 1 (`not p.grounded` mientras `LevelTriggers.is_player_intro_locked(p)`): `PlayerAnimator` muestra la animación `8` (`ANIM_HURT`), con la velocidad de `animations.json` (`9`), hasta que Sonic toca el suelo. | Aplicado en `PlayerAnimator.anim_for` (`port/engine/player/player_animator.gd`). | - [x] Zuy (2026-12-08) |
 | ¿La animación `8` (u otra) debe aplicarse también a cualquier caída sin salto (salir de un borde caminando), o solo a la caída inicial del acto como en el original y en Sonic 2? | Hoy solo caída inicial; bajar de un borde mantiene caminar/correr según `gsp`. | - [ ] Zuy |
+
+## A33
+
+Salto pegado a un desnivel (Zuy, 2026-12-08). Diagnóstico de Sonnet: no era la geometría de los sensores. `_jump` saltaba bien, pero en el tick siguiente `_try_wall_stick` (salto de pared de A17, entonces con `jump_held`) pegaba a Sonic a la pared y aterrizaba sin subir. Revisión general: 337 posiciones de pie junto a una pared no subían con sitio encima (dos actos, capas A y B).
+
+Decisión del orquestador: A32 (pegarse a la pared pide una pulsación nueva, `jump_pressed`) ya lo corrige: con A32 las 6 pruebas de `test_a33_salto_pegado.gd` pasan sin el cambio de `player.gd` que propuso A33 (`takeoff_wall_left/right`). Ese cambio se descarta (guardado en `.scratch/a33_sin_commit.patch` de `physics`) y se conservan las pruebas como regresión. Pendiente sin cambiar: a 3 px de la pared, con salto y dirección, Sonic puede agarrarse a media subida si vuelve a pulsar (comportamiento del salto de pared).
