@@ -56,10 +56,12 @@ func touching_arm(p: Player) -> int:
 	return -1
 
 
-## Coloca bajo su barra a un jugador colgado de esta rueda.
+## Coloca bajo su barra a un jugador colgado de esta rueda sin reiniciar pos_record.
 func carry(p: Player) -> void:
 	var bar := bar_position(p.hang_arm)
-	p.set_pixel_position(bar.x, bar.y + C.ROTATE_HANG_OFFSET_Y)
+	p.x_sub = bar.x << C.SUBPIXEL_SHIFT
+	p.y_sub = (bar.y + C.ROTATE_HANG_OFFSET_Y) << C.SUBPIXEL_SHIFT
+	p.sync_position()
 
 
 ## Para el jugador p después de su paso: lo lleva si ya cuelga; si no, lo

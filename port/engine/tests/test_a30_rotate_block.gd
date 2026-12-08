@@ -399,3 +399,18 @@ func test_colgado_ignora_resorte_y_plataforma() -> Variant:
 			y_jump, p2.pixel_y(), str(p2.grounded), p2.ysp])
 	sc2.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# A30b (hallazgo 5): carry() no reinicia pos_record mientras cuelga.
+func test_pos_record_avanza_colgado() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	_drop_on_bar(p, A138)
+	for t in 30:
+		lv.tick()
+	var ok := p.hang_wheel != null and p.pos_record_index == 30 and p.recorded_x(0) != p.recorded_x(20)
+	var msg := "hang=%s idx=%d x0=%d x20=%d" % [
+		str(p.hang_wheel != null), p.pos_record_index, p.recorded_x(0), p.recorded_x(20)]
+	sc.free()
+	return true if ok else msg
