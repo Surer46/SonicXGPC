@@ -12,6 +12,9 @@ extends Badnik
 ##   - Contacto (#2194): daña incluso si el jugador rueda, salvo invencibilidad.
 ##     No se destruye por contacto del jugador (solo explota cuando A > 100).
 
+## Explotó por la mecha (#2193). Solo aviso para el dibujo: sin puntos.
+signal exploded(asteron: Asteron)
+
 var armed := false
 var fuse := 0
 var xsp := 0
@@ -59,6 +62,7 @@ func _think(level: Node) -> void:
 	if fuse > C.ASTERON_FUSE:
 		_explode(level)
 		destroy()
+		exploded.emit(self)
 
 
 func _explode(level: Node) -> void:

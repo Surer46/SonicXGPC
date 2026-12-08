@@ -121,6 +121,75 @@ func test_puntos_de_la_cadena() -> Variant:
 	return true
 
 
+# 1c. #2193 / F10 #2120: el Asteron que explota por la mecha deja la explosión
+# donde está (se ha movido), sin puntos.
+func test_asteron_explota_por_la_mecha() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	# El Asteron del layout es una plantilla fuera del mapa que ObjectLoader
+	# descarta: aquí se crea uno junto al jugador, con los datos de la plantilla
+	# (id 27; imagen 872 de 32 x 28 con hotspot en su centro).
+	var start := Vector2i(p.pixel_x() + 40, p.pixel_y())
+	var a := Asteron.create(27, "Asteron 2", start.x, start.y)
+	a.loaded = true
+	level.badniks.append(a)
+	v.tick()
+	var bad: Array = []
+	var score := p.score
+	for i in 200:
+		a.step(level)
+		if a.dead:
+			break
+		v.tick()
+		if v.effects.count() != 0:
+			bad.append("efecto antes de explotar")
+			break
+	v.tick()
+	var boom: Array = v.effects.of_handle(EXPLOSION)
+	var at := Vector2(a.x, a.y)
+	if not a.dead or at == Vector2(start) or boom.size() != 1:
+		bad.append("muerto %s, en %s, explosiones %d" % [str(a.dead), str(at), boom.size()])
+	elif boom[0].sprite.position != at or boom[0].sprite.texture != _texture(EXPLOSION, 4):
+		bad.append("explosión en %s, esperada %s" % [str(boom[0].sprite.position), str(at)])
+	if not v.effects.of_handle(POINTS).is_empty() or p.score != score:
+		bad.append("con puntos")
+	for i in 60:
+		v.tick()
+	if v.effects.count() != 0 or v.effects.get_child_count() != 0:
+		bad.append("quedan %d" % v.effects.count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 1d. #2171 / #2174: el Motobug destruido deja la explosión en su hotspot.
+func test_motobug_destruido() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var found := level.badniks.filter(func(b: Badnik) -> bool: return b is Motobug)
+	var bad: Array = []
+	if found.is_empty():
+		bad.append("sin Motobug")
+	else:
+		var m: Motobug = found[0]
+		var score := p.score
+		m.kill_by(p, level)
+		v.tick()
+		var boom: Array = v.effects.of_handle(EXPLOSION)
+		if boom.size() != 1 or boom[0].sprite.position != _layout_pos(m.id) \
+				or boom[0].sprite.texture != _texture(EXPLOSION, 4):
+			bad.append("explosiones %d" % boom.size())
+		if p.score != score + 100:
+			bad.append("puntuación %d" % (p.score - score))
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
 # 2. #1107 / #1168-#1179: al romperse un monitor salen la explosión en (16, 16)
 # y el icono de su contenido, que sube 31 px y se destruye en el tick 64 (40 los
 # de resorte).

@@ -48,8 +48,9 @@ const ICON_SPRING_CONTENTS := ["spring_yellow", "spring_red"]
 
 # --- Badnik destruido --------------------------------------------------------
 ## 'Effects_Explosion01': Create en #1658 / #1660 / #1661 / #1663 (Mantis),
-## #1682-#1688 (Butterfly), #1287 / #1288 (Buzzbomber)... Su única animación es
-## la 4 (desaparición): Fusion destruye el objeto al acabarla.
+## #1682-#1688 (Butterfly), #1287 / #1288 (Buzzbomber), #2193 (mecha del
+## Asteron; F10 #2120)... Su única animación es la 4 (desaparición): Fusion
+## destruye el objeto al acabarla.
 const HANDLE_EXPLOSION := 424
 const ANIM_EXPLOSION := 4
 ## 'badnikkillpoints': Create en #1658, #1660, #1682, #9723...
@@ -197,6 +198,8 @@ func _connect_signals() -> void:
 	for b: Badnik in _level.badniks:
 		if not b.destroyed.is_connected(_on_badnik_destroyed):
 			b.destroyed.connect(_on_badnik_destroyed)
+		if b is Asteron and not (b as Asteron).exploded.is_connected(_on_asteron_exploded):
+			(b as Asteron).exploded.connect(_on_asteron_exploded)
 	var fang := _level.fang
 	if fang != null and not fang.effect_requested.is_connected(_on_fang_effect):
 		fang.effect_requested.connect(_on_fang_effect)
@@ -216,6 +219,11 @@ func _on_badnik_destroyed(badnik: Badnik, points: int, _by: Player) -> void:
 	var anim := POINTS_BY_ANIM.find(points)
 	if anim >= 0:
 		_spawn(KIND_POINTS, HANDLE_POINTS, anim, at)
+
+
+## #2193 / F10 #2120: la mecha crea solo la explosión, sin puntos.
+func _on_asteron_exploded(asteron: Asteron) -> void:
+	_spawn(KIND_ONCE, HANDLE_EXPLOSION, ANIM_EXPLOSION, _hotspot_of.call(asteron))
 
 
 ## Monitores que pasan de enteros a rotos (no tienen señal: se mira broken).
