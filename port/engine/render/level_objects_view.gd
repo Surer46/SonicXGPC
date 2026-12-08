@@ -206,7 +206,7 @@ func setup(level: Level) -> bool:
 		effects = EFFECTS.new()
 		effects.name = "Effects"
 		add_child(effects)
-		effects.setup(level, _hotspot_of)
+		effects.setup(level, _hotspot_of, _handle_of)
 	tick()
 	_sort_children()
 	return true
@@ -480,6 +480,12 @@ func _hotspot_of(o: LevelObject) -> Vector2i:
 	if le == null:
 		return Vector2i(o.x, o.y)
 	return Vector2i(o.x, o.y) - _center_offset(int(le["image"]))
+
+
+## object_handle del objeto id del layout (-1 si no está).
+func _handle_of(id: int) -> int:
+	var le: Variant = _layout.get(id)
+	return -1 if le == null else int(le["object_handle"])
 
 
 ## Hotspot -> centro, como ObjectLoader: c = p - h + (tamaño + 1) / 2.

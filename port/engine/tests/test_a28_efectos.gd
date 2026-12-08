@@ -167,6 +167,116 @@ func test_monitor_roto() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 3. #1943: al quitarse el anillo gigante sale su animación 4 (4 imágenes a
+# velocidad 30: se borra en el tick 15) en su sitio.
+func test_anillo_gigante_desaparece() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var v := _view(level)
+	var ring: GiantRing = level.giant_rings[0]
+	var handle := 1083
+	var at := Vector2(ring.x, ring.y)
+	v.tick()
+	var before := v.effects.of_handle(handle).size()
+	ring.remove()
+	v.tick()
+	var bad: Array = []
+	var fx: Array = v.effects.of_handle(handle)
+	if before != 0 or fx.size() != 1:
+		bad.append("efectos antes %d, después %d" % [before, fx.size()])
+	else:
+		var s: Sprite2D = fx[0].sprite
+		if s.position != at or at != _layout_pos(ring.id) or s.texture != _texture(handle, 4):
+			bad.append("en %s, anillo en %s" % [str(s.position), str(at)])
+		if v.sprite_of(ring.get_instance_id()).visible:
+			bad.append("el anillo sigue dibujado")
+		var last := 1
+		for age in range(2, 40):
+			v.tick()
+			if not v.effects.of_handle(handle).is_empty():
+				last = age
+		if last != 14 or v.effects.count() != 0:
+			bad.append("último tick %d, quedan %d" % [last, v.effects.count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 3b. #163 / #161 / #162: cada destello del anillo gigante se dibuja donde dice
+# el motor, avanza su animación y se borra con él.
+func test_destellos_del_anillo_gigante() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var v := _view(level)
+	var ring: GiantRing = level.giant_rings[0]
+	ring._add_sparkle(level)
+	var item: Dictionary = ring.sparkles[0]
+	var bad: Array = []
+	var frames := {}
+	for i in 60:
+		if i > 0:
+			ring._step_sparkles()
+		v.tick()
+		var fx: Array = v.effects.of_handle(1084)
+		if ring.sparkles.is_empty():
+			if not fx.is_empty():
+				bad.append("tick %d: sigue el destello" % i)
+			break
+		if fx.size() != 1 or fx[0].sprite.position != Vector2(item["x"], item["y"]):
+			bad.append("tick %d: %d destellos" % [i, fx.size()])
+			break
+		frames[int(item["age"])] = fx[0].sprite.texture
+	# Velocidad 20: la imagen cambia cada 5 ticks.
+	if frames.get(0) != _texture(1084, 0, 0) or frames.get(4) != _texture(1084, 0, 0) \
+			or frames.get(5) != _texture(1084, 0, 1) or frames.get(34) != _texture(1084, 0, 6):
+		bad.append("imágenes por edad")
+	if v.effects.get_child_count() != 0:
+		bad.append("quedan %d nodos" % v.effects.get_child_count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 4. #2055-#2057: mientras el letrero gira, sus destellos ('Active 42') salen
+# donde dice el motor y se borran solos.
+func test_destellos_del_letrero() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var cam := level.camera
+	var v := _view(level)
+	var sign_post := Signpost.create(cam.cam_x + 100, cam.view_y() - 200)
+	level.act_end.signpost = sign_post
+	var bad: Array = []
+	var seen := 0
+	var born := -1
+	for i in 40:
+		sign_post.step(level)
+		level.tick_count += 1
+		v.tick()
+		var fx: Array = v.effects.of_handle(1116)
+		if fx.size() != sign_post.sparkles.size():
+			bad.append("tick %d: dibujados %d, en el motor %d" % [i, fx.size(), sign_post.sparkles.size()])
+			break
+		for n in fx.size():
+			var item: Dictionary = sign_post.sparkles[n]
+			if fx[n].sprite.position != Vector2(item["x"], item["y"]):
+				bad.append("tick %d: posición" % i)
+		if born < 0 and not fx.is_empty():
+			born = i
+			if fx[0].sprite.texture != _texture(1116, 0, 0):
+				bad.append("primera imagen")
+		seen = maxi(seen, fx.size())
+	if born < 0 or seen < 2:
+		bad.append("destellos vistos %d" % seen)
+	level.act_end.signpost = null
+	v.tick()
+	if v.effects.count() != 0 or v.effects.get_child_count() != 0:
+		bad.append("quedan %d" % v.effects.count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
 # 2b. Un monitor que ya estaba roto al montar la vista no suelta nada.
 func test_monitor_ya_roto() -> Variant:
 	var sc := _scene()

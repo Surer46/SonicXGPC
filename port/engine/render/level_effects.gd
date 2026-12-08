@@ -11,8 +11,14 @@ extends Node2D
 ## esté fuera de la vista. El culling solo decide si se muestra. Un efecto
 ## terminado se libera en el acto: no quedan nodos huérfanos.
 ##
+## Lo que el motor ya simula (destellos, restos) no tiene edad propia: se refleja
+## mientras siga en su lista.
+##
 ## Los valores de dibujo están aquí (no son física: no van en
 ## physics_constants.gd). Citas del frame 9; las del 10, en DECISIONES.md (A28).
+
+## Solo para leer la vida de los destellos del letrero.
+const PhysicsC = preload("res://engine/physics_constants.gd")
 
 ## Termina al acabar su animación.
 const KIND_ONCE := &"once"
@@ -59,6 +65,19 @@ const POINTS_FADE_STEP := 8
 const POINTS_FADE_MAX := 128
 
 
+# --- Anillo gigante ----------------------------------------------------------
+## Al destruirse 'Active 28' (#1936, #1937, #1943) Fusion pone su animación de
+## desaparición (la 4) y lo quita al acabarla.
+const ANIM_RING_VANISH := 4
+## 'sparklegold' (G9 #161-#163; F10 G6 #95-#97): frame del nivel -> handle. El
+## estado (posición y edad) es GiantRing.sparkles.
+const SPARKLEGOLD_HANDLES := {9: 1084, 10: 1332}
+
+# --- Letrero del fin de acto -------------------------------------------------
+## 'Active 42' (#2055-#2057): estado en Signpost.sparkles (posición y life).
+const HANDLE_SIGN_SPARKLE := 1116
+
+
 ## Un efecto o un elemento reflejado, con su sprite.
 class Fx:
 	extends RefCounted
@@ -73,11 +92,21 @@ class Fx:
 	var age := 0
 	## Edad a la que se destruye (iconos).
 	var life := 0
+	## Reflejados: elemento del motor al que siguen y última pasada que lo vio.
+	var item: Variant = null
+	var seen := 0
 
 
 var _level: Level = null
 ## Callable(LevelObject) -> Vector2i: hotspot de un objeto del motor.
 var _hotspot_of := Callable()
+## Callable(int id) -> int: object_handle del layout (-1 si no está).
+var _handle_of := Callable()
+## Sprites que copian un elemento vivo del motor (destellos y restos).
+var _mirrors: Array = []
+var _pass := 0
+## instance_id del anillo gigante -> si estaba puesto la última vez.
+var _ring_active := {}
 ## Efectos con edad propia, en orden de creación.
 var _timed: Array = []
 ## Clave de _direction() -> Direction (o null).
@@ -86,13 +115,16 @@ var _cache := {}
 var _broken := {}
 
 
-func setup(level: Level, hotspot_of: Callable) -> void:
+func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
 	_level = level
 	_hotspot_of = hotspot_of
+	_handle_of = handle_of
 	_connect_signals()
-	# Lo que ya estaba roto al montar la vista no tiene efecto.
+	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
 		_broken[m.get_instance_id()] = m.broken
+	for r: GiantRing in level.giant_rings:
+		_ring_active[r.get_instance_id()] = r.active
 
 
 ## Un tick de dibujo, después del tick del nivel. near_rect y culling son los de
@@ -100,22 +132,26 @@ func setup(level: Level, hotspot_of: Callable) -> void:
 func tick(near_rect: Rect2i, culling: bool) -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
+	_pass += 1
 	_connect_signals()
 	_watch_monitors()
+	_watch_giant_rings()
 	_step_timed()
-	for fx: Fx in _timed:
+	_mirror_sparkles()
+	_drop_mirrors()
+	for fx: Fx in _timed + _mirrors:
 		_cull(fx, near_rect, culling)
 
 
 ## Cuántos efectos hay vivos.
 func count() -> int:
-	return _timed.size()
+	return _timed.size() + _mirrors.size()
 
 
 ## Efectos vivos del object_handle (para pruebas), en orden de creación.
 func of_handle(handle: int) -> Array:
 	var found: Array = []
-	for fx: Fx in _timed:
+	for fx: Fx in _timed + _mirrors:
 		if fx.handle == handle:
 			found.append(fx)
 	return found
@@ -156,6 +192,70 @@ func _spawn_monitor(m: Monitor) -> void:
 	if ICON_HANDLES.has(m.content):
 		var life := ICON_LIFE_SPRING if m.content in ICON_SPRING_CONTENTS else ICON_LIFE
 		_spawn(KIND_ICON, ICON_HANDLES[m.content], 0, at, life)
+
+
+## Anillos gigantes que dejan de estar puestos: animación de desaparición.
+func _watch_giant_rings() -> void:
+	for r: GiantRing in _level.giant_rings:
+		var key := r.get_instance_id()
+		if not r.active and _ring_active.get(key, false):
+			var handle: int = _handle_of.call(r.id)
+			if handle >= 0:
+				_spawn(KIND_ONCE, handle, ANIM_RING_VANISH, Vector2i(r.x, r.y))
+		_ring_active[key] = r.active
+
+
+# --- Elementos reflejados ----------------------------------------------------
+
+## Destellos del anillo gigante y del letrero: el motor ya los crea, mueve y
+## borra; aquí solo se pintan.
+func _mirror_sparkles() -> void:
+	var gold: int = SPARKLEGOLD_HANDLES.get(_level.frame_index, SPARKLEGOLD_HANDLES[9])
+	for r: GiantRing in _level.giant_rings:
+		for s: Dictionary in r.sparkles:
+			_mirror_once(s, gold, int(s["x"]), int(s["y"]), int(s["age"]))
+	var end := _level.act_end
+	if end == null or end.signpost == null:
+		return
+	for s: Dictionary in end.signpost.sparkles:
+		_mirror_once(s, HANDLE_SIGN_SPARKLE, int(s["x"]), int(s["y"]),
+			PhysicsC.SIGNPOST_SPARKLE_LIFE - int(s["life"]))
+
+
+## Destello con animación de una pasada, a la edad que dice el motor.
+func _mirror_once(item: Variant, handle: int, px: int, py: int, age: int) -> void:
+	var fx := _mirror(item, handle, 0, px, py)
+	if fx != null:
+		_show_frame(fx, _steps(fx.data, age))
+
+
+## Sprite que sigue a item (se crea la primera vez que se ve).
+func _mirror(item: Variant, handle: int, direction: int, px: int, py: int) -> Fx:
+	var fx: Fx = null
+	for m: Fx in _mirrors:
+		if m.handle == handle and is_same(m.item, item):
+			fx = m
+			break
+	if fx == null:
+		fx = _new_fx(handle, 0, direction)
+		if fx == null:
+			return null
+		fx.item = item
+		_mirrors.append(fx)
+	fx.seen = _pass
+	fx.sprite.position = Vector2(px, py)
+	return fx
+
+
+## Libera los reflejados cuyo elemento ya no está en el motor.
+func _drop_mirrors() -> void:
+	var keep: Array = []
+	for fx: Fx in _mirrors:
+		if fx.seen == _pass:
+			keep.append(fx)
+		else:
+			_release(fx)
+	_mirrors = keep
 
 
 # --- Efectos con edad propia -------------------------------------------------
