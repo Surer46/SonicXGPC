@@ -843,3 +843,46 @@ Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2
 | Modo clásico: `PlayerAnimator.CLASSIC_ROTATION_DEFAULT` (por defecto `false`) y la variable `classic_rotation` de cada animador devuelven el dibujo anterior a A27. | Opción futura pedida en el bloque. | Disponible; sin menú. | - [ ] Zuy |
 
 La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.
+
+## A28
+
+Efectos de objetos (`port/engine/render/level_effects.gd`). Solo dibujo. Cierra la fila «Pendiente» de A21, salvo el agua y los jefes sin portar.
+
+### Efectos y eventos
+
+| Efecto | Frame 9 | Frame 10 |
+|---|---|---|
+| Explosión y puntos del badnik | `#1658`-`#1688`, `#1287`-`#1288`; G229 `#2252`-`#2263` | G227 `#2215`-`#2226` |
+| Explosión e icono del monitor | G129 `#1107` y siguientes; `#1168`, `#1170`-`#1179` y siguientes | G127 `#1035`; `#1092`-`#1093` y siguientes |
+| Desaparición del anillo gigante | `#1936`, `#1937`, `#1943` | `#1851`-`#1858` |
+| Destellos del anillo gigante | G9 `#161`-`#163` | G6 `#95`-`#97` |
+| Destellos del letrero | `#2055`-`#2057` | `#1973`-`#1975` |
+| Trozos de las Knux Rocks | `#2161`-`#2166` | `#2088`-`#2093` |
+| Restos y explosiones de Fang | `#139`-`#144`, `#167`-`#185` | (no hay Fang) |
+| Rueda de `Rotate Block` | G208 `#1907`-`#1910`; `#2207`-`#2208` | G203 `#1822`-`#1825` |
+
+### Defectos del original corregidos
+
+| Defecto | Corrección en el port | Decide |
+|---|---|---|
+| Solo algunos badniks crean `badnikkillpoints` (en el frame 9: Mantis `#1658`, Butterfly `#1682`, Shooter bot); Buzzbomber `#1287`/`#1288` solo crea la explosión. | Todo badnik destruido muestra sus puntos, con el valor que ya suma el motor (el Motobug, 100). | - [ ] Orquestador |
+| Hay una sola rueda de `Rotate Block`, que `#1910` mueve al `Rotate Hang Position` cercano al jugador (con dos jugadores o dos anclas cerca, salta). | Cada ancla con un jugador a menos de 240 px en X tiene su rueda. Colgarse sigue sin portar: es solo dibujo. | - [ ] Zuy |
+
+### ESTIMADO
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| ESTIMADO: duración de explosiones y desaparición del anillo | La animación una vez, con la velocidad de `animations.json` y el acumulador de `PlayerAnimator`. Que Fusion destruya el objeto al acabar la animación 4 no sale de un evento. | - [ ] Orquestador |
+| ESTIMADO: posición de «Create at 0,0» | Hotspot del objeto que lo crea (badnik, monitor); el dump no nombra el objeto padre. | - [ ] Orquestador |
+| ESTIMADO: capa de los efectos | z 0, encima de los objetos (como lo creado en juego de A21). | - [ ] Orquestador |
+| ESTIMADO: semitransparencia de los puntos | `C` de 0 a 128 se toma como alfa = (128 − C) / 128. | - [ ] Orquestador |
+| ESTIMADO: sentido del giro de los restos | El ángulo de Fusion es antihorario: giro de Godot = −ángulo. | - [ ] Zuy (visual) |
+| ESTIMADO: dirección de `Active 77` (resto de Fang) | La izquierda (16) si va hacia la izquierda. | - [ ] Orquestador |
+| ESTIMADO: rueda | Posiciones truncadas a entero; el ángulo sale de `level.tick_count`; con `background` 2 el bloque usa la animación 1. | - [ ] Orquestador |
+
+### Fuera del alcance
+
+| Caso | Qué falta | Estado |
+|---|---|---|
+| Destello de pantalla `Ring Flash` / `Ring Flash 2` (`#26`, `#653`, `#1945`, `#2111`) | Son transiciones que acaban con un cambio de frame, que el port no hace aquí: se quedaría fijo en pantalla. `ActEnd.ring_flash_requested` ya existe. | - [ ] Orquestador |
+| Iconos de monitor frente al efecto del motor | El icono dura lo del original (64 ticks; resortes 40), pero el motor aplica el efecto a los 32 (Obj2E de S2). | - [ ] Orquestador |
