@@ -836,6 +836,9 @@ HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo 
   - Knuckles también pelea con Eggman al final del acto: tiene 2 jefes, Fang y Eggman. Eggman aparece para todos los personajes y el letrero cae igual.
   - Bloque A39b.
 - **Escudos e invencibilidad (Zuy, 2026-12-08):** todo escudo se hace invisible mientras dura la invencibilidad. Bloque A36b.
+- **Escudos al ahogarse y en el agua (Zuy, 2026-12-08):**
+  - Durante la cuenta regresiva del ahogo los escudos siguen visibles; solo se ocultan cuando el jugador muere de verdad. El port ya lo hace así: A36 solo mira `p.dead`.
+  - Al entrar al agua, el escudo de fuego y el eléctrico se pierden en el acto. Bajo el agua solo sirven el normal y el de burbuja (agua). El port no lo hace todavía. Bloque A43.
 - **Minijefe del Acto 1 con Sonic (Zuy, 2026-12-08):** confirmado con el video `videos/2026-12-08 14-42-33.mp4`: Eggman en el Egg Mobile en una arena plana, suelta fuego, varios golpes, huye y cae el letrero. Bloque A39.
 - **Fang en Final Fall (Zuy, 2026-12-08):** Sonic no se enfrenta a Fang en el Acto 1; lo hace Knuckles. Sonic se enfrenta a Eggman como minijefe. El port activaba Fang para Sonic y su cámara de arena bloqueaba el acto. Bloque A37.
 - **Efectos de Sonic (Zuy, 2026-12-08):** todos los efectos del jugador del original (boost/chaos dash con destello y estela, polvo al frenar y en el spindash, escudos, invencibilidad, etc.), con referencia en el video `videos/Desktop 2026.12.04 - 20.05.14.01 - Trim.mp4`. Meta de la semana: dejar el Acto 1 limpio. Bloque A36.
