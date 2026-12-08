@@ -121,6 +121,10 @@ func test_c_en_el_aire() -> Variant:
 			p.step()
 			a.tick()
 			got.append(a.rotation_angle)
+			# AUD-A27 hallazgo 1: en el aire no hay ajuste de pies en pendiente.
+			if not p.grounded and a.slope_drop != 0.0:
+				p.free()
+				return "slope_drop %s en el aire" % a.slope_drop
 		var grounded := p.grounded
 		p.free()
 		var want := []
@@ -244,4 +248,31 @@ func test_f_replay_de_ejemplo_no_cambia() -> Variant:
 	s.free()
 	if got != ["REPLAY OK", 1186, 2032]:
 		return "replay: %s" % str(got)
+	return true
+
+
+# AUD-A27 hallazgos 2 y 3: slope_drop_for es simétrico en los cuatro cuadrantes
+# (mismo valor a la misma distancia de un múltiplo de 90°, nunca negativo bajo
+# el suelo) y el sprite usa filtro NEAREST.
+func test_aud_simetria_por_cuadrante_y_filtro() -> Variant:
+	var empty := LevelCollisionMap.create(128, 64)
+	var p := H.make_player(empty, ReplayInput.new())
+	var a := p.get_node("Animator") as PlayerAnimator
+	var nearest := a.sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+	var base := PlayerAnimator.slope_drop_for(p, 21)
+	var bad := []
+	for ang: int in [256 - 21, 0x40 + 21, 0x40 - 21, 0x80 + 21, 0x80 - 21, 0xC0 + 21, 0xC0 - 21]:
+		var d := PlayerAnimator.slope_drop_for(p, ang)
+		if absf(d - base) > 0.0001:
+			bad.append([ang, d])
+	var zero := PlayerAnimator.slope_drop_for(p, 0x40)
+	p.free()
+	if not nearest:
+		return "el sprite no usa TEXTURE_FILTER_NEAREST"
+	if base <= 0.0:
+		return "slope_drop a 21 unidades %s, esperado > 0" % base
+	if not bad.is_empty():
+		return "no simétrico: base %s, %s" % [base, str(bad)]
+	if absf(zero) > 0.0001:
+		return "slope_drop en un múltiplo de 90° %s" % zero
 	return true
