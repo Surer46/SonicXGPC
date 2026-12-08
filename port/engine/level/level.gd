@@ -135,9 +135,12 @@ var has_layout := false
 var layout_path := ""
 ## Ticks avanzados. Las ruedas (A30) quedan en el ángulo del último tick hecho,
 ## también si el reloj se cambia a mano.
-var tick_count := 0:
+var _tick_count := 0
+var tick_count: int:
+	get:
+		return _tick_count
 	set(v):
-		tick_count = v
+		_tick_count = v
 		for w: RotateWheel in wheels:
 			w.step(maxi(v - 1, 0))
 ## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
@@ -396,7 +399,7 @@ func tick() -> void:
 		if PlayerHealth.needs_respawn(p):
 			_respawn(p)
 	camera.tick()
-	tick_count += 1
+	_tick_count += 1
 	ticked.emit()
 
 

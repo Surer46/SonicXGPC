@@ -1452,8 +1452,9 @@ const ROTATE_ANCHOR_NAME := "Rotate Hang Position"
 ## #1908: cuatro brazos, B = índice * 90 grados.
 const ROTATE_ARMS := 4
 const ROTATE_ARM_SPREAD_DEG := 90
-## #1909: B += 1 en cada tick (sentido horario en pantalla).
+## #1909: B += 1 en cada tick (sentido horario en pantalla), módulo 360.
 const ROTATE_STEP_DEG := 1
+const ROTATE_ANGLE_MOD := 360
 ## #1909: radio de la barra 'Active 4' (Qualifier:46), la única que se agarra.
 const ROTATE_HANG_RADIUS := 62
 ## Barra 'Active 4' (imagen 146): 30x9 con hotspot (15, 4).

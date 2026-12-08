@@ -31,7 +31,7 @@ static func create(p_id: int, p_center: Vector2i) -> RotateWheel:
 ## Un tick: el ángulo sale del reloj del nivel, así que todas las ruedas van en
 ## fase y giran haya o no jugadores.
 func step(tick_count: int) -> void:
-	angle_deg = (tick_count * C.ROTATE_STEP_DEG) % 360
+	angle_deg = (tick_count * C.ROTATE_STEP_DEG) % C.ROTATE_ANGLE_MOD
 
 
 ## Posición del elemento del brazo arm a radius px del centro. ESTIMADO: Fusion
