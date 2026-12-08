@@ -48,8 +48,11 @@ const ROW_PIECES := ["score", "tiempo", "anillos"]
 ## alterna RINGS en amarillo y en rojo, velocidad 12 en animations.json).
 const PANEL_ANIM_NORMAL := 0
 const PANEL_ANIM_NO_RINGS := 1
+## Personajes, por el valor de `character`. 3 es «Sonic y Tails»: Sonic es el
+## principal (Zuy, 2026-12-07).
+const CHARACTER_NAMES := ["sonic", "tails", "knuckles", "sonic_tails"]
 ## GUI_Icon: animación 0 = Sonic, 1 = Tails, 2 = Knuckles.
-const CHARACTER_ICON_ANIMS := [0, 1, 2]
+const CHARACTER_ICON_ANIMS := [0, 1, 2, 0]
 
 ## Tope del dibujo: 9'59"98. El original mata al jugador a los 9:59 (#1864).
 const MAX_DISPLAY_TICKS := 9 * 3600 + 59 * 60 + 59
@@ -60,7 +63,7 @@ const HUD_LAYER := 10
 
 ## Jugador cuyo estado se muestra.
 var target: Player = null
-## Personaje del icono (0 = Sonic; el port solo tiene a Sonic).
+## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
 var character := 0
 ## Disposición en uso ("pc" o "movil").
 var layout_name := HudLayout.PC
@@ -91,6 +94,8 @@ var _icon_data: PlayerAnimationData = null
 var _digits := {}
 var _quote: Texture2D = null
 var _apostrophe: AtlasTexture = null
+## Personaje -> icono con el emblema ya recoloreado.
+var _icons := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
 var _blink_ticks := -1
 
@@ -197,9 +202,10 @@ func _refresh() -> void:
 	var anim := PANEL_ANIM_NORMAL if _blink_ticks < 0 else PANEL_ANIM_NO_RINGS
 	var d := _panel_data.get_direction(anim, 0)
 	_show_frame(panel, d, panel_frame(), layouts.position_of(layout_name, "rotulos", view))
-	var icon_anim: int = CHARACTER_ICON_ANIMS[clampi(character, 0, CHARACTER_ICON_ANIMS.size() - 1)]
-	_show_frame(icon, _icon_data.get_direction(icon_anim, 0), 0,
-			layouts.position_of(layout_name, "icono", view))
+	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
+	var icon_direction := _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
+	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view))
+	icon.texture = _icon_texture(CHARACTER_NAMES[who], icon_direction.textures[0])
 
 	var at := layouts.position_of(layout_name, "score", view, digit)
 	var text := str(maxi(target.score, 0))
@@ -273,6 +279,29 @@ func _write(field: Node2D, piece: String, text: String, x: int) -> void:
 		else:
 			sprite.texture = _digits[piece][c.to_int()]
 			cursor += DIGIT_WIDTH
+
+
+## El emblema de púas viene dibujado dentro de cada GUI_Icon con colores
+## propios; se cambian por los del personaje. Se calcula una vez por personaje.
+func _icon_texture(character_name: String, original: Texture2D) -> Texture2D:
+	if _icons.has(character_name):
+		return _icons[character_name]
+	var swap := layouts.emblem_swap(character_name)
+	var out := original
+	if not swap.is_empty():
+		var image := original.get_image()
+		image.convert(Image.FORMAT_RGBA8)
+		for y in image.get_height():
+			for x in image.get_width():
+				var c := image.get_pixel(x, y)
+				var key := c.to_html(false)
+				if c.a > 0.0 and swap.has(key):
+					var replacement: Color = swap[key]
+					replacement.a = c.a
+					image.set_pixel(x, y, replacement)
+		out = ImageTexture.create_from_image(image)
+	_icons[character_name] = out
+	return out
 
 
 ## pos es el hotspot.

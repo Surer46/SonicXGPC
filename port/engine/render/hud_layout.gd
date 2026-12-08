@@ -76,6 +76,23 @@ func style(style_name: String) -> Dictionary:
 	return data["estilos"][style_name]
 
 
+## Cambio de paleta del emblema de vidas para un personaje: color de origen
+## (hex "rrggbb") -> color nuevo. Vacío si el personaje usa el de la imagen. Una
+## entrada de texto en "personajes" es el nombre de otro personaje.
+func emblem_swap(character_name: String) -> Dictionary:
+	var emblem: Dictionary = data["emblema"]
+	var colors: Variant = emblem["personajes"].get(character_name)
+	if typeof(colors) == TYPE_STRING:
+		colors = emblem["personajes"].get(colors)
+	var out := {}
+	if typeof(colors) != TYPE_ARRAY:
+		return out
+	for i in mini(emblem["origen"].size(), colors.size()):
+		if str(colors[i]) != str(emblem["origen"][i]):
+			out[str(emblem["origen"][i])] = Color.html(colors[i])
+	return out
+
+
 ## Imágenes 0..9 del contador de la capa GUI.
 func digits(object_name: String) -> Array:
 	return _gui.get(object_name, {}).get("digits", [])
