@@ -7,16 +7,17 @@ const H := preload("res://engine/tests/helpers.gd")
 const SESSION := preload("res://engine/replay/replay_session.tscn")
 
 const SPEEDS_PX: Array[int] = [1, 2, 4, 6, 8, 10, 12]
-## Sonic 3: caminar, correr y carrera rápida, en ticks por imagen.
-const NEW_TICKS: Array[int] = [7, 6, 4, 2, 1, 1, 1]
+## A31b: mínimo(original, Sonic 2/3). 0 = manda el acumulador del original.
+const NEW_WALK_TICKS: Array[int] = [8, 0, 0, 0, 1, 1, 1]
+const NEW_RUN_TICKS: Array[int] = [0, 0, 0, 3, 1, 1, 1]
 ## Original: velocidades de Fusion (100 = una imagen por tick).
 const WALK_SPEEDS: Array[int] = [12, 17, 27, 37, 47, 57, 67]
 const RUN_SPEEDS: Array[int] = [19, 21, 25, 29, 33, 37, 41]
 const ROLL_SPEEDS: Array[int] = [23, 26, 32, 38, 44, 50, 56]
-## Carga del peel-out: tick, animación, ticks nuevos y velocidad original.
+## Carga del peel-out: tick, animación, ticks nuevos (0 = original) y velocidad original.
 const PEELOUT_TABLE := [
-	[1, 1, 8, 20], [20, 1, 5, 25], [40, 1, 2, 30], [41, 2, 2, 70],
-	[47, 2, 1, 70], [60, 2, 1, 70], [80, 2, 1, 70], [81, 29, 1, 40],
+	[1, 1, 0, 20], [20, 1, 0, 25], [40, 1, 3, 30], [41, 2, 0, 70],
+	[47, 2, 0, 70], [54, 2, 1, 70], [60, 2, 1, 70], [80, 2, 1, 70], [81, 29, 1, 40],
 ]
 const EXAMPLE_HASH := 134400618
 
@@ -61,8 +62,8 @@ func test_a_tabla_de_ritmo() -> Variant:
 				PlayerAnimator.anim_speed(p, index, json_speed),
 			]
 			var speeds := WALK_SPEEDS if index == 1 else (ROLL_SPEEDS if index == 7 else RUN_SPEEDS)
-			# La bola no cambia: en los dos modos va por velocidad.
-			var want := [0 if index == 7 else NEW_TICKS[i], 0, speeds[i]]
+			var paced := 0 if index == 7 else (NEW_WALK_TICKS[i] if index == 1 else NEW_RUN_TICKS[i])
+			var want := [paced, 0, speeds[i]]
 			if got != want:
 				error = "%d px, anim %d: %s, esperado %s" % [SPEEDS_PX[i], index, str(got), str(want)]
 	p.free()
@@ -73,17 +74,18 @@ func test_a_tabla_de_ritmo() -> Variant:
 func test_a_ritmo_dibujado() -> Variant:
 	for i in SPEEDS_PX.size():
 		var px := SPEEDS_PX[i]
-		var n := NEW_TICKS[i]
-		var got := _changes(px * 256, false, 4)
-		if got != [n, 2 * n, 3 * n, 4 * n]:
-			return "nuevo, %d px: cambios %s, esperado cada %d" % [px, str(got), n]
 		var speed: int = WALK_SPEEDS[i] if px < 6 else RUN_SPEEDS[i]
-		var want := []
+		var classic_want := []
 		for k in range(1, 5):
-			want.append((100 * k + speed - 1) / speed)
+			classic_want.append((100 * k + speed - 1) / speed)
+		var n: int = NEW_WALK_TICKS[i] if px < 6 else NEW_RUN_TICKS[i]
+		var new_want := [n, 2 * n, 3 * n, 4 * n] if n > 0 else classic_want
+		var got := _changes(px * 256, false, 4)
+		if got != new_want:
+			return "nuevo, %d px: cambios %s, esperado %s" % [px, str(got), str(new_want)]
 		got = _changes(px * 256, true, 4)
-		if got != want:
-			return "clásico, %d px: cambios %s, esperado %s" % [px, str(got), str(want)]
+		if got != classic_want:
+			return "clásico, %d px: cambios %s, esperado %s" % [px, str(got), str(classic_want)]
 	return true
 
 
@@ -92,15 +94,16 @@ func test_b_monotono_y_minimo_uno() -> Variant:
 	var p := _runner(0)
 	var error := ""
 	for index: int in [1, 2, 29]:
-		var previous := 8
+		var previous := 1000.0
 		for gsp in range(0, 16 * 256 + 1, 64):
 			p.gsp = gsp
 			var n := PlayerAnimator.anim_ticks(p, index, false)
-			if n < 1 or n > previous:
-				error = "anim %d, gsp %d: %d ticks tras %d" % [index, gsp, n, previous]
-			previous = n
-		if previous != 1:
-			error = "anim %d a 16 px: %d ticks, esperado 1" % [index, previous]
+			var eff := float(n) if n > 0 else 100.0 / float(PlayerAnimator.anim_speed(p, index, 40))
+			if eff < 1.0 or eff > previous + 0.0001:
+				error = "anim %d, gsp %d: %.2f ticks tras %.2f" % [index, gsp, eff, previous]
+			previous = eff
+		if absf(previous - 1.0) > 0.0001:
+			error = "anim %d a 16 px: %.2f ticks, esperado 1" % [index, previous]
 	p.free()
 	if error != "":
 		return error
@@ -115,20 +118,20 @@ func test_b_monotono_y_minimo_uno() -> Variant:
 
 # La duración se fija al empezar la imagen: acelerar a mitad no la acorta.
 func test_la_duracion_no_cambia_a_mitad_de_imagen() -> Variant:
-	var p := _runner(256)
+	var p := _runner(6 * 256)
 	var a := p.get_node("Animator") as PlayerAnimator
-	a.tick()  # elige caminar: la imagen 0 dura 7
+	a.tick()  # elige correr: la imagen 0 dura 3
 	a.tick()
-	p.gsp = 5 * 256  # 3 ticks desde la imagen siguiente
+	p.gsp = 7 * 256  # sigue en correr; 2 ticks desde la imagen siguiente
 	var changes := []
 	var last := a.frame
-	for t in range(2, 14):
+	for t in range(2, 9):
 		a.tick()
 		if a.frame != last:
 			changes.append(t)
 			last = a.frame
 	p.free()
-	return true if changes == [7, 10, 13] else "cambios %s, esperado [7, 10, 13]" % str(changes)
+	return true if changes == [3, 5, 7] else "cambios %s, esperado [3, 5, 7]" % str(changes)
 
 
 # c) Peel-out: la tabla por tick de carga.
