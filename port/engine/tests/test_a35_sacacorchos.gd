@@ -1,0 +1,305 @@
+extends RefCounted
+## A35: sacacorchos y rampas a cuadros de Final Fall (docs/DECISIONES.md, A35).
+## Los valores esperados salen de los eventos (F9 G218, F10 G214), del layout y
+## de las imágenes, no de las constantes del motor.
+##
+## En el acto 1 se quita a Fang: su entrada se dispara al pasar sobre fangstart a
+## cualquier altura y quita el control en mitad del sacacorchos (DECISIONES.md).
+
+const SCENES := {1: preload("res://levels/final_fall_1.tscn"), 2: preload("res://levels/final_fall_2.tscn")}
+const SCREEN := Vector2i(427, 240)
+
+## Sacacorchos: [acto, id, x inicial, y de reposo, columnas inicial y final].
+## 'Active 54': 402x100, hotspot (-4, 0); suelo en la fila 80, centro 20 px arriba.
+const CORKSCREWS := [
+	[1, 170, 5750, 1457, 5840, 6242],
+	[2, 102, 2380, 706, 2425, 2827],
+	[2, 319, 3420, 1587, 3507, 3909],
+]
+
+
+## Escena con el jugador apoyado en (x, y) a speed px/tick.
+func _scene(act: int, x: int, y: int, speed: int, input: InputSource) -> Node2D:
+	var sc: Node2D = SCENES[act].instantiate()
+	sc.setup(SCREEN, false, input)
+	sc.level.fang = null
+	_put(sc.player, x, y, speed)
+	sc.level.camera.reset_to_target()
+	return sc
+
+
+func _put(p: Player, x: int, y: int, speed: int) -> void:
+	p.set_pixel_position(x, y)
+	p.grounded = true
+	p.gsp = speed * 256
+
+
+func _hold_right(ticks := 400) -> ReplayInput:
+	return ReplayInput.new().add(InputState.make(false, true), ticks)
+
+
+## Avanza hasta ticks y devuelve las piezas pisadas, en orden, y el estado del
+## jugador en el primer tick sin rampa tras la última.
+func _ride(sc: Node2D, ticks: int) -> Dictionary:
+	var p: Player = sc.player
+	var out := {"ids": [], "ride_ticks": 0, "exit": {}, "min_y": 1 << 30}
+	for t in ticks:
+		sc.level.tick()
+		if p.ramp != null:
+			out["ride_ticks"] += 1
+			out["min_y"] = mini(out["min_y"], p.pixel_y())
+			if out["ids"].is_empty() or out["ids"].back() != p.ramp.id:
+				out["ids"].append(p.ramp.id)
+		elif not out["ids"].is_empty():
+			out["exit"] = {"x": p.pixel_x(), "y": p.pixel_y(), "xsp": p.xsp, "ysp": p.ysp,
+				"grounded": p.grounded, "rolling": p.rolling}
+			break
+	return out
+
+
+# Todas las rampas de los dos actos, con su posición (layout y manifiesto) y el
+# encadenado 23 -> 14 -> 71 del acto 2.
+func test_inventario_de_rampas() -> Variant:
+	var want := {
+		1: {170: ["corkscrew_collision", 5840, -1], 211: ["speed_ramp", 2890, -1]},
+		2: {102: ["corkscrew_collision", 2425, -1], 164: ["speed_ramp_long", 10078, 207],
+			205: ["speed_ramp", 10100, 164], 207: ["speed_ramp_mirror", 10989, -1],
+			319: ["corkscrew_collision", 3507, -1], 359: ["speed_ramp", 5109, -1]},
+	}
+	var bad: Array = []
+	for act: int in want:
+		var sc: Node2D = SCENES[act].instantiate()
+		sc.setup(SCREEN, false, ReplayInput.new())
+		var got := {}
+		for r: CorkscrewRamp in sc.level.ramps:
+			got[r.id] = [r.behavior, r.xs[0], r.next.id if r.next != null else -1]
+		for id: int in want[act]:
+			if got.get(id) != want[act][id]:
+				bad.append("acto %d id %d: %s" % [act, id, str(got.get(id))])
+		if got.size() != want[act].size():
+			bad.append("acto %d: %d rampas" % [act, got.size()])
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# a) A 4 y 6 px/tick se recorren los tres sacacorchos de punta a punta: suben
+# los 80 px del montículo y salen apoyados por la derecha, a unos 7 px/tick (la
+# bajada devuelve lo perdido y se sigue pulsando).
+func test_sacacorchos_se_recorre() -> Variant:
+	var bad: Array = []
+	for c: Array in CORKSCREWS:
+		for speed: int in [4, 6]:
+			var sc := _scene(c[0], c[2], c[3], speed, _hold_right())
+			var r := _ride(sc, 200)
+			var e: Dictionary = r["exit"]
+			var name := "acto %d id %d a %d" % [c[0], c[1], speed]
+			if r["ids"] != [c[1]] or e.is_empty():
+				bad.append("%s: piezas %s" % [name, str(r["ids"])])
+			else:
+				if not e["grounded"] or e["x"] < c[5] - 1 or e["y"] != c[3]:
+					bad.append("%s: sale %s" % [name, str(e)])
+				if e["xsp"] < 6 * 256 or e["xsp"] > 8 * 256 or e["ysp"] != 0:
+					bad.append("%s: velocidad %s" % [name, str(e)])
+				if r["min_y"] != c[3] - 80:
+					bad.append("%s: cima %d" % [name, r["min_y"]])
+				# Sigue por el terreno del otro lado.
+				for t in 10:
+					sc.level.tick()
+				if not sc.player.grounded or sc.player.pixel_x() <= c[5]:
+					bad.append("%s: no sigue por el suelo" % name)
+			sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# a) 'Active 23' del acto 1: continúa la pared hacia arriba, Sonic rueda (#2123)
+# y sale al aire por arriba hacia la derecha, a 45 grados.
+func test_rampa_curva_lanza_arriba() -> Variant:
+	var sc := _scene(1, 2740, 2300, 12, _hold_right())
+	var r := _ride(sc, 200)
+	sc.free()
+	var e: Dictionary = r["exit"]
+	if r["ids"] != [211] or e.is_empty():
+		return "piezas %s" % str(r["ids"])
+	if e["grounded"] or not e["rolling"] or e["y"] > 1862:
+		return "sale %s" % str(e)
+	if e["xsp"] < 4 * 256 or e["ysp"] > -4 * 256 or absi(e["xsp"] + e["ysp"]) > 64:
+		return "velocidad %s" % str(e)
+	return true
+
+
+# a) Cadena del acto 2: 23 -> 14 -> 71 y sigue por el suelo a la derecha.
+func test_cadena_larga_del_acto_2() -> Variant:
+	var sc := _scene(2, 9950, 1636, 18, _hold_right())
+	var r := _ride(sc, 300)
+	var p: Player = sc.player
+	var after := {}
+	if not r["exit"].is_empty():
+		for t in 20:
+			sc.level.tick()
+		after = {"x": p.pixel_x(), "grounded": p.grounded}
+	sc.free()
+	if r["ids"] != [205, 164, 207]:
+		return "piezas %s" % str(r["ids"])
+	if not r["exit"]["grounded"] or after.is_empty() or not after["grounded"] or after["x"] <= 11060:
+		return "salida %s, después %s" % [str(r["exit"]), str(after)]
+	return true
+
+
+# b) #2121 (Int(B) < 4): a 2 px/tick la máscara no es sólida y Sonic cae al
+# foso; lo mismo yendo hacia la izquierda aunque vaya rápido (B negativa).
+func test_lento_o_hacia_la_izquierda_cae() -> Variant:
+	var bad: Array = []
+	for c: Array in CORKSCREWS:
+		# Sin pulsar nada, desde justo antes del foso.
+		var slow := _scene(c[0], c[4] - 6, c[3], 2, ReplayInput.new())
+		var r := _ride(slow, 60)
+		if not r["ids"].is_empty() or slow.player.pixel_y() <= c[3] + 40:
+			bad.append("id %d lento: %s y=%d" % [c[1], str(r["ids"]), slow.player.pixel_y()])
+		slow.free()
+		var back := _scene(c[0], c[5] + 6, c[3], -8,
+			ReplayInput.new().add(InputState.make(true, false), 60))
+		r = _ride(back, 60)
+		if not r["ids"].is_empty() or back.player.pixel_y() <= c[3] + 20:
+			bad.append("id %d izquierda: %s y=%d" % [c[1], str(r["ids"]), back.player.pixel_y()])
+		back.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# b) Frenar a mitad: al bajar de 4 px/tick deja de ser sólido y cae.
+func test_frenar_a_mitad_cae() -> Variant:
+	var input := _hold_right(25)
+	input.add(InputState.make(true, false), 60)
+	var sc := _scene(1, 5750, 1457, 6, input)
+	var r := _ride(sc, 80)
+	sc.free()
+	var e: Dictionary = r["exit"]
+	if e.is_empty():
+		return "no se soltó: %s" % str(r["ids"])
+	return true if not e["grounded"] and e["x"] < 6000 and e["xsp"] < 4 * 256 else "sale %s" % str(e)
+
+
+# c) Sobre el sacacorchos la animación es la 7 (#864) sin que Sonic ruede; fuera
+# vuelve a la de correr. En 'Active 23' rueda, también con la 7.
+func test_animacion_de_giro() -> Variant:
+	var bad: Array = []
+	for c: Array in [[1, 5750, 1457, 6], [1, 2740, 2300, 12]]:
+		var sc := _scene(c[0], c[1], c[2], c[3], _hold_right())
+		var p: Player = sc.player
+		var animator := PlayerAnimator.new()
+		animator.target = p
+		var before := PlayerAnimator.anim_for(p)
+		var on_ramp := 0
+		var wrong := 0
+		for t in 120:
+			sc.level.tick()
+			animator.tick()
+			if p.ramp != null:
+				on_ramp += 1
+				if animator.anim != 7:
+					wrong += 1
+		if before == 7 or on_ramp < 20 or wrong != 0:
+			bad.append("%s: antes %d, %d ticks, %d sin la 7" % [str(c), before, on_ramp, wrong])
+		if c[1] == 5750 and (p.rolling or animator.anim == 7):
+			bad.append("sacacorchos: al salir anim %d, rolling %s" % [animator.anim, p.rolling])
+		animator.free()
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# d) Se puede saltar a mitad del sacacorchos; en el aire la máscara se apaga
+# (#2120), así que no vuelve a apoyarse en él.
+func test_saltar_a_mitad() -> Variant:
+	var input := _hold_right(30)
+	input.add(InputState.make(false, true, false, false, true, true))
+	input.add(InputState.make(false, true, false, false, false, true), 200)
+	var sc := _scene(1, 5750, 1457, 6, input)
+	var p: Player = sc.player
+	for t in 30:
+		sc.level.tick()
+	var was_on := p.ramp != null
+	sc.level.tick()
+	var jumped := p.ramp == null and not p.grounded and p.jumping and p.ysp < -4 * 256
+	var again := false
+	for t in 150:
+		sc.level.tick()
+		again = again or p.ramp != null
+	sc.free()
+	if not was_on or not jumped:
+		return "en rampa %s, saltó %s" % [was_on, jumped]
+	return true if not again else "volvió a la rampa"
+
+
+# d) G71 #510 / G77 #565: sobre las rampas curvas el salto no hace nada.
+func test_sin_salto_en_la_rampa_curva() -> Variant:
+	var input := _hold_right(25)
+	input.add(InputState.make(false, true, false, false, true, true))
+	input.add(_hold_right(1).frames[0], 100)
+	var sc := _scene(1, 2740, 2300, 12, input)
+	var p: Player = sc.player
+	for t in 25:
+		sc.level.tick()
+	var was_on := p.ramp != null
+	sc.level.tick()
+	var still := p.ramp != null and p.grounded and not p.jumping
+	sc.free()
+	return true if was_on and still else "en rampa %s, sigue %s" % [was_on, still]
+
+
+# e) Dos jugadores en el mismo nivel: cada uno con su estado. El rápido hace lo
+# mismo que solo; el lento cae al foso.
+func test_dos_jugadores() -> Variant:
+	var solo := _scene(1, 5750, 1457, 6, _hold_right())
+	var alone: Array = []
+	for t in 100:
+		solo.level.tick()
+		alone.append(Vector2i(solo.player.x_sub, solo.player.y_sub))
+	solo.free()
+	var sc := _scene(1, 5750, 1457, 6, _hold_right())
+	var a: Player = sc.player
+	var b: Player = sc.level.add_player(ReplayInput.new(), 5834, 1457)
+	_put(b, 5834, 1457, 2)
+	var diverged := -1
+	var both := false
+	var b_used := false
+	for t in 100:
+		sc.level.tick()
+		if diverged < 0 and Vector2i(a.x_sub, a.y_sub) != alone[t]:
+			diverged = t
+		both = both or (a.ramp != null and b.pixel_y() > 1500)
+		b_used = b_used or b.ramp != null
+	var b_y := b.pixel_y()
+	sc.free()
+	if diverged >= 0:
+		return "el rápido cambió en el tick %d" % diverged
+	if b_used or b_y <= 1500 or not both:
+		return "el lento: rampa %s, y=%d, a la vez %s" % [b_used, b_y, both]
+	return true
+
+
+# e) Los dos a la vez sobre el mismo sacacorchos, en puntos distintos.
+func test_dos_jugadores_en_la_misma_rampa() -> Variant:
+	var sc := _scene(1, 5750, 1457, 6, _hold_right())
+	var a: Player = sc.player
+	var b: Player = sc.level.add_player(_hold_right(), 5800, 1457)
+	_put(b, 5800, 1457, 6)
+	var together := 0
+	for t in 120:
+		sc.level.tick()
+		if a.ramp != null and a.ramp == b.ramp and a.ramp_pos != b.ramp_pos:
+			together += 1
+	var xs := [a.pixel_x(), b.pixel_x()]
+	sc.free()
+	return true if together > 20 and xs[0] > 6242 and xs[1] > 6242 else "juntos %d, x %s" % [together, str(xs)]
+
+
+# Recargar o recolocar saca al jugador de la rampa.
+func test_recolocar_suelta_la_rampa() -> Variant:
+	var sc := _scene(1, 5750, 1457, 6, _hold_right())
+	var p: Player = sc.player
+	for t in 30:
+		sc.level.tick()
+	var was_on := p.ramp != null
+	p.set_pixel_position(5750, 1457)
+	var released := p.ramp == null
+	sc.free()
+	return true if was_on and released else "en rampa %s, suelta %s" % [was_on, released]
