@@ -1551,3 +1551,134 @@ const RAMP_TANGENT_WINDOW := 8
 ## 'Active 71' (919, 160). Medido en la imagen.
 const RAMP_LONG_FIRST_COLUMN := 8
 const RAMP_LONG_LAST_COLUMN := 919
+
+
+# --- Eggman Acto 1 (A39) -----------------------------------------------------------
+# Minijefe del final del Acto 1 (frame 9): G213, G214 y G8. Posiciones y tamaños
+# en píxeles. Los pasos decimales de Fusion se cuentan en enteros: grados y
+# velocidad de giro en décimas, velocidad horizontal en veinteavos (0,05), chispas
+# en décimas. Ver docs/DECISIONES.md, A39.
+## params.enemy_type del layout que es el cuerpo ('Active 64').
+const EGGMAN_ENEMY_TYPE := "eggman_act1"
+## #1965: Active 64 O, golpes.
+const EGGMAN_HITS := 6
+## #1825 / #1960: volumen del canal 32 al llegar a la arena; baja 1 por tick y
+## #1961 / #1962 esperan a que sea 0. HIPÓTESIS.
+const EGGMAN_LEVEL_MUSIC_VOLUME := 100
+const EGGMAN_MUSIC_FADE_STEP := 1
+## #1961 / #1962: canal 32 a 70 y Sample('boss').
+const EGGMAN_MUSIC_BOSS := "boss"
+const EGGMAN_MUSIC_BOSS_VOLUME := 70
+const EGGMAN_MUSIC_LEVEL := "Final Fall Act 1"
+## #1970 / #1976: baja 1 px por tick hasta D == 140.
+const EGGMAN_DESCENT := 140
+## #1977: con H > 60 (bandera 0) empieza la pelea.
+const EGGMAN_FIGHT_DELAY := 60
+## #1971: Y = A + Sin(C) * 3 - Cos(K) * 40, con K siempre 0.
+const EGGMAN_BOB := 3
+const EGGMAN_BASE_DY := -40
+## #1972: C += 2 grados.
+const EGGMAN_BOB_STEP := 2
+## #1971: cañones a Sin(E) * G (G = 38, #1965) y a Y + 10.
+const EGGMAN_CANNON_RADIUS := 38
+const EGGMAN_CANNON_DY := 10
+const EGGMAN_CIRCLE_TENTHS := 3600
+## #1965 / #1973-#1975: velocidad de giro F, en décimas de grado por tick.
+const EGGMAN_SPIN_START := 30
+const EGGMAN_SPIN_CRUISE := 40
+const EGGMAN_SPIN_STEP := 2
+const EGGMAN_SPIN_AIR_MAX := 100
+const EGGMAN_SPIN_AIR_STEP := 5
+## #1980 / #1981: velocidad I en veinteavos de px: paso 0,05 y tope 2.
+const EGGMAN_X_UNIT := 20
+const EGGMAN_X_ACCEL := 1
+const EGGMAN_X_MAX := 40
+## #1983: con L > 300 y E en [80, 90) grados empieza el ataque.
+const EGGMAN_ATTACK_WAIT := 300
+const EGGMAN_ATTACK_ANGLE_FROM := 800
+const EGGMAN_ATTACK_ANGLE_TO := 900
+## #1984: al atacar, con |I| < 0,3 queda en 0.
+const EGGMAN_X_STOP := 6
+## #1991-#1996: un disparo cada 40 ticks (6, alternando R y L).
+const EGGMAN_SHOT_EVERY := 40
+const EGGMAN_SHOTS := 6
+## #1997: fin del ataque con M >= 300.
+const EGGMAN_ATTACK_TICKS := 300
+## #1991: retroceso del cañón y punto donde nace 'Fire Ball' (0, 15 del cañón).
+const EGGMAN_RECOIL := -10
+const EGGMAN_BALL_DY := 15
+const EGGMAN_SOUND_SHOT := "Shoot1"
+## #1971: la bola cae 5 px por tick.
+const EGGMAN_BALL_SPEED := 5
+## 'Fire Ball' (imagen 1985): 17x45, hotspot (8, 42). ESTIMADO: Fusion usa la máscara.
+const EGGMAN_BALL_SIZE := Vector2i(17, 45)
+const EGGMAN_BALL_HOT := Vector2i(8, 42)
+## Fila inferior de la imagen respecto al hotspot (#2014: toca el suelo).
+const EGGMAN_BALL_FOOT := 2
+## #2014: 4 chispas, A = -(Random(6) + 4) y B = Random(6) - 3.
+const EGGMAN_SPARKS := 4
+const EGGMAN_SPARK_VY_BASE := 4
+const EGGMAN_SPARK_RAND := 6
+const EGGMAN_SPARK_VX_OFFSET := 3
+## #2015: gravedad 0,3 (A en décimas).
+const EGGMAN_SPARK_TENTHS := 10
+const EGGMAN_SPARK_GRAVITY := 3
+## 'Active 65' (imagen 1973): 9x10, hotspot (4, 5). Fila inferior (#2016).
+const EGGMAN_SPARK_FOOT := 4
+## #156-#158: 2 llamas por tick en una chispa, ± Random(6) - 3.
+const EGGMAN_FLAMES_PER_TICK := 2
+const EGGMAN_FLAME_RAND := 6
+const EGGMAN_FLAME_OFFSET := 3
+## 'Active 82' (imagen 5581): 14x14, hotspot (6, 6). ESTIMADO como arriba.
+const EGGMAN_FLAME_SIZE := Vector2i(14, 14)
+const EGGMAN_FLAME_HOT := Vector2i(6, 6)
+## #155 / #157: se destruyen en el cuadro 8 (velocidad 50: 16 ticks).
+const EGGMAN_PARTICLE_LIFE := 16
+## #153 / #154: estela 'Active 81' a X ± Random(16) - 8.
+const EGGMAN_TRAIL_RAND := 16
+const EGGMAN_TRAIL_OFFSET := 8
+## 'Boss Cannon' (imágenes 1940 / 1941): 16x29, hotspot (6, 11).
+const EGGMAN_CANNON_SIZE := Vector2i(16, 29)
+const EGGMAN_CANNON_HOT := Vector2i(6, 11)
+## Cuerpo 'Active 64' (imágenes 660 / 665): 55x50; hotspot (29, 24) mirando a la
+## derecha y (25, 24) a la izquierda. ESTIMADO: Fusion usa la máscara.
+const EGGMAN_BODY_SIZE := Vector2i(55, 50)
+const EGGMAN_BODY_HOT_RIGHT := Vector2i(29, 24)
+const EGGMAN_BODY_HOT_LEFT := Vector2i(25, 24)
+## #2000-#2009: invulnerabilidad N tras un golpe.
+const EGGMAN_HIT_INVULN := 40
+const EGGMAN_SOUND_HIT := "2c"
+## #2002-#2004: golpe desde abajo, G = 4; #2002 / #2003 además B = -2 / 2.
+const EGGMAN_BOUNCE_DOWN := 0x400
+const EGGMAN_BOUNCE_DOWN_X := 0x200
+## #2005 / #2006 / #2009: G = Min(-5, -G); con lado, B = 3 / -3.
+const EGGMAN_BOUNCE_UP := -0x500
+const EGGMAN_BOUNCE_UP_X := 0x300
+## #2007 / #2008: G = -2; B = 3 (izquierda) o -2 (derecha).
+const EGGMAN_BOUNCE_SIDE_Y := -0x200
+const EGGMAN_BOUNCE_SIDE_LEFT_X := 0x300
+const EGGMAN_BOUNCE_SIDE_RIGHT_X := -0x200
+## #2017 / #2018: animaciones del cuerpo y los cañones.
+const EGGMAN_ANIM_NORMAL := 0
+const EGGMAN_ANIM_HURT := 1
+## #2021-#2023: "Every" de 110 y 200 ms mientras P < 80 (como FANG_TIMER_*).
+const EGGMAN_TIMER_SHORT_MS := 110
+const EGGMAN_TIMER_LONG_MS := 200
+const EGGMAN_TIMER_PER_TICK := 1000
+const EGGMAN_TICKS_PER_SECOND := 60
+const EGGMAN_DEFEAT_EXPLOSIONS_END := 80
+## #2024 / #2025 / #2026: destello, huida y letrero.
+const EGGMAN_DEFEAT_FLASH := 80
+const EGGMAN_DEFEAT_ESCAPE := 120
+const EGGMAN_DEFEAT_SIGN := 160
+const EGGMAN_SOUND_BOOM := "39lo"
+## #2027: 'Boss Explosion' en X + Random(64) - 32, Y + 15 + Random(48) - 24.
+const EGGMAN_EXPLOSION_RAND_X := 64
+const EGGMAN_EXPLOSION_RAND_Y := 48
+const EGGMAN_EXPLOSION_DY := 15
+## #1968 / #1969: la huida sube 1 px por tick y acelera 0,05 hasta 3.
+const EGGMAN_ESCAPE_RISE := 1
+const EGGMAN_ESCAPE_ACCEL := 1
+const EGGMAN_ESCAPE_MAX := 60
+## Sin evento: se borra pasado el borde derecho de la vista + 60. ESTIMADO.
+const EGGMAN_ESCAPE_MARGIN := 60

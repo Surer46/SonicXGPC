@@ -103,6 +103,8 @@ var act_end: ActEnd = null
 var boss_platforms: Array = []
 ## A19a: minijefe Fang del acto (null si no hay).
 var fang: FangBoss = null
+## A39: minijefe de Eggman del acto (null si no hay).
+var eggman: EggmanBoss = null
 ## A19b: anillos gigantes del acto (GiantRing).
 var giant_rings: Array = []
 ## A19b: estado de la partida (esmeraldas, anillos gigantes usados). Quien lleva
@@ -401,6 +403,8 @@ func tick() -> void:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
 		GiantRing.step_all(self, giant_rings)
+		if eggman != null:
+			eggman.step(self)
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
@@ -562,6 +566,8 @@ func _respawn(p: Player) -> void:
 	triggers.on_player_respawn(p)
 	if fang != null:
 		fang.on_player_respawn(p, self)
+	if eggman != null:
+		eggman.on_player_respawn(p, self)
 	_apply_bounds(p)
 	if camera.target == p:
 		camera.reset_to_target()
@@ -623,6 +629,7 @@ func _clear_objects() -> void:
 		if camera != null:
 			camera.arena_offset_y = 0
 		fang = null
+	eggman = null
 	platforms = []
 	release_captured_players()
 	giant_rings = []
@@ -663,7 +670,8 @@ func _load_objects(path: String) -> void:
 	lamp_posts = res.lamp_posts
 	boss_platforms = res.boss_platforms
 	fang = res.fang
-	act_end = ActEnd.create(frame_index)
+	eggman = res.eggman
+	act_end =ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms

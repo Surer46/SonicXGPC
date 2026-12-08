@@ -99,6 +99,18 @@ const HANDLE_ROCK_CHUNK := 872
 const FANG_DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
 ## FangBoss.effect_requested (#139, #140 / #144, #185): nombre -> [handle, anim].
 const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0]}
+# --- Minijefe de Eggman (A39) ------------------------------------------------
+## EggmanBoss.effect_requested (#2022, #2023 / #2027): nombre -> [handle, anim].
+const EGGMAN_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0]}
+## 'Active 81' (estela, #153) y 'Active 82' (llama, #158): solo tienen la
+## animación 4.
+const HANDLE_BOSS_TRAIL := 1040
+const HANDLE_BOSS_FLAME := 1048
+const ANIM_BOSS_PARTICLE := 4
+## 'Boss Destroy' (#2024): destello en la esquina de la vista, sobre todo lo del
+## nivel. ESTIMADO: la capa.
+const HANDLE_BOSS_FLASH := 900
+const BOSS_FLASH_Z := 50
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
 ## #1910: solo con |X del ancla - X del jugador| < 240.
 const WHEEL_RANGE := 240
@@ -174,6 +186,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_step_timed()
 	_mirror_sparkles()
 	_mirror_debris()
+	_mirror_eggman_fire()
 	_mirror_wheels(near_rect, culling)
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
@@ -208,6 +221,31 @@ func _connect_signals() -> void:
 	var fang := _level.fang
 	if fang != null and not fang.effect_requested.is_connected(_on_fang_effect):
 		fang.effect_requested.connect(_on_fang_effect)
+	var eggman := _level.eggman
+	if eggman != null and not eggman.effect_requested.is_connected(_on_eggman_effect):
+		eggman.effect_requested.connect(_on_eggman_effect)
+
+
+func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
+	if EGGMAN_EFFECTS.has(effect_name):
+		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
+
+
+## Estela, llamas y destello del jefe: el motor lleva su posición y edad.
+func _mirror_eggman_fire() -> void:
+	var eggman := _level.eggman
+	if eggman == null:
+		return
+	for list: Array in [[eggman.trail, HANDLE_BOSS_TRAIL], [eggman.flames, HANDLE_BOSS_FLAME]]:
+		for d: Dictionary in list[0]:
+			var fx := _mirror(d, list[1], DIR_RIGHT, int(d["x"]), int(d["y"]), ANIM_BOSS_PARTICLE)
+			if fx != null:
+				_show_frame(fx, _steps(fx.data, int(d["age"])))
+	if eggman.flash_on:
+		var cam := _level.camera
+		var flash := _mirror("eggman_flash", HANDLE_BOSS_FLASH, DIR_RIGHT, cam.cam_x, cam.view_y())
+		if flash != null:
+			flash.sprite.z_index = BOSS_FLASH_Z
 
 
 ## pos es la posición de Fusion (hotspot) del Create.

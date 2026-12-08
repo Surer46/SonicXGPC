@@ -291,6 +291,22 @@ func _step_boss_camera(level: Level) -> void:
 		boss_fight_requested.emit()
 
 
+## A39: la cámara de la arena vuelve al estado de carga (el original reinicia el
+## frame al morir). La usa EggmanBoss cuando se reinicia la pelea.
+func reset_boss_camera(cam: PixelCamera) -> void:
+	boss_lock_active = false
+	boss_min_active = false
+	boss_b = 0
+	boss_z = false
+	camera_m = boss_min_x
+	tally_frames = 0
+	_boss_requested = false
+	if cam != null:
+		cam.unlock()
+		cam.boss_offset_y = 0
+		cam._apply()
+
+
 ## G74 #572 / #573: con el jugador en el suelo y B == 0 (Int de |velocidad| = 0), Y = 90 si D == 1
 ## y Y = 0 si D == 0. Con B != 0 no cambia (el jugador se frena solo con la fricción).
 func _step_victory_pose(level: Level) -> void:

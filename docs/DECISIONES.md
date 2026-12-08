@@ -1249,3 +1249,85 @@ No se porta en A37. Referencia de lo que hace falta para portarlo:
 | Pregunta | Hoy | Decide |
 |---|---|---|
 | Cuando se añada selección de personaje (Sonic / Tails / Knuckles), ¿se omite instanciar `FangBoss` en el Acto 1 para Sonic y Tails o se mantiene fiel a la hoja de eventos con la franja acotada? | Se instancia siempre en el Acto 1 con `FANG_TRIGGER_HEADROOM := 128` (inalcanzable por Sonic gracias a `Knux Rocks` y la cota vertical). | - [ ] Zuy |
+
+## A39
+
+Minijefe de Eggman del Acto 1 de Final Fall (frame 9). Eventos: `G213` (`#1953`–`#1965`), `G214` (`#1966`–`#2028`), `G8` (`#152`–`#158`, estela y llamas) y `G215` (`#2030`, letrero).
+
+### Objetos
+
+| Objeto de Fusion | Handle | Imagen | Qué es |
+|---|---|---|---|
+| `Active 64` | 874 | 660 / 665 (55x50) | Cuerpo (Eggmobile). Animación 1 = parpadeo del golpe. Layout `(11349, 1119)` |
+| `Boss Cannon R` / `L` | 969 / 883 | 1940 / 1941 (16x29) | Cañones que giran alrededor del cuerpo |
+| `Fire Ball` | 890 | 1985 (17x45) | Proyectil invisible (`#153` lo oculta) que cae |
+| `Active 81` | 1040 | 5562 | Estela de la bola (solo dibujo) |
+| `Active 65` | 895 | 1973 | Chispa invisible (`#158` la oculta) que salta del suelo |
+| `Active 82` | 1048 | 5581 (14x14) | Llama que dejan las chispas; hace daño |
+| `Effects_Explosion01`, `Boss Explosion` | 424, 645 | 78, 546 | Explosiones de la derrota |
+| `Boss Destroy` | 900 | 9328 | Destello a pantalla completa |
+| `Active object 12` | 862 | 660 / 664 | Eggmobile que huye |
+| `extrabossvalues` | — | — | Objeto de sistema. Ningún evento le pone la bandera 0: `#1980` / `#1981` actúan y `#1978` / `#1979` no |
+
+`animations.json` también trae `bossexplod1`–`4`: no aparecen en `G214`.
+
+### Valores
+
+Posiciones en píxeles; velocidades en px por tick.
+
+| Qué | Valor | Evento |
+|---|---|---|
+| Arena | Cámara de A14: disparadores `x = 11076` y `11345`; suelo en `y = 1328`; plataformas `(11217, 1263)` y `(11479, 1263)` | `#1954`–`#1964`, `#2216`–`#2224` |
+| Espera antes de aparecer | La música del nivel se funde de 100 a 0, 1 por tick; después, con el jugador en el suelo, empieza el grupo 214 y suena `boss` (volumen 70) | `#1825`, `#1960`–`#1962` |
+| Golpes | 6 | `#1965` |
+| Bajada | 140 px a 1 px/tick desde `y = 1119`; reposo `y = 1219` (la base menos `Cos(K) * 40`, con `K` siempre 0) | `#1967`, `#1970`, `#1971` |
+| Balanceo | `Sin(C) * 3`, `C += 2` grados por tick (quieto mientras dispara) | `#1971`, `#1972` |
+| Inicio de la pelea | 60 ticks después de acabar la bajada | `#1976`, `#1977` |
+| Persecución en X | Aceleración 0,05 hacia el jugador, entre −2 y 2 | `#1980`, `#1981` |
+| Giro de los cañones | Radio 38; velocidad `F`: 3 al empezar, +0,2 si `F < 4`, −0,2 si `F > 4` con el jugador en el suelo, +0,5 si `F < 10` con el jugador en el aire (grados/tick) | `#1965`, `#1971`, `#1973`–`#1975` |
+| Altura de los cañones | `y` del cuerpo + 10 + retroceso (−10 al disparar, vuelve 1 px/tick) | `#1971`, `#1991`–`#1999` |
+| Orden de dibujo | Cañón R delante con `E` en (90, 270]; en el resto, L delante | `#1989`, `#1990` |
+| Ritmo del ataque | Con más de 300 ticks de pelea y `E` en [80, 90) | `#1982`, `#1983` |
+| Frenada al atacar | `I` vuelve a 0 (0,05; a 0 con `\|I\| < 0,3`); `F` baja 0,2 hasta 0 | `#1984`–`#1987` |
+| Disparos | 6 bolas en los ticks 40, 80, 120, 160, 200 y 240, alternando R y L; fin del ataque en el 300 | `#1988`, `#1991`–`#1997` |
+| Bola | Nace en el cañón + (0, 15), cae 5 px/tick | `#1971`, `#1991` |
+| Impacto en el suelo | 4 chispas: `vy = −(Random(6) + 4)`, `vx = Random(6) − 3`; gravedad 0,3; avanzan la mitad de la velocidad | `#2014`, `#2015` |
+| Llamas | 2 por tick en una chispa al azar ± `Random(6) − 3`; duran 16 ticks | `#156`–`#158` |
+| Estela | 1 por tick en una bola, `x ± Random(16) − 8`; dura 16 ticks | `#153`–`#155` |
+| Daño | Cañones (aunque el jugador ataque; no durante la invulnerabilidad del jefe), bola y llama (el escudo de fuego protege de estas dos). El cuerpo no daña | `#2010`–`#2013` |
+| Golpe | Atacando (`Z == 1`) o en forma Super; rebotes según los sensores | `#2000`, `#2002`–`#2009` |
+| Invulnerabilidad | 40 ticks, con animación 1 | `#2000`–`#2009`, `#2017`, `#2018` |
+| Derrota | Cuenta `P` desde el golpe final; borra bolas y chispas; explosiones y sonido `2c` mientras `P < 80` (cada 110 y 200 ms) | `#2019`–`#2023`, `#2027`, `#2028` |
+| Destello | `P = 80`: `39lo`, fin de la música y `Boss Destroy` | `#2024` |
+| Huida | `P = 120`: sube 1 px/tick y acelera 0,05 hasta 3 hacia la derecha | `#1968`, `#1969`, `#2025` |
+| Letrero | `P = 160`: `EvenMoreValues I = 1` → `ActEnd.boss_defeated()` | `#2026`, `#2030` |
+
+### Personaje
+
+`G213` y `G214` no comprueban `GlobalVal(1:B)`. Zuy (2026-12-08) asigna Fang a Knuckles y Eggman a Sonic: el port arranca el combate para Sonic y Tails y no para Knuckles.
+
+### Defectos del original (regla 11b)
+
+| Dónde | Defecto | Corrección en el port | Decide |
+|---|---|---|---|
+| `#1971`, `#1997` | `K` (`AltVal 10`) solo se pone a 0: `Cos(K) * 40` es siempre 40 y la condición de `#1983` siempre se cumple. | Se porta el efecto (constante −40). | - [x] Orquestador |
+| `#1978`, `#1979` | Exigen la bandera 0 de `extrabossvalues`, que nada pone. | No se portan. | - [x] Orquestador |
+| `#2016` | Crea 4 `Active 65` y destruye `Active 65` en el mismo evento. Si las 4 sobrevivieran se multiplicarían sin fin. | La chispa que cae al suelo desaparece. | - [ ] Orquestador |
+| `#2019` | Pone `M = 2000`, que volvería a lanzar los disparos pendientes (se borran en el mismo tick con `#2020`). | Con 0 golpes no se dispara. | - [x] Orquestador |
+| Muerte del jugador en la arena | El original reinicia el frame; el port solo reaparece al jugador y la cámara de jefe quedaría bloqueada. | Si el jefe no está derrotado y no queda otro jugador vivo, el jefe y la cámara de jefe vuelven al estado de carga. | - [x] Orquestador |
+
+### Sin portar o ESTIMADO
+
+| Tema | Estado en el port | Decide |
+|---|---|---|
+| `#2001` (`Player_Others Y == 20`, vuelo de Tails: golpe con las hélices) | No se porta: el port no tiene el vuelo. | - [ ] Orquestador |
+| Padre de los `Create` (`Fire Ball at 0,15`, `Active 65`, `Active object 12`, explosiones) | El volcado no lo trae. ESTIMADO: el cañón que retrocede, la bola, el cuerpo. | - [ ] Orquestador |
+| `Random` de `#2014` con 4 chispas creadas a la vez | ESTIMADO: cada chispa con sus valores. | - [ ] Orquestador |
+| `#2015` `Active 64` mira a `Pos(0,0)` | ESTIMADO: mira hacia el jugador (así se ve en el video). | - [ ] Orquestador |
+| Colisiones | Fusion usa máscaras; el port usa el rectángulo de la imagen y los sensores estimados de A19a. | - [ ] Orquestador |
+| Volumen inicial de la música del nivel (100) | HIPÓTESIS: sin la opción de volumen del usuario. | - [ ] Orquestador |
+| Cuándo desaparece el Eggmobile que huye | Sin evento. ESTIMADO: 60 px pasado el borde derecho de la vista. | - [ ] Orquestador |
+| Knuckles en esta arena | Sin combate no hay letrero. No es jugable todavía. ¿Cómo termina su Acto 1? | - [ ] Zuy |
+| Pedido de audio `boss` repetido | `ActEnd` (A14) sigue emitiendo `sound_requested("boss")` al cruzar el disparador; `EggmanBoss` pide `music_requested("play", "boss", 70)` tras el fundido. Al añadir el reproductor hay que quedarse con el segundo. | - [ ] Orquestador |
+| Restos de la cámara de jefe | No hay temblor ni cierre de los límites del jugador (igual que A14). | - [ ] Orquestador |
+| Varios jugadores (regla 6c) | El jefe sigue al primer jugador vivo que no es Knuckles; los golpes y el daño se evalúan jugador por jugador. | - [ ] Zuy |
