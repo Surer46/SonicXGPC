@@ -203,11 +203,11 @@ func test_animacion_de_giro() -> Variant:
 
 
 # d) Se puede saltar a mitad del sacacorchos; en el aire la máscara se apaga
-# (#2120), así que no vuelve a apoyarse en él.
+# (#2120), así que con un salto corto atraviesa 'Active 54' cayendo al foso.
 func test_saltar_a_mitad() -> Variant:
 	var input := _hold_right(30)
-	input.add(InputState.make(false, true, false, false, true, true))
-	input.add(InputState.make(false, true, false, false, false, true), 200)
+	input.add(InputState.make(false, false, false, false, true, true))
+	input.add(InputState.new(), 200)
 	var sc := _scene(1, 5750, 1457, 6, input)
 	var p: Player = sc.player
 	for t in 30:
@@ -216,13 +216,40 @@ func test_saltar_a_mitad() -> Variant:
 	sc.level.tick()
 	var jumped := p.ramp == null and not p.grounded and p.jumping and p.ysp < -4 * 256
 	var again := false
+	var crossed_pit := false
 	for t in 150:
 		sc.level.tick()
 		again = again or p.ramp != null
+		if p.pixel_x() > 5840 and p.pixel_x() < 6242 and p.pixel_y() > 1477:
+			crossed_pit = true
 	sc.free()
 	if not was_on or not jumped:
 		return "en rampa %s, saltó %s" % [was_on, jumped]
-	return true if not again else "volvió a la rampa"
+	if again:
+		return "volvió a la rampa"
+	return true if crossed_pit else "no cruzó Active 54 cayendo al foso"
+
+
+# d) F9 #2120: cayendo desde el aire sobre 'Active 54', la máscara no es sólida
+# aunque lleve velocidad suficiente.
+func test_caer_desde_arriba_sobre_sacacorchos() -> Variant:
+	var sc := _scene(1, 6000, 1320, 6, ReplayInput.new())
+	var p: Player = sc.player
+	p.grounded = false
+	p.xsp = 6 * 256
+	p.ysp = 0
+	var touched := false
+	var crossed_pit := false
+	for t in 80:
+		sc.level.tick()
+		if p.ramp != null:
+			touched = true
+		if p.pixel_x() > 5840 and p.pixel_x() < 6242 and p.pixel_y() > 1477:
+			crossed_pit = true
+	sc.free()
+	if touched:
+		return "se apoyó en Active 54 desde el aire"
+	return true if crossed_pit else "no cayó al foso atravesando Active 54"
 
 
 # d) G71 #510 / G77 #565: sobre las rampas curvas el salto no hace nada.
