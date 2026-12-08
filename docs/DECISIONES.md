@@ -847,9 +847,11 @@ La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos que
 
 ## A29
 
+**Orden del decorado (aplicado por el orquestador).** `LevelDecor` dibuja cada capa por `draw_order` (B8) y se retira la tabla de follaje de A25. Los tres tramos de `test_a25_terreno.gd` siguen con 0 columnas fuera de ±2 px. En los pares follaje/césped solapados de la misma capa, el follaje queda delante en 11 de 201 pares del Acto 1 (con la tabla: 2) y en 4 de 227 del Acto 2 (con la tabla: 0). Es el orden del `.mfa`; revisar en video. `test_a13_escena.gd` calcula el índice del hijo por `draw_order` (autorizado por el orquestador).
+
 HUD rediseñado (PC y móvil). Solo dibujo: el hash del replay de ejemplo no cambia (134400618). Los datos viven en `port/engine/render/hud_layouts.json`.
 
-**Orden del decorado por `draw_order`: pendiente de autorización.** El cambio está hecho y guardado en `.scratch/a29_p1.patch`, sin aplicar. Dos pruebas de `test_a13_escena.gd` suponen que cada capa conserva el orden del array, y ese archivo no está entre las pruebas que el bloque permite tocar. - [ ] Orquestador
+**Orden del decorado por `draw_order`:** autorizado y aplicado por el orquestador (ver el párrafo siguiente).
 
 **Defecto del original:** la capa GUI no coincide entre actos. `GUI_Icon` está en (10, 216) en el frame 9 y en (8, 217) en el 10; `livesmaskfinal`, en (57, 212) y (55, 213). El port usa las del frame 9 en los dos actos.
 

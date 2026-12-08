@@ -290,3 +290,22 @@ func test_f_el_hash_del_replay_no_cambia() -> Variant:
 		if got != [layout, "REPLAY OK", 134400618, 134400618]:
 			return "disposición, resultado, hash y hash del archivo: %s" % str(got)
 	return true
+
+
+# a) El decorado sale en orden draw_order dentro de cada capa.
+func test_a_decorado_por_draw_order() -> Variant:
+	for act in [1, 2]:
+		var decor := LevelDecor.new()
+		decor.build("res://assets/final_fall/layout/act%d.json" % act)
+		var error := ""
+		for layer: Node2D in decor.layer_nodes.values():
+			var previous := -1
+			for sprite: Sprite2D in layer.get_children():
+				var order: int = sprite.get_meta("draw_order")
+				if order <= previous and error == "":
+					error = "acto %d, capa %s: %d después de %d" % [act, layer.name, order, previous]
+				previous = order
+		decor.free()
+		if error != "":
+			return error
+	return true

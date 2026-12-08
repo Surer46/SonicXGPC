@@ -12,6 +12,16 @@ static func _layout() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 
 
+## Posición de la entrada e entre los hijos de su capa: cuántas entradas de la
+## misma capa tienen un draw_order menor (A29).
+static func _child_index(decor: Array, e: Dictionary) -> int:
+	var n := 0
+	for other in decor:
+		if int(other["layer"]) == int(e["layer"]) and int(other["draw_order"]) < int(e["draw_order"]):
+			n += 1
+	return n
+
+
 ## Z efectivo de un CanvasItem: suma de z_index relativos hacia la raíz.
 static func _effective_z(n: Node) -> int:
 	var z := 0
@@ -84,19 +94,16 @@ func test_active_menos_hotspot() -> Variant:
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DECOR_SCRIPT.MANIFEST))
 	var d: Node2D = DECOR_SCRIPT.new()
 	d.build(LAYOUT)
-	# Cada capa conserva el orden de decor: busca el primer Active y el primer
-	# Backdrop con hotspot distinto de [0, 0].
-	var per_layer := {0: 0, 1: 0, 2: 0, 3: 0}
+	# Busca en el orden de decor el primer Active y el primer Backdrop con
+	# hotspot distinto de [0, 0].
 	var active_ok := false
 	var backdrop_ok := false
 	for e in data["decor"]:
 		var idx := int(e["layer"])
-		var i: int = per_layer[idx]
-		per_layer[idx] = i + 1
 		var hs: Array = manifest["images"][str(int(e["image"]))]["hotspot"]
 		if int(hs[0]) == 0 and int(hs[1]) == 0:
 			continue
-		var s: Sprite2D = d.layer_nodes[idx].get_child(i)
+		var s: Sprite2D = d.layer_nodes[idx].get_child(_child_index(data["decor"], e))
 		if e["type"] == "Active" and not active_ok:
 			var want := Vector2(int(e["x"]) - int(hs[0]), int(e["y"]) - int(hs[1]))
 			if e["object"] != "Active object 7" or want != Vector2(4974, 2005) or s.position != want:
@@ -311,15 +318,12 @@ func test_quick_backdrop_region_y_repeat() -> Variant:
 	if not d.build(LAYOUT):
 		d.free()
 		return "build falló"
-	var per_layer := {0: 0, 1: 0, 2: 0, 3: 0}
 	for e in data["decor"]:
 		var idx := int(e["layer"])
-		var i: int = per_layer[idx]
-		per_layer[idx] = i + 1
 		if int(e["image"]) != 1369 or int(e["x"]) != 4582 or int(e["y"]) != -745:
 			continue
 		var q: Dictionary = e["quick"]
-		var s: Sprite2D = d.layer_nodes[idx].get_child(i)
+		var s: Sprite2D = d.layer_nodes[idx].get_child(_child_index(data["decor"], e))
 		var got := [s.position, s.region_enabled, s.region_rect, s.texture_repeat]
 		d.free()
 		var want := [Vector2(4582, -745), true, Rect2(0, 0, int(q["width"]), int(q["height"])),
