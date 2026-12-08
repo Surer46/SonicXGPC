@@ -1235,6 +1235,12 @@ const PARALLAX_FF2_HP1__4_Z_LIMIT := 47
 ## #75 / #76: tipos de disparador del layout (LevelTriggers).
 const FANG_TRIGGER_START := "fang_boss_start"
 const FANG_TRIGGER_STOP := "fang_boss_stop"
+## A37 (#75 / #76): margen vertical por encima de fangstart / fangboss que
+## sigue contando como cruzar la arena (impide saltarse la pelea saltando a la
+## altura de la arena, sin alcanzar rutas superiores como el sacacorchos id 170).
+## En el Acto 1 el techo de la arena es sólido en y = 2256..2448: 128 px quedan
+## dentro de ese techo (2444 - 128 = 2316).
+const FANG_TRIGGER_HEADROOM := 128
 ## #115 / #116: 'Fang limit [Left]' y '[Right]'.
 const FANG_TRIGGER_LIMIT_LEFT := "fang_limit_left"
 const FANG_TRIGGER_LIMIT_RIGHT := "fang_limit_right"

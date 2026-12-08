@@ -1,6 +1,6 @@
 extends RefCounted
-## A37: reproducción de los fallos del inicio de Fang y bloqueos de cámara en
-## Final Fall Acto 1 (docs/DECISIONES.md, A37).
+## A37: corrección del inicio de Fang y bloqueos de cámara en Final Fall Acto 1
+## (docs/DECISIONES.md, A37).
 
 const ACT1 := preload("res://levels/final_fall_1.tscn")
 const SCREEN := Vector2i(427, 240)
@@ -102,39 +102,77 @@ func _traverse_act1() -> Dictionary:
 	return out
 
 
-## 1a) Reproducción: con Fang presente y la columna infinita actual, Sonic entra
-## en el sacacorchos id 170 (x ≈ 5840, y ≈ 1457) y pierde el control en la cima.
-func test_a_reproduce_sacacorchos_con_fang_pierde_control() -> Variant:
+## Con Fang presente, Sonic recorre el sacacorchos id 170 (x ≈ 5840, y ≈ 1457)
+## de punta a punta sin perder el control ni disparar la entrada de Fang.
+func test_a_sacacorchos_se_completa_con_fang_presente() -> Variant:
 	var sc: Node2D = ACT1.instantiate()
 	var inp := ReplayInput.new().add(InputState.make(false, true), 300)
 	sc.setup(SCREEN, false, inp)
 	var p: Player = sc.player
 	var lv: Level = sc.level
 	var cam: PixelCamera = lv.camera
+	if lv.fang == null:
+		sc.free()
+		return "lv.fang es null en Acto 1"
 	p.set_pixel_position(5750, 1457)
 	p.grounded = true
 	p.gsp = 6 * 256
 	cam.reset_to_target()
-	var lost_on_ramp := false
+	var entered_ramp := false
+	var exited_ramp := false
+	var exit_x := 0
+	var exit_y := 0
+	var locked_ever := false
 	for _t in 200:
 		lv.tick()
-		if p.ramp != null and p.control_locked:
-			lost_on_ramp = true
-	var got := [lost_on_ramp, lv.fang.entry_started, lv.fang.fight_on, cam.min_x == cam.max_x]
+		if p.control_locked:
+			locked_ever = true
+		if p.ramp != null and p.ramp.id == 170:
+			entered_ramp = true
+		elif entered_ramp and not exited_ramp:
+			exited_ramp = true
+			exit_x = p.pixel_x()
+			exit_y = p.pixel_y()
+			break
+	var got := [entered_ramp, exited_ramp, locked_ever, lv.fang.entry_started,
+		lv.fang.fight_on, cam.min_x == cam.max_x, exit_x >= 6241, exit_y == 1457]
 	sc.free()
-	if got != [true, true, true, true]:
-		return "no reprodujo el fallo en sacacorchos: %s" % str(got)
+	if got != [true, true, false, false, false, false, true, true]:
+		return "sacacorchos con Fang: %s (exit=%d,%d)" % [str(got), exit_x, exit_y]
 	return true
 
 
-## 1b) Reproducción: recorriendo el Acto 1 hasta la meta, la cámara queda
-## bloqueada por Fang en x ≈ 6228, y ≈ 1553 y nunca se libera ni llega a ActEnd.
-func test_b_reproduce_recorrido_acto1_bloqueo_camara() -> Variant:
+## Recorriendo el Acto 1 hasta la meta con Fang presente, la cámara no queda
+## bloqueada en ningún punto del trayecto y llega a la arena final (ActEnd).
+func test_b_recorrido_acto1_llega_a_la_meta_sin_bloqueos() -> Variant:
 	var r := _traverse_act1()
 	var locks: Array = r["locks"]
-	if locks.size() != 1:
-		return "esperaba 1 bloqueo (Fang), hubo %d: %s" % [locks.size(), str(locks)]
-	var lk: Dictionary = locks[0]
-	if not lk["locked"] or not lk["fang_fight"] or r["reached_goal"]:
-		return "bloqueo inesperado: %s, final=%s" % [str(lk), str(r["final_cam"])]
+	if not r["reached_goal"]:
+		return "no llegó a la meta: %s" % str(r)
+	if r["fang_entry"] or r["fang_fight"]:
+		return "Fang se disparó en la ruta superior: %s" % str(r)
+	if locks.size() != 1 or not locks[0]["act_end_min"]:
+		return "bloqueos de cámara inesperados: %s" % str(locks)
+	return true
+
+
+## Regla de altura de crosses_start: solapar o saltar dentro del margen de la
+## arena cuenta; pasar por encima del techo (más allá de FANG_TRIGGER_HEADROOM)
+## no dispara la entrada.
+func test_c_franja_vertical_de_fangstart() -> Variant:
+	var start := Rect2i(6046, 2444, 16, 208)
+	var inside := Rect2i(6040, 2500, 28, 28)
+	var jump_near := Rect2i(6040, 2444 - 100, 28, 28)
+	var above_roof := Rect2i(6040, 2444 - 128 - 28, 28, 28)
+	var corkscrew := Rect2i(6040, 1377 - 14, 28, 28)
+	var below := Rect2i(6040, 2652, 28, 28)
+	var got := [
+		FangBoss.crosses_start(inside, start),
+		FangBoss.crosses_start(jump_near, start),
+		FangBoss.crosses_start(above_roof, start),
+		FangBoss.crosses_start(corkscrew, start),
+		FangBoss.crosses_start(below, start),
+	]
+	if got != [true, true, false, false, false]:
+		return "crosses_start inesperado: %s" % str(got)
 	return true
