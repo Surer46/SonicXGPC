@@ -76,8 +76,10 @@ const H := preload("res://engine/tests/helpers.gd")
 const TMP_DIR := "user://pruebas_a22"
 
 
+## Carpeta propia por proceso: user:// es el mismo para todos los worktrees y
+## dos suites a la vez se pisaban los archivos (fallo intermitente de g, 2026-12-07).
 static func _tmp(file_name: String) -> String:
-	return TMP_DIR.path_join(file_name)
+	return ("%s_%d" % [TMP_DIR, OS.get_process_id()]).path_join(file_name)
 
 
 static func _sample(frames: Array[InputState]) -> ReplayFile:
