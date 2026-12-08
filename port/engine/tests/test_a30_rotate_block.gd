@@ -336,3 +336,55 @@ func test_control_locked_captura_y_respawn_sueltan() -> Variant:
 		bad.append("respawn: hang_wheel no es null")
 	sc4.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# A30b (hallazgo 3): colgado, resortes y plataformas sólidas no apoyan ni
+# corrompen al jugador, y el salto de salida conserva ysp = -6 px/tick.
+func test_colgado_ignora_resorte_y_plataforma() -> Variant:
+	var bad: Array = []
+	# Resorte en la trayectoria de la rueda: no dispara ni altera ysp.
+	var sc := _scene(ReplayInput.new())
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	var w: RotateWheel = lv.wheels[0]
+	var bar0 := w.arm_point(0, 62)
+	lv.springs.append(Spring.create(999, "YellowSpring_Up", bar0.x, bar0.y + 28 + 20, "yellow", "up"))
+	_drop_on_bar(p, w.center)
+	for t in 21:
+		lv.tick()
+		if p.spring_launched or p.hang_wheel == null or p.ysp != 0:
+			bad.append("resorte tick %d: spring=%s hang=%s ysp=%d" % [
+				t, str(p.spring_launched), str(p.hang_wheel != null), p.ysp])
+			break
+	sc.free()
+	# Plataforma en la trayectoria + salto de salida con ysp = -6 px/tick.
+	var inp := ReplayInput.new().add(InputState.make(), 12)
+	inp.add(InputState.make(false, false, false, false, true, true), 1)
+	inp.add(InputState.make(false, false, false, false, false, true), 3)
+	var sc2 := _scene(inp)
+	var lv2: Level = sc2.level
+	var p2: Player = sc2.player
+	var w2: RotateWheel = lv2.wheels[0]
+	var a10 := deg_to_rad(10)
+	var px10 := int(w2.center.x + cos(a10) * 62)
+	var py10 := int(w2.center.y + sin(a10) * 62) + 28
+	lv2.platforms.append(PlatformFall.create(999, "PlatformFall", px10, py10 + 19))
+	_drop_on_bar(p2, w2.center)
+	for t in 12:
+		lv2.tick()
+		if p2.grounded or p2.on_object or p2.hang_wheel == null:
+			bad.append("plataforma tick %d: grounded=%s on_object=%s hang=%s" % [
+				t, str(p2.grounded), str(p2.on_object), str(p2.hang_wheel != null)])
+			break
+	lv2.tick()
+	var y_jump := p2.pixel_y()
+	if p2.hang_wheel != null or p2.grounded or p2.on_object or p2.standing_on != null \
+			or p2.spring_launched or p2.ysp != -1536:
+		bad.append("salto: hang=%s grounded=%s on_obj=%s ysp=%d" % [
+			str(p2.hang_wheel != null), str(p2.grounded), str(p2.on_object), p2.ysp])
+	lv2.tick()
+	if p2.pixel_y() != y_jump - 6 or p2.grounded:
+		bad.append("tras salto: y %d -> %d grounded=%s ysp=%d" % [
+			y_jump, p2.pixel_y(), str(p2.grounded), p2.ysp])
+	sc2.free()
+	return true if bad.is_empty() else str(bad)

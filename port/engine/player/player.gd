@@ -884,6 +884,10 @@ func _hang_step(input: InputState) -> void:
 	if not input.jump_pressed:
 		return
 	release_hang()
+	grounded = false
+	on_object = false
+	standing_on = null
+	spring_launched = false
 	ysp = C.ROTATE_JUMP_YSP
 	jumping = true
 	rolling = true

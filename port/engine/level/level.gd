@@ -340,6 +340,15 @@ func tick() -> void:
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		var view_width := camera.screen_size().x
+		# A30b: mientras cuelga de una rueda, sólidos y resortes no lo tratan
+		# como apoyado ni le alteran el estado.
+		var all_players := players
+		var free_players := all_players
+		for p: Player in all_players:
+			if p.hang_wheel != null:
+				free_players = all_players.filter(func(pl: Player) -> bool: return pl.hang_wheel == null)
+				break
+		players = free_players
 		for s: Spring in springs:
 			s.step(self)
 		for o: Spikes in spikes:
@@ -357,12 +366,15 @@ func tick() -> void:
 		for pf: LevelObject in platforms:
 			pf.step(self)
 			pf.mark_obj_gone(camera.cam_x, view_width)
+		players = all_players
 		for b: Badnik in badniks:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x, view_width)
 		_step_projectiles()
+		players = free_players
 		for bp: BossPlatform in boss_platforms:
 			bp.step(self)
+		players = all_players
 		if fang != null:
 			fang.step(self)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
