@@ -189,17 +189,28 @@ func test_agarra_y_gira_con_la_rueda() -> Variant:
 # b2. #1398: con "abajo" pulsado, subiendo o en el suelo no agarra.
 func test_no_agarra_con_abajo_ni_subiendo() -> Variant:
 	var bad: Array = []
-	for c: Array in [["abajo", InputState.make(false, false, false, true), 256, false],
-			["subiendo", InputState.make(), -256, false], ["suelo", InputState.make(), 256, true]]:
+	for c: Array in [["abajo", InputState.make(false, false, false, true), 256],
+			["subiendo", InputState.make(), -256]]:
 		var sc := _scene(ReplayInput.new().add(c[1], 1))
 		var p: Player = sc.player
 		_drop_on_bar(p, A138)
 		p.ysp = c[2]
-		p.grounded = c[3]
 		sc.level.tick()
 		if p.hang_wheel != null:
 			bad.append(c[0])
 		sc.free()
+	# En el suelo: llamar directamente a RotateWheel.update_player con
+	# grounded = true e ysp > 0 para probar el filtro de grounded sin pasar
+	# antes por _ground_step().
+	var w := RotateWheel.create(138, A138)
+	var p_g := H.make_player(H.flat_floor_map(), ReplayInput.new())
+	_drop_on_bar(p_g, A138)
+	p_g.grounded = true
+	p_g.ysp = 256
+	RotateWheel.update_player(p_g, [w])
+	if p_g.hang_wheel != null:
+		bad.append("suelo")
+	p_g.free()
 	return true if bad.is_empty() else str(bad)
 
 
