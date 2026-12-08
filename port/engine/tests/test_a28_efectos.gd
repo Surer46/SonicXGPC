@@ -353,6 +353,55 @@ func test_restos_y_explosiones_de_fang() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 6. G208 #1908-#1910: alrededor de cada Rotate Hang Position con el jugador a
+# menos de 240 px en X giran 12 piezas (radios 32, 48 y 62, 1 grado por tick) y
+# el Rotate Block en el centro; lejos no queda nada.
+func test_giro_de_rotate_block() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var anchor := {}
+	for e: Dictionary in level.inert_objects:
+		if str(e["object"]) == "Rotate Hang Position" and int(e["id"]) == 138:
+			anchor = e
+	var v := _view(level)
+	var bad: Array = []
+	if anchor.is_empty():
+		bad.append("sin ancla")
+	else:
+		var center := Vector2(int(anchor["x"]), int(anchor["y"]))
+		p.set_pixel_position(int(center.x) + 300, int(center.y))
+		v.tick()
+		var far := v.effects.count()
+		p.set_pixel_position(int(center.x) + 100, int(center.y))
+		level.tick_count = 1
+		v.tick()
+		# [handle, radio, textura].
+		for spoke: Array in [[273, 32], [264, 48], [253, 62]]:
+			var fx: Array = v.effects.of_handle(spoke[0])
+			var got: Array = []
+			for f: RefCounted in fx:
+				got.append(f.sprite.position - center)
+			var r: int = spoke[1]
+			if got != [Vector2(r, 0), Vector2(0, r), Vector2(-r, 0), Vector2(0, -r)]:
+				bad.append("radio %d: %s" % [r, str(got)])
+		var block: Array = v.effects.of_handle(1022)
+		if block.size() != 1 or block[0].sprite.position != center or block[0].sprite.texture != _texture(1022, 0):
+			bad.append("bloque")
+		level.tick_count = 91
+		v.tick()
+		var turned: Vector2 = v.effects.of_handle(253)[0].sprite.position - center
+		if turned != Vector2(0, 62):
+			bad.append("a los 90 grados: %s" % str(turned))
+		p.set_pixel_position(int(center.x) + 300, int(center.y))
+		v.tick()
+		if far != 0 or v.effects.count() != 0 or v.effects.get_child_count() != 0:
+			bad.append("lejos: %d antes, %d después" % [far, v.effects.count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
 # 2b. Un monitor que ya estaba roto al montar la vista no suelta nada.
 func test_monitor_ya_roto() -> Variant:
 	var sc := _scene()

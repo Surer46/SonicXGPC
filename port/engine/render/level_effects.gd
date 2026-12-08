@@ -88,6 +88,20 @@ const HANDLE_ROCK_CHUNK := 872
 const FANG_DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
 ## FangBoss.effect_requested (#139, #140 / #144, #185): nombre -> [handle, anim].
 const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0]}
+# --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
+## Objeto del layout alrededor del que gira (#1910).
+const WHEEL_ANCHOR := "Rotate Hang Position"
+## #1910: solo con |X del ancla - X del jugador| < 240.
+const WHEEL_RANGE := 240
+## [handle, radio] de Active 7, Active 6 y Active 4 (#1909); #1908 crea 4 de
+## cada uno.
+const WHEEL_SPOKES := [[273, 32], [264, 48], [253, 62]]
+const WHEEL_COPIES := 4
+## #1908: B = índice * 90 grados; #1909 le suma 1 cada tick.
+const WHEEL_SPREAD_DEG := 90
+## 'Rotate Block': #2207 (background == 0) animación 0; #2208 animación 1.
+const HANDLE_ROTATE_BLOCK := 1022
+
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
 const DIR_LEFT := 16
@@ -154,6 +168,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_step_timed()
 	_mirror_sparkles()
 	_mirror_debris()
+	_mirror_wheels(near_rect, culling)
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
 		_cull(fx, near_rect, culling)
@@ -267,6 +282,36 @@ func _mirror_debris() -> void:
 			fx.sprite.rotation = -deg_to_rad(int(d["angle"]))
 
 
+## Bloque y brazos que giran en cada ancla con un jugador cerca. El giro sale de
+## level.tick_count. En el original hay una sola rueda, que salta de ancla en
+## ancla; aquí cada ancla tiene la suya (DECISIONES.md, A28). Sin culling de
+## creación habría 13 sprites por cada ancla del mapa.
+func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
+	var margin: int = WHEEL_SPOKES[-1][1]
+	var block_anim := 0 if _level.triggers.background_state == 0 else 1
+	for e: Dictionary in _level.inert_objects:
+		if str(e["object"]) != WHEEL_ANCHOR:
+			continue
+		var center := Vector2i(int(e["x"]), int(e["y"]))
+		if not _player_near_x(center.x, WHEEL_RANGE) or (culling and not near_rect.grow(2 * margin).has_point(center)):
+			continue
+		var id := int(e["id"])
+		for spoke: Array in WHEEL_SPOKES:
+			for i in WHEEL_COPIES:
+				var angle := deg_to_rad(i * WHEEL_SPREAD_DEG + _level.tick_count - 1)
+				# ESTIMADO: Fusion trunca la posición a entero.
+				_mirror("wheel%d_%d_%d" % [id, spoke[0], i], spoke[0], DIR_RIGHT,
+					int(center.x + cos(angle) * spoke[1]), int(center.y + sin(angle) * spoke[1]))
+		_mirror("block%d_%d" % [id, block_anim], HANDLE_ROTATE_BLOCK, DIR_RIGHT, center.x, center.y, block_anim)
+
+
+func _player_near_x(px: int, reach: int) -> bool:
+	for p: Player in _level.players:
+		if absi(px - p.pixel_x()) < reach:
+			return true
+	return false
+
+
 ## Destello con animación de una pasada, a la edad que dice el motor.
 func _mirror_once(item: Variant, handle: int, px: int, py: int, age: int) -> void:
 	var fx := _mirror(item, handle, 0, px, py)
@@ -275,14 +320,14 @@ func _mirror_once(item: Variant, handle: int, px: int, py: int, age: int) -> voi
 
 
 ## Sprite que sigue a item (se crea la primera vez que se ve).
-func _mirror(item: Variant, handle: int, direction: int, px: int, py: int) -> Fx:
+func _mirror(item: Variant, handle: int, direction: int, px: int, py: int, anim := 0) -> Fx:
 	var fx: Fx = null
 	for m: Fx in _mirrors:
 		if m.handle == handle and is_same(m.item, item):
 			fx = m
 			break
 	if fx == null:
-		fx = _new_fx(handle, 0, direction)
+		fx = _new_fx(handle, anim, direction)
 		if fx == null:
 			return null
 		fx.item = item
