@@ -1010,3 +1010,26 @@ Salto de pared con pulsación nueva (`jump_pressed`) en lugar de salto sostenido
 | Spindash: 1 tick por imagen siempre, desde el primer tick. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
 | La animación de correr del port tiene 8 imágenes; la de Sonic 3, según se recuerda, 4. Con los mismos ticks por imagen, la vuelta de piernas del port tarda el doble. | ESTIMADO. | - [ ] Zuy |
 | Modo clásico: `PlayerAnimator.CLASSIC_PACE_DEFAULT` (por defecto `false`) y la variable `classic_pace` de cada animador devuelven el ritmo anterior a A31 (incluidos bola y spindash). | Disponible; sin menú. | - [ ] Zuy |
+
+## A34
+
+Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-08). Solo dibujo: no cambia la física ni los replays.
+
+### Diagnóstico
+
+- **Qué hace el original (frame 9, `.scratch/ev9.txt`):**
+  - `F9 E#318 [G35]` (`Start of Frame`, `GlobalVal(1:B) == 0` Sonic): coloca al jugador en `Player_StartingPointSonic + (16, 16) = (381, -915)` con `Player_MovementValues.AltVal(11:L) = 0` (en el aire).
+  - `F9 E#2390 [G-]`: mientras `Player_CharacterSensor` solapa `Active 5` (`fall_intro_lock`, rect `(352, -957, 32, 2950)` en `act1.json`), fija `Player_Others.AltVal(24:Y) = 9` y ejecuta `Player (ot=-7, code=2)` (Ignore Control).
+  - `F9 E#892 [G105]`: cuando `Player_Others.AltVal(24:Y) == 9`, cambia `PlayerSkin_Sonic` a `animation(8)` (pose de recibir daño en el aire: 1 imagen por dirección, velocidad `9..9` en `animations.json`, `repeat = 0`).
+  - `F9 E#2391 [G-]`: cuando `Player_CharacterSensor` solapa `FlagAllowXto1` (`fall_intro_unlock`, rect `(240, 1987, 447, 32)` en el suelo del aterrizaje), destruye `FlagAllowXto1` y `Active 5`, y ejecuta `Player (ot=-7, code=3)` (Restore Control). Ya en el suelo (`L == 1`), `G74` (`E#573..E#575`) vuelve a elegir `Y` según `Int(B)` (`0` espera, `1` caminar, `2` correr).
+  - `F9 E#2214 [G225]`: con Knuckles (`GlobalVal(1:B) == 2`) destruye ambos disparadores al inicio del acto.
+- **Confirmación de la animación 8:** confirmado. El original usa exactamente la animación `8` (`Y == 9`, `E#2390` + `E#892`) durante toda la caída inicial. No usa la `20` (reservada a la caída tras resorte: `Y ∈ {39, 40} & G >= 0`, `E#906`/`E#909`) ni la `32` (caída alterna sin ningún evento en F9 ni F10).
+- **Qué hace el port hoy:** `LevelTriggers._step_fall_intro()` (A16) ya bloquea la entrada con `Active 5` (`is_player_intro_locked(p) == true`) hasta el aterrizaje en `FlagAllowXto1` (tick 219), pero `PlayerAnimator.anim_for()` no consulta ese bloqueo. Al estar en el aire sin saltar, rodar, herido ni impulsado por resorte, cae en `_anim_by_speed(p)` con `gsp == 0`, que devuelve `ANIM_WALK` (`1`), mostrando a Sonic caminando en el aire durante la caída inicial.
+- **Caída inicial frente a cualquier caída sin salto (salir de un borde caminando):** en el original, `Y = 9` solo se fija al recibir daño (`E#643 [G81]`) y durante `Active 5` (`E#2390`). Al salir de un borde caminando (`L` pasa a `0`), `G74` (`E#573..E#575`, que exige `L == 1`) deja de sobrescribir `Y` y se conserva la animación de movimiento (`Y == 1` o `Y == 2`), igual que en Sonic 2. Como extender la animación `8` a cualquier caída sin salto cambiaría cómo se ve el juego en general, en A34 se aplica **solo a la caída inicial** (`fall_intro_lock`) y se deja el caso general como pregunta para Zuy.
+
+### Reglas aplicadas y preguntas
+
+| Regla o pregunta (A34) | Estado | Decide |
+|---|---|---|
+| Caída inicial de Final Fall Act 1 (`not p.grounded` mientras `LevelTriggers.is_player_intro_locked(p)`): `PlayerAnimator` muestra la animación `8` (`ANIM_HURT`), con la velocidad de `animations.json` (`9`), hasta que Sonic toca el suelo. | Aplicado en `PlayerAnimator.anim_for` (`port/engine/player/player_animator.gd`). | - [x] Zuy (2026-12-08) |
+| ¿La animación `8` (u otra) debe aplicarse también a cualquier caída sin salto (salir de un borde caminando), o solo a la caída inicial del acto como en el original y en Sonic 2? | Hoy solo caída inicial; bajar de un borde mantiene caminar/correr según `gsp`. | - [ ] Zuy |
