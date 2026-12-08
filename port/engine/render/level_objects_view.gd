@@ -40,6 +40,8 @@ const C = preload("res://engine/physics_constants.gd")
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
 ## Explosiones, puntos, destellos y restos (A28).
 const EFFECTS := preload("res://engine/render/level_effects.gd")
+## Efectos del jugador: boost, polvo, escudos, invencibilidad (A36).
+const PLAYER_EFFECTS := preload("res://engine/render/player_effects.gd")
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]
@@ -155,6 +157,8 @@ var sprite_count := 0
 var effects_enabled := true
 ## Nodo de los efectos (null si no hay).
 var effects: EFFECTS = null
+## Nodo de los efectos del jugador (null si no hay).
+var player_effects: PLAYER_EFFECTS = null
 
 var _level: Level = null
 ## id del layout -> entrada de "objects".
@@ -211,6 +215,10 @@ func setup(level: Level) -> bool:
 		effects.name = "Effects"
 		add_child(effects)
 		effects.setup(level, _hotspot_of, _handle_of)
+		player_effects = PLAYER_EFFECTS.new()
+		player_effects.name = "PlayerEffects"
+		add_child(player_effects)
+		player_effects.setup(level)
 	tick()
 	_sort_children()
 	return true
@@ -231,6 +239,7 @@ func clear() -> void:
 	_level = null
 	sprite_count = 0
 	effects = null
+	player_effects = null
 
 
 ## Un tick de dibujo: lee el nivel y actualiza los sprites.
@@ -275,6 +284,8 @@ func tick() -> void:
 	_drop_unseen()
 	if effects != null:
 		effects.tick(_near_rect, culling)
+	if player_effects != null:
+		player_effects.tick(_near_rect, culling)
 
 
 ## Sprite de la clave (para pruebas): instance_id del objeto, "inertN", ...
