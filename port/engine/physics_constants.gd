@@ -1551,3 +1551,45 @@ const RAMP_TANGENT_WINDOW := 8
 ## 'Active 71' (919, 160). Medido en la imagen.
 const RAMP_LONG_FIRST_COLUMN := 8
 const RAMP_LONG_LAST_COLUMN := 919
+
+
+# --- Eggman Acto 1 (A39) -----------------------------------------------------------
+# Minijefe del final del Acto 1 (frame 9): G213, G214 y G8. Posiciones y tamaños
+# en píxeles. Los pasos decimales de Fusion se cuentan en enteros: grados y
+# velocidad de giro en décimas, velocidad horizontal en veinteavos (0,05), chispas
+# en décimas. Ver docs/DECISIONES.md, A39.
+## params.enemy_type del layout que es el cuerpo ('Active 64').
+const EGGMAN_ENEMY_TYPE := "eggman_act1"
+## #1965: Active 64 O, golpes.
+const EGGMAN_HITS := 6
+## #1825 / #1960: volumen del canal 32 al llegar a la arena; baja 1 por tick y
+## #1961 / #1962 esperan a que sea 0. HIPÓTESIS.
+const EGGMAN_LEVEL_MUSIC_VOLUME := 100
+const EGGMAN_MUSIC_FADE_STEP := 1
+## #1961 / #1962: canal 32 a 70 y Sample('boss').
+const EGGMAN_MUSIC_BOSS := "boss"
+const EGGMAN_MUSIC_BOSS_VOLUME := 70
+const EGGMAN_MUSIC_LEVEL := "Final Fall Act 1"
+## #1970 / #1976: baja 1 px por tick hasta D == 140.
+const EGGMAN_DESCENT := 140
+## #1977: con H > 60 (bandera 0) empieza la pelea.
+const EGGMAN_FIGHT_DELAY := 60
+## #1971: Y = A + Sin(C) * 3 - Cos(K) * 40, con K siempre 0.
+const EGGMAN_BOB := 3
+const EGGMAN_BASE_DY := -40
+## #1972: C += 2 grados.
+const EGGMAN_BOB_STEP := 2
+## #1971: cañones a Sin(E) * G (G = 38, #1965) y a Y + 10.
+const EGGMAN_CANNON_RADIUS := 38
+const EGGMAN_CANNON_DY := 10
+const EGGMAN_CIRCLE_TENTHS := 3600
+## #1965 / #1973-#1975: velocidad de giro F, en décimas de grado por tick.
+const EGGMAN_SPIN_START := 30
+const EGGMAN_SPIN_CRUISE := 40
+const EGGMAN_SPIN_STEP := 2
+const EGGMAN_SPIN_AIR_MAX := 100
+const EGGMAN_SPIN_AIR_STEP := 5
+## #1980 / #1981: velocidad I en veinteavos de px: paso 0,05 y tope 2.
+const EGGMAN_X_UNIT := 20
+const EGGMAN_X_ACCEL := 1
+const EGGMAN_X_MAX := 40

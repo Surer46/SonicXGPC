@@ -103,6 +103,8 @@ class Result:
 	var triggers: Array = []
 	## A19a: minijefe Fang (null = el acto no lo tiene).
 	var fang: FangBoss = null
+	## A39: minijefe de Eggman (null = el acto no lo tiene).
+	var eggman: EggmanBoss = null
 	## A19b: anillos gigantes (GiantRing), ordenados por id.
 	var giant_rings: Array = []
 	## A35: sacacorchos y rampas (CorkscrewRamp), ya encadenados. Sus objetos
@@ -230,6 +232,10 @@ static func load_layout(layout_path: String) -> Result:
 		if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
 				or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
 			continue
+		# A39: minijefe de Eggman. La entrada sigue además en inert (sin sprite
+		# fijo), como las rampas.
+		if kind == "enemy" and str(params.get("enemy_type", "")) == C.EGGMAN_ENEMY_TYPE and res.eggman == null:
+			res.eggman = EggmanBoss.create(id, oname, x, y)
 		# A19b: anillo gigante.
 		if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring":
 			var gkey := str(int(e.get("image", -1)))
