@@ -12,7 +12,21 @@
       "knuckles": ["f09090", "d01050", "701030", "580828", "400820"]
     }
   },
+  "efectos": {
+    "encendido": "ffffffff",
+    "apagado": "50505080",
+    "iconos": [
+      {"id": "escudo", "imagen": 5721},
+      {"id": "escudo_fuego", "imagen": 7804},
+      {"id": "escudo_agua", "imagen": 83},
+      {"id": "escudo_rayo", "imagen": 7817},
+      {"id": "invencible", "imagen": 8564},
+      {"id": "zapatillas", "imagen": 1337},
+      {"id": "super", "imagen": 107}
+    ]
+  },
   "estilos": {
+    "barra": {"fondo": "10101890", "borde": "000000d0", "grosor": 1, "radio": 10},
     "placa": {"fondo": "0a1450b0", "borde": "c8d8ffe0", "grosor": 1, "radio": 7},
     "pausa": {"fondo": "202020e0", "borde": "606060ff", "grosor": 1, "radio": 2, "barras": "e0c000ff"}
   },
@@ -25,6 +39,7 @@
       "icono": {"ancla": "abajo_izquierda", "gui": "GUI_Icon"},
       "vidas": {"ancla": "abajo_izquierda", "gui": "livesmaskfinal", "digitos": "livesmaskfinal"},
       "pausa": {"visible": false},
+      "barra": {"ancla": "derecha_centro", "x": -24, "y": -62, "ancho": 20, "paso": 16, "margen": 6},
       "placa_score": {"ancla": "arriba_izquierda", "x": 3, "y": 8, "ancho": 127, "alto": 15, "relleno": 5},
       "placa_tiempo": {"ancla": "arriba_izquierda", "x": 3, "y": 24, "ancho": 127, "alto": 15, "relleno": 5},
       "placa_anillos": {"ancla": "arriba_izquierda", "x": 3, "y": 40, "ancho": 105, "alto": 15, "relleno": 5}
@@ -37,6 +52,7 @@
       "icono": {"ancla": "arriba_derecha", "x": -53, "y": 41},
       "vidas": {"ancla": "arriba_derecha", "x": -4, "y": 23, "digitos": "livesmaskfinal"},
       "pausa": {"ancla": "arriba_derecha", "x": -72, "y": 16, "ancho": 14, "alto": 14},
+      "barra": {"ancla": "arriba_derecha", "x": -24, "y": 46, "ancho": 20, "paso": 16, "margen": 6},
       "placa_score": {"ancla": "arriba_izquierda", "x": 6, "y": 9, "ancho": 127, "alto": 15, "relleno": 5},
       "placa_tiempo": {"ancla": "arriba_izquierda", "x": 6, "y": 25, "ancho": 127, "alto": 15, "relleno": 5},
       "placa_anillos": {"ancla": "arriba_izquierda", "x": 6, "y": 41, "ancho": 105, "alto": 15, "relleno": 5}

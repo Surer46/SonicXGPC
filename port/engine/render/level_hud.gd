@@ -87,6 +87,10 @@ var time_node: Node2D = null
 var rings_node: Node2D = null
 var lives_node: Node2D = null
 
+## Barra de efectos: su fondo (marcador) y un Sprite2D por efecto, por "id".
+var effect_bar: HudPlate = null
+var effect_icons := {}
+
 var _level: Level = null
 var _panel_data: PlayerAnimationData = null
 var _icon_data: PlayerAnimationData = null
@@ -139,6 +143,13 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		rings_node = _new_field("Rings")
 		lives_node = _new_field("Lives")
 		pause_button = _new_plate("Pause", "pausa")
+		effect_bar = _new_plate("EffectBar", "barra")
+		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
+			var sprite := _new_sprite(self, "Effect_%s" % effect["id"])
+			sprite.texture = _load_image(int(effect["imagen"]))
+			if sprite.texture == null:
+				return false
+			effect_icons[str(effect["id"])] = sprite
 	_blink_ticks = -1
 	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
 
@@ -236,11 +247,54 @@ func _refresh() -> void:
 	for row: String in ROW_PIECES:
 		_place_plate(plates[row], row, fields[row], view)
 
+	_refresh_effects(view)
+
 	var pause := layouts.piece(layout_name, "pausa")
 	pause_button.visible = bool(pause.get("visible", true))
 	if pause_button.visible:
 		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view),
 				Vector2i(int(pause["ancho"]), int(pause["alto"])))
+
+
+## Ids de los efectos que el jugador tiene activos. Solo lee su estado.
+static func active_effects(p: Player) -> Array[String]:
+	var out: Array[String] = []
+	match p.shield:
+		PlayerHealth.SHIELD_NORMAL:
+			out.append("escudo")
+		PlayerHealth.SHIELD_FIRE:
+			out.append("escudo_fuego")
+		PlayerHealth.SHIELD_AQUA:
+			out.append("escudo_agua")
+		PlayerHealth.SHIELD_LIGHTNING:
+			out.append("escudo_rayo")
+	if p.invincible:
+		out.append("invencible")
+	if p.speed_shoes:
+		out.append("zapatillas")
+	# El port aún no tiene la forma súper; se pregunta igual que el jefe.
+	if FangBoss.is_super(p):
+		out.append("super")
+	return out
+
+
+## Columna de iconos: los de los efectos activos encendidos, el resto apagados.
+func _refresh_effects(view: Vector2i) -> void:
+	var spec := layouts.piece(layout_name, "barra")
+	var at := layouts.position_of(layout_name, "barra", view)
+	var width := int(spec["ancho"])
+	var step := int(spec["paso"])
+	var margin := int(spec["margen"])
+	var colors: Dictionary = layouts.data["efectos"]
+	var active := active_effects(target)
+	var slot := 0
+	for id: String in effect_icons:
+		var sprite: Sprite2D = effect_icons[id]
+		var size := Vector2i(sprite.texture.get_size())
+		sprite.position = Vector2(at + Vector2i((width - size.x) / 2, margin + slot * step + (step - size.y) / 2))
+		sprite.modulate = Color.html(colors["encendido" if active.has(id) else "apagado"])
+		slot += 1
+	effect_bar.rect = Rect2i(at, Vector2i(width, 2 * margin + slot * step))
 
 
 ## La placa mide lo que dice la disposición y crece (a un lado o al otro) lo que
