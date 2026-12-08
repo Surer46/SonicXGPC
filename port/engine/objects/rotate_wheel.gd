@@ -65,7 +65,7 @@ func carry(p: Player) -> void:
 ## Para el jugador p después de su paso: lo lleva si ya cuelga; si no, lo
 ## agarra cuando toca (#1398).
 static func update_player(p: Player, wheels: Array) -> void:
-	if p.dead or p.hurt or p.drowning:
+	if p.dead or p.hurt or p.drowning or p.control_locked:
 		return
 	if p.hang_wheel != null:
 		(p.hang_wheel as RotateWheel).carry(p)

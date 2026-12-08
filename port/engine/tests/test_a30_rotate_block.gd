@@ -261,3 +261,56 @@ func test_dos_jugadores_en_dos_ruedas() -> Variant:
 			bad.append("el jugador 2 no se soltó")
 	sc.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# A30b (hallazgo 1): control_locked suelta y evita agarrar; captura de Special
+# Stage y PlayerHealth.respawn dejan hang_wheel == null.
+func test_control_locked_captura_y_respawn_sueltan() -> Variant:
+	var bad: Array = []
+	# Colgado con control_locked se suelta en el siguiente tick.
+	var sc := _scene(ReplayInput.new())
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	_drop_on_bar(p, A138)
+	lv.tick()
+	if p.hang_wheel == null:
+		bad.append("locked: no se agarró")
+	p.control_locked = true
+	lv.tick()
+	if p.hang_wheel != null:
+		bad.append("locked: sigue colgado")
+	sc.free()
+	# Cayendo con control_locked no se agarra.
+	var sc2 := _scene(ReplayInput.new())
+	var p2: Player = sc2.player
+	_drop_on_bar(p2, A138)
+	p2.control_locked = true
+	sc2.level.tick()
+	if p2.hang_wheel != null:
+		bad.append("cayendo con control_locked se agarró")
+	sc2.free()
+	# Captura de Special Stage y posterior liberación dejan hang_wheel == null.
+	var sc3 := _scene(ReplayInput.new())
+	var lv3: Level = sc3.level
+	var p3: Player = sc3.player
+	_drop_on_bar(p3, A138)
+	lv3.tick()
+	lv3.capture_for_special_stage(p3, 1, 1)
+	if p3.hang_wheel != null:
+		bad.append("captura: hang_wheel no es null")
+	p3.set_pixel_position(100, 100)
+	lv3.release_captured_player(p3)
+	lv3.tick()
+	if p3.hang_wheel != null or _pos(p3).distance_to(A138) < 100:
+		bad.append("tras liberar captura: hang=%s pos=%s" % [str(p3.hang_wheel != null), str(_pos(p3))])
+	sc3.free()
+	# PlayerHealth.respawn directo (reset_abilities) deja hang_wheel == null.
+	var sc4 := _scene(ReplayInput.new())
+	var p4: Player = sc4.player
+	_drop_on_bar(p4, A138)
+	sc4.level.tick()
+	PlayerHealth.respawn(p4, 200, 200)
+	if p4.hang_wheel != null:
+		bad.append("respawn: hang_wheel no es null")
+	sc4.free()
+	return true if bad.is_empty() else str(bad)
