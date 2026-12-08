@@ -184,6 +184,137 @@ func test_d_hud_fuerza_la_disposicion() -> Variant:
 	return true if not accepted else "la sesión aceptó --hud tablet"
 
 
+## A29b. Medidas de la referencia, escritas aparte de hud_layouts.json: margen
+## exterior de cada una de las 14 filas de una placa y principio del relleno
+## (-1 = fila toda de contorno).
+const PLATE_OUTER := [5, 3, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 3, 5]
+const PLATE_FILL := [-1, -1, 5, 3, 3, 2, 2, 2, 2, 3, 3, 5, -1, -1]
+const OUTLINE := "000008"
+const GRAY := "404040"
+const BACKGROUND := "ff00ff"
+
+
+## La imagen de un fondo "malla" puesta sobre un color liso, como en pantalla.
+static func _over_background(plate: HudPlate) -> Image:
+	var image := plate.texture.get_image()
+	var out := Image.create(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
+	out.fill(Color.html(BACKGROUND))
+	out.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
+	return out
+
+
+## "" si la placa tiene el contorno, los extremos y el damero medidos.
+static func _check_plate(plate: HudPlate) -> String:
+	if plate.texture == null:
+		return "sin imagen"
+	var rect := plate.rect
+	var image := _over_background(plate)
+	if image.get_size() != rect.size or rect.size.y != PLATE_OUTER.size():
+		return "imagen %s, rectángulo %s" % [str(image.get_size()), str(rect)]
+	for y in rect.size.y:
+		var outer: int = PLATE_OUTER[y]
+		var fill: int = PLATE_FILL[y]
+		for x in rect.size.x:
+			var side := mini(x, rect.size.x - 1 - x)
+			var want := BACKGROUND
+			if side >= outer:
+				want = OUTLINE
+				if fill >= 0 and side >= fill:
+					# Damero fijo a la pantalla: gris donde X + Y es impar.
+					want = GRAY if (rect.position.x + x + rect.position.y + y) % 2 == 1 else BACKGROUND
+			var got := image.get_pixel(x, y).to_html(false)
+			if got != want:
+				return "píxel (%d, %d): %s, esperado %s" % [x, y, got, want]
+	return ""
+
+
+# A29b: las placas de las filas son un damero de 1 px (gris y fondo visible) con
+# contorno, alineado a la rejilla de la pantalla aunque la placa crezca.
+func test_g_placas_en_damero() -> Variant:
+	for layout: String in ["pc", "movil"]:
+		var sc := _scene(SCREEN_16_9, layout)
+		var hud: LevelHud = sc.hud
+		var error := ""
+		# Segunda vuelta: la placa crece por la izquierda y cambia su origen.
+		for rings: int in [36, 123456789012]:
+			sc.player.rings = rings
+			hud.tick()
+			for row: String in hud.plates:
+				var why := _check_plate(hud.plates[row])
+				if why != "" and error == "":
+					error = "%s, anillos %d: %s" % [row, rings, why]
+		sc.free()
+		if error != "":
+			return "%s: %s" % [layout, error]
+	# Un píxel de la pantalla no cambia de color porque la placa se desplace.
+	var plate := HudPlate.new()
+	var layouts := HudLayout.load_default()
+	plate.set_style(layouts.style("placa"))
+	var colors: Array[String] = []
+	for left: int in [4, 3]:
+		plate.rect = Rect2i(left, 9, 60, 14)
+		colors.append(_over_background(plate).get_pixel(30 - left, 5).to_html(false)
+				+ _over_background(plate).get_pixel(31 - left, 5).to_html(false))
+	plate.free()
+	if colors[0] != colors[1]:
+		return "el damero se mueve con la placa: %s y %s" % [colors[0], colors[1]]
+	return true
+
+
+# A29b: SCORE, TIME y RINGS van apiladas como en la referencia: paso de 16 px,
+# 14 de alto (2 px de fondo entre ellas), desde x = 4 y detrás del rótulo, a
+# 4 px de su borde superior.
+func test_h_placas_apiladas_como_la_referencia() -> Variant:
+	for view: Vector2i in [SCREEN_16_9, SCREEN_4_3]:
+		for layout: String in ["pc", "movil"]:
+			var sc := _scene(view, layout)
+			var hud: LevelHud = sc.hud
+			var panel := Vector2i(hud.panel.position)
+			var score: Rect2i = hud.plates["score"].rect
+			var time: Rect2i = hud.plates["tiempo"].rect
+			var rings: Rect2i = hud.plates["anillos"].rect
+			var got := [score.position, time.position, rings.position,
+				score.size.y, time.size.y, rings.size.y, score.end.x, rings.end.x]
+			var want := [Vector2i(4, panel.y + 4), Vector2i(4, panel.y + 20), Vector2i(4, panel.y + 36),
+				14, 14, 14, panel.x + 130, panel.x + 110]
+			# TIME crece para encerrar sus centésimas.
+			var grows: bool = time.end.x >= score.end.x
+			sc.free()
+			if got != want or not grows:
+				return "%s %s: %s, esperado %s; TIME %s" % [layout, str(view), str(got), str(want), str(time)]
+	return true
+
+
+# A29b: la barra de efectos usa el mismo damero, con la fase contraria.
+func test_i_barra_en_damero() -> Variant:
+	for layout: String in ["pc", "movil"]:
+		var sc := _scene(SCREEN_16_9, layout)
+		var bar: HudPlate = sc.hud.effect_bar
+		var rect := bar.rect
+		var image := _over_background(bar)
+		var error := ""
+		if rect.size != Vector2i(24, 152):
+			error = "tamaño %s" % str(rect.size)
+		# Filas rectas (9 a 142): 2 px de contorno a cada lado y damero dentro.
+		for y in range(9, rect.size.y - 9):
+			for x in rect.size.x:
+				var want := OUTLINE
+				if mini(x, rect.size.x - 1 - x) >= 2:
+					want = GRAY if (rect.position.x + x + rect.position.y + y) % 2 == 0 else BACKGROUND
+				var got := image.get_pixel(x, y).to_html(false)
+				if got != want and error == "":
+					error = "píxel (%d, %d): %s, esperado %s" % [x, y, got, want]
+		# Extremos: esquinas libres y punta del redondeo.
+		var ends := [image.get_pixel(8, 0).to_html(false), image.get_pixel(9, 0).to_html(false),
+			image.get_pixel(14, 151).to_html(false), image.get_pixel(15, 151).to_html(false)]
+		if error == "" and ends != [BACKGROUND, OUTLINE, OUTLINE, BACKGROUND]:
+			error = "extremos %s" % str(ends)
+		sc.free()
+		if error != "":
+			return "%s: %s" % [layout, error]
+	return true
+
+
 ## Ids de los iconos encendidos (sin tinte); "?" si alguno apagado no es más
 ## oscuro y translúcido.
 static func _lit(hud: LevelHud) -> Array:
