@@ -974,3 +974,23 @@ La barra que se agarra es `Active 4` (radio 62, `Qualifier:46`; entrega A11). `A
 | Del original: `#1398` se repite en cada tick de solape (sonido incluido). | El port agarra y suena una vez. | - [ ] Orquestador |
 | ESTIMADO | Solape por rectángulos (Fusion usa máscaras); agarre solo en el aire; posiciones truncadas a entero; el tope de salto al soltar el botón es el del port (`JUMP_RELEASE_CAP`); colgado no se comprueba el terreno. | - [ ] Orquestador |
 | Pendiente: animación de colgado | El original usa la animación 15 (`Player_Others` Y = 41). `player_animator.gd` queda fuera de A30: colgado se ve la animación de caída. | - [ ] Orquestador |
+
+## A33
+
+Sonic no podía saltar estando pegado a una pared.
+
+### Diagnóstico
+
+La geometría de los sensores es la de Sonic 2 y no es la causa. De pie y empujando:
+
+| Sensores | Posición respecto al centro | Frente a la pared |
+|---|---|---|
+| A/B (suelo) | x ± 9, y + 19 | – |
+| C/D (techo) | x ± 9, y − 19 | La pared empieza en x ± 11: quedan fuera de ella. |
+| E/F (empuje) | x ± 10, y + 8 en suelo plano | El empuje para con E/F en el último píxel libre (distancia 0). |
+
+`CalcRoomOverHead` da sitio (25 px en el mapa sintético, 28 px en el lugar de la captura) y `_jump` salta. El fallo está en el tick siguiente: `_try_wall_stick` (salto de pared, `#595`/`#596`) ve el salto sostenido y la pared al lado, pone las velocidades a 0 y pega a Sonic a la pared. Resbala 1 px (`#712`), toca el suelo del que acaba de salir y aterriza. Resultado: sube 0 px.
+
+Afecta a cualquier pared que llegue al centro del jugador en el aire (unos 15 px o más sobre los pies), alta o baja. Con un toque de salto de un solo tick sí se salta.
+
+Lugar de la captura: Acto 1, capa A, centro (1554, 2207), pared a la izquierda, escalón de 36 px.
