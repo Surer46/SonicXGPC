@@ -52,6 +52,18 @@ var recoil_r := 0
 var recoil_l := 0
 ## Dirección de Active 64 (#2015: mira al jugador).
 var facing_left := false
+## Active 64 M y disparos hechos en este ataque (#1988-#1997).
+var attack_ticks := 0
+var shots := 0
+## Active 64 N: ticks sin recibir golpes.
+var invuln := 0
+## 'Fire Ball' vivas: {x, y} (hotspot).
+var balls: Array = []
+## 'Active 65': {x, y, vx, vy10}.
+var sparks: Array = []
+## 'Active 82' (llamas, hacen daño) y 'Active 81' (estela): {x, y, age}.
+var flames: Array = []
+var trail: Array = []
 
 
 static func create(p_id: int, p_name: String, px: int, py: int) -> EggmanBoss:
@@ -74,13 +86,18 @@ func step(level: Node) -> void:
 		if not started:
 			return
 	var lead := _lead(level)
+	_step_particles(level)
 	_step_flight(lead)
+	_step_attack()
+	_step_damage(level)
+	_step_fire(level)
 
 
 ## Estado de la pelea, para comparar corridas tick a tick.
 func snapshot() -> Array:
 	return [started, x, y, base_y, descent, fight_on, bob, spin_angle, spin_speed, speed_x,
-		attack_wait, attacking, defeated, hits_left, cannon_r, cannon_l, facing_left]
+		attack_wait, attacking, defeated, hits_left, cannon_r, cannon_l, facing_left,
+		attack_ticks, shots, invuln, str(balls), str(sparks), str(flames), str(trail)]
 
 
 ## Estado recién cargado del layout.
@@ -107,6 +124,13 @@ func reset_fight() -> void:
 	recoil_r = 0
 	recoil_l = 0
 	facing_left = false
+	attack_ticks = 0
+	shots = 0
+	invuln = 0
+	balls = []
+	sparks = []
+	flames = []
+	trail = []
 
 
 ## Reaparición de p (Level._respawn). El original reinicia el frame: si el jefe
@@ -217,6 +241,8 @@ func _step_move() -> void:
 	cannon_l = Vector2i(floori(x - turn), y + C.EGGMAN_CANNON_DY + recoil_l)
 	x = floori(float(x_units) / C.EGGMAN_X_UNIT)
 	x_units += speed_x
+	for b: Dictionary in balls:
+		b["y"] += C.EGGMAN_BALL_SPEED
 
 
 ## #1973-#1975.
@@ -230,3 +256,154 @@ func _step_spin(lead: Player) -> void:
 		spin_speed -= C.EGGMAN_SPIN_STEP
 	if spin_speed < C.EGGMAN_SPIN_AIR_MAX and not grounded:
 		spin_speed += C.EGGMAN_SPIN_AIR_STEP
+
+
+# --- Ataque de fuego (G214 #1983-#1999) ---------------------------------------
+
+func _step_attack() -> void:
+	# #1983.
+	if attack_wait > C.EGGMAN_ATTACK_WAIT and spin_angle >= C.EGGMAN_ATTACK_ANGLE_FROM \
+			and spin_angle < C.EGGMAN_ATTACK_ANGLE_TO:
+		attacking = true
+	if attacking:
+		# #1984-#1986.
+		if absi(speed_x) < C.EGGMAN_X_STOP:
+			speed_x = 0
+		else:
+			speed_x -= signi(speed_x) * C.EGGMAN_X_ACCEL
+		# #1987.
+		if spin_speed > 0:
+			spin_speed -= C.EGGMAN_SPIN_STEP
+		# #1988.
+		attack_ticks += 1
+		# #1991-#1996.
+		if hits_left > 0 and shots < C.EGGMAN_SHOTS and attack_ticks >= C.EGGMAN_SHOT_EVERY * (shots + 1):
+			_shoot()
+		# #1997.
+		if attack_ticks >= C.EGGMAN_ATTACK_TICKS:
+			attack_wait = 0
+			attack_ticks = 0
+			shots = 0
+			attacking = false
+	# #1998 / #1999.
+	if recoil_r < 0:
+		recoil_r += 1
+	if recoil_l < 0:
+		recoil_l += 1
+
+
+## Disparos impares por el cañón R (#1991, #1993, #1995), pares por el L.
+func _shoot() -> void:
+	var from := cannon_r
+	if shots % 2 == 0:
+		recoil_r = C.EGGMAN_RECOIL
+	else:
+		recoil_l = C.EGGMAN_RECOIL
+		from = cannon_l
+	shots += 1
+	balls.append({"x": from.x, "y": from.y + C.EGGMAN_BALL_DY})
+	sound_requested.emit(C.EGGMAN_SOUND_SHOT)
+
+
+# --- Estela y llamas (G8 #153-#158) -------------------------------------------
+
+func _step_particles(level: Level) -> void:
+	trail = _aged(trail)
+	flames = _aged(flames)
+	# #153 / #154.
+	if not balls.is_empty():
+		var b: Dictionary = balls[0]
+		trail.append({"x": b["x"] + level.next_random(C.EGGMAN_TRAIL_RAND) - C.EGGMAN_TRAIL_OFFSET,
+			"y": b["y"], "age": 0})
+	# #156 / #158.
+	if not sparks.is_empty():
+		var s: Dictionary = sparks[level.next_random(sparks.size())]
+		for i in C.EGGMAN_FLAMES_PER_TICK:
+			var fx: int = s["x"] + level.next_random(C.EGGMAN_FLAME_RAND) - C.EGGMAN_FLAME_OFFSET
+			var fy: int = s["y"] + level.next_random(C.EGGMAN_FLAME_RAND) - C.EGGMAN_FLAME_OFFSET
+			flames.append({"x": fx, "y": fy, "age": 0})
+
+
+## #155 / #157.
+static func _aged(list: Array) -> Array:
+	var keep: Array = []
+	for d: Dictionary in list:
+		d["age"] += 1
+		if d["age"] < C.EGGMAN_PARTICLE_LIFE:
+			keep.append(d)
+	return keep
+
+
+# --- Bolas y chispas (G214 #2014-#2016) ---------------------------------------
+
+static func _in_floor(level: Level, px: int, py: int) -> bool:
+	return TileSensor.object_floor_dist(level.collision_map, LevelCollisionMap.Layer.A, px, py, 0) < 0
+
+
+func _step_fire(level: Level) -> void:
+	var falling: Array = []
+	var height: int = level.collision_map.height_px
+	for b: Dictionary in balls:
+		# #2014.
+		if _in_floor(level, b["x"], b["y"] + C.EGGMAN_BALL_FOOT):
+			for i in C.EGGMAN_SPARKS:
+				var up: int = level.next_random(C.EGGMAN_SPARK_RAND) + C.EGGMAN_SPARK_VY_BASE
+				sparks.append({"x": b["x"], "y": b["y"], "vy10": -up * C.EGGMAN_SPARK_TENTHS,
+					"vx": level.next_random(C.EGGMAN_SPARK_RAND) - C.EGGMAN_SPARK_VX_OFFSET})
+		elif b["y"] < height + C.EGGMAN_BALL_SIZE.y:
+			falling.append(b)
+	balls = falling
+	var alive: Array = []
+	var half := 2 * C.EGGMAN_SPARK_TENTHS
+	for s: Dictionary in sparks:
+		# #2015: la mitad de la velocidad, truncando como las posiciones de Fusion.
+		s["vy10"] += C.EGGMAN_SPARK_GRAVITY
+		s["x"] = floori((2 * s["x"] + s["vx"]) / 2.0)
+		s["y"] = floori((half * s["y"] + s["vy10"]) / float(half))
+		# #2016: al caer en el suelo desaparece.
+		var landed: bool = s["vy10"] > 0 and _in_floor(level, s["x"], s["y"] + C.EGGMAN_SPARK_FOOT)
+		if not landed and s["y"] < height:
+			alive.append(s)
+	sparks = alive
+
+
+# --- Daño (G214 #2010-#2013) --------------------------------------------------
+
+static func ball_rect(b: Dictionary) -> Rect2i:
+	return Rect2i(Vector2i(b["x"], b["y"]) - C.EGGMAN_BALL_HOT, C.EGGMAN_BALL_SIZE)
+
+
+static func flame_rect(f: Dictionary) -> Rect2i:
+	return Rect2i(Vector2i(f["x"], f["y"]) - C.EGGMAN_FLAME_HOT, C.EGGMAN_FLAME_SIZE)
+
+
+static func cannon_rect(at: Vector2i) -> Rect2i:
+	return Rect2i(at - C.EGGMAN_CANNON_HOT, C.EGGMAN_CANNON_SIZE)
+
+
+## Cañones (aunque el jugador ataque), bolas y llamas. El escudo de fuego
+## (Player_Others B == 2) protege de las dos últimas. El cuerpo no daña.
+func _step_damage(level: Level) -> void:
+	if hits_left <= 0:
+		return
+	for p: Player in level.players:
+		if not _alive(p) or not fights_character(p):
+			continue
+		var sensor := LevelTriggers.character_sensor_box(p)
+		var source: Variant = null
+		# #2010 / #2011.
+		if invuln == 0:
+			for at: Vector2i in [cannon_r, cannon_l]:
+				if source == null and sensor.intersects(cannon_rect(at)):
+					source = at.x
+		# #2012 / #2013.
+		if source == null and p.shield != PlayerHealth.SHIELD_FIRE:
+			for f: Dictionary in flames:
+				if sensor.intersects(flame_rect(f)):
+					source = f["x"]
+					break
+			for b: Dictionary in balls:
+				if source == null and sensor.intersects(ball_rect(b)):
+					source = b["x"]
+		if source != null:
+			PlayerHealth.touch_chk_hurt(p, source, level)

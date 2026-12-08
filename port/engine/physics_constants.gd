@@ -1593,3 +1593,50 @@ const EGGMAN_SPIN_AIR_STEP := 5
 const EGGMAN_X_UNIT := 20
 const EGGMAN_X_ACCEL := 1
 const EGGMAN_X_MAX := 40
+## #1983: con L > 300 y E en [80, 90) grados empieza el ataque.
+const EGGMAN_ATTACK_WAIT := 300
+const EGGMAN_ATTACK_ANGLE_FROM := 800
+const EGGMAN_ATTACK_ANGLE_TO := 900
+## #1984: al atacar, con |I| < 0,3 queda en 0.
+const EGGMAN_X_STOP := 6
+## #1991-#1996: un disparo cada 40 ticks (6, alternando R y L).
+const EGGMAN_SHOT_EVERY := 40
+const EGGMAN_SHOTS := 6
+## #1997: fin del ataque con M >= 300.
+const EGGMAN_ATTACK_TICKS := 300
+## #1991: retroceso del cañón y punto donde nace 'Fire Ball' (0, 15 del cañón).
+const EGGMAN_RECOIL := -10
+const EGGMAN_BALL_DY := 15
+const EGGMAN_SOUND_SHOT := "Shoot1"
+## #1971: la bola cae 5 px por tick.
+const EGGMAN_BALL_SPEED := 5
+## 'Fire Ball' (imagen 1985): 17x45, hotspot (8, 42). ESTIMADO: Fusion usa la máscara.
+const EGGMAN_BALL_SIZE := Vector2i(17, 45)
+const EGGMAN_BALL_HOT := Vector2i(8, 42)
+## Fila inferior de la imagen respecto al hotspot (#2014: toca el suelo).
+const EGGMAN_BALL_FOOT := 2
+## #2014: 4 chispas, A = -(Random(6) + 4) y B = Random(6) - 3.
+const EGGMAN_SPARKS := 4
+const EGGMAN_SPARK_VY_BASE := 4
+const EGGMAN_SPARK_RAND := 6
+const EGGMAN_SPARK_VX_OFFSET := 3
+## #2015: gravedad 0,3 (A en décimas).
+const EGGMAN_SPARK_TENTHS := 10
+const EGGMAN_SPARK_GRAVITY := 3
+## 'Active 65' (imagen 1973): 9x10, hotspot (4, 5). Fila inferior (#2016).
+const EGGMAN_SPARK_FOOT := 4
+## #156-#158: 2 llamas por tick en una chispa, ± Random(6) - 3.
+const EGGMAN_FLAMES_PER_TICK := 2
+const EGGMAN_FLAME_RAND := 6
+const EGGMAN_FLAME_OFFSET := 3
+## 'Active 82' (imagen 5581): 14x14, hotspot (6, 6). ESTIMADO como arriba.
+const EGGMAN_FLAME_SIZE := Vector2i(14, 14)
+const EGGMAN_FLAME_HOT := Vector2i(6, 6)
+## #155 / #157: se destruyen en el cuadro 8 (velocidad 50: 16 ticks).
+const EGGMAN_PARTICLE_LIFE := 16
+## #153 / #154: estela 'Active 81' a X ± Random(16) - 8.
+const EGGMAN_TRAIL_RAND := 16
+const EGGMAN_TRAIL_OFFSET := 8
+## 'Boss Cannon' (imágenes 1940 / 1941): 16x29, hotspot (6, 11).
+const EGGMAN_CANNON_SIZE := Vector2i(16, 29)
+const EGGMAN_CANNON_HOT := Vector2i(6, 11)
