@@ -14,6 +14,12 @@ extends LevelObject
 ## que si un jugador solapa varios cambiadores gana el último que aplique
 ## (#517 > #516 > #515 > #514). Plan B (Obj03 de S2) anotado para Zuy en la
 ## entrega A6.
+##
+## "XSpeed" (A30) es Player_MovementValues B: la velocidad SOBRE EL SUELO (gsp)
+## con el jugador apoyado y xsp en el aire. En el techo de un loop gsp sigue
+## siendo positiva aunque xsp sea negativa; con xsp el Switch dejaba la capa A,
+## la bajada izquierda (solo capa B) no existía y el jugador quedaba encerrado
+## en el loop.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -57,9 +63,16 @@ static func apply_all(p: Player, switchers: Array) -> void:
 	for s: LayerSwitcher in touched:      # #515
 		if s.to_layer == 1:
 			p.collision_layer_index = LevelCollisionMap.Layer.B
+	var b := speed_b(p)
 	for s: LayerSwitcher in touched:      # #516
-		if s.to_layer == -1 and p.xsp > 0:
+		if s.to_layer == -1 and b > 0:
 			p.collision_layer_index = LevelCollisionMap.Layer.B
 	for s: LayerSwitcher in touched:      # #517
-		if s.to_layer == -1 and p.xsp < 0:
+		if s.to_layer == -1 and b < 0:
 			p.collision_layer_index = LevelCollisionMap.Layer.A
+
+
+## Player_MovementValues B: gsp apoyado, xsp en el aire. Apoyado y con gsp 0,
+## xsp también es 0 en el juego (Obj01_Traction).
+static func speed_b(p: Player) -> int:
+	return p.gsp if p.grounded and p.gsp != 0 else p.xsp

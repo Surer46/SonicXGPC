@@ -942,3 +942,22 @@ Medido píxel a píxel en las 16 capturas de `.scratch/ref_ui/` que muestran el 
 | Las placas empiezan en x = 4 en las dos disposiciones; el borde derecho se mide desde el rótulo, que no se mueve (`pc` en x = 7, `movil` en x = 10; la referencia lo tiene en x = 4). | Aplicado. | - [ ] Zuy |
 | La placa de TIME sale 10 px más larga que la de SCORE: las cifras de A29 llegan más a la derecha que en la referencia y la placa crece para encerrarlas. | Aplicado. | - [ ] Zuy |
 | Posiciones de `movil` de A29 (divididas entre 1,2): con la escala 1:1, las de la referencia son otras (rótulo en (4, 3)). | Pendiente. | - [ ] Orquestador |
+
+## A30
+
+Medios loops del Acto 1 y `Rotate Block`.
+
+### Atasco en el medio loop (dos causas, ninguna es la rueda)
+
+Los loops están en x ≈ 3512, 5268 y 8998. Ninguna `Rotate Hang Position` queda a su alcance (la más cercana, (3504, 1817), está a más de 300 px del centro de colisión del primero). Barrido: carrera hacia la derecha con 41 velocidades de 1536 a 4096 (6 a 16 px/tick) en cada loop, 400 ticks.
+
+| Estado del motor | No salen (de 123) | Corridas con clavado de 10 ticks o más |
+|---|---|---|
+| Antes de A30 | 110 (41, 29 y 40) | 27 (0, 22 y 5) |
+| Con la corrección de capa | 28 (11, 12 y 5) | 27 (0, 22 y 5) |
+| Capa y ángulos ideales en el contorno (solo en memoria, no aplicado) | 2 (0, 2 y 0) | 0 |
+
+| Defecto | Dónde | Corrección | Decide |
+|---|---|---|---|
+| Del port: `LayerChange_Switch` miraba `xsp`; `#516` / `#517` miran `Player_MovementValues B`, la velocidad sobre el suelo. En el techo del loop la capa se quedaba en A, la bajada izquierda (solo capa B) no existía y el jugador quedaba encerrado. | `layer_switcher.gd` | Corregido: `gsp` apoyado, `xsp` en el aire. | - [x] Corregido en A30 |
+| De datos: ángulos de colisión erróneos en el contorno de los loops. Ejemplo (capa A, loop 5268): la celda en (5504, 1184) tiene ángulo 192 entre vecinas de 165 y 155. A unos 12 px/tick, Sonic la lee, pasa a modo pared bajo el techo, el sensor frontal le frena y queda clavado en (5467, 1185) unos 78 ticks (1,3 s, como en el video) hasta que `SlopeRepel` lo suelta. | `port/assets/final_fall/collision/` (genera `tools/fusion/build_collision.py`) | SIN CORREGIR: fuera de las carpetas permitidas en A30. Propuesta: revisar los ángulos del contorno de los loops en el generador. | - [ ] Orquestador |
