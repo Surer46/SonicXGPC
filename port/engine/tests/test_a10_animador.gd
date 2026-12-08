@@ -317,8 +317,9 @@ func test_cambiar_animacion_reinicia() -> Variant:
 	p.free()
 	# ESTIMADO (B7, sección 2): el tick del cambio no avanza la imagen.
 	# Espera: el 1.er tick la elige (sin avanzar), el 2.º suma 10.
-	# Caminar: imagen 0 y acumulador 0 el tick del cambio; luego + 22.
-	if idle != [0, 10] or walk != [1, 0, 0, 0, 22]:
+	# Caminar: imagen 0 y acumulador 0 el tick del cambio; luego cuenta 1 tick
+	# (A31: ritmo de Sonic 3, a 3 px la imagen dura 8 - 3 = 5 ticks).
+	if idle != [0, 10] or walk != [1, 0, 0, 0, 1]:
 		return "espera %s, caminar %s" % [str(idle), str(walk)]
 	if roll != [7, 0, 0, 1, 0]:
 		return "rodar a velocidad 100: %s" % str(roll)
