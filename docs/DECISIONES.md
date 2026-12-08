@@ -831,6 +831,11 @@ HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo 
   - Con Sonic, la arena de Fang existe en el mapa, pero queda tras esas rocas. Sonic pasa por encima y pelea con Eggman al final del acto.
   - Resumen de Zuy: en el Acto 1, Sonic tiene 1 jefe (Eggman) y Knuckles tiene 2 (Fang en las ruinas y Eggman al final).
   - Consecuencia para el port: Fang (y su franja `fangstart`) solo para Knuckles; el resorte rojo de la ruta se quita con Knuckles. Lo segundo va en el bloque que porte a Knuckles jugable. El fallo de cámara de Sonic venía de que la franja de Fang se activaba aunque Sonic pasara por encima (A37).
+- **Eggman con varios jugadores y con Knuckles (Zuy, 2026-12-08, tras la auditoría de A39):**
+  - Eggman sigue siempre al primer jugador (J1).
+  - Knuckles también pelea con Eggman al final del acto: tiene 2 jefes, Fang y Eggman. Eggman aparece para todos los personajes y el letrero cae igual.
+  - Bloque A39b.
+- **Escudos e invencibilidad (Zuy, 2026-12-08):** todo escudo se hace invisible mientras dura la invencibilidad. Bloque A36b.
 - **Minijefe del Acto 1 con Sonic (Zuy, 2026-12-08):** confirmado con el video `videos/2026-12-08 14-42-33.mp4`: Eggman en el Egg Mobile en una arena plana, suelta fuego, varios golpes, huye y cae el letrero. Bloque A39.
 - **Fang en Final Fall (Zuy, 2026-12-08):** Sonic no se enfrenta a Fang en el Acto 1; lo hace Knuckles. Sonic se enfrenta a Eggman como minijefe. El port activaba Fang para Sonic y su cámara de arena bloqueaba el acto. Bloque A37.
 - **Efectos de Sonic (Zuy, 2026-12-08):** todos los efectos del jugador del original (boost/chaos dash con destello y estela, polvo al frenar y en el spindash, escudos, invencibilidad, etc.), con referencia en el video `videos/Desktop 2026.12.04 - 20.05.14.01 - Trim.mp4`. Meta de la semana: dejar el Acto 1 limpio. Bloque A36.
