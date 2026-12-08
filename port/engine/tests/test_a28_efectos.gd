@@ -6,6 +6,7 @@ extends RefCounted
 const VIEW := preload("res://engine/render/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall_2.tscn")
+const EFFECTS := preload("res://engine/render/level_effects.gd")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
 const SCREEN := Vector2i(400, 240)
 
@@ -206,8 +207,11 @@ func test_asteron_explota_por_la_mecha() -> Variant:
 # Butterfly (#1682) y Shooter bot (#1715). Buzzbomber (#1287) y Crabmeat
 # (#1320) no los crean, aunque el motor sí los suma.
 func test_puntos_segun_el_badnik() -> Variant:
+	# Zuy (2026-12-07): todos los badniks muestran sus puntos.
+	if not EFFECTS.POINTS_ON_EVERY_BADNIK:
+		return "POINTS_ON_EVERY_BADNIK debe ser true (decisión de Zuy)"
 	var cases := [["mantis", true], ["butterfly", true], ["shooter", true],
-		["buzzbomber", false], ["crabmeat", false]]
+		["buzzbomber", EFFECTS.POINTS_ON_EVERY_BADNIK], ["crabmeat", EFFECTS.POINTS_ON_EVERY_BADNIK]]
 	var bad: Array = []
 	for c: Array in cases:
 		var sc := _scene()
@@ -256,8 +260,10 @@ func test_motobug_destruido() -> Variant:
 		if boom.size() != 1 or boom[0].sprite.position != _layout_pos(m.id) \
 				or boom[0].sprite.texture != _texture(EXPLOSION, 4):
 			bad.append("explosiones %d" % boom.size())
-		if not v.effects.of_handle(POINTS).is_empty():
-			bad.append("con puntos")
+		# Zuy (2026-12-07): todo badnik muestra sus puntos (POINTS_ON_EVERY_BADNIK).
+		var want_points := 1 if EFFECTS.POINTS_ON_EVERY_BADNIK else 0
+		if v.effects.of_handle(POINTS).size() != want_points:
+			bad.append("puntos %d, esperado %d" % [v.effects.of_handle(POINTS).size(), want_points])
 		if p.score != score + 100:
 			bad.append("puntuación %d" % (p.score - score))
 	v.free()

@@ -62,9 +62,9 @@ const ANIM_EXPLOSION := 4
 ## #1575-#1578), la Butterfly (#1682, #1684-#1688; F10 #1597, #1599-#1603) y el
 ## Shooter bot (#1715, #1717-#1719; F10 #1630, #1632-#1634).
 const HANDLE_POINTS := 1069
-## Opción para Zuy (DECISIONES.md, A28): true = todo badnik destruido con
-## puntos los muestra. false = como el original.
-const POINTS_ON_EVERY_BADNIK := false
+## Zuy (2026-12-07): true = todo badnik destruido con puntos los muestra, por
+## coherencia (corrección de un defecto del original, regla 11b). false = como el original.
+const POINTS_ON_EVERY_BADNIK := true
 ## Animación (= AltVal B, #2253 / #2254) -> puntos que suma (#2255-#2260).
 const POINTS_BY_ANIM := [100, 200, 500, 1000, 10000]
 ## #2252: sube 1 px por tick mientras A < 32.
