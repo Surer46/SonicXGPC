@@ -327,8 +327,45 @@ const SOLID_SQUASH_LIMIT := 0x10
 
 ## Obj41_Init: objoff_30 = -$1000 (rojo) / -$A00 (amarillo, bit 1 del
 ## subtipo) ("move.w #-$1000,objoff_30(a0)" / "move.w #-$A00,objoff_30(a0)").
+## Desde A38 los resortes no las usan (ver SPRING_FORCES): quedan para los
+## monitores spring (monitor.gd) y, la amarilla, para el pushspring.
 const SPRING_FORCE_RED := -0x1000
 const SPRING_FORCE_YELLOW := -0xA00
+## Fuerzas de los resortes según el original (A38, decisión de Zuy 2026-12-08).
+## Subpíxeles/tick, siempre negativas como objoff_30: spring.gd pone el signo
+## según la dirección. En los diagonales X e Y tienen la misma magnitud.
+## Evento citado: acto 1 (frame 9) / acto 2 (frame 10).
+const SPRING_RED_UP := -0xE00                # #1229 / #1143: G = -14
+const SPRING_RED_RIGHT := -0x1000            # #1231 / #1145: B = 16
+const SPRING_RED_LEFT := -0x1000             # #1232 / #1146: B = -16
+const SPRING_RED_DOWN := -0x1000             # #1233 / #1147: G = 16
+const SPRING_RED_UP_RIGHT := -0xC00          # #1234 / #1148: B = 12, G = -12
+const SPRING_RED_UP_LEFT := -0xC00           # #1235 / #1149: B = -12, G = -12
+const SPRING_YELLOW_UP := -0xA00             # #1238 / #1153: G = -10
+const SPRING_YELLOW_RIGHT := -0xA00          # #1239 / #1154: B = 10
+const SPRING_YELLOW_LEFT := -0xA00           # #1240 / #1155: B = -10
+const SPRING_YELLOW_DOWN := -0xA00           # #1241 / #1156: G = 10
+const SPRING_YELLOW_UP_RIGHT := -0x600       # #1242 / #1157: B = 6, G = -6
+const SPRING_YELLOW_UP_LEFT := -0x800        # #1243 / #1158: B = -8, G = -8
+## Por color y dirección del layout.
+const SPRING_FORCES := {
+	"red": {
+		"up": SPRING_RED_UP,
+		"right": SPRING_RED_RIGHT,
+		"left": SPRING_RED_LEFT,
+		"down": SPRING_RED_DOWN,
+		"diagonal_up_right": SPRING_RED_UP_RIGHT,
+		"diagonal_up_left": SPRING_RED_UP_LEFT,
+	},
+	"yellow": {
+		"up": SPRING_YELLOW_UP,
+		"right": SPRING_YELLOW_RIGHT,
+		"left": SPRING_YELLOW_LEFT,
+		"down": SPRING_YELLOW_DOWN,
+		"diagonal_up_right": SPRING_YELLOW_UP_RIGHT,
+		"diagonal_up_left": SPRING_YELLOW_UP_LEFT,
+	},
+}
 ## Obj41_Up / Obj41_Down (L33966, L34218): SolidObject con d1 = $1B,
 ## d2 = 8, d3 = $10; width_pixels = $10 (Obj41_Init).
 const SPRING_V_D1 := 0x1B
