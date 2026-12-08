@@ -982,3 +982,14 @@ El port camina por debajo de 6 px, corre a 6 y 7 px y usa la carrera rápida des
 | Original | 5,00 | 4,00 | 3,33 | 1,43 | 1,43 | 1,43 | 1,43 | 2,50 |
 | A31 (Sonic CD) | 8 | 5 | 2 | 2 | 1 | 1 | 1 | 1 |
 
+### Reglas aplicadas y preguntas
+
+| Regla del port (A31) | Estado | Decide |
+|---|---|---|
+| Caminar, correr y carrera rápida: max(1, 8 − Int(\|gsp\| en px)) ticks por cuadro, sin el «+ 1» recordado del desensamblado. | ESTIMADO. | - [ ] Zuy |
+| Entre 2 y 4 px/tick, Sonic camina **algo más lento** que en el original (6, 5 y 4 ticks contra 5,88, 4,55 y 3,70), aunque la decisión pedía un poco más rápido. A 1 px y desde 5 px va más rápido. | Aplicada la fórmula del bloque. | - [ ] Zuy |
+| Peel-out: en los primeros 33 ticks de carga las piernas van **más lentas** que en el original (empiezan en 8 ticks contra 5); desde el 34, más rápidas. Llegan a 1 tick por cuadro en el tick 47 y siguen así con la carga llena. | ESTIMADO. | - [ ] Zuy |
+| Bola: **no cambia**. Según el recuerdo de Sonic 3 (max(1, 4 − Int(px))), Sonic 3 gira más rápido que el port. | ESTIMADO. Sin aplicar. | - [ ] Zuy |
+| Spindash: **no cambia**. Según el recuerdo de Sonic 2 y 3 (1 tick por cuadro), va más rápido que el port. | ESTIMADO. Sin aplicar. | - [ ] Zuy |
+| La animación de correr del port tiene 8 imágenes; la de Sonic 3, según se recuerda, 4. Con los mismos ticks por cuadro, la vuelta de piernas del port tarda el doble. | ESTIMADO. | - [ ] Zuy |
+| Modo clásico: `PlayerAnimator.CLASSIC_PACE_DEFAULT` (por defecto `false`) y la variable `classic_pace` de cada animador devuelven el ritmo anterior a A31. | Disponible; sin menú. | - [ ] Zuy |
