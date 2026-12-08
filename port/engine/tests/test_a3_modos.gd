@@ -210,10 +210,10 @@ func test_loop1_con_velocidad_lo_recorre() -> Variant:
 		return "eventos (pared der., techo, capa B, pared izq., suelo): %s, esperado [29, 41, 45, 51, 63]" % str(got)
 	# Frame 100: de vuelta en suelo plano (y 2328) a la derecha del loop, en la
 	# capa B (el cambiador del techo la fija; ver la entrega A3).
-	if fin != [100, 4076, 2328, true, 0, LevelCollisionMap.Layer.B]:
-		return "final: %s, esperado [100, 4076, 2328, true, 0, 1]" % str(fin)
-	if r["hash"] != 63729194:
-		return "hash %d, esperado 63729194" % r["hash"]
+	if fin != [100, 4073, 2328, true, 0, LevelCollisionMap.Layer.B]:
+		return "final: %s, esperado [100, 4073, 2328, true, 0, 1]" % str(fin)
+	if r["hash"] != 891873873:  # B10: ángulos de loop corregidos (antes 63729194)
+		return "hash %d, esperado 891873873" % r["hash"]
 	return true
 
 

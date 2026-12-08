@@ -23,6 +23,15 @@ Angle calculation (deterministic, reproducible):
   samples (horizontal vs vertical; horizontal wins ties) defines the line segment
   between its first and last sample points, yielding integer vector (tx, ty) with
   tx, ty in [-15..15].
+- For solidity == "full" cells whose own exposed surface is a degenerate corner
+  (<= 1 partial column or <= 1 partial row, and fewer than 5 on both axes, e.g.
+  1-4 px corner tips or corner notches where single-cell tangents collapse to
+  cardinal angles 0/64/128/192), the angle is computed from the connected
+  solid/empty pixel boundary in the full layer bitmap within a Chebyshev radius
+  of 8 pixels around the cell's exposed surface centroid: summing the oriented
+  unit tangents of all solid/empty 4-connected pixel edges yields the exact
+  chord vector (tx, ty) across the local 17x17 window (keeping solid on the
+  right).
 - Mega Drive clockwise angle in 0..255 (matching port/engine/collision/tile_collision.gd,
   where degrees = (256 - angle) * 1.40625 mod 360):
       angle = int(math.floor(math.atan2(ty, tx) * 128.0 / math.pi + 0.5)) % 256
@@ -50,6 +59,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import functools
 import json
 import math
@@ -69,6 +79,8 @@ SCHEMA_VERSION = 1
 TILE_SIZE = 16
 EMPTY_INDEX = -1
 FLAGGED_ANGLE = 255
+SHORT_SURFACE_MIN_SAMPLES = 5
+NEIGHBORHOOD_ANGLE_RADIUS = 8
 GENERATOR_ID = "tools/fusion/build_collision.py"
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
@@ -261,6 +273,116 @@ def compute_angle(heights: list[int], widths: list[int], solidity: str = "full")
         # Left wall: solid on left -> tangent goes top-to-bottom
         return _vector_to_md_angle(x1 - x0, y1 - y0)
     return 192 if w_is_right else 64
+
+
+def is_short_surface(
+    heights: list[int],
+    widths: list[int],
+    min_samples: int = SHORT_SURFACE_MIN_SAMPLES,
+) -> bool:
+    """Return True if a non-full cell has a degenerate corner surface (<= 1 partial
+    column or <= 1 partial row, and fewer than min_samples on both axes), where a
+    single-cell tangent collapses to a cardinal angle (0, 64, 128, or 192)."""
+    if all(h == TILE_SIZE for h in heights):
+        return False
+    pos_h = sum(1 for h in heights if 0 < h < TILE_SIZE)
+    neg_h = sum(1 for h in heights if -TILE_SIZE < h < 0)
+    pos_w = sum(1 for w in widths if 0 < w < TILE_SIZE)
+    neg_w = sum(1 for w in widths if -TILE_SIZE < w < 0)
+    h_cnt = max(pos_h, neg_h)
+    w_cnt = max(pos_w, neg_w)
+    return min(h_cnt, w_cnt) <= 1 and max(h_cnt, w_cnt) < min_samples
+
+
+def compute_neighborhood_angle(
+    bitmap_bytes: bytes,
+    bw: int,
+    bh: int,
+    cx: int,
+    cy: int,
+    radius: int = NEIGHBORHOOD_ANGLE_RADIUS,
+) -> int | None:
+    """Compute Mega Drive angle from the connected solid/empty boundary around cell (cx, cy).
+
+    Starts from all boundary solid pixels inside cell (cx, cy) and explores the
+    8-connected solid boundary within Chebyshev distance `radius` of their
+    centroid (exact integer arithmetic). Sums oriented unit tangents of every
+    4-connected solid/empty edge (keeping solid on the right):
+      - empty above (y-1): (+1,  0)
+      - empty below (y+1): (-1,  0)
+      - empty right (x+1): ( 0, +1)
+      - empty left  (x-1): ( 0, -1)
+    """
+    x0 = cx * TILE_SIZE
+    y0 = cy * TILE_SIZE
+    x1 = min(bw, x0 + TILE_SIZE)
+    y1 = min(bh, y0 + TILE_SIZE)
+
+    def _is_solid(x: int, y: int) -> bool:
+        if x < 0 or y < 0 or x >= bw or y >= bh:
+            return False
+        return bitmap_bytes[y * bw + x] != 0
+
+    seed_pixels: list[tuple[int, int]] = []
+    for py in range(y0, y1):
+        row_off = py * bw
+        for px in range(x0, x1):
+            if bitmap_bytes[row_off + px]:
+                if (
+                    not _is_solid(px, py - 1)
+                    or not _is_solid(px, py + 1)
+                    or not _is_solid(px - 1, py)
+                    or not _is_solid(px + 1, py)
+                ):
+                    seed_pixels.append((px, py))
+
+    if not seed_pixels:
+        return None
+
+    n_seed = len(seed_pixels)
+    sum_x = sum(p[0] for p in seed_pixels)
+    sum_y = sum(p[1] for p in seed_pixels)
+    max_dist_scaled = radius * n_seed
+
+    visited = set(seed_pixels)
+    q = deque(seed_pixels)
+    tx_sum = 0
+    ty_sum = 0
+
+    while q:
+        px, py = q.popleft()
+        if not _is_solid(px, py - 1):
+            tx_sum += 1
+        if not _is_solid(px, py + 1):
+            tx_sum -= 1
+        if not _is_solid(px + 1, py):
+            ty_sum += 1
+        if not _is_solid(px - 1, py):
+            ty_sum -= 1
+
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = px + dx, py + dy
+                if (nx, ny) in visited:
+                    continue
+                if abs(nx * n_seed - sum_x) > max_dist_scaled or abs(ny * n_seed - sum_y) > max_dist_scaled:
+                    continue
+                if not _is_solid(nx, ny):
+                    continue
+                if (
+                    not _is_solid(nx, ny - 1)
+                    or not _is_solid(nx, ny + 1)
+                    or not _is_solid(nx - 1, ny)
+                    or not _is_solid(nx + 1, ny)
+                ):
+                    visited.add((nx, ny))
+                    q.append((nx, ny))
+
+    if tx_sum == 0 and ty_sum == 0:
+        return None
+    return _vector_to_md_angle(tx_sum, ty_sum)
 
 
 def _format_failure_reason(h_reasons: set[str], w_reasons: set[str]) -> str:
@@ -619,11 +741,12 @@ def build_collision_from_bitmaps(
 
     # Process layer A then layer B in row-major order, one 16-px horizontal strip at a time
     for layer_name, full_im, top_im in [("A", a_full, a_top), ("B", b_full, b_top)]:
+        full_bytes = full_im.convert("L").tobytes()
         layer_rows: list[list[int]] = []
         for cy in range(height_cells):
             y0 = cy * TILE_SIZE
             y1 = y0 + TILE_SIZE
-            full_strip = full_im.crop((0, y0, bw, y1)).convert("L").tobytes()
+            full_strip = full_bytes[y0 * bw : y1 * bw]
             top_strip = top_im.crop((0, y0, bw, y1)).convert("L").tobytes()
             row_indices: list[int] = []
             for cx in range(width_cells):
@@ -654,6 +777,10 @@ def build_collision_from_bitmaps(
                             }
                         )
                 else:
+                    if tile["solidity"] == "full" and is_short_surface(tile["heights"], tile["widths"]):
+                        ctx_angle = compute_neighborhood_angle(full_bytes, bw, bh, cx, cy)
+                        if ctx_angle is not None:
+                            tile["angle"] = ctx_angle
                     tkey = (
                         tuple(tile["heights"]),
                         tuple(tile["widths"]),
