@@ -391,10 +391,12 @@ func test_rotacion_por_sectores() -> Variant:
 	return true
 
 
-# Auditoría A10, hallazgo 5: tick() aplica el sector al sprite, que gira
+# Auditoría A10, hallazgo 5: tick() aplica el giro al sprite, que gira
 # alrededor del hotspot (offset = -hotspot). A23: el hotspot se aparta del
 # centro 6 px hacia los pies (radio 19 + 1 - pie 14 de la anim 1), girados con el
-# sprite: (0, 6) a 45°, 90° y 315° da (-4, 4), (-6, 0) y (4, 4).
+# sprite. A27: el giro es fluido (rotation_angle, en unidades de 256) y a 45° los
+# pies bajan además 0,51 px (slope_drop_for): (0, 6.51) a 45° y 315° da (-5, 5)
+# y (5, 5); a 90° no hay ajuste y queda (-6, 0).
 func test_rotacion_aplicada_al_sprite() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), null)
 	var a := PlayerAnimator.new()
@@ -406,14 +408,14 @@ func test_rotacion_aplicada_al_sprite() -> Variant:
 		a.tick()
 		var hs: Vector2i = a.current_direction().hotspots[a.frame]
 		# rotation_degrees pasa por radianes: 315 vuelve como 314.99997.
-		r.append([a.anim, a.rotation_sector, roundi(a.sprite.rotation_degrees),
+		r.append([a.anim, a.rotation_angle, roundi(a.sprite.rotation_degrees),
 			a.sprite.position, a.sprite.offset == Vector2(-hs.x, -hs.y)])
 	a.free()
 	p.free()
 	var expected := [
-		[1, 1, 45, Vector2(-4, 4), true],
-		[1, 2, 90, Vector2(-6, 0), true],
-		[1, 7, 315, Vector2(4, 4), true],
+		[1, 0x20, 45, Vector2(-5, 5), true],
+		[1, 0x40, 90, Vector2(-6, 0), true],
+		[1, 0xE0, 315, Vector2(5, 5), true],
 		[1, 0, 0, Vector2(0, 6), true],
 	]
 	if r != expected:
