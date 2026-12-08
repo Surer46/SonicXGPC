@@ -2,8 +2,9 @@ class_name Spring
 extends LevelObject
 ## Resorte (Obj41 de Sonic 2, s2.asm L33892-L34500). Bloque A6.
 ##
-## Colores: rojo (objoff_30 = -$1000) y amarillo (-$A00). Direcciones del
-## layout -> rutina de Obj41:
+## Colores: rojo y amarillo. La fuerza (objoff_30) depende del color y de la
+## dirección y sale del original (C.SPRING_FORCES, A38), no de S2.
+## Direcciones del layout -> rutina de Obj41:
 ## - up -> Obj41_Up; down -> Obj41_Down;
 ## - right / left -> Obj41_Horizontal sin / con x_flip;
 ## - diagonal_up_right / diagonal_up_left -> Obj41_DiagonallyUp sin / con
@@ -46,7 +47,8 @@ static func create(p_id: int, p_name: String, px: int, py: int, p_color: String,
 	s.x = px
 	s.y = py
 	s.color = p_color
-	s.force = C.SPRING_FORCE_RED if p_color == "red" else C.SPRING_FORCE_YELLOW
+	var forces: Dictionary = C.SPRING_FORCES["red" if p_color == "red" else "yellow"]
+	s.force = forces.get(direction, 0)
 	match direction:
 		"up":
 			s.dir = Dir.UP

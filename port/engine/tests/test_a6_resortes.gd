@@ -3,10 +3,11 @@ extends RefCounted
 ## cargados en memoria (Level.load_map + set_objects).
 ##
 ## Esperados calculados a mano (entrega A6, sección "Cálculos a mano"), no
-## llamando al motor. Fuerzas: amarillo -$A00 = -2560, rojo -$1000 = -4096.
+## llamando al motor. Fuerzas del original (A38): amarillo arriba/lados/abajo
+## -2560, amarillo arriba-derecha -1536, rojo arriba -3584, rojo lateral -4096.
 ## Gravedad 56 ($38); en el aire el jugador se mueve con la velocidad vieja y
 ## después suma gravedad. Sin salto, Sonic_UpVelCap recorta ysp < -$FC0
-## (-4032) a -4032 en el primer frame en el aire.
+## (-4032); ningún lanzamiento vertical llega a ese tope.
 
 const H := preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/level/level.tscn")
@@ -48,9 +49,9 @@ static func _dropped(lv: Level, x: int, y: int) -> Player:
 # 197880 (py 772), ysp = fuerza.
 # Amarillo: y_sub(k) = 197880 - 2560k + 28k(k-1) tras k frames de vuelo;
 # mínimo en k = 46 (frame 61): 197880 - 117760 + 57960 = 138080 (py 539).
-# Rojo: frame 16 recorta a -4032; y_sub(k) = 197880 - 4032k + 28k(k-1);
-# mínimo (empate k = 72 y 73) primero en el frame 87: 197880 - 290304 +
-# 143136 = 50712 (py 198).
+# Rojo (-3584, sin recorte): y_sub(k) = 197880 - 3584k + 28k(k-1);
+# mínimo (empate k = 64 y 65) primero en el frame 79: 197880 - 229376 +
+# 112896 = 81400 (py 317).
 
 static func _run_up(color: String, frames: int) -> Array:
 	var lv := _lv(_tall_map(), [Spring.create(1, "Spring", 120, 792, color, "up")])
@@ -80,8 +81,8 @@ func test_resorte_amarillo_arriba() -> Variant:
 
 func test_resorte_rojo_arriba() -> Variant:
 	var r := _run_up("red", 100)
-	if r != [[759, 772, 197880, -4096, false], 87, 50712, 198]:
-		return "rojo: %s; esperado [[759, 772, 197880, -4096, false], 87, 50712, 198]" % str(r)
+	if r != [[759, 772, 197880, -3584, false], 79, 81400, 317]:
+		return "rojo: %s; esperado [[759, 772, 197880, -3584, false], 79, 81400, 317]" % str(r)
 	return true
 
 
@@ -155,9 +156,9 @@ func test_resorte_lateral_por_cercania() -> Variant:
 # py - 749. y_sub(n) = 189440 + 28n(n-1): frame 9 py 747, frame 10
 # y_sub 191960 -> py 749, dy 0 -> TopBottom -> Landed: dy - 4 = -4,
 # y += 3 -> y_sub 192728 (py 752). Standing, sin flip: 120 - 4 < 120 ->
-# loc_18DB4: ysp = xsp = -2560, y += 6, x += 6, x -= 12, xsp = 2560:
+# loc_18DB4: ysp = xsp = -1536 (#1242), y += 6, x += 6, x -= 12, xsp = 1536:
 # x_sub 30720 - 1536 = 29184 (px 114), y_sub 194264 (py 758).
-# Frame 11: x_sub 31744 (px 124), y_sub 191704 (py 748), ysp -2504.
+# Frame 11: x_sub 30720 (px 120), y_sub 192728 (py 752), ysp -1480.
 
 func test_resorte_diagonal() -> Variant:
 	var lv := _lv(_tall_map(), [Spring.create(1, "Spring", 120, 784, "yellow", "diagonal_up_right")])
@@ -171,8 +172,8 @@ func test_resorte_diagonal() -> Variant:
 	lv.free()
 	var want := [
 		[120, 747, 0, 504, false],
-		[114, 758, 2560, -2560, false],
-		[124, 748, 2560, -2504, false],
+		[114, 758, 1536, -1536, false],
+		[120, 752, 1536, -1480, false],
 	]
 	if snap != want:
 		return "diagonal: %s; esperado %s" % [str(snap), str(want)]
