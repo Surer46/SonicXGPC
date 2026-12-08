@@ -772,5 +772,6 @@ Terreno dibujado contra colisión en los dos actos de Final Fall. Solo dibujo; l
 - **Animaciones de Sonic (objetivo 2):** la mejora se basará en el video de la versión antigua del ReWork oficial (GitHub). Zuy lo descargará; cuando esté, va en `videos/` (fuera de git) y se extraen cuadros con ffmpeg para el bloque de animaciones. Hasta entonces no se rediseña ninguna animación.
 - **Tails y Knuckles:** el video solo trae a Sonic. Sus animaciones mejoradas se hacen siguiendo únicamente el estilo artístico de las de Sonic del ReWork (proporciones, número de cuadros, suavizado y sombreado), sin otra referencia externa (Zuy, 2026-12-07).
 - **Campo de visión:** el de esa misma versión (decisión #3, 427 × 240).
+- **Rotación del sprite en curvas:** continua, siguiendo el ángulo del suelo, con la fluidez de Sonic Mania, en lugar de los pasos de 45° de Sonic 2 (Zuy, 2026-12-07). Solo dibujo. Bloque A27.
 - **Formato del tiempo en el HUD:** con centésimas, como el ReWork (`0'00"66`), no `2"53` como Community's Cut (Zuy, 2026-12-07). Bloque A26.
 - **Comportamiento del original:** el gameplay de Community's Cut que grabó Zuy (`videos/2026-12-07 14-37-42.mp4`, cuadros en `.scratch/video_original/` de `anim`).
