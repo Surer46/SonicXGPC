@@ -775,3 +775,23 @@ Terreno dibujado contra colisión en los dos actos de Final Fall. Solo dibujo; l
 - **Rotación del sprite en curvas:** continua, siguiendo el ángulo del suelo, con la fluidez de Sonic Mania, en lugar de los pasos de 45° de Sonic 2 (Zuy, 2026-12-07). Solo dibujo. Bloque A27.
 - **Formato del tiempo en el HUD:** con centésimas, como el ReWork (`0'00"66`), no `2"53` como Community's Cut (Zuy, 2026-12-07). Bloque A26.
 - **Comportamiento del original:** el gameplay de Community's Cut que grabó Zuy (`videos/2026-12-07 14-37-42.mp4`, cuadros en `.scratch/video_original/` de `anim`).
+
+## A27
+
+Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2026-12-07). Solo dibujo.
+
+**Fuentes.** En este bloque no se pudo consultar la web (las herramientas de lectura y búsqueda no tenían permiso), así que ni la Sonic Physics Guide ni el código de Mania / RSDKv5 se leyeron. Lo que se dice de Mania viene de la memoria del ejecutor y va marcado ESTIMADO. La única fuente comprobable dentro del repo es la de Sonic 2 para el aire (`Sonic_JumpAngle`).
+
+| Regla del port | Referencia | Estado | Decide |
+|---|---|---|---|
+| En el suelo, el sprite toma el ángulo exacto de `ground_angle` (256 unidades = 360°), sin cuantizar y sin suavizado en el tiempo. | Mania gira en pasos mucho más finos que 45°. Según se recuerda, además se acerca al ángulo poco a poco (`Player_HandleGroundRotation`) en lugar de copiarlo. | ESTIMADO. No se porta el suavizado. | - [ ] Zuy |
+| Suelo casi plano: con `ground_angle` de 252 a 4 (±5,6°) el sprite queda derecho. | Recuerdo de `Player_HandleGroundRotation` de Mania (`angle <= 4` o `angle >= 0xFC`). | ESTIMADO. | - [ ] Zuy |
+| En el aire sin bola (caer de un borde), el sprite sigue a `ground_angle`, que la física devuelve a 0 de 2 en 2 unidades (2,81° por tick). | Sonic 2, `Sonic_JumpAngle` (ya portado en `Player._jump_angle`, `JUMP_ANGLE_STEP`). Mania tiene `Player_HandleAirRotation`, que según se recuerda va al mismo ritmo. | Citado para Sonic 2; ESTIMADO para Mania. | - [ ] Zuy |
+| Al saltar, la bola se dibuja sin giro: vuelve a 0 de golpe. | La bola no gira en Sonic 2 (`Sonic_Animate`); en Mania, ESTIMADO. | ESTIMADO para Mania. | - [ ] Zuy |
+| No giran: bola, agachado, espera, empujando, equilibrio, spindash. | Lista del bloque A27. En Mania se recuerda que cada animación declara si gira. | Del bloque; ESTIMADO como comportamiento de Mania. | - [ ] Zuy |
+| Tampoco giran: mirar arriba, resorte, daño, muerte, ahogo, victoria y pegado a la pared. | Son poses fijas o del aire sin suelo. Sin fuente. | ESTIMADO. | - [ ] Zuy |
+| Giran: caminar, correr, carrera rápida (también durante el peel-out) y frenar. | Sonic 2 gira caminar y correr. Que frenar gire no tiene fuente; es lo que ya hacía el port antes de A27. | ESTIMADO (frenar). | - [ ] Zuy |
+| Cambio visible respecto a antes de A27: quieto en una pendiente, Sonic queda derecho (antes giraba en pasos de 45°). | Consecuencia de «en espera no gira». | Según el bloque. | - [ ] Zuy |
+| Modo clásico: `PlayerAnimator.CLASSIC_ROTATION_DEFAULT` (por defecto `false`) y la variable `classic_rotation` de cada animador devuelven el dibujo anterior a A27. | Opción futura pedida en el bloque. | Disponible; sin menú. | - [ ] Zuy |
+
+La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.
