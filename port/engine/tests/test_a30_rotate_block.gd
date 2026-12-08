@@ -80,3 +80,184 @@ func test_cambiador_usa_la_velocidad_sobre_el_suelo() -> Variant:
 	var a := LevelCollisionMap.Layer.A
 	var b := LevelCollisionMap.Layer.B
 	return true if got == [b, a, b, a] else "capas: %s" % str(got)
+
+
+# --- Rotate Block (G208 #1907-#1910, G167 #1398, G163 #1337, G96 #801-#808) ---
+# Anclas del layout del acto 1: id 138 en (8222, 1311) e id 206 en (4420, 1726).
+const A138 := Vector2i(8222, 1311)
+const A206 := Vector2i(4420, 1726)
+
+
+## Deja a p cayendo con el sensor superior (Y - 13) sobre la barra del brazo 0,
+## que en el primer tick está a 62 px a la derecha del ancla.
+func _drop_on_bar(p: Player, anchor: Vector2i) -> void:
+	p.set_pixel_position(anchor.x + 62, anchor.y + 11)
+	p.grounded = false
+	p.xsp = 0
+	p.ysp = 256
+
+
+## Posición de colgado con la rueda a deg grados: barra a 62 px y 28 px debajo.
+func _hang_point(anchor: Vector2i, deg: int) -> Vector2i:
+	var a := deg_to_rad(deg)
+	return Vector2i(int(anchor.x + cos(a) * 62), int(anchor.y + sin(a) * 62) + 28)
+
+
+func _pos(p: Player) -> Vector2i:
+	return Vector2i(p.pixel_x(), p.pixel_y())
+
+
+# a) El medio loop de x = 3512 lanza a Sonic hasta la rueda de (4420, 1726):
+# corriendo a 12 px/tick y sin saltar, se agarra sin haberse clavado antes.
+func test_del_medio_loop_a_la_rueda() -> Variant:
+	var sc := _scene(ReplayInput.new().add(InputState.make(false, true), 400))
+	var level: Level = sc.level
+	var p: Player = sc.player
+	p.set_pixel_position(LOOPS[0][1], LOOPS[0][2])
+	p.gsp = 12 * 256
+	level.camera.reset_to_target()
+	var pin := 0
+	var max_pin := 0
+	var last := Vector2i.ZERO
+	var grab_tick := -1
+	for t in 400:
+		level.tick()
+		if p.hang_wheel != null:
+			grab_tick = t
+			break
+		pin = pin + 1 if _pos(p) == last else 0
+		max_pin = maxi(max_pin, pin)
+		last = _pos(p)
+	var bad: Array = []
+	if grab_tick < 0:
+		bad.append("no se agarra (acaba en %s)" % str(_pos(p)))
+	else:
+		if p.hang_wheel.center != A206:
+			bad.append("rueda %s" % str(p.hang_wheel.center))
+		for t in 120:
+			level.tick()
+		if p.hang_wheel == null or p.dead or _pos(p).distance_to(A206 + Vector2i(0, 28)) > 63.5:
+			bad.append("no sigue colgado: %s" % str(_pos(p)))
+	if max_pin >= 10:
+		bad.append("clavado %d ticks" % max_pin)
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# b) #1398 agarra y #1337 lleva al jugador con la barra, 1 grado por tick.
+func test_agarra_y_gira_con_la_rueda() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var sounds: Array = []
+	p.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	_drop_on_bar(p, A138)
+	var bad: Array = []
+	for t in 360:
+		level.tick()
+		if p.hang_wheel == null or _pos(p) != _hang_point(A138, t) or p.grounded:
+			bad.append("tick %d: colgado=%s pos=%s" % [t, str(p.hang_wheel != null), str(_pos(p))])
+			break
+	if sounds != ["25"]:
+		bad.append("sonidos: %s" % str(sounds))
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# b2. #1398: con "abajo" pulsado, subiendo o en el suelo no agarra.
+func test_no_agarra_con_abajo_ni_subiendo() -> Variant:
+	var bad: Array = []
+	for c: Array in [["abajo", InputState.make(false, false, false, true), 256, false],
+			["subiendo", InputState.make(), -256, false], ["suelo", InputState.make(), 256, true]]:
+		var sc := _scene(ReplayInput.new().add(c[1], 1))
+		var p: Player = sc.player
+		_drop_on_bar(p, A138)
+		p.ysp = c[2]
+		p.grounded = c[3]
+		sc.level.tick()
+		if p.hang_wheel != null:
+			bad.append(c[0])
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# c) #805 / #807 / #808: saltar suelta con ysp = -6 px/tick y xsp = 0 o ±2.
+func test_al_saltar_se_suelta() -> Variant:
+	var bad: Array = []
+	# [izquierda, derecha, xsp esperada]
+	for c: Array in [[false, false, 0], [false, true, 512], [true, false, -512], [true, true, -512]]:
+		var input := ReplayInput.new().add(InputState.make(), 30)
+		input.add(InputState.make(c[0], c[1], false, false, true, true), 1)
+		input.add(InputState.make(false, false, false, false, false, true), 5)
+		var sc := _scene(input)
+		var level: Level = sc.level
+		var p: Player = sc.player
+		_drop_on_bar(p, A138)
+		for t in 31:
+			level.tick()
+		if p.hang_wheel != null or p.xsp != c[2] or p.ysp != -1536 or not p.jumping or not p.rolling:
+			bad.append("%s: colgado=%s xsp=%d ysp=%d" % [str(c), str(p.hang_wheel != null), p.xsp, p.ysp])
+		var y := p.pixel_y()
+		level.tick()
+		if p.hang_wheel != null or p.pixel_y() != y - 6:
+			bad.append("%s: tick siguiente y %d -> %d" % [str(c), y, p.pixel_y()])
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# c2. #806: el daño suelta de la barra.
+func test_el_dano_suelta() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var level: Level = sc.level
+	var p: Player = sc.player
+	p.rings = 1
+	_drop_on_bar(p, A138)
+	level.tick()
+	var grabbed := p.hang_wheel != null
+	PlayerHealth.hurt(p, p.pixel_x() + 8, level)
+	level.tick()
+	var ok := grabbed and p.hurt and p.hang_wheel == null
+	sc.free()
+	return true if ok else "no suelta con daño (agarrado=%s)" % str(grabbed)
+
+
+# d) Sin jugador cerca las ruedas giran solas, una por ancla.
+func test_la_rueda_gira_sola() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var level: Level = sc.level
+	var bad: Array = []
+	if level.wheels.size() != 6:
+		bad.append("%d ruedas" % level.wheels.size())
+	for t in 91:
+		level.tick()
+	for w: RotateWheel in level.wheels:
+		if w.angle_deg != 90 or w.bar_position(0) != w.center + Vector2i(0, 62):
+			bad.append("rueda %d: %d grados, barra %s" % [w.id, w.angle_deg, str(w.bar_position(0))])
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# e) Dos jugadores en dos ruedas: cada uno con la suya; soltarse uno no suelta
+# al otro.
+func test_dos_jugadores_en_dos_ruedas() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var level: Level = sc.level
+	var p1: Player = sc.player
+	var input := ReplayInput.new().add(InputState.make(), 20)
+	input.add(InputState.make(false, false, false, false, true, true), 1)
+	var p2 := level.add_player(input, 0, 0)
+	_drop_on_bar(p1, A138)
+	_drop_on_bar(p2, A206)
+	var bad: Array = []
+	for t in 40:
+		level.tick()
+		if p1.hang_wheel == null or p1.hang_wheel.center != A138 or _pos(p1) != _hang_point(A138, t):
+			bad.append("jugador 1 en el tick %d: %s" % [t, str(_pos(p1))])
+			break
+		if t < 20 and (p2.hang_wheel == null or p2.hang_wheel.center != A206 or _pos(p2) != _hang_point(A206, t)):
+			bad.append("jugador 2 en el tick %d: %s" % [t, str(_pos(p2))])
+			break
+		if t == 20 and p2.hang_wheel != null:
+			bad.append("el jugador 2 no se soltó")
+	sc.free()
+	return true if bad.is_empty() else str(bad)

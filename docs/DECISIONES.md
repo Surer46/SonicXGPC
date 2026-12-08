@@ -949,7 +949,7 @@ Medios loops del Acto 1 y `Rotate Block`.
 
 ### Atasco en el medio loop (dos causas, ninguna es la rueda)
 
-Los loops están en x ≈ 3512, 5268 y 8998. Ninguna `Rotate Hang Position` queda a su alcance (la más cercana, (3504, 1817), está a más de 300 px del centro de colisión del primero). Barrido: carrera hacia la derecha con 41 velocidades de 1536 a 4096 (6 a 16 px/tick) en cada loop, 400 ticks.
+Los loops están en x ≈ 3512, 5268 y 8998. El atasco no depende de la rueda: con la corrección de capa, el loop de 3512 lanza a Sonic hasta la rueda de (4420, 1726) (por ejemplo a 12 px/tick sin saltar). Con velocidades de 1536 a 4096 (de 128 en 128) y saltos en distintos ticks, desde los loops de 5268 y 8998 no se alcanza ninguna rueda. Barrido: carrera hacia la derecha con 41 velocidades de 1536 a 4096 (6 a 16 px/tick) en cada loop, 400 ticks.
 
 | Estado del motor | No salen (de 123) | Corridas con clavado de 10 ticks o más |
 |---|---|---|
