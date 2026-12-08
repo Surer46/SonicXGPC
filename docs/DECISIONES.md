@@ -1171,3 +1171,44 @@ Velocidad sobre el suelo al llegar (px/tick), manteniendo la derecha:
 Contenido muerto del original (regla 11b): `Active 23` id 359 del Acto 2 (y 2064..2374) queda entero por debajo del mapa (alto 2000) y sin terreno que lleve a él. Se carga como las demás y no se puede alcanzar. - [x] Orquestador (propuesto).
 
 Defecto del original (regla 11b): #2125 no limpia `N` si la máscara se apaga por ir lento (exige el flag apagado). En el port, salir de la trayectoria termina la animación. Además `EvenMoreValues N` se comparte con el ahogo (#1812).
+
+## A37
+
+Inicio de Fang y bloqueos de cámara del Acto 1 de Final Fall (2026-12-08). Eventos: `F9` `G5` (`#74`–`#98`), `G6` (`#99`–`#164`), `G7` (`#100`–`#104`), `G10` (`#165`–`#186`), `G189` (`#1762`–`#1769`), `G213` (`#1953`–`#1965`), `G214` (`#1966`–`#2028`), `G225` (`#2204`–`#2214`) y `#2330`.
+
+### Qué personaje ve a Fang en el Acto 1 (`F9`)
+
+- **En los eventos:** `G5`, `G6`, `G7` y `G10` no comprueban `GlobalVal(1:B)` (`0` = Sonic, `1` = Tails, `2` = Knuckles) ni `Player_MovementValues A`. Ningún evento `Special code=6`/`7` (`group_pointer`) activa ni desactiva `G5`, `G6` ni `G10` (solo `G7` se alterna en `#119`/`#120` por `Active 8 K == 1`). Ningún evento destruye `fangstart`, `fangboss` ni `Active 8` para Sonic o Tails. `#75` dispara al solapar `Player` con `fangstart`.
+- **En el diseño del mapa (`act1.json` y colisión):** Sonic y Tails empiezan en `Player_StartingPointSonic` `(365, -931)` (`#8`, `#318`, `#319`) y Knuckles en `Player_StartingPointKnuckles` `(1435, 3043)` (`#9`, `#320`). Toda la ruta inferior con la arena de Fang (`fangstart` en `(6046, 2444)`, `Active 8` en `(6357, 2560)`) queda sellada respecto a la ruta de Sonic/Tails por cinco muros `Knux Rocks` de 99×128 px (id 242 en `8184, 1893`, id 274 en `4481, 2104`, id 283 en `1095, 2138`, id 313 en `3149, 2260`, id 350 en `7240, 2413`; comprobado por BFS sobre la capa A: desde el inicio de Sonic no se alcanza ni `Player_StartingPointKnuckles` ni la arena de Fang). Además, justo delante de `fangstart`, `cutscebe 4` `(6020, 2425)` comprueba `GlobalVal(1:B) == 2` (`#2330`) para destruir `Great! A WALL!` `(4520, 1068)` (que Sonic y Tails ya destruyen al inicio en `#2204`/`#2205`).
+- **Conclusión:** en partida real, Fang es efectivamente solo de Knuckles por el diseño del mapa, aunque la hoja de eventos no filtre por personaje. Sonic disparaba a Fang en el port solo por la columna vertical infinita que añadió A19a en `FangBoss.crosses_start` (`box.position.y < start.end.y` sin cota superior), 1050 px por debajo del sacacorchos id 170 (`y ≈ 1397`).
+
+### Regla nueva del inicio de Fang (`FangBoss.crosses_start`)
+
+En lugar de una columna infinita hacia arriba, `crosses_start` exige solape horizontal y que la caja del jugador quede por encima del borde inferior y como máximo `FANG_TRIGGER_HEADROOM` (`128` px) por encima del borde superior de `fangstart` / `fangboss` (`box.position.y < start.end.y and box.end.y > start.position.y - C.FANG_TRIGGER_HEADROOM`).
+
+En el Acto 1 el techo de la arena es sólido en `y = 2256..2448` y `fangstart` está en `y = 2444..2652`: la cota superior (`2444 - 128 = 2316`) queda dentro del techo, por lo que:
+- mantiene el arreglo de `#75`/`#76` (saltar por encima de `fangstart` o `fangboss` a la altura de la arena no permite saltarse la pelea ni deja al jugador bloqueado);
+- no se dispara nunca desde el alcoba superior (`y ≈ 2233`) ni desde el sacacorchos id 170 (`y ≈ 1377`).
+
+### Bloqueos de cámara encontrados en el recorrido del Acto 1
+
+| Ubicación | Causa | ¿Se libera? | Estado |
+|---|---|---|---|
+| `x ≈ 6035..6228`, `y ≈ 1377..1608` (`cam = (6015, 1449)`, `arena_offset_y = 50`) | Fallo del port: `FangBoss.crosses_start` en columna infinita disparaba `fangstart`/`fangboss` 1000 px más arriba | No (Fang está 1000 px abajo) | Corregido en A37 (`FANG_TRIGGER_HEADROOM := 128`) |
+| `x > 11345`, `y ≈ 1310` (`cam_x = 11141`, `boss_offset_y = 50`) | Intencional del original (`G213` `#1954`–`#1955`, `#1964`, `ActEnd`): cámara de la arena del minijefe de Eggman | Espera `act_end.boss_defeated()` (`G214` aún sin portar) | Esperado; sin cambios en A37 |
+
+No hay ningún otro bloqueo de cámara en el Acto 1 (`fall_intro_lock` / `fall_intro_unlock` entre `y = -915` y `y = 1968` solo bloquea entrada y se libera al caer).
+
+### Minijefe de Eggman del Acto 1 (`F9` `G213` / `G214`, pendiente para bloque futuro)
+
+No se porta en A37. Referencia de lo que hace falta para portarlo:
+
+- **Grupos y eventos:** `G213` (`#1953`–`#1965`: cámara de jefe, música `boss`, activa `G214` con `Special code=6, group_pointer id=214` en `#1961`/`#1962` cuando `Activate boss camera min A == 1`, jugador en suelo `L == 1` y `M != 9`, `Active 64 O > 0` y sin letrero `Active 41 == 0`); `G214` (`#1966`–`#2028`: combate y derrota); `G226` (`#2216`–`#2224`: `bossplatform`, ya portado en A14). Sin filtro de personaje (`GlobalVal(1:B)`).
+- **Objetos del layout (`act1.json`):** `Active 64` `(11349, 1119)` (cuerpo del jefe, 6 golpes en `O` en `#1965`), `Boss Cannon R` `(11387, 1129)`, `Boss Cannon L` `(11309, 1130)`, `bossplatform` (`11217, 1263` y `11479, 1263`, ya portadas), `Activate boss camera` `(11076, 1312)` y `Activate boss camera min` `(11345, 1315)` (ya portados en `ActEnd`). Creados en tiempo de ejecución: `Fire Ball`, `Active 65` (chispas que rebotan al impactar `Fire Ball` con el suelo, `#2014`–`#2016`), `Active 82` (daño de fuego), `Boss Explosion`, `Boss Destroy` y `Active object 12` (Eggmobile huyendo tras la derrota, `#2025`, `#1968`–`#1969`).
+- **Comportamiento (`G214`):** baja 140 px (`#1970`); oscila verticalmente (`Sin(C)*3 - Cos(K)*40`, `#1971`) y sigue al jugador en X con inercia `I` en `[-2, 2]` (`#1978`–`#1981`); rota los dos cañones (`Sin(E)*38` y `Sin(E+180)*38`) acelerando `F` si el jugador salta (`#1973`–`#1975`); cada 300 ticks (`L > 300`, `#1983`) se detiene y dispara 6 `Fire Ball` alternando cañón R/L en `M = 40..240` (`#1991`–`#1996`); recibe 6 golpes con 40 ticks de invulnerabilidad (`N = 40`, `#2000`–`#2009`); escudo de fuego (`Player_Others B == 2`) protege de `Fire Ball` y `Active 82` (`#2012`/`#2013`); al llegar a `O == 0` explota 80 ticks (`#2019`–`#2023`), destello en `P == 80` (`#2024`), huida `Active object 12` en `P == 120` (`#2025`) y `EvenMoreValues I = 1` en `P == 160` (`#2026`), que se conecta a `ActEnd.boss_defeated()` para soltar el letrero (`G215`).
+
+### Pendientes de decisión
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| Cuando se añada selección de personaje (Sonic / Tails / Knuckles), ¿se omite instanciar `FangBoss` en el Acto 1 para Sonic y Tails o se mantiene fiel a la hoja de eventos con la franja acotada? | Se instancia siempre en el Acto 1 con `FANG_TRIGGER_HEADROOM := 128` (inalcanzable por Sonic gracias a `Knux Rocks` y la cota vertical). | - [ ] Zuy |
