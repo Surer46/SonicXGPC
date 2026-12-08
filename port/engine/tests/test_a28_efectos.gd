@@ -402,6 +402,132 @@ func test_giro_de_rotate_block() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+## Reproduce el replay de ejemplo con la vista de objetos: [hash, posición,
+## primeros ticks de cada efecto, máximo de efectos a la vez].
+func _play_example(with_effects: bool) -> Array:
+	var f := ReplayFile.new()
+	var path := ProjectSettings.globalize_path("res://").path_join("../tests/replays/ff1-ejemplo.sxr").simplify_path()
+	if not f.load(path):
+		return [f.error_message, Vector2i.ZERO, {}, 0]
+	var sc: Node2D = SCENE.instantiate()
+	sc.setup(f.screen, false, ReplayInput.new(f.frames))
+	sc.level.rng_seed = f.rng_seed
+	var v: LevelObjectsView = VIEW.new()
+	v.effects_enabled = with_effects
+	v.setup(sc.level)
+	var h := 0
+	var first := {}
+	var most := 0
+	var seen := {}
+	for i in f.frames.size():
+		sc.level.tick()
+		v.tick()
+		h = ReplayFile.hash_step(h, sc.player)
+		if v.effects == null:
+			continue
+		most = maxi(most, v.effects.count())
+		for fx: RefCounted in v.effects.get_alive():
+			var id: int = fx.sprite.get_instance_id()
+			if not seen.has(id) and fx.sprite.visible:
+				seen[id] = true
+				if not first.has(fx.handle):
+					first[fx.handle] = []
+				first[fx.handle].append(i + 1)
+	var pos := Vector2i(sc.player.x_sub, sc.player.y_sub)
+	var ok := h == f.final_hash and pos == f.final_pos
+	v.free()
+	sc.free()
+	return [h, pos, first, most, ok]
+
+
+# Final a): con efectos y sin efectos, el replay de ejemplo da el mismo hash (el
+# del archivo) y la misma posición.
+func test_replay_igual_con_y_sin_efectos() -> Variant:
+	var with := _play_example(true)
+	var without := _play_example(false)
+	var ticks := {}
+	for handle: int in with[2]:
+		var list: Array = with[2][handle]
+		ticks[handle] = [list.size(), list.slice(0, 3)]
+	print("A28 efectos en ff1-ejemplo: handle -> [cuántos, primeros ticks] ", ticks)
+	if with[0] != without[0] or with[1] != without[1] or not with[4] or not without[4] or without[3] != 0:
+		return "con %s %s, sin %s %s" % [str(with[0]), str(with[1]), str(without[0]), str(without[1])]
+	return true
+
+
+## 300 ticks con badnik, monitor, roca, anillo gigante y Fang provocados:
+## [hash, anillos, puntos, siguiente aleatorio del nivel, máximo de efectos].
+func _play_forced(with_effects: bool) -> Array:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v: LevelObjectsView = VIEW.new()
+	v.effects_enabled = with_effects
+	v.setup(level)
+	(_chain_badniks(level)[0] as Badnik).kill_by(p, level)
+	var m: Monitor = level.monitors[0]
+	m.break_pending = true
+	m.breaker = p
+	level.knux_rocks[0]._break_rock(p, false, level)
+	level.giant_rings[0]._add_sparkle(level)
+	level.giant_rings[0].remove()
+	level.fang.effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
+	var h := 0
+	var most := 0
+	for i in 300:
+		level.tick()
+		v.tick()
+		h = ReplayFile.hash_step(h, p)
+		if v.effects != null:
+			most = maxi(most, v.effects.count())
+	var out := [h, p.rings, p.score, level.next_random(1000000), most]
+	v.free()
+	sc.free()
+	return out
+
+
+# Final a2): el replay de ejemplo no provoca efectos; aquí sí los hay y el
+# estado del juego tampoco cambia.
+func test_estado_igual_con_efectos_provocados() -> Variant:
+	var with := _play_forced(true)
+	var without := _play_forced(false)
+	if with.slice(0, 4) != without.slice(0, 4) or with[4] < 5 or without[4] != 0:
+		return "con %s, sin %s" % [str(with), str(without)]
+	return true
+
+
+# Final b): tras 600 ticks con varios efectos a la vez, no queda ningún nodo de
+# efecto terminado (con culling: los de fuera de la vista también acaban).
+func test_sin_fugas() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level, true)
+	v.tick()
+	for b: Badnik in _chain_badniks(level).slice(0, 4):
+		b.kill_by(p, level)
+	for m: Monitor in level.monitors.slice(0, 3):
+		m.break_pending = true
+		m.step(level)
+	level.giant_rings[0].remove()
+	level.knux_rocks[0]._break_rock(p, false, level)
+	level.fang.effect_requested.emit("Effects_Explosion01", Vector2i(300, 400))
+	level.fang.effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
+	v.tick()
+	var most := v.effects.count()
+	for i in 600:
+		level.tick()
+		v.tick()
+		most = maxi(most, v.effects.count())
+	var left := v.effects.count()
+	var nodes := v.effects.get_child_count()
+	v.free()
+	sc.free()
+	if most < 25 or left != 0 or nodes != 0:
+		return "máximo %d, quedan %d efectos y %d nodos" % [most, left, nodes]
+	return true
+
+
 # 2b. Un monitor que ya estaba roto al montar la vista no suelta nada.
 func test_monitor_ya_roto() -> Variant:
 	var sc := _scene()

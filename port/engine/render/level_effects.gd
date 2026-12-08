@@ -179,13 +179,14 @@ func count() -> int:
 	return _timed.size() + _mirrors.size()
 
 
+## Todos los efectos vivos (para pruebas).
+func get_alive() -> Array:
+	return _timed + _mirrors
+
+
 ## Efectos vivos del object_handle (para pruebas), en orden de creación.
 func of_handle(handle: int) -> Array:
-	var found: Array = []
-	for fx: Fx in _timed + _mirrors:
-		if fx.handle == handle:
-			found.append(fx)
-	return found
+	return get_alive().filter(func(fx: Fx) -> bool: return fx.handle == handle)
 
 
 # --- Origen de los efectos ---------------------------------------------------
