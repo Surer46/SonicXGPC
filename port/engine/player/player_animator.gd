@@ -48,6 +48,8 @@ const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F1
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
 ## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
 ## y G == 80 (no cambia de animación): ahí se queda la anterior.
+## Las velocidades PEELOUT_*_SPEED* son las del modo clásico; por defecto las
+## piernas van al ritmo de anim_ticks (A31). La secuencia no cambia.
 const PEELOUT_ANIM_WALK_MAX := 40
 const PEELOUT_ANIM_RUN_MAX := 80
 const PEELOUT_WALK_SPEED_DIV := 4
@@ -162,7 +164,7 @@ var accumulator := 0
 ## Duración en ticks de la imagen actual en el ritmo de Sonic 3 (A31); ahí
 ## accumulator cuenta ticks. 0: la animación va con el acumulador de Fusion.
 var frame_hold := 0
-## Ritmo del original en caminar y correr, en lugar del de Sonic 3.
+## Ritmo del original en caminar, correr y peel-out, en lugar del de A31.
 var classic_pace := CLASSIC_PACE_DEFAULT
 ## Pasadas completas (para repeat N > 0).
 var loops := 0
@@ -418,9 +420,17 @@ static func _anim_by_speed(p: Player) -> int:
 ## Ticks por imagen en el ritmo de Sonic 3 (A31); 0 si la animación va con la
 ## velocidad de anim_speed (modo clásico, o una animación sin ese ritmo).
 static func anim_ticks(p: Player, index: int, classic := CLASSIC_PACE_DEFAULT) -> int:
-	if classic or p.peelout or not PACED_ANIMS.has(index):
+	if classic or not PACED_ANIMS.has(index):
 		return 0
-	return maxi(PACE_MIN_TICKS, PACE_BASE_TICKS - speed_px(p))
+	var b := peelout_leg_speed_px(p.peelout_counter) if p.peelout else speed_px(p)
+	return maxi(PACE_MIN_TICKS, PACE_BASE_TICKS - b)
+
+
+## Peel-out como Sonic CD (ESTIMADO): gsp es 0 durante la carga; las piernas
+## siguen una velocidad que sube hasta la de salida con la carga llena. Int(px).
+static func peelout_leg_speed_px(counter: int) -> int:
+	var charge := mini(counter, C.PEELOUT_CHARGE_TICKS)
+	return charge * (C.PEELOUT_SPEED >> C.SUBPIXEL_SHIFT) / C.PEELOUT_CHARGE_TICKS
 
 
 ## Velocidad de la animación este tick: la dinámica del original (a=19) en
