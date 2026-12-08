@@ -845,6 +845,56 @@ Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2
 
 La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.
 
+## A28
+
+Efectos de objetos (`port/engine/render/level_effects.gd`). Solo dibujo. Cierra la fila «Pendiente» de A21, salvo el agua y los jefes sin portar.
+
+### Efectos y eventos
+
+| Efecto | Frame 9 | Frame 10 |
+|---|---|---|
+| Explosión y puntos del badnik | `#1658`-`#1719`, `#1287`-`#1288`, `#1320`-`#1321`, `#2171`-`#2176`, `#2193`; G229 `#2252`-`#2263` | `#1573`-`#1634`, `#1202`-`#1203`, `#1235`-`#1236`, `#2098`-`#2103`, `#2120`; G227 `#2215`-`#2226` |
+| Explosión e icono del monitor | G129 `#1107` y siguientes; `#1168`, `#1170`-`#1179` y siguientes | G127 `#1035`; `#1092`-`#1093` y siguientes |
+| Desaparición del anillo gigante | `#1936`, `#1937`, `#1943` | `#1851`-`#1858` |
+| Destellos del anillo gigante | G9 `#161`-`#163` | G6 `#95`-`#97` |
+| Destellos del letrero | `#2055`-`#2057` | `#1973`-`#1975` |
+| Trozos de las Knux Rocks | `#2161`-`#2166` | `#2088`-`#2093` |
+| Restos y explosiones de Fang | `#139`-`#144`, `#167`-`#185` | (no hay Fang) |
+| Rueda de `Rotate Block` | G208 `#1907`-`#1910`; `#2207`-`#2208` | G203 `#1822`-`#1825` |
+
+### Defectos del original corregidos
+
+| Defecto | Corrección en el port | Decide |
+|---|---|---|
+| Solo algunos badniks crean `badnikkillpoints`. Lo crean: Mantis (F9 `#1658`, `#1660`-`#1663`; F10 `#1573`, `#1575`-`#1578`), Butterfly (F9 `#1682`, `#1684`-`#1688`; F10 `#1597`, `#1599`-`#1603`) y Shooter bot (F9 `#1715`, `#1717`-`#1719`; F10 `#1630`, `#1632`-`#1634`). Solo explosión: Buzzbomber (F9 `#1287`-`#1288`; F10 `#1202`-`#1203`), Crabmeat (F9 `#1320`-`#1321`; F10 `#1235`-`#1236`), Motobug `HazardEnemy_Test 2` (F9 `#2171`, `#2174`-`#2176`; F10 `#2098`, `#2101`-`#2103`; suma 100 directos) y Asteron al agotarse la mecha (F9 `#2193`; F10 `#2120`). Sin portar y también sin puntos: `HazardEnemy_Test` (F9 `#1255`-`#1259`; F10 `#1170`-`#1174`) y `Active 3` (F9 `#1693`-`#1696`; F10 `#1608`-`#1611`). | Sin corregir hasta que Zuy decida: el port dibuja como el original (el motor sigue sumando los puntos de todos). Opción: `POINTS_ON_EVERY_BADNIK = true` en `level_effects.gd` muestra los puntos en todo badnik destruido con puntos (el Asteron por mecha no suma ninguno). | - [x] Zuy (2026-12-07): todos los badniks muestran sus puntos, por coherencia (defecto del original, regla 11b). `POINTS_ON_EVERY_BADNIK = true`. |
+| Hay una sola rueda de `Rotate Block`, que `#1910` mueve al `Rotate Hang Position` cercano al jugador (con dos jugadores o dos anclas cerca, salta). | Cada ancla con un jugador a menos de 240 px en X tiene su rueda. Colgarse sigue sin portar: es solo dibujo. | - [ ] Zuy |
+
+### ESTIMADO
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| ESTIMADO: duración de explosiones y desaparición del anillo | La animación una vez, con la velocidad de `animations.json` y el acumulador de `PlayerAnimator`. Que Fusion destruya el objeto al acabar la animación 4 no sale de un evento. | - [ ] Orquestador |
+| ESTIMADO: posición de «Create at 0,0» | Hotspot del objeto que lo crea (badnik, monitor); el dump no nombra el objeto padre. | - [ ] Orquestador |
+| ESTIMADO: capa de los efectos | z 0, encima de los objetos (como lo creado en juego de A21). | - [ ] Orquestador |
+| ESTIMADO: semitransparencia de los puntos | `C` de 0 a 128 se toma como alfa = (128 − C) / 128. | - [ ] Orquestador |
+| ESTIMADO: sentido del giro de los restos | El ángulo de Fusion es antihorario: giro de Godot = −ángulo. | - [ ] Zuy (visual) |
+| ESTIMADO: dirección de `Active 77` (resto de Fang) | La izquierda (16) si va hacia la izquierda. | - [ ] Orquestador |
+| ESTIMADO: rueda | Posiciones truncadas a entero; el ángulo sale de `level.tick_count`; con `background` 2 el bloque usa la animación 1. | - [ ] Orquestador |
+
+### Icono de 1up por personaje
+
+| Caso | Qué se hizo | Estado |
+|---|---|---|
+| Animación de `MonitorIcon_1up` (F9 `#2316`-`#2321`) | Fuera de la forma súper (`Player_Others A == 0`): Sonic 0 (`#2319`), Tails 0 (`#2320`), Knuckles 1 (`#2321`). Las animaciones 5, 5 y 6 (`#2316`-`#2318`) son las de la forma súper (`A == 1`, `#913`), sin portar. La auditoría A28 y el bloque A28b indicaban «0 Sonic, 5 Tails, 6 Knuckles»; se siguieron los eventos. | - [ ] Orquestador |
+| El jugador no declara su personaje | Se lee `character_id` (propiedad o metadata, como `KnuxRock.is_knuckles`) del jugador que rompió el monitor; sin dato, Sonic. Hoy siempre es Sonic. | - [ ] Orquestador |
+
+### Fuera del alcance
+
+| Caso | Qué falta | Estado |
+|---|---|---|
+| Destello de pantalla `Ring Flash` / `Ring Flash 2` (`#26`, `#653`, `#1945`, `#2111`) | Son transiciones que acaban con un cambio de frame, que el port no hace aquí: se quedaría fijo en pantalla. `ActEnd.ring_flash_requested` ya existe. | - [ ] Orquestador |
+| Iconos de monitor frente al efecto del motor | El icono dura lo del original (64 ticks; resortes 40), pero el motor aplica el efecto a los 32 (Obj2E de S2). | - [ ] Orquestador |
+
 ## A29
 
 **Orden del decorado (aplicado por el orquestador).** `LevelDecor` dibuja cada capa por `draw_order` (B8) y se retira la tabla de follaje de A25. Los tres tramos de `test_a25_terreno.gd` siguen con 0 columnas fuera de ±2 px. En los pares follaje/césped solapados de la misma capa, el follaje queda delante en 11 de 201 pares del Acto 1 (con la tabla: 2) y en 4 de 227 del Acto 2 (con la tabla: 0). Es el orden del `.mfa`; revisar en video. `test_a13_escena.gd` calcula el índice del hijo por `draw_order` (autorizado por el orquestador).
