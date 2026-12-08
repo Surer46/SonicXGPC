@@ -63,14 +63,17 @@ func test_medios_loops_se_recorren() -> Variant:
 
 
 # 1b. Player_MovementValues B: apoyado manda gsp (aunque xsp sea contraria,
-# como en un techo); en el aire manda xsp.
+# como en un techo, o gsp == 0 tras chocar con una pared); en el aire manda xsp.
 func test_cambiador_usa_la_velocidad_sobre_el_suelo() -> Variant:
 	var sw := LayerSwitcher.create(1, "LayerChange_Switch", Rect2i(100, 116, 16, 48), -1)
 	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
 	p.set_pixel_position(108, 140)
 	var got: Array = []
-	# [grounded, gsp, xsp]
-	for c: Array in [[true, 600, -600], [true, -600, 600], [false, -600, 600], [false, 600, -600]]:
+	# [grounded, gsp, xsp]: los casos con gsp == 0 en el suelo no cambian de capa.
+	for c: Array in [
+		[true, 600, -600], [true, -600, 600], [true, 0, 600],
+		[false, -600, 600], [true, 0, -600], [false, 600, -600],
+	]:
 		p.grounded = c[0]
 		p.gsp = c[1]
 		p.xsp = c[2]
@@ -79,7 +82,26 @@ func test_cambiador_usa_la_velocidad_sobre_el_suelo() -> Variant:
 	p.free()
 	var a := LevelCollisionMap.Layer.A
 	var b := LevelCollisionMap.Layer.B
-	return true if got == [b, a, b, a] else "capas: %s" % str(got)
+	if got != [b, a, a, b, b, a]:
+		return "capas: %s" % str(got)
+	# En el suelo chocando contra una pared: gsp pasa a 0 mientras xsp != 0;
+	# el cambiador no debe cambiar la capa.
+	var m := H.flat_floor_map()
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(8, 6, 1, 4, full)
+	var lv := Level.new()
+	lv.screen_size_override = SCREEN
+	lv.load_map(m, null, 9, Vector2i(100, 140))
+	lv.set_objects([], [LayerSwitcher.create(1, "LayerChange_Switch", Rect2i(110, 116, 16, 48), -1)], [])
+	var pw := lv.add_player(H.hold(true, false, 10), 115, 140)
+	pw.gsp = 1024
+	pw.collision_layer_index = a
+	lv.tick()
+	var ok := pw.grounded and pw.gsp == 0 and pw.xsp != 0 and pw.collision_layer_index == a
+	var msg := "pared: grounded=%s gsp=%d xsp=%d layer=%d" % [
+		str(pw.grounded), pw.gsp, pw.xsp, pw.collision_layer_index]
+	lv.free()
+	return true if ok else msg
 
 
 # --- Rotate Block (G208 #1907-#1910, G167 #1398, G163 #1337, G96 #801-#808) ---
