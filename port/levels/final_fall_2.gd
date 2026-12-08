@@ -27,6 +27,8 @@ var decor: Node2D = null
 var parallax: Node2D = null
 ## Sprites de los objetos (A21); solo con decorado.
 var objects_view: LevelObjectsView = null
+## HUD (A26); solo con decorado.
+var hud: LevelHud = null
 var player: Player = null
 
 
@@ -41,7 +43,7 @@ func _ready() -> void:
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
 ## p_screen: tamaño de pantalla (replays y pruebas); ZERO = el del modo de
-## pantalla (ScreenMode, con --aspect). p_decor = false omite el decorado, el parallax y los objetos. p_input: fuente de
+## pantalla (ScreenMode, con --aspect). p_decor = false omite el decorado, el parallax, los objetos y el HUD. p_input: fuente de
 ## entrada del jugador (null = HumanInput).
 func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
 	if level != null:
@@ -73,7 +75,12 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(objects_view)
 		if not objects_view.setup(level):
 			push_warning("final_fall_2: no se pudo construir la vista de objetos")
-		# Una sola conexión: parallax y objetos, tras cada tick del nivel.
+		hud = LevelHud.new()
+		hud.name = "Hud"
+		add_child(hud)
+		if not hud.setup(level, player):
+			push_warning("final_fall_2: no se pudo construir el HUD")
+		# Una sola conexión: parallax, objetos y HUD, tras cada tick del nivel.
 		level.ticked.connect(_after_level_tick)
 		# Primer paso con la cámara ya colocada sobre el jugador.
 		parallax.step(level)
@@ -83,3 +90,4 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 func _after_level_tick() -> void:
 	parallax.step(level)
 	objects_view.tick()
+	hud.tick()
