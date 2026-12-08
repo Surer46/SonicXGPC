@@ -792,6 +792,7 @@ Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2
 | Tampoco giran: mirar arriba, resorte, daño, muerte, ahogo, victoria y pegado a la pared. | Son poses fijas o del aire sin suelo. Sin fuente. | ESTIMADO. | - [ ] Zuy |
 | Giran: caminar, correr, carrera rápida (también durante el peel-out) y frenar. | Sonic 2 gira caminar y correr. Que frenar gire no tiene fuente; es lo que ya hacía el port antes de A27. | ESTIMADO (frenar). | - [ ] Zuy |
 | Cambio visible respecto a antes de A27: quieto en una pendiente, Sonic queda derecho (antes giraba en pasos de 45°). | Consecuencia de «en espera no gira». | Según el bloque. | - [ ] Zuy |
+| Pies en pendiente: los sensores de Sonic 2 apoyan al jugador por el sensor de arriba, así que el centro queda hasta unos 2 px más lejos (o más cerca) del suelo sobre la normal que `height_radius + 1`. El dibujo lo compensa con `(radio + 1)(cos φ − 1) + width_radius · sen φ`, φ medido desde el múltiplo de 90° más cercano. Solo en modo fluido, en el suelo y con el sprite girado. En curvas es una aproximación. | Geometría de los sensores del port; no es una regla de Mania. | Aplicado. Revisar en video. | - [ ] Orquestador |
 | Modo clásico: `PlayerAnimator.CLASSIC_ROTATION_DEFAULT` (por defecto `false`) y la variable `classic_rotation` de cada animador devuelven el dibujo anterior a A27. | Opción futura pedida en el bloque. | Disponible; sin menú. | - [ ] Zuy |
 
 La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.

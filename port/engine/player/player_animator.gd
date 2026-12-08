@@ -95,13 +95,26 @@ const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
 
-# --- Rotación en pendientes (Sonic 2, Sonic_Animate) ------------------------
-## El ángulo del suelo (0..255, MD) se redondea a 8 sectores de 45°:
+# --- Rotación en pendientes (A27, docs/DECISIONES.md) -----------------------
+## Por defecto, fluida: el sprite toma el ángulo exacto del suelo (256 unidades
+## = 360°). Con classic_rotation vuelve a los pasos de 45° de Sonic 2.
+const CLASSIC_ROTATION_DEFAULT := false
+## ESTIMADO (recuerdo de Mania): suelo casi plano, el sprite queda derecho con el
+## ángulo a esta distancia de 0 o menos, en unidades de 256.
+const FLAT_ANGLE_MAX := 4
+## Animaciones que giran en modo fluido; las demás son poses derechas.
+const ROTATING_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_SKID, ANIM_RUN_FAST]
+const ANGLE_FULL := 0x100
+## Distancia al múltiplo de 90° más cercano: ((a + $20) & $3F) - $20.
+const QUADRANT_HALF := 0x20
+const QUADRANT_MASK := 0x3F
+
+## Modo clásico (Sonic 2, Sonic_Animate): el ángulo del suelo (0..255, MD) se
+## redondea a 8 sectores de 45°:
 ## sector = ((ángulo - (1 si 0 < ángulo < $80)) + $10) >> 5 (byte).
-## Pendiente de Zuy (docs/DECISIONES.md).
+## Gira cualquier pose en el suelo salvo la bola, como antes de A27.
 const ROTATION_SECTOR_BIAS := 0x10
 const ROTATION_SECTOR_SHIFT := 5
-const ROTATION_STEP_DEG := 45
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
 
@@ -140,13 +153,17 @@ var accumulator := 0
 var loops := 0
 ## repeat N > 0 terminado: queda en la última imagen.
 var finished := false
-## Sector de rotación (0..7, pasos de 45°).
-var rotation_sector := 0
+## Pasos de 45° de Sonic 2 en lugar de la rotación fluida (opción futura).
+var classic_rotation := CLASSIC_ROTATION_DEFAULT
+## Giro que se dibuja, en unidades de ángulo (0..255, horario en pantalla).
+var rotation_angle := 0
 ## Píxel donde se dibuja (el centro del target).
 var draw_x := 0
 var draw_y := 0
 ## Desplazamiento del sprite hacia los pies, en px, antes de girarlo (A23).
 var foot_offset := 0
+## Ajuste de los pies en pendiente, en px sobre la normal (A27, slope_drop_for).
+var slope_drop := 0.0
 
 var sprite: Sprite2D
 
@@ -196,7 +213,7 @@ func tick() -> void:
 	# un tick aunque la velocidad sea 100.
 	if not changed:
 		advance(anim_speed(p, anim, d.speed))
-	rotation_sector = rotation_sector_for(p, anim)
+	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
 	_place(p, current_direction())
 
 
@@ -388,7 +405,22 @@ static func anim_speed(p: Player, index: int, data_speed: int) -> int:
 	return data_speed
 
 
-## Sector de rotación (0..7, pasos de 45° en sentido horario en pantalla,
+## Giro del sprite en unidades de ángulo (0..255). Fluido: solo las animaciones
+## de ROTATING_ANIMS, con el ángulo exacto salvo en suelo casi plano. En el aire
+## sin bola sigue a ground_angle, que la física lleva a 0 de 2 en 2
+## (Sonic_JumpAngle). Clásico: el sector de 45° de rotation_sector_for.
+static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATION_DEFAULT) -> int:
+	if classic:
+		return rotation_sector_for(p, index) << ROTATION_SECTOR_SHIFT
+	if not ROTATING_ANIMS.has(index):
+		return 0
+	var a := p.ground_angle & ANGLE_MASK
+	if a <= FLAT_ANGLE_MAX or a >= ANGLE_FULL - FLAT_ANGLE_MAX:
+		return 0
+	return a
+
+
+## Sector del modo clásico (0..7, pasos de 45° en sentido horario en pantalla,
 ## como el ángulo MD). En el aire y rodando, 0.
 static func rotation_sector_for(p: Player, index: int) -> int:
 	if not p.grounded or p.rolling or index == ANIM_ROLL:
@@ -414,10 +446,14 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	# El sprite gira alrededor de su hotspot, que parte del centro del jugador y
 	# se aparta de él hacia los pies (A23), siempre en píxeles enteros.
 	sprite.offset = Vector2(-hs.x, -hs.y)
-	sprite.rotation_degrees = rotation_sector * ROTATION_STEP_DEG
+	var radians := rotation_angle * TAU / ANGLE_FULL
+	sprite.rotation = radians
 	foot_offset = foot_offset_for(p, anim, d)
+	slope_drop = 0.0
+	if not classic_rotation and p.grounded and rotation_angle != 0:
+		slope_drop = slope_drop_for(p, rotation_angle)
 	# El desplazamiento gira con el sprite: sigue la normal del suelo.
-	sprite.position = Vector2(0, foot_offset).rotated(deg_to_rad(rotation_sector * ROTATION_STEP_DEG)).round()
+	sprite.position = Vector2(0, foot_offset + slope_drop).rotated(radians).round()
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
@@ -426,6 +462,18 @@ static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direct
 	if index == ANIM_WALL:
 		return 0
 	return p.height_radius + FLOOR_GAP - foot_line(d)
+
+
+## En pendiente, la distancia del centro al suelo sobre la normal no es
+## height_radius + FLOOR_GAP: los sensores de Sonic 2 miden en vertical (u
+## horizontal) y a ± width_radius, así que apoya el sensor de arriba. Con phi =
+## ángulo respecto al eje del modo (múltiplo de 90°), la distancia es
+## (radio + 1) cos phi + width_radius sen |phi|. Devuelve la diferencia (hasta
+## unos 2 px; 0 en múltiplos de 90°) para que los pies no floten.
+static func slope_drop_for(p: Player, angle: int) -> float:
+	var units := ((angle + QUADRANT_HALF) & QUADRANT_MASK) - QUADRANT_HALF
+	var phi := absi(units) * TAU / ANGLE_FULL
+	return (p.height_radius + FLOOR_GAP) * (cos(phi) - 1.0) + p.width_radius * sin(phi)
 
 
 ## Borde inferior opaco de la animación, en px bajo el hotspot (primera fila
