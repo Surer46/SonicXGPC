@@ -92,6 +92,36 @@ const ANIM_SPINDASH_DUST := 0
 const SPINDASH_DUST_OFFSET_RIGHT := Vector2i(-4, 13)
 const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 
+# --- 3. Escudos visibles (F9 G116-G119 #991-#1034; F10 equivalente) ----------
+## Escudo normal (G116 #992-#994): 'Shield_Normal' (242, anim 0, 7 imág., vel
+## 50, bucle). Para Sonic (#993): (X + 2, Y - 4), delante (code=57).
+const HANDLE_SHIELD_NORMAL := 242
+const SHIELD_NORMAL_OFFSET := Vector2i(2, -4)
+## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
+## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
+##   (code=59 -> Z_BACK).
+## - 'Shield_Flame_Front' (1003, anim 0, 18 imág., vel 40, bucle) delante de
+##   Sonic (code=57 -> Z_FRONT).
+## Posición: (0, -1) en bola (anim 7, #997), (0, -4) en el resto (#998).
+## Oculto con invencibilidad (#1003).
+const HANDLE_SHIELD_FLAME_BACK := 471
+const HANDLE_SHIELD_FLAME_FRONT := 1003
+const SHIELD_FLAME_OFFSET := Vector2i(0, -4)
+const SHIELD_FLAME_ROLL_OFFSET := Vector2i(0, -1)
+## Escudo eléctrico (G118 #1014-#1017): 'Shield_Magnetic' (311, anim 0, 16
+## imág., vel 40, bucle), delante (code=57). Posición: (0, 0) en bola (#1014),
+## (0, -2) en el resto (#1015). Oculto con invencibilidad (#1016).
+const HANDLE_SHIELD_MAGNETIC := 311
+const SHIELD_MAGNETIC_OFFSET := Vector2i(0, -2)
+const SHIELD_MAGNETIC_ROLL_OFFSET := Vector2i(0, 0)
+## Escudo de agua (G119 #1030-#1034): 'Shield_Aquatic' (1012, anim 0, 18 imág.,
+## vel 40, bucle), delante (code=57). Posición: (0, 5) en bola (#1031), (0, 0)
+## en el resto (#1030). Oculto con invencibilidad (#1033).
+const HANDLE_SHIELD_AQUATIC := 1012
+const SHIELD_AQUATIC_OFFSET := Vector2i(0, 0)
+const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 5)
+const ANIM_SHIELD := 0
+
 
 ## Un efecto temporal con su sprite.
 class Fx:
@@ -216,6 +246,7 @@ func _watch_players() -> void:
 		_prev_anim[pid] = cur_a
 		_watch_skid(p, pid, cur_a)
 		_watch_spindash(p)
+		_watch_shield(p, cur_a)
 
 
 ## Polvo de frenado (F9 G191 #1776-#1777).
@@ -241,6 +272,38 @@ func _watch_spindash(p: Player) -> void:
 	var dir := DIR_RIGHT if p.facing_left else DIR_LEFT
 	_attach(p, &"spindash", HANDLE_SPINDASH_DUST, ANIM_SPINDASH_DUST, dir,
 		Vector2i(p.pixel_x(), p.pixel_y()) + offset, Z_FRONT)
+
+
+## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034).
+func _watch_shield(p: Player, cur_anim: int) -> void:
+	if p.dead or p.shield == PlayerHealth.SHIELD_NONE:
+		return
+	var base := Vector2i(p.pixel_x(), p.pixel_y())
+	var rolling_anim := cur_anim == PlayerAnimator.ANIM_ROLL
+	match p.shield:
+		PlayerHealth.SHIELD_NORMAL:
+			_attach(p, &"shield", HANDLE_SHIELD_NORMAL, ANIM_SHIELD, DIR_RIGHT,
+				base + SHIELD_NORMAL_OFFSET, Z_FRONT)
+		PlayerHealth.SHIELD_FIRE:
+			if p.invincible:
+				return
+			var off := SHIELD_FLAME_ROLL_OFFSET if rolling_anim else SHIELD_FLAME_OFFSET
+			_attach(p, &"shield_back", HANDLE_SHIELD_FLAME_BACK, ANIM_SHIELD, DIR_RIGHT,
+				base + off, Z_BACK)
+			_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD, DIR_RIGHT,
+				base + off, Z_FRONT)
+		PlayerHealth.SHIELD_LIGHTNING:
+			if p.invincible:
+				return
+			var off := SHIELD_MAGNETIC_ROLL_OFFSET if rolling_anim else SHIELD_MAGNETIC_OFFSET
+			_attach(p, &"shield", HANDLE_SHIELD_MAGNETIC, ANIM_SHIELD, DIR_RIGHT,
+				base + off, Z_FRONT)
+		PlayerHealth.SHIELD_AQUA:
+			if p.invincible:
+				return
+			var off := SHIELD_AQUATIC_ROLL_OFFSET if rolling_anim else SHIELD_AQUATIC_OFFSET
+			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, ANIM_SHIELD, DIR_RIGHT,
+				base + off, Z_FRONT)
 
 
 # --- Efectos acoplados al jugador (spindash, escudos) ------------------------

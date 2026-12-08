@@ -368,3 +368,90 @@ func test_polvo_peelout() -> Variant:
 	if last != 56 or left != 0:
 		return "peelout polvo last=%d (56), left=%d" % [last, left]
 	return true
+
+
+# 3a. Escudos normal, fuego (back detrás y front delante), eléctrico y agua
+# (F9 G116-G119 #991-#1034): posición, animación, capa z y liberación al perderlos.
+func test_escudos_capas_posicion_y_desaparicion() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+	var bad: Array = []
+
+	# Normal (#993): handle 242, (X+2, Y-4), z 0 (delante).
+	p.shield = PlayerHealth.SHIELD_NORMAL
+	v.tick()
+	var sh := pe.of_handle(242)
+	if sh.size() != 1:
+		bad.append("normal: %d sprites" % sh.size())
+	else:
+		var fx: PlayerEffects.Fx = sh[0]
+		if fx.sprite.position != Vector2(p.pixel_x() + 2, p.pixel_y() - 4) \
+				or fx.sprite.z_index != PlayerEffects.Z_FRONT \
+				or fx.sprite.texture != _texture(242, 0, 0, 0):
+			bad.append("normal pos/z/tex mal: %s z=%d" % [str(fx.sprite.position), fx.sprite.z_index])
+
+	# Fuego (#997/#998): Back (471) en Z_BACK (-1) y Front (1003) en Z_FRONT (0),
+	# (0, -4) de pie y (0, -1) en bola (anim 7).
+	p.shield = PlayerHealth.SHIELD_FIRE
+	v.tick()
+	var fb := pe.of_handle(471)
+	var ff := pe.of_handle(1003)
+	if pe.of_handle(242).size() != 0 or fb.size() != 1 or ff.size() != 1:
+		bad.append("fuego: normal=%d back=%d front=%d" % [pe.of_handle(242).size(), fb.size(), ff.size()])
+	else:
+		if fb[0].sprite.z_index != PlayerEffects.Z_BACK or ff[0].sprite.z_index != PlayerEffects.Z_FRONT:
+			bad.append("fuego z: back=%d front=%d" % [fb[0].sprite.z_index, ff[0].sprite.z_index])
+		if fb[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 4) \
+				or ff[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 4):
+			bad.append("fuego de pie en %s" % str(ff[0].sprite.position))
+		p.rolling = true
+		v.tick()
+		if ff[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 1):
+			bad.append("fuego en bola en %s (esperado y-1)" % str(ff[0].sprite.position))
+		p.rolling = false
+
+	# Eléctrico (#1014/#1015): handle 311, (0, -2) de pie, (0, 0) en bola.
+	p.shield = PlayerHealth.SHIELD_LIGHTNING
+	v.tick()
+	var sm := pe.of_handle(311)
+	if sm.size() != 1 or sm[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 2) \
+			or sm[0].sprite.z_index != PlayerEffects.Z_FRONT:
+		bad.append("eléctrico de pie mal")
+	p.rolling = true
+	v.tick()
+	if sm.size() == 1 and sm[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y()):
+		bad.append("eléctrico en bola en %s" % str(sm[0].sprite.position))
+	p.rolling = false
+
+	# Agua (#1030/#1031): handle 1012, (0, 0) de pie, (0, 5) en bola.
+	p.shield = PlayerHealth.SHIELD_AQUA
+	v.tick()
+	var sa := pe.of_handle(1012)
+	if sa.size() != 1 or sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y()) \
+			or sa[0].sprite.z_index != PlayerEffects.Z_FRONT:
+		bad.append("agua de pie mal")
+	p.rolling = true
+	v.tick()
+	if sa.size() == 1 and sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 5):
+		bad.append("agua en bola en %s" % str(sa[0].sprite.position))
+	p.rolling = false
+
+	# Con invencibilidad los escudos elementales se ocultan (#1003/#1016/#1033).
+	p.invincible = true
+	v.tick()
+	if pe.of_handle(1012).size() != 0:
+		bad.append("escudo agua visible con invencibilidad")
+	p.invincible = false
+
+	# Al perder el escudo desaparecen todos los nodos.
+	p.shield = PlayerHealth.SHIELD_NONE
+	v.tick()
+	if pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("al quitar escudo quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
