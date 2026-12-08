@@ -811,6 +811,8 @@ HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo 
 | Posición de las vidas | #2388 con vista de 224 | Anclada abajo: 8 px (icono) y 12 px (número) bajo el hotspot, en los dos modos | - [ ] Orquestador |
 | Anchura del tiempo | Con centésimas el tiempo ocupa más que en el original | ESTIMADO: los minutos quedan donde en el original y el texto crece hacia la derecha, sobre las púas del rótulo | - [ ] Zuy (visual) |
 | Glifo `'` | No existe en los assets | ESTIMADO: recorte del primer trazo de `timerdivider` | - [ ] Zuy (visual) |
+| Tarjeta del nivel | G200 #1850 muestra el HUD al terminar la tarjeta | La tarjeta no está portada: el HUD se ve desde el primer tick | - [ ] Orquestador |
+| Capturas en 4:3 | Con `--write-movie` y `--resolution 320x224`, la película salió a 427 × 240 y la vista 4:3 queda recortada por arriba y por abajo (el HUD se corta solo en la película) | Sin cambios (no es del HUD). Corregir la instrucción de `replay_session.gd` o capturar en 16:9 | - [ ] Orquestador |
 
 ## Referencias visuales (2026-12-07)
 
