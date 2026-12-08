@@ -210,7 +210,7 @@ func test_caida_final_fall_1_con_layout() -> Variant:
 ##   Rect2i(9288, 773, 16, 48)) y ningún otro -> capa B.
 ## - (8992, 722): caja [8978, 9006) x [708, 736) solapa el 46 (To0,
 ##   Rect2i(8984, 698, 16, 48)); no llega al 49 (empieza en y 741) -> capa A.
-## - (9165, 717) con xsp > 0: solapa el 45 (Switch) -> B; con xsp < 0 -> A.
+## - (9165, 717) apoyado con gsp > 0: solapa el 45 (Switch) -> B; con gsp < 0 -> A.
 func test_cambiador_real_final_fall_1() -> Variant:
 	var res := ObjectLoader.load_layout(LAYOUT)
 	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
@@ -222,10 +222,10 @@ func test_cambiador_real_final_fall_1() -> Variant:
 	LayerSwitcher.apply_all(p, res.switchers)
 	r.append(p.collision_layer_index)
 	p.set_pixel_position(9165, 717)
-	p.xsp = 600
+	p.gsp = 600
 	LayerSwitcher.apply_all(p, res.switchers)
 	r.append(p.collision_layer_index)
-	p.xsp = -600
+	p.gsp = -600
 	LayerSwitcher.apply_all(p, res.switchers)
 	r.append(p.collision_layer_index)
 	p.free()

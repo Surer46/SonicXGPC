@@ -104,7 +104,7 @@ const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0
 const WHEEL_RANGE := 240
 ## [handle, radio] de Active 7, Active 6 y Active 4 (#1909); #1908 crea 4 de
 ## cada uno (PhysicsC.ROTATE_ARMS); el giro es de RotateWheel.
-const WHEEL_SPOKES := [[273, 32], [264, 48], [253, 62]]
+const WHEEL_SPOKES := [[273, 32], [264, 48], [253, PhysicsC.ROTATE_HANG_RADIUS]]
 ## 'Rotate Block': #2207 (background == 0) animación 0; #2208 animación 1.
 const HANDLE_ROTATE_BLOCK := 1022
 

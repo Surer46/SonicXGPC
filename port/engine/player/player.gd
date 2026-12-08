@@ -310,8 +310,9 @@ func step() -> void:
 		_cancel_peelout()
 	if wall_stuck and (dead or hurt or drowning or grounded):
 		_release_wall()
-	# #806: el daño suelta de la barra sin cambiar la velocidad.
-	if hang_wheel != null and (dead or hurt or drowning):
+	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
+	# (fin de acto, jefe) también suelta para no quedar atrapado.
+	if hang_wheel != null and (dead or hurt or drowning or control_locked):
 		release_hang()
 	if dead or hurt:
 		balance = 0
@@ -664,6 +665,7 @@ func reset_abilities() -> void:
 	wall_side = 0
 	chaos_dash_counter = 0
 	chaos_dash_fired = false
+	release_hang()
 
 
 ## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
@@ -883,6 +885,10 @@ func _hang_step(input: InputState) -> void:
 	if not input.jump_pressed:
 		return
 	release_hang()
+	grounded = false
+	on_object = false
+	standing_on = null
+	spring_launched = false
 	ysp = C.ROTATE_JUMP_YSP
 	jumping = true
 	rolling = true
