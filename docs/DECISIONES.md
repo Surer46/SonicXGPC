@@ -962,7 +962,7 @@ Los loops están en x ≈ 3512, 5268 y 8998. El atasco no depende de la rueda: c
 | Del port: `LayerChange_Switch` miraba `xsp`; `#516` / `#517` miran `Player_MovementValues B`, la velocidad sobre el suelo. En el techo del loop la capa se quedaba en A, la bajada izquierda (solo capa B) no existía y el jugador quedaba encerrado. | `layer_switcher.gd` | Corregido: `gsp` apoyado, `xsp` en el aire. | - [x] Corregido en A30 |
 | De datos: ángulos de colisión erróneos en el contorno de los loops. Ejemplo (capa A, loop 5268): la celda en (5504, 1184) tiene ángulo 192 entre vecinas de 165 y 155. A unos 12 px/tick, Sonic la lee, pasa a modo pared bajo el techo, el sensor frontal le frena y queda clavado en (5467, 1185) unos 78 ticks (1,3 s, como en el video) hasta que `SlopeRepel` lo suelta. | `port/assets/final_fall/collision/` (genera `tools/fusion/build_collision.py`) | SIN CORREGIR: fuera de las carpetas permitidas en A30. Propuesta: revisar los ángulos del contorno de los loops en el generador. | - [ ] Orquestador |
 
-### Mecánica de la rueda (F9; en F10 la rueda es G203 `#1822`-`#1825`)
+### Mecánica de la rueda (F9 `#1398`, `#1337`, `#801`-`#808`; F10 `#1313`, `#1252`, `#731` y siguientes; giro F10 G203 `#1822`-`#1825`)
 
 La barra que se agarra es `Active 4` (radio 62, `Qualifier:46`; entrega A11). `Active 6` y `Active 7` (radios 48 y 32) son solo dibujo.
 
