@@ -10,6 +10,7 @@ const SPEEDS_PX: Array[int] = [1, 2, 4, 6, 8, 10, 12]
 ## A31b: mínimo(original, Sonic 2/3). 0 = manda el acumulador del original.
 const NEW_WALK_TICKS: Array[int] = [8, 0, 0, 0, 1, 1, 1]
 const NEW_RUN_TICKS: Array[int] = [0, 0, 0, 3, 1, 1, 1]
+const NEW_ROLL_TICKS: Array[int] = [4, 3, 1, 1, 1, 1, 1]
 ## Original: velocidades de Fusion (100 = una imagen por tick).
 const WALK_SPEEDS: Array[int] = [12, 17, 27, 37, 47, 57, 67]
 const RUN_SPEEDS: Array[int] = [19, 21, 25, 29, 33, 37, 41]
@@ -62,7 +63,7 @@ func test_a_tabla_de_ritmo() -> Variant:
 				PlayerAnimator.anim_speed(p, index, json_speed),
 			]
 			var speeds := WALK_SPEEDS if index == 1 else (ROLL_SPEEDS if index == 7 else RUN_SPEEDS)
-			var paced := 0 if index == 7 else (NEW_WALK_TICKS[i] if index == 1 else NEW_RUN_TICKS[i])
+			var paced := NEW_ROLL_TICKS[i] if index == 7 else (NEW_WALK_TICKS[i] if index == 1 else NEW_RUN_TICKS[i])
 			var want := [paced, 0, speeds[i]]
 			if got != want:
 				error = "%d px, anim %d: %s, esperado %s" % [SPEEDS_PX[i], index, str(got), str(want)]

@@ -97,13 +97,15 @@ const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
 
-# --- Ritmo de caminar, correr y peel-out (A31 / A31b, docs/DECISIONES.md) ---
-## Por defecto: mínimo entre el ritmo del original y la fórmula de Sonic_Animate
-## de Sonic 2/3: ticks por imagen = max(0, 8 - floor(|gsp| / 256)) + 1.
+# --- Ritmo de las animaciones (A31 / A31b, docs/DECISIONES.md) ---------------
+## Por defecto: mínimo entre el ritmo del original y Sonic_Animate de Sonic 2/3.
+## Caminar, correr, carrera rápida y peel-out: max(0, 8 - floor(|gsp| / 256)) + 1.
+## Bola: max(0, 4 - floor(|gsp| / 256)) + 1. Spindash: 1 tick por imagen siempre.
 ## Cuando el original (anim_speed) es más rápido, anim_ticks devuelve 0 y se usa
 ## el acumulador de Fusion. Con classic_pace vuelve siempre al ritmo original.
 const CLASSIC_PACE_DEFAULT := false
 const PACE_BASE_TICKS := 8
+const PACE_ROLL_BASE_TICKS := 4
 const PACE_MIN_TICKS := 1
 const PACED_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 
@@ -164,7 +166,7 @@ var accumulator := 0
 ## Duración en ticks de la imagen actual en el ritmo de Sonic 3 (A31); ahí
 ## accumulator cuenta ticks. 0: la animación va con el acumulador de Fusion.
 var frame_hold := 0
-## Ritmo del original en caminar, correr y peel-out, en lugar del de A31.
+## Ritmo del original en caminar, correr, bola, spindash y peel-out, en lugar del de A31b.
 var classic_pace := CLASSIC_PACE_DEFAULT
 ## Pasadas completas (para repeat N > 0).
 var loops := 0
@@ -423,7 +425,14 @@ static func _anim_by_speed(p: Player) -> int:
 ## con la velocidad de anim_speed (modo clásico, una animación sin ese ritmo, o
 ## cuando el ritmo del original es más rápido que la fórmula).
 static func anim_ticks(p: Player, index: int, classic := CLASSIC_PACE_DEFAULT, data_speed := 0) -> int:
-	if classic or not PACED_ANIMS.has(index):
+	if classic:
+		return 0
+	if index == ANIM_SPINDASH:
+		return PACE_MIN_TICKS
+	if index == ANIM_ROLL:
+		var roll_formula := maxi(0, PACE_ROLL_BASE_TICKS - speed_px(p)) + 1
+		return _min_with_classic(roll_formula, p, index, data_speed)
+	if not PACED_ANIMS.has(index):
 		return 0
 	var b := peelout_leg_speed_px(p.peelout_counter) if p.peelout else speed_px(p)
 	var formula := maxi(0, PACE_BASE_TICKS - b) + 1
