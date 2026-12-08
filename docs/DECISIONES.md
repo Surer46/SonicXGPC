@@ -1336,3 +1336,19 @@ Posiciones en píxeles; velocidades en px por tick.
 | Pedido de audio `boss` repetido | `ActEnd` (A14) sigue emitiendo `sound_requested("boss")` al cruzar el disparador; `EggmanBoss` pide `music_requested("play", "boss", 70)` tras el fundido. Al añadir el reproductor hay que quedarse con el segundo. | - [ ] Orquestador |
 | Restos de la cámara de jefe | No hay temblor ni cierre de los límites del jugador (igual que A14). | - [ ] Orquestador |
 | Varios jugadores (regla 6c) | El jefe sigue al primer jugador vivo que no es Knuckles; los golpes y el daño se evalúan jugador por jugador. | - [ ] Zuy |
+
+
+## A36
+
+Efectos visuales del jugador en Final Fall (`port/engine/render/player_effects.gd`, montado desde `LevelObjectsView` junto a `LevelEffects`). Solo dibujo: lee estado y señales de cada `Player` sin escribir en él ni en `Level.next_random()`.
+
+| Tema (A36) | Hallazgo / decisión | Decide |
+|---|---|---|
+| Polvo al aterrizar | El original no crea `Effects_Dust01` al aterrizar en F9 ni F10 (solo peel-out `#47/#48`, frenado `#1776/#1777` y `M == 22` `#1782/#1783`). No se inventa. | - [x] Orquestador (fiel al original) |
+| Zapatillas (`Speed Sneakers`) | `EvenMoreValues! AltVal(11:L)` (F9 G150 `#1208-#1210`) solo cambia velocidad y música; el original no tiene estela ni afterimage. No se inventa. | - [x] Orquestador (fiel al original) |
+| `InvincibleMask` (1076) | En F9 `#1204-#1205` se oculta al inicio (`code=26`) y nunca se muestra: es máscara de colisión orbitando a radio 16. Las estrellas visibles de invencibilidad son `Active 30` (1068, `#1201-#1203`, cada 50 ms = 3 ticks). | - [x] Orquestador |
+| Semilla y velocidades `ESTIMADO` | Semilla propia fija (`VISUAL_RNG_SEED = 0x584736`) para los desplazamientos aleatorios de `#723` y `#1202` sin tocar el RNG de simulación; velocidades de desplazamiento de `Effects_Dust01` (frenado `code=6 [4]` ≈ `0.5 px/tick` y peel-out sin velocidad explícita en `#47/#48`). | - [ ] Zuy (revisión visual) |
+| `Peel Out Boom` en pendientes y corte temprano (F9 `#50`/`#51`, F10 `#52`/`#53`) | Se portan en A36b: el boom copia el ángulo de dibujo de Sonic en pendientes (`code=88`) y se destruye al salir del peel-out (`M != 199`) y de las animaciones `2` y `29`. | - [x] Orquestador (A36b) |
+| Escudos con invencibilidad (F9 `#2299`, F10 `#2236`) | Con `p.invincible` se ocultan los cuatro escudos (incluido `Shield_Normal`). | - [x] Zuy (A36b) |
+| Ahogamiento (`p.drowning == true`, antes de `dead == true`) | `_watch_spindash` se oculta durante el ahogo, pero `_watch_shield` y `_watch_invincibility` solo comprueban `p.dead`. ¿Ocultar escudos e invencibilidad al empezar a ahogarse o solo al morir? | - [ ] Zuy |
+| Otros efectos del jugador fuera de A36 | Listados en la entrega: `Effects_WaterSplash` (213, G120 `#1043/#1045`), `Bubble Small` / `Bubble Small 2` (1146/1154, G195 `#1798-#1801`), `Super Sonic 2` (1060, G3 `#60`, G86 `#721`) y `Active 30` de Super (`#2324`), y efectos de habilidades de escudo sin portar (`Shield Flash` 869/1165, `Lightning Star 1..4` 542/362/301/179, anim 1 de `Shield_Flame_Front`/`Shield_Aquatic`). | - [ ] Zuy / orquestador |
