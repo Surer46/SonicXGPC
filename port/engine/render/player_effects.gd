@@ -40,6 +40,9 @@ const Z_BACK := -1
 ## 'Peel Out Boom' (F9 G86 #720, G3 #45; F10 G83 #646, G2 #47): frame -> handle.
 ## F9: handle 546 (anim 0, 6 imágenes, vel 50, repeat 1, dir 0/16).
 ## F10: handle 1336 (anim 0, 9 imágenes, vel 30, repeat 1, dir 0/16).
+## Mezcla aditiva (el original ilumina sobre Sonic; el final casi negro se
+## desvanece). #50 (F10 #52): se destruye al salir del peel-out y de las
+## animaciones 2 y 29. #51 (F10 #53): copia el ángulo de dibujo de Sonic.
 const BOOM_HANDLES := {9: 546, 10: 1336}
 const ANIM_BOOM := 0
 
@@ -49,18 +52,20 @@ const ANIM_BOOM := 0
 ## #724: se destruye al terminar la animación 0.
 const HANDLE_BOOST_STAR := 903
 const ANIM_BOOST_STAR := 0
-const BOOST_STAR_SPREAD_MIN := -16
-const BOOST_STAR_SPREAD_MAX := 15
 
 ## Semilla propia para el reparto visual (#723, #1202) sin tocar level.next_random().
 # ESTIMADO: semilla fija determinista solo para el dibujo.
 const VISUAL_RNG_SEED := 0x584736
 
+## Clave de la caché de direcciones: handle y anim no deben solaparse.
+const DIRECTION_KEY_HANDLE_STRIDE := 1000000
+const DIRECTION_KEY_ANIM_STRIDE := 1000
+
 # --- 2. Polvo: frenado (derrape), spindash y peel-out ------------------------
 ## 'Effects_Dust01' (handle 462, anim 4, 10 imágenes, vel 18, repeat 1 -> 56 ticks).
 ## - Frenado (M == 4): F9 G191 #1776-#1777 (F10 G186 #1691-#1692), at (0, 13),
 ##   pulso ((Master_Level.Z / 20) mod 2) == 0 con Special -7 (Z suma 1000/60 ms
-##   por tick en #1834), vel 4, dir 448 (izq) / 224 (der).
+##   por tick en #1834, división entera: 16 * t), vel 4, dir 448 (izq) / 224 (der).
 ## - Peel-out (M == 199, CS.G > 40): F9 G3 #47-#48 (F10 G2 #49-#50), at (0, 16),
 ##   dir 63488 (der -> sopla atrás-izq) / 62 (izq -> sopla atrás-der).
 ## - El original no tiene polvo al aterrizar.
@@ -77,9 +82,11 @@ const PEELOUT_DUST_DIR_LEFT := 2    # dentro de direction(62) = bits 1..5
 # ESTIMADO: velocidad de desplazamiento del polvo del peel-out (no fijada en #47/#48).
 const PEELOUT_DUST_VEL_RIGHT := Vector2(-0.5, -0.25)
 const PEELOUT_DUST_VEL_LEFT := Vector2(0.5, -0.25)
-## Pulso de #1776/#1777: Master_Level.Z suma 1000/60 ms por tick (#1834).
-const SKID_PULSE_NUM := 1000
-const SKID_PULSE_DEN := 60
+## Pulso de #1776/#1777: Master_Level.Z suma 1000/60 ms por tick (#1834). La
+## división es entera, como en Fusion: 1000 / 60 = 16 ms por tick.
+const SKID_PULSE_MS_NUM := 1000
+const SKID_PULSE_MS_DEN := 60
+const SKID_PULSE_MS_PER_TICK := SKID_PULSE_MS_NUM / SKID_PULSE_MS_DEN
 const SKID_PULSE_DIV := 20
 
 ## Polvo del spindash: 'Active 66' (handle 344, anim 0, 7 imágenes, vel 40,
@@ -94,9 +101,15 @@ const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 
 # --- 3. Escudos visibles (F9 G116-G119 #991-#1034; F10 equivalente) ----------
 ## Escudo normal (G116 #992-#994): 'Shield_Normal' (242, anim 0, 7 imág., vel
-## 50, bucle). Para Sonic (#993): (X + 2, Y - 4), delante (code=57).
+## 50, bucle). Para Sonic (#993): (X + 2, Y - 4), delante (code=57). #2302
+## (F10 #2239): semitransparente, alpha (128 - 75) / 128.
+## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
 const HANDLE_SHIELD_NORMAL := 242
 const SHIELD_NORMAL_OFFSET := Vector2i(2, -4)
+## #2302 (F10 #2239): code=39 [75] con Alpha de 128 -> alpha = (128 - 75) / 128.
+const SHIELD_ALPHA_MAX := 128.0
+const SHIELD_NORMAL_ALPHA_VALUE := 75.0
+const SHIELD_NORMAL_ALPHA := (SHIELD_ALPHA_MAX - SHIELD_NORMAL_ALPHA_VALUE) / SHIELD_ALPHA_MAX
 ## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
 ## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
 ##   (code=59 -> Z_BACK).
@@ -135,8 +148,6 @@ const ANIM_SHIELD := 0
 const HANDLE_INVINCIBLE_STAR := 1068
 const ANIM_INVINCIBLE_STAR := 0
 const INVINCIBLE_STAR_INTERVAL_TICKS := 3
-const INVINCIBLE_STAR_SPREAD_MIN := -16
-const INVINCIBLE_STAR_SPREAD_MAX := 15
 
 
 ## Un efecto temporal con su sprite.
@@ -169,6 +180,8 @@ var _timed: Array = []
 ## Efectos acoplados al jugador mientras dure su estado (spindash, escudos).
 var _attached: Array = []
 var _pass := 0
+## Jugadores con efecto_requested conectado: instance_id -> Player.
+var _connected := {}
 ## Última animación deducida por jugador (para detectar frenado continuo).
 var _prev_anim := {}
 ## Estado previo del pulso de frenado (#1776/#1777, Special -7) por jugador.
@@ -177,6 +190,8 @@ var _skid_pulse := {}
 var _invincible_ticks := {}
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
+## CanvasItemMaterial compartido de 'Peel Out Boom' (mezcla aditiva).
+var _boom_material: CanvasItemMaterial = null
 ## Generador propio para desplazamientos visuales aleatorios (nunca toca Level).
 var _rng := RandomNumberGenerator.new()
 
@@ -225,11 +240,45 @@ func of_player(p: Player) -> Array:
 # --- Señales de los jugadores ------------------------------------------------
 
 func _connect_players() -> void:
+	_prune_players()
 	for p: Player in _level.players:
 		if not is_instance_valid(p):
 			continue
-		if not p.effect_requested.is_connected(_on_player_effect):
-			p.effect_requested.connect(_on_player_effect.bind(p))
+		var pid := p.get_instance_id()
+		_connected[pid] = p
+		var cb := _on_player_effect.bind(p)
+		if not p.effect_requested.is_connected(cb):
+			p.effect_requested.connect(cb)
+
+
+## Olvida a los jugadores que ya no están en level.players: desconecta su señal
+## (si la instancia sigue viva) y borra su estado por jugador.
+func _prune_players() -> void:
+	var alive := {}
+	for p: Player in _level.players:
+		if is_instance_valid(p):
+			alive[p.get_instance_id()] = true
+	var gone: Array = []
+	for pid: int in _connected:
+		if not alive.has(pid):
+			gone.append(pid)
+	for pid: int in gone:
+		var p: Player = _connected[pid]
+		if is_instance_valid(p):
+			var cb := _on_player_effect.bind(p)
+			if p.effect_requested.is_connected(cb):
+				p.effect_requested.disconnect(cb)
+		_connected.erase(pid)
+		_prev_anim.erase(pid)
+		_skid_pulse.erase(pid)
+		_invincible_ticks.erase(pid)
+
+
+## Reparto aleatorio de #723 y #1202: Random(SPREAD) + OFFSET en cada eje.
+func _star_jitter() -> Vector2i:
+	var low := PhysicsC.CHAOS_DASH_STAR_OFFSET
+	var high := low + PhysicsC.CHAOS_DASH_STAR_SPREAD - 1
+	return Vector2i(_rng.randi_range(low, high), _rng.randi_range(low, high))
 
 
 func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool, p: Player) -> void:
@@ -241,11 +290,8 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 		var handle: int = BOOM_HANDLES.get(_level.frame_index, BOOM_HANDLES[9])
 		_spawn(KIND_ONCE, handle, ANIM_BOOM, dir, base, Vector2.ZERO, Z_FRONT, p)
 	elif effect_name == PhysicsC.CHAOS_DASH_STAR_EFFECT:
-		var jitter := Vector2i(
-			_rng.randi_range(BOOST_STAR_SPREAD_MIN, BOOST_STAR_SPREAD_MAX),
-			_rng.randi_range(BOOST_STAR_SPREAD_MIN, BOOST_STAR_SPREAD_MAX)
-		)
-		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + jitter, Vector2.ZERO, Z_FRONT, p)
+		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
+			Vector2.ZERO, Z_FRONT, p)
 	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
 		var dust_dir := PEELOUT_DUST_DIR_LEFT if facing_left else PEELOUT_DUST_DIR_RIGHT
 		var dust_vel := PEELOUT_DUST_VEL_LEFT if facing_left else PEELOUT_DUST_VEL_RIGHT
@@ -259,6 +305,12 @@ func _watch_players() -> void:
 		if not is_instance_valid(p):
 			continue
 		var pid := p.get_instance_id()
+		# Capturado por el Anillo Gigante (#1937/#1938) o fuera de pantalla: sin
+		# escudos ni estrellas nuevas, y sin conservar los pulsos pendientes.
+		if not p.visible or _level.is_captured(p):
+			_skid_pulse[pid] = false
+			_invincible_ticks[pid] = 0
+			continue
 		var prev_a: int = _prev_anim.get(pid, -1)
 		var cur_a := PlayerAnimator.anim_for(p, prev_a)
 		_prev_anim[pid] = cur_a
@@ -273,7 +325,7 @@ func _watch_skid(p: Player, pid: int, cur_anim: int) -> void:
 	if cur_anim != PlayerAnimator.ANIM_SKID:
 		_skid_pulse[pid] = false
 		return
-	var pulse := ((p.act_time * SKID_PULSE_NUM / SKID_PULSE_DEN) / SKID_PULSE_DIV) % 2 == 0
+	var pulse := ((p.act_time * SKID_PULSE_MS_PER_TICK) / SKID_PULSE_DIV) % 2 == 0
 	var prev_pulse: bool = _skid_pulse.get(pid, false)
 	_skid_pulse[pid] = pulse
 	if pulse and not prev_pulse:
@@ -297,29 +349,28 @@ func _watch_spindash(p: Player) -> void:
 func _watch_shield(p: Player, cur_anim: int) -> void:
 	if p.dead or p.shield == PlayerHealth.SHIELD_NONE:
 		return
+	# #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
+	if p.invincible:
+		return
 	var base := Vector2i(p.pixel_x(), p.pixel_y())
 	var rolling_anim := cur_anim == PlayerAnimator.ANIM_ROLL
 	match p.shield:
 		PlayerHealth.SHIELD_NORMAL:
-			_attach(p, &"shield", HANDLE_SHIELD_NORMAL, ANIM_SHIELD, DIR_RIGHT,
+			var fx := _attach(p, &"shield", HANDLE_SHIELD_NORMAL, ANIM_SHIELD, DIR_RIGHT,
 				base + SHIELD_NORMAL_OFFSET, Z_FRONT)
+			if fx != null:
+				fx.sprite.modulate = Color(1.0, 1.0, 1.0, SHIELD_NORMAL_ALPHA)
 		PlayerHealth.SHIELD_FIRE:
-			if p.invincible:
-				return
 			var off := SHIELD_FLAME_ROLL_OFFSET if rolling_anim else SHIELD_FLAME_OFFSET
 			_attach(p, &"shield_back", HANDLE_SHIELD_FLAME_BACK, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_BACK)
 			_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_FRONT)
 		PlayerHealth.SHIELD_LIGHTNING:
-			if p.invincible:
-				return
 			var off := SHIELD_MAGNETIC_ROLL_OFFSET if rolling_anim else SHIELD_MAGNETIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_MAGNETIC, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_FRONT)
 		PlayerHealth.SHIELD_AQUA:
-			if p.invincible:
-				return
 			var off := SHIELD_AQUATIC_ROLL_OFFSET if rolling_anim else SHIELD_AQUATIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_FRONT)
@@ -333,11 +384,7 @@ func _watch_invincibility(p: Player, pid: int) -> void:
 	var t: int = _invincible_ticks.get(pid, 0) + 1
 	_invincible_ticks[pid] = t
 	if t % INVINCIBLE_STAR_INTERVAL_TICKS == 1:
-		var jitter := Vector2i(
-			_rng.randi_range(INVINCIBLE_STAR_SPREAD_MIN, INVINCIBLE_STAR_SPREAD_MAX),
-			_rng.randi_range(INVINCIBLE_STAR_SPREAD_MIN, INVINCIBLE_STAR_SPREAD_MAX)
-		)
-		var at := Vector2i(p.pixel_x(), p.pixel_y()) + jitter
+		var at := Vector2i(p.pixel_x(), p.pixel_y()) + _star_jitter()
 		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT, p)
 
 
@@ -418,12 +465,48 @@ func _update(fx: Fx) -> bool:
 		var total := fx.data.frame_count() * maxi(fx.data.repeat, 1)
 		if steps >= total:
 			return false
+	# #50 (F10 #52): 'Peel Out Boom' se destruye al salir del peel-out y de las
+	# animaciones 2 y 29 (M != 199 y animación distinta de 2/29 en el original).
+	if _is_boom(fx) and not _boom_stays(fx):
+		return false
 	if fx.age > 1:
 		fx.x += fx.vx
 		fx.y += fx.vy
 	_show_frame(fx, steps)
 	fx.sprite.position = Vector2(roundf(fx.x), roundf(fx.y))
+	# #51 (F10 #53): el boom copia el ángulo de dibujo de Sonic en pendientes.
+	if _is_boom(fx):
+		fx.sprite.rotation = _boom_rotation(fx)
 	return true
+
+
+## true si el handle es 'Peel Out Boom' (F9 546, F10 1336).
+static func _is_boom(fx: Fx) -> bool:
+	return BOOM_HANDLES.values().has(fx.handle)
+
+
+## #50: con M == 199 (carga de peel-out) o animación 2/29 el boom sigue vivo.
+func _boom_stays(fx: Fx) -> bool:
+	var p: Player = _connected.get(fx.owner_id)
+	if not is_instance_valid(p):
+		return true
+	if p.peelout:
+		return true
+	var anim: int = _prev_anim.get(fx.owner_id, -1)
+	return anim == PlayerAnimator.ANIM_RUN or anim == PlayerAnimator.ANIM_RUN_FAST
+
+
+## Ángulo de dibujo de Sonic (unidades 0..255 de PlayerAnimator), en radianes.
+func _boom_rotation(fx: Fx) -> float:
+	var p: Player = _connected.get(fx.owner_id)
+	if not is_instance_valid(p):
+		return 0.0
+	var animator := p.get_node_or_null("Animator") as PlayerAnimator
+	var classic := PlayerAnimator.CLASSIC_ROTATION_DEFAULT
+	if animator != null:
+		classic = animator.classic_rotation
+	var angle := PlayerAnimator.rotation_angle_for(p, _prev_anim.get(fx.owner_id, -1), classic)
+	return angle * TAU / PlayerAnimator.ANGLE_FULL
 
 
 # --- Sprites -----------------------------------------------------------------
@@ -435,7 +518,7 @@ static func _steps(d: PlayerAnimationData.Direction, ticks: int) -> int:
 
 
 func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.Direction:
-	var key := handle * 1000000 + anim * 1000 + direction
+	var key := handle * DIRECTION_KEY_HANDLE_STRIDE + anim * DIRECTION_KEY_ANIM_STRIDE + direction
 	if not _cache.has(key):
 		var data := PlayerAnimationData.for_object(handle)
 		var d: PlayerAnimationData.Direction = null
@@ -447,6 +530,14 @@ func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.D
 			push_error("PlayerEffects: sin animación %d del objeto %d" % [anim, handle])
 		_cache[key] = d
 	return _cache[key]
+
+
+## Material común de 'Peel Out Boom' (mezcla aditiva, como el original).
+func _shared_boom_material() -> CanvasItemMaterial:
+	if _boom_material == null:
+		_boom_material = CanvasItemMaterial.new()
+		_boom_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _boom_material
 
 
 ## Fx nuevo con su sprite ya en el árbol; null si no hay datos.
@@ -463,6 +554,10 @@ func _new_fx(handle: int, anim: int, direction: int, z: int) -> Fx:
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fx.sprite.z_index = z
+	if BOOM_HANDLES.values().has(handle):
+		# Las imágenes del boom degradan hasta casi negro; el original las mezcla
+		# en aditivo para que el blanco ilumine sobre Sonic y el negro desaparezca.
+		fx.sprite.material = _shared_boom_material()
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
 	return fx

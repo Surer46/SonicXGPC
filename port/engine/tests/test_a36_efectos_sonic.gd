@@ -6,6 +6,7 @@ const C = preload("res://engine/physics_constants.gd")
 const VIEW := preload("res://engine/render/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall_2.tscn")
+const LEVEL_SCENE := preload("res://engine/level/level.tscn")
 const SCREEN := Vector2i(400, 240)
 
 const BOOM_ACT1 := 546
@@ -47,6 +48,26 @@ func _view(level: Level, culling := false) -> LevelObjectsView:
 	v.culling = culling
 	v.setup(level)
 	return v
+
+
+## Nivel sintético con suelo plano y un Lamp Post en x = 400 (como test_a9).
+func _lamp_level() -> Array:
+	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.screen_size_override = Vector2i(320, 224)
+	var m := LevelCollisionMap.create(128, 64)
+	var full := m.add_tile(TileCollision.make_full())
+	m.fill_rect(0, 50, 128, 14, full)
+	lv.load_map(m)
+	var lp := LampPost.create(5, "Lamp Post", 400, 769)
+	lv.set_objects([], [], [], [], [], [], [lp])
+	lv.start_position = Vector2i(400, 780)
+	var p := lv.add_player(ReplayInput.new(), 400, 780)
+	p.grounded = true
+	p.ground_angle = 0
+	p.gsp = 0
+	p.xsp = 0
+	p.ysp = 0
+	return [lv, p]
 
 
 func _texture(handle: int, anim: int, frame := 0, direction := 0) -> Texture2D:
@@ -101,6 +122,9 @@ func test_boost_destello_y_estela() -> Variant:
 		var b: PlayerEffects.Fx = booms[0]
 		if b.sprite.texture != _texture(BOOM_ACT1, 0, 0, 0) or not b.sprite.visible:
 			bad.append("textura/visibilidad boom incorrecta")
+		var mat := b.sprite.material as CanvasItemMaterial
+		if mat == null or mat.blend_mode != CanvasItemMaterial.BLEND_MODE_ADD:
+			bad.append("boom sin mezcla aditiva (material %s)" % str(b.sprite.material))
 		if b.sprite.position != Vector2(after_px, after_py) and b.sprite.position != Vector2(px, py):
 			bad.append("boom en %s, jugador en (%d,%d)->(%d,%d)" % [str(b.sprite.position), px, py, after_px, after_py])
 
@@ -152,6 +176,9 @@ func test_boost_duracion_exacta() -> Variant:
 	var v := _view(level)
 	var pe: PlayerEffects = v.player_effects
 
+	# #50: el boom solo sobrevive con la animación 2/29 (correr/carrera) o en
+	# plena carga de peel-out; aquí lo mantenemos en anim 2.
+	p.gsp = 0x600
 	p.effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, true)
 	p.effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, false)
 
@@ -191,18 +218,78 @@ func test_boost_boom_acto2() -> Variant:
 	var p: Player = sc.player
 	var v := _view(level)
 	var pe: PlayerEffects = v.player_effects
+	# Animación 2 para que #50 no lo destruya antes de tiempo.
+	p.gsp = 0x600
 	p.effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
 	var last := 0
+	var additive_ok := false
 	for age in range(1, 40):
 		v.tick()
-		if not pe.of_handle(BOOM_ACT2).is_empty():
+		var booms := pe.of_handle(BOOM_ACT2)
+		if not booms.is_empty():
 			last = age
+			if age == 1:
+				var mat := booms[0].sprite.material as CanvasItemMaterial
+				additive_ok = mat != null and mat.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
 	var left := pe.count()
 	v.free()
 	sc.free()
-	if last != 30 or left != 0:
-		return "acto 2 boom last=%d (30), left=%d" % [last, left]
+	if last != 30 or left != 0 or not additive_ok:
+		return "acto 2 boom last=%d (30), left=%d, additive=%s" % [last, left, str(additive_ok)]
 	return true
+
+
+# 1e. #50 (F10 #52) y #51 (F10 #53): el boom se destruye al dejar la animación
+# 2/29 y copia el ángulo de dibujo de Sonic en pendientes.
+func test_boom_corte_y_angulo() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var pe: PlayerEffects = v.player_effects
+	var bad: Array = []
+
+	# En una rampa de 45° corriendo (anim 2): el boom gira con Sonic.
+	p.gsp = 0x600
+	p.grounded = true
+	p.ground_angle = 0x20
+	var animator := p.get_node_or_null("Animator") as PlayerAnimator
+	if animator == null:
+		v.free()
+		sc.free()
+		return "falta el Animator del jugador"
+	animator.tick()
+	p.effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
+	v.tick()
+	var booms := pe.of_handle(BOOM_ACT1)
+	if booms.size() != 1:
+		bad.append("boom en rampa: %d" % booms.size())
+	else:
+		var rot: float = booms[0].sprite.rotation
+		if not is_equal_approx(rot, animator.sprite.rotation) or not is_equal_approx(rot, PI / 4.0):
+			bad.append("giro del boom %.4f, Sonic %.4f (esperado %.4f)" % [
+				rot, animator.sprite.rotation, PI / 4.0])
+
+	# Al perder la animación 2/29 (parado, anim 0) el boom desaparece.
+	p.gsp = 0
+	p.ground_angle = 0
+	v.tick()
+	if not pe.of_handle(BOOM_ACT1).is_empty():
+		bad.append("el boom siguió vivo fuera de anim 2/29")
+
+	# La misma secuencia sin rampa (giro 0) y con corte inmediato.
+	p.gsp = 0x600
+	p.effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
+	v.tick()
+	p.gsp = 0
+	v.tick()
+	if not pe.of_handle(BOOM_ACT1).is_empty():
+		bad.append("el boom no se destruyó al dejar de correr")
+	if pe.get_child_count() != 0:
+		bad.append("quedan %d nodos" % pe.get_child_count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
 
 
 # 1d. Varios jugadores y culling: cada jugador tiene sus efectos y los de fuera
@@ -287,6 +374,44 @@ func test_polvo_frenado() -> Variant:
 		v.tick()
 	if pe.of_handle(DUST).size() != 0 or pe.get_child_count() != 0:
 		bad.append("quedan %d polvos y %d nodos" % [pe.of_handle(DUST).size(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 2a2. Frenado mirando a la izquierda (#1776): polvo con dir 8.
+func test_polvo_frenado_izquierda() -> Variant:
+	var inp := HoldInput.new()
+	var sc := _scene(inp)
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+
+	p.gsp = -0x600
+	p.facing_left = true
+	inp.right = true
+	var dust: PlayerEffects.Fx = null
+	for _i in 6:
+		level.tick()
+		v.tick()
+		var dusts := pe.of_handle(DUST)
+		if not dusts.is_empty():
+			dust = dusts[0]
+			break
+	var bad: Array = []
+	if dust == null:
+		bad.append("no salió polvo frenando a la izquierda")
+	elif dust.direction != 8 or dust.sprite.texture != _texture(DUST, 4, 0, 8):
+		bad.append("polvo izquierda dir=%d (esperado 8)" % dust.direction)
+	inp.right = false
+	p.gsp = 0
+	for _i in 60:
+		level.tick()
+		v.tick()
+	if pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
 	v.free()
 	sc.free()
 	return true if bad.is_empty() else str(bad)
@@ -381,7 +506,8 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 	var pe: PlayerEffects = v.player_effects
 	var bad: Array = []
 
-	# Normal (#993): handle 242, (X+2, Y-4), z 0 (delante).
+	# Normal (#993): handle 242, (X+2, Y-4), z 0 (delante) y alfa semitransparente
+	# de #2302: (128 - 75) / 128.
 	p.shield = PlayerHealth.SHIELD_NORMAL
 	v.tick()
 	var sh := pe.of_handle(242)
@@ -393,6 +519,9 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 				or fx.sprite.z_index != PlayerEffects.Z_FRONT \
 				or fx.sprite.texture != _texture(242, 0, 0, 0):
 			bad.append("normal pos/z/tex mal: %s z=%d" % [str(fx.sprite.position), fx.sprite.z_index])
+		if not is_equal_approx(fx.sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA):
+			bad.append("alfa del escudo normal %.4f (esperado %.4f)" % [
+				fx.sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA])
 
 	# Fuego (#997/#998): Back (471) en Z_BACK (-1) y Front (1003) en Z_FRONT (0),
 	# (0, -4) de pie y (0, -1) en bola (anim 7).
@@ -410,8 +539,10 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 			bad.append("fuego de pie en %s" % str(ff[0].sprite.position))
 		p.rolling = true
 		v.tick()
-		if ff[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 1):
-			bad.append("fuego en bola en %s (esperado y-1)" % str(ff[0].sprite.position))
+		if ff[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 1) \
+				or fb[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() - 1):
+			bad.append("fuego en bola en front=%s back=%s (esperado y-1)" % [
+				str(ff[0].sprite.position), str(fb[0].sprite.position)])
 		p.rolling = false
 
 	# Eléctrico (#1014/#1015): handle 311, (0, -2) de pie, (0, 0) en bola.
@@ -440,12 +571,22 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 		bad.append("agua en bola en %s" % str(sa[0].sprite.position))
 	p.rolling = false
 
-	# Con invencibilidad los escudos elementales se ocultan (#1003/#1016/#1033).
-	p.invincible = true
-	v.tick()
-	if pe.of_handle(1012).size() != 0:
-		bad.append("escudo agua visible con invencibilidad")
-	p.invincible = false
+	# Con invencibilidad (#2299, F10 #2236) no se dibuja ninguno de los cuatro.
+	var shields_by_handles := {
+		PlayerHealth.SHIELD_NORMAL: [242],
+		PlayerHealth.SHIELD_FIRE: [471, 1003],
+		PlayerHealth.SHIELD_LIGHTNING: [311],
+		PlayerHealth.SHIELD_AQUA: [1012],
+	}
+	for shield: int in shields_by_handles:
+		p.shield = shield
+		p.invincible = true
+		v.tick()
+		for handle: int in shields_by_handles[shield]:
+			if not pe.of_handle(handle).is_empty():
+				bad.append("escudo %d (handle %d) visible con invencibilidad" % [shield, handle])
+		p.invincible = false
+	p.shield = PlayerHealth.SHIELD_AQUA
 
 	# Al perder el escudo desaparecen sus nodos en el acto (y las estrellas de
 	# invencibilidad que hayan nacido acaban tras 12 ticks).
@@ -510,6 +651,153 @@ func test_invencibilidad_estrellas() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 3b. level.remove_player(p): en el tick siguiente se poda el estado por jugador,
+# se desconecta effect_requested y sus emisiones ya no crean efectos.
+func test_remove_player_poda_y_desconecta() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p1: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+	var p2 := level.add_player(ReplayInput.new(), p1.pixel_x() + 200, p1.pixel_y())
+	v.tick()
+	var pid := p2.get_instance_id()
+	p2.effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, false)
+	v.tick()
+
+	var bad: Array = []
+	if pe.of_player(p2).size() != 1:
+		bad.append("antes de quitar: %d efectos de p2" % pe.of_player(p2).size())
+	level.remove_player(p2)
+	v.tick()
+	if pe._prev_anim.has(pid) or pe._skid_pulse.has(pid) or pe._invincible_ticks.has(pid):
+		bad.append("quedó estado por jugador de p2")
+	if p2.effect_requested.get_connections().size() != 0:
+		bad.append("effect_requested de p2 sigue conectada (%d)" % p2.effect_requested.get_connections().size())
+	p2.effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
+	v.tick()
+	if not pe.of_handle(BOOM_ACT1).is_empty():
+		bad.append("un p2 quitado siguió creando booms")
+	for _i in 30:
+		v.tick()
+	if pe.get_child_count() != 0:
+		bad.append("quedan %d nodos" % pe.get_child_count())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 3c. Jugador capturado por el Anillo Gigante (p.visible == false): sin escudos
+# ni estrellas nuevas (#1937/#1938).
+func test_capturado_sin_escudos_ni_estrellas() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+	var bad: Array = []
+	p.shield = PlayerHealth.SHIELD_FIRE
+	v.tick()
+	if pe.of_handle(471).is_empty() or pe.of_handle(1003).is_empty():
+		bad.append("el escudo de fuego no se dibujó antes de capturar")
+	level.capture_for_special_stage(p, 1, -1)
+	if p.visible:
+		bad.append("el jugador capturado sigue visible")
+	v.tick()
+	if not pe.of_handle(471).is_empty() or not pe.of_handle(1003).is_empty():
+		bad.append("escudos flotando sobre el jugador capturado")
+	p.invincible = true
+	p.invincibility_time = 50
+	for _i in 10:
+		v.tick()
+	if not pe.of_handle(1068).is_empty():
+		bad.append("estrellas de invencibilidad sobre el jugador capturado")
+	level.release_captured_player(p)
+	p.invincible = false
+	p.invincibility_time = 0
+	v.tick()
+	if not p.visible:
+		bad.append("el jugador no volvió a ser visible al liberarlo")
+	if pe.of_handle(471).is_empty() or pe.of_handle(1003).is_empty():
+		bad.append("el escudo no volvió tras liberar al jugador")
+	p.shield = PlayerHealth.SHIELD_NONE
+	for _i in 60:
+		v.tick()
+	if pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 3d. Muerte y reaparición en el Lamp Post: los efectos del jugador se liberan
+# durante la muerte y vuelven a dibujarse tras reaparecer en el checkpoint.
+func test_muerte_y_reaparicion_en_lamp_post() -> Variant:
+	var made := _lamp_level()
+	var lv: Level = made[0]
+	var p: Player = made[1]
+	var pe := PlayerEffects.new()
+	pe.setup(lv)
+	var bad: Array = []
+
+	p.rings = 10
+	lv.tick()
+	pe.tick(Rect2i(), false)
+	p.shield = PlayerHealth.SHIELD_FIRE
+	lv.tick()
+	pe.tick(Rect2i(), false)
+	if pe.of_handle(471).is_empty() or pe.of_handle(1003).is_empty():
+		bad.append("el escudo de fuego no se dibujó antes de morir")
+	p.invincible = true
+	p.invincibility_time = 60
+	lv.tick()
+	pe.tick(Rect2i(), false)
+	if pe.of_handle(1068).is_empty():
+		bad.append("no salieron estrellas de invencibilidad antes de morir")
+
+	PlayerHealth.kill(p)
+	var cleared_while_dead := false
+	var respawned := false
+	for i in 220:
+		lv.tick()
+		pe.tick(Rect2i(), false)
+		if p.dead and i >= 30 and pe.count() == 0:
+			cleared_while_dead = true
+		if not p.dead and not p.gone and p.pixel_x() == 400 and i >= 150:
+			respawned = true
+			break
+	if not cleared_while_dead:
+		bad.append("quedaron efectos durante la muerte")
+	if not respawned:
+		bad.append("no reapareció en el Lamp Post (dead=%s, gone=%s, x=%d)" % [
+			str(p.dead), str(p.gone), p.pixel_x()])
+	if pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("al reaparecer quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
+
+	# Tras reaparecer, los efectos vuelven con el nuevo estado del jugador.
+	p.invincible = false
+	p.invincibility_time = 0
+	p.shield = PlayerHealth.SHIELD_NORMAL
+	lv.tick()
+	pe.tick(Rect2i(), false)
+	var sh := pe.of_handle(242)
+	if sh.size() != 1:
+		bad.append("tras reaparecer no se dibujó el escudo normal (%d)" % sh.size())
+	elif not is_equal_approx(sh[0].sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA):
+		bad.append("alfa del escudo tras reaparecer %.4f" % sh[0].sprite.modulate.a)
+	p.shield = PlayerHealth.SHIELD_NONE
+	for _i in 60:
+		lv.tick()
+		pe.tick(Rect2i(), false)
+	if pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("al final quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
+	pe.free()
+	lv.free()
+	return true if bad.is_empty() else str(bad)
+
+
 func _run_example_replay(with_effects: bool) -> Array:
 	var rf := ReplayFile.new()
 	var path := ProjectSettings.globalize_path("res://").path_join("../tests/replays/ff1-ejemplo.sxr").simplify_path()
@@ -544,99 +832,202 @@ func test_replay_ejemplo_hash_igual_con_y_sin_efectos() -> Variant:
 	return true
 
 
-func _run_forced_player_effects(with_effects: bool) -> Array:
-	var inp := HoldInput.new()
-	var sc := _scene(inp)
-	var level: Level = sc.level
-	var p: Player = sc.player
+## Corrida por fases con un solo jugador: guarda hash, máximo de efectos y qué
+## handles aparecieron en cada fase.
+class PhaseRunner:
+	extends RefCounted
+	var level: Level
+	var view: LevelObjectsView
+	var player: Player
+	var input: HoldInput
+	var scene: Node2D
+	var fx: PlayerEffects = null
+	var hash := 0
+	var most := 0
+	var phase := ""
+	var seen_by_phase := {}
+
+	func start_phase(name: String) -> void:
+		phase = name
+		if not seen_by_phase.has(name):
+			seen_by_phase[name] = {}
+
+	func tick(n: int) -> void:
+		for _i in n:
+			level.tick()
+			view.tick()
+			hash = ReplayFile.hash_step(hash, player)
+			if fx != null:
+				most = maxi(most, fx.count())
+				var seen: Dictionary = seen_by_phase.get(phase, {})
+				for f: PlayerEffects.Fx in fx.get_alive():
+					seen[f.handle] = true
+				seen_by_phase[phase] = seen
+
+	func seen(name: String) -> Dictionary:
+		return seen_by_phase.get(name, {})
+
+	func free_all() -> void:
+		view.free()
+		scene.free()
+
+
+## Provoca cada estado por separado (escudo, boost, frenado, spindash, peel-out
+## real por level.tick() e invencibilidad) para que ninguno enmascare a otro.
+func _run_phases(with_effects: bool, drain := 80) -> PhaseRunner:
+	var r := PhaseRunner.new()
+	r.input = HoldInput.new()
+	r.scene = _scene(r.input)
+	r.level = r.scene.level
+	r.player = r.scene.player
 	var v: LevelObjectsView = VIEW.new()
 	v.effects_enabled = with_effects
-	v.setup(level)
-	for _i in 240:
-		level.tick()
-		v.tick()
-	# Boost + escudo + invencibilidad + spindash en una misma corrida.
+	v.setup(r.level)
+	r.view = v
+	r.fx = v.player_effects
+	var p := r.player
+	var inp := r.input
+
+	r.start_phase("entrada")
+	r.tick(240)
+
+	# 1. Escudo de fuego visible sin invencibilidad.
+	r.start_phase("escudo")
+	p.shield = PlayerHealth.SHIELD_FIRE
+	r.tick(4)
+
+	# 2. Boost (boom + estela).
+	r.start_phase("boost")
+	p.shield = PlayerHealth.SHIELD_NONE
 	p.gsp = C.CHAOS_DASH_SPEED
 	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
 	p.chaos_dash_fired = false
-	p.shield = PlayerHealth.SHIELD_FIRE
-	p.invincible = true
-	p.invincibility_time = 60
 	inp.right = true
-	var h := 0
-	var most := 0
-	for i in 120:
-		if i == 20:
-			inp.right = false
-			inp.left = true
-		elif i == 35:
-			inp.left = false
-			p.gsp = 0
-			p.shield = PlayerHealth.SHIELD_NONE
-		level.tick()
-		v.tick()
-		h = ReplayFile.hash_step(h, p)
-		if v.player_effects != null:
-			most = maxi(most, v.player_effects.count())
-	var out := [h, p.rings, p.score, p.x_sub, p.y_sub, level.next_random(1000000), most]
-	v.free()
-	sc.free()
-	return out
-
-
-# Final a2): con todos los efectos del jugador provocados, física y RNG del
-# nivel no cambian ni un bit.
-func test_estado_igual_con_efectos_del_jugador_provocados() -> Variant:
-	var with_fx := _run_forced_player_effects(true)
-	var without_fx := _run_forced_player_effects(false)
-	if with_fx.slice(0, 6) != without_fx.slice(0, 6) or with_fx[6] < 5 or without_fx[6] != 0:
-		return "con=%s, sin=%s" % [str(with_fx), str(without_fx)]
-	return true
-
-
-# Final b): tras 600 ticks después de provocar boost, polvo, escudos e
-# invencibilidad (con culling), no queda ningún nodo vivo en PlayerEffects.
-func test_sin_fugas_600_ticks() -> Variant:
-	var inp := HoldInput.new()
-	var sc := _scene(inp)
-	var level: Level = sc.level
-	var p: Player = sc.player
-	var v := _view(level, true)
-	_land(level, v)
-	var pe: PlayerEffects = v.player_effects
-
-	# Disparamos todos los efectos: boost (boom + starl 4), polvo, escudo fuego
-	# e invencibilidad.
-	p.gsp = C.CHAOS_DASH_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
-	p.chaos_dash_fired = false
-	p.shield = PlayerHealth.SHIELD_FIRE
-	p.invincible = true
-	p.invincibility_time = 20
-	inp.right = true
-	var most := 0
-	for _i in 10:
-		p.gsp = C.CHAOS_DASH_SPEED
-		level.tick()
-		v.tick()
-		most = maxi(most, pe.count())
-
-	# Cortamos todos los estados activos y corremos 600 ticks.
+	r.tick(6)
 	inp.right = false
 	p.gsp = 0
 	p.xsp = 0
-	p.shield = PlayerHealth.SHIELD_NONE
+	r.start_phase("boost_espera")
+	r.tick(40)
+
+	# 3. Frenado (polvo) hacia la derecha.
+	r.start_phase("frenado")
+	p.gsp = 0x600
+	p.facing_left = false
+	inp.left = true
+	r.tick(6)
+	inp.left = false
+	p.gsp = 0
+	p.xsp = 0
+	r.start_phase("frenado_espera")
+	r.tick(60)
+
+	# 4. Spindash (polvo mientras dura).
+	r.start_phase("spindash")
+	p.spindash = false
+	p.gsp = 0
+	p.xsp = 0
+	p.grounded = true
+	inp.down = true
+	r.tick(1)
+	inp.jump = true
+	r.tick(1)
+	inp.jump = false
+	r.tick(6)
+	inp.down = false
+	r.tick(2)
+
+	# 5. Peel-out real: arriba + salto, 90 ticks de carga (boom al pasar de 80 y
+	# polvo desde el tick 41), y salida.
+	r.start_phase("peelout")
+	p.spindash = false
+	p.gsp = 0
+	p.xsp = 0
+	p.move_lock = 0
+	p.rolling = false
+	p.ducking = false
+	p.grounded = true
+	p.ground_angle = 0
+	inp.down = false
+	inp.left = false
+	inp.right = false
+	inp.jump = false
+	r.tick(2)
+	inp.up = true
+	inp.jump = true
+	r.tick(1)
+	inp.jump = false
+	r.tick(90)
+	inp.up = false
+	r.start_phase("peelout_salida")
+	r.tick(20)
+	p.gsp = 0
+	p.xsp = 0
+
+	# 6. Invencibilidad (estrellas; el escudo de fuego queda oculto).
+	r.start_phase("invencibilidad")
+	p.shield = PlayerHealth.SHIELD_FIRE
+	p.invincible = true
+	p.invincibility_time = 50
+	r.tick(10)
 	p.invincible = false
 	p.invincibility_time = 0
-	p.spindash = false
-	for _i in 600:
-		level.tick()
-		v.tick()
-		most = maxi(most, pe.count())
-	var left := pe.count()
-	var nodes := pe.get_child_count()
-	v.free()
-	sc.free()
-	if most < 5 or left != 0 or nodes != 0:
-		return "máximo %d, quedan %d efectos y %d nodos" % [most, left, nodes]
+	p.shield = PlayerHealth.SHIELD_NONE
+	r.start_phase("drenaje")
+	r.tick(drain)
+	return r
+
+
+# Final a2): con todos los efectos del jugador provocados por fases, física y
+# RNG del nivel no cambian ni un bit.
+func test_estado_igual_con_efectos_del_jugador_provocados() -> Variant:
+	var with_fx := _run_phases(true, 80)
+	var out_with := [with_fx.hash, with_fx.player.rings, with_fx.player.score,
+		with_fx.player.x_sub, with_fx.player.y_sub,
+		with_fx.level.next_random(1000000), with_fx.most]
+	with_fx.free_all()
+	var without_fx := _run_phases(false, 80)
+	var out_without := [without_fx.hash, without_fx.player.rings, without_fx.player.score,
+		without_fx.player.x_sub, without_fx.player.y_sub,
+		without_fx.level.next_random(1000000), without_fx.most]
+	var had_fx: bool = without_fx.fx != null
+	without_fx.free_all()
+	if out_with.slice(0, 6) != out_without.slice(0, 6) or out_with[6] < 5 \
+			or out_without[6] != 0 or had_fx:
+		return "con=%s, sin=%s" % [str(out_with), str(out_without)]
+	return true
+
+
+# Final b): cada fase comprueba sus handles (546, 903, 462, 344, 471, 1003,
+# 1068) y, tras 600 ticks, no queda ningún nodo vivo en PlayerEffects.
+func test_fases_handles_y_sin_fugas_600_ticks() -> Variant:
+	var r := _run_phases(true, 600)
+	var want := {
+		"escudo": [471, 1003],
+		"boost": [546, 903],
+		"frenado": [462],
+		"spindash": [344],
+		"peelout": [546, 462],
+		"invencibilidad": [1068],
+	}
+	var bad: Array = []
+	for name: String in want:
+		var seen := r.seen(name)
+		for handle: int in want[name]:
+			if not seen.has(handle):
+				bad.append("fase %s sin handle %d" % [name, handle])
+	var all := {}
+	for name: String in r.seen_by_phase:
+		for handle: int in r.seen_by_phase[name]:
+			all[handle] = true
+	for handle: int in [546, 903, 462, 344, 471, 1003, 1068]:
+		if not all.has(handle):
+			bad.append("no apareció el handle %d en ninguna fase" % handle)
+	var left := r.fx.count()
+	var nodes := r.fx.get_child_count()
+	r.free_all()
+	if not bad.is_empty():
+		return str(bad)
+	if left != 0 or nodes != 0:
+		return "quedan %d efectos y %d nodos" % [left, nodes]
 	return true
