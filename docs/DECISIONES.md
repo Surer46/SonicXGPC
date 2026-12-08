@@ -1092,3 +1092,62 @@ Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-0
 Salto pegado a un desnivel (Zuy, 2026-12-08). Diagnóstico de Sonnet: no era la geometría de los sensores. `_jump` saltaba bien, pero en el tick siguiente `_try_wall_stick` (salto de pared de A17, entonces con `jump_held`) pegaba a Sonic a la pared y aterrizaba sin subir. Revisión general: 337 posiciones de pie junto a una pared no subían con sitio encima (dos actos, capas A y B).
 
 Decisión del orquestador: A32 (pegarse a la pared pide una pulsación nueva, `jump_pressed`) ya lo corrige: con A32 las 6 pruebas de `test_a33_salto_pegado.gd` pasan sin el cambio de `player.gd` que propuso A33 (`takeoff_wall_left/right`). Ese cambio se descarta (guardado en `.scratch/a33_sin_commit.patch` de `physics`) y se conservan las pruebas como regresión. Pendiente sin cambiar: a 3 px de la pared, con salto y dirección, Sonic puede agarrarse a media subida si vuelve a pulsar (comportamiento del salto de pared).
+
+## A35
+
+Sacacorchos y rampas a cuadros de Final Fall (2026-12-08). Eventos: grupo 218 del frame 9 (`F9`) y grupo 214 del frame 10 (`F10`).
+
+### Objetos
+
+Son máscaras de píxeles invisibles, sólidas (qualifier 14) solo con el flag 0 apagado (`tools/fusion/final_fall_collision_objects.json`). El dibujo a cuadros es decorado aparte (`Active 53` y otras piezas). Rectángulos en píxeles del nivel:
+
+| Acto | id | Objeto | behavior | x | y | Superficie | Encadena con |
+|---|---|---|---|---|---|---|---|
+| 1 | 170 | `Active 54` | `corkscrew_collision` | 5840..6242 | 1397..1497 | de arriba (montículo sobre un foso) | terreno |
+| 1 | 211 | `Active 23` | `speed_ramp` | 2806..2913 | 1862..2172 | cara izquierda, de abajo arriba | sale al aire |
+| 2 | 102 | `Active 54` | `corkscrew_collision` | 2425..2827 | 646..746 | de arriba (sobre un foso) | terreno |
+| 2 | 319 | `Active 54` | `corkscrew_collision` | 3507..3909 | 1527..1627 | de arriba (sobre un foso) | terreno |
+| 2 | 359 | `Active 23` | `speed_ramp` | 5025..5132 | 2064..2374 | cara izquierda | sale al aire |
+| 2 | 205 | `Active 23` | `speed_ramp` | 10016..10123 | 1199..1509 | cara izquierda | `Active 14` |
+| 2 | 164 | `Active 14` | `speed_ramp_long` | 10070..10999 | 1053..1265 | de arriba (domo) | `Active 71` |
+| 2 | 207 | `Active 71` | `speed_ramp_mirror` | 10946..11053 | 1213..1523 | cara derecha, de arriba abajo | terreno |
+
+### Eventos y valores
+
+| Regla | Evento (F9 / F10) | Valor en el port |
+|---|---|---|
+| `Active 54` apagado en el aire | #2120 / #2038 (`L == 0`: flag 0 encendido, `N = 0`) | solo con el jugador apoyado |
+| `Active 54` apagado si va lento | #2121 / #2039 (`Int(B) < 4`, con signo) | `gsp >= 4 px/tick`; hacia la izquierda nunca |
+| `Active 54` encendido | #2119, #2122 / #2037, #2040 | las mismas dos condiciones |
+| `N = 1` sobre `Active 54` | #2124 / #2047, #2048; #2125 / #2049 | «en sacacorchos» |
+| Animación con `N == 1` | #864 / #790 | **animación 7** (bola), sin `a=40`: las imágenes no dependen de la posición |
+| Ataque con `N == 1` | #864 (`Player_MovementValues Z = 1`) | **no portado** (ver pendientes) |
+| `Active 23`/`71` apagado | #2126 / #2050 (`ángulo < 45` y en el aire) | no se entra desde el aire ni desde suelo plano |
+| `Active 23`/`71` encendido | #2127 / #2051 (apoyado y `ángulo >= 45`) | se entra apoyado en una pared (ángulo MD a 45° o más) |
+| Sobre `Active 23`, Sonic rueda | #2123 / #2041 (`M = 6`) | empieza a rodar al entrar |
+| `Active 14` apagado | #2052, #2053 / frame 10 (`L == 0` o `Int(B) < 9`) | `gsp >= 9 px/tick`, solo hacia la derecha |
+| Sin salto sobre `23`, `71`, `14` | G71 #510, G77 #565 (F10) | el salto se ignora |
+| Saltar sobre `Active 54` | sin evento que lo impida; en el aire #2120 apaga la máscara | salta y no puede volver a caer en ella |
+
+Animaciones 18 y 31 de `PlayerSkin_Sonic`: **ningún evento las usa** (`docs/INVENTARIO.md`; el `animation(31)` de F9 #912/#914 es de Knuckles). El encargo las citaba; se sigue el evento (#864: animación 7).
+
+### Cómo se porta
+
+El original resuelve las máscaras con sus sensores. El port convierte cada máscara en una trayectoria (la fila o columna exterior de la imagen) y Sonic la recorre por longitud de arco, con la misma física de pendiente y de rodar que en el terreno. `ESTIMADO`:
+
+- Modelo de trayectoria: las máscaras no son sólidas por los demás lados (no se choca contra ellas desde fuera).
+- Ángulo de cada punto: tangente entre los puntos a 8 px por cada lado.
+- Tolerancia de entrada: 16 px entre los pies y la superficie. Unión entre piezas encadenadas: 16 px.
+- Rango de ángulo para entrar en `23`/`71`: del `Fusion >= 45°` del evento se toma solo la pared que continúa la rampa (45° a 135° sobre la horizontal).
+- Soltarse por ir lento de `23`, `71` y `14`: `Sonic_SlopeRepel` de Sonic 2 (`|gsp| < $280` fuera del cuadrante de suelo).
+- Histéresis del flag de `23`/`71` (queda encendido mientras no esté en el aire con ángulo < 45): no se porta; la condición se comprueba al entrar.
+
+### Pendientes para Zuy
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| El sacacorchos (`Active 54`) solo funciona hacia la derecha (`Int(B) < 4` con signo): hacia la izquierda Sonic cae al foso. ¿Se mantiene? | Como el original. | - [ ] Zuy |
+| Zuy describe una «animación de aspecto 3D». El evento pone la 7; las 18 y 31 tienen poses de giro horizontal que el original no usa. ¿Se cambia a una de ellas? | Animación 7. | - [ ] Zuy |
+| Sobre `Active 54` el original marca a Sonic como atacante (`Z = 1`). No se porta: exige tocar badniks y monitores, fuera del bloque, y no hay ninguno sobre los sacacorchos. | Sin ataque. | - [ ] Orquestador |
+
+Defecto del original (regla 11b): #2125 no limpia `N` si la máscara se apaga por ir lento (exige el flag apagado). En el port, salir de la trayectoria termina la animación. Además `EvenMoreValues N` se comparte con el ahogo (#1812).
