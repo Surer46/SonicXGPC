@@ -105,6 +105,9 @@ class Result:
 	var fang: FangBoss = null
 	## A19b: anillos gigantes (GiantRing), ordenados por id.
 	var giant_rings: Array = []
+	## A35: sacacorchos y rampas (CorkscrewRamp), ya encadenados. Sus objetos
+	## quedan además en inert (sin sprite propio).
+	var ramps: Array = []
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -237,6 +240,19 @@ static func load_layout(layout_path: String) -> Result:
 				int(gimg["width"]), int(gimg["height"]))
 			res.giant_rings.append(GiantRing.create(id, oname, x, y, GiantRing.ring_id_for(x, ring_markers), grect))
 			continue
+		# A35: la máscara del objeto es la trayectoria de la rampa.
+		if kind == "platform" and str(params.get("behavior", "")) in C.RAMP_BEHAVIORS:
+			var rkey := str(int(e.get("image", -1)))
+			if not images.has(rkey):
+				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, rkey, id, mpath])
+			var rimg: Dictionary = images[rkey]
+			var mask := _load_mask(mpath.get_base_dir() + "/%s.png" % rkey)
+			if mask == null:
+				return _fail(empty, "%s: no cargó la máscara %s del objeto %d" % [layout_path, rkey, id])
+			var ramp := CorkscrewRamp.create(id, oname, str(params["behavior"]), mask,
+				Vector2i(x - int(rimg["hotspot"][0]), y - int(rimg["hotspot"][1])))
+			if ramp != null:
+				res.ramps.append(ramp)
 		var instance_it := kind == "ring" or kind == "layer_switcher"
 		if kind == "spikes":
 			instance_it = Spikes.supports(str(params.get("direction", "")))
@@ -304,6 +320,7 @@ static func load_layout(layout_path: String) -> Result:
 				var to: int = -1 if params["to_layer"] == null else int(params["to_layer"])
 				var r := Rect2i(x - hx, y - hy, int(params["width"]), int(params["height"]))
 				res.switchers.append(LayerSwitcher.create(id, oname, r, to))
+	CorkscrewRamp.link(res.ramps)
 	res.ok = true
 	return res
 
@@ -339,6 +356,19 @@ static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int
 		"crumbling_block":
 			return CrumblingBlock.create(id, oname, cx, cy)
 	return null
+
+
+## Imagen de un objeto (para su máscara). null si no carga.
+static func _load_mask(path: String) -> Image:
+	if not ResourceLoader.exists(path):
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		return null
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image
 
 
 static func _read_json(path: String) -> Variant:

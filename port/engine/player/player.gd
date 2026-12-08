@@ -213,6 +213,14 @@ var chaos_dash_fired := false
 ## mueve RotateWheel; aquí no corre la física de movimiento.
 var hang_wheel: RotateWheel = null
 var hang_arm := -1
+## En un sacacorchos o rampa (A35): la pieza y la distancia recorrida sobre ella
+## en subpíxeles. null = no. Mientras, la superficie sale de la rampa y no del
+## mapa (_ramp_step).
+var ramp: CorkscrewRamp = null
+var ramp_pos := 0
+## Consulta de entrada a una rampa: Callable(Player) -> [rampa, distancia] o [].
+## La pone el Level. Sin función no hay rampas.
+var ramp_query := Callable()
 
 var width_radius := C.SONIC_WIDTH_RADIUS
 var height_radius := C.SONIC_HEIGHT_RADIUS
@@ -266,6 +274,7 @@ func _physics_process(_delta: float) -> void:
 func set_pixel_position(px: int, py: int) -> void:
 	x_sub = px << C.SUBPIXEL_SHIFT
 	y_sub = py << C.SUBPIXEL_SHIFT
+	ramp = null
 	reset_pos_record()
 	_sync_node_position()
 
@@ -313,6 +322,9 @@ func step() -> void:
 	# #806: el daño suelta de la barra sin cambiar la velocidad.
 	if hang_wheel != null and (dead or hurt or drowning):
 		release_hang()
+	# Daño, un resorte o un objeto sacan de la rampa.
+	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
+		ramp = null
 	if dead or hurt:
 		balance = 0
 		spring_launched = false
@@ -331,6 +343,8 @@ func step() -> void:
 	elif not drowning:
 		if not grounded:
 			_air_step(input)
+		elif ramp != null:
+			_ramp_step(input)
 		elif rolling:
 			_roll_step(input)
 		else:
@@ -476,6 +490,8 @@ func _ground_step(input: InputState) -> void:
 	_level_bound()
 	x_sub += xsp
 	y_sub += ysp
+	if _try_ramp():
+		return
 	_angle_pos()
 	_slope_repel()
 
@@ -491,8 +507,112 @@ func _roll_step(input: InputState) -> void:
 	_level_bound()
 	x_sub += xsp
 	y_sub += ysp
+	if _try_ramp():
+		return
 	_angle_pos()
 	_slope_repel()
+
+
+# --- Sacacorchos y rampas (A35; F9 G218, F10 G214) ----------------------------
+
+## Tras moverse en el suelo y antes de AnglePos: si el jugador entra en una
+## rampa, ella pone la posición en lugar del mapa.
+func _try_ramp() -> bool:
+	if not ramp_query.is_valid() or on_object:
+		return false
+	var entry: Array = ramp_query.call(self)
+	if entry.is_empty():
+		return false
+	ramp = entry[0]
+	ramp_pos = entry[1]
+	pushing = false
+	if ramp.forces_roll() and not rolling:
+		_start_rolling()
+	_ramp_place()
+	_slope_repel()
+	if not grounded:
+		ramp = null
+	return true
+
+
+## Un tick sobre una rampa: la física de pendiente de correr o de rodar, sin
+## sensores del mapa, y el avance por la trayectoria.
+func _ramp_step(input: InputState) -> void:
+	if input.jump_pressed and ramp.allows_jump() and _jump():
+		ramp = null
+		return
+	if rolling:
+		_roll_repel()
+		_roll_input_friction(input)
+		_roll_stop_if_still()
+		_reset_scr_part2()
+	else:
+		_slope_resist()
+		if move_lock == 0:
+			if input.left:
+				_move_left()
+			if input.right:
+				_move_right()
+		if not input.left and not input.right:
+			_friction()
+		_reset_scr()
+		_roll(input)
+	# Flag 0 encendido: la máscara deja de ser sólida y Sonic cae.
+	if not ramp.accepts(gsp):
+		_traction()
+		_ramp_leave(false)
+		x_sub += xsp
+		y_sub += ysp
+		return
+	ramp_pos += gsp
+	if ramp_pos > ramp.length():
+		if ramp.next != null and ramp.next.accepts(gsp):
+			ramp_pos -= ramp.length()
+			ramp = ramp.next
+		else:
+			_ramp_exit(ramp.length(), ramp_pos - ramp.length(), ramp.end_is_ground())
+			return
+	elif ramp_pos < 0:
+		if ramp.prev != null and ramp.prev.accepts(gsp):
+			ramp = ramp.prev
+			ramp_pos += ramp.length()
+		else:
+			_ramp_exit(0, ramp_pos, ramp.start_is_ground())
+			return
+	_ramp_place()
+	_level_bound()
+	_slope_repel()
+	if not grounded:
+		ramp = null
+
+
+## Coloca al jugador sobre la rampa en ramp_pos: la superficie más radio + 1 px
+## sobre la normal, con su ángulo y las velocidades de Obj01_Traction.
+func _ramp_place() -> void:
+	var s := clampi(ramp_pos, 0, ramp.length())
+	var point := ramp.surface_at(s)
+	ground_angle = ramp.angle_at(s)
+	var radius := height_radius + 1
+	x_sub = point.x + MdTrig.sin_md(ground_angle) * radius
+	y_sub = point.y - MdTrig.cos_md(ground_angle) * radius
+	_traction()
+
+
+## Pasa un extremo sin pieza que siga: queda en el extremo más lo que sobra
+## (over, con signo) sobre la tangente; apoyado en el terreno o en el aire.
+func _ramp_exit(at: int, over: int, to_ground: bool) -> void:
+	ramp_pos = at
+	_ramp_place()
+	x_sub += (over * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+	y_sub += (over * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+	_ramp_leave(to_ground)
+
+
+func _ramp_leave(to_ground: bool) -> void:
+	ramp = null
+	if not to_ground:
+		grounded = false
+		jumping = false
 
 
 ## Sonic_Move. Con move_lock no se lee izquierda/derecha ni se agacha, pero la
@@ -571,6 +691,16 @@ func _roll_repel() -> void:
 
 ## Sonic_RollSpeed + Sonic_SetRollSpeeds.
 func _roll_speed(input: InputState) -> void:
+	_roll_input_friction(input)
+	_roll_stop_if_still()
+	_reset_scr_part2()   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
+	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
+	_check_walls_on_ground()
+
+
+## Frenado con la dirección contraria y fricción de rodar.
+func _roll_input_friction(input: InputState) -> void:
 	if move_lock == 0:
 		if input.left:
 			_roll_left()
@@ -582,16 +712,15 @@ func _roll_speed(input: InputState) -> void:
 		gsp = maxi(gsp - rf, 0)
 	elif gsp < 0:
 		gsp = mini(gsp + rf, 0)
+
+
+func _roll_stop_if_still() -> void:
 	if gsp == 0:
 		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
 		rolling = false
 		width_radius = C.SONIC_WIDTH_RADIUS
 		height_radius = C.SONIC_HEIGHT_RADIUS
 		y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-	_reset_scr_part2()   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
-	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
-	_check_walls_on_ground()
 
 
 ## Sonic_RollLeft: rodando a la derecha, frena $20; si gsp < $20 (sub.w con
@@ -664,6 +793,8 @@ func reset_abilities() -> void:
 	wall_side = 0
 	chaos_dash_counter = 0
 	chaos_dash_fired = false
+	ramp = null
+	ramp_pos = 0
 
 
 ## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,

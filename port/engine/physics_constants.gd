@@ -1472,3 +1472,34 @@ const ROTATE_JUMP_YSP := -0x0600
 const ROTATE_JUMP_XSP := 0x0200
 ## #1398: Sample('25').
 const ROTATE_GRAB_SOUND := "25"
+
+# --- Sacacorchos (A35) -------------------------------------------------------------
+# Máscaras sólidas (qualifier 14) que F9 G218 / F10 G214 encienden y apagan.
+# Ver docs/DECISIONES.md, A35.
+## params.behavior del layout que es una rampa recorrible.
+const RAMP_BEHAVIORS := ["corkscrew_collision", "speed_ramp", "speed_ramp_long", "speed_ramp_mirror"]
+## F9 #2121 / F10 #2039: 'Active 54' apagado con Int(B) < 4 (con signo: hacia la
+## izquierda siempre). #2122 / #2040: encendido con Int(B) >= 4.
+const CORKSCREW_MIN_SPEED := 0x0400
+## F10 #2053 / #2054: 'Active 14' apagado con Int(B) < 9, encendido con >= 9.
+const RAMP_LONG_MIN_SPEED := 0x0900
+## F9 #2127 / F10 #2051: 'Active 23' y 'Active 71' encendidos con ángulo >= 45°.
+## ESTIMADO: solo la pared que la rampa continúa, de 45° a 135° sobre la
+## horizontal. Ángulos MD: pared derecha $C0 (23), pared izquierda $40 (71).
+const RAMP_RIGHT_WALL_ANGLE := 0xC0
+const RAMP_LEFT_WALL_ANGLE := 0x40
+const RAMP_WALL_ANGLE_SPREAD := 0x20
+## ESTIMADO: Fusion compara máscaras. Distancia máxima, en px, entre el centro
+## del jugador y donde lo pondría la superficie para entrar en una rampa.
+const RAMP_ENTRY_TOLERANCE := 16
+## ESTIMADO: distancia máxima, en px, entre el final de una pieza y el principio
+## de la siguiente para encadenarlas (en el layout quedan a 1 o 2 px).
+const RAMP_LINK_TOLERANCE := 16
+## ESTIMADO: el ángulo de cada punto sale de los puntos a esta distancia (en
+## puntos, uno por columna o fila) por cada lado.
+const RAMP_TANGENT_WINDOW := 8
+## Columnas de 'Active 14' (imagen 4434) que son superficie: de su vértice
+## izquierdo (8, 147), que toca el final de 'Active 23', a donde empieza
+## 'Active 71' (919, 160). Medido en la imagen.
+const RAMP_LONG_FIRST_COLUMN := 8
+const RAMP_LONG_LAST_COLUMN := 919

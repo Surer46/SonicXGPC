@@ -1150,4 +1150,21 @@ El original resuelve las máscaras con sus sensores. El port convierte cada más
 | Zuy describe una «animación de aspecto 3D». El evento pone la 7; las 18 y 31 tienen poses de giro horizontal que el original no usa. ¿Se cambia a una de ellas? | Animación 7. | - [ ] Zuy |
 | Sobre `Active 54` el original marca a Sonic como atacante (`Z = 1`). No se porta: exige tocar badniks y monitores, fuera del bloque, y no hay ninguno sobre los sacacorchos. | Sin ataque. | - [ ] Orquestador |
 
+### Medido en el port
+
+Velocidad sobre el suelo al llegar (px/tick), manteniendo la derecha:
+
+| Rampa | Resultado |
+|---|---|
+| `Active 54` (los tres) | desde 4 la recorren y salen apoyados; con 3 caen al foso. Con 4 a 6 salen a unos 7 a 7.5 |
+| `Active 23` (Acto 1, id 211) | desde 12 sale por arriba hacia la derecha con (4.7, -4.7); con menos puede soltarse en la curva y caer |
+| `23` → `14` → `71` (Acto 2) | la cadena completa pide 16 o más; con 14 o 15 se cae en mitad del domo |
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| La cadena larga pide 16 px/tick y el spindash da 12 como mucho. El original frena al rodar cuesta arriba menos de la mitad que Sonic 2 (`Player_ActionValuesA Q = 0.035` px/tick² contra 0.078). ¿Se deja así, se baja el mínimo de 9 o se da otro frenado en la rampa? | Física de Sonic 2 y mínimo del original. | - [ ] Zuy |
+| Acto 1: la entrada de Fang se dispara al cruzar la franja de `fangstart` (x ≈ 6046) a cualquier altura (decisión del 2026-12-06). El sacacorchos id 170 pasa por encima, unos 1000 px más arriba: si la pelea no se hizo, Sonic pierde el control en la cima, frena y cae al foso. Ya pasaba antes de A35 al andar por ahí. ¿Se limita la franja en altura? | Sin cambiar (`fang_boss.gd` fuera del bloque). | - [ ] Zuy |
+
+Contenido muerto del original (regla 11b): `Active 23` id 359 del Acto 2 (y 2064..2374) queda entero por debajo del mapa (alto 2000) y sin terreno que lleve a él. Se carga como las demás y no se puede alcanzar. - [x] Orquestador (propuesto).
+
 Defecto del original (regla 11b): #2125 no limpia `N` si la máscara se apaga por ir lento (exige el flag apagado). En el port, salir de la trayectoria termina la animación. Además `EvenMoreValues N` se comparte con el ahogo (#1812).

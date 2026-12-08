@@ -116,6 +116,9 @@ var platforms: Array = []
 ## Ruedas de Rotate Block (RotateWheel, A30), una por 'Rotate Hang Position'.
 ## El ancla sigue además en inert_objects, como en el layout.
 var wheels: Array = []
+## Sacacorchos y rampas (CorkscrewRamp, A35). Los objetos siguen además en
+## inert_objects, como en el layout.
+var ramps: Array = []
 ## Disparadores del layout (A16: LevelTriggers).
 var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
@@ -249,6 +252,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	release_captured_players()
 	giant_rings = p_giant_rings
 	_clear_wheels()
+	_clear_ramps()
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -275,6 +279,7 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	p.driven_by_level = true
 	p.wall_edge_query = touches_camera_edge
+	p.ramp_query = find_ramp_entry
 	p.use_map_switchers = not has_layout
 	_apply_bounds(p)
 	p.set_pixel_position(x, y)
@@ -294,6 +299,12 @@ func touches_camera_edge(rect: Rect2i) -> bool:
 		return false
 	var right_edge := camera.max_x + camera.screen_size().x
 	return rect.position.x <= camera.min_x or rect.end.x >= right_edge
+
+
+## Entrada a un sacacorchos o rampa (A35). Es la consulta que usa el jugador
+## (Player.ramp_query).
+func find_ramp_entry(p: Player) -> Array:
+	return CorkscrewRamp.find_entry(p, ramps)
 
 
 ## Cambia el agua del nivel (null = sin agua) y la de todos sus jugadores.
@@ -318,6 +329,8 @@ func remove_player(p: Player) -> void:
 	p.release_hang()
 	p.driven_by_level = false
 	p.wall_edge_query = Callable()
+	p.ramp = null
+	p.ramp_query = Callable()
 
 
 ## Un tick fijo del nivel (ver orden en la cabecera).
@@ -598,6 +611,7 @@ func _clear_objects() -> void:
 	giant_rings = []
 	triggers.clear()
 	_clear_wheels()
+	_clear_ramps()
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -636,6 +650,7 @@ func _load_objects(path: String) -> void:
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
+	ramps = res.ramps
 	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, frame_index)
 	inert_objects = res.inert
@@ -650,6 +665,13 @@ func _clear_wheels() -> void:
 	wheels = []
 	for p in players:
 		p.release_hang()
+
+
+## Quita las rampas y saca a quien estuviera en una.
+func _clear_ramps() -> void:
+	ramps = []
+	for p in players:
+		p.ramp = null
 
 
 ## Límites del jugador como Sonic_LevelBound (s2.asm L37301):
