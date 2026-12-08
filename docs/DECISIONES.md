@@ -1129,7 +1129,7 @@ Son máscaras de píxeles invisibles, sólidas (qualifier 14) solo con el flag 0
 | `Active 23`/`71` encendido | #2127 / #2051 (apoyado y `ángulo >= 45`) | se entra apoyado en una pared (ángulo MD a 45° o más) |
 | Sobre `Active 23`, Sonic rueda | #2123 / #2041 (`M = 6`) | empieza a rodar al entrar |
 | `Active 14` apagado | solo F10 #2052, #2053 (`L == 0` o `Int(B) < 9`); #2054 lo enciende | `gsp >= 9 px/tick`, solo hacia la derecha |
-| Sin salto sobre `23`, `71`, `14` | G71 #510, G77 #565 (F10) | el salto se ignora |
+| Sin salto sobre `23`, `71`, `14` | F9 G74 #584 (`M == 0`; G80 #639 con `M == 6` omite la restricción); F10 G71 #510, G77 #565 | el salto se ignora en ambos estados y actos |
 | Saltar sobre `Active 54` | sin evento que lo impida; en el aire #2120 apaga la máscara | salta y no puede volver a caer en ella |
 
 Animaciones 18 y 31 de `PlayerSkin_Sonic`: **ningún evento las usa** (`docs/INVENTARIO.md`; el `animation(31)` de F9 #912/#914 es de Knuckles). El encargo las citaba; se sigue el evento (#864: animación 7).
@@ -1141,8 +1141,9 @@ El original resuelve las máscaras con sus sensores. El port convierte cada más
 - Modelo de trayectoria: las máscaras no son sólidas por los demás lados (no se choca contra ellas desde fuera).
 - Ángulo de cada punto: tangente entre los puntos a 8 px por cada lado.
 - Tolerancia de entrada: 16 px entre los pies y la superficie. Unión entre piezas encadenadas: 16 px.
+- Umbral de entrada por extremo en `23`/`71`: solo en la mitad de puntos pegada al terreno (`RAMP_SIDE_ENTRY_DIVISOR = 2`, para evitar engancharse por la punta aérea).
 - Rango de ángulo para entrar en `23`/`71`: del `Fusion >= 45°` del evento se toma solo la pared que continúa la rampa (45° a 135° sobre la horizontal).
-- Soltarse por ir lento de `23`, `71` y `14`: `Sonic_SlopeRepel` de Sonic 2 (`|gsp| < $280` fuera del cuadrante de suelo).
+- Soltarse por ir lento de `23`, `71` y `14`: `Sonic_SlopeRepel` de Sonic 2 (`|gsp| < $280`; en `23` y `71` también en el cuadrante de suelo para no quedar parado en la punta a `0xE0`).
 - Histéresis del flag de `23`/`71` (queda encendido mientras no esté en el aire con ángulo < 45): no se porta; la condición se comprueba al entrar.
 
 ### Pendientes para Zuy
@@ -1171,6 +1172,8 @@ Velocidad sobre el suelo al llegar (px/tick), manteniendo la derecha:
 Contenido muerto del original (regla 11b): `Active 23` id 359 del Acto 2 (y 2064..2374) queda entero por debajo del mapa (alto 2000) y sin terreno que lleve a él. Se carga como las demás y no se puede alcanzar. - [x] Orquestador (propuesto).
 
 Defecto del original (regla 11b): #2125 no limpia `N` si la máscara se apaga por ir lento (exige el flag apagado). En el port, salir de la trayectoria termina la animación. Además `EvenMoreValues N` se comparte con el ahogo (#1812).
+
+Defecto del original (regla 11b): en F9 (Acto 1), `#584 [G74]` (`M == 0`) impide saltar sobre `Active 23`, pero `#639 [G80]` (`M == 6`, rodando) omite la restricción; en F10 (Acto 2), tanto `#510 [G71]` como `#565 [G77]` la aplican. El port corrige la inconsistencia entre actos (regla 5) bloqueando el salto sobre `Active 23`, `71` y `14` también al rodar. - [x] Orquestador.
 
 ## A37
 

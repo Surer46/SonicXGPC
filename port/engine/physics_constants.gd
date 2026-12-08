@@ -1499,6 +1499,10 @@ const RAMP_WALL_ANGLE_SPREAD := 0x20
 ## ESTIMADO: Fusion compara máscaras. Distancia máxima, en px, entre el centro
 ## del jugador y donde lo pondría la superficie para entrar en una rampa.
 const RAMP_ENTRY_TOLERANCE := 16
+## ESTIMADO: solo se entra en 'Active 23' o 'Active 71' dentro de esta fracción
+## de puntos desde el extremo pegado al terreno (1 / 2 de la altura), para no
+## engancharse por la punta aérea.
+const RAMP_SIDE_ENTRY_DIVISOR := 2
 ## ESTIMADO: distancia máxima, en px, entre el final de una pieza y el principio
 ## de la siguiente para encadenarlas (en el layout quedan a 1 o 2 px).
 const RAMP_LINK_TOLERANCE := 16

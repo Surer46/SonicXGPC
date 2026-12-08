@@ -202,7 +202,7 @@ func entry_for(p: Player) -> int:
 		return -1
 	# Solo por el extremo que toca el terreno.
 	var from_ground := along if behavior == "speed_ramp" else xs.size() - 1 - along
-	if from_ground > xs.size() / 2 or from_ground == 0:
+	if from_ground > xs.size() / C.RAMP_SIDE_ENTRY_DIVISOR or from_ground == 0:
 		return -1
 	if absi(p.pixel_x() - (xs[along] + side * radius)) > C.RAMP_ENTRY_TOLERANCE:
 		return -1
