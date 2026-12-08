@@ -207,6 +207,7 @@ const ANGLE_QUADRANT_MASK := 0xC0  # cuadrante = (ángulo + 0x20) & 0xC0
 const ANGLE_QUADRANT_ROUND := 0x20 # 45°: redondeo al cuadrante más cercano
 const ANGLE_QUADRANT_ROUND_LOW := 0x1F  # CalcRoomInFront redondea con $1F/$20
 const ANGLE_RIGHT_ANGLE := 0x40    # 90°
+const ANGLE_LEFT_ANGLE := 0xC0     # 270°
 const ANGLE_HALF_TURN := 0x80      # 180°
 const ANGLE_FULL_TURN := 0x100     # 360°
 ## Sonic_Angle: si el ángulo nuevo difiere 0x20 (45°) o más del actual, se
