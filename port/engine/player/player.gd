@@ -531,8 +531,7 @@ func _try_ramp() -> bool:
 		_start_rolling()
 	_ramp_place()
 	_slope_repel()
-	if not grounded:
-		ramp = null
+	_ramp_check_detach()
 	return true
 
 
@@ -583,7 +582,15 @@ func _ramp_step(input: InputState) -> void:
 	_ramp_place()
 	_level_bound()
 	_slope_repel()
-	if not grounded:
+	_ramp_check_detach()
+
+
+## Suelta la rampa si _slope_repel perdió el suelo o si la rampa exige velocidad
+## mínima incluso en el cuadrante de suelo ('Active 23' / 'Active 71').
+func _ramp_check_detach() -> void:
+	if grounded and ramp.detaches_when_slow() and absi(gsp) < C.SLOPE_REPEL_MIN_SPEED:
+		_ramp_leave(false)
+	elif not grounded:
 		ramp = null
 
 

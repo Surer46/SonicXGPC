@@ -299,3 +299,28 @@ func test_recolocar_suelta_la_rampa() -> Variant:
 	var released := p.ramp == null
 	sc.free()
 	return true if was_on and released else "en rampa %s, suelta %s" % [was_on, released]
+
+
+# Hallazgo 2: frenar en la punta de 'Active 23' (ángulo 0xE0, cuadrante de suelo)
+# desprende a Sonic al bajar de SLOPE_REPEL_MIN_SPEED en lugar de dejarlo parado.
+func test_no_queda_parado_en_punta_de_rampa_curva() -> Variant:
+	var inp := ReplayInput.new().add(InputState.make(false, true), 53)
+	inp.add(InputState.make(true, false), 21)
+	inp.add(InputState.new(), 120)
+	var sc := _scene(1, 2740, 2300, 11, inp)
+	var p: Player = sc.player
+	var entered := false
+	var stalled := false
+	for t in 194:
+		sc.level.tick()
+		if p.ramp != null and p.ramp.id == 211:
+			entered = true
+			if p.gsp == 0:
+				stalled = true
+	var end_on := p.ramp != null
+	sc.free()
+	if not entered:
+		return "no entró en id 211"
+	if stalled or end_on:
+		return "parado en punta: stalled=%s end_on=%s" % [stalled, end_on]
+	return true

@@ -133,6 +133,12 @@ func forces_ball() -> bool:
 	return behavior == "corkscrew_collision"
 
 
+## En 'Active 23' y 'Active 71' Sonic se suelta por debajo de SLOPE_REPEL_MIN_SPEED
+## incluso en el tramo superior donde el ángulo cae en el cuadrante de suelo.
+func detaches_when_slow() -> bool:
+	return behavior == "speed_ramp" or behavior == "speed_ramp_mirror"
+
+
 ## El extremo continúa en el terreno (si no, se sale al aire).
 func start_is_ground() -> bool:
 	return behavior == "corkscrew_collision" or behavior == "speed_ramp"
