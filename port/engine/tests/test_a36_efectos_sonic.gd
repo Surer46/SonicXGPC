@@ -11,6 +11,8 @@ const SCREEN := Vector2i(400, 240)
 const BOOM_ACT1 := 546
 const BOOM_ACT2 := 1336
 const STAR_BOOST := 903
+const DUST := 462
+const SPINDASH_DUST := 344
 
 
 class HoldInput:
@@ -22,7 +24,7 @@ class HoldInput:
 	var jump := false
 	var _prev_jump := false
 
-	func sample() -> InputState:
+	func poll() -> InputState:
 		var s := InputState.new()
 		s.left = left
 		s.right = right
@@ -237,3 +239,132 @@ func test_boost_varios_jugadores_y_culling() -> Variant:
 	v.free()
 	sc.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# 2a. Polvo al frenar / derrape (F9 G191 #1776-#1777):
+# Con animación ANIM_SKID aparece 'Effects_Dust01' (handle 462, anim 4, 10
+# imágenes vel 18 -> 56 ticks) en (0, 13) del jugador y desaparece al acabar.
+func test_polvo_frenado() -> Variant:
+	var inp := HoldInput.new()
+	var sc := _scene(inp)
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+
+	# Corriendo a la derecha, pulsamos izquierda para frenar (ANIM_SKID).
+	p.gsp = 0x600
+	p.facing_left = false
+	inp.left = true
+	var spawned_pos := Vector2.INF
+	var spawned_tex: Texture2D = null
+	for _i in 6:
+		level.tick()
+		v.tick()
+		var dusts := pe.of_handle(DUST)
+		if not dusts.is_empty() and spawned_pos == Vector2.INF:
+			spawned_pos = dusts[0].sprite.position
+			spawned_tex = dusts[0].sprite.texture
+			var want := Vector2(p.pixel_x(), p.pixel_y() + 13)
+			if spawned_pos.distance_to(want) > 2.0:
+				v.free()
+				sc.free()
+				return "polvo frenado en %s, esperado cerca de %s" % [str(spawned_pos), str(want)]
+			break
+
+	var bad: Array = []
+	if spawned_pos == Vector2.INF:
+		bad.append("no salió polvo al frenar")
+	elif spawned_tex != _texture(DUST, 4, 0, 6):
+		bad.append("textura inicial del polvo de frenado incorrecta")
+
+	# Soltamos el frenado y avanzamos 60 ticks: el polvo (56 ticks) desaparece.
+	inp.left = false
+	p.gsp = 0
+	for _i in 60:
+		level.tick()
+		v.tick()
+	if pe.of_handle(DUST).size() != 0 or pe.get_child_count() != 0:
+		bad.append("quedan %d polvos y %d nodos" % [pe.of_handle(DUST).size(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 2b. Polvo del spindash (F9 G192 #1780-#1781, #1784-#1785):
+# Mientras p.spindash == true aparece 'Active 66' (handle 344, anim 0, 7
+# imágenes vel 40, bucle) en (-4, 13) dir 16 (der) o (5, 13) dir 0 (izq), y se
+# libera al soltar el spindash.
+func test_polvo_spindash() -> Variant:
+	var inp := HoldInput.new()
+	var sc := _scene(inp)
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+
+	# Agacharse y cargar spindash mirando a la derecha.
+	p.facing_left = false
+	inp.down = true
+	level.tick()
+	v.tick()
+	inp.jump = true
+	level.tick()
+	v.tick()
+
+	var bad: Array = []
+	var sd := pe.of_handle(SPINDASH_DUST)
+	if not p.spindash or sd.size() != 1:
+		bad.append("spindash=%s, sprites=%d" % [str(p.spindash), sd.size()])
+	else:
+		var fx: PlayerEffects.Fx = sd[0]
+		var want_r := Vector2(p.pixel_x() - 4, p.pixel_y() + 13)
+		if fx.sprite.position != want_r or fx.direction != 16 or fx.sprite.texture != _texture(SPINDASH_DUST, 0, 0, 16):
+			bad.append("spindash der: pos=%s (esperada %s), dir=%d" % [str(fx.sprite.position), str(want_r), fx.direction])
+		# Comprobamos también mirando a la izquierda (#1781).
+		p.facing_left = true
+		v.tick()
+		var want_l := Vector2(p.pixel_x() + 5, p.pixel_y() + 13)
+		if fx.sprite.position != want_l or fx.direction != 0:
+			bad.append("spindash izq: pos=%s (esperada %s), dir=%d" % [str(fx.sprite.position), str(want_l), fx.direction])
+
+	# Al soltar abajo termina el spindash y el sprite desaparece en el acto.
+	inp.down = false
+	inp.jump = false
+	level.tick()
+	v.tick()
+	if pe.of_handle(SPINDASH_DUST).size() != 0 or pe.get_child_count() != 0:
+		bad.append("tras soltar spindash quedan %d sprites y %d nodos" % [pe.of_handle(SPINDASH_DUST).size(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 2c. Polvo del peel-out (F9 G3 #47-#48): via effect_requested crea
+# 'Effects_Dust01' en (0, 16) y desaparece tras 56 ticks.
+func test_polvo_peelout() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var pe: PlayerEffects = v.player_effects
+
+	p.effect_requested.emit(C.PEELOUT_DUST_EFFECT, Vector2i(0, C.PEELOUT_DUST_OFFSET_Y), false)
+	var last := 0
+	for age in range(1, 65):
+		v.tick()
+		var dusts := pe.of_handle(DUST)
+		if not dusts.is_empty():
+			last = age
+			if age == 1 and dusts[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 16):
+				v.free()
+				sc.free()
+				return "peelout polvo en %s" % str(dusts[0].sprite.position)
+	var left := pe.count()
+	v.free()
+	sc.free()
+	if last != 56 or left != 0:
+		return "peelout polvo last=%d (56), left=%d" % [last, left]
+	return true

@@ -56,6 +56,42 @@ const BOOST_STAR_SPREAD_MAX := 15
 # ESTIMADO: semilla fija determinista solo para el dibujo.
 const VISUAL_RNG_SEED := 0x584736
 
+# --- 2. Polvo: frenado (derrape), spindash y peel-out ------------------------
+## 'Effects_Dust01' (handle 462, anim 4, 10 imágenes, vel 18, repeat 1 -> 56 ticks).
+## - Frenado (M == 4): F9 G191 #1776-#1777 (F10 G186 #1691-#1692), at (0, 13),
+##   pulso ((Master_Level.Z / 20) mod 2) == 0 con Special -7 (Z suma 1000/60 ms
+##   por tick en #1834), vel 4, dir 448 (izq) / 224 (der).
+## - Peel-out (M == 199, CS.G > 40): F9 G3 #47-#48 (F10 G2 #49-#50), at (0, 16),
+##   dir 63488 (der -> sopla atrás-izq) / 62 (izq -> sopla atrás-der).
+## - El original no tiene polvo al aterrizar.
+const HANDLE_DUST := 462
+const ANIM_DUST := 4
+const SKID_DUST_OFFSET := Vector2i(0, 13)
+const SKID_DIR_RIGHT := 6       # centro de direction(224) = bits 5, 6, 7
+const SKID_DIR_LEFT := 8        # centro de direction(448) = bits 6, 7, 8
+# ESTIMADO: velocidad Fusion Bouncing Ball (code=6 [4] en #1776/#1777) ≈ 0.5 px/tick.
+const SKID_DUST_VEL_RIGHT := Vector2(0.25, -0.5)
+const SKID_DUST_VEL_LEFT := Vector2(0.0, -0.5)
+const PEELOUT_DUST_DIR_RIGHT := 14  # dentro de direction(63488) = bits 11..15
+const PEELOUT_DUST_DIR_LEFT := 2    # dentro de direction(62) = bits 1..5
+# ESTIMADO: velocidad de desplazamiento del polvo del peel-out (no fijada en #47/#48).
+const PEELOUT_DUST_VEL_RIGHT := Vector2(-0.5, -0.25)
+const PEELOUT_DUST_VEL_LEFT := Vector2(0.5, -0.25)
+## Pulso de #1776/#1777: Master_Level.Z suma 1000/60 ms por tick (#1834).
+const SKID_PULSE_NUM := 1000
+const SKID_PULSE_DEN := 60
+const SKID_PULSE_DIV := 20
+
+## Polvo del spindash: 'Active 66' (handle 344, anim 0, 7 imágenes, vel 40,
+## repeat 0 = bucle). F9 G192 #1780-#1781, #1784-#1785 (F10 G187 #1695-#1700):
+## - Mirando der (Q == 1, #1780): dir 16 (65536), pos (-4, 13).
+## - Mirando izq (Q == -1, #1781): dir 0 (1), pos (5, 13).
+## - Se oculta cuando M != 5 (#1784); delante de Sonic (#1785, code=57).
+const HANDLE_SPINDASH_DUST := 344
+const ANIM_SPINDASH_DUST := 0
+const SPINDASH_DUST_OFFSET_RIGHT := Vector2i(-4, 13)
+const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
+
 
 ## Un efecto temporal con su sprite.
 class Fx:
@@ -76,11 +112,21 @@ class Fx:
 	var age := 0
 	## Jugador que originó el efecto (solo referencia de lectura).
 	var owner_id := 0
+	## Para efectos acoplados al jugador (spindash, escudos): etiqueta y pasada.
+	var tag: StringName = &""
+	var seen := 0
 
 
 var _level: Level = null
 ## Efectos con edad propia, en orden de creación.
 var _timed: Array = []
+## Efectos acoplados al jugador mientras dure su estado (spindash, escudos).
+var _attached: Array = []
+var _pass := 0
+## Última animación deducida por jugador (para detectar frenado continuo).
+var _prev_anim := {}
+## Estado previo del pulso de frenado (#1776/#1777, Special -7) por jugador.
+var _skid_pulse := {}
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
 ## Generador propio para desplazamientos visuales aleatorios (nunca toca Level).
@@ -98,20 +144,23 @@ func setup(level: Level) -> void:
 func tick(near_rect: Rect2i, culling: bool) -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
+	_pass += 1
 	_connect_players()
+	_watch_players()
 	_step_timed()
-	for fx: Fx in _timed:
+	_drop_attached()
+	for fx: Fx in _timed + _attached:
 		_cull(fx, near_rect, culling)
 
 
-## Cuántos efectos temporales hay vivos.
+## Cuántos efectos hay vivos (temporales + acoplados).
 func count() -> int:
-	return _timed.size()
+	return _timed.size() + _attached.size()
 
 
 ## Todos los efectos vivos (para pruebas).
 func get_alive() -> Array:
-	return _timed.duplicate()
+	return _timed + _attached
 
 
 ## Efectos vivos del object_handle (para pruebas), en orden de creación.
@@ -149,6 +198,89 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 			_rng.randi_range(BOOST_STAR_SPREAD_MIN, BOOST_STAR_SPREAD_MAX)
 		)
 		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + jitter, Vector2.ZERO, Z_FRONT, p)
+	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
+		var dust_dir := PEELOUT_DUST_DIR_LEFT if facing_left else PEELOUT_DUST_DIR_RIGHT
+		var dust_vel := PEELOUT_DUST_VEL_LEFT if facing_left else PEELOUT_DUST_VEL_RIGHT
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel, Z_FRONT, p)
+
+
+# --- Lectura por tick del estado de cada jugador -----------------------------
+
+func _watch_players() -> void:
+	for p: Player in _level.players:
+		if not is_instance_valid(p):
+			continue
+		var pid := p.get_instance_id()
+		var prev_a: int = _prev_anim.get(pid, -1)
+		var cur_a := PlayerAnimator.anim_for(p, prev_a)
+		_prev_anim[pid] = cur_a
+		_watch_skid(p, pid, cur_a)
+		_watch_spindash(p)
+
+
+## Polvo de frenado (F9 G191 #1776-#1777).
+func _watch_skid(p: Player, pid: int, cur_anim: int) -> void:
+	if cur_anim != PlayerAnimator.ANIM_SKID:
+		_skid_pulse[pid] = false
+		return
+	var pulse := ((p.act_time * SKID_PULSE_NUM / SKID_PULSE_DEN) / SKID_PULSE_DIV) % 2 == 0
+	var prev_pulse: bool = _skid_pulse.get(pid, false)
+	_skid_pulse[pid] = pulse
+	if pulse and not prev_pulse:
+		var at := Vector2i(p.pixel_x(), p.pixel_y()) + SKID_DUST_OFFSET
+		var d := SKID_DIR_LEFT if p.facing_left else SKID_DIR_RIGHT
+		var vel := SKID_DUST_VEL_LEFT if p.facing_left else SKID_DUST_VEL_RIGHT
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_FRONT, p)
+
+
+## Polvo del spindash (F9 G192 #1780-#1781, #1784-#1785).
+func _watch_spindash(p: Player) -> void:
+	if not p.spindash or p.dead or p.hurt or p.drowning:
+		return
+	var offset := SPINDASH_DUST_OFFSET_LEFT if p.facing_left else SPINDASH_DUST_OFFSET_RIGHT
+	var dir := DIR_RIGHT if p.facing_left else DIR_LEFT
+	_attach(p, &"spindash", HANDLE_SPINDASH_DUST, ANIM_SPINDASH_DUST, dir,
+		Vector2i(p.pixel_x(), p.pixel_y()) + offset, Z_FRONT)
+
+
+# --- Efectos acoplados al jugador (spindash, escudos) ------------------------
+
+func _attach(p: Player, tag: StringName, handle: int, anim: int, direction: int,
+		at: Vector2i, z: int) -> Fx:
+	var pid := p.get_instance_id()
+	var fx: Fx = null
+	for a: Fx in _attached:
+		if a.owner_id == pid and a.tag == tag and a.handle == handle and a.anim == anim:
+			fx = a
+			break
+	if fx == null:
+		fx = _new_fx(handle, anim, direction, z)
+		if fx == null:
+			return null
+		fx.owner_id = pid
+		fx.tag = tag
+		_attached.append(fx)
+	elif fx.direction != direction:
+		var d := _direction(handle, anim, direction)
+		if d != null:
+			fx.data = d
+			fx.direction = d.direction
+	fx.seen = _pass
+	fx.age += 1
+	fx.sprite.z_index = z
+	fx.sprite.position = Vector2(at)
+	_show_frame(fx, _steps(fx.data, fx.age - 1))
+	return fx
+
+
+func _drop_attached() -> void:
+	var keep: Array = []
+	for fx: Fx in _attached:
+		if fx.seen == _pass:
+			keep.append(fx)
+		else:
+			_release(fx)
+	_attached = keep
 
 
 # --- Efectos con edad propia -------------------------------------------------
