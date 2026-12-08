@@ -76,10 +76,12 @@ func test_sprites_por_capa() -> Variant:
 
 # b) Primer sprite de decor: Backdrop 45, esquina superior izquierda (entrega B2).
 func test_primer_sprite_posicion() -> Variant:
-	var first: Dictionary = _layout()["decor"][0]
+	var decor: Array = _layout()["decor"]
+	var first: Dictionary = decor[0]
 	var d: Node2D = DECOR_SCRIPT.new()
 	d.build(LAYOUT)
-	var s: Sprite2D = d.layer_nodes[int(first["layer"])].get_child(0)
+	# AUD-A29 hallazgo 4: el hijo sale por draw_order, no por el índice del array.
+	var s: Sprite2D = d.layer_nodes[int(first["layer"])].get_child(_child_index(decor, first))
 	var r := [s.position, s.texture != null, s.texture_filter, s.centered]
 	d.free()
 	var want := [Vector2(first["x"], first["y"]), true, CanvasItem.TEXTURE_FILTER_NEAREST, false]

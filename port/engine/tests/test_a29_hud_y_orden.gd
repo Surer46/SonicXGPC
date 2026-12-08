@@ -264,6 +264,10 @@ func test_emblema_por_personaje() -> Variant:
 	if not sonic.has("4030a8") or both != sonic:
 		return "Sonic %s y «Sonic y Tails» %s" % [str(sonic.has("4030a8")), str(both == sonic)]
 	var blue: int = sonic["4030a8"]
+	# AUD-A29 hallazgo 2: ninguno de los 5 colores del emblema queda en Tails ni en Knuckles.
+	for c: String in ["8080d0", "4030a8", "080068", "080058", "080040"]:
+		if tails.has(c) or knuckles.has(c):
+			return "queda el color %s del emblema (Tails %s, Knuckles %s)" % [c, str(tails.has(c)), str(knuckles.has(c))]
 	if tails.has("4030a8") or int(tails.get("e08000", 0)) <= 74:
 		return "emblema de Tails: azul %s, naranja %d" % [str(tails.has("4030a8")), int(tails.get("e08000", 0))]
 	if knuckles.has("4030a8") or int(knuckles.get("d01050", 0)) <= 74 or blue <= 0:
@@ -296,7 +300,10 @@ func test_f_el_hash_del_replay_no_cambia() -> Variant:
 func test_a_decorado_por_draw_order() -> Variant:
 	for act in [1, 2]:
 		var decor := LevelDecor.new()
-		decor.build("res://assets/final_fall/layout/act%d.json" % act)
+		# AUD-A29 hallazgo 3: si build falla, la prueba no puede pasar en vacío.
+		if not decor.build("res://assets/final_fall/layout/act%d.json" % act) or decor.layer_nodes.is_empty():
+			decor.free()
+			return "build del acto %d falló" % act
 		var error := ""
 		for layer: Node2D in decor.layer_nodes.values():
 			var previous := -1
