@@ -2,9 +2,6 @@ extends RefCounted
 ## A35: sacacorchos y rampas a cuadros de Final Fall (docs/DECISIONES.md, A35).
 ## Los valores esperados salen de los eventos (F9 G218, F10 G214), del layout y
 ## de las imágenes, no de las constantes del motor.
-##
-## En el acto 1 se quita a Fang: su entrada se dispara al pasar sobre fangstart a
-## cualquier altura y quita el control en mitad del sacacorchos (DECISIONES.md).
 
 const SCENES := {1: preload("res://levels/final_fall_1.tscn"), 2: preload("res://levels/final_fall_2.tscn")}
 const SCREEN := Vector2i(427, 240)
@@ -22,7 +19,6 @@ const CORKSCREWS := [
 func _scene(act: int, x: int, y: int, speed: int, input: InputSource) -> Node2D:
 	var sc: Node2D = SCENES[act].instantiate()
 	sc.setup(SCREEN, false, input)
-	sc.level.fang = null
 	_put(sc.player, x, y, speed)
 	sc.level.camera.reset_to_target()
 	return sc
