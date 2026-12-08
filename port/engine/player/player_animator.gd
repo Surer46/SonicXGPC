@@ -48,6 +48,8 @@ const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F1
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
 ## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
 ## y G == 80 (no cambia de animación): ahí se queda la anterior.
+## Las velocidades PEELOUT_*_SPEED* son las del modo clásico; por defecto las
+## piernas van al ritmo de anim_ticks (A31). La secuencia no cambia.
 const PEELOUT_ANIM_WALK_MAX := 40
 const PEELOUT_ANIM_RUN_MAX := 80
 const PEELOUT_WALK_SPEED_DIV := 4
@@ -94,6 +96,18 @@ const SPINDASH_SPEED_FACTOR := 4  # Y==7: Int(J)*4
 const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
+
+# --- Ritmo de las animaciones (A31 / A31b, docs/DECISIONES.md) ---------------
+## Por defecto: mínimo entre el ritmo del original y Sonic_Animate de Sonic 2/3.
+## Caminar, correr, carrera rápida y peel-out: max(0, 8 - floor(|gsp| / 256)) + 1.
+## Bola: max(0, 4 - floor(|gsp| / 256)) + 1. Spindash: 1 tick por imagen siempre.
+## Cuando el original (anim_speed) es más rápido, anim_ticks devuelve 0 y se usa
+## el acumulador de Fusion. Con classic_pace vuelve siempre al ritmo original.
+const CLASSIC_PACE_DEFAULT := false
+const PACE_BASE_TICKS := 8
+const PACE_ROLL_BASE_TICKS := 4
+const PACE_MIN_TICKS := 1
+const PACED_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 
 # --- Rotación en pendientes (A27, docs/DECISIONES.md) -----------------------
 ## Por defecto, fluida: el sprite toma el ángulo exacto del suelo (256 unidades
@@ -149,6 +163,11 @@ var anim := -1
 var direction := DIR_RIGHT
 var frame := 0
 var accumulator := 0
+## Duración en ticks de la imagen actual en el ritmo de Sonic 3 (A31); ahí
+## accumulator cuenta ticks. 0: la animación va con el acumulador de Fusion.
+var frame_hold := 0
+## Ritmo del original en caminar, correr, bola, spindash y peel-out, en lugar del de A31b.
+var classic_pace := CLASSIC_PACE_DEFAULT
 ## Pasadas completas (para repeat N > 0).
 var loops := 0
 ## repeat N > 0 terminado: queda en la última imagen.
@@ -211,7 +230,15 @@ func tick() -> void:
 	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
 	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
 	# un tick aunque la velocidad sea 100.
-	if not changed:
+	var ticks := anim_ticks(p, anim, classic_pace, d.speed)
+	if changed:
+		frame_hold = ticks
+	elif ticks > 0:
+		advance_ticks(ticks)
+	else:
+		if frame_hold > 0:
+			frame_hold = 0
+			accumulator = 0
 		advance(anim_speed(p, anim, d.speed))
 	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
 	_place(p, current_direction())
@@ -222,6 +249,7 @@ func set_animation(index: int) -> void:
 	anim = index
 	frame = 0
 	accumulator = 0
+	frame_hold = 0
 	loops = 0
 	finished = false
 
@@ -268,6 +296,19 @@ func advance(speed: int) -> void:
 				accumulator = 0
 				return
 		frame = clampi(d.repeat_frame, 0, count - 1)
+
+
+## Un tick del ritmo de Sonic 3. next_ticks es la duración que toma la imagen
+## siguiente: como anim_frame_duration, no cambia a mitad de una imagen.
+func advance_ticks(next_ticks: int) -> void:
+	if frame_hold <= 0:
+		frame_hold = next_ticks
+		accumulator = 0
+	accumulator += 1
+	if accumulator >= frame_hold:
+		accumulator = 0
+		advance(FRAME_STEP)  # exactamente una imagen
+		frame_hold = next_ticks
 
 
 ## Animación para el estado del jugador. Función pura: solo lee p (y la
@@ -380,8 +421,43 @@ static func _anim_by_speed(p: Player) -> int:
 	return ANIM_RUN_FAST
 
 
+## Ticks por imagen en el ritmo de Sonic 2/3 (A31 / A31b); 0 si la animación va
+## con la velocidad de anim_speed (modo clásico, una animación sin ese ritmo, o
+## cuando el ritmo del original es más rápido que la fórmula).
+static func anim_ticks(p: Player, index: int, classic := CLASSIC_PACE_DEFAULT, data_speed := 0) -> int:
+	if classic:
+		return 0
+	if index == ANIM_SPINDASH:
+		return PACE_MIN_TICKS
+	if index == ANIM_ROLL:
+		var roll_formula := maxi(0, PACE_ROLL_BASE_TICKS - speed_px(p)) + 1
+		return _min_with_classic(roll_formula, p, index, data_speed)
+	if not PACED_ANIMS.has(index):
+		return 0
+	var b := peelout_leg_speed_px(p.peelout_counter) if p.peelout else speed_px(p)
+	var formula := maxi(0, PACE_BASE_TICKS - b) + 1
+	return _min_with_classic(formula, p, index, data_speed)
+
+
+## Regla de Zuy (A31b): nunca más lento que el original. Devuelve formula si
+## formula <= FRAME_STEP / velocidad_clásica, o 0 para usar el acumulador clásico.
+static func _min_with_classic(formula: int, p: Player, index: int, data_speed: int) -> int:
+	var classic_speed := clampi(anim_speed(p, index, data_speed), 0, SPEED_MAX)
+	if classic_speed > 0 and formula * classic_speed > FRAME_STEP:
+		return 0
+	return formula
+
+
+## Peel-out como Sonic CD (ESTIMADO): gsp es 0 durante la carga; las piernas
+## siguen una velocidad que sube hasta la de salida con la carga llena. Int(px).
+static func peelout_leg_speed_px(counter: int) -> int:
+	var charge := mini(counter, C.PEELOUT_CHARGE_TICKS)
+	return charge * (C.PEELOUT_SPEED >> C.SUBPIXEL_SHIFT) / C.PEELOUT_CHARGE_TICKS
+
+
 ## Velocidad de la animación este tick: la dinámica del original (a=19) en
-## caminar, correr, rodar y spindash; la del JSON en las demás.
+## caminar, correr, rodar y spindash; la del JSON en las demás. En caminar y
+## correr solo se usa en el modo clásico (ver anim_ticks).
 static func anim_speed(p: Player, index: int, data_speed: int) -> int:
 	if p.peelout:
 		# Carga (gsp = 0): velocidad por CS.G (#42/#43); la anim 29 no la cambia.

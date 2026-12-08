@@ -947,3 +947,57 @@ Medido píxel a píxel en las 16 capturas de `.scratch/ref_ui/` que muestran el 
 | Las placas empiezan en x = 4 en las dos disposiciones; el borde derecho se mide desde el rótulo, que no se mueve (`pc` en x = 7, `movil` en x = 10; la referencia lo tiene en x = 4). | Aplicado. | - [ ] Zuy |
 | La placa de TIME sale 10 px más larga que la de SCORE: las cifras de A29 llegan más a la derecha que en la referencia y la placa crece para encerrarlas. | Aplicado. | - [ ] Zuy |
 | Posiciones de `movil` de A29 (divididas entre 1,2): con la escala 1:1, las de la referencia son otras (rótulo en (4, 3)). | Pendiente. | - [ ] Orquestador |
+
+## A31
+
+Ritmo de las animaciones de caminar, correr, bola, spindash y peel-out (decisión de Zuy, 2026-12-07; ajustado en A31b). Solo dibujo.
+
+### Fuentes
+
+Fórmulas de caminar, correr, carrera rápida, bola y spindash citadas de `Sonic_Animate` de Sonic 2 (iguales en Sonic 3). La regla de Zuy («un poco más rápidas que el original») impone que en ningún caso el ritmo nuevo sea más lento que el del original: en caminar, correr, carrera rápida, bola y peel-out se toma el **mínimo** entre el ritmo del original y la fórmula.
+
+| Regla | De dónde sale |
+|---|---|
+| Caminar, correr y carrera rápida: `max(0, 8 - floor(\|gsp\| / 256)) + 1` ticks por imagen, con `gsp` en subpíxeles (9 ticks a 0 px/tick, 8 a 1, 7 a 2, 5 a 4, 3 a 6 y 1 a 8 o más). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| La duración se fija al empezar cada imagen y no cambia a mitad de ella (`anim_frame_duration`). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Bola (rodar): `max(0, 4 - floor(\|gsp\| / 256)) + 1` ticks por imagen (5 a 0 px/tick, 4 a 1, 3 a 2, 2 a 3 y 1 a 4 o más). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Carga del spindash: 1 tick por imagen siempre, desde el primer tick. | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Peel-out (Sonic CD): la carga acelera las piernas hasta 1 tick por imagen con la carga llena. | Sonic CD (bloque A31 / A31b). |
+| Velocidad de piernas durante la carga del peel-out en el port: `Int(min(carga, 80) × 12 / 80)` px (sobre la carga de 80 ticks y salida a 12 px/tick del fangame). | ESTIMADO. |
+
+### Ritmo medido, en ticks por imagen (A31b)
+
+El original (Fusion) suma una velocidad cada tick y cambia de imagen al llegar a 100: los decimales son el promedio (`100 / velocidad`). Imágenes por animación: caminar 9, correr 8, carrera rápida 4, bola 8. En «Después (mínimo)» manda el menor entre el original y la fórmula de Sonic 2/3.
+
+| gsp (px/tick) | 1 | 2 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|---|
+| Antes (original): caminar (`7 + 5b`) | 8,33 | 5,88 | 3,70 | 2,70 | 2,13 | 1,75 | 1,49 |
+| Antes (original): correr y rápida (`17 + 2b`) | 5,26 | 4,76 | 4,00 | 3,45 | 3,03 | 2,70 | 2,44 |
+| Antes (original): bola (`20 + 3b`) | 4,35 | 3,85 | 3,13 | 2,63 | 2,27 | 2,00 | 1,79 |
+| Sonic 2/3 exacto: caminar, correr y rápida | 8 | 7 | 5 | 3 | 1 | 1 | 1 |
+| Sonic 2/3 exacto: bola | 4 | 3 | 1 | 1 | 1 | 1 | 1 |
+| Después (mínimo): caminar | 8 | 5,88 | 3,70 | 2,70 | 1 | 1 | 1 |
+| Después (mínimo): correr y rápida | 5,26 | 4,76 | 4,00 | 3 | 1 | 1 | 1 |
+| Después (mínimo): bola | 4 | 3 | 1 | 1 | 1 | 1 | 1 |
+
+Spindash: antes `5,00` ticks/imagen con carga 0 (velocidad 20 del JSON) hasta `3,13` con carga máxima (`J = 8`, velocidad 32); Sonic 2/3 exacto y después: `1` tick por imagen siempre, desde el primer tick.
+
+El port camina por debajo de 6 px, corre a 6 y 7 px y usa la carrera rápida desde 8 px (sin cambios).
+
+| Carga del peel-out (tick) | 1 | 20 | 40 | 41 | 47 | 54 | 60 | 80 | 81 |
+|---|---|---|---|---|---|---|---|---|---|
+| Animación del port | caminar | caminar | caminar | correr | correr | correr | correr | correr | rápida |
+| Antes (original) | 5,00 | 4,00 | 3,33 | 1,43 | 1,43 | 1,43 | 1,43 | 1,43 | 2,50 |
+| Sonic 2/3 exacto (velocidad de piernas) | 9 | 6 | 3 | 3 | 2 | 1 | 1 | 1 | 1 |
+| Después (mínimo) | 5,00 | 4,00 | 3 | 1,43 | 1,43 | 1 | 1 | 1 | 1 |
+
+### Reglas aplicadas y preguntas
+
+| Regla del port (A31 / A31b) | Estado | Decide |
+|---|---|---|
+| Caminar, correr y carrera rápida: `mínimo(ritmo del original, max(0, 8 - floor(\|gsp\| / 256)) + 1)`. Nunca más lento que el original. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+| Peel-out: `mínimo(ritmo del original, fórmula)` con velocidad de piernas hasta 1 tick por imagen con carga llena. Nunca más lento que el original (los primeros ticks mantienen el ritmo del original y desde el tick 54 va a 1 tick por imagen). | Aplicado (A31b); mapeo de velocidad de piernas ESTIMADO. | - [x] Zuy (2026-12-07) |
+| Bola (rodar): `mínimo(ritmo del original, max(0, 4 - floor(\|gsp\| / 256)) + 1)`. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+| Spindash: 1 tick por imagen siempre, desde el primer tick. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+| La animación de correr del port tiene 8 imágenes; la de Sonic 3, según se recuerda, 4. Con los mismos ticks por imagen, la vuelta de piernas del port tarda el doble. | ESTIMADO. | - [ ] Zuy |
+| Modo clásico: `PlayerAnimator.CLASSIC_PACE_DEFAULT` (por defecto `false`) y la variable `classic_pace` de cada animador devuelven el ritmo anterior a A31 (incluidos bola y spindash). | Disponible; sin menú. | - [ ] Zuy |
