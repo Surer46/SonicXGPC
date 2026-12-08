@@ -74,6 +74,7 @@ EXPECTED_DECOR_KEYS = [
     "x",
     "y",
     "layer",
+    "draw_order",
     "in_collision",
     "quick",
 ]
@@ -226,6 +227,7 @@ class TestRealFinalFallLayout(unittest.TestCase):
 
                 # decor contract & ordering
                 decor_sort_keys = []
+                draw_orders_by_layer: dict[int, set[int]] = {}
                 for d in doc["decor"]:
                     self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS)
                     self.assertIn(d["type"], ("Backdrop", "Quick Backdrop", "Active"))
@@ -235,6 +237,15 @@ class TestRealFinalFallLayout(unittest.TestCase):
                     self.assertIsInstance(d["x"], int)
                     self.assertIsInstance(d["y"], int)
                     self.assertIsInstance(d["layer"], int)
+                    self.assertIsInstance(d["draw_order"], int)
+                    self.assertGreaterEqual(d["draw_order"], 0)
+                    layer_orders = draw_orders_by_layer.setdefault(d["layer"], set())
+                    self.assertNotIn(
+                        d["draw_order"],
+                        layer_orders,
+                        f"Duplicate draw_order {d['draw_order']} in layer {d['layer']} (frame {fi})",
+                    )
+                    layer_orders.add(d["draw_order"])
                     self.assertIsInstance(d["in_collision"], bool)
                     if d["type"] == "Quick Backdrop":
                         self.assertIsInstance(d["quick"], dict)
@@ -533,6 +544,26 @@ class TestRealFinalFallLayout(unittest.TestCase):
             all_names.update(obj.name for obj in frame.objects.values())
         self.assertEqual(len(all_names), 731)
         self.assertEqual(set(self.kinds_doc["objects"].keys()), all_names)
+
+    def test_act1_grass_draws_in_front_of_overlapping_foliage_backdrop_28(self) -> None:
+        """Verify draw_order places Act 1 valley grass (Backdrop 57) ahead of bush (Backdrop object 28)."""
+        bush_matches = [
+            d for d in self.act1["decor"]
+            if d["object"] == "Backdrop object 28" and d["image"] == 2372 and d["x"] == 872 and d["y"] == 2034
+        ]
+        grass_matches = [
+            d for d in self.act1["decor"]
+            if d["object"] == "Backdrop 57" and d["image"] == 2480 and d["x"] == 880 and d["y"] == 2020
+        ]
+        self.assertEqual(len(bush_matches), 1)
+        self.assertEqual(len(grass_matches), 1)
+        bush = bush_matches[0]
+        grass = grass_matches[0]
+        self.assertEqual(bush["layer"], 1)
+        self.assertEqual(grass["layer"], 1)
+        self.assertEqual(bush["draw_order"], 416)
+        self.assertEqual(grass["draw_order"], 487)
+        self.assertGreater(grass["draw_order"], bush["draw_order"])
 
 
 if __name__ == "__main__":

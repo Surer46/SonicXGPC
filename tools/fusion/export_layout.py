@@ -341,7 +341,7 @@ def extract_player_starts(
     obj_by_name: dict[str, mfa_reader.ObjectItem] = {}
     for obj in frame.objects.values():
         obj_by_name[obj.name] = obj
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         if inst.flags != 0:
             continue
         obj = frame.objects.get(inst.handle)
@@ -651,7 +651,7 @@ def build_act_layout(
         else:
             rec["count"] += 1
 
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         obj = frame.objects[inst.handle]
         cls = resolve_object_classification(obj.name, frame.index, kinds_doc)
         target = cls["target"]
@@ -706,6 +706,7 @@ def build_act_layout(
                     "x": inst.x,
                     "y": inst.y,
                     "layer": inst.layer,
+                    "draw_order": inst_idx,
                     "in_collision": in_col,
                     "quick": quick_info,
                 }
@@ -904,7 +905,7 @@ def _render_crop_scaled(
 
     non_exp = {l.index for l in frame.layers if l.name in NON_EXPORTED_LAYER_NAMES}
     by_layer: dict[int, list[mfa_reader.InstanceInfo]] = {}
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         if inst.flags == 0 and inst.layer not in non_exp:
             by_layer.setdefault(inst.layer, []).append(inst)
 
