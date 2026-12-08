@@ -103,6 +103,36 @@ func test_badnik_destruido() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 1f. La explosión recorre sus 5 imágenes a velocidad 12: cambian en los ticks
+# 10, 18, 26 y 35 y en el 43 ya no está.
+func test_explosion_recorre_sus_cinco_imagenes() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var frames: Array[Texture2D] = []
+	for i in 5:
+		frames.append(_texture(EXPLOSION, 4, i))
+	(_point_badniks(level)[0] as Badnik).kill_by(p, level)
+	var changes: Array = []
+	var last := -1
+	for age in range(1, 60):
+		v.tick()
+		var boom: Array = v.effects.of_handle(EXPLOSION)
+		if boom.is_empty():
+			continue
+		var f := frames.find(boom[0].sprite.texture)
+		if f != last:
+			changes.append([age, f])
+			last = f
+	var gone := v.effects.of_handle(EXPLOSION).is_empty()
+	v.free()
+	sc.free()
+	if changes != [[1, 0], [10, 1], [18, 2], [26, 3], [35, 4]] or not gone:
+		return "cambios [tick, imagen] %s, terminada %s" % [str(changes), str(gone)]
+	return true
+
+
 # 1b. #2253-#2260: la animación de los puntos es la de la cadena (100, 200, 500,
 # 1000 y 10000).
 func test_puntos_de_la_cadena() -> Variant:
@@ -311,14 +341,29 @@ func test_icono_1up_segun_el_personaje() -> Variant:
 
 
 # 3. #1943: al quitarse el anillo gigante sale su animación 4 (4 imágenes a
-# velocidad 30: se borra en el tick 15) en su sitio.
+# velocidad 30: se borra en el tick 15) en su sitio. Acto 1 (objeto 1083).
 func test_anillo_gigante_desaparece() -> Variant:
 	var sc := _scene()
+	var ring: GiantRing = sc.level.giant_rings[0]
+	return _check_ring_vanish(sc, ring, 1083, _layout_pos(ring.id))
+
+
+# 3c. F10 #1851-#1858: lo mismo en el acto 2 (objeto 1251), con el anillo id 4,
+# que el port carga en (7430, 225) (corrección de A19b).
+func test_anillo_gigante_desaparece_acto_2() -> Variant:
+	var sc: Node2D = SCENE_2.instantiate()
+	sc.setup(SCREEN, false, ReplayInput.new())
+	var rings: Array = sc.level.giant_rings.filter(func(r: GiantRing) -> bool: return r.id == 4)
+	if rings.size() != 1:
+		sc.free()
+		return "sin el anillo id 4"
+	return _check_ring_vanish(sc, rings[0], 1251, Vector2(7430, 225))
+
+
+## Quita el anillo gigante ring de sc, esperado en at (y libera sc).
+func _check_ring_vanish(sc: Node2D, ring: GiantRing, handle: int, at: Vector2) -> Variant:
 	var level: Level = sc.level
 	var v := _view(level)
-	var ring: GiantRing = level.giant_rings[0]
-	var handle := 1083
-	var at := Vector2(ring.x, ring.y)
 	v.tick()
 	var before := v.effects.of_handle(handle).size()
 	ring.remove()
@@ -329,7 +374,7 @@ func test_anillo_gigante_desaparece() -> Variant:
 		bad.append("efectos antes %d, después %d" % [before, fx.size()])
 	else:
 		var s: Sprite2D = fx[0].sprite
-		if s.position != at or at != _layout_pos(ring.id) or s.texture != _texture(handle, 4):
+		if s.position != at or at != Vector2(ring.x, ring.y) or s.texture != _texture(handle, 4):
 			bad.append("en %s, anillo en %s" % [str(s.position), str(at)])
 		if v.sprite_of(ring.get_instance_id()).visible:
 			bad.append("el anillo sigue dibujado")
@@ -496,6 +541,40 @@ func test_restos_y_explosiones_de_fang() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# 5c. #167: 'Active 77' mira a la izquierda (16) solo con vx < 0; con vx >= 0 se
+# dibuja con la dirección 0.
+func test_direccion_de_active_77() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var v := _view(level)
+	var fang: FangBoss = level.fang
+	var want := PlayerAnimationData.for_object(1007)
+	var right: Texture2D = want.get_direction(0, 0).textures[0]
+	var left: Texture2D = want.get_direction(0, 16).textures[0]
+	var bad: Array = []
+	if right == left:
+		bad.append("las direcciones no se distinguen")
+	for c: Array in [[-1, left], [0, right], [1, right]]:
+		fang.debris.clear()
+		v.tick()
+		fang.debris.append({"object": 77, "x": fang.x, "y": fang.y, "vx": c[0], "angle": 0})
+		v.tick()
+		var fx: Array = v.effects.of_handle(1007)
+		if fx.size() != 1 or fx[0].sprite.texture != c[1]:
+			bad.append("vx %d: %d restos" % [c[0], fx.size()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+## Posición de la 'Rotate Hang Position' id del nivel.
+func _anchor(level: Level, id: int) -> Vector2:
+	for e: Dictionary in level.inert_objects:
+		if str(e["object"]) == "Rotate Hang Position" and int(e["id"]) == id:
+			return Vector2(int(e["x"]), int(e["y"]))
+	return Vector2.INF
+
+
 # 6. G208 #1908-#1910: alrededor de cada Rotate Hang Position con el jugador a
 # menos de 240 px en X giran 12 piezas (radios 32, 48 y 62, 1 grado por tick) y
 # el Rotate Block en el centro; lejos no queda nada.
@@ -540,6 +619,56 @@ func test_giro_de_rotate_block() -> Variant:
 		v.tick()
 		if far != 0 or v.effects.count() != 0 or v.effects.get_child_count() != 0:
 			bad.append("lejos: %d antes, %d después" % [far, v.effects.count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 6c. #2207 / #2208: con el fondo cambiado (background != 0) el bloque usa su
+# animación 1.
+func test_rotate_block_con_otro_fondo() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var center := _anchor(level, 138)
+	var v := _view(level)
+	var bad: Array = []
+	if _texture(1022, 0) == _texture(1022, 1):
+		bad.append("las animaciones 0 y 1 no se distinguen")
+	p.set_pixel_position(int(center.x) + 100, int(center.y))
+	# [background_state, animación]; vuelve a 0 al final.
+	for c: Array in [[0, 0], [1, 1], [2, 1], [0, 0]]:
+		level.triggers.background_state = c[0]
+		v.tick()
+		var block: Array = v.effects.of_handle(1022)
+		if block.size() != 1 or block[0].sprite.texture != _texture(1022, c[1]):
+			bad.append("background %d: %d bloques" % [c[0], block.size()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 6d. Con culling, la rueda solo existe si su ancla está cerca de la vista,
+# aunque el jugador siga a menos de 240 px en X.
+func test_rueda_con_culling() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var center := _anchor(level, 138)
+	var cam := level.camera
+	var v := _view(level, true)
+	p.set_pixel_position(int(center.x) + 100, int(center.y))
+	var bad: Array = []
+	cam.cam_x = int(center.x) - cam.screen_size().x / 2
+	cam.cam_y = int(center.y) - cam.screen_size().y / 2 + cam.boss_offset_y + cam.arena_offset_y
+	v.tick()
+	var block: Array = v.effects.of_handle(1022)
+	if block.size() != 1 or not block[0].sprite.visible or v.effects.of_handle(253).size() != 4:
+		bad.append("a la vista: %d bloques, %d efectos" % [block.size(), v.effects.count()])
+	cam.cam_y += 2000
+	v.tick()
+	if v.effects.count() != 0 or v.effects.get_child_count() != 0:
+		bad.append("fuera de la vista: %d efectos" % v.effects.count())
 	v.free()
 	sc.free()
 	return true if bad.is_empty() else str(bad)
