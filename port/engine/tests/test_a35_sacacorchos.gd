@@ -376,3 +376,118 @@ func test_captura_special_stage_suelta_la_rampa() -> Variant:
 			bad.append("%s: before=%s during=%s rel=%s after=%s" % [
 				str(c), before, during, after_rel, after_ticks])
 	return true if bad.is_empty() else str(bad)
+
+
+# Hallazgo 5: F10 #2053/#2054 ('Active 14' exige 9 px/tick): a 12 px/tick no
+# llega con 9 al final de 'Active 23' y se rechaza; a 14 px/tick entra y se
+# suelta al bajar de 9 en el domo.
+func test_domo_rechaza_lento_y_suelta_bajo_9() -> Variant:
+	var sc12 := _scene(2, 9950, 1636, 12, _hold_right())
+	var r12 := _ride(sc12, 200)
+	sc12.free()
+	if r12["ids"] != [205] or r12["exit"].is_empty() or r12["exit"]["grounded"]:
+		return "a 12: ids=%s exit=%s" % [str(r12["ids"]), str(r12["exit"])]
+	var sc14 := _scene(2, 9950, 1636, 14, _hold_right())
+	var r14 := _ride(sc14, 200)
+	sc14.free()
+	if r14["ids"] != [205, 164] or r14["exit"].is_empty() or r14["exit"]["grounded"]:
+		return "a 14: ids=%s exit=%s" % [str(r14["ids"]), str(r14["exit"])]
+	return true
+
+
+# Hallazgo 5: entrada hacia la izquierda en 'Active 71' (id 207) y salida al
+# aire por ramp_pos < 0.
+func test_rampa_espejo_entrada_izquierda_y_salida_negativa() -> Variant:
+	var left_in := ReplayInput.new().add(InputState.make(true, false), 200)
+	var sc := _scene(2, 11120, 1656, -14, left_in)
+	var r := _ride(sc, 200)
+	sc.free()
+	var e: Dictionary = r["exit"]
+	if r["ids"] != [207] or e.is_empty():
+		return "piezas %s" % str(r["ids"])
+	if e["grounded"] or e["y"] > 1215 or e["xsp"] > -4 * 256 or e["ysp"] > -4 * 256:
+		return "sale %s" % str(e)
+	return true
+
+
+# Hallazgo 5: F10 G71 #510 / G77 #565: el salto también se ignora sobre 'Active 14'
+# y 'Active 71'.
+func test_sin_salto_en_domo_y_espejo() -> Variant:
+	var sc := _scene(2, 9950, 1636, 18, _hold_right(300))
+	var p: Player = sc.player
+	var checked := {164: false, 207: false}
+	var bad: Array = []
+	for t in 260:
+		sc.level.tick()
+		if p.ramp != null and checked.has(p.ramp.id) and not checked[p.ramp.id]:
+			var rid := p.ramp.id
+			checked[rid] = true
+			p.input_source = ReplayInput.new() \
+				.add(InputState.make(false, true, false, false, true, true)) \
+				.add(InputState.make(false, true), 200)
+			sc.level.tick()
+			if p.ramp == null or p.ramp.id != rid or not p.grounded or p.jumping:
+				bad.append("id %d: ramp=%s g=%s jump=%s" % [
+					rid, str(p.ramp.id if p.ramp != null else -1), p.grounded, p.jumping])
+	sc.free()
+	for rid: int in checked:
+		if not checked[rid]:
+			bad.append("no pasó por id %d" % rid)
+	return true if bad.is_empty() else str(bad)
+
+
+# Hallazgo 5: daño, muerte, ahogo y control_locked liberan la rampa.
+func test_suelta_rampa_con_dano_muerte_ahogo_y_control_locked() -> Variant:
+	var bad: Array = []
+	# Daño (con anillos para entrar en hurt).
+	var sc := _scene(1, 5750, 1457, 6, _hold_right())
+	var p: Player = sc.player
+	p.rings = 5
+	for t in 30:
+		sc.level.tick()
+	var on_before := p.ramp != null
+	PlayerHealth.hurt(p, p.pixel_x() + 8, sc.level)
+	sc.level.tick()
+	if not on_before or not p.hurt or p.ramp != null:
+		bad.append("daño: before=%s hurt=%s ramp=%s" % [on_before, p.hurt, p.ramp != null])
+	sc.free()
+	# Muerte.
+	sc = _scene(1, 5750, 1457, 6, _hold_right())
+	p = sc.player
+	for t in 30:
+		sc.level.tick()
+	on_before = p.ramp != null
+	PlayerHealth.kill(p)
+	sc.level.tick()
+	if not on_before or not p.dead or p.ramp != null:
+		bad.append("muerte: before=%s dead=%s ramp=%s" % [on_before, p.dead, p.ramp != null])
+	sc.free()
+	# Ahogo.
+	sc = _scene(1, 5750, 1457, 6, _hold_right())
+	p = sc.player
+	for t in 30:
+		sc.level.tick()
+	on_before = p.ramp != null
+	sc.level.water_level = null
+	p.water_level = null
+	p.underwater = true
+	p.air_left = 0
+	p._air_timer = 0
+	sc.level.tick()
+	sc.level.tick()
+	if not on_before or not p.drowning or p.ramp != null:
+		bad.append("ahogo: before=%s drown=%s ramp=%s" % [on_before, p.drowning, p.ramp != null])
+	sc.free()
+	# control_locked: al quedarse sin entrada en 'Active 54', frena y se suelta.
+	sc = _scene(1, 5750, 1457, 6, _hold_right())
+	p = sc.player
+	for t in 30:
+		sc.level.tick()
+	on_before = p.ramp != null
+	p.control_locked = true
+	for t in 80:
+		sc.level.tick()
+	if not on_before or p.ramp != null:
+		bad.append("control_locked: before=%s ramp=%s" % [on_before, p.ramp != null])
+	sc.free()
+	return true if bad.is_empty() else str(bad)
