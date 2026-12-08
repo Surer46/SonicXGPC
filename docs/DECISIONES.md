@@ -943,3 +943,42 @@ Medido píxel a píxel en las 16 capturas de `.scratch/ref_ui/` que muestran el 
 | Las placas empiezan en x = 4 en las dos disposiciones; el borde derecho se mide desde el rótulo, que no se mueve (`pc` en x = 7, `movil` en x = 10; la referencia lo tiene en x = 4). | Aplicado. | - [ ] Zuy |
 | La placa de TIME sale 10 px más larga que la de SCORE: las cifras de A29 llegan más a la derecha que en la referencia y la placa crece para encerrarlas. | Aplicado. | - [ ] Zuy |
 | Posiciones de `movil` de A29 (divididas entre 1,2): con la escala 1:1, las de la referencia son otras (rótulo en (4, 3)). | Pendiente. | - [ ] Orquestador |
+
+## A31
+
+Ritmo de las animaciones de caminar, correr y peel-out (decisión de Zuy, 2026-12-07). Solo dibujo.
+
+### Fuentes
+
+**Sin confirmar en línea:** en este bloque se denegaron `WebFetch` y `WebSearch`, y en el repo no hay copia de la Sonic Physics Guide ni de un desensamblado. Todo lo de Sonic 3 y Sonic CD de esta sección es **ESTIMADO**.
+
+| Regla | De dónde sale |
+|---|---|
+| Sonic 3, caminar y correr: un cuadro dura max(1, 8 − Int(\|gsp\| en px)) ticks. | La fórmula del bloque A31. ESTIMADO. |
+| Recuerdo del desensamblado de S2 (`Sonic_Animate`, `SAnim_WalkRun`): carga `anim_frame_duration` = max(0, $800 − \|gsp\|) >> 8 y el contador avanza al pasar de 0, así que cada cuadro dura **ese valor + 1** ticks. Sería 1 tick más lento que la fórmula aplicada (salvo a 8 px o más). SPG, página «Animations» (https://info.sonicretro.org/SPG:Animations), no leída. | ESTIMADO. No aplicado. |
+| La duración se fija al empezar cada cuadro y no cambia a mitad de él (`anim_frame_duration` de S2). | ESTIMADO. |
+| Sonic 3, bola: max(1, 4 − Int(\|gsp\| en px)) ticks (recuerdo de `SAnim_Roll`). | ESTIMADO. |
+| Sonic CD, Super Peel Out: la carga sube una velocidad que mueve la animación de las piernas (caminar, correr y «ocho») hasta la velocidad de salida. SPG, página «Special Abilities» (https://info.sonicretro.org/SPG:Special_Abilities), no leída. | ESTIMADO. |
+| En el port, la carga dura 80 ticks y sale a 12 px/tick (valores del fangame, sin cambios). La velocidad que mueve las piernas es Int(min(carga, 80) × 12 / 80) px. | ESTIMADO. |
+
+### Ritmo medido, en ticks por cuadro
+
+El original (Fusion) suma una velocidad cada tick y cambia de cuadro al llegar a 100: los decimales son el promedio (100 / velocidad). Imágenes por animación: caminar 9, correr 8, carrera rápida 4, bola 8.
+
+| gsp (px/tick) | 1 | 2 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|---|
+| Original: caminar (7 + 5b) | 8,33 | 5,88 | 3,70 | 2,70 | 2,13 | 1,75 | 1,49 |
+| Original: correr y rápida (17 + 2b) | 5,26 | 4,76 | 4,00 | 3,45 | 3,03 | 2,70 | 2,44 |
+| Original: bola (20 + 3b) | 4,35 | 3,85 | 3,13 | 2,63 | 2,27 | 2,00 | 1,79 |
+| Sonic 3: caminar, correr y rápida (aplicado) | 7 | 6 | 4 | 2 | 1 | 1 | 1 |
+| Sonic 3 con el «+ 1» recordado (no aplicado) | 8 | 7 | 5 | 3 | 1 | 1 | 1 |
+| Sonic 3: bola (no aplicado) | 3 | 2 | 1 | 1 | 1 | 1 | 1 |
+
+El port camina por debajo de 6 px, corre a 6 y 7 px y usa la carrera rápida desde 8 px (sin cambios).
+
+| Carga del peel-out (tick) | 1 | 20 | 40 | 41 | 47 | 60 | 80 | 81 |
+|---|---|---|---|---|---|---|---|---|
+| Animación del port | caminar | caminar | caminar | correr | correr | correr | correr | rápida |
+| Original | 5,00 | 4,00 | 3,33 | 1,43 | 1,43 | 1,43 | 1,43 | 2,50 |
+| A31 (Sonic CD) | 8 | 5 | 2 | 2 | 1 | 1 | 1 | 1 |
+
