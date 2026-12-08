@@ -1,0 +1,221 @@
+extends Node2D
+## Efectos de objetos del nivel (A28): lo que los eventos del original crean
+## encima de los objetos que dibuja LevelObjectsView.
+##
+## SOLO DIBUJO: se entera por las señales y el estado que ya exponen los objetos
+## y nunca escribe en ellos. La crea LevelObjectsView como hija suya y la avanza
+## desde su tick(), una vez por tick del nivel.
+##
+## Cada efecto lleva su propia edad en ticks (1 en el primer tick en que se ve,
+## como un objeto de Fusion creado antes de su grupo), así que termina aunque
+## esté fuera de la vista. El culling solo decide si se muestra. Un efecto
+## terminado se libera en el acto: no quedan nodos huérfanos.
+##
+## Los valores de dibujo están aquí (no son física: no van en
+## physics_constants.gd). Citas del frame 9; las del 10, en DECISIONES.md (A28).
+
+## Termina al acabar su animación.
+const KIND_ONCE := &"once"
+## badnikkillpoints (G229 #2252-#2263).
+const KIND_POINTS := &"points"
+
+# --- Badnik destruido --------------------------------------------------------
+## 'Effects_Explosion01': Create en #1658 / #1660 / #1661 / #1663 (Mantis),
+## #1682-#1688 (Butterfly), #1287 / #1288 (Buzzbomber)... Su única animación es
+## la 4 (desaparición): Fusion destruye el objeto al acabarla.
+const HANDLE_EXPLOSION := 424
+const ANIM_EXPLOSION := 4
+## 'badnikkillpoints': Create en #1658, #1660, #1682, #9723...
+const HANDLE_POINTS := 1069
+## Animación (= AltVal B, #2253 / #2254) -> puntos que suma (#2255-#2260).
+const POINTS_BY_ANIM := [100, 200, 500, 1000, 10000]
+## #2252: sube 1 px por tick mientras A < 32.
+const POINTS_RISE_TICKS := 32
+## #2261 / #2263: pasado D > 16 (desde el tick 49), la semitransparencia C sube
+## 8 por tick; #2262 lo destruye al llegar a 128 (tick 64).
+const POINTS_FADE_FROM := 49
+const POINTS_FADE_STEP := 8
+const POINTS_FADE_MAX := 128
+
+
+## Un efecto o un elemento reflejado, con su sprite.
+class Fx:
+	extends RefCounted
+	var sprite: Sprite2D = null
+	var kind: StringName = KIND_ONCE
+	var handle := -1
+	var data: PlayerAnimationData.Direction = null
+	## Posición del hotspot al crearse.
+	var x := 0
+	var y := 0
+	## Ticks vividos (1 en el primero).
+	var age := 0
+
+
+var _level: Level = null
+## Callable(LevelObject) -> Vector2i: hotspot de un objeto del motor.
+var _hotspot_of := Callable()
+## Efectos con edad propia, en orden de creación.
+var _timed: Array = []
+## handle * 1000 + animación * 100 + dirección -> Direction (o null).
+var _cache := {}
+
+
+func setup(level: Level, hotspot_of: Callable) -> void:
+	_level = level
+	_hotspot_of = hotspot_of
+	_connect_signals()
+
+
+## Un tick de dibujo, después del tick del nivel. near_rect y culling son los de
+## la vista de objetos.
+func tick(near_rect: Rect2i, culling: bool) -> void:
+	if _level == null or not is_instance_valid(_level):
+		return
+	_connect_signals()
+	_step_timed()
+	for fx: Fx in _timed:
+		_cull(fx, near_rect, culling)
+
+
+## Cuántos efectos hay vivos.
+func count() -> int:
+	return _timed.size()
+
+
+## Efectos vivos del object_handle (para pruebas), en orden de creación.
+func of_handle(handle: int) -> Array:
+	var found: Array = []
+	for fx: Fx in _timed:
+		if fx.handle == handle:
+			found.append(fx)
+	return found
+
+
+# --- Origen de los efectos ---------------------------------------------------
+
+## Señales ya existentes de los objetos. Se repasa cada tick por si el nivel
+## cambia de objetos.
+func _connect_signals() -> void:
+	for b: Badnik in _level.badniks:
+		if not b.destroyed.is_connected(_on_badnik_destroyed):
+			b.destroyed.connect(_on_badnik_destroyed)
+
+
+## Explosión y puntos en el hotspot del badnik (Create ... at 0,0). El valor es
+## el que ya cuenta el motor (cadena de level.gd).
+func _on_badnik_destroyed(badnik: Badnik, points: int, _by: Player) -> void:
+	var at: Vector2i = _hotspot_of.call(badnik)
+	_spawn(KIND_ONCE, HANDLE_EXPLOSION, ANIM_EXPLOSION, at)
+	var anim := POINTS_BY_ANIM.find(points)
+	if anim >= 0:
+		_spawn(KIND_POINTS, HANDLE_POINTS, anim, at)
+
+
+# --- Efectos con edad propia -------------------------------------------------
+
+func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i) -> void:
+	var fx := _new_fx(handle, anim, 0)
+	if fx == null:
+		return
+	fx.kind = kind
+	fx.x = at.x
+	fx.y = at.y
+	# Hasta su primer tick() no se ve.
+	fx.sprite.visible = false
+	_timed.append(fx)
+
+
+func _step_timed() -> void:
+	var keep: Array = []
+	for fx: Fx in _timed:
+		fx.age += 1
+		if _update(fx):
+			keep.append(fx)
+		else:
+			_release(fx)
+	_timed = keep
+
+
+## Pone imagen, posición y transparencia según la edad. false = terminado.
+func _update(fx: Fx) -> bool:
+	var pos := Vector2i(fx.x, fx.y)
+	match fx.kind:
+		KIND_ONCE:
+			if _steps(fx.data, fx.age - 1) >= fx.data.frame_count() * maxi(fx.data.repeat, 1):
+				return false
+		KIND_POINTS:
+			pos.y -= mini(fx.age, POINTS_RISE_TICKS)
+			if fx.age >= POINTS_FADE_FROM:
+				var c := POINTS_FADE_STEP * (fx.age - POINTS_FADE_FROM + 1)
+				if c >= POINTS_FADE_MAX:
+					return false
+				fx.sprite.modulate.a = float(POINTS_FADE_MAX - c) / POINTS_FADE_MAX
+	_show_frame(fx, _steps(fx.data, fx.age - 1))
+	fx.sprite.position = Vector2(pos)
+	return true
+
+
+# --- Sprites -----------------------------------------------------------------
+
+## Imágenes avanzadas en ticks ticks (acumulador de PlayerAnimator, como
+## LevelObjectsView).
+static func _steps(d: PlayerAnimationData.Direction, ticks: int) -> int:
+	return clampi(d.speed, 0, PlayerAnimator.SPEED_MAX) * ticks / PlayerAnimator.FRAME_STEP
+
+
+func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.Direction:
+	var key := handle * 1000000 + anim * 1000 + direction
+	if not _cache.has(key):
+		var data := PlayerAnimationData.for_object(handle)
+		var d: PlayerAnimationData.Direction = null
+		if data != null and data.has_animation(anim):
+			d = data.get_direction(anim, direction)
+			if d == null:
+				d = data.get_direction(anim, data.directions(anim)[0])
+		else:
+			push_error("LevelEffects: sin animación %d del objeto %d" % [anim, handle])
+		_cache[key] = d
+	return _cache[key]
+
+
+## Fx nuevo con su sprite ya en el árbol; null si no hay datos.
+func _new_fx(handle: int, anim: int, direction: int) -> Fx:
+	var d := _direction(handle, anim, direction)
+	if d == null:
+		return null
+	var fx := Fx.new()
+	fx.handle = handle
+	fx.data = d
+	fx.sprite = Sprite2D.new()
+	fx.sprite.centered = false
+	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(fx.sprite)
+	_show_frame(fx, 0)
+	return fx
+
+
+## Imagen número steps (se repite si la animación es en bucle; si no, se queda
+## en la última).
+func _show_frame(fx: Fx, steps: int) -> void:
+	var n := fx.data.frame_count()
+	var f := steps % n if fx.data.repeat == 0 else mini(steps, n - 1)
+	fx.sprite.texture = fx.data.textures[f]
+	fx.sprite.offset = Vector2(-fx.data.hotspots[f])
+
+
+## Visible solo si su imagen (con margen para el giro) toca la vista ampliada.
+func _cull(fx: Fx, near_rect: Rect2i, culling: bool) -> void:
+	if not culling:
+		fx.sprite.visible = true
+		return
+	var size := fx.sprite.texture.get_size()
+	var reach := int(maxf(size.x, size.y))
+	if fx.sprite.rotation != 0.0:
+		reach *= 2
+	fx.sprite.visible = near_rect.grow(reach).has_point(Vector2i(fx.sprite.position))
+
+
+func _release(fx: Fx) -> void:
+	remove_child(fx.sprite)
+	fx.sprite.free()

@@ -38,6 +38,8 @@ extends Node2D
 ## Solo para leer las animaciones del resorte (nombres de estado).
 const C = preload("res://engine/physics_constants.gd")
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
+## Explosiones, puntos, destellos y restos (A28).
+const EFFECTS := preload("res://engine/render/level_effects.gd")
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]
@@ -143,8 +145,12 @@ class Entry:
 
 ## false = sin culling por cámara (pruebas y mediciones).
 var culling := true
-## Cuántos sprites hay creados (visibles o no).
+## Cuántos sprites hay creados (visibles o no), sin contar los efectos.
 var sprite_count := 0
+## false = sin efectos (A28). Se lee en setup().
+var effects_enabled := true
+## Nodo de los efectos (null si no hay).
+var effects: EFFECTS = null
 
 var _level: Level = null
 ## id del layout -> entrada de "objects".
@@ -196,6 +202,11 @@ func setup(level: Level) -> bool:
 				if not _ids_by_part.has(part):
 					_ids_by_part[part] = []
 				_ids_by_part[part].append(int(e["id"]))
+	if effects_enabled:
+		effects = EFFECTS.new()
+		effects.name = "Effects"
+		add_child(effects)
+		effects.setup(level, _hotspot_of)
 	tick()
 	_sort_children()
 	return true
@@ -215,6 +226,7 @@ func clear() -> void:
 	_reach.clear()
 	_level = null
 	sprite_count = 0
+	effects = null
 
 
 ## Un tick de dibujo: lee el nivel y actualiza los sprites.
@@ -257,6 +269,8 @@ func tick() -> void:
 		_put_centered(p.get_instance_id(), _projectile_handle(p), p.x, p.y, p.active)
 	_put_sparkles()
 	_drop_unseen()
+	if effects != null:
+		effects.tick(_near_rect, culling)
 
 
 ## Sprite de la clave (para pruebas): instance_id del objeto, "inertN", ...
@@ -458,6 +472,14 @@ func _put_at_hotspot(key: Variant, id: int, px: int, py: int, show: bool, anim :
 	if le == null:
 		return
 	_draw_entry(key, id, int(le["object_handle"]), int(le["layer"]), px, py, show, anim, direction)
+
+
+## Hotspot de un objeto del motor (que guarda el centro de su imagen del layout).
+func _hotspot_of(o: LevelObject) -> Vector2i:
+	var le: Variant = _layout.get(o.id)
+	if le == null:
+		return Vector2i(o.x, o.y)
+	return Vector2i(o.x, o.y) - _center_offset(int(le["image"]))
 
 
 ## Hotspot -> centro, como ObjectLoader: c = p - h + (tamaño + 1) / 2.
