@@ -767,6 +767,53 @@ Terreno dibujado contra colisión en los dos actos de Final Fall. Solo dibujo; l
 | Tramos que siguen con diferencia > 2 px (defecto o diseño del original) | Follaje de la capa High sobre el suelo (Acto 1, x 1881-1912); bordes de las piezas de loop (`Active 72`, `Active 75`, `Backdrop 28`) con 3 a 12 px de arte por encima de la colisión; columnas sueltas en el borde de `Backdrop 84` / `Active object 7`; cimas en y = 0 (Acto 2, borde superior del mapa) y x 10102-10108. Además, en el Acto 2, x 5387-5508, el césped (`Backdrop 68`, y = 1522) queda 11 px bajo la colisión del bloque de tierra `Backdrop 47` (y = 1511). Deducido de posiciones y máscaras; sin contrastar con el overlay del original. | Sin cambios. Contrastar con `decompiled/collision/` en la auditoría. | - [ ] Orquestador |
 | Corrección de raíz pendiente | La regla del port es una aproximación: el orden real solo está en el `.mfa`. | Propuesta para el Ejecutor B: exportar en `decor` el índice de instancia (o conservar su orden) y quitar la tabla del port. | - [ ] Orquestador |
 
+## A26
+
+HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo dibujo.
+
+### Inventario de gráficos (`port/assets/final_fall/`)
+
+| Elemento | Objeto del original | Imágenes | Estado |
+|---|---|---|---|
+| Rótulo SCORE / TIME / RINGS | `GUI_ScoreTimeRings` (474), animaciones 0 y 1 | 7847; 7847 y 1964 (RINGS rojo), velocidad 12 | Extraído |
+| Rótulo alternativo y sombra | `GUI_ScoreTimeRings 2` (963), `timerdividershadow` (972) | 6740, 5147, 5148; 55 | Extraído; el original los oculta al empezar (F9 #2351) |
+| Dígitos del HUD | `finalmask*` y sus sombras (Counter) | 0-9: 53, 121, 2347, 2363-2369 (9 × 13) | Extraído. `manifest.json` no guarda el orden de los glifos: se identificó mirando cada imagen |
+| Separador del tiempo | `timerdivider` (1029) | 55 (`"`, 8 × 6) | Extraído. No hay `'`: el port recorta el primer trazo de 55 (5 × 6) |
+| Icono de vidas | `GUI_Icon` (388) | 5718 Sonic (anim. 0), 1768 Tails (1), 1761 Knuckles (2) | Extraído |
+| Contadores antiguos | `GUI_Timer_*`, `GUI_Rings`, `Score_*` | 219-231, 254-330 | Extraídos; no se ven (F9 #31 los oculta o son valores internos) |
+| Posiciones de la capa GUI | — | — | No extraídas: `layout/*.json` no exporta la capa `GUI` |
+| `GUI_Score`, `GUI_Lives` (objetos Score y Lives) | — | — | Sin imágenes en el manifiesto; el original dibuja `finalmaskscore` y `livesmaskfinal` en su lugar |
+
+### Eventos que controlan el HUD (frame 9; el 10 es igual salvo la numeración)
+
+| Evento | Qué hace |
+|---|---|
+| #4 | Copia `Score_*` a los contadores `finalmask*` |
+| G14 #205 / #206 | `finalmaskrings` > 0: animación 0 del rótulo; == 0: animación 1 (parpadeo de RINGS) |
+| G202 #1860-#1863 | `General Time 2` sube 1 por tick; minutos = t / 3600, segundos = (t / 60) mod 60 |
+| #1864 | A los 9:59 muere el jugador (ya portado: `TIME_OVER_TICKS`) |
+| G198 #1834-#1837 | Cronómetro alternativo en milisegundos (`GUI_Timer_*`), sin centésimas en pantalla |
+| G200 #1850 | Fin de la tarjeta del nivel: hace reaparecer los `GUI_*` |
+| G230 #2266 / G245 #2351 | Valores de las sombras / las oculta al empezar el acto |
+| G257 #2388 | `GUI_Icon` en (10, 216) y `livesmaskfinal` en (57, 212), vista de 224 de alto |
+
+- **Milésimas o centésimas:** el original no tenía ninguna en pantalla. `finalmaskmilli` muestra `Score_Seconds` (segundos), a pesar de su nombre; las capturas muestran `M"SS`.
+- **TIME en rojo a los 9 minutos:** no existe. Ningún evento cambia el aspecto del rótulo salvo #205 / #206.
+- **Sombras:** los contadores `*shadow` están ocultos (#2351); los dígitos y el rótulo llevan el contorno dibujado en la imagen.
+
+### Decisiones y valores ESTIMADOS
+
+| Caso | Qué pasa | Estado en el port | Decide |
+|---|---|---|---|
+| Centésimas | Decisión de Zuy: `M'SS"CC` | cc = floor((ticks mod 60) × 100 / 60), con división entera. Va de 00 a 98; 99 no existe a 60 Hz | Zuy (hecho) |
+| Tope del tiempo | El original muere a los 9:59 | El dibujo se limita a 35999 ticks (`9'59"98`) | - [ ] Orquestador |
+| Posición de la parte de arriba | La capa `GUI` no está extraída | ESTIMADO: medida por comparación de píxeles con `.scratch/video_original/s030.png`. En y puede haber un error de unos 6 px, porque la captura tiene barra de título y recorta la imagen | - [ ] Orquestador |
+| Posición de las vidas | #2388 con vista de 224 | Anclada abajo: 8 px (icono) y 12 px (número) bajo el hotspot, en los dos modos | - [ ] Orquestador |
+| Anchura del tiempo | Con centésimas el tiempo ocupa más que en el original | ESTIMADO: los minutos quedan donde en el original y el texto crece hacia la derecha, sobre las púas del rótulo | - [ ] Zuy (visual) |
+| Glifo `'` | No existe en los assets | ESTIMADO: recorte del primer trazo de `timerdivider` | - [ ] Zuy (visual) |
+| Tarjeta del nivel | G200 #1850 muestra el HUD al terminar la tarjeta | La tarjeta no está portada: el HUD se ve desde el primer tick | - [ ] Orquestador |
+| Capturas en 4:3 | Con `--write-movie` y `--resolution 320x224`, la película salió a 427 × 240 y la vista 4:3 queda recortada por arriba y por abajo (el HUD se corta solo en la película) | Sin cambios (no es del HUD). Corregir la instrucción de `replay_session.gd` o capturar en 16:9 | - [ ] Orquestador |
+
 ## Referencias visuales (2026-12-07)
 
 - **Animaciones de Sonic (objetivo 2):** la mejora se basará en el video de la versión antigua del ReWork oficial (GitHub). Zuy lo descargará; cuando esté, va en `videos/` (fuera de git) y se extraen cuadros con ffmpeg para el bloque de animaciones. Hasta entonces no se rediseña ninguna animación.
