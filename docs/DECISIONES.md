@@ -427,7 +427,7 @@ Valores provisionales de A17 (Zuy los fija tras verlos en video):
 | `CHAOS_DASH_SPEED` | `0x0A00` (10 px/frame) | Adaptación de Zuy: mínimo tras el impulso. El original multiplica `B × 1.2` (`CHAOS_DASH_MULT_NUM/DEN` = 6/5), que con `|B| ≈ 5..6` da 6..7 px/frame. | - [ ] Zuy |
 | `CHAOS_DASH_STAR_INTERVAL_TICKS` | `2` | 30 ms de Fusion = 1,8 ticks, redondeado a 2. Genera muchos destellos. | - [ ] Zuy |
 | `WALLJUMP_SENSOR_MARGIN` | `2` px | ESTIMADO: alcance del sensor grande (`SensorLeftBig/RightBig`, `Z == 1`) sobre los sensores E/F; mismo margen que `KNUX_ROCK_SENSOR_MARGIN`. | - [ ] Zuy / orquestador |
-| Semántica de `joystick(16)` con código `-4` | "salto sostenido" (`jump_held`) en el salto de pared; "salto pulsado" (`jump_pressed`) para empezar el peel-out | No decodificado por `tools/fusion`; ver `docs/eventos/final-fall-a17.txt`. Con "sostenido", pegarse y saltar de la pared ocurre a los 3 ticks si el botón sigue pulsado; para quedarse pegado hay que soltarlo (hasta 29 ticks) y volver a pulsar. | - [ ] Zuy |
+| Semántica de `joystick(16)` con código `-4` | "salto pulsado" (`jump_pressed`) en el salto de pared (pegarse y saltar desde la pared) y para empezar el peel-out | Decidido por Zuy (2026-12-08, bloque A32): antes A17 usaba `jump_held` en el salto de pared; ahora tanto pegarse como saltar desde la pared exigen una pulsación nueva (`jump_pressed`). | - [x] Zuy (2026-12-08, A32) |
 | Chaos dash en el aire | Cuenta `xsp` (el `B` del original es la velocidad X en el aire) y también al rodar: el evento no tiene condición de suelo. | Se replica. | - [ ] Zuy |
 
 Preguntas para Zuy:
@@ -822,6 +822,12 @@ HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo 
 - **Rotación del sprite en curvas:** continua, siguiendo el ángulo del suelo, con la fluidez de Sonic Mania, en lugar de los pasos de 45° de Sonic 2 (Zuy, 2026-12-07). Solo dibujo. Bloque A27.
 - **Rediseño del HUD (Zuy, 2026-12-07):** el HUD se rediseña tomando como referencia una versión que Zuy encontró (captura en `.scratch/ref_hud.png` de `anim`, fuera de git): SCORE, TIME y RINGS compactos arriba a la izquierda, con una barra bajo cada fila; vidas (icono y número) y botón de pausa arriba a la derecha. Los botones táctiles de esa versión no se usan. Hay dos disposiciones: **móvil** (la de la captura: vidas y pausa arriba a la derecha) y **PC** (como el GUI original: vidas abajo a la izquierda, posiciones de `gui.json` de B8), las dos con el estilo rediseñado. El HUD lee su disposición de un archivo de datos y elige la de la plataforma (con opción para forzar una). SCORE, TIME y RINGS conservan los gráficos y números del original; lo que se añade es el fondo de cada fila (placa oscura redondeada con borde, como en la captura). De esa versión solo se toma la UI de gameplay; sus pantallas de opciones, selección de datos o personaje y título no se usan (Zuy, 2026-12-07). Emblema de vidas (detrás de la cabeza): cambia de color según el personaje; con «Sonic y Tails» usa el de Sonic, que es el principal (Zuy, 2026-12-07). Barra de efectos activos (referencia `.scratch/ref_hud_efectos.png`): columna vertical a la derecha con un icono por efecto (escudos, invencibilidad, zapatillas, súper, etc.); el icono del efecto que el jugador tiene activo se enciende, los demás quedan apagados.
 - **Barra de efectos:** usa el mismo diseño de placa que SCORE/TIME/RINGS (tramado en malla y contorno de la referencia), no un fondo propio (Zuy, 2026-12-07). Bloque A29b.
+- **Ritmo de las animaciones de Sonic:** un poco más rápido que el original: caminar y correr al ritmo de Sonic 3, y la carga del peel-out como la de Sonic CD (Zuy, 2026-12-07). Solo dibujo; el ritmo original queda como opción. Bloque A31. La bola al rodar también gira más rápido según la velocidad, como en Sonic 3; la carga del spindash gira rápido desde el inicio (en S2/S3 su animación va a 1 tick por cuadro), no lenta al empezar como en el original (Zuy, 2026-12-07).
+- **Escala de las escenas (Zuy, 2026-12-08):** las cinemáticas y pantallas que en el original tienen otro tamaño (p. ej. «Death Egg Fall», 320 × 480; las de 640 × 480) se ven aplastadas en el original. En el port toda escena usa la misma escala de píxel que el gameplay (×3 entero, vista 427 × 240), sin estirar ni aplastar: el contenido más estrecho o más alto se encuadra con la cámara o con bandas, nunca deformado. Se aplica al portar cada escena.
+- **Sacacorchos (Zuy, 2026-12-08):** la rampa diagonal a cuadros naranjas y negros del Acto 1 está en el original: es un sacacorchos donde Sonic gira con una animación de aspecto 3D. En el port es inerte (`corkscrew_collision`). Hay otra rampa curva a cuadros (junto a un monitor y un resorte rojo inclinado) que debe hacer lo mismo y hoy es solo adorno; A35 cubre todas. Bloque A35.
+- **Caída inicial de Final Fall (Zuy, 2026-12-08):** Sonic cae con la animación de caminar; debe usar su animación de caer, que es la misma que al recibir daño en el aire (anim 8). Bloque A34.
+- **Salto de pared (Zuy, 2026-12-08):** pegarse y saltar desde la pared piden una pulsación nueva del salto; mantenerlo no encadena nada. Bloque A32.
+- **Salto pegado a un desnivel (Zuy, 2026-12-08):** pegado a la pared de un escalón pequeño Sonic no puede saltar; revisar esa colisión y, mejor, todas. Bloque A33.
 - **Separador de minutos del HUD:** apóstrofo, `0'14"59` (Zuy, 2026-12-07), aunque una de las capturas de referencia use comilla doble en los dos.
 - **Formato del tiempo en el HUD:** con centésimas, como el ReWork (`0'00"66`), no `2"53` como Community's Cut (Zuy, 2026-12-07). Bloque A26.
 - **Comportamiento del original:** el gameplay de Community's Cut que grabó Zuy (`videos/2026-12-07 14-37-42.mp4`, cuadros en `.scratch/video_original/` de `anim`).
@@ -994,3 +1000,89 @@ La geometría de los sensores es la de Sonic 2 y no es la causa. De pie y empuja
 Afecta a cualquier pared que llegue al centro del jugador en el aire (unos 15 px o más sobre los pies), alta o baja. Con un toque de salto de un solo tick sí se salta.
 
 Lugar de la captura: Acto 1, capa A, centro (1554, 2207), pared a la izquierda, escalón de 36 px.
+
+## A31
+
+Ritmo de las animaciones de caminar, correr, bola, spindash y peel-out (decisión de Zuy, 2026-12-07; ajustado en A31b). Solo dibujo.
+
+### Fuentes
+
+Fórmulas de caminar, correr, carrera rápida, bola y spindash citadas de `Sonic_Animate` de Sonic 2 (iguales en Sonic 3). La regla de Zuy («un poco más rápidas que el original») impone que en ningún caso el ritmo nuevo sea más lento que el del original: en caminar, correr, carrera rápida, bola y peel-out se toma el **mínimo** entre el ritmo del original y la fórmula.
+
+| Regla | De dónde sale |
+|---|---|
+| Caminar, correr y carrera rápida: `max(0, 8 - floor(\|gsp\| / 256)) + 1` ticks por imagen, con `gsp` en subpíxeles (9 ticks a 0 px/tick, 8 a 1, 7 a 2, 5 a 4, 3 a 6 y 1 a 8 o más). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| La duración se fija al empezar cada imagen y no cambia a mitad de ella (`anim_frame_duration`). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Bola (rodar): `max(0, 4 - floor(\|gsp\| / 256)) + 1` ticks por imagen (5 a 0 px/tick, 4 a 1, 3 a 2, 2 a 3 y 1 a 4 o más). | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Carga del spindash: 1 tick por imagen siempre, desde el primer tick. | `Sonic_Animate` de Sonic 2 (igual en Sonic 3). |
+| Peel-out (Sonic CD): la carga acelera las piernas hasta 1 tick por imagen con la carga llena. | Sonic CD (bloque A31 / A31b). |
+| Velocidad de piernas durante la carga del peel-out en el port: `Int(min(carga, 80) × 12 / 80)` px (sobre la carga de 80 ticks y salida a 12 px/tick del fangame). | ESTIMADO. |
+
+### Ritmo medido, en ticks por imagen (A31b)
+
+El original (Fusion) suma una velocidad cada tick y cambia de imagen al llegar a 100: los decimales son el promedio (`100 / velocidad`). Imágenes por animación: caminar 9, correr 8, carrera rápida 4, bola 8. En «Después (mínimo)» manda el menor entre el original y la fórmula de Sonic 2/3.
+
+| gsp (px/tick) | 1 | 2 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|---|
+| Antes (original): caminar (`7 + 5b`) | 8,33 | 5,88 | 3,70 | 2,70 | 2,13 | 1,75 | 1,49 |
+| Antes (original): correr y rápida (`17 + 2b`) | 5,26 | 4,76 | 4,00 | 3,45 | 3,03 | 2,70 | 2,44 |
+| Antes (original): bola (`20 + 3b`) | 4,35 | 3,85 | 3,13 | 2,63 | 2,27 | 2,00 | 1,79 |
+| Sonic 2/3 exacto: caminar, correr y rápida | 8 | 7 | 5 | 3 | 1 | 1 | 1 |
+| Sonic 2/3 exacto: bola | 4 | 3 | 1 | 1 | 1 | 1 | 1 |
+| Después (mínimo): caminar | 8 | 5,88 | 3,70 | 2,70 | 1 | 1 | 1 |
+| Después (mínimo): correr y rápida | 5,26 | 4,76 | 4,00 | 3 | 1 | 1 | 1 |
+| Después (mínimo): bola | 4 | 3 | 1 | 1 | 1 | 1 | 1 |
+
+Spindash: antes `5,00` ticks/imagen con carga 0 (velocidad 20 del JSON) hasta `3,13` con carga máxima (`J = 8`, velocidad 32); Sonic 2/3 exacto y después: `1` tick por imagen siempre, desde el primer tick.
+
+El port camina por debajo de 6 px, corre a 6 y 7 px y usa la carrera rápida desde 8 px (sin cambios).
+
+| Carga del peel-out (tick) | 1 | 20 | 40 | 41 | 47 | 54 | 60 | 80 | 81 |
+|---|---|---|---|---|---|---|---|---|---|
+| Animación del port | caminar | caminar | caminar | correr | correr | correr | correr | correr | rápida |
+| Antes (original) | 5,00 | 4,00 | 3,33 | 1,43 | 1,43 | 1,43 | 1,43 | 1,43 | 2,50 |
+| Sonic 2/3 exacto (velocidad de piernas) | 9 | 6 | 3 | 3 | 2 | 1 | 1 | 1 | 1 |
+| Después (mínimo) | 5,00 | 4,00 | 3 | 1,43 | 1,43 | 1 | 1 | 1 | 1 |
+
+### Reglas aplicadas y preguntas
+
+| Regla del port (A31 / A31b) | Estado | Decide |
+|---|---|---|
+| Caminar, correr y carrera rápida: `mínimo(ritmo del original, max(0, 8 - floor(\|gsp\| / 256)) + 1)`. Nunca más lento que el original. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+| Peel-out: `mínimo(ritmo del original, fórmula)` con velocidad de piernas hasta 1 tick por imagen con carga llena. Nunca más lento que el original (los primeros ticks mantienen el ritmo del original y desde el tick 54 va a 1 tick por imagen). | Aplicado (A31b); mapeo de velocidad de piernas ESTIMADO. | - [x] Zuy (2026-12-07) |
+| Bola (rodar): `mínimo(ritmo del original, max(0, 4 - floor(\|gsp\| / 256)) + 1)`. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+
+## A32
+
+Salto de pared con pulsación nueva (`jump_pressed`) en lugar de salto sostenido (`jump_held`), decisión de Zuy (2026-12-08). Cierra la fila «Semántica de `joystick(16)` con código `-4`» de A17/A17b.
+
+| Regla del port (A32) | Dónde | Decide |
+|---|---|---|
+| Pegarse a la pared exige una pulsación nueva del salto (`input.jump_pressed`) estando en el aire, en salto y tocando una pared fuera del borde de cámara; mantener el botón desde el salto anterior no pega a Sonic. | `Player._try_wall_stick` (`port/engine/player/player.gd`) | - [x] Zuy (2026-12-08) |
+| Saltar desde la pared exige otra pulsación nueva (`input.jump_pressed`) mientras está pegado, dentro de la ventana `1..WALLJUMP_LEAP_MAX_COUNTER` (`1..28`); mantener el botón no encadena el salto y Sonic resbala hasta caer al agotarse el contador. | `Player._wall_stuck_step` (`port/engine/player/player.gd`) | - [x] Zuy (2026-12-08) |
+| Spindash: 1 tick por imagen siempre, desde el primer tick. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+| La animación de correr del port tiene 8 imágenes; la de Sonic 3, según se recuerda, 4. Con los mismos ticks por imagen, la vuelta de piernas del port tarda el doble. | ESTIMADO. | - [ ] Zuy |
+| Modo clásico: `PlayerAnimator.CLASSIC_PACE_DEFAULT` (por defecto `false`) y la variable `classic_pace` de cada animador devuelven el ritmo anterior a A31 (incluidos bola y spindash). | Disponible; sin menú. | - [ ] Zuy |
+
+## A34
+
+Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-08). Solo dibujo: no cambia la física ni los replays.
+
+### Diagnóstico
+
+- **Qué hace el original (frame 9, `.scratch/ev9.txt`):**
+  - `F9 E#318 [G35]` (`Start of Frame`, `GlobalVal(1:B) == 0` Sonic): coloca al jugador en `Player_StartingPointSonic + (16, 16) = (381, -915)` con `Player_MovementValues.AltVal(11:L) = 0` (en el aire).
+  - `F9 E#2390 [G-]`: mientras `Player_CharacterSensor` solapa `Active 5` (`fall_intro_lock`, rect `(352, -957, 32, 2950)` en `act1.json`), fija `Player_Others.AltVal(24:Y) = 9` y ejecuta `Player (ot=-7, code=2)` (Ignore Control).
+  - `F9 E#892 [G105]`: cuando `Player_Others.AltVal(24:Y) == 9`, cambia `PlayerSkin_Sonic` a `animation(8)` (pose de recibir daño en el aire: 1 imagen por dirección, velocidad `9..9` en `animations.json`, `repeat = 0`).
+  - `F9 E#2391 [G-]`: cuando `Player_CharacterSensor` solapa `FlagAllowXto1` (`fall_intro_unlock`, rect `(240, 1987, 447, 32)` en el suelo del aterrizaje), destruye `FlagAllowXto1` y `Active 5`, y ejecuta `Player (ot=-7, code=3)` (Restore Control). Ya en el suelo (`L == 1`), `G74` (`E#573..E#575`) vuelve a elegir `Y` según `Int(B)` (`0` espera, `1` caminar, `2` correr).
+  - `F9 E#2214 [G225]`: con Knuckles (`GlobalVal(1:B) == 2`) destruye ambos disparadores al inicio del acto.
+- **Confirmación de la animación 8:** confirmado. El original usa exactamente la animación `8` (`Y == 9`, `E#2390` + `E#892`) durante toda la caída inicial. No usa la `20` (reservada a la caída tras resorte: `Y ∈ {39, 40} & G >= 0`, `E#906`/`E#909`) ni la `32` (caída alterna sin ningún evento en F9 ni F10).
+- **Qué hace el port hoy:** `LevelTriggers._step_fall_intro()` (A16) ya bloquea la entrada con `Active 5` (`is_player_intro_locked(p) == true`) hasta el aterrizaje en `FlagAllowXto1` (tick 219), pero `PlayerAnimator.anim_for()` no consulta ese bloqueo. Al estar en el aire sin saltar, rodar, herido ni impulsado por resorte, cae en `_anim_by_speed(p)` con `gsp == 0`, que devuelve `ANIM_WALK` (`1`), mostrando a Sonic caminando en el aire durante la caída inicial.
+- **Caída inicial frente a cualquier caída sin salto (salir de un borde caminando):** en el original, `Y = 9` solo se fija al recibir daño (`E#643 [G81]`) y durante `Active 5` (`E#2390`). Al salir de un borde caminando (`L` pasa a `0`), `G74` (`E#573..E#575`, que exige `L == 1`) deja de sobrescribir `Y` y se conserva la animación de movimiento (`Y == 1` o `Y == 2`), igual que en Sonic 2. Como extender la animación `8` a cualquier caída sin salto cambiaría cómo se ve el juego en general, en A34 se aplica **solo a la caída inicial** (`fall_intro_lock`) y se deja el caso general como pregunta para Zuy.
+
+### Reglas aplicadas y preguntas
+
+| Regla o pregunta (A34) | Estado | Decide |
+|---|---|---|
+| Caída inicial de Final Fall Act 1 (`not p.grounded` mientras `LevelTriggers.is_player_intro_locked(p)`): `PlayerAnimator` muestra la animación `8` (`ANIM_HURT`), con la velocidad de `animations.json` (`9`), hasta que Sonic toca el suelo. | Aplicado en `PlayerAnimator.anim_for` (`port/engine/player/player_animator.gd`). | - [x] Zuy (2026-12-08) |
+| ¿La animación `8` (u otra) debe aplicarse también a cualquier caída sin salto (salir de un borde caminando), o solo a la caída inicial del acto como en el original y en Sonic 2? | Hoy solo caída inicial; bajar de un borde mantiene caminar/correr según `gsp`. | - [ ] Zuy |

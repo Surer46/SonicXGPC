@@ -750,12 +750,13 @@ func _at_camera_edge(side: int) -> bool:
 	return wall_edge_query.is_valid() and bool(wall_edge_query.call(_wall_sensor_rect(side)))
 
 
-## #595/#596: en el aire, en salto, con salto sostenido y un sensor lateral
-## tocando una pared fuera del borde de cámara (!overlapping Active 27): se pega
+## #595/#596 (decisión de Zuy, 2026-12-08, A32): en el aire, en salto, con una
+## pulsación nueva del salto (jump_pressed) y un sensor lateral tocando una
+## pared fuera del borde de cámara (!overlapping Active 27): se pega
 ## (B = G = 0, M = 49) y el contador "walljump" = 30. El original no filtra el
 ## ángulo de la pared.
 func _try_wall_stick(input: InputState) -> bool:
-	if not jumping or not input.jump_held:
+	if not jumping or not input.jump_pressed:
 		return false
 	var left := _wall_touching(-1) and not _at_camera_edge(-1)
 	var right := _wall_touching(1) and not _at_camera_edge(1)
@@ -792,7 +793,7 @@ func _wall_stuck_step(input: InputState) -> bool:
 		wall_side = 1
 		facing_left = false
 	var c := walljump_counter
-	if c >= 1 and c <= C.WALLJUMP_LEAP_MAX_COUNTER and input.jump_held and (left or right):
+	if c >= 1 and c <= C.WALLJUMP_LEAP_MAX_COUNTER and input.jump_pressed and (left or right):
 		_wall_leap(-1 if right else 1)
 		return false
 	if c > 0:

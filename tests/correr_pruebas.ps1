@@ -47,7 +47,7 @@ Write-Host "== Pruebas Godot =="
 & $godot --headless --path $portDir --script res://tests/runner.gd
 $godotCode = $LASTEXITCODE
 
-Write-Host "== Pruebas Python (tests/fusion) =="
+Write-Host "== Pruebas Python (tests/fusion y tests/hud_art) =="
 $pyCode = $null
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) {
@@ -56,8 +56,11 @@ if (-not $python) {
 } else {
     Push-Location $repoRoot
     try {
-        & $python.Source -I -B -m unittest discover -s tests\fusion -t . -p "test_*.py"
-        $pyCode = $LASTEXITCODE
+        $pyCode = 0
+        foreach ($dir in @("tests\fusion", "tests\hud_art")) {
+            & $python.Source -I -B -m unittest discover -s $dir -t . -p "test_*.py"
+            if ($LASTEXITCODE -ne 0) { $pyCode = $LASTEXITCODE }
+        }
     } finally {
         Pop-Location
     }
