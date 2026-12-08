@@ -5,6 +5,7 @@ extends RefCounted
 
 const VIEW := preload("res://engine/render/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall_2.tscn")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
 const SCREEN := Vector2i(400, 240)
 
@@ -510,6 +511,35 @@ func test_giro_de_rotate_block() -> Variant:
 		v.tick()
 		if far != 0 or v.effects.count() != 0 or v.effects.get_child_count() != 0:
 			bad.append("lejos: %d antes, %d después" % [far, v.effects.count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 6b. #1910 / F10 #1825: el 'Rotate Block' del layout del acto 2 (id 11, en
+# (1511, 83)) no se queda suelto cuando lo dibujan los efectos.
+func test_rotate_block_del_layout_no_se_dibuja() -> Variant:
+	var sc: Node2D = SCENE_2.instantiate()
+	sc.setup(SCREEN, false, ReplayInput.new())
+	var level: Level = sc.level
+	var bad: Array = []
+	var inert := level.inert_objects.filter(func(e: Dictionary) -> bool: return int(e["id"]) == 11)
+	if inert.size() != 1 or str(inert[0]["object"]) != "Rotate Block":
+		bad.append("el id 11 no es el Rotate Block inerte")
+	var v := _view(level)
+	v.tick()
+	var s := v.sprite_of("inert11")
+	if s != null and s.visible:
+		bad.append("dibujado en %s" % str(s.position))
+	# Sin efectos se sigue viendo como en A21.
+	var plain: LevelObjectsView = VIEW.new()
+	plain.culling = false
+	plain.effects_enabled = false
+	plain.setup(level)
+	var t := plain.sprite_of("inert11")
+	if t == null or not t.visible or t.position != Vector2(1511, 83):
+		bad.append("sin efectos no se dibuja")
+	plain.free()
 	v.free()
 	sc.free()
 	return true if bad.is_empty() else str(bad)

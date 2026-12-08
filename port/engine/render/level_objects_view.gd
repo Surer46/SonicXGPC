@@ -52,6 +52,10 @@ const HIDDEN_BEHAVIORS := ["speed_ramp", "speed_ramp_long", "speed_ramp_mirror",
 	"corkscrew_collision", "rotate_hang"]
 ## Objetos ocultos al cargar: F10 #2137 los hace reaparecer.
 const HIDDEN_OBJECTS := ["eggman chase big"]
+## params.behavior de lo inerte que, con efectos, dibuja LevelEffects: el
+## original tiene un solo 'Rotate Block', que #1910 (F10 #1825) lleva a las
+## anclas, así que el del layout no se queda suelto.
+const EFFECT_BEHAVIORS := ["rotate_block"]
 
 ## z de los objetos sin capa de LevelDecor (la del jugador).
 # ESTIMADO: capa de los objetos creados en juego (DECISIONES.md, A21).
@@ -295,7 +299,10 @@ func _inert_visible(id: int) -> bool:
 	var kind := str(e["kind"])
 	if kind in HIDDEN_KINDS or kind in HIDDEN_INERT_KINDS or str(e["object"]) in HIDDEN_OBJECTS:
 		return false
-	return not str((e["params"] as Dictionary).get("behavior", "")) in HIDDEN_BEHAVIORS
+	var behavior := str((e["params"] as Dictionary).get("behavior", ""))
+	if effects != null and behavior in EFFECT_BEHAVIORS:
+		return false
+	return not behavior in HIDDEN_BEHAVIORS
 
 
 ## Anillo: al pasar de dibujado a recogido deja un destello.
