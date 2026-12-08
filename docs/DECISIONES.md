@@ -1129,3 +1129,16 @@ Velocidades en px/tick (X, Y); Y negativa es hacia arriba. 1 px/tick = 256 subp�
 |---|---|---|
 | Los monitores spring también lanzan hacia arriba (`G = -10` amarillo, `-14` rojo; fila de A8). No son objetos resorte y `monitor.gd` quedó fuera del bloque. | Sin cambios: siguen con `SPRING_FORCE_YELLOW` / `SPRING_FORCE_RED` (S2: −10 / −16). El rojo difiere ahora del resorte rojo arriba (−14). | - [ ] Zuy (¿el monitor rojo pasa a −14?) |
 | #1230: `RedSpring_Right` con `N == 180` pone X −16. | No se porta (sigue la fila de A8): es una dirección, no una fuerza distinta. | - [ ] Zuy (sección A8) |
+
+
+## A36
+
+Efectos visuales del jugador en Final Fall (`port/engine/render/player_effects.gd`, montado desde `LevelObjectsView` junto a `LevelEffects`). Solo dibujo: lee estado y señales de cada `Player` sin escribir en él ni en `Level.next_random()`.
+
+| Tema (A36) | Hallazgo / decisión | Decide |
+|---|---|---|
+| Polvo al aterrizar | El original no crea `Effects_Dust01` al aterrizar en F9 ni F10 (solo peel-out `#47/#48`, frenado `#1776/#1777` y `M == 22` `#1782/#1783`). No se inventa. | - [x] Orquestador (fiel al original) |
+| Zapatillas (`Speed Sneakers`) | `EvenMoreValues! AltVal(11:L)` (F9 G150 `#1208-#1210`) solo cambia velocidad y música; el original no tiene estela ni afterimage. No se inventa. | - [x] Orquestador (fiel al original) |
+| `InvincibleMask` (1076) | En F9 `#1204-#1205` se oculta al inicio (`code=26`) y nunca se muestra: es máscara de colisión orbitando a radio 16. Las estrellas visibles de invencibilidad son `Active 30` (1068, `#1201-#1203`, cada 50 ms = 3 ticks). | - [x] Orquestador |
+| Semilla y velocidades `ESTIMADO` | Semilla propia fija (`VISUAL_RNG_SEED = 0x584736`) para los desplazamientos aleatorios de `#723` y `#1202` sin tocar el RNG de simulación; velocidades de desplazamiento de `Effects_Dust01` (frenado `code=6 [4]` ≈ `0.5 px/tick` y peel-out sin velocidad explícita en `#47/#48`). | - [ ] Zuy (revisión visual) |
+| Otros efectos del jugador fuera de A36 | Listados en la entrega: `Effects_WaterSplash` (213, G120 `#1043/#1045`), `Bubble Small` / `Bubble Small 2` (1146/1154, G195 `#1798-#1801`), `Super Sonic 2` (1060, G3 `#60`, G86 `#721`) y `Active 30` de Super (`#2324`), y efectos de habilidades de escudo sin portar (`Shield Flash` 869/1165, `Lightning Star 1..4` 542/362/301/179, anim 1 de `Shield_Flame_Front`/`Shield_Aquatic`). | - [ ] Zuy / orquestador |
