@@ -193,17 +193,21 @@ func test_target_asignable() -> Variant:
 	var shown := _read(hud.rings_node)
 	hud.target = null
 	hud.tick()
+	var hidden := not hud.visible
 	sc.free()
+	if not hidden:
+		return "el HUD sigue visible sin target"
 	return true if shown == "47" else "RINGS %s, esperado 47" % shown
 
 
 ## [hash, x_sub, y_sub, anillos] del replay de ejemplo, con o sin HUD.
-static func _run_example(with_hud: bool) -> Array:
+static func _run_example(with_hud: bool, scene_decor := false) -> Array:
 	var f := ReplayFile.new()
 	if not f.load(A22._example_path()):
 		return [f.error_message]
 	var sc: Node2D = SCENE_1.instantiate()
-	sc.setup(f.screen, false, ReplayInput.new(f.frames))
+	# scene_decor: la escena crea su propio HUD (cableado real, AUD-A26 hallazgo 2).
+	sc.setup(f.screen, scene_decor, ReplayInput.new(f.frames))
 	sc.level.rng_seed = f.rng_seed
 	var hud: LevelHud = null
 	if with_hud:
@@ -232,4 +236,7 @@ func test_e_el_hud_no_cambia_el_replay() -> Variant:
 	f.load(A22._example_path())
 	if with_hud[0] != f.final_hash:
 		return "hash %d, el archivo dice %d" % [with_hud[0], f.final_hash]
+	var scene_hud := _run_example(false, true)
+	if scene_hud != without:
+		return "con la escena decorada %s, sin HUD %s" % [str(scene_hud), str(without)]
 	return true

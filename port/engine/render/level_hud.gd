@@ -149,6 +149,8 @@ func setup(p_level: Level, p_player: Player) -> bool:
 ## Un paso de dibujo, después de cada tick del nivel.
 func tick() -> void:
 	if _level == null or not is_instance_valid(target):
+		# Sin objetivo válido el HUD se oculta (AUD-A26, hallazgo 1).
+		visible = false
 		return
 	if target.rings > 0:
 		_blink_ticks = -1
