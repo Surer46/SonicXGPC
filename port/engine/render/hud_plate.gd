@@ -1,16 +1,33 @@
 class_name HudPlate
 extends Node2D
-## Marcador por código para el arte que falta del HUD (A29): un rectángulo
-## redondeado con borde y, para el botón de pausa, dos barras. Para sustituirlo
+## Fondos del HUD dibujados por código. Dos estilos de hud_layouts.json:
+##
+## "malla" (A29b; placas de fila y barra de efectos): imita la referencia píxel
+## a píxel. Un damero de 1 px (gris y fondo visible) con contorno y extremos
+## redondeados, descritos fila a fila:
+##   "filas_arriba", "fila_centro" (se repite) y "filas_abajo".
+##   Cada fila son márgenes en píxeles desde los lados del rectángulo:
+##     [contorno_izq, contorno_der]                          fila toda contorno
+##     [contorno_izq, relleno_izq, relleno_der, contorno_der]
+##   El gris va donde (x + y) mod 2 == "fase", con x, y en píxeles de la vista:
+##   el damero queda fijo a la pantalla aunque la placa se mueva o crezca.
+##
+## Sin "tipo" (botón de pausa): un StyleBoxFlat con dos barras. Para sustituirlo
 ## por un PNG basta cambiar el StyleBoxFlat por un StyleBoxTexture en set_style.
+
+const MESH := "malla"
 
 ## Rectángulo que se dibuja, en píxeles de la vista.
 var rect := Rect2i():
 	set(value):
 		if value != rect:
 			rect = value
-			queue_redraw()
+			_rebuild()
 
+## Imagen del estilo "malla" tal como se dibuja (null en los demás).
+var texture: ImageTexture = null
+
+var _spec := {}
 var _box: StyleBox = null
 ## Color de las barras de pausa; transparente = sin barras.
 var _bars := Color.TRANSPARENT
@@ -18,18 +35,63 @@ var _bars := Color.TRANSPARENT
 
 ## spec: entrada de "estilos" de hud_layouts.json.
 func set_style(spec: Dictionary) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color.html(spec["fondo"])
-	box.border_color = Color.html(spec["borde"])
-	box.set_border_width_all(int(spec["grosor"]))
-	box.set_corner_radius_all(int(spec["radio"]))
-	box.anti_aliasing = false
-	_box = box
+	_spec = spec
+	_box = null
 	_bars = Color.html(spec["barras"]) if spec.has("barras") else Color.TRANSPARENT
+	if spec.get("tipo", "") != MESH:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color.html(spec["fondo"])
+		box.border_color = Color.html(spec["borde"])
+		box.set_border_width_all(int(spec["grosor"]))
+		box.set_corner_radius_all(int(spec["radio"]))
+		box.anti_aliasing = false
+		_box = box
+	_rebuild()
+
+
+## Imagen de un fondo "malla" para el rectángulo `area` de la vista. Lo que no
+## es contorno ni gris queda transparente.
+static func compose(area: Rect2i, spec: Dictionary) -> Image:
+	var image := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	var outline := Color.html(spec["contorno"])
+	var gray := Color.html(spec["gris"])
+	var phase := int(spec["fase"])
+	var top: Array = spec["filas_arriba"]
+	var bottom: Array = spec["filas_abajo"]
+	for y in area.size.y:
+		var row: Array = spec["fila_centro"]
+		var from_bottom := y - (area.size.y - bottom.size())
+		if y < top.size():
+			row = top[y]
+		elif from_bottom >= 0:
+			row = bottom[from_bottom]
+		var left := int(row[0])
+		var right := area.size.x - int(row[row.size() - 1])
+		var fill_left := right
+		var fill_right := right
+		if row.size() == 4:
+			fill_left = int(row[1])
+			fill_right = area.size.x - int(row[2])
+		for x in range(maxi(left, 0), mini(right, area.size.x)):
+			if x < fill_left or x >= fill_right:
+				image.set_pixel(x, y, outline)
+			elif posmod(area.position.x + x + area.position.y + y, 2) == phase:
+				image.set_pixel(x, y, gray)
+	return image
+
+
+func _rebuild() -> void:
+	texture = null
+	if _spec.get("tipo", "") == MESH and rect.size.x > 0 and rect.size.y > 0:
+		texture = ImageTexture.create_from_image(compose(rect, _spec))
 	queue_redraw()
 
 
 func _draw() -> void:
+	if texture != null:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		draw_texture(texture, Vector2(rect.position))
+		return
 	if _box == null:
 		return
 	draw_style_box(_box, Rect2(rect))
