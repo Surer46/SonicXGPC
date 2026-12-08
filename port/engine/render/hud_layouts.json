@@ -15,7 +15,10 @@
       "anillos": {"ancla": "arriba_izquierda", "gui": "finalmaskrings", "digitos": "finalmaskrings"},
       "icono": {"ancla": "abajo_izquierda", "gui": "GUI_Icon"},
       "vidas": {"ancla": "abajo_izquierda", "gui": "livesmaskfinal", "digitos": "livesmaskfinal"},
-      "pausa": {"visible": false}
+      "pausa": {"visible": false},
+      "placa_score": {"ancla": "arriba_izquierda", "x": 3, "y": 8, "ancho": 127, "alto": 15, "relleno": 5},
+      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 3, "y": 24, "ancho": 127, "alto": 15, "relleno": 5},
+      "placa_anillos": {"ancla": "arriba_izquierda", "x": 3, "y": 40, "ancho": 105, "alto": 15, "relleno": 5}
     },
     "movil": {
       "rotulos": {"ancla": "arriba_izquierda", "x": 10, "y": 6},
@@ -24,7 +27,10 @@
       "anillos": {"ancla": "arriba_izquierda", "x": 96, "y": 42, "digitos": "finalmaskrings"},
       "icono": {"ancla": "arriba_derecha", "x": -53, "y": 41},
       "vidas": {"ancla": "arriba_derecha", "x": -4, "y": 23, "digitos": "livesmaskfinal"},
-      "pausa": {"ancla": "arriba_derecha", "x": -72, "y": 16, "ancho": 14, "alto": 14}
+      "pausa": {"ancla": "arriba_derecha", "x": -72, "y": 16, "ancho": 14, "alto": 14},
+      "placa_score": {"ancla": "arriba_izquierda", "x": 6, "y": 9, "ancho": 127, "alto": 15, "relleno": 5},
+      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 6, "y": 25, "ancho": 127, "alto": 15, "relleno": 5},
+      "placa_anillos": {"ancla": "arriba_izquierda", "x": 6, "y": 41, "ancho": 105, "alto": 15, "relleno": 5}
     }
   }
 }

@@ -41,6 +41,8 @@ const APOSTROPHE_REGION := Rect2(0, 0, 5, 6)
 const QUOTE_WIDTH := 8
 ## Piezas con número.
 const NUMBER_PIECES := ["score", "tiempo", "anillos", "vidas"]
+## Filas de arriba a la izquierda, cada una con su placa.
+const ROW_PIECES := ["score", "tiempo", "anillos"]
 
 ## F9 G14 #205 / #206: animación del rótulo con anillos y sin anillos (la 1
 ## alterna RINGS en amarillo y en rojo, velocidad 12 en animations.json).
@@ -70,6 +72,8 @@ var time_text := ""
 var rings_text := ""
 var lives_text := ""
 
+## Placa de fondo de cada fila (marcador): "score", "tiempo", "anillos".
+var plates := {}
 var panel: Sprite2D = null
 var icon: Sprite2D = null
 ## Botón de pausa (marcador). Solo dibujo: todavía no recibe toques.
@@ -120,6 +124,9 @@ func setup(p_level: Level, p_player: Player) -> bool:
 	_apostrophe.atlas = _quote
 	_apostrophe.region = APOSTROPHE_REGION
 	if panel == null:
+		# Las placas, primero: quedan debajo del rótulo y de los números.
+		for row: String in ROW_PIECES:
+			plates[row] = _new_plate("Plate_%s" % row, "placa")
 		panel = _new_sprite(self, "Panel")
 		icon = _new_sprite(self, "Icon")
 		score_node = _new_field("Score")
@@ -219,11 +226,30 @@ func _refresh() -> void:
 		_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH)
 	lives_node.position = Vector2(0, at.y)
 
+	var fields := {"score": score_node, "tiempo": time_node, "anillos": rings_node}
+	for row: String in ROW_PIECES:
+		_place_plate(plates[row], row, fields[row], view)
+
 	var pause := layouts.piece(layout_name, "pausa")
 	pause_button.visible = bool(pause.get("visible", true))
 	if pause_button.visible:
 		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view),
 				Vector2i(int(pause["ancho"]), int(pause["alto"])))
+
+
+## La placa mide lo que dice la disposición y crece (a un lado o al otro) lo que
+## haga falta para que el número quede dentro, con "relleno" de margen.
+func _place_plate(plate: HudPlate, row: String, field: Node2D, view: Vector2i) -> void:
+	var spec := layouts.piece(layout_name, "placa_%s" % row)
+	var at := layouts.position_of(layout_name, "placa_%s" % row, view)
+	var left := at.x
+	var right := at.x + int(spec["ancho"])
+	var padding := int(spec["relleno"])
+	for sprite: Sprite2D in field.get_children():
+		if sprite.visible:
+			left = mini(left, int(sprite.position.x) - padding)
+			right = maxi(right, int(sprite.position.x + sprite.texture.get_size().x) + padding)
+	plate.rect = Rect2i(left, at.y, right - left, int(spec["alto"]))
 
 
 ## Dibuja text (dígitos, ' y ") de izquierda a derecha desde x, dentro de field.
