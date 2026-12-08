@@ -26,8 +26,18 @@
     ]
   },
   "estilos": {
-    "barra": {"fondo": "10101890", "borde": "000000d0", "grosor": 1, "radio": 10},
-    "placa": {"fondo": "0a1450b0", "borde": "c8d8ffe0", "grosor": 1, "radio": 7},
+    "barra": {
+      "tipo": "malla", "gris": "404040", "contorno": "000008", "fase": 0,
+      "filas_arriba": [[9, 9], [6, 6], [5, 9, 9, 5], [4, 7, 6, 4], [3, 6, 5, 3], [2, 5, 4, 2], [1, 4, 3, 1], [1, 3, 3, 1], [1, 3, 3, 1]],
+      "fila_centro": [0, 2, 2, 0],
+      "filas_abajo": [[1, 3, 3, 1], [1, 3, 3, 1], [1, 3, 4, 1], [2, 4, 5, 2], [3, 5, 6, 3], [4, 6, 7, 4], [5, 9, 9, 5], [6, 6], [9, 9]]
+    },
+    "placa": {
+      "tipo": "malla", "gris": "404040", "contorno": "000008", "fase": 1,
+      "filas_arriba": [[5, 5], [3, 3], [2, 5, 5, 2], [1, 3, 3, 1], [1, 3, 3, 1]],
+      "fila_centro": [0, 2, 2, 0],
+      "filas_abajo": [[1, 3, 3, 1], [1, 3, 3, 1], [2, 5, 5, 2], [3, 3], [5, 5]]
+    },
     "pausa": {"fondo": "202020e0", "borde": "606060ff", "grosor": 1, "radio": 2, "barras": "e0c000ff"}
   },
   "disposiciones": {
@@ -39,10 +49,10 @@
       "icono": {"ancla": "abajo_izquierda", "gui": "GUI_Icon"},
       "vidas": {"ancla": "abajo_izquierda", "gui": "livesmaskfinal", "digitos": "livesmaskfinal"},
       "pausa": {"visible": false},
-      "barra": {"ancla": "derecha_centro", "x": -24, "y": -62, "ancho": 20, "paso": 16, "margen": 6},
-      "placa_score": {"ancla": "arriba_izquierda", "x": 3, "y": 8, "ancho": 127, "alto": 15, "relleno": 5},
-      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 3, "y": 24, "ancho": 127, "alto": 15, "relleno": 5},
-      "placa_anillos": {"ancla": "arriba_izquierda", "x": 3, "y": 40, "ancho": 105, "alto": 15, "relleno": 5}
+      "barra": {"ancla": "derecha_centro", "x": -29, "y": -76, "ancho": 24, "paso": 18, "margen": 13},
+      "placa_score": {"ancla": "arriba_izquierda", "x": 4, "y": 9, "ancho": 133, "alto": 14, "relleno": 5},
+      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 4, "y": 25, "ancho": 133, "alto": 14, "relleno": 5},
+      "placa_anillos": {"ancla": "arriba_izquierda", "x": 4, "y": 41, "ancho": 113, "alto": 14, "relleno": 5}
     },
     "movil": {
       "rotulos": {"ancla": "arriba_izquierda", "x": 10, "y": 6},
@@ -52,10 +62,10 @@
       "icono": {"ancla": "arriba_derecha", "x": -53, "y": 41},
       "vidas": {"ancla": "arriba_derecha", "x": -4, "y": 23, "digitos": "livesmaskfinal"},
       "pausa": {"ancla": "arriba_derecha", "x": -72, "y": 16, "ancho": 14, "alto": 14},
-      "barra": {"ancla": "arriba_derecha", "x": -24, "y": 46, "ancho": 20, "paso": 16, "margen": 6},
-      "placa_score": {"ancla": "arriba_izquierda", "x": 6, "y": 9, "ancho": 127, "alto": 15, "relleno": 5},
-      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 6, "y": 25, "ancho": 127, "alto": 15, "relleno": 5},
-      "placa_anillos": {"ancla": "arriba_izquierda", "x": 6, "y": 41, "ancho": 105, "alto": 15, "relleno": 5}
+      "barra": {"ancla": "arriba_derecha", "x": -29, "y": 44, "ancho": 24, "paso": 18, "margen": 13},
+      "placa_score": {"ancla": "arriba_izquierda", "x": 4, "y": 10, "ancho": 136, "alto": 14, "relleno": 5},
+      "placa_tiempo": {"ancla": "arriba_izquierda", "x": 4, "y": 26, "ancho": 136, "alto": 14, "relleno": 5},
+      "placa_anillos": {"ancla": "arriba_izquierda", "x": 4, "y": 42, "ancho": 116, "alto": 14, "relleno": 5}
     }
   }
 }
