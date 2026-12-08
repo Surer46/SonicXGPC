@@ -1,0 +1,318 @@
+extends RefCounted
+## A29: disposiciones del HUD como datos, placas, emblema y barra de efectos.
+## Solo dibujo. Las posiciones esperadas de "pc" se leen aquí de gui.json, sin
+## pasar por HudLayout.
+
+const SCENE := preload("res://levels/final_fall_1.tscn")
+const SESSION := preload("res://engine/replay/replay_session.tscn")
+const GUI := "res://assets/final_fall/layout/gui.json"
+const SCREEN_16_9 := Vector2i(427, 240)
+const SCREEN_4_3 := Vector2i(320, 224)
+## Alto de la vista del original, del que salen las posiciones de gui.json.
+const GUI_HEIGHT := 224
+const DIGIT := Vector2i(9, 13)
+const EFFECTS := ["escudo", "escudo_fuego", "escudo_agua", "escudo_rayo", "invencible",
+	"zapatillas", "super"]
+
+
+static func _scene(view: Vector2i, layout: String) -> Node2D:
+	var sc: Node2D = SCENE.instantiate()
+	sc.setup(view, true, ReplayInput.new())
+	sc.hud.set_layout(layout)
+	return sc
+
+
+## Rectángulo de los glifos visibles de un campo, en píxeles de la vista.
+static func _field_rect(field: Node2D) -> Rect2i:
+	var out := Rect2i()
+	for sprite: Sprite2D in field.get_children():
+		if not sprite.visible:
+			continue
+		var rect := Rect2i(Vector2i(sprite.position + field.position), Vector2i(sprite.texture.get_size()))
+		out = rect if out.size == Vector2i.ZERO else out.merge(rect)
+	return out
+
+
+static func _sprite_rect(sprite: Sprite2D) -> Rect2i:
+	return Rect2i(Vector2i(sprite.position), Vector2i(sprite.texture.get_size()))
+
+
+static func _gui_object(object_name: String) -> Dictionary:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GUI))
+	for instance: Dictionary in data["frames"]["9"]["instances"]:
+		if instance["object"] == object_name:
+			return instance
+	return {}
+
+
+static func _at(object_name: String) -> Vector2i:
+	var o := _gui_object(object_name)
+	return Vector2i(int(o["x"]), int(o["y"]))
+
+
+# b) "pc" coloca SCORE, TIME, RINGS y vidas donde dice gui.json, con las vidas
+# ancladas abajo, y usa los dígitos de su lista "digits".
+func test_b_pc_segun_gui_json() -> Variant:
+	for view: Vector2i in [SCREEN_16_9, SCREEN_4_3]:
+		var sc := _scene(view, "pc")
+		var hud: LevelHud = sc.hud
+		var p: Player = sc.player
+		p.score = 12300
+		p.rings = 36
+		p.lives = 4
+		hud.tick()
+		var bottom := view.y - GUI_HEIGHT
+		var score := _field_rect(hud.score_node)
+		var time := _field_rect(hud.time_node)
+		var rings := _field_rect(hud.rings_node)
+		var lives := _field_rect(hud.lives_node)
+		var icon_hotspot := Vector2i(hud.icon.position) + Vector2i(0, 37)
+		var got := [Vector2i(hud.panel.position), Vector2i(score.end.x, score.position.y),
+			time.position, Vector2i(rings.end.x, rings.position.y), icon_hotspot, lives.end,
+			hud.pause_button.visible]
+		var want := [_at("GUI_ScoreTimeRings"),
+			_at("finalmaskscore") - Vector2i(0, DIGIT.y),
+			_at("finalmaskminutes") - DIGIT,
+			_at("finalmaskrings") - Vector2i(0, DIGIT.y),
+			_at("GUI_Icon") + Vector2i(0, bottom),
+			_at("livesmaskfinal") + Vector2i(0, bottom),
+			false]
+		var digits: Array = _gui_object("finalmaskscore")["digits"]
+		var shown: Array[String] = []
+		for sprite: Sprite2D in hud.score_node.get_children():
+			shown.append(sprite.texture.resource_path.get_file())
+		var files: Array[String] = []
+		for n in [1, 2, 3, 0, 0]:
+			files.append("%d.png" % int(digits[n]))
+		sc.free()
+		if got != want:
+			return "%s: %s, esperado %s" % [str(view), str(got), str(want)]
+		if shown != files:
+			return "dígitos de SCORE %s, esperado %s" % [str(shown), str(files)]
+	return true
+
+
+# c) "movil" pone vidas y pausa arriba a la derecha, dentro de la vista, con la
+# pausa a la izquierda de las vidas y la barra debajo.
+func test_c_movil_arriba_a_la_derecha() -> Variant:
+	for view: Vector2i in [SCREEN_16_9, SCREEN_4_3]:
+		var sc := _scene(view, "movil")
+		var hud: LevelHud = sc.hud
+		sc.player.lives = 99
+		hud.tick()
+		var corner := Rect2i(view.x / 2, 0, view.x - view.x / 2, view.y / 4)
+		var icon := _sprite_rect(hud.icon)
+		var lives := _field_rect(hud.lives_node)
+		var pause := hud.pause_button.rect
+		var bar := hud.effect_bar.rect
+		var plate: HudPlate = hud.plates["score"]
+		var ok: bool = hud.pause_button.visible and corner.encloses(icon) and corner.encloses(lives) \
+				and corner.encloses(pause) and pause.end.x <= icon.position.x \
+				and bar.position.y >= icon.end.y and bar.position.y >= lives.end.y \
+				and Rect2i(Vector2i.ZERO, view).encloses(bar) and bar.position.x > view.x / 2 \
+				and plate.rect.position.x < view.x / 4 and plate.rect.position.y < view.y / 4
+		var detail := "icono %s, vidas %s, pausa %s, barra %s" % [str(icon), str(lives), str(pause), str(bar)]
+		sc.free()
+		if not ok:
+			return "%s: %s" % [str(view), detail]
+	return true
+
+
+# En las dos disposiciones hay una placa bajo cada fila, que encierra su número
+# y crece cuando el número no cabe.
+func test_placas_crecen_con_el_texto() -> Variant:
+	for layout: String in ["pc", "movil"]:
+		var sc := _scene(SCREEN_16_9, layout)
+		var hud: LevelHud = sc.hud
+		var p: Player = sc.player
+		var fields := {"score": hud.score_node, "tiempo": hud.time_node, "anillos": hud.rings_node}
+		var before: Rect2i = hud.plates["anillos"].rect
+		var error := ""
+		# 12 cifras (108 px): ya no caben entre el borde de la placa y x = 93.
+		p.rings = 123456789012
+		p.score = 123456789012
+		p.act_time = 35999
+		hud.tick()
+		for row: String in fields:
+			var plate: HudPlate = hud.plates[row]
+			if not plate.rect.encloses(_field_rect(fields[row])):
+				error = "%s: placa %s, número %s" % [row, str(plate.rect), str(_field_rect(fields[row]))]
+			if plate.get_index() > hud.panel.get_index():
+				error = "%s: la placa se dibuja encima del rótulo" % row
+		var grown: Rect2i = hud.plates["anillos"].rect
+		p.rings = 1
+		hud.tick()
+		if error == "" and (grown.size.x <= before.size.x or hud.plates["anillos"].rect != before):
+			error = "RINGS: antes %s, con 12 cifras %s, después %s" % [
+				str(before), str(grown), str(hud.plates["anillos"].rect)]
+		sc.free()
+		if error != "":
+			return "%s: %s" % [layout, error]
+	return true
+
+
+# d) --hud fuerza la disposición, por encima de la configuración y la plataforma.
+func test_d_hud_fuerza_la_disposicion() -> Variant:
+	var previous := ScreenMode.config_path
+	ScreenMode.config_path = "user://a29_hud.cfg"
+	DirAccess.remove_absolute(ScreenMode.config_path)
+	var none := PackedStringArray()
+	var pc_args := PackedStringArray(["--hud", "pc"])
+	var mobile_args := PackedStringArray(["--hud", "movil"])
+	var got := [HudLayout.choose(none, false), HudLayout.choose(none, true),
+		HudLayout.choose(mobile_args, false), HudLayout.choose(pc_args, true)]
+	var cfg := ConfigFile.new()
+	cfg.set_value(HudLayout.CONFIG_SECTION, HudLayout.CONFIG_KEY, "movil")
+	cfg.save(ScreenMode.config_path)
+	got.append_array([HudLayout.choose(none, false), HudLayout.choose(pc_args, false)])
+	DirAccess.remove_absolute(ScreenMode.config_path)
+	ScreenMode.config_path = previous
+	var want := ["pc", "movil", "movil", "pc", "movil", "pc"]
+	if got != want:
+		return "choose: %s, esperado %s" % [str(got), str(want)]
+
+	for layout: String in ["movil", "pc"]:
+		var s: Node = SESSION.instantiate()
+		var ok: bool = s.start(PackedStringArray(["--hud", layout]), true, ReplayInput.new())
+		var used: String = s.scene.hud.layout_name if ok else s.error_message
+		s.free()
+		if used != layout:
+			return "sesión con --hud %s: %s" % [layout, used]
+	var bad: Node = SESSION.instantiate()
+	var accepted: bool = bad.start(PackedStringArray(["--hud", "tablet"]), false)
+	bad.free()
+	return true if not accepted else "la sesión aceptó --hud tablet"
+
+
+## Ids de los iconos encendidos (sin tinte); "?" si alguno apagado no es más
+## oscuro y translúcido.
+static func _lit(hud: LevelHud) -> Array:
+	var out := []
+	for id: String in hud.effect_icons:
+		var color: Color = hud.effect_icons[id].modulate
+		if color == Color.WHITE:
+			out.append(id)
+		elif color.r >= 0.5 or color.a >= 0.8:
+			out.append("?")
+	return out
+
+
+# e) La barra enciende solo el icono del efecto activo.
+func test_e_la_barra_enciende_solo_el_activo() -> Variant:
+	var cases := [
+		["sin efectos", {}, []],
+		["escudo normal", {"shield": PlayerHealth.SHIELD_NORMAL}, ["escudo"]],
+		["escudo de fuego", {"shield": PlayerHealth.SHIELD_FIRE}, ["escudo_fuego"]],
+		["escudo de agua", {"shield": PlayerHealth.SHIELD_AQUA}, ["escudo_agua"]],
+		["escudo eléctrico", {"shield": PlayerHealth.SHIELD_LIGHTNING}, ["escudo_rayo"]],
+		["invencibilidad", {"invincible": true}, ["invencible"]],
+		["zapatillas", {"speed_shoes": true}, ["zapatillas"]],
+	]
+	var sc := _scene(SCREEN_16_9, "pc")
+	var hud: LevelHud = sc.hud
+	var p: Player = sc.player
+	var error := ""
+	if hud.effect_icons.keys() != EFFECTS:
+		error = "iconos %s" % str(hud.effect_icons.keys())
+	for c: Array in cases:
+		p.shield = PlayerHealth.SHIELD_NONE
+		p.invincible = false
+		p.speed_shoes = false
+		for key: String in c[1]:
+			p.set(key, c[1][key])
+		hud.tick()
+		if error == "" and _lit(hud) != c[2]:
+			error = "%s: encendidos %s, esperado %s" % [c[0], str(_lit(hud)), str(c[2])]
+	p.speed_shoes = false
+	p.set_meta("super", true)
+	hud.tick()
+	if error == "" and _lit(hud) != ["super"]:
+		error = "súper: encendidos %s" % str(_lit(hud))
+	# PC: a la derecha, a media altura.
+	var bar := hud.effect_bar.rect
+	if error == "" and (bar.position.x <= SCREEN_16_9.x / 2 or bar.end.x > SCREEN_16_9.x \
+			or absi(bar.get_center().y - SCREEN_16_9.y / 2) > 1):
+		error = "barra en %s" % str(bar)
+	sc.free()
+	return true if error == "" else error
+
+
+## Colores opacos del icono de vidas -> número de píxeles.
+static func _icon_colors(hud: LevelHud, character: int) -> Dictionary:
+	hud.character = character
+	hud.tick()
+	var image := hud.icon.texture.get_image()
+	var out := {}
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a > 0.5:
+				out[c.to_html(false)] = int(out.get(c.to_html(false), 0)) + 1
+	return out
+
+
+# 3b) El emblema cambia de color con el personaje; «Sonic y Tails» usa el de
+# Sonic. 4030a8 es el azul principal del emblema en los tres iconos.
+func test_emblema_por_personaje() -> Variant:
+	var sc := _scene(SCREEN_16_9, "movil")
+	var hud: LevelHud = sc.hud
+	var sonic := _icon_colors(hud, 0)
+	var tails := _icon_colors(hud, 1)
+	var knuckles := _icon_colors(hud, 2)
+	var both := _icon_colors(hud, 3)
+	sc.free()
+	if not sonic.has("4030a8") or both != sonic:
+		return "Sonic %s y «Sonic y Tails» %s" % [str(sonic.has("4030a8")), str(both == sonic)]
+	var blue: int = sonic["4030a8"]
+	# AUD-A29 hallazgo 2: ninguno de los 5 colores del emblema queda en Tails ni en Knuckles.
+	for c: String in ["8080d0", "4030a8", "080068", "080058", "080040"]:
+		if tails.has(c) or knuckles.has(c):
+			return "queda el color %s del emblema (Tails %s, Knuckles %s)" % [c, str(tails.has(c)), str(knuckles.has(c))]
+	if tails.has("4030a8") or int(tails.get("e08000", 0)) <= 74:
+		return "emblema de Tails: azul %s, naranja %d" % [str(tails.has("4030a8")), int(tails.get("e08000", 0))]
+	if knuckles.has("4030a8") or int(knuckles.get("d01050", 0)) <= 74 or blue <= 0:
+		return "emblema de Knuckles: azul %s, rojo %d" % [str(knuckles.has("4030a8")), int(knuckles.get("d01050", 0))]
+	return true
+
+
+# f) Con el HUD de cualquiera de las dos disposiciones, el replay de ejemplo
+# acaba en su hash de siempre.
+func test_f_el_hash_del_replay_no_cambia() -> Variant:
+	var path := ProjectSettings.globalize_path("res://").path_join("../tests/replays/ff1-ejemplo.sxr")
+	for layout: String in ["pc", "movil"]:
+		var s: Node = SESSION.instantiate()
+		if not s.start(PackedStringArray(["--replay", path, "--hud", layout]), true):
+			var why: String = s.error_message
+			s.free()
+			return why
+		var hash := 0
+		for i in s.file.frames.size():
+			s.level.tick()
+			hash = ReplayFile.hash_step(hash, s.player)
+		var got := [s.scene.hud.layout_name, s.result, hash, s.file.final_hash]
+		s.free()
+		if got != [layout, "REPLAY OK", 134400618, 134400618]:
+			return "disposición, resultado, hash y hash del archivo: %s" % str(got)
+	return true
+
+
+# a) El decorado sale en orden draw_order dentro de cada capa.
+func test_a_decorado_por_draw_order() -> Variant:
+	for act in [1, 2]:
+		var decor := LevelDecor.new()
+		# AUD-A29 hallazgo 3: si build falla, la prueba no puede pasar en vacío.
+		if not decor.build("res://assets/final_fall/layout/act%d.json" % act) or decor.layer_nodes.is_empty():
+			decor.free()
+			return "build del acto %d falló" % act
+		var error := ""
+		for layer: Node2D in decor.layer_nodes.values():
+			var previous := -1
+			for sprite: Sprite2D in layer.get_children():
+				var order: int = sprite.get_meta("draw_order")
+				if order <= previous and error == "":
+					error = "acto %d, capa %s: %d después de %d" % [act, layer.name, order, previous]
+				previous = order
+		decor.free()
+		if error != "":
+			return error
+	return true

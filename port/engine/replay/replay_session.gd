@@ -9,6 +9,7 @@ extends Node
 ##     --replay <ruta>    reproduce un archivo (ver replay_file.gd)
 ##     --aspect 16:9|4:3  modo de pantalla (ScreenMode); un replay usa la del
 ##                        archivo
+##     --hud pc|movil     fuerza la disposición del HUD (HudLayout)
 ##     sin opciones       juega normal, sin grabar
 ## Con --path, una ruta relativa es relativa a la carpeta port/.
 ##
@@ -115,6 +116,8 @@ func start(args: PackedStringArray, p_decor := true, p_source: InputSource = nul
 	if not node.setup(screen, p_decor, source):
 		node.free()
 		return _fail("no se pudo cargar el acto %d" % act)
+	if node.hud != null:
+		node.hud.set_layout(HudLayout.choose(args, OS.has_feature("mobile")))
 	scene = node
 	level = node.level
 	player = node.player
@@ -177,6 +180,9 @@ func _parse(args: PackedStringArray) -> bool:
 			ScreenMode.ARGUMENT:
 				if not ScreenMode.NAMES.has(value):
 					return _fail("--aspect necesita 16:9 o 4:3")
+			HudLayout.ARGUMENT:
+				if not HudLayout.NAMES.has(value):
+					return _fail("--hud necesita pc o movil")
 			"--replay":
 				if value == "":
 					return _fail("--replay necesita la ruta del archivo")

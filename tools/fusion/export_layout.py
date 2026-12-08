@@ -341,7 +341,7 @@ def extract_player_starts(
     obj_by_name: dict[str, mfa_reader.ObjectItem] = {}
     for obj in frame.objects.values():
         obj_by_name[obj.name] = obj
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         if inst.flags != 0:
             continue
         obj = frame.objects.get(inst.handle)
@@ -651,7 +651,7 @@ def build_act_layout(
         else:
             rec["count"] += 1
 
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         obj = frame.objects[inst.handle]
         cls = resolve_object_classification(obj.name, frame.index, kinds_doc)
         target = cls["target"]
@@ -706,6 +706,7 @@ def build_act_layout(
                     "x": inst.x,
                     "y": inst.y,
                     "layer": inst.layer,
+                    "draw_order": inst_idx,
                     "in_collision": in_col,
                     "quick": quick_info,
                 }
@@ -904,7 +905,7 @@ def _render_crop_scaled(
 
     non_exp = {l.index for l in frame.layers if l.name in NON_EXPORTED_LAYER_NAMES}
     by_layer: dict[int, list[mfa_reader.InstanceInfo]] = {}
-    for inst in frame.instances:
+    for inst_idx, inst in enumerate(frame.instances):
         if inst.flags == 0 and inst.layer not in non_exp:
             by_layer.setdefault(inst.layer, []).append(inst)
 
@@ -1100,6 +1101,71 @@ def render_layout_visuals(
     return [full_path, crop_path]
 
 
+def build_gui_frame_entry(
+    frame: mfa_reader.FrameData,
+    kinds_doc: dict[str, Any],
+) -> dict[str, Any]:
+    """Build HUD/GUI instance metadata for one frame from objects classified as reason='hud'."""
+    validate_all_frame_objects_classified(frame, kinds_doc)
+    layer_name_by_idx = {layer.index: layer.name for layer in frame.layers}
+    gui_layers = [layer.index for layer in frame.layers if layer.name == "GUI"]
+    gui_layer_idx = gui_layers[0] if len(gui_layers) == 1 else None
+
+    instances_out: list[dict[str, Any]] = []
+    for inst_idx, inst in enumerate(frame.instances):
+        if (inst.flags & 8) != 0 or inst.parent_type != 0:
+            continue
+        obj = frame.objects[inst.handle]
+        cls = resolve_object_classification(obj.name, frame.index, kinds_doc)
+        if cls["target"] != "skipped" or cls["reason"] != "hud":
+            continue
+
+        entry: dict[str, Any] = {
+            "object": obj.name,
+            "object_handle": obj.handle,
+            "type": obj.type_name,
+            "image": obj.images[0] if obj.images else None,
+            "x": inst.x,
+            "y": inst.y,
+            "layer": inst.layer,
+            "layer_name": layer_name_by_idx.get(inst.layer, ""),
+            "draw_order": inst_idx,
+            "visible_at_start": (obj.new_object_flags & 0x08) != 0,
+        }
+        if obj.type_id == 7:  # Counter
+            if len(obj.images) < 10:
+                raise ValueError(
+                    f"Frame {frame.index}: Counter {obj.name!r} has {len(obj.images)} images (< 10 digits)"
+                )
+            entry["digits"] = list(obj.images[:10])
+        instances_out.append(entry)
+
+    return {
+        "frame_index": frame.index,
+        "frame_name": frame.name,
+        "gui_layer": gui_layer_idx,
+        "instances": instances_out,
+    }
+
+
+def build_gui_layout(
+    mfa: mfa_reader.MFAReader,
+    frame_indices: list[int],
+    mfa_sha256: str,
+    kinds_doc: dict[str, Any],
+) -> dict[str, Any]:
+    """Build contract-compliant gui.json dictionary across the requested frames."""
+    frames_out: dict[str, Any] = {}
+    for fi in frame_indices:
+        frame = mfa.read_frame(fi)
+        frames_out[str(fi)] = build_gui_frame_entry(frame, kinds_doc)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "source_mfa_sha256": mfa_sha256,
+        "frames": frames_out,
+    }
+
+
 def export_final_fall_layouts(
     mfa_path: Path,
     out_dir: Path,
@@ -1108,7 +1174,7 @@ def export_final_fall_layouts(
     visual_dir: Path | None = None,
     images_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Export act1.json and act2.json to out_dir and optionally render visual review PNGs."""
+    """Export act1.json, act2.json, and gui.json to out_dir and optionally render visual review PNGs."""
     kinds_doc = load_object_kinds(kinds_path)
     mfa_sha256 = compute_sha256(mfa_path)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1141,6 +1207,16 @@ def export_final_fall_layouts(
                 "defects": len(defects),
                 "visuals": visuals,
             }
+
+        gui_doc = build_gui_layout(mfa, [indices["act1"], indices["act2"]], mfa_sha256, kinds_doc)
+        gui_path = out_dir / "gui.json"
+        gui_payload = json.dumps(gui_doc, ensure_ascii=False, indent=2) + "\n"
+        gui_path.write_text(gui_payload, encoding="utf-8", newline="\n")
+        results["gui"] = {
+            "path": str(gui_path),
+            "bytes": gui_path.stat().st_size,
+            "frames": {fi_s: len(fentry["instances"]) for fi_s, fentry in gui_doc["frames"].items()},
+        }
     return results
 
 
@@ -1185,6 +1261,10 @@ def main(argv: list[str] | None = None) -> int:
         images_dir=args.images,
     )
     for tag, info in res.items():
+        if tag == "gui":
+            counts_s = ", ".join(f"F{fi_s}={cnt}" for fi_s, cnt in info["frames"].items())
+            print(f"[gui] {info['path']} ({info['bytes']:,} B) | instances: {counts_s}")
+            continue
         print(
             f"[{tag}] {info['path']} ({info['bytes']:,} B) | "
             f"decor={info['decor']}, objects={info['objects']}, "
