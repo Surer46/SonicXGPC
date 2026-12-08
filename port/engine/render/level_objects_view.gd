@@ -266,6 +266,7 @@ func tick() -> void:
 		if _inert_ok[id]:
 			_put_at_hotspot("inert%d" % id, id, int(e["x"]), int(e["y"]), true)
 	_put_fang()
+	_put_eggman()
 	_put_act_end()
 	for r: LostRing in _level.lost_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
@@ -404,6 +405,39 @@ func _put_fang() -> void:
 			DIR_LEFT if f.bullet_left else DIR_RIGHT)
 	for id: int in _ids_by_part.get("fang_escape", []):
 		_put_at_hotspot("fang_escape", id, f.escape_x, f.escape_y, f.escape_active)
+
+
+## A39: cuerpo, cañones y huida de Eggman (x, y son hotspots). La animación y la
+## dirección las calcula EggmanBoss. Las bolas de fuego no se dibujan (#153);
+## su estela y las llamas las pinta LevelEffects.
+func _put_eggman() -> void:
+	var boss := _level.eggman
+	if boss == null or not boss.started:
+		return
+	_put_at_hotspot(boss.get_instance_id(), boss.id, boss.x, boss.y, boss.visible, boss.anim,
+		DIR_LEFT if boss.facing_left else DIR_RIGHT)
+	for id: int in _ids_by_part.get("cannon_right", []):
+		_put_at_hotspot("cannon_r", id, boss.cannon_r.x, boss.cannon_r.y, boss.visible, boss.anim)
+	for id: int in _ids_by_part.get("cannon_left", []):
+		_put_at_hotspot("cannon_l", id, boss.cannon_l.x, boss.cannon_l.y, boss.visible, boss.anim)
+	# 'Active object 12' (#2025): su única animación mira a la derecha.
+	for id: int in _ids_by_part.get("eggman_body", []):
+		_put_at_hotspot("eggman_escape", id, boss.escape_x, boss.escape_y, boss.escape_active)
+	if boss.visible:
+		_order_eggman(boss)
+
+
+## #1989 / #1990: con E en (90, 270] el cañón R va delante del cuerpo y el L
+## detrás; en el resto, al revés.
+func _order_eggman(boss: EggmanBoss) -> void:
+	var r_front := boss.spin_angle > 900 and boss.spin_angle <= 2700
+	var keys: Array = ["cannon_l", boss.get_instance_id(), "cannon_r"]
+	if not r_front:
+		keys.reverse()
+	for key: Variant in keys:
+		var e: Entry = _entries.get(key)
+		if e != null:
+			move_child(e.sprite, -1)
 
 
 ## Letrero (anim de Signpost, #2049-#2054) y cápsula (#2062, #2077-#2082).
