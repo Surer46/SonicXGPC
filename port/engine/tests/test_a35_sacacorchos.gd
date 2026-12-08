@@ -324,3 +324,28 @@ func test_no_queda_parado_en_punta_de_rampa_curva() -> Variant:
 	if stalled or end_on:
 		return "parado en punta: stalled=%s end_on=%s" % [stalled, end_on]
 	return true
+
+
+# Hallazgo 3: capture_for_special_stage limpia p.ramp; al liberar no vuelve a
+# quedar enganchado con gsp == 0.
+func test_captura_special_stage_suelta_la_rampa() -> Variant:
+	var bad: Array = []
+	for c: Array in [[1, 5750, 1457, 6, 30], [1, 2740, 2300, 12, 25]]:
+		var sc := _scene(c[0], c[1], c[2], c[3], _hold_right())
+		var p: Player = sc.player
+		for t in c[4]:
+			sc.level.tick()
+		var before := p.ramp != null
+		sc.level.capture_for_special_stage(p, c[0], 1)
+		sc.level.tick()
+		var during := p.ramp != null
+		sc.level.release_captured_player(p)
+		var after_rel := p.ramp != null
+		for t in 10:
+			sc.level.tick()
+		var after_ticks := p.ramp != null
+		sc.free()
+		if not before or during or after_rel or after_ticks:
+			bad.append("%s: before=%s during=%s rel=%s after=%s" % [
+				str(c), before, during, after_rel, after_ticks])
+	return true if bad.is_empty() else str(bad)

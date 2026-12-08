@@ -428,6 +428,7 @@ func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
 		p.visible = false
 		p.invulnerable_time = C.GIANT_RING_CAPTURE_INVULNERABLE
 		p.release_hang()
+		p.ramp = null
 		_freeze(p)
 	special_stage_requested.emit(act, ring_id)
 
