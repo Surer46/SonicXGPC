@@ -327,6 +327,10 @@ static func anim_for(p: Player, previous := -1) -> int:
 	if p.peelout:
 		return _peelout_anim(p.peelout_counter)
 	if not p.grounded:
+		# Caída inicial de Final Fall 1 (A34; F9 E#2390 Active 5 -> Y=9 -> E#892
+		# anim 8): mientras fall_intro_lock siga activo y el jugador esté en el aire.
+		if _is_fall_intro(p):
+			return ANIM_HURT
 		# Resorte (filas 14/20, G = velocidad Y): gana a la bola, como en S2,
 		# donde AniIDSonAni_Spring reemplaza la anim aunque siga rodando.
 		if p.spring_launched:
@@ -405,6 +409,16 @@ static func _pressing_forward(p: Player) -> bool:
 	if p.facing_left:
 		return input.left and not input.right
 	return input.right and not input.left
+
+
+## true si el jugador está bajo el bloqueo de caída inicial del nivel
+## (Active 5 / fall_intro_lock, F9 E#2390).
+static func _is_fall_intro(p: Player) -> bool:
+	var parent := p.get_parent()
+	if parent == null:
+		return false
+	var triggers := parent.get("triggers") as LevelTriggers
+	return triggers != null and triggers.is_player_intro_locked(p)
 
 
 ## Int(B) del original: |gsp| en píxeles por tick (entero).
