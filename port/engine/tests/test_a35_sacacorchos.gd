@@ -491,3 +491,22 @@ func test_suelta_rampa_con_dano_muerte_ahogo_y_control_locked() -> Variant:
 		bad.append("control_locked: before=%s ramp=%s" % [on_before, p.ramp != null])
 	sc.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# Hallazgo 6: si un resorte despega a Sonic desde 'Active 54' (después de
+# Player.step, cuando p.ramp aún no se limpió pero grounded == false), anim_for
+# devuelve ANIM_SPRING_UP desde el primer tick.
+func test_resorte_desde_sacacorchos_anima_resorte_en_primer_tick() -> Variant:
+	var sc := _scene(1, 5750, 1457, 6, _hold_right())
+	var p: Player = sc.player
+	for t in 30:
+		sc.level.tick()
+	var on_ramp := p.ramp != null and p.ramp.forces_ball()
+	p.grounded = false
+	p.spring_launched = true
+	p.ysp = -10 * 256
+	var anim := PlayerAnimator.anim_for(p)
+	sc.free()
+	if not on_ramp:
+		return "no estaba en Active 54"
+	return true if anim == PlayerAnimator.ANIM_SPRING_UP else "anim=%d" % anim
