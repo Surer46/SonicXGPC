@@ -1125,7 +1125,7 @@ Son máscaras de píxeles invisibles, sólidas (qualifier 14) solo con el flag 0
 | `Active 23`/`71` apagado | #2126 / #2050 (`ángulo < 45` y en el aire) | no se entra desde el aire ni desde suelo plano |
 | `Active 23`/`71` encendido | #2127 / #2051 (apoyado y `ángulo >= 45`) | se entra apoyado en una pared (ángulo MD a 45° o más) |
 | Sobre `Active 23`, Sonic rueda | #2123 / #2041 (`M = 6`) | empieza a rodar al entrar |
-| `Active 14` apagado | #2052, #2053 / frame 10 (`L == 0` o `Int(B) < 9`) | `gsp >= 9 px/tick`, solo hacia la derecha |
+| `Active 14` apagado | solo F10 #2052, #2053 (`L == 0` o `Int(B) < 9`); #2054 lo enciende | `gsp >= 9 px/tick`, solo hacia la derecha |
 | Sin salto sobre `23`, `71`, `14` | G71 #510, G77 #565 (F10) | el salto se ignora |
 | Saltar sobre `Active 54` | sin evento que lo impida; en el aire #2120 apaga la máscara | salta y no puede volver a caer en ella |
 
