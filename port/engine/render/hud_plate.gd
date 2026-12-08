@@ -12,8 +12,8 @@ extends Node2D
 ##   El gris va donde (x + y) mod 2 == "fase", con x, y en píxeles de la vista:
 ##   el damero queda fijo a la pantalla aunque la placa se mueva o crezca.
 ##
-## Sin "tipo" (botón de pausa): un StyleBoxFlat con dos barras. Para sustituirlo
-## por un PNG basta cambiar el StyleBoxFlat por un StyleBoxTexture en set_style.
+## Con "textura" (B9: botón de pausa): ese PNG tal cual, sin StyleBoxFlat ni
+## barras. Sin "tipo" ni "textura": un StyleBoxFlat con dos barras.
 
 const MESH := "malla"
 
@@ -24,11 +24,13 @@ var rect := Rect2i():
 			rect = value
 			_rebuild()
 
-## Imagen del estilo "malla" tal como se dibuja (null en los demás).
-var texture: ImageTexture = null
+## Imagen tal como se dibuja (null si el estilo no tiene imagen).
+var texture: Texture2D = null
 
 var _spec := {}
 var _box: StyleBox = null
+## PNG del estilo ("textura"), compartido entre placas del mismo estilo.
+var _png: Texture2D = null
 ## Color de las barras de pausa; transparente = sin barras.
 var _bars := Color.TRANSPARENT
 
@@ -37,8 +39,13 @@ var _bars := Color.TRANSPARENT
 func set_style(spec: Dictionary) -> void:
 	_spec = spec
 	_box = null
+	_png = null
 	_bars = Color.html(spec["barras"]) if spec.has("barras") else Color.TRANSPARENT
-	if spec.get("tipo", "") != MESH:
+	if spec.has("textura"):
+		_png = load(str(spec["textura"]))
+		if _png == null:
+			push_error("HudPlate: no se pudo cargar %s" % spec["textura"])
+	elif spec.get("tipo", "") != MESH:
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color.html(spec["fondo"])
 		box.border_color = Color.html(spec["borde"])
@@ -82,7 +89,9 @@ static func compose(area: Rect2i, spec: Dictionary) -> Image:
 
 func _rebuild() -> void:
 	texture = null
-	if _spec.get("tipo", "") == MESH and rect.size.x > 0 and rect.size.y > 0:
+	if _png != null:
+		texture = _png
+	elif _spec.get("tipo", "") == MESH and rect.size.x > 0 and rect.size.y > 0:
 		texture = ImageTexture.create_from_image(compose(rect, _spec))
 	queue_redraw()
 
