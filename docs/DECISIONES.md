@@ -181,8 +181,8 @@ Eventos del frame 9 (Final Fall Act 1), grupos G155 y G156. Fuerzas en px/frame.
 
 | Dónde | Defecto u observación | Qué hace hoy el port | Decide |
 |---|---|---|---|
-| Fuerzas de resortes (#1229, #1234, #1235, #1242, #1243) | El original no coincide con Sonic 2 en 4 casos: rojo arriba −14 (S2 −16), rojo diagonal ±12/−12 (S2 ±16/−16), amarillo diagonal derecha 6/−6 y amarillo diagonal izquierda −8/−8 (S2 ±10/−10). Los demás resortes coinciden. | Usa Sonic 2 (Obj41). | - [x] Zuy (2026-12-04): Sonic 2 |
-| #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Simétrico, con S2. | - [x] Orquestador |
+| Fuerzas de resortes (#1229, #1234, #1235, #1242, #1243) | El original no coincide con Sonic 2 en 4 casos: rojo arriba −14 (S2 −16), rojo diagonal ±12/−12 (S2 ±16/−16), amarillo diagonal derecha 6/−6 y amarillo diagonal izquierda −8/−8 (S2 ±10/−10). Los demás resortes coinciden. | Usa el original (A38). Antes: Sonic 2 (Obj41). | - [x] Zuy (2026-12-04): Sonic 2. **Sustituida** por Zuy (2026-12-08): fuerzas del original, ver sección A38. |
+| #1242 vs #1243 | Diagonal amarillo asimétrico (6 contra 8): error del original. | Asimétrico, como el original (A38). Antes: simétrico, con S2. | - [x] Orquestador. **Sustituida** por Zuy (2026-12-08), sección A38. |
 | #1235 (`RedSpring_UpLeft 2`) | Único resorte que usa la colisión de `Player` y no pide velocidad vertical ≥ 0: dispara en cualquier contacto. | Igual que los demás diagonales (SlopedSolid de S2). | - [x] Orquestador |
 | #1229 | Repite la acción `AltVal M = 40`. | Código muerto, no se porta. | - [x] Orquestador |
 | #1230 | Con `N == 180`, `RedSpring_Right` empuja hacia el lado contrario. | No se porta. A8: con `N == 180` (jugador en el techo) pone `B = -16`; ver la sección A8. | - [ ] Zuy (sección A8) |
@@ -1102,3 +1102,30 @@ Animación de la caída inicial de Final Fall Act 1 (decisión de Zuy, 2026-12-0
 Salto pegado a un desnivel (Zuy, 2026-12-08). Diagnóstico de Sonnet: no era la geometría de los sensores. `_jump` saltaba bien, pero en el tick siguiente `_try_wall_stick` (salto de pared de A17, entonces con `jump_held`) pegaba a Sonic a la pared y aterrizaba sin subir. Revisión general: 337 posiciones de pie junto a una pared no subían con sitio encima (dos actos, capas A y B).
 
 Decisión del orquestador: A32 (pegarse a la pared pide una pulsación nueva, `jump_pressed`) ya lo corrige: con A32 las 6 pruebas de `test_a33_salto_pegado.gd` pasan sin el cambio de `player.gd` que propuso A33 (`takeoff_wall_left/right`). Ese cambio se descarta (guardado en `.scratch/a33_sin_commit.patch` de `physics`) y se conservan las pruebas como regresión. Pendiente sin cambiar: a 3 px de la pared, con salto y dirección, Sonic puede agarrarse a media subida si vuelve a pulsar (comportamiento del salto de pared).
+
+## A38
+
+Fuerzas de los resortes (Zuy, 2026-12-08): todos salen del original, no de Sonic 2. Solo cambia la velocidad que recibe el jugador; cajas de contacto, orden del tick y `move_lock` siguen como en A6.
+
+Velocidades en px/tick (X, Y); Y negativa es hacia arriba. 1 px/tick = 256 subpíxeles. Eventos del acto 1 (frame 9); el acto 2 (frame 10, #1143–#1158) tiene los mismos valores.
+
+| Resorte | Evento (acto 1 / acto 2) | Original (X, Y) | Sonic 2 (X, Y) | Port desde A38 |
+|---|---|---|---|---|
+| Rojo arriba | #1229 / #1143 | Y −14 | Y −16 | **Y −14** (antes −16) |
+| Rojo derecha | #1231 / #1145 | X +16 | X +16 | X +16 |
+| Rojo izquierda | #1232 / #1146 | X −16 | X −16 | X −16 |
+| Rojo abajo | #1233 / #1147 | Y +16 | Y +16 | Y +16 |
+| Rojo arriba-derecha | #1234 / #1148 | +12, −12 | +16, −16 | **+12, −12** |
+| Rojo arriba-izquierda | #1235 / #1149 | −12, −12 | −16, −16 | **−12, −12** |
+| Amarillo arriba | #1238 / #1153 | Y −10 | Y −10 | Y −10 |
+| Amarillo derecha | #1239 / #1154 | X +10 | X +10 | X +10 |
+| Amarillo izquierda | #1240 / #1155 | X −10 | X −10 | X −10 |
+| Amarillo abajo | #1241 / #1156 | Y +10 | Y +10 | Y +10 |
+| Amarillo arriba-derecha | #1242 / #1157 | +6, −6 | +10, −10 | **+6, −6** |
+| Amarillo arriba-izquierda | #1243 / #1158 | −8, −8 | −10, −10 | **−8, −8** |
+| `pushspring` (acto 2) | #1152 (frame 10) | Y −10 | no existe | Y −10 |
+
+| Observación (A38) | Qué hace el port | Decide |
+|---|---|---|
+| Los monitores spring también lanzan hacia arriba (`G = -10` amarillo, `-14` rojo; fila de A8). No son objetos resorte y `monitor.gd` quedó fuera del bloque. | Sin cambios: siguen con `SPRING_FORCE_YELLOW` / `SPRING_FORCE_RED` (S2: −10 / −16). El rojo difiere ahora del resorte rojo arriba (−14). | - [ ] Zuy (¿el monitor rojo pasa a −14?) |
+| #1230: `RedSpring_Right` con `N == 180` pone X −16. | No se porta (sigue la fila de A8): es una dirección, no una fuerza distinta. | - [ ] Zuy (sección A8) |
