@@ -1640,3 +1640,45 @@ const EGGMAN_TRAIL_OFFSET := 8
 ## 'Boss Cannon' (imágenes 1940 / 1941): 16x29, hotspot (6, 11).
 const EGGMAN_CANNON_SIZE := Vector2i(16, 29)
 const EGGMAN_CANNON_HOT := Vector2i(6, 11)
+## Cuerpo 'Active 64' (imágenes 660 / 665): 55x50; hotspot (29, 24) mirando a la
+## derecha y (25, 24) a la izquierda. ESTIMADO: Fusion usa la máscara.
+const EGGMAN_BODY_SIZE := Vector2i(55, 50)
+const EGGMAN_BODY_HOT_RIGHT := Vector2i(29, 24)
+const EGGMAN_BODY_HOT_LEFT := Vector2i(25, 24)
+## #2000-#2009: invulnerabilidad N tras un golpe.
+const EGGMAN_HIT_INVULN := 40
+const EGGMAN_SOUND_HIT := "2c"
+## #2002-#2004: golpe desde abajo, G = 4; #2002 / #2003 además B = -2 / 2.
+const EGGMAN_BOUNCE_DOWN := 0x400
+const EGGMAN_BOUNCE_DOWN_X := 0x200
+## #2005 / #2006 / #2009: G = Min(-5, -G); con lado, B = 3 / -3.
+const EGGMAN_BOUNCE_UP := -0x500
+const EGGMAN_BOUNCE_UP_X := 0x300
+## #2007 / #2008: G = -2; B = 3 (izquierda) o -2 (derecha).
+const EGGMAN_BOUNCE_SIDE_Y := -0x200
+const EGGMAN_BOUNCE_SIDE_LEFT_X := 0x300
+const EGGMAN_BOUNCE_SIDE_RIGHT_X := -0x200
+## #2017 / #2018: animaciones del cuerpo y los cañones.
+const EGGMAN_ANIM_NORMAL := 0
+const EGGMAN_ANIM_HURT := 1
+## #2021-#2023: "Every" de 110 y 200 ms mientras P < 80 (como FANG_TIMER_*).
+const EGGMAN_TIMER_SHORT_MS := 110
+const EGGMAN_TIMER_LONG_MS := 200
+const EGGMAN_TIMER_PER_TICK := 1000
+const EGGMAN_TICKS_PER_SECOND := 60
+const EGGMAN_DEFEAT_EXPLOSIONS_END := 80
+## #2024 / #2025 / #2026: destello, huida y letrero.
+const EGGMAN_DEFEAT_FLASH := 80
+const EGGMAN_DEFEAT_ESCAPE := 120
+const EGGMAN_DEFEAT_SIGN := 160
+const EGGMAN_SOUND_BOOM := "39lo"
+## #2027: 'Boss Explosion' en X + Random(64) - 32, Y + 15 + Random(48) - 24.
+const EGGMAN_EXPLOSION_RAND_X := 64
+const EGGMAN_EXPLOSION_RAND_Y := 48
+const EGGMAN_EXPLOSION_DY := 15
+## #1968 / #1969: la huida sube 1 px por tick y acelera 0,05 hasta 3.
+const EGGMAN_ESCAPE_RISE := 1
+const EGGMAN_ESCAPE_ACCEL := 1
+const EGGMAN_ESCAPE_MAX := 60
+## Sin evento: se borra pasado el borde derecho de la vista + 60. ESTIMADO.
+const EGGMAN_ESCAPE_MARGIN := 60

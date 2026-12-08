@@ -16,6 +16,8 @@ signal sound_requested(sample_name: String)
 ## Música: action es "channel_volume", "play" o "stop"; value es el volumen
 ## cuando aplica.
 signal music_requested(action: String, sample_name: String, value: int)
+## Efecto visual de Fusion ('Effects_Explosion01', 'Boss Explosion') en (x, y).
+signal effect_requested(effect_name: String, pos: Vector2i)
 
 ## El grupo 214 está activo (#1961 / #1962).
 var started := false
@@ -64,6 +66,20 @@ var sparks: Array = []
 ## 'Active 82' (llamas, hacen daño) y 'Active 81' (estela): {x, y, age}.
 var flames: Array = []
 var trail: Array = []
+## Animación del cuerpo y los cañones (#2017 / #2018).
+var anim := C.EGGMAN_ANIM_NORMAL
+## Active 64 P: cuenta de la derrota (#2020).
+var defeat_ticks := 0
+## 'Boss Destroy' en pantalla (#2024 / #2025).
+var flash_on := false
+## 'Active object 12': el Eggmobile que huye (hotspot).
+var escape_active := false
+var escape_x := 0
+var escape_y := 0
+var _escape_units := 0
+var _escape_speed := 0
+var _timer_short := 0
+var _timer_long := 0
 
 
 static func create(p_id: int, p_name: String, px: int, py: int) -> EggmanBoss:
@@ -87,17 +103,22 @@ func step(level: Node) -> void:
 			return
 	var lead := _lead(level)
 	_step_particles(level)
+	_step_escape(level)
 	_step_flight(lead)
 	_step_attack()
+	_step_hits(level)
 	_step_damage(level)
 	_step_fire(level)
+	_step_hit_timer()
+	_step_defeat(level)
 
 
 ## Estado de la pelea, para comparar corridas tick a tick.
 func snapshot() -> Array:
 	return [started, x, y, base_y, descent, fight_on, bob, spin_angle, spin_speed, speed_x,
 		attack_wait, attacking, defeated, hits_left, cannon_r, cannon_l, facing_left,
-		attack_ticks, shots, invuln, str(balls), str(sparks), str(flames), str(trail)]
+		attack_ticks, shots, invuln, str(balls), str(sparks), str(flames), str(trail),
+		anim, defeat_ticks, flash_on, visible, escape_active, escape_x, escape_y]
 
 
 ## Estado recién cargado del layout.
@@ -131,6 +152,16 @@ func reset_fight() -> void:
 	sparks = []
 	flames = []
 	trail = []
+	anim = C.EGGMAN_ANIM_NORMAL
+	defeat_ticks = 0
+	flash_on = false
+	escape_active = false
+	escape_x = 0
+	escape_y = 0
+	_escape_units = 0
+	_escape_speed = 0
+	_timer_short = 0
+	_timer_long = 0
 
 
 ## Reaparición de p (Level._respawn). El original reinicia el frame: si el jefe
@@ -365,6 +396,152 @@ func _step_fire(level: Level) -> void:
 		if not landed and s["y"] < height:
 			alive.append(s)
 	sparks = alive
+
+
+# --- Golpes (G214 #2000-#2009, #2017, #2018) -----------------------------------
+
+func body_rect() -> Rect2i:
+	var hot := C.EGGMAN_BODY_HOT_LEFT if facing_left else C.EGGMAN_BODY_HOT_RIGHT
+	return Rect2i(Vector2i(x, y) - hot, C.EGGMAN_BODY_SIZE)
+
+
+## Player_SensorTopBig (la misma caja que usa la rueda, A30).
+static func top_sensor(p: Player) -> Rect2i:
+	return Rect2i(Vector2i(p.pixel_x(), p.pixel_y() + C.ROTATE_SENSOR_OFFSET_Y) - C.ROTATE_SENSOR_HOT,
+		C.ROTATE_SENSOR_SIZE)
+
+
+## Cada jugador por separado, en el orden de level.players. El primer golpe del
+## tick pone N = 40 y los demás ya no cuentan. #2001 (vuelo de Tails) no se
+## porta (DECISIONES.md, A39).
+func _step_hits(level: Level) -> void:
+	for p: Player in level.players:
+		if hits_left <= 0 or invuln != 0:
+			return
+		if not _alive(p) or not fights_character(p):
+			continue
+		_check_hit(p)
+
+
+func _check_hit(p: Player) -> void:
+	var body := body_rect()
+	# #2000: forma Super.
+	if FangBoss.is_super(p) and LevelTriggers.character_sensor_box(p).intersects(body):
+		p.ysp = -p.ysp
+		_take_hit()
+		return
+	# Player_MovementValues Z == 1.
+	if not FangBoss.is_attacking(p):
+		return
+	var top := top_sensor(p).intersects(body)
+	var left := FangBoss.side_sensor(p, -1).intersects(body)
+	var right := FangBoss.side_sensor(p, 1).intersects(body)
+	# #2002-#2004.
+	if top:
+		p.ysp = C.EGGMAN_BOUNCE_DOWN
+		if right:
+			FangBoss._set_speed_x(p, -C.EGGMAN_BOUNCE_DOWN_X)
+		elif left:
+			FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_DOWN_X)
+		_take_hit()
+		return
+	# #2005-#2009 exigen G > 0 (cayendo).
+	if p.ysp <= 0:
+		return
+	var bottom := FangBoss.bottom_sensor(p).intersects(body)
+	if bottom and (left or right):
+		# #2005 / #2006.
+		p.ysp = mini(C.EGGMAN_BOUNCE_UP, -p.ysp)
+		FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_UP_X if left else -C.EGGMAN_BOUNCE_UP_X)
+	elif left or right:
+		# #2007 / #2008.
+		p.ysp = C.EGGMAN_BOUNCE_SIDE_Y
+		FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_SIDE_LEFT_X if left else C.EGGMAN_BOUNCE_SIDE_RIGHT_X)
+	elif bottom:
+		# #2009.
+		p.ysp = mini(C.EGGMAN_BOUNCE_UP, -p.ysp)
+	else:
+		return
+	_take_hit()
+
+
+func _take_hit() -> void:
+	invuln = C.EGGMAN_HIT_INVULN
+	hits_left -= 1
+	sound_requested.emit(C.EGGMAN_SOUND_HIT)
+
+
+## #2017 / #2018.
+func _step_hit_timer() -> void:
+	if invuln > 0:
+		invuln -= 1
+		anim = C.EGGMAN_ANIM_HURT
+	else:
+		anim = C.EGGMAN_ANIM_NORMAL
+
+
+# --- Derrota y huida (G214 #1968, #1969, #2019-#2027) --------------------------
+
+func _step_defeat(level: Level) -> void:
+	_timer_short += C.EGGMAN_TIMER_PER_TICK
+	_timer_long += C.EGGMAN_TIMER_PER_TICK
+	var short_limit := C.EGGMAN_TIMER_SHORT_MS * C.EGGMAN_TICKS_PER_SECOND
+	var long_limit := C.EGGMAN_TIMER_LONG_MS * C.EGGMAN_TICKS_PER_SECOND
+	var short_fired := _timer_short >= short_limit
+	var long_fired := _timer_long >= long_limit
+	if short_fired:
+		_timer_short -= short_limit
+	if long_fired:
+		_timer_long -= long_limit
+	if hits_left > 0:
+		return
+	# #2019 / #2020.
+	defeated = true
+	attacking = false
+	balls = []
+	sparks = []
+	defeat_ticks += 1
+	var exploding := defeat_ticks < C.EGGMAN_DEFEAT_EXPLOSIONS_END
+	# #2021-#2023 y #2027.
+	if exploding and long_fired:
+		effect_requested.emit("Effects_Explosion01", Vector2i(x, y))
+	if exploding and short_fired:
+		sound_requested.emit(C.EGGMAN_SOUND_HIT)
+		var ex: int = x + level.next_random(C.EGGMAN_EXPLOSION_RAND_X) - C.EGGMAN_EXPLOSION_RAND_X / 2
+		var ey: int = y + C.EGGMAN_EXPLOSION_DY + level.next_random(C.EGGMAN_EXPLOSION_RAND_Y) \
+			- C.EGGMAN_EXPLOSION_RAND_Y / 2
+		effect_requested.emit("Boss Explosion", Vector2i(ex, ey))
+	# #2024.
+	if defeat_ticks == C.EGGMAN_DEFEAT_FLASH:
+		sound_requested.emit(C.EGGMAN_SOUND_BOOM)
+		music_requested.emit("stop", C.EGGMAN_MUSIC_BOSS, 0)
+		flash_on = true
+	# #2025.
+	if defeat_ticks == C.EGGMAN_DEFEAT_ESCAPE:
+		flash_on = false
+		visible = false
+		escape_active = true
+		escape_x = x
+		escape_y = y
+		_escape_units = x * C.EGGMAN_X_UNIT
+		_escape_speed = 0
+	# #2026: ActEnd suelta el letrero (#2030).
+	if defeat_ticks == C.EGGMAN_DEFEAT_SIGN and level.act_end != null:
+		level.act_end.boss_defeated()
+
+
+## #1968 / #1969.
+func _step_escape(level: Level) -> void:
+	if not escape_active:
+		return
+	escape_x = floori(float(_escape_units) / C.EGGMAN_X_UNIT)
+	escape_y -= C.EGGMAN_ESCAPE_RISE
+	_escape_units += _escape_speed
+	if _escape_speed < C.EGGMAN_ESCAPE_MAX:
+		_escape_speed += C.EGGMAN_ESCAPE_ACCEL
+	var cam := level.camera
+	if cam != null and escape_x > cam.cam_x + cam.screen_size().x + C.EGGMAN_ESCAPE_MARGIN:
+		escape_active = false
 
 
 # --- Daño (G214 #2010-#2013) --------------------------------------------------
