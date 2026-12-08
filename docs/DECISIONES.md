@@ -844,3 +844,24 @@ Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2
 | Modo clásico: `PlayerAnimator.CLASSIC_ROTATION_DEFAULT` (por defecto `false`) y la variable `classic_rotation` de cada animador devuelven el dibujo anterior a A27. | Opción futura pedida en el bloque. | Disponible; sin menú. | - [ ] Zuy |
 
 La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.
+
+## A29
+
+**Orden del decorado (aplicado por el orquestador).** `LevelDecor` dibuja cada capa por `draw_order` (B8) y se retira la tabla de follaje de A25. Los tres tramos de `test_a25_terreno.gd` siguen con 0 columnas fuera de ±2 px. En los pares follaje/césped solapados de la misma capa, el follaje queda delante en 11 de 201 pares del Acto 1 (con la tabla: 2) y en 4 de 227 del Acto 2 (con la tabla: 0). Es el orden del `.mfa`; revisar en video. `test_a13_escena.gd` calcula el índice del hijo por `draw_order` (autorizado por el orquestador).
+
+HUD rediseñado (PC y móvil). Solo dibujo: el hash del replay de ejemplo no cambia (134400618). Los datos viven en `port/engine/render/hud_layouts.json`.
+
+**Orden del decorado por `draw_order`:** autorizado y aplicado por el orquestador (ver el párrafo siguiente).
+
+**Defecto del original:** la capa GUI no coincide entre actos. `GUI_Icon` está en (10, 216) en el frame 9 y en (8, 217) en el 10; `livesmaskfinal`, en (57, 212) y (55, 213). El port usa las del frame 9 en los dos actos.
+
+| Regla del port | Estado | Decide |
+|---|---|---|
+| Colores del emblema de vidas: Tails `f8d880 e08000 804010 683008 502808`, Knuckles `f09090 d01050 701030 580828 400820` (del claro al oscuro). Los tres primeros de Tails y de Knuckles salen de sus iconos; los dos más oscuros son derivados. | ESTIMADO. | - [ ] Zuy |
+| Barra de efectos en PC: a la derecha, a media altura. | ESTIMADO. | - [ ] Zuy |
+| Orden de la barra: escudo, fuego, agua, rayo, invencibilidad, zapatillas, súper. En la captura de referencia el orden parece otro. | ESTIMADO. | - [ ] Zuy |
+| Icono apagado: tinte `50505080`. | ESTIMADO. | - [ ] Zuy |
+| Placas, botón de pausa y fondo de la barra: medidas y colores a ojo sobre la referencia. Son marcadores por código. | ESTIMADO. | - [ ] Zuy |
+| Posiciones de `movil`: medidas sobre las capturas de 512 × 288 divididas entre 1,2. Los gráficos del original van a tamaño real, así que la pausa queda algo más a la izquierda que en la referencia. | ESTIMADO. | - [ ] Zuy |
+| `pc` no tiene botón de pausa: el GUI original no lo tiene. | Aplicado. | - [ ] Zuy |
+| El botón de pausa de `movil` es solo dibujo: todavía no recibe toques ni pausa el juego. | Pendiente de otro bloque. | - [ ] Orquestador |

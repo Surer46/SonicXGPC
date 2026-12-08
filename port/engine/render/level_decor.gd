@@ -9,6 +9,8 @@ extends Node2D
 ## - Active (geometría estática del decorado): (x, y) es el HOTSPOT; la esquina
 ##   de dibujo es (x - hotspot_x, y - hotspot_y), con el hotspot del manifiesto.
 ## Quick Backdrop: la imagen se repite ("motif") dentro de width x height.
+## Dentro de cada capa se dibuja por "draw_order" (A29), no por el orden del
+## array del layout, que va por (capa, y, x).
 ##
 ## Capas del layout dibujadas: 0 Low, 1 Middle, 2 MiddleFront, 3 High. Cada
 ## capa es un nodo hijo con su z_index; el jugador (z 0) queda entre
@@ -30,21 +32,6 @@ const LAYER_SPEC := {
 	"Level (MiddleFront) Layer": {"name": "MiddleFront", "z": -1},
 	"Level (High) Layer": {"name": "High", "z": 1},
 }
-
-## Orden de dibujo entre follaje y césped (A25, DECISIONES.md).
-## El layout viene ordenado por (capa, y, x) y no conserva el orden de instancia
-## del .mfa, así que un arbusto con "y" mayor que la del césped quedaba delante.
-## En el original el césped tapa la base del follaje.
-## Follaje que nace del suelo: arbusto, laderas de hojas y flores.
-const GROUND_FOLIAGE := [851, 861, 1076, 1078, 1079, 1081, 1919, 2372, 2573, 2574, 6352]
-## Piezas con césped: se dibujan delante del follaje que se solapa con ellas.
-## La tierra sin césped no está: el follaje va delante de los rellenos.
-const GRASS_PIECES := [52, 63, 67, 128, 289, 656, 751, 831, 858, 911, 1724, 1746, 2121, 2122,
-	2253, 2285, 2330, 2378, 2473, 2475, 2480, 2481, 2489, 2494, 2555, 2558, 2559, 2562, 2579,
-	4369, 6353, 6361, 8662, 9624, 9822, 9854, 9855]
-## Rellenos de tierra: un follaje dibujado delante de uno de ellos (y de un
-## césped anterior) no se mueve, porque quedaría escondido detrás del relleno.
-const DIRT_FILLS := [61, 120, 125, 1959]
 
 var layer_nodes := {}
 var sprite_count := 0
@@ -91,7 +78,7 @@ func build(layout_path: String) -> bool:
 		add_child(n)
 		layer_nodes[idx] = n
 		sprites_by_layer[idx] = 0
-	for e in data["decor"]:
+	for e in _in_draw_order(data["decor"]):
 		var idx := int(e["layer"])
 		if not layer_nodes.has(idx):
 			if unknown_layers.has(idx) and not _warned_layers.has(idx):
@@ -104,41 +91,17 @@ func build(layout_path: String) -> bool:
 		layer_nodes[idx].add_child(s)
 		sprites_by_layer[idx] += 1
 		sprite_count += 1
-	for n: Node2D in layer_nodes.values():
-		_put_foliage_behind_grass(n)
 	return true
 
 
-## Mueve cada pieza de follaje justo antes de la primera pieza con césped de su
-## capa que se dibuja antes y se solapa con ella.
-func _put_foliage_behind_grass(layer: Node2D) -> void:
-	var grass: Array[Sprite2D] = []
-	var foliage: Array[Sprite2D] = []
-	for s: Sprite2D in layer.get_children():
-		var id: int = s.get_meta("image")
-		if GRASS_PIECES.has(id):
-			grass.append(s)
-		elif GROUND_FOLIAGE.has(id):
-			foliage.append(s)
-	for f in foliage:
-		var rect := sprite_rect(f)
-		for g in grass:
-			# grass está en orden de dibujo: pasado f ya no hay nada que mover.
-			if g.get_index() > f.get_index():
-				break
-			if sprite_rect(g).intersects(rect):
-				if not _has_dirt_fill_between(layer, g.get_index(), f):
-					layer.move_child(f, g.get_index())
-				break
-
-
-func _has_dirt_fill_between(layer: Node2D, from: int, f: Sprite2D) -> bool:
-	var rect := sprite_rect(f)
-	for i in range(from + 1, f.get_index()):
-		var s: Sprite2D = layer.get_child(i)
-		if DIRT_FILLS.has(s.get_meta("image")) and sprite_rect(s).intersects(rect):
-			return true
-	return false
+## Entradas de "decor" de atrás hacia delante: por "draw_order" (el orden de
+## instancia del .mfa, B8). A igual valor, o sin él, manda el orden del array.
+static func _in_draw_order(decor: Array) -> Array:
+	var keys := []
+	for i in decor.size():
+		keys.append([int(decor[i].get("draw_order", i)), i])
+	keys.sort()
+	return keys.map(func(k: Array) -> Dictionary: return decor[k[1]])
 
 
 ## Rectángulo de mundo que cubre un sprite del decorado.
@@ -179,6 +142,7 @@ func _make_sprite(e: Dictionary) -> Sprite2D:
 	s.centered = false
 	s.texture = tex
 	s.set_meta("image", id)
+	s.set_meta("draw_order", int(e.get("draw_order", -1)))
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var pos := Vector2i(int(e["x"]), int(e["y"]))
 	if e["type"] == "Active":

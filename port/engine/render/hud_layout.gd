@@ -1,0 +1,123 @@
+class_name HudLayout
+extends RefCounted
+## Disposiciones del HUD como datos (A29): lee hud_layouts.json y, para las
+## piezas que lo piden, las posiciones y los dígitos de gui.json (B8).
+##
+## Cada pieza tiene "ancla" y, o bien "x"/"y", o bien "gui" (nombre del objeto
+## en la capa GUI del original). Anclas (x, y son el desplazamiento):
+##   arriba_izquierda  (x, y)
+##   arriba_derecha    (ancho + x, y)
+##   abajo_izquierda   (x, alto + y)
+##   derecha_centro    (ancho + x, alto / 2 + y)
+## Qué punto de la pieza es (x, y):
+##   rotulos, icono    el hotspot del gráfico
+##   score, anillos, vidas   borde derecho y arriba del número
+##   tiempo            borde izquierdo y arriba
+##   pausa, barra      esquina superior izquierda
+## Un Counter de gui.json da su esquina inferior derecha. "tiempo" parte del
+## contador de minutos: su borde izquierdo es x menos un dígito.
+##
+## Solo dibujo: estos números no son física.
+
+const PATH := "res://engine/render/hud_layouts.json"
+const SUPPORTED_SCHEMA := 1
+const PC := "pc"
+const MOBILE := "movil"
+const NAMES := [PC, MOBILE]
+const ARGUMENT := "--hud"
+## Clave en la configuración de usuario de ScreenMode (ScreenMode.config_path).
+const CONFIG_SECTION := "video"
+const CONFIG_KEY := "hud"
+
+var data := {}
+## Objeto de la capa GUI (por nombre) del frame "gui_frame".
+var _gui := {}
+
+
+## Disposición vigente: argumento "--hud pc|movil", clave video/hud de la
+## configuración de usuario y, si no hay, la de la plataforma.
+static func choose(args: PackedStringArray, mobile: bool) -> String:
+	var i := args.find(ARGUMENT)
+	if i >= 0:
+		var value := args[i + 1] if i + 1 < args.size() else ""
+		if NAMES.has(value):
+			return value
+		push_warning("HudLayout: %s necesita pc o movil, no \"%s\"" % [ARGUMENT, value])
+	var cfg := ConfigFile.new()
+	if cfg.load(ScreenMode.config_path) == OK:
+		var saved := str(cfg.get_value(CONFIG_SECTION, CONFIG_KEY, ""))
+		if NAMES.has(saved):
+			return saved
+	return MOBILE if mobile else PC
+
+
+## null (con push_error) si falta un archivo o el schema no es el esperado.
+static func load_default() -> HudLayout:
+	var out := HudLayout.new()
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("schema_version", 0)) != SUPPORTED_SCHEMA:
+		push_error("HudLayout: archivo inválido: %s" % PATH)
+		return null
+	out.data = parsed
+	var gui: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(parsed["gui"])))
+	if typeof(gui) != TYPE_DICTIONARY or not gui.get("frames", {}).has(parsed["gui_frame"]):
+		push_error("HudLayout: gui.json inválido: %s" % parsed["gui"])
+		return null
+	for instance: Dictionary in gui["frames"][parsed["gui_frame"]]["instances"]:
+		out._gui[str(instance["object"])] = instance
+	return out
+
+
+func piece(layout: String, piece_name: String) -> Dictionary:
+	return data["disposiciones"][layout].get(piece_name, {})
+
+
+func style(style_name: String) -> Dictionary:
+	return data["estilos"][style_name]
+
+
+## Cambio de paleta del emblema de vidas para un personaje: color de origen
+## (hex "rrggbb") -> color nuevo. Vacío si el personaje usa el de la imagen. Una
+## entrada de texto en "personajes" es el nombre de otro personaje.
+func emblem_swap(character_name: String) -> Dictionary:
+	var emblem: Dictionary = data["emblema"]
+	var colors: Variant = emblem["personajes"].get(character_name)
+	if typeof(colors) == TYPE_STRING:
+		colors = emblem["personajes"].get(colors)
+	var out := {}
+	if typeof(colors) != TYPE_ARRAY:
+		return out
+	for i in mini(emblem["origen"].size(), colors.size()):
+		if str(colors[i]) != str(emblem["origen"][i]):
+			out[str(emblem["origen"][i])] = Color.html(colors[i])
+	return out
+
+
+## Imágenes 0..9 del contador de la capa GUI.
+func digits(object_name: String) -> Array:
+	return _gui.get(object_name, {}).get("digits", [])
+
+
+## Punto de la pieza en píxeles de la vista. digit_size solo cuenta para las
+## piezas que vienen de un Counter.
+func position_of(layout: String, piece_name: String, view: Vector2i, digit_size := Vector2i.ZERO) -> Vector2i:
+	var p := piece(layout, piece_name)
+	var anchor := str(p.get("ancla", "arriba_izquierda"))
+	var pos := Vector2i(int(p.get("x", 0)), int(p.get("y", 0)))
+	if p.has("gui"):
+		var instance: Dictionary = _gui[p["gui"]]
+		pos = Vector2i(int(instance["x"]), int(instance["y"]))
+		if instance["type"] == "Counter":
+			pos.y -= digit_size.y
+			if piece_name == "tiempo":
+				pos.x -= digit_size.x
+		if anchor == "abajo_izquierda":
+			pos.y -= int(data["gui_view_height"])
+	match anchor:
+		"arriba_derecha":
+			pos.x += view.x
+		"abajo_izquierda":
+			pos.y += view.y
+		"derecha_centro":
+			pos += Vector2i(view.x, view.y / 2)
+	return pos
