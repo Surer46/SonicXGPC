@@ -1,6 +1,7 @@
 class_name LevelHud
 extends CanvasLayer
-## HUD del juego con los gráficos del original (A26): SCORE, TIME, RINGS y vidas.
+## HUD del juego con los gráficos del original (A26): SCORE, TIME, RINGS y vidas,
+## con el rediseño de A29.
 ##
 ## SOLO DIBUJO: lee score, rings, lives y act_time del jugador `target` y el
 ## tamaño de la vista de la cámara del nivel; nunca escribe en ellos. Con o sin
@@ -10,8 +11,9 @@ extends CanvasLayer
 ## (regla 6e): cada HUD sigue a un solo jugador.
 ##
 ## Es un CanvasLayer: sus coordenadas son píxeles de la vista, enteros, y no se
-## mueve con la cámara. La parte de arriba va anclada arriba a la izquierda y
-## las vidas abajo a la izquierda, en 427 × 240 y en 320 × 224.
+## mueve con la cámara. Dónde va cada pieza lo dice la disposición ("pc" o
+## "movil", hud_layouts.json; ver hud_layout.gd), con set_layout() para
+## cambiarla.
 ##
 ## Tiempo (decisión de Zuy, 2026-12-07): M'SS"CC. Con t = act_time en ticks de
 ## 60 Hz:
@@ -20,17 +22,16 @@ extends CanvasLayer
 ##   CC = floor((t mod 60) * 100 / 60)      (división entera)
 ## M y SS son los de F9 #1861. El original no mostraba CC.
 ##
-## Los valores de dibujo están aquí (no son física: no van en
-## physics_constants.gd). Gráficos y eventos: docs/DECISIONES.md, A26.
+## Los valores de dibujo están aquí y en hud_layouts.json (no son física: no van
+## en physics_constants.gd). Gráficos y eventos: docs/DECISIONES.md, A26 y A29.
 
 const IMAGES_DIR := PlayerAnimationData.IMAGES_DIR
 
 ## object_handle de GUI_ScoreTimeRings y GUI_Icon.
 const PANEL_OBJECT := 474
 const ICON_OBJECT := 388
-## Glifos 0..9 de los contadores finalmask* (9 × 13). El manifiesto no guarda
-## el orden de los glifos de un Counter: identificados mirando cada imagen.
-const DIGIT_IMAGES := [53, 121, 2347, 2363, 2364, 2365, 2366, 2367, 2368, 2369]
+## Tamaño de los glifos de los contadores finalmask*; las imágenes vienen de la
+## lista "digits" de gui.json.
 const DIGIT_WIDTH := 9
 const DIGIT_HEIGHT := 13
 ## timerdivider (1029): el signo " (8 × 6).
@@ -38,6 +39,8 @@ const DIVIDER_IMAGE := 55
 ## ESTIMADO: no hay glifo ' en los assets; es el primer trazo del divisor.
 const APOSTROPHE_REGION := Rect2(0, 0, 5, 6)
 const QUOTE_WIDTH := 8
+## Piezas con número.
+const NUMBER_PIECES := ["score", "tiempo", "anillos", "vidas"]
 
 ## F9 G14 #205 / #206: animación del rótulo con anillos y sin anillos (la 1
 ## alterna RINGS en amarillo y en rojo, velocidad 12 en animations.json).
@@ -45,26 +48,6 @@ const PANEL_ANIM_NORMAL := 0
 const PANEL_ANIM_NO_RINGS := 1
 ## GUI_Icon: animación 0 = Sonic, 1 = Tails, 2 = Knuckles.
 const CHARACTER_ICON_ANIMS := [0, 1, 2]
-
-# Posiciones en px de la vista.
-# ESTIMADO: la capa GUI no está extraída; medidas sobre las capturas del
-# original (.scratch/video_original/s030.png).
-const PANEL_POS := Vector2i(7, 6)
-const SCORE_RIGHT := 120
-const SCORE_Y := 10
-## Borde izquierdo de los minutos (el original: M"SS desde aquí).
-const TIME_LEFT := 84
-const TIME_Y := 26
-const DIVIDER_Y := 25
-const RINGS_RIGHT := 93
-const RINGS_Y := 42
-## F9 G257 #2388: GUI_Icon en (10, 216) y livesmaskfinal en (57, 212) con una
-## vista de 224 de alto. Aquí, distancia al borde de abajo. El hotspot de un
-## Counter es su esquina inferior derecha.
-const ICON_X := 10
-const ICON_BOTTOM_MARGIN := 8
-const LIVES_RIGHT := 57
-const LIVES_BOTTOM_MARGIN := 12
 
 ## Tope del dibujo: 9'59"98. El original mata al jugador a los 9:59 (#1864).
 const MAX_DISPLAY_TICKS := 9 * 3600 + 59 * 60 + 59
@@ -77,6 +60,9 @@ const HUD_LAYER := 10
 var target: Player = null
 ## Personaje del icono (0 = Sonic; el port solo tiene a Sonic).
 var character := 0
+## Disposición en uso ("pc" o "movil").
+var layout_name := HudLayout.PC
+var layouts: HudLayout = null
 
 ## Textos que se están mostrando.
 var score_text := ""
@@ -86,6 +72,8 @@ var lives_text := ""
 
 var panel: Sprite2D = null
 var icon: Sprite2D = null
+## Botón de pausa (marcador). Solo dibujo: todavía no recibe toques.
+var pause_button: HudPlate = null
 ## Un nodo por campo, con un Sprite2D por glifo.
 var score_node: Node2D = null
 var time_node: Node2D = null
@@ -95,7 +83,8 @@ var lives_node: Node2D = null
 var _level: Level = null
 var _panel_data: PlayerAnimationData = null
 var _icon_data: PlayerAnimationData = null
-var _digits: Array[Texture2D] = []
+## Pieza -> Array[Texture2D] con sus dígitos 0..9.
+var _digits := {}
 var _quote: Texture2D = null
 var _apostrophe: AtlasTexture = null
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
@@ -112,6 +101,7 @@ static func format_time(ticks: int) -> String:
 
 
 ## Arma el HUD y lo dibuja por primera vez. false si faltan gráficos o nivel.
+## La disposición es la de HudLayout.choose() para este equipo.
 func setup(p_level: Level, p_player: Player) -> bool:
 	if p_level == null or p_level.camera == null:
 		return false
@@ -120,14 +110,9 @@ func setup(p_level: Level, p_player: Player) -> bool:
 	layer = HUD_LAYER
 	_panel_data = PlayerAnimationData.for_object(PANEL_OBJECT)
 	_icon_data = PlayerAnimationData.for_object(ICON_OBJECT)
-	if _panel_data == null or _icon_data == null:
+	layouts = HudLayout.load_default()
+	if _panel_data == null or _icon_data == null or layouts == null:
 		return false
-	_digits.clear()
-	for id: int in DIGIT_IMAGES:
-		var tex := _load_image(id)
-		if tex == null:
-			return false
-		_digits.append(tex)
 	_quote = _load_image(DIVIDER_IMAGE)
 	if _quote == null:
 		return false
@@ -141,7 +126,34 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		time_node = _new_field("Time")
 		rings_node = _new_field("Rings")
 		lives_node = _new_field("Lives")
+		pause_button = _new_plate("Pause", "pausa")
 	_blink_ticks = -1
+	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
+
+
+## Cambia de disposición y redibuja. false si no existe o faltan sus dígitos.
+func set_layout(p_name: String) -> bool:
+	if layouts == null or not HudLayout.NAMES.has(p_name):
+		return false
+	var digits := {}
+	for piece: String in NUMBER_PIECES:
+		var textures: Array[Texture2D] = []
+		for id: Variant in layouts.digits(str(layouts.piece(p_name, piece).get("digitos", ""))):
+			var tex := _load_image(int(id))
+			if tex == null:
+				return false
+			textures.append(tex)
+		if textures.size() != 10:
+			push_error("LevelHud: %s/%s sin diez dígitos" % [p_name, piece])
+			return false
+		digits[piece] = textures
+	layout_name = p_name
+	_digits = digits
+	# Obliga a reescribir los números en su sitio nuevo.
+	score_text = ""
+	time_text = ""
+	rings_text = ""
+	lives_text = ""
 	_refresh()
 	return true
 
@@ -173,35 +185,49 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var view := _level.camera.screen_size()
+	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
 
 	var anim := PANEL_ANIM_NORMAL if _blink_ticks < 0 else PANEL_ANIM_NO_RINGS
 	var d := _panel_data.get_direction(anim, 0)
-	_show_frame(panel, d, panel_frame(), PANEL_POS)
+	_show_frame(panel, d, panel_frame(), layouts.position_of(layout_name, "rotulos", view))
 	var icon_anim: int = CHARACTER_ICON_ANIMS[clampi(character, 0, CHARACTER_ICON_ANIMS.size() - 1)]
 	_show_frame(icon, _icon_data.get_direction(icon_anim, 0), 0,
-			Vector2i(ICON_X, view.y - ICON_BOTTOM_MARGIN))
+			layouts.position_of(layout_name, "icono", view))
 
+	var at := layouts.position_of(layout_name, "score", view, digit)
 	var text := str(maxi(target.score, 0))
 	if text != score_text:
 		score_text = text
-		_write(score_node, text, SCORE_RIGHT - text.length() * DIGIT_WIDTH, SCORE_Y)
+		_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH)
+	score_node.position = Vector2(0, at.y)
+	at = layouts.position_of(layout_name, "tiempo", view, digit)
 	text = format_time(target.act_time)
 	if text != time_text:
 		time_text = text
-		_write(time_node, text, TIME_LEFT, TIME_Y)
+		_write(time_node, "tiempo", text, at.x)
+	time_node.position = Vector2(0, at.y)
+	at = layouts.position_of(layout_name, "anillos", view, digit)
 	text = str(maxi(target.rings, 0))
 	if text != rings_text:
 		rings_text = text
-		_write(rings_node, text, RINGS_RIGHT - text.length() * DIGIT_WIDTH, RINGS_Y)
+		_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH)
+	rings_node.position = Vector2(0, at.y)
+	at = layouts.position_of(layout_name, "vidas", view, digit)
 	text = str(maxi(target.lives, 0))
 	if text != lives_text:
 		lives_text = text
-		_write(lives_node, text, LIVES_RIGHT - text.length() * DIGIT_WIDTH, 0)
-	lives_node.position = Vector2(0, view.y - LIVES_BOTTOM_MARGIN - DIGIT_HEIGHT)
+		_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH)
+	lives_node.position = Vector2(0, at.y)
+
+	var pause := layouts.piece(layout_name, "pausa")
+	pause_button.visible = bool(pause.get("visible", true))
+	if pause_button.visible:
+		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view),
+				Vector2i(int(pause["ancho"]), int(pause["alto"])))
 
 
-## Dibuja text (dígitos, ' y ") de izquierda a derecha desde (x, y).
-func _write(field: Node2D, text: String, x: int, y: int) -> void:
+## Dibuja text (dígitos, ' y ") de izquierda a derecha desde x, dentro de field.
+func _write(field: Node2D, piece: String, text: String, x: int) -> void:
 	while field.get_child_count() < text.length():
 		_new_sprite(field, "Glyph%d" % field.get_child_count())
 	var cursor := x
@@ -211,17 +237,15 @@ func _write(field: Node2D, text: String, x: int, y: int) -> void:
 		if not sprite.visible:
 			continue
 		var c := text[i]
+		sprite.position = Vector2(cursor, 0)
 		if c == "'":
 			sprite.texture = _apostrophe
-			sprite.position = Vector2(cursor, DIVIDER_Y)
 			cursor += int(APOSTROPHE_REGION.size.x)
 		elif c == "\"":
 			sprite.texture = _quote
-			sprite.position = Vector2(cursor, DIVIDER_Y)
 			cursor += QUOTE_WIDTH
 		else:
-			sprite.texture = _digits[c.to_int()]
-			sprite.position = Vector2(cursor, y)
+			sprite.texture = _digits[piece][c.to_int()]
 			cursor += DIGIT_WIDTH
 
 
@@ -236,6 +260,14 @@ func _new_field(node_name: String) -> Node2D:
 	node.name = node_name
 	add_child(node)
 	return node
+
+
+func _new_plate(node_name: String, style_name: String) -> HudPlate:
+	var plate := HudPlate.new()
+	plate.name = node_name
+	plate.set_style(layouts.style(style_name))
+	add_child(plate)
+	return plate
 
 
 func _new_sprite(parent: Node, node_name: String) -> Sprite2D:

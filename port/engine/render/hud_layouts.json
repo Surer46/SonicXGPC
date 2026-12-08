@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "gui": "res://assets/final_fall/layout/gui.json",
+  "gui_frame": "9",
+  "gui_view_height": 224,
+  "estilos": {
+    "placa": {"fondo": "0a1450b0", "borde": "c8d8ffe0", "grosor": 1, "radio": 7},
+    "pausa": {"fondo": "202020e0", "borde": "606060ff", "grosor": 1, "radio": 2, "barras": "e0c000ff"}
+  },
+  "disposiciones": {
+    "pc": {
+      "rotulos": {"ancla": "arriba_izquierda", "gui": "GUI_ScoreTimeRings"},
+      "score": {"ancla": "arriba_izquierda", "gui": "finalmaskscore", "digitos": "finalmaskscore"},
+      "tiempo": {"ancla": "arriba_izquierda", "gui": "finalmaskminutes", "digitos": "finalmaskminutes"},
+      "anillos": {"ancla": "arriba_izquierda", "gui": "finalmaskrings", "digitos": "finalmaskrings"},
+      "icono": {"ancla": "abajo_izquierda", "gui": "GUI_Icon"},
+      "vidas": {"ancla": "abajo_izquierda", "gui": "livesmaskfinal", "digitos": "livesmaskfinal"},
+      "pausa": {"visible": false}
+    },
+    "movil": {
+      "rotulos": {"ancla": "arriba_izquierda", "x": 10, "y": 6},
+      "score": {"ancla": "arriba_izquierda", "x": 123, "y": 10, "digitos": "finalmaskscore"},
+      "tiempo": {"ancla": "arriba_izquierda", "x": 87, "y": 26, "digitos": "finalmaskminutes"},
+      "anillos": {"ancla": "arriba_izquierda", "x": 96, "y": 42, "digitos": "finalmaskrings"},
+      "icono": {"ancla": "arriba_derecha", "x": -53, "y": 41},
+      "vidas": {"ancla": "arriba_derecha", "x": -4, "y": 23, "digitos": "livesmaskfinal"},
+      "pausa": {"ancla": "arriba_derecha", "x": -72, "y": 16, "ancho": 14, "alto": 14}
+    }
+  }
+}

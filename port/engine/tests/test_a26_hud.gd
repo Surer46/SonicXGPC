@@ -171,7 +171,8 @@ func test_d_dentro_de_la_vista() -> Variant:
 		var error := _outside(hud, view)
 		var icon_bottom := hud.icon.position.y + hud.icon.texture.get_size().y
 		var lives_bottom := hud.lives_node.position.y + LevelHud.DIGIT_HEIGHT
-		if error == "" and (hud.panel.position != Vector2(7, 6) or hud.icon.position.x != 10.0 \
+		# A29: el rótulo sale de gui.json (7, 5); A26 lo había medido en (7, 6).
+		if error == "" and (hud.panel.position != Vector2(7, 5) or hud.icon.position.x != 10.0 \
 				or icon_bottom != view.y - 7 or lives_bottom != view.y - 12):
 			error = "rótulo %s, icono %s (abajo %d), vidas abajo %d" % [
 				str(hud.panel.position), str(hud.icon.position), icon_bottom, lives_bottom]
