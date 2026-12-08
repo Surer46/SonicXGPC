@@ -122,6 +122,22 @@ const SHIELD_AQUATIC_OFFSET := Vector2i(0, 0)
 const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 5)
 const ANIM_SHIELD := 0
 
+# --- 4. Invencibilidad (estrellas) y zapatillas ------------------------------
+## Invencibilidad (F9 G149 #1201-#1203; F10 equivalente):
+## - 'Active 30' (handle 1068, anim 0, 3 imág., vel 25, repeat 1 -> 12 ticks).
+## - #1201: Timer every(50) (50 ms = 3 ticks a 60 Hz) mientras EvenMoreValues!
+##   AltVal(2:C) > 0 (p.invincible).
+## - #1202: X = X('Player') + Random(32) - 16, Y = Y('Player') + Random(32) - 16.
+## - #1203: se destruye al acabar la animación 0.
+## Nota: 'InvincibleMask' (1076, #1204-#1205) es una máscara de colisión oculta
+## (code=26), no un sprite visible. Zapatillas (G150 #1208-#1210): el original
+## no tiene estela ni afterimage.
+const HANDLE_INVINCIBLE_STAR := 1068
+const ANIM_INVINCIBLE_STAR := 0
+const INVINCIBLE_STAR_INTERVAL_TICKS := 3
+const INVINCIBLE_STAR_SPREAD_MIN := -16
+const INVINCIBLE_STAR_SPREAD_MAX := 15
+
 
 ## Un efecto temporal con su sprite.
 class Fx:
@@ -157,6 +173,8 @@ var _pass := 0
 var _prev_anim := {}
 ## Estado previo del pulso de frenado (#1776/#1777, Special -7) por jugador.
 var _skid_pulse := {}
+## Ticks consecutivos en invencibilidad por jugador (#1201, every 50 ms = 3 ticks).
+var _invincible_ticks := {}
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
 ## Generador propio para desplazamientos visuales aleatorios (nunca toca Level).
@@ -247,6 +265,7 @@ func _watch_players() -> void:
 		_watch_skid(p, pid, cur_a)
 		_watch_spindash(p)
 		_watch_shield(p, cur_a)
+		_watch_invincibility(p, pid)
 
 
 ## Polvo de frenado (F9 G191 #1776-#1777).
@@ -304,6 +323,22 @@ func _watch_shield(p: Player, cur_anim: int) -> void:
 			var off := SHIELD_AQUATIC_ROLL_OFFSET if rolling_anim else SHIELD_AQUATIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_FRONT)
+
+
+## Estrellas de invencibilidad (F9 G149 #1201-#1203).
+func _watch_invincibility(p: Player, pid: int) -> void:
+	if not p.invincible or p.dead:
+		_invincible_ticks[pid] = 0
+		return
+	var t: int = _invincible_ticks.get(pid, 0) + 1
+	_invincible_ticks[pid] = t
+	if t % INVINCIBLE_STAR_INTERVAL_TICKS == 1:
+		var jitter := Vector2i(
+			_rng.randi_range(INVINCIBLE_STAR_SPREAD_MIN, INVINCIBLE_STAR_SPREAD_MAX),
+			_rng.randi_range(INVINCIBLE_STAR_SPREAD_MIN, INVINCIBLE_STAR_SPREAD_MAX)
+		)
+		var at := Vector2i(p.pixel_x(), p.pixel_y()) + jitter
+		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT, p)
 
 
 # --- Efectos acoplados al jugador (spindash, escudos) ------------------------

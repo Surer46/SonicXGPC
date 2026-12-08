@@ -447,11 +447,196 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 		bad.append("escudo agua visible con invencibilidad")
 	p.invincible = false
 
-	# Al perder el escudo desaparecen todos los nodos.
+	# Al perder el escudo desaparecen sus nodos en el acto (y las estrellas de
+	# invencibilidad que hayan nacido acaban tras 12 ticks).
 	p.shield = PlayerHealth.SHIELD_NONE
 	v.tick()
+	if pe.of_handle(1012).size() != 0 or pe.of_handle(242).size() != 0 \
+			or pe.of_handle(471).size() != 0 or pe.of_handle(1003).size() != 0 \
+			or pe.of_handle(311).size() != 0:
+		bad.append("al quitar escudo siguen vivos sprites de escudo")
+	for _i in 15:
+		v.tick()
 	if pe.count() != 0 or pe.get_child_count() != 0:
 		bad.append("al quitar escudo quedan %d efectos y %d nodos" % [pe.count(), pe.get_child_count()])
 	v.free()
 	sc.free()
 	return true if bad.is_empty() else str(bad)
+
+
+# 4. Invencibilidad (F9 G149 #1201-#1203):
+# Cada 3 ticks (50 ms) aparece 'Active 30' (handle 1068, anim 0, 3 imágenes a
+# vel 25 -> 12 ticks) en [-16..15, -16..15] del jugador y desaparece al acabar.
+func test_invencibilidad_estrellas() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+
+	p.invincible = true
+	p.invincibility_time = 100
+	var bad: Array = []
+	var seen := {}
+	for tick_i in range(1, 10):
+		v.tick()
+		for st: PlayerEffects.Fx in pe.of_handle(1068):
+			if not seen.has(st):
+				seen[st] = tick_i
+				var dx := int(st.sprite.position.x) - p.pixel_x()
+				var dy := int(st.sprite.position.y) - p.pixel_y()
+				if dx < -16 or dx > 15 or dy < -16 or dy > 15:
+					bad.append("estrella fuera de rango (%d,%d)" % [dx, dy])
+				if st.sprite.texture != _texture(1068, 0, 0, 0):
+					bad.append("estrella no empezó en imagen 0")
+	# En 9 ticks (ticks 1, 4, 7) deben haber nacido 3 estrellas.
+	if seen.size() != 3:
+		bad.append("esperadas 3 estrellas en 9 ticks, nacieron %d" % seen.size())
+
+	# Apagamos invencibilidad y comprobamos que la última estrella (nacida en
+	# tick 7, vive 12 ticks -> hasta tick 18) desaparece en el tick 19.
+	p.invincible = false
+	p.invincibility_time = 0
+	var last := 0
+	for tick_i in range(10, 25):
+		v.tick()
+		if not pe.of_handle(1068).is_empty():
+			last = tick_i
+	if last != 18 or pe.count() != 0 or pe.get_child_count() != 0:
+		bad.append("last=%d (18), left=%d, nodes=%d" % [last, pe.count(), pe.get_child_count()])
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+func _run_example_replay(with_effects: bool) -> Array:
+	var rf := ReplayFile.new()
+	var path := ProjectSettings.globalize_path("res://").path_join("../tests/replays/ff1-ejemplo.sxr").simplify_path()
+	if not rf.load(path):
+		return [rf.error_message]
+	var sc: Node2D = SCENE.instantiate()
+	sc.setup(rf.screen, false, ReplayInput.new(rf.frames))
+	var level: Level = sc.level
+	level.rng_seed = rf.rng_seed
+	var p: Player = sc.player
+	var v: LevelObjectsView = VIEW.new()
+	v.effects_enabled = with_effects
+	v.setup(level)
+	var h := 0
+	for _i in rf.frames.size():
+		level.tick()
+		v.tick()
+		h = ReplayFile.hash_step(h, p)
+	var ok := h == rf.final_hash and Vector2i(p.x_sub, p.y_sub) == rf.final_pos
+	var out := [h, ok, p.rings, p.score, p.x_sub, p.y_sub, level.next_random(1000000)]
+	v.free()
+	sc.free()
+	return out
+
+
+# Final a1): el hash del replay de ejemplo es idéntico con y sin efectos.
+func test_replay_ejemplo_hash_igual_con_y_sin_efectos() -> Variant:
+	var with_fx := _run_example_replay(true)
+	var without_fx := _run_example_replay(false)
+	if with_fx != without_fx or with_fx.size() < 2 or not with_fx[1]:
+		return "con=%s, sin=%s" % [str(with_fx), str(without_fx)]
+	return true
+
+
+func _run_forced_player_effects(with_effects: bool) -> Array:
+	var inp := HoldInput.new()
+	var sc := _scene(inp)
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v: LevelObjectsView = VIEW.new()
+	v.effects_enabled = with_effects
+	v.setup(level)
+	for _i in 240:
+		level.tick()
+		v.tick()
+	# Boost + escudo + invencibilidad + spindash en una misma corrida.
+	p.gsp = C.CHAOS_DASH_SPEED
+	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
+	p.chaos_dash_fired = false
+	p.shield = PlayerHealth.SHIELD_FIRE
+	p.invincible = true
+	p.invincibility_time = 60
+	inp.right = true
+	var h := 0
+	var most := 0
+	for i in 120:
+		if i == 20:
+			inp.right = false
+			inp.left = true
+		elif i == 35:
+			inp.left = false
+			p.gsp = 0
+			p.shield = PlayerHealth.SHIELD_NONE
+		level.tick()
+		v.tick()
+		h = ReplayFile.hash_step(h, p)
+		if v.player_effects != null:
+			most = maxi(most, v.player_effects.count())
+	var out := [h, p.rings, p.score, p.x_sub, p.y_sub, level.next_random(1000000), most]
+	v.free()
+	sc.free()
+	return out
+
+
+# Final a2): con todos los efectos del jugador provocados, física y RNG del
+# nivel no cambian ni un bit.
+func test_estado_igual_con_efectos_del_jugador_provocados() -> Variant:
+	var with_fx := _run_forced_player_effects(true)
+	var without_fx := _run_forced_player_effects(false)
+	if with_fx.slice(0, 6) != without_fx.slice(0, 6) or with_fx[6] < 5 or without_fx[6] != 0:
+		return "con=%s, sin=%s" % [str(with_fx), str(without_fx)]
+	return true
+
+
+# Final b): tras 600 ticks después de provocar boost, polvo, escudos e
+# invencibilidad (con culling), no queda ningún nodo vivo en PlayerEffects.
+func test_sin_fugas_600_ticks() -> Variant:
+	var inp := HoldInput.new()
+	var sc := _scene(inp)
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level, true)
+	_land(level, v)
+	var pe: PlayerEffects = v.player_effects
+
+	# Disparamos todos los efectos: boost (boom + starl 4), polvo, escudo fuego
+	# e invencibilidad.
+	p.gsp = C.CHAOS_DASH_SPEED
+	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
+	p.chaos_dash_fired = false
+	p.shield = PlayerHealth.SHIELD_FIRE
+	p.invincible = true
+	p.invincibility_time = 20
+	inp.right = true
+	var most := 0
+	for _i in 10:
+		p.gsp = C.CHAOS_DASH_SPEED
+		level.tick()
+		v.tick()
+		most = maxi(most, pe.count())
+
+	# Cortamos todos los estados activos y corremos 600 ticks.
+	inp.right = false
+	p.gsp = 0
+	p.xsp = 0
+	p.shield = PlayerHealth.SHIELD_NONE
+	p.invincible = false
+	p.invincibility_time = 0
+	p.spindash = false
+	for _i in 600:
+		level.tick()
+		v.tick()
+		most = maxi(most, pe.count())
+	var left := pe.count()
+	var nodes := pe.get_child_count()
+	v.free()
+	sc.free()
+	if most < 5 or left != 0 or nodes != 0:
+		return "máximo %d, quedan %d efectos y %d nodos" % [most, left, nodes]
+	return true
