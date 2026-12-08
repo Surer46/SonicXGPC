@@ -59,6 +59,8 @@ func test_medios_loops_se_recorren() -> Variant:
 			bad.append("loop %d: no sale en 400 ticks" % loop[0])
 		if not r["ceiling_layers"].has(LevelCollisionMap.Layer.B):
 			bad.append("loop %d: en el techo nunca en la capa B (%s)" % [loop[0], str(r["ceiling_layers"])])
+		if r["max_pin"] >= 10:
+			bad.append("loop %d: clavado %d ticks" % [loop[0], r["max_pin"]])
 	return true if bad.is_empty() else str(bad)
 
 
@@ -238,8 +240,10 @@ func test_al_saltar_se_suelta() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-# c2. #806: el daño suelta de la barra.
+# c2. #806: el daño suelta conservando su velocidad; muerte y ahogo también sueltan.
 func test_el_dano_suelta() -> Variant:
+	var bad: Array = []
+	# Daño: conserva xsp/ysp del empuje (#806) y se aleja de la barra.
 	var sc := _scene(ReplayInput.new())
 	var level: Level = sc.level
 	var p: Player = sc.player
@@ -247,11 +251,49 @@ func test_el_dano_suelta() -> Variant:
 	_drop_on_bar(p, A138)
 	level.tick()
 	var grabbed := p.hang_wheel != null
+	var pos0 := _pos(p)
 	PlayerHealth.hurt(p, p.pixel_x() + 8, level)
+	var hurt_xsp := p.xsp
+	var hurt_ysp := p.ysp
 	level.tick()
-	var ok := grabbed and p.hurt and p.hang_wheel == null
+	if not grabbed or not p.hurt or p.hang_wheel != null \
+			or p.xsp != hurt_xsp or p.ysp != hurt_ysp + 48 \
+			or p.pixel_x() >= pos0.x or p.pixel_y() >= pos0.y:
+		bad.append("daño: grab=%s hurt=%s hang=%s xsp=%d ysp=%d pos=%s->%s" % [
+			str(grabbed), str(p.hurt), str(p.hang_wheel != null),
+			p.xsp, p.ysp, str(pos0), str(_pos(p))])
 	sc.free()
-	return true if ok else "no suelta con daño (agarrado=%s)" % str(grabbed)
+	# Muerte: suelta y aplica el rebote de muerte.
+	var sc2 := _scene(ReplayInput.new())
+	var lv2: Level = sc2.level
+	var p2: Player = sc2.player
+	_drop_on_bar(p2, A138)
+	lv2.tick()
+	var pos2 := _pos(p2)
+	PlayerHealth.kill(p2)
+	lv2.tick()
+	if not p2.dead or p2.hang_wheel != null or p2.ysp >= 0 or p2.pixel_y() >= pos2.y:
+		bad.append("muerte: dead=%s hang=%s ysp=%d y=%d->%d" % [
+			str(p2.dead), str(p2.hang_wheel != null), p2.ysp, pos2.y, p2.pixel_y()])
+	sc2.free()
+	# Ahogo: bajo el agua se ahoga y suelta la rueda.
+	var sc3 := _scene(ReplayInput.new())
+	var lv3: Level = sc3.level
+	var p3: Player = sc3.player
+	var wl := WaterLevel.new()
+	wl.level_y = 1000
+	lv3.set_water(wl)
+	_drop_on_bar(p3, A138)
+	lv3.tick()
+	p3.air_left = 0
+	for t in 70:
+		lv3.tick()
+		if p3.drowning and p3.hang_wheel == null:
+			break
+	if not p3.drowning or p3.hang_wheel != null:
+		bad.append("ahogo: drowning=%s hang=%s" % [str(p3.drowning), str(p3.hang_wheel != null)])
+	sc3.free()
+	return true if bad.is_empty() else str(bad)
 
 
 # d) Sin jugador cerca las ruedas giran solas, una por ancla.
@@ -414,3 +456,35 @@ func test_pos_record_avanza_colgado() -> Variant:
 		str(p.hang_wheel != null), p.pos_record_index, p.recorded_x(0), p.recorded_x(20)]
 	sc.free()
 	return true if ok else msg
+
+
+# A30b (hallazgo 7): LevelEffects y RotateWheel coinciden en posición tras level.tick().
+func test_efectos_sincronizados_con_rueda() -> Variant:
+	var sc := _scene(ReplayInput.new())
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	var view := LevelObjectsView.new()
+	view.culling = false
+	view.setup(lv)
+	var w: RotateWheel = lv.wheels[0]
+	_drop_on_bar(p, w.center)
+	var bad: Array = []
+	for t in 15:
+		lv.tick()
+		view.tick()
+		var bars: Array = view.effects.of_handle(253)
+		for arm in 4:
+			var expected := w.bar_position(arm)
+			var found := false
+			for fx: RefCounted in bars:
+				if Vector2i(fx.sprite.position) == expected:
+					found = true
+					break
+			if not found:
+				bad.append("tick %d brazo %d: falta %s" % [t, arm, str(expected)])
+				break
+		if not bad.is_empty():
+			break
+	view.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
