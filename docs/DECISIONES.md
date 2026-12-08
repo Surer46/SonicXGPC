@@ -1129,3 +1129,123 @@ Velocidades en px/tick (X, Y); Y negativa es hacia arriba. 1 px/tick = 256 subp�
 |---|---|---|
 | Los monitores spring también lanzan hacia arriba (`G = -10` amarillo, `-14` rojo; fila de A8). No son objetos resorte y `monitor.gd` quedó fuera del bloque. | Sin cambios: siguen con `SPRING_FORCE_YELLOW` / `SPRING_FORCE_RED` (S2: −10 / −16). El rojo difiere ahora del resorte rojo arriba (−14). | - [ ] Zuy (¿el monitor rojo pasa a −14?) |
 | #1230: `RedSpring_Right` con `N == 180` pone X −16. | No se porta (sigue la fila de A8): es una dirección, no una fuerza distinta. | - [ ] Zuy (sección A8) |
+
+## A35
+
+Sacacorchos y rampas a cuadros de Final Fall (2026-12-08). Eventos: grupo 218 del frame 9 (`F9`) y grupo 214 del frame 10 (`F10`).
+
+### Objetos
+
+Son máscaras de píxeles invisibles, sólidas (qualifier 14) solo con el flag 0 apagado (`tools/fusion/final_fall_collision_objects.json`). El dibujo a cuadros es decorado aparte (`Active 53` y otras piezas). Rectángulos en píxeles del nivel:
+
+| Acto | id | Objeto | behavior | x | y | Superficie | Encadena con |
+|---|---|---|---|---|---|---|---|
+| 1 | 170 | `Active 54` | `corkscrew_collision` | 5840..6242 | 1397..1497 | de arriba (montículo sobre un foso) | terreno |
+| 1 | 211 | `Active 23` | `speed_ramp` | 2806..2913 | 1862..2172 | cara izquierda, de abajo arriba | sale al aire |
+| 2 | 102 | `Active 54` | `corkscrew_collision` | 2425..2827 | 646..746 | de arriba (sobre un foso) | terreno |
+| 2 | 319 | `Active 54` | `corkscrew_collision` | 3507..3909 | 1527..1627 | de arriba (sobre un foso) | terreno |
+| 2 | 359 | `Active 23` | `speed_ramp` | 5025..5132 | 2064..2374 | cara izquierda | sale al aire |
+| 2 | 205 | `Active 23` | `speed_ramp` | 10016..10123 | 1199..1509 | cara izquierda | `Active 14` |
+| 2 | 164 | `Active 14` | `speed_ramp_long` | 10070..10999 | 1053..1265 | de arriba (domo) | `Active 71` |
+| 2 | 207 | `Active 71` | `speed_ramp_mirror` | 10946..11053 | 1213..1523 | cara derecha, de arriba abajo | terreno |
+
+### Eventos y valores
+
+| Regla | Evento (F9 / F10) | Valor en el port |
+|---|---|---|
+| `Active 54` apagado en el aire | #2120 / #2038 (`L == 0`: flag 0 encendido, `N = 0`) | solo con el jugador apoyado |
+| `Active 54` apagado si va lento | #2121 / #2039 (`Int(B) < 4`, con signo) | `gsp >= 4 px/tick`; hacia la izquierda nunca |
+| `Active 54` encendido | #2119, #2122 / #2037, #2040 | las mismas dos condiciones |
+| `N = 1` sobre `Active 54` | #2124 / #2047, #2048; #2125 / #2049 | «en sacacorchos» |
+| Animación con `N == 1` | #864 / #790 | **animación 7** (bola), sin `a=40`: las imágenes no dependen de la posición |
+| Ataque con `N == 1` | #864 (`Player_MovementValues Z = 1`) | **no portado** (ver pendientes) |
+| `Active 23`/`71` apagado | #2126 / #2050 (`ángulo < 45` y en el aire) | no se entra desde el aire ni desde suelo plano |
+| `Active 23`/`71` encendido | #2127 / #2051 (apoyado y `ángulo >= 45`) | se entra apoyado en una pared (ángulo MD a 45° o más) |
+| Sobre `Active 23`, Sonic rueda | #2123 / #2041 (`M = 6`) | empieza a rodar al entrar |
+| `Active 14` apagado | solo F10 #2052, #2053 (`L == 0` o `Int(B) < 9`); #2054 lo enciende | `gsp >= 9 px/tick`, solo hacia la derecha |
+| Sin salto sobre `23`, `71`, `14` | F9 G74 #584 (`M == 0`; G80 #639 con `M == 6` omite la restricción); F10 G71 #510, G77 #565 | el salto se ignora en ambos estados y actos |
+| Saltar sobre `Active 54` | sin evento que lo impida; en el aire #2120 apaga la máscara | salta y no puede volver a caer en ella |
+
+Animaciones 18 y 31 de `PlayerSkin_Sonic`: **ningún evento las usa** (`docs/INVENTARIO.md`; el `animation(31)` de F9 #912/#914 es de Knuckles). El encargo las citaba; se sigue el evento (#864: animación 7).
+
+### Cómo se porta
+
+El original resuelve las máscaras con sus sensores. El port convierte cada máscara en una trayectoria (la fila o columna exterior de la imagen) y Sonic la recorre por longitud de arco, con la misma física de pendiente y de rodar que en el terreno. `ESTIMADO`:
+
+- Modelo de trayectoria: las máscaras no son sólidas por los demás lados (no se choca contra ellas desde fuera).
+- Ángulo de cada punto: tangente entre los puntos a 8 px por cada lado.
+- Tolerancia de entrada: 16 px entre los pies y la superficie. Unión entre piezas encadenadas: 16 px.
+- Umbral de entrada por extremo en `23`/`71`: solo en la mitad de puntos pegada al terreno (`RAMP_SIDE_ENTRY_DIVISOR = 2`, para evitar engancharse por la punta aérea).
+- Rango de ángulo para entrar en `23`/`71`: del `Fusion >= 45°` del evento se toma solo la pared que continúa la rampa (45° a 135° sobre la horizontal).
+- Soltarse por ir lento de `23`, `71` y `14`: `Sonic_SlopeRepel` de Sonic 2 (`|gsp| < $280`; en `23` y `71` también en el cuadrante de suelo para no quedar parado en la punta a `0xE0`).
+- Histéresis del flag de `23`/`71` (queda encendido mientras no esté en el aire con ángulo < 45): no se porta; la condición se comprueba al entrar.
+
+### Pendientes para Zuy
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| El sacacorchos (`Active 54`) solo funciona hacia la derecha (`Int(B) < 4` con signo): hacia la izquierda Sonic cae al foso. ¿Se mantiene? | Como el original. | - [ ] Zuy |
+| Zuy describe una «animación de aspecto 3D». El evento pone la 7; las 18 y 31 tienen poses de giro horizontal que el original no usa. ¿Se cambia a una de ellas? | Animación 7. | - [ ] Zuy |
+| Sobre `Active 54` el original marca a Sonic como atacante (`Z = 1`). No se porta: exige tocar badniks y monitores, fuera del bloque, y no hay ninguno sobre los sacacorchos. | Sin ataque. | - [ ] Orquestador |
+
+### Medido en el port
+
+Velocidad sobre el suelo al llegar (px/tick), manteniendo la derecha:
+
+| Rampa | Resultado |
+|---|---|
+| `Active 54` (los tres) | desde 4 la recorren y salen apoyados; con 3 caen al foso. Con 4 a 6 salen a unos 7 a 7.5 |
+| `Active 23` (Acto 1, id 211) | desde 12 sale por arriba hacia la derecha con (4.7, -4.7); con menos puede soltarse en la curva y caer |
+| `23` → `14` → `71` (Acto 2) | la cadena completa pide 16 o más; con 14 o 15 se cae en mitad del domo |
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| La cadena larga pide 16 px/tick y el spindash da 12 como mucho. El original frena al rodar cuesta arriba menos de la mitad que Sonic 2 (`Player_ActionValuesA Q = 0.035` px/tick² contra 0.078). ¿Se deja así, se baja el mínimo de 9 o se da otro frenado en la rampa? | Física de Sonic 2 y mínimo del original. | - [ ] Zuy |
+| Acto 1: la entrada de Fang se dispara al cruzar la franja de `fangstart` (x ≈ 6046) a cualquier altura (decisión del 2026-12-06). El sacacorchos id 170 pasa por encima, unos 1000 px más arriba: si la pelea no se hizo, Sonic pierde el control en la cima, frena y cae al foso. Ya pasaba antes de A35 al andar por ahí. ¿Se limita la franja en altura? | Sin cambiar (`fang_boss.gd` fuera del bloque). | - [ ] Zuy |
+
+Contenido muerto del original (regla 11b): `Active 23` id 359 del Acto 2 (y 2064..2374) queda entero por debajo del mapa (alto 2000) y sin terreno que lleve a él. Se carga como las demás y no se puede alcanzar. - [x] Orquestador (propuesto).
+
+Defecto del original (regla 11b): #2125 no limpia `N` si la máscara se apaga por ir lento (exige el flag apagado). En el port, salir de la trayectoria termina la animación. Además `EvenMoreValues N` se comparte con el ahogo (#1812).
+
+Defecto del original (regla 11b): en F9 (Acto 1), `#584 [G74]` (`M == 0`) impide saltar sobre `Active 23`, pero `#639 [G80]` (`M == 6`, rodando) omite la restricción; en F10 (Acto 2), tanto `#510 [G71]` como `#565 [G77]` la aplican. El port corrige la inconsistencia entre actos (regla 5) bloqueando el salto sobre `Active 23`, `71` y `14` también al rodar. - [x] Orquestador.
+
+## A37
+
+Inicio de Fang y bloqueos de cámara del Acto 1 de Final Fall (2026-12-08). Eventos: `F9` `G5` (`#74`–`#98`), `G6` (`#99`–`#164`), `G7` (`#100`–`#104`), `G10` (`#165`–`#186`), `G189` (`#1762`–`#1769`), `G213` (`#1953`–`#1965`), `G214` (`#1966`–`#2028`), `G225` (`#2204`–`#2214`) y `#2330`.
+
+### Qué personaje ve a Fang en el Acto 1 (`F9`)
+
+- **En los eventos:** `G5`, `G6`, `G7` y `G10` no comprueban `GlobalVal(1:B)` (`0` = Sonic, `1` = Tails, `2` = Knuckles) ni `Player_MovementValues A`. Ningún evento `Special code=6`/`7` (`group_pointer`) activa ni desactiva `G5`, `G6` ni `G10` (solo `G7` se alterna en `#119`/`#120` por `Active 8 K == 1`). Ningún evento destruye `fangstart`, `fangboss` ni `Active 8` para Sonic o Tails. `#75` dispara al solapar `Player` con `fangstart`.
+- **En el diseño del mapa (`act1.json` y colisión):** Sonic y Tails empiezan en `Player_StartingPointSonic` `(365, -931)` (`#8`, `#318`, `#319`) y Knuckles en `Player_StartingPointKnuckles` `(1435, 3043)` (`#9`, `#320`). Toda la ruta inferior con la arena de Fang (`fangstart` en `(6046, 2444)`, `Active 8` en `(6357, 2560)`) queda sellada respecto a la ruta de Sonic/Tails por cinco muros `Knux Rocks` de 99×128 px (id 242 en `8184, 1893`, id 274 en `4481, 2104`, id 283 en `1095, 2138`, id 313 en `3149, 2260`, id 350 en `7240, 2413`; comprobado por BFS sobre la capa A: desde el inicio de Sonic no se alcanza ni `Player_StartingPointKnuckles` ni la arena de Fang). Además, justo delante de `fangstart`, `cutscebe 4` `(6020, 2425)` comprueba `GlobalVal(1:B) == 2` (`#2330`) para destruir `Great! A WALL!` `(4520, 1068)` (que Sonic y Tails ya destruyen al inicio en `#2204`/`#2205`).
+- **Conclusión:** en partida real, Fang es efectivamente solo de Knuckles por el diseño del mapa, aunque la hoja de eventos no filtre por personaje. Sonic disparaba a Fang en el port solo por la columna vertical infinita que añadió A19a en `FangBoss.crosses_start` (`box.position.y < start.end.y` sin cota superior), 1050 px por debajo del sacacorchos id 170 (`y ≈ 1397`).
+
+### Regla nueva del inicio de Fang (`FangBoss.crosses_start`)
+
+En lugar de una columna infinita hacia arriba, `crosses_start` exige solape horizontal y que la caja del jugador quede por encima del borde inferior y como máximo `FANG_TRIGGER_HEADROOM` (`128` px) por encima del borde superior de `fangstart` / `fangboss` (`box.position.y < start.end.y and box.end.y > start.position.y - C.FANG_TRIGGER_HEADROOM`).
+
+En el Acto 1 el techo de la arena es sólido en `y = 2256..2448` y `fangstart` está en `y = 2444..2652`: la cota superior (`2444 - 128 = 2316`) queda dentro del techo, por lo que:
+- mantiene el arreglo de `#75`/`#76` (saltar por encima de `fangstart` o `fangboss` a la altura de la arena no permite saltarse la pelea ni deja al jugador bloqueado);
+- no se dispara nunca desde el alcoba superior (`y ≈ 2233`) ni desde el sacacorchos id 170 (`y ≈ 1377`).
+
+### Bloqueos de cámara encontrados en el recorrido del Acto 1
+
+| Ubicación | Causa | ¿Se libera? | Estado |
+|---|---|---|---|
+| `x ≈ 6035..6228`, `y ≈ 1377..1608` (`cam = (6015, 1449)`, `arena_offset_y = 50`) | Fallo del port: `FangBoss.crosses_start` en columna infinita disparaba `fangstart`/`fangboss` 1000 px más arriba | No (Fang está 1000 px abajo) | Corregido en A37 (`FANG_TRIGGER_HEADROOM := 128`) |
+| `x > 11345`, `y ≈ 1310` (`cam_x = 11141`, `boss_offset_y = 50`) | Intencional del original (`G213` `#1954`–`#1955`, `#1964`, `ActEnd`): cámara de la arena del minijefe de Eggman | Espera `act_end.boss_defeated()` (`G214` aún sin portar) | Esperado; sin cambios en A37 |
+
+No hay ningún otro bloqueo de cámara en el Acto 1 (`fall_intro_lock` / `fall_intro_unlock` entre `y = -915` y `y = 1968` solo bloquea entrada y se libera al caer).
+
+### Minijefe de Eggman del Acto 1 (`F9` `G213` / `G214`, pendiente para bloque futuro)
+
+No se porta en A37. Referencia de lo que hace falta para portarlo:
+
+- **Grupos y eventos:** `G213` (`#1953`–`#1965`: cámara de jefe, música `boss`, activa `G214` con `Special code=6, group_pointer id=214` en `#1961`/`#1962` cuando `Activate boss camera min A == 1`, jugador en suelo `L == 1` y `M != 9`, `Active 64 O > 0` y sin letrero `Active 41 == 0`); `G214` (`#1966`–`#2028`: combate y derrota); `G226` (`#2216`–`#2224`: `bossplatform`, ya portado en A14). Sin filtro de personaje (`GlobalVal(1:B)`).
+- **Objetos del layout (`act1.json`):** `Active 64` `(11349, 1119)` (cuerpo del jefe, 6 golpes en `O` en `#1965`), `Boss Cannon R` `(11387, 1129)`, `Boss Cannon L` `(11309, 1130)`, `bossplatform` (`11217, 1263` y `11479, 1263`, ya portadas), `Activate boss camera` `(11076, 1312)` y `Activate boss camera min` `(11345, 1315)` (ya portados en `ActEnd`). Creados en tiempo de ejecución: `Fire Ball`, `Active 65` (chispas que rebotan al impactar `Fire Ball` con el suelo, `#2014`–`#2016`), `Active 82` (daño de fuego), `Boss Explosion`, `Boss Destroy` y `Active object 12` (Eggmobile huyendo tras la derrota, `#2025`, `#1968`–`#1969`).
+- **Comportamiento (`G214`):** baja 140 px (`#1970`); oscila verticalmente (`Sin(C)*3 - Cos(K)*40`, `#1971`) y sigue al jugador en X con inercia `I` en `[-2, 2]` (`#1978`–`#1981`); rota los dos cañones (`Sin(E)*38` y `Sin(E+180)*38`) acelerando `F` si el jugador salta (`#1973`–`#1975`); cada 300 ticks (`L > 300`, `#1983`) se detiene y dispara 6 `Fire Ball` alternando cañón R/L en `M = 40..240` (`#1991`–`#1996`); recibe 6 golpes con 40 ticks de invulnerabilidad (`N = 40`, `#2000`–`#2009`); escudo de fuego (`Player_Others B == 2`) protege de `Fire Ball` y `Active 82` (`#2012`/`#2013`); al llegar a `O == 0` explota 80 ticks (`#2019`–`#2023`), destello en `P == 80` (`#2024`), huida `Active object 12` en `P == 120` (`#2025`) y `EvenMoreValues I = 1` en `P == 160` (`#2026`), que se conecta a `ActEnd.boss_defeated()` para soltar el letrero (`G215`).
+
+### Pendientes de decisión
+
+| Pregunta | Hoy | Decide |
+|---|---|---|
+| Cuando se añada selección de personaje (Sonic / Tails / Knuckles), ¿se omite instanciar `FangBoss` en el Acto 1 para Sonic y Tails o se mantiene fiel a la hoja de eventos con la franja acotada? | Se instancia siempre en el Acto 1 con `FANG_TRIGGER_HEADROOM := 128` (inalcanzable por Sonic gracias a `Knux Rocks` y la cota vertical). | - [ ] Zuy |

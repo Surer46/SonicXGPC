@@ -291,11 +291,15 @@ func _step_entry(level: Node) -> void:
 		_unlock(lead)
 
 
-## true si la caja del jugador está en la franja horizontal de fangstart y a
-## cualquier altura por encima de su borde inferior (o solapándola).
+## true si la caja del jugador cruza la franja horizontal de fangstart / fangboss
+## a la altura de la arena: solapándola o hasta FANG_TRIGGER_HEADROOM px por
+## encima de su borde superior (mantiene el arreglo de #75/#76 contra saltarse
+## la pelea sin dispararla desde rutas superiores como el sacacorchos id 170;
+## ver docs/DECISIONES.md, A37).
 static func crosses_start(box: Rect2i, start: Rect2i) -> bool:
 	return box.position.x < start.end.x and box.end.x > start.position.x \
-		and box.position.y < start.end.y
+		and box.position.y < start.end.y \
+		and box.end.y > start.position.y - C.FANG_TRIGGER_HEADROOM
 
 
 # --- Cámara (G189 #1762-#1769; G5 #84-#93) -----------------------------------

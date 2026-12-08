@@ -326,6 +326,11 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_WALL
 	if p.peelout:
 		return _peelout_anim(p.peelout_counter)
+	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
+	# #2120 exige apoyado: si un resorte despega en este tick, manda el resorte).
+	# En las demás rampas manda el estado normal (rodando por #2123).
+	if p.grounded and p.ramp != null and p.ramp.forces_ball():
+		return ANIM_ROLL
 	if not p.grounded:
 		# Caída inicial de Final Fall 1 (A34; F9 E#2390 Active 5 -> Y=9 -> E#892
 		# anim 8): mientras fall_intro_lock siga activo y el jugador esté en el aire.
