@@ -844,3 +844,22 @@ Rotación fluida del sprite del jugador, estilo Sonic Mania (decisión de Zuy, 2
 | Modo clásico: `PlayerAnimator.CLASSIC_ROTATION_DEFAULT` (por defecto `false`) y la variable `classic_rotation` de cada animador devuelven el dibujo anterior a A27. | Opción futura pedida en el bloque. | Disponible; sin menú. | - [ ] Zuy |
 
 La fila «Rotación del sprite en pendientes (A10)» de la tabla de defectos queda sustituida por esta sección.
+
+## A29
+
+HUD rediseñado (PC y móvil). Solo dibujo: el hash del replay de ejemplo no cambia (134400618). Los datos viven en `port/engine/render/hud_layouts.json`.
+
+**Orden del decorado por `draw_order`: pendiente de autorización.** El cambio está hecho y guardado en `.scratch/a29_p1.patch`, sin aplicar. Dos pruebas de `test_a13_escena.gd` suponen que cada capa conserva el orden del array, y ese archivo no está entre las pruebas que el bloque permite tocar. - [ ] Orquestador
+
+**Defecto del original:** la capa GUI no coincide entre actos. `GUI_Icon` está en (10, 216) en el frame 9 y en (8, 217) en el 10; `livesmaskfinal`, en (57, 212) y (55, 213). El port usa las del frame 9 en los dos actos.
+
+| Regla del port | Estado | Decide |
+|---|---|---|
+| Colores del emblema de vidas: Tails `f8d880 e08000 804010 683008 502808`, Knuckles `f09090 d01050 701030 580828 400820` (del claro al oscuro). Los tres primeros de Tails y de Knuckles salen de sus iconos; los dos más oscuros son derivados. | ESTIMADO. | - [ ] Zuy |
+| Barra de efectos en PC: a la derecha, a media altura. | ESTIMADO. | - [ ] Zuy |
+| Orden de la barra: escudo, fuego, agua, rayo, invencibilidad, zapatillas, súper. En la captura de referencia el orden parece otro. | ESTIMADO. | - [ ] Zuy |
+| Icono apagado: tinte `50505080`. | ESTIMADO. | - [ ] Zuy |
+| Placas, botón de pausa y fondo de la barra: medidas y colores a ojo sobre la referencia. Son marcadores por código. | ESTIMADO. | - [ ] Zuy |
+| Posiciones de `movil`: medidas sobre las capturas de 512 × 288 divididas entre 1,2. Los gráficos del original van a tamaño real, así que la pausa queda algo más a la izquierda que en la referencia. | ESTIMADO. | - [ ] Zuy |
+| `pc` no tiene botón de pausa: el GUI original no lo tiene. | Aplicado. | - [ ] Zuy |
+| El botón de pausa de `movil` es solo dibujo: todavía no recibe toques ni pausa el juego. | Pendiente de otro bloque. | - [ ] Orquestador |
