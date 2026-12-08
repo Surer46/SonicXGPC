@@ -138,9 +138,12 @@ var has_layout := false
 var layout_path := ""
 ## Ticks avanzados. Las ruedas (A30) quedan en el ángulo del último tick hecho,
 ## también si el reloj se cambia a mano.
-var tick_count := 0:
+var _tick_count := 0
+var tick_count: int:
+	get:
+		return _tick_count
 	set(v):
-		tick_count = v
+		_tick_count = v
 		for w: RotateWheel in wheels:
 			w.step(maxi(v - 1, 0))
 ## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
@@ -353,6 +356,15 @@ func tick() -> void:
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		var view_width := camera.screen_size().x
+		# A30b: mientras cuelga de una rueda, sólidos y resortes no lo tratan
+		# como apoyado ni le alteran el estado.
+		var all_players := players
+		var free_players := all_players
+		for p: Player in all_players:
+			if p.hang_wheel != null:
+				free_players = all_players.filter(func(pl: Player) -> bool: return pl.hang_wheel == null)
+				break
+		players = free_players
 		for s: Spring in springs:
 			s.step(self)
 		for o: Spikes in spikes:
@@ -370,12 +382,15 @@ func tick() -> void:
 		for pf: LevelObject in platforms:
 			pf.step(self)
 			pf.mark_obj_gone(camera.cam_x, view_width)
+		players = all_players
 		for b: Badnik in badniks:
 			b.step(self)
 			b.mark_obj_gone(camera.cam_x, view_width)
 		_step_projectiles()
+		players = free_players
 		for bp: BossPlatform in boss_platforms:
 			bp.step(self)
+		players = all_players
 		if fang != null:
 			fang.step(self)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
@@ -397,7 +412,7 @@ func tick() -> void:
 		if PlayerHealth.needs_respawn(p):
 			_respawn(p)
 	camera.tick()
-	tick_count += 1
+	_tick_count += 1
 	ticked.emit()
 
 
@@ -412,6 +427,7 @@ func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
 		p.control_locked = true
 		p.visible = false
 		p.invulnerable_time = C.GIANT_RING_CAPTURE_INVULNERABLE
+		p.release_hang()
 		_freeze(p)
 	special_stage_requested.emit(act, ring_id)
 

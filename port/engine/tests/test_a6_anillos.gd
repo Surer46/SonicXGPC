@@ -106,29 +106,29 @@ func test_cambiador_to1_frame_literal() -> Variant:
 
 
 ## Switch (to_layer -1): #516 con XSpeed > 0 -> B; #517 con XSpeed < 0 -> A;
-## con XSpeed == 0 no cambia. Jugador quieto en (108, 140), dentro del
-## cambiador Rect2i(100, 116, 16, 48); se fija xsp antes de apply_all.
+## con XSpeed == 0 no cambia. Jugador apoyado en (108, 140), dentro del
+## cambiador Rect2i(100, 116, 16, 48); se fija gsp antes de apply_all.
 func test_cambiador_switch_por_signo_de_xspeed() -> Variant:
 	var map := H.flat_floor_map()
 	var sw := LayerSwitcher.create(1, "LayerChange_Switch", Rect2i(100, 116, 16, 48), -1)
 	var p := H.make_player(map, ReplayInput.new())
 	p.set_pixel_position(108, 140)
 	var r := []
-	p.xsp = 0
+	p.gsp = 0
 	LayerSwitcher.apply_all(p, [sw])
 	r.append(p.collision_layer_index)
-	p.xsp = 1
+	p.gsp = 1
 	LayerSwitcher.apply_all(p, [sw])
 	r.append(p.collision_layer_index)
-	p.xsp = 0
+	p.gsp = 0
 	LayerSwitcher.apply_all(p, [sw])
 	r.append(p.collision_layer_index)
-	p.xsp = -1
+	p.gsp = -1
 	LayerSwitcher.apply_all(p, [sw])
 	r.append(p.collision_layer_index)
 	# Fuera (px 70: caja [56, 84) no llega a 100): no cambia.
 	p.set_pixel_position(70, 140)
-	p.xsp = 1
+	p.gsp = 1
 	LayerSwitcher.apply_all(p, [sw])
 	r.append(p.collision_layer_index)
 	p.free()

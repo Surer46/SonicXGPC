@@ -31,7 +31,7 @@ static func create(p_id: int, p_center: Vector2i) -> RotateWheel:
 ## Un tick: el ángulo sale del reloj del nivel, así que todas las ruedas van en
 ## fase y giran haya o no jugadores.
 func step(tick_count: int) -> void:
-	angle_deg = (tick_count * C.ROTATE_STEP_DEG) % 360
+	angle_deg = (tick_count * C.ROTATE_STEP_DEG) % C.ROTATE_ANGLE_MOD
 
 
 ## Posición del elemento del brazo arm a radius px del centro. ESTIMADO: Fusion
@@ -56,16 +56,18 @@ func touching_arm(p: Player) -> int:
 	return -1
 
 
-## Coloca bajo su barra a un jugador colgado de esta rueda.
+## Coloca bajo su barra a un jugador colgado de esta rueda sin reiniciar pos_record.
 func carry(p: Player) -> void:
 	var bar := bar_position(p.hang_arm)
-	p.set_pixel_position(bar.x, bar.y + C.ROTATE_HANG_OFFSET_Y)
+	p.x_sub = bar.x << C.SUBPIXEL_SHIFT
+	p.y_sub = (bar.y + C.ROTATE_HANG_OFFSET_Y) << C.SUBPIXEL_SHIFT
+	p.sync_position()
 
 
 ## Para el jugador p después de su paso: lo lleva si ya cuelga; si no, lo
 ## agarra cuando toca (#1398).
 static func update_player(p: Player, wheels: Array) -> void:
-	if p.dead or p.hurt or p.drowning:
+	if p.dead or p.hurt or p.drowning or p.control_locked:
 		return
 	if p.hang_wheel != null:
 		(p.hang_wheel as RotateWheel).carry(p)

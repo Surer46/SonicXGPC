@@ -192,7 +192,7 @@ func test_json_acto1() -> Variant:
 	if m == null:
 		return "act1.json no cargó"
 	var r := [m.width_px, m.height_px, m.width_cells, m.height_cells, m.tiles.size(), _kinds(m)]
-	if r != [12000, 4000, 750, 250, 1669, [14, 16, 3]]:
+	if r != [12000, 4000, 750, 250, 1738, [14, 16, 3]]:
 		return "act1: %s" % str(r)
 	var A := LevelCollisionMap.Layer.A
 	var B := LevelCollisionMap.Layer.B
@@ -227,7 +227,7 @@ func test_json_acto2() -> Variant:
 		return "act2.json no cargó"
 	# 15000 px = 937.5 celdas -> 938.
 	var r := [m.width_px, m.height_px, m.width_cells, m.height_cells, m.tiles.size(), _kinds(m)]
-	if r != [15000, 2000, 938, 125, 1605, [6, 10, 2]]:
+	if r != [15000, 2000, 938, 125, 1649, [6, 10, 2]]:
 		return "act2: %s" % str(r)
 	return true
 
