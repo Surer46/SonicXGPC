@@ -29,6 +29,7 @@ KINDS_PATH = FUSION_TOOLS_DIR / "final_fall_object_kinds.json"
 LAYOUT_DIR = REPO_ROOT / "port" / "assets" / "final_fall" / "layout"
 ACT1_PATH = LAYOUT_DIR / "act1.json"
 ACT2_PATH = LAYOUT_DIR / "act2.json"
+GUI_PATH = LAYOUT_DIR / "gui.json"
 
 EXPECTED_TOP_KEYS = [
     "schema_version",
@@ -74,6 +75,7 @@ EXPECTED_DECOR_KEYS = [
     "x",
     "y",
     "layer",
+    "draw_order",
     "in_collision",
     "quick",
 ]
@@ -177,6 +179,7 @@ class TestRealFinalFallLayout(unittest.TestCase):
         cls.kinds_doc = export_layout.load_object_kinds(KINDS_PATH)
         cls.act1 = json.loads(ACT1_PATH.read_text(encoding="utf-8"))
         cls.act2 = json.loads(ACT2_PATH.read_text(encoding="utf-8"))
+        cls.gui = json.loads(GUI_PATH.read_text(encoding="utf-8"))
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -226,6 +229,7 @@ class TestRealFinalFallLayout(unittest.TestCase):
 
                 # decor contract & ordering
                 decor_sort_keys = []
+                draw_orders_by_layer: dict[int, set[int]] = {}
                 for d in doc["decor"]:
                     self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS)
                     self.assertIn(d["type"], ("Backdrop", "Quick Backdrop", "Active"))
@@ -235,6 +239,15 @@ class TestRealFinalFallLayout(unittest.TestCase):
                     self.assertIsInstance(d["x"], int)
                     self.assertIsInstance(d["y"], int)
                     self.assertIsInstance(d["layer"], int)
+                    self.assertIsInstance(d["draw_order"], int)
+                    self.assertGreaterEqual(d["draw_order"], 0)
+                    layer_orders = draw_orders_by_layer.setdefault(d["layer"], set())
+                    self.assertNotIn(
+                        d["draw_order"],
+                        layer_orders,
+                        f"Duplicate draw_order {d['draw_order']} in layer {d['layer']} (frame {fi})",
+                    )
+                    layer_orders.add(d["draw_order"])
                     self.assertIsInstance(d["in_collision"], bool)
                     if d["type"] == "Quick Backdrop":
                         self.assertIsInstance(d["quick"], dict)
@@ -274,6 +287,7 @@ class TestRealFinalFallLayout(unittest.TestCase):
     def test_regeneration_determinism_matches_committed_bytes(self) -> None:
         committed_a1 = ACT1_PATH.read_bytes()
         committed_a2 = ACT2_PATH.read_bytes()
+        committed_gui = GUI_PATH.read_bytes()
         with tempfile.TemporaryDirectory() as tmpdir:
             out_a = Path(tmpdir) / "run_a"
             out_b = Path(tmpdir) / "run_b"
@@ -282,8 +296,10 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 self.assertEqual(export_layout.main([str(MFA_PATH), str(out_b)]), 0)
             self.assertEqual((out_a / "act1.json").read_bytes(), (out_b / "act1.json").read_bytes())
             self.assertEqual((out_a / "act2.json").read_bytes(), (out_b / "act2.json").read_bytes())
+            self.assertEqual((out_a / "gui.json").read_bytes(), (out_b / "gui.json").read_bytes())
             self.assertEqual((out_a / "act1.json").read_bytes(), committed_a1)
             self.assertEqual((out_a / "act2.json").read_bytes(), committed_a2)
+            self.assertEqual((out_a / "gui.json").read_bytes(), committed_gui)
 
     def test_literal_counts_and_second_way_frame_json_verification(self) -> None:
         # Hand-written literals confirmed independently against `mfa_reader.py frame` JSON
@@ -533,6 +549,84 @@ class TestRealFinalFallLayout(unittest.TestCase):
             all_names.update(obj.name for obj in frame.objects.values())
         self.assertEqual(len(all_names), 731)
         self.assertEqual(set(self.kinds_doc["objects"].keys()), all_names)
+
+    def test_act1_grass_draws_in_front_of_overlapping_foliage_backdrop_28(self) -> None:
+        """Verify draw_order places Act 1 valley grass (Backdrop 57) ahead of bush (Backdrop object 28)."""
+        bush_matches = [
+            d for d in self.act1["decor"]
+            if d["object"] == "Backdrop object 28" and d["image"] == 2372 and d["x"] == 872 and d["y"] == 2034
+        ]
+        grass_matches = [
+            d for d in self.act1["decor"]
+            if d["object"] == "Backdrop 57" and d["image"] == 2480 and d["x"] == 880 and d["y"] == 2020
+        ]
+        self.assertEqual(len(bush_matches), 1)
+        self.assertEqual(len(grass_matches), 1)
+        bush = bush_matches[0]
+        grass = grass_matches[0]
+        self.assertEqual(bush["layer"], 1)
+        self.assertEqual(grass["layer"], 1)
+        self.assertEqual(bush["draw_order"], 416)
+        self.assertEqual(grass["draw_order"], 487)
+        self.assertGreater(grass["draw_order"], bush["draw_order"])
+
+    def test_gui_json_contract_hud_objects_and_counter_digits(self) -> None:
+        """Verify gui.json schema, HUD instances in frames 9/10, visibility, and Counter 0..9 digits."""
+        self.assertTrue(GUI_PATH.is_file())
+        self.assertEqual(self.gui["schema_version"], self.act1["schema_version"])
+        self.assertEqual(self.gui["source_mfa_sha256"], self.act1["source_mfa_sha256"])
+        self.assertEqual(list(self.gui["frames"].keys()), ["9", "10"])
+
+        expected_finalmask_digits = [53, 121, 2347, 2363, 2364, 2365, 2366, 2367, 2368, 2369]
+        required_hud_names = {
+            "GUI_ScoreTimeRings",
+            "finalmaskscore",
+            "finalmaskminutes",
+            "finalmaskseconds",
+            "finalmaskmilli",
+            "finalmaskrings",
+            "livesmaskfinal",
+            "timerdivider",
+            "GUI_Icon",
+        }
+        expected_base_keys = [
+            "object",
+            "object_handle",
+            "type",
+            "image",
+            "x",
+            "y",
+            "layer",
+            "layer_name",
+            "draw_order",
+            "visible_at_start",
+        ]
+
+        for fi_s, expected_gui_layer, expected_count in (("9", 5, 44), ("10", 4, 36)):
+            fdoc = self.gui["frames"][fi_s]
+            self.assertEqual(fdoc["frame_index"], int(fi_s))
+            self.assertEqual(fdoc["gui_layer"], expected_gui_layer)
+            insts = fdoc["instances"]
+            self.assertEqual(len(insts), expected_count)
+
+            names = {item["object"] for item in insts}
+            self.assertTrue(required_hud_names.issubset(names))
+
+            by_name = {item["object"]: item for item in insts}
+            self.assertTrue(by_name["GUI_ScoreTimeRings"]["visible_at_start"])
+            self.assertFalse(by_name["GUI_ScoreTimeRings 2"]["visible_at_start"])
+            self.assertFalse(by_name["GUI_Pause"]["visible_at_start"])
+
+            for item in insts:
+                if item["type"] == "Counter":
+                    self.assertEqual(list(item.keys()), expected_base_keys + ["digits"])
+                    self.assertEqual(len(item["digits"]), 10)
+                    self.assertTrue(all(isinstance(h, int) for h in item["digits"]))
+                    if item["object"].startswith("finalmask") or item["object"].startswith("livesmask"):
+                        self.assertEqual(item["digits"], expected_finalmask_digits)
+                else:
+                    self.assertEqual(list(item.keys()), expected_base_keys)
+                self.assertIsInstance(item["visible_at_start"], bool)
 
 
 if __name__ == "__main__":
