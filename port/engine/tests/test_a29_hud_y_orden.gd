@@ -315,17 +315,47 @@ func test_i_barra_en_damero() -> Variant:
 	return true
 
 
-## Ids de los iconos encendidos (sin tinte); "?" si alguno apagado no es más
-## oscuro y translúcido.
+## Ids de los iconos encendidos (PNG _on), según la textura asignada; "?" si
+## alguno no lleva su PNG de B9 o el modulate no es blanco.
 static func _lit(hud: LevelHud) -> Array:
 	var out := []
 	for id: String in hud.effect_icons:
-		var color: Color = hud.effect_icons[id].modulate
-		if color == Color.WHITE:
+		var sprite: Sprite2D = hud.effect_icons[id]
+		var file := sprite.texture.resource_path.get_file() if sprite.texture != null else ""
+		if file == "efecto_%s_on.png" % id and sprite.modulate == Color.WHITE:
 			out.append(id)
-		elif color.r >= 0.5 or color.a >= 0.8:
+		elif not (file == "efecto_%s_off.png" % id and sprite.modulate == Color.WHITE):
 			out.append("?")
 	return out
+
+
+# A40: la pausa y el apóstrofo usan los PNG nuevos de B9, y el apóstrofo avanza
+# el cursor lo que mide su imagen (5 px), no el recorte del divisor.
+func test_j_pausa_y_apostrofo_en_png() -> Variant:
+	var sc := _scene(SCREEN_16_9, "movil")
+	var hud: LevelHud = sc.hud
+	hud.tick()
+	var pause_file := hud.pause_button.texture.resource_path.get_file() \
+			if hud.pause_button.texture != null else ""
+	var glyphs := hud.time_node.get_children()
+	var file := ""
+	var size := Vector2i.ZERO
+	var xs: Array[int] = []
+	if glyphs.size() == 7:
+		var apostrophe := glyphs[1] as Sprite2D
+		file = apostrophe.texture.resource_path.get_file()
+		size = Vector2i(apostrophe.texture.get_size())
+		var base := int((glyphs[0] as Sprite2D).position.x)
+		for i in [1, 2, 4]:
+			xs.append(int((glyphs[i] as Sprite2D).position.x) - base)
+	sc.free()
+	if pause_file != "pause.png":
+		return "pausa: %s, esperado pause.png" % pause_file
+	if file != "glyph_apostrophe.png" or size != Vector2i(5, 6):
+		return "apóstrofo: %s %s" % [file, str(size)]
+	if xs != [9, 14, 32]:
+		return "cursor: ' en %s, siguiente dígito en %s, \" en %s" % [xs[0], xs[1], xs[2]]
+	return true
 
 
 # e) La barra enciende solo el icono del efecto activo.

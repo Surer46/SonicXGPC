@@ -36,8 +36,6 @@ const DIGIT_WIDTH := 9
 const DIGIT_HEIGHT := 13
 ## timerdivider (1029): el signo " (8 × 6).
 const DIVIDER_IMAGE := 55
-## ESTIMADO: no hay glifo ' en los assets; es el primer trazo del divisor.
-const APOSTROPHE_REGION := Rect2(0, 0, 5, 6)
 const QUOTE_WIDTH := 8
 ## Piezas con número.
 const NUMBER_PIECES := ["score", "tiempo", "anillos", "vidas"]
@@ -97,7 +95,11 @@ var _icon_data: PlayerAnimationData = null
 ## Pieza -> Array[Texture2D] con sus dígitos 0..9.
 var _digits := {}
 var _quote: Texture2D = null
-var _apostrophe: AtlasTexture = null
+## Glifo ' del arte nuevo de B9 (glifos.apostrofo).
+var _apostrophe: Texture2D = null
+## Efecto -> PNG encendido y apagado (B9).
+var _effect_on := {}
+var _effect_off := {}
 ## Personaje -> icono con el emblema ya recoloreado.
 var _icons := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
@@ -129,9 +131,9 @@ func setup(p_level: Level, p_player: Player) -> bool:
 	_quote = _load_image(DIVIDER_IMAGE)
 	if _quote == null:
 		return false
-	_apostrophe = AtlasTexture.new()
-	_apostrophe.atlas = _quote
-	_apostrophe.region = APOSTROPHE_REGION
+	_apostrophe = _load_texture(str(layouts.data["glifos"]["apostrofo"]))
+	if _apostrophe == null:
+		return false
 	if panel == null:
 		# Las placas, primero: quedan debajo del rótulo y de los números.
 		for row: String in ROW_PIECES:
@@ -145,11 +147,16 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		pause_button = _new_plate("Pause", "pausa")
 		effect_bar = _new_plate("EffectBar", "barra")
 		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
-			var sprite := _new_sprite(self, "Effect_%s" % effect["id"])
-			sprite.texture = _load_image(int(effect["imagen"]))
-			if sprite.texture == null:
+			var id := str(effect["id"])
+			var sprite := _new_sprite(self, "Effect_%s" % id)
+			var on := _load_texture(str(effect["on"]))
+			var off := _load_texture(str(effect["off"]))
+			if on == null or off == null:
 				return false
-			effect_icons[str(effect["id"])] = sprite
+			_effect_on[id] = on
+			_effect_off[id] = off
+			sprite.texture = off
+			effect_icons[id] = sprite
 	_blink_ticks = -1
 	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
 
@@ -285,14 +292,14 @@ func _refresh_effects(view: Vector2i) -> void:
 	var width := int(spec["ancho"])
 	var step := int(spec["paso"])
 	var margin := int(spec["margen"])
-	var colors: Dictionary = layouts.data["efectos"]
 	var active := active_effects(target)
 	var slot := 0
 	for id: String in effect_icons:
 		var sprite: Sprite2D = effect_icons[id]
+		sprite.texture = _effect_on[id] if active.has(id) else _effect_off[id]
+		sprite.modulate = Color.WHITE
 		var size := Vector2i(sprite.texture.get_size())
 		sprite.position = Vector2(at + Vector2i((width - size.x) / 2, margin + slot * step + (step - size.y) / 2))
-		sprite.modulate = Color.html(colors["encendido" if active.has(id) else "apagado"])
 		slot += 1
 	effect_bar.rect = Rect2i(at, Vector2i(width, 2 * margin + slot * step))
 
@@ -326,7 +333,7 @@ func _write(field: Node2D, piece: String, text: String, x: int) -> void:
 		sprite.position = Vector2(cursor, 0)
 		if c == "'":
 			sprite.texture = _apostrophe
-			cursor += int(APOSTROPHE_REGION.size.x)
+			cursor += int(_apostrophe.get_size().x)
 		elif c == "\"":
 			sprite.texture = _quote
 			cursor += QUOTE_WIDTH
@@ -392,4 +399,12 @@ func _load_image(id: int) -> Texture2D:
 	var tex: Texture2D = load(IMAGES_DIR.path_join("%d.png" % id))
 	if tex == null:
 		push_error("LevelHud: no se pudo cargar %d.png" % id)
+	return tex
+
+
+## PNG del HUD por ruta de recurso (arte de B9).
+func _load_texture(path: String) -> Texture2D:
+	var tex: Texture2D = load(path) if not path.is_empty() else null
+	if tex == null:
+		push_error("LevelHud: no se pudo cargar %s" % path)
 	return tex

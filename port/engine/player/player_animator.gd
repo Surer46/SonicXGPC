@@ -43,6 +43,9 @@ const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo d
 const ANIM_BALANCE_LEFT := 22   # fila 22: Y==0 & T==-1 (Player.balance -1; solo dir 16)
 
 const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F10 #841)
+## fila 15: colgado de un brazo del Rotate Block (A40; Player.hang_wheel). Una
+## sola imagen por dirección (10226/10227) a velocidad 12.
+const ANIM_HANG := 15
 
 # --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = Player.peelout_counter) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
@@ -314,6 +317,10 @@ func advance_ticks(next_ticks: int) -> void:
 ## Animación para el estado del jugador. Función pura: solo lee p (y la
 ## animación anterior, para que el frenado siga hasta cambiar de sentido).
 static func anim_for(p: Player, previous := -1) -> int:
+	# Colgado de un Rotate Block (A40): la anim 15 de PlayerSkin_Sonic mientras
+	# Player.hang_wheel no sea null, sea cual sea la velocidad.
+	if p.hang_wheel != null:
+		return ANIM_HANG
 	if p.drowning:
 		return ANIM_DROWN
 	if p.dead:
