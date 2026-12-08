@@ -427,7 +427,7 @@ Valores provisionales de A17 (Zuy los fija tras verlos en video):
 | `CHAOS_DASH_SPEED` | `0x0A00` (10 px/frame) | Adaptación de Zuy: mínimo tras el impulso. El original multiplica `B × 1.2` (`CHAOS_DASH_MULT_NUM/DEN` = 6/5), que con `|B| ≈ 5..6` da 6..7 px/frame. | - [ ] Zuy |
 | `CHAOS_DASH_STAR_INTERVAL_TICKS` | `2` | 30 ms de Fusion = 1,8 ticks, redondeado a 2. Genera muchos destellos. | - [ ] Zuy |
 | `WALLJUMP_SENSOR_MARGIN` | `2` px | ESTIMADO: alcance del sensor grande (`SensorLeftBig/RightBig`, `Z == 1`) sobre los sensores E/F; mismo margen que `KNUX_ROCK_SENSOR_MARGIN`. | - [ ] Zuy / orquestador |
-| Semántica de `joystick(16)` con código `-4` | "salto sostenido" (`jump_held`) en el salto de pared; "salto pulsado" (`jump_pressed`) para empezar el peel-out | No decodificado por `tools/fusion`; ver `docs/eventos/final-fall-a17.txt`. Con "sostenido", pegarse y saltar de la pared ocurre a los 3 ticks si el botón sigue pulsado; para quedarse pegado hay que soltarlo (hasta 29 ticks) y volver a pulsar. | - [ ] Zuy |
+| Semántica de `joystick(16)` con código `-4` | "salto pulsado" (`jump_pressed`) en el salto de pared (pegarse y saltar desde la pared) y para empezar el peel-out | Decidido por Zuy (2026-12-08, bloque A32): antes A17 usaba `jump_held` en el salto de pared; ahora tanto pegarse como saltar desde la pared exigen una pulsación nueva (`jump_pressed`). | - [x] Zuy (2026-12-08, A32) |
 | Chaos dash en el aire | Cuenta `xsp` (el `B` del original es la velocidad X en el aire) y también al rodar: el evento no tiene condición de suelo. | Se replica. | - [ ] Zuy |
 
 Preguntas para Zuy:
@@ -998,6 +998,15 @@ El port camina por debajo de 6 px, corre a 6 y 7 px y usa la carrera rápida des
 | Caminar, correr y carrera rápida: `mínimo(ritmo del original, max(0, 8 - floor(\|gsp\| / 256)) + 1)`. Nunca más lento que el original. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
 | Peel-out: `mínimo(ritmo del original, fórmula)` con velocidad de piernas hasta 1 tick por imagen con carga llena. Nunca más lento que el original (los primeros ticks mantienen el ritmo del original y desde el tick 54 va a 1 tick por imagen). | Aplicado (A31b); mapeo de velocidad de piernas ESTIMADO. | - [x] Zuy (2026-12-07) |
 | Bola (rodar): `mínimo(ritmo del original, max(0, 4 - floor(\|gsp\| / 256)) + 1)`. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
+
+## A32
+
+Salto de pared con pulsación nueva (`jump_pressed`) en lugar de salto sostenido (`jump_held`), decisión de Zuy (2026-12-08). Cierra la fila «Semántica de `joystick(16)` con código `-4`» de A17/A17b.
+
+| Regla del port (A32) | Dónde | Decide |
+|---|---|---|
+| Pegarse a la pared exige una pulsación nueva del salto (`input.jump_pressed`) estando en el aire, en salto y tocando una pared fuera del borde de cámara; mantener el botón desde el salto anterior no pega a Sonic. | `Player._try_wall_stick` (`port/engine/player/player.gd`) | - [x] Zuy (2026-12-08) |
+| Saltar desde la pared exige otra pulsación nueva (`input.jump_pressed`) mientras está pegado, dentro de la ventana `1..WALLJUMP_LEAP_MAX_COUNTER` (`1..28`); mantener el botón no encadena el salto y Sonic resbala hasta caer al agotarse el contador. | `Player._wall_stuck_step` (`port/engine/player/player.gd`) | - [x] Zuy (2026-12-08) |
 | Spindash: 1 tick por imagen siempre, desde el primer tick. | Aplicado (A31b, `Sonic_Animate` de Sonic 2/3). | - [x] Zuy (2026-12-07) |
 | La animación de correr del port tiene 8 imágenes; la de Sonic 3, según se recuerda, 4. Con los mismos ticks por imagen, la vuelta de piernas del port tarda el doble. | ESTIMADO. | - [ ] Zuy |
 | Modo clásico: `PlayerAnimator.CLASSIC_PACE_DEFAULT` (por defecto `false`) y la variable `classic_pace` de cada animador devuelven el ritmo anterior a A31 (incluidos bola y spindash). | Disponible; sin menú. | - [ ] Zuy |
