@@ -961,3 +961,16 @@ Los loops están en x ≈ 3512, 5268 y 8998. Ninguna `Rotate Hang Position` qued
 |---|---|---|---|
 | Del port: `LayerChange_Switch` miraba `xsp`; `#516` / `#517` miran `Player_MovementValues B`, la velocidad sobre el suelo. En el techo del loop la capa se quedaba en A, la bajada izquierda (solo capa B) no existía y el jugador quedaba encerrado. | `layer_switcher.gd` | Corregido: `gsp` apoyado, `xsp` en el aire. | - [x] Corregido en A30 |
 | De datos: ángulos de colisión erróneos en el contorno de los loops. Ejemplo (capa A, loop 5268): la celda en (5504, 1184) tiene ángulo 192 entre vecinas de 165 y 155. A unos 12 px/tick, Sonic la lee, pasa a modo pared bajo el techo, el sensor frontal le frena y queda clavado en (5467, 1185) unos 78 ticks (1,3 s, como en el video) hasta que `SlopeRepel` lo suelta. | `port/assets/final_fall/collision/` (genera `tools/fusion/build_collision.py`) | SIN CORREGIR: fuera de las carpetas permitidas en A30. Propuesta: revisar los ángulos del contorno de los loops en el generador. | - [ ] Orquestador |
+
+### Mecánica de la rueda (F9; en F10 la rueda es G203 `#1822`-`#1825`)
+
+La barra que se agarra es `Active 4` (radio 62, `Qualifier:46`; entrega A11). `Active 6` y `Active 7` (radios 48 y 32) son solo dibujo.
+
+| Corrección o estimación | Detalle | Decide |
+|---|---|---|
+| Una rueda por ancla (A28). | Todas giran en fase con el reloj del nivel. Una barra admite a varios jugadores. | - [ ] Zuy |
+| Posible defecto del original, SIN VERIFICAR en el juego | `#1395` apaga el grupo 167 (agarre) al empezar el acto si no hay ningún `Qualifier:46`, y las barras se crean después (`#1908`). El port agarra siempre. | - [ ] Orquestador |
+| Del original: `#1337` coloca al jugador antes de que `#1909` mueva la barra (1 tick de retraso). | El port gira primero: el jugador va con la barra dibujada. | - [ ] Orquestador |
+| Del original: `#1398` se repite en cada tick de solape (sonido incluido). | El port agarra y suena una vez. | - [ ] Orquestador |
+| ESTIMADO | Solape por rectángulos (Fusion usa máscaras); agarre solo en el aire; posiciones truncadas a entero; el tope de salto al soltar el botón es el del port (`JUMP_RELEASE_CAP`); colgado no se comprueba el terreno. | - [ ] Orquestador |
+| Pendiente: animación de colgado | El original usa la animación 15 (`Player_Others` Y = 41). `player_animator.gd` queda fuera de A30: colgado se ve la animación de caída. | - [ ] Orquestador |
