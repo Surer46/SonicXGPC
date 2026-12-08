@@ -1328,4 +1328,6 @@ Posiciones en píxeles; velocidades en px por tick.
 | Volumen inicial de la música del nivel (100) | HIPÓTESIS: sin la opción de volumen del usuario. | - [ ] Orquestador |
 | Cuándo desaparece el Eggmobile que huye | Sin evento. ESTIMADO: 60 px pasado el borde derecho de la vista. | - [ ] Orquestador |
 | Knuckles en esta arena | Sin combate no hay letrero. No es jugable todavía. ¿Cómo termina su Acto 1? | - [ ] Zuy |
+| Pedido de audio `boss` repetido | `ActEnd` (A14) sigue emitiendo `sound_requested("boss")` al cruzar el disparador; `EggmanBoss` pide `music_requested("play", "boss", 70)` tras el fundido. Al añadir el reproductor hay que quedarse con el segundo. | - [ ] Orquestador |
+| Restos de la cámara de jefe | No hay temblor ni cierre de los límites del jugador (igual que A14). | - [ ] Orquestador |
 | Varios jugadores (regla 6c) | El jefe sigue al primer jugador vivo que no es Knuckles; los golpes y el daño se evalúan jugador por jugador. | - [ ] Zuy |
