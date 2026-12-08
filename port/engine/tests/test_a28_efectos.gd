@@ -119,3 +119,62 @@ func test_puntos_de_la_cadena() -> Variant:
 	if got != [0, 1, 2, 3, 4, 4]:
 		return "animaciones %s" % str(got)
 	return true
+
+
+# 2. #1107 / #1168-#1179: al romperse un monitor salen la explosión en (16, 16)
+# y el icono de su contenido, que sube 31 px y se destruye en el tick 64 (40 los
+# de resorte).
+func test_monitor_roto() -> Variant:
+	# content -> [object_handle de MonitorIcon_*, último tick visible].
+	var cases := {"10rings": [419, 63], "spring_yellow": [1004, 39], "spring_red": [1071, 39],
+		"1up": [452, 63], "flame_shield": [290, 63]}
+	var bad: Array = []
+	for content: String in cases:
+		var handle: int = cases[content][0]
+		var sc := _scene()
+		var level: Level = sc.level
+		var v := _view(level)
+		var m: Monitor = level.monitors[0]
+		m.content = content
+		var at := _layout_pos(m.id)
+		m.break_pending = true
+		m.breaker = null
+		m.step(level)
+		v.tick()
+		var icons: Array = v.effects.of_handle(handle)
+		var booms: Array = v.effects.of_handle(456)
+		if icons.size() != 1 or booms.size() != 1:
+			bad.append("%s: iconos %d, explosiones %d" % [content, icons.size(), booms.size()])
+		else:
+			var icon: Sprite2D = icons[0].sprite
+			if icon.position != at + Vector2(0, -1) or icon.texture != _texture(handle, 0):
+				bad.append("%s: icono en %s, monitor en %s" % [content, str(icon.position), str(at)])
+			if booms[0].sprite.position != at + Vector2(16, 16) or booms[0].sprite.texture != _texture(456, 4):
+				bad.append("%s: explosión en %s" % [content, str(booms[0].sprite.position)])
+			var last := 1
+			var top := at.y - icon.position.y
+			for age in range(2, 90):
+				v.tick()
+				if not v.effects.of_handle(handle).is_empty():
+					last = age
+					top = at.y - icon.position.y
+			if last != cases[content][1] or top != 31.0:
+				bad.append("%s: último tick %d (%d), subida %s" % [content, last, cases[content][1], str(top)])
+			if v.effects.count() != 0 or v.effects.get_child_count() != 0:
+				bad.append("%s: quedan %d efectos" % [content, v.effects.count()])
+		v.free()
+		sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 2b. Un monitor que ya estaba roto al montar la vista no suelta nada.
+func test_monitor_ya_roto() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	level.monitors[0].broken = true
+	var v := _view(level)
+	v.tick()
+	var n := v.effects.count()
+	v.free()
+	sc.free()
+	return true if n == 0 else "efectos %d" % n

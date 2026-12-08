@@ -18,6 +18,27 @@ extends Node2D
 const KIND_ONCE := &"once"
 ## badnikkillpoints (G229 #2252-#2263).
 const KIND_POINTS := &"points"
+## MonitorIcon_* (G141-G156).
+const KIND_ICON := &"icon"
+
+# --- Monitor roto ------------------------------------------------------------
+## 'Effects_Explosion02' en (16, 16) del monitor: #1107, #1108 y siguientes.
+const HANDLE_MONITOR_EXPLOSION := 456
+const MONITOR_EXPLOSION_AT := Vector2i(16, 16)
+## content del monitor -> MonitorIcon_* que crean sus eventos (at 0,0).
+const ICON_HANDLES := {
+	"10rings": 419, "1up": 452, "invincibility": 433, "speed_sneakers": 440,
+	"shield": 387, "flame_shield": 290, "lightning_shield": 410, "aqua_shield": 422,
+	"eggman": 435, "spring_yellow": 1004, "spring_red": 1071, "super_form": 442,
+	"feather": 1064,
+}
+## #1168 suma 1 a A cada tick y #1170, #1174, #1178... suben 1 px con A < 32.
+const ICON_RISE_TICKS := 31
+## Tick en el que se destruye: A == 64 (#1179, #1183...); los de resorte, A == 40
+## (#1171, #1175).
+const ICON_LIFE := 64
+const ICON_LIFE_SPRING := 40
+const ICON_SPRING_CONTENTS := ["spring_yellow", "spring_red"]
 
 # --- Badnik destruido --------------------------------------------------------
 ## 'Effects_Explosion01': Create en #1658 / #1660 / #1661 / #1663 (Mantis),
@@ -50,6 +71,8 @@ class Fx:
 	var y := 0
 	## Ticks vividos (1 en el primero).
 	var age := 0
+	## Edad a la que se destruye (iconos).
+	var life := 0
 
 
 var _level: Level = null
@@ -57,14 +80,19 @@ var _level: Level = null
 var _hotspot_of := Callable()
 ## Efectos con edad propia, en orden de creación.
 var _timed: Array = []
-## handle * 1000 + animación * 100 + dirección -> Direction (o null).
+## Clave de _direction() -> Direction (o null).
 var _cache := {}
+## instance_id del monitor -> si ya estaba roto la última vez.
+var _broken := {}
 
 
 func setup(level: Level, hotspot_of: Callable) -> void:
 	_level = level
 	_hotspot_of = hotspot_of
 	_connect_signals()
+	# Lo que ya estaba roto al montar la vista no tiene efecto.
+	for m: Monitor in level.monitors:
+		_broken[m.get_instance_id()] = m.broken
 
 
 ## Un tick de dibujo, después del tick del nivel. near_rect y culling son los de
@@ -73,6 +101,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
 	_connect_signals()
+	_watch_monitors()
 	_step_timed()
 	for fx: Fx in _timed:
 		_cull(fx, near_rect, culling)
@@ -112,13 +141,31 @@ func _on_badnik_destroyed(badnik: Badnik, points: int, _by: Player) -> void:
 		_spawn(KIND_POINTS, HANDLE_POINTS, anim, at)
 
 
+## Monitores que pasan de enteros a rotos (no tienen señal: se mira broken).
+func _watch_monitors() -> void:
+	for m: Monitor in _level.monitors:
+		var key := m.get_instance_id()
+		if m.broken and not _broken.get(key, true):
+			_spawn_monitor(m)
+		_broken[key] = m.broken
+
+
+func _spawn_monitor(m: Monitor) -> void:
+	var at: Vector2i = _hotspot_of.call(m)
+	_spawn(KIND_ONCE, HANDLE_MONITOR_EXPLOSION, ANIM_EXPLOSION, at + MONITOR_EXPLOSION_AT)
+	if ICON_HANDLES.has(m.content):
+		var life := ICON_LIFE_SPRING if m.content in ICON_SPRING_CONTENTS else ICON_LIFE
+		_spawn(KIND_ICON, ICON_HANDLES[m.content], 0, at, life)
+
+
 # --- Efectos con edad propia -------------------------------------------------
 
-func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i) -> void:
+func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i, life := 0) -> void:
 	var fx := _new_fx(handle, anim, 0)
 	if fx == null:
 		return
 	fx.kind = kind
+	fx.life = life
 	fx.x = at.x
 	fx.y = at.y
 	# Hasta su primer tick() no se ve.
@@ -151,6 +198,10 @@ func _update(fx: Fx) -> bool:
 				if c >= POINTS_FADE_MAX:
 					return false
 				fx.sprite.modulate.a = float(POINTS_FADE_MAX - c) / POINTS_FADE_MAX
+		KIND_ICON:
+			if fx.age >= fx.life:
+				return false
+			pos.y -= mini(fx.age, ICON_RISE_TICKS)
 	_show_frame(fx, _steps(fx.data, fx.age - 1))
 	fx.sprite.position = Vector2(pos)
 	return true
