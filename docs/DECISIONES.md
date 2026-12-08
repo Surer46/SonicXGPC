@@ -916,3 +916,28 @@ HUD rediseñado (PC y móvil). Solo dibujo: el hash del replay de ejemplo no cam
 | Posiciones de `movil`: medidas sobre las capturas de 512 × 288 divididas entre 1,2. Los gráficos del original van a tamaño real, así que la pausa queda algo más a la izquierda que en la referencia. | ESTIMADO. | - [ ] Zuy |
 | `pc` no tiene botón de pausa: el GUI original no lo tiene. | Aplicado. | - [ ] Zuy |
 | El botón de pausa de `movil` es solo dibujo: todavía no recibe toques ni pausa el juego. | Pendiente de otro bloque. | - [ ] Orquestador |
+
+### A29b: placas en malla, medidas sobre la referencia
+
+Medido píxel a píxel en las 16 capturas de `.scratch/ref_ui/` que muestran el HUD. Coordenadas de la imagen de 512 × 288.
+
+**Escala.** El HUD de las capturas va a 1:1: 1 píxel de la imagen es 1 píxel de la vista. El damero es regular de 1 px, las filas distan 16 px (como en `GUI_ScoreTimeRings`) y el rótulo del original (130 × 50) casa en (4, 3) sin escalar. Dividir entre 1,2 daría medidas no enteras (14 / 1,2 = 11,67), así que **no se divide**.
+
+| Medida | Placa de fila | Barra de efectos |
+|---|---|---|
+| Relleno | Damero de 1 px: gris `404040` donde (x + y) es **impar**; en los demás píxeles se ve el fondo. No hay píxeles negros en el relleno (el negro de algunas capturas es el fondo del nivel). | Igual, con la fase contraria: gris donde (x + y) es **par**. |
+| Contorno | `000008`, opaco. Arriba y abajo, 2 filas; a los lados, 2 px (3 px en las filas 2 y 11). | `000008`, 2 px a los lados. |
+| Extremos | Redondeados e iguales a los dos lados. Margen exterior por fila: 5, 3, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 3, 5. El relleno empieza en: –, –, 5, 3, 3, 2, 2, 2, 2, 3, 3, 5, –, –. | Redondeados, 9 filas por extremo; el de abajo es el de arriba girado 180° (filas en `hud_layouts.json`). |
+| Remate derecho | **No hay una pieza clara aparte.** El extremo derecho es el mismo redondeo que el izquierdo. Lo claro que se ve detrás son las púas, que ya vienen dentro de `GUI_ScoreTimeRings`, y el fondo del nivel a través del damero. | – |
+| Alto | 14 px (filas 7–20, 23–36 y 39–52). | 152 px (filas 44–195). |
+| Separación entre filas | Paso de 16 px: **no van pegadas**, quedan 2 px de fondo entre placa y placa (filas 21–22 y 37–38; en la captura 13 son del azul del cielo). | – |
+| Ancho | SCORE y TIME, 130 px (x 4–133); RINGS, 110 px (x 4–113). | 24 px (x 483–506). |
+| Inicio | x = 4, 8 px a la izquierda de la S del rótulo. Respecto al rótulo: y + 4, + 20 y + 36; derecha en x + 130 (RINGS, + 110). | A 5 px del borde derecho, y = 44. |
+| Iconos | – | Paso de 18 px; margen de 13 px arriba y abajo. |
+
+| Regla del port (A29b) | Estado | Decide |
+|---|---|---|
+| Filas separadas 2 px, como la referencia, aunque el bloque pedía «pegadas». Para pegarlas basta cambiar `alto` de las tres placas a 16. | Aplicado según la medida. | - [ ] Zuy |
+| Las placas empiezan en x = 4 en las dos disposiciones; el borde derecho se mide desde el rótulo, que no se mueve (`pc` en x = 7, `movil` en x = 10; la referencia lo tiene en x = 4). | Aplicado. | - [ ] Zuy |
+| La placa de TIME sale 10 px más larga que la de SCORE: las cifras de A29 llegan más a la derecha que en la referencia y la placa crece para encerrarlas. | Aplicado. | - [ ] Zuy |
+| Posiciones de `movil` de A29 (divididas entre 1,2): con la escala 1:1, las de la referencia son otras (rótulo en (4, 3)). | Pendiente. | - [ ] Orquestador |
