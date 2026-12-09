@@ -942,7 +942,7 @@ func _wall_stuck_step(input: InputState) -> bool:
 		var f := _check_floor()
 		if f.x < 0:
 			_release_wall()
-			_land(f.x, f.y, f.z)
+			_land(f.x, f.z)
 			return true
 	if walljump_counter == 0 or (not left and not right):
 		_release_wall()
@@ -1496,7 +1496,7 @@ func _do_level_collision() -> void:
 		var lim := _sbyte(-(_sbyte(ysp >> C.SUBPIXEL_SHIFT) + C.LANDING_SANITY_MARGIN))
 		if _sbyte(f.x) < lim and _sbyte(f.y) < lim:
 			return
-		_land(f.x, f.y, f.z)
+		_land(f.x, f.z)
 
 
 ## Paredes izquierda y derecha en el aire (caída o subida).
@@ -1525,16 +1525,15 @@ func _hit_ceiling_or_floor() -> void:
 	if f.x >= 0:
 		return
 	y_sub += f.x << C.SUBPIXEL_SHIFT
-	ground_angle = _landing_angle(f.z, f.y)
+	ground_angle = f.z
 	_reset_on_floor()
 	ysp = 0
 	gsp = xsp
 
 
 ## Aterrizaje (rama de caída de DoLevelCollision): gsp según el rango del ángulo.
-func _land(dist: int, other_dist: int, angle: int) -> void:
+func _land(dist: int, angle: int) -> void:
 	y_sub += dist << C.SUBPIXEL_SHIFT
-	angle = _landing_angle(angle, other_dist)
 	ground_angle = angle
 	_reset_on_floor()
 	if ((angle + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) != 0:
@@ -1548,26 +1547,6 @@ func _land(dist: int, other_dist: int, angle: int) -> void:
 	else:
 		ysp = 0
 		gsp = xsp
-
-
-## Ángulo de aterrizaje. Un sensor de suelo no puede caer sobre la cara
-## vertical de una celda de pared: si el sensor elegido trae un ángulo de pared
-## (0x40/0xC0) y el otro par también toca una superficie pisable (other_dist <= 0),
-## se usa el del otro. Sin un ángulo válido se aterriza plano.
-func _landing_angle(angle: int, other_dist: int) -> int:
-	if not _is_wall_angle(angle):
-		return angle
-	if other_dist <= 0:
-		for slot in [SLOT_PRIMARY, SLOT_SECONDARY]:
-			var a: int = _angle_slots[slot]
-			if a != C.FLAGGED_ANGLE and not _is_wall_angle(a):
-				return a
-	return 0
-
-
-## true si el ángulo es exactamente el de una pared (90° o 270°).
-static func _is_wall_angle(a: int) -> bool:
-	return a == C.ANGLE_RIGHT_ANGLE or a == C.ANGLE_LEFT_ANGLE
 
 
 ## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
