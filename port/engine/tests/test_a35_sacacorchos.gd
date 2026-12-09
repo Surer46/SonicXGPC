@@ -142,22 +142,21 @@ func test_cadena_larga_del_acto_2() -> Variant:
 
 
 # b) #2121 (Int(B) < 4): a 2 px/tick la máscara no es sólida y Sonic cae al
-# foso; lo mismo yendo hacia la izquierda aunque vaya rápido (B negativa).
-func test_lento_o_hacia_la_izquierda_cae() -> Variant:
+# foso en ambos sentidos (decisión de Zuy en A45: con |gsp| >= 4 recorre ambos).
+func test_lento_cae() -> Variant:
 	var bad: Array = []
 	for c: Array in CORKSCREWS:
 		# Sin pulsar nada, desde justo antes del foso.
 		var slow := _scene(c[0], c[4] - 6, c[3], 2, ReplayInput.new())
 		var r := _ride(slow, 60)
 		if not r["ids"].is_empty() or slow.player.pixel_y() <= c[3] + 40:
-			bad.append("id %d lento: %s y=%d" % [c[1], str(r["ids"]), slow.player.pixel_y()])
+			bad.append("id %d lento derecha: %s y=%d" % [c[1], str(r["ids"]), slow.player.pixel_y()])
 		slow.free()
-		var back := _scene(c[0], c[5] + 6, c[3], -8,
-			ReplayInput.new().add(InputState.make(true, false), 60))
-		r = _ride(back, 60)
-		if not r["ids"].is_empty() or back.player.pixel_y() <= c[3] + 20:
-			bad.append("id %d izquierda: %s y=%d" % [c[1], str(r["ids"]), back.player.pixel_y()])
-		back.free()
+		var slow_left := _scene(c[0], c[5] + 6, c[3], -2, ReplayInput.new())
+		r = _ride(slow_left, 60)
+		if not r["ids"].is_empty() or slow_left.player.pixel_y() <= c[3] + 40:
+			bad.append("id %d lento izquierda: %s y=%d" % [c[1], str(r["ids"]), slow_left.player.pixel_y()])
+		slow_left.free()
 	return true if bad.is_empty() else str(bad)
 
 
