@@ -81,6 +81,9 @@ EMPTY_INDEX = -1
 FLAGGED_ANGLE = 255
 SHORT_SURFACE_MIN_SAMPLES = 5
 NEIGHBORHOOD_ANGLE_RADIUS = 8
+FLAT_FLOOR_ANGLE_TOLERANCE = 16
+WALL_RIGHT_ANGLE = 64   # 0x40 (90 deg, solid on left, right edge of platform)
+WALL_LEFT_ANGLE = 192   # 0xC0 (270 deg, solid on right, left edge of platform)
 GENERATOR_ID = "tools/fusion/build_collision.py"
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
@@ -383,6 +386,155 @@ def compute_neighborhood_angle(
     if tx_sum == 0 and ty_sum == 0:
         return None
     return _vector_to_md_angle(tx_sum, ty_sum)
+
+
+def _is_floor_angle(angle: int) -> bool:
+    """Return True if angle is flat or near-flat floor (0x00, 0xFF, or within +/-16 of 0x00)."""
+    return (
+        angle == FLAGGED_ANGLE
+        or angle <= FLAT_FLOOR_ANGLE_TOLERANCE
+        or angle >= 256 - FLAT_FLOOR_ANGLE_TOLERANCE
+    )
+
+
+def _cell_top_row(heights: list[int]) -> int | None:
+    """Return topmost solid row (0..15) for a floor-like cell (no negative heights), else None."""
+    if any(h < 0 for h in heights):
+        return None
+    pos = [h for h in heights if h > 0]
+    if not pos:
+        return None
+    return TILE_SIZE - max(pos)
+
+
+def _is_flat_platform_edge(
+    layer_cells: list[list[dict[str, Any] | None]],
+    raw_non_empty: list[list[bool]],
+    cx: int,
+    cy: int,
+) -> bool:
+    """Return True if cell (cx, cy) is the top outer edge of a flat platform.
+
+    A41b rule (defect of our single-cell extraction, not of the original): when a
+    rectangular platform edge occupies fewer columns than rows inside a 16x16 cell,
+    compute_angle picks the vertical side and assigns wall angle 0x40 or 0xC0. In
+    Sonic 2, top edges of flat platforms carry floor angle 0x00 so landing from the
+    air does not enter wall mode (LANDING_STEEP) or trap the player.
+
+    A cell qualifies iff:
+    1. Full-solid cell with exact wall angle 0x40 (right edge) or 0xC0 (left edge)
+       and floor-like heights (no negative/ceiling columns).
+    2. Not on the top map border (cy > 0) and the cell directly above (cx, cy - 1)
+       is empty both in the output grid and in the raw bitmap (excludes cells right
+       below unrepresentable columna_* loop segments).
+    3. The interior neighbor (cx + dx, cy) — dx = +1 for 0xC0, dx = -1 for 0x40 —
+       exists, has a floor angle (0x00, 0xFF, or within +/-16 of 0x00), and its
+       surface row at the shared column matches this cell's top solid row. If
+       top_row == 0, the cell above that interior neighbor must not be full (0xFF),
+       excluding buried wall columns.
+    4. Does not continue a curved wall/loop below: if top_row == 0 and the cell
+       below (cx, cy + 1) exists with a curved/overhang angle (anything other than
+       the same straight vertical side, flat floor, or full block 0xFF), keep the
+       wall angle.
+    """
+    tile = layer_cells[cy][cx]
+    if tile is None or tile["solidity"] != "full":
+        return False
+    ang = tile["angle"]
+    if ang not in (WALL_RIGHT_ANGLE, WALL_LEFT_ANGLE):
+        return False
+    top_row = _cell_top_row(tile["heights"])
+    if top_row is None:
+        return False
+
+    # Condition 2: open air above (and not top border of the map).
+    if cy == 0 or layer_cells[cy - 1][cx] is not None or raw_non_empty[cy - 1][cx]:
+        return False
+
+    # Condition 3: flush with interior floor neighbor.
+    dx = 1 if ang == WALL_LEFT_ANGLE else -1
+    nx = cx + dx
+    if nx < 0 or nx >= len(layer_cells[cy]):
+        return False
+    nb = layer_cells[cy][nx]
+    if nb is None or not _is_floor_angle(nb["angle"]):
+        return False
+    nb_col = 0 if dx == 1 else TILE_SIZE - 1
+    nb_h = nb["heights"][nb_col]
+    if nb_h <= 0:
+        return False
+    if TILE_SIZE - nb_h != top_row:
+        return False
+    if top_row == 0:
+        up_nb = layer_cells[cy - 1][nx]
+        if up_nb is not None and up_nb["angle"] == FLAGGED_ANGLE:
+            return False
+
+    # Condition 4: do not flatten a vertical cell that continues into a curved wall/overhang.
+    if top_row == 0 and cy + 1 < len(layer_cells):
+        dn = layer_cells[cy + 1][cx]
+        if dn is not None:
+            dn_ang = dn["angle"]
+            if dn_ang != ang and not _is_floor_angle(dn_ang):
+                return False
+
+    return True
+
+
+def _is_flat_floor_wall_base(
+    layer_cells: list[list[dict[str, Any] | None]],
+    cx: int,
+    cy: int,
+) -> bool:
+    """Return True if cell (cx, cy) is an L-shaped inside corner where a vertical wall
+    meets a flat floor (e.g. heights = [16]*k + [h]*(16-k) or [h]*(16-k) + [16]*k).
+
+    Because the vertical wall segment has more partial rows than the floor has partial
+    columns, single-cell compute_angle assigns 0x40/0xC0. When Sonic falls along the
+    wall and lands on the floor pixels of this cell, _land() enters wall mode and
+    drives Sonic downward into the solid floor. Setting angle = 0x00 keeps the wall
+    solid for horizontal sensors (E/F use widths) while making the floor pixels safe
+    to land on.
+
+    Conditions:
+    1. Full-solid cell with exact wall angle 0x40 (wall on left, floor on right) or
+       0xC0 (wall on right, floor on left).
+    2. All columns have positive height (no empty or ceiling columns), containing both
+       full wall columns (h == 16) and a uniform flat floor shelf (0 < h < 16).
+    3. The neighbor on the floor side (dx = +1 for 0x40, dx = -1 for 0xC0) exists,
+       has a floor angle (0x00, 0xFF, or within +/-16 of 0x00), and its height at the
+       shared column matches the flat floor shelf height.
+    """
+    tile = layer_cells[cy][cx]
+    if tile is None or tile["solidity"] != "full":
+        return False
+    ang = tile["angle"]
+    if ang not in (WALL_RIGHT_ANGLE, WALL_LEFT_ANGLE):
+        return False
+    heights = tile["heights"]
+    if any(h <= 0 for h in heights):
+        return False
+    partial = [h for h in heights if h < TILE_SIZE]
+    if not partial or len(partial) == TILE_SIZE:
+        return False
+    floor_h = partial[0]
+    if any(h != floor_h for h in partial):
+        return False
+
+    # Floor shelf must sit on the open side (right for 0x40, left for 0xC0).
+    dx = 1 if ang == WALL_RIGHT_ANGLE else -1
+    edge_col = TILE_SIZE - 1 if dx == 1 else 0
+    if heights[edge_col] != floor_h:
+        return False
+
+    nx = cx + dx
+    if nx < 0 or nx >= len(layer_cells[cy]):
+        return False
+    nb = layer_cells[cy][nx]
+    if nb is None or not _is_floor_angle(nb["angle"]):
+        return False
+    nb_col = 0 if dx == 1 else TILE_SIZE - 1
+    return nb["heights"][nb_col] == floor_h
 
 
 def _format_failure_reason(h_reasons: set[str], w_reasons: set[str]) -> str:
@@ -742,13 +894,15 @@ def build_collision_from_bitmaps(
     # Process layer A then layer B in row-major order, one 16-px horizontal strip at a time
     for layer_name, full_im, top_im in [("A", a_full, a_top), ("B", b_full, b_top)]:
         full_bytes = full_im.convert("L").tobytes()
-        layer_rows: list[list[int]] = []
+        layer_cells: list[list[dict[str, Any] | None]] = []
+        raw_non_empty: list[list[bool]] = []
         for cy in range(height_cells):
             y0 = cy * TILE_SIZE
             y1 = y0 + TILE_SIZE
             full_strip = full_bytes[y0 * bw : y1 * bw]
             top_strip = top_im.crop((0, y0, bw, y1)).convert("L").tobytes()
-            row_indices: list[int] = []
+            cell_row: list[dict[str, Any] | None] = []
+            raw_row: list[bool] = []
             for cx in range(width_cells):
                 x0 = cx * TILE_SIZE
                 full_grid = [
@@ -759,9 +913,11 @@ def build_collision_from_bitmaps(
                     [1 if top_strip[r * bw + x0 + c] else 0 for c in range(TILE_SIZE)]
                     for r in range(TILE_SIZE)
                 ]
+                has_raw = any(any(row) for row in full_grid) or any(any(row) for row in top_grid)
+                raw_row.append(has_raw)
                 tile, reason = analyze_cell_16x16(full_grid, top_grid)
                 if tile is None:
-                    row_indices.append(EMPTY_INDEX)
+                    cell_row.append(None)
                     if reason is not None:
                         review_entries.append(
                             {
@@ -781,19 +937,7 @@ def build_collision_from_bitmaps(
                         ctx_angle = compute_neighborhood_angle(full_bytes, bw, bh, cx, cy)
                         if ctx_angle is not None:
                             tile["angle"] = ctx_angle
-                    tkey = (
-                        tuple(tile["heights"]),
-                        tuple(tile["widths"]),
-                        tile["angle"],
-                        tile["solidity"],
-                        tile["widths_exact"],
-                    )
-                    idx = tile_to_idx.get(tkey)
-                    if idx is None:
-                        idx = len(tiles)
-                        tile_to_idx[tkey] = idx
-                        tiles.append(tile)
-                    row_indices.append(idx)
+                    cell_row.append(tile)
                     if reason is not None:
                         review_entries.append(
                             {
@@ -808,6 +952,44 @@ def build_collision_from_bitmaps(
                                 "reason": reason,
                             }
                         )
+            layer_cells.append(cell_row)
+            raw_non_empty.append(raw_row)
+
+        # Post-pass: assign flat floor angle (0x00) to top outer edges of flat platforms
+        # and L-shaped wall-floor inside corners flush with flat ground.
+        edge_coords: list[tuple[int, int]] = []
+        for cy in range(height_cells):
+            for cx in range(width_cells):
+                if _is_flat_platform_edge(layer_cells, raw_non_empty, cx, cy) or _is_flat_floor_wall_base(
+                    layer_cells, cx, cy
+                ):
+                    edge_coords.append((cx, cy))
+        for cx, cy in edge_coords:
+            cell_tile = layer_cells[cy][cx]
+            assert cell_tile is not None
+            cell_tile["angle"] = 0
+
+        layer_rows: list[list[int]] = []
+        for cy in range(height_cells):
+            row_indices: list[int] = []
+            for cx in range(width_cells):
+                tile = layer_cells[cy][cx]
+                if tile is None:
+                    row_indices.append(EMPTY_INDEX)
+                else:
+                    tkey = (
+                        tuple(tile["heights"]),
+                        tuple(tile["widths"]),
+                        tile["angle"],
+                        tile["solidity"],
+                        tile["widths_exact"],
+                    )
+                    idx = tile_to_idx.get(tkey)
+                    if idx is None:
+                        idx = len(tiles)
+                        tile_to_idx[tkey] = idx
+                        tiles.append(tile)
+                    row_indices.append(idx)
             layer_rows.append(row_indices)
         layers_out[layer_name] = layer_rows
 
