@@ -53,6 +53,17 @@ const ANIM_BOOM := 0
 const HANDLE_BOOST_STAR := 903
 const ANIM_BOOST_STAR := 0
 
+## Estela cian del boost (A44, referencia: Sonic XG Time Attack).
+## Copia del sprite actual de Sonic tintada en cian y semitransparente que lo
+## sigue unos ticks por detrás, detrás de Sonic (Z_BACK), en suelo, aire y bola,
+## mientras dura la racha del boost (chaos_dash_fired).
+const TAG_BOOST_TRAIL := &"boost_trail"
+# ESTIMADO: retraso en ticks de la estela respecto a Sonic (docs/DECISIONES.md, A44).
+const BOOST_TRAIL_DELAY_TICKS := 3
+# ESTIMADO: tinte cian y opacidad de la estela (docs/DECISIONES.md, A44).
+const BOOST_TRAIL_COLOR := Color(0.2, 0.95, 1.0)
+const BOOST_TRAIL_ALPHA := 0.65
+
 ## Semilla propia para el reparto visual (#723, #1202) sin tocar level.next_random().
 # ESTIMADO: semilla fija determinista solo para el dibujo.
 const VISUAL_RNG_SEED := 0x584736
@@ -188,6 +199,8 @@ var _prev_anim := {}
 var _skid_pulse := {}
 ## Ticks consecutivos en invencibilidad por jugador (#1201, every 50 ms = 3 ticks).
 var _invincible_ticks := {}
+## Historial reciente de pose/posición por jugador para la estela cian del boost (A44).
+var _boost_history := {}
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
 ## CanvasItemMaterial compartido de 'Peel Out Boom' (mezcla aditiva).
@@ -237,6 +250,15 @@ func of_player(p: Player) -> Array:
 	return get_alive().filter(func(fx: Fx) -> bool: return fx.owner_id == pid)
 
 
+## Estela cian activa de un jugador, o null si no tiene (para pruebas).
+func boost_trail_of(p: Player) -> Fx:
+	var pid := p.get_instance_id()
+	for fx: Fx in _attached:
+		if fx.owner_id == pid and fx.tag == TAG_BOOST_TRAIL:
+			return fx
+	return null
+
+
 # --- Señales de los jugadores ------------------------------------------------
 
 func _connect_players() -> void:
@@ -272,6 +294,7 @@ func _prune_players() -> void:
 		_prev_anim.erase(pid)
 		_skid_pulse.erase(pid)
 		_invincible_ticks.erase(pid)
+		_boost_history.erase(pid)
 
 
 ## Reparto aleatorio de #723 y #1202: Random(SPREAD) + OFFSET en cada eje.
@@ -310,10 +333,13 @@ func _watch_players() -> void:
 		if not p.visible or _level.is_captured(p):
 			_skid_pulse[pid] = false
 			_invincible_ticks[pid] = 0
+			_boost_history.erase(pid)
 			continue
 		var prev_a: int = _prev_anim.get(pid, -1)
 		var cur_a := PlayerAnimator.anim_for(p, prev_a)
 		_prev_anim[pid] = cur_a
+		_record_boost_snapshot(p, pid, cur_a)
+		_watch_boost_trail(p, pid)
 		_watch_skid(p, pid, cur_a)
 		_watch_spindash(p)
 		_watch_shield(p, cur_a)
@@ -386,6 +412,94 @@ func _watch_invincibility(p: Player, pid: int) -> void:
 	if t % INVINCIBLE_STAR_INTERVAL_TICKS == 1:
 		var at := Vector2i(p.pixel_x(), p.pixel_y()) + _star_jitter()
 		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT, p)
+
+
+## Guarda el cuadro y la posición actuales del jugador para la estela del boost (A44).
+func _record_boost_snapshot(p: Player, pid: int, cur_anim: int) -> void:
+	var snap := _capture_player_snapshot(p, cur_anim)
+	if snap.is_empty():
+		return
+	var hist: Array = _boost_history.get(pid, [])
+	hist.append(snap)
+	var max_len := BOOST_TRAIL_DELAY_TICKS + 1
+	if hist.size() > max_len:
+		hist.pop_front()
+	_boost_history[pid] = hist
+
+
+## Lee la imagen, desfase, rotación y posición actual del sprite de Sonic sin modificarlo.
+func _capture_player_snapshot(p: Player, cur_anim: int) -> Dictionary:
+	var base := Vector2(p.pixel_x(), p.pixel_y())
+	var animator := p.get_node_or_null("Animator") as PlayerAnimator
+	if animator != null and animator.sprite != null and animator.sprite.texture != null and animator.anim == cur_anim:
+		return {
+			"pos": base + animator.sprite.position,
+			"texture": animator.sprite.texture,
+			"offset": animator.sprite.offset,
+			"rotation": animator.sprite.rotation,
+			"handle": animator.object_handle,
+			"anim": animator.anim,
+			"direction": animator.drawn_direction(),
+		}
+	var handle := animator.object_handle if animator != null else PlayerAnimator.SONIC_OBJECT_HANDLE
+	var dir := PlayerAnimator.direction_for(p, cur_anim)
+	var d := _direction(handle, cur_anim, dir)
+	if d == null or d.frame_count() == 0:
+		return {}
+	var classic := animator.classic_rotation if animator != null else PlayerAnimator.CLASSIC_ROTATION_DEFAULT
+	var rot_units := PlayerAnimator.rotation_angle_for(p, cur_anim, classic)
+	var radians := rot_units * TAU / PlayerAnimator.ANGLE_FULL
+	var foot := PlayerAnimator.foot_offset_for(p, cur_anim, d)
+	var drop := 0.0
+	if not classic and p.grounded and rot_units != 0:
+		drop = PlayerAnimator.slope_drop_for(p, rot_units)
+	var hs := d.hotspots[0]
+	return {
+		"pos": base + Vector2(0, foot + drop).rotated(radians).round(),
+		"texture": d.textures[0],
+		"offset": Vector2(-hs.x, -hs.y),
+		"rotation": radians,
+		"handle": handle,
+		"anim": cur_anim,
+		"direction": d.direction,
+	}
+
+
+## Estela cian detrás de Sonic mientras dura el boost (A44).
+func _watch_boost_trail(p: Player, pid: int) -> void:
+	if not p.chaos_dash_fired or p.dead or p.hurt or p.drowning:
+		return
+	var hist: Array = _boost_history.get(pid, [])
+	if hist.is_empty():
+		return
+	var idx := maxi(0, hist.size() - 1 - BOOST_TRAIL_DELAY_TICKS)
+	var snap: Dictionary = hist[idx]
+	var fx: Fx = null
+	for a: Fx in _attached:
+		if a.owner_id == pid and a.tag == TAG_BOOST_TRAIL:
+			fx = a
+			break
+	if fx == null:
+		fx = Fx.new()
+		fx.owner_id = pid
+		fx.tag = TAG_BOOST_TRAIL
+		fx.sprite = Sprite2D.new()
+		fx.sprite.centered = false
+		fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		fx.sprite.z_index = Z_BACK
+		add_child(fx.sprite)
+		_attached.append(fx)
+	fx.handle = snap["handle"]
+	fx.anim = snap["anim"]
+	fx.direction = snap["direction"]
+	fx.seen = _pass
+	fx.age += 1
+	fx.sprite.z_index = Z_BACK
+	fx.sprite.texture = snap["texture"]
+	fx.sprite.offset = snap["offset"]
+	fx.sprite.rotation = snap["rotation"]
+	fx.sprite.position = snap["pos"]
+	fx.sprite.modulate = Color(BOOST_TRAIL_COLOR.r, BOOST_TRAIL_COLOR.g, BOOST_TRAIL_COLOR.b, BOOST_TRAIL_ALPHA)
 
 
 # --- Efectos acoplados al jugador (spindash, escudos) ------------------------

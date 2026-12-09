@@ -1380,3 +1380,13 @@ Frenados en seco detectados en Acto 1 (`port/assets/final_fall/collision/act1.js
 |---|---|---|
 | Escalón en `(5446, 1631)` (celdas `(340, 102)` `h=2` → `(341, 102)` `h=10`, salto de 8 px) | De pie pasa, pero rodando hacia la derecha (`gsp = +6*256`, `hr = 14`) el sensor de empuje choca contra el escalón y frena a Sonic en seco (`gsp = 0`, `pushing = true`). | - [ ] Zuy |
 | Corona exterior del arco del Loop 1: `(9207, 619)` (`(575, 40)` → `(574, 39..40)`) y `(9290, 657)` (`(580, 42)` → `(579, 41)`) | Al correr hacia la izquierda por encima del arco exterior, los escalones de 18–20 px frenan a Sonic en seco (`gsp = 0`, `pushing = true`). | - [ ] Zuy |
+
+## A44
+
+Velocidad en el aire por encima del tope (`_chg_jump_dir`), persistencia del boost (`_chaos_dash`) y estela cian del boost (`port/engine/render/player_effects.gd`).
+
+| Tema | Qué se hizo | Decide |
+|---|---|---|
+| Aceleración en el aire (`_chg_jump_dir`, regla S3K/Mania) | En la dirección del movimiento, si `xsp` ya era `>= _top_speed()` (o `<= -_top_speed()` a la izquierda), no se suma aceleración ni se recorta; si estaba por debajo, se suma `acc` y se recorta al tope. La aceleración contraria (frenar en el aire) no cambia. Evita que el peel-out o el boost se recorten a `TOP_SPEED` al salir de una plataforma o saltar con la dirección mantenida. | - [x] Zuy, 2026-12-08 |
+| Boost al disparar en el suelo (`_chaos_dash`) | Al disparar en el suelo se llama a `_traction()` (con tope `ROLL_X_SPEED_CAP` rodando) para que `xsp`/`ysp` reflejen el impulso de inmediato si el jugador salta en el tick siguiente. | - [x] Orquestador |
+| Estela cian del boost (`player_effects.gd`, solo dibujo) | `ESTIMADO` (referencia: cuadros de Sonic XG Time Attack): retraso `BOOST_TRAIL_DELAY_TICKS = 3` ticks, color `BOOST_TRAIL_COLOR = Color(0.2, 0.95, 1.0)` y opacidad `BOOST_TRAIL_ALPHA = 0.65`, dibujada detrás de Sonic (`Z_BACK = -1`) con el historial de pose y posición por jugador. | - [ ] Zuy (revisión visual) |
