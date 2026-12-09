@@ -1249,3 +1249,26 @@ No se porta en A37. Referencia de lo que hace falta para portarlo:
 | Pregunta | Hoy | Decide |
 |---|---|---|
 | Cuando se añada selección de personaje (Sonic / Tails / Knuckles), ¿se omite instanciar `FangBoss` en el Acto 1 para Sonic y Tails o se mantiene fiel a la hoja de eventos con la franja acotada? | Se instancia siempre en el Acto 1 con `FANG_TRIGGER_HEADROOM := 128` (inalcanzable por Sonic gracias a `Knux Rocks` y la cota vertical). | - [ ] Zuy |
+
+## A41b
+
+Corrección de ángulos en esquinas de plataformas planas y bases de pared en L (2026-12-08, tras auditoría `AUD-A41`).
+
+### Defecto de extracción corregido (no del original)
+
+En nuestra extracción por celdas de 16×16 (`tools/fusion/build_collision.py`), cuando el borde superior de una plataforma rectangular plana o una esquina interior en L (pared vertical sobre suelo plano) ocupa menos columnas horizontales que filas verticales, `compute_angle()` tomaba la cara vertical y asignaba ángulo de pared (`0x40` o `0xC0`). Al caer desde el aire sobre esas celdas con el motor fiel a Sonic 2 (`player.gd`, sin `_landing_angle`), `_land()` entraba en modo pared (`LANDING_STEEP`), frenando a Sonic en seco o metiéndolo en el terreno sólido.
+
+**Regla añadida en `tools/fusion/build_collision.py` (post-pasada por capa tras `analyze_cell_16x16`):**
+1. **Borde de plataforma plana (`_is_flat_platform_edge`):** celda sólida `full` con ángulo `0x40` o `0xC0` y alturas de suelo (`>= 0`), fuera del borde superior del mapa (`cy > 0`), con la celda de arriba vacía tanto en la salida como en el bitmap bruto (excluye celdas bajo segmentos `columna_*` de los loops), cuya fila superior de píxeles sólidos coincide con la superficie de la celda vecina interior (`cx + 1` para `0xC0`, `cx - 1` para `0x40`) con ángulo de suelo (`0x00`, `0xFF` o a ±16 de `0x00`; si `top_row == 0`, sin celda `0xFF` encima de la vecina interior) y que no continúa hacia abajo una pared curva o voladizo cuando `top_row == 0`. Pasa a ángulo `0x00`.
+2. **Base de pared en L sobre suelo plano (`_is_flat_floor_wall_base`):** celda sólida `full` con ángulo `0x40` o `0xC0` formada únicamente por columnas llenas (`h == 16`) y un tramo horizontal uniforme (`0 < h < 16`) en el lado abierto (`cx + 1` para `0x40`, `cx - 1` para `0xC0`) a la misma altura que una celda vecina con ángulo de suelo (`0x00`, `0xFF` o ±16 de `0x00`). Pasa a ángulo `0x00` (los sensores horizontales E/F siguen usando `widths` para la pared).
+
+Las paredes de los loops (incluidas `(235, 134)` y `(236, 134)` del Loop 3 de Acto 1) y las curvas no cambian.
+
+### Pendientes para Zuy (hallazgo 3 de AUD-A41)
+
+Frenados en seco detectados en Acto 1 (`port/assets/final_fall/collision/act1.json`) que no se corrigen en A41b; pendiente comprobar si vienen del original (`.mfa`):
+
+| Ubicación (Acto 1) | Qué ocurre | Decide |
+|---|---|---|
+| Escalón en `(5446, 1631)` (celdas `(340, 102)` `h=2` → `(341, 102)` `h=10`, salto de 8 px) | De pie pasa, pero rodando hacia la derecha (`gsp = +6*256`, `hr = 14`) el sensor de empuje choca contra el escalón y frena a Sonic en seco (`gsp = 0`, `pushing = true`). | - [ ] Zuy |
+| Corona exterior del arco del Loop 1: `(9207, 619)` (`(575, 40)` → `(574, 39..40)`) y `(9290, 657)` (`(580, 42)` → `(579, 41)`) | Al correr hacia la izquierda por encima del arco exterior, los escalones de 18–20 px frenan a Sonic en seco (`gsp = 0`, `pushing = true`). | - [ ] Zuy |
