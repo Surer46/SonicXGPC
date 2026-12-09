@@ -511,6 +511,47 @@ class TestSyntheticCollision(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_collision.validate_frame_classification(fake_frame, {})
 
+    def test_flat_platform_edges_and_wall_base_get_floor_angle(self) -> None:
+        # 5x4 cells (80x64 px):
+        # - Flat platform top at y=18..47 spanning x=12..43:
+        #     (0,1) left edge: 4 cols x 14 rows (raw 0xC0 -> must become 0x00)
+        #     (1,1) interior: 16 cols x 14 rows (0x00)
+        #     (2,1) right edge: 12 cols x 14 rows (raw 0x40 -> must become 0x00)
+        #     (0,2) and (2,2): vertical sides below (must stay 0xC0 and 0x40)
+        # - Flat floor at y=56..63 (h=8) from x=0..79, meeting the right side of the
+        #   platform at (2,3): L-shaped inside corner (raw 0x40 -> must become 0x00).
+        # - Isolated vertical wall at x=64..67, y=16..47 (cell (4,1) has no interior floor
+        #   neighbor -> must stay 0x40).
+        a_full = Image.new("1", (80, 64), 0)
+        b_full = Image.new("1", (80, 64), 0)
+        a_top = Image.new("1", (80, 64), 0)
+        b_top = Image.new("1", (80, 64), 0)
+        draw = ImageDraw.Draw(a_full)
+        draw.rectangle([12, 18, 43, 63], fill=1)
+        draw.rectangle([0, 56, 79, 63], fill=1)
+        draw.rectangle([64, 16, 67, 47], fill=1)
+
+        doc, reviews = build_collision.build_collision_from_bitmaps(
+            80, 64, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthPlatformEdge"},
+        )
+        self.assertEqual(reviews, [])
+        tiles = doc["tiles"]
+        la = doc["layers"]["A"]
+
+        # Platform top corners become flat floor (0x00).
+        self.assertEqual(tiles[la[1][0]]["angle"], 0)
+        self.assertEqual(tiles[la[1][1]]["angle"], 0)
+        self.assertEqual(tiles[la[1][2]]["angle"], 0)
+        # Vertical platform sides below stay wall angles (0xC0 / 0x40).
+        self.assertEqual(tiles[la[2][0]]["angle"], 192)
+        self.assertEqual(tiles[la[2][2]]["angle"], 64)
+        # L-shaped wall-floor bases at (0,3) and (2,3) become flat floor (0x00).
+        self.assertEqual(tiles[la[3][0]]["angle"], 0)
+        self.assertEqual(tiles[la[3][2]]["angle"], 0)
+        # Isolated vertical wall at (4,1) keeps wall angle (0x40).
+        self.assertEqual(tiles[la[1][4]]["angle"], 64)
+
 
 class TestRealFinalFallCollision(unittest.TestCase):
     """Integration tests on real Final Fall Act 1 & Act 2 from the extracted .mfa."""
