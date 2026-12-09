@@ -1061,6 +1061,9 @@ func _chaos_dash() -> void:
 		var boosted_b := boosted if b >= 0 else -boosted
 		if grounded:
 			gsp = boosted_b
+			_traction()
+			if rolling:
+				xsp = clampi(xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
 		else:
 			xsp = boosted_b
 		sound_requested.emit(C.PEELOUT_DASH_SOUND)
