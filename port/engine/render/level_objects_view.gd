@@ -62,6 +62,12 @@ const EFFECT_BEHAVIORS := ["rotate_block"]
 ## z de los objetos sin capa de LevelDecor (la del jugador).
 # ESTIMADO: capa de los objetos creados en juego (DECISIONES.md, A21).
 const DEFAULT_Z := 0
+## Active 53 (F9 #2118 / F10 #2036: code=57, Bring to Front): mitad delantera
+## del sacacorchos horizontal. Se dibuja en z = -1 (MiddleFront) aunque el
+## layout (Acto 2 id 275) la ponga en capa 1, y después de PlayerEffects para
+## tapar al jugador y sus escudos cuando su z_index pasa a -1 (A45).
+const HANDLE_CORKSCREW_FRONT := 958
+const CORKSCREW_FRONT_Z := -1
 
 ## Culling: solo se muestran y actualizan los sprites cuyo hotspot está a menos
 ## de su alcance (lo más lejos del hotspot que llega alguna de sus imágenes)
@@ -559,13 +565,14 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 		e.sprite = Sprite2D.new()
 		e.sprite.centered = false
 		e.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		e.sprite.z_index = int(_layer_z.get(layer, DEFAULT_Z))
+		e.sprite.z_index = CORKSCREW_FRONT_Z if handle == HANDLE_CORKSCREW_FRONT else int(_layer_z.get(layer, DEFAULT_Z))
 		add_child(e.sprite)
 		_entries[key] = e
 		sprite_count += 1
 	e.seen = _pass
 	if handle != e.handle:
 		e.handle = handle
+		e.sprite.z_index = CORKSCREW_FRONT_Z if handle == HANDLE_CORKSCREW_FRONT else int(_layer_z.get(layer, DEFAULT_Z))
 		e.data = _data_for(handle)
 		e.reach = _reach.get(handle, 0)
 		e.anim = -1
@@ -692,3 +699,7 @@ func _sort_children() -> void:
 	list.sort_custom(func(a: Entry, b: Entry) -> bool: return a.order < b.order)
 	for i in list.size():
 		move_child((list[i] as Entry).sprite, i)
+	# Active 53 va tras PlayerEffects para tapar escudos cuando el jugador está detrás.
+	for e: Entry in list:
+		if e.handle == HANDLE_CORKSCREW_FRONT:
+			move_child(e.sprite, -1)

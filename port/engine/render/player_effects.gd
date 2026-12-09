@@ -281,21 +281,26 @@ func _star_jitter() -> Vector2i:
 	return Vector2i(_rng.randi_range(low, high), _rng.randi_range(low, high))
 
 
+func _player_z_offset(p: Player) -> int:
+	return PlayerAnimator.CORKSCREW_BEHIND_Z if PlayerAnimator.is_behind_corkscrew(p) else 0
+
+
 func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool, p: Player) -> void:
 	if not is_instance_valid(p):
 		return
 	var base := Vector2i(p.pixel_x(), p.pixel_y()) + offset
 	var dir := DIR_LEFT if facing_left else DIR_RIGHT
+	var z := Z_FRONT + _player_z_offset(p)
 	if effect_name == PhysicsC.PEELOUT_BOOM_EFFECT:
 		var handle: int = BOOM_HANDLES.get(_level.frame_index, BOOM_HANDLES[9])
-		_spawn(KIND_ONCE, handle, ANIM_BOOM, dir, base, Vector2.ZERO, Z_FRONT, p)
+		_spawn(KIND_ONCE, handle, ANIM_BOOM, dir, base, Vector2.ZERO, z, p)
 	elif effect_name == PhysicsC.CHAOS_DASH_STAR_EFFECT:
 		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
-			Vector2.ZERO, Z_FRONT, p)
+			Vector2.ZERO, z, p)
 	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
 		var dust_dir := PEELOUT_DUST_DIR_LEFT if facing_left else PEELOUT_DUST_DIR_RIGHT
 		var dust_vel := PEELOUT_DUST_VEL_LEFT if facing_left else PEELOUT_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel, Z_FRONT, p)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel, z, p)
 
 
 # --- Lectura por tick del estado de cada jugador -----------------------------
@@ -314,14 +319,15 @@ func _watch_players() -> void:
 		var prev_a: int = _prev_anim.get(pid, -1)
 		var cur_a := PlayerAnimator.anim_for(p, prev_a)
 		_prev_anim[pid] = cur_a
-		_watch_skid(p, pid, cur_a)
-		_watch_spindash(p)
-		_watch_shield(p, cur_a)
-		_watch_invincibility(p, pid)
+		var z_off := _player_z_offset(p)
+		_watch_skid(p, pid, cur_a, z_off)
+		_watch_spindash(p, z_off)
+		_watch_shield(p, cur_a, z_off)
+		_watch_invincibility(p, pid, z_off)
 
 
 ## Polvo de frenado (F9 G191 #1776-#1777).
-func _watch_skid(p: Player, pid: int, cur_anim: int) -> void:
+func _watch_skid(p: Player, pid: int, cur_anim: int, z_off := 0) -> void:
 	if cur_anim != PlayerAnimator.ANIM_SKID:
 		_skid_pulse[pid] = false
 		return
@@ -332,21 +338,21 @@ func _watch_skid(p: Player, pid: int, cur_anim: int) -> void:
 		var at := Vector2i(p.pixel_x(), p.pixel_y()) + SKID_DUST_OFFSET
 		var d := SKID_DIR_LEFT if p.facing_left else SKID_DIR_RIGHT
 		var vel := SKID_DUST_VEL_LEFT if p.facing_left else SKID_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_FRONT, p)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_FRONT + z_off, p)
 
 
 ## Polvo del spindash (F9 G192 #1780-#1781, #1784-#1785).
-func _watch_spindash(p: Player) -> void:
+func _watch_spindash(p: Player, z_off := 0) -> void:
 	if not p.spindash or p.dead or p.hurt or p.drowning:
 		return
 	var offset := SPINDASH_DUST_OFFSET_LEFT if p.facing_left else SPINDASH_DUST_OFFSET_RIGHT
 	var dir := DIR_RIGHT if p.facing_left else DIR_LEFT
 	_attach(p, &"spindash", HANDLE_SPINDASH_DUST, ANIM_SPINDASH_DUST, dir,
-		Vector2i(p.pixel_x(), p.pixel_y()) + offset, Z_FRONT)
+		Vector2i(p.pixel_x(), p.pixel_y()) + offset, Z_FRONT + z_off)
 
 
 ## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034).
-func _watch_shield(p: Player, cur_anim: int) -> void:
+func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 	if p.dead or p.shield == PlayerHealth.SHIELD_NONE:
 		return
 	# #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
@@ -357,27 +363,27 @@ func _watch_shield(p: Player, cur_anim: int) -> void:
 	match p.shield:
 		PlayerHealth.SHIELD_NORMAL:
 			var fx := _attach(p, &"shield", HANDLE_SHIELD_NORMAL, ANIM_SHIELD, DIR_RIGHT,
-				base + SHIELD_NORMAL_OFFSET, Z_FRONT)
+				base + SHIELD_NORMAL_OFFSET, Z_FRONT + z_off)
 			if fx != null:
 				fx.sprite.modulate = Color(1.0, 1.0, 1.0, SHIELD_NORMAL_ALPHA)
 		PlayerHealth.SHIELD_FIRE:
 			var off := SHIELD_FLAME_ROLL_OFFSET if rolling_anim else SHIELD_FLAME_OFFSET
 			_attach(p, &"shield_back", HANDLE_SHIELD_FLAME_BACK, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_BACK)
+				base + off, Z_BACK + z_off)
 			_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_FRONT)
+				base + off, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_LIGHTNING:
 			var off := SHIELD_MAGNETIC_ROLL_OFFSET if rolling_anim else SHIELD_MAGNETIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_MAGNETIC, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_FRONT)
+				base + off, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_AQUA:
 			var off := SHIELD_AQUATIC_ROLL_OFFSET if rolling_anim else SHIELD_AQUATIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_FRONT)
+				base + off, Z_FRONT + z_off)
 
 
 ## Estrellas de invencibilidad (F9 G149 #1201-#1203).
-func _watch_invincibility(p: Player, pid: int) -> void:
+func _watch_invincibility(p: Player, pid: int, z_off := 0) -> void:
 	if not p.invincible or p.dead:
 		_invincible_ticks[pid] = 0
 		return
@@ -385,7 +391,7 @@ func _watch_invincibility(p: Player, pid: int) -> void:
 	_invincible_ticks[pid] = t
 	if t % INVINCIBLE_STAR_INTERVAL_TICKS == 1:
 		var at := Vector2i(p.pixel_x(), p.pixel_y()) + _star_jitter()
-		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT, p)
+		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT + z_off, p)
 
 
 # --- Efectos acoplados al jugador (spindash, escudos) ------------------------

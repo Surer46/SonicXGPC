@@ -140,7 +140,16 @@ const ANGLE_MASK := 0xFF
 ## bcc.s Obj01_ChkInvin": con el contador d0 (antes de restar) distinto de 0,
 ## se dibuja solo si el bit que sale por el carry (bit 2 de d0) vale 1:
 ## 4 ticks visible, 4 oculto. Player.blink_time es ese d0.
+## Pies sobre el suelo (A23) ... -> wait, let's place CORKSCREW constants cleanly after BLINK_SHIFT
 const BLINK_SHIFT := 3
+
+# --- Sacacorchos detrás de la cinta (A45) -------------------------------------
+## Active 53 (7667.png, 237x127, hotspot (-76, -59)) cubre el tramo desde
+## xs[0] + 164 hasta el extremo derecho de 'Active 54' (F9 #2118 / F10 #2036).
+## Con Level antes que Objects en el árbol, z_index = -1 deja al jugador
+## delante de Middle (-2, Backdrop 34) y detrás de Active 53 (-1 en Objects).
+const CORKSCREW_FRONT_OFFSET_X := 164
+const CORKSCREW_BEHIND_Z := -1
 
 # --- Pies sobre el suelo (A23) -----------------------------------------------
 ## Fusion pone el sprite en la X/Y del jugador (F9 #355), pero su física no usa
@@ -212,13 +221,16 @@ func tick() -> void:
 	var p := target as Player
 	if p == null:
 		visible = false
+		z_index = 0
 		return
 	if data == null:
 		data = PlayerAnimationData.for_object(object_handle)
 		if data == null:
 			visible = false
+			z_index = 0
 			return
 	visible = true
+	z_index = CORKSCREW_BEHIND_Z if is_behind_corkscrew(p) else 0
 	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
 	# Herido o muerto: Obj01_Hurt / _Dead no pasan por Obj01_Display, siempre se ve.
 	sprite.visible = p.hurt or p.dead or blink_visible(p.blink_time)
@@ -505,6 +517,18 @@ static func anim_speed(p: Player, index: int, data_speed: int) -> int:
 			var s := j * SPINDASH_SPEED_FACTOR
 			return s if s > 0 else data_speed
 	return data_speed
+
+
+## true si el jugador recorre el tramo del sacacorchos que queda detrás de
+## 'Active 53' (A45): solo dibujo, sin tocar la física.
+static func is_behind_corkscrew(p: Player) -> bool:
+	if p == null or not p.grounded or p.ramp == null:
+		return false
+	if p.ramp.behavior != "corkscrew_collision":
+		return false
+	var s := clampi(p.ramp_pos, 0, p.ramp.length())
+	var sx := p.ramp.surface_at(s).x >> C.SUBPIXEL_SHIFT
+	return sx >= p.ramp.xs[0] + CORKSCREW_FRONT_OFFSET_X
 
 
 ## Giro del sprite en unidades de ángulo (0..255). Fluido: solo las animaciones
