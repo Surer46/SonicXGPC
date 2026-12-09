@@ -836,6 +836,8 @@ HUD del juego (SCORE, TIME, RINGS y vidas) con los gráficos del original. Solo 
   - Knuckles también pelea con Eggman al final del acto: tiene 2 jefes, Fang y Eggman. Eggman aparece para todos los personajes y el letrero cae igual.
   - Bloque A39b.
 - **Escudos e invencibilidad (Zuy, 2026-12-08):** todo escudo se hace invisible mientras dura la invencibilidad. Bloque A36b.
+- **Velocidad en el aire (Zuy, 2026-12-08, tras jugar el Acto 1):** al caer de una plataforma en peel-out, Sonic no debe frenarse, y el boost sigue en el aire y en bola. Se adopta la regla de Sonic 3 & Knuckles y Mania en el aire: mantener la dirección no recorta la velocidad si ya va por encima del tope. Antes se seguía `Sonic_ChgJumpDir` de Sonic 2, que sí la recorta. Bloque A44.
+- **Sacacorchos horizontal (Zuy, 2026-12-08):** la cinta vertical (`Active 23`) le gusta tal como está. La horizontal (`Active 54`) debe funcionar en los dos sentidos, de izquierda a derecha y de derecha a izquierda, y tapar a Sonic en el tramo de detrás, como en el original. Responde la pendiente de A35 sobre el sentido. Bloque A45.
 - **Escudos al ahogarse y en el agua (Zuy, 2026-12-08):**
   - Durante la cuenta regresiva del ahogo los escudos siguen visibles; solo se ocultan cuando el jugador muere de verdad. El port ya lo hace así: A36 solo mira `p.dead`.
   - Al entrar al agua, el escudo de fuego y el eléctrico se pierden en el acto. Bajo el agua solo sirven el normal y el de burbuja (agua). El port no lo hace todavía. Bloque A43.
