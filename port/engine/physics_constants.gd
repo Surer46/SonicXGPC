@@ -1522,8 +1522,8 @@ const ROTATE_GRAB_SOUND := "25"
 # Ver docs/DECISIONES.md, A35.
 ## params.behavior del layout que es una rampa recorrible.
 const RAMP_BEHAVIORS := ["corkscrew_collision", "speed_ramp", "speed_ramp_long", "speed_ramp_mirror"]
-## F9 #2121 / F10 #2039: 'Active 54' apagado con Int(B) < 4 (con signo: hacia la
-## izquierda siempre). #2122 / #2040: encendido con Int(B) >= 4.
+## F9 #2121 / F10 #2039: 'Active 54' apagado con Int(B) < 4 (en el original con
+## signo); decisión de Zuy (A45): en el port aplica en ambos sentidos (|gsp| >= 4).
 const CORKSCREW_MIN_SPEED := 0x0400
 ## F10 #2053 / #2054: 'Active 14' apagado con Int(B) < 9, encendido con >= 9.
 const RAMP_LONG_MIN_SPEED := 0x0900
