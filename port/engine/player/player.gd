@@ -1421,24 +1421,27 @@ func _jump_height(input: InputState) -> void:
 		ysp = -C.UP_VEL_CAP
 
 
-## Sonic_ChgJumpDir: aceleración en el aire; el tope recorta incluso si ya
-## se iba más rápido que TOP_SPEED. Tras un salto desde rodar (rolljumping) no
-## hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate sí corre.
-## d6 = Sonic_top_speed, d5 = Sonic_acceleration asl 1 (bajo el agua $300 y $C).
+## Sonic_ChgJumpDir: aceleración en el aire con regla S3K/Mania (decisión de
+## Zuy, 2026-12-08, docs/DECISIONES.md, A44). En la dirección del movimiento:
+## si xsp ya está en o por encima de _top_speed(), no se acelera ni se recorta;
+## si está por debajo, se suma acc y se recorta al tope. La aceleración
+## contraria (frenar en el aire) no cambia. Tras un salto desde rodar
+## (rolljumping) no hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate
+## sí corre. d6 = Sonic_top_speed, d5 = Sonic_acceleration asl 1 ($300 y $C
+## bajo el agua).
 func _chg_jump_dir(input: InputState) -> void:
 	if rolljumping:
 		return
 	var acc := C.UW_AIR_ACCEL if underwater else (C.SHOES_AIR_ACCEL if speed_shoes else C.AIR_ACCEL)
+	var top := _top_speed()
 	if input.left:
 		facing_left = true
-		xsp -= acc
-		if xsp <= -_top_speed():
-			xsp = -_top_speed()
+		if xsp > -top:
+			xsp = maxi(xsp - acc, -top)
 	if input.right:
 		facing_left = false
-		xsp += acc
-		if xsp >= _top_speed():
-			xsp = _top_speed()
+		if xsp < top:
+			xsp = mini(xsp + acc, top)
 
 
 ## Sonic_JumpPeakDecelerate: con -1024 <= ysp <= -1, xsp -= xsp asr 5 sin
