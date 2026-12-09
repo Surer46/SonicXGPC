@@ -1164,7 +1164,7 @@ Son máscaras de píxeles invisibles, sólidas (qualifier 14) solo con el flag 0
 | Regla | Evento (F9 / F10) | Valor en el port |
 |---|---|---|
 | `Active 54` apagado en el aire | #2120 / #2038 (`L == 0`: flag 0 encendido, `N = 0`) | solo con el jugador apoyado |
-| `Active 54` apagado si va lento | #2121 / #2039 (`Int(B) < 4`, con signo) | `gsp >= 4 px/tick`; hacia la izquierda nunca |
+| `Active 54` apagado si va lento | #2121 / #2039 (`Int(B) < 4`, con signo) | `\|gsp\| >= 4 px/tick` en ambos sentidos (decisión de Zuy, A45) |
 | `Active 54` encendido | #2119, #2122 / #2037, #2040 | las mismas dos condiciones |
 | `N = 1` sobre `Active 54` | #2124 / #2047, #2048; #2125 / #2049 | «en sacacorchos» |
 | Animación con `N == 1` | #864 / #790 | **animación 7** (bola), sin `a=40`: las imágenes no dependen de la posición |
@@ -1194,7 +1194,7 @@ El original resuelve las máscaras con sus sensores. El port convierte cada más
 
 | Pregunta | Hoy | Decide |
 |---|---|---|
-| El sacacorchos (`Active 54`) solo funciona hacia la derecha (`Int(B) < 4` con signo): hacia la izquierda Sonic cae al foso. ¿Se mantiene? | Como el original. | - [ ] Zuy |
+| El sacacorchos (`Active 54`) solo funciona hacia la derecha (`Int(B) < 4` con signo): hacia la izquierda Sonic cae al foso. ¿Se mantiene? | Ambos sentidos (`\|gsp\| >= 4 px/tick`; bloque A45). | - [x] Zuy (2026-12-08): los dos sentidos |
 | Zuy describe una «animación de aspecto 3D». El evento pone la 7; las 18 y 31 tienen poses de giro horizontal que el original no usa. ¿Se cambia a una de ellas? | Animación 7. | - [ ] Zuy |
 | Sobre `Active 54` el original marca a Sonic como atacante (`Z = 1`). No se porta: exige tocar badniks y monitores, fuera del bloque, y no hay ninguno sobre los sacacorchos. | Sin ataque. | - [ ] Orquestador |
 

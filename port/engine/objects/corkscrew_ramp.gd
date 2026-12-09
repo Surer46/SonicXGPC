@@ -112,7 +112,7 @@ func length() -> int:
 func accepts(gsp: int) -> bool:
 	match behavior:
 		"corkscrew_collision":
-			return gsp >= C.CORKSCREW_MIN_SPEED
+			return absi(gsp) >= C.CORKSCREW_MIN_SPEED
 		"speed_ramp_long":
 			return gsp >= C.RAMP_LONG_MIN_SPEED
 	return true
@@ -179,7 +179,11 @@ func entry_for(p: Player) -> int:
 		if ((p.ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) != 0:
 			return -1
 		along = p.pixel_x() - xs[0]
-		if along < 0 or along >= xs.size() - 1:
+		# El extremo de salida queda fuera para no volver a entrar al salir (A45: ambos sentidos).
+		if p.gsp >= 0:
+			if along < 0 or along >= xs.size() - 1:
+				return -1
+		elif along <= 0 or along > xs.size() - 1:
 			return -1
 		if absi(p.pixel_y() - (ys[along] - radius)) > C.RAMP_ENTRY_TOLERANCE:
 			return -1
