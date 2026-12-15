@@ -1290,7 +1290,7 @@ Posiciones en píxeles; velocidades en px por tick.
 | Qué | Valor | Evento |
 |---|---|---|
 | Arena | Cámara de A14: disparadores `x = 11076` y `11345`; suelo en `y = 1328`; plataformas `(11217, 1263)` y `(11479, 1263)` | `#1954`–`#1964`, `#2216`–`#2224` |
-| Espera antes de aparecer | La música del nivel se funde de 100 a 0, 1 por tick; después, con el jugador en el suelo, empieza el grupo 214 y suena `boss` (volumen 70) | `#1825`, `#1960`–`#1962` |
+| Espera antes de aparecer | La música del nivel se funde de 80 a 0, 1 por tick; después, con el jugador en el suelo, empieza el grupo 214 y suena `boss` (volumen 70) | `#1826`, `#1960`–`#1962` |
 | Golpes | 6 | `#1965` |
 | Bajada | 140 px a 1 px/tick desde `y = 1119`; reposo `y = 1219` (la base menos `Cos(K) * 40`, con `K` siempre 0) | `#1967`, `#1970`, `#1971` |
 | Balanceo | `Sin(C) * 3`, `C += 2` grados por tick (quieto mientras dispara) | `#1971`, `#1972` |
@@ -1303,7 +1303,7 @@ Posiciones en píxeles; velocidades en px por tick.
 | Frenada al atacar | `I` vuelve a 0 (0,05; a 0 con `\|I\| < 0,3`); `F` baja 0,2 hasta 0 | `#1984`–`#1987` |
 | Disparos | 6 bolas en los ticks 40, 80, 120, 160, 200 y 240, alternando R y L; fin del ataque en el 300 | `#1988`, `#1991`–`#1997` |
 | Bola | Nace en el cañón + (0, 15), cae 5 px/tick | `#1971`, `#1991` |
-| Impacto en el suelo | 4 chispas: `vy = −(Random(6) + 4)`, `vx = Random(6) − 3`; gravedad 0,3; avanzan la mitad de la velocidad | `#2014`, `#2015` |
+| Impacto en el suelo | 4 chispas: `vy = −(Random(6) + 4)`, `vx = Random(6) − 3`; gravedad 0,3; avanzan la mitad de la velocidad (`vx` con división entera truncada hacia 0) | `#2014`, `#2015` |
 | Llamas | 2 por tick en una chispa al azar ± `Random(6) − 3`; duran 16 ticks | `#156`–`#158` |
 | Estela | 1 por tick en una bola, `x ± Random(16) − 8`; dura 16 ticks | `#153`–`#155` |
 | Daño | Cañones (aunque el jugador ataque; no durante la invulnerabilidad del jefe), bola y llama (el escudo de fuego protege de estas dos). El cuerpo no daña | `#2010`–`#2013` |
@@ -1314,9 +1314,9 @@ Posiciones en píxeles; velocidades en px por tick.
 | Huida | `P = 120`: sube 1 px/tick y acelera 0,05 hasta 3 hacia la derecha | `#1968`, `#1969`, `#2025` |
 | Letrero | `P = 160`: `EvenMoreValues I = 1` → `ActEnd.boss_defeated()` | `#2026`, `#2030` |
 
-### Personaje
+### Personaje y varios jugadores (A39b)
 
-`G213` y `G214` no comprueban `GlobalVal(1:B)`. Zuy (2026-12-08) asigna Fang a Knuckles y Eggman a Sonic: el port arranca el combate para Sonic y Tails y no para Knuckles.
+`G213` y `G214` no comprueban `GlobalVal(1:B)`. Decisión de Zuy (A39b): Eggman aparece y pelea con todos los personajes (incluyendo Knuckles, con el mismo letrero); Fang sigue siendo solo para Knuckles. Con varios jugadores, Eggman persigue y apunta siempre a J1 (`level.players[0]`), no al más cercano, y si J1 muere quedando otro vivo la pelea no se reinicia. Mientras la cámara de jefe está bloqueada, `Level._apply_bounds` cierra `level_left` y `level_right` a la vista (margen simétrico de 16 px) para todos los jugadores hasta que se libera.
 
 ### Defectos del original (regla 11b)
 
@@ -1326,7 +1326,7 @@ Posiciones en píxeles; velocidades en px por tick.
 | `#1978`, `#1979` | Exigen la bandera 0 de `extrabossvalues`, que nada pone. | No se portan. | - [x] Orquestador |
 | `#2016` | Crea 4 `Active 65` y destruye `Active 65` en el mismo evento. Si las 4 sobrevivieran se multiplicarían sin fin. | La chispa que cae al suelo desaparece. | - [ ] Orquestador |
 | `#2019` | Pone `M = 2000`, que volvería a lanzar los disparos pendientes (se borran en el mismo tick con `#2020`). | Con 0 golpes no se dispara. | - [x] Orquestador |
-| Muerte del jugador en la arena | El original reinicia el frame; el port solo reaparece al jugador y la cámara de jefe quedaría bloqueada. | Si el jefe no está derrotado y no queda otro jugador vivo, el jefe y la cámara de jefe vuelven al estado de carga. | - [x] Orquestador |
+| Muerte del jugador en la arena | El original reinicia el frame; el port solo reaparece al jugador y la cámara de jefe quedaría bloqueada. | Si no queda otro jugador vivo, la cámara de jefe se libera siempre (incluso con `hits_left <= 0`, p. ej. por tiempo durante la derrota, para no arrastrar al jugador a la arena); si `hits_left > 0`, el jefe también vuelve al estado de carga. | - [x] Orquestador |
 
 ### Sin portar o ESTIMADO
 
@@ -1337,12 +1337,9 @@ Posiciones en píxeles; velocidades en px por tick.
 | `Random` de `#2014` con 4 chispas creadas a la vez | ESTIMADO: cada chispa con sus valores. | - [ ] Orquestador |
 | `#2015` `Active 64` mira a `Pos(0,0)` | ESTIMADO: mira hacia el jugador (así se ve en el video). | - [ ] Orquestador |
 | Colisiones | Fusion usa máscaras; el port usa el rectángulo de la imagen y los sensores estimados de A19a. | - [ ] Orquestador |
-| Volumen inicial de la música del nivel (100) | HIPÓTESIS: sin la opción de volumen del usuario. | - [ ] Orquestador |
 | Cuándo desaparece el Eggmobile que huye | Sin evento. ESTIMADO: 60 px pasado el borde derecho de la vista. | - [ ] Orquestador |
-| Knuckles en esta arena | Sin combate no hay letrero. No es jugable todavía. ¿Cómo termina su Acto 1? | - [ ] Zuy |
 | Pedido de audio `boss` repetido | `ActEnd` (A14) sigue emitiendo `sound_requested("boss")` al cruzar el disparador; `EggmanBoss` pide `music_requested("play", "boss", 70)` tras el fundido. Al añadir el reproductor hay que quedarse con el segundo. | - [ ] Orquestador |
-| Restos de la cámara de jefe | No hay temblor ni cierre de los límites del jugador (igual que A14). | - [ ] Orquestador |
-| Varios jugadores (regla 6c) | El jefe sigue al primer jugador vivo que no es Knuckles; los golpes y el daño se evalúan jugador por jugador. | - [ ] Zuy |
+| Restos de la cámara de jefe | No hay temblor; el cierre de los límites horizontales del jugador se aplica en A39b. | - [x] Zuy (A39b) |
 
 
 ## A36
