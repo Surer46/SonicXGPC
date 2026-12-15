@@ -1419,3 +1419,16 @@ Sonic dentro del terreno. Medido con un mono (`port/.scratch/a50_mono.gd`, Acto 
 | Pasillo de 32 px (Acto 1 capa A, `y = 1734..1765`, `x = 6879..7044+`): de pie, la cabeza entra 6 px en el techo | 20 | **Pendiente de Zuy**: es lo que hace S2 (no hay sensor de techo en el suelo). ¿Bloquear la entrada de pie o dejarlo para rodar? |
 
 Mono tras el arreglo: sin el fallo de la primera fila; el resto igual. Replays sin cambios.
+
+## A49
+
+Mezclas y transparencias de efectos según las tintas del `.mfa`, centralizadas en `PlayerEffects.HANDLE_BLENDS`, `PlayerEffects.shared_add_material()` y `PlayerEffects.apply_blend()` (`port/engine/render/player_effects.gd`), usadas por `PlayerEffects`, `LevelEffects` y `LevelObjectsView`.
+
+| Handle | Objeto | Tinta `.mfa` | Aplicado en el port |
+|---|---|---|---|
+| 424, 913, 1040, 1048, 1068, 1116 | `Effects_Explosion01`, `Explosion`, `Active 81`, `Active 82`, `Active 30`, `Active 42` | ADD (`0x9`) | `BLEND_MODE_ADD` compartido |
+| 546/1336, 1084/1332, 1146, 1154 | `Peel Out Boom` (F9/F10), `sparklegold` (F9/F10), `Bubble Small`, `Bubble Small 2` | OR (`0x5`) | `BLEND_MODE_ADD` compartido |
+| 462 | `Effects_Dust01` (polvo del peel-out y frenado) | BLEND 100 | `modulate.a = 28 / 128` |
+| 242 | `Shield_Normal` | BLEND 48 (`#2302` → 75) | `modulate.a = 53 / 128` |
+
+Los objetos con tinta normal (`0x0`, p. ej. `Active 66`, `starl 4`, `Effects_WaterSplash`, `Boss Explosion`, `Boss Destroy`, resto de escudos, badniks y jefes) quedan sin material y con alfa `1.0`. No se dibujan aún: `Active 83` (999), `Shooterbullet 2` (1149), `secretsparkle` (1134), `LampPostStar` (1056), `General_Water_Horizon` (1010), `Super Sonic 2` (1060), `Active object 5` (314), `Active object 6` (321) y el emisor de `Bubble Small 2` (1154, handle ya en tabla).
