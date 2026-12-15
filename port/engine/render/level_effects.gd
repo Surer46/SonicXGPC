@@ -27,6 +27,10 @@ const KIND_ONCE := &"once"
 const KIND_POINTS := &"points"
 ## MonitorIcon_* (G141-G156).
 const KIND_ICON := &"icon"
+## Pedazo visible de badnik/explosión: 'Explosion 2' (G220 #2143, #2145, #2146, #2149).
+const KIND_DEBRIS := &"debris"
+## Emisor oculto de estela de explosión: 'starl 3' (G220 #2143, #2144, #2146-#2148).
+const KIND_DEBRIS_EMITTER := &"debris_emitter"
 
 # --- Monitor roto ------------------------------------------------------------
 ## 'Effects_Explosion02' en (16, 16) del monitor: #1107, #1108 y siguientes.
@@ -58,6 +62,45 @@ const ICON_1UP_ANIMS := [0, 0, 1]
 ## destruye el objeto al acabarla.
 const HANDLE_EXPLOSION := 424
 const ANIM_EXPLOSION := 4
+## Pedazos de explosión (F9 G220 #2143-#2149; F10 G216 #2070-#2076):
+## Al aparecer 'Effects_Explosion01' (cuadro 0..1, #2143) se crean 3 'Explosion 2'
+## (922, animaciones 0..2) y 3 'starl 3' (1047, ocultos con code=26 en #2146).
+## Cada 'starl 3' crea 'Explosion' (913, anim 4, mezcla ADD) cada 100 ms (6 ticks)
+## si está dentro de +-200 X y +-140 Y del jugador (#2147).
+const HANDLE_DEBRIS := 922
+const HANDLE_DEBRIS_EMITTER := 1047
+const ANIM_DEBRIS_EMITTER := 0
+const HANDLE_TRAIL_EXPLOSION := 913
+const ANIM_TRAIL_EXPLOSION := 4
+const DEBRIS_COUNT := 3
+const DEBRIS_ANIMS := 3
+## #2145: Bouncing Ball vel = Random(15) + 5; AltVal A = -(Random(20) + 25).
+const DEBRIS_SPEED_BASE := 5
+const DEBRIS_SPEED_SPREAD := 15
+const DEBRIS_VY_BASE := 25
+const DEBRIS_VY_SPREAD := 20
+## #2144: Bouncing Ball vel = Random(20) + 2; AltVal A = -(Random(20) + Random(20) + 5).
+const EMITTER_SPEED_BASE := 2
+const EMITTER_SPEED_SPREAD := 20
+const EMITTER_VY_BASE := 5
+const EMITTER_VY_SPREAD := 20
+## Velocidad Bouncing Ball de Fusion (code=6): 1/8 px por tick.
+const FUSION_SPEED_TO_PX := 0.125
+## #2146: cada tick A += 1 y Y += int(A / 4).
+const DEBRIS_VY_DIV := 4
+## #2147: every 100 ms (6 ticks a 60 Hz) dentro de +-200 X, +-140 Y del jugador.
+const DEBRIS_TRAIL_INTERVAL_TICKS := 6
+const DEBRIS_TRAIL_RANGE_X := 200
+const DEBRIS_TRAIL_RANGE_Y := 140
+## #2148 / #2149: se destruye al pasar Storyboard.expr_5 + 15 (fondo de vista + 15).
+const DEBRIS_BOTTOM_MARGIN := 15
+const DEBRIS_FALLBACK_VIEW_H := 240
+## Tope de seguridad para que nunca queden restos sin liberar si la cámara no baja.
+const DEBRIS_MAX_LIFE := 300
+## Handles con mezcla aditiva (ADD 0x9 en el .mfa).
+const ADD_HANDLES := [HANDLE_EXPLOSION, HANDLE_TRAIL_EXPLOSION]
+## Semilla propia solo para el dibujo de pedazos (nunca toca level.next_random()).
+const VISUAL_RNG_SEED := 0x584748
 ## 'badnikkillpoints': solo lo crean la Mantis (#1658, #1660-#1663; F10 #1573,
 ## #1575-#1578), la Butterfly (#1682, #1684-#1688; F10 #1597, #1599-#1603) y el
 ## Shooter bot (#1715, #1717-#1719; F10 #1630, #1632-#1634).
@@ -143,6 +186,11 @@ class Fx:
 	## Posición del hotspot al crearse.
 	var x := 0
 	var y := 0
+	## Posición y movimiento para pedazos de explosión (G220 #2144-#2146).
+	var xf := 0.0
+	var yf := 0.0
+	var vx := 0.0
+	var vy_a := 0
 	## Ticks vividos (1 en el primero).
 	var age := 0
 	## Edad a la que se destruye (iconos).
@@ -171,12 +219,17 @@ var _cache := {}
 var _fire_material: CanvasItemMaterial = null
 ## instance_id del monitor -> si ya estaba roto la última vez.
 var _broken := {}
+## Material aditivo compartido (Effects_Explosion01, Explosion).
+var _add_material: CanvasItemMaterial = null
+## Generador propio solo para dibujo (nunca toca level.next_random()).
+var _rng := RandomNumberGenerator.new()
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
 	_level = level
 	_hotspot_of = hotspot_of
 	_handle_of = handle_of
+	_rng.seed = VISUAL_RNG_SEED
 	_connect_signals()
 	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
@@ -398,6 +451,22 @@ func _player_near_x(px: int, reach: int) -> bool:
 	return false
 
 
+func _player_near_rect(px: int, py: int, rx: int, ry: int) -> bool:
+	for p: Player in _level.players:
+		if is_instance_valid(p) and absi(px - p.pixel_x()) < rx and absi(py - p.pixel_y()) < ry:
+			return true
+	return false
+
+
+func _view_bottom() -> int:
+	if _level != null and _level.camera != null:
+		var h := _level.camera.screen_size().y
+		if h <= 0:
+			h = DEBRIS_FALLBACK_VIEW_H
+		return _level.camera.view_y() + h
+	return DEBRIS_FALLBACK_VIEW_H
+
+
 ## Destello con animación de una pasada, a la edad que dice el motor.
 func _mirror_once(item: Variant, handle: int, px: int, py: int, age: int) -> void:
 	var fx := _mirror(item, handle, 0, px, py)
@@ -444,24 +513,66 @@ func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i, life := 0) -
 	fx.life = life
 	fx.x = at.x
 	fx.y = at.y
+	fx.xf = float(at.x)
+	fx.yf = float(at.y)
 	# Hasta su primer tick() no se ve.
 	fx.sprite.visible = false
 	_timed.append(fx)
+	if handle == HANDLE_EXPLOSION:
+		_spawn_explosion_debris(at)
+
+
+## F9 G220 #2143-#2145 (F10 G216 #2070-#2072): 3 'Explosion 2' y 3 'starl 3'.
+func _spawn_explosion_debris(at: Vector2i) -> void:
+	for _i in DEBRIS_COUNT:
+		var anim := _rng.randi_range(0, DEBRIS_ANIMS - 1)
+		var dir_sign := -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
+		var speed := float(_rng.randi_range(0, DEBRIS_SPEED_SPREAD - 1) + DEBRIS_SPEED_BASE) * FUSION_SPEED_TO_PX
+		var vy_a := -(_rng.randi_range(0, DEBRIS_VY_SPREAD - 1) + DEBRIS_VY_BASE)
+		var fx := _new_fx(HANDLE_DEBRIS, anim, DIR_LEFT if dir_sign < 0.0 else DIR_RIGHT)
+		if fx != null:
+			fx.kind = KIND_DEBRIS
+			fx.x = at.x
+			fx.y = at.y
+			fx.xf = float(at.x)
+			fx.yf = float(at.y)
+			fx.vx = dir_sign * speed
+			fx.vy_a = vy_a
+			fx.sprite.visible = false
+			_timed.append(fx)
+	for _i in DEBRIS_COUNT:
+		var dir_sign := -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
+		var speed := float(_rng.randi_range(0, EMITTER_SPEED_SPREAD - 1) + EMITTER_SPEED_BASE) * FUSION_SPEED_TO_PX
+		var vy_a := -(_rng.randi_range(0, EMITTER_VY_SPREAD - 1) + _rng.randi_range(0, EMITTER_VY_SPREAD - 1) + EMITTER_VY_BASE)
+		var em := _new_fx(HANDLE_DEBRIS_EMITTER, ANIM_DEBRIS_EMITTER, DIR_RIGHT)
+		if em != null:
+			em.kind = KIND_DEBRIS_EMITTER
+			em.x = at.x
+			em.y = at.y
+			em.xf = float(at.x)
+			em.yf = float(at.y)
+			em.vx = dir_sign * speed
+			em.vy_a = vy_a
+			em.sprite.visible = false
+			_timed.append(em)
 
 
 func _step_timed() -> void:
 	var keep: Array = []
+	var spawned_trails: Array[Vector2i] = []
 	for fx: Fx in _timed:
 		fx.age += 1
-		if _update(fx):
+		if _update(fx, spawned_trails):
 			keep.append(fx)
 		else:
 			_release(fx)
 	_timed = keep
+	for at: Vector2i in spawned_trails:
+		_spawn(KIND_ONCE, HANDLE_TRAIL_EXPLOSION, ANIM_TRAIL_EXPLOSION, at)
 
 
 ## Pone imagen, posición y transparencia según la edad. false = terminado.
-func _update(fx: Fx) -> bool:
+func _update(fx: Fx, spawned_trails: Array[Vector2i]) -> bool:
 	var pos := Vector2i(fx.x, fx.y)
 	match fx.kind:
 		KIND_ONCE:
@@ -478,6 +589,28 @@ func _update(fx: Fx) -> bool:
 			if fx.age >= fx.life:
 				return false
 			pos.y -= mini(fx.age, ICON_RISE_TICKS)
+		KIND_DEBRIS:
+			if fx.age > 1:
+				fx.xf += fx.vx
+				fx.vy_a += 1
+				fx.yf += float(fx.vy_a / DEBRIS_VY_DIV)
+			if fx.yf > float(_view_bottom() + DEBRIS_BOTTOM_MARGIN) or fx.age > DEBRIS_MAX_LIFE:
+				return false
+			pos = Vector2i(int(roundf(fx.xf)), int(roundf(fx.yf)))
+		KIND_DEBRIS_EMITTER:
+			if fx.age > 1:
+				fx.xf += fx.vx
+				fx.vy_a += 1
+				fx.yf += float(fx.vy_a / DEBRIS_VY_DIV)
+			if fx.yf > float(_view_bottom() + DEBRIS_BOTTOM_MARGIN) or fx.age > DEBRIS_MAX_LIFE:
+				return false
+			pos = Vector2i(int(roundf(fx.xf)), int(roundf(fx.yf)))
+			if fx.age % DEBRIS_TRAIL_INTERVAL_TICKS == 0 \
+					and _player_near_rect(pos.x, pos.y, DEBRIS_TRAIL_RANGE_X, DEBRIS_TRAIL_RANGE_Y):
+				spawned_trails.append(pos)
+			fx.sprite.position = Vector2(pos)
+			fx.sprite.visible = false
+			return true
 	_show_frame(fx, _steps(fx.data, fx.age - 1))
 	fx.sprite.position = Vector2(pos)
 	return true
@@ -506,6 +639,13 @@ func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.D
 	return _cache[key]
 
 
+func _shared_add_material() -> CanvasItemMaterial:
+	if _add_material == null:
+		_add_material = CanvasItemMaterial.new()
+		_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _add_material
+
+
 ## Fx nuevo con su sprite ya en el árbol; null si no hay datos.
 func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	var d := _direction(handle, anim, direction)
@@ -517,6 +657,8 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	fx.sprite = Sprite2D.new()
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if handle in ADD_HANDLES:
+		fx.sprite.material = _shared_add_material()
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
 	return fx
@@ -533,6 +675,9 @@ func _show_frame(fx: Fx, steps: int) -> void:
 
 ## Visible solo si su imagen (con margen para el giro) toca la vista ampliada.
 func _cull(fx: Fx, near_rect: Rect2i, culling: bool) -> void:
+	if fx.kind == KIND_DEBRIS_EMITTER:
+		fx.sprite.visible = false
+		return
 	if not culling:
 		fx.sprite.visible = true
 		return
