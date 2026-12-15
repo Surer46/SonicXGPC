@@ -10,7 +10,7 @@ extends RefCounted
 ## (-4032); ningún lanzamiento vertical llega a ese tope.
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _lv(map: LevelCollisionMap, springs: Array) -> Level:

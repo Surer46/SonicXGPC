@@ -7,7 +7,7 @@ extends RefCounted
 ## nivel no está en el árbol durante el runner.
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 

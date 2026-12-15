@@ -5,7 +5,7 @@ extends RefCounted
 const C := preload("res://engine/physics_constants.gd")
 
 
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 ## Mapa 128 x 64 celdas (2048 x 1024), suelo desde y = 800. Pantalla 320 x 224.

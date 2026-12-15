@@ -56,7 +56,7 @@ signal ticked
 signal special_stage_requested(act: int, ring_id: int)
 
 const C = preload("res://engine/physics_constants.gd")
-const PLAYER_SCENE := preload("res://engine/player/player.tscn")
+const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
 
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
 const FINAL_FALL_1_START := Vector2i(381, -915)

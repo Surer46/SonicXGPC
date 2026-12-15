@@ -4,7 +4,7 @@ extends SceneTree
 ## Fall acto 1 a 427x240.
 ##
 ## Uso (desde la raíz del repo):
-##   C:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --path port --resolution 427x240 --fixed-fps 60 --write-movie ..\.scratch\a36_efectos.avi --script res://engine/render/demo_a36_efectos.gd
+##   C:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --path port --resolution 427x240 --fixed-fps 60 --write-movie ..\.scratch\a36_efectos.avi --script res://engine/debug/demo_a36_efectos.gd
 
 const C = preload("res://engine/physics_constants.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")

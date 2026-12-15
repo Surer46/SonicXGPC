@@ -5,7 +5,7 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const REPLAY_TEST := preload("res://engine/tests/test_instances_and_replay.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 ## Plataforma de terreno: celdas llenas en las columnas 10..19 y filas

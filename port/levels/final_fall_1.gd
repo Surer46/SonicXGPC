@@ -11,10 +11,10 @@ extends Node2D
 ##
 ## No cambia la física: el dibujo no toca el nivel ni al jugador.
 
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
-const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
-const PARALLAX_SCRIPT := preload("res://engine/render/level_parallax.gd")
-const OBJECTS_SCRIPT := preload("res://engine/render/level_objects_view.gd")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
+const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
+const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_view.gd")
 
 const COLLISION := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"

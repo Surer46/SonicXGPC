@@ -3,7 +3,7 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 const H = preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 class _CountingHoldInput extends InputSource:

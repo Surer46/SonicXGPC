@@ -207,7 +207,7 @@ const BALANCE_MIN_FLOOR_DISTANCE := 12
 ## ("cmpi.w #2,d1" / "subq.w #2,d2").
 const BALANCE_OBJECT_MARGIN := 2
 
-# --- Ángulos (unidades Mega Drive, 256 = vuelta; ver engine/math/md_trig.gd) ---
+# --- Ángulos (unidades Mega Drive, 256 = vuelta; ver engine/simulation/math/md_trig.gd) ---
 
 ## Ángulo marcado ("sin ángulo", SPG: flagged tiles). Sonic 2 marca con
 ## cualquier impar (btst #0); aquí SOLO 255, porque los datos de Final Fall

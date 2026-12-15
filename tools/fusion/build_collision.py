@@ -32,7 +32,7 @@ Angle calculation (deterministic, reproducible):
   unit tangents of all solid/empty 4-connected pixel edges yields the exact
   chord vector (tx, ty) across the local 17x17 window (keeping solid on the
   right).
-- Mega Drive clockwise angle in 0..255 (matching port/engine/collision/tile_collision.gd,
+- Mega Drive clockwise angle in 0..255 (matching port/engine/simulation/collision/tile_collision.gd,
   where degrees = (256 - angle) * 1.40625 mod 360):
       angle = int(math.floor(math.atan2(ty, tx) * 128.0 / math.pi + 0.5)) % 256
   By Niven's theorem, tan(q * pi) is rational only at multiples of pi/4 (which yield

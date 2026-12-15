@@ -6,7 +6,7 @@ extends RefCounted
 ## y = 769 (ObjectLoader: y_layout - 31) y pie 800 (foot_y = y + 31).
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _lv(lamps: Array) -> Level:

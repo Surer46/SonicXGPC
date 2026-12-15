@@ -13,7 +13,7 @@ extends RefCounted
 ## y + 19 = 799, justo encima de la superficie).
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _tall_map() -> LevelCollisionMap:

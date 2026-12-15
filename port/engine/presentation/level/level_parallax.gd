@@ -36,7 +36,7 @@ extends Node2D
 ## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
 
 const C = preload("res://engine/physics_constants.gd")
-const DECOR_SCRIPT := preload("res://engine/render/level_decor.gd")
+const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.

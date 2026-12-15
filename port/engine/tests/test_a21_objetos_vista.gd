@@ -1,9 +1,9 @@
 extends RefCounted
 ## A21: objetos del nivel dibujados con sus sprites originales
-## (engine/render/level_objects_view.gd). Los valores esperados salen del
+## (engine/presentation/level/level_objects_view.gd). Los valores esperados salen del
 ## layout y de animations.json, no de las constantes de la vista.
 
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall_2.tscn")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"

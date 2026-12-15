@@ -39,9 +39,9 @@ extends Node2D
 const C = preload("res://engine/physics_constants.gd")
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
 ## Explosiones, puntos, destellos y restos (A28).
-const EFFECTS := preload("res://engine/render/level_effects.gd")
+const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 ## Efectos del jugador: boost, polvo, escudos, invencibilidad (A36).
-const PLAYER_EFFECTS := preload("res://engine/render/player_effects.gd")
+const PLAYER_EFFECTS := preload("res://engine/presentation/player/player_effects.gd")
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]

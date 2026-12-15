@@ -6,8 +6,8 @@ extends RefCounted
 ## -> BLEND_MODE_ADD; BLEND n -> alfa (128 - n) / 128; Normal 0x0 -> sin material
 ## ni alfa), no de las constantes del código.
 
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const PhysicsC := preload("res://engine/physics_constants.gd")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const FF2 := "res://assets/final_fall/collision/act2.json"

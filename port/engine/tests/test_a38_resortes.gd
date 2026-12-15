@@ -8,7 +8,7 @@ extends RefCounted
 ## después del paso del jugador, así que aún no se sumó gravedad ni fricción).
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _lv(map: LevelCollisionMap, springs: Array) -> Level:

@@ -19,7 +19,7 @@ extends RefCounted
 ##
 ## Solo dibujo: estos números no son física.
 
-const PATH := "res://engine/render/hud_layouts.json"
+const PATH := "res://engine/presentation/hud/hud_layouts.json"
 const SUPPORTED_SCHEMA := 1
 const PC := "pc"
 const MOBILE := "movil"

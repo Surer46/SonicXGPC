@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://engine/player/player.gd" id="1_player"]
-[ext_resource type="Script" uid="uid://c0pbwl0ui05g" path="res://engine/player/player_animator.gd" id="2_animator"]
+[ext_resource type="Script" path="res://engine/simulation/player/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://c0pbwl0ui05g" path="res://engine/presentation/player/player_animator.gd" id="2_animator"]
 
 [node name="Player" type="Node2D"]
 self_modulate = Color(1, 1, 1, 0)
