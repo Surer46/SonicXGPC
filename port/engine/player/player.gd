@@ -492,12 +492,13 @@ func _ground_step(input: InputState) -> void:
 	var x0 := x_sub
 	var y0 := y_sub
 	var angle0 := ground_angle
+	var sink0 := _head_sink()
 	x_sub += xsp
 	y_sub += ysp
 	if _try_ramp():
 		return
 	_angle_pos()
-	_body_clip_guard(x0, y0, angle0)
+	_body_clip_guard(x0, y0, angle0, sink0)
 	_slope_repel()
 
 
@@ -513,12 +514,13 @@ func _roll_step(input: InputState) -> void:
 	var x0 := x_sub
 	var y0 := y_sub
 	var angle0 := ground_angle
+	var sink0 := _head_sink()
 	x_sub += xsp
 	y_sub += ysp
 	if _try_ramp():
 		return
 	_angle_pos()
-	_body_clip_guard(x0, y0, angle0)
+	_body_clip_guard(x0, y0, angle0, sink0)
 	_slope_repel()
 
 
@@ -527,13 +529,12 @@ func _roll_step(input: InputState) -> void:
 ## centro del cuerpo dentro del sólido, se deshace el avance de este tick y se
 ## detiene como contra una pared. Una cabeza que apenas roza un techo bajo (menos
 ## de height_radius - BODY_CLIP_MARGIN px) sigue permitida, como en S2.
-func _body_clip_guard(x0: int, y0: int, angle0: int) -> void:
+func _body_clip_guard(x0: int, y0: int, angle0: int, sink0: int) -> void:
 	if not grounded or on_object or _round_quadrant(ground_angle) != 0:
 		return
-	var saved := _angle_slots.duplicate()
-	var c := _check_ceiling()
-	_angle_slots = saved
-	if -c.x < height_radius - C.BODY_CLIP_MARGIN:
+	var sink := _head_sink()
+	# Solo si se hunde más que antes de moverse: así, ya dentro, puede salir.
+	if sink < height_radius - C.BODY_CLIP_MARGIN or sink <= sink0:
 		return
 	x_sub = x0
 	y_sub = y0
@@ -543,6 +544,14 @@ func _body_clip_guard(x0: int, y0: int, angle0: int) -> void:
 	ysp = 0
 	gsp = 0
 	pushing = true
+
+
+## Píxeles que la cabeza está hundida en el sólido (<= 0 si no). No toca _angle_slots.
+func _head_sink() -> int:
+	var saved := _angle_slots.duplicate()
+	var c := _check_ceiling()
+	_angle_slots = saved
+	return -c.x
 
 
 ## Número de subpasos para un desplazamiento (vx, vy) en subpíxeles (A47).

@@ -55,6 +55,26 @@ func test_caminar_bajo_saliente_no_mete_el_centro() -> Variant:
 	return err
 
 
+## Ya dentro del saliente (x = 3519), con la izquierda mantenida debe salir: la
+## guardia solo actúa si la cabeza se hunde más que antes de moverse.
+func test_ya_dentro_puede_salir_hacia_atras() -> Variant:
+	var m := T.act1()
+	if m == null:
+		return "act1.json no cargó"
+	var p := H.make_player(m, H.hold(false, true, 60))
+	p.collision_layer_index = LevelCollisionMap.Layer.A
+	p.x_sub = (3519 << 8)
+	p.y_sub = (2076 << 8)
+	p.grounded = true
+	for _i in 60:
+		p.step()
+	var dx := 3519 - p.pixel_x()
+	p.free()
+	if dx <= 40:
+		return "solo se alejó %d px hacia la izquierda (esperado > 40)" % dx
+	return true
+
+
 ## La guardia no estorba lo permitido en S2: un pasillo bajo de 32 px (Acto 1,
 ## y = 1734..1765 desde x = 6879) se recorre de pie rozando el techo con la cabeza.
 func test_pasillo_bajo_se_recorre() -> Variant:
