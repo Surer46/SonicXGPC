@@ -228,6 +228,11 @@ const SLOPE_RESIST_OFFSET := 0x60
 const SLOPE_RESIST_LIMIT := 0xC0
 ## Obj01_CheckWallsOnGround no mira paredes si ((ángulo + 0x40) & 0x80) != 0.
 const GROUND_WALL_CHECK_OFFSET := 0x40
+## A50: con los pies en el suelo, un techo o saliente que baje por delante hasta
+## dejar el CENTRO del cuerpo dentro del sólido (los sensores de pared del suelo
+## miran 8 px por debajo del centro y no lo ven) detiene el avance. Cuenta como
+## dentro cuando la cabeza se hunde height_radius - BODY_CLIP_MARGIN píxeles o más.
+const BODY_CLIP_MARGIN := 2
 ## Salto: dirección = ángulo - 0x40 (perpendicular al suelo). Techo = ángulo + 0x80.
 
 # --- Aterrizaje (SPG: Air State, "Reacquisition of the ground"; Sonic 2) -------
