@@ -345,6 +345,7 @@ func tick() -> void:
 	# A30: las ruedas giran antes que los jugadores, haya o no alguno colgado.
 	for w: RotateWheel in wheels:
 		w.step(tick_count)
+	_sync_boss_bounds()
 	for p in players:
 		if is_captured(p):
 			# G99 #820 (M = 48): quieto; no se avanza ni toca objetos.
@@ -415,6 +416,7 @@ func tick() -> void:
 	for p in players:
 		if PlayerHealth.needs_respawn(p):
 			_respawn(p)
+	_sync_boss_bounds()
 	camera.tick()
 	_tick_count += 1
 	ticked.emit()
@@ -568,7 +570,8 @@ func _respawn(p: Player) -> void:
 		fang.on_player_respawn(p, self)
 	if eggman != null:
 		eggman.on_player_respawn(p, self)
-	_apply_bounds(p)
+	_apply_all_bounds()
+	_boss_bounds_active = act_end != null and act_end.boss_min_active
 	if camera.target == p:
 		camera.reset_to_target()
 	for pf: LevelObject in platforms:
@@ -623,6 +626,7 @@ func _clear_objects() -> void:
 	projectiles = []
 	lamp_posts = []
 	act_end = null
+	_boss_bounds_active = false
 	boss_platforms = []
 	if fang != null:
 		fang.release(camera)
@@ -671,7 +675,7 @@ func _load_objects(path: String) -> void:
 	boss_platforms = res.boss_platforms
 	fang = res.fang
 	eggman = res.eggman
-	act_end =ActEnd.create(frame_index)
+	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
@@ -699,16 +703,38 @@ func _clear_ramps() -> void:
 		p.ramp = null
 
 
+var _boss_bounds_active := false
+
+
 ## Límites del jugador como Sonic_LevelBound (s2.asm L37301):
 ## izquierda Camera_Min_X (+16 en el jugador), derecha
 ## Camera_Max_X + pantalla (el jugador suma 40 = -24 + $40), abajo
 ## Camera_Max_Y + pantalla. Con el mapa más grande que la pantalla da el
-## tamaño del mapa.
+## tamaño del mapa. Mientras la cámara de jefe (ActEnd.boss_min_active) está
+## bloqueada, se recorta el borde derecho para mantener al jugador dentro de la
+## vista (margen simétrico de 16).
 func _apply_bounds(p: Player) -> void:
 	var s := camera.screen_size()
 	p.level_left = camera.min_x
-	p.level_right = camera.max_x + s.x
+	if act_end != null and act_end.boss_min_active:
+		p.level_right = camera.max_x + s.x - C.LEVEL_BOUND_RIGHT_MARGIN - C.BOSS_ARENA_RIGHT_MARGIN
+	else:
+		p.level_right = camera.max_x + s.x
 	p.level_bottom = camera.max_y + s.y
+
+
+func _apply_all_bounds() -> void:
+	if camera == null:
+		return
+	for p in players:
+		_apply_bounds(p)
+
+
+func _sync_boss_bounds() -> void:
+	var locked := act_end != null and act_end.boss_min_active
+	if locked or _boss_bounds_active:
+		_apply_all_bounds()
+		_boss_bounds_active = locked
 
 
 ## Límites de cámara desde el mapa y del jugador desde los de la cámara.

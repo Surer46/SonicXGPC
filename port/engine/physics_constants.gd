@@ -105,6 +105,9 @@ const LEVEL_BOUND_LEFT_MARGIN := 16
 ## ancho del nivel + 40 con cualquier vista (Level._apply_bounds suma la vista).
 ## No cambia con la decisión #3 (427 o 320).
 const LEVEL_BOUND_RIGHT_MARGIN := 40
+## Margen desde el borde derecho de la vista cuando la cámara está bloqueada
+## (arena de jefe): simétrico con LEVEL_BOUND_LEFT_MARGIN (16 px).
+const BOSS_ARENA_RIGHT_MARGIN := 16
 ## Abajo: Camera_Max_Y_pos + $E0 ($E0 = el alto de pantalla de S2). Como
 ## Camera_Max_Y_pos = alto del nivel - alto de la vista, el límite queda en alto
 ## del nivel + 0 con cualquier vista (Level._apply_bounds suma la vista; 240 en
@@ -1562,9 +1565,9 @@ const RAMP_LONG_LAST_COLUMN := 919
 const EGGMAN_ENEMY_TYPE := "eggman_act1"
 ## #1965: Active 64 O, golpes.
 const EGGMAN_HITS := 6
-## #1825 / #1960: volumen del canal 32 al llegar a la arena; baja 1 por tick y
-## #1961 / #1962 esperan a que sea 0. HIPÓTESIS.
-const EGGMAN_LEVEL_MUSIC_VOLUME := 100
+## #1826 / #1960: volumen del canal 32 al arrancar 'Final Fall Act 1' (80);
+## baja 1 por tick y #1961 / #1962 esperan a que sea 0.
+const EGGMAN_LEVEL_MUSIC_VOLUME := 80
 const EGGMAN_MUSIC_FADE_STEP := 1
 ## #1961 / #1962: canal 32 a 70 y Sample('boss').
 const EGGMAN_MUSIC_BOSS := "boss"
@@ -1577,11 +1580,13 @@ const EGGMAN_FIGHT_DELAY := 60
 ## #1971: Y = A + Sin(C) * 3 - Cos(K) * 40, con K siempre 0.
 const EGGMAN_BOB := 3
 const EGGMAN_BASE_DY := -40
-## #1972: C += 2 grados.
+## #1972: C += 2 grados (módulo 360).
 const EGGMAN_BOB_STEP := 2
+const EGGMAN_BOB_CIRCLE := 360
 ## #1971: cañones a Sin(E) * G (G = 38, #1965) y a Y + 10.
 const EGGMAN_CANNON_RADIUS := 38
 const EGGMAN_CANNON_DY := 10
+const EGGMAN_SPIN_TENTHS := 10
 const EGGMAN_CIRCLE_TENTHS := 3600
 ## #1965 / #1973-#1975: velocidad de giro F, en décimas de grado por tick.
 const EGGMAN_SPIN_START := 30
@@ -1620,9 +1625,10 @@ const EGGMAN_SPARKS := 4
 const EGGMAN_SPARK_VY_BASE := 4
 const EGGMAN_SPARK_RAND := 6
 const EGGMAN_SPARK_VX_OFFSET := 3
-## #2015: gravedad 0,3 (A en décimas).
+## #2015: gravedad 0,3 (A en décimas) y avance a la mitad de la velocidad.
 const EGGMAN_SPARK_TENTHS := 10
 const EGGMAN_SPARK_GRAVITY := 3
+const EGGMAN_SPARK_SPEED_DIV := 2
 ## 'Active 65' (imagen 1973): 9x10, hotspot (4, 5). Fila inferior (#2016).
 const EGGMAN_SPARK_FOOT := 4
 ## #156-#158: 2 llamas por tick en una chispa, ± Random(6) - 3.
