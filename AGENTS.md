@@ -18,8 +18,8 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 
 ## Distribución (no negociable)
 
-- Proyecto **personal**. Solo se muestra en **videos**.
-- Ninguna versión descargable sin permiso explícito del autor de Community's Cut.
+- Proyecto **personal**. El código es público en GitHub (`Surer46/SonicXGPC`), sin promoción ni publicidad.
+- No se publican versiones compiladas (ejecutables, APK ni *releases*) sin permiso explícito del autor de Community's Cut.
 - Siempre gratuito y sin lucro. No se publica en tiendas de apps.
 
 ## Roles
@@ -52,6 +52,8 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 11b. **Defectos del original:** la extracción (`tools/`, JSON en `port/assets/`) refleja el `.mfa` tal cual y marca el defecto en `notes` y en la entrega; la corrección se hace en el port. Cada defecto encontrado se anota en `docs/DECISIONES.md` con acto, evento u objeto y la corrección propuesta. Si la corrección es obvia (código muerto, objeto fuera del mapa, error claro), el orquestador la decide y la registra; si cambia cómo se juega o se ve, la decide Zuy.
 12. **Explorar antes de crear.** Antes de crear un archivo, buscar si ya existe uno con el mismo propósito y extenderlo en lugar de duplicarlo. Cada entrega de un ejecutor incluye la lista de archivos **creados** y **modificados**; el orquestador revisa duplicados antes del merge.
 13. **Este `AGENTS.md` es la única fuente de reglas.** `CLAUDE.md` solo lo importa. Prohibido crear `GEMINI.md` u otros archivos de instrucciones; cualquier cambio de reglas se hace aquí.
+
+14. **Arquitectura limpia en el motor** (`port/engine/`). Cada archivo tiene una sola responsabilidad. Las dependencias van en un solo sentido: el dibujo (`render/`) lee la simulación y nunca la modifica; la simulación no conoce el dibujo, se comunica con señales. Lo que comparten varios módulos vive en su propio archivo, no dentro de uno de ellos. Los defectos se arreglan en su causa, no con parches por coordenada. Código muerto o duplicado se quita en el mismo cambio. Las mejoras de estructura van en tareas aparte, sin cambiar el comportamiento (mismos replays).
 
 ## Cómo medir avance
 

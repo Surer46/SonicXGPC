@@ -233,6 +233,9 @@ const GROUND_WALL_CHECK_OFFSET := 0x40
 ## miran 8 px por debajo del centro y no lo ven) detiene el avance. Cuenta como
 ## dentro cuando la cabeza se hunde height_radius - BODY_CLIP_MARGIN píxeles o más.
 const BODY_CLIP_MARGIN := 2
+## A51: en _check_walls_on_ground, si la corrección de pared invierte xsp con
+## más de esto en píxeles, Sonic está enterrado y no tocando una pared: xsp = 0.
+const WALL_PUSH_OUT_MAX_PX := 14
 ## Salto: dirección = ángulo - 0x40 (perpendicular al suelo). Techo = ángulo + 0x80.
 
 # --- Aterrizaje (SPG: Air State, "Reacquisition of the ground"; Sonic 2) -------

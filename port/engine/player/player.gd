@@ -493,11 +493,14 @@ func _ground_step(input: InputState) -> void:
 	var y0 := y_sub
 	var angle0 := ground_angle
 	var sink0 := _head_sink()
-	x_sub += xsp
-	y_sub += ysp
+	var dx := xsp
+	var dy := ysp
+	x_sub += dx
+	y_sub += dy
 	if _try_ramp():
 		return
-	_angle_pos()
+	if _angle_pos():
+		_ground_substep_retry(x0, y0, angle0, dx, dy, false)
 	_body_clip_guard(x0, y0, angle0, sink0)
 	_slope_repel()
 
@@ -515,13 +518,72 @@ func _roll_step(input: InputState) -> void:
 	var y0 := y_sub
 	var angle0 := ground_angle
 	var sink0 := _head_sink()
-	x_sub += xsp
-	y_sub += ysp
+	var dx := xsp
+	var dy := ysp
+	x_sub += dx
+	y_sub += dy
 	if _try_ramp():
 		return
-	_angle_pos()
+	if _angle_pos():
+		_ground_substep_retry(x0, y0, angle0, dx, dy, true)
 	_body_clip_guard(x0, y0, angle0, sink0)
 	_slope_repel()
+
+
+## A51: si _angle_pos descartó el ajuste por dist < GROUND_SNAP_MIN_DISTANCE
+## (Sonic quedó hundido tras un paso grande, p. ej. al pasar de rampa rápida a
+## suelo plano), repite el desplazamiento desde (x0, y0, angle0) en subpasos de
+## a lo sumo SUBSTEP_MAX_PX, recalculando xsp/ysp desde gsp si cambia el ángulo.
+func _ground_substep_retry(x0: int, y0: int, angle0: int, dx: int, dy: int, cap_roll_xsp: bool) -> void:
+	var steps := _substep_count(dx, dy)
+	x_sub = x0
+	y_sub = y0
+	ground_angle = angle0
+	var cur_dx := dx
+	var cur_dy := dy
+	for i in steps:
+		var good_x := x_sub
+		var good_y := y_sub
+		var good_angle := ground_angle
+		x_sub += _substep_delta(cur_dx, i, steps)
+		y_sub += _substep_delta(cur_dy, i, steps)
+		var prev_angle := ground_angle
+		if _angle_pos():
+			if _center_in_solid():
+				x_sub = good_x
+				y_sub = good_y
+				ground_angle = good_angle
+				gsp = 0
+				xsp = 0
+				ysp = 0
+				return
+			continue
+		if not grounded:
+			return
+		if ground_angle != prev_angle:
+			_traction()
+			if cap_roll_xsp:
+				xsp = clampi(xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
+			cur_dx = xsp
+			cur_dy = ysp
+
+
+## True si el centro (pixel_x, pixel_y) cae dentro de una celda sólida FULL.
+func _center_in_solid() -> bool:
+	if collision_map == null:
+		return false
+	var px := pixel_x()
+	var py := pixel_y()
+	var t := collision_map.get_cell_at(collision_layer_index, px, py)
+	if t == null or not t.is_solid_all_sides():
+		return false
+	var h := t.heights[px & C.TILE_MASK]
+	var ry := py & C.TILE_MASK
+	if h > 0:
+		return ry >= C.TILE_SIZE - h
+	if h < 0:
+		return ry < -h
+	return false
 
 
 ## A50: defecto del original que no se migra (S2 no mira el techo en el suelo).
@@ -1304,17 +1366,24 @@ func _check_walls_on_ground() -> void:
 	if d >= 0:
 		return
 	d <<= C.SUBPIXEL_SHIFT
+	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	var q := (test + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	if q == 0:
 		ysp += d
 	elif q == C.ANGLE_RIGHT_ANGLE:
+		var prev_xsp := xsp
 		xsp -= d
+		if prev_xsp < 0 and xsp > max_push:
+			xsp = 0
 		gsp = 0
 		pushing = true
 	elif q == C.ANGLE_HALF_TURN:
 		ysp -= d
 	else:
+		var prev_xsp := xsp
 		xsp += d
+		if prev_xsp > 0 and xsp < -max_push:
+			xsp = 0
 		gsp = 0
 		pushing = true
 
@@ -1363,13 +1432,13 @@ static func _round_quadrant(a: int) -> int:
 ##   hacia la izquierda (eori #$F, volteo); x -= d. Velocidad: |ysp|.
 ## Primary es el sensor de +radio_x en suelo/techo y el de -radio_x (arriba)
 ## en las paredes, como en el original.
-func _angle_pos() -> void:
+func _angle_pos() -> bool:
 	# "btst #3,status(a0) / beq.s +": de pie sobre un objeto, ángulos a 0 y
 	# sin sensores de suelo (s2.asm, Sonic_AnglePos).
 	if on_object:
 		_angle_slots[SLOT_PRIMARY] = 0
 		_angle_slots[SLOT_SECONDARY] = 0
-		return
+		return false
 	_angle_slots[SLOT_PRIMARY] = C.SENSOR_ANGLE_INIT
 	_angle_slots[SLOT_SECONDARY] = C.SENSOR_ANGLE_INIT
 	var px := pixel_x()
@@ -1396,16 +1465,16 @@ func _angle_pos() -> void:
 		speed = xsp
 	var dist := _sonic_angle(d_p, d_s)
 	if dist == 0:
-		return
+		return false
 	if dist > 0:
 		# mvabs.b del byte alto de la velocidad + 4, tope 14.
 		var limit := mini(absi(speed >> C.SUBPIXEL_SHIFT) + C.GROUND_SNAP_SPEED_MARGIN, C.GROUND_SNAP_MAX_DISTANCE)
 		if dist > limit:
 			grounded = false
 			pushing = false
-			return
+			return false
 	elif dist < C.GROUND_SNAP_MIN_DISTANCE:
-		return
+		return true
 	# Se ajusta solo la parte entera, como el original (el subpíxel se conserva).
 	var d := dist << C.SUBPIXEL_SHIFT
 	if mode == C.ANGLE_QUADRANT_MASK:
@@ -1416,6 +1485,7 @@ func _angle_pos() -> void:
 		x_sub -= d
 	else:
 		y_sub += d
+	return false
 
 
 ## Sonic_Angle: gana el sensor más cercano (empate: Secondary). Si su ángulo
