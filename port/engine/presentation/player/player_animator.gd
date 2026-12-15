@@ -193,6 +193,8 @@ var draw_x := 0
 var draw_y := 0
 ## Desplazamiento del sprite hacia los pies, en px, antes de girarlo (A23).
 var foot_offset := 0
+## Desplazamiento horizontal del sprite pegado a la pared, en px (A55).
+var wall_offset := 0
 ## Ajuste de los pies en pendiente, en px sobre la normal (A27, slope_drop_for).
 var slope_drop := 0.0
 
@@ -200,6 +202,8 @@ var sprite: Sprite2D
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
+## PlayerAnimationData.Direction -> Vector2i(izq, der) para wall_reach().
+static var _wall_reaches := {}
 
 
 func _init() -> void:
@@ -582,11 +586,12 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
 	foot_offset = foot_offset_for(p, anim, d)
+	wall_offset = wall_offset_for(p, anim, d)
 	slope_drop = 0.0
 	if not classic_rotation and p.grounded and rotation_angle != 0:
 		slope_drop = slope_drop_for(p, rotation_angle)
 	# El desplazamiento gira con el sprite: sigue la normal del suelo.
-	sprite.position = Vector2(0, foot_offset + slope_drop).rotated(radians).round()
+	sprite.position = Vector2(wall_offset, foot_offset + slope_drop).rotated(radians).round()
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
@@ -625,3 +630,34 @@ static func foot_line(d: PlayerAnimationData.Direction) -> int:
 	var line := lines[lines.size() / 2]
 	_foot_lines[d] = line
 	return line
+
+
+## Desplazamiento horizontal pegado a la pared (A55): coloca la columna opaca
+## más salida justo en el último píxel libre (centro + lado * (10 + wall_gap)).
+static func wall_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
+	if index != ANIM_WALL or p.wall_side == 0:
+		return 0
+	var side := 1 if p.wall_side > 0 else -1
+	return side * (C.PUSH_SENSOR_DISTANCE + p.wall_gap - wall_reach(d, side))
+
+
+## Alcance lateral opaco máximo de la animación hacia side (-1 izquierda,
+## 1 derecha), en px desde el hotspot hasta la columna opaca más salida.
+## Usa el máximo de sus cuadros para que el dibujo no tiemble entre ellos.
+static func wall_reach(d: PlayerAnimationData.Direction, side: int) -> int:
+	if not _wall_reaches.has(d):
+		var left := 0
+		var right := 0
+		for i in d.frame_count():
+			var image := d.textures[i].get_image()
+			if image.is_compressed():
+				image.decompress()
+			var used := image.get_used_rect()
+			if used.size == Vector2i.ZERO:
+				continue
+			var hs := d.hotspots[i]
+			left = maxi(left, hs.x - used.position.x)
+			right = maxi(right, used.end.x - 1 - hs.x)
+		_wall_reaches[d] = Vector2i(left, right)
+	var pair: Vector2i = _wall_reaches[d]
+	return pair.x if side < 0 else pair.y
