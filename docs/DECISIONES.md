@@ -119,6 +119,7 @@ Revisión visual: `decompiled/logo/antes_despues_logo_full.png` y `decompiled/lo
 
 - [ ] **Tamaño y posición del "+".** Hoy la cara roja mide 14 px de alto (70 % de la G), con brazos de 4 px, y está centrada con la G. Se lee pequeño, casi como superíndice. Opciones: dejarlo así o agrandarlo, con el riesgo de ensanchar el lienzo.
 - [ ] **"XG" movida 6 px a la izquierda** para centrar "XG+" bajo "SONIC" sin cambiar el tamaño del lienzo (151 px). Opciones: dejarlo así o mover menos y ensanchar el lienzo.
+- [ ] **Logo descentrado (Zuy, 2026-12-14).** «XG» está corrido 10 px a la izquierda (`XG_SHIFT_X = -10`) para que el «+» quepa en 151 px. Corregido en el logo del README: «XG» en su sitio original y el «+» fuera, a la derecha, en un lienzo de 171 px. Falta lo mismo en `tools/fusion/export_logo.py`, sus pruebas y los PNG del juego.
 - [ ] **Entrada del logo.** En el original, la imagen de piezas separadas (2223) y "SONIC XG" (568) nunca se muestran. Opciones: el port usa solo el logo completo, o una animación de entrada nueva con las piezas.
 
 ## Defectos del original (regla 11b de AGENTS.md)

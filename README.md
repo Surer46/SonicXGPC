@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/logo.png" alt="Sonic XG+ Classic" width="453">
+<img src="docs/img/logo.png" alt="Sonic XG+ Classic" width="513">
 
 ### El fangame clásico, rehecho en Godot con las físicas de los Sonic de 16 bits
 
