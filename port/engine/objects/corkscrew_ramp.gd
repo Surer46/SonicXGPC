@@ -102,6 +102,18 @@ func _measure() -> void:
 		angles[i] = MdTrig.calc_angle(xs[b] - xs[a], ys[b] - ys[a])
 
 
+## Ancho horizontal total en subpíxeles (para el sacacorchos horizontal).
+func horizontal_length() -> int:
+	return (xs[xs.size() - 1] - xs[0]) << C.SUBPIXEL_SHIFT
+
+
+## En el sacacorchos horizontal ('Active 54') Sonic avanza en X a su velocidad
+## (sin pendiente ni fricción) y la altura sigue la máscara; las rampas curvas
+## siguen por longitud de arco (A45b).
+func is_horizontal_corkscrew() -> bool:
+	return behavior == "corkscrew_collision"
+
+
 ## Longitud total en subpíxeles.
 func length() -> int:
 	return cum[cum.size() - 1]
@@ -167,6 +179,28 @@ func angle_at(s: int) -> int:
 	return angles[i + 1] if s - cum[i] > cum[i + 1] - s else angles[i]
 
 
+## Punto de la superficie a distancia horizontal x_rel desde xs[0], en subpíxeles.
+func surface_at_x(x_rel: int) -> Vector2i:
+	var s := clampi(x_rel, 0, horizontal_length())
+	var x_sub := (xs[0] << C.SUBPIXEL_SHIFT) + s
+	var i := clampi(xs.bsearch(x_sub >> C.SUBPIXEL_SHIFT, false) - 1, 0, xs.size() - 2)
+	var x0 := xs[i] << C.SUBPIXEL_SHIFT
+	var x1 := xs[i + 1] << C.SUBPIXEL_SHIFT
+	var t := clampi(x_sub - x0, 0, x1 - x0)
+	var y_sub := (ys[i] << C.SUBPIXEL_SHIFT) + ((ys[i + 1] - ys[i]) << C.SUBPIXEL_SHIFT) * t / (x1 - x0)
+	return Vector2i(x_sub, y_sub)
+
+
+## Ángulo de la superficie a distancia horizontal x_rel desde xs[0], en subpíxeles.
+func angle_at_x(x_rel: int) -> int:
+	var s := clampi(x_rel, 0, horizontal_length())
+	var x_sub := (xs[0] << C.SUBPIXEL_SHIFT) + s
+	var i := clampi(xs.bsearch(x_sub >> C.SUBPIXEL_SHIFT, false) - 1, 0, xs.size() - 2)
+	var x0 := xs[i] << C.SUBPIXEL_SHIFT
+	var x1 := xs[i + 1] << C.SUBPIXEL_SHIFT
+	return angles[i + 1] if x_sub - x0 > x1 - x_sub else angles[i]
+
+
 ## Entrada desde el terreno (apoyado, ya movido en este tick). Devuelve la
 ## distancia sobre la trayectoria, o -1 si no entra. Los extremos quedan fuera
 ## para no volver a entrar al salir. 'Active 14' solo se alcanza encadenado.
@@ -187,7 +221,7 @@ func entry_for(p: Player) -> int:
 			return -1
 		if absi(p.pixel_y() - (ys[along] - radius)) > C.RAMP_ENTRY_TOLERANCE:
 			return -1
-		return cum[along]
+		return clampi(p.x_sub - (xs[0] << C.SUBPIXEL_SHIFT), 0, horizontal_length())
 	var wall := 0
 	var side := 0
 	if behavior == "speed_ramp" and p.gsp > 0:
