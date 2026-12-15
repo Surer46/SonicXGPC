@@ -69,6 +69,18 @@ const DEFAULT_Z := 0
 const HANDLE_CORKSCREW_FRONT := 958
 const CORKSCREW_FRONT_Z := -1
 
+## Rana escondida (Mantis Badnik): #1624 (inicio del cuadro) hace
+## code=61 [1] (Move to Layer) y code=57 (Bring to Front). Los números de capa
+## de los eventos de Fusion empiezan en 1: [1] es la capa 0 del layout, Level
+## (Low) (z -3), así que queda delante del decorado Low y detrás del terreno
+## Middle/MiddleFront, donde está metida en la tierra. Al saltar, #1650 la
+## mueve a [2] (capa 1 del layout, Middle, z -2) y la manda al fondo (code=58):
+## ya va por encima del césped, como ahora. Mientras Frog.jumped sea false se
+## dibuja en Low.
+const FROG_HIDDEN_Z := -3
+## z de la capa del layout: valor por defecto de _draw_entry.
+const Z_FROM_LAYER := 1 << 30
+
 ## Culling: solo se muestran y actualizan los sprites cuyo hotspot está a menos
 ## de su alcance (lo más lejos del hotspot que llega alguna de sus imágenes)
 ## más CULL_MARGIN px de la vista. El alcance es por objeto porque hay imágenes
@@ -266,7 +278,8 @@ func tick() -> void:
 		_put_object(m, m.active and m.loaded, ANIM_BASE, DIR_RIGHT,
 			HANDLE_MONITOR_BROKEN if m.broken else -1)
 	for b: Badnik in _level.badniks:
-		_put_object(b, b.active and b.loaded, _badnik_anim(b), DIR_LEFT if b.facing_left else DIR_RIGHT)
+		_put_object(b, b.active and b.loaded, _badnik_anim(b),
+			DIR_LEFT if b.facing_left else DIR_RIGHT, -1, _badnik_z(b))
 	for lp: LampPost in _level.lamp_posts:
 		_put_object(lp, lp.active and lp.loaded, ANIM_LAMP_LIT if _is_lit(lp) else ANIM_BASE)
 	for bp: BossPlatform in _level.boss_platforms:
@@ -359,6 +372,14 @@ func _spring_anim(s: Spring) -> int:
 	var fired := s.anim == C.SPRING_ANIM_V_FIRE or s.anim == C.SPRING_ANIM_H_FIRE \
 		or s.anim == C.SPRING_ANIM_D_FIRE
 	return ANIM_SPRING_FIRED if fired else ANIM_BASE
+
+
+## z de un badnik: la rana escondida espera en la capa Low (#1624); al saltar
+## (#1650) vuelve a la capa de su layout.
+func _badnik_z(b: Badnik) -> int:
+	if b is Frog and not (b as Frog).jumped:
+		return FROG_HIDDEN_Z
+	return Z_FROM_LAYER
 
 
 func _badnik_anim(b: Badnik) -> int:
@@ -508,20 +529,26 @@ func _center(e: Entry) -> void:
 
 ## Objeto del motor con (x, y) = centro de la imagen del layout. handle >= 0
 ## cambia el objeto que se dibuja (monitor roto), en la misma posición.
-func _put_object(o: LevelObject, show: bool, anim := ANIM_BASE, direction := DIR_RIGHT, handle := -1) -> void:
-	# Atajo para lo que ya está montado y fuera de la vista.
-	if culling and show:
-		var e: Entry = _entries.get(o.get_instance_id())
-		if e != null and e.shown and e.anim == anim and (handle < 0 or e.handle == handle) and not _near(o.x, o.y, 2 * e.reach):
-			e.sprite.visible = false
-			e.seen = _pass
-			return
+## z_override cambia el z_index por defecto (el de la capa del layout).
+func _put_object(o: LevelObject, show: bool, anim := ANIM_BASE, direction := DIR_RIGHT,
+		handle := -1, z_override := Z_FROM_LAYER) -> void:
 	var le: Variant = _layout.get(o.id)
 	if le == null:
 		return
+	var drawn_handle := handle if handle >= 0 else int(le["object_handle"])
+	var z := _z_of(int(le["layer"]), drawn_handle, z_override)
+	# Atajo para lo que ya está montado y fuera de la vista.
+	if culling and show:
+		var e: Entry = _entries.get(o.get_instance_id())
+		if e != null and e.shown and e.anim == anim and e.handle == drawn_handle \
+				and not _near(o.x, o.y, 2 * e.reach):
+			e.sprite.visible = false
+			e.sprite.z_index = z
+			e.seen = _pass
+			return
 	var off := _center_offset(int(le["image"]))
-	_draw_entry(o.get_instance_id(), o.id, handle if handle >= 0 else int(le["object_handle"]),
-		int(le["layer"]), o.x - off.x, o.y - off.y, show, anim, direction)
+	_draw_entry(o.get_instance_id(), o.id, drawn_handle,
+		int(le["layer"]), o.x - off.x, o.y - off.y, show, anim, direction, z_override)
 
 
 ## Objeto del layout id con su hotspot en (px, py).
@@ -555,9 +582,19 @@ func _center_offset(image: int) -> Vector2i:
 		(int(img["height"]) + 1) / 2 - int(img["hotspot"][1]))
 
 
+## z_index de un sprite: la mitad delantera del sacacorchos manda; después el
+## override (rana escondida) y, si no hay, el de la capa del layout.
+func _z_of(layer: int, handle: int, z_override: int) -> int:
+	if handle == HANDLE_CORKSCREW_FRONT:
+		return CORKSCREW_FRONT_Z
+	if z_override != Z_FROM_LAYER:
+		return z_override
+	return int(_layer_z.get(layer, DEFAULT_Z))
+
+
 ## Crea o actualiza el sprite de key y avanza su animación.
 func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py: int, show: bool,
-		anim: int, direction: int) -> Entry:
+		anim: int, direction: int, z_override := Z_FROM_LAYER) -> Entry:
 	var e: Entry = _entries.get(key)
 	if e == null:
 		e = Entry.new()
@@ -565,17 +602,19 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 		e.sprite = Sprite2D.new()
 		e.sprite.centered = false
 		e.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		e.sprite.z_index = CORKSCREW_FRONT_Z if handle == HANDLE_CORKSCREW_FRONT else int(_layer_z.get(layer, DEFAULT_Z))
+		e.sprite.z_index = _z_of(layer, handle, z_override)
 		add_child(e.sprite)
 		_entries[key] = e
 		sprite_count += 1
 	e.seen = _pass
 	if handle != e.handle:
 		e.handle = handle
-		e.sprite.z_index = CORKSCREW_FRONT_Z if handle == HANDLE_CORKSCREW_FRONT else int(_layer_z.get(layer, DEFAULT_Z))
+		e.sprite.z_index = _z_of(layer, handle, z_override)
 		e.data = _data_for(handle)
 		e.reach = _reach.get(handle, 0)
 		e.anim = -1
+	else:
+		e.sprite.z_index = _z_of(layer, handle, z_override)
 	e.shown = show and e.data != null
 	if not e.shown:
 		# Al volver a mostrarse empieza de nuevo, como un objeto recargado.
