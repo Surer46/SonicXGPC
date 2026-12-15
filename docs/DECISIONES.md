@@ -1397,3 +1397,14 @@ Sacacorchos horizontal (`Active 54`, `corkscrew_collision`): funciona en ambos s
 ## A47
 
 Subpasos de colisión en el aire a alta velocidad (defecto del original no migrado, regla 5 de `AGENTS.md`). Al sumar `xsp`/`ysp` en un solo paso, por encima de 11 px/tick Sonic podía atravesar paredes o suelos delgados en el aire (confirmado en Final Fall Acto 1 en aire horizontal a 12 px/tick y en diagonal a 16 px/tick). Cuando `max(|xsp|, |ysp|)` supera `SUBSTEP_MAX_PX = 11` (`SUBSTEP_MAX_SUB = 2816` en `port/engine/physics_constants.gd`), `_air_step` (`port/engine/player/player.gd`) divide el desplazamiento del tick en subpasos enteros exactos (cuya suma iguala el desplazamiento original) y repite `_do_level_collision()` en cada uno, descartando el resto del movimiento del eje al chocar o aterrizar. Los subpasos se aplican **solo en el aire**, no en `_ground_step` ni `_roll_step`: en el suelo, repartir el avance y repetir la comprobación de paredes entre subpasos sin `_angle_pos()` intermedio hace que el sensor frontal lea pendientes como paredes y frene en seco a Sonic (`gsp = 0`, observado en Final Fall Acto 2, capa A, desde `(268, 86)` a `-16 px/tick`); además, en la sonda del Acto 1 no hubo cruces en suelo ni en bola. El umbral se ajustó de 8 a 11 px/tick para conservar sin cambios los replays `test_a12_estados_anim` (caída tras resorte amarillo a 10.34 px/tick) y `ff1-ejemplo.sxr` (caída a 8.16 px/tick), manteniendo los mismos 2 subpasos a 12 y 16 px/tick. Gravedad, aceleración, temporizadores y entrada siguen aplicándose una sola vez por tick; por debajo o igual al umbral el recorrido queda en un solo paso sin cambios.
+
+## A46
+
+Polvo de Sonic y animación de frenado, según el `.mfa` y los eventos de F9.
+
+| Tema | Qué se hizo | Decide |
+|---|---|---|
+| Polvo del peel-out y del frenado (`Effects_Dust01`, 462) | Detrás de Sonic y con alfa 28/128 (BLEND 100 del `.mfa`); antes iba delante y opaco | Resuelto |
+| Polvo del spindash (`Active 66`, 344) | Base a ras de los pies (`height_radius + FLOOR_GAP - foot_line`); antes quedaba 6 px arriba | Resuelto |
+| Dirección al frenar (`ANIM_SKID`, #850 a #853) y de su polvo (#1776, #1777) | Invertida: los pies van por delante, hacia donde avanza | Resuelto |
+| Paso de caminar a correr | El original cambia en `Int(B) >= 5` (#574, #575); el port usa 6, como Sonic 2 | Zuy |
