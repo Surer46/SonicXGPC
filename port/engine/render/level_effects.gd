@@ -102,32 +102,19 @@ const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0
 # --- Minijefe de Eggman (A39) ------------------------------------------------
 ## EggmanBoss.effect_requested (#2022, #2023 / #2027): nombre -> [handle, anim].
 const EGGMAN_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0]}
-## 'Active 81' (estela, #153) y 'Active 82' (llama, #158): solo tienen la
-## animación 4.
+## 'Active 81' (fuego de la bola, #153) y 'Active 82' (llamas de las chispas,
+## #158): solo tienen la animación 4. 'Fire Ball' (#153) y 'Active 65' (#158)
+## se ocultan en cada tick (code=26), así que no se dibujan.
 const HANDLE_BOSS_TRAIL := 1040
 const HANDLE_BOSS_FLAME := 1048
 const ANIM_BOSS_PARTICLE := 4
-## 'Fire Ball' (bola, #1991-#1996) y 'Active 65' (chispa, #2014-#2016): su única
-## animación es la 0 (#153 las oculta el primer tick; #2014 destruye la bola).
-const HANDLE_FIRE_BALL := 890
-const HANDLE_FIRE_SPARK := 895
-const ANIM_FIRE_BALL := 0
-const ANIM_FIRE_SPARK := 0
-## #1991-#1996: Create('Fire Ball') + code=61 [2] (capa 1, Middle) + code=58
-## (Send to Back): la bola va detrás de los objetos de su capa (Eggmobile y
-## cañones) y delante de su decorado. Las llamas y chispas no tienen eventos de
-## orden; se les da el mismo z para que el fuego no parezca salir de Eggman.
-## A igual z manda el orden del árbol, y este nodo Effects es el primer hijo de
-## LevelObjectsView: sus sprites van antes que los de los objetos de la capa.
-## La estela ('Active 81', #153-#155) no tiene eventos de orden y no entra aquí.
-const FIRE_Z_HANDLES := [HANDLE_FIRE_BALL, HANDLE_FIRE_SPARK, HANDLE_BOSS_FLAME]
+## Capa Middle (z -2) para 'Active 81' (1040) y 'Active 82' (1048): en el
+## layout ambos están en la capa 1 (Middle), igual que Eggman y sus cañones,
+## y #1991-#1996 envía 'Fire Ball' al fondo de la capa 2 (Middle, code=58).
+## Este nodo Effects queda antes que los sprites del jefe en LevelObjectsView
+## (_order_eggman los mueve al final), así que con z = -2 el fuego se dibuja
+## detrás del cuerpo y los cañones y delante del decorado Middle.
 const EGGMAN_FIRE_Z := -2
-## HIPÓTESIS: el .mfa guarda un efecto de tinta por objeto (mfa_reader.py lee
-## ink_effect), pero animations.json y docs/INVENTARIO.md no lo exportan.
-## ESTIMADO: mezcla aditiva en la bola y la llama, como el 'Peel Out Boom' del
-## boost (player_effects.gd, _shared_boom_material). La chispa se queda sin
-## material y la estela tampoco lo cambia.
-const FIRE_ADDITIVE_HANDLES := [HANDLE_FIRE_BALL, HANDLE_BOSS_FLAME]
 ## 'Boss Destroy' (#2024): destello en la esquina de la vista, sobre todo lo del
 ## nivel. ESTIMADO: la capa.
 const HANDLE_BOSS_FLASH := 900
@@ -158,9 +145,6 @@ class Fx:
 	var y := 0
 	## Ticks vividos (1 en el primero).
 	var age := 0
-	## Reflejados sin edad en el motor (bolas y chispas): ticks que la vista los
-	## ha visto. Solo dibujo.
-	var ticks := 0
 	## Edad a la que se destruye (iconos).
 	var life := 0
 	## Reflejados: elemento del motor al que siguen y última pasada que lo vio.
@@ -182,7 +166,8 @@ var _ring_active := {}
 var _timed: Array = []
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
-## Material compartido del fuego de Eggman (mezcla aditiva, ESTIMADO).
+## Material compartido del fuego de Eggman: en el .mfa tanto 'Active 81' (1040)
+## como 'Active 82' (1048) tienen efecto de tinta ADD (0x9).
 var _fire_material: CanvasItemMaterial = null
 ## instance_id del monitor -> si ya estaba roto la última vez.
 var _broken := {}
@@ -257,32 +242,20 @@ func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
 		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
 
 
-## Bolas, chispas, estela y llamas del jefe: el motor lleva su posición y edad.
-## Las bolas y las chispas se reflejan con la edad de la vista (el motor no la
-## guarda); la estela y las llamas, con la suya. (#1991: el fuego va a la capa
-## Middle, al fondo de ella; ver EGGMAN_FIRE_Z.)
+## Estela de la bola ('Active 81'), llamas ('Active 82') y destello del jefe:
+## el motor lleva su posición y edad. 'Fire Ball' (#153) y 'Active 65' (#158)
+## se ocultan cada tick (code=26) y no se dibujan.
 func _mirror_eggman_fire() -> void:
 	var eggman := _level.eggman
 	if eggman == null:
 		return
-	for b: Dictionary in eggman.balls:
-		var ball := _mirror(b, HANDLE_FIRE_BALL, DIR_RIGHT, int(b["x"]), int(b["y"]),
-			ANIM_FIRE_BALL)
-		if ball != null:
-			_show_frame(ball, _steps(ball.data, ball.ticks))
-			_place_fire(ball.sprite, HANDLE_FIRE_BALL)
-	for s: Dictionary in eggman.sparks:
-		var spark := _mirror(s, HANDLE_FIRE_SPARK, DIR_RIGHT, int(s["x"]), int(s["y"]),
-			ANIM_FIRE_SPARK)
-		if spark != null:
-			_show_frame(spark, _steps(spark.data, spark.ticks))
-			_place_fire(spark.sprite, HANDLE_FIRE_SPARK)
 	for list: Array in [[eggman.trail, HANDLE_BOSS_TRAIL], [eggman.flames, HANDLE_BOSS_FLAME]]:
 		for d: Dictionary in list[0]:
 			var fx := _mirror(d, list[1], DIR_RIGHT, int(d["x"]), int(d["y"]), ANIM_BOSS_PARTICLE)
 			if fx != null:
 				_show_frame(fx, _steps(fx.data, int(d["age"])))
-				_place_fire(fx.sprite, list[1])
+				fx.sprite.z_index = EGGMAN_FIRE_Z
+				fx.sprite.material = _shared_fire_material()
 	if eggman.flash_on:
 		var cam := _level.camera
 		var flash := _mirror("eggman_flash", HANDLE_BOSS_FLASH, DIR_RIGHT, cam.cam_x, cam.view_y())
@@ -290,18 +263,8 @@ func _mirror_eggman_fire() -> void:
 			flash.sprite.z_index = BOSS_FLASH_Z
 
 
-## Capa del fuego y, en la bola y la llama, la mezcla aditiva (ESTIMADO: ver
-## FIRE_ADDITIVE_HANDLES).
-func _place_fire(sprite: Sprite2D, handle: int) -> void:
-	if not FIRE_Z_HANDLES.has(handle):
-		return
-	sprite.z_index = EGGMAN_FIRE_Z
-	if FIRE_ADDITIVE_HANDLES.has(handle):
-		sprite.material = _shared_fire_material()
-
-
-## Material común de la bola y la llama ('Peel Out Boom' sigue el mismo patrón
-## en player_effects.gd).
+## Material común de 'Active 81' y 'Active 82' (mezcla aditiva ADD del .mfa,
+## mismo patrón que player_effects.gd).
 func _shared_fire_material() -> CanvasItemMaterial:
 	if _fire_material == null:
 		_fire_material = CanvasItemMaterial.new()
@@ -455,8 +418,6 @@ func _mirror(item: Variant, handle: int, direction: int, px: int, py: int, anim 
 			return null
 		fx.item = item
 		_mirrors.append(fx)
-	else:
-		fx.ticks += 1
 	fx.seen = _pass
 	fx.sprite.position = Vector2(px, py)
 	return fx

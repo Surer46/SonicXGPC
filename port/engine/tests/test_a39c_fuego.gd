@@ -1,8 +1,10 @@
 extends RefCounted
-## A39c: el fuego de Eggman (F9 G214 #1988-#1997 y #2014-#2016, G8 #156-#158).
-## Solo dibujo: la bola, la chispa y la llama van detrás del Eggmobile y de sus
-## cañones (capa Middle, Send to Back en #1991) y delante del decorado Middle;
-## la bola y la llama llevan mezcla aditiva. Los valores esperados salen de los
+## A39c: el fuego de Eggman (F9 G214 #1988-#1997 y #2014-#2016, G8 #153-#158).
+## Solo dibujo: 'Fire Ball' (#153) y 'Active 65' (#158) se ocultan cada tick
+## (code=26); lo visible del fuego son 'Active 81' (1040, bola) y 'Active 82'
+## (1048, llamas). Ambos van detrás del Eggmobile y de sus cañones (capa Middle,
+## delante del decorado Middle) y con mezcla aditiva (ADD 0x9 en el .mfa). Los
+## demás efectos no cambian de material. Los valores esperados salen de los
 ## eventos y del layout, no de las constantes de la vista.
 
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
@@ -18,6 +20,7 @@ const SPARK := 895
 const FLAME := 1048
 const TRAIL := 1040
 const FLASH := 900
+const BOSS_EXPLOSION := 645
 ## Arena del Acto 1 (DECISIONES.md, A39): suelo en y = 1328; el centro del
 ## jugador de pie queda 19 px encima.
 const ARENA_X := 11420
@@ -132,42 +135,46 @@ func test_fuego_detras_de_eggman_y_mezcla_aditiva() -> Variant:
 		root.free()
 		return "faltan decorado Middle, cuerpo %s o cañones %s/%s" % [
 			str(body), str(cannon_r), str(cannon_l)]
-	# Plena pelea: bola, chispas, llama, estela y destello a la vez.
+	# Plena pelea: bola, chispas, llamas, destello y una explosión a la vez.
+	# lv.tick() genera Active 81 desde balls y Active 82 desde sparks (#153/#158).
 	e.balls = [{"x": e.x, "y": e.y}]
 	e.sparks = [{"x": e.x, "y": e.y + 40, "vy10": 0, "vx": 0}]
 	e.flames = [{"x": e.x, "y": e.y + 60, "age": 0}]
 	e.trail = [{"x": e.x, "y": e.y + 80, "age": 0}]
 	e.flash_on = true
+	e.effect_requested.emit("Boss Explosion", Vector2i(e.x, e.y))
 	lv.tick()
 	ov.tick()
 	var balls: Array = ov.effects.of_handle(BALL)
 	var sparks: Array = ov.effects.of_handle(SPARK)
-	var flames: Array = ov.effects.of_handle(FLAME)
 	var trails: Array = ov.effects.of_handle(TRAIL)
+	var flames: Array = ov.effects.of_handle(FLAME)
 	var flashes: Array = ov.effects.of_handle(FLASH)
-	var counts := [balls.size(), sparks.size(), flames.size(), trails.size(), flashes.size()]
-	if balls.is_empty() or sparks.is_empty() or flames.is_empty() or trails.is_empty() \
-			or flashes.is_empty():
+	var explosions: Array = ov.effects.of_handle(BOSS_EXPLOSION)
+	if not balls.is_empty() or not sparks.is_empty():
+		bad.append("Fire Ball (%d) o Active 65 (%d) visibles pese a #153/#158" % [
+			balls.size(), sparks.size()])
+	var counts := [trails.size(), flames.size(), flashes.size(), explosions.size()]
+	if trails.is_empty() or flames.is_empty() or flashes.is_empty() or explosions.is_empty():
 		root.free()
-		return "efectos vivos (bola, chispa, llama, estela, destello): %s" % str(counts)
-	for fx in balls + sparks + flames + trails:
+		return "efectos vivos (estela, llama, destello, explosión): %s" % str(counts)
+	for fx in trails + flames:
 		if not fx.sprite.visible:
 			bad.append("efecto %d invisible" % fx.handle)
 	# Orden: detrás del cuerpo y de los dos cañones; delante del decorado Middle.
-	for fx in balls + sparks + flames:
+	for fx in trails + flames:
 		for other: Sprite2D in [body, cannon_r, cannon_l]:
 			if not _draws_behind(fx.sprite, other):
 				bad.append("%d no queda detrás de un sprite del jefe" % fx.handle)
 		if not _draws_behind(middle, fx.sprite):
 			bad.append("%d queda detrás del terreno Middle" % fx.handle)
-	# Mezcla: aditiva en la bola y la llama; los demás efectos no la cambian.
-	for fx in balls + flames:
+	# Mezcla: aditiva (ADD 0x9 en .mfa) en Active 81 y Active 82; los demás no cambian.
+	for fx in trails + flames:
 		if not _additive(fx.sprite):
 			bad.append("%d sin mezcla aditiva" % fx.handle)
-	for fx in sparks + trails:
-		if fx.sprite.material != null:
-			bad.append("%d cambió de material" % fx.handle)
 	if flashes[0].sprite.material != null:
 		bad.append("el destello cambió de material")
+	if explosions[0].sprite.material != null:
+		bad.append("Boss Explosion cambió de material")
 	root.free()
 	return true if bad.is_empty() else "fallan: %s" % ", ".join(PackedStringArray(bad))

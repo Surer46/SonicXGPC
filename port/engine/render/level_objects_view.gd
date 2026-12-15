@@ -454,8 +454,9 @@ func _put_fang() -> void:
 
 
 ## A39: cuerpo, cañones y huida de Eggman (x, y son hotspots). La animación y la
-## dirección las calcula EggmanBoss. Las bolas, chispas, estela y llamas las
-## pinta LevelEffects (detrás del cuerpo y los cañones, A39c).
+## dirección las calcula EggmanBoss. 'Fire Ball' (#153) y 'Active 65' (#158) se
+## ocultan cada tick; su fuego visible ('Active 81' y 'Active 82') lo pinta
+## LevelEffects detrás del cuerpo y los cañones (A39c).
 func _put_eggman() -> void:
 	var boss := _level.eggman
 	if boss == null or not boss.started:
