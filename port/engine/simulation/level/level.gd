@@ -54,6 +54,9 @@ signal ticked
 ## el anillo marcado y la vuelta. La transición (#1944-#1946) es de quien
 ## escuche.
 signal special_stage_requested(act: int, ring_id: int)
+## A57: un jugador recogió un anillo perdido en (x, y) (F9 #1063 deja el
+## destello 'Active 24'). Los que caducan o caen fuera del mapa no lo emiten.
+signal lost_ring_collected(x: int, y: int)
 
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")

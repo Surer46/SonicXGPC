@@ -81,5 +81,7 @@ static func run(p: Player, monitors: Array, lost_rings: Array, badniks: Array = 
 			if p.invulnerable_time < C.TOUCH_INVULNERABLE_LIMIT:
 				r.active = false
 				p.rings += 1
+				if level is Level:
+					(level as Level).lost_ring_collected.emit(r.x, r.y)
 			return r
 	return null
