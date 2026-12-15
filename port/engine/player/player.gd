@@ -489,8 +489,11 @@ func _ground_step(input: InputState) -> void:
 	_move(input)
 	_roll(input)
 	_level_bound()
-	if _move_ground_substeps():
+	x_sub += xsp
+	y_sub += ysp
+	if _try_ramp():
 		return
+	_angle_pos()
 	_slope_repel()
 
 
@@ -503,8 +506,11 @@ func _roll_step(input: InputState) -> void:
 	_roll_repel()
 	_roll_speed(input)
 	_level_bound()
-	if _move_ground_substeps():
+	x_sub += xsp
+	y_sub += ysp
+	if _try_ramp():
 		return
+	_angle_pos()
 	_slope_repel()
 
 
@@ -520,35 +526,6 @@ static func _substep_count(vx: int, vy: int) -> int:
 ## Reparto entero exacto de total en steps subpasos (la suma es siempre total).
 static func _substep_delta(total: int, i: int, steps: int) -> int:
 	return (total * (i + 1)) / steps - (total * i) / steps
-
-
-## Avanza en el suelo (corriendo o rodando) en 1 o varios subpasos (A47).
-## Comprueba paredes y rampas en cada subpaso; AnglePos corre una sola vez al
-## terminar (o al chocar), para no alterar la lectura de curvas en los loops.
-## Devuelve true si el jugador entró en una rampa (el tick termina sin SlopeRepel).
-func _move_ground_substeps() -> bool:
-	var steps := _substep_count(xsp, ysp)
-	if steps == 1:
-		x_sub += xsp
-		y_sub += ysp
-		if _try_ramp():
-			return true
-		_angle_pos()
-		return false
-	var dx := xsp
-	var dy := ysp
-	for i in steps:
-		var sx := _substep_delta(dx, i, steps) if dx != 0 else 0
-		var sy := _substep_delta(dy, i, steps) if dy != 0 else 0
-		var hit := _check_walls_on_ground_step(sx, sy)
-		x_sub += hit.x
-		y_sub += hit.y
-		if _try_ramp():
-			return true
-		if hit.z != 0:
-			break
-	_angle_pos()
-	return false
 
 
 # --- Sacacorchos y rampas (A35; F9 G218, F10 G214) ----------------------------
@@ -753,8 +730,7 @@ func _move(input: InputState) -> void:
 	if not input.left and not input.right:
 		_friction()
 	_traction()
-	if _substep_count(xsp, ysp) == 1:
-		_check_walls_on_ground()
+	_check_walls_on_ground()
 
 
 ## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
@@ -799,8 +775,7 @@ func _roll_speed(input: InputState) -> void:
 	_reset_scr_part2()   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
 	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
 	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
-	if _substep_count(xsp, ysp) == 1:
-		_check_walls_on_ground()
+	_check_walls_on_ground()
 
 
 ## Frenado con la dirección contraria y fricción de rodar.
@@ -1304,48 +1279,11 @@ func _check_walls_on_ground() -> void:
 		pushing = true
 
 
-## Variante por subpaso de Obj01_CheckWallsOnGround (A47): comprueba la pared
-## en (x_sub + sx, y_sub + sy) y devuelve Vector3i(sx_ajustado, sy_ajustado, choco).
-func _check_walls_on_ground_step(sx: int, sy: int) -> Vector3i:
-	if ((ground_angle + C.GROUND_WALL_CHECK_OFFSET) & C.ANGLE_HALF_TURN) != 0:
-		return Vector3i(sx, sy, 0)
-	if gsp == 0:
-		return Vector3i(sx, sy, 0)
-	var offset := (C.ANGLE_FULL_TURN - C.ANGLE_RIGHT_ANGLE) if gsp > 0 else C.ANGLE_RIGHT_ANGLE
-	var test := (ground_angle + offset) & 0xFF
-	var d := _calc_room_in_front_delta(test, sx, sy)
-	if d >= 0:
-		return Vector3i(sx, sy, 0)
-	d <<= C.SUBPIXEL_SHIFT
-	var q := (test + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
-	if q == 0:
-		sy += d
-		ysp = 0
-	elif q == C.ANGLE_RIGHT_ANGLE:
-		sx -= d
-		xsp = 0
-		gsp = 0
-		pushing = true
-	elif q == C.ANGLE_HALF_TURN:
-		sy -= d
-		ysp = 0
-	else:
-		sx += d
-		xsp = 0
-		gsp = 0
-		pushing = true
-	return Vector3i(sx, sy, 1)
-
-
 ## CalcRoomInFront: distancia a la pared en la dirección test, medida desde la
 ## posición predicha (posición + velocidad).
 func _calc_room_in_front(test: int) -> int:
-	return _calc_room_in_front_delta(test, xsp, ysp)
-
-
-func _calc_room_in_front_delta(test: int, dx: int, dy: int) -> int:
-	var px := (x_sub + dx) >> C.SUBPIXEL_SHIFT
-	var py := (y_sub + dy) >> C.SUBPIXEL_SHIFT
+	var px := (x_sub + xsp) >> C.SUBPIXEL_SHIFT
+	var py := (y_sub + ysp) >> C.SUBPIXEL_SHIFT
 	_angle_slots[SLOT_PRIMARY] = test
 	_angle_slots[SLOT_SECONDARY] = test
 	var q := _round_quadrant(test)

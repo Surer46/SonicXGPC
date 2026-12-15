@@ -1,29 +1,10 @@
 extends RefCounted
-## Bloque A47: subpasos de colisión a alta velocidad para evitar que Sonic
-## atraviese paredes o suelos delgados (> SUBSTEP_MAX_PX por tick).
+## Bloque A47: subpasos de colisión en el aire a alta velocidad para evitar que
+## Sonic atraviese paredes o suelos delgados (> SUBSTEP_MAX_PX por tick).
 
 const C := preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
 const T := preload("res://engine/tests/test_a3_terreno.gd")
-
-
-## Mapa sintético con suelo plano en y = 160 (filas 10..15) y una pared delgada
-## de 6 px (x = 202..207, columna 12 columnas 10..15) en las filas 4..9.
-static func _thin_wall_map() -> LevelCollisionMap:
-	var m := LevelCollisionMap.create(32, 16)
-	var full := m.add_tile(TileCollision.make_full())
-	m.fill_rect(0, 10, 32, 6, full)
-	var wall := TileCollision.new()
-	for c in range(10, 16):
-		wall.heights[c] = 16
-	for r in 16:
-		wall.widths[r] = 6
-	wall.angle = 0
-	var wall_id := m.add_tile(wall)
-	for cy in range(4, 10):
-		m.set_cell(LevelCollisionMap.Layer.A, 12, cy, wall_id)
-		m.set_cell(LevelCollisionMap.Layer.B, 12, cy, wall_id)
-	return m
 
 
 ## Mapa sintético con una barra horizontal delgada de 6 px (y = 160..165, fila 10
@@ -43,7 +24,7 @@ static func _thin_slab_map() -> LevelCollisionMap:
 	return m
 
 
-# --- Casos de cruce: aire horizontal (real), diagonal (real), suelo/bola/vertical (sintéticos) ---
+# --- Casos de cruce en el aire: horizontal (real), diagonal (real) y vertical (sintético) ---
 
 ## Caso real de la sonda en Acto 1: capa A, (3491, 2088) hacia la derecha a
 ## 12 px/tick contra pared de 5 px en x = 3515..3519. Antes de A47 la cruzaba.
@@ -87,49 +68,37 @@ func test_diagonal_real_no_atraviesa_suelo() -> Variant:
 	return true
 
 
-## Suelo a alta velocidad (mapa sintético: en la sonda de Acto 1 no hubo CRUZA en
-## suelo): pared de 6 px en x = 202..207 a 16 px/tick.
-func test_suelo_no_atraviesa_pared_delgada() -> Variant:
-	var m := _thin_wall_map()
-	var p := H.make_player(m, H.hold(true, false, 15))
-	# Posición elegida para que un solo paso de 16 px salte de x+10=199 a x+10=215.
-	p.set_pixel_position(189, 140)
-	p.gsp = 16 * 256
-	p.xsp = p.gsp
-	for f in range(1, 11):
+## Regresión en suelo (Acto 2, capa A): al correr a -16 px/tick desde la celda
+## (268, 86) con izquierda mantenida, el suelo no usa subpasos y no produce
+## choques falsos contra las pendientes del tramo (a los 22 ticks x < 4000 y
+## gsp nunca vale 0).
+func test_suelo_act2_alta_velocidad_sin_choque_falso() -> Variant:
+	var m := T.act2()
+	if m == null:
+		return "act2.json no cargó"
+	var p := H.make_player(m, H.hold(false, false, 30))
+	p.collision_layer_index = LevelCollisionMap.Layer.A
+	p.set_pixel_position(4296, 1340)
+	p.grounded = false
+	for _i in 30:
 		p.step()
-		if p.pixel_x() > 207:
+		if p.grounded:
+			break
+	if not p.grounded:
+		p.free()
+		return "no aterrizó sobre la celda (268, 86)"
+	p.input_source = H.hold(false, true, 30)
+	p.gsp = -16 * 256
+	for f in range(1, 23):
+		p.step()
+		if p.gsp == 0:
 			var px := p.pixel_x()
 			p.free()
-			return "en suelo atravesó pared [202..207] en tick %d (x=%d)" % [f, px]
-	var stopped := p.pushing and p.pixel_x() < 202
+			return "gsp llegó a 0 en tick %d (x=%d)" % [f, px]
+	var end_x := p.pixel_x()
 	p.free()
-	if not stopped:
-		return "no se detuvo frente a la pared"
-	return true
-
-
-## En bola a alta velocidad (mapa sintético: en la sonda de Acto 1 no hubo CRUZA en
-## bola): pared de 6 px en x = 202..207 a 16 px/tick.
-func test_bola_no_atraviesa_pared_delgada() -> Variant:
-	var m := _thin_wall_map()
-	var p := H.make_player(m, ReplayInput.new().add(InputState.new(), 15))
-	p.set_pixel_position(189, 145)
-	p.rolling = true
-	p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-	p.gsp = 16 * 256
-	p.xsp = p.gsp
-	for f in range(1, 11):
-		p.step()
-		if p.pixel_x() > 207:
-			var px := p.pixel_x()
-			p.free()
-			return "en bola atravesó pared [202..207] en tick %d (x=%d)" % [f, px]
-	var stopped := p.gsp == 0 and p.pixel_x() < 202
-	p.free()
-	if not stopped:
-		return "en bola no se detuvo frente a la pared"
+	if end_x >= 4000:
+		return "a los 22 ticks x=%d (esperado < 4000)" % end_x
 	return true
 
 

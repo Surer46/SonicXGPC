@@ -24,9 +24,9 @@ const TILE_MASK := 15              # px & 15 == columna/fila dentro de la celda
 
 # --- Subpasos a alta velocidad (A47) -----------------------------------------
 
-## Desplazamiento máximo por subpaso (en píxeles y en subpíxeles). Si |xsp| o
-## |ysp| supera SUBSTEP_MAX_SUB, el movimiento del tick se divide en subpasos
-## iguales para no atravesar paredes ni suelos delgados.
+## Desplazamiento máximo por subpaso en el aire (en píxeles y en subpíxeles).
+## Si |xsp| o |ysp| supera SUBSTEP_MAX_SUB en _air_step, el movimiento del tick
+## se divide en subpasos iguales para no atravesar paredes ni suelos delgados.
 const SUBSTEP_MAX_PX := 11
 const SUBSTEP_MAX_SUB := SUBSTEP_MAX_PX * SUBPIXELS_PER_PIXEL
 
