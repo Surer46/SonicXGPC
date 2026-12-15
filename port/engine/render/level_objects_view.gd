@@ -619,6 +619,7 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 	if handle != e.handle:
 		e.handle = handle
 		e.sprite.z_index = _z_of(layer, handle, z_override)
+		PLAYER_EFFECTS.apply_blend(e.sprite, handle)
 		e.data = _data_for(handle)
 		e.reach = _reach.get(handle, 0)
 		e.anim = -1

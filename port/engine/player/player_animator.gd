@@ -417,13 +417,20 @@ static func blink_visible(t: int) -> bool:
 
 ## Dirección pedida para la animación: la de facing, salvo el equilibrio, que
 ## mira siempre hacia el borde (INVENTARIO filas 21/22: la 21 solo tiene dir 0
-## y la 22 solo dir 16). Como Sonic 1 (Sonic_Balance fuerza el bit 0 de
+## y la 22 solo dir 16), y el frenado (ANIM_SKID, F9 #850-#853), que mira en
+## sentido contrario al avance. Como Sonic 1 (Sonic_Balance fuerza el bit 0 de
 ## status), pero aquí solo en el dibujo: facing_left no cambia.
 static func direction_for(p: Player, index: int) -> int:
 	if index == ANIM_BALANCE_RIGHT:
 		return DIR_RIGHT
 	if index == ANIM_BALANCE_LEFT:
 		return DIR_LEFT
+	if index == ANIM_SKID:
+		if p.gsp > 0:
+			return DIR_LEFT
+		if p.gsp < 0:
+			return DIR_RIGHT
+		return DIR_RIGHT if p.facing_left else DIR_LEFT
 	return DIR_LEFT if p.facing_left else DIR_RIGHT
 
 
