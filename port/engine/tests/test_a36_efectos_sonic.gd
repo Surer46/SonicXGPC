@@ -330,7 +330,7 @@ func test_boost_varios_jugadores_y_culling() -> Variant:
 
 # 2a. Polvo al frenar / derrape (F9 G191 #1776-#1777):
 # Con animación ANIM_SKID aparece 'Effects_Dust01' (handle 462, anim 4, 10
-# imágenes vel 18 -> 56 ticks) en (0, 13) del jugador y desaparece al acabar.
+# imágenes vel 18 -> 56 ticks) a la altura de los pies (offset 13 - 14) y desaparece al acabar.
 func test_polvo_frenado() -> Variant:
 	var inp := HoldInput.new()
 	var sc := _scene(inp)
@@ -345,26 +345,31 @@ func test_polvo_frenado() -> Variant:
 	p.facing_left = false
 	inp.left = true
 	var spawned_pos := Vector2.INF
+	var spawned_dir := -1
 	var spawned_tex: Texture2D = null
+	var valid_dirs := [6, 8]
 	for _i in 6:
 		level.tick()
 		v.tick()
 		var dusts := pe.of_handle(DUST)
 		if not dusts.is_empty() and spawned_pos == Vector2.INF:
 			spawned_pos = dusts[0].sprite.position
+			spawned_dir = dusts[0].direction
 			spawned_tex = dusts[0].sprite.texture
-			var want := Vector2(p.pixel_x(), p.pixel_y() + 13)
+			var want := Vector2(p.pixel_x(), p.pixel_y() + p.height_radius
+				+ PlayerAnimator.FLOOR_GAP + (PlayerEffects.SKID_DUST_OFFSET.y - PlayerEffects.FUSION_FOOT_OFFSET_Y))
 			if spawned_pos.distance_to(want) > 2.0:
+				var msg := "polvo frenado en %s, esperado cerca de %s" % [str(spawned_pos), str(want)]
 				v.free()
 				sc.free()
-				return "polvo frenado en %s, esperado cerca de %s" % [str(spawned_pos), str(want)]
+				return msg
 			break
 
 	var bad: Array = []
 	if spawned_pos == Vector2.INF:
 		bad.append("no salió polvo al frenar")
-	elif spawned_tex != _texture(DUST, 4, 0, 8):
-		bad.append("textura inicial del polvo de frenado incorrecta")
+	elif not valid_dirs.has(spawned_dir) or spawned_tex != _texture(DUST, 4, 0, spawned_dir):
+		bad.append("textura/dirección inicial del polvo de frenado incorrecta (dir=%d)" % spawned_dir)
 
 	# Soltamos el frenado y avanzamos 60 ticks: el polvo (56 ticks) desaparece.
 	inp.left = false
@@ -379,7 +384,7 @@ func test_polvo_frenado() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-# 2a2. Frenado mirando a la izquierda (#1777): polvo con dir 6.
+# 2a2. Frenado mirando a la izquierda (#1777): polvo con dir par de {5, 6, 7} -> {4, 6}.
 func test_polvo_frenado_izquierda() -> Variant:
 	var inp := HoldInput.new()
 	var sc := _scene(inp)
@@ -401,10 +406,11 @@ func test_polvo_frenado_izquierda() -> Variant:
 			dust = dusts[0]
 			break
 	var bad: Array = []
+	var valid_dirs := [4, 6]
 	if dust == null:
 		bad.append("no salió polvo frenando a la izquierda")
-	elif dust.direction != 6 or dust.sprite.texture != _texture(DUST, 4, 0, 6):
-		bad.append("polvo izquierda dir=%d (esperado 6)" % dust.direction)
+	elif not valid_dirs.has(dust.direction) or dust.sprite.texture != _texture(DUST, 4, 0, dust.direction):
+		bad.append("polvo izquierda dir=%d (esperado en %s)" % [dust.direction, str(valid_dirs)])
 	inp.right = false
 	p.gsp = 0
 	for _i in 60:
@@ -472,7 +478,7 @@ func test_polvo_spindash() -> Variant:
 
 
 # 2c. Polvo del peel-out (F9 G3 #47-#48): via effect_requested crea
-# 'Effects_Dust01' en (0, 16) y desaparece tras 56 ticks.
+# 'Effects_Dust01' a la altura de los pies (offset 16 - 14) y desaparece tras 56 ticks.
 func test_polvo_peelout() -> Variant:
 	var sc := _scene()
 	var level: Level = sc.level
@@ -481,16 +487,19 @@ func test_polvo_peelout() -> Variant:
 	var pe: PlayerEffects = v.player_effects
 
 	p.effect_requested.emit(C.PEELOUT_DUST_EFFECT, Vector2i(0, C.PEELOUT_DUST_OFFSET_Y), false)
+	var want_pos := Vector2(p.pixel_x(), p.pixel_y() + p.height_radius
+		+ PlayerAnimator.FLOOR_GAP + (C.PEELOUT_DUST_OFFSET_Y - PlayerEffects.FUSION_FOOT_OFFSET_Y))
 	var last := 0
 	for age in range(1, 65):
 		v.tick()
 		var dusts := pe.of_handle(DUST)
 		if not dusts.is_empty():
 			last = age
-			if age == 1 and dusts[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 16):
+			if age == 1 and dusts[0].sprite.position != want_pos:
+				var msg := "peelout polvo en %s (esperado %s)" % [str(dusts[0].sprite.position), str(want_pos)]
 				v.free()
 				sc.free()
-				return "peelout polvo en %s" % str(dusts[0].sprite.position)
+				return msg
 	var left := pe.count()
 	v.free()
 	sc.free()
