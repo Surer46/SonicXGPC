@@ -1681,6 +1681,9 @@ func _water() -> void:
 	if underwater:
 		return
 	underwater = true
+	# Zuy: el fuego y el eléctrico se apagan al entrar al agua; el normal y el de burbuja se conservan.
+	if shield == PlayerHealth.SHIELD_FIRE or shield == PlayerHealth.SHIELD_LIGHTNING:
+		shield = PlayerHealth.SHIELD_NONE
 	air_left = C.AIR_START
 	xsp >>= C.UW_ENTRY_XSP_SHIFT
 	ysp >>= C.UW_ENTRY_YSP_SHIFT
