@@ -69,15 +69,21 @@ const DEFAULT_Z := 0
 const HANDLE_CORKSCREW_FRONT := 958
 const CORKSCREW_FRONT_Z := -1
 
-## Rana escondida (Mantis Badnik): #1624 (inicio del cuadro) hace
-## code=61 [1] (Move to Layer) y code=57 (Bring to Front). Los números de capa
-## de los eventos de Fusion empiezan en 1: [1] es la capa 0 del layout, Level
-## (Low) (z -3), así que queda delante del decorado Low y detrás del terreno
-## Middle/MiddleFront, donde está metida en la tierra. Al saltar, #1650 la
-## mueve a [2] (capa 1 del layout, Middle, z -2) y la manda al fondo (code=58):
-## ya va por encima del césped, como ahora. Mientras Frog.jumped sea false se
-## dibuja en Low.
+## Rana escondida (Mantis Badnik). #1624 (inicio del cuadro) hace code=61 [1] y
+## code=57 (Bring to Front, como en player_effects.gd). HIPÓTESIS: code=61 es
+## "Move to Layer" (ningún documento del repo lo confirma, pero [1] y [2]
+## coinciden con las capas del layout). Los números de capa de Fusion empiezan
+## en 1: [1] es la capa 0 (Level (Low), z -3), así que la rana queda delante
+## del decorado Low y detrás del terreno Middle, metida en la tierra.
+## #1650 la pasa a [2] (capa 1, Middle, z -2) con code=58 (Send to Back) solo
+## cuando AltVal 0:A > -8; A empieza en -12 y sube 0.4 por tick, así que sigue
+## escondida los primeros ticks del salto y sale del suelo a los 2/3 de la
+## velocidad inicial. Desde ahí y al aterrizar se dibuja como el resto.
 const FROG_HIDDEN_Z := -3
+## ysp de la rana en Low: A > -8 con A = ysp * 3 / 256 da ysp > -682.67. El
+## port sube 34 por tick desde -1024, así que sigue escondida con ysp = -684
+## (11.º tick del salto, contando el del salto) y sale en el 12.º (ysp = -650).
+const FROG_HIDDEN_YSP := -682
 ## z de la capa del layout: valor por defecto de _draw_entry.
 const Z_FROM_LAYER := 1 << 30
 
@@ -374,11 +380,13 @@ func _spring_anim(s: Spring) -> int:
 	return ANIM_SPRING_FIRED if fired else ANIM_BASE
 
 
-## z de un badnik: la rana escondida espera en la capa Low (#1624); al saltar
-## (#1650) vuelve a la capa de su layout.
+## z de un badnik: la rana sigue en Low (#1624) hasta que el salto la saca del
+## suelo (#1650, ysp > FROG_HIDDEN_YSP); después vuelve a su capa del layout.
 func _badnik_z(b: Badnik) -> int:
-	if b is Frog and not (b as Frog).jumped:
-		return FROG_HIDDEN_Z
+	if b is Frog:
+		var f := b as Frog
+		if not f.jumped or f.ysp <= FROG_HIDDEN_YSP:
+			return FROG_HIDDEN_Z
 	return Z_FROM_LAYER
 
 
