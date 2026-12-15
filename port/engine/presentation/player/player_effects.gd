@@ -38,64 +38,6 @@ const DIR_LEFT := 16
 const Z_FRONT := 0
 const Z_BACK := -1
 
-# --- Mezclas y transparencias del .mfa (A49) ---------------------------------
-## Valor en HANDLE_BLENDS para mezcla aditiva (ADD 0x9 u OR 0x5 en el .mfa).
-## Un entero positivo n representa BLEND n: alfa = (128 - n) / 128.
-## Los handles fuera de la tabla usan tinta normal (0x0): sin material, alfa 1.
-const BLEND_ADD := -1
-const BLEND_ALPHA_MAX := 128.0
-## Effects_Dust01 (462): BLEND 100 en el .mfa -> alfa (128 - 100) / 128.
-const DUST_BLEND_VALUE := 100
-## Shield_Normal (242): BLEND 48 inicial, #2302 (F10 #2239) pasa a 75.
-const SHIELD_NORMAL_BLEND_VALUE := 75
-## Tabla única handle -> mezcla compartida por PlayerEffects, LevelEffects y
-## LevelObjectsView.
-const HANDLE_BLENDS := {
-	# ADD (0x9):
-	424: BLEND_ADD,   # Effects_Explosion01
-	913: BLEND_ADD,   # Explosion (estela de pedazos de explosión)
-	1040: BLEND_ADD,  # Active 81 (bola de fuego de Eggman)
-	1048: BLEND_ADD,  # Active 82 (llamas de Eggman)
-	1068: BLEND_ADD,  # Active 30 (estrellas de invencibilidad)
-	1116: BLEND_ADD,  # Active 42 (destello del letrero)
-	# OR (0x5 -> ADD en Godot):
-	546: BLEND_ADD,   # Peel Out Boom (Acto 1)
-	1336: BLEND_ADD,  # Peel Out Boom (Acto 2)
-	1084: BLEND_ADD,  # sparklegold (Acto 1)
-	1332: BLEND_ADD,  # sparklegold (Acto 2)
-	1146: BLEND_ADD,  # Bubble Small
-	1154: BLEND_ADD,  # Bubble Small 2
-	# BLEND n (alfa = (128 - n) / 128):
-	462: DUST_BLEND_VALUE,          # Effects_Dust01 (polvo del peel-out y frenado)
-	242: SHIELD_NORMAL_BLEND_VALUE, # Shield_Normal (#2302 -> 75)
-}
-
-## Material aditivo único compartido entre PlayerEffects, LevelEffects y LevelObjectsView.
-static var _shared_add_mat: CanvasItemMaterial = null
-
-
-## Devuelve el CanvasItemMaterial aditivo compartido (se crea una sola vez).
-static func shared_add_material() -> CanvasItemMaterial:
-	if _shared_add_mat == null:
-		_shared_add_mat = CanvasItemMaterial.new()
-		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return _shared_add_mat
-
-
-## Aplica la mezcla o transparencia de HANDLE_BLENDS al sprite del objeto handle.
-## Los handles fuera de la tabla quedan en tinta normal (sin material, alfa 1.0).
-static func apply_blend(sprite: Sprite2D, handle: int) -> void:
-	var blend: int = HANDLE_BLENDS.get(handle, 0)
-	if blend == BLEND_ADD:
-		sprite.material = shared_add_material()
-		sprite.modulate.a = 1.0
-	elif blend > 0:
-		sprite.material = null
-		sprite.modulate.a = (BLEND_ALPHA_MAX - float(blend)) / BLEND_ALPHA_MAX
-	else:
-		sprite.material = null
-		sprite.modulate.a = 1.0
-
 # --- 1. Boost (chaos dash) y Peel-out boom -----------------------------------
 ## 'Peel Out Boom' (F9 G86 #720, G3 #45; F10 G83 #646, G2 #47): frame -> handle.
 ## F9: handle 546 (anim 0, 6 imágenes, vel 50, repeat 1, dir 0/16).
@@ -177,10 +119,6 @@ const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 ## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
 const HANDLE_SHIELD_NORMAL := 242
 const SHIELD_NORMAL_OFFSET := Vector2i(2, -4)
-## #2302 (F10 #2239): code=39 [75] con Alpha de 128 -> alpha = (128 - 75) / 128.
-const SHIELD_ALPHA_MAX := BLEND_ALPHA_MAX
-const SHIELD_NORMAL_ALPHA_VALUE := float(SHIELD_NORMAL_BLEND_VALUE)
-const SHIELD_NORMAL_ALPHA := (SHIELD_ALPHA_MAX - SHIELD_NORMAL_ALPHA_VALUE) / SHIELD_ALPHA_MAX
 ## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
 ## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
 ##   (code=59 -> Z_BACK).
@@ -823,7 +761,7 @@ func _new_fx(handle: int, anim: int, direction: int, z: int) -> Fx:
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fx.sprite.z_index = z
-	apply_blend(fx.sprite, handle)
+	BlendTable.apply_blend(fx.sprite, handle)
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
 	return fx

@@ -1,6 +1,6 @@
 extends RefCounted
 ## A49: cada efecto con la mezcla del original (.mfa), desde una sola tabla
-## compartida (PlayerEffects.HANDLE_BLENDS) y un solo CanvasItemMaterial aditivo.
+## compartida (BlendTable.HANDLE_BLENDS) y un solo CanvasItemMaterial aditivo.
 ##
 ## Los valores esperados salen directamente de la tabla del .mfa (ADD 0x9, OR 0x5
 ## -> BLEND_MODE_ADD; BLEND n -> alfa (128 - n) / 128; Normal 0x0 -> sin material
@@ -164,7 +164,7 @@ func test_player_effects_mezclas_y_controles_normales() -> Variant:
 	var view1: LevelObjectsView = s1[2]
 	var p: Player = lv1.players[0]
 	var pfx: PlayerEffects = view1.player_effects
-	var shared_mat := PlayerEffects.shared_add_material()
+	var shared_mat := BlendTable.shared_add_material()
 
 	# Peel Out Boom Acto 1 (546), starl 4 (903, normal), Effects_Dust01 (462, BLEND 100)
 	p.peelout = true
@@ -274,7 +274,7 @@ func test_level_objects_view_usa_tabla_y_mantiene_normales() -> Variant:
 	var root1: Node2D = s1[0]
 	var lv1: Level = s1[1]
 	var view1: LevelObjectsView = s1[2]
-	var shared_mat := PlayerEffects.shared_add_material()
+	var shared_mat := BlendTable.shared_add_material()
 
 	# Objeto normal del nivel (un anillo): sin material y alfa 1.0
 	if lv1.rings.is_empty():
@@ -304,20 +304,20 @@ func test_level_objects_view_usa_tabla_y_mantiene_normales() -> Variant:
 
 
 func test_tabla_completa_y_sin_normales() -> Variant:
-	var shared_mat := PlayerEffects.shared_add_material()
+	var shared_mat := BlendTable.shared_add_material()
 	var sp := Sprite2D.new()
 	for h: int in EXPECTED_ADD:
-		PlayerEffects.apply_blend(sp, h)
+		BlendTable.apply_blend(sp, h)
 		if not _is_add(sp) or not is_same(sp.material, shared_mat):
 			sp.free()
 			return "apply_blend(%d) no aplicó ADD compartido" % h
 	for h: int in EXPECTED_BLEND:
-		PlayerEffects.apply_blend(sp, h)
+		BlendTable.apply_blend(sp, h)
 		if not _is_blend(sp, EXPECTED_BLEND[h]):
 			sp.free()
 			return "apply_blend(%d) no aplicó alfa %.5f" % [h, EXPECTED_BLEND[h]]
 	for h: int in EXPECTED_NORMAL:
-		PlayerEffects.apply_blend(sp, h)
+		BlendTable.apply_blend(sp, h)
 		if not _is_normal(sp):
 			sp.free()
 			return "apply_blend(%d) alteró un handle normal" % h

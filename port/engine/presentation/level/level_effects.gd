@@ -633,7 +633,7 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	fx.sprite = Sprite2D.new()
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	PlayerEffects.apply_blend(fx.sprite, handle)
+	BlendTable.apply_blend(fx.sprite, handle)
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
 	return fx
