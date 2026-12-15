@@ -12,6 +12,9 @@ extends Badnik
 ##   - Dirección entera con MdTrig.calc_angle / cos_md / sin_md (determinista).
 
 var chasing := false
+## A57: #1678, animación 6 (vertical, aguijón abajo). Se enciende persiguiendo
+## con el jugador dentro de BUTTERFLY_ATTACK_X/Y y se apaga al dormirse.
+var attacking := false
 var speed_level := 0
 var speed_timer := 0
 
@@ -34,6 +37,7 @@ func _think(level: Node) -> void:
 	else:
 		if p == null or not in_range(p, C.BUTTERFLY_SLEEP_X, C.BUTTERFLY_SLEEP_Y):
 			chasing = false
+			attacking = false
 			speed_level = 0
 			speed_timer = 0
 			return
@@ -43,6 +47,8 @@ func _think(level: Node) -> void:
 			if speed_level < C.BUTTERFLY_SPEED_MAX:
 				speed_level += 1
 
+	if p != null and in_range(p, C.BUTTERFLY_ATTACK_X, C.BUTTERFLY_ATTACK_Y):
+		attacking = true
 	var dx := p.pixel_x() - x
 	var dy := p.pixel_y() - y
 	if dx != 0:
@@ -58,5 +64,6 @@ func _think(level: Node) -> void:
 
 func _reset_state() -> void:
 	chasing = false
+	attacking = false
 	speed_level = 0
 	speed_timer = 0

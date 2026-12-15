@@ -122,6 +122,8 @@ const ANIM_CRAB_FIRE := 6
 const ANIM_SHOOTER_FIRE := 6
 ## Asteron: #2191 armado.
 const ANIM_ASTERON_ARMED := 1
+## Butterfly: #1678 ataque (vertical, aguijón abajo).
+const ANIM_BUTTERFLY_ATTACK := 6
 
 ## Objetos que crean los eventos (no están en el layout): object_handle.
 ## Destello del anillo: 'Active 24' (F9 #1058), animación 4.
@@ -199,6 +201,8 @@ var _pass := 0
 var _ids_by_part := {}
 ## clave del destello -> {x, y, layer} de los anillos recién recogidos.
 var _sparkles := {}
+## Contador para dar clave única a cada destello de anillo perdido.
+var _sparkle_seq := 0
 ## id del layout de lo inerte -> si se dibuja (se decide una vez).
 var _inert_ok := {}
 ## object_handle -> alcance de sus imágenes.
@@ -220,6 +224,8 @@ func setup(level: Level) -> bool:
 		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, MANIFEST])
 		return false
 	_level = level
+	if not level.lost_ring_collected.is_connected(_on_lost_ring_collected):
+		level.lost_ring_collected.connect(_on_lost_ring_collected)
 	_images = manifest["images"]
 	for l: Dictionary in data.get("layers", []):
 		var spec: Variant = LevelDecor.LAYER_SPEC.get(str(l.get("name", "")))
@@ -249,6 +255,9 @@ func setup(level: Level) -> bool:
 
 
 func clear() -> void:
+	if _level != null and is_instance_valid(_level) \
+			and _level.lost_ring_collected.is_connected(_on_lost_ring_collected):
+		_level.lost_ring_collected.disconnect(_on_lost_ring_collected)
 	for c in get_children():
 		remove_child(c)
 		c.free()
@@ -258,6 +267,7 @@ func clear() -> void:
 	_data.clear()
 	_ids_by_part.clear()
 	_sparkles.clear()
+	_sparkle_seq = 0
 	_inert_ok.clear()
 	_reach.clear()
 	_level = null
@@ -352,6 +362,16 @@ func _put_ring(r: Ring) -> void:
 	_put_object(r, r.active and r.loaded)
 
 
+## Anillo perdido recogido: destello en su posición, en la capa de los anillos
+## caídos (-1, la misma que usa _put_centered con HANDLE_LOST_RING). Un mismo
+## tick puede traer varios: cada uno lleva su clave.
+func _on_lost_ring_collected(px: int, py: int) -> void:
+	if _level == null:
+		return
+	_sparkle_seq += 1
+	_sparkles["lspark%d" % _sparkle_seq] = {"x": px, "y": py, "layer": -1}
+
+
 ## Destellos vivos: se borran el tick siguiente a terminar la animación.
 func _put_sparkles() -> void:
 	var done: Array = []
@@ -414,7 +434,8 @@ func _badnik_anim(b: Badnik) -> int:
 		return ANIM_SHOOTER_FIRE if (b as ShooterBot).firing else ANIM_BASE
 	if b is Asteron:
 		return ANIM_ASTERON_ARMED if (b as Asteron).armed else ANIM_BASE
-	# Butterfly: su animación 6 (#1678) tiene las mismas imágenes que la 0.
+	if b is Butterfly:
+		return ANIM_BUTTERFLY_ATTACK if (b as Butterfly).attacking else ANIM_BASE
 	return ANIM_BASE
 
 

@@ -753,6 +753,10 @@ const BUTTERFLY_WAKE_X := 170
 const BUTTERFLY_WAKE_Y := 130
 const BUTTERFLY_SLEEP_X := 180
 const BUTTERFLY_SLEEP_Y := 150
+## #1678: persiguiendo, pasa a atacar (animación 6) con |dx| < 60 y |dy| < 80
+## respecto al jugador más cercano; sigue atacando hasta dormirse o reiniciarse.
+const BUTTERFLY_ATTACK_X := 60
+const BUTTERFLY_ATTACK_Y := 80
 ## Velocidad de Fusion 1 al despertar, +1 cada 50 ms (3 frames a 60 Hz, #1680)
 ## mientras esté entre 1 y 9 (tope 10); 1 = $20 subpíxeles por frame.
 const BUTTERFLY_SPEED_START := 1
