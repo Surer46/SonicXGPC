@@ -164,38 +164,37 @@ func reset_fight() -> void:
 	_timer_long = 0
 
 
-## Reaparición de p (Level._respawn). El original reinicia el frame: si el jefe
-## no está derrotado y no queda otro jugador vivo, vuelven el jefe y la cámara
-## de la arena (DECISIONES.md, A39).
+## Reaparición de p (Level._respawn). El original reinicia el frame: si no queda
+## otro jugador vivo, se libera la cámara de la arena; si el jefe aún no estaba
+## derrotado, también vuelve al estado de carga (DECISIONES.md, A39).
 func on_player_respawn(p: Player, level: Level) -> void:
 	var end := level.act_end
-	if hits_left <= 0 or end == null or not (started or end.boss_min_active or end.boss_lock_active):
+	if end == null or not (started or end.boss_min_active or end.boss_lock_active):
 		return
 	for q: Player in level.players:
 		if q != p and _alive(q):
 			return
+	end.reset_boss_camera(level.camera)
+	if hits_left <= 0:
+		if started and defeat_ticks < C.EGGMAN_DEFEAT_FLASH:
+			music_requested.emit("stop", C.EGGMAN_MUSIC_BOSS, 0)
+		return
 	if started:
 		music_requested.emit("stop", C.EGGMAN_MUSIC_BOSS, 0)
 	reset_fight()
-	end.reset_boss_camera(level.camera)
 
 
 # --- Llegada (G213 #1960-#1962) -----------------------------------------------
-
-## G213 y G214 no miran el personaje; Zuy (2026-12-08) reparte Fang a Knuckles y
-## Eggman a Sonic y Tails (DECISIONES.md, A39).
-static func fights_character(p: Player) -> bool:
-	return not KnuxRock.is_knuckles(p)
-
 
 static func _alive(p: Player) -> bool:
 	return p != null and is_instance_valid(p) and not p.dead and not p.gone
 
 
-## Jugador al que sigue el jefe: el primero vivo que lucha contra él.
+## Jugador al que sigue el jefe: siempre el primero vivo de level.players (J1
+## mientras viva; no cambia por cercanía).
 func _lead(level: Level) -> Player:
 	for p: Player in level.players:
-		if _alive(p) and fights_character(p):
+		if _alive(p):
 			return p
 	return null
 
@@ -213,7 +212,7 @@ func _step_arrival(level: Level) -> void:
 		return
 	# #1961 / #1962: con el jugador en el suelo.
 	for p: Player in level.players:
-		if _alive(p) and fights_character(p) and p.grounded:
+		if _alive(p) and p.grounded:
 			_start()
 			return
 
@@ -241,7 +240,7 @@ func _step_flight(lead: Player) -> void:
 		_step_move()
 	# #1972.
 	if not attacking:
-		bob = (bob + C.EGGMAN_BOB_STEP) % 360
+		bob = (bob + C.EGGMAN_BOB_STEP) % C.EGGMAN_BOB_CIRCLE
 	_step_spin(lead)
 	# #1976 / #1977.
 	if descent == C.EGGMAN_DESCENT:
@@ -267,7 +266,7 @@ func _step_flight(lead: Player) -> void:
 func _step_move() -> void:
 	y = floori(base_y + sin(deg_to_rad(bob)) * C.EGGMAN_BOB + C.EGGMAN_BASE_DY)
 	spin_angle = (spin_angle + spin_speed) % C.EGGMAN_CIRCLE_TENTHS
-	var turn := sin(deg_to_rad(spin_angle / 10.0)) * C.EGGMAN_CANNON_RADIUS
+	var turn := sin(deg_to_rad(float(spin_angle) / C.EGGMAN_SPIN_TENTHS)) * C.EGGMAN_CANNON_RADIUS
 	cannon_r = Vector2i(floori(x + turn), y + C.EGGMAN_CANNON_DY + recoil_r)
 	cannon_l = Vector2i(floori(x - turn), y + C.EGGMAN_CANNON_DY + recoil_l)
 	x = floori(float(x_units) / C.EGGMAN_X_UNIT)
@@ -385,11 +384,12 @@ func _step_fire(level: Level) -> void:
 			falling.append(b)
 	balls = falling
 	var alive: Array = []
-	var half := 2 * C.EGGMAN_SPARK_TENTHS
+	var half := C.EGGMAN_SPARK_SPEED_DIV * C.EGGMAN_SPARK_TENTHS
 	for s: Dictionary in sparks:
-		# #2015: la mitad de la velocidad, truncando como las posiciones de Fusion.
+		# #2015: la mitad de la velocidad, con división entera truncada hacia 0 en X.
 		s["vy10"] += C.EGGMAN_SPARK_GRAVITY
-		s["x"] = floori((2 * s["x"] + s["vx"]) / 2.0)
+		var vx: int = s["vx"]
+		s["x"] += vx / C.EGGMAN_SPARK_SPEED_DIV
 		s["y"] = floori((half * s["y"] + s["vy10"]) / float(half))
 		# #2016: al caer en el suelo desaparece.
 		var landed: bool = s["vy10"] > 0 and _in_floor(level, s["x"], s["y"] + C.EGGMAN_SPARK_FOOT)
@@ -418,7 +418,7 @@ func _step_hits(level: Level) -> void:
 	for p: Player in level.players:
 		if hits_left <= 0 or invuln != 0:
 			return
-		if not _alive(p) or not fights_character(p):
+		if not _alive(p):
 			continue
 		_check_hit(p)
 
@@ -564,7 +564,7 @@ func _step_damage(level: Level) -> void:
 	if hits_left <= 0:
 		return
 	for p: Player in level.players:
-		if not _alive(p) or not fights_character(p):
+		if not _alive(p):
 			continue
 		var sensor := LevelTriggers.character_sensor_box(p)
 		var source: Variant = null
