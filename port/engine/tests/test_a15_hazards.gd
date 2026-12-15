@@ -3,7 +3,7 @@ extends RefCounted
 ## Knux Rocks (G222) de Final Fall.
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _make_level() -> Level:

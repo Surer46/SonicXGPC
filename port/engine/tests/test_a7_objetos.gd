@@ -18,7 +18,7 @@ extends RefCounted
 ## Caja del jugador: x [px - 8, px + 8), y [py - (r - 3), py + (r - 3)).
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"

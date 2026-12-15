@@ -1,12 +1,12 @@
 extends RefCounted
-## A36: efectos visuales del jugador (engine/render/player_effects.gd).
+## A36: efectos visuales del jugador (engine/presentation/player/player_effects.gd).
 ## Los valores esperados salen de los eventos del original y animations.json.
 
 const C = preload("res://engine/physics_constants.gd")
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall_2.tscn")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const SCREEN := Vector2i(400, 240)
 
 const BOOM_ACT1 := 546

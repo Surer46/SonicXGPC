@@ -2,7 +2,7 @@ extends RefCounted
 ## A48a: pedazos de badnik (G220 #2143-#2149), salpicadura de agua (#1043, #1045)
 ## y burbujas bajo el agua (#1798-#1801, #1816-#1818).
 
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCREEN := Vector2i(400, 240)
 

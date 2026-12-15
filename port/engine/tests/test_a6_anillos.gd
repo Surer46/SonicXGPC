@@ -7,7 +7,7 @@ extends RefCounted
 ## llamando al motor.
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _lv(map: LevelCollisionMap) -> Level:

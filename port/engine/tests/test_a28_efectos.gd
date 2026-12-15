@@ -1,12 +1,12 @@
 extends RefCounted
-## A28: efectos de objetos (engine/render/level_effects.gd). Los valores
+## A28: efectos de objetos (engine/presentation/level/level_effects.gd). Los valores
 ## esperados salen de los eventos, del layout y de animations.json, no de las
 ## constantes de la vista.
 
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall_2.tscn")
-const EFFECTS := preload("res://engine/render/level_effects.gd")
+const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
 const SCREEN := Vector2i(400, 240)
 

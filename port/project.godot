@@ -2,7 +2,7 @@
 ;
 ; RESOLUCIÓN BASE: 427x224 (16:9, docs/DECISIONES.md, #3), ventana a escala x3.
 ; Aquí solo va el tamaño inicial: los modos de pantalla (16:9 y 4:3) y su elección
-; viven en res://engine/screen_mode.gd, que aplica el modo al arrancar cada escena.
+; viven en res://engine/presentation/screen/screen_mode.gd, que aplica el modo al arrancar cada escena.
 ; Ojo: el editor de Godot borra los comentarios de este archivo al guardarlo.
 
 config_version=5

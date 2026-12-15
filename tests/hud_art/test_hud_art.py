@@ -24,7 +24,7 @@ if str(HUD_TOOLS_DIR) not in sys.path:
 import make_hud_art  # noqa: E402
 
 HUD_ART_DIR = REPO_ROOT / "port" / "assets" / "ui" / "hud"
-HUD_LAYOUTS_PATH = REPO_ROOT / "port" / "engine" / "render" / "hud_layouts.json"
+HUD_LAYOUTS_PATH = REPO_ROOT / "port" / "engine" / "presentation" / "hud" / "hud_layouts.json"
 
 EXPECTED_SIZES: Dict[str, Tuple[int, int]] = {
     "pause.png": (14, 14),

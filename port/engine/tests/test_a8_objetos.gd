@@ -11,7 +11,7 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const LAYOUT2 := "res://assets/final_fall/layout/act2.json"
 const FF2 := "res://assets/final_fall/collision/act2.json"
 

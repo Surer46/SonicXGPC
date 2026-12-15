@@ -6,7 +6,7 @@ extends RefCounted
 ## suelo tiene centro y = 787 (último píxel libre 799 - 12).
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 
 
 static func _lv(badniks: Array) -> Level:

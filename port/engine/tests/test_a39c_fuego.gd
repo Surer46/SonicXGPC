@@ -8,9 +8,9 @@ extends RefCounted
 ## eventos y del layout, no de las constantes de la vista.
 
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
-const DECOR := preload("res://engine/render/level_decor.gd")
-const VIEW := preload("res://engine/render/level_objects_view.gd")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const DECOR := preload("res://engine/presentation/level/level_decor.gd")
+const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"

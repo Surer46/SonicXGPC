@@ -7,8 +7,8 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
-const PE := preload("res://engine/render/player_effects.gd")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const PE := preload("res://engine/presentation/player/player_effects.gd")
 
 
 class ScriptedInput:

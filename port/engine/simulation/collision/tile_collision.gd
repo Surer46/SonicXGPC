@@ -27,7 +27,7 @@ extends Resource
 ##   (Sonic_Angle: btst #0,d2), porque sus tablas solo tienen ángulos pares. Los
 ##   datos de Final Fall (importador B3) traen ángulos impares reales (654 celdas
 ##   en el acto 1, 595 en el acto 2), así que aquí un impar es un ángulo normal.
-##   Decisión del orquestador (A3). Convención y tablas: engine/math/md_trig.gd.
+##   Decisión del orquestador (A3). Convención y tablas: engine/simulation/math/md_trig.gd.
 ##
 ## solidity: FULL (sólido por todos lados) o TOP_ONLY (plataforma: solo los
 ##   sensores de suelo la ven). Sonic 2: bits top_solid / lrb_solid del bloque

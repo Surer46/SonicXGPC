@@ -3,7 +3,7 @@ extends RefCounted
 ## Los valores esperados son literales sacados de los eventos y del layout.
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"

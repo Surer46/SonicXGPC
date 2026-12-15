@@ -2,7 +2,7 @@ extends RefCounted
 ## Utilidades compartidas por las pruebas del motor (no empieza con test_,
 ## el runner no lo ejecuta). Los valores esperados NO se calculan aquí.
 
-const PLAYER_SCENE := preload("res://engine/player/player.tscn")
+const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
 
 
 ## Mapa de 128x16 celdas con suelo lleno (altura 16) en las filas 10..15.

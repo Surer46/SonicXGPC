@@ -7,7 +7,7 @@ extends RefCounted
 ## 320x224: zona muerta x - camX en [144, 160]; bias vertical 96 (h/2 - 16).
 
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/level/level.tscn")
+const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const SCREEN := Vector2i(320, 224)
 
 
