@@ -143,11 +143,11 @@ const DIRECTION_KEY_ANIM_STRIDE := 1000
 const HANDLE_DUST := 462
 const ANIM_DUST := 4
 const SKID_DUST_OFFSET := Vector2i(0, 13)
-const SKID_DIR_RIGHT := 6       # centro de direction(224) = bits 5, 6, 7
-const SKID_DIR_LEFT := 8        # centro de direction(448) = bits 6, 7, 8
+const SKID_DIR_RIGHT := 8       # centro de direction(448) = bits 6, 7, 8 (#1776)
+const SKID_DIR_LEFT := 6        # centro de direction(224) = bits 5, 6, 7 (#1777)
 # ESTIMADO: velocidad Fusion Bouncing Ball (code=6 [4] en #1776/#1777) ≈ 0.5 px/tick.
-const SKID_DUST_VEL_RIGHT := Vector2(0.25, -0.5)
-const SKID_DUST_VEL_LEFT := Vector2(0.0, -0.5)
+const SKID_DUST_VEL_RIGHT := Vector2(0.0, -0.5)
+const SKID_DUST_VEL_LEFT := Vector2(0.25, -0.5)
 const PEELOUT_DUST_DIR_RIGHT := 14  # dentro de direction(63488) = bits 11..15
 const PEELOUT_DUST_DIR_LEFT := 2    # dentro de direction(62) = bits 1..5
 # ESTIMADO: velocidad de desplazamiento del polvo del peel-out (no fijada en #47/#48).
@@ -428,7 +428,8 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
 		var dust_dir := PEELOUT_DUST_DIR_LEFT if facing_left else PEELOUT_DUST_DIR_RIGHT
 		var dust_vel := PEELOUT_DUST_VEL_LEFT if facing_left else PEELOUT_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel, z, p)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel,
+			Z_BACK + _player_z_offset(p), p)
 
 
 ## Salpicadura al entrar o salir del agua (F9 #1043, #1045; F10 #969, #971).
@@ -480,17 +481,22 @@ func _watch_skid(p: Player, pid: int, cur_anim: int, z_off := 0) -> void:
 		var at := Vector2i(p.pixel_x(), p.pixel_y()) + SKID_DUST_OFFSET
 		var d := SKID_DIR_LEFT if p.facing_left else SKID_DIR_RIGHT
 		var vel := SKID_DUST_VEL_LEFT if p.facing_left else SKID_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_FRONT + z_off, p)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_BACK + z_off, p)
 
 
 ## Polvo del spindash (F9 G192 #1780-#1781, #1784-#1785).
+## La Y se alinea con los pies de Sonic (height_radius + FLOOR_GAP - foot_line).
 func _watch_spindash(p: Player, z_off := 0) -> void:
 	if not p.spindash or p.dead or p.hurt or p.drowning:
 		return
-	var offset := SPINDASH_DUST_OFFSET_LEFT if p.facing_left else SPINDASH_DUST_OFFSET_RIGHT
+	var offset_x := SPINDASH_DUST_OFFSET_LEFT.x if p.facing_left else SPINDASH_DUST_OFFSET_RIGHT.x
 	var dir := DIR_RIGHT if p.facing_left else DIR_LEFT
+	var d := _direction(HANDLE_SPINDASH_DUST, ANIM_SPINDASH_DUST, dir)
+	if d == null:
+		return
+	var y := p.pixel_y() + p.height_radius + PlayerAnimator.FLOOR_GAP - PlayerAnimator.foot_line(d)
 	_attach(p, &"spindash", HANDLE_SPINDASH_DUST, ANIM_SPINDASH_DUST, dir,
-		Vector2i(p.pixel_x(), p.pixel_y()) + offset, Z_FRONT + z_off)
+		Vector2i(p.pixel_x() + offset_x, y), Z_FRONT + z_off)
 
 
 ## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034).
