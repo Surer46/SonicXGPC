@@ -97,8 +97,6 @@ const DEBRIS_BOTTOM_MARGIN := 15
 const DEBRIS_FALLBACK_VIEW_H := 240
 ## Tope de seguridad para que nunca queden restos sin liberar si la cámara no baja.
 const DEBRIS_MAX_LIFE := 300
-## Handles con mezcla aditiva (ADD 0x9 en el .mfa).
-const ADD_HANDLES := [HANDLE_EXPLOSION, HANDLE_TRAIL_EXPLOSION]
 ## Semilla propia solo para el dibujo de pedazos (nunca toca level.next_random()).
 const VISUAL_RNG_SEED := 0x584748
 ## 'badnikkillpoints': solo lo crean la Mantis (#1658, #1660-#1663; F10 #1573,
@@ -214,13 +212,8 @@ var _ring_active := {}
 var _timed: Array = []
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
-## Material compartido del fuego de Eggman: en el .mfa tanto 'Active 81' (1040)
-## como 'Active 82' (1048) tienen efecto de tinta ADD (0x9).
-var _fire_material: CanvasItemMaterial = null
 ## instance_id del monitor -> si ya estaba roto la última vez.
 var _broken := {}
-## Material aditivo compartido (Effects_Explosion01, Explosion).
-var _add_material: CanvasItemMaterial = null
 ## Generador propio solo para dibujo (nunca toca level.next_random()).
 var _rng := RandomNumberGenerator.new()
 
@@ -308,21 +301,11 @@ func _mirror_eggman_fire() -> void:
 			if fx != null:
 				_show_frame(fx, _steps(fx.data, int(d["age"])))
 				fx.sprite.z_index = EGGMAN_FIRE_Z
-				fx.sprite.material = _shared_fire_material()
 	if eggman.flash_on:
 		var cam := _level.camera
 		var flash := _mirror("eggman_flash", HANDLE_BOSS_FLASH, DIR_RIGHT, cam.cam_x, cam.view_y())
 		if flash != null:
 			flash.sprite.z_index = BOSS_FLASH_Z
-
-
-## Material común de 'Active 81' y 'Active 82' (mezcla aditiva ADD del .mfa,
-## mismo patrón que player_effects.gd).
-func _shared_fire_material() -> CanvasItemMaterial:
-	if _fire_material == null:
-		_fire_material = CanvasItemMaterial.new()
-		_fire_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return _fire_material
 
 
 ## pos es la posición de Fusion (hotspot) del Create.
@@ -639,13 +622,6 @@ func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.D
 	return _cache[key]
 
 
-func _shared_add_material() -> CanvasItemMaterial:
-	if _add_material == null:
-		_add_material = CanvasItemMaterial.new()
-		_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return _add_material
-
-
 ## Fx nuevo con su sprite ya en el árbol; null si no hay datos.
 func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	var d := _direction(handle, anim, direction)
@@ -657,8 +633,7 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	fx.sprite = Sprite2D.new()
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if handle in ADD_HANDLES:
-		fx.sprite.material = _shared_add_material()
+	PlayerEffects.apply_blend(fx.sprite, handle)
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
 	return fx

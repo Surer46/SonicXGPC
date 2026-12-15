@@ -1397,3 +1397,16 @@ Sacacorchos horizontal (`Active 54`, `corkscrew_collision`): funciona en ambos s
 ## A47
 
 Subpasos de colisión en el aire a alta velocidad (defecto del original no migrado, regla 5 de `AGENTS.md`). Al sumar `xsp`/`ysp` en un solo paso, por encima de 11 px/tick Sonic podía atravesar paredes o suelos delgados en el aire (confirmado en Final Fall Acto 1 en aire horizontal a 12 px/tick y en diagonal a 16 px/tick). Cuando `max(|xsp|, |ysp|)` supera `SUBSTEP_MAX_PX = 11` (`SUBSTEP_MAX_SUB = 2816` en `port/engine/physics_constants.gd`), `_air_step` (`port/engine/player/player.gd`) divide el desplazamiento del tick en subpasos enteros exactos (cuya suma iguala el desplazamiento original) y repite `_do_level_collision()` en cada uno, descartando el resto del movimiento del eje al chocar o aterrizar. Los subpasos se aplican **solo en el aire**, no en `_ground_step` ni `_roll_step`: en el suelo, repartir el avance y repetir la comprobación de paredes entre subpasos sin `_angle_pos()` intermedio hace que el sensor frontal lea pendientes como paredes y frene en seco a Sonic (`gsp = 0`, observado en Final Fall Acto 2, capa A, desde `(268, 86)` a `-16 px/tick`); además, en la sonda del Acto 1 no hubo cruces en suelo ni en bola. El umbral se ajustó de 8 a 11 px/tick para conservar sin cambios los replays `test_a12_estados_anim` (caída tras resorte amarillo a 10.34 px/tick) y `ff1-ejemplo.sxr` (caída a 8.16 px/tick), manteniendo los mismos 2 subpasos a 12 y 16 px/tick. Gravedad, aceleración, temporizadores y entrada siguen aplicándose una sola vez por tick; por debajo o igual al umbral el recorrido queda en un solo paso sin cambios.
+
+## A49
+
+Mezclas y transparencias de efectos según las tintas del `.mfa`, centralizadas en `PlayerEffects.HANDLE_BLENDS`, `PlayerEffects.shared_add_material()` y `PlayerEffects.apply_blend()` (`port/engine/render/player_effects.gd`), usadas por `PlayerEffects`, `LevelEffects` y `LevelObjectsView`.
+
+| Handle | Objeto | Tinta `.mfa` | Aplicado en el port |
+|---|---|---|---|
+| 424, 913, 1040, 1048, 1068, 1116 | `Effects_Explosion01`, `Explosion`, `Active 81`, `Active 82`, `Active 30`, `Active 42` | ADD (`0x9`) | `BLEND_MODE_ADD` compartido |
+| 546/1336, 1084/1332, 1146, 1154 | `Peel Out Boom` (F9/F10), `sparklegold` (F9/F10), `Bubble Small`, `Bubble Small 2` | OR (`0x5`) | `BLEND_MODE_ADD` compartido |
+| 462 | `Effects_Dust01` (polvo del peel-out y frenado) | BLEND 100 | `modulate.a = 28 / 128` |
+| 242 | `Shield_Normal` | BLEND 48 (`#2302` → 75) | `modulate.a = 53 / 128` |
+
+Los objetos con tinta normal (`0x0`, p. ej. `Active 66`, `starl 4`, `Effects_WaterSplash`, `Boss Explosion`, `Boss Destroy`, resto de escudos, badniks y jefes) quedan sin material y con alfa `1.0`. No se dibujan aún: `Active 83` (999), `Shooterbullet 2` (1149), `secretsparkle` (1134), `LampPostStar` (1056), `General_Water_Horizon` (1010), `Super Sonic 2` (1060), `Active object 5` (314), `Active object 6` (321) y el emisor de `Bubble Small 2` (1154, handle ya en tabla).
