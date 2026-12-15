@@ -363,7 +363,7 @@ func test_polvo_frenado() -> Variant:
 	var bad: Array = []
 	if spawned_pos == Vector2.INF:
 		bad.append("no salió polvo al frenar")
-	elif spawned_tex != _texture(DUST, 4, 0, 6):
+	elif spawned_tex != _texture(DUST, 4, 0, 8):
 		bad.append("textura inicial del polvo de frenado incorrecta")
 
 	# Soltamos el frenado y avanzamos 60 ticks: el polvo (56 ticks) desaparece.
@@ -379,7 +379,7 @@ func test_polvo_frenado() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-# 2a2. Frenado mirando a la izquierda (#1776): polvo con dir 8.
+# 2a2. Frenado mirando a la izquierda (#1777): polvo con dir 6.
 func test_polvo_frenado_izquierda() -> Variant:
 	var inp := HoldInput.new()
 	var sc := _scene(inp)
@@ -403,8 +403,8 @@ func test_polvo_frenado_izquierda() -> Variant:
 	var bad: Array = []
 	if dust == null:
 		bad.append("no salió polvo frenando a la izquierda")
-	elif dust.direction != 8 or dust.sprite.texture != _texture(DUST, 4, 0, 8):
-		bad.append("polvo izquierda dir=%d (esperado 8)" % dust.direction)
+	elif dust.direction != 6 or dust.sprite.texture != _texture(DUST, 4, 0, 6):
+		bad.append("polvo izquierda dir=%d (esperado 6)" % dust.direction)
 	inp.right = false
 	p.gsp = 0
 	for _i in 60:
@@ -445,13 +445,17 @@ func test_polvo_spindash() -> Variant:
 		bad.append("spindash=%s, sprites=%d" % [str(p.spindash), sd.size()])
 	else:
 		var fx: PlayerEffects.Fx = sd[0]
-		var want_r := Vector2(p.pixel_x() - 4, p.pixel_y() + 13)
+		var d_r := PlayerAnimationData.for_object(SPINDASH_DUST).get_direction(0, 16)
+		var want_r := Vector2(p.pixel_x() - 4,
+			p.pixel_y() + p.height_radius + PlayerAnimator.FLOOR_GAP - PlayerAnimator.foot_line(d_r))
 		if fx.sprite.position != want_r or fx.direction != 16 or fx.sprite.texture != _texture(SPINDASH_DUST, 0, 0, 16):
 			bad.append("spindash der: pos=%s (esperada %s), dir=%d" % [str(fx.sprite.position), str(want_r), fx.direction])
 		# Comprobamos también mirando a la izquierda (#1781).
 		p.facing_left = true
 		v.tick()
-		var want_l := Vector2(p.pixel_x() + 5, p.pixel_y() + 13)
+		var d_l := PlayerAnimationData.for_object(SPINDASH_DUST).get_direction(0, 0)
+		var want_l := Vector2(p.pixel_x() + 5,
+			p.pixel_y() + p.height_radius + PlayerAnimator.FLOOR_GAP - PlayerAnimator.foot_line(d_l))
 		if fx.sprite.position != want_l or fx.direction != 0:
 			bad.append("spindash izq: pos=%s (esperada %s), dir=%d" % [str(fx.sprite.position), str(want_l), fx.direction])
 
