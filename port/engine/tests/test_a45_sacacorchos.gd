@@ -299,3 +299,91 @@ func test_dos_jugadores_capas_independientes_y_sin_efecto_en_fisica() -> Variant
 	if diverged >= 0:
 		return "la vista cambió la física en el tick %d" % diverged
 	return true if both_ok >= 10 else "ticks con capas independientes=%d" % both_ok
+
+
+# 6. A45b: entrando a 6 y a 10 px/tick sin entrada, el avance en X por tick es
+# constante (exactamente gsp subpíxeles) de punta a punta en ambos sentidos,
+# Sonic sale con la velocidad con que entró y en la cima alcanza la altura máxima.
+func test_sacacorchos_velocidad_constante_sin_entrada() -> Variant:
+	var bad: Array = []
+	for c: Array in CORKSCREWS:
+		for speed: int in [6, 10]:
+			for dir: int in [1, -1]:
+				var start_x: int = c[3] - 4 if dir > 0 else c[4] + 4
+				var sc := _scene(c[0], start_x, c[2], dir * speed, ReplayInput.new())
+				var p: Player = sc.player
+				var entered := false
+				var exited := false
+				var entry_gsp := 0
+				var prev_x := 0
+				var on_ticks := 0
+				var min_y := 1 << 30
+				var bad_dx := 0
+				var bad_gsp := 0
+				for t in 150:
+					sc.level.tick()
+					if not entered:
+						if p.ramp != null and p.ramp.id == c[1]:
+							entered = true
+							entry_gsp = p.gsp
+							prev_x = p.x_sub
+							on_ticks = 1
+							min_y = mini(min_y, p.pixel_y())
+					elif p.ramp != null:
+						on_ticks += 1
+						if p.x_sub - prev_x != entry_gsp:
+							bad_dx += 1
+						if p.gsp != entry_gsp:
+							bad_gsp += 1
+						prev_x = p.x_sub
+						min_y = mini(min_y, p.pixel_y())
+					else:
+						exited = true
+						if p.x_sub - prev_x != entry_gsp:
+							bad_dx += 1
+						if p.gsp != entry_gsp or p.xsp != entry_gsp or p.ysp != 0 or not p.grounded:
+							bad_gsp += 1
+						break
+				var tag := "acto %d id %d v=%d" % [c[0], c[1], dir * speed]
+				if not entered or not exited or on_ticks < 20:
+					bad.append("%s: entered=%s exited=%s ticks=%d" % [tag, entered, exited, on_ticks])
+				else:
+					if bad_dx != 0 or bad_gsp != 0:
+						bad.append("%s: bad_dx=%d bad_gsp=%d entry=%d exit_gsp=%d" % [
+							tag, bad_dx, bad_gsp, entry_gsp, p.gsp])
+					if min_y != c[2] - 80:
+						bad.append("%s: cima=%d esperada=%d" % [tag, min_y, c[2] - 80])
+				sc.free()
+	return true if bad.is_empty() else str(bad)
+
+
+# 7. A45b: con entrada a favor acelera como en suelo plano sin recortar sobre el
+# tope; una speed_ramp sigue frenando en la subida como antes.
+func test_sacacorchos_aceleracion_y_speed_ramp_frena() -> Variant:
+	var bad: Array = []
+	# A 10 px/tick manteniendo la derecha, no recorta al tope (6 px/tick).
+	var sc_fast := _scene(1, 5836, 1457, 10, _hold_right())
+	var r_fast := _ride(sc_fast, 120)
+	var e_fast: Dictionary = r_fast["exit"]
+	sc_fast.free()
+	if e_fast.is_empty() or not e_fast["grounded"] or e_fast["xsp"] != 10 * 256:
+		bad.append("10 con derecha: %s" % str(e_fast))
+	# speed_ramp (Active 23, id 211) sigue frenando en la subida por longitud de arco.
+	var sc_ramp := _scene(1, 2740, 2300, 12, _hold_right())
+	var p: Player = sc_ramp.player
+	var entry_gsp := 0
+	var exit_gsp := 0
+	var entered := false
+	for t in 200:
+		sc_ramp.level.tick()
+		if p.ramp != null and p.ramp.id == 211:
+			if not entered:
+				entered = true
+				entry_gsp = p.gsp
+		elif entered:
+			exit_gsp = p.gsp
+			break
+	sc_ramp.free()
+	if not entered or exit_gsp >= entry_gsp - 2 * 256:
+		bad.append("speed_ramp no frenó: entry=%d exit=%d" % [entry_gsp, exit_gsp])
+	return true if bad.is_empty() else str(bad)

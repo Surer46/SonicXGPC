@@ -530,16 +530,24 @@ func _try_ramp() -> bool:
 	if ramp.forces_roll() and not rolling:
 		_start_rolling()
 	_ramp_place()
-	_slope_repel()
-	_ramp_check_detach()
+	if ramp.is_horizontal_corkscrew():
+		if move_lock != 0:
+			move_lock -= 1
+	else:
+		_slope_repel()
+		_ramp_check_detach()
 	return true
 
 
 ## Un tick sobre una rampa: la física de pendiente de correr o de rodar, sin
-## sensores del mapa, y el avance por la trayectoria.
+## sensores del mapa, y el avance por la trayectoria. En el sacacorchos
+## horizontal ('Active 54', A45b) avanza en X sin pendiente ni fricción.
 func _ramp_step(input: InputState) -> void:
 	if input.jump_pressed and ramp.allows_jump() and _jump():
 		ramp = null
+		return
+	if ramp.is_horizontal_corkscrew():
+		_corkscrew_step(input)
 		return
 	if rolling:
 		_roll_repel()
@@ -585,6 +593,40 @@ func _ramp_step(input: InputState) -> void:
 	_ramp_check_detach()
 
 
+## Sacacorchos horizontal ('Active 54', A45b): sin pendiente ni fricción; avanza
+## en X exactamente gsp subpíxeles por tick y la altura sigue la máscara.
+func _corkscrew_step(input: InputState) -> void:
+	if move_lock == 0:
+		if input.left:
+			_move_left()
+		if input.right:
+			_move_right()
+	if rolling:
+		_roll_stop_if_still()
+		_reset_scr_part2()
+	else:
+		_reset_scr()
+		_roll(input)
+	if not ramp.accepts(gsp):
+		_traction()
+		_ramp_leave(false)
+		x_sub += xsp
+		y_sub += ysp
+		return
+	ramp_pos += gsp
+	var span := ramp.horizontal_length()
+	if ramp_pos > span:
+		_ramp_exit(span, ramp_pos - span, ramp.end_is_ground())
+		return
+	elif ramp_pos < 0:
+		_ramp_exit(0, ramp_pos, ramp.start_is_ground())
+		return
+	_ramp_place()
+	_level_bound()
+	if move_lock != 0:
+		move_lock -= 1
+
+
 ## Suelta la rampa si _slope_repel perdió el suelo o si la rampa exige velocidad
 ## mínima incluso en el cuadrante de suelo ('Active 23' / 'Active 71').
 func _ramp_check_detach() -> void:
@@ -595,8 +637,18 @@ func _ramp_check_detach() -> void:
 
 
 ## Coloca al jugador sobre la rampa en ramp_pos: la superficie más radio + 1 px
-## sobre la normal, con su ángulo y las velocidades de Obj01_Traction.
+## sobre la normal (o verticalmente en el sacacorchos horizontal), con su ángulo
+## y las velocidades de Obj01_Traction.
 func _ramp_place() -> void:
+	if ramp.is_horizontal_corkscrew():
+		var s := clampi(ramp_pos, 0, ramp.horizontal_length())
+		var point := ramp.surface_at_x(s)
+		ground_angle = ramp.angle_at_x(s)
+		var radius := height_radius + 1
+		x_sub = point.x
+		y_sub = point.y - (radius << C.SUBPIXEL_SHIFT)
+		_traction()
+		return
 	var s := clampi(ramp_pos, 0, ramp.length())
 	var point := ramp.surface_at(s)
 	ground_angle = ramp.angle_at(s)
@@ -607,12 +659,17 @@ func _ramp_place() -> void:
 
 
 ## Pasa un extremo sin pieza que siga: queda en el extremo más lo que sobra
-## (over, con signo) sobre la tangente; apoyado en el terreno o en el aire.
+## (over, con signo) sobre la tangente (o en X en el sacacorchos horizontal);
+## apoyado en el terreno o en el aire.
 func _ramp_exit(at: int, over: int, to_ground: bool) -> void:
+	var horizontal := ramp.is_horizontal_corkscrew()
 	ramp_pos = at
 	_ramp_place()
-	x_sub += (over * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-	y_sub += (over * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+	if horizontal:
+		x_sub += over
+	else:
+		x_sub += (over * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT
+		y_sub += (over * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
 	_ramp_leave(to_ground)
 
 
