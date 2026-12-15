@@ -78,23 +78,28 @@ const DIRECTION_KEY_ANIM_STRIDE := 1000
 ## 'Effects_Dust01' (handle 462, anim 4, 10 imágenes, vel 18, repeat 1 -> 56 ticks).
 ## - Frenado (M == 4): F9 G191 #1776-#1777 (F10 G186 #1691-#1692), at (0, 13),
 ##   pulso ((Master_Level.Z / 20) mod 2) == 0 con Special -7 (Z suma 1000/60 ms
-##   por tick en #1834, división entera: 16 * t), vel 4, dir 448 (izq) / 224 (der).
+##   por tick en #1834, división entera: 16 * t), vel 4 (0.5 px/tick), dir al azar
+##   entre direction(448) = {6, 7, 8} (der) o direction(224) = {5, 6, 7} (izq).
 ## - Peel-out (M == 199, CS.G > 40): F9 G3 #47-#48 (F10 G2 #49-#50), at (0, 16),
-##   dir 63488 (der -> sopla atrás-izq) / 62 (izq -> sopla atrás-der).
+##   vel inicial 9 (1.125 px/tick, Bouncing Ball en el .mfa), dir al azar entre
+##   direction(63488) = {11..15} (der) o direction(62) = {1..5} (izq).
+## - Ambos nacen delante de Sonic (Z_FRONT + z_off) y con su Y trasladada desde
+##   los pies de Fusion (14 px) a los del port (height_radius + FLOOR_GAP = 20).
 ## - El original no tiene polvo al aterrizar.
 const HANDLE_DUST := 462
 const ANIM_DUST := 4
+## En el original (.mfa) los pies de Sonic están 14 px bajo su centro; en el port
+## están en height_radius + PlayerAnimator.FLOOR_GAP (20 px de pie).
+const FUSION_FOOT_OFFSET_Y := 14
+## Fusion divide el círculo en 32 direcciones (11.25° por paso, 0 = derecha, antihorario).
+const FUSION_DIR_COUNT := 32
 const SKID_DUST_OFFSET := Vector2i(0, 13)
-const SKID_DIR_RIGHT := 8       # centro de direction(448) = bits 6, 7, 8 (#1776)
-const SKID_DIR_LEFT := 6        # centro de direction(224) = bits 5, 6, 7 (#1777)
-# ESTIMADO: velocidad Fusion Bouncing Ball (code=6 [4] en #1776/#1777) ≈ 0.5 px/tick.
-const SKID_DUST_VEL_RIGHT := Vector2(0.0, -0.5)
-const SKID_DUST_VEL_LEFT := Vector2(0.25, -0.5)
-const PEELOUT_DUST_DIR_RIGHT := 14  # dentro de direction(63488) = bits 11..15
-const PEELOUT_DUST_DIR_LEFT := 2    # dentro de direction(62) = bits 1..5
-# ESTIMADO: velocidad de desplazamiento del polvo del peel-out (no fijada en #47/#48).
-const PEELOUT_DUST_VEL_RIGHT := Vector2(-0.5, -0.25)
-const PEELOUT_DUST_VEL_LEFT := Vector2(0.5, -0.25)
+const SKID_DUST_DIRS_RIGHT: Array[int] = [6, 7, 8]
+const SKID_DUST_DIRS_LEFT: Array[int] = [5, 6, 7]
+const SKID_DUST_SPEED := 4
+const PEELOUT_DUST_DIRS_RIGHT: Array[int] = [11, 12, 13, 14, 15]
+const PEELOUT_DUST_DIRS_LEFT: Array[int] = [1, 2, 3, 4, 5]
+const PEELOUT_DUST_SPEED := 9
 ## Pulso de #1776/#1777: Master_Level.Z suma 1000/60 ms por tick (#1834). La
 ## división es entera, como en Fusion: 1000 / 60 = 16 ms por tick.
 const SKID_PULSE_MS_NUM := 1000
@@ -347,6 +352,33 @@ func _star_jitter() -> Vector2i:
 	return Vector2i(_rng.randi_range(low, high), _rng.randi_range(low, high))
 
 
+## Elige una dirección de Fusion (0..31) al azar de `dirs` con `_rng` y devuelve
+## la dirección elegida y su vector de velocidad en px/tick (0 = derecha,
+## 11.25° por paso en sentido antihorario, Y de pantalla hacia abajo).
+func _pick_fusion_motion(dirs: Array[int], fusion_speed: int) -> Dictionary:
+	var dir: int = dirs[_rng.randi_range(0, dirs.size() - 1)]
+	var rad := float(dir) * (TAU / float(FUSION_DIR_COUNT))
+	var speed := float(fusion_speed) * FUSION_SPEED_TO_PX
+	return {
+		"dir": dir,
+		"vel": Vector2(cos(rad) * speed, -sin(rad) * speed),
+	}
+
+
+# ESTIMADO: Effects_Dust01 (462) solo tiene direcciones pares (0, 2, ..., 30);
+# para una dirección impar se usa la par más cercana (en empate, la menor).
+static func _dust_sprite_dir(dir: int) -> int:
+	return dir - (dir % 2)
+
+
+## Traslada un offset del original (referido al centro de Sonic en Fusion, con
+## pies a FUSION_FOOT_OFFSET_Y = 14 px) a la posición de los pies en el port.
+static func _foot_relative_pos(p: Player, fusion_offset: Vector2i) -> Vector2i:
+	var y := p.pixel_y() + p.height_radius + PlayerAnimator.FLOOR_GAP \
+		+ (fusion_offset.y - FUSION_FOOT_OFFSET_Y)
+	return Vector2i(p.pixel_x() + fusion_offset.x, y)
+
+
 func _player_z_offset(p: Player) -> int:
 	return PlayerAnimator.CORKSCREW_BEHIND_Z if PlayerAnimator.is_behind_corkscrew(p) else 0
 
@@ -364,10 +396,10 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
 			Vector2.ZERO, z, p)
 	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
-		var dust_dir := PEELOUT_DUST_DIR_LEFT if facing_left else PEELOUT_DUST_DIR_RIGHT
-		var dust_vel := PEELOUT_DUST_VEL_LEFT if facing_left else PEELOUT_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel,
-			Z_BACK + _player_z_offset(p), p)
+		var dirs := PEELOUT_DUST_DIRS_LEFT if facing_left else PEELOUT_DUST_DIRS_RIGHT
+		var motion := _pick_fusion_motion(dirs, PEELOUT_DUST_SPEED)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, _dust_sprite_dir(motion["dir"]),
+			_foot_relative_pos(p, offset), motion["vel"], z, p)
 
 
 ## Salpicadura al entrar o salir del agua (F9 #1043, #1045; F10 #969, #971).
@@ -416,10 +448,10 @@ func _watch_skid(p: Player, pid: int, cur_anim: int, z_off := 0) -> void:
 	var prev_pulse: bool = _skid_pulse.get(pid, false)
 	_skid_pulse[pid] = pulse
 	if pulse and not prev_pulse:
-		var at := Vector2i(p.pixel_x(), p.pixel_y()) + SKID_DUST_OFFSET
-		var d := SKID_DIR_LEFT if p.facing_left else SKID_DIR_RIGHT
-		var vel := SKID_DUST_VEL_LEFT if p.facing_left else SKID_DUST_VEL_RIGHT
-		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, d, at, vel, Z_BACK + z_off, p)
+		var dirs := SKID_DUST_DIRS_LEFT if p.facing_left else SKID_DUST_DIRS_RIGHT
+		var motion := _pick_fusion_motion(dirs, SKID_DUST_SPEED)
+		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, _dust_sprite_dir(motion["dir"]),
+			_foot_relative_pos(p, SKID_DUST_OFFSET), motion["vel"], Z_FRONT + z_off, p)
 
 
 ## Polvo del spindash (F9 G192 #1780-#1781, #1784-#1785).

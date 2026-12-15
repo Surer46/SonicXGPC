@@ -54,8 +54,8 @@ func _texture(handle: int, anim: int, frame := 0, direction := 0) -> Texture2D:
 	return PlayerAnimationData.for_object(handle).get_direction(anim, direction).textures[frame]
 
 
-# 1. Polvo del peel-out (Effects_Dust01, 462): detrás de Sonic (Z_BACK),
-# alfa BLEND 100 ((128 - 100) / 128) y posición (0, 16) en ambos sentidos.
+# 1. Polvo del peel-out (Effects_Dust01, 462): delante de Sonic (Z_FRONT),
+# alfa BLEND 100 ((128 - 100) / 128) y posición respecto a los pies en ambos sentidos.
 func test_polvo_peelout_capa_alfa_y_posicion() -> Variant:
 	var sc := _scene()
 	var level: Level = sc.level
@@ -75,20 +75,21 @@ func test_polvo_peelout_capa_alfa_y_posicion() -> Variant:
 			bad.append("peelout facing_left=%s: %d polvos" % [str(facing_left), dusts.size()])
 		else:
 			var fx: PlayerEffects.Fx = dusts[0]
-			var want_pos := Vector2(p.pixel_x(), p.pixel_y() + C.PEELOUT_DUST_OFFSET_Y)
-			var want_dir := PlayerEffects.PEELOUT_DUST_DIR_LEFT if facing_left else PlayerEffects.PEELOUT_DUST_DIR_RIGHT
-			if fx.sprite.z_index != PlayerEffects.Z_BACK:
+			var want_pos := Vector2(p.pixel_x(), p.pixel_y() + p.height_radius
+				+ PlayerAnimator.FLOOR_GAP + (C.PEELOUT_DUST_OFFSET_Y - PlayerEffects.FUSION_FOOT_OFFSET_Y))
+			var want_dirs := [0, 2, 4] if facing_left else [10, 12, 14]
+			if fx.sprite.z_index != PlayerEffects.Z_FRONT:
 				bad.append("peelout facing_left=%s z=%d (esperado %d)" % [
-					str(facing_left), fx.sprite.z_index, PlayerEffects.Z_BACK])
+					str(facing_left), fx.sprite.z_index, PlayerEffects.Z_FRONT])
 			if not is_equal_approx(fx.sprite.modulate.a, want_alpha):
 				bad.append("peelout facing_left=%s alfa=%.4f (esperado %.4f)" % [
 					str(facing_left), fx.sprite.modulate.a, want_alpha])
 			if fx.sprite.position != want_pos:
 				bad.append("peelout facing_left=%s pos=%s (esperada %s)" % [
 					str(facing_left), str(fx.sprite.position), str(want_pos)])
-			if fx.direction != want_dir:
-				bad.append("peelout facing_left=%s dir=%d (esperada %d)" % [
-					str(facing_left), fx.direction, want_dir])
+			if not want_dirs.has(fx.direction):
+				bad.append("peelout facing_left=%s dir=%d (esperada en %s)" % [
+					str(facing_left), fx.direction, str(want_dirs)])
 		for _i in 60:
 			v.tick()
 
@@ -97,8 +98,8 @@ func test_polvo_peelout_capa_alfa_y_posicion() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-# 2. Polvo del frenado (Effects_Dust01, 462): detrás de Sonic (Z_BACK),
-# alfa BLEND 100, posición (0, 13) y dirección invertida (8 der, 6 izq).
+# 2. Polvo del frenado (Effects_Dust01, 462): delante de Sonic (Z_FRONT),
+# alfa BLEND 100, posición respecto a los pies y dirección par de {6,7,8} / {5,6,7}.
 func test_polvo_frenado_capa_alfa_y_posicion() -> Variant:
 	var inp := HoldInput.new()
 	var sc := _scene(inp)
@@ -128,20 +129,21 @@ func test_polvo_frenado_capa_alfa_y_posicion() -> Variant:
 		if fx == null:
 			bad.append("frenado facing_left=%s: no salió polvo" % str(facing_left))
 		else:
-			var want_pos := Vector2(spawn_player_pos.x, spawn_player_pos.y + 13)
-			var want_dir := PlayerEffects.SKID_DIR_LEFT if facing_left else PlayerEffects.SKID_DIR_RIGHT
-			if fx.sprite.z_index != PlayerEffects.Z_BACK:
+			var want_pos := Vector2(spawn_player_pos.x, spawn_player_pos.y + p.height_radius
+				+ PlayerAnimator.FLOOR_GAP + (PlayerEffects.SKID_DUST_OFFSET.y - PlayerEffects.FUSION_FOOT_OFFSET_Y))
+			var want_dirs := [4, 6] if facing_left else [6, 8]
+			if fx.sprite.z_index != PlayerEffects.Z_FRONT:
 				bad.append("frenado facing_left=%s z=%d (esperado %d)" % [
-					str(facing_left), fx.sprite.z_index, PlayerEffects.Z_BACK])
+					str(facing_left), fx.sprite.z_index, PlayerEffects.Z_FRONT])
 			if not is_equal_approx(fx.sprite.modulate.a, want_alpha):
 				bad.append("frenado facing_left=%s alfa=%.4f (esperado %.4f)" % [
 					str(facing_left), fx.sprite.modulate.a, want_alpha])
 			if fx.sprite.position.distance_to(want_pos) > 2.0:
 				bad.append("frenado facing_left=%s pos=%s (esperada cerca de %s)" % [
 					str(facing_left), str(fx.sprite.position), str(want_pos)])
-			if fx.direction != want_dir or fx.sprite.texture != _texture(DUST, 4, 0, want_dir):
-				bad.append("frenado facing_left=%s dir=%d (esperada %d)" % [
-					str(facing_left), fx.direction, want_dir])
+			if not want_dirs.has(fx.direction) or fx.sprite.texture != _texture(DUST, 4, 0, fx.direction):
+				bad.append("frenado facing_left=%s dir=%d (esperada en %s)" % [
+					str(facing_left), fx.direction, str(want_dirs)])
 		inp.left = false
 		inp.right = false
 		p.gsp = 0
