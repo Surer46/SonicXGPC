@@ -514,6 +514,20 @@ func _roll_step(input: InputState) -> void:
 	_slope_repel()
 
 
+## Número de subpasos para un desplazamiento (vx, vy) en subpíxeles (A47).
+## Por debajo o igual a SUBSTEP_MAX_SUB devuelve 1 (sin cambios).
+static func _substep_count(vx: int, vy: int) -> int:
+	var max_v := maxi(absi(vx), absi(vy))
+	if max_v <= C.SUBSTEP_MAX_SUB:
+		return 1
+	return (max_v + C.SUBSTEP_MAX_SUB - 1) / C.SUBSTEP_MAX_SUB
+
+
+## Reparto entero exacto de total en steps subpasos (la suma es siempre total).
+static func _substep_delta(total: int, i: int, steps: int) -> int:
+	return (total * (i + 1)) / steps - (total * i) / steps
+
+
 # --- Sacacorchos y rampas (A35; F9 G218, F10 G214) ----------------------------
 
 ## Tras moverse en el suelo y antes de AnglePos: si el jugador entra en una
@@ -1447,15 +1461,34 @@ func _air_step(input: InputState) -> void:
 	_jump_peak_decelerate()
 	_level_bound()
 	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
-	x_sub += xsp
-	y_sub += ysp
+	var dx := xsp
+	var dy := ysp
+	var steps := _substep_count(dx, dy)
 	# Bajo el agua S2 suma $38 y luego resta $28 ("btst #6,status / subi.w
 	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10.
 	ysp += C.UW_GRAVITY if underwater else C.GRAVITY
 	if ysp > C.MAX_FALL_SPEED:
 		ysp = C.MAX_FALL_SPEED
 	_jump_angle()
-	_do_level_collision()
+	if steps == 1:
+		x_sub += dx
+		y_sub += dy
+		_do_level_collision()
+		return
+	for i in steps:
+		if dx != 0:
+			x_sub += _substep_delta(dx, i, steps)
+		if dy != 0:
+			y_sub += _substep_delta(dy, i, steps)
+		_do_level_collision()
+		if grounded:
+			break
+		if xsp == 0:
+			dx = 0
+		if ysp == 0:
+			dy = 0
+		if dx == 0 and dy == 0:
+			break
 
 
 ## Sonic_JumpAngle: el ángulo vuelve hacia 0 de 2 en 2 ($01..$7F baja,

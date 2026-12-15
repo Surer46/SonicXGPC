@@ -22,6 +22,14 @@ const TILE_SIZE := 16              # celda de colisión de 16x16 px (SPG: Solid 
 const TILE_SHIFT := 4              # px >> 4 == celda
 const TILE_MASK := 15              # px & 15 == columna/fila dentro de la celda
 
+# --- Subpasos a alta velocidad (A47) -----------------------------------------
+
+## Desplazamiento máximo por subpaso en el aire (en píxeles y en subpíxeles).
+## Si |xsp| o |ysp| supera SUBSTEP_MAX_SUB en _air_step, el movimiento del tick
+## se divide en subpasos iguales para no atravesar paredes ni suelos delgados.
+const SUBSTEP_MAX_PX := 11
+const SUBSTEP_MAX_SUB := SUBSTEP_MAX_PX * SUBPIXELS_PER_PIXEL
+
 # --- Suelo (SPG: Running) -----------------------------------------------------
 
 const ACCEL := 12                  # 0.046875 px/frame  (acceleration_speed)
