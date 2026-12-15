@@ -18,8 +18,8 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 
 ## Distribución (no negociable)
 
-- Proyecto **personal**. Solo se muestra en **videos**.
-- Ninguna versión descargable sin permiso explícito del autor de Community's Cut.
+- Proyecto **personal**. El código es público en GitHub (`Surer46/SonicXGPC`), sin promoción ni publicidad.
+- No se publican versiones compiladas (ejecutables, APK ni *releases*) sin permiso explícito del autor de Community's Cut.
 - Siempre gratuito y sin lucro. No se publica en tiendas de apps.
 
 ## Roles
