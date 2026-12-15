@@ -203,6 +203,8 @@ var wall_stuck := false
 var walljump_counter := 0
 ## Lado de la pared a la que está pegado: -1 izquierda, 1 derecha.
 var wall_side := 0
+## Distancia en px del sensor lateral a la pared agarrada (solo lectura para dibujo).
+var wall_gap := 0
 ## Consulta del borde de cámara: Callable(Rect2i) -> bool. Lo pone el Level
 ## (Level.touches_camera_edge). Sin función (jugador sin nivel) no hay bordes.
 var wall_edge_query := Callable()
@@ -972,6 +974,7 @@ func reset_abilities() -> void:
 	wall_stuck = false
 	walljump_counter = 0
 	wall_side = 0
+	wall_gap = 0
 	chaos_dash_counter = 0
 	chaos_dash_fired = false
 	ramp = null
@@ -1038,14 +1041,14 @@ func _cancel_peelout() -> void:
 
 # --- Salto de pared (A17; G75 #595/#596 y G85 #707-#714) ---------------------------
 
-## Z == 1 del sensor grande del lado side (-1 izquierda, 1 derecha): toca un
-## sólido a menos de WALLJUMP_SENSOR_MARGIN px de los sensores E/F. Restaura la
+## Distancia del sensor lateral del lado side (-1 izquierda, 1 derecha) a la
+## pared (0 = último píxel libre; negativa = dentro del sólido). Restaura la
 ## ranura de ángulo primaria: la consulta no debe cambiar la física.
-func _wall_touching(side: int) -> bool:
+func _wall_dist(side: int) -> int:
 	var saved := _angle_slots[SLOT_PRIMARY]
 	var d := _check_left_wall_dist() if side < 0 else _check_right_wall_dist()
 	_angle_slots[SLOT_PRIMARY] = saved
-	return d <= C.WALLJUMP_SENSOR_MARGIN
+	return d
 
 
 ## Rectángulo del sensor grande del lado side, en píxeles, para la consulta del
@@ -1071,12 +1074,15 @@ func _at_camera_edge(side: int) -> bool:
 func _try_wall_stick(input: InputState) -> bool:
 	if not jumping or not input.jump_pressed:
 		return false
-	var left := _wall_touching(-1) and not _at_camera_edge(-1)
-	var right := _wall_touching(1) and not _at_camera_edge(1)
+	var dl := _wall_dist(-1)
+	var dr := _wall_dist(1)
+	var left := dl <= C.WALLJUMP_SENSOR_MARGIN and not _at_camera_edge(-1)
+	var right := dr <= C.WALLJUMP_SENSOR_MARGIN and not _at_camera_edge(1)
 	if not (left or right):
 		return false
 	# Mira a la pared desde este tick (#708/#709; con las dos, gana la derecha).
 	wall_side = 1 if right else -1
+	wall_gap = dr if right else dl
 	facing_left = not right
 	wall_stuck = true
 	walljump_counter = C.WALLJUMP_STICK_TICKS
@@ -1097,13 +1103,17 @@ func _wall_stuck_step(input: InputState) -> bool:
 	xsp = 0
 	ysp = 0
 	gsp = 0
-	var left := _wall_touching(-1)
-	var right := _wall_touching(1)
+	var dl := _wall_dist(-1)
+	var dr := _wall_dist(1)
+	var left := dl <= C.WALLJUMP_SENSOR_MARGIN
+	var right := dr <= C.WALLJUMP_SENSOR_MARGIN
 	if left:
 		wall_side = -1
+		wall_gap = dl
 		facing_left = true
 	if right:
 		wall_side = 1
+		wall_gap = dr
 		facing_left = false
 	var c := walljump_counter
 	if c >= 1 and c <= C.WALLJUMP_LEAP_MAX_COUNTER and input.jump_pressed and (left or right):
@@ -1148,6 +1158,7 @@ func _release_wall() -> void:
 	wall_stuck = false
 	walljump_counter = 0
 	wall_side = 0
+	wall_gap = 0
 
 
 # --- Colgado de un Rotate Block (A30; G96 #801-#808) --------------------------
