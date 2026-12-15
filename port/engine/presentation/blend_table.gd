@@ -43,6 +43,14 @@ static func shared_add_material() -> CanvasItemMaterial:
 	return _shared_add_mat
 
 
+## Devuelve el alfa que aplica BlendTable al objeto handle (1.0 si es ADD o normal).
+static func alpha_for(handle: int) -> float:
+	var blend: int = HANDLE_BLENDS.get(handle, 0)
+	if blend > 0:
+		return (BLEND_ALPHA_MAX - float(blend)) / BLEND_ALPHA_MAX
+	return 1.0
+
+
 ## Aplica la mezcla o transparencia de HANDLE_BLENDS al sprite del objeto handle.
 ## Los handles fuera de la tabla quedan en tinta normal (sin material, alfa 1.0).
 static func apply_blend(sprite: Sprite2D, handle: int) -> void:
@@ -52,7 +60,7 @@ static func apply_blend(sprite: Sprite2D, handle: int) -> void:
 		sprite.modulate.a = 1.0
 	elif blend > 0:
 		sprite.material = null
-		sprite.modulate.a = (BLEND_ALPHA_MAX - float(blend)) / BLEND_ALPHA_MAX
+		sprite.modulate.a = alpha_for(handle)
 	else:
 		sprite.material = null
 		sprite.modulate.a = 1.0

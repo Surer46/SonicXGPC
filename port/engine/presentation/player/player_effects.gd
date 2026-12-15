@@ -119,9 +119,6 @@ const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 ## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
 const HANDLE_SHIELD_NORMAL := 242
 const SHIELD_NORMAL_OFFSET := Vector2i(2, -4)
-## #2302 (F10 #2239): code=39 [75] con Alpha de 128 -> alpha = (128 - 75) / 128
-## (BlendTable.HANDLE_BLENDS[242]). La leen las pruebas de A36.
-const SHIELD_NORMAL_ALPHA := (128.0 - 75.0) / 128.0
 ## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
 ## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
 ##   (code=59 -> Z_BACK).

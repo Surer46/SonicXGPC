@@ -523,9 +523,10 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 				or fx.sprite.z_index != PlayerEffects.Z_FRONT \
 				or fx.sprite.texture != _texture(242, 0, 0, 0):
 			bad.append("normal pos/z/tex mal: %s z=%d" % [str(fx.sprite.position), fx.sprite.z_index])
-		if not is_equal_approx(fx.sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA):
+		var shield_alpha := BlendTable.alpha_for(242)
+		if not is_equal_approx(fx.sprite.modulate.a, shield_alpha):
 			bad.append("alfa del escudo normal %.4f (esperado %.4f)" % [
-				fx.sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA])
+				fx.sprite.modulate.a, shield_alpha])
 
 	# Fuego (#997/#998): Back (471) en Z_BACK (-1) y Front (1003) en Z_FRONT (0),
 	# (0, -4) de pie y (0, -1) en bola (anim 7).
@@ -789,7 +790,7 @@ func test_muerte_y_reaparicion_en_lamp_post() -> Variant:
 	var sh := pe.of_handle(242)
 	if sh.size() != 1:
 		bad.append("tras reaparecer no se dibujó el escudo normal (%d)" % sh.size())
-	elif not is_equal_approx(sh[0].sprite.modulate.a, PlayerEffects.SHIELD_NORMAL_ALPHA):
+	elif not is_equal_approx(sh[0].sprite.modulate.a, BlendTable.alpha_for(242)):
 		bad.append("alfa del escudo tras reaparecer %.4f" % sh[0].sprite.modulate.a)
 	p.shield = PlayerHealth.SHIELD_NONE
 	for _i in 60:
