@@ -194,7 +194,8 @@ func test_asteron_explota_por_la_mecha() -> Variant:
 		bad.append("explosión en %s, esperada %s" % [str(boom[0].sprite.position), str(at)])
 	if not v.effects.of_handle(POINTS).is_empty() or p.score != score:
 		bad.append("con puntos")
-	for i in 60:
+	# Los pedazos de G220 (#2143 a #2149) caen hasta salir por abajo de la vista (tick 147).
+	for i in 200:
 		v.tick()
 	if v.effects.count() != 0 or v.effects.get_child_count() != 0:
 		bad.append("quedan %d" % v.effects.count())

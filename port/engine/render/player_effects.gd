@@ -24,6 +24,8 @@ const PhysicsC = preload("res://engine/physics_constants.gd")
 
 ## Termina al acabar su animación (frame_count * max(repeat, 1) pasos).
 const KIND_ONCE := &"once"
+## Burbuja bajo el agua: sube con vaivén sinusoidal hasta la superficie (#1816-#1818).
+const KIND_BUBBLE := &"bubble"
 
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
@@ -160,6 +162,39 @@ const HANDLE_INVINCIBLE_STAR := 1068
 const ANIM_INVINCIBLE_STAR := 0
 const INVINCIBLE_STAR_INTERVAL_TICKS := 3
 
+# --- 5. Agua: salpicadura y burbujas (A48a) ----------------------------------
+## Salpicadura al entrar o salir del agua (F9 G120 #1043, #1045; F10 G117 #969, #971):
+## 'Effects_WaterSplash' (handle 213, anim 4, 8 imágenes, vel 50, repeat 1 -> 16 ticks,
+## mezcla normal) en (X del jugador, altura del agua).
+const HANDLE_WATER_SPLASH := 213
+const ANIM_WATER_SPLASH := 4
+
+## Burbujas bajo el agua (F9 G195 #1798-#1801, #1815-#1820; F10 G190 #1713-#1716, #1730-#1735):
+## - 'Bubble Small' (handle 1146, anim 0, 1 imagen, mezcla OR -> ADD en Godot):
+##   creada por el jugador bajo el agua sin escudo de agua en (0, -10) cada 1600 ms
+##   (96 ticks, #1800) y cada 1000 ms (60 ticks, #1801).
+## - 'Bubble Small 2' (handle 1154, anim 0 -> 1, mezcla OR -> ADD): burbuja respirable
+##   de 'Active 48' (#1798), sin instancias colocadas en el layout de Acto 1/2.
+const HANDLE_BUBBLE_SMALL := 1146
+const HANDLE_BUBBLE_LARGE := 1154
+const ANIM_BUBBLE := 0
+const BUBBLE_OFFSET := Vector2i(0, -10)
+const BUBBLE_INTERVAL_A_TICKS := 96
+const BUBBLE_INTERVAL_B_TICKS := 60
+## #1816: velocidad Bouncing Ball Random(5) + 4 (1/8 px/tick hacia arriba).
+const BUBBLE_SPEED_BASE := 4
+const BUBBLE_SPEED_SPREAD := 5
+const FUSION_SPEED_TO_PX := 0.125
+## #1816 / #1817: AltVal C = 1 + Random(3) (grados/tick), D = 2 + Random(3) (amplitud px).
+const BUBBLE_PHASE_STEP_BASE := 1
+const BUBBLE_PHASE_STEP_SPREAD := 3
+const BUBBLE_AMP_BASE := 2
+const BUBBLE_AMP_SPREAD := 3
+## #1818: se destruye si Y < Y('General_Water_Horizon') + 5.
+const BUBBLE_SURFACE_MARGIN := 5
+## Tope de seguridad (< 600 ticks) para liberar burbujas en agua muy profunda.
+const BUBBLE_MAX_LIFE := 540
+
 
 ## Un efecto temporal con su sprite.
 class Fx:
@@ -176,6 +211,11 @@ class Fx:
 	## Velocidad por tick (en píxeles).
 	var vx := 0.0
 	var vy := 0.0
+	## Oscilación horizontal de burbujas (#1816-#1817): centro X, fase, paso y amplitud.
+	var base_x := 0.0
+	var phase := 0
+	var phase_step := 0
+	var amp := 0.0
 	## Ticks vividos (1 en el primero).
 	var age := 0
 	## Jugador que originó el efecto (solo referencia de lectura).
@@ -199,6 +239,8 @@ var _prev_anim := {}
 var _skid_pulse := {}
 ## Ticks consecutivos en invencibilidad por jugador (#1201, every 50 ms = 3 ticks).
 var _invincible_ticks := {}
+## Ticks consecutivos bajo el agua sin escudo de agua por jugador (#1800/#1801).
+var _underwater_ticks := {}
 ## Historial reciente de pose/posición por jugador para la estela cian del boost (A44).
 var _boost_history := {}
 ## Clave de _direction() -> Direction (o null).
@@ -271,6 +313,9 @@ func _connect_players() -> void:
 		var cb := _on_player_effect.bind(p)
 		if not p.effect_requested.is_connected(cb):
 			p.effect_requested.connect(cb)
+		var wcb := _on_water_splash.bind(p)
+		if not p.water_splash.is_connected(wcb):
+			p.water_splash.connect(wcb)
 
 
 ## Olvida a los jugadores que ya no están en level.players: desconecta su señal
@@ -290,10 +335,14 @@ func _prune_players() -> void:
 			var cb := _on_player_effect.bind(p)
 			if p.effect_requested.is_connected(cb):
 				p.effect_requested.disconnect(cb)
+			var wcb := _on_water_splash.bind(p)
+			if p.water_splash.is_connected(wcb):
+				p.water_splash.disconnect(wcb)
 		_connected.erase(pid)
 		_prev_anim.erase(pid)
 		_skid_pulse.erase(pid)
 		_invincible_ticks.erase(pid)
+		_underwater_ticks.erase(pid)
 		_boost_history.erase(pid)
 
 
@@ -326,6 +375,15 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, dust_dir, base, dust_vel, z, p)
 
 
+## Salpicadura al entrar o salir del agua (F9 #1043, #1045; F10 #969, #971).
+func _on_water_splash(_entering: bool, p: Player) -> void:
+	if not is_instance_valid(p) or _level == null or _level.water_level == null:
+		return
+	var at := Vector2i(p.pixel_x(), _level.water_level.level_y)
+	_spawn(KIND_ONCE, HANDLE_WATER_SPLASH, ANIM_WATER_SPLASH, DIR_RIGHT, at,
+		Vector2.ZERO, Z_FRONT + _player_z_offset(p), p)
+
+
 # --- Lectura por tick del estado de cada jugador -----------------------------
 
 func _watch_players() -> void:
@@ -338,6 +396,7 @@ func _watch_players() -> void:
 		if not p.visible or _level.is_captured(p):
 			_skid_pulse[pid] = false
 			_invincible_ticks[pid] = 0
+			_underwater_ticks[pid] = 0
 			_boost_history.erase(pid)
 			continue
 		var prev_a: int = _prev_anim.get(pid, -1)
@@ -350,6 +409,7 @@ func _watch_players() -> void:
 		_watch_spindash(p, z_off)
 		_watch_shield(p, cur_a, z_off)
 		_watch_invincibility(p, pid, z_off)
+		_watch_underwater_bubbles(p, pid, z_off)
 
 
 ## Polvo de frenado (F9 G191 #1776-#1777).
@@ -418,6 +478,32 @@ func _watch_invincibility(p: Player, pid: int, z_off := 0) -> void:
 	if t % INVINCIBLE_STAR_INTERVAL_TICKS == 1:
 		var at := Vector2i(p.pixel_x(), p.pixel_y()) + _star_jitter()
 		_spawn(KIND_ONCE, HANDLE_INVINCIBLE_STAR, ANIM_INVINCIBLE_STAR, DIR_RIGHT, at, Vector2.ZERO, Z_FRONT + z_off, p)
+
+
+## Burbujas del jugador bajo el agua (F9 G195 #1800, #1801; F10 G190 #1715, #1716).
+func _watch_underwater_bubbles(p: Player, pid: int, z_off := 0) -> void:
+	if not p.underwater or p.dead or p.drowning or p.shield == PlayerHealth.SHIELD_AQUA \
+			or _level.water_level == null:
+		_underwater_ticks[pid] = 0
+		return
+	var t: int = _underwater_ticks.get(pid, 0) + 1
+	_underwater_ticks[pid] = t
+	if t % BUBBLE_INTERVAL_A_TICKS == 0:
+		_spawn_bubble(p, z_off)
+	if t % BUBBLE_INTERVAL_B_TICKS == 0:
+		_spawn_bubble(p, z_off)
+
+
+func _spawn_bubble(p: Player, z_off: int) -> void:
+	var at := Vector2i(p.pixel_x(), p.pixel_y()) + BUBBLE_OFFSET
+	var speed := float(_rng.randi_range(0, BUBBLE_SPEED_SPREAD - 1) + BUBBLE_SPEED_BASE) * FUSION_SPEED_TO_PX
+	var fx := _spawn(KIND_BUBBLE, HANDLE_BUBBLE_SMALL, ANIM_BUBBLE, DIR_RIGHT, at,
+		Vector2(0.0, -speed), Z_FRONT + z_off, p)
+	if fx != null:
+		fx.base_x = fx.x
+		fx.phase = 0
+		fx.phase_step = _rng.randi_range(0, BUBBLE_PHASE_STEP_SPREAD - 1) + BUBBLE_PHASE_STEP_BASE
+		fx.amp = float(_rng.randi_range(0, BUBBLE_AMP_SPREAD - 1) + BUBBLE_AMP_BASE)
 
 
 ## Guarda el cuadro y la posición actuales del jugador para la estela del boost (A44).
@@ -585,6 +671,17 @@ func _update(fx: Fx) -> bool:
 		var total := fx.data.frame_count() * maxi(fx.data.repeat, 1)
 		if steps >= total:
 			return false
+	elif fx.kind == KIND_BUBBLE:
+		if fx.age > 1:
+			fx.y += fx.vy
+			fx.phase = (fx.phase + fx.phase_step) % 360
+			fx.x = fx.base_x + sin(deg_to_rad(float(fx.phase))) * fx.amp
+		if _level.water_level == null or fx.y < float(_level.water_level.level_y + BUBBLE_SURFACE_MARGIN) \
+				or fx.age > BUBBLE_MAX_LIFE:
+			return false
+		_show_frame(fx, steps)
+		fx.sprite.position = Vector2(roundf(fx.x), roundf(fx.y))
+		return true
 	# #50 (F10 #52): 'Peel Out Boom' se destruye al salir del peel-out y de las
 	# animaciones 2 y 29 (M != 199 y animación distinta de 2/29 en el original).
 	if _is_boom(fx) and not _boom_stays(fx):
@@ -674,9 +771,8 @@ func _new_fx(handle: int, anim: int, direction: int, z: int) -> Fx:
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fx.sprite.z_index = z
-	if BOOM_HANDLES.values().has(handle):
-		# Las imágenes del boom degradan hasta casi negro; el original las mezcla
-		# en aditivo para que el blanco ilumine sobre Sonic y el negro desaparezca.
+	if BOOM_HANDLES.values().has(handle) or handle == HANDLE_BUBBLE_SMALL or handle == HANDLE_BUBBLE_LARGE:
+		# Mezcla aditiva (en el original: OR 0x5 en Peel Out Boom y burbujas).
 		fx.sprite.material = _shared_boom_material()
 	add_child(fx.sprite)
 	_show_frame(fx, 0)
