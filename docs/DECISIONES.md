@@ -1408,3 +1408,14 @@ Polvo de Sonic y animación de frenado, según el `.mfa` y los eventos de F9.
 | Polvo del spindash (`Active 66`, 344) | Base a ras de los pies (`height_radius + FLOOR_GAP - foot_line`); antes quedaba 6 px arriba | Resuelto |
 | Dirección al frenar (`ANIM_SKID`, #850 a #853) y de su polvo (#1776, #1777) | Invertida: los pies van por delante, hacia donde avanza | Resuelto |
 | Paso de caminar a correr | El original cambia en `Int(B) >= 5` (#574, #575); el port usa 6, como Sonic 2 | Zuy |
+## A50
+
+Sonic dentro del terreno. Medido con un mono (`port/.scratch/a50_mono.gd`, Acto 1 completo con capas y objetos, 26 puntos de suelo, 20 semillas normales + 8 de alta velocidad, 900 ticks, invulnerable): 27 fallos en 520 corridas, 3 causas.
+
+| Causa | Casos | Estado |
+|---|---|---|
+| Suelo/bola: un saliente o techo que baja por delante deja el centro dentro (el sensor de pared del suelo mira 8 px bajo el centro; S2 igual). Ej. Acto 1 capa A, `(3512..3519, 2076)`, saliente desde x = 3515 hasta y = 2079 sobre suelo en 2096 | 1 | **Corregido**: `_body_clip_guard` (`player.gd`, `BODY_CLIP_MARGIN`) deshace el avance y para como contra pared si la cabeza se hunde `height_radius - 2` px o más. Prueba `test_a50_dentro.gd`. |
+| Aterrizaje sobre la celda `(213, 70)` (capa A, Acto 1, `(3428, 1129)`): celda de borde con ángulo `0x40` y suelo plano `h = 7` en las columnas 10–15; con empate de sensores gana el izquierdo (ángulo `0x40`) y Sonic queda en modo pared con el centro 21 px dentro del bloque | 6 | **Dato, sin tocar**: el ángulo de esa celda (`idx186`) debería ser `0x00` como en A41b; falta en `tools/fusion/build_collision.py`. |
+| Pasillo de 32 px (Acto 1 capa A, `y = 1734..1765`, `x = 6879..7044+`): de pie, la cabeza entra 6 px en el techo | 20 | **Pendiente de Zuy**: es lo que hace S2 (no hay sensor de techo en el suelo). ¿Bloquear la entrada de pie o dejarlo para rodar? |
+
+Mono tras el arreglo: sin el fallo de la primera fila; el resto igual. Replays sin cambios.
