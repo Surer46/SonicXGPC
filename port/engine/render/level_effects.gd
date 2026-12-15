@@ -102,11 +102,19 @@ const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0
 # --- Minijefe de Eggman (A39) ------------------------------------------------
 ## EggmanBoss.effect_requested (#2022, #2023 / #2027): nombre -> [handle, anim].
 const EGGMAN_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0]}
-## 'Active 81' (estela, #153) y 'Active 82' (llama, #158): solo tienen la
-## animación 4.
+## 'Active 81' (fuego de la bola, #153) y 'Active 82' (llamas de las chispas,
+## #158): solo tienen la animación 4. 'Fire Ball' (#153) y 'Active 65' (#158)
+## se ocultan en cada tick (code=26), así que no se dibujan.
 const HANDLE_BOSS_TRAIL := 1040
 const HANDLE_BOSS_FLAME := 1048
 const ANIM_BOSS_PARTICLE := 4
+## Capa Middle (z -2) para 'Active 81' (1040) y 'Active 82' (1048): en el
+## layout ambos están en la capa 1 (Middle), igual que Eggman y sus cañones,
+## y #1991-#1996 envía 'Fire Ball' al fondo de la capa 2 (Middle, code=58).
+## Este nodo Effects queda antes que los sprites del jefe en LevelObjectsView
+## (_order_eggman los mueve al final), así que con z = -2 el fuego se dibuja
+## detrás del cuerpo y los cañones y delante del decorado Middle.
+const EGGMAN_FIRE_Z := -2
 ## 'Boss Destroy' (#2024): destello en la esquina de la vista, sobre todo lo del
 ## nivel. ESTIMADO: la capa.
 const HANDLE_BOSS_FLASH := 900
@@ -158,6 +166,9 @@ var _ring_active := {}
 var _timed: Array = []
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
+## Material compartido del fuego de Eggman: en el .mfa tanto 'Active 81' (1040)
+## como 'Active 82' (1048) tienen efecto de tinta ADD (0x9).
+var _fire_material: CanvasItemMaterial = null
 ## instance_id del monitor -> si ya estaba roto la última vez.
 var _broken := {}
 
@@ -231,7 +242,9 @@ func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
 		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
 
 
-## Estela, llamas y destello del jefe: el motor lleva su posición y edad.
+## Estela de la bola ('Active 81'), llamas ('Active 82') y destello del jefe:
+## el motor lleva su posición y edad. 'Fire Ball' (#153) y 'Active 65' (#158)
+## se ocultan cada tick (code=26) y no se dibujan.
 func _mirror_eggman_fire() -> void:
 	var eggman := _level.eggman
 	if eggman == null:
@@ -241,11 +254,22 @@ func _mirror_eggman_fire() -> void:
 			var fx := _mirror(d, list[1], DIR_RIGHT, int(d["x"]), int(d["y"]), ANIM_BOSS_PARTICLE)
 			if fx != null:
 				_show_frame(fx, _steps(fx.data, int(d["age"])))
+				fx.sprite.z_index = EGGMAN_FIRE_Z
+				fx.sprite.material = _shared_fire_material()
 	if eggman.flash_on:
 		var cam := _level.camera
 		var flash := _mirror("eggman_flash", HANDLE_BOSS_FLASH, DIR_RIGHT, cam.cam_x, cam.view_y())
 		if flash != null:
 			flash.sprite.z_index = BOSS_FLASH_Z
+
+
+## Material común de 'Active 81' y 'Active 82' (mezcla aditiva ADD del .mfa,
+## mismo patrón que player_effects.gd).
+func _shared_fire_material() -> CanvasItemMaterial:
+	if _fire_material == null:
+		_fire_material = CanvasItemMaterial.new()
+		_fire_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _fire_material
 
 
 ## pos es la posición de Fusion (hotspot) del Create.
