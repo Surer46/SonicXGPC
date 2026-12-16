@@ -1771,8 +1771,8 @@ class MFAReader:
             qualifiers = common["qualifiers"]
             obj_flags = common["object_flags"]
             new_obj_flags = common["new_object_flags"]
-            fade_in = None
-            fade_out = None
+            fade_in = common["fade_in"]
+            fade_out = common["fade_out"]
             extra["alterable_values"] = common["alterable_values"]
             extra["alterable_strings"] = common["alterable_strings"]
             extra["movements"] = common["movements"]
