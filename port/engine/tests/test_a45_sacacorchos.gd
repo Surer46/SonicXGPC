@@ -1,7 +1,7 @@
 extends RefCounted
 ## A45: sacacorchos horizontal en ambos sentidos y capa detrás de 'Active 53'.
 
-const SCENES := {1: preload("res://levels/final_fall_1.tscn"), 2: preload("res://levels/final_fall_2.tscn")}
+const SCENES := {1: preload("res://levels/final_fall/final_fall_1.tscn"), 2: preload("res://levels/final_fall/final_fall_2.tscn")}
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
 const SCREEN := Vector2i(427, 240)
 

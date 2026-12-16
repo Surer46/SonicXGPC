@@ -10,7 +10,7 @@ extends RefCounted
 ## velocidad inicial. El port sube ysp 34 por tick desde -1024: -684 en el 11.º
 ## tick del salto (todavía en Low) y -650 en el 12.º (ya en Middle).
 
-const SCENE := preload("res://levels/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
 const C := preload("res://engine/physics_constants.gd")
 const SCREEN := Vector2i(400, 240)

@@ -6,7 +6,8 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ levels/                    escenas de cada acto: montan la simulación y el dibujo
+├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
+│  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
 └─ engine/
    ├─ physics_constants.gd    todas las constantes de física (regla 7)
    ├─ simulation/             qué pasa en el juego; funciona sin dibujar nada
@@ -46,6 +47,7 @@ port/
 - La simulación avisa con señales; no llama al dibujo ni sabe que existe.
 - El dibujo no escribe en la simulación ni usa su generador de azar.
 - Lo que usan varios módulos va en su propio archivo.
+- Cada zona tiene su carpeta en `levels/`: escenas, posiciones de inicio, tablas de fondo y reglas que solo valen ahí. El motor no nombra zonas: la zona le entrega sus datos. Un objeto o mecánica que usan varias zonas va en `engine/`.
 
 ## Excepciones por corregir
 
@@ -53,4 +55,5 @@ port/
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
 | `simulation/player/player.gd` | Casi 2000 líneas con varias responsabilidades | Sacar sensores, rampas y movimientos especiales |
+| `level.gd`, `level_triggers.gd`, `giant_ring.gd`, `level_parallax.gd` | Llevan reglas y tablas propias de Final Fall (`FRAME_FINAL_FALL_*`, `FF1_*`, `FF2_*`) | Pasarlas a `levels/final_fall/` y que la zona las entregue |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |

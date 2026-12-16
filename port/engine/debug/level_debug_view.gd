@@ -3,7 +3,7 @@ extends Node2D
 ## "Ejecutar escena actual" (F6) sobre level_debug_view.tscn. En un export
 ## (sin la feature "editor") se borra sola y no hace nada.
 ##
-## Instancia la escena jugable res://levels/final_fall_1.tscn (Final Fall acto
+## Instancia la escena jugable res://levels/final_fall/final_fall_1.tscn (Final Fall acto
 ## 1, frame 9, jugador humano en el punto de inicio) y dibuja con _draw, en coordenadas de mundo (la cámara del nivel ya
 ## está en píxeles enteros):
 ## - las celdas de la capa activa del jugador visibles en pantalla, columna por
@@ -18,7 +18,7 @@ extends Node2D
 ##   caja sólida 2*d1 x 2*d2).
 ## Sin nodos de física de Godot: solo dibujo.
 
-const FINAL_FALL_1 := preload("res://levels/final_fall_1.tscn")
+const FINAL_FALL_1 := preload("res://levels/final_fall/final_fall_1.tscn")
 const C = preload("res://engine/physics_constants.gd")
 
 const COLOR_FULL := Color(0.25, 0.45, 0.95, 0.75)

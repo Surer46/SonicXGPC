@@ -1,7 +1,7 @@
 extends RefCounted
 ## A20: escena jugable final_fall_2.tscn y F10 #1899 del parallax.
 
-const SCENE := preload("res://levels/final_fall_2.tscn")
+const SCENE := preload("res://levels/final_fall/final_fall_2.tscn")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")

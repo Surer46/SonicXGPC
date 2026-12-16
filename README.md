@@ -86,7 +86,7 @@ Nada entra a `main` si una prueba falla.
 | Carpeta | Contenido |
 |---|---|
 | `port/engine/` | Motor: jugador, colisiones, cámara, objetos, efectos y HUD |
-| `port/levels/` | Escenas de los niveles |
+| `port/levels/` | Los niveles, una carpeta por zona |
 | `port/assets/` | Sprites, tiles y datos de los niveles (Git LFS) |
 | `tools/` | Herramientas de extracción e importación |
 | `tests/` | Pruebas y replays |

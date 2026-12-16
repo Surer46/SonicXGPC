@@ -5,8 +5,8 @@ extends RefCounted
 ## El handle depende del acto: 900 en el Acto 1, 1176 en el Acto 2.
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE_1 := preload("res://levels/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
 const SCREEN := Vector2i(400, 240)
 const FLASH_ACT_1 := 900
 const FLASH_ACT_2 := 1176
