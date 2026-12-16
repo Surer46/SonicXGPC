@@ -15,11 +15,12 @@ extends CanvasLayer
 ## sin repetir la cara, para que el borde del telón sea zigzag en todo el ancho.
 ## Al dibujar se redondea a píxel entero.
 ##
-## Tiempos (ticks de 60 Hz): antes del 5 el negro tapa todo con las piezas
-## fuera, del 5 al 15 entran volando, del 15 al 155 derivan y desde el 155 salen
-## con el telón. El negro sigue opaco detrás del arte hasta el 30, cuando el
-## fondo ya lo tapa, y se quita de golpe. El nivel no avanza mientras la tarjeta
-## está: lo pausa quien la monta (las escenas de la zona).
+## Tiempos (ticks de 60 Hz): de 0 a 30 aparece desde negro (el negro sigue
+## opaco detrás del arte durante toda la aparición y se quita en el tick 30,
+## cuando el fondo ya tapa la vista); antes del 5 las piezas están fuera, del 5
+## al 15 entran volando, del 15 al 155 derivan y desde el 155 salen con el
+## telón. El nivel no avanza mientras la tarjeta está: lo pausa quien la monta
+## (las escenas de la zona).
 
 signal finished
 
@@ -41,8 +42,9 @@ const ENTRANCE_END := 15
 const DRIFT_END := 155
 ## Fin de la tarjeta: emite finished y se libera.
 const END_TICK := 195
-## Tick en el que se quita el negro: el fondo ya cubre la vista.
-const BLACK_END := 30
+## Fin de la aparición desde negro: en este tick el arte llega a alfa 1 y se
+## quita el negro porque el fondo ya cubre la vista.
+const APPEAR_END := 30
 
 ## Encima del HUD (LevelHud.HUD_LAYER = 10).
 const CARD_LAYER := 20
@@ -249,9 +251,11 @@ func _texture(path: String) -> Texture2D:
 
 
 func _apply(t: int) -> void:
-	# El negro tapa el nivel hasta el 30, cuando el fondo ya cubre la vista;
-	# el arte va encima del negro, así que nunca se transparenta.
-	_negro.color.a = 1.0 if t < BLACK_END else 0.0
+	# Aparece desde negro entre 0 y 30: el negro sigue opaco detrás del arte
+	# durante toda la aparición para que nada del nivel se transparente, y se
+	# quita en el tick 30 cuando el fondo ya tapa la vista.
+	_art.modulate.a = clampf(float(t) / float(APPEAR_END), 0.0, 1.0)
+	_negro.color.a = 1.0 if t < APPEAR_END else 0.0
 	_negro.size = Vector2(screen_size)
 
 	_place(_fondo, FONDO_POS, Vector2.ZERO, FONDO_EXIT, t)

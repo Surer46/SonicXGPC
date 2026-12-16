@@ -22,9 +22,9 @@ const TITULO := [
 const ZONA_1 := "res://assets/ui/tarjeta/zona_1.png"
 const ZONA_2 := "res://assets/ui/tarjeta/zona_2.png"
 
-## Cara de fondo.png: ocupa estas columnas de sus 320.
+## Cara de fondo.png: empieza en esta columna (las anteriores son solo zigzag y
+## negro).
 const CARA_X0 := 108
-const CARA_X1 := 307
 const FONDO_ANCHO := 320
 
 
@@ -97,26 +97,38 @@ func test_b_posiciones_de_la_entrada() -> Variant:
 	return r
 
 
-# c) El negro tapa el nivel durante toda la aparición y se quita en el 30; el
-#    arte va encima y nunca se transparenta.
+# c) Fundido desde negro (0 a 30): el arte va de alfa 0 en el tick 0 a 1 en el
+#    30; el negro sigue opaco detrás durante toda la aparición (ticks 1, 10 y
+#    29) para que nada del nivel se transparente, y se quita en el 30.
 func test_c_negro_opaco_hasta_el_30() -> Variant:
 	var card := _card()
 	var fallos: Array[String] = []
+	var negro_node := card.get_node("Negro") as ColorRect
+	var art_node := card.get_node("Art") as CanvasItem
+	if negro_node.get_index() >= art_node.get_index():
+		fallos.append("Negro no va detrás de Art")
+	if not is_equal_approx(art_node.modulate.a, 0.0):
+		fallos.append("arte %f en el tick 0, esperado 0" % art_node.modulate.a)
+	if not is_equal_approx(negro_node.color.a, 1.0):
+		fallos.append("negro %f en el tick 0, esperado 1" % negro_node.color.a)
 	for t: int in [1, 10, 29]:
 		while card.tick < t:
 			card.step()
-		var negro := (card.get_node("Negro") as ColorRect).color.a
-		var arte := (card.get_node("Art") as CanvasItem).modulate.a
+		var negro := negro_node.color.a
+		var arte := art_node.modulate.a
 		if not is_equal_approx(negro, 1.0):
 			fallos.append("negro %f en el tick %d" % [negro, t])
-		if not is_equal_approx(arte, 1.0):
-			fallos.append("arte %f en el tick %d" % [arte, t])
+		if not is_equal_approx(arte, float(t) / 30.0):
+			fallos.append("arte %f en el tick %d, esperado %f" % [arte, t, float(t) / 30.0])
 	while card.tick < 30:
 		card.step()
-	var negro30 := (card.get_node("Negro") as ColorRect).color.a
+	var negro30 := negro_node.color.a
+	var arte30 := art_node.modulate.a
 	card.free()
 	if not is_equal_approx(negro30, 0.0):
 		fallos.append("negro %f en el tick 30" % negro30)
+	if not is_equal_approx(arte30, 1.0):
+		fallos.append("arte %f en el tick 30, esperado 1" % arte30)
 	if not fallos.is_empty():
 		return ", ".join(fallos)
 	return true
@@ -169,6 +181,8 @@ func test_f_vista_ancha() -> Variant:
 	var caras := 0
 	for pieza in card.fondo_piezas:
 		if not pieza.region_enabled:
+			caras += 1
+		elif pieza.region_rect.position.x + pieza.region_rect.size.x > CARA_X0:
 			caras += 1
 		piezas.append(pieza)
 	piezas.sort_custom(func(a: Sprite2D, b: Sprite2D) -> bool:
@@ -228,13 +242,17 @@ func test_g_orden_tira_cuadros_titulo() -> Variant:
 
 # h) Todas las imágenes de la tarjeta cargan: si falta una, esta prueba FALLA.
 func test_h_assets_completos() -> Variant:
-	var card := _card(SCREEN_ANCHO)
-	var faltan: Array[String] = card.missing_assets.duplicate()
+	var faltan: Array[String] = []
 	var sin_textura: Array[String] = []
-	for child in card.get_node("Art").get_children():
-		if child is Sprite2D and (child as Sprite2D).texture == null:
-			sin_textura.append(str(child.name))
-	card.free()
+	for zona in [ZONA_1, ZONA_2]:
+		var card := _card(SCREEN_ANCHO, zona)
+		for path in card.missing_assets:
+			if not faltan.has(path):
+				faltan.append(path)
+		for child in card.get_node("Art").get_children():
+			if child is Sprite2D and (child as Sprite2D).texture == null:
+				sin_textura.append(str(child.name))
+		card.free()
 	if not faltan.is_empty():
 		return "faltan imágenes: %s" % ", ".join(faltan)
 	if not sin_textura.is_empty():
