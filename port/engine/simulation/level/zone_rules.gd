@@ -1,0 +1,37 @@
+class_name ZoneRules
+extends RefCounted
+## Reglas y datos propios de una zona/acto para la simulación (A65).
+##
+## Valores neutros por defecto: sin asignar reglas de zona, el nivel carga en
+## (0, 0), el acto es 1, los disparadores bg_* no cambian el fondo y el secreto
+## no pide sonido. Cada zona entrega sus reglas desde port/levels/<zona>/.
+## No conoce el dibujo.
+
+## Número de acto dentro de la zona (p. ej. 1 o 2; parte de la clave de anillos
+## gigantes en SaveState).
+var act := 1
+## Punto de inicio del jugador en píxeles.
+var start_position := Vector2i.ZERO
+## Orden de evaluación de los tipos de disparador bg_* dentro de cada tick.
+var bg_order: Array[String] = []
+## Estado de fondo asignado por cada tipo bg_* (trigger_type -> int).
+var bg_states := {}
+## Muestra de audio pedida al descubrir el secreto de zona por primera vez.
+var secret_sound := ""
+
+
+## Estado de fondo que asigna un disparador bg_*, o -1 si el tipo no aplica.
+func bg_state_for(trigger_type: String) -> int:
+	return int(bg_states.get(trigger_type, -1))
+
+
+## Estado de fondo inicial según el jugador al empezar el acto o reaparecer,
+## o -1 si no hay regla especial.
+func initial_bg_for(_p: Player) -> int:
+	return -1
+
+
+## Regla de fondo por tick según el jugador y los ticks transcurridos desde la
+## carga o el último respawn (p. ej. checkpoint), o -1 si no aplica.
+func checkpoint_bg_for(_p: Player, _elapsed_ticks: int) -> int:
+	return -1

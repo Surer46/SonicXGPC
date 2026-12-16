@@ -26,6 +26,7 @@ class _CountingHoldInput extends InputSource:
 
 static func _make_level(frame_idx: int = C.FRAME_FINAL_FALL_1) -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
+	lv.zone = H.ff_rules(2 if frame_idx == C.FRAME_FINAL_FALL_2 else 1)
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.load_map(H.flat_floor_map(), null, frame_idx)
 	return lv
@@ -45,7 +46,7 @@ func test_bg_ff1_cambia_en_tick_exacto_y_no_fuera() -> Variant:
 	var t_in := LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 18, 124))
 	var t_out := LevelTriggers.Trigger.create(2, "outside", "bg_outside", Rect2i(300, 80, 18, 124))
 	var t_in2 := LevelTriggers.Trigger.create(3, "inside 2", "bg_inside_2", Rect2i(400, 80, 86, 124))
-	lt.setup([t_in, t_out, t_in2], C.FRAME_FINAL_FALL_1)
+	lt.setup([t_in, t_out, t_in2], H.ff_rules(1))
 
 	# Fuera de la caja (borde exacto x = 186): no cambia.
 	p.set_pixel_position(186, 100)
@@ -94,7 +95,7 @@ func test_bg_ff2_valores_distintos_por_acto() -> Variant:
 		LevelTriggers.Trigger.create(2, "outside", "bg_outside", Rect2i(300, 80, 18, 124)),
 		LevelTriggers.Trigger.create(3, "inside", "bg_inside", Rect2i(400, 80, 18, 124)),
 		LevelTriggers.Trigger.create(4, "inside 2", "bg_inside_2", Rect2i(500, 80, 18, 124)),
-	], C.FRAME_FINAL_FALL_2)
+	], H.ff_rules(2))
 
 	# Acto 2 (#2186-#2189): outside -> 1, inside -> 2, outside 2 -> 0, inside 2 -> 2.
 	p.set_pixel_position(305, 100)
@@ -121,7 +122,7 @@ func test_bg_dos_jugadores_evaluados_en_orden() -> Variant:
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 18, 124)),
 		LevelTriggers.Trigger.create(2, "outside", "bg_outside", Rect2i(300, 80, 18, 124)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 
 	# Solo P2 entra a bg_inside -> cambia a 1.
 	p2.set_pixel_position(205, 100)
@@ -160,7 +161,7 @@ func test_fall_intro_bloquea_y_desbloquea_control_y_ignora_knuckles() -> Variant
 	lt.setup([
 		LevelTriggers.Trigger.create(15, "Active 5", "fall_intro_lock", Rect2i(352, -957, 32, 2950)),
 		LevelTriggers.Trigger.create(258, "FlagAllowXto1", "fall_intro_unlock", Rect2i(240, 1987, 447, 32)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 
 	# Tick 1: Sonic dentro de Active 5 -> bloqueado; Knuckles ignorado (#2214).
 	lt.step(lv)
@@ -198,7 +199,7 @@ func test_zone_secret_una_sola_vez_y_sonido_por_acto() -> Variant:
 	lt.sound_requested.connect(func(s: String) -> void: sounds.append(s))
 	lt.setup([
 		LevelTriggers.Trigger.create(5, "Secret Sensor", "zone_secret", Rect2i(200, 80, 32, 421)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 
 	# Fuera: no dispara.
 	p.set_pixel_position(186, 100)
@@ -220,7 +221,7 @@ func test_zone_secret_una_sola_vez_y_sonido_por_acto() -> Variant:
 	found.clear()
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "Secret Sensor", "zone_secret", Rect2i(200, 80, 32, 421)),
-	], C.FRAME_FINAL_FALL_2)
+	], H.ff_rules(2))
 	lt.step(lv)
 	lv.free()
 	if sounds != ["Secret!"] or found != [[true, 1]]:
@@ -242,7 +243,7 @@ func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
 	# Caja exacta de act1.json id 304: pos (4437, 2218), img 825 43x56 hs (-2, -4) -> (4439, 2222, 43, 56).
 	lt.setup([
 		LevelTriggers.Trigger.create(304, "knuckles destroy", "knuckles_spring_filter", Rect2i(4439, 2222, 43, 56)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 
 	# Con Sonic: no borra ningún resorte.
 	lt.step(lv)
@@ -337,7 +338,7 @@ func test_integracion_level_caida_act1_y_respawn() -> Variant:
 		"res://assets/final_fall/collision/act1.json",
 		"res://assets/water/water.json",
 		C.FRAME_FINAL_FALL_1,
-		Level.FINAL_FALL_1_START,
+		H.apply_ff_zone(lv, 1),
 		"res://assets/final_fall/layout/act1.json"
 	)
 	var inp := ReplayInput.new()
@@ -383,7 +384,7 @@ func test_respawn_act1_fondo_segun_y_2814() -> Variant:
 	var lv := _make_level(C.FRAME_FINAL_FALL_1)
 	var p := lv.add_player(ReplayInput.new(), 100, 100)
 	var lt := LevelTriggers.new()
-	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.setup([], H.ff_rules(1))
 	lt.step(lv)
 	if lt.background_state != 0:
 		lv.free()
@@ -413,7 +414,7 @@ func test_respawn_act2_reinicia_contador_2190() -> Variant:
 	var p := lv.add_player(ReplayInput.new(), 1698, 100)
 	var lt := LevelTriggers.new()
 	var t_in := LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(1680, 80, 40, 40))
-	lt.setup([t_in], C.FRAME_FINAL_FALL_2)
+	lt.setup([t_in], H.ff_rules(2))
 	# Simular que el nivel ya lleva 500 ticks y más de 30 ticks desde carga (independiente de level.tick_count).
 	lv.tick_count = 500
 	for _i in range(31):
@@ -455,7 +456,7 @@ func test_fall_intro_locked_input_avanza_replay_y_hace_poll() -> Variant:
 		"res://assets/final_fall/collision/act1.json",
 		"res://assets/water/water.json",
 		C.FRAME_FINAL_FALL_1,
-		Level.FINAL_FALL_1_START,
+		H.apply_ff_zone(lv, 1),
 		"res://assets/final_fall/layout/act1.json"
 	)
 	var inp := ReplayInput.new()
@@ -503,7 +504,7 @@ func test_fall_intro_fuente_falsa_un_poll_por_tick_y_sin_salto_espurio() -> Vari
 		"res://assets/final_fall/collision/act1.json",
 		"res://assets/water/water.json",
 		C.FRAME_FINAL_FALL_1,
-		Level.FINAL_FALL_1_START,
+		H.apply_ff_zone(lv, 1),
 		"res://assets/final_fall/layout/act1.json"
 	)
 	var inp := _CountingHoldInput.new()
@@ -550,7 +551,7 @@ func test_evento_2203_borde_y_2814_y_2815() -> Variant:
 	var lv := _make_level(C.FRAME_FINAL_FALL_1)
 	var p := lv.add_player(ReplayInput.new(), 100, 2814)
 	var lt := LevelTriggers.new()
-	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.setup([], H.ff_rules(1))
 	lt.step(lv)
 	if lt.background_state != 0:
 		lv.free()
@@ -564,7 +565,7 @@ func test_evento_2203_borde_y_2814_y_2815() -> Variant:
 		return "#2203 no debe disparar fuera del inicio de frame: bg=%d" % lt.background_state
 
 	# Inicio de frame en Y = 2815 -> dispara background = 1.
-	lt.setup([], C.FRAME_FINAL_FALL_1)
+	lt.setup([], H.ff_rules(1))
 	lt.step(lv)
 	var bg_2815 := lt.background_state
 	lv.free()
@@ -579,7 +580,7 @@ func test_evento_2190_bordes_x_1500_y_primeros_30_ticks() -> Variant:
 	var lv := _make_level(C.FRAME_FINAL_FALL_2)
 	var p := lv.add_player(ReplayInput.new(), 1500, 100)
 	var lt := LevelTriggers.new()
-	lt.setup([], C.FRAME_FINAL_FALL_2)
+	lt.setup([], H.ff_rules(2))
 	for i in range(31):
 		lt.step(lv)
 		if lt.background_state != 0:
@@ -588,7 +589,7 @@ func test_evento_2190_bordes_x_1500_y_primeros_30_ticks() -> Variant:
 
 	# (b) X = 1501 pone background = 1 desde el 1.er tick (sin triggers).
 	p.set_pixel_position(1501, 100)
-	lt.setup([], C.FRAME_FINAL_FALL_2)
+	lt.setup([], H.ff_rules(2))
 	lt.step(lv)
 	if lt.background_state != 1:
 		lv.free()
@@ -597,7 +598,7 @@ func test_evento_2190_bordes_x_1500_y_primeros_30_ticks() -> Variant:
 	# (b-c) Con bg_inside (2) solapando en X = 1501: #2190 fuerza 1 en ticks 1..30 (incluidos 1.º y 30.º)
 	# y deja de forzar en el 31.º tick, quedando background = 2 por bg_inside.
 	var t_in := LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(1490, 80, 40, 40))
-	lt.setup([t_in], C.FRAME_FINAL_FALL_2)
+	lt.setup([t_in], H.ff_rules(2))
 	for i in range(30):
 		lt.step(lv)
 		if lt.background_state != 1:
@@ -620,7 +621,7 @@ func test_clear_restaura_inputs_y_reinicia_estado() -> Variant:
 		LevelTriggers.Trigger.create(15, "Active 5", "fall_intro_lock", Rect2i(352, -957, 32, 2950)),
 		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(350, 80, 40, 40)),
 		LevelTriggers.Trigger.create(5, "Secret Sensor", "zone_secret", Rect2i(350, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 	lt.step(lv)
 	if not lt.is_player_intro_locked(p) or p.input_source == inp or lt.background_state != 1 or not lt.secret_discovered:
 		lv.free()
@@ -628,7 +629,7 @@ func test_clear_restaura_inputs_y_reinicia_estado() -> Variant:
 
 	lt.clear()
 	var restored := p.input_source == inp and not lt.is_player_intro_locked(p)
-	var clean := lt.triggers.is_empty() and lt.frame_index == -1 and lt.background_state == 0 and not lt.secret_discovered
+	var clean := lt.triggers.is_empty() and lt.zone.bg_order.is_empty() and lt.background_state == 0 and not lt.secret_discovered
 	lv.free()
 	if not restored or not clean:
 		return "clear() no restauró/limpió estado: restored=%s clean=%s" % [str(restored), str(clean)]
@@ -644,7 +645,7 @@ func test_bg_solapados_gana_orden_fusion() -> Variant:
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
 		LevelTriggers.Trigger.create(2, "outside", "bg_outside", Rect2i(200, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 	lt.step(lv1)
 	var bg_f9 := lt.background_state
 	lv1.free()
@@ -658,7 +659,7 @@ func test_bg_solapados_gana_orden_fusion() -> Variant:
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
 		LevelTriggers.Trigger.create(2, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_2)
+	], H.ff_rules(2))
 	lt.step(lv2)
 	if lt.background_state != 0:
 		lv2.free()
@@ -668,7 +669,7 @@ func test_bg_solapados_gana_orden_fusion() -> Variant:
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "inside 2", "bg_inside_2", Rect2i(200, 80, 40, 40)),
 		LevelTriggers.Trigger.create(2, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_2)
+	], H.ff_rules(2))
 	lt.step(lv2)
 	var bg_f10 := lt.background_state
 	lv2.free()
@@ -678,7 +679,7 @@ func test_bg_solapados_gana_orden_fusion() -> Variant:
 
 
 func test_bg_outside_2_en_frame9_devuelve_menos_uno() -> Variant:
-	var st := LevelTriggers.bg_state_for("bg_outside_2", C.FRAME_FINAL_FALL_1)
+	var st := H.ff_rules(1).bg_state_for("bg_outside_2")
 	if st != -1:
 		return "bg_outside_2 en Frame 9 esperado -1, obtenido %d" % st
 	# Pisar bg_outside_2 en Frame 9 no cambia background_state.
@@ -688,7 +689,7 @@ func test_bg_outside_2_en_frame9_devuelve_menos_uno() -> Variant:
 	lt.setup([
 		LevelTriggers.Trigger.create(1, "inside", "bg_inside", Rect2i(200, 80, 40, 40)),
 		LevelTriggers.Trigger.create(2, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_1)
+	], H.ff_rules(1))
 	lt.step(lv)
 	var bg := lt.background_state
 	lv.free()
@@ -706,7 +707,7 @@ func test_disable_trigger_evento_2160_acto2() -> Variant:
 		LevelTriggers.Trigger.create(1, "outside 2", "bg_outside_2", Rect2i(200, 80, 40, 40)),
 		LevelTriggers.Trigger.create(2, "inside 2", "bg_inside_2", Rect2i(300, 80, 40, 40)),
 		LevelTriggers.Trigger.create(3, "outside", "bg_outside", Rect2i(400, 80, 40, 40)),
-	], C.FRAME_FINAL_FALL_2)
+	], H.ff_rules(2))
 
 	var d_out2 := lt.disable_trigger("outside 2")
 	var d_in2 := lt.disable_trigger("inside 2")
@@ -740,7 +741,7 @@ func test_level_remove_player_restaura_input_bloqueado() -> Variant:
 		"res://assets/final_fall/collision/act1.json",
 		"res://assets/water/water.json",
 		C.FRAME_FINAL_FALL_1,
-		Level.FINAL_FALL_1_START,
+		H.apply_ff_zone(lv, 1),
 		"res://assets/final_fall/layout/act1.json"
 	)
 	var inp := ReplayInput.new()

@@ -5,6 +5,7 @@ const SCENE := preload("res://levels/final_fall/final_fall_2.tscn")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LAYOUT := "res://assets/final_fall/layout/act2.json"
 const SCREEN := Vector2i(320, 224)
 
@@ -56,7 +57,7 @@ func test_setup_carga_el_acto_2() -> Variant:
 		want_start, want_start,
 		bool(start["facing_left"]), true,
 		true, 19, 1]
-	if got != want or want_start != Level.FINAL_FALL_2_START \
+	if got != want or want_start != H.FF_RULES.ACT_2_START \
 			or map_size != Vector2i(int(data["width_px"]), int(data["height_px"])):
 		return "setup: %s esperado %s (mapa %s)" % [str(got), str(want), str(map_size)]
 	return true
@@ -109,13 +110,13 @@ func test_inicio_apoyado_en_el_suelo() -> Variant:
 		sc.level.tick()
 		var step := p.pixel_x() - last_x
 		last_x = p.pixel_x()
-		if i < 30 and Vector2i(p.pixel_x(), p.pixel_y()) != Level.FINAL_FALL_2_START:
+		if i < 30 and Vector2i(p.pixel_x(), p.pixel_y()) != H.FF_RULES.ACT_2_START:
 			error = "quieto, tick %d: (%d, %d)" % [i, p.pixel_x(), p.pixel_y()]
 		elif step > 0 or step < -4 or not p.grounded:
 			error = "tick %d: paso en X %d, grounded=%s" % [i, step, str(p.grounded)]
 		if error != "":
 			break
-	if error == "" and p.pixel_x() >= Level.FINAL_FALL_2_START.x:
+	if error == "" and p.pixel_x() >= H.FF_RULES.ACT_2_START.x:
 		error = "no avanzó a la izquierda: x %d" % p.pixel_x()
 	sc.free()
 	return true if error == "" else error

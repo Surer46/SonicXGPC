@@ -10,6 +10,7 @@ const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
 const C = preload("res://engine/physics_constants.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
 const LAYOUT_2 := "res://assets/final_fall/layout/act2.json"
 const CONFIG := "user://test_a24_settings.cfg"
@@ -265,7 +266,7 @@ static func _ff2_visibility(screen: Vector2i) -> Array:
 	px.build(LAYOUT_2, C.FRAME_FINAL_FALL_2)
 	var lv := _parallax_level(screen, 1000)
 	var out := []
-	for state: int in [C.BG_STATE_FF2_OUTSIDE_2, C.BG_STATE_FF2_OUTSIDE, C.BG_STATE_FF2_INSIDE]:
+	for state: int in [H.FF_RULES.BG_STATE_FF2_OUTSIDE_2, H.FF_RULES.BG_STATE_FF2_OUTSIDE, H.FF_RULES.BG_STATE_FF2_INSIDE]:
 		lv.triggers.background_state = state
 		px.step(lv)
 		out.append([px.piece("hp1.2").sprite.visible, px.piece("hp1. 7").sprite.visible,

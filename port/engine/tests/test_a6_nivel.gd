@@ -17,7 +17,7 @@ const BAD_DIR := "user://test_a6/layout"
 static func _level(layout: String) -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, layout)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), layout)
 	return lv
 
 

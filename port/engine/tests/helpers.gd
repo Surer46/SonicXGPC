@@ -3,6 +3,18 @@ extends RefCounted
 ## el runner no lo ejecuta). Los valores esperados NO se calculan aquí.
 
 const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
+const FF_RULES := preload("res://levels/final_fall/final_fall_rules.gd")
+
+
+## Reglas de Final Fall para el acto indicado (1 o 2).
+static func ff_rules(act := 1) -> ZoneRules:
+	return FF_RULES.create(act)
+
+
+## Asigna las reglas de Final Fall al nivel y devuelve su punto de inicio.
+static func apply_ff_zone(lv: Level, act := 1) -> Vector2i:
+	lv.zone = FF_RULES.create(act)
+	return lv.zone.start_position
 
 
 ## Mapa de 128x16 celdas con suelo lleno (altura 16) en las filas 10..15.

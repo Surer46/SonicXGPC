@@ -72,7 +72,7 @@ func test_b_el_anillo_usado_no_aparece_y_los_demas_si() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.save_state = save
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT1)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT1)
 	lv.tick()
 	var got := _actives(lv)
 	var same := lv.save_state == save
@@ -305,6 +305,7 @@ func test_c_acto_2_usado_y_toque_con_los_layouts_reales() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.save_state = save
+	H.apply_ff_zone(lv, 2)
 	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
 	var p := lv.add_player(H.hold(false, false, 4000), 200, 200)
 	var log := _log_stage(lv)
@@ -338,6 +339,7 @@ func test_c_acto_2_toque_del_anillo_movido_marca_el_identificador_0() -> Variant
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.save_state = save
+	H.apply_ff_zone(lv, 2)
 	lv.load_level(FF2, WATER, 10, Vector2i(200, 200), LAYOUT2)
 	var p := lv.add_player(H.hold(false, false, 4000), 200, 200)
 	var log := _log_stage(lv)
@@ -407,7 +409,7 @@ func test_g_liberar_con_anillos_y_destellos_vivos_no_deja_nodos() -> Variant:
 	var nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT1)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT1)
 	var p := lv.add_player(H.hold(false, false, 100), 3250, 1234)
 	_ticks(lv, 20)
 	var live: int = lv.giant_rings[0].sparkles.size()

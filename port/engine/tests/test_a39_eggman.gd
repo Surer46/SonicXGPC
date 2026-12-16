@@ -3,6 +3,7 @@ extends RefCounted
 ## Los valores esperados son literales sacados de los eventos y del layout.
 
 const C := preload("res://engine/physics_constants.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
@@ -105,7 +106,7 @@ func test_layout_un_eggman_en_el_acto_1() -> Variant:
 func test_a_aparece_al_entrar_en_la_arena() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(427, 240)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var p := lv.add_player(ReplayInput.new(), 11420, 1300)
 	var music: Array = []
 	lv.eggman.music_requested.connect(func(a: String, n: String, v: int) -> void:

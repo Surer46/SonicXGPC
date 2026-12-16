@@ -6,6 +6,7 @@ const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
 const LAYOUT_2 := "res://assets/final_fall/layout/act2.json"
 const SCREEN := Vector2i(320, 224)
@@ -189,7 +190,7 @@ func test_y_animada_acto_1() -> Variant:
 	if p.alt_y != 0.0 or p.sprite.position.y != 260.0:
 		_free(px, lv)
 		return "con background 0 se animó: AltY %f, Y %f" % [p.alt_y, p.sprite.position.y]
-	lv.triggers.background_state = C.BG_STATE_FF1_INSIDE
+	lv.triggers.background_state = H.FF_RULES.BG_STATE_FF1_INSIDE
 	for i in 47:
 		px.step(lv)
 	var before := [p.alt_y, p.alt_z, p.sprite.position.y]
@@ -207,7 +208,7 @@ func test_y_animada_acto_1() -> Variant:
 func test_y_animada_acto_2() -> Variant:
 	var px := _parallax(2)
 	var lv := _level(0, 500)
-	lv.triggers.background_state = C.BG_STATE_FF2_OUTSIDE
+	lv.triggers.background_state = H.FF_RULES.BG_STATE_FF2_OUTSIDE
 	px.step(lv)
 	px.step(lv)
 	# hp1.3: C = 1, AltY del tick anterior = 5. hp1.1: C = -240, AltY = -0.5.
@@ -227,7 +228,7 @@ func test_y_animada_acto_2() -> Variant:
 	if first != want or px.piece("hp1. 4").alt_y != 0.0:
 		_free(px, lv)
 		return "vueltas a 0: %s esperado %s" % [str(first), str(want)]
-	lv.triggers.background_state = C.BG_STATE_FF2_INSIDE
+	lv.triggers.background_state = H.FF_RULES.BG_STATE_FF2_INSIDE
 	var p = px.piece("hp1. 4")
 	for i in 47:
 		px.step(lv)
@@ -290,7 +291,7 @@ func test_sin_decorado_no_hay_parallax() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = SCREEN
 	var loaded := lv.load_level("res://assets/final_fall/collision/act1.json",
-		"res://assets/water/water.json", C.FRAME_FINAL_FALL_1, Level.FINAL_FALL_1_START, LAYOUT_1)
+		"res://assets/water/water.json", C.FRAME_FINAL_FALL_1, H.apply_ff_zone(lv, 1), LAYOUT_1)
 	lv.tick()
 	var count := lv.tick_count
 	lv.free()

@@ -8,6 +8,7 @@ extends RefCounted
 ## eventos y del layout, no de las constantes de la vista.
 
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const DECOR := preload("res://engine/presentation/level/level_decor.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
@@ -71,7 +72,7 @@ func _scene() -> Array:
 	lv.name = "Level"
 	lv.screen_size_override = Vector2i(427, 240)
 	root.add_child(lv)
-	if not lv.load_level(FF1, WATER, FRAME, Level.FINAL_FALL_1_START, LAYOUT):
+	if not lv.load_level(FF1, WATER, FRAME, H.apply_ff_zone(lv, 1), LAYOUT):
 		return []
 	lv.add_player(ReplayInput.new(), ARENA_X, STAND_Y)
 	var view: LevelObjectsView = VIEW.new()

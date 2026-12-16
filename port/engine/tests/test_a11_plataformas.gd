@@ -3,6 +3,7 @@ extends RefCounted
 ## (PlatformFall, MovingBlock1 / MovingBlock 2 y Active 74 / CrumblingBlock).
 
 const C := preload("res://engine/physics_constants.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const COLLISION := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
@@ -12,7 +13,7 @@ const LAYOUT := "res://assets/final_fall/layout/act1.json"
 static func _load_ff1() -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(COLLISION, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	lv.load_level(COLLISION, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	return lv
 
 

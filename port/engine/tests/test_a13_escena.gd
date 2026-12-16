@@ -2,6 +2,7 @@ extends RefCounted
 ## A13: decorado de Final Fall acto 1 y escena jugable final_fall_1.tscn.
 
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
+const H := preload("res://engine/tests/helpers.gd")
 const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
@@ -206,7 +207,7 @@ func test_escena_carga_y_no_cambia_la_fisica() -> Variant:
 	sc.level.screen_size_override = SCREEN
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = SCREEN
-	lv.load_level(sc.COLLISION, sc.WATER, sc.FRAME, Level.FINAL_FALL_1_START, sc.LAYOUT)
+	lv.load_level(sc.COLLISION, sc.WATER, sc.FRAME, H.apply_ff_zone(lv, 1), sc.LAYOUT)
 	var p := lv.add_start_player(HumanInput.new())
 
 	var landed_sc := _tick_until_landed(sc.level, sc.player)

@@ -65,11 +65,6 @@ static func ring_id_for(ring_x: int, marker_xs: Array) -> int:
 	return -1
 
 
-## Acto (1 o 2) del frame: parte de la clave en SaveState.
-static func act_for(frame_index: int) -> int:
-	return 2 if frame_index == C.FRAME_FINAL_FALL_2 else 1
-
-
 ## Quita el anillo (B = 1 y #1936).
 func remove() -> void:
 	active = false
@@ -80,7 +75,7 @@ static func step_all(level: Level, giant_rings: Array) -> void:
 	if giant_rings.is_empty():
 		return
 	var save := level.save_state
-	var act := act_for(level.frame_index)
+	var act := level.zone.act
 	var total := 0
 	for r: GiantRing in giant_rings:
 		r._check_used(save, act)

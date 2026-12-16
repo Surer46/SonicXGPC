@@ -7,6 +7,7 @@ extends RefCounted
 ## ni alfa), no de las constantes del código.
 
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const H := preload("res://engine/tests/helpers.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const PhysicsC := preload("res://engine/physics_constants.gd")
 const FF1 := "res://assets/final_fall/collision/act1.json"
@@ -51,7 +52,7 @@ func _make_scene(act: int) -> Array:
 	var col := FF1 if act == 1 else FF2
 	var lay := LAYOUT1 if act == 1 else LAYOUT2
 	var frame := FRAME1 if act == 1 else FRAME2
-	var start := Level.FINAL_FALL_1_START if act == 1 else Level.FINAL_FALL_2_START
+	var start := H.apply_ff_zone(lv, act)
 	if not lv.load_level(col, WATER, frame, start, lay):
 		root.free()
 		return []
