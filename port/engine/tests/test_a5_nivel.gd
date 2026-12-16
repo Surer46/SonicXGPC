@@ -15,7 +15,7 @@ const WATER := "res://assets/water/water.json"
 static func _level(collision: String, water: String, frame: int) -> Level:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(collision, water, frame, Level.FINAL_FALL_1_START)
+	lv.load_level(collision, water, frame, H.apply_ff_zone(lv, 1))
 	return lv
 
 

@@ -61,15 +61,6 @@ signal lost_ring_collected(x: int, y: int)
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
 
-## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
-const FINAL_FALL_1_START := Vector2i(381, -915)
-## Punto de inicio de Final Fall acto 2 (frame 10), en píxeles. La X es la del
-## "player_start" de act2.json: marcador Player_StartingPointSonic + 16 (F10 G32
-## #244 Sonic y #245 Tails). La Y del original es 838, pero en el port (radio
-## vertical 19) ahí el jugador queda hundido en el suelo: se usa la Y de reposo
-## sobre ese mismo suelo. Ver docs/DECISIONES.md, A20.
-const FINAL_FALL_2_START := Vector2i(587, 821)
-
 var collision_map: LevelCollisionMap = null
 ## null = el acto no tiene agua.
 var water_level: WaterLevel = null
@@ -124,6 +115,11 @@ var wheels: Array = []
 ## Sacacorchos y rampas (CorkscrewRamp, A35). Los objetos siguen además en
 ## inert_objects, como en el layout.
 var ramps: Array = []
+## Reglas propias de la zona (A65). Quien monta el nivel asigna las de su zona
+## antes de load_level(); sin asignar usa las neutras.
+var zone: ZoneRules = ZoneRules.new():
+	set(v):
+		zone = v if v != null else ZoneRules.new()
 ## Disparadores del layout (A16: LevelTriggers).
 var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
@@ -256,7 +252,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	platforms = p_platforms
 	spiked_rams = p_spiked_rams
 	knux_rocks = p_knux_rocks
-	triggers.setup(p_triggers, frame_index)
+	triggers.setup(p_triggers, zone)
 	release_captured_players()
 	giant_rings = p_giant_rings
 	_clear_wheels()
@@ -684,7 +680,7 @@ func _load_objects(path: String) -> void:
 	platforms = res.platforms
 	ramps = res.ramps
 	giant_rings = res.giant_rings
-	triggers.setup(res.triggers, frame_index)
+	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
 	for e: Dictionary in inert_objects:

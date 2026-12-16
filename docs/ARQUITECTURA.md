@@ -20,7 +20,7 @@ port/
    │  │  ├─ bosses/
    │  │  ├─ items/            anillos, monitores, postes, letrero, cápsula
    │  │  └─ gimmicks/         resortes, púas, bloques, rampas, ruedas
-   │  ├─ level/               ciclo del nivel, disparadores, guardado y fin de acto
+   │  ├─ level/               ciclo del nivel, reglas de zona (`ZoneRules`), disparadores, guardado y fin de acto
    │  ├─ water/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
@@ -55,5 +55,5 @@ port/
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
 | `simulation/player/player.gd` | Casi 2000 líneas con varias responsabilidades | Sacar sensores, rampas y movimientos especiales |
-| `level.gd`, `level_triggers.gd`, `giant_ring.gd`, `level_parallax.gd` | Llevan reglas y tablas propias de Final Fall (`FRAME_FINAL_FALL_*`, `FF1_*`, `FF2_*`) | Pasarlas a `levels/final_fall/` y que la zona las entregue |
+| `presentation/level/level_parallax.gd` | Lleva tablas de fondo y `FRAME_FINAL_FALL_*` propios de Final Fall | Pasarlas a `levels/final_fall/` y que la zona las entregue |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |

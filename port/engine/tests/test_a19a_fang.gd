@@ -47,7 +47,7 @@ func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 	if [f.id, f.object_name, f.x, f.y, f.hits_left] != [359, "Active 8", 6357, 2560, 8]:
 		return "Fang: %s" % str([f.id, f.object_name, f.x, f.y, f.hits_left])
 	var lt := LevelTriggers.new()
-	lt.setup(res.triggers, 9)
+	lt.setup(res.triggers, H.ff_rules(1))
 	var r := [lt.rect_of("fang_limit_left"), lt.rect_of("fang_limit_right"),
 		lt.rect_of("fang_boss_start"), lt.rect_of("fang_boss_stop"), lt.rect_of("fang_boss_floor")]
 	var want := [Rect2i(5856, 2450, 16, 208), Rect2i(6623, 2450, 16, 208),
@@ -59,7 +59,7 @@ func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 			return "%s sigue inerte" % e["object"]
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var ok := lv.fang != null and lv.fang.id == 359
 	for b: Badnik in lv.badniks:
 		if b.object_name == "Active 8":
@@ -155,7 +155,7 @@ func test_b_entrada_super() -> Variant:
 func test_b_entrada_en_act1() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var p := lv.add_player(ReplayInput.new(), 6050, 2560)
 	var locked_seen := false
 	var n := 0

@@ -1,0 +1,88 @@
+class_name FinalFallRules
+extends ZoneRules
+## Reglas de simulación de Final Fall (Actos 1 y 2, frames 9 y 10 del .mfa).
+##
+## Reúne las constantes y condiciones específicas de la zona que antes vivían
+## en Level, LevelTriggers, GiantRing y physics_constants.gd (A65).
+## LevelParallax lee todavía BG_STATE_FF* desde aquí hasta que el fondo se
+## separe a esta misma carpeta.
+
+## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
+const ACT_1_START := Vector2i(381, -915)
+## Punto de inicio de Final Fall acto 2 (frame 10), en píxeles. La X es la del
+## "player_start" de act2.json: marcador Player_StartingPointSonic + 16 (F10 G32
+## #244 Sonic y #245 Tails). La Y del original es 838, pero en el port (radio
+## vertical 19) ahí el jugador queda hundido en el suelo: se usa la Y de reposo
+## sobre ese mismo suelo. Ver docs/DECISIONES.md, A20.
+const ACT_2_START := Vector2i(587, 821)
+
+## Estado del contador `background` de Fusion (A17 parallax).
+## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
+## Frame 10 (G222 #2186-#2189): outside 2 = 0, outside = 1, inside / inside 2 = 2.
+const BG_STATE_FF1_OUTSIDE := 0
+const BG_STATE_FF1_INSIDE := 1
+const BG_STATE_FF2_OUTSIDE_2 := 0
+const BG_STATE_FF2_OUTSIDE := 1
+const BG_STATE_FF2_INSIDE := 2
+
+## Frame 9 G225 #2203: al iniciar el frame, si Player_MovementValues.Y > 2814
+## (ruta inicial de Knuckles), background = 1.
+const BG_FF1_START_INSIDE_Y := 2814
+## Frame 10 G222 #2190: con Player_MovementValues.X > 1500, background = 1.
+const BG_FF2_CHECKPOINT_X := 1500
+## Timer < 500 ms (code=-2, ms) = primeros 30 ticks a 60 Hz desde la carga o el
+## respawn; F10 G222 #2190.
+const BG_FF2_CHECKPOINT_TICKS := 30
+
+## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
+## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).
+const TRIGGER_SECRET_SOUND_FF1 := "54"
+const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
+
+
+class _Act1 extends ZoneRules:
+	func _init() -> void:
+		act = 1
+		start_position = ACT_1_START
+		# Frame 9 G225: #2211 outside -> #2212 inside -> #2213 inside 2.
+		bg_order.assign(["bg_outside", "bg_inside", "bg_inside_2"])
+		bg_states = {
+			"bg_outside": BG_STATE_FF1_OUTSIDE,
+			"bg_inside": BG_STATE_FF1_INSIDE,
+			"bg_inside_2": BG_STATE_FF1_INSIDE,
+		}
+		secret_sound = TRIGGER_SECRET_SOUND_FF1
+
+	func initial_bg_for(p: Player) -> int:
+		# Frame 9 G225 #2203: Start of frame, si Player_MovementValues.Y > 2814 -> background = 1.
+		if p.pixel_y() > BG_FF1_START_INSIDE_Y:
+			return BG_STATE_FF1_INSIDE
+		return -1
+
+
+class _Act2 extends ZoneRules:
+	func _init() -> void:
+		act = 2
+		start_position = ACT_2_START
+		# Frame 10 G222: #2186 outside -> #2187 inside -> #2188 outside 2 -> #2189 inside 2.
+		bg_order.assign(["bg_outside", "bg_inside", "bg_outside_2", "bg_inside_2"])
+		bg_states = {
+			"bg_outside_2": BG_STATE_FF2_OUTSIDE_2,
+			"bg_outside": BG_STATE_FF2_OUTSIDE,
+			"bg_inside": BG_STATE_FF2_INSIDE,
+			"bg_inside_2": BG_STATE_FF2_INSIDE,
+		}
+		secret_sound = TRIGGER_SECRET_SOUND_FF2
+
+	func checkpoint_bg_for(p: Player, elapsed_ticks: int) -> int:
+		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (0..29 ticks desde carga/respawn) -> background = 1.
+		if elapsed_ticks < BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > BG_FF2_CHECKPOINT_X:
+			return BG_STATE_FF2_OUTSIDE
+		return -1
+
+
+## Devuelve las reglas del acto indicado (1 o 2).
+static func create(p_act: int) -> ZoneRules:
+	if p_act == 2:
+		return _Act2.new()
+	return _Act1.new()

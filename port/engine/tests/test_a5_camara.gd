@@ -186,7 +186,7 @@ func test_mirar_abajo() -> Variant:
 func test_limite_arriba_final_fall() -> Variant:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = SCREEN
-	lv.load_level("res://assets/final_fall/collision/act1.json", "res://assets/water/water.json", 9, Level.FINAL_FALL_1_START)
+	lv.load_level("res://assets/final_fall/collision/act1.json", "res://assets/water/water.json", 9, H.apply_ff_zone(lv, 1))
 	lv.add_start_player(ReplayInput.new())
 	var first := [lv.camera.cam_x, lv.camera.cam_y]
 	var ys := []

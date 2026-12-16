@@ -590,7 +590,7 @@ func test_pinchos_y_monitores_final_fall_1() -> Variant:
 		return "pinchos 62 / monitor 96: %s" % str(r)
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, Level.FINAL_FALL_1_START, LAYOUT)
+	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var counts := [lv.spikes.size(), lv.monitors.size()]
 	lv.free()
 	if counts != [12, 23]:

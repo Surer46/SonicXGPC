@@ -88,7 +88,8 @@ class _LockedInput:
 
 
 var triggers: Array = []
-var frame_index := -1
+## Reglas de la zona actual (A65); neutras si no se asignaron.
+var zone: ZoneRules = ZoneRules.new()
 ## Valor actual del contador `background` de Fusion (para A17).
 var background_state := C.BG_STATE_DEFAULT
 ## Contador `zonesecret` (0 = no encontrado, true = 1).
@@ -141,39 +142,10 @@ static func spring_box(s: Spring) -> Rect2i:
 	)
 
 
-## Valor del contador `background` que asigna un trigger bg_* según el frame.
-## Devuelve -1 si el tipo no aplica.
-static func bg_state_for(trigger_type: String, p_frame_index: int) -> int:
-	if p_frame_index == C.FRAME_FINAL_FALL_2:
-		match trigger_type:
-			"bg_outside_2":
-				return C.BG_STATE_FF2_OUTSIDE_2
-			"bg_outside":
-				return C.BG_STATE_FF2_OUTSIDE
-			"bg_inside", "bg_inside_2":
-				return C.BG_STATE_FF2_INSIDE
-	else:
-		match trigger_type:
-			"bg_outside":
-				return C.BG_STATE_FF1_OUTSIDE
-			"bg_inside", "bg_inside_2":
-				return C.BG_STATE_FF1_INSIDE
-	return -1
-
-
-## Orden de evaluación de los tipos bg_* en Fusion dentro de cada tick:
-## Frame 9: #2211 outside -> #2212 inside -> #2213 inside 2.
-## Frame 10: #2186 outside -> #2187 inside -> #2188 outside 2 -> #2189 inside 2.
-static func _bg_order(p_frame_index: int) -> Array[String]:
-	if p_frame_index == C.FRAME_FINAL_FALL_2:
-		return ["bg_outside", "bg_inside", "bg_outside_2", "bg_inside_2"]
-	return ["bg_outside", "bg_inside", "bg_inside_2"]
-
-
-func setup(p_triggers: Array, p_frame_index: int = -1) -> void:
+func setup(p_triggers: Array, p_zone: ZoneRules = null) -> void:
 	_restore_all_inputs()
 	triggers = p_triggers
-	frame_index = p_frame_index
+	zone = p_zone if p_zone != null else ZoneRules.new()
 	background_state = C.BG_STATE_DEFAULT
 	secret_discovered = false
 	_initialized = false
@@ -186,7 +158,7 @@ func setup(p_triggers: Array, p_frame_index: int = -1) -> void:
 func clear() -> void:
 	_restore_all_inputs()
 	triggers = []
-	frame_index = -1
+	zone = ZoneRules.new()
 	background_state = C.BG_STATE_DEFAULT
 	secret_discovered = false
 	_initialized = false
@@ -209,9 +181,8 @@ func on_player_respawn(p: Player) -> void:
 	_fall_intro_done.erase(pid)
 	_bg_timer_ticks = 0
 	_initialized = false
-	var initial_bg := C.BG_STATE_DEFAULT
-	if frame_index == C.FRAME_FINAL_FALL_1 and p.pixel_y() > C.BG_FF1_START_INSIDE_Y:
-		initial_bg = C.BG_STATE_FF1_INSIDE
+	var override := zone.initial_bg_for(p)
+	var initial_bg := override if override >= 0 else C.BG_STATE_DEFAULT
 	_set_background_state(initial_bg)
 
 
@@ -269,15 +240,14 @@ func step(level: Node) -> void:
 
 
 func _apply_start_of_frame_bg(players: Array) -> void:
-	# Frame 9 G225 #2203: Start of frame, si Player_MovementValues.Y > 2814 -> background = 1.
-	if frame_index == C.FRAME_FINAL_FALL_1:
-		for p: Player in players:
-			if p.pixel_y() > C.BG_FF1_START_INSIDE_Y:
-				_set_background_state(C.BG_STATE_FF1_INSIDE)
+	for p: Player in players:
+		var st := zone.initial_bg_for(p)
+		if st >= 0:
+			_set_background_state(st)
 
 
 func _step_bg(players: Array) -> void:
-	var order := _bg_order(frame_index)
+	var order := zone.bg_order
 	for p: Player in players:
 		var box := player_box(p)
 		for tt: String in order:
@@ -285,12 +255,12 @@ func _step_bg(players: Array) -> void:
 				if not t.active or t.trigger_type != tt:
 					continue
 				if t.rect.intersects(box):
-					var st := bg_state_for(tt, frame_index)
+					var st := zone.bg_state_for(tt)
 					if st >= 0:
 						_set_background_state(st)
-		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (0..29 ticks desde carga/respawn) -> background = 1.
-		if frame_index == C.FRAME_FINAL_FALL_2 and _bg_timer_ticks < C.BG_FF2_CHECKPOINT_TICKS and p.pixel_x() > C.BG_FF2_CHECKPOINT_X:
-			_set_background_state(C.BG_STATE_FF2_OUTSIDE)
+		var override := zone.checkpoint_bg_for(p, _bg_timer_ticks)
+		if override >= 0:
+			_set_background_state(override)
 
 
 func _step_zone_secret(players: Array) -> void:
@@ -304,8 +274,9 @@ func _step_zone_secret(players: Array) -> void:
 			if t.rect.intersects(box):
 				secret_discovered = true
 				zone_secret_found.emit(p, t.id)
-				var sample := C.TRIGGER_SECRET_SOUND_FF2 if frame_index == C.FRAME_FINAL_FALL_2 else C.TRIGGER_SECRET_SOUND_FF1
-				sound_requested.emit(sample)
+				var sample := zone.secret_sound
+				if sample != "":
+					sound_requested.emit(sample)
 				return
 
 

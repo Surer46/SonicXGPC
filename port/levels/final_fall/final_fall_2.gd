@@ -61,10 +61,11 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 			push_warning("final_fall_2: no se pudo construir el parallax (%s)" % LAYOUT)
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
+	level.zone = FinalFallRules.create(2)
 	level.screen_size_override = p_screen if p_screen != Vector2i.ZERO \
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	add_child(level)
-	if not level.load_level(COLLISION, WATER, FRAME, Level.FINAL_FALL_2_START, LAYOUT):
+	if not level.load_level(COLLISION, WATER, FRAME, level.zone.start_position, LAYOUT):
 		return false
 	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
 	if player != null:

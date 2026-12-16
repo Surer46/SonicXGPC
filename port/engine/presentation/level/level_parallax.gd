@@ -36,6 +36,7 @@ extends Node2D
 ## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
 
 const C = preload("res://engine/physics_constants.gd")
+const FF := preload("res://levels/final_fall/final_fall_rules.gd")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
@@ -45,14 +46,14 @@ const HIDE := false
 
 ## Frame 9: background -> {pieza: visible} (G225 #2207 y #2208).
 const FF1_VISIBILITY := {
-	C.BG_STATE_FF1_OUTSIDE: {
+	FF.BG_STATE_FF1_OUTSIDE: {
 		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
 		"Level_Parallax_Piece0": SHOW, "Level_Parallax_Piece 1": SHOW,
 		"Level_Parallax_Piece 2": SHOW, "Level_Parallax_Piece 3": SHOW,
 		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
 		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
 	},
-	C.BG_STATE_FF1_INSIDE: {
+	FF.BG_STATE_FF1_INSIDE: {
 		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
 		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
 		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
@@ -67,7 +68,7 @@ const FF1_VISIBILITY := {
 ## Lo que un evento no nombra conserva su visibilidad ("hp1. 2" no sale en
 ## ninguno y "hp1. 7" no sale en #2178).
 const FF2_VISIBILITY := {
-	C.BG_STATE_FF2_OUTSIDE_2: {
+	FF.BG_STATE_FF2_OUTSIDE_2: {
 		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
 		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
 		"hp1. 7": HIDE, "ff2. 6": HIDE,
@@ -76,7 +77,7 @@ const FF2_VISIBILITY := {
 		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
 		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
 	},
-	C.BG_STATE_FF2_OUTSIDE: {
+	FF.BG_STATE_FF2_OUTSIDE: {
 		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
 		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
 		"hp1. 7": HIDE, "ff2. 6": SHOW,
@@ -85,7 +86,7 @@ const FF2_VISIBILITY := {
 		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
 		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
 	},
-	C.BG_STATE_FF2_INSIDE: {
+	FF.BG_STATE_FF2_INSIDE: {
 		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
 		"hp1. 3": SHOW, "hp1. 4": SHOW, "hp1. 5": SHOW, "hp1. 6": SHOW,
 		"ff2. 6": HIDE,
@@ -99,7 +100,7 @@ const FF2_VISIBILITY := {
 
 ## F10 #2177 (aspect == 0): lo que cambia respecto a #2176.
 const FF2_VISIBILITY_16_9 := {
-	C.BG_STATE_FF2_OUTSIDE: {"hp1.2": HIDE, "hp1. 7": SHOW},
+	FF.BG_STATE_FF2_OUTSIDE: {"hp1.2": HIDE, "hp1. 7": SHOW},
 }
 
 
@@ -285,7 +286,7 @@ func _animate_ff1(background: int) -> void:
 	var p := piece("hp1.3")
 	if p == null:
 		return
-	if background == C.BG_STATE_FF1_INSIDE:
+	if background == FF.BG_STATE_FF1_INSIDE:
 		p.alt_z += C.PARALLAX_FF1_HP1_3_Z_STEP
 		p.alt_y += C.PARALLAX_FF1_HP1_3_STEP
 	if p.alt_z > C.PARALLAX_FF1_HP1_3_Z_LIMIT:
@@ -302,7 +303,7 @@ func _animate_ff2_boss() -> void:
 
 ## F10 G222 #2179-#2185, en el orden de los eventos.
 func _animate_ff2(background: int) -> void:
-	if background == C.BG_STATE_FF2_OUTSIDE:
+	if background == FF.BG_STATE_FF2_OUTSIDE:
 		_add_y("hp1.3", C.PARALLAX_FF2_HP1_3_STEP)
 		_add_y("hp1.2", C.PARALLAX_FF2_HP1_2_STEP)
 		_add_y("hp1.1", C.PARALLAX_FF2_HP1_1_STEP)
@@ -326,7 +327,7 @@ func _animate_ff2(background: int) -> void:
 	p = piece("hp1. 4")
 	if p == null:
 		return
-	if background == C.BG_STATE_FF2_INSIDE:
+	if background == FF.BG_STATE_FF2_INSIDE:
 		p.alt_z += C.PARALLAX_FF2_HP1__4_Z_STEP
 		p.alt_y += C.PARALLAX_FF2_HP1__4_STEP
 	if p.alt_z > C.PARALLAX_FF2_HP1__4_Z_LIMIT:
