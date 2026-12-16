@@ -3,7 +3,7 @@
 > Archivo generado automáticamente por `tools/fusion/inventory_zones.py`; no editar a mano.
 > Comando: `python -I -B tools/fusion/inventory_zones.py <ruta-del-.mfa> docs/objetos-por-zona.md`
 > Base: objetos `Active` con instancias en los frames 9 y 10 (Final Fall).
-> Solo cuenta objetos colocados en el layout de los frames 11 a 33 (sin el 26); no incluye objetos que solo se crean por eventos.
+> Solo cuenta objetos colocados en el layout de los frames 11 a 34 (sin el 26) y 37; no incluye objetos que solo se crean por eventos.
 
 ## Resumen por zona
 
@@ -20,7 +20,9 @@
 | Cosmic Chasm | 1, 2 | 148 | 71 |
 | Cyber City | 1 | 197 | 72 |
 | Hydro Haven | 1, 2 | 163 | 0 |
-| Furious Finale | 1 | 185 | 97 |
+| Furious Finale | 1, 2, 3 | 224 | 131 |
+
+La última columna cuenta los tipos que no salen en Final Fall ni en una zona anterior de la tabla.
 
 ## Detalle por zona y acto
 
@@ -2679,4 +2681,99 @@
 | tailsgethostage | 1 | — |
 | tailswarptrigger | 1 | — |
 | tailswarptrigger 2 | 1 | — |
+
+#### Acto 2 (frame 34)
+
+| Nombre | Instancias | Sólido |
+|---|---:|---|
+| 5CB | 4 | — |
+| 5LB | 4 | — |
+| 5RB | 4 | — |
+| Active object 19 | 3 | — |
+| Active object 20 | 3 | — |
+| Active object 4 | 3 | — |
+| Ring | 3 | — |
+| Ring Sparkle | 3 | — |
+|  Flying Ring Monitor | 2 | sólido |
+| Active object 16 | 2 | — |
+| Death | 2 | — |
+| Explode | 2 | — |
+| Fade In 3 | 2 | — |
+| Fade Out | 2 | — |
+| ME | 2 | — |
+| Ring Loss Ring | 2 | — |
+| Rocket | 2 | — |
+| Smoke | 2 | — |
+| Active 116 | 1 | — |
+| Active object 17 | 1 | — |
+| Active object 26 | 1 | — |
+| Egg Mask | 1 | — |
+| Fade In 2 | 1 | — |
+| Fade In 4 | 1 | — |
+| LIVESHUD 2 | 1 | — |
+| Oh Dear! | 1 | — |
+| Ring Monitor Spawn position | 1 | — |
+| SS MARKER | 1 | — |
+| Score.Values | 1 | — |
+| Super Sonic | 1 | — |
+| TSRHUD | 1 | — |
+| laser | 1 | — |
+| timerdivider 2 | 1 | — |
+| timermil0 | 1 | — |
+| timersecs0 | 1 | — |
+| titlecardbg | 1 | — |
+| titlecardcheckers1 | 1 | — |
+| titlecardcheckers2 | 1 | — |
+| titlecardleft | 1 | — |
+| titlecardsplash | 1 | — |
+| titlecardtop | 1 | — |
+| titlecardzone | 1 | — |
+
+#### Acto 3 (frame 37)
+
+| Nombre | Instancias | Sólido |
+|---|---:|---|
+| 5CB | 4 | — |
+| 5LB | 4 | — |
+| 5RB | 4 | — |
+|  Flying Ring Monitor | 3 | sólido |
+| Active object 19 | 3 | — |
+| Active object 20 | 3 | — |
+| Active object 4 | 3 | — |
+| Ring | 3 | — |
+| Ring Sparkle | 3 | — |
+| Active 116 | 2 | — |
+| Active object 16 | 2 | — |
+| Death | 2 | — |
+| Explode | 2 | — |
+| Fade In 3 | 2 | — |
+| Fade Out | 2 | — |
+| ME | 2 | — |
+| Ring Loss Ring | 2 | — |
+| Rocket | 2 | — |
+| Smoke | 2 | — |
+| Super Sonic | 2 | — |
+| Active object 17 | 1 | — |
+| Active object 26 | 1 | — |
+| Egg Mask | 1 | — |
+| F. Spin Attack Values | 1 | — |
+| Fade In 2 | 1 | — |
+| Fade In 4 | 1 | — |
+| LIVESHUD 2 | 1 | — |
+| Oh Dear! | 1 | — |
+| Ring Monitor Spawn position | 1 | — |
+| SS MARKER | 1 | — |
+| Score.Values | 1 | — |
+| TSRHUD | 1 | — |
+| laser | 1 | — |
+| timerdivider 2 | 1 | — |
+| timermil0 | 1 | — |
+| timersecs0 | 1 | — |
+| titlecardbg | 1 | — |
+| titlecardcheckers1 | 1 | — |
+| titlecardcheckers2 | 1 | — |
+| titlecardleft | 1 | — |
+| titlecardsplash | 1 | — |
+| titlecardtop | 1 | — |
+| titlecardzone | 1 | — |
 

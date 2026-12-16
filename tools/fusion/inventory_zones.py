@@ -25,8 +25,8 @@ import mfa_reader  # noqa: E402
 # Frames base: Final Fall (Actos 1 y 2). Sus nombres de objeto 'Active' definen
 # lo que YA existe; lo que aparece despues y no esta alla es "nuevo".
 BASE_FRAMES = (9, 10)
-# Actos a inventariar: frames 11 a 33, salvo el 26.
-ACT_FRAMES = [f for f in range(11, 34) if f != 26]
+# Actos a inventariar: frames 11 a 34 (salvo el 26) y el 37.
+ACT_FRAMES = [f for f in range(11, 35) if f != 26] + [37]
 
 # Orden de trabajo de docs/PLAN.md, Fase 5 (Final Fall es la base, no entra aqui).
 ZONA_ORDEN_TRABAJO = [
@@ -55,7 +55,7 @@ _FRAME_ACT_RE = re.compile(r"^(?P<zona>.+?)\s+Act\s+(?P<acto>\d+)$")
 _FRAME_ZONE_RE = re.compile(r"^(?P<zona>.+?)\s+Zone$")
 
 
-def _parse_frame_name(name: str) -> tuple[str, int]:
+def _parse_frame_name(name: str, frame_index: int | None = None) -> tuple[str, int]:
     """'Peak Panic Act 1' -> ('Peak Panic', 1); 'Cyber City Zone' -> ('Cyber City', 1)."""
     clean = name.strip()
     m = _FRAME_ACT_RE.match(clean)
@@ -64,7 +64,10 @@ def _parse_frame_name(name: str) -> tuple[str, int]:
     m = _FRAME_ZONE_RE.match(clean)
     if m:
         return m.group("zona"), 1
-    return clean, 1
+    prefijo = f"Frame {frame_index}" if frame_index is not None else "Frame"
+    raise ValueError(
+        f"{prefijo} con nombre no reconocido (se esperaba '<Zona> Act <N>' o '<Zona> Zone'): {name!r}"
+    )
 
 
 def nombres_base(frames: dict[int, mfa_reader.FrameData]) -> set[str]:
@@ -130,7 +133,7 @@ def agrupar_actos_por_zona(
         f = frames.get(fi)
         if f is None:
             continue
-        zona, _acto = _parse_frame_name(f.name)
+        zona, _acto = _parse_frame_name(f.name, fi)
         zonas.setdefault(zona, []).append((fi, f))
     for zona in zonas:
         zonas[zona].sort(key=lambda item: item[0])
@@ -177,7 +180,7 @@ def construir_inventario(
                 {
                     "frame": fi,
                     "nombre": f.name,
-                    "acto": _parse_frame_name(f.name)[1],
+                    "acto": _parse_frame_name(f.name, fi)[1],
                     "filas": filas,
                 }
             )
@@ -221,7 +224,7 @@ def render_markdown(inv: dict[str, Any]) -> str:
         "> Base: objetos `Active` con instancias en los frames 9 y 10 (Final Fall)."
     )
     lines.append(
-        "> Solo cuenta objetos colocados en el layout de los frames 11 a 33 (sin el 26); "
+        "> Solo cuenta objetos colocados en el layout de los frames 11 a 34 (sin el 26) y 37; "
         "no incluye objetos que solo se crean por eventos."
     )
     lines.append("")
@@ -234,6 +237,10 @@ def render_markdown(inv: dict[str, Any]) -> str:
         lines.append(
             f"| {z['nombre']} | {actos} | {z['tipos_nuevos']} | {z['nuevos_vs_previas']} |"
         )
+    lines.append("")
+    lines.append(
+        "La última columna cuenta los tipos que no salen en Final Fall ni en una zona anterior de la tabla."
+    )
     lines.append("")
     lines.append("## Detalle por zona y acto")
     lines.append("")

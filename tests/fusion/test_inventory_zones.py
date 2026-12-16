@@ -205,6 +205,18 @@ class TestSyntheticInventory(unittest.TestCase):
         self.assertEqual(zona["actos"][0]["acto"], 1)
         self.assertEqual(zona["tipos_nuevos"], 1)
 
+    def test_nombre_frame_desconocido_lanza_value_error(self) -> None:
+        frames = {
+            9: _frame(9, "Final Fall Act 1", {}, []),
+            10: _frame(10, "Final Fall Act 2", {}, []),
+            11: _frame(11, "Bonus Stage", {1: _obj(1, "A")}, [_inst(1)]),
+        }
+        with self.assertRaises(ValueError) as ctx:
+            inventory_zones.construir_inventario(frames)
+        msg = str(ctx.exception)
+        self.assertIn("11", msg)
+        self.assertIn("Bonus Stage", msg)
+
     def test_render_aviso_y_determinismo(self) -> None:
         frames = {
             9: _frame(9, "Final Fall Act 1", {}, []),
@@ -267,10 +279,21 @@ class TestRealMFAInventory(unittest.TestCase):
         inv = inventory_zones.construir_inventario(self.frames)
         self.assertEqual([z["nombre"] for z in inv["zonas"]], inventory_zones.ZONA_ORDEN_TRABAJO)
         total_actos = sum(len(z["actos"]) for z in inv["zonas"])
-        self.assertEqual(total_actos, 22)
+        self.assertEqual(total_actos, 24)
         cyber = next(z for z in inv["zonas"] if z["nombre"] == "Cyber City")
         self.assertEqual([a["frame"] for a in cyber["actos"]], [25])
         self.assertGreater(cyber["tipos_nuevos"], 0)
+
+    def test_furious_finale_y_hydro_haven_referencia(self) -> None:
+        inv = inventory_zones.construir_inventario(self.frames)
+        zonas = {z["nombre"]: z for z in inv["zonas"]}
+        furious = zonas["Furious Finale"]
+        self.assertEqual([a["frame"] for a in furious["actos"]], [33, 34, 37])
+        self.assertEqual(furious["tipos_nuevos"], 224)
+        self.assertEqual(furious["nuevos_vs_previas"], 131)
+        hydro = zonas["Hydro Haven"]
+        self.assertEqual(hydro["tipos_nuevos"], 163)
+        self.assertEqual(hydro["nuevos_vs_previas"], 0)
 
     def test_generado_coincide_con_docs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
