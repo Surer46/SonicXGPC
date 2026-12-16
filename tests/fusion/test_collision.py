@@ -552,6 +552,78 @@ class TestSyntheticCollision(unittest.TestCase):
         # Isolated vertical wall at (4,1) keeps wall angle (0x40).
         self.assertEqual(tiles[la[1][4]]["angle"], 64)
 
+    def test_hanging_wall_base_floor_angle(self) -> None:
+        def _build_hanging_0x40(nb_floor_h: int = 7) -> int:
+            a_full = Image.new("1", (32, 16), 0)
+            b_full = Image.new("1", (32, 16), 0)
+            a_top = Image.new("1", (32, 16), 0)
+            b_top = Image.new("1", (32, 16), 0)
+            draw = ImageDraw.Draw(a_full)
+            # Cell (0,0): hanging ceiling [-9]*8, full wall [16, 16], floor shelf [7]*6.
+            draw.rectangle([0, 0, 7, 8], fill=1)
+            draw.rectangle([8, 0, 9, 15], fill=1)
+            draw.rectangle([10, 9, 15, 15], fill=1)
+            # Cell (1,0): flat floor neighbor with height nb_floor_h.
+            draw.rectangle([16, 16 - nb_floor_h, 31, 15], fill=1)
+            doc, reviews = build_collision.build_collision_from_bitmaps(
+                32, 16, a_full, b_full, a_top, b_top,
+                {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthHang0x40"},
+            )
+            self.assertEqual(reviews, [])
+            return doc["tiles"][doc["layers"]["A"][0][0]]["angle"]
+
+        # Exact Act 1 (213, 70) hanging wall base: raw 0x40 -> 0x00.
+        self.assertEqual(_build_hanging_0x40(nb_floor_h=7), 0)
+        # Neighbor with different floor height -> keeps 0x40.
+        self.assertEqual(_build_hanging_0x40(nb_floor_h=8), 64)
+
+        def _apply_single_cell(heights: list[int], angle: int) -> int:
+            doc = {
+                "width_cells": 2,
+                "height_cells": 1,
+                "tiles": [
+                    {
+                        "heights": heights,
+                        "widths": [-10] * 9 + [8] * 7,
+                        "angle": angle,
+                        "solidity": "full",
+                        "widths_exact": True,
+                    },
+                    {
+                        "heights": [7] * 16,
+                        "widths": [0] * 9 + [16] * 7,
+                        "angle": 0,
+                        "solidity": "full",
+                        "widths_exact": True,
+                    },
+                ],
+                "layers": {"A": [[0, 1]], "B": [[-1, -1]]},
+            }
+            build_collision.apply_flat_floor_wall_base_to_doc(doc)
+            return doc["tiles"][doc["layers"]["A"][0][0]]["angle"]
+
+        # Any 0-height column -> keeps 0x40.
+        self.assertEqual(_apply_single_cell([0] + [-9] * 7 + [16, 16] + [7] * 6, 64), 64)
+        # No full column (h == 16) on wall side -> keeps 0x40.
+        self.assertEqual(_apply_single_cell([-9] * 10 + [7] * 6, 64), 64)
+
+        # Mirror with 0xC0: floor shelf [7]*6 on left, full wall [16, 16], hanging ceiling [-9]*8.
+        a_full = Image.new("1", (32, 16), 0)
+        b_full = Image.new("1", (32, 16), 0)
+        a_top = Image.new("1", (32, 16), 0)
+        b_top = Image.new("1", (32, 16), 0)
+        draw = ImageDraw.Draw(a_full)
+        draw.rectangle([0, 9, 15, 15], fill=1)
+        draw.rectangle([16, 9, 21, 15], fill=1)
+        draw.rectangle([22, 0, 23, 15], fill=1)
+        draw.rectangle([24, 0, 31, 8], fill=1)
+        doc_m, reviews_m = build_collision.build_collision_from_bitmaps(
+            32, 16, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthHang0xC0"},
+        )
+        self.assertEqual(reviews_m, [])
+        self.assertEqual(doc_m["tiles"][doc_m["layers"]["A"][0][1]]["angle"], 0)
+
 
 class TestRealFinalFallCollision(unittest.TestCase):
     """Integration tests on real Final Fall Act 1 & Act 2 from the extracted .mfa."""
