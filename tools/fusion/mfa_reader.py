@@ -334,6 +334,8 @@ class ObjectItem:
     ink_effect: int = 0
     ink_effect_param: int = 0
     transparent: bool = False
+    fade_in: dict[str, Any] | None = None
+    fade_out: dict[str, Any] | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_layout_dict(self) -> dict[str, Any]:
@@ -1065,7 +1067,7 @@ def decode_evts_block(
     return events
 
 
-def _skip_transition(reader: BinaryStreamReader) -> dict[str, Any]:
+def _read_transition(reader: BinaryStreamReader) -> dict[str, Any]:
     filename = reader.read_auto_string()
     module_name = reader.read_auto_string()
     module = reader.read_i32()
@@ -1675,10 +1677,12 @@ class MFAReader:
             r.skip(bdata_size)
             behaviors.append({"name": bname, "data_size": bdata_size})
 
+        fade_in: dict[str, Any] | None = None
         if r.read_u8() == 1:
-            _skip_transition(r)
+            fade_in = _read_transition(r)
+        fade_out: dict[str, Any] | None = None
         if r.read_u8() == 1:
-            _skip_transition(r)
+            fade_out = _read_transition(r)
 
         return {
             "object_flags": obj_flags,
@@ -1689,6 +1693,8 @@ class MFAReader:
             "alterable_strings": alt_strings,
             "movements": movements,
             "behaviors": behaviors,
+            "fade_in": fade_in,
+            "fade_out": fade_out,
         }
 
     def _read_frame_object(
@@ -1717,6 +1723,8 @@ class MFAReader:
         qualifiers: list[int] = []
         obj_flags = 0
         new_obj_flags = 0
+        fade_in: dict[str, Any] | None = None
+        fade_out: dict[str, Any] | None = None
         extra: dict[str, Any] = {}
 
         if obj_type == 0:  # Quick Backdrop
@@ -1763,6 +1771,8 @@ class MFAReader:
             qualifiers = common["qualifiers"]
             obj_flags = common["object_flags"]
             new_obj_flags = common["new_object_flags"]
+            fade_in = common["fade_in"]
+            fade_out = common["fade_out"]
             extra["alterable_values"] = common["alterable_values"]
             extra["alterable_strings"] = common["alterable_strings"]
             extra["movements"] = common["movements"]
@@ -1953,6 +1963,8 @@ class MFAReader:
             ink_effect=ink_effect,
             ink_effect_param=ink_effect_param,
             transparent=transparent,
+            fade_in=fade_in,
+            fade_out=fade_out,
             extra=extra,
         )
 
@@ -2065,9 +2077,9 @@ class MFAReader:
             layers.append(LayerInfo(index=li, name=lname, flags=lflags, scroll_x=sx, scroll_y=sy))
 
         if r.read_u8() == 1:
-            _skip_transition(r)
+            _read_transition(r)
         if r.read_u8() == 1:
-            _skip_transition(r)
+            _read_transition(r)
 
         frame_warnings: list[dict[str, Any]] = []
         obj_count = r.read_i32()
