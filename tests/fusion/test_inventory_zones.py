@@ -190,6 +190,36 @@ class TestSyntheticInventory(unittest.TestCase):
         # "Compartido" ya salio en Peak Panic; solo NuevoWW cuenta vs previas.
         self.assertEqual(zonas["Wood Works"]["nuevos_vs_previas"], 1)
 
+    def test_frame_sin_numero_de_acto_como_cyber_city_zone_se_agrupa(self) -> None:
+        frames = {
+            9: _frame(9, "Final Fall Act 1", {}, []),
+            10: _frame(10, "Final Fall Act 2", {}, []),
+            25: _frame(25, "Cyber City Zone", {1: _obj(1, "Laser")}, [_inst(1)]),
+        }
+        inv = inventory_zones.construir_inventario(frames)
+        self.assertEqual(len(inv["zonas"]), 1)
+        zona = inv["zonas"][0]
+        self.assertEqual(zona["nombre"], "Cyber City")
+        self.assertEqual(len(zona["actos"]), 1)
+        self.assertEqual(zona["actos"][0]["frame"], 25)
+        self.assertEqual(zona["actos"][0]["acto"], 1)
+        self.assertEqual(zona["tipos_nuevos"], 1)
+
+    def test_render_aviso_y_determinismo(self) -> None:
+        frames = {
+            9: _frame(9, "Final Fall Act 1", {}, []),
+            10: _frame(10, "Final Fall Act 2", {}, []),
+            11: _frame(11, "Peak Panic Act 1", {1: _obj(1, "B"), 2: _obj(2, "A")}, [_inst(1), _inst(2)]),
+        }
+        md1 = inventory_zones.render_markdown(inventory_zones.construir_inventario(frames))
+        md2 = inventory_zones.render_markdown(inventory_zones.construir_inventario(frames))
+        self.assertEqual(md1, md2)
+        self.assertNotIn("\r", md1)
+        self.assertIn("Archivo generado", md1)
+        self.assertIn("no incluye objetos que solo se crean por eventos", md1)
+        self.assertNotIn("C:\\", md1)
+        self.assertNotIn("C:/", md1)
+
 
 class TestRealMFAInventory(unittest.TestCase):
     """Numeros de referencia sobre el .mfa real y homogeneidad con docs/objetos-por-zona.md."""
@@ -232,6 +262,15 @@ class TestRealMFAInventory(unittest.TestCase):
         filas_a2 = self._act_filas(14)
         self.assertEqual(len(filas_a1), 117)
         self.assertEqual(len(filas_a2), 159)
+
+    def test_todas_las_zonas_y_actos_incluyendo_cyber_city(self) -> None:
+        inv = inventory_zones.construir_inventario(self.frames)
+        self.assertEqual([z["nombre"] for z in inv["zonas"]], inventory_zones.ZONA_ORDEN_TRABAJO)
+        total_actos = sum(len(z["actos"]) for z in inv["zonas"])
+        self.assertEqual(total_actos, 22)
+        cyber = next(z for z in inv["zonas"] if z["nombre"] == "Cyber City")
+        self.assertEqual([a["frame"] for a in cyber["actos"]], [25])
+        self.assertGreater(cyber["tipos_nuevos"], 0)
 
     def test_generado_coincide_con_docs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

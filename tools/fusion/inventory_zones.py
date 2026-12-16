@@ -51,15 +51,20 @@ _SOLIDO = "s\u00f3lido"
 _ATRAVESABLE = "atravesable"
 _NINGUNO = "\u2014"
 
-_FRAME_NAME_RE = re.compile(r"^(?P<zona>.+)\b Act (?P<acto>\d+)$")
+_FRAME_ACT_RE = re.compile(r"^(?P<zona>.+?)\s+Act\s+(?P<acto>\d+)$")
+_FRAME_ZONE_RE = re.compile(r"^(?P<zona>.+?)\s+Zone$")
 
 
-def _parse_frame_name(name: str) -> tuple[str, int] | None:
-    """'Peak Panic Act 1' -> ('Peak Panic', 1); None si no casera '... Act N'."""
-    m = _FRAME_NAME_RE.match(name)
-    if not m:
-        return None
-    return m.group("zona"), int(m.group("acto"))
+def _parse_frame_name(name: str) -> tuple[str, int]:
+    """'Peak Panic Act 1' -> ('Peak Panic', 1); 'Cyber City Zone' -> ('Cyber City', 1)."""
+    clean = name.strip()
+    m = _FRAME_ACT_RE.match(clean)
+    if m:
+        return m.group("zona"), int(m.group("acto"))
+    m = _FRAME_ZONE_RE.match(clean)
+    if m:
+        return m.group("zona"), 1
+    return clean, 1
 
 
 def nombres_base(frames: dict[int, mfa_reader.FrameData]) -> set[str]:
@@ -125,10 +130,7 @@ def agrupar_actos_por_zona(
         f = frames.get(fi)
         if f is None:
             continue
-        parsed = _parse_frame_name(f.name)
-        if parsed is None:
-            continue
-        zona, _acto = parsed
+        zona, _acto = _parse_frame_name(f.name)
         zonas.setdefault(zona, []).append((fi, f))
     for zona in zonas:
         zonas[zona].sort(key=lambda item: item[0])
@@ -207,20 +209,20 @@ def _esc_table_cell(text: str) -> str:
 def render_markdown(inv: dict[str, Any]) -> str:
     """Renderiza el inventario a Markdown determinista (final \\n)."""
     lines: list[str] = []
+    lines.append("# Objetos nuevos por zona")
+    lines.append("")
     lines.append(
-        "<!-- Archivo generado automaticamente por tools/fusion/inventory_zones.py; no editar a mano. -->"
+        "> Archivo generado automáticamente por `tools/fusion/inventory_zones.py`; no editar a mano."
     )
     lines.append(
-        "<!-- Comando: python -I -B tools/fusion/inventory_zones.py <ruta-del-.mfa> docs/objetos-por-zona.md -->"
+        "> Comando: `python -I -B tools/fusion/inventory_zones.py <ruta-del-.mfa> docs/objetos-por-zona.md`"
     )
     lines.append(
-        "<!-- Base: objetos 'Active' con instancias en los frames 9 y 10 (Final Fall). -->"
+        "> Base: objetos `Active` con instancias en los frames 9 y 10 (Final Fall)."
     )
     lines.append(
-        "<!-- Solo incluye objetos colocados en el layout de cada acto (frames 11 a 33, sin el 26). -->"
-    )
-    lines.append(
-        "<!-- No incluye objetos que solo se crean por eventos del .mfa. -->"
+        "> Solo cuenta objetos colocados en el layout de los frames 11 a 33 (sin el 26); "
+        "no incluye objetos que solo se crean por eventos."
     )
     lines.append("")
     lines.append("## Resumen por zona")
@@ -241,7 +243,7 @@ def render_markdown(inv: dict[str, Any]) -> str:
         for a in z["actos"]:
             lines.append(f"#### Acto {a['acto']} (frame {a['frame']})")
             lines.append("")
-            lines.append("| Nombre | Instancias | Solido |")
+            lines.append("| Nombre | Instancias | Sólido |")
             lines.append("|---|---:|---|")
             for r in a["filas"]:
                 lines.append(f"| {_esc_table_cell(r['nombre'])} | {r['instancias']} | {r['solido']} |")

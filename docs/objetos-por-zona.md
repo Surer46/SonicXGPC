@@ -1,8 +1,9 @@
-<!-- Archivo generado automaticamente por tools/fusion/inventory_zones.py; no editar a mano. -->
-<!-- Comando: python -I -B tools/fusion/inventory_zones.py <ruta-del-.mfa> docs/objetos-por-zona.md -->
-<!-- Base: objetos 'Active' con instancias en los frames 9 y 10 (Final Fall). -->
-<!-- Solo incluye objetos colocados en el layout de cada acto (frames 11 a 33, sin el 26). -->
-<!-- No incluye objetos que solo se crean por eventos del .mfa. -->
+# Objetos nuevos por zona
+
+> Archivo generado automáticamente por `tools/fusion/inventory_zones.py`; no editar a mano.
+> Comando: `python -I -B tools/fusion/inventory_zones.py <ruta-del-.mfa> docs/objetos-por-zona.md`
+> Base: objetos `Active` con instancias en los frames 9 y 10 (Final Fall).
+> Solo cuenta objetos colocados en el layout de los frames 11 a 33 (sin el 26); no incluye objetos que solo se crean por eventos.
 
 ## Resumen por zona
 
@@ -17,6 +18,7 @@
 | Robotic Resort | 1, 2 | 100 | 20 |
 | Sunken Star | 1, 2 | 79 | 35 |
 | Cosmic Chasm | 1, 2 | 148 | 71 |
+| Cyber City | 1 | 197 | 72 |
 | Hydro Haven | 1, 2 | 163 | 0 |
 | Furious Finale | 1 | 185 | 97 |
 
@@ -26,7 +28,7 @@
 
 #### Acto 1 (frame 11)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | collapsebridge | 15 | sólido |
 | Spike | 10 | — |
@@ -97,7 +99,7 @@
 
 #### Acto 2 (frame 12)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | collapsebridge | 18 | sólido |
 | Spike | 15 | — |
@@ -194,7 +196,7 @@
 
 #### Acto 1 (frame 13)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Waterfall 3 | 39 | — |
 | Active 99 | 18 | — |
@@ -316,7 +318,7 @@
 
 #### Acto 2 (frame 14)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Waterfall 3 | 56 | — |
 | Rushing water | 19 | — |
@@ -482,7 +484,7 @@
 
 #### Acto 1 (frame 15)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Quicksand | 42 | — |
 | Oil Ocean | 25 | — |
@@ -574,7 +576,7 @@
 
 #### Acto 2 (frame 16)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | moskito | 25 | — |
 | Oil Ocean | 21 | — |
@@ -647,7 +649,7 @@
 
 #### Acto 1 (frame 17)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | smashbottom | 21 | sólido |
 | smashtop | 21 | sólido |
@@ -807,7 +809,7 @@
 
 #### Acto 2 (frame 18)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | smashbottom | 46 | sólido |
 | smashtop | 46 | sólido |
@@ -959,7 +961,7 @@
 
 #### Acto 1 (frame 21)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Ring | 400 | — |
 | spikes | 39 | sólido |
@@ -1113,7 +1115,7 @@
 
 #### Acto 2 (frame 22)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Ring | 430 | — |
 | BossDestroyBlock 2 | 231 | sólido |
@@ -1355,7 +1357,7 @@
 
 #### Acto 1 (frame 29)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | specialplatform | 35 | sólido |
 | hangerup | 11 | — |
@@ -1422,7 +1424,7 @@
 
 #### Acto 2 (frame 30)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | hangerup | 21 | — |
 | hangerdown | 17 | — |
@@ -1505,7 +1507,7 @@
 
 #### Acto 1 (frame 27)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | smashbottom | 40 | sólido |
 | smashtop | 40 | sólido |
@@ -1591,7 +1593,7 @@
 
 #### Acto 2 (frame 28)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | smashbottom | 33 | sólido |
 | smashtop | 33 | sólido |
@@ -1684,7 +1686,7 @@
 
 #### Acto 1 (frame 31)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Spike | 21 | — |
 | Active object 19 | 15 | — |
@@ -1726,7 +1728,7 @@
 
 #### Acto 2 (frame 32)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | elevator | 20 | sólido |
 | Spike | 19 | — |
@@ -1788,7 +1790,7 @@
 
 #### Acto 1 (frame 19)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Butterfly 2 | 12 | — |
 | SwitchCrystalA 3 | 8 | — |
@@ -1862,7 +1864,7 @@
 
 #### Acto 2 (frame 20)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Butterfly 2 | 15 | — |
 | Active object 25 | 8 | — |
@@ -2001,11 +2003,215 @@
 | wormexplode 2 | 1 | — |
 | wormexplode1 | 1 | — |
 
+### Cyber City
+
+#### Acto 1 (frame 25)
+
+| Nombre | Instancias | Sólido |
+|---|---:|---|
+| Active 100 | 19 | — |
+| Active 99 | 19 | — |
+| Active 90 | 12 | sólido |
+| Active 87 | 11 | sólido |
+| Active 92 | 10 | sólido |
+| Active 103 | 8 | — |
+| Active 107 | 8 | — |
+| glowthing 3 | 8 | — |
+| laser1 | 8 | — |
+| flyingtype2 | 6 | — |
+| Active 109 | 5 | sólido |
+| flamer1 | 5 | — |
+| flashend | 5 | — |
+| flashstart | 5 | — |
+| spinnermaskA | 5 | — |
+| flamer 3 | 4 | — |
+| horizplatform 2 | 4 | atravesable |
+| spinnerhandleA | 4 | — |
+| spinnermaskB | 4 | — |
+| Active 104 | 3 | — |
+| Active 105 | 3 | — |
+| Active 108 | 3 | sólido |
+| Active 88 | 3 | sólido |
+| Active 91 | 3 | atravesable |
+| Gimmick_ConveyorBelt_Left | 3 | sólido |
+| crabfire | 3 | — |
+| crabice | 3 | — |
+| flamer 2 | 3 | — |
+| flamerleftwall 2 | 3 | — |
+| horizplatform | 3 | atravesable |
+| smashbottom | 3 | sólido |
+| smashtop | 3 | sólido |
+| spinnerhandleB | 3 | — |
+| teleportcoverhoriz | 3 | sólido |
+| teleportcoverhoriz 2 | 3 | sólido |
+| teleporthubhoriz | 3 | — |
+| teleporthubhorizend | 3 | — |
+| Active 101 | 2 | — |
+| Active 102 | 2 | — |
+| Active 106 | 2 | — |
+| Active 110 | 2 | sólido |
+| Active 111 | 2 | sólido |
+| Active 112 | 2 | sólido |
+| Active 113 | 2 | sólido |
+| Active 115 | 2 | atravesable |
+| Active 116 | 2 | — |
+| Active 86 | 2 | — |
+| Active 97 | 2 | — |
+| Active 98 | 2 | sólido |
+| Active object 27 | 2 | — |
+| Active object 28 | 2 | — |
+| Falling Orb | 2 | — |
+| FishSpawn | 2 | — |
+| Fishspawn kill | 2 | — |
+| Mecha | 2 | — |
+| bossfire 2 | 2 | — |
+| bossfire 3 | 2 | — |
+| bossmash 2 | 2 | — |
+| bossmash 3 | 2 | — |
+| bossmash 4 | 2 | — |
+| bossmash 5 | 2 | — |
+| bossmash1 | 2 | — |
+| bossmash4 | 2 | — |
+| chaosslide | 2 | atravesable |
+| d1 | 2 | — |
+| d2 | 2 | — |
+| directionalorb | 2 | — |
+| enemybeamL | 2 | — |
+| enemybeamR | 2 | — |
+| flamerfire | 2 | — |
+| flamerfire 4 | 2 | — |
+| flamerfire 5 | 2 | — |
+| flamerfire2 | 2 | — |
+| flamerleftwall | 2 | — |
+| flyfire | 2 | — |
+| glowthing | 2 | — |
+| hangercentre2 | 2 | — |
+| platformexplode | 2 | — |
+| platformexplode 2 | 2 | — |
+| platformexplode 3 | 2 | — |
+| platformexplode 4 | 2 | — |
+| platformexplode 5 | 2 | — |
+| shooterbulletnew | 2 | — |
+| shooterstormtop | 2 | — |
+| shooterstormtop 2 | 2 | — |
+| shooterstormtop 3 | 2 | — |
+| smashblue | 2 | — |
+| smashgrey | 2 | — |
+| smashsensor | 2 | — |
+| snowtrailleft | 2 | — |
+| snowtrailright | 2 | — |
+| spinclaw90 | 2 | — |
+| teleporthubvert | 2 | — |
+| tubesparkle | 2 | — |
+| Active 114 | 1 | sólido |
+| Active 117 | 1 | sólido |
+| Active 84 | 1 | sólido |
+| Active 85 | 1 | sólido |
+| Active 89 | 1 | sólido |
+| Active 93 | 1 | atravesable |
+| Active 94 | 1 | — |
+| Active 95 | 1 | — |
+| Active 96 | 1 | — |
+| Active object 19 | 1 | — |
+| Active object 25 | 1 | — |
+| Active object 26 | 1 | — |
+| Active object 33 | 1 | — |
+| Active object 34 | 1 | — |
+| Active object 36 | 1 | — |
+| Active object 37 | 1 | — |
+| Active object 38 | 1 | — |
+| Active object 39 | 1 | — |
+| Active object 4 | 1 | — |
+| Active object 40 | 1 | — |
+| Active object 41 | 1 | — |
+| EnemyHang 2 | 1 | — |
+| EnemyHang 3 | 1 | — |
+| EnemyHang 4 | 1 | — |
+| EnemyHang 5 | 1 | — |
+| FireL | 1 | — |
+| FireR | 1 | — |
+| Fly bot | 1 | — |
+| Monitor_Static | 1 | sólido |
+| Plane | 1 | — |
+| Spike | 1 | — |
+| WaspBackFire | 1 | — |
+| WaspBody | 1 | — |
+| WaspFrontFire | 1 | — |
+| WaspHead | 1 | — |
+| WaspPole | 1 | — |
+| WaspRocketBack | 1 | — |
+| WaspRocketFront | 1 | — |
+| batlaserguide | 1 | — |
+| bossfire | 1 | — |
+| bossmash 10 | 1 | — |
+| bossmash 11 | 1 | — |
+| bossmash 6 | 1 | — |
+| bossmash 7 | 1 | — |
+| bossmash 8 | 1 | — |
+| bossmash 9 | 1 | — |
+| bossmash3 | 1 | — |
+| bossvaluesfresh | 1 | — |
+| chaosvalues | 1 | — |
+| collapsebridge | 1 | sólido |
+| crocodile | 1 | — |
+| cybervalues | 1 | — |
+| deactivate plane chase | 1 | — |
+| flamer 4 | 1 | — |
+| glowthing 2 | 1 | — |
+| handleleft 2 | 1 | — |
+| handleleft 22 | 1 | — |
+| handleleft 23 | 1 | — |
+| handleright | 1 | — |
+| handleright 4 | 1 | — |
+| handleright2 | 1 | — |
+| handleright3 | 1 | — |
+| hangercentre | 1 | — |
+| hangercentre3 | 1 | — |
+| hangerleft | 1 | — |
+| hangerleft2 | 1 | — |
+| hangerleft3 | 1 | — |
+| hangerright | 1 | — |
+| hangerright2 | 1 | — |
+| hangerright3 | 1 | — |
+| laser | 1 | — |
+| laserchasedown | 1 | — |
+| laserchasedown 2 | 1 | — |
+| laserchasedown 3 | 1 | — |
+| laserchasedown 4 | 1 | — |
+| planeblock | 1 | sólido |
+| polehangerleft | 1 | — |
+| polehangerleft2 | 1 | — |
+| polehangerleft3 | 1 | — |
+| polehangerright | 1 | — |
+| polehangerright2 | 1 | — |
+| polehangerright3 | 1 | — |
+| robotresortvalues | 1 | — |
+| robotresortvalues2 | 1 | — |
+| robotresortvalues3 | 1 | — |
+| ropeplatformcover | 1 | — |
+| ropeplatformcover2 | 1 | — |
+| ropeplatformcoverleft | 1 | — |
+| ropeplatformmask | 1 | sólido |
+| ropeplatformmask2 | 1 | sólido |
+| ropeplatformmaskleft | 1 | sólido |
+| ropeplatformrope | 1 | — |
+| ropeplatformrope2 | 1 | — |
+| ropeplatformropeleft | 1 | — |
+| snowtrailleft 2 | 1 | — |
+| snowtrailleft 3 | 1 | — |
+| spinnerhandleC(A) | 1 | — |
+| spinnerhandleD(B) | 1 | — |
+| switch 2 | 1 | sólido |
+| switchcontrol1 | 1 | — |
+| transformbeam | 1 | — |
+| vertplatform | 1 | atravesable |
+| wallbridge | 1 | sólido |
+
 ### Hydro Haven
 
 #### Acto 1 (frame 23)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | Water fall 2 | 20 | — |
 | Active 88 | 9 | — |
@@ -2128,7 +2334,7 @@
 
 #### Acto 2 (frame 24)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | BossDestroyBlock | 66 | sólido |
 | Active 88 | 26 | — |
@@ -2286,7 +2492,7 @@
 
 #### Acto 1 (frame 33)
 
-| Nombre | Instancias | Solido |
+| Nombre | Instancias | Sólido |
 |---|---:|---|
 | DESTROYTIME final middle 2 | 33 | — |
 | Active 114 | 29 | sólido |
