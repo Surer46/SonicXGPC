@@ -56,6 +56,8 @@ var camera_m := 0
 ## X de la cápsula (Active object 18); -1 = no hay.
 var capsule_x := -1
 var _boss_requested := false
+var _prev_cam_y := 0
+var _was_on_terrain := false
 
 ## --- Letrero (G215) ---
 ## Letrero creado por #2030 (null hasta que I == 1 y H == 1).
@@ -258,15 +260,21 @@ func _step_boss_camera(level: Level) -> void:
 	if boss_b == C.BOSS_CAM_B_MAX and boss_lock_active:
 		tally_frames = C.BOSS_CAM_F_START
 	var grounded := p != null and p.grounded
-	# #1964: con B == 100 y el jugador en el suelo, la Y de la vista se congela (#1769 deja de actuar).
+	var on_terrain := grounded and not p.on_object
+	var cam_y_settled := _was_on_terrain and cam.cam_y == _prev_cam_y
+	_prev_cam_y = cam.cam_y
+	_was_on_terrain = on_terrain
+	# #1964: con B == 100 y el jugador de pie en el terreno (no sobre un objeto) con la cámara ya
+	# quieta en vertical, la Y de la vista se congela (#1769 deja de actuar). Defecto del original:
+	# #1963 permitía congelar sobre una plataforma del jefe y la vista quedaba alta.
 	if not boss_z:
 		# #1769 (solo exige Z == 0): la vista sube B / 2, con la división entera de Fusion (el Ceil
 		# del evento se aplica a Master_Camera B, no a este cociente).
 		cam.boss_offset_y = maxi(boss_b / C.BOSS_CAM_Y_DIVISOR, 0)
 		# #1963 / #1964 solo existen en el frame 9: en el acto 2 (cápsula) la Y no se congela
 		# y la vista vuelve a bajar cuando B baja con J == 1.
-		if end_kind == C.ACT_END_KIND_SIGNPOST and grounded and boss_b == C.BOSS_CAM_B_MAX \
-				and boss_min_active:
+		if end_kind == C.ACT_END_KIND_SIGNPOST and on_terrain and cam_y_settled \
+				and boss_b == C.BOSS_CAM_B_MAX and boss_min_active:
 			boss_z = true
 			cam.lock_y(cam.cam_y)
 		else:
@@ -301,6 +309,8 @@ func reset_boss_camera(cam: PixelCamera) -> void:
 	camera_m = boss_min_x
 	tally_frames = 0
 	_boss_requested = false
+	_prev_cam_y = 0
+	_was_on_terrain = false
 	if cam != null:
 		cam.unlock()
 		cam.boss_offset_y = 0
