@@ -162,7 +162,7 @@ func _step_bonus_tally(level: Level) -> void:
 	# #2098 - #2101 (4:3): 20 px por tick. G258 #2394 - #2397 (16:9): 23 y 17.
 	var first_step := C.BONUS_PANEL_STEP
 	var step_px := C.BONUS_PANEL_STEP
-	if ScreenMode.aspect_for_width(level.camera.screen_size().x) == ScreenMode.Aspect.ASPECT_16_9:
+	if level.camera.is_wide_view():
 		first_step = C.BONUS_PANEL_STEP_WIDE_FIRST
 		step_px = C.BONUS_PANEL_STEP_WIDE
 	var f := tally_frames

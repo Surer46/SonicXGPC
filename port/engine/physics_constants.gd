@@ -257,8 +257,13 @@ const LANDING_STEEP_YSP_CAP := 4032   # 15.75 px/frame ($FC0)
 const LANDING_SANITY_MARGIN := 8
 
 # --- Cámara (A5; s2.asm ScrollHoriz / ScrollVerti / LevelSizeLoad; en PÍXELES) --
-# El tamaño de pantalla NO va aquí: se lee del viewport en tiempo de ejecución.
+# El tamaño de pantalla se lee del viewport en tiempo de ejecución; aquí solo va
+# el ancho máximo de vista 4:3 (VIEW_4_3_MAX_WIDTH) para distinguir vista ancha.
 # Con 320x224 las fórmulas dan los números fijos de S2 ($90, $A0, $60).
+
+## Ancho máximo de vista en píxeles que cuenta como 4:3; cualquier vista más
+## ancha cuenta como formato ancho (16:9). Compartido con ScreenMode.
+const VIEW_4_3_MAX_WIDTH := 320
 
 ## ScrollHoriz: zona muerta horizontal. No hay scroll si
 ## x - camX está en [w/2 - 16, w/2) ("subi.w #(screen_width/2)-16" y
@@ -591,7 +596,7 @@ const OBJ_GONE_RANGE := 0x280
 ## A24: $280 = 128 + 320 (pantalla) + 192. Con una vista más ancha se suma lo
 ## que sobra de 320 y se redondea hacia arriba a bloques de $80 (768 con 427),
 ## para que los márgenes fuera de pantalla no encojan. DECISIONES.md, A24.
-const OBJ_GONE_BASE_WIDTH := 320
+const OBJ_GONE_BASE_WIDTH := VIEW_4_3_MAX_WIDTH
 const OBJ_GONE_STEP := 0x80
 
 # --- Badniks (A9) ----------------------------------------------------------------
