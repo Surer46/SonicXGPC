@@ -43,9 +43,9 @@ func uses_chain_score() -> bool:
 	return false
 
 
-## #2170-2174: contacto del Motobug original.
+## #2170-2174: contacto del Motobug original (y boost como #2171, A73).
 func touch(p: Player, level: Node) -> bool:
-	if p.invincible:
+	if p.invincible or p.is_boosting():
 		kill_by(p, level)
 		return true
 	var attacking := p.rolling or p.spindash

@@ -27,10 +27,10 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Asteron:
 	return a
 
 
-## #2194: daña aunque el jugador ruede, salvo invencibilidad; nunca se destruye
-## por contacto.
+## #2194: daña aunque el jugador ruede, salvo invencibilidad o boost (A73);
+## nunca se destruye por contacto.
 func touch(p: Player, level: Node) -> bool:
-	if not p.invincible:
+	if not (p.invincible or p.is_boosting()):
 		PlayerHealth.touch_chk_hurt(p, x, level as Level)
 	return false
 

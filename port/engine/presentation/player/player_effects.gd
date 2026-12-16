@@ -55,16 +55,20 @@ const ANIM_BOOM := 0
 const HANDLE_BOOST_STAR := 903
 const ANIM_BOOST_STAR := 0
 
-## Estela cian del boost (A44, referencia: Sonic XG Time Attack).
-## Copia del sprite actual de Sonic tintada en cian y semitransparente que lo
-## sigue unos ticks por detrás, detrás de Sonic (Z_BACK), en suelo, aire y bola,
-## mientras dura la racha del boost (chaos_dash_fired).
+## Estela cian del boost (A44, A73; referencia: Sonic XG Time Attack).
+## Tres copias del sprite actual de Sonic tintadas en cian y semitransparentes
+## que lo siguen a distintos retrasos, detrás de Sonic (Z_BACK), en suelo, aire
+## y bola, mientras dura la racha del boost (p.is_boosting()).
 const TAG_BOOST_TRAIL := &"boost_trail"
-# ESTIMADO: retraso en ticks de la estela respecto a Sonic (docs/DECISIONES.md, A44).
-const BOOST_TRAIL_DELAY_TICKS := 3
-# ESTIMADO: tinte cian y opacidad de la estela (docs/DECISIONES.md, A44).
+# ESTIMADO: retraso en ticks y opacidad de cada clon de la estela, del más
+# cercano al más lejano (docs/DECISIONES.md, A73).
+const BOOST_TRAIL_CLONES: Array[Dictionary] = [
+	{"delay": 2, "alpha": 0.65},
+	{"delay": 4, "alpha": 0.42},
+	{"delay": 6, "alpha": 0.20},
+]
+# ESTIMADO: tinte cian de la estela (docs/DECISIONES.md, A44).
 const BOOST_TRAIL_COLOR := Color(0.2, 0.95, 1.0)
-const BOOST_TRAIL_ALPHA := 0.65
 
 ## Semilla propia para el reparto visual (#723, #1202) sin tocar level.next_random().
 # ESTIMADO: semilla fija determinista solo para el dibujo.
@@ -221,8 +225,9 @@ class Fx:
 	var age := 0
 	## Jugador que originó el efecto (solo referencia de lectura).
 	var owner_id := 0
-	## Para efectos acoplados al jugador (spindash, escudos): etiqueta y pasada.
+	## Para efectos acoplados al jugador (spindash, escudos, estela): etiqueta, índice y pasada.
 	var tag: StringName = &""
+	var slot := 0
 	var seen := 0
 
 
@@ -291,13 +296,15 @@ func of_player(p: Player) -> Array:
 	return get_alive().filter(func(fx: Fx) -> bool: return fx.owner_id == pid)
 
 
-## Estela cian activa de un jugador, o null si no tiene (para pruebas).
-func boost_trail_of(p: Player) -> Fx:
+## Clones activos de la estela cian de un jugador, del más cercano al más lejano (para pruebas).
+func boost_trail_of(p: Player) -> Array:
 	var pid := p.get_instance_id()
+	var clones: Array = []
 	for fx: Fx in _attached:
 		if fx.owner_id == pid and fx.tag == TAG_BOOST_TRAIL:
-			return fx
-	return null
+			clones.append(fx)
+	clones.sort_custom(func(a: Fx, b: Fx) -> bool: return a.slot < b.slot)
+	return clones
 
 
 # --- Señales de los jugadores ------------------------------------------------
@@ -431,7 +438,7 @@ func _watch_players() -> void:
 		_prev_anim[pid] = cur_a
 		var z_off := _player_z_offset(p)
 		_record_boost_snapshot(p, pid, cur_a)
-		_watch_boost_trail(p, pid)
+		_watch_boost_trail(p, pid, z_off)
 		_watch_skid(p, pid, cur_a, z_off)
 		_watch_spindash(p, z_off)
 		_watch_shield(p, cur_a, z_off)
@@ -536,14 +543,21 @@ func _spawn_bubble(p: Player, z_off: int) -> void:
 		fx.amp = float(_rng.randi_range(0, BUBBLE_AMP_SPREAD - 1) + BUBBLE_AMP_BASE)
 
 
-## Guarda el cuadro y la posición actuales del jugador para la estela del boost (A44).
+static func _boost_trail_max_delay() -> int:
+	var m := 0
+	for spec: Dictionary in BOOST_TRAIL_CLONES:
+		m = maxi(m, int(spec["delay"]))
+	return m
+
+
+## Guarda el cuadro y la posición actuales del jugador para la estela del boost (A44, A73).
 func _record_boost_snapshot(p: Player, pid: int, cur_anim: int) -> void:
 	var snap := _capture_player_snapshot(p, cur_anim)
 	if snap.is_empty():
 		return
 	var hist: Array = _boost_history.get(pid, [])
 	hist.append(snap)
-	var max_len := BOOST_TRAIL_DELAY_TICKS + 1
+	var max_len := _boost_trail_max_delay() + 1
 	if hist.size() > max_len:
 		hist.pop_front()
 	_boost_history[pid] = hist
@@ -587,41 +601,49 @@ func _capture_player_snapshot(p: Player, cur_anim: int) -> Dictionary:
 	}
 
 
-## Estela cian detrás de Sonic mientras dura el boost (A44).
-func _watch_boost_trail(p: Player, pid: int) -> void:
-	if not p.chaos_dash_fired or p.dead or p.hurt or p.drowning:
+## Estela cian detrás de Sonic mientras dura el boost (A44, A73).
+## Recorre los clones del más lejano al más cercano para que el más cercano
+## quede encima en el árbol de nodos (mismo z_index = Z_BACK + z_off).
+func _watch_boost_trail(p: Player, pid: int, z_off := 0) -> void:
+	if not p.is_boosting():
 		return
 	var hist: Array = _boost_history.get(pid, [])
 	if hist.is_empty():
 		return
-	var idx := maxi(0, hist.size() - 1 - BOOST_TRAIL_DELAY_TICKS)
-	var snap: Dictionary = hist[idx]
-	var fx: Fx = null
-	for a: Fx in _attached:
-		if a.owner_id == pid and a.tag == TAG_BOOST_TRAIL:
-			fx = a
-			break
-	if fx == null:
-		fx = Fx.new()
-		fx.owner_id = pid
-		fx.tag = TAG_BOOST_TRAIL
-		fx.sprite = Sprite2D.new()
-		fx.sprite.centered = false
-		fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		fx.sprite.z_index = Z_BACK + _player_z_offset(p)
-		add_child(fx.sprite)
-		_attached.append(fx)
-	fx.handle = snap["handle"]
-	fx.anim = snap["anim"]
-	fx.direction = snap["direction"]
-	fx.seen = _pass
-	fx.age += 1
-	fx.sprite.z_index = Z_BACK
-	fx.sprite.texture = snap["texture"]
-	fx.sprite.offset = snap["offset"]
-	fx.sprite.rotation = snap["rotation"]
-	fx.sprite.position = snap["pos"]
-	fx.sprite.modulate = Color(BOOST_TRAIL_COLOR.r, BOOST_TRAIL_COLOR.g, BOOST_TRAIL_COLOR.b, BOOST_TRAIL_ALPHA)
+	var z := Z_BACK + z_off
+	for slot in range(BOOST_TRAIL_CLONES.size() - 1, -1, -1):
+		var spec: Dictionary = BOOST_TRAIL_CLONES[slot]
+		var idx := hist.size() - 1 - int(spec["delay"])
+		if idx < 0:
+			continue
+		var snap: Dictionary = hist[idx]
+		var fx: Fx = null
+		for a: Fx in _attached:
+			if a.owner_id == pid and a.tag == TAG_BOOST_TRAIL and a.slot == slot:
+				fx = a
+				break
+		if fx == null:
+			fx = Fx.new()
+			fx.owner_id = pid
+			fx.tag = TAG_BOOST_TRAIL
+			fx.slot = slot
+			fx.sprite = Sprite2D.new()
+			fx.sprite.centered = false
+			fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(fx.sprite)
+			_attached.append(fx)
+		fx.handle = snap["handle"]
+		fx.anim = snap["anim"]
+		fx.direction = snap["direction"]
+		fx.seen = _pass
+		fx.age += 1
+		fx.sprite.z_index = z
+		move_child(fx.sprite, get_child_count() - 1)
+		fx.sprite.texture = snap["texture"]
+		fx.sprite.offset = snap["offset"]
+		fx.sprite.rotation = snap["rotation"]
+		fx.sprite.position = snap["pos"]
+		fx.sprite.modulate = Color(BOOST_TRAIL_COLOR.r, BOOST_TRAIL_COLOR.g, BOOST_TRAIL_COLOR.b, float(spec["alpha"]))
 
 
 # --- Efectos acoplados al jugador (spindash, escudos) ------------------------

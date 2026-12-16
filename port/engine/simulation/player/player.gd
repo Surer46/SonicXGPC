@@ -1064,6 +1064,12 @@ func _chaos_speed() -> int:
 	return gsp if grounded else xsp
 
 
+## true mientras dura el boost (chaos dash) y el jugador sigue activo.
+## Lo usan el dibujo (estela) y los badniks (destrucción por contacto).
+func is_boosting() -> bool:
+	return chaos_dash_fired and not (dead or hurt or drowning)
+
+
 ## Cuenta ticks con |B| >= 5 px/frame (#717-#718; sin condición de suelo ni de
 ## rodar) y vuelve a 0 por debajo (#719). Al pasar de CHAOS_DASH_TICKS, una vez
 ## por racha (Special -7): "dash", "Peel Out Boom" y B * 6/5 con un mínimo de
