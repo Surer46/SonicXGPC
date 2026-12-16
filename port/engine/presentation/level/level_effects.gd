@@ -156,10 +156,13 @@ const ANIM_BOSS_PARTICLE := 4
 ## (_order_eggman los mueve al final), así que con z = -2 el fuego se dibuja
 ## detrás del cuerpo y los cañones y delante del decorado Middle.
 const EGGMAN_FIRE_Z := -2
-## 'Boss Destroy' (#2024): destello en la esquina de la vista, sobre todo lo del
-## nivel. ESTIMADO: la capa.
-const HANDLE_BOSS_FLASH := 900
+## 'Boss Destroy' (#2024 / #141): destello en la esquina de la vista, sobre todo
+## el nivel. Entra y sale desvanecéndose; véase BossFlash.
+const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
+## 'Boss Destroy' (handle 900 en el Acto 1, 1176 en el Acto 2): capa del destello.
 const BOSS_FLASH_Z := 50
+## Clave del reflejo del destello en Fx.item (no es un elemento del motor).
+const BOSS_FLASH_ITEM := "boss_flash"
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
 ## #1910: solo con |X del ancla - X del jugador| < 240.
 const WHEEL_RANGE := 240
@@ -216,6 +219,8 @@ var _cache := {}
 var _broken := {}
 ## Generador propio solo para dibujo (nunca toca level.next_random()).
 var _rng := RandomNumberGenerator.new()
+## Destello del jefe (solo dibujo): BossFlash lleva su edad y su alfa.
+var _flash := BossFlash.new()
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
@@ -224,6 +229,8 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
 	_handle_of = handle_of
 	_rng.seed = VISUAL_RNG_SEED
 	_connect_signals()
+	# Un destello del jefe del nivel anterior no sobrevive al reinicio del nivel.
+	_flash.reset()
 	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
 		_broken[m.get_instance_id()] = m.broken
@@ -245,6 +252,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_mirror_debris()
 	_mirror_eggman_fire()
 	_mirror_wheels(near_rect, culling)
+	_step_boss_flash()
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
 		_cull(fx, near_rect, culling)
@@ -288,9 +296,9 @@ func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
 		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
 
 
-## Estela de la bola ('Active 81'), llamas ('Active 82') y destello del jefe:
-## el motor lleva su posición y edad. 'Fire Ball' (#153) y 'Active 65' (#158)
-## se ocultan cada tick (code=26) y no se dibujan.
+## Estela de la bola ('Active 81') y llamas ('Active 82'); el motor lleva su
+## posición y edad. 'Fire Ball' (#153) y 'Active 65' (#158) se ocultan cada tick
+## (code=26) y no se dibujan. El destello del jefe va en _step_boss_flash().
 func _mirror_eggman_fire() -> void:
 	var eggman := _level.eggman
 	if eggman == null:
@@ -301,11 +309,35 @@ func _mirror_eggman_fire() -> void:
 			if fx != null:
 				_show_frame(fx, _steps(fx.data, int(d["age"])))
 				fx.sprite.z_index = EGGMAN_FIRE_Z
-	if eggman.flash_on:
-		var cam := _level.camera
-		var flash := _mirror("eggman_flash", HANDLE_BOSS_FLASH, DIR_RIGHT, cam.cam_x, cam.view_y())
-		if flash != null:
-			flash.sprite.z_index = BOSS_FLASH_Z
+
+
+## Destello del jefe ('Boss Destroy', Eggman y Fang): BossFlash lleva el alfa
+## (entra en 15 ticks, se mantiene en 1 mientras flash_on y sale en 60 ticks tras
+## apagarse) y aquí solo se dibuja o se suelta. Si ya no queda jefe en el nivel o
+## el nivel se reinicia, se libera sin esperar. Una sola función para los dos
+## jefes; el handle depende del acto.
+func _step_boss_flash() -> void:
+	var eggman := _level.eggman
+	var fang := _level.fang
+	var handle := _flash_handle()
+	var on := (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on)
+	if (eggman == null and fang == null) or handle < 0 or not _flash.step(on):
+		# Sin jefe, acto sin 'Boss Destroy' o destello terminado: se suelta en el
+		# acto. _drop_mirrors() libera el sprite, que ya no se marca visto.
+		_flash.reset()
+		return
+	var cam := _level.camera
+	var fx := _mirror(BOSS_FLASH_ITEM, handle, DIR_RIGHT, cam.cam_x, cam.view_y())
+	if fx == null:
+		_flash.reset()
+		return
+	fx.sprite.z_index = BOSS_FLASH_Z
+	fx.sprite.modulate = Color(1, 1, 1, _flash.alpha())
+
+
+## Handle de 'Boss Destroy' en el acto actual; -1 si el acto no lo tiene.
+func _flash_handle() -> int:
+	return int(BOSS_FLASH_HANDLES.get(_level.frame_index, -1))
 
 
 ## pos es la posición de Fusion (hotspot) del Create.
