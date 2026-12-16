@@ -486,8 +486,12 @@ def _is_flat_floor_wall_base(
     cx: int,
     cy: int,
 ) -> bool:
-    """Return True if cell (cx, cy) is an L-shaped inside corner where a vertical wall
-    meets a flat floor (e.g. heights = [16]*k + [h]*(16-k) or [h]*(16-k) + [16]*k).
+    """Return True if cell (cx, cy) is an inside corner where a vertical wall (or
+    hanging wall with ceiling columns) meets a flat floor.
+
+    Examples:
+    - Full wall + floor: heights = [16]*k + [h]*(16-k) or [h]*(16-k) + [16]*k
+    - Hanging wall + floor: heights = [-c]*m + [16]*k + [h]*(16-m-k) (k >= 1)
 
     Because the vertical wall segment has more partial rows than the floor has partial
     columns, single-cell compute_angle assigns 0x40/0xC0. When Sonic falls along the
@@ -499,9 +503,12 @@ def _is_flat_floor_wall_base(
     Conditions:
     1. Full-solid cell with exact wall angle 0x40 (wall on left, floor on right) or
        0xC0 (wall on right, floor on left).
-    2. All columns have positive height (no empty or ceiling columns), containing both
-       full wall columns (h == 16) and a uniform flat floor shelf (0 < h < 16).
-    3. The neighbor on the floor side (dx = +1 for 0x40, dx = -1 for 0xC0) exists,
+    2. No column has height 0.
+    3. On the open side (right for 0x40, left for 0xC0), a contiguous uniform flat
+       floor shelf with 0 < h < 16.
+    4. All remaining columns on the wall side are full (h == 16) or ceiling (h < 0),
+       with at least one full column (h == 16).
+    5. The neighbor on the floor side (dx = +1 for 0x40, dx = -1 for 0xC0) exists,
        has a floor angle (0x00, 0xFF, or within +/-16 of 0x00), and its height at the
        shared column matches the flat floor shelf height.
     """
@@ -512,19 +519,34 @@ def _is_flat_floor_wall_base(
     if ang not in (WALL_RIGHT_ANGLE, WALL_LEFT_ANGLE):
         return False
     heights = tile["heights"]
-    if any(h <= 0 for h in heights):
-        return False
-    partial = [h for h in heights if h < TILE_SIZE]
-    if not partial or len(partial) == TILE_SIZE:
-        return False
-    floor_h = partial[0]
-    if any(h != floor_h for h in partial):
+    if any(h == 0 for h in heights):
         return False
 
-    # Floor shelf must sit on the open side (right for 0x40, left for 0xC0).
+    # Floor shelf must be contiguous, uniform (0 < h < 16), and attached to the open side
+    # (right for 0x40, left for 0xC0).
     dx = 1 if ang == WALL_RIGHT_ANGLE else -1
-    edge_col = TILE_SIZE - 1 if dx == 1 else 0
-    if heights[edge_col] != floor_h:
+    if dx == 1:
+        floor_h = heights[-1]
+        if not (0 < floor_h < TILE_SIZE):
+            return False
+        split = TILE_SIZE
+        while split > 0 and heights[split - 1] == floor_h:
+            split -= 1
+        wall_cols = heights[:split]
+    else:
+        floor_h = heights[0]
+        if not (0 < floor_h < TILE_SIZE):
+            return False
+        split = 0
+        while split < TILE_SIZE and heights[split] == floor_h:
+            split += 1
+        wall_cols = heights[split:]
+
+    if not wall_cols:
+        return False
+    if any(h != TILE_SIZE and h > 0 for h in wall_cols):
+        return False
+    if not any(h == TILE_SIZE for h in wall_cols):
         return False
 
     nx = cx + dx
@@ -535,6 +557,80 @@ def _is_flat_floor_wall_base(
         return False
     nb_col = 0 if dx == 1 else TILE_SIZE - 1
     return nb["heights"][nb_col] == floor_h
+
+
+def apply_flat_floor_wall_base_to_doc(collision_doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Apply _is_flat_floor_wall_base to an existing collision.json dict in-place.
+
+    Cells matching the rule get angle = 0. Shared tile definitions are copied per cell
+    before updating so untouched cells keep their original angle, and the palette is
+    re-deduplicated in canonical first-appearance order (layer A then B, row-major).
+    Returns the list of changed cells.
+    """
+    src_tiles = collision_doc["tiles"]
+    wc = collision_doc["width_cells"]
+    hc = collision_doc["height_cells"]
+    changed: list[dict[str, Any]] = []
+
+    expanded: dict[str, list[list[dict[str, Any] | None]]] = {}
+    for lname in ("A", "B"):
+        rows = collision_doc["layers"][lname]
+        layer_cells: list[list[dict[str, Any] | None]] = [
+            [dict(src_tiles[idx]) if idx != EMPTY_INDEX else None for idx in row]
+            for row in rows
+        ]
+        coords: list[tuple[int, int]] = []
+        for cy in range(hc):
+            for cx in range(wc):
+                if _is_flat_floor_wall_base(layer_cells, cx, cy):
+                    coords.append((cx, cy))
+        for cx, cy in coords:
+            cell_tile = layer_cells[cy][cx]
+            assert cell_tile is not None
+            changed.append(
+                {
+                    "layer": lname,
+                    "cx": cx,
+                    "cy": cy,
+                    "old_angle": cell_tile["angle"],
+                    "heights": list(cell_tile["heights"]),
+                }
+            )
+            cell_tile["angle"] = 0
+        expanded[lname] = layer_cells
+
+    if not changed:
+        return changed
+
+    new_tiles: list[dict[str, Any]] = []
+    tile_to_idx: dict[tuple[tuple[int, ...], tuple[int, ...], int, str, bool], int] = {}
+    for lname in ("A", "B"):
+        layer_cells = expanded[lname]
+        new_rows: list[list[int]] = []
+        for cy in range(hc):
+            row_indices: list[int] = []
+            for cx in range(wc):
+                tile = layer_cells[cy][cx]
+                if tile is None:
+                    row_indices.append(EMPTY_INDEX)
+                else:
+                    tkey = (
+                        tuple(tile["heights"]),
+                        tuple(tile["widths"]),
+                        tile["angle"],
+                        tile["solidity"],
+                        tile["widths_exact"],
+                    )
+                    idx = tile_to_idx.get(tkey)
+                    if idx is None:
+                        idx = len(new_tiles)
+                        tile_to_idx[tkey] = idx
+                        new_tiles.append(tile)
+                    row_indices.append(idx)
+            new_rows.append(row_indices)
+        collision_doc["layers"][lname] = new_rows
+    collision_doc["tiles"] = new_tiles
+    return changed
 
 
 def _format_failure_reason(h_reasons: set[str], w_reasons: set[str]) -> str:
