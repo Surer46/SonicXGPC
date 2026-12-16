@@ -8,8 +8,8 @@ extends LevelObject
 ## docs/eventos/negadas-f9-f10.txt), #2219 (L == 0, jugador en el aire) y #2220 (encima y L == 1:
 ## lo apaga).
 ## Port:
-##   - Sólido con SolidObject.solid_always (imagen 61 x 50). Supuesto: sólido completo, no solo la
-##     cara superior (ver DECISIONES.md).
+##   - Calificador 15: superficie de una sola cara con SolidObject.top_solid (imagen 61 x 50).
+##     Se atraviesa desde abajo; solo aterriza encima el que cae (ver DECISIONES.md, A64).
 ##   - B en quintos de píxel (steps) para no acumular error de coma flotante; Y = A + steps / 5
 ##     (Fusion asigna Y entera: el valor se trunca).
 ##   - Flag 2 inicial: encendido (B baja hacia 0, en reposo arriba). Supuesto: el volcado no
@@ -61,5 +61,5 @@ func step(level: Node) -> void:
 	# #2223.
 	y = spawn_y + steps / C.BOSS_PLATFORM_STEPS_PER_PX
 	for p: Player in players:
-		SolidObject.solid_always(self, p, C.BOSS_PLATFORM_HALF_WIDTH, C.BOSS_PLATFORM_HALF_HEIGHT,
+		SolidObject.top_solid(self, p, C.BOSS_PLATFORM_HALF_WIDTH, C.BOSS_PLATFORM_HALF_HEIGHT,
 			C.BOSS_PLATFORM_HALF_HEIGHT)
