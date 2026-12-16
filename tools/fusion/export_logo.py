@@ -5,8 +5,8 @@ read-only Clickteam Fusion 2.5 .mfa file via tools/fusion/mfa_reader.py,
 applies pixel-art polish and adds the "+" glyph in the exact style and palette
 of the original "XG" lettering, and writes:
 
-  - <out_dir>/logo_full.png   (from handle 3350, 151x96)
-  - <out_dir>/logo_xg.png     (from handle 568,  151x70)
+  - <out_dir>/logo_full.png   (from handle 3350, 171x96)
+  - <out_dir>/logo_xg.png     (from handle 568,  171x70)
   - <out_dir>/logo_parts.png  (from handle 2223, 376x172)
   - <out_dir>/logo.json       (metadata, offsets, polish/plus pixel counts)
 
@@ -43,10 +43,13 @@ HANDLE_PARTS = 2223
 HANDLE_EMBLEM = 4307
 TITLE_FRAME_INDEX = 1
 
-# Horizontal shift applied to the entire original "XG" lettering so "XG+"
-# remains centered under "SONIC" (x=0..150, center=75.0) with clean separation
-# between G and "+" and without growing the canvas.
-XG_SHIFT_X = -10
+# Horizontal margin added around the original logo content. SONIC, XG and
+# CLASSIC keep their relative positions and the canvas widens by the margin on
+# both sides (base 151 px + 2 * LOGO_MARGIN_X = 171 px).
+LOGO_MARGIN_X = 10
+
+# In handle 2223 only the old SONIC XG sits above y=80; CLASSIC starts at y>=80.
+PARTS_OLD_LOGO_CLEAR_HEIGHT = 80
 
 # Palette for the "+" glyph masks: every color exists in the original {3350, 568, 2223}.
 PLUS_PALETTE: dict[str, RGBA] = {
@@ -74,12 +77,15 @@ PLUS_PALETTE: dict[str, RGBA] = {
     "7": (80, 0, 0, 255),       # #500000
 }
 
-# Origin (top-left pixel) of the 27x22 "+" glyph masks in the 151-wide SONIC XG+ canvas.
+# Origin (top-left pixel) of the 27x22 "+" glyph masks in the original (unshifted)
+# SONIC XG coordinate space.
 # Foreground (without 5-px upward 3D extrusion) spans y=50..66 (height 17 px = 73.9% of G's 23 px;
 # red face spans y=52..65, height 14 px = 70.0% of G's 20 px face; centered at y=58.0 / 58.5).
-# With XG_SHIFT_X = -10 (XG at x=0..125) and PLUS_ORIGIN = (124, 45) ("+" at x=124..150),
-# XG+ spans x=0..150 (center 75.0) with >= 1 px transparent separation from G on every row.
-PLUS_ORIGIN = (124, 45)
+# With XG in its original position and PLUS_ORIGIN = (134, 45), XG+ keeps >= 1 px
+# transparent separation from G on every row. On the shifted canvas the glyph is
+# painted at PLUS_CANVAS_ORIGIN, ending at the last column (width - 1).
+PLUS_ORIGIN = (134, 45)
+PLUS_CANVAS_ORIGIN = (PLUS_ORIGIN[0] + LOGO_MARGIN_X, PLUS_ORIGIN[1])
 
 # Upward 5-px 3D metallic extrusion layer for "+" (drawn behind XG and SONIC).
 PLUS_EXTRUSION_MASK: tuple[str, ...] = (
@@ -135,8 +141,9 @@ PLUS_FOREGROUND_MASK: tuple[str, ...] = (
 
 # Polish edits stored explicitly as data:
 #   (x, y, before_hex_or_None, after_hex_or_None, letter, reason)
-# Coordinates are in the image's own coordinate space (for POLISH_XG, original
-# pre-shift XG coordinates; final x is x + XG_SHIFT_X).
+# Coordinates are in the original image's coordinate space; POLISH_SONIC,
+# POLISH_XG_ORIG and POLISH_CLASSIC_3350 are applied with dx = LOGO_MARGIN_X,
+# while POLISH_CLASSIC_2223 stays unshifted in logo_parts.png.
 PolishEdit = tuple[int, int, str | None, str | None, str, str]
 
 POLISH_SONIC: tuple[PolishEdit, ...] = (
@@ -387,22 +394,26 @@ def apply_polish_edits(
 def build_sonic_xg_plus(
     orig_568: Image.Image,
 ) -> tuple[Image.Image, list[dict[str, Any]], set[tuple[int, int]]]:
-    """Build the 151x70 'SONIC XG+' image from handle 568.
+    """Build the 171x70 'SONIC XG+' image from handle 568.
+
+    The original content is shifted right by LOGO_MARGIN_X and the canvas is
+    widened by LOGO_MARGIN_X on both sides.
 
     Returns (result_image, applied_polish_edits, plus_painted_coords).
     """
     w, h = orig_568.size
+    out_w = w + 2 * LOGO_MARGIN_X
     sonic_mask = build_sonic_mask(orig_568)
-    plus_ext = decode_mask(PLUS_EXTRUSION_MASK, PLUS_ORIGIN)
-    plus_fg = decode_mask(PLUS_FOREGROUND_MASK, PLUS_ORIGIN)
+    plus_ext = decode_mask(PLUS_EXTRUSION_MASK, PLUS_CANVAS_ORIGIN)
+    plus_fg = decode_mask(PLUS_FOREGROUND_MASK, PLUS_CANVAS_ORIGIN)
 
-    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    out = Image.new("RGBA", (out_w, h), (0, 0, 0, 0))
     plus_coords: set[tuple[int, int]] = set()
 
     # 1. Shifted XG upward 3D extrusion (y=42..46, from pure extrusion row y=44)
     for x in range(w):
-        nx = x + XG_SHIFT_X
-        if 0 <= nx < w:
+        nx = x + LOGO_MARGIN_X
+        if 0 <= nx < out_w:
             c_ext = orig_568.getpixel((x, 44))
             if c_ext[3] > 0:
                 for y in range(42, 47):
@@ -410,34 +421,36 @@ def build_sonic_xg_plus(
 
     # 2. Shifted original XG main lettering (y=47..69) verbatim
     for x in range(w):
-        nx = x + XG_SHIFT_X
-        if 0 <= nx < w:
+        nx = x + LOGO_MARGIN_X
+        if 0 <= nx < out_w:
             for y in range(47, h):
                 p = orig_568.getpixel((x, y))
                 if p[3] > 0:
                     out.putpixel((nx, y), p)
 
-    # 3. Original SONIC word on top (unmoved, pixel-accurate)
+    # 3. Shifted original SONIC word on top (pixel-accurate)
     for x, y in sonic_mask:
-        out.putpixel((x, y), orig_568.getpixel((x, y)))
+        nx = x + LOGO_MARGIN_X
+        if 0 <= nx < out_w:
+            out.putpixel((nx, y), orig_568.getpixel((x, y)))
 
     # 4. '+' foreground (border + beveled red face); only paint transparent canvas pixels
     # so the "+" can never overwrite any opaque pixel of XG or SONIC.
     for (px, py), col in plus_fg.items():
-        if 0 <= px < w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
+        if 0 <= px < out_w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
             out.putpixel((px, py), col)
             plus_coords.add((px, py))
 
     # 5. '+' upward 3D extrusion (only where canvas is still transparent, behind XG/SONIC/foreground)
     for (px, py), col in plus_ext.items():
-        if 0 <= px < w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
+        if 0 <= px < out_w and 0 <= py < h and out.getpixel((px, py))[3] == 0:
             out.putpixel((px, py), col)
             plus_coords.add((px, py))
 
     # 6. Apply explicit polish edits for SONIC and XG
     applied_polish: list[dict[str, Any]] = []
-    applied_polish.extend(apply_polish_edits(out, POLISH_SONIC, dx=0))
-    applied_polish.extend(apply_polish_edits(out, POLISH_XG_ORIG, dx=XG_SHIFT_X))
+    applied_polish.extend(apply_polish_edits(out, POLISH_SONIC, dx=LOGO_MARGIN_X))
+    applied_polish.extend(apply_polish_edits(out, POLISH_XG_ORIG, dx=LOGO_MARGIN_X))
 
     return out, applied_polish, plus_coords
 
@@ -486,16 +499,17 @@ def render_polish_overlay_4x(
 
 
 def render_solape_10x(orig_568: Image.Image, logo_xg: Image.Image, out_path: Path) -> None:
-    """Render 10x zoom of x=100..end, y=40..70 comparing shifted original XG vs new logo_xg."""
+    """Render 10x zoom around the G-'+' boundary comparing shifted original XG vs new logo_xg."""
     scale = 10
     gap = 10
-    x0, y0, y1 = 100, 40, 70
+    x0 = PLUS_CANVAS_ORIGIN[0] - 24
+    y0, y1 = 40, 70
     w, h = logo_xg.size
 
     shifted_orig = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     for y in range(h):
         for x in range(orig_568.width):
-            nx = x + XG_SHIFT_X
+            nx = x + LOGO_MARGIN_X
             if 0 <= nx < w:
                 p = orig_568.getpixel((x, y))
                 if p[3] > 0:
@@ -594,17 +608,28 @@ def export_logo_assets(
         info_xg = mfa.get_image_info(HANDLE_XG)
         info_parts = mfa.get_image_info(HANDLE_PARTS)
 
-        # Build shared 151x70 "SONIC XG+"
+        # Build shared 171x70 "SONIC XG+"
         logo_xg, polish_xg, plus_coords = build_sonic_xg_plus(orig_xg)
 
-        # Build 151x96 "SONIC XG+ CLASSIC" (logo_full.png)
-        logo_full = orig_full.copy()
+        # Build 171x96 "SONIC XG+ CLASSIC" (logo_full.png): old SONIC XG is
+        # discarded, CLASSIC keeps its rows shifted by LOGO_MARGIN_X.
+        classic_top = orig_xg.height
+        logo_full = Image.new("RGBA", (logo_xg.width, orig_full.height), (0, 0, 0, 0))
+        logo_full.paste(
+            orig_full.crop((0, classic_top, orig_full.width, orig_full.height)),
+            (LOGO_MARGIN_X, classic_top),
+        )
         logo_full.paste(logo_xg, (0, 0))
         polish_full = list(polish_xg)
-        polish_full.extend(apply_polish_edits(logo_full, POLISH_CLASSIC_3350, dx=0))
+        polish_full.extend(apply_polish_edits(logo_full, POLISH_CLASSIC_3350, dx=LOGO_MARGIN_X))
 
-        # Build 376x172 parts sheet (logo_parts.png)
+        # Build 376x172 parts sheet (logo_parts.png): clear old SONIC XG above
+        # CLASSIC, leave CLASSIC unshifted and paste the new logo at (0, 0).
         logo_parts = orig_parts.copy()
+        logo_parts.paste(
+            Image.new("RGBA", (logo_parts.width, PARTS_OLD_LOGO_CLEAR_HEIGHT), (0, 0, 0, 0)),
+            (0, 0),
+        )
         logo_parts.paste(logo_xg, (0, 0))
         polish_parts = list(polish_xg)
         polish_parts.extend(apply_polish_edits(logo_parts, POLISH_CLASSIC_2223, dx=0))
@@ -621,7 +646,7 @@ def export_logo_assets(
             orig_img: Image.Image,
             final_img: Image.Image,
             polish_list: list[dict[str, Any]],
-            has_classic: bool,
+            classic_offset: list[int] | None,
         ) -> dict[str, Any]:
             opaque_orig = count_opaque(orig_img)
             opaque_final = count_opaque(final_img)
@@ -634,14 +659,14 @@ def export_logo_assets(
                 "width": final_img.width,
                 "height": final_img.height,
                 "original_hotspot": [info.hotspot_x, info.hotspot_y],
-                "hotspot": [info.hotspot_x, info.hotspot_y],
-                "hotspot_delta": [0, 0],
+                "hotspot": [info.hotspot_x + LOGO_MARGIN_X, info.hotspot_y],
+                "hotspot_delta": [LOGO_MARGIN_X, 0],
                 "original_action_point": [info.action_x, info.action_y],
-                "action_point": [info.action_x, info.action_y],
-                "action_point_delta": [0, 0],
-                "sonic_offset": [0, 0],
-                "xg_offset": [XG_SHIFT_X, 0],
-                "classic_offset": [0, 0] if has_classic else None,
+                "action_point": [info.action_x + LOGO_MARGIN_X, info.action_y],
+                "action_point_delta": [LOGO_MARGIN_X, 0],
+                "sonic_offset": [LOGO_MARGIN_X, 0],
+                "xg_offset": [LOGO_MARGIN_X, 0],
+                "classic_offset": classic_offset,
                 "opaque_pixels_original": opaque_orig,
                 "opaque_pixels_final": opaque_final,
                 "polish_pixels_changed": polish_count,
@@ -655,7 +680,7 @@ def export_logo_assets(
             "source_frame_index": TITLE_FRAME_INDEX,
             "source_object_handle": 30,
             "plus_glyph": {
-                "origin": list(PLUS_ORIGIN),
+                "origin": list(PLUS_CANVAS_ORIGIN),
                 "mask_width": len(PLUS_FOREGROUND_MASK[0]),
                 "mask_height": len(PLUS_FOREGROUND_MASK),
                 "foreground_y_range": [50, 66],
@@ -667,13 +692,18 @@ def export_logo_assets(
             },
             "images": {
                 "logo_full": build_entry(
-                    "logo_full.png", info_full, orig_full, logo_full, polish_full, has_classic=True
+                    "logo_full.png",
+                    info_full,
+                    orig_full,
+                    logo_full,
+                    polish_full,
+                    [LOGO_MARGIN_X, 0],
                 ),
                 "logo_xg": build_entry(
-                    "logo_xg.png", info_xg, orig_xg, logo_xg, polish_xg, has_classic=False
+                    "logo_xg.png", info_xg, orig_xg, logo_xg, polish_xg, None
                 ),
                 "logo_parts": build_entry(
-                    "logo_parts.png", info_parts, orig_parts, logo_parts, polish_parts, has_classic=True
+                    "logo_parts.png", info_parts, orig_parts, logo_parts, polish_parts, [0, 0]
                 ),
             },
         }

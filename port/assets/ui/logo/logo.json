@@ -4,7 +4,7 @@
   "source_object_handle": 30,
   "plus_glyph": {
     "origin": [
-      124,
+      144,
       45
     ],
     "mask_width": 27,
@@ -31,18 +31,18 @@
       "source_handle": 3350,
       "original_width": 151,
       "original_height": 96,
-      "width": 151,
+      "width": 171,
       "height": 96,
       "original_hotspot": [
         75,
         35
       ],
       "hotspot": [
-        75,
+        85,
         35
       ],
       "hotspot_delta": [
-        0,
+        10,
         0
       ],
       "original_action_point": [
@@ -50,33 +50,33 @@
         11
       ],
       "action_point": [
-        -13,
+        -3,
         11
       ],
       "action_point_delta": [
-        0,
+        10,
         0
       ],
       "sonic_offset": [
-        0,
+        10,
         0
       ],
       "xg_offset": [
-        -10,
+        10,
         0
       ],
       "classic_offset": [
-        0,
+        10,
         0
       ],
       "opaque_pixels_original": 10930,
-      "opaque_pixels_final": 11355,
+      "opaque_pixels_final": 11347,
       "polish_pixels_changed": 24,
       "polish_percent": 0.2196,
       "plus_pixels_changed": 458,
       "polish_edits": [
         {
-          "x": 33,
+          "x": 43,
           "y": 13,
           "letter": "O (SONIC)",
           "before": "#F0A010",
@@ -84,7 +84,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 60,
+          "x": 80,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
@@ -92,7 +92,7 @@
           "reason": "Pixel blanco suelto en el borde de la muesca interior derecha de la X; se integra al borde dorado #F8D800."
         },
         {
-          "x": 83,
+          "x": 93,
           "y": 71,
           "letter": "S1-S2 (CLASSIC)",
           "before": "#F8FCF8",
@@ -100,7 +100,7 @@
           "reason": "Resto blanco #F8FCF8 en la extrusion entre las dos S; se restaura la columna dorada #D8B008."
         },
         {
-          "x": 83,
+          "x": 93,
           "y": 72,
           "letter": "S1-S2 (CLASSIC)",
           "before": "#F8FCF8",
@@ -108,7 +108,7 @@
           "reason": "Resto blanco #F8FCF8 en la extrusion entre las dos S; continuacion de la columna #D8B008."
         },
         {
-          "x": 70,
+          "x": 80,
           "y": 88,
           "letter": "A-S1 (CLASSIC)",
           "before": "#F8FCF8",
@@ -116,7 +116,7 @@
           "reason": "Trazo blanco #F8FCF8 suelto dentro del borde dorado solido entre A y S1."
         },
         {
-          "x": 70,
+          "x": 80,
           "y": 89,
           "letter": "A-S1 (CLASSIC)",
           "before": "#F8FCF8",
@@ -124,7 +124,7 @@
           "reason": "Continuacion del trazo blanco #F8FCF8 suelto dentro del borde dorado entre A y S1."
         },
         {
-          "x": 70,
+          "x": 80,
           "y": 90,
           "letter": "A-S1 (CLASSIC)",
           "before": "#F8FCF8",
@@ -132,7 +132,7 @@
           "reason": "Continuacion del trazo blanco #F8FCF8 suelto dentro del borde dorado entre A y S1."
         },
         {
-          "x": 98,
+          "x": 108,
           "y": 73,
           "letter": "S2-I (CLASSIC)",
           "before": "#F8FCF8",
@@ -140,7 +140,7 @@
           "reason": "Resto blanco #F8FCF8 en la extrusion entre S2 e I; se iguala a #D8B008."
         },
         {
-          "x": 98,
+          "x": 108,
           "y": 75,
           "letter": "I (CLASSIC)",
           "before": "#F8FCF8",
@@ -148,7 +148,7 @@
           "reason": "Resto blanco #F8FCF8 en la fila de borde superior naranja #D88808 de la I."
         },
         {
-          "x": 97,
+          "x": 107,
           "y": 76,
           "letter": "S2-I (CLASSIC)",
           "before": "#F8FCF8",
@@ -156,7 +156,7 @@
           "reason": "Resto blanco #F8FCF8 en la fila de borde naranja #E89010 entre S2 e I."
         },
         {
-          "x": 97,
+          "x": 107,
           "y": 77,
           "letter": "S2-I (CLASSIC)",
           "before": "#F8FCF8",
@@ -164,7 +164,7 @@
           "reason": "Resto blanco #F8FCF8 en la fila de borde naranja #F8A810 entre S2 e I."
         },
         {
-          "x": 26,
+          "x": 36,
           "y": 78,
           "letter": "C1 (CLASSIC)",
           "before": null,
@@ -172,7 +172,7 @@
           "reason": "Hueco de 1 px en el borde exterior curvo izquierdo de C1; se rellena con #F8A818 de esa fila."
         },
         {
-          "x": 44,
+          "x": 54,
           "y": 95,
           "letter": "L (CLASSIC)",
           "before": null,
@@ -180,7 +180,7 @@
           "reason": "Hueco de 1 px en el borde inferior #C07000 bajo el bisel izquierdo de la L."
         },
         {
-          "x": 95,
+          "x": 105,
           "y": 92,
           "letter": "I (CLASSIC)",
           "before": null,
@@ -188,7 +188,7 @@
           "reason": "Falta el borde dorado izquierdo junto al bisel blanco inferior de la I (fila y=92)."
         },
         {
-          "x": 95,
+          "x": 105,
           "y": 93,
           "letter": "I (CLASSIC)",
           "before": null,
@@ -196,7 +196,7 @@
           "reason": "Continuacion del borde izquierdo faltante en la base de la I (fila y=93)."
         },
         {
-          "x": 95,
+          "x": 105,
           "y": 94,
           "letter": "I (CLASSIC)",
           "before": null,
@@ -204,7 +204,7 @@
           "reason": "Continuacion del borde izquierdo faltante en la base de la I (fila y=94)."
         },
         {
-          "x": 95,
+          "x": 105,
           "y": 95,
           "letter": "I (CLASSIC)",
           "before": null,
@@ -212,7 +212,7 @@
           "reason": "Cierre inferior #C07000 del borde izquierdo restaurado en la base de la I."
         },
         {
-          "x": 64,
+          "x": 74,
           "y": 94,
           "letter": "A (CLASSIC)",
           "before": "#C09010",
@@ -220,7 +220,7 @@
           "reason": "Pixel oscuro #C09010 aislado en la fila de borde inferior naranja #F8A018."
         },
         {
-          "x": 94,
+          "x": 104,
           "y": 82,
           "letter": "S2 (CLASSIC)",
           "before": "#D8B008",
@@ -228,7 +228,7 @@
           "reason": "Mancha oscura #D8B008 en la muesca amarilla #F8D800 de S2 (asimetria frente a S1)."
         },
         {
-          "x": 95,
+          "x": 105,
           "y": 82,
           "letter": "S2 (CLASSIC)",
           "before": "#D8B008",
@@ -236,7 +236,7 @@
           "reason": "Continuacion de la mancha oscura #D8B008 en la muesca amarilla de S2 (asimetria frente a S1)."
         },
         {
-          "x": 96,
+          "x": 106,
           "y": 77,
           "letter": "S2 (CLASSIC)",
           "before": "#D8B008",
@@ -244,7 +244,7 @@
           "reason": "Color oscuro #D8B008 fuera de patron en el borde derecho de S2 (fila #F8A818)."
         },
         {
-          "x": 96,
+          "x": 106,
           "y": 78,
           "letter": "S2 (CLASSIC)",
           "before": "#D8B008",
@@ -252,7 +252,7 @@
           "reason": "Color oscuro #D8B008 fuera de patron en el borde derecho de S2 (fila #F8B010)."
         },
         {
-          "x": 36,
+          "x": 46,
           "y": 75,
           "letter": "C1 (CLASSIC)",
           "before": "#20B000",
@@ -260,7 +260,7 @@
           "reason": "Brillo verde claro superior #20C800 incompleto en C1 comparado con C2 (x=113..116)."
         },
         {
-          "x": 37,
+          "x": 47,
           "y": 75,
           "letter": "C1 (CLASSIC)",
           "before": "#20B000",
@@ -274,18 +274,18 @@
       "source_handle": 568,
       "original_width": 151,
       "original_height": 70,
-      "width": 151,
+      "width": 171,
       "height": 70,
       "original_hotspot": [
         75,
         35
       ],
       "hotspot": [
-        75,
+        85,
         35
       ],
       "hotspot_delta": [
-        0,
+        10,
         0
       ],
       "original_action_point": [
@@ -293,30 +293,30 @@
         45
       ],
       "action_point": [
-        103,
+        113,
         45
       ],
       "action_point_delta": [
-        0,
+        10,
         0
       ],
       "sonic_offset": [
-        0,
+        10,
         0
       ],
       "xg_offset": [
-        -10,
+        10,
         0
       ],
       "classic_offset": null,
       "opaque_pixels_original": 8761,
-      "opaque_pixels_final": 9180,
+      "opaque_pixels_final": 9172,
       "polish_pixels_changed": 2,
       "polish_percent": 0.0228,
       "plus_pixels_changed": 458,
       "polish_edits": [
         {
-          "x": 33,
+          "x": 43,
           "y": 13,
           "letter": "O (SONIC)",
           "before": "#F0A010",
@@ -324,7 +324,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 60,
+          "x": 80,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
@@ -345,11 +345,11 @@
         35
       ],
       "hotspot": [
-        75,
+        85,
         35
       ],
       "hotspot_delta": [
-        0,
+        10,
         0
       ],
       "original_action_point": [
@@ -357,19 +357,19 @@
         45
       ],
       "action_point": [
-        103,
+        113,
         45
       ],
       "action_point_delta": [
-        0,
+        10,
         0
       ],
       "sonic_offset": [
-        0,
+        10,
         0
       ],
       "xg_offset": [
-        -10,
+        10,
         0
       ],
       "classic_offset": [
@@ -377,13 +377,13 @@
         0
       ],
       "opaque_pixels_original": 15797,
-      "opaque_pixels_final": 16215,
+      "opaque_pixels_final": 16207,
       "polish_pixels_changed": 11,
       "polish_percent": 0.0696,
       "plus_pixels_changed": 458,
       "polish_edits": [
         {
-          "x": 33,
+          "x": 43,
           "y": 13,
           "letter": "O (SONIC)",
           "before": "#F0A010",
@@ -391,7 +391,7 @@
           "reason": "Unico pixel con color #F0A010 fuera de patron en las tres imagenes; se iguala al borde naranja #E89810 de su fila."
         },
         {
-          "x": 60,
+          "x": 80,
           "y": 61,
           "letter": "X (XG)",
           "before": "#F8F8F8",
