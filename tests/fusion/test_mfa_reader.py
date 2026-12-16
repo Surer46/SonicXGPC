@@ -336,6 +336,27 @@ class TestRealMFA(unittest.TestCase):
         self.assertEqual(c_2212.code, -4)
         self.assertEqual(c_2212.other_flags & neg_flag, 0)
 
+    def test_object_transitions_preserved(self) -> None:
+        frame9 = self.mfa.read_frame(9)
+
+        boss_destroy = frame9.objects[900]
+        self.assertEqual(boss_destroy.name, "Boss Destroy")
+        self.assertIsNotNone(boss_destroy.fade_in)
+        self.assertIsNotNone(boss_destroy.fade_out)
+        self.assertEqual(boss_destroy.fade_in["duration"], 250)
+        self.assertEqual(boss_destroy.fade_out["duration"], 1000)
+        layout_bd = boss_destroy.to_layout_dict()
+        self.assertNotIn("fade_in", layout_bd)
+        self.assertNotIn("fade_out", layout_bd)
+
+        boss_platform = frame9.objects[977]
+        self.assertEqual(boss_platform.name, "bossplatform")
+        self.assertIsNone(boss_platform.fade_in)
+        self.assertIsNone(boss_platform.fade_out)
+        layout_bp = boss_platform.to_layout_dict()
+        self.assertNotIn("fade_in", layout_bp)
+        self.assertNotIn("fade_out", layout_bp)
+
 
 if __name__ == "__main__":
     unittest.main()
