@@ -52,6 +52,5 @@ port/
 | Dónde | Qué pasa | Arreglo previsto |
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
-| `simulation/level/act_end.gd`, `ScreenMode` | El fin de acto pregunta el formato de pantalla | Que reciba ese dato del nivel |
 | `simulation/player/player.gd` | Casi 2000 líneas con varias responsabilidades | Sacar sensores, rampas y movimientos especiales |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |

@@ -1,24 +1,28 @@
 class_name ScreenMode
 extends RefCounted
-## Modo de pantalla (A24, decisión #3): ÚNICO lugar del motor con los tamaños
-## de la vista. 16:9 (427 x 240, decisión #3; A24b) es el principal; 4:3
-## (320 x 224) es la variante con Ini 'stats','aspect' == 1. El original en 16:9
-## mide 427 x 224 (docs/INVENTARIO.md): el port ve 16 px más de alto.
+## Modo de pantalla (A24, decisión #3): define los tamaños de la vista (el ancho
+## de 4:3 viene de PhysicsConstants.VIEW_4_3_MAX_WIDTH). 16:9 (427 x 240,
+## decisión #3; A24b) es el principal; 4:3 (320 x 224) es la variante con Ini
+## 'stats','aspect' == 1. El original en 16:9 mide 427 x 224
+## (docs/INVENTARIO.md): el port ve 16 px más de alto.
 ##
 ## El modo se elige, por este orden: argumento "--aspect 16:9|4:3", archivo de
 ## configuración del usuario (config_path, en user://) y, si no hay, 16:9.
 ## project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
 ## (test_a24_pantalla comprueba que coinciden).
 ##
-## El motor no pregunta por el modo: lee el ancho de la vista de la cámara
-## (PixelCamera.screen_size()) y, donde el original distinguía aspect, usa
-## aspect_for_width(). Así un replay se comporta según la pantalla de su archivo.
+## El motor no pregunta por el modo: la simulación usa
+## PixelCamera.is_wide_view() y la presentación usa aspect_for_width() sobre
+## PixelCamera.screen_size().x. Así un replay se comporta según la pantalla de su
+## archivo.
+
+const C = preload("res://engine/physics_constants.gd")
 
 enum Aspect { ASPECT_16_9, ASPECT_4_3 }
 
 const SIZES := {
 	Aspect.ASPECT_16_9: Vector2i(427, 240),
-	Aspect.ASPECT_4_3: Vector2i(320, 224),
+	Aspect.ASPECT_4_3: Vector2i(C.VIEW_4_3_MAX_WIDTH, 224),
 }
 const NAMES := {"16:9": Aspect.ASPECT_16_9, "4:3": Aspect.ASPECT_4_3}
 const DEFAULT_ASPECT := Aspect.ASPECT_16_9
@@ -38,7 +42,7 @@ static func size_of(aspect: Aspect) -> Vector2i:
 
 ## Modo de una vista de ese ancho: hasta el de 4:3 es 4:3; más ancha, 16:9.
 static func aspect_for_width(width: int) -> Aspect:
-	return Aspect.ASPECT_4_3 if width <= SIZES[Aspect.ASPECT_4_3].x else Aspect.ASPECT_16_9
+	return Aspect.ASPECT_4_3 if width <= C.VIEW_4_3_MAX_WIDTH else Aspect.ASPECT_16_9
 
 
 ## Modo guardado por el usuario; DEFAULT_ASPECT si no hay archivo o no vale.

@@ -76,6 +76,11 @@ func screen_size() -> Vector2i:
 	return Vector2i.ZERO
 
 
+## Verdadero si el ancho de la vista supera el de 4:3 (formato ancho, p. ej. 16:9).
+func is_wide_view() -> bool:
+	return screen_size().x > C.VIEW_4_3_MAX_WIDTH
+
+
 ## Límites a partir del tamaño del mapa: la vista queda dentro de
 ## [0, w] x [0, h] (LevelSize: Min 0, Max = tamaño - pantalla).
 func set_limits_from_map(map_w: int, map_h: int) -> void:
