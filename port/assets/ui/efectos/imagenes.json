@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "escudo": {
+      "archivo": "escudo.png",
+      "imagen": 5721,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "escudo_fuego": {
+      "archivo": "escudo_fuego.png",
+      "imagen": 7804,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "escudo_agua": {
+      "archivo": "escudo_agua.png",
+      "imagen": 83,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "escudo_rayo": {
+      "archivo": "escudo_rayo.png",
+      "imagen": 7817,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "invencible": {
+      "archivo": "invencible.png",
+      "imagen": 8564,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "zapatillas": {
+      "archivo": "zapatillas.png",
+      "imagen": 1337,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "super": {
+      "archivo": "super.png",
+      "imagen": 107,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "anillo": {
+      "archivo": "anillo.png",
+      "imagen": 1311,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "resorte": {
+      "archivo": "resorte.png",
+      "imagen": 9676,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    },
+    "pluma": {
+      "archivo": "pluma.png",
+      "imagen": 1772,
+      "ancho": 16,
+      "alto": 14,
+      "hotspot": [
+        -8,
+        -5
+      ]
+    }
+  }
+}

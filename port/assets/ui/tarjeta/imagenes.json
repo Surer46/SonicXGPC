@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "fondo": {
+      "archivo": "fondo.png",
+      "imagen": 3609,
+      "ancho": 320,
+      "alto": 256,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "fondo_ancho": {
+      "archivo": "fondo_ancho.png",
+      "imagen": 8640,
+      "ancho": 427,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "barra_horizontal": {
+      "archivo": "barra_horizontal.png",
+      "imagen": 3610,
+      "ancho": 320,
+      "alto": 50,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "barra_vertical": {
+      "archivo": "barra_vertical.png",
+      "imagen": 3611,
+      "ancho": 50,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_0": {
+      "archivo": "tira_0.png",
+      "imagen": 0,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_1": {
+      "archivo": "tira_1.png",
+      "imagen": 12,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_2": {
+      "archivo": "tira_2.png",
+      "imagen": 166,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_3": {
+      "archivo": "tira_3.png",
+      "imagen": 171,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_4": {
+      "archivo": "tira_4.png",
+      "imagen": 259,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_5": {
+      "archivo": "tira_5.png",
+      "imagen": 267,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_6": {
+      "archivo": "tira_6.png",
+      "imagen": 268,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "tira_7": {
+      "archivo": "tira_7.png",
+      "imagen": 270,
+      "ancho": 98,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "cuadros_0": {
+      "archivo": "cuadros_0.png",
+      "imagen": 1690,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        -2,
+        136
+      ]
+    },
+    "cuadros_1": {
+      "archivo": "cuadros_1.png",
+      "imagen": 1691,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        2,
+        135
+      ]
+    },
+    "cuadros_2": {
+      "archivo": "cuadros_2.png",
+      "imagen": 1692,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        6,
+        133
+      ]
+    },
+    "cuadros_3": {
+      "archivo": "cuadros_3.png",
+      "imagen": 1693,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        9,
+        132
+      ]
+    },
+    "cuadros_4": {
+      "archivo": "cuadros_4.png",
+      "imagen": 1694,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        13,
+        130
+      ]
+    },
+    "cuadros_5": {
+      "archivo": "cuadros_5.png",
+      "imagen": 1695,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        17,
+        129
+      ]
+    },
+    "cuadros_6": {
+      "archivo": "cuadros_6.png",
+      "imagen": 1696,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        20,
+        127
+      ]
+    },
+    "cuadros_7": {
+      "archivo": "cuadros_7.png",
+      "imagen": 1697,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        24,
+        126
+      ]
+    },
+    "zona_1": {
+      "archivo": "zona_1.png",
+      "imagen": 271,
+      "ancho": 68,
+      "alto": 28,
+      "hotspot": [
+        34,
+        14
+      ]
+    },
+    "zona_2": {
+      "archivo": "zona_2.png",
+      "imagen": 10,
+      "ancho": 77,
+      "alto": 28,
+      "hotspot": [
+        38,
+        14
+      ]
+    },
+    "titulo/final_fall_1": {
+      "archivo": "titulo/final_fall_1.png",
+      "imagen": 1717,
+      "ancho": 99,
+      "alto": 124,
+      "hotspot": [
+        49,
+        62
+      ]
+    },
+    "titulo/final_fall_2": {
+      "archivo": "titulo/final_fall_2.png",
+      "imagen": 1731,
+      "ancho": 99,
+      "alto": 124,
+      "hotspot": [
+        49,
+        62
+      ]
+    }
+  }
+}
