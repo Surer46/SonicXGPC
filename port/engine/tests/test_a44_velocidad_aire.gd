@@ -272,7 +272,7 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 		animator.tick()
 		pos_hist.append(Vector2(p.pixel_x(), p.pixel_y()) + animator.sprite.position)
 		fx_node.tick(view, false)
-	if fx_node.boost_trail_of(p) != null:
+	if not fx_node.boost_trail_of(p).is_empty():
 		level.free()
 		return "aparecio estela antes de activar boost"
 
@@ -281,16 +281,19 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 	animator.tick()
 	pos_hist.append(Vector2(p.pixel_x(), p.pixel_y()) + animator.sprite.position)
 	fx_node.tick(view, false)
-	var trail := fx_node.boost_trail_of(p)
-	if trail == null:
+	var trails := fx_node.boost_trail_of(p)
+	if trails.is_empty():
 		level.free()
 		return "no se creo estela al activar boost en el suelo"
-	var expected_pos := pos_hist[pos_hist.size() - 1 - PE.BOOST_TRAIL_DELAY_TICKS]
+	var trail: PE.Fx = trails[0]
+	var delay0: int = PE.BOOST_TRAIL_CLONES[0]["delay"]
+	var alpha0: float = PE.BOOST_TRAIL_CLONES[0]["alpha"]
+	var expected_pos := pos_hist[pos_hist.size() - 1 - delay0]
 	if trail.sprite.position != expected_pos:
 		var got := trail.sprite.position
 		level.free()
 		return "posicion de estela %s != esperada %s (retraso %d ticks)" % [
-			str(got), str(expected_pos), PE.BOOST_TRAIL_DELAY_TICKS
+			str(got), str(expected_pos), delay0
 		]
 	if trail.sprite.z_index != PE.Z_BACK:
 		var z := trail.sprite.z_index
@@ -300,27 +303,27 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 		PE.BOOST_TRAIL_COLOR.r,
 		PE.BOOST_TRAIL_COLOR.g,
 		PE.BOOST_TRAIL_COLOR.b,
-		PE.BOOST_TRAIL_ALPHA
+		alpha0
 	)
 	if not trail.sprite.modulate.is_equal_approx(expected_mod):
 		var m := trail.sprite.modulate
 		level.free()
 		return "color/alfa de estela %s != %s" % [str(m), str(expected_mod)]
 
-	# Entrar en bola (rodando) y avanzar BOOST_TRAIL_DELAY_TICKS ticks: estela sigue y muestra bola.
+	# Entrar en bola (rodando) y avanzar delay0 ticks: estela sigue y muestra bola.
 	inp.state = InputState.make(false, false, false, true)
 	p.step()
 	animator.tick()
 	fx_node.tick(view, false)
 	inp.state = InputState.make(false, true)
-	for _i in range(PE.BOOST_TRAIL_DELAY_TICKS):
+	for _i in range(delay0):
 		p.step()
 		animator.tick()
 		fx_node.tick(view, false)
-	trail = fx_node.boost_trail_of(p)
-	if trail == null or trail.anim != PlayerAnimator.ANIM_ROLL:
-		var msg := "estela en bola fallo: trail=%s anim=%d" % [
-			str(trail != null), trail.anim if trail != null else -1
+	trails = fx_node.boost_trail_of(p)
+	if trails.is_empty() or trails[0].anim != PlayerAnimator.ANIM_ROLL:
+		var msg := "estela en bola fallo: count=%d anim=%d" % [
+			trails.size(), trails[0].anim if not trails.is_empty() else -1
 		]
 		level.free()
 		return msg
@@ -330,15 +333,15 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 	p.step()
 	animator.tick()
 	fx_node.tick(view, false)
-	for _i in range(PE.BOOST_TRAIL_DELAY_TICKS + 1):
+	for _i in range(delay0 + 1):
 		p.step()
 		animator.tick()
 		fx_node.tick(view, false)
-	trail = fx_node.boost_trail_of(p)
-	if p.grounded or trail == null or trail.sprite.position.x >= float(p.pixel_x()):
-		var msg := "estela en aire fallo: gnd=%s trail=%s tx=%s px=%d" % [
-			str(p.grounded), str(trail != null),
-			str(trail.sprite.position.x) if trail != null else "null", p.pixel_x()
+	trails = fx_node.boost_trail_of(p)
+	if p.grounded or trails.is_empty() or trails[0].sprite.position.x >= float(p.pixel_x()):
+		var msg := "estela en aire fallo: gnd=%s count=%d tx=%s px=%d" % [
+			str(p.grounded), trails.size(),
+			str(trails[0].sprite.position.x) if not trails.is_empty() else "null", p.pixel_x()
 		]
 		level.free()
 		return msg
@@ -349,7 +352,7 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 	p.step()
 	animator.tick()
 	fx_node.tick(view, false)
-	if p.chaos_dash_fired or fx_node.boost_trail_of(p) != null:
+	if p.chaos_dash_fired or not fx_node.boost_trail_of(p).is_empty():
 		level.free()
 		return "estela no desaparecio al terminar el boost"
 	# Esperar a que expiren las estrellitas starl 4 para comprobar que no quedan nodos huérfanos.

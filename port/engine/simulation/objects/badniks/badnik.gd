@@ -68,9 +68,15 @@ func uses_chain_score() -> bool:
 	return true
 
 
+## true si el jugador destruye un badnik normal al tocarlo (invencible,
+## boost, spindash o rodando).
+static func player_attacks(p: Player) -> bool:
+	return p.invincible or p.is_boosting() or p.spindash or p.rolling
+
+
 ## Touch_Enemy: destruye o hace daño. Devuelve true si se destruyó.
 func touch(p: Player, level: Node) -> bool:
-	if p.invincible or p.spindash or p.rolling:
+	if player_attacks(p):
 		kill_by(p, level)
 		return true
 	PlayerHealth.touch_chk_hurt(p, x, level as Level)
