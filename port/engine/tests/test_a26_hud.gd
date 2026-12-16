@@ -1,8 +1,8 @@
 extends RefCounted
 ## A26: HUD con los gráficos del original. Solo dibujo.
 
-const SCENE_1 := preload("res://levels/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
 const MODOS := preload("res://engine/tests/test_a3_modos.gd")
 const A22 := preload("res://engine/tests/test_a22_replays.gd")
 const SCREEN_4_3 := Vector2i(320, 224)

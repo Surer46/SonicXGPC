@@ -3,7 +3,7 @@ extends RefCounted
 ## valores esperados salen de los eventos, del layout y de las imágenes, no de
 ## las constantes del motor.
 
-const SCENE := preload("res://levels/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const H := preload("res://engine/tests/helpers.gd")
 const SCREEN := Vector2i(427, 240)
 

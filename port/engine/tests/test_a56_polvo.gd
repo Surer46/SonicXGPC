@@ -4,7 +4,7 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE := preload("res://levels/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const SCREEN := Vector2i(400, 240)
 
 const DUST := 462

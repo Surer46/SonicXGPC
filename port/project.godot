@@ -11,7 +11,7 @@ config_version=5
 
 config/name="Sonic XG+ Classic"
 config/features=PackedStringArray("4.7")
-run/main_scene="res://levels/final_fall_1.tscn"
+run/main_scene="res://levels/final_fall/final_fall_1.tscn"
 
 [display]
 
