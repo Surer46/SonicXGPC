@@ -16,16 +16,14 @@
     "apostrofo": "res://assets/ui/hud/glyph_apostrophe.png"
   },
   "efectos": {
-    "encendido": "ffffffff",
-    "apagado": "50505080",
     "iconos": [
-      {"id": "escudo", "imagen": 5721, "on": "res://assets/ui/hud/efecto_escudo_on.png", "off": "res://assets/ui/hud/efecto_escudo_off.png"},
-      {"id": "escudo_fuego", "imagen": 7804, "on": "res://assets/ui/hud/efecto_escudo_fuego_on.png", "off": "res://assets/ui/hud/efecto_escudo_fuego_off.png"},
-      {"id": "escudo_agua", "imagen": 83, "on": "res://assets/ui/hud/efecto_escudo_agua_on.png", "off": "res://assets/ui/hud/efecto_escudo_agua_off.png"},
-      {"id": "escudo_rayo", "imagen": 7817, "on": "res://assets/ui/hud/efecto_escudo_rayo_on.png", "off": "res://assets/ui/hud/efecto_escudo_rayo_off.png"},
-      {"id": "invencible", "imagen": 8564, "on": "res://assets/ui/hud/efecto_invencible_on.png", "off": "res://assets/ui/hud/efecto_invencible_off.png"},
-      {"id": "zapatillas", "imagen": 1337, "on": "res://assets/ui/hud/efecto_zapatillas_on.png", "off": "res://assets/ui/hud/efecto_zapatillas_off.png"},
-      {"id": "super", "imagen": 107, "on": "res://assets/ui/hud/efecto_super_on.png", "off": "res://assets/ui/hud/efecto_super_off.png"}
+      {"id": "escudo", "imagen": 5721, "textura": "res://assets/ui/efectos/escudo.png"},
+      {"id": "escudo_fuego", "imagen": 7804, "textura": "res://assets/ui/efectos/escudo_fuego.png"},
+      {"id": "escudo_agua", "imagen": 83, "textura": "res://assets/ui/efectos/escudo_agua.png"},
+      {"id": "escudo_rayo", "imagen": 7817, "textura": "res://assets/ui/efectos/escudo_rayo.png"},
+      {"id": "invencible", "imagen": 8564, "textura": "res://assets/ui/efectos/invencible.png"},
+      {"id": "zapatillas", "imagen": 1337, "textura": "res://assets/ui/efectos/zapatillas.png"},
+      {"id": "super", "textura": "res://assets/ui/hud/efecto_super.png"}
     ]
   },
   "estilos": {
