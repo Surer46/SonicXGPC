@@ -27,7 +27,7 @@ port/
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
    │  ├─ hud/
-   │  └─ screen/              resolución y formato de pantalla
+   │  └─ screen/              resolución, formato de pantalla y tarjeta de acto
    ├─ replay/                 grabar y reproducir partidas
    ├─ debug/                  vistas de depuración y demostraciones
    └─ tests/
