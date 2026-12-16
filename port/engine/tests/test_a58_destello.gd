@@ -12,10 +12,11 @@ const FLASH_ACT_1 := 900
 const FLASH_ACT_2 := 1176
 const FADE_IN := 15   # 250 ms a 60 Hz: alfa 0 -> 1
 const FADE_OUT := 60  # 1000 ms a 60 Hz: alfa 1 -> 0
+const EPS := 0.001
 
 
-func _scene(p_frame_index: int) -> Node2D:
-	var sc: Node2D = (SCENE_1 if p_frame_index == 9 else SCENE_2).instantiate()
+func _scene(frame: int) -> Node2D:
+	var sc: Node2D = (SCENE_1 if frame == 9 else SCENE_2).instantiate()
 	sc.setup(SCREEN, false, ReplayInput.new())
 	return sc
 
@@ -30,231 +31,209 @@ func _flash(v: LevelObjectsView, handle: int) -> Array:
 	return v.effects.of_handle(handle)
 
 
-## 1. Eggman, Acto 1: entra 0 -> 1 en 15 ticks, se mantiene en 1, sale 1 -> 0
-## en 60 ticks sin subir durante la salida, y luego no quedan nodos.
-func test_destello_de_eggman_acto_1() -> Variant:
+func _alpha(fx: Array) -> float:
+	return float(fx[0].sprite.modulate.a)
+
+
+func _result(bad: Array) -> Variant:
+	return true if bad.is_empty() else str(bad)
+
+
+## 1 y 2. Mismo recorrido para Eggman (Acto 1) y Fang (Acto 1, mismo evento de
+## derrota): entra 0 -> 1 en 15 ticks, se mantiene en 1, sale 1 -> 0 en 60 ticks
+## sin subir durante la salida, y luego no quedan nodos.
+func _run_flash(sc: Node2D, v: LevelObjectsView, boss: Variant, handle: int) -> Variant:
+	var level: Level = sc.level
+	var bad: Array = []
+	var cam := level.camera
+	boss.flash_on = true
+	v.tick()
+	var fx := _flash(v, handle)
+	if fx.size() != 1:
+		bad.append("tick 1: %d destellos (esperado 1)" % fx.size())
+	elif absf(_alpha(fx) - 1.0 / FADE_IN) >= EPS \
+			or fx[0].sprite.position != Vector2(cam.cam_x, cam.view_y()):
+		bad.append("tick 1: alfa %s en %s (esquina de la vista)" % [
+			str(_alpha(fx)), str(fx[0].sprite.position)])
+	var alpha := 1.0 / FADE_IN if not fx.is_empty() else 0.0
+	for age in range(2, FADE_IN + 1):
+		v.tick()
+		fx = _flash(v, handle)
+		if fx.is_empty():
+			bad.append("entrada: falta en el tick %d" % age)
+			break
+		var a: float = _alpha(fx)
+		if absf(a - float(age) / FADE_IN) >= EPS:
+			bad.append("entrada tick %d: alfa %s (esperado %s)" % [
+				age, str(a), str(float(age) / FADE_IN)])
+			break
+		alpha = a
+	if absf(alpha - 1.0) < EPS:
+		for _s in range(FADE_IN):
+			v.tick()
+			fx = _flash(v, handle)
+			if fx.is_empty() or absf(_alpha(fx) - 1.0) >= EPS:
+				bad.append("sostenido: alfa %s" % [
+					"faltante" if fx.is_empty() else str(_alpha(fx))])
+				break
+	boss.flash_on = false
+	var prev := 1.0
+	var half := -1.0
+	var end := -1
+	for fade in range(1, FADE_OUT + 1):
+		v.tick()
+		fx = _flash(v, handle)
+		if fx.is_empty():
+			end = fade
+			break
+		var a: float = _alpha(fx)
+		if a > prev + EPS:
+			bad.append("salida tick %d: sube de %s a %s" % [fade, str(prev), str(a)])
+			break
+		if fade == FADE_OUT / 2:
+			half = a
+		prev = a
+	if absf(half - 0.5) >= 0.02:
+		bad.append("mitad de salida: %s (esperado 0.5, margen 0.02)" % str(half))
+	if end != FADE_OUT:
+		bad.append("liberado en el tick %d de la salida (esperado %d)" % [end, FADE_OUT])
+	if not _flash(v, handle).is_empty() or v.effects.get_child_count() != 0:
+		bad.append("quedan destello o nodos tras salir")
+	v.free()
+	sc.free()
+	return _result(bad)
+
+
+## 1. Eggman, Acto 1.
+func test_eggman_flash() -> Variant:
 	var sc := _scene(9)
-	var level: Level = sc.level
-	var v := _view(level)
-	var e := level.eggman
-	var bad: Array = []
-	if e == null:
+	var v := _view(sc.level)
+	var boss: Variant = sc.level.eggman
+	if boss == null:
 		v.free()
 		sc.free()
-		return "sin eggman"
-	var cam := level.camera
-	e.flash_on = true
-	v.tick()
-	var fx := _flash(v, FLASH_ACT_1)
-	if fx.size() != 1:
-		bad.append("tick 1: %d destellos (esperado 1)" % fx.size())
-	elif not is_equal_approx(fx[0].sprite.modulate.a, 1.0 / FADE_IN, 0.001) \
-			or fx[0].sprite.position != Vector2(cam.cam_x, cam.view_y()):
-		bad.append("tick 1: alfa %s en %s (esquina de la vista)" % [str(fx[0].sprite.modulate.a), str(fx[0].sprite.position)])
-	var alpha := 1.0 / FADE_IN
-	for age in range(2, FADE_IN + 1):
-		v.tick()
-		fx = _flash(v, FLASH_ACT_1)
-		if fx.is_empty():
-			bad.append("entrada: falta en el tick %d" % age)
-			break
-		if not is_equal_approx(fx[0].sprite.modulate.a, float(age) / FADE_IN, 0.001):
-			bad.append("entrada tick %d: alfa %s (esperado %s)" % [age, str(fx[0].sprite.modulate.a), str(float(age) / FADE_IN)])
-			break
-		alpha = fx[0].sprite.modulate.a
-	if is_equal_approx(alpha, 1.0, 0.001):
-		for _s in range(FADE_IN):
-			v.tick()
-			fx = _flash(v, FLASH_ACT_1)
-			if fx.is_empty() or not is_equal_approx(fx[0].sprite.modulate.a, 1.0, 0.001):
-				bad.append("sostenido: alfa %s" % ["faltante" if fx.is_empty() else str(fx[0].sprite.modulate.a)])
-				break
-	e.flash_on = false
-	var prev := 1.0
-	var mitad := -1.0
-	var fin := -1
-	for fade in range(1, FADE_OUT + 1):
-		v.tick()
-		fx = _flash(v, FLASH_ACT_1)
-		if fx.is_empty():
-			fin = fade
-			break
-		var a := fx[0].sprite.modulate.a
-		if a > prev + 0.001:
-			bad.append("salida tick %d: sube de %s a %s" % [fade, str(prev), str(a)])
-			break
-		if fade == FADE_OUT / 2:
-			mitad = a
-		prev = a
-	if not is_equal_approx(mitad, 0.5, 0.02):
-		bad.append("mitad de salida: %s (esperado 0.5, margen 0.02)" % str(mitad))
-	if fin != FADE_OUT:
-		bad.append("liberado en el tick %d de la salida (esperado %d)" % [fin, FADE_OUT])
-	if not _flash(v, FLASH_ACT_1).is_empty() or v.effects.get_child_count() != 0:
-		bad.append("quedan destello o nodos tras salir")
-	v.free()
-	sc.free()
-	return true if bad.is_empty() else str(bad)
+		return "sin eggman en el Acto 1"
+	return _run_flash(sc, v, boss, FLASH_ACT_1)
 
 
-## 2. Fang, Acto 2: misma entrada y salida con su handle.
-func test_destello_de_fang_acto_2() -> Variant:
-	var sc := _scene(10)
-	var level: Level = sc.level
-	var v := _view(level)
-	var f := level.fang
-	var bad: Array = []
-	if f == null:
+## 2. Fang, Acto 1: mismo 'Boss Destroy' que Eggman (#141, #142 y #143).
+func test_fang_flash() -> Variant:
+	var sc := _scene(9)
+	var v := _view(sc.level)
+	var boss: Variant = sc.level.fang
+	if boss == null:
 		v.free()
 		sc.free()
-		return "sin fang"
-	var cam := level.camera
-	f.flash_on = true
-	v.tick()
-	var fx := _flash(v, FLASH_ACT_2)
-	if fx.size() != 1:
-		bad.append("tick 1: %d destellos (esperado 1)" % fx.size())
-	elif not is_equal_approx(fx[0].sprite.modulate.a, 1.0 / FADE_IN, 0.001) \
-			or fx[0].sprite.position != Vector2(cam.cam_x, cam.view_y()):
-		bad.append("tick 1: alfa %s en %s (esquina de la vista)" % [str(fx[0].sprite.modulate.a), str(fx[0].sprite.position)])
-	var alpha := 1.0 / FADE_IN
-	for age in range(2, FADE_IN + 1):
-		v.tick()
-		fx = _flash(v, FLASH_ACT_2)
-		if fx.is_empty():
-			bad.append("entrada: falta en el tick %d" % age)
-			break
-		if not is_equal_approx(fx[0].sprite.modulate.a, float(age) / FADE_IN, 0.001):
-			bad.append("entrada tick %d: alfa %s (esperado %s)" % [age, str(fx[0].sprite.modulate.a), str(float(age) / FADE_IN)])
-			break
-		alpha = fx[0].sprite.modulate.a
-	if is_equal_approx(alpha, 1.0, 0.001):
-		for _s in range(FADE_IN):
-			v.tick()
-			fx = _flash(v, FLASH_ACT_2)
-			if fx.is_empty() or not is_equal_approx(fx[0].sprite.modulate.a, 1.0, 0.001):
-				bad.append("sostenido: alfa %s" % ["faltante" if fx.is_empty() else str(fx[0].sprite.modulate.a)])
-				break
-	f.flash_on = false
-	var prev := 1.0
-	var mitad := -1.0
-	var fin := -1
-	for fade in range(1, FADE_OUT + 1):
-		v.tick()
-		fx = _flash(v, FLASH_ACT_2)
-		if fx.is_empty():
-			fin = fade
-			break
-		var a := fx[0].sprite.modulate.a
-		if a > prev + 0.001:
-			bad.append("salida tick %d: sube de %s a %s" % [fade, str(prev), str(a)])
-			break
-		if fade == FADE_OUT / 2:
-			mitad = a
-		prev = a
-	if not is_equal_approx(mitad, 0.5, 0.02):
-		bad.append("mitad de salida: %s (esperado 0.5, margen 0.02)" % str(mitad))
-	if fin != FADE_OUT:
-		bad.append("liberado en el tick %d de la salida (esperado %d)" % [fin, FADE_OUT])
-	if not _flash(v, FLASH_ACT_2).is_empty() or v.effects.get_child_count() != 0:
-		bad.append("quedan destello o nodos tras salir")
-	v.free()
-	sc.free()
-	return true if bad.is_empty() else str(bad)
+		return "sin fang en el Acto 1"
+	return _run_flash(sc, v, boss, FLASH_ACT_1)
 
 
 ## 3. Apagado a mitad de la entrada: no salta a 1; sale desde el alfa que tenía.
-func test_apagado_a_mitad_de_entrada_no_salta_a_1() -> Variant:
+func test_off_mid_fade_in() -> Variant:
 	var sc := _scene(9)
 	var level: Level = sc.level
 	var v := _view(level)
-	var e := level.eggman
 	var bad: Array = []
-	if e == null:
+	if level.eggman == null:
 		v.free()
 		sc.free()
 		return "sin eggman"
-	e.flash_on = true
-	for i in range(5):
+	level.eggman.flash_on = true
+	for _i in range(5):
 		v.tick()
 	var fx := _flash(v, FLASH_ACT_1)
 	if fx.is_empty():
 		v.free()
 		sc.free()
 		return "no apareció el destello"
-	var alfa_apagado := fx[0].sprite.modulate.a
-	if not is_equal_approx(alfa_apagado, 5.0 / FADE_IN, 0.001):
-		bad.append("alfa al apagar: %s (esperado %s)" % [str(alfa_apagado), str(5.0 / FADE_IN)])
-	e.flash_on = false
+	var alpha_off := _alpha(fx)
+	if absf(alpha_off - 5.0 / FADE_IN) >= EPS:
+		bad.append("alfa al apagar: %s (esperado %s)" % [str(alpha_off), str(5.0 / FADE_IN)])
+	level.eggman.flash_on = false
 	v.tick()
 	fx = _flash(v, FLASH_ACT_1)
 	if fx.is_empty():
 		bad.append("desapareció al apagar a mitad de la entrada")
-	elif fx[0].sprite.modulate.a >= 1.0:
-		bad.append("saltó a alfa 1 al apagar: %s" % str(fx[0].sprite.modulate.a))
-	elif fx[0].sprite.modulate.a >= alfa_apagado:
-		bad.append("no sale desde el alfa que tenía: %s >= %s" % [str(fx[0].sprite.modulate.a), str(alfa_apagado)])
+	elif _alpha(fx) >= 1.0:
+		bad.append("saltó a alfa 1 al apagar: %s" % str(_alpha(fx)))
+	elif _alpha(fx) >= alpha_off:
+		bad.append("no sale desde el alfa que tenía: %s >= %s" % [
+			str(_alpha(fx)), str(alpha_off)])
 	else:
-		var prev := fx[0].sprite.modulate.a
-		var fin := -1
+		var prev := _alpha(fx)
+		var end := -1
 		for fade in range(2, FADE_OUT + 1):
 			v.tick()
 			fx = _flash(v, FLASH_ACT_1)
 			if fx.is_empty():
-				fin = fade
+				end = fade
 				break
-			var a := fx[0].sprite.modulate.a
-			if a > prev + 0.001:
+			var a: float = _alpha(fx)
+			if a > prev + EPS:
 				bad.append("salida tick %d: sube de %s a %s" % [fade, str(prev), str(a)])
 				break
 			prev = a
-		if fin != FADE_OUT:
-			bad.append("liberado en fade %d (esperado %d)" % [fin, FADE_OUT])
+		if end != FADE_OUT:
+			bad.append("liberado en fade %d (esperado %d)" % [end, FADE_OUT])
 	if not _flash(v, FLASH_ACT_1).is_empty() or v.effects.get_child_count() != 0:
 		bad.append("quedan nodos tras salir")
 	v.free()
 	sc.free()
-	return true if bad.is_empty() else str(bad)
+	return _result(bad)
 
 
-## 4. Reiniciar el nivel con el destello activo lo suelta sin esperar.
-func test_reinicio_libera_destello() -> Variant:
+## 4. Reiniciar el nivel con el destello activo lo libera sin esperar; el nuevo
+## jefe del reinicio no lo pide (flash_on false). También se libera cuando el
+## nivel ya no tiene ningún jefe.
+func test_reset_releases_flash() -> Variant:
 	var sc := _scene(9)
 	var level: Level = sc.level
 	var v := _view(level)
-	level.eggman.flash_on = true
-	for i in range(3):
+	if level.eggman == null:
+		v.free()
+		sc.free()
+		return "sin eggman"
+	var boss := level.eggman
+	boss.flash_on = true
+	for _i in range(3):
 		v.tick()
 	if _flash(v, FLASH_ACT_1).is_empty():
 		v.free()
 		sc.free()
 		return "no apareció el destello"
-	v.effects.setup(level)  # nivel reiniciado sobre la misma vista
-	if not _flash(v, FLASH_ACT_1).is_empty():
+	# Sin ningún jefe en el nivel: el destello se libera en el acto.
+	level.eggman = null
+	level.fang = null
+	v.tick()
+	if not _flash(v, FLASH_ACT_1).is_empty() or v.effects.get_child_count() != 0:
 		v.free()
 		sc.free()
-		return "el destello sobrevive al reinicio del nivel"
-	if v.effects.get_child_count() != 0:
-		v.free()
-		sc.free()
-		return "quedan %d nodos tras el reinicio" % v.effects.get_child_count()
+		return "el destello sigue con el nivel sin jefes"
+	# Nivel reiniciado: la vista se arma de nuevo sin el destello.
+	level.eggman = boss
+	boss.flash_on = false
+	v.setup(level)
+	var left := _flash(v, FLASH_ACT_1)
+	var nodes: int = v.effects.get_child_count()
+	var msg := "el destello sobrevive al reinicio del nivel" if not left.is_empty() \
+		else ("quedan %d nodos tras el reinicio" % nodes if nodes != 0 else "")
 	v.free()
 	sc.free()
-	return true
+	return true if msg.is_empty() else msg
 
 
-## 5. Handle correcto en cada acto (como sparklegold: 1084 / 1332).
-func test_handle_según_el_acto() -> Variant:
+## 5. Handle correcto en cada acto (como sparklegold: 1084 / 1332). En el Acto 2
+## el jefe final no está portado, así que se comprueba con un Fang de prueba.
+func test_handle_per_act() -> Variant:
 	var bad: Array = []
 	var sc := _scene(9)
 	var level: Level = sc.level
 	var v := _view(level)
-	var e := level.eggman
-	if e == null:
+	if level.eggman == null:
 		v.free()
 		sc.free()
 		return "sin eggman en el Acto 1"
-	e.flash_on = true
+	level.eggman.flash_on = true
 	v.tick()
 	if _flash(v, FLASH_ACT_1).size() != 1:
 		bad.append("Acto 1: no se creó el destello 900")
@@ -265,12 +244,13 @@ func test_handle_según_el_acto() -> Variant:
 	sc = _scene(10)
 	level = sc.level
 	v = _view(level)
-	var f := level.fang
-	if f == null:
-		v.free()
-		sc.free()
-		return "sin fang en el Acto 2"
-	f.flash_on = true
+	# Sin jefe en el acto no se dibuja el destello (sin handle por omisión).
+	v.tick()
+	if not _flash(v, FLASH_ACT_1).is_empty() or not _flash(v, FLASH_ACT_2).is_empty():
+		bad.append("Acto 2 sin jefe: aparece un destello")
+	var boss := FangBoss.create(1, "Active 8", 800, 120)
+	boss.flash_on = true
+	level.fang = boss
 	v.tick()
 	if _flash(v, FLASH_ACT_2).size() != 1:
 		bad.append("Acto 2: no se creó el destello 1176")
@@ -278,4 +258,4 @@ func test_handle_según_el_acto() -> Variant:
 		bad.append("Acto 2: aparece el destello 900")
 	v.free()
 	sc.free()
-	return true if bad.is_empty() else str(bad)
+	return _result(bad)

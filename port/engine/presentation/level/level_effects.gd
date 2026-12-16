@@ -157,16 +157,12 @@ const ANIM_BOSS_PARTICLE := 4
 ## detrás del cuerpo y los cañones y delante del decorado Middle.
 const EGGMAN_FIRE_Z := -2
 ## 'Boss Destroy' (#2024 / #141): destello en la esquina de la vista, sobre todo
-## el nivel. Entra y sale desvanecéndose; véase BOSS_FLASH_FADE_*.
+## el nivel. Entra y sale desvanecéndose; véase BossFlash.
 const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
 ## 'Boss Destroy' (handle 900 en el Acto 1, 1176 en el Acto 2): capa del destello.
 const BOSS_FLASH_Z := 50
-## 'Boss Destroy': entra de alfa 0 a 1 en 250 ms (15 ticks a 60 Hz, #2024 / #141).
-const BOSS_FLASH_FADE_IN_TICKS := 15
-## 'Boss Destroy': sale de alfa 1 a 0 en 1000 ms (60 ticks, #2025 / #143) y
-## entonces se libera. Si se apaga antes de terminar la entrada, sale desde el
-## alfa que tenga en ese momento.
-const BOSS_FLASH_FADE_OUT_TICKS := 60
+## Clave del reflejo del destello en Fx.item (no es un elemento del motor).
+const BOSS_FLASH_ITEM := "boss_flash"
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
 ## #1910: solo con |X del ancla - X del jugador| < 240.
 const WHEEL_RANGE := 240
@@ -223,19 +219,8 @@ var _cache := {}
 var _broken := {}
 ## Generador propio solo para dibujo (nunca toca level.next_random()).
 var _rng := RandomNumberGenerator.new()
-	## Destello del jefe (solo dibujo): verdadero mientras está encendido o
-	## desvaneciéndose.
-	var _flash_active := false
-	## Ticks transcurridos desde que se encendió (1 en el primero).
-	var _flash_age := 0
-	## Verdadero en la salida (flash_on ya se apagó).
-	var _flash_fading := false
-	## Alfa con la que empezó la salida.
-	var _flash_alpha_inicio := 1.0
-	## Ticks transcurridos en la salida.
-	var _flash_fade_age := 0
-	## Alfa actual del destello.
-	var _flash_alpha := 0.0
+## Destello del jefe (solo dibujo): BossFlash lleva su edad y su alfa.
+var _flash := BossFlash.new()
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
@@ -245,7 +230,7 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
 	_rng.seed = VISUAL_RNG_SEED
 	_connect_signals()
 	# Un destello del jefe del nivel anterior no sobrevive al reinicio del nivel.
-	_flash_end()
+	_flash.reset()
 	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
 		_broken[m.get_instance_id()] = m.broken
@@ -326,92 +311,33 @@ func _mirror_eggman_fire() -> void:
 				fx.sprite.z_index = EGGMAN_FIRE_Z
 
 
-## Destello del jefe ('Boss Destroy', Eggman y Fang): entra de alfa 0 a 1 en
-## 15 ticks, se mantiene en 1 mientras flash_on y sale de 1 a 0 en 60 ticks
-## tras apagarse, momento en que se libera. El estado (encendido, edad, alfa)
-## vive aquí; la simulación solo expone flash_on. Una función para los dos jefes.
+## Destello del jefe ('Boss Destroy', Eggman y Fang): BossFlash lleva el alfa
+## (entra en 15 ticks, se mantiene en 1 mientras flash_on y sale en 60 ticks tras
+## apagarse) y aquí solo se dibuja o se suelta. Si ya no queda jefe en el nivel o
+## el nivel se reinicia, se libera sin esperar. Una sola función para los dos
+## jefes; el handle depende del acto.
 func _step_boss_flash() -> void:
 	var eggman := _level.eggman
 	var fang := _level.fang
+	var handle := _flash_handle()
 	var on := (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on)
-	if eggman == null and fang == null and _flash_active:
-		# Sin jefe: no queda a quien seguir; se libera de inmediato.
-		_flash_end()
+	if (eggman == null and fang == null) or handle < 0 or not _flash.step(on):
+		# Sin jefe, acto sin 'Boss Destroy' o destello terminado: se suelta en el
+		# acto. _drop_mirrors() libera el sprite, que ya no se marca visto.
+		_flash.reset()
 		return
-	if not on and not _flash_active:
+	var cam := _level.camera
+	var fx := _mirror(BOSS_FLASH_ITEM, handle, DIR_RIGHT, cam.cam_x, cam.view_y())
+	if fx == null:
+		_flash.reset()
 		return
-	if on:
-		if not _flash_active:
-			_flash_begin()
-		elif _flash_fading:
-			# Se vuelve a encender antes de terminar la salida: reinicia la entrada.
-			_flash_fading = false
-			_flash_age = 0
-			_flash_fade_age = 0
-	if _flash_active:
-		_flash_advance(on)
-		var handle := _flash_handle()
-		var fx: Fx = null
-		for m: Fx in _mirrors:
-			if m.item == "boss_flash":
-				fx = m
-				break
-		if fx == null:
-			fx = _new_fx(handle, 0, DIR_RIGHT)
-			if fx == null:
-				_flash_end()
-				return
-			fx.item = "boss_flash"
-			_mirrors.append(fx)
-		fx.seen = _pass
-		fx.sprite.z_index = BOSS_FLASH_Z
-		var cam := _level.camera
-		fx.sprite.position = Vector2(cam.cam_x, cam.view_y())
-		fx.sprite.modulate = Color(1, 1, 1, _flash_alpha)
-		if _flash_fading and _flash_alpha <= 0.0:
-			_flash_end()
+	fx.sprite.z_index = BOSS_FLASH_Z
+	fx.sprite.modulate = Color(1, 1, 1, _flash.alpha())
 
 
-func _flash_begin() -> void:
-	_flash_active = true
-	_flash_age = 0
-	_flash_fading = false
-	_flash_fade_age = 0
-	_flash_alpha = 0.0
-
-
-## p_on: si el jefe sigue encendido este tick. false = empezar o seguir la salida.
-func _flash_advance(p_on: bool) -> void:
-	var a: float
-	if not _flash_fading:
-		_flash_age += 1
-		a = clampf(float(_flash_age) / float(BOSS_FLASH_FADE_IN_TICKS), 0.0, 1.0)
-		if not p_on:
-			# Se apaga: sale desde el alfa que tiene, incluso a medio entrar.
-			_flash_fading = true
-			_flash_alpha_inicio = a
-			_flash_fade_age = 0
-	else:
-		_flash_fade_age += 1
-		a = clampf(_flash_alpha_inicio * (1.0 - float(_flash_fade_age) / float(BOSS_FLASH_FADE_OUT_TICKS)), 0.0, 1.0)
-	_flash_alpha = a
-
-
+## Handle de 'Boss Destroy' en el acto actual; -1 si el acto no lo tiene.
 func _flash_handle() -> int:
-	return BOSS_FLASH_HANDLES.get(_level.frame_index, BOSS_FLASH_HANDLES[9])
-
-
-## Quita el destello del jefe de los reflejos y libera su sprite.
-func _flash_end() -> void:
-	for i in _mirrors.size() - 1:
-		if _mirrors[i].item == "boss_flash":
-			var f: Fx = _mirrors[i]
-			_mirrors.remove_at(i)
-			_release(f)
-			break
-	_flash_active = false
-	_flash_fading = false
-	_flash_alpha = 0.0
+	return int(BOSS_FLASH_HANDLES.get(_level.frame_index, -1))
 
 
 ## pos es la posición de Fusion (hotspot) del Create.
