@@ -8,6 +8,7 @@ extends RefCounted
 ##   SolidObject_cont (L35412).
 ## - sloped_solid: SlopedSolid_SingleCharacter (L35192) + SlopedSolid_cont
 ##   (L35331).
+## - top_solid: PlatformObject de Sonic 2 (solo cara superior).
 ## - Comunes: SolidObject_ChkBounds, _LeftRight, _SideAir, _TestClearPush,
 ##   Solid_NotPushing, _TopBottom, _InsideBottom, _Squash, _Landed,
 ##   RideObject_SetRide (L36054), MvSonicOnPtfm (L35709) y MvSonicOnSlope
@@ -54,6 +55,38 @@ static func solid_always(obj: LevelObject, p: Player, d1: int, d2: int, d3: int)
 	if dy >= d4:
 		return _test_clear_push(obj, p)
 	return _chk_bounds(obj, p, d0, d1, h, dy, d4)
+
+
+## PlatformObject de Sonic 2: plataforma de una sola cara (calificador 15).
+## Solo aterriza si el jugador cae (ysp >= 0) y sus pies estan entre la cara
+## superior y TOP_SOLID_TOLERANCE px por debajo. Sin choque lateral ni de
+## cabeza, sin empujar ni aplastar. De pie encima reutiliza el arrastre de
+## solid_always.
+static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) -> int:
+	# Muerto o ahogandose no aterriza (solid_always ya lo trata en _chk_bounds) y,
+	# si muere de pie encima, se suelta.
+	if _is_helpless(p):
+		if obj.is_standing(p):
+			_release(obj, p)
+		return NONE
+	if obj.is_standing(p):
+		if _left_platform(obj, p, d1):
+			_release(obj, p)
+			return NONE
+		_mv_on_ptfm(obj, p, d3)
+		return NONE
+	if p.ysp < 0:
+		return NONE
+	var d0 := p.pixel_x() - obj.x + d1
+	if d0 < 0 or d0 >= d1 * 2:
+		return NONE
+	var top := obj.y - d2
+	var dy := p.pixel_y() + p.height_radius - top
+	if dy < 0 or dy > C.TOP_SOLID_TOLERANCE:
+		return NONE
+	p.set_pixel_y_keep_sub(top - p.height_radius)
+	ride(obj, p)
+	return TOP
 
 
 ## SlopedSolid_SingleCharacter. slope = alturas por cada 2 px (bytes con
@@ -110,9 +143,15 @@ static func _release(obj: LevelObject, p: Player) -> void:
 ## (ahogándose) ni muerto. El ajuste de x (x_pos(a0) - d4) vale 0: los
 ## objetos de A6 no se mueven.
 static func _mv_on_ptfm(obj: LevelObject, p: Player, d3: int) -> void:
-	if p.drowning or p.dead:
+	if _is_helpless(p):
 		return
 	p.set_pixel_y_keep_sub(obj.y - d3 - p.height_radius)
+
+
+## Jugador sin control por muerte o ahogo: ni aterriza en plataformas de una
+## sola cara ni lo arrastra la que tenga debajo.
+static func _is_helpless(p: Player) -> bool:
+	return p.drowning or p.dead
 
 
 ## MvSonicOnSlope: solo con on_object; d0 = (xj - xo + d1) >> 1, volteado

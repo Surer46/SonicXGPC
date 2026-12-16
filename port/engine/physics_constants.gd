@@ -346,6 +346,10 @@ const SOLID_Y_WRAP_MASK := 0x7FF
 const SOLID_SIDE_AIR_LIMIT := 4
 ## SolidObject_TopBottom: "cmpi.w #$10,d3 / blo.s SolidObject_Landed".
 const SOLID_LAND_LIMIT := 0x10
+## SolidObject.top_solid: los pies pueden estar hasta 16 px por debajo de la cara superior al
+## caer. El original (#399/#403) admite 13; con 16 también llega Knuckles con su salto de
+## Sonic 3 (1536, sube 85,3 px en una plataforma de 99 px).
+const TOP_SOLID_TOLERANCE := 16
 ## SolidObject_Squash: "cmpi.w #$10,d0 / blo.w SolidObject_LeftRight".
 const SOLID_SQUASH_LIMIT := 0x10
 
