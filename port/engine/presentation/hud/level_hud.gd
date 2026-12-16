@@ -58,9 +58,9 @@ const TICKS_PER_SECOND := 60
 const TICKS_PER_MINUTE := 3600
 ## Por encima del decorado y los objetos.
 const HUD_LAYER := 10
-## Opacidad de los iconos de efecto apagados: 28/128 (tinta BLEND 100 de Fusion,
-## medida en la demo original, A69).
-const EFFECT_OFF_ALPHA := 28.0 / 128.0
+## Opacidad de los iconos de efecto apagados. La demo original usa 28/128, pero
+## sobre fondos claros se perdían entre la malla; 56/128 (44 %) lo eligió Zuy (A74).
+const EFFECT_OFF_ALPHA := 56.0 / 128.0
 
 ## Jugador cuyo estado se muestra.
 var target: Player = null

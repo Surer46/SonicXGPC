@@ -1,10 +1,10 @@
 extends RefCounted
 ## A69: la barra de efectos usa los iconos originales (y la esmeralda dorada
-## para "super"), con una sola textura por efecto y alfa 28/128 al estar apagado.
+## para "super"), con una sola textura por efecto y alfa 56/128 al estar apagado.
 
 const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const SCREEN_16_9 := Vector2i(427, 240)
-const EXPECTED_OFF_ALPHA := 28.0 / 128.0
+const EXPECTED_OFF_ALPHA := 56.0 / 128.0
 const EXPECTED_PATHS := {
 	"escudo": "res://assets/ui/efectos/escudo.png",
 	"escudo_fuego": "res://assets/ui/efectos/escudo_fuego.png",
@@ -48,7 +48,7 @@ func test_cada_efecto_usa_su_imagen() -> Variant:
 	return true if error == "" else error
 
 
-# Apagado = alfa 28/128 con la misma textura; encendido = opaco; al perder el
+# Apagado = alfa 56/128 con la misma textura; encendido = opaco; al perder el
 # efecto vuelve a apagado.
 func test_apagado_encendido_y_vuelta_a_apagado() -> Variant:
 	var cases := [
@@ -64,7 +64,7 @@ func test_apagado_encendido_y_vuelta_a_apagado() -> Variant:
 	var hud: LevelHud = sc.hud
 	var p: Player = sc.player
 	var error := ""
-	# Estado inicial: todos apagados con alfa 28/128.
+	# Estado inicial: todos apagados con alfa 56/128.
 	hud.tick()
 	var off_textures := {}
 	for id: String in EXPECTED_PATHS:
