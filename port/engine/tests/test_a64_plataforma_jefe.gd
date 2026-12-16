@@ -235,3 +235,68 @@ func test_encima_se_hunde_sube_y_sale_del_borde() -> Variant:
 	if released[5] != 0 or released[6] != BY:
 		return "la plataforma no volvio a subir: %s" % str(released)
 	return true
+
+
+## Muerto cayendo sobre la plataforma la atraviesa y nunca queda encima (con la
+## guarda de _is_helpless el aterrizaje de top_solid no se aplica).
+func test_muerto_sobre_plataforma_la_atraviesa() -> Variant:
+	var bp := BossPlatform.create(391, "bossplatform", BX, BY)
+	var lv := _lv(bp)
+	var top := bp.y - C.BOSS_PLATFORM_HALF_HEIGHT
+	var p := lv.add_player(ReplayInput.new(), BX, STAND_Y)
+	PlayerHealth.kill(p)
+	p.set_pixel_position(BX, top - p.height_radius - 10)
+	p.ysp = 0x100
+	var landed := []
+	for t in 40:
+		lv.tick()
+		if bp.is_standing(p) or p.on_object or p.standing_on != null:
+			landed.append([t, p.pixel_y(), p.ysp])
+			break
+	var feet := p.pixel_y() + p.height_radius
+	lv.free()
+	if not landed.is_empty():
+		return "muerto aterrizo: %s" % str(landed[0])
+	if feet <= top + C.TOP_SOLID_TOLERANCE:
+		return "muerto no atraveso: pies %d, tope %d" % [feet, top]
+	return true
+
+
+## Muerto de pie encima: se suelta en el siguiente tick y deja de estar encima.
+func test_muerto_de_pie_encima_se_suelta() -> Variant:
+	var bp := BossPlatform.create(391, "bossplatform", BX, BY)
+	var lv := _lv(bp)
+	var top := bp.y - C.BOSS_PLATFORM_HALF_HEIGHT
+	var p := lv.add_player(ReplayInput.new(), BX, top - C.SONIC_HEIGHT_RADIUS - 20)
+	p.grounded = false
+	for t in 40:
+		lv.tick()
+	var landed: bool = bp.is_standing(p) and p.grounded
+	PlayerHealth.kill(p)
+	lv.tick()
+	var after := [bp.is_standing(p), p.on_object, p.standing_on == bp, p.grounded]
+	lv.free()
+	if not landed:
+		return "no llego a estar encima"
+	if after != [false, false, false, false]:
+		return "muerto de pie no se solto: %s" % str(after)
+	return true
+
+
+## Ahogandose: tampoco aterriza en la plataforma aunque caiga dentro de la tolerancia.
+func test_ahogandose_no_aterriza() -> Variant:
+	var bp := BossPlatform.create(391, "bossplatform", BX, BY)
+	var lv := _lv(bp)
+	var top := bp.y - C.BOSS_PLATFORM_HALF_HEIGHT
+	var p := lv.add_player(ReplayInput.new(), BX, STAND_Y)
+	p.set_pixel_position(BX, top + 8 - p.height_radius)
+	p.grounded = false
+	p.ysp = 0x100
+	p.drowning = true
+	var r := SolidObject.top_solid(bp, p, C.BOSS_PLATFORM_HALF_WIDTH, C.BOSS_PLATFORM_HALF_HEIGHT,
+		C.BOSS_PLATFORM_HALF_HEIGHT)
+	var after := [r, bp.is_standing(p), p.grounded, p.on_object]
+	lv.free()
+	if after != [SolidObject.NONE, false, false, false]:
+		return "ahogandose: %s" % str(after)
+	return true

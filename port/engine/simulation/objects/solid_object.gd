@@ -63,6 +63,12 @@ static func solid_always(obj: LevelObject, p: Player, d1: int, d2: int, d3: int)
 ## cabeza, sin empujar ni aplastar. De pie encima reutiliza el arrastre de
 ## solid_always.
 static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) -> int:
+	# Muerto o ahogandose no aterriza (solid_always ya lo trata en _chk_bounds) y,
+	# si muere de pie encima, se suelta.
+	if _is_helpless(p):
+		if obj.is_standing(p):
+			_release(obj, p)
+		return NONE
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
 			_release(obj, p)
@@ -137,9 +143,15 @@ static func _release(obj: LevelObject, p: Player) -> void:
 ## (ahogándose) ni muerto. El ajuste de x (x_pos(a0) - d4) vale 0: los
 ## objetos de A6 no se mueven.
 static func _mv_on_ptfm(obj: LevelObject, p: Player, d3: int) -> void:
-	if p.drowning or p.dead:
+	if _is_helpless(p):
 		return
 	p.set_pixel_y_keep_sub(obj.y - d3 - p.height_radius)
+
+
+## Jugador sin control por muerte o ahogo: ni aterriza en plataformas de una
+## sola cara ni lo arrastra la que tenga debajo.
+static func _is_helpless(p: Player) -> bool:
+	return p.drowning or p.dead
 
 
 ## MvSonicOnSlope: solo con on_object; d0 = (xj - xo + d1) >> 1, volteado
