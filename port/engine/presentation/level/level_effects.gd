@@ -206,6 +206,8 @@ var _level: Level = null
 var _hotspot_of := Callable()
 ## Callable(int id) -> int: object_handle del layout (-1 si no está).
 var _handle_of := Callable()
+## Callable(int image_id, Texture2D fallback) -> Texture2D: textura final.
+var _texture_of := Callable()
 ## Sprites que copian un elemento vivo del motor (destellos y restos).
 var _mirrors: Array = []
 var _pass := 0
@@ -223,10 +225,11 @@ var _rng := RandomNumberGenerator.new()
 var _flash := BossFlash.new()
 
 
-func setup(level: Level, hotspot_of: Callable, handle_of: Callable) -> void:
+func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of := Callable()) -> void:
 	_level = level
 	_hotspot_of = hotspot_of
 	_handle_of = handle_of
+	_texture_of = texture_of
 	_rng.seed = VISUAL_RNG_SEED
 	_connect_signals()
 	# Un destello del jefe del nivel anterior no sobrevive al reinicio del nivel.
@@ -676,7 +679,8 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 func _show_frame(fx: Fx, steps: int) -> void:
 	var n := fx.data.frame_count()
 	var f := steps % n if fx.data.repeat == 0 else mini(steps, n - 1)
-	fx.sprite.texture = fx.data.textures[f]
+	var fallback: Texture2D = fx.data.textures[f]
+	fx.sprite.texture = _texture_of.call(fx.data.images[f], fallback) if _texture_of.is_valid() else fallback
 	fx.sprite.offset = Vector2(-fx.data.hotspots[f])
 
 

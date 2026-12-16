@@ -6,6 +6,7 @@ port/assets/ui/hud/:
   - pause.png (14x14)
   - glyph_apostrophe.png (5x6)
   - efecto_super.png (16x14)
+  - caja_super.png (32x32)
 
 Uso:
   python tools/hud_art/make_hud_art.py [--out DIR] [--contact PATH]
@@ -21,6 +22,16 @@ from PIL import Image
 
 RGBA = Tuple[int, int, int, int]
 TRANSPARENT: RGBA = (0, 0, 0, 0)
+MONITOR_SCREEN_BG: RGBA = (8, 8, 8, 255)
+SUPER_BOX_ICON_AT: Tuple[int, int] = (8, 5)
+DEFAULT_SUPER_BOX_BASE: Path = (
+    Path(__file__).resolve().parents[2]
+    / "port"
+    / "assets"
+    / "final_fall"
+    / "images"
+    / "712.png"
+)
 
 # Esmeralda dorada 16x14 para el efecto "super" (decisión de Zuy, A69).
 SUPER_EFFECT_ROWS: Tuple[str, ...] = (
@@ -125,12 +136,27 @@ def make_super_effect() -> Image.Image:
     return _render_hex_rows(SUPER_EFFECT_ROWS)
 
 
+def make_caja_super(base_path: Path = DEFAULT_SUPER_BOX_BASE) -> Image.Image:
+    """Caja Super 32x32: imagen 712 con efecto_super.png compuesto en (8, 5)."""
+    with Image.open(base_path) as base_img:
+        box = base_img.convert("RGBA")
+    icon = make_super_effect()
+    ox, oy = SUPER_BOX_ICON_AT
+    pixels = box.load()
+    for y in range(oy, oy + icon.height):
+        for x in range(ox, ox + icon.width):
+            pixels[x, y] = MONITOR_SCREEN_BG
+    box.alpha_composite(icon, SUPER_BOX_ICON_AT)
+    return box
+
+
 def build_all() -> Dict[str, Image.Image]:
     """Construye en memoria todos los sprites propios del HUD."""
     return {
         "pause.png": make_pause(),
         "glyph_apostrophe.png": make_apostrophe(),
         "efecto_super.png": make_super_effect(),
+        "caja_super.png": make_caja_super(),
     }
 
 
