@@ -50,8 +50,8 @@ class TestLogoAssets(unittest.TestCase):
 
     def test_exported_dimensions_match_declared_literals(self) -> None:
         expected = {
-            "logo_full.png": (151, 96),
-            "logo_xg.png": (151, 70),
+            "logo_full.png": (171, 96),
+            "logo_xg.png": (171, 70),
             "logo_parts.png": (376, 172),
         }
         for filename, size in expected.items():
@@ -97,14 +97,14 @@ class TestLogoAssets(unittest.TestCase):
                 self.assertLessEqual(exact_polish / exact_opaque_orig, 0.03)
 
     def test_plus_three_concrete_pixels_match_original_x_relative_rows(self) -> None:
-        # Three concrete pixels in the '+' of logo_full.png (PLUS_ORIGIN = (124, 45)):
-        #   - top fill highlight: (142, 52) -> #F87878 (relative row 0/13 = 0.0 of '+' face y=52..65 -> X row y=49)
-        #   - lower fill body:    (136, 64) -> #C80000 (relative row 12/13 of '+' face y=52..65 -> X row y=67)
-        #   - mid gold border:    (148, 58) -> #F8D800 (relative row 8/16 = 0.5 of '+' fg y=50..66 -> X row y=58)
+        # Three concrete pixels in the '+' of logo_full.png (canvas origin = (144, 45)):
+        #   - top fill highlight: (162, 52) -> #F87878 (relative row 0/13 = 0.0 of '+' face y=52..65 -> X row y=49)
+        #   - lower fill body:    (156, 64) -> #C80000 (relative row 12/13 of '+' face y=52..65 -> X row y=67)
+        #   - mid gold border:    (168, 58) -> #F8D800 (relative row 8/16 = 0.5 of '+' fg y=50..66 -> X row y=58)
         samples = [
-            ("top_fill", (142, 52), (248, 120, 120, 255), 49),
-            ("bottom_fill", (136, 64), (200, 0, 0, 255), 67),
-            ("border_mid", (148, 58), (248, 216, 0, 255), 58),
+            ("top_fill", (162, 52), (248, 120, 120, 255), 49),
+            ("bottom_fill", (156, 64), (200, 0, 0, 255), 67),
+            ("border_mid", (168, 58), (248, 216, 0, 255), 58),
         ]
         with Image.open(LOGO_OUT_DIR / "logo_full.png") as im:
             full = im.convert("RGBA")
@@ -142,7 +142,7 @@ class TestLogoAssets(unittest.TestCase):
                 listed_in_region = {
                     (e["x"], e["y"])
                     for e in entry["polish_edits"]
-                    if 0 <= e["x"] < 151 and 0 <= e["y"] < 37
+                    if sx <= e["x"] < sx + 151 and sy <= e["y"] < sy + 37
                 }
                 diffs = {
                     (x + sx, y + sy)
@@ -151,9 +151,9 @@ class TestLogoAssets(unittest.TestCase):
                     if img.getpixel((x + sx, y + sy)) != orig.getpixel((x, y))
                 }
                 self.assertEqual(diffs, listed_in_region, f"Unexpected SONIC diffs in {key}")
-                self.assertEqual(diffs, {(33, 13)})
+                self.assertEqual(diffs, {(43, 13)})
 
-            # 2) CLASSIC region in logo_full.png (x=26..122, y=70..95)
+            # 2) CLASSIC region in logo_full.png (original x=26..122, y=70..95, shifted +10 in x)
             entry_full = self.logo_json["images"]["logo_full"]
             cx, cy = entry_full["classic_offset"]
             listed_classic_full = {
@@ -189,8 +189,8 @@ class TestLogoAssets(unittest.TestCase):
 
     def test_xg_original_opaque_pixels_preserved_except_listed_polish(self) -> None:
         # Every opaque pixel of the original XG (shifted by xg_offset from logo.json,
-        # excluding pixels covered by the unmoved SONIC word in y=42..43) must be
-        # identical in all three outputs, except the single listed XG polish edit (60, 61).
+        # excluding pixels covered by the shifted SONIC word in y=42..43) must be
+        # identical in all three outputs, except the single listed XG polish edit (80, 61).
         sonic_mask = export_logo.build_sonic_mask(self.orig_568)
         expected_xg_polish_counts = {
             "logo_full": 1,
@@ -207,6 +207,7 @@ class TestLogoAssets(unittest.TestCase):
                 entry = self.logo_json["images"][key]
                 dx, dy = entry["xg_offset"]
                 orig = orig_by_key[key]
+                sonic_shifted = {(x + dx, y + dy) for (x, y) in sonic_mask}
                 with Image.open(LOGO_OUT_DIR / entry["file"]) as im:
                     out = im.convert("RGBA")
 
@@ -221,11 +222,11 @@ class TestLogoAssets(unittest.TestCase):
                             continue
                         nx, ny = x + dx, y + dy
                         self.assertTrue(
-                            0 <= nx < 151 and 0 <= ny < 70,
+                            0 <= nx < 171 and 0 <= ny < 70,
                             f"Shifted XG pixel ({nx},{ny}) out of bounds in {key}",
                         )
-                        if (nx, ny) in sonic_mask:
-                            # Only XG's top extrusion rows y=42..43 may sit behind unmoved SONIC
+                        if (nx, ny) in sonic_shifted:
+                            # Only XG's top extrusion rows y=42..43 may sit behind shifted SONIC
                             self.assertLess(ny, 44, f"XG main pixel ({nx},{ny}) occluded by SONIC")
                             continue
                         xg_shifted_coords.add((nx, ny))
@@ -239,7 +240,7 @@ class TestLogoAssets(unittest.TestCase):
                 }
                 self.assertEqual(diffs, listed_in_xg, f"Unexpected XG diffs in {key}: {sorted(diffs - listed_in_xg)}")
                 self.assertEqual(len(diffs), expected_count)
-                self.assertEqual(diffs, {(60, 61)})
+                self.assertEqual(diffs, {(80, 61)})
 
     def test_plus_separated_from_g_on_every_shared_row(self) -> None:
         # In the original 568, X and G touch with 0 transparent pixels between their
@@ -260,6 +261,7 @@ class TestLogoAssets(unittest.TestCase):
             with self.subTest(image=key):
                 entry = self.logo_json["images"][key]
                 dx, dy = entry["xg_offset"]
+                sonic_shifted = {(x + dx, y + dy) for (x, y) in sonic_mask}
                 with Image.open(LOGO_OUT_DIR / entry["file"]) as im:
                     out = im.convert("RGBA")
 
@@ -270,7 +272,7 @@ class TestLogoAssets(unittest.TestCase):
                         for x in range(151)
                         if (x, y) not in sonic_mask
                         and orig.getpixel((x, y))[3] > 0
-                        and (x + dx, y + dy) not in sonic_mask
+                        and (x + dx, y + dy) not in sonic_shifted
                     ]
                     plus_xs = [
                         px
@@ -296,27 +298,82 @@ class TestLogoAssets(unittest.TestCase):
                         )
                 self.assertEqual(shared_rows, 22)
 
+    def test_centered_margin_in_logo_full(self) -> None:
+        with Image.open(LOGO_OUT_DIR / "logo_full.png") as im:
+            full = im.convert("RGBA")
+        entry = self.logo_json["images"]["logo_full"]
+
+        # SONIC word (y=0..36) leaves a 10 px free margin on the left.
+        sonic_opaque_xs = [
+            x for y in range(37) for x in range(full.width) if full.getpixel((x, y))[3] > 0
+        ]
+        self.assertEqual(min(sonic_opaque_xs), 10)
+        for y in range(37):
+            for x in range(10):
+                self.assertEqual(full.getpixel((x, y))[3], 0, f"Non-transparent pixel at ({x},{y})")
+
+        # The '+' glyph reaches the last column of the canvas.
+        plus_origin = tuple(self.logo_json["plus_glyph"]["origin"])
+        plus_all = set(export_logo.decode_mask(export_logo.PLUS_FOREGROUND_MASK, plus_origin)) | set(
+            export_logo.decode_mask(export_logo.PLUS_EXTRUSION_MASK, plus_origin)
+        )
+        plus_right = max(px for px, _ in plus_all)
+        self.assertEqual(plus_right, full.width - 1)
+        self.assertEqual(plus_right, 170)
+        self.assertTrue(
+            any(full.getpixel((px, py))[3] > 0 for px, py in plus_all if px == plus_right),
+            "No '+' pixel visible in the last column of logo_full.png",
+        )
+
+        # SONIC, XG and CLASSIC keep the same offset relative to the original.
+        self.assertEqual(entry["sonic_offset"], [10, 0])
+        self.assertEqual(entry["xg_offset"], [10, 0])
+        self.assertEqual(entry["classic_offset"], [10, 0])
+
     def test_logo_json_schema_and_regeneration_byte_determinism(self) -> None:
         self.assertEqual(self.logo_json["schema_version"], 1)
         self.assertEqual(self.logo_json["source_frame_index"], 1)
         self.assertEqual(self.logo_json["source_object_handle"], 30)
-        self.assertEqual(self.logo_json["plus_glyph"]["origin"], [124, 45])
+        self.assertEqual(self.logo_json["plus_glyph"]["origin"], [144, 45])
         self.assertEqual(self.logo_json["plus_glyph"]["height_without_extrusion"], 17)
         self.assertEqual(self.logo_json["plus_glyph"]["face_height"], 14)
         self.assertEqual(self.logo_json["plus_glyph"]["pixel_count"], 458)
 
         expected_handles = {"logo_full": 3350, "logo_xg": 568, "logo_parts": 2223}
-        expected_hotspots = {"logo_full": [75, 35], "logo_xg": [75, 35], "logo_parts": [75, 35]}
-        expected_actions = {"logo_full": [-13, 11], "logo_xg": [103, 45], "logo_parts": [103, 45]}
+        expected_original_hotspots = {
+            "logo_full": [75, 35],
+            "logo_xg": [75, 35],
+            "logo_parts": [75, 35],
+        }
+        expected_hotspots = {
+            "logo_full": [85, 35],
+            "logo_xg": [85, 35],
+            "logo_parts": [85, 35],
+        }
+        expected_original_actions = {
+            "logo_full": [-13, 11],
+            "logo_xg": [103, 45],
+            "logo_parts": [103, 45],
+        }
+        expected_actions = {
+            "logo_full": [-3, 11],
+            "logo_xg": [113, 45],
+            "logo_parts": [113, 45],
+        }
+        expected_classic_offsets = {"logo_full": [10, 0], "logo_xg": None, "logo_parts": [0, 0]}
 
         for key, handle in expected_handles.items():
             entry = self.logo_json["images"][key]
             self.assertEqual(entry["source_handle"], handle)
-            self.assertEqual(entry["original_hotspot"], expected_hotspots[key])
+            self.assertEqual(entry["original_hotspot"], expected_original_hotspots[key])
             self.assertEqual(entry["hotspot"], expected_hotspots[key])
-            self.assertEqual(entry["original_action_point"], expected_actions[key])
+            self.assertEqual(entry["hotspot_delta"], [10, 0])
+            self.assertEqual(entry["original_action_point"], expected_original_actions[key])
             self.assertEqual(entry["action_point"], expected_actions[key])
-            self.assertEqual(entry["xg_offset"], [-10, 0])
+            self.assertEqual(entry["action_point_delta"], [10, 0])
+            self.assertEqual(entry["sonic_offset"], [10, 0])
+            self.assertEqual(entry["xg_offset"], [10, 0])
+            self.assertEqual(entry["classic_offset"], expected_classic_offsets[key])
             self.assertEqual(entry["plus_pixels_changed"], 458)
 
         # Regenerate twice in temp directories and compare byte-for-byte with committed outputs
