@@ -2,12 +2,12 @@ extends RefCounted
 ## A70: la tarjeta de presentación del acto, como en la demo original.
 ##
 ## Valores esperados tomados del video (vista de 320 x 240, ticks de 60 Hz),
-## no del código: posiciones en los ticks 32, 100 y 154 con deriva por tick,
-## alfa 0 a 1 en la aparición, telón desde 155, finished una vez y liberación.
+## no del código: posiciones de la deriva en los ticks 32, 100 y 154, entrada
+## en el 10 y el 15, negro opaco hasta el 30, telón desde 155, finished una vez
+## y liberación.
 ##
-## Las imágenes de port/assets/ui/tarjeta pueden faltar en un worktree (las
-## extrae otra tarea): las pruebas comprueban el montaje y la cobertura sin
-## exigir que la textura esté cargada.
+## Las imágenes de port/assets/ui/tarjeta son imprescindibles: si falta alguna,
+## la prueba de assets FALLA (no avisa ni se salta).
 
 const CARD := preload("res://engine/presentation/screen/act_card.gd")
 const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
@@ -22,6 +22,11 @@ const TITULO := [
 const ZONA_1 := "res://assets/ui/tarjeta/zona_1.png"
 const ZONA_2 := "res://assets/ui/tarjeta/zona_2.png"
 
+## Cara de fondo.png: ocupa estas columnas de sus 320.
+const CARA_X0 := 108
+const CARA_X1 := 307
+const FONDO_ANCHO := 320
+
 
 static func _card(screen := SCREEN, zona := ZONA_1) -> ActCard:
 	var card: ActCard = CARD.new()
@@ -34,19 +39,24 @@ static func _pos(card: ActCard, node_path: String) -> Vector2:
 	return (card.get_node("Art/" + node_path) as Node2D).position
 
 
-## Posiciones del video en el tick t: base en el 32 y deriva por tick.
+## Posiciones del video en el tick t: base en el 32, entrada de (15 - t) pasos
+## entre el 5 y el 15, deriva por tick hasta el 155.
 static func _esperadas(t: int) -> Dictionary:
-	var dt := clampi(t, 30, 155) - 32
+	var dt := clampi(t, 15, 155) - 32
+	var pasos := maxi(0, 15 - clampi(t, 5, 15))
 	return {
 		"Fondo": Vector2(0, -16),
-		"BarraVertical": Vector2(roundi(197.0 + 0.25 * dt), 0),
-		"BarraHorizontal0": Vector2(0, roundi(106.0 + 0.245 * dt)),
-		"CuadrosArriba": Vector2(roundi(115.0 - 337.0), 0),
-		"CuadrosAbajo": Vector2(roundi(320.0 - 337.0), 170),
-		"Tira": Vector2(roundi(64.0 - 0.2 * dt), 0),
-		"Titulo0": Vector2(roundi(101.0 - 0.09 * dt), roundi(43.0 - 0.24 * dt)),
-		"Titulo1": Vector2(roundi(101.0 - 0.09 * dt), roundi(43.0 - 0.24 * dt)),
-		"Zona": Vector2(roundi(177.0 - 0.15 * dt), roundi(159.0 + 0.22 * dt)),
+		"BarraVertical": Vector2(roundi(197.0 + 0.25 * dt - 20.0 * pasos), 0),
+		"BarraHorizontal0": Vector2(0, roundi(106.0 + 0.245 * dt - 20.0 * pasos)),
+		"CuadrosArriba": Vector2(-197, -8),
+		"CuadrosAbajo": Vector2(-7, 166),
+		"Tira": Vector2(roundi(64.0 - 0.2 * dt + 20.0 * pasos), 0),
+		"Titulo0": Vector2(roundi(101.0 - 0.09 * dt + 8.0 * pasos),
+				roundi(43.0 - 0.24 * dt + 19.0 * pasos)),
+		"Titulo1": Vector2(roundi(101.0 - 0.09 * dt + 8.0 * pasos),
+				roundi(43.0 - 0.24 * dt + 19.0 * pasos)),
+		"Zona": Vector2(roundi(177.0 - 0.15 * dt + 11.5 * pasos),
+				roundi(159.0 + 0.22 * dt - 17.0 * pasos)),
 	}
 
 
@@ -55,11 +65,9 @@ static func _avanzar(card: ActCard, n: int) -> void:
 		card.step()
 
 
-# a) Posiciones de la deriva en los ticks 32, 100 y 154, con 1 px de margen.
-func test_a_posiciones_de_la_deriva() -> Variant:
-	var card := _card()
+static func _comprobar_posiciones(card: ActCard, targets: Array) -> Variant:
 	var fallos: Array[String] = []
-	for target: int in [32, 100, 154]:
+	for target: int in targets:
 		while card.tick < target:
 			card.step()
 		var esperadas := _esperadas(target)
@@ -68,30 +76,54 @@ func test_a_posiciones_de_la_deriva() -> Variant:
 			var exp: Vector2 = esperadas[node_path]
 			if absf(got.x - exp.x) > 1.0 or absf(got.y - exp.y) > 1.0:
 				fallos.append("tick %d %s: %s, esperado %s" % [target, node_path, str(got), str(exp)])
-	card.free()
 	if not fallos.is_empty():
 		return ", ".join(fallos)
 	return true
 
 
-# b) Aparece desde negro: el dibujo va de alfa 0 a 1 y el negro de 1 a 0.
-func test_b_aparicion_desde_negro() -> Variant:
+# a) Posiciones de la deriva en los ticks 32, 100 y 154, con 1 px de margen.
+func test_a_posiciones_de_la_deriva() -> Variant:
 	var card := _card()
-	var art0 := (card.get_node("Art") as CanvasItem).modulate.a
-	var negro0 := (card.get_node("Negro") as ColorRect).color.a
-	_avanzar(card, 30)
-	var art30 := (card.get_node("Art") as CanvasItem).modulate.a
+	var r: Variant = _comprobar_posiciones(card, [32, 100, 154])
+	card.free()
+	return r
+
+
+# b) Entrada: posiciones en los ticks 10 y 15 (vuelan del 5 al 15).
+func test_b_posiciones_de_la_entrada() -> Variant:
+	var card := _card()
+	var r: Variant = _comprobar_posiciones(card, [10, 15])
+	card.free()
+	return r
+
+
+# c) El negro tapa el nivel durante toda la aparición y se quita en el 30; el
+#    arte va encima y nunca se transparenta.
+func test_c_negro_opaco_hasta_el_30() -> Variant:
+	var card := _card()
+	var fallos: Array[String] = []
+	for t: int in [1, 10, 29]:
+		while card.tick < t:
+			card.step()
+		var negro := (card.get_node("Negro") as ColorRect).color.a
+		var arte := (card.get_node("Art") as CanvasItem).modulate.a
+		if not is_equal_approx(negro, 1.0):
+			fallos.append("negro %f en el tick %d" % [negro, t])
+		if not is_equal_approx(arte, 1.0):
+			fallos.append("arte %f en el tick %d" % [arte, t])
+	while card.tick < 30:
+		card.step()
 	var negro30 := (card.get_node("Negro") as ColorRect).color.a
 	card.free()
-	if not is_equal_approx(art0, 0.0) or not is_equal_approx(art30, 1.0):
-		return "alfa del dibujo %f en 0 y %f en 30" % [art0, art30]
-	if not is_equal_approx(negro0, 1.0) or not is_equal_approx(negro30, 0.0):
-		return "alfa del negro %f en 0 y %f en 30" % [negro0, negro30]
+	if not is_equal_approx(negro30, 0.0):
+		fallos.append("negro %f en el tick 30" % negro30)
+	if not fallos.is_empty():
+		return ", ".join(fallos)
 	return true
 
 
-# c) Telón: a 155 sigue en su sitio y cada tick baja 6,3 (20 ticks = 126 px).
-func test_c_telon() -> Variant:
+# d) Telón: a 155 sigue en su sitio y cada tick baja 6,3 (20 ticks = 126 px).
+func test_d_telon() -> Variant:
 	var card := _card()
 	_avanzar(card, 155)
 	var y155 := _pos(card, "Fondo").y
@@ -105,8 +137,8 @@ func test_c_telon() -> Variant:
 	return true
 
 
-# d) Al final emite finished una sola vez y queda liberada.
-func test_d_finished_y_liberacion() -> Variant:
+# e) Al final emite finished una sola vez y queda liberada.
+func test_e_finished_y_liberacion() -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return "sin SceneTree"
@@ -129,43 +161,89 @@ func test_d_finished_y_liberacion() -> Variant:
 	return true
 
 
-# e) Vista de 427: fondo_ancho y barra horizontal cubren el ancho completo.
-func test_e_vista_ancha() -> Variant:
+# f) Vista de 427: el zigzag del telón cubre de 0 a 427 y la cara sale una sola
+#    vez; la barra horizontal cubre el ancho con dos copias.
+func test_f_vista_ancha() -> Variant:
 	var card := _card(SCREEN_ANCHO)
-	var fondo := card.get_node("Art/Fondo") as Sprite2D
-	var ancho_fondo := 0 if fondo.texture == null else fondo.texture.get_width()
-	var copias := 0
+	var piezas: Array[Sprite2D] = []
+	var caras := 0
+	for pieza in card.fondo_piezas:
+		if not pieza.region_enabled:
+			caras += 1
+		piezas.append(pieza)
+	piezas.sort_custom(func(a: Sprite2D, b: Sprite2D) -> bool:
+		return a.position.x < b.position.x)
+	var fallos: Array[String] = []
+	var fin := 0.0
+	for pieza in piezas:
+		var ancho := int(pieza.region_rect.size.x) if pieza.region_enabled else FONDO_ANCHO
+		if pieza.position.x > fin:
+			fallos.append("hueco en x %f (pieza en %f)" % [fin, pieza.position.x])
+		fin = maxf(fin, pieza.position.x + float(ancho))
+	if fin < 427.0:
+		fallos.append("el zigzag llega a %f, esperado 427" % fin)
+	if caras != 1:
+		fallos.append("la cara sale %d veces, esperado 1" % caras)
 	var xs: Array[float] = []
 	for child in card.get_node("Art").get_children():
 		if str(child.name).begins_with("BarraHorizontal"):
-			copias += 1
 			xs.append((child as Node2D).position.x)
 	xs.sort()
-	var usa_fondo_ancho: bool = card.fondo_ancho
-	var fondo_x := fondo.position.x
-	var estrecha := _card(SCREEN)
+	if xs.size() != 2 or xs[0] > 1.0 or absf(xs[1] - 320.0) > 1.0:
+		fallos.append("copias de la barra horizontal en %s" % str(xs))
 	var copias_320 := 0
+	var estrecha := _card(SCREEN)
 	for child in estrecha.get_node("Art").get_children():
 		if str(child.name).begins_with("BarraHorizontal"):
 			copias_320 += 1
-	var fondo_ancho_320: bool = estrecha.fondo_ancho
 	estrecha.free()
 	card.free()
-	if not usa_fondo_ancho or fondo_x != 0.0:
-		return "fondo: ancho=%s x=%f" % [str(usa_fondo_ancho), fondo_x]
-	if ancho_fondo != 0 and ancho_fondo < 427:
-		return "fondo de %d px, esperado al menos 427" % ancho_fondo
-	if copias * 320 < 427:
-		return "%d copias de la barra horizontal no cubren 427" % copias
-	if xs.size() != 2 or xs[0] > 1.0 or absf(xs[1] - 320.0) > 1.0:
-		return "copias de la barra horizontal en %s" % str(xs)
-	if copias_320 != 1 or fondo_ancho_320:
-		return "en 320: %d copias y fondo_ancho=%s" % [copias_320, str(fondo_ancho_320)]
+	if copias_320 != 1:
+		fallos.append("en 320: %d copias de la barra horizontal" % copias_320)
+	if not fallos.is_empty():
+		return ", ".join(fallos)
 	return true
 
 
-# f) La escena que se juega sola pausa el nivel mientras dura; después avanza.
-func test_f_el_nivel_no_avanza_mientras_dura() -> Variant:
+# g) Orden del dibujo: tira, cuadros (delante de la tira) y título.
+func test_g_orden_tira_cuadros_titulo() -> Variant:
+	var card := _card()
+	var orden: Array[String] = []
+	for child in card.get_node("Art").get_children():
+		orden.append(str(child.name))
+	var i_tira := orden.find("Tira")
+	var i_arriba := orden.find("CuadrosArriba")
+	var i_abajo := orden.find("CuadrosAbajo")
+	var i_titulo := orden.find("Titulo0")
+	var i_zona := orden.find("Zona")
+	card.free()
+	if i_tira < 0 or i_arriba < 0 or i_abajo < 0 or i_titulo < 0 or i_zona < 0:
+		return "faltan piezas en el orden: %s" % str(orden)
+	if not (i_tira < i_arriba and i_arriba < i_titulo and i_abajo < i_titulo):
+		return "orden incorrecto: %s" % str(orden)
+	if i_titulo > i_zona:
+		return "ZONE no va delante del título: %s" % str(orden)
+	return true
+
+
+# h) Todas las imágenes de la tarjeta cargan: si falta una, esta prueba FALLA.
+func test_h_assets_completos() -> Variant:
+	var card := _card(SCREEN_ANCHO)
+	var faltan: Array[String] = card.missing_assets.duplicate()
+	var sin_textura: Array[String] = []
+	for child in card.get_node("Art").get_children():
+		if child is Sprite2D and (child as Sprite2D).texture == null:
+			sin_textura.append(str(child.name))
+	card.free()
+	if not faltan.is_empty():
+		return "faltan imágenes: %s" % ", ".join(faltan)
+	if not sin_textura.is_empty():
+		return "sprites sin textura: %s" % ", ".join(sin_textura)
+	return true
+
+
+# i) La escena que se juega sola pausa el nivel mientras dura; después avanza.
+func test_i_el_nivel_no_avanza_mientras_dura() -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return "sin SceneTree"
@@ -199,8 +277,8 @@ func test_f_el_nivel_no_avanza_mientras_dura() -> Variant:
 	return true
 
 
-# g) Con setup() desde fuera (replays, pruebas) no hay tarjeta ni pausa.
-func test_g_setup_externo_sin_tarjeta() -> Variant:
+# j) Con setup() desde fuera (replays, pruebas) no hay tarjeta ni pausa.
+func test_j_setup_externo_sin_tarjeta() -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return "sin SceneTree"
@@ -223,8 +301,8 @@ func test_g_setup_externo_sin_tarjeta() -> Variant:
 	return true
 
 
-# h) Cada acto monta su «ZONE» y los dos comparten la tarjeta.
-func test_h_zona_de_cada_acto() -> Variant:
+# k) Cada acto monta su «ZONE» y los dos comparten la tarjeta.
+func test_k_zona_de_cada_acto() -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return "sin SceneTree"
