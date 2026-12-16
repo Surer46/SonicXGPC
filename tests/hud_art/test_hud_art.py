@@ -29,10 +29,8 @@ HUD_LAYOUTS_PATH = REPO_ROOT / "port" / "engine" / "presentation" / "hud" / "hud
 EXPECTED_SIZES: Dict[str, Tuple[int, int]] = {
     "pause.png": (14, 14),
     "glyph_apostrophe.png": (5, 6),
+    "efecto_super.png": (16, 14),
 }
-for _eid in make_hud_art.EFFECT_IDS:
-    EXPECTED_SIZES[f"efecto_{_eid}_on.png"] = (16, 14)
-    EXPECTED_SIZES[f"efecto_{_eid}_off.png"] = (16, 14)
 
 
 def _sha256_dir(directory: Path) -> Dict[str, str]:
@@ -80,8 +78,8 @@ class TestHudArt(unittest.TestCase):
             data["glifos"]["apostrofo"],
         ]
         for item in data["efectos"]["iconos"]:
-            paths.append(item["on"])
-            paths.append(item["off"])
+            self.assertNotIn("off", item, f"Clave 'off' sobrante en {item}")
+            paths.append(item["textura"])
         for res_path in paths:
             self.assertTrue(res_path.startswith("res://"), f"Ruta inválida: {res_path}")
             disk_path = REPO_ROOT / "port" / res_path.removeprefix("res://")

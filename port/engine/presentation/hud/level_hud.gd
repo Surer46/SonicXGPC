@@ -58,6 +58,9 @@ const TICKS_PER_SECOND := 60
 const TICKS_PER_MINUTE := 3600
 ## Por encima del decorado y los objetos.
 const HUD_LAYER := 10
+## Opacidad de los iconos de efecto apagados: 28/128 (tinta BLEND 100 de Fusion,
+## medida en la demo original, A69).
+const EFFECT_OFF_ALPHA := 28.0 / 128.0
 
 ## Jugador cuyo estado se muestra.
 var target: Player = null
@@ -97,9 +100,6 @@ var _digits := {}
 var _quote: Texture2D = null
 ## Glifo ' del arte nuevo de B9 (glifos.apostrofo).
 var _apostrophe: Texture2D = null
-## Efecto -> PNG encendido y apagado (B9).
-var _effect_on := {}
-var _effect_off := {}
 ## Personaje -> icono con el emblema ya recoloreado.
 var _icons := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
@@ -149,13 +149,11 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
 			var id := str(effect["id"])
 			var sprite := _new_sprite(self, "Effect_%s" % id)
-			var on := _load_texture(str(effect["on"]))
-			var off := _load_texture(str(effect["off"]))
-			if on == null or off == null:
+			var tex := _load_texture(str(effect["textura"]))
+			if tex == null:
 				return false
-			_effect_on[id] = on
-			_effect_off[id] = off
-			sprite.texture = off
+			sprite.texture = tex
+			sprite.modulate = Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
 			effect_icons[id] = sprite
 	_blink_ticks = -1
 	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
@@ -296,8 +294,7 @@ func _refresh_effects(view: Vector2i) -> void:
 	var slot := 0
 	for id: String in effect_icons:
 		var sprite: Sprite2D = effect_icons[id]
-		sprite.texture = _effect_on[id] if active.has(id) else _effect_off[id]
-		sprite.modulate = Color.WHITE
+		sprite.modulate = Color.WHITE if active.has(id) else Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
 		var size := Vector2i(sprite.texture.get_size())
 		sprite.position = Vector2(at + Vector2i((width - size.x) / 2, margin + slot * step + (step - size.y) / 2))
 		slot += 1

@@ -315,16 +315,20 @@ func test_i_barra_en_damero() -> Variant:
 	return true
 
 
-## Ids de los iconos encendidos (PNG _on), según la textura asignada; "?" si
-## alguno no lleva su PNG de B9 o el modulate no es blanco.
+## Ids de los iconos encendidos (opacos), según su textura y modulate (A69);
+## "?" si alguno no lleva su imagen esperada o tiene un modulate inesperado.
 static func _lit(hud: LevelHud) -> Array:
 	var out := []
 	for id: String in hud.effect_icons:
 		var sprite: Sprite2D = hud.effect_icons[id]
-		var file := sprite.texture.resource_path.get_file() if sprite.texture != null else ""
-		if file == "efecto_%s_on.png" % id and sprite.modulate == Color.WHITE:
+		var expected_path := "res://assets/ui/hud/efecto_super.png" if id == "super" \
+				else "res://assets/ui/efectos/%s.png" % id
+		var path := sprite.texture.resource_path if sprite.texture != null else ""
+		var c := sprite.modulate
+		var rgb_white := is_equal_approx(c.r, 1.0) and is_equal_approx(c.g, 1.0) and is_equal_approx(c.b, 1.0)
+		if path == expected_path and rgb_white and is_equal_approx(c.a, 1.0):
 			out.append(id)
-		elif not (file == "efecto_%s_off.png" % id and sprite.modulate == Color.WHITE):
+		elif not (path == expected_path and rgb_white and is_equal_approx(c.a, LevelHud.EFFECT_OFF_ALPHA)):
 			out.append("?")
 	return out
 

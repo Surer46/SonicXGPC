@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bm0kuxfkhnqpa"
-path="res://.godot/imported/efecto_zapatillas_off.png-ad3ee07342199bde388c9164a7856fe7.ctex"
+uid="uid://bvul414nne7w6"
+path="res://.godot/imported/efecto_super.png-531aef28b236c588f4471c8c0f4784b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/hud/efecto_zapatillas_off.png"
-dest_files=["res://.godot/imported/efecto_zapatillas_off.png-ad3ee07342199bde388c9164a7856fe7.ctex"]
+source_file="res://assets/ui/hud/efecto_super.png"
+dest_files=["res://.godot/imported/efecto_super.png-531aef28b236c588f4471c8c0f4784b3.ctex"]
 
 [params]
 
