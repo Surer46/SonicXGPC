@@ -5,7 +5,9 @@ extends Node2D
 ## con HumanInput en el inicio del acto, un LevelDecor con el decorado del
 ## layout y un LevelParallax con su fondo. El orden de dibujo lo dan los
 ## z_index (ver level_decor.gd y level_parallax.gd). La cámara es la del nivel:
-## sigue al primer jugador.
+## sigue al primer jugador. Si la escena se juega sola (el caso "first" de
+## _ready) monta antes la tarjeta del acto (A70); mientras está, el nivel no
+## avanza.
 ##
 ## No cambia la física: el dibujo no toca el nivel ni al jugador.
 
@@ -30,6 +32,8 @@ var objects_view: LevelObjectsView = null
 ## HUD (A26); solo con decorado.
 var hud: LevelHud = null
 var player: Player = null
+## Tarjeta del acto (A70); null si la escena no se juega sola.
+var act_card: ActCard = null
 
 
 func _ready() -> void:
@@ -39,6 +43,7 @@ func _ready() -> void:
 	# (replay_session, pruebas), él decide la pantalla.
 	if first and level != null and level.camera != null:
 		ScreenMode.apply(get_window(), level.camera.screen_size())
+		act_card = FinalFallActCard.start(self, level, 2)
 
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
