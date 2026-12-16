@@ -55,8 +55,8 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## Ranuras de ángulo de los sensores (Primary_Angle / Secondary_Angle de S2).
 ## Son por jugador (regla 6c): en S2 son RAM global.
-const SLOT_PRIMARY := 0
-const SLOT_SECONDARY := 1
+const SLOT_PRIMARY := PlayerSensors.SLOT_PRIMARY
+const SLOT_SECONDARY := PlayerSensors.SLOT_SECONDARY
 
 ## Fuente de entrada. Se puede cambiar en tiempo de ejecución.
 var input_source: InputSource = null
@@ -232,9 +232,8 @@ var last_input := InputState.new()
 ## Ticks simulados.
 var frame_count := 0
 
-var _angle_slots := PackedInt32Array([C.SENSOR_ANGLE_INIT, C.SENSOR_ANGLE_INIT])
-## Salida de ángulo de TileSensor (un elemento; se copia a/desde la ranura).
-var _angle_out := [0]
+var _angle_slots: Array[int] = [C.SENSOR_ANGLE_INIT, C.SENSOR_ANGLE_INIT]
+var _sensors := PlayerSensors.new()
 ## Por cambiador de capa: 1 si el centro estaba dentro el frame anterior.
 var _switcher_inside := PackedByteArray()
 ## Estado del objeto Obj0A de la cuenta de aire (por jugador). En S2 el
@@ -347,7 +346,7 @@ func step() -> void:
 		if not grounded:
 			_air_step(input)
 		elif ramp != null:
-			_ramp_step(input)
+			PlayerRamps.ramp_step(self, input)
 		elif rolling:
 			_roll_step(input)
 		else:
@@ -499,7 +498,7 @@ func _ground_step(input: InputState) -> void:
 	var dy := ysp
 	x_sub += dx
 	y_sub += dy
-	if _try_ramp():
+	if PlayerRamps.try_ramp(self):
 		return
 	if _angle_pos():
 		_ground_substep_retry(x0, y0, angle0, dx, dy, false)
@@ -524,7 +523,7 @@ func _roll_step(input: InputState) -> void:
 	var dy := ysp
 	x_sub += dx
 	y_sub += dy
-	if _try_ramp():
+	if PlayerRamps.try_ramp(self):
 		return
 	if _angle_pos():
 		_ground_substep_retry(x0, y0, angle0, dx, dy, true)
@@ -613,7 +612,7 @@ func _body_clip_guard(x0: int, y0: int, angle0: int, sink0: int) -> void:
 ## Píxeles que la cabeza está hundida en el sólido (<= 0 si no). No toca _angle_slots.
 func _head_sink() -> int:
 	var saved := _angle_slots.duplicate()
-	var c := _check_ceiling()
+	var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 	_angle_slots = saved
 	return -c.x
 
@@ -632,170 +631,10 @@ static func _substep_delta(total: int, i: int, steps: int) -> int:
 	return (total * (i + 1)) / steps - (total * i) / steps
 
 
-# --- Sacacorchos y rampas (A35; F9 G218, F10 G214) ----------------------------
+# --- Sacacorchos y rampas (delegado a player_ramps.gd, A53) -------------------
 
-## Tras moverse en el suelo y antes de AnglePos: si el jugador entra en una
-## rampa, ella pone la posición en lugar del mapa.
-func _try_ramp() -> bool:
-	if not ramp_query.is_valid() or on_object:
-		return false
-	var entry: Array = ramp_query.call(self)
-	if entry.is_empty():
-		return false
-	ramp = entry[0]
-	ramp_pos = entry[1]
-	pushing = false
-	if ramp.forces_roll() and not rolling:
-		_start_rolling()
-	_ramp_place()
-	if ramp.is_horizontal_corkscrew():
-		if move_lock != 0:
-			move_lock -= 1
-	else:
-		_slope_repel()
-		_ramp_check_detach()
-	return true
-
-
-## Un tick sobre una rampa: la física de pendiente de correr o de rodar, sin
-## sensores del mapa, y el avance por la trayectoria. En el sacacorchos
-## horizontal ('Active 54', A45b) avanza en X sin pendiente ni fricción.
-func _ramp_step(input: InputState) -> void:
-	if input.jump_pressed and ramp.allows_jump() and _jump():
-		ramp = null
-		return
-	if ramp.is_horizontal_corkscrew():
-		_corkscrew_step(input)
-		return
-	if rolling:
-		_roll_repel()
-		_roll_input_friction(input)
-		_roll_stop_if_still()
-		_reset_scr_part2()
-	else:
-		_slope_resist()
-		if move_lock == 0:
-			if input.left:
-				_move_left()
-			if input.right:
-				_move_right()
-		if not input.left and not input.right:
-			_friction()
-		_reset_scr()
-		_roll(input)
-	# Flag 0 encendido: la máscara deja de ser sólida y Sonic cae.
-	if not ramp.accepts(gsp):
-		_traction()
-		_ramp_leave(false)
-		x_sub += xsp
-		y_sub += ysp
-		return
-	ramp_pos += gsp
-	if ramp_pos > ramp.length():
-		if ramp.next != null and ramp.next.accepts(gsp):
-			ramp_pos -= ramp.length()
-			ramp = ramp.next
-		else:
-			_ramp_exit(ramp.length(), ramp_pos - ramp.length(), ramp.end_is_ground())
-			return
-	elif ramp_pos < 0:
-		if ramp.prev != null and ramp.prev.accepts(gsp):
-			ramp = ramp.prev
-			ramp_pos += ramp.length()
-		else:
-			_ramp_exit(0, ramp_pos, ramp.start_is_ground())
-			return
-	_ramp_place()
-	_level_bound()
-	_slope_repel()
-	_ramp_check_detach()
-
-
-## Sacacorchos horizontal ('Active 54', A45b): sin pendiente ni fricción; avanza
-## en X exactamente gsp subpíxeles por tick y la altura sigue la máscara.
-func _corkscrew_step(input: InputState) -> void:
-	if move_lock == 0:
-		if input.left:
-			_move_left()
-		if input.right:
-			_move_right()
-	if rolling:
-		_roll_stop_if_still()
-		_reset_scr_part2()
-	else:
-		_reset_scr()
-		_roll(input)
-	if not ramp.accepts(gsp):
-		_traction()
-		_ramp_leave(false)
-		x_sub += xsp
-		y_sub += ysp
-		return
-	ramp_pos += gsp
-	var span := ramp.horizontal_length()
-	if ramp_pos > span:
-		_ramp_exit(span, ramp_pos - span, ramp.end_is_ground())
-		return
-	elif ramp_pos < 0:
-		_ramp_exit(0, ramp_pos, ramp.start_is_ground())
-		return
-	_ramp_place()
-	_level_bound()
-	if move_lock != 0:
-		move_lock -= 1
-
-
-## Suelta la rampa si _slope_repel perdió el suelo o si la rampa exige velocidad
-## mínima incluso en el cuadrante de suelo ('Active 23' / 'Active 71').
-func _ramp_check_detach() -> void:
-	if grounded and ramp.detaches_when_slow() and absi(gsp) < C.SLOPE_REPEL_MIN_SPEED:
-		_ramp_leave(false)
-	elif not grounded:
-		ramp = null
-
-
-## Coloca al jugador sobre la rampa en ramp_pos: la superficie más radio + 1 px
-## sobre la normal (o verticalmente en el sacacorchos horizontal), con su ángulo
-## y las velocidades de Obj01_Traction.
 func _ramp_place() -> void:
-	if ramp.is_horizontal_corkscrew():
-		var s := clampi(ramp_pos, 0, ramp.horizontal_length())
-		var point := ramp.surface_at_x(s)
-		ground_angle = ramp.angle_at_x(s)
-		var radius := height_radius + 1
-		x_sub = point.x
-		y_sub = point.y - (radius << C.SUBPIXEL_SHIFT)
-		_traction()
-		return
-	var s := clampi(ramp_pos, 0, ramp.length())
-	var point := ramp.surface_at(s)
-	ground_angle = ramp.angle_at(s)
-	var radius := height_radius + 1
-	x_sub = point.x + MdTrig.sin_md(ground_angle) * radius
-	y_sub = point.y - MdTrig.cos_md(ground_angle) * radius
-	_traction()
-
-
-## Pasa un extremo sin pieza que siga: queda en el extremo más lo que sobra
-## (over, con signo) sobre la tangente (o en X en el sacacorchos horizontal);
-## apoyado en el terreno o en el aire.
-func _ramp_exit(at: int, over: int, to_ground: bool) -> void:
-	var horizontal := ramp.is_horizontal_corkscrew()
-	ramp_pos = at
-	_ramp_place()
-	if horizontal:
-		x_sub += over
-	else:
-		x_sub += (over * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-		y_sub += (over * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-	_ramp_leave(to_ground)
-
-
-func _ramp_leave(to_ground: bool) -> void:
-	ramp = null
-	if not to_ground:
-		grounded = false
-		jumping = false
+	PlayerRamps.ramp_place(self)
 
 
 ## Sonic_Move. Con move_lock no se lee izquierda/derecha ni se agacha, pero la
@@ -1045,8 +884,8 @@ func _cancel_peelout() -> void:
 ## pared (0 = último píxel libre; negativa = dentro del sólido). Restaura la
 ## ranura de ángulo primaria: la consulta no debe cambiar la física.
 func _wall_dist(side: int) -> int:
-	var saved := _angle_slots[SLOT_PRIMARY]
-	var d := _check_left_wall_dist() if side < 0 else _check_right_wall_dist()
+	var saved: int = _angle_slots[SLOT_PRIMARY]
+	var d := _sensors.check_left_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots) if side < 0 else _sensors.check_right_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
 	_angle_slots[SLOT_PRIMARY] = saved
 	return d
 
@@ -1122,7 +961,7 @@ func _wall_stuck_step(input: InputState) -> bool:
 	if c > 0:
 		walljump_counter -= 1
 		y_sub += C.WALLJUMP_SLIDE_SPEED
-		var f := _check_floor()
+		var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 		if f.x < 0:
 			_release_wall()
 			_land(f.x, f.z)
@@ -1409,14 +1248,14 @@ func _calc_room_in_front(test: int) -> int:
 	var q := _round_quadrant(test)
 	# CalcRoomInFront usa lrb_solid en las cuatro direcciones.
 	if q == 0:
-		return _sense_floor(px, py + C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false)
+		return _sensors.sense_floor(collision_map, collision_layer_index, px, py + C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false, _angle_slots)
 	if q == C.ANGLE_HALF_TURN:
-		return _sense_ceiling(px, py - C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false)
+		return _sensors.sense_ceiling(collision_map, collision_layer_index, px, py - C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false, _angle_slots)
 	if (test & C.PUSH_SENSOR_FLAT_MASK) == 0:
 		py += C.PUSH_SENSOR_FLAT_Y_OFFSET
 	if q == C.ANGLE_RIGHT_ANGLE:
-		return _sense_left_wall(px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false)
-	return _sense_right_wall(px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false)
+		return _sensors.sense_left_wall(collision_map, collision_layer_index, px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
+	return _sensors.sense_right_wall(collision_map, collision_layer_index, px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
 
 
 ## Redondeo a cuadrante de CalcRoomInFront y AnglePos: los 45° exactos se
@@ -1459,20 +1298,20 @@ func _angle_pos() -> bool:
 	var d_s: int
 	var speed: int
 	if mode == C.ANGLE_QUADRANT_MASK:
-		d_p = _sense_right_wall(px + height_radius, py - width_radius, SLOT_PRIMARY, true)
-		d_s = _sense_right_wall(px + height_radius, py + width_radius, SLOT_SECONDARY, true)
+		d_p = _sensors.sense_right_wall(collision_map, collision_layer_index, px + height_radius, py - width_radius, SLOT_PRIMARY, true, _angle_slots)
+		d_s = _sensors.sense_right_wall(collision_map, collision_layer_index, px + height_radius, py + width_radius, SLOT_SECONDARY, true, _angle_slots)
 		speed = ysp
 	elif mode == C.ANGLE_HALF_TURN:
-		d_p = _sense_ceiling(px + width_radius, py - height_radius, SLOT_PRIMARY, true)
-		d_s = _sense_ceiling(px - width_radius, py - height_radius, SLOT_SECONDARY, true)
+		d_p = _sensors.sense_ceiling(collision_map, collision_layer_index, px + width_radius, py - height_radius, SLOT_PRIMARY, true, _angle_slots)
+		d_s = _sensors.sense_ceiling(collision_map, collision_layer_index, px - width_radius, py - height_radius, SLOT_SECONDARY, true, _angle_slots)
 		speed = xsp
 	elif mode == C.ANGLE_RIGHT_ANGLE:
-		d_p = _sense_left_wall(px - height_radius, py - width_radius, SLOT_PRIMARY, true)
-		d_s = _sense_left_wall(px - height_radius, py + width_radius, SLOT_SECONDARY, true)
+		d_p = _sensors.sense_left_wall(collision_map, collision_layer_index, px - height_radius, py - width_radius, SLOT_PRIMARY, true, _angle_slots)
+		d_s = _sensors.sense_left_wall(collision_map, collision_layer_index, px - height_radius, py + width_radius, SLOT_SECONDARY, true, _angle_slots)
 		speed = ysp
 	else:
-		d_p = _sense_floor(px + width_radius, py + height_radius, SLOT_PRIMARY, true)
-		d_s = _sense_floor(px - width_radius, py + height_radius, SLOT_SECONDARY, true)
+		d_p = _sensors.sense_floor(collision_map, collision_layer_index, px + width_radius, py + height_radius, SLOT_PRIMARY, true, _angle_slots)
+		d_s = _sensors.sense_floor(collision_map, collision_layer_index, px - width_radius, py + height_radius, SLOT_SECONDARY, true, _angle_slots)
 		speed = xsp
 	var dist := _sonic_angle(d_p, d_s)
 	if dist == 0:
@@ -1503,7 +1342,7 @@ func _angle_pos() -> bool:
 ## está marcado (255) o difiere 0x20 o más del actual, el ángulo actual se
 ## redondea al cuadrante. Devuelve la distancia elegida.
 func _sonic_angle(d_primary: int, d_secondary: int) -> int:
-	var chosen := _angle_slots[SLOT_SECONDARY]
+	var chosen: int = _angle_slots[SLOT_SECONDARY]
 	var dist := d_secondary
 	if d_secondary > d_primary:
 		chosen = _angle_slots[SLOT_PRIMARY]
@@ -1557,12 +1396,12 @@ func _calc_room_over_head(a: int) -> int:
 	_angle_slots[SLOT_SECONDARY] = a
 	var q := (a + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	if q == C.ANGLE_RIGHT_ANGLE:
-		return _check_left_ceiling_dist().x
+		return _sensors.check_left_ceiling_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots).x
 	if q == C.ANGLE_HALF_TURN:
-		return _check_ceiling().x
+		return _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots).x
 	if q == C.ANGLE_QUADRANT_MASK:
-		return _check_right_ceiling_dist().x
-	return _check_floor().x
+		return _sensors.check_right_ceiling_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots).x
+	return _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots).x
 
 
 # --- Aire (Obj01_MdJump / Obj01_MdAir) ----------------------------------------
@@ -1678,7 +1517,7 @@ func _jump_peak_decelerate() -> void:
 func _do_level_collision() -> void:
 	var q := (MdTrig.calc_angle(xsp, ysp) - C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	if q == C.ANGLE_RIGHT_ANGLE:
-		var dl := _check_left_wall_dist()
+		var dl := _sensors.check_left_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
 		if dl < 0:
 			x_sub -= dl << C.SUBPIXEL_SHIFT
 			xsp = 0
@@ -1687,7 +1526,7 @@ func _do_level_collision() -> void:
 		_hit_ceiling_or_floor()
 	elif q == C.ANGLE_HALF_TURN:
 		_air_walls()
-		var c := _check_ceiling()
+		var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 		if c.x < 0:
 			y_sub -= c.x << C.SUBPIXEL_SHIFT
 			if ((c.z + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) == 0:
@@ -1698,7 +1537,7 @@ func _do_level_collision() -> void:
 				_reset_on_floor()
 				gsp = ysp if c.z < C.ANGLE_HALF_TURN else -ysp
 	elif q == C.ANGLE_QUADRANT_MASK:
-		var dr := _check_right_wall_dist()
+		var dr := _sensors.check_right_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
 		if dr < 0:
 			x_sub += dr << C.SUBPIXEL_SHIFT
 			xsp = 0
@@ -1707,7 +1546,7 @@ func _do_level_collision() -> void:
 		_hit_ceiling_or_floor()
 	else:
 		_air_walls()
-		var f := _check_floor()
+		var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 		if f.x >= 0:
 			return
 		var lim := _sbyte(-(_sbyte(ysp >> C.SUBPIXEL_SHIFT) + C.LANDING_SANITY_MARGIN))
@@ -1718,11 +1557,11 @@ func _do_level_collision() -> void:
 
 ## Paredes izquierda y derecha en el aire (caída o subida).
 func _air_walls() -> void:
-	var dl := _check_left_wall_dist()
+	var dl := _sensors.check_left_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
 	if dl < 0:
 		x_sub -= dl << C.SUBPIXEL_SHIFT
 		xsp = 0
-	var dr := _check_right_wall_dist()
+	var dr := _sensors.check_right_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
 	if dr < 0:
 		x_sub += dr << C.SUBPIXEL_SHIFT
 		xsp = 0
@@ -1730,7 +1569,7 @@ func _air_walls() -> void:
 
 ## Sonic_HitCeiling / Sonic_HitFloor (movimiento casi horizontal).
 func _hit_ceiling_or_floor() -> void:
-	var c := _check_ceiling()
+	var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 	if c.x < 0:
 		y_sub -= c.x << C.SUBPIXEL_SHIFT
 		if ysp < 0:
@@ -1738,7 +1577,7 @@ func _hit_ceiling_or_floor() -> void:
 		return
 	if ysp < 0:
 		return
-	var f := _check_floor()
+	var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 	if f.x >= 0:
 		return
 	y_sub += f.x << C.SUBPIXEL_SHIFT
@@ -1916,98 +1755,18 @@ func _drowned_motion() -> void:
 	ysp += C.DROWN_GRAVITY
 
 
-# --- Pares de sensores ----------------------------------------------------------
+# --- Sensores (delegados a player_sensors.gd, A53) -----------------------------
 
-## Sonic_CheckFloor: sensores A/B bajo los pies. Vector3i(más cercano, otro, ángulo).
 func _check_floor() -> Vector3i:
-	var px := pixel_x()
-	var sy := pixel_y() + height_radius
-	var dr := _sense_floor(px + width_radius, sy, SLOT_PRIMARY, true)
-	var dl := _sense_floor(px - width_radius, sy, SLOT_SECONDARY, true)
-	return _nearest(dr, dl, 0)
+	return _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
 
 
-## Sonic_CheckCeiling: sensores C/D sobre la cabeza.
-func _check_ceiling() -> Vector3i:
-	var px := pixel_x()
-	var sy := pixel_y() - height_radius
-	var dr := _sense_ceiling(px + width_radius, sy, SLOT_PRIMARY, false)
-	var dl := _sense_ceiling(px - width_radius, sy, SLOT_SECONDARY, false)
-	return _nearest(dr, dl, C.ANGLE_HALF_TURN)
-
-
-## CheckRightCeilingDist: par de sensores hacia la derecha a x + radio_y.
-func _check_right_ceiling_dist() -> Vector3i:
-	var sx := pixel_x() + height_radius
-	var dr := _sense_right_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY, false)
-	var dl := _sense_right_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY, false)
-	return _nearest(dr, dl, C.ANGLE_QUADRANT_MASK)
-
-
-## CheckLeftCeilingDist: par de sensores hacia la izquierda a x - radio_y.
-func _check_left_ceiling_dist() -> Vector3i:
-	var sx := pixel_x() - height_radius
-	var dr := _sense_left_wall(sx, pixel_y() - width_radius, SLOT_PRIMARY, false)
-	var dl := _sense_left_wall(sx, pixel_y() + width_radius, SLOT_SECONDARY, false)
-	return _nearest(dr, dl, C.ANGLE_RIGHT_ANGLE)
-
-
-## CheckRightWallDist (sensor F en el aire): x + 10, a la altura del centro.
-func _check_right_wall_dist() -> int:
-	return _sense_right_wall(pixel_x() + C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY, false)
-
-
-## CheckLeftWallDist (sensor E en el aire): x - 10, a la altura del centro.
-func _check_left_wall_dist() -> int:
-	return _sense_left_wall(pixel_x() - C.PUSH_SENSOR_DISTANCE, pixel_y(), SLOT_PRIMARY, false)
-
-
-## Cola común de los pares de sensores: gana el más cercano (empate:
-## Secondary); ángulo marcado (255) -> flag_default.
-func _nearest(d_primary: int, d_secondary: int, flag_default: int) -> Vector3i:
-	var a := _angle_slots[SLOT_SECONDARY]
-	var near := d_secondary
-	var other := d_primary
-	if d_secondary > d_primary:
-		a = _angle_slots[SLOT_PRIMARY]
-		near = d_primary
-		other = d_secondary
-	if a == C.FLAGGED_ANGLE:
-		a = flag_default
-	return Vector3i(near, other, a)
-
-
-# --- Sensores sueltos (FindFloor / FindWall) ------------------------------------
-
-## top: true = bit top_solid (ve FULL y TOP_ONLY); false = lrb_solid (solo FULL).
-func _sense_floor(sx: int, sy: int, slot: int, top: bool) -> int:
-	return _find_floor(true, sy, sx, C.TILE_SIZE, false, slot, top)
-
-
-## Techo: la coordenada se invierte dentro de la celda (eori.w #$F) y las
-## alturas se niegan (bit de volteo vertical en d6).
 func _sense_ceiling(sx: int, sy: int, slot: int, top: bool) -> int:
-	return _find_floor(true, sy ^ C.TILE_MASK, sx, -C.TILE_SIZE, true, slot, top)
-
-
-func _sense_right_wall(sx: int, sy: int, slot: int, top: bool) -> int:
-	return _find_floor(false, sx, sy, C.TILE_SIZE, false, slot, top)
+	return _sensors.sense_ceiling(collision_map, collision_layer_index, sx, sy, slot, top, _angle_slots)
 
 
 func _sense_left_wall(sx: int, sy: int, slot: int, top: bool) -> int:
-	return _find_floor(false, sx ^ C.TILE_MASK, sy, -C.TILE_SIZE, true, slot, top)
-
-
-## FindFloor / FindWall: la rutina vive en TileSensor (A7, compartida con los
-## objetos); aquí solo se pasa la capa del jugador y la ranura de ángulo.
-## Devuelve la distancia en píxeles (0 = en el último píxel libre; negativa =
-## dentro del sólido) y deja el ángulo de la última celda no vacía en la
-## ranura slot.
-func _find_floor(vertical: bool, along: int, across: int, dir: int, flip: bool, slot: int, top: bool) -> int:
-	_angle_out[0] = _angle_slots[slot]
-	var d := TileSensor.find_floor(collision_map, collision_layer_index, vertical, along, across, dir, flip, top, _angle_out)
-	_angle_slots[slot] = _angle_out[0]
-	return d
+	return _sensors.sense_left_wall(collision_map, collision_layer_index, sx, sy, slot, top, _angle_slots)
 
 
 ## Byte con signo (comparaciones cmp.b del original).
