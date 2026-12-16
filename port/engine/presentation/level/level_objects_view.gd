@@ -38,6 +38,12 @@ extends Node2D
 ## Solo para leer las animaciones del resorte (nombres de estado).
 const C = preload("res://engine/physics_constants.gd")
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
+## Imágenes del .mfa sustituidas por arte propio (número de imagen -> PNG).
+## A71: la caja Super (712) y su icono (107) muestran la esmeralda dorada del HUD.
+const IMAGE_OVERRIDES := {
+	712: "res://assets/ui/hud/caja_super.png",
+	107: "res://assets/ui/hud/efecto_super.png",
+}
 ## Explosiones, puntos, destellos y restos (A28).
 const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 ## Efectos del jugador: boost, polvo, escudos, invencibilidad (A36).
@@ -175,6 +181,25 @@ class Entry:
 	var seen := 0
 
 
+## Número de imagen -> textura sustituta ya cargada (caché compartida).
+static var _override_textures := {}
+
+
+## Textura final de una imagen: la sustituta de IMAGE_OVERRIDES si existe, o
+## fallback si se usa la original del .mfa.
+static func texture_for_image(image_id: int, fallback: Texture2D) -> Texture2D:
+	if not IMAGE_OVERRIDES.has(image_id):
+		return fallback
+	if not _override_textures.has(image_id):
+		var path: String = IMAGE_OVERRIDES[image_id]
+		var tex: Texture2D = load(path)
+		if tex == null:
+			push_error("LevelObjectsView: no se pudo cargar %s" % path)
+			return fallback
+		_override_textures[image_id] = tex
+	return _override_textures[image_id]
+
+
 ## false = sin culling por cámara (pruebas y mediciones).
 var culling := true
 ## Cuántos sprites hay creados (visibles o no), sin contar los efectos.
@@ -244,7 +269,7 @@ func setup(level: Level) -> bool:
 		effects = EFFECTS.new()
 		effects.name = "Effects"
 		add_child(effects)
-		effects.setup(level, _hotspot_of, _handle_of)
+		effects.setup(level, _hotspot_of, _handle_of, texture_for_image)
 		player_effects = PLAYER_EFFECTS.new()
 		player_effects.name = "PlayerEffects"
 		add_child(player_effects)
@@ -691,7 +716,7 @@ func _animate(e: Entry, anim: int, direction: int) -> void:
 	e.advanced_at = _pass
 	e.direction = d.direction
 	var f := mini(e.frame, d.frame_count() - 1)
-	e.sprite.texture = d.textures[f]
+	e.sprite.texture = texture_for_image(d.images[f], d.textures[f])
 	e.sprite.offset = Vector2(-d.hotspots[f])
 
 
@@ -738,7 +763,7 @@ static func _reach_of(data: PlayerAnimationData) -> int:
 			var d := data.get_direction(anim, direction)
 			for i in d.frame_count():
 				var h := d.hotspots[i]
-				var size := Vector2i(d.textures[i].get_size())
+				var size := Vector2i(texture_for_image(d.images[i], d.textures[i]).get_size())
 				reach = maxi(reach, maxi(maxi(absi(h.x), absi(size.x - h.x)), maxi(absi(h.y), absi(size.y - h.y))))
 	return reach
 

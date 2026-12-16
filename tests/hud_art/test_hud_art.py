@@ -30,6 +30,7 @@ EXPECTED_SIZES: Dict[str, Tuple[int, int]] = {
     "pause.png": (14, 14),
     "glyph_apostrophe.png": (5, 6),
     "efecto_super.png": (16, 14),
+    "caja_super.png": (32, 32),
 }
 
 
@@ -84,6 +85,26 @@ class TestHudArt(unittest.TestCase):
             self.assertTrue(res_path.startswith("res://"), f"Ruta inválida: {res_path}")
             disk_path = REPO_ROOT / "port" / res_path.removeprefix("res://")
             self.assertTrue(disk_path.is_file(), f"Ruta en hud_layouts.json no existe: {disk_path}")
+
+    def test_caja_super_composes_emerald_into_monitor_712(self) -> None:
+        base_path = REPO_ROOT / "port" / "assets" / "final_fall" / "images" / "712.png"
+        with (
+            Image.open(base_path).convert("RGBA") as base,
+            Image.open(HUD_ART_DIR / "efecto_super.png").convert("RGBA") as icon,
+            Image.open(HUD_ART_DIR / "caja_super.png").convert("RGBA") as box,
+        ):
+            ox, oy = make_hud_art.SUPER_BOX_ICON_AT
+            bpx = base.load()
+            ipx = icon.load()
+            cpx = box.load()
+            for y in range(box.height):
+                for x in range(box.width):
+                    if ox <= x < ox + icon.width and oy <= y < oy + icon.height:
+                        ip = ipx[x - ox, y - oy]
+                        expected = ip if ip[3] == 255 else make_hud_art.MONITOR_SCREEN_BG
+                        self.assertEqual(cpx[x, y], expected, f"Píxel interior ({x}, {y}) no coincide")
+                    else:
+                        self.assertEqual(cpx[x, y], bpx[x, y], f"Píxel exterior ({x}, {y}) alterado")
 
 
 if __name__ == "__main__":
