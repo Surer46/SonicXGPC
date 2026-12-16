@@ -35,6 +35,12 @@ Write-Host "Proyecto: $portDir"
 # Godot escribe errores en stderr; no deben detener el script.
 $ErrorActionPreference = 'Continue'
 
+# user:// propio de este worktree: dos suites a la vez (ejecutor, verificacion,
+# publicacion) no se pisan los archivos temporales de las pruebas. Godot lo
+# busca dentro de APPDATA; Python no lo usa aqui (corre con -I).
+$env:APPDATA = Join-Path $repoRoot '.scratch\appdata'
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+
 Write-Host "== Importacion headless =="
 & $godot --headless --path $portDir --import
 $importCode = $LASTEXITCODE
