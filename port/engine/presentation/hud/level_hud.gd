@@ -51,6 +51,11 @@ const PANEL_ANIM_NO_RINGS := 1
 const CHARACTER_NAMES := ["sonic", "tails", "knuckles", "sonic_tails"]
 ## GUI_Icon: animación 0 = Sonic, 1 = Tails, 2 = Knuckles.
 const CHARACTER_ICON_ANIMS := [0, 1, 2, 0]
+## Estilo de las púas del rótulo y del icono de vidas (A80). PLUS, de fábrica:
+## púas con los colores del personaje (layouts.emblem_swap). CLASSIC: las azules
+## de la imagen original, con cualquier personaje. Las letras, las barras y la
+## cara no cambian con el estilo.
+enum Style { PLUS, CLASSIC }
 
 ## Tope del dibujo: 9'59"98. El original mata al jugador a los 9:59 (#1864).
 const MAX_DISPLAY_TICKS := 9 * 3600 + 59 * 60 + 59
@@ -66,6 +71,18 @@ const EFFECT_OFF_ALPHA := 56.0 / 128.0
 var target: Player = null
 ## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
 var character := 0
+## Estilo de las púas. Cambiarlo con el HUD en pantalla lo redibuja al momento,
+## en los dos sentidos. No tira la caché: las texturas de PLUS siguen valiendo.
+var style := Style.PLUS:
+	set(p_style):
+		if not Style.values().has(p_style):
+			push_warning("LevelHud: estilo de púas desconocido: %s" % p_style)
+			return
+		if p_style == style:
+			return
+		style = p_style
+		if is_instance_valid(target) and _level != null:
+			_refresh()
 ## Disposición en uso ("pc" o "movil").
 var layout_name := HudLayout.PC
 var layouts: HudLayout = null
@@ -100,8 +117,9 @@ var _digits := {}
 var _quote: Texture2D = null
 ## Glifo ' del arte nuevo de B9 (glifos.apostrofo).
 var _apostrophe: Texture2D = null
-## Personaje -> icono con el emblema ya recoloreado.
-var _icons := {}
+## (personaje, imagen base) -> textura con las púas ya recoloreadas. Cada una se
+## calcula una sola vez y se guarda aunque el estilo pase a CLASSIC.
+var _recolored := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
 var _blink_ticks := -1
 
@@ -215,13 +233,17 @@ func _refresh() -> void:
 	var view := _level.camera.screen_size()
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
 
+	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
+	var character_name: String = str(CHARACTER_NAMES[who])
+	var icon_direction := _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
+	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view),
+			_recolored_texture(icon_direction.textures[0], character_name))
+
 	var anim := PANEL_ANIM_NORMAL if _blink_ticks < 0 else PANEL_ANIM_NO_RINGS
 	var d := _panel_data.get_direction(anim, 0)
-	_show_frame(panel, d, panel_frame(), layouts.position_of(layout_name, "rotulos", view))
-	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
-	var icon_direction := _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
-	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view))
-	icon.texture = _icon_texture(CHARACTER_NAMES[who], icon_direction.textures[0])
+	var pframe := panel_frame()
+	_show_frame(panel, d, pframe, layouts.position_of(layout_name, "rotulos", view),
+			_recolored_texture(d.textures[pframe], character_name))
 
 	var at := layouts.position_of(layout_name, "score", view, digit)
 	var text := str(maxi(target.score, 0))
@@ -339,32 +361,43 @@ func _write(field: Node2D, piece: String, text: String, x: int) -> void:
 			cursor += DIGIT_WIDTH
 
 
-## El emblema de púas viene dibujado dentro de cada GUI_Icon con colores
-## propios; se cambian por los del personaje. Se calcula una vez por personaje.
-func _icon_texture(character_name: String, original: Texture2D) -> Texture2D:
-	if _icons.has(character_name):
-		return _icons[character_name]
+## Devuelve `texture` con las púas recoloreadas al personaje según
+## `layouts.emblem_swap` (PLUS), o la misma textura intacta (CLASSIC, o un
+## personaje sin swap, p. ej. Sonic). Cada textura se calcula una sola vez por
+## (personaje, imagen base) y nunca se recalcula por tick.
+func _recolored_texture(texture: Texture2D, character_name: String) -> Texture2D:
+	if style == Style.CLASSIC:
+		return texture
 	var swap := layouts.emblem_swap(character_name)
-	var out := original
-	if not swap.is_empty():
-		var image := original.get_image()
-		image.convert(Image.FORMAT_RGBA8)
-		for y in image.get_height():
-			for x in image.get_width():
-				var c := image.get_pixel(x, y)
-				var key := c.to_html(false)
-				if c.a > 0.0 and swap.has(key):
-					var replacement: Color = swap[key]
+	if swap.is_empty():
+		return texture
+	# La textura de load() es la misma instancia en toda la sesión
+	# (PlayerAnimationData la comparte): su instance_id sirve de clave.
+	var key := "%s::%d" % [character_name, texture.get_instance_id()]
+	if _recolored.has(key):
+		return _recolored[key]
+	# Se recolorea una copia: la imagen de la textura base queda intacta, así que
+	# CLASSIC sigue viéndose azul después de haber pasado por PLUS.
+	var image := texture.get_image().duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a > 0.0:
+				var html: String = c.to_html(false)
+				if swap.has(html):
+					var replacement: Color = swap[html]
 					replacement.a = c.a
 					image.set_pixel(x, y, replacement)
-		out = ImageTexture.create_from_image(image)
-	_icons[character_name] = out
+	var out := ImageTexture.create_from_image(image)
+	_recolored[key] = out
 	return out
 
 
-## pos es el hotspot.
-func _show_frame(sprite: Sprite2D, d: PlayerAnimationData.Direction, frame: int, pos: Vector2i) -> void:
-	sprite.texture = d.textures[frame]
+## pos es el hotspot. Si se pasa `texture`, se usa en lugar de d.textures[frame]
+## (mismo tamaño y hotspot: las púas ya recoloreadas).
+func _show_frame(sprite: Sprite2D, d: PlayerAnimationData.Direction, frame: int, pos: Vector2i, texture: Texture2D = null) -> void:
+	sprite.texture = texture if texture != null else d.textures[frame]
 	sprite.position = Vector2(pos - d.hotspots[frame])
 
 
