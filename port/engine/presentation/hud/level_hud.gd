@@ -67,6 +67,10 @@ const HUD_LAYER := 10
 ## sobre fondos claros se perdían entre la malla; 56/128 (44 %) lo eligió Zuy (A74).
 const EFFECT_OFF_ALPHA := 56.0 / 128.0
 
+## Sobrescritura opcional de argumentos de línea de órdenes para pruebas
+## (PackedStringArray o null para usar OS.get_cmdline_user_args()).
+static var cmdline_args_override: Variant = null
+
 ## Jugador cuyo estado se muestra.
 var target: Player = null
 ## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
@@ -167,12 +171,7 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		time_node = _new_field("Time")
 		rings_node = _new_field("Rings")
 		lives_node = _new_field("Lives")
-		var pause_style := layouts.style("pausa").duplicate()
-		pause_style["textura"] = TouchLayout.PAUSE_TEXTURE_PATH
-		pause_button = HudPlate.new()
-		pause_button.name = "Pause"
-		pause_button.set_style(pause_style)
-		add_child(pause_button)
+		pause_button = _new_plate("Pause", "pausa")
 		effect_bar = _new_plate("EffectBar", "barra")
 		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
 			var id := str(effect["id"])
@@ -186,7 +185,25 @@ func setup(p_level: Level, p_player: Player) -> bool:
 	_blink_ticks = -1
 	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
 	UserSettings.subscribe(self, _apply_settings_from_user)
-	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
+	return set_layout(HudLayout.choose(
+			_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls()))
+
+
+static func _cmdline_args() -> PackedStringArray:
+	if cmdline_args_override is PackedStringArray:
+		return cmdline_args_override as PackedStringArray
+	return OS.get_cmdline_user_args()
+
+
+## Sincroniza la disposición con la visibilidad de los controles táctiles (A86).
+## Si el usuario fijó --hud o video/hud, esa preferencia manda siempre.
+func sync_touch_layout() -> void:
+	if layouts == null or _level == null:
+		return
+	var desired := HudLayout.choose(
+			_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls())
+	if desired != layout_name:
+		set_layout(desired)
 
 
 func _apply_settings_from_user() -> void:

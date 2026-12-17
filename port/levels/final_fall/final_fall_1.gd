@@ -48,7 +48,9 @@ func _ready() -> void:
 			touch_controls.suppressed = true
 			act_card.finished.connect(func() -> void:
 				if is_instance_valid(touch_controls):
-					touch_controls.suppressed = false)
+					touch_controls.suppressed = false
+				if is_instance_valid(hud):
+					hud.sync_touch_layout())
 
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
@@ -93,6 +95,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		touch_controls.name = "TouchControls"
 		add_child(touch_controls)
 		touch_controls.setup(level.camera.screen_size())
+		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
 		# Una sola conexión: parallax, objetos y HUD, tras cada tick del nivel.
 		level.ticked.connect(_after_level_tick)
 		# Primer paso con la cámara ya colocada sobre el jugador.
