@@ -91,7 +91,7 @@ func test_guardar_y_cargar_ajustes_conserva_claves() -> Variant:
 	var s := UserSettings.new()
 	s.aspect = ScreenMode.Aspect.ASPECT_4_3
 	s.fullscreen = true
-	s.scaling = ScreenMode.Scaling.FILL
+	s.scaling = ScreenMode.Scaling.SHARP
 	s.scanlines = true
 	s.fps_counter = true
 	s.hud_style = UserSettings.HudStyle.CLASSIC
@@ -117,7 +117,7 @@ func test_guardar_y_cargar_ajustes_conserva_claves() -> Variant:
 		return "video/hud no se conservó: '%s'" % kept_hud
 	if sm_aspect != ScreenMode.Aspect.ASPECT_4_3 or loaded.aspect != ScreenMode.Aspect.ASPECT_4_3:
 		return "aspect no coincidió con ScreenMode: sm=%d loaded=%d" % [sm_aspect, loaded.aspect]
-	if not loaded.fullscreen or loaded.scaling != ScreenMode.Scaling.FILL:
+	if not loaded.fullscreen or loaded.scaling != ScreenMode.Scaling.SHARP:
 		return "fullscreen=%s scaling=%d" % [str(loaded.fullscreen), loaded.scaling]
 	if not loaded.scanlines or not loaded.fps_counter:
 		return "scanlines=%s fps=%s" % [str(loaded.scanlines), str(loaded.fps_counter)]
@@ -392,9 +392,9 @@ func test_volver_al_titulo_con_menu_abierto_y_toque_emulado() -> Variant:
 	var emu_handled := opt.handle_input(_mouse_event(back_row.row_hit_rect().get_center(), true, InputEvent.DEVICE_ID_EMULATION))
 	var req_after_emu := requested.size()
 
-	# Clic real en flecha de SCREEN SIZE cambia a 4:3 al momento.
+	# Clic real en flecha izquierda de SCREEN SIZE cambia a 4:3 al momento (16:9 <- 4:3).
 	var ss_row := opt.option_row("screen_size")
-	opt.handle_input(_mouse_event(ss_row.right_arrow_hit_rect().get_center(), true, 0))
+	opt.handle_input(_mouse_event(ss_row.left_arrow_hit_rect().get_center(), true, 0))
 	var size_after_toggle := opt.view_size
 
 	# Esc vuelve al título con el menú abierto.

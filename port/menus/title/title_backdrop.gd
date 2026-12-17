@@ -123,8 +123,7 @@ func step() -> void:
 func apply_layout() -> void:
 	if not _setup_done:
 		return
-	var classic := is_classic_view()
-	var center_shift := CLASSIC_CENTER_SHIFT if classic else Vector2i.ZERO
+	var center_shift := center_shift_for(view_size)
 
 	# Cielo
 	var cielo_hs := _hotspot("cielo")
@@ -164,6 +163,13 @@ func apply_layout() -> void:
 	_tails.position = Vector2(TAILS_OBJ_POS - _hotspot("tails_0") + center_shift)
 	_knuckles.position = Vector2(KNUCKLES_OBJ_POS - _hotspot("knuckles_0") + center_shift)
 	_logo.position = Vector2(LOGO_OBJ_POS - _logo_hotspot + center_shift)
+
+
+static func center_shift_for(p_size: Vector2i) -> Vector2i:
+	if ScreenMode.aspect_for_width(p_size.x) == ScreenMode.Aspect.ASPECT_4_3:
+		return CLASSIC_CENTER_SHIFT
+	@warning_ignore("integer_division")
+	return Vector2i((p_size.x - VIEW_WIDE.x) / 2, 0)
 
 
 func is_classic_view() -> bool:

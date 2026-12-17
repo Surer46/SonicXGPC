@@ -208,8 +208,12 @@ func step(level: Level) -> void:
 
 
 ## Ancho de la vista del original que corresponde a una vista de view_width.
+## El original solo tiene dos anchos: 320 (4:3) y 427 (16:9, usada también como
+## referencia para 16:10).
 static func original_width(view_width: int) -> int:
-	return ScreenMode.size_of(ScreenMode.aspect_for_width(view_width)).x
+	if ScreenMode.aspect_for_width(view_width) == ScreenMode.Aspect.ASPECT_4_3:
+		return ScreenMode.size_of(ScreenMode.Aspect.ASPECT_4_3).x
+	return ScreenMode.size_of(ScreenMode.Aspect.ASPECT_16_9).x
 
 
 ## Borde izquierdo que tendría la vista del original centrada donde la del port.
@@ -273,7 +277,7 @@ func _move(p: Piece, left: int, top: int) -> void:
 func _apply_visibility(background: int, aspect: ScreenMode.Aspect) -> void:
 	var table: Dictionary = FF1_VISIBILITY if frame_index == C.FRAME_FINAL_FALL_1 else FF2_VISIBILITY
 	var wanted: Dictionary = table.get(background, {})
-	if frame_index == C.FRAME_FINAL_FALL_2 and aspect == ScreenMode.Aspect.ASPECT_16_9:
+	if frame_index == C.FRAME_FINAL_FALL_2 and aspect != ScreenMode.Aspect.ASPECT_4_3:
 		wanted = wanted.merged(FF2_VISIBILITY_16_9.get(background, {}), true)
 	for object: String in wanted:
 		var p := piece(object)

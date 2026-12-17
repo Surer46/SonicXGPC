@@ -363,7 +363,7 @@ func _step_phase() -> void:
 
 func _apply_layout() -> void:
 	var classic := _is_classic_view()
-	var center_dx := CLASSIC_CENTER_SHIFT_X if classic else 0
+	var center_dx := TitleBackdrop.center_shift_for(view_size).x
 
 	# Texto de aviso
 	var prompt_y := PROMPT_Y_CLASSIC if classic else PROMPT_Y_WIDE

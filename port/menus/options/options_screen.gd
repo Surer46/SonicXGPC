@@ -30,6 +30,11 @@ const BACK_HEADER_GAP := 12
 const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
 const COL_KEYBOARD := OptionsControlsTab.COL_KEYBOARD
 const COL_GAMEPAD := OptionsControlsTab.COL_GAMEPAD
+const ASPECT_CYCLE := [
+	ScreenMode.Aspect.ASPECT_16_9,
+	ScreenMode.Aspect.ASPECT_16_10,
+	ScreenMode.Aspect.ASPECT_4_3,
+]
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -668,7 +673,8 @@ func _refresh_values_and_selection() -> void:
 func _value_label_for(row_id: String) -> String:
 	match row_id:
 		"screen_size":
-			return "4:3" if _settings.aspect == ScreenMode.Aspect.ASPECT_4_3 else "16:9"
+			var label: Variant = ScreenMode.NAMES.find_key(_settings.aspect)
+			return str(label) if label != null else "16:9"
 		"fullscreen":
 			return "ON" if _settings.fullscreen else "OFF"
 		"scaling":
@@ -740,14 +746,14 @@ func _activate_selected() -> bool:
 	return false
 
 
-func _cycle_option(row_id: String, _delta: int) -> void:
+func _cycle_option(row_id: String, delta: int) -> void:
 	match row_id:
 		"screen_size":
-			_settings.aspect = (
-				ScreenMode.Aspect.ASPECT_4_3
-				if _settings.aspect == ScreenMode.Aspect.ASPECT_16_9
-				else ScreenMode.Aspect.ASPECT_16_9
-			)
+			var step := -1 if delta < 0 else 1
+			var idx := ASPECT_CYCLE.find(_settings.aspect)
+			if idx < 0:
+				idx = 0
+			_settings.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
 		"fullscreen":
 			_settings.fullscreen = not _settings.fullscreen
 		"scaling":

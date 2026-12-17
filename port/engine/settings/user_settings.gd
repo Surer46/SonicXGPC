@@ -136,7 +136,7 @@ static func _prune_subscribers() -> void:
 
 ## Restaura todos los ajustes a sus valores de fábrica.
 func reset_to_defaults() -> void:
-	aspect = ScreenMode.DEFAULT_ASPECT
+	aspect = ScreenMode.default_aspect()
 	fullscreen = false
 	scaling = ScreenMode.DEFAULT_SCALING
 	scanlines = false
