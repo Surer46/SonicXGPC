@@ -375,9 +375,12 @@ func test_menu_background_diagonals_reach_borders_in_both_views() -> Variant:
 						break
 					var rects: Array[Rect2i] = []
 					var any_visible := false
+					var tile_size := tex_size
 					for sp in tiles:
 						var pos := Vector2i(roundi(sp.position.x), roundi(sp.position.y))
-						var r := Rect2i(pos, tex_size)
+						var sp_size := Vector2i(sp.region_rect.size) if sp.region_enabled else tex_size
+						tile_size = sp_size
+						var r := Rect2i(pos, sp_size)
 						rects.append(r)
 						if r.intersects(view_rect):
 							any_visible = true
@@ -395,13 +398,13 @@ func test_menu_background_diagonals_reach_borders_in_both_views() -> Variant:
 							break
 					if err != "":
 						break
-					var before_first := Rect2i(rects[0].position - MenuBackground.CUADROS_TILE_STEP, tex_size)
+					var before_first := Rect2i(rects[0].position - MenuBackground.CUADROS_TILE_STEP, tile_size)
 					if before_first.intersects(view_rect):
 						err = "vista %s cuadro %d diag %d deja extremo inferior/izquierdo visible: %s" % [
 							str(vsize), f, diag_idx, str(rects[0])
 						]
 						break
-					var after_last := Rect2i(rects[rects.size() - 1].position + MenuBackground.CUADROS_TILE_STEP, tex_size)
+					var after_last := Rect2i(rects[rects.size() - 1].position + MenuBackground.CUADROS_TILE_STEP, tile_size)
 					if after_last.intersects(view_rect):
 						err = "vista %s cuadro %d diag %d deja extremo derecho/superior visible: %s" % [
 							str(vsize), f, diag_idx, str(rects[rects.size() - 1])
