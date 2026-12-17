@@ -487,7 +487,9 @@ func _process(_delta: float) -> bool:
 
 static func _run_emulated_touch_check(root_win: Window) -> Variant:
 	var prev_size := root_win.size
+	var prev_scale_size := root_win.content_scale_size
 	for view: Vector2i in [WIDE, CLASSIC]:
+		root_win.content_scale_size = view
 		root_win.size = view
 		var ts := _make_title(view, true)
 		ts.options_scene_path = MenuRoutes.TITLE_SCENE
@@ -513,15 +515,18 @@ static func _run_emulated_touch_check(root_win: Window) -> Variant:
 		ts.free()
 
 		if phase_after_first != TitleScreen.Phase.MENU or pending_after_first != "":
+			root_win.content_scale_size = prev_scale_size
 			root_win.size = prev_size
 			return "vista %s: un solo toque sobre el aviso eligió opción: phase=%d pending='%s'" % [
 				str(view), phase_after_first, pending_after_first
 			]
 		if phase_after_second != TitleScreen.Phase.FADE_OUT or pending_after_second == "":
+			root_win.content_scale_size = prev_scale_size
 			root_win.size = prev_size
 			return "vista %s: el segundo toque no eligió fila: phase=%d pending='%s'" % [
 				str(view), phase_after_second, pending_after_second
 			]
+	root_win.content_scale_size = prev_scale_size
 	root_win.size = prev_size
 	return true
 

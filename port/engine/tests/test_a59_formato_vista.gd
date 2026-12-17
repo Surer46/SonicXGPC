@@ -27,6 +27,7 @@ func test_is_wide_view_y_coincidencia_con_screen_mode() -> Variant:
 		[256, false],
 		[320, false],
 		[321, true],
+		[384, true],
 		[427, true],
 	]
 	var err := ""
@@ -35,7 +36,7 @@ func test_is_wide_view_y_coincidencia_con_screen_mode() -> Variant:
 		var want: bool = c[1]
 		cam.screen_size_override = Vector2i(w, 224)
 		var got := cam.is_wide_view()
-		var from_mode := ScreenMode.aspect_for_width(w) == ScreenMode.Aspect.ASPECT_16_9
+		var from_mode := ScreenMode.aspect_for_width(w) != ScreenMode.Aspect.ASPECT_4_3
 		if got != want:
 			err = "ancho %d: is_wide_view() = %s, esperado %s" % [w, str(got), str(want)]
 			break
