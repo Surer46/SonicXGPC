@@ -33,6 +33,60 @@ def _write_wav(path: Path, frequency: int, channels: int, frames: int) -> None:
         wav_file.writeframes(b"\x00\x00" * frames * channels)
 
 
+_PCM_SUBFORMAT = bytes.fromhex("0100000000001000800000aa00389b71")
+_FLOAT_SUBFORMAT = bytes.fromhex("0300000000001000800000aa00389b71")
+
+
+def _write_wav_extensible(
+    path: Path,
+    frequency: int,
+    channels: int,
+    frames: int,
+    subformat: bytes = _PCM_SUBFORMAT,
+) -> bytes:
+    bits = 16
+    block_align = channels * 2
+    byte_rate = frequency * block_align
+    samples = bytes((index * 7) % 256 for index in range(frames * block_align))
+    fmt = (
+        struct.pack(
+            "<HHIIHHHHI",
+            0xFFFE,
+            channels,
+            frequency,
+            byte_rate,
+            block_align,
+            bits,
+            22,
+            bits,
+            0,
+        )
+        + subformat
+    )
+    body = (
+        b"WAVE"
+        + b"fmt "
+        + struct.pack("<I", len(fmt))
+        + fmt
+        + b"data"
+        + struct.pack("<I", len(samples))
+        + samples
+    )
+    path.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
+    return samples
+
+
+def _parse_wav_chunks(data: bytes) -> dict[bytes, bytes]:
+    chunks: dict[bytes, bytes] = {}
+    pos = 12
+    while pos + 8 <= len(data):
+        chunk_id = data[pos : pos + 4]
+        size = struct.unpack_from("<I", data, pos + 4)[0]
+        chunks[chunk_id] = data[pos + 8 : pos + 8 + size]
+        pos += 8 + size + (size & 1)
+    return chunks
+
+
 def _ogg_page(
     payload: bytes,
     granule: int,
@@ -74,6 +128,60 @@ class TestExportAudioUnits(unittest.TestCase):
         self.assertEqual(export_audio.normalize_id("Canción Ñoña"), "cancion_nona")
         self.assertEqual(export_audio.normalize_id("  ___S3K_4E... "), "s3k_4e")
         self.assertEqual(export_audio.normalize_id("ding fix.wav"), "ding_fix_wav")
+
+    def test_extensible_pcm_wav_is_converted_with_same_samples(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sounds = tmp_path / "sounds"
+            sounds.mkdir()
+            source = sounds / "Ding Extensible.wav"
+            samples = _write_wav_extensible(source, 44100, 2, 4410)
+            out = tmp_path / "out"
+            entries = export_audio.export_from_uses(
+                {"Ding Extensible": [1]}, sounds, out
+            )
+            self.assertEqual(entries[0]["id"], "ding_extensible")
+            self.assertEqual(entries[0]["duracion_ms"], 100)
+            output = (out / "efectos" / "ding_extensible.wav").read_bytes()
+            chunks = _parse_wav_chunks(output)
+            fmt = chunks[b"fmt "]
+            self.assertEqual(len(fmt), 16)
+            self.assertEqual(struct.unpack_from("<H", fmt, 0)[0], 1)
+            self.assertEqual(
+                struct.unpack_from("<HIIHH", fmt, 2),
+                (2, 44100, 44100 * 4, 4, 16),
+            )
+            self.assertEqual(chunks[b"data"], samples)
+            self.assertEqual(struct.unpack_from("<I", output, 4)[0], len(output) - 8)
+
+    def test_normal_wav_is_copied_byte_for_byte(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sounds = tmp_path / "sounds"
+            sounds.mkdir()
+            source = sounds / "Normal.wav"
+            _write_wav(source, 22050, 1, 2205)
+            out = tmp_path / "out"
+            export_audio.export_from_uses({"Normal": [2]}, sounds, out)
+            self.assertEqual(
+                (out / "efectos" / "normal.wav").read_bytes(),
+                source.read_bytes(),
+            )
+
+    def test_extensible_non_pcm_subformat_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sounds = tmp_path / "sounds"
+            sounds.mkdir()
+            _write_wav_extensible(
+                sounds / "Ding Flotante.wav", 44100, 2, 441, _FLOAT_SUBFORMAT
+            )
+            with self.assertRaises(ValueError) as ctx:
+                export_audio.export_from_uses(
+                    {"Ding Flotante": [1]}, sounds, tmp_path / "out"
+                )
+            self.assertIn("subformato no PCM", str(ctx.exception))
+            self.assertIn("Ding Flotante.wav", str(ctx.exception))
 
     def test_wav_duration_frequency_and_channels(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -202,6 +310,17 @@ class TestExportedAudio(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"Missing {path}")
                 self.assertGreater(path.stat().st_size, 0, f"Empty {path}")
                 self.assertEqual(entry["archivo"].split("/")[0], entry["categoria"])
+
+    def test_no_import_uses_importer_keep(self) -> None:
+        import_files = sorted(AUDIO_DIR.rglob("*.import"))
+        self.assertTrue(import_files)
+        for path in import_files:
+            with self.subTest(path=path.relative_to(AUDIO_DIR).as_posix()):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn('importer="keep"', text)
+        ding_import = AUDIO_DIR / "efectos" / "ding.wav.import"
+        self.assertTrue(ding_import.is_file())
+        self.assertIn('importer="wav"', ding_import.read_text(encoding="utf-8"))
 
     def test_positive_duration_and_coherent_category(self) -> None:
         valid_scenes = set(export_audio.FRAME_INDICES)

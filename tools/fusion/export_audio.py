@@ -48,6 +48,8 @@ _MP3_SAMPLE_RATES: dict[int, tuple[int, int, int]] = {
     25: (11025, 12000, 8000),  # MPEG2.5
 }
 
+_PCM_SUBFORMAT = b"\x01\x00\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71"
+
 
 def normalize_id(name: str) -> str:
     """Lowercase ASCII id: strip accents, replace non a-z0-9 with one '_'."""
@@ -232,6 +234,61 @@ def _measure_mp3(path: Path) -> tuple[int, int, int]:
     return duration_ms, frequency, channels
 
 
+def convert_wav_extensible(data: bytes, name: str) -> bytes | None:
+    """Return PCM WAV bytes for WAVE_FORMAT_EXTENSIBLE, or None if not needed."""
+    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return None
+    chunks: list[tuple[bytes, bytes]] = []
+    pos = 12
+    fmt_index: int | None = None
+    while pos + 8 <= len(data):
+        chunk_id = data[pos : pos + 4]
+        size = struct.unpack_from("<I", data, pos + 4)[0]
+        payload_start = pos + 8
+        payload_end = payload_start + size
+        if chunk_id == b"fmt " and fmt_index is None:
+            if payload_end <= len(data) and size >= 2:
+                if struct.unpack_from("<H", data, payload_start)[0] != 0xFFFE:
+                    return None
+            fmt_index = len(chunks)
+        if payload_end > len(data):
+            raise ValueError(f"Chunk {chunk_id!r} truncado en {name}")
+        payload = data[payload_start:payload_end]
+        chunks.append((chunk_id, payload))
+        pos = payload_end + (size & 1)
+        if pos > len(data):
+            raise ValueError(f"Chunk {chunk_id!r} truncado en {name}")
+    if pos != len(data):
+        raise ValueError(f"Datos sobrantes en {name}")
+    if fmt_index is None:
+        raise ValueError(f"WAV sin bloque fmt en {name}")
+    fmt = chunks[fmt_index][1]
+    if len(fmt) < 40:
+        raise ValueError(f"WAV extensible truncado en {name}")
+    subformat = fmt[24:40]
+    if subformat != _PCM_SUBFORMAT:
+        raise ValueError(
+            f"WAV extensible con subformato no PCM en {name}: {subformat.hex()}"
+        )
+    channels, frequency, byte_rate, block_align, bits = struct.unpack_from(
+        "<HIIHH", fmt, 2
+    )
+    pcm_fmt = struct.pack(
+        "<HHIIHH", 1, channels, frequency, byte_rate, block_align, bits
+    )
+    body_parts = [b"WAVE"]
+    for index, (chunk_id, payload) in enumerate(chunks):
+        if index == fmt_index:
+            payload = pcm_fmt
+        body_parts.append(chunk_id)
+        body_parts.append(struct.pack("<I", len(payload)))
+        body_parts.append(payload)
+        if len(payload) & 1:
+            body_parts.append(b"\x00")
+    body = b"".join(body_parts)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
 def measure_audio(path: Path) -> tuple[int, int, int]:
     """Return (duracion_ms, frecuencia, canales) for wav, ogg or mp3."""
     suffix = path.suffix.lower()
@@ -256,7 +313,7 @@ def export_from_uses(
             files_by_stem.setdefault(path.stem, []).append(path)
 
     entries: list[dict[str, Any]] = []
-    sources: list[tuple[Path, str, str]] = []
+    sources: list[tuple[Path, str, str, bytes | None]] = []
     seen_ids: dict[str, str] = {}
     for name in sorted(uses):
         sound_id = normalize_id(name)
@@ -278,6 +335,9 @@ def export_from_uses(
             )
         source = candidates[0]
         extension = source.suffix.lower()
+        converted = None
+        if extension == ".wav":
+            converted = convert_wav_extensible(source.read_bytes(), source.name)
         duration_ms, frequency, channels = measure_audio(source)
         category = "musica" if duration_ms >= MUSIC_MIN_MS else "efectos"
         scenes = sorted(set(int(i) for i in uses[name]))
@@ -293,14 +353,17 @@ def export_from_uses(
                 "escenas": scenes,
             }
         )
-        sources.append((source, category, f"{sound_id}{extension}"))
+        sources.append((source, category, f"{sound_id}{extension}", converted))
 
     entries.sort(key=lambda entry: entry["id"])
     out_dir.mkdir(parents=True, exist_ok=True)
-    for source, category, filename in sources:
+    for source, category, filename, converted in sources:
         category_dir = out_dir / category
         category_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, category_dir / filename)
+        if converted is None:
+            shutil.copyfile(source, category_dir / filename)
+        else:
+            (category_dir / filename).write_bytes(converted)
     payload = {"schema_version": SCHEMA_VERSION, "audios": entries}
     json_bytes = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     (out_dir / "audio.json").write_bytes(json_bytes)
