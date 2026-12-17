@@ -45,6 +45,7 @@ var _buttons: Dictionary = {}
 var _stick_rect: Rect2i = Rect2i()
 
 var _stick_finger: int = -1
+var _stick_sector: int = -1
 var _stick_knob_offset: Vector2 = Vector2.ZERO
 var _active_dir: String = ""
 var _repeat_ticks: int = 0
@@ -184,6 +185,10 @@ func active_direction() -> String:
 	return _active_dir
 
 
+func stick_knob_offset() -> Vector2:
+	return _stick_knob_offset
+
+
 func occupied_rects() -> Array[Rect2]:
 	if not visible or suppressed:
 		return []
@@ -192,19 +197,20 @@ func occupied_rects() -> Array[Rect2]:
 
 static func compute_occupied_rects(p_view: Vector2i, p_settings: UserSettings) -> Array[Rect2]:
 	var s := p_settings if p_settings != null else UserSettings.active()
-	var size_pct := s.touch_button_size
 	var aspect := ScreenMode.aspect_for_width(p_view.x)
 	var bounds := Rect2i(Vector2i.ZERO, p_view)
 	var out: Array[Rect2] = []
 
-	var stick_base := TouchLayout.base_rect_for(TouchLayout.STICK_ID, p_view, size_pct)
+	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
+	var stick_base := TouchLayout.base_rect_for(TouchLayout.STICK_ID, p_view, stick_eff)
 	var stick_off := TouchLayout.clamp_offset(stick_base, s.touch_offset(aspect, TouchLayout.STICK_ID), bounds)
 	out.append(Rect2(stick_base.position + stick_off, stick_base.size))
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	for def in TouchLayout.MENU_BUTTON_DEFS:
 		var layout_id := str(def["layout_id"])
-		var b_base := TouchLayout.base_rect_for(layout_id, p_view, size_pct)
+		var b_eff := s.effective_touch_size(aspect, layout_id)
+		var b_base := TouchLayout.base_rect_for(layout_id, p_view, b_eff)
 		var b_off := TouchLayout.clamp_offset(b_base, s.touch_offset(aspect, layout_id), bounds)
 		var b_rect := Rect2(b_base.position + b_off, b_base.size)
 		var lbl_w := UiText.text_width(str(def["label"]))
@@ -287,29 +293,31 @@ func _load_texture(path: String) -> Texture2D:
 
 func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
-	var size_pct := s.touch_button_size
-	var scale_f := TouchLayout.scale_factor(size_pct)
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	var bounds := Rect2i(Vector2i.ZERO, view_size)
 
-	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, size_pct)
+	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
+	var stick_scale := TouchLayout.scale_factor(stick_eff)
+	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, stick_eff)
 	var stick_off := TouchLayout.clamp_offset(stick_base_rect, s.touch_offset(aspect, TouchLayout.STICK_ID), bounds)
 	_stick_rect = Rect2i(stick_base_rect.position + stick_off, stick_base_rect.size)
 	if _stick_node != null:
 		_stick_node.position = Vector2(_stick_rect.position)
-		_stick_node.scale = Vector2(scale_f, scale_f)
+		_stick_node.scale = Vector2(stick_scale, stick_scale)
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	for id in _buttons.keys():
 		var entry: Dictionary = _buttons[id]
 		var layout_id := str(entry["def"]["layout_id"])
-		var b_base := TouchLayout.base_rect_for(layout_id, view_size, size_pct)
+		var b_eff := s.effective_touch_size(aspect, layout_id)
+		var b_scale := TouchLayout.scale_factor(b_eff)
+		var b_base := TouchLayout.base_rect_for(layout_id, view_size, b_eff)
 		var b_off := TouchLayout.clamp_offset(b_base, s.touch_offset(aspect, layout_id), bounds)
 		var b_rect := Rect2i(b_base.position + b_off, b_base.size)
 		entry["rect"] = b_rect
 		var sprite: Sprite2D = entry["sprite"]
 		sprite.position = Vector2(b_rect.position)
-		sprite.scale = Vector2(scale_f, scale_f)
+		sprite.scale = Vector2(b_scale, b_scale)
 		var label: UiText = entry["label"]
 		@warning_ignore("integer_division")
 		var cx := b_rect.position.x + b_rect.size.x / 2
@@ -328,22 +336,43 @@ func _sync_visibility() -> void:
 
 func _update_stick(pos: Vector2) -> void:
 	var s := _settings if _settings != null else UserSettings.active()
-	var scale_f := TouchLayout.scale_factor(s.touch_button_size)
+	var aspect := ScreenMode.aspect_for_width(view_size.x)
+	var scale_f := TouchLayout.scale_factor(s.effective_touch_size(aspect, TouchLayout.STICK_ID))
 	var center := Vector2(_stick_rect.position) + Vector2(_stick_rect.size) * 0.5
 	var local_delta := (pos - center) / maxf(scale_f, 0.01)
 	var dist := local_delta.length()
-
-	if dist > TouchLayout.STICK_MAX_TRAVEL:
-		_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
-	else:
-		_stick_knob_offset = local_delta
+	var is_directional := s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 
 	var next_dir := ""
 	if dist >= TouchLayout.STICK_DEADZONE:
-		if absf(local_delta.x) >= absf(local_delta.y):
-			next_dir = "right" if local_delta.x > 0.0 else "left"
+		var angle := atan2(local_delta.y, local_delta.x)
+		if is_directional:
+			if _stick_sector < 0:
+				_stick_sector = posmod(roundi(angle / (PI / 2.0)), 4)
+			else:
+				var sector_center := float(_stick_sector) * (PI / 2.0)
+				var diff := absf(wrapf(angle - sector_center, -PI, PI))
+				if diff >= (PI / 4.0) + deg_to_rad(TouchLayout.STICK_HYSTERESIS_DEG):
+					_stick_sector = posmod(roundi(angle / (PI / 2.0)), 4)
+			var snap_ang := float(_stick_sector) * (PI / 2.0)
+			_stick_knob_offset = Vector2(cos(snap_ang), sin(snap_ang)) * TouchLayout.STICK_MAX_TRAVEL
+			match _stick_sector:
+				0: next_dir = "right"
+				1: next_dir = "down"
+				2: next_dir = "left"
+				3: next_dir = "up"
 		else:
-			next_dir = "down" if local_delta.y > 0.0 else "up"
+			if dist > TouchLayout.STICK_MAX_TRAVEL:
+				_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
+			else:
+				_stick_knob_offset = local_delta
+			if absf(local_delta.x) >= absf(local_delta.y):
+				next_dir = "right" if local_delta.x > 0.0 else "left"
+			else:
+				next_dir = "down" if local_delta.y > 0.0 else "up"
+	else:
+		_stick_sector = -1
+		_stick_knob_offset = Vector2.ZERO if is_directional else local_delta
 
 	if next_dir != _active_dir:
 		_active_dir = next_dir
@@ -357,6 +386,7 @@ func _update_stick(pos: Vector2) -> void:
 
 
 func _reset_stick() -> void:
+	_stick_sector = -1
 	_active_dir = ""
 	_repeat_ticks = 0
 	_repeating = false

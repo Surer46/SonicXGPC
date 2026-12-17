@@ -32,6 +32,8 @@ var preview_mode: bool = false:
 		preview_mode = value
 		if preview_mode:
 			release_all()
+		if _setup_done:
+			_apply_layout()
 		_sync_visibility()
 
 ## Ocultos durante la tarjeta de acto u otras pantallas que bloquean el control.
@@ -44,8 +46,9 @@ var suppressed: bool = false:
 			release_all()
 		_sync_visibility()
 
-## Desplazamientos temporales (piece_id -> Vector2i) para vista previa del editor.
+## Desplazamientos y tamaños temporales (piece_id -> Vector2i / int) para vista previa del editor.
 var override_offsets: Dictionary = {}
+var override_sizes: Dictionary = {}
 var missing_assets: Array[String] = []
 
 var _setup_done := false
@@ -60,6 +63,7 @@ var _buttons: Dictionary = {}
 var _stick_rect: Rect2i = Rect2i()
 
 var _stick_finger: int = -1
+var _stick_sector: int = -1
 var _stick_knob_offset: Vector2 = Vector2.ZERO
 var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 var _pressed_actions: Dictionary = {}
@@ -96,6 +100,19 @@ func apply_settings() -> void:
 
 func set_override_offsets(offsets: Dictionary) -> void:
 	override_offsets = offsets.duplicate()
+	if _setup_done:
+		_apply_layout()
+
+
+func set_override_sizes(sizes: Dictionary) -> void:
+	override_sizes = sizes.duplicate()
+	if _setup_done:
+		_apply_layout()
+
+
+func set_override_layout(offsets: Dictionary, sizes: Dictionary) -> void:
+	override_offsets = offsets.duplicate()
+	override_sizes = sizes.duplicate()
 	if _setup_done:
 		_apply_layout()
 
@@ -218,7 +235,7 @@ func is_button_visible(piece_id: String) -> bool:
 	if not _buttons.has(piece_id):
 		return false
 	var entry: Dictionary = _buttons[piece_id]
-	return bool(entry["enabled"]) and (entry["sprite"] as Sprite2D).visible
+	return (preview_mode or bool(entry["enabled"])) and (entry["sprite"] as Sprite2D).visible
 
 
 func is_button_pressed(piece_id: String) -> bool:
@@ -267,13 +284,13 @@ func _build_nodes() -> void:
 		arrow.visible = false
 		_stick_arrows[dir_name] = arrow
 
-	for def in TouchLayout.BUTTON_DEFS:
+	for def in TouchLayout.all_button_defs():
 		var id := str(def["id"])
 		var tex_normal := _load_texture(str(def["texture"]))
 		var tex_pressed := _load_texture(str(def["texture_pressed"]))
 		var sprite := _make_sprite("Button_%s" % id, tex_normal, _root)
 		var enabled := TouchLayout.is_button_enabled(def)
-		sprite.visible = enabled
+		sprite.visible = true if preview_mode else enabled
 		_buttons[id] = {
 			"def": def,
 			"sprite": sprite,
@@ -307,32 +324,43 @@ func _load_texture(path: String) -> Texture2D:
 
 func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
-	var size_pct := s.touch_button_size
-	var scale_f := TouchLayout.scale_factor(size_pct)
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	var bounds := Rect2i(Vector2i.ZERO, view_size)
 
-	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, size_pct)
+	var stick_eff := _effective_size_for(aspect, TouchLayout.STICK_ID, s)
+	var stick_scale := TouchLayout.scale_factor(stick_eff)
+	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, stick_eff)
 	var stick_off := _offset_for(aspect, TouchLayout.STICK_ID, s)
 	stick_off = TouchLayout.clamp_offset(stick_base_rect, stick_off, bounds)
 	_stick_rect = Rect2i(stick_base_rect.position + stick_off, stick_base_rect.size)
 	if _stick_node != null:
 		_stick_node.position = Vector2(_stick_rect.position)
-		_stick_node.scale = Vector2(scale_f, scale_f)
+		_stick_node.scale = Vector2(stick_scale, stick_scale)
 
 	for id in _buttons.keys():
 		var entry: Dictionary = _buttons[id]
 		var enabled := TouchLayout.is_button_enabled(entry["def"])
 		entry["enabled"] = enabled
 		var sprite: Sprite2D = entry["sprite"]
-		sprite.visible = enabled
-		var b_base := TouchLayout.base_rect_for(id, view_size, size_pct)
+		sprite.visible = true if preview_mode else enabled
+		var b_eff := _effective_size_for(aspect, id, s)
+		var b_scale := TouchLayout.scale_factor(b_eff)
+		var b_base := TouchLayout.base_rect_for(id, view_size, b_eff)
 		var b_off := _offset_for(aspect, id, s)
 		b_off = TouchLayout.clamp_offset(b_base, b_off, bounds)
 		var b_rect := Rect2i(b_base.position + b_off, b_base.size)
 		entry["rect"] = b_rect
 		sprite.position = Vector2(b_rect.position)
-		sprite.scale = Vector2(scale_f, scale_f)
+		sprite.scale = Vector2(b_scale, b_scale)
+
+	_update_stick_visuals()
+
+
+func _effective_size_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> int:
+	var piece_pct := s.touch_piece_size(aspect, piece_id)
+	if override_sizes.has(piece_id) and typeof(override_sizes[piece_id]) == TYPE_INT:
+		piece_pct = TouchLayout.sanitize_piece_size(int(override_sizes[piece_id]))
+	return TouchLayout.effective_size_percent(s.touch_button_size, piece_pct)
 
 
 func _offset_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> Vector2i:
@@ -355,21 +383,34 @@ func _stick_hit_test(pos: Vector2) -> bool:
 
 func _update_stick(pos: Vector2) -> void:
 	var s := _settings if _settings != null else UserSettings.active()
-	var scale_f := TouchLayout.scale_factor(s.touch_button_size)
+	var aspect := ScreenMode.aspect_for_width(view_size.x)
+	var scale_f := TouchLayout.scale_factor(_effective_size_for(aspect, TouchLayout.STICK_ID, s))
 	var center := Vector2(_stick_rect.position) + Vector2(_stick_rect.size) * 0.5
 	var local_delta := (pos - center) / maxf(scale_f, 0.01)
 	var dist := local_delta.length()
-
-	if dist > TouchLayout.STICK_MAX_TRAVEL:
-		_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
-	else:
-		_stick_knob_offset = local_delta
+	var is_directional := s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 
 	var next_dirs := {"up": false, "down": false, "left": false, "right": false}
 	if dist >= TouchLayout.STICK_DEADZONE:
 		var angle := atan2(local_delta.y, local_delta.x)
-		var sector := posmod(roundi(angle / (PI / 4.0)), 8)
-		match sector:
+		if is_directional:
+			if _stick_sector < 0:
+				_stick_sector = posmod(roundi(angle / (PI / 4.0)), 8)
+			else:
+				var sector_center := float(_stick_sector) * (PI / 4.0)
+				var diff := absf(wrapf(angle - sector_center, -PI, PI))
+				if diff >= (PI / 8.0) + deg_to_rad(TouchLayout.STICK_HYSTERESIS_DEG):
+					_stick_sector = posmod(roundi(angle / (PI / 4.0)), 8)
+			var snap_ang := float(_stick_sector) * (PI / 4.0)
+			_stick_knob_offset = Vector2(cos(snap_ang), sin(snap_ang)) * TouchLayout.STICK_MAX_TRAVEL
+		else:
+			_stick_sector = posmod(roundi(angle / (PI / 4.0)), 8)
+			if dist > TouchLayout.STICK_MAX_TRAVEL:
+				_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
+			else:
+				_stick_knob_offset = local_delta
+
+		match _stick_sector:
 			0:
 				next_dirs["right"] = true
 			1:
@@ -390,12 +431,16 @@ func _update_stick(pos: Vector2) -> void:
 			7:
 				next_dirs["right"] = true
 				next_dirs["up"] = true
+	else:
+		_stick_sector = -1
+		_stick_knob_offset = Vector2.ZERO if is_directional else local_delta
 
 	_apply_stick_dirs(next_dirs)
 	_update_stick_visuals()
 
 
 func _reset_stick() -> void:
+	_stick_sector = -1
 	_stick_knob_offset = Vector2.ZERO
 	_apply_stick_dirs({"up": false, "down": false, "left": false, "right": false})
 	_reset_stick_visuals()
@@ -422,8 +467,10 @@ func _update_stick_visuals() -> void:
 			(TouchLayout.STICK_BASE_SIZE.y - TouchLayout.STICK_KNOB_SIZE.y) * 0.5
 		)
 		_stick_knob.position = Vector2(roundi(rest.x + _stick_knob_offset.x), roundi(rest.y + _stick_knob_offset.y))
+	var s := _settings if _settings != null else UserSettings.active()
+	var preview_directional := preview_mode and s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 	for dir_name in _stick_arrows.keys():
-		(_stick_arrows[dir_name] as Sprite2D).visible = bool(_stick_dirs.get(dir_name, false))
+		(_stick_arrows[dir_name] as Sprite2D).visible = preview_directional or bool(_stick_dirs.get(dir_name, false))
 
 
 func _sync_button_state(entry: Dictionary) -> void:
