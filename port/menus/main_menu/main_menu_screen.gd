@@ -13,6 +13,9 @@ const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
 const ROW_STEP_Y := 24
+const MIN_ROW_STEP_Y := 14
+const HEADER_GAP_Y := 8
+const BOTTOM_GAP_Y := 4
 const MENU_TEXT_X_WIDE := 163
 const MENU_LINE_OFFSET := Vector2i(-4, 7)
 const MENU_CURSOR_OFFSET := Vector2i(-22, 1)
@@ -26,6 +29,7 @@ const ROW_ID_CONTINUE := "continue"
 const ROW_ID_START := "start_game"
 const ROW_ID_TIME_ATTACK := "time_attack"
 const ROW_ID_ACT_SELECT := "act_select"
+const ROW_ID_SOUND_TEST := "sound_test"
 const ROW_ID_OPTIONS := "options"
 const ROW_ID_QUIT := "quit"
 
@@ -36,6 +40,7 @@ const ROW_DEFS := [
 	{"id": ROW_ID_START, "label": "START GAME"},
 	{"id": ROW_ID_TIME_ATTACK, "label": "TIME ATTACK"},
 	{"id": ROW_ID_ACT_SELECT, "label": "ACT SELECT"},
+	{"id": ROW_ID_SOUND_TEST, "label": "SOUND TEST"},
 	{"id": ROW_ID_OPTIONS, "label": "OPTIONS"},
 	{"id": ROW_ID_QUIT, "label": "QUIT"},
 ]
@@ -69,6 +74,7 @@ var act_select_scene_path: String = MenuRoutes.ACT_SELECT_SCENE:
 		act_select_scene_path = value
 		if _setup_done:
 			refresh_rows()
+var sound_test_scene_path: String = MenuRoutes.SOUND_TEST_SCENE
 var options_scene_path: String = MenuRoutes.OPTIONS_SCENE
 
 var selected_index: int = 0
@@ -89,6 +95,7 @@ var _line_tex: Texture2D = null
 var _line_selected_tex: Texture2D = null
 var _row_nodes: Array[Dictionary] = []
 var _visible_rows: Array[Dictionary] = []
+var _row_step_y: int = ROW_STEP_Y
 
 
 func _ready() -> void:
@@ -290,8 +297,9 @@ func row_hit_rect(visible_index: int) -> Rect2:
 	var line_w := int(line_sprite.texture.get_width()) if line_sprite.texture != null else 126
 	var left := line_sprite.position.x - HIT_LEFT_PAD
 	var width := line_w + HIT_LEFT_PAD + HIT_RIGHT_PAD
-	var top := text_node.position.y - HIT_TOP_PAD
-	return Rect2(left, top, width, HIT_HEIGHT)
+	var hit_h := mini(HIT_HEIGHT, _row_step_y)
+	var top := text_node.position.y - mini(HIT_TOP_PAD, maxi(0, hit_h - (UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)))
+	return Rect2(left, top, width, hit_h)
 
 
 func all_visible_rects() -> Array[Rect2]:
@@ -409,6 +417,8 @@ func _is_row_visible(row_id: String) -> bool:
 	match row_id:
 		ROW_ID_CONTINUE:
 			return GameProgress.has_save()
+		ROW_ID_SOUND_TEST:
+			return GameProgress.is_debug_build()
 		ROW_ID_QUIT:
 			return not _is_mobile
 		_:
@@ -437,17 +447,17 @@ func _menu_text_x() -> int:
 	return MENU_TEXT_X_WIDE + center_dx
 
 
-func _bottom_bound_y() -> int:
+func _bottom_bound_y(rows_left: float, rows_right: float) -> int:
+	var bound := view_size.y
 	if _input_hints != null and _input_hints.visible:
-		return _input_hints.top_y()
+		for r in _input_hints.visible_rects():
+			if r.end.x > rows_left and r.position.x < rows_right:
+				bound = mini(bound, int(floorf(r.position.y)) - BOTTOM_GAP_Y)
 	if _touch_controls != null and _touch_controls.visible:
-		var rects := _touch_controls.occupied_rects()
-		if not rects.is_empty():
-			var min_y := rects[0].position.y
-			for i in range(1, rects.size()):
-				min_y = minf(min_y, rects[i].position.y)
-			return int(floorf(min_y))
-	return view_size.y
+		for r in _touch_controls.occupied_rects():
+			if r.end.x > rows_left and r.position.x < rows_right:
+				bound = mini(bound, int(floorf(r.position.y)) - BOTTOM_GAP_Y)
+	return bound
 
 
 func _apply_layout() -> void:
@@ -461,19 +471,37 @@ func _apply_layout() -> void:
 		_input_hints.layout(view_size, header_r)
 
 	var count := _visible_rows.size()
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	var total_h := (count - 1) * ROW_STEP_Y + text_h if count > 0 else 0
-	var top_y := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
-	var bottom_y := _bottom_bound_y()
-	@warning_ignore("integer_division")
-	var start_y := top_y + (bottom_y - top_y - total_h) / 2
 	var menu_x := _menu_text_x()
 	var line_w := int(_line_tex.get_width()) if _line_tex != null else 126
+	var line_h := int(_line_tex.get_height()) if _line_tex != null else 3
 	var locked_x := menu_x + MENU_LINE_OFFSET.x + line_w + LOCKED_GAP
+	var rows_left := float(menu_x + MENU_CURSOR_OFFSET.x)
+	var rows_right := float(menu_x + MENU_LINE_OFFSET.x + line_w)
+	var locked_w := UiText.text_width(LABEL_LOCKED)
+	for row in _visible_rows:
+		if bool(row["locked"]):
+			rows_right = maxf(rows_right, float(locked_x + locked_w))
+
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	var row_h := maxi(text_h, MENU_LINE_OFFSET.y + line_h)
+	var header_bottom := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
+	var min_top_y := header_bottom + HEADER_GAP_Y
+	var bottom_y := _bottom_bound_y(rows_left, rows_right)
+	var avail_h := bottom_y - min_top_y
+
+	_row_step_y = ROW_STEP_Y
+	if count > 1 and avail_h > row_h:
+		@warning_ignore("integer_division")
+		var max_step := (avail_h - row_h) / (count - 1)
+		_row_step_y = clampi(mini(ROW_STEP_Y, max_step), MIN_ROW_STEP_Y, ROW_STEP_Y)
+
+	var total_h := (count - 1) * _row_step_y + row_h if count > 0 else 0
+	@warning_ignore("integer_division")
+	var start_y := min_top_y + maxi(0, (avail_h - total_h) / 2)
 
 	for i in count:
 		var row: Dictionary = _visible_rows[i]
-		var y := start_y + i * ROW_STEP_Y
+		var y := start_y + i * _row_step_y
 		(row["text"] as UiText).position = Vector2(menu_x, y)
 		(row["line"] as Sprite2D).position = Vector2(menu_x + MENU_LINE_OFFSET.x, y + MENU_LINE_OFFSET.y)
 		(row["locked_text"] as UiText).position = Vector2(locked_x, y)
@@ -548,6 +576,10 @@ func _activate_selected() -> bool:
 			_go_to_scene(time_attack_scene_path)
 		ROW_ID_ACT_SELECT:
 			_go_to_scene(act_select_scene_path)
+		ROW_ID_SOUND_TEST:
+			if not GameProgress.is_debug_build():
+				return false
+			_go_to_scene(sound_test_scene_path)
 		ROW_ID_OPTIONS:
 			_go_to_scene(options_scene_path)
 		ROW_ID_QUIT:

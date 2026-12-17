@@ -10,6 +10,7 @@ port/
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
+│  ├─ sound_test/             pantalla Sound Test (solo en debug)
 │  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
 │  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
@@ -36,6 +37,7 @@ port/
    │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)
    │  └─ screen/              resolución, formato de pantalla, capa de scanlines/FPS y tarjeta de acto
    ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)
+   ├─ audio/                  catálogo y reproducción de música y efectos (`AudioCatalog`, `GameAudio`); la simulación no lo conoce
    ├─ replay/                 grabar y reproducir partidas
    ├─ debug/                  vistas de depuración y demostraciones
    └─ tests/
@@ -49,9 +51,10 @@ port/
 | `simulation/` | `physics_constants.gd` y `simulation/` |
 | `presentation/` | lo anterior, `settings/` y `presentation/` |
 | `settings/` | `presentation/screen/`, `presentation/touch/`, `presentation/hud/` (sin tocar `simulation/`) |
+| `audio/` | `audio/` (sin tocar `simulation/`) |
 | `replay/`, `debug/` | todo, también `levels/` |
 | `levels/` | todo, menos `replay/` y `debug/` |
-| `menus/` | `engine/presentation/`, `engine/settings/`, `menus/` y `levels/` (rutas de transición) |
+| `menus/` | `engine/presentation/`, `engine/settings/`, `engine/audio/`, `menus/` y `levels/` (rutas de transición) |
 | `tests/` | todo |
 
 - La simulación avisa con señales; no llama al dibujo ni sabe que existe.

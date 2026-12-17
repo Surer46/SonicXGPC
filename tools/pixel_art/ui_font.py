@@ -10,6 +10,7 @@ determinista en el directorio de salida (por defecto port/assets/ui/fuente):
   - linea.png
   - encabezado_options.png
   - encabezado_act_select.png
+  - encabezado_sound_test.png
 
 Uso:
   python -I -B tools/pixel_art/ui_font.py port/assets/ui/fuente
@@ -37,6 +38,7 @@ PIECE_NAMES: Tuple[str, ...] = (
     "linea",
     "encabezado_options",
     "encabezado_act_select",
+    "encabezado_sound_test",
 )
 
 
