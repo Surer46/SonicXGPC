@@ -13,3 +13,7 @@ func _ready() -> void:
 	overlay = ScreenOverlay.new()
 	overlay.name = "ScreenOverlay"
 	add_child(overlay)
+
+
+func _input(event: InputEvent) -> void:
+	TouchAvailability.observe_input(event)

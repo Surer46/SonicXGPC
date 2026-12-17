@@ -1,0 +1,449 @@
+class_name TouchControls
+extends CanvasLayer
+## Controles táctiles en el nivel (A78): palanca de Better Touch Controls y
+## botones de Refined MTC (arte exportado en port/assets/ui/tactil/).
+##
+## SOLO PRESENTACIÓN Y ENTRADA: dispara las mismas acciones de InputMap
+## (move_up, move_down, move_left, move_right, jump) mediante Input.action_press
+## y Input.action_release. El jugador no distingue origen táctil de teclado o mando
+## (regla 6d). Multitáctil: la palanca y los botones funcionan a la vez.
+
+const TOUCH_LAYER := 15
+const STICK_ACTIONS := {
+	"up": &"move_up",
+	"down": &"move_down",
+	"left": &"move_left",
+	"right": &"move_right",
+}
+
+var view_size: Vector2i = UiStyle.MENU_VIEW_WIDE:
+	set(value):
+		if value.x <= 0 or value.y <= 0:
+			return
+		view_size = value
+		if _setup_done:
+			_apply_layout()
+
+## En el editor de posiciones se muestran siempre sin disparar acciones.
+var preview_mode: bool = false:
+	set(value):
+		if preview_mode == value:
+			return
+		preview_mode = value
+		if preview_mode:
+			release_all()
+		_sync_visibility()
+
+## Ocultos durante la tarjeta de acto u otras pantallas que bloquean el control.
+var suppressed: bool = false:
+	set(value):
+		if suppressed == value:
+			return
+		suppressed = value
+		if suppressed:
+			release_all()
+		_sync_visibility()
+
+## Desplazamientos temporales (piece_id -> Vector2i) para vista previa del editor.
+var override_offsets: Dictionary = {}
+var missing_assets: Array[String] = []
+
+var _setup_done := false
+var _settings: UserSettings = null
+var _root: Node2D = null
+var _stick_node: Node2D = null
+var _stick_base: Sprite2D = null
+var _stick_knob: Sprite2D = null
+var _stick_arrows: Dictionary = {}
+## button_id -> {def, sprite, tex_normal, tex_pressed, fingers, enabled, rect}
+var _buttons: Dictionary = {}
+var _stick_rect: Rect2i = Rect2i()
+
+var _stick_finger: int = -1
+var _stick_knob_offset: Vector2 = Vector2.ZERO
+var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
+var _pressed_actions: Dictionary = {}
+
+
+func _init() -> void:
+	layer = TOUCH_LAYER
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSettings = null, p_preview := false) -> void:
+	view_size = p_view_size if p_view_size.x > 0 and p_view_size.y > 0 else UiStyle.MENU_VIEW_WIDE
+	_settings = p_settings if p_settings != null else UserSettings.active()
+	preview_mode = p_preview
+	missing_assets.clear()
+	release_all()
+	_clear_nodes()
+	_build_nodes()
+	_setup_done = true
+	UserSettings.subscribe(self, apply_settings)
+	apply_settings()
+
+
+func apply_settings() -> void:
+	if not _setup_done:
+		return
+	var s := _settings if _settings != null else UserSettings.active()
+	var alpha := clampf(float(s.touch_opacity) / 100.0, 0.0, 1.0)
+	if _root != null:
+		_root.modulate = Color(1.0, 1.0, 1.0, alpha)
+	_apply_layout()
+	_sync_visibility()
+
+
+func set_override_offsets(offsets: Dictionary) -> void:
+	override_offsets = offsets.duplicate()
+	if _setup_done:
+		_apply_layout()
+
+
+func _input(event: InputEvent) -> void:
+	if not _setup_done or preview_mode:
+		return
+	if handle_input(event):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
+func handle_input(event: InputEvent) -> bool:
+	if not _setup_done or preview_mode or event == null:
+		return false
+
+	TouchAvailability.observe_input(event)
+	_sync_visibility()
+	if not visible:
+		return false
+
+	if not TouchAvailability.is_real_touch_event(event):
+		return false
+
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _stick_finger == -1 and _stick_hit_test(touch.position):
+				_stick_finger = touch.index
+				_update_stick(touch.position)
+				return true
+			for id in _buttons.keys():
+				var entry: Dictionary = _buttons[id]
+				if not bool(entry["enabled"]):
+					continue
+				var rect: Rect2i = entry["rect"]
+				if Rect2(rect).has_point(touch.position):
+					var fingers: Array = entry["fingers"]
+					if not fingers.has(touch.index):
+						fingers.append(touch.index)
+					_sync_button_state(entry)
+					return true
+			return false
+		else:
+			if touch.index == _stick_finger:
+				_stick_finger = -1
+				_reset_stick()
+				return true
+			for id in _buttons.keys():
+				var entry: Dictionary = _buttons[id]
+				var fingers: Array = entry["fingers"]
+				if fingers.has(touch.index):
+					fingers.erase(touch.index)
+					_sync_button_state(entry)
+					return true
+			return false
+
+	if event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _stick_finger:
+			_update_stick(drag.position)
+			return true
+
+	return false
+
+
+func release_all() -> void:
+	_stick_finger = -1
+	_reset_stick()
+	for id in _buttons.keys():
+		var entry: Dictionary = _buttons[id]
+		(entry["fingers"] as Array).clear()
+		_sync_button_state(entry)
+	var actions := _pressed_actions.keys()
+	_pressed_actions.clear()
+	for action in actions:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			release_all()
+
+
+func _on_visibility_changed() -> void:
+	if not visible:
+		release_all()
+
+
+func _exit_tree() -> void:
+	release_all()
+
+
+func piece_rect(piece_id: String) -> Rect2i:
+	if piece_id == TouchLayout.STICK_ID:
+		return _stick_rect
+	if _buttons.has(piece_id):
+		return _buttons[piece_id]["rect"]
+	return Rect2i()
+
+
+func stick_knob_offset() -> Vector2:
+	return _stick_knob_offset
+
+
+func stick_active_directions() -> Dictionary:
+	return _stick_dirs.duplicate()
+
+
+func stick_arrow_visible(dir_name: String) -> bool:
+	if not _stick_arrows.has(dir_name):
+		return false
+	return (_stick_arrows[dir_name] as Sprite2D).visible
+
+
+func is_button_visible(piece_id: String) -> bool:
+	if not _buttons.has(piece_id):
+		return false
+	var entry: Dictionary = _buttons[piece_id]
+	return bool(entry["enabled"]) and (entry["sprite"] as Sprite2D).visible
+
+
+func is_button_pressed(piece_id: String) -> bool:
+	if not _buttons.has(piece_id):
+		return false
+	return not (_buttons[piece_id]["fingers"] as Array).is_empty()
+
+
+func stick_node() -> Node2D:
+	return _stick_node
+
+
+func button_sprite(piece_id: String) -> Sprite2D:
+	if not _buttons.has(piece_id):
+		return null
+	return _buttons[piece_id]["sprite"] as Sprite2D
+
+
+func _clear_nodes() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
+	_root = null
+	_stick_node = null
+	_stick_base = null
+	_stick_knob = null
+	_stick_arrows.clear()
+	_buttons.clear()
+
+
+func _build_nodes() -> void:
+	_root = Node2D.new()
+	_root.name = "TouchRoot"
+	add_child(_root)
+
+	_stick_node = Node2D.new()
+	_stick_node.name = "Stick"
+	_root.add_child(_stick_node)
+
+	_stick_base = _make_sprite("Base", _load_texture(TouchLayout.STICK_TEXTURES["base"]), _stick_node)
+	_stick_knob = _make_sprite("Knob", _load_texture(TouchLayout.STICK_TEXTURES["knob"]), _stick_node)
+
+	# Flechas añadidas después de la perilla para quedar encima de todo.
+	for dir_name in ["up", "down", "left", "right"]:
+		var arrow := _make_sprite("Arrow_%s" % dir_name, _load_texture(TouchLayout.STICK_TEXTURES[dir_name]), _stick_node)
+		arrow.visible = false
+		_stick_arrows[dir_name] = arrow
+
+	for def in TouchLayout.BUTTON_DEFS:
+		var id := str(def["id"])
+		var tex_normal := _load_texture(str(def["texture"]))
+		var tex_pressed := _load_texture(str(def["texture_pressed"]))
+		var sprite := _make_sprite("Button_%s" % id, tex_normal, _root)
+		var enabled := TouchLayout.is_button_enabled(def)
+		sprite.visible = enabled
+		_buttons[id] = {
+			"def": def,
+			"sprite": sprite,
+			"tex_normal": tex_normal,
+			"tex_pressed": tex_pressed,
+			"fingers": [],
+			"enabled": enabled,
+			"rect": Rect2i(),
+		}
+
+	_reset_stick_visuals()
+
+
+func _make_sprite(node_name: String, tex: Texture2D, parent: Node) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = node_name
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.texture = tex
+	parent.add_child(s)
+	return s
+
+
+func _load_texture(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		missing_assets.append(path)
+		push_error("TouchControls: falta la imagen %s" % path)
+		return null
+	return load(path) as Texture2D
+
+
+func _apply_layout() -> void:
+	var s := _settings if _settings != null else UserSettings.active()
+	var size_pct := s.touch_button_size
+	var scale_f := TouchLayout.scale_factor(size_pct)
+	var aspect := ScreenMode.aspect_for_width(view_size.x)
+	var bounds := Rect2i(Vector2i.ZERO, view_size)
+
+	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, size_pct)
+	var stick_off := _offset_for(aspect, TouchLayout.STICK_ID, s)
+	stick_off = TouchLayout.clamp_offset(stick_base_rect, stick_off, bounds)
+	_stick_rect = Rect2i(stick_base_rect.position + stick_off, stick_base_rect.size)
+	if _stick_node != null:
+		_stick_node.position = Vector2(_stick_rect.position)
+		_stick_node.scale = Vector2(scale_f, scale_f)
+
+	for id in _buttons.keys():
+		var entry: Dictionary = _buttons[id]
+		var enabled := TouchLayout.is_button_enabled(entry["def"])
+		entry["enabled"] = enabled
+		var sprite: Sprite2D = entry["sprite"]
+		sprite.visible = enabled
+		var b_base := TouchLayout.base_rect_for(id, view_size, size_pct)
+		var b_off := _offset_for(aspect, id, s)
+		b_off = TouchLayout.clamp_offset(b_base, b_off, bounds)
+		var b_rect := Rect2i(b_base.position + b_off, b_base.size)
+		entry["rect"] = b_rect
+		sprite.position = Vector2(b_rect.position)
+		sprite.scale = Vector2(scale_f, scale_f)
+
+
+func _offset_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> Vector2i:
+	if override_offsets.has(piece_id) and typeof(override_offsets[piece_id]) == TYPE_VECTOR2I:
+		return override_offsets[piece_id] as Vector2i
+	return s.touch_offset(aspect, piece_id)
+
+
+func _sync_visibility() -> void:
+	var should_show := true if preview_mode else ((not suppressed) and TouchAvailability.should_show_controls())
+	if visible != should_show:
+		visible = should_show
+		if not visible:
+			release_all()
+
+
+func _stick_hit_test(pos: Vector2) -> bool:
+	return Rect2(_stick_rect).has_point(pos)
+
+
+func _update_stick(pos: Vector2) -> void:
+	var s := _settings if _settings != null else UserSettings.active()
+	var scale_f := TouchLayout.scale_factor(s.touch_button_size)
+	var center := Vector2(_stick_rect.position) + Vector2(_stick_rect.size) * 0.5
+	var local_delta := (pos - center) / maxf(scale_f, 0.01)
+	var dist := local_delta.length()
+
+	if dist > TouchLayout.STICK_MAX_TRAVEL:
+		_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
+	else:
+		_stick_knob_offset = local_delta
+
+	var next_dirs := {"up": false, "down": false, "left": false, "right": false}
+	if dist >= TouchLayout.STICK_DEADZONE:
+		var angle := atan2(local_delta.y, local_delta.x)
+		var sector := posmod(roundi(angle / (PI / 4.0)), 8)
+		match sector:
+			0:
+				next_dirs["right"] = true
+			1:
+				next_dirs["right"] = true
+				next_dirs["down"] = true
+			2:
+				next_dirs["down"] = true
+			3:
+				next_dirs["left"] = true
+				next_dirs["down"] = true
+			4:
+				next_dirs["left"] = true
+			5:
+				next_dirs["left"] = true
+				next_dirs["up"] = true
+			6:
+				next_dirs["up"] = true
+			7:
+				next_dirs["right"] = true
+				next_dirs["up"] = true
+
+	_apply_stick_dirs(next_dirs)
+	_update_stick_visuals()
+
+
+func _reset_stick() -> void:
+	_stick_knob_offset = Vector2.ZERO
+	_apply_stick_dirs({"up": false, "down": false, "left": false, "right": false})
+	_reset_stick_visuals()
+
+
+func _apply_stick_dirs(next_dirs: Dictionary) -> void:
+	for dir_name in STICK_ACTIONS.keys():
+		var active := bool(next_dirs.get(dir_name, false))
+		var was_active := bool(_stick_dirs.get(dir_name, false))
+		_stick_dirs[dir_name] = active
+		if active != was_active:
+			_set_action_pressed(STICK_ACTIONS[dir_name], active)
+
+
+func _reset_stick_visuals() -> void:
+	_stick_knob_offset = Vector2.ZERO
+	_update_stick_visuals()
+
+
+func _update_stick_visuals() -> void:
+	if _stick_knob != null:
+		var rest := Vector2(
+			(TouchLayout.STICK_BASE_SIZE.x - TouchLayout.STICK_KNOB_SIZE.x) * 0.5,
+			(TouchLayout.STICK_BASE_SIZE.y - TouchLayout.STICK_KNOB_SIZE.y) * 0.5
+		)
+		_stick_knob.position = Vector2(roundi(rest.x + _stick_knob_offset.x), roundi(rest.y + _stick_knob_offset.y))
+	for dir_name in _stick_arrows.keys():
+		(_stick_arrows[dir_name] as Sprite2D).visible = bool(_stick_dirs.get(dir_name, false))
+
+
+func _sync_button_state(entry: Dictionary) -> void:
+	var pressed := bool(entry["enabled"]) and not (entry["fingers"] as Array).is_empty()
+	var sprite: Sprite2D = entry["sprite"]
+	if sprite != null:
+		sprite.texture = entry["tex_pressed"] if pressed else entry["tex_normal"]
+	var action: StringName = entry["def"]["action"]
+	_set_action_pressed(action, pressed)
+
+
+func _set_action_pressed(action: StringName, pressed: bool) -> void:
+	if preview_mode or not InputMap.has_action(action):
+		return
+	var was_pressed := bool(_pressed_actions.get(action, false))
+	if pressed == was_pressed:
+		return
+	if pressed:
+		_pressed_actions[action] = true
+		Input.action_press(action)
+	else:
+		_pressed_actions.erase(action)
+		Input.action_release(action)

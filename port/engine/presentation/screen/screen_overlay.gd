@@ -62,7 +62,7 @@ func _init() -> void:
 
 	_fps_text = UiText.new()
 	_fps_text.name = "FpsCounter"
-	_fps_text.align = UiText.Align.LEFT
+	_fps_text.align = UiText.Align.RIGHT
 	_fps_text.selected = false
 	_fps_text.visible = false
 	add_child(_fps_text)
@@ -111,7 +111,15 @@ func _update_layout() -> void:
 		_scanlines_node.queue_redraw()
 	if _fps_text != null:
 		var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-		_fps_text.position = Vector2(FPS_MARGIN_X, view_size.y - h - FPS_MARGIN_Y)
+		_fps_text.position = Vector2(view_size.x - FPS_MARGIN_X, view_size.y - h - FPS_MARGIN_Y)
+
+
+func fps_rect() -> Rect2:
+	if _fps_text == null or _fps_text.text == "":
+		return Rect2()
+	var w := UiText.text_width(_fps_text.text)
+	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return Rect2(_fps_text.position.x + _fps_text.align_offset_x(), _fps_text.position.y, w, h)
 
 
 func _update_fps_text(force: bool) -> void:

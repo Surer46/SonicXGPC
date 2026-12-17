@@ -108,6 +108,9 @@ var lives_node: Node2D = null
 ## Barra de efectos: su fondo (marcador) y un Sprite2D por efecto, por "id".
 var effect_bar: HudPlate = null
 var effect_icons := {}
+## Desplazamientos temporales por grupo ("stats", "lives", "effects") para el
+## editor de HUD (A78). Si está vacío se leen de UserSettings.active().
+var override_offsets: Dictionary = {}
 
 var _level: Level = null
 var _panel_data: PlayerAnimationData = null
@@ -122,6 +125,8 @@ var _apostrophe: Texture2D = null
 var _recolored := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
 var _blink_ticks := -1
+var _last_stats_offset := Vector2i.ZERO
+var _last_lives_offset := Vector2i.ZERO
 
 
 ## "M'SS\"CC" para ticks de 60 Hz.
@@ -162,7 +167,12 @@ func setup(p_level: Level, p_player: Player) -> bool:
 		time_node = _new_field("Time")
 		rings_node = _new_field("Rings")
 		lives_node = _new_field("Lives")
-		pause_button = _new_plate("Pause", "pausa")
+		var pause_style := layouts.style("pausa").duplicate()
+		pause_style["textura"] = TouchLayout.PAUSE_TEXTURE_PATH
+		pause_button = HudPlate.new()
+		pause_button.name = "Pause"
+		pause_button.set_style(pause_style)
+		add_child(pause_button)
 		effect_bar = _new_plate("EffectBar", "barra")
 		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
 			var id := str(effect["id"])
@@ -175,12 +185,53 @@ func setup(p_level: Level, p_player: Player) -> bool:
 			effect_icons[id] = sprite
 	_blink_ticks = -1
 	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
-	UserSettings.subscribe(self, _apply_hud_style_from_settings)
+	UserSettings.subscribe(self, _apply_settings_from_user)
 	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
 
 
-func _apply_hud_style_from_settings() -> void:
-	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
+func _apply_settings_from_user() -> void:
+	var target_style := Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
+	if style != target_style:
+		style = target_style
+	elif is_instance_valid(target) and _level != null:
+		_refresh()
+
+
+func set_override_offsets(offsets: Dictionary) -> void:
+	override_offsets = offsets.duplicate()
+	if is_instance_valid(target) and _level != null:
+		_refresh()
+
+
+func group_rect(group_id: String) -> Rect2i:
+	match group_id:
+		"stats":
+			var rect := Rect2i()
+			for row: String in ROW_PIECES:
+				if plates.has(row):
+					var r: Rect2i = (plates[row] as HudPlate).rect
+					rect = r if rect.size == Vector2i.ZERO else rect.merge(r)
+			if panel != null and panel.texture != null:
+				var pr := Rect2i(Vector2i(panel.position), Vector2i(panel.texture.get_size()))
+				rect = pr if rect.size == Vector2i.ZERO else rect.merge(pr)
+			return rect
+		"lives":
+			var rect := Rect2i()
+			if icon != null and icon.texture != null:
+				rect = Rect2i(Vector2i(icon.position), Vector2i(icon.texture.get_size()))
+			if lives_node != null:
+				for child in lives_node.get_children():
+					var sp := child as Sprite2D
+					if sp != null and sp.visible and sp.texture != null:
+						var gr := Rect2i(Vector2i(lives_node.position + sp.position), Vector2i(sp.texture.get_size()))
+						rect = gr if rect.size == Vector2i.ZERO else rect.merge(gr)
+			if pause_button != null and pause_button.visible:
+				rect = pause_button.rect if rect.size == Vector2i.ZERO else rect.merge(pause_button.rect)
+			return rect
+		"effects":
+			return effect_bar.rect if effect_bar != null else Rect2i()
+		_:
+			return Rect2i()
 
 
 ## Cambia de disposición y redibuja. false si no existe o faltan sus dígitos.
@@ -232,61 +283,77 @@ func panel_frame() -> int:
 	return (_blink_ticks * d.speed / PlayerAnimator.FRAME_STEP) % d.frame_count()
 
 
+func _group_offset(view: Vector2i, group_id: String) -> Vector2i:
+	if override_offsets.has(group_id) and typeof(override_offsets[group_id]) == TYPE_VECTOR2I:
+		return override_offsets[group_id] as Vector2i
+	var aspect := ScreenMode.aspect_for_width(view.x)
+	return UserSettings.active().hud_offset(aspect, layout_name, group_id)
+
+
 func _refresh() -> void:
 	visible = is_instance_valid(target)
 	if not visible:
 		return
 	var view := _level.camera.screen_size()
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
+	var off_stats := _group_offset(view, "stats")
+	var off_lives := _group_offset(view, "lives")
+	var off_effects := _group_offset(view, "effects")
+	var stats_moved := off_stats != _last_stats_offset
+	var lives_moved := off_lives != _last_lives_offset
+	_last_stats_offset = off_stats
+	_last_lives_offset = off_lives
 
 	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
 	var character_name: String = str(CHARACTER_NAMES[who])
 	var icon_direction := _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
-	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view),
+	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view) + off_lives,
 			_recolored_texture(icon_direction.textures[0], character_name))
 
 	var anim := PANEL_ANIM_NORMAL if _blink_ticks < 0 else PANEL_ANIM_NO_RINGS
 	var d := _panel_data.get_direction(anim, 0)
 	var pframe := panel_frame()
-	_show_frame(panel, d, pframe, layouts.position_of(layout_name, "rotulos", view),
+	_show_frame(panel, d, pframe, layouts.position_of(layout_name, "rotulos", view) + off_stats,
 			_recolored_texture(d.textures[pframe], character_name))
 
-	var at := layouts.position_of(layout_name, "score", view, digit)
+	var at := layouts.position_of(layout_name, "score", view, digit) + off_stats
 	var text := str(maxi(target.score, 0))
-	if text != score_text:
+	if text != score_text or stats_moved:
 		score_text = text
 		_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH)
 	score_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "tiempo", view, digit)
+	at = layouts.position_of(layout_name, "tiempo", view, digit) + off_stats
 	text = format_time(target.act_time)
-	if text != time_text:
+	if text != time_text or stats_moved:
 		time_text = text
 		_write(time_node, "tiempo", text, at.x)
 	time_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "anillos", view, digit)
+	at = layouts.position_of(layout_name, "anillos", view, digit) + off_stats
 	text = str(maxi(target.rings, 0))
-	if text != rings_text:
+	if text != rings_text or stats_moved:
 		rings_text = text
 		_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH)
 	rings_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "vidas", view, digit)
+	at = layouts.position_of(layout_name, "vidas", view, digit) + off_lives
 	text = str(maxi(target.lives, 0))
-	if text != lives_text:
+	if text != lives_text or lives_moved:
 		lives_text = text
 		_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH)
 	lives_node.position = Vector2(0, at.y)
 
 	var fields := {"score": score_node, "tiempo": time_node, "anillos": rings_node}
 	for row: String in ROW_PIECES:
-		_place_plate(plates[row], row, fields[row], view)
+		_place_plate(plates[row], row, fields[row], view, off_stats)
 
-	_refresh_effects(view)
+	_refresh_effects(view, off_effects)
 
 	var pause := layouts.piece(layout_name, "pausa")
 	pause_button.visible = bool(pause.get("visible", true))
 	if pause_button.visible:
-		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view),
-				Vector2i(int(pause["ancho"]), int(pause["alto"])))
+		var pause_size := Vector2i(int(pause["ancho"]), int(pause["alto"]))
+		if pause_button.texture != null:
+			pause_size = Vector2i(pause_button.texture.get_size())
+		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view) + off_lives, pause_size)
 
 
 ## Ids de los efectos que el jugador tiene activos. Solo lee su estado.
@@ -312,9 +379,9 @@ static func active_effects(p: Player) -> Array[String]:
 
 
 ## Columna de iconos: los de los efectos activos encendidos, el resto apagados.
-func _refresh_effects(view: Vector2i) -> void:
+func _refresh_effects(view: Vector2i, offset := Vector2i.ZERO) -> void:
 	var spec := layouts.piece(layout_name, "barra")
-	var at := layouts.position_of(layout_name, "barra", view)
+	var at := layouts.position_of(layout_name, "barra", view) + offset
 	var width := int(spec["ancho"])
 	var step := int(spec["paso"])
 	var margin := int(spec["margen"])
@@ -331,9 +398,9 @@ func _refresh_effects(view: Vector2i) -> void:
 
 ## La placa mide lo que dice la disposición y crece (a un lado o al otro) lo que
 ## haga falta para que el número quede dentro, con "relleno" de margen.
-func _place_plate(plate: HudPlate, row: String, field: Node2D, view: Vector2i) -> void:
+func _place_plate(plate: HudPlate, row: String, field: Node2D, view: Vector2i, offset := Vector2i.ZERO) -> void:
 	var spec := layouts.piece(layout_name, "placa_%s" % row)
-	var at := layouts.position_of(layout_name, "placa_%s" % row, view)
+	var at := layouts.position_of(layout_name, "placa_%s" % row, view) + offset
 	var left := at.x
 	var right := at.x + int(spec["ancho"])
 	var padding := int(spec["relleno"])

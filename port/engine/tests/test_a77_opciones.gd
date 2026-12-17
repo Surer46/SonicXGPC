@@ -19,6 +19,10 @@ static func _isolate() -> Dictionary:
 	ScreenMode.config_path = TEST_CONFIG
 	DirAccess.remove_absolute(TEST_CONFIG)
 	UserSettings.playable_character_count = UserSettings.PLAYABLE_CHARACTER_COUNT
+	TouchAvailability.reset_runtime_state()
+	TouchAvailability.force_mobile = false
+	TouchAvailability.force_touchscreen = false
+	OptionsControlsTab.joy_name_override = null
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
@@ -29,6 +33,8 @@ static func _restore(state: Dictionary) -> void:
 	DirAccess.remove_absolute(TEST_CONFIG)
 	ScreenMode.config_path = str(state["config_path"])
 	UserSettings.playable_character_count = int(state["chars"])
+	TouchAvailability.reset_runtime_state()
+	OptionsControlsTab.joy_name_override = null
 	MenuRoutes.consume_title_menu_request()
 	var s := UserSettings.active()
 	s.reset_to_defaults()
@@ -369,8 +375,8 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 		return "PlayerAnimator no recibió CLASSIC/SMOOTH al momento"
 	if init_scan or init_fps or not after_scan or not after_fps:
 		return "ScreenOverlay no recibió scanlines/fps al momento"
-	if fps_pos.x > 16 or fps_pos.y < WIDE.y - 20:
-		return "FPS counter no está en esquina inferior izquierda: %s" % str(fps_pos)
+	if fps_pos.x < WIDE.x - 16 or fps_pos.y < WIDE.y - 20:
+		return "FPS counter no está en esquina inferior derecha: %s" % str(fps_pos)
 	return true
 
 
