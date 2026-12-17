@@ -215,6 +215,17 @@ func _init() -> void:
 	add_child(sprite)
 
 
+func _ready() -> void:
+	_apply_animation_from_settings()
+	UserSettings.subscribe(self, _apply_animation_from_settings)
+
+
+func _apply_animation_from_settings() -> void:
+	var classic := UserSettings.is_classic_animation()
+	classic_pace = classic
+	classic_rotation = classic
+
+
 func _physics_process(_delta: float) -> void:
 	tick()
 

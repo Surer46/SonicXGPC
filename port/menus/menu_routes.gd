@@ -14,6 +14,26 @@ const OPTIONS_SCENE := "res://menus/options/options_screen.tscn"
 const TITLE_PROMPT_PC := "PRESS ANY BUTTON"
 const TITLE_PROMPT_MOBILE := "TOUCH TO START"
 
+## Estado de retorno al título: cuando se vuelve desde opciones, el título
+## abre directamente con el menú desplegado.
+static var title_open_in_menu: bool = false
+static var title_selected_row_id: String = ""
+
+
+static func request_title_menu(row_id: String = "") -> void:
+	title_open_in_menu = true
+	title_selected_row_id = row_id
+
+
+static func consume_title_menu_request() -> Dictionary:
+	var out := {
+		"open_in_menu": title_open_in_menu,
+		"row_id": title_selected_row_id,
+	}
+	title_open_in_menu = false
+	title_selected_row_id = ""
+	return out
+
 
 static func is_mobile_platform() -> bool:
 	return OS.has_feature("mobile")

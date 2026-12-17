@@ -114,6 +114,16 @@ func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
 
 	_setup_done = true
 	_refresh_menu_options()
+	var menu_req := MenuRoutes.consume_title_menu_request()
+	if bool(menu_req.get("open_in_menu", false)):
+		phase = Phase.MENU
+		phase_tick = 0
+		var target_row := str(menu_req.get("row_id", ""))
+		if target_row != "":
+			for i in _visible_rows.size():
+				if str(_visible_rows[i]["id"]) == target_row:
+					selected_index = i
+					break
 	_apply_layout()
 	_apply_phase_visuals()
 
@@ -155,7 +165,7 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	# Godot emula eventos de ratón a partir de toques (emulate_mouse_from_touch);
 	# ignorarlos evita que un solo toque abra el menú y además elija la fila debajo.
-	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+	if UiInput.is_emulated_mouse(event):
 		return false
 	match phase:
 		Phase.FADE_IN, Phase.FADE_OUT:
@@ -451,20 +461,20 @@ func _handle_menu_input(event: InputEvent) -> bool:
 			return _try_touch_row(mb.position)
 		return false
 
-	if event.is_action_pressed("move_up", false):
+	if UiInput.is_up(event):
 		_move_selection(-1)
 		return true
-	if event.is_action_pressed("move_down", false):
+	if UiInput.is_down(event):
 		_move_selection(1)
 		return true
-	if event.is_action_pressed("menu_accept", false) or event.is_action_pressed("jump", false):
-		_activate_selected()
-		return true
-	if event.is_action_pressed("menu_back", false):
+	if UiInput.is_back(event):
 		phase = Phase.PROMPT
 		phase_tick = 0
 		blink_tick = 0
 		_apply_phase_visuals()
+		return true
+	if UiInput.is_accept(event):
+		_activate_selected()
 		return true
 	return false
 

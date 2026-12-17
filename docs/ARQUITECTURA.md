@@ -7,7 +7,8 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 ```
 port/
 ├─ menus/                     pantallas de menú y rutas de transición (conoce menús y niveles)
-│  └─ title/                  pantalla de título y su menú
+│  ├─ title/                  pantalla de título y su menú
+│  └─ options/                pantalla de opciones con pestañas y controles reasignables
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
 │  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
 └─ engine/
@@ -29,8 +30,9 @@ port/
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
    │  ├─ hud/
-   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo de menú)
-   │  └─ screen/              resolución, formato de pantalla y tarjeta de acto
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú)
+   │  └─ screen/              resolución, formato de pantalla, capa de scanlines/FPS y tarjeta de acto
+   ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)
    ├─ replay/                 grabar y reproducir partidas
    ├─ debug/                  vistas de depuración y demostraciones
    └─ tests/
@@ -42,10 +44,11 @@ port/
 |---|---|
 | `physics_constants.gd` | nada |
 | `simulation/` | `physics_constants.gd` y `simulation/` |
-| `presentation/` | lo anterior y `presentation/` |
+| `presentation/` | lo anterior, `settings/` y `presentation/` |
+| `settings/` | `presentation/screen/` (sin tocar `simulation/`) |
 | `replay/`, `debug/` | todo, también `levels/` |
 | `levels/` | todo, menos `replay/` y `debug/` |
-| `menus/` | `engine/presentation/`, `menus/` y `levels/` (rutas de transición) |
+| `menus/` | `engine/presentation/`, `engine/settings/`, `menus/` y `levels/` (rutas de transición) |
 | `tests/` | todo |
 
 - La simulación avisa con señales; no llama al dibujo ni sabe que existe.
