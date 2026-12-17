@@ -14,8 +14,8 @@ signal back_requested
 enum GamepadBrand { XBOX, PLAYSTATION, NINTENDO }
 
 const MANDO_DIR := "res://assets/ui/tactil/mando/"
-const CONTROLS_HEADER_Y := 32
-const CONTROLS_START_Y := 48
+const CONTROLS_HEADER_Y := 48
+const CONTROLS_START_Y := 64
 const CONTROLS_STEP_Y := 21
 const ICON_SIZE := 20
 const RESET_BACK_GAP := 16
@@ -122,11 +122,23 @@ func layout(margin: int, kb_x: int, gp_x: int, back_y: int) -> void:
 	if has_touch:
 		reset_x = maxi(kb_x, margin + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
 
+	var bind_count := 0
+	for entry in _row_nodes:
+		if str(entry["type"]) == "bind":
+			bind_count += 1
+	var step_y := CONTROLS_STEP_Y
+	if bind_count > 1:
+		var max_bottom := action_y - 2
+		var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
+		if CONTROLS_START_Y + (bind_count - 1) * step_y + bottom_pad > max_bottom:
+			@warning_ignore("integer_division")
+			step_y = maxi(text_h + 2, (max_bottom - bottom_pad - CONTROLS_START_Y) / (bind_count - 1))
+
 	var bind_idx := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
 		if rtype == "bind":
-			var y := CONTROLS_START_Y + bind_idx * CONTROLS_STEP_Y
+			var y := CONTROLS_START_Y + bind_idx * step_y
 			(entry["label"] as UiText).position = Vector2(margin, y)
 			(entry["kb"] as UiText).position = Vector2(kb_x, y)
 			(entry["gp"] as UiText).position = Vector2(gp_x, y)
