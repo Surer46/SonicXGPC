@@ -171,6 +171,12 @@ const WHEEL_RANGE := 240
 const WHEEL_SPOKES := [[273, 32], [264, 48], [253, PhysicsC.ROTATE_HANG_RADIUS]]
 ## 'Rotate Block': #2207 (background == 0) animación 0; #2208 animación 1.
 const HANDLE_ROTATE_BLOCK := 1022
+## Capa Middle (z -2) para las piezas de la rueda: F9 #1908 y #1909 dan code=58
+## (enviar al fondo de su capa) a 'Active 4', 'Active 6', 'Active 7' y 'Rotate
+## Block'. El Rotate Block está en la capa 1 (Middle, z -2) y Sonic en z 0: así
+## la rueda queda delante del decorado Middle y detrás de Sonic, sus escudos y
+## sus efectos.
+const WHEEL_Z := -2
 
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
@@ -458,8 +464,12 @@ func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
 		for spoke: Array in WHEEL_SPOKES:
 			for i in PhysicsC.ROTATE_ARMS:
 				var at := w.arm_point(i, spoke[1])
-				_mirror("wheel%d_%d_%d" % [id, spoke[0], i], spoke[0], DIR_RIGHT, at.x, at.y)
-		_mirror("block%d_%d" % [id, block_anim], HANDLE_ROTATE_BLOCK, DIR_RIGHT, center.x, center.y, block_anim)
+				var piece := _mirror("wheel%d_%d_%d" % [id, spoke[0], i], spoke[0], DIR_RIGHT, at.x, at.y)
+				if piece != null:
+					piece.sprite.z_index = WHEEL_Z
+		var block := _mirror("block%d_%d" % [id, block_anim], HANDLE_ROTATE_BLOCK, DIR_RIGHT, center.x, center.y, block_anim)
+		if block != null:
+			block.sprite.z_index = WHEEL_Z
 
 
 func _player_near_x(px: int, reach: int) -> bool:
