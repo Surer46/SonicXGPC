@@ -3,7 +3,7 @@ extends Node2D
 ## Editor único de posiciones para MOVE CONTROLS y MOVE HUD (A78).
 ##
 ## Muestra una vista quieta y oscurecida de un nivel entregada por port/menus,
-## «DRAG TO MOVE» arriba y RESET, CANCEL y DONE abajo. Cada pieza editable
+## «DRAG TO MOVE» y RESET, CANCEL y DONE en el centro de la pantalla. Cada pieza editable
 ## lleva marco (la elegida en amarillo). Se puede arrastrar con dedo o ratón,
 ## o cambiar de pieza y mover de 1 en 1 px con teclado o mando.
 
@@ -15,8 +15,7 @@ const DARKEN_LAYER := 5
 const OVERLAY_LAYER := 30
 const DARKEN_COLOR := Color(0.0, 0.0, 0.0, 0.35)
 const TITLE_TEXT := "DRAG TO MOVE"
-const TITLE_Y := 10
-const BOTTOM_MARGIN := 10
+const CENTER_BLOCK_GAP := 8
 const BUTTON_GAP := 24
 const BUTTON_HIT_PAD := 4
 const FRAME_COLOR_NORMAL := Color(0.75, 0.75, 0.80, 0.90)
@@ -25,7 +24,6 @@ const HANDLE_BORDER_COLOR := Color(0.08, 0.08, 0.12, 1.0)
 const HANDLE_SIZE := 10
 const HANDLE_HIT_SIZE := 20
 const WHEN_AVAILABLE_TEXT := "WHEN AVAILABLE"
-const WHEN_AVAILABLE_SCALE := 0.5
 const LABEL_GAP := 2
 const MOUSE_POINTER_ID := -2
 const BUTTON_IDS := ["reset", "cancel", "done"]
@@ -114,7 +112,10 @@ func setup(
 	mode = p_mode
 	view_size = p_view_size if p_view_size.x > 0 and p_view_size.y > 0 else UiStyle.MENU_VIEW_WIDE
 	_settings = p_settings if p_settings != null else UserSettings.active()
-	hud_layout_name = p_hud_layout_name if HudLayout.NAMES.has(p_hud_layout_name) else HudLayout.MOBILE
+	if mode == Mode.CONTROLS:
+		hud_layout_name = HudLayout.MOBILE
+	else:
+		hud_layout_name = p_hud_layout_name if HudLayout.NAMES.has(p_hud_layout_name) else HudLayout.MOBILE
 	selected_piece_index = 0
 	focus_in_buttons = false
 	selected_button = 2
@@ -175,7 +176,22 @@ func resize_handle_rect(piece_id: String) -> Rect2i:
 	var r := piece_rect(piece_id)
 	if r.size == Vector2i.ZERO:
 		return Rect2i()
-	return Rect2i(r.end.x - HANDLE_SIZE, r.end.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE)
+	var view_rect := Rect2i(Vector2i.ZERO, view_size)
+	var candidates: Array[Rect2i] = [
+		Rect2i(r.end.x, r.end.y, HANDLE_SIZE, HANDLE_SIZE),
+		Rect2i(r.end.x, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
+		Rect2i(r.position.x - HANDLE_SIZE, r.end.y, HANDLE_SIZE, HANDLE_SIZE),
+		Rect2i(r.position.x - HANDLE_SIZE, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
+	]
+	for cand in candidates:
+		if view_rect.encloses(cand):
+			return cand
+	return Rect2i(
+		clampi(r.end.x, 0, maxi(0, view_size.x - HANDLE_SIZE)),
+		clampi(r.end.y, 0, maxi(0, view_size.y - HANDLE_SIZE)),
+		HANDLE_SIZE,
+		HANDLE_SIZE
+	)
 
 
 func resize_handle_hit_rect(piece_id: String) -> Rect2:
@@ -184,6 +200,10 @@ func resize_handle_hit_rect(piece_id: String) -> Rect2:
 		return Rect2()
 	var pad := float(HANDLE_HIT_SIZE - HANDLE_SIZE) * 0.5
 	return Rect2(float(hr.position.x) - pad, float(hr.position.y) - pad, float(HANDLE_HIT_SIZE), float(HANDLE_HIT_SIZE))
+
+
+func title_node() -> UiText:
+	return _title_text
 
 
 func size_label_node() -> UiText:
@@ -709,16 +729,21 @@ func _build_ui() -> void:
 	_avail_label.name = "AvailabilityLabel"
 	_avail_label.text = WHEN_AVAILABLE_TEXT
 	_avail_label.align = UiText.Align.CENTER
-	_avail_label.scale = Vector2(WHEN_AVAILABLE_SCALE, WHEN_AVAILABLE_SCALE)
 	_avail_label.visible = false
 	_ui_layer.add_child(_avail_label)
+
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	var block_h := text_h * 2 + CENTER_BLOCK_GAP
+	@warning_ignore("integer_division")
+	var title_y := (view_size.y - block_h) / 2
+	var btn_y := title_y + text_h + CENTER_BLOCK_GAP
 
 	_title_text = UiText.new()
 	_title_text.name = "Title"
 	_title_text.text = TITLE_TEXT
 	_title_text.align = UiText.Align.CENTER
 	@warning_ignore("integer_division")
-	_title_text.position = Vector2(view_size.x / 2, TITLE_Y)
+	_title_text.position = Vector2(view_size.x / 2, title_y)
 	_ui_layer.add_child(_title_text)
 
 	var widths: Array[int] = []
@@ -729,10 +754,8 @@ func _build_ui() -> void:
 		total_w += w
 	total_w += BUTTON_GAP * (BUTTON_LABELS.size() - 1)
 
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	@warning_ignore("integer_division")
 	var cursor_x := (view_size.x - total_w) / 2
-	var btn_y := view_size.y - text_h - BOTTOM_MARGIN
 	for i in BUTTON_LABELS.size():
 		var t := UiText.new()
 		t.name = "Btn_%s" % BUTTON_IDS[i]
@@ -805,19 +828,22 @@ func _refresh_visuals() -> void:
 func _refresh_piece_labels(sel_id: String) -> void:
 	var show_controls_labels := mode == Mode.CONTROLS and sel_id != ""
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	var handle_r := Rect2(resize_handle_rect(sel_id)) if show_controls_labels else Rect2()
 	if _size_label != null:
 		_size_label.visible = show_controls_labels
 		if show_controls_labels:
 			var r := piece_rect(sel_id)
 			_size_label.text = str(working_piece_size(sel_id))
 			var sw := UiText.text_width(_size_label.text)
-			var half_w := float(sw) * 0.5
-			var cx := clampf(float(r.position.x) + float(r.size.x) * 0.5, half_w, float(view_size.x) - half_w)
-			var ly := float(r.position.y - text_h - LABEL_GAP)
-			if ly < 0.0:
-				ly = float(r.end.y + LABEL_GAP)
-			ly = clampf(ly, 0.0, float(view_size.y - text_h))
-			_size_label.position = Vector2(roundf(cx), roundf(ly))
+			@warning_ignore("integer_division")
+			var s_left := sw / 2
+			var s_right := sw - s_left
+			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5), s_left, view_size.x - s_right)
+			var ly := r.position.y - text_h - LABEL_GAP
+			if ly < 0:
+				ly = r.end.y + LABEL_GAP
+			ly = clampi(ly, 0, view_size.y - text_h)
+			_size_label.position = Vector2(cx, ly)
 
 	if _avail_label != null:
 		var show_avail := false
@@ -827,15 +853,68 @@ func _refresh_piece_labels(sel_id: String) -> void:
 		_avail_label.visible = show_avail
 		if show_avail:
 			var r := piece_rect(sel_id)
-			var aw := float(UiText.text_width(WHEN_AVAILABLE_TEXT)) * WHEN_AVAILABLE_SCALE
-			var ah := float(text_h) * WHEN_AVAILABLE_SCALE
-			var half_w := aw * 0.5
-			var cx := clampf(float(r.position.x) + float(r.size.x) * 0.5, half_w, float(view_size.x) - half_w)
-			var ay := float(r.end.y + LABEL_GAP)
-			if _size_label != null and _size_label.visible and absf(_size_label.position.y - ay) < float(text_h):
-				ay = _size_label.position.y + float(text_h) + float(LABEL_GAP)
-			ay = clampf(ay, 0.0, float(view_size.y) - ah)
-			_avail_label.position = Vector2(roundf(cx), roundf(ay))
+			var aw := UiText.text_width(WHEN_AVAILABLE_TEXT)
+			@warning_ignore("integer_division")
+			var a_left := aw / 2
+			var a_right := aw - a_left
+			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5), a_left, view_size.x - a_right)
+			var size_r := _text_visual_rect(_size_label)
+			var ay := _place_avail_label_y(r, cx - a_left, aw, text_h, size_r, handle_r)
+			_avail_label.position = Vector2(cx, ay)
+
+
+func _place_avail_label_y(
+	piece_r: Rect2i,
+	left_x: int,
+	aw: int,
+	ah: int,
+	size_r: Rect2,
+	handle_r: Rect2
+) -> int:
+	# Preferir debajo de la pieza sin pisar el número de tamaño ni el tirador.
+	var below_y := piece_r.end.y + LABEL_GAP
+	for _i in 3:
+		var cand := Rect2(left_x, below_y, aw, ah)
+		var next_y := below_y
+		if size_r.size.x > 0.0 and cand.intersects(size_r):
+			next_y = maxi(next_y, ceili(size_r.end.y) + LABEL_GAP)
+		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
+			next_y = maxi(next_y, ceili(handle_r.end.y) + LABEL_GAP)
+		if next_y == below_y:
+			break
+		below_y = next_y
+	if below_y + ah <= view_size.y:
+		return below_y
+
+	# Si no cabe debajo, colocar encima sin pisar el número de tamaño ni el tirador.
+	var above_y := piece_r.position.y - ah - LABEL_GAP
+	for _i in 3:
+		var cand := Rect2(left_x, above_y, aw, ah)
+		var next_y := above_y
+		if size_r.size.x > 0.0 and cand.intersects(size_r):
+			next_y = mini(next_y, floori(size_r.position.y) - ah - LABEL_GAP)
+		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
+			next_y = mini(next_y, floori(handle_r.position.y) - ah - LABEL_GAP)
+		if next_y == above_y:
+			break
+		above_y = next_y
+	if above_y >= 0:
+		return above_y
+
+	return clampi(above_y, 0, view_size.y - ah)
+
+
+static func _text_visual_rect(t: UiText) -> Rect2:
+	if t == null or not t.visible or t.text == "":
+		return Rect2()
+	var w := UiText.text_width(t.text)
+	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return Rect2(
+		t.position.x + t.align_offset_x(),
+		t.position.y,
+		w,
+		h
+	)
 
 
 static func _is_key_pressed(event: InputEvent, key: Key) -> bool:

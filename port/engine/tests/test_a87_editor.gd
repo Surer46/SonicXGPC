@@ -229,11 +229,11 @@ func test_tamano_por_control_gestos_limites_solape_y_multiplicador() -> Variant:
 	ed.safe_area_override = Rect2i(10, 10, 407, 220)
 	ed.setup(LayoutEditor.Mode.CONTROLS, WIDE, s, HudLayout.MOBILE, null)
 
-	# Seleccionar stick y moverlo al centro para probar crecimiento desde su centro.
+	# Seleccionar stick y moverlo lejos de bordes y botones para probar crecimiento desde su centro.
 	var stick0 := ed.piece_rect("stick")
 	ed.handle_input(_touch(Vector2(stick0.get_center()), true, 0))
-	ed.handle_input(_drag(Vector2(150, 120), 0))
-	ed.handle_input(_touch(Vector2(150, 120), false, 0))
+	ed.handle_input(_drag(Vector2(85, 110), 0))
+	ed.handle_input(_touch(Vector2(85, 110), false, 0))
 	var centered_rect := ed.piece_rect("stick")
 	var centered_c := Vector2(centered_rect.position) + Vector2(centered_rect.size) * 0.5
 	var lbl_100 := ed.size_label_node().text
@@ -250,14 +250,14 @@ func test_tamano_por_control_gestos_limites_solape_y_multiplicador() -> Variant:
 
 	# Rueda de ratón sube y baja en pasos de 5, creciendo desde el centro sin deformarse.
 	for _i in 4:
-		ed.handle_input(_mouse_btn(Vector2(150, 120), MOUSE_BUTTON_WHEEL_UP, true))
+		ed.handle_input(_mouse_btn(Vector2(85, 110), MOUSE_BUTTON_WHEEL_UP, true))
 	var after_wheel_up := ed.working_piece_size("stick")
 	var lbl_120 := ed.size_label_node().text
 	var grown_rect := ed.piece_rect("stick")
 	var grown_c := Vector2(grown_rect.position) + Vector2(grown_rect.size) * 0.5
 	var center_kept := absf(grown_c.x - centered_c.x) <= 1.0 and absf(grown_c.y - centered_c.y) <= 1.0
 	var aspect_kept := grown_rect.size.x == grown_rect.size.y and grown_rect.size.x == roundi(64.0 * 1.2)
-	ed.handle_input(_mouse_btn(Vector2(150, 120), MOUSE_BUTTON_WHEEL_DOWN, true))
+	ed.handle_input(_mouse_btn(Vector2(85, 110), MOUSE_BUTTON_WHEEL_DOWN, true))
 	var after_wheel_down := ed.working_piece_size("stick")
 
 	# Tirador 10x10 (zona de toque 20x20): arrastrar con ratón para agrandar.
@@ -626,3 +626,200 @@ func test_stick_free_y_directional() -> Variant:
 	if loaded_mode != TouchLayout.StickMode.DIRECTIONAL or san_mode != TouchLayout.StickMode.FREE or mode_after_reset != TouchLayout.StickMode.FREE:
 		return "persistencia/RESET STICK falló: loaded=%d san=%d reset=%d" % [loaded_mode, san_mode, mode_after_reset]
 	return true
+
+
+static func _ui_text_rect(t: UiText) -> Rect2:
+	if t == null or not t.visible or t.text == "":
+		return Rect2()
+	var w := UiText.text_width(t.text)
+	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return Rect2(t.position.x + t.align_offset_x(), t.position.y, w, h)
+
+
+## 7) Disposición visual del editor en 427x240, 384x240 y 320x224:
+## WHEN AVAILABLE a escala 1, botones y título centrados sin pisar piezas ni HUD,
+## vista previa HUD «movil» en MOVE CONTROLS y tirador fuera del marco.
+func test_disposicion_visual_editor_en_tres_vistas() -> Variant:
+	var st := _isolate()
+	var s := UserSettings.active()
+	var views: Array[Vector2i] = [WIDE, MEDIUM, CLASSIC]
+	var err := ""
+
+	for view in views:
+		var view_rect := Rect2(Vector2.ZERO, Vector2(view))
+		var view_rect_i := Rect2i(Vector2i.ZERO, view)
+
+		# 1) MOVE CONTROLS con nivel en modo PC -> la vista previa debe usar HUD «movil».
+		var sc: Node2D = LEVEL_SCENE.instantiate()
+		sc.setup(view, true, ReplayInput.new())
+		var ed := LayoutEditor.new()
+		ed.setup(LayoutEditor.Mode.CONTROLS, view, s, HudLayout.PC, sc)
+
+		if ed.hud_layout_name != HudLayout.MOBILE or ed.preview_hud().layout_name != HudLayout.MOBILE:
+			err = "%s: MOVE CONTROLS no usó HUD movil (ed=%s hud=%s)" % [
+				str(view), ed.hud_layout_name, ed.preview_hud().layout_name
+			]
+
+		# 2) Título y botones centrados sin pisar piezas ni grupos del HUD.
+		var title_r := _ui_text_rect(ed.title_node())
+		var btn_rects: Array[Rect2] = []
+		for bid in LayoutEditor.BUTTON_IDS:
+			btn_rects.append(ed.button_hit_rect(bid))
+
+		if err == "":
+			if not view_rect.encloses(title_r):
+				err = "%s: título fuera de vista %s" % [str(view), str(title_r)]
+			elif title_r.position.y <= float(view.y) * 0.25 or title_r.end.y >= float(view.y) * 0.75:
+				err = "%s: título no centrado verticalmente %s" % [str(view), str(title_r)]
+		if err == "":
+			for i in btn_rects.size():
+				var br := btn_rects[i]
+				if not view_rect.encloses(br):
+					err = "%s: botón %s fuera de vista %s" % [str(view), LayoutEditor.BUTTON_IDS[i], str(br)]
+					break
+				if br.position.y <= title_r.end.y or br.end.y >= float(view.y) * 0.75:
+					err = "%s: botón %s no está centrado bajo el título (%s vs %s)" % [
+						str(view), LayoutEditor.BUTTON_IDS[i], str(br), str(title_r)
+					]
+					break
+				for id in ed.piece_ids():
+					var pr := Rect2(ed.piece_rect(id))
+					if title_r.intersects(pr) or br.intersects(pr):
+						err = "%s: UI central pisa pieza %s (%s / %s vs %s)" % [
+							str(view), id, str(title_r), str(br), str(pr)
+						]
+						break
+				if err != "":
+					break
+				for g in HudLayout.HUD_GROUPS:
+					var hr := Rect2(ed.preview_hud().group_rect(g))
+					if hr.size.x > 0.0 and (title_r.intersects(hr) or br.intersects(hr)):
+						err = "%s: UI central pisa HUD %s (%s / %s vs %s)" % [
+							str(view), g, str(title_r), str(br), str(hr)
+						]
+						break
+				if err != "":
+					break
+
+		# 3) Cada pieza elegida: tirador fuera del marco, etiquetas a escala 1, dentro de la vista y sin encimarse.
+		if err == "":
+			var ids := ed.piece_ids()
+			for idx in ids.size():
+				if idx > 0:
+					ed.handle_input(_key(KEY_TAB, true))
+				var id := ed.selected_piece_id()
+				var pr_i := ed.piece_rect(id)
+				var pr := Rect2(pr_i)
+				var h_i := ed.resize_handle_rect(id)
+				var h_r := Rect2(h_i)
+
+				if h_i.size != Vector2i(LayoutEditor.HANDLE_SIZE, LayoutEditor.HANDLE_SIZE):
+					err = "%s/%s: tamaño tirador %s" % [str(view), id, str(h_i)]
+					break
+				if not view_rect_i.encloses(h_i):
+					err = "%s/%s: tirador fuera de vista %s" % [str(view), id, str(h_i)]
+					break
+				if pr_i.intersects(h_i):
+					err = "%s/%s: tirador tapa la pieza (%s vs %s)" % [str(view), id, str(h_i), str(pr_i)]
+					break
+				var br_cand := Rect2i(pr_i.end.x, pr_i.end.y, LayoutEditor.HANDLE_SIZE, LayoutEditor.HANDLE_SIZE)
+				if view_rect_i.encloses(br_cand) and h_i != br_cand:
+					err = "%s/%s: tirador no está en esquina inferior derecha exterior (%s != %s)" % [
+						str(view), id, str(h_i), str(br_cand)
+					]
+					break
+
+				var sz_node := ed.size_label_node()
+				var sz_r := _ui_text_rect(sz_node)
+				if not sz_node.visible or sz_node.scale != Vector2.ONE or not view_rect.encloses(sz_r):
+					err = "%s/%s: etiqueta tamaño inválida vis=%s scale=%s r=%s" % [
+						str(view), id, str(sz_node.visible), str(sz_node.scale), str(sz_r)
+					]
+					break
+				if sz_r.intersects(pr) or sz_r.intersects(title_r):
+					err = "%s/%s: etiqueta tamaño pisa pieza o título (%s vs %s / %s)" % [
+						str(view), id, str(sz_r), str(pr), str(title_r)
+					]
+					break
+				for br in btn_rects:
+					if sz_r.intersects(br):
+						err = "%s/%s: etiqueta tamaño pisa botón (%s vs %s)" % [str(view), id, str(sz_r), str(br)]
+						break
+				if err != "":
+					break
+
+				var av_node := ed.availability_label_node()
+				if av_node.visible:
+					var av_r := _ui_text_rect(av_node)
+					if av_node.scale != Vector2.ONE:
+						err = "%s/%s: WHEN AVAILABLE no está a escala 1 (%s)" % [str(view), id, str(av_node.scale)]
+						break
+					if not view_rect.encloses(av_r):
+						err = "%s/%s: WHEN AVAILABLE fuera de vista (%s)" % [str(view), id, str(av_r)]
+						break
+					if av_r.intersects(pr) or av_r.intersects(sz_r) or av_r.intersects(h_r) or av_r.intersects(title_r):
+						err = "%s/%s: WHEN AVAILABLE pisa pieza/tamaño/tirador/título (%s)" % [str(view), id, str(av_r)]
+						break
+					for br in btn_rects:
+						if av_r.intersects(br):
+							err = "%s/%s: WHEN AVAILABLE pisa botón (%s vs %s)" % [str(view), id, str(av_r), str(br)]
+							break
+					if err != "":
+						break
+
+		# 4) Arrastrar tirador en esquina alternativa (super, que no cabe abajo-derecha) agranda al alejarse del centro.
+		if err == "":
+			for _i in ed.piece_ids().size():
+				if ed.selected_piece_id() == "super":
+					break
+				ed.handle_input(_key(KEY_TAB, true))
+			var sup_r := ed.piece_rect("super")
+			var sup_c := Vector2(sup_r.get_center())
+			var sup_h := ed.resize_handle_hit_rect("super").get_center()
+			var dir_out := (sup_h - sup_c).normalized()
+			var sup_before := ed.working_piece_size("super")
+			ed.handle_input(_mouse_btn(sup_h, MOUSE_BUTTON_LEFT, true))
+			ed.handle_input(_mouse_motion(sup_h + dir_out * 14.0))
+			var sup_during := ed.working_piece_size("super")
+			ed.handle_input(_mouse_btn(sup_h + dir_out * 14.0, MOUSE_BUTTON_LEFT, false))
+			if sup_during <= sup_before:
+				err = "%s/super: arrastrar tirador hacia fuera no agrandó (%d -> %d)" % [
+					str(view), sup_before, sup_during
+				]
+
+		ed.free()
+		if err != "":
+			break
+
+		# 5) MOVE HUD en pc y movil: título y botones centrados sin pisar ningún grupo del HUD.
+		for hud_name in [HudLayout.MOBILE, HudLayout.PC]:
+			var sc_h: Node2D = LEVEL_SCENE.instantiate()
+			sc_h.setup(view, true, ReplayInput.new())
+			var ed_h := LayoutEditor.new()
+			ed_h.setup(LayoutEditor.Mode.HUD, view, s, hud_name, sc_h)
+			var t_h := _ui_text_rect(ed_h.title_node())
+			if not view_rect.encloses(t_h) or t_h.position.y <= float(view.y) * 0.25 or t_h.end.y >= float(view.y) * 0.75:
+				err = "%s/HUD(%s): título no centrado %s" % [str(view), hud_name, str(t_h)]
+			if err == "":
+				for bid in LayoutEditor.BUTTON_IDS:
+					var br := ed_h.button_hit_rect(bid)
+					if not view_rect.encloses(br) or br.position.y <= t_h.end.y:
+						err = "%s/HUD(%s): botón %s mal colocado %s" % [str(view), hud_name, bid, str(br)]
+						break
+					for g in HudLayout.HUD_GROUPS:
+						var gr := Rect2(ed_h.piece_rect(g))
+						if gr.size.x > 0.0 and (t_h.intersects(gr) or br.intersects(gr)):
+							err = "%s/HUD(%s): UI central pisa grupo %s (%s / %s vs %s)" % [
+								str(view), hud_name, g, str(t_h), str(br), str(gr)
+							]
+							break
+					if err != "":
+						break
+			ed_h.free()
+			if err != "":
+				break
+		if err != "":
+			break
+
+	_restore(st)
+	return true if err == "" else err
