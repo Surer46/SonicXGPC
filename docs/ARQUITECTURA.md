@@ -6,8 +6,9 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ menus/                     pantallas de menú y rutas de transición (conoce menús y niveles)
-│  ├─ title/                  pantalla de título y su menú
+├─ menus/                     pantallas de menú, progreso y rutas de transición (conoce menús y niveles)
+│  ├─ title/                  pantalla de título limpia
+│  ├─ main_menu/              pantalla de menú principal
 │  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
 │  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
@@ -30,8 +31,8 @@ port/
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
    │  ├─ hud/
-   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú)
-   │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel (`TouchAvailability`, `TouchLayout`, `TouchControls`)
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, iconos de mando y ayudas de entrada)
+   │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)
    │  └─ screen/              resolución, formato de pantalla, capa de scanlines/FPS y tarjeta de acto
    ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)
    ├─ replay/                 grabar y reproducir partidas

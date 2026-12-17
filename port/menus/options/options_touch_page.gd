@@ -29,25 +29,31 @@ const ROWS := [
 var selected_row: int = 0
 
 var _settings: UserSettings = null
+var _rows: Array[Dictionary] = []
 var _row_nodes: Array[Dictionary] = []
 var _left_x: int = 56
 var _right_x: int = 371
 
 
-func setup(p_settings: UserSettings) -> void:
+func setup(p_settings: UserSettings, p_include_back: bool = true) -> void:
 	_settings = p_settings
+	_rows.clear()
+	for r in ROWS:
+		if not p_include_back and str(r["type"]) == "back":
+			continue
+		_rows.append(r)
 	selected_row = 0
 	_clear_nodes()
 	_build_nodes()
 
 
 func row_count() -> int:
-	return ROWS.size()
+	return _rows.size()
 
 
 func row_ids() -> Array[String]:
 	var out: Array[String] = []
-	for r in ROWS:
+	for r in _rows:
 		out.append(str(r["id"]))
 	return out
 
@@ -101,9 +107,9 @@ func refresh(focus_in_tabs: bool) -> void:
 
 
 func handle_horizontal(delta: int) -> bool:
-	if selected_row < 0 or selected_row >= ROWS.size():
+	if selected_row < 0 or selected_row >= _rows.size():
 		return false
-	var row_def: Dictionary = ROWS[selected_row]
+	var row_def: Dictionary = _rows[selected_row]
 	if str(row_def["type"]) != "bar":
 		return false
 	var id := str(row_def["id"])
@@ -131,9 +137,9 @@ func handle_horizontal(delta: int) -> bool:
 
 
 func activate_selected() -> bool:
-	if selected_row < 0 or selected_row >= ROWS.size():
+	if selected_row < 0 or selected_row >= _rows.size():
 		return false
-	match str(ROWS[selected_row]["type"]):
+	match str(_rows[selected_row]["type"]):
 		"move_controls":
 			move_controls_requested.emit()
 			return true
@@ -238,7 +244,7 @@ func _clear_nodes() -> void:
 
 
 func _build_nodes() -> void:
-	for row_def in ROWS:
+	for row_def in _rows:
 		var id := str(row_def["id"])
 		var rtype := str(row_def["type"])
 		var lbl := UiText.new()

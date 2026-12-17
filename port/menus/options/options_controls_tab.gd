@@ -45,60 +45,18 @@ var _last_brand: GamepadBrand = GamepadBrand.XBOX
 
 static func detect_brand(joy_name: String = "") -> GamepadBrand:
 	var name_str := joy_name
-	if name_str == "":
-		if typeof(joy_name_override) == TYPE_STRING:
-			name_str = str(joy_name_override)
-		else:
-			var pads := Input.get_connected_joypads()
-			if not pads.is_empty():
-				name_str = Input.get_joy_name(pads[0])
-	var lower := name_str.to_lower()
-	for kw in ["nintendo", "switch", "joy-con", "joycon", "pro controller", "wii", "gamecube", "snes", "nes"]:
-		if lower.contains(kw):
-			return GamepadBrand.NINTENDO
-	for kw in ["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "sixaxis"]:
-		if lower.contains(kw):
-			return GamepadBrand.PLAYSTATION
-	return GamepadBrand.XBOX
+	if name_str == "" and typeof(joy_name_override) == TYPE_STRING:
+		name_str = str(joy_name_override)
+	return int(GamepadIcons.detect_brand(name_str)) as GamepadBrand
 
 
 ## Ruta del icono del botón según posición física y marca del mando.
 ## En Nintendo, A/B y X/Y están invertidos respecto a Xbox (posición física).
 static func icon_path_for_button(button_index: int, brand: GamepadBrand) -> String:
-	match button_index:
-		JOY_BUTTON_DPAD_UP:
-			return MANDO_DIR + "cruceta_arriba.png"
-		JOY_BUTTON_DPAD_DOWN:
-			return MANDO_DIR + "cruceta_abajo.png"
-		JOY_BUTTON_DPAD_LEFT:
-			return MANDO_DIR + "cruceta_izquierda.png"
-		JOY_BUTTON_DPAD_RIGHT:
-			return MANDO_DIR + "cruceta_derecha.png"
-		JOY_BUTTON_A:
-			match brand:
-				GamepadBrand.PLAYSTATION: return MANDO_DIR + "ps_cruz.png"
-				GamepadBrand.NINTENDO: return MANDO_DIR + "nintendo_b.png"
-				_: return MANDO_DIR + "xbox_a.png"
-		JOY_BUTTON_B:
-			match brand:
-				GamepadBrand.PLAYSTATION: return MANDO_DIR + "ps_circulo.png"
-				GamepadBrand.NINTENDO: return MANDO_DIR + "nintendo_a.png"
-				_: return MANDO_DIR + "xbox_b.png"
-		JOY_BUTTON_X:
-			match brand:
-				GamepadBrand.PLAYSTATION: return MANDO_DIR + "ps_cuadrado.png"
-				GamepadBrand.NINTENDO: return MANDO_DIR + "nintendo_y.png"
-				_: return MANDO_DIR + "xbox_x.png"
-		JOY_BUTTON_Y:
-			match brand:
-				GamepadBrand.PLAYSTATION: return MANDO_DIR + "ps_triangulo.png"
-				GamepadBrand.NINTENDO: return MANDO_DIR + "nintendo_x.png"
-				_: return MANDO_DIR + "xbox_y.png"
-		_:
-			return ""
+	return GamepadIcons.icon_path_for_button(button_index, int(brand) as GamepadIcons.Brand)
 
 
-static func build_row_definitions(include_touch: bool) -> Array[Dictionary]:
+static func build_row_definitions(include_touch: bool, include_back: bool = true) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for slot_def in UserSettings.CONTROL_SLOTS:
 		rows.append({
@@ -109,7 +67,8 @@ static func build_row_definitions(include_touch: bool) -> Array[Dictionary]:
 	if include_touch:
 		rows.append({"id": "touch_controls", "label": "TOUCH CONTROLS", "type": "touch_controls"})
 	rows.append({"id": "reset", "label": "RESET", "type": "reset"})
-	rows.append({"id": "back", "label": "BACK", "type": "back"})
+	if include_back:
+		rows.append({"id": "back", "label": "BACK", "type": "back"})
 	return rows
 
 

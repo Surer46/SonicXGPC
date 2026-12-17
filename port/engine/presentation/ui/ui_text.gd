@@ -28,6 +28,14 @@ var selected: bool = false:
 		_dirty = true
 		queue_redraw()
 
+var disabled: bool = false:
+	set(value):
+		if disabled == value:
+			return
+		disabled = value
+		_dirty = true
+		queue_redraw()
+
 var align: Align = Align.LEFT:
 	set(value):
 		if align == value:
@@ -93,7 +101,7 @@ static func text_width(value: String) -> int:
 	return int(info["width"])
 
 
-static func compose_image_for(value: String, is_selected: bool) -> Image:
+static func compose_image_for(value: String, is_selected: bool, is_disabled: bool = false) -> Image:
 	var info := _layout(value, true)
 	var width := int(info["width"])
 	var height := int(info["height"])
@@ -122,7 +130,7 @@ static func compose_image_for(value: String, is_selected: bool) -> Image:
 		var dst_y := int(g["y"])
 		var src := UiStyle.glyph_rect(ch)
 		for row in src.size.y:
-			var row_color: Color = gradient[row]
+			var row_color: Color = UiStyle.COLOR_LOCKED if is_disabled else gradient[row]
 			for col in src.size.x:
 				if atlas.get_pixel(src.position.x + col, src.position.y + row).a > 0.5:
 					img.set_pixel(dst_x + col, dst_y + row, row_color)
@@ -131,7 +139,7 @@ static func compose_image_for(value: String, is_selected: bool) -> Image:
 
 
 func compose_image() -> Image:
-	return compose_image_for(text, selected)
+	return compose_image_for(text, selected, disabled)
 
 
 func align_offset_x() -> int:

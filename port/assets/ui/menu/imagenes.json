@@ -11,6 +11,16 @@
         0
       ]
     },
+    "encabezado_main_menu": {
+      "archivo": "encabezado_main_menu.png",
+      "imagen": 3655,
+      "ancho": 134,
+      "alto": 14,
+      "hotspot": [
+        140,
+        26
+      ]
+    },
     "cuadros_0": {
       "archivo": "cuadros_0.png",
       "imagen": 1690,

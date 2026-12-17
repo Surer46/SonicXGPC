@@ -44,7 +44,9 @@ static func _restore(state: Dictionary) -> void:
 	UserSettings.playable_character_count = int(state["chars"])
 	TouchAvailability.reset_runtime_state()
 	OptionsControlsTab.joy_name_override = null
-	MenuRoutes.consume_title_menu_request()
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
+	MenuRoutes.consume_main_menu_row()
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
@@ -390,25 +392,6 @@ func test_titulo_y_opciones_en_16_10() -> Variant:
 		var prompt_r := _text_rect(ts.prompt_node())
 		if not bounds.encloses(prompt_r) or logo_r.intersects(prompt_r):
 			err = "título 16:10 aviso inválido: %s vs logo %s" % [str(prompt_r), str(logo_r)]
-		for idx in ts.visible_row_ids().size():
-			ts.selected_index = idx
-			ts.view_size = VIEW_16_10
-			var cursor_r := _sprite_rect(ts.piece_sprite("cursor"))
-			if not bounds.encloses(cursor_r) or logo_r.intersects(cursor_r):
-				err = "título 16:10 cursor(%d) inválido: %s" % [idx, str(cursor_r)]
-				break
-		if err == "":
-			for child in ts.menu_node().get_children():
-				var r := Rect2()
-				if child is Sprite2D:
-					r = _sprite_rect(child as Sprite2D)
-				elif child is UiText:
-					r = _text_rect(child as UiText)
-				else:
-					continue
-				if not bounds.encloses(r) or logo_r.intersects(r):
-					err = "título 16:10 %s inválido: %s" % [child.name, str(r)]
-					break
 		if err == "":
 			for cname in ["cielo", "nubes_grandes", "nubes_medianas", "nubes_chicas"]:
 				if not _covers_horizontal(ts.cloud_sprites(cname), VIEW_16_10.x):

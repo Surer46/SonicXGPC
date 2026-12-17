@@ -202,6 +202,7 @@ class TestUiImages(unittest.TestCase):
         self.assertEqual(len(expected), 8)
         for i, handle in enumerate(expected):
             self.assertEqual(self.menu_json["piezas"][f"cuadros_{i}"]["imagen"], handle)
+        self.assertEqual(self.menu_json["piezas"]["encabezado_main_menu"]["imagen"], 3655)
 
     def test_regeneration_is_byte_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
