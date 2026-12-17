@@ -71,8 +71,9 @@ const EFFECT_OFF_ALPHA := 56.0 / 128.0
 ## (PackedStringArray o null para usar OS.get_cmdline_user_args()).
 static var cmdline_args_override: Variant = null
 
-## Jugador cuyo estado se muestra.
-var target: Player = null
+## Jugador cuyo estado se muestra (Player, FlightPlayer o cualquier nodo con
+## score, act_time, rings, lives y opcionalmente hud_active_effects()).
+var target: Node = null
 ## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
 var character := 0
 ## Estilo de las púas. Cambiarlo con el HUD en pantalla lo redibuja al momento,
@@ -119,7 +120,7 @@ var override_offsets: Dictionary = {}
 ## (A87), p. ej. en el editor de posiciones.
 var suppress_hud_pause := false
 
-var _level: Level = null
+var _level: Node = null
 var _panel_data: PlayerAnimationData = null
 var _icon_data: PlayerAnimationData = null
 ## Pieza -> Array[Texture2D] con sus dígitos 0..9.
@@ -147,8 +148,11 @@ static func format_time(ticks: int) -> String:
 
 ## Arma el HUD y lo dibuja por primera vez. false si faltan gráficos o nivel.
 ## La disposición es la de HudLayout.choose() para este equipo.
-func setup(p_level: Level, p_player: Player) -> bool:
-	if p_level == null or p_level.camera == null:
+## Acepta Level/Player o cualquier par que cumpla la interfaz mínima (tamaño de
+## vista vía hud_view_size() o camera.screen_size(); score, act_time, rings,
+## lives y hud_active_effects() opcional).
+func setup(p_level: Node, p_player: Node) -> bool:
+	if _level_view_size(p_level) == Vector2i.ZERO:
 		return false
 	_level = p_level
 	target = p_player
@@ -289,7 +293,7 @@ func tick() -> void:
 		# Sin objetivo válido el HUD se oculta (AUD-A26, hallazgo 1).
 		visible = false
 		return
-	if target.rings > 0:
+	if _target_int(target, "rings") > 0:
 		_blink_ticks = -1
 	else:
 		_blink_ticks += 1
@@ -316,7 +320,10 @@ func _refresh() -> void:
 	visible = is_instance_valid(target)
 	if not visible:
 		return
-	var view := _level.camera.screen_size()
+	var view := _level_view_size(_level)
+	if view == Vector2i.ZERO:
+		visible = false
+		return
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
 	var off_stats := _group_offset(view, "stats")
 	var off_lives := _group_offset(view, "lives")
@@ -339,25 +346,25 @@ func _refresh() -> void:
 			_recolored_texture(d.textures[pframe], character_name))
 
 	var at := layouts.position_of(layout_name, "score", view, digit) + off_stats
-	var text := str(maxi(target.score, 0))
+	var text := str(maxi(_target_int(target, "score"), 0))
 	if text != score_text or stats_moved:
 		score_text = text
 		_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH)
 	score_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "tiempo", view, digit) + off_stats
-	text = format_time(target.act_time)
+	text = format_time(_target_int(target, "act_time"))
 	if text != time_text or stats_moved:
 		time_text = text
 		_write(time_node, "tiempo", text, at.x)
 	time_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "anillos", view, digit) + off_stats
-	text = str(maxi(target.rings, 0))
+	text = str(maxi(_target_int(target, "rings"), 0))
 	if text != rings_text or stats_moved:
 		rings_text = text
 		_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH)
 	rings_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "vidas", view, digit) + off_lives
-	text = str(maxi(target.lives, 0))
+	text = str(maxi(_target_int(target, "lives"), 0))
 	if text != lives_text or lives_moved:
 		lives_text = text
 		_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH)
@@ -379,10 +386,45 @@ func _refresh() -> void:
 		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view) + off_lives, pause_size)
 
 
+## Tamaño de vista del nivel para el HUD: hud_view_size() si existe, o
+## camera.screen_size() en Level. Devuelve Vector2i.ZERO si no es válido.
+static func _level_view_size(p_level: Node) -> Vector2i:
+	if p_level == null:
+		return Vector2i.ZERO
+	if p_level.has_method("hud_view_size"):
+		var s: Variant = p_level.call("hud_view_size")
+		if s is Vector2i and (s as Vector2i).x > 0 and (s as Vector2i).y > 0:
+			return s as Vector2i
+	var cam: Variant = p_level.get("camera")
+	if cam != null and cam.has_method("screen_size"):
+		var cs: Variant = cam.call("screen_size")
+		if cs is Vector2i and (cs as Vector2i).x > 0 and (cs as Vector2i).y > 0:
+			return cs as Vector2i
+	return Vector2i.ZERO
+
+
+static func _target_int(p_target: Object, prop: String) -> int:
+	if p_target == null:
+		return 0
+	var val: Variant = p_target.get(prop)
+	return int(val) if val != null else 0
+
+
 ## Ids de los efectos que el jugador tiene activos. Solo lee su estado.
-static func active_effects(p: Player) -> Array[String]:
+static func active_effects(p: Object) -> Array[String]:
 	var out: Array[String] = []
-	match p.shield:
+	if p == null:
+		return out
+	if p.has_method("hud_active_effects"):
+		var raw: Variant = p.call("hud_active_effects")
+		if raw is Array:
+			for item in raw as Array:
+				out.append(str(item))
+		return out
+	if not (p is Player):
+		return out
+	var pl := p as Player
+	match pl.shield:
 		PlayerHealth.SHIELD_NORMAL:
 			out.append("escudo")
 		PlayerHealth.SHIELD_FIRE:
@@ -391,12 +433,12 @@ static func active_effects(p: Player) -> Array[String]:
 			out.append("escudo_agua")
 		PlayerHealth.SHIELD_LIGHTNING:
 			out.append("escudo_rayo")
-	if p.invincible:
+	if pl.invincible:
 		out.append("invencible")
-	if p.speed_shoes:
+	if pl.speed_shoes:
 		out.append("zapatillas")
 	# El port aún no tiene la forma súper; se pregunta igual que el jefe.
-	if FangBoss.is_super(p):
+	if FangBoss.is_super(pl):
 		out.append("super")
 	return out
 

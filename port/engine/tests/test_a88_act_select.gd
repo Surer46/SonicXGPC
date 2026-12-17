@@ -153,12 +153,14 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 	var filtered := ActCatalog.available_zones(mixed, true)
 	_restore(st)
 
-	if zones.size() != 1:
-		return "esperaba 1 zona en catálogo real, hay %d" % zones.size()
-	if str(zones[0]["nombre"]) != "FINAL FALL":
-		return "nombre de zona inesperado: %s" % str(zones[0]["nombre"])
-	if scenes.size() != 2:
-		return "esperaba 2 actos en Final Fall, hay %d" % scenes.size()
+	if zones.size() != 2:
+		return "esperaba 2 zonas en catálogo real, hay %d" % zones.size()
+	if str(zones[0]["nombre"]) != "THE DOOMSDAY" or not bool(zones[0].get("en_desarrollo", false)):
+		return "primera zona inesperada: %s" % str(zones[0])
+	if str(zones[1]["nombre"]) != "FINAL FALL" or bool(zones[1].get("en_desarrollo", false)):
+		return "segunda zona inesperada: %s" % str(zones[1])
+	if scenes.size() != 3:
+		return "esperaba 3 actos en catálogo real (1 Doomsday + 2 Final Fall), hay %d" % scenes.size()
 	var seen := {}
 	for sc in scenes:
 		if not ActCatalog.scene_exists(sc):
@@ -166,8 +168,8 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 		if seen.has(sc):
 			return "escena repetida en el catálogo: %s" % sc
 		seen[sc] = true
-	if first == "" or first != scenes[0] or start_game != first:
-		return "START GAME no toma el primer acto del catálogo: first=%s start=%s" % [first, start_game]
+	if first != "res://levels/final_fall/final_fall_1.tscn" or start_game != first:
+		return "START GAME debe saltar zonas en desarrollo e ir a Final Fall Act 1: first=%s start=%s" % [first, start_game]
 	if filtered.size() != 1 or str(filtered[0]["id"]) != "parcial" or (filtered[0]["actos"] as Array).size() != 1:
 		return "filtro de actos/zonas inexistentes falló: %s" % str(filtered)
 	return true
@@ -223,12 +225,12 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 
 	if not dbg_missing.is_empty():
 		return "faltan assets en ActSelectScreen: %s" % str(dbg_missing)
-	if dbg_zones != 1 or dbg_acts != 2:
-		return "en debug con 0 actos esperaba 1 zona y 2 actos, dio %d/%d" % [dbg_zones, dbg_acts]
+	if dbg_zones != 2 or dbg_acts != 1:
+		return "en debug con 0 actos esperaba 2 zonas y 1 acto en la primera (THE DOOMSDAY), dio %d/%d" % [dbg_zones, dbg_acts]
 	if not dbg_vis or not dbg_sel or dbg_text != "DEBUG":
 		return "rótulo DEBUG inválido en modo debug: vis=%s sel=%s txt=%s" % [str(dbg_vis), str(dbg_sel), dbg_text]
-	if dbg_arrows:
-		return "con una sola zona las flechas deben estar ocultas"
+	if not dbg_arrows:
+		return "con 2 zonas en debug las flechas deben estar visibles"
 	if thumb_pos != frame_pos + Vector2(4, 4):
 		return "miniatura no está a (+4, +4) del marco: frame=%s thumb=%s" % [str(frame_pos), str(thumb_pos)]
 	if rel0_zones != 0 or rel0_dbg or rel0_accept:

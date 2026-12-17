@@ -160,6 +160,26 @@
         49,
         62
       ]
+    },
+    "titulo/the_doomsday_1": {
+      "archivo": "titulo/the_doomsday_1.png",
+      "imagen": 5043,
+      "ancho": 181,
+      "alto": 124,
+      "hotspot": [
+        49,
+        62
+      ]
+    },
+    "titulo/the_doomsday_2": {
+      "archivo": "titulo/the_doomsday_2.png",
+      "imagen": 5156,
+      "ancho": 181,
+      "alto": 124,
+      "hotspot": [
+        49,
+        62
+      ]
     }
   }
 }

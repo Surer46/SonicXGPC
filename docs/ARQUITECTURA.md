@@ -13,6 +13,7 @@ port/
 │  ├─ sound_test/             pantalla Sound Test (solo en debug)
 │  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
+│  ├─ the_doomsday/           escena, tarjeta y datos del nivel de vuelo
 │  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
 └─ engine/
    ├─ physics_constants.gd    todas las constantes de física (regla 7)
@@ -27,11 +28,13 @@ port/
    │  │  ├─ items/            anillos, monitores, postes, letrero, cápsula
    │  │  └─ gimmicks/         resortes, púas, bloques, rampas, ruedas
    │  ├─ level/               ciclo del nivel, reglas de zona (`ZoneRules`), disparadores, guardado y fin de acto
+   │  ├─ flight/              simulación de niveles de vuelo sin terreno (`FlightPlayer`, `FlightLevel`)
    │  ├─ water/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
+   │  ├─ flight/              activos, fondo animado y vista del jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, encabezado de menú, iconos de mando y ayudas de entrada)
    │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)

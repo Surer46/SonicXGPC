@@ -64,6 +64,8 @@ TARJETA_EXPECTED_HANDLES: dict[str, int] = {
     "zona_2": 10,
     "titulo/final_fall_1": 1717,
     "titulo/final_fall_2": 1731,
+    "titulo/the_doomsday_1": 5043,
+    "titulo/the_doomsday_2": 5156,
 }
 
 TARJETA_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
@@ -76,6 +78,8 @@ TARJETA_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
     "zona_2": (77, 28),
     "titulo/final_fall_1": (99, 124),
     "titulo/final_fall_2": (99, 124),
+    "titulo/the_doomsday_1": (181, 124),
+    "titulo/the_doomsday_2": (181, 124),
 }
 
 TITULO_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.TITULO)
@@ -214,6 +218,11 @@ class TestUiImages(unittest.TestCase):
         self.assertEqual(
             (self.menu_json["piezas"]["marco_zona"]["ancho"], self.menu_json["piezas"]["marco_zona"]["alto"]),
             (124, 124),
+        )
+        self.assertEqual(self.zonas_json["piezas"]["the_doomsday"]["imagen"], 4026)
+        self.assertEqual(
+            (self.zonas_json["piezas"]["the_doomsday"]["ancho"], self.zonas_json["piezas"]["the_doomsday"]["alto"]),
+            (112, 112),
         )
         self.assertEqual(self.zonas_json["piezas"]["final_fall"]["imagen"], 7662)
         self.assertEqual(
