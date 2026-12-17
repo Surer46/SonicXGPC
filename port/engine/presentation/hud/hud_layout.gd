@@ -43,9 +43,9 @@ var data := {}
 var _gui := {}
 
 
-## Disposición vigente: argumento "--hud pc|movil", clave video/hud de la
-## configuración de usuario y, si no hay, la de la plataforma.
-static func choose(args: PackedStringArray, mobile: bool) -> String:
+## Preferencia fijada por el usuario (--hud o video/hud en la configuración),
+## o "" si no fijó ninguna.
+static func explicit_choice(args: PackedStringArray) -> String:
 	var i := args.find(ARGUMENT)
 	if i >= 0:
 		var value := args[i + 1] if i + 1 < args.size() else ""
@@ -57,7 +57,17 @@ static func choose(args: PackedStringArray, mobile: bool) -> String:
 		var saved := str(cfg.get_value(CONFIG_SECTION, CONFIG_KEY, ""))
 		if NAMES.has(saved):
 			return saved
-	return MOBILE if mobile else PC
+	return ""
+
+
+## Disposición vigente: argumento "--hud pc|movil", clave video/hud de la
+## configuración de usuario y, si no hay, "movil" si la plataforma es móvil o
+## los controles táctiles están a la vista; si no, "pc".
+static func choose(args: PackedStringArray, mobile: bool, touch_controls_visible := false) -> String:
+	var fixed := explicit_choice(args)
+	if fixed != "":
+		return fixed
+	return MOBILE if (mobile or touch_controls_visible) else PC
 
 
 ## null (con push_error) si falta un archivo o el schema no es el esperado.
