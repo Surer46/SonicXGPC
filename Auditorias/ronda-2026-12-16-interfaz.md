@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 17 · cerradas 14 · por revisar 1 · en curso o en cola 2
+- **Tareas:** 17 · cerradas 15 · por revisar 0 · en curso o en cola 2
 - **Tokens de la ronda:** 5 944 811
-- **Actualizado:** 2026-12-17 00:38
+- **Actualizado:** 2026-12-17 00:43
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -22,6 +22,4 @@
 | T073 | A88: pantalla Act Select, desbloqueada en debug para probar zonas | aceptada | Neon | 1 | 256 296 | 82 files changed, 8870 insertions(+), 907 deletions(-) | [auditoría](auditoria-2026-12-17-T073.md) |
 | T074 | A89: exportar el audio que usan las escenas portadas y las siguientes | aceptada | DeepSeek | 2 | 231 684 | 214 files changed, 8310 insertions(+), 292 deletions(-) | [auditoría](auditoria-2026-12-16-T074.md) |
 | T075 | A90: Sound Test, solo en debug | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-17-T075.md) |
-| T076 | A91: el título de cada pantalla de menú va arriba | por revisar | Neon | 1 | 237 956 | 90 files changed, 9827 insertions(+), 942 deletions(-) | [auditoría](auditoria-2026-12-17-T076.md) |
-
-Por revisar: T076 (el veredicto va en la auditoría de cada tarea).
+| T076 | A91: el título de cada pantalla de menú va arriba | aceptada | Neon | 1 | 237 956 | 90 files changed, 9827 insertions(+), 942 deletions(-) | [auditoría](auditoria-2026-12-17-T076.md) |
