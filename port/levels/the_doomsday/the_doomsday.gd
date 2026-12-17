@@ -1,0 +1,123 @@
+extends Node2D
+## Escena de The Doomsday (A93): vuelo suave, escenario, HUD, controles
+## táctiles y tarjeta de presentación sin número de acto.
+##
+## Monta la simulación (FlightLevel + FlightPlayer) y el dibujo (FlightBackdrop,
+## FlightPlayerView, LevelHud y TouchControls) sin mezclar capas.
+
+const SCENE_JSON := "res://assets/doomsday/escena.json"
+
+## Identificadores de objetos en escena.json propios de The Doomsday.
+const OBJ_SKY := 766
+const OBJ_STAR_MID := 791
+const OBJ_STAR_SLOW := 738
+const OBJ_STAR_FAST := 752
+const OBJ_SEA_0 := 754
+const OBJ_SEA_1 := 771
+const OBJ_SEA_2 := 790
+const OBJ_SEA_3 := 734
+const OBJ_SEA_4 := 750
+const OBJ_DEATH_EGG := 735
+const OBJ_EXPLOSION := 759
+const OBJ_SONIC := 768
+
+const DEATH_EGG_RIGHT_MARGIN := 35
+const DEATH_EGG_START_Y := 34.0
+
+var level: FlightLevel = null
+var player: FlightPlayer = null
+var backdrop: FlightBackdrop = null
+var player_view: FlightPlayerView = null
+var hud: LevelHud = null
+var touch_controls: TouchControls = null
+var act_card: ActCard = null
+
+
+static func backdrop_config() -> Dictionary:
+	return {
+		"sky_handle": OBJ_SKY,
+		"star_specs": [
+			{"handle": OBJ_STAR_MID, "speed_bias": 0.0},
+			{"handle": OBJ_STAR_SLOW, "speed_bias": -5.0},
+			{"handle": OBJ_STAR_FAST, "speed_bias": 5.0},
+		],
+		# Velocidades del mar (px/tick): 0, 1.25, 2.5, 3.75 y 5 (ESTIMADO).
+		"sea_specs": [
+			{"handle": OBJ_SEA_0, "speed": 0.0, "src_x": 0, "src_y": 0, "width": 320, "height": 18, "dest_y": 179},
+			{"handle": OBJ_SEA_1, "speed": 1.25, "src_x": 3, "src_y": 22, "width": 320, "height": 5, "dest_y": 197},
+			{"handle": OBJ_SEA_2, "speed": 2.5, "src_x": 3, "src_y": 27, "width": 320, "height": 8, "dest_y": 202},
+			{"handle": OBJ_SEA_3, "speed": 3.75, "src_x": 3, "src_y": 35, "width": 320, "height": 14, "dest_y": 210},
+			{"handle": OBJ_SEA_4, "speed": 5.0, "src_x": 3, "src_y": 49, "width": 320, "height": 16, "dest_y": 224},
+		],
+		"falling_handle": OBJ_DEATH_EGG,
+		"falling_right_margin": DEATH_EGG_RIGHT_MARGIN,
+		"falling_start_y": DEATH_EGG_START_Y,
+		"explosion_handle": OBJ_EXPLOSION,
+	}
+
+
+func _ready() -> void:
+	var first := level == null
+	setup()
+	if first and level != null:
+		ScreenMode.apply(get_window(), level.view_size)
+		act_card = TheDoomsdayActCard.start(self, level)
+		if act_card != null and touch_controls != null:
+			touch_controls.suppressed = true
+			act_card.finished.connect(func() -> void:
+				if is_instance_valid(touch_controls):
+					touch_controls.suppressed = false
+				if is_instance_valid(hud):
+					hud.sync_touch_layout())
+
+
+## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
+func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
+	if level != null:
+		return level.loaded
+	var view := p_screen if p_screen != Vector2i.ZERO \
+			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
+	level = FlightLevel.new()
+	level.name = "FlightLevel"
+	add_child(level)
+	if not level.setup(view):
+		return false
+	player = level.add_player(p_input if p_input != null else HumanInput.new())
+
+	if p_decor:
+		var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
+		backdrop = FlightBackdrop.new()
+		backdrop.name = "Backdrop"
+		add_child(backdrop)
+		if not backdrop.setup(assets, backdrop_config(), view):
+			push_warning("the_doomsday: no se pudo construir el fondo (%s)" % SCENE_JSON)
+
+		player_view = FlightPlayerView.new()
+		player_view.name = "PlayerView"
+		add_child(player_view)
+		if not player_view.setup(assets, player, OBJ_SONIC):
+			push_warning("the_doomsday: no se pudo construir la vista del jugador")
+
+		hud = LevelHud.new()
+		hud.name = "Hud"
+		add_child(hud)
+		if not hud.setup(level, player):
+			push_warning("the_doomsday: no se pudo construir el HUD")
+
+		touch_controls = TouchControls.new()
+		touch_controls.name = "TouchControls"
+		add_child(touch_controls)
+		touch_controls.setup(view)
+		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
+
+		level.ticked.connect(_after_level_tick)
+	return player != null
+
+
+func _after_level_tick(_tick_count: int) -> void:
+	if backdrop != null:
+		backdrop.tick()
+	if player_view != null:
+		player_view.tick()
+	if hud != null:
+		hud.tick()

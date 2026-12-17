@@ -9,6 +9,15 @@ extends RefCounted
 
 const ZONES: Array[Dictionary] = [
 	{
+		"id": "the_doomsday",
+		"nombre": "THE DOOMSDAY",
+		"miniatura": "res://assets/ui/zonas/the_doomsday.png",
+		"en_desarrollo": true,
+		"actos": [
+			{"nombre": "START", "escena": "res://levels/the_doomsday/the_doomsday.tscn"},
+		],
+	},
+	{
 		"id": "final_fall",
 		"nombre": "FINAL FALL",
 		"miniatura": "res://assets/ui/zonas/final_fall.png",
@@ -27,16 +36,21 @@ static func scene_exists(path: String) -> bool:
 
 
 ## Devuelve las zonas con al menos un acto válido (cuya escena existe si
-## check_scene_exists es true), manteniendo el orden del catálogo.
+## check_scene_exists es true), manteniendo el orden del catálogo. Si
+## include_in_development es false, omite las zonas con "en_desarrollo": true.
 static func available_zones(
 	source_zones: Array = ZONES,
-	check_scene_exists: bool = true
+	check_scene_exists: bool = true,
+	include_in_development: bool = true
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for zone_var in source_zones:
 		if typeof(zone_var) != TYPE_DICTIONARY:
 			continue
 		var zone: Dictionary = zone_var
+		var in_dev := bool(zone.get("en_desarrollo", false))
+		if in_dev and not include_in_development:
+			continue
 		var raw_acts: Variant = zone.get("actos", [])
 		if typeof(raw_acts) != TYPE_ARRAY:
 			continue
@@ -60,20 +74,22 @@ static func available_zones(
 			"id": str(zone.get("id", "")),
 			"nombre": str(zone.get("nombre", "")),
 			"miniatura": str(zone.get("miniatura", "")),
+			"en_desarrollo": in_dev,
 			"actos": valid_acts,
 		})
 	return out
 
 
 ## Filtra el catálogo según GameProgress: en debug muestra todos los actos
-## disponibles; en publicación, solo los primeros GameProgress.completed_acts().
+## disponibles (incluyendo zonas en desarrollo); en publicación, omite zonas
+## en desarrollo y muestra solo los primeros GameProgress.completed_acts().
 static func visible_zones(
 	source_zones: Array = ZONES,
 	check_scene_exists: bool = true
 ) -> Array[Dictionary]:
-	var avail := available_zones(source_zones, check_scene_exists)
 	if GameProgress.is_debug_build():
-		return avail
+		return available_zones(source_zones, check_scene_exists, true)
+	var avail := available_zones(source_zones, check_scene_exists, false)
 	var remaining := GameProgress.completed_acts()
 	if remaining <= 0:
 		return []
@@ -92,6 +108,7 @@ static func visible_zones(
 			"id": str(zone["id"]),
 			"nombre": str(zone["nombre"]),
 			"miniatura": str(zone["miniatura"]),
+			"en_desarrollo": bool(zone.get("en_desarrollo", false)),
 			"actos": subset,
 		})
 		remaining -= take
@@ -99,8 +116,9 @@ static func visible_zones(
 
 
 ## Primera escena jugable del catálogo (fuente única para START GAME).
+## Salta las zonas marcadas con "en_desarrollo": true.
 static func first_act_scene(source_zones: Array = ZONES) -> String:
-	var avail := available_zones(source_zones, true)
+	var avail := available_zones(source_zones, true, false)
 	if avail.is_empty():
 		return ""
 	var acts: Array = avail[0]["actos"]

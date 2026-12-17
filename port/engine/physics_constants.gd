@@ -1699,3 +1699,57 @@ const EGGMAN_ESCAPE_ACCEL := 1
 const EGGMAN_ESCAPE_MAX := 60
 ## Sin evento: se borra pasado el borde derecho de la vista + 60. ESTIMADO.
 const EGGMAN_ESCAPE_MARGIN := 60
+
+# --- Vuelo libre (A93: nivel sin terreno, subpíxeles 1/256) -------------------
+
+## Velocidades objetivo verticales (arriba -2, abajo +2, nada 0) y aceleración
+## 0,1875 px/tick hacia el objetivo (48 / 256).
+const FLIGHT_TARGET_Y_UP := -512
+const FLIGHT_TARGET_Y_DOWN := 512
+const FLIGHT_TARGET_Y_IDLE := 0
+const FLIGHT_ACCEL_Y := 48
+
+## Velocidades objetivo horizontales (derecha +2, izquierda -4, nada o ambas -1
+## de deriva) y aceleración 0,25 px/tick hacia el objetivo (64 / 256).
+const FLIGHT_TARGET_X_RIGHT := 512
+const FLIGHT_TARGET_X_LEFT := -1024
+const FLIGHT_TARGET_X_IDLE := -256
+const FLIGHT_ACCEL_X := 64
+
+## Límites de la vista en píxeles: x en [20, ancho - 17], y en [12, alto - 12].
+const FLIGHT_BOUND_LEFT_PX := 20
+const FLIGHT_BOUND_RIGHT_MARGIN_PX := 17
+const FLIGHT_BOUND_TOP_PX := 12
+const FLIGHT_BOUND_BOTTOM_MARGIN_PX := 12
+
+## Balanceo visual y de colisión: y + 4 * sin(a), con a + 3 grados por tick.
+const FLIGHT_BOB_AMPLITUDE_PX := 4
+const FLIGHT_BOB_DEG_PER_TICK := 3
+
+## Impulso: salto recién pulsado con x < 160 pone el contador en 30 ticks.
+## Baja 1 por tick y avanza según lo que quede (>20: 5, >15: 4, >12: 3, >8: 2, >5: 1).
+const FLIGHT_BOOST_MAX_X_PX := 160
+const FLIGHT_BOOST_MAX_X_SUB := FLIGHT_BOOST_MAX_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_BOOST_DURATION := 30
+const FLIGHT_BOOST_T1 := 20
+const FLIGHT_BOOST_T2 := 15
+const FLIGHT_BOOST_T3 := 12
+const FLIGHT_BOOST_T4 := 8
+const FLIGHT_BOOST_T5 := 5
+const FLIGHT_BOOST_SPEED_1 := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_BOOST_SPEED_2 := 4 * SUBPIXELS_PER_PIXEL
+const FLIGHT_BOOST_SPEED_3 := 3 * SUBPIXELS_PER_PIXEL
+const FLIGHT_BOOST_SPEED_4 := 2 * SUBPIXELS_PER_PIXEL
+const FLIGHT_BOOST_SPEED_5 := 1 * SUBPIXELS_PER_PIXEL
+
+## Entrada del nivel: desde x = -47 a 5 px/tick con y = 114, frena hasta x = 160.
+const FLIGHT_ENTRY_START_X_PX := -47
+const FLIGHT_ENTRY_Y_PX := 114
+const FLIGHT_ENTRY_SPEED_SUB := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ENTRY_TARGET_X_PX := 160
+const FLIGHT_ENTRY_TARGET_X_SUB := FLIGHT_ENTRY_TARGET_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_ENTRY_DECEL_SUB := FLIGHT_ACCEL_X
+
+## Estado inicial del jugador en vuelo (anillos y vidas).
+const FLIGHT_START_RINGS := 50
+const FLIGHT_START_LIVES := 3

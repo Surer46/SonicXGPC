@@ -64,6 +64,8 @@ TARJETA: dict[str, int] = {
     "zona_2": 10,
     "titulo/final_fall_1": 1717,
     "titulo/final_fall_2": 1731,
+    "titulo/the_doomsday_1": 5043,
+    "titulo/the_doomsday_2": 5156,
 }
 
 TITULO: dict[str, int] = {
@@ -112,6 +114,7 @@ MENU: dict[str, int] = {
 
 # Miniaturas de 112x112 del objeto "levelselect" (frame 3); solo las del catálogo.
 ZONAS: dict[str, int] = {
+    "the_doomsday": 4026,
     "final_fall": 7662,
 }
 
