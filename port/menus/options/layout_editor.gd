@@ -703,6 +703,7 @@ func _mount_preview(p_preview_level: Node2D) -> void:
 	_preview_touch.name = "PreviewTouchControls"
 	add_child(_preview_touch)
 	_preview_touch.setup(view_size, _settings, true)
+	_preview_touch.visible = hud_layout_name == HudLayout.MOBILE
 
 
 func _build_ui() -> void:

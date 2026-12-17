@@ -823,3 +823,72 @@ func test_disposicion_visual_editor_en_tres_vistas() -> Variant:
 
 	_restore(st)
 	return true if err == "" else err
+
+
+## 8) MOVE HUD usa la misma disposición que el nivel: tras un toque real abre
+## «movil» con controles táctiles en la vista previa; tras una tecla, «pc» sin ellos.
+func test_move_hud_usa_disposicion_vigente_y_vista_previa() -> Variant:
+	var st := _isolate()
+	var s := UserSettings.active()
+	var opt := OptionsScreen.new()
+	opt.auto_step = false
+	opt.auto_change_scene = false
+	opt.preview_provider = func(size: Vector2i) -> Node2D:
+		var sc: Node2D = LEVEL_SCENE.instantiate()
+		sc.setup(size, true, ReplayInput.new())
+		return sc
+	opt.setup(WIDE, false, s, TEST_CONFIG)
+
+	var open_move_hud := func() -> bool:
+		opt.selected_tab = opt.visible_tab_ids().find("controls")
+		opt._open_touch_page()
+		if opt.touch_page() == null:
+			return false
+		var idx := opt.touch_page().row_ids().find("move_hud")
+		if idx < 0:
+			return false
+		opt._set_active_row(idx)
+		opt._refresh_values_and_selection()
+		return opt._activate_selected()
+
+	# Toque real (no emulado): los controles táctiles pasan a estar a la vista.
+	opt.handle_input(_touch(Vector2(200, 10), true, 0))
+	var touch_shows_controls := TouchAvailability.should_show_controls()
+	var opened_touch: Variant = open_move_hud.call()
+	var ed_touch := opt.layout_editor()
+	var ed_touch_ok := ed_touch != null
+	var touch_layout := ed_touch.hud_layout_name if ed_touch_ok else ""
+	var touch_preview_visible := ed_touch_ok and ed_touch.preview_touch() != null and ed_touch.preview_touch().visible
+	if ed_touch_ok:
+		ed_touch.cancel()
+
+	# Tecla: los controles se ocultan y la disposición vigente vuelve a «pc».
+	opt.handle_input(_key(KEY_A, true))
+	var key_shows_controls := TouchAvailability.should_show_controls()
+	var opened_key: Variant = open_move_hud.call()
+	var ed_key := opt.layout_editor()
+	var ed_key_ok := ed_key != null
+	var key_layout := ed_key.hud_layout_name if ed_key_ok else ""
+	var key_preview_visible := ed_key_ok and ed_key.preview_touch() != null and ed_key.preview_touch().visible
+	if ed_key_ok:
+		ed_key.cancel()
+	opt.free()
+	_restore(st)
+
+	if not touch_shows_controls or not opened_touch or not ed_touch_ok:
+		return "no se abrió MOVE HUD tras toque real: controles=%s opened=%s ed=%s" % [
+			str(touch_shows_controls), str(opened_touch), str(ed_touch_ok)
+		]
+	if touch_layout != HudLayout.MOBILE or not touch_preview_visible:
+		return "MOVE HUD tras toque real: layout=%s preview_touch_visible=%s" % [
+			touch_layout, str(touch_preview_visible)
+		]
+	if key_shows_controls or not opened_key or not ed_key_ok:
+		return "no se abrió MOVE HUD tras tecla: controles=%s opened=%s ed=%s" % [
+			str(key_shows_controls), str(opened_key), str(ed_key_ok)
+		]
+	if key_layout != HudLayout.PC or key_preview_visible:
+		return "MOVE HUD tras tecla: layout=%s preview_touch_visible=%s" % [
+			key_layout, str(key_preview_visible)
+		]
+	return true
