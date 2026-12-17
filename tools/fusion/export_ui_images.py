@@ -1,11 +1,13 @@
-"""Deterministic exporter for effect icons and act title-card pieces from the .mfa.
+"""Deterministic exporter for UI image groups from the .mfa.
 
 Reads images from the read-only Clickteam Fusion 2.5 .mfa via
 tools/fusion/mfa_reader.py and saves them unchanged as PNG:
 
   - <out_dir>/efectos/<name>.png   (monitor icons, 16x14)
   - <out_dir>/tarjeta/<name>.png   (act title-card pieces)
-  - <out_dir>/efectos/imagenes.json and <out_dir>/tarjeta/imagenes.json
+  - <out_dir>/titulo/<name>.png    (title screen pieces)
+  - <out_dir>/menu/<name>.png      (menu background pieces)
+  - imagenes.json in each group directory
 
 Usage (from worktree root):
     python -I -B tools/fusion/export_ui_images.py "<path-to-mfa>" port/assets/ui
@@ -61,6 +63,48 @@ TARJETA: dict[str, int] = {
     "zona_2": 10,
     "titulo/final_fall_1": 1717,
     "titulo/final_fall_2": 1731,
+}
+
+TITULO: dict[str, int] = {
+    "cielo": 3983,
+    "nubes_grandes": 3987,
+    "nubes_medianas": 3988,
+    "nubes_chicas": 3989,
+    "mar_1": 3994,
+    "mar_2": 3993,
+    "mar_3": 3992,
+    "mar_4": 3991,
+    "mar_5": 3990,
+    "emblema": 358,
+    "destello_0": 3995,
+    "destello_1": 3996,
+    "sonic_0": 7819,
+    "sonic_1": 7820,
+    "sonic_2": 7821,
+    "tails_0": 57,
+    "tails_1": 2144,
+    "tails_2": 65,
+    "tails_3": 71,
+    "knuckles_0": 1669,
+    "knuckles_1": 761,
+    "knuckles_2": 2155,
+    "knuckles_3": 2156,
+    "knuckles_4": 2206,
+    "knuckles_5": 2229,
+    "knuckles_6": 2589,
+    "knuckles_7": 2262,
+}
+
+MENU: dict[str, int] = {
+    "fondo": 8664,
+    "cuadros_0": 1690,
+    "cuadros_1": 1691,
+    "cuadros_2": 1692,
+    "cuadros_3": 1693,
+    "cuadros_4": 1694,
+    "cuadros_5": 1695,
+    "cuadros_6": 1696,
+    "cuadros_7": 1697,
 }
 
 
@@ -123,7 +167,7 @@ def export_group(
 
 
 def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[str, Any]]]:
-    """Export efectos/ and tarjeta/ groups under out_dir."""
+    """Export efectos/, tarjeta/, titulo/ and menu/ groups under out_dir."""
     with mfa_reader.MFAReader(mfa_path) as mfa:
         efectos = dict(EFECTOS)
         tarjeta = dict(TARJETA)
@@ -143,7 +187,14 @@ def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[
 
         efectos_meta = export_group(mfa, out_dir / "efectos", efectos)
         tarjeta_meta = export_group(mfa, out_dir / "tarjeta", ordered_tarjeta)
-    return {"efectos": efectos_meta, "tarjeta": tarjeta_meta}
+        titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
+        menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
+    return {
+        "efectos": efectos_meta,
+        "tarjeta": tarjeta_meta,
+        "titulo": titulo_meta,
+        "menu": menu_meta,
+    }
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

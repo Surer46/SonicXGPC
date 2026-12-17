@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "fondo": {
+      "archivo": "fondo.png",
+      "imagen": 8664,
+      "ancho": 427,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "cuadros_0": {
+      "archivo": "cuadros_0.png",
+      "imagen": 1690,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        -2,
+        136
+      ]
+    },
+    "cuadros_1": {
+      "archivo": "cuadros_1.png",
+      "imagen": 1691,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        2,
+        135
+      ]
+    },
+    "cuadros_2": {
+      "archivo": "cuadros_2.png",
+      "imagen": 1692,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        6,
+        133
+      ]
+    },
+    "cuadros_3": {
+      "archivo": "cuadros_3.png",
+      "imagen": 1693,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        9,
+        132
+      ]
+    },
+    "cuadros_4": {
+      "archivo": "cuadros_4.png",
+      "imagen": 1694,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        13,
+        130
+      ]
+    },
+    "cuadros_5": {
+      "archivo": "cuadros_5.png",
+      "imagen": 1695,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        17,
+        129
+      ]
+    },
+    "cuadros_6": {
+      "archivo": "cuadros_6.png",
+      "imagen": 1696,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        20,
+        127
+      ]
+    },
+    "cuadros_7": {
+      "archivo": "cuadros_7.png",
+      "imagen": 1697,
+      "ancho": 337,
+      "alto": 152,
+      "hotspot": [
+        24,
+        126
+      ]
+    }
+  }
+}

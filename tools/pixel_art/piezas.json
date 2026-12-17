@@ -1,0 +1,65 @@
+{
+ "cursor": {
+  "paleta": {
+   "a": "000000",
+   "b": "700000",
+   "c": "e08080",
+   "d": "d00000",
+   "e": "e0e0e0",
+   "f": "c0c0c0",
+   "g": "a0a0a0"
+  },
+  "filas": [
+   "...aaaaaa.......",
+   "..abcddbbaa.....",
+   ".abcdddddeba....",
+   "abcddddddeebaa..",
+   "abdddddddfeddba.",
+   "addddddddgfdddba",
+   "aaaaaaaaaaaaaaaa"
+  ]
+ },
+ "linea_elegida": {
+  "paleta": {
+   "a": "000008",
+   "d": "e0e0e0"
+  },
+  "filas": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..aaaa.aaaa..",
+   ".addddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddda..adda.adda.",
+   "..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..aaaa.aaaa"
+  ]
+ },
+ "linea": {
+  "paleta": {
+   "a": "000008"
+  },
+  "filas": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..aaaa.aaaa..",
+   ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..aaaa.aaaa.",
+   "..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..aaaa.aaaa"
+  ]
+ },
+ "encabezado_options": {
+  "paleta": {
+   "w": "f8f8f8",
+   "k": "000008"
+  },
+  "filas": [
+   ".wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwwwww.wwwwwwwwwwwwww.",
+   "wwkkkkkkkkkkkkwwkkkkkkkkkkkkkwwkkkkkkkkkkkkkwwkkkkkwwkkkkkkkkkkkkwwkkkkkw..wkkkkkwwkkkkkkkkkkkkw.",
+   "wkkkkkkkkkkkkkkwkkkkkkkkkkkkkwwkkkkkkkkkkkkkwwkkkkkwkkkkkkkkkkkkkkwkkkkkww.wkkkkkwkkkkkkkkkkkkkw.",
+   "wkkkkkkkkkkkkkkwkkkkkkkkkkkkkwwkkkkkkkkkkkkkwwkkkkkwkkkkkkkkkkkkkkwkkkkkkwwwkkkkkwkkkkkkkkkkkkkw.",
+   "wkkkkkwwwwkkkkkwkkkkkwwwwwkkkwwwwwwkkkkkwwwwwwkkkkkwkkkkkwwwwkkkkkwkkkkkkkwwkkkkkwkkkkkwwwwwwwww.",
+   "wkkkkkwkkwkkkkkwkkkkkwkkkwkkkw....wkkkkkw....wkkkkkwkkkkkwkkwkkkkkwkkkkkkkkwkkkkkwkkkkkwwwwwwww..",
+   "wkkkkkwkkwkkkkkwkkkkkwwwwwkkkw....wkkkkkw....wkkkkkwkkkkkwkkwkkkkkwkkkkkkkkwkkkkkwkkkkkkkkkkkkkww",
+   "wkkkkkwkkwkkkkkwkkkkkkkkkkkkkw....wkkkkkw....wkkkkkwkkkkkwkkwkkkkkwkkkkkkkkkkkkkkwkkkkkkkkkkkkkkw",
+   "wkkkkkwkkwkkkkkwkkkkkkkkkkkkkw....wkkkkkw....wkkkkkwkkkkkwkkwkkkkkwkkkkkwkkkkkkkkwwkkkkkkkkkkkkkw",
+   "wkkkkkwwwwkkkkkwkkkkkkkkkkkkkw....wkkkkkw....wkkkkkwkkkkkwwwwkkkkkwkkkkkwkkkkkkkkwwwwwwwwwwkkkkkw",
+   "wkkkkkkkkkkkkkkwkkkkkwwwwwwwww....wkkkkkw....wkkkkkwkkkkkkkkkkkkkkwkkkkkwwkkkkkkkwkkkkkkkkkkkkkkw",
+   "wkkkkkkkkkkkkkkwkkkkkw............wkkkkkw....wkkkkkwkkkkkkkkkkkkkkwkkkkkwwwkkkkkkwkkkkkkkkkkkkkkw",
+   "wwkkkkkkkkkkkkwwkkkkkw............wkkkkkw....wkkkkkwwkkkkkkkkkkkkwwkkkkkw.wwkkkkkwkkkkkkkkkkkkkww",
+   ".wwwwwwwwwwwwwwwwwwwww............wwwwwww....wwwwwwwwwwwwwwwwwwwwwwwwwwww..wwwwwwwwwwwwwwwwwwwww."
+  ]
+ }
+}
