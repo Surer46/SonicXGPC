@@ -82,9 +82,35 @@ static func _sprite_rect(sp: Sprite2D) -> Rect2:
 	return Rect2(sp.position, sz)
 
 
+static func _text_rect(ut: UiText) -> Rect2:
+	return Rect2(
+		ut.position + Vector2(ut.align_offset_x(), 0),
+		Vector2(UiText.text_width(ut.text), UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
+	)
+
+
 func test_posiciones_y_vistas() -> Variant:
 	var ts := _make_title(WIDE, false)
 	var missing := ts.missing_assets.duplicate()
+	var mar_1 := ts.piece_sprite("mar_1")
+	var mar_1_rect := _sprite_rect(mar_1)
+	var mar_1_img := mar_1.texture.get_image()
+	var mar_1_opaque_224_240 := true
+	if mar_1_img == null:
+		mar_1_opaque_224_240 = false
+	else:
+		var local_y0 := 224 - int(mar_1.position.y)
+		var local_y1 := 240 - int(mar_1.position.y)
+		for y in range(local_y0, local_y1):
+			if y < 0 or y >= mar_1_img.get_height():
+				mar_1_opaque_224_240 = false
+				break
+			for x in [0, 160, 319, 426, 800, 1279]:
+				if mar_1_img.get_pixel(x, y).a < 0.99:
+					mar_1_opaque_224_240 = false
+					break
+			if not mar_1_opaque_224_240:
+				break
 	var got_wide := {
 		"cielo": [
 			ts.cloud_sprites("cielo")[0].position,
@@ -98,8 +124,7 @@ func test_posiciones_y_vistas() -> Variant:
 		"mar_4": ts.piece_sprite("mar_4").position,
 		"mar_3": ts.piece_sprite("mar_3").position,
 		"mar_2": ts.piece_sprite("mar_2").position,
-		"mar_1": ts.piece_sprite("mar_1").position,
-		"mar_1_ext": [ts.piece_sprite("mar_1_ext").position, ts.piece_sprite("mar_1_ext").region_rect],
+		"mar_1": mar_1.position,
 		"emblema": ts.piece_sprite("emblema").position,
 		"sonic": ts.piece_sprite("sonic").position,
 		"tails": ts.piece_sprite("tails").position,
@@ -109,6 +134,47 @@ func test_posiciones_y_vistas() -> Variant:
 	}
 
 	ts.options_scene_path = MenuRoutes.TITLE_SCENE
+	var layout_err := ""
+	for view: Vector2i in [WIDE, CLASSIC]:
+		ts.view_size = view
+		var bounds := Rect2(Vector2.ZERO, Vector2(view))
+		var logo_r := _sprite_rect(ts.piece_sprite("logo"))
+		var prompt_r := _text_rect(ts.prompt_node())
+		if not bounds.encloses(prompt_r):
+			layout_err = "vista %s aviso fuera de pantalla: %s" % [str(view), str(prompt_r)]
+			break
+		if logo_r.intersects(prompt_r):
+			layout_err = "vista %s aviso toca logo: prompt=%s logo=%s" % [str(view), str(prompt_r), str(logo_r)]
+			break
+		for idx in ts.visible_row_ids().size():
+			ts.selected_index = idx
+			ts.view_size = view
+			var cursor_r := _sprite_rect(ts.piece_sprite("cursor"))
+			if not bounds.encloses(cursor_r):
+				layout_err = "vista %s cursor(%d) fuera de pantalla: %s" % [str(view), idx, str(cursor_r)]
+				break
+			if logo_r.intersects(cursor_r):
+				layout_err = "vista %s cursor(%d) toca logo: %s vs %s" % [str(view), idx, str(cursor_r), str(logo_r)]
+				break
+		if layout_err != "":
+			break
+		for child in ts.menu_node().get_children():
+			var r := Rect2()
+			if child is Sprite2D:
+				r = _sprite_rect(child as Sprite2D)
+			elif child is UiText:
+				r = _text_rect(child as UiText)
+			else:
+				continue
+			if not bounds.encloses(r):
+				layout_err = "vista %s %s fuera de pantalla: %s" % [str(view), child.name, str(r)]
+				break
+			if logo_r.intersects(r):
+				layout_err = "vista %s %s toca logo: %s vs %s" % [str(view), child.name, str(r), str(logo_r)]
+				break
+		if layout_err != "":
+			break
+
 	ts.view_size = CLASSIC
 	var got_classic := {
 		"emblema": ts.piece_sprite("emblema").position,
@@ -117,30 +183,21 @@ func test_posiciones_y_vistas() -> Variant:
 		"knuckles": ts.piece_sprite("knuckles").position,
 		"logo": ts.piece_sprite("logo").position,
 		"mar_1": ts.piece_sprite("mar_1").position,
+		"prompt": ts.prompt_node().position,
+		"row0_y": int((ts.menu_node().get_node("Option0") as UiText).position.y),
+		"row1_y": int((ts.menu_node().get_node("Option1") as UiText).position.y),
+		"line0_y": int((ts.menu_node().get_node("Line0") as Sprite2D).position.y),
+		"line1_y": int((ts.menu_node().get_node("Line1") as Sprite2D).position.y),
 	}
-	var classic_bounds := Rect2(Vector2.ZERO, Vector2(CLASSIC))
-	var menu_inside := true
-	var menu_err := ""
-	var cursor_r := _sprite_rect(ts.piece_sprite("cursor"))
-	if not classic_bounds.encloses(cursor_r):
-		menu_inside = false
-		menu_err = "cursor fuera de 320x224: %s" % str(cursor_r)
-	for child in ts.menu_node().get_children():
-		if child is Sprite2D:
-			var r := _sprite_rect(child as Sprite2D)
-			if not classic_bounds.encloses(r):
-				menu_inside = false
-				menu_err = "%s fuera de 320x224: %s" % [child.name, str(r)]
-		elif child is UiText:
-			var ut := child as UiText
-			var r := Rect2(ut.position + Vector2(ut.align_offset_x(), 0), Vector2(UiText.text_width(ut.text), UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD))
-			if not classic_bounds.encloses(r):
-				menu_inside = false
-				menu_err = "%s fuera de 320x224: %s" % [ut.name, str(r)]
+	var has_mar_1_ext := ts.piece_sprite("mar_1_ext") != null
 	ts.free()
 
 	if not missing.is_empty():
 		return "faltan assets: %s" % str(missing)
+	if has_mar_1_ext:
+		return "mar_1_ext no debe existir"
+	if mar_1_rect.position.y > 165.0 or mar_1_rect.end.y < 240.0 or not mar_1_opaque_224_240:
+		return "mar_1 no cubre 224..240 opaco: rect=%s opaco=%s" % [str(mar_1_rect), str(mar_1_opaque_224_240)]
 	var want_wide := {
 		"cielo": [Vector2(0, 0), Vector2(320, 0), Vector2(640, 0)],
 		"nubes_grandes": Vector2(0, -4),
@@ -151,7 +208,6 @@ func test_posiciones_y_vistas() -> Variant:
 		"mar_3": Vector2(0, 132),
 		"mar_2": Vector2(0, 136),
 		"mar_1": Vector2(0, 165),
-		"mar_1_ext": [Vector2(0, 224), Rect2(0, 35, 1280, 16)],
 		"emblema": Vector2(83, 3),
 		"sonic": Vector2(151, 12),
 		"tails": Vector2(153, 59),
@@ -163,13 +219,19 @@ func test_posiciones_y_vistas() -> Variant:
 		if got_wide[key] != want_wide[key]:
 			return "427x240 %s = %s, esperado %s" % [key, str(got_wide[key]), str(want_wide[key])]
 	for key in ["emblema", "sonic", "tails", "knuckles", "logo"]:
-		var expected_c: Vector2 = want_wide[key] + Vector2(-53, 0)
+		var expected_c: Vector2 = want_wide[key] + Vector2(-53, -8)
 		if got_classic[key] != expected_c:
 			return "320x224 %s = %s, esperado %s" % [key, str(got_classic[key]), str(expected_c)]
 	if got_classic["mar_1"] != want_wide["mar_1"]:
 		return "320x224 mar_1 cambió: %s" % str(got_classic["mar_1"])
-	if not menu_inside:
-		return menu_err
+	if got_classic["prompt"] != Vector2(160, 213):
+		return "320x224 prompt = %s, esperado (160, 213)" % str(got_classic["prompt"])
+	if got_classic["row0_y"] != 204 or got_classic["row1_y"] != 214:
+		return "320x224 filas y = [%d, %d], esperado [204, 214]" % [got_classic["row0_y"], got_classic["row1_y"]]
+	if got_classic["line0_y"] != 211 or got_classic["line1_y"] != 221:
+		return "320x224 líneas y = [%d, %d], esperado [211, 221]" % [got_classic["line0_y"], got_classic["line1_y"]]
+	if layout_err != "":
+		return layout_err
 	return true
 
 
@@ -190,7 +252,7 @@ func test_sin_huecos_3000_ticks_y_frenado_mar() -> Variant:
 					break
 			if gap_err != "":
 				break
-			for mname in ["mar_5", "mar_4", "mar_3", "mar_2", "mar_1", "mar_1_ext"]:
+			for mname in ["mar_5", "mar_4", "mar_3", "mar_2", "mar_1"]:
 				if not _covers_horizontal([ts.piece_sprite(mname)], view.x):
 					gap_err = "vista %s tick %d: hueco en %s" % [str(view), t, mname]
 					break
@@ -321,12 +383,20 @@ func test_fundido_parpadeo_y_textos_pc_movil() -> Variant:
 func test_entradas_abren_menu_una_sola_vez() -> Variant:
 	var ts := _make_title(WIDE, false)
 	_advance_to_prompt(ts)
-	# Entradas que NO deben abrir el menú: stick, echo, release, movimiento de ratón.
+	# Entradas que NO deben abrir el menú: stick, echo, release, movimiento de ratón,
+	# rueda del ratón y clic de ratón emulado desde toque.
+	var emulated_click := _mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_LEFT, true)
+	emulated_click.device = InputEvent.DEVICE_ID_EMULATION
 	var rejected: Array[InputEvent] = [
 		_joy_motion_event(JOY_AXIS_LEFT_X, 1.0),
 		_key_event(KEY_ENTER, true, true),
 		_key_event(KEY_ENTER, false, false),
 		InputEventMouseMotion.new(),
+		_mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_WHEEL_UP, true),
+		_mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_WHEEL_DOWN, true),
+		_mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_WHEEL_LEFT, true),
+		_mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_WHEEL_RIGHT, true),
+		emulated_click,
 	]
 	for ev in rejected:
 		var handled := ts.handle_input(ev)
@@ -356,6 +426,103 @@ func test_entradas_abren_menu_una_sola_vez() -> Variant:
 			return "entrada %s: handled=%s phase=%d pending='%s'" % [
 				ev.get_class(), str(handled), ph, pending
 			]
+	return true
+
+
+func test_toque_emulado_no_elige_fila_debajo() -> Variant:
+	# En runner.gd las pruebas corren dentro de SceneTree._initialize(), antes de
+	# que root entre al árbol (root.is_inside_tree() == false), por lo que
+	# Input.parse_input_event no despacha a _input() hasta el primer _process().
+	# Si root no está todavía en el árbol, ejecutamos un subproceso headless mínimo
+	# cuyo _process() prueba Input.parse_input_event(InputEventScreenTouch) real.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root.is_inside_tree():
+		return _run_emulated_touch_check(tree.root)
+
+	var probe_path := "user://test_a76_touch_probe.gd"
+	var code := """extends SceneTree
+var _done := false
+func _process(_delta: float) -> bool:
+	if _done:
+		return true
+	_done = true
+	var t_script := load("res://engine/tests/test_a76_titulo.gd") as GDScript
+	var res: Variant = t_script.call("_run_emulated_touch_check", root)
+	if typeof(res) == TYPE_BOOL and res:
+		print("A76_TOUCH_OK")
+		quit(0)
+	else:
+		print("A76_TOUCH_FAIL:", str(res))
+		quit(1)
+	return true
+"""
+	var f := FileAccess.open(probe_path, FileAccess.WRITE)
+	if f == null:
+		return "no se pudo escribir %s" % probe_path
+	f.store_string(code)
+	f.close()
+
+	var out: Array = []
+	var rc := OS.execute(
+		OS.get_executable_path(),
+		[
+			"--headless",
+			"--path",
+			ProjectSettings.globalize_path("res://"),
+			"--script",
+			ProjectSettings.globalize_path(probe_path),
+		],
+		out,
+		true
+	)
+	DirAccess.remove_absolute(probe_path)
+	var joined := "\n".join(out)
+	if rc == 0 and joined.find("A76_TOUCH_OK") != -1:
+		return true
+	var fail_idx := joined.find("A76_TOUCH_FAIL:")
+	if fail_idx != -1:
+		return joined.substr(fail_idx + "A76_TOUCH_FAIL:".length()).strip_edges()
+	return "subproceso de toque emulado falló (rc=%d): %s" % [rc, joined.strip_edges()]
+
+
+static func _run_emulated_touch_check(root_win: Window) -> Variant:
+	var prev_size := root_win.size
+	for view: Vector2i in [WIDE, CLASSIC]:
+		root_win.size = view
+		var ts := _make_title(view, true)
+		ts.options_scene_path = MenuRoutes.TITLE_SCENE
+		root_win.add_child(ts)
+		_advance_to_prompt(ts)
+
+		var prompt_pos := ts.prompt_node().position
+		Input.parse_input_event(_touch_event(prompt_pos, true))
+		Input.parse_input_event(_touch_event(prompt_pos, false))
+		Input.flush_buffered_events()
+
+		var phase_after_first := ts.phase
+		var pending_after_first := ts.pending_scene_path
+
+		Input.parse_input_event(_touch_event(prompt_pos, true))
+		Input.parse_input_event(_touch_event(prompt_pos, false))
+		Input.flush_buffered_events()
+
+		var phase_after_second := ts.phase
+		var pending_after_second := ts.pending_scene_path
+
+		root_win.remove_child(ts)
+		ts.free()
+
+		if phase_after_first != TitleScreen.Phase.MENU or pending_after_first != "":
+			root_win.size = prev_size
+			return "vista %s: un solo toque sobre el aviso eligió opción: phase=%d pending='%s'" % [
+				str(view), phase_after_first, pending_after_first
+			]
+		if phase_after_second != TitleScreen.Phase.FADE_OUT or pending_after_second == "":
+			root_win.size = prev_size
+			return "vista %s: el segundo toque no eligió fila: phase=%d pending='%s'" % [
+				str(view), phase_after_second, pending_after_second
+			]
+	root_win.size = prev_size
 	return true
 
 

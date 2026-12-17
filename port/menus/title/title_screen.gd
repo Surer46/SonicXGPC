@@ -2,9 +2,10 @@ class_name TitleScreen
 extends Node2D
 ## Pantalla de título con su menú (A76).
 ##
-## Determinista por ticks mediante step(), sin Tween. Usa únicamente los
-## componentes de port/engine/presentation/ui (UiText, UiStyle), ScreenMode y
-## MenuRoutes.
+## Gestiona fases, aviso inicial, menú, fundido y entrada. Delega el dibujo y
+## movimiento del fondo a TitleBackdrop. Determinista por ticks mediante step(),
+## sin Tween. Usa únicamente los componentes de port/engine/presentation/ui
+## (UiText, UiStyle), ScreenMode y MenuRoutes.
 
 signal scene_requested(scene_path: String)
 
@@ -15,75 +16,28 @@ enum Phase {
 	FADE_OUT,
 }
 
-const TITLE_DIR := "res://assets/ui/titulo/"
-const TITLE_JSON_PATH := TITLE_DIR + "imagenes.json"
-const LOGO_DIR := "res://assets/ui/logo/"
-const LOGO_JSON_PATH := LOGO_DIR + "logo.json"
-const LOGO_FULL_PATH := LOGO_DIR + "logo_full.png"
-
-const VIEW_WIDE := Vector2i(427, 240)
-const VIEW_CLASSIC := Vector2i(320, 224)
-const CLASSIC_CENTER_SHIFT_X := -53
+const VIEW_WIDE := TitleBackdrop.VIEW_WIDE
+const VIEW_CLASSIC := TitleBackdrop.VIEW_CLASSIC
+const CLASSIC_CENTER_SHIFT_X := TitleBackdrop.CLASSIC_CENTER_SHIFT.x
 
 const FADE_IN_TICKS := 30
 const FADE_OUT_TICKS := 25
 const BLINK_TICKS := 25
 
-## Coordenadas de objeto en 427x240 (antes de restar el hotspot).
-const CIELO_POSITIONS := [Vector2i(0, 0), Vector2i(320, 0), Vector2i(640, 0)]
-const NUBES_GRANDES_OBJ_POS := Vector2i(-3, -4)
-const NUBES_MEDIANAS_OBJ_POS := Vector2i(320, 54)
-const NUBES_CHICAS_OBJ_POS := Vector2i(0, 83)
-
-const MAR_5_OBJ_POS := Vector2i(0, 110)
-const MAR_4_OBJ_POS := Vector2i(0, 115)
-const MAR_3_OBJ_POS := Vector2i(0, 132)
-const MAR_2_OBJ_POS := Vector2i(0, 136)
-const MAR_1_OBJ_POS := Vector2i(0, 165)
-
-## Extensión del mar para las filas 224..240 repitiendo la franja 200..216 de mar_1.
-const SEA_EXT_Y := 224
-const SEA_EXT_SRC_Y := 200
-const SEA_EXT_HEIGHT := 16
-
-const EMBLEMA_OBJ_POS := Vector2i(69, -7)
-const SONIC_OBJ_POS := Vector2i(134, 0)
-const TAILS_OBJ_POS := Vector2i(153, 59)
-const KNUCKLES_OBJ_POS := Vector2i(189, -4)
-const LOGO_OBJ_POS := Vector2i(213, 149)
-
-## Velocidades de nubes (1 px cada N ticks).
-const NUBES_GRANDES_DIV := 1
-const NUBES_MEDIANAS_DIV := 2
-const NUBES_CHICAS_DIV := 6
-
-## Velocidades del mar en subpíxeles de 1/256 px por tick (4/8, 3/8, 2/8, 1/8).
-const SEA_SUBPIXEL_SCALE := 256
-const SEA_INITIAL_SPEEDS := [128, 96, 64, 32]
-## Frenado proporcional de las cuatro capas (32 ticks hasta parar).
-const SEA_BRAKE_DECELS := [4, 3, 2, 1]
-const SEA_STOP_TRIGGER_X := -760
-
-## Animaciones de las caras (ticks por cuadro = 100 / velocidad).
-const ANIM_BASE := 100
-const SONIC_FRAMES := [0, 1, 2, 1]
-const SONIC_SPEED := 15
-const KNUCKLES_FRAMES := [0, 1, 2, 3, 4, 5, 6, 7]
-const KNUCKLES_SPEED := 25
-const TAILS_SPEED := 25
-const TAILS_IDLE_HOLD := 26
-
-## Posiciones del aviso y del menú en 427x240.
+## Posiciones del aviso y del menú en 427x240 y 320x224.
 const PROMPT_Y_WIDE := 221
 const PROMPT_Y_CLASSIC := 213
 const MENU_TEXT_X_WIDE := 163
 const MENU_ROW_Y_WIDE := [211, 227]
+const MENU_ROW_Y_CLASSIC := [204, 214]
 const MENU_LINE_OFFSET := Vector2i(-4, 7)
 const MENU_CURSOR_OFFSET := Vector2i(-22, 1)
 const MENU_HIT_LEFT_PAD := 24
 const MENU_HIT_RIGHT_PAD := 4
-const MENU_HIT_TOP_PAD := 2
-const MENU_HIT_HEIGHT := 13
+const MENU_HIT_TOP_PAD_WIDE := 2
+const MENU_HIT_HEIGHT_WIDE := 13
+const MENU_HIT_TOP_PAD_CLASSIC := 1
+const MENU_HIT_HEIGHT_CLASSIC := 10
 
 const ROW_ID_START := "start_game"
 const ROW_ID_OPTIONS := "options"
@@ -94,6 +48,8 @@ var view_size: Vector2i = VIEW_WIDE:
 	set(value):
 		view_size = value
 		if _setup_done:
+			if _backdrop != null:
+				_backdrop.view_size = value
 			_apply_layout()
 
 var auto_step: bool = true
@@ -111,37 +67,20 @@ var phase_tick: int = 0
 var blink_tick: int = 0
 var selected_index: int = 0
 var pending_scene_path: String = ""
-var sea_braking: bool = false
-var sea_stopped: bool = false
 var missing_assets: Array[String] = []
+
+var sea_braking: bool:
+	get:
+		return _backdrop.sea_braking if _backdrop != null else false
+
+var sea_stopped: bool:
+	get:
+		return _backdrop.sea_stopped if _backdrop != null else false
 
 var _setup_done := false
 var _is_mobile := false
-var _hotspots: Dictionary = {}
-var _piece_sizes: Dictionary = {}
-var _logo_hotspot := Vector2i.ZERO
-var _tails_sequence: Array[int] = []
 
-var _cielo_sprites: Array[Sprite2D] = []
-var _nubes_grandes: Array[Sprite2D] = []
-var _nubes_medianas: Array[Sprite2D] = []
-var _nubes_chicas: Array[Sprite2D] = []
-var _mar_5: Sprite2D = null
-var _mar_layers: Array[Sprite2D] = [] # [mar_1, mar_2, mar_3, mar_4]
-var _mar_1_ext: Sprite2D = null
-var _sea_sub_x: Array[int] = [0, 0, 0, 0]
-var _sea_speeds: Array[int] = [128, 96, 64, 32]
-
-var _emblema: Sprite2D = null
-var _sonic: Sprite2D = null
-var _knuckles: Sprite2D = null
-var _tails: Sprite2D = null
-var _logo: Sprite2D = null
-
-var _sonic_textures: Array[Texture2D] = []
-var _knuckles_textures: Array[Texture2D] = []
-var _tails_textures: Array[Texture2D] = []
-
+var _backdrop: TitleBackdrop = null
 var _prompt_text: UiText = null
 var _menu_root: Node2D = null
 var _cursor_sprite: Sprite2D = null
@@ -149,7 +88,6 @@ var _line_tex: Texture2D = null
 var _line_selected_tex: Texture2D = null
 var _row_nodes: Array[Dictionary] = []
 var _visible_rows: Array[Dictionary] = []
-
 var _fade_rect: ColorRect = null
 
 
@@ -169,21 +107,14 @@ func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
 	blink_tick = 0
 	selected_index = 0
 	pending_scene_path = ""
-	sea_braking = false
-	sea_stopped = false
 	missing_assets.clear()
-	_sea_sub_x = [0, 0, 0, 0]
-	_sea_speeds.assign(SEA_INITIAL_SPEEDS)
 
 	_clear_children()
-	_build_tails_sequence()
-	_load_metadata()
 	_build_nodes()
 
 	_setup_done = true
 	_refresh_menu_options()
 	_apply_layout()
-	_apply_animation()
 	_apply_phase_visuals()
 
 
@@ -213,15 +144,18 @@ func step() -> void:
 	if not _setup_done:
 		return
 	tick += 1
-	_step_sea()
-	_apply_layout()
-	_apply_animation()
+	if _backdrop != null:
+		_backdrop.step()
 	_step_phase()
 	_apply_phase_visuals()
 
 
 func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
+		return false
+	# Godot emula eventos de ratón a partir de toques (emulate_mouse_from_touch);
+	# ignorarlos evita que un solo toque abra el menú y además elija la fila debajo.
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return false
 	match phase:
 		Phase.FADE_IN, Phase.FADE_OUT:
@@ -237,6 +171,10 @@ func handle_input(event: InputEvent) -> bool:
 		Phase.MENU:
 			return _handle_menu_input(event)
 	return false
+
+
+func backdrop() -> TitleBackdrop:
+	return _backdrop
 
 
 func prompt_node() -> UiText:
@@ -267,182 +205,56 @@ func row_hit_rect(visible_index: int) -> Rect2:
 	var line_w := int(line_sprite.texture.get_width()) if line_sprite.texture != null else 126
 	var left := line_sprite.position.x - MENU_HIT_LEFT_PAD
 	var width := line_w + MENU_HIT_LEFT_PAD + MENU_HIT_RIGHT_PAD
-	var top := text_node.position.y - MENU_HIT_TOP_PAD
-	return Rect2(left, top, width, MENU_HIT_HEIGHT)
+	var classic := _is_classic_view()
+	var top_pad := MENU_HIT_TOP_PAD_CLASSIC if classic else MENU_HIT_TOP_PAD_WIDE
+	var hit_h := MENU_HIT_HEIGHT_CLASSIC if classic else MENU_HIT_HEIGHT_WIDE
+	var top := text_node.position.y - top_pad
+	return Rect2(left, top, width, hit_h)
 
 
 func piece_sprite(piece_name: String) -> Sprite2D:
-	match piece_name:
-		"emblema":
-			return _emblema
-		"sonic":
-			return _sonic
-		"knuckles":
-			return _knuckles
-		"tails":
-			return _tails
-		"logo":
-			return _logo
-		"mar_5":
-			return _mar_5
-		"mar_4":
-			return _mar_layers[3]
-		"mar_3":
-			return _mar_layers[2]
-		"mar_2":
-			return _mar_layers[1]
-		"mar_1":
-			return _mar_layers[0]
-		"mar_1_ext":
-			return _mar_1_ext
-		"cursor":
-			return _cursor_sprite
-		_:
-			return null
+	if piece_name == "cursor":
+		return _cursor_sprite
+	return _backdrop.piece_sprite(piece_name) if _backdrop != null else null
 
 
 func cloud_sprites(layer_name: String) -> Array[Sprite2D]:
-	match layer_name:
-		"nubes_grandes":
-			return _nubes_grandes
-		"nubes_medianas":
-			return _nubes_medianas
-		"nubes_chicas":
-			return _nubes_chicas
-		"cielo":
-			return _cielo_sprites
-		_:
-			return []
+	return _backdrop.cloud_sprites(layer_name) if _backdrop != null else []
 
 
 func sonic_frame_index() -> int:
-	return SONIC_FRAMES[int(tick * SONIC_SPEED / ANIM_BASE) % SONIC_FRAMES.size()]
+	return _backdrop.sonic_frame_index() if _backdrop != null else 0
 
 
 func knuckles_frame_index() -> int:
-	return KNUCKLES_FRAMES[int(tick * KNUCKLES_SPEED / ANIM_BASE) % KNUCKLES_FRAMES.size()]
+	return _backdrop.knuckles_frame_index() if _backdrop != null else 0
 
 
 func tails_frame_index() -> int:
-	return _tails_sequence[int(tick * TAILS_SPEED / ANIM_BASE) % _tails_sequence.size()]
+	return _backdrop.tails_frame_index() if _backdrop != null else 0
 
 
 func _clear_children() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.free()
-	_cielo_sprites.clear()
-	_nubes_grandes.clear()
-	_nubes_medianas.clear()
-	_nubes_chicas.clear()
-	_mar_layers.clear()
 	_row_nodes.clear()
 	_visible_rows.clear()
-	_sonic_textures.clear()
-	_knuckles_textures.clear()
-	_tails_textures.clear()
-	_mar_5 = null
-	_mar_1_ext = null
-	_emblema = null
-	_sonic = null
-	_knuckles = null
-	_tails = null
-	_logo = null
+	_backdrop = null
 	_prompt_text = null
 	_menu_root = null
 	_cursor_sprite = null
 	_fade_rect = null
 
 
-func _build_tails_sequence() -> void:
-	_tails_sequence = [0, 1, 2, 3, 2, 1]
-	for _i in TAILS_IDLE_HOLD:
-		_tails_sequence.append(0)
-
-
-func _load_metadata() -> void:
-	_hotspots.clear()
-	_piece_sizes.clear()
-	if FileAccess.file_exists(TITLE_JSON_PATH):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TITLE_JSON_PATH))
-		if typeof(parsed) == TYPE_DICTIONARY:
-			var piezas: Variant = (parsed as Dictionary).get("piezas", {})
-			if typeof(piezas) == TYPE_DICTIONARY:
-				for key in (piezas as Dictionary).keys():
-					var info: Variant = (piezas as Dictionary)[key]
-					if typeof(info) == TYPE_DICTIONARY:
-						var d: Dictionary = info
-						var hs: Array = d.get("hotspot", [0, 0])
-						_hotspots[str(key)] = Vector2i(int(hs[0]), int(hs[1]))
-						_piece_sizes[str(key)] = Vector2i(int(d.get("ancho", 0)), int(d.get("alto", 0)))
-
-	_logo_hotspot = Vector2i(85, 35)
-	if FileAccess.file_exists(LOGO_JSON_PATH):
-		var parsed_logo: Variant = JSON.parse_string(FileAccess.get_file_as_string(LOGO_JSON_PATH))
-		if typeof(parsed_logo) == TYPE_DICTIONARY:
-			var imgs: Variant = (parsed_logo as Dictionary).get("images", {})
-			if typeof(imgs) == TYPE_DICTIONARY and (imgs as Dictionary).has("logo_full"):
-				var lf: Dictionary = (imgs as Dictionary)["logo_full"]
-				var hs: Array = lf.get("hotspot", [85, 35])
-				_logo_hotspot = Vector2i(int(hs[0]), int(hs[1]))
-
-
-func _hotspot(piece_name: String) -> Vector2i:
-	return _hotspots.get(piece_name, Vector2i.ZERO)
-
-
-func _piece_width(piece_name: String, fallback: int) -> int:
-	var sz: Vector2i = _piece_sizes.get(piece_name, Vector2i(fallback, 0))
-	return sz.x if sz.x > 0 else fallback
-
-
 func _build_nodes() -> void:
-	# Cielo
-	var cielo_tex := _load_texture(TITLE_DIR + "cielo.png")
-	for i in CIELO_POSITIONS.size():
-		_cielo_sprites.append(_make_sprite(self, "Cielo%d" % i, cielo_tex))
-
-	# Nubes (fondo a frente: chicas, medianas, grandes)
-	var nubes_chicas_tex := _load_texture(TITLE_DIR + "nubes_chicas.png")
-	for i in 3:
-		_nubes_chicas.append(_make_sprite(self, "NubesChicas%d" % i, nubes_chicas_tex))
-
-	var nubes_medianas_tex := _load_texture(TITLE_DIR + "nubes_medianas.png")
-	for i in 2:
-		_nubes_medianas.append(_make_sprite(self, "NubesMedianas%d" % i, nubes_medianas_tex))
-
-	var nubes_grandes_tex := _load_texture(TITLE_DIR + "nubes_grandes.png")
-	for i in 2:
-		_nubes_grandes.append(_make_sprite(self, "NubesGrandes%d" % i, nubes_grandes_tex))
-
-	# Mar (de lejos a cerca: mar_5, mar_4, mar_3, mar_2, mar_1 + franja inferior 224..240)
-	_mar_5 = _make_sprite(self, "Mar5", _load_texture(TITLE_DIR + "mar_5.png"))
-	var mar_4 := _make_sprite(self, "Mar4", _load_texture(TITLE_DIR + "mar_4.png"))
-	var mar_3 := _make_sprite(self, "Mar3", _load_texture(TITLE_DIR + "mar_3.png"))
-	var mar_2 := _make_sprite(self, "Mar2", _load_texture(TITLE_DIR + "mar_2.png"))
-	var mar_1_tex := _load_texture(TITLE_DIR + "mar_1.png")
-	var mar_1 := _make_sprite(self, "Mar1", mar_1_tex)
-	_mar_layers = [mar_1, mar_2, mar_3, mar_4]
-
-	_mar_1_ext = _make_sprite(self, "Mar1Ext", mar_1_tex)
-	_mar_1_ext.region_enabled = true
-	var mar_1_w := _piece_width("mar_1", 1280)
-	var ext_src_y := SEA_EXT_SRC_Y - (MAR_1_OBJ_POS.y - _hotspot("mar_1").y)
-	_mar_1_ext.region_rect = Rect2(0, ext_src_y, mar_1_w, SEA_EXT_HEIGHT)
-
-	# Emblema, personajes y logo
-	_emblema = _make_sprite(self, "Emblema", _load_texture(TITLE_DIR + "emblema.png"))
-	for i in 3:
-		_sonic_textures.append(_load_texture(TITLE_DIR + "sonic_%d.png" % i))
-	for i in 8:
-		_knuckles_textures.append(_load_texture(TITLE_DIR + "knuckles_%d.png" % i))
-	for i in 4:
-		_tails_textures.append(_load_texture(TITLE_DIR + "tails_%d.png" % i))
-
-	_sonic = _make_sprite(self, "Sonic", _sonic_textures[0])
-	_knuckles = _make_sprite(self, "Knuckles", _knuckles_textures[0])
-	_tails = _make_sprite(self, "Tails", _tails_textures[0])
-	_logo = _make_sprite(self, "Logo", _load_texture(LOGO_FULL_PATH))
+	# Fondo animado
+	_backdrop = TitleBackdrop.new()
+	_backdrop.name = "Backdrop"
+	add_child(_backdrop)
+	_backdrop.setup(view_size)
+	for path in _backdrop.missing_assets:
+		missing_assets.append(path)
 
 	# Aviso inicial (PC / móvil)
 	_prompt_text = UiText.new()
@@ -516,29 +328,6 @@ func _refresh_menu_options() -> void:
 	_apply_menu_selection_visuals()
 
 
-func _step_sea() -> void:
-	if sea_stopped:
-		return
-	for i in _sea_sub_x.size():
-		_sea_sub_x[i] -= _sea_speeds[i]
-
-	if not sea_braking and _sea_pixel_x(0) <= SEA_STOP_TRIGGER_X:
-		sea_braking = true
-
-	if sea_braking:
-		var all_zero := true
-		for i in _sea_speeds.size():
-			_sea_speeds[i] = maxi(0, _sea_speeds[i] - SEA_BRAKE_DECELS[i])
-			if _sea_speeds[i] > 0:
-				all_zero = false
-		if all_zero:
-			sea_stopped = true
-
-
-func _sea_pixel_x(layer_index: int) -> int:
-	return int(floorf(float(_sea_sub_x[layer_index]) / float(SEA_SUBPIXEL_SCALE)))
-
-
 func _step_phase() -> void:
 	match phase:
 		Phase.FADE_IN:
@@ -565,47 +354,6 @@ func _step_phase() -> void:
 func _apply_layout() -> void:
 	var classic := _is_classic_view()
 	var center_dx := CLASSIC_CENTER_SHIFT_X if classic else 0
-	var menu_dy := view_size.y - VIEW_WIDE.y
-
-	# Cielo
-	var cielo_hs := _hotspot("cielo")
-	for i in _cielo_sprites.size():
-		_cielo_sprites[i].position = Vector2(CIELO_POSITIONS[i] - cielo_hs)
-
-	# Nubes con repetición sin salto
-	var w_grandes := _piece_width("nubes_grandes", 640)
-	var base_grandes := NUBES_GRANDES_OBJ_POS - _hotspot("nubes_grandes")
-	var off_grandes := int(tick / NUBES_GRANDES_DIV) % w_grandes
-	for i in _nubes_grandes.size():
-		_nubes_grandes[i].position = Vector2(base_grandes.x - off_grandes + i * w_grandes, base_grandes.y)
-
-	var w_medianas := _piece_width("nubes_medianas", 640)
-	var base_medianas := NUBES_MEDIANAS_OBJ_POS - _hotspot("nubes_medianas")
-	var off_medianas := int(tick / NUBES_MEDIANAS_DIV) % w_medianas
-	for i in _nubes_medianas.size():
-		_nubes_medianas[i].position = Vector2(base_medianas.x - off_medianas + i * w_medianas, base_medianas.y)
-
-	var w_chicas := _piece_width("nubes_chicas", 320)
-	var base_chicas := NUBES_CHICAS_OBJ_POS - _hotspot("nubes_chicas")
-	var off_chicas := int(tick / NUBES_CHICAS_DIV) % w_chicas
-	for i in _nubes_chicas.size():
-		_nubes_chicas[i].position = Vector2(base_chicas.x - off_chicas + i * w_chicas, base_chicas.y)
-
-	# Mar
-	_mar_5.position = Vector2(MAR_5_OBJ_POS - _hotspot("mar_5"))
-	var mar_obj_pos := [MAR_1_OBJ_POS, MAR_2_OBJ_POS, MAR_3_OBJ_POS, MAR_4_OBJ_POS]
-	var mar_names := ["mar_1", "mar_2", "mar_3", "mar_4"]
-	for i in _mar_layers.size():
-		var base_pos: Vector2i = mar_obj_pos[i] - _hotspot(mar_names[i])
-		_mar_layers[i].position = Vector2(base_pos.x + _sea_pixel_x(i), base_pos.y)
-	_mar_1_ext.position = Vector2(_mar_layers[0].position.x, SEA_EXT_Y)
-
-	# Emblema, personajes y logo (-53 px en x en 4:3)
-	_emblema.position = Vector2(EMBLEMA_OBJ_POS - _hotspot("emblema") + Vector2i(center_dx, 0))
-	_sonic.position = Vector2(SONIC_OBJ_POS - _hotspot("sonic_0") + Vector2i(center_dx, 0))
-	_tails.position = Vector2(TAILS_OBJ_POS - _hotspot("tails_0") + Vector2i(center_dx, 0))
-	_knuckles.position = Vector2(KNUCKLES_OBJ_POS - _hotspot("knuckles_0") + Vector2i(center_dx, 0))
-	_logo.position = Vector2(LOGO_OBJ_POS - _logo_hotspot + Vector2i(center_dx, 0))
 
 	# Texto de aviso
 	var prompt_y := PROMPT_Y_CLASSIC if classic else PROMPT_Y_WIDE
@@ -613,9 +361,10 @@ func _apply_layout() -> void:
 
 	# Filas del menú
 	var menu_x := MENU_TEXT_X_WIDE + center_dx
+	var row_ys: Array = MENU_ROW_Y_CLASSIC if classic else MENU_ROW_Y_WIDE
 	for i in _row_nodes.size():
 		var row: Dictionary = _row_nodes[i]
-		var row_y: int = MENU_ROW_Y_WIDE[i] + menu_dy
+		var row_y: int = row_ys[i]
 		(row["text"] as UiText).position = Vector2(menu_x, row_y)
 		(row["line"] as Sprite2D).position = Vector2(menu_x + MENU_LINE_OFFSET.x, row_y + MENU_LINE_OFFSET.y)
 
@@ -623,15 +372,6 @@ func _apply_layout() -> void:
 
 	if _fade_rect != null:
 		_fade_rect.size = Vector2(view_size)
-
-
-func _apply_animation() -> void:
-	if not _sonic_textures.is_empty():
-		_sonic.texture = _sonic_textures[sonic_frame_index()]
-	if not _knuckles_textures.is_empty():
-		_knuckles.texture = _knuckles_textures[knuckles_frame_index()]
-	if not _tails_textures.is_empty():
-		_tails.texture = _tails_textures[tails_frame_index()]
 
 
 func _apply_phase_visuals() -> void:
@@ -684,7 +424,15 @@ func _is_any_start_input(event: InputEvent) -> bool:
 	if event is InputEventJoypadButton:
 		return (event as InputEventJoypadButton).pressed
 	if event is InputEventMouseButton:
-		return (event as InputEventMouseButton).pressed
+		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			return false
+		return not (
+			mb.button_index == MOUSE_BUTTON_WHEEL_UP
+			or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN
+			or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT
+			or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT
+		)
 	if event is InputEventScreenTouch:
 		return (event as InputEventScreenTouch).pressed
 	return false
