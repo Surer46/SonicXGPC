@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 18 · cerradas 17 · por revisar 1 · en curso o en cola 0
+- **Tareas:** 18 · cerradas 18 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 6 906 870
-- **Actualizado:** 2026-12-17 02:30
+- **Actualizado:** 2026-12-17 02:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -23,6 +23,4 @@
 | T074 | A89: exportar el audio que usan las escenas portadas y las siguientes | aceptada | DeepSeek | 2 | 231 684 | — | [auditoría](auditoria-2026-12-16-T074.md) |
 | T075 | A90: Sound Test, solo en debug | aceptada | Neon | 2 | 353 473 | 35 files changed, 3844 insertions(+), 174 deletions(-) | [auditoría](auditoria-2026-12-17-T075.md) |
 | T076 | A91: el título de cada pantalla de menú va arriba | aceptada | Neon | 1 | 237 956 | — | [auditoría](auditoria-2026-12-17-T076.md) |
-| T077 | A92: MOVE HUD edita la disposición que se usa en el juego | por revisar | DeepSeek | 1 | 89 999 | 36 files changed, 3917 insertions(+), 175 deletions(-) | [auditoría](auditoria-2026-12-17-T077.md) |
-
-Por revisar: T077 (el veredicto va en la auditoría de cada tarea).
+| T077 | A92: MOVE HUD edita la disposición que se usa en el juego | aceptada | DeepSeek | 1 | 89 999 | 36 files changed, 3917 insertions(+), 175 deletions(-) | [auditoría](auditoria-2026-12-17-T077.md) |
