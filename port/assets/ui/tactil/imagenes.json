@@ -1,0 +1,377 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "palanca_base": {
+      "archivo": "palanca_base.png",
+      "ancho": 64,
+      "alto": 64,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        0,
+        0,
+        64,
+        64
+      ]
+    },
+    "palanca_perilla": {
+      "archivo": "palanca_perilla.png",
+      "ancho": 40,
+      "alto": 40,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        5,
+        83,
+        40,
+        40
+      ]
+    },
+    "palanca_flecha_arriba": {
+      "archivo": "palanca_flecha_arriba.png",
+      "ancho": 64,
+      "alto": 64,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "palanca_flecha_abajo": {
+      "archivo": "palanca_flecha_abajo.png",
+      "ancho": 64,
+      "alto": 64,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "palanca_flecha_izquierda": {
+      "archivo": "palanca_flecha_izquierda.png",
+      "ancho": 64,
+      "alto": 64,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "palanca_flecha_derecha": {
+      "archivo": "palanca_flecha_derecha.png",
+      "ancho": 64,
+      "alto": 64,
+      "origen": "better_touch_controls/Better Touch Controls/Data/Game/Menu/VirtualDpad.png",
+      "recorte": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "salto": {
+      "archivo": "salto.png",
+      "ancho": 48,
+      "alto": 48,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        60,
+        1,
+        48,
+        48
+      ]
+    },
+    "salto_pulsado": {
+      "archivo": "salto_pulsado.png",
+      "ancho": 48,
+      "alto": 48,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        60,
+        50,
+        48,
+        48
+      ]
+    },
+    "super": {
+      "archivo": "super.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        142,
+        34,
+        32,
+        32
+      ]
+    },
+    "super_pulsado": {
+      "archivo": "super_pulsado.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        109,
+        34,
+        32,
+        32
+      ]
+    },
+    "cambio": {
+      "archivo": "cambio.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        142,
+        67,
+        32,
+        32
+      ]
+    },
+    "cambio_pulsado": {
+      "archivo": "cambio_pulsado.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        109,
+        67,
+        32,
+        32
+      ]
+    },
+    "vacio": {
+      "archivo": "vacio.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        142,
+        1,
+        32,
+        32
+      ]
+    },
+    "vacio_pulsado": {
+      "archivo": "vacio_pulsado.png",
+      "ancho": 32,
+      "alto": 32,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        109,
+        1,
+        32,
+        32
+      ]
+    },
+    "pausa": {
+      "archivo": "pausa.png",
+      "ancho": 14,
+      "alto": 15,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/TouchControls.gif",
+      "recorte": [
+        60,
+        99,
+        14,
+        15
+      ]
+    },
+    "xbox_a": {
+      "archivo": "mando/xbox_a.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        1,
+        1,
+        20,
+        20
+      ]
+    },
+    "xbox_b": {
+      "archivo": "mando/xbox_b.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        22,
+        1,
+        20,
+        20
+      ]
+    },
+    "xbox_x": {
+      "archivo": "mando/xbox_x.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        43,
+        1,
+        20,
+        20
+      ]
+    },
+    "xbox_y": {
+      "archivo": "mando/xbox_y.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        64,
+        1,
+        20,
+        20
+      ]
+    },
+    "ps_cruz": {
+      "archivo": "mando/ps_cruz.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        1,
+        22,
+        20,
+        20
+      ]
+    },
+    "ps_circulo": {
+      "archivo": "mando/ps_circulo.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        22,
+        22,
+        20,
+        20
+      ]
+    },
+    "ps_cuadrado": {
+      "archivo": "mando/ps_cuadrado.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        43,
+        22,
+        20,
+        20
+      ]
+    },
+    "ps_triangulo": {
+      "archivo": "mando/ps_triangulo.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        64,
+        22,
+        20,
+        20
+      ]
+    },
+    "nintendo_a": {
+      "archivo": "mando/nintendo_a.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        1,
+        43,
+        20,
+        20
+      ]
+    },
+    "nintendo_b": {
+      "archivo": "mando/nintendo_b.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        22,
+        43,
+        20,
+        20
+      ]
+    },
+    "nintendo_x": {
+      "archivo": "mando/nintendo_x.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        43,
+        43,
+        20,
+        20
+      ]
+    },
+    "nintendo_y": {
+      "archivo": "mando/nintendo_y.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        64,
+        43,
+        20,
+        20
+      ]
+    },
+    "cruceta_arriba": {
+      "archivo": "mando/cruceta_arriba.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        113,
+        43,
+        20,
+        20
+      ]
+    },
+    "cruceta_derecha": {
+      "archivo": "mando/cruceta_derecha.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        134,
+        43,
+        20,
+        20
+      ]
+    },
+    "cruceta_abajo": {
+      "archivo": "mando/cruceta_abajo.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        155,
+        43,
+        20,
+        20
+      ]
+    },
+    "cruceta_izquierda": {
+      "archivo": "mando/cruceta_izquierda.png",
+      "ancho": 20,
+      "alto": 20,
+      "origen": "refined_mtc_3f59c/Refined MTC/Data/Sprites/Global/SuperButtons.gif",
+      "recorte": [
+        176,
+        43,
+        20,
+        20
+      ]
+    }
+  }
+}
