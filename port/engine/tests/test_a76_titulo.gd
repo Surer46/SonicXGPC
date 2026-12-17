@@ -133,7 +133,6 @@ func test_posiciones_y_vistas() -> Variant:
 		"prompt": ts.prompt_node().position,
 	}
 
-	ts.options_scene_path = MenuRoutes.TITLE_SCENE
 	var layout_err := ""
 	for view: Vector2i in [WIDE, CLASSIC]:
 		ts.view_size = view
@@ -146,34 +145,6 @@ func test_posiciones_y_vistas() -> Variant:
 		if logo_r.intersects(prompt_r):
 			layout_err = "vista %s aviso toca logo: prompt=%s logo=%s" % [str(view), str(prompt_r), str(logo_r)]
 			break
-		for idx in ts.visible_row_ids().size():
-			ts.selected_index = idx
-			ts.view_size = view
-			var cursor_r := _sprite_rect(ts.piece_sprite("cursor"))
-			if not bounds.encloses(cursor_r):
-				layout_err = "vista %s cursor(%d) fuera de pantalla: %s" % [str(view), idx, str(cursor_r)]
-				break
-			if logo_r.intersects(cursor_r):
-				layout_err = "vista %s cursor(%d) toca logo: %s vs %s" % [str(view), idx, str(cursor_r), str(logo_r)]
-				break
-		if layout_err != "":
-			break
-		for child in ts.menu_node().get_children():
-			var r := Rect2()
-			if child is Sprite2D:
-				r = _sprite_rect(child as Sprite2D)
-			elif child is UiText:
-				r = _text_rect(child as UiText)
-			else:
-				continue
-			if not bounds.encloses(r):
-				layout_err = "vista %s %s fuera de pantalla: %s" % [str(view), child.name, str(r)]
-				break
-			if logo_r.intersects(r):
-				layout_err = "vista %s %s toca logo: %s vs %s" % [str(view), child.name, str(r), str(logo_r)]
-				break
-		if layout_err != "":
-			break
 
 	ts.view_size = CLASSIC
 	var got_classic := {
@@ -184,10 +155,6 @@ func test_posiciones_y_vistas() -> Variant:
 		"logo": ts.piece_sprite("logo").position,
 		"mar_1": ts.piece_sprite("mar_1").position,
 		"prompt": ts.prompt_node().position,
-		"row0_y": int((ts.menu_node().get_node("Option0") as UiText).position.y),
-		"row1_y": int((ts.menu_node().get_node("Option1") as UiText).position.y),
-		"line0_y": int((ts.menu_node().get_node("Line0") as Sprite2D).position.y),
-		"line1_y": int((ts.menu_node().get_node("Line1") as Sprite2D).position.y),
 	}
 	var has_mar_1_ext := ts.piece_sprite("mar_1_ext") != null
 	ts.free()
@@ -226,10 +193,6 @@ func test_posiciones_y_vistas() -> Variant:
 		return "320x224 mar_1 cambió: %s" % str(got_classic["mar_1"])
 	if got_classic["prompt"] != Vector2(160, 213):
 		return "320x224 prompt = %s, esperado (160, 213)" % str(got_classic["prompt"])
-	if got_classic["row0_y"] != 204 or got_classic["row1_y"] != 214:
-		return "320x224 filas y = [%d, %d], esperado [204, 214]" % [got_classic["row0_y"], got_classic["row1_y"]]
-	if got_classic["line0_y"] != 211 or got_classic["line1_y"] != 221:
-		return "320x224 líneas y = [%d, %d], esperado [211, 221]" % [got_classic["line0_y"], got_classic["line1_y"]]
 	if layout_err != "":
 		return layout_err
 	return true
@@ -380,11 +343,11 @@ func test_fundido_parpadeo_y_textos_pc_movil() -> Variant:
 	return true
 
 
-func test_entradas_abren_menu_una_sola_vez() -> Variant:
+func test_entradas_funden_al_menu_principal() -> Variant:
 	var ts := _make_title(WIDE, false)
 	_advance_to_prompt(ts)
-	# Entradas que NO deben abrir el menú: stick, echo, release, movimiento de ratón,
-	# rueda del ratón y clic de ratón emulado desde toque.
+	# Entradas que NO deben iniciar el fundido: stick, echo, release, movimiento
+	# de ratón, rueda del ratón y clic de ratón emulado desde toque.
 	var emulated_click := _mouse_button_event(Vector2(200, 215), MOUSE_BUTTON_LEFT, true)
 	emulated_click.device = InputEvent.DEVICE_ID_EMULATION
 	var rejected: Array[InputEvent] = [
@@ -403,12 +366,12 @@ func test_entradas_abren_menu_una_sola_vez() -> Variant:
 		if handled or ts.phase != TitleScreen.Phase.PROMPT:
 			var got_phase := ts.phase
 			ts.free()
-			return "entrada rechazada abrió el menú: %s (handled=%s phase=%d)" % [
+			return "entrada rechazada inició fundido: %s (handled=%s phase=%d)" % [
 				ev.get_class(), str(handled), got_phase
 			]
 	ts.free()
 
-	# Cada tipo de entrada aceptado abre el menú una sola vez y NO elige START GAME.
+	# Cada tipo de entrada aceptado inicia el fundido a blanco en 25 ticks hacia el menú principal.
 	var accepted: Array[InputEvent] = [
 		_key_event(KEY_ENTER, true, false),
 		_joy_button_event(JOY_BUTTON_A, true),
@@ -417,122 +380,38 @@ func test_entradas_abren_menu_una_sola_vez() -> Variant:
 	]
 	for ev in accepted:
 		var s := _make_title(WIDE, false)
+		var requested: Array[String] = []
+		s.scene_requested.connect(func(path: String) -> void: requested.append(path))
 		_advance_to_prompt(s)
 		var handled := s.handle_input(ev)
 		var ph := s.phase
 		var pending := s.pending_scene_path
+		for _i in 24:
+			s.step()
+		var req_before := requested.size()
+		var alpha_24 := s.fade_rect().color.a
+		s.step()
+		var req_at_25 := requested.duplicate()
+		var alpha_25 := s.fade_rect().color.a
+		s.step()
+		var req_at_26 := requested.size()
 		s.free()
-		if not handled or ph != TitleScreen.Phase.MENU or pending != "":
+		if not handled or ph != TitleScreen.Phase.FADE_OUT or pending != MenuRoutes.MAIN_MENU_SCENE:
 			return "entrada %s: handled=%s phase=%d pending='%s'" % [
 				ev.get_class(), str(handled), ph, pending
 			]
-	return true
-
-
-func test_toque_emulado_no_elige_fila_debajo() -> Variant:
-	# En runner.gd las pruebas corren dentro de SceneTree._initialize(), antes de
-	# que root entre al árbol (root.is_inside_tree() == false), por lo que
-	# Input.parse_input_event no despacha a _input() hasta el primer _process().
-	# Si root no está todavía en el árbol, ejecutamos un subproceso headless mínimo
-	# cuyo _process() prueba Input.parse_input_event(InputEventScreenTouch) real.
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree != null and tree.root.is_inside_tree():
-		return _run_emulated_touch_check(tree.root)
-
-	var probe_path := "user://test_a76_touch_probe.gd"
-	var code := """extends SceneTree
-var _done := false
-func _process(_delta: float) -> bool:
-	if _done:
-		return true
-	_done = true
-	var t_script := load("res://engine/tests/test_a76_titulo.gd") as GDScript
-	var res: Variant = t_script.call("_run_emulated_touch_check", root)
-	if typeof(res) == TYPE_BOOL and res:
-		print("A76_TOUCH_OK")
-		quit(0)
-	else:
-		print("A76_TOUCH_FAIL:", str(res))
-		quit(1)
-	return true
-"""
-	var f := FileAccess.open(probe_path, FileAccess.WRITE)
-	if f == null:
-		return "no se pudo escribir %s" % probe_path
-	f.store_string(code)
-	f.close()
-
-	var out: Array = []
-	var rc := OS.execute(
-		OS.get_executable_path(),
-		[
-			"--headless",
-			"--path",
-			ProjectSettings.globalize_path("res://"),
-			"--script",
-			ProjectSettings.globalize_path(probe_path),
-		],
-		out,
-		true
-	)
-	DirAccess.remove_absolute(probe_path)
-	var joined := "\n".join(out)
-	if rc == 0 and joined.find("A76_TOUCH_OK") != -1:
-		return true
-	var fail_idx := joined.find("A76_TOUCH_FAIL:")
-	if fail_idx != -1:
-		return joined.substr(fail_idx + "A76_TOUCH_FAIL:".length()).strip_edges()
-	return "subproceso de toque emulado falló (rc=%d): %s" % [rc, joined.strip_edges()]
-
-
-static func _run_emulated_touch_check(root_win: Window) -> Variant:
-	var prev_size := root_win.size
-	var prev_scale_size := root_win.content_scale_size
-	for view: Vector2i in [WIDE, CLASSIC]:
-		root_win.content_scale_size = view
-		root_win.size = view
-		var ts := _make_title(view, true)
-		ts.options_scene_path = MenuRoutes.TITLE_SCENE
-		root_win.add_child(ts)
-		_advance_to_prompt(ts)
-
-		var prompt_pos := ts.prompt_node().position
-		Input.parse_input_event(_touch_event(prompt_pos, true))
-		Input.parse_input_event(_touch_event(prompt_pos, false))
-		Input.flush_buffered_events()
-
-		var phase_after_first := ts.phase
-		var pending_after_first := ts.pending_scene_path
-
-		Input.parse_input_event(_touch_event(prompt_pos, true))
-		Input.parse_input_event(_touch_event(prompt_pos, false))
-		Input.flush_buffered_events()
-
-		var phase_after_second := ts.phase
-		var pending_after_second := ts.pending_scene_path
-
-		root_win.remove_child(ts)
-		ts.free()
-
-		if phase_after_first != TitleScreen.Phase.MENU or pending_after_first != "":
-			root_win.content_scale_size = prev_scale_size
-			root_win.size = prev_size
-			return "vista %s: un solo toque sobre el aviso eligió opción: phase=%d pending='%s'" % [
-				str(view), phase_after_first, pending_after_first
+		if req_before != 0 or alpha_24 >= 1.0:
+			return "entrada %s pidió escena antes de 25 ticks: before=%d alpha24=%f" % [
+				ev.get_class(), req_before, alpha_24
 			]
-		if phase_after_second != TitleScreen.Phase.FADE_OUT or pending_after_second == "":
-			root_win.content_scale_size = prev_scale_size
-			root_win.size = prev_size
-			return "vista %s: el segundo toque no eligió fila: phase=%d pending='%s'" % [
-				str(view), phase_after_second, pending_after_second
+		if req_at_25 != [MenuRoutes.MAIN_MENU_SCENE] or absf(alpha_25 - 1.0) > 0.001 or req_at_26 != 1:
+			return "entrada %s fin fade out: req25=%s alpha25=%f req26=%d" % [
+				ev.get_class(), str(req_at_25), alpha_25, req_at_26
 			]
-	root_win.content_scale_size = prev_scale_size
-	root_win.size = prev_size
 	return true
 
 
-func test_navegacion_menu_y_acciones_proyecto() -> Variant:
-	# Acciones en InputMap: menu_accept, menu_back y mando en movimiento/salto.
+func test_acciones_proyecto_y_sin_nodos_sueltos() -> Variant:
 	for action in ["move_left", "move_right", "move_up", "move_down", "jump", "menu_accept", "menu_back"]:
 		if not InputMap.has_action(action):
 			return "falta acción %s en InputMap" % action
@@ -546,104 +425,6 @@ func test_navegacion_menu_y_acciones_proyecto() -> Variant:
 		if not has_key or not has_joy:
 			return "acción %s sin teclado o mando: key=%s joy=%s" % [action, str(has_key), str(has_joy)]
 
-	var ts := _make_title(WIDE, false)
-	# Con escena de opciones existente, ambas filas están visibles.
-	ts.options_scene_path = MenuRoutes.TITLE_SCENE
-	_advance_to_prompt(ts)
-	ts.handle_input(_key_event(KEY_SPACE, true, false))
-	var rows := ts.visible_row_ids()
-	var sel0 := ts.selected_index
-	ts.handle_input(_key_event(KEY_DOWN, true, false))
-	var sel1 := ts.selected_index
-	ts.handle_input(_joy_button_event(JOY_BUTTON_DPAD_UP, true))
-	var sel2 := ts.selected_index
-	# Volver al texto con Esc y reabrir, luego volver con B.
-	ts.handle_input(_key_event(KEY_ESCAPE, true, false))
-	var ph_esc := ts.phase
-	ts.handle_input(_key_event(KEY_Z, true, false))
-	ts.handle_input(_joy_button_event(JOY_BUTTON_B, true))
-	var ph_b := ts.phase
-	# Reabrir y elegir tocando la segunda fila (OPTIONS).
-	ts.handle_input(_key_event(KEY_Z, true, false))
-	var hit_opt := ts.row_hit_rect(1).get_center()
-	ts.handle_input(_touch_event(hit_opt, true))
-	var ph_touch := ts.phase
-	var pending_touch := ts.pending_scene_path
-	ts.free()
-
-	if rows != ["start_game", "options"]:
-		return "filas visibles con options existente: %s" % str(rows)
-	if sel0 != 0 or sel1 != 1 or sel2 != 0:
-		return "navegación arriba/abajo: %d -> %d -> %d" % [sel0, sel1, sel2]
-	if ph_esc != TitleScreen.Phase.PROMPT or ph_b != TitleScreen.Phase.PROMPT:
-		return "volver al texto falló: esc=%d b=%d" % [ph_esc, ph_b]
-	if ph_touch != TitleScreen.Phase.FADE_OUT or pending_touch != MenuRoutes.TITLE_SCENE:
-		return "toque en fila OPTIONS: phase=%d pending='%s'" % [ph_touch, pending_touch]
-	return true
-
-
-func test_options_oculta_y_start_game_pide_nivel() -> Variant:
-	var ts := _make_title(WIDE, false)
-	ts.options_scene_path = "res://menus/options/no_existe.tscn"
-	var rows := ts.visible_row_ids()
-	var requested: Array[String] = []
-	ts.scene_requested.connect(func(path: String) -> void: requested.append(path))
-
-	_advance_to_prompt(ts)
-	ts.handle_input(_key_event(KEY_SPACE, true, false))
-	# Abajo con una sola fila se queda en 0.
-	ts.handle_input(_key_event(KEY_DOWN, true, false))
-	var sel := ts.selected_index
-	# Salto / Enter / A elige START GAME.
-	ts.handle_input(_key_event(KEY_Z, true, false))
-	var ph_fade := ts.phase
-	for _i in 24:
-		ts.step()
-	var req_before := requested.size()
-	var alpha_24 := ts.fade_rect().color.a
-	ts.step()
-	var req_at_25 := requested.duplicate()
-	var alpha_25 := ts.fade_rect().color.a
-	ts.step()
-	var req_at_26 := requested.size()
-	ts.free()
-
-	if rows != ["start_game"]:
-		return "sin options_screen.tscn las filas visibles son %s, esperado ['start_game']" % str(rows)
-	if sel != 0 or ph_fade != TitleScreen.Phase.FADE_OUT:
-		return "START GAME: sel=%d phase=%d" % [sel, ph_fade]
-	if req_before != 0 or alpha_24 >= 1.0:
-		return "pidió escena antes de 25 ticks: before=%d alpha24=%f" % [req_before, alpha_24]
-	if req_at_25 != [MenuRoutes.START_GAME_SCENE] or absf(alpha_25 - 1.0) > 0.001 or req_at_26 != 1:
-		return "fin de fade out: req25=%s alpha25=%f req26=%d" % [str(req_at_25), alpha_25, req_at_26]
-	if MenuRoutes.START_GAME_SCENE != "res://levels/final_fall/final_fall_1.tscn":
-		return "START_GAME_SCENE inesperada: %s" % MenuRoutes.START_GAME_SCENE
-
-	# Caso contrario: con la escena real, OPTIONS es visible y al elegirla pide MenuRoutes.OPTIONS_SCENE.
-	var ts_opt := _make_title(WIDE, false)
-	var rows_real := ts_opt.visible_row_ids()
-	var requested_opt: Array[String] = []
-	ts_opt.scene_requested.connect(func(path: String) -> void: requested_opt.append(path))
-	_advance_to_prompt(ts_opt)
-	ts_opt.handle_input(_key_event(KEY_SPACE, true, false))
-	ts_opt.handle_input(_key_event(KEY_DOWN, true, false))
-	var sel_opt := ts_opt.selected_index
-	ts_opt.handle_input(_key_event(KEY_Z, true, false))
-	var ph_opt_fade := ts_opt.phase
-	for _i in TitleScreen.FADE_OUT_TICKS:
-		ts_opt.step()
-	ts_opt.free()
-
-	if rows_real != ["start_game", "options"]:
-		return "con options_screen.tscn real las filas visibles son %s, esperado ['start_game', 'options']" % str(rows_real)
-	if sel_opt != 1 or ph_opt_fade != TitleScreen.Phase.FADE_OUT:
-		return "OPTIONS real: sel=%d phase=%d" % [sel_opt, ph_opt_fade]
-	if requested_opt != [MenuRoutes.OPTIONS_SCENE]:
-		return "OPTIONS real pidió %s, esperado [%s]" % [str(requested_opt), MenuRoutes.OPTIONS_SCENE]
-	return true
-
-
-func test_nivel_abierto_muestra_tarjeta_y_sin_nodos_sueltos() -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return "sin SceneTree activo"
@@ -655,7 +436,7 @@ func test_nivel_abierto_muestra_tarjeta_y_sin_nodos_sueltos() -> Variant:
 
 	var orphans_before := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
-	# Arranca en árbol con ScreenMode.current() (4:3 -> 320x224).
+	# Arranca en árbol con ScreenMode.current() (4:3 -> 320x224) y funde al menú principal.
 	var ts: TitleScreen = TITLE_SCENE.instantiate()
 	ts.auto_step = false
 	ts.auto_change_scene = false
@@ -667,7 +448,6 @@ func test_nivel_abierto_muestra_tarjeta_y_sin_nodos_sueltos() -> Variant:
 	var started_size := ts.view_size
 	_advance_to_prompt(ts)
 	ts.handle_input(_key_event(KEY_ENTER, true, false))
-	ts.handle_input(_joy_button_event(JOY_BUTTON_A, true))
 	for _i in TitleScreen.FADE_OUT_TICKS:
 		ts.step()
 	tree.root.remove_child(ts)
@@ -678,24 +458,10 @@ func test_nivel_abierto_muestra_tarjeta_y_sin_nodos_sueltos() -> Variant:
 
 	if started_size != CLASSIC:
 		return "arranque con ScreenMode 4:3 dio %s, esperado %s" % [str(started_size), str(CLASSIC)]
-	if requested.size() != 1:
-		return "escena pedida: %s" % str(requested)
-
-	# Abrir el nivel pedido muestra su tarjeta de acto.
-	var level_packed := load(requested[0]) as PackedScene
-	if level_packed == null:
-		return "no cargó %s" % requested[0]
-	var level_scene: Node2D = level_packed.instantiate()
-	tree.root.add_child(level_scene)
-	if not level_scene.is_node_ready():
-		level_scene._ready()
-	var has_card: bool = level_scene.act_card != null and level_scene.act_card is ActCard
-	tree.root.remove_child(level_scene)
-	level_scene.free()
+	if requested != [MenuRoutes.MAIN_MENU_SCENE]:
+		return "escena pedida: %s, esperado [%s]" % [str(requested), MenuRoutes.MAIN_MENU_SCENE]
 
 	var orphans_after := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	if not has_card:
-		return "el nivel abierto desde el título no montó ActCard"
 	if orphans_after != orphans_before:
 		return "nodos huérfanos: antes %d, después %d" % [orphans_before, orphans_after]
 	return true

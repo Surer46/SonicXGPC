@@ -18,6 +18,8 @@ static func _isolate() -> Dictionary:
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = false
 	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
@@ -29,6 +31,8 @@ static func _restore(state: Dictionary) -> void:
 	ScreenMode.config_path = str(state["config_path"])
 	TouchAvailability.reset_runtime_state()
 	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
 	for action in [&"move_up", &"move_down", &"move_left", &"move_right", &"jump"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)

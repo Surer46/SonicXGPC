@@ -26,6 +26,7 @@ const GAMEPAD_INSET_CLASSIC := 98
 const BACK_Y_WIDE := 190
 const HEADER_BOTTOM_PAD := 4
 const BACK_HEADER_GAP := 12
+const TOUCH_MARGIN_PAD := 2
 
 const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
 const COL_KEYBOARD := OptionsControlsTab.COL_KEYBOARD
@@ -44,7 +45,9 @@ var view_size: Vector2i = VIEW_WIDE:
 		if _setup_done:
 			if _background != null:
 				_background.view_size = value
-			_apply_layout()
+			if _touch_controls != null:
+				_touch_controls.view_size = value
+			_relayout_for_current_view()
 
 var auto_step: bool = true
 var auto_change_scene: bool = true
@@ -68,6 +71,10 @@ var _background: MenuBackground = null
 var _tab_bar: UiTabBar = null
 var _content_root: Node2D = null
 var _header_sprite: Sprite2D = null
+var _input_hints: UiInputHints = null
+var _touch_controls: MenuTouchControls = null
+var _touch_controls_active := false
+var _has_back_row := true
 
 var _tabs: Array[Dictionary] = []
 var _current_rows: Array[Dictionary] = []
@@ -157,22 +164,35 @@ func step() -> void:
 		return
 	if _background != null:
 		_background.step()
+	if _touch_controls != null:
+		_touch_controls.step()
 	if _controls_tab != null:
 		_controls_tab.step()
 		_sync_from_controls_tab()
 
 
 func rebuild_tabs() -> void:
-	_tabs = _build_tab_definitions()
-	var labels: Array[String] = []
-	for tab in _tabs:
-		labels.append(str(tab["label"]))
-	_tab_bar.set_tabs(labels)
-	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
-	_tab_bar.selected_index = selected_tab
-	_rebuild_current_tab_content()
-	_apply_layout()
+	var want_touch := _want_touch_controls()
+	_build_tabs_and_content(not want_touch)
+	_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
 	_refresh_values_and_selection()
+
+	if want_touch:
+		var touch_rects := MenuTouchControls.compute_occupied_rects(view_size, _settings)
+		var margins := _touch_safe_margins(touch_rects)
+		_apply_layout_for_margins(int(margins["left"]), int(margins["right"]), true)
+		_refresh_values_and_selection()
+		if _content_fits_with_touch(touch_rects):
+			_touch_controls_active = true
+		else:
+			_touch_controls_active = false
+			_build_tabs_and_content(true)
+			_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
+			_refresh_values_and_selection()
+	else:
+		_touch_controls_active = false
+
+	_sync_controls_and_hints()
 
 
 func settings() -> UserSettings:
@@ -189,6 +209,18 @@ func background() -> MenuBackground:
 
 func header_sprite() -> Sprite2D:
 	return _header_sprite
+
+
+func input_hints() -> UiInputHints:
+	return _input_hints
+
+
+func touch_controls() -> MenuTouchControls:
+	return _touch_controls
+
+
+func are_touch_controls_visible() -> bool:
+	return _touch_controls != null and _touch_controls.visible
 
 
 func controls_tab() -> OptionsControlsTab:
@@ -265,6 +297,12 @@ func all_visible_text_rects() -> Array[Rect2]:
 				out.append(r)
 	if _header_sprite != null and _header_sprite.texture != null:
 		out.append(Rect2(_header_sprite.position, _header_sprite.texture.get_size()))
+	if _input_hints != null and _input_hints.visible:
+		for r in _input_hints.visible_rects():
+			out.append(r)
+	if _touch_controls != null and _touch_controls.visible:
+		for r in _touch_controls.occupied_rects():
+			out.append(r)
 	return out
 
 
@@ -273,27 +311,42 @@ func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
 		return false
 
-	var touch_changed := TouchAvailability.observe_input(event)
-	if touch_changed and _layout_editor == null and not _in_touch_page and _current_tab_id() == "controls":
-		rebuild_tabs()
-
 	if _layout_editor != null:
 		return _layout_editor.handle_input(event)
 
 	if UiInput.is_emulated_mouse(event):
 		return false
 
+	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var touch_changed := TouchAvailability.observe_input(event)
+	var hints_changed := UiInputHints.observe_input(event)
+
 	if capturing and _controls_tab != null:
+		if touch_changed:
+			rebuild_tabs()
+		elif hints_changed:
+			_sync_controls_and_hints()
 		var handled := _controls_tab.handle_capture_input(event)
 		_sync_from_controls_tab()
 		_refresh_values_and_selection()
 		return handled
 
+	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
+		return true
+
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
-			return _handle_pointer(touch.position)
+			var ptr_handled := _handle_pointer(touch.position)
+			if touch_changed and _layout_editor == null:
+				rebuild_tabs()
+			return ptr_handled
 		return false
+
+	if touch_changed:
+		rebuild_tabs()
+	elif hints_changed:
+		_sync_controls_and_hints()
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -361,7 +414,7 @@ func _has_touch() -> bool:
 	return _is_mobile or TouchAvailability.is_available()
 
 
-func _build_tab_definitions() -> Array[Dictionary]:
+func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
 	var video_rows: Array[Dictionary] = [
 		{"id": "screen_size", "label": "SCREEN SIZE", "type": "cycle"},
 	]
@@ -372,14 +425,16 @@ func _build_tab_definitions() -> Array[Dictionary]:
 	video_rows.append({"id": "fps_counter", "label": "FPS COUNTER", "type": "cycle"})
 	if UserSettings.has_multiple_playable_characters():
 		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
-	video_rows.append({"id": "back", "label": "BACK", "type": "back"})
+	if include_back:
+		video_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
-	var control_rows := OptionsControlsTab.build_row_definitions(_has_touch())
+	var control_rows := OptionsControlsTab.build_row_definitions(_has_touch(), include_back)
 
 	var game_rows: Array[Dictionary] = [
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
-		{"id": "back", "label": "BACK", "type": "back"},
 	]
+	if include_back:
+		game_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
 	return [
 		{"id": "video", "label": "VIDEO", "rows": video_rows},
@@ -429,6 +484,9 @@ func _clear_children() -> void:
 	_tab_bar = null
 	_content_root = null
 	_header_sprite = null
+	_input_hints = null
+	_touch_controls = null
+	_touch_controls_active = false
 	_option_rows.clear()
 	_controls_tab = null
 	_touch_page = null
@@ -458,6 +516,23 @@ func _build_base_nodes() -> void:
 	_header_sprite.texture = _load_texture(UiStyle.OPTIONS_HEADER_PATH)
 	add_child(_header_sprite)
 
+	_input_hints = UiInputHints.new()
+	_input_hints.name = "InputHints"
+	add_child(_input_hints)
+
+	_touch_controls = MenuTouchControls.new()
+	_touch_controls.name = "MenuTouchControls"
+	add_child(_touch_controls)
+	_touch_controls.setup(view_size, _settings)
+	_touch_controls.action_event_fallback.connect(_on_touch_fallback_event)
+	for path in _touch_controls.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
+
+
+func _on_touch_fallback_event(ev: InputEventAction) -> void:
+	handle_input(ev)
+
 
 func _clear_content_nodes() -> void:
 	if _content_root != null:
@@ -468,7 +543,19 @@ func _clear_content_nodes() -> void:
 	_touch_page = null
 
 
-func _rebuild_current_tab_content() -> void:
+func _build_tabs_and_content(include_back: bool) -> void:
+	_has_back_row = include_back
+	_tabs = _build_tab_definitions(include_back)
+	var labels: Array[String] = []
+	for tab in _tabs:
+		labels.append(str(tab["label"]))
+	_tab_bar.set_tabs(labels)
+	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
+	_tab_bar.selected_index = selected_tab
+	_rebuild_current_tab_content(include_back)
+
+
+func _rebuild_current_tab_content(include_back: bool = true) -> void:
 	_clear_content_nodes()
 	_current_rows.clear()
 	if selected_tab < 0 or selected_tab >= _tabs.size():
@@ -481,12 +568,13 @@ func _rebuild_current_tab_content() -> void:
 		_touch_page = OptionsTouchPage.new()
 		_touch_page.name = "TouchPage"
 		_content_root.add_child(_touch_page)
-		_touch_page.setup(_settings)
+		_touch_page.setup(_settings, include_back)
 		_touch_page.move_controls_requested.connect(func() -> void: _open_editor(LayoutEditor.Mode.CONTROLS))
 		_touch_page.move_hud_requested.connect(func() -> void: _open_editor(LayoutEditor.Mode.HUD))
 		_touch_page.settings_changed.connect(_on_subpage_settings_changed)
 		_touch_page.back_requested.connect(_close_touch_page)
-		selected_row = _touch_page.selected_row
+		selected_row = clampi(selected_row, 0, maxi(_touch_page.row_count() - 1, 0))
+		_touch_page.selected_row = selected_row
 		capturing = false
 		capture_ticks = 0
 		return
@@ -521,25 +609,24 @@ func _rebuild_current_tab_content() -> void:
 
 func _on_subpage_settings_changed() -> void:
 	_save_and_apply()
-	_refresh_values_and_selection()
+	if _want_touch_controls():
+		rebuild_tabs()
+	else:
+		_refresh_values_and_selection()
 
 
 func _open_touch_page() -> void:
 	_in_touch_page = true
 	focus_in_tabs = false
 	selected_row = 0
-	_rebuild_current_tab_content()
-	_apply_layout()
-	_refresh_values_and_selection()
+	rebuild_tabs()
 
 
 func _close_touch_page() -> void:
 	_in_touch_page = false
 	focus_in_tabs = false
 	selected_row = 0
-	_rebuild_current_tab_content()
-	_apply_layout()
-	_refresh_values_and_selection()
+	rebuild_tabs()
 
 
 func _open_editor(editor_mode: LayoutEditor.Mode) -> void:
@@ -563,7 +650,7 @@ func _on_editor_closed(saved: bool) -> void:
 	_set_menu_visible(true)
 	if saved:
 		_save_and_apply()
-	_refresh_values_and_selection()
+	rebuild_tabs()
 
 
 func _set_menu_visible(show_menu: bool) -> void:
@@ -575,6 +662,10 @@ func _set_menu_visible(show_menu: bool) -> void:
 		_content_root.visible = show_menu
 	if _header_sprite != null:
 		_header_sprite.visible = show_menu
+	if _input_hints != null:
+		_input_hints.visible = show_menu and (not _is_mobile) and (not _want_touch_controls())
+	if _touch_controls != null:
+		_touch_controls.suppressed = (not show_menu) or (not _touch_controls_active)
 
 
 func _create_preview_level() -> Node2D:
@@ -619,11 +710,114 @@ func _back_y() -> int:
 	return mini(BACK_Y_WIDE, _header_top_y() - BACK_HEADER_GAP)
 
 
+func _header_rect() -> Rect2:
+	if _header_sprite == null or _header_sprite.texture == null:
+		return Rect2()
+	return Rect2(_header_sprite.position, _header_sprite.texture.get_size())
+
+
+func _want_touch_controls() -> bool:
+	return TouchAvailability.should_show_controls() and _layout_editor == null
+
+
+func _touch_safe_margins(touch_rects: Array[Rect2]) -> Dictionary:
+	var left_m := _margin_x()
+	var right_x := view_size.x - left_m
+	var half_x := float(view_size.x) * 0.5
+	for r in touch_rects:
+		if r.get_center().x < half_x:
+			left_m = maxi(left_m, int(ceilf(r.end.x)) + TOUCH_MARGIN_PAD)
+		else:
+			right_x = mini(right_x, int(floorf(r.position.x)) - TOUCH_MARGIN_PAD)
+	return {"left": left_m, "right": right_x}
+
+
+func _content_only_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _tab_bar != null:
+		for r in _tab_bar.text_rects():
+			out.append(r)
+	if _in_touch_page and _touch_page != null:
+		for r in _touch_page.visible_rects():
+			out.append(r)
+	elif _controls_tab != null:
+		for r in _controls_tab.visible_rects():
+			out.append(r)
+	else:
+		for row in _option_rows:
+			for r in row.text_rects():
+				out.append(r)
+	var hr := _header_rect()
+	if hr.size != Vector2.ZERO:
+		out.append(hr)
+	return out
+
+
+func _content_fits_with_touch(touch_rects: Array[Rect2]) -> bool:
+	var bounds := Rect2(Vector2.ZERO, Vector2(view_size))
+	var content := _content_only_rects()
+	for i in content.size():
+		var r := content[i]
+		if not bounds.encloses(r):
+			return false
+		for j in range(i + 1, content.size()):
+			if r.intersects(content[j]):
+				return false
+		for tr in touch_rects:
+			if r.intersects(tr):
+				return false
+	return true
+
+
+func _sync_controls_and_hints() -> void:
+	if _touch_controls != null:
+		_touch_controls.suppressed = (not _touch_controls_active) or _layout_editor != null
+		_touch_controls.sync_visibility()
+	if _input_hints != null:
+		_input_hints.visible = (_layout_editor == null) and (not _is_mobile) and (not TouchAvailability.should_show_controls())
+		if _input_hints.visible:
+			_input_hints.layout(view_size, _header_rect())
+
+
+func _relayout_for_current_view() -> void:
+	var want_touch := _want_touch_controls()
+	if want_touch:
+		if _has_back_row:
+			rebuild_tabs()
+			return
+		var touch_rects := MenuTouchControls.compute_occupied_rects(view_size, _settings)
+		var margins := _touch_safe_margins(touch_rects)
+		_apply_layout_for_margins(int(margins["left"]), int(margins["right"]), true)
+		_refresh_values_and_selection()
+		if _content_fits_with_touch(touch_rects):
+			_touch_controls_active = true
+			_sync_controls_and_hints()
+		else:
+			rebuild_tabs()
+	else:
+		if not _has_back_row:
+			rebuild_tabs()
+			return
+		_touch_controls_active = false
+		_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
+		_sync_controls_and_hints()
+
+
 func _apply_layout() -> void:
 	if not _setup_done:
 		return
 	var margin := _margin_x()
 	var right_x := view_size.x - margin
+	if _touch_controls_active:
+		var margins := _touch_safe_margins(MenuTouchControls.compute_occupied_rects(view_size, _settings))
+		margin = int(margins["left"])
+		right_x = int(margins["right"])
+	_apply_layout_for_margins(margin, right_x, _touch_controls_active)
+
+
+func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> void:
+	if not _setup_done:
+		return
 	var back_y := _back_y()
 
 	if _header_sprite != null and _header_sprite.texture != null:
@@ -633,12 +827,19 @@ func _apply_layout() -> void:
 		_header_sprite.position = Vector2(hx, _header_top_y())
 
 	if _tab_bar != null:
-		_tab_bar.layout(view_size.x, margin, TAB_Y)
+		_tab_bar.layout(view_size.x, _margin_x(), TAB_Y)
 
 	if _in_touch_page and _touch_page != null:
 		_touch_page.layout(margin, right_x, back_y)
 	elif _controls_tab != null:
-		_controls_tab.layout(margin, _keyboard_x(), _gamepad_x(), back_y)
+		var kb_x := _keyboard_x()
+		var gp_x := _gamepad_x()
+		if for_touch:
+			var gp_w := UiText.text_width("GAMEPAD")
+			gp_x = mini(gp_x, right_x - gp_w)
+			var label_max := UiText.text_width("RIGHT")
+			kb_x = clampi(kb_x, margin + label_max + 4, gp_x - UiText.text_width("KEYBOARD") - 4)
+		_controls_tab.layout(margin, kb_x, gp_x, back_y)
 	else:
 		var opt_idx := 0
 		for i in _option_rows.size():
@@ -699,9 +900,7 @@ func _switch_tab(delta: int) -> void:
 	capture_ticks = 0
 	selected_tab = posmod(selected_tab + delta, _tabs.size())
 	selected_row = 0
-	_rebuild_current_tab_content()
-	_apply_layout()
-	_refresh_values_and_selection()
+	rebuild_tabs()
 
 
 func _handle_horizontal(delta: int) -> bool:
@@ -801,9 +1000,9 @@ func _handle_pointer(pos: Vector2) -> bool:
 			_in_touch_page = false
 			selected_tab = hit_tab
 			selected_row = 0
-			_rebuild_current_tab_content()
-			_apply_layout()
-		_refresh_values_and_selection()
+			rebuild_tabs()
+		else:
+			_refresh_values_and_selection()
 		return true
 
 	if _in_touch_page and _touch_page != null:
@@ -849,12 +1048,12 @@ func _handle_pointer(pos: Vector2) -> bool:
 
 
 func _go_back() -> void:
-	MenuRoutes.request_title_menu(TitleScreen.ROW_ID_OPTIONS)
-	scene_requested.emit(MenuRoutes.TITLE_SCENE)
+	MenuRoutes.request_main_menu_row(MainMenuScreen.ROW_ID_OPTIONS)
+	scene_requested.emit(MenuRoutes.MAIN_MENU_SCENE)
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(MenuRoutes.TITLE_SCENE)
+			tree.change_scene_to_file(MenuRoutes.MAIN_MENU_SCENE)
 
 
 func _load_texture(path: String) -> Texture2D:

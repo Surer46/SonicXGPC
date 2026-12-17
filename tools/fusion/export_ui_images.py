@@ -97,6 +97,7 @@ TITULO: dict[str, int] = {
 
 MENU: dict[str, int] = {
     "fondo": 8664,
+    "encabezado_main_menu": 3655,
     "cuadros_0": 1690,
     "cuadros_1": 1691,
     "cuadros_2": 1692,

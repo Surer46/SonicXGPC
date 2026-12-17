@@ -13,7 +13,11 @@ const LINE_SELECTED_PATH := FONT_DIR + "linea_elegida.png"
 const OPTIONS_HEADER_PATH := FONT_DIR + "encabezado_options.png"
 const MENU_DIR := "res://assets/ui/menu/"
 const MENU_FONDO_PATH := MENU_DIR + "fondo.png"
+const MAIN_MENU_HEADER_PATH := MENU_DIR + "encabezado_main_menu.png"
 const MENU_CUADROS_FMT := MENU_DIR + "cuadros_%d.png"
+
+## Color de texto bloqueado (A85).
+const COLOR_LOCKED := Color(0x48 / 255.0, 0x48 / 255.0, 0x54 / 255.0, 1.0)
 
 ## Margen de 1 px de la caja de fondo alrededor de cada palabra en UiText.
 const TEXT_BOX_PAD := 1

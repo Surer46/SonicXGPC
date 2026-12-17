@@ -1,0 +1,585 @@
+class_name MainMenuScreen
+extends Node2D
+## Pantalla de menú principal (A85).
+##
+## Fondo común (MenuBackground), encabezado MAIN MENU centrado abajo, filas
+## como lista de datos centradas en vertical cada 24 px, ayudas en PC
+## (UiInputHints) y controles táctiles de menú (MenuTouchControls).
+
+signal scene_requested(scene_path: String)
+signal quit_requested
+
+const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
+const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
+
+const ROW_STEP_Y := 24
+const MENU_TEXT_X_WIDE := 163
+const MENU_LINE_OFFSET := Vector2i(-4, 7)
+const MENU_CURSOR_OFFSET := Vector2i(-22, 1)
+const LOCKED_GAP := 8
+const HEADER_BOTTOM_PAD := 4
+const HIT_LEFT_PAD := 24
+const HIT_RIGHT_PAD := 4
+const HIT_TOP_PAD := 4
+const HIT_HEIGHT := 16
+
+const ROW_ID_CONTINUE := "continue"
+const ROW_ID_START := "start_game"
+const ROW_ID_TIME_ATTACK := "time_attack"
+const ROW_ID_ACT_SELECT := "act_select"
+const ROW_ID_OPTIONS := "options"
+const ROW_ID_QUIT := "quit"
+
+const LABEL_LOCKED := "LOCKED"
+
+const ROW_DEFS := [
+	{"id": ROW_ID_CONTINUE, "label": "CONTINUE"},
+	{"id": ROW_ID_START, "label": "START GAME"},
+	{"id": ROW_ID_TIME_ATTACK, "label": "TIME ATTACK"},
+	{"id": ROW_ID_ACT_SELECT, "label": "ACT SELECT"},
+	{"id": ROW_ID_OPTIONS, "label": "OPTIONS"},
+	{"id": ROW_ID_QUIT, "label": "QUIT"},
+]
+
+var view_size: Vector2i = VIEW_WIDE:
+	set(value):
+		if value.x <= 0 or value.y <= 0:
+			return
+		view_size = value
+		if _setup_done:
+			if _background != null:
+				_background.view_size = value
+			if _touch_controls != null:
+				_touch_controls.view_size = value
+			_apply_layout()
+
+var auto_step: bool = true
+var auto_change_scene: bool = true
+var auto_quit: bool = true
+
+var title_scene_path: String = MenuRoutes.TITLE_SCENE
+var continue_scene_path: String = MenuRoutes.START_GAME_SCENE
+var start_game_scene_path: String = MenuRoutes.START_GAME_SCENE
+var time_attack_scene_path: String = MenuRoutes.TIME_ATTACK_SCENE:
+	set(value):
+		time_attack_scene_path = value
+		if _setup_done:
+			refresh_rows()
+var act_select_scene_path: String = MenuRoutes.ACT_SELECT_SCENE:
+	set(value):
+		act_select_scene_path = value
+		if _setup_done:
+			refresh_rows()
+var options_scene_path: String = MenuRoutes.OPTIONS_SCENE
+
+var selected_index: int = 0
+var missing_assets: Array[String] = []
+
+var _setup_done := false
+var _is_mobile := false
+var _settings: UserSettings = null
+
+var _background: MenuBackground = null
+var _rows_root: Node2D = null
+var _cursor_sprite: Sprite2D = null
+var _header_sprite: Sprite2D = null
+var _input_hints: UiInputHints = null
+var _touch_controls: MenuTouchControls = null
+
+var _line_tex: Texture2D = null
+var _line_selected_tex: Texture2D = null
+var _row_nodes: Array[Dictionary] = []
+var _visible_rows: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	if not _setup_done:
+		var s := UserSettings.active()
+		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
+		setup(size, null, s)
+		ScreenMode.apply_display(get_window(), size, s.fullscreen, s.scaling, _is_mobile)
+
+
+func setup(
+	p_size: Vector2i = VIEW_WIDE,
+	p_mobile: Variant = null,
+	p_settings: UserSettings = null
+) -> void:
+	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
+	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	_settings = p_settings if p_settings != null else UserSettings.active()
+	selected_index = 0
+	missing_assets.clear()
+
+	_clear_children()
+	_build_nodes()
+
+	_setup_done = true
+	refresh_rows()
+
+	var target_row := MenuRoutes.consume_main_menu_row()
+	if target_row != "":
+		for i in _visible_rows.size():
+			if str(_visible_rows[i]["id"]) == target_row:
+				selected_index = i
+				break
+
+	_apply_layout()
+	_apply_selection_visuals()
+	_sync_controls_and_hints()
+
+
+func _physics_process(_delta: float) -> void:
+	if auto_step:
+		step()
+
+
+func _input(event: InputEvent) -> void:
+	if handle_input(event):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
+func step() -> void:
+	if not _setup_done:
+		return
+	if _background != null:
+		_background.step()
+	if _touch_controls != null:
+		_touch_controls.step()
+
+
+func handle_input(event: InputEvent) -> bool:
+	if not _setup_done or event == null:
+		return false
+
+	if UiInput.is_emulated_mouse(event):
+		return false
+
+	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	TouchAvailability.observe_input(event)
+	UiInputHints.observe_input(event)
+	_sync_controls_and_hints()
+
+	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
+		return true
+
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
+			return _try_pointer_row(touch.position)
+		return false
+
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			return _try_pointer_row(mb.position)
+		return false
+
+	if UiInput.is_up(event):
+		_move_selection(-1)
+		return true
+	if UiInput.is_down(event):
+		_move_selection(1)
+		return true
+	if UiInput.is_back(event):
+		_go_to_scene(title_scene_path)
+		return true
+	if UiInput.is_accept(event):
+		return _activate_selected()
+	return false
+
+
+func refresh_rows() -> void:
+	var prev_id := selected_row_id()
+	_visible_rows.clear()
+	for row in _row_nodes:
+		var id := str(row["id"])
+		var show := _is_row_visible(id)
+		var locked := _is_row_locked(id)
+		row["locked"] = locked
+		var text_node: UiText = row["text"]
+		var line_node: Sprite2D = row["line"]
+		var locked_node: UiText = row["locked_text"]
+		text_node.visible = show
+		line_node.visible = show
+		locked_node.visible = show and locked
+		if show:
+			_visible_rows.append(row)
+
+	selected_index = 0
+	if prev_id != "":
+		for i in _visible_rows.size():
+			if str(_visible_rows[i]["id"]) == prev_id:
+				selected_index = i
+				break
+	if _setup_done:
+		_apply_layout()
+		_apply_selection_visuals()
+
+
+func is_mobile() -> bool:
+	return _is_mobile
+
+
+func background() -> MenuBackground:
+	return _background
+
+
+func header_sprite() -> Sprite2D:
+	return _header_sprite
+
+
+func cursor_sprite() -> Sprite2D:
+	return _cursor_sprite
+
+
+func input_hints() -> UiInputHints:
+	return _input_hints
+
+
+func touch_controls() -> MenuTouchControls:
+	return _touch_controls
+
+
+func visible_row_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for row in _visible_rows:
+		ids.append(str(row["id"]))
+	return ids
+
+
+func selected_row_id() -> String:
+	if selected_index < 0 or selected_index >= _visible_rows.size():
+		return ""
+	return str(_visible_rows[selected_index]["id"])
+
+
+func is_row_locked(row_id: String) -> bool:
+	for row in _visible_rows:
+		if str(row["id"]) == row_id:
+			return bool(row["locked"])
+	return _is_row_locked(row_id)
+
+
+func row_text_node(row_id: String) -> UiText:
+	for row in _row_nodes:
+		if str(row["id"]) == row_id:
+			return row["text"] as UiText
+	return null
+
+
+func row_locked_node(row_id: String) -> UiText:
+	for row in _row_nodes:
+		if str(row["id"]) == row_id:
+			return row["locked_text"] as UiText
+	return null
+
+
+func row_hit_rect(visible_index: int) -> Rect2:
+	if visible_index < 0 or visible_index >= _visible_rows.size():
+		return Rect2()
+	var row: Dictionary = _visible_rows[visible_index]
+	var text_node: UiText = row["text"]
+	var line_sprite: Sprite2D = row["line"]
+	var line_w := int(line_sprite.texture.get_width()) if line_sprite.texture != null else 126
+	var left := line_sprite.position.x - HIT_LEFT_PAD
+	var width := line_w + HIT_LEFT_PAD + HIT_RIGHT_PAD
+	var top := text_node.position.y - HIT_TOP_PAD
+	return Rect2(left, top, width, HIT_HEIGHT)
+
+
+func all_visible_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for row in _visible_rows:
+		var tr := _text_rect(row["text"] as UiText)
+		var line_sp := row["line"] as Sprite2D
+		var combined := tr
+		if line_sp != null and line_sp.visible and line_sp.texture != null:
+			var lr := Rect2(line_sp.position, line_sp.texture.get_size())
+			combined = combined.merge(lr) if combined.size != Vector2.ZERO else lr
+		if combined.size != Vector2.ZERO:
+			out.append(combined)
+		var lock_r := _text_rect(row["locked_text"] as UiText)
+		if lock_r.size != Vector2.ZERO:
+			out.append(lock_r)
+	if _cursor_sprite != null and _cursor_sprite.visible and _cursor_sprite.texture != null:
+		out.append(Rect2(_cursor_sprite.position, _cursor_sprite.texture.get_size()))
+	var hr := _header_rect()
+	if hr.size != Vector2.ZERO:
+		out.append(hr)
+	if _input_hints != null and _input_hints.visible:
+		for r in _input_hints.visible_rects():
+			out.append(r)
+	if _touch_controls != null and _touch_controls.visible:
+		for r in _touch_controls.occupied_rects():
+			out.append(r)
+	return out
+
+
+func _clear_children() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
+	_row_nodes.clear()
+	_visible_rows.clear()
+	_background = null
+	_rows_root = null
+	_cursor_sprite = null
+	_header_sprite = null
+	_input_hints = null
+	_touch_controls = null
+
+
+func _build_nodes() -> void:
+	_background = MenuBackground.new()
+	_background.name = "Background"
+	_background.auto_step = false
+	add_child(_background)
+	_background.setup(view_size)
+	for path in _background.missing_assets:
+		missing_assets.append(path)
+
+	_rows_root = Node2D.new()
+	_rows_root.name = "Rows"
+	add_child(_rows_root)
+
+	_line_tex = _load_texture(UiStyle.LINE_PATH)
+	_line_selected_tex = _load_texture(UiStyle.LINE_SELECTED_PATH)
+	_cursor_sprite = _make_sprite(_rows_root, "Cursor", _load_texture(UiStyle.CURSOR_PATH))
+
+	for i in ROW_DEFS.size():
+		var def: Dictionary = ROW_DEFS[i]
+		var id := str(def["id"])
+		var line := _make_sprite(_rows_root, "Line_%s" % id, _line_tex)
+		var label := UiText.new()
+		label.name = "Row_%s" % id
+		label.text = str(def["label"])
+		label.align = UiText.Align.LEFT
+		_rows_root.add_child(label)
+
+		var locked_text := UiText.new()
+		locked_text.name = "Locked_%s" % id
+		locked_text.text = LABEL_LOCKED
+		locked_text.disabled = true
+		locked_text.align = UiText.Align.LEFT
+		locked_text.visible = false
+		_rows_root.add_child(locked_text)
+
+		_row_nodes.append({
+			"id": id,
+			"text": label,
+			"line": line,
+			"locked_text": locked_text,
+			"locked": false,
+		})
+
+	_header_sprite = _make_sprite(self, "Header", _load_texture(UiStyle.MAIN_MENU_HEADER_PATH))
+
+	_input_hints = UiInputHints.new()
+	_input_hints.name = "InputHints"
+	add_child(_input_hints)
+
+	_touch_controls = MenuTouchControls.new()
+	_touch_controls.name = "MenuTouchControls"
+	add_child(_touch_controls)
+	_touch_controls.setup(view_size, _settings)
+	_touch_controls.action_event_fallback.connect(_on_touch_fallback_event)
+	for path in _touch_controls.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
+
+
+func _on_touch_fallback_event(ev: InputEventAction) -> void:
+	handle_input(ev)
+
+
+func _is_row_visible(row_id: String) -> bool:
+	match row_id:
+		ROW_ID_CONTINUE:
+			return GameProgress.has_save()
+		ROW_ID_QUIT:
+			return not _is_mobile
+		_:
+			return true
+
+
+func _is_row_locked(row_id: String) -> bool:
+	match row_id:
+		ROW_ID_TIME_ATTACK:
+			return (not GameProgress.is_time_attack_unlocked()) or (not _scene_exists(time_attack_scene_path))
+		ROW_ID_ACT_SELECT:
+			return (not GameProgress.is_act_select_unlocked()) or (not _scene_exists(act_select_scene_path))
+		_:
+			return false
+
+
+func _scene_exists(path: String) -> bool:
+	if path == "":
+		return false
+	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
+
+
+func _header_top_y() -> int:
+	var h := int(_header_sprite.texture.get_height()) if _header_sprite != null and _header_sprite.texture != null else 14
+	return view_size.y - h - HEADER_BOTTOM_PAD
+
+
+func _header_rect() -> Rect2:
+	if _header_sprite == null or _header_sprite.texture == null:
+		return Rect2()
+	return Rect2(_header_sprite.position, _header_sprite.texture.get_size())
+
+
+func _menu_text_x() -> int:
+	@warning_ignore("integer_division")
+	var center_dx := (view_size.x - VIEW_WIDE.x) / 2
+	return MENU_TEXT_X_WIDE + center_dx
+
+
+func _apply_layout() -> void:
+	if not _setup_done:
+		return
+
+	if _header_sprite != null and _header_sprite.texture != null:
+		var tex_size := _header_sprite.texture.get_size()
+		@warning_ignore("integer_division")
+		var hx := int((view_size.x - int(tex_size.x)) / 2)
+		_header_sprite.position = Vector2(hx, _header_top_y())
+
+	var count := _visible_rows.size()
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	var total_h := (count - 1) * ROW_STEP_Y + text_h if count > 0 else 0
+	@warning_ignore("integer_division")
+	var start_y := (_header_top_y() - total_h) / 2
+	var menu_x := _menu_text_x()
+	var line_w := int(_line_tex.get_width()) if _line_tex != null else 126
+	var locked_x := menu_x + MENU_LINE_OFFSET.x + line_w + LOCKED_GAP
+
+	for i in count:
+		var row: Dictionary = _visible_rows[i]
+		var y := start_y + i * ROW_STEP_Y
+		(row["text"] as UiText).position = Vector2(menu_x, y)
+		(row["line"] as Sprite2D).position = Vector2(menu_x + MENU_LINE_OFFSET.x, y + MENU_LINE_OFFSET.y)
+		(row["locked_text"] as UiText).position = Vector2(locked_x, y)
+
+	_apply_selection_visuals()
+	if _input_hints != null:
+		_input_hints.layout(view_size, _header_rect())
+
+
+func _apply_selection_visuals() -> void:
+	if _visible_rows.is_empty():
+		if _cursor_sprite != null:
+			_cursor_sprite.visible = false
+		return
+	selected_index = clampi(selected_index, 0, _visible_rows.size() - 1)
+	var selected_row: Dictionary = _visible_rows[selected_index]
+	for row in _visible_rows:
+		var is_sel := row == selected_row
+		var locked := bool(row["locked"])
+		var label: UiText = row["text"]
+		label.disabled = locked
+		label.selected = is_sel and not locked
+		(row["line"] as Sprite2D).texture = _line_selected_tex if is_sel else _line_tex
+		(row["locked_text"] as UiText).disabled = true
+	var sel_text: UiText = selected_row["text"]
+	_cursor_sprite.visible = true
+	_cursor_sprite.position = Vector2(
+		sel_text.position.x + MENU_CURSOR_OFFSET.x,
+		sel_text.position.y + MENU_CURSOR_OFFSET.y
+	)
+
+
+func _sync_controls_and_hints() -> void:
+	if _touch_controls != null:
+		_touch_controls.sync_visibility()
+	var touch_shown := _touch_controls != null and _touch_controls.visible
+	if _input_hints != null:
+		_input_hints.visible = (not _is_mobile) and (not touch_shown)
+		if _input_hints.visible:
+			_input_hints.layout(view_size, _header_rect())
+
+
+func _move_selection(delta: int) -> void:
+	if _visible_rows.size() <= 1:
+		return
+	selected_index = posmod(selected_index + delta, _visible_rows.size())
+	_apply_selection_visuals()
+
+
+func _try_pointer_row(pos: Vector2) -> bool:
+	for i in _visible_rows.size():
+		if row_hit_rect(i).has_point(pos):
+			selected_index = i
+			_apply_selection_visuals()
+			if not bool(_visible_rows[i]["locked"]):
+				_activate_selected()
+			return true
+	return false
+
+
+func _activate_selected() -> bool:
+	if _visible_rows.is_empty():
+		return false
+	var row: Dictionary = _visible_rows[selected_index]
+	if bool(row["locked"]):
+		return true
+	var row_id := str(row["id"])
+	match row_id:
+		ROW_ID_CONTINUE:
+			_go_to_scene(continue_scene_path)
+		ROW_ID_START:
+			_go_to_scene(start_game_scene_path)
+		ROW_ID_TIME_ATTACK:
+			_go_to_scene(time_attack_scene_path)
+		ROW_ID_ACT_SELECT:
+			_go_to_scene(act_select_scene_path)
+		ROW_ID_OPTIONS:
+			_go_to_scene(options_scene_path)
+		ROW_ID_QUIT:
+			quit_requested.emit()
+			if auto_quit and is_inside_tree():
+				var tree := get_tree()
+				if tree != null:
+					tree.quit()
+		_:
+			return false
+	return true
+
+
+func _go_to_scene(target: String) -> void:
+	if target == "":
+		return
+	scene_requested.emit(target)
+	if auto_change_scene and is_inside_tree():
+		var tree := get_tree()
+		if tree != null:
+			tree.change_scene_to_file(target)
+
+
+func _make_sprite(parent: Node, node_name: String, tex: Texture2D) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.name = node_name
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture = tex
+	parent.add_child(sprite)
+	return sprite
+
+
+func _load_texture(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		missing_assets.append(path)
+		push_error("MainMenuScreen: falta la imagen %s" % path)
+		return null
+	return load(path) as Texture2D
+
+
+static func _text_rect(t: UiText) -> Rect2:
+	if t == null or not t.visible or t.text == "":
+		return Rect2()
+	var w := UiText.text_width(t.text)
+	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return Rect2(t.position.x + t.align_offset_x(), t.position.y, w, h)

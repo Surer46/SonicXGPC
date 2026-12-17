@@ -10,6 +10,30 @@ extends RefCounted
 
 const TEXTURE_DIR := "res://assets/ui/tactil/"
 const PAUSE_TEXTURE_PATH := TEXTURE_DIR + "pausa.png"
+const VACIO_TEXTURE_PATH := TEXTURE_DIR + "vacio.png"
+const VACIO_PRESSED_TEXTURE_PATH := TEXTURE_DIR + "vacio_pulsado.png"
+
+const MENU_REPEAT_DELAY_TICKS := 20
+const MENU_REPEAT_INTERVAL_TICKS := 6
+
+const MENU_BUTTON_DEFS := [
+	{
+		"id": "ok",
+		"layout_id": "jump",
+		"label": "OK",
+		"action": &"menu_accept",
+		"texture": TEXTURE_DIR + "salto.png",
+		"texture_pressed": TEXTURE_DIR + "salto_pulsado.png",
+	},
+	{
+		"id": "back",
+		"layout_id": "super",
+		"label": "BACK",
+		"action": &"menu_back",
+		"texture": VACIO_TEXTURE_PATH,
+		"texture_pressed": VACIO_PRESSED_TEXTURE_PATH,
+	},
+]
 
 const STICK_ID := "stick"
 const STICK_BASE_SIZE := Vector2i(64, 64)

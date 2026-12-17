@@ -7,7 +7,7 @@ extends RefCounted
 
 const TEST_CONFIG := "user://test_a77_settings.cfg"
 const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
-const TITLE_SCENE := preload("res://menus/title/title_screen.tscn")
+const MAIN_MENU_SCENE := preload("res://menus/main_menu/main_menu_screen.tscn")
 const LEVEL_SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const WIDE := Vector2i(427, 240)
 const CLASSIC := Vector2i(320, 224)
@@ -23,6 +23,9 @@ static func _isolate() -> Dictionary:
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = false
 	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
+	MenuRoutes.consume_main_menu_row()
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
@@ -35,7 +38,9 @@ static func _restore(state: Dictionary) -> void:
 	UserSettings.playable_character_count = int(state["chars"])
 	TouchAvailability.reset_runtime_state()
 	OptionsControlsTab.joy_name_override = null
-	MenuRoutes.consume_title_menu_request()
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
+	MenuRoutes.consume_main_menu_row()
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
@@ -397,17 +402,17 @@ func test_volver_al_titulo_con_menu_abierto_y_toque_emulado() -> Variant:
 	opt.handle_input(_mouse_event(ss_row.left_arrow_hit_rect().get_center(), true, 0))
 	var size_after_toggle := opt.view_size
 
-	# Esc vuelve al título con el menú abierto.
+	# Esc vuelve al menú principal seleccionado en OPTIONS.
 	opt.handle_input(_key_event(KEY_ESCAPE, true))
 	opt.free()
 
-	var ts: TitleScreen = TITLE_SCENE.instantiate()
-	ts.auto_step = false
-	ts.auto_change_scene = false
-	ts.setup(ScreenMode.size_of(ScreenMode.current()), false)
-	var title_phase := ts.phase
-	var title_size := ts.view_size
-	ts.free()
+	var mm: MainMenuScreen = MAIN_MENU_SCENE.instantiate()
+	mm.auto_step = false
+	mm.auto_change_scene = false
+	mm.setup(ScreenMode.size_of(ScreenMode.current()), false)
+	var menu_row := mm.selected_row_id()
+	var menu_size := mm.view_size
+	mm.free()
 
 	_restore(st)
 
@@ -415,12 +420,12 @@ func test_volver_al_titulo_con_menu_abierto_y_toque_emulado() -> Variant:
 		return "ratón emulado no fue ignorado: handled=%s req=%d" % [str(emu_handled), req_after_emu]
 	if size_after_toggle != CLASSIC:
 		return "SCREEN SIZE no actualizó view_size al momento: %s" % str(size_after_toggle)
-	if requested != [MenuRoutes.TITLE_SCENE]:
-		return "Esc no pidió TITLE_SCENE: %s" % str(requested)
-	if title_phase != TitleScreen.Phase.MENU:
-		return "título no abrió en Phase.MENU tras volver de opciones: %d" % title_phase
-	if title_size != CLASSIC:
-		return "título no heredó el 4:3 guardado: %s" % str(title_size)
+	if requested != [MenuRoutes.MAIN_MENU_SCENE]:
+		return "Esc no pidió MAIN_MENU_SCENE: %s" % str(requested)
+	if menu_row != MainMenuScreen.ROW_ID_OPTIONS:
+		return "menú principal no quedó en OPTIONS tras volver de opciones: %s" % menu_row
+	if menu_size != CLASSIC:
+		return "menú principal no heredó el 4:3 guardado: %s" % str(menu_size)
 	return true
 
 
