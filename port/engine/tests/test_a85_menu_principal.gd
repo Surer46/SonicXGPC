@@ -456,6 +456,7 @@ static func _run_real_input_flow(root_win: Window) -> Variant:
 
 	# 2. Menú principal con controles táctiles activos (móvil): palanca abajo
 	# hasta OPTIONS y botón OK envían InputEventAction real por Input.parse_input_event.
+	GameProgress.force_debug_build = false
 	TouchAvailability.force_mobile = true
 	var mm := _make_menu(VIEW_16_9, true)
 	var mm_req: Array[String] = []
@@ -546,10 +547,18 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 			UiInputHints.reset_runtime_state()
 			var mm := _make_menu(view, bool(cfg["mobile"]), s)
 			var err := _check_rects(mm.all_visible_rects(), bounds, "main_menu/%s/%s" % [str(view), str(cfg["tag"])])
+			var first_id := mm.visible_row_ids()[0]
+			var first_y := mm.row_text_node(first_id).position.y
+			var header_bottom := float(mm.header().bottom_y())
 			mm.free()
 			if err != "":
 				_restore(st)
 				return err
+			if first_y < header_bottom + 8.0:
+				_restore(st)
+				return "main_menu/%s/%s: primera fila muy cerca del título (y=%s, header_bottom=%s)" % [
+					str(view), str(cfg["tag"]), str(first_y), str(header_bottom)
+				]
 
 	# B. Opciones en las 3 vistas: PC teclado, PC mando y táctil móvil.
 	# En 4:3 si una pestaña no cabe con controles, los controles se ocultan y BACK reaparece.

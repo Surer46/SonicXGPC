@@ -191,26 +191,34 @@ func test_menu_principal_titulo_arriba_y_lista_centrada() -> Variant:
 				var first_row := mm.row_text_node(ids[0])
 				var last_row := mm.row_text_node(ids[ids.size() - 1])
 				var hdr_bottom := mm.header().rect().end.y
-				if first_row.position.y <= hdr_bottom:
-					err = "%s: primera fila (y=%.0f) no queda debajo del título (%.0f)" % [tag, first_row.position.y, hdr_bottom]
+				var min_top_y := hdr_bottom + float(MainMenuScreen.HEADER_GAP_Y)
+				if first_row.position.y < min_top_y:
+					err = "%s: primera fila (y=%.0f) no deja %d px bajo el título (%.0f)" % [tag, first_row.position.y, MainMenuScreen.HEADER_GAP_Y, hdr_bottom]
 				else:
+					var rows_left := first_row.position.x + float(MainMenuScreen.MENU_CURSOR_OFFSET.x)
+					var rows_right := mm.row_hit_rect(0).end.x - float(MainMenuScreen.HIT_RIGHT_PAD)
+					for row_id in ids:
+						var ln := mm.row_locked_node(row_id)
+						if ln != null and ln.visible:
+							rows_right = maxf(rows_right, ln.position.x + float(UiText.text_width(ln.text)))
 					var hints := mm.input_hints()
 					var bottom_bound := float(view.y)
 					if hints.visible:
-						bottom_bound = float(hints.top_y())
-					elif mm.touch_controls() != null and mm.touch_controls().visible:
-						var trects := mm.touch_controls().occupied_rects()
-						if not trects.is_empty():
-							bottom_bound = trects[0].position.y
-							for tr in trects:
-								bottom_bound = minf(bottom_bound, tr.position.y)
+						for hr in hints.visible_rects():
+							if hr.end.x > rows_left and hr.position.x < rows_right:
+								bottom_bound = minf(bottom_bound, floorf(hr.position.y) - float(MainMenuScreen.BOTTOM_GAP_Y))
+					if mm.touch_controls() != null and mm.touch_controls().visible:
+						for tr in mm.touch_controls().occupied_rects():
+							if tr.end.x > rows_left and tr.position.x < rows_right:
+								bottom_bound = minf(bottom_bound, floorf(tr.position.y) - float(MainMenuScreen.BOTTOM_GAP_Y))
 					var text_h := float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
+					var row_h := maxf(text_h, float(MainMenuScreen.MENU_LINE_OFFSET.y + 3))
 					var list_top := first_row.position.y
-					var list_bottom := last_row.position.y + text_h
-					var gap_top := list_top - hdr_bottom
+					var list_bottom := last_row.position.y + row_h
+					var gap_top := list_top - min_top_y
 					var gap_bottom := bottom_bound - list_bottom
 					if absf(gap_top - gap_bottom) > 2.0:
-						err = "%s: lista no centrada entre título y ayudas (gap_top=%.1f gap_bottom=%.1f)" % [tag, gap_top, gap_bottom]
+						err = "%s: lista no centrada entre título y límite inferior (gap_top=%.1f gap_bottom=%.1f)" % [tag, gap_top, gap_bottom]
 					if not bool(cfg["mobile"]):
 						if not hints.visible or not hints.is_single_row():
 							err = "%s: ayudas deben ir visibles en un solo renglón" % tag
