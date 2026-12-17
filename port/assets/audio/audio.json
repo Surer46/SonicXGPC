@@ -1,0 +1,1150 @@
+{
+  "schema_version": 1,
+  "audios": [
+    {
+      "id": "00game_over",
+      "archivo": "efectos/00game_over.wav",
+      "categoria": "efectos",
+      "nombre": "00game over",
+      "duracion_ms": 8311,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "15",
+      "archivo": "efectos/15.wav",
+      "categoria": "efectos",
+      "nombre": "15",
+      "duracion_ms": 1538,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "18flame",
+      "archivo": "efectos/18flame.wav",
+      "categoria": "efectos",
+      "nombre": "18flame",
+      "duracion_ms": 1515,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "20lightning",
+      "archivo": "efectos/20lightning.wav",
+      "categoria": "efectos",
+      "nombre": "20lightning",
+      "duracion_ms": 919,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "23",
+      "archivo": "efectos/23.wav",
+      "categoria": "efectos",
+      "nombre": "23",
+      "duracion_ms": 938,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        7
+      ]
+    },
+    {
+      "id": "25",
+      "archivo": "efectos/25.wav",
+      "categoria": "efectos",
+      "nombre": "25",
+      "duracion_ms": 1264,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "2c",
+      "archivo": "efectos/2c.wav",
+      "categoria": "efectos",
+      "nombre": "2c",
+      "duracion_ms": 704,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        7,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "32",
+      "archivo": "efectos/32.wav",
+      "categoria": "efectos",
+      "nombre": "32",
+      "duracion_ms": 1697,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "39",
+      "archivo": "efectos/39.wav",
+      "categoria": "efectos",
+      "nombre": "39",
+      "duracion_ms": 1999,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        7
+      ]
+    },
+    {
+      "id": "39lo",
+      "archivo": "efectos/39lo.wav",
+      "categoria": "efectos",
+      "nombre": "39lo",
+      "duracion_ms": 2469,
+      "frecuencia": 22050,
+      "canales": 1,
+      "escenas": [
+        7,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "39short",
+      "archivo": "efectos/39short.ogg",
+      "categoria": "efectos",
+      "nombre": "39short",
+      "duracion_ms": 1225,
+      "frecuencia": 22050,
+      "canales": 1,
+      "escenas": [
+        7,
+        8,
+        10
+      ]
+    },
+    {
+      "id": "41",
+      "archivo": "efectos/41.wav",
+      "categoria": "efectos",
+      "nombre": "41",
+      "duracion_ms": 245,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        3
+      ]
+    },
+    {
+      "id": "49",
+      "archivo": "efectos/49.wav",
+      "categoria": "efectos",
+      "nombre": "49",
+      "duracion_ms": 620,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "49check",
+      "archivo": "efectos/49check.wav",
+      "categoria": "efectos",
+      "nombre": "49check",
+      "duracion_ms": 620,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "54",
+      "archivo": "efectos/54.wav",
+      "categoria": "efectos",
+      "nombre": "54",
+      "duracion_ms": 1713,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        1,
+        3,
+        9
+      ]
+    },
+    {
+      "id": "71",
+      "archivo": "efectos/71.wav",
+      "categoria": "efectos",
+      "nombre": "71",
+      "duracion_ms": 300,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        3
+      ]
+    },
+    {
+      "id": "a_cheap_trick",
+      "archivo": "efectos/a_cheap_trick.ogg",
+      "categoria": "efectos",
+      "nombre": "A cheap trick",
+      "duracion_ms": 1563,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9
+      ]
+    },
+    {
+      "id": "alright",
+      "archivo": "efectos/alright.ogg",
+      "categoria": "efectos",
+      "nombre": "Alright!",
+      "duracion_ms": 733,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        1
+      ]
+    },
+    {
+      "id": "bells",
+      "archivo": "efectos/bells.wav",
+      "categoria": "efectos",
+      "nombre": "bells",
+      "duracion_ms": 1027,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "blip",
+      "archivo": "efectos/blip.wav",
+      "categoria": "efectos",
+      "nombre": "Blip",
+      "duracion_ms": 229,
+      "frecuencia": 22050,
+      "canales": 1,
+      "escenas": [
+        2,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "boss",
+      "archivo": "musica/boss.ogg",
+      "categoria": "musica",
+      "nombre": "boss",
+      "duracion_ms": 87414,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "bounce",
+      "archivo": "efectos/bounce.wav",
+      "categoria": "efectos",
+      "nombre": "Bounce",
+      "duracion_ms": 532,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "breathe",
+      "archivo": "efectos/breathe.wav",
+      "categoria": "efectos",
+      "nombre": "Breathe",
+      "duracion_ms": 330,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "bumper",
+      "archivo": "efectos/bumper.wav",
+      "categoria": "efectos",
+      "nombre": "Bumper",
+      "duracion_ms": 551,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "credits",
+      "archivo": "musica/credits.ogg",
+      "categoria": "musica",
+      "nombre": "Credits",
+      "duracion_ms": 128117,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        1
+      ]
+    },
+    {
+      "id": "dash",
+      "archivo": "efectos/dash.wav",
+      "categoria": "efectos",
+      "nombre": "dash",
+      "duracion_ms": 839,
+      "frecuencia": 22050,
+      "canales": 1,
+      "escenas": [
+        7,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ding",
+      "archivo": "efectos/ding.wav",
+      "categoria": "efectos",
+      "nombre": "ding",
+      "duracion_ms": 410,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        2
+      ]
+    },
+    {
+      "id": "ding_fix",
+      "archivo": "efectos/ding_fix.wav",
+      "categoria": "efectos",
+      "nombre": "ding fix",
+      "duracion_ms": 401,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "doomsday_2007",
+      "archivo": "musica/doomsday_2007.ogg",
+      "categoria": "musica",
+      "nombre": "Doomsday (2007)",
+      "duracion_ms": 125240,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        7
+      ]
+    },
+    {
+      "id": "drown",
+      "archivo": "musica/drown.ogg",
+      "categoria": "musica",
+      "nombre": "drown",
+      "duracion_ms": 11676,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "enterss",
+      "archivo": "efectos/enterss.wav",
+      "categoria": "efectos",
+      "nombre": "EnterSS",
+      "duracion_ms": 1923,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "fang_boss_1",
+      "archivo": "musica/fang_boss_1.ogg",
+      "categoria": "musica",
+      "nombre": "Fang Boss 1",
+      "duracion_ms": 128640,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9
+      ]
+    },
+    {
+      "id": "feather",
+      "archivo": "musica/feather.ogg",
+      "categoria": "musica",
+      "nombre": "Feather",
+      "duracion_ms": 22618,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9
+      ]
+    },
+    {
+      "id": "final_fall_act_1",
+      "archivo": "musica/final_fall_act_1.ogg",
+      "categoria": "musica",
+      "nombre": "Final Fall Act 1",
+      "duracion_ms": 45517,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "final_fall_zone_2007",
+      "archivo": "musica/final_fall_zone_2007.ogg",
+      "categoria": "musica",
+      "nombre": "Final Fall Zone (2007)",
+      "duracion_ms": 128101,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        10
+      ]
+    },
+    {
+      "id": "flameball_shot",
+      "archivo": "efectos/flameball_shot.wav",
+      "categoria": "efectos",
+      "nombre": "Flameball shot",
+      "duracion_ms": 667,
+      "frecuencia": 8000,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "impact1",
+      "archivo": "efectos/impact1.wav",
+      "categoria": "efectos",
+      "nombre": "Impact1",
+      "duracion_ms": 882,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "invincibility",
+      "archivo": "musica/invincibility.ogg",
+      "categoria": "musica",
+      "nombre": "invincibility",
+      "duracion_ms": 21899,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "invincible",
+      "archivo": "musica/invincible.ogg",
+      "categoria": "musica",
+      "nombre": "Invincible",
+      "duracion_ms": 22108,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "its_supa_time",
+      "archivo": "efectos/its_supa_time.wav",
+      "categoria": "efectos",
+      "nombre": "its supa time!",
+      "duracion_ms": 1312,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "jingle",
+      "archivo": "efectos/jingle.wav",
+      "categoria": "efectos",
+      "nombre": "Jingle",
+      "duracion_ms": 1712,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "kc_42",
+      "archivo": "efectos/kc_42.wav",
+      "categoria": "efectos",
+      "nombre": "KC_42",
+      "duracion_ms": 1498,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "metal_attacks_cutscene_2007",
+      "archivo": "musica/metal_attacks_cutscene_2007.ogg",
+      "categoria": "musica",
+      "nombre": "Metal Attacks Cutscene (2007)",
+      "duracion_ms": 60534,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        8
+      ]
+    },
+    {
+      "id": "music_transition",
+      "archivo": "efectos/music_transition.ogg",
+      "categoria": "efectos",
+      "nombre": "Music transition",
+      "duracion_ms": 494,
+      "frecuencia": 48000,
+      "canales": 2,
+      "escenas": [
+        10
+      ]
+    },
+    {
+      "id": "peelout_charge",
+      "archivo": "efectos/peelout_charge.ogg",
+      "categoria": "efectos",
+      "nombre": "peelout_charge",
+      "duracion_ms": 2239,
+      "frecuencia": 48000,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "phut",
+      "archivo": "efectos/phut.wav",
+      "categoria": "efectos",
+      "nombre": "Phut!",
+      "duracion_ms": 100,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "preview_4",
+      "archivo": "musica/preview_4.ogg",
+      "categoria": "musica",
+      "nombre": "Preview 4",
+      "duracion_ms": 184601,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "robotnik_laugh",
+      "archivo": "efectos/robotnik_laugh.ogg",
+      "categoria": "efectos",
+      "nombre": "Robotnik Laugh",
+      "duracion_ms": 2512,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        1
+      ]
+    },
+    {
+      "id": "secret",
+      "archivo": "efectos/secret.ogg",
+      "categoria": "efectos",
+      "nombre": "Secret!",
+      "duracion_ms": 2993,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        10
+      ]
+    },
+    {
+      "id": "shoot1",
+      "archivo": "efectos/shoot1.wav",
+      "categoria": "efectos",
+      "nombre": "Shoot1",
+      "duracion_ms": 149,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "son3k_003b",
+      "archivo": "efectos/son3k_003b.wav",
+      "categoria": "efectos",
+      "nombre": "son3k_003b",
+      "duracion_ms": 797,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        7,
+        8,
+        10
+      ]
+    },
+    {
+      "id": "son3k_025b",
+      "archivo": "efectos/son3k_025b.wav",
+      "categoria": "efectos",
+      "nombre": "son3k_025b",
+      "duracion_ms": 2594,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        7,
+        10
+      ]
+    },
+    {
+      "id": "son3k_028b",
+      "archivo": "efectos/son3k_028b.wav",
+      "categoria": "efectos",
+      "nombre": "son3k_028b",
+      "duracion_ms": 3107,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        8
+      ]
+    },
+    {
+      "id": "sound_aquaticshieldget",
+      "archivo": "efectos/sound_aquaticshieldget.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_AquaticShieldGet",
+      "duracion_ms": 720,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_blueshieldget",
+      "archivo": "efectos/sound_blueshieldget.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_BlueShieldGet",
+      "duracion_ms": 715,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_carni_thing",
+      "archivo": "efectos/sound_carni_thing.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Carni_Thing",
+      "duracion_ms": 897,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_charging",
+      "archivo": "efectos/sound_charging.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Charging",
+      "duracion_ms": 2391,
+      "frecuencia": 8000,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_collapsingplatform",
+      "archivo": "efectos/sound_collapsingplatform.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_CollapsingPlatform",
+      "duracion_ms": 2453,
+      "frecuencia": 11025,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_destroy",
+      "archivo": "efectos/sound_destroy.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Destroy",
+      "duracion_ms": 463,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_flameshieldget",
+      "archivo": "efectos/sound_flameshieldget.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_FlameShieldGet",
+      "duracion_ms": 716,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_flipper",
+      "archivo": "efectos/sound_flipper.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Flipper",
+      "duracion_ms": 666,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_hurt",
+      "archivo": "efectos/sound_hurt.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Hurt",
+      "duracion_ms": 1000,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_jump",
+      "archivo": "efectos/sound_jump.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Jump",
+      "duracion_ms": 434,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_loserings",
+      "archivo": "efectos/sound_loserings.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_LoseRings",
+      "duracion_ms": 1724,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        7,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_magneticshieldget",
+      "archivo": "efectos/sound_magneticshieldget.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_MagneticShieldGet",
+      "duracion_ms": 719,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_release",
+      "archivo": "efectos/sound_release.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Release",
+      "duracion_ms": 1642,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_ring",
+      "archivo": "efectos/sound_ring.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Ring",
+      "duracion_ms": 704,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        7,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_skidding",
+      "archivo": "efectos/sound_skidding.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Skidding",
+      "duracion_ms": 385,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_spin",
+      "archivo": "efectos/sound_spin.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Spin",
+      "duracion_ms": 2001,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_spindash",
+      "archivo": "efectos/sound_spindash.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Spindash",
+      "duracion_ms": 1234,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_spring",
+      "archivo": "efectos/sound_spring.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Spring",
+      "duracion_ms": 450,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_tailsfly",
+      "archivo": "efectos/sound_tailsfly.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_TailsFly",
+      "duracion_ms": 300,
+      "frecuencia": 22050,
+      "canales": 2,
+      "escenas": [
+        2,
+        3,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_tailsflytired",
+      "archivo": "efectos/sound_tailsflytired.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_TailsFlyTired",
+      "duracion_ms": 255,
+      "frecuencia": 22050,
+      "canales": 2,
+      "escenas": [
+        2,
+        3,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_teleport",
+      "archivo": "efectos/sound_teleport.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_Teleport",
+      "duracion_ms": 2500,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_teleportfire",
+      "archivo": "efectos/sound_teleportfire.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_TeleportFire",
+      "duracion_ms": 1466,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sound_watersplash",
+      "archivo": "efectos/sound_watersplash.wav",
+      "categoria": "efectos",
+      "nombre": "Sound_WaterSplash",
+      "duracion_ms": 1567,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "speedshoes",
+      "archivo": "musica/speedshoes.ogg",
+      "categoria": "musica",
+      "nombre": "SpeedShoes",
+      "duracion_ms": 15893,
+      "frecuencia": 37800,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "spring_monitor",
+      "archivo": "efectos/spring_monitor.ogg",
+      "categoria": "efectos",
+      "nombre": "Spring Monitor",
+      "duracion_ms": 941,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "super_cancel",
+      "archivo": "efectos/super_cancel.ogg",
+      "categoria": "efectos",
+      "nombre": "Super Cancel",
+      "duracion_ms": 316,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sxgmenus_blake_robinson",
+      "archivo": "musica/sxgmenus_blake_robinson.ogg",
+      "categoria": "musica",
+      "nombre": "SXGMENUS BLAKE ROBINSON",
+      "duracion_ms": 128192,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "titlescreen",
+      "archivo": "musica/titlescreen.ogg",
+      "categoria": "musica",
+      "nombre": "Titlescreen",
+      "duracion_ms": 34973,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        1
+      ]
+    },
+    {
+      "id": "twinkie_star",
+      "archivo": "efectos/twinkie_star.wav",
+      "categoria": "efectos",
+      "nombre": "twinkie star",
+      "duracion_ms": 2402,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        1,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "walljump",
+      "archivo": "efectos/walljump.wav",
+      "categoria": "efectos",
+      "nombre": "walljump",
+      "duracion_ms": 150,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "warp",
+      "archivo": "efectos/warp.wav",
+      "categoria": "efectos",
+      "nombre": "Warp",
+      "duracion_ms": 934,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        3
+      ]
+    },
+    {
+      "id": "warpring",
+      "archivo": "efectos/warpring.wav",
+      "categoria": "efectos",
+      "nombre": "WarpRing",
+      "duracion_ms": 934,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        2,
+        3,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "wee_boom",
+      "archivo": "efectos/wee_boom.wav",
+      "categoria": "efectos",
+      "nombre": "wee boom",
+      "duracion_ms": 441,
+      "frecuencia": 8000,
+      "canales": 1,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "whistle",
+      "archivo": "efectos/whistle.wav",
+      "categoria": "efectos",
+      "nombre": "Whistle",
+      "duracion_ms": 798,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "zoneend",
+      "archivo": "efectos/zoneend.mp3",
+      "categoria": "efectos",
+      "nombre": "zoneend",
+      "duracion_ms": 5329,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        9,
+        10
+      ]
+    }
+  ]
+}
