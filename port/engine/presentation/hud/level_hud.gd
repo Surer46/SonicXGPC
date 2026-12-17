@@ -115,6 +115,9 @@ var effect_icons := {}
 ## Desplazamientos temporales por grupo ("stats", "lives", "effects") para el
 ## editor de HUD (A78). Si está vacío se leen de UserSettings.active().
 var override_offsets: Dictionary = {}
+## Oculta el marcador de pausa del HUD cuando los controles táctiles mandan
+## (A87), p. ej. en el editor de posiciones.
+var suppress_hud_pause := false
 
 var _level: Level = null
 var _panel_data: PlayerAnimationData = null
@@ -204,6 +207,8 @@ func sync_touch_layout() -> void:
 			_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls())
 	if desired != layout_name:
 		set_layout(desired)
+	elif is_instance_valid(target):
+		_refresh()
 
 
 func _apply_settings_from_user() -> void:
@@ -365,7 +370,8 @@ func _refresh() -> void:
 	_refresh_effects(view, off_effects)
 
 	var pause := layouts.piece(layout_name, "pausa")
-	pause_button.visible = bool(pause.get("visible", true))
+	var touch_owns_pause := suppress_hud_pause or TouchAvailability.should_show_controls()
+	pause_button.visible = bool(pause.get("visible", true)) and not touch_owns_pause
 	if pause_button.visible:
 		var pause_size := Vector2i(int(pause["ancho"]), int(pause["alto"]))
 		if pause_button.texture != null:

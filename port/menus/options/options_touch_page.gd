@@ -3,8 +3,8 @@ extends Node2D
 ## Subpágina TOUCH CONTROLS dentro de la pestaña CONTROLS (A78).
 ##
 ## Filas: MOVE CONTROLS, MOVE HUD, BUTTON SIZE (50..150 %), OPACITY (0..100 %),
-## RESET y BACK. Usa únicamente componentes de port/engine/presentation/ui
-## (UiText, UiBar, UiStyle).
+## STICK (FREE / DIRECTIONAL), RESET y BACK. Usa únicamente componentes de
+## port/engine/presentation/ui (UiText, UiBar, UiStyle).
 
 signal move_controls_requested
 signal move_hud_requested
@@ -22,6 +22,7 @@ const ROWS := [
 	{"id": "move_hud", "label": "MOVE HUD", "type": "move_hud"},
 	{"id": "button_size", "label": "BUTTON SIZE", "type": "bar"},
 	{"id": "opacity", "label": "OPACITY", "type": "bar"},
+	{"id": "stick_mode", "label": "STICK", "type": "cycle"},
 	{"id": "reset", "label": "RESET", "type": "reset"},
 	{"id": "back", "label": "BACK", "type": "back"},
 ]
@@ -95,6 +96,8 @@ func layout(margin: int, right_x: int, back_y: int) -> void:
 		if rtype == "bar":
 			(entry["bar"] as UiBar).position = Vector2(bar_x, y + bar_dy)
 			(entry["value"] as UiText).position = Vector2(right_x, y)
+		elif rtype == "cycle":
+			(entry["value"] as UiText).position = Vector2(right_x, y)
 
 
 func refresh(focus_in_tabs: bool) -> void:
@@ -117,15 +120,25 @@ func refresh(focus_in_tabs: bool) -> void:
 				var op := _settings.touch_opacity
 				bar.value = _opacity_to_segments(op)
 				val.text = str(op)
+		elif str(entry["type"]) == "cycle":
+			var val: UiText = entry["value"]
+			val.selected = is_sel
+			if str(entry["id"]) == "stick_mode":
+				val.text = "DIRECTIONAL" if _settings.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL else "FREE"
 
 
 func handle_horizontal(delta: int) -> bool:
 	if selected_row < 0 or selected_row >= _rows.size():
 		return false
 	var row_def: Dictionary = _rows[selected_row]
-	if str(row_def["type"]) != "bar":
-		return false
+	var rtype := str(row_def["type"])
 	var id := str(row_def["id"])
+	if rtype == "cycle" and id == "stick_mode":
+		if delta != 0:
+			_toggle_stick_mode()
+		return true
+	if rtype != "bar":
+		return false
 	if id == "button_size":
 		var next := clampi(
 			_settings.touch_button_size + delta * TouchLayout.BUTTON_SIZE_STEP,
@@ -159,6 +172,11 @@ func activate_selected() -> bool:
 		"move_hud":
 			move_hud_requested.emit()
 			return true
+		"cycle":
+			if str(_rows[selected_row]["id"]) == "stick_mode":
+				_toggle_stick_mode()
+				return true
+			return false
 		"reset":
 			_settings.reset_touch_and_hud()
 			settings_changed.emit()
@@ -199,6 +217,21 @@ func bar_node(row_id: String) -> UiBar:
 		if str(entry["id"]) == row_id and entry.has("bar"):
 			return entry["bar"] as UiBar
 	return null
+
+
+func value_text(row_id: String) -> String:
+	for entry in _row_nodes:
+		if str(entry["id"]) == row_id and entry.has("value"):
+			return (entry["value"] as UiText).text
+	return ""
+
+
+func _toggle_stick_mode() -> void:
+	if _settings.touch_stick_mode == TouchLayout.StickMode.FREE:
+		_settings.touch_stick_mode = TouchLayout.StickMode.DIRECTIONAL
+	else:
+		_settings.touch_stick_mode = TouchLayout.StickMode.FREE
+	settings_changed.emit()
 
 
 func visible_rects() -> Array[Rect2]:
@@ -275,6 +308,12 @@ func _build_nodes() -> void:
 			val.align = UiText.Align.RIGHT
 			add_child(val)
 			entry["bar"] = bar
+			entry["value"] = val
+		elif rtype == "cycle":
+			var val := UiText.new()
+			val.name = "TouchVal_%s" % id
+			val.align = UiText.Align.RIGHT
+			add_child(val)
 			entry["value"] = val
 		_row_nodes.append(entry)
 

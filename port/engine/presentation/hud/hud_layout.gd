@@ -28,8 +28,8 @@ const ARGUMENT := "--hud"
 ## Clave en la configuración de usuario de ScreenMode (ScreenMode.config_path).
 const CONFIG_SECTION := "video"
 const CONFIG_KEY := "hud"
-## Grupos editables del HUD (A78): puntos/tiempo/anillos juntos, vidas con pausa
-## y barra de efectos.
+## Grupos editables del HUD (A78 / A87): puntos/tiempo/anillos juntos, vidas
+## y barra de efectos. La pausa táctil pertenece a TouchLayout, no a MOVE HUD.
 const HUD_GROUPS := ["stats", "lives", "effects"]
 const _DIGIT_SIZE := Vector2i(9, 13)
 ## Medidas aproximadas del icono de vidas respecto a su hotspot para validar
@@ -168,11 +168,6 @@ func group_base_rect(layout: String, group_id: String, view: Vector2i) -> Rect2i
 			var lives_pos := position_of(layout, "vidas", view, _DIGIT_SIZE)
 			var lives_rect := Rect2i(lives_pos.x - _DIGIT_SIZE.x * 2, lives_pos.y, _DIGIT_SIZE.x * 2, _DIGIT_SIZE.y)
 			rect = rect.merge(lives_rect)
-			var pause_spec := piece(layout, "pausa")
-			if bool(pause_spec.get("visible", true)):
-				var p_pos := position_of(layout, "pausa", view)
-				var p_rect := Rect2i(p_pos, Vector2i(int(pause_spec.get("ancho", 14)), maxi(int(pause_spec.get("alto", 15)), 15)))
-				rect = rect.merge(p_rect)
 			return rect
 		"effects":
 			var spec := piece(layout, "barra")

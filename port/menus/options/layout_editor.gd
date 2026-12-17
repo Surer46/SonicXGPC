@@ -21,6 +21,12 @@ const BUTTON_GAP := 24
 const BUTTON_HIT_PAD := 4
 const FRAME_COLOR_NORMAL := Color(0.75, 0.75, 0.80, 0.90)
 const FRAME_COLOR_SELECTED := Color(0.97, 0.72, 0.06, 1.0)
+const HANDLE_BORDER_COLOR := Color(0.08, 0.08, 0.12, 1.0)
+const HANDLE_SIZE := 10
+const HANDLE_HIT_SIZE := 20
+const WHEN_AVAILABLE_TEXT := "WHEN AVAILABLE"
+const WHEN_AVAILABLE_SCALE := 0.5
+const LABEL_GAP := 2
 const MOUSE_POINTER_ID := -2
 const BUTTON_IDS := ["reset", "cancel", "done"]
 const BUTTON_LABELS := ["RESET", "CANCEL", "DONE"]
@@ -44,17 +50,38 @@ var _darken_rect: ColorRect = null
 var _ui_layer: CanvasLayer = null
 var _frames_drawer: _FramesDrawer = null
 var _title_text: UiText = null
+var _size_label: UiText = null
+var _avail_label: UiText = null
 var _button_nodes: Array[UiText] = []
 
 var _piece_ids: Array[String] = []
 var _base_rects: Dictionary = {}
 var _working_offsets: Dictionary = {}
+var _working_sizes: Dictionary = {}
 var _kb_start_offset: Vector2i = Vector2i.ZERO
+var _kb_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
 
+var _active_touches: Dictionary = {}
 var _dragging: bool = false
 var _drag_pointer_id: int = -1
 var _drag_start_pos: Vector2 = Vector2.ZERO
 var _drag_start_offset: Vector2i = Vector2i.ZERO
+
+var _resizing: bool = false
+var _resize_pointer_id: int = -1
+var _resize_start_pos: Vector2 = Vector2.ZERO
+var _resize_center: Vector2 = Vector2.ZERO
+var _resize_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
+var _resize_start_offset: Vector2i = Vector2i.ZERO
+
+var _pinching: bool = false
+var _pinch_finger_a: int = -1
+var _pinch_finger_b: int = -1
+var _pinch_start_dist: float = 1.0
+var _pinch_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
+var _pinch_start_offset: Vector2i = Vector2i.ZERO
+var _pinch_gesture_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
+var _pinch_gesture_start_offset: Vector2i = Vector2i.ZERO
 
 
 class _FramesDrawer extends Node2D:
@@ -62,6 +89,8 @@ class _FramesDrawer extends Node2D:
 	var selected_idx: int = 0
 	var color_normal: Color = Color.WHITE
 	var color_selected: Color = Color.YELLOW
+	var handle_rect: Rect2i = Rect2i()
+	var handle_border_color: Color = Color.BLACK
 
 	func _draw() -> void:
 		for i in rects.size():
@@ -70,6 +99,9 @@ class _FramesDrawer extends Node2D:
 				continue
 			var col := color_selected if i == selected_idx else color_normal
 			draw_rect(Rect2(r), col, false, 1.0)
+		if handle_rect.size.x > 0 and handle_rect.size.y > 0:
+			draw_rect(Rect2(handle_rect), color_selected, true)
+			draw_rect(Rect2(handle_rect), handle_border_color, false, 1.0)
 
 
 func setup(
@@ -86,8 +118,14 @@ func setup(
 	selected_piece_index = 0
 	focus_in_buttons = false
 	selected_button = 2
+	_active_touches.clear()
 	_dragging = false
 	_drag_pointer_id = -1
+	_resizing = false
+	_resize_pointer_id = -1
+	_pinching = false
+	_pinch_finger_a = -1
+	_pinch_finger_b = -1
 
 	_clear_nodes()
 	_mount_preview(p_preview_level)
@@ -112,11 +150,56 @@ func working_offset(piece_id: String) -> Vector2i:
 	return v as Vector2i if typeof(v) == TYPE_VECTOR2I else Vector2i.ZERO
 
 
+func working_piece_size(piece_id: String) -> int:
+	var v: Variant = _working_sizes.get(piece_id, TouchLayout.DEFAULT_PIECE_SIZE)
+	return TouchLayout.sanitize_piece_size(int(v)) if typeof(v) == TYPE_INT else TouchLayout.DEFAULT_PIECE_SIZE
+
+
+func _base_rect_for_piece(piece_id: String) -> Rect2i:
+	if mode == Mode.CONTROLS:
+		var eff := TouchLayout.effective_size_percent(_settings.touch_button_size, working_piece_size(piece_id))
+		return TouchLayout.base_rect_for(piece_id, view_size, eff)
+	return _base_rects.get(piece_id, Rect2i())
+
+
 func piece_rect(piece_id: String) -> Rect2i:
-	var base: Rect2i = _base_rects.get(piece_id, Rect2i())
+	var base := _base_rect_for_piece(piece_id)
 	if base.size == Vector2i.ZERO:
 		return Rect2i()
 	return Rect2i(base.position + working_offset(piece_id), base.size)
+
+
+func resize_handle_rect(piece_id: String) -> Rect2i:
+	if mode != Mode.CONTROLS or piece_id == "":
+		return Rect2i()
+	var r := piece_rect(piece_id)
+	if r.size == Vector2i.ZERO:
+		return Rect2i()
+	return Rect2i(r.end.x - HANDLE_SIZE, r.end.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE)
+
+
+func resize_handle_hit_rect(piece_id: String) -> Rect2:
+	var hr := resize_handle_rect(piece_id)
+	if hr.size == Vector2i.ZERO:
+		return Rect2()
+	var pad := float(HANDLE_HIT_SIZE - HANDLE_SIZE) * 0.5
+	return Rect2(float(hr.position.x) - pad, float(hr.position.y) - pad, float(HANDLE_HIT_SIZE), float(HANDLE_HIT_SIZE))
+
+
+func size_label_node() -> UiText:
+	return _size_label
+
+
+func availability_label_node() -> UiText:
+	return _avail_label
+
+
+func preview_touch() -> TouchControls:
+	return _preview_touch
+
+
+func preview_hud() -> LevelHud:
+	return _preview_hud
 
 
 func button_hit_rect(button_id: String) -> Rect2:
@@ -178,6 +261,13 @@ func handle_input(event: InputEvent) -> bool:
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mode == Mode.CONTROLS and not focus_in_buttons and mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_step_selected_size(TouchLayout.PIECE_SIZE_STEP)
+				return true
+			if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_step_selected_size(-TouchLayout.PIECE_SIZE_STEP)
+				return true
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return false
 		if mb.pressed:
@@ -185,7 +275,7 @@ func handle_input(event: InputEvent) -> bool:
 		return _on_pointer_up(MOUSE_POINTER_ID)
 
 	if event is InputEventMouseMotion:
-		if _dragging and _drag_pointer_id == MOUSE_POINTER_ID:
+		if (_dragging and _drag_pointer_id == MOUSE_POINTER_ID) or (_resizing and _resize_pointer_id == MOUSE_POINTER_ID):
 			return _on_pointer_move((event as InputEventMouseMotion).position, MOUSE_POINTER_ID)
 		return false
 
@@ -205,6 +295,7 @@ func handle_input(event: InputEvent) -> bool:
 		if UiInput.is_up(event):
 			focus_in_buttons = false
 			_kb_start_offset = working_offset(selected_piece_id())
+			_kb_start_size = working_piece_size(selected_piece_id())
 			_refresh_visuals()
 			return true
 		if UiInput.is_accept(event):
@@ -212,20 +303,45 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		return false
 
-	if UiInput.is_tab_next(event) or _is_tab_key(event):
-		_commit_kb_or_revert()
-		if not _piece_ids.is_empty():
-			selected_piece_index = posmod(selected_piece_index + 1, _piece_ids.size())
-			_kb_start_offset = working_offset(selected_piece_id())
-		_refresh_visuals()
-		return true
-	if UiInput.is_tab_prev(event):
-		_commit_kb_or_revert()
-		if not _piece_ids.is_empty():
-			selected_piece_index = posmod(selected_piece_index - 1, _piece_ids.size())
-			_kb_start_offset = working_offset(selected_piece_id())
-		_refresh_visuals()
-		return true
+	if mode == Mode.CONTROLS:
+		if _is_key_pressed(event, KEY_Q) or UiInput.is_tab_prev(event):
+			_step_selected_size(-TouchLayout.PIECE_SIZE_STEP)
+			return true
+		if _is_key_pressed(event, KEY_E) or UiInput.is_tab_next(event):
+			_step_selected_size(TouchLayout.PIECE_SIZE_STEP)
+			return true
+		if _is_tab_key(event) or _is_joy_pressed(event, JOY_BUTTON_Y):
+			_commit_kb_or_revert()
+			if not _piece_ids.is_empty():
+				var step := -1 if (event is InputEventKey and (event as InputEventKey).shift_pressed) else 1
+				selected_piece_index = posmod(selected_piece_index + step, _piece_ids.size())
+				_kb_start_offset = working_offset(selected_piece_id())
+				_kb_start_size = working_piece_size(selected_piece_id())
+			_refresh_visuals()
+			return true
+		if _is_joy_pressed(event, JOY_BUTTON_X):
+			_commit_kb_or_revert()
+			if not _piece_ids.is_empty():
+				selected_piece_index = posmod(selected_piece_index - 1, _piece_ids.size())
+				_kb_start_offset = working_offset(selected_piece_id())
+				_kb_start_size = working_piece_size(selected_piece_id())
+			_refresh_visuals()
+			return true
+	else:
+		if UiInput.is_tab_next(event) or _is_tab_key(event):
+			_commit_kb_or_revert()
+			if not _piece_ids.is_empty():
+				selected_piece_index = posmod(selected_piece_index + 1, _piece_ids.size())
+				_kb_start_offset = working_offset(selected_piece_id())
+			_refresh_visuals()
+			return true
+		if UiInput.is_tab_prev(event):
+			_commit_kb_or_revert()
+			if not _piece_ids.is_empty():
+				selected_piece_index = posmod(selected_piece_index - 1, _piece_ids.size())
+				_kb_start_offset = working_offset(selected_piece_id())
+			_refresh_visuals()
+			return true
 	if UiInput.is_left(event):
 		_nudge_selected(Vector2i(-1, 0))
 		return true
@@ -251,24 +367,26 @@ func handle_input(event: InputEvent) -> bool:
 func reset_positions() -> void:
 	for id in _piece_ids:
 		_working_offsets[id] = Vector2i.ZERO
+		if mode == Mode.CONTROLS:
+			_working_sizes[id] = TouchLayout.DEFAULT_PIECE_SIZE
 	_kb_start_offset = Vector2i.ZERO
+	_kb_start_size = TouchLayout.DEFAULT_PIECE_SIZE
 	_apply_preview_offsets()
 	_refresh_visuals()
 
 
 func cancel() -> void:
-	_dragging = false
-	_drag_pointer_id = -1
+	_clear_pointer_state()
 	closed.emit(false)
 
 
 func done() -> void:
-	_dragging = false
-	_drag_pointer_id = -1
+	_clear_pointer_state()
 	_commit_kb_or_revert()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	if mode == Mode.CONTROLS:
 		for id in _piece_ids:
+			_settings.set_touch_piece_size(aspect, id, working_piece_size(id))
 			_settings.set_touch_offset(aspect, id, working_offset(id))
 	else:
 		for id in _piece_ids:
@@ -276,12 +394,60 @@ func done() -> void:
 	closed.emit(true)
 
 
+func _clear_pointer_state() -> void:
+	_active_touches.clear()
+	_dragging = false
+	_drag_pointer_id = -1
+	_resizing = false
+	_resize_pointer_id = -1
+	_pinching = false
+	_pinch_finger_a = -1
+	_pinch_finger_b = -1
+
+
 func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
+	if pointer_id != MOUSE_POINTER_ID:
+		_active_touches[pointer_id] = pos
+		if mode == Mode.CONTROLS and _active_touches.size() == 2 and not focus_in_buttons:
+			var sel_id := selected_piece_id()
+			if sel_id != "" and (_dragging or Rect2(piece_rect(sel_id)).has_point(pos)):
+				var keys := _active_touches.keys()
+				_pinch_finger_a = int(keys[0])
+				_pinch_finger_b = int(keys[1])
+				var pa: Vector2 = _active_touches[_pinch_finger_a]
+				var pb: Vector2 = _active_touches[_pinch_finger_b]
+				_pinch_start_dist = maxf(pa.distance_to(pb), 1.0)
+				_pinch_start_size = working_piece_size(sel_id)
+				_pinch_start_offset = working_offset(sel_id)
+				_pinch_gesture_start_size = _pinch_start_size
+				_pinch_gesture_start_offset = _drag_start_offset if _dragging else _pinch_start_offset
+				_pinching = true
+				_dragging = false
+				_drag_pointer_id = -1
+				_resizing = false
+				_resize_pointer_id = -1
+				_refresh_visuals()
+				return true
+
 	for i in BUTTON_IDS.size():
 		if _text_hit_rect(_button_nodes[i]).has_point(pos):
 			focus_in_buttons = true
 			selected_button = i
 			_execute_button(BUTTON_IDS[i])
+			return true
+
+	if mode == Mode.CONTROLS and not focus_in_buttons:
+		var sel_id := selected_piece_id()
+		if sel_id != "" and resize_handle_hit_rect(sel_id).has_point(pos):
+			_resizing = true
+			_resize_pointer_id = pointer_id
+			_resize_start_pos = pos
+			_resize_center = Vector2(piece_rect(sel_id).get_center())
+			_resize_start_size = working_piece_size(sel_id)
+			_resize_start_offset = working_offset(sel_id)
+			_kb_start_offset = _resize_start_offset
+			_kb_start_size = _resize_start_size
+			_refresh_visuals()
 			return true
 
 	# Probar primero la pieza ya seleccionada y luego el resto.
@@ -302,6 +468,7 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 			_drag_start_pos = pos
 			_drag_start_offset = working_offset(id)
 			_kb_start_offset = _drag_start_offset
+			_kb_start_size = working_piece_size(id)
 			_refresh_visuals()
 			return true
 
@@ -309,13 +476,39 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 
 
 func _on_pointer_move(pos: Vector2, pointer_id: int) -> bool:
+	if pointer_id != MOUSE_POINTER_ID and _active_touches.has(pointer_id):
+		_active_touches[pointer_id] = pos
+
+	if _pinching and (pointer_id == _pinch_finger_a or pointer_id == _pinch_finger_b):
+		var id := selected_piece_id()
+		if id == "" or not _active_touches.has(_pinch_finger_a) or not _active_touches.has(_pinch_finger_b):
+			return false
+		var cur_dist := (_active_touches[_pinch_finger_a] as Vector2).distance_to(_active_touches[_pinch_finger_b] as Vector2)
+		var ratio := cur_dist / maxf(_pinch_start_dist, 1.0)
+		var target_size := TouchLayout.sanitize_piece_size(roundi(float(_pinch_start_size) * ratio))
+		_apply_working_size(id, target_size, _pinch_start_offset)
+		return true
+
+	if _resizing and pointer_id == _resize_pointer_id:
+		var id := selected_piece_id()
+		if id == "":
+			return false
+		var start_v := _resize_start_pos - _resize_center
+		var cur_v := pos - _resize_center
+		var ratio := 1.0
+		if start_v.length() > 1.0:
+			ratio = cur_v.dot(start_v.normalized()) / start_v.length()
+		var target_size := TouchLayout.sanitize_piece_size(roundi(float(_resize_start_size) * maxf(ratio, 0.0)))
+		_apply_working_size(id, target_size, _resize_start_offset)
+		return true
+
 	if not _dragging or pointer_id != _drag_pointer_id:
 		return false
 	var id := selected_piece_id()
 	if id == "":
 		return false
 	var delta := Vector2i(roundi(pos.x - _drag_start_pos.x), roundi(pos.y - _drag_start_pos.y))
-	var base: Rect2i = _base_rects.get(id, Rect2i())
+	var base := _base_rect_for_piece(id)
 	_working_offsets[id] = TouchLayout.clamp_offset(base, _drag_start_offset + delta, safe_area_rect())
 	_apply_preview_offsets()
 	_refresh_visuals()
@@ -323,6 +516,36 @@ func _on_pointer_move(pos: Vector2, pointer_id: int) -> bool:
 
 
 func _on_pointer_up(pointer_id: int) -> bool:
+	if pointer_id != MOUSE_POINTER_ID:
+		_active_touches.erase(pointer_id)
+
+	if _pinching and (pointer_id == _pinch_finger_a or pointer_id == _pinch_finger_b):
+		_pinching = false
+		_pinch_finger_a = -1
+		_pinch_finger_b = -1
+		var id := selected_piece_id()
+		if id != "" and _overlaps_other(id):
+			_working_sizes[id] = _pinch_gesture_start_size
+			_working_offsets[id] = _pinch_gesture_start_offset
+			_apply_preview_offsets()
+		_kb_start_offset = working_offset(id)
+		_kb_start_size = working_piece_size(id)
+		_refresh_visuals()
+		return true
+
+	if _resizing and pointer_id == _resize_pointer_id:
+		_resizing = false
+		_resize_pointer_id = -1
+		var id := selected_piece_id()
+		if id != "" and _overlaps_other(id):
+			_working_sizes[id] = _resize_start_size
+			_working_offsets[id] = _resize_start_offset
+			_apply_preview_offsets()
+		_kb_start_offset = working_offset(id)
+		_kb_start_size = working_piece_size(id)
+		_refresh_visuals()
+		return true
+
 	if not _dragging or pointer_id != _drag_pointer_id:
 		return false
 	_dragging = false
@@ -332,15 +555,46 @@ func _on_pointer_up(pointer_id: int) -> bool:
 		_working_offsets[id] = _drag_start_offset
 		_apply_preview_offsets()
 	_kb_start_offset = working_offset(id)
+	_kb_start_size = working_piece_size(id)
 	_refresh_visuals()
 	return true
+
+
+func _apply_working_size(piece_id: String, size_pct: int, ref_offset: Vector2i) -> void:
+	_working_sizes[piece_id] = TouchLayout.sanitize_piece_size(size_pct)
+	var base := _base_rect_for_piece(piece_id)
+	_working_offsets[piece_id] = TouchLayout.clamp_offset(base, ref_offset, safe_area_rect())
+	_apply_preview_offsets()
+	_refresh_visuals()
+
+
+func _step_selected_size(delta_pct: int) -> void:
+	if mode != Mode.CONTROLS:
+		return
+	var id := selected_piece_id()
+	if id == "":
+		return
+	var prev_size := working_piece_size(id)
+	var prev_off := working_offset(id)
+	var next_size := TouchLayout.sanitize_piece_size(prev_size + delta_pct)
+	if next_size == prev_size:
+		return
+	_apply_working_size(id, next_size, prev_off)
+	if _overlaps_other(id):
+		_working_sizes[id] = prev_size
+		_working_offsets[id] = prev_off
+		_apply_preview_offsets()
+		_refresh_visuals()
+		return
+	_kb_start_size = next_size
+	_kb_start_offset = working_offset(id)
 
 
 func _nudge_selected(delta: Vector2i) -> void:
 	var id := selected_piece_id()
 	if id == "":
 		return
-	var base: Rect2i = _base_rects.get(id, Rect2i())
+	var base := _base_rect_for_piece(id)
 	_working_offsets[id] = TouchLayout.clamp_offset(base, working_offset(id) + delta, safe_area_rect())
 	_apply_preview_offsets()
 	_refresh_visuals()
@@ -350,6 +604,8 @@ func _commit_kb_or_revert() -> void:
 	var id := selected_piece_id()
 	if id != "" and _overlaps_other(id):
 		_working_offsets[id] = _kb_start_offset
+		if mode == Mode.CONTROLS:
+			_working_sizes[id] = _kb_start_size
 		_apply_preview_offsets()
 
 
@@ -388,6 +644,8 @@ func _clear_nodes() -> void:
 	_ui_layer = null
 	_frames_drawer = null
 	_title_text = null
+	_size_label = null
+	_avail_label = null
 	_button_nodes.clear()
 
 
@@ -403,6 +661,7 @@ func _mount_preview(p_preview_level: Node2D) -> void:
 		if _preview_level.get("hud") != null:
 			_preview_hud = _preview_level.get("hud") as LevelHud
 			if _preview_hud != null:
+				_preview_hud.suppress_hud_pause = true
 				_preview_hud.set_layout(hud_layout_name)
 				_preview_hud.set_override_offsets({"stats": Vector2i.ZERO, "lives": Vector2i.ZERO, "effects": Vector2i.ZERO})
 				_preview_hud.tick()
@@ -436,7 +695,23 @@ func _build_ui() -> void:
 	_frames_drawer.name = "Frames"
 	_frames_drawer.color_normal = FRAME_COLOR_NORMAL
 	_frames_drawer.color_selected = FRAME_COLOR_SELECTED
+	_frames_drawer.handle_border_color = HANDLE_BORDER_COLOR
 	_ui_layer.add_child(_frames_drawer)
+
+	_size_label = UiText.new()
+	_size_label.name = "SizeLabel"
+	_size_label.align = UiText.Align.CENTER
+	_size_label.selected = true
+	_size_label.visible = false
+	_ui_layer.add_child(_size_label)
+
+	_avail_label = UiText.new()
+	_avail_label.name = "AvailabilityLabel"
+	_avail_label.text = WHEN_AVAILABLE_TEXT
+	_avail_label.align = UiText.Align.CENTER
+	_avail_label.scale = Vector2(WHEN_AVAILABLE_SCALE, WHEN_AVAILABLE_SCALE)
+	_avail_label.visible = false
+	_ui_layer.add_child(_avail_label)
 
 	_title_text = UiText.new()
 	_title_text.name = "Title"
@@ -473,13 +748,16 @@ func _load_working_offsets() -> void:
 	_piece_ids.clear()
 	_base_rects.clear()
 	_working_offsets.clear()
+	_working_sizes.clear()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	var bounds := safe_area_rect()
 
 	if mode == Mode.CONTROLS:
 		_piece_ids = TouchLayout.editable_piece_ids()
 		for id in _piece_ids:
-			var base := TouchLayout.base_rect_for(id, view_size, _settings.touch_button_size)
+			var psz := _settings.touch_piece_size(aspect, id)
+			_working_sizes[id] = psz
+			var base := _base_rect_for_piece(id)
 			_base_rects[id] = base
 			_working_offsets[id] = TouchLayout.clamp_offset(base, _settings.touch_offset(aspect, id), bounds)
 	else:
@@ -495,35 +773,87 @@ func _load_working_offsets() -> void:
 			_working_offsets[id] = TouchLayout.clamp_offset(base, _settings.hud_offset(aspect, hud_layout_name, id), bounds)
 
 	_kb_start_offset = working_offset(selected_piece_id())
+	_kb_start_size = working_piece_size(selected_piece_id())
 
 
 func _apply_preview_offsets() -> void:
 	if mode == Mode.CONTROLS:
 		if _preview_touch != null:
-			_preview_touch.set_override_offsets(_working_offsets)
+			_preview_touch.set_override_layout(_working_offsets, _working_sizes)
 	else:
 		if _preview_hud != null:
 			_preview_hud.set_override_offsets(_working_offsets)
 
 
 func _refresh_visuals() -> void:
+	var sel_id := "" if focus_in_buttons else selected_piece_id()
 	if _frames_drawer != null:
 		var rects: Array[Rect2i] = []
 		for id in _piece_ids:
 			rects.append(piece_rect(id))
 		_frames_drawer.rects = rects
 		_frames_drawer.selected_idx = -1 if focus_in_buttons else selected_piece_index
+		_frames_drawer.handle_rect = resize_handle_rect(sel_id) if (mode == Mode.CONTROLS and sel_id != "") else Rect2i()
 		_frames_drawer.queue_redraw()
+
+	_refresh_piece_labels(sel_id)
 
 	for i in _button_nodes.size():
 		_button_nodes[i].selected = focus_in_buttons and (i == selected_button)
 
 
-static func _is_tab_key(event: InputEvent) -> bool:
+func _refresh_piece_labels(sel_id: String) -> void:
+	var show_controls_labels := mode == Mode.CONTROLS and sel_id != ""
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	if _size_label != null:
+		_size_label.visible = show_controls_labels
+		if show_controls_labels:
+			var r := piece_rect(sel_id)
+			_size_label.text = str(working_piece_size(sel_id))
+			var sw := UiText.text_width(_size_label.text)
+			var half_w := float(sw) * 0.5
+			var cx := clampf(float(r.position.x) + float(r.size.x) * 0.5, half_w, float(view_size.x) - half_w)
+			var ly := float(r.position.y - text_h - LABEL_GAP)
+			if ly < 0.0:
+				ly = float(r.end.y + LABEL_GAP)
+			ly = clampf(ly, 0.0, float(view_size.y - text_h))
+			_size_label.position = Vector2(roundf(cx), roundf(ly))
+
+	if _avail_label != null:
+		var show_avail := false
+		if show_controls_labels and sel_id != TouchLayout.STICK_ID:
+			var def := TouchLayout.button_def(sel_id)
+			show_avail = (not def.is_empty()) and (not TouchLayout.is_button_enabled(def))
+		_avail_label.visible = show_avail
+		if show_avail:
+			var r := piece_rect(sel_id)
+			var aw := float(UiText.text_width(WHEN_AVAILABLE_TEXT)) * WHEN_AVAILABLE_SCALE
+			var ah := float(text_h) * WHEN_AVAILABLE_SCALE
+			var half_w := aw * 0.5
+			var cx := clampf(float(r.position.x) + float(r.size.x) * 0.5, half_w, float(view_size.x) - half_w)
+			var ay := float(r.end.y + LABEL_GAP)
+			if _size_label != null and _size_label.visible and absf(_size_label.position.y - ay) < float(text_h):
+				ay = _size_label.position.y + float(text_h) + float(LABEL_GAP)
+			ay = clampf(ay, 0.0, float(view_size.y) - ah)
+			_avail_label.position = Vector2(roundf(cx), roundf(ay))
+
+
+static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
 	if not (event is InputEventKey):
 		return false
 	var k := event as InputEventKey
-	return k.pressed and not k.echo and (k.physical_keycode == KEY_TAB or k.keycode == KEY_TAB)
+	return k.pressed and not k.echo and (k.physical_keycode == key or k.keycode == key)
+
+
+static func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
+	if not (event is InputEventJoypadButton):
+		return false
+	var jb := event as InputEventJoypadButton
+	return jb.pressed and jb.button_index == btn
+
+
+static func _is_tab_key(event: InputEvent) -> bool:
+	return _is_key_pressed(event, KEY_TAB)
 
 
 static func _text_hit_rect(t: UiText) -> Rect2:

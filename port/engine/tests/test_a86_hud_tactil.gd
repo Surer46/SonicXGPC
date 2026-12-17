@@ -7,6 +7,7 @@ const TEST_CONFIG := "user://test_a86_hud_tactil.cfg"
 const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
 const WIDE := Vector2i(427, 240)
+const MEDIUM := Vector2i(384, 240)
 const CLASSIC := Vector2i(320, 224)
 
 
@@ -133,7 +134,7 @@ func test_cambio_inmediato_con_toque_tecla_y_offsets_por_disposicion() -> Varian
 			error = "%s toque emulado cambió layout=%s tc=%s" % [
 				packed.resource_path, after_emu_layout, str(after_emu_vis)]
 			break
-		if after_touch_layout != HudLayout.MOBILE or not after_touch_vis or not after_touch_pause \
+		if after_touch_layout != HudLayout.MOBILE or not after_touch_vis or after_touch_pause \
 				or after_touch_icon_pos != want_movil_icon:
 			error = "%s tras toque: layout=%s tc=%s pausa=%s icon=%s != %s" % [
 				packed.resource_path, after_touch_layout, str(after_touch_vis), str(after_touch_pause),
@@ -226,13 +227,13 @@ func test_preferencia_fijada_manda_y_movil_no_cambia() -> Variant:
 	return true
 
 
-## Con los controles a la vista en 427x240 y 320x224, stats y lives (vidas +
-## pausa) no tocan la palanca ni el botón de salto, y effects no toca la palanca.
+## Con los controles a la vista en 427x240, 384x240 y 320x224 al 100 %,
+## ninguna de las cinco piezas táctiles toca a otra ni a ninguna pieza del HUD movil.
 func test_hud_movil_no_toca_palanca_ni_salto() -> Variant:
 	var st := _isolate()
 	var error := ""
 
-	for view: Vector2i in [WIDE, CLASSIC]:
+	for view: Vector2i in [WIDE, MEDIUM, CLASSIC]:
 		TouchAvailability.reset_runtime_state()
 		TouchAvailability.force_mobile = false
 		TouchAvailability.force_touchscreen = true
@@ -247,24 +248,39 @@ func test_hud_movil_no_toca_palanca_ni_salto() -> Variant:
 
 		var layout := hud.layout_name
 		var tc_vis := tc.visible
-		var stick_r := tc.piece_rect(TouchLayout.STICK_ID)
-		var jump_r := tc.piece_rect("jump")
-		var stats_r := hud.group_rect("stats")
-		var lives_r := hud.group_rect("lives")
-		var effects_r := hud.group_rect("effects")
+		var hud_rects := {
+			"stats": hud.group_rect("stats"),
+			"lives": hud.group_rect("lives"),
+			"effects": hud.group_rect("effects"),
+		}
+		var piece_ids := TouchLayout.editable_piece_ids()
+		var touch_rects := {}
+		for pid in piece_ids:
+			touch_rects[pid] = TouchLayout.base_rect_for(pid, view, TouchLayout.DEFAULT_BUTTON_SIZE)
 		sc.free()
 
 		if layout != HudLayout.MOBILE or not tc_vis:
 			error = "%s: layout=%s tc=%s" % [str(view), layout, str(tc_vis)]
 			break
-		if stats_r.intersects(stick_r) or stats_r.intersects(jump_r):
-			error = "%s: stats %s toca palanca %s o salto %s" % [str(view), str(stats_r), str(stick_r), str(jump_r)]
-			break
-		if lives_r.intersects(stick_r) or lives_r.intersects(jump_r):
-			error = "%s: lives %s toca palanca %s o salto %s" % [str(view), str(lives_r), str(stick_r), str(jump_r)]
-			break
-		if effects_r.intersects(stick_r):
-			error = "%s: effects %s toca palanca %s" % [str(view), str(effects_r), str(stick_r)]
+		for i in piece_ids.size():
+			var id_a := piece_ids[i]
+			var ra: Rect2i = touch_rects[id_a]
+			for j in range(i + 1, piece_ids.size()):
+				var id_b := piece_ids[j]
+				var rb: Rect2i = touch_rects[id_b]
+				if ra.intersects(rb):
+					error = "%s: piezas táctiles %s %s y %s %s se pisan" % [str(view), id_a, str(ra), id_b, str(rb)]
+					break
+			if error != "":
+				break
+			for gid in hud_rects.keys():
+				var gr: Rect2i = hud_rects[gid]
+				if ra.intersects(gr):
+					error = "%s: pieza %s %s toca HUD %s %s" % [str(view), id_a, str(ra), gid, str(gr)]
+					break
+			if error != "":
+				break
+		if error != "":
 			break
 
 	_restore(st)

@@ -5,11 +5,21 @@ extends RefCounted
 ## Arte exportado por A81 en res://assets/ui/tactil/ (palanca de Better Touch
 ## Controls y botones de Refined MTC).
 ## Posiciones de fábrica en 427x240 (esquina superior izquierda):
-##   palanca (16, 160), salto (359, 176), super (322, 190), cambio (379, 140).
-## En 320x224 quedan ancladas a los mismos bordes.
+##   palanca (16, 160), salto (345, 176), super (308, 203), cambio (361, 140),
+##   pausa (355, 16).
+## En 384x240 y 320x224 quedan ancladas a los mismos bordes, sin pisar ninguna
+## otra pieza ni el HUD movil al 100 %.
+
+enum StickMode { FREE, DIRECTIONAL }
+
+const STICK_MODE_NAMES := {
+	"free": StickMode.FREE,
+	"directional": StickMode.DIRECTIONAL,
+}
+const DEFAULT_STICK_MODE := StickMode.FREE
+const STICK_HYSTERESIS_DEG := 6.0
 
 const TEXTURE_DIR := "res://assets/ui/tactil/"
-const PAUSE_TEXTURE_PATH := TEXTURE_DIR + "pausa.png"
 const VACIO_TEXTURE_PATH := TEXTURE_DIR + "vacio.png"
 const VACIO_PRESSED_TEXTURE_PATH := TEXTURE_DIR + "vacio_pulsado.png"
 
@@ -47,6 +57,11 @@ const MIN_BUTTON_SIZE := 50
 const MAX_BUTTON_SIZE := 150
 const BUTTON_SIZE_STEP := 5
 
+const DEFAULT_PIECE_SIZE := 100
+const MIN_PIECE_SIZE := 50
+const MAX_PIECE_SIZE := 200
+const PIECE_SIZE_STEP := 5
+
 const DEFAULT_OPACITY := 85
 const MIN_OPACITY := 0
 const MAX_OPACITY := 100
@@ -61,8 +76,8 @@ const STICK_TEXTURES := {
 	"right": TEXTURE_DIR + "palanca_flecha_derecha.png",
 }
 
-## Lista de datos de los botones táctiles. Solo se muestran si su acción existe
-## en InputMap (hoy solo "jump").
+## Lista de datos de los botones táctiles. En el nivel solo se muestran si su
+## acción existe en InputMap; en el editor aparecen todos.
 const BUTTON_DEFS := [
 	{
 		"id": "jump",
@@ -71,7 +86,7 @@ const BUTTON_DEFS := [
 		"texture_pressed": TEXTURE_DIR + "salto_pulsado.png",
 		"size": Vector2i(48, 48),
 		"anchor": "abajo_derecha",
-		"margin": Vector2i(20, 16),
+		"margin": Vector2i(34, 16),
 	},
 	{
 		"id": "super",
@@ -80,7 +95,7 @@ const BUTTON_DEFS := [
 		"texture_pressed": TEXTURE_DIR + "super_pulsado.png",
 		"size": Vector2i(32, 32),
 		"anchor": "abajo_derecha",
-		"margin": Vector2i(73, 18),
+		"margin": Vector2i(87, 5),
 	},
 	{
 		"id": "cambio",
@@ -89,7 +104,7 @@ const BUTTON_DEFS := [
 		"texture_pressed": TEXTURE_DIR + "cambio_pulsado.png",
 		"size": Vector2i(32, 32),
 		"anchor": "abajo_derecha",
-		"margin": Vector2i(16, 68),
+		"margin": Vector2i(34, 68),
 	},
 	{
 		"id": "pause",
@@ -98,11 +113,23 @@ const BUTTON_DEFS := [
 		"texture_pressed": TEXTURE_DIR + "pausa.png",
 		"size": Vector2i(14, 15),
 		"anchor": "arriba_derecha",
-		"margin": Vector2i(16, 16),
+		"margin": Vector2i(58, 16),
 	},
 ]
 
 const ALL_PIECE_IDS := ["stick", "jump", "super", "cambio", "pause"]
+
+## Definiciones adicionales en tiempo de ejecución (p. ej. pruebas o extensiones).
+static var extra_button_defs: Array[Dictionary] = []
+
+
+static func all_button_defs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for def in BUTTON_DEFS:
+		out.append(def)
+	for def in extra_button_defs:
+		out.append(def)
+	return out
 
 
 static func is_button_enabled(def: Dictionary) -> bool:
@@ -112,7 +139,7 @@ static func is_button_enabled(def: Dictionary) -> bool:
 
 static func enabled_button_defs() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for def in BUTTON_DEFS:
+	for def in all_button_defs():
 		if is_button_enabled(def):
 			out.append(def)
 	return out
@@ -120,28 +147,38 @@ static func enabled_button_defs() -> Array[Dictionary]:
 
 static func editable_piece_ids() -> Array[String]:
 	var out: Array[String] = [STICK_ID]
-	for def in enabled_button_defs():
+	for def in all_button_defs():
 		out.append(str(def["id"]))
 	return out
 
 
 static func button_def(piece_id: String) -> Dictionary:
-	for def in BUTTON_DEFS:
+	for def in all_button_defs():
 		if str(def["id"]) == piece_id:
 			return def
 	return {}
 
 
+static func sanitize_piece_size(size_percent: int) -> int:
+	var clamped := clampi(size_percent, MIN_PIECE_SIZE, MAX_PIECE_SIZE)
+	var snapped := roundi(float(clamped) / float(PIECE_SIZE_STEP)) * PIECE_SIZE_STEP
+	return clampi(snapped, MIN_PIECE_SIZE, MAX_PIECE_SIZE)
+
+
+static func effective_size_percent(global_percent: int, piece_percent: int) -> int:
+	var g := clampi(global_percent, MIN_BUTTON_SIZE, MAX_BUTTON_SIZE)
+	var p := clampi(piece_percent, MIN_PIECE_SIZE, MAX_PIECE_SIZE)
+	return clampi(roundi(float(g) * float(p) / 100.0), MIN_PIECE_SIZE, MAX_PIECE_SIZE)
+
+
 static func scale_factor(size_percent: int) -> float:
-	return float(clampi(size_percent, MIN_BUTTON_SIZE, MAX_BUTTON_SIZE)) / 100.0
+	return float(clampi(size_percent, MIN_PIECE_SIZE, MAX_PIECE_SIZE)) / 100.0
 
 
-static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = DEFAULT_BUTTON_SIZE) -> Rect2i:
-	var s := scale_factor(size_percent)
+static func _unscaled_base_rect_for(piece_id: String, view: Vector2i) -> Rect2i:
 	if piece_id == STICK_ID:
-		var sz := Vector2i(roundi(float(STICK_BASE_SIZE.x) * s), roundi(float(STICK_BASE_SIZE.y) * s))
-		var pos := Vector2i(STICK_MARGIN.x, view.y - STICK_MARGIN.y - sz.y)
-		return Rect2i(pos, sz)
+		var pos := Vector2i(STICK_MARGIN.x, view.y - STICK_MARGIN.y - STICK_BASE_SIZE.y)
+		return Rect2i(pos, STICK_BASE_SIZE)
 
 	var def := button_def(piece_id)
 	if def.is_empty():
@@ -149,17 +186,30 @@ static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = 
 	var base_sz: Vector2i = def["size"]
 	var margin: Vector2i = def["margin"]
 	var anchor := str(def["anchor"])
-	var sz := Vector2i(roundi(float(base_sz.x) * s), roundi(float(base_sz.y) * s))
 	var pos := Vector2i.ZERO
 	match anchor:
 		"abajo_derecha":
-			pos = Vector2i(view.x - margin.x - sz.x, view.y - margin.y - sz.y)
+			pos = Vector2i(view.x - margin.x - base_sz.x, view.y - margin.y - base_sz.y)
 		"arriba_derecha":
-			pos = Vector2i(view.x - margin.x - sz.x, margin.y)
+			pos = Vector2i(view.x - margin.x - base_sz.x, margin.y)
 		"abajo_izquierda":
-			pos = Vector2i(margin.x, view.y - margin.y - sz.y)
+			pos = Vector2i(margin.x, view.y - margin.y - base_sz.y)
 		_:
 			pos = margin
+	return Rect2i(pos, base_sz)
+
+
+static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = DEFAULT_BUTTON_SIZE) -> Rect2i:
+	var ref_rect := _unscaled_base_rect_for(piece_id, view)
+	if ref_rect.size == Vector2i.ZERO:
+		return Rect2i()
+	var s := scale_factor(size_percent)
+	var sz := Vector2i(roundi(float(ref_rect.size.x) * s), roundi(float(ref_rect.size.y) * s))
+	# Crece y encoge desde el centro de la pieza sin deformarse.
+	var pos := Vector2i(
+		roundi(float(ref_rect.position.x) + float(ref_rect.size.x - sz.x) * 0.5),
+		roundi(float(ref_rect.position.y) + float(ref_rect.size.y - sz.y) * 0.5)
+	)
 	return Rect2i(pos, sz)
 
 

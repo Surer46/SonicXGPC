@@ -152,7 +152,7 @@ func test_palanca_sectores_zona_muerta_dedo_fuera_y_multitactil() -> Variant:
 	# Posiciones de fábrica en 427x240 y opacidad 85 %.
 	var default_ok := (
 		stick_r == Rect2i(16, 160, 64, 64)
-		and jump_r == Rect2i(359, 176, 48, 48)
+		and jump_r == Rect2i(345, 176, 48, 48)
 		and s.touch_opacity == 85
 	)
 	# Botones sin acción en InputMap no son visibles.

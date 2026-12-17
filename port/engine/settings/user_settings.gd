@@ -27,6 +27,7 @@ const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
+const KEY_TOUCH_STICK_MODE := "stick_mode"
 
 const HUD_STYLE_NAMES := {
 	"plus": HudStyle.PLUS,
@@ -71,11 +72,14 @@ var key_bindings: Dictionary = {}
 ## slot_id -> JoyButton (int)
 var joy_bindings: Dictionary = {}
 
-## Ajustes de controles táctiles y desplazamientos del HUD (A78).
+## Ajustes de controles táctiles y desplazamientos del HUD (A78 / A87).
 var touch_button_size: int = TouchLayout.DEFAULT_BUTTON_SIZE
 var touch_opacity: int = TouchLayout.DEFAULT_OPACITY
-## aspect_key ("16:9" / "4:3") -> {piece_id -> Vector2i}
+var touch_stick_mode: TouchLayout.StickMode = TouchLayout.DEFAULT_STICK_MODE
+## aspect_key ("16:9" / "16:10" / "4:3") -> {piece_id -> Vector2i}
 var touch_offsets: Dictionary = {}
+## aspect_key ("16:9" / "16:10" / "4:3") -> {piece_id -> int (50..200)}
+var touch_piece_sizes: Dictionary = {}
 ## aspect_key -> {layout_name ("pc" / "movil") -> {group_id -> Vector2i}}
 var hud_offsets: Dictionary = {}
 
@@ -147,17 +151,23 @@ func reset_to_defaults() -> void:
 	reset_touch_and_hud()
 
 
-## Restaura tamaño, opacidad y desplazamientos de controles táctiles y HUD.
+## Restaura tamaño, opacidad, modo de palanca y desplazamientos de controles táctiles y HUD.
 func reset_touch_and_hud() -> void:
 	touch_button_size = TouchLayout.DEFAULT_BUTTON_SIZE
 	touch_opacity = TouchLayout.DEFAULT_OPACITY
+	touch_stick_mode = TouchLayout.DEFAULT_STICK_MODE
 	touch_offsets = {}
+	touch_piece_sizes = {}
 	hud_offsets = {}
+	var piece_ids := TouchLayout.editable_piece_ids()
 	for aspect_name in ScreenMode.NAMES.keys():
 		var t_map := {}
-		for piece_id in TouchLayout.ALL_PIECE_IDS:
+		var s_map := {}
+		for piece_id in piece_ids:
 			t_map[piece_id] = Vector2i.ZERO
+			s_map[piece_id] = TouchLayout.DEFAULT_PIECE_SIZE
 		touch_offsets[aspect_name] = t_map
+		touch_piece_sizes[aspect_name] = s_map
 
 		var l_map := {}
 		for layout_name in HudLayout.NAMES:
@@ -166,6 +176,30 @@ func reset_touch_and_hud() -> void:
 				g_map[group_id] = Vector2i.ZERO
 			l_map[layout_name] = g_map
 		hud_offsets[aspect_name] = l_map
+
+
+func touch_piece_size(p_aspect: ScreenMode.Aspect, piece_id: String) -> int:
+	var key := str(ScreenMode.NAMES.find_key(p_aspect))
+	var by_aspect: Variant = touch_piece_sizes.get(key, {})
+	if typeof(by_aspect) == TYPE_DICTIONARY:
+		var v: Variant = (by_aspect as Dictionary).get(piece_id, TouchLayout.DEFAULT_PIECE_SIZE)
+		if typeof(v) == TYPE_INT:
+			return TouchLayout.sanitize_piece_size(int(v))
+	return TouchLayout.DEFAULT_PIECE_SIZE
+
+
+func set_touch_piece_size(p_aspect: ScreenMode.Aspect, piece_id: String, size_pct: int) -> void:
+	var key := str(ScreenMode.NAMES.find_key(p_aspect))
+	if not touch_piece_sizes.has(key):
+		touch_piece_sizes[key] = {}
+	var sanitized := TouchLayout.sanitize_piece_size(size_pct)
+	(touch_piece_sizes[key] as Dictionary)[piece_id] = sanitized
+	if touch_offsets.has(key) and (touch_offsets[key] as Dictionary).has(piece_id):
+		set_touch_offset(p_aspect, piece_id, touch_offset(p_aspect, piece_id))
+
+
+func effective_touch_size(p_aspect: ScreenMode.Aspect, piece_id: String) -> int:
+	return TouchLayout.effective_size_percent(touch_button_size, touch_piece_size(p_aspect, piece_id))
 
 
 func touch_offset(p_aspect: ScreenMode.Aspect, piece_id: String) -> Vector2i:
@@ -183,7 +217,7 @@ func set_touch_offset(p_aspect: ScreenMode.Aspect, piece_id: String, offset: Vec
 	if not touch_offsets.has(key):
 		touch_offsets[key] = {}
 	var view := ScreenMode.size_of(p_aspect)
-	var base := TouchLayout.base_rect_for(piece_id, view, touch_button_size)
+	var base := TouchLayout.base_rect_for(piece_id, view, effective_touch_size(p_aspect, piece_id))
 	var clamped := TouchLayout.clamp_offset(base, offset, Rect2i(Vector2i.ZERO, view)) if base.size != Vector2i.ZERO else Vector2i.ZERO
 	(touch_offsets[key] as Dictionary)[piece_id] = clamped
 
@@ -329,6 +363,12 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 		if typeof(raw_op) == TYPE_INT:
 			touch_opacity = clampi(int(raw_op), TouchLayout.MIN_OPACITY, TouchLayout.MAX_OPACITY)
 
+	if cfg.has_section_key(SECTION_TOUCH, KEY_TOUCH_STICK_MODE):
+		var raw_sm: Variant = cfg.get_value(SECTION_TOUCH, KEY_TOUCH_STICK_MODE)
+		if typeof(raw_sm) == TYPE_STRING and TouchLayout.STICK_MODE_NAMES.has(raw_sm):
+			touch_stick_mode = TouchLayout.STICK_MODE_NAMES[raw_sm]
+
+	var piece_ids := TouchLayout.editable_piece_ids()
 	var hl := HudLayout.shared_default()
 	for aspect_name in ScreenMode.NAMES.keys():
 		var p_aspect: ScreenMode.Aspect = ScreenMode.NAMES[aspect_name]
@@ -336,12 +376,19 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 		var view := ScreenMode.size_of(p_aspect)
 		var bounds := Rect2i(Vector2i.ZERO, view)
 
-		for piece_id in TouchLayout.ALL_PIECE_IDS:
+		for piece_id in piece_ids:
+			var s_key := "size_%s_%s" % [safe_aspect, piece_id]
+			if cfg.has_section_key(SECTION_TOUCH, s_key):
+				var raw_ps: Variant = cfg.get_value(SECTION_TOUCH, s_key)
+				if typeof(raw_ps) == TYPE_INT:
+					(touch_piece_sizes[aspect_name] as Dictionary)[piece_id] = TouchLayout.sanitize_piece_size(int(raw_ps))
+
+		for piece_id in piece_ids:
 			var t_key := "offset_%s_%s" % [safe_aspect, piece_id]
 			if cfg.has_section_key(SECTION_TOUCH, t_key):
 				var raw_off: Variant = cfg.get_value(SECTION_TOUCH, t_key)
 				if typeof(raw_off) == TYPE_VECTOR2I:
-					var base := TouchLayout.base_rect_for(piece_id, view, touch_button_size)
+					var base := TouchLayout.base_rect_for(piece_id, view, effective_touch_size(p_aspect, piece_id))
 					(touch_offsets[aspect_name] as Dictionary)[piece_id] = TouchLayout.clamp_offset(base, raw_off as Vector2i, bounds)
 
 		for layout_name in HudLayout.NAMES:
@@ -421,12 +468,17 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 		cfg.set_value(SECTION_CONTROLS, "joy_" + id, int(joy_bindings[id]))
 	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_BUTTON_SIZE, touch_button_size)
 	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_OPACITY, touch_opacity)
+	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_STICK_MODE, TouchLayout.STICK_MODE_NAMES.find_key(touch_stick_mode))
+	var piece_ids := TouchLayout.editable_piece_ids()
 	for aspect_name in ScreenMode.NAMES.keys():
 		var safe_aspect := str(aspect_name).replace(":", "_")
 		var t_map: Dictionary = touch_offsets.get(aspect_name, {})
-		for piece_id in TouchLayout.ALL_PIECE_IDS:
+		var s_map: Dictionary = touch_piece_sizes.get(aspect_name, {})
+		for piece_id in piece_ids:
 			var off: Vector2i = t_map.get(piece_id, Vector2i.ZERO)
 			cfg.set_value(SECTION_TOUCH, "offset_%s_%s" % [safe_aspect, piece_id], off)
+			var psz: int = int(s_map.get(piece_id, TouchLayout.DEFAULT_PIECE_SIZE))
+			cfg.set_value(SECTION_TOUCH, "size_%s_%s" % [safe_aspect, piece_id], TouchLayout.sanitize_piece_size(psz))
 		var l_map: Dictionary = hud_offsets.get(aspect_name, {})
 		for layout_name in HudLayout.NAMES:
 			var g_map: Dictionary = l_map.get(layout_name, {})
