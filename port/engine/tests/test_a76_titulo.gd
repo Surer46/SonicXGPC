@@ -579,6 +579,7 @@ func test_navegacion_menu_y_acciones_proyecto() -> Variant:
 
 func test_options_oculta_y_start_game_pide_nivel() -> Variant:
 	var ts := _make_title(WIDE, false)
+	ts.options_scene_path = "res://menus/options/no_existe.tscn"
 	var rows := ts.visible_row_ids()
 	var requested: Array[String] = []
 	ts.scene_requested.connect(func(path: String) -> void: requested.append(path))
@@ -612,6 +613,28 @@ func test_options_oculta_y_start_game_pide_nivel() -> Variant:
 		return "fin de fade out: req25=%s alpha25=%f req26=%d" % [str(req_at_25), alpha_25, req_at_26]
 	if MenuRoutes.START_GAME_SCENE != "res://levels/final_fall/final_fall_1.tscn":
 		return "START_GAME_SCENE inesperada: %s" % MenuRoutes.START_GAME_SCENE
+
+	# Caso contrario: con la escena real, OPTIONS es visible y al elegirla pide MenuRoutes.OPTIONS_SCENE.
+	var ts_opt := _make_title(WIDE, false)
+	var rows_real := ts_opt.visible_row_ids()
+	var requested_opt: Array[String] = []
+	ts_opt.scene_requested.connect(func(path: String) -> void: requested_opt.append(path))
+	_advance_to_prompt(ts_opt)
+	ts_opt.handle_input(_key_event(KEY_SPACE, true, false))
+	ts_opt.handle_input(_key_event(KEY_DOWN, true, false))
+	var sel_opt := ts_opt.selected_index
+	ts_opt.handle_input(_key_event(KEY_Z, true, false))
+	var ph_opt_fade := ts_opt.phase
+	for _i in TitleScreen.FADE_OUT_TICKS:
+		ts_opt.step()
+	ts_opt.free()
+
+	if rows_real != ["start_game", "options"]:
+		return "con options_screen.tscn real las filas visibles son %s, esperado ['start_game', 'options']" % str(rows_real)
+	if sel_opt != 1 or ph_opt_fade != TitleScreen.Phase.FADE_OUT:
+		return "OPTIONS real: sel=%d phase=%d" % [sel_opt, ph_opt_fade]
+	if requested_opt != [MenuRoutes.OPTIONS_SCENE]:
+		return "OPTIONS real pidió %s, esperado [%s]" % [str(requested_opt), MenuRoutes.OPTIONS_SCENE]
 	return true
 
 

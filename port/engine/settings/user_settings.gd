@@ -1,0 +1,426 @@
+class_name UserSettings
+extends RefCounted
+## Ajustes del usuario (A77): lectura, validación, guardado y aplicación.
+##
+## Único módulo que lee y guarda la configuración en ScreenMode.config_path,
+## conservando las claves existentes (video/aspect, video/hud). Un valor
+## inválido o un archivo dañado se ignoran usando los valores de fábrica.
+##
+## No conoce la simulación ni afecta replays: solo ajusta pantalla, InputMap
+## y presentación (HUD, animador, capa de scanlines/FPS) mediante suscriptores.
+
+enum HudStyle { PLUS, CLASSIC }
+enum AnimationStyle { SMOOTH, CLASSIC }
+
+const SECTION_VIDEO := ScreenMode.CONFIG_SECTION
+const SECTION_GAME := "game"
+const SECTION_CONTROLS := "controls"
+
+const KEY_ASPECT := ScreenMode.CONFIG_KEY
+const KEY_FULLSCREEN := "fullscreen"
+const KEY_SCALING := "scaling"
+const KEY_SCANLINES := "scanlines"
+const KEY_FPS_COUNTER := "fps_counter"
+const KEY_HUD_STYLE := "hud_style"
+const KEY_ANIMATION := "animation"
+
+const HUD_STYLE_NAMES := {
+	"plus": HudStyle.PLUS,
+	"classic": HudStyle.CLASSIC,
+}
+const ANIMATION_NAMES := {
+	"smooth": AnimationStyle.SMOOTH,
+	"classic": AnimationStyle.CLASSIC,
+}
+
+## Definición ordenada de las acciones reasignables (CONTROLS).
+const CONTROL_SLOTS := [
+	{"id": "up", "label": "UP", "action": &"move_up", "slot": 0},
+	{"id": "down", "label": "DOWN", "action": &"move_down", "slot": 0},
+	{"id": "left", "label": "LEFT", "action": &"move_left", "slot": 0},
+	{"id": "right", "label": "RIGHT", "action": &"move_right", "slot": 0},
+	{"id": "jump", "label": "JUMP", "action": &"jump", "slot": 0},
+	{"id": "jump_2", "label": "JUMP 2", "action": &"jump", "slot": 1},
+]
+
+const CONTROL_ACTIONS := [&"move_up", &"move_down", &"move_left", &"move_right", &"jump"]
+
+## Número de personajes jugables disponibles hoy (solo Sonic).
+## La condición de visibilidad de HUD STYLE vive aquí en un solo lugar.
+const PLAYABLE_CHARACTER_COUNT := 1
+static var playable_character_count: int = PLAYABLE_CHARACTER_COUNT
+
+static var _active: UserSettings = null
+## Lista de {"owner": WeakRef, "callback": Callable} notificados al cambiar ajustes.
+static var _subscribers: Array[Dictionary] = []
+
+var aspect: ScreenMode.Aspect = ScreenMode.DEFAULT_ASPECT
+var fullscreen: bool = false
+var scaling: ScreenMode.Scaling = ScreenMode.DEFAULT_SCALING
+var scanlines: bool = false
+var fps_counter: bool = false
+var hud_style: HudStyle = HudStyle.PLUS
+var animation: AnimationStyle = AnimationStyle.SMOOTH
+
+## slot_id -> physical_keycode (int)
+var key_bindings: Dictionary = {}
+## slot_id -> JoyButton (int)
+var joy_bindings: Dictionary = {}
+
+
+func _init() -> void:
+	reset_to_defaults()
+
+
+static func has_multiple_playable_characters() -> bool:
+	return playable_character_count > 1
+
+
+static func active() -> UserSettings:
+	if _active == null:
+		_active = UserSettings.new()
+	return _active
+
+
+static func is_classic_animation() -> bool:
+	return active().animation == AnimationStyle.CLASSIC
+
+
+static func is_classic_hud() -> bool:
+	return active().hud_style == HudStyle.CLASSIC
+
+
+static func subscribe(owner: Object, callback: Callable) -> void:
+	if owner == null or not callback.is_valid():
+		return
+	_prune_subscribers()
+	for entry in _subscribers:
+		var ref: WeakRef = entry["owner"]
+		if ref.get_ref() == owner and entry["callback"] == callback:
+			return
+	_subscribers.append({"owner": weakref(owner), "callback": callback})
+
+
+static func notify_subscribers() -> void:
+	_prune_subscribers()
+	var snapshot := _subscribers.duplicate()
+	for entry in snapshot:
+		var ref: WeakRef = entry["owner"]
+		if ref.get_ref() == null:
+			continue
+		var cb: Callable = entry["callback"]
+		if cb.is_valid():
+			cb.call()
+
+
+static func _prune_subscribers() -> void:
+	var kept: Array[Dictionary] = []
+	for entry in _subscribers:
+		var ref: WeakRef = entry["owner"]
+		if ref.get_ref() != null and (entry["callback"] as Callable).is_valid():
+			kept.append(entry)
+	_subscribers = kept
+
+
+## Restaura todos los ajustes a sus valores de fábrica.
+func reset_to_defaults() -> void:
+	aspect = ScreenMode.DEFAULT_ASPECT
+	fullscreen = false
+	scaling = ScreenMode.DEFAULT_SCALING
+	scanlines = false
+	fps_counter = false
+	hud_style = HudStyle.PLUS
+	animation = AnimationStyle.SMOOTH
+	reset_controls()
+
+
+## Restaura solo los controles a los definidos en project.godot.
+func reset_controls() -> void:
+	var defaults := read_project_default_controls()
+	key_bindings = (defaults["keys"] as Dictionary).duplicate()
+	joy_bindings = (defaults["joy"] as Dictionary).duplicate()
+
+
+## Lee las teclas físicas y botones de mando de fábrica desde project.godot.
+static func read_project_default_controls() -> Dictionary:
+	var keys := {}
+	var joy := {}
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		var action := String(slot_def["action"])
+		var slot_idx := int(slot_def["slot"])
+		var raw: Variant = ProjectSettings.get_setting("input/" + action, null)
+		var action_keys: Array[int] = []
+		var action_joys: Array[int] = []
+		if typeof(raw) == TYPE_DICTIONARY:
+			var events: Variant = (raw as Dictionary).get("events", [])
+			if typeof(events) == TYPE_ARRAY:
+				for ev in events:
+					if ev is InputEventKey:
+						var k := ev as InputEventKey
+						var code := k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+						if code != KEY_NONE:
+							action_keys.append(int(code))
+					elif ev is InputEventJoypadButton:
+						action_joys.append(int((ev as InputEventJoypadButton).button_index))
+		keys[id] = action_keys[slot_idx] if slot_idx < action_keys.size() else _fallback_key(id)
+		joy[id] = action_joys[slot_idx] if slot_idx < action_joys.size() else _fallback_joy(id)
+	return {"keys": keys, "joy": joy}
+
+
+static func _fallback_key(slot_id: String) -> int:
+	match slot_id:
+		"up": return KEY_UP
+		"down": return KEY_DOWN
+		"left": return KEY_LEFT
+		"right": return KEY_RIGHT
+		"jump": return KEY_Z
+		"jump_2": return KEY_SPACE
+		_: return KEY_NONE
+
+
+static func _fallback_joy(slot_id: String) -> int:
+	match slot_id:
+		"up": return JOY_BUTTON_DPAD_UP
+		"down": return JOY_BUTTON_DPAD_DOWN
+		"left": return JOY_BUTTON_DPAD_LEFT
+		"right": return JOY_BUTTON_DPAD_RIGHT
+		"jump": return JOY_BUTTON_A
+		"jump_2": return JOY_BUTTON_X
+		_: return JOY_BUTTON_INVALID
+
+
+## Carga desde path (por defecto ScreenMode.config_path).
+## Si el archivo no existe o está dañado, deja valores de fábrica y devuelve false.
+func load_from(path: String = ScreenMode.config_path) -> bool:
+	reset_to_defaults()
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return false
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_ASPECT):
+		var raw_aspect: Variant = cfg.get_value(SECTION_VIDEO, KEY_ASPECT)
+		if typeof(raw_aspect) == TYPE_STRING and ScreenMode.NAMES.has(raw_aspect):
+			aspect = ScreenMode.NAMES[raw_aspect]
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_FULLSCREEN):
+		var raw_fullscreen: Variant = cfg.get_value(SECTION_VIDEO, KEY_FULLSCREEN)
+		if typeof(raw_fullscreen) == TYPE_BOOL:
+			fullscreen = raw_fullscreen
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_SCALING):
+		var raw_scaling: Variant = cfg.get_value(SECTION_VIDEO, KEY_SCALING)
+		if typeof(raw_scaling) == TYPE_STRING and ScreenMode.SCALING_NAMES.has(raw_scaling):
+			scaling = ScreenMode.SCALING_NAMES[raw_scaling]
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_SCANLINES):
+		var raw_scanlines: Variant = cfg.get_value(SECTION_VIDEO, KEY_SCANLINES)
+		if typeof(raw_scanlines) == TYPE_BOOL:
+			scanlines = raw_scanlines
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_COUNTER):
+		var raw_fps: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_COUNTER)
+		if typeof(raw_fps) == TYPE_BOOL:
+			fps_counter = raw_fps
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_HUD_STYLE):
+		var raw_hud_style: Variant = cfg.get_value(SECTION_VIDEO, KEY_HUD_STYLE)
+		if typeof(raw_hud_style) == TYPE_STRING and HUD_STYLE_NAMES.has(raw_hud_style):
+			hud_style = HUD_STYLE_NAMES[raw_hud_style]
+
+	if cfg.has_section_key(SECTION_GAME, KEY_ANIMATION):
+		var raw_anim: Variant = cfg.get_value(SECTION_GAME, KEY_ANIMATION)
+		if typeof(raw_anim) == TYPE_STRING and ANIMATION_NAMES.has(raw_anim):
+			animation = ANIMATION_NAMES[raw_anim]
+
+	_load_controls_from(cfg)
+	return true
+
+
+func _load_controls_from(cfg: ConfigFile) -> void:
+	var loaded_keys := key_bindings.duplicate()
+	var seen_keys := {}
+	var keys_valid := true
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		if not cfg.has_section_key(SECTION_CONTROLS, "key_" + id):
+			continue
+		var raw_k: Variant = cfg.get_value(SECTION_CONTROLS, "key_" + id)
+		if typeof(raw_k) != TYPE_INT or int(raw_k) <= 0 or int(raw_k) == KEY_ESCAPE:
+			keys_valid = false
+			break
+		loaded_keys[id] = int(raw_k)
+	if keys_valid:
+		for slot_def in CONTROL_SLOTS:
+			var code := int(loaded_keys[str(slot_def["id"])])
+			if seen_keys.has(code):
+				keys_valid = false
+				break
+			seen_keys[code] = true
+	if keys_valid:
+		key_bindings = loaded_keys
+
+	var loaded_joy := joy_bindings.duplicate()
+	var seen_joy := {}
+	var joy_valid := true
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		if not cfg.has_section_key(SECTION_CONTROLS, "joy_" + id):
+			continue
+		var raw_j: Variant = cfg.get_value(SECTION_CONTROLS, "joy_" + id)
+		if typeof(raw_j) != TYPE_INT or int(raw_j) < 0:
+			joy_valid = false
+			break
+		loaded_joy[id] = int(raw_j)
+	if joy_valid:
+		for slot_def in CONTROL_SLOTS:
+			var btn := int(loaded_joy[str(slot_def["id"])])
+			if seen_joy.has(btn):
+				joy_valid = false
+				break
+			seen_joy[btn] = true
+	if joy_valid:
+		joy_bindings = loaded_joy
+
+
+## Guarda todos los ajustes en path sin borrar otras claves existentes (como video/hud).
+func save_to(path: String = ScreenMode.config_path) -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value(SECTION_VIDEO, KEY_ASPECT, ScreenMode.NAMES.find_key(aspect))
+	cfg.set_value(SECTION_VIDEO, KEY_FULLSCREEN, fullscreen)
+	cfg.set_value(SECTION_VIDEO, KEY_SCALING, ScreenMode.SCALING_NAMES.find_key(scaling))
+	cfg.set_value(SECTION_VIDEO, KEY_SCANLINES, scanlines)
+	cfg.set_value(SECTION_VIDEO, KEY_FPS_COUNTER, fps_counter)
+	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
+	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		cfg.set_value(SECTION_CONTROLS, "key_" + id, int(key_bindings[id]))
+		cfg.set_value(SECTION_CONTROLS, "joy_" + id, int(joy_bindings[id]))
+	return cfg.save(path) == OK
+
+
+## Asigna una tecla física a slot_id; si otra acción la usaba, se intercambian.
+func rebind_key(slot_id: String, physical_keycode: int) -> bool:
+	if not key_bindings.has(slot_id) or physical_keycode <= 0 or physical_keycode == KEY_ESCAPE:
+		return false
+	var old_code := int(key_bindings[slot_id])
+	if old_code == physical_keycode:
+		return true
+	for other_id in key_bindings.keys():
+		if str(other_id) != slot_id and int(key_bindings[other_id]) == physical_keycode:
+			key_bindings[other_id] = old_code
+			break
+	key_bindings[slot_id] = physical_keycode
+	return true
+
+
+## Asigna un botón de mando a slot_id; si otra acción lo usaba, se intercambian.
+func rebind_joy(slot_id: String, button_index: int) -> bool:
+	if not joy_bindings.has(slot_id) or button_index < 0:
+		return false
+	var old_btn := int(joy_bindings[slot_id])
+	if old_btn == button_index:
+		return true
+	for other_id in joy_bindings.keys():
+		if str(other_id) != slot_id and int(joy_bindings[other_id]) == button_index:
+			joy_bindings[other_id] = old_btn
+			break
+	joy_bindings[slot_id] = button_index
+	return true
+
+
+## Aplica las teclas y botones configurados al InputMap de Godot.
+func apply_controls_to_input_map() -> void:
+	for action in CONTROL_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		var existing := InputMap.action_get_events(action)
+		for ev in existing:
+			if ev is InputEventKey or ev is InputEventJoypadButton:
+				InputMap.action_erase_event(action, ev)
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		var action: StringName = slot_def["action"]
+		var k_code := int(key_bindings.get(id, KEY_NONE))
+		if k_code > 0:
+			var kev := InputEventKey.new()
+			kev.physical_keycode = k_code as Key
+			InputMap.action_add_event(action, kev)
+		var j_btn := int(joy_bindings.get(id, JOY_BUTTON_INVALID))
+		if j_btn >= 0:
+			var jev := InputEventJoypadButton.new()
+			jev.button_index = j_btn as JoyButton
+			InputMap.action_add_event(action, jev)
+
+
+## Aplica pantalla, controles y notifica a los suscriptores (HUD, animador, overlay).
+func apply_all(window: Window = null, args := PackedStringArray(), is_mobile := false) -> void:
+	_active = self
+	apply_controls_to_input_map()
+	if window != null:
+		var effective_aspect := _effective_aspect(args)
+		var size := ScreenMode.size_of(effective_aspect)
+		ScreenMode.apply_display(window, size, fullscreen, scaling, is_mobile)
+	notify_subscribers()
+
+
+func _effective_aspect(args: PackedStringArray) -> ScreenMode.Aspect:
+	var i := args.find(ScreenMode.ARGUMENT)
+	if i >= 0:
+		var value := args[i + 1] if i + 1 < args.size() else ""
+		if ScreenMode.NAMES.has(value):
+			return ScreenMode.NAMES[value]
+	return aspect
+
+
+## Nombre corto legible para UiText (solo caracteres presentes en fuente.json).
+static func key_display_name(physical_keycode: int) -> String:
+	match physical_keycode:
+		KEY_UP: return "UP"
+		KEY_DOWN: return "DOWN"
+		KEY_LEFT: return "LEFT"
+		KEY_RIGHT: return "RIGHT"
+		KEY_SPACE: return "SPACE"
+		KEY_ENTER, KEY_KP_ENTER: return "ENTER"
+		KEY_SHIFT: return "SHIFT"
+		KEY_CTRL: return "CTRL"
+		KEY_ALT: return "ALT"
+		KEY_TAB: return "TAB"
+		KEY_BACKSPACE: return "BACK"
+		KEY_CAPSLOCK: return "CAPS"
+		_:
+			var raw := OS.get_keycode_string(physical_keycode as Key).to_upper()
+			var clean := _sanitize_ui_text(raw)
+			return clean if clean != "" else "KEY %d" % physical_keycode
+
+
+static func joy_display_name(button_index: int) -> String:
+	match button_index:
+		JOY_BUTTON_A: return "A"
+		JOY_BUTTON_B: return "B"
+		JOY_BUTTON_X: return "X"
+		JOY_BUTTON_Y: return "Y"
+		JOY_BUTTON_BACK: return "BACK"
+		JOY_BUTTON_GUIDE: return "GUIDE"
+		JOY_BUTTON_START: return "START"
+		JOY_BUTTON_LEFT_STICK: return "L3"
+		JOY_BUTTON_RIGHT_STICK: return "R3"
+		JOY_BUTTON_LEFT_SHOULDER: return "LB"
+		JOY_BUTTON_RIGHT_SHOULDER: return "RB"
+		JOY_BUTTON_DPAD_UP: return "UP"
+		JOY_BUTTON_DPAD_DOWN: return "DOWN"
+		JOY_BUTTON_DPAD_LEFT: return "LEFT"
+		JOY_BUTTON_DPAD_RIGHT: return "RIGHT"
+		_:
+			return "BTN %d" % button_index
+
+
+static func _sanitize_ui_text(raw: String) -> String:
+	var out := ""
+	for i in raw.length():
+		var ch := raw.substr(i, 1)
+		if ch == " " or UiStyle.has_glyph(ch):
+			out += ch
+	return out.strip_edges()

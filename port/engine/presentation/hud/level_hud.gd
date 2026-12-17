@@ -174,7 +174,13 @@ func setup(p_level: Level, p_player: Player) -> bool:
 			sprite.modulate = Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
 			effect_icons[id] = sprite
 	_blink_ticks = -1
+	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
+	UserSettings.subscribe(self, _apply_hud_style_from_settings)
 	return set_layout(HudLayout.choose(OS.get_cmdline_user_args(), OS.has_feature("mobile")))
+
+
+func _apply_hud_style_from_settings() -> void:
+	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
 
 
 ## Cambia de disposición y redibuja. false si no existe o faltan sus dígitos.

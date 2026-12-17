@@ -19,13 +19,16 @@ extends RefCounted
 const C = preload("res://engine/physics_constants.gd")
 
 enum Aspect { ASPECT_16_9, ASPECT_4_3 }
+enum Scaling { SHARP, FILL }
 
 const SIZES := {
 	Aspect.ASPECT_16_9: Vector2i(427, 240),
 	Aspect.ASPECT_4_3: Vector2i(C.VIEW_4_3_MAX_WIDTH, 224),
 }
 const NAMES := {"16:9": Aspect.ASPECT_16_9, "4:3": Aspect.ASPECT_4_3}
+const SCALING_NAMES := {"sharp": Scaling.SHARP, "fill": Scaling.FILL}
 const DEFAULT_ASPECT := Aspect.ASPECT_16_9
+const DEFAULT_SCALING := Scaling.SHARP
 ## Escala entera de la ventana.
 const WINDOW_SCALE := 3
 const ARGUMENT := "--aspect"
@@ -81,3 +84,24 @@ static func apply(window: Window, size: Vector2i) -> void:
 	window.content_scale_size = size
 	if window.mode == Window.MODE_WINDOWED:
 		window.size = size * WINDOW_SCALE
+
+
+## Aplica tamaño de vista, modo de escalado (SHARP entero o FILL proporcional)
+## y pantalla completa (solo escritorio) a una ventana.
+static func apply_display(window: Window, size: Vector2i, fullscreen: bool, scaling: Scaling, is_mobile := false) -> void:
+	if window == null:
+		return
+	window.content_scale_size = size
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	window.content_scale_stretch = (
+		Window.CONTENT_SCALE_STRETCH_INTEGER
+		if scaling == Scaling.SHARP
+		else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	)
+	if not is_mobile:
+		var target_mode := Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
+		if window.mode != target_mode:
+			window.mode = target_mode
+		if target_mode == Window.MODE_WINDOWED:
+			window.size = size * WINDOW_SCALE
