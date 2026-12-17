@@ -30,6 +30,8 @@ from test_mfa_reader import MFA_PATH  # noqa: E402
 UI_OUT_DIR = REPO_ROOT / "port" / "assets" / "ui"
 EFECTOS_DIR = UI_OUT_DIR / "efectos"
 TARJETA_DIR = UI_OUT_DIR / "tarjeta"
+TITULO_DIR = UI_OUT_DIR / "titulo"
+MENU_DIR = UI_OUT_DIR / "menu"
 
 EFECTOS_EXPECTED: dict[str, int] = {
     "escudo": 5721,
@@ -84,6 +86,9 @@ TARJETA_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
     "titulo/final_fall_2": (99, 124),
 }
 
+TITULO_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.TITULO)
+MENU_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.MENU)
+
 
 class TestUiImages(unittest.TestCase):
     """Integration tests verifying effect icons and act title-card pieces."""
@@ -98,6 +103,12 @@ class TestUiImages(unittest.TestCase):
         )
         cls.tarjeta_json = json.loads(
             (TARJETA_DIR / "imagenes.json").read_text(encoding="utf-8")
+        )
+        cls.titulo_json = json.loads(
+            (TITULO_DIR / "imagenes.json").read_text(encoding="utf-8")
+        )
+        cls.menu_json = json.loads(
+            (MENU_DIR / "imagenes.json").read_text(encoding="utf-8")
         )
 
     @classmethod
@@ -143,10 +154,37 @@ class TestUiImages(unittest.TestCase):
                 info = self.mfa.get_image_info(handle)
                 self.assertEqual(entry["hotspot"], [info.hotspot_x, info.hotspot_y])
 
+    def test_titulo_and_menu_dimensions_and_binary_alpha(self) -> None:
+        for directory, expected_handles, meta_json in (
+            (TITULO_DIR, TITULO_EXPECTED_HANDLES, self.titulo_json),
+            (MENU_DIR, MENU_EXPECTED_HANDLES, self.menu_json),
+        ):
+            with self.subTest(group=directory.name):
+                self.assertEqual(set(meta_json["piezas"]), set(expected_handles))
+                for name, handle in expected_handles.items():
+                    with self.subTest(piece=f"{directory.name}/{name}"):
+                        entry = meta_json["piezas"][name]
+                        self.assertEqual(entry["imagen"], handle)
+                        self.assertEqual(entry["archivo"], f"{name}.png")
+                        path = directory / f"{name}.png"
+                        self.assertTrue(path.exists(), f"Missing {path}")
+                        with Image.open(path) as im:
+                            self.assertEqual((entry["ancho"], entry["alto"]), im.size)
+                            self.assertGreater(im.width, 0)
+                            self.assertGreater(im.height, 0)
+                            rgba = im.convert("RGBA")
+                            alphas = {px[3] for px in rgba.get_flattened_data()}
+                            self.assertLessEqual(alphas, {0, 255}, f"Non-binary alpha in {path}")
+                            self.assertIn(255, alphas, f"Empty PNG {path}")
+                        info = self.mfa.get_image_info(handle)
+                        self.assertEqual(entry["hotspot"], [info.hotspot_x, info.hotspot_y])
+
     def test_no_empty_png_and_exact_piece_file_set(self) -> None:
         for directory, expected_names in (
             (EFECTOS_DIR, set(EFECTOS_EXPECTED)),
             (TARJETA_DIR, set(TARJETA_EXPECTED_HANDLES)),
+            (TITULO_DIR, set(TITULO_EXPECTED_HANDLES)),
+            (MENU_DIR, set(MENU_EXPECTED_HANDLES)),
         ):
             with self.subTest(directory=directory.name):
                 png_paths = {
@@ -187,7 +225,7 @@ class TestUiImages(unittest.TestCase):
             committed_files = sorted(
                 p for p in UI_OUT_DIR.rglob("*")
                 if p.is_file() and p.suffix in (".png", ".json")
-                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta")
+                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu")
             )
             committed_rel = sorted(p.relative_to(UI_OUT_DIR) for p in committed_files)
             regenerated_a = sorted(
