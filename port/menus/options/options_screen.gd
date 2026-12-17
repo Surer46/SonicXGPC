@@ -1,26 +1,24 @@
 class_name OptionsScreen
 extends Node2D
-## Pantalla de opciones con pestañas, controles reasignables y ajustes guardados (A77).
+## Pantalla de opciones con pestañas, controles reasignables, controles táctiles
+## y ajustes guardados (A77 / A78).
 ##
 ## Usa únicamente los componentes comunes de port/engine/presentation/ui
-## (MenuBackground, UiTabBar, UiOptionRow, UiText, UiStyle, UiInput),
-## ScreenMode, UserSettings y MenuRoutes. Las pestañas y filas se definen como
-## datos y solo se dibujan las opciones que ya funcionan.
+## (MenuBackground, UiTabBar, UiOptionRow, UiText, UiBar, UiStyle, UiInput),
+## ScreenMode, UserSettings, TouchAvailability y MenuRoutes. Delega la pestaña
+## CONTROLS a OptionsControlsTab, la subpágina TOUCH CONTROLS a OptionsTouchPage
+## y el editor MOVE CONTROLS / MOVE HUD a LayoutEditor.
 
 signal scene_requested(scene_path: String)
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
-## Medidas de referencia en 427x240 y 320x224 (recalculadas desde view_size).
 const MARGIN_WIDE := 56
 const MARGIN_CLASSIC := 20
 const TAB_Y := 16
 const LIST_START_Y := 50
 const LIST_STEP_Y := 20
-const CONTROLS_HEADER_Y := 38
-const CONTROLS_START_Y := 54
-const CONTROLS_STEP_Y := 16
 const KEYBOARD_X_WIDE := 188
 const KEYBOARD_X_CLASSIC := 104
 const GAMEPAD_INSET_WIDE := 66
@@ -28,13 +26,10 @@ const GAMEPAD_INSET_CLASSIC := 98
 const BACK_Y_WIDE := 190
 const HEADER_BOTTOM_PAD := 4
 const BACK_HEADER_GAP := 12
-const RESET_BACK_GAP := 22
 
-const CAPTURE_TIMEOUT_TICKS := 8 * 60
-const TEXT_PRESS_KEY := "PRESS KEY"
-const TEXT_PRESS_BUTTON := "PRESS BUTTON"
-const COL_KEYBOARD := 0
-const COL_GAMEPAD := 1
+const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
+const COL_KEYBOARD := OptionsControlsTab.COL_KEYBOARD
+const COL_GAMEPAD := OptionsControlsTab.COL_GAMEPAD
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -50,6 +45,8 @@ var auto_step: bool = true
 var auto_change_scene: bool = true
 var config_path: String = ""
 var missing_assets: Array[String] = []
+## Proveedor opcional de la vista previa quieta de nivel para LayoutEditor.
+var preview_provider: Callable = Callable()
 
 var selected_tab: int = 0
 var focus_in_tabs: bool = false
@@ -67,15 +64,38 @@ var _tab_bar: UiTabBar = null
 var _content_root: Node2D = null
 var _header_sprite: Sprite2D = null
 
-## Definición de pestañas y filas activas (solo datos).
 var _tabs: Array[Dictionary] = []
 var _current_rows: Array[Dictionary] = []
-
-## Nodos visuales de la pestaña actual.
 var _option_rows: Array[UiOptionRow] = []
-var _controls_header_kb: UiText = null
-var _controls_header_gp: UiText = null
-var _control_row_nodes: Array[Dictionary] = []
+var _controls_tab: OptionsControlsTab = null
+var _touch_page: OptionsTouchPage = null
+var _layout_editor: LayoutEditor = null
+var _in_touch_page := false
+var _retired_nodes: Array[Node] = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_flush_retired()
+
+
+func _retire_node(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var p := node.get_parent()
+	if p != null:
+		p.remove_child(node)
+	_retired_nodes.append(node)
+
+
+func _flush_retired() -> void:
+	if _retired_nodes.is_empty():
+		return
+	var pending := _retired_nodes.duplicate()
+	_retired_nodes.clear()
+	for node in pending:
+		if is_instance_valid(node):
+			node.free()
 
 
 func _ready() -> void:
@@ -93,7 +113,7 @@ func setup(
 	p_config_path: String = ""
 ) -> void:
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else MenuRoutes.is_mobile_platform()
+	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_settings = p_settings if p_settings != null else UserSettings.active()
 	config_path = p_config_path
 	missing_assets.clear()
@@ -104,6 +124,7 @@ func setup(
 	selected_column = COL_KEYBOARD
 	capturing = false
 	capture_ticks = 0
+	_in_touch_page = false
 
 	_clear_children()
 	_build_base_nodes()
@@ -124,14 +145,16 @@ func _input(event: InputEvent) -> void:
 
 
 func step() -> void:
+	_flush_retired()
 	if not _setup_done:
+		return
+	if _layout_editor != null:
 		return
 	if _background != null:
 		_background.step()
-	if capturing:
-		capture_ticks += 1
-		if capture_ticks >= CAPTURE_TIMEOUT_TICKS:
-			_cancel_capture()
+	if _controls_tab != null:
+		_controls_tab.step()
+		_sync_from_controls_tab()
 
 
 func rebuild_tabs() -> void:
@@ -163,6 +186,26 @@ func header_sprite() -> Sprite2D:
 	return _header_sprite
 
 
+func controls_tab() -> OptionsControlsTab:
+	return _controls_tab
+
+
+func touch_page() -> OptionsTouchPage:
+	return _touch_page
+
+
+func layout_editor() -> LayoutEditor:
+	return _layout_editor
+
+
+func in_touch_page() -> bool:
+	return _in_touch_page
+
+
+func in_layout_editor() -> bool:
+	return _layout_editor != null
+
+
 func visible_tab_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for tab in _tabs:
@@ -171,6 +214,10 @@ func visible_tab_ids() -> Array[String]:
 
 
 func visible_row_ids() -> Array[String]:
+	if _in_touch_page and _touch_page != null:
+		return _touch_page.row_ids()
+	if _controls_tab != null:
+		return _controls_tab.row_ids()
 	var ids: Array[String] = []
 	for row in _current_rows:
 		ids.append(str(row["id"]))
@@ -185,37 +232,28 @@ func option_row(row_id: String) -> UiOptionRow:
 
 
 func control_cell_hit_rect(slot_id: String, column: int) -> Rect2:
-	for entry in _control_row_nodes:
-		if str(entry["id"]) == slot_id:
-			var t: UiText = entry["kb"] if column == COL_KEYBOARD else entry["gp"]
-			return _text_hit_rect(t)
+	if _controls_tab != null:
+		return _controls_tab.cell_hit_rect(slot_id, column)
 	return Rect2()
 
 
 func control_action_hit_rect(row_id: String) -> Rect2:
-	for entry in _control_row_nodes:
-		if str(entry["id"]) == row_id and entry.has("action_text"):
-			return _text_hit_rect(entry["action_text"] as UiText)
+	if _controls_tab != null:
+		return _controls_tab.action_hit_rect(row_id)
 	return Rect2()
 
 
-## Rectángulos de todos los textos visibles y el encabezado (para pruebas de encimado y bordes).
 func all_visible_text_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if _tab_bar != null:
 		for r in _tab_bar.text_rects():
 			out.append(r)
-	if _current_tab_id() == "controls":
-		for hdr in [_controls_header_kb, _controls_header_gp]:
-			var hr := _text_rect(hdr)
-			if hr.size != Vector2.ZERO:
-				out.append(hr)
-		for entry in _control_row_nodes:
-			for key in ["label", "kb", "gp", "action_text"]:
-				if entry.has(key):
-					var r := _text_rect(entry[key] as UiText)
-					if r.size != Vector2.ZERO:
-						out.append(r)
+	if _in_touch_page and _touch_page != null:
+		for r in _touch_page.visible_rects():
+			out.append(r)
+	elif _controls_tab != null:
+		for r in _controls_tab.visible_rects():
+			out.append(r)
 	else:
 		for row in _option_rows:
 			for r in row.text_rects():
@@ -226,17 +264,29 @@ func all_visible_text_rects() -> Array[Rect2]:
 
 
 func handle_input(event: InputEvent) -> bool:
+	_flush_retired()
 	if not _setup_done or event == null:
 		return false
+
+	var touch_changed := TouchAvailability.observe_input(event)
+	if touch_changed and _layout_editor == null and not _in_touch_page and _current_tab_id() == "controls":
+		rebuild_tabs()
+
+	if _layout_editor != null:
+		return _layout_editor.handle_input(event)
+
 	if UiInput.is_emulated_mouse(event):
 		return false
 
-	if capturing:
-		return _handle_capture_input(event)
+	if capturing and _controls_tab != null:
+		var handled := _controls_tab.handle_capture_input(event)
+		_sync_from_controls_tab()
+		_refresh_values_and_selection()
+		return handled
 
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.pressed:
+		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
 			return _handle_pointer(touch.position)
 		return false
 
@@ -253,9 +303,13 @@ func handle_input(event: InputEvent) -> bool:
 		_switch_tab(1)
 		return true
 	if UiInput.is_back(event):
-		_go_back()
+		if _in_touch_page:
+			_close_touch_page()
+		else:
+			_go_back()
 		return true
 
+	var count := _active_row_count()
 	if focus_in_tabs:
 		if UiInput.is_left(event):
 			_switch_tab(-1)
@@ -265,12 +319,12 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if UiInput.is_down(event) or UiInput.is_accept(event):
 			focus_in_tabs = false
-			selected_row = 0
+			_set_active_row(0)
 			_refresh_values_and_selection()
 			return true
 		if UiInput.is_up(event):
 			focus_in_tabs = false
-			selected_row = maxi(_current_rows.size() - 1, 0)
+			_set_active_row(maxi(count - 1, 0))
 			_refresh_values_and_selection()
 			return true
 		return false
@@ -279,14 +333,14 @@ func handle_input(event: InputEvent) -> bool:
 		if selected_row <= 0:
 			focus_in_tabs = true
 		else:
-			selected_row -= 1
+			_set_active_row(selected_row - 1)
 		_refresh_values_and_selection()
 		return true
 	if UiInput.is_down(event):
-		if selected_row >= _current_rows.size() - 1:
+		if selected_row >= count - 1:
 			focus_in_tabs = true
 		else:
-			selected_row += 1
+			_set_active_row(selected_row + 1)
 		_refresh_values_and_selection()
 		return true
 	if UiInput.is_left(event):
@@ -296,6 +350,10 @@ func handle_input(event: InputEvent) -> bool:
 	if UiInput.is_accept(event):
 		return _activate_selected()
 	return false
+
+
+func _has_touch() -> bool:
+	return _is_mobile or TouchAvailability.is_available()
 
 
 func _build_tab_definitions() -> Array[Dictionary]:
@@ -311,15 +369,7 @@ func _build_tab_definitions() -> Array[Dictionary]:
 		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
 	video_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
-	var control_rows: Array[Dictionary] = []
-	for slot_def in UserSettings.CONTROL_SLOTS:
-		control_rows.append({
-			"id": str(slot_def["id"]),
-			"label": str(slot_def["label"]),
-			"type": "bind",
-		})
-	control_rows.append({"id": "reset", "label": "RESET", "type": "reset"})
-	control_rows.append({"id": "back", "label": "BACK", "type": "back"})
+	var control_rows := OptionsControlsTab.build_row_definitions(_has_touch())
 
 	var game_rows: Array[Dictionary] = [
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
@@ -339,6 +389,33 @@ func _current_tab_id() -> String:
 	return str(_tabs[selected_tab]["id"])
 
 
+func _active_row_count() -> int:
+	if _in_touch_page and _touch_page != null:
+		return _touch_page.row_count()
+	if _controls_tab != null:
+		return _controls_tab.row_count()
+	return _current_rows.size()
+
+
+func _set_active_row(idx: int) -> void:
+	selected_row = idx
+	if _in_touch_page and _touch_page != null:
+		_touch_page.selected_row = idx
+	elif _controls_tab != null:
+		_controls_tab.selected_row = idx
+
+
+func _sync_from_controls_tab() -> void:
+	if _controls_tab == null:
+		capturing = false
+		capture_ticks = 0
+		return
+	selected_row = _controls_tab.selected_row
+	selected_column = _controls_tab.selected_column
+	capturing = _controls_tab.capturing
+	capture_ticks = _controls_tab.capture_ticks
+
+
 func _clear_children() -> void:
 	for child in get_children():
 		remove_child(child)
@@ -348,9 +425,9 @@ func _clear_children() -> void:
 	_content_root = null
 	_header_sprite = null
 	_option_rows.clear()
-	_control_row_nodes.clear()
-	_controls_header_kb = null
-	_controls_header_gp = null
+	_controls_tab = null
+	_touch_page = null
+	_layout_editor = null
 
 
 func _build_base_nodes() -> void:
@@ -380,12 +457,10 @@ func _build_base_nodes() -> void:
 func _clear_content_nodes() -> void:
 	if _content_root != null:
 		for child in _content_root.get_children():
-			_content_root.remove_child(child)
-			child.free()
+			_retire_node(child)
 	_option_rows.clear()
-	_control_row_nodes.clear()
-	_controls_header_kb = null
-	_controls_header_gp = null
+	_controls_tab = null
+	_touch_page = null
 
 
 func _rebuild_current_tab_content() -> void:
@@ -397,31 +472,32 @@ func _rebuild_current_tab_content() -> void:
 	for r in rows_raw:
 		_current_rows.append(r)
 
+	if _in_touch_page and _current_tab_id() == "controls":
+		_touch_page = OptionsTouchPage.new()
+		_touch_page.name = "TouchPage"
+		_content_root.add_child(_touch_page)
+		_touch_page.setup(_settings)
+		_touch_page.move_controls_requested.connect(func() -> void: _open_editor(LayoutEditor.Mode.CONTROLS))
+		_touch_page.move_hud_requested.connect(func() -> void: _open_editor(LayoutEditor.Mode.HUD))
+		_touch_page.settings_changed.connect(_on_subpage_settings_changed)
+		_touch_page.back_requested.connect(_close_touch_page)
+		selected_row = _touch_page.selected_row
+		capturing = false
+		capture_ticks = 0
+		return
+
+	_in_touch_page = false
 	if _current_tab_id() == "controls":
-		_controls_header_kb = _make_ui_text("HeaderKeyboard", "KEYBOARD", UiText.Align.LEFT)
-		_controls_header_gp = _make_ui_text("HeaderGamepad", "GAMEPAD", UiText.Align.LEFT)
-		for i in _current_rows.size():
-			var row_def: Dictionary = _current_rows[i]
-			var row_id := str(row_def["id"])
-			var rtype := str(row_def["type"])
-			if rtype == "bind":
-				var lbl := _make_ui_text("BindLabel_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT)
-				var kb := _make_ui_text("BindKb_%s" % row_id, "", UiText.Align.LEFT)
-				var gp := _make_ui_text("BindGp_%s" % row_id, "", UiText.Align.LEFT)
-				_control_row_nodes.append({
-					"id": row_id,
-					"type": rtype,
-					"label": lbl,
-					"kb": kb,
-					"gp": gp,
-				})
-			else:
-				var act := _make_ui_text("CtrlAction_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT)
-				_control_row_nodes.append({
-					"id": row_id,
-					"type": rtype,
-					"action_text": act,
-				})
+		_controls_tab = OptionsControlsTab.new()
+		_controls_tab.name = "ControlsTab"
+		_content_root.add_child(_controls_tab)
+		_controls_tab.selected_row = selected_row
+		_controls_tab.selected_column = selected_column
+		_controls_tab.setup(_settings, _current_rows)
+		_controls_tab.settings_changed.connect(_on_subpage_settings_changed)
+		_controls_tab.touch_controls_requested.connect(_open_touch_page)
+		_controls_tab.back_requested.connect(_go_back)
+		_sync_from_controls_tab()
 	else:
 		for i in _current_rows.size():
 			var row_def: Dictionary = _current_rows[i]
@@ -433,17 +509,83 @@ func _rebuild_current_tab_content() -> void:
 			row_node.can_cycle = is_cycle
 			_content_root.add_child(row_node)
 			_option_rows.append(row_node)
+		selected_row = clampi(selected_row, 0, maxi(_current_rows.size() - 1, 0))
+		capturing = false
+		capture_ticks = 0
 
-	selected_row = clampi(selected_row, 0, maxi(_current_rows.size() - 1, 0))
+
+func _on_subpage_settings_changed() -> void:
+	_save_and_apply()
+	_refresh_values_and_selection()
 
 
-func _make_ui_text(node_name: String, value: String, align_mode: UiText.Align) -> UiText:
-	var t := UiText.new()
-	t.name = node_name
-	t.text = value
-	t.align = align_mode
-	_content_root.add_child(t)
-	return t
+func _open_touch_page() -> void:
+	_in_touch_page = true
+	focus_in_tabs = false
+	selected_row = 0
+	_rebuild_current_tab_content()
+	_apply_layout()
+	_refresh_values_and_selection()
+
+
+func _close_touch_page() -> void:
+	_in_touch_page = false
+	focus_in_tabs = false
+	selected_row = 0
+	_rebuild_current_tab_content()
+	_apply_layout()
+	_refresh_values_and_selection()
+
+
+func _open_editor(editor_mode: LayoutEditor.Mode) -> void:
+	if _layout_editor != null:
+		return
+	var preview_level := _create_preview_level()
+	var hud_layout := HudLayout.choose(OS.get_cmdline_user_args(), _is_mobile)
+	_layout_editor = LayoutEditor.new()
+	_layout_editor.name = "LayoutEditor"
+	add_child(_layout_editor)
+	_layout_editor.setup(editor_mode, view_size, _settings, hud_layout, preview_level)
+	_layout_editor.closed.connect(_on_editor_closed)
+	_set_menu_visible(false)
+
+
+func _on_editor_closed(saved: bool) -> void:
+	if _layout_editor != null:
+		var ed := _layout_editor
+		_layout_editor = null
+		_retire_node(ed)
+	_set_menu_visible(true)
+	if saved:
+		_save_and_apply()
+	_refresh_values_and_selection()
+
+
+func _set_menu_visible(show_menu: bool) -> void:
+	if _background != null:
+		_background.visible = show_menu
+	if _tab_bar != null:
+		_tab_bar.visible = show_menu
+	if _content_root != null:
+		_content_root.visible = show_menu
+	if _header_sprite != null:
+		_header_sprite.visible = show_menu
+
+
+func _create_preview_level() -> Node2D:
+	if preview_provider.is_valid():
+		var custom: Variant = preview_provider.call(view_size)
+		if custom is Node2D:
+			return custom as Node2D
+	if not ResourceLoader.exists(MenuRoutes.FIRST_LEVEL_SCENE):
+		return null
+	var packed := load(MenuRoutes.FIRST_LEVEL_SCENE) as PackedScene
+	if packed == null:
+		return null
+	var sc := packed.instantiate() as Node2D
+	if sc != null and sc.has_method("setup"):
+		sc.call("setup", view_size, true, ReplayInput.new())
+	return sc
 
 
 func _width_factor() -> float:
@@ -488,26 +630,10 @@ func _apply_layout() -> void:
 	if _tab_bar != null:
 		_tab_bar.layout(view_size.x, margin, TAB_Y)
 
-	if _current_tab_id() == "controls":
-		var kb_x := _keyboard_x()
-		var gp_x := _gamepad_x()
-		if _controls_header_kb != null:
-			_controls_header_kb.position = Vector2(kb_x, CONTROLS_HEADER_Y)
-		if _controls_header_gp != null:
-			_controls_header_gp.position = Vector2(gp_x, CONTROLS_HEADER_Y)
-		var bind_idx := 0
-		for entry in _control_row_nodes:
-			var rtype := str(entry["type"])
-			if rtype == "bind":
-				var y := CONTROLS_START_Y + bind_idx * CONTROLS_STEP_Y
-				(entry["label"] as UiText).position = Vector2(margin, y)
-				(entry["kb"] as UiText).position = Vector2(kb_x, y)
-				(entry["gp"] as UiText).position = Vector2(gp_x, y)
-				bind_idx += 1
-			elif rtype == "reset":
-				(entry["action_text"] as UiText).position = Vector2(kb_x, back_y - RESET_BACK_GAP)
-			else:
-				(entry["action_text"] as UiText).position = Vector2(margin, back_y)
+	if _in_touch_page and _touch_page != null:
+		_touch_page.layout(margin, right_x, back_y)
+	elif _controls_tab != null:
+		_controls_tab.layout(margin, _keyboard_x(), _gamepad_x(), back_y)
 	else:
 		var opt_idx := 0
 		for i in _option_rows.size():
@@ -522,25 +648,13 @@ func _refresh_values_and_selection() -> void:
 	if _tab_bar != null:
 		_tab_bar.selected_index = selected_tab
 
-	if _current_tab_id() == "controls":
-		for i in _control_row_nodes.size():
-			var entry: Dictionary = _control_row_nodes[i]
-			var is_sel := (not focus_in_tabs) and (i == selected_row)
-			var rtype := str(entry["type"])
-			if rtype == "bind":
-				var slot_id := str(entry["id"])
-				var lbl: UiText = entry["label"]
-				var kb: UiText = entry["kb"]
-				var gp: UiText = entry["gp"]
-				lbl.selected = is_sel
-				var cap_kb := is_sel and capturing and selected_column == COL_KEYBOARD
-				var cap_gp := is_sel and capturing and selected_column == COL_GAMEPAD
-				kb.text = TEXT_PRESS_KEY if cap_kb else UserSettings.key_display_name(int(_settings.key_bindings.get(slot_id, KEY_NONE)))
-				gp.text = TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(int(_settings.joy_bindings.get(slot_id, JOY_BUTTON_INVALID)))
-				kb.selected = is_sel and selected_column == COL_KEYBOARD
-				gp.selected = is_sel and selected_column == COL_GAMEPAD
-			else:
-				(entry["action_text"] as UiText).selected = is_sel
+	if _in_touch_page and _touch_page != null:
+		_touch_page.selected_row = selected_row
+		_touch_page.refresh(focus_in_tabs)
+	elif _controls_tab != null:
+		_controls_tab.selected_row = selected_row
+		_controls_tab.refresh(focus_in_tabs)
+		_sync_from_controls_tab()
 	else:
 		for i in _option_rows.size():
 			var row_def: Dictionary = _current_rows[i]
@@ -574,6 +688,7 @@ func _value_label_for(row_id: String) -> String:
 func _switch_tab(delta: int) -> void:
 	if _tabs.size() <= 1:
 		return
+	_in_touch_page = false
 	capturing = false
 	capture_ticks = 0
 	selected_tab = posmod(selected_tab + delta, _tabs.size())
@@ -584,38 +699,40 @@ func _switch_tab(delta: int) -> void:
 
 
 func _handle_horizontal(delta: int) -> bool:
+	if _in_touch_page and _touch_page != null:
+		var ok := _touch_page.handle_horizontal(delta)
+		if ok:
+			_refresh_values_and_selection()
+		return ok
+	if _controls_tab != null:
+		var ok := _controls_tab.handle_horizontal()
+		_sync_from_controls_tab()
+		if ok:
+			_refresh_values_and_selection()
+		return ok
 	if selected_row < 0 or selected_row >= _current_rows.size():
 		return false
 	var row_def: Dictionary = _current_rows[selected_row]
-	var rtype := str(row_def["type"])
-	if rtype == "cycle":
+	if str(row_def["type"]) == "cycle":
 		_cycle_option(str(row_def["id"]), delta)
-		return true
-	if rtype == "bind":
-		selected_column = COL_GAMEPAD if selected_column == COL_KEYBOARD else COL_KEYBOARD
-		_refresh_values_and_selection()
 		return true
 	return false
 
 
 func _activate_selected() -> bool:
+	if _in_touch_page and _touch_page != null:
+		return _touch_page.activate_selected()
+	if _controls_tab != null:
+		var ok := _controls_tab.activate_selected()
+		_sync_from_controls_tab()
+		_refresh_values_and_selection()
+		return ok
 	if selected_row < 0 or selected_row >= _current_rows.size():
 		return false
 	var row_def: Dictionary = _current_rows[selected_row]
-	var rtype := str(row_def["type"])
-	match rtype:
+	match str(row_def["type"]):
 		"cycle":
 			_cycle_option(str(row_def["id"]), 1)
-			return true
-		"bind":
-			capturing = true
-			capture_ticks = 0
-			_refresh_values_and_selection()
-			return true
-		"reset":
-			_settings.reset_controls()
-			_save_and_apply()
-			_refresh_values_and_selection()
 			return true
 		"back":
 			_go_back()
@@ -670,53 +787,12 @@ func _save_and_apply() -> void:
 	_settings.apply_all(win, PackedStringArray(), _is_mobile)
 
 
-func _handle_capture_input(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		if not k.pressed or k.echo:
-			return false
-		var code := int(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
-		if code == KEY_ESCAPE:
-			_cancel_capture()
-			return true
-		if selected_column == COL_KEYBOARD and code > 0:
-			var slot_id := str(_current_rows[selected_row]["id"])
-			if _settings.rebind_key(slot_id, code):
-				capturing = false
-				capture_ticks = 0
-				_save_and_apply()
-				_refresh_values_and_selection()
-				return true
-		return true
-
-	if event is InputEventJoypadButton:
-		var jb := event as InputEventJoypadButton
-		if not jb.pressed:
-			return false
-		if selected_column == COL_GAMEPAD:
-			var slot_id := str(_current_rows[selected_row]["id"])
-			if _settings.rebind_joy(slot_id, int(jb.button_index)):
-				capturing = false
-				capture_ticks = 0
-				_save_and_apply()
-				_refresh_values_and_selection()
-				return true
-		return true
-
-	return false
-
-
-func _cancel_capture() -> void:
-	capturing = false
-	capture_ticks = 0
-	_refresh_values_and_selection()
-
-
 func _handle_pointer(pos: Vector2) -> bool:
 	var hit_tab := _tab_bar.hit_test(pos)
 	if hit_tab >= 0:
 		focus_in_tabs = true
-		if hit_tab != selected_tab:
+		if hit_tab != selected_tab or _in_touch_page:
+			_in_touch_page = false
 			selected_tab = hit_tab
 			selected_row = 0
 			_rebuild_current_tab_content()
@@ -724,33 +800,26 @@ func _handle_pointer(pos: Vector2) -> bool:
 		_refresh_values_and_selection()
 		return true
 
-	if _current_tab_id() == "controls":
-		for i in _control_row_nodes.size():
-			var entry: Dictionary = _control_row_nodes[i]
-			var rtype := str(entry["type"])
-			if rtype == "bind":
-				if _text_hit_rect(entry["kb"] as UiText).has_point(pos):
-					focus_in_tabs = false
-					selected_row = i
-					selected_column = COL_KEYBOARD
-					capturing = true
-					capture_ticks = 0
-					_refresh_values_and_selection()
-					return true
-				if _text_hit_rect(entry["gp"] as UiText).has_point(pos):
-					focus_in_tabs = false
-					selected_row = i
-					selected_column = COL_GAMEPAD
-					capturing = true
-					capture_ticks = 0
-					_refresh_values_and_selection()
-					return true
-			else:
-				if _text_hit_rect(entry["action_text"] as UiText).has_point(pos):
-					focus_in_tabs = false
-					selected_row = i
-					_refresh_values_and_selection()
-					return _activate_selected()
+	if _in_touch_page and _touch_page != null:
+		var res := _touch_page.handle_pointer(pos)
+		if bool(res["hit"]):
+			focus_in_tabs = false
+			selected_row = _touch_page.selected_row
+			_refresh_values_and_selection()
+			if bool(res["activated"]):
+				return _touch_page.activate_selected()
+			return true
+		return false
+
+	if _controls_tab != null:
+		var res := _controls_tab.handle_pointer(pos)
+		if bool(res["hit"]):
+			focus_in_tabs = false
+			_sync_from_controls_tab()
+			_refresh_values_and_selection()
+			if bool(res["activated"]):
+				return _controls_tab.activate_selected()
+			return true
 		return false
 
 	for i in _option_rows.size():
@@ -780,21 +849,6 @@ func _go_back() -> void:
 		var tree := get_tree()
 		if tree != null:
 			tree.change_scene_to_file(MenuRoutes.TITLE_SCENE)
-
-
-func _text_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	var w := UiText.text_width(t.text)
-	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return Rect2(t.position.x + t.align_offset_x(), t.position.y, w, h)
-
-
-func _text_hit_rect(t: UiText) -> Rect2:
-	var r := _text_rect(t)
-	if r.size == Vector2.ZERO:
-		return Rect2()
-	return Rect2(r.position.x - 4, r.position.y - 4, r.size.x + 8, r.size.y + 8)
 
 
 func _load_texture(path: String) -> Texture2D:

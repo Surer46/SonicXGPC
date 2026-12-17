@@ -28,6 +28,15 @@ const ARGUMENT := "--hud"
 ## Clave en la configuración de usuario de ScreenMode (ScreenMode.config_path).
 const CONFIG_SECTION := "video"
 const CONFIG_KEY := "hud"
+## Grupos editables del HUD (A78): puntos/tiempo/anillos juntos, vidas con pausa
+## y barra de efectos.
+const HUD_GROUPS := ["stats", "lives", "effects"]
+const _DIGIT_SIZE := Vector2i(9, 13)
+## Medidas aproximadas del icono de vidas respecto a su hotspot para validar
+## desplazamientos al cargar sin instanciar la escena del nivel.
+const _ICON_LOCAL_RECT := Rect2i(-14, -22, 48, 22)
+
+static var _cached_default: HudLayout = null
 
 var data := {}
 ## Objeto de la capa GUI (por nombre) del frame "gui_frame".
@@ -121,3 +130,47 @@ func position_of(layout: String, piece_name: String, view: Vector2i, digit_size 
 		"derecha_centro":
 			pos += Vector2i(view.x, view.y / 2)
 	return pos
+
+
+## Instancia compartida de fábrica para consultas de geometría (UserSettings).
+static func shared_default() -> HudLayout:
+	if _cached_default == null:
+		_cached_default = load_default()
+	return _cached_default
+
+
+## Rectángulo base de un grupo editable del HUD (sin desplazamiento del usuario).
+func group_base_rect(layout: String, group_id: String, view: Vector2i) -> Rect2i:
+	if not NAMES.has(layout):
+		return Rect2i()
+	match group_id:
+		"stats":
+			var rect := Rect2i()
+			for row in ["score", "tiempo", "anillos"]:
+				var spec := piece(layout, "placa_%s" % row)
+				var at := position_of(layout, "placa_%s" % row, view)
+				var r := Rect2i(at, Vector2i(int(spec.get("ancho", 0)), int(spec.get("alto", 0))))
+				rect = r if rect.size == Vector2i.ZERO else rect.merge(r)
+			return rect
+		"lives":
+			var icon_pos := position_of(layout, "icono", view)
+			var rect := Rect2i(icon_pos + _ICON_LOCAL_RECT.position, _ICON_LOCAL_RECT.size)
+			var lives_pos := position_of(layout, "vidas", view, _DIGIT_SIZE)
+			var lives_rect := Rect2i(lives_pos.x - _DIGIT_SIZE.x * 2, lives_pos.y, _DIGIT_SIZE.x * 2, _DIGIT_SIZE.y)
+			rect = rect.merge(lives_rect)
+			var pause_spec := piece(layout, "pausa")
+			if bool(pause_spec.get("visible", true)):
+				var p_pos := position_of(layout, "pausa", view)
+				var p_rect := Rect2i(p_pos, Vector2i(int(pause_spec.get("ancho", 14)), maxi(int(pause_spec.get("alto", 15)), 15)))
+				rect = rect.merge(p_rect)
+			return rect
+		"effects":
+			var spec := piece(layout, "barra")
+			var at := position_of(layout, "barra", view)
+			var count := (data.get("efectos", {}).get("iconos", []) as Array).size()
+			var width := int(spec.get("ancho", 24))
+			var step := int(spec.get("paso", 18))
+			var margin := int(spec.get("margen", 13))
+			return Rect2i(at, Vector2i(width, 2 * margin + count * step))
+		_:
+			return Rect2i()

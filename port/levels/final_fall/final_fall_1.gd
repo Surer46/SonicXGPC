@@ -29,6 +29,8 @@ var parallax: Node2D = null
 var objects_view: LevelObjectsView = null
 ## HUD (A26); solo con decorado.
 var hud: LevelHud = null
+## Controles táctiles (A78); solo con decorado.
+var touch_controls: TouchControls = null
 var player: Player = null
 ## Tarjeta del acto (A70); null si la escena no se juega sola.
 var act_card: ActCard = null
@@ -42,6 +44,11 @@ func _ready() -> void:
 	if first and level != null and level.camera != null:
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		act_card = FinalFallActCard.start(self, level, 1)
+		if act_card != null and touch_controls != null:
+			touch_controls.suppressed = true
+			act_card.finished.connect(func() -> void:
+				if is_instance_valid(touch_controls):
+					touch_controls.suppressed = false)
 
 
 ## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
@@ -82,6 +89,10 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(hud)
 		if not hud.setup(level, player):
 			push_warning("final_fall_1: no se pudo construir el HUD")
+		touch_controls = TouchControls.new()
+		touch_controls.name = "TouchControls"
+		add_child(touch_controls)
+		touch_controls.setup(level.camera.screen_size())
 		# Una sola conexión: parallax, objetos y HUD, tras cada tick del nivel.
 		level.ticked.connect(_after_level_tick)
 		# Primer paso con la cámara ya colocada sobre el jugador.

@@ -333,14 +333,16 @@ static func _lit(hud: LevelHud) -> Array:
 	return out
 
 
-# A40: la pausa y el apóstrofo usan los PNG nuevos de B9, y el apóstrofo avanza
-# el cursor lo que mide su imagen (5 px), no el recorte del divisor.
+# A40 / A78: la pausa usa la textura de Refined MTC (tactil/pausa.png) solo en
+# movil (en pc sigue oculta), y el apóstrofo usa el PNG de B9 y avanza el cursor
+# lo que mide su imagen (5 px), no el recorte del divisor.
 func test_j_pausa_y_apostrofo_en_png() -> Variant:
 	var sc := _scene(SCREEN_16_9, "movil")
 	var hud: LevelHud = sc.hud
 	hud.tick()
-	var pause_file := hud.pause_button.texture.resource_path.get_file() \
+	var pause_path := hud.pause_button.texture.resource_path \
 			if hud.pause_button.texture != null else ""
+	var pause_visible_movil := hud.pause_button.visible
 	var glyphs := hud.time_node.get_children()
 	var file := ""
 	var size := Vector2i.ZERO
@@ -353,8 +355,15 @@ func test_j_pausa_y_apostrofo_en_png() -> Variant:
 		for i in [1, 2, 4]:
 			xs.append(int((glyphs[i] as Sprite2D).position.x) - base)
 	sc.free()
-	if pause_file != "pause.png":
-		return "pausa: %s, esperado pause.png" % pause_file
+	var sc_pc := _scene(SCREEN_16_9, "pc")
+	var hud_pc: LevelHud = sc_pc.hud
+	hud_pc.tick()
+	var pause_visible_pc := hud_pc.pause_button.visible
+	sc_pc.free()
+	if pause_path != "res://assets/ui/tactil/pausa.png":
+		return "pausa: %s, esperado res://assets/ui/tactil/pausa.png" % pause_path
+	if not pause_visible_movil or pause_visible_pc:
+		return "visibilidad pausa: movil=%s pc=%s" % [str(pause_visible_movil), str(pause_visible_pc)]
 	if file != "glyph_apostrophe.png" or size != Vector2i(5, 6):
 		return "apóstrofo: %s %s" % [file, str(size)]
 	if xs != [9, 14, 32]:
