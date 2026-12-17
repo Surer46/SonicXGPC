@@ -103,7 +103,7 @@ static func kill(p: Player) -> void:
 ## Rutinas 4, 6 y 8 (Player.step las llama en lugar de los modos).
 static func step_routine(p: Player) -> void:
 	if p.gone:
-		_gone_step(p)
+		step_gone(p)
 	elif p.dead:
 		_dead_step(p)
 	else:
@@ -208,18 +208,25 @@ static func _hurt_step(p: Player) -> void:
 	p.record_pos()
 
 
+## CheckGameOver: marca gone, resta una vida y arranca restart_countdown (o
+## game_over con cuenta 0 si las vidas llegan a 0). Compartido entre Player y
+## FlightPlayer.
+static func consume_life(p: Object) -> void:
+	p.gone = true
+	p.restart_countdown = C.RESTART_COUNTDOWN
+	p.lives -= 1
+	if p.lives <= 0:
+		p.lives = 0
+		p.game_over = true
+		p.restart_countdown = 0
+
+
 ## Obj01_Dead: CheckGameOver (y > Camera_Max_Y_pos + $100 -> rutina 8,
 ## restart_countdown 60, vidas - 1; sin vidas, game over con cuenta 0) y
 ## ObjectMoveAndFall (mueve con la velocidad vieja y suma $38).
 static func _dead_step(p: Player) -> void:
 	if p.below_bottom(C.DEATH_GONE_MARGIN):
-		p.gone = true
-		p.restart_countdown = C.RESTART_COUNTDOWN
-		p.lives -= 1
-		if p.lives <= 0:
-			p.lives = 0
-			p.game_over = true
-			p.restart_countdown = 0
+		consume_life(p)
 	p.x_sub += p.xsp
 	p.y_sub += p.ysp
 	p.ysp += C.DEATH_GRAVITY
@@ -227,12 +234,12 @@ static func _dead_step(p: Player) -> void:
 
 
 ## Obj01_Gone: "subq.w #1,restart_countdown"; al llegar a 0 S2 reinicia el
-## nivel. Aquí queda en 0 y el Level llama a respawn (needs_respawn).
-static func _gone_step(p: Player) -> void:
+## nivel. Aquí queda en 0 y el nivel llama a respawn / reinicio (needs_respawn).
+static func step_gone(p: Object) -> void:
 	if p.restart_countdown > 0:
 		p.restart_countdown -= 1
 
 
-## Cuenta de Obj01_Gone terminada y con vidas: el Level lo hace reaparecer.
-static func needs_respawn(p: Player) -> bool:
+## Cuenta de Obj01_Gone terminada y con vidas: el nivel lo hace reaparecer o reinicia.
+static func needs_respawn(p: Object) -> bool:
 	return p.gone and not p.game_over and p.restart_countdown == 0

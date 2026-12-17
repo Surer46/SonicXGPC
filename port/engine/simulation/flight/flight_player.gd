@@ -9,8 +9,12 @@ extends Node
 
 signal control_gained
 signal boost_started
+signal rings_lost(x_px: float, y_px: float, count: int)
+signal defeated
+signal fell_off_screen
 
-enum State { ENTERING, ACTIVE }
+enum State { ENTERING, ACTIVE, DEFEATED }
+enum PushKind { NONE = 0, MEDIUM = 1, LARGE = 2 }
 
 var input_source: InputSource = null
 var state: int = State.ENTERING
@@ -24,6 +28,9 @@ var ysp_sub: int = 0
 ## Empuje externo en X (subpíxeles/tick) para peligros y jefe (A94/A95).
 ## Suma a la velocidad horizontal y el límite izquierdo (x = 20) lo pone a 0.
 var external_push_x_sub: int = 0
+## Perfil de empuje activo (NONE / MEDIUM / LARGE) y ticks restantes.
+var push_kind: int = PushKind.NONE
+var push_timer: int = 0
 
 ## Contador de impulso (30 -> 0). Mientras sea > 0 no hay control horizontal.
 var boost_timer: int = 0
@@ -35,11 +42,20 @@ var vertical_input: int = 0
 ## Temporizador de golpe (para A94; > 0 muestra animación 1 en presentación).
 var hurt_timer: int = 0
 
+## Contadores de gasto de anillos (5 s de espera y luego 1 anillo/s).
+var ring_drain_delay: int = PhysicsConstants.FLIGHT_RING_DRAIN_DELAY_TICKS
+var ring_drain_timer: int = PhysicsConstants.FLIGHT_RING_DRAIN_INTERVAL_TICKS
+
+## Estado de derrota y vidas (mismas reglas y constantes que Player/PlayerHealth).
+var gone: bool = false
+var game_over: bool = false
+var restart_countdown: int = 0
+
 ## Estado de HUD (interfaz mínima compartida con LevelHud).
 var score: int = 0
 var act_time: int = 0
 var rings: int = PhysicsConstants.FLIGHT_START_RINGS
-var lives: int = PhysicsConstants.FLIGHT_START_LIVES
+var lives: int = PhysicsConstants.LIVES_START
 var is_super: bool = true
 
 ## Último InputState leído (útil para diagnóstico y pruebas).
@@ -47,20 +63,33 @@ var last_input: InputState = InputState.new()
 
 
 func reset_entry() -> void:
+	score = 0
+	lives = PhysicsConstants.LIVES_START
+	reset_for_restart()
+
+
+## Reinicia posición, anillos, estado y contadores conservando vidas y puntuación.
+func reset_for_restart() -> void:
 	state = State.ENTERING
 	x_sub = PhysicsConstants.FLIGHT_ENTRY_START_X_PX * PhysicsConstants.SUBPIXELS_PER_PIXEL
 	y_sub = PhysicsConstants.FLIGHT_ENTRY_Y_PX * PhysicsConstants.SUBPIXELS_PER_PIXEL
 	xsp_sub = 0
 	ysp_sub = 0
 	external_push_x_sub = 0
+	push_kind = PushKind.NONE
+	push_timer = 0
 	boost_timer = 0
 	bob_angle_deg = 0
 	vertical_input = 0
 	hurt_timer = 0
-	score = 0
+	ring_drain_delay = PhysicsConstants.FLIGHT_RING_DRAIN_DELAY_TICKS
+	ring_drain_timer = PhysicsConstants.FLIGHT_RING_DRAIN_INTERVAL_TICKS
+	gone = false
+	game_over = false
+	restart_countdown = 0
 	act_time = 0
 	rings = PhysicsConstants.FLIGHT_START_RINGS
-	lives = PhysicsConstants.FLIGHT_START_LIVES
+	is_super = true
 	last_input = InputState.new()
 
 
@@ -76,6 +105,8 @@ func y_px() -> float:
 
 ## Desplazamiento vertical de balanceo en píxeles: 4 * sin(a).
 func bob_offset_px() -> float:
+	if state == State.DEFEATED:
+		return 0.0
 	return float(PhysicsConstants.FLIGHT_BOB_AMPLITUDE_PX) * sin(deg_to_rad(float(bob_angle_deg)))
 
 
@@ -92,10 +123,81 @@ func hud_active_effects() -> Array[String]:
 	return out
 
 
+## Inicia un perfil de empuje hacia la izquierda (asteroide mediano o grande).
+func start_push(kind: int) -> void:
+	if state != State.ACTIVE:
+		return
+	if kind == PushKind.MEDIUM:
+		push_kind = PushKind.MEDIUM
+		push_timer = PhysicsConstants.FLIGHT_PUSH_MEDIUM_DURATION
+		external_push_x_sub = _push_step_speed(push_kind, push_timer)
+		hurt_timer = maxi(hurt_timer, push_timer)
+	elif kind == PushKind.LARGE:
+		push_kind = PushKind.LARGE
+		push_timer = PhysicsConstants.FLIGHT_PUSH_LARGE_DURATION
+		external_push_x_sub = _push_step_speed(push_kind, push_timer)
+		hurt_timer = maxi(hurt_timer, push_timer)
+
+
+func clear_push() -> void:
+	push_kind = PushKind.NONE
+	push_timer = 0
+	external_push_x_sub = 0
+
+
+func add_rings(count: int) -> void:
+	if state != State.ACTIVE or count <= 0:
+		return
+	rings += count
+
+
+## Quita anillos sin bajar de 0 y emite rings_lost para los anillos visuales (A95).
+## Si llega a 0 dispara la derrota. Devuelve los anillos realmente restados.
+func lose_rings(amount: int = PhysicsConstants.FLIGHT_LOSE_RINGS_COUNT) -> int:
+	if state != State.ACTIVE or amount <= 0:
+		return 0
+	var lost := mini(rings, amount)
+	rings = maxi(0, rings - amount)
+	if lost > 0:
+		rings_lost.emit(x_px(), collision_y_px(), lost)
+	if rings == 0:
+		trigger_defeat()
+	else:
+		hurt_timer = maxi(hurt_timer, PhysicsConstants.FLIGHT_HURT_RING_LOSS_TICKS)
+	return lost
+
+
+## Pasa al estado de derrota: deja de responder y cae desde donde estaba.
+func trigger_defeat() -> void:
+	if state == State.DEFEATED:
+		return
+	y_sub = roundi(collision_y_px() * float(PhysicsConstants.SUBPIXELS_PER_PIXEL))
+	state = State.DEFEATED
+	xsp_sub = 0
+	ysp_sub = 0
+	clear_push()
+	boost_timer = 0
+	vertical_input = 0
+	hurt_timer = 0
+	is_super = false
+	defeated.emit()
+
+
+## Igual que PlayerHealth.needs_respawn: cayó, tiene vidas y terminó el fundido.
+func needs_restart() -> bool:
+	return PlayerHealth.needs_respawn(self)
+
+
 ## Avanza un tick de física (60 Hz) dentro de los límites de view_size.
 func tick(view_size: Vector2i) -> void:
 	var inp := input_source.poll() if input_source != null else InputState.new()
 	last_input = inp
+
+	if state == State.DEFEATED:
+		vertical_input = 0
+		_step_defeated(view_size)
+		return
+
 	bob_angle_deg = (bob_angle_deg + PhysicsConstants.FLIGHT_BOB_DEG_PER_TICK) % 360
 	if hurt_timer > 0:
 		hurt_timer -= 1
@@ -107,6 +209,7 @@ func tick(view_size: Vector2i) -> void:
 
 	act_time += 1
 	_step_active(inp, view_size)
+	_step_ring_drain()
 
 
 func _step_entry() -> void:
@@ -183,10 +286,17 @@ func _step_active(inp: InputState, view_size: Vector2i) -> void:
 	if x_sub <= min_x:
 		x_sub = min_x
 		xsp_sub = 0
-		external_push_x_sub = 0
+		clear_push()
 	elif x_sub >= max_x:
 		x_sub = max_x
 		xsp_sub = 0
+
+	if push_timer > 0:
+		push_timer -= 1
+		if push_timer == 0:
+			clear_push()
+		else:
+			external_push_x_sub = _push_step_speed(push_kind, push_timer)
 
 	if y_sub <= min_y:
 		y_sub = min_y
@@ -194,6 +304,32 @@ func _step_active(inp: InputState, view_size: Vector2i) -> void:
 	elif y_sub >= max_y:
 		y_sub = max_y
 		ysp_sub = 0
+
+
+func _step_ring_drain() -> void:
+	if state != State.ACTIVE:
+		return
+	if ring_drain_delay > 0:
+		ring_drain_delay -= 1
+		return
+	ring_drain_timer -= 1
+	if ring_drain_timer <= 0:
+		ring_drain_timer = PhysicsConstants.FLIGHT_RING_DRAIN_INTERVAL_TICKS
+		rings = maxi(0, rings - 1)
+		if rings == 0:
+			trigger_defeat()
+
+
+func _step_defeated(view_size: Vector2i) -> void:
+	if gone:
+		PlayerHealth.step_gone(self)
+		return
+	ysp_sub += PhysicsConstants.FLIGHT_DEFEAT_GRAVITY_SUB
+	y_sub += ysp_sub
+	var bottom_limit := (view_size.y + PhysicsConstants.FLIGHT_DEFEAT_BOTTOM_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	if y_sub > bottom_limit:
+		PlayerHealth.consume_life(self)
+		fell_off_screen.emit()
 
 
 static func _approach(current: int, target: int, step: int) -> int:
@@ -215,4 +351,24 @@ static func _boost_step_speed(remaining: int) -> int:
 		return PhysicsConstants.FLIGHT_BOOST_SPEED_4
 	if remaining > PhysicsConstants.FLIGHT_BOOST_T5:
 		return PhysicsConstants.FLIGHT_BOOST_SPEED_5
+	return 0
+
+
+static func _push_step_speed(kind: int, remaining: int) -> int:
+	if remaining <= 0:
+		return 0
+	if kind == PushKind.MEDIUM:
+		if remaining > PhysicsConstants.FLIGHT_PUSH_MEDIUM_T1:
+			return PhysicsConstants.FLIGHT_PUSH_SPEED_4_SUB
+		if remaining > PhysicsConstants.FLIGHT_PUSH_MEDIUM_T2:
+			return PhysicsConstants.FLIGHT_PUSH_SPEED_3_SUB
+		if remaining > PhysicsConstants.FLIGHT_PUSH_MEDIUM_T3:
+			return PhysicsConstants.FLIGHT_PUSH_SPEED_2_SUB
+		return PhysicsConstants.FLIGHT_PUSH_SPEED_1_SUB
+	if kind == PushKind.LARGE:
+		if remaining > PhysicsConstants.FLIGHT_PUSH_LARGE_T1:
+			return PhysicsConstants.FLIGHT_PUSH_SPEED_4_SUB
+		if remaining > PhysicsConstants.FLIGHT_PUSH_LARGE_T2:
+			return PhysicsConstants.FLIGHT_PUSH_SPEED_3_SUB
+		return PhysicsConstants.FLIGHT_PUSH_SPEED_2_SUB
 	return 0

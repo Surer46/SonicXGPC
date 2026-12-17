@@ -121,11 +121,28 @@ func object_animation(handle: int, anim_index: int = 0, dir_index: int = 0) -> D
 
 
 func object_first_image(handle: int) -> int:
-	var anim := object_animation(handle, 0, 0)
+	var anim := object_first_animation(handle)
 	var frames: Array = anim.get("frames", [])
 	if frames.is_empty():
 		return -1
 	return int(frames[0])
+
+
+## Devuelve la animación índice 0 si existe, o la primera animación disponible
+## del objeto (útil para objetos como 727 índice 12 o 761 índice 4).
+func object_first_animation(handle: int, dir_index: int = 0) -> Dictionary:
+	var obj := object_data(handle)
+	if obj.is_empty():
+		return {}
+	var anims: Variant = obj.get("animaciones", [])
+	if typeof(anims) == TYPE_ARRAY and not (anims as Array).is_empty():
+		for a_var in anims as Array:
+			if typeof(a_var) == TYPE_DICTIONARY and int((a_var as Dictionary).get("indice", -1)) == 0:
+				return object_animation(handle, 0, dir_index)
+		var first_var: Variant = (anims as Array)[0]
+		if typeof(first_var) == TYPE_DICTIONARY:
+			return object_animation(handle, int((first_var as Dictionary).get("indice", 0)), dir_index)
+	return object_animation(handle, 0, dir_index)
 
 
 func instances_of(handle: int) -> Array[Dictionary]:

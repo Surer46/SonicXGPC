@@ -20,6 +20,15 @@ const OBJ_SEA_4 := 750
 const OBJ_DEATH_EGG := 735
 const OBJ_EXPLOSION := 759
 const OBJ_SONIC := 768
+const OBJ_SONIC_DEATH := 727
+const OBJ_ASTEROID_SMALL := 786
+const OBJ_ASTEROID_MEDIUM := 767
+const OBJ_ASTEROID_LARGE := 751
+const OBJ_DEBRIS_A := 788
+const OBJ_DEBRIS_B := 792
+const OBJ_RING := 789
+const OBJ_RING_SPARKLE := 761
+const OBJ_LOST_RING := 736
 
 const DEATH_EGG_RIGHT_MARGIN := 35
 const DEATH_EGG_START_Y := 34.0
@@ -27,10 +36,25 @@ const DEATH_EGG_START_Y := 34.0
 var level: FlightLevel = null
 var player: FlightPlayer = null
 var backdrop: FlightBackdrop = null
+var hazards_view: FlightHazardsView = null
 var player_view: FlightPlayerView = null
 var hud: LevelHud = null
 var touch_controls: TouchControls = null
 var act_card: ActCard = null
+
+
+static func hazards_view_config() -> Dictionary:
+	return {
+		"asteroid_handles": {
+			FlightHazards.AsteroidSize.SMALL: OBJ_ASTEROID_SMALL,
+			FlightHazards.AsteroidSize.MEDIUM: OBJ_ASTEROID_MEDIUM,
+			FlightHazards.AsteroidSize.LARGE: OBJ_ASTEROID_LARGE,
+		},
+		"debris_handles": [OBJ_DEBRIS_A, OBJ_DEBRIS_B],
+		"ring_handle": OBJ_RING,
+		"sparkle_handle": OBJ_RING_SPARKLE,
+		"lost_ring_handle": OBJ_LOST_RING,
+	}
 
 
 static func backdrop_config() -> Dictionary:
@@ -92,10 +116,16 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		if not backdrop.setup(assets, backdrop_config(), view):
 			push_warning("the_doomsday: no se pudo construir el fondo (%s)" % SCENE_JSON)
 
+		hazards_view = FlightHazardsView.new()
+		hazards_view.name = "HazardsView"
+		add_child(hazards_view)
+		if not hazards_view.setup(assets, level, player, hazards_view_config()):
+			push_warning("the_doomsday: no se pudo construir la vista de peligros")
+
 		player_view = FlightPlayerView.new()
 		player_view.name = "PlayerView"
 		add_child(player_view)
-		if not player_view.setup(assets, player, OBJ_SONIC):
+		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH):
 			push_warning("the_doomsday: no se pudo construir la vista del jugador")
 
 		hud = LevelHud.new()
@@ -117,6 +147,8 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 func _after_level_tick(_tick_count: int) -> void:
 	if backdrop != null:
 		backdrop.tick()
+	if hazards_view != null:
+		hazards_view.tick()
 	if player_view != null:
 		player_view.tick()
 	if hud != null:
