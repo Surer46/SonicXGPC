@@ -641,7 +641,9 @@ func _open_editor(editor_mode: LayoutEditor.Mode) -> void:
 	if _layout_editor != null:
 		return
 	var preview_level := _create_preview_level()
-	var hud_layout := HudLayout.choose(OS.get_cmdline_user_args(), _is_mobile)
+	var hud_layout := HudLayout.choose(
+		OS.get_cmdline_user_args(), _is_mobile, TouchAvailability.should_show_controls()
+	)
 	_layout_editor = LayoutEditor.new()
 	_layout_editor.name = "LayoutEditor"
 	add_child(_layout_editor)
