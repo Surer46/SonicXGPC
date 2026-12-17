@@ -61,5 +61,27 @@
    "wwkkkkkkkkkkkkwwkkkkkw............wkkkkkw....wkkkkkwwkkkkkkkkkkkkwwkkkkkw.wwkkkkkwkkkkkkkkkkkkkww",
    ".wwwwwwwwwwwwwwwwwwwww............wwwwwww....wwwwwwwwwwwwwwwwwwwwwwwwwwww..wwwwwwwwwwwwwwwwwwwww."
   ]
+ },
+ "encabezado_act_select": {
+  "paleta": {
+   "w": "f8f8f8",
+   "k": "000008"
+  },
+  "filas": [
+   ".....wwwwwwww......wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..........wwwwwwwwwwwwww.wwwwwwwwwwwwwwwwwwwwwww......wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+   "....wwkkkkkkw......wwkkkkkkkkkkkkkkwkkkkkkkkkkkkkw.........wwkkkkkkkkkkkkw.wkkkkkkkkkkkkkkwwkkkkkw......wkkkkkkkkkkkkkkwwkkkkkkkkkkkkkkwkkkkkkkkkkkkkw",
+   "....wkkkkkkkww.....wkkkkkkkkkkkkkkkwkkkkkkkkkkkkkw.........wkkkkkkkkkkkkkw.wkkkkkkkkkkkkkkwwkkkkkw......wkkkkkkkkkkkkkkwkkkkkkkkkkkkkkkwkkkkkkkkkkkkkw",
+   "...wwkkkkkkkkw.....wkkkkkkkkkkkkkkkwkkkkkkkkkkkkkw.........wkkkkkkkkkkkkkw.wkkkkkkkkkkkkkkwwkkkkkw......wkkkkkkkkkkkkkkwkkkkkkkkkkkkkkkwkkkkkkkkkkkkkw",
+   "...wkkkkkkkkkw.....wkkkkkwwwwwwwwwwwwwwwkkkkkwwwww.........wkkkkkwwwwwwwww.wkkkkkwwwwwwwwwwwkkkkkw......wkkkkkwwwwwwwwwwkkkkkwwwwwwwwwwwwwwwkkkkkwwwww",
+   "...wkkkkkkkkkww....wkkkkkw.............wkkkkkw.............wkkkkkwwwwwwwww.wkkkkkwwwww.....wkkkkkw......wkkkkkwwwww....wkkkkkw.............wkkkkkw....",
+   "..wwkkkkwkkkkkw....wkkkkkw.............wkkkkkw.............wkkkkkkkkkkkkkwwwkkkkkkkkkw.....wkkkkkw......wkkkkkkkkkw....wkkkkkw.............wkkkkkw....",
+   "..wkkkkkwkkkkkww...wkkkkkw.............wkkkkkw.............wkkkkkkkkkkkkkkwwkkkkkkkkkw.....wkkkkkw......wkkkkkkkkkw....wkkkkkw.............wkkkkkw....",
+   ".wwkkkkkkkkkkkkw...wkkkkkw.............wkkkkkw.............wwwkkkkkkkkkkkkwwkkkkkkkkkw.....wkkkkkw......wkkkkkkkkkw....wkkkkkw.............wkkkkkw....",
+   ".wkkkkkkkkkkkkkw...wkkkkkwwwwwwwwwww...wkkkkkw.............wwwwwwwwwwkkkkkwwkkkkkwwwwwwwwwwwkkkkkwwwwwwwwkkkkkwwwwwwwwwwkkkkkwwwwwwwwwww...wkkkkkw....",
+   ".wkkkkkkkkkkkkkww..wkkkkkkkkkkkkkkkw...wkkkkkw.............wkkkkkkkkkkkkkkwwkkkkkkkkkkkkkkwwkkkkkkkkkkkkwkkkkkkkkkkkkkkwkkkkkkkkkkkkkkkw...wkkkkkw....",
+   "wwkkkkwwwwwwkkkkw..wkkkkkkkkkkkkkkkw...wkkkkkw.............wkkkkkkkkkkkkkkwwkkkkkkkkkkkkkkwwkkkkkkkkkkkkwkkkkkkkkkkkkkkwkkkkkkkkkkkkkkkw...wkkkkkw....",
+   "wkkkkww....wkkkkw..wwkkkkkkkkkkkkkkw...wkkkkkw.............wkkkkkkkkkkkkkwwwkkkkkkkkkkkkkkwwkkkkkkkkkkkkwkkkkkkkkkkkkkkwwkkkkkkkkkkkkkkw...wkkkkkw....",
+   "wwwwwww....wwwwww..wwwwwwwwwwwwwwwww...wwwwwww.............wwwwwwwwwwwwwww.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwwwwww...."
+  ]
  }
 }

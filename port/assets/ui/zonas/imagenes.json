@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "final_fall": {
+      "archivo": "final_fall.png",
+      "imagen": 7662,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    }
+  }
+}

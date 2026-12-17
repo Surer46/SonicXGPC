@@ -196,12 +196,13 @@ func test_filas_visibles_bloqueadas_progreso_y_quit_solo_pc() -> Variant:
 	var gp_as_debug := GameProgress.is_act_select_unlocked()
 	var gp_ta_debug := GameProgress.is_time_attack_unlocked()
 	var mm_dbg := _make_menu(VIEW_16_9, false)
-	# Mientras MenuRoutes.ACT_SELECT_SCENE no exista, sigue en LOCKED incluso en debug.
-	var as_locked_missing_scene := mm_dbg.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT)
-	# Cuando la escena existe, en debug se desbloquea ACT SELECT (pero no TIME ATTACK).
-	mm_dbg.act_select_scene_path = MenuRoutes.OPTIONS_SCENE
+	# Con MenuRoutes.ACT_SELECT_SCENE existente, en debug ACT SELECT está desbloqueada (TIME ATTACK no).
 	var as_locked_with_scene_dbg := mm_dbg.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT)
 	var ta_locked_with_scene_dbg := mm_dbg.is_row_locked(MainMenuScreen.ROW_ID_TIME_ATTACK)
+	# Si la escena de ACT SELECT no existe, sigue en LOCKED incluso en debug.
+	mm_dbg.act_select_scene_path = "res://menus/act_select/no_existe.tscn"
+	var as_locked_missing_scene := mm_dbg.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT)
+	mm_dbg.act_select_scene_path = MenuRoutes.ACT_SELECT_SCENE
 	# Con un acto terminado y escena existente, ambas se desbloquean.
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 1
@@ -362,7 +363,7 @@ func test_palanca_repeticion_ok_back_y_toque_unico() -> Variant:
 		return "OK no abrió OPTIONS: %s" % str(req_after_ok)
 	if req_after_back != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE]:
 		return "BACK no pidió TITLE_SCENE: %s" % str(req_after_back)
-	if req_after_direct != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE, MenuRoutes.START_GAME_SCENE]:
+	if req_after_direct != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE, MenuRoutes.start_game_scene()]:
 		return "toque directo actuó mal o doble: %s" % str(req_after_direct)
 	return true
 

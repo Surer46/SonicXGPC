@@ -11,9 +11,11 @@ const CURSOR_PATH := FONT_DIR + "cursor.png"
 const LINE_PATH := FONT_DIR + "linea.png"
 const LINE_SELECTED_PATH := FONT_DIR + "linea_elegida.png"
 const OPTIONS_HEADER_PATH := FONT_DIR + "encabezado_options.png"
+const ACT_SELECT_HEADER_PATH := FONT_DIR + "encabezado_act_select.png"
 const MENU_DIR := "res://assets/ui/menu/"
 const MENU_FONDO_PATH := MENU_DIR + "fondo.png"
 const MAIN_MENU_HEADER_PATH := MENU_DIR + "encabezado_main_menu.png"
+const MENU_ZONE_FRAME_PATH := MENU_DIR + "marco_zona.png"
 const MENU_CUADROS_FMT := MENU_DIR + "cuadros_%d.png"
 
 ## Color de texto bloqueado (A85).
