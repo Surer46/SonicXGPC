@@ -7,6 +7,9 @@ extends RefCounted
 
 const FONT_DIR := "res://assets/ui/fuente/"
 const FONT_JSON_PATH := FONT_DIR + "fuente.json"
+const CURSOR_PATH := FONT_DIR + "cursor.png"
+const LINE_PATH := FONT_DIR + "linea.png"
+const LINE_SELECTED_PATH := FONT_DIR + "linea_elegida.png"
 const MENU_DIR := "res://assets/ui/menu/"
 const MENU_FONDO_PATH := MENU_DIR + "fondo.png"
 const MENU_CUADROS_FMT := MENU_DIR + "cuadros_%d.png"

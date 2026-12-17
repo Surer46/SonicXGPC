@@ -6,6 +6,8 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
+├─ menus/                     pantallas de menú y rutas de transición (conoce menús y niveles)
+│  └─ title/                  pantalla de título y su menú
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
 │  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
 └─ engine/
@@ -27,6 +29,7 @@ port/
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
    │  ├─ hud/
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo de menú)
    │  └─ screen/              resolución, formato de pantalla y tarjeta de acto
    ├─ replay/                 grabar y reproducir partidas
    ├─ debug/                  vistas de depuración y demostraciones
@@ -42,6 +45,7 @@ port/
 | `presentation/` | lo anterior y `presentation/` |
 | `replay/`, `debug/` | todo, también `levels/` |
 | `levels/` | todo, menos `replay/` y `debug/` |
+| `menus/` | `engine/presentation/`, `menus/` y `levels/` (rutas de transición) |
 | `tests/` | todo |
 
 - La simulación avisa con señales; no llama al dibujo ni sabe que existe.
