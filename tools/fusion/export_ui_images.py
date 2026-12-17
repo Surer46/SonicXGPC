@@ -7,6 +7,7 @@ tools/fusion/mfa_reader.py and saves them unchanged as PNG:
   - <out_dir>/tarjeta/<name>.png   (act title-card pieces)
   - <out_dir>/titulo/<name>.png    (title screen pieces)
   - <out_dir>/menu/<name>.png      (menu background pieces)
+  - <out_dir>/zonas/<name>.png     (zone thumbnails, 112x112)
   - imagenes.json in each group directory
 
 Usage (from worktree root):
@@ -98,6 +99,7 @@ TITULO: dict[str, int] = {
 MENU: dict[str, int] = {
     "fondo": 8664,
     "encabezado_main_menu": 3655,
+    "marco_zona": 4011,
     "cuadros_0": 1690,
     "cuadros_1": 1691,
     "cuadros_2": 1692,
@@ -106,6 +108,11 @@ MENU: dict[str, int] = {
     "cuadros_5": 1695,
     "cuadros_6": 1696,
     "cuadros_7": 1697,
+}
+
+# Miniaturas de 112x112 del objeto "levelselect" (frame 3); solo las del catálogo.
+ZONAS: dict[str, int] = {
+    "final_fall": 7662,
 }
 
 
@@ -168,17 +175,19 @@ def export_group(
 
 
 def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[str, Any]]]:
-    """Export efectos/, tarjeta/, titulo/ and menu/ groups under out_dir."""
+    """Export efectos/, tarjeta/, titulo/, menu/ and zonas/ groups under out_dir."""
     with mfa_reader.MFAReader(mfa_path) as mfa:
         efectos_meta = export_group(mfa, out_dir / "efectos", dict(EFECTOS))
         tarjeta_meta = export_group(mfa, out_dir / "tarjeta", dict(TARJETA))
         titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
         menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
+        zonas_meta = export_group(mfa, out_dir / "zonas", dict(ZONAS))
     return {
         "efectos": efectos_meta,
         "tarjeta": tarjeta_meta,
         "titulo": titulo_meta,
         "menu": menu_meta,
+        "zonas": zonas_meta,
     }
 
 

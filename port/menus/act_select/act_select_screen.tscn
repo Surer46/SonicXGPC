@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://menus/act_select/act_select_screen.gd" id="1_act_select"]
+
+[node name="ActSelectScreen" type="Node2D"]
+script = ExtResource("1_act_select")

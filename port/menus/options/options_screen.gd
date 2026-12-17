@@ -673,9 +673,10 @@ func _create_preview_level() -> Node2D:
 		var custom: Variant = preview_provider.call(view_size)
 		if custom is Node2D:
 			return custom as Node2D
-	if not ResourceLoader.exists(MenuRoutes.FIRST_LEVEL_SCENE):
+	var first_level := MenuRoutes.first_level_scene()
+	if not ResourceLoader.exists(first_level):
 		return null
-	var packed := load(MenuRoutes.FIRST_LEVEL_SCENE) as PackedScene
+	var packed := load(first_level) as PackedScene
 	if packed == null:
 		return null
 	var sc := packed.instantiate() as Node2D

@@ -21,6 +21,16 @@
         26
       ]
     },
+    "marco_zona": {
+      "archivo": "marco_zona.png",
+      "imagen": 4011,
+      "ancho": 124,
+      "alto": 124,
+      "hotspot": [
+        62,
+        95
+      ]
+    },
     "cuadros_0": {
       "archivo": "cuadros_0.png",
       "imagen": 1690,

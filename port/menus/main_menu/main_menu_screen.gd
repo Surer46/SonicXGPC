@@ -58,8 +58,8 @@ var auto_change_scene: bool = true
 var auto_quit: bool = true
 
 var title_scene_path: String = MenuRoutes.TITLE_SCENE
-var continue_scene_path: String = MenuRoutes.START_GAME_SCENE
-var start_game_scene_path: String = MenuRoutes.START_GAME_SCENE
+var continue_scene_path: String = MenuRoutes.start_game_scene()
+var start_game_scene_path: String = MenuRoutes.start_game_scene()
 var time_attack_scene_path: String = MenuRoutes.TIME_ATTACK_SCENE:
 	set(value):
 		time_attack_scene_path = value
@@ -105,6 +105,7 @@ func setup(
 	p_mobile: Variant = null,
 	p_settings: UserSettings = null
 ) -> void:
+	DebugLevelReturn.disarm()
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_settings = p_settings if p_settings != null else UserSettings.active()
@@ -552,6 +553,11 @@ func _activate_selected() -> bool:
 func _go_to_scene(target: String) -> void:
 	if target == "":
 		return
+	if is_inside_tree():
+		if not target.begins_with("res://menus/"):
+			DebugLevelReturn.arm_for_level(get_tree())
+		else:
+			DebugLevelReturn.disarm()
 	scene_requested.emit(target)
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
