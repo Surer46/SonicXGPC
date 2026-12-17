@@ -36,20 +36,35 @@ static func _card(screen := SCREEN, zona := ZONA_1) -> ActCard:
 
 
 static func _pos(card: ActCard, node_path: String) -> Vector2:
-	return (card.get_node("Art/" + node_path) as Node2D).position
+	var node := card.get_node("Art/" + node_path)
+	if node is CheckerRibbon:
+		return (node as CheckerRibbon).primary_position()
+	return (node as Node2D).position
+
+
+static func _cuadros_desplazamiento(t: int) -> Vector2:
+	var ribbon := CheckerRibbon.new()
+	ribbon.setup(Vector2i.ZERO, SCREEN)
+	var hs := ribbon.hotspots()
+	ribbon.free()
+	if hs.is_empty():
+		return Vector2.ZERO
+	return Vector2(hs[0] - hs[CheckerRibbon.frame_for_tick(t)])
 
 
 ## Posiciones del video en el tick t: base en el 32, entrada de (15 - t) pasos
-## entre el 5 y el 15, deriva por tick hasta el 155.
+## entre el 5 y el 15, deriva por tick hasta el 155; las cintas de cuadros se
+## deslizan por hotspot desde el tick 0.
 static func _esperadas(t: int) -> Dictionary:
 	var dt := clampi(t, 15, 155) - 32
 	var pasos := maxi(0, 15 - clampi(t, 5, 15))
+	var cuadros_delta := _cuadros_desplazamiento(t)
 	return {
 		"Fondo": Vector2(0, -16),
 		"BarraVertical": Vector2(roundi(197.0 + 0.25 * dt - 20.0 * pasos), 0),
 		"BarraHorizontal0": Vector2(0, roundi(106.0 + 0.245 * dt - 20.0 * pasos)),
-		"CuadrosArriba": Vector2(-197, -8),
-		"CuadrosAbajo": Vector2(-7, 166),
+		"CuadrosArriba": Vector2(-197, -8) + cuadros_delta,
+		"CuadrosAbajo": Vector2(-7, 166) + cuadros_delta,
 		"Tira": Vector2(roundi(64.0 - 0.2 * dt + 20.0 * pasos), 0),
 		"Titulo0": Vector2(roundi(101.0 - 0.09 * dt + 8.0 * pasos),
 				roundi(43.0 - 0.24 * dt + 19.0 * pasos)),
@@ -251,6 +266,8 @@ func test_h_assets_completos() -> Variant:
 				faltan.append(path)
 		for child in card.get_node("Art").get_children():
 			if child is Sprite2D and (child as Sprite2D).texture == null:
+				sin_textura.append(str(child.name))
+			elif child is CheckerRibbon and (child as CheckerRibbon).ribbon_texture() == null:
 				sin_textura.append(str(child.name))
 		card.free()
 	if not faltan.is_empty():

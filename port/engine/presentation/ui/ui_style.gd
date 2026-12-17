@@ -25,11 +25,10 @@ const BAR_BORDER := 1
 const BAR_WIDTH := BAR_SEGMENTS * BAR_SEG_WIDTH
 const BAR_HEIGHT := BAR_SEG_HEIGHT
 
-## Vistas soportadas y ritmo de los cuadros del fondo de menú (MenuBackground).
+## Vistas soportadas y posición de las cintas del fondo de menú (MenuBackground).
 const MENU_VIEW_WIDE := Vector2i(427, 240)
 const MENU_VIEW_CLASSIC := Vector2i(320, 224)
 const MENU_CUADROS_FRAMES := 8
-const MENU_CUADROS_TICKS_PER_FRAME := 4
 const MENU_CUADROS_POS_A := Vector2i(95, 88)
 const MENU_CUADROS_POS_B := Vector2i(175, 130)
 

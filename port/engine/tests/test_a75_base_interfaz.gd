@@ -195,7 +195,7 @@ func test_menu_background_covers_both_views_and_steps_deterministically() -> Var
 
 	var frame_mismatch := ""
 	for t in 36:
-		var expected_frame := int(t / 4) % 8
+		var expected_frame := CheckerRibbon.frame_for_tick(t)
 		if bg_a.current_frame() != expected_frame or bg_b.current_frame() != expected_frame:
 			frame_mismatch = "tick %d: frame_a=%d frame_b=%d esperado=%d" % [
 				t, bg_a.current_frame(), bg_b.current_frame(), expected_frame
@@ -276,31 +276,37 @@ func test_menu_background_positions_follow_json_hotspots() -> Variant:
 			if err != "":
 				break
 
+	var prev_frame := -1
 	var prev_pos_a := Vector2(INF, INF)
 	var prev_pos_b := Vector2(INF, INF)
+	var seen_frames: Dictionary = {}
 	if err == "":
-		for f in UiStyle.MENU_CUADROS_FRAMES:
+		for t in 16:
+			var f := CheckerRibbon.frame_for_tick(t)
+			seen_frames[f] = true
 			var sprites := bg.get_cuadros_sprites()
 			var exp_a := Vector2(UiStyle.MENU_CUADROS_POS_A + expected_hs[0] - expected_hs[f])
 			var exp_b := Vector2(UiStyle.MENU_CUADROS_POS_B + expected_hs[0] - expected_hs[f])
 			if sprites[0].position != exp_a or sprites[1].position != exp_b:
-				err = "cuadro %d: pos=(%s, %s) esperada=(%s, %s)" % [
-					f, str(sprites[0].position), str(sprites[1].position), str(exp_a), str(exp_b)
+				err = "tick %d cuadro %d: pos=(%s, %s) esperada=(%s, %s)" % [
+					t, f, str(sprites[0].position), str(sprites[1].position), str(exp_a), str(exp_b)
 				]
 				break
-			if f > 0 and (sprites[0].position == prev_pos_a or sprites[1].position == prev_pos_b):
-				err = "cuadro %d: la posición no cambió respecto al cuadro anterior" % f
+			if prev_frame != -1 and f != prev_frame and (sprites[0].position == prev_pos_a or sprites[1].position == prev_pos_b):
+				err = "tick %d cuadro %d: la posición no cambió respecto al cuadro anterior" % [t, f]
 				break
+			prev_frame = f
 			prev_pos_a = sprites[0].position
 			prev_pos_b = sprites[1].position
-			for _s in UiStyle.MENU_CUADROS_TICKS_PER_FRAME:
-				bg.step()
+			bg.step()
+	if err == "" and seen_frames.size() != UiStyle.MENU_CUADROS_FRAMES:
+		err = "solo se recorrieron %d cuadros de %d" % [seen_frames.size(), UiStyle.MENU_CUADROS_FRAMES]
 
 	bg.free()
 	return true if err == "" else err
 
 
-func test_menu_background_visible_image_changes_per_frame_and_loops_at_tick_32() -> Variant:
+func test_menu_background_visible_image_changes_per_frame_and_loops() -> Variant:
 	var bg := MenuBackground.new()
 	bg.auto_step = false
 	bg.setup(UiStyle.MENU_VIEW_WIDE)
@@ -311,26 +317,35 @@ func test_menu_background_visible_image_changes_per_frame_and_loops_at_tick_32()
 		err = "compose_image() devolvió null en tick 0"
 	var data_0 := img_0.get_data() if img_0 != null else PackedByteArray()
 	var prev_data := data_0
+	var prev_frame := bg.current_frame()
+	var changes := 0
 
 	if err == "":
-		for f in UiStyle.MENU_CUADROS_FRAMES:
-			for _s in UiStyle.MENU_CUADROS_TICKS_PER_FRAME:
-				bg.step()
+		for _step in 10:
+			bg.step()
+			var cur_frame := bg.current_frame()
 			var cur_img := bg.compose_image(UiStyle.MENU_VIEW_WIDE)
 			if cur_img == null:
-				err = "compose_image() devolvió null tras cuadro %d" % f
+				err = "compose_image() devolvió null en tick %d" % bg.tick
 				break
 			var cur_data := cur_img.get_data()
-			if cur_data == prev_data:
-				err = "la imagen visible no cambió entre cuadro %d y cuadro %d" % [f, (f + 1) % UiStyle.MENU_CUADROS_FRAMES]
-				break
+			if cur_frame != prev_frame:
+				if cur_data == prev_data:
+					err = "la imagen visible no cambió entre cuadro %d y cuadro %d (tick %d)" % [
+						prev_frame, cur_frame, bg.tick
+					]
+					break
+				changes += 1
+			prev_frame = cur_frame
 			prev_data = cur_data
 
 	if err == "":
-		if bg.tick != 32:
-			err = "tick final = %d, esperado 32" % bg.tick
+		if changes < UiStyle.MENU_CUADROS_FRAMES:
+			err = "solo hubo %d cambios de imagen en 10 ticks" % changes
+		elif bg.current_frame() != 0:
+			err = "en tick %d se esperaba cuadro 0, obtenido %d" % [bg.tick, bg.current_frame()]
 		elif prev_data != data_0:
-			err = "la imagen visible en el tick 32 difiere del tick 0"
+			err = "la imagen visible al volver al cuadro 0 (tick %d) difiere del tick 0" % bg.tick
 
 	bg.free()
 	return true if err == "" else err
@@ -351,48 +366,53 @@ func test_menu_background_diagonals_reach_borders_in_both_views() -> Variant:
 			err = "textura de cuadros inválida en vista %s" % str(vsize)
 
 		if err == "":
-			for f in UiStyle.MENU_CUADROS_FRAMES:
+			for t in 10:
+				var f := bg.current_frame()
 				for diag_idx in 2:
 					var tiles := bg.get_diagonal_sprites(diag_idx)
-					if tiles.size() != 3:
-						err = "vista %s cuadro %d diag %d: esperados 3 tramos, hay %d" % [
-							str(vsize), f, diag_idx, tiles.size()
-						]
+					if tiles.is_empty():
+						err = "vista %s tick %d diag %d sin tramos" % [str(vsize), t, diag_idx]
 						break
 					var rects: Array[Rect2i] = []
 					var any_visible := false
+					var tile_size := tex_size
 					for sp in tiles:
 						var pos := Vector2i(roundi(sp.position.x), roundi(sp.position.y))
-						var r := Rect2i(pos, tex_size)
+						var sp_size := Vector2i(sp.region_rect.size) if sp.region_enabled else tex_size
+						tile_size = sp_size
+						var r := Rect2i(pos, sp_size)
 						rects.append(r)
 						if r.intersects(view_rect):
 							any_visible = true
 					if not any_visible:
 						err = "vista %s cuadro %d diag %d no es visible" % [str(vsize), f, diag_idx]
 						break
-					if rects[1].position - rects[0].position != MenuBackground.CUADROS_TILE_STEP \
-							or rects[2].position - rects[1].position != MenuBackground.CUADROS_TILE_STEP:
-						err = "vista %s cuadro %d diag %d: paso entre copias distinto de %s" % [
-							str(vsize), f, diag_idx, str(MenuBackground.CUADROS_TILE_STEP)
-						]
+					for i in range(1, rects.size()):
+						if rects[i].position - rects[i - 1].position != MenuBackground.CUADROS_TILE_STEP:
+							err = "vista %s cuadro %d diag %d: paso entre copias distinto de %s" % [
+								str(vsize), f, diag_idx, str(MenuBackground.CUADROS_TILE_STEP)
+							]
+							break
+						if rects[i - 1].intersects(rects[i]):
+							err = "vista %s cuadro %d diag %d: las copias se enciman" % [str(vsize), f, diag_idx]
+							break
+					if err != "":
 						break
-					if rects[0].intersects(rects[1]) or rects[1].intersects(rects[2]) or rects[0].intersects(rects[2]):
-						err = "vista %s cuadro %d diag %d: las copias se enciman" % [str(vsize), f, diag_idx]
-						break
-					if rects[0].position.x > 0 or rects[0].end.y < vsize.y:
-						err = "vista %s cuadro %d diag %d no llega al borde inferior/izquierdo: %s" % [
+					var before_first := Rect2i(rects[0].position - MenuBackground.CUADROS_TILE_STEP, tile_size)
+					if before_first.intersects(view_rect):
+						err = "vista %s cuadro %d diag %d deja extremo inferior/izquierdo visible: %s" % [
 							str(vsize), f, diag_idx, str(rects[0])
 						]
 						break
-					if rects[2].end.x < vsize.x or rects[2].position.y > 0:
-						err = "vista %s cuadro %d diag %d no llega al borde derecho/superior: %s" % [
-							str(vsize), f, diag_idx, str(rects[2])
+					var after_last := Rect2i(rects[rects.size() - 1].position + MenuBackground.CUADROS_TILE_STEP, tile_size)
+					if after_last.intersects(view_rect):
+						err = "vista %s cuadro %d diag %d deja extremo derecho/superior visible: %s" % [
+							str(vsize), f, diag_idx, str(rects[rects.size() - 1])
 						]
 						break
 				if err != "":
 					break
-				for _s in UiStyle.MENU_CUADROS_TICKS_PER_FRAME:
-					bg.step()
+				bg.step()
 
 		bg.free()
 		if err != "":

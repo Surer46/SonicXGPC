@@ -28,7 +28,6 @@ const DIR := "res://assets/ui/tarjeta/"
 const FONDO := DIR + "fondo.png"
 const BARRA_HORIZONTAL := DIR + "barra_horizontal.png"
 const BARRA_VERTICAL := DIR + "barra_vertical.png"
-const CUADROS := DIR + "cuadros_%d.png"
 const TIRA := DIR + "tira_%d.png"
 
 ## Vista de referencia del original y tiempos, en ticks de 60 Hz.
@@ -72,22 +71,23 @@ const BARRA_HORIZONTAL_ENTRADA := Vector2(0, -20)
 ## Ancho de barra_horizontal.png: se repite para cubrir vistas más anchas.
 const BARRA_HORIZONTAL_ANCHO := 320
 
-## Cuadros: una fila diagonal por sprite (cuadros_0..7, cada 4 ticks). Son
-## estáticos: ni entran ni derivan; solo salen hacia fuera por su diagonal.
-const CUADROS_ANCHO := 337
-const CUADROS_ALTO := 152
+## Cuadros: dos cintas diagonales (CheckerRibbon, velocidad 88) con la posición
+## de la imagen 0 en la vista de referencia. Se deslizan desde el tick 0,
+## también durante la aparición y la salida; a partir de DRIFT_END se suma la
+## salida hacia fuera por su diagonal.
 const CUADROS_ARRIBA_POS := Vector2(-197, -8)
 const CUADROS_ABAJO_POS := Vector2(-7, 166)
-const CUADROS_PENDIENTE := float(CUADROS_ALTO) / float(CUADROS_ANCHO)
+const CUADROS_PENDIENTE := 152.0 / 337.0
 const CUADROS_SALIDA_X := 20.0
 const CUADROS_ARRIBA_EXIT := Vector2(-CUADROS_SALIDA_X, -CUADROS_SALIDA_X * CUADROS_PENDIENTE)
 const CUADROS_ABAJO_EXIT := Vector2(CUADROS_SALIDA_X, CUADROS_SALIDA_X * CUADROS_PENDIENTE)
 
-## Tira (tira_0..7, cada 4 ticks): entra desde la derecha.
+## Tira (tira_0..7, velocidad 100: una imagen por tick): entra desde la derecha.
 const TIRA_POS := Vector2(64, 0)
 const TIRA_DRIFT := Vector2(-0.2, 0)
 const TIRA_EXIT := Vector2(-20, 0)
 const TIRA_ENTRADA := Vector2(20, 0)
+const TIRA_FRAMES := 8
 
 ## Título: cada parte usa su posición y las dos comparten deriva, entrada desde
 ## abajo y salida.
@@ -100,10 +100,6 @@ const ZONA_POS := Vector2(177, 159)
 const ZONA_DRIFT := Vector2(-0.15, 0.22)
 const ZONA_EXIT := Vector2(0, 20)
 const ZONA_ENTRADA := Vector2(11.5, -17)
-
-## Cada cuántos ticks cambian los cuadros y la tira.
-const FRAME_TICKS := 4
-const FRAMES := 8
 
 ## Vista de la tarjeta; la fija setup().
 var screen_size := VIEW
@@ -129,10 +125,9 @@ var _fondo_lados_dx: Array[float] = []
 var _barra_vertical: Sprite2D = null
 var _barras_horizontales: Array[Sprite2D] = []
 var _tira: Sprite2D = null
-var _cuadros: Array[Sprite2D] = []
+var _cuadros: Array[CheckerRibbon] = []
 var _titulos: Array[Sprite2D] = []
 var _zona: Sprite2D = null
-var _cuadros_frames: Array[Texture2D] = []
 var _tira_frames: Array[Texture2D] = []
 
 
@@ -190,12 +185,11 @@ func _build() -> void:
 		barra.modulate.a = BARRA_ALFA
 		_barras_horizontales.append(barra)
 
-	for i in FRAMES:
-		_cuadros_frames.append(_texture(CUADROS % i))
+	for i in TIRA_FRAMES:
 		_tira_frames.append(_texture(TIRA % i))
 	_tira = _sprite("Tira", _tira_frames[0])
-	_cuadros.append(_sprite("CuadrosArriba", _cuadros_frames[0]))
-	_cuadros.append(_sprite("CuadrosAbajo", _cuadros_frames[0]))
+	_cuadros.append(_ribbon("CuadrosArriba", CUADROS_ARRIBA_POS))
+	_cuadros.append(_ribbon("CuadrosAbajo", CUADROS_ABAJO_POS))
 
 	for i in title_parts.size():
 		var part: Dictionary = title_parts[i]
@@ -242,6 +236,21 @@ func _sprite(node_name: String, texture: Texture2D) -> Sprite2D:
 	return sprite
 
 
+func _ribbon(node_name: String, design_pos: Vector2) -> CheckerRibbon:
+	var ribbon := CheckerRibbon.new()
+	ribbon.name = node_name
+	_art.add_child(ribbon)
+	ribbon.setup(Vector2i(_view_pos(design_pos)), screen_size)
+	for path in ribbon.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
+	return ribbon
+
+
+func get_ribbons() -> Array[CheckerRibbon]:
+	return _cuadros.duplicate()
+
+
 func _texture(path: String) -> Texture2D:
 	if path == "" or not ResourceLoader.exists(path):
 		missing_assets.append(path)
@@ -270,8 +279,8 @@ func _apply(t: int) -> void:
 				BARRA_HORIZONTAL_EXIT, t, BARRA_HORIZONTAL_ENTRADA, true)
 
 	_place(_tira, TIRA_POS, TIRA_DRIFT, TIRA_EXIT, t, TIRA_ENTRADA)
-	_place(_cuadros[0], CUADROS_ARRIBA_POS, Vector2.ZERO, CUADROS_ARRIBA_EXIT, t)
-	_place(_cuadros[1], CUADROS_ABAJO_POS, Vector2.ZERO, CUADROS_ABAJO_EXIT, t)
+	_place_ribbon(_cuadros[0], CUADROS_ARRIBA_EXIT, t)
+	_place_ribbon(_cuadros[1], CUADROS_ABAJO_EXIT, t)
 
 	for i in _titulos.size():
 		var part: Dictionary = title_parts[i]
@@ -279,10 +288,16 @@ func _apply(t: int) -> void:
 				TITULO_EXIT, t, TITULO_ENTRADA)
 	_place(_zona, ZONA_POS, ZONA_DRIFT, ZONA_EXIT, t, ZONA_ENTRADA)
 
-	var frame := int(floorf(float(t) / float(FRAME_TICKS))) % FRAMES
-	for cuadro in _cuadros:
-		cuadro.texture = _cuadros_frames[frame]
-	_tira.texture = _tira_frames[frame]
+	_tira.texture = _tira_frames[t % TIRA_FRAMES]
+
+
+func _place_ribbon(ribbon: CheckerRibbon, exit: Vector2, t: int) -> void:
+	if t > DRIFT_END:
+		var delta := exit * float(t - DRIFT_END)
+		ribbon.position = Vector2(roundi(delta.x), roundi(delta.y))
+	else:
+		ribbon.position = Vector2.ZERO
+	ribbon.apply_tick(t)
 
 
 ## Coloca un nodo en coordenadas del dibujo: base en el tick BASE_TICK, deriva

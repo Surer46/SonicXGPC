@@ -169,24 +169,8 @@ def export_group(
 def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[str, Any]]]:
     """Export efectos/, tarjeta/, titulo/ and menu/ groups under out_dir."""
     with mfa_reader.MFAReader(mfa_path) as mfa:
-        efectos = dict(EFECTOS)
-        tarjeta = dict(TARJETA)
-        checker_frames = read_checker_frames(mfa)
-        # Keep cuadros_0..7 right after tiras, before zona_1.
-        ordered_tarjeta: dict[str, int] = {}
-        inserted = False
-        for name, handle in tarjeta.items():
-            if name == "zona_1" and not inserted:
-                for idx, handle_chk in enumerate(checker_frames):
-                    ordered_tarjeta[f"cuadros_{idx}"] = handle_chk
-                inserted = True
-            ordered_tarjeta[name] = handle
-        if not inserted:
-            for idx, handle_chk in enumerate(checker_frames):
-                ordered_tarjeta[f"cuadros_{idx}"] = handle_chk
-
-        efectos_meta = export_group(mfa, out_dir / "efectos", efectos)
-        tarjeta_meta = export_group(mfa, out_dir / "tarjeta", ordered_tarjeta)
+        efectos_meta = export_group(mfa, out_dir / "efectos", dict(EFECTOS))
+        tarjeta_meta = export_group(mfa, out_dir / "tarjeta", dict(TARJETA))
         titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
         menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
     return {
