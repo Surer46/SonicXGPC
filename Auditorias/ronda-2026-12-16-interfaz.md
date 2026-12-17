@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 17 · cerradas 13 · por revisar 2 · en curso o en cola 2
+- **Tareas:** 17 · cerradas 14 · por revisar 1 · en curso o en cola 2
 - **Tokens de la ronda:** 5 944 811
-- **Actualizado:** 2026-12-17 00:33
+- **Actualizado:** 2026-12-17 00:38
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -19,9 +19,9 @@
 | T070 | A85: menú principal en su propia pantalla, con controles táctiles en los menús | aceptada | Neon | 1 | 366 380 | 64 files changed, 7095 insertions(+), 903 deletions(-) | [auditoría](auditoria-2026-12-16-T070.md) |
 | T071 | A87: editor táctil con todos los botones y tamaño propio para cada uno | corriendo | Neon | 1 | 0 | 90 files changed, 9827 insertions(+), 942 deletions(-) | [auditoría](auditoria-2026-12-17-T071.md) |
 | T072 | A84b: vista 16:10 y escalado que llena la pantalla | aceptada | Neon | 1 | 250 987 | 43 files changed, 4761 insertions(+), 322 deletions(-) | [auditoría](auditoria-2026-12-16-T072.md) |
-| T073 | A88: pantalla Act Select, desbloqueada en debug para probar zonas | por revisar | Neon | 1 | 256 296 | 82 files changed, 8870 insertions(+), 907 deletions(-) | [auditoría](auditoria-2026-12-17-T073.md) |
+| T073 | A88: pantalla Act Select, desbloqueada en debug para probar zonas | aceptada | Neon | 1 | 256 296 | 82 files changed, 8870 insertions(+), 907 deletions(-) | [auditoría](auditoria-2026-12-17-T073.md) |
 | T074 | A89: exportar el audio que usan las escenas portadas y las siguientes | aceptada | DeepSeek | 2 | 231 684 | 214 files changed, 8310 insertions(+), 292 deletions(-) | [auditoría](auditoria-2026-12-16-T074.md) |
 | T075 | A90: Sound Test, solo en debug | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-17-T075.md) |
 | T076 | A91: el título de cada pantalla de menú va arriba | por revisar | Neon | 1 | 237 956 | 90 files changed, 9827 insertions(+), 942 deletions(-) | [auditoría](auditoria-2026-12-17-T076.md) |
 
-Por revisar: T073, T076 (el veredicto va en la auditoría de cada tarea).
+Por revisar: T076 (el veredicto va en la auditoría de cada tarea).
