@@ -16,16 +16,16 @@ const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
 const MARGIN_WIDE := 56
 const MARGIN_CLASSIC := 20
-const TAB_Y := 16
-const LIST_START_Y := 50
+const TAB_Y := 32
+const LIST_START_Y := 66
 const LIST_STEP_Y := 20
 const KEYBOARD_X_WIDE := 188
 const KEYBOARD_X_CLASSIC := 104
 const GAMEPAD_INSET_WIDE := 66
 const GAMEPAD_INSET_CLASSIC := 98
-const BACK_Y_WIDE := 190
-const HEADER_BOTTOM_PAD := 4
-const BACK_HEADER_GAP := 12
+const BACK_Y := 206
+const BACK_BOTTOM_PAD := 10
+const LIST_BACK_GAP := 8
 const TOUCH_MARGIN_PAD := 2
 
 const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
@@ -70,7 +70,7 @@ var _settings: UserSettings = null
 var _background: MenuBackground = null
 var _tab_bar: UiTabBar = null
 var _content_root: Node2D = null
-var _header_sprite: Sprite2D = null
+var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
 var _touch_controls_active := false
@@ -207,8 +207,12 @@ func background() -> MenuBackground:
 	return _background
 
 
+func header() -> MenuHeader:
+	return _header
+
+
 func header_sprite() -> Sprite2D:
-	return _header_sprite
+	return _header
 
 
 func input_hints() -> UiInputHints:
@@ -295,8 +299,10 @@ func all_visible_text_rects() -> Array[Rect2]:
 		for row in _option_rows:
 			for r in row.text_rects():
 				out.append(r)
-	if _header_sprite != null and _header_sprite.texture != null:
-		out.append(Rect2(_header_sprite.position, _header_sprite.texture.get_size()))
+	if _header != null:
+		var hr := _header.rect()
+		if hr.size != Vector2.ZERO:
+			out.append(hr)
 	if _input_hints != null and _input_hints.visible:
 		for r in _input_hints.visible_rects():
 			out.append(r)
@@ -483,7 +489,7 @@ func _clear_children() -> void:
 	_background = null
 	_tab_bar = null
 	_content_root = null
-	_header_sprite = null
+	_header = null
 	_input_hints = null
 	_touch_controls = null
 	_touch_controls_active = false
@@ -510,11 +516,13 @@ func _build_base_nodes() -> void:
 	_content_root.name = "Content"
 	add_child(_content_root)
 
-	_header_sprite = Sprite2D.new()
-	_header_sprite.name = "Header"
-	_header_sprite.centered = false
-	_header_sprite.texture = _load_texture(UiStyle.OPTIONS_HEADER_PATH)
-	add_child(_header_sprite)
+	_header = MenuHeader.new()
+	_header.name = "Header"
+	add_child(_header)
+	_header.setup(UiStyle.OPTIONS_HEADER_PATH, view_size)
+	for path in _header.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
@@ -660,8 +668,8 @@ func _set_menu_visible(show_menu: bool) -> void:
 		_tab_bar.visible = show_menu
 	if _content_root != null:
 		_content_root.visible = show_menu
-	if _header_sprite != null:
-		_header_sprite.visible = show_menu
+	if _header != null:
+		_header.visible = show_menu
 	if _input_hints != null:
 		_input_hints.visible = show_menu and (not _is_mobile) and (not _want_touch_controls())
 	if _touch_controls != null:
@@ -702,19 +710,9 @@ func _gamepad_x() -> int:
 	return (view_size.x - _margin_x()) - inset
 
 
-func _header_top_y() -> int:
-	var h := int(_header_sprite.texture.get_height()) if _header_sprite != null and _header_sprite.texture != null else 16
-	return view_size.y - h - HEADER_BOTTOM_PAD
-
-
 func _back_y() -> int:
-	return mini(BACK_Y_WIDE, _header_top_y() - BACK_HEADER_GAP)
-
-
-func _header_rect() -> Rect2:
-	if _header_sprite == null or _header_sprite.texture == null:
-		return Rect2()
-	return Rect2(_header_sprite.position, _header_sprite.texture.get_size())
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return mini(BACK_Y, view_size.y - text_h - BACK_BOTTOM_PAD)
 
 
 func _want_touch_controls() -> bool:
@@ -748,7 +746,7 @@ func _content_only_rects() -> Array[Rect2]:
 		for row in _option_rows:
 			for r in row.text_rects():
 				out.append(r)
-	var hr := _header_rect()
+	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
 	return out
@@ -777,7 +775,7 @@ func _sync_controls_and_hints() -> void:
 	if _input_hints != null:
 		_input_hints.visible = (_layout_editor == null) and (not _is_mobile) and (not TouchAvailability.should_show_controls())
 		if _input_hints.visible:
-			_input_hints.layout(view_size, _header_rect())
+			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 
 
 func _relayout_for_current_view() -> void:
@@ -821,11 +819,8 @@ func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> vo
 		return
 	var back_y := _back_y()
 
-	if _header_sprite != null and _header_sprite.texture != null:
-		var tex_size := _header_sprite.texture.get_size()
-		@warning_ignore("integer_division")
-		var hx := int((view_size.x - int(tex_size.x)) / 2)
-		_header_sprite.position = Vector2(hx, _header_top_y())
+	if _header != null:
+		_header.layout(view_size)
 
 	if _tab_bar != null:
 		_tab_bar.layout(view_size.x, _margin_x(), TAB_Y)
@@ -842,10 +837,21 @@ func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> vo
 			kb_x = clampi(kb_x, margin + label_max + 4, gp_x - UiText.text_width("KEYBOARD") - 4)
 		_controls_tab.layout(margin, kb_x, gp_x, back_y)
 	else:
+		var opt_count := 0
+		for row_def in _current_rows:
+			if str(row_def["type"]) != "back":
+				opt_count += 1
+		var step_y := LIST_STEP_Y
+		if opt_count > 1:
+			var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+			var max_bottom := back_y - LIST_BACK_GAP
+			if LIST_START_Y + (opt_count - 1) * step_y + text_h > max_bottom:
+				@warning_ignore("integer_division")
+				step_y = maxi(text_h + 2, (max_bottom - text_h - LIST_START_Y) / (opt_count - 1))
 		var opt_idx := 0
 		for i in _option_rows.size():
 			var row_def: Dictionary = _current_rows[i]
-			var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + opt_idx * LIST_STEP_Y
+			var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + opt_idx * step_y
 			if str(row_def["type"]) != "back":
 				opt_idx += 1
 			_option_rows[i].layout(margin, right_x, y)
@@ -1055,11 +1061,3 @@ func _go_back() -> void:
 		var tree := get_tree()
 		if tree != null:
 			tree.change_scene_to_file(MenuRoutes.MAIN_MENU_SCENE)
-
-
-func _load_texture(path: String) -> Texture2D:
-	if path == "" or not ResourceLoader.exists(path):
-		missing_assets.append(path)
-		push_error("OptionsScreen: falta la imagen %s" % path)
-		return null
-	return load(path) as Texture2D

@@ -11,7 +11,7 @@ signal move_hud_requested
 signal settings_changed
 signal back_requested
 
-const START_Y := 50
+const START_Y := 66
 const STEP_Y := 20
 const RESET_BACK_GAP := 36
 const BAR_VALUE_GAP := 8
@@ -67,10 +67,23 @@ func layout(margin: int, right_x: int, back_y: int) -> void:
 	@warning_ignore("integer_division")
 	var bar_dy := (text_h - UiStyle.BAR_HEIGHT) / 2
 
+	var opt_count := 0
+	for entry in _row_nodes:
+		var rtype := str(entry["type"])
+		if rtype != "reset" and rtype != "back":
+			opt_count += 1
+	var step_y := STEP_Y
+	if opt_count > 1:
+		var max_bottom := (back_y - RESET_BACK_GAP) - 4
+		var row_h := maxi(text_h, bar_dy + UiStyle.BAR_HEIGHT)
+		if START_Y + (opt_count - 1) * step_y + row_h > max_bottom:
+			@warning_ignore("integer_division")
+			step_y = maxi(text_h + 2, (max_bottom - row_h - START_Y) / (opt_count - 1))
+
 	var opt_idx := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
-		var y := START_Y + opt_idx * STEP_Y
+		var y := START_Y + opt_idx * step_y
 		if rtype == "reset":
 			y = back_y - RESET_BACK_GAP
 		elif rtype == "back":

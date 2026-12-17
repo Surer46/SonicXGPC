@@ -22,15 +22,14 @@ const DEBUG_LABEL := "DEBUG"
 const DEBUG_POS := Vector2i(8, 8)
 const FRAME_SIZE := Vector2i(124, 124)
 const THUMB_OFFSET := Vector2i(4, 4)
-const FRAME_Y_WIDE := 22
-const FRAME_Y_CLASSIC := 14
+const FRAME_Y_WIDE := 36
+const FRAME_Y_CLASSIC := 28
 const ARROW_GAP := 12
 const ZONE_NAME_GAP := 8
 const ACTS_ROW_GAP := 10
 const ACT_ITEM_GAP := 16
 const UNDERLINE_GAP := 1
 const UNDERLINE_HEIGHT := 2
-const HEADER_BOTTOM_PAD := 4
 const HIT_PAD := 4
 
 static var _remembered_scene: String = ""
@@ -75,7 +74,7 @@ var _zone_name_text: UiText = null
 var _acts_root: Node2D = null
 var _act_nodes: Array[UiText] = []
 var _underline_rect: ColorRect = null
-var _header_sprite: Sprite2D = null
+var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
 var _fade_rect: ColorRect = null
@@ -308,8 +307,12 @@ func underline_rect() -> ColorRect:
 	return _underline_rect
 
 
+func header() -> MenuHeader:
+	return _header
+
+
 func header_sprite() -> Sprite2D:
-	return _header_sprite
+	return _header
 
 
 func fade_rect() -> ColorRect:
@@ -369,7 +372,7 @@ func all_visible_rects() -> Array[Rect2]:
 			ar = ar.merge(ur) if ar.size != Vector2.ZERO else ur
 		if ar.size != Vector2.ZERO:
 			out.append(ar)
-	var hr := _header_rect()
+	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
 	if _input_hints != null and _input_hints.visible:
@@ -395,7 +398,7 @@ func _clear_children() -> void:
 	_zone_name_text = null
 	_acts_root = null
 	_underline_rect = null
-	_header_sprite = null
+	_header = null
 	_input_hints = null
 	_touch_controls = null
 	_fade_rect = null
@@ -454,7 +457,13 @@ func _build_nodes() -> void:
 	_underline_rect.visible = false
 	add_child(_underline_rect)
 
-	_header_sprite = _make_sprite(self, "Header", _load_texture(UiStyle.ACT_SELECT_HEADER_PATH))
+	_header = MenuHeader.new()
+	_header.name = "Header"
+	add_child(_header)
+	_header.setup(UiStyle.ACT_SELECT_HEADER_PATH, view_size)
+	for path in _header.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
@@ -532,11 +541,8 @@ func _apply_layout() -> void:
 	if _debug_label != null:
 		_debug_label.position = Vector2(DEBUG_POS)
 
-	if _header_sprite != null and _header_sprite.texture != null:
-		var tex_size := _header_sprite.texture.get_size()
-		@warning_ignore("integer_division")
-		var hx := int((view_size.x - int(tex_size.x)) / 2)
-		_header_sprite.position = Vector2(hx, _header_top_y())
+	if _header != null:
+		_header.layout(view_size)
 
 	var frame_w := int(_frame_sprite.texture.get_width()) if _frame_sprite != null and _frame_sprite.texture != null else FRAME_SIZE.x
 	var frame_h := int(_frame_sprite.texture.get_height()) if _frame_sprite != null and _frame_sprite.texture != null else FRAME_SIZE.y
@@ -582,7 +588,7 @@ func _apply_layout() -> void:
 	if _fade_rect != null:
 		_fade_rect.size = Vector2(view_size)
 	if _input_hints != null:
-		_input_hints.layout(view_size, _header_rect())
+		_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 
 
 func _apply_act_selection_visuals() -> void:
@@ -623,7 +629,7 @@ func _sync_controls_and_hints() -> void:
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
 		if _input_hints.visible:
-			_input_hints.layout(view_size, _header_rect())
+			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 
 
 func _move_act(delta: int) -> void:
@@ -721,17 +727,6 @@ func _remember_current() -> void:
 
 func _is_classic_view() -> bool:
 	return ScreenMode.aspect_for_width(view_size.x) == ScreenMode.Aspect.ASPECT_4_3
-
-
-func _header_top_y() -> int:
-	var h := int(_header_sprite.texture.get_height()) if _header_sprite != null and _header_sprite.texture != null else 14
-	return view_size.y - h - HEADER_BOTTOM_PAD
-
-
-func _header_rect() -> Rect2:
-	if _header_sprite == null or _header_sprite.texture == null:
-		return Rect2()
-	return Rect2(_header_sprite.position, _header_sprite.texture.get_size())
 
 
 func _make_sprite(parent: Node, node_name: String, tex: Texture2D) -> Sprite2D:

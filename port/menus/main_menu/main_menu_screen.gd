@@ -2,9 +2,9 @@ class_name MainMenuScreen
 extends Node2D
 ## Pantalla de menú principal (A85).
 ##
-## Fondo común (MenuBackground), encabezado MAIN MENU centrado abajo, filas
-## como lista de datos centradas en vertical cada 24 px, ayudas en PC
-## (UiInputHints) y controles táctiles de menú (MenuTouchControls).
+## Fondo común (MenuBackground), encabezado MAIN MENU centrado arriba (MenuHeader),
+## filas como lista de datos centradas en vertical entre el título y las ayudas,
+## ayudas en PC (UiInputHints) y controles táctiles de menú (MenuTouchControls).
 
 signal scene_requested(scene_path: String)
 signal quit_requested
@@ -17,7 +17,6 @@ const MENU_TEXT_X_WIDE := 163
 const MENU_LINE_OFFSET := Vector2i(-4, 7)
 const MENU_CURSOR_OFFSET := Vector2i(-22, 1)
 const LOCKED_GAP := 8
-const HEADER_BOTTOM_PAD := 4
 const HIT_LEFT_PAD := 24
 const HIT_RIGHT_PAD := 4
 const HIT_TOP_PAD := 4
@@ -82,7 +81,7 @@ var _settings: UserSettings = null
 var _background: MenuBackground = null
 var _rows_root: Node2D = null
 var _cursor_sprite: Sprite2D = null
-var _header_sprite: Sprite2D = null
+var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
 
@@ -228,8 +227,12 @@ func background() -> MenuBackground:
 	return _background
 
 
+func header() -> MenuHeader:
+	return _header
+
+
 func header_sprite() -> Sprite2D:
-	return _header_sprite
+	return _header
 
 
 func cursor_sprite() -> Sprite2D:
@@ -307,7 +310,7 @@ func all_visible_rects() -> Array[Rect2]:
 			out.append(lock_r)
 	if _cursor_sprite != null and _cursor_sprite.visible and _cursor_sprite.texture != null:
 		out.append(Rect2(_cursor_sprite.position, _cursor_sprite.texture.get_size()))
-	var hr := _header_rect()
+	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
 	if _input_hints != null and _input_hints.visible:
@@ -328,7 +331,7 @@ func _clear_children() -> void:
 	_background = null
 	_rows_root = null
 	_cursor_sprite = null
-	_header_sprite = null
+	_header = null
 	_input_hints = null
 	_touch_controls = null
 
@@ -376,7 +379,13 @@ func _build_nodes() -> void:
 			"locked": false,
 		})
 
-	_header_sprite = _make_sprite(self, "Header", _load_texture(UiStyle.MAIN_MENU_HEADER_PATH))
+	_header = MenuHeader.new()
+	_header.name = "Header"
+	add_child(_header)
+	_header.setup(UiStyle.MAIN_MENU_HEADER_PATH, view_size)
+	for path in _header.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
@@ -422,38 +431,42 @@ func _scene_exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
 
 
-func _header_top_y() -> int:
-	var h := int(_header_sprite.texture.get_height()) if _header_sprite != null and _header_sprite.texture != null else 14
-	return view_size.y - h - HEADER_BOTTOM_PAD
-
-
-func _header_rect() -> Rect2:
-	if _header_sprite == null or _header_sprite.texture == null:
-		return Rect2()
-	return Rect2(_header_sprite.position, _header_sprite.texture.get_size())
-
-
 func _menu_text_x() -> int:
 	@warning_ignore("integer_division")
 	var center_dx := (view_size.x - VIEW_WIDE.x) / 2
 	return MENU_TEXT_X_WIDE + center_dx
 
 
+func _bottom_bound_y() -> int:
+	if _input_hints != null and _input_hints.visible:
+		return _input_hints.top_y()
+	if _touch_controls != null and _touch_controls.visible:
+		var rects := _touch_controls.occupied_rects()
+		if not rects.is_empty():
+			var min_y := rects[0].position.y
+			for i in range(1, rects.size()):
+				min_y = minf(min_y, rects[i].position.y)
+			return int(floorf(min_y))
+	return view_size.y
+
+
 func _apply_layout() -> void:
 	if not _setup_done:
 		return
 
-	if _header_sprite != null and _header_sprite.texture != null:
-		var tex_size := _header_sprite.texture.get_size()
-		@warning_ignore("integer_division")
-		var hx := int((view_size.x - int(tex_size.x)) / 2)
-		_header_sprite.position = Vector2(hx, _header_top_y())
+	if _header != null:
+		_header.layout(view_size)
+	var header_r := _header.rect() if _header != null else Rect2()
+	if _input_hints != null:
+		_input_hints.layout(view_size, header_r)
 
 	var count := _visible_rows.size()
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	var total_h := (count - 1) * ROW_STEP_Y + text_h if count > 0 else 0
+	var top_y := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
+	var bottom_y := _bottom_bound_y()
 	@warning_ignore("integer_division")
-	var start_y := (_header_top_y() - total_h) / 2
+	var start_y := top_y + (bottom_y - top_y - total_h) / 2
 	var menu_x := _menu_text_x()
 	var line_w := int(_line_tex.get_width()) if _line_tex != null else 126
 	var locked_x := menu_x + MENU_LINE_OFFSET.x + line_w + LOCKED_GAP
@@ -466,8 +479,6 @@ func _apply_layout() -> void:
 		(row["locked_text"] as UiText).position = Vector2(locked_x, y)
 
 	_apply_selection_visuals()
-	if _input_hints != null:
-		_input_hints.layout(view_size, _header_rect())
 
 
 func _apply_selection_visuals() -> void:
@@ -499,8 +510,8 @@ func _sync_controls_and_hints() -> void:
 	var touch_shown := _touch_controls != null and _touch_controls.visible
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
-		if _input_hints.visible:
-			_input_hints.layout(view_size, _header_rect())
+	if _setup_done:
+		_apply_layout()
 
 
 func _move_selection(delta: int) -> void:

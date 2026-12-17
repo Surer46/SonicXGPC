@@ -35,6 +35,7 @@ var _back_label: UiText = null
 var _view_size: Vector2i = UiStyle.MENU_VIEW_WIDE
 var _header_rect: Rect2 = Rect2()
 var _showing_gamepad: bool = false
+var _single_row: bool = true
 var _select_icon_path: String = ""
 var _back_icon_path: String = ""
 var _icon_cache: Dictionary = {}
@@ -84,7 +85,7 @@ func _init() -> void:
 	_back_label = _make_text("BackLabel", LABEL_BACK, false)
 
 
-func layout(view_size: Vector2i, header_rect: Rect2) -> void:
+func layout(view_size: Vector2i, header_rect: Rect2 = Rect2()) -> void:
 	_view_size = view_size
 	_header_rect = header_rect
 	refresh()
@@ -119,6 +120,20 @@ func refresh() -> void:
 
 func is_showing_gamepad() -> bool:
 	return _showing_gamepad
+
+
+func is_single_row() -> bool:
+	return _single_row
+
+
+func top_y() -> int:
+	var rects := visible_rects()
+	if rects.is_empty():
+		return _view_size.y
+	var min_y := rects[0].position.y
+	for i in range(1, rects.size()):
+		min_y = minf(min_y, rects[i].position.y)
+	return int(floorf(min_y))
 
 
 func select_icon_path() -> String:
@@ -166,12 +181,18 @@ func _position_items() -> void:
 	var right_x := _view_size.x - RIGHT_MARGIN
 	var single_w := w1 + PAIR_GAP + w2
 	var single_left := right_x - single_w
-	var fits_single := _header_rect.size == Vector2.ZERO or float(single_left) >= _header_rect.end.x + HEADER_GAP
+	var row_h := maxi(h1, h2)
+	var base_y := _view_size.y - BOTTOM_MARGIN - row_h
+	var header_overlaps_bottom := (
+		_header_rect.size != Vector2.ZERO
+		and float(base_y) < _header_rect.end.y + HEADER_GAP
+		and float(base_y + row_h) > _header_rect.position.y - HEADER_GAP
+	)
+	var fits_single := (not header_overlaps_bottom) or float(single_left) >= _header_rect.end.x + HEADER_GAP
+	_single_row = fits_single
 
 	if fits_single:
-		var row_h := maxi(h1, h2)
-		var base_y := _view_size.y - BOTTOM_MARGIN - row_h
-		if _header_rect.size.y > 0:
+		if header_overlaps_bottom and _header_rect.size.y > 0:
 			var centered_y := roundi(_header_rect.position.y + (_header_rect.size.y - float(row_h)) * 0.5)
 			base_y = clampi(centered_y, 0, _view_size.y - BOTTOM_MARGIN - row_h)
 		_place_pair(_select_icon, _select_key, _select_label, single_left, base_y, row_h, text_h)
