@@ -59,14 +59,6 @@ TARJETA_EXPECTED_HANDLES: dict[str, int] = {
     "tira_5": 267,
     "tira_6": 268,
     "tira_7": 270,
-    "cuadros_0": 1690,
-    "cuadros_1": 1691,
-    "cuadros_2": 1692,
-    "cuadros_3": 1693,
-    "cuadros_4": 1694,
-    "cuadros_5": 1695,
-    "cuadros_6": 1696,
-    "cuadros_7": 1697,
     "zona_1": 271,
     "zona_2": 10,
     "titulo/final_fall_1": 1717,
@@ -79,7 +71,6 @@ TARJETA_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
     "barra_horizontal": (320, 50),
     "barra_vertical": (50, 240),
     **{f"tira_{i}": (98, 240) for i in range(8)},
-    **{f"cuadros_{i}": (337, 152) for i in range(8)},
     "zona_1": (68, 28),
     "zona_2": (77, 28),
     "titulo/final_fall_1": (99, 124),
@@ -210,7 +201,7 @@ class TestUiImages(unittest.TestCase):
         expected = export_ui_images.read_checker_frames(self.mfa)
         self.assertEqual(len(expected), 8)
         for i, handle in enumerate(expected):
-            self.assertEqual(self.tarjeta_json["piezas"][f"cuadros_{i}"]["imagen"], handle)
+            self.assertEqual(self.menu_json["piezas"][f"cuadros_{i}"]["imagen"], handle)
 
     def test_regeneration_is_byte_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
