@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 18 · cerradas 18 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 6 906 870
-- **Actualizado:** 2026-12-17 02:31
+- **Tareas:** 21 · cerradas 19 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 7 532 987
+- **Actualizado:** 2026-12-17 19:57
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -17,10 +17,13 @@
 | T068 | A84: pantalla completa de verdad: vista 16:10 y escalado que llena la pantalla | descartada | DeepSeek | 1 | 1 000 394 | 6 files changed, 434 insertions(+), 2 deletions(-) | [auditoría](auditoria-2026-12-16-T068.md) |
 | T069 | A86: con controles táctiles a la vista, el HUD usa la disposición móvil | aceptada | Neon | 1 | 213 536 | — | [auditoría](auditoria-2026-12-16-T069.md) |
 | T070 | A85: menú principal en su propia pantalla, con controles táctiles en los menús | aceptada | Neon | 1 | 366 380 | — | [auditoría](auditoria-2026-12-16-T070.md) |
-| T071 | A87: editor táctil con todos los botones y tamaño propio para cada uno | aceptada | Neon | 2 | 518 587 | 12 files changed, 1601 insertions(+), 131 deletions(-) | [auditoría](auditoria-2026-12-17-T071.md) |
+| T071 | A87: editor táctil con todos los botones y tamaño propio para cada uno | aceptada | Neon | 2 | 518 587 | — | [auditoría](auditoria-2026-12-17-T071.md) |
 | T072 | A84b: vista 16:10 y escalado que llena la pantalla | aceptada | Neon | 1 | 250 987 | — | [auditoría](auditoria-2026-12-16-T072.md) |
 | T073 | A88: pantalla Act Select, desbloqueada en debug para probar zonas | aceptada | Neon | 1 | 256 296 | — | [auditoría](auditoria-2026-12-17-T073.md) |
 | T074 | A89: exportar el audio que usan las escenas portadas y las siguientes | aceptada | DeepSeek | 2 | 231 684 | — | [auditoría](auditoria-2026-12-16-T074.md) |
-| T075 | A90: Sound Test, solo en debug | aceptada | Neon | 2 | 353 473 | 35 files changed, 3844 insertions(+), 174 deletions(-) | [auditoría](auditoria-2026-12-17-T075.md) |
+| T075 | A90: Sound Test, solo en debug | aceptada | Neon | 2 | 353 473 | — | [auditoría](auditoria-2026-12-17-T075.md) |
 | T076 | A91: el título de cada pantalla de menú va arriba | aceptada | Neon | 1 | 237 956 | — | [auditoría](auditoria-2026-12-17-T076.md) |
-| T077 | A92: MOVE HUD edita la disposición que se usa en el juego | aceptada | DeepSeek | 1 | 89 999 | 36 files changed, 3917 insertions(+), 175 deletions(-) | [auditoría](auditoria-2026-12-17-T077.md) |
+| T077 | A92: MOVE HUD edita la disposición que se usa en el juego | aceptada | DeepSeek | 1 | 89 999 | — | [auditoría](auditoria-2026-12-17-T077.md) |
+| T082 | A97: Act Select con todo el juego y elección de personaje | aceptada | Neon | 1 | 303 279 | 74 files changed, 6665 insertions(+), 210 deletions(-) | [auditoría](auditoria-2026-12-17-T082.md) |
+| T083 | A98: guion para rehacer nítidas las miniaturas de zona | corriendo | Neon, DeepSeek | 3 | 322 838 | 2 files changed, 1037 insertions(+) | [auditoría](auditoria-2026-12-17-T083.md) |
+| T084 | A99: generar las miniaturas nítidas (mecánico) | fallida | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T084.md) |
