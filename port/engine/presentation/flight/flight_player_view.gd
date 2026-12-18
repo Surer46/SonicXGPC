@@ -7,6 +7,7 @@ extends Node2D
 
 const ANIM_FLY := 0
 const ANIM_HURT := 1
+const ANIM_DEFEAT := 2
 const FRAME_STEP := 100
 
 ## Inclinación visual: hasta ±25 grados, 4 por tick, vuelve a 0 sin pulsar.
@@ -23,7 +24,7 @@ var _anims: Dictionary = {} # anim_id -> {textures: Array[Texture2D], hotspots: 
 var _accum: int = 0
 
 
-func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int) -> bool:
+func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1) -> bool:
 	if p_assets == null or not p_assets.is_valid() or p_player == null:
 		return false
 	player = p_player
@@ -34,22 +35,13 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 			if anim_id == ANIM_FLY:
 				return false
 			continue
-		var textures: Array[Texture2D] = []
-		var hotspots: Array[Vector2i] = []
-		for img_id in raw.get("frames", []):
-			var tex := p_assets.load_image_texture(int(img_id))
-			if tex == null:
-				return false
-			textures.append(tex)
-			hotspots.append(p_assets.image_hotspot(int(img_id)))
-		if textures.is_empty():
+		if not _store_anim(p_assets, anim_id, raw, 80):
 			return false
-		_anims[anim_id] = {
-			"textures": textures,
-			"hotspots": hotspots,
-			"speed": maxi(1, int(raw.get("speed", 80))),
-			"loop": bool(raw.get("loop", true)),
-		}
+
+	if p_death_handle >= 0:
+		var raw_death := p_assets.object_first_animation(p_death_handle)
+		if not raw_death.is_empty():
+			_store_anim(p_assets, ANIM_DEFEAT, raw_death, 50)
 
 	if sprite == null:
 		sprite = Sprite2D.new()
@@ -66,9 +58,38 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 	return true
 
 
+func _store_anim(p_assets: FlightSceneAssets, anim_id: int, raw: Dictionary, default_speed: int) -> bool:
+	var textures: Array[Texture2D] = []
+	var hotspots: Array[Vector2i] = []
+	for img_id in raw.get("frames", []):
+		var tex := p_assets.load_image_texture(int(img_id))
+		if tex == null:
+			return false
+		textures.append(tex)
+		hotspots.append(p_assets.image_hotspot(int(img_id)))
+	if textures.is_empty():
+		return false
+	_anims[anim_id] = {
+		"textures": textures,
+		"hotspots": hotspots,
+		"speed": maxi(1, int(raw.get("speed", default_speed))),
+		"loop": bool(raw.get("loop", true)),
+	}
+	return true
+
+
 ## Avanza un tick de dibujo (60 Hz) leyendo el estado de FlightPlayer.
 func tick() -> void:
 	if not is_instance_valid(player) or sprite == null:
+		return
+
+	if player.state == FlightPlayer.State.DEFEATED:
+		tilt_deg = 0
+		if _anims.has(ANIM_DEFEAT) and current_anim != ANIM_DEFEAT:
+			current_anim = ANIM_DEFEAT
+			current_frame = 0
+			_accum = 0
+		_apply_visual()
 		return
 
 	var target_tilt := 0
@@ -106,6 +127,7 @@ func _apply_visual() -> void:
 	var textures: Array = anim["textures"]
 	var hotspots: Array = anim["hotspots"]
 	var idx := clampi(current_frame, 0, textures.size() - 1)
+	sprite.visible = not player.gone
 	sprite.texture = textures[idx] as Texture2D
 	var hs: Vector2i = hotspots[idx]
 	# Pivot en el hotspot: al rotar con tilt_deg gira alrededor del centro del sprite.

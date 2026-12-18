@@ -28,6 +28,7 @@ static func _make_level(view: Vector2i = VIEW_16_9, inp: InputSource = null, see
 	var lv := FlightLevel.new()
 	lv.auto_step = false
 	lv.setup(view, seed_val)
+	lv.set_spawning_enabled(false)
 	var p := lv.add_player(inp if inp != null else ScriptedInput.new())
 	return [lv, p]
 

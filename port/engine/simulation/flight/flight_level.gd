@@ -8,6 +8,7 @@ extends Node
 ## de vista para LevelHud (hud_view_size()).
 
 signal ticked(tick_count: int)
+signal level_restarted
 
 const DEFAULT_VIEW_SIZE := Vector2i(427, 240)
 
@@ -17,6 +18,7 @@ var tick_count: int = 0
 var rng_seed: int = 1
 var auto_step: bool = true
 var players: Array[FlightPlayer] = []
+var hazards: FlightHazards = null
 
 var _rng := RandomNumberGenerator.new()
 
@@ -27,8 +29,18 @@ func setup(p_view_size: Vector2i = DEFAULT_VIEW_SIZE, p_seed: int = 1) -> bool:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = rng_seed
 	tick_count = 0
+	if hazards == null:
+		hazards = FlightHazards.new()
+		hazards.name = "FlightHazards"
+		add_child(hazards)
+	hazards.reset(self)
 	loaded = true
 	return true
+
+
+func set_spawning_enabled(enabled: bool) -> void:
+	if hazards != null:
+		hazards.set_spawning_enabled(enabled)
 
 
 func add_player(p_input: InputSource = null) -> FlightPlayer:
@@ -39,6 +51,16 @@ func add_player(p_input: InputSource = null) -> FlightPlayer:
 	add_child(p)
 	players.append(p)
 	return p
+
+
+## Reinicia el nivel entero tras una derrota con vidas restantes.
+func restart_level() -> void:
+	if hazards != null:
+		hazards.reset(self)
+	for p in players:
+		if is_instance_valid(p):
+			p.reset_for_restart()
+	level_restarted.emit()
 
 
 ## Interfaz mínima de vista para LevelHud.
@@ -61,8 +83,15 @@ func _physics_process(_delta: float) -> void:
 func tick() -> void:
 	if not loaded:
 		return
+	var should_restart := false
 	for p in players:
 		if is_instance_valid(p):
 			p.tick(view_size)
+			if p.needs_restart():
+				should_restart = true
+	if should_restart:
+		restart_level()
+	elif hazards != null:
+		hazards.tick(self, view_size, players)
 	tick_count += 1
 	ticked.emit(tick_count)

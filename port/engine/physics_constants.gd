@@ -1752,4 +1752,76 @@ const FLIGHT_ENTRY_DECEL_SUB := FLIGHT_ACCEL_X
 
 ## Estado inicial del jugador en vuelo (anillos y vidas).
 const FLIGHT_START_RINGS := 50
-const FLIGHT_START_LIVES := 3
+const FLIGHT_START_LIVES := LIVES_START
+
+# --- Peligros, anillos y derrota en vuelo (A94) -------------------------------
+
+## Radios de colisión en píxeles (círculo-círculo).
+const FLIGHT_PLAYER_RADIUS_PX := 11
+const FLIGHT_RING_RADIUS_PX := 8
+const FLIGHT_ASTEROID_SMALL_RADIUS_PX := 12
+const FLIGHT_ASTEROID_MEDIUM_RADIUS_PX := 20
+const FLIGHT_ASTEROID_LARGE_RADIUS_PX := 34
+
+## Asteroides: velocidades (subpíxeles/tick hacia la izquierda), desplazamiento
+## de nacimiento desde el borde derecho, borde de borrado y rango vertical.
+const FLIGHT_ASTEROID_SMALL_SPEED_SUB := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_MEDIUM_SPEED_SUB := 6 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_LARGE_SPEED_SUB := 7 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_SMALL_SPAWN_OFFSET_X_PX := 23
+const FLIGHT_ASTEROID_MEDIUM_SPAWN_OFFSET_X_PX := 73
+const FLIGHT_ASTEROID_LARGE_SPAWN_OFFSET_X_PX := 73
+const FLIGHT_ASTEROID_DESPAWN_X_PX := -150
+const FLIGHT_ASTEROID_DESPAWN_X_SUB := FLIGHT_ASTEROID_DESPAWN_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_Y_RANGE := 240
+
+## Cadencias de nacimiento de asteroides en ticks (rangos inclusivos).
+const FLIGHT_ASTEROID_SMALL_MIN_TICKS := 20
+const FLIGHT_ASTEROID_SMALL_MAX_TICKS := 49
+const FLIGHT_ASTEROID_MEDIUM_FIRST_MIN_TICKS := 75
+const FLIGHT_ASTEROID_MEDIUM_FIRST_MAX_TICKS := 149
+const FLIGHT_ASTEROID_MEDIUM_MIN_TICKS := 50
+const FLIGHT_ASTEROID_MEDIUM_MAX_TICKS := 99
+const FLIGHT_ASTEROID_LARGE_FIRST_MIN_TICKS := 100
+const FLIGHT_ASTEROID_LARGE_FIRST_MAX_TICKS := 224
+const FLIGHT_ASTEROID_LARGE_MIN_TICKS := 75
+const FLIGHT_ASTEROID_LARGE_MAX_TICKS := 174
+
+## Número de trozos visuales al romperse cada tamaño de asteroide.
+const FLIGHT_ASTEROID_SMALL_DEBRIS := 4
+const FLIGHT_ASTEROID_MEDIUM_DEBRIS := 7
+const FLIGHT_ASTEROID_LARGE_DEBRIS := 11
+
+## Empuje hacia la izquierda al chocar con asteroide mediano (23 ticks):
+## 4 px x 12 ticks, 3 px x 3 ticks, 2 px x 4 ticks, 1 px x 4 ticks.
+const FLIGHT_PUSH_MEDIUM_DURATION := 23
+const FLIGHT_PUSH_MEDIUM_T1 := 11
+const FLIGHT_PUSH_MEDIUM_T2 := 8
+const FLIGHT_PUSH_MEDIUM_T3 := 4
+## Empuje hacia la izquierda al chocar con asteroide grande (36 ticks):
+## 4 px x 17 ticks, 3 px x 8 ticks, 2 px x 11 ticks.
+const FLIGHT_PUSH_LARGE_DURATION := 36
+const FLIGHT_PUSH_LARGE_T1 := 19
+const FLIGHT_PUSH_LARGE_T2 := 11
+const FLIGHT_PUSH_SPEED_4_SUB := -4 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_3_SUB := -3 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_2_SUB := -2 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_1_SUB := -1 * SUBPIXELS_PER_PIXEL
+
+## Anillos en vuelo: 5 px/tick a la izquierda, ciclo de 3416 ticks (0..427 a 1/8).
+const FLIGHT_RING_SPEED_SUB := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_RING_SPAWN_OFFSET_X_PX := 33
+const FLIGHT_RING_DESPAWN_X_PX := -32
+const FLIGHT_RING_DESPAWN_X_SUB := FLIGHT_RING_DESPAWN_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_RING_CYCLE_TICKS := 3416
+const FLIGHT_RING_MARKER_STEP_TICKS := 8
+
+## Gasto y pérdida de anillos en vuelo.
+const FLIGHT_RING_DRAIN_DELAY_TICKS := 5 * 60
+const FLIGHT_RING_DRAIN_INTERVAL_TICKS := 60
+const FLIGHT_LOSE_RINGS_COUNT := 5
+const FLIGHT_HURT_RING_LOSS_TICKS := 24
+
+## Derrota con 0 anillos: gravedad 0,1 px/tick^2 (~26/256 sub/tick^2) y borde inferior.
+const FLIGHT_DEFEAT_GRAVITY_SUB := 26
+const FLIGHT_DEFEAT_BOTTOM_MARGIN_PX := DEATH_GONE_MARGIN
