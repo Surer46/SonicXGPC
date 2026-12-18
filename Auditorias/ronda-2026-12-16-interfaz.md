@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 27 · cerradas 26 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 27 · cerradas 27 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 8 509 853
-- **Actualizado:** 2026-12-17 22:41
+- **Actualizado:** 2026-12-17 22:55
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -32,4 +32,4 @@
 | T087 | A98c: el exportador de la interfaz deja las miniaturas de zona al guion nuevo | aceptada | DeepSeek | 1 | 50 628 | 89 files changed, 9325 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T087.md) |
 | T088 | A99c: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | 91 files changed, 9688 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T088.md) |
 | T089 | A98d: miniaturas de Final Fall y Cyber City en su sitio | aceptada | Neon | 1 | 209 011 | 91 files changed, 9575 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T089.md) |
-| T090 | A99d: generar las miniaturas nítidas (mecánico) | en cola | — | 0 | 0 | 91 files changed, 9575 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T090.md) |
+| T090 | A99d: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | 95 files changed, 10053 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T090.md) |
