@@ -8,6 +8,7 @@ tools/fusion/mfa_reader.py and saves them unchanged as PNG:
   - <out_dir>/titulo/<name>.png    (title screen pieces)
   - <out_dir>/menu/<name>.png      (menu background pieces)
   - <out_dir>/zonas/<name>.png     (zone thumbnails, 112x112)
+  - <out_dir>/personajes/<name>.png (character select portraits)
   - imagenes.json in each group directory
 
 Usage (from worktree root):
@@ -112,10 +113,30 @@ MENU: dict[str, int] = {
     "cuadros_7": 1697,
 }
 
-# Miniaturas de 112x112 del objeto "levelselect" (frame 3); solo las del catálogo.
+# Miniaturas de 112x112 del objeto "levelselect" (frame 3), animaciones 0..13
+# en orden de juego (ver eventos #12, #211 y #212 del frame 3; 14 = 4010 "NEW").
 ZONAS: dict[str, int] = {
     "the_doomsday": 4026,
     "final_fall": 7662,
+    "peak_panic": 4121,
+    "wood_works": 4119,
+    "desert_dash": 4120,
+    "palm_paradiso": 5001,
+    "cosmic_chasm": 453,
+    "golden_gate": 1286,
+    "hydro_haven": 1320,
+    "cyber_city": 1029,
+    "robotic_resort": 4124,
+    "chaos_central": 5689,
+    "sunken_star": 9576,
+    "furious_finale": 903,
+}
+
+# Retratos del objeto "charselect 1" (frame 3), animaciones 0..2.
+PERSONAJES: dict[str, int] = {
+    "sonic": 3657,
+    "tails": 2340,
+    "knuckles": 5753,
 }
 
 
@@ -178,19 +199,21 @@ def export_group(
 
 
 def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[str, Any]]]:
-    """Export efectos/, tarjeta/, titulo/, menu/ and zonas/ groups under out_dir."""
+    """Export efectos/, tarjeta/, titulo/, menu/, zonas/ and personajes/ under out_dir."""
     with mfa_reader.MFAReader(mfa_path) as mfa:
         efectos_meta = export_group(mfa, out_dir / "efectos", dict(EFECTOS))
         tarjeta_meta = export_group(mfa, out_dir / "tarjeta", dict(TARJETA))
         titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
         menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
         zonas_meta = export_group(mfa, out_dir / "zonas", dict(ZONAS))
+        personajes_meta = export_group(mfa, out_dir / "personajes", dict(PERSONAJES))
     return {
         "efectos": efectos_meta,
         "tarjeta": tarjeta_meta,
         "titulo": titulo_meta,
         "menu": menu_meta,
         "zonas": zonas_meta,
+        "personajes": personajes_meta,
     }
 
 

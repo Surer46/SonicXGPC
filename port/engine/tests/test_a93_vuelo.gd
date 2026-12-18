@@ -490,15 +490,15 @@ func test_catalogo_start_game_y_f1() -> Variant:
 	GameProgress.force_debug_build = prev_dbg
 	GameProgress.force_completed_acts = prev_acts
 
-	if vis_dbg.size() != 2 or str(vis_dbg[0]["id"]) != "the_doomsday":
-		return "en debug THE DOOMSDAY debe ser la primera zona: %s" % str(vis_dbg)
+	if vis_dbg.size() != ActCatalog.ZONES.size() or str(vis_dbg[0]["id"]) != "the_doomsday" or not bool(vis_dbg[0]["jugable"]):
+		return "en debug THE DOOMSDAY debe ser la primera zona jugable de %d: %s" % [ActCatalog.ZONES.size(), str(vis_dbg)]
 	var dd_acts: Array = vis_dbg[0]["actos"]
 	if dd_acts.size() != 1 or str((dd_acts[0] as Dictionary)["nombre"]) != "START":
 		return "acto de THE DOOMSDAY debe llamarse START: %s" % str(dd_acts)
 	if not FileAccess.file_exists(str(vis_dbg[0]["miniatura"])):
 		return "falta miniatura de THE DOOMSDAY: %s" % str(vis_dbg[0]["miniatura"])
-	if vis_rel.size() != 2 or str(vis_rel[0]["id"]) != "the_doomsday":
-		return "en publicación con 2 actos THE DOOMSDAY debe ser la primera zona: %s" % str(vis_rel)
+	if vis_rel.size() != ActCatalog.ZONES.size() or str(vis_rel[0]["id"]) != "the_doomsday" or not bool(vis_rel[0]["jugable"]) or not bool(vis_rel[1]["jugable"]) or bool(vis_rel[2]["jugable"]):
+		return "en publicación con 2 actos THE DOOMSDAY y FINAL FALL deben ser jugables y la 3ª bloqueada: %s" % str(vis_rel)
 	if start_scene != "res://levels/the_doomsday/the_doomsday.tscn":
 		return "START GAME debe abrir The Doomsday, dio: %s" % start_scene
 	if not f1_ok or returned != [MenuRoutes.ACT_SELECT_SCENE]:

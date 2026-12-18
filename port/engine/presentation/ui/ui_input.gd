@@ -85,3 +85,11 @@ static func is_tab_prev(event: InputEvent) -> bool:
 
 static func is_tab_next(event: InputEvent) -> bool:
 	return _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+
+
+static func is_char_prev(event: InputEvent) -> bool:
+	return _is_key_pressed(event, KEY_Q) or _is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
+
+
+static func is_char_next(event: InputEvent) -> bool:
+	return _is_key_pressed(event, KEY_E) or _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)

@@ -24,6 +24,7 @@ static func _isolate() -> Dictionary:
 	UiInputHints.reset_runtime_state()
 	GameProgress.reset_overrides()
 	MenuRoutes.consume_main_menu_row()
+	MenuRoutes.reset_character_session()
 	ActSelectScreen.reset_remembered_selection()
 	DebugLevelReturn.cleanup_for_tests()
 	var s := UserSettings.active()
@@ -40,6 +41,7 @@ static func _restore(state: Dictionary) -> void:
 	UiInputHints.reset_runtime_state()
 	GameProgress.reset_overrides()
 	MenuRoutes.consume_main_menu_row()
+	MenuRoutes.reset_character_session()
 	ActSelectScreen.reset_remembered_selection()
 	DebugLevelReturn.cleanup_for_tests()
 	var s := UserSettings.active()
@@ -178,12 +180,14 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var st := _isolate()
 
-	# 1. Debug con 0 actos terminados: todos los actos visibles y rótulo DEBUG amarillo.
+	# 1. Debug con 0 actos terminados: todas las zonas visibles (14), los actos
+	# listos jugables y rótulo DEBUG amarillo.
 	GameProgress.force_debug_build = true
 	GameProgress.force_completed_acts = 0
 	var s_dbg := _make_act_select(VIEW_16_9, false)
 	var dbg_zones := s_dbg.visible_zone_count()
 	var dbg_acts := s_dbg.current_zone_acts().size()
+	var dbg_playable := s_dbg.is_selected_act_playable()
 	var dbg_vis := s_dbg.is_debug_label_visible()
 	var dbg_sel := s_dbg.debug_label_node().selected
 	var dbg_text := s_dbg.debug_label_node().text
@@ -193,52 +197,63 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var thumb_pos := s_dbg.thumb_sprite().position
 	s_dbg.free()
 
-	# 2. Publicación con 0 actos terminados: 0 actos, sin DEBUG.
+	# 2. Publicación con 0 actos terminados: las 14 zonas visibles pero bloqueadas, sin DEBUG.
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 0
 	var s_rel0 := _make_act_select(VIEW_16_9, false)
 	var rel0_zones := s_rel0.visible_zone_count()
+	var rel0_playable := s_rel0.is_selected_act_playable()
 	var rel0_dbg := s_rel0.is_debug_label_visible()
 	var rel0_accept := s_rel0.handle_input(_key(KEY_ENTER, true))
 	s_rel0.free()
 
-	# 3. Publicación con 1 acto terminado: solo ACT 1, sin DEBUG.
+	# 3. Publicación con 1 acto terminado: The Doomsday jugable, Final Fall bloqueada, sin DEBUG.
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 1
 	var s_rel1 := _make_act_select(VIEW_16_9, false)
 	var rel1_zones := s_rel1.visible_zone_count()
 	var rel1_acts := s_rel1.current_zone_acts().size()
 	var rel1_name := s_rel1.selected_act_name()
+	var rel1_playable0 := s_rel1.is_selected_act_playable()
+	s_rel1.handle_input(_key(KEY_DOWN, true))
+	var rel1_playable1 := s_rel1.is_selected_act_playable()
 	var rel1_dbg := s_rel1.is_debug_label_visible()
 	s_rel1.free()
 
-	# 4. Publicación con 2 actos terminados: ACT 1 y ACT 2, sin DEBUG.
+	# 4. Publicación con 2 actos terminados: The Doomsday y Final Fall Act 1 jugables; Act 2 bloqueado.
+	ActSelectScreen.reset_remembered_selection()
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 2
 	var s_rel2 := _make_act_select(VIEW_16_9, false)
 	var rel2_zones := s_rel2.visible_zone_count()
 	var rel2_acts := s_rel2.current_zone_acts().size()
+	var rel2_playable0 := s_rel2.is_selected_act_playable()
+	s_rel2.handle_input(_key(KEY_RIGHT, true))
+	var rel2_playable1 := s_rel2.is_selected_act_playable()
+	s_rel2.handle_input(_key(KEY_RIGHT, true))
+	var rel2_playable2 := s_rel2.is_selected_act_playable()
 	var rel2_dbg := s_rel2.is_debug_label_visible()
 	s_rel2.free()
 
 	_restore(st)
 
+	var total_zones := ActCatalog.ZONES.size()
 	if not dbg_missing.is_empty():
 		return "faltan assets en ActSelectScreen: %s" % str(dbg_missing)
-	if dbg_zones != 2 or dbg_acts != 1:
-		return "en debug con 0 actos esperaba 2 zonas y 1 acto en la primera (THE DOOMSDAY), dio %d/%d" % [dbg_zones, dbg_acts]
+	if dbg_zones != total_zones or dbg_acts != 1 or not dbg_playable:
+		return "en debug con 0 actos esperaba %d zonas y 1 acto jugable en THE DOOMSDAY, dio %d/%d playable=%s" % [total_zones, dbg_zones, dbg_acts, str(dbg_playable)]
 	if not dbg_vis or not dbg_sel or dbg_text != "DEBUG":
 		return "rótulo DEBUG inválido en modo debug: vis=%s sel=%s txt=%s" % [str(dbg_vis), str(dbg_sel), dbg_text]
 	if not dbg_arrows:
-		return "con 2 zonas en debug las flechas deben estar visibles"
+		return "con %d zonas en debug las flechas deben estar visibles" % total_zones
 	if thumb_pos != frame_pos + Vector2(4, 4):
 		return "miniatura no está a (+4, +4) del marco: frame=%s thumb=%s" % [str(frame_pos), str(thumb_pos)]
-	if rel0_zones != 0 or rel0_dbg or rel0_accept:
-		return "publicación con 0 actos: zones=%d dbg=%s accept=%s" % [rel0_zones, str(rel0_dbg), str(rel0_accept)]
-	if rel1_zones != 1 or rel1_acts != 1 or rel1_name != "START" or rel1_dbg:
-		return "publicación con 1 acto: zones=%d acts=%d name=%s dbg=%s" % [rel1_zones, rel1_acts, rel1_name, str(rel1_dbg)]
-	if rel2_zones != 2 or rel2_acts != 1 or rel2_dbg:
-		return "publicación con 2 actos: zones=%d acts=%d dbg=%s" % [rel2_zones, rel2_acts, str(rel2_dbg)]
+	if rel0_zones != total_zones or rel0_playable or rel0_dbg or rel0_accept:
+		return "publicación con 0 actos: zones=%d playable=%s dbg=%s accept=%s" % [rel0_zones, str(rel0_playable), str(rel0_dbg), str(rel0_accept)]
+	if rel1_zones != total_zones or rel1_acts != 1 or rel1_name != "START" or not rel1_playable0 or rel1_playable1 or rel1_dbg:
+		return "publicación con 1 acto: zones=%d acts=%d name=%s p0=%s p1=%s dbg=%s" % [rel1_zones, rel1_acts, rel1_name, str(rel1_playable0), str(rel1_playable1), str(rel1_dbg)]
+	if rel2_zones != total_zones or rel2_acts != 1 or not rel2_playable0 or not rel2_playable1 or rel2_playable2 or rel2_dbg:
+		return "publicación con 2 actos: zones=%d acts=%d p0=%s p1=%s p2=%s dbg=%s" % [rel2_zones, rel2_acts, str(rel2_playable0), str(rel2_playable1), str(rel2_playable2), str(rel2_dbg)]
 	return true
 
 

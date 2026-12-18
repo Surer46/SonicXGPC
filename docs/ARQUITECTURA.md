@@ -6,7 +6,7 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ menus/                     pantallas de menú, catálogo de actos, progreso, retorno debug (F1) y rutas de transición (conoce menús y niveles)
+├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1) y rutas de transición (conoce menús y niveles)
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
