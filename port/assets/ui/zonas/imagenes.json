@@ -20,6 +20,126 @@
         0,
         0
       ]
+    },
+    "peak_panic": {
+      "archivo": "peak_panic.png",
+      "imagen": 4121,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "wood_works": {
+      "archivo": "wood_works.png",
+      "imagen": 4119,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "desert_dash": {
+      "archivo": "desert_dash.png",
+      "imagen": 4120,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "palm_paradiso": {
+      "archivo": "palm_paradiso.png",
+      "imagen": 5001,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "cosmic_chasm": {
+      "archivo": "cosmic_chasm.png",
+      "imagen": 453,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "golden_gate": {
+      "archivo": "golden_gate.png",
+      "imagen": 1286,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "hydro_haven": {
+      "archivo": "hydro_haven.png",
+      "imagen": 1320,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "cyber_city": {
+      "archivo": "cyber_city.png",
+      "imagen": 1029,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "robotic_resort": {
+      "archivo": "robotic_resort.png",
+      "imagen": 4124,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "chaos_central": {
+      "archivo": "chaos_central.png",
+      "imagen": 5689,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "sunken_star": {
+      "archivo": "sunken_star.png",
+      "imagen": 9576,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "furious_finale": {
+      "archivo": "furious_finale.png",
+      "imagen": 903,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
     }
   }
 }

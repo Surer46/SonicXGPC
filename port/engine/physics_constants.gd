@@ -1752,4 +1752,135 @@ const FLIGHT_ENTRY_DECEL_SUB := FLIGHT_ACCEL_X
 
 ## Estado inicial del jugador en vuelo (anillos y vidas).
 const FLIGHT_START_RINGS := 50
-const FLIGHT_START_LIVES := 3
+const FLIGHT_START_LIVES := LIVES_START
+
+# --- Peligros, anillos y derrota en vuelo (A94) -------------------------------
+
+## Radios de colisión en píxeles (círculo-círculo).
+const FLIGHT_PLAYER_RADIUS_PX := 11
+const FLIGHT_RING_RADIUS_PX := 8
+const FLIGHT_ASTEROID_SMALL_RADIUS_PX := 12
+const FLIGHT_ASTEROID_MEDIUM_RADIUS_PX := 20
+const FLIGHT_ASTEROID_LARGE_RADIUS_PX := 34
+
+## Asteroides: velocidades (subpíxeles/tick hacia la izquierda), desplazamiento
+## de nacimiento desde el borde derecho, borde de borrado y rango vertical.
+const FLIGHT_ASTEROID_SMALL_SPEED_SUB := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_MEDIUM_SPEED_SUB := 6 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_LARGE_SPEED_SUB := 7 * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_SMALL_SPAWN_OFFSET_X_PX := 23
+const FLIGHT_ASTEROID_MEDIUM_SPAWN_OFFSET_X_PX := 73
+const FLIGHT_ASTEROID_LARGE_SPAWN_OFFSET_X_PX := 73
+const FLIGHT_ASTEROID_DESPAWN_X_PX := -150
+const FLIGHT_ASTEROID_DESPAWN_X_SUB := FLIGHT_ASTEROID_DESPAWN_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_ASTEROID_Y_RANGE := 240
+
+## Cadencias de nacimiento de asteroides en ticks (rangos inclusivos).
+const FLIGHT_ASTEROID_SMALL_MIN_TICKS := 20
+const FLIGHT_ASTEROID_SMALL_MAX_TICKS := 49
+const FLIGHT_ASTEROID_MEDIUM_FIRST_MIN_TICKS := 75
+const FLIGHT_ASTEROID_MEDIUM_FIRST_MAX_TICKS := 149
+const FLIGHT_ASTEROID_MEDIUM_MIN_TICKS := 50
+const FLIGHT_ASTEROID_MEDIUM_MAX_TICKS := 99
+const FLIGHT_ASTEROID_LARGE_FIRST_MIN_TICKS := 100
+const FLIGHT_ASTEROID_LARGE_FIRST_MAX_TICKS := 224
+const FLIGHT_ASTEROID_LARGE_MIN_TICKS := 75
+const FLIGHT_ASTEROID_LARGE_MAX_TICKS := 174
+
+## Número de trozos visuales al romperse cada tamaño de asteroide.
+const FLIGHT_ASTEROID_SMALL_DEBRIS := 4
+const FLIGHT_ASTEROID_MEDIUM_DEBRIS := 7
+const FLIGHT_ASTEROID_LARGE_DEBRIS := 11
+
+## Empuje hacia la izquierda al chocar con asteroide mediano (23 ticks):
+## 4 px x 12 ticks, 3 px x 3 ticks, 2 px x 4 ticks, 1 px x 4 ticks.
+const FLIGHT_PUSH_MEDIUM_DURATION := 23
+const FLIGHT_PUSH_MEDIUM_T1 := 11
+const FLIGHT_PUSH_MEDIUM_T2 := 8
+const FLIGHT_PUSH_MEDIUM_T3 := 4
+## Empuje hacia la izquierda al chocar con asteroide grande (36 ticks):
+## 4 px x 17 ticks, 3 px x 8 ticks, 2 px x 11 ticks.
+const FLIGHT_PUSH_LARGE_DURATION := 36
+const FLIGHT_PUSH_LARGE_T1 := 19
+const FLIGHT_PUSH_LARGE_T2 := 11
+const FLIGHT_PUSH_SPEED_4_SUB := -4 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_3_SUB := -3 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_2_SUB := -2 * SUBPIXELS_PER_PIXEL
+const FLIGHT_PUSH_SPEED_1_SUB := -1 * SUBPIXELS_PER_PIXEL
+
+## Anillos en vuelo: 5 px/tick a la izquierda, ciclo de 3416 ticks (0..427 a 1/8).
+const FLIGHT_RING_SPEED_SUB := 5 * SUBPIXELS_PER_PIXEL
+const FLIGHT_RING_SPAWN_OFFSET_X_PX := 33
+const FLIGHT_RING_DESPAWN_X_PX := -32
+const FLIGHT_RING_DESPAWN_X_SUB := FLIGHT_RING_DESPAWN_X_PX * SUBPIXELS_PER_PIXEL
+const FLIGHT_RING_CYCLE_TICKS := 3416
+const FLIGHT_RING_MARKER_STEP_TICKS := 8
+
+## Gasto y pérdida de anillos en vuelo.
+const FLIGHT_RING_DRAIN_DELAY_TICKS := 5 * 60
+const FLIGHT_RING_DRAIN_INTERVAL_TICKS := 60
+const FLIGHT_LOSE_RINGS_COUNT := 5
+const FLIGHT_HURT_RING_LOSS_TICKS := 24
+
+## Derrota con 0 anillos: gravedad 0,1 px/tick^2 (~26/256 sub/tick^2) y borde inferior.
+const FLIGHT_DEFEAT_GRAVITY_SUB := 26
+const FLIGHT_DEFEAT_BOTTOM_MARGIN_PX := DEATH_GONE_MARGIN
+
+# --- Jefe de vuelo, ataques y final (A95) -------------------------------------
+
+## Robot jefe: 6 golpes, radio 46, reposo en (ancho + 120, 113), balanceo 5*sin(a), +2 deg/tick.
+const FLIGHT_BOSS_MAX_HP := 6
+const FLIGHT_BOSS_RADIUS_PX := 46
+const FLIGHT_BOSS_REST_OFFSET_X_PX := 120
+const FLIGHT_BOSS_BASE_Y_PX := 113
+const FLIGHT_BOSS_BOB_AMPLITUDE_PX := 5
+const FLIGHT_BOSS_BOB_DEG_PER_TICK := 2
+const FLIGHT_BOSS_ENTRY_TICKS := 240
+const FLIGHT_BOSS_APPROACH_SPEED_SUB := 1 * SUBPIXELS_PER_PIXEL
+## Posición de combate: x = 220 en 427 (distancia 207 al borde derecho en cualquier vista).
+const FLIGHT_BOSS_FIGHT_RIGHT_MARGIN_PX := 207
+## Retroceso acelerado: contador desde 6, +1 por tick, avanza contador/6 px a la derecha.
+const FLIGHT_BOSS_RETREAT_COUNTER_START := 6
+const FLIGHT_BOSS_RETREAT_DIVISOR := 6
+## Espera fuera de pantalla: 240 + (6 - golpes_restantes) * 60 ticks.
+const FLIGHT_BOSS_WAIT_BASE_TICKS := 240
+const FLIGHT_BOSS_WAIT_PER_HIT_TICKS := 60
+## Duración visual de la animación de golpe del robot (animación 12).
+const FLIGHT_BOSS_HIT_ANIM_TICKS := 30
+## Mitad izquierda del sprite del robot (hotspot x = 113) para detectar entrada en vista.
+const FLIGHT_BOSS_ENTER_VIEW_MARGIN_PX := 113
+
+## Rebote de Sonic al chocar con el robot en la entrada hasta frenar en x = 160.
+const FLIGHT_ENTRY_REBOUND_SPEED_SUB := 4 * SUBPIXELS_PER_PIXEL
+
+## Cohete (objeto 749, radio 10): nace en (ancho + 20, 120), ángulo [-35..34], 8 px/tick, +1%/tick, gira 1 deg/tick.
+const FLIGHT_ROCKET_RADIUS_PX := 10
+const FLIGHT_ROCKET_SPAWN_OFFSET_X_PX := 20
+const FLIGHT_ROCKET_SPAWN_Y_PX := 120
+const FLIGHT_ROCKET_ANGLE_MIN_DEG := -35
+const FLIGHT_ROCKET_ANGLE_MAX_DEG := 34
+const FLIGHT_ROCKET_START_SPEED_PX := 8.0
+const FLIGHT_ROCKET_SPEED_GROWTH := 1.01
+const FLIGHT_ROCKET_TURN_DEG_PER_TICK := 1
+const FLIGHT_ROCKET_EXPLOSION_COUNT := 4
+const FLIGHT_ROCKET_DESPAWN_MARGIN_PX := 64
+
+## Láser (objeto 762, alto 50): 170 ticks (0..99 sigue y-20, 100..129 aviso, 130..169 opaco y daño).
+const FLIGHT_LASER_HEIGHT_PX := 50
+const FLIGHT_LASER_DURATION_TICKS := 170
+const FLIGHT_LASER_TRACK_END_TICK := 100
+const FLIGHT_LASER_WARN_END_TICK := 130
+const FLIGHT_LASER_PLAYER_Y_OFFSET_PX := -20
+const FLIGHT_LASER_RING_LOSS := 5
+
+## Golpe de cohete o láser: animación 1 (40 ticks), empuje -3 px/tick y luego baja 0,2 px/tick hasta 0.
+const FLIGHT_HIT_STUN_TICKS := 40
+const FLIGHT_HIT_PUSH_SPEED_SUB := -3 * SUBPIXELS_PER_PIXEL
+const FLIGHT_HIT_PUSH_DECAY_SUB := 51
+
+## Victoria al sexto golpe: 60 ticks y Sonic acelera a la derecha hasta salir; luego fundido a negro.
+const FLIGHT_VICTORY_WAIT_TICKS := 60
+const FLIGHT_VICTORY_ACCEL_X_SUB := 64
+const FLIGHT_VICTORY_MAX_SPEED_SUB := 10 * SUBPIXELS_PER_PIXEL
+const FLIGHT_VICTORY_EXIT_MARGIN_PX := 64
+const FLIGHT_VICTORY_FADE_TICKS := 45

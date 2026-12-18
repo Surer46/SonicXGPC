@@ -8,6 +8,9 @@ extends Node
 ## de vista para LevelHud (hud_view_size()).
 
 signal ticked(tick_count: int)
+signal level_restarted
+signal victory_started
+signal victory_finished
 
 const DEFAULT_VIEW_SIZE := Vector2i(427, 240)
 
@@ -17,6 +20,12 @@ var tick_count: int = 0
 var rng_seed: int = 1
 var auto_step: bool = true
 var players: Array[FlightPlayer] = []
+var hazards: FlightHazards = null
+var boss: FlightBoss = null
+
+var victory: bool = false
+var victory_fade_timer: int = 0
+var victory_finished_emitted: bool = false
 
 var _rng := RandomNumberGenerator.new()
 
@@ -27,18 +36,87 @@ func setup(p_view_size: Vector2i = DEFAULT_VIEW_SIZE, p_seed: int = 1) -> bool:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = rng_seed
 	tick_count = 0
+	victory = false
+	victory_fade_timer = 0
+	victory_finished_emitted = false
+	if hazards == null:
+		hazards = FlightHazards.new()
+		hazards.name = "FlightHazards"
+		add_child(hazards)
+	hazards.reset(self)
+	if boss == null:
+		boss = FlightBoss.new()
+		boss.name = "FlightBoss"
+		add_child(boss)
+		boss.boss_defeated.connect(_on_boss_defeated)
+	boss.reset(view_size)
 	loaded = true
 	return true
+
+
+func set_spawning_enabled(enabled: bool) -> void:
+	if hazards != null:
+		hazards.set_spawning_enabled(enabled)
+
+
+func set_boss_enabled(enabled: bool) -> void:
+	if boss != null:
+		boss.enabled = enabled
+	for p in players:
+		if is_instance_valid(p):
+			p.set_entry_waits_for_boss(enabled)
 
 
 func add_player(p_input: InputSource = null) -> FlightPlayer:
 	var p := FlightPlayer.new()
 	p.name = "FlightPlayer%d" % (players.size() + 1)
 	p.input_source = p_input
+	p.entry_waits_for_boss = boss != null and boss.enabled
 	p.reset_entry()
 	add_child(p)
 	players.append(p)
 	return p
+
+
+## Progreso del fundido a negro de victoria (0.0 .. 1.0).
+func victory_fade_progress() -> float:
+	if not victory or victory_fade_timer <= 0:
+		return 0.0
+	return clampf(
+		float(victory_fade_timer) / float(maxi(1, PhysicsConstants.FLIGHT_VICTORY_FADE_TICKS)),
+		0.0,
+		1.0
+	)
+
+
+## Reinicia el nivel entero tras una derrota con vidas restantes.
+func restart_level() -> void:
+	victory = false
+	victory_fade_timer = 0
+	victory_finished_emitted = false
+	if hazards != null:
+		hazards.set_spawning_enabled(true)
+		hazards.reset(self)
+	if boss != null:
+		boss.reset(view_size)
+	for p in players:
+		if is_instance_valid(p):
+			p.entry_waits_for_boss = boss != null and boss.enabled
+			p.reset_for_restart()
+	level_restarted.emit()
+
+
+func _on_boss_defeated(_x_px: float, _y_px: float) -> void:
+	if victory:
+		return
+	victory = true
+	victory_fade_timer = 0
+	victory_finished_emitted = false
+	set_spawning_enabled(false)
+	for p in players:
+		if is_instance_valid(p):
+			p.trigger_victory()
+	victory_started.emit()
 
 
 ## Interfaz mínima de vista para LevelHud.
@@ -61,8 +139,29 @@ func _physics_process(_delta: float) -> void:
 func tick() -> void:
 	if not loaded:
 		return
+	var should_restart := false
 	for p in players:
 		if is_instance_valid(p):
 			p.tick(view_size)
+			if p.needs_restart():
+				should_restart = true
+	if should_restart:
+		restart_level()
+	else:
+		if hazards != null:
+			hazards.tick(self, view_size, players)
+		if boss != null:
+			boss.tick(self, view_size, players, hazards)
+		if victory and not victory_finished_emitted:
+			var all_exited := not players.is_empty()
+			for p in players:
+				if is_instance_valid(p) and not p.victory_exited_screen:
+					all_exited = false
+					break
+			if all_exited:
+				victory_fade_timer += 1
+				if victory_fade_timer >= PhysicsConstants.FLIGHT_VICTORY_FADE_TICKS:
+					victory_finished_emitted = true
+					victory_finished.emit()
 	tick_count += 1
 	ticked.emit(tick_count)

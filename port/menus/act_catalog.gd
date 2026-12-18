@@ -1,18 +1,23 @@
 class_name ActCatalog
 extends RefCounted
-## Catálogo único de zonas y actos jugables en orden de juego (A88).
+## Catálogo único de zonas y actos en orden de juego (A88 / A97).
 ##
-## Portar una zona nueva es añadir una entrada en ZONES con su nombre,
-## miniatura y lista de actos {nombre, escena}. Los actos cuya escena no
-## exista no se muestran y las zonas que queden sin actos tampoco.
-## START GAME y Act Select leen de aquí: una sola fuente.
+## Contiene todo el juego con sus escenas previstas aunque aún no existan.
+## Portar una zona o acto es crear su escena y quitar "en_desarrollo" cuando
+## esté listo, sin tocar Act Select. El estado de cada acto (LISTO,
+## EN_DESARROLLO o PENDIENTE) y su jugabilidad se calculan en este único sitio.
+
+enum ActState {
+	LISTO,
+	EN_DESARROLLO,
+	PENDIENTE,
+}
 
 const ZONES: Array[Dictionary] = [
 	{
 		"id": "the_doomsday",
 		"nombre": "THE DOOMSDAY",
 		"miniatura": "res://assets/ui/zonas/the_doomsday.png",
-		"en_desarrollo": true,
 		"actos": [
 			{"nombre": "START", "escena": "res://levels/the_doomsday/the_doomsday.tscn"},
 		],
@@ -26,6 +31,114 @@ const ZONES: Array[Dictionary] = [
 			{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn"},
 		],
 	},
+	{
+		"id": "peak_panic",
+		"nombre": "PEAK PANIC",
+		"miniatura": "res://assets/ui/zonas/peak_panic.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/peak_panic/peak_panic_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/peak_panic/peak_panic_2.tscn"},
+		],
+	},
+	{
+		"id": "wood_works",
+		"nombre": "WOOD WORKS",
+		"miniatura": "res://assets/ui/zonas/wood_works.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/wood_works/wood_works_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/wood_works/wood_works_2.tscn"},
+		],
+	},
+	{
+		"id": "desert_dash",
+		"nombre": "DESERT DASH",
+		"miniatura": "res://assets/ui/zonas/desert_dash.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/desert_dash/desert_dash_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/desert_dash/desert_dash_2.tscn"},
+		],
+	},
+	{
+		"id": "palm_paradiso",
+		"nombre": "PALM PARADISO",
+		"miniatura": "res://assets/ui/zonas/palm_paradiso.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/palm_paradiso/palm_paradiso_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/palm_paradiso/palm_paradiso_2.tscn"},
+		],
+	},
+	{
+		"id": "cosmic_chasm",
+		"nombre": "COSMIC CHASM",
+		"miniatura": "res://assets/ui/zonas/cosmic_chasm.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/cosmic_chasm/cosmic_chasm_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/cosmic_chasm/cosmic_chasm_2.tscn"},
+		],
+	},
+	{
+		"id": "golden_gate",
+		"nombre": "GOLDEN GATE",
+		"miniatura": "res://assets/ui/zonas/golden_gate.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/golden_gate/golden_gate_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/golden_gate/golden_gate_2.tscn"},
+		],
+	},
+	{
+		"id": "hydro_haven",
+		"nombre": "HYDRO HAVEN",
+		"miniatura": "res://assets/ui/zonas/hydro_haven.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/hydro_haven/hydro_haven_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/hydro_haven/hydro_haven_2.tscn"},
+		],
+	},
+	{
+		"id": "cyber_city",
+		"nombre": "CYBER CITY",
+		"miniatura": "res://assets/ui/zonas/cyber_city.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/cyber_city/cyber_city_1.tscn"},
+		],
+	},
+	{
+		"id": "robotic_resort",
+		"nombre": "ROBOTIC RESORT",
+		"miniatura": "res://assets/ui/zonas/robotic_resort.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/robotic_resort/robotic_resort_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/robotic_resort/robotic_resort_2.tscn"},
+		],
+	},
+	{
+		"id": "chaos_central",
+		"nombre": "CHAOS CENTRAL",
+		"miniatura": "res://assets/ui/zonas/chaos_central.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/chaos_central/chaos_central_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/chaos_central/chaos_central_2.tscn"},
+		],
+	},
+	{
+		"id": "sunken_star",
+		"nombre": "SUNKEN STAR",
+		"miniatura": "res://assets/ui/zonas/sunken_star.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/sunken_star/sunken_star_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/sunken_star/sunken_star_2.tscn"},
+		],
+	},
+	{
+		"id": "furious_finale",
+		"nombre": "FURIOUS FINALE",
+		"miniatura": "res://assets/ui/zonas/furious_finale.png",
+		"actos": [
+			{"nombre": "ACT 1", "escena": "res://levels/furious_finale/furious_finale_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/furious_finale/furious_finale_2.tscn"},
+			{"nombre": "ACT 3", "escena": "res://levels/furious_finale/furious_finale_3.tscn"},
+		],
+	},
 ]
 
 
@@ -35,9 +148,27 @@ static func scene_exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
 
 
-## Devuelve las zonas con al menos un acto válido (cuya escena existe si
-## check_scene_exists es true), manteniendo el orden del catálogo. Si
-## include_in_development es false, omite las zonas con "en_desarrollo": true.
+## Único lugar que calcula el estado de un acto:
+## LISTO (existe y sin "en_desarrollo"), EN_DESARROLLO (existe con la marca)
+## o PENDIENTE (la escena no existe o está vacía).
+static func act_state(
+	act: Dictionary,
+	zone_in_development: bool = false,
+	check_scene_exists: bool = true
+) -> ActState:
+	var escena := str(act.get("escena", ""))
+	if escena == "":
+		return ActState.PENDIENTE
+	if check_scene_exists and not scene_exists(escena):
+		return ActState.PENDIENTE
+	if zone_in_development or bool(act.get("en_desarrollo", false)):
+		return ActState.EN_DESARROLLO
+	return ActState.LISTO
+
+
+## Devuelve solo las zonas con al menos un acto existente (LISTO, o también
+## EN_DESARROLLO si include_in_development es true). Usado por START GAME y
+## progresión lineal de escenas.
 static func available_zones(
 	source_zones: Array = ZONES,
 	check_scene_exists: bool = true,
@@ -48,9 +179,7 @@ static func available_zones(
 		if typeof(zone_var) != TYPE_DICTIONARY:
 			continue
 		var zone: Dictionary = zone_var
-		var in_dev := bool(zone.get("en_desarrollo", false))
-		if in_dev and not include_in_development:
-			continue
+		var zone_in_dev := bool(zone.get("en_desarrollo", false))
 		var raw_acts: Variant = zone.get("actos", [])
 		if typeof(raw_acts) != TYPE_ARRAY:
 			continue
@@ -59,14 +188,16 @@ static func available_zones(
 			if typeof(act_var) != TYPE_DICTIONARY:
 				continue
 			var act: Dictionary = act_var
-			var escena := str(act.get("escena", ""))
-			if escena == "":
+			var state := act_state(act, zone_in_dev, check_scene_exists)
+			if state == ActState.PENDIENTE:
 				continue
-			if check_scene_exists and not scene_exists(escena):
+			if state == ActState.EN_DESARROLLO and not include_in_development:
 				continue
 			valid_acts.append({
 				"nombre": str(act.get("nombre", "")),
-				"escena": escena,
+				"escena": str(act.get("escena", "")),
+				"estado": state,
+				"en_desarrollo": state == ActState.EN_DESARROLLO,
 			})
 		if valid_acts.is_empty():
 			continue
@@ -74,49 +205,74 @@ static func available_zones(
 			"id": str(zone.get("id", "")),
 			"nombre": str(zone.get("nombre", "")),
 			"miniatura": str(zone.get("miniatura", "")),
-			"en_desarrollo": in_dev,
+			"en_desarrollo": zone_in_dev,
 			"actos": valid_acts,
 		})
 	return out
 
 
-## Filtra el catálogo según GameProgress: en debug muestra todos los actos
-## disponibles (incluyendo zonas en desarrollo); en publicación, omite zonas
-## en desarrollo y muestra solo los primeros GameProgress.completed_acts().
+## Devuelve el catálogo completo para Act Select, manteniendo todas las zonas
+## (incluso las que no tienen ningún acto jugable) con el estado y jugabilidad
+## calculados en un solo lugar:
+## - Debug: jugables LISTO y EN_DESARROLLO; PENDIENTE queda bloqueado.
+## - Publicación: jugables solo los LISTO alcanzados según GameProgress.
 static func visible_zones(
 	source_zones: Array = ZONES,
 	check_scene_exists: bool = true
 ) -> Array[Dictionary]:
-	if GameProgress.is_debug_build():
-		return available_zones(source_zones, check_scene_exists, true)
-	var avail := available_zones(source_zones, check_scene_exists, false)
-	var remaining := GameProgress.completed_acts()
-	if remaining <= 0:
-		return []
+	var is_debug := GameProgress.is_debug_build()
+	var completed := GameProgress.completed_acts()
+	var ready_index := 0
 	var out: Array[Dictionary] = []
-	for zone in avail:
-		if remaining <= 0:
-			break
-		var acts: Array = zone["actos"]
-		var take := mini(remaining, acts.size())
-		if take <= 0:
+
+	for zone_var in source_zones:
+		if typeof(zone_var) != TYPE_DICTIONARY:
 			continue
-		var subset: Array[Dictionary] = []
-		for i in take:
-			subset.append((acts[i] as Dictionary).duplicate())
+		var zone: Dictionary = zone_var
+		var zone_in_dev := bool(zone.get("en_desarrollo", false))
+		var raw_acts: Variant = zone.get("actos", [])
+		if typeof(raw_acts) != TYPE_ARRAY:
+			continue
+		var built_acts: Array[Dictionary] = []
+		var zone_playable := false
+		for act_var in raw_acts:
+			if typeof(act_var) != TYPE_DICTIONARY:
+				continue
+			var act: Dictionary = act_var
+			var state := act_state(act, zone_in_dev, check_scene_exists)
+			var playable := false
+			if is_debug:
+				playable = (state == ActState.LISTO or state == ActState.EN_DESARROLLO)
+			else:
+				if state == ActState.LISTO:
+					playable = ready_index < completed
+					ready_index += 1
+			if playable:
+				zone_playable = true
+			built_acts.append({
+				"nombre": str(act.get("nombre", "")),
+				"escena": str(act.get("escena", "")),
+				"estado": state,
+				"en_desarrollo": state == ActState.EN_DESARROLLO,
+				"jugable": playable,
+				"bloqueado": not playable,
+			})
+		if built_acts.is_empty():
+			continue
 		out.append({
-			"id": str(zone["id"]),
-			"nombre": str(zone["nombre"]),
-			"miniatura": str(zone["miniatura"]),
-			"en_desarrollo": bool(zone.get("en_desarrollo", false)),
-			"actos": subset,
+			"id": str(zone.get("id", "")),
+			"nombre": str(zone.get("nombre", "")),
+			"miniatura": str(zone.get("miniatura", "")),
+			"en_desarrollo": zone_in_dev,
+			"jugable": zone_playable,
+			"bloqueada": not zone_playable,
+			"actos": built_acts,
 		})
-		remaining -= take
 	return out
 
 
 ## Primera escena jugable del catálogo (fuente única para START GAME).
-## Salta las zonas marcadas con "en_desarrollo": true.
+## Salta las zonas/actos marcados con "en_desarrollo": true.
 static func first_act_scene(source_zones: Array = ZONES) -> String:
 	var avail := available_zones(source_zones, true, false)
 	if avail.is_empty():
@@ -138,6 +294,22 @@ static func all_act_scenes(
 		for act in acts:
 			out.append(str((act as Dictionary)["escena"]))
 	return out
+
+
+## Devuelve la escena del siguiente acto jugable en el catálogo tras
+## current_scene, o "" si no hay siguiente.
+static func next_act_scene(
+	current_scene: String,
+	source_zones: Array = ZONES,
+	check_scene_exists: bool = true
+) -> String:
+	if current_scene == "":
+		return ""
+	var scenes := all_act_scenes(source_zones, check_scene_exists)
+	var idx := scenes.find(current_scene)
+	if idx < 0 or idx + 1 >= scenes.size():
+		return ""
+	return scenes[idx + 1]
 
 
 static func is_catalog_scene(scene_path: String, source_zones: Array = ZONES) -> bool:

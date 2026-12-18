@@ -28,6 +28,8 @@ static func _make_level(view: Vector2i = VIEW_16_9, inp: InputSource = null, see
 	var lv := FlightLevel.new()
 	lv.auto_step = false
 	lv.setup(view, seed_val)
+	lv.set_spawning_enabled(false)
+	lv.set_boss_enabled(false)
 	var p := lv.add_player(inp if inp != null else ScriptedInput.new())
 	return [lv, p]
 
@@ -174,24 +176,22 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 	var bob_y_sub := p.y_sub
 	var bob_col_y := p.collision_y_px()
 
-	# 7. Inclinación del dibujo: ±25 grados, 4 por tick, vuelve a 0 sin pulsar.
+	# 7. En The Doomsday el sprite va siempre recto (sin inclinación al subir o bajar).
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
 	var pv := FlightPlayerView.new()
 	var pv_ok := pv.setup(assets, p, 768)
 	p.vertical_input = -1
-	pv.tick()
-	var tilt_1 := pv.tilt_deg
 	for _i in 10:
 		pv.tick()
-	var tilt_up_max := pv.tilt_deg
+	var rot_up := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	p.vertical_input = 0
 	for _i in 10:
 		pv.tick()
-	var tilt_zero := pv.tilt_deg
+	var rot_zero := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	p.vertical_input = 1
 	for _i in 10:
 		pv.tick()
-	var tilt_down_max := pv.tilt_deg
+	var rot_down := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	var filter_mode := pv.sprite.texture_filter if pv.sprite != null else -1
 
 	pv.free()
@@ -217,9 +217,9 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 		return "límites verticales fallaron: top=(%d,%d) bot=(%d,%d)" % [top_y, top_ysp, bot_y, bot_ysp]
 	if bob_y_sub != 100 * 256 or absf(bob_col_y - 104.0) > 0.01:
 		return "balanceo alteró y_sub o colisión: y_sub=%d col_y=%s" % [bob_y_sub, str(bob_col_y)]
-	if not pv_ok or tilt_1 != -4 or tilt_up_max != -25 or tilt_zero != 0 or tilt_down_max != 25:
-		return "inclinación visual inválida: ok=%s t1=%d up=%d zero=%d down=%d" % [
-			str(pv_ok), tilt_1, tilt_up_max, tilt_zero, tilt_down_max
+	if not pv_ok or rot_up != 0.0 or rot_zero != 0.0 or rot_down != 0.0:
+		return "el sprite en vuelo debe ir siempre recto: ok=%s up=%s zero=%s down=%s" % [
+			str(pv_ok), str(rot_up), str(rot_zero), str(rot_down)
 		]
 	if filter_mode != CanvasItem.TEXTURE_FILTER_NEAREST:
 		return "FlightPlayerView no desactiva suavizado (filter=%d)" % filter_mode
@@ -304,17 +304,25 @@ func test_entrada_tarjeta_y_tiempo() -> Variant:
 			card.step()
 	var resumed_after_card := lv.process_mode != Node.PROCESS_MODE_DISABLED
 
-	# Comprobar entrada: desde x = -47, y = 114, 5 px/tick, frena hasta x = 160, tiempo 0 hasta control.
+	# Comprobar entrada (A95): robot avanza 240 ticks, Sonic entra a 5 px/tick,
+	# choca (primer golpe -> 5 restantes), rebota y frena hasta x = 160; tiempo 0 hasta control.
 	var start_x := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var start_y := p.y_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	lv.auto_step = false
 	p.input_source = ScriptedInput.new()
+	for _i in 240:
+		lv.tick()
+	var x_after_240 := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	lv.tick()
-	var step1_dx := (p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL) - start_x
+	var step1_dx := (p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL) - x_after_240
 	var time_during_entry := p.act_time
-	var entry_ticks := 1 + _advance_past_entry(lv, p)
+	var entry_ticks := 241
+	while p.state == FlightPlayer.State.ENTERING and entry_ticks < 450:
+		lv.tick()
+		entry_ticks += 1
 	var end_x := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var end_xsp := p.xsp_sub
+	var boss_hp_after_entry := lv.boss.hp if lv.boss != null else -1
 	var time_at_control := p.act_time
 	lv.tick()
 	var time_after_1 := p.act_time
@@ -328,10 +336,10 @@ func test_entrada_tarjeta_y_tiempo() -> Variant:
 		return "tarjeta de The Doomsday inválida: missing=%s zona_hidden=%s title_ok=%s" % [
 			str(card_missing), str(zona_hidden), str(title_ok)
 		]
-	if start_x != -47 or start_y != 114 or step1_dx != 5:
-		return "inicio de entrada inválido: start=(%d,%d) dx1=%d" % [start_x, start_y, step1_dx]
-	if end_x != 160 or end_xsp != 0 or entry_ticks >= 120:
-		return "fin de entrada inválido: x=%d xsp=%d ticks=%d" % [end_x, end_xsp, entry_ticks]
+	if start_x != -47 or start_y != 114 or x_after_240 != -47 or step1_dx != 5:
+		return "inicio de entrada inválido: start=(%d,%d) x240=%d dx1=%d" % [start_x, start_y, x_after_240, step1_dx]
+	if end_x != 160 or end_xsp != 0 or boss_hp_after_entry != 5 or entry_ticks >= 450:
+		return "fin de entrada inválido: x=%d xsp=%d boss_hp=%d ticks=%d" % [end_x, end_xsp, boss_hp_after_entry, entry_ticks]
 	if time_during_entry != 0 or time_at_control != 0 or time_after_1 != 1:
 		return "act_time debe contar solo tras tomar control: during=%d at=%d after1=%d" % [
 			time_during_entry, time_at_control, time_after_1
@@ -383,6 +391,8 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 		return "no se pudo cargar port/assets/doomsday/escena.json"
 	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
 	var cfg: Dictionary = dd_script.call("backdrop_config")
+	if int(cfg.get("falling_right_margin", 0)) != 70:
+		return "falling_right_margin esperado 70, obtenido %d" % int(cfg.get("falling_right_margin", 0))
 
 	for view: Vector2i in ALL_VIEWS:
 		var bg := FlightBackdrop.new()
@@ -480,17 +490,17 @@ func test_catalogo_start_game_y_f1() -> Variant:
 	GameProgress.force_debug_build = prev_dbg
 	GameProgress.force_completed_acts = prev_acts
 
-	if vis_dbg.size() != 2 or str(vis_dbg[0]["id"]) != "the_doomsday":
-		return "en debug THE DOOMSDAY debe ser la primera zona: %s" % str(vis_dbg)
+	if vis_dbg.size() != ActCatalog.ZONES.size() or str(vis_dbg[0]["id"]) != "the_doomsday" or not bool(vis_dbg[0]["jugable"]):
+		return "en debug THE DOOMSDAY debe ser la primera zona jugable de %d: %s" % [ActCatalog.ZONES.size(), str(vis_dbg)]
 	var dd_acts: Array = vis_dbg[0]["actos"]
 	if dd_acts.size() != 1 or str((dd_acts[0] as Dictionary)["nombre"]) != "START":
 		return "acto de THE DOOMSDAY debe llamarse START: %s" % str(dd_acts)
 	if not FileAccess.file_exists(str(vis_dbg[0]["miniatura"])):
 		return "falta miniatura de THE DOOMSDAY: %s" % str(vis_dbg[0]["miniatura"])
-	if vis_rel.size() != 1 or str(vis_rel[0]["id"]) != "final_fall":
-		return "en publicación THE DOOMSDAY (en_desarrollo) no debe mostrarse: %s" % str(vis_rel)
-	if start_scene != "res://levels/final_fall/final_fall_1.tscn":
-		return "START GAME debe seguir abriendo Final Fall Act 1, dio: %s" % start_scene
+	if vis_rel.size() != ActCatalog.ZONES.size() or str(vis_rel[0]["id"]) != "the_doomsday" or not bool(vis_rel[0]["jugable"]) or not bool(vis_rel[1]["jugable"]) or bool(vis_rel[2]["jugable"]):
+		return "en publicación con 2 actos THE DOOMSDAY y FINAL FALL deben ser jugables y la 3ª bloqueada: %s" % str(vis_rel)
+	if start_scene != "res://levels/the_doomsday/the_doomsday.tscn":
+		return "START GAME debe abrir The Doomsday, dio: %s" % start_scene
 	if not f1_ok or returned != [MenuRoutes.ACT_SELECT_SCENE]:
 		return "F1 en debug no devolvió a Act Select: ok=%s ret=%s" % [str(f1_ok), str(returned)]
 	return true

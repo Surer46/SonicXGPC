@@ -6,7 +6,7 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ menus/                     pantallas de menú, catálogo de actos, progreso, retorno debug (F1) y rutas de transición (conoce menús y niveles)
+├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1) y rutas de transición (conoce menús y niveles)
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
@@ -28,13 +28,13 @@ port/
    │  │  ├─ items/            anillos, monitores, postes, letrero, cápsula
    │  │  └─ gimmicks/         resortes, púas, bloques, rampas, ruedas
    │  ├─ level/               ciclo del nivel, reglas de zona (`ZoneRules`), disparadores, guardado y fin de acto
-   │  ├─ flight/              simulación de niveles de vuelo sin terreno (`FlightPlayer`, `FlightLevel`)
+   │  ├─ flight/              simulación de niveles de vuelo sin terreno (`FlightPlayer`, `FlightLevel`, `FlightHazards`, `FlightBoss`)
    │  ├─ water/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
-   │  ├─ flight/              activos, fondo animado y vista del jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `FlightPlayerView`)
+   │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, encabezado de menú, iconos de mando y ayudas de entrada)
    │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)
