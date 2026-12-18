@@ -1,36 +1,87 @@
 class_name ActSelectScreen
 extends Node2D
-## Pantalla Act Select (A88).
+## Pantalla Act Select (A88 / A97).
 ##
-## Reutiliza MenuBackground, UiText, UiInputHints, MenuTouchControls, UiInput,
-## MenuRoutes, GameProgress y ActCatalog. En debug muestra todos los actos del
-## catálogo y el rótulo amarillo «DEBUG» arriba a la izquierda; en publicación,
-## solo los actos terminados según GameProgress.
+## Reutiliza MenuBackground, MenuHeader, UiText, UiInputHints,
+## MenuTouchControls, UiInput, MenuRoutes, GameProgress, ActCatalog y
+## CharacterCatalog. Muestra todo el juego con sus estados (LISTO,
+## EN_DESARROLLO o PENDIENTE) y la columna de personajes a la izquierda.
 
 signal scene_requested(scene_path: String)
+signal act_launched(scene_path: String, character_id: String)
 
 enum Phase {
 	SELECT,
 	FADE_OUT,
 }
 
+
+class SlotBorder extends Node2D:
+	var box_size: Vector2 = Vector2.ZERO
+	var fill_color: Color = Color(0.0, 0.0, 0.03, 0.72)
+	var border_color: Color = Color(0.18, 0.18, 0.24, 1.0)
+	var border_width: float = 1.0
+
+	func configure(p_size: Vector2, p_border_color: Color, p_border_width: float) -> void:
+		box_size = p_size
+		border_color = p_border_color
+		border_width = p_border_width
+		queue_redraw()
+
+	func _draw() -> void:
+		if box_size.x <= 0.0 or box_size.y <= 0.0:
+			return
+		draw_rect(Rect2(Vector2.ZERO, box_size), fill_color, true)
+		var bw := border_width
+		if bw <= 0.0:
+			return
+		draw_rect(Rect2(0.0, 0.0, box_size.x, bw), border_color, true)
+		draw_rect(Rect2(0.0, box_size.y - bw, box_size.x, bw), border_color, true)
+		draw_rect(Rect2(0.0, bw, bw, maxf(box_size.y - 2.0 * bw, 0.0)), border_color, true)
+		draw_rect(Rect2(box_size.x - bw, bw, bw, maxf(box_size.y - 2.0 * bw, 0.0)), border_color, true)
+
+
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
 const FADE_OUT_TICKS := 25
 const DEBUG_LABEL := "DEBUG"
+const LOCKED_LABEL := "LOCKED"
+const DEV_LABEL := "DEV"
 const DEBUG_POS := Vector2i(8, 8)
 const FRAME_SIZE := Vector2i(124, 124)
 const THUMB_OFFSET := Vector2i(4, 4)
+const THUMB_SIZE := Vector2i(112, 112)
 const FRAME_Y_WIDE := 36
-const FRAME_Y_CLASSIC := 28
-const ARROW_GAP := 12
-const ZONE_NAME_GAP := 8
-const ACTS_ROW_GAP := 10
-const ACT_ITEM_GAP := 16
+const FRAME_Y_CLASSIC := 24
+const FRAME_X_CLASSIC := 102
+const ARROW_GAP_WIDE := 12
+const ARROW_GAP_CLASSIC := 8
+const ZONE_NAME_GAP_WIDE := 8
+const ZONE_NAME_GAP_CLASSIC := 6
+const ACTS_ROW_GAP_WIDE := 10
+const ACTS_ROW_GAP_CLASSIC := 8
+const ACT_ITEM_GAP_WIDE := 16
+const ACT_ITEM_GAP_CLASSIC := 12
+const DEV_TAG_GAP := 3
 const UNDERLINE_GAP := 1
 const UNDERLINE_HEIGHT := 2
 const HIT_PAD := 4
+
+const THUMB_LOCKED_MODULATE := Color(0.4, 0.4, 0.4, 1.0)
+const CHAR_SILHOUETTE_MODULATE := Color(0.08, 0.08, 0.12, 1.0)
+const CHAR_BORDER_IDLE := Color(0.18, 0.18, 0.24, 1.0)
+const CHAR_SLOT_WIDTH := 56
+const CHAR_SLOT_HEIGHT_WIDE := 38
+const CHAR_SLOT_HEIGHT_CLASSIC := 34
+const CHAR_SLOT_GAP := 4
+const CHAR_TOP_Y_WIDE := 22
+const CHAR_TOP_Y_CLASSIC := 20
+const CHAR_NAME_GAP := 3
+const CHAR_CENTER_X_16_9 := 46
+const CHAR_CENTER_X_16_10 := 42
+const CHAR_CENTER_X_CLASSIC := 38
+const CHAR_SPRITE_PAD := 3
 
 static var _remembered_scene: String = ""
 
@@ -53,32 +104,44 @@ var main_menu_scene_path: String = MenuRoutes.MAIN_MENU_SCENE
 var phase: Phase = Phase.SELECT
 var fade_tick: int = 0
 var pending_scene_path: String = ""
+var pending_character_id: String = ""
 var selected_zone_index: int = 0
 var selected_act_index: int = 0
+var selected_character_index: int = 0
 var missing_assets: Array[String] = []
 
 var _setup_done := false
 var _is_mobile := false
 var _settings: UserSettings = null
 var _catalog_source: Array = ActCatalog.ZONES
+var _character_source: Array = CharacterCatalog.CHARACTERS
 var _check_scene_exists := true
 var _visible_zones: Array[Dictionary] = []
+var _characters: Array[Dictionary] = []
+var _chosen_character_id: String = CharacterCatalog.ID_SONIC
 
 var _background: MenuBackground = null
 var _debug_label: UiText = null
 var _frame_sprite: Sprite2D = null
 var _thumb_sprite: Sprite2D = null
+var _thumb_locked_label: UiText = null
 var _arrow_left: UiText = null
 var _arrow_right: UiText = null
 var _zone_name_text: UiText = null
 var _acts_root: Node2D = null
 var _act_nodes: Array[UiText] = []
+var _act_dev_nodes: Array[UiText] = []
 var _underline_rect: ColorRect = null
+var _chars_root: Node2D = null
+## [{data, border, sprite, locked_label, rect}]
+var _char_slots: Array[Dictionary] = []
+var _char_name_text: UiText = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
 var _fade_rect: ColorRect = null
 var _thumb_cache: Dictionary = {}
+var _portrait_cache: Dictionary = {}
 
 
 static func remembered_scene() -> String:
@@ -102,24 +165,30 @@ func setup(
 	p_mobile: Variant = null,
 	p_settings: UserSettings = null,
 	p_catalog: Variant = null,
-	p_check_scenes: bool = true
+	p_check_scenes: bool = true,
+	p_characters: Variant = null
 ) -> void:
 	DebugLevelReturn.disarm()
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_settings = p_settings if p_settings != null else UserSettings.active()
 	_catalog_source = p_catalog if typeof(p_catalog) == TYPE_ARRAY else ActCatalog.ZONES
+	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 	_check_scene_exists = p_check_scenes
 	phase = Phase.SELECT
 	fade_tick = 0
 	pending_scene_path = ""
+	pending_character_id = ""
 	selected_zone_index = 0
 	selected_act_index = 0
+	selected_character_index = 0
 	missing_assets.clear()
 	_thumb_cache.clear()
+	_portrait_cache.clear()
 
 	_clear_children()
 	_build_nodes()
+	_init_characters()
 
 	_setup_done = true
 	refresh_catalog(true)
@@ -180,6 +249,12 @@ func handle_input(event: InputEvent) -> bool:
 			return _try_pointer(mb.position)
 		return false
 
+	if UiInput.is_char_prev(event):
+		_move_character(-1)
+		return true
+	if UiInput.is_char_next(event):
+		_move_character(1)
+		return true
 	if UiInput.is_left(event):
 		_move_act(-1)
 		return true
@@ -248,23 +323,67 @@ func current_zone_acts() -> Array:
 	return z["actos"] as Array
 
 
+func current_act() -> Dictionary:
+	var acts := current_zone_acts()
+	if selected_act_index < 0 or selected_act_index >= acts.size():
+		return {}
+	return acts[selected_act_index] as Dictionary
+
+
 func selected_zone_name() -> String:
 	var z := current_zone()
 	return str(z.get("nombre", "")) if not z.is_empty() else ""
 
 
 func selected_act_name() -> String:
-	var acts := current_zone_acts()
-	if selected_act_index < 0 or selected_act_index >= acts.size():
-		return ""
-	return str((acts[selected_act_index] as Dictionary).get("nombre", ""))
+	var act := current_act()
+	return str(act.get("nombre", "")) if not act.is_empty() else ""
 
 
 func selected_act_scene() -> String:
-	var acts := current_zone_acts()
-	if selected_act_index < 0 or selected_act_index >= acts.size():
-		return ""
-	return str((acts[selected_act_index] as Dictionary).get("escena", ""))
+	var act := current_act()
+	return str(act.get("escena", "")) if not act.is_empty() else ""
+
+
+func selected_act_state() -> ActCatalog.ActState:
+	var act := current_act()
+	if act.is_empty():
+		return ActCatalog.ActState.PENDIENTE
+	return int(act.get("estado", ActCatalog.ActState.PENDIENTE)) as ActCatalog.ActState
+
+
+func is_selected_act_playable() -> bool:
+	var act := current_act()
+	return not act.is_empty() and bool(act.get("jugable", false))
+
+
+func is_current_zone_playable() -> bool:
+	var z := current_zone()
+	return not z.is_empty() and bool(z.get("jugable", false))
+
+
+func characters() -> Array[Dictionary]:
+	return _characters
+
+
+func selected_character() -> Dictionary:
+	if selected_character_index < 0 or selected_character_index >= _characters.size():
+		return {}
+	return _characters[selected_character_index]
+
+
+func selected_character_id() -> String:
+	var ch := selected_character()
+	return str(ch.get("id", "")) if not ch.is_empty() else ""
+
+
+func chosen_character_id() -> String:
+	return _chosen_character_id
+
+
+func is_selected_character_ready() -> bool:
+	var ch := selected_character()
+	return not ch.is_empty() and bool(ch.get("listo", false))
 
 
 func is_debug_label_visible() -> bool:
@@ -281,6 +400,10 @@ func frame_sprite() -> Sprite2D:
 
 func thumb_sprite() -> Sprite2D:
 	return _thumb_sprite
+
+
+func thumb_locked_label_node() -> UiText:
+	return _thumb_locked_label
 
 
 func arrow_left_node() -> UiText:
@@ -303,8 +426,45 @@ func act_nodes() -> Array[UiText]:
 	return _act_nodes
 
 
+func act_dev_nodes() -> Array[UiText]:
+	return _act_dev_nodes
+
+
 func underline_rect() -> ColorRect:
 	return _underline_rect
+
+
+func char_slot_count() -> int:
+	return _char_slots.size()
+
+
+func char_slot_rect(index: int) -> Rect2:
+	if index < 0 or index >= _char_slots.size():
+		return Rect2()
+	return _char_slots[index]["rect"] as Rect2
+
+
+func char_slot_sprite(index: int) -> Sprite2D:
+	if index < 0 or index >= _char_slots.size():
+		return null
+	return _char_slots[index]["sprite"] as Sprite2D
+
+
+func char_slot_locked_label(index: int) -> UiText:
+	if index < 0 or index >= _char_slots.size():
+		return null
+	return _char_slots[index]["locked_label"] as UiText
+
+
+func char_slot_border_color(index: int) -> Color:
+	if index < 0 or index >= _char_slots.size():
+		return Color()
+	var border: SlotBorder = _char_slots[index]["border"]
+	return border.border_color if border != null else Color()
+
+
+func char_name_node() -> UiText:
+	return _char_name_text
 
 
 func header() -> MenuHeader:
@@ -333,6 +493,10 @@ func act_hit_rect(index: int) -> Rect2:
 	var r := _text_rect(_act_nodes[index])
 	if r.size == Vector2.ZERO:
 		return Rect2()
+	if index < _act_dev_nodes.size() and _act_dev_nodes[index] != null and _act_dev_nodes[index].visible:
+		var dr := _text_rect(_act_dev_nodes[index])
+		if dr.size != Vector2.ZERO:
+			r = r.merge(dr)
 	return r.grow(HIT_PAD)
 
 
@@ -372,6 +536,17 @@ func all_visible_rects() -> Array[Rect2]:
 			ar = ar.merge(ur) if ar.size != Vector2.ZERO else ur
 		if ar.size != Vector2.ZERO:
 			out.append(ar)
+		if i < _act_dev_nodes.size() and _act_dev_nodes[i] != null and _act_dev_nodes[i].visible:
+			var dr := _text_rect(_act_dev_nodes[i])
+			if dr.size != Vector2.ZERO:
+				out.append(dr)
+	for slot in _char_slots:
+		var sr: Rect2 = slot["rect"]
+		if sr.size != Vector2.ZERO:
+			out.append(sr)
+	var cn_r := _text_rect(_char_name_text)
+	if cn_r.size != Vector2.ZERO:
+		out.append(cn_r)
 	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
@@ -389,15 +564,20 @@ func _clear_children() -> void:
 		remove_child(child)
 		child.free()
 	_act_nodes.clear()
+	_act_dev_nodes.clear()
+	_char_slots.clear()
 	_background = null
 	_debug_label = null
 	_frame_sprite = null
 	_thumb_sprite = null
+	_thumb_locked_label = null
 	_arrow_left = null
 	_arrow_right = null
 	_zone_name_text = null
 	_acts_root = null
 	_underline_rect = null
+	_chars_root = null
+	_char_name_text = null
 	_header = null
 	_input_hints = null
 	_touch_controls = null
@@ -423,6 +603,15 @@ func _build_nodes() -> void:
 
 	_frame_sprite = _make_sprite(self, "ZoneFrame", _load_texture(UiStyle.MENU_ZONE_FRAME_PATH))
 	_thumb_sprite = _make_sprite(self, "ZoneThumb", null)
+
+	_thumb_locked_label = UiText.new()
+	_thumb_locked_label.name = "ThumbLockedLabel"
+	_thumb_locked_label.text = LOCKED_LABEL
+	_thumb_locked_label.selected = false
+	_thumb_locked_label.disabled = false
+	_thumb_locked_label.align = UiText.Align.CENTER
+	_thumb_locked_label.visible = false
+	add_child(_thumb_locked_label)
 
 	_arrow_left = UiText.new()
 	_arrow_left.name = "ArrowLeft"
@@ -457,6 +646,15 @@ func _build_nodes() -> void:
 	_underline_rect.visible = false
 	add_child(_underline_rect)
 
+	_chars_root = Node2D.new()
+	_chars_root.name = "Characters"
+	add_child(_chars_root)
+
+	_char_name_text = UiText.new()
+	_char_name_text.name = "CharacterName"
+	_char_name_text.align = UiText.Align.CENTER
+	_chars_root.add_child(_char_name_text)
+
 	_header = MenuHeader.new()
 	_header.name = "Header"
 	add_child(_header)
@@ -488,6 +686,46 @@ func _build_nodes() -> void:
 	add_child(_fade_rect)
 
 
+func _init_characters() -> void:
+	_characters = CharacterCatalog.all_characters(_character_source)
+	_char_slots.clear()
+
+	var remembered_char := MenuRoutes.selected_character()
+	_chosen_character_id = CharacterCatalog.default_character_id(_character_source)
+	if CharacterCatalog.is_ready(remembered_char, _character_source):
+		_chosen_character_id = remembered_char
+
+	selected_character_index = 0
+	for i in _characters.size():
+		var ch: Dictionary = _characters[i]
+		if str(ch["id"]) == _chosen_character_id:
+			selected_character_index = i
+
+		var border := SlotBorder.new()
+		border.name = "CharBorder_%d" % i
+		_chars_root.add_child(border)
+
+		var tex := _load_portrait(str(ch["retrato"]))
+		var sprite := _make_sprite(_chars_root, "CharPortrait_%d" % i, tex)
+
+		var locked := UiText.new()
+		locked.name = "CharLocked_%d" % i
+		locked.text = LOCKED_LABEL
+		locked.disabled = true
+		locked.selected = false
+		locked.align = UiText.Align.CENTER
+		locked.visible = not bool(ch["listo"])
+		_chars_root.add_child(locked)
+
+		_char_slots.append({
+			"data": ch,
+			"border": border,
+			"sprite": sprite,
+			"locked_label": locked,
+			"rect": Rect2(),
+		})
+
+
 func _on_touch_fallback_event(ev: InputEventAction) -> void:
 	handle_input(ev)
 
@@ -498,6 +736,11 @@ func _rebuild_zone_view() -> void:
 			_acts_root.remove_child(node)
 			node.free()
 	_act_nodes.clear()
+	for dev_node in _act_dev_nodes:
+		if is_instance_valid(dev_node):
+			_acts_root.remove_child(dev_node)
+			dev_node.free()
+	_act_dev_nodes.clear()
 
 	var has_zones := not _visible_zones.is_empty()
 	_frame_sprite.visible = has_zones
@@ -509,6 +752,7 @@ func _rebuild_zone_view() -> void:
 
 	if not has_zones:
 		_thumb_sprite.texture = null
+		_thumb_locked_label.visible = false
 		_zone_name_text.text = ""
 		_underline_rect.visible = false
 		return
@@ -522,6 +766,7 @@ func _rebuild_zone_view() -> void:
 	var thumb_path := str(zone.get("miniatura", ""))
 	_thumb_sprite.texture = _load_thumb(thumb_path)
 
+	var is_debug := GameProgress.is_debug_build()
 	for i in acts.size():
 		var act: Dictionary = acts[i]
 		var label := UiText.new()
@@ -530,6 +775,19 @@ func _rebuild_zone_view() -> void:
 		label.align = UiText.Align.LEFT
 		_acts_root.add_child(label)
 		_act_nodes.append(label)
+
+		var state := int(act.get("estado", ActCatalog.ActState.PENDIENTE)) as ActCatalog.ActState
+		if is_debug and state == ActCatalog.ActState.EN_DESARROLLO:
+			var dev_tag := UiText.new()
+			dev_tag.name = "ActDev_%d" % i
+			dev_tag.text = DEV_LABEL
+			dev_tag.selected = true
+			dev_tag.disabled = false
+			dev_tag.align = UiText.Align.LEFT
+			_acts_root.add_child(dev_tag)
+			_act_dev_nodes.append(dev_tag)
+		else:
+			_act_dev_nodes.append(null)
 
 	_apply_act_selection_visuals()
 
@@ -544,11 +802,14 @@ func _apply_layout() -> void:
 	if _header != null:
 		_header.layout(view_size)
 
+	var is_classic := _is_classic_view()
 	var frame_w := int(_frame_sprite.texture.get_width()) if _frame_sprite != null and _frame_sprite.texture != null else FRAME_SIZE.x
 	var frame_h := int(_frame_sprite.texture.get_height()) if _frame_sprite != null and _frame_sprite.texture != null else FRAME_SIZE.y
 	@warning_ignore("integer_division")
-	var frame_x := (view_size.x - frame_w) / 2
-	var frame_y := FRAME_Y_CLASSIC if _is_classic_view() else FRAME_Y_WIDE
+	var frame_x := FRAME_X_CLASSIC if is_classic else (view_size.x - frame_w) / 2
+	var frame_y := FRAME_Y_CLASSIC if is_classic else FRAME_Y_WIDE
+	@warning_ignore("integer_division")
+	var frame_center_x := frame_x + frame_w / 2
 
 	if _frame_sprite != null:
 		_frame_sprite.position = Vector2(frame_x, frame_y)
@@ -556,34 +817,49 @@ func _apply_layout() -> void:
 		_thumb_sprite.position = Vector2(frame_x + THUMB_OFFSET.x, frame_y + THUMB_OFFSET.y)
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	if _thumb_locked_label != null:
+		@warning_ignore("integer_division")
+		var thumb_cx := frame_x + THUMB_OFFSET.x + THUMB_SIZE.x / 2
+		@warning_ignore("integer_division")
+		var thumb_cy := frame_y + THUMB_OFFSET.y + (THUMB_SIZE.y - text_h) / 2
+		_thumb_locked_label.position = Vector2(thumb_cx, thumb_cy)
+
+	var arrow_gap := ARROW_GAP_CLASSIC if is_classic else ARROW_GAP_WIDE
 	@warning_ignore("integer_division")
 	var arrow_y := frame_y + (frame_h - text_h) / 2
 	if _arrow_left != null:
 		var lw := UiText.text_width(_arrow_left.text)
-		_arrow_left.position = Vector2(frame_x - ARROW_GAP - lw, arrow_y)
+		_arrow_left.position = Vector2(frame_x - arrow_gap - lw, arrow_y)
 	if _arrow_right != null:
-		_arrow_right.position = Vector2(frame_x + frame_w + ARROW_GAP, arrow_y)
+		_arrow_right.position = Vector2(frame_x + frame_w + arrow_gap, arrow_y)
 
-	var zone_y := frame_y + frame_h + ZONE_NAME_GAP
+	var zone_name_gap := ZONE_NAME_GAP_CLASSIC if is_classic else ZONE_NAME_GAP_WIDE
+	var acts_row_gap := ACTS_ROW_GAP_CLASSIC if is_classic else ACTS_ROW_GAP_WIDE
+	var act_item_gap := ACT_ITEM_GAP_CLASSIC if is_classic else ACT_ITEM_GAP_WIDE
+
+	var zone_y := frame_y + frame_h + zone_name_gap
 	if _zone_name_text != null:
-		@warning_ignore("integer_division")
-		_zone_name_text.position = Vector2(view_size.x / 2, zone_y)
+		_zone_name_text.position = Vector2(frame_center_x, zone_y)
 
-	var acts_y := zone_y + text_h + ACTS_ROW_GAP
+	var acts_y := zone_y + text_h + acts_row_gap
 	var total_w := 0
 	for i in _act_nodes.size():
 		if i > 0:
-			total_w += ACT_ITEM_GAP
-		total_w += UiText.text_width(_act_nodes[i].text)
+			total_w += act_item_gap
+		total_w += _act_entry_width(i)
 
 	@warning_ignore("integer_division")
-	var cursor_x := (view_size.x - total_w) / 2
+	var cursor_x := frame_center_x - total_w / 2
 	for i in _act_nodes.size():
 		var node := _act_nodes[i]
 		node.position = Vector2(cursor_x, acts_y)
-		cursor_x += UiText.text_width(node.text) + ACT_ITEM_GAP
+		var w := UiText.text_width(node.text)
+		if i < _act_dev_nodes.size() and _act_dev_nodes[i] != null:
+			_act_dev_nodes[i].position = Vector2(cursor_x + w + DEV_TAG_GAP, acts_y)
+		cursor_x += _act_entry_width(i) + act_item_gap
 
 	_apply_act_selection_visuals()
+	_layout_characters(is_classic, text_h)
 
 	if _fade_rect != null:
 		_fade_rect.size = Vector2(view_size)
@@ -591,21 +867,141 @@ func _apply_layout() -> void:
 		_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 
 
+func _act_entry_width(index: int) -> int:
+	if index < 0 or index >= _act_nodes.size():
+		return 0
+	var w := UiText.text_width(_act_nodes[index].text)
+	if index < _act_dev_nodes.size() and _act_dev_nodes[index] != null:
+		w += DEV_TAG_GAP + UiText.text_width(_act_dev_nodes[index].text)
+	return w
+
+
+func _layout_characters(is_classic: bool, text_h: int) -> void:
+	var slot_h := CHAR_SLOT_HEIGHT_CLASSIC if is_classic else CHAR_SLOT_HEIGHT_WIDE
+	var top_y := CHAR_TOP_Y_CLASSIC if is_classic else CHAR_TOP_Y_WIDE
+	var center_x := _char_column_center_x()
+	@warning_ignore("integer_division")
+	var slot_x := center_x - CHAR_SLOT_WIDTH / 2
+
+	for i in _char_slots.size():
+		var slot: Dictionary = _char_slots[i]
+		var y := top_y + i * (slot_h + CHAR_SLOT_GAP)
+		var rect := Rect2(Vector2(slot_x, y), Vector2(CHAR_SLOT_WIDTH, slot_h))
+		slot["rect"] = rect
+
+		var border: SlotBorder = slot["border"]
+		border.position = rect.position
+
+		var sprite: Sprite2D = slot["sprite"]
+		if sprite != null and sprite.texture != null:
+			var tw := float(sprite.texture.get_width())
+			var th := float(sprite.texture.get_height())
+			var avail_w := float(CHAR_SLOT_WIDTH - 2 * CHAR_SPRITE_PAD)
+			var avail_h := float(slot_h - 2 * CHAR_SPRITE_PAD)
+			var sc := minf(1.0, minf(avail_w / maxf(tw, 1.0), avail_h / maxf(th, 1.0)))
+			sprite.scale = Vector2(sc, sc)
+			var drawn_w := tw * sc
+			var drawn_h := th * sc
+			sprite.position = Vector2(
+				roundf(rect.position.x + (float(CHAR_SLOT_WIDTH) - drawn_w) * 0.5),
+				roundf(rect.position.y + (float(slot_h) - drawn_h) * 0.5)
+			)
+
+		var locked: UiText = slot["locked_label"]
+		if locked != null:
+			@warning_ignore("integer_division")
+			var ly := y + (slot_h - text_h) / 2
+			locked.position = Vector2(center_x, ly)
+
+	if _char_name_text != null:
+		var name_y := top_y + _char_slots.size() * slot_h + maxi(_char_slots.size() - 1, 0) * CHAR_SLOT_GAP + CHAR_NAME_GAP
+		_char_name_text.position = Vector2(center_x, name_y)
+
+	_apply_character_visuals()
+
+
+func _char_column_center_x() -> int:
+	match ScreenMode.aspect_for_width(view_size.x):
+		ScreenMode.Aspect.ASPECT_4_3:
+			return CHAR_CENTER_X_CLASSIC
+		ScreenMode.Aspect.ASPECT_16_10:
+			return CHAR_CENTER_X_16_10
+		_:
+			return CHAR_CENTER_X_16_9
+
+
+func _apply_character_visuals() -> void:
+	if _char_slots.is_empty():
+		if _char_name_text != null:
+			_char_name_text.visible = false
+		return
+
+	selected_character_index = clampi(selected_character_index, 0, _char_slots.size() - 1)
+	var is_classic := _is_classic_view()
+	var slot_size := Vector2(CHAR_SLOT_WIDTH, CHAR_SLOT_HEIGHT_CLASSIC if is_classic else CHAR_SLOT_HEIGHT_WIDE)
+
+	for i in _char_slots.size():
+		var slot: Dictionary = _char_slots[i]
+		var ch: Dictionary = slot["data"]
+		var is_ready := bool(ch["listo"])
+		var is_chosen := str(ch["id"]) == _chosen_character_id and is_ready
+		var is_pointed := i == selected_character_index
+
+		var sprite: Sprite2D = slot["sprite"]
+		if sprite != null:
+			sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_ready else CHAR_SILHOUETTE_MODULATE
+
+		var locked: UiText = slot["locked_label"]
+		if locked != null:
+			locked.visible = not is_ready
+
+		var border: SlotBorder = slot["border"]
+		if border != null:
+			if is_chosen:
+				border.configure(slot_size, _underline_color(), 2.0)
+			elif is_pointed:
+				border.configure(slot_size, UiStyle.COLOR_LOCKED, 2.0)
+			else:
+				border.configure(slot_size, CHAR_BORDER_IDLE, 1.0)
+
+	var sel_ch: Dictionary = _characters[selected_character_index]
+	var sel_ready := bool(sel_ch["listo"])
+	if _char_name_text != null:
+		_char_name_text.visible = true
+		_char_name_text.text = str(sel_ch["nombre"])
+		_char_name_text.selected = sel_ready
+		_char_name_text.disabled = not sel_ready
+
+
 func _apply_act_selection_visuals() -> void:
-	if _act_nodes.is_empty():
+	var acts := current_zone_acts()
+	if _act_nodes.is_empty() or acts.is_empty():
 		if _underline_rect != null:
 			_underline_rect.visible = false
+		if _thumb_sprite != null:
+			_thumb_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if _thumb_locked_label != null:
+			_thumb_locked_label.visible = false
 		return
+
 	selected_act_index = clampi(selected_act_index, 0, _act_nodes.size() - 1)
 	for i in _act_nodes.size():
-		_act_nodes[i].selected = (i == selected_act_index)
+		var playable := bool((acts[i] as Dictionary).get("jugable", false))
+		_act_nodes[i].disabled = not playable
+		_act_nodes[i].selected = (i == selected_act_index) and playable
+
+	var sel_playable := is_selected_act_playable()
+	if _thumb_sprite != null:
+		_thumb_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if sel_playable else THUMB_LOCKED_MODULATE
+	if _thumb_locked_label != null:
+		_thumb_locked_label.visible = not sel_playable
 
 	var sel_node := _act_nodes[selected_act_index]
 	var sel_w := UiText.text_width(sel_node.text)
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	if _underline_rect != null:
 		_underline_rect.visible = sel_w > 0
-		_underline_rect.color = _underline_color()
+		_underline_rect.color = _underline_color() if sel_playable else UiStyle.COLOR_LOCKED
 		_underline_rect.position = Vector2(sel_node.position.x, sel_node.position.y + text_h + UNDERLINE_GAP)
 		_underline_rect.size = Vector2(sel_w, UNDERLINE_HEIGHT)
 
@@ -630,6 +1026,24 @@ func _sync_controls_and_hints() -> void:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
 		if _input_hints.visible:
 			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
+
+
+func _move_character(delta: int) -> void:
+	if _characters.size() <= 1:
+		return
+	var next_idx := posmod(selected_character_index + delta, _characters.size())
+	_select_character(next_idx)
+
+
+func _select_character(index: int) -> void:
+	if index < 0 or index >= _characters.size():
+		return
+	selected_character_index = index
+	var ch: Dictionary = _characters[index]
+	if bool(ch["listo"]):
+		_chosen_character_id = str(ch["id"])
+		MenuRoutes.set_selected_character(_chosen_character_id)
+	_apply_character_visuals()
 
 
 func _move_act(delta: int) -> void:
@@ -668,6 +1082,10 @@ func _move_zone(delta: int) -> void:
 
 
 func _try_pointer(pos: Vector2) -> bool:
+	for i in _char_slots.size():
+		if char_slot_rect(i).has_point(pos):
+			_select_character(i)
+			return true
 	if arrows_visible():
 		if arrow_left_hit_rect().has_point(pos):
 			_move_zone(-1)
@@ -685,11 +1103,18 @@ func _try_pointer(pos: Vector2) -> bool:
 
 
 func _start_selected_act() -> bool:
+	if not is_selected_act_playable():
+		return false
+	if not is_selected_character_ready():
+		return false
 	var target := selected_act_scene()
 	if target == "":
 		return false
+	var char_id := selected_character_id()
 	_remember_current()
+	MenuRoutes.set_selected_character(char_id)
 	pending_scene_path = target
+	pending_character_id = char_id
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
@@ -700,8 +1125,10 @@ func _finish_fade_out() -> void:
 	var target := pending_scene_path
 	if target == "":
 		return
+	MenuRoutes.register_act_launch(target, pending_character_id)
 	if is_inside_tree():
 		DebugLevelReturn.arm_for_level(get_tree())
+	act_launched.emit(target, pending_character_id)
 	scene_requested.emit(target)
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
@@ -759,6 +1186,20 @@ func _load_thumb(path: String) -> Texture2D:
 		return null
 	var tex := load(path) as Texture2D
 	_thumb_cache[path] = tex
+	return tex
+
+
+func _load_portrait(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _portrait_cache.has(path):
+		return _portrait_cache[path] as Texture2D
+	if not ResourceLoader.exists(path):
+		missing_assets.append(path)
+		push_error("ActSelectScreen: falta el retrato %s" % path)
+		return null
+	var tex := load(path) as Texture2D
+	_portrait_cache[path] = tex
 	return tex
 
 

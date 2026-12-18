@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "sonic": {
+      "archivo": "sonic.png",
+      "imagen": 3657,
+      "ancho": 25,
+      "alto": 41,
+      "hotspot": [
+        12,
+        20
+      ]
+    },
+    "tails": {
+      "archivo": "tails.png",
+      "imagen": 2340,
+      "ancho": 36,
+      "alto": 35,
+      "hotspot": [
+        18,
+        14
+      ]
+    },
+    "knuckles": {
+      "archivo": "knuckles.png",
+      "imagen": 5753,
+      "ancho": 29,
+      "alto": 40,
+      "hotspot": [
+        10,
+        19
+      ]
+    }
+  }
+}

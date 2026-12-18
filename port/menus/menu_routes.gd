@@ -20,6 +20,12 @@ const TITLE_PROMPT_MOBILE := "TOUCH TO START"
 ## menú principal abre seleccionado en esa fila.
 static var main_menu_selected_row_id: String = ""
 
+## Personaje elegido en sesión (se recuerda mientras el juego esté abierto y se
+## entrega al abrir un acto).
+static var selected_character_id: String = CharacterCatalog.ID_SONIC
+static var launched_act_scene: String = ""
+static var launched_character_id: String = ""
+
 
 static func first_level_scene() -> String:
 	return ActCatalog.first_act_scene()
@@ -39,6 +45,30 @@ static func consume_main_menu_row() -> String:
 	var out := main_menu_selected_row_id
 	main_menu_selected_row_id = ""
 	return out
+
+
+static func selected_character() -> String:
+	return selected_character_id
+
+
+static func set_selected_character(character_id: String) -> void:
+	if character_id != "":
+		selected_character_id = character_id
+
+
+static func register_act_launch(scene_path: String, character_id: String) -> void:
+	launched_act_scene = scene_path
+	if character_id != "":
+		selected_character_id = character_id
+		launched_character_id = character_id
+	else:
+		launched_character_id = selected_character_id
+
+
+static func reset_character_session() -> void:
+	selected_character_id = CharacterCatalog.ID_SONIC
+	launched_act_scene = ""
+	launched_character_id = ""
 
 
 static func is_mobile_platform() -> bool:

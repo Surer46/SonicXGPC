@@ -33,6 +33,7 @@ TARJETA_DIR = UI_OUT_DIR / "tarjeta"
 TITULO_DIR = UI_OUT_DIR / "titulo"
 MENU_DIR = UI_OUT_DIR / "menu"
 ZONAS_DIR = UI_OUT_DIR / "zonas"
+PERSONAJES_DIR = UI_OUT_DIR / "personajes"
 
 EFECTOS_EXPECTED: dict[str, int] = {
     "escudo": 5721,
@@ -85,6 +86,7 @@ TARJETA_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
 TITULO_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.TITULO)
 MENU_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.MENU)
 ZONAS_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.ZONAS)
+PERSONAJES_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.PERSONAJES)
 
 
 class TestUiImages(unittest.TestCase):
@@ -109,6 +111,9 @@ class TestUiImages(unittest.TestCase):
         )
         cls.zonas_json = json.loads(
             (ZONAS_DIR / "imagenes.json").read_text(encoding="utf-8")
+        )
+        cls.personajes_json = json.loads(
+            (PERSONAJES_DIR / "imagenes.json").read_text(encoding="utf-8")
         )
 
     @classmethod
@@ -159,6 +164,7 @@ class TestUiImages(unittest.TestCase):
             (TITULO_DIR, TITULO_EXPECTED_HANDLES, self.titulo_json),
             (MENU_DIR, MENU_EXPECTED_HANDLES, self.menu_json),
             (ZONAS_DIR, ZONAS_EXPECTED_HANDLES, self.zonas_json),
+            (PERSONAJES_DIR, PERSONAJES_EXPECTED_HANDLES, self.personajes_json),
         ):
             with self.subTest(group=directory.name):
                 self.assertEqual(set(meta_json["piezas"]), set(expected_handles))
@@ -187,6 +193,7 @@ class TestUiImages(unittest.TestCase):
             (TITULO_DIR, set(TITULO_EXPECTED_HANDLES)),
             (MENU_DIR, set(MENU_EXPECTED_HANDLES)),
             (ZONAS_DIR, set(ZONAS_EXPECTED_HANDLES)),
+            (PERSONAJES_DIR, set(PERSONAJES_EXPECTED_HANDLES)),
         ):
             with self.subTest(directory=directory.name):
                 png_paths = {
@@ -219,16 +226,15 @@ class TestUiImages(unittest.TestCase):
             (self.menu_json["piezas"]["marco_zona"]["ancho"], self.menu_json["piezas"]["marco_zona"]["alto"]),
             (124, 124),
         )
-        self.assertEqual(self.zonas_json["piezas"]["the_doomsday"]["imagen"], 4026)
-        self.assertEqual(
-            (self.zonas_json["piezas"]["the_doomsday"]["ancho"], self.zonas_json["piezas"]["the_doomsday"]["alto"]),
-            (112, 112),
-        )
-        self.assertEqual(self.zonas_json["piezas"]["final_fall"]["imagen"], 7662)
-        self.assertEqual(
-            (self.zonas_json["piezas"]["final_fall"]["ancho"], self.zonas_json["piezas"]["final_fall"]["alto"]),
-            (112, 112),
-        )
+        self.assertEqual(len(self.zonas_json["piezas"]), 14)
+        for name, handle in ZONAS_EXPECTED_HANDLES.items():
+            entry = self.zonas_json["piezas"][name]
+            self.assertEqual(entry["imagen"], handle)
+            self.assertEqual((entry["ancho"], entry["alto"]), (112, 112))
+        self.assertEqual(set(self.personajes_json["piezas"]), {"sonic", "tails", "knuckles"})
+        self.assertEqual(self.personajes_json["piezas"]["sonic"]["imagen"], 3657)
+        self.assertEqual(self.personajes_json["piezas"]["tails"]["imagen"], 2340)
+        self.assertEqual(self.personajes_json["piezas"]["knuckles"]["imagen"], 5753)
 
     def test_regeneration_is_byte_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -243,7 +249,7 @@ class TestUiImages(unittest.TestCase):
             committed_files = sorted(
                 p for p in UI_OUT_DIR.rglob("*")
                 if p.is_file() and p.suffix in (".png", ".json")
-                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "zonas")
+                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "zonas", "personajes")
             )
             committed_rel = sorted(p.relative_to(UI_OUT_DIR) for p in committed_files)
             regenerated_a = sorted(
