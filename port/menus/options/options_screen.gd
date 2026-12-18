@@ -437,6 +437,7 @@ func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
 	var control_rows := OptionsControlsTab.build_row_definitions(_has_touch(), include_back)
 
 	var game_rows: Array[Dictionary] = [
+		{"id": "doomsday_form", "label": "DOOMSDAY FORM", "type": "cycle"},
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 	]
 	if include_back:
@@ -895,6 +896,8 @@ func _value_label_for(row_id: String) -> String:
 			return "ON" if _settings.fps_counter else "OFF"
 		"hud_style":
 			return "CLASSIC" if _settings.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
+		"doomsday_form":
+			return "SUPER" if _settings.doomsday_form == UserSettings.DoomsdayForm.SUPER else "HYPER"
 		"animation":
 			return "CLASSIC" if _settings.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
 		_:
@@ -979,6 +982,12 @@ func _cycle_option(row_id: String, delta: int) -> void:
 				UserSettings.HudStyle.CLASSIC
 				if _settings.hud_style == UserSettings.HudStyle.PLUS
 				else UserSettings.HudStyle.PLUS
+			)
+		"doomsday_form":
+			_settings.doomsday_form = (
+				UserSettings.DoomsdayForm.SUPER
+				if _settings.doomsday_form == UserSettings.DoomsdayForm.HYPER
+				else UserSettings.DoomsdayForm.HYPER
 			)
 		"animation":
 			_settings.animation = (

@@ -11,6 +11,7 @@ extends RefCounted
 
 enum HudStyle { PLUS, CLASSIC }
 enum AnimationStyle { SMOOTH, CLASSIC }
+enum DoomsdayForm { HYPER, SUPER }
 
 const SECTION_VIDEO := ScreenMode.CONFIG_SECTION
 const SECTION_GAME := "game"
@@ -25,6 +26,7 @@ const KEY_SCANLINES := "scanlines"
 const KEY_FPS_COUNTER := "fps_counter"
 const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
+const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
@@ -36,6 +38,10 @@ const HUD_STYLE_NAMES := {
 const ANIMATION_NAMES := {
 	"smooth": AnimationStyle.SMOOTH,
 	"classic": AnimationStyle.CLASSIC,
+}
+const DOOMSDAY_FORM_NAMES := {
+	"hyper": DoomsdayForm.HYPER,
+	"super": DoomsdayForm.SUPER,
 }
 
 ## Definición ordenada de las acciones reasignables (CONTROLS).
@@ -66,6 +72,7 @@ var scanlines: bool = false
 var fps_counter: bool = false
 var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
+var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 
 ## slot_id -> physical_keycode (int)
 var key_bindings: Dictionary = {}
@@ -104,6 +111,10 @@ static func is_classic_animation() -> bool:
 
 static func is_classic_hud() -> bool:
 	return active().hud_style == HudStyle.CLASSIC
+
+
+static func is_hyper_doomsday() -> bool:
+	return active().doomsday_form == DoomsdayForm.HYPER
 
 
 static func subscribe(owner: Object, callback: Callable) -> void:
@@ -147,6 +158,7 @@ func reset_to_defaults() -> void:
 	fps_counter = false
 	hud_style = HudStyle.PLUS
 	animation = AnimationStyle.SMOOTH
+	doomsday_form = DoomsdayForm.HYPER
 	reset_controls()
 	reset_touch_and_hud()
 
@@ -347,6 +359,11 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_anim) == TYPE_STRING and ANIMATION_NAMES.has(raw_anim):
 			animation = ANIMATION_NAMES[raw_anim]
 
+	if cfg.has_section_key(SECTION_GAME, KEY_DOOMSDAY_FORM):
+		var raw_form: Variant = cfg.get_value(SECTION_GAME, KEY_DOOMSDAY_FORM)
+		if typeof(raw_form) == TYPE_STRING and DOOMSDAY_FORM_NAMES.has(raw_form):
+			doomsday_form = DOOMSDAY_FORM_NAMES[raw_form]
+
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
@@ -462,6 +479,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_VIDEO, KEY_FPS_COUNTER, fps_counter)
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
+	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	for slot_def in CONTROL_SLOTS:
 		var id := str(slot_def["id"])
 		cfg.set_value(SECTION_CONTROLS, "key_" + id, int(key_bindings[id]))

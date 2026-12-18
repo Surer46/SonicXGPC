@@ -43,7 +43,7 @@ const OBJ_BOSS_PIECE_C := 774
 const OBJ_BOSS_PIECE_D := 794
 const OBJ_MASTER_EMERALD := 740
 
-const DEATH_EGG_RIGHT_MARGIN := 35
+const DEATH_EGG_RIGHT_MARGIN := 70
 const DEATH_EGG_START_Y := 34.0
 
 var auto_change_scene: bool = true
