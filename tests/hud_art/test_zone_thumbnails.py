@@ -212,7 +212,8 @@ class TestZoneThumbnailsIntegration(unittest.TestCase):
     def test_outputs_are_112x112_opaque_and_non_uniform(self) -> None:
         self.assertEqual(self.meta_a.get("schema_version"), 1)
         piezas = self.meta_a["piezas"]
-        self.assertEqual(set(piezas.keys()), {"the_doomsday", "final_fall"})
+        catalogo = zone_thumbnails.parse_act_catalog(zone_thumbnails.DEFAULT_CATALOG_PATH)
+        self.assertEqual(set(piezas.keys()), {zona["id"] for zona in catalogo})
 
         for zid, entry in piezas.items():
             with self.subTest(zone=zid):
