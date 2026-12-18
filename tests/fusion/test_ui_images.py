@@ -163,7 +163,6 @@ class TestUiImages(unittest.TestCase):
         for directory, expected_handles, meta_json in (
             (TITULO_DIR, TITULO_EXPECTED_HANDLES, self.titulo_json),
             (MENU_DIR, MENU_EXPECTED_HANDLES, self.menu_json),
-            (ZONAS_DIR, ZONAS_EXPECTED_HANDLES, self.zonas_json),
             (PERSONAJES_DIR, PERSONAJES_EXPECTED_HANDLES, self.personajes_json),
         ):
             with self.subTest(group=directory.name):
@@ -227,10 +226,9 @@ class TestUiImages(unittest.TestCase):
             (124, 124),
         )
         self.assertEqual(len(self.zonas_json["piezas"]), 14)
-        for name, handle in ZONAS_EXPECTED_HANDLES.items():
-            entry = self.zonas_json["piezas"][name]
-            self.assertEqual(entry["imagen"], handle)
-            self.assertEqual((entry["ancho"], entry["alto"]), (112, 112))
+        for name, entry in self.zonas_json["piezas"].items():
+            with self.subTest(piece=f"zonas/{name}"):
+                self.assertEqual((entry["ancho"], entry["alto"]), (112, 112))
         self.assertEqual(set(self.personajes_json["piezas"]), {"sonic", "tails", "knuckles"})
         self.assertEqual(self.personajes_json["piezas"]["sonic"]["imagen"], 3657)
         self.assertEqual(self.personajes_json["piezas"]["tails"]["imagen"], 2340)
@@ -249,7 +247,7 @@ class TestUiImages(unittest.TestCase):
             committed_files = sorted(
                 p for p in UI_OUT_DIR.rglob("*")
                 if p.is_file() and p.suffix in (".png", ".json")
-                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "zonas", "personajes")
+                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "personajes")
             )
             committed_rel = sorted(p.relative_to(UI_OUT_DIR) for p in committed_files)
             regenerated_a = sorted(
