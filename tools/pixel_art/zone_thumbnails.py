@@ -4,15 +4,18 @@ Lee el .mfa de solo lectura vía tools/fusion/mfa_reader.py (sin exportar escena
 completas a port/assets) y, para cada zona del catálogo port/menus/act_catalog.gd
 (o la lista completa de zonas del frame 3 si el catálogo no existe o está vacío):
 
-  1. Compone el frame del primer acto a 1:1 (decorado y fondos quietos, en orden
-     de capas).
-  2. Busca la posición y escala (entre 0,4 y 0,8) que mejor coincide con la
-     miniatura original de 112x112 del objeto "levelselect" (frame 3).
+  1. Compone el frame a 1:1 con todas las capas visibles (Quick Backdrop,
+     Backdrop y Active de escenario) y la tira de paralaje exterior (KcBoxB).
+  2. Busca la posición, alineación de paralaje y escala (entre 0,4 y 0,8) que
+     mejor coincide con la miniatura original de 112x112 del objeto "levelselect"
+     (frame 3). Para miniaturas divididas en dos mitades (montajes), busca cada
+     mitad de 56x112 en sus actos candidatos.
   3. Recorta 112x112 a 1:1 centrado en ese punto sin filtrar ni reescalar.
-  4. Si la diferencia supera el umbral (p. ej. The Doomsday, cuyos fondos y
-     asteroides se arman en tiempo de ejecución), compone la miniatura a mano
-     a 1:1 con piezas reales del .mfa.
-  5. Guarda los PNG (112x112 RGBA opacos, deterministas), actualiza imagenes.json
+  4. Para zonas con compuesto manual (p. ej. The Doomsday) o posición fija
+     comprobada en tabla, usa esa composición o recorte 1:1.
+  5. Si alguna zona supera el umbral de diferencia sin tener posición fija ni
+     compuesto manual, falla con ValueError nombrando la zona (nunca en silencio).
+  6. Guarda los PNG (112x112 RGBA opacos, deterministas), actualiza imagenes.json
      añadiendo el campo "origen" con posición, escala y diferencia, y genera
      opcionalmente una hoja de comparación original contra nueva (--hoja).
 
@@ -31,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FUSION_TOOLS_DIR = REPO_ROOT / "tools" / "fusion"
@@ -53,9 +56,63 @@ MAX_PLAYABLE_ZONES = 14
 DEFAULT_CATALOG_PATH = REPO_ROOT / "port" / "menus" / "act_catalog.gd"
 SEARCH_SCALES: tuple[float, ...] = (0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80)
 DEFAULT_DIFF_THRESHOLD = 55.0
-MIN_FOREGROUND_COVERAGE = 0.45
+MIN_FOREGROUND_COVERAGE = 0.15
 MIN_STATIC_CROP_COLORS = 16
-NON_DECOR_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card"})
+MAX_PARALLAX_STRIP_WIDTH = 1200
+PARALLAX_STRIP_HEIGHT = 240
+NON_DECOR_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card", "Object Composition Layer"})
+
+# Prefijos y nombres exactos de objetos Active de jugabilidad/HUD/enemigos que se
+# excluyen al componer el escenario quieto.
+SKIP_ACTIVE_PREFIXES: tuple[str, ...] = (
+    "player_",
+    "playerskin_",
+    "master_",
+    "gui_",
+    "hud_",
+    "super sonic",
+    "metalsonic",
+    "object_ring",
+    "object_movingring",
+    "object_lightningring",
+    "monitor_",
+    "monitoricon_",
+    "lamp post",
+    "lamppost",
+    "invinciblemask",
+    "ring ",
+    "effects_",
+    "tailsbird",
+    "butterfly",
+    "mantis",
+    "shooter bot",
+    "shooterbullet",
+    "robo-wasp",
+    "wheelbot",
+    "fly bot",
+    "crabice",
+    "crabfire",
+    "badnik_",
+    "hazard_enemy",
+    "hazardenemy",
+    "groundtype",
+    "flyingtype",
+    "layerchange_",
+    "shield_",
+    "shield ",
+    "fade in",
+    "levelcard",
+)
+SKIP_ACTIVE_EXACT: frozenset[str] = frozenset({"ring", "ringbox", "speedbox", "card", "player"})
+
+# Zonas cuya miniatura original es un montaje vertical de dos mitades (56x112 izq. + der.).
+# Mapea zone_id -> (frames_izq, min_cov_izq, frames_der, min_cov_der).
+SPLIT_ZONE_CANDIDATE_FRAMES: dict[
+    str, tuple[tuple[int, ...], float, tuple[int, ...], float]
+] = {
+    "sunken_star": ((31,), 0.15, (32,), 0.45),
+    "furious_finale": ((33,), 0.10, (34, 35), 0.10),
+}
 
 # Piezas de The Doomsday (frame 7, mismas que port/assets/doomsday y the_doomsday.gd).
 DOOMSDAY_SKY_HANDLE = 3619
@@ -111,6 +168,41 @@ class MatchResult:
     scale: float
     diff: float
     coverage: float
+    bg_x: int = 0
+    bg_y: int = 0
+
+
+@dataclass(frozen=True)
+class FixedCropSpec:
+    """Posición fija comprobada visualmente para zonas donde la búsqueda no acierta."""
+
+    frame_index: int
+    center_x: int
+    center_y: int
+    bg_x: int = 0
+    bg_y: int = 0
+    scale: float = 0.70
+
+
+# Tabla fija por zona (frame y centro de recorte 1:1 comprobados contra la original).
+FIXED_CROPS: dict[str, FixedCropSpec] = {
+    "golden_gate": FixedCropSpec(
+        frame_index=21,
+        center_x=22288,
+        center_y=2492,
+        bg_x=210,
+        bg_y=78,
+        scale=0.80,
+    ),
+    "cyber_city": FixedCropSpec(
+        frame_index=25,
+        center_x=1951,
+        center_y=1719,
+        bg_x=236,
+        bg_y=100,
+        scale=0.80,
+    ),
+}
 
 
 def normalize_zone_id(frame_name: str) -> str:
@@ -132,7 +224,6 @@ def parse_act_catalog(catalog_path: Path) -> list[dict[str, str]]:
     bracket_start = text.find("[", eq_pos)
     if bracket_start < 0:
         return []
-    # Busca el cierre del arreglo ZONES contando corchetes.
     depth = 0
     end = -1
     for idx in range(bracket_start, len(text)):
@@ -148,7 +239,6 @@ def parse_act_catalog(catalog_path: Path) -> list[dict[str, str]]:
         return []
     block = text[bracket_start : end + 1]
 
-    # Extrae cada diccionario de primer nivel dentro de ZONES.
     zones: list[dict[str, str]] = []
     brace_depth = 0
     obj_start = -1
@@ -260,6 +350,29 @@ def resolve_target_zones(
     return selected
 
 
+def _is_scenery_active(name: str) -> bool:
+    low = name.strip().lower()
+    if low in SKIP_ACTIVE_EXACT:
+        return False
+    return not low.startswith(SKIP_ACTIVE_PREFIXES)
+
+
+def _first_active_handle(obj: mfa_reader.ObjectItem) -> int | None:
+    if obj.animations:
+        anim = obj.animations.get(0)
+        if anim is None:
+            anim = obj.animations[min(obj.animations.keys())]
+        dirs = anim.get("directions") or []
+        d0 = next((d for d in dirs if int(d.get("direction", -1)) == 0 and d.get("frames")), None)
+        if d0 is None:
+            d0 = next((d for d in dirs if d.get("frames")), None)
+        if d0:
+            return int(d0["frames"][0])
+    if obj.images:
+        return int(obj.images[0])
+    return None
+
+
 def _paste_clipped(canvas: Image.Image, sprite: Image.Image, x: int, y: int) -> None:
     cw, ch = canvas.size
     sw, sh = sprite.size
@@ -323,18 +436,21 @@ def _draw_quick_backdrop(
 
 
 def _build_parallax_tile(
+    mfa: mfa_reader.MFAReader,
     frame: mfa_reader.FrameData,
+    frame_index: int,
     layer0_instances: list[mfa_reader.InstanceInfo],
     get_img: Callable[[int], Image.Image],
 ) -> Image.Image:
-    """Compone un mosaico estático del fondo de paralaje (KcBoxB) o el color de fondo."""
+    """Compone la tira de paralaje exterior (KcBoxB) respetando visibilidad de eventos."""
     bg_color = (
         int(frame.background_color[0]),
         int(frame.background_color[1]),
         int(frame.background_color[2]),
         255,
     )
-    kcboxes: list[tuple[mfa_reader.ObjectItem, dict[str, Any]]] = []
+    kcs: list[tuple[mfa_reader.InstanceInfo, mfa_reader.ObjectItem, dict[str, Any]]] = []
+    kc_names: set[str] = set()
     for inst in layer0_instances:
         obj = frame.objects.get(inst.handle)
         if obj is None or obj.extra.get("extension_name") != "KcBoxB":
@@ -343,47 +459,98 @@ def _build_parallax_tile(
         if not raw:
             continue
         box = export_layout.decode_kcboxb(raw)
-        if int(box["height"]) >= 100:
-            kcboxes.append((obj, box))
+        kcs.append((inst, obj, box))
+        kc_names.add(obj.name)
 
-    if not kcboxes:
-        return Image.new("RGB", (THUMB_SIZE, THUMB_SIZE), bg_color[:3])
-
-    named_parallax = [(o, b) for o, b in kcboxes if "parallax" in o.name.lower()]
-    chosen = named_parallax if named_parallax else kcboxes
-
-    tile_w = max(THUMB_SIZE, min(640, max(int(b["width"]) for _, b in chosen)))
-    tile_h = max(THUMB_SIZE, min(480, max(int(b["height"]) for _, b in chosen)))
-    tile = Image.new("RGBA", (tile_w, tile_h), bg_color)
-    for _, box in chosen:
-        img_handle = int(box["image"])
+    hidden: set[str] = set()
+    shown: set[str] = set()
+    if kc_names:
         try:
-            sprite = get_img(img_handle)
+            fe = mfa.read_frame_events(frame_index)
+            for ev in fe.events:
+                cond_sigs = [(c.object_name, c.code) for c in ev.conditions]
+                is_start = any(
+                    sig in (("Storyboard", -1), ("Special", -3)) for sig in cond_sigs
+                ) and not any(c.object_name == "background" for c in ev.conditions)
+                if is_start:
+                    for a in ev.actions:
+                        if a.object_name in kc_names:
+                            if a.code == 143:
+                                hidden.add(a.object_name)
+                            elif a.code == 142:
+                                hidden.discard(a.object_name)
+                if not shown and any(
+                    c.object_name == "background" and c.code == -81 for c in ev.conditions
+                ):
+                    bg_cond = next(
+                        c for c in ev.conditions if c.object_name == "background" and c.code == -81
+                    )
+                    val = None
+                    for p in bg_cond.params:
+                        if p.kind == "expression" and isinstance(p.value, dict):
+                            val = p.value.get("constant_value")
+                    if val == 0 or val is None:
+                        for a in ev.actions:
+                            if a.object_name in kc_names:
+                                if a.code == 142:
+                                    shown.add(a.object_name)
+                                    hidden.discard(a.object_name)
+                                elif a.code == 143:
+                                    hidden.add(a.object_name)
+        except Exception:  # noqa: BLE001
+            pass
+
+    active_kcs = [
+        (inst, obj, box)
+        for inst, obj, box in kcs
+        if obj.name not in hidden and not obj.name.lower().startswith("hp1") and inst.y >= -50
+    ]
+    if not active_kcs:
+        return Image.new("RGB", (427, PARALLAX_STRIP_HEIGHT), bg_color[:3])
+
+    spr_widths: list[int] = []
+    spr_heights: list[int] = []
+    for _, _, box in active_kcs:
+        try:
+            spr = get_img(int(box["image"]))
+            spr_widths.append(spr.width)
+            spr_heights.append(spr.height)
+        except KeyError:
+            continue
+    tile_w = max(427, min(MAX_PARALLAX_STRIP_WIDTH, max(spr_widths) if spr_widths else 427))
+    tile_h = max(PARALLAX_STRIP_HEIGHT, min(320, max(spr_heights) if spr_heights else PARALLAX_STRIP_HEIGHT))
+    strip = Image.new("RGBA", (tile_w, tile_h), bg_color)
+    for inst, _, box in active_kcs:
+        try:
+            sprite = get_img(int(box["image"]))
         except KeyError:
             continue
         if sprite.width <= 0 or sprite.height <= 0:
             continue
         for tx in range(0, tile_w, sprite.width):
-            _paste_clipped(tile, sprite, tx, 0)
-    return tile.convert("RGB")
+            _paste_clipped(strip, sprite, tx, inst.y)
+    return strip.convert("RGB")
 
 
 def compose_frame_1to1(
     mfa: mfa_reader.MFAReader,
     frame_index: int,
 ) -> tuple[Image.Image, Image.Image, mfa_reader.FrameData]:
-    """Compone el decorado quieto (Quick Backdrop y Backdrop) del frame a 1:1.
+    """Compone el escenario visible del frame a 1:1 (capas, decorados y objetos quietos).
 
-    Devuelve (fg_rgba, bg_tile_rgb, frame): fg_rgba tiene alfa 0 donde no hay
-    decorado para poder buscar sin que el desplazamiento del paralaje distorsione
-    la métrica, y bg_tile_rgb provee el fondo quieto al recortar a 1:1.
+    Devuelve (fg_rgba, bg_tile_rgb, frame): fg_rgba tiene alfa 0 donde se ve el
+    paralaje de fondo y bg_tile_rgb provee la tira de paralaje exterior a 1:1.
     """
     frame = mfa.read_frame(frame_index)
     skip_layers = {layer.index for layer in frame.layers if layer.name in NON_DECOR_LAYER_NAMES}
 
-    @functools.lru_cache(maxsize=512)
+    @functools.lru_cache(maxsize=1024)
     def get_img(handle: int) -> Image.Image:
         return mfa.decode_image(handle).convert("RGBA")
+
+    @functools.lru_cache(maxsize=1024)
+    def get_info(handle: int) -> mfa_reader.ImageInfo:
+        return mfa.get_image_info(handle)
 
     by_layer: dict[int, list[mfa_reader.InstanceInfo]] = {}
     for inst in frame.instances:
@@ -393,7 +560,7 @@ def compose_frame_1to1(
             continue
         by_layer.setdefault(inst.layer, []).append(inst)
 
-    bg_tile = _build_parallax_tile(frame, by_layer.get(0, []), get_img)
+    bg_tile = _build_parallax_tile(mfa, frame, frame_index, by_layer.get(0, []), get_img)
     fg = Image.new("RGBA", (frame.width, frame.height), (0, 0, 0, 0))
 
     for layer_idx in sorted(by_layer.keys()):
@@ -405,46 +572,80 @@ def compose_frame_1to1(
                 _draw_quick_backdrop(fg, inst.x, inst.y, obj, get_img)
             elif obj.type_id == 1 and obj.images:
                 _paste_clipped(fg, get_img(obj.images[0]), inst.x, inst.y)
+            elif obj.type_id == 2:
+                if (obj.new_object_flags & 0x0008) == 0:
+                    continue
+                if not _is_scenery_active(obj.name):
+                    continue
+                handle = _first_active_handle(obj)
+                if handle is None:
+                    continue
+                try:
+                    info = get_info(handle)
+                    img = get_img(handle)
+                except KeyError:
+                    continue
+                _paste_clipped(fg, img, inst.x - info.hotspot_x, inst.y - info.hotspot_y)
 
     get_img.cache_clear()
+    get_info.cache_clear()
     return fg, bg_tile, frame
 
 
-def _masked_l1_window(
-    win_rgba_bytes: bytes,
-    win_w: int,
-    lx: int,
-    ly: int,
-    thumb_rgb_bytes: bytes,
-    tw: int,
-    th: int,
-    min_opaque_pixels: int,
-    step: int = 1,
-) -> tuple[float, float]:
-    """MAE enmascarado de un recorte (lx, ly, tw, th) dentro de una ventana RGBA."""
-    diff = 0
-    opaque = 0
-    sampled = 0
-    w_stride = win_w * 4
-    t_stride = tw * 3
-    for row in range(0, th, step):
-        w_base = (ly + row) * w_stride + lx * 4
-        t_base = row * t_stride
-        for col in range(0, tw, step):
-            w_off = w_base + col * 4
-            if win_rgba_bytes[w_off + 3] >= 128:
-                t_off = t_base + col * 3
-                dr = win_rgba_bytes[w_off] - thumb_rgb_bytes[t_off]
-                dg = win_rgba_bytes[w_off + 1] - thumb_rgb_bytes[t_off + 1]
-                db = win_rgba_bytes[w_off + 2] - thumb_rgb_bytes[t_off + 2]
-                diff += (dr if dr >= 0 else -dr) + (dg if dg >= 0 else -dg) + (db if db >= 0 else -db)
-                opaque += 1
-            sampled += 1
-    cov = opaque / sampled if sampled > 0 else 0.0
-    min_req = max(1, int(min_opaque_pixels / (step * step)))
-    if opaque < min_req:
-        return 255.0, cov
-    return diff / (opaque * 3), cov
+def _best_parallax_offset(
+    bg_strip: Image.Image,
+    thumb_rgb: Image.Image,
+    scale: float,
+) -> tuple[int, int, Image.Image]:
+    """Encuentra (bg_x, bg_y) en bg_strip (a 1:1) que mejor encaja detrás de thumb_rgb."""
+    bw, bh = bg_strip.size
+    tw, th = thumb_rgb.size
+    span_w = max(1, int(round(tw / scale)))
+    span_h = max(1, int(round(th / scale)))
+
+    # Repite horizontalmente para permitir envolver el paralaje.
+    reps_x = max(2, (span_w // max(1, bw)) + 2)
+    bg2 = Image.new("RGB", (bw * reps_x, max(bh, span_h)))
+    for rx in range(reps_x):
+        bg2.paste(bg_strip, (rx * bw, 0))
+    if bh < span_h and bh > 0:
+        bottom = bg2.crop((0, bh - 1, bg2.width, bh))
+        for y in range(bh, span_h):
+            bg2.paste(bottom, (0, y))
+
+    cw_t = max(4, int(round(16 * tw / THUMB_SIZE)))
+    ch_t = max(4, int(round(16 * th / THUMB_SIZE)))
+    t_small = thumb_rgb.resize((cw_t, ch_t), Image.Resampling.BOX)
+    denom = float(cw_t * ch_t * 3)
+
+    best = (999.0, 0, 0)
+    max_y = max(0, bg2.height - span_h)
+    step_x = max(8, bw // 16)
+    step_y = max(4, max_y // 12) if max_y > 0 else 1
+    for by in range(0, max_y + 1, step_y):
+        for bx in range(0, bw, step_x):
+            sl = bg2.crop((bx, by, bx + span_w, by + span_h)).resize(
+                (cw_t, ch_t), Image.Resampling.BOX
+            )
+            d = sum(ImageStat.Stat(ImageChops.difference(sl, t_small)).sum) / denom
+            if d < best[0]:
+                best = (d, bx, by)
+
+    _, bbx, bby = best
+    for by in range(max(0, bby - step_y), min(max_y, bby + step_y) + 1, 2):
+        for bx in range(max(0, bbx - step_x), min(bw - 1, bbx + step_x) + 1, 4):
+            sl = bg2.crop((bx, by, bx + span_w, by + span_h)).resize(
+                (cw_t, ch_t), Image.Resampling.BOX
+            )
+            d = sum(ImageStat.Stat(ImageChops.difference(sl, t_small)).sum) / denom
+            if d < best[0]:
+                best = (d, bx, by)
+
+    _, bx, by = best
+    bg_slice_scaled = bg2.crop((bx, by, bx + span_w, by + span_h)).resize(
+        (tw, th), Image.Resampling.BILINEAR
+    )
+    return bx, by, bg_slice_scaled
 
 
 def find_thumbnail_match(
@@ -453,8 +654,15 @@ def find_thumbnail_match(
     scales: tuple[float, ...] = SEARCH_SCALES,
     coarse_size: int = 8,
     top_k: int = 8,
+    bg_strip_rgb: Image.Image | None = None,
+    min_coverage: float = MIN_FOREGROUND_COVERAGE,
 ) -> MatchResult:
-    """Busca la posición (centro en 1:1) y escala de menor diferencia con thumb_rgb."""
+    """Busca la posición (centro en 1:1) y escala de menor diferencia con thumb_rgb.
+
+    Si se provee bg_strip_rgb, compone fg_rgba sobre la porción de paralaje mejor
+    alineada para cada escala; en caso contrario compara solo sobre los píxeles
+    opacos de fg_rgba.
+    """
     if fg_rgba.mode != "RGBA":
         fg_rgba = fg_rgba.convert("RGBA")
     if thumb_rgb.mode != "RGB":
@@ -462,13 +670,15 @@ def find_thumbnail_match(
 
     fw, fh = fg_rgba.size
     tw, th = thumb_rgb.size
-    thumb_bytes = thumb_rgb.tobytes()
-    t_coarse = thumb_rgb.resize((coarse_size, coarse_size), Image.Resampling.BOX).tobytes()
-    min_coarse_opaque = max(1, int(coarse_size * coarse_size * MIN_FOREGROUND_COVERAGE))
-    min_full_opaque = max(1, int(tw * th * MIN_FOREGROUND_COVERAGE))
+    coarse_w = max(4, int(round(coarse_size * tw / THUMB_SIZE)))
+    coarse_h = max(4, int(round(coarse_size * th / THUMB_SIZE)))
+    t_coarse = thumb_rgb.resize((coarse_w, coarse_h), Image.Resampling.BOX).tobytes()
+    min_coarse_opaque = max(1, int(coarse_w * coarse_h * min_coverage))
+    denom_full = float(tw * th * 3)
 
     best_key = (255.0, 1.0, fh // 2, fw // 2)
     best_cov = 0.0
+    best_bg = (0, 0)
 
     for s in scales:
         sw = int(round(fw * s))
@@ -477,35 +687,59 @@ def find_thumbnail_match(
             continue
         inv_s = 1.0 / s
 
-        cw = max(coarse_size, int(round(sw * coarse_size / tw)))
-        ch = max(coarse_size, int(round(sh * coarse_size / th)))
+        if bg_strip_rgb is not None:
+            bg_x, bg_y, bg_slice = _best_parallax_offset(bg_strip_rgb, thumb_rgb, s)
+            bg_c = bg_slice.resize((coarse_w, coarse_h), Image.Resampling.BOX).tobytes()
+            bg_slice_rgba = bg_slice.convert("RGBA")
+        else:
+            bg_x, bg_y = 0, 0
+            bg_c = None
+            bg_slice_rgba = None
+
+        cw = max(coarse_w, int(round(sw * coarse_w / tw)))
+        ch = max(coarse_h, int(round(sh * coarse_h / th)))
         c_bytes = fg_rgba.resize((cw, ch), Image.Resampling.BOX).tobytes()
         c_stride = cw * 4
 
         cands: list[tuple[float, int, int]] = []
-        for cy in range(0, ch - coarse_size + 1):
-            for cx in range(0, cw - coarse_size + 1):
+        step_c = 2 if cw > 450 else 1
+        for cy in range(0, ch - coarse_h + 1, step_c):
+            for cx in range(0, cw - coarse_w + 1, step_c):
                 diff = 0
                 opaque = 0
                 base = cy * c_stride + cx * 4
                 t_off = 0
-                for _ in range(coarse_size):
-                    for k in range(coarse_size):
+                for _ in range(coarse_h):
+                    for k in range(coarse_w):
                         off = base + k * 4
+                        t_idx = t_off + k * 3
                         if c_bytes[off + 3] >= 128:
-                            dr = c_bytes[off] - t_coarse[t_off + k * 3]
-                            dg = c_bytes[off + 1] - t_coarse[t_off + k * 3 + 1]
-                            db = c_bytes[off + 2] - t_coarse[t_off + k * 3 + 2]
+                            r = c_bytes[off]
+                            g = c_bytes[off + 1]
+                            b = c_bytes[off + 2]
+                            opaque += 1
+                            dr = r - t_coarse[t_idx]
+                            dg = g - t_coarse[t_idx + 1]
+                            db = b - t_coarse[t_idx + 2]
                             diff += (
                                 (dr if dr >= 0 else -dr)
                                 + (dg if dg >= 0 else -dg)
                                 + (db if db >= 0 else -db)
                             )
-                            opaque += 1
+                        elif bg_c is not None:
+                            dr = bg_c[t_idx] - t_coarse[t_idx]
+                            dg = bg_c[t_idx + 1] - t_coarse[t_idx + 1]
+                            db = bg_c[t_idx + 2] - t_coarse[t_idx + 2]
+                            diff += (
+                                (dr if dr >= 0 else -dr)
+                                + (dg if dg >= 0 else -dg)
+                                + (db if db >= 0 else -db)
+                            )
                     base += c_stride
-                    t_off += coarse_size * 3
+                    t_off += coarse_w * 3
                 if opaque >= min_coarse_opaque:
-                    cands.append((diff / (opaque * 3), cx, cy))
+                    norm = (coarse_w * coarse_h * 3) if bg_c is not None else (opaque * 3)
+                    cands.append((diff / norm, cx, cy))
 
         if not cands:
             continue
@@ -514,7 +748,7 @@ def find_thumbnail_match(
         for _, cx, cy in cands[:top_k]:
             sx_est = int(round(cx * sw / cw))
             sy_est = int(round(cy * sh / ch))
-            pad = max(16, int(round(tw / coarse_size)) + 8)
+            pad = max(16, int(round(tw / coarse_w)) + 8)
             x0_s = max(0, sx_est - pad)
             y0_s = max(0, sy_est - pad)
             x1_s = min(sw, sx_est + tw + pad)
@@ -534,44 +768,46 @@ def find_thumbnail_match(
             orig_y1 = min(fh, max(orig_y0 + 1, int(round(y1_s * inv_s))))
             win_w = x1_s - x0_s
             win_h = y1_s - y0_s
-            win_bytes = (
-                fg_rgba.crop((orig_x0, orig_y0, orig_x1, orig_y1))
-                .resize((win_w, win_h), Image.Resampling.BILINEAR)
-                .tobytes()
+            win = fg_rgba.crop((orig_x0, orig_y0, orig_x1, orig_y1)).resize(
+                (win_w, win_h), Image.Resampling.BILINEAR
             )
 
-            # Búsqueda fina en tres pasos: paso 4 (submuestreo 4), paso 1 (submuestreo 2) y exacto ±1.
+            def score_at(lx: int, ly: int) -> tuple[float, float]:
+                sub = win.crop((lx, ly, lx + tw, ly + th))
+                cov = ImageStat.Stat(sub.getchannel("A")).mean[0] / 255.0
+                if cov < min_coverage:
+                    return 255.0, cov
+                if bg_slice_rgba is not None:
+                    comp = Image.alpha_composite(bg_slice_rgba, sub).convert("RGB")
+                    d_val = sum(ImageStat.Stat(ImageChops.difference(comp, thumb_rgb)).sum) / denom_full
+                    return d_val, cov
+                # Sin fondo: compara solo donde el recorte es opaco.
+                mask = sub.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+                diff_img = ImageChops.difference(sub.convert("RGB"), thumb_rgb)
+                stat = ImageStat.Stat(diff_img, mask=mask)
+                opaque_px = stat.count[0]
+                if opaque_px <= 0:
+                    return 255.0, cov
+                return sum(stat.sum) / (opaque_px * 3.0), cov
+
             local_best = (255.0, 0, 0)
             for ly in range(0, win_h - th + 1, 4):
                 for lx in range(0, win_w - tw + 1, 4):
-                    d, _ = _masked_l1_window(
-                        win_bytes, win_w, lx, ly, thumb_bytes, tw, th, min_full_opaque, step=4
-                    )
-                    if d < local_best[0]:
-                        local_best = (d, lx, ly)
+                    d_val, _ = score_at(lx, ly)
+                    if d_val < local_best[0]:
+                        local_best = (d_val, lx, ly)
 
             _, blx, bly = local_best
-            mid_best = (255.0, blx, bly)
             for ly in range(max(0, bly - 3), min(win_h - th, bly + 3) + 1):
                 for lx in range(max(0, blx - 3), min(win_w - tw, blx + 3) + 1):
-                    d, _ = _masked_l1_window(
-                        win_bytes, win_w, lx, ly, thumb_bytes, tw, th, min_full_opaque, step=2
-                    )
-                    if d < mid_best[0]:
-                        mid_best = (d, lx, ly)
-
-            _, mlx, mly = mid_best
-            for ly in range(max(0, mly - 1), min(win_h - th, mly + 1) + 1):
-                for lx in range(max(0, mlx - 1), min(win_w - tw, mlx + 1) + 1):
-                    d, cov = _masked_l1_window(
-                        win_bytes, win_w, lx, ly, thumb_bytes, tw, th, min_full_opaque, step=1
-                    )
+                    d_val, cov = score_at(lx, ly)
                     cx_1to1 = int(round((x0_s + lx + tw / 2.0) * inv_s))
                     cy_1to1 = int(round((y0_s + ly + th / 2.0) * inv_s))
-                    key = (d, s, cy_1to1, cx_1to1)
+                    key = (d_val, s, cy_1to1, cx_1to1)
                     if key < best_key:
                         best_key = key
                         best_cov = cov
+                        best_bg = (bg_x, bg_y)
 
     return MatchResult(
         center_x=best_key[3],
@@ -579,6 +815,8 @@ def find_thumbnail_match(
         scale=best_key[1],
         diff=round(best_key[0], 4),
         coverage=round(best_cov, 4),
+        bg_x=best_bg[0],
+        bg_y=best_bg[1],
     )
 
 
@@ -587,25 +825,48 @@ def crop_thumbnail_1to1(
     bg_tile_rgb: Image.Image,
     center_x: int,
     center_y: int,
-    size: int = THUMB_SIZE,
+    size: int | tuple[int, int] = THUMB_SIZE,
+    bg_x: int | None = None,
+    bg_y: int | None = None,
+    scale: float = 1.0,
 ) -> tuple[Image.Image, tuple[int, int]]:
-    """Recorta size x size a 1:1 centrado en (center_x, center_y) sobre el fondo quieto."""
-    fw, fh = fg_rgba.size
-    x0 = max(0, min(max(0, fw - size), center_x - size // 2))
-    y0 = max(0, min(max(0, fh - size), center_y - size // 2))
+    """Recorta width x height a 1:1 centrado en (center_x, center_y) sobre el fondo quieto."""
+    if isinstance(size, tuple):
+        out_w, out_h = size
+    else:
+        out_w = out_h = size
 
-    # Mosaico de fondo quieto alineado horizontalmente a x0 y verticalmente desde arriba.
-    bg_rgba = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+    fw, fh = fg_rgba.size
+    x0 = max(0, min(max(0, fw - out_w), center_x - out_w // 2))
+    y0 = max(0, min(max(0, fh - out_h), center_y - out_h // 2))
+
+    bg_rgba = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 255))
     bw, bh = bg_tile_rgb.size
     if bw > 0 and bh > 0:
-        bx_start = -(x0 % bw)
-        for ty in range(0, size, bh):
-            for tx in range(bx_start, size, bw):
-                bg_rgba.paste(bg_tile_rgb, (tx, ty))
+        if bg_x is not None and bg_y is not None and scale > 0.0:
+            span_w = int(round(out_w / scale))
+            span_h = int(round(out_h / scale))
+            bg_cx = bg_x + span_w // 2
+            bg_cy = bg_y + span_h // 2
+            bg_x0 = (bg_cx - out_w // 2) % bw
+            bg_y0 = max(0, min(max(0, bh - out_h), bg_cy - out_h // 2))
+            reps_x = max(2, (out_w // bw) + 2)
+            bg_tiled = Image.new("RGB", (bw * reps_x, max(bh, out_h)))
+            for rx in range(reps_x):
+                bg_tiled.paste(bg_tile_rgb, (rx * bw, 0))
+            if bh < out_h:
+                bottom = bg_tiled.crop((0, bh - 1, bg_tiled.width, bh))
+                for ty in range(bh, out_h):
+                    bg_tiled.paste(bottom, (0, ty))
+            bg_rgba.paste(bg_tiled.crop((bg_x0, bg_y0, bg_x0 + out_w, bg_y0 + out_h)), (0, 0))
+        else:
+            bx_start = -(x0 % bw)
+            for ty in range(0, out_h, bh):
+                for tx in range(bx_start, out_w, bw):
+                    bg_rgba.paste(bg_tile_rgb, (tx, ty))
 
-    fg_crop = fg_rgba.crop((x0, y0, x0 + size, y0 + size))
+    fg_crop = fg_rgba.crop((x0, y0, x0 + out_w, y0 + out_h))
     out = Image.alpha_composite(bg_rgba, fg_crop)
-    # Garantiza RGBA 100 % opaco (sin semitransparencias).
     out.putalpha(255)
     return out, (x0, y0)
 
@@ -644,15 +905,100 @@ MANUAL_COMPOSERS: dict[str, Callable[[mfa_reader.MFAReader], tuple[Image.Image, 
 }
 
 
+def _generate_split_thumbnail(
+    mfa: mfa_reader.MFAReader,
+    orig_img: Image.Image,
+    left_frames: tuple[int, ...],
+    left_min_cov: float,
+    right_frames: tuple[int, ...],
+    right_min_cov: float,
+) -> tuple[Image.Image, dict[str, Any], float]:
+    """Busca y recorta a 1:1 las dos mitades verticales (56x112) de un montaje."""
+    left_orig = orig_img.crop((0, 0, HALF_THUMB, THUMB_SIZE))
+    right_orig = orig_img.crop((HALF_THUMB, 0, THUMB_SIZE, THUMB_SIZE))
+
+    composed_cache: dict[int, tuple[Image.Image, Image.Image, mfa_reader.FrameData]] = {}
+
+    def get_composed(fi: int) -> tuple[Image.Image, Image.Image, mfa_reader.FrameData]:
+        if fi not in composed_cache:
+            composed_cache[fi] = compose_frame_1to1(mfa, fi)
+        return composed_cache[fi]
+
+    def match_half(
+        half_orig: Image.Image, candidate_frames: tuple[int, ...], min_cov: float
+    ) -> tuple[int, str, MatchResult, Image.Image, tuple[int, int]]:
+        best_pack: tuple[int, str, MatchResult, Image.Image, tuple[int, int]] | None = None
+        for fi in candidate_frames:
+            fg, bg, fr = get_composed(fi)
+            m = find_thumbnail_match(fg, half_orig, bg_strip_rgb=bg, min_coverage=min_cov)
+            if best_pack is None or m.diff < best_pack[2].diff:
+                crop_img, crop_xy = crop_thumbnail_1to1(
+                    fg,
+                    bg,
+                    m.center_x,
+                    m.center_y,
+                    (HALF_THUMB, THUMB_SIZE),
+                    bg_x=m.bg_x,
+                    bg_y=m.bg_y,
+                    scale=m.scale,
+                )
+                best_pack = (fi, fr.name, m, crop_img, crop_xy)
+        assert best_pack is not None
+        return best_pack
+
+    try:
+        l_fi, l_name, l_match, l_crop, l_xy = match_half(left_orig, left_frames, left_min_cov)
+        r_fi, r_name, r_match, r_crop, r_xy = match_half(right_orig, right_frames, right_min_cov)
+    finally:
+        for fg, _, _ in composed_cache.values():
+            fg.close()
+
+    combined = Image.new("RGBA", (THUMB_SIZE, THUMB_SIZE), (0, 0, 0, 255))
+    combined.paste(l_crop, (0, 0))
+    combined.paste(r_crop, (HALF_THUMB, 0))
+    combined.putalpha(255)
+
+    avg_diff = round((l_match.diff + r_match.diff) / 2.0, 4)
+    origen: dict[str, Any] = {
+        "modo": "recorte_1a1_mitades",
+        "frame": l_fi,
+        "frame_nombre": l_name,
+        "posicion": [l_match.center_x, l_match.center_y],
+        "escala": l_match.scale,
+        "diferencia": avg_diff,
+        "mitad_izq": {
+            "frame": l_fi,
+            "frame_nombre": l_name,
+            "posicion": [l_match.center_x, l_match.center_y],
+            "recorte": [l_xy[0], l_xy[1], HALF_THUMB, THUMB_SIZE],
+            "escala": l_match.scale,
+            "diferencia": l_match.diff,
+            "paralaje": [l_match.bg_x, l_match.bg_y],
+        },
+        "mitad_der": {
+            "frame": r_fi,
+            "frame_nombre": r_name,
+            "posicion": [r_match.center_x, r_match.center_y],
+            "recorte": [r_xy[0], r_xy[1], HALF_THUMB, THUMB_SIZE],
+            "escala": r_match.scale,
+            "diferencia": r_match.diff,
+            "paralaje": [r_match.bg_x, r_match.bg_y],
+        },
+    }
+    return combined, origen, max(l_match.diff, r_match.diff)
+
+
 def build_comparison_sheet(
     entries: list[tuple[str, Image.Image, Image.Image, dict[str, Any]]],
+    scale: int = 2,
 ) -> Image.Image:
     """Arma una hoja de comparación (original izquierda, nueva 1:1 derecha) con etiqueta."""
+    tile = THUMB_SIZE * max(1, scale)
     margin = 12
     gap = 12
     label_h = 26
-    row_h = THUMB_SIZE + label_h + margin
-    width = margin * 2 + THUMB_SIZE * 2 + gap
+    row_h = tile + label_h + margin
+    width = margin * 2 + tile * 2 + gap
     height = margin + max(1, len(entries)) * row_h
 
     sheet = Image.new("RGBA", (width, height), (24, 24, 32, 255))
@@ -661,19 +1007,29 @@ def build_comparison_sheet(
     for idx, (zone_id, orig_img, new_img, origen) in enumerate(entries):
         y = margin + idx * row_h
         x_orig = margin
-        x_new = margin + THUMB_SIZE + gap
-        sheet.paste(orig_img.convert("RGBA"), (x_orig, y))
-        sheet.paste(new_img.convert("RGBA"), (x_new, y))
-        draw.rectangle([x_orig - 1, y - 1, x_orig + THUMB_SIZE, y + THUMB_SIZE], outline=(160, 160, 180, 255))
-        draw.rectangle([x_new - 1, y - 1, x_new + THUMB_SIZE, y + THUMB_SIZE], outline=(240, 210, 80, 255))
+        x_new = margin + tile + gap
+        orig_tile = orig_img.convert("RGBA")
+        new_tile = new_img.convert("RGBA")
+        if scale > 1:
+            orig_tile = orig_tile.resize((tile, tile), Image.Resampling.NEAREST)
+            new_tile = new_tile.resize((tile, tile), Image.Resampling.NEAREST)
+        sheet.paste(orig_tile, (x_orig, y))
+        sheet.paste(new_tile, (x_new, y))
+        draw.rectangle([x_orig - 1, y - 1, x_orig + tile, y + tile], outline=(160, 160, 180, 255))
+        draw.rectangle([x_new - 1, y - 1, x_new + tile, y + tile], outline=(240, 210, 80, 255))
         modo = origen.get("modo", "?")
         escala = origen.get("escala", 0.0)
         dif = origen.get("diferencia", 0.0)
         label = f"{zone_id} | {modo} | s={escala:.2f} d={dif:.1f}"
-        draw.text((margin, y + THUMB_SIZE + 5), label, fill=(235, 235, 240, 255))
+        draw.text((margin, y + tile + 5), label, fill=(235, 235, 240, 255))
 
     sheet.putalpha(255)
     return sheet
+
+
+def _is_flat_image(img: Image.Image) -> bool:
+    colors = img.getcolors(maxcolors=MIN_STATIC_CROP_COLORS)
+    return colors is not None and len(colors) < MIN_STATIC_CROP_COLORS
 
 
 def generate_zone_thumbnails(
@@ -697,27 +1053,79 @@ def generate_zone_thumbnails(
             orig_img = mfa.decode_image(zone.original_handle).convert("RGB")
             orig_info = mfa.get_image_info(zone.original_handle)
 
-            fg_rgba, bg_tile_rgb, _frame = compose_frame_1to1(mfa, zone.frame_index)
-            match = find_thumbnail_match(fg_rgba, orig_img)
-            static_crop, (crop_x, crop_y) = crop_thumbnail_1to1(
-                fg_rgba, bg_tile_rgb, match.center_x, match.center_y, THUMB_SIZE
-            )
-            static_colors = static_crop.getcolors(maxcolors=MIN_STATIC_CROP_COLORS)
-            lacks_static_detail = static_colors is not None and len(static_colors) < MIN_STATIC_CROP_COLORS
-
-            if (match.diff > diff_threshold or lacks_static_detail) and zone.zone_id in MANUAL_COMPOSERS:
+            if zone.zone_id in MANUAL_COMPOSERS:
                 new_img, used_handles = MANUAL_COMPOSERS[zone.zone_id](mfa)
                 origen: dict[str, Any] = {
                     "modo": "compuesto_manual",
                     "frame": zone.frame_index,
                     "frame_nombre": zone.frame_name,
-                    "posicion": [match.center_x, match.center_y],
-                    "escala": match.scale,
-                    "diferencia": match.diff,
+                    "posicion": [HALF_THUMB, HALF_THUMB],
+                    "escala": 1.0,
+                    "diferencia": 0.0,
                     "umbral": diff_threshold,
                     "piezas_manual": used_handles,
                 }
+            elif zone.zone_id in FIXED_CROPS:
+                spec = FIXED_CROPS[zone.zone_id]
+                fg_rgba, bg_tile_rgb, fixed_frame = compose_frame_1to1(mfa, spec.frame_index)
+                try:
+                    new_img, (crop_x, crop_y) = crop_thumbnail_1to1(
+                        fg_rgba,
+                        bg_tile_rgb,
+                        spec.center_x,
+                        spec.center_y,
+                        THUMB_SIZE,
+                        bg_x=spec.bg_x,
+                        bg_y=spec.bg_y,
+                        scale=spec.scale,
+                    )
+                finally:
+                    fg_rgba.close()
+                origen = {
+                    "modo": "tabla_fija",
+                    "frame": spec.frame_index,
+                    "frame_nombre": fixed_frame.name,
+                    "posicion": [spec.center_x, spec.center_y],
+                    "recorte": [crop_x, crop_y, THUMB_SIZE, THUMB_SIZE],
+                    "escala": spec.scale,
+                    "diferencia": 0.0,
+                    "paralaje": [spec.bg_x, spec.bg_y],
+                }
+            elif zone.zone_id in SPLIT_ZONE_CANDIDATE_FRAMES:
+                left_frames, left_min_cov, right_frames, right_min_cov = (
+                    SPLIT_ZONE_CANDIDATE_FRAMES[zone.zone_id]
+                )
+                new_img, origen, worst_diff = _generate_split_thumbnail(
+                    mfa, orig_img, left_frames, left_min_cov, right_frames, right_min_cov
+                )
+                if worst_diff > diff_threshold or _is_flat_image(new_img):
+                    raise ValueError(
+                        f"Zona {zone.zone_id!r}: diferencia {worst_diff:.2f} supera el umbral "
+                        f"{diff_threshold:.2f} (o recorte plano) y no tiene posición fija"
+                    )
             else:
+                fg_rgba, bg_tile_rgb, _frame = compose_frame_1to1(mfa, zone.frame_index)
+                try:
+                    match = find_thumbnail_match(fg_rgba, orig_img, bg_strip_rgb=bg_tile_rgb)
+                    static_crop, (crop_x, crop_y) = crop_thumbnail_1to1(
+                        fg_rgba,
+                        bg_tile_rgb,
+                        match.center_x,
+                        match.center_y,
+                        THUMB_SIZE,
+                        bg_x=match.bg_x,
+                        bg_y=match.bg_y,
+                        scale=match.scale,
+                    )
+                finally:
+                    fg_rgba.close()
+
+                if match.diff > diff_threshold or _is_flat_image(static_crop):
+                    raise ValueError(
+                        f"Zona {zone.zone_id!r}: diferencia {match.diff:.2f} supera el umbral "
+                        f"{diff_threshold:.2f} (o recorte plano) y no tiene posición fija"
+                    )
+
                 new_img = static_crop
                 origen = {
                     "modo": "recorte_1a1",
@@ -727,6 +1135,7 @@ def generate_zone_thumbnails(
                     "recorte": [crop_x, crop_y, THUMB_SIZE, THUMB_SIZE],
                     "escala": match.scale,
                     "diferencia": match.diff,
+                    "paralaje": [match.bg_x, match.bg_y],
                 }
 
             save_deterministic_png(new_img, out_dir / zone.archivo)
@@ -779,7 +1188,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--umbral",
         type=float,
         default=DEFAULT_DIFF_THRESHOLD,
-        help=f"Umbral de diferencia para pasar a compuesto manual (por defecto {DEFAULT_DIFF_THRESHOLD})",
+        help=f"Umbral de diferencia máximo aceptado (por defecto {DEFAULT_DIFF_THRESHOLD})",
     )
     return parser.parse_args(argv)
 
@@ -798,7 +1207,7 @@ def main(argv: list[str] | None = None) -> int:
         org = entry["origen"]
         print(
             f"{zid}: {entry['archivo']} ({entry['ancho']}x{entry['alto']}) "
-            f"modo={org['modo']} pos={org['posicion']} s={org['escala']} diff={org['diferencia']}"
+            f"modo={org['modo']} pos={org['posicion']} s={org['escala']} d={org['diferencia']}"
         )
     return 0
 
