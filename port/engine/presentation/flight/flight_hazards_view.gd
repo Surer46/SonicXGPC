@@ -438,15 +438,19 @@ func _step_lost_rings() -> void:
 
 
 func _sync_fade() -> void:
-	if fade_rect == null or not is_instance_valid(player):
+	if fade_rect == null:
 		return
-	if player.gone and not player.game_over:
+	var alpha := 0.0
+	if is_instance_valid(player) and player.gone and not player.game_over:
 		var total := float(maxi(1, PhysicsConstants.RESTART_COUNTDOWN))
-		fade_alpha = clampf(1.0 - float(player.restart_countdown) / total, 0.0, 1.0)
-		fade_rect.color = Color(0.0, 0.0, 0.0, fade_alpha)
+		alpha = maxf(alpha, clampf(1.0 - float(player.restart_countdown) / total, 0.0, 1.0))
+	if level != null and level.victory:
+		alpha = maxf(alpha, level.victory_fade_progress())
+	fade_alpha = alpha
+	if alpha > 0.0:
+		fade_rect.color = Color(0.0, 0.0, 0.0, alpha)
 		fade_rect.visible = true
 	else:
-		fade_alpha = 0.0
 		fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 		fade_rect.visible = false
 

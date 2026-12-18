@@ -1825,3 +1825,62 @@ const FLIGHT_HURT_RING_LOSS_TICKS := 24
 ## Derrota con 0 anillos: gravedad 0,1 px/tick^2 (~26/256 sub/tick^2) y borde inferior.
 const FLIGHT_DEFEAT_GRAVITY_SUB := 26
 const FLIGHT_DEFEAT_BOTTOM_MARGIN_PX := DEATH_GONE_MARGIN
+
+# --- Jefe de vuelo, ataques y final (A95) -------------------------------------
+
+## Robot jefe: 6 golpes, radio 46, reposo en (ancho + 120, 113), balanceo 5*sin(a), +2 deg/tick.
+const FLIGHT_BOSS_MAX_HP := 6
+const FLIGHT_BOSS_RADIUS_PX := 46
+const FLIGHT_BOSS_REST_OFFSET_X_PX := 120
+const FLIGHT_BOSS_BASE_Y_PX := 113
+const FLIGHT_BOSS_BOB_AMPLITUDE_PX := 5
+const FLIGHT_BOSS_BOB_DEG_PER_TICK := 2
+const FLIGHT_BOSS_ENTRY_TICKS := 240
+const FLIGHT_BOSS_APPROACH_SPEED_SUB := 1 * SUBPIXELS_PER_PIXEL
+## Posición de combate: x = 220 en 427 (distancia 207 al borde derecho en cualquier vista).
+const FLIGHT_BOSS_FIGHT_RIGHT_MARGIN_PX := 207
+## Retroceso acelerado: contador desde 6, +1 por tick, avanza contador/6 px a la derecha.
+const FLIGHT_BOSS_RETREAT_COUNTER_START := 6
+const FLIGHT_BOSS_RETREAT_DIVISOR := 6
+## Espera fuera de pantalla: 240 + (6 - golpes_restantes) * 60 ticks.
+const FLIGHT_BOSS_WAIT_BASE_TICKS := 240
+const FLIGHT_BOSS_WAIT_PER_HIT_TICKS := 60
+## Duración visual de la animación de golpe del robot (animación 12).
+const FLIGHT_BOSS_HIT_ANIM_TICKS := 30
+## Mitad izquierda del sprite del robot (hotspot x = 113) para detectar entrada en vista.
+const FLIGHT_BOSS_ENTER_VIEW_MARGIN_PX := 113
+
+## Rebote de Sonic al chocar con el robot en la entrada hasta frenar en x = 160.
+const FLIGHT_ENTRY_REBOUND_SPEED_SUB := 4 * SUBPIXELS_PER_PIXEL
+
+## Cohete (objeto 749, radio 10): nace en (ancho + 20, 120), ángulo [-35..34], 8 px/tick, +1%/tick, gira 1 deg/tick.
+const FLIGHT_ROCKET_RADIUS_PX := 10
+const FLIGHT_ROCKET_SPAWN_OFFSET_X_PX := 20
+const FLIGHT_ROCKET_SPAWN_Y_PX := 120
+const FLIGHT_ROCKET_ANGLE_MIN_DEG := -35
+const FLIGHT_ROCKET_ANGLE_MAX_DEG := 34
+const FLIGHT_ROCKET_START_SPEED_PX := 8.0
+const FLIGHT_ROCKET_SPEED_GROWTH := 1.01
+const FLIGHT_ROCKET_TURN_DEG_PER_TICK := 1
+const FLIGHT_ROCKET_EXPLOSION_COUNT := 4
+const FLIGHT_ROCKET_DESPAWN_MARGIN_PX := 64
+
+## Láser (objeto 762, alto 50): 170 ticks (0..99 sigue y-20, 100..129 aviso, 130..169 opaco y daño).
+const FLIGHT_LASER_HEIGHT_PX := 50
+const FLIGHT_LASER_DURATION_TICKS := 170
+const FLIGHT_LASER_TRACK_END_TICK := 100
+const FLIGHT_LASER_WARN_END_TICK := 130
+const FLIGHT_LASER_PLAYER_Y_OFFSET_PX := -20
+const FLIGHT_LASER_RING_LOSS := 5
+
+## Golpe de cohete o láser: animación 1 (40 ticks), empuje -3 px/tick y luego baja 0,2 px/tick hasta 0.
+const FLIGHT_HIT_STUN_TICKS := 40
+const FLIGHT_HIT_PUSH_SPEED_SUB := -3 * SUBPIXELS_PER_PIXEL
+const FLIGHT_HIT_PUSH_DECAY_SUB := 51
+
+## Victoria al sexto golpe: 60 ticks y Sonic acelera a la derecha hasta salir; luego fundido a negro.
+const FLIGHT_VICTORY_WAIT_TICKS := 60
+const FLIGHT_VICTORY_ACCEL_X_SUB := 64
+const FLIGHT_VICTORY_MAX_SPEED_SUB := 10 * SUBPIXELS_PER_PIXEL
+const FLIGHT_VICTORY_EXIT_MARGIN_PX := 64
+const FLIGHT_VICTORY_FADE_TICKS := 45

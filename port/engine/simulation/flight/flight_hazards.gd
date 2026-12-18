@@ -121,6 +121,27 @@ func spawn_ring_at(x_px: float, y_px: float) -> Dictionary:
 	return entry
 
 
+## Rompe los asteroides que tocan la banda horizontal [y_top, y_bottom] dentro
+## de [x_left, x_right] (usado por el láser opaco del jefe).
+func break_asteroids_in_band(y_top: float, y_bottom: float, x_left: float, x_right: float) -> int:
+	if asteroids.is_empty():
+		return 0
+	var sub_f := float(PhysicsConstants.SUBPIXELS_PER_PIXEL)
+	var broken := 0
+	var keep: Array[Dictionary] = []
+	for a in asteroids:
+		var ax := float(int(a["x_sub"])) / sub_f
+		var ay := float(int(a["y_sub"])) / sub_f
+		var r := float(int(a["radius_px"]))
+		if ax + r >= x_left and ax - r <= x_right and ay + r >= y_top and ay - r <= y_bottom:
+			broken += 1
+			asteroid_broken.emit(int(a["id"]), int(a["size"]), ax, ay, int(a["debris_count"]))
+			continue
+		keep.append(a)
+	asteroids = keep
+	return broken
+
+
 ## Avanza un tick (60 Hz) de movimiento, nacimientos y colisiones.
 func tick(level: FlightLevel, view_size: Vector2i, players: Array[FlightPlayer]) -> void:
 	_step_asteroids_movement()

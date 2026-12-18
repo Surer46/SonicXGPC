@@ -73,7 +73,7 @@ func _store_anim(p_assets: FlightSceneAssets, anim_id: int, raw: Dictionary, def
 		"textures": textures,
 		"hotspots": hotspots,
 		"speed": maxi(1, int(raw.get("speed", default_speed))),
-		"loop": bool(raw.get("loop", true)),
+		"loop": bool(raw.get("loop", true)) or anim_id == ANIM_HURT,
 	}
 	return true
 
