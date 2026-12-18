@@ -29,6 +29,7 @@ static func _make_level(view: Vector2i = VIEW_16_9, inp: InputSource = null, see
 	lv.auto_step = false
 	lv.setup(view, seed_val)
 	lv.set_spawning_enabled(false)
+	lv.set_boss_enabled(false)
 	var p := lv.add_player(inp if inp != null else ScriptedInput.new())
 	return [lv, p]
 
@@ -305,17 +306,25 @@ func test_entrada_tarjeta_y_tiempo() -> Variant:
 			card.step()
 	var resumed_after_card := lv.process_mode != Node.PROCESS_MODE_DISABLED
 
-	# Comprobar entrada: desde x = -47, y = 114, 5 px/tick, frena hasta x = 160, tiempo 0 hasta control.
+	# Comprobar entrada (A95): robot avanza 240 ticks, Sonic entra a 5 px/tick,
+	# choca (primer golpe -> 5 restantes), rebota y frena hasta x = 160; tiempo 0 hasta control.
 	var start_x := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var start_y := p.y_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	lv.auto_step = false
 	p.input_source = ScriptedInput.new()
+	for _i in 240:
+		lv.tick()
+	var x_after_240 := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	lv.tick()
-	var step1_dx := (p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL) - start_x
+	var step1_dx := (p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL) - x_after_240
 	var time_during_entry := p.act_time
-	var entry_ticks := 1 + _advance_past_entry(lv, p)
+	var entry_ticks := 241
+	while p.state == FlightPlayer.State.ENTERING and entry_ticks < 450:
+		lv.tick()
+		entry_ticks += 1
 	var end_x := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var end_xsp := p.xsp_sub
+	var boss_hp_after_entry := lv.boss.hp if lv.boss != null else -1
 	var time_at_control := p.act_time
 	lv.tick()
 	var time_after_1 := p.act_time
@@ -329,10 +338,10 @@ func test_entrada_tarjeta_y_tiempo() -> Variant:
 		return "tarjeta de The Doomsday inválida: missing=%s zona_hidden=%s title_ok=%s" % [
 			str(card_missing), str(zona_hidden), str(title_ok)
 		]
-	if start_x != -47 or start_y != 114 or step1_dx != 5:
-		return "inicio de entrada inválido: start=(%d,%d) dx1=%d" % [start_x, start_y, step1_dx]
-	if end_x != 160 or end_xsp != 0 or entry_ticks >= 120:
-		return "fin de entrada inválido: x=%d xsp=%d ticks=%d" % [end_x, end_xsp, entry_ticks]
+	if start_x != -47 or start_y != 114 or x_after_240 != -47 or step1_dx != 5:
+		return "inicio de entrada inválido: start=(%d,%d) x240=%d dx1=%d" % [start_x, start_y, x_after_240, step1_dx]
+	if end_x != 160 or end_xsp != 0 or boss_hp_after_entry != 5 or entry_ticks >= 450:
+		return "fin de entrada inválido: x=%d xsp=%d boss_hp=%d ticks=%d" % [end_x, end_xsp, boss_hp_after_entry, entry_ticks]
 	if time_during_entry != 0 or time_at_control != 0 or time_after_1 != 1:
 		return "act_time debe contar solo tras tomar control: during=%d at=%d after1=%d" % [
 			time_during_entry, time_at_control, time_after_1
@@ -488,10 +497,10 @@ func test_catalogo_start_game_y_f1() -> Variant:
 		return "acto de THE DOOMSDAY debe llamarse START: %s" % str(dd_acts)
 	if not FileAccess.file_exists(str(vis_dbg[0]["miniatura"])):
 		return "falta miniatura de THE DOOMSDAY: %s" % str(vis_dbg[0]["miniatura"])
-	if vis_rel.size() != 1 or str(vis_rel[0]["id"]) != "final_fall":
-		return "en publicación THE DOOMSDAY (en_desarrollo) no debe mostrarse: %s" % str(vis_rel)
-	if start_scene != "res://levels/final_fall/final_fall_1.tscn":
-		return "START GAME debe seguir abriendo Final Fall Act 1, dio: %s" % start_scene
+	if vis_rel.size() != 2 or str(vis_rel[0]["id"]) != "the_doomsday":
+		return "en publicación con 2 actos THE DOOMSDAY debe ser la primera zona: %s" % str(vis_rel)
+	if start_scene != "res://levels/the_doomsday/the_doomsday.tscn":
+		return "START GAME debe abrir The Doomsday, dio: %s" % start_scene
 	if not f1_ok or returned != [MenuRoutes.ACT_SELECT_SCENE]:
 		return "F1 en debug no devolvió a Act Select: ok=%s ret=%s" % [str(f1_ok), str(returned)]
 	return true

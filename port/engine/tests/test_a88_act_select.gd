@@ -155,7 +155,7 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 
 	if zones.size() != 2:
 		return "esperaba 2 zonas en catálogo real, hay %d" % zones.size()
-	if str(zones[0]["nombre"]) != "THE DOOMSDAY" or not bool(zones[0].get("en_desarrollo", false)):
+	if str(zones[0]["nombre"]) != "THE DOOMSDAY" or bool(zones[0].get("en_desarrollo", false)):
 		return "primera zona inesperada: %s" % str(zones[0])
 	if str(zones[1]["nombre"]) != "FINAL FALL" or bool(zones[1].get("en_desarrollo", false)):
 		return "segunda zona inesperada: %s" % str(zones[1])
@@ -168,8 +168,8 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 		if seen.has(sc):
 			return "escena repetida en el catálogo: %s" % sc
 		seen[sc] = true
-	if first != "res://levels/final_fall/final_fall_1.tscn" or start_game != first:
-		return "START GAME debe saltar zonas en desarrollo e ir a Final Fall Act 1: first=%s start=%s" % [first, start_game]
+	if first != "res://levels/the_doomsday/the_doomsday.tscn" or start_game != first:
+		return "START GAME debe iniciar en The Doomsday: first=%s start=%s" % [first, start_game]
 	if filtered.size() != 1 or str(filtered[0]["id"]) != "parcial" or (filtered[0]["actos"] as Array).size() != 1:
 		return "filtro de actos/zonas inexistentes falló: %s" % str(filtered)
 	return true
@@ -235,9 +235,9 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 		return "miniatura no está a (+4, +4) del marco: frame=%s thumb=%s" % [str(frame_pos), str(thumb_pos)]
 	if rel0_zones != 0 or rel0_dbg or rel0_accept:
 		return "publicación con 0 actos: zones=%d dbg=%s accept=%s" % [rel0_zones, str(rel0_dbg), str(rel0_accept)]
-	if rel1_zones != 1 or rel1_acts != 1 or rel1_name != "ACT 1" or rel1_dbg:
+	if rel1_zones != 1 or rel1_acts != 1 or rel1_name != "START" or rel1_dbg:
 		return "publicación con 1 acto: zones=%d acts=%d name=%s dbg=%s" % [rel1_zones, rel1_acts, rel1_name, str(rel1_dbg)]
-	if rel2_zones != 1 or rel2_acts != 2 or rel2_dbg:
+	if rel2_zones != 2 or rel2_acts != 1 or rel2_dbg:
 		return "publicación con 2 actos: zones=%d acts=%d dbg=%s" % [rel2_zones, rel2_acts, str(rel2_dbg)]
 	return true
 

@@ -12,7 +12,6 @@ const ZONES: Array[Dictionary] = [
 		"id": "the_doomsday",
 		"nombre": "THE DOOMSDAY",
 		"miniatura": "res://assets/ui/zonas/the_doomsday.png",
-		"en_desarrollo": true,
 		"actos": [
 			{"nombre": "START", "escena": "res://levels/the_doomsday/the_doomsday.tscn"},
 		],
@@ -138,6 +137,22 @@ static func all_act_scenes(
 		for act in acts:
 			out.append(str((act as Dictionary)["escena"]))
 	return out
+
+
+## Devuelve la escena del siguiente acto jugable en el catálogo tras
+## current_scene, o "" si no hay siguiente.
+static func next_act_scene(
+	current_scene: String,
+	source_zones: Array = ZONES,
+	check_scene_exists: bool = true
+) -> String:
+	if current_scene == "":
+		return ""
+	var scenes := all_act_scenes(source_zones, check_scene_exists)
+	var idx := scenes.find(current_scene)
+	if idx < 0 or idx + 1 >= scenes.size():
+		return ""
+	return scenes[idx + 1]
 
 
 static func is_catalog_scene(scene_path: String, source_zones: Array = ZONES) -> bool:

@@ -5,6 +5,9 @@ extends Node2D
 ## Monta la simulación (FlightLevel + FlightPlayer) y el dibujo (FlightBackdrop,
 ## FlightPlayerView, LevelHud y TouchControls) sin mezclar capas.
 
+signal next_scene_requested(scene_path: String)
+
+const SCENE_PATH := "res://levels/the_doomsday/the_doomsday.tscn"
 const SCENE_JSON := "res://assets/doomsday/escena.json"
 
 ## Identificadores de objetos en escena.json propios de The Doomsday.
@@ -29,18 +32,48 @@ const OBJ_DEBRIS_B := 792
 const OBJ_RING := 789
 const OBJ_RING_SPARKLE := 761
 const OBJ_LOST_RING := 736
+const OBJ_BOSS := 728
+const OBJ_ROCKET := 749
+const OBJ_ROCKET_SMOKE := 743
+const OBJ_ROCKET_EXPLOSION := 765
+const OBJ_LASER := 762
+const OBJ_BOSS_PIECE_A := 742
+const OBJ_BOSS_PIECE_B := 757
+const OBJ_BOSS_PIECE_C := 774
+const OBJ_BOSS_PIECE_D := 794
+const OBJ_MASTER_EMERALD := 740
 
 const DEATH_EGG_RIGHT_MARGIN := 35
 const DEATH_EGG_START_Y := 34.0
 
+var auto_change_scene: bool = true
 var level: FlightLevel = null
 var player: FlightPlayer = null
 var backdrop: FlightBackdrop = null
 var hazards_view: FlightHazardsView = null
+var boss_view: FlightBossView = null
 var player_view: FlightPlayerView = null
 var hud: LevelHud = null
 var touch_controls: TouchControls = null
 var act_card: ActCard = null
+
+
+static func boss_view_config() -> Dictionary:
+	return {
+		"boss_handle": OBJ_BOSS,
+		"rocket_handle": OBJ_ROCKET,
+		"smoke_handle": OBJ_ROCKET_SMOKE,
+		"explosion_handle": OBJ_ROCKET_EXPLOSION,
+		"laser_handle": OBJ_LASER,
+		"debris_handles": [
+			OBJ_BOSS_PIECE_A,
+			OBJ_BOSS_PIECE_B,
+			OBJ_BOSS_PIECE_C,
+			OBJ_BOSS_PIECE_D,
+			OBJ_BOSS_PIECE_D,
+		],
+		"emerald_handle": OBJ_MASTER_EMERALD,
+	}
 
 
 static func hazards_view_config() -> Dictionary:
@@ -107,6 +140,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 	if not level.setup(view):
 		return false
 	player = level.add_player(p_input if p_input != null else HumanInput.new())
+	level.victory_finished.connect(_on_victory_finished)
 
 	if p_decor:
 		var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
@@ -121,6 +155,12 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(hazards_view)
 		if not hazards_view.setup(assets, level, player, hazards_view_config()):
 			push_warning("the_doomsday: no se pudo construir la vista de peligros")
+
+		boss_view = FlightBossView.new()
+		boss_view.name = "BossView"
+		add_child(boss_view)
+		if not boss_view.setup(assets, level, boss_view_config()):
+			push_warning("the_doomsday: no se pudo construir la vista del jefe")
 
 		player_view = FlightPlayerView.new()
 		player_view.name = "PlayerView"
@@ -144,11 +184,22 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 	return player != null
 
 
+func _on_victory_finished() -> void:
+	var next_path := ActCatalog.next_act_scene(SCENE_PATH)
+	next_scene_requested.emit(next_path)
+	if auto_change_scene and next_path != "" and is_inside_tree():
+		var tree := get_tree()
+		if tree != null:
+			tree.change_scene_to_file(next_path)
+
+
 func _after_level_tick(_tick_count: int) -> void:
 	if backdrop != null:
 		backdrop.tick()
 	if hazards_view != null:
 		hazards_view.tick()
+	if boss_view != null:
+		boss_view.tick()
 	if player_view != null:
 		player_view.tick()
 	if hud != null:
