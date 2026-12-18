@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 21 · cerradas 19 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 7 532 987
-- **Actualizado:** 2026-12-17 19:57
+- **Tareas:** 22 · cerradas 21 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 8 250 214
+- **Actualizado:** 2026-12-17 21:36
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -25,5 +25,6 @@
 | T076 | A91: el título de cada pantalla de menú va arriba | aceptada | Neon | 1 | 237 956 | — | [auditoría](auditoria-2026-12-17-T076.md) |
 | T077 | A92: MOVE HUD edita la disposición que se usa en el juego | aceptada | DeepSeek | 1 | 89 999 | — | [auditoría](auditoria-2026-12-17-T077.md) |
 | T082 | A97: Act Select con todo el juego y elección de personaje | aceptada | Neon | 1 | 303 279 | 74 files changed, 6665 insertions(+), 210 deletions(-) | [auditoría](auditoria-2026-12-17-T082.md) |
-| T083 | A98: guion para rehacer nítidas las miniaturas de zona | corriendo | Neon, DeepSeek | 3 | 322 838 | 2 files changed, 1037 insertions(+) | [auditoría](auditoria-2026-12-17-T083.md) |
-| T084 | A99: generar las miniaturas nítidas (mecánico) | fallida | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T084.md) |
+| T083 | A98: guion para rehacer nítidas las miniaturas de zona | aceptada | Neon, DeepSeek | 6 | 984 441 | 2 files changed, 1496 insertions(+) | [auditoría](auditoria-2026-12-17-T083.md) |
+| T084 | A99: generar las miniaturas nítidas (mecánico) | fallida | Mecánico | 2 | 0 | — | [auditoría](auditoria-2026-12-17-T084.md) |
+| T085 | A98b: la prueba del guion de miniaturas acepta el catálogo completo | aceptada | DeepSeek | 1 | 55 624 | 87 files changed, 9108 insertions(+), 223 deletions(-) | [auditoría](auditoria-2026-12-17-T085.md) |
