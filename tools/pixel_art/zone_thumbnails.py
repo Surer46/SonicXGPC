@@ -186,6 +186,14 @@ class FixedCropSpec:
 
 # Tabla fija por zona (frame y centro de recorte 1:1 comprobados contra la original).
 FIXED_CROPS: dict[str, FixedCropSpec] = {
+    "final_fall": FixedCropSpec(
+        frame_index=9,
+        center_x=1812,
+        center_y=2346,
+        bg_x=308,
+        bg_y=60,
+        scale=1.0,
+    ),
     "golden_gate": FixedCropSpec(
         frame_index=21,
         center_x=22288,
@@ -196,11 +204,11 @@ FIXED_CROPS: dict[str, FixedCropSpec] = {
     ),
     "cyber_city": FixedCropSpec(
         frame_index=25,
-        center_x=1951,
-        center_y=1719,
+        center_x=5494,
+        center_y=2565,
         bg_x=236,
         bg_y=100,
-        scale=0.80,
+        scale=1.0,
     ),
 }
 

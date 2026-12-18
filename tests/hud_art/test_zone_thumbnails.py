@@ -178,6 +178,21 @@ class TestZoneThumbnailsUnit(unittest.TestCase):
             self.assertGreater(lcov, 0.0)
             self.assertGreater(rcov, 0.0)
 
+    def test_final_fall_and_cyber_city_fixed_crops_are_pinned(self) -> None:
+        self.assertIn("final_fall", zone_thumbnails.FIXED_CROPS)
+        ff = zone_thumbnails.FIXED_CROPS["final_fall"]
+        self.assertEqual(ff.frame_index, 9)
+        self.assertEqual((ff.center_x, ff.center_y), (1812, 2346))
+        self.assertEqual((ff.bg_x, ff.bg_y), (308, 60))
+        self.assertEqual(ff.scale, 1.0)
+
+        self.assertIn("cyber_city", zone_thumbnails.FIXED_CROPS)
+        cc = zone_thumbnails.FIXED_CROPS["cyber_city"]
+        self.assertEqual(cc.frame_index, 25)
+        self.assertEqual((cc.center_x, cc.center_y), (5494, 2565))
+        self.assertEqual((cc.bg_x, cc.bg_y), (236, 100))
+        self.assertEqual(cc.scale, 1.0)
+
 
 class TestZoneThumbnailsIntegration(unittest.TestCase):
     """Integración contra el .mfa de solo lectura escribiendo solo en directorios temporales."""
@@ -246,7 +261,13 @@ class TestZoneThumbnailsIntegration(unittest.TestCase):
                 self.assertEqual(len(origen["posicion"]), 2)
 
         self.assertEqual(piezas["the_doomsday"]["origen"]["modo"], "compuesto_manual")
-        self.assertEqual(piezas["final_fall"]["origen"]["modo"], "recorte_1a1")
+        self.assertEqual(piezas["final_fall"]["origen"]["modo"], "tabla_fija")
+        self.assertEqual(piezas["final_fall"]["origen"]["frame"], 9)
+        self.assertEqual(piezas["final_fall"]["origen"]["posicion"], [1812, 2346])
+        self.assertEqual(piezas["cyber_city"]["origen"]["modo"], "tabla_fija")
+        self.assertEqual(piezas["cyber_city"]["origen"]["frame"], 25)
+        self.assertEqual(piezas["cyber_city"]["origen"]["posicion"], [5494, 2565])
+        self.assertEqual(piezas["peak_panic"]["origen"]["modo"], "recorte_1a1")
 
     def test_two_runs_produce_identical_bytes(self) -> None:
         files_a = sorted(p.name for p in self.out_a.iterdir() if p.is_file())
@@ -274,7 +295,7 @@ class TestZoneThumbnailsIntegration(unittest.TestCase):
                     out_dir=Path(tmp),
                     diff_threshold=1.0,
                 )
-        self.assertIn("final_fall", str(ctx.exception))
+        self.assertIn("peak_panic", str(ctx.exception))
 
 
 if __name__ == "__main__":
