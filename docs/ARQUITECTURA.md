@@ -34,7 +34,7 @@ port/
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
    │  ├─ level/               objetos, efectos, decorado y fondo
-   │  ├─ flight/              activos, fondo animado, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
+   │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, encabezado de menú, iconos de mando y ayudas de entrada)
    │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)

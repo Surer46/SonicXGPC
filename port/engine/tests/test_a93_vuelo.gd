@@ -176,24 +176,22 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 	var bob_y_sub := p.y_sub
 	var bob_col_y := p.collision_y_px()
 
-	# 7. Inclinación del dibujo: ±25 grados, 4 por tick, vuelve a 0 sin pulsar.
+	# 7. En The Doomsday el sprite va siempre recto (sin inclinación al subir o bajar).
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
 	var pv := FlightPlayerView.new()
 	var pv_ok := pv.setup(assets, p, 768)
 	p.vertical_input = -1
-	pv.tick()
-	var tilt_1 := pv.tilt_deg
 	for _i in 10:
 		pv.tick()
-	var tilt_up_max := pv.tilt_deg
+	var rot_up := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	p.vertical_input = 0
 	for _i in 10:
 		pv.tick()
-	var tilt_zero := pv.tilt_deg
+	var rot_zero := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	p.vertical_input = 1
 	for _i in 10:
 		pv.tick()
-	var tilt_down_max := pv.tilt_deg
+	var rot_down := pv.sprite.rotation_degrees if pv.sprite != null else 999.0
 	var filter_mode := pv.sprite.texture_filter if pv.sprite != null else -1
 
 	pv.free()
@@ -219,9 +217,9 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 		return "límites verticales fallaron: top=(%d,%d) bot=(%d,%d)" % [top_y, top_ysp, bot_y, bot_ysp]
 	if bob_y_sub != 100 * 256 or absf(bob_col_y - 104.0) > 0.01:
 		return "balanceo alteró y_sub o colisión: y_sub=%d col_y=%s" % [bob_y_sub, str(bob_col_y)]
-	if not pv_ok or tilt_1 != -4 or tilt_up_max != -25 or tilt_zero != 0 or tilt_down_max != 25:
-		return "inclinación visual inválida: ok=%s t1=%d up=%d zero=%d down=%d" % [
-			str(pv_ok), tilt_1, tilt_up_max, tilt_zero, tilt_down_max
+	if not pv_ok or rot_up != 0.0 or rot_zero != 0.0 or rot_down != 0.0:
+		return "el sprite en vuelo debe ir siempre recto: ok=%s up=%s zero=%s down=%s" % [
+			str(pv_ok), str(rot_up), str(rot_zero), str(rot_down)
 		]
 	if filter_mode != CanvasItem.TEXTURE_FILTER_NEAREST:
 		return "FlightPlayerView no desactiva suavizado (filter=%d)" % filter_mode
@@ -393,6 +391,8 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 		return "no se pudo cargar port/assets/doomsday/escena.json"
 	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
 	var cfg: Dictionary = dd_script.call("backdrop_config")
+	if int(cfg.get("falling_right_margin", 0)) != 70:
+		return "falling_right_margin esperado 70, obtenido %d" % int(cfg.get("falling_right_margin", 0))
 
 	for view: Vector2i in ALL_VIEWS:
 		var bg := FlightBackdrop.new()
