@@ -9,7 +9,31 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "compuesto_manual",
+        "frame": 7,
+        "frame_nombre": "The Doomsday",
+        "posicion": [
+          56,
+          56
+        ],
+        "escala": 1.0,
+        "diferencia": 0.0,
+        "umbral": 55.0,
+        "piezas_manual": [
+          3619,
+          3620,
+          3621,
+          3622,
+          3614,
+          3615,
+          3616,
+          3647,
+          3648,
+          3649
+        ]
+      }
     },
     "final_fall": {
       "archivo": "final_fall.png",
@@ -19,7 +43,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 9,
+        "frame_nombre": "Final Fall Act 1",
+        "posicion": [
+          2746,
+          2280
+        ],
+        "recorte": [
+          2690,
+          2224,
+          112,
+          112
+        ],
+        "escala": 0.65,
+        "diferencia": 51.5385,
+        "paralaje": [
+          360,
+          58
+        ]
+      }
     },
     "peak_panic": {
       "archivo": "peak_panic.png",
@@ -29,7 +74,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 11,
+        "frame_nombre": "Peak Panic Act 1",
+        "posicion": [
+          11176,
+          314
+        ],
+        "recorte": [
+          11120,
+          258,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 22.4787,
+        "paralaje": [
+          268,
+          100
+        ]
+      }
     },
     "wood_works": {
       "archivo": "wood_works.png",
@@ -39,7 +105,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 13,
+        "frame_nombre": "Wood Works Act 1",
+        "posicion": [
+          14467,
+          636
+        ],
+        "recorte": [
+          14411,
+          580,
+          112,
+          112
+        ],
+        "escala": 0.75,
+        "diferencia": 29.4644,
+        "paralaje": [
+          128,
+          41
+        ]
+      }
     },
     "desert_dash": {
       "archivo": "desert_dash.png",
@@ -49,7 +136,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 15,
+        "frame_nombre": "Desert Dash Act 1",
+        "posicion": [
+          595,
+          850
+        ],
+        "recorte": [
+          539,
+          794,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 21.3699,
+        "paralaje": [
+          162,
+          70
+        ]
+      }
     },
     "palm_paradiso": {
       "archivo": "palm_paradiso.png",
@@ -59,7 +167,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 17,
+        "frame_nombre": "Palm Paradiso Act 1",
+        "posicion": [
+          11083,
+          1547
+        ],
+        "recorte": [
+          11027,
+          1491,
+          112,
+          112
+        ],
+        "escala": 0.7,
+        "diferencia": 36.5624,
+        "paralaje": [
+          84,
+          64
+        ]
+      }
     },
     "cosmic_chasm": {
       "archivo": "cosmic_chasm.png",
@@ -69,7 +198,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 19,
+        "frame_nombre": "Cosmic Chasm Act 1",
+        "posicion": [
+          8052,
+          695
+        ],
+        "recorte": [
+          7996,
+          639,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 19.217,
+        "paralaje": [
+          528,
+          20
+        ]
+      }
     },
     "golden_gate": {
       "archivo": "golden_gate.png",
@@ -79,7 +229,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "tabla_fija",
+        "frame": 21,
+        "frame_nombre": "Golden Gate Act 1",
+        "posicion": [
+          22288,
+          2492
+        ],
+        "recorte": [
+          22232,
+          2436,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 0.0,
+        "paralaje": [
+          210,
+          78
+        ]
+      }
     },
     "hydro_haven": {
       "archivo": "hydro_haven.png",
@@ -89,7 +260,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 23,
+        "frame_nombre": "Hydro Haven Act 1",
+        "posicion": [
+          470,
+          1040
+        ],
+        "recorte": [
+          414,
+          984,
+          112,
+          112
+        ],
+        "escala": 0.7,
+        "diferencia": 18.618,
+        "paralaje": [
+          88,
+          60
+        ]
+      }
     },
     "cyber_city": {
       "archivo": "cyber_city.png",
@@ -99,7 +291,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "tabla_fija",
+        "frame": 25,
+        "frame_nombre": "Cyber City Zone",
+        "posicion": [
+          1951,
+          1719
+        ],
+        "recorte": [
+          1895,
+          1663,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 0.0,
+        "paralaje": [
+          236,
+          100
+        ]
+      }
     },
     "robotic_resort": {
       "archivo": "robotic_resort.png",
@@ -109,7 +322,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 27,
+        "frame_nombre": "Robotic Resort Act 1",
+        "posicion": [
+          520,
+          827
+        ],
+        "recorte": [
+          464,
+          771,
+          112,
+          112
+        ],
+        "escala": 0.7,
+        "diferencia": 17.6375,
+        "paralaje": [
+          162,
+          58
+        ]
+      }
     },
     "chaos_central": {
       "archivo": "chaos_central.png",
@@ -119,7 +353,28 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1",
+        "frame": 29,
+        "frame_nombre": "Chaos Central Act 1",
+        "posicion": [
+          1550,
+          2244
+        ],
+        "recorte": [
+          1494,
+          2188,
+          112,
+          112
+        ],
+        "escala": 0.8,
+        "diferencia": 36.4129,
+        "paralaje": [
+          232,
+          80
+        ]
+      }
     },
     "sunken_star": {
       "archivo": "sunken_star.png",
@@ -129,7 +384,58 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1_mitades",
+        "frame": 31,
+        "frame_nombre": "Sunken Star Act 1",
+        "posicion": [
+          493,
+          190
+        ],
+        "escala": 0.7,
+        "diferencia": 26.3192,
+        "mitad_izq": {
+          "frame": 31,
+          "frame_nombre": "Sunken Star Act 1",
+          "posicion": [
+            493,
+            190
+          ],
+          "recorte": [
+            465,
+            134,
+            56,
+            112
+          ],
+          "escala": 0.7,
+          "diferencia": 16.5124,
+          "paralaje": [
+            182,
+            0
+          ]
+        },
+        "mitad_der": {
+          "frame": 32,
+          "frame_nombre": "Sunken Star Act 2",
+          "posicion": [
+            8360,
+            1724
+          ],
+          "recorte": [
+            8332,
+            1668,
+            56,
+            112
+          ],
+          "escala": 0.75,
+          "diferencia": 36.126,
+          "paralaje": [
+            68,
+            0
+          ]
+        }
+      }
     },
     "furious_finale": {
       "archivo": "furious_finale.png",
@@ -139,7 +445,58 @@
       "hotspot": [
         0,
         0
-      ]
+      ],
+      "origen": {
+        "modo": "recorte_1a1_mitades",
+        "frame": 33,
+        "frame_nombre": "Furious Finale Act 1",
+        "posicion": [
+          7906,
+          1370
+        ],
+        "escala": 0.8,
+        "diferencia": 28.7585,
+        "mitad_izq": {
+          "frame": 33,
+          "frame_nombre": "Furious Finale Act 1",
+          "posicion": [
+            7906,
+            1370
+          ],
+          "recorte": [
+            7878,
+            1314,
+            56,
+            112
+          ],
+          "escala": 0.8,
+          "diferencia": 34.1856,
+          "paralaje": [
+            660,
+            6
+          ]
+        },
+        "mitad_der": {
+          "frame": 34,
+          "frame_nombre": "Furious Finale Act 2",
+          "posicion": [
+            226,
+            70
+          ],
+          "recorte": [
+            198,
+            14,
+            56,
+            112
+          ],
+          "escala": 0.8,
+          "diferencia": 23.3314,
+          "paralaje": [
+            0,
+            0
+          ]
+        }
+      }
     }
   }
 }

@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 25 · cerradas 24 · por revisar 1 · en curso o en cola 0
+- **Tareas:** 25 · cerradas 25 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 8 300 842
-- **Actualizado:** 2026-12-17 22:17
+- **Actualizado:** 2026-12-17 22:18
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -30,6 +30,4 @@
 | T085 | A98b: la prueba del guion de miniaturas acepta el catálogo completo | aceptada | DeepSeek | 1 | 55 624 | 87 files changed, 9108 insertions(+), 223 deletions(-) | [auditoría](auditoria-2026-12-17-T085.md) |
 | T086 | A99b: generar las miniaturas nítidas (mecánico) | descartada | Mecánico | 1 | 0 | 89 files changed, 9324 insertions(+), 223 deletions(-) | [auditoría](auditoria-2026-12-17-T086.md) |
 | T087 | A98c: el exportador de la interfaz deja las miniaturas de zona al guion nuevo | aceptada | DeepSeek | 1 | 50 628 | 89 files changed, 9325 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T087.md) |
-| T088 | A99c: generar las miniaturas nítidas (mecánico) | por revisar | Mecánico | 1 | 0 | 91 files changed, 9688 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T088.md) |
-
-Por revisar: T088 (el veredicto va en la auditoría de cada tarea).
+| T088 | A99c: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | 91 files changed, 9688 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T088.md) |
