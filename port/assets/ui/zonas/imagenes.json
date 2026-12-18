@@ -45,24 +45,24 @@
         0
       ],
       "origen": {
-        "modo": "recorte_1a1",
+        "modo": "tabla_fija",
         "frame": 9,
         "frame_nombre": "Final Fall Act 1",
         "posicion": [
-          2746,
-          2280
+          1812,
+          2346
         ],
         "recorte": [
-          2690,
-          2224,
+          1756,
+          2290,
           112,
           112
         ],
-        "escala": 0.65,
-        "diferencia": 51.5385,
+        "escala": 1.0,
+        "diferencia": 0.0,
         "paralaje": [
-          360,
-          58
+          308,
+          60
         ]
       }
     },
@@ -297,16 +297,16 @@
         "frame": 25,
         "frame_nombre": "Cyber City Zone",
         "posicion": [
-          1951,
-          1719
+          5494,
+          2565
         ],
         "recorte": [
-          1895,
-          1663,
+          5438,
+          2509,
           112,
           112
         ],
-        "escala": 0.8,
+        "escala": 1.0,
         "diferencia": 0.0,
         "paralaje": [
           236,
