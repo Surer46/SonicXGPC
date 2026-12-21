@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "encabezado": {
+      "archivo": "encabezado.png",
+      "imagen": 9254,
+      "ancho": 160,
+      "alto": 14,
+      "hotspot": [
+        80,
+        7
+      ]
+    },
+    "marco_ranura": {
+      "archivo": "marco_ranura.png",
+      "imagen": 4114,
+      "ancho": 92,
+      "alto": 93,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "marco_no_save": {
+      "archivo": "marco_no_save.png",
+      "imagen": 4105,
+      "ancho": 92,
+      "alto": 93,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "nuevo": {
+      "archivo": "nuevo.png",
+      "imagen": 4010,
+      "ancho": 112,
+      "alto": 112,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "robotnik_del": {
+      "archivo": "robotnik_del.png",
+      "imagen": 9385,
+      "ancho": 47,
+      "alto": 72,
+      "hotspot": [
+        25,
+        44
+      ]
+    },
+    "etiqueta_no_save": {
+      "archivo": "etiqueta_no_save.png",
+      "imagen": 9701,
+      "ancho": 56,
+      "alto": 7,
+      "hotspot": [
+        28,
+        3
+      ]
+    },
+    "etiqueta_delete": {
+      "archivo": "etiqueta_delete.png",
+      "imagen": 9608,
+      "ancho": 48,
+      "alto": 7,
+      "hotspot": [
+        24,
+        3
+      ]
+    },
+    "flecha_arriba": {
+      "archivo": "flecha_arriba.png",
+      "imagen": 4012,
+      "ancho": 8,
+      "alto": 5,
+      "hotspot": [
+        3,
+        4
+      ]
+    },
+    "flecha_abajo": {
+      "archivo": "flecha_abajo.png",
+      "imagen": 4019,
+      "ancho": 8,
+      "alto": 5,
+      "hotspot": [
+        3,
+        1
+      ]
+    },
+    "flecha_izquierda": {
+      "archivo": "flecha_izquierda.png",
+      "imagen": 4093,
+      "ancho": 5,
+      "alto": 8,
+      "hotspot": [
+        1,
+        3
+      ]
+    },
+    "flecha_derecha": {
+      "archivo": "flecha_derecha.png",
+      "imagen": 4089,
+      "ancho": 5,
+      "alto": 8,
+      "hotspot": [
+        4,
+        3
+      ]
+    }
+  }
+}

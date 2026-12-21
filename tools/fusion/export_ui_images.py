@@ -8,6 +8,7 @@ tools/fusion/mfa_reader.py and saves them unchanged as PNG:
   - <out_dir>/titulo/<name>.png    (title screen pieces)
   - <out_dir>/menu/<name>.png      (menu background pieces)
   - <out_dir>/personajes/<name>.png (character select portraits)
+  - <out_dir>/data_select/<name>.png (Data Select pieces)
   - imagenes.json in each group directory
 
 Usage (from worktree root):
@@ -140,6 +141,23 @@ PERSONAJES: dict[str, int] = {
     "knuckles": 5753,
 }
 
+# Pantalla de Data Select: piezas del frame 3 del .mfa, verificadas contra el
+# original (tamaño y mascara de opacidad). 4012 y 4019 son flechas de 8x5 que
+# apuntan arriba/abajo; 4089 (5x8) apunta a la derecha y 4093 (5x8) a la izquierda.
+DATA_SELECT: dict[str, int] = {
+    "encabezado": 9254,
+    "marco_ranura": 4114,
+    "marco_no_save": 4105,
+    "nuevo": 4010,
+    "robotnik_del": 9385,
+    "etiqueta_no_save": 9701,
+    "etiqueta_delete": 9608,
+    "flecha_arriba": 4012,
+    "flecha_abajo": 4019,
+    "flecha_izquierda": 4093,
+    "flecha_derecha": 4089,
+}
+
 
 def read_checker_frames(mfa: mfa_reader.MFAReader) -> list[int]:
     """Return the 8 image handles of titlecardcheckers2's animation in frame 7."""
@@ -200,19 +218,21 @@ def export_group(
 
 
 def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[str, Any]]]:
-    """Export efectos/, tarjeta/, titulo/, menu/ and personajes/ under out_dir."""
+    """Export efectos/, tarjeta/, titulo/, menu/, personajes/ and data_select/ under out_dir."""
     with mfa_reader.MFAReader(mfa_path) as mfa:
         efectos_meta = export_group(mfa, out_dir / "efectos", dict(EFECTOS))
         tarjeta_meta = export_group(mfa, out_dir / "tarjeta", dict(TARJETA))
         titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
         menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
         personajes_meta = export_group(mfa, out_dir / "personajes", dict(PERSONAJES))
+        data_select_meta = export_group(mfa, out_dir / "data_select", dict(DATA_SELECT))
     return {
         "efectos": efectos_meta,
         "tarjeta": tarjeta_meta,
         "titulo": titulo_meta,
         "menu": menu_meta,
         "personajes": personajes_meta,
+        "data_select": data_select_meta,
     }
 
 
