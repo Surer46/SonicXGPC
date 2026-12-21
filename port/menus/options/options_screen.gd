@@ -438,6 +438,7 @@ func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
 
 	var game_rows: Array[Dictionary] = [
 		{"id": "doomsday_form", "label": "DOOMSDAY FORM", "type": "cycle"},
+		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 	]
 	if include_back:
@@ -898,6 +899,8 @@ func _value_label_for(row_id: String) -> String:
 			return "CLASSIC" if _settings.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
 		"doomsday_form":
 			return "SUPER" if _settings.doomsday_form == UserSettings.DoomsdayForm.SUPER else "HYPER"
+		"super_stars":
+			return "ON" if _settings.super_stars else "OFF"
 		"animation":
 			return "CLASSIC" if _settings.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
 		_:
@@ -989,6 +992,8 @@ func _cycle_option(row_id: String, delta: int) -> void:
 				if _settings.doomsday_form == UserSettings.DoomsdayForm.HYPER
 				else UserSettings.DoomsdayForm.HYPER
 			)
+		"super_stars":
+			_settings.super_stars = not _settings.super_stars
 		"animation":
 			_settings.animation = (
 				UserSettings.AnimationStyle.CLASSIC
