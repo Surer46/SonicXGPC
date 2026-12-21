@@ -119,8 +119,8 @@ func test_hyper_tres_estrellas_blancas_orbita_12_ticks_y_desfase() -> Variant:
 		err = "FlightPlayerView no creó FlightSparklesView como hija"
 
 	if err == "":
-		if FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS != 12:
-			err = "HYPER_ORBIT_PERIOD_TICKS=%d (esperado 12)" % FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS
+		if FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS != 18:
+			err = "HYPER_ORBIT_PERIOD_TICKS=%d (esperado 18)" % FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS
 		elif absf(FlightSparklesView.HYPER_RADIUS_PX - 30.0) > 0.001:
 			err = "HYPER_RADIUS_PX=%.2f (esperado 30.0)" % FlightSparklesView.HYPER_RADIUS_PX
 
@@ -143,17 +143,17 @@ func test_hyper_tres_estrellas_blancas_orbita_12_ticks_y_desfase() -> Variant:
 	var phase_step := floori(float(star_dir.textures.size()) / 3.0) if star_dir != null else 0
 
 	if err == "":
-		for t in 12:
+		for t in 18:
 			lv.tick()
 			pv.tick()
 			if sv.visible_hyper_count() != 3:
 				err = "tick %d: estrellas Hyper visibles=%d (esperado 3)" % [t, sv.visible_hyper_count()]
 				break
-			var expected_angle := fposmod(angle_start + float(t + 1) * (TAU / 12.0), TAU)
-			if absf(sv.hyper_angle - expected_angle) > 0.001:
+			var expected_angle := fposmod(angle_start + float(t + 1) * (TAU / 18.0), TAU)
+			if absf(angle_difference(sv.hyper_angle, expected_angle)) > 0.001:
 				err = "tick %d: ángulo=%.4f esperado=%.4f" % [t, sv.hyper_angle, expected_angle]
 				break
-			if t < 11 and is_equal_approx(sv.hyper_angle, prev_angle):
+			if t < 17 and is_equal_approx(sv.hyper_angle, prev_angle):
 				err = "tick %d: el ángulo no avanzó" % t
 				break
 			prev_angle = sv.hyper_angle
@@ -201,8 +201,8 @@ func test_hyper_tres_estrellas_blancas_orbita_12_ticks_y_desfase() -> Variant:
 			if err != "":
 				break
 
-	if err == "" and absf(fposmod(sv.hyper_angle - angle_start, TAU)) > 0.001:
-		err = "tras 12 ticks el ángulo no dio una vuelta completa: start=%.4f end=%.4f" % [angle_start, sv.hyper_angle]
+	if err == "" and absf(angle_difference(sv.hyper_angle, angle_start)) > 0.001:
+		err = "tras 18 ticks el ángulo no dio una vuelta completa: start=%.4f end=%.4f" % [angle_start, sv.hyper_angle]
 	if err == "" and (not seen_behind or not seen_front):
 		err = "no se observaron ambas mitades de órbita: behind=%s front=%s" % [str(seen_behind), str(seen_front)]
 	if err == "" and seen_textures.size() < 4:

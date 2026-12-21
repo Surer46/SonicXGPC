@@ -23,7 +23,7 @@ const HYPER_COUNT := 3
 ## ESTIMADO sobre el vídeo de S3K
 const HYPER_RADIUS_PX := 30.0
 ## ESTIMADO sobre el vídeo de S3K
-const HYPER_ORBIT_PERIOD_TICKS := 12
+const HYPER_ORBIT_PERIOD_TICKS := 18
 const HYPER_ANGLE_STEP := TAU / float(HYPER_ORBIT_PERIOD_TICKS)
 const HYPER_SPACING_RAD := TAU / float(HYPER_COUNT)
 const HYPER_CENTER_OFFSET := Vector2(-4.0, -6.0)
