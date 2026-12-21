@@ -1,31 +1,44 @@
 class_name FlightSparklesView
 extends Node2D
-## Vista de destellos del jugador en vuelo (A104):
-## - Forma Hyper: 3 destellos orbitales separados 120° alrededor de Sonic,
-##   detrás en la mitad superior y delante en la inferior, teñidos con HyperPalette.
-## - Forma Super: estela fija en pantalla cada 4 ticks durante el impulso
-##   (boost_timer > 0), detrás de Sonic, reproduciendo una vez su animación.
+## Vista de destellos del jugador en vuelo (A104 / A109):
+## - Forma Hyper: 3 estrellas blancas «starl 4» (handle 903) orbitales
+##   separadas 120° alrededor de Sonic, desfasadas un tercio de su animación,
+##   detrás en la mitad superior y delante en la inferior.
+## - Forma Super (opcional, UserSettings.super_stars): una estrella blanca
+##   «starl 4» periódica por detrás de Sonic que se desplaza a la izquierda
+##   mientras recorre una vez su animación y desaparece al acabar.
 ##
 ## SOLO DIBUJO: lee FlightPlayer y UserSettings, nunca modifica la simulación.
 
-const DEFAULT_SPARKLE_HANDLE := 761
-const SPARKLE_ANIM_ID := 4
+const DEFAULT_SPARKLE_HANDLE := 903
+const SPARKLE_ANIM_ID := 0
+const SPARKLE_DIRECTION := 0
 const FRAME_STEP := 100
-const DEFAULT_ANIM_SPEED := 15
+const DEFAULT_ANIM_SPEED := 49
 
 const Z_BEHIND := -1
 const Z_FRONT := 1
 
 const HYPER_COUNT := 3
-const HYPER_RADIUS_PX := 20.0
-const HYPER_ORBIT_PERIOD_TICKS := 32
+## ESTIMADO sobre el vídeo de S3K
+const HYPER_RADIUS_PX := 30.0
+## ESTIMADO sobre el vídeo de S3K
+const HYPER_ORBIT_PERIOD_TICKS := 12
 const HYPER_ANGLE_STEP := TAU / float(HYPER_ORBIT_PERIOD_TICKS)
 const HYPER_SPACING_RAD := TAU / float(HYPER_COUNT)
 const HYPER_CENTER_OFFSET := Vector2(-4.0, -6.0)
 
-const SUPER_SPAWN_INTERVAL_TICKS := 4
-const SUPER_SPAWN_OFFSET_X := -20.0
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
+const SUPER_SPAWN_INTERVAL_TICKS := 18
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
+const SUPER_BOOST_INTERVAL_TICKS := 9
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
+const SUPER_SPAWN_OFFSET_X := -36.0
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
+const SUPER_DRIFT_X_PX := 2.0
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
 const SUPER_SPAWN_CENTER_Y := -6.0
+## ESTIMADO sobre el vídeo de Sonic 3 A.I.R.
 const SUPER_SPAWN_OFFSETS_Y: Array[int] = [-6, 6, -3, 3]
 
 var player: FlightPlayer = null
@@ -33,37 +46,26 @@ var hyper_sprites: Array[Sprite2D] = []
 var super_entries: Array[Dictionary] = []
 var hyper_angle: float = 0.0
 var hyper_enabled: bool = true
-var color_tick: int = 0
+var super_stars_enabled: bool = true
 
 var _textures: Array[Texture2D] = []
 var _hotspots: Array[Vector2i] = []
 var _anim_speed: int = DEFAULT_ANIM_SPEED
-var _hyper_materials: Array[ShaderMaterial] = []
 var _hyper_frame: int = 0
 var _hyper_accum: int = 0
-var _boost_ticks: int = 0
+var _super_spawn_ticks: int = 0
 var _super_spawn_index: int = 0
 
 
-func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handle: int = DEFAULT_SPARKLE_HANDLE) -> bool:
-	if p_assets == null or not p_assets.is_valid() or p_player == null:
+func setup(_p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handle: int = DEFAULT_SPARKLE_HANDLE) -> bool:
+	if p_player == null:
 		return false
 
-	var raw := p_assets.object_animation(p_sparkle_handle, SPARKLE_ANIM_ID, 0)
-	if raw.is_empty():
-		raw = p_assets.object_first_animation(p_sparkle_handle)
-	if raw.is_empty():
+	var anim_data := PlayerAnimationData.for_object(p_sparkle_handle)
+	if anim_data == null:
 		return false
-
-	var textures: Array[Texture2D] = []
-	var hotspots: Array[Vector2i] = []
-	for img_id in raw.get("frames", []):
-		var tex := p_assets.load_image_texture(int(img_id))
-		if tex == null:
-			return false
-		textures.append(tex)
-		hotspots.append(p_assets.image_hotspot(int(img_id)))
-	if textures.is_empty():
+	var dir := anim_data.get_direction(SPARKLE_ANIM_ID, SPARKLE_DIRECTION)
+	if dir == null or dir.textures.is_empty():
 		return false
 
 	if is_instance_valid(player) and player != p_player and player.boost_started.is_connected(_on_boost_started):
@@ -73,21 +75,21 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handle
 	if not player.boost_started.is_connected(_on_boost_started):
 		player.boost_started.connect(_on_boost_started)
 
-	_textures = textures
-	_hotspots = hotspots
-	_anim_speed = maxi(1, int(raw.get("speed", DEFAULT_ANIM_SPEED)))
+	_textures.assign(dir.textures)
+	_hotspots.assign(dir.hotspots)
+	_anim_speed = maxi(1, dir.speed)
 
 	_ensure_hyper_nodes()
 	_clear_super_entries()
 	UserSettings.subscribe(self, _on_settings_changed)
 
 	hyper_angle = 0.0
-	color_tick = 0
 	_hyper_frame = 0
 	_hyper_accum = 0
-	_boost_ticks = 0
+	_super_spawn_ticks = 0
 	_super_spawn_index = 0
 	hyper_enabled = HyperPalette.is_hyper()
+	super_stars_enabled = UserSettings.is_super_stars_enabled()
 
 	_apply_hyper_visual()
 	return true
@@ -97,7 +99,6 @@ func _ensure_hyper_nodes() -> void:
 	if not hyper_sprites.is_empty():
 		return
 	hyper_sprites.resize(HYPER_COUNT)
-	_hyper_materials.resize(HYPER_COUNT)
 	for i in HYPER_COUNT:
 		var sp := Sprite2D.new()
 		sp.name = "HyperSparkle%d" % i
@@ -105,23 +106,25 @@ func _ensure_hyper_nodes() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.z_index = Z_FRONT
 		sp.visible = false
-		var mat := HyperPalette.create_material(Color.WHITE, true)
-		sp.material = mat
 		add_child(sp)
 		hyper_sprites[i] = sp
-		_hyper_materials[i] = mat
 
 
 func _on_settings_changed() -> void:
-	hyper_enabled = HyperPalette.is_hyper()
-	if hyper_enabled:
+	var new_hyper := HyperPalette.is_hyper()
+	var new_super_stars := UserSettings.is_super_stars_enabled()
+	if new_hyper != hyper_enabled:
+		_super_spawn_ticks = 0
+	hyper_enabled = new_hyper
+	super_stars_enabled = new_super_stars
+	if hyper_enabled or not super_stars_enabled:
 		_clear_super_entries()
-		_boost_ticks = 0
+		_super_spawn_ticks = 0
 	_apply_hyper_visual()
 
 
 func _on_boost_started() -> void:
-	_boost_ticks = 0
+	_super_spawn_ticks = 0
 
 
 ## Avanza un tick de dibujo (60 Hz) leyendo el estado de FlightPlayer.
@@ -129,17 +132,15 @@ func tick() -> void:
 	if not is_instance_valid(player) or _textures.is_empty():
 		return
 
-	color_tick += 1
-
 	if not _is_player_active():
 		_hide_hyper()
 		_clear_super_entries()
-		_boost_ticks = 0
+		_super_spawn_ticks = 0
 		return
 
 	if hyper_enabled:
 		_clear_super_entries()
-		_boost_ticks = 0
+		_super_spawn_ticks = 0
 		_step_hyper()
 	else:
 		_hide_hyper()
@@ -167,10 +168,9 @@ func _apply_hyper_visual() -> void:
 		_hide_hyper()
 		return
 	var center := hyper_center()
-	var tint := HyperPalette.tint_for_tick(color_tick)
 	for i in HYPER_COUNT:
 		var angle := hyper_sparkle_angle(i)
-		var frame_idx := (_hyper_frame + i) % _textures.size()
+		var frame_idx := hyper_frame_index(i)
 		var hs := _hotspots[frame_idx]
 		var sp := hyper_sprites[i]
 		sp.visible = true
@@ -181,7 +181,6 @@ func _apply_hyper_visual() -> void:
 			roundf(center.y + sin(angle) * HYPER_RADIUS_PX)
 		)
 		sp.z_index = Z_BEHIND if sin(angle) < 0.0 else Z_FRONT
-		HyperPalette.update_material(_hyper_materials[i], tint, true)
 
 
 func _hide_hyper() -> void:
@@ -191,13 +190,17 @@ func _hide_hyper() -> void:
 
 
 func _step_super() -> void:
+	if not super_stars_enabled:
+		_clear_super_entries()
+		_super_spawn_ticks = 0
+		return
 	_advance_super_entries()
-	if player.boost_timer > 0:
-		if _boost_ticks % SUPER_SPAWN_INTERVAL_TICKS == 0:
-			_spawn_super_sparkle()
-		_boost_ticks += 1
+	var interval := SUPER_BOOST_INTERVAL_TICKS if player.boost_timer > 0 else SUPER_SPAWN_INTERVAL_TICKS
+	if _super_spawn_ticks == 0 or _super_spawn_ticks >= interval:
+		_spawn_super_sparkle()
+		_super_spawn_ticks = 1
 	else:
-		_boost_ticks = 0
+		_super_spawn_ticks += 1
 
 
 func _spawn_super_sparkle() -> void:
@@ -241,8 +244,11 @@ func _advance_super_entries() -> void:
 				remove_child(sp)
 				sp.free()
 			continue
+		var pos: Vector2 = (e["position"] as Vector2) - Vector2(SUPER_DRIFT_X_PX, 0.0)
+		e["position"] = pos
 		e["frame"] = frame
 		e["accum"] = accum
+		sp.position = pos
 		sp.texture = _textures[frame]
 		var hs := _hotspots[frame]
 		sp.offset = Vector2(-hs.x, -hs.y)
@@ -267,6 +273,13 @@ func hyper_center() -> Vector2:
 
 func hyper_sparkle_angle(index: int) -> float:
 	return fposmod(hyper_angle + float(index) * HYPER_SPACING_RAD, TAU)
+
+
+func hyper_frame_index(index: int) -> int:
+	if _textures.is_empty():
+		return 0
+	var phase := floori(float(index * _textures.size()) / float(HYPER_COUNT))
+	return (_hyper_frame + phase) % _textures.size()
 
 
 func visible_hyper_count() -> int:
