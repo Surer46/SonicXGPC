@@ -1,9 +1,10 @@
 extends Node2D
-## Tarjeta individual de una columna de Data Select (A112).
+## Tarjeta individual de una columna de Data Select (A112 / A126).
 ##
-## Dibuja NO SAVE, ranuras SLOT 1..8 (en progreso, CLEAR o NEW) o DELETE con
-## un único rectángulo exterior que encierra toda la tarjeta (ventana superior
-## y recuadro inferior juntos), siguiendo la decisión de Zuy (S3K).
+## Dibuja NO SAVE (solo su marco original y etiqueta), ranuras SLOT 1..8 con
+## marco propio en forma de T (pantalla ancha arriba + marco_ranura.png detrás
+## abajo) o DELETE (solo Robotnik y su cartel). El rectángulo de selección
+## aparte lo dibuja DataSelectScreen encima de la fila.
 
 enum Kind {
 	NO_SAVE,
@@ -14,27 +15,27 @@ enum Kind {
 
 const CARD_W := 112
 const CARD_H := 170
-const TOP_H := 82
-const BORDER_W := 2
+const TOP_FRAME_RECT := Rect2(0, 0, 112, 82)
+const TOP_BORDER_W := 3
 const INNER_LINE := 1
-const CONTENT_X := BORDER_W + INNER_LINE
-const CONTENT_W := CARD_W - 2 * CONTENT_X # 106
-const THUMB_RECT := Rect2i(3, 3, 106, 76)
-const THUMB_CROP := Rect2(3.0, 18.0, 106.0, 76.0)
-const DIVIDER_Y := TOP_H - 1
-const DIVIDER_H := 2
-const LOWER_Y := DIVIDER_Y + DIVIDER_H
-const LOWER_H := CARD_H - LOWER_Y - CONTENT_X
+const TOP_SHADOW_OFFSET := Vector2(3, 3)
+const CONTENT_X := TOP_BORDER_W + INNER_LINE # 4
+const CONTENT_W := CARD_W - 2 * CONTENT_X # 104
+const THUMB_RECT := Rect2i(4, 4, 104, 74)
+const THUMB_CROP := Rect2(4.0, 19.0, 104.0, 74.0)
 
-const COLOR_BORDER_IDLE := Color(0.55, 0.56, 0.64, 1.0)
-const COLOR_BORDER_SELECTED := Color(0.97, 0.85, 0.0, 1.0)
-const COLOR_BORDER_DELETE := Color(0.88, 0.19, 0.19, 1.0)
-const COLOR_BORDER_DELETE_IDLE := Color(0.62, 0.22, 0.24, 1.0)
+const LOWER_FRAME_POS := Vector2i(10, 78)
+const LOWER_FRAME_SIZE := Vector2i(92, 93)
+## Hueco transparente interior de marco_ranura.png (92x93) colocado en (10, 78).
+const LOWER_HOLE_RECT := Rect2(17, 86, 78, 77)
+
+const SAFE_CONTENT_X := 10
+const SAFE_CONTENT_MAX_W := 92
+
+const COLOR_FRAME_WHITE := Color(248.0 / 255.0, 248.0 / 255.0, 248.0 / 255.0, 1.0)
+const COLOR_FRAME_SHADOW := Color(8.0 / 255.0, 0.0, 0.0, 1.0)
 const COLOR_INNER_DARK := Color(0.03, 0.03, 0.05, 1.0)
-const COLOR_DIVIDER := Color(0.18, 0.18, 0.27, 1.0)
 const COLOR_PANEL_SLOT := Color(0.06, 0.06, 0.12, 1.0)
-const COLOR_PANEL_NO_SAVE := Color(0.07, 0.07, 0.11, 1.0)
-const COLOR_PANEL_DELETE := Color(0.13, 0.05, 0.06, 1.0)
 const COLOR_BADGE_BG := Color(0.05, 0.06, 0.12, 0.82)
 const COLOR_BADGE_CLEAR_BG := Color(0.18, 0.11, 0.02, 0.88)
 const COLOR_ZONE_BAR_BG := Color(0.04, 0.04, 0.09, 0.86)
@@ -45,25 +46,32 @@ const COLOR_BADGE_CLEAR_BORDER := Color(0.97, 0.80, 0.08, 1.0)
 const COLOR_BADGE_ACT_BORDER := Color(0.55, 0.62, 0.78, 0.85)
 const COLOR_LABEL_BAR_BG := Color(0.04, 0.04, 0.08, 0.90)
 
-const ZONE_BAR_H := 13
-const BADGE_PAD_X := 2
+const ZONE_BAR_H_1 := 12
+const ZONE_BAR_H_2 := 21
+const ZONE_LINE_GAP := 1
+const BADGE_X := 8
+const BADGE_PAD_X := 1
 const BADGE_PAD_Y := 1
-const BADGE_POS := Vector2i(CONTENT_X + 2, CONTENT_X + 2)
+const BADGE_POS := Vector2i(BADGE_X, THUMB_RECT.position.y + 2)
 const ARROW_HIT_PAD := 6
 const CURSOR_GAP := 4
 const LABEL_OFFSET_Y := -12
-const SPECIAL_PORTRAIT_Y := 52
 const SLOT_PORTRAIT_Y := 96
+const SLOT_PORTRAIT_BOX_H := 42
 const LIVES_Y := 152
 const CHAR_ROW_Y := 150
 const NO_SAVE_CHAR_ROW_Y := 148
 const SPECIAL_FRAME_POS := Vector2i(10, 42)
+## Hueco transparente interior de marco_no_save.png (92x93) en (10, 42): x=7..84, y=8..84.
+const NO_SAVE_HOLE_Y := SPECIAL_FRAME_POS.y + 8
+const NO_SAVE_HOLE_H := 77
 const SPECIAL_LABEL_Y := 18
 const DELETE_LABEL_Y := 138
 const DELETE_ROBOTNIK_Y := 54
 
 ## Posiciones locales (relativas a la esquina superior izquierda de la tarjeta)
-## para las 7 esmeraldas de 12x8 alrededor del retrato del personaje.
+## para las 7 esmeraldas de 12x8 alrededor del retrato dentro del hueco de
+## marco_ranura.png (x: 17..95, y: 86..163).
 ## Índice = fase especial (0=verde, 1=roja, 2=azul, 3=azul_claro, 4=morada,
 ## 5=dorada, 6=naranja).
 const EMERALD_RING_POS: Array[Vector2] = [
@@ -71,8 +79,8 @@ const EMERALD_RING_POS: Array[Vector2] = [
 	Vector2(20, 96),  # 1 roja (arriba izquierda)
 	Vector2(34, 136), # 2 azul (abajo izquierda)
 	Vector2(80, 96),  # 3 azul claro (arriba derecha)
-	Vector2(84, 118), # 4 morada (media derecha)
-	Vector2(16, 118), # 5 dorada (media izquierda)
+	Vector2(82, 118), # 4 morada (media derecha)
+	Vector2(18, 118), # 5 dorada (media izquierda)
 	Vector2(66, 136), # 6 naranja (abajo derecha)
 ]
 
@@ -91,17 +99,78 @@ var can_zone_up: bool = false
 var can_zone_down: bool = false
 var char_ready: bool = true
 
+class _TopFrameDrawer extends Node2D:
+	var active: bool = false
+
+	func _draw() -> void:
+		if not active:
+			return
+		# Sombra negra desplazada 3 px a la derecha y abajo.
+		draw_rect(
+			Rect2(TOP_FRAME_RECT.position + TOP_SHADOW_OFFSET, TOP_FRAME_RECT.size),
+			COLOR_FRAME_SHADOW,
+			true
+		)
+		# Fondo interior oscuro de la pantalla superior.
+		draw_rect(Rect2(THUMB_RECT), COLOR_PANEL_SLOT, true)
+		# Borde blanco de 3 px y línea interior oscura de 1 px.
+		_draw_box_outline(TOP_FRAME_RECT, COLOR_FRAME_WHITE, float(TOP_BORDER_W))
+		_draw_box_outline(
+			Rect2(
+				TOP_BORDER_W,
+				TOP_BORDER_W,
+				TOP_FRAME_RECT.size.x - 2.0 * TOP_BORDER_W,
+				TOP_FRAME_RECT.size.y - 2.0 * TOP_BORDER_W
+			),
+			COLOR_INNER_DARK,
+			float(INNER_LINE)
+		)
+
+	func _draw_box_outline(rect: Rect2, color: Color, thickness: float) -> void:
+		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, thickness), color, true)
+		draw_rect(Rect2(rect.position.x, rect.end.y - thickness, rect.size.x, thickness), color, true)
+		draw_rect(Rect2(rect.position.x, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+		draw_rect(Rect2(rect.end.x - thickness, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+
+
+class _OverlayDrawer extends Node2D:
+	var show_zone_bar: bool = false
+	var zone_bar_h: int = ZONE_BAR_H_1
+	var show_badge: bool = false
+	var badge_rect: Rect2 = Rect2()
+	var badge_bg: Color = COLOR_BADGE_BG
+	var badge_border: Color = COLOR_BADGE_ACT_BORDER
+	var label_bar_rect: Rect2 = Rect2()
+
+	func _draw() -> void:
+		if show_zone_bar:
+			draw_rect(
+				Rect2(THUMB_RECT.position.x, THUMB_RECT.end.y - zone_bar_h, THUMB_RECT.size.x, zone_bar_h),
+				COLOR_ZONE_BAR_BG,
+				true
+			)
+		if show_badge and badge_rect.size != Vector2.ZERO:
+			draw_rect(badge_rect, badge_bg, true)
+			draw_rect(Rect2(badge_rect.position.x, badge_rect.position.y, badge_rect.size.x, 1.0), badge_border, true)
+			draw_rect(Rect2(badge_rect.position.x, badge_rect.end.y - 1.0, badge_rect.size.x, 1.0), badge_border, true)
+			draw_rect(Rect2(badge_rect.position.x, badge_rect.position.y + 1.0, 1.0, maxf(badge_rect.size.y - 2.0, 0.0)), badge_border, true)
+			draw_rect(Rect2(badge_rect.end.x - 1.0, badge_rect.position.y + 1.0, 1.0, maxf(badge_rect.size.y - 2.0, 0.0)), badge_border, true)
+		if label_bar_rect.size != Vector2.ZERO:
+			draw_rect(label_bar_rect, COLOR_LABEL_BAR_BG, true)
+
+
 var _assets = null
-var _border_color: Color = COLOR_BORDER_IDLE
+var _lower_frame_sprite: Sprite2D = null
+var _top_frame_drawer: _TopFrameDrawer = null
+var _overlay_drawer: _OverlayDrawer = null
 var _outer_label: UiText = null
 var _cursor_sprite: Sprite2D = null
 var _thumb_sprite: Sprite2D = null
+var _zone_full_name: String = ""
+var _zone_lines: Array[String] = []
 var _zone_bar_text: UiText = null
+var _zone_bar_text_2: UiText = null
 var _badge_text: UiText = null
-var _badge_bg_rect: Rect2 = Rect2()
-var _badge_border_color: Color = COLOR_BADGE_ACT_BORDER
-var _show_badge: bool = false
-var _show_zone_bar: bool = false
 var _zone_arrow_up: Sprite2D = null
 var _zone_arrow_down: Sprite2D = null
 var _frame_sprite: Sprite2D = null
@@ -114,6 +183,28 @@ var _lives_text: UiText = null
 var _char_name_text: UiText = null
 var _char_arrow_left: Sprite2D = null
 var _char_arrow_right: Sprite2D = null
+
+
+static func split_zone_name(full_name: String, max_width: int = SAFE_CONTENT_MAX_W) -> Array[String]:
+	if full_name == "":
+		return []
+	if UiText.text_width(full_name) <= max_width:
+		return [full_name]
+	var words := full_name.split(" ", false)
+	if words.size() <= 1:
+		return [full_name]
+	var best_idx := 1
+	var best_max_w := 999999
+	for split_i in range(1, words.size()):
+		var left := " ".join(words.slice(0, split_i))
+		var right := " ".join(words.slice(split_i))
+		var w := maxi(UiText.text_width(left), UiText.text_width(right))
+		if w < best_max_w:
+			best_max_w = w
+			best_idx = split_i
+	var line1 := " ".join(words.slice(0, best_idx))
+	var line2 := " ".join(words.slice(best_idx))
+	return [line1, line2]
 
 
 func setup(p_column_index: int, p_assets) -> void:
@@ -133,8 +224,6 @@ func configure(state: Dictionary) -> void:
 	var hide_label := bool(state.get("hide_label", false))
 
 	modulate = COLOR_SELECTED_MODULATE if is_selected else COLOR_IDLE_MODULATE
-
-	_border_color = _resolve_border_color()
 
 	var label_str := str(state.get("column_label", ""))
 	_outer_label.text = label_str
@@ -167,6 +256,9 @@ func configure(state: Dictionary) -> void:
 		Kind.DELETE:
 			_apply_delete()
 
+	_update_label_bar()
+	_top_frame_drawer.queue_redraw()
+	_overlay_drawer.queue_redraw()
 	queue_redraw()
 
 
@@ -202,20 +294,52 @@ func char_arrow_right_rect_in_parent() -> Rect2:
 	return r.grow(ARROW_HIT_PAD)
 
 
-func border_color() -> Color:
-	return _border_color
+func top_frame_rect() -> Rect2:
+	return TOP_FRAME_RECT
 
 
-func outer_border_rect() -> Rect2:
-	return Rect2(Vector2.ZERO, Vector2(CARD_W, CARD_H))
+func lower_frame_rect() -> Rect2:
+	return Rect2(Vector2(LOWER_FRAME_POS), Vector2(LOWER_FRAME_SIZE))
+
+
+func frame_signature() -> Dictionary:
+	var is_slot := (kind == Kind.SLOT_EMPTY or kind == Kind.SLOT_OCCUPIED)
+	return {
+		"is_slot": is_slot,
+		"top_visible": _top_frame_drawer != null and _top_frame_drawer.active,
+		"top_rect": TOP_FRAME_RECT,
+		"top_border_color": COLOR_FRAME_WHITE,
+		"lower_visible": _lower_frame_sprite != null and _lower_frame_sprite.visible,
+		"lower_rect": lower_frame_rect(),
+	}
 
 
 func zone_name_text() -> String:
-	return _zone_bar_text.text if _zone_bar_text != null and _zone_bar_text.visible else ""
+	return _zone_full_name if _zone_bar_text != null and _zone_bar_text.visible else ""
+
+
+func zone_name_lines() -> Array[String]:
+	return _zone_lines.duplicate() if _zone_bar_text != null and _zone_bar_text.visible else []
 
 
 func badge_label_text() -> String:
 	return _badge_text.text if _badge_text != null and _badge_text.visible else ""
+
+
+func badge_rect() -> Rect2:
+	return _overlay_drawer.badge_rect if _overlay_drawer != null and _overlay_drawer.show_badge else Rect2()
+
+
+func zone_arrow_up_visual_rect() -> Rect2:
+	if _zone_arrow_up == null or not _zone_arrow_up.visible or _zone_arrow_up.texture == null:
+		return Rect2()
+	return Rect2(_zone_arrow_up.position, _zone_arrow_up.texture.get_size())
+
+
+func portrait_rect() -> Rect2:
+	if _portrait_sprite == null or not _portrait_sprite.visible or _portrait_sprite.texture == null:
+		return Rect2()
+	return Rect2(_portrait_sprite.position, _portrait_sprite.texture.get_size())
 
 
 func lives_label_text() -> String:
@@ -226,24 +350,65 @@ func char_name_label_text() -> String:
 	return _char_name_text.text if _char_name_text != null and _char_name_text.visible else ""
 
 
-func _resolve_border_color() -> Color:
-	if is_delete_mode:
-		if kind == Kind.SLOT_OCCUPIED:
-			return COLOR_BORDER_DELETE
-		return COLOR_BORDER_IDLE
-	if is_selected:
-		return COLOR_BORDER_SELECTED
-	if kind == Kind.DELETE:
-		return COLOR_BORDER_DELETE_IDLE
-	return COLOR_BORDER_IDLE
+func _enable_slot_frame(enabled: bool) -> void:
+	_lower_frame_sprite.visible = enabled and _lower_frame_sprite.texture != null
+	_top_frame_drawer.active = enabled
+
+
+func _set_zone_bar(full_name: String, selected_style: bool) -> int:
+	_zone_full_name = full_name
+	_zone_lines = split_zone_name(full_name, SAFE_CONTENT_MAX_W)
+	var two_lines := _zone_lines.size() > 1
+	var bar_h := ZONE_BAR_H_2 if two_lines else ZONE_BAR_H_1
+	_overlay_drawer.show_zone_bar = true
+	_overlay_drawer.zone_bar_h = bar_h
+
+	if two_lines:
+		var line_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+		var top_y := THUMB_RECT.end.y - bar_h + 2
+		_zone_bar_text.visible = true
+		_zone_bar_text.text = _zone_lines[0]
+		_zone_bar_text.selected = selected_style
+		_zone_bar_text.disabled = false
+		_zone_bar_text.position = Vector2(int(CARD_W / 2), top_y)
+		_zone_bar_text_2.visible = true
+		_zone_bar_text_2.text = _zone_lines[1]
+		_zone_bar_text_2.selected = selected_style
+		_zone_bar_text_2.disabled = false
+		_zone_bar_text_2.position = Vector2(int(CARD_W / 2), top_y + line_h + ZONE_LINE_GAP)
+	else:
+		_zone_bar_text.visible = true
+		_zone_bar_text.text = _zone_lines[0] if not _zone_lines.is_empty() else ""
+		_zone_bar_text.selected = selected_style
+		_zone_bar_text.disabled = false
+		_zone_bar_text.position = Vector2(int(CARD_W / 2), THUMB_RECT.end.y - bar_h + 2)
+		_zone_bar_text_2.visible = false
+		_zone_bar_text_2.text = ""
+	return bar_h
+
+
+func _update_label_bar() -> void:
+	if (kind == Kind.NO_SAVE or kind == Kind.DELETE) and _special_label_sprite != null and _special_label_sprite.visible and _special_label_sprite.texture != null:
+		_overlay_drawer.label_bar_rect = Rect2(
+			_special_label_sprite.position - Vector2(4, 2),
+			_special_label_sprite.texture.get_size() + Vector2(8, 4)
+		)
+	else:
+		_overlay_drawer.label_bar_rect = Rect2()
 
 
 func _hide_dynamic_parts() -> void:
+	_enable_slot_frame(false)
 	_thumb_sprite.visible = false
+	_zone_full_name = ""
+	_zone_lines.clear()
 	_zone_bar_text.visible = false
+	_zone_bar_text_2.visible = false
 	_badge_text.visible = false
-	_show_badge = false
-	_show_zone_bar = false
+	_overlay_drawer.show_zone_bar = false
+	_overlay_drawer.show_badge = false
+	_overlay_drawer.badge_rect = Rect2()
+	_overlay_drawer.label_bar_rect = Rect2()
 	_zone_arrow_up.visible = false
 	_zone_arrow_down.visible = false
 	_frame_sprite.visible = false
@@ -271,29 +436,26 @@ func _apply_no_save(state: Dictionary) -> void:
 		var lw := int(_special_label_sprite.texture.get_width())
 		_special_label_sprite.position = Vector2(int((CARD_W - lw) / 2), SPECIAL_LABEL_Y)
 
-	_place_portrait(str(state.get("portrait_path", "")), SPECIAL_PORTRAIT_Y, char_ready, true)
+	_place_portrait(str(state.get("portrait_path", "")), NO_SAVE_HOLE_Y, char_ready, true, NO_SAVE_HOLE_H)
 	_place_char_selector(str(state.get("character_name", "")), NO_SAVE_CHAR_ROW_Y, char_ready)
 
 
 func _apply_empty_slot(state: Dictionary) -> void:
+	_enable_slot_frame(true)
 	_thumb_sprite.texture = _assets.nuevo
 	_thumb_sprite.visible = _thumb_sprite.texture != null
 	_thumb_sprite.region_enabled = true
 	_thumb_sprite.region_rect = THUMB_CROP
 	_thumb_sprite.position = Vector2(THUMB_RECT.position)
 
-	_show_zone_bar = true
-	_zone_bar_text.visible = true
-	_zone_bar_text.text = LABEL_EMPTY
-	_zone_bar_text.selected = false
-	_zone_bar_text.disabled = false
-	_zone_bar_text.position = Vector2(int(CARD_W / 2), THUMB_RECT.end.y - ZONE_BAR_H + 2)
+	_set_zone_bar(LABEL_EMPTY, false)
 
 	_place_portrait(str(state.get("portrait_path", "")), SLOT_PORTRAIT_Y, char_ready, false)
 	_place_char_selector(str(state.get("character_name", "")), CHAR_ROW_Y, char_ready)
 
 
 func _apply_occupied_slot(state: Dictionary) -> void:
+	_enable_slot_frame(true)
 	var thumb_path := str(state.get("zone_thumb_path", ""))
 	var thumb_tex: Texture2D = _assets.load_thumbnail(thumb_path)
 	_thumb_sprite.texture = thumb_tex
@@ -302,16 +464,11 @@ func _apply_occupied_slot(state: Dictionary) -> void:
 	_thumb_sprite.region_rect = THUMB_CROP
 	_thumb_sprite.position = Vector2(THUMB_RECT.position)
 
-	_show_zone_bar = true
-	_zone_bar_text.visible = true
-	_zone_bar_text.text = str(state.get("zone_name", ""))
-	_zone_bar_text.selected = is_selected and not is_delete_mode
-	_zone_bar_text.disabled = false
-	_zone_bar_text.position = Vector2(int(CARD_W / 2), THUMB_RECT.end.y - ZONE_BAR_H + 2)
+	var bar_h := _set_zone_bar(str(state.get("zone_name", "")), is_selected and not is_delete_mode)
 
 	var badge := LABEL_CLEAR if is_clear else str(state.get("act_badge", "ACT 1"))
 	if badge != "":
-		_show_badge = true
+		_overlay_drawer.show_badge = true
 		_badge_text.visible = true
 		_badge_text.text = badge
 		_badge_text.selected = is_clear
@@ -319,8 +476,9 @@ func _apply_occupied_slot(state: Dictionary) -> void:
 		_badge_text.position = Vector2(BADGE_POS.x + BADGE_PAD_X, BADGE_POS.y + BADGE_PAD_Y)
 		var bw := UiText.text_width(badge) + 2 * BADGE_PAD_X
 		var bh := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD + 2 * BADGE_PAD_Y
-		_badge_bg_rect = Rect2(BADGE_POS.x, BADGE_POS.y, bw, bh)
-		_badge_border_color = COLOR_BADGE_CLEAR_BORDER if is_clear else COLOR_BADGE_ACT_BORDER
+		_overlay_drawer.badge_rect = Rect2(BADGE_POS.x, BADGE_POS.y, bw, bh)
+		_overlay_drawer.badge_bg = COLOR_BADGE_CLEAR_BG if is_clear else COLOR_BADGE_BG
+		_overlay_drawer.badge_border = COLOR_BADGE_CLEAR_BORDER if is_clear else COLOR_BADGE_ACT_BORDER
 
 	if is_selected and not is_delete_mode:
 		if can_zone_up and _assets.arrow_up != null:
@@ -331,7 +489,7 @@ func _apply_occupied_slot(state: Dictionary) -> void:
 			_zone_arrow_down.visible = true
 			var aw := int(_assets.arrow_down.get_width())
 			var ah := int(_assets.arrow_down.get_height())
-			_zone_arrow_down.position = Vector2(int((CARD_W - aw) / 2), THUMB_RECT.end.y - ZONE_BAR_H - ah - 1)
+			_zone_arrow_down.position = Vector2(int((CARD_W - aw) / 2), THUMB_RECT.end.y - bar_h - ah - 1)
 
 	_place_portrait(str(state.get("portrait_path", "")), SLOT_PORTRAIT_Y, true, false)
 
@@ -366,7 +524,7 @@ func _apply_delete() -> void:
 		_robotnik_sprite.position = Vector2(int((CARD_W - rw) / 2), DELETE_ROBOTNIK_Y)
 
 
-func _place_portrait(path: String, top_y: int, ready: bool, show_locked: bool) -> void:
+func _place_portrait(path: String, top_y: int, ready: bool, show_locked: bool, box_h: int = SLOT_PORTRAIT_BOX_H) -> void:
 	var tex: Texture2D = _assets.load_portrait(path)
 	if tex == null:
 		return
@@ -375,13 +533,14 @@ func _place_portrait(path: String, top_y: int, ready: bool, show_locked: bool) -
 	_portrait_sprite.texture = tex
 	_portrait_sprite.visible = true
 	_portrait_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if ready else COLOR_SILHOUETTE
-	_portrait_sprite.position = Vector2(int((CARD_W - tw) / 2), top_y + maxi(0, int((42 - th) / 2)))
+	_portrait_sprite.position = Vector2(int((CARD_W - tw) / 2), top_y + maxi(0, int((box_h - th) / 2)))
 	if not ready:
+		var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 		_locked_label.visible = true
 		_locked_label.text = LABEL_LOCKED
 		_locked_label.disabled = true
 		_locked_label.selected = false
-		_locked_label.position = Vector2(int(CARD_W / 2), top_y + 16)
+		_locked_label.position = Vector2(int(CARD_W / 2), top_y + maxi(0, int((box_h - text_h) / 2)))
 	elif show_locked:
 		_locked_label.visible = false
 
@@ -397,28 +556,44 @@ func _place_char_selector(char_name: String, row_y: int, ready: bool) -> void:
 		var name_w := UiText.text_width(char_name)
 		var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 		var gap := 4
+		var min_left := LOWER_FRAME_POS.x + 4 # 14
+		var max_right := LOWER_FRAME_POS.x + LOWER_FRAME_SIZE.x - 4 # 98
 		if _assets.arrow_left != null:
 			_char_arrow_left.visible = true
 			var lw := int(_assets.arrow_left.get_width())
 			var lh := int(_assets.arrow_left.get_height())
-			_char_arrow_left.position = Vector2(
-				int(CARD_W / 2) - int(name_w / 2) - gap - lw,
-				row_y + int((text_h - lh) / 2)
-			)
+			var lx := maxi(int(CARD_W / 2) - int(name_w / 2) - gap - lw, min_left)
+			_char_arrow_left.position = Vector2(lx, row_y + int((text_h - lh) / 2))
 		if _assets.arrow_right != null:
 			_char_arrow_right.visible = true
+			var rw := int(_assets.arrow_right.get_width())
 			var rh := int(_assets.arrow_right.get_height())
-			_char_arrow_right.position = Vector2(
-				int(CARD_W / 2) + int(name_w / 2) + gap,
-				row_y + int((text_h - rh) / 2)
-			)
+			var rx := mini(int(CARD_W / 2) + int(name_w / 2) + gap, max_right - rw)
+			_char_arrow_right.position = Vector2(rx, row_y + int((text_h - rh) / 2))
 
 
 func _build_nodes() -> void:
+	# Orden de dibujo estricto (sin z_index):
+	# 1. _draw() del nodo: panel oscuro solo dentro del hueco de marco_ranura.
+	# 2. marco_ranura.png detrás de la pantalla superior.
+	_lower_frame_sprite = _make_sprite("LowerFrame", _assets.marco_ranura)
+	_lower_frame_sprite.position = Vector2(LOWER_FRAME_POS)
+
+	# 3. Marco superior blanco con sombra + fondo oscuro de la miniatura.
+	_top_frame_drawer = _TopFrameDrawer.new()
+	_top_frame_drawer.name = "TopFrame"
+	add_child(_top_frame_drawer)
+
+	# 4. Miniatura y capas de texto/insignia encima de la miniatura.
+	_thumb_sprite = _make_sprite("Thumb", null)
+	_overlay_drawer = _OverlayDrawer.new()
+	_overlay_drawer.name = "Overlay"
+	add_child(_overlay_drawer)
+
 	_outer_label = _make_text("ColumnLabel", UiText.Align.CENTER)
 	_cursor_sprite = _make_sprite("Cursor", _assets.cursor)
-	_thumb_sprite = _make_sprite("Thumb", null)
 	_zone_bar_text = _make_text("ZoneName", UiText.Align.CENTER)
+	_zone_bar_text_2 = _make_text("ZoneNameLine2", UiText.Align.CENTER)
 	_badge_text = _make_text("Badge", UiText.Align.LEFT)
 	_zone_arrow_up = _make_sprite("ZoneArrowUp", _assets.arrow_up)
 	_zone_arrow_down = _make_sprite("ZoneArrowDown", _assets.arrow_down)
@@ -459,52 +634,7 @@ func _make_text(node_name: String, alignment: UiText.Align) -> UiText:
 
 
 func _draw() -> void:
-	var panel_color := COLOR_PANEL_SLOT
-	if kind == Kind.NO_SAVE:
-		panel_color = COLOR_PANEL_NO_SAVE
-	elif kind == Kind.DELETE:
-		panel_color = COLOR_PANEL_DELETE
-
-	# Fondo interior único de la tarjeta (cubre ventana superior y recuadro inferior).
-	draw_rect(Rect2(CONTENT_X, CONTENT_X, CONTENT_W, CARD_H - 2 * CONTENT_X), panel_color, true)
-
-	# Divisor sutil interno solo en tarjetas de ranura (sin partir el marco dorado exterior).
+	# Panel oscuro solo dentro del hueco de marco_ranura.png en ranuras.
+	# NO SAVE y DELETE no llevan tarjeta rectangular de fondo.
 	if kind == Kind.SLOT_EMPTY or kind == Kind.SLOT_OCCUPIED:
-		draw_rect(Rect2(CONTENT_X, DIVIDER_Y, CONTENT_W, DIVIDER_H), COLOR_DIVIDER, true)
-
-	# Barra oscura tras el nombre de zona en la ventana superior.
-	if _show_zone_bar:
-		draw_rect(
-			Rect2(THUMB_RECT.position.x, THUMB_RECT.end.y - ZONE_BAR_H, THUMB_RECT.size.x, ZONE_BAR_H),
-			COLOR_ZONE_BAR_BG,
-			true
-		)
-
-	# Fondo y borde de la insignia ACT N / CLEAR.
-	if _show_badge and _badge_bg_rect.size != Vector2.ZERO:
-		var bg := COLOR_BADGE_CLEAR_BG if is_clear else COLOR_BADGE_BG
-		draw_rect(_badge_bg_rect, bg, true)
-		_draw_outline(_badge_bg_rect, _badge_border_color, 1.0)
-
-	# Fondo oscuro tras las etiquetas gráficas de NO SAVE y DELETE.
-	if kind == Kind.NO_SAVE and _special_label_sprite != null and _special_label_sprite.visible and _special_label_sprite.texture != null:
-		var r := Rect2(_special_label_sprite.position - Vector2(4, 2), _special_label_sprite.texture.get_size() + Vector2(8, 4))
-		draw_rect(r, COLOR_LABEL_BAR_BG, true)
-	elif kind == Kind.DELETE and _special_label_sprite != null and _special_label_sprite.visible and _special_label_sprite.texture != null:
-		var r := Rect2(_special_label_sprite.position - Vector2(4, 2), _special_label_sprite.texture.get_size() + Vector2(8, 4))
-		draw_rect(r, COLOR_LABEL_BAR_BG, true)
-
-	# Línea interior oscura (1 px) + UN SOLO rectángulo exterior de selección.
-	_draw_outline(
-		Rect2(BORDER_W, BORDER_W, CARD_W - 2 * BORDER_W, CARD_H - 2 * BORDER_W),
-		COLOR_INNER_DARK,
-		float(INNER_LINE)
-	)
-	_draw_outline(Rect2(0.0, 0.0, CARD_W, CARD_H), _border_color, float(BORDER_W))
-
-
-func _draw_outline(rect: Rect2, color: Color, thickness: float) -> void:
-	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, thickness), color, true)
-	draw_rect(Rect2(rect.position.x, rect.end.y - thickness, rect.size.x, thickness), color, true)
-	draw_rect(Rect2(rect.position.x, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
-	draw_rect(Rect2(rect.end.x - thickness, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+		draw_rect(LOWER_HOLE_RECT, COLOR_PANEL_SLOT, true)

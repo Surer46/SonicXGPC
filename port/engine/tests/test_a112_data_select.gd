@@ -136,19 +136,27 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 	var init_col := ds.selected_column
 	var init_cam := ds.camera_x_px()
 
-	# Verificar que el contorno de selección encierra toda la tarjeta (112x170).
-	var sel_card = ds.card_node(init_col)
-	var border_rect: Rect2 = sel_card.outer_border_rect()
-	var sel_border_col: Color = sel_card.border_color()
-	var idle_border_col: Color = ds.card_node(1).border_color()
+	# Verificar que el rectángulo de selección aparte es único, distinto del marco de la ranura.
+	var sel_node: Node2D = ds.selection_frame_node()
+	var sel_local: Rect2 = ds.selection_frame_local_rect()
+	var sel_screen: Rect2 = ds.selection_frame_rect()
+	var sel_border_col: Color = ds.selection_frame_color()
 	var slot1_badge: String = ds.card_node(1).badge_label_text()
 	var slot1_lives: String = ds.card_node(1).lives_label_text()
 	var slot2_badge: String = ds.card_node(2).badge_label_text()
+	var sel_frame_count := 0
+	for ch in ds.get_children():
+		if ch.name == "SelectionFrame":
+			sel_frame_count += 1
+	var sel_above_row := sel_node != null and sel_node.get_index() > ds.get_node("CarouselRow").get_index()
+	var slot2_sig_sel: Dictionary = ds.card_node(2).frame_signature()
+	var slot1_sig_idle: Dictionary = ds.card_node(1).frame_signature()
 
 	# Ir hasta NO SAVE (0) y comprobar que no baja de 0.
 	for _i in 4:
 		ds.handle_input(_key(KEY_LEFT, true))
 	var min_col := ds.selected_column
+	var slot2_sig_idle: Dictionary = ds.card_node(2).frame_signature()
 
 	# Desplazamiento suave determinista: en 1 tick no ha saltado de golpe.
 	var cam_before_step := ds.camera_x_px()
@@ -158,10 +166,13 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		ds.step()
 	var cam_settled_0 := ds.camera_x_px()
 
-	# Recorrer hasta DELETE (9) y comprobar que no pasa de 9.
+	# Recorrer hasta DELETE (9), comprobar límites y que el rectángulo mide igual en las 10 columnas.
 	var visited: Array[int] = [ds.selected_column]
+	var sel_rects_ok := (ds.selection_frame_rect() == sel_screen)
 	for _i in 12:
 		ds.handle_input(_key(KEY_RIGHT, true))
+		if ds.selection_frame_rect() != sel_screen:
+			sel_rects_ok = false
 		if visited.back() != ds.selected_column:
 			visited.append(ds.selected_column)
 	var max_col := ds.selected_column
@@ -180,12 +191,16 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		return "debe preseleccionar last_slot=2, dio %d" % init_col
 	if not is_equal_approx(init_cam, float(2 * DataSelectScreen.COLUMN_PITCH)):
 		return "cámara inicial no centrada en ranura 2: %s" % str(init_cam)
-	if border_rect != Rect2(0, 0, 112, 170):
-		return "el contorno único debe medir 112x170, dio %s" % str(border_rect)
+	if sel_frame_count != 1 or not sel_above_row:
+		return "debe haber un único SelectionFrame encima de CarouselRow: count=%d above=%s" % [sel_frame_count, str(sel_above_row)]
+	if sel_local != Rect2(4, -3, 104, 177):
+		return "el rectángulo de selección debe ser Rect(4,-3,104,177), dio %s" % str(sel_local)
+	if not sel_rects_ok:
+		return "el rectángulo de selección cambió de tamaño o posición entre columnas"
+	if slot2_sig_sel != slot2_sig_idle or slot1_sig_idle != slot2_sig_idle:
+		return "el marco propio de la ranura cambió al seleccionarla: sel=%s idle=%s" % [str(slot2_sig_sel), str(slot2_sig_idle)]
 	if not sel_border_col.r > 0.9 or not sel_border_col.g > 0.7 or sel_border_col.b > 0.1:
-		return "el contorno seleccionado debe ser dorado: %s" % str(sel_border_col)
-	if idle_border_col.is_equal_approx(sel_border_col):
-		return "una ranura no seleccionada no debe tener borde dorado"
+		return "el rectángulo de selección debe ser dorado: %s" % str(sel_border_col)
 	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
 		return "etiquetas inesperadas: s1_badge='%s' s1_lives='%s' s2_badge='%s'" % [slot1_badge, slot1_lives, slot2_badge]
 	if min_col != 0 or max_col != 9:
@@ -365,7 +380,7 @@ func test_borrado_bloquea_no_save_y_vacias_no_y_yes() -> Variant:
 
 	# Ir a ranura 2 (CLEAR, ocupada) y abrir confirmación: foco inicial en NO (0).
 	ds.handle_input(_key(KEY_LEFT, true)) # 2
-	var border_red: Color = ds.card_node(2).border_color()
+	var border_red: Color = ds.selection_frame_color()
 	ds.handle_input(_key(KEY_ENTER, true))
 	var phase_confirm := ds.phase
 	var init_choice := ds.confirm_choice
@@ -395,7 +410,7 @@ func test_borrado_bloquea_no_save_y_vacias_no_y_yes() -> Variant:
 	if empty_confirm or phase_after_empty != DataSelectScreen.Phase.DELETE_SELECT:
 		return "permitió abrir borrado sobre ranura vacía"
 	if not (border_red.r > 0.8 and border_red.g < 0.3):
-		return "ranura ocupada en DELETE MODE debe tener borde rojo: %s" % str(border_red)
+		return "el rectángulo de selección en DELETE MODE debe ser rojo: %s" % str(border_red)
 	if phase_confirm != DataSelectScreen.Phase.DELETE_CONFIRM or init_choice != 0:
 		return "confirmación debe abrir con foco en NO: phase=%d choice=%d" % [phase_confirm, init_choice]
 	if not bool(s2_after_no.get("occupied", false)):
@@ -538,7 +553,9 @@ func test_geometria_tres_vistas_sin_solapes() -> Variant:
 		var ds := _make_screen(view, false)
 		var hdr_bottom := float(ds.header().bottom_y())
 		var card_r := ds.card_screen_rect(ds.selected_column)
+		var sel_r := ds.selection_frame_rect()
 		var label_top := card_r.position.y + float(DataSelectScreen.DataSelectCard.LABEL_OFFSET_Y)
+		var label_bottom := label_top + float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
 		var ind_top: float = ds.chrome_node().indicator_bar_rect().position.y
 		var hints_top := float(ds.input_hints().top_y())
 		ds.free()
@@ -547,15 +564,88 @@ func test_geometria_tres_vistas_sin_solapes() -> Variant:
 			return "vista %s: etiqueta pisa encabezado (label_top=%s hdr_bottom=%s)" % [
 				str(view), str(label_top), str(hdr_bottom)
 			]
-		if card_r.end.y >= ind_top:
+		if sel_r.position.y < label_bottom:
 			_restore(st)
-			return "vista %s: tarjeta pisa indicador (card_end=%s ind_top=%s)" % [
-				str(view), str(card_r.end.y), str(ind_top)
+			return "vista %s: rectángulo de selección tapa etiqueta SLOT N (sel_top=%s label_bottom=%s)" % [
+				str(view), str(sel_r.position.y), str(label_bottom)
 			]
-		if card_r.end.y >= hints_top:
+		if sel_r.end.y > ind_top:
 			_restore(st)
-			return "vista %s: tarjeta pisa ayudas (card_end=%s hints_top=%s)" % [
-				str(view), str(card_r.end.y), str(hints_top)
+			return "vista %s: rectángulo de selección pisa indicador (sel_end=%s ind_top=%s)" % [
+				str(view), str(sel_r.end.y), str(ind_top)
+			]
+		if sel_r.end.y >= hints_top:
+			_restore(st)
+			return "vista %s: rectángulo de selección pisa ayudas (sel_end=%s hints_top=%s)" % [
+				str(view), str(sel_r.end.y), str(hints_top)
 			]
 	_restore(st)
+	return true
+
+
+func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+
+	var ds := _make_screen(VIEW_16_10, false)
+	var sel_local := ds.selection_frame_local_rect()
+	var slot_card = ds.card_node(1)
+	var top_r: Rect2 = slot_card.top_frame_rect()
+	var lower_r: Rect2 = slot_card.lower_frame_rect()
+	var no_save_sig: Dictionary = ds.card_node(DataSelectScreen.COL_NO_SAVE).frame_signature()
+	var delete_sig: Dictionary = ds.card_node(DataSelectScreen.COL_DELETE).frame_signature()
+	var no_save_portrait: Rect2 = ds.card_node(DataSelectScreen.COL_NO_SAVE).portrait_rect()
+	# Ranura 2 (CLEAR) arranca seleccionada con can_zone_up=true.
+	var badge_s2: Rect2 = ds.card_node(2).badge_rect()
+	var arrow_up_s2: Rect2 = ds.card_node(2).zone_arrow_up_visual_rect()
+	# Seleccionar ranura 1 (ACT 2) con can_zone_up=true.
+	ds.handle_input(_key(KEY_LEFT, true))
+	var badge_s1: Rect2 = ds.card_node(1).badge_rect()
+	var arrow_up_s1: Rect2 = ds.card_node(1).zone_arrow_up_visual_rect()
+	ds.free()
+	_restore(st)
+
+	# Ancho: más estrecho que la pantalla de arriba (112) y más ancho que el recuadro inferior (92).
+	if not (sel_local.size.x < top_r.size.x and sel_local.size.x > lower_r.size.x):
+		return "ancho de selección inválido: sel=%s top=%s lower=%s" % [
+			str(sel_local.size.x), str(top_r.size.x), str(lower_r.size.x)
+		]
+	if bool(no_save_sig.get("is_slot", true)) or bool(no_save_sig.get("top_visible", true)) or bool(no_save_sig.get("lower_visible", true)):
+		return "NO SAVE no debe usar marco de ranura: %s" % str(no_save_sig)
+	if bool(delete_sig.get("is_slot", true)) or bool(delete_sig.get("top_visible", true)) or bool(delete_sig.get("lower_visible", true)):
+		return "DELETE no debe usar marco de ranura: %s" % str(delete_sig)
+	# NO SAVE: retrato centrado en vertical dentro del hueco de marco_no_save (y=50, h=77).
+	var hole_y := float(DataSelectScreen.DataSelectCard.NO_SAVE_HOLE_Y)
+	var hole_h := float(DataSelectScreen.DataSelectCard.NO_SAVE_HOLE_H)
+	var expected_portrait_y := hole_y + maxf(0.0, float(int((hole_h - no_save_portrait.size.y) / 2.0)))
+	if no_save_portrait.size == Vector2.ZERO or absf(no_save_portrait.position.y - expected_portrait_y) > 1.0:
+		return "retrato de NO SAVE no está centrado en vertical: rect=%s esperado_y=%s" % [
+			str(no_save_portrait), str(expected_portrait_y)
+		]
+	# Insignias ACT N / CLEAR empiezan en x=8 y caben antes de x=102.
+	if not is_equal_approx(badge_s1.position.x, 8.0) or badge_s1.end.x > 102.0:
+		return "insignia ACT fuera de x=8..102: %s" % str(badge_s1)
+	if not is_equal_approx(badge_s2.position.x, 8.0) or badge_s2.end.x > 102.0:
+		return "insignia CLEAR fuera de x=8..102: %s" % str(badge_s2)
+	# La flecha de zona hacia arriba no debe cruzarse con CLEAR ni con ACT N.
+	if arrow_up_s1.size == Vector2.ZERO or badge_s1.intersects(arrow_up_s1):
+		return "insignia ACT %s se cruza con flecha arriba %s" % [str(badge_s1), str(arrow_up_s1)]
+	if arrow_up_s2.size == Vector2.ZERO or badge_s2.intersects(arrow_up_s2):
+		return "insignia CLEAR %s se cruza con flecha arriba %s" % [str(badge_s2), str(arrow_up_s2)]
+	# Esmeraldas (12x8) dentro del hueco de marco_ranura (x: 17..95, y: 86..163).
+	var hole: Rect2 = DataSelectScreen.DataSelectCard.LOWER_HOLE_RECT
+	for pos: Vector2 in DataSelectScreen.DataSelectCard.EMERALD_RING_POS:
+		var er := Rect2(pos, Vector2(12, 8))
+		if not hole.encloses(er):
+			return "esmeralda %s se sale del hueco inferior %s" % [str(er), str(hole)]
+	# Ningún nombre de zona de ActCatalog pasa de 92 px por línea.
+	for z in ActCatalog.ZONES:
+		var zname := str(z.get("nombre", ""))
+		var lines: Array[String] = DataSelectScreen.DataSelectCard.split_zone_name(zname, DataSelectScreen.DataSelectCard.SAFE_CONTENT_MAX_W)
+		if lines.is_empty() or lines.size() > 2:
+			return "zona '%s' generó %d líneas: %s" % [zname, lines.size(), str(lines)]
+		for line in lines:
+			var lw := UiText.text_width(line)
+			if lw > 92:
+				return "línea '%s' de zona '%s' mide %d px (> 92)" % [line, zname, lw]
 	return true

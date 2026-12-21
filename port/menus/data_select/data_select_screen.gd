@@ -4,9 +4,9 @@ extends Node2D
 ##
 ## Fila horizontal desplazable con NO SAVE (0), SLOT 1..8 (1..8) y DELETE (9),
 ## desplazamiento suave determinista en subpíxeles por tick, borrado con
-## confirmación NO/YES (foco inicial en NO), un solo rectángulo dorado por
-## ranura seleccionada y soporte de teclado, mando, ratón y táctil (incluido
-## deslizamiento horizontal).
+## confirmación NO/YES (foco inicial en NO), un único rectángulo de selección
+## aparte dibujado encima de la fila centrada y soporte de teclado, mando, ratón
+## y táctil (incluido deslizamiento horizontal).
 
 signal scene_requested(scene_path: String)
 signal session_launched(slot: int, scene_path: String, character_id: String)
@@ -41,8 +41,42 @@ const DRAG_THRESHOLD_PX := 8.0
 const CARD_Y_WIDE := 36
 const CARD_Y_CLASSIC := 34
 
+## Rectángulo único de selección, dibujado por encima de la fila (A126).
+const SELECTION_OFFSET := Vector2(4, -3)
+const SELECTION_SIZE := Vector2(104, 177)
+const SELECTION_OUTER_PX := 1
+const SELECTION_MAIN_PX := 3
+const SELECTION_INNER_PX := 1
+const COLOR_SELECTION_GOLD := Color(0.97, 0.85, 0.0, 1.0)
+const COLOR_SELECTION_DELETE := Color(0.88, 0.19, 0.19, 1.0)
+const COLOR_SELECTION_DARK := Color(0.03, 0.03, 0.05, 1.0)
+
 const FADE_OUT_TICKS := 25
 const MOUSE_POINTER_ID := -100
+
+
+class _SelectionFrame extends Node2D:
+	var frame_size: Vector2 = SELECTION_SIZE
+	var frame_color: Color = COLOR_SELECTION_GOLD:
+		set(value):
+			if frame_color.is_equal_approx(value):
+				return
+			frame_color = value
+			queue_redraw()
+
+	func _draw() -> void:
+		var outer := Rect2(Vector2.ZERO, frame_size)
+		_draw_outline(outer, COLOR_SELECTION_DARK, float(SELECTION_OUTER_PX))
+		var mid := outer.grow(-float(SELECTION_OUTER_PX))
+		_draw_outline(mid, frame_color, float(SELECTION_MAIN_PX))
+		var inner := mid.grow(-float(SELECTION_MAIN_PX))
+		_draw_outline(inner, COLOR_SELECTION_DARK, float(SELECTION_INNER_PX))
+
+	func _draw_outline(rect: Rect2, color: Color, thickness: float) -> void:
+		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, thickness), color, true)
+		draw_rect(Rect2(rect.position.x, rect.end.y - thickness, rect.size.x, thickness), color, true)
+		draw_rect(Rect2(rect.position.x, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+		draw_rect(Rect2(rect.end.x - thickness, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -96,6 +130,7 @@ var _drag_start_cam_sub := 0
 var _background: MenuBackground = null
 var _row_root: Node2D = null
 var _cards: Array = []
+var _selection_frame: _SelectionFrame = null
 var _chrome = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
@@ -317,6 +352,24 @@ func char_arrow_right_screen_rect(col: int) -> Rect2:
 	return Rect2(_row_root.position + r.position, r.size) if r.size != Vector2.ZERO else Rect2()
 
 
+func selection_frame_node() -> Node2D:
+	return _selection_frame
+
+
+func selection_frame_rect() -> Rect2:
+	if _selection_frame == null:
+		return Rect2()
+	return Rect2(_selection_frame.position, _selection_frame.frame_size)
+
+
+func selection_frame_local_rect() -> Rect2:
+	return Rect2(SELECTION_OFFSET, SELECTION_SIZE)
+
+
+func selection_frame_color() -> Color:
+	return _selection_frame.frame_color if _selection_frame != null else Color()
+
+
 func chrome_node():
 	return _chrome
 
@@ -409,6 +462,7 @@ func _clear_children() -> void:
 	_cards.clear()
 	_background = null
 	_row_root = null
+	_selection_frame = null
 	_chrome = null
 	_header = null
 	_input_hints = null
@@ -442,6 +496,12 @@ func _build_nodes() -> void:
 		_row_root.add_child(card)
 		card.setup(col, _assets)
 		_cards.append(card)
+
+	_selection_frame = _SelectionFrame.new()
+	_selection_frame.name = "SelectionFrame"
+	_selection_frame.frame_size = SELECTION_SIZE
+	_selection_frame.frame_color = COLOR_SELECTION_GOLD
+	add_child(_selection_frame)
 
 	_header = MenuHeader.new()
 	_header.name = "Header"
@@ -495,6 +555,10 @@ func _apply_layout() -> void:
 	var card_y := _card_top_y()
 	for col in _cards.size():
 		_cards[col].position = Vector2(col * COLUMN_PITCH, card_y)
+	if _selection_frame != null:
+		@warning_ignore("integer_division")
+		var center_offset_x := int((view_size.x - DataSelectCard.CARD_W) / 2)
+		_selection_frame.position = Vector2(center_offset_x, card_y) + SELECTION_OFFSET
 	_position_row()
 
 
@@ -531,6 +595,8 @@ func _refresh_all() -> void:
 	if not _setup_done:
 		return
 	var delete_mode := (phase == Phase.DELETE_SELECT or phase == Phase.DELETE_CONFIRM)
+	if _selection_frame != null:
+		_selection_frame.frame_color = COLOR_SELECTION_DELETE if delete_mode else COLOR_SELECTION_GOLD
 	var slot_summary: Array[Dictionary] = []
 
 	for col in COLUMN_COUNT:
