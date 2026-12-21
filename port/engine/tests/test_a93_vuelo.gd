@@ -403,10 +403,15 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 		var state_at_30s := ""
 		var state_at_60s := ""
 		var explosions_60s := 0
+		var explosions_despues_30s := 0
 		var falling_vis_60s := true
 		var cov_err := ""
+		var x_inicio := bg.falling_pos.x
+		var x_60s := 0.0
 		for t in 3600:
 			bg.tick()
+			if t == 0:
+				x_inicio = bg.falling_pos.x
 			if t % 30 == 0 or t == 3599:
 				cov_err = bg.check_coverage()
 				if cov_err != "":
@@ -415,9 +420,12 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 				state_at_29s = bg.falling_state
 			elif t == 30 * 60 - 1:
 				state_at_30s = bg.falling_state
+			elif t == 30 * 60 + 5:
+				explosions_despues_30s = bg.explosions_spawned
 		state_at_60s = bg.falling_state
 		explosions_60s = bg.explosions_spawned
 		falling_vis_60s = bg.falling_sprite.visible if bg.falling_sprite != null else false
+		x_60s = bg.falling_pos.x
 		var sky_y0 := int(bg.sky_sprites[0].position.y) if not bg.sky_sprites.is_empty() else -1
 		bg.free()
 
@@ -425,9 +433,9 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 			return "fondo con hueco en %s: %s" % [str(view), cov_err]
 		if sky_y0 != 0:
 			return "cielo no empieza en y=0 en %s (y=%d)" % [str(view), sky_y0]
-		if state_at_29s != "falling" or state_at_30s != "sinking" or state_at_60s != "gone" or falling_vis_60s or explosions_60s <= 0:
-			return "Death Egg en %s: 29s=%s 30s=%s 60s=%s vis=%s exp=%d" % [
-				str(view), state_at_29s, state_at_30s, state_at_60s, str(falling_vis_60s), explosions_60s
+		if state_at_29s != "falling" or state_at_30s != "falling" or state_at_60s != "gone" or falling_vis_60s or explosions_60s <= 0 or explosions_despues_30s <= 0 or x_60s == x_inicio:
+			return "Death Egg en %s: 29s=%s 30s=%s 60s=%s vis=%s exp=%d exp30s=%d x_inicio=%s x_60s=%s" % [
+				str(view), state_at_29s, state_at_30s, state_at_60s, str(falling_vis_60s), explosions_60s, explosions_despues_30s, str(x_inicio), str(x_60s)
 			]
 	return true
 

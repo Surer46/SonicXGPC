@@ -1,8 +1,8 @@
 class_name FlightBackdrop
 extends Node2D
 ## Fondo animado de un nivel de vuelo (A93): cielo, estrellas con paralaje,
-## objeto cayendo al horizonte con explosiones al hundirse, y capas de mar en
-## bucle continuo.
+## el Death Egg cayendo de lado delante del planeta con explosiones
+## semitransparentes, y capas de mar en bucle continuo.
 ##
 ## SOLO DIBUJO: usa su propio RandomNumberGenerator (nunca toca la simulación)
 ## y no nombra ninguna zona (recibe los identificadores de objetos en config).
@@ -13,18 +13,33 @@ const STAR_SPEED_BASE := 60.0
 const STAR_SPEED_Y_DIV := 3.0
 const STAR_SPEED_DIV := 8.0
 
-## Ticks hasta tocar el mar (30 s a 60 Hz) y velocidad de hundimiento (ESTIMADO).
-const FALL_TOUCH_TICKS := 30 * 60
-const SINK_SPEED_PX := 0.25
-const EXPLOSION_INTERVAL_TICKS := 8
-const EXPLOSION_SPREAD_X := 18
-const EXPLOSION_SPREAD_Y := 14
+## El temporizador pasa los 30 s (#323): a partir de ese tick, si el Death Egg
+## ya tocó el planeta, empiezan las explosiones.
+const DEATH_EGG_EXPLOSION_START_TICKS := 30 * 60
+const DEATH_EGG_EXPLOSION_INTERVAL_TICKS := 6
+const DEATH_EGG_EXPLOSION_SPREAD_X := 20
+const DEATH_EGG_EXPLOSION_SPREAD_Y := 20
+## Opacidad de las explosiones: acción 39 del .mfa (coeficiente 100/255) ->
+## alfa ≈ 155/255.
+const DEATH_EGG_EXPLOSION_ALPHA := 155.0 / 255.0
+
+## Trayectoria de lado del Death Egg (ESTIMADO: pinball.mvx sin decodificar).
+## El .mfa da una dirección inicial con máscara 0x20000000 (bit 29 de 32
+## direcciones: abajo a la derecha), velocidad baja y gravedad que la curva
+## hacia abajo hasta salir de pantalla. Son constantes de dibujo; la
+## simulación no las usa.
+const DEATH_EGG_DRIFT_X := 0.03
+const DEATH_EGG_FALL_VY0 := 0.05
+const DEATH_EGG_GRAVITY := 0.00005
 
 const Z_SKY := -40
 const Z_STARS := -30
-const Z_FALLING := -20
-const Z_SEA := -10
-const Z_EXPLOSIONS := -5
+## El mar queda detrás del Death Egg.
+const Z_SEA := -15
+## Las explosiones van detrás del Death Egg (y sobre el mar).
+const Z_EXPLOSIONS := -10
+## El Death Egg va delante del mar y de las explosiones.
+const Z_FALLING := -5
 
 var view_size: Vector2i = Vector2i(427, 240)
 var tick_count: int = 0
@@ -35,14 +50,15 @@ var star_entries: Array[Dictionary] = []
 var sea_layers: Array[Dictionary] = []
 var falling_sprite: Sprite2D = null
 var falling_pos: Vector2 = Vector2.ZERO
-var falling_state: String = "falling" # "falling", "sinking", "gone"
+var falling_state: String = "falling" # "falling", "gone"
 var explosions_spawned: int = 0
 
 var _assets: FlightSceneAssets = null
 var _rng := RandomNumberGenerator.new()
 var _falling_hotspot: Vector2i = Vector2i.ZERO
+var _falling_width: int = 0
 var _falling_height: int = 0
-var _falling_fall_speed: float = 0.0
+var _falling_vel_y: float = 0.0
 var _sea_horizon_y: int = 179
 var _explosion_frames: Array[Texture2D] = []
 var _explosion_hotspots: Array[Vector2i] = []
@@ -175,13 +191,13 @@ func _build_falling(config: Dictionary) -> bool:
 	if tex == null:
 		return false
 	_falling_hotspot = _assets.image_hotspot(img_id)
-	_falling_height = int(tex.get_size().y)
+	var size := tex.get_size()
+	_falling_width = int(size.x)
+	_falling_height = int(size.y)
 	var right_margin := int(config.get("falling_right_margin", 35))
 	var start_y := float(config.get("falling_start_y", 34.0))
 	falling_pos = Vector2(float(view_size.x - right_margin), start_y)
-	var bottom_offset := float(_falling_height - _falling_hotspot.y)
-	var touch_center_y := float(_sea_horizon_y) - bottom_offset
-	_falling_fall_speed = maxf(0.0, (touch_center_y - start_y) / float(FALL_TOUCH_TICKS))
+	_falling_vel_y = DEATH_EGG_FALL_VY0
 	falling_state = "falling"
 	falling_sprite = _make_sprite("FallingBody", tex, Z_FALLING)
 	falling_sprite.position = Vector2(roundi(falling_pos.x) - _falling_hotspot.x, roundi(falling_pos.y) - _falling_hotspot.y)
@@ -241,27 +257,32 @@ func _step_sea() -> void:
 func _step_falling() -> void:
 	if falling_sprite == null or falling_state == "gone":
 		return
+
 	var bottom_offset := float(_falling_height - _falling_hotspot.y)
 	var touch_center_y := float(_sea_horizon_y) - bottom_offset
-	var vanish_center_y := float(_sea_horizon_y) + float(_falling_hotspot.y)
 
-	if falling_state == "falling":
-		falling_pos.y += _falling_fall_speed
-		if falling_pos.y >= touch_center_y or tick_count >= FALL_TOUCH_TICKS:
-			falling_pos.y = maxf(falling_pos.y, touch_center_y)
-			falling_state = "sinking"
-			_explosion_cooldown = 0
-	elif falling_state == "sinking":
-		falling_pos.y += SINK_SPEED_PX
+	# Trayectoria de lado: deriva horizontal constante y gravedad que la
+	# curva hacia abajo hasta salir de pantalla.
+	falling_pos.x += DEATH_EGG_DRIFT_X
+	_falling_vel_y += DEATH_EGG_GRAVITY
+	falling_pos.y += _falling_vel_y
+
+	# Nunca se esconde tras el mar: sale entero de la vista y entonces se
+	# detiene (no crea más explosiones).
+	if _out_of_view():
+		falling_state = "gone"
+		falling_sprite.visible = false
+		return
+
+	# Explosiones: solo después de los 30 s y una vez tocado el planeta,
+	# cada 6 ticks, mientras siga en pantalla.
+	var touched := falling_pos.y >= touch_center_y
+	if touched and tick_count > DEATH_EGG_EXPLOSION_START_TICKS:
 		if _explosion_cooldown <= 0:
 			_spawn_explosion()
-			_explosion_cooldown = EXPLOSION_INTERVAL_TICKS
+			_explosion_cooldown = DEATH_EGG_EXPLOSION_INTERVAL_TICKS
 		else:
 			_explosion_cooldown -= 1
-		if falling_pos.y >= vanish_center_y:
-			falling_state = "gone"
-			falling_sprite.visible = false
-			return
 
 	falling_sprite.position = Vector2(
 		roundi(falling_pos.x) - _falling_hotspot.x,
@@ -269,15 +290,26 @@ func _step_falling() -> void:
 	)
 
 
+## Devuelve true si el sprite del Death Egg quedó totalmente fuera de la vista.
+func _out_of_view() -> bool:
+	var left := roundi(falling_pos.x) - _falling_hotspot.x
+	var top := roundi(falling_pos.y) - _falling_hotspot.y
+	return left + _falling_width <= 0 \
+		or left >= view_size.x \
+		or top + _falling_height <= 0 \
+		or top >= view_size.y
+
+
 func _spawn_explosion() -> void:
 	if _explosion_frames.is_empty():
 		return
-	var dx := _rng.randi_range(-EXPLOSION_SPREAD_X, EXPLOSION_SPREAD_X)
-	var dy := _rng.randi_range(-EXPLOSION_SPREAD_Y, EXPLOSION_SPREAD_Y)
-	var pos := Vector2(falling_pos.x + float(dx), minf(falling_pos.y + float(dy), float(_sea_horizon_y)))
+	var dx := _rng.randi_range(-DEATH_EGG_EXPLOSION_SPREAD_X, DEATH_EGG_EXPLOSION_SPREAD_X)
+	var dy := _rng.randi_range(-DEATH_EGG_EXPLOSION_SPREAD_Y, DEATH_EGG_EXPLOSION_SPREAD_Y)
+	var pos := Vector2(falling_pos.x + float(dx), falling_pos.y + float(dy))
 	var sp := _make_sprite("Explosion%d" % explosions_spawned, _explosion_frames[0], Z_EXPLOSIONS)
 	var hs := _explosion_hotspots[0]
 	sp.position = Vector2(roundi(pos.x) - hs.x, roundi(pos.y) - hs.y)
+	sp.modulate = Color(1.0, 1.0, 1.0, DEATH_EGG_EXPLOSION_ALPHA)
 	_active_explosions.append({
 		"sprite": sp,
 		"pos": pos,
