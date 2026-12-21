@@ -1,10 +1,9 @@
 class_name GameProgress
 extends RefCounted
-## Estado de progreso de partida consultado por los menús (A85).
+## Estado de progreso de partida consultado por los menús (A85 / A110).
 ##
-## Hoy contesta sin partida guardada y cero actos terminados; el guardado real
-## llegará con Data Select. Las pruebas pueden fijar sobrescrituras y
-## restaurarlas con reset_overrides().
+## Consulta las partidas guardadas en SaveStore. Las pruebas pueden fijar
+## sobrescrituras y restaurarlas con reset_overrides().
 
 ## Sobrescrituras para pruebas (null = usar valor real).
 static var force_has_save: Variant = null
@@ -21,13 +20,13 @@ static func reset_overrides() -> void:
 static func has_save() -> bool:
 	if typeof(force_has_save) == TYPE_BOOL:
 		return bool(force_has_save)
-	return false
+	return SaveStore.has_save()
 
 
 static func completed_acts() -> int:
 	if typeof(force_completed_acts) == TYPE_INT:
 		return maxi(int(force_completed_acts), 0)
-	return 0
+	return SaveStore.completed_acts()
 
 
 static func is_debug_build() -> bool:

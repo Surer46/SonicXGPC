@@ -27,6 +27,7 @@ const KEY_FPS_COUNTER := "fps_counter"
 const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
+const KEY_SUPER_STARS := "super_stars"
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
@@ -73,6 +74,7 @@ var fps_counter: bool = false
 var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
+var super_stars: bool = true
 
 ## slot_id -> physical_keycode (int)
 var key_bindings: Dictionary = {}
@@ -117,6 +119,10 @@ static func is_hyper_doomsday() -> bool:
 	return active().doomsday_form == DoomsdayForm.HYPER
 
 
+static func is_super_stars_enabled() -> bool:
+	return active().super_stars
+
+
 static func subscribe(owner: Object, callback: Callable) -> void:
 	if owner == null or not callback.is_valid():
 		return
@@ -159,6 +165,7 @@ func reset_to_defaults() -> void:
 	hud_style = HudStyle.PLUS
 	animation = AnimationStyle.SMOOTH
 	doomsday_form = DoomsdayForm.HYPER
+	super_stars = true
 	reset_controls()
 	reset_touch_and_hud()
 
@@ -364,6 +371,11 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_form) == TYPE_STRING and DOOMSDAY_FORM_NAMES.has(raw_form):
 			doomsday_form = DOOMSDAY_FORM_NAMES[raw_form]
 
+	if cfg.has_section_key(SECTION_GAME, KEY_SUPER_STARS):
+		var raw_super_stars: Variant = cfg.get_value(SECTION_GAME, KEY_SUPER_STARS)
+		if typeof(raw_super_stars) == TYPE_BOOL:
+			super_stars = raw_super_stars
+
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
@@ -480,6 +492,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
+	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
 	for slot_def in CONTROL_SLOTS:
 		var id := str(slot_def["id"])
 		cfg.set_value(SECTION_CONTROLS, "key_" + id, int(key_bindings[id]))

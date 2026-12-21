@@ -36,6 +36,8 @@ var _view_size: Vector2i = UiStyle.MENU_VIEW_WIDE
 var _header_rect: Rect2 = Rect2()
 var _showing_gamepad: bool = false
 var _single_row: bool = true
+var _select_label_text: String = LABEL_SELECT
+var _show_back: bool = true
 var _select_icon_path: String = ""
 var _back_icon_path: String = ""
 var _icon_cache: Dictionary = {}
@@ -91,6 +93,15 @@ func layout(view_size: Vector2i, header_rect: Rect2 = Rect2()) -> void:
 	refresh()
 
 
+## Configura la ayuda para mostrar solo la acción de confirmar con un texto
+## propio (p. ej. "SKIP"), ocultando la ayuda de volver.
+func set_accept_only(label_text: String) -> void:
+	_select_label_text = label_text if label_text != "" else LABEL_SELECT
+	_show_back = false
+	_select_label.text = _select_label_text
+	refresh()
+
+
 func refresh() -> void:
 	var mode := current_mode()
 	_showing_gamepad = (mode == Mode.GAMEPAD)
@@ -98,11 +109,11 @@ func refresh() -> void:
 	if _showing_gamepad:
 		var brand := GamepadIcons.detect_brand()
 		_select_icon_path = GamepadIcons.icon_path_for_button(JOY_BUTTON_A, brand)
-		_back_icon_path = GamepadIcons.icon_path_for_button(JOY_BUTTON_B, brand)
+		_back_icon_path = GamepadIcons.icon_path_for_button(JOY_BUTTON_B, brand) if _show_back else ""
 		_select_icon.texture = _load_icon(_select_icon_path)
-		_back_icon.texture = _load_icon(_back_icon_path)
+		_back_icon.texture = _load_icon(_back_icon_path) if _show_back else null
 		_select_icon.visible = _select_icon.texture != null
-		_back_icon.visible = _back_icon.texture != null
+		_back_icon.visible = _show_back and _back_icon.texture != null
 		_select_key.visible = false
 		_back_key.visible = false
 	else:
@@ -111,10 +122,11 @@ func refresh() -> void:
 		_select_icon.visible = false
 		_back_icon.visible = false
 		_select_key.visible = true
-		_back_key.visible = true
+		_back_key.visible = _show_back
 
+	_select_label.text = _select_label_text
 	_select_label.visible = true
-	_back_label.visible = true
+	_back_label.visible = _show_back
 	_position_items()
 
 
@@ -160,7 +172,7 @@ func visible_rects() -> Array[Rect2]:
 
 func _position_items() -> void:
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	var sel_lbl_w := UiText.text_width(LABEL_SELECT)
+	var sel_lbl_w := UiText.text_width(_select_label_text)
 	var back_lbl_w := UiText.text_width(LABEL_BACK)
 
 	var h1: int
@@ -179,6 +191,19 @@ func _position_items() -> void:
 		w2 = UiText.text_width(KEY_BACK) + KEY_LABEL_GAP + back_lbl_w
 
 	var right_x := _view_size.x - RIGHT_MARGIN
+	if not _show_back:
+		_single_row = true
+		var only_x := right_x - w1
+		var only_y := _view_size.y - BOTTOM_MARGIN - h1
+		var only_overlaps := (
+			_header_rect.size != Vector2.ZERO
+			and float(only_y) < _header_rect.end.y + HEADER_GAP
+			and float(only_y + h1) > _header_rect.position.y - HEADER_GAP
+		)
+		if only_overlaps and _header_rect.size.y > 0 and float(only_x) < _header_rect.end.x + HEADER_GAP:
+			only_y = mini(only_y, int(_header_rect.position.y) - HEADER_GAP - h1)
+		_place_pair(_select_icon, _select_key, _select_label, only_x, only_y, h1, text_h)
+		return
 	var single_w := w1 + PAIR_GAP + w2
 	var single_left := right_x - single_w
 	var row_h := maxi(h1, h2)

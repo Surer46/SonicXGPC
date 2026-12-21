@@ -1,19 +1,19 @@
 class_name DeathEggFall
 extends Node2D
-## Esqueleto de la cinemática Death Egg Fall (A101).
+## Escena de la cinemática Death Egg Fall (A101, A114).
 ##
-## Va entre The Doomsday y Final Fall Acto 1. Esta tarea solo gestiona el ciclo
-## de vida de la escena (música sin bucle, fondo, salto, ayuda SKIP y salida);
-## la simulación y el dibujo de la animación se enchufarán en tareas posteriores.
+## Va entre The Doomsday y Final Fall Acto 1. Conecta DeathEggFallSim con
+## DeathEggFallView, el audio (música sin bucle, volumen y efectos) y la ayuda
+## SKIP adaptable en PC.
 
 signal next_scene_requested(scene_path: String)
 
 const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall.tscn"
 const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/the_doomsday.tscn"
-const MUSIC_ID := "metal_attacks_cutscene_2007"
 const BACKGROUND_COLOR := Color8(64, 64, 224)
-const PLACEHOLDER_TICKS := 120
 const SKIP_HINT_LABEL := "SKIP"
+const Z_BACKGROUND := -100
+const MUTED_DB := -80.0
 
 var auto_change_scene: bool = true
 var auto_step: bool = true
@@ -23,8 +23,11 @@ var _is_mobile: bool = false
 var _setup_done: bool = false
 var _finished: bool = false
 var _tick: int = 0
+var _last_music_volume: int = -1
 var _audio: GameAudio = null
 var _background: ColorRect = null
+var _sim: DeathEggFallSim = null
+var _view: DeathEggFallView = null
 var _input_hints: UiInputHints = null
 
 
@@ -38,6 +41,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _audio != null and is_instance_valid(_audio):
 		_audio.on_screen_exit()
+		var player := _audio.music_player()
+		if player != null:
+			player.volume_db = 0.0
 
 
 ## Arma la escena. Idempotente: si ya está armada no repite la configuración.
@@ -56,16 +62,30 @@ func setup(
 	_background.name = "Background"
 	_background.color = BACKGROUND_COLOR
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_background.z_index = Z_BACKGROUND
 	add_child(_background)
+
+	_sim = DeathEggFallSim.new()
+	_sim.sound_requested.connect(_on_sound_requested)
+	_sim.music_stopped.connect(_on_music_stopped)
+
+	_view = DeathEggFallView.new()
+	_view.name = "CutsceneView"
+	add_child(_view)
+	if not _view.setup(_sim, view_size):
+		return false
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
 	_input_hints.visible = not _is_mobile
+	_input_hints.z_index = DeathEggFallView.Z_UI
+	_input_hints.set_accept_only(SKIP_HINT_LABEL)
 	add_child(_input_hints)
 
 	_apply_layout()
 	if _audio != null and is_instance_valid(_audio):
-		_audio.play_music(MUSIC_ID, false)
+		_audio.play_music(DeathEggFallSim.MUSIC_ID, false)
+	_apply_music_volume(_sim.music_volume())
 
 	_setup_done = true
 	return true
@@ -86,16 +106,17 @@ func step() -> void:
 		_finish()
 
 
-## Gancho para avanzar la simulación de Death Egg Fall.
-## Marcador temporal: la simulación real de la cinemática reemplazará este método.
 func _step_cutscene() -> void:
-	pass
+	if _sim == null:
+		return
+	_sim.step()
+	_apply_music_volume(_sim.music_volume())
+	if _view != null:
+		_view.sync()
 
 
-## Indica si la cinemática ha concluido.
-## Marcador temporal: devuelve true tras PLACEHOLDER_TICKS hasta que exista la simulación real.
 func _cutscene_done() -> bool:
-	return _tick >= PLACEHOLDER_TICKS
+	return _sim != null and _sim.is_finished()
 
 
 func _input(event: InputEvent) -> void:
@@ -104,7 +125,7 @@ func _input(event: InputEvent) -> void:
 	if UiInput.is_emulated_mouse(event):
 		return
 	if UiInputHints.observe_input(event) and _input_hints != null:
-		_layout_skip_hint()
+		_input_hints.layout(view_size)
 	if _is_skip_input(event):
 		skip()
 		var vp := get_viewport()
@@ -114,6 +135,12 @@ func _input(event: InputEvent) -> void:
 
 ## Termina la cinemática en el acto (salto del jugador).
 func skip() -> void:
+	if _finished:
+		return
+	if _sim != null:
+		_sim.skip()
+	if _view != null:
+		_view.sync()
 	_finish()
 
 
@@ -131,6 +158,42 @@ func background_rect() -> ColorRect:
 
 func input_hints() -> UiInputHints:
 	return _input_hints
+
+
+func sim() -> DeathEggFallSim:
+	return _sim
+
+
+func view() -> DeathEggFallView:
+	return _view
+
+
+func _on_sound_requested(sound_id: String) -> void:
+	if _audio == null or not is_instance_valid(_audio):
+		return
+	if sound_id == DeathEggFallSim.MUSIC_ID:
+		if _audio.current_music_id() != sound_id:
+			_audio.play_music(sound_id, false)
+		return
+	_audio.play_effect(sound_id)
+
+
+func _on_music_stopped() -> void:
+	if _audio != null and is_instance_valid(_audio):
+		_audio.stop_music()
+
+
+func _apply_music_volume(volume_pct: int) -> void:
+	if volume_pct == _last_music_volume:
+		return
+	_last_music_volume = volume_pct
+	if _audio == null or not is_instance_valid(_audio):
+		return
+	var player := _audio.music_player()
+	if player == null:
+		return
+	var linear := clampf(float(volume_pct) / 100.0, 0.0, 1.0)
+	player.volume_db = MUTED_DB if linear <= 0.0 else linear_to_db(linear)
 
 
 func _is_skip_input(event: InputEvent) -> bool:
@@ -165,68 +228,7 @@ func _apply_layout() -> void:
 	if _background != null:
 		_background.position = Vector2.ZERO
 		_background.size = Vector2(view_size)
-	_layout_skip_hint()
-
-
-func _layout_skip_hint() -> void:
-	if _input_hints == null:
-		return
-	_input_hints.layout(view_size)
-	_apply_skip_hint_override()
-
-
-func _apply_skip_hint_override() -> void:
-	if _input_hints == null:
-		return
-	for node_name in ["BackIcon", "BackKey", "BackLabel"]:
-		var n := _input_hints.get_node_or_null(node_name) as CanvasItem
-		if n != null:
-			n.visible = false
-	var select_icon := _input_hints.get_node_or_null("SelectIcon") as Sprite2D
-	var select_key := _input_hints.get_node_or_null("SelectKey") as UiText
-	var select_label := _input_hints.get_node_or_null("SelectLabel") as UiText
-	if select_label == null:
-		return
-	select_label.text = SKIP_HINT_LABEL
-	select_label.visible = true
-
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	var max_h := text_h
-	var show_gamepad := _input_hints.is_showing_gamepad()
-	var icon_w := 0
-	var icon_h := 0
-	if show_gamepad and select_icon != null and select_icon.texture != null:
-		var icon_sz := select_icon.texture.get_size()
-		icon_w = int(roundf(icon_sz.x))
-		icon_h = int(roundf(icon_sz.y))
-		max_h = maxi(max_h, icon_h)
-
-	var bottom_y := view_size.y - UiInputHints.BOTTOM_MARGIN
-	var row_top_y := bottom_y - max_h
-	@warning_ignore("integer_division")
-	var text_y := row_top_y + (max_h - text_h) / 2
-	@warning_ignore("integer_division")
-	var icon_y := row_top_y + (max_h - icon_h) / 2
-
-	var x := view_size.x - UiInputHints.RIGHT_MARGIN
-	x -= UiText.text_width(SKIP_HINT_LABEL)
-	select_label.position = Vector2(x, text_y)
-
-	if show_gamepad:
-		if select_key != null:
-			select_key.visible = false
-		if select_icon != null:
-			if icon_w > 0:
-				x -= UiInputHints.ICON_TEXT_GAP + icon_w
-				select_icon.position = Vector2(x, icon_y)
-				select_icon.visible = true
-			else:
-				select_icon.visible = false
-	else:
-		if select_icon != null:
-			select_icon.visible = false
-		if select_key != null:
-			var key_w := UiText.text_width(select_key.text)
-			x -= UiInputHints.KEY_LABEL_GAP + key_w
-			select_key.position = Vector2(x, text_y)
-			select_key.visible = true
+	if _view != null:
+		_view.set_view_size(view_size)
+	if _input_hints != null:
+		_input_hints.layout(view_size)

@@ -1,5 +1,5 @@
 extends RefCounted
-## Pruebas de A101: esqueleto de la cinemática Death Egg Fall y su enlace desde The Doomsday.
+## Pruebas de A101/A114: escena de la cinemática Death Egg Fall y su enlace desde The Doomsday.
 
 const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
 const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall.tscn")
@@ -11,6 +11,7 @@ const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
 const VIEW_4_3 := Vector2i(320, 224)
 const ALL_VIEWS := [VIEW_16_9, VIEW_16_10, VIEW_4_3]
+const MAX_TICKS := 3000
 
 
 func _key_event(keycode: Key, pressed: bool = true) -> InputEventKey:
@@ -60,7 +61,15 @@ func test_victoria_de_the_doomsday_pide_death_egg_fall_sin_tocar_catalogo() -> V
 	return true
 
 
-func test_termina_tras_placeholder_ticks_y_pide_final_fall_1() -> Variant:
+func test_termina_con_la_simulacion_y_pide_final_fall_1() -> Variant:
+	var ref_sim := DeathEggFallSim.new()
+	var expected_ticks := 0
+	while not ref_sim.is_finished() and expected_ticks < MAX_TICKS:
+		ref_sim.step()
+		expected_ticks += 1
+	if not ref_sim.is_finished():
+		return "la simulación de referencia no terminó en %d ticks" % MAX_TICKS
+
 	var audio := GameAudio.new()
 	var sc := DEATH_EGG_FALL_SCENE.instantiate()
 	sc.auto_change_scene = false
@@ -73,19 +82,40 @@ func test_termina_tras_placeholder_ticks_y_pide_final_fall_1() -> Variant:
 
 	var music_before := audio.current_music_id()
 	var loop_before := audio.is_music_looping()
+	var initial_db: float = audio.music_player().volume_db
+	var expected_initial_db: float = linear_to_db(float(DeathEggFallSim.MUSIC_INITIAL_VOLUME) / 100.0)
 	var stream_loop := true
 	if audio._music_player != null and audio._music_player.stream is AudioStreamOggVorbis:
 		stream_loop = (audio._music_player.stream as AudioStreamOggVorbis).loop
 
-	var placeholder_ticks: int = sc.PLACEHOLDER_TICKS
-	for _i in placeholder_ticks - 1:
+	var seen_effects: Array[String] = []
+	var requested_sounds: Array[String] = []
+	sc.sim().sound_requested.connect(func(id: String) -> void:
+		requested_sounds.append(id)
+	)
+	var music_stopped_before_end := false
+	var min_db := initial_db
+	for _i in MAX_TICKS:
 		sc.step()
-	var done_early: bool = not requested.is_empty() or sc.is_finished()
-	sc.step()
+		var last_fx := audio.last_effect_id()
+		if last_fx != "" and not (last_fx in seen_effects):
+			seen_effects.append(last_fx)
+		min_db = minf(min_db, audio.music_player().volume_db)
+		if not audio.is_music_playing() and not sc.is_finished():
+			music_stopped_before_end = true
+		if sc.is_finished():
+			break
+
 	var ticks_done: int = sc.tick_count()
 	var finished: bool = sc.is_finished()
+	var sim_finished: bool = sc.sim() != null and sc.sim().is_finished()
 	var music_after := audio.current_music_id()
 	var playing_after := audio.is_music_playing()
+	var final_db: float = audio.music_player().volume_db
+	var loaded_fx_count := 0
+	for p in audio.effect_players():
+		if p != null and p.stream != null:
+			loaded_fx_count += 1
 
 	sc.step()
 	var requested_count := requested.size()
@@ -95,14 +125,27 @@ func test_termina_tras_placeholder_ticks_y_pide_final_fall_1() -> Variant:
 
 	if music_before != MUSIC_ID or loop_before or stream_loop:
 		return "música inicial inválida: id=%s loop=%s stream_loop=%s" % [music_before, str(loop_before), str(stream_loop)]
-	if done_early:
-		return "la cinemática terminó antes de PLACEHOLDER_TICKS"
-	if not finished or ticks_done != placeholder_ticks:
-		return "no terminó exactamente en PLACEHOLDER_TICKS: finished=%s ticks=%d" % [str(finished), ticks_done]
+	if absf(initial_db - expected_initial_db) > 0.05:
+		return "volumen inicial inválido: db=%s esperado=%s" % [str(initial_db), str(expected_initial_db)]
+	if not finished or not sim_finished or ticks_done != expected_ticks:
+		return "no terminó junto con la simulación: finished=%s sim=%s ticks=%d esperado=%d" % [
+			str(finished), str(sim_finished), ticks_done, expected_ticks
+		]
 	if requested != [FINAL_FALL_1_PATH] or requested_count != 1:
-		return "ruta pedida inválida al terminar: %s" % str(requested)
+		return "ruta pedida inválida al terminar: %s (count=%d)" % [str(requested), requested_count]
 	if playing_after or music_after != "":
 		return "no detuvo la música al terminar: playing=%s id=%s" % [str(playing_after), music_after]
+	if not music_stopped_before_end or min_db > -79.0 or final_db > -79.0:
+		return "no bajó el volumen ni detuvo la música antes del final: stopped_early=%s min_db=%s final_db=%s" % [
+			str(music_stopped_before_end), str(min_db), str(final_db)
+		]
+	# son3k_003b y 39short se piden en el mismo tick; verificamos las señales y que
+	# GameAudio cargó los 5 efectos en sus reproductores.
+	for req_fx in [DeathEggFallSim.SFX_METAL_ENTRY, DeathEggFallSim.SFX_LASER_1, DeathEggFallSim.SFX_LASER_2]:
+		if not (req_fx in requested_sounds):
+			return "la simulación no pidió efecto %s; pedidos=%s" % [req_fx, str(requested_sounds)]
+	if loaded_fx_count != 5 or not (DeathEggFallSim.SFX_METAL_ENTRY in seen_effects) or not (DeathEggFallSim.SFX_LASER_2 in seen_effects):
+		return "GameAudio no cargó todos los efectos: count=%d last_seen=%s" % [loaded_fx_count, str(seen_effects)]
 	return true
 
 
@@ -115,15 +158,16 @@ func test_physics_process_avanza_ticks() -> Variant:
 		requested.append(path)
 	)
 	sc.setup(VIEW_16_9, false, audio)
-	var placeholder_ticks: int = sc.PLACEHOLDER_TICKS
-	for _i in placeholder_ticks:
+	for _i in MAX_TICKS:
 		sc._physics_process(1.0 / 60.0)
+		if sc.is_finished():
+			break
 	var ticks_done: int = sc.tick_count()
 	var finished: bool = sc.is_finished()
 	sc.free()
 	audio.free()
 
-	if not finished or ticks_done != placeholder_ticks or requested != [FINAL_FALL_1_PATH]:
+	if not finished or ticks_done <= 0 or requested != [FINAL_FALL_1_PATH]:
 		return "_physics_process no completó la cinemática: finished=%s ticks=%d req=%s" % [
 			str(finished), ticks_done, str(requested)
 		]
@@ -150,14 +194,16 @@ func test_saltar_con_confirmar_y_otros_controles_termina_antes() -> Variant:
 		sc.setup(VIEW_16_9, false, audio)
 		sc.step()
 		sc._input(case_data["event"] as InputEvent)
-		var placeholder_ticks: int = sc.PLACEHOLDER_TICKS
 		var ticks_after: int = sc.tick_count()
 		var finished: bool = sc.is_finished()
+		var sim_finished: bool = sc.sim() != null and sc.sim().is_finished()
 		var playing_after := audio.is_music_playing()
 		sc.free()
 		audio.free()
-		if not finished or ticks_after >= placeholder_ticks:
-			return "no saltó con %s: finished=%s ticks=%d" % [case_data["name"], str(finished), ticks_after]
+		if not finished or not sim_finished or ticks_after != 1:
+			return "no saltó con %s: finished=%s sim=%s ticks=%d" % [
+				case_data["name"], str(finished), str(sim_finished), ticks_after
+			]
 		if requested != [FINAL_FALL_1_PATH]:
 			return "al saltar con %s pidió %s en vez de %s" % [case_data["name"], str(requested), FINAL_FALL_1_PATH]
 		if playing_after:
@@ -195,8 +241,9 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		var hints_visible: bool = hints != null and hints.visible
 		var select_label := hints.get_node_or_null("SelectLabel") as UiText if hints != null else null
 		var back_label := hints.get_node_or_null("BackLabel") as CanvasItem if hints != null else null
+		var back_key := hints.get_node_or_null("BackKey") as CanvasItem if hints != null else null
 		var label_text: String = select_label.text if select_label != null else ""
-		var back_hidden: bool = back_label != null and not back_label.visible
+		var back_hidden: bool = back_label != null and not back_label.visible and back_key != null and not back_key.visible
 		var rects: Array[Rect2] = hints.visible_rects() if hints != null else []
 		sc.free()
 		audio.free()
@@ -222,6 +269,17 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 			return "ayuda SKIP no está abajo a la derecha en %s: rect=%s exp_r=%s exp_b=%s" % [
 				str(view), str(union_r), str(expected_right), str(expected_bottom)
 			]
+
+	# Verificar que una instancia normal de UiInputHints conserva SELECT y BACK.
+	var menu_hints := UiInputHints.new()
+	menu_hints.layout(VIEW_16_9)
+	var m_sel := menu_hints.get_node_or_null("SelectLabel") as UiText
+	var m_back := menu_hints.get_node_or_null("BackLabel") as UiText
+	var m_ok := m_sel != null and m_sel.text == UiInputHints.LABEL_SELECT and m_sel.visible and m_back != null and m_back.visible
+	menu_hints.free()
+	if not m_ok:
+		UiInputHints.reset_runtime_state()
+		return "UiInputHints rompió el modo normal SELECT/BACK de los menús"
 
 	var audio_mob := GameAudio.new()
 	var sc_mob := DEATH_EGG_FALL_SCENE.instantiate()

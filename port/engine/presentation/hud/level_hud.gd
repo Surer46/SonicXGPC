@@ -135,6 +135,8 @@ var _recolored := {}
 var _blink_ticks := -1
 var _last_stats_offset := Vector2i.ZERO
 var _last_lives_offset := Vector2i.ZERO
+var _icon_override_dir: PlayerAnimationData.Direction = null
+var _icon_override_material: Material = null
 
 
 ## "M'SS\"CC" para ticks de 60 Hz.
@@ -227,6 +229,33 @@ func set_override_offsets(offsets: Dictionary) -> void:
 	override_offsets = offsets.duplicate()
 	if is_instance_valid(target) and _level != null:
 		_refresh()
+
+
+## Sustituye la imagen del icono de vidas por otra textura con su hotspot y un
+## material opcional, sin alterar su posición ni el estilo PLUS/CLASSIC. Pasar
+## null restaura el icono normal del personaje.
+func set_icon_override(texture: Texture2D, hotspot := Vector2i.ZERO, p_material: Material = null) -> void:
+	if texture != null:
+		var dir := PlayerAnimationData.Direction.new()
+		dir.textures.append(texture)
+		dir.hotspots.append(hotspot)
+		_icon_override_dir = dir
+		_icon_override_material = p_material
+	else:
+		_icon_override_dir = null
+		_icon_override_material = null
+	if icon != null:
+		icon.material = _icon_override_material
+	if is_instance_valid(target) and _level != null:
+		_refresh()
+
+
+## Cambia el material del icono de vidas (p. ej. paleta Hyper) sin volver a
+## pasar la textura. null quita el material.
+func set_icon_material(p_material: Material) -> void:
+	_icon_override_material = p_material
+	if icon != null:
+		icon.material = _icon_override_material
 
 
 func group_rect(group_id: String) -> Rect2i:
@@ -335,9 +364,11 @@ func _refresh() -> void:
 
 	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
 	var character_name: String = str(CHARACTER_NAMES[who])
-	var icon_direction := _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
+	var icon_direction := _icon_override_dir if _icon_override_dir != null \
+			else _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
 	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view) + off_lives,
 			_recolored_texture(icon_direction.textures[0], character_name))
+	icon.material = _icon_override_material
 
 	var anim := PANEL_ANIM_NORMAL if _blink_ticks < 0 else PANEL_ANIM_NO_RINGS
 	var d := _panel_data.get_direction(anim, 0)
