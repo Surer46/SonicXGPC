@@ -1,0 +1,561 @@
+extends RefCounted
+## Pruebas de A112: pantalla Data Select.
+##
+## Usa SaveStore con save_path temporal para no tocar las partidas reales del
+## usuario. Verifica las 10 columnas, desplazamiento suave determinista,
+## contorno único de selección, personajes bloqueados, borrado con NO/YES,
+## NO SAVE en memoria, CLEAR, táctil/deslizamiento y rutas START GAME / CONTINUE.
+
+const DATA_SELECT_SCENE := preload("res://menus/data_select/data_select_screen.tscn")
+const MAIN_MENU_SCENE := preload("res://menus/main_menu/main_menu_screen.tscn")
+const TEST_SAVE_PATH := "user://test_a112_saves.json"
+const TEST_CONFIG_PATH := "user://test_a112_settings.cfg"
+
+const VIEW_16_10 := Vector2i(384, 240)
+const VIEW_16_9 := Vector2i(427, 240)
+const VIEW_4_3 := Vector2i(320, 224)
+
+
+static func _isolate() -> Dictionary:
+	var prev_save := SaveStore.save_path
+	var prev_cfg := ScreenMode.config_path
+	SaveStore.save_path = TEST_SAVE_PATH
+	ScreenMode.config_path = TEST_CONFIG_PATH
+	DirAccess.remove_absolute(TEST_SAVE_PATH)
+	DirAccess.remove_absolute(TEST_CONFIG_PATH)
+	SaveStore.load_saves()
+	TouchAvailability.reset_runtime_state()
+	TouchAvailability.force_mobile = false
+	TouchAvailability.force_touchscreen = false
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
+	GameProgress.reset_overrides()
+	MenuRoutes.consume_main_menu_row()
+	MenuRoutes.reset_character_session()
+	var s := UserSettings.active()
+	s.reset_to_defaults()
+	s.apply_all(null)
+	return {"save_path": prev_save, "config_path": prev_cfg}
+
+
+static func _restore(state: Dictionary) -> void:
+	DirAccess.remove_absolute(TEST_SAVE_PATH)
+	DirAccess.remove_absolute(TEST_CONFIG_PATH)
+	SaveStore.save_path = str(state["save_path"])
+	SaveStore.load_saves()
+	ScreenMode.config_path = str(state["config_path"])
+	TouchAvailability.reset_runtime_state()
+	GamepadIcons.reset_overrides()
+	UiInputHints.reset_runtime_state()
+	GameProgress.reset_overrides()
+	MenuRoutes.consume_main_menu_row()
+	MenuRoutes.reset_character_session()
+	var s := UserSettings.active()
+	s.reset_to_defaults()
+	s.apply_all(null)
+
+
+static func _key(keycode: Key, pressed := true) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = keycode
+	ev.pressed = pressed
+	ev.echo = false
+	return ev
+
+
+static func _mouse_btn(pos: Vector2, pressed := true) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = pos
+	ev.pressed = pressed
+	return ev
+
+
+static func _mouse_move(pos: Vector2) -> InputEventMouseMotion:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	return ev
+
+
+static func _touch(pos: Vector2, pressed := true, index := 0) -> InputEventScreenTouch:
+	var ev := InputEventScreenTouch.new()
+	ev.position = pos
+	ev.pressed = pressed
+	ev.index = index
+	ev.device = 0
+	return ev
+
+
+static func _drag(pos: Vector2, index := 0) -> InputEventScreenDrag:
+	var ev := InputEventScreenDrag.new()
+	ev.position = pos
+	ev.index = index
+	ev.device = 0
+	return ev
+
+
+static func _make_screen(view: Vector2i = VIEW_16_10, mobile: Variant = false) -> DataSelectScreen:
+	var ds: DataSelectScreen = DATA_SELECT_SCENE.instantiate()
+	ds.auto_step = false
+	ds.auto_change_scene = false
+	ds.setup(view, mobile)
+	return ds
+
+
+static func _seed_slots() -> void:
+	SaveStore.new_game(1, CharacterCatalog.ID_SONIC)
+	SaveStore.update_progress({
+		"zone_id": "final_fall",
+		"act_index": 1,
+		"lives": 5,
+		"score": 12000,
+		"emeralds": [true, true, false, true, true, false, false],
+		"special_rings_used": {"final_fall_1": [0]},
+		"game_complete": false,
+	})
+	SaveStore.new_game(2, CharacterCatalog.ID_SONIC)
+	SaveStore.update_progress({
+		"zone_id": "final_fall",
+		"act_index": 0,
+		"lives": 9,
+		"score": 95000,
+		"emeralds": [true, true, true, true, true, true, true],
+		"special_rings_used": {"final_fall_1": [1, 2]},
+		"game_complete": true,
+	})
+	# Dejar last_slot en 2.
+	SaveStore.start_session(2)
+
+
+func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+
+	var ds := _make_screen(VIEW_16_10, false)
+	var missing := ds.missing_assets.duplicate()
+	var init_col := ds.selected_column
+	var init_cam := ds.camera_x_px()
+
+	# Verificar que el contorno de selección encierra toda la tarjeta (112x170).
+	var sel_card = ds.card_node(init_col)
+	var border_rect: Rect2 = sel_card.outer_border_rect()
+	var sel_border_col: Color = sel_card.border_color()
+	var idle_border_col: Color = ds.card_node(1).border_color()
+	var slot1_badge: String = ds.card_node(1).badge_label_text()
+	var slot1_lives: String = ds.card_node(1).lives_label_text()
+	var slot2_badge: String = ds.card_node(2).badge_label_text()
+
+	# Ir hasta NO SAVE (0) y comprobar que no baja de 0.
+	for _i in 4:
+		ds.handle_input(_key(KEY_LEFT, true))
+	var min_col := ds.selected_column
+
+	# Desplazamiento suave determinista: en 1 tick no ha saltado de golpe.
+	var cam_before_step := ds.camera_x_px()
+	ds.step()
+	var cam_after_1 := ds.camera_x_px()
+	for _i in 80:
+		ds.step()
+	var cam_settled_0 := ds.camera_x_px()
+
+	# Recorrer hasta DELETE (9) y comprobar que no pasa de 9.
+	var visited: Array[int] = [ds.selected_column]
+	for _i in 12:
+		ds.handle_input(_key(KEY_RIGHT, true))
+		if visited.back() != ds.selected_column:
+			visited.append(ds.selected_column)
+	var max_col := ds.selected_column
+
+	# Verificar volver atrás pide MAIN_MENU_SCENE y enfoca START GAME.
+	var requested: Array[String] = []
+	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
+	ds.handle_input(_key(KEY_ESCAPE, true))
+	var ret_row := MenuRoutes.consume_main_menu_row()
+	ds.free()
+	_restore(st)
+
+	if not missing.is_empty():
+		return "faltan assets en Data Select: %s" % str(missing)
+	if init_col != 2:
+		return "debe preseleccionar last_slot=2, dio %d" % init_col
+	if not is_equal_approx(init_cam, float(2 * DataSelectScreen.COLUMN_PITCH)):
+		return "cámara inicial no centrada en ranura 2: %s" % str(init_cam)
+	if border_rect != Rect2(0, 0, 112, 170):
+		return "el contorno único debe medir 112x170, dio %s" % str(border_rect)
+	if not sel_border_col.r > 0.9 or not sel_border_col.g > 0.7 or sel_border_col.b > 0.1:
+		return "el contorno seleccionado debe ser dorado: %s" % str(sel_border_col)
+	if idle_border_col.is_equal_approx(sel_border_col):
+		return "una ranura no seleccionada no debe tener borde dorado"
+	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
+		return "etiquetas inesperadas: s1_badge='%s' s1_lives='%s' s2_badge='%s'" % [slot1_badge, slot1_lives, slot2_badge]
+	if min_col != 0 or max_col != 9:
+		return "límites de columnas inválidos: min=%d max=%d" % [min_col, max_col]
+	if visited != [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]:
+		return "no recorrió las 10 columnas en orden: %s" % str(visited)
+	if not (cam_after_1 < cam_before_step and cam_after_1 > 0.0):
+		return "scroll debe ser suave: antes=%s tick1=%s" % [str(cam_before_step), str(cam_after_1)]
+	if not is_equal_approx(cam_settled_0, 0.0):
+		return "scroll no llegó a columna 0: %s" % str(cam_settled_0)
+	if requested != [MenuRoutes.MAIN_MENU_SCENE] or ret_row != MainMenuScreen.ROW_ID_START:
+		return "Atrás falló: req=%s row=%s" % [str(requested), ret_row]
+	return true
+
+
+func test_personajes_bloqueados_y_partida_nueva() -> Variant:
+	var st := _isolate()
+	var ds := _make_screen(VIEW_16_10, false)
+	var launched: Array = []
+	var requested: Array[String] = []
+	ds.session_launched.connect(func(slot: int, scene: String, ch: String) -> void:
+		launched.append({"slot": slot, "scene": scene, "char": ch})
+	)
+	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
+
+	# En ranura 1 vacía: Sonic (listo) -> bajar a Tails (bloqueado).
+	var char_0 := str(ds.selected_character_for_column(1).get("id", ""))
+	ds.handle_input(_key(KEY_DOWN, true))
+	var char_1 := str(ds.selected_character_for_column(1).get("id", ""))
+	var ready_1 := bool(ds.selected_character_for_column(1).get("listo", true))
+	var started_locked := ds.handle_input(_key(KEY_ENTER, true))
+	var phase_after_locked := ds.phase
+
+	# Bajar a Knuckles (bloqueado) y verificar también bloqueo.
+	ds.handle_input(_key(KEY_DOWN, true))
+	var char_2 := str(ds.selected_character_for_column(1).get("id", ""))
+	var started_knux := ds.handle_input(_key(KEY_ENTER, true))
+
+	# Vuelta circular a Sonic (listo) y confirmar partida nueva en ranura 1.
+	ds.handle_input(_key(KEY_DOWN, true))
+	var char_wrap := str(ds.selected_character_for_column(1).get("id", ""))
+	ds.handle_input(_key(KEY_ENTER, true))
+	var phase_fading := ds.phase
+	for _i in DataSelectScreen.FADE_OUT_TICKS:
+		ds.step()
+
+	var slot1 := SaveStore.get_slot(1)
+	var expected_scene := SaveStore.start_scene(1)
+	ds.free()
+	_restore(st)
+
+	if char_0 != "sonic" or char_1 != "tails" or char_2 != "knuckles" or char_wrap != "sonic":
+		return "ciclo de personajes inválido: %s -> %s -> %s -> %s" % [char_0, char_1, char_2, char_wrap]
+	if ready_1 or started_locked or started_knux or phase_after_locked != DataSelectScreen.Phase.BROWSE:
+		return "personaje bloqueado permitió iniciar partida: ready=%s sl=%s sk=%s phase=%d" % [
+			str(ready_1), str(started_locked), str(started_knux), phase_after_locked
+		]
+	if phase_fading != DataSelectScreen.Phase.FADE_OUT:
+		return "no inició fundido tras elegir Sonic"
+	if not bool(slot1.get("occupied", false)) or str(slot1.get("character_id", "")) != "sonic":
+		return "no guardó ranura 1 con Sonic: %s" % str(slot1)
+	if requested != [expected_scene] or launched.size() != 1:
+		return "escena pedida incorrecta: req=%s exp=%s launched=%s" % [str(requested), expected_scene, str(launched)]
+	return true
+
+
+func test_no_save_no_escribe_en_disco() -> Variant:
+	var st := _isolate()
+	var exists_before := FileAccess.file_exists(TEST_SAVE_PATH)
+
+	var ds := _make_screen(VIEW_16_10, false)
+	var requested: Array[String] = []
+	var launched_slots: Array[int] = []
+	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
+	ds.session_launched.connect(func(slot: int, _scene: String, _ch: String) -> void: launched_slots.append(slot))
+
+	# Ir a NO SAVE (columna 0).
+	ds.handle_input(_key(KEY_LEFT, true))
+	var col_no_save := ds.selected_column
+
+	# Bloquear personaje no listo también en NO SAVE.
+	ds.handle_input(_key(KEY_DOWN, true))
+	var blocked_ok := not ds.handle_input(_key(KEY_ENTER, true))
+	ds.handle_input(_key(KEY_UP, true))
+
+	# Iniciar con Sonic en NO SAVE.
+	ds.handle_input(_key(KEY_ENTER, true))
+	for _i in DataSelectScreen.FADE_OUT_TICKS:
+		ds.step()
+
+	var exists_after := FileAccess.file_exists(TEST_SAVE_PATH)
+	var active_after := SaveStore.active_slot
+	var expected := SaveStore.start_scene(SaveStore.NO_SAVE)
+	ds.free()
+	_restore(st)
+
+	if exists_before or exists_after:
+		return "NO SAVE escribió en disco: antes=%s después=%s" % [str(exists_before), str(exists_after)]
+	if col_no_save != 0 or not blocked_ok:
+		return "NO SAVE inválido: col=%d blocked_ok=%s" % [col_no_save, str(blocked_ok)]
+	if active_after != SaveStore.NO_SAVE or launched_slots != [SaveStore.NO_SAVE] or requested != [expected]:
+		return "sesión NO SAVE incorrecta: active=%d slots=%s req=%s exp=%s" % [
+			active_after, str(launched_slots), str(requested), expected
+		]
+	return true
+
+
+func test_selector_zona_recordado_y_clear_todas_las_zonas() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+
+	var ds := _make_screen(VIEW_16_10, false)
+	# Ranura 2 tiene game_complete=true -> permite bajar por todas las zonas.
+	var start_z2 := ds.selected_zone_index_for_slot(2)
+	ds.handle_input(_key(KEY_DOWN, true))
+	ds.handle_input(_key(KEY_DOWN, true))
+	var after_down_z2 := ds.selected_zone_index_for_slot(2)
+	var z2_card_name: String = ds.card_node(2).zone_name_text()
+
+	# Navegar a ranura 1 y volver a ranura 2: debe recordar la zona seleccionada (corrige #131-#133).
+	ds.handle_input(_key(KEY_LEFT, true))
+	var max_z1 := ds.selected_zone_index_for_slot(1)
+	ds.handle_input(_key(KEY_DOWN, true)) # ranura 1 no debe superar max_zone_index=1 (final_fall)
+	var clamped_z1 := ds.selected_zone_index_for_slot(1)
+	ds.handle_input(_key(KEY_RIGHT, true))
+	var remembered_z2 := ds.selected_zone_index_for_slot(2)
+
+	# Elegir zona en ranura 1 (The Doomsday = 0) y lanzar.
+	ds.handle_input(_key(KEY_LEFT, true))
+	ds.handle_input(_key(KEY_UP, true)) # final_fall -> the_doomsday
+	var chosen_z1 := ds.selected_zone_index_for_slot(1)
+	var requested: Array[String] = []
+	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
+	ds.handle_input(_key(KEY_ENTER, true))
+	for _i in DataSelectScreen.FADE_OUT_TICKS:
+		ds.step()
+	var s1_after := SaveStore.get_slot(1)
+	ds.free()
+	_restore(st)
+
+	if start_z2 != 1 or after_down_z2 != 3:
+		return "CLEAR no permitió recorrer todas las zonas: start=%d after=%d" % [start_z2, after_down_z2]
+	if z2_card_name != str(ActCatalog.ZONES[3]["nombre"]):
+		return "nombre de zona CLEAR inesperado: %s" % z2_card_name
+	if max_z1 != 1 or clamped_z1 != 1:
+		return "ranura normal superó max_zone_index: %d -> %d" % [max_z1, clamped_z1]
+	if remembered_z2 != 3:
+		return "no recordó la zona elegida en ranura 2: %d" % remembered_z2
+	if chosen_z1 != 0 or requested != ["res://levels/the_doomsday/the_doomsday.tscn"]:
+		return "lanzar zona elegida falló: z=%d req=%s" % [chosen_z1, str(requested)]
+	if int(s1_after.get("max_zone_index", 0)) != 1:
+		return "rejugar zona anterior no debe bajar max_zone_index: %s" % str(s1_after)
+	return true
+
+
+func test_borrado_bloquea_no_save_y_vacias_no_y_yes() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+
+	var ds := _make_screen(VIEW_16_10, false)
+	# Ir a DELETE (columna 9) y activar modo borrado.
+	for _i in 7:
+		ds.handle_input(_key(KEY_RIGHT, true))
+	ds.handle_input(_key(KEY_ENTER, true))
+	var phase_del := ds.phase
+
+	# Intentar ir más allá de ranura 1 hacia NO SAVE: bloqueado.
+	for _i in 5:
+		ds.handle_input(_key(KEY_LEFT, true))
+	var clamped_left := ds.selected_column
+
+	# Intentar borrar ranura 3 vacía: no abre diálogo.
+	ds.handle_input(_key(KEY_RIGHT, true)) # 2
+	ds.handle_input(_key(KEY_RIGHT, true)) # 3 (vacía)
+	var empty_confirm := ds.handle_input(_key(KEY_ENTER, true))
+	var phase_after_empty := ds.phase
+
+	# Ir a ranura 2 (CLEAR, ocupada) y abrir confirmación: foco inicial en NO (0).
+	ds.handle_input(_key(KEY_LEFT, true)) # 2
+	var border_red: Color = ds.card_node(2).border_color()
+	ds.handle_input(_key(KEY_ENTER, true))
+	var phase_confirm := ds.phase
+	var init_choice := ds.confirm_choice
+
+	# Pulsar ENTER con foco en NO: cancela y NO borra.
+	ds.handle_input(_key(KEY_ENTER, true))
+	var s2_after_no := SaveStore.get_slot(2)
+
+	# Abrir de nuevo, mover a YES (1) y confirmar: borra atómicamente incluyendo game_complete y special_rings_used.
+	ds.handle_input(_key(KEY_ENTER, true))
+	ds.handle_input(_key(KEY_RIGHT, true))
+	var yes_choice := ds.confirm_choice
+	ds.handle_input(_key(KEY_ENTER, true))
+	var s2_after_yes := SaveStore.get_slot(2)
+
+	# Salir de DELETE MODE con ESC.
+	ds.handle_input(_key(KEY_ESCAPE, true))
+	var phase_after_esc := ds.phase
+	var col_after_esc := ds.selected_column
+	ds.free()
+	_restore(st)
+
+	if phase_del != DataSelectScreen.Phase.DELETE_SELECT:
+		return "no activó DELETE MODE"
+	if clamped_left != 1:
+		return "DELETE MODE permitió llegar a columna %d (NO SAVE)" % clamped_left
+	if empty_confirm or phase_after_empty != DataSelectScreen.Phase.DELETE_SELECT:
+		return "permitió abrir borrado sobre ranura vacía"
+	if not (border_red.r > 0.8 and border_red.g < 0.3):
+		return "ranura ocupada en DELETE MODE debe tener borde rojo: %s" % str(border_red)
+	if phase_confirm != DataSelectScreen.Phase.DELETE_CONFIRM or init_choice != 0:
+		return "confirmación debe abrir con foco en NO: phase=%d choice=%d" % [phase_confirm, init_choice]
+	if not bool(s2_after_no.get("occupied", false)):
+		return "elegir NO borró la ranura"
+	if yes_choice != 1 or bool(s2_after_yes.get("occupied", true)):
+		return "elegir YES no borró la ranura: choice=%d slot=%s" % [yes_choice, str(s2_after_yes)]
+	if bool(s2_after_yes.get("game_complete", true)) or not (s2_after_yes.get("special_rings_used", {}) as Dictionary).is_empty():
+		return "borrado dejó game_complete o special_rings_used: %s" % str(s2_after_yes)
+	if phase_after_esc != DataSelectScreen.Phase.BROWSE or col_after_esc != DataSelectScreen.COL_DELETE:
+		return "ESC no salió limpiamente de DELETE MODE: phase=%d col=%d" % [phase_after_esc, col_after_esc]
+	return true
+
+
+func test_start_game_y_continue_en_menu_principal() -> Variant:
+	var st := _isolate()
+
+	# 1. Sin partida: CONTINUE oculto, START GAME abre Data Select.
+	var mm_empty: MainMenuScreen = MAIN_MENU_SCENE.instantiate()
+	mm_empty.auto_step = false
+	mm_empty.auto_change_scene = false
+	mm_empty.auto_quit = false
+	mm_empty.setup(VIEW_16_9, false)
+	var rows_empty := mm_empty.visible_row_ids()
+	var req_empty: Array[String] = []
+	mm_empty.scene_requested.connect(func(p: String) -> void: req_empty.append(p))
+	mm_empty.handle_input(_key(KEY_ENTER, true)) # START GAME
+	mm_empty.free()
+
+	# 2. Con partidas: CONTINUE visible y entra directo a la última ranura jugada.
+	_seed_slots()
+	var mm_saved: MainMenuScreen = MAIN_MENU_SCENE.instantiate()
+	mm_saved.auto_step = false
+	mm_saved.auto_change_scene = false
+	mm_saved.auto_quit = false
+	mm_saved.setup(VIEW_16_9, false)
+	var rows_saved := mm_saved.visible_row_ids()
+	var req_saved: Array[String] = []
+	mm_saved.scene_requested.connect(func(p: String) -> void: req_saved.append(p))
+	mm_saved.handle_input(_key(KEY_ENTER, true)) # CONTINUE
+	var active_slot := SaveStore.active_slot
+	var expected_continue := SaveStore.start_scene(2)
+	mm_saved.free()
+	_restore(st)
+
+	if rows_empty.has(MainMenuScreen.ROW_ID_CONTINUE):
+		return "CONTINUE no debe verse sin partidas: %s" % str(rows_empty)
+	if req_empty != [MenuRoutes.DATA_SELECT_SCENE]:
+		return "START GAME debe abrir DATA_SELECT_SCENE: %s" % str(req_empty)
+	if not rows_saved.has(MainMenuScreen.ROW_ID_CONTINUE):
+		return "CONTINUE debe verse cuando hay partida: %s" % str(rows_saved)
+	if active_slot != 2 or req_saved != [expected_continue]:
+		return "CONTINUE no entró a la última ranura: active=%d req=%s exp=%s" % [
+			active_slot, str(req_saved), expected_continue
+		]
+	return true
+
+
+func test_tactil_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+
+	var ds := _make_screen(VIEW_16_10, false)
+	# Empieza en columna 2. Tocar ranura lateral 1 la centra sin lanzar.
+	var r1 := ds.card_screen_rect(1)
+	ds.handle_input(_touch(r1.get_center(), true, 0))
+	ds.handle_input(_touch(r1.get_center(), false, 0))
+	var after_side_tap := ds.selected_column
+	var phase_after_side := ds.phase
+	ds.snap_camera()
+
+	# Deslizar hacia la izquierda (mueve la cámara a la derecha hacia columna 3).
+	var start_pt := Vector2(200, 120)
+	var end_pt := Vector2(200 - DataSelectScreen.COLUMN_PITCH * 2, 120)
+	ds.handle_input(_touch(start_pt, true, 1))
+	ds.handle_input(_drag(end_pt, 1))
+	ds.handle_input(_touch(end_pt, false, 1))
+	var after_swipe := ds.selected_column
+	ds.snap_camera()
+
+	# Tocar flecha lateral derecha -> columna 4.
+	var r_arrow: Rect2 = ds.chrome_node().right_arrow_hit_rect()
+	ds.handle_input(_mouse_btn(r_arrow.get_center(), true))
+	var after_arrow := ds.selected_column
+
+	# Tocar la casilla 9 (DELETE) del indicador inferior.
+	var bar: Rect2 = ds.chrome_node().indicator_bar_rect()
+	var col9_pt := Vector2(bar.end.x - 7, bar.get_center().y)
+	ds.handle_input(_mouse_btn(col9_pt, true))
+	var after_ind := ds.selected_column
+	ds.snap_camera()
+
+	# Tocar la tarjeta centrada (DELETE) activa modo borrado.
+	var r9 := ds.card_screen_rect(9)
+	ds.handle_input(_touch(r9.get_center(), true, 2))
+	ds.handle_input(_touch(r9.get_center(), false, 2))
+	var del_phase := ds.phase
+	ds.snap_camera()
+
+	# Tocar ranura 2 ocupada abre diálogo de confirmación.
+	var r2 := ds.card_screen_rect(ds.selected_column)
+	ds.handle_input(_touch(r2.get_center(), true, 3))
+	ds.handle_input(_touch(r2.get_center(), false, 3))
+	var confirm_phase := ds.phase
+
+	# Tocar botón YES borra ranura 2.
+	var yes_r: Rect2 = ds.chrome_node().button_yes_rect()
+	ds.handle_input(_mouse_btn(yes_r.get_center(), true))
+	var s2_occ := bool(SaveStore.get_slot(2).get("occupied", true))
+
+	# Abrir ranura 1 y tocar NO la conserva.
+	ds.handle_input(_key(KEY_LEFT, true))
+	ds.snap_camera()
+	ds.handle_input(_key(KEY_ENTER, true))
+	var no_r: Rect2 = ds.chrome_node().button_no_rect()
+	ds.handle_input(_mouse_btn(no_r.get_center(), true))
+	var s1_occ := bool(SaveStore.get_slot(1).get("occupied", false))
+
+	ds.free()
+	_restore(st)
+
+	if after_side_tap != 1 or phase_after_side != DataSelectScreen.Phase.BROWSE:
+		return "toque en ranura lateral debe centrar sin lanzar: col=%d phase=%d" % [after_side_tap, phase_after_side]
+	if after_swipe != 3:
+		return "deslizar horizontal no encajó en columna 3: dio %d" % after_swipe
+	if after_arrow != 4:
+		return "toque en flecha lateral no pasó a columna 4: dio %d" % after_arrow
+	if after_ind != 9:
+		return "toque en casilla DELETE del indicador no saltó a 9: dio %d" % after_ind
+	if del_phase != DataSelectScreen.Phase.DELETE_SELECT or confirm_phase != DataSelectScreen.Phase.DELETE_CONFIRM:
+		return "flujo táctil DELETE falló: del=%d confirm=%d" % [del_phase, confirm_phase]
+	if s2_occ or not s1_occ:
+		return "toque en YES/NO falló: s2_occ=%s s1_occ=%s" % [str(s2_occ), str(s1_occ)]
+	return true
+
+
+func test_geometria_tres_vistas_sin_solapes() -> Variant:
+	var st := _isolate()
+	_seed_slots()
+	for view: Vector2i in [VIEW_16_10, VIEW_16_9, VIEW_4_3]:
+		var ds := _make_screen(view, false)
+		var hdr_bottom := float(ds.header().bottom_y())
+		var card_r := ds.card_screen_rect(ds.selected_column)
+		var label_top := card_r.position.y + float(DataSelectScreen.DataSelectCard.LABEL_OFFSET_Y)
+		var ind_top: float = ds.chrome_node().indicator_bar_rect().position.y
+		var hints_top := float(ds.input_hints().top_y())
+		ds.free()
+		if label_top < hdr_bottom + 2.0:
+			_restore(st)
+			return "vista %s: etiqueta pisa encabezado (label_top=%s hdr_bottom=%s)" % [
+				str(view), str(label_top), str(hdr_bottom)
+			]
+		if card_r.end.y >= ind_top:
+			_restore(st)
+			return "vista %s: tarjeta pisa indicador (card_end=%s ind_top=%s)" % [
+				str(view), str(card_r.end.y), str(ind_top)
+			]
+		if card_r.end.y >= hints_top:
+			_restore(st)
+			return "vista %s: tarjeta pisa ayudas (card_end=%s hints_top=%s)" % [
+				str(view), str(card_r.end.y), str(hints_top)
+			]
+	_restore(st)
+	return true

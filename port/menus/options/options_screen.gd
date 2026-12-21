@@ -440,6 +440,8 @@ func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
 		{"id": "doomsday_form", "label": "DOOMSDAY FORM", "type": "cycle"},
 		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
+		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
+		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},
 	]
 	if include_back:
 		game_rows.append({"id": "back", "label": "BACK", "type": "back"})
@@ -903,6 +905,10 @@ func _value_label_for(row_id: String) -> String:
 			return "ON" if _settings.super_stars else "OFF"
 		"animation":
 			return "CLASSIC" if _settings.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
+		"music_volume":
+			return str(UserSettings.sanitize_volume(_settings.music_volume))
+		"sfx_volume":
+			return str(UserSettings.sanitize_volume(_settings.sfx_volume))
 		_:
 			return ""
 
@@ -1000,12 +1006,25 @@ func _cycle_option(row_id: String, delta: int) -> void:
 				if _settings.animation == UserSettings.AnimationStyle.SMOOTH
 				else UserSettings.AnimationStyle.SMOOTH
 			)
+		"music_volume":
+			_settings.music_volume = _cycle_volume(_settings.music_volume, delta)
+		"sfx_volume":
+			_settings.sfx_volume = _cycle_volume(_settings.sfx_volume, delta)
 		_:
 			return
 	_save_and_apply()
 	if row_id == "screen_size":
 		view_size = ScreenMode.size_of(_settings.aspect)
 	_refresh_values_and_selection()
+
+
+static func _cycle_volume(current: int, delta: int) -> int:
+	var step := -1 if delta < 0 else 1
+	var span := UserSettings.MAX_VOLUME - UserSettings.MIN_VOLUME + 1
+	return posmod(
+		UserSettings.sanitize_volume(current) - UserSettings.MIN_VOLUME + step,
+		span
+	) + UserSettings.MIN_VOLUME
 
 
 func _save_and_apply() -> void:

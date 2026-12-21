@@ -10,6 +10,7 @@ const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
 const BUS_EFFECTS := &"Effects"
 const EFFECT_PLAYER_COUNT := 8
+const SILENT_DB := -80.0
 
 static var _shared: GameAudio = null
 
@@ -62,9 +63,39 @@ static func reset_shared() -> void:
 		_shared.stop_all()
 
 
+static func apply_volume_settings() -> void:
+	var s := UserSettings.active()
+	_apply_bus_volume(BUS_MUSIC, s.music_volume)
+	_apply_bus_volume(BUS_EFFECTS, s.sfx_volume)
+
+
+static func volume_to_db(volume: int) -> float:
+	var clamped := UserSettings.sanitize_volume(volume)
+	if clamped <= UserSettings.MIN_VOLUME:
+		return SILENT_DB
+	return linear_to_db(float(clamped) / float(UserSettings.MAX_VOLUME))
+
+
+static func _apply_bus_volume(bus_name: StringName, volume: int) -> void:
+	var idx := _ensure_bus(bus_name)
+	var clamped := UserSettings.sanitize_volume(volume)
+	if clamped <= UserSettings.MIN_VOLUME:
+		AudioServer.set_bus_mute(idx, true)
+		AudioServer.set_bus_volume_db(idx, SILENT_DB)
+	else:
+		AudioServer.set_bus_mute(idx, false)
+		AudioServer.set_bus_volume_db(idx, volume_to_db(clamped))
+
+
 func _init() -> void:
 	ensure_buses()
 	_build_players()
+	UserSettings.subscribe(self, _on_settings_changed)
+	apply_volume_settings()
+
+
+func _on_settings_changed() -> void:
+	apply_volume_settings()
 
 
 func _process(_delta: float) -> void:

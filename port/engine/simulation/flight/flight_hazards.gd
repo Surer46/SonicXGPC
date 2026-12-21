@@ -273,9 +273,9 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 			if hit_player != null:
 				var sz := int(a["size"])
 				if sz == AsteroidSize.MEDIUM:
-					hit_player.start_push(FlightPlayer.PushKind.MEDIUM)
+					hit_player.start_push(FlightPlayer.PushKind.MEDIUM, false)
 				elif sz == AsteroidSize.LARGE:
-					hit_player.start_push(FlightPlayer.PushKind.LARGE)
+					hit_player.start_push(FlightPlayer.PushKind.LARGE, false)
 				asteroid_broken.emit(int(a["id"]), sz, ax, ay, int(a["debris_count"]))
 				continue
 			keep_ast.append(a)

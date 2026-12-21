@@ -8,6 +8,7 @@ extends RefCounted
 
 const TITLE_SCENE := "res://menus/title/title_screen.tscn"
 const MAIN_MENU_SCENE := "res://menus/main_menu/main_menu_screen.tscn"
+const DATA_SELECT_SCENE := "res://menus/data_select/data_select_screen.tscn"
 const TIME_ATTACK_SCENE := ""
 const ACT_SELECT_SCENE := "res://menus/act_select/act_select_screen.tscn"
 const SOUND_TEST_SCENE := "res://menus/sound_test/sound_test_screen.tscn"
