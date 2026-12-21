@@ -363,7 +363,7 @@ func test_palanca_repeticion_ok_back_y_toque_unico() -> Variant:
 		return "OK no abrió OPTIONS: %s" % str(req_after_ok)
 	if req_after_back != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE]:
 		return "BACK no pidió TITLE_SCENE: %s" % str(req_after_back)
-	if req_after_direct != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE, MenuRoutes.start_game_scene()]:
+	if req_after_direct != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE, MenuRoutes.DATA_SELECT_SCENE]:
 		return "toque directo actuó mal o doble: %s" % str(req_after_direct)
 	return true
 
