@@ -177,6 +177,7 @@ func test_choque_empujes_exactos_y_borde_izquierdo() -> Variant:
 	lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.MEDIUM, 356.0, p.collision_y_px())
 	lv.tick()
 	var med_rings := p.rings
+	var med_hurt := p.hurt_timer
 	var med_profile: Array[int] = []
 	for _i in 24:
 		med_profile.append(p.external_push_x_sub / 256)
@@ -189,6 +190,7 @@ func test_choque_empujes_exactos_y_borde_izquierdo() -> Variant:
 	lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.LARGE, 357.0, p.collision_y_px())
 	lv.tick()
 	var large_rings := p.rings
+	var large_hurt := p.hurt_timer
 	var large_profile: Array[int] = []
 	for _i in 37:
 		large_profile.append(p.external_push_x_sub / 256)
@@ -208,9 +210,9 @@ func test_choque_empujes_exactos_y_borde_izquierdo() -> Variant:
 
 	if broken_debris != [4, 7, 11]:
 		return "conteo de trozos al romper asteroides inválido: %s" % str(broken_debris)
-	if small_push != 0 or small_rings != 50 or med_rings != 50 or large_rings != 50:
-		return "asteroide chico empujó o algún asteroide quitó anillos: sp=%d rings=(%d,%d,%d)" % [
-			small_push, small_rings, med_rings, large_rings
+	if small_push != 0 or small_rings != 50 or med_rings != 50 or large_rings != 50 or med_hurt != 0 or large_hurt != 0:
+		return "asteroide chico empujó, algún asteroide quitó anillos o activó el golpe: sp=%d rings=(%d,%d,%d) hurt=(%d,%d)" % [
+			small_push, small_rings, med_rings, large_rings, med_hurt, large_hurt
 		]
 
 	var exp_med: Array[int] = []
