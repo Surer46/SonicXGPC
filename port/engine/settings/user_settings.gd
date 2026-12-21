@@ -28,6 +28,11 @@ const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_SUPER_STARS := "super_stars"
+const KEY_MUSIC_VOLUME := "music_volume"
+const KEY_SFX_VOLUME := "sfx_volume"
+const MIN_VOLUME := 0
+const MAX_VOLUME := 10
+const DEFAULT_VOLUME := 10
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
@@ -75,6 +80,8 @@ var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
+var music_volume: int = DEFAULT_VOLUME
+var sfx_volume: int = DEFAULT_VOLUME
 
 ## slot_id -> physical_keycode (int)
 var key_bindings: Dictionary = {}
@@ -123,6 +130,10 @@ static func is_super_stars_enabled() -> bool:
 	return active().super_stars
 
 
+static func sanitize_volume(value: int) -> int:
+	return clampi(value, MIN_VOLUME, MAX_VOLUME)
+
+
 static func subscribe(owner: Object, callback: Callable) -> void:
 	if owner == null or not callback.is_valid():
 		return
@@ -166,6 +177,8 @@ func reset_to_defaults() -> void:
 	animation = AnimationStyle.SMOOTH
 	doomsday_form = DoomsdayForm.HYPER
 	super_stars = true
+	music_volume = DEFAULT_VOLUME
+	sfx_volume = DEFAULT_VOLUME
 	reset_controls()
 	reset_touch_and_hud()
 
@@ -376,6 +389,16 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_super_stars) == TYPE_BOOL:
 			super_stars = raw_super_stars
 
+	if cfg.has_section_key(SECTION_GAME, KEY_MUSIC_VOLUME):
+		var raw_music_vol: Variant = cfg.get_value(SECTION_GAME, KEY_MUSIC_VOLUME)
+		if typeof(raw_music_vol) == TYPE_INT:
+			music_volume = sanitize_volume(int(raw_music_vol))
+
+	if cfg.has_section_key(SECTION_GAME, KEY_SFX_VOLUME):
+		var raw_sfx_vol: Variant = cfg.get_value(SECTION_GAME, KEY_SFX_VOLUME)
+		if typeof(raw_sfx_vol) == TYPE_INT:
+			sfx_volume = sanitize_volume(int(raw_sfx_vol))
+
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
@@ -493,6 +516,8 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
+	cfg.set_value(SECTION_GAME, KEY_MUSIC_VOLUME, sanitize_volume(music_volume))
+	cfg.set_value(SECTION_GAME, KEY_SFX_VOLUME, sanitize_volume(sfx_volume))
 	for slot_def in CONTROL_SLOTS:
 		var id := str(slot_def["id"])
 		cfg.set_value(SECTION_CONTROLS, "key_" + id, int(key_bindings[id]))
