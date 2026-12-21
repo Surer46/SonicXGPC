@@ -1,7 +1,7 @@
 class_name FlightBackdrop
 extends Node2D
 ## Fondo animado de un nivel de vuelo (A93): cielo, estrellas con paralaje,
-## el Death Egg cayendo de lado delante del planeta con explosiones
+## el Death Egg cayendo en línea recta delante del planeta con explosiones
 ## semitransparentes, y capas de mar en bucle continuo.
 ##
 ## SOLO DIBUJO: usa su propio RandomNumberGenerator (nunca toca la simulación)
@@ -23,14 +23,14 @@ const DEATH_EGG_EXPLOSION_SPREAD_Y := 20
 ## alfa ≈ 155/255.
 const DEATH_EGG_EXPLOSION_ALPHA := 155.0 / 255.0
 
-## Trayectoria de lado del Death Egg (ESTIMADO: pinball.mvx sin decodificar).
-## El .mfa da una dirección inicial con máscara 0x20000000 (bit 29 de 32
-## direcciones: abajo a la derecha), velocidad baja y gravedad que la curva
-## hacia abajo hasta salir de pantalla. Son constantes de dibujo; la
-## simulación no las usa.
-const DEATH_EGG_DRIFT_X := 0.03
-const DEATH_EGG_FALL_VY0 := 0.05
-const DEATH_EGG_GRAVITY := 0.00005
+## Trayectoria del Death Egg, decodificada de pinball.mvx (A122): velocidad 1,
+## deceleración 0, gravedad 0, máscara de dirección 0x200000 = dirección 21 de
+## 32 (0 derecha, 8 arriba, 16 izquierda, 24 abajo: abajo a la izquierda) y
+## arranque 1. La escala 1/10 se deduce de que toca el planeta a los 30 s:
+## de (392, 34) a (292, 184), con el planeta en y = 185.
+## Son constantes de dibujo; la simulación no las usa.
+const DEATH_EGG_DIR_32 := 21
+const DEATH_EGG_SPEED := 0.1
 
 const Z_SKY := -40
 const Z_STARS := -30
@@ -58,7 +58,7 @@ var _rng := RandomNumberGenerator.new()
 var _falling_hotspot: Vector2i = Vector2i.ZERO
 var _falling_width: int = 0
 var _falling_height: int = 0
-var _falling_vel_y: float = 0.0
+var _falling_vel: Vector2 = Vector2.ZERO
 var _sea_horizon_y: int = 179
 var _explosion_frames: Array[Texture2D] = []
 var _explosion_hotspots: Array[Vector2i] = []
@@ -197,7 +197,8 @@ func _build_falling(config: Dictionary) -> bool:
 	var right_margin := int(config.get("falling_right_margin", 35))
 	var start_y := float(config.get("falling_start_y", 34.0))
 	falling_pos = Vector2(float(view_size.x - right_margin), start_y)
-	_falling_vel_y = DEATH_EGG_FALL_VY0
+	var angle := float(DEATH_EGG_DIR_32) * TAU / 32.0
+	_falling_vel = Vector2(cos(angle), -sin(angle)) * DEATH_EGG_SPEED
 	falling_state = "falling"
 	falling_sprite = _make_sprite("FallingBody", tex, Z_FALLING)
 	falling_sprite.position = Vector2(roundi(falling_pos.x) - _falling_hotspot.x, roundi(falling_pos.y) - _falling_hotspot.y)
@@ -261,11 +262,8 @@ func _step_falling() -> void:
 	var bottom_offset := float(_falling_height - _falling_hotspot.y)
 	var touch_center_y := float(_sea_horizon_y) - bottom_offset
 
-	# Trayectoria de lado: deriva horizontal constante y gravedad que la
-	# curva hacia abajo hasta salir de pantalla.
-	falling_pos.x += DEATH_EGG_DRIFT_X
-	_falling_vel_y += DEATH_EGG_GRAVITY
-	falling_pos.y += _falling_vel_y
+	# Línea recta a velocidad constante hacia abajo a la izquierda, sin gravedad.
+	falling_pos += _falling_vel
 
 	# Nunca se esconde tras el mar: sale entero de la vista y entonces se
 	# detiene (no crea más explosiones).
