@@ -1347,23 +1347,37 @@ func _angle_pos() -> bool:
 ## Sonic_Angle: gana el sensor más cercano (empate: Secondary). Si su ángulo
 ## está marcado (255) o difiere 0x20 o más del actual, el ángulo actual se
 ## redondea al cuadrante. Devuelve la distancia elegida.
+##
+## A130 (se aparta de S2): si el 255 viene de un bloque lleno alcanzado tras
+## cruzar una celda sin superficie en esa línea, y el ángulo de esa celda queda
+## más cerca del actual que el cuadrante, vale el de la celda (con la misma
+## regla de los 0x20). En los loops de Fusion la superficie pasa a ras de
+## bloques llenos, que no tienen ángulo propio.
 func _sonic_angle(d_primary: int, d_secondary: int) -> int:
-	var chosen: int = _angle_slots[SLOT_SECONDARY]
+	var slot := SLOT_SECONDARY
 	var dist := d_secondary
 	if d_secondary > d_primary:
-		chosen = _angle_slots[SLOT_PRIMARY]
+		slot = SLOT_PRIMARY
 		dist = d_primary
-	var snap := chosen == C.FLAGGED_ANGLE
-	if not snap:
-		var diff := (chosen - ground_angle) & 0xFF
-		if diff >= C.ANGLE_HALF_TURN:
-			diff = (-diff) & 0xFF
-		snap = diff >= C.ANGLE_SNAP_THRESHOLD
-	if snap:
-		ground_angle = (ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
+	var chosen: int = _angle_slots[slot]
+	var cardinal := (ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
+	if chosen == C.FLAGGED_ANGLE:
+		var crossed: int = _sensors.crossed_angles[slot]
+		if _angle_gap(crossed) < _angle_gap(cardinal):
+			chosen = crossed
+	if chosen == C.FLAGGED_ANGLE or _angle_gap(chosen) >= C.ANGLE_SNAP_THRESHOLD:
+		ground_angle = cardinal
 	else:
 		ground_angle = chosen
 	return dist
+
+
+## Distancia (0..0x80) entre un ángulo y el actual, por el camino corto.
+func _angle_gap(angle: int) -> int:
+	var diff := (angle - ground_angle) & 0xFF
+	if diff >= C.ANGLE_HALF_TURN:
+		diff = (-diff) & 0xFF
+	return diff
 
 
 ## Sonic_Jump. Devuelve false si no salta (techo a menos de 6 px).
