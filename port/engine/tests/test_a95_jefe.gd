@@ -600,8 +600,8 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 		return "Sonic no aceleró a la derecha tras 60 ticks: x59=%s x90=%s" % [str(sonic_x_at_59), str(sonic_x_at_90)]
 	if not is_equal_approx(fade_end, 1.0):
 		return "fundido a negro de victoria no llegó a 1.0: %s" % str(fade_end)
-	if requested_scenes != ["res://levels/final_fall/final_fall_1.tscn"] or next_from_catalog != "res://levels/final_fall/final_fall_1.tscn":
-		return "no abrió la zona siguiente del catálogo: req=%s cat=%s" % [str(requested_scenes), next_from_catalog]
+	if requested_scenes != ["res://levels/the_doomsday/death_egg_fall.tscn"] or next_from_catalog != "res://levels/final_fall/final_fall_1.tscn":
+		return "no abrió death_egg_fall.tscn tras la victoria (ni mantuvo final_fall_1 en catálogo): req=%s cat=%s" % [str(requested_scenes), next_from_catalog]
 	return true
 
 

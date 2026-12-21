@@ -92,105 +92,159 @@ Al confirmar con botón 1 (`joystick(16)`), se reproduce el sonido de teletransp
 
 ## 3. Propuesta para el port
 
-![Maqueta propuesta de Data Select (384×240 escalada ×3)](../img/data_select_propuesta.png)
+![Maqueta propuesta de Data Select al estilo S3K + Sonic XG (384×240 escalada ×3)](../img/data_select_propuesta.png)
 
-### 3.1. Diseño de pantalla homogéneo con Main Menu y Act Select
+### 3.1. Disposición horizontal estilo S3K + Sonic XG (10 columnas y 8 ranuras)
 
-La pantalla reutiliza las mismas piezas de `port/engine/presentation/ui/`:
+La propuesta recupera la **fila horizontal desplazable** de Sonic 3 & Knuckles y del Data Select original de Sonic XG, integrando los elementos comunes del port (`MenuBackground`, `MenuHeader`, `UiText` y `UiInputHints`) y ampliando el espacio de **3 a 8 ranuras de guardado** (como Sonic & Knuckles).
 
-- **Fondo (`MenuBackground`):** `fondo.png` y las cintas animadas `cuadros_0..7.png`, igual que `MainMenuScreen` y `ActSelectScreen`.
-- **Encabezado (`MenuHeader`):** `encabezado_data_select.png` (extraído del sprite `9254`, 160×14) centrado arriba en `y = 6`.
-- **Tres tarjetas de ranura visibles a la vez (sin scroll horizontal):**
-  - En la vista base de `384×240` (y con márgenes más amplios en `427×240`; en `320×224` se estrechan los huecos o se reduce ligeramente el ancho de tarjeta a `98 px`), las 3 tarjetas caben en una sola fila sin obligar a desplazar la cámara.
-  - Borde estilo `SlotBorder` (el mismo de `ActSelectScreen`): relleno oscuro semitransparente, borde `1 px` gris azulado en reposo y `2 px` dorado (`#F8D800`) en la tarjeta seleccionada, con el cursor (`cursor.png`) junto a `SLOT N`.
-  - **Ranura ocupada:**
-    - Miniatura de la zona seleccionada (de `ActCatalog`, `port/assets/ui/zonas/*.png`), atenuada ligeramente cuando no tiene el foco.
-    - Nombre de la zona (`FINAL FALL`, etc.). Al seleccionar la ranura, arriba/abajo (o flechas táctiles) permiten elegir entre las zonas ya alcanzadas en esa ranura.
-    - Retrato del personaje (`port/assets/ui/personajes/*.png`), nombre, vidas (`1UP 05`) y acto actual (`ACT 1`).
-    - Fila de las **7 Chaos Emeralds** (`port/assets/ui/esmeraldas/*.png`): en color cada esmeralda obtenida en su fase especial y en gris apagado (`gris.png`) las pendientes, siguiendo la decisión de Zuy en `docs/DECISIONES.md` (*Historia: esmeraldas y formas*).
-  - **Ranura vacía (`NEW GAME`):**
-    - Recuadro con `NEW GAME` y etiqueta `EMPTY` en `UiStyle.COLOR_LOCKED`.
-    - Retrato y selector de personaje (`< SONIC >`), limitado a los personajes con `"listo": true` en `CharacterCatalog` (los no portados aún pueden mostrarse bloqueados como en `ActSelectScreen` u omitirse hasta que estén listos; ver §3.5).
-- **Fila inferior de acciones secundarias:**
-  - Dos botones con el mismo marco `SlotBorder`: **`NO SAVE`** y **`DELETE SLOT`**, accesibles bajando desde las tarjetas con cruceta/teclado o tocando directamente en pantalla táctil / ratón.
-  - Al pulsar `DELETE SLOT` sobre una ranura ocupada (o entrando en modo borrado y eligiendo ranura), aparece una confirmación clara (`DELETE SLOT N?` con `NO` / `YES`, foco inicial en `NO`).
-- **Ayudas de entrada y soporte táctil/mando:**
-  - En PC (`UiInputHints` abajo a la derecha): `ENTER SELECT` / `ESC BACK` con teclado, o iconos de botón `A SELECT` / `B BACK` cuando se usa mando (detección automática por marca con `GamepadIcons`).
-  - En móvil / táctil: `MenuTouchControls` (como en `MainMenuScreen` y `ActSelectScreen`) más **toque directo** sobre cualquier tarjeta (primer toque selecciona, segundo toque abre; o toque directo en `< >` / `NO SAVE` / `DELETE SLOT`).
+La fila tiene **10 columnas** en orden fijo:
+
+- Índice `0`: **`NO SAVE`** (izquierda). Permite elegir personaje y jugar sin escribir en disco.
+- Índices `1..8`: **`SLOT 1` .. `SLOT 8`** (centro). Ocho ranuras persistentes.
+- Índice `9`: **`DELETE`** (derecha). Robotnik con el cartel `DEL` para activar el modo borrado.
+
+Al navegar con izquierda/derecha, la cámara centra la columna seleccionada con **desplazamiento horizontal suave y determinista por tick** (sin `Tween` no determinista; velocidad fija tipo `Scroll Speed` del original, p. ej. 8–12 px/tick con freno suave al acercarse al destino). Las columnas no seleccionadas se atenúan ligeramente (`modulate` ~0,58–0,72) y la seleccionada resalta con borde exterior dorado (`#F8D800`) y el cursor (`cursor.png`) junto a su etiqueta (`SLOT N`).
+
+#### Medidas y visibilidad por resolución
+
+Cada columna usa un paso horizontal (`pitch`) de **124 px**: ventana superior de zona de **112×82 px** (borde de 3 px blanco + línea interior de 1 px oscura, recorte 1:1 central de **104×74 px** de la miniatura de 112×112), marco inferior unido de **96×88 px** y hueco de **12 px** entre columnas.
+
+| Resolución | Relación | Columnas visibles a la vez | Distribución horizontal |
+|---|---|---|---|
+| **384×240** (maquetas) | 16:10 | **3 completas** | Izquierda `12..124`, centro `136..248`, derecha `260..372` (margen de `12 px` por lado). |
+| **427×240** | 16:9 | **3 completas + 2 asomando** | Izquierda `33..145`, centro `157..269`, derecha `281..393` (`~21 px` visibles de las vecinas exteriores como pista de scroll). |
+| **320×240** | 4:3 | **1 completa + 2 parciales (~82%)** | Centro `104..216`, izquierda `-20..92`, derecha `228..340` (`~92 px` de cada vecina). |
+
+Para ubicarse de un vistazo entre las 8 ranuras se añade:
+
+- **Encabezado arriba centrado (`MenuHeader`):** `encabezado_data_select.png` (sprite original `9254`, `160×14`) en `y = 6`, igual que `MainMenuScreen`, `ActSelectScreen`, `OptionsScreen` y `SoundTestScreen` (decisión A91).
+- **Flechas laterales** (`4089` / `4093`) en los bordes izquierdo y derecho (`y = 112`), ocultas en el extremo correspondiente.
+- **Indicador de posición de 10 casillas** abajo a la izquierda (`y = 223`): `NO SAVE` (gris), `SLOT 1..8` (azul = en progreso, dorado = `CLEAR`, oscuro = vacía) y `DELETE` (rojo), con la casilla activa destacada.
+- **Ayudas de entrada (`UiInputHints`)** abajo a la derecha (`ENTER SELECT  ESC BACK` en teclado, o iconos de mando con `GamepadIcons` al usar mando).
+
+#### Contenido de cada tipo de columna
+
+- **Ranura con partida en progreso (`SLOT 1` en la maqueta):**
+  - Ventana superior: miniatura recortada 1:1 (`104×74`) desde `ActCatalog` (`port/assets/ui/zonas/*.png`), insignia `ACT N` arriba a la izquierda y barra oscura inferior con el nombre de la zona (`FINAL FALL`, etc.). Al enfocarla, flechas arriba/abajo (`4012` / `4019` con contorno oscuro de 1 px para leerse sobre cielos claros) permiten elegir entre las zonas ya alcanzadas.
+  - Marco inferior unido (`96×88`, estilo `4114`): retrato del personaje (`port/assets/ui/personajes/*.png`), anillo de las **7 Chaos Emeralds por fase** (en color las obtenidas en su fase especial y en gris las pendientes, según la decisión de Zuy en `docs/DECISIONES.md`) y **vidas visibles (`1UP 05`, etc.)**, corrigiendo el original que las mantenía fuera de cámara (`y = -40..-22`).
+- **Ranura terminada (`CLEAR`, `SLOT 2` en la maqueta):**
+  - Igual que una ranura con partida, pero con insignia dorada **`CLEAR`** en la esquina superior izquierda de la ventana superior y **selector de zona desbloqueado** con todas las zonas del juego (como en S3K).
+- **Ranura vacía (`NEW`, `SLOT 3` en la maqueta):**
+  - Ventana superior con el sprite original `NEW` (`4010`, recorte centrado `104×74`) y barra inferior `EMPTY`.
+  - Marco inferior con retrato y selector de personaje **`< SONIC >`** alimentado por `CharacterCatalog`. Los personajes aún no listos (`"listo": false`, hoy `Tails` y `Knuckles`) se muestran bloqueados igual que en `ActSelectScreen`, sin permitir iniciar partida con ellos hasta que estén portados.
+- **`NO SAVE` (índice `0`):** marco oscuro estilo `4105` con retrato y selector de personaje y etiqueta `NO SAVE` (`9701`). Jugar aquí mantiene el estado solo en memoria y no crea secciones basura en disco (corrige #204).
+- **`DELETE` (índice `9`):** Robotnik con cartel `DEL` (`9385`) y etiqueta `DELETE` (`9608`).
+
+#### Modo borrado y confirmación
+
+![Maqueta del modo borrado con confirmación NO/YES (384×240 escalada ×3)](../img/data_select_propuesta_borrar.png)
+
+1. Al pulsar confirmar sobre la columna `DELETE` (índice `9`), se activa **`DELETE MODE`**: aparece el banner rojo superior, la cámara solo permite desplazarse por las ranuras `1..8` (bloqueando `NO SAVE` como en #22) y las ranuras ocupadas se resaltan con borde rojo.
+2. La comprobación de si una ranura se puede borrar usa `slot.occupied` (`bool`), **nunca** el índice de animación (`10`), corrigiendo el defecto de #72–#73.
+3. Al confirmar sobre una ranura ocupada, se oscurece el fondo ligeramente y se muestra el cuadro de confirmación **`DELETE SLOT N`** con el nombre de la zona, Robotnik con el cartel `DEL` (`9385`) apoyado en la esquina superior derecha y dos botones claros: **`NO`** y **`YES`**, con **foco inicial y cursor en `NO`** (evitando el borrado accidental con izquierda/derecha de #75–#78).
+4. `ENTER`/botón A ejecuta la opción enfocada (`NO` cancela, `YES` borra); `ESC`/botón B cancela y sale de la confirmación (`UiInput.is_back()`). Al confirmar `YES`, se limpia el registro completo de la ranura en una sola operación atómica (`occupied`, `game_complete` y `special_rings_used` completos, corrigiendo #80–#83).
+
+#### Controles táctiles y de ratón
+
+- **Deslizar horizontalmente (drag/swipe):** desplaza la fila con seguimiento directo del dedo y al soltar encaja suavemente en la columna más cercana.
+- **Toque en una columna lateral:** centra la fila en esa columna y la selecciona.
+- **Toque en la columna ya centrada:** confirma e inicia la partida (o activa `DELETE MODE` en `DELETE`).
+- **Flechas en pantalla / casillas del indicador inferior:** toque directo en las flechas de zona (`↑`/`↓`), personaje (`<`/`>`) o en cualquiera de las 10 casillas inferiores para saltar a una ranura lejana sin deslizar varias veces.
+- **Confirmación de borrado:** toque directo en `NO` o `YES`.
+
+#### Gráficos reutilizados del original y del port
+
+| Elemento | Origen | Nota |
+|---|---|---|
+| Encabezado `DATA SELECT` | `.mfa` handle `9254` (`160×14`) | Exportar a `port/assets/ui/fuente/encabezado_data_select.png` (o `menu/`). |
+| Marco de ventana de zona | `port/assets/ui/menu/marco_zona.png` (handle `4011`) | Adaptable en 9-slice / trazado nítido de 3 px + 1 px para `112×82`. |
+| Marco inferior / `NO SAVE` / `DELETE` | `.mfa` handles `4114` / `4105` | Un solo componente reutilizado para las 8 ranuras (corrige `Active 10` / `6869`). |
+| Cartel `NEW` | `.mfa` handle `4010` (`112×112`) | Recorte centrado `104×74`. |
+| Robotnik `DEL` | `.mfa` handle `9385` (`47×72`) | Usado en la columna `DELETE` y en el cuadro de confirmación. |
+| Etiquetas `NO SAVE` / `DELETE` | `.mfa` handles `9701` / `9608` | Alternativa directa con `UiText` para unificar gradiente. |
+| Flechas de zona, personaje y scroll | `.mfa` handles `4012`, `4019`, `4089`, `4093` | Añadir contorno oscuro de 1 px sobre fondos claros. |
+| Anillo de las 7 Chaos Emeralds | `.mfa` handles `7574` / `959` (`12×8` c/u en anillo `71×67`) y `port/assets/ui/esmeraldas/*.png` (`19×14`) | Los sprites `19×14` de `port/assets/ui/esmeraldas/` se diseñaron para los pedestales grandes; en la tarjeta `96×88` encaja el anillo compacto de `12×8` recoloreado con la paleta de `esmeraldas/` por fase (verde, roja, azul, azul claro, morada, dorada y naranja; ver §3.5). |
+| Miniaturas de zona y retratos | `port/assets/ui/zonas/*.png` y `port/assets/ui/personajes/*.png` | Fuente única vía `ActCatalog` y `CharacterCatalog`. |
+| Fondo, fuente, cursor y ayudas | `MenuBackground`, `UiText`, `cursor.png`, `UiInputHints`, `GamepadIcons` | Mismos componentes de `port/engine/presentation/ui/`. |
 
 ### 3.2. Datos por ranura, formato y ruta en Godot
 
-**Ruta propuesta:** `user://saves.cfg` (usando `ConfigFile` de Godot, el mismo mecanismo que `user://settings.cfg` en `ScreenMode` y `UserSettings`, con una variable estática `SaveStore.save_path` sobrescribible para que las pruebas nunca toquen las partidas reales del usuario).
+**Ruta propuesta:** `user://saves.json` (con una variable estática `SaveStore.save_path` sobrescribible para que las pruebas headless nunca toquen las partidas reales del usuario). Se propone JSON porque representa de forma directa las 8 ranuras, el array de 7 booleanos de esmeraldas y el diccionario de anillos especiales por acto (manteniendo `user://settings.cfg` con `ConfigFile` para preferencias simples).
 
-> Alternativa: `user://saves.json` si se prefieren arrays/diccionarios anidados sin serialización manual. `ConfigFile` tiene la ventaja de tolerar claves faltantes y mantener un único formato de persistencia en todo el proyecto, aunque `JSON` es más cómodo para diccionarios de anillos especiales por acto. Se deja como decisión ligera en §3.5.
+**Esquema propuesto (8 ranuras, `slot_1` .. `slot_8`):**
 
-**Esquema propuesto por ranura (`slot_1`, `slot_2`, `slot_3`):**
-
-```ini
-[meta]
-schema_version = 1
-last_slot = 1
-
-[slot_1]
-occupied = true
-character_id = "sonic"
-zone_id = "final_fall"
-act_index = 0
-max_zone_index = 1
-lives = 5
-emeralds = [true, true, true, true, false, false, false]
-special_rings_used = {"final_fall_1": [0, 2]}
-game_complete = false
-score = 0
+```json
+{
+  "schema_version": 1,
+  "last_slot": 2,
+  "slots": [
+    {
+      "slot": 1,
+      "occupied": true,
+      "character_id": "sonic",
+      "zone_id": "final_fall",
+      "act_index": 0,
+      "max_zone_index": 1,
+      "lives": 5,
+      "emeralds": [true, true, true, false, true, false, false],
+      "special_rings_used": {
+        "final_fall_1": [0, 2]
+      },
+      "game_complete": false,
+      "score": 0
+    }
+  ]
+}
 ```
 
+- `slot`: índice `1..8` (`slots` contiene siempre 8 entradas ordenadas, o se completa al cargar si el archivo viene de una versión anterior).
 - `character_id`: identificador de `CharacterCatalog` (`"sonic"`, `"tails"`, `"knuckles"`).
-- `zone_id` y `max_zone_index`: referencian `ActCatalog.ZONES` en lugar de números de frame de Fusion. `max_zone_index` indica la zona más avanzada alcanzada para el selector de zona de la ranura; `act_index` permite reanudar en el acto exacto si Zuy decide guardar progreso por acto y no solo por zona.
-- `emeralds`: 7 booleanos por fase especial (1 a 7), coherente con la decisión de Zuy (*las Chaos Emeralds se cuentan por fase, no solo por cantidad*).
-- `special_rings_used`: anillos gigantes ya consumidos por acto (reemplaza las claves `'0'`..`'56'` del `.mfa`, alineado con `docs/DECISIONES.md` línea 596).
-- `game_complete`: desbloquea el selector completo de zonas en esa ranura y reinicia anillos especiales al rejugar, sin el bug de #81–#83.
+- `zone_id` y `max_zone_index`: referencian `ActCatalog.ZONES` en lugar de números de frame de Fusion, corrigiendo #16 y #211/#214/#217. `act_index` permite reanudar en el acto exacto si Zuy aprueba guardar progreso por acto.
+- `emeralds`: 7 booleanos individuales por fase especial (1 a 7), coherente con la decisión de Zuy (*las Chaos Emeralds se cuentan por fase, no solo por cantidad*).
+- `special_rings_used`: anillos gigantes consumidos por acto (reemplaza las claves `'0'`..`'56'` del `.mfa`, alineado con `docs/DECISIONES.md`).
+- `game_complete`: activa la insignia `CLEAR`, desbloquea todas las zonas en el selector de esa ranura y reinicia `special_rings_used` al rejugar, sin el bug de #81–#83.
 
 ### 3.3. Encaje con `GameProgress`, `ActCatalog`, `CharacterCatalog` y `MenuRoutes`
 
 - **`GameProgress` (`port/menus/game_progress.gd`):**
-  - Deja de devolver `false` / `0` fijos y consulta el almacén de guardado (`SaveStore`), manteniendo `force_has_save`, `force_completed_acts` y `force_debug_build` para no romper ninguna prueba existente.
-  - `has_save()` devuelve `true` si al menos una de las 3 ranuras tiene `occupied == true`.
-  - `completed_acts()` devuelve el máximo progreso alcanzado entre las ranuras guardadas (desbloqueando `ACT SELECT` y `TIME ATTACK` cuando hay al menos un acto completado).
+  - Consulta `SaveStore` manteniendo las sobrescrituras `force_has_save`, `force_completed_acts` y `force_debug_build` para no romper pruebas existentes.
+  - `has_save()` devuelve `true` si al menos una de las **8 ranuras** tiene `occupied == true`.
+  - `completed_acts()` devuelve el máximo progreso alcanzado entre las 8 ranuras (desbloqueando `ACT SELECT` y `TIME ATTACK` cuando hay al menos un acto completado).
 - **`MenuRoutes` (`port/menus/menu_routes.gd`):**
-  - Añade `DATA_SELECT_SCENE := "res://menus/data_select/data_select_screen.tscn"` y el estado de ranura activa de sesión (`active_slot_index`: `0` = `NO SAVE`, `1..3` = ranura).
-  - `MainMenuScreen`:
-    - `START GAME` pasa a abrir `DATA_SELECT_SCENE` (como ya anticipa el comentario de `MenuRoutes.start_game_scene()`).
-    - `CONTINUE` (visible solo cuando `GameProgress.has_save()` es `true`) puede cargar directamente la última ranura jugada (`meta.last_slot`) o abrir `DATA_SELECT_SCENE` preseleccionada en esa ranura (ver pregunta en §3.5).
+  - Añade `DATA_SELECT_SCENE := "res://menus/data_select/data_select_screen.tscn"` y el estado de ranura activa de sesión (`active_slot_index`: `0` = `NO SAVE`, `1..8` = ranura).
+  - `MainMenuScreen`: `START GAME` abre `DATA_SELECT_SCENE` (preseleccionando `meta.last_slot` si existe, o `1` si todas están vacías). `CONTINUE` (visible cuando `GameProgress.has_save()` es `true`) carga directamente la última ranura o abre Data Select enfocada en ella (ver §3.5).
 - **`ActCatalog` (`port/menus/act_catalog.gd`):**
   - Toda miniatura, nombre de zona y escena destino sale de `ActCatalog.ZONES`.
-  - Si una ranura nueva con Sonic intenta abrir `The Doomsday` mientras esa escena siga sin existir (`ActState.PENDIENTE`), el arranque cae con seguridad a `ActCatalog.first_act_scene()` (`Final Fall Act 1`) hasta que `The Doomsday` esté portado.
+  - **`The Doomsday` ya está portada** (`res://levels/the_doomsday/the_doomsday.tscn`), por lo que una partida nueva con Sonic (o `NO SAVE` con Sonic) entra directamente en `The Doomsday` como en el original (#191, #193). Cuando Tails o Knuckles estén marcados como `"listo": true`, comenzarán en `Death Egg Fall` / `Final Fall` como en el original (#192, #194).
 - **`CharacterCatalog` (`port/menus/character_catalog.gd`):**
-  - Los retratos, nombres y disponibilidad (`listo: true/false`) salen de `CharacterCatalog`, sin listas duplicadas. No permite iniciar una ranura nueva con Tails o Knuckles mientras sigan con `"listo": false`.
+  - Retratos, nombres y estado (`listo: true/false`) salen de `CharacterCatalog`, sin listas duplicadas. No permite iniciar una ranura nueva con personajes con `"listo": false`.
 
 ### 3.4. Fiel al original vs. cambios propuestos
 
 **Se mantiene fiel al original:**
-- 3 ranuras de guardado persistentes + modo `NO SAVE` + borrado de ranuras.
+- Fila horizontal desplazable: `NO SAVE` a la izquierda, ranuras en el centro y Robotnik con cartel `DEL` al final.
+- Estética de doble recuadro blanco (ventana de zona arriba + marco de personaje y anillo de esmeraldas abajo) y sprites originales (`NEW`, Robotnik `DEL`, flechas y encabezado `DATA SELECT`).
 - Selección de personaje solo al crear partida (o en `NO SAVE`); una vez guardada, el personaje queda fijo en la ranura.
-- En ranuras guardadas se puede elegir cualquiera de las zonas ya alcanzadas (y con Sonic, también `The Doomsday` cuando esté portado; Tails y Knuckles empiezan en `Final Fall` / `Death Egg Fall`).
-- Muestra miniatura de zona, retrato del personaje y las 7 esmeraldas.
-- Uso del encabezado gráfico `DATA SELECT` original (`9254`).
+- En ranuras guardadas se elige entre las zonas ya alcanzadas (con Sonic desde `The Doomsday`); en ranuras `CLEAR` se habilita el selector completo de zonas (estilo S3K).
+- Sin función de copia por defecto (igual que el original y S3K).
 
 **Cambios propuestos respecto al original:**
-- Las 3 ranuras se muestran a la vez en pantalla (sin scroll horizontal de 760 px), con `NO SAVE` y `DELETE SLOT` como botones inferiores claros y tocables.
-- Encabezado arriba centrado (`MenuHeader`), fondo común (`MenuBackground`) y ayudas de botones abajo (`UiInputHints` / `MenuTouchControls`), homogéneos con el menú principal y Act Select.
-- Mostrar vidas (`1UP`) y nombre de zona/acto dentro de cada tarjeta (en el original se guardaban pero no se veían).
-- Las 7 esmeraldas se muestran por fase individual (color si está obtenida, gris si falta), siguiendo la decisión de Zuy en *Historia: esmeraldas y formas*.
-- Confirmación de borrado explícita (`NO / YES` con foco en `NO`) en lugar de la animación de Robotnik con izquierda=borrar / derecha=cancelar.
-- Sin función de copia por defecto (igual que el original), salvo que Zuy quiera añadirla.
-- Guardado sin cifrado Blowfish, en `user://` y usando IDs de `ActCatalog`/`CharacterCatalog` en lugar de números de frame.
+- **8 ranuras de guardado** en lugar de 3 (como Sonic & Knuckles), con indicador inferior de 10 casillas y flechas laterales para ubicarse rápido.
+- Encabezado `DATA SELECT` arriba centrado (`MenuHeader`), fondo común (`MenuBackground`) y ayudas abajo (`UiInputHints` / `GamepadIcons`), homogéneos con el resto de menús (A91).
+- Vidas visibles (`1UP`) y nombre de zona/acto en cada ranura, además de insignia `CLEAR` en partidas completadas.
+- Las 7 Chaos Emeralds se guardan y muestran por fase individual (`bool[7]`), siguiendo la decisión de Zuy en *Historia: esmeraldas y formas*.
+- Confirmación de borrado explícita (`NO / YES` con foco inicial en `NO`) con Robotnik `DEL` y borrado atómico sin los bugs de #72–#83.
+- Soporte táctil completo (deslizar la fila y tocar columnas, flechas, casillas e interfaz de confirmación).
+- Guardado limpio sin cifrado Blowfish en `user://saves.json` con IDs de `ActCatalog` y `CharacterCatalog`.
 
 ### 3.5. Preguntas para decidir con Zuy
 
-1. **Botón `CONTINUE` del menú principal:** cuando ya existe al menos una partida guardada, ¿`CONTINUE` entra directamente al último acto de la última ranura jugada (estilo moderno) o abre `Data Select` con esa ranura enfocada? *(Recomendación: entrar directo a la última ranura, y dejar `START GAME` / `DATA SELECT` para elegir o gestionar ranuras).*
-2. **Progreso guardado por zona o por acto:** en el original solo se reanuda desde el Acto 1 de cada zona (`8 + D * 2`). ¿Quieres guardar también el `act_index` para poder reanudar en el Acto 2 de la zona actual, manteniendo el selector de zonas anteriores en Acto 1? *(Recomendación: sí, guardar `act_index` para la zona en curso).*
-3. **Puntuación (`score`) en la ranura:** el original no guarda la puntuación. ¿La guardamos en cada ranura o la dejamos a 0 al cargar, como el original? *(Recomendación: guardarla en el archivo de guardado para no perder el progreso de vidas extra por puntuación, aunque no hace falta saturar la tarjeta si no la quieres visible).*
-4. **Personajes aún no portados (`Tails`, `Knuckles`) en ranuras vacías:** ¿se muestran bloqueados con silueta/etiqueta `LOCKED` (igual que en `ActSelectScreen`) o se ocultan del selector `< SONIC >` hasta que estén marcados como `listo: true`? *(Recomendación: mostrarlos bloqueados para mantener coherencia con Act Select).*
-5. **Confirmación de borrado y Robotnik:** ¿prefieres un cuadro de confirmación limpio (`DELETE SLOT N? NO / YES`) o conservar el sprite de Robotnik con el cartel `DEL` como detalle visual dentro del modo borrado? *(Recomendación: cuadro limpio `NO / YES`, opcionalmente con el icono pequeño de Robotnik como guiño).*
-6. **¿Añadir opción `COPY SLOT`?** El original no la tiene. ¿La dejamos fuera para mantener la pantalla limpia o la añadimos junto a `DELETE SLOT`? *(Recomendación: dejarla fuera).*
-7. **Formato de archivo en `user://`:** ¿`user://saves.cfg` (`ConfigFile`, mismo formato que `settings.cfg`) o `user://saves.json` (más directo para listas de esmeraldas y anillos especiales por acto)? *(Recomendación: `user://saves.json` para datos estructurados de partida, manteniendo `user://settings.cfg` para preferencias).*
+1. **Cantidad de ranuras (`8` vs otro número):** la propuesta usa **8 ranuras** como Sonic & Knuckles, con indicador inferior de 10 casillas. ¿Confirmas 8 ranuras o prefieres 6 / 10? *(Recomendación: **8 ranuras**, igual que S3K y manejable con el indicador inferior).*
+2. **Anillo de mini-esmeraldas (`12×8`) vs piezas grandes (`19×14`):** `port/assets/ui/esmeraldas/*.png` mide `19×14` (pensado para los pedestales) y no cabe bien en anillo alrededor del personaje dentro del marco de `96×88`. ¿Extraemos/recoloreamos los 7 sprites `12×8` del anillo original (`7574`/`959`) con la paleta por fase de `esmeraldas/` (incluyendo `dorada` en lugar del azul oscuro original), o ampliamos el marco para acomodar `19×14`? *(Recomendación: **usar el anillo compacto de `12×8` recoloreado con la paleta de `port/assets/ui/esmeraldas/`**, manteniendo intacta la silueta S3K/XG).*
+3. **Botón `CONTINUE` del menú principal:** cuando existe al menos una partida guardada, ¿`CONTINUE` entra directamente al último punto de la última ranura (`last_slot`) o abre `Data Select` enfocada en esa ranura? *(Recomendación: **entrar directo a la última ranura** desde `CONTINUE` y usar `START GAME` para abrir `Data Select`).*
+4. **Progreso guardado por zona o por acto:** en el original solo se reanuda desde el Acto 1 de cada zona (`8 + D * 2`). ¿Guardamos también `act_index` para reanudar en el Acto 2 de la zona en curso, manteniendo el selector de zonas anteriores en Acto 1? *(Recomendación: **sí, guardar `act_index`** para la zona en curso).*
+5. **Puntuación (`score`) en la ranura:** el original no la guarda. ¿La persistimos en cada ranura para conservar el progreso de vidas extra por puntuación? *(Recomendación: **guardarla en `saves.json`** sin recargar la tarjeta visualmente).*
+6. **Personajes aún no portados (`Tails`, `Knuckles`) en `NEW` / `NO SAVE`:** ¿se muestran bloqueados con etiqueta `LOCKED` al ciclar (igual que en `ActSelectScreen`) o se omiten del selector hasta que estén con `"listo": true`? *(Recomendación: **mostrarlos bloqueados**, por coherencia con `ActSelectScreen`).*
+7. **Fade de transición y `COPY SLOT`:** ¿confirmas dejar fuera `COPY SLOT` (ni S3K ni XG lo tienen) y usar un temporizador fijo en ticks (como `ActSelectScreen.FADE_OUT_TICKS = 25`) en lugar de esperar al fin de `Warp`/`WarpRing`? *(Recomendación: **sí a ambas**: sin `COPY SLOT` y con fade fijo en ticks).*
+8. **Formato en `user://`:** ¿`user://saves.json` para las 8 ranuras (más limpio para arrays de esmeraldas y diccionarios de anillos especiales) manteniendo `user://settings.cfg` para preferencias? *(Recomendación: **sí, `user://saves.json`**).*
