@@ -1,5 +1,5 @@
 extends RefCounted
-## Pruebas de A114: vista DeathEggFallView (sprites, visibilidad, ADD, encuadre y overlays).
+## Pruebas de A114: vista DeathEggFallView (sprites, visibilidad, ADD, encuadre y recorte).
 
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
@@ -97,92 +97,78 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 	return true
 
 
-func test_destello_laser_y_fundido_cubren_toda_la_vista_y_frame_centrado() -> Variant:
+func test_fundido_cubre_la_vista_y_actores_recortados_al_frame() -> Variant:
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
 	if not view.setup(sim, VIEW_16_10):
 		view.free()
 		return "DeathEggFallView.setup() devolvió false"
 
+	var errors: Array[String] = []
 	# En tick 0 el fade-in está en 1.0 y debe cubrir toda la vista en los tres aspectos.
-	var aspect_errors: Array[String] = []
 	for entry in ALL_VIEWS:
 		var sz: Vector2i = entry["size"]
 		var exp_ox: float = float(entry["offset_x"])
 		view.set_view_size(sz)
 		view.sync()
-		var off := view.frame_offset()
-		var layer := view.actors_layer()
+		var clip := view.frame_clip()
 		var fade := view.fade_rect()
-		var flash := view.laser_flash_rect()
-		if not is_equal_approx(off.x, exp_ox) or not is_equal_approx(layer.position.x, exp_ox):
-			aspect_errors.append("frame no centrado en %s: offset=%s esperado_x=%s" % [str(sz), str(off), str(exp_ox)])
-		if layer.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED:
-			aspect_errors.append("actors_layer no debe recortar en %s" % str(sz))
+		var actors_x := clip.position.x + view.actors_layer().position.x
+		if not is_equal_approx(actors_x, exp_ox) or not is_equal_approx(view.clouds_layer().position.x, exp_ox):
+			errors.append("frame no centrado en %s: actores_x=%s esperado=%s" % [str(sz), str(actors_x), str(exp_ox)])
+		if not clip.clip_contents or clip.position != Vector2(exp_ox, 0.0) or clip.size != Vector2(320.0, sz.y):
+			errors.append("recorte del frame mal en %s: pos=%s size=%s" % [str(sz), str(clip.position), str(clip.size)])
 		if not fade.visible or Rect2(fade.position, fade.size) != Rect2(Vector2.ZERO, Vector2(sz)):
-			aspect_errors.append("fade no cubre la vista en %s: vis=%s rect=%s" % [
+			errors.append("fade no cubre la vista en %s: vis=%s rect=%s" % [
 				str(sz), str(fade.visible), str(Rect2(fade.position, fade.size))
 			])
-		if Rect2(flash.position, flash.size) != Rect2(Vector2.ZERO, Vector2(sz)):
-			aspect_errors.append("laser_flash no cubre la vista en %s: rect=%s" % [
-				str(sz), str(Rect2(flash.position, flash.size))
-			])
 
-	# Verificar destello láser real durante el primer disparo.
+	# Toda la escena: solo las nubes quedan fuera del recorte; los rayos se dibujan
+	# en la posición del objeto y las nubes solo saltan fuera de la vista.
 	view.set_view_size(VIEW_16_9)
-	var saw_laser_1 := false
-	var saw_laser_beam := false
-	var saw_flash_mat_add := false
-	var laser_cover_ok := true
-	var saw_laser_off := false
-	for _i in MAX_TICKS:
-		sim.step()
-		view.sync()
-		if sim.laser_flash() == 1 and not saw_laser_1:
-			saw_laser_1 = true
-			var flash := view.laser_flash_rect()
-			var beam := view.laser_sprite()
-			var mat := flash.material as CanvasItemMaterial
-			saw_flash_mat_add = mat != null and mat.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
-			saw_laser_beam = beam != null and beam.visible and beam.texture != null
-			for entry in ALL_VIEWS:
-				var sz: Vector2i = entry["size"]
-				view.set_view_size(sz)
-				view.sync()
-				var fr := Rect2(flash.position, flash.size)
-				if not flash.visible or fr != Rect2(Vector2.ZERO, Vector2(sz)):
-					laser_cover_ok = false
-					aspect_errors.append("destello láser no cubrió %s: vis=%s rect=%s" % [str(sz), str(flash.visible), str(fr)])
-			view.set_view_size(VIEW_16_9)
-		elif saw_laser_1 and sim.laser_flash() == 0:
-			saw_laser_off = not view.laser_flash_rect().visible and not view.laser_sprite().visible
-			break
-
-	# También comprobar que en 16:10 las nubes pueden existir fuera de [0, 320] sin ser recortadas.
+	var saw_laser := {}
 	var saw_side_band_cloud := false
-	sim.reset()
-	view.set_view_size(VIEW_16_10)
-	for _i in 200:
+	var last_cloud_x := {}
+	for _i in MAX_TICKS:
 		sim.step()
 		view.sync()
 		var dict := view.actor_sprites()
 		for id_key in dict.keys():
-			if String(id_key).begins_with("cloud_"):
-				var csp := dict[id_key] as Sprite2D
-				if csp.visible and (csp.position.x < 0.0 or csp.position.x + csp.texture.get_width() > DeathEggFallSim.FRAME_WIDTH):
+			var id := String(id_key)
+			var sp := dict[id_key] as Sprite2D
+			if not sp.visible:
+				continue
+			var is_cloud := id.begins_with("cloud_")
+			var expected_parent: Node = view.clouds_layer() if is_cloud else view.actors_layer()
+			if sp.get_parent() != expected_parent and errors.size() < 5:
+				errors.append("%s en la capa equivocada" % id)
+			if id.begins_with("laser_"):
+				saw_laser[id] = sp.position.x
+			if is_cloud:
+				var left := sp.position.x + 53.0
+				var right := left + sp.texture.get_width()
+				if left < 53.0 or right > 373.0:
 					saw_side_band_cloud = true
-					break
-		if saw_side_band_cloud:
+				# Un salto de vuelta solo vale si la nube está fuera de la vista.
+				if last_cloud_x.has(id) and left - float(last_cloud_x[id]) > 100.0:
+					# (margen: la nube avanza hasta 6 px en el tick en que da la vuelta).
+					if left < float(VIEW_16_9.x) or float(last_cloud_x[id]) + sp.texture.get_width() > 7.0:
+						if errors.size() < 5:
+							errors.append("%s saltó a la vista: %s -> %s" % [id, str(last_cloud_x[id]), str(left)])
+				last_cloud_x[id] = left
+		if sim.is_finished():
 			break
 
+	var clip_is_parent := view.actors_layer().get_parent() == view.frame_clip()
+	var clouds_free := view.clouds_layer().get_parent() == view
 	view.free()
 
-	if not aspect_errors.is_empty():
-		return "; ".join(aspect_errors)
-	if not saw_laser_1 or not saw_laser_beam or not saw_flash_mat_add or not laser_cover_ok or not saw_laser_off:
-		return "fallo destello láser: l1=%s beam=%s add=%s cover=%s off=%s" % [
-			str(saw_laser_1), str(saw_laser_beam), str(saw_flash_mat_add), str(laser_cover_ok), str(saw_laser_off)
-		]
+	if not errors.is_empty():
+		return "; ".join(errors)
+	if not clip_is_parent or not clouds_free:
+		return "jerarquía de recorte incorrecta: actores=%s nubes=%s" % [str(clip_is_parent), str(clouds_free)]
+	if saw_laser.get("laser_1") != -40.0 or saw_laser.get("laser_2") != -34.0:
+		return "rayos fuera de la posición del objeto: %s" % str(saw_laser)
 	if not saw_side_band_cloud:
 		return "no se verificó ninguna nube extendiéndose en las bandas laterales"
 	return true

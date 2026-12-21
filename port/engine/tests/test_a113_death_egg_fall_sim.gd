@@ -106,6 +106,7 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 	var l_active3_front := -1
 	var t_egg_fall := -1
 	var l_egg_fall := -1
+	var prev_egg_y := 94.0
 	var t_ao44_rise := -1
 	var l_ao44_rise := -1
 	var t_fade_out_start := -1
@@ -113,8 +114,8 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 	var t_debris_gone := -1
 	var l_debris_gone := -1
 	var rocket_first_y := 0.0
-	var rocket_second_y := 0.0
-	var rocket_seen_ticks := 0
+	var rocket_later_y := 0.0
+	var rocket_seen_logic := 0
 	var saw_debris_t1 := false
 	var saw_active_2 := false
 	var saw_boss_exp := false
@@ -146,19 +147,18 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 		if rt == SimScript.FADE_IN_TICKS and is_zero_approx(fa):
 			saw_fade_in_done = true
 
-		var lf := sim.laser_flash()
-		if lf == 1:
+		var acts := sim.actors()
+		if not _find_actor(acts, "laser_1").is_empty():
 			if t_laser1_start < 0:
 				t_laser1_start = rt
 				l_laser1_start = lt
 			laser1_logic_ticks += logic_delta
-		elif lf == 2:
+		if not _find_actor(acts, "laser_2").is_empty():
 			if t_laser2_start < 0:
 				t_laser2_start = rt
 				l_laser2_start = lt
 			laser2_logic_ticks += logic_delta
 
-		var acts := sim.actors()
 		var prev_order := -999999
 		for a in acts:
 			for k in REQUIRED_ACTOR_KEYS:
@@ -233,12 +233,11 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 		var rocket := _first_by_handle(acts, SimScript.HANDLE_ROCKET)
 		if not rocket.is_empty():
 			var ry := (rocket["position"] as Vector2).y
-			if rocket_seen_ticks == 0:
+			if rocket_seen_logic == 0:
 				rocket_first_y = ry
-				rocket_seen_ticks = 1
-			elif rocket_seen_ticks == 1 and logic_delta > 0:
-				rocket_second_y = ry
-				rocket_seen_ticks = 2
+				rocket_seen_logic = lt
+			elif lt == rocket_seen_logic + 8:
+				rocket_later_y = ry
 
 		var a3 := _find_actor(acts, "sonic_surprised")
 		if t_active3_front < 0 and not a3.is_empty() and int(a3["order"]) == SimScript.FRONT_ORDER:
@@ -246,9 +245,12 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 			l_active3_front = lt
 
 		var egg := _find_actor(acts, "death_egg")
-		if t_egg_fall < 0 and not egg.is_empty() and (egg["position"] as Vector2).y > 94.0:
-			t_egg_fall = rt
-			l_egg_fall = lt
+		if not egg.is_empty():
+			var egg_y := (egg["position"] as Vector2).y
+			if t_egg_fall < 0 and egg_y > prev_egg_y:
+				t_egg_fall = rt
+				l_egg_fall = lt
+			prev_egg_y = egg_y
 		if _has_handle(acts, SimScript.HANDLE_BOSS_EXPLOSION):
 			saw_boss_exp = true
 		if _has_handle(acts, SimScript.HANDLE_EMERALD_SPARKLE):
@@ -320,22 +322,26 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 		return "destello láser 1 duró %d ticks lógicos (esperado 10)" % laser1_logic_ticks
 	if laser2_logic_ticks != 10:
 		return "destello láser 2 duró %d ticks lógicos (esperado 10)" % laser2_logic_ticks
-	if rocket_seen_ticks < 2 or rocket_second_y <= rocket_first_y:
-		return "Rocket (A=0) no cayó desde el primer tick: y1=%s y2=%s" % [str(rocket_first_y), str(rocket_second_y)]
-	if t_active3_front < 0 or l_active3_front <= l_laser1_start or l_active3_front >= l_laser2_start + 10:
-		return "Active 3 no reemplazó a AO5 al frente en la ventana esperada: l_a3=%d l1=%d l2=%d" % [
+	# Con división entera (A/4) el cohete arranca plano y luego cae.
+	if rocket_later_y <= rocket_first_y:
+		return "Rocket (A=0) no cayó: y1=%s y2=%s" % [str(rocket_first_y), str(rocket_later_y)]
+	if l_laser2_start - l_laser1_start != 60:
+		return "segundo láser a %d ticks lógicos del primero (esperado 60)" % (l_laser2_start - l_laser1_start)
+	if l_active3_front != l_laser2_start:
+		return "Active 3 debe salir con el segundo láser: l_a3=%d l1=%d l2=%d" % [
 			l_active3_front, l_laser1_start, l_laser2_start
 		]
-	if t_egg_fall < 0 or not saw_boss_exp:
-		return "Death Egg no cayó con Sonic 2 Boss Explosion: egg=%d bexp=%s" % [t_egg_fall, str(saw_boss_exp)]
+	if t_egg_fall < 0 or absi(l_egg_fall - (l_laser2_start + 10)) > 1 or not saw_boss_exp:
+		return "Death Egg no bajó tras #69: egg_l=%d l2=%d bexp=%s" % [l_egg_fall, l_laser2_start, str(saw_boss_exp)]
 	if not saw_sparkle:
 		return "nunca se crearon destellos de la Master Emerald (811)"
 	if t_ao44_rise < 0:
 		return "AO44 (Metal Sonic con ME) nunca subió"
 	if saw_me_offset_error != "":
 		return saw_me_offset_error
-	if island_min_y >= island_initial_y - 80.0:
-		return "ISLAND no subió lo suficiente: min_y=%s (esp <= 209)" % str(island_min_y)
+	# #81 guarda Y entera: 120 ticks de 1 px (289 -> 169).
+	if island_min_y != island_initial_y - 120.0:
+		return "ISLAND debe subir hasta 169, dio %s" % str(island_min_y)
 	if t_fade_out_start < 0 or t_fade_out_full < 0:
 		return "fade-out final no ocurrió: start=%d full=%d" % [t_fade_out_start, t_fade_out_full]
 	if t_fade_out_full - t_fade_out_start != SimScript.FADE_OUT_TICKS - 1:
@@ -346,6 +352,93 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 	return true
 
 
+func test_explosiones_de_trozos_dispersas() -> Variant:
+	var sim := SimScript.new()
+	while sim.logic_tick() < 1:
+		sim.step()
+	var debris: Array[Vector2] = []
+	var explosions: Array[Vector2] = []
+	for a in sim.actors():
+		var h := int(a["handle"])
+		if SimScript.DEBRIS_SPECS.has(h):
+			debris.append(a["position"])
+		elif h == SimScript.HANDLE_EXPLOSION_2:
+			explosions.append(a["position"])
+	if debris.size() != 6 or explosions.size() != 6:
+		return "esperaba 6 trozos y 6 explosiones: %d/%d" % [debris.size(), explosions.size()]
+	var displaced := 0
+	for e in explosions:
+		var near := false
+		var exact := false
+		for d in debris:
+			var off := e - Vector2(int(d.x), int(d.y))
+			if off.x >= -15.0 and off.x <= 14.0 and off.y >= -15.0 and off.y <= 14.0:
+				near = true
+			if off.length() < 1.0:
+				exact = true
+		if not near:
+			return "explosión lejos de todo trozo: %s" % str(e)
+		if not exact:
+			displaced += 1
+	if displaced < 4:
+		return "las explosiones salen sobre los trozos (estela): desplazadas=%d" % displaced
+	return true
+
+
+func test_death_egg_se_mueve_y_explota_desde_el_inicio() -> Variant:
+	var sim := SimScript.new()
+	# Segundo del vídeo -> posición medida.
+	var expected := {
+		4: Vector2(273, 51),
+		8: Vector2(255, 7),
+		12: Vector2(240, -30),
+		23: Vector2(240, -30),
+		26: Vector2(240, -2),
+		30: Vector2(240, 45),
+	}
+	for tick in range(1, 30 * 60 + 1):
+		sim.step()
+		if sim.logic_tick() == 1 and not _has_handle(sim.actors(), SimScript.HANDLE_BOSS_EXPLOSION):
+			return "el Death Egg no explota desde el primer tick"
+		if tick % 60 != 0 or not expected.has(tick / 60):
+			continue
+		var acts := sim.actors()
+		var egg := _find_actor(acts, "death_egg")
+		var want: Vector2 = expected[tick / 60]
+		if egg.is_empty() or (egg["position"] as Vector2).distance_to(want) > 3.0:
+			return "Death Egg en el segundo %d: %s (esperado %s)" % [tick / 60, str(egg.get("position")), str(want)]
+		if not _has_handle(acts, SimScript.HANDLE_BOSS_EXPLOSION):
+			return "sin explosiones del Death Egg en el segundo %d" % (tick / 60)
+	return true
+
+
+func test_sonic_sale_despedido_hacia_la_izquierda() -> Variant:
+	var sim := SimScript.new()
+	var start := Vector2.INF
+	var start_logic := 0
+	var min_y := INF
+	for _i in MAX_TICKS:
+		sim.step()
+		var acts := sim.actors()
+		var a3 := _find_actor(acts, "sonic_surprised")
+		if a3.is_empty():
+			continue
+		var p: Vector2 = a3["position"]
+		if start == Vector2.INF:
+			if _find_actor(acts, "laser_2").is_empty():
+				return "Active 3 salió antes del segundo láser"
+			start = p
+			start_logic = sim.logic_tick()
+		min_y = minf(min_y, p.y)
+		if sim.logic_tick() >= start_logic + 30:
+			if p.x > start.x - 50.0:
+				return "Active 3 no vuela a la izquierda: %s -> %s" % [str(start), str(p)]
+			if min_y > start.y - 20.0:
+				return "Active 3 no sube en arco: inicio=%s min_y=%s" % [str(start), str(min_y)]
+			return true
+	return "Active 3 nunca salió despedido"
+
+
 func test_determinismo_dos_ejecuciones() -> Variant:
 	var a := SimScript.new()
 	var b := SimScript.new()
@@ -354,13 +447,11 @@ func test_determinismo_dos_ejecuciones() -> Variant:
 		b.step()
 		if a.is_finished() != b.is_finished():
 			return "is_finished difiere en tick %d" % tick
-		if a.laser_flash() != b.laser_flash():
-			return "laser_flash difiere en tick %d" % tick
 		if a.music_volume() != b.music_volume():
 			return "music_volume difiere en tick %d" % tick
 		if not is_equal_approx(a.fade_alpha(), b.fade_alpha()):
 			return "fade_alpha difiere en tick %d" % tick
-		if tick % 30 == 0 or a.laser_flash() > 0 or a.is_finished():
+		if tick % 30 == 0 or a.is_finished():
 			var acts_a := a.actors()
 			var acts_b := b.actors()
 			if acts_a.size() != acts_b.size():

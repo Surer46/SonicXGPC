@@ -5,8 +5,11 @@ extends RefCounted
 ## Reproduce la lógica del frame 8 (handle 9) de Clickteam Fusion a 60 Hz fijos
 ## con un acumulador exacto de 47 Hz para los contadores lógicos del original y
 ## temporizadores en tiempo real (60 Hz) para Timer y transiciones CCTrans.dll.
-## No conoce nodos ni texturas: expone actors(), laser_flash(), fade_alpha(),
-## music_volume() y señales para que la presentación dibuje la escena.
+## No conoce nodos ni texturas: expone actors(), fade_alpha(), music_volume()
+## y señales para que la presentación dibuje la escena.
+## Como en Fusion, toda posición asignada por un evento (SetX/SetY) es entera y
+## las divisiones entre enteros son enteras; los movimientos integrados (Bouncing
+## Ball, Path, pinball) y las nubes conservan decimales.
 ##
 ## Fuente de datos: port/assets/death_egg_fall/escena.json.
 ## Referencia de eventos: docs/eventos/death-egg-fall.md.
@@ -78,6 +81,8 @@ const HANDLE_AO44 := 850
 const HANDLE_LARGE_CLOUD := 851
 const HANDLE_AO20 := 855
 const HANDLE_FLICKY_8 := 856
+const HANDLE_LASER_1 := 821
+const HANDLE_LASER_2 := 841
 const HANDLE_EXPLOSION := 765
 const HANDLE_EXPLOSION_2 := 741
 const HANDLE_BOSS_EXPLOSION := 759
@@ -135,29 +140,45 @@ const TORNADO_ME_OFFSET := Vector2(22.0, -83.0)
 const TORNADO_AO5_OFFSET := Vector2(34.0, -56.0)
 const TORNADO_ROCKET_OFFSET := Vector2(27.0, -10.0)
 const TORNADO_TRIGGER_B := 60
-const TORNADO_FALL_X_DIV := 15.0
+const TORNADO_FALL_X_DIV := 15
 const TORNADO_EXPLOSION_OFFSET := Vector2(35.0, -40.0)
 const TORNADO_EXPLOSION_SPREAD := 15
 const ROCKET_EXPLOSION_SPREAD := 25
-const ROCKET_Y_DIV := 4.0
-const ROCKET_X_DIV := 6.0
+const ROCKET_Y_DIV := 4
+const ROCKET_X_DIV := 6
 const AO7_LASER_1_START := 140
 const AO7_LASER_1_END := 150
 const AO7_LASER_2_START := 200
 const AO7_LASER_2_END := 210
 const TORNADO_SWITCH_FRAME := 28
+## ESTIMADO sobre el vídeo: la animación dañada (vel. 10-80 en el .mfa) llega a
+## la imagen 28 unos 60 ticks lógicos después del primer láser.
+const TORNADO_HIT_ANIM_SPEED := 47
+const LASER_1_START := Vector2(-239.0, 0.0)
+const LASER_2_START := Vector2(-233.0, 0.0)
+const LASER_1_ORDER := 47
+const LASER_2_ORDER := 50
 const ACTIVE_2_OFFSET := Vector2(0.0, -10.0)
 const SENSOR_MASK_FALL_INITIAL_A := -20
-const SENSOR_MASK_FALL_Y_DIV := 4.0
+const SENSOR_MASK_FALL_Y_DIV := 4
 const SENSOR_MASK_FALL_X_STEP := -2.0
-const ME2_FALL_Y_DIV := 25.0
+const ME2_FALL_Y_DIV := 25
 const ME2_SPARKLE_HANDOFF_Y := 260.0
 const ME2_DESTROY_Y := VIEW_HEIGHT + 55.0
 const DEBRIS_DESTROY_X := 350.0
-const DEATH_EGG_FALL_SPEED := 2.0
+const DEATH_EGG_SPEED := 2.0
+const DEATH_EGG_INITIAL_DIR := 10
 const DEATH_EGG_FALL_DIR := 24
+const DEATH_EGG_STOP_Y := -30.0
 const BOSS_EXPLOSION_SPREAD := 20
 const BOSS_EXPLOSION_MAX_FRAME := 7
+## #95-#100: cada explosión sale en X(Dn) - 15 + Random(30), igual en Y.
+const DEBRIS_EXPLOSION_MIN := -15
+const DEBRIS_EXPLOSION_RANDOM := 30
+## Los objetos creados quedan delante de lo que los crea (trozos 58..63, Death Egg 53).
+const EXPLOSION_ORDER := 49
+const DEBRIS_EXPLOSION_ORDER := 70
+const BOSS_EXPLOSION_ORDER := 54
 const SPARKLE_SPREAD_HALF := 30
 const AO44_ASCEND_TICKS := 120
 const AO44_COS_STEP_DEG := 3
@@ -175,11 +196,15 @@ const ROCKET_OFFSCREEN_LEFT_X := -120.0
 const FRONT_ORDER := 1000
 const DEFAULT_DYNAMIC_ORDER := 50
 
-## ESTIMADO: parámetros parabólicos de Active 3 (sustituye pinball.mvx, cuyos
-## offsets internos no están documentados; bytes [0, 46, ..., 16, ..., 16]).
-const SURPRISED_FALL_INITIAL_VX := 0.0
+## ESTIMADO sobre el vídeo (sustituye pinball.mvx: velocidad 46, gravedad 16,
+## dirección 12 = arriba a la izquierda). Píxeles por tick lógico.
+const SURPRISED_FALL_INITIAL_VX := -2.2
 const SURPRISED_FALL_INITIAL_VY := -3.2
-const SURPRISED_FALL_GRAVITY := 0.25
+const SURPRISED_FALL_GRAVITY := 0.17
+
+## Mayor banda lateral que puede mostrar una vista (16:9: 427 frente a 320). Las
+## nubes dan la vuelta fuera de ella para no aparecer ni desaparecer a la vista.
+const CLOUD_WRAP_MARGIN := 54.0
 
 static var _cached_escena: Dictionary = {}
 
@@ -201,7 +226,6 @@ var _music_volume: int = MUSIC_INITIAL_VOLUME
 var _fade_in_elapsed: int = 0
 var _fade_out_started: bool = false
 var _fade_out_elapsed: int = 0
-var _laser_flash: int = 0
 
 var _cloud_speed: float = 1.0
 var _cloud_speed_y: float = 0.1
@@ -227,6 +251,8 @@ var _ao7_flag_0: bool = false
 var _ao7_a: int = 0
 var _laser_1_triggered: bool = false
 var _laser_2_triggered: bool = false
+var _laser_1: Dictionary = {}
+var _laser_2: Dictionary = {}
 var _ao20: Dictionary = {}
 var _death_egg: Dictionary = {}
 var _ao44: Dictionary = {}
@@ -264,7 +290,6 @@ func reset() -> void:
 	_fade_in_elapsed = 0
 	_fade_out_started = false
 	_fade_out_elapsed = 0
-	_laser_flash = 0
 
 	_cloud_speed = 1.0
 	_cloud_speed_y = 0.1
@@ -333,6 +358,12 @@ func reset() -> void:
 
 	_death_egg = _make_actor("death_egg", HANDLE_DEATH_EGG, Vector2(291.0, 94.0), 53, 0, 0)
 	_death_egg["falling"] = false
+	_death_egg["move_vel"] = _fusion_velocity(DEATH_EGG_INITIAL_DIR, DEATH_EGG_SPEED)
+
+	_laser_1 = _make_actor("laser_1", HANDLE_LASER_1, LASER_1_START, LASER_1_ORDER, 0, 0)
+	_laser_1["visible"] = false
+	_laser_2 = _make_actor("laser_2", HANDLE_LASER_2, LASER_2_START, LASER_2_ORDER, 0, 0)
+	_laser_2["visible"] = false
 
 	_ao44 = _make_actor("metal_sonic_me", HANDLE_AO44, Vector2(183.0, 321.0), 55, 0, 0)
 	_ao44["alt_a"] = 321.0
@@ -418,11 +449,6 @@ func logic_tick() -> int:
 	return _logic_tick
 
 
-## Destello de láser activo: 0 = ninguno, 1 = MS Laser A 2, 2 = MS Laser A.
-func laser_flash() -> int:
-	return _laser_flash
-
-
 ## Opacidad del fundido RGB(0, 0, 8) en [0..1].
 func fade_alpha() -> float:
 	if _fade_out_started:
@@ -462,6 +488,9 @@ func actors() -> Array[Dictionary]:
 	var egg_pos: Vector2 = _death_egg["pos"]
 	if egg_pos.y < OFFSCREEN_LIMIT_Y:
 		out.append(_export_actor(_death_egg))
+	for laser in [_laser_1, _laser_2]:
+		if bool(laser["visible"]):
+			out.append(_export_actor(laser))
 	if bool(_ao20["visible"]):
 		out.append(_export_actor(_ao20))
 	out.append(_export_actor(_ao44))
@@ -499,8 +528,8 @@ func _step_logic() -> void:
 		pos.y -= spd * _cloud_speed_y
 		var hs_x := float(c["hotspot_x"])
 		var w := float(c["width"])
-		if pos.x - hs_x + w < 0.0:
-			pos.x = FRAME_WIDTH + hs_x
+		if pos.x - hs_x + w < -CLOUD_WRAP_MARGIN:
+			pos.x = FRAME_WIDTH + CLOUD_WRAP_MARGIN + hs_x
 		if pos.y < CLOUD_WRAP_Y_MIN:
 			pos.y = CLOUD_WRAP_Y_RESET
 		c["pos"] = pos
@@ -508,7 +537,7 @@ func _step_logic() -> void:
 	# 2. Oscilación base del Tornado (#104).
 	_ao9["alt_d"] = (int(_ao9["alt_d"]) + TORNADO_OSCILLATION_STEP_DEG) % 360
 	var ao9_pos: Vector2 = _ao9["pos"]
-	ao9_pos.y = float(_ao9["alt_c"]) + sin(deg_to_rad(float(_ao9["alt_d"]))) * TORNADO_OSCILLATION_AMP
+	ao9_pos.y = _fusion_int(float(_ao9["alt_c"]) + sin(deg_to_rad(float(_ao9["alt_d"]))) * TORNADO_OSCILLATION_AMP)
 	_ao9["pos"] = ao9_pos
 
 	# 3. Entrada y transformación de Super Sonic (#34-#37).
@@ -555,6 +584,8 @@ func _step_logic() -> void:
 		ao9_pos = _ao9["pos"]
 		ao9_pos.x += 1.0
 		_ao9["pos"] = ao9_pos
+		for laser in [_laser_1, _laser_2]:
+			laser["pos"] = (laser["pos"] as Vector2) + Vector2.RIGHT
 
 	if ao9_a_cur >= TORNADO_ADVANCE_END_A:
 		if not bool(_ao5["alive"]) and not bool(_ao9["flag_5"]):
@@ -570,7 +601,7 @@ func _step_logic() -> void:
 	# 5. Caída de Sensor - Mask (#73) y seguimiento de Active 2 (#104).
 	if _sensor_mask_flag_0:
 		_sensor_mask_alt_a += 1
-		_sensor_mask_pos.y += float(_sensor_mask_alt_a) / SENSOR_MASK_FALL_Y_DIV
+		_sensor_mask_pos.y += float(_sensor_mask_alt_a / SENSOR_MASK_FALL_Y_DIV)
 		_sensor_mask_pos.x += SENSOR_MASK_FALL_X_STEP
 	_active_2["pos"] = _sensor_mask_pos + ACTIVE_2_OFFSET
 
@@ -598,7 +629,7 @@ func _step_logic() -> void:
 		if bool(_me2["flag_1"]):
 			var m_a := int(_me2["alt_a"]) + 1
 			_me2["alt_a"] = m_a
-			me2_pos.y += float(m_a) / ME2_FALL_Y_DIV
+			me2_pos.y += float(m_a / ME2_FALL_Y_DIV)
 			_me2["alt_h"] = me2_pos.y
 		_me2["pos"] = me2_pos
 		if me2_pos.y > ME2_SPARKLE_HANDOFF_Y:
@@ -618,12 +649,16 @@ func _step_logic() -> void:
 	# 8. Secuencia de ataques, láseres y cohete (#64-#69, #77).
 	var ao9_anim_changed := false
 	var ao5_anim_changed := false
+	# Los rayos avanzan antes de mostrarse para que salgan en su primera imagen.
+	for laser in [_laser_1, _laser_2]:
+		if bool(laser["visible"]):
+			_advance_actor_anim(laser)
 	if _ao7_flag_0:
 		_ao7_a += 1
 		if _ao7_a > AO7_LASER_1_START and not _laser_1_triggered:
 			_laser_1_triggered = true
-			_laser_flash = 1
-			_set_actor_anim(_ao9, 1)
+			_laser_1["visible"] = true
+			_set_actor_anim(_ao9, 1, TORNADO_HIT_ANIM_SPEED)
 			ao9_anim_changed = true
 			_spawn_rocket((_ao9["pos"] as Vector2) + TORNADO_ROCKET_OFFSET)
 			_ao9["flag_5"] = true
@@ -632,11 +667,11 @@ func _step_logic() -> void:
 				ao5_anim_changed = true
 			sound_requested.emit(SFX_LASER_1)
 			sound_requested.emit(SFX_LASER_2)
-		if _ao7_a > AO7_LASER_1_END and _laser_flash == 1:
-			_laser_flash = 0
+		if _ao7_a > AO7_LASER_1_END:
+			_laser_1["visible"] = false
 		if _ao7_a > AO7_LASER_2_START and not _laser_2_triggered:
 			_laser_2_triggered = true
-			_laser_flash = 2
+			_laser_2["visible"] = true
 			_ao9["flag_4"] = true
 			_sensor_mask_flag_0 = true
 			_sensor_mask_alt_a = SENSOR_MASK_FALL_INITIAL_A
@@ -645,10 +680,10 @@ func _step_logic() -> void:
 			sound_requested.emit(SFX_LASER_1)
 			sound_requested.emit(SFX_LASER_2)
 		if _ao7_a > AO7_LASER_2_END and not bool(_death_egg["falling"]):
-			if _laser_flash == 2:
-				_laser_flash = 0
+			_laser_2["visible"] = false
 			_me2["flag_1"] = true
 			_death_egg["falling"] = true
+			_death_egg["move_vel"] = _fusion_velocity(DEATH_EGG_FALL_DIR, DEATH_EGG_SPEED)
 
 	# 9. Actualización de animación del Tornado antes de comprobar #45
 	# (en el tick del cambio de animación no se avanza).
@@ -688,10 +723,10 @@ func _step_logic() -> void:
 		var e_val := int(_ao9["alt_e"]) + 1
 		_ao9["alt_e"] = e_val
 		var t_pos: Vector2 = _ao9["pos"]
-		t_pos.x -= float(e_val) / TORNADO_FALL_X_DIV
+		t_pos.x -= float(e_val / TORNADO_FALL_X_DIV)
 		var c_val := float(_ao9["alt_c"]) + 1.0
 		_ao9["alt_c"] = c_val
-		t_pos.y = c_val + sin(deg_to_rad(float(_ao9["alt_d"]))) * TORNADO_OSCILLATION_AMP
+		t_pos.y = _fusion_int(c_val + sin(deg_to_rad(float(_ao9["alt_d"]))) * TORNADO_OSCILLATION_AMP)
 		_ao9["pos"] = t_pos
 
 	# 13. Metal Sonic embistiendo (#62, Path decodificado).
@@ -712,8 +747,8 @@ func _step_logic() -> void:
 		var r: Dictionary = _rockets[i]
 		r["alt_a"] = int(r["alt_a"]) + 1
 		var r_pos: Vector2 = r["pos"]
-		r_pos.y += float(r["alt_a"]) / ROCKET_Y_DIV
-		r_pos.x += float(r["alt_b"]) / ROCKET_X_DIV
+		r_pos.y += float(int(r["alt_a"]) / ROCKET_Y_DIV)
+		r_pos.x += float(int(r["alt_b"]) / ROCKET_X_DIV)
 		r["alt_b"] = int(r["alt_b"]) - 1
 		r["pos"] = r_pos
 		if r_pos.y > OFFSCREEN_LIMIT_Y or r_pos.x < ROCKET_OFFSCREEN_LEFT_X:
@@ -725,22 +760,26 @@ func _step_logic() -> void:
 		for d in _debris:
 			var d_pos: Vector2 = (d["pos"] as Vector2) + (d["move_vel"] as Vector2)
 			d["pos"] = d_pos
-			_spawn_explosion(HANDLE_EXPLOSION_2, d_pos)
+			_spawn_explosion(HANDLE_EXPLOSION_2, Vector2(
+				_fusion_int(d_pos.x) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1),
+				_fusion_int(d_pos.y) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1)
+			))
 			if int(d["handle"]) == HANDLE_D3:
 				d3_x = d_pos.x
 		if d3_x > DEBRIS_DESTROY_X:
 			_debris_alive = false
 
-	# 16. Death Egg cayendo con Sonic 2 Boss Explosion cada tick (#69, #88).
-	if bool(_death_egg["falling"]):
-		var egg_vel := _fusion_velocity(DEATH_EGG_FALL_DIR, DEATH_EGG_FALL_SPEED)
-		var egg_pos: Vector2 = (_death_egg["pos"] as Vector2) + egg_vel
-		_death_egg["pos"] = egg_pos
-		var be_pos := egg_pos + Vector2(
-			float(_rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD)),
-			float(_rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD))
-		)
-		_spawn_boss_explosion(be_pos)
+	# 16. Death Egg: sube desde el tick 0, se detiene al salir por arriba (#94),
+	# baja tras el segundo láser (#69) y explota cada tick mientras exista (#88).
+	var egg_vel: Vector2 = _death_egg["move_vel"]
+	var egg_pos: Vector2 = (_death_egg["pos"] as Vector2) + egg_vel
+	_death_egg["pos"] = egg_pos
+	if egg_vel.y < 0.0 and egg_pos.y < DEATH_EGG_STOP_Y:
+		_death_egg["move_vel"] = Vector2.ZERO
+	_spawn_boss_explosion(Vector2(
+		_fusion_int(egg_pos.x) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD),
+		_fusion_int(egg_pos.y) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD)
+	))
 
 	# 17. Destellos alrededor de la Master Emerald (#90-#91).
 	var sparkle_anchor_active := bool(_me["flag_5"]) or bool(_me2["alive"])
@@ -762,7 +801,7 @@ func _step_logic() -> void:
 			var a44 := float(_ao44["alt_a"]) - 1.0
 			_ao44["alt_a"] = a44
 			var p44: Vector2 = _ao44["pos"]
-			p44.y = a44 + cos(deg_to_rad(float(b44))) * AO44_COS_AMP
+			p44.y = _fusion_int(a44 + cos(deg_to_rad(float(b44))) * AO44_COS_AMP)
 			_ao44["pos"] = p44
 			var me_p: Vector2 = _me["pos"]
 			me_p.y = p44.y + AO44_ME_OFFSET_Y
@@ -774,14 +813,14 @@ func _step_logic() -> void:
 					cp.y = CLOUD_WRAP_Y_RESET
 				c["pos"] = cp
 			var isl_p: Vector2 = _island["pos"]
-			isl_p.y -= ISLAND_ASCEND_STEP
+			isl_p.y = _fusion_int(isl_p.y - ISLAND_ASCEND_STEP)
 			_island["pos"] = isl_p
 		else:
 			var a44_exit := float(_ao44["alt_a"]) + 1.0
 			_ao44["alt_a"] = a44_exit
 			var p44_exit: Vector2 = _ao44["pos"]
 			p44_exit.x += 1.0
-			p44_exit.y = a44_exit + cos(deg_to_rad(float(_ao44["alt_b"]))) * AO44_COS_AMP
+			p44_exit.y = _fusion_int(a44_exit + cos(deg_to_rad(float(_ao44["alt_b"]))) * AO44_COS_AMP)
 			_ao44["pos"] = p44_exit
 			var me_exit: Vector2 = _me["pos"]
 			me_exit.x += 1.0
@@ -911,7 +950,7 @@ func _spawn_rocket(pos: Vector2) -> void:
 func _spawn_explosion(handle: int, pos: Vector2) -> void:
 	var id := "exp_%d" % _next_dyn_id
 	_next_dyn_id += 1
-	var order := 57 if handle == HANDLE_EXPLOSION_2 else 49
+	var order := DEBRIS_EXPLOSION_ORDER if handle == HANDLE_EXPLOSION_2 else EXPLOSION_ORDER
 	_explosions.append(_make_actor(id, handle, pos, order, 4, 0))
 
 
@@ -919,7 +958,7 @@ func _spawn_boss_explosion(pos: Vector2) -> void:
 	var id := "bexp_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var dir := _rng.randi_range(0, 15) * 2
-	_boss_explosions.append(_make_actor(id, HANDLE_BOSS_EXPLOSION, pos, 52, 0, dir))
+	_boss_explosions.append(_make_actor(id, HANDLE_BOSS_EXPLOSION, pos, BOSS_EXPLOSION_ORDER, 0, dir))
 
 
 func _spawn_emerald_sparkle(pos: Vector2) -> void:
@@ -967,8 +1006,9 @@ func _export_actor(a: Dictionary) -> Dictionary:
 	}
 
 
-func _set_actor_anim(a: Dictionary, new_anim: int) -> void:
+func _set_actor_anim(a: Dictionary, new_anim: int, speed_override: int = 0) -> void:
 	a["anim"] = new_anim
+	a["speed_override"] = speed_override
 	a["frame"] = 0
 	a["accum"] = 0
 	a["loops"] = 0
@@ -980,7 +1020,8 @@ func _set_actor_anim(a: Dictionary, new_anim: int) -> void:
 
 
 ## Avanza una animación un tick lógico usando el acumulador FRAME_STEP = 100.
-## Los objetos estáticos de Fusion con velocidad min != max corren a velocidad_max.
+## Los objetos estáticos de Fusion con velocidad min != max corren a velocidad_max,
+## salvo que el actor traiga "speed_override".
 func _advance_actor_anim(a: Dictionary) -> void:
 	if bool(a["anim_finished"]):
 		return
@@ -992,6 +1033,8 @@ func _advance_actor_anim(a: Dictionary) -> void:
 			a["anim_finished"] = true
 		return
 	var speed := clampi(int(dir_data.get("speed", 0)), 0, ANIM_SPEED_MAX)
+	if int(a.get("speed_override", 0)) > 0:
+		speed = int(a["speed_override"])
 	if speed <= 0:
 		return
 	var frame := clampi(int(a["frame"]), 0, count - 1)
@@ -1032,6 +1075,11 @@ func _dir_data(handle: int, anim: int, dir: int) -> Dictionary:
 	if keys.is_empty():
 		return {}
 	return (by_dir as Dictionary)[keys[0]]
+
+
+## Entero que guarda Fusion al asignar una posición (trunca hacia cero).
+static func _fusion_int(value: float) -> float:
+	return float(int(value))
 
 
 static func _fusion_velocity(dir: int, speed: float) -> Vector2:
