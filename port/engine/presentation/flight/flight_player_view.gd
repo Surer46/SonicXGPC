@@ -20,6 +20,7 @@ const TRAIL_HISTORY_MAX := 13
 var player: FlightPlayer = null
 var sprite: Sprite2D = null
 var trail_sprites: Array[Sprite2D] = []
+var sparkles_view: FlightSparklesView = null
 var current_anim: int = ANIM_FLY
 var current_frame: int = 0
 var color_tick: int = 0
@@ -32,7 +33,7 @@ var _trail_materials: Array[ShaderMaterial] = []
 var _history: Array[Dictionary] = []
 
 
-func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1) -> bool:
+func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1, p_sparkle_handle: int = FlightSparklesView.DEFAULT_SPARKLE_HANDLE) -> bool:
 	if p_assets == null or not p_assets.is_valid() or p_player == null:
 		return false
 	player = p_player
@@ -52,6 +53,8 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 			_store_anim(p_assets, ANIM_DEFEAT, raw_death, 50)
 
 	_ensure_nodes()
+	if p_sparkle_handle >= 0 and sparkles_view != null:
+		sparkles_view.setup(p_assets, p_player, p_sparkle_handle)
 	UserSettings.subscribe(self, _on_settings_changed)
 
 	current_anim = ANIM_FLY
@@ -92,6 +95,11 @@ func _ensure_nodes() -> void:
 		sprite.z_index = 0
 		_sprite_material = HyperPalette.create_material(Color.WHITE, true)
 		add_child(sprite)
+
+	if sparkles_view == null:
+		sparkles_view = FlightSparklesView.new()
+		sparkles_view.name = "Sparkles"
+		add_child(sparkles_view)
 
 
 func _on_settings_changed() -> void:
@@ -134,6 +142,8 @@ func tick() -> void:
 			_accum = 0
 		_history.clear()
 		_apply_visual()
+		if sparkles_view != null:
+			sparkles_view.tick()
 		return
 
 	var desired_anim := ANIM_HURT if (player.hurt_timer > 0 and _anims.has(ANIM_HURT)) else ANIM_FLY
@@ -155,6 +165,8 @@ func tick() -> void:
 
 	_record_history_if_active()
 	_apply_visual()
+	if sparkles_view != null:
+		sparkles_view.tick()
 
 
 func _can_show_trails() -> bool:
