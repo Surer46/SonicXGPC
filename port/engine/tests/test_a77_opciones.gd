@@ -319,7 +319,7 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 		return "HUD STYLE no salió con 2 personajes: %s" % str(video_two)
 	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "reset", "back"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)
-	if game_rows != ["doomsday_form", "super_stars", "animation", "back"]:
+	if game_rows != ["doomsday_form", "super_stars", "animation", "music_volume", "sfx_volume", "back"]:
 		return "filas GAME: %s" % str(game_rows)
 	return true
 
