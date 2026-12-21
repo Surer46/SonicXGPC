@@ -1,23 +1,52 @@
 class_name DeathEggFallView
 extends Node2D
-## Vista de la cinemática Death Egg Fall (A114).
+## Vista de la cinemática Death Egg Fall (A114/A124).
 ##
 ## SOLO DIBUJO: lee DeathEggFallSim y nunca la modifica. Reutiliza
 ## FlightSceneAssets para cargar texturas y hotspots desde
-## port/assets/death_egg_fall/escena.json y mantiene un Sprite2D reutilizado
-## por identificador de actor (sin crear ni destruir nodos cada tick).
+## port/assets/death_egg_fall/escena.json y reutiliza nodos Sprite2D (con pool
+## para explosiones y destellos).
 ##
-## Las nubes se ven en toda la vista; los demás actores solo dentro del frame de
-## 320 px (lo que espera fuera no asoma por las bandas laterales).
+## Sin recorte duro al frame de 320 px: fuera de las nubes y los láseres, cada
+## actor se desplaza en el dibujo con banda lateral suave según su X de anclaje.
+## La tinta OR (tinta 5 de Fusion) usa ink_or.gdshader con un BackBufferCopy por
+## grupo de efectos en su orden de dibujo.
 
 const Z_FADE := 1200
 const Z_UI := 1300
+
+const INK_OR_SHADER := preload("res://engine/presentation/ink_or.gdshader")
+
+const BAND_LEFT_OUT := -68.0
+const BAND_LEFT_IN := 40.0
+const BAND_RIGHT_IN := 280.0
+const BAND_RIGHT_OUT := 336.0
 
 const CLOUD_HANDLES: Array = [
 	DeathEggFallSim.HANDLE_SMALL_CLOUD,
 	DeathEggFallSim.HANDLE_SMALL_MEDIUM_CLOUD,
 	DeathEggFallSim.HANDLE_MEDIUM_CLOUD,
 	DeathEggFallSim.HANDLE_LARGE_CLOUD,
+]
+
+const UNSHIFTED_HANDLES: Array[int] = [
+	DeathEggFallSim.HANDLE_LASER_1,
+	DeathEggFallSim.HANDLE_LASER_2,
+]
+
+const POOLED_EFFECT_HANDLES: Array[int] = [
+	DeathEggFallSim.HANDLE_EXPLOSION,
+	DeathEggFallSim.HANDLE_EXPLOSION_2,
+	DeathEggFallSim.HANDLE_BOSS_EXPLOSION,
+	DeathEggFallSim.HANDLE_EMERALD_SPARKLE,
+]
+
+const OR_COPY_GROUPS: Array[Dictionary] = [
+	{"handle": DeathEggFallSim.HANDLE_SUPER_SONIC_2, "order": 33, "name": "BackBufferCopy_SS2"},
+	{"handle": DeathEggFallSim.HANDLE_EXPLOSION, "order": DeathEggFallSim.EXPLOSION_ORDER, "name": "BackBufferCopy_Explosion"},
+	{"handle": DeathEggFallSim.HANDLE_BOSS_EXPLOSION, "order": DeathEggFallSim.BOSS_EXPLOSION_ORDER, "name": "BackBufferCopy_BossExplosion"},
+	{"handle": DeathEggFallSim.HANDLE_EMERALD_SPARKLE, "order": 56, "name": "BackBufferCopy_Sparkle"},
+	{"handle": DeathEggFallSim.HANDLE_EXPLOSION_2, "order": DeathEggFallSim.DEBRIS_EXPLOSION_ORDER, "name": "BackBufferCopy_Explosion2"},
 ]
 
 ## Se omite el rótulo fijo "PRESS P TO SKIP" del original porque
@@ -29,12 +58,15 @@ var _assets: FlightSceneAssets = null
 var _view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
 
 var _clouds_layer: Node2D = null
-var _frame_clip: Control = null
 var _actors_layer: Node2D = null
 var _fade_rect: ColorRect = null
 var _add_material: CanvasItemMaterial = null
+var _or_material: ShaderMaterial = null
+var _back_buffer_copies: Dictionary = {} # handle: int -> BackBufferCopy
 
 var _actor_sprites: Dictionary = {} # id: String -> Sprite2D
+var _actor_handles: Dictionary = {} # id: String -> int
+var _effect_pool: Dictionary = {} # handle: int -> Array[Sprite2D]
 var _setup_done: bool = false
 
 
@@ -55,19 +87,25 @@ func setup(
 		_add_material = CanvasItemMaterial.new()
 		_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
+		_or_material = ShaderMaterial.new()
+		_or_material.shader = INK_OR_SHADER
+
 		_clouds_layer = Node2D.new()
 		_clouds_layer.name = "CloudsLayer"
 		add_child(_clouds_layer)
 
-		_frame_clip = Control.new()
-		_frame_clip.name = "FrameClip"
-		_frame_clip.clip_contents = true
-		_frame_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_frame_clip)
-
 		_actors_layer = Node2D.new()
 		_actors_layer.name = "ActorsLayer"
-		_frame_clip.add_child(_actors_layer)
+		add_child(_actors_layer)
+
+		for group in OR_COPY_GROUPS:
+			var bbc := BackBufferCopy.new()
+			bbc.name = String(group["name"])
+			bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+			bbc.z_index = int(group["order"])
+			bbc.visible = false
+			_actors_layer.add_child(bbc)
+			_back_buffer_copies[int(group["handle"])] = bbc
 
 		_fade_rect = ColorRect.new()
 		_fade_rect.name = "FadeOverlay"
@@ -84,7 +122,7 @@ func setup(
 	return true
 
 
-## Centra el frame, ajusta el recorte y cubre toda la vista con el fundido.
+## Centra el frame y cubre toda la vista con el fundido.
 func set_view_size(p_view_size: Vector2i) -> void:
 	if p_view_size.x > 0 and p_view_size.y > 0:
 		_view_size = p_view_size
@@ -92,11 +130,28 @@ func set_view_size(p_view_size: Vector2i) -> void:
 		return
 	var offset := frame_offset()
 	_clouds_layer.position = offset
-	_frame_clip.position = Vector2(offset.x, 0.0)
-	_frame_clip.size = Vector2(DeathEggFallSim.FRAME_WIDTH, float(_view_size.y))
-	_actors_layer.position = Vector2(0.0, offset.y)
+	_actors_layer.position = offset
 	_fade_rect.position = Vector2.ZERO
 	_fade_rect.size = Vector2(_view_size)
+
+
+## Desplazamiento lateral suave de solo dibujo para ocultar lo que espera fuera
+## en 16:9/16:10 sin cortar objetos con una línea vertical. En 4:3 devuelve 0.
+static func band_shift_x(frame_x: float, view_width: int) -> float:
+	var band := maxf(0.0, (float(view_width) - DeathEggFallSim.FRAME_WIDTH) * 0.5)
+	if band <= 0.0:
+		return 0.0
+	if frame_x <= BAND_LEFT_OUT:
+		return -band
+	if frame_x < BAND_LEFT_IN:
+		var t := (frame_x - BAND_LEFT_OUT) / (BAND_LEFT_IN - BAND_LEFT_OUT)
+		return -band * (1.0 - smoothstep(0.0, 1.0, t))
+	if frame_x <= BAND_RIGHT_IN:
+		return 0.0
+	if frame_x < BAND_RIGHT_OUT:
+		var t := (frame_x - BAND_RIGHT_IN) / (BAND_RIGHT_OUT - BAND_RIGHT_IN)
+		return band * smoothstep(0.0, 1.0, t)
+	return band
 
 
 ## Desplazamiento entero para centrar horizontalmente el frame de 320x240 sin recorte.
@@ -122,9 +177,20 @@ func actor_sprites() -> Dictionary:
 	return _actor_sprites.duplicate()
 
 
-## Rectángulo que recorta a todos los actores salvo las nubes.
-func frame_clip() -> Control:
-	return _frame_clip
+## Total de nodos Sprite2D creados en la vista (activos y en pool).
+func sprite_node_count() -> int:
+	var total := 0
+	for child in _clouds_layer.get_children():
+		if child is Sprite2D:
+			total += 1
+	for child in _actors_layer.get_children():
+		if child is Sprite2D:
+			total += 1
+	return total
+
+
+func back_buffer_copies() -> Dictionary:
+	return _back_buffer_copies.duplicate()
 
 
 func clouds_layer() -> Node2D:
@@ -140,10 +206,8 @@ func fade_rect() -> ColorRect:
 
 
 func _sync_actors() -> void:
-	for existing_var in _actor_sprites.values():
-		var existing := existing_var as Sprite2D
-		if existing != null:
-			existing.visible = false
+	var active_ids: Dictionary = {}
+	var active_or_handles: Dictionary = {}
 
 	var actors: Array[Dictionary] = _sim.actors()
 	for a in actors:
@@ -156,16 +220,25 @@ func _sync_actors() -> void:
 		if tex == null:
 			continue
 		var sp := _get_or_create_actor_sprite(id, handle)
+		active_ids[id] = true
 		var hs := _assets.image_hotspot(img_id)
 		var pos: Vector2 = a["position"]
+		var shift_x := 0.0
+		if not (handle in CLOUD_HANDLES) and not (handle in UNSHIFTED_HANDLES):
+			shift_x = band_shift_x(float(a.get("anchor_x", pos.x)), _view_size.x)
 		var order := int(a["order"])
 		var blend := String(a["blend"])
 		var alpha := clampf(float(a["alpha"]), 0.0, 1.0)
 
 		sp.texture = tex
-		sp.position = Vector2(roundi(pos.x) - hs.x, roundi(pos.y) - hs.y)
+		sp.position = Vector2(roundi(pos.x + shift_x) - hs.x, roundi(pos.y) - hs.y)
 		sp.z_index = order
-		if blend == "add":
+		if blend == "or":
+			sp.material = _or_material
+			sp.modulate = Color(1.0, 1.0, 1.0, alpha)
+			if _back_buffer_copies.has(handle):
+				active_or_handles[handle] = true
+		elif blend == "add":
 			sp.material = _add_material
 			sp.modulate = Color(1.0, 1.0, 1.0, alpha)
 		elif blend == "alpha":
@@ -175,6 +248,34 @@ func _sync_actors() -> void:
 			sp.material = null
 			sp.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		sp.visible = true
+
+	var to_release: Array[String] = []
+	for existing_id_var in _actor_sprites.keys():
+		var existing_id := String(existing_id_var)
+		if active_ids.has(existing_id):
+			continue
+		var existing := _actor_sprites[existing_id] as Sprite2D
+		if existing != null:
+			existing.visible = false
+		var existing_handle := int(_actor_handles.get(existing_id, -1))
+		if existing_handle in POOLED_EFFECT_HANDLES:
+			to_release.append(existing_id)
+
+	for release_id in to_release:
+		var sp_rel := _actor_sprites[release_id] as Sprite2D
+		var h_rel := int(_actor_handles[release_id])
+		_actor_sprites.erase(release_id)
+		_actor_handles.erase(release_id)
+		if sp_rel != null:
+			if not _effect_pool.has(h_rel):
+				var arr: Array[Sprite2D] = []
+				_effect_pool[h_rel] = arr
+			(_effect_pool[h_rel] as Array[Sprite2D]).append(sp_rel)
+
+	for h_var in _back_buffer_copies.keys():
+		var bbc := _back_buffer_copies[h_var] as BackBufferCopy
+		if bbc != null:
+			bbc.visible = active_or_handles.has(int(h_var))
 
 
 func _sync_fade() -> void:
@@ -190,11 +291,18 @@ func _sync_fade() -> void:
 func _get_or_create_actor_sprite(id: String, handle: int) -> Sprite2D:
 	if _actor_sprites.has(id):
 		return _actor_sprites[id] as Sprite2D
-	var sp := Sprite2D.new()
+	var sp: Sprite2D = null
+	if handle in POOLED_EFFECT_HANDLES and _effect_pool.has(handle):
+		var pool: Array[Sprite2D] = _effect_pool[handle]
+		if not pool.is_empty():
+			sp = pool.pop_back()
+	if sp == null:
+		sp = Sprite2D.new()
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var layer := _clouds_layer if handle in CLOUD_HANDLES else _actors_layer
+		layer.add_child(sp)
 	sp.name = id
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var layer := _clouds_layer if handle in CLOUD_HANDLES else _actors_layer
-	layer.add_child(sp)
 	_actor_sprites[id] = sp
+	_actor_handles[id] = handle
 	return sp

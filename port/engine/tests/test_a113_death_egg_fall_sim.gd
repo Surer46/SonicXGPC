@@ -175,7 +175,7 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 			if h == SMOKE_HANDLE:
 				return "Smoke (824) apareció en actors() en tick %d" % rt
 			var bl := String(a["blend"])
-			if bl != "normal" and bl != "add" and bl != "alpha":
+			if bl != "normal" and bl != "add" and bl != "or" and bl != "alpha":
 				return "blend desconocido '%s' en actor %s" % [bl, String(a["id"])]
 
 		if lt == 1 and _has_handle(acts, SimScript.HANDLE_D3):
@@ -495,11 +495,63 @@ func test_skip_termina_en_el_acto() -> Variant:
 	return true
 
 
+func test_boss_explosions_suben() -> Variant:
+	var sim := SimScript.new()
+	var initial_y := {}
+	var initial_dir := {}
+	var moved_up := 0
+	for _i in 120:
+		sim.step()
+		for a in sim.actors():
+			if int(a["handle"]) != SimScript.HANDLE_BOSS_EXPLOSION:
+				continue
+			var id := String(a["id"])
+			var d := int(a["dir"])
+			if not (d in [6, 7, 8, 9, 10]):
+				return "Boss Explosion %s con dirección inválida: %d" % [id, d]
+			var py := (a["position"] as Vector2).y
+			if not initial_y.has(id):
+				initial_y[id] = py
+				initial_dir[id] = d
+			elif py < float(initial_y[id]) - 10.0:
+				moved_up += 1
+	if moved_up == 0:
+		return "ninguna Boss Explosion subió más de 10 px en 120 ticks"
+	return true
+
+
+func test_isla_oculta_hasta_ascenso() -> Variant:
+	var sim := SimScript.new()
+	for a in sim.actors():
+		if int(a["handle"]) == SimScript.HANDLE_ISLAND:
+			return "Angel Island no debe aparecer en tick 0"
+	var first_island_y := INF
+	var prev_island_y := INF
+	for _i in MAX_TICKS:
+		sim.step()
+		var isl := _find_actor(sim.actors(), "island")
+		if isl.is_empty():
+			continue
+		var iy := (isl["position"] as Vector2).y
+		if first_island_y == INF:
+			first_island_y = iy
+			if iy >= 289.0:
+				return "Angel Island apareció antes de empezar a subir: y=%s" % str(iy)
+		elif iy > prev_island_y:
+			return "Angel Island bajó tras aparecer: %s -> %s" % [str(prev_island_y), str(iy)]
+		prev_island_y = iy
+		if sim.is_finished():
+			break
+	if first_island_y == INF:
+		return "Angel Island nunca apareció durante la cinemática"
+	return true
+
+
 func test_tinta_de_efectos() -> Variant:
 	var sim := SimScript.new()
-	var found_add := {}
+	var found_or := {}
 	var found_normal := {}
-	for _i in 1500:
+	for _i in MAX_TICKS:
 		sim.step()
 		for a in sim.actors():
 			var h := int(a["handle"])
@@ -511,7 +563,7 @@ func test_tinta_de_efectos() -> Variant:
 				SimScript.HANDLE_BOSS_EXPLOSION,
 				SimScript.HANDLE_EMERALD_SPARKLE,
 			]:
-				found_add[h] = bl
+				found_or[h] = bl
 			elif h in [
 				SimScript.HANDLE_TORNADO,
 				SimScript.HANDLE_SUPER_SONIC,
@@ -528,8 +580,8 @@ func test_tinta_de_efectos() -> Variant:
 		SimScript.HANDLE_BOSS_EXPLOSION,
 		SimScript.HANDLE_EMERALD_SPARKLE,
 	]:
-		if not found_add.has(h) or found_add[h] != "add":
-			return "handle %d debe tener blend 'add', dio %s" % [h, str(found_add.get(h, "AUSENTE"))]
+		if not found_or.has(h) or found_or[h] != "or":
+			return "handle %d debe tener blend 'or', dio %s" % [h, str(found_or.get(h, "AUSENTE"))]
 	for h in [
 		SimScript.HANDLE_TORNADO,
 		SimScript.HANDLE_SUPER_SONIC,

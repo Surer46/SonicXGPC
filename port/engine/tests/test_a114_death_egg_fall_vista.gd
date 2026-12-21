@@ -1,5 +1,5 @@
 extends RefCounted
-## Pruebas de A114: vista DeathEggFallView (sprites, visibilidad, ADD, encuadre y recorte).
+## Pruebas de A114/A124: vista DeathEggFallView (sprites, pool, tinta OR, banda lateral y tick 0).
 
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
@@ -10,6 +10,7 @@ const ALL_VIEWS := [
 	{"size": VIEW_4_3, "offset_x": 0.0},
 ]
 const MAX_TICKS := 3000
+const MAX_BOUNDED_SPRITES := 320
 
 
 func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
@@ -30,8 +31,8 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 	var mutated := sim.real_tick() != tick_before or sim.logic_tick() != logic_before
 	var same_tornado_node := view.actor_sprite("tornado") == tornado_sp_t0
 
-	# Avanzar hasta que Super Sonic se transforme (desaparece super_sonic, aparece active_2 y efecto ADD ss2_*).
-	var saw_add_ss2 := false
+	# Avanzar hasta que Super Sonic se transforme (desaparece super_sonic, aparece active_2 y efecto OR ss2_*).
+	var saw_or_ss2 := false
 	var saw_ss_hidden := false
 	var saw_active_2 := false
 	var saw_normal_tornado := false
@@ -51,20 +52,19 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 			saw_active_2 = true
 		var t_sp := view.actor_sprite("tornado")
 		if t_sp != null and t_sp.visible:
-			var t_mat := t_sp.material as CanvasItemMaterial
-			saw_normal_tornado = (t_mat == null or t_mat.blend_mode != CanvasItemMaterial.BLEND_MODE_ADD)
+			saw_normal_tornado = (t_sp.material == null)
 		var dict := view.actor_sprites()
 		for id_key in dict.keys():
 			if String(id_key).begins_with("ss2_"):
 				var eff_sp := dict[id_key] as Sprite2D
-				var mat := eff_sp.material as CanvasItemMaterial
-				if eff_sp.visible and mat != null and mat.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD:
-					saw_add_ss2 = true
-		if saw_ss_hidden and saw_active_2 and saw_add_ss2:
+				var smat := eff_sp.material as ShaderMaterial
+				if eff_sp.visible and smat != null and smat.shader == DeathEggFallView.INK_OR_SHADER:
+					saw_or_ss2 = true
+		if saw_ss_hidden and saw_active_2 and saw_or_ss2:
 			break
 
-	# Avanzar hasta que también desaparezca el efecto ADD de transformación.
-	var saw_add_hidden := false
+	# Avanzar hasta que también desaparezca el efecto OR de transformación.
+	var saw_or_hidden := false
 	for _i in 60:
 		sim.step()
 		view.sync()
@@ -73,9 +73,15 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 			if String(id_key).begins_with("ss2_"):
 				var eff_sp := dict2[id_key] as Sprite2D
 				if not eff_sp.visible:
-					saw_add_hidden = true
+					saw_or_hidden = true
 
 	var reused_tornado_after := view.actor_sprite("tornado") == tornado_sp_t0
+	var bbcs := view.back_buffer_copies()
+	var bbc_ok := bbcs.size() >= 4
+	for bbc_var in bbcs.values():
+		var bbc := bbc_var as BackBufferCopy
+		if bbc == null or bbc.copy_mode != BackBufferCopy.COPY_MODE_VIEWPORT:
+			bbc_ok = false
 	view.free()
 
 	if not ss_ok or not tornado_ok:
@@ -88,16 +94,77 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 		return "no ocultó super_sonic o no mostró active_2 tras transformación: ss_hidden=%s active_2=%s" % [
 			str(saw_ss_hidden), str(saw_active_2)
 		]
-	if not saw_add_ss2 or not saw_normal_tornado:
-		return "tinta ADD incorrecta: ss2_add=%s tornado_normal=%s" % [str(saw_add_ss2), str(saw_normal_tornado)]
-	if not saw_add_hidden:
+	if not saw_or_ss2 or not saw_normal_tornado:
+		return "tinta OR incorrecta: ss2_or=%s tornado_normal=%s" % [str(saw_or_ss2), str(saw_normal_tornado)]
+	if not saw_or_hidden:
 		return "no ocultó el sprite ss2 cuando terminó la animación"
 	if saw_skip_hint_sprite:
 		return "no debía dibujar el sprite fijo skip_hint (se usa UiInputHints)"
+	if not bbc_ok:
+		return "faltan BackBufferCopy en COPY_MODE_VIEWPORT para tinta OR"
 	return true
 
 
-func test_fundido_cubre_la_vista_y_actores_recortados_al_frame() -> Variant:
+func test_desplazamiento_de_banda() -> Variant:
+	var cases := [
+		{"w": 320, "x": -68.0, "exp": 0.0},
+		{"w": 320, "x": 40.0, "exp": 0.0},
+		{"w": 320, "x": 160.0, "exp": 0.0},
+		{"w": 320, "x": 280.0, "exp": 0.0},
+		{"w": 320, "x": 336.0, "exp": 0.0},
+		{"w": 384, "x": -68.0, "exp": -32.0},
+		{"w": 384, "x": 40.0, "exp": 0.0},
+		{"w": 384, "x": 160.0, "exp": 0.0},
+		{"w": 384, "x": 280.0, "exp": 0.0},
+		{"w": 384, "x": 336.0, "exp": 32.0},
+		{"w": 427, "x": -68.0, "exp": -53.5},
+		{"w": 427, "x": 40.0, "exp": 0.0},
+		{"w": 427, "x": 160.0, "exp": 0.0},
+		{"w": 427, "x": 280.0, "exp": 0.0},
+		{"w": 427, "x": 336.0, "exp": 53.5},
+	]
+	for c in cases:
+		var got := DeathEggFallView.band_shift_x(float(c["x"]), int(c["w"]))
+		if absf(got - float(c["exp"])) > 0.001:
+			return "band_shift_x(%s, %d) = %s (esperado %s)" % [
+				str(c["x"]), int(c["w"]), str(got), str(c["exp"])
+			]
+	return true
+
+
+func test_nadie_fuera_de_sitio_en_tick_0() -> Variant:
+	var waiting_prefixes := ["tornado", "flicky_", "laser_", "me", "me_2", "sonic_surprised", "active_2", "island"]
+	for sz in [VIEW_16_10, VIEW_16_9]:
+		var sim := DeathEggFallSim.new()
+		var view := DeathEggFallView.new()
+		if not view.setup(sim, sz):
+			view.free()
+			return "setup() falló en %s" % str(sz)
+		var layer_off := view.actors_layer().position
+		var screen_rect := Rect2(Vector2.ZERO, Vector2(sz))
+		var errors: Array[String] = []
+		for id_key in view.actor_sprites().keys():
+			var id := String(id_key)
+			var is_waiting := false
+			for p in waiting_prefixes:
+				if id == p or id.begins_with(p):
+					is_waiting = true
+					break
+			if not is_waiting:
+				continue
+			var sp := view.actor_sprite(id)
+			if sp == null or not sp.visible or sp.texture == null:
+				continue
+			var rect := Rect2(layer_off + sp.position, Vector2(sp.texture.get_width(), sp.texture.get_height()))
+			if screen_rect.intersects(rect):
+				errors.append("%s visible en tick 0 (%s): %s" % [id, str(sz), str(rect)])
+		view.free()
+		if not errors.is_empty():
+			return "; ".join(errors)
+	return true
+
+
+func test_fundido_cubre_vista_sin_frame_clip_y_sprites_acotados() -> Variant:
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
 	if not view.setup(sim, VIEW_16_10):
@@ -105,33 +172,31 @@ func test_fundido_cubre_la_vista_y_actores_recortados_al_frame() -> Variant:
 		return "DeathEggFallView.setup() devolvió false"
 
 	var errors: Array[String] = []
-	# En tick 0 el fade-in está en 1.0 y debe cubrir toda la vista en los tres aspectos.
 	for entry in ALL_VIEWS:
 		var sz: Vector2i = entry["size"]
 		var exp_ox: float = float(entry["offset_x"])
 		view.set_view_size(sz)
 		view.sync()
-		var clip := view.frame_clip()
 		var fade := view.fade_rect()
-		var actors_x := clip.position.x + view.actors_layer().position.x
-		if not is_equal_approx(actors_x, exp_ox) or not is_equal_approx(view.clouds_layer().position.x, exp_ox):
-			errors.append("frame no centrado en %s: actores_x=%s esperado=%s" % [str(sz), str(actors_x), str(exp_ox)])
-		if not clip.clip_contents or clip.position != Vector2(exp_ox, 0.0) or clip.size != Vector2(320.0, sz.y):
-			errors.append("recorte del frame mal en %s: pos=%s size=%s" % [str(sz), str(clip.position), str(clip.size)])
+		if not is_equal_approx(view.actors_layer().position.x, exp_ox) or not is_equal_approx(view.clouds_layer().position.x, exp_ox):
+			errors.append("frame no centrado en %s: actores_x=%s esperado=%s" % [
+				str(sz), str(view.actors_layer().position.x), str(exp_ox)
+			])
 		if not fade.visible or Rect2(fade.position, fade.size) != Rect2(Vector2.ZERO, Vector2(sz)):
 			errors.append("fade no cubre la vista en %s: vis=%s rect=%s" % [
 				str(sz), str(fade.visible), str(Rect2(fade.position, fade.size))
 			])
 
-	# Toda la escena: solo las nubes quedan fuera del recorte; los rayos se dibujan
-	# en la posición del objeto y las nubes solo saltan fuera de la vista.
 	view.set_view_size(VIEW_16_9)
 	var saw_laser := {}
 	var saw_side_band_cloud := false
 	var last_cloud_x := {}
-	for _i in MAX_TICKS:
+	var sprites_mid := -1
+	for i in MAX_TICKS:
 		sim.step()
 		view.sync()
+		if i == 1500:
+			sprites_mid = view.sprite_node_count()
 		var dict := view.actor_sprites()
 		for id_key in dict.keys():
 			var id := String(id_key)
@@ -149,9 +214,7 @@ func test_fundido_cubre_la_vista_y_actores_recortados_al_frame() -> Variant:
 				var right := left + sp.texture.get_width()
 				if left < 53.0 or right > 373.0:
 					saw_side_band_cloud = true
-				# Un salto de vuelta solo vale si la nube está fuera de la vista.
 				if last_cloud_x.has(id) and left - float(last_cloud_x[id]) > 100.0:
-					# (margen: la nube avanza hasta 6 px en el tick en que da la vuelta).
 					if left < float(VIEW_16_9.x) or float(last_cloud_x[id]) + sp.texture.get_width() > 7.0:
 						if errors.size() < 5:
 							errors.append("%s saltó a la vista: %s -> %s" % [id, str(last_cloud_x[id]), str(left)])
@@ -159,16 +222,21 @@ func test_fundido_cubre_la_vista_y_actores_recortados_al_frame() -> Variant:
 		if sim.is_finished():
 			break
 
-	var clip_is_parent := view.actors_layer().get_parent() == view.frame_clip()
+	var actors_direct := view.actors_layer().get_parent() == view
 	var clouds_free := view.clouds_layer().get_parent() == view
+	var final_sprites := view.sprite_node_count()
 	view.free()
 
 	if not errors.is_empty():
 		return "; ".join(errors)
-	if not clip_is_parent or not clouds_free:
-		return "jerarquía de recorte incorrecta: actores=%s nubes=%s" % [str(clip_is_parent), str(clouds_free)]
+	if not actors_direct or not clouds_free:
+		return "jerarquía de capas incorrecta sin FrameClip: actores=%s nubes=%s" % [str(actors_direct), str(clouds_free)]
 	if saw_laser.get("laser_1") != -40.0 or saw_laser.get("laser_2") != -34.0:
 		return "rayos fuera de la posición del objeto: %s" % str(saw_laser)
 	if not saw_side_band_cloud:
 		return "no se verificó ninguna nube extendiéndose en las bandas laterales"
+	if final_sprites > MAX_BOUNDED_SPRITES:
+		return "número de Sprite2D sin acotar al final: %d (máx %d)" % [final_sprites, MAX_BOUNDED_SPRITES]
+	if sprites_mid > 0 and final_sprites > sprites_mid + 30:
+		return "Sprite2D siguió creciendo en la segunda mitad: tick1500=%d final=%d" % [sprites_mid, final_sprites]
 	return true
