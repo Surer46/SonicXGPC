@@ -1,5 +1,5 @@
 extends RefCounted
-## Pruebas de A101: esqueleto de la escena Death Egg Fall y su enlace desde The Doomsday.
+## Pruebas de A101: esqueleto de la cinemática Death Egg Fall y su enlace desde The Doomsday.
 
 const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
 const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall.tscn")
@@ -80,10 +80,10 @@ func test_termina_tras_placeholder_ticks_y_pide_final_fall_1() -> Variant:
 	var placeholder_ticks: int = sc.PLACEHOLDER_TICKS
 	for _i in placeholder_ticks - 1:
 		sc.step()
-	var done_early := not requested.is_empty() or sc.is_finished()
+	var done_early: bool = not requested.is_empty() or sc.is_finished()
 	sc.step()
 	var ticks_done: int = sc.tick_count()
-	var finished := sc.is_finished()
+	var finished: bool = sc.is_finished()
 	var music_after := audio.current_music_id()
 	var playing_after := audio.is_music_playing()
 
@@ -119,7 +119,7 @@ func test_physics_process_avanza_ticks() -> Variant:
 	for _i in placeholder_ticks:
 		sc._physics_process(1.0 / 60.0)
 	var ticks_done: int = sc.tick_count()
-	var finished := sc.is_finished()
+	var finished: bool = sc.is_finished()
 	sc.free()
 	audio.free()
 
@@ -152,7 +152,7 @@ func test_saltar_con_confirmar_y_otros_controles_termina_antes() -> Variant:
 		sc._input(case_data["event"] as InputEvent)
 		var placeholder_ticks: int = sc.PLACEHOLDER_TICKS
 		var ticks_after: int = sc.tick_count()
-		var finished := sc.is_finished()
+		var finished: bool = sc.is_finished()
 		var playing_after := audio.is_music_playing()
 		sc.free()
 		audio.free()
@@ -171,7 +171,7 @@ func test_saltar_con_confirmar_y_otros_controles_termina_antes() -> Variant:
 	sc_ignore._input(_key_event(KEY_A, true))
 	sc_ignore._input(_key_event(KEY_ESCAPE, true))
 	sc_ignore._input(_key_event(KEY_F1, true))
-	var skipped_by_unrelated := sc_ignore.is_finished()
+	var skipped_by_unrelated: bool = sc_ignore.is_finished()
 	sc_ignore.free()
 	audio_ignore.free()
 	if skipped_by_unrelated:
@@ -189,16 +189,16 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		var sc := DEATH_EGG_FALL_SCENE.instantiate()
 		sc.auto_change_scene = false
 		sc.setup(view, false, audio)
-		var bg := sc.background_rect()
-		var bg_color := bg.color if bg != null else Color.TRANSPARENT
-		var bg_rect := Rect2(bg.position, bg.size) if bg != null else Rect2()
-		var hints := sc.input_hints()
-		var hints_visible := hints != null and hints.visible
+		var bg: ColorRect = sc.background_rect()
+		var bg_color: Color = bg.color if bg != null else Color.TRANSPARENT
+		var bg_rect: Rect2 = Rect2(bg.position, bg.size) if bg != null else Rect2()
+		var hints: UiInputHints = sc.input_hints()
+		var hints_visible: bool = hints != null and hints.visible
 		var select_label := hints.get_node_or_null("SelectLabel") as UiText if hints != null else null
 		var back_label := hints.get_node_or_null("BackLabel") as CanvasItem if hints != null else null
-		var label_text := select_label.text if select_label != null else ""
-		var back_hidden := back_label != null and not back_label.visible
-		var rects := hints.visible_rects() if hints != null else []
+		var label_text: String = select_label.text if select_label != null else ""
+		var back_hidden: bool = back_label != null and not back_label.visible
+		var rects: Array[Rect2] = hints.visible_rects() if hints != null else []
 		sc.free()
 		audio.free()
 
@@ -210,11 +210,11 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 			return "ayuda SKIP inválida en %s: vis=%s txt=%s back_hidden=%s rects=%d" % [
 				str(view), str(hints_visible), label_text, str(back_hidden), rects.size()
 			]
-		var union_r := rects[0]
+		var union_r: Rect2 = rects[0]
 		for i in range(1, rects.size()):
 			union_r = union_r.merge(rects[i])
-		var expected_right := float(view.x - UiInputHints.RIGHT_MARGIN)
-		var expected_bottom := float(view.y - UiInputHints.BOTTOM_MARGIN)
+		var expected_right: float = float(view.x - UiInputHints.RIGHT_MARGIN)
+		var expected_bottom: float = float(view.y - UiInputHints.BOTTOM_MARGIN + 2 * UiStyle.TEXT_BOX_PAD)
 		if not is_equal_approx(union_r.end.x, expected_right) or union_r.end.y > expected_bottom + 0.01:
 			return "ayuda SKIP no está abajo a la derecha en %s: rect=%s exp_r=%s exp_b=%s" % [
 				str(view), str(union_r), str(expected_right), str(expected_bottom)
@@ -224,7 +224,7 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 	var sc_mob := DEATH_EGG_FALL_SCENE.instantiate()
 	sc_mob.auto_change_scene = false
 	sc_mob.setup(VIEW_16_9, true, audio_mob)
-	var mob_hidden := sc_mob.input_hints() != null and not sc_mob.input_hints().visible
+	var mob_hidden: bool = sc_mob.input_hints() != null and not sc_mob.input_hints().visible
 	sc_mob.free()
 	audio_mob.free()
 	if not mob_hidden:
@@ -233,7 +233,7 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 
 
 func test_debug_level_return_f1_sigue_funcionando() -> Variant:
-	var dbg := DebugLevelReturn.new()
+	var dbg := preload("res://menus/debug_level_return.gd").new()
 	dbg.armed = true
 	dbg.auto_change_scene = false
 	var requested: Array[String] = []
@@ -247,11 +247,10 @@ func test_debug_level_return_f1_sigue_funcionando() -> Variant:
 	sc.setup(VIEW_16_9, false, audio)
 	var f1 := _key_event(KEY_F1, true)
 	sc._input(f1)
-	var skipped := sc.is_finished()
-	var handled := dbg.handle_input(f1)
+	var skipped: bool = sc.is_finished()
+	var handled: bool = dbg.handle_input(f1)
 	sc.free()
 	audio.free()
-	dbg.free()
 
 	if skipped or not handled or requested != [MenuRoutes.ACT_SELECT_SCENE]:
 		return "F1 no volvió a Act Select desde Death Egg Fall: skipped=%s handled=%s req=%s" % [

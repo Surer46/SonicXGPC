@@ -1,3 +1,5 @@
+class_name DeathEggFall
+
 extends Node2D
 ## Esqueleto de la cinemática Death Egg Fall (A101).
 ##
@@ -189,7 +191,7 @@ func _apply_skip_hint_override() -> void:
 	select_label.text = SKIP_HINT_LABEL
 	select_label.visible = true
 
-	var text_h := UiText.glyph_height()
+	var text_h := UiStyle.glyph_height()
 	var max_h := text_h
 	var show_gamepad := _input_hints.is_showing_gamepad()
 	var icon_w := 0
