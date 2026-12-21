@@ -6,6 +6,11 @@ el directorio indicado:
   verde.png, azul_claro.png, morada.png, naranja.png,
   azul.png, gris.png, roja.png, dorada.png
 
+Ademas genera las esmeraldas compactas de 12x8 del Data Select en
+port/assets/ui/data_select/esmeraldas/<color>.png (misma paleta por fase; gris
+para las no conseguidas) a partir de la plantilla de 12x8 del original (handles
+7574 y 959 del .mfa).
+
 Uso:
   python -I -B tools/pixel_art/emeralds.py port/assets/ui/esmeraldas --hoja .scratch/esmeraldas_hoja.png
 """
@@ -13,6 +18,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -27,6 +33,26 @@ HEIGHT = 14
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ORIGINALS_DIR = REPO_ROOT / "port" / "assets" / "final_fall" / "images"
+
+TOOLS_FUSION_DIR = REPO_ROOT / "tools" / "fusion"
+if str(TOOLS_FUSION_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_FUSION_DIR))
+
+import mfa_reader  # noqa: E402
+
+# Ruta de solo lectura del .mfa del original (referencia; no se modifica).
+MFA_PATH_DEFAULT = Path(r"C:\ProyectosNE\SXGPC\decompiled\_nebula\Dumps\Sonic XG Classic Community's Cut\SonicXGClassic-compressed 16by9ONLY.mfa")
+
+# Esmeralda compacta de 12x8 para el Data Select (Zuy, 2026-12-20). Se recorta del
+# original del .mfa: el handle 7574 es la plantilla de la gema en gris y el 959 es
+# la misma silueta ya coloreada por fase (referencia, forma idéntica; no se usa para
+# el tono). Cada salida se recolorea con la paleta de PALETTES del color de fase.
+DATA_SELECT_SOURCE_HANDLE = 7574
+DATA_SELECT_SOURCE_HANDLE_REFERENCE = 959
+DATA_SELECT_ORIGEN: tuple[int, int] = (29, 0)  # cluster superior centrado del lienzo 71x67 del original
+DATA_SELECT_WIDTH = 12
+DATA_SELECT_HEIGHT = 8
+DATA_SELECT_DIR = REPO_ROOT / "port" / "assets" / "ui" / "data_select" / "esmeraldas"
 
 # Correspondencia entre nombre de salida e imagen original del .mfa.
 ORIGINAL_EMERALDS: Tuple[Tuple[str, int], ...] = (
@@ -158,12 +184,15 @@ def parse_facet_map(rows: Sequence[str] = FACET_MAP) -> List[List[int]]:
 
 
 def render_emerald(grid: Sequence[Sequence[int]], palette: Dict[int, RGB]) -> Image.Image:
-    """Renderiza una esmeralda 19x14 RGBA con alfa estrictamente 0 o 255."""
-    img = Image.new("RGBA", (WIDTH, HEIGHT), TRANSPARENT)
+    """Renderiza una gema RGBA con alfa estrictamente 0 o 255, del tamanio del grid."""
+    height = len(grid)
+    width = len(grid[0])
+    img = Image.new("RGBA", (width, height), TRANSPARENT)
     pixels = img.load()
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
-            tone = grid[y][x]
+    for y in range(height):
+        row = grid[y]
+        for x in range(width):
+            tone = row[x]
             if tone == 0:
                 pixels[x, y] = TRANSPARENT
             else:
@@ -244,12 +273,47 @@ def build_contact_sheet(
     return sheet
 
 
+def _compact_emerald_grid(mfa_path: Path = MFA_PATH_DEFAULT) -> List[List[int]]:
+    """Extrae la gema de 12x8 del handle 7574 del .mfa y cuantifica sus niveles
+    de gris en los 7 tonos de faceta (1 = mas oscuro, 7 = mas claro), preservando
+    el sombreado de la plantilla original del original."""
+    if not mfa_path.exists():
+        raise FileNotFoundError(f"No se encontro el .mfa de referencia: {mfa_path}")
+    with mfa_reader.MFAReader(mfa_path) as mfa:
+        img = mfa.decode_image(DATA_SELECT_SOURCE_HANDLE).convert("RGBA")
+    ox, oy = DATA_SELECT_ORIGEN
+    w, h = DATA_SELECT_WIDTH, DATA_SELECT_HEIGHT
+    brillo: Dict[Tuple[int, int, int], int] = {}
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = img.getpixel((ox + x, oy + y))
+            if a > 0:
+                brillo[(r, g, b)] = r + g + b
+    orden = sorted(brillo, key=lambda c: (brillo[c], c[0], c[1], c[2]))
+    n = len(orden)
+    tono_de: Dict[Tuple[int, int, int], int] = {}
+    for i, color in enumerate(orden):
+        tono_de[color] = 1 if n == 1 else round(i / (n - 1) * 6) + 1
+    grid: List[List[int]] = [[0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = img.getpixel((ox + x, oy + y))
+            grid[y][x] = 0 if a == 0 else tono_de[(r, g, b)]
+    return grid
+
+
 def generate_all(
     out_dir: Path,
     hoja_path: Optional[Path] = None,
     originals_dir: Path = ORIGINALS_DIR,
+    mfa_path: Path = MFA_PATH_DEFAULT,
 ) -> Dict[str, float]:
-    """Genera las 8 esmeraldas y opcionalmente la hoja comparativa. Devuelve diffs medios."""
+    """Genera las 8 esmeraldas y opcionalmente la hoja comparativa. Devuelve diffs medios.
+
+    Ademas genera las esmeraldas compactas de 12x8 del Data Select en
+    port/assets/ui/data_select/esmeraldas/<color>.png (una por paleta de PALETTES,
+    incluida gris para las no conseguidas) cuando el .mfa de referencia esta disponible.
+    """
     grid = parse_facet_map(FACET_MAP)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -264,6 +328,18 @@ def generate_all(
         if name in originals:
             diffs[name] = mean_channel_diff(originals_dir / f"{originals[name]}.png", img)
 
+    # Salida adicional: esmeraldas de 12x8 para el Data Select.
+    try:
+        compact_grid = _compact_emerald_grid(mfa_path)
+    except FileNotFoundError as exc:
+        print(f"Aviso: {exc}; se omiten las esmeraldas compactas del Data Select")
+        compact_grid = None
+    if compact_grid is not None:
+        DATA_SELECT_DIR.mkdir(parents=True, exist_ok=True)
+        for name in ALL_EMERALD_NAMES:
+            img = render_emerald(compact_grid, PALETTES[name])
+            img.save(DATA_SELECT_DIR / f"{name}.png", format="PNG", optimize=False, compress_level=9)
+
     if hoja_path is not None:
         hoja_path.parent.mkdir(parents=True, exist_ok=True)
         sheet = build_contact_sheet(originals_dir, rendered_map)
@@ -273,12 +349,20 @@ def generate_all(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Genera las ocho esmeraldas pixel-art (A72).")
-    parser.add_argument("out_dir", type=Path, help="Directorio de salida para los PNG.")
+    parser = argparse.ArgumentParser(
+        description="Genera las ocho esmeraldas pixel-art (A72) y las compactas del Data Select."
+    )
+    parser.add_argument("out_dir", type=Path, help="Directorio de salida para los PNG de las ocho esmeraldas.")
     parser.add_argument("--hoja", type=Path, default=None, help="Ruta opcional para la hoja comparativa.")
+    parser.add_argument(
+        "--mfa",
+        type=Path,
+        default=MFA_PATH_DEFAULT,
+        help="Ruta del .mfa de referencia (solo para las esmeraldas compactas del Data Select).",
+    )
     args = parser.parse_args(argv)
 
-    diffs = generate_all(args.out_dir, hoja_path=args.hoja)
+    diffs = generate_all(args.out_dir, hoja_path=args.hoja, mfa_path=args.mfa)
     for name, diff in diffs.items():
         print(f"{name:10s}: diff_media={diff:.2f}")
     return 0
