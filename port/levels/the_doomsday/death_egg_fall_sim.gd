@@ -172,6 +172,8 @@ const DEATH_EGG_FALL_DIR := 24
 const DEATH_EGG_STOP_Y := -30.0
 const BOSS_EXPLOSION_SPREAD := 20
 const BOSS_EXPLOSION_MAX_FRAME := 7
+const BOSS_EXPLOSION_SPEED := 9.0
+const BOSS_EXPLOSION_DIRS: Array[int] = [6, 7, 8, 9, 10]
 ## #95-#100: cada explosión sale en X(Dn) - 15 + Random(30), igual en Y.
 const DEBRIS_EXPLOSION_MIN := -15
 const DEBRIS_EXPLOSION_RANDOM := 30
@@ -373,6 +375,7 @@ func reset() -> void:
 	_ao44["flag_0"] = false
 
 	_island = _make_actor("island", HANDLE_ISLAND, Vector2(161.0, 289.0), 6, 0, 0)
+	_island["visible"] = false
 	_skip_hint = _make_actor("skip_hint", HANDLE_SKIP_HINT, Vector2(17.0, 212.0), 64, 0, 0)
 	_skip_hint["visible"] = false
 
@@ -407,7 +410,8 @@ func step() -> void:
 				rpos + Vector2(
 					float(_rng.randi_range(-ROCKET_EXPLOSION_SPREAD, ROCKET_EXPLOSION_SPREAD)),
 					float(_rng.randi_range(-ROCKET_EXPLOSION_SPREAD, ROCKET_EXPLOSION_SPREAD))
-				)
+				),
+				rpos.x
 			)
 		var tornado_pos: Vector2 = _ao9["pos"]
 		if bool(_ao9["flag_4"]) and tornado_pos.x > OFFSCREEN_LIMIT_LEFT_X and tornado_pos.y < OFFSCREEN_LIMIT_Y:
@@ -416,7 +420,8 @@ func step() -> void:
 				tornado_pos + TORNADO_EXPLOSION_OFFSET + Vector2(
 					float(_rng.randi_range(-TORNADO_EXPLOSION_SPREAD, TORNADO_EXPLOSION_SPREAD)),
 					float(_rng.randi_range(-TORNADO_EXPLOSION_SPREAD, TORNADO_EXPLOSION_SPREAD))
-				)
+				),
+				tornado_pos.x
 			)
 
 	# Acumulador exacto de 47 ticks lógicos por cada 60 ticks reales.
@@ -466,7 +471,8 @@ func music_volume() -> int:
 ## Lista ordenada de actores visibles en este tick (coordenadas del frame 320x480).
 func actors() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.append(_export_actor(_island))
+	if bool(_island["visible"]):
+		out.append(_export_actor(_island))
 	for c in _clouds:
 		out.append(_export_actor(c))
 	if bool(_me2["alive"]):
@@ -763,7 +769,7 @@ func _step_logic() -> void:
 			_spawn_explosion(HANDLE_EXPLOSION_2, Vector2(
 				_fusion_int(d_pos.x) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1),
 				_fusion_int(d_pos.y) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1)
-			))
+			), d_pos.x)
 			if int(d["handle"]) == HANDLE_D3:
 				d3_x = d_pos.x
 		if d3_x > DEBRIS_DESTROY_X:
@@ -779,7 +785,7 @@ func _step_logic() -> void:
 	_spawn_boss_explosion(Vector2(
 		_fusion_int(egg_pos.x) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD),
 		_fusion_int(egg_pos.y) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD)
-	))
+	), egg_pos.x)
 
 	# 17. Destellos alrededor de la Master Emerald (#90-#91).
 	var sparkle_anchor_active := bool(_me["flag_5"]) or bool(_me2["alive"])
@@ -789,7 +795,7 @@ func _step_logic() -> void:
 			float(-SPARKLE_SPREAD_HALF + _rng.randi_range(0, SPARKLE_SPREAD_HALF * 2 - 1)),
 			float(-SPARKLE_SPREAD_HALF + _rng.randi_range(0, SPARKLE_SPREAD_HALF * 2 - 1))
 		)
-		_spawn_emerald_sparkle(sp_pos)
+		_spawn_emerald_sparkle(sp_pos, anchor.x)
 
 	# 18. Parte final: Metal Sonic con Master Emerald y Angel Island (#80-#86, #110).
 	if bool(_ao44["flag_0"]):
@@ -812,6 +818,7 @@ func _step_logic() -> void:
 				if cp.y < CLOUD_WRAP_Y_MIN:
 					cp.y = CLOUD_WRAP_Y_RESET
 				c["pos"] = cp
+			_island["visible"] = true
 			var isl_p: Vector2 = _island["pos"]
 			isl_p.y = _fusion_int(isl_p.y - ISLAND_ASCEND_STEP)
 			_island["pos"] = isl_p
@@ -877,6 +884,9 @@ func _step_logic() -> void:
 
 	for i in range(_boss_explosions.size() - 1, -1, -1):
 		var be: Dictionary = _boss_explosions[i]
+		var be_accum: Vector2 = (be["pos_accum"] as Vector2) + (be["move_vel"] as Vector2)
+		be["pos_accum"] = be_accum
+		be["pos"] = be_accum
 		_advance_actor_anim(be)
 		if int(be["frame"]) > BOSS_EXPLOSION_MAX_FRAME or bool(be["anim_finished"]):
 			_boss_explosions.remove_at(i)
@@ -947,25 +957,33 @@ func _spawn_rocket(pos: Vector2) -> void:
 	_rockets.append(r)
 
 
-func _spawn_explosion(handle: int, pos: Vector2) -> void:
+func _spawn_explosion(handle: int, pos: Vector2, anchor_x: float) -> void:
 	var id := "exp_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var order := DEBRIS_EXPLOSION_ORDER if handle == HANDLE_EXPLOSION_2 else EXPLOSION_ORDER
-	_explosions.append(_make_actor(id, handle, pos, order, 4, 0))
+	var e := _make_actor(id, handle, pos, order, 4, 0)
+	e["anchor_x"] = anchor_x
+	_explosions.append(e)
 
 
-func _spawn_boss_explosion(pos: Vector2) -> void:
+func _spawn_boss_explosion(pos: Vector2, anchor_x: float) -> void:
 	var id := "bexp_%d" % _next_dyn_id
 	_next_dyn_id += 1
-	var dir := _rng.randi_range(0, 15) * 2
-	_boss_explosions.append(_make_actor(id, HANDLE_BOSS_EXPLOSION, pos, BOSS_EXPLOSION_ORDER, 0, dir))
+	var dir: int = BOSS_EXPLOSION_DIRS[_rng.randi_range(0, BOSS_EXPLOSION_DIRS.size() - 1)]
+	var be := _make_actor(id, HANDLE_BOSS_EXPLOSION, pos, BOSS_EXPLOSION_ORDER, 0, dir)
+	be["move_vel"] = _fusion_velocity(dir, BOSS_EXPLOSION_SPEED)
+	be["pos_accum"] = pos
+	be["anchor_x"] = anchor_x
+	_boss_explosions.append(be)
 
 
-func _spawn_emerald_sparkle(pos: Vector2) -> void:
+func _spawn_emerald_sparkle(pos: Vector2, anchor_x: float) -> void:
 	var id := "sparkle_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var dir := _rng.randi_range(0, 15) * 2
-	_emerald_sparkles.append(_make_actor(id, HANDLE_EMERALD_SPARKLE, pos, 56, 0, dir))
+	var sp := _make_actor(id, HANDLE_EMERALD_SPARKLE, pos, 56, 0, dir)
+	sp["anchor_x"] = anchor_x
+	_emerald_sparkles.append(sp)
 
 
 func _make_actor(id: String, handle: int, pos: Vector2, order: int, anim: int, dir: int) -> Dictionary:
@@ -1000,6 +1018,7 @@ func _export_actor(a: Dictionary) -> Dictionary:
 		"frame": int(a["frame"]),
 		"image": int(a["image"]),
 		"position": a["pos"] as Vector2,
+		"anchor_x": float(a.get("anchor_x", (a["pos"] as Vector2).x)),
 		"order": int(a["order"]),
 		"blend": String(a["blend"]),
 		"alpha": float(a["alpha"]),
@@ -1074,7 +1093,16 @@ func _dir_data(handle: int, anim: int, dir: int) -> Dictionary:
 	var keys := (by_dir as Dictionary).keys()
 	if keys.is_empty():
 		return {}
-	return (by_dir as Dictionary)[keys[0]]
+	var best_key: int = int(keys[0])
+	var best_dist := 32
+	for k in keys:
+		var kd := int(k)
+		var raw_dist := absi(kd - dir) % 32
+		var dist := mini(raw_dist, 32 - raw_dist)
+		if dist < best_dist:
+			best_dist = dist
+			best_key = kd
+	return (by_dir as Dictionary)[best_key]
 
 
 ## Entero que guarda Fusion al asignar una posición (trunca hacia cero).
@@ -1129,7 +1157,9 @@ func _index_escena_metadata() -> void:
 		var op_val: Variant = (o as Dictionary).get("opacidad", null)
 		var blend := "normal"
 		var alpha := 1.0
-		if tinta == 5 or tinta == 9:
+		if tinta == 5:
+			blend = "or"
+		elif tinta == 9:
 			blend = "add"
 		elif tinta == 1:
 			blend = "alpha"
