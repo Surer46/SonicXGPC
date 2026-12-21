@@ -53,7 +53,8 @@ static func _ticks(lv: Level, n: int) -> void:
 
 ## a) El cargador instancia las 20 plataformas de la ruta de Sonic en FF1
 ## (7 PlatformFall, 2 MovingBlock1, 2 MovingBlock 2, 9 Active 74) y deja
-## inertes las 16 restantes dentro del mapa (1 descartada fuera del mapa).
+## inertes las 15 restantes dentro del mapa (1 descartada fuera del mapa).
+## La barrera de personaje ("Great! A WALL!") no queda inerte con Sonic (A129).
 func test_carga_plataformas_acto1() -> Variant:
 	var res := ObjectLoader.load_layout(LAYOUT)
 	if not res.ok:
@@ -84,7 +85,6 @@ func test_carga_plataformas_acto1() -> Variant:
 		# A14: las 2 bossplatform ya no son inertes (van en boss_platforms).
 		"Active 23": 1,
 		"Active 54": 1,
-		"Great! A WALL!": 1,
 	}
 	if inert_plat != want_inert_plat:
 		return "plataformas inertes: %s" % str(inert_plat)
