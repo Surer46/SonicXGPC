@@ -56,6 +56,9 @@ func test_asteroides_empujan_sin_anillos_ni_golpe() -> Variant:
 		var lv := data[0] as FlightLevel
 		var p := data[1] as FlightPlayer
 		var pv := _view(assets, p)
+		if pv == null:
+			lv.free()
+			return "no se pudo crear FlightPlayerView"
 		_entry_to_active(lv, p)
 
 		p.rings = RINGS
@@ -70,12 +73,15 @@ func test_asteroides_empujan_sin_anillos_ni_golpe() -> Variant:
 		var push_left := p.external_push_x_sub == -4 * 256
 		var anim_fly := pv.current_anim == FlightPlayerView.ANIM_FLY
 		var no_hurt := p.hurt_timer == 0
-		pv.free()
-		lv.free()
+		var err := ""
 		if not (rings_ok and push_left and anim_fly and no_hurt):
-			return "asteroide %d: rings=%d push_x_sub=%d anim=%d hurt_timer=%d" % [
+			err = "asteroide %d: rings=%d push_x_sub=%d anim=%d hurt_timer=%d" % [
 				size, p.rings, p.external_push_x_sub, pv.current_anim, p.hurt_timer
 			]
+		pv.free()
+		lv.free()
+		if err != "":
+			return err
 	return true
 
 
@@ -87,6 +93,9 @@ func test_choque_jefe_ponen_anim_de_golpe() -> Variant:
 	var p := data[1] as FlightPlayer
 	var b := lv.boss as FlightBoss
 	var pv := _view(assets, p)
+	if pv == null:
+		lv.free()
+		return "no se pudo crear FlightPlayerView"
 	_entry_to_active(lv, p)
 
 	p.state = FlightPlayer.State.ACTIVE
@@ -94,7 +103,7 @@ func test_choque_jefe_ponen_anim_de_golpe() -> Variant:
 	b.hp = 3
 	b.state = FlightBoss.State.WAITING_HIT
 	b.x_sub = p.x_sub
-	p.y_sub = b.collision_y_px() * 256
+	p.y_sub = roundi(b.collision_y_px() * 256.0)
 
 	lv.tick()
 	pv.tick()
@@ -104,12 +113,15 @@ func test_choque_jefe_ponen_anim_de_golpe() -> Variant:
 	var hurt_anim := pv.current_anim == FlightPlayerView.ANIM_HURT
 	var hurt_timer := p.hurt_timer == PhysicsConstants.FLIGHT_PUSH_MEDIUM_DURATION
 	var hp_ok := b.hp == 2
-	pv.free()
-	lv.free()
+	var err := ""
 	if not (rings_ok and push_med and hurt_anim and hurt_timer and hp_ok):
-		return "jefe: rings=%d push_kind=%d push_x_sub=%d anim=%d hurt_timer=%d hp=%d" % [
+		err = "jefe: rings=%d push_kind=%d push_x_sub=%d anim=%d hurt_timer=%d hp=%d" % [
 			p.rings, p.push_kind, p.external_push_x_sub, pv.current_anim, p.hurt_timer, b.hp
 		]
+	pv.free()
+	lv.free()
+	if err != "":
+		return err
 	return true
 
 
@@ -121,6 +133,9 @@ func test_cohete_empuja_sin_anillos_con_anim_de_golpe() -> Variant:
 	var p := data[1] as FlightPlayer
 	var b := lv.boss as FlightBoss
 	var pv := _view(assets, p)
+	if pv == null:
+		lv.free()
+		return "no se pudo crear FlightPlayerView"
 	_entry_to_active(lv, p)
 
 	p.state = FlightPlayer.State.ACTIVE
@@ -135,12 +150,15 @@ func test_cohete_empuja_sin_anillos_con_anim_de_golpe() -> Variant:
 	var rings_ok := p.rings == RINGS
 	var push_ok := p.hit_push_x_sub == -3 * 256 and p.hit_stun_timer == PhysicsConstants.FLIGHT_HIT_STUN_TICKS
 	var hurt_anim := pv.current_anim == FlightPlayerView.ANIM_HURT
-	pv.free()
-	lv.free()
+	var err := ""
 	if not (rings_ok and push_ok and hurt_anim):
-		return "cohete: rings=%d hit_push_x_sub=%d hit_stun_timer=%d anim=%d" % [
+		err = "cohete: rings=%d hit_push_x_sub=%d hit_stun_timer=%d anim=%d" % [
 			p.rings, p.hit_push_x_sub, p.hit_stun_timer, pv.current_anim
 		]
+	pv.free()
+	lv.free()
+	if err != "":
+		return err
 	return true
 
 
@@ -152,6 +170,9 @@ func test_laser_empuja_quita_anillos_con_anim_de_golpe() -> Variant:
 	var p := data[1] as FlightPlayer
 	var b := lv.boss as FlightBoss
 	var pv := _view(assets, p)
+	if pv == null:
+		lv.free()
+		return "no se pudo crear FlightPlayerView"
 	_entry_to_active(lv, p)
 
 	p.state = FlightPlayer.State.ACTIVE
@@ -159,11 +180,11 @@ func test_laser_empuja_quita_anillos_con_anim_de_golpe() -> Variant:
 	p.x_sub = 160 * 256
 	p.y_sub = 120 * 256
 
-	b.state = FlightBoss.State.OFFSCREEN_WAIT
-	b.offscreen_wait_ticks = 999
+	b.state = FlightBoss.State.WAITING_HIT
+	b.x_sub = FlightBoss.rest_x_sub(VIEW)
 	b.attack_tick = 0
 	b.hp = PhysicsConstants.FLIGHT_BOSS_MAX_HP
-	var l := b.spawn_laser([p]) as Dictionary
+	b.spawn_laser([p])
 
 	# Fase de seguimiento (100 ticks) + aviso (30 ticks).
 	for _t in range(130):
@@ -177,10 +198,13 @@ func test_laser_empuja_quita_anillos_con_anim_de_golpe() -> Variant:
 	var rings_ok := p.rings == RINGS - PhysicsConstants.FLIGHT_LASER_RING_LOSS
 	var push_ok := p.hit_push_x_sub == -3 * 256 and p.hit_stun_timer == PhysicsConstants.FLIGHT_HIT_STUN_TICKS
 	var hurt_anim := pv.current_anim == FlightPlayerView.ANIM_HURT
-	pv.free()
-	lv.free()
+	var err := ""
 	if not (rings_ok and push_ok and hurt_anim):
-		return "laser: rings=%d hit_push_x_sub=%d hit_stun_timer=%d anim=%d" % [
+		err = "laser: rings=%d hit_push_x_sub=%d hit_stun_timer=%d anim=%d" % [
 			p.rings, p.hit_push_x_sub, p.hit_stun_timer, pv.current_anim
 		]
+	pv.free()
+	lv.free()
+	if err != "":
+		return err
 	return true
