@@ -12,6 +12,8 @@ const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall.tscn"
 const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/the_doomsday.tscn"
 const BACKGROUND_COLOR := Color8(64, 64, 224)
 const SKIP_HINT_LABEL := "SKIP"
+## Imagen del texto del aviso (la otra del parpadeo es una imagen vacía).
+const SKIP_HINT_TEXT_IMAGE := 4205
 const Z_BACKGROUND := -100
 const MUTED_DB := -80.0
 
@@ -77,7 +79,7 @@ func setup(
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
-	_input_hints.visible = not _is_mobile
+	_input_hints.visible = false
 	_input_hints.z_index = DeathEggFallView.Z_UI
 	_input_hints.set_accept_only(SKIP_HINT_LABEL)
 	add_child(_input_hints)
@@ -111,8 +113,26 @@ func _step_cutscene() -> void:
 		return
 	_sim.step()
 	_apply_music_volume(_sim.music_volume())
+	_update_skip_hint()
 	if _view != null:
 		_view.sync()
+
+
+## El aviso SKIP parpadea como el rótulo Active 12 del original: solo se ve en
+## PC mientras el actor skip_hint muestre la imagen del texto.
+func _update_skip_hint() -> void:
+	if _input_hints == null:
+		return
+	_input_hints.visible = not _is_mobile and _skip_hint_text_shown()
+
+
+func _skip_hint_text_shown() -> bool:
+	if _sim == null:
+		return false
+	for actor in _sim.actors():
+		if int(actor.get("handle", -1)) == DeathEggFallSim.HANDLE_SKIP_HINT:
+			return int(actor.get("image", 0)) == SKIP_HINT_TEXT_IMAGE
+	return false
 
 
 func _cutscene_done() -> bool:

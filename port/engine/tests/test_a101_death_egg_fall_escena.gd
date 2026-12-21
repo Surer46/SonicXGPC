@@ -234,10 +234,16 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		var sc := DEATH_EGG_FALL_SCENE.instantiate()
 		sc.auto_change_scene = false
 		sc.setup(view, false, audio)
+		var hints: UiInputHints = sc.input_hints()
+		for _i in 700:
+			if hints != null and hints.visible:
+				break
+			sc.step()
+			if sc.is_finished():
+				break
 		var bg: ColorRect = sc.background_rect()
 		var bg_color: Color = bg.color if bg != null else Color.TRANSPARENT
 		var bg_rect: Rect2 = Rect2(bg.position, bg.size) if bg != null else Rect2()
-		var hints: UiInputHints = sc.input_hints()
 		var hints_visible: bool = hints != null and hints.visible
 		var select_label := hints.get_node_or_null("SelectLabel") as UiText if hints != null else null
 		var back_label := hints.get_node_or_null("BackLabel") as CanvasItem if hints != null else null
@@ -291,6 +297,81 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 	UiInputHints.reset_runtime_state()
 	if not mob_hidden:
 		return "la ayuda SKIP no se ocultó en móvil"
+	return true
+
+
+func test_aviso_skip_parpadea_y_desaparece_como_el_original() -> Variant:
+	var audio := GameAudio.new()
+	var sc := DEATH_EGG_FALL_SCENE.instantiate()
+	sc.auto_change_scene = false
+	sc.auto_step = false
+	sc.setup(VIEW_16_9, false, audio)
+
+	var shown_before_3s := false
+	var flips := 0
+	var prev_visible: bool = sc.input_hints() != null and sc.input_hints().visible
+	for _i in 700:
+		sc.step()
+		var now_visible: bool = sc.input_hints() != null and sc.input_hints().visible
+		var tick: int = sc.tick_count()
+		if tick < DeathEggFallSim.SKIP_HINT_SHOW_TICKS and now_visible:
+			shown_before_3s = true
+		if tick > DeathEggFallSim.SKIP_HINT_SHOW_TICKS and tick <= DeathEggFallSim.SKIP_HINT_HIDE_TICKS and now_visible != prev_visible:
+			flips += 1
+		prev_visible = now_visible
+		if sc.is_finished():
+			break
+
+	var visible_after_10s := false
+	for _i in 60:
+		sc.step()
+		if sc.input_hints() != null and sc.input_hints().visible:
+			visible_after_10s = true
+		if sc.is_finished():
+			break
+	sc.free()
+	audio.free()
+
+	if shown_before_3s:
+		return "el aviso SKIP se vio antes de 3 s"
+	if flips < 4:
+		return "el aviso SKIP no parpadeó entre 3 y 10 s: cambios=%d" % flips
+	if visible_after_10s:
+		return "el aviso SKIP siguió visible después de 10 s"
+
+	# En móvil nunca se muestra.
+	var audio_mob := GameAudio.new()
+	var sc_mob := DEATH_EGG_FALL_SCENE.instantiate()
+	sc_mob.auto_change_scene = false
+	sc_mob.auto_step = false
+	sc_mob.setup(VIEW_16_9, true, audio_mob)
+	var mob_visible := false
+	for _i in 700:
+		sc_mob.step()
+		if sc_mob.input_hints() != null and sc_mob.input_hints().visible:
+			mob_visible = true
+			break
+		if sc_mob.is_finished():
+			break
+	sc_mob.free()
+	audio_mob.free()
+	if mob_visible:
+		return "el aviso SKIP se mostró en móvil"
+
+	# Saltar con el aviso oculto sigue funcionando.
+	var audio_skip := GameAudio.new()
+	var sc_skip := DEATH_EGG_FALL_SCENE.instantiate()
+	sc_skip.auto_change_scene = false
+	sc_skip.auto_step = false
+	sc_skip.setup(VIEW_16_9, false, audio_skip)
+	var hidden_before_skip: bool = sc_skip.input_hints() != null and not sc_skip.input_hints().visible
+	sc_skip._input(_key_event(KEY_ENTER, true))
+	var skipped: bool = sc_skip.is_finished()
+	sc_skip.free()
+	audio_skip.free()
+	UiInputHints.reset_runtime_state()
+	if not hidden_before_skip or not skipped:
+		return "saltar con el aviso oculto falló: oculto=%s saltó=%s" % [str(hidden_before_skip), str(skipped)]
 	return true
 
 
