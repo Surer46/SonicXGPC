@@ -8,6 +8,7 @@ extends Node2D
 signal next_scene_requested(scene_path: String)
 
 const SCENE_PATH := "res://levels/the_doomsday/the_doomsday.tscn"
+const DEATH_EGG_FALL_SCENE := "res://levels/the_doomsday/death_egg_fall.tscn"
 const SCENE_JSON := "res://assets/doomsday/escena.json"
 
 ## Identificadores de objetos en escena.json propios de The Doomsday.
@@ -185,7 +186,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 
 
 func _on_victory_finished() -> void:
-	var next_path := ActCatalog.next_act_scene(SCENE_PATH)
+	var next_path := DEATH_EGG_FALL_SCENE
 	next_scene_requested.emit(next_path)
 	if auto_change_scene and next_path != "" and is_inside_tree():
 		var tree := get_tree()
