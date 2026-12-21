@@ -62,8 +62,8 @@ var auto_change_scene: bool = true
 var auto_quit: bool = true
 
 var title_scene_path: String = MenuRoutes.TITLE_SCENE
-var continue_scene_path: String = MenuRoutes.start_game_scene()
-var start_game_scene_path: String = MenuRoutes.start_game_scene()
+var continue_scene_path: String = ""
+var start_game_scene_path: String = MenuRoutes.DATA_SELECT_SCENE
 var time_attack_scene_path: String = MenuRoutes.TIME_ATTACK_SCENE:
 	set(value):
 		time_attack_scene_path = value
@@ -569,7 +569,7 @@ func _activate_selected() -> bool:
 	var row_id := str(row["id"])
 	match row_id:
 		ROW_ID_CONTINUE:
-			_go_to_scene(continue_scene_path)
+			_activate_continue()
 		ROW_ID_START:
 			_go_to_scene(start_game_scene_path)
 		ROW_ID_TIME_ATTACK:
@@ -591,6 +591,20 @@ func _activate_selected() -> bool:
 		_:
 			return false
 	return true
+
+
+func _activate_continue() -> void:
+	if continue_scene_path != "":
+		_go_to_scene(continue_scene_path)
+		return
+	if SaveStore.start_session(SaveStore.last_slot):
+		var slot_data := SaveStore.get_slot(SaveStore.active_slot)
+		var target := SaveStore.start_scene(SaveStore.active_slot)
+		var char_id := str(slot_data.get("character_id", ""))
+		MenuRoutes.register_act_launch(target, char_id)
+		_go_to_scene(target)
+		return
+	_go_to_scene(MenuRoutes.DATA_SELECT_SCENE)
 
 
 func _go_to_scene(target: String) -> void:

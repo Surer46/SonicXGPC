@@ -164,19 +164,24 @@ func hud_active_effects() -> Array[String]:
 
 
 ## Inicia un perfil de empuje hacia la izquierda (asteroide mediano o grande).
-func start_push(kind: int) -> void:
+## Si `set_hurt` es true (choque con el cuerpo del jefe), activa también el
+## temporizador de golpe para que la vista muestre la animación 1; los
+## asteroides lo llaman en false: empujan, pero Sonic sigue con la de volar.
+func start_push(kind: int, set_hurt: bool = true) -> void:
 	if state != State.ACTIVE:
 		return
 	if kind == PushKind.MEDIUM:
 		push_kind = PushKind.MEDIUM
 		push_timer = PhysicsConstants.FLIGHT_PUSH_MEDIUM_DURATION
 		external_push_x_sub = _push_step_speed(push_kind, push_timer)
-		hurt_timer = maxi(hurt_timer, push_timer)
+		if set_hurt:
+			hurt_timer = maxi(hurt_timer, push_timer)
 	elif kind == PushKind.LARGE:
 		push_kind = PushKind.LARGE
 		push_timer = PhysicsConstants.FLIGHT_PUSH_LARGE_DURATION
 		external_push_x_sub = _push_step_speed(push_kind, push_timer)
-		hurt_timer = maxi(hurt_timer, push_timer)
+		if set_hurt:
+			hurt_timer = maxi(hurt_timer, push_timer)
 
 
 func clear_push() -> void:

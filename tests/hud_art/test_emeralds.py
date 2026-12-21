@@ -22,7 +22,14 @@ if str(PIXEL_ART_DIR) not in sys.path:
 
 import emeralds  # noqa: E402
 
+FUSION_DIR = REPO_ROOT / "tools" / "fusion"
+if str(FUSION_DIR) not in sys.path:
+    sys.path.insert(0, str(FUSION_DIR))
+
+import mfa_reader  # noqa: E402
+
 EMERALDS_OUT_DIR = REPO_ROOT / "port" / "assets" / "ui" / "esmeraldas"
+DATA_SELECT_DIR = REPO_ROOT / "port" / "assets" / "ui" / "data_select" / "esmeraldas"
 MAX_COLORS = 7
 ADDED_PIXELS = 7
 
@@ -104,6 +111,80 @@ class TestEmeralds(unittest.TestCase):
                 self.assertEqual(r % 8, 0, f"{name}.png: canal R={r} no es múltiplo de 8")
                 self.assertEqual(g % 8, 0, f"{name}.png: canal G={g} no es múltiplo de 8")
                 self.assertEqual(b % 8, 0, f"{name}.png: canal B={b} no es múltiplo de 8")
+
+    def test_data_select_esmeraldas_exist_12x8_rgba_binary_alpha(self) -> None:
+        w, h = emeralds.DATA_SELECT_WIDTH, emeralds.DATA_SELECT_HEIGHT
+        for name in emeralds.ALL_EMERALD_NAMES:
+            path = DATA_SELECT_DIR / f"{name}.png"
+            self.assertTrue(path.is_file(), f"Falta el archivo {path}")
+            with Image.open(path) as img:
+                self.assertEqual(img.mode, "RGBA", f"{name}.png: modo {img.mode}, esperado RGBA")
+                self.assertEqual(
+                    img.size,
+                    (w, h),
+                    f"{name}.png: tamaño {img.size}, esperado {(w, h)}",
+                )
+                alpha_values = set(img.getchannel("A").tobytes())
+                invalid = alpha_values - {0, 255}
+                self.assertFalse(invalid, f"{name}.png: alfa no binario {sorted(invalid)}")
+                self.assertIn(255, alpha_values, f"{name}.png: PNG vacio")
+
+    def test_data_select_esmeraldas_at_most_seven_colors_and_md_multiples(self) -> None:
+        w, h = emeralds.DATA_SELECT_WIDTH, emeralds.DATA_SELECT_HEIGHT
+        for name in emeralds.ALL_EMERALD_NAMES:
+            path = DATA_SELECT_DIR / f"{name}.png"
+            with Image.open(path) as img:
+                rgba = img.convert("RGBA")
+                px = rgba.load()
+                colors = {
+                    (px[x, y][0], px[x, y][1], px[x, y][2])
+                    for y in range(h)
+                    for x in range(w)
+                    if px[x, y][3] == 255
+                }
+            self.assertGreater(len(colors), 0, f"{name}.png: sin pixeles opacos")
+            self.assertLessEqual(
+                len(colors),
+                MAX_COLORS,
+                f"{name}.png: tiene {len(colors)} colores, maximo {MAX_COLORS}",
+            )
+            for r, g, b in colors:
+                self.assertEqual(r % 8, 0, f"{name}.png: canal R={r} no es multiplo de 8")
+                self.assertEqual(g % 8, 0, f"{name}.png: canal G={g} no es multiplo de 8")
+                self.assertEqual(b % 8, 0, f"{name}.png: canal B={b} no es multiplo de 8")
+
+    def _data_select_original_mask(self) -> Set[Tuple[int, int]]:
+        if not emeralds.MFA_PATH_DEFAULT.exists():
+            raise unittest.SkipTest(f"MFA no encontrado en {emeralds.MFA_PATH_DEFAULT}")
+        with mfa_reader.MFAReader(emeralds.MFA_PATH_DEFAULT) as mfa:
+            img = mfa.decode_image(emeralds.DATA_SELECT_SOURCE_HANDLE).convert("RGBA")
+        ox, oy = emeralds.DATA_SELECT_ORIGEN
+        w, h = emeralds.DATA_SELECT_WIDTH, emeralds.DATA_SELECT_HEIGHT
+        return {
+            (x, y)
+            for y in range(h)
+            for x in range(w)
+            if img.getpixel((ox + x, oy + y))[3] > 0
+        }
+
+    def test_data_select_silhouette_coincide_con_cluster_del_original(self) -> None:
+        """La silueta de 12x8 coincide con el cluster centrado-superior del handle 7574 del .mfa."""
+        expected = self._data_select_original_mask()
+        self.assertTrue(expected, "El cluster 12x8 del original no tiene pixeles opacos")
+        for name in emeralds.ALL_EMERALD_NAMES:
+            with Image.open(DATA_SELECT_DIR / f"{name}.png") as gen_img:
+                gen_mask = _opaque_mask(gen_img)
+            self.assertEqual(gen_mask, expected, f"{name}.png: silueta distinta al cluster 12x8 del original")
+
+    def test_data_select_regeneration_produces_identical_bytes(self) -> None:
+        if not emeralds.MFA_PATH_DEFAULT.exists():
+            raise unittest.SkipTest(f"MFA no encontrado en {emeralds.MFA_PATH_DEFAULT}")
+        saved = _sha256_dir(DATA_SELECT_DIR)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            emeralds.generate_all(Path(tmpdir))
+        self.assertEqual(
+            saved, _sha256_dir(DATA_SELECT_DIR), "Regeneracion cambio los PNG del Data Select"
+        )
 
     def test_regeneration_produces_identical_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2:
