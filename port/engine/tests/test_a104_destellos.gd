@@ -1,5 +1,5 @@
 extends RefCounted
-## Pruebas de A104 / A109: estrellas orbitales blancas de Hyper y estela opcional
+## Pruebas de A104 / A109 / A127: estrellas blancas de Hyper y estela opcional
 ## de estrellas blancas de Super en The Doomsday (FlightSparklesView integrada
 ## en FlightPlayerView).
 
@@ -104,7 +104,38 @@ static func _star_direction() -> PlayerAnimationData.Direction:
 	return data.get_direction(0, 0)
 
 
-func test_hyper_tres_estrellas_blancas_orbita_12_ticks_y_desfase() -> Variant:
+## Etapa (0 pequeña, 1 mediana, 2 grande) según la textura; -1 si no es ninguna.
+static func _hyper_stage(tex: Texture2D, star_dir: PlayerAnimationData.Direction) -> int:
+	if tex == star_dir.textures[2]:
+		return 0
+	if tex == star_dir.textures[0]:
+		return 1
+	if tex != null and tex.get_size() == Vector2(29, 29):
+		return 2
+	return -1
+
+
+static func _large_star_error(tex: Texture2D) -> String:
+	var img := tex.get_image()
+	var visible_pixels := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			visible_pixels += 1
+			if c.r < 1.0 or c.g < 1.0 or c.b < 1.0:
+				return "estrella grande: píxel visible no blanco en (%d,%d): %s" % [x, y, str(c)]
+	if visible_pixels == 0:
+		return "estrella grande vacía"
+	# Centro y puntas de la cruz.
+	for p: Vector2i in [Vector2i(14, 14), Vector2i(14, 2), Vector2i(2, 14)]:
+		if img.get_pixelv(p).a <= 0.0:
+			return "estrella grande sin dibujo en %s" % str(p)
+	return ""
+
+
+func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 	var st := _isolate()
 	var star_dir := _star_direction()
 	var ctx := _make_active_setup(UserSettings.DoomsdayForm.HYPER, ScriptedInput.new(), false)
@@ -113,100 +144,135 @@ func test_hyper_tres_estrellas_blancas_orbita_12_ticks_y_desfase() -> Variant:
 	var sv: FlightSparklesView = pv.sparkles_view
 
 	var err := ""
-	if star_dir == null or star_dir.textures.is_empty():
+	if star_dir == null or star_dir.textures.size() < 3:
 		err = "no se pudo cargar 'starl 4' (handle %d) con PlayerAnimationData" % STAR_HANDLE
 	if err == "" and (not bool(ctx["ok"]) or sv == null or sv.get_parent() != pv):
 		err = "FlightPlayerView no creó FlightSparklesView como hija"
+	if err == "" and (sv.hyper_stars == null or sv.hyper_stars.get_parent() != sv):
+		err = "FlightSparklesView no creó HyperStars como hijo"
 
+	var nodes: Array[Node] = []
 	if err == "":
-		if FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS != 18:
-			err = "HYPER_ORBIT_PERIOD_TICKS=%d (esperado 18)" % FlightSparklesView.HYPER_ORBIT_PERIOD_TICKS
-		elif absf(FlightSparklesView.HYPER_RADIUS_PX - 30.0) > 0.001:
-			err = "HYPER_RADIUS_PX=%.2f (esperado 30.0)" % FlightSparklesView.HYPER_RADIUS_PX
-
-	if err == "":
-		var count0 := sv.visible_hyper_count()
-		var super0 := sv.active_super_count()
-		if count0 != 3 or super0 != 0:
-			err = "tras setup en HYPER (con SUPER STARS OFF) se esperan 3 estrellas y 0 super: hyper=%d super=%d" % [count0, super0]
-
-	var star_tex_set: Dictionary = {}
-	if star_dir != null:
-		for tex in star_dir.textures:
-			star_tex_set[tex] = true
-
-	var seen_textures: Dictionary = {}
+		nodes = sv.hyper_stars.get_children()
+	var prev: Array[Dictionary] = [{}, {}, {}]
+	var last_birth_angle := NAN
+	var births := 0
 	var seen_behind := false
 	var seen_front := false
-	var angle_start := sv.hyper_angle if sv != null else 0.0
-	var prev_angle := angle_start
-	var phase_step := floori(float(star_dir.textures.size()) / 3.0) if star_dir != null else 0
+	var large_checked := false
 
-	if err == "":
-		for t in 18:
+	# t = 0 es el estado tras setup, sin ningún tick.
+	for t in 80:
+		if err != "":
+			break
+		if t > 0:
 			lv.tick()
 			pv.tick()
-			if sv.visible_hyper_count() != 3:
-				err = "tick %d: estrellas Hyper visibles=%d (esperado 3)" % [t, sv.visible_hyper_count()]
-				break
-			var expected_angle := fposmod(angle_start + float(t + 1) * (TAU / 18.0), TAU)
-			if absf(angle_difference(sv.hyper_angle, expected_angle)) > 0.001:
-				err = "tick %d: ángulo=%.4f esperado=%.4f" % [t, sv.hyper_angle, expected_angle]
-				break
-			if t < 17 and is_equal_approx(sv.hyper_angle, prev_angle):
-				err = "tick %d: el ángulo no avanzó" % t
-				break
-			prev_angle = sv.hyper_angle
+		if sv.visible_hyper_count() != 3 or sv.active_super_count() != 0:
+			err = "tick %d: hyper=%d super=%d (esperado 3 y 0)" % [t, sv.visible_hyper_count(), sv.active_super_count()]
+			break
+		if sv.hyper_stars.get_children() != nodes:
+			err = "tick %d: se crearon o cambiaron nodos de estrella" % t
+			break
 
-			var center := sv.hyper_center()
-			var frame0 := sv.hyper_frame_index(0)
-			for i in 3:
-				var sp := sv.hyper_sprites[i]
-				var ang_i := sv.hyper_sparkle_angle(i)
-				var ang_next := sv.hyper_sparkle_angle((i + 1) % 3)
-				var diff := fposmod(ang_next - ang_i, TAU)
-				if absf(diff - (TAU / 3.0)) > 0.001:
-					err = "tick %d: separación entre %d y %d = %.4f (esperado 120°)" % [t, i, (i + 1) % 3, diff]
-					break
-				var dist := sp.position.distance_to(center)
-				if absf(dist - 30.0) > 1.5:
-					err = "tick %d: radio estrella %d = %.2f (esperado ~30.0)" % [t, i, dist]
-					break
-				if sin(ang_i) < -0.05:
-					seen_behind = true
-					if sp.z_index >= pv.sprite.z_index:
-						err = "tick %d: estrella superior %d no está detrás de Sonic (z=%d)" % [t, i, sp.z_index]
-						break
-				elif sin(ang_i) > 0.05:
-					seen_front = true
-					if sp.z_index <= pv.sprite.z_index:
-						err = "tick %d: estrella inferior %d no está delante de Sonic (z=%d)" % [t, i, sp.z_index]
-						break
-				if sp.material != null:
-					err = "tick %d: estrella Hyper %d no debe llevar material de HyperPalette" % [t, i]
-					break
-				if not star_tex_set.has(sp.texture):
-					err = "tick %d: estrella Hyper %d no usa textura de 'starl 4'" % [t, i]
-					break
-				var expected_frame := (frame0 + i * phase_step) % star_dir.textures.size()
-				if sv.hyper_frame_index(i) != expected_frame:
-					err = "tick %d: desfase incorrecto estrella %d: frame=%d esperado=%d" % [
-						t, i, sv.hyper_frame_index(i), expected_frame
-					]
-					break
-				if sp.texture != star_dir.textures[expected_frame]:
-					err = "tick %d: textura estrella %d no coincide con frame desfasado %d" % [t, i, expected_frame]
-					break
-				seen_textures[sp.texture] = true
-			if err != "":
+		var center := sv.hyper_center()
+		var stages: Array[int] = []
+		var born := 0
+		for i in 3:
+			var sp := sv.hyper_stars.hyper_sprites[i]
+			var stage := _hyper_stage(sp.texture, star_dir)
+			if stage < 0:
+				err = "tick %d: estrella %d con textura desconocida" % [t, i]
 				break
+			stages.append(stage)
+			if stage == 2 and not large_checked:
+				large_checked = true
+				err = _large_star_error(sp.texture)
+				if err == "" and sp.offset != Vector2(-14, -14):
+					err = "hotspot de la estrella grande: offset=%s" % str(sp.offset)
+				if err != "":
+					break
 
-	if err == "" and absf(angle_difference(sv.hyper_angle, angle_start)) > 0.001:
-		err = "tras 18 ticks el ángulo no dio una vuelta completa: start=%.4f end=%.4f" % [angle_start, sv.hyper_angle]
+			var delta := sp.position - center
+			var dist := delta.length()
+			var angle := delta.angle()
+			var before: Dictionary = prev[i]
+			var is_birth := before.is_empty() and stage == 0 and absf(dist - 14.0) <= 0.8
+			if not before.is_empty() and int(before["stage"]) == 2 and stage == 0:
+				is_birth = true
+
+			var age := 0
+			if is_birth:
+				born += 1
+				if absf(dist - 14.0) > 0.8:
+					err = "tick %d: estrella %d nace a %.2f px (esperado 14)" % [t, i, dist]
+					break
+				if not is_nan(last_birth_angle):
+					# Antihorario en pantalla = ángulo decreciente con Y hacia abajo.
+					var turn := angle_difference(last_birth_angle, angle)
+					if absf(turn + TAU * 56.0 / 256.0) > deg_to_rad(5.0):
+						err = "tick %d: giro entre nacimientos=%.1f° (esperado -78.75°)" % [t, rad_to_deg(turn)]
+						break
+				last_birth_angle = angle
+				births += 1
+			elif not before.is_empty():
+				age = int(before["age"]) + 1
+				if age >= 9:
+					err = "tick %d: estrella %d vive más de 9 ticks" % [t, i]
+					break
+				if dist <= float(before["dist"]):
+					err = "tick %d: estrella %d no se aleja: %.2f -> %.2f" % [t, i, float(before["dist"]), dist]
+					break
+				if absf(angle_difference(float(before["angle"]), angle)) > deg_to_rad(5.0):
+					err = "tick %d: estrella %d cambia de dirección durante la vida" % [t, i]
+					break
+
+			# Las dos estrellas ya empezadas en setup no tienen edad conocida.
+			var known_age := is_birth or (not before.is_empty() and bool(before["known"]))
+			if known_age:
+				if stage != floori(age / 3.0):
+					err = "tick %d: estrella %d con edad %d en etapa %d" % [t, i, age, stage]
+					break
+				if age == 8 and absf(dist - 36.0) > 0.8:
+					err = "tick %d: estrella %d muere a %.2f px (esperado 36)" % [t, i, dist]
+					break
+				if absf(dist - (14.0 + 22.0 * age / 8.0)) > 0.8:
+					err = "tick %d: estrella %d no crece lineal: edad %d, %.2f px" % [t, i, age, dist]
+					break
+
+			if delta.y < 0.0:
+				seen_behind = true
+				if sp.z_index >= pv.sprite.z_index:
+					err = "tick %d: estrella %d va arriba y no está detrás (z=%d)" % [t, i, sp.z_index]
+					break
+			else:
+				seen_front = true
+				if sp.z_index <= pv.sprite.z_index:
+					err = "tick %d: estrella %d va abajo y no está delante (z=%d)" % [t, i, sp.z_index]
+					break
+			if sp.material != null:
+				err = "tick %d: estrella Hyper %d no debe llevar material" % [t, i]
+				break
+			prev[i] = {"stage": stage, "dist": dist, "angle": angle, "age": age, "known": known_age}
+		if err != "":
+			break
+		stages.sort()
+		if stages != [0, 1, 2]:
+			err = "tick %d: no hay una estrella de cada tamaño: %s" % [t, str(stages)]
+		elif born != (1 if t % 3 == 0 else 0):
+			err = "tick %d: nacimientos=%d (esperado uno cada 3 ticks)" % [t, born]
+
+	if err == "" and births < 26:
+		err = "pocos nacimientos en 80 ticks: %d" % births
 	if err == "" and (not seen_behind or not seen_front):
-		err = "no se observaron ambas mitades de órbita: behind=%s front=%s" % [str(seen_behind), str(seen_front)]
-	if err == "" and seen_textures.size() < 4:
-		err = "las estrellas Hyper no recorrieron 'starl 4' (texturas vistas=%d)" % seen_textures.size()
+		err = "no se observaron estrellas delante y detrás: behind=%s front=%s" % [str(seen_behind), str(seen_front)]
+
+	if err == "":
+		var s := UserSettings.active()
+		s.doomsday_form = UserSettings.DoomsdayForm.SUPER
+		s.apply_all(null)
+		if sv.visible_hyper_count() != 0:
+			err = "al cambiar a SUPER siguen visibles las estrellas Hyper"
 
 	pv.free()
 	lv.free()
