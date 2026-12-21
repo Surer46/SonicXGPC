@@ -43,6 +43,8 @@ const OBJ_BOSS_PIECE_B := 757
 const OBJ_BOSS_PIECE_C := 774
 const OBJ_BOSS_PIECE_D := 794
 const OBJ_MASTER_EMERALD := 740
+const OBJ_LIVES_HUD := 777
+const LIVES_HUD_SUPER_ANIM := 3
 
 const DEATH_EGG_RIGHT_MARGIN := 70
 const DEATH_EGG_START_Y := 34.0
@@ -174,6 +176,9 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(hud)
 		if not hud.setup(level, player):
 			push_warning("the_doomsday: no se pudo construir el HUD")
+		else:
+			_apply_super_hud_icon(assets)
+			UserSettings.subscribe(self, _sync_hud_icon_material)
 
 		touch_controls = TouchControls.new()
 		touch_controls.name = "TouchControls"
@@ -204,4 +209,33 @@ func _after_level_tick(_tick_count: int) -> void:
 	if player_view != null:
 		player_view.tick()
 	if hud != null:
+		_sync_hud_icon_material()
 		hud.tick()
+
+
+func _apply_super_hud_icon(assets: FlightSceneAssets) -> void:
+	if hud == null or assets == null:
+		return
+	var anim := assets.object_animation(OBJ_LIVES_HUD, LIVES_HUD_SUPER_ANIM, 0)
+	var frames: Array = anim.get("frames", [])
+	if frames.is_empty():
+		push_warning("the_doomsday: sin imagen para LIVESHUD 2 anim %d" % LIVES_HUD_SUPER_ANIM)
+		return
+	var image_id := int(frames[0])
+	var tex := assets.load_image_texture(image_id)
+	if tex == null:
+		push_warning("the_doomsday: no se pudo cargar el icono de vidas (%d)" % image_id)
+		return
+	hud.set_icon_override(tex, assets.image_hotspot(image_id), _hud_icon_material())
+
+
+func _hud_icon_material() -> Material:
+	if not HyperPalette.is_hyper() or player_view == null or player_view.sprite == null:
+		return null
+	return player_view.sprite.material
+
+
+func _sync_hud_icon_material() -> void:
+	if hud == null:
+		return
+	hud.set_icon_material(_hud_icon_material())

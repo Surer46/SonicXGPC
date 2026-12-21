@@ -34,6 +34,7 @@ TITULO_DIR = UI_OUT_DIR / "titulo"
 MENU_DIR = UI_OUT_DIR / "menu"
 ZONAS_DIR = UI_OUT_DIR / "zonas"
 PERSONAJES_DIR = UI_OUT_DIR / "personajes"
+DATA_SELECT_DIR = UI_OUT_DIR / "data_select"
 
 EFECTOS_EXPECTED: dict[str, int] = {
     "escudo": 5721,
@@ -87,6 +88,20 @@ TITULO_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.TITULO)
 MENU_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.MENU)
 ZONAS_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.ZONAS)
 PERSONAJES_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.PERSONAJES)
+DATA_SELECT_EXPECTED_HANDLES: dict[str, int] = dict(export_ui_images.DATA_SELECT)
+DATA_SELECT_EXPECTED_SIZES: dict[str, tuple[int, int]] = {
+    "encabezado": (160, 14),
+    "marco_ranura": (92, 93),
+    "marco_no_save": (92, 93),
+    "nuevo": (112, 112),
+    "robotnik_del": (47, 72),
+    "etiqueta_no_save": (56, 7),
+    "etiqueta_delete": (48, 7),
+    "flecha_arriba": (8, 5),
+    "flecha_abajo": (8, 5),
+    "flecha_izquierda": (5, 8),
+    "flecha_derecha": (5, 8),
+}
 
 
 class TestUiImages(unittest.TestCase):
@@ -114,6 +129,9 @@ class TestUiImages(unittest.TestCase):
         )
         cls.personajes_json = json.loads(
             (PERSONAJES_DIR / "imagenes.json").read_text(encoding="utf-8")
+        )
+        cls.data_select_json = json.loads(
+            (DATA_SELECT_DIR / "imagenes.json").read_text(encoding="utf-8")
         )
 
     @classmethod
@@ -185,6 +203,25 @@ class TestUiImages(unittest.TestCase):
                         info = self.mfa.get_image_info(handle)
                         self.assertEqual(entry["hotspot"], [info.hotspot_x, info.hotspot_y])
 
+    def test_data_select_dimensions_and_binary_alpha(self) -> None:
+        self.assertEqual(set(self.data_select_json["piezas"]), set(DATA_SELECT_EXPECTED_HANDLES))
+        for name, handle in DATA_SELECT_EXPECTED_HANDLES.items():
+            with self.subTest(piece=name):
+                entry = self.data_select_json["piezas"][name]
+                self.assertEqual(entry["imagen"], handle)
+                self.assertEqual(entry["archivo"], f"{name}.png")
+                path = DATA_SELECT_DIR / f"{name}.png"
+                self.assertTrue(path.exists(), f"Missing {path}")
+                with Image.open(path) as im:
+                    self.assertEqual(im.size, DATA_SELECT_EXPECTED_SIZES[name])
+                    self.assertEqual((entry["ancho"], entry["alto"]), im.size)
+                    rgba = im.convert("RGBA")
+                    alphas = {px[3] for px in rgba.get_flattened_data()}
+                    self.assertLessEqual(alphas, {0, 255}, f"Non-binary alpha in {path}")
+                    self.assertIn(255, alphas, f"Empty PNG {path}")
+                info = self.mfa.get_image_info(handle)
+                self.assertEqual(entry["hotspot"], [info.hotspot_x, info.hotspot_y])
+
     def test_no_empty_png_and_exact_piece_file_set(self) -> None:
         for directory, expected_names in (
             (EFECTOS_DIR, set(EFECTOS_EXPECTED)),
@@ -193,12 +230,18 @@ class TestUiImages(unittest.TestCase):
             (MENU_DIR, set(MENU_EXPECTED_HANDLES)),
             (ZONAS_DIR, set(ZONAS_EXPECTED_HANDLES)),
             (PERSONAJES_DIR, set(PERSONAJES_EXPECTED_HANDLES)),
+            (DATA_SELECT_DIR, set(DATA_SELECT_EXPECTED_HANDLES)),
         ):
             with self.subTest(directory=directory.name):
-                png_paths = {
-                    p.relative_to(directory).with_suffix("").as_posix(): p
-                    for p in directory.rglob("*.png")
-                }
+                if directory == DATA_SELECT_DIR:
+                    # data_select/ contiene la subcarpeta esmeraldas/ (otro generador):
+                    # solo sus piezas de nivel superior entran en este conjunto.
+                    png_paths = {p.stem: p for p in directory.glob("*.png")}
+                else:
+                    png_paths = {
+                        p.relative_to(directory).with_suffix("").as_posix(): p
+                        for p in directory.rglob("*.png")
+                    }
                 self.assertEqual(set(png_paths), expected_names)
                 for name, path in png_paths.items():
                     with self.subTest(piece=f"{directory.name}/{name}"):
@@ -247,7 +290,8 @@ class TestUiImages(unittest.TestCase):
             committed_files = sorted(
                 p for p in UI_OUT_DIR.rglob("*")
                 if p.is_file() and p.suffix in (".png", ".json")
-                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "personajes")
+                and p.relative_to(UI_OUT_DIR).parts[0] in ("efectos", "tarjeta", "titulo", "menu", "personajes", "data_select")
+                and not (p.relative_to(UI_OUT_DIR).parts[0] == "data_select" and len(p.relative_to(UI_OUT_DIR).parts) > 2)
             )
             committed_rel = sorted(p.relative_to(UI_OUT_DIR) for p in committed_files)
             regenerated_a = sorted(
