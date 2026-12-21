@@ -1404,7 +1404,7 @@ Polvo de Sonic y animación de frenado, según el `.mfa` y los eventos de F9.
 
 | Tema | Qué se hizo | Decide |
 |---|---|---|
-| Polvo del peel-out y del frenado (`Effects_Dust01`, 462) | Detrás de Sonic y con alfa 28/128 (BLEND 100 del `.mfa`); antes iba delante y opaco | Resuelto |
+| Polvo del peel-out y del frenado (`Effects_Dust01`, 462) | Alfa 28/128 (BLEND 100 del `.mfa`), **delante** de Sonic, en dirección al azar dentro de la máscara del evento y a 1,125 px/tick (peel-out) o 0,5 (frenado), respecto a los pies. A46 lo había puesto detrás por error; Zuy lo notó y las capturas del original lo confirman | Corrección en A56 |
 | Polvo del spindash (`Active 66`, 344) | Base a ras de los pies (`height_radius + FLOOR_GAP - foot_line`); antes quedaba 6 px arriba | Resuelto |
 | Dirección al frenar (`ANIM_SKID`, #850 a #853) y de su polvo (#1776, #1777) | Invertida: los pies van por delante, hacia donde avanza | Resuelto |
 | Paso de caminar a correr | El original cambia en `Int(B) >= 5` (#574, #575); el port usa 6, como Sonic 2 | Zuy (2026-12-15): se queda como Sonic 2 |
@@ -1438,3 +1438,101 @@ Los objetos con tinta normal (`0x0`, p. ej. `Active 66`, `starl 4`, `Effects_Wat
 - Lo que ya está hecho como en Sonic 2 se queda así. Solo cambia si Zuy lo indica, como pasó con el freno en el aire al caer en peel-out (A44, regla de Sonic 3).
 - En lo que todavía no existe en el port, o en lo que Zuy pida cambiar, la referencia es Sonic 3.
 - Corregir un defecto (Sonic atorado, noclip) no es cambiar de referencia: se arregla sin alterar el movimiento normal.
+
+## Defecto del original: el Buzzbomber casi nunca dispara volando a la izquierda (2026-12-15)
+
+`#1270` calcula `D = (bx - px) - (by - py)` sin valor absoluto y `#1272` exige `D < 4`. Volando a la izquierda, `D` es la suma de las dos distancias, así que casi nunca se cumple; a la derecha dispara siempre que Sonic está delante y debajo. El port lo copia (`buzzbomber.gd`). No aparece en Final Fall: se decide al portar la primera zona que lo use. Propuesta: la misma regla en los dos sentidos.
+
+## Transiciones de objetos que la extracción no recoge (2026-12-15)
+
+`tools/fusion/mfa_reader.py` lee las transiciones de entrada y salida de los objetos y las descarta. En Final Fall las tienen: `Boss Destroy` (entrada 250 ms, salida 1000 ms), `Ring Flash` (entrada 250), `Ring Flash 2` (entrada 500), `Knuckles Climb` (entrada 500), `Knuckles Climb 2` (salida 600) y `LevelCard_Fade 2` (salida 500). Todas son «Fade». A58 aplica la de los jefes; las demás, al portar cada objeto. Conviene guardarlas en el JSON antes de extraer otras zonas.
+
+## A73
+
+Boost (chaos dash), pedido de Zuy del 2026-12-15. Sustituye a la estela de un solo clon de A44.
+
+| Tema | Qué se decidió | Decide |
+|---|---|---|
+| Estela | Tres clones cian en vez de uno, más juntos y más transparentes cuanto más atrás. Valores `ESTIMADO`: 2, 4 y 6 ticks de retraso, con alfas 0,65, 0,42 y 0,20. | - [x] Zuy (idea); - [ ] Zuy (valores, revisión visual) |
+| Contacto con badniks | Mientras haya estela, Sonic los destruye al tocarlos, como con la invencibilidad. Pinchos, proyectiles y demás peligros siguen dañando. | - [x] Zuy |
+| Asteron | Igual que con la invencibilidad: su cuerpo no daña y no se destruye al tocarlo; sus flechas sí dañan. | - [x] Orquestador |
+| Jefes | El boost no les hace daño ni protege de ellos. | - [x] Orquestador |
+
+## Orden de trabajo (Zuy, 2026-12-15)
+
+La redefinición del arte borroso se aplaza, salvo las esmeraldas (A72) y la caja Super (A71), ya encargadas. Quedan para después las bolas de fuego, los resortes diagonales y la rana. Al terminar la presentación del acto (A70) sigue la interfaz: título, opciones y demás menús.
+
+## A74
+
+Iconos de efecto apagados del HUD: opacidad de 56/128 (44 %) en vez de los 28/128 de la demo original, porque sobre fondos claros se perdían. La malla no cambia. - [x] Zuy, 2026-12-16
+
+## Interfaz: título, Opciones y controles táctiles (Zuy, 2026-12-16)
+
+Maquetas aprobadas en `.scratch/interfaz/` (fuera de git): `titulo_animado.png`, `titulo_press_any_button.png`, `propuesta_interfaz.png` (imagen 2), `propuesta_opciones.png` y `propuesta_tactil.png`.
+
+| Tema | Qué se decidió | Decide |
+|---|---|---|
+| Título | Fondo y emblema del original con el logo XG+ Classic y las tres caras animadas (en el original tapan el dibujo fijo del emblema). No lleva «Community's Cut». | - [x] Zuy |
+| Texto del título | «PRESS ANY BUTTON», con la fuente de «PRESS START» del original; parpadea. En móvil dice «TOUCH TO START». Vale cualquier tecla, botón del mando o toque. | - [x] Zuy |
+| Menú principal | **Cambio del 2026-12-16 (noche):** el título queda limpio y cualquier botón lleva a una pantalla aparte, con el estilo de Opciones y los controles a la vista (táctiles, o ayudas de botones en PC). CONTINUE (atajo a la última partida, solo si existe), START GAME (partidas guardadas), TIME ATTACK y ACT SELECT (bloqueadas hasta terminar actos), OPTIONS y QUIT (solo PC). Sustituye al menú sobre el título. | - [x] Zuy |
+| Opciones | Cuatro pestañas: VIDEO (16:9 o 4:3, pantalla completa, escalado, líneas de TV, FPS), SOUND (barras retro de 16 segmentos), CONTROLS (teclas y mando reasignables) y GAME. Lo que aún no funcione no se muestra. | - [x] Zuy |
+| TOUCH CONTROLS | Dentro de CONTROLS: mover los controles, mover el HUD, tamaño, opacidad y restablecer. En PC se oculta, salvo que se detecte pantalla táctil. | - [x] Zuy |
+| Act Select | Miniatura de la zona y sus actos. En debug está desbloqueado con todos los actos portados, para probar zonas sin comandos, y F1 vuelve desde el nivel. En una versión de publicación, solo los actos terminados. | - [x] Zuy (idea); [x] Orquestador (F1) |
+| Sound Test | Fila del menú principal solo en debug: música y efectos del original, con tiempo y avance. Deja lista la base de audio del juego. | - [x] Zuy |
+| Títulos de pantalla | MAIN MENU, OPTIONS, ACT SELECT, SOUND TEST y los que vengan van **arriba**, no abajo como en las maquetas. Las ayudas de botones siguen abajo. | - [x] Zuy |
+| Más adelante | Modo debug dentro del nivel (gameplay) y easter eggs. Sin diseño todavía. | - [ ] Zuy |
+| Editor de controles | Muestra todos los botones, también los que en el juego salen según una condición (Super, cambio, pausa), y cada uno cambia de tamaño por separado (50 a 200 %), además de moverse. | - [x] Zuy |
+| Palanca táctil | Opción STICK: FREE (de fábrica; la perilla sigue al dedo en cualquier ángulo) o DIRECTIONAL (salta a una de las 8 direcciones, como una cruceta). Siempre fija donde el jugador la ponga. **Descartada** la palanca flotante que aparece bajo el dedo. | - [x] Zuy |
+| Arte de los controles táctiles | Movimiento: palanca de «Better Touch Controls». Todo lo demás (salto, Super, cambio de personaje, pausa) e iconos de mando: «Refined MTC». Los dos mods son de MohammedZain. | - [x] Zuy |
+| HUD STYLE (pestaña VIDEO) | PLUS (de fábrica): las púas de SCORE, TIME, RINGS y el icono de vidas toman el color del personaje principal (hoy solo lo hace el icono). CLASSIC: siempre azules, como el original. La fila aparece cuando haya más de un personaje jugable. | - [x] Zuy (opción); [x] Orquestador (cuándo se ve) |
+| Pantalla completa | Debe llenar la pantalla (reporte de Zuy en 1920x1200: bordes en los cuatro lados). Se añade la vista 16:10 (384x240, 5x exactos), el escalado de fábrica pasa a FILL y, sin tamaño guardado, se elige 16:9 o 16:10 según el monitor. | - [x] Zuy (llenar la pantalla); [x] Orquestador (cómo) |
+| Estilo común | Toda la interfaz (pausa, Data Select, resultados y lo que venga) usa la misma fuente, colores, barras y fondo: amarillo para lo elegido, gris para el resto. Sale de componentes compartidos, sin copias por pantalla. | - [x] Zuy |
+
+## The Doomsday: forma elegible y orden de trabajo (Zuy, 2026-12-16)
+
+- **DOOMSDAY FORM** en la pestaña GAME de Opciones: HYPER (de fábrica) o SUPER. Solo cambia el dibujo: vuelo, anillos, daño y colisiones son idénticos, así que la simulación no lee el ajuste. HYPER es lo ya decidido (paleta parpadeando y estelas de S3K); SUPER, los sprites de Super Sonic tal cual. La fila aparece cuando la zona exista. - [x] Zuy
+- **Las esmeraldas siguen la forma elegida**, también fuera de The Doomsday (fin de la fase especial, resultados, menú y pedestales de Hidden Palace):
+  - HYPER: la historia ya decidida (ver «Historia: esmeraldas y formas»). La Super Emerald queda de piedra y de ella sale la Chaos Emerald chica. - [x] Zuy
+  - SUPER: sin esa animación. Como en el juego original: aparece la esmeralda grande y las piedras recuperan su color. Se colorea la de la fase ganada, no por cantidad (defecto #515 a #522 y #1436 a #1449). - [x] Zuy (idea); [x] Orquestador (color por fase)
+  - La partida guarda solo qué fases se ganaron; el aspecto se decide al dibujar. Cambiar la opción a mitad de partida no pierde ni altera nada. - [x] Orquestador
+- **Vuelo:** reglas, velocidades máximas e impulso del original, con aceleración y frenado suaves al estilo de S3K. - [x] Zuy (2026-12-17)
+- **Defectos del original corregidos en el port:** Sonic se teletransporta a x = 160 tras el primer choque (#17): ahora rebota hasta ahí; los cohetes nacen en x = 400, a la vista en pantalla ancha (#141): ahora nacen fuera; franja negra de 13 px sobre el cielo: no se ve. - [x] Orquestador
+- **Sin inclinación en el vuelo:** Super Sonic va siempre recto al subir y bajar, y el ajuste ANIMATION no afecta al vuelo. - [x] Zuy (2026-12-17)
+- **Los asteroides solo empujan:** empujan a Super/Hyper Sonic hacia atrás sin la animación de golpe (la de girar) y sin quitar anillos. Lo del robot no cambia: el choque, los cohetes y el láser siguen haciendo girar a Sonic, y el láser sigue quitando anillos (`FLIGHT_LASER_RING_LOSS`). Tarea A103. - [x] Zuy (2026-12-20)
+- **Destellos de S3K:** Hyper Sonic lleva 3 estrellas blancas de 4 puntas que parpadean y giran rápido a su alrededor (sprite «starl 4», handle 903 de Final Fall; radio y velocidad estimados sobre el vídeo de S3K de `videos/`), tareas A104 y A109. Super Sonic deja detrás, cada pocos ticks, una estrella blanca «starl 4» que parpadea y se queda atrás, como en Sonic 3 A.I.R. (vídeo en `videos/`); es una mejora opcional del port, con la opción SUPER STARS (ON de fábrica) en la pestaña GAME de OPTIONS (A109). - [x] Zuy (2026-12-20)
+- **Caída del Death Egg en el fondo:** como en el original, cae de lado (movimiento «pinball.mvx», sin decodificar: ESTIMADO), por delante del planeta y hasta salir de la pantalla, sin hundirse tras el mar. Las explosiones empiezan al tocar el planeta pasados 30 s (#323) y son semitransparentes (#325, coeficiente 100). Tarea A108. - [x] Zuy (2026-12-20)
+- **Cabeza de Super en el HUD:** el original pone la cabeza de Super Sonic en el icono de vidas de The Doomsday («LIVESHUD 2», animación 3, imagen 9917, eventos #26 y #36 del frame 7); el port la había omitido. Con Hyper, la misma cabeza con el tinte cambiante de HyperPalette. La animación 4 (imagen 2551) no la usa ningún evento: no se porta. Tarea A105. - [x] Zuy (2026-12-20)
+- **Orden:** al terminar la interfaz (A75 a A78) siguen The Doomsday, Death Egg Fall y Data Select. - [x] Zuy
+
+## Data Select (Zuy, 2026-12-20)
+
+Propuesta en `docs/eventos/data-select.md` (A106, maquetas `docs/img/data_select_propuesta.png` y `data_select_propuesta_borrar.png`). Diseño de S3K combinado con el de Sonic XG: fila horizontal que se desplaza con NO SAVE, las ranuras y Robotnik DEL al final.
+
+| Tema | Decisión | Decide |
+|---|---|---|
+| Ranuras | 8, como Sonic & Knuckles. | - [x] Zuy |
+| Esmeraldas de la ranura | Anillo compacto de 12×8 del original, recoloreado con la paleta por fase de `port/assets/ui/esmeraldas/`. | - [x] Zuy |
+| CONTINUE (menú principal) | Entra directo a la última ranura jugada; START GAME abre Data Select. | - [x] Zuy |
+| Progreso | Se guarda también el acto (`act_index`) para retomar en el Acto 2 de la zona en curso. | - [x] Zuy |
+| Puntuación | Se guarda en la ranura. | - [x] Zuy |
+| Personajes no listos | Se muestran bloqueados, como en Act Select. | - [x] Zuy |
+| COPY SLOT y fundido | Sin COPY SLOT; fundido de salida con duración fija en ticks. | - [x] Zuy |
+| Archivo | `user://saves.json` para las partidas; las preferencias siguen en `user://settings.cfg`. | - [x] Zuy |
+| Contorno de selección | Un solo rectángulo que encierra toda la ranura (pantalla y recuadro inferior), como en S3K. | - [x] Zuy |
+
+## Death Egg Fall (2026-12-20)
+
+Guion completo en `docs/eventos/death-egg-fall.md` (A100). Defectos y decisiones (regla 11b):
+
+| Dónde | En el original | En el port | Decide |
+|---|---|---|---|
+| `#4`, `#86`, `#113` | La escena corre a 47 FPS (`Storyboard code=16 [47]`) y vuelve a 60 al salir. | La línea de tiempo avanza en ticks lógicos de 47 Hz acumulados sobre los 60 ticks fijos, para que dure lo mismo y cuadre con la música. Los temporizadores en ms (#12, #13, #67, #72) van en tiempo real. | - [x] Orquestador |
+| `Character` (kcpica), `Ini`, `#1`, `#14`–`#29` | Carga `./Data.sk` y `./Sprites/0/*.bmp`, que no existen: no dibuja nada. Sonic se ve con `Active 2`, `Active object 5` y `Active 3`. | No se porta (código muerto). `Sensor - Mask` queda como ancla lógica de `Active 2`. | - [x] Orquestador |
+| `#66`, `#42` (`MS Laser A`, `MS Laser A 2`) | Los destellos de 320×240 quedan en X = −34 / −40 y no cubren todo el frame. | El destello cubre toda la vista en cualquier aspecto. | - [x] Orquestador |
+| `#82` | `ME.Y += 1` lo pisa `#80` cada tick. | Se ignora. | - [x] Orquestador |
+| `#85`, `#110`–`#112` | Tres paradas de música iguales y el volumen vuelve a 100 justo antes de salir. | Una sola parada al terminar el fundido; el volumen no se toca al salir. | - [x] Orquestador |
+| `#71` (`Smoke`) | Condición «Never»: el humo del Tornado dañado no sale nunca. | No se porta (se ve igual que el original). | - [x] Orquestador |
+| `#64` (`Rocket`) | Fija `A = −10` antes de crear el cohete, que nace con `A = 0`. | Como se juega: `A = 0`. | - [x] Orquestador |
+| `#95`–`#101` (`D1`–`D6`) | Los 6 trozos se mueven desde el tick 0, mientras Super Sonic aún baja. | Como en el original (es lo que se ve). | - [x] Orquestador |
+| `#113` (tecla P) | Con Knuckles salta a Final Fall 1 y se salta su cinemática (frame 47). | Pendiente hasta portar a Knuckles: saltar debe llevar al mismo destino que el final normal. | - [ ] Orquestador (al portar Knuckles) |
+| `#52` (nubes) | El ancho de la nube sale de `XLeft − ActionY`. | Recolocación horizontal con el ancho real del sprite. | - [x] Orquestador |
