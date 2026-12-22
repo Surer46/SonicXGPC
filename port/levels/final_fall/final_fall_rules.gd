@@ -52,6 +52,8 @@ class _Act1 extends ZoneRules:
 	func _init() -> void:
 		act = 1
 		start_position = ACT_1_START
+		# Rueda de agarres: bloque de las ruinas en el interior (F9 #2207 / #2208).
+		wheel_block_inside_from = BG_STATE_FF1_INSIDE
 		# Frame 9 G225: #2211 outside -> #2212 inside -> #2213 inside 2.
 		bg_order.assign(["bg_outside", "bg_inside", "bg_inside_2"])
 		bg_states = {
@@ -74,6 +76,8 @@ class _Act2 extends ZoneRules:
 	func _init() -> void:
 		act = 2
 		start_position = ACT_2_START
+		# Rueda de agarres: los estados 0 y 1 son exteriores, bloque dorado (A190).
+		wheel_block_inside_from = BG_STATE_FF2_INSIDE
 		# Frame 10 G222: #2186 outside -> #2187 inside -> #2188 outside 2 -> #2189 inside 2.
 		bg_order.assign(["bg_outside", "bg_inside", "bg_outside_2", "bg_inside_2"])
 		bg_states = {

@@ -134,6 +134,18 @@ var ramps: Array = []
 var zone: ZoneRules = ZoneRules.new():
 	set(v):
 		zone = v if v != null else ZoneRules.new()
+
+
+## Animación del bloque central de la rueda de agarres: 1 (interior) desde el
+## estado de fondo que declaren las reglas de la zona en
+## `wheel_block_inside_from`; 0 (exterior) antes de él o sin regla (A190).
+func wheel_block_anim() -> int:
+	var inside_from := zone.wheel_block_inside_from
+	if inside_from == ZoneRules.NO_INSIDE:
+		return 0
+	return 1 if triggers.background_state >= inside_from else 0
+
+
 ## Disparadores del layout (A16: LevelTriggers).
 var triggers: LevelTriggers = LevelTriggers.new()
 ## Último Lamp Post de cada jugador (get_instance_id -> LampPost.Checkpoint):
