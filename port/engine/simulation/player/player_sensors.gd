@@ -17,6 +17,12 @@ const SLOT_SECONDARY := 1
 ## Salida de ángulo de TileSensor (un elemento; se copia a/desde la ranura).
 var _angle_out := [0]
 
+## Por ranura: ángulo de la celda que el último sensor cruzó sin superficie
+## (columna o fila vacía) antes de acabar en un bloque marcado (255); 255 si no
+## hubo tal celda. Ver Player._sonic_angle (A130).
+var crossed_angles: Array[int] = [C.FLAGGED_ANGLE, C.FLAGGED_ANGLE]
+var _crossed_out := [0]
+
 
 # --- Pares de sensores ----------------------------------------------------------
 
@@ -107,4 +113,9 @@ func find_floor(map: LevelCollisionMap, layer: int, vertical: bool, along: int, 
 	_angle_out[0] = angle_slots[slot]
 	var d := TileSensor.find_floor(map, layer, vertical, along, across, dir, flip, top, _angle_out)
 	angle_slots[slot] = _angle_out[0]
+	crossed_angles[slot] = C.FLAGGED_ANGLE
+	if angle_slots[slot] == C.FLAGGED_ANGLE:
+		_crossed_out[0] = C.FLAGGED_ANGLE
+		if TileSensor.tile_h(map, layer, vertical, along, across, flip, top, _crossed_out) == 0:
+			crossed_angles[slot] = _crossed_out[0]
 	return d
