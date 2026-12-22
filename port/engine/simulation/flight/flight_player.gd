@@ -53,8 +53,7 @@ var hit_push_x_sub: int = 0
 var victory_timer: int = 0
 var victory_exited_screen: bool = false
 
-## Contadores de gasto de anillos (5 s de espera y luego 1 anillo/s).
-var ring_drain_delay: int = PhysicsConstants.FLIGHT_RING_DRAIN_DELAY_TICKS
+## Contador de gasto de anillos (1 anillo/s en ACTIVE).
 var ring_drain_timer: int = PhysicsConstants.FLIGHT_RING_DRAIN_INTERVAL_TICKS
 
 ## Estado de derrota y vidas (mismas reglas y constantes que Player/PlayerHealth).
@@ -98,7 +97,6 @@ func reset_for_restart() -> void:
 	hit_push_x_sub = 0
 	victory_timer = 0
 	victory_exited_screen = false
-	ring_drain_delay = PhysicsConstants.FLIGHT_RING_DRAIN_DELAY_TICKS
 	ring_drain_timer = PhysicsConstants.FLIGHT_RING_DRAIN_INTERVAL_TICKS
 	gone = false
 	game_over = false
@@ -464,9 +462,6 @@ func _step_active(inp: InputState, view_size: Vector2i) -> void:
 
 func _step_ring_drain() -> void:
 	if state != State.ACTIVE:
-		return
-	if ring_drain_delay > 0:
-		ring_drain_delay -= 1
 		return
 	ring_drain_timer -= 1
 	if ring_drain_timer <= 0:

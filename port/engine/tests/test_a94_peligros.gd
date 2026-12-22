@@ -352,17 +352,18 @@ func test_gasto_y_perdida_de_5_anillos() -> Variant:
 	var hv := FlightHazardsView.new()
 	hv.setup(assets, lv, p, dd_script.call("hazards_view_config"), 11)
 
-	# Primeros 5 s (300 ticks) sin gasto.
-	for _t in 300:
+	# Primeros 59 ticks tras tomar el control sin gasto; en el 60 baja a 49 y en el 120 a 48.
+	var early_drain_tick := -1
+	for t in range(1, 60):
 		lv.tick()
-	var rings_at_5s := p.rings
-	# +1 s (60 ticks) -> 49; +1 s -> 48.
+		if p.rings != 50:
+			early_drain_tick = t
+			break
+	lv.tick()
+	var rings_at_60 := p.rings
 	for _t in 60:
 		lv.tick()
-	var rings_at_6s := p.rings
-	for _t in 60:
-		lv.tick()
-	var rings_at_7s := p.rings
+	var rings_at_120 := p.rings
 
 	# Perder 5 anillos: baja de 48 a 43, crea 5 anillos visuales 736 en círculo y no se recogen.
 	var lost := p.lose_rings()
@@ -385,11 +386,34 @@ func test_gasto_y_perdida_de_5_anillos() -> Variant:
 	var rings_zero := p.rings
 	var state_defeated := p.state
 
+	# Tras derrota y reinicio, vuelve a valer el mismo calendario (50 hasta 59, 49 en 60, 48 en 120).
+	var guard := 0
+	while p.state != FlightPlayer.State.ENTERING and guard < 300:
+		lv.tick()
+		guard += 1
+	var restarted_ok := p.state == FlightPlayer.State.ENTERING and p.rings == 50
+	_advance_past_entry(lv, p)
+	var restart_early_drain := -1
+	for t in range(1, 60):
+		lv.tick()
+		if p.rings != 50:
+			restart_early_drain = t
+			break
+	lv.tick()
+	var restart_rings_at_60 := p.rings
+	for _t in 60:
+		lv.tick()
+	var restart_rings_at_120 := p.rings
+
 	hv.free()
 	lv.free()
 
-	if rings_at_5s != 50 or rings_at_6s != 49 or rings_at_7s != 48:
-		return "gasto de anillos inválido: 5s=%d 6s=%d 7s=%d" % [rings_at_5s, rings_at_6s, rings_at_7s]
+	if early_drain_tick >= 0 or rings_at_60 != 49 or rings_at_120 != 48:
+		return "gasto de anillos inválido: early=%d t60=%d t120=%d" % [early_drain_tick, rings_at_60, rings_at_120]
+	if not restarted_ok or restart_early_drain >= 0 or restart_rings_at_60 != 49 or restart_rings_at_120 != 48:
+		return "gasto tras reinicio inválido: ok=%s early=%d t60=%d t120=%d" % [
+			str(restarted_ok), restart_early_drain, restart_rings_at_60, restart_rings_at_120
+		]
 	if lost != 5 or rings_after_loss != 43 or visual_lost != 5:
 		return "pérdida de 5 anillos inválida: lost=%d after=%d vis=%d" % [lost, rings_after_loss, visual_lost]
 	if absf(speed0 - 3.0) > 0.01 or absf(vx1 - 3.0 * 0.99) > 0.02 or absf(vy1 - 0.17) > 0.02:
@@ -419,7 +443,6 @@ func test_derrota_caida_fundido_vidas_y_reinicio() -> Variant:
 
 	# Forzar 1 anillo y drenaje inmediato -> derrota.
 	p.rings = 1
-	p.ring_drain_delay = 0
 	p.ring_drain_timer = 1
 	lv.tick()
 	pv.tick()
