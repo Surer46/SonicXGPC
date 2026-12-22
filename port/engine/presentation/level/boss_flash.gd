@@ -17,6 +17,14 @@ const FADE_IN_TICKS := 15
 ## Salida de alfa 1 a 0 en 1000 ms (60 ticks, #2025 / #143), y entonces se libera.
 const FADE_OUT_TICKS := 60
 
+## 'Shield Flash' (F10 #949-#953): blanco (248, 252, 248), transparencia 16/128
+## durante 8 ticks; después sube 8 por tick hasta 128 y se quita.
+const SHIELD_TRANSP_MAX := 128
+const SHIELD_START_TRANSP := 16
+const SHIELD_HOLD_TICKS := 8
+const SHIELD_FADE_STEP := 8
+const SHIELD_COLOR := Color8(248, 252, 248)
+
 ## El destello ya se encendió y no ha terminado.
 var _on := false
 ## Ticks de entrada vividos (tope FADE_IN_TICKS).
@@ -29,6 +37,10 @@ var _fading := false
 var _start_alpha := 0.0
 ## Ticks de salida vividos.
 var _fade_age := 0
+## Estado del destello de escudo ('Shield Flash').
+var _shield_active := false
+var _shield_ticks := 0
+var _shield_transp := 0
 
 
 ## Avanza un tick. on = el jefe tiene flash_on este tick. Devuelve true mientras
@@ -73,3 +85,29 @@ func reset() -> void:
 	_fading = false
 	_start_alpha = 0.0
 	_fade_age = 0
+	_shield_active = false
+	_shield_ticks = 0
+	_shield_transp = 0
+
+
+## Activa el destello de escudo ('Shield Flash', F10 #949-#953).
+func trigger_shield() -> void:
+	_shield_active = true
+	_shield_ticks = 0
+	_shield_transp = SHIELD_START_TRANSP
+	_alpha = float(SHIELD_TRANSP_MAX - SHIELD_START_TRANSP) / float(SHIELD_TRANSP_MAX)
+
+
+## Avanza un tick del destello de escudo. Devuelve true mientras siga visible.
+func step_shield() -> bool:
+	if not _shield_active:
+		return false
+	_shield_ticks += 1
+	if _shield_ticks > SHIELD_HOLD_TICKS:
+		_shield_transp += SHIELD_FADE_STEP
+		if _shield_transp >= SHIELD_TRANSP_MAX:
+			_shield_active = false
+			_alpha = 0.0
+			return false
+	_alpha = float(SHIELD_TRANSP_MAX - _shield_transp) / float(SHIELD_TRANSP_MAX)
+	return true

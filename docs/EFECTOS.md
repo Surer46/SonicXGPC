@@ -24,14 +24,15 @@ Referencia de objetos de efecto del `.mfa` original (Acto 1 = frame 9; Acto 2 = 
 | `starl 4` | 903 | G86 `#722-#724` | Destellos de estela del chaos dash | portado (`player_effects.gd`) |
 | `Effects_Dust01` | 462 | G3 `#47-#48`, G191 `#1776-#1777` | Polvo al frenar (derrape) y al cargar peel-out | portado (`player_effects.gd`) |
 | `Active 66` | 344 | G192 `#1780-#1785` | Polvo continuo del spindash | portado (`player_effects.gd`) |
-| `Shield_*` (4 escudos) | 242, 471, 1003, 311, 1012 | G116-G119 `#991-#1034`, `#2299`, `#2302` | Escudo visual alrededor del jugador | portado (`player_effects.gd`) |
+| `Shield_*` (4 escudos) | 242, 471, 1003, 311, 1012 | G116-G119 `#991-#1034`, `#2299`, `#2302`, F10 `#931-#936`, `#961-#963` | Escudo visual alrededor del jugador (incluye impulso de fuego y caída de burbuja) | portado (`player_effects.gd`, A172) |
 | `Active 30` | 1068 | G149 `#1201-#1203` | Estrellas de invencibilidad | portado (`player_effects.gd`) |
 | `Effects_WaterSplash` | 213 | G120 `#1043`, `#1045` (F10 G117 `#969`, `#971`) | Salpicadura al entrar y salir del agua en `(X, altura del agua)` | nuevo (`player_effects.gd`, A48a) |
 | `Bubble Small` | 1146 | G195 `#1800-#1801`, `#1816-#1818` (F10 `#1715-#1716`, `#1731-#1733`) | Burbujas del jugador bajo el agua sin escudo de agua | nuevo (`player_effects.gd`, A48a) |
 | `Bubble Small 2` | 1154 | G195 `#1798`, `#1815`, `#1817`, `#1819-#1821` | Burbuja respirable desde `Active 48` (sin instancias en layout Acto 1/2) | espera a generador de burbujas (`Active 48`) |
 | `Ring Flash` / `Ring Flash 2` | — | `#26`, `#653`, `#697`, `#1945`, `#2111` | Destello al recoger anillos / activar efectos | espera a vista de anillos recogidos |
 | `LampPostStar` | — | `#14` | Estrellas giratorias del Lamp Post | espera a fase de pulido de Lamp Post |
-| `Lightning Star 1..4` | — | `#1019` | Chispas del doble salto del escudo eléctrico | espera a habilidades de escudo |
+| `Lightning Star 1..4` | 542, 362, 301, 179 | F10 G115 `#945-#948` | 4 chispas del doble salto del escudo eléctrico en direcciones 28, 0, 16 y 20 | portado (`player_effects.gd`, A172) |
+| `Shield Flash` | — | F10 G115 `#949-#953` | Destello blanco (248, 252, 248) al usar el escudo eléctrico y al extinguirse el fuego | portado (`level_effects.gd`, `boss_flash.gd`, A172) |
 | `Super Sonic 2` | — | `#60`, `#721` | Estela de Super Sonic | espera a Super Sonic |
 | `secretsparkle` | — | `#2135` | Destello de secreto | espera a secretos / triggers |
 | `bossexplod1` / `bossexplod3` | — | `#2153` | Escombros de plataforma `Active 74` | espera a plataforma `Active 74` |

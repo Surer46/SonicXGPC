@@ -26,6 +26,8 @@ const PhysicsC = preload("res://engine/physics_constants.gd")
 const KIND_ONCE := &"once"
 ## Burbuja bajo el agua: sube con vaivén sinusoidal hasta la superficie (#1816-#1818).
 const KIND_BUBBLE := &"bubble"
+## Chispa del escudo eléctrico (#945-#948): avanza en línea recta y se desvanece.
+const KIND_LIGHTNING_STAR := &"lightning_star"
 
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
@@ -152,6 +154,25 @@ const HANDLE_SHIELD_AQUATIC := 1012
 const SHIELD_AQUATIC_OFFSET := Vector2i(0, 0)
 const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 5)
 const ANIM_SHIELD := 0
+## Impulso del escudo de fuego (F10 #931-#936): anim 1 en 'Shield_Flame_Front'
+## (dir 0/16), 'Shield_Flame_Back' oculto hasta aterrizar o pasados 10 ticks
+## con ysp <= 0.
+const ANIM_SHIELD_FIRE_DASH := 1
+const FIRE_DASH_MIN_TICKS := 10
+## Caída del escudo de agua (F10 #961-#963): anim 1 en 'Shield_Aquatic'.
+const ANIM_SHIELD_AQUA_DIVE := 1
+## Chispas del doble salto del escudo eléctrico (F10 #945-#948):
+## [object_handle, dirección de Fusion].
+const LIGHTNING_STARS: Array = [
+	[542, 28], # Lightning Star 1
+	[362, 0],  # Lightning Star 2
+	[301, 16], # Lightning Star 3
+	[179, 20], # Lightning Star 4
+]
+const ANIM_LIGHTNING_STAR := 0
+const LIGHTNING_STAR_SPEED := 2.5
+const LIGHTNING_STAR_FADE_STEP := 3
+const LIGHTNING_STAR_FADE_MAX := 128
 
 # --- 4. Invencibilidad (estrellas) y zapatillas ------------------------------
 ## Invencibilidad (F9 G149 #1201-#1203; F10 equivalente):
@@ -247,6 +268,10 @@ var _skid_pulse := {}
 var _invincible_ticks := {}
 ## Ticks consecutivos bajo el agua sin escudo de agua por jugador (#1800/#1801).
 var _underwater_ticks := {}
+## Ticks transcurridos del impulso de fuego por jugador (F10 #931-#936).
+var _fire_dash_ticks := {}
+## Dirección de dibujo (0 der, 16 izq) del impulso de fuego por jugador.
+var _fire_dash_dir := {}
 ## Historial reciente de pose/posición por jugador para la estela cian del boost (A44).
 var _boost_history := {}
 ## Clave de _direction() -> Direction (o null).
@@ -349,6 +374,8 @@ func _prune_players() -> void:
 		_skid_pulse.erase(pid)
 		_invincible_ticks.erase(pid)
 		_underwater_ticks.erase(pid)
+		_fire_dash_ticks.erase(pid)
+		_fire_dash_dir.erase(pid)
 		_boost_history.erase(pid)
 
 
@@ -407,6 +434,23 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 		var motion := _pick_fusion_motion(dirs, PEELOUT_DUST_SPEED)
 		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, _dust_sprite_dir(motion["dir"]),
 			_foot_relative_pos(p, offset), motion["vel"], z, p)
+	elif effect_name == PlayerShieldMoves.FIRE_EFFECT:
+		var pid := p.get_instance_id()
+		_fire_dash_ticks[pid] = 0
+		_fire_dash_dir[pid] = dir
+	elif effect_name == PlayerShieldMoves.LIGHTNING_EFFECT:
+		_spawn_lightning_stars(p, z)
+
+
+## 4 chispas del doble salto del escudo eléctrico (F10 #945-#948).
+func _spawn_lightning_stars(p: Player, z: int) -> void:
+	var at := Vector2i(p.pixel_x(), p.pixel_y())
+	for spec: Array in LIGHTNING_STARS:
+		var handle: int = spec[0]
+		var fdir: int = spec[1]
+		var rad := float(fdir) * (TAU / float(FUSION_DIR_COUNT))
+		var vel := Vector2(cos(rad) * LIGHTNING_STAR_SPEED, -sin(rad) * LIGHTNING_STAR_SPEED)
+		_spawn(KIND_LIGHTNING_STAR, handle, ANIM_LIGHTNING_STAR, DIR_RIGHT, at, vel, z, p)
 
 
 ## Salpicadura al entrar o salir del agua (F9 #1043, #1045; F10 #969, #971).
@@ -476,8 +520,18 @@ func _watch_spindash(p: Player, z_off := 0) -> void:
 		Vector2i(p.pixel_x() + offset_x, y), Z_FRONT + z_off)
 
 
-## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034).
+## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034; habilidades F10 #931-#963).
 func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
+	var pid := p.get_instance_id()
+	if p.dead or p.shield != PlayerHealth.SHIELD_FIRE or p.grounded:
+		_fire_dash_ticks.erase(pid)
+		_fire_dash_dir.erase(pid)
+	elif _fire_dash_ticks.has(pid):
+		var t: int = _fire_dash_ticks[pid] + 1
+		_fire_dash_ticks[pid] = t
+		if t > FIRE_DASH_MIN_TICKS and p.ysp <= 0:
+			_fire_dash_ticks.erase(pid)
+			_fire_dash_dir.erase(pid)
 	if p.dead or p.shield == PlayerHealth.SHIELD_NONE:
 		return
 	# #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
@@ -491,17 +545,23 @@ func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 				base + SHIELD_NORMAL_OFFSET, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_FIRE:
 			var off := SHIELD_FLAME_ROLL_OFFSET if rolling_anim else SHIELD_FLAME_OFFSET
-			_attach(p, &"shield_back", HANDLE_SHIELD_FLAME_BACK, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_BACK + z_off)
-			_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD, DIR_RIGHT,
-				base + off, Z_FRONT + z_off)
+			if _fire_dash_ticks.has(pid):
+				var dash_dir: int = _fire_dash_dir.get(pid, DIR_RIGHT)
+				_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD_FIRE_DASH, dash_dir,
+					base + off, Z_FRONT + z_off)
+			else:
+				_attach(p, &"shield_back", HANDLE_SHIELD_FLAME_BACK, ANIM_SHIELD, DIR_RIGHT,
+					base + off, Z_BACK + z_off)
+				_attach(p, &"shield", HANDLE_SHIELD_FLAME_FRONT, ANIM_SHIELD, DIR_RIGHT,
+					base + off, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_LIGHTNING:
 			var off := SHIELD_MAGNETIC_ROLL_OFFSET if rolling_anim else SHIELD_MAGNETIC_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_MAGNETIC, ANIM_SHIELD, DIR_RIGHT,
 				base + off, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_AQUA:
 			var off := SHIELD_AQUATIC_ROLL_OFFSET if rolling_anim else SHIELD_AQUATIC_OFFSET
-			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, ANIM_SHIELD, DIR_RIGHT,
+			var aqua_anim := ANIM_SHIELD_AQUA_DIVE if p.shield_move == PlayerShieldMoves.Move.BUBBLE else ANIM_SHIELD
+			_attach(p, &"shield", HANDLE_SHIELD_AQUATIC, aqua_anim, DIR_RIGHT,
 				base + off, Z_FRONT + z_off)
 
 
@@ -733,6 +793,18 @@ func _update(fx: Fx) -> bool:
 			return false
 		_show_frame(fx, steps)
 		fx.sprite.position = Vector2(roundf(fx.x), roundf(fx.y))
+		return true
+	elif fx.kind == KIND_LIGHTNING_STAR:
+		if fx.age > 1:
+			fx.x += fx.vx
+			fx.y += fx.vy
+		var transp := (fx.age - 1) * LIGHTNING_STAR_FADE_STEP
+		if transp > LIGHTNING_STAR_FADE_MAX:
+			return false
+		_show_frame(fx, steps)
+		fx.sprite.position = Vector2(roundf(fx.x), roundf(fx.y))
+		fx.sprite.modulate.a = clampf(
+			float(LIGHTNING_STAR_FADE_MAX - transp) / float(LIGHTNING_STAR_FADE_MAX), 0.0, 1.0)
 		return true
 	# #50 (F10 #52): 'Peel Out Boom' se destruye al salir del peel-out y de las
 	# animaciones 2 y 29 (M != 199 y animación distinta de 2/29 en el original).

@@ -59,6 +59,9 @@ var _intro_phase: int = IntroPhase.MAIN
 ## ¿Pedía la zona música de entrada la última vez? Al volver a pedirla (la escena
 ## inicial se reinició) se regresa a INTRO.
 var _intro_was_active := false
+## A174: la escena avisó que está en la presentación (tarjeta del acto). La
+## música del nivel sigue; los efectos los calla LevelAudio.
+var _presentation := false
 
 var _boss_track := ""
 var _boss_volume := 0
@@ -89,7 +92,7 @@ func attach(level: Level, audio: GameAudio = null) -> void:
 	var z := level.zone
 	_intro_was_active = z != null and z.intro_music_track != "" and z.is_intro_music_active(level)
 	_intro_phase = IntroPhase.INTRO if _intro_was_active else IntroPhase.MAIN
-	_preload_level_tracks(level)
+	preload_level_tracks(level)
 	sync()
 
 
@@ -128,6 +131,12 @@ func current_state() -> int:
 
 func intro_phase() -> int:
 	return _intro_phase
+
+
+## A174: estado explícito de la presentación (tarjeta del acto). No se deduce
+## del árbol: lo dice la escena.
+func set_presentation(active: bool) -> void:
+	_presentation = active
 
 
 ## Evalúa el estado actual de la simulación y aplica la pista que corresponda.
@@ -190,12 +199,15 @@ func sync() -> void:
 	_audio.play_music(track, loop, false, volume, start_pos)
 
 
-## Pausa o reanuda la música según si el nivel avanza.
+## Pausa o reanuda la música según si el nivel avanza. Durante la tarjeta del
+## acto (presentación) el nivel está parado pero la música del nivel sigue.
 func sync_pause() -> void:
 	if not is_instance_valid(_level) or not is_instance_valid(_audio):
 		return
 	var paused := _level.process_mode == Node.PROCESS_MODE_DISABLED \
 			or (_level.is_inside_tree() and not _level.can_process())
+	if _presentation:
+		paused = false
 	if paused != _audio.music_paused():
 		_audio.set_music_paused(paused)
 
@@ -527,7 +539,9 @@ static func _is_super_or_hyper(p: Player) -> bool:
 
 
 ## Precarga en hilo las pistas que puede usar el nivel al entrar (sin tirones).
-func _preload_level_tracks(level: Level) -> void:
+## Se puede pedir antes de montar la música (A174: primer fotograma de la
+## tarjeta) para que attach() no lea el archivo de golpe.
+static func preload_level_tracks(level: Level) -> void:
 	var z := level.zone
 	if z != null:
 		if z.music_track != "":

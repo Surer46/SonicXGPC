@@ -4,8 +4,9 @@ extends Node
 ##
 ## SOLO PRESENTACIÓN: se entera por señales y nunca escribe en la simulación.
 ## attach() para los niveles con terreno, attach_flight() para los de vuelo.
-## Al salir del árbol (o al liberarse) se desconecta y para los efectos. La
-## música no se reproduce aquí.
+## Al salir del árbol (o al liberarse) se desconecta y para los efectos y la
+## música. attach_music() monta solo la música (A174: suena desde la tarjeta) y
+## attach_effects() solo los efectos, cuando el montaje llega a su etapa.
 
 ## Frame de Fusion de The Doomsday, para precargar sus muestras.
 const FLIGHT_SCENE := 7
@@ -13,6 +14,10 @@ const FLIGHT_SCENE := 7
 var _audio: GameAudio = null
 var _level: Node = null
 var music: LevelMusic = null
+## A174: la escena avisó que está en la presentación (tarjeta del acto). La
+## música sigue y los efectos quedan callados. Estado explícito, no se deduce
+## de si hay una tarjeta en el árbol.
+var _presentation := false
 ## [señal, función] de cada conexión hecha.
 var _connections: Array = []
 var _ring_side := GameAudio.SIDE_LEFT_CHANNEL
@@ -38,11 +43,24 @@ static func request_effects(frame: int) -> void:
 
 
 func attach(level: Level, audio: GameAudio = null) -> void:
+	attach_music(level, audio)
+	attach_effects(level, audio)
+
+
+## Solo la música: puede sonar desde la tarjeta del acto, antes de que el resto
+## del montaje repartido cree los efectos (A174).
+func attach_music(level: Level, audio: GameAudio = null) -> void:
 	_begin(level, audio)
+	_ensure_music().attach(level, _audio)
+
+
+## Solo los efectos: los conecta y precarga cuando el montaje llega a su etapa.
+func attach_effects(level: Level, audio: GameAudio = null) -> void:
+	if _level != level:
+		_begin(level, audio)
 	AudioCatalog.preload_scene_effects(level.frame_index)
 	_link(level.sound_requested, play)
 	_link(level.sound_stopped, stop)
-	_ensure_music().attach(level, _audio)
 
 
 func attach_flight(level: FlightLevel, audio: GameAudio = null,
@@ -68,7 +86,9 @@ func attach_flight(level: FlightLevel, audio: GameAudio = null,
 
 ## Desconecta todo y no deja ningún efecto ni música sonando.
 func detach() -> void:
+	_presentation = false
 	if is_instance_valid(music):
+		music.set_presentation(false)
 		music.detach()
 	if _level == null:
 		return
@@ -81,6 +101,15 @@ func detach() -> void:
 	_level = null
 	if is_instance_valid(_audio):
 		_audio.stop_effects()
+
+
+## A174: la escena dice si está en la presentación (tarjeta del acto). Mientras
+## dura, la música suena y los efectos no.
+func set_presentation(active: bool) -> void:
+	_presentation = active
+	if is_instance_valid(music):
+		music.set_presentation(active)
+	sync_pause()
 
 
 ## Reproduce la muestra pedida por la simulación (nombre de Fusion).
@@ -100,14 +129,17 @@ func stop(sample: String) -> void:
 		_audio.stop_sample(sample)
 
 
-## Pausa o reanuda los efectos y la música según si el nivel avanza.
+## Pausa o reanuda los efectos y la música según si el nivel avanza. En la
+## presentación (A174) el nivel está parado pero la música sigue: solo se
+## callan los efectos.
 func sync_pause() -> void:
 	if not is_instance_valid(_level) or not is_instance_valid(_audio):
 		return
-	var paused := _level.process_mode == Node.PROCESS_MODE_DISABLED \
+	var level_paused := _level.process_mode == Node.PROCESS_MODE_DISABLED \
 			or (_level.is_inside_tree() and not _level.can_process())
-	if paused != _audio.effects_paused():
-		_audio.set_effects_paused(paused)
+	var effects_paused := level_paused or _presentation
+	if effects_paused != _audio.effects_paused():
+		_audio.set_effects_paused(effects_paused)
 	if is_instance_valid(music):
 		music.sync_pause()
 
@@ -135,6 +167,7 @@ func _ensure_music() -> LevelMusic:
 	if not is_instance_valid(music):
 		music = LevelMusic.new()
 		add_child(music)
+		music.set_presentation(_presentation)
 	return music
 
 

@@ -7,6 +7,9 @@ extends RefCounted
 ## fotograma y nunca la modifica. Si la tarjeta está por descubrir el nivel o
 ## termina antes (pruebas), flush() completa lo pendiente de una vez.
 ##
+## A174: la música se monta en la primera etapa (suena desde la tarjeta) y los
+## efectos al final, donde antes se montaba todo el audio.
+##
 ## La escena aporta decor, level, player, act_card y _after_level_tick(); aquí
 ## se le crean objects_view, hud y touch_controls.
 
@@ -16,13 +19,14 @@ const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_v
 const STEP_BUDGET_USEC := 5000
 
 enum Stage {
+	MUSIC,
 	DECOR_BEGIN,
 	DECOR_STEP,
 	OBJECTS_BEGIN,
 	OBJECTS_STEP,
 	HUD,
 	TOUCH,
-	AUDIO,
+	EFFECTS,
 	DONE,
 }
 
@@ -30,15 +34,20 @@ var _scene: Node2D = null
 var _act_name := ""
 var _layout_path := ""
 var _stage: int = Stage.DONE
+## Nodo de audio: la música se monta en la primera etapa y los efectos al final.
+var _level_audio: LevelAudio = null
 
 
 func start(scene: Node2D, act_name: String, layout_path: String) -> void:
 	_scene = scene
 	_act_name = act_name
 	_layout_path = layout_path
-	_stage = Stage.DECOR_BEGIN
+	_stage = Stage.MUSIC
 	# Los efectos se piden ya en hilo: llegan cargados a la etapa de audio.
 	LevelAudio.request_effects(scene.level.frame_index)
+	# A174: la pista de música se lee en hilo desde el primer fotograma para
+	# que la etapa de música (el siguiente) no se pare a leer el archivo.
+	LevelMusic.preload_level_tracks(scene.level)
 
 
 func is_done() -> bool:
@@ -58,6 +67,13 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 		_stage = Stage.DONE
 		return true
 	match _stage:
+		Stage.MUSIC:
+			# A174: la música del nivel arranca ya, con la tarjeta en pantalla.
+			_level_audio = LevelAudio.new()
+			_scene.add_child(_level_audio)
+			_level_audio.attach_music(_scene.level)
+			_level_audio.set_presentation(_scene.is_presenting())
+			_stage = Stage.DECOR_BEGIN
 		Stage.DECOR_BEGIN:
 			if not _scene.decor.begin_build(_layout_path):
 				push_warning("%s: no se pudo construir el decorado (%s)" % [_act_name, _layout_path])
@@ -94,15 +110,25 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 			_scene.touch_controls.visibility_changed.connect(_scene.hud.sync_touch_layout)
 			if _scene.act_card != null and is_instance_valid(_scene.act_card):
 				_scene.touch_controls.suppressed = true
-			_stage = Stage.AUDIO
-		Stage.AUDIO:
-			var level_audio := LevelAudio.new()
-			_scene.add_child(level_audio)
-			level_audio.attach(_scene.level)
+			_stage = Stage.EFFECTS
+		Stage.EFFECTS:
+			if _level_audio == null or not is_instance_valid(_level_audio):
+				_level_audio = LevelAudio.new()
+				_scene.add_child(_level_audio)
+				_level_audio.attach(_scene.level)
+			else:
+				_level_audio.attach_effects(_scene.level)
 			if not _scene.level.ticked.is_connected(_scene._after_level_tick):
 				_scene.level.ticked.connect(_scene._after_level_tick)
 			_stage = Stage.DONE
 	return _stage == Stage.DONE
+
+
+## A174: la escena avisa que la presentación terminó (o sigue); el audio deja
+## de tratar el nivel parado como el menú de pausa.
+func set_presentation(active: bool) -> void:
+	if is_instance_valid(_level_audio):
+		_level_audio.set_presentation(active)
 
 
 ## Completa de una vez todos los pasos pendientes.
