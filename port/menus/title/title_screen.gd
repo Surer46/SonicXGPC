@@ -67,6 +67,7 @@ func _ready() -> void:
 		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 		setup(size)
 		ScreenMode.apply(get_window(), size)
+	ScenePreloader.start()
 
 
 func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
@@ -98,6 +99,7 @@ func is_mobile() -> bool:
 
 
 func _physics_process(_delta: float) -> void:
+	ScenePreloader.advance()
 	if auto_step:
 		step()
 

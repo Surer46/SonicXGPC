@@ -137,6 +137,7 @@ func setup(
 
 
 func _physics_process(_delta: float) -> void:
+	ScenePreloader.advance()
 	if auto_step:
 		step()
 
