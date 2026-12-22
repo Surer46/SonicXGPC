@@ -62,6 +62,31 @@ var player_view: FlightPlayerView = null
 var hud: LevelHud = null
 var touch_controls: TouchControls = null
 var act_card: ActCard = null
+## A167: solo la escena que se juega sola sigue a la ventana.
+var _follows_window := false
+
+
+## A167: nueva vista a mitad de nivel. Entre ticks: se llama desde _process().
+func resize_view(view: Vector2i) -> void:
+	level.resize(view)
+	if backdrop != null:
+		backdrop.set_view_size(view)
+	if hazards_view != null:
+		hazards_view.set_view_size(view)
+	if boss_view != null:
+		boss_view.view_size = view
+	if touch_controls != null:
+		touch_controls.view_size = view
+	if hud != null:
+		hud.sync_touch_layout()
+
+
+func _process(_delta: float) -> void:
+	if not _follows_window:
+		return
+	var view := ScreenMode.follow_window(get_window(), level.view_size)
+	if view != Vector2i.ZERO:
+		resize_view(view)
 
 
 static func boss_view_config() -> Dictionary:
@@ -126,6 +151,7 @@ func _ready() -> void:
 		LevelSession.attach(self)
 		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.view_size)
+		_follows_window = true
 		act_card = TheDoomsdayActCard.start(self, level)
 		if act_card != null and touch_controls != null:
 			touch_controls.suppressed = true

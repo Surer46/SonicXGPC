@@ -31,6 +31,8 @@ var _background: ColorRect = null
 var _sim: DeathEggFallSim = null
 var _view: DeathEggFallView = null
 var _input_hints: UiInputHints = null
+## A167: solo la escena que se juega sola sigue a la ventana.
+var _follows_window := false
 
 
 func _ready() -> void:
@@ -38,6 +40,21 @@ func _ready() -> void:
 		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 		setup(size)
 		ScreenMode.apply(get_window(), view_size)
+		_follows_window = true
+
+
+## A167: nueva vista a mitad de la cinemática.
+func resize_view(view: Vector2i) -> void:
+	view_size = view
+	_apply_layout()
+
+
+func _process(_delta: float) -> void:
+	if not _follows_window:
+		return
+	var view := ScreenMode.follow_window(get_window(), view_size)
+	if view != Vector2i.ZERO:
+		resize_view(view)
 
 
 func _exit_tree() -> void:
@@ -248,6 +265,10 @@ func _apply_layout() -> void:
 	if _background != null:
 		_background.position = Vector2.ZERO
 		_background.size = Vector2(view_size)
+	# Las nubes dan la vuelta fuera de la banda que muestra la vista (A167).
+	if _sim != null:
+		_sim.cloud_wrap_margin = maxf(DeathEggFallSim.CLOUD_WRAP_MARGIN,
+				DeathEggFallView.side_band(view_size.x))
 	if _view != null:
 		_view.set_view_size(view_size)
 	if _input_hints != null:

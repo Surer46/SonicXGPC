@@ -21,7 +21,8 @@ extends Node2D
 ## vista del port es una de las dos (ScreenMode), así que izq es la cámara y H
 ## sale de ese mismo ancho. Si la vista fuera de un ancho intermedio, se trata
 ## como el recorte central de la del original que la contiene, sin salirse del
-## mapa.
+## mapa. Una vista más ancha que la de 16:9 (modo adaptativo, A167) no tiene
+## original: izq es la cámara y H sale de su ancho.
 ## Después, y en ese orden porque en el original van más abajo en la lista de
 ## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
 ## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
@@ -166,7 +167,8 @@ var ff2_group_209_active := false
 var _boss_group := false
 
 var _by_name := {}
-var _prepared := false
+## Vista para la que están preparadas las cajas (ZERO = sin preparar).
+var _prepared_view := Vector2i.ZERO
 ## "width_px" del layout (0 = sin tope derecho).
 var _map_width := 0
 
@@ -207,7 +209,7 @@ func clear() -> void:
 		child.free()
 	pieces.clear()
 	_by_name.clear()
-	_prepared = false
+	_prepared_view = Vector2i.ZERO
 	_map_width = 0
 	frame_index = -1
 	ff2_group_209_active = false
@@ -225,7 +227,7 @@ func step(level: Level) -> void:
 	if level == null or level.camera == null:
 		return
 	var view_size := level.camera.screen_size()
-	if not _prepared:
+	if _prepared_view != view_size:
 		_prepare(view_size.x, view_size.y)
 	var left := original_left(level.camera.cam_x, view_size.x)
 	var top := level.camera.view_y()
@@ -245,11 +247,11 @@ func step(level: Level) -> void:
 
 ## Ancho de la vista del original que corresponde a una vista de view_width.
 ## El original solo tiene dos anchos: 320 (4:3) y 427 (16:9, usada también como
-## referencia para 16:10).
+## referencia para 16:10). Una vista mayor es su propia referencia.
 static func original_width(view_width: int) -> int:
 	if ScreenMode.aspect_for_width(view_width) == ScreenMode.Aspect.ASPECT_4_3:
 		return ScreenMode.size_of(ScreenMode.Aspect.ASPECT_4_3).x
-	return ScreenMode.size_of(ScreenMode.Aspect.ASPECT_16_9).x
+	return maxi(view_width, ScreenMode.size_of(ScreenMode.Aspect.ASPECT_16_9).x)
 
 
 ## Borde izquierdo que tendría la vista del original centrada donde la del port.
@@ -385,7 +387,7 @@ static func _number(v: Variant) -> float:
 
 
 func _prepare(view_width: int, view_height: int) -> void:
-	var h := maxi(view_width, original_width(view_width)) + C.PARALLAX_VIEW_MARGIN
+	var h := original_width(view_width) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
 		p.top_pad = 0
@@ -393,9 +395,10 @@ func _prepare(view_width: int, view_height: int) -> void:
 			if p.c > 0:
 				p.top_pad = p.c
 			p.box_height = maxi(p.box_height, p.loop_period + view_height)
+		# El alto solo crece: preparar otra vez (otra vista) no lo encoge.
 		p.sprite.offset = Vector2(0, -p.top_pad)
 		p.sprite.region_rect = Rect2(0, -p.top_pad, p.box_width, p.box_height)
-	_prepared = true
+	_prepared_view = Vector2i(view_width, view_height)
 
 
 func _move(p: Piece, left: int, top: int) -> void:

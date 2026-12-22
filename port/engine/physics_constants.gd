@@ -267,6 +267,10 @@ const LANDING_SANITY_MARGIN := 8
 ## Ancho máximo de vista en píxeles que cuenta como 4:3; cualquier vista más
 ## ancha cuenta como formato ancho (16:9). Compartido con ScreenMode.
 const VIEW_4_3_MAX_WIDTH := 320
+## A167: ancho máximo de una arena de jefe con la cámara bloqueada (la vista de
+## 16:9, la más ancha del original). Una vista mayor muestra más a los lados,
+## pero el jugador no pasa de aquí.
+const BOSS_ARENA_MAX_VIEW_WIDTH := 427
 
 ## ScrollHoriz: zona muerta horizontal. No hay scroll si
 ## x - camX está en [w/2 - 16, w/2) ("subi.w #(screen_width/2)-16" y

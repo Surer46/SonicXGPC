@@ -64,6 +64,8 @@ var _stick_arrows: Dictionary = {}
 ## button_id -> {def, sprite, tex_normal, tex_pressed, fingers, enabled, rect}
 var _buttons: Dictionary = {}
 var _stick_rect: Rect2i = Rect2i()
+## Área segura con la que están colocadas las piezas (A167).
+var _safe_rect := Rect2i()
 
 var _stick_finger: int = -1
 var _stick_sector: int = -1
@@ -325,14 +327,21 @@ func _load_texture(path: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
+## El área segura puede cambiar sin que cambie la vista (girar el teléfono 180°).
+func _process(_delta: float) -> void:
+	if _setup_done and ScreenMode.safe_rect(view_size) != _safe_rect:
+		_apply_layout()
+
+
 func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
-	var bounds := Rect2i(Vector2i.ZERO, view_size)
+	_safe_rect = ScreenMode.safe_rect(view_size)
+	var bounds := _safe_rect
 
 	var stick_eff := _effective_size_for(aspect, TouchLayout.STICK_ID, s)
 	var stick_scale := TouchLayout.scale_factor(stick_eff)
-	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, stick_eff)
+	var stick_base_rect := _anchored_rect(TouchLayout.STICK_ID, stick_eff)
 	var stick_off := _offset_for(aspect, TouchLayout.STICK_ID, s)
 	stick_off = TouchLayout.clamp_offset(stick_base_rect, stick_off, bounds)
 	_stick_rect = Rect2i(stick_base_rect.position + stick_off, stick_base_rect.size)
@@ -348,7 +357,7 @@ func _apply_layout() -> void:
 		sprite.visible = true if preview_mode else enabled
 		var b_eff := _effective_size_for(aspect, id, s)
 		var b_scale := TouchLayout.scale_factor(b_eff)
-		var b_base := TouchLayout.base_rect_for(id, view_size, b_eff)
+		var b_base := _anchored_rect(id, b_eff)
 		var b_off := _offset_for(aspect, id, s)
 		b_off = TouchLayout.clamp_offset(b_base, b_off, bounds)
 		var b_rect := Rect2i(b_base.position + b_off, b_base.size)
@@ -357,6 +366,13 @@ func _apply_layout() -> void:
 		sprite.scale = Vector2(b_scale, b_scale)
 
 	_update_stick_visuals()
+
+
+## Sitio de fábrica de una pieza, anclado a los bordes del área segura.
+func _anchored_rect(piece_id: String, size_percent: int) -> Rect2i:
+	var rect := TouchLayout.base_rect_for(piece_id, _safe_rect.size, size_percent)
+	rect.position += _safe_rect.position
+	return rect
 
 
 func _effective_size_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> int:

@@ -103,14 +103,39 @@ func _build_sky(sky_handle: int) -> bool:
 	var w := int(tex.get_size().x)
 	if w <= 0:
 		return false
-	var copies := maxi(1, ceili(float(view_size.x) / float(w)))
-	# Coloca el cielo en y = 0 para eliminar la franja negra superior de 13 px
-	# del original (en el .mfa y = -41 con hotspot_y = -53 dejaba y = +12).
-	for i in copies:
-		var sp := _make_sprite("Sky%d" % i, tex, Z_SKY)
-		sp.position = Vector2(i * w, 0)
-		sky_sprites.append(sp)
+	_add_sky_copy(tex)
+	_cover_sky()
 	return true
+
+
+func _add_sky_copy(tex: Texture2D) -> void:
+	# En y = 0 para eliminar la franja negra superior de 13 px del original (en
+	# el .mfa y = -41 con hotspot_y = -53 dejaba y = +12).
+	var i := sky_sprites.size()
+	var sp := _make_sprite("Sky%d" % i, tex, Z_SKY)
+	sp.position = Vector2(i * int(tex.get_size().x), 0)
+	sky_sprites.append(sp)
+
+
+## Añade las copias de cielo que falten para cubrir el ancho de la vista.
+func _cover_sky() -> void:
+	var tex := sky_sprites[0].texture
+	while sky_sprites.size() * int(tex.get_size().x) < view_size.x:
+		_add_sky_copy(tex)
+
+
+## A167: cambia el ancho de la vista. El Death Egg va anclado al borde derecho.
+func set_view_size(p_view_size: Vector2i) -> void:
+	if p_view_size.x <= 0 or p_view_size.y <= 0 or sky_sprites.is_empty():
+		return
+	var delta := p_view_size.x - view_size.x
+	view_size = p_view_size
+	_cover_sky()
+	for i in sea_layers.size():
+		_cover_sea(i)
+	if falling_sprite != null:
+		falling_pos.x += delta
+		falling_sprite.position.x += delta
 
 
 func _build_stars(star_specs: Variant) -> bool:
@@ -130,7 +155,9 @@ func _build_stars(star_specs: Variant) -> bool:
 		var insts := _assets.instances_of(handle)
 		for idx in insts.size():
 			var inst: Dictionary = insts[idx]
-			var sx := float(inst.get("x", 0))
+			# Las del .mfa llenan la vista de 16:9; en una más ancha se reparten.
+			var spread := maxf(1.0, float(view_size.x) / float(FlightLevel.DEFAULT_VIEW_SIZE.x))
+			var sx := float(inst.get("x", 0)) * spread
 			var sy := float(inst.get("y", 0))
 			var speed := (STAR_SPEED_BASE - sy / STAR_SPEED_Y_DIV + bias) / STAR_SPEED_DIV
 			var sp := _make_sprite("Star_%d_%d" % [handle, idx], tex, Z_STARS)
@@ -162,23 +189,32 @@ func _build_sea(sea_specs: Variant) -> bool:
 		var tex := _assets.load_image_texture(img_id)
 		if tex == null or strip_w <= 0 or strip_h <= 0:
 			return false
-		var copies := ceili(float(view_size.x) / float(strip_w)) + 1
-		var sprites: Array[Sprite2D] = []
-		for c in copies:
-			var sp := _make_sprite("Sea_%d_%d" % [layer_idx, c], tex, Z_SEA + layer_idx)
-			sp.region_enabled = true
-			sp.region_rect = Rect2(src_x, src_y, strip_w, strip_h)
-			sp.position = Vector2(c * strip_w, dest_y)
-			sprites.append(sp)
 		sea_layers.append({
-			"sprites": sprites,
+			"sprites": [] as Array[Sprite2D],
+			"texture": tex,
+			"region": Rect2(src_x, src_y, strip_w, strip_h),
 			"speed": speed,
 			"width": strip_w,
 			"height": strip_h,
 			"dest_y": dest_y,
 			"scroll": 0.0,
 		})
+		_cover_sea(layer_idx)
 	return true
+
+
+## Copias de una capa de mar: las que cubren la vista más una para el bucle.
+func _cover_sea(layer_idx: int) -> void:
+	var layer := sea_layers[layer_idx]
+	var w := int(layer["width"])
+	var sprites: Array[Sprite2D] = layer["sprites"]
+	while sprites.size() < ceili(float(view_size.x) / float(w)) + 1:
+		var c := sprites.size()
+		var sp := _make_sprite("Sea_%d_%d" % [layer_idx, c], layer["texture"], Z_SEA + layer_idx)
+		sp.region_enabled = true
+		sp.region_rect = layer["region"]
+		sp.position = Vector2(c * w - roundi(float(layer["scroll"])), int(layer["dest_y"]))
+		sprites.append(sp)
 
 
 func _build_falling(config: Dictionary) -> bool:

@@ -46,6 +46,12 @@ var arena_offset_y := 0
 ## Límites del mapa (los últimos de set_limits_from_map), para acotar los bloqueos de A14.
 var _map_max_x := 0
 var _map_max_y := 0
+var _map_size := Vector2i.ZERO
+var _locked_x := false
+var _locked_y := false
+## A167: con la X bloqueada y una vista más ancha que la arena, lo que la vista
+## sobra a cada lado. min_x y max_x + ancho describen entonces la arena.
+var _inset_x := 0
 
 
 func _ready() -> void:
@@ -91,12 +97,43 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	max_y = maxi(map_h - s.y, 0)
 	_map_max_x = max_x
 	_map_max_y = max_y
+	_map_size = Vector2i(map_w, map_h)
+	_locked_x = false
+	_locked_y = false
+	_inset_x = 0
 	boss_offset_y = 0
 	arena_offset_y = 0
 
 
+## A167: la vista cambia de tamaño a mitad de nivel (ventana, giro). Conserva el
+## centro, los bloqueos y los desplazamientos. Entre ticks.
+func resize(new_size: Vector2i) -> void:
+	var old := screen_size()
+	screen_size_override = new_size
+	if _map_size == Vector2i.ZERO:
+		return
+	_map_max_x = maxi(_map_size.x - new_size.x, 0)
+	_map_max_y = maxi(_map_size.y - new_size.y, 0)
+	var x := cam_x + (old.x - new_size.x) / 2
+	var y := cam_y + (old.y - new_size.y) / 2
+	if _locked_x:
+		lock_x(x)
+	else:
+		max_x = _map_max_x
+		cam_x = clampi(x, 0, max_x)
+	if _locked_y:
+		lock_y(y)
+	else:
+		max_y = _map_max_y
+		cam_y = clampi(y, 0, max_y)
+	_apply()
+
+
 ## A19a: abre otra vez los límites tras lock_x() / lock_y(), sin tocar los desplazamientos.
 func unlock() -> void:
+	_locked_x = false
+	_locked_y = false
+	_inset_x = 0
 	min_x = 0
 	min_y = 0
 	max_x = _map_max_x
@@ -121,15 +158,20 @@ func target_pixel() -> Vector2i:
 
 ## A14 (cámara de jefe): clava la X en v (acotada al mapa) y cierra min_x = max_x = v para que
 ## tick() no la mueva. Un nuevo set_limits_from_map() abre los límites otra vez.
+## A167: con una vista más ancha que C.BOSS_ARENA_MAX_VIEW_WIDTH, la arena no
+## crece: min_x sube y max_x baja lo que sobra por cada lado.
 func lock_x(v: int) -> void:
 	cam_x = clampi(v, 0, _map_max_x)
-	min_x = cam_x
-	max_x = cam_x
+	_locked_x = true
+	_inset_x = maxi(screen_size().x - C.BOSS_ARENA_MAX_VIEW_WIDTH, 0) / 2
+	min_x = cam_x + _inset_x
+	max_x = cam_x - _inset_x
 	_apply()
 
 
 ## A14: clava la Y como lock_x().
 func lock_y(v: int) -> void:
+	_locked_y = true
 	cam_y = clampi(v, 0, _map_max_y)
 	min_y = cam_y
 	max_y = cam_y
@@ -152,7 +194,7 @@ func reset_to_target() -> void:
 		return
 	var s := screen_size()
 	var t := _target_pixel()
-	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x)
+	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x + _inset_x)
 	cam_y = mini(maxi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0), max_y)
 	_apply()
 
@@ -194,6 +236,9 @@ func _scroll_horiz(w: int) -> void:
 	if p != null and p.horiz_scroll_delay != 0:
 		p.horiz_scroll_delay -= C.CAMERA_DELAY_STEP
 		x = p.recorded_x((p.horiz_scroll_delay >> 8) & 0xFF)
+	if _inset_x > 0:
+		cam_x = min_x - _inset_x
+		return
 	var d := x - cam_x - (w / 2 - C.CAMERA_X_DEADZONE_OFFSET)
 	if d < 0:
 		d = maxi(d, -C.CAMERA_X_MAX_SPEED)

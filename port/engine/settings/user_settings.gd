@@ -92,9 +92,9 @@ var joy_bindings: Dictionary = {}
 var touch_button_size: int = TouchLayout.DEFAULT_BUTTON_SIZE
 var touch_opacity: int = TouchLayout.DEFAULT_OPACITY
 var touch_stick_mode: TouchLayout.StickMode = TouchLayout.DEFAULT_STICK_MODE
-## aspect_key ("16:9" / "16:10" / "4:3") -> {piece_id -> Vector2i}
+## aspect_key (ScreenMode.NAMES) -> {piece_id -> Vector2i}
 var touch_offsets: Dictionary = {}
-## aspect_key ("16:9" / "16:10" / "4:3") -> {piece_id -> int (50..200)}
+## aspect_key (ScreenMode.NAMES) -> {piece_id -> int (50..200)}
 var touch_piece_sizes: Dictionary = {}
 ## aspect_key -> {layout_name ("pc" / "movil") -> {group_id -> Vector2i}}
 var hud_offsets: Dictionary = {}
@@ -248,7 +248,7 @@ func set_touch_offset(p_aspect: ScreenMode.Aspect, piece_id: String, offset: Vec
 	var key := str(ScreenMode.NAMES.find_key(p_aspect))
 	if not touch_offsets.has(key):
 		touch_offsets[key] = {}
-	var view := ScreenMode.size_of(p_aspect)
+	var view := ScreenMode.storage_size(p_aspect)
 	var base := TouchLayout.base_rect_for(piece_id, view, effective_touch_size(p_aspect, piece_id))
 	var clamped := TouchLayout.clamp_offset(base, offset, Rect2i(Vector2i.ZERO, view)) if base.size != Vector2i.ZERO else Vector2i.ZERO
 	(touch_offsets[key] as Dictionary)[piece_id] = clamped
@@ -273,7 +273,7 @@ func set_hud_offset(p_aspect: ScreenMode.Aspect, layout_name: String, group_id: 
 	var by_aspect: Dictionary = hud_offsets[key]
 	if not by_aspect.has(layout_name):
 		by_aspect[layout_name] = {}
-	var view := ScreenMode.size_of(p_aspect)
+	var view := ScreenMode.storage_size(p_aspect)
 	var hl := HudLayout.shared_default()
 	var base := hl.group_base_rect(layout_name, group_id, view) if hl != null else Rect2i()
 	var clamped := TouchLayout.clamp_offset(base, offset, Rect2i(Vector2i.ZERO, view)) if base.size != Vector2i.ZERO else Vector2i.ZERO
@@ -425,7 +425,7 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 	for aspect_name in ScreenMode.NAMES.keys():
 		var p_aspect: ScreenMode.Aspect = ScreenMode.NAMES[aspect_name]
 		var safe_aspect := str(aspect_name).replace(":", "_")
-		var view := ScreenMode.size_of(p_aspect)
+		var view := ScreenMode.storage_size(p_aspect)
 		var bounds := Rect2i(Vector2i.ZERO, view)
 
 		for piece_id in piece_ids:
@@ -604,6 +604,7 @@ func apply_all(window: Window = null, args := PackedStringArray(), is_mobile := 
 	apply_controls_to_input_map()
 	if window != null:
 		var effective_aspect := _effective_aspect(args)
+		ScreenMode.select(effective_aspect)
 		var size := ScreenMode.size_of(effective_aspect)
 		ScreenMode.apply_display(window, size, fullscreen, scaling, is_mobile)
 	notify_subscribers()

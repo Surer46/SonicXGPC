@@ -39,6 +39,9 @@ var _collision_path := ""
 var _layout_path := ""
 var _frame := 0
 var _start_facing_left := false
+## A167: solo la escena que se juega sola sigue a la ventana; una sesión o un
+## replay conservan la pantalla con la que se armaron.
+var _follows_window := false
 
 
 ## Datos del acto. frame: frame de Fusion; facing_left: hacia dónde mira el
@@ -78,6 +81,7 @@ func _ready() -> void:
 	if level != null and level.camera != null:
 		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.camera.screen_size())
+		_follows_window = true
 		act_card = _start_act_card()
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
@@ -87,7 +91,24 @@ func _ready() -> void:
 			_act_loader.flush()
 
 
+## A167: nueva vista a mitad de nivel. Entre ticks: se llama desde _process().
+func resize_view(view: Vector2i) -> void:
+	level.camera.resize(view)
+	level.screen_size_override = view
+	level._apply_all_bounds()
+	if parallax != null:
+		parallax.step(level)
+	if is_instance_valid(touch_controls):
+		touch_controls.view_size = view
+	if is_instance_valid(hud):
+		hud.sync_touch_layout()
+
+
 func _process(_delta: float) -> void:
+	if _follows_window:
+		var view := ScreenMode.follow_window(get_window(), level.camera.screen_size())
+		if view != Vector2i.ZERO:
+			resize_view(view)
 	if _act_loader == null or _act_loader.is_done():
 		return
 	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:

@@ -54,6 +54,16 @@ func setup(p_view_size: Vector2i = DEFAULT_VIEW_SIZE, p_seed: int = 1) -> bool:
 	return true
 
 
+## A167: la vista cambia de ancho a mitad de nivel. El jefe va anclado al borde
+## derecho y se mueve con él. Entre ticks.
+func resize(p_view_size: Vector2i) -> void:
+	if p_view_size.x <= 0 or p_view_size.y <= 0:
+		return
+	if boss != null:
+		boss.x_sub += (p_view_size.x - view_size.x) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	view_size = p_view_size
+
+
 func set_spawning_enabled(enabled: bool) -> void:
 	if hazards != null:
 		hazards.set_spawning_enabled(enabled)
