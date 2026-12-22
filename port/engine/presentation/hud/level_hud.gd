@@ -289,8 +289,6 @@ func group_rect(group_id: String) -> Rect2i:
 					if sp != null and sp.visible and sp.texture != null:
 						var gr := Rect2i(Vector2i(lives_node.position + sp.position), Vector2i(sp.texture.get_size()))
 						rect = gr if rect.size == Vector2i.ZERO else rect.merge(gr)
-			if pause_button != null and pause_button.visible:
-				rect = pause_button.rect if rect.size == Vector2i.ZERO else rect.merge(pause_button.rect)
 			return rect
 		"effects":
 			return effect_bar.rect if effect_bar != null else Rect2i()
@@ -434,7 +432,8 @@ func _refresh() -> void:
 		var pause_size := Vector2i(int(pause["ancho"]), int(pause["alto"]))
 		if pause_button.texture != null:
 			pause_size = Vector2i(pause_button.texture.get_size())
-		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view) + off_lives, pause_size)
+		# Fijo: no sigue al grupo de vidas en MOVE HUD.
+		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view), pause_size)
 
 
 ## Tamaño de vista del nivel para el HUD: hud_view_size() si existe, o

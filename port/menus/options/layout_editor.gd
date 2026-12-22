@@ -42,6 +42,8 @@ var selected_button: int = 2 # DONE
 var _settings: UserSettings = null
 var _preview_level: Node2D = null
 var _preview_hud: LevelHud = null
+## HUD del nivel en pausa, editado en su sitio: se devuelve como estaba al salir.
+var _live_hud: LevelHud = null
 var _preview_touch: TouchControls = null
 var _darken_layer: CanvasLayer = null
 var _darken_rect: ColorRect = null
@@ -107,8 +109,11 @@ func setup(
 	p_view_size: Vector2i,
 	p_settings: UserSettings,
 	p_hud_layout_name: String,
-	p_preview_level: Node2D = null
+	p_preview_level: Node2D = null,
+	p_live_hud: LevelHud = null
 ) -> void:
+	_release_live_hud()
+	_live_hud = p_live_hud
 	mode = p_mode
 	view_size = p_view_size if p_view_size.x > 0 and p_view_size.y > 0 else UiStyle.MENU_VIEW_WIDE
 	_settings = p_settings if p_settings != null else UserSettings.active()
@@ -397,6 +402,7 @@ func reset_positions() -> void:
 
 func cancel() -> void:
 	_clear_pointer_state()
+	_release_live_hud()
 	closed.emit(false)
 
 
@@ -411,7 +417,18 @@ func done() -> void:
 	else:
 		for id in _piece_ids:
 			_settings.set_hud_offset(aspect, hud_layout_name, id, working_offset(id))
+	_release_live_hud()
 	closed.emit(true)
+
+
+func _release_live_hud() -> void:
+	if not is_instance_valid(_live_hud):
+		_live_hud = null
+		return
+	_live_hud.suppress_hud_pause = false
+	_live_hud.set_override_offsets({})
+	_live_hud.sync_touch_layout()
+	_live_hud = null
 
 
 func _clear_pointer_state() -> void:
@@ -633,7 +650,11 @@ func _overlaps_other(piece_id: String) -> bool:
 	var r := piece_rect(piece_id)
 	if r.size == Vector2i.ZERO:
 		return false
-	for other_id in _piece_ids:
+	var others := _piece_ids.duplicate()
+	# Las piezas fijas no se editan, pero tampoco se pueden tapar.
+	if mode == Mode.CONTROLS:
+		others.append_array(TouchLayout.FIXED_PIECE_IDS)
+	for other_id: String in others:
 		if other_id == piece_id:
 			continue
 		var other_r := piece_rect(other_id)
@@ -681,10 +702,11 @@ func _mount_preview(p_preview_level: Node2D) -> void:
 		if _preview_level.get("hud") != null:
 			_preview_hud = _preview_level.get("hud") as LevelHud
 			if _preview_hud != null:
-				_preview_hud.suppress_hud_pause = true
-				_preview_hud.set_layout(hud_layout_name)
-				_preview_hud.set_override_offsets({"stats": Vector2i.ZERO, "lives": Vector2i.ZERO, "effects": Vector2i.ZERO})
+				_prepare_hud()
 				_preview_hud.tick()
+	if _live_hud != null:
+		_preview_hud = _live_hud
+		_prepare_hud()
 
 	_darken_layer = CanvasLayer.new()
 	_darken_layer.name = "DarkenLayer"
@@ -704,6 +726,12 @@ func _mount_preview(p_preview_level: Node2D) -> void:
 	add_child(_preview_touch)
 	_preview_touch.setup(view_size, _settings, true)
 	_preview_touch.visible = hud_layout_name == HudLayout.MOBILE
+
+
+func _prepare_hud() -> void:
+	_preview_hud.suppress_hud_pause = true
+	_preview_hud.set_layout(hud_layout_name)
+	_preview_hud.set_override_offsets({"stats": Vector2i.ZERO, "lives": Vector2i.ZERO, "effects": Vector2i.ZERO})
 
 
 func _build_ui() -> void:

@@ -22,7 +22,12 @@ const FADE_LAYER := 128
 ## Game Over (ESTIMADO: 10 s).
 const GAME_OVER_WAIT_TICKS := 600
 
+## Vidas y puntos que RESTART lleva a la escena recargada.
+static var _restart_carry: Dictionary = {}
+
 var auto_change_scene: bool = true
+## Puntos con los que se entró al acto.
+var _entry_score := 0
 ## true si el nivel se abrió desde una partida o desde NO SAVE.
 var in_session: bool = false
 
@@ -70,6 +75,7 @@ func _bind(scene: Node) -> void:
 		return
 	if in_session:
 		_enter_act()
+	_apply_restart()
 	var act_end := _level.get("act_end") as ActEnd
 	if act_end != null:
 		act_end.act_finished.connect(_on_act_finished)
@@ -92,6 +98,29 @@ func _enter_act() -> void:
 	var save_state := _level.get("save_state") as SaveState
 	if save_state != null:
 		save_state.emeralds = (slot.get("emeralds", []) as Array).count(true)
+
+
+func is_leaving() -> bool:
+	return _leaving
+
+
+## RESTART: la escena recargada conserva las vidas de ahora y vuelve a los
+## puntos con los que se entró.
+func prepare_restart() -> void:
+	var players: Array = _level.get("players")
+	if not players.is_empty():
+		_restart_carry = {"scene": _scene_path, "lives": players[0].lives, "score": _entry_score}
+
+
+func _apply_restart() -> void:
+	var carry := _restart_carry
+	_restart_carry = {}
+	var players: Array = _level.get("players")
+	if str(carry.get("scene", "")) == _scene_path and not players.is_empty():
+		players[0].lives = int(carry["lives"])
+		players[0].score = int(carry["score"])
+	if not players.is_empty():
+		_entry_score = players[0].score
 
 
 ## Progreso al superar el acto: el acto siguiente (o este, si es el último) con

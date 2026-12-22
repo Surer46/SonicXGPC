@@ -305,20 +305,32 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 			opt.free()
 			break
 
-		# Derecha desde 10 envuelve a 0 y mutea bus Music al momento.
+		# Derecha desde 10 se queda en 10: no da la vuelta.
 		opt.handle_input(_key_event(KEY_RIGHT, true))
-		if s.music_volume != 0 or m_row.value_text != "0" or not AudioServer.is_bus_mute(music_idx):
+		if s.music_volume != 10 or m_row.value_text != "10" or AudioServer.is_bus_mute(music_idx):
 			err = "MUSIC derecha desde 10 falló en %s: val=%d txt=%s mute=%s" % [
 				str(view), s.music_volume, m_row.value_text, str(AudioServer.is_bus_mute(music_idx))
 			]
 			opt.free()
 			break
 
-		# Izquierda desde 0 envuelve a 10 y quita mute en vivo.
-		opt.handle_input(_key_event(KEY_LEFT, true))
-		if s.music_volume != 10 or m_row.value_text != "10" or AudioServer.is_bus_mute(music_idx):
-			err = "MUSIC izquierda desde 0 falló en %s: val=%d txt=%s mute=%s" % [
+		# Confirmar desde 10 sí vuelve a 0 y mutea el bus al momento.
+		opt.handle_input(_key_event(KEY_ENTER, true))
+		if s.music_volume != 0 or m_row.value_text != "0" or not AudioServer.is_bus_mute(music_idx):
+			err = "MUSIC Enter desde 10 falló en %s: val=%d txt=%s mute=%s" % [
 				str(view), s.music_volume, m_row.value_text, str(AudioServer.is_bus_mute(music_idx))
+			]
+			opt.free()
+			break
+
+		# Izquierda desde 0 se queda en 0; derecha sube hasta 10 y quita el mute.
+		opt.handle_input(_key_event(KEY_LEFT, true))
+		var stayed := s.music_volume
+		for _i in 11:
+			opt.handle_input(_key_event(KEY_RIGHT, true))
+		if stayed != 0 or s.music_volume != 10 or m_row.value_text != "10" or AudioServer.is_bus_mute(music_idx):
+			err = "MUSIC izquierda en 0 / subida a 10 falló en %s: quieto=%d val=%d" % [
+				str(view), stayed, s.music_volume
 			]
 			opt.free()
 			break

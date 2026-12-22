@@ -76,6 +76,7 @@ func _ready() -> void:
 		return
 	LevelSession.attach(self)
 	if level != null and level.camera != null:
+		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		act_card = _start_act_card()
 		_act_loader = ActLoader.new()

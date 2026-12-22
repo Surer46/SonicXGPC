@@ -142,14 +142,14 @@ func test_todas_las_piezas_en_editor_nivel_y_definicion_extra() -> Variant:
 
 	_restore(st)
 
-	if ids != ["stick", "jump", "super", "cambio", "pause"]:
+	if ids != ["stick", "jump", "super", "cambio"]:
 		return "piezas en editor incorrectas: %s" % str(ids)
 	for id in ed_vis.keys():
 		if not bool(ed_vis[id]):
 			return "botón %s no visible en editor" % id
 	if avail_stick or avail_jump or not avail_super:
 		return "WHEN AVAILABLE incorrecto: stick=%s jump=%s super=%s" % [str(avail_stick), str(avail_jump), str(avail_super)]
-	if not lvl_jump or lvl_super or lvl_cambio or lvl_pause:
+	if not lvl_jump or lvl_super or lvl_cambio or not lvl_pause:
 		return "visibilidad en nivel incorrecta: jump=%s super=%s cambio=%s pause=%s" % [
 			str(lvl_jump), str(lvl_super), str(lvl_cambio), str(lvl_pause)
 		]
@@ -185,23 +185,11 @@ func test_una_sola_pausa_y_fuera_de_move_hud() -> Variant:
 	var ed_lives_rect := ed_hud.piece_rect("lives")
 	ed_hud.free()
 
-	# En MOVE CONTROLS, pause sí es pieza editable y guarda posición y tamaño.
+	# En MOVE CONTROLS, pause queda fija (A117): no es pieza editable.
 	var ed_ctrl := LayoutEditor.new()
 	ed_ctrl.setup(LayoutEditor.Mode.CONTROLS, WIDE, s, HudLayout.MOBILE, null)
 	var ctrl_has_pause := ed_ctrl.piece_ids().has("pause")
-	if ctrl_has_pause:
-		for _i in ed_ctrl.piece_ids().size():
-			if ed_ctrl.selected_piece_id() == "pause":
-				break
-			ed_ctrl.handle_input(_key(KEY_TAB, true))
-		ed_ctrl.handle_input(_key(KEY_E, true))
-		ed_ctrl.handle_input(_key(KEY_E, true)) # 110
-		ed_ctrl.handle_input(_key(KEY_LEFT, true))
-		ed_ctrl.done()
 	ed_ctrl.free()
-
-	var saved_pause_size := s.touch_piece_size(ScreenMode.Aspect.ASPECT_16_9, "pause")
-	var saved_pause_off := s.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "pause")
 	_restore(st)
 
 	if hud_pause_with_touch or prev_hud_pause_vis:
@@ -212,10 +200,8 @@ func test_una_sola_pausa_y_fuera_de_move_hud() -> Variant:
 		return "pausa contó en MOVE HUD: ids=%s lives=%s ed_lives=%s pause=%s" % [
 			str(hud_ids), str(lives_rect_with_touch), str(ed_lives_rect), str(hud_pause_rect)
 		]
-	if not ctrl_has_pause or saved_pause_size != 110 or saved_pause_off != Vector2i(-1, 0):
-		return "pausa en MOVE CONTROLS no guardó: has=%s size=%d off=%s" % [
-			str(ctrl_has_pause), saved_pause_size, str(saved_pause_off)
-		]
+	if ctrl_has_pause:
+		return "pausa editable en MOVE CONTROLS"
 	return true
 
 

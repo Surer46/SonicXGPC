@@ -221,7 +221,7 @@ func test_palanca_sectores_zona_muerta_dedo_fuera_y_multitactil() -> Variant:
 
 	if not default_ok:
 		return "posiciones/opacidad de fábrica incorrectas: stick=%s jump=%s op=%d" % [str(stick_r), str(jump_r), s.touch_opacity]
-	if not jump_vis or super_vis or cambio_vis or pause_vis:
+	if not jump_vis or super_vis or cambio_vis or not pause_vis:
 		return "visibilidad botones incorrecta: jump=%s super=%s cambio=%s pause=%s" % [
 			str(jump_vis), str(super_vis), str(cambio_vis), str(pause_vis)
 		]
