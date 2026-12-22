@@ -227,3 +227,68 @@ func test_final_fall_2_muro_1750_884() -> Variant:
 	if msg != "":
 		return msg
 	return true
+
+
+func test_final_fall_2_muro_10979_1577() -> Variant:
+	var inp := ReplayInput.new()
+	inp.add(InputState.make(true, false), 300)
+	var sc: Node = SCENE_2.instantiate()
+	sc.setup(Vector2i(427, 240), true, inp)
+	var lv: Level = sc.level
+	var p: Player = sc.player
+	var a: PlayerAnimator = p.get_node("Animator")
+	var floor_y := 1577
+	while not Signpost.solid_at(lv.collision_map, 10979, floor_y) and floor_y < 1700:
+		floor_y += 1
+	while Signpost.solid_at(lv.collision_map, 10979, floor_y - 1):
+		floor_y -= 1
+	T_ARENA._stand(p, 10979, floor_y)
+	p.gsp = 0
+	p.xsp = 0
+	p.ysp = 0
+	lv.camera.reset_to_target()
+	for i in 60:
+		lv.tick()
+		a.tick()
+	var px_before := p.pixel_x()
+	var saw_balance := [false]
+	var step_fn := func() -> void:
+		lv.tick()
+		if p.balance != 0:
+			saw_balance[0] = true
+	var res: Variant = _check_push_stream(step_fn, a, PlayerAnimator.ANIM_PUSH_LEFT, TICKS, "FF2 10979,1577")
+	var px_after := p.pixel_x()
+	var msg := ""
+	if typeof(res) != TYPE_BOOL or not res:
+		msg = str(res)
+	elif absi(px_after - px_before) > 1:
+		msg = "el jugador se movió del muro: %d -> %d" % [px_before, px_after]
+	elif not saw_balance[0]:
+		msg = "no apareció balance!=0 en FF2 10979,1577"
+	sc.free()
+	if msg != "":
+		return msg
+	return true
+
+
+func test_empujar_gana_a_equilibrio_sin_romper_equilibrio() -> Variant:
+	var p := H.make_player(H.flat_floor_map(), null)
+	p.balance = 1
+	p.gsp = 0
+	p.pushing = true
+	p.facing_left = true
+	p.last_input = InputState.make(true, false)
+	var a_push := PlayerAnimator.anim_for(p)
+	p.last_input = InputState.new()
+	var a_bal_no_input := PlayerAnimator.anim_for(p)
+	p.pushing = false
+	p.last_input = InputState.make(true, false)
+	var a_bal_no_wall := PlayerAnimator.anim_for(p)
+	p.free()
+	if a_push != PlayerAnimator.ANIM_PUSH_LEFT:
+		return "empujando con balance=1 dio %d (esperado %d)" % [a_push, PlayerAnimator.ANIM_PUSH_LEFT]
+	if a_bal_no_input != PlayerAnimator.ANIM_BALANCE_RIGHT:
+		return "sin pulsar dirección con balance=1 dio %d (esperado %d)" % [a_bal_no_input, PlayerAnimator.ANIM_BALANCE_RIGHT]
+	if a_bal_no_wall != PlayerAnimator.ANIM_BALANCE_RIGHT:
+		return "sin pared con balance=1 dio %d (esperado %d)" % [a_bal_no_wall, PlayerAnimator.ANIM_BALANCE_RIGHT]
+	return true
