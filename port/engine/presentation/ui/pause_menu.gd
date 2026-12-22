@@ -429,40 +429,25 @@ func _hints_wanted() -> bool:
 	return not _mobile and not TouchAvailability.should_show_controls()
 
 
-## ¿Caben los táctiles de menú sin pisar el recuadro?
-func _touch_fits(box: Rect2i) -> bool:
-	if not TouchAvailability.should_show_controls():
-		return false
-	var area := Rect2(box).grow_individual(0.0, 9.0, 0.0, 0.0)
-	for r in MenuTouchControls.compute_occupied_rects(view_size, _settings):
-		if r.intersects(area):
-			return false
-	return true
-
-
-func _centered_box(size: Vector2i) -> Rect2i:
-	var max_y := maxi(view_size.y - size.y - BOX_BOTTOM_PAD, BOX_MIN_Y)
-	@warning_ignore("integer_division")
-	var pos := Vector2i((view_size.x - size.x) / 2, clampi((view_size.y - size.y) / 2, BOX_MIN_Y, max_y))
-	return Rect2i(pos, size)
-
-
 func _relayout() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
 		return
-	var fits := false
+	var want_touch := TouchAvailability.should_show_controls()
+	var touch_rects: Array[Rect2] = []
+	if want_touch:
+		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
 	if _screen == Screen.OPTIONS:
-		# Sin guía de teclado ni botón táctil BACK hace falta la fila BACK.
-		_panel.set_back_row(false)
-		fits = _touch_fits(_centered_box(_panel.box_size()))
-		_panel.set_back_row(not fits and not _hints_wanted())
-		_box = _centered_box(_panel.box_size())
+		# Con táctil visible no hay fila BACK; sin guía ni táctil sí hace falta.
+		_panel.set_back_row(not want_touch and not _hints_wanted())
+		_box = MenuTouchFit.place_box_avoiding_touch(_panel.box_size(), view_size, touch_rects, BOX_MIN_Y, BOX_BOTTOM_PAD, 9)
 		_panel.set_box(_box)
 	else:
 		var count := row_ids().size() if _screen == Screen.MAIN else 2
-		_box = _centered_box(Vector2i(BOX_WIDTH, BOX_PAD_Y * 2 + count * ROW_STEP))
-		fits = _touch_fits(_box)
-	_touch.suppressed = not fits
+		_box = MenuTouchFit.place_box_avoiding_touch(
+			Vector2i(BOX_WIDTH, BOX_PAD_Y * 2 + count * ROW_STEP),
+			view_size, touch_rects, BOX_MIN_Y, BOX_BOTTOM_PAD, 9
+		)
+	_touch.suppressed = not want_touch
 	_touch.sync_visibility()
 	_hints.visible = _hints_wanted()
 	if _hints.visible:

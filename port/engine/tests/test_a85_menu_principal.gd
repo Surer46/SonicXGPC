@@ -561,8 +561,7 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 				]
 
 	# B. Opciones en las 3 vistas: PC teclado, PC mando y táctil móvil.
-	# En 4:3 si una pestaña no cabe con controles, los controles se ocultan y BACK reaparece.
-	var hid_controls_in_4_3 := false
+	# En móvil (incluido 4:3) los controles táctiles permanecen visibles y sin fila BACK (A166).
 	for view: Vector2i in ALL_VIEWS:
 		var bounds := Rect2(Vector2.ZERO, Vector2(view))
 		for cfg in [
@@ -588,16 +587,14 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 				var has_back := opt.visible_row_ids().has("back")
 				if bool(cfg["mobile"]):
 					var tc_on := opt.are_touch_controls_visible()
-					if tc_on and has_back:
+					if not tc_on:
+						opt.free()
+						_restore(st)
+						return "%s: controles táctiles deben seguir visibles en móvil" % tag
+					if has_back:
 						opt.free()
 						_restore(st)
 						return "%s: fila BACK visible con controles táctiles a la vista" % tag
-					if (not tc_on) and (not has_back):
-						opt.free()
-						_restore(st)
-						return "%s: sin controles táctiles falta fila BACK" % tag
-					if view == VIEW_4_3 and not tc_on:
-						hid_controls_in_4_3 = true
 				elif opt.input_hints().visible and has_back:
 					opt.free()
 					_restore(st)
@@ -606,14 +603,18 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 					var touch_r := opt.control_action_hit_rect("touch_controls")
 					opt.handle_input(_touch(touch_r.get_center(), true, 0, 0))
 					var err_tp := _check_rects(opt.all_visible_text_rects(), bounds, "%s/touch_page" % tag)
+					var tp_tc := opt.are_touch_controls_visible()
+					var tp_back := opt.visible_row_ids().has("back")
 					opt.handle_input(_key(KEY_ESCAPE, true))
 					if err_tp != "":
 						opt.free()
 						_restore(st)
 						return err_tp
+					if bool(cfg["mobile"]) and (not tp_tc or tp_back):
+						opt.free()
+						_restore(st)
+						return "%s/touch_page: en móvil debe tener táctil visible y sin BACK (tc=%s back=%s)" % [tag, str(tp_tc), str(tp_back)]
 			opt.free()
 
 	_restore(st)
-	if not hid_controls_in_4_3:
-		return "en 4:3 ninguna pestaña ocultó los controles táctiles al no caber"
 	return true
