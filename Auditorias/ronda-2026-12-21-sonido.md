@@ -1,8 +1,8 @@
 # Ronda sonido
 
-- **Tareas:** 11 · cerradas 11 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 2 203 270
-- **Actualizado:** 2026-12-22 02:41
+- **Tareas:** 12 · cerradas 12 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 2 263 455
+- **Actualizado:** 2026-12-22 17:13
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -17,3 +17,4 @@
 | T167 | A175: los efectos suenan sin el silencio inicial de su archivo | aceptada | Claude Code | 1 | 88 661 | 665 files changed, 55262 insertions(+), 1117 deletions(-) | [auditoría](auditoria-2026-12-22-T167.md) |
 | T168 | A176: música y efectos de los menús | aceptada | Claude Code | 1 | 292 194 | 687 files changed, 58033 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T168.md) |
 | T169 | A177: efectos sin retardo en Android (SoundPool) | aceptada | Claude Code | 1 | 163 974 | 695 files changed, 58843 insertions(+), 1153 deletions(-) | [auditoría](auditoria-2026-12-22-T169.md) |
+| T177 | A185: los efectos en bucle repiten la muestra entera (vuelo de Tails) | aceptada | SubQ | 1 | 60 185 | 704 files changed, 59798 insertions(+), 1157 deletions(-) | [auditoría](auditoria-2026-12-22-T177.md) |
