@@ -42,7 +42,7 @@ const ROW_DEFS := [
 	{"id": ROW_ID_ACT_SELECT, "label": "ACT SELECT"},
 	{"id": ROW_ID_SOUND_TEST, "label": "SOUND TEST"},
 	{"id": ROW_ID_OPTIONS, "label": "OPTIONS"},
-	{"id": ROW_ID_QUIT, "label": "QUIT"},
+	{"id": ROW_ID_QUIT, "label": "EXIT"},
 ]
 
 var view_size: Vector2i = VIEW_WIDE:
@@ -428,8 +428,6 @@ func _is_row_visible(row_id: String) -> bool:
 			return GameProgress.has_save()
 		ROW_ID_SOUND_TEST:
 			return GameProgress.is_debug_build()
-		ROW_ID_QUIT:
-			return not _is_mobile
 		_:
 			return true
 

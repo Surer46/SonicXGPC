@@ -162,8 +162,14 @@ func test_empujar_solo_quieto_y_pulsando() -> Variant:
 	r.append(PlayerAnimator.anim_for(p))           # mira a la derecha, pulsa izquierda: 0
 	p.last_input = InputState.make(false, true)
 	r.append(PlayerAnimator.anim_for(p))           # pulsa hacia la pared: 23
+	p.gsp = PlayerAnimator.C.PUSH_ANIM_MAX_SPEED - 1
+	r.append(PlayerAnimator.anim_for(p))           # gsp pequeño hacia la pared: 23
+	p.gsp = PlayerAnimator.C.PUSH_ANIM_MAX_SPEED
+	r.append(PlayerAnimator.anim_for(p))           # gsp en el tope: caminar 1
+	p.gsp = -12
+	r.append(PlayerAnimator.anim_for(p))           # gsp pequeño alejándose: caminar 1
 	p.free()
-	if r != [1, 2, 1, 0, 0, 23]:
+	if r != [1, 2, 1, 0, 0, 23, 23, 1, 1]:
 		return "anims: %s" % str(r)
 	return true
 
