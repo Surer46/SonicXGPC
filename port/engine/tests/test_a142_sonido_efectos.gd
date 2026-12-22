@@ -39,7 +39,8 @@ static func _expect(what: String, got: Variant, want: Variant) -> Variant:
 
 func test_todas_las_muestras_existen_por_nombre() -> Variant:
 	var names: Array = [SampleNames.JUMP, SampleNames.SPIN, SampleNames.SKID, SampleNames.SPINDASH,
-		SampleNames.SPINDASH_RELEASE, SampleNames.HURT, SampleNames.LOSE_RINGS,
+		SampleNames.SPINDASH_RELEASE, SampleNames.HURT, SampleNames.HURT_UNDERWATER, SampleNames.LOSE_RINGS,
+		ObjectSampleNames.BUMPER,
 		SampleNames.WATER_SPLASH, SampleNames.AIR_BELLS, SampleNames.DROWN, SampleNames.WALL_HIT,
 		SampleNames.RING, SampleNames.DASH, SampleNames.FLIGHT_HIT, SampleNames.FLIGHT_EXPLOSION,
 		SampleNames.FLIGHT_BOSS_DEFEAT, SampleNames.FLIGHT_DEFEAT, SampleNames.FLIGHT_LASER_FIRE,

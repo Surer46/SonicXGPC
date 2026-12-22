@@ -10,6 +10,8 @@ const SKID := "Sound_Skidding"
 const SPINDASH := "Sound_Spindash"
 const SPINDASH_RELEASE := "Sound_Release"
 const HURT := "Sound_Hurt"
+## Muerte bajo el agua (sin ser por ahogo; F9 #842 / F10 #768).
+const HURT_UNDERWATER := "32"
 const LOSE_RINGS := "Sound_LoseRings"
 const WATER_SPLASH := "Sound_WaterSplash"
 const AIR_BELLS := "bells"

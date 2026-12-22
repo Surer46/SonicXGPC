@@ -167,7 +167,7 @@ var dead := false:
 		dead = v
 		# El ahogo tiene su propio sonido.
 		if died and not drowning:
-			sound_requested.emit(SampleNames.HURT)
+			sound_requested.emit(SampleNames.HURT_UNDERWATER if underwater else SampleNames.HURT)
 
 ## Daño, muerte y vidas (A7). La lógica vive en player_health.gd; aquí solo
 ## el estado por jugador (status_secondary y timers de S2).

@@ -52,7 +52,7 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 | Monitor 10 Rings (icono) | — | #1179 | #1093 | `Sound_Ring` | auto | defecto | 1 vez al llegar `AltVal A == 64` |
 | Daño (con/sin rings o sin escudo) | — | #837, #841 | #763, #767 | `Sound_Hurt` | auto | defecto | 1 vez |
 | Perder rings al recibir daño | #200 | #838 | #764 | `Sound_LoseRings` | auto | defecto | 1 vez |
-| Escudo perdido al recibir golpe (modo `R==2`) | — | #842 | #768 | `32` | auto | defecto | 1 vez |
+| Muerte bajo el agua (`Player_MovementValues R==2`, `EvenMoreValues N>0`) | — | #842 | #768 | `32` | auto | defecto | 1 vez (en lugar de `Sound_Hurt`) |
 | Monitor: escudo azul | — | #1183 | #1097 | `Sound_BlueShieldGet` | auto | defecto | 1 vez |
 | Monitor: escudo magnético/eléctrico | — | #1187 | #1101 | `Sound_MagneticShieldGet` | auto | defecto | 1 vez |
 | Monitor: escudo de fuego | — | #1191 | #1105 | `Sound_FlameShieldGet` | auto | defecto | 1 vez |
@@ -165,13 +165,13 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 | `18flame` | `18flame` | no lo pide nadie | Sí |
 | `20lightning` | `20lightning` | no lo pide nadie | Sí |
 | `23` | `23` | no lo pide nadie | Sí |
-| `32` | `32` | no lo pide nadie | Sí |
+| `32` | `32` | `player.gd:170` (`sound_requested`, `SampleNames.HURT_UNDERWATER`, al morir bajo el agua) | Sí |
 | `39` | `39` | no lo pide nadie | Sí |
 | `39short` | `39short` | no lo pide nadie | Sí |
 | `49check` | `49check` | no lo pide nadie | Sí |
 | `Bounce` | `bounce` | no lo pide nadie | No |
 | `Breathe` | `breathe` | no lo pide nadie | No |
-| `Bumper` | `bumper` | no lo pide nadie | No |
+| `Bumper` | `bumper` | `motobug.gd:65` (`request_sound`, `ObjectSampleNames.BUMPER`, al rebotar sobre un Motobug parado) | No |
 | `Doomsday (2007)` | `doomsday_2007` | no lo pide nadie | No |
 | `drown` | `drown` | no lo pide nadie | Sí |
 | `EnterSS` | `enterss` | no lo pide nadie | No |
