@@ -18,6 +18,15 @@ var bg_order: Array[String] = []
 var bg_states := {}
 ## Muestra de audio pedida al descubrir el secreto de zona por primera vez.
 var secret_sound := ""
+## Música principal del acto (nombre de Fusion; "" = sin música) y volumen (0..100).
+var music_track := ""
+var music_volume := 100
+## Música durante la escena inicial del acto (opcional; "" = empieza directo con music_track).
+var intro_music_track := ""
+var intro_music_volume := 100
+## Pista breve de transición al terminar la escena inicial (1 vez; "" = pasa directo a music_track).
+var intro_transition_track := ""
+var intro_transition_volume := 100
 
 
 ## Estado de fondo que asigna un disparador bg_*, o -1 si el tipo no aplica.
@@ -35,3 +44,8 @@ func initial_bg_for(_p: Player) -> int:
 ## carga o el último respawn (p. ej. checkpoint), o -1 si no aplica.
 func checkpoint_bg_for(_p: Player, _elapsed_ticks: int) -> int:
 	return -1
+
+
+## true mientras la escena inicial de música del acto siga activa.
+func is_intro_music_active(_level: Node) -> bool:
+	return false

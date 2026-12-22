@@ -30,3 +30,23 @@ const FLIGHT_LASER_END := "son3k_003b"
 
 ## Muestras que suenan en bucle hasta que se paran (vuelo de Tails).
 const LOOPED: Array[String] = ["Sound_TailsFly", "Sound_TailsFlyTired"]
+
+# Música y jingles de nivel (A144).
+const SUPER_MUSIC := "Preview 4"
+const INVINCIBLE := "Invincible"
+const SPEED_SHOES := "SpeedShoes"
+const ACT_END := "zoneend"
+const GAME_OVER := "00game over"
+const SUPER_FORM_JINGLE := "invincibility"
+const MUSIC_TRANSITION := "Music transition"
+
+## Muestras gestionadas por LevelMusic aunque en audio.json figuren como efectos.
+const MUSIC_JINGLES: Array[String] = [
+	ACT_END,
+	GAME_OVER,
+	MUSIC_TRANSITION,
+]
+
+
+static func is_music_sample(sample: String) -> bool:
+	return AudioCatalog.is_music(sample) or MUSIC_JINGLES.has(sample)

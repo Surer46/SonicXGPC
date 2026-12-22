@@ -12,6 +12,7 @@ const FLIGHT_SCENE := 7
 
 var _audio: GameAudio = null
 var _level: Node = null
+var music: LevelMusic = null
 ## [señal, función] de cada conexión hecha.
 var _connections: Array = []
 var _ring_side := GameAudio.SIDE_LEFT_CHANNEL
@@ -30,9 +31,11 @@ func attach(level: Level, audio: GameAudio = null) -> void:
 	AudioCatalog.preload_scene_effects(level.frame_index)
 	_link(level.sound_requested, play)
 	_link(level.sound_stopped, stop)
+	_ensure_music().attach(level, _audio)
 
 
-func attach_flight(level: FlightLevel, audio: GameAudio = null) -> void:
+func attach_flight(level: FlightLevel, audio: GameAudio = null,
+		music_track: String = "", music_volume: int = LevelMusic.VOLUME_DEFAULT) -> void:
 	_begin(level, audio)
 	AudioCatalog.preload_scene_effects(FLIGHT_SCENE)
 	for p: FlightPlayer in level.players:
@@ -48,10 +51,13 @@ func attach_flight(level: FlightLevel, audio: GameAudio = null) -> void:
 		_link(level.boss.rocket_exploded, play.bind(SampleNames.FLIGHT_HIT).unbind(4))
 		_link(level.boss.laser_phase_changed, _on_laser_phase)
 		_link(level.boss.laser_ended, _on_laser_ended)
+	_ensure_music().attach_flight(level, music_track, music_volume, _audio)
 
 
-## Desconecta todo y no deja ningún efecto sonando.
+## Desconecta todo y no deja ningún efecto ni música sonando.
 func detach() -> void:
+	if is_instance_valid(music):
+		music.detach()
 	if _level == null:
 		return
 	for c: Array in _connections:
@@ -67,7 +73,7 @@ func detach() -> void:
 
 ## Reproduce la muestra pedida por la simulación (nombre de Fusion).
 func play(sample: String) -> void:
-	if not is_instance_valid(_audio) or AudioCatalog.is_music(sample):
+	if not is_instance_valid(_audio) or SampleNames.is_music_sample(sample):
 		return
 	var side := GameAudio.SIDE_CENTER_CHANNEL
 	if sample == SampleNames.RING:
@@ -82,7 +88,7 @@ func stop(sample: String) -> void:
 		_audio.stop_sample(sample)
 
 
-## Pausa o reanuda los efectos según si el nivel avanza.
+## Pausa o reanuda los efectos y la música según si el nivel avanza.
 func sync_pause() -> void:
 	if not is_instance_valid(_level) or not is_instance_valid(_audio):
 		return
@@ -90,6 +96,8 @@ func sync_pause() -> void:
 			or (_level.is_inside_tree() and not _level.can_process())
 	if paused != _audio.effects_paused():
 		_audio.set_effects_paused(paused)
+	if is_instance_valid(music):
+		music.sync_pause()
 
 
 func _process(_delta: float) -> void:
@@ -109,6 +117,13 @@ func _begin(level: Node, audio: GameAudio) -> void:
 	detach()
 	_level = level
 	_audio = audio if audio != null else GameAudio.shared()
+
+
+func _ensure_music() -> LevelMusic:
+	if not is_instance_valid(music):
+		music = LevelMusic.new()
+		add_child(music)
+	return music
 
 
 func _link(sig: Signal, fn: Callable) -> void:

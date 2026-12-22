@@ -29,6 +29,9 @@ var _music_duration: float = 0.0
 var _music_loop: bool = false
 var _persist_music: bool = false
 var _music_scene: Node = null
+var _music_volume: int = 100
+var _music_paused: bool = false
+var _music_start_position: float = 0.0
 
 var _last_effect_player: AudioStreamPlayer = null
 var _last_effect_id: String = ""
@@ -99,6 +102,14 @@ static func volume_to_db(volume: int) -> float:
 	return linear_to_db(float(clamped) / float(UserSettings.MAX_VOLUME))
 
 
+## Volumen relativo de una pista (escala 0..100 de Fusion) sobre el bus Music.
+static func track_volume_to_db(volume: int) -> float:
+	var clamped := clampi(volume, 0, 100)
+	if clamped <= 0:
+		return SILENT_DB
+	return linear_to_db(float(clamped) / 100.0)
+
+
 static func _apply_bus_volume(bus_name: StringName, volume: int) -> void:
 	var idx := _ensure_bus(bus_name)
 	var clamped := UserSettings.sanitize_volume(volume)
@@ -130,22 +141,31 @@ func _process(_delta: float) -> void:
 			stop_music()
 
 
-func play_music(id: String, loop: bool = true, persist_between_screens: bool = false) -> bool:
+func play_music(id: String, loop: bool = true, persist_between_screens: bool = false,
+		volume: int = 100, from_position: float = 0.0) -> bool:
 	ensure_buses()
 	stop_music()
-	var stream := AudioCatalog.load_stream(id, loop)
+	var resolved := AudioCatalog.resolve(id)
+	if resolved == "":
+		return false
+	var stream := AudioCatalog.load_stream(resolved, loop)
 	if stream == null:
 		return false
 	_music_player.bus = BUS_MUSIC
 	_music_player.stream = stream
-	_current_music_id = id
+	_music_volume = clampi(volume, 0, 100)
+	_music_player.volume_db = track_volume_to_db(_music_volume)
+	_music_paused = false
+	_music_player.stream_paused = false
+	_current_music_id = resolved
 	_music_loop = loop
 	_persist_music = persist_between_screens
 	var stream_len := stream.get_length()
-	_music_duration = stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
+	_music_duration = stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(resolved)
+	_music_start_position = maxf(from_position, 0.0)
 	_music_scene = get_tree().current_scene if is_inside_tree() and get_tree() != null else null
 	if _music_player.is_inside_tree():
-		_music_player.play(0.0)
+		_music_player.play(_music_start_position)
 	return true
 
 
@@ -153,11 +173,39 @@ func stop_music() -> void:
 	if _music_player != null:
 		_music_player.stop()
 		_music_player.stream = null
+		_music_player.stream_paused = false
 	_current_music_id = ""
 	_music_duration = 0.0
 	_music_loop = false
 	_persist_music = false
 	_music_scene = null
+	_music_volume = 100
+	_music_paused = false
+	_music_start_position = 0.0
+
+
+func set_music_volume(volume: int) -> void:
+	_music_volume = clampi(volume, 0, 100)
+	if _music_player != null:
+		_music_player.volume_db = track_volume_to_db(_music_volume)
+
+
+func music_volume() -> int:
+	return _music_volume if is_music_playing() else 0
+
+
+func set_music_paused(paused: bool) -> void:
+	_music_paused = paused
+	if _music_player != null:
+		_music_player.stream_paused = paused
+
+
+func music_paused() -> bool:
+	return _music_paused
+
+
+func music_start_position() -> float:
+	return _music_start_position if is_music_playing() else 0.0
 
 
 ## key: id o nombre de Fusion. side: SIDE_*_CHANNEL. Un bucle que ya suena no se
@@ -286,7 +334,7 @@ func music_position() -> float:
 		return 0.0
 	if _music_player.is_inside_tree():
 		return maxf(_music_player.get_playback_position(), 0.0)
-	return 0.0
+	return _music_start_position
 
 
 func music_duration() -> float:
