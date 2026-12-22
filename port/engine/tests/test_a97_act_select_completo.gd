@@ -179,9 +179,9 @@ func test_catalogo_completo_14_zonas_orden_rutas_y_miniaturas() -> Variant:
 	if seen_scenes.size() != 27:
 		_restore(st)
 		return "esperaba 27 actos en total, hay %d" % seen_scenes.size()
-	if MenuRoutes.start_game_scene() != "res://levels/the_doomsday/the_doomsday.tscn":
+	if MenuRoutes.first_level_scene() != "res://levels/the_doomsday/the_doomsday.tscn":
 		_restore(st)
-		return "START GAME cambió de escena: %s" % MenuRoutes.start_game_scene()
+		return "El primer nivel cambió de escena: %s" % MenuRoutes.first_level_scene()
 
 	_restore(st)
 	return true
