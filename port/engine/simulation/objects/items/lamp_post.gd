@@ -82,6 +82,7 @@ func step(level: Node) -> void:
 ## #1926: guarda el checkpoint del jugador p.
 func activate(p: Player, level: Node) -> void:
 	_lit[p.get_instance_id()] = true
+	request_sound(level, ObjectSampleNames.LAMP_POST)
 	var cp := Checkpoint.new()
 	cp.lamp_id = id
 	cp.x = x
