@@ -2,7 +2,7 @@
 
 - **Tareas:** 11 · cerradas 7 · por revisar 0 · en curso o en cola 4
 - **Tokens de la ronda:** 774 146
-- **Actualizado:** 2026-12-22 17:43
+- **Actualizado:** 2026-12-22 17:49
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -16,4 +16,4 @@
 | T184 | A192: menú principal: EXIT también en el móvil y el fondo otra vez centrado | aceptada | SubQ | 1 | 185 789 | 723 files changed, 62069 insertions(+), 1194 deletions(-) | [auditoría](auditoria-2026-12-22-T184.md) |
 | T185 | A193: presentación fiel al original: salida de SEGA, autores y personajes | corriendo | Gemini | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T185.md) |
 | T186 | A194: la palanca táctil se mueve con suavidad, como en Sonic 1 y 2 de móvil | corriendo | SubQ | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T186.md) |
-| T187 | A195: OPTIONS: pestaña ENGINE con «MADE IN» y el logo de Godot | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T187.md) |
+| T187 | A195: OPTIONS: pestaña ENGINE con «MADE IN» y el logo de Godot | corriendo | Claude Code | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T187.md) |
