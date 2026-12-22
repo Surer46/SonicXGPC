@@ -163,6 +163,9 @@ const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
 const BOSS_FLASH_Z := 50
 ## Clave del reflejo del destello en Fx.item (no es un elemento del motor).
 const BOSS_FLASH_ITEM := "boss_flash"
+## Amplitud en px de la sacudida (AltVal M, #2150-#2158 y #83).
+# ESTIMADO: el valor de M se toma como duración en ticks, como en Fang.
+const SHAKE_PX := 3
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
 ## #1910: solo con |X del ancla - X del jugador| < 240.
 const WHEEL_RANGE := 240
@@ -229,6 +232,8 @@ var _broken := {}
 var _rng := RandomNumberGenerator.new()
 ## Destello del jefe (solo dibujo): BossFlash lleva su edad y su alfa.
 var _flash := BossFlash.new()
+## Ticks que le quedan a la sacudida de las escenas de zona (solo dibujo).
+var _shake_ticks := 0
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of := Callable()) -> void:
@@ -240,6 +245,9 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of :
 	_connect_signals()
 	# Un destello del jefe del nivel anterior no sobrevive al reinicio del nivel.
 	_flash.reset()
+	_shake_ticks = 0
+	if level.camera != null:
+		level.camera.offset = Vector2.ZERO
 	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
 		_broken[m.get_instance_id()] = m.broken
@@ -262,6 +270,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_mirror_eggman_fire()
 	_mirror_wheels(near_rect, culling)
 	_step_boss_flash()
+	_step_shake()
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
 		_cull(fx, near_rect, culling)
@@ -301,9 +310,30 @@ func _connect_signals() -> void:
 	var boss := _level.zone_boss
 	if boss != null and not boss.is_connected("effect_requested", _on_eggman_effect):
 		boss.connect("effect_requested", _on_eggman_effect)
+	var scenes := _level.zone_scenes
+	if scenes != null and not scenes.is_connected("effect_requested", _on_eggman_effect):
+		scenes.connect("effect_requested", _on_eggman_effect)
+		scenes.connect("shake_requested", _on_shake_requested)
 
 
-## También sirve al jefe de zona: usa los mismos efectos.
+func _on_shake_requested(ticks: int) -> void:
+	_shake_ticks = ticks
+
+
+## Sacudida: solo desplaza lo dibujado (Camera2D.offset), no la cámara lógica.
+## Las escenas piden una duración; el jefe de zona lleva su desplazamiento.
+func _step_shake() -> void:
+	var offset := Vector2.ZERO
+	if _shake_ticks > 0:
+		_shake_ticks -= 1
+		offset = Vector2(_rng.randi_range(-SHAKE_PX, SHAKE_PX), _rng.randi_range(-SHAKE_PX, SHAKE_PX))
+	if _level.zone_boss != null:
+		offset += Vector2(_level.zone_boss.get("shake") as Vector2i)
+	if _level.camera != null:
+		_level.camera.offset = offset
+
+
+## También sirve al jefe y a las escenas de zona: usan los mismos efectos.
 func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
 	if EGGMAN_EFFECTS.has(effect_name):
 		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)

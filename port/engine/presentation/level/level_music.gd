@@ -56,6 +56,9 @@ var _active_track := ""
 var _active_volume := -1
 var _active_loop := false
 var _intro_phase: int = IntroPhase.MAIN
+## ¿Pedía la zona música de entrada la última vez? Al volver a pedirla (la escena
+## inicial se reinició) se regresa a INTRO.
+var _intro_was_active := false
 
 var _boss_track := ""
 var _boss_volume := 0
@@ -84,10 +87,8 @@ func attach(level: Level, audio: GameAudio = null) -> void:
 	_link(level.sound_requested, _on_sound_requested)
 	_ensure_boss_connections()
 	var z := level.zone
-	if z != null and z.intro_music_track != "" and z.is_intro_music_active(level):
-		_intro_phase = IntroPhase.INTRO
-	else:
-		_intro_phase = IntroPhase.MAIN
+	_intro_was_active = z != null and z.intro_music_track != "" and z.is_intro_music_active(level)
+	_intro_phase = IntroPhase.INTRO if _intro_was_active else IntroPhase.MAIN
 	_preload_level_tracks(level)
 	sync()
 
@@ -253,6 +254,7 @@ func _reset_state() -> void:
 	_active_volume = -1
 	_active_loop = false
 	_intro_phase = IntroPhase.MAIN
+	_intro_was_active = false
 	_boss_track = ""
 	_boss_volume = 0
 	_boss_source = null
@@ -360,17 +362,20 @@ func _on_boss_music(action: String, sample_name: String, value: int, source: Obj
 
 
 func _update_intro_phase() -> void:
-	if _intro_phase != IntroPhase.INTRO:
-		return
 	var lv := _level as Level
 	if lv == null or lv.zone == null:
 		_intro_phase = IntroPhase.MAIN
 		return
-	if not lv.zone.is_intro_music_active(lv):
-		if lv.zone.intro_transition_track != "":
-			_intro_phase = IntroPhase.TRANSITION
-		else:
-			_intro_phase = IntroPhase.MAIN
+	var active: bool = lv.zone.intro_music_track != "" and lv.zone.is_intro_music_active(lv)
+	if active and not _intro_was_active:
+		_intro_phase = IntroPhase.INTRO
+	_intro_was_active = active
+	if active or _intro_phase == IntroPhase.MAIN:
+		return
+	if lv.zone.skips_intro_transition(lv) or lv.zone.intro_transition_track == "":
+		_intro_phase = IntroPhase.MAIN
+	elif _intro_phase == IntroPhase.INTRO:
+		_intro_phase = IntroPhase.TRANSITION
 
 
 func _desired_state() -> int:

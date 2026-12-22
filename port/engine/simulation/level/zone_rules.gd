@@ -36,8 +36,21 @@ var intro_transition_volume := 100
 ##   señales sound_requested(sample), sound_stopped(sample), effect_requested(name,
 ##   pos) y music_requested(action, sample, value);
 ##   flash_on, music_track y group_209_active (fondo de la pelea);
+##   shake: Vector2i (desplazamiento de la sacudida en este tick, solo dibujo);
 ##   layout_ids() y visible_parts() -> [{key, id, x, y, anim, direction}].
 func create_boss(_inert: Array) -> LevelObject:
+	return null
+
+
+## Escenas propias del acto, o null. Como create_boss(), quita de `inert` las
+## entradas que pasan a mover. Es un RefCounted con:
+##   step(level, players, view_rect), on_player_respawn(player, level),
+##   on_player_removed(player) y reset();
+##   señales sound_requested(sample), effect_requested(name, pos),
+##   shake_requested(ticks) y background_requested(state);
+##   layout_ids(), extra_handles() y visible_parts() ->
+##   [{key, id, handle, layer, x, y, anim, direction}] de atrás hacia delante.
+func create_scenes(_inert: Array) -> RefCounted:
 	return null
 
 
@@ -60,4 +73,9 @@ func checkpoint_bg_for(_p: Player, _elapsed_ticks: int) -> int:
 
 ## true mientras la escena inicial de música del acto siga activa.
 func is_intro_music_active(_level: Node) -> bool:
+	return false
+
+
+## true si la escena inicial se saltó (punto de control): sin pista de transición.
+func skips_intro_transition(_level: Node) -> bool:
 	return false

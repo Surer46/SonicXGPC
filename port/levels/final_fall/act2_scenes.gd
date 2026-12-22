@@ -6,7 +6,8 @@ extends RefCounted
 ##   3. Metal Sonic y las esmeraldas (G221 #2130, #2132-#2134, #2162-#2168, #2287)
 ##
 ## No conoce el dibujo ni el audio: avisa con señales y expone `get_pieces()`
-## con las piezas visibles (object, x, y, anim, direction, front).
+## con las piezas visibles (object, x, y, anim, direction, front) y
+## `visible_parts()` con las mismas piezas en orden de dibujo (A160).
 ## Tiempos, posiciones y velocidades son de la escena (no física del jugador),
 ## con aritmética entera escalada por `SCALE := 40` para que 0.5, 0.25, 0.2, 0.1
 ## y 9.5/2 sean exactos sin acumular coma flotante.
@@ -112,6 +113,53 @@ const METAL_EMERALD_RADIUS_X := 20.0
 const METAL_EMERALD_RADIUS_Y := 5.0
 const METAL_EMERALD_OFFSET_Y := 13
 
+## --- Objetos del .mfa que las escenas mueven (A160) ---
+## Salen de lo inerte: la vista los dibuja desde visible_parts().
+const PIECE_NAMES: Array[String] = [
+	"eggman chase big", "Active object 13", "Active object 14", "Active 16",
+	"Active object 8", "Master Emerald", "Active 19",
+]
+## 'fangbomb' del layout: su entrada solo presta el objeto a las creadas (#83).
+const BOMB_NAME := "fangbomb"
+## Piezas que pueden no tener entrada en el nivel: nombre -> object_handle y capa
+## del .mfa. 'Active 8' (frame 10) lo crean #2142-#2145; 'Master Emerald' y las
+## 'Active 19' esperan bajo el borde del mapa y el cargador las descarta.
+const OFF_MAP_PARTS := {
+	"Active 8": {"handle": 1222, "layer": 1},
+	"Master Emerald": {"handle": 334, "layer": 1},
+	"Active 19": {"handle": 1290, "layer": 1},
+}
+## Puesto de la Master Emerald al dibujar: su id del layout, delante de Metal
+## Sonic ('Active object 8', 351) como en el .mfa.
+const MASTER_EMERALD_RANK := 365
+## Disparadores de fondo que #2160 destruye ('outside 2' e 'inside 2').
+const BG_TRIGGERS_REMOVED: Array[String] = ["bg_outside_2", "bg_inside_2"]
+
+
+## #2138 (Player_Input A = 1): sustituye la entrada por «arriba». Sigue leyendo
+## la fuente original para que un replay no se desfase.
+class _LookUpInput:
+	extends InputSource
+	var inner: InputSource
+
+	func _init(p_inner: InputSource = null) -> void:
+		inner = p_inner
+
+	func poll() -> InputState:
+		if inner != null:
+			inner.poll()
+		var s := InputState.new()
+		s.up = true
+		return s
+
+
+## Nombre de pieza -> ids del layout, en orden.
+var _layout_ids := {}
+## Jugador con la entrada sustituida por _LookUpInput (null si ninguno).
+var _looker: Player = null
+## true si los disparadores BG_TRIGGERS_REMOVED están desactivados.
+var _bg_triggers_off := false
+
 ## Estado de bloqueo de control por jugador: id -> {player: Player, scenes: Array[String]}.
 var _locks: Dictionary = {}
 
@@ -184,9 +232,115 @@ func _init() -> void:
 	reset()
 
 
+## Las escenas del nivel: se queda con las entradas inertes que mueve (las quita
+## de la lista) y anota sus ids.
+static func create(inert: Array) -> FinalFallAct2Scenes:
+	var scenes := FinalFallAct2Scenes.new()
+	var keep: Array = []
+	for e: Dictionary in inert:
+		var oname := str(e["object"])
+		if oname in PIECE_NAMES or oname == BOMB_NAME:
+			if not scenes._layout_ids.has(oname):
+				scenes._layout_ids[oname] = []
+			scenes._layout_ids[oname].append(int(e["id"]))
+		if not oname in PIECE_NAMES:
+			keep.append(e)
+	inert.assign(keep)
+	return scenes
+
+
+## Ids del layout que pueden salir en visible_parts().
+func layout_ids() -> Array[int]:
+	var ids: Array[int] = []
+	for list: Array in _layout_ids.values():
+		ids.append_array(list)
+	return ids
+
+
+## Objetos que se dibujan sin entrada en el layout.
+func extra_handles() -> Array[int]:
+	var handles: Array[int] = []
+	for spec: Dictionary in OFF_MAP_PARTS.values():
+		handles.append(int(spec["handle"]))
+	return handles
+
+
+## Piezas visibles de atrás hacia delante: {key, id (-1 sin layout), handle y
+## layer (solo si id es -1), x, y, anim, direction}. El orden sigue los ids del
+## layout; #2142 (Eggman) y #2164 / #2165 (esmeraldas) mandan al frente o al fondo.
+func visible_parts() -> Array[Dictionary]:
+	var back: Array[Dictionary] = []
+	var ranked: Array = []
+	var front: Array[Dictionary] = []
+	var count := {}
+	for piece: Dictionary in get_pieces():
+		var oname := str(piece["object"])
+		var n := int(count.get(oname, 0))
+		count[oname] = n + 1
+		var ids: Array = _layout_ids.get(oname, [])
+		var part := piece.duplicate()
+		part["key"] = "%s#%d" % [oname, n]
+		part["id"] = -1 if ids.is_empty() else int(ids[n % ids.size()])
+		if ids.is_empty():
+			if not OFF_MAP_PARTS.has(oname):
+				push_warning("FinalFallAct2Scenes: '%s' sin objeto conocido, no se dibuja" % oname)
+				continue
+			part.merge(OFF_MAP_PARTS[oname])
+		if oname == "Active 19":
+			(front if piece["front"] else back).append(part)
+			continue
+		# Disparos y bombas se crean en juego: encima de lo que ya estaba.
+		var rank: int = part["id"]
+		if oname == "Master Emerald":
+			rank = MASTER_EMERALD_RANK
+		elif oname == "Active 8" or oname == BOMB_NAME:
+			rank = 1 << 20
+		if oname == "eggman chase big" and piece["front"]:
+			rank = 1 << 21
+		ranked.append([rank, ranked.size(), part])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for r: Array in ranked:
+		back.append(r[2])
+	back.append_array(front)
+	return back
+
+
+## true mientras el acto conserva la música de entrada: la escena de Eggman aún
+## no terminó (#2160) ni quedó atrás de un punto de control.
+func is_intro_music_pending() -> bool:
+	return not egg_transition_started and not is_intro_skipped()
+
+
+## true si la escena de Eggman se consumió sin reproducirse (punto de control).
+func is_intro_skipped() -> bool:
+	return egg_done and not egg_flag0
+
+
+## p reaparece. Si no queda otro jugador en juego, el frame vuelve a empezar como
+## en el original y solo se consumen las escenas anteriores al punto de reaparición.
+func on_player_respawn(p: Player, level: Level) -> void:
+	for q: Player in level.players:
+		if q != p and not q.dead and not q.gone:
+			return
+	reset()
+	mark_passed_checkpoint(p.pixel_x())
+	if egg_bg_removed:
+		background_requested.emit(EGG_BG_AFTER_CHASE)
+
+
+## p sale del nivel: se le devuelve la entrada y el control.
+func on_player_removed(p: Player) -> void:
+	if p == _looker:
+		_release_look_up()
+	if _locks.erase(p.get_instance_id()):
+		p.control_locked = false
+
+
 ## Reinicia las tres escenas al estado inicial del frame (#71, #2162) y libera
 ## cualquier bloqueo de control pendiente.
 func reset() -> void:
+	_release_look_up()
 	_unlock_all()
 
 	egg_flag0 = false
@@ -261,14 +415,14 @@ func reset() -> void:
 
 
 ## true mientras la escena de introducción de Eggman está activa y todavía no
-## ha pedido la transición musical (#2160). Lo consulta FinalFallRules.
+## ha pedido la transición musical (#2160).
 func is_intro_scene_active() -> bool:
 	return egg_flag0 and not egg_transition_started
 
 
 ## ID de instancia del jugador que debe mirar hacia arriba (#2138: M = 2,
 ## Player_Input A = 1) durante la escena de Eggman, o -1 si ninguno.
-## Player solo alcanza ese estado por entrada; A160 lo conecta desde el nivel.
+## Player solo alcanza ese estado por entrada: _sync_look_up() la sustituye.
 func looking_up_player_id() -> int:
 	if egg_flag0 and egg_actor_id != -1 and egg_a > EGG_LOOK_UP_START and egg_a < EGG_LOOK_UP_END:
 		return egg_actor_id
@@ -287,12 +441,19 @@ func notify_music_finished(sample_name: String) -> void:
 func mark_passed_checkpoint(checkpoint_x: int) -> void:
 	if checkpoint_x > EGG_TRIGGER_RECT.end.x:
 		egg_done = true
+		egg_bg_removed = true
 	if checkpoint_x > METAL_TRIGGER_RECT.end.x:
 		metal_done = true
 		m11_alive = false
+		metal_alive = false
+		metal_emeralds_alive = false
 	if checkpoint_x > FANG_TRIGGER_RECT.end.x:
 		fang_done = true
+		fang_released = true
+		f13_alive = false
+		f14_alive = false
 		f15_alive = false
+		f16_alive = false
 
 
 ## Avanza un tick (60 Hz) las tres escenas.
@@ -302,6 +463,39 @@ func step(level: Level, players: Array, view_rect: Rect2i) -> void:
 	_step_eggman(players, view_rect)
 	_step_fang(level, players, view_rect)
 	_step_metal(players)
+	# Sin nivel (pruebas de la escena) no hay a quién darle entrada ni fondo.
+	if level != null:
+		_sync_look_up(players)
+		_sync_bg_triggers(level)
+
+
+func _sync_look_up(players: Array) -> void:
+	var p := _find_player_by_id(players, looking_up_player_id())
+	if p != _looker:
+		_release_look_up()
+		if p != null:
+			p.input_source = _LookUpInput.new(p.input_source)
+			_looker = p
+	# La entrada ya está sustituida; control_locked la dejaría vacía.
+	if _looker != null:
+		_looker.control_locked = false
+
+
+func _release_look_up() -> void:
+	if is_instance_valid(_looker) and _looker.input_source is _LookUpInput:
+		_looker.input_source = (_looker.input_source as _LookUpInput).inner
+		_looker.control_locked = _locks.has(_looker.get_instance_id())
+	_looker = null
+
+
+## #2160 destruye 'outside 2' e 'inside 2'; al reiniciar la escena vuelven.
+func _sync_bg_triggers(level: Level) -> void:
+	if _bg_triggers_off == egg_bg_removed:
+		return
+	_bg_triggers_off = egg_bg_removed
+	for t: LevelTriggers.Trigger in level.triggers.triggers:
+		if t.trigger_type in BG_TRIGGERS_REMOVED:
+			t.active = not _bg_triggers_off
 
 
 ## Devuelve las piezas visibles actuales para que presentation/ las dibuje.

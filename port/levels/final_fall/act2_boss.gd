@@ -11,8 +11,10 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## Nombres en el layout del cuerpo y de las plantillas que los eventos crean.
 const BODY_NAME := "Active 64"
-const CANNON_NAME := "Boss Cannon L 3"
-const BEAM_NAME := "Boss Cannon L 2"  # Sensor de puntería: no se dibuja.
+const CANNON_NAME := "Boss Cannon L 3"  # Caja de daño; el cañón va en el cuerpo.
+const BEAM_NAME := "Boss Cannon L 2"  # Sensor de puntería.
+## Rectángulos lisos que solo miden: no se dibujan ni se pide su imagen.
+const SENSOR_NAMES: Array[String] = [CANNON_NAME, BEAM_NAME]
 const SHOT_RIGHT_NAME := "Active object 10"
 const SHOT_LEFT_NAME := "Active object 11"
 const ROCK_NAME := "Meteor Debri 2"
@@ -134,7 +136,9 @@ func snapshot() -> Array:
 ## Ids del layout de todo lo que puede llegar a verse.
 func layout_ids() -> Array:
 	var out: Array = [id]
-	out.append_array(part_ids.values())
+	for part: String in part_ids:
+		if not part in SENSOR_NAMES:
+			out.append(part_ids[part])
 	return out
 
 
@@ -144,7 +148,6 @@ func visible_parts() -> Array:
 	var out: Array = []
 	var facing := 16 if facing_left else 0
 	if visible:
-		_add_part(out, "cannon", CANNON_NAME, Vector2i(x, y) + C.FF2_BOSS_CANNON_OFFSET)
 		out.append({"key": "body", "id": id, "x": x, "y": y, "anim": anim, "direction": facing})
 	if escape_active:
 		_add_part(out, "escape", ESCAPE_NAME, Vector2i(escape_x, escape_y))
