@@ -1,8 +1,8 @@
 # Ronda sonido
 
-- **Tareas:** 11 · cerradas 9 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 1 747 102
-- **Actualizado:** 2026-12-22 01:51
+- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 2 039 296
+- **Actualizado:** 2026-12-22 02:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -15,5 +15,5 @@
 | T155 | A163: sonido: los dos efectos que faltan (rebote en el Motobug y muerte bajo el agua) | aceptada | Gemini | 1 | 102 845 | 560 files changed, 40902 insertions(+), 602 deletions(-) | [auditoría](auditoria-2026-12-21-T155.md) |
 | T166 | A174: la música del nivel empieza con la tarjeta del acto | aceptada | SubQ | 1 | 264 905 | 653 files changed, 53803 insertions(+), 1109 deletions(-) | [auditoría](auditoria-2026-12-22-T166.md) |
 | T167 | A175: los efectos suenan sin el silencio inicial de su archivo | aceptada | Claude Code | 1 | 88 661 | 665 files changed, 55262 insertions(+), 1117 deletions(-) | [auditoría](auditoria-2026-12-22-T167.md) |
-| T168 | A176: música y efectos de los menús | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T168.md) |
-| T169 | A177: efectos sin retardo en Android (SoundPool) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T169.md) |
+| T168 | A176: música y efectos de los menús | aceptada | Claude Code | 1 | 292 194 | 687 files changed, 58033 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T168.md) |
+| T169 | A177: efectos sin retardo en Android (SoundPool) | corriendo | Claude Code | 1 | 0 | 687 files changed, 58033 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T169.md) |
