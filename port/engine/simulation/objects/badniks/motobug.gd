@@ -62,6 +62,7 @@ func touch(p: Player, level: Node) -> bool:
 		p.gsp = -p.gsp
 	if p.ysp >= 0:
 		p.ysp = C.MOTOBUG_BUMPER_Y
+		request_sound(level, ObjectSampleNames.BUMPER)
 	return false
 
 

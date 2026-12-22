@@ -13,6 +13,8 @@ const DESTROY := "Sound_Destroy"
 ## Badnik destruido: la "Explosion" de la demo original (decisión de Zuy,
 ## A152), no Sound_Destroy.
 const BADNIK_DESTROY := "Explosion"
+## Rebote sobre un Motobug parado (F9 #2173 / F10 #2100).
+const BUMPER := "Bumper"
 ## Resorte y pushspring al dispararse.
 const SPRING := "Sound_Spring"
 ## Monitor de resorte (amarillo o rojo: el original comparte muestra, D12).
