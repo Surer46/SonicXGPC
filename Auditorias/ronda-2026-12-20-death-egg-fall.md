@@ -1,8 +1,8 @@
 # Ronda death-egg-fall
 
-- **Tareas:** 8 · cerradas 7 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 4 495 134
-- **Actualizado:** 2026-12-21 17:58
+- **Tareas:** 8 · cerradas 8 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 4 634 376
+- **Actualizado:** 2026-12-21 19:14
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -13,4 +13,4 @@
 | T112 | A121: Death Egg Fall: corregir lo que no coincide con el original | aceptada | Claude Code | 1 | 206 965 | 68 files changed, 7892 insertions(+), 18 deletions(-) | [auditoría](auditoria-2026-12-21-T112.md) |
 | T115 | A124: Death Egg Fall: remate visual | aceptada | Gemini | 1 | 171 016 | 123 files changed, 10220 insertions(+), 34 deletions(-) | [auditoría](auditoria-2026-12-21-T115.md) |
 | T116 | A125: Death Egg Fall: el aviso de saltar parpadea como el original | aceptada | SubQ | 1 | 64 432 | 155 files changed, 14670 insertions(+), 46 deletions(-) | [auditoría](auditoria-2026-12-21-T116.md) |
-| T119 | A128: Death Egg Fall: versión Hyper según DOOMSDAY FORM | corriendo | Claude Code | 1 | 0 | 174 files changed, 16526 insertions(+), 108 deletions(-) | [auditoría](auditoria-2026-12-21-T119.md) |
+| T119 | A128: Death Egg Fall: versión Hyper según DOOMSDAY FORM | aceptada | Claude Code | 1 | 139 242 | 176 files changed, 16895 insertions(+), 168 deletions(-) | [auditoría](auditoria-2026-12-21-T119.md) |
