@@ -14,7 +14,6 @@ extends Node2D
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
-const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_view.gd")
 
 const COLLISION := "res://assets/final_fall/collision/act2.json"
 const WATER := "res://assets/water/water.json"
@@ -36,43 +35,88 @@ var touch_controls: TouchControls = null
 var player: Player = null
 ## Tarjeta del acto (A70); null si la escena no se juega sola.
 var act_card: ActCard = null
+var _act_loader: FinalFallActLoader = null
 
 
 func _ready() -> void:
 	var first := level == null
-	setup()
-	# Solo la escena que se juega sola toca la ventana; si otro la armó antes
-	# (replay_session, pruebas), él decide la pantalla.
-	if first and level != null and level.camera != null:
+	if not first:
+		return
+	# Al jugarse sola, monta simulación y tarjeta en el primer fotograma y
+	# reparte el dibujo y el audio en fotogramas siguientes detrás del telón
+	# opaco de ActCard (A137). Si alguien llamó setup() antes (pruebas,
+	# replays), ya quedó armado de una vez.
+	if not _setup_simulation(Vector2i.ZERO, true, null):
+		return
+	if level != null and level.camera != null:
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		act_card = FinalFallActCard.start(self, level, 2)
-		if act_card != null and touch_controls != null:
-			touch_controls.suppressed = true
-			act_card.finished.connect(func() -> void:
-				if is_instance_valid(touch_controls):
-					touch_controls.suppressed = false
-				if is_instance_valid(hud):
-					hud.sync_touch_layout())
+		_act_loader = FinalFallActLoader.new()
+		_act_loader.start(self, "final_fall_2", LAYOUT)
+		if act_card != null:
+			act_card.finished.connect(_on_act_card_finished)
+		else:
+			_act_loader.flush()
 
 
-## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
-## p_screen: tamaño de pantalla (replays y pruebas); ZERO = el del modo de
-## pantalla (ScreenMode, con --aspect). p_decor = false omite el decorado, el parallax, los objetos y el HUD. p_input: fuente de
-## entrada del jugador (null = HumanInput).
+func _process(_delta: float) -> void:
+	if _act_loader == null or _act_loader.is_done():
+		return
+	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
+		_act_loader.flush()
+		return
+	_act_loader.step()
+
+
+func _on_act_card_finished() -> void:
+	flush_staged_setup()
+	if is_instance_valid(touch_controls):
+		touch_controls.suppressed = false
+	if is_instance_valid(hud):
+		hud.sync_touch_layout()
+
+
+func is_staged_setup_complete() -> bool:
+	return _act_loader == null or _act_loader.is_done()
+
+
+func step_staged_setup() -> bool:
+	if _act_loader == null:
+		return true
+	return _act_loader.step()
+
+
+func flush_staged_setup() -> void:
+	if _act_loader != null and not _act_loader.is_done():
+		_act_loader.flush()
+
+
+## Arma la escena de una vez. Idempotente: si ya está armada no hace nada y
+## devuelve true. p_screen: tamaño de pantalla (replays y pruebas); ZERO = el
+## del modo de pantalla (ScreenMode, con --aspect). p_decor = false omite el
+## decorado, el parallax, los objetos y el HUD. p_input: fuente de entrada del
+## jugador (null = HumanInput).
 func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
 	if level != null:
+		flush_staged_setup()
 		return level.loaded
+	if not _setup_simulation(p_screen, p_decor, p_input):
+		return false
+	if p_decor:
+		var loader := FinalFallActLoader.new()
+		loader.start(self, "final_fall_2", LAYOUT)
+		loader.flush()
+	return player != null
+
+
+func _setup_simulation(p_screen: Vector2i, p_decor: bool, p_input: InputSource) -> bool:
 	if p_decor:
 		decor = DECOR_SCRIPT.new()
 		decor.name = "Decor"
 		add_child(decor)
-		if not decor.build(LAYOUT):
-			push_warning("final_fall_2: no se pudo construir el decorado (%s)" % LAYOUT)
 		parallax = PARALLAX_SCRIPT.new()
 		parallax.name = "Parallax"
 		add_child(parallax)
-		if not parallax.build(LAYOUT, FRAME):
-			push_warning("final_fall_2: no se pudo construir el parallax (%s)" % LAYOUT)
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
 	level.zone = FinalFallRules.create(2)
@@ -84,28 +128,9 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
 	if player != null:
 		player.facing_left = START_FACING_LEFT
-	if p_decor:
-		objects_view = OBJECTS_SCRIPT.new()
-		objects_view.name = "Objects"
-		add_child(objects_view)
-		if not objects_view.setup(level):
-			push_warning("final_fall_2: no se pudo construir la vista de objetos")
-		hud = LevelHud.new()
-		hud.name = "Hud"
-		add_child(hud)
-		if not hud.setup(level, player):
-			push_warning("final_fall_2: no se pudo construir el HUD")
-		touch_controls = TouchControls.new()
-		touch_controls.name = "TouchControls"
-		add_child(touch_controls)
-		touch_controls.setup(level.camera.screen_size())
-		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
-		var level_audio := LevelAudio.new()
-		add_child(level_audio)
-		level_audio.attach(level)
-		# Una sola conexión: parallax, objetos y HUD, tras cada tick del nivel.
-		level.ticked.connect(_after_level_tick)
-		# Primer paso con la cámara ya colocada sobre el jugador.
+	if p_decor and parallax != null:
+		if not parallax.build(LAYOUT, FRAME):
+			push_warning("final_fall_2: no se pudo construir el parallax (%s)" % LAYOUT)
 		parallax.step(level)
 	return player != null
 

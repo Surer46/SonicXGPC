@@ -210,7 +210,7 @@ func load_level(collision_path: String, water_path: String, p_frame_index: int, 
 	_clear_objects()
 	layout_path = p_layout_path
 	has_layout = p_layout_path != ""
-	var m := LevelCollisionMap.load_json(collision_path)
+	var m := LevelDataCache.get_collision_map(collision_path)
 	if m == null:
 		push_error("Level.load_level: no cargó el mapa %s" % collision_path)
 		return false

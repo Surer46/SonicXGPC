@@ -47,14 +47,55 @@ var _textures := {}
 var _missing := {}
 var _warned_layers := {}
 var _hotspots: Variant = null
+var _pending_decor: Array = []
+var _pending_index := 0
+var _pending_unknown_layers := {}
+
+## Caché compartida entre reinicios y cambios de acto (A137).
+static var _shared_textures: Dictionary = {}
+static var _shared_missing: Dictionary = {}
+static var _shared_sorted_decor: Dictionary = {}
 
 
-## Arma el decorado desde el layout. Devuelve false (con push_error) si el
-## archivo no existe o el schema no es el esperado; no deja nada a medias.
+## Vacía la caché compartida de texturas y listas ordenadas (pruebas y medidas).
+static func clear_shared_cache() -> void:
+	_shared_textures.clear()
+	_shared_missing.clear()
+	_shared_sorted_decor.clear()
+
+
+## Carga (y retiene en caché) la textura de una imagen de decorado/parallax.
+static func load_shared_texture(id: int) -> Texture2D:
+	if _shared_textures.has(id):
+		return _shared_textures[id]
+	if _shared_missing.has(id):
+		return null
+	var path := IMAGES_DIR + "%d.png" % id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path)
+	if tex == null:
+		_shared_missing[id] = true
+		return null
+	_shared_textures[id] = tex
+	return tex
+
+
+## Arma el decorado desde el layout de una vez. Devuelve false (con push_error)
+## si el archivo no existe o el schema no es el esperado; no deja nada a medias.
 func build(layout_path: String) -> bool:
+	if not begin_build(layout_path):
+		return false
+	finish_build()
+	return true
+
+
+## Prepara el decorado (fondo, capas y cola ordenada en draw_order) sin crear
+## todavía los sprites, para poder repartirlos en varios fotogramas con
+## step_build() detrás de la tarjeta de acto (A137).
+func begin_build(layout_path: String) -> bool:
 	clear()
-	var text := FileAccess.get_file_as_string(layout_path)
-	var data: Variant = JSON.parse_string(text)
+	var data: Variant = LevelDataCache.get_json(layout_path)
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("schema_version", 0)) != SUPPORTED_SCHEMA \
 			or not data.has("decor"):
 		push_error("LevelDecor.build: layout inválido: %s" % layout_path)
@@ -62,14 +103,14 @@ func build(layout_path: String) -> bool:
 	var bg: Array = data.get("background_color", [0, 0, 0])
 	background_color = Color8(int(bg[0]), int(bg[1]), int(bg[2]))
 	_make_background()
-	var unknown_layers := {}
+	_pending_unknown_layers = {}
 	for l in data.get("layers", []):
 		if not bool(l.get("exported", false)):
 			continue
 		var idx := int(l["index"])
 		var lname := str(l.get("name", ""))
 		if not LAYER_SPEC.has(lname):
-			unknown_layers[idx] = lname
+			_pending_unknown_layers[idx] = lname
 			continue
 		var spec: Dictionary = LAYER_SPEC[lname]
 		var n := Node2D.new()
@@ -78,20 +119,62 @@ func build(layout_path: String) -> bool:
 		add_child(n)
 		layer_nodes[idx] = n
 		sprites_by_layer[idx] = 0
-	for e in _in_draw_order(data["decor"]):
+	if LevelDataCache.is_cacheable(layout_path) and _shared_sorted_decor.has(layout_path):
+		_pending_decor = _shared_sorted_decor[layout_path]
+	else:
+		_pending_decor = _in_draw_order(data["decor"])
+		if LevelDataCache.is_cacheable(layout_path):
+			_shared_sorted_decor[layout_path] = _pending_decor
+	_pending_index = 0
+	return true
+
+
+## Crea un lote de sprites pendientes hasta agotar budget_usec o max_items.
+## Devuelve true cuando ya no quedan sprites por montar.
+func step_build(budget_usec: int = 4000, max_items: int = 128) -> bool:
+	var total := _pending_decor.size()
+	if _pending_index >= total:
+		_pending_decor = []
+		_pending_unknown_layers = {}
+		return true
+	var t0 := Time.get_ticks_usec()
+	var done := 0
+	while _pending_index < total:
+		var e: Dictionary = _pending_decor[_pending_index]
+		_pending_index += 1
 		var idx := int(e["layer"])
 		if not layer_nodes.has(idx):
-			if unknown_layers.has(idx) and not _warned_layers.has(idx):
+			if _pending_unknown_layers.has(idx) and not _warned_layers.has(idx):
 				_warned_layers[idx] = true
-				push_warning("LevelDecor: capa desconocida '%s' (índice %d); no se dibuja" % [unknown_layers[idx], idx])
-			continue
-		var s := _make_sprite(e)
-		if s == null:
-			continue
-		layer_nodes[idx].add_child(s)
-		sprites_by_layer[idx] += 1
-		sprite_count += 1
-	return true
+				push_warning("LevelDecor: capa desconocida '%s' (índice %d); no se dibuja" % [_pending_unknown_layers[idx], idx])
+		else:
+			var s := _make_sprite(e)
+			if s != null:
+				layer_nodes[idx].add_child(s)
+				sprites_by_layer[idx] += 1
+				sprite_count += 1
+		done += 1
+		if max_items > 0 and done >= max_items:
+			break
+		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+			break
+	if _pending_index >= total:
+		_pending_decor = []
+		_pending_unknown_layers = {}
+		return true
+	return false
+
+
+## Termina de crear todos los sprites pendientes de una vez.
+func finish_build() -> void:
+	while _pending_index < _pending_decor.size():
+		step_build(0, _pending_decor.size())
+	_pending_decor = []
+	_pending_unknown_layers = {}
+
+
+func is_building() -> bool:
+	return _pending_index < _pending_decor.size()
 
 
 ## Entradas de "decor" de atrás hacia delante: por "draw_order" (el orden de
@@ -117,6 +200,9 @@ func clear() -> void:
 	layer_nodes.clear()
 	sprites_by_layer.clear()
 	_warned_layers.clear()
+	_pending_decor = []
+	_pending_index = 0
+	_pending_unknown_layers = {}
 	sprite_count = 0
 	background = null
 
@@ -161,14 +247,11 @@ func _texture(id: int) -> Texture2D:
 		return _textures[id]
 	if _missing.has(id):
 		return null
-	var path := IMAGES_DIR + "%d.png" % id
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path)
+	var tex := load_shared_texture(id)
 	if tex == null:
 		_missing[id] = true
 		missing_warnings += 1
-		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, path])
+		push_warning("LevelDecor: falta la imagen %d (%s%d.png)" % [id, IMAGES_DIR, id])
 		return null
 	texture_loads += 1
 	_textures[id] = tex
@@ -177,7 +260,7 @@ func _texture(id: int) -> Texture2D:
 
 func _hotspot(id: int) -> Vector2i:
 	if _hotspots == null:
-		var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+		var m: Variant = LevelDataCache.get_json(MANIFEST)
 		_hotspots = m["images"] if typeof(m) == TYPE_DICTIONARY else {}
 	var img: Variant = _hotspots.get(str(id))
 	if typeof(img) != TYPE_DICTIONARY:
