@@ -1,0 +1,131 @@
+class_name LevelAudio
+extends Node
+## Sonido de un nivel: escucha a la simulación y reproduce con GameAudio.
+##
+## SOLO PRESENTACIÓN: se entera por señales y nunca escribe en la simulación.
+## attach() para los niveles con terreno, attach_flight() para los de vuelo.
+## Al salir del árbol (o al liberarse) se desconecta y para los efectos. La
+## música no se reproduce aquí.
+
+## Frame de Fusion de The Doomsday, para precargar sus muestras.
+const FLIGHT_SCENE := 7
+
+var _audio: GameAudio = null
+var _level: Node = null
+## [señal, función] de cada conexión hecha.
+var _connections: Array = []
+var _ring_side := GameAudio.SIDE_LEFT_CHANNEL
+## Id de los láseres que están disparando.
+var _firing_lasers := {}
+
+
+func _init() -> void:
+	name = "LevelAudio"
+	# Tiene que seguir corriendo con el nivel parado para pausar los efectos.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func attach(level: Level, audio: GameAudio = null) -> void:
+	_begin(level, audio)
+	AudioCatalog.preload_scene_effects(level.frame_index)
+	_link(level.sound_requested, play)
+	_link(level.sound_stopped, stop)
+
+
+func attach_flight(level: FlightLevel, audio: GameAudio = null) -> void:
+	_begin(level, audio)
+	AudioCatalog.preload_scene_effects(FLIGHT_SCENE)
+	for p: FlightPlayer in level.players:
+		_link(p.boost_started, play.bind(SampleNames.DASH))
+		_link(p.rings_lost, play.bind(SampleNames.LOSE_RINGS).unbind(3))
+		_link(p.defeated, play.bind(SampleNames.FLIGHT_DEFEAT))
+	if level.hazards != null:
+		_link(level.hazards.ring_collected, play.bind(SampleNames.RING).unbind(4))
+		_link(level.hazards.asteroid_broken, play.bind(SampleNames.FLIGHT_EXPLOSION).unbind(5))
+	if level.boss != null:
+		_link(level.boss.boss_hit, play.bind(SampleNames.FLIGHT_HIT).unbind(3))
+		_link(level.boss.boss_defeated, play.bind(SampleNames.FLIGHT_BOSS_DEFEAT).unbind(2))
+		_link(level.boss.rocket_exploded, play.bind(SampleNames.FLIGHT_HIT).unbind(4))
+		_link(level.boss.laser_phase_changed, _on_laser_phase)
+		_link(level.boss.laser_ended, _on_laser_ended)
+
+
+## Desconecta todo y no deja ningún efecto sonando.
+func detach() -> void:
+	if _level == null:
+		return
+	for c: Array in _connections:
+		var sig: Signal = c[0]
+		if is_instance_valid(sig.get_object()) and sig.is_connected(c[1]):
+			sig.disconnect(c[1])
+	_connections.clear()
+	_firing_lasers.clear()
+	_level = null
+	if is_instance_valid(_audio):
+		_audio.stop_effects()
+
+
+## Reproduce la muestra pedida por la simulación (nombre de Fusion).
+func play(sample: String) -> void:
+	if not is_instance_valid(_audio) or AudioCatalog.is_music(sample):
+		return
+	var side := GameAudio.SIDE_CENTER_CHANNEL
+	if sample == SampleNames.RING:
+		# Alternan izquierda y derecha en todos los niveles (sonido.md, D3).
+		side = _ring_side
+		_ring_side = -_ring_side
+	_audio.play_effect(sample, side, SampleNames.LOOPED.has(sample))
+
+
+func stop(sample: String) -> void:
+	if is_instance_valid(_audio):
+		_audio.stop_sample(sample)
+
+
+## Pausa o reanuda los efectos según si el nivel avanza.
+func sync_pause() -> void:
+	if not is_instance_valid(_level) or not is_instance_valid(_audio):
+		return
+	var paused := _level.process_mode == Node.PROCESS_MODE_DISABLED \
+			or (_level.is_inside_tree() and not _level.can_process())
+	if paused != _audio.effects_paused():
+		_audio.set_effects_paused(paused)
+
+
+func _process(_delta: float) -> void:
+	sync_pause()
+
+
+func _exit_tree() -> void:
+	detach()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		detach()
+
+
+func _begin(level: Node, audio: GameAudio) -> void:
+	detach()
+	_level = level
+	_audio = audio if audio != null else GameAudio.shared()
+
+
+func _link(sig: Signal, fn: Callable) -> void:
+	sig.connect(fn)
+	_connections.append([sig, fn])
+
+
+func _on_laser_phase(id: int, phase: int, _y_px: float) -> void:
+	if phase != FlightBoss.LaserPhase.ACTIVE:
+		return
+	_firing_lasers[id] = true
+	play(SampleNames.FLIGHT_LASER_FIRE)
+
+
+func _on_laser_ended(id: int) -> void:
+	if not _firing_lasers.erase(id):
+		return
+	if _firing_lasers.is_empty():
+		stop(SampleNames.FLIGHT_LASER_FIRE)
+	play(SampleNames.FLIGHT_LASER_END)

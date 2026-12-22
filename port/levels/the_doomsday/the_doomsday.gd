@@ -186,6 +186,10 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		touch_controls.setup(view)
 		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
 
+		var level_audio := LevelAudio.new()
+		add_child(level_audio)
+		level_audio.attach_flight(level)
+
 		level.ticked.connect(_after_level_tick)
 	return player != null
 

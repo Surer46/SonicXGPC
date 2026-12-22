@@ -100,6 +100,9 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(touch_controls)
 		touch_controls.setup(level.camera.screen_size())
 		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
+		var level_audio := LevelAudio.new()
+		add_child(level_audio)
+		level_audio.attach(level)
 		# Una sola conexión: parallax, objetos y HUD, tras cada tick del nivel.
 		level.ticked.connect(_after_level_tick)
 		# Primer paso con la cámara ya colocada sobre el jugador.
