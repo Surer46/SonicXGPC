@@ -42,7 +42,7 @@ port/
    ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)
    ├─ audio/                  catálogo y reproducción de música y efectos (`AudioCatalog`, `GameAudio`); la simulación no lo conoce
    ├─ replay/                 grabar y reproducir partidas
-   ├─ debug/                  vistas de depuración y demostraciones
+   ├─ debug/                  vistas de depuración, mediciones de rendimiento (`medir_rendimiento.gd`) y demostraciones
    └─ tests/
 ```
 
