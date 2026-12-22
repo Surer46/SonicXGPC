@@ -34,3 +34,7 @@ adb install -r .scratch/apk/SonicXGClassic-prueba.apk
 ## Qué lleva dentro el APK
 
 Todo el proyecto (recursos e imágenes importadas) más los archivos que el juego abre con `FileAccess` en marcha, añadidos por el filtro `include_filter`: `*.json` (niveles: colisión, agua y layout; manifiestos de imágenes; animaciones; fuente y cintas de menú; GUI del HUD; catálogo de audio; escenas de vuelo) y `*.sxr` (replays). El `exclude_filter` saca pruebas y herramientas: `engine/tests`, `engine/debug`, `port/tests` y `.scratch`. Sin Gradle: Godot empaqueta con sus plantillas estándar.
+
+## Iconos
+
+Los iconos aprobados viven en `port/assets/ui/icon/`: `icon.png` (256 px, `application/config/icon`), `icon.ico` (`application/config/windows_native_icon`), `icon_192.png` (192 px, `launcher_icons/main_192x192`), `icon_foreground.png` (432 px, `launcher_icons/adaptive_foreground_432x432`), `icon_background.png` (432 px, `launcher_icons/adaptive_background_432x432`) e `icon_monochrome.png` (432 px, `launcher_icons/adaptive_monochrome_432x432`).
