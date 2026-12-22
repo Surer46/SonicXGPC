@@ -1,8 +1,8 @@
 # Ronda final-fall-2
 
-- **Tareas:** 8 · cerradas 6 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 1 850 299
-- **Actualizado:** 2026-12-22 16:53
+- **Tareas:** 8 · cerradas 7 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 961 851
+- **Actualizado:** 2026-12-22 17:13
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -11,6 +11,6 @@
 | T150 | A159: Final Fall 2: jefe final en el nivel, con dibujo y sonido | aceptada | Claude Code | 1 | 297 924 | 604 files changed, 47682 insertions(+), 838 deletions(-) | [auditoría](auditoria-2026-12-21-T150.md) |
 | T151 | A160: Final Fall 2: escenas de Eggman, Fang y Metal Sonic en el nivel | aceptada | Claude Code | 2 | 404 020 | 608 files changed, 48611 insertions(+), 838 deletions(-) | [auditoría](auditoria-2026-12-21-T151.md) |
 | T153 | A162: Final Fall 2: el fondo exterior (capa azul e islas) se corta y parpadea | aceptada | Gemini | 1 | 285 025 | 545 files changed, 39558 insertions(+), 602 deletions(-) | [auditoría](auditoria-2026-12-21-T153.md) |
-| T172 | A180: no dibujar el decorado que el original marca como invisible (túneles de Final Fall 2) | en cola | NVIDIA API | 1 | 30 378 | 702 files changed, 59717 insertions(+), 1153 deletions(-) | [auditoría](auditoria-2026-12-22-T172.md) |
+| T172 | A180: no dibujar el decorado que el original marca como invisible (túneles de Final Fall 2) | corriendo | NVIDIA API | 2 | 30 378 | 702 files changed, 59717 insertions(+), 1153 deletions(-) | [auditoría](auditoria-2026-12-22-T172.md) |
 | T173 | A181: el ariete con pinchos no mete a Sonic en la pared | aceptada | SubQ | 2 | 269 390 | 689 files changed, 57911 insertions(+), 1132 deletions(-) | [auditoría](auditoria-2026-12-22-T173.md) |
-| T178 | A186: isla del fondo de Final Fall 2 terminada, sin reflejo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T178.md) |
+| T178 | A186: isla del fondo de Final Fall 2 terminada, sin reflejo | aceptada | Gemini | 1 | 111 552 | 717 files changed, 61244 insertions(+), 1158 deletions(-) | [auditoría](auditoria-2026-12-22-T178.md) |

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image, ImageDraw
 
@@ -193,6 +194,72 @@ class TestZoneThumbnailsUnit(unittest.TestCase):
         self.assertEqual(cc.scale, 1.0)
 
 
+class TestZoneThumbnailsMemory(unittest.TestCase):
+    """La zona 1:1 no se duplica al reducirla ni conviven dos zonas a la vez."""
+
+    def test_resize_in_strips_matches_pil_bytes_with_partial_alpha(self) -> None:
+        width, height = 397, zone_thumbnails.RESIZE_STRIP_HEIGHT * 3 + 41
+        channels = [
+            Image.frombytes(
+                "L",
+                (width, height),
+                bytes((x * a + y * b + x * y) % 256 for y in range(height) for x in range(width)),
+            )
+            for a, b in ((7, 3), (3, 11), (5, 5), (13, 9))
+        ]
+        img = Image.merge("RGBA", channels)
+        for size in ((23, 31), (57, 40), (8, 8), (width, 50), (40, height)):
+            with self.subTest(size=size):
+                self.assertEqual(
+                    zone_thumbnails._resize_box_in_strips(img, size).tobytes(),
+                    img.resize(size, Image.Resampling.BOX).tobytes(),
+                )
+
+    def test_search_never_premultiplies_the_whole_composite(self) -> None:
+        comp = _build_synthetic_composite(560, 420)
+        thumb = comp.crop((200, 120, 424, 344)).resize((112, 112)).convert("RGB")
+        premultiplied: list[int] = []
+        original_convert = Image.Image.convert
+
+        def spy(self: Image.Image, mode: str | None = None, *args: object, **kwargs: object):
+            if mode == "RGBa":
+                premultiplied.append(self.height)
+            return original_convert(self, mode, *args, **kwargs)
+
+        with mock.patch.object(Image.Image, "convert", spy):
+            zone_thumbnails.find_thumbnail_match(comp, thumb, scales=(0.5,))
+
+        self.assertTrue(premultiplied)
+        self.assertLess(max(premultiplied), comp.height)
+
+    def test_split_thumbnail_releases_each_zone_before_composing_the_next(self) -> None:
+        events: list[str] = []
+
+        def fake_compose(_mfa: object, frame_index: int):
+            events.append(f"compose {frame_index}")
+            fg = mock.Mock()
+            fg.close.side_effect = lambda: events.append(f"close {frame_index}")
+            frame = mock.Mock()
+            frame.name = str(frame_index)
+            return fg, None, frame
+
+        half = Image.new("RGBA", (zone_thumbnails.HALF_THUMB, zone_thumbnails.THUMB_SIZE))
+        match = zone_thumbnails.MatchResult(0, 0, 0.5, 1.0, 1.0)
+        with (
+            mock.patch.object(zone_thumbnails, "compose_frame_1to1", fake_compose),
+            mock.patch.object(zone_thumbnails, "find_thumbnail_match", return_value=match),
+            mock.patch.object(zone_thumbnails, "crop_thumbnail_1to1", return_value=(half, (0, 0))),
+        ):
+            zone_thumbnails._generate_split_thumbnail(
+                None, Image.new("RGB", (112, 112)), (33,), 0.1, (34, 35), 0.1
+            )
+
+        self.assertEqual(
+            events,
+            ["compose 33", "close 33", "compose 34", "close 34", "compose 35", "close 35"],
+        )
+
+
 class TestZoneThumbnailsIntegration(unittest.TestCase):
     """Integración contra el .mfa de solo lectura escribiendo solo en directorios temporales."""
 
@@ -284,6 +351,16 @@ class TestZoneThumbnailsIntegration(unittest.TestCase):
             _sha256(self.sheet_b),
             "La hoja de comparación no es determinista",
         )
+
+    def test_outputs_match_versioned_assets_byte_for_byte(self) -> None:
+        versioned = REPO_ROOT / "port" / "assets" / "ui" / "zonas"
+        for path in sorted(self.out_a.iterdir()):
+            with self.subTest(file=path.name):
+                self.assertEqual(
+                    _sha256(path),
+                    _sha256(versioned / path.name),
+                    f"{path.name} difiere de la copia versionada",
+                )
 
     def test_exceeding_threshold_without_fixed_crop_raises_naming_zone(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
