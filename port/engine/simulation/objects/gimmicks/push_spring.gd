@@ -66,7 +66,7 @@ func step(level: Node) -> void:
 	for p: Player in level.players:
 		SolidObject.solid_always(self, p, C.PUSH_SPRING_D1, C.PUSH_SPRING_D2, C.PUSH_SPRING_D3)
 		if is_standing(p):
-			_fire_up(p)
+			_fire_up(p, level)
 		elif is_pushing(p):
 			_push(p)
 	_animate()

@@ -51,6 +51,7 @@ func _think(level: Node) -> void:
 
 	fire_timer += 1
 	if fire_timer == C.SHOOTER_FIRE_TICK:
+		request_sound(level, ObjectSampleNames.SHOOT)
 		var xsp: int = C.SHOOTER_SHOT_XSP[shot_index]
 		var shot := BadnikProjectile.create("shooter_bullet",
 			x, y, xsp, C.SHOOTER_SHOT_YSP, C.SHOOTER_SHOT_GRAVITY,
