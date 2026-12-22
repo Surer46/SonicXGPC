@@ -1896,3 +1896,85 @@ const FF2_BOSS_MUSIC := "boss"
 const FF2_BOSS_MUSIC_VOLUME := 70
 const FF2_BOSS_MUSIC_LEVEL := "Final Fall Zone (2007)"
 const FF2_BOSS_MUSIC_SUPER := "Preview 4"
+
+# G209 #1900-#1946. Posiciones en px, tiempos en ticks.
+const FF2_BOSS_HITS := 8
+## X de las entradas (Active 64 B): izquierda y derecha; el centro decide el lado.
+const FF2_BOSS_LEFT_X := 13711
+const FF2_BOSS_RIGHT_X := 13961
+const FF2_BOSS_MID_X := 13840
+## Distancia fuera de la vista a la que sale y reaparece (#1905-#1922).
+const FF2_BOSS_ENTRY_MARGIN := 100
+## Cos(K) * 40 con K = 0 (#1917).
+const FF2_BOSS_BODY_DY := -40
+const FF2_BOSS_AIM_WAIT := 100
+const FF2_BOSS_ANIM_AIM := 2
+const FF2_BOSS_SOUND_CHARGE := "son3k_025b"
+const FF2_BOSS_SOUND_SHOT := "son3k_003b"
+## Imagen 1786 (86x79).
+const FF2_BOSS_BODY_SIZE := Vector2i(86, 79)
+const FF2_BOSS_BODY_HOT := Vector2i(43, 32)
+## 'Boss Cannon L 2' (imagen 2815, sensor de puntería): desfase y caja.
+const FF2_BOSS_BEAM_DY := 32
+const FF2_BOSS_BEAM_SIZE := Vector2i(341, 12)
+const FF2_BOSS_BEAM_HOT_Y := 5
+## 'Boss Cannon L 3' (imagen 2822, daña): desfase y caja.
+const FF2_BOSS_CANNON_OFFSET := Vector2i(2, 31)
+const FF2_BOSS_CANNON_SIZE := Vector2i(93, 31)
+const FF2_BOSS_CANNON_HOT := Vector2i(46, 15)
+## 'Active object 10' (dispara a la derecha) y '11' (a la izquierda).
+const FF2_BOSS_SHOT_OFFSETS_RIGHT: Array[Vector2i] = [Vector2i(38, 28), Vector2i(12, 30)]
+const FF2_BOSS_SHOT_OFFSETS_LEFT: Array[Vector2i] = [Vector2i(-38, 28), Vector2i(12, 30)]
+const FF2_BOSS_SHOT_SPEED := 6 # ESTIMADO: el movimiento de Fusion no está extraído
+const FF2_BOSS_SHOT_SIZE := Vector2i(29, 24)
+const FF2_BOSS_SHOT_HOT_RIGHT := Vector2i(6, 12)
+const FF2_BOSS_SHOT_HOT_LEFT := Vector2i(22, 12)
+const FF2_BOSS_SHOT_MARGIN := 200
+## #1929 / #1930: xsp * -0.9.
+const FF2_BOSS_BOUNCE_X_NUM := -9
+const FF2_BOSS_BOUNCE_X_DEN := 10
+
+# G210 #1882-#1897: meteoritos.
+const FF2_METEOR_WAIT_MIN := 120
+const FF2_METEOR_WAIT_RAND := 240
+const FF2_METEOR_SPAWN_DY := -40
+const FF2_METEOR_SPAWN_RAND_X := 320
+## Mitad de la vista que decide si cae hacia la derecha o la izquierda (#1885 / #1886).
+const FF2_METEOR_SPLIT_X := 160
+## Direcciones de Fusion (0..31) posibles: 25-28 y 20-23.
+const FF2_METEOR_DIRS_RIGHT: Array[int] = [25, 26, 27, 28]
+const FF2_METEOR_DIRS_LEFT: Array[int] = [20, 21, 22, 23]
+## Vector por dirección en 1/256; Y positiva hacia abajo.
+const FF2_METEOR_VECTORS := {
+	20: Vector2i(-181, 181), 21: Vector2i(-142, 213), 22: Vector2i(-98, 237), 23: Vector2i(-50, 251),
+	25: Vector2i(50, 251), 26: Vector2i(98, 237), 27: Vector2i(142, 213), 28: Vector2i(181, 181),
+}
+const FF2_METEOR_SPEED_MIN := 50
+const FF2_METEOR_SPEED_RAND := 20
+## ESTIMADO: speed n de Fusion como n/8 px/tick.
+const FF2_METEOR_SPEED_DIV := 8
+## Media altura de la imagen 4717 (24x24), para tocar el suelo.
+const FF2_METEOR_FOOT := 12
+const FF2_METEOR_SOUND := "39lo"
+const FF2_CHUNK_OFFSETS: Array[Vector2i] = [Vector2i(-8, -8), Vector2i(10, -7), Vector2i(1, 9)]
+const FF2_CHUNK_SPEED_RAND := 20
+## Velocidad vertical en quintos de px (0.2 = 1 quinto, #1890 / #1891).
+const FF2_CHUNK_FIFTHS := 5
+const FF2_CHUNK_VY_BASE := 2
+const FF2_CHUNK_VY_RAND := 8
+const FF2_CHUNK_GRAVITY_5 := 1
+const FF2_CHUNK_KILL_MARGIN := 20
+## 'Active 73': ticks de vida (8 imágenes a velocidad 50) y dispersión.
+const FF2_DUST_LIFE := 16
+const FF2_DUST_RAND_ROCK := 40
+const FF2_DUST_RAND_CHUNK := 10
+const FF2_METEOR_SHAKE_TICKS := 20
+
+# #1937-#1946: derrota.
+const FF2_BOSS_DEFEAT_EXPLOSIONS_END := 80
+const FF2_BOSS_DEFEAT_FLASH := 80
+const FF2_BOSS_DEFEAT_ESCAPE := 120
+const FF2_BOSS_DEFEAT_SIGN := 160
+const FF2_BOSS_TIMER_SOUND_MS := 110
+const FF2_BOSS_TIMER_EXPLOSION_MS := 200
+const FF2_BOSS_ESCAPE_OFFSET := Vector2i(2, -6)
