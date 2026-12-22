@@ -34,6 +34,32 @@ const EMERALD_PHASE_FILES: Array[String] = [
 
 const OUTLINE_COLOR := Color(0.03, 0.03, 0.06, 1.0)
 
+const _TEX_MARCO_RANURA: Texture2D = preload(MARCO_RANURA_PATH)
+const _TEX_MARCO_NO_SAVE: Texture2D = preload(MARCO_NO_SAVE_PATH)
+const _TEX_NUEVO: Texture2D = preload(NUEVO_PATH)
+const _TEX_ROBOTNIK_DEL: Texture2D = preload(ROBOTNIK_DEL_PATH)
+const _TEX_ETIQUETA_NO_SAVE: Texture2D = preload(ETIQUETA_NO_SAVE_PATH)
+const _TEX_ETIQUETA_DELETE: Texture2D = preload(ETIQUETA_DELETE_PATH)
+const _TEX_CURSOR: Texture2D = preload(UiStyle.CURSOR_PATH)
+const _TEX_FLECHA_ARRIBA: Texture2D = preload(FLECHA_ARRIBA_PATH)
+const _TEX_FLECHA_ABAJO: Texture2D = preload(FLECHA_ABAJO_PATH)
+const _TEX_FLECHA_IZQUIERDA: Texture2D = preload(FLECHA_IZQUIERDA_PATH)
+const _TEX_FLECHA_DERECHA: Texture2D = preload(FLECHA_DERECHA_PATH)
+const _TEX_EMERALD_GREY: Texture2D = preload(EMERALD_GREY_PATH)
+const _TEX_EMERALD_PHASES: Array[Texture2D] = [
+	preload(EMERALDS_DIR + "verde.png"),
+	preload(EMERALDS_DIR + "roja.png"),
+	preload(EMERALDS_DIR + "azul.png"),
+	preload(EMERALDS_DIR + "azul_claro.png"),
+	preload(EMERALDS_DIR + "morada.png"),
+	preload(EMERALDS_DIR + "dorada.png"),
+	preload(EMERALDS_DIR + "naranja.png"),
+]
+
+static var _outlined_arrow_cache: Dictionary = {}
+static var _thumb_cache: Dictionary = {}
+static var _portrait_cache: Dictionary = {}
+
 var missing_assets: Array[String] = []
 
 var marco_ranura: Texture2D = null
@@ -52,29 +78,24 @@ var arrow_right: Texture2D = null
 var emerald_grey: Texture2D = null
 var emerald_phases: Array[Texture2D] = []
 
-var _thumb_cache: Dictionary = {}
-var _portrait_cache: Dictionary = {}
-
 
 func load_all() -> void:
 	missing_assets.clear()
-	marco_ranura = _load_tex(MARCO_RANURA_PATH)
-	marco_no_save = _load_tex(MARCO_NO_SAVE_PATH)
-	nuevo = _load_tex(NUEVO_PATH)
-	robotnik_del = _load_tex(ROBOTNIK_DEL_PATH)
-	etiqueta_no_save = _load_tex(ETIQUETA_NO_SAVE_PATH)
-	etiqueta_delete = _load_tex(ETIQUETA_DELETE_PATH)
-	cursor = _load_tex(UiStyle.CURSOR_PATH)
+	marco_ranura = _TEX_MARCO_RANURA
+	marco_no_save = _TEX_MARCO_NO_SAVE
+	nuevo = _TEX_NUEVO
+	robotnik_del = _TEX_ROBOTNIK_DEL
+	etiqueta_no_save = _TEX_ETIQUETA_NO_SAVE
+	etiqueta_delete = _TEX_ETIQUETA_DELETE
+	cursor = _TEX_CURSOR
 
-	arrow_up = _load_outlined_arrow(FLECHA_ARRIBA_PATH)
-	arrow_down = _load_outlined_arrow(FLECHA_ABAJO_PATH)
-	arrow_left = _load_outlined_arrow(FLECHA_IZQUIERDA_PATH)
-	arrow_right = _load_outlined_arrow(FLECHA_DERECHA_PATH)
+	arrow_up = _get_outlined_arrow(FLECHA_ARRIBA_PATH, _TEX_FLECHA_ARRIBA)
+	arrow_down = _get_outlined_arrow(FLECHA_ABAJO_PATH, _TEX_FLECHA_ABAJO)
+	arrow_left = _get_outlined_arrow(FLECHA_IZQUIERDA_PATH, _TEX_FLECHA_IZQUIERDA)
+	arrow_right = _get_outlined_arrow(FLECHA_DERECHA_PATH, _TEX_FLECHA_DERECHA)
 
-	emerald_grey = _load_tex(EMERALD_GREY_PATH)
-	emerald_phases.clear()
-	for file_name in EMERALD_PHASE_FILES:
-		emerald_phases.append(_load_tex(EMERALDS_DIR + file_name))
+	emerald_grey = _TEX_EMERALD_GREY
+	emerald_phases.assign(_TEX_EMERALD_PHASES)
 
 
 func emerald_texture(phase_index: int, collected: bool) -> Texture2D:
@@ -114,8 +135,15 @@ func _load_tex(path: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
-func _load_outlined_arrow(path: String) -> Texture2D:
-	var base := _load_tex(path)
+func _get_outlined_arrow(path: String, base: Texture2D) -> Texture2D:
+	if _outlined_arrow_cache.has(path):
+		return _outlined_arrow_cache[path] as Texture2D
+	var tex := _build_outlined_arrow(base)
+	_outlined_arrow_cache[path] = tex
+	return tex
+
+
+func _build_outlined_arrow(base: Texture2D) -> Texture2D:
 	if base == null:
 		return null
 	var src := base.get_image()
