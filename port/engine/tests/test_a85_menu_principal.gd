@@ -110,11 +110,11 @@ static func _check_rects(rects: Array[Rect2], bounds: Rect2, tag: String) -> Str
 	return ""
 
 
-func test_filas_visibles_bloqueadas_progreso_y_quit_solo_pc() -> Variant:
+func test_filas_visibles_bloqueadas_progreso_y_exit_siempre() -> Variant:
 	var st := _isolate()
 
 	# 1. Por defecto (sin partida, 0 actos, no debug) en PC: sin CONTINUE,
-	# TIME ATTACK y ACT SELECT bloqueadas (484854 + LOCKED), QUIT visible.
+	# TIME ATTACK y ACT SELECT bloqueadas (484854 + LOCKED), EXIT visible.
 	GameProgress.force_has_save = false
 	GameProgress.force_completed_acts = 0
 	GameProgress.force_debug_build = false
@@ -149,7 +149,7 @@ func test_filas_visibles_bloqueadas_progreso_y_quit_solo_pc() -> Variant:
 	mm.handle_input(_key(KEY_ENTER, true))
 	var req_after_locked := requested.size()
 
-	# Pulsar QUIT emite quit_requested.
+	# Pulsar EXIT emite quit_requested.
 	var quit_calls: Array[int] = []
 	mm.quit_requested.connect(func() -> void: quit_calls.append(1))
 	mm.handle_input(_key(KEY_DOWN, true)) # act_select
@@ -178,14 +178,14 @@ func test_filas_visibles_bloqueadas_progreso_y_quit_solo_pc() -> Variant:
 		return "fila bloqueada actuó o no dejó pasar por encima: sel=%s req=%d" % [sel_ta, req_after_locked]
 	if sel_quit != "quit" or quit_calls.size() != 1:
 		_restore(st)
-		return "QUIT en PC falló: sel=%s quit_count=%d" % [sel_quit, quit_calls.size()]
+		return "EXIT en PC falló: sel=%s quit_count=%d" % [sel_quit, quit_calls.size()]
 
-	# 2. En móvil con partida guardada: CONTINUE aparece y QUIT NO se dibuja.
+	# 2. En móvil con partida guardada: CONTINUE aparece y EXIT también se dibuja.
 	GameProgress.force_has_save = true
 	var mm_mob := _make_menu(VIEW_16_9, true)
 	var rows_mob := mm_mob.visible_row_ids()
 	mm_mob.free()
-	if rows_mob != ["continue", "start_game", "time_attack", "act_select", "options"]:
+	if rows_mob != ["continue", "start_game", "time_attack", "act_select", "options", "quit"]:
 		_restore(st)
 		return "filas móvil con partida: %s" % str(rows_mob)
 
