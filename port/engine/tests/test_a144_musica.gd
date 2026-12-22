@@ -77,6 +77,29 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 	if typeof(res) == TYPE_BOOL:
 		res = _expect("The Doomsday al salir", dd_audio.is_music_playing(), false)
 
+	# Final Fall Acto 2 real (con cutscebe inerte en el layout y sin escena portada):
+	# no debe quedar atrapado en "Final Fall Act 1"; debe sonar "Final Fall Zone (2007)" 64.
+	if typeof(res) == TYPE_BOOL:
+		var ff2: Node = (load("res://levels/final_fall/final_fall_2.tscn") as PackedScene).instantiate()
+		ff2.setup(Vector2i(426, 240), true, ReplayInput.new())
+		var has_cutscebe := false
+		for obj in ff2.level.inert_objects:
+			if typeof(obj) == TYPE_DICTIONARY and str(obj.get("object", "")) == "cutscebe":
+				has_cutscebe = true
+				break
+		for _i in 60:
+			ff2.level.tick()
+		var ff2_state := [
+			has_cutscebe,
+			dd_audio.current_music_id(),
+			dd_audio.music_volume(),
+			dd_audio.is_music_looping(),
+		]
+		ff2.free()
+		res = _expect("FF2 escena real", ff2_state, [true, "final_fall_zone_2007", 64, true])
+	if typeof(res) == TYPE_BOOL:
+		res = _expect("FF2 al salir", dd_audio.is_music_playing(), false)
+
 	m.free()
 	audio.free()
 	return res

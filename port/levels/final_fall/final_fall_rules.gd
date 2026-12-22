@@ -93,12 +93,11 @@ class _Act2 extends ZoneRules:
 	func is_intro_music_active(level: Node) -> bool:
 		if level == null:
 			return false
+		# La escena inicial de Eggman (cutscebe, F10 #2131-#2161) aún no está
+		# portada, así que cutscebe sigue en inert_objects sin desaparecer.
+		# Solo se activa la música de intro cuando la cinemática lo indica.
 		if level.has_meta("intro_cutscene_active"):
 			return bool(level.get_meta("intro_cutscene_active"))
-		if "inert_objects" in level:
-			for obj in level.inert_objects:
-				if typeof(obj) == TYPE_DICTIONARY and str(obj.get("object", "")) == "cutscebe":
-					return true
 		return false
 
 	func checkpoint_bg_for(p: Player, elapsed_ticks: int) -> int:
