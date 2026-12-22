@@ -66,6 +66,8 @@ var melody := MELODY
 var _setup_done := false
 var _audio: GameAudio = null
 var _music_started := false
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 var _black: ColorRect = null
 var _title: TitleScreen = null
@@ -101,6 +103,7 @@ func setup(p_size: Vector2i, p_mobile: Variant, p_seed: int, p_audio: GameAudio 
 		remove_child(child)
 		child.free()
 	_build_nodes(p_mobile)
+	_safe = ScreenMode.safe_rect(view_size)
 	_setup_done = true
 	_apply_visuals()
 
@@ -121,6 +124,9 @@ func step() -> void:
 	if not _setup_done:
 		return
 	tick += 1
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO:
+		_set_view(next)
 	if phase == Phase.TITLE:
 		_title.step()
 		return
@@ -172,6 +178,18 @@ func emblem() -> IntroEmblem:
 
 func cover_rect() -> ColorRect:
 	return _cover
+
+
+## La ventana cambió (giro, plegado): redispone todas las capas sin reiniciar.
+func _set_view(view: Vector2i) -> void:
+	view_size = view
+	_safe = ScreenMode.safe_rect(view_size)
+	_black.size = Vector2(view_size)
+	_cover.size = Vector2(view_size)
+	_title.view_size = view_size
+	_sega.setup(view_size, villains)
+	_emblem.setup(view_size, _title.piece_sprite("logo").position)
+	_apply_visuals()
 
 
 func _skip() -> void:

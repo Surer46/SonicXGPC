@@ -41,7 +41,11 @@ var _logo: Sprite2D = null
 var _runner_sprites: Array[Sprite2D] = []
 
 
+## Se puede volver a llamar para redisponer la escena en otra vista.
 func setup(view: Vector2i, p_villains: bool) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
 	_view = view
 	villains = p_villains
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(JSON_PATH))
@@ -51,6 +55,7 @@ func setup(view: Vector2i, p_villains: bool) -> void:
 	_background = _make_sprite("Fondo", _texture("fondo_sega_4x3" if classic else "fondo_sega_16x9"))
 	@warning_ignore("integer_division")
 	_background.position = Vector2((view - (CLASSIC_SIZE if classic else WIDE_SIZE)) / 2)
+	_extend_background()
 
 	_runner_sprites.clear()
 	for i in RUNNERS.size():
@@ -94,9 +99,12 @@ func runner_position(index: int, tick: int) -> Vector2:
 	var turn := turn_tick(index)
 	var forward := clampi(tick, RUN_START_TICK, turn) - RUN_START_TICK
 	var back := maxi(tick - turn, 0)
+	# En vistas más anchas que la original la vuelta se aleja lo mismo que el
+	# borde derecho, para que no se den la vuelta a la vista.
+	var extra := float(maxi(_view.x - WIDE_SIZE.x, 0)) * forward / (turn - RUN_START_TICK)
 	@warning_ignore("integer_division")
 	return Vector2(
-		roundf(start.x + speed * (forward - back)),
+		roundf(start.x + speed * (forward - back) + extra),
 		start.y + (_view.y - SOURCE_HEIGHT) / 2
 	)
 
@@ -111,6 +119,25 @@ func logo_sprite() -> Sprite2D:
 
 func background_sprite() -> Sprite2D:
 	return _background
+
+
+## Prolonga hasta los bordes la primera y la última columna del fondo, que son
+## un degradado liso.
+func _extend_background() -> void:
+	var texture := _background.texture
+	if texture == null:
+		return
+	var size := Vector2i(texture.get_size())
+	var left := int(_background.position.x)
+	var right := _view.x - left - size.x
+	for side: Array in [["FondoIzq", 0, 0, left], ["FondoDer", size.x - 1, left + size.x, right]]:
+		if int(side[3]) <= 0:
+			continue
+		var strip := _make_sprite(side[0], texture)
+		strip.region_enabled = true
+		strip.region_rect = Rect2(side[1], 0, 1, size.y)
+		strip.position = Vector2(side[2], _background.position.y)
+		strip.scale = Vector2(side[3], 1)
 
 
 func _frames(index: int, direction: String) -> Dictionary:

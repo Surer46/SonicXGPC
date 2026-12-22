@@ -11,7 +11,7 @@ extends RefCounted
 ##
 ## El modo se elige, por este orden: argumento "--aspect 16:9|16:10|4:3|auto",
 ## archivo de configuración del usuario (config_path, en user://) y, si no hay,
-## 16:9. project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
+## default_aspect() (auto en móvil, 16:9 o 16:10 en PC). project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
 ## (test_a24_pantalla comprueba que coinciden).
 ##
 ## El motor no pregunta por el modo: la simulación usa
@@ -135,8 +135,11 @@ static func aspect_for_screen(screen: Vector2i) -> Aspect:
 	return Aspect.ASPECT_16_10 if absf(ratio - ratio_16_10) < absf(ratio - ratio_16_9) else Aspect.ASPECT_16_9
 
 
-## Aspecto inicial cuando no hay valor guardado. En headless (y pruebas) da 16:9.
+## Aspecto inicial cuando no hay valor guardado. En móvil, el adaptativo; en PC
+## headless (y pruebas), 16:9.
 static func default_aspect() -> Aspect:
+	if TouchAvailability.is_mobile():
+		return Aspect.ASPECT_AUTO
 	if screen_size_override.x > 0 and screen_size_override.y > 0:
 		return aspect_for_screen(screen_size_override)
 	if DisplayServer.get_name() == "headless":
@@ -221,6 +224,22 @@ static func follow_window(window: Window, view: Vector2i) -> Vector2i:
 	if window != null:
 		window.content_scale_size = size
 	return size
+
+
+## Para menús y pausa: la vista que hay que volver a disponer porque cambió su
+## tamaño (follow_window) o el área segura aplicada (giro de 180°); si no, ZERO.
+static func follow_menu(window: Window, view: Vector2i, applied_safe: Rect2i) -> Vector2i:
+	var size := follow_window(window, view)
+	if size != Vector2i.ZERO:
+		return size
+	return view if safe_rect(view) != applied_safe else Vector2i.ZERO
+
+
+## Mayor margen lateral que pide el área segura: se aplica a los dos lados para
+## que lo centrado siga centrado. 0 fuera del adaptativo.
+static func side_inset(view: Vector2i) -> int:
+	var safe := safe_rect(view)
+	return maxi(safe.position.x, view.x - safe.end.x)
 
 
 ## Parte de la vista (en sus píxeles) libre de cámara y esquinas redondeadas,

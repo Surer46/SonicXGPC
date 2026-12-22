@@ -397,8 +397,9 @@ func test_volver_al_titulo_con_menu_abierto_y_toque_emulado() -> Variant:
 	var emu_handled := opt.handle_input(_mouse_event(back_hint_rect.get_center(), true, InputEvent.DEVICE_ID_EMULATION))
 	var req_after_emu := requested.size()
 
-	# Clic real en flecha izquierda de SCREEN SIZE cambia a 4:3 al momento (16:9 <- 4:3).
+	# Dos clics reales en la flecha izquierda de SCREEN SIZE: 16:9 -> AUTO -> 4:3 al momento.
 	var ss_row := opt.option_row("screen_size")
+	opt.handle_input(_mouse_event(ss_row.left_arrow_hit_rect().get_center(), true, 0))
 	opt.handle_input(_mouse_event(ss_row.left_arrow_hit_rect().get_center(), true, 0))
 	var size_after_toggle := opt.view_size
 

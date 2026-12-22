@@ -76,6 +76,8 @@ var _confirm_id := ""
 var _confirm_yes := false
 var _box := Rect2i()
 var _drawn_state: Array = []
+## Área segura con la que está dispuesto el menú.
+var _safe := Rect2i()
 
 var _root: Node2D = null
 var _canvas: _BoxCanvas = null
@@ -193,6 +195,10 @@ func open() -> bool:
 	_selected = "continue"
 	visible = true
 	opened.emit()
+	# La pantalla pudo cambiar desde que se montó el menú.
+	var next := ScreenMode.follow_window(get_window() if is_inside_tree() else null, view_size)
+	if next != Vector2i.ZERO:
+		_set_view(next)
 	_relayout()
 	return true
 
@@ -222,6 +228,10 @@ func _physics_process(_delta: float) -> void:
 func step() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
 		return
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO and (_panel == null or not _panel.is_modal()):
+		_set_view(next)
+		_relayout()
 	_touch.step()
 	if _panel != null:
 		_panel.step()
@@ -425,6 +435,13 @@ func _on_modal_changed(modal: bool) -> void:
 		_relayout()
 
 
+func _set_view(view: Vector2i) -> void:
+	view_size = view
+	_touch.view_size = view
+	if _panel != null:
+		_panel.set_view(view)
+
+
 func _hints_wanted() -> bool:
 	return not _mobile and not TouchAvailability.should_show_controls()
 
@@ -433,6 +450,7 @@ func _relayout() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
 		return
 	var want_touch := TouchAvailability.should_show_controls()
+	_safe = ScreenMode.safe_rect(view_size)
 	var touch_rects: Array[Rect2] = []
 	if want_touch:
 		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)

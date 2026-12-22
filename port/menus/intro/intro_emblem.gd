@@ -58,7 +58,11 @@ static func letter_offset(tops: Array, tick: int) -> int:
 
 
 ## title_logo_position: esquina del logo del título, donde acaban las letras.
+## Se puede volver a llamar para redisponer en otra vista.
 func setup(view: Vector2i, title_logo_position: Vector2) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
 	var data: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(PRESENTATION_DIR + "presentacion.json"))
 	var logo: Dictionary = data["logo_titulo"]

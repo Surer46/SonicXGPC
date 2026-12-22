@@ -109,6 +109,7 @@ func update_state(state: Dictionary) -> void:
 		for s in (raw_slots as Array):
 			_slot_states.append(s as Dictionary if typeof(s) == TYPE_DICTIONARY else {})
 
+	var safe: Rect2i = state.get("safe_rect", Rect2i(Vector2i.ZERO, _view_size))
 	var min_col := int(state.get("min_col", 0))
 	var max_col := int(state.get("max_col", 9))
 
@@ -116,12 +117,12 @@ func update_state(state: Dictionary) -> void:
 	if _left_arrow != null and _left_arrow.texture != null:
 		_left_arrow.visible = (not _confirm_open) and (_selected_col > min_col)
 		var lh := int(_left_arrow.texture.get_height())
-		_left_arrow.position = Vector2(ARROW_EDGE_MARGIN, _card_center_y - int(lh / 2))
+		_left_arrow.position = Vector2(safe.position.x + ARROW_EDGE_MARGIN, _card_center_y - int(lh / 2))
 	if _right_arrow != null and _right_arrow.texture != null:
 		_right_arrow.visible = (not _confirm_open) and (_selected_col < max_col)
 		var rw := int(_right_arrow.texture.get_width())
 		var rh := int(_right_arrow.texture.get_height())
-		_right_arrow.position = Vector2(_view_size.x - ARROW_EDGE_MARGIN - rw, _card_center_y - int(rh / 2))
+		_right_arrow.position = Vector2(safe.end.x - ARROW_EDGE_MARGIN - rw, _card_center_y - int(rh / 2))
 
 	# Banner DELETE MODE.
 	var banner_y := BANNER_Y_CLASSIC if _view_size.y <= 224 else BANNER_Y_WIDE
@@ -134,8 +135,8 @@ func update_state(state: Dictionary) -> void:
 	# Indicador de 10 casillas abajo a la izquierda.
 	var bar_w := INDICATOR_COUNT * INDICATOR_BOX_SIZE + (INDICATOR_COUNT - 1) * INDICATOR_BOX_GAP + 2 * INDICATOR_PAD_X
 	var bar_h := INDICATOR_BOX_SIZE + 2 * INDICATOR_PAD_Y
-	var bar_x := INDICATOR_LEFT_MARGIN
-	var bar_y := _view_size.y - INDICATOR_BOTTOM_MARGIN - bar_h
+	var bar_x := safe.position.x + INDICATOR_LEFT_MARGIN
+	var bar_y := safe.end.y - INDICATOR_BOTTOM_MARGIN - bar_h
 	_indicator_bar_rect = Rect2(bar_x, bar_y, bar_w, bar_h)
 	_indicator_rects.clear()
 	for i in INDICATOR_COUNT:

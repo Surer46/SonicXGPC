@@ -142,6 +142,8 @@ var _touch_controls: MenuTouchControls = null
 var _fade_rect: ColorRect = null
 var _thumb_cache: Dictionary = {}
 var _portrait_cache: Dictionary = {}
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 
 static func remembered_scene() -> String:
@@ -210,6 +212,9 @@ func _input(event: InputEvent) -> void:
 func step() -> void:
 	if not _setup_done:
 		return
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO:
+		view_size = next
 	if _background != null:
 		_background.step()
 	if _touch_controls != null:
@@ -796,8 +801,9 @@ func _apply_layout() -> void:
 	if not _setup_done:
 		return
 
+	_safe = ScreenMode.safe_rect(view_size)
 	if _debug_label != null:
-		_debug_label.position = Vector2(DEBUG_POS)
+		_debug_label.position = Vector2(_safe.position + DEBUG_POS)
 
 	if _header != null:
 		_header.layout(view_size)
@@ -877,7 +883,7 @@ func _act_entry_width(index: int) -> int:
 
 
 func _layout_characters(is_classic: bool, text_h: int) -> void:
-	var slot_h := CHAR_SLOT_HEIGHT_CLASSIC if is_classic else CHAR_SLOT_HEIGHT_WIDE
+	var slot_h := _char_slot_height()
 	var top_y := CHAR_TOP_Y_CLASSIC if is_classic else CHAR_TOP_Y_WIDE
 	var center_x := _char_column_center_x()
 	@warning_ignore("integer_division")
@@ -921,6 +927,12 @@ func _layout_characters(is_classic: bool, text_h: int) -> void:
 
 
 func _char_column_center_x() -> int:
+	@warning_ignore("integer_division")
+	var safe_center := ScreenMode.safe_rect(view_size).position.x + CHAR_SLOT_WIDTH / 2
+	return maxi(_char_column_base_x(), safe_center)
+
+
+func _char_column_base_x() -> int:
 	match ScreenMode.aspect_for_width(view_size.x):
 		ScreenMode.Aspect.ASPECT_4_3:
 			return CHAR_CENTER_X_CLASSIC
@@ -930,6 +942,13 @@ func _char_column_center_x() -> int:
 			return CHAR_CENTER_X_16_9
 
 
+## Casillas bajas en 4:3 y cuando el área segura recorta por abajo, para que el
+## nombre quede por encima de la palanca táctil.
+func _char_slot_height() -> int:
+	var compact := _is_classic_view() or ScreenMode.safe_rect(view_size).end.y < view_size.y
+	return CHAR_SLOT_HEIGHT_CLASSIC if compact else CHAR_SLOT_HEIGHT_WIDE
+
+
 func _apply_character_visuals() -> void:
 	if _char_slots.is_empty():
 		if _char_name_text != null:
@@ -937,8 +956,7 @@ func _apply_character_visuals() -> void:
 		return
 
 	selected_character_index = clampi(selected_character_index, 0, _char_slots.size() - 1)
-	var is_classic := _is_classic_view()
-	var slot_size := Vector2(CHAR_SLOT_WIDTH, CHAR_SLOT_HEIGHT_CLASSIC if is_classic else CHAR_SLOT_HEIGHT_WIDE)
+	var slot_size := Vector2(CHAR_SLOT_WIDTH, _char_slot_height())
 
 	for i in _char_slots.size():
 		var slot: Dictionary = _char_slots[i]

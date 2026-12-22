@@ -245,11 +245,13 @@ func _position_items() -> void:
 		w1 = UiText.text_width(KEY_SELECT) + KEY_LABEL_GAP + sel_lbl_w
 		w2 = UiText.text_width(KEY_BACK) + KEY_LABEL_GAP + back_lbl_w
 
-	var right_x := _view_size.x - RIGHT_MARGIN
+	var safe := ScreenMode.safe_rect(_view_size)
+	var right_x := safe.end.x - RIGHT_MARGIN
+	var bottom_y := safe.end.y - BOTTOM_MARGIN
 	if not _show_back:
 		_single_row = true
 		var only_x := right_x - w1
-		var only_y := _view_size.y - BOTTOM_MARGIN - h1
+		var only_y := bottom_y - h1
 		var only_overlaps := (
 			_header_rect.size != Vector2.ZERO
 			and float(only_y) < _header_rect.end.y + HEADER_GAP
@@ -262,7 +264,7 @@ func _position_items() -> void:
 	var single_w := w1 + PAIR_GAP + w2
 	var single_left := right_x - single_w
 	var row_h := maxi(h1, h2)
-	var base_y := _view_size.y - BOTTOM_MARGIN - row_h
+	var base_y := bottom_y - row_h
 	var header_overlaps_bottom := (
 		_header_rect.size != Vector2.ZERO
 		and float(base_y) < _header_rect.end.y + HEADER_GAP
@@ -274,12 +276,12 @@ func _position_items() -> void:
 	if fits_single:
 		if header_overlaps_bottom and _header_rect.size.y > 0:
 			var centered_y := roundi(_header_rect.position.y + (_header_rect.size.y - float(row_h)) * 0.5)
-			base_y = clampi(centered_y, 0, _view_size.y - BOTTOM_MARGIN - row_h)
+			base_y = clampi(centered_y, 0, bottom_y - row_h)
 		_place_pair(_select_icon, _select_key, _select_label, single_left, base_y, row_h, text_h)
 		_place_pair(_back_icon, _back_key, _back_label, single_left + w1 + PAIR_GAP, base_y, row_h, text_h)
 	else:
 		var row2_x := right_x - w2
-		var row2_y := _view_size.y - BOTTOM_MARGIN - h2
+		var row2_y := bottom_y - h2
 		var row1_x := right_x - w1
 		var row1_y := row2_y - ROW_GAP - h1
 		if _header_rect.size != Vector2.ZERO:

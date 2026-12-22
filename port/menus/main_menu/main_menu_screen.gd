@@ -96,6 +96,8 @@ var _line_selected_tex: Texture2D = null
 var _row_nodes: Array[Dictionary] = []
 var _visible_rows: Array[Dictionary] = []
 var _row_step_y: int = ROW_STEP_Y
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 
 func _ready() -> void:
@@ -152,6 +154,9 @@ func _input(event: InputEvent) -> void:
 func step() -> void:
 	if not _setup_done:
 		return
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO:
+		view_size = next
 	if _background != null:
 		_background.step()
 	if _touch_controls != null:
@@ -449,7 +454,7 @@ func _menu_text_x() -> int:
 
 
 func _bottom_bound_y(rows_left: float, rows_right: float) -> int:
-	var bound := view_size.y
+	var bound := _safe.end.y
 	if _input_hints != null and _input_hints.visible:
 		for r in _input_hints.visible_rects():
 			if r.end.x > rows_left and r.position.x < rows_right:
@@ -465,6 +470,7 @@ func _apply_layout() -> void:
 	if not _setup_done:
 		return
 
+	_safe = ScreenMode.safe_rect(view_size)
 	if _header != null:
 		_header.layout(view_size)
 	var header_r := _header.rect() if _header != null else Rect2()

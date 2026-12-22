@@ -78,6 +78,9 @@ var _nubes_medianas: Array[Sprite2D] = []
 var _nubes_chicas: Array[Sprite2D] = []
 var _mar_5: Sprite2D = null
 var _mar_layers: Array[Sprite2D] = [] # [mar_1, mar_2, mar_3, mar_4]
+## Continuación en espejo de cada capa: al correr, su borde derecho no llega a
+## cubrir las vistas anchas.
+var _mar_tails: Array[Sprite2D] = []
 var _sea_sub_x: Array[int] = [0, 0, 0, 0]
 var _sea_speeds: Array[int] = [128, 96, 64, 32]
 
@@ -156,6 +159,7 @@ func apply_layout() -> void:
 	for i in _mar_layers.size():
 		var base_pos: Vector2i = mar_obj_pos[i] - _hotspot(mar_names[i])
 		_mar_layers[i].position = Vector2(base_pos.x + _sea_pixel_x(i), base_pos.y)
+		_mar_tails[i].position = _mar_layers[i].position + Vector2(_piece_width(mar_names[i], 960), 0)
 
 	# Emblema, personajes y logo (-53 px en x, -8 px en y en 4:3)
 	_emblema.position = Vector2(EMBLEMA_OBJ_POS - _hotspot("emblema") + center_shift)
@@ -253,6 +257,7 @@ func _clear_children() -> void:
 	_nubes_medianas.clear()
 	_nubes_chicas.clear()
 	_mar_layers.clear()
+	_mar_tails.clear()
 	_sonic_textures.clear()
 	_knuckles_textures.clear()
 	_tails_textures.clear()
@@ -327,11 +332,13 @@ func _build_nodes() -> void:
 
 	# Mar (de lejos a cerca: mar_5, mar_4, mar_3, mar_2, mar_1)
 	_mar_5 = _make_sprite("Mar5", _load_texture(TITLE_DIR + "mar_5.png"))
-	var mar_4 := _make_sprite("Mar4", _load_texture(TITLE_DIR + "mar_4.png"))
-	var mar_3 := _make_sprite("Mar3", _load_texture(TITLE_DIR + "mar_3.png"))
-	var mar_2 := _make_sprite("Mar2", _load_texture(TITLE_DIR + "mar_2.png"))
-	var mar_1 := _make_sprite("Mar1", _load_texture(TITLE_DIR + "mar_1.png"))
-	_mar_layers = [mar_1, mar_2, mar_3, mar_4]
+	_mar_layers.resize(4)
+	_mar_tails.resize(4)
+	for i in range(3, -1, -1):
+		var tex := _load_texture(TITLE_DIR + "mar_%d.png" % (i + 1))
+		_mar_layers[i] = _make_sprite("Mar%d" % (i + 1), tex)
+		_mar_tails[i] = _make_sprite("Mar%dCola" % (i + 1), tex)
+		_mar_tails[i].flip_h = true
 
 	# Emblema, personajes y logo
 	_emblema = _make_sprite("Emblema", _load_texture(TITLE_DIR + "emblema.png"))
