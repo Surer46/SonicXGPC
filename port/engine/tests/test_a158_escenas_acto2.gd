@@ -123,6 +123,73 @@ func test_eggman_posiciones_sonidos_y_musica() -> Variant:
 	return true
 
 
+func test_eggman_frenado_mirar_arriba_y_giro() -> Variant:
+	var s := FinalFallAct2Scenes.new()
+	var p := _make_player(1170, 900)
+	p.gsp = 6 * 256
+	p.facing_left = true
+	var pid := p.get_instance_id()
+	var stopped_tick := -1
+
+	for t in range(1, 342):
+		s.step(null, [p], VIEW_EGG)
+		if t == 1:
+			# #2135: 6 px/tick (1536) - 0.5 px/tick (128) = 1408.
+			if p.gsp != 1408:
+				var msg := "tick 1 freno #2135 esperado 1408, dio %d" % p.gsp
+				p.free()
+				return msg
+		if t == 2:
+			# #2135: 1408 - 128 = 1280 (5 px/tick).
+			if p.gsp != 1280:
+				var msg := "tick 2 freno #2135 esperado 1280, dio %d" % p.gsp
+				p.free()
+				return msg
+		if t == 3:
+			# #2136: 1280 - 26 = 1254 (~4.9 px/tick).
+			if p.gsp != 1254:
+				var msg := "tick 3 freno #2136 esperado 1254, dio %d" % p.gsp
+				p.free()
+				return msg
+		if t == 81 and p.facing_left:
+			p.free()
+			return "tick 81 debe girar a la derecha (#2139)"
+		if stopped_tick == -1 and p.gsp == 0:
+			stopped_tick = t
+		if t >= 121 and t <= 339:
+			if s.looking_up_player_id() != pid:
+				var msg := "tick %d debe indicar mirar arriba para %d, dio %d" % [t, pid, s.looking_up_player_id()]
+				p.free()
+				return msg
+			if p.gsp != 0:
+				var msg := "tick %d no debe avanzar durante la escena, gsp=%d" % [t, p.gsp]
+				p.free()
+				return msg
+		elif s.looking_up_player_id() != -1:
+			var msg := "tick %d no debe indicar mirar arriba, dio %d" % [t, s.looking_up_player_id()]
+			p.free()
+			return msg
+		var pc := _find_piece(s.get_pieces(), "eggman chase big")
+		if int(pc.get("x", -1)) != p.pixel_x() + 100:
+			var msg := "tick %d eggman X debe ser %d, dio %d" % [t, p.pixel_x() + 100, int(pc.get("x", -1))]
+			p.free()
+			return msg
+		if t < 341 and not p.control_locked:
+			var msg := "tick %d debe seguir bloqueado" % t
+			p.free()
+			return msg
+		if t == 341 and p.control_locked:
+			p.free()
+			return "tick 341 debe devolver control"
+
+	p.free()
+	if stopped_tick == -1 or stopped_tick >= 300:
+		return "debe frenar antes del tick 300, paro en %d" % stopped_tick
+	if stopped_tick != 52:
+		return "debe frenar exactamente en tick 52 (2x128 + 50x26), paro en %d" % stopped_tick
+	return true
+
+
 func test_eggman_muerte_a_mitad_libera_control() -> Variant:
 	var s := FinalFallAct2Scenes.new()
 	var p := _make_player(1170, 900)

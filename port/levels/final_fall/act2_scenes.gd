@@ -47,9 +47,8 @@ const EGG_VY_LIFT_END := 95
 const EGG_VY_GRAV_END := 360
 const EGG_VY_GRAV_STEP := 8 ## +0.2 * 40 (#2141)
 const EGG_VY_EXIT_STEP := 4 ## -0.1 * 40 (#2146)
-const EGG_RUN_START := 120
-const EGG_RUN_END := 340
-const EGG_RUN_SPEED_SUB := 6 * 256 ## Carrera forzada hacia la derecha (#2138)
+const EGG_LOOK_UP_START := 120
+const EGG_LOOK_UP_END := 340
 const EGG_FACE_RIGHT_START := 80
 const EGG_SHOT_TICKS: Array[int] = [150, 200, 250, 300]
 const EGG_SHOT_OFFSET_1 := Vector2i(-25, -11)
@@ -267,6 +266,15 @@ func is_intro_scene_active() -> bool:
 	return egg_flag0 and not egg_transition_started
 
 
+## ID de instancia del jugador que debe mirar hacia arriba (#2138: M = 2,
+## Player_Input A = 1) durante la escena de Eggman, o -1 si ninguno.
+## Player solo alcanza ese estado por entrada; A160 lo conecta desde el nivel.
+func looking_up_player_id() -> int:
+	if egg_flag0 and egg_actor_id != -1 and egg_a > EGG_LOOK_UP_START and egg_a < EGG_LOOK_UP_END:
+		return egg_actor_id
+	return -1
+
+
 ## Avisa que terminó una pista musical (para #2161: tras "Music transition").
 func notify_music_finished(sample_name: String) -> void:
 	if sample_name == EGG_MUSIC_TRANSITION and egg_transition_started and not egg_main_music_requested:
@@ -423,13 +431,8 @@ func _step_eggman(players: Array, view_rect: Rect2i) -> void:
 		if actor != null and egg_a > EGG_FACE_RIGHT_START and egg_a < BRAKE_MAX_TICKS and actor.facing_left:
 			actor.facing_left = false
 
-		# #2138: carrera forzada hacia la derecha entre 121 y 339
-		if actor != null and egg_a > EGG_RUN_START and egg_a < EGG_RUN_END:
-			actor.facing_left = false
-			if actor.grounded:
-				actor.gsp = EGG_RUN_SPEED_SUB
-			else:
-				actor.xsp = EGG_RUN_SPEED_SUB
+		# #2138: entre 121 y 339 el jugador queda mirando hacia arriba (M = 2,
+		# Player_Input A = 1); se expone vía looking_up_player_id() para A160.
 
 		# #2140: impulso hacia arriba entre 61 y 95
 		if egg_a > EGG_VY_LIFT_START and egg_a <= EGG_VY_LIFT_END:
