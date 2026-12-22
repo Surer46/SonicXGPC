@@ -8,7 +8,6 @@ const DIR := "res://assets/ui/presentacion/"
 const JSON_PATH := DIR + "presentacion.json"
 
 const WIDE_SIZE := Vector2i(427, 240)
-const CLASSIC_SIZE := Vector2i(320, 240)
 ## Altura de la escena original; en 224 líneas todo sube 8 px.
 const SOURCE_HEIGHT := 240
 
@@ -53,9 +52,7 @@ func setup(view: Vector2i, p_villains: bool) -> void:
 
 	var classic := ScreenMode.aspect_for_width(view.x) == ScreenMode.Aspect.ASPECT_4_3
 	_background = _make_sprite("Fondo", _texture("fondo_sega_4x3" if classic else "fondo_sega_16x9"))
-	@warning_ignore("integer_division")
-	_background.position = Vector2((view - (CLASSIC_SIZE if classic else WIDE_SIZE)) / 2)
-	_extend_background()
+	_fit_background()
 
 	_runner_sprites.clear()
 	for i in RUNNERS.size():
@@ -121,23 +118,19 @@ func background_sprite() -> Sprite2D:
 	return _background
 
 
-## Prolonga hasta los bordes la primera y la última columna del fondo, que son
-## un degradado liso.
-func _extend_background() -> void:
+## Centra el fondo. En vistas más anchas que la imagen, la misma imagen (un
+## degradado radial, sin figuras) se estira en horizontal desde su centro hasta
+## cubrir la vista; el filtro lineal evita que su trama de puntos forme bandas.
+func _fit_background() -> void:
 	var texture := _background.texture
 	if texture == null:
 		return
-	var size := Vector2i(texture.get_size())
-	var left := int(_background.position.x)
-	var right := _view.x - left - size.x
-	for side: Array in [["FondoIzq", 0, 0, left], ["FondoDer", size.x - 1, left + size.x, right]]:
-		if int(side[3]) <= 0:
-			continue
-		var strip := _make_sprite(side[0], texture)
-		strip.region_enabled = true
-		strip.region_rect = Rect2(side[1], 0, 1, size.y)
-		strip.position = Vector2(side[2], _background.position.y)
-		strip.scale = Vector2(side[3], 1)
+	var size := texture.get_size()
+	var scale_x := maxf(float(_view.x) / size.x, 1.0)
+	if scale_x > 1.0:
+		_background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_background.scale = Vector2(scale_x, 1.0)
+	_background.position = (Vector2(_view) - size * _background.scale) / 2
 
 
 func _frames(index: int, direction: String) -> Dictionary:
