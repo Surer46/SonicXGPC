@@ -96,8 +96,8 @@ func test_eggman_en_el_nivel() -> Variant:
 		if t == 200:
 			if not p.last_input.up or p.control_locked:
 				errors.append("no mira arriba: up=%s locked=%s" % [p.last_input.up, p.control_locked])
-		# La vista sube tras la espera normal de mirar arriba.
-		if t == 320 and (p.camera_bias_offset <= 0 or lv.triggers.background_state != 1):
+		# A188: mira arriba sin que la vista suba.
+		if t == 320 and (p.camera_bias_offset != 0 or lv.triggers.background_state != 1):
 			errors.append("tick 320: bias=%d fondo=%d" % [p.camera_bias_offset, lv.triggers.background_state])
 		if t == 340 and (p.input_source != source or not p.control_locked):
 			errors.append("tick 340: sigue sin entrada propia o ya libre")

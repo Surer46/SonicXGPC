@@ -43,7 +43,12 @@ const EGG_START_X := 1406 ## eggman chase big id 232
 const EGG_START_Y := 1271
 const EGG_FOLLOW_OFFSET_X := 100
 const EGG_VY_LIFT := -160 ## -4.0 * 40 (#2140)
-const EGG_VY_LIFT_START := 60
+## A188 (decisión de Zuy): la nave entra desde fuera de la vista. La subida de
+## #2140 (tick 61) se adelanta estos ticks y sale de tantos pasos más abajo, así
+## que desde el tick 61 va como en el original. Antes de subir no se muestra.
+const EGG_ENTRY_LEAD_TICKS := 7
+const EGG_VY_LIFT_START := 60 - EGG_ENTRY_LEAD_TICKS
+const EGG_ENTRY_Y40 := EGG_START_Y * SCALE - EGG_ENTRY_LEAD_TICKS * (EGG_VY_LIFT + EGG_VY_GRAV_STEP)
 const EGG_VY_LIFT_END := 95
 const EGG_VY_GRAV_END := 360
 const EGG_VY_GRAV_STEP := 8 ## +0.2 * 40 (#2141)
@@ -168,7 +173,7 @@ var egg_flag0 := false
 var egg_done := false
 var egg_a := 0
 var egg_x := EGG_START_X
-var egg_y40 := EGG_START_Y * SCALE
+var egg_y40 := EGG_ENTRY_Y40
 var egg_vy40 := 0
 var egg_visible := false
 var egg_front := false
@@ -347,7 +352,7 @@ func reset() -> void:
 	egg_done = false
 	egg_a = 0
 	egg_x = EGG_START_X
-	egg_y40 = EGG_START_Y * SCALE
+	egg_y40 = EGG_ENTRY_Y40
 	egg_vy40 = 0
 	egg_visible = false
 	egg_front = false
@@ -475,6 +480,7 @@ func _sync_look_up(players: Array) -> void:
 		_release_look_up()
 		if p != null:
 			p.input_source = _LookUpInput.new(p.input_source)
+			p.look_moves_camera = false
 			_looker = p
 	# La entrada ya está sustituida; control_locked la dejaría vacía.
 	if _looker != null:
@@ -482,6 +488,8 @@ func _sync_look_up(players: Array) -> void:
 
 
 func _release_look_up() -> void:
+	if is_instance_valid(_looker):
+		_looker.look_moves_camera = true
 	if is_instance_valid(_looker) and _looker.input_source is _LookUpInput:
 		_looker.input_source = (_looker.input_source as _LookUpInput).inner
 		_looker.control_locked = _locks.has(_looker.get_instance_id())
@@ -614,12 +622,12 @@ func _step_eggman(players: Array, view_rect: Rect2i) -> void:
 			_apply_brake(actor)
 			_lock(SCENE_EGGMAN, actor)
 
-		# #2137: contador, Y de Eggman, X = jugador + 100, mostrar
+		# #2137: contador, Y de Eggman, X = jugador + 100, mostrar (A188: al subir)
 		egg_a += 1
 		egg_y40 += egg_vy40
 		if actor != null:
 			egg_x = actor.pixel_x() + EGG_FOLLOW_OFFSET_X
-		egg_visible = true
+		egg_visible = egg_a > EGG_VY_LIFT_START
 
 		# #2139: girar a la derecha una vez entre 81 y 299
 		if actor != null and egg_a > EGG_FACE_RIGHT_START and egg_a < BRAKE_MAX_TICKS and actor.facing_left:
@@ -628,7 +636,7 @@ func _step_eggman(players: Array, view_rect: Rect2i) -> void:
 		# #2138: entre 121 y 339 el jugador queda mirando hacia arriba (M = 2,
 		# Player_Input A = 1); se expone vía looking_up_player_id() para A160.
 
-		# #2140: impulso hacia arriba entre 61 y 95
+		# #2140: impulso hacia arriba entre 61 (A188: antes) y 95
 		if egg_a > EGG_VY_LIFT_START and egg_a <= EGG_VY_LIFT_END:
 			egg_vy40 = EGG_VY_LIFT
 
