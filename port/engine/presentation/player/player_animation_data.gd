@@ -73,6 +73,16 @@ static func for_object(handle: int, animations_path := ANIMATIONS_PATH, manifest
 	return data
 
 
+## Suelta los datos de animación de objetos del nivel, conservando los de
+## personajes jugables (PlayerAnimator.SONIC_OBJECT_HANDLE).
+static func clear_level_cache() -> void:
+	for key in _cache.keys():
+		var data: PlayerAnimationData = _cache[key]
+		if data != null and data.object_handle == PlayerAnimator.SONIC_OBJECT_HANDLE:
+			continue
+		_cache.erase(key)
+
+
 static func _read_json(path: String) -> Variant:
 	if _json_cache.has(path):
 		return _json_cache[path]
