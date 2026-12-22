@@ -130,7 +130,7 @@ func layout(
 				needs_scroll = true
 				break
 			if not touch_rects.is_empty():
-				var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, eff_view_w, pad)
+				var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, eff_view_w, pad)
 				if _required_row_width(entry, value_reserve) > band.y - band.x:
 					needs_scroll = true
 					break
@@ -139,7 +139,7 @@ func layout(
 	if needs_scroll:
 		var limit_y := max_bottom_y if max_bottom_y >= 0 else back_y + text_h
 		if not touch_rects.is_empty():
-			var safe_top := PauseMenu.touch_safe_top(limit_y + 1000, touch_rects, pad)
+			var safe_top := MenuTouchFit.touch_safe_top(limit_y + 1000, touch_rects, pad)
 			limit_y = mini(limit_y, safe_top) if max_bottom_y >= 0 else safe_top
 		var local_limit := limit_y - int(roundf(position.y))
 		var scroll_step := STEP_Y
@@ -153,7 +153,7 @@ func layout(
 				scroll_step = min_step
 				@warning_ignore("integer_division")
 				max_vis = 1 + avail / scroll_step
-		var win := PauseMenu.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
+		var win := MenuTouchFit.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
 		scroll_offset = win.x
 		_visible_count = win.y
 		for i in _row_nodes.size():
@@ -219,7 +219,7 @@ func _place_entry(
 	if not touch_rects.is_empty():
 		var y_top := float(y + (mini(0, bar_dy) if rtype == "bar" else 0)) + position.y
 		var y_bottom := float(y + (row_h if rtype == "bar" else text_h)) + position.y
-		var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, view_width, pad)
+		var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, view_width, pad)
 		left_x = band.x
 		r_x = band.y
 	entry["y"] = y

@@ -180,7 +180,7 @@ func test_sin_back_con_tactil_visible_y_con_back_si_no_se_ve_ninguna() -> Varian
 		err = "VIDEO móvil con táctil visible no debe tener fila BACK"
 	opt_mob.free()
 
-	# Móvil/PC 4:3 donde táctil no cabe: ni guía ni táctil -> debe haber BACK en todas las pestañas y touch page.
+	# Móvil 4:3: los controles táctiles siguen visibles en todas las pestañas y touch page, sin fila BACK (A166).
 	if err == "":
 		TouchAvailability.reset_runtime_state()
 		TouchAvailability.force_mobile = true
@@ -188,21 +188,18 @@ func test_sin_back_con_tactil_visible_y_con_back_si_no_se_ve_ninguna() -> Varian
 		GamepadIcons.force_connected = false
 		UiInputHints.reset_runtime_state()
 		var opt_43 := _make_options(CLASSIC, true, s)
-		var saw_no_tc_with_back := false
 		for tab_i in opt_43.visible_tab_ids().size():
 			if tab_i > 0:
 				opt_43.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 			var tab_id := opt_43.visible_tab_ids()[tab_i]
 			var tc_on := opt_43.are_touch_controls_visible()
 			var has_back := opt_43.visible_row_ids().has("back")
-			if tc_on and has_back:
+			if not tc_on:
+				err = "móvil 4:3/%s: controles táctiles deben seguir visibles" % tab_id
+				break
+			if has_back:
 				err = "móvil 4:3/%s: BACK visible con táctil visible" % tab_id
 				break
-			if (not tc_on) and (not has_back):
-				err = "móvil 4:3/%s: sin controles táctiles ni guía debe mostrar BACK" % tab_id
-				break
-			if not tc_on and has_back:
-				saw_no_tc_with_back = true
 			if tab_id == "controls":
 				var tc_r := opt_43.control_action_hit_rect("touch_controls")
 				if tc_r.size != Vector2.ZERO:
@@ -210,15 +207,13 @@ func test_sin_back_con_tactil_visible_y_con_back_si_no_se_ve_ninguna() -> Varian
 					if opt_43.in_touch_page():
 						var tp_tc := opt_43.are_touch_controls_visible()
 						var tp_back := opt_43.visible_row_ids().has("back")
-						if tp_tc and tp_back:
+						if not tp_tc:
+							err = "móvil 4:3/touch_page: controles táctiles deben seguir visibles"
+						elif tp_back:
 							err = "móvil 4:3/touch_page: BACK visible con táctil visible"
-						elif (not tp_tc) and (not tp_back):
-							err = "móvil 4:3/touch_page: sin controles táctiles ni guía debe mostrar BACK"
 						opt_43.handle_input(_key(KEY_ESCAPE, true))
 					if err != "":
 						break
-		if err == "" and not saw_no_tc_with_back:
-			err = "móvil 4:3: se esperaba al menos una pestaña sin táctil y con BACK"
 		opt_43.free()
 
 	_restore(st)

@@ -182,7 +182,7 @@ func layout(
 				var row_left := margin
 				var row_right := gp_x + gp_header_w
 				if not touch_rects.is_empty():
-					var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+					var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 					row_left = band.x
 					row_right = band.y
 				var x_left := row_left
@@ -195,7 +195,7 @@ func layout(
 					var has_icon := icon_path_for_button(joy_btn, _last_brand) != ""
 					var bind_right := icon_x + ICON_SIZE if has_icon else gp_x + UiText.text_width(UserSettings.joy_display_name(joy_btn))
 					if not touch_rects.is_empty():
-						var b_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						var b_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						x_left = b_band.x
 						if bind_right > b_band.y or x_left + UiText.text_width(str(entry["id"])) + 4 > kb_x:
 							needs_scroll = true
@@ -206,7 +206,7 @@ func layout(
 					y_top = float(y) + position.y
 					y_bottom = float(y + text_h) + position.y
 					if not touch_rects.is_empty():
-						var t_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						var t_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						x_left = t_band.x
 						row_right = t_band.y
 					var r_x := maxi(kb_x, x_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
@@ -220,7 +220,7 @@ func layout(
 					y_bottom = float(y + text_h) + position.y
 					var rs_left := margin
 					if not touch_rects.is_empty():
-						var rs_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						var rs_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						rs_left = rs_band.x
 						row_right = rs_band.y
 					var base_x := maxi(kb_x, rs_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else kb_x
@@ -234,7 +234,7 @@ func layout(
 					y_top = float(y) + position.y
 					y_bottom = float(y + text_h) + position.y
 					if not touch_rects.is_empty():
-						var bk_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						var bk_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						x_left = bk_band.x
 						row_right = bk_band.y
 					x_right = x_left + UiText.text_width("BACK")
@@ -249,7 +249,7 @@ func layout(
 	if needs_scroll:
 		var limit_y := max_bottom_y if max_bottom_y >= 0 else back_y + text_h
 		if not touch_rects.is_empty():
-			var safe_top := PauseMenu.touch_safe_top(limit_y + 1000, touch_rects, pad)
+			var safe_top := MenuTouchFit.touch_safe_top(limit_y + 1000, touch_rects, pad)
 			limit_y = mini(limit_y, safe_top) if max_bottom_y >= 0 else safe_top
 		var local_limit := limit_y - int(roundf(position.y))
 		var scroll_step := CONTROLS_STEP_Y
@@ -258,7 +258,7 @@ func layout(
 		if avail >= 0:
 			@warning_ignore("integer_division")
 			max_vis = 1 + avail / scroll_step
-		var win := PauseMenu.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
+		var win := MenuTouchFit.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
 		scroll_offset = win.x
 		_visible_count = win.y
 		for i in _row_nodes.size():
@@ -273,7 +273,7 @@ func layout(
 			if not touch_rects.is_empty():
 				var y_top := float(y + (mini(0, icon_dy) if rtype == "bind" else 0)) + position.y
 				var y_bot := float(y + (bottom_pad if rtype == "bind" else text_h)) + position.y
-				var band := PauseMenu.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+				var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 				lx = band.x
 			if rtype == "bind":
 				(entry["label"] as UiText).position = Vector2(lx, y)
@@ -295,7 +295,7 @@ func layout(
 				if not touch_rects.is_empty():
 					var y_top := float(y + mini(0, icon_dy)) + position.y
 					var y_bot := float(y + bottom_pad) + position.y
-					lx = PauseMenu.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+					lx = MenuTouchFit.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
 				(entry["label"] as UiText).position = Vector2(lx, y)
 				(entry["kb"] as UiText).position = Vector2(kb_x, y)
 				(entry["gp"] as UiText).position = Vector2(gp_x, y)
@@ -304,18 +304,18 @@ func layout(
 			elif rtype == "touch_controls":
 				var lx := margin
 				if not touch_rects.is_empty():
-					lx = PauseMenu.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
 				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
 			elif rtype == "reset":
 				var lx := margin
 				if not touch_rects.is_empty():
-					lx = PauseMenu.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
 				var rx := maxi(kb_x, lx + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else reset_x
 				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
 			else:
 				var lx := margin
 				if not touch_rects.is_empty():
-					lx = PauseMenu.touch_safe_x_for_band(float(back_y) + position.y, float(back_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+					lx = MenuTouchFit.touch_safe_x_for_band(float(back_y) + position.y, float(back_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
 				(entry["action_text"] as UiText).position = Vector2(lx, back_y)
 
 

@@ -127,7 +127,7 @@ func set_box(box: Rect2i) -> void:
 			if avail >= 0:
 				@warning_ignore("integer_division")
 				max_vis = 1 + avail / ROW_STEP
-			var win := PauseMenu.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
+			var win := MenuTouchFit.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
 			scroll_offset = win.x
 			_visible_count = win.y
 			for i in _option_rows.size():

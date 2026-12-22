@@ -823,7 +823,7 @@ func _apply_layout_for_margins(
 				var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + check_idx * step_y
 				if str(row_def["type"]) != "back":
 					check_idx += 1
-				var band := PauseMenu.touch_safe_x_for_band(
+				var band := MenuTouchFit.touch_safe_x_for_band(
 					float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
 				)
 				if _required_option_row_width(row_def) > band.y - band.x:
@@ -832,7 +832,7 @@ func _apply_layout_for_margins(
 
 		_list_scroll_active = needs_scroll
 		if needs_scroll:
-			var safe_top := PauseMenu.touch_safe_top(view_size.y, touch_rects, TOUCH_MARGIN_PAD)
+			var safe_top := MenuTouchFit.touch_safe_top(view_size.y, touch_rects, TOUCH_MARGIN_PAD)
 			var scroll_step := LIST_STEP_Y
 			var avail := safe_top - LIST_START_Y - text_h
 			var min_step := text_h + 2
@@ -844,7 +844,7 @@ func _apply_layout_for_margins(
 					scroll_step = min_step
 					@warning_ignore("integer_division")
 					max_vis = 1 + avail / scroll_step
-			var win := PauseMenu.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
+			var win := MenuTouchFit.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
 			scroll_offset = win.x
 			_visible_row_count = win.y
 			for i in _option_rows.size():
@@ -853,7 +853,7 @@ func _apply_layout_for_margins(
 				if not vis:
 					continue
 				var y := LIST_START_Y + (i - win.x) * scroll_step
-				var band := PauseMenu.touch_safe_x_for_band(
+				var band := MenuTouchFit.touch_safe_x_for_band(
 					float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
 				)
 				_option_rows[i].layout(band.x, band.y, y)
@@ -870,7 +870,7 @@ func _apply_layout_for_margins(
 				var lx := margin
 				var rx := right_x
 				if for_touch and not touch_rects.is_empty():
-					var band := PauseMenu.touch_safe_x_for_band(
+					var band := MenuTouchFit.touch_safe_x_for_band(
 						float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
 					)
 					lx = band.x
