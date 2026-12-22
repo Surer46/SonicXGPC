@@ -11,14 +11,10 @@ const ANIM_HURT := 1
 const ANIM_DEFEAT := 2
 const FRAME_STEP := 100
 
-## Estelas de Hyper: copias de 4, 8 y 12 ticks atrás, detrás de Sonic y desplazadas a la izquierda.
-const TRAIL_DELAYS: Array[int] = [4, 8, 12]
-const TRAIL_ALPHAS: Array[float] = [0.6, 0.45, 0.3]
-const TRAIL_SCROLL_OFFSETS_X: Array[int] = [12, 24, 36]
-const TRAIL_HISTORY_MAX := 13
-
 var player: FlightPlayer = null
 var sprite: Sprite2D = null
+var hyper_trail: HyperTrail = null
+## Copias de la estela de Hyper (las de `hyper_trail`).
 var trail_sprites: Array[Sprite2D] = []
 var sparkles_view: FlightSparklesView = null
 var current_anim: int = ANIM_FLY
@@ -29,8 +25,6 @@ var hyper_enabled: bool = true
 var _anims: Dictionary = {} # anim_id -> {textures: Array[Texture2D], hotspots: Array[Vector2i], speed: int, loop: bool}
 var _accum: int = 0
 var _sprite_material: ShaderMaterial = null
-var _trail_materials: Array[ShaderMaterial] = []
-var _history: Array[Dictionary] = []
 
 
 func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1, p_sparkle_handle: int = FlightSparklesView.DEFAULT_SPARKLE_HANDLE) -> bool:
@@ -61,7 +55,7 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 	current_frame = 0
 	_accum = 0
 	color_tick = 0
-	_history.clear()
+	hyper_trail.clear()
 	hyper_enabled = HyperPalette.is_hyper()
 
 	_record_history_if_active()
@@ -70,22 +64,13 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 
 
 func _ensure_nodes() -> void:
-	if trail_sprites.is_empty():
-		# Añadidos de atrás hacia adelante y antes de Sonic para dibujarse siempre detrás.
-		trail_sprites.resize(TRAIL_DELAYS.size())
-		_trail_materials.resize(TRAIL_DELAYS.size())
-		for i in range(TRAIL_DELAYS.size() - 1, -1, -1):
-			var ts := Sprite2D.new()
-			ts.name = "Trail%d" % i
-			ts.centered = false
-			ts.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			ts.z_index = -(i + 1)
-			ts.visible = false
-			var mat := HyperPalette.create_material(Color.WHITE, true)
-			ts.material = mat
-			add_child(ts)
-			trail_sprites[i] = ts
-			_trail_materials[i] = mat
+	if hyper_trail == null:
+		# Antes de Sonic para dibujarse siempre detrás.
+		hyper_trail = HyperTrail.new()
+		hyper_trail.name = "HyperTrail"
+		add_child(hyper_trail)
+		hyper_trail.setup()
+		trail_sprites = hyper_trail.sprites
 
 	if sprite == null:
 		sprite = Sprite2D.new()
@@ -140,7 +125,7 @@ func tick() -> void:
 			current_anim = ANIM_DEFEAT
 			current_frame = 0
 			_accum = 0
-		_history.clear()
+		hyper_trail.clear()
 		_apply_visual()
 		if sparkles_view != null:
 			sparkles_view.tick()
@@ -179,20 +164,18 @@ func _can_show_trails() -> bool:
 
 func _record_history_if_active() -> void:
 	if not _can_show_trails():
-		_history.clear()
+		hyper_trail.clear()
 		return
 	var anim: Dictionary = _anims[current_anim]
 	var textures: Array = anim["textures"]
 	var hotspots: Array = anim["hotspots"]
 	var idx := clampi(current_frame, 0, textures.size() - 1)
-	_history.append({
-		"texture": textures[idx] as Texture2D,
-		"hotspot": hotspots[idx] as Vector2i,
-		"position": Vector2(roundi(player.x_px()), roundi(player.collision_y_px())),
-		"tint": HyperPalette.tint_for_tick(color_tick),
-	})
-	while _history.size() > TRAIL_HISTORY_MAX:
-		_history.pop_front()
+	hyper_trail.record(
+		textures[idx] as Texture2D,
+		hotspots[idx] as Vector2i,
+		Vector2(roundi(player.x_px()), roundi(player.collision_y_px())),
+		HyperPalette.tint_for_tick(color_tick)
+	)
 
 
 func current_tint() -> Color:
@@ -200,13 +183,7 @@ func current_tint() -> Color:
 
 
 func trail_tint(index: int) -> Color:
-	if index < 0 or index >= _trail_materials.size():
-		return Color.WHITE
-	var v: Variant = _trail_materials[index].get_shader_parameter("target_tint")
-	if v is Vector3:
-		var vec := v as Vector3
-		return Color(vec.x, vec.y, vec.z, 1.0)
-	return Color.WHITE
+	return hyper_trail.copy_tint(index) if hyper_trail != null else Color.WHITE
 
 
 func _apply_visual() -> void:
@@ -227,21 +204,4 @@ func _apply_visual() -> void:
 	else:
 		sprite.material = null
 
-	var show_trails := hyper_enabled and _can_show_trails()
-	for i in trail_sprites.size():
-		var ts := trail_sprites[i]
-		var hist_idx := _history.size() - 1 - TRAIL_DELAYS[i]
-		if not show_trails or hist_idx < 0:
-			ts.visible = false
-			continue
-		var entry: Dictionary = _history[hist_idx]
-		var e_hs: Vector2i = entry["hotspot"]
-		var e_pos: Vector2 = entry["position"]
-		var e_tint: Color = entry["tint"]
-		ts.visible = true
-		ts.texture = entry["texture"] as Texture2D
-		ts.offset = Vector2(-e_hs.x, -e_hs.y)
-		ts.position = Vector2(e_pos.x - float(TRAIL_SCROLL_OFFSETS_X[i]), e_pos.y)
-		ts.rotation_degrees = 0.0
-		ts.modulate = Color(1.0, 1.0, 1.0, TRAIL_ALPHAS[i])
-		HyperPalette.update_material(_trail_materials[i], e_tint, true)
+	hyper_trail.refresh(hyper_enabled and _can_show_trails())
