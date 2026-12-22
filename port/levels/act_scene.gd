@@ -42,6 +42,9 @@ var _start_facing_left := false
 ## A167: solo la escena que se juega sola sigue a la ventana; una sesión o un
 ## replay conservan la pantalla con la que se armaron.
 var _follows_window := false
+## A174: la tarjeta del acto está en pantalla. La música del nivel suena y los
+## efectos no; se lo dice ActLoader/LevelAudio, que no miran el árbol.
+var _presentation := false
 
 
 ## Datos del acto. frame: frame de Fusion; facing_left: hacia dónde mira el
@@ -83,6 +86,7 @@ func _ready() -> void:
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		_follows_window = true
 		act_card = _start_act_card()
+		_presentation = act_card != null
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
 		if act_card != null:
@@ -118,11 +122,20 @@ func _process(_delta: float) -> void:
 
 
 func _on_act_card_finished() -> void:
+	_presentation = false
+	if _act_loader != null:
+		_act_loader.set_presentation(false)
 	flush_staged_setup()
 	if is_instance_valid(touch_controls):
 		touch_controls.suppressed = false
 	if is_instance_valid(hud):
 		hud.sync_touch_layout()
+
+
+## A174: ¿está la tarjeta de presentación en pantalla? Lo consulta el montaje
+## de audio; no se deduce de los nodos del árbol.
+func is_presenting() -> bool:
+	return _presentation
 
 
 func is_staged_setup_complete() -> bool:

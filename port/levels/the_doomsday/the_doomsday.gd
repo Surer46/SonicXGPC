@@ -62,6 +62,8 @@ var player_view: FlightPlayerView = null
 var hud: LevelHud = null
 var touch_controls: TouchControls = null
 var act_card: ActCard = null
+## A174: audio del nivel, para avisarle que la tarjeta es una presentación.
+var _level_audio: LevelAudio = null
 ## A167: solo la escena que se juega sola sigue a la ventana.
 var _follows_window := false
 
@@ -153,9 +155,13 @@ func _ready() -> void:
 		ScreenMode.apply(get_window(), level.view_size)
 		_follows_window = true
 		act_card = TheDoomsdayActCard.start(self, level)
+		if is_instance_valid(_level_audio):
+			_level_audio.set_presentation(act_card != null)
 		if act_card != null and touch_controls != null:
 			touch_controls.suppressed = true
 			act_card.finished.connect(func() -> void:
+				if is_instance_valid(_level_audio):
+					_level_audio.set_presentation(false)
 				if is_instance_valid(touch_controls):
 					touch_controls.suppressed = false
 				if is_instance_valid(hud):
@@ -220,6 +226,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		var level_audio := LevelAudio.new()
 		add_child(level_audio)
 		level_audio.attach_flight(level, null, MUSIC_TRACK, MUSIC_VOLUME)
+		_level_audio = level_audio
 
 		level.ticked.connect(_after_level_tick)
 	return player != null
