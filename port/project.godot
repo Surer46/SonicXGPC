@@ -11,6 +11,8 @@ config_version=5
 
 config/name="Sonic XG+ Classic"
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/ui/icon/icon.png"
+config/windows_native_icon="res://assets/ui/icon/icon.ico"
 run/main_scene="res://menus/title/title_screen.tscn"
 
 [autoload]

@@ -23,6 +23,7 @@ func test_preset_android_prueba_existe() -> Variant:
 		"architectures/x86=false",
 		"architectures/x86_64=false",
 		"gradle_build/use_gradle_build=false",
+		"gradle_build/compress_native_libraries=false",
 		"gradle_build/export_format=0",
 		"version/code=1",
 		"version/name=\"0.1\"",
@@ -52,9 +53,12 @@ func test_filtro_incluye_extensiones_que_se_leen_en_marcha() -> Variant:
 	var exclude := _valor_clave(p, "exclude_filter")
 	if exclude == "":
 		return "sin exclude_filter en %s" % PRESET
-	for carpeta: String in ["engine/tests/*", "engine/debug/*", ".scratch/*"]:
+	for carpeta: String in ["engine/tests/*", "engine/debug/*", "tests/*", ".scratch/*"]:
 		if not exclude.contains(carpeta):
 			return "exclude_filter «%s» no excluye %s" % [exclude, carpeta]
+	for invalida: String in ["port/tests/*", "port/.scratch/*"]:
+		if exclude.contains(invalida):
+			return "exclude_filter «%s» no debe usar %s (las rutas son relativas a res://)" % [exclude, invalida]
 	return true
 
 
@@ -81,8 +85,12 @@ func test_preset_sin_contrasenas_ni_rutas_locales() -> Variant:
 		if bajo.contains(palabra):
 			return "el preset menciona «%s»" % palabra
 	var ruta := RegEx.new()
-	if ruta.compile("[A-Za-z]:[/\\\\]|/Users/|/home/") != OK:
+	if ruta.compile("(?<![A-Za-z])[A-Za-z]:[/\\\\]|/Users/|/home/") != OK:
 		return "no se pudo compilar la expresión de rutas"
+	if ruta.search("C:/x") == null:
+		return "la expresión de rutas no detecta «C:/x»"
+	if ruta.search("res://x") != null:
+		return "la expresión de rutas confunde «res://x» con una unidad de Windows"
 	if ruta.search(p) != null:
 		return "el preset contiene una ruta absoluta de esta PC"
 	if not _linea_presente(p, "export_path=\"\""):
