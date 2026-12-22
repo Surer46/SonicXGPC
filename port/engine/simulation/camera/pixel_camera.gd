@@ -149,6 +149,11 @@ func map_max_y() -> int:
 	return _map_max_y
 
 
+## Margen horizontal entre el borde izquierdo de la vista y la arena cuando la X está bloqueada.
+func inset_x() -> int:
+	return _inset_x
+
+
 ## Píxel del target (A19a: lo usa el paneo de Fang).
 func target_pixel() -> Vector2i:
 	if target == null or not is_instance_valid(target):
