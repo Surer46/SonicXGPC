@@ -93,8 +93,6 @@ var rolling := false
 var rolljumping := false
 ## Frenando en el suelo (solo para pedir el sonido del frenazo una vez).
 var skidding := false
-## Velocidad mínima para frenazo y choque sonoros (misma que la animación).
-const LOUD_STOP_MIN_SPEED := 0x400
 ## Mirando a la izquierda (bit 0 de status). Decide la dirección del spindash.
 var facing_left := false
 ## Control lock (move_lock): frames sin input de izquierda/derecha en el suelo.
@@ -700,7 +698,7 @@ func _move(input: InputState) -> void:
 ## mientras se mantenga.
 func _update_skid(input: InputState) -> void:
 	var against := (gsp > 0 and input.left and not input.right) or (gsp < 0 and input.right and not input.left)
-	var now := move_lock == 0 and against and (skidding or absi(gsp) >= LOUD_STOP_MIN_SPEED)
+	var now := move_lock == 0 and against and (skidding or absi(gsp) >= C.SKID_MIN_SPEED)
 	if now and not skidding:
 		sound_requested.emit(SampleNames.SKID)
 	skidding = now
@@ -1287,7 +1285,7 @@ func _check_walls_on_ground() -> void:
 ## La pared corta la carrera. Suena solo al chocar rápido, no al seguir
 ## empujando.
 func _hit_wall() -> void:
-	if not pushing and absi(gsp) >= LOUD_STOP_MIN_SPEED:
+	if not pushing and absi(gsp) >= C.SKID_MIN_SPEED:
 		sound_requested.emit(SampleNames.WALL_HIT)
 	gsp = 0
 	pushing = true

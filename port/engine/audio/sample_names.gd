@@ -18,10 +18,14 @@ const DROWN := "drown"
 const WALL_HIT := "Phut!"
 const RING := "Sound_Ring"
 const DASH := "dash"
+## Entrada a una Special Stage por el anillo gigante.
+const SPECIAL_STAGE_ENTER := "EnterSS"
 
 # The Doomsday.
 const FLIGHT_HIT := "2c"
 const FLIGHT_EXPLOSION := "39lo"
+## Explosión corta de asteroide al chocar con Sonic (F7 #162).
+const FLIGHT_EXPLOSION_SHORT := "39short"
 const FLIGHT_BOSS_DEFEAT := "39"
 ## Derrota al llegar a 0 anillos (F7 #315).
 const FLIGHT_DEFEAT := "23"
