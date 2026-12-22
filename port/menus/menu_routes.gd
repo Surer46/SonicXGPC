@@ -32,12 +32,6 @@ static func first_level_scene() -> String:
 	return ActCatalog.first_act_scene()
 
 
-## Destino de START GAME: toma el primer acto del catálogo único (ActCatalog).
-## Cambiará a Data Select cuando exista, sin tocar el menú.
-static func start_game_scene() -> String:
-	return ActCatalog.first_act_scene()
-
-
 static func request_main_menu_row(row_id: String = "") -> void:
 	main_menu_selected_row_id = row_id
 
