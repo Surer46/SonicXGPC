@@ -33,6 +33,7 @@ var selected_row: int = 0
 var selected_column: int = COL_KEYBOARD
 var capturing: bool = false
 var capture_ticks: int = 0
+var scroll_offset: int = 0
 
 var _settings: UserSettings = null
 var _rows: Array[Dictionary] = []
@@ -41,6 +42,17 @@ var _header_gp: UiText = null
 var _row_nodes: Array[Dictionary] = []
 var _icon_cache: Dictionary = {}
 var _last_brand: GamepadBrand = GamepadBrand.XBOX
+var _has_layout := false
+var _scroll_active := false
+var _visible_count: int = 0
+var _last_margin: int = 0
+var _last_kb_x: int = 0
+var _last_gp_x: int = 0
+var _last_back_y: int = 0
+var _last_touch_rects: Array[Rect2] = []
+var _last_view_width: int = 0
+var _last_pad: int = 2
+var _last_max_bottom_y: int = -1
 
 
 static func detect_brand(joy_name: String = "") -> GamepadBrand:
@@ -77,6 +89,9 @@ func setup(p_settings: UserSettings, p_rows: Array[Dictionary]) -> void:
 	_rows = p_rows.duplicate()
 	_clear_nodes()
 	_build_nodes()
+	scroll_offset = 0
+	_has_layout = false
+	_scroll_active = false
 	selected_row = clampi(selected_row, 0, maxi(_rows.size() - 1, 0))
 
 
@@ -98,7 +113,26 @@ func step() -> void:
 			cancel_capture()
 
 
-func layout(margin: int, kb_x: int, gp_x: int, back_y: int) -> void:
+func layout(
+	margin: int,
+	kb_x: int,
+	gp_x: int,
+	back_y: int,
+	touch_rects: Array[Rect2] = [],
+	view_width: int = 0,
+	pad: int = 2,
+	max_bottom_y: int = -1
+) -> void:
+	_has_layout = true
+	_last_margin = margin
+	_last_kb_x = kb_x
+	_last_gp_x = gp_x
+	_last_back_y = back_y
+	_last_touch_rects = touch_rects
+	_last_view_width = view_width
+	_last_pad = pad
+	_last_max_bottom_y = max_bottom_y
+
 	if _header_kb != null:
 		_header_kb.position = Vector2(kb_x, CONTROLS_HEADER_Y)
 	if _header_gp != null:
@@ -110,52 +144,212 @@ func layout(margin: int, kb_x: int, gp_x: int, back_y: int) -> void:
 	var gp_header_w := UiText.text_width("GAMEPAD")
 	@warning_ignore("integer_division")
 	var icon_x := gp_x + (gp_header_w - ICON_SIZE) / 2
+	var eff_view_w := view_width if view_width > 0 else gp_x + gp_header_w + margin
 
 	var has_touch := false
+	var bind_count := 0
 	for entry in _row_nodes:
-		if str(entry["type"]) == "touch_controls":
+		var rtype := str(entry["type"])
+		if rtype == "touch_controls":
 			has_touch = true
-			break
+		elif rtype == "bind":
+			bind_count += 1
 
 	var action_y := back_y - RESET_BACK_GAP
 	var reset_x := kb_x
 	if has_touch:
 		reset_x = maxi(kb_x, margin + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
 
-	var bind_count := 0
-	for entry in _row_nodes:
-		if str(entry["type"]) == "bind":
-			bind_count += 1
+	var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
 	var step_y := CONTROLS_STEP_Y
 	if bind_count > 1:
 		var max_bottom := action_y - 2
-		var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
 		if CONTROLS_START_Y + (bind_count - 1) * step_y + bottom_pad > max_bottom:
 			@warning_ignore("integer_division")
 			step_y = maxi(text_h + 2, (max_bottom - bottom_pad - CONTROLS_START_Y) / (bind_count - 1))
 
-	var bind_idx := 0
-	for entry in _row_nodes:
-		var rtype := str(entry["type"])
-		if rtype == "bind":
-			var y := CONTROLS_START_Y + bind_idx * step_y
-			(entry["label"] as UiText).position = Vector2(margin, y)
-			(entry["kb"] as UiText).position = Vector2(kb_x, y)
-			(entry["gp"] as UiText).position = Vector2(gp_x, y)
-			(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
-			bind_idx += 1
-		elif rtype == "touch_controls":
-			(entry["action_text"] as UiText).position = Vector2(margin, action_y)
-		elif rtype == "reset":
-			(entry["action_text"] as UiText).position = Vector2(reset_x, action_y)
-		else:
-			(entry["action_text"] as UiText).position = Vector2(margin, back_y)
+	var needs_scroll := false
+	if not touch_rects.is_empty() or max_bottom_y >= 0:
+		if bind_count > 1 and step_y < ICON_SIZE:
+			needs_scroll = true
+		var check_bind_idx := 0
+		if not needs_scroll:
+			for entry in _row_nodes:
+				var rtype := str(entry["type"])
+				var y := CONTROLS_START_Y + check_bind_idx * step_y
+				var y_top := float(y) + position.y
+				var y_bottom := float(y + text_h) + position.y
+				var row_left := margin
+				var row_right := gp_x + gp_header_w
+				if not touch_rects.is_empty():
+					var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+					row_left = band.x
+					row_right = band.y
+				var x_left := row_left
+				var x_right := gp_x + gp_header_w
+				if rtype == "bind":
+					y_top = float(y + mini(0, icon_dy)) + position.y
+					y_bottom = float(y + bottom_pad) + position.y
+					var slot_id := str(entry["id"])
+					var joy_btn := int(_settings.joy_bindings.get(slot_id, JOY_BUTTON_INVALID)) if _settings != null else JOY_BUTTON_INVALID
+					var has_icon := icon_path_for_button(joy_btn, _last_brand) != ""
+					var bind_right := icon_x + ICON_SIZE if has_icon else gp_x + UiText.text_width(UserSettings.joy_display_name(joy_btn))
+					if not touch_rects.is_empty():
+						var b_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						x_left = b_band.x
+						if bind_right > b_band.y or x_left + UiText.text_width(str(entry["id"])) + 4 > kb_x:
+							needs_scroll = true
+							break
+					check_bind_idx += 1
+				elif rtype == "touch_controls":
+					y = action_y
+					y_top = float(y) + position.y
+					y_bottom = float(y + text_h) + position.y
+					if not touch_rects.is_empty():
+						var t_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						x_left = t_band.x
+						row_right = t_band.y
+					var r_x := maxi(kb_x, x_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
+					x_right = r_x + UiText.text_width("RESET")
+					if x_right > row_right:
+						needs_scroll = true
+						break
+				elif rtype == "reset":
+					y = action_y
+					y_top = float(y) + position.y
+					y_bottom = float(y + text_h) + position.y
+					var rs_left := margin
+					if not touch_rects.is_empty():
+						var rs_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						rs_left = rs_band.x
+						row_right = rs_band.y
+					var base_x := maxi(kb_x, rs_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else kb_x
+					x_left = base_x
+					x_right = base_x + UiText.text_width("RESET")
+					if x_right > row_right:
+						needs_scroll = true
+						break
+				else:
+					y = back_y
+					y_top = float(y) + position.y
+					y_bottom = float(y + text_h) + position.y
+					if not touch_rects.is_empty():
+						var bk_band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+						x_left = bk_band.x
+						row_right = bk_band.y
+					x_right = x_left + UiText.text_width("BACK")
+					if x_right > row_right:
+						needs_scroll = true
+						break
+				if max_bottom_y >= 0 and y_bottom > float(max_bottom_y):
+					needs_scroll = true
+					break
+
+	_scroll_active = needs_scroll
+	if needs_scroll:
+		var limit_y := max_bottom_y if max_bottom_y >= 0 else back_y + text_h
+		if not touch_rects.is_empty():
+			var safe_top := PauseMenu.touch_safe_top(limit_y + 1000, touch_rects, pad)
+			limit_y = mini(limit_y, safe_top) if max_bottom_y >= 0 else safe_top
+		var local_limit := limit_y - int(roundf(position.y))
+		var scroll_step := CONTROLS_STEP_Y
+		var avail := local_limit - CONTROLS_START_Y - bottom_pad
+		var max_vis := 1
+		if avail >= 0:
+			@warning_ignore("integer_division")
+			max_vis = 1 + avail / scroll_step
+		var win := PauseMenu.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
+		scroll_offset = win.x
+		_visible_count = win.y
+		for i in _row_nodes.size():
+			var entry: Dictionary = _row_nodes[i]
+			var vis := i >= win.x and i < win.x + win.y
+			_set_entry_visible(entry, vis)
+			if not vis:
+				continue
+			var y := CONTROLS_START_Y + (i - win.x) * scroll_step
+			var rtype := str(entry["type"])
+			var lx := margin
+			if not touch_rects.is_empty():
+				var y_top := float(y + (mini(0, icon_dy) if rtype == "bind" else 0)) + position.y
+				var y_bot := float(y + (bottom_pad if rtype == "bind" else text_h)) + position.y
+				var band := PauseMenu.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
+				lx = band.x
+			if rtype == "bind":
+				(entry["label"] as UiText).position = Vector2(lx, y)
+				(entry["kb"] as UiText).position = Vector2(kb_x, y)
+				(entry["gp"] as UiText).position = Vector2(gp_x, y)
+				(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
+			else:
+				(entry["action_text"] as UiText).position = Vector2(lx, y)
+	else:
+		scroll_offset = 0
+		_visible_count = _row_nodes.size()
+		var bind_idx := 0
+		for entry in _row_nodes:
+			_set_entry_visible(entry, true)
+			var rtype := str(entry["type"])
+			if rtype == "bind":
+				var y := CONTROLS_START_Y + bind_idx * step_y
+				var lx := margin
+				if not touch_rects.is_empty():
+					var y_top := float(y + mini(0, icon_dy)) + position.y
+					var y_bot := float(y + bottom_pad) + position.y
+					lx = PauseMenu.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				(entry["label"] as UiText).position = Vector2(lx, y)
+				(entry["kb"] as UiText).position = Vector2(kb_x, y)
+				(entry["gp"] as UiText).position = Vector2(gp_x, y)
+				(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
+				bind_idx += 1
+			elif rtype == "touch_controls":
+				var lx := margin
+				if not touch_rects.is_empty():
+					lx = PauseMenu.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
+			elif rtype == "reset":
+				var lx := margin
+				if not touch_rects.is_empty():
+					lx = PauseMenu.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				var rx := maxi(kb_x, lx + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else reset_x
+				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
+			else:
+				var lx := margin
+				if not touch_rects.is_empty():
+					lx = PauseMenu.touch_safe_x_for_band(float(back_y) + position.y, float(back_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				(entry["action_text"] as UiText).position = Vector2(lx, back_y)
+
+
+func _set_entry_visible(entry: Dictionary, vis: bool) -> void:
+	entry["visible"] = vis
+	var rtype := str(entry["type"])
+	if rtype == "bind":
+		(entry["label"] as UiText).visible = vis
+		(entry["kb"] as UiText).visible = vis
+		if not vis:
+			(entry["gp"] as UiText).visible = false
+			(entry["gp_icon"] as Sprite2D).visible = false
+	else:
+		(entry["action_text"] as UiText).visible = vis
 
 
 func refresh(focus_in_tabs: bool) -> void:
+	if _has_layout and _scroll_active:
+		var sel := clampi(selected_row, 0, maxi(_row_nodes.size() - 1, 0))
+		if sel < scroll_offset or sel >= scroll_offset + _visible_count:
+			layout(
+				_last_margin,
+				_last_kb_x,
+				_last_gp_x,
+				_last_back_y,
+				_last_touch_rects,
+				_last_view_width,
+				_last_pad,
+				_last_max_bottom_y
+			)
 	_last_brand = detect_brand()
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
+		var entry_vis := bool(entry.get("visible", true))
 		var is_sel := (not focus_in_tabs) and (i == selected_row)
 		var rtype := str(entry["type"])
 		if rtype == "bind":
@@ -164,6 +358,12 @@ func refresh(focus_in_tabs: bool) -> void:
 			var kb: UiText = entry["kb"]
 			var gp: UiText = entry["gp"]
 			var gp_icon: Sprite2D = entry["gp_icon"]
+			lbl.visible = entry_vis
+			kb.visible = entry_vis
+			if not entry_vis:
+				gp.visible = false
+				gp_icon.visible = false
+				continue
 			lbl.selected = is_sel
 			var cap_kb := is_sel and capturing and selected_column == COL_KEYBOARD
 			var cap_gp := is_sel and capturing and selected_column == COL_GAMEPAD
@@ -186,7 +386,9 @@ func refresh(focus_in_tabs: bool) -> void:
 				gp.text = TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(joy_btn)
 				gp.selected = is_sel and selected_column == COL_GAMEPAD
 		else:
-			(entry["action_text"] as UiText).selected = is_sel
+			var act: UiText = entry["action_text"]
+			act.visible = entry_vis
+			act.selected = is_sel
 
 
 func handle_horizontal() -> bool:
@@ -279,6 +481,8 @@ func handle_capture_input(event: InputEvent) -> bool:
 func handle_pointer(pos: Vector2) -> Dictionary:
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
+		if not bool(entry.get("visible", true)):
+			continue
 		var rtype := str(entry["type"])
 		if rtype == "bind":
 			if _text_hit_rect(entry["kb"] as UiText).has_point(pos):
@@ -337,6 +541,8 @@ func visible_rects() -> Array[Rect2]:
 		if hr.size != Vector2.ZERO:
 			out.append(hr)
 	for entry in _row_nodes:
+		if not bool(entry.get("visible", true)):
+			continue
 		for key in ["label", "kb", "gp", "action_text"]:
 			if entry.has(key):
 				var r := _text_rect(entry[key] as UiText)

@@ -28,12 +28,21 @@ const ROWS := [
 ]
 
 var selected_row: int = 0
+var scroll_offset: int = 0
 
 var _settings: UserSettings = null
 var _rows: Array[Dictionary] = []
 var _row_nodes: Array[Dictionary] = []
 var _left_x: int = 56
 var _right_x: int = 371
+var _has_layout := false
+var _last_back_y: int = 206
+var _last_touch_rects: Array[Rect2] = []
+var _last_view_width: int = 0
+var _last_pad: int = 2
+var _last_max_bottom_y: int = -1
+var _visible_count: int = 0
+var _scroll_active := false
 
 
 func setup(p_settings: UserSettings, p_include_back: bool = true) -> void:
@@ -44,6 +53,9 @@ func setup(p_settings: UserSettings, p_include_back: bool = true) -> void:
 			continue
 		_rows.append(r)
 	selected_row = 0
+	scroll_offset = 0
+	_has_layout = false
+	_scroll_active = false
 	_clear_nodes()
 	_build_nodes()
 
@@ -59,14 +71,30 @@ func row_ids() -> Array[String]:
 	return out
 
 
-func layout(margin: int, right_x: int, back_y: int) -> void:
+func layout(
+	margin: int,
+	right_x: int,
+	back_y: int,
+	touch_rects: Array[Rect2] = [],
+	view_width: int = 0,
+	pad: int = 2,
+	max_bottom_y: int = -1
+) -> void:
 	_left_x = margin
 	_right_x = right_x
+	_last_back_y = back_y
+	_last_touch_rects = touch_rects
+	_last_view_width = view_width
+	_last_pad = pad
+	_last_max_bottom_y = max_bottom_y
+	_has_layout = true
+
 	var value_reserve := UiText.text_width("150")
-	var bar_x := right_x - value_reserve - BAR_VALUE_GAP - UiStyle.BAR_WIDTH
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	@warning_ignore("integer_division")
 	var bar_dy := (text_h - UiStyle.BAR_HEIGHT) / 2
+	var row_h := maxi(text_h, bar_dy + UiStyle.BAR_HEIGHT)
+	var eff_view_w := view_width if view_width > 0 else right_x + margin
 
 	var has_back := false
 	var opt_count := 0
@@ -80,31 +108,137 @@ func layout(margin: int, right_x: int, back_y: int) -> void:
 	var step_y := STEP_Y
 	if flow_count > 1:
 		var max_bottom := (back_y - RESET_BACK_GAP) - 4 if has_back else back_y - 4
-		var row_h := maxi(text_h, bar_dy + UiStyle.BAR_HEIGHT)
 		if START_Y + (flow_count - 1) * step_y + row_h > max_bottom:
 			@warning_ignore("integer_division")
 			step_y = maxi(text_h + 2, (max_bottom - row_h - START_Y) / (flow_count - 1))
 
-	var opt_idx := 0
-	for entry in _row_nodes:
-		var rtype := str(entry["type"])
-		var y := START_Y + opt_idx * step_y
-		if has_back and rtype == "reset":
-			y = back_y - RESET_BACK_GAP
-		elif rtype == "back":
-			y = back_y
-		else:
-			opt_idx += 1
-		entry["y"] = y
-		(entry["label"] as UiText).position = Vector2(margin, y)
-		if rtype == "bar":
-			(entry["bar"] as UiBar).position = Vector2(bar_x, y + bar_dy)
-			(entry["value"] as UiText).position = Vector2(right_x, y)
-		elif rtype == "cycle":
-			(entry["value"] as UiText).position = Vector2(right_x, y)
+	var needs_scroll := false
+	if not touch_rects.is_empty() or max_bottom_y >= 0:
+		var check_idx := 0
+		for entry in _row_nodes:
+			var rtype := str(entry["type"])
+			var y := START_Y + check_idx * step_y
+			if has_back and rtype == "reset":
+				y = back_y - RESET_BACK_GAP
+			elif rtype == "back":
+				y = back_y
+			else:
+				check_idx += 1
+			var y_top := float(y + (mini(0, bar_dy) if rtype == "bar" else 0)) + position.y
+			var y_bottom := float(y + (row_h if rtype == "bar" else text_h)) + position.y
+			if max_bottom_y >= 0 and y_bottom > float(max_bottom_y):
+				needs_scroll = true
+				break
+			if not touch_rects.is_empty():
+				var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, eff_view_w, pad)
+				if _required_row_width(entry, value_reserve) > band.y - band.x:
+					needs_scroll = true
+					break
+
+	_scroll_active = needs_scroll
+	if needs_scroll:
+		var limit_y := max_bottom_y if max_bottom_y >= 0 else back_y + text_h
+		if not touch_rects.is_empty():
+			var safe_top := PauseMenu.touch_safe_top(limit_y + 1000, touch_rects, pad)
+			limit_y = mini(limit_y, safe_top) if max_bottom_y >= 0 else safe_top
+		var local_limit := limit_y - int(roundf(position.y))
+		var scroll_step := STEP_Y
+		var avail := local_limit - START_Y - row_h
+		var min_step := row_h + 2
+		var max_vis := 1
+		if avail >= 0:
+			@warning_ignore("integer_division")
+			max_vis = 1 + avail / scroll_step
+			if max_vis < 2 and avail >= min_step:
+				scroll_step = min_step
+				@warning_ignore("integer_division")
+				max_vis = 1 + avail / scroll_step
+		var win := PauseMenu.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
+		scroll_offset = win.x
+		_visible_count = win.y
+		for i in _row_nodes.size():
+			var entry: Dictionary = _row_nodes[i]
+			var vis := i >= win.x and i < win.x + win.y
+			_set_entry_visible(entry, vis)
+			if not vis:
+				continue
+			var y := START_Y + (i - win.x) * scroll_step
+			_place_entry(entry, y, margin, right_x, value_reserve, bar_dy, text_h, row_h, touch_rects, eff_view_w, pad)
+	else:
+		scroll_offset = 0
+		_visible_count = _row_nodes.size()
+		var opt_idx := 0
+		for entry in _row_nodes:
+			_set_entry_visible(entry, true)
+			var rtype := str(entry["type"])
+			var y := START_Y + opt_idx * step_y
+			if has_back and rtype == "reset":
+				y = back_y - RESET_BACK_GAP
+			elif rtype == "back":
+				y = back_y
+			else:
+				opt_idx += 1
+			_place_entry(entry, y, margin, right_x, value_reserve, bar_dy, text_h, row_h, touch_rects, eff_view_w, pad)
+
+
+func _required_row_width(entry: Dictionary, value_reserve: int) -> int:
+	var rtype := str(entry["type"])
+	var lbl_w := UiText.text_width(str(entry["label_text"]))
+	if rtype == "bar":
+		return lbl_w + 4 + UiStyle.BAR_WIDTH + BAR_VALUE_GAP + value_reserve
+	if rtype == "cycle":
+		return lbl_w + 4 + UiText.text_width("DIRECTIONAL")
+	return lbl_w
+
+
+func _set_entry_visible(entry: Dictionary, vis: bool) -> void:
+	entry["visible"] = vis
+	(entry["label"] as UiText).visible = vis
+	if entry.has("bar"):
+		(entry["bar"] as UiBar).visible = vis
+	if entry.has("value"):
+		(entry["value"] as UiText).visible = vis
+
+
+func _place_entry(
+	entry: Dictionary,
+	y: int,
+	margin: int,
+	right_x: int,
+	value_reserve: int,
+	bar_dy: int,
+	text_h: int,
+	row_h: int,
+	touch_rects: Array[Rect2],
+	view_width: int,
+	pad: int
+) -> void:
+	var rtype := str(entry["type"])
+	var left_x := margin
+	var r_x := right_x
+	if not touch_rects.is_empty():
+		var y_top := float(y + (mini(0, bar_dy) if rtype == "bar" else 0)) + position.y
+		var y_bottom := float(y + (row_h if rtype == "bar" else text_h)) + position.y
+		var band := PauseMenu.touch_safe_x_for_band(y_top, y_bottom, margin, right_x, touch_rects, view_width, pad)
+		left_x = band.x
+		r_x = band.y
+	entry["y"] = y
+	entry["left_x"] = left_x
+	entry["right_x"] = r_x
+	(entry["label"] as UiText).position = Vector2(left_x, y)
+	if rtype == "bar":
+		var bar_x := r_x - value_reserve - BAR_VALUE_GAP - UiStyle.BAR_WIDTH
+		(entry["bar"] as UiBar).position = Vector2(bar_x, y + bar_dy)
+		(entry["value"] as UiText).position = Vector2(r_x, y)
+	elif rtype == "cycle":
+		(entry["value"] as UiText).position = Vector2(r_x, y)
 
 
 func refresh(focus_in_tabs: bool) -> void:
+	if _has_layout and _scroll_active:
+		var sel := clampi(selected_row, 0, maxi(_row_nodes.size() - 1, 0))
+		if sel < scroll_offset or sel >= scroll_offset + _visible_count:
+			layout(_left_x, _right_x, _last_back_y, _last_touch_rects, _last_view_width, _last_pad, _last_max_bottom_y)
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
 		var is_sel := (not focus_in_tabs) and (i == selected_row)
@@ -194,6 +328,8 @@ func activate_selected() -> bool:
 func handle_pointer(pos: Vector2) -> Dictionary:
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
+		if not bool(entry.get("visible", true)):
+			continue
 		var rtype := str(entry["type"])
 		if rtype == "bar":
 			var bar_r := _bar_hit_rect(entry)
@@ -241,12 +377,15 @@ func _toggle_stick_mode() -> void:
 func visible_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for entry in _row_nodes:
+		if not bool(entry.get("visible", true)):
+			continue
 		var lr := _text_rect(entry["label"] as UiText)
 		if lr.size != Vector2.ZERO:
 			out.append(lr)
 		if entry.has("bar"):
 			var bar: UiBar = entry["bar"]
-			out.append(Rect2(bar.position, Vector2(UiStyle.BAR_WIDTH, UiStyle.BAR_HEIGHT)))
+			if bar.visible:
+				out.append(Rect2(bar.position, Vector2(UiStyle.BAR_WIDTH, UiStyle.BAR_HEIGHT)))
 		if entry.has("value"):
 			var vr := _text_rect(entry["value"] as UiText)
 			if vr.size != Vector2.ZERO:
@@ -302,7 +441,16 @@ func _build_nodes() -> void:
 		lbl.text = str(row_def["label"])
 		lbl.align = UiText.Align.LEFT
 		add_child(lbl)
-		var entry := {"id": id, "type": rtype, "label": lbl, "y": START_Y}
+		var entry := {
+			"id": id,
+			"type": rtype,
+			"label_text": str(row_def["label"]),
+			"label": lbl,
+			"y": START_Y,
+			"visible": true,
+			"left_x": _left_x,
+			"right_x": _right_x,
+		}
 		if rtype == "bar":
 			var bar := UiBar.new()
 			bar.name = "TouchBar_%s" % id
@@ -323,9 +471,13 @@ func _build_nodes() -> void:
 
 
 func _row_hit_rect(entry: Dictionary) -> Rect2:
+	if not bool(entry.get("visible", true)):
+		return Rect2()
 	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	var y := int(entry["y"])
-	return Rect2(_left_x - 2, y - ROW_HIT_PAD_Y, (_right_x - _left_x) + 4, h + ROW_HIT_PAD_Y * 2)
+	var lx := int(entry.get("left_x", _left_x))
+	var rx := int(entry.get("right_x", _right_x))
+	return Rect2(lx - 2, y - ROW_HIT_PAD_Y, (rx - lx) + 4, h + ROW_HIT_PAD_Y * 2)
 
 
 func _bar_hit_rect(entry: Dictionary) -> Rect2:

@@ -46,6 +46,7 @@ var view_size: Vector2i = VIEW_WIDE:
 			if _background != null:
 				_background.view_size = value
 			if _touch_controls != null:
+				_touch_controls.release_all()
 				_touch_controls.view_size = value
 			_relayout_for_current_view()
 
@@ -59,9 +60,13 @@ var preview_provider: Callable = Callable()
 var selected_tab: int = 0
 var focus_in_tabs: bool = false
 var selected_row: int = 0
+var scroll_offset: int = 0
 var selected_column: int = COL_KEYBOARD
 var capturing: bool = false
 var capture_ticks: int = 0
+
+var _visible_row_count: int = 0
+var _list_scroll_active := false
 
 var _setup_done := false
 var _is_mobile := false
@@ -173,25 +178,13 @@ func step() -> void:
 
 func rebuild_tabs() -> void:
 	var want_touch := _want_touch_controls()
+	_touch_controls_active = want_touch
 	_build_tabs_and_content(_should_include_back_row(want_touch))
-	_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
-	_refresh_values_and_selection()
-
+	var touch_rects: Array[Rect2] = []
 	if want_touch:
-		var touch_rects := MenuTouchControls.compute_occupied_rects(view_size, _settings)
-		var margins := _touch_safe_margins(touch_rects)
-		_apply_layout_for_margins(int(margins["left"]), int(margins["right"]), true)
-		_refresh_values_and_selection()
-		if _content_fits_with_touch(touch_rects):
-			_touch_controls_active = true
-		else:
-			_touch_controls_active = false
-			_build_tabs_and_content(_should_include_back_row(false))
-			_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
-			_refresh_values_and_selection()
-	else:
-		_touch_controls_active = false
-
+		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
+	_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), want_touch, touch_rects)
+	_refresh_values_and_selection()
 	_sync_controls_and_hints()
 
 
@@ -297,6 +290,8 @@ func all_visible_text_rects() -> Array[Rect2]:
 			out.append(r)
 	else:
 		for row in _option_rows:
+			if not row.visible:
+				continue
 			for r in row.text_rects():
 				out.append(r)
 	if _header != null:
@@ -639,6 +634,7 @@ func _open_touch_page() -> void:
 	_in_touch_page = true
 	focus_in_tabs = false
 	selected_row = 0
+	scroll_offset = 0
 	rebuild_tabs()
 
 
@@ -646,6 +642,7 @@ func _close_touch_page() -> void:
 	_in_touch_page = false
 	focus_in_tabs = false
 	selected_row = 0
+	scroll_offset = 0
 	rebuild_tabs()
 
 
@@ -741,55 +738,6 @@ func _should_include_back_row(touch_visible: bool) -> bool:
 	return (not _hints_will_be_visible()) and (not touch_visible)
 
 
-func _touch_safe_margins(touch_rects: Array[Rect2]) -> Dictionary:
-	var left_m := _margin_x()
-	var right_x := view_size.x - left_m
-	var half_x := float(view_size.x) * 0.5
-	for r in touch_rects:
-		if r.get_center().x < half_x:
-			left_m = maxi(left_m, int(ceilf(r.end.x)) + TOUCH_MARGIN_PAD)
-		else:
-			right_x = mini(right_x, int(floorf(r.position.x)) - TOUCH_MARGIN_PAD)
-	return {"left": left_m, "right": right_x}
-
-
-func _content_only_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	if _tab_bar != null:
-		for r in _tab_bar.text_rects():
-			out.append(r)
-	if _in_touch_page and _touch_page != null:
-		for r in _touch_page.visible_rects():
-			out.append(r)
-	elif _controls_tab != null:
-		for r in _controls_tab.visible_rects():
-			out.append(r)
-	else:
-		for row in _option_rows:
-			for r in row.text_rects():
-				out.append(r)
-	var hr := _header.rect() if _header != null else Rect2()
-	if hr.size != Vector2.ZERO:
-		out.append(hr)
-	return out
-
-
-func _content_fits_with_touch(touch_rects: Array[Rect2]) -> bool:
-	var bounds := Rect2(Vector2.ZERO, Vector2(view_size))
-	var content := _content_only_rects()
-	for i in content.size():
-		var r := content[i]
-		if not bounds.encloses(r):
-			return false
-		for j in range(i + 1, content.size()):
-			if r.intersects(content[j]):
-				return false
-		for tr in touch_rects:
-			if r.intersects(tr):
-				return false
-	return true
-
-
 func _sync_controls_and_hints() -> void:
 	if _touch_controls != null:
 		_touch_controls.suppressed = (not _touch_controls_active) or _layout_editor != null
@@ -802,26 +750,16 @@ func _sync_controls_and_hints() -> void:
 
 func _relayout_for_current_view() -> void:
 	var want_touch := _want_touch_controls()
+	if _has_back_row != _should_include_back_row(want_touch):
+		rebuild_tabs()
+		return
+	_touch_controls_active = want_touch
+	var touch_rects: Array[Rect2] = []
 	if want_touch:
-		if _has_back_row != _should_include_back_row(true):
-			rebuild_tabs()
-			return
-		var touch_rects := MenuTouchControls.compute_occupied_rects(view_size, _settings)
-		var margins := _touch_safe_margins(touch_rects)
-		_apply_layout_for_margins(int(margins["left"]), int(margins["right"]), true)
-		_refresh_values_and_selection()
-		if _content_fits_with_touch(touch_rects):
-			_touch_controls_active = true
-			_sync_controls_and_hints()
-		else:
-			rebuild_tabs()
-	else:
-		if _has_back_row != _should_include_back_row(false):
-			rebuild_tabs()
-			return
-		_touch_controls_active = false
-		_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
-		_sync_controls_and_hints()
+		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
+	_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), want_touch, touch_rects)
+	_refresh_values_and_selection()
+	_sync_controls_and_hints()
 
 
 func _apply_layout() -> void:
@@ -829,14 +767,18 @@ func _apply_layout() -> void:
 		return
 	var margin := _margin_x()
 	var right_x := view_size.x - margin
+	var touch_rects: Array[Rect2] = []
 	if _touch_controls_active:
-		var margins := _touch_safe_margins(MenuTouchControls.compute_occupied_rects(view_size, _settings))
-		margin = int(margins["left"])
-		right_x = int(margins["right"])
-	_apply_layout_for_margins(margin, right_x, _touch_controls_active)
+		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
+	_apply_layout_for_margins(margin, right_x, _touch_controls_active, touch_rects)
 
 
-func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> void:
+func _apply_layout_for_margins(
+	margin: int,
+	right_x: int,
+	for_touch: bool,
+	touch_rects: Array[Rect2] = []
+) -> void:
 	if not _setup_done:
 		return
 	var back_y := _back_y()
@@ -848,8 +790,10 @@ func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> vo
 		_tab_bar.layout(view_size.x, _margin_x(), TAB_Y)
 
 	if _in_touch_page and _touch_page != null:
-		_touch_page.layout(margin, right_x, back_y)
+		_list_scroll_active = false
+		_touch_page.layout(margin, right_x, back_y, touch_rects, view_size.x, TOUCH_MARGIN_PAD)
 	elif _controls_tab != null:
+		_list_scroll_active = false
 		var kb_x := _keyboard_x()
 		var gp_x := _gamepad_x()
 		if for_touch:
@@ -857,26 +801,90 @@ func _apply_layout_for_margins(margin: int, right_x: int, for_touch: bool) -> vo
 			gp_x = mini(gp_x, right_x - gp_w)
 			var label_max := UiText.text_width("RIGHT")
 			kb_x = clampi(kb_x, margin + label_max + 4, gp_x - UiText.text_width("KEYBOARD") - 4)
-		_controls_tab.layout(margin, kb_x, gp_x, back_y)
+		_controls_tab.layout(margin, kb_x, gp_x, back_y, touch_rects, view_size.x, TOUCH_MARGIN_PAD)
 	else:
 		var opt_count := 0
 		for row_def in _current_rows:
 			if str(row_def["type"]) != "back":
 				opt_count += 1
+		var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 		var step_y := LIST_STEP_Y
 		if opt_count > 1:
-			var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 			var max_bottom := back_y - LIST_BACK_GAP
 			if LIST_START_Y + (opt_count - 1) * step_y + text_h > max_bottom:
 				@warning_ignore("integer_division")
 				step_y = maxi(text_h + 2, (max_bottom - text_h - LIST_START_Y) / (opt_count - 1))
-		var opt_idx := 0
-		for i in _option_rows.size():
-			var row_def: Dictionary = _current_rows[i]
-			var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + opt_idx * step_y
-			if str(row_def["type"]) != "back":
-				opt_idx += 1
-			_option_rows[i].layout(margin, right_x, y)
+
+		var needs_scroll := false
+		if for_touch and not touch_rects.is_empty():
+			var check_idx := 0
+			for i in _option_rows.size():
+				var row_def: Dictionary = _current_rows[i]
+				var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + check_idx * step_y
+				if str(row_def["type"]) != "back":
+					check_idx += 1
+				var band := PauseMenu.touch_safe_x_for_band(
+					float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
+				)
+				if _required_option_row_width(row_def) > band.y - band.x:
+					needs_scroll = true
+					break
+
+		_list_scroll_active = needs_scroll
+		if needs_scroll:
+			var safe_top := PauseMenu.touch_safe_top(view_size.y, touch_rects, TOUCH_MARGIN_PAD)
+			var scroll_step := LIST_STEP_Y
+			var avail := safe_top - LIST_START_Y - text_h
+			var min_step := text_h + 2
+			var max_vis := 1
+			if avail >= 0:
+				@warning_ignore("integer_division")
+				max_vis = 1 + avail / scroll_step
+				if max_vis < 2 and avail >= min_step:
+					scroll_step = min_step
+					@warning_ignore("integer_division")
+					max_vis = 1 + avail / scroll_step
+			var win := PauseMenu.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
+			scroll_offset = win.x
+			_visible_row_count = win.y
+			for i in _option_rows.size():
+				var vis := i >= win.x and i < win.x + win.y
+				_option_rows[i].visible = vis
+				if not vis:
+					continue
+				var y := LIST_START_Y + (i - win.x) * scroll_step
+				var band := PauseMenu.touch_safe_x_for_band(
+					float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
+				)
+				_option_rows[i].layout(band.x, band.y, y)
+		else:
+			scroll_offset = 0
+			_visible_row_count = _option_rows.size()
+			var opt_idx := 0
+			for i in _option_rows.size():
+				_option_rows[i].visible = true
+				var row_def: Dictionary = _current_rows[i]
+				var y := back_y if str(row_def["type"]) == "back" else LIST_START_Y + opt_idx * step_y
+				if str(row_def["type"]) != "back":
+					opt_idx += 1
+				var lx := margin
+				var rx := right_x
+				if for_touch and not touch_rects.is_empty():
+					var band := PauseMenu.touch_safe_x_for_band(
+						float(y), float(y + text_h), margin, right_x, touch_rects, view_size.x, TOUCH_MARGIN_PAD
+					)
+					lx = band.x
+					rx = band.y
+				_option_rows[i].layout(lx, rx, y)
+
+
+func _required_option_row_width(row_def: Dictionary) -> int:
+	var lbl_w := UiText.text_width(str(row_def["label"]))
+	if str(row_def["type"]) != "cycle":
+		return lbl_w
+	var arrow_w := UiText.text_width(">")
+	var val_w := maxi(UiText.text_width("16:10"), UiText.text_width(_value_label_for(str(row_def["id"]))))
+	return lbl_w + 4 + (arrow_w + UiOptionRow.ARROW_GAP) * 2 + val_w
 
 
 func _refresh_values_and_selection() -> void:
@@ -891,6 +899,10 @@ func _refresh_values_and_selection() -> void:
 		_controls_tab.refresh(focus_in_tabs)
 		_sync_from_controls_tab()
 	else:
+		if _list_scroll_active and _option_rows.size() > 0:
+			var sel := clampi(selected_row, 0, _option_rows.size() - 1)
+			if sel < scroll_offset or sel >= scroll_offset + _visible_row_count:
+				_apply_layout()
 		for i in _option_rows.size():
 			var row_def: Dictionary = _current_rows[i]
 			var row_node := _option_rows[i]
@@ -915,6 +927,7 @@ func _switch_tab(delta: int) -> void:
 	capture_ticks = 0
 	selected_tab = posmod(selected_tab + delta, _tabs.size())
 	selected_row = 0
+	scroll_offset = 0
 	rebuild_tabs()
 
 
@@ -1019,6 +1032,8 @@ func _handle_pointer(pos: Vector2) -> bool:
 
 	for i in _option_rows.size():
 		var row_node := _option_rows[i]
+		if not row_node.visible:
+			continue
 		if row_node.left_arrow_hit_rect().has_point(pos):
 			focus_in_tabs = false
 			selected_row = i
