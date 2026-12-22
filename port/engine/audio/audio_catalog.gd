@@ -274,9 +274,8 @@ static func apply_loop(stream: AudioStream, loop: bool) -> void:
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			wav.loop_begin = 0
 			if wav.loop_end <= 0:
-				var bytes_per_sample := 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
-				var channels := 2 if wav.stereo else 1
-				@warning_ignore("integer_division")
-				wav.loop_end = wav.data.size() / maxi(bytes_per_sample * channels, 1)
+				# Duración real del recurso: vale para 8/16 bits, IMA ADPCM y QOA,
+				# mono o estéreo (los datos comprimidos no dan el total de muestras).
+				wav.loop_end = roundi(wav.get_length() * float(wav.mix_rate))
 		else:
 			wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
