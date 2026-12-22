@@ -300,17 +300,31 @@ var _bucket_max := -1
 var _transient: Array = []
 ## Tamaños de las listas de _level al enlazar (para detectar altas en pruebas).
 var _bound_counts: PackedInt32Array = PackedInt32Array()
+## Precarga repartida de PlayerAnimationData (A137).
+var _pending_handles: Array[int] = []
+var _pending_handle_index := 0
+var _setup_pending := false
 
 
 ## Arma los sprites del nivel cargado y deja la vista en su estado inicial.
 ## Devuelve false (con push_error) si el nivel no tiene un layout cargado.
 func setup(level: Level) -> bool:
+	if not begin_setup(level):
+		return false
+	finish_setup()
+	return true
+
+
+## Prepara los índices del layout y la lista de handles de animación a cargar,
+## para poder repartir la carga inicial en varios fotogramas con step_setup()
+## detrás de la tarjeta de acto (A137).
+func begin_setup(level: Level) -> bool:
 	clear()
 	if level == null or not level.loaded or not level.has_layout:
 		push_error("LevelObjectsView.setup: el nivel no está cargado con layout")
 		return false
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(level.layout_path))
-	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	var data: Variant = LevelDataCache.get_json(level.layout_path)
+	var manifest: Variant = LevelDataCache.get_json(MANIFEST)
 	if typeof(data) != TYPE_DICTIONARY or typeof(manifest) != TYPE_DICTIONARY:
 		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, MANIFEST])
 		return false
@@ -331,19 +345,81 @@ func setup(level: Level) -> bool:
 				if not _ids_by_part.has(part):
 					_ids_by_part[part] = []
 				_ids_by_part[part].append(int(e["id"]))
+	_pending_handles = _collect_needed_handles()
+	_pending_handle_index = 0
+	_setup_pending = true
+	return true
+
+
+func _collect_needed_handles() -> Array[int]:
+	var handles: Array[int] = [HANDLE_MONITOR_BROKEN]
+	var seen := {HANDLE_MONITOR_BROKEN: true}
+	var add_id := func(id: int) -> void:
+		var le: Variant = _layout.get(id)
+		if le == null:
+			return
+		var h := int(le["object_handle"])
+		if not seen.has(h):
+			seen[h] = true
+			handles.append(h)
+	for list in [_level.rings, _level.spikes, _level.knux_rocks, _level.spiked_rams,
+			_level.platforms, _level.springs, _level.monitors, _level.badniks,
+			_level.lamp_posts, _level.boss_platforms, _level.giant_rings]:
+		for o: LevelObject in list:
+			add_id.call(o.id)
+	for e: Dictionary in _level.inert_objects:
+		var id := int(e["id"])
+		if _inert_visible(id):
+			add_id.call(id)
+	return handles
+
+
+## Avanza la precarga de datos de animación hasta agotar budget_usec; al
+## terminar crea efectos, enlaza objetos y ejecuta el primer tick().
+## Devuelve true cuando el montaje quedó completo.
+func step_setup(budget_usec: int = 4000) -> bool:
+	if not _setup_pending:
+		return true
+	var t0 := Time.get_ticks_usec()
+	while _pending_handle_index < _pending_handles.size():
+		_data_for(_pending_handles[_pending_handle_index])
+		_pending_handle_index += 1
+		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+			return false
+	_finalize_setup()
+	return true
+
+
+## Termina el montaje pendiente de una vez.
+func finish_setup() -> void:
+	if not _setup_pending:
+		return
+	while _pending_handle_index < _pending_handles.size():
+		_data_for(_pending_handles[_pending_handle_index])
+		_pending_handle_index += 1
+	_finalize_setup()
+
+
+func is_setting_up() -> bool:
+	return _setup_pending
+
+
+func _finalize_setup() -> void:
+	_setup_pending = false
+	_pending_handles.clear()
+	_pending_handle_index = 0
 	if effects_enabled:
 		effects = EFFECTS.new()
 		effects.name = "Effects"
 		add_child(effects)
-		effects.setup(level, _hotspot_of, _handle_of, texture_for_image)
+		effects.setup(_level, _hotspot_of, _handle_of, texture_for_image)
 		player_effects = PLAYER_EFFECTS.new()
 		player_effects.name = "PlayerEffects"
 		add_child(player_effects)
-		player_effects.setup(level)
+		player_effects.setup(_level)
 	_bind_level_objects()
 	tick()
 	_sort_children()
-	return true
 
 
 func clear() -> void:
@@ -370,6 +446,9 @@ func clear() -> void:
 	_bucket_max = -1
 	_transient.clear()
 	_bound_counts = PackedInt32Array()
+	_pending_handles.clear()
+	_pending_handle_index = 0
+	_setup_pending = false
 	_level = null
 	sprite_count = 0
 	effects = null

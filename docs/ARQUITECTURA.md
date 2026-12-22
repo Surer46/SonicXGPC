@@ -27,7 +27,7 @@ port/
    │  │  ├─ bosses/
    │  │  ├─ items/            anillos, monitores, postes, letrero, cápsula
    │  │  └─ gimmicks/         resortes, púas, bloques, rampas, ruedas
-   │  ├─ level/               ciclo del nivel, reglas de zona (`ZoneRules`), disparadores, guardado y fin de acto
+   │  ├─ level/               ciclo del nivel, reglas de zona (`ZoneRules`), disparadores, guardado, caché de datos estáticos (`LevelDataCache`) y fin de acto
    │  ├─ flight/              simulación de niveles de vuelo sin terreno (`FlightPlayer`, `FlightLevel`, `FlightHazards`, `FlightBoss`)
    │  ├─ water/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
