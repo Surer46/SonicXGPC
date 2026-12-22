@@ -1886,3 +1886,13 @@ const FLIGHT_VICTORY_ACCEL_X_SUB := 64
 const FLIGHT_VICTORY_MAX_SPEED_SUB := 10 * SUBPIXELS_PER_PIXEL
 const FLIGHT_VICTORY_EXIT_MARGIN_PX := 64
 const FLIGHT_VICTORY_FADE_TICKS := 45
+
+# --- Jefe final del Acto 2 (A157) ---------------------------------------------
+# Frame 10, G208 #1876-#1878.
+## Volumen del canal 32 antes de fundirse (#1745).
+const FF2_BOSS_LEVEL_MUSIC_VOLUME := 64
+const FF2_BOSS_MUSIC_FADE_STEP := 1
+const FF2_BOSS_MUSIC := "boss"
+const FF2_BOSS_MUSIC_VOLUME := 70
+const FF2_BOSS_MUSIC_LEVEL := "Final Fall Zone (2007)"
+const FF2_BOSS_MUSIC_SUPER := "Preview 4"
