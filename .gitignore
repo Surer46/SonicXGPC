@@ -17,6 +17,7 @@
 /export/
 *.apk
 *.aab
+*.idsig
 *.keystore
 *.jks
 export_credentials.cfg
