@@ -6,8 +6,6 @@ Run from the worktree root:
 
 from __future__ import annotations
 
-import contextlib
-import io
 import json
 import math
 import re
@@ -26,6 +24,7 @@ if str(FUSION_TOOLS_DIR) not in sys.path:
 
 import build_collision  # noqa: E402
 import mfa_reader  # noqa: E402
+from tests.procesos import run_tool  # noqa: E402
 
 DUMP_DIR = Path(
     r"C:\ProyectosNE\SXGPC\decompiled\_nebula\Dumps\Sonic XG Classic Community's Cut"
@@ -875,29 +874,26 @@ class TestRealFinalFallCollision(unittest.TestCase):
     def test_regeneration_determinism_and_matches_committed_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
-            for fi, committed in [(9, ACT1_JSON_PATH), (10, ACT2_JSON_PATH)]:
+            acts = [(9, ACT1_JSON_PATH), (10, ACT2_JSON_PATH)]
+            run_tool(
+                FUSION_TOOLS_DIR / "build_collision.py",
+                [
+                    [
+                        "build",
+                        "--mfa", str(MFA_PATH),
+                        "--images", str(IMAGES_DIR),
+                        "--frame-index", str(fi),
+                        "--classification", str(CLASSIFICATION_PATH),
+                        "--out", str(tmp / f"act_{fi}_{run}.json"),
+                    ]
+                    for fi, _ in acts
+                    for run in (1, 2)
+                ],
+            )
+            for fi, committed in acts:
                 with self.subTest(frame_index=fi):
                     out_1 = tmp / f"act_{fi}_1.json"
                     out_2 = tmp / f"act_{fi}_2.json"
-                    with contextlib.redirect_stdout(io.StringIO()):
-                        rc1 = build_collision.main([
-                            "build",
-                            "--mfa", str(MFA_PATH),
-                            "--images", str(IMAGES_DIR),
-                            "--frame-index", str(fi),
-                            "--classification", str(CLASSIFICATION_PATH),
-                            "--out", str(out_1),
-                        ])
-                        rc2 = build_collision.main([
-                            "build",
-                            "--mfa", str(MFA_PATH),
-                            "--images", str(IMAGES_DIR),
-                            "--frame-index", str(fi),
-                            "--classification", str(CLASSIFICATION_PATH),
-                            "--out", str(out_2),
-                        ])
-                    self.assertEqual(rc1, 0)
-                    self.assertEqual(rc2, 0)
                     b1 = out_1.read_bytes()
                     b2 = out_2.read_bytes()
                     self.assertEqual(b1, b2, "Two runs did not produce identical bytes")
