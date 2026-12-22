@@ -217,8 +217,8 @@ func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 				births += 1
 			elif not before.is_empty():
 				age = int(before["age"]) + 1
-				if age >= 9:
-					err = "tick %d: estrella %d vive más de 9 ticks" % [t, i]
+				if age >= 6:
+					err = "tick %d: estrella %d vive más de 6 ticks" % [t, i]
 					break
 				if dist <= float(before["dist"]):
 					err = "tick %d: estrella %d no se aleja: %.2f -> %.2f" % [t, i, float(before["dist"]), dist]
@@ -230,13 +230,13 @@ func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 			# Las dos estrellas ya empezadas en setup no tienen edad conocida.
 			var known_age := is_birth or (not before.is_empty() and bool(before["known"]))
 			if known_age:
-				if stage != floori(age / 3.0):
+				if stage != floori(age / 2.0):
 					err = "tick %d: estrella %d con edad %d en etapa %d" % [t, i, age, stage]
 					break
-				if age == 8 and absf(dist - 36.0) > 0.8:
+				if age == 5 and absf(dist - 36.0) > 0.8:
 					err = "tick %d: estrella %d muere a %.2f px (esperado 36)" % [t, i, dist]
 					break
-				if absf(dist - (14.0 + 22.0 * age / 8.0)) > 0.8:
+				if absf(dist - (14.0 + 22.0 * age / 5.0)) > 0.8:
 					err = "tick %d: estrella %d no crece lineal: edad %d, %.2f px" % [t, i, age, dist]
 					break
 
@@ -259,8 +259,8 @@ func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 		stages.sort()
 		if stages != [0, 1, 2]:
 			err = "tick %d: no hay una estrella de cada tamaño: %s" % [t, str(stages)]
-		elif born != (1 if t % 3 == 0 else 0):
-			err = "tick %d: nacimientos=%d (esperado uno cada 3 ticks)" % [t, born]
+		elif born != (1 if t % 2 == 0 else 0):
+			err = "tick %d: nacimientos=%d (esperado uno cada 2 ticks)" % [t, born]
 
 	if err == "" and births < 26:
 		err = "pocos nacimientos en 80 ticks: %d" % births
