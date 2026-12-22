@@ -302,6 +302,45 @@ func test_resorte_al_caer_encima_cancela() -> Variant:
 	return true if got == want else "resorte bajo la caída: %s, esperado %s" % [str(got), str(want)]
 
 
+## El monitor de resorte también termina la habilidad de escudo, como el
+## resorte (T170): con la caída de burbuja o el impulso de fuego en curso, el
+## lanzamiento deja shield_move en NONE, conserva la velocidad del resorte y no
+## hay rebote al aterrizar.
+func test_monitor_de_resorte_cancela() -> Variant:
+	var c := preload("res://engine/physics_constants.gd")
+	var cases := [
+		[PlayerHealth.SHIELD_AQUA, "spring_red", c.SPRING_FORCE_RED, BUBBLE],
+		[PlayerHealth.SHIELD_FIRE, "spring_yellow", c.SPRING_FORCE_YELLOW, FIRE],
+	]
+	for k: Array in cases:
+		var sounds: Array = []
+		var p := _air(k[0], ReplayInput.new().add(_press(), 1), sounds)
+		var active := false
+		for i in 10:
+			p.step()
+			if p.shield_move == k[3]:
+				active = true
+				break
+		var m := Monitor.create(1, "m", 300, 784, k[1])
+		var level := FakeLevel.new()
+		m.breaker = p
+		m.break_pending = true
+		var n := 0
+		while not m.effect_done and n < 100:
+			m.step(level)
+			n += 1
+		var got := [p.shield_move, p.ysp]
+		for i in 200:
+			p.step()
+		got.append(sounds.has("Bounce"))
+		p.free()
+		level.free()
+		var want := [NONE, k[2], false]
+		if not active or got != want:
+			return "monitor %s: activo %s, %s, esperado %s" % [k[1], active, str(got), str(want)]
+	return true
+
+
 func test_rebote_de_badnik_y_monitor_termina() -> Variant:
 	var sounds: Array = []
 	var p := _air(PlayerHealth.SHIELD_AQUA, ReplayInput.new().add(_press(), 1), sounds, [], null, -200)

@@ -201,6 +201,7 @@ func _spring_launch(p: Player, force: int) -> void:
 	p.on_object = false
 	if p.standing_on != null:
 		p.standing_on = null
+	p.cancel_shield_move()
 
 
 ## MarkObjGone: recargado con el estado del layout, salvo roto (queda roto).
