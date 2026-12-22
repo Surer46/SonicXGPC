@@ -7,6 +7,7 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 ```
 port/
 ├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1), rutas de transición (conoce menús y niveles) y precarga en segundo plano de las pantallas (`ScenePreloader`)
+│  ├─ intro/                  presentación al abrir el juego: secuencia (`IntroScreen`), pantalla SEGA, rótulos y movimiento del emblema; aloja la pantalla de título
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)

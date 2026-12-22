@@ -6,7 +6,9 @@ extends RefCounted
 ## y los textos de inicio para PC y móvil. El primer nivel y START GAME salen
 ## del catálogo único en ActCatalog.
 
-const TITLE_SCENE := "res://menus/title/title_screen.tscn"
+## Solo al abrir el juego (run/main_scene); los menús vuelven a TITLE_SCENE.
+const INTRO_SCENE := "res://menus/intro/intro_screen.tscn"
+const TITLE_SCENE :="res://menus/title/title_screen.tscn"
 const MAIN_MENU_SCENE := "res://menus/main_menu/main_menu_screen.tscn"
 const DATA_SELECT_SCENE := "res://menus/data_select/data_select_screen.tscn"
 const TIME_ATTACK_SCENE := ""
