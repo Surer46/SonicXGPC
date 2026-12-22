@@ -456,3 +456,88 @@ func test_h_modos_fijos_como_antes() -> Variant:
 		controls.free()
 	_restore(state)
 	return true if error == "" else error
+
+
+## A173: en vistas más anchas que el fondo (520, 576), se alinea a la izquierda
+## y se prolonga la última columna sin espejo; en 427/384/320 no cambia.
+func test_k_fondo_alineado_izquierda_sin_espejo() -> Variant:
+	var src_tex := load(UiStyle.MENU_FONDO_PATH) as Texture2D
+	if src_tex == null:
+		return "falta %s" % UiStyle.MENU_FONDO_PATH
+	var src_img := src_tex.get_image()
+	if src_img.get_format() != Image.FORMAT_RGBA8:
+		src_img.convert(Image.FORMAT_RGBA8)
+	var tex_w := src_img.get_width()
+	var tex_h := src_img.get_height()
+
+	var bg_ref := MenuBackground.new()
+	bg_ref.auto_step = false
+	bg_ref.setup(Vector2i(tex_w, tex_h))
+	for r in bg_ref.get_ribbons():
+		r.visible = false
+	var img_ref := bg_ref.compose_image(Vector2i(tex_w, tex_h))
+	bg_ref.free()
+
+	var error := ""
+	# Vistas más anchas: primeros 427 px idénticos, derecha prolonga última columna, sin flip_h.
+	for width: int in [520, 576]:
+		var vsize := Vector2i(width, tex_h)
+		var bg := MenuBackground.new()
+		bg.auto_step = false
+		bg.setup(vsize)
+		if not bg.covers_view(vsize):
+			error += "ancho %d: covers_view() false, rect=%s. " % [width, str(bg.fondo_rect())]
+		if bg.fondo_rect() != Rect2i(0, 0, width, tex_h):
+			error += "ancho %d: fondo_rect=%s. " % [width, str(bg.fondo_rect())]
+		for node in bg.find_children("*", "Sprite2D", true, false):
+			if (node as Sprite2D).flip_h:
+				error += "ancho %d: sprite %s tiene flip_h=true. " % [width, node.name]
+		for r in bg.get_ribbons():
+			r.visible = false
+		var img := bg.compose_image(vsize)
+		bg.free()
+		for y in tex_h:
+			for x in tex_w:
+				if img.get_pixel(x, y) != img_ref.get_pixel(x, y):
+					error += "ancho %d: píxel (%d,%d) distinto al de 427. " % [width, x, y]
+					break
+			if error != "":
+				break
+			var edge_col := src_img.get_pixel(tex_w - 1, y)
+			for x in range(tex_w, width):
+				if img.get_pixel(x, y) != edge_col:
+					error += "ancho %d: relleno (%d,%d)=%s distinto a columna de borde %s. " % [
+						width, x, y, str(img.get_pixel(x, y)), str(edge_col)
+					]
+					break
+			if error != "":
+				break
+		if error != "":
+			return error
+
+	# Vistas 427, 384 y 320: imagen idéntica al fondo original alineado en x=0, centrado en Y.
+	for vsize: Vector2i in [Vector2i(427, 240), Vector2i(384, 240), Vector2i(320, 224)]:
+		var bg := MenuBackground.new()
+		bg.auto_step = false
+		bg.setup(vsize)
+		if not bg.covers_view(vsize):
+			error += "%s: covers_view() false. " % str(vsize)
+		var ext := bg.get_node_or_null("FondoExt") as Sprite2D
+		if ext != null and ext.visible:
+			error += "%s: FondoExt no debería estar visible. " % str(vsize)
+		for r in bg.get_ribbons():
+			r.visible = false
+		var img := bg.compose_image(vsize)
+		bg.free()
+		@warning_ignore("integer_division")
+		var src_y0 := (tex_h - vsize.y) / 2
+		for y in vsize.y:
+			for x in vsize.x:
+				if img.get_pixel(x, y) != src_img.get_pixel(x, src_y0 + y):
+					error += "%s: píxel (%d,%d) difiere del fondo original. " % [str(vsize), x, y]
+					break
+			if error != "":
+				break
+		if error != "":
+			return error
+	return true
