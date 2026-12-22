@@ -72,12 +72,12 @@ func test_eggman_posiciones_sonidos_y_musica() -> Variant:
 				"bgs": ev["bgs"].size(),
 			}
 
-	# Tick 1: arranca, bloquea, visible en Y=1271, X=px+100.
+	# Tick 1: arranca y bloquea; la nave no se muestra hasta subir (A188).
 	if not bool(ticks[1]["locked"]) or not bool(ticks[1]["intro"]):
 		return "tick 1 debe bloquear y activar intro: %s" % str(ticks[1])
-	if int(ticks[1]["egg_y"]) != 1271 or int(ticks[1]["egg_x"]) != 1270:
-		return "tick 1 pos mal: %s" % str(ticks[1])
-	# Tick 61: antes de #2140 aun en 1271.
+	if int(ticks[1]["egg_y"]) != -1:
+		return "tick 1 la nave no debe verse: %s" % str(ticks[1])
+	# Tick 61: la entrada adelantada llega a 1271, como el original.
 	if int(ticks[61]["egg_y"]) != 1271:
 		return "tick 61 egg_y esperado 1271, dio %d" % int(ticks[61]["egg_y"])
 	# Tick 95: 34 ticks de -152 -> 1271*40 - 5168 = 45672 -> 1141.
@@ -170,7 +170,7 @@ func test_eggman_frenado_mirar_arriba_y_giro() -> Variant:
 			p.free()
 			return msg
 		var pc := _find_piece(s.get_pieces(), "eggman chase big")
-		if int(pc.get("x", -1)) != p.pixel_x() + 100:
+		if t >= 61 and int(pc.get("x", -1)) != p.pixel_x() + 100:
 			var msg := "tick %d eggman X debe ser %d, dio %d" % [t, p.pixel_x() + 100, int(pc.get("x", -1))]
 			p.free()
 			return msg

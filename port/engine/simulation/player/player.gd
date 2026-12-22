@@ -279,6 +279,9 @@ var driven_by_level := false
 ## Desplazamiento de Camera_Y_pos_bias respecto al de defecto (h/2 - 16):
 ## + mira arriba, - mira abajo. 0 = bias normal.
 var camera_bias_offset := 0
+## false mientras algo externo dirige la mirada: mirar arriba o abajo no mueve
+## la cámara y el bias vuelve al normal.
+var look_moves_camera := true
 ## Sonic_Look_delay_counter.
 var look_delay_counter := 0
 ## Horiz_scroll_delay_val (palabra): lo pone el spindash al soltar y lo
@@ -490,7 +493,7 @@ func _reset_scr() -> void:
 ## hasta +104 (o -88). Antes de llegar a $78 el bias sigue volviendo
 ## (ResetScr_Part2). Sin arriba ni abajo: Obj01_ResetScr.
 func _lookup(input: InputState) -> void:
-	if not input.up and not input.down:
+	if not look_moves_camera or (not input.up and not input.down):
 		_reset_scr()
 		return
 	look_delay_counter += 1
