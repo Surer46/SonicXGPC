@@ -298,8 +298,12 @@ func _connect_signals() -> void:
 	var eggman := _level.eggman
 	if eggman != null and not eggman.effect_requested.is_connected(_on_eggman_effect):
 		eggman.effect_requested.connect(_on_eggman_effect)
+	var boss := _level.zone_boss
+	if boss != null and not boss.is_connected("effect_requested", _on_eggman_effect):
+		boss.connect("effect_requested", _on_eggman_effect)
 
 
+## También sirve al jefe de zona: usa los mismos efectos.
 func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
 	if EGGMAN_EFFECTS.has(effect_name):
 		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
@@ -323,14 +327,16 @@ func _mirror_eggman_fire() -> void:
 ## Destello del jefe ('Boss Destroy', Eggman y Fang): BossFlash lleva el alfa
 ## (entra en 15 ticks, se mantiene en 1 mientras flash_on y sale en 60 ticks tras
 ## apagarse) y aquí solo se dibuja o se suelta. Si ya no queda jefe en el nivel o
-## el nivel se reinicia, se libera sin esperar. Una sola función para los dos
+## el nivel se reinicia, se libera sin esperar. Una sola función para todos los
 ## jefes; el handle depende del acto.
 func _step_boss_flash() -> void:
 	var eggman := _level.eggman
 	var fang := _level.fang
+	var boss := _level.zone_boss
 	var handle := _flash_handle()
-	var on := (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on)
-	if (eggman == null and fang == null) or handle < 0 or not _flash.step(on):
+	var on: bool = (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on) \
+		or (boss != null and boss.get("flash_on") == true)
+	if (eggman == null and fang == null and boss == null) or handle < 0 or not _flash.step(on):
 		# Sin jefe, acto sin 'Boss Destroy' o destello terminado: se suelta en el
 		# acto. _drop_mirrors() libera el sprite, que ya no se marca visto.
 		_flash.reset()

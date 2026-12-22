@@ -9,10 +9,26 @@ extends LevelObject
 
 const C = preload("res://engine/physics_constants.gd")
 
+## Nombres en el layout del cuerpo y de las plantillas que los eventos crean.
+const BODY_NAME := "Active 64"
+const CANNON_NAME := "Boss Cannon L 3"
+const BEAM_NAME := "Boss Cannon L 2"  # Sensor de puntería: no se dibuja.
+const SHOT_RIGHT_NAME := "Active object 10"
+const SHOT_LEFT_NAME := "Active object 11"
+const ROCK_NAME := "Meteor Debri 2"
+const ROCK_CORE_NAME := "Meteor Debri 4"  # La roca se ve como 'Meteor Debri 2'.
+const CHUNK_NAME := "Meteor Debri 3"
+const DUST_NAME := "Active 73"
+const ESCAPE_NAME := "Active object 12"
+const PART_NAMES: Array[String] = [CANNON_NAME, BEAM_NAME, SHOT_RIGHT_NAME, SHOT_LEFT_NAME,
+	ROCK_NAME, ROCK_CORE_NAME, CHUNK_NAME, DUST_NAME, ESCAPE_NAME]
+
 ## Sample de Fusion que hay que reproducir una vez.
 signal sound_requested(sample_name: String)
-## Música: action es "channel_volume", "play" o "stop"; value es el volumen
-## cuando aplica.
+## Sample que hay que cortar.
+signal sound_stopped(sample_name: String)
+## Música: action es "channel_volume", "play", "stop" o "restore" (la pelea se
+## reinicia: vuelve la música del nivel); value es el volumen cuando aplica.
 signal music_requested(action: String, sample_name: String, value: int)
 ## Efecto visual de Fusion en (x, y).
 signal effect_requested(effect_name: String, pos: Vector2i)
@@ -45,15 +61,21 @@ var defeated := false
 var defeat_ticks := 0
 var anim := C.EGGMAN_ANIM_NORMAL
 var facing_left := false
-## 'Active object 10' y '11': {x, y, dir} con dir = 1 o -1.
+## Nombre de plantilla (PART_NAMES) -> id del layout.
+var part_ids := {}
+## Pista de la pelea, para precargarla.
+var music_track := C.FF2_BOSS_MUSIC
+## Los elementos de las listas llevan "n", un número propio dentro de la pelea.
+## 'Active object 10' y '11': {x, y, x_sub, dir, n} con dir = 1 o -1.
 var shots: Array = []
 ## 'Meteor Debri 4' (se dibuja como 'Meteor Debri 2'): {x, y, x_sub, y_sub, vx,
-## vy, dir} con dir = dirección de Fusion.
+## vy, dir, n} con dir = dirección de Fusion.
 var rocks: Array = []
-## 'Meteor Debri 3': {x, y, x_sub, vx, y_5, vy_5}.
+## 'Meteor Debri 3': {x, y, x_sub, vx, y_5, vy_5, n}.
 var chunks: Array = []
-## 'Active 73' (estela): {x, y, age}.
+## 'Active 73' (estela): {x, y, age, n}.
 var dust: Array = []
+var _serial := 0
 ## Active 64 J y L: reparto de meteoritos.
 var meteor_ticks := 0
 var meteor_wait := 0
@@ -105,7 +127,48 @@ func snapshot() -> Array:
 	return [started, group_209_active, level_volume, x, y, visible, alt_y, alt_x, entry, relocate,
 		armed, aim_ticks, fired, shot_wait, invuln, hits_left, defeated, defeat_ticks, anim,
 		facing_left, str(shots), str(rocks), str(chunks), str(dust), meteor_ticks, meteor_wait,
-		shake_ticks, shake, flash_on, escape_active, escape_x, escape_y, _escape_units, _escape_speed]
+		shake_ticks, shake, flash_on, escape_active, escape_x, escape_y, _escape_units, _escape_speed,
+		_serial]
+
+
+## Ids del layout de todo lo que puede llegar a verse.
+func layout_ids() -> Array:
+	var out: Array = [id]
+	out.append_array(part_ids.values())
+	return out
+
+
+## Lo que está en pantalla ahora, de atrás hacia delante: {key, id (del
+## layout), x, y (hotspot), anim, direction (de Fusion)}.
+func visible_parts() -> Array:
+	var out: Array = []
+	var facing := 16 if facing_left else 0
+	if visible:
+		_add_part(out, "cannon", CANNON_NAME, Vector2i(x, y) + C.FF2_BOSS_CANNON_OFFSET)
+		out.append({"key": "body", "id": id, "x": x, "y": y, "anim": anim, "direction": facing})
+	if escape_active:
+		_add_part(out, "escape", ESCAPE_NAME, Vector2i(escape_x, escape_y))
+	for d: Dictionary in dust:
+		_add_part(out, d["n"], DUST_NAME, Vector2i(d["x"], d["y"]))
+	for r: Dictionary in rocks:
+		_add_part(out, r["n"], ROCK_NAME, Vector2i(r["x"], r["y"]), r["dir"])
+	for c: Dictionary in chunks:
+		_add_part(out, c["n"], CHUNK_NAME, Vector2i(c["x"], c["y"]))
+	for s: Dictionary in shots:
+		_add_part(out, s["n"], SHOT_RIGHT_NAME if s["dir"] > 0 else SHOT_LEFT_NAME,
+			Vector2i(s["x"], s["y"]))
+	return out
+
+
+func _add_part(out: Array, key: Variant, part: String, at: Vector2i, direction := 0) -> void:
+	if part_ids.has(part):
+		out.append({"key": str(key), "id": part_ids[part], "x": at.x, "y": at.y, "anim": 0,
+			"direction": direction})
+
+
+func _next_serial() -> int:
+	_serial += 1
+	return _serial
 
 
 ## Estado recién cargado del layout (#1879).
@@ -143,6 +206,7 @@ func reset_fight() -> void:
 	escape_y = 0
 	_escape_units = 0
 	_escape_speed = 0
+	_serial = 0
 
 
 ## Reaparición de p: si no queda otro jugador vivo, se libera la cámara de la
@@ -161,6 +225,7 @@ func on_player_respawn(p: Player, level: Level) -> void:
 		return
 	if started:
 		music_requested.emit("stop", C.FF2_BOSS_MUSIC, 0)
+	music_requested.emit("restore", "", 0)
 	reset_fight()
 
 
@@ -245,7 +310,7 @@ func _spawn_rock(level: Level) -> void:
 	var v: Vector2i = C.FF2_METEOR_VECTORS[dir]
 	rocks.append({"x": px, "y": py, "x_sub": px << C.SUBPIXEL_SHIFT, "y_sub": py << C.SUBPIXEL_SHIFT,
 		"vx": v.x * speed / C.FF2_METEOR_SPEED_DIV, "vy": v.y * speed / C.FF2_METEOR_SPEED_DIV,
-		"dir": dir})
+		"dir": dir, "n": _next_serial()})
 
 
 ## #1887: al tocar el suelo la roca se parte en tres.
@@ -270,7 +335,7 @@ func _spawn_chunk(level: Level, px: int, py: int) -> void:
 	var up: int = C.FF2_CHUNK_VY_BASE + level.next_random(C.FF2_CHUNK_VY_RAND)
 	chunks.append({"x": px, "y": py, "x_sub": px << C.SUBPIXEL_SHIFT,
 		"vx": side * ((speed << C.SUBPIXEL_SHIFT) / C.FF2_METEOR_SPEED_DIV),
-		"y_5": py * C.FF2_CHUNK_FIFTHS, "vy_5": -up * C.FF2_CHUNK_FIFTHS})
+		"y_5": py * C.FF2_CHUNK_FIFTHS, "vy_5": -up * C.FF2_CHUNK_FIFTHS, "n": _next_serial()})
 
 
 ## #1891 / #1892.
@@ -307,7 +372,7 @@ func _step_dust(level: Level) -> void:
 			spread = C.FF2_DUST_RAND_CHUNK
 		var px: int = source["x"] + level.next_random(spread) - spread / 2
 		var py: int = source["y"] + level.next_random(spread) - spread / 2
-		dust.append({"x": px, "y": py, "age": 0})
+		dust.append({"x": px, "y": py, "age": 0, "n": _next_serial()})
 
 
 ## Player_Others M = 20 (#1887).
@@ -393,8 +458,9 @@ func _step_attack(level: Level) -> void:
 		var dir := -1 if x > C.FF2_BOSS_MID_X else 1
 		var offsets := C.FF2_BOSS_SHOT_OFFSETS_LEFT if dir < 0 else C.FF2_BOSS_SHOT_OFFSETS_RIGHT
 		for offset: Vector2i in offsets:
-			shots.append({"x": x + offset.x, "y": y + offset.y, "dir": dir})
-		music_requested.emit("stop", C.FF2_BOSS_SOUND_CHARGE, 0)
+			shots.append({"x": x + offset.x, "y": y + offset.y,
+				"x_sub": (x + offset.x) << C.SUBPIXEL_SHIFT, "dir": dir, "n": _next_serial()})
+		sound_stopped.emit(C.FF2_BOSS_SOUND_CHARGE)
 		sound_requested.emit(C.FF2_BOSS_SOUND_SHOT)
 	# #1928.
 	if shot_wait > 0:
@@ -405,7 +471,8 @@ func _step_shots(level: Level) -> void:
 	var view := _view(level)
 	var keep: Array = []
 	for s: Dictionary in shots:
-		s["x"] += s["dir"] * C.FF2_BOSS_SHOT_SPEED
+		s["x_sub"] += s["dir"] * C.FF2_BOSS_SHOT_SPEED
+		s["x"] = s["x_sub"] >> C.SUBPIXEL_SHIFT
 		if s["x"] >= view.position.x - C.FF2_BOSS_SHOT_MARGIN \
 				and s["x"] <= view.end.x + C.FF2_BOSS_SHOT_MARGIN:
 			keep.append(s)
