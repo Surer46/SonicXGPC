@@ -140,10 +140,10 @@ var zone: ZoneRules = ZoneRules.new():
 ## estado de fondo que declaren las reglas de la zona en
 ## `wheel_block_inside_from`; 0 (exterior) antes de él o sin regla (A190).
 func wheel_block_anim() -> int:
-	var inside_from: Variant = zone.get(&"wheel_block_inside_from")
-	if inside_from == null:
+	var inside_from := zone.wheel_block_inside_from
+	if inside_from == ZoneRules.NO_INSIDE:
 		return 0
-	return 1 if triggers.background_state >= int(inside_from) else 0
+	return 1 if triggers.background_state >= inside_from else 0
 
 
 ## Disparadores del layout (A16: LevelTriggers).
