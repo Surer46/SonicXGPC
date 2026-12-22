@@ -75,10 +75,6 @@ const RUN_MIN_PX := 6
 ## Int(B) máximo de la animación de correr (original: Int(B)<=7 correr,
 ## >7 carrera rápida; INVENTARIO filas 2 y 29).
 const RUN_MAX_PX := 7
-## ESTIMADO: velocidad mínima para empezar a frenar (anim 16). El original lo
-## decide en el evento Y==6, no resumido en INVENTARIO; se usa el de Sonic 2
-## (Sonic_TurnLeft/TurnRight: inertia >= $400 tras restar la desaceleración).
-const SKID_MIN_SPEED := 0x400
 
 # --- Velocidad dinámica del original (acción a=19, F9 E#938..E#942) --------
 ## Velocidad = base + Int(B) * factor, con B = |gsp| en px/tick.
@@ -443,7 +439,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		# no frena aunque se pulse el lado contrario.
 		var input := p.last_input
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
-		if p.move_lock == 0 and against and (absi(p.gsp) >= SKID_MIN_SPEED or previous == ANIM_SKID):
+		if p.move_lock == 0 and against and (absi(p.gsp) >= C.SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
 		return _anim_by_speed(p)
 	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la

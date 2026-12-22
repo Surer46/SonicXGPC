@@ -16,6 +16,8 @@ static func enter(zone: String) -> void:
 	_zone = zone
 	LevelDataCache.clear()
 	LevelDecor.clear_shared_cache()
+	PlayerAnimationData.clear_level_cache()
+	LevelParallax.clear_dedither_cache()
 
 
 static func zone_of(scene: Node) -> String:

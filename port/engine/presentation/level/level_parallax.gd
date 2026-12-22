@@ -59,6 +59,11 @@ const DEDITHER_SAMPLE_GRID := 32
 ## Clave: Vector2i(img_id, loop_period).
 static var _dedither_cache := {}
 
+
+## Suelta las texturas convertidas desde trama de ajedrez cacheadas.
+static func clear_dedither_cache() -> void:
+	_dedither_cache.clear()
+
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
 const SHOW := true
