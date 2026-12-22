@@ -60,6 +60,8 @@ MIN_FOREGROUND_COVERAGE = 0.15
 MIN_STATIC_CROP_COLORS = 16
 MAX_PARALLAX_STRIP_WIDTH = 1200
 PARALLAX_STRIP_HEIGHT = 240
+# Filas de la zona 1:1 que se premultiplican a la vez al reducirla (acota la memoria).
+RESIZE_STRIP_HEIGHT = 128
 NON_DECOR_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card", "Object Composition Layer"})
 
 # Prefijos y nombres exactos de objetos Active de jugabilidad/HUD/enemigos que se
@@ -656,6 +658,23 @@ def _best_parallax_offset(
     return bx, by, bg_slice_scaled
 
 
+def _resize_box_in_strips(rgba: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Mismos bytes que rgba.resize(size, BOX), sin duplicar la imagen entera en RGBa.
+
+    PIL premultiplica toda la imagen y luego hace la pasada horizontal y la
+    vertical. Aquí las dos primeras van por franjas de filas y solo la vertical
+    ve la columna completa, ya estrecha.
+    """
+    out_w, out_h = size
+    width, height = rgba.size
+    narrow = Image.new("RGBa", (out_w, height))
+    for y0 in range(0, height, RESIZE_STRIP_HEIGHT):
+        y1 = min(height, y0 + RESIZE_STRIP_HEIGHT)
+        strip = rgba.crop((0, y0, width, y1)).convert("RGBa")
+        narrow.paste(strip.resize((out_w, y1 - y0), Image.Resampling.BOX), (0, y0))
+    return narrow.resize((out_w, out_h), Image.Resampling.BOX).convert("RGBA")
+
+
 def find_thumbnail_match(
     fg_rgba: Image.Image,
     thumb_rgb: Image.Image,
@@ -706,7 +725,7 @@ def find_thumbnail_match(
 
         cw = max(coarse_w, int(round(sw * coarse_w / tw)))
         ch = max(coarse_h, int(round(sh * coarse_h / th)))
-        c_bytes = fg_rgba.resize((cw, ch), Image.Resampling.BOX).tobytes()
+        c_bytes = _resize_box_in_strips(fg_rgba, (cw, ch)).tobytes()
         c_stride = cw * 4
 
         cands: list[tuple[float, int, int]] = []
@@ -925,41 +944,34 @@ def _generate_split_thumbnail(
     left_orig = orig_img.crop((0, 0, HALF_THUMB, THUMB_SIZE))
     right_orig = orig_img.crop((HALF_THUMB, 0, THUMB_SIZE, THUMB_SIZE))
 
-    composed_cache: dict[int, tuple[Image.Image, Image.Image, mfa_reader.FrameData]] = {}
-
-    def get_composed(fi: int) -> tuple[Image.Image, Image.Image, mfa_reader.FrameData]:
-        if fi not in composed_cache:
-            composed_cache[fi] = compose_frame_1to1(mfa, fi)
-        return composed_cache[fi]
-
     def match_half(
         half_orig: Image.Image, candidate_frames: tuple[int, ...], min_cov: float
     ) -> tuple[int, str, MatchResult, Image.Image, tuple[int, int]]:
         best_pack: tuple[int, str, MatchResult, Image.Image, tuple[int, int]] | None = None
         for fi in candidate_frames:
-            fg, bg, fr = get_composed(fi)
-            m = find_thumbnail_match(fg, half_orig, bg_strip_rgb=bg, min_coverage=min_cov)
-            if best_pack is None or m.diff < best_pack[2].diff:
-                crop_img, crop_xy = crop_thumbnail_1to1(
-                    fg,
-                    bg,
-                    m.center_x,
-                    m.center_y,
-                    (HALF_THUMB, THUMB_SIZE),
-                    bg_x=m.bg_x,
-                    bg_y=m.bg_y,
-                    scale=m.scale,
-                )
-                best_pack = (fi, fr.name, m, crop_img, crop_xy)
+            # Una sola zona 1:1 en memoria: se suelta antes de componer la siguiente.
+            fg, bg, fr = compose_frame_1to1(mfa, fi)
+            try:
+                m = find_thumbnail_match(fg, half_orig, bg_strip_rgb=bg, min_coverage=min_cov)
+                if best_pack is None or m.diff < best_pack[2].diff:
+                    crop_img, crop_xy = crop_thumbnail_1to1(
+                        fg,
+                        bg,
+                        m.center_x,
+                        m.center_y,
+                        (HALF_THUMB, THUMB_SIZE),
+                        bg_x=m.bg_x,
+                        bg_y=m.bg_y,
+                        scale=m.scale,
+                    )
+                    best_pack = (fi, fr.name, m, crop_img, crop_xy)
+            finally:
+                fg.close()
         assert best_pack is not None
         return best_pack
 
-    try:
-        l_fi, l_name, l_match, l_crop, l_xy = match_half(left_orig, left_frames, left_min_cov)
-        r_fi, r_name, r_match, r_crop, r_xy = match_half(right_orig, right_frames, right_min_cov)
-    finally:
-        for fg, _, _ in composed_cache.values():
-            fg.close()
+    l_fi, l_name, l_match, l_crop, l_xy = match_half(left_orig, left_frames, left_min_cov)
+    r_fi, r_name, r_match, r_crop, r_xy = match_half(right_orig, right_frames, right_min_cov)
 
     combined = Image.new("RGBA", (THUMB_SIZE, THUMB_SIZE), (0, 0, 0, 255))
     combined.paste(l_crop, (0, 0))
