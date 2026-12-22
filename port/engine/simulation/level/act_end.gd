@@ -90,6 +90,9 @@ var _jingle_done := false
 var capsule: Capsule = null
 ## Piezas de cápsula del layout que el port no carga por ser H == 1.
 var unused_capsule_parts := 0
+## El acto tiene jefe (lo pone Level): el botón de la cápsula no funciona hasta
+## derrotarlo. En el original #2062 no miraba J (DECISIONES.md).
+var boss_required := false
 
 
 ## H inicial del frame (9 -> 1, 10 -> 2; otro -> letrero).
@@ -113,8 +116,8 @@ func set_boss_camera(lock_x: int, min_x: int) -> void:
 
 ## Un tick, antes de la cámara del nivel (Level.tick).
 ## Piezas del fin de acto del layout (ObjectLoader.Result.goal_parts). Con H == 1 la cápsula no se
-## carga: en el acto 1 es contenido muerto (el botón no depende de J ni de H, pero el acto termina
-## por el letrero; ver DECISIONES.md).
+## carga: en el acto 1 es contenido muerto (en el original el botón no depende de J ni de H, pero el
+## acto termina por el letrero; ver DECISIONES.md).
 func set_goal_parts(parts: Array) -> void:
 	capsule = null
 	unused_capsule_parts = 0
@@ -220,7 +223,7 @@ func _step_bonus_tally(level: Level) -> void:
 func _step_capsule(level: Level) -> void:
 	if boss_is_defeated == 1 and end_kind == C.ACT_END_KIND_CAPSULE:
 		capsule_ready = 1
-	if capsule != null:
+	if capsule != null and (not boss_required or boss_is_defeated == 1):
 		capsule.step(level)
 
 

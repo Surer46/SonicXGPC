@@ -160,9 +160,10 @@ class Piece:
 var pieces: Array[Piece] = []
 var frame_index := -1
 ## Grupo 209 del frame 10 (pelea del jefe). Lo activa F10 #1878 al empezar la
-## pelea y ningún evento lo desactiva. El jefe del acto 2 no está portado: lo
-## pondrá en true quien lo porte.
+## pelea y ningún evento lo desactiva. step() sigue los cambios del jefe de zona
+## (level.zone_boss); al reiniciarse la pelea el fondo vuelve a su sitio.
 var ff2_group_209_active := false
+var _boss_group := false
 
 var _by_name := {}
 var _prepared := false
@@ -210,6 +211,7 @@ func clear() -> void:
 	_map_width = 0
 	frame_index = -1
 	ff2_group_209_active = false
+	_boss_group = false
 
 
 ## Pieza por nombre de objeto del layout; null si no está.
@@ -229,6 +231,7 @@ func step(level: Level) -> void:
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
+	_follow_boss(level)
 	# G209 va antes que G222 en la lista de eventos (#1899 < #2174).
 	if frame_index == C.FRAME_FINAL_FALL_2 and ff2_group_209_active:
 		_animate_ff2_boss()
@@ -426,6 +429,18 @@ func _animate_ff1(background: int) -> void:
 	if p.alt_z > C.PARALLAX_FF1_HP1_3_Z_LIMIT:
 		p.alt_y = 0.0
 		p.alt_z = 0
+
+
+## Grupo 209 según el jefe (#1878); solo actúa cuando cambia.
+func _follow_boss(level: Level) -> void:
+	var active: bool = level.zone_boss != null and level.zone_boss.get("group_209_active") == true
+	if active == _boss_group:
+		return
+	_boss_group = active
+	ff2_group_209_active = active
+	var p := piece("ff2. 6")
+	if not active and p != null:
+		p.alt_y = 0.0
 
 
 ## F10 G209 #1899.

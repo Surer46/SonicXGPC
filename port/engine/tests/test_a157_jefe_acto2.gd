@@ -206,11 +206,16 @@ func test_un_disparo_por_cada_lado() -> Variant:
 		var still := boss.y == y
 		boss.step(lv)
 		var moved: int = boss.shots[0]["x"] - got[0]["x"]
-		lv.free()
 		var far := 38 if dir > 0 else -38
-		var want := [{"x": side[0] + far, "y": y + 28, "dir": dir},
-			{"x": side[0] + 12, "y": y + 30, "dir": dir}]
-		if not (charged and ticks == 99 and still and got == want and moved == dir * 6):
+		var want := [[side[0] + far, y + 28, dir], [side[0] + 12, y + 30, dir]]
+		got = got.map(func(s: Dictionary) -> Array: return [s["x"], s["y"], s["dir"]])
+		# 6,25 px por tick: en 4 ticks, 25 px exactos.
+		for i in 3:
+			boss.step(lv)
+		var four: int = boss.shots[0]["x"] - got[0][0]
+		lv.free()
+		if not (charged and ticks == 99 and still and got == want and absi(moved) in [6, 7] \
+				and four == dir * 25):
 			return "lado %d: carga=%s ticks=%d quieto=%s balas=%s avance=%d" % [
 				side[0], charged, ticks, still, got, moved]
 	return true
@@ -265,7 +270,7 @@ func test_dano_de_las_balas() -> Variant:
 		var boss: FinalFallAct2Boss = f[2]
 		p.rings = 5
 		p.shield = shield
-		boss.shots = [{"x": 13800, "y": 780, "dir": 1}]
+		boss.shots = [{"x": 13800, "x_sub": 13800 << C.SUBPIXEL_SHIFT, "y": 780, "dir": 1}]
 		_camera(lv, Vector2i(13676, 700))
 		boss.step(lv)
 		got.append(p.hurt)
@@ -368,7 +373,8 @@ func test_reinicio_al_morir() -> Variant:
 	var camera_free: bool = not lv.act_end.boss_min_active
 	var last: Array = music[-1]
 	lv.free()
-	if kept and reset == initial and camera_free and last == ["stop", "boss", 0]:
+	if kept and reset == initial and camera_free and last == ["restore", "", 0] \
+			and music[-2] == ["stop", "boss", 0]:
 		return true
 	return "sigue=%s estado=%s cámara_libre=%s última=%s" % [kept, reset, camera_free, last]
 

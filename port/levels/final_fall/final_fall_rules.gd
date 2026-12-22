@@ -90,6 +90,24 @@ class _Act2 extends ZoneRules:
 		intro_transition_track = MUSIC_ACT_2_TRANSITION
 		intro_transition_volume = MUSIC_ACT_2_TRANSITION_VOLUME
 
+	func create_boss(inert: Array) -> LevelObject:
+		var boss: FinalFallAct2Boss = null
+		var parts := {}
+		var keep: Array = []
+		for e: Dictionary in inert:
+			var oname := str(e["object"])
+			if boss == null and oname == FinalFallAct2Boss.BODY_NAME:
+				boss = FinalFallAct2Boss.create(int(e["id"]), oname, int(e["x"]), int(e["y"]))
+			elif oname in FinalFallAct2Boss.PART_NAMES:
+				parts[oname] = int(e["id"])
+			else:
+				keep.append(e)
+		if boss == null:
+			return null
+		boss.part_ids = parts
+		inert.assign(keep)
+		return boss
+
 	func is_intro_music_active(level: Node) -> bool:
 		if level == null:
 			return false

@@ -388,6 +388,9 @@ func _collect_needed_handles() -> Array[int]:
 	if _level.eggman != null and _level.eggman.started:
 		add_id.call(_level.eggman.id)
 		parts.append_array(EGGMAN_PARTS)
+	if _level.zone_boss != null:
+		for id: int in _level.zone_boss.call("layout_ids"):
+			add_id.call(id)
 	if _level.act_end != null:
 		parts.append_array(ACT_END_PARTS)
 	for part: String in parts:
@@ -501,6 +504,7 @@ func tick() -> void:
 		_tick_dynamic_item(it)
 	_put_fang()
 	_put_eggman()
+	_put_zone_boss()
 	_put_act_end()
 	for r: LostRing in _level.lost_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
@@ -1071,6 +1075,20 @@ func _order_eggman(boss: EggmanBoss) -> void:
 	if not r_front:
 		keys.reverse()
 	for key: Variant in keys:
+		var e: Entry = _entries.get(key)
+		if e != null:
+			move_child(e.sprite, -1)
+
+
+## Jefe de zona (A159): sus piezas visibles, de atrás hacia delante. Las claves
+## llevan prefijo para no chocar con las de otros sprites.
+func _put_zone_boss() -> void:
+	var boss := _level.zone_boss
+	if boss == null:
+		return
+	for part: Dictionary in boss.call("visible_parts"):
+		var key := "zboss_%s" % part["key"]
+		_put_at_hotspot(key, part["id"], part["x"], part["y"], true, part["anim"], part["direction"])
 		var e: Entry = _entries.get(key)
 		if e != null:
 			move_child(e.sprite, -1)
