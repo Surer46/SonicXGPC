@@ -86,11 +86,11 @@ func step(level: Node) -> void:
 			for p: Player in players:
 				SolidObject.solid_always(self, p, C.SPRING_V_D1, C.SPRING_V_D2, C.SPRING_V_D3)
 				if is_standing(p):
-					_fire_up(p)
+					_fire_up(p, level)
 		Dir.DOWN:
 			for p: Player in players:
 				if SolidObject.solid_always(self, p, C.SPRING_V_D1, C.SPRING_V_D2, C.SPRING_V_D3) == SolidObject.BOTTOM:
-					_fire_down(p)
+					_fire_down(p, level)
 		Dir.HORIZONTAL:
 			for p: Player in players:
 				SolidObject.solid_always(self, p, C.SPRING_H_D1, C.SPRING_H_D2, C.SPRING_H_D3)
@@ -99,20 +99,21 @@ func step(level: Node) -> void:
 					# dispara sin volteo; a la izquierda o igual, con volteo.
 					var right_side := x < p.pixel_x()
 					if right_side != flip:
-						_fire_horizontal(p, players)
-			_proximity(players)
+						_fire_horizontal(p, players, level)
+			_proximity(players, level)
 		Dir.DIAGONAL_UP:
 			for p: Player in players:
 				SolidObject.sloped_solid(self, p, C.SPRING_D_D1, C.SPRING_D_D2, C.SPRING_DIAG_SLOPE, flip)
 				if is_standing(p):
-					_fire_diagonal(p)
+					_fire_diagonal(p, level)
 	_animate()
 
 
 ## loc_189CA (Up). No borra el bit de standing: el SolidObject del frame
 ## siguiente suelta al jugador porque ya está en el aire.
-func _fire_up(p: Player) -> void:
+func _fire_up(p: Player, level: Node) -> void:
 	_set_anim(C.SPRING_ANIM_V_FIRE)
+	request_sound(level, ObjectSampleNames.SPRING)
 	p.y_sub += C.SPRING_V_PUSH << C.SUBPIXEL_SHIFT
 	p.ysp = force
 	p.grounded = false
@@ -122,8 +123,9 @@ func _fire_up(p: Player) -> void:
 
 
 ## loc_18CC6 (Down): golpe desde abajo.
-func _fire_down(p: Player) -> void:
+func _fire_down(p: Player, level: Node) -> void:
 	_set_anim(C.SPRING_ANIM_V_FIRE)
+	request_sound(level, ObjectSampleNames.SPRING)
 	p.y_sub -= C.SPRING_V_PUSH << C.SUBPIXEL_SHIFT
 	p.ysp = -force
 	p.grounded = false
@@ -132,8 +134,9 @@ func _fire_down(p: Player) -> void:
 
 ## loc_18AEE (Horizontal). No cambia el bit in_air: en el suelo el jugador
 ## sigue en el suelo con inertia = x_vel y move_lock = $F.
-func _fire_horizontal(p: Player, players: Array) -> void:
+func _fire_horizontal(p: Player, players: Array, level: Node) -> void:
 	_set_anim(C.SPRING_ANIM_H_FIRE)
+	request_sound(level, ObjectSampleNames.SPRING)
 	p.xsp = force
 	p.x_sub += C.SPRING_H_PUSH << C.SUBPIXEL_SHIFT
 	p.facing_left = true
@@ -153,7 +156,7 @@ func _fire_horizontal(p: Player, players: Array) -> void:
 ## loc_18BC6: dispara si el jugador camina en el suelo hacia el resorte dentro
 ## de la zona de delante, salvo durante la anim 3 (mira la anim una sola vez,
 ## antes de probar a P1).
-func _proximity(players: Array) -> void:
+func _proximity(players: Array, level: Node) -> void:
 	if anim == C.SPRING_ANIM_H_FIRE:
 		return
 	var x0 := x
@@ -173,17 +176,18 @@ func _proximity(players: Array) -> void:
 		var py := p.pixel_y()
 		if px < x0 or px >= x1 or py < y0 or py >= y1:
 			continue
-		_fire_horizontal(p, players)
+		_fire_horizontal(p, players, level)
 
 
 ## loc_18DB4 / loc_18DD8 (DiagonallyUp).
-func _fire_diagonal(p: Player) -> void:
+func _fire_diagonal(p: Player, level: Node) -> void:
 	if not flip:
 		if not (x - C.SPRING_D_TRIGGER_X < p.pixel_x()):
 			return
 	elif not (x + C.SPRING_D_TRIGGER_X >= p.pixel_x()):
 		return
 	_set_anim(C.SPRING_ANIM_D_FIRE)
+	request_sound(level, ObjectSampleNames.SPRING)
 	p.ysp = force
 	p.xsp = force
 	p.y_sub += C.SPRING_D_PUSH << C.SUBPIXEL_SHIFT

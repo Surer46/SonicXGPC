@@ -6,7 +6,7 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1) y rutas de transición (conoce menús y niveles)
+├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1), rutas de transición (conoce menús y niveles) y precarga en segundo plano de las pantallas (`ScenePreloader`)
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
@@ -64,6 +64,16 @@ port/
 - El dibujo no escribe en la simulación ni usa su generador de azar.
 - Lo que usan varios módulos va en su propio archivo.
 - Cada zona tiene su carpeta en `levels/`: escenas, posiciones de inicio, tablas de fondo y reglas que solo valen ahí. El motor no nombra zonas: la zona le entrega sus datos. Un objeto o mecánica que usan varias zonas va en `engine/`.
+
+## La suite de pruebas
+
+`tests/correr_pruebas.ps1` reparte la suite en trabajos que corren a la vez:
+
+- Godot en cuatro partes fijas (`port/tests/reparto.gd`), cada una con su `user://`. Una prueba no puede depender de lo que dejó otro archivo.
+- Python, un proceso por archivo `test_*.py`. Las pruebas que generan lo mismo dos veces lanzan cada generación en su proceso (`tests/procesos.py`).
+- Un trabajo arranca cuando queda memoria para él, así que con otras suites en marcha tarda más, pero corre lo mismo.
+
+Si un archivo de prueba de Godot pasa a ser lento, se anota su peso en `reparto.gd`; solo afecta al tiempo.
 
 ## Excepciones por corregir
 

@@ -98,6 +98,7 @@ func kill_by(p: Player, level: Node = null) -> void:
 	else:
 		p.score += points
 	destroy()
+	request_sound(level, ObjectSampleNames.DESTROY)
 	destroyed.emit(self, points, p)
 
 

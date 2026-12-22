@@ -100,3 +100,10 @@ func set_pushing(p: Object, on: bool) -> void:
 		_pushing[p.get_instance_id()] = true
 	else:
 		_pushing.erase(p.get_instance_id())
+
+
+## A143: pide una muestra al nivel. El único camino del sonido es su señal
+## sound_requested (LevelAudio la reproduce): el objeto no conoce el audio.
+func request_sound(level: Node, sample: String) -> void:
+	if level is Level:
+		(level as Level).sound_requested.emit(sample)

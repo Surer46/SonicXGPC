@@ -82,6 +82,7 @@ static func run(p: Player, monitors: Array, lost_rings: Array, badniks: Array = 
 				r.active = false
 				p.rings += 1
 				if level is Level:
+					(level as Level).sound_requested.emit(SampleNames.RING)
 					(level as Level).lost_ring_collected.emit(r.x, r.y)
 			return r
 	return null

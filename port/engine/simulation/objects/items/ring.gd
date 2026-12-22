@@ -9,7 +9,9 @@ extends LevelObject
 ## instante ("move.w #$604,(a1)" y "tst.w (a1)" en el bucle), así que si dos
 ## jugadores lo tocan en el mismo tick lo recoge el que va primero en
 ## level.players. Un jugador puede recoger varios anillos en un tick.
-## Sin animación de destello ni sonido (Fase 3).
+## Sin animación de destello (Fase 3). A143: cada anillo recogido pide
+## Sound_Ring por la señal del jugador que lo recoge (Level la reenvía a su
+## sound_requested); touch_rings no recibe el nivel.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -42,5 +44,6 @@ static func touch_rings(p: Player, rings: Array) -> int:
 			continue
 		r.active = false
 		p.rings += 1
+		p.sound_requested.emit(SampleNames.RING)
 		got += 1
 	return got

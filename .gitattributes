@@ -6,6 +6,7 @@
 # Assets pesados en Git LFS (regla 3 de AGENTS.md).
 # Los .json de colisión y los .tres/.tscn quedan como texto para poder hacer diff.
 port/assets/**/*.png  filter=lfs diff=lfs merge=lfs -text
+port/assets/**/*.ico  filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.bmp  filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.gif  filter=lfs diff=lfs merge=lfs -text

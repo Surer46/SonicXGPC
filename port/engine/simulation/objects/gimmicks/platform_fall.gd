@@ -102,7 +102,9 @@ func step(level: Node) -> void:
 			any_air = true
 
 	if any_standing:
-		triggered = true
+		if not triggered:
+			triggered = true
+			request_sound(level, ObjectSampleNames.PLATFORM_FALL)
 		if not at_water and not hit_floor and ysp_sub < C.PLATFORM_FALL_MAX_SPEED:
 			ysp_sub = mini(ysp_sub + C.PLATFORM_FALL_ACCEL, C.PLATFORM_FALL_MAX_SPEED)
 	elif not at_water and ysp_sub > 0 and any_air:

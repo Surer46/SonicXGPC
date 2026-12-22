@@ -11,6 +11,8 @@ config_version=5
 
 config/name="Sonic XG+ Classic"
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/ui/icon/icon.png"
+config/windows_native_icon="res://assets/ui/icon/icon.ico"
 run/main_scene="res://menus/title/title_screen.tscn"
 
 [autoload]
@@ -25,6 +27,8 @@ window/size/window_width_override=1281
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+; Android (A140): horizontal con ambos sensores; en PC de escritorio no hace nada.
+window/handheld/orientation="sensor_landscape"
 
 [input]
 
@@ -83,6 +87,9 @@ common/physics_interpolation=false
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+; Android (A140) exige variantes ETC2/ASTC en la importación: se generan junto
+; a las de escritorio y no cambian el modo del arte (lossless, filtro nearest).
+textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true

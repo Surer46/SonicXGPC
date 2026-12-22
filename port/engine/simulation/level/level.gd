@@ -57,6 +57,10 @@ signal special_stage_requested(act: int, ring_id: int)
 ## A57: un jugador recogió un anillo perdido en (x, y) (F9 #1063 deja el
 ## destello 'Active 24'). Los que caducan o caen fuera del mapa no lo emiten.
 signal lost_ring_collected(x: int, y: int)
+## Único camino del sonido (nombre de la muestra de Fusion): aquí acaban las
+## señales de jugadores y objetos. Quien suena es la presentación (LevelAudio).
+signal sound_requested(sample: String)
+signal sound_stopped(sample: String)
 
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
@@ -167,6 +171,18 @@ var screen_size_override := Vector2i.ZERO:
 func _init() -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = rng_seed
+	triggers.sound_requested.connect(sound_requested.emit)
+
+
+## Lleva a sound_requested el sonido de los objetos con señal propia. La cápsula
+## y el cartel ya emiten por act_end.
+func _wire_sound_sources() -> void:
+	var sources: Array = [act_end, fang, eggman]
+	sources.append_array(knux_rocks)
+	sources.append_array(giant_rings)
+	for source: Object in sources:
+		if source != null and not source.is_connected("sound_requested", sound_requested.emit):
+			source.connect("sound_requested", sound_requested.emit)
 
 
 func _ready() -> void:
@@ -257,6 +273,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	giant_rings = p_giant_rings
 	_clear_wheels()
 	_clear_ramps()
+	_wire_sound_sources()
 	projectiles = []
 	checkpoints = {}
 	pending_scores = []
@@ -285,6 +302,8 @@ func add_player(input_source: InputSource, x: int, y: int) -> Player:
 	p.wall_edge_query = touches_camera_edge
 	p.ramp_query = find_ramp_entry
 	p.use_map_switchers = not has_layout
+	p.sound_requested.connect(sound_requested.emit)
+	p.sound_stopped.connect(sound_stopped.emit)
 	_apply_bounds(p)
 	p.set_pixel_position(x, y)
 	add_child(p)
@@ -331,6 +350,9 @@ func remove_player(p: Player) -> void:
 		fang.on_player_removed(p)
 	players.erase(p)
 	p.release_hang()
+	if p.sound_requested.is_connected(sound_requested.emit):
+		p.sound_requested.disconnect(sound_requested.emit)
+		p.sound_stopped.disconnect(sound_stopped.emit)
 	p.driven_by_level = false
 	p.wall_edge_query = Callable()
 	p.ramp = null
@@ -477,6 +499,7 @@ func spill_rings(px: int, py: int, count: int) -> void:
 	for i in count:
 		lost_rings.append(LostRing.create(px, py, i))
 	lost_ring_timer = C.LOST_RING_LIFE
+	sound_requested.emit(SampleNames.LOSE_RINGS)
 
 
 ## Obj37_Main de cada anillo perdido y luego ChangeRingFrame
@@ -683,6 +706,7 @@ func _load_objects(path: String) -> void:
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
 	discarded_by_kind = res.discarded_by_kind
+	_wire_sound_sources()
 	for e: Dictionary in inert_objects:
 		if str(e["object"]) == C.ROTATE_ANCHOR_NAME:
 			wheels.append(RotateWheel.create(int(e["id"]), Vector2i(int(e["x"]), int(e["y"]))))

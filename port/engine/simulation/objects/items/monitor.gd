@@ -135,6 +135,7 @@ func _break(level: Node) -> void:
 	_pushing.clear()
 	break_pending = false
 	broken = true
+	request_sound(level, ObjectSampleNames.DESTROY)
 	icon_active = true
 	icon_y_sub = y_sub
 	icon_ysp = C.MONITOR_ICON_Y_VEL
@@ -180,6 +181,11 @@ func apply_effect(p: Player, level: Node) -> void:
 			_spring_launch(p, C.SPRING_FORCE_YELLOW)
 		_:
 			pass  # feather, super_form: pendientes (ver entrega A8).
+	# A143: muestra del contenido, una sola vez al aplicarse (el icono ya no
+	# vuelve a aplicar).
+	var sample: String = ObjectSampleNames.MONITOR_EFFECTS.get(content, "")
+	if sample != "":
+		request_sound(level, sample)
 
 
 ## Monitores spring (#1171 amarillo, #1175 rojo de Final Fall): lanzan al

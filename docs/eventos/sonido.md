@@ -100,7 +100,7 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 | Explosión corta (Doomsday / escena FF2) | #162-#164, #178-#180 | — | #2150, #2152-#2158 | `39short` | auto | defecto | 1 vez |
 | Doomsday: láser disparo / fin / destruye | #190 (`son3k_025b`), #193 (`son3k_003b`) | — | #1925 (`son3k_025b`), #1926/#1927 (`son3k_003b` + corta `son3k_025b`) | `son3k_025b` / `son3k_003b` | auto | defecto | — |
 | Doomsday: explosión Egg Mask derrotado | #274 | — | — | `39` | auto | defecto | 1 vez (`code=-7`) |
-| Doomsday: pérdida/aviso de ring | #315 | — | — | `23` | auto | defecto | 1 vez (`ring 2 == 0` y `Death 2 == 0`) |
+| Doomsday: muerte al llegar a 0 rings | #315 | — | — | `23` | auto | defecto | 1 vez (`ring 2 == 0` y `Death 2 == 0`); no es un aviso |
 | Transición de música en escena FF2 | — | — | #2160 | `Music transition` | 32 | 64 | `code=12`, loops=`1` (1 vez) |
 
 ---

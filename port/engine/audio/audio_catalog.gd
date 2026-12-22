@@ -14,7 +14,13 @@ static var _loaded := false
 static var _valid := false
 static var _entries: Array[Dictionary] = []
 static var _by_id: Dictionary = {}
+## Nombre de la muestra en Fusion (campo "nombre") -> id.
+static var _id_by_name: Dictionary = {}
+## Nombres desconocidos ya avisados (un aviso por nombre).
+static var _unknown_warned: Dictionary = {}
 static var _stream_cache: Dictionary = {}
+## Cargas en hilo pendientes: cache_key -> {id, path, loop}.
+static var _pending_loads: Dictionary = {}
 
 
 static func ensure_loaded() -> bool:
@@ -24,6 +30,7 @@ static func ensure_loaded() -> bool:
 	_valid = false
 	_entries.clear()
 	_by_id.clear()
+	_id_by_name.clear()
 
 	if not FileAccess.file_exists(CATALOG_JSON_PATH):
 		push_error("AudioCatalog: falta %s" % CATALOG_JSON_PATH)
@@ -53,6 +60,9 @@ static func ensure_loaded() -> bool:
 		entry["path"] = AUDIO_DIR + archivo
 		_entries.append(entry)
 		_by_id[id] = entry
+		var sample := str(item.get("nombre", ""))
+		if sample != "":
+			_id_by_name[sample] = id
 
 	_valid = not _entries.is_empty()
 	return _valid
@@ -60,6 +70,7 @@ static func ensure_loaded() -> bool:
 
 static func clear_cache() -> void:
 	_stream_cache.clear()
+	_pending_loads.clear()
 
 
 static func all_entries() -> Array[Dictionary]:
@@ -89,9 +100,108 @@ static func has_id(id: String) -> bool:
 	return _by_id.has(id)
 
 
-static func get_entry(id: String) -> Dictionary:
+## Id de una muestra dada por id o por nombre de Fusion; "" si no existe.
+static func find_id(key: String) -> String:
 	ensure_loaded()
-	if not _by_id.has(id):
+	if _by_id.has(key):
+		return key
+	return str(_id_by_name.get(key, ""))
+
+
+## Como find_id(), avisando una sola vez de cada nombre desconocido.
+static func resolve(key: String) -> String:
+	var id := find_id(key)
+	if id == "" and not _unknown_warned.has(key):
+		_unknown_warned[key] = true
+		push_warning("AudioCatalog: muestra desconocida '%s'" % key)
+	return id
+
+
+static func is_music(key: String) -> bool:
+	return str(get_entry(key).get("categoria", "")) == CATEGORY_MUSIC
+
+
+## Carga los efectos de una escena (frame de Fusion) antes de que suenen.
+## Devuelve cuántos cargó. La música no entra.
+static func preload_scene_effects(scene: int) -> int:
+	var count := 0
+	for entry in effect_entries():
+		for s in entry.get("escenas", []):
+			if int(s) != scene:
+				continue
+			var looped := SampleNames.LOOPED.has(str(entry.get("nombre", "")))
+			if load_stream(str(entry["id"]), looped) != null:
+				count += 1
+			break
+	return count
+
+
+static func is_cached(key: String, loop: bool = false) -> bool:
+	return _stream_cache.has(_cache_key(find_id(key), loop))
+
+
+## Pide la carga en hilo de una muestra (id o nombre de Fusion) para evitar
+## tirones al cambiar de música. poll_preloads() pasa las terminadas a caché.
+static func preload_stream_async(key: String, loop: bool = false) -> bool:
+	var id := resolve(key)
+	if id == "":
+		return false
+	var cache_key := _cache_key(id, loop)
+	if _stream_cache.has(cache_key) or _pending_loads.has(cache_key):
+		return true
+	var base_key := _cache_key(id, not loop)
+	if _stream_cache.has(base_key):
+		var other := _stream_cache[base_key] as AudioStream
+		if other != null:
+			var copy := other.duplicate() as AudioStream
+			if copy != null:
+				apply_loop(copy, loop)
+				_stream_cache[cache_key] = copy
+				return true
+	var path := resource_path(id)
+	if path == "" or not ResourceLoader.exists(path):
+		return false
+	var err := ResourceLoader.load_threaded_request(path, "AudioStream")
+	if err != OK:
+		return false
+	_pending_loads[cache_key] = {"id": id, "path": path, "loop": loop}
+	return true
+
+
+## Recoge las cargas en hilo ya terminadas y las deja en la caché con su bucle.
+static func poll_preloads() -> int:
+	if _pending_loads.is_empty():
+		return 0
+	var completed := 0
+	for cache_key: String in _pending_loads.keys():
+		var info: Dictionary = _pending_loads[cache_key]
+		var path := str(info["path"])
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var loaded := ResourceLoader.load_threaded_get(path) as AudioStream
+			if loaded != null:
+				var stream := loaded.duplicate() as AudioStream
+				if stream != null:
+					apply_loop(stream, bool(info["loop"]))
+					_stream_cache[cache_key] = stream
+					completed += 1
+		_pending_loads.erase(cache_key)
+	return completed
+
+
+static func pending_preload_count() -> int:
+	return _pending_loads.size()
+
+
+static func _cache_key(id: String, loop: bool) -> String:
+	return "%s|%d" % [id, 1 if loop else 0]
+
+
+static func get_entry(key: String) -> Dictionary:
+	var id := find_id(key)
+	if id == "":
 		return {}
 	return _by_id[id] as Dictionary
 
@@ -110,17 +220,18 @@ static func duration_seconds(id: String) -> float:
 	return float(entry.get("duracion_ms", 0)) / 1000.0
 
 
-static func load_stream(id: String, loop: bool = false) -> AudioStream:
-	var entry := get_entry(id)
-	if entry.is_empty():
-		push_error("AudioCatalog: id desconocido '%s'" % id)
+## key: id o nombre de Fusion.
+static func load_stream(key: String, loop: bool = false) -> AudioStream:
+	var id := resolve(key)
+	if id == "":
 		return null
+	var entry := get_entry(id)
 
-	var cache_key := "%s|%d" % [id, 1 if loop else 0]
+	var cache_key := _cache_key(id, loop)
 	if _stream_cache.has(cache_key):
 		return _stream_cache[cache_key] as AudioStream
 
-	var base_key := "%s|%d" % [id, 0 if loop else 1]
+	var base_key := _cache_key(id, not loop)
 	var stream: AudioStream = null
 	if _stream_cache.has(base_key):
 		var other := _stream_cache[base_key] as AudioStream
@@ -131,7 +242,13 @@ static func load_stream(id: String, loop: bool = false) -> AudioStream:
 		if path == "" or not ResourceLoader.exists(path):
 			push_error("AudioCatalog: falta el recurso %s" % path)
 			return null
-		var loaded := load(path) as AudioStream
+		var loaded: AudioStream = null
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			loaded = ResourceLoader.load_threaded_get(path) as AudioStream
+		else:
+			loaded = load(path) as AudioStream
+		_pending_loads.erase(cache_key)
 		if loaded == null:
 			push_error("AudioCatalog: no se pudo cargar %s" % path)
 			return null

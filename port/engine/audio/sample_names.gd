@@ -1,0 +1,52 @@
+class_name SampleNames
+extends RefCounted
+## Nombres de las muestras de Fusion (campo "nombre" de audio.json) que piden la
+## simulación y el audio del nivel. Solo datos: no reproduce nada. Mapa de
+## eventos en docs/eventos/sonido.md.
+
+const JUMP := "Sound_Jump"
+const SPIN := "Sound_Spin"
+const SKID := "Sound_Skidding"
+const SPINDASH := "Sound_Spindash"
+const SPINDASH_RELEASE := "Sound_Release"
+const HURT := "Sound_Hurt"
+const LOSE_RINGS := "Sound_LoseRings"
+const WATER_SPLASH := "Sound_WaterSplash"
+const AIR_BELLS := "bells"
+const DROWN := "drown"
+## Choque contra una pared.
+const WALL_HIT := "Phut!"
+const RING := "Sound_Ring"
+const DASH := "dash"
+
+# The Doomsday.
+const FLIGHT_HIT := "2c"
+const FLIGHT_EXPLOSION := "39lo"
+const FLIGHT_BOSS_DEFEAT := "39"
+## Derrota al llegar a 0 anillos (F7 #315).
+const FLIGHT_DEFEAT := "23"
+const FLIGHT_LASER_FIRE := "son3k_025b"
+const FLIGHT_LASER_END := "son3k_003b"
+
+## Muestras que suenan en bucle hasta que se paran (vuelo de Tails).
+const LOOPED: Array[String] = ["Sound_TailsFly", "Sound_TailsFlyTired"]
+
+# Música y jingles de nivel (A144).
+const SUPER_MUSIC := "Preview 4"
+const INVINCIBLE := "Invincible"
+const SPEED_SHOES := "SpeedShoes"
+const ACT_END := "zoneend"
+const GAME_OVER := "00game over"
+const SUPER_FORM_JINGLE := "invincibility"
+const MUSIC_TRANSITION := "Music transition"
+
+## Muestras gestionadas por LevelMusic aunque en audio.json figuren como efectos.
+const MUSIC_JINGLES: Array[String] = [
+	ACT_END,
+	GAME_OVER,
+	MUSIC_TRANSITION,
+]
+
+
+static func is_music_sample(sample: String) -> bool:
+	return AudioCatalog.is_music(sample) or MUSIC_JINGLES.has(sample)

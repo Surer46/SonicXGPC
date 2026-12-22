@@ -48,6 +48,9 @@ const LIVES_HUD_SUPER_ANIM := 3
 
 const DEATH_EGG_RIGHT_MARGIN := 70
 const DEATH_EGG_START_Y := 34.0
+## Música de The Doomsday (F7 #65, docs/eventos/sonido.md sección 2).
+const MUSIC_TRACK := "Doomsday (2007)"
+const MUSIC_VOLUME := 64
 
 var auto_change_scene: bool = true
 var level: FlightLevel = null
@@ -185,6 +188,10 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		add_child(touch_controls)
 		touch_controls.setup(view)
 		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
+
+		var level_audio := LevelAudio.new()
+		add_child(level_audio)
+		level_audio.attach_flight(level, null, MUSIC_TRACK, MUSIC_VOLUME)
 
 		level.ticked.connect(_after_level_tick)
 	return player != null
