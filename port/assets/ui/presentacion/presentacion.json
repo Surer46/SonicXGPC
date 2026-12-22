@@ -1,0 +1,963 @@
+{
+  "schema_version": 1,
+  "escena_origen": 0,
+  "piezas": {
+    "fondo_sega_16x9": {
+      "archivo": "fondo_sega_16x9.png",
+      "imagen": 7050,
+      "ancho": 427,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "fondo_sega_4x3": {
+      "archivo": "fondo_sega_4x3.png",
+      "imagen": 1449,
+      "ancho": 320,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "logo_sega": {
+      "archivo": "logo_sega.png",
+      "imagen": 1450,
+      "ancho": 123,
+      "alto": 38,
+      "hotspot": [
+        61,
+        19
+      ]
+    },
+    "active_1206": {
+      "archivo": "corredores/active_1206.png",
+      "imagen": 1206,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1207": {
+      "archivo": "corredores/active_1207.png",
+      "imagen": 1207,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1208": {
+      "archivo": "corredores/active_1208.png",
+      "imagen": 1208,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1209": {
+      "archivo": "corredores/active_1209.png",
+      "imagen": 1209,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1210": {
+      "archivo": "corredores/active_1210.png",
+      "imagen": 1210,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1212": {
+      "archivo": "corredores/active_1212.png",
+      "imagen": 1212,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1213": {
+      "archivo": "corredores/active_1213.png",
+      "imagen": 1213,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_1242": {
+      "archivo": "corredores/active_1242.png",
+      "imagen": 1242,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2008": {
+      "archivo": "corredores/active_2008.png",
+      "imagen": 2008,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2009": {
+      "archivo": "corredores/active_2009.png",
+      "imagen": 2009,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_1243": {
+      "archivo": "corredores/active_1243.png",
+      "imagen": 1243,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_1244": {
+      "archivo": "corredores/active_1244.png",
+      "imagen": 1244,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_1245": {
+      "archivo": "corredores/active_1245.png",
+      "imagen": 1245,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_1246": {
+      "archivo": "corredores/active_1246.png",
+      "imagen": 1246,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_1247": {
+      "archivo": "corredores/active_1247.png",
+      "imagen": 1247,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2006": {
+      "archivo": "corredores/active_2006.png",
+      "imagen": 2006,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_5320": {
+      "archivo": "corredores/active_5320.png",
+      "imagen": 5320,
+      "ancho": 55,
+      "alto": 47,
+      "hotspot": [
+        36,
+        32
+      ]
+    },
+    "active_5321": {
+      "archivo": "corredores/active_5321.png",
+      "imagen": 5321,
+      "ancho": 50,
+      "alto": 43,
+      "hotspot": [
+        30,
+        29
+      ]
+    },
+    "active_5322": {
+      "archivo": "corredores/active_5322.png",
+      "imagen": 5322,
+      "ancho": 55,
+      "alto": 47,
+      "hotspot": [
+        18,
+        32
+      ]
+    },
+    "active_5323": {
+      "archivo": "corredores/active_5323.png",
+      "imagen": 5323,
+      "ancho": 50,
+      "alto": 43,
+      "hotspot": [
+        19,
+        29
+      ]
+    },
+    "active_2_1086": {
+      "archivo": "corredores/active_2_1086.png",
+      "imagen": 1086,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1167": {
+      "archivo": "corredores/active_2_1167.png",
+      "imagen": 1167,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1171": {
+      "archivo": "corredores/active_2_1171.png",
+      "imagen": 1171,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1172": {
+      "archivo": "corredores/active_2_1172.png",
+      "imagen": 1172,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1355": {
+      "archivo": "corredores/active_2_1355.png",
+      "imagen": 1355,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_2410": {
+      "archivo": "corredores/active_2_2410.png",
+      "imagen": 2410,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1782": {
+      "archivo": "corredores/active_2_1782.png",
+      "imagen": 1782,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1783": {
+      "archivo": "corredores/active_2_1783.png",
+      "imagen": 1783,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_2_1089": {
+      "archivo": "corredores/active_2_1089.png",
+      "imagen": 1089,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2382": {
+      "archivo": "corredores/active_2_2382.png",
+      "imagen": 2382,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2383": {
+      "archivo": "corredores/active_2_2383.png",
+      "imagen": 2383,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2384": {
+      "archivo": "corredores/active_2_2384.png",
+      "imagen": 2384,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2385": {
+      "archivo": "corredores/active_2_2385.png",
+      "imagen": 2385,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2416": {
+      "archivo": "corredores/active_2_2416.png",
+      "imagen": 2416,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2386": {
+      "archivo": "corredores/active_2_2386.png",
+      "imagen": 2386,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_2387": {
+      "archivo": "corredores/active_2_2387.png",
+      "imagen": 2387,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_2_9988": {
+      "archivo": "corredores/active_2_9988.png",
+      "imagen": 9988,
+      "ancho": 48,
+      "alto": 53,
+      "hotspot": [
+        33,
+        37
+      ]
+    },
+    "active_2_9992": {
+      "archivo": "corredores/active_2_9992.png",
+      "imagen": 9992,
+      "ancho": 53,
+      "alto": 52,
+      "hotspot": [
+        33,
+        37
+      ]
+    },
+    "active_2_9993": {
+      "archivo": "corredores/active_2_9993.png",
+      "imagen": 9993,
+      "ancho": 60,
+      "alto": 43,
+      "hotspot": [
+        33,
+        37
+      ]
+    },
+    "active_2_9994": {
+      "archivo": "corredores/active_2_9994.png",
+      "imagen": 9994,
+      "ancho": 48,
+      "alto": 53,
+      "hotspot": [
+        14,
+        37
+      ]
+    },
+    "active_2_9996": {
+      "archivo": "corredores/active_2_9996.png",
+      "imagen": 9996,
+      "ancho": 53,
+      "alto": 52,
+      "hotspot": [
+        19,
+        37
+      ]
+    },
+    "active_2_9995": {
+      "archivo": "corredores/active_2_9995.png",
+      "imagen": 9995,
+      "ancho": 60,
+      "alto": 43,
+      "hotspot": [
+        26,
+        37
+      ]
+    },
+    "active_3_9261": {
+      "archivo": "corredores/active_3_9261.png",
+      "imagen": 9261,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_1420": {
+      "archivo": "corredores/active_3_1420.png",
+      "imagen": 1420,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_9260": {
+      "archivo": "corredores/active_3_9260.png",
+      "imagen": 9260,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_2812": {
+      "archivo": "corredores/active_3_2812.png",
+      "imagen": 2812,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_9263": {
+      "archivo": "corredores/active_3_9263.png",
+      "imagen": 9263,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_4766": {
+      "archivo": "corredores/active_3_4766.png",
+      "imagen": 4766,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_9264": {
+      "archivo": "corredores/active_3_9264.png",
+      "imagen": 9264,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_5149": {
+      "archivo": "corredores/active_3_5149.png",
+      "imagen": 5149,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_5338": {
+      "archivo": "corredores/active_3_5338.png",
+      "imagen": 5338,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_7705": {
+      "archivo": "corredores/active_3_7705.png",
+      "imagen": 7705,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_10058": {
+      "archivo": "corredores/active_3_10058.png",
+      "imagen": 10058,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_5344": {
+      "archivo": "corredores/active_3_5344.png",
+      "imagen": 5344,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        30,
+        30
+      ]
+    },
+    "active_3_5347": {
+      "archivo": "corredores/active_3_5347.png",
+      "imagen": 5347,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_882": {
+      "archivo": "corredores/active_3_882.png",
+      "imagen": 882,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_10123": {
+      "archivo": "corredores/active_3_10123.png",
+      "imagen": 10123,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "active_3_5345": {
+      "archivo": "corredores/active_3_5345.png",
+      "imagen": 5345,
+      "ancho": 60,
+      "alto": 60,
+      "hotspot": [
+        29,
+        30
+      ]
+    },
+    "titulo_sonic": {
+      "archivo": "titulo_sonic.png",
+      "imagen": 568,
+      "ancho": 151,
+      "alto": 44,
+      "hotspot": [
+        75,
+        35
+      ],
+      "origen": [
+        10,
+        0
+      ]
+    },
+    "titulo_xg": {
+      "archivo": "titulo_xg.png",
+      "imagen": 568,
+      "ancho": 151,
+      "alto": 28,
+      "hotspot": [
+        65,
+        -7
+      ],
+      "origen": [
+        20,
+        42
+      ]
+    }
+  },
+  "animaciones": {
+    "active": {
+      "objeto": "Active",
+      "handle_objeto": 1,
+      "animaciones": {
+        "0": {
+          "rol": "heroes",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 50,
+              "velocidad_max": 50,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_1206",
+                "active_1207",
+                "active_1208",
+                "active_1209",
+                "active_1210",
+                "active_1212",
+                "active_1213",
+                "active_1242"
+              ],
+              "cuadros": [
+                1206,
+                1207,
+                1208,
+                1209,
+                1210,
+                1212,
+                1213,
+                1242
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 50,
+              "velocidad_max": 50,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_2008",
+                "active_2009",
+                "active_1243",
+                "active_1244",
+                "active_1245",
+                "active_1246",
+                "active_1247",
+                "active_2006"
+              ],
+              "cuadros": [
+                2008,
+                2009,
+                1243,
+                1244,
+                1245,
+                1246,
+                1247,
+                2006
+              ]
+            }
+          }
+        },
+        "1": {
+          "rol": "villanos",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 36,
+              "velocidad_max": 36,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_5320",
+                "active_5321"
+              ],
+              "cuadros": [
+                5320,
+                5321
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 36,
+              "velocidad_max": 36,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_5322",
+                "active_5323"
+              ],
+              "cuadros": [
+                5322,
+                5323
+              ]
+            }
+          }
+        }
+      }
+    },
+    "active_2": {
+      "objeto": "Active 2",
+      "handle_objeto": 7,
+      "animaciones": {
+        "0": {
+          "rol": "heroes",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 35,
+              "velocidad_max": 35,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_2_1086",
+                "active_2_1167",
+                "active_2_1171",
+                "active_2_1172",
+                "active_2_1355",
+                "active_2_2410",
+                "active_2_1782",
+                "active_2_1783"
+              ],
+              "cuadros": [
+                1086,
+                1167,
+                1171,
+                1172,
+                1355,
+                2410,
+                1782,
+                1783
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 35,
+              "velocidad_max": 35,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_2_1089",
+                "active_2_2382",
+                "active_2_2383",
+                "active_2_2384",
+                "active_2_2385",
+                "active_2_2416",
+                "active_2_2386",
+                "active_2_2387"
+              ],
+              "cuadros": [
+                1089,
+                2382,
+                2383,
+                2384,
+                2385,
+                2416,
+                2386,
+                2387
+              ]
+            }
+          }
+        },
+        "1": {
+          "rol": "villanos",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 30,
+              "velocidad_max": 30,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_2_9988",
+                "active_2_9992",
+                "active_2_9993",
+                "active_2_9992"
+              ],
+              "cuadros": [
+                9988,
+                9992,
+                9993,
+                9992
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 30,
+              "velocidad_max": 30,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_2_9994",
+                "active_2_9996",
+                "active_2_9995",
+                "active_2_9996"
+              ],
+              "cuadros": [
+                9994,
+                9996,
+                9995,
+                9996
+              ]
+            }
+          }
+        }
+      }
+    },
+    "active_3": {
+      "objeto": "Active 3",
+      "handle_objeto": 6,
+      "animaciones": {
+        "0": {
+          "rol": "heroes",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 32,
+              "velocidad_max": 32,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_3_9261",
+                "active_3_1420",
+                "active_3_9260",
+                "active_3_2812"
+              ],
+              "cuadros": [
+                9261,
+                1420,
+                9260,
+                2812
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 32,
+              "velocidad_max": 32,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_3_9263",
+                "active_3_4766",
+                "active_3_9264",
+                "active_3_5149"
+              ],
+              "cuadros": [
+                9263,
+                4766,
+                9264,
+                5149
+              ]
+            }
+          }
+        },
+        "1": {
+          "rol": "villanos",
+          "direcciones": {
+            "0": {
+              "direccion": "derecha",
+              "velocidad_min": 40,
+              "velocidad_max": 40,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_3_5338",
+                "active_3_7705",
+                "active_3_10058",
+                "active_3_5344"
+              ],
+              "cuadros": [
+                5338,
+                7705,
+                10058,
+                5344
+              ]
+            },
+            "16": {
+              "direccion": "izquierda",
+              "velocidad_min": 40,
+              "velocidad_max": 40,
+              "repetir": 0,
+              "cuadro_repeticion": 0,
+              "orden_cuadros": [
+                "active_3_5347",
+                "active_3_882",
+                "active_3_10123",
+                "active_3_5345"
+              ],
+              "cuadros": [
+                5347,
+                882,
+                10123,
+                5345
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "logo_titulo": {
+    "base": "port/assets/ui/logo/logo_xg.png",
+    "ancho": 171,
+    "alto": 70,
+    "hotspot": [
+      85,
+      35
+    ],
+    "sonic_origen": [
+      10,
+      0
+    ],
+    "xg_origen": [
+      20,
+      42
+    ]
+  }
+}

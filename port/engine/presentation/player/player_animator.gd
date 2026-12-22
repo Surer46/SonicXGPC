@@ -13,6 +13,8 @@ extends Node2D
 ##   nada de AnimationPlayer ni SpriteFrames.
 ## - Avanza un tick por _physics_process, con prioridad alta para correr
 ##   después del jugador y del nivel. tick() se puede llamar a mano (pruebas).
+## - Antes del primer tick (tarjeta de acto, nivel en pausa) ya dibuja al
+##   jugador apoyado en el suelo (show_initial_pose, A155), sin avanzar nada.
 ##
 ## Todos los valores de dibujo están aquí (no son física: no van en
 ## physics_constants.gd). La física se lee en subpíxeles (1 px = 256).
@@ -159,6 +161,9 @@ const CORKSCREW_BEHIND_Z := -1
 ## FLOOR_GAP: de pie en un suelo cuya superficie es la fila S, el centro queda
 ## en S - height_radius - 1; el suelo está height_radius + 1 px bajo el centro.
 const FLOOR_GAP := 1
+## Pose inicial (A155): máxima distancia, en px, entre los pies y el suelo para
+## dar por apoyado al jugador que aún no ha simulado ningún tick.
+const INITIAL_FLOOR_TOLERANCE := 1
 
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
@@ -200,6 +205,9 @@ var slope_drop := 0.0
 
 var sprite: Sprite2D
 
+## Lo dibujado es la pose inicial: el primer tick elige la animación de cero.
+var _initial_pose := false
+
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
 ## PlayerAnimationData.Direction -> Vector2i(izq, der) para wall_reach().
@@ -218,6 +226,10 @@ func _init() -> void:
 func _ready() -> void:
 	_apply_animation_from_settings()
 	UserSettings.subscribe(self, _apply_animation_from_settings)
+	show_initial_pose()
+	# La escena aún puede orientar al jugador después de añadirlo al nivel
+	# (add_player y luego facing_left): se repite al acabar el montaje.
+	show_initial_pose.call_deferred()
 
 
 func _apply_animation_from_settings() -> void:
@@ -232,25 +244,12 @@ func _physics_process(_delta: float) -> void:
 
 ## Un tick de dibujo: elige animación, avanza la imagen y coloca el sprite.
 func tick() -> void:
-	# Sin target, o un target que no es un Player: no hay nada que dibujar.
-	var p := target as Player
+	var p := _prepare_draw()
 	if p == null:
-		visible = false
-		z_index = 0
 		return
-	if data == null:
-		data = PlayerAnimationData.for_object(object_handle)
-		if data == null:
-			visible = false
-			z_index = 0
-			return
-	visible = true
-	z_index = CORKSCREW_BEHIND_Z if is_behind_corkscrew(p) else 0
-	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
-	# Herido o muerto: Obj01_Hurt / _Dead no pasan por Obj01_Display, siempre se ve.
-	sprite.visible = p.hurt or p.dead or blink_visible(p.blink_time)
-	var next := anim_for(p, anim)
-	var changed := next != anim
+	var next := anim_for(p, -1 if _initial_pose else anim)
+	var changed := next != anim or _initial_pose
+	_initial_pose = false
 	if changed:
 		set_animation(next)
 	direction = direction_for(p, anim)
@@ -272,6 +271,60 @@ func tick() -> void:
 		advance(anim_speed(p, anim, d.speed))
 	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
 	_place(p, current_direction())
+
+
+## Dibuja al jugador recién colocado sin esperar un tick (A155): solo si aún no
+## ha simulado ninguno y tiene el suelo bajo los pies (quien entra por el aire
+## aparece con su primer tick). Solo lee el jugador y no avanza la animación:
+## el primer tick() da lo mismo que sin esta llamada.
+func show_initial_pose() -> void:
+	if anim != -1 and not _initial_pose:
+		return
+	var p := _prepare_draw()
+	if p == null or p.frame_count != 0 or not _stands_on_floor(p):
+		return
+	# Apoyado aunque grounded aún sea false: sin cuadro suelto de aire.
+	set_animation(anim_for(p, -1, true))
+	_initial_pose = true
+	direction = direction_for(p, anim)
+	var d := current_direction()
+	if d == null:
+		return
+	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
+	_place(p, d)
+
+
+## Parte común de tick() y show_initial_pose(): carga los datos y pone la
+## visibilidad y la capa. null si no hay nada que dibujar.
+func _prepare_draw() -> Player:
+	# Sin target, o un target que no es un Player: no hay nada que dibujar.
+	var p := target as Player
+	if p != null and data == null:
+		data = PlayerAnimationData.for_object(object_handle)
+	if p == null or data == null:
+		visible = false
+		z_index = 0
+		return null
+	visible = true
+	z_index = CORKSCREW_BEHIND_Z if is_behind_corkscrew(p) else 0
+	# Parpadeo: solo la visibilidad del sprite (Obj01_Display).
+	# Herido o muerto: Obj01_Hurt / _Dead no pasan por Obj01_Display, siempre se ve.
+	sprite.visible = p.hurt or p.dead or blink_visible(p.blink_time)
+	return p
+
+
+## Alguno de los dos sensores de los pies toca el terreno (solo lectura).
+static func _stands_on_floor(p: Player) -> bool:
+	if p.collision_map == null:
+		return false
+	var feet := p.pixel_y() + p.height_radius
+	for side in [-1, 1]:
+		var found := [null]
+		var distance := TileSensor.find_floor(p.collision_map, p.collision_layer_index, true,
+				feet, p.pixel_x() + side * p.width_radius, C.TILE_SIZE, false, true, found)
+		if found[0] != null and absi(distance) <= INITIAL_FLOOR_TOLERANCE:
+			return true
+	return false
 
 
 ## Cambia de animación: imagen 0, acumulador 0.
@@ -343,7 +396,9 @@ func advance_ticks(next_ticks: int) -> void:
 
 ## Animación para el estado del jugador. Función pura: solo lee p (y la
 ## animación anterior, para que el frenado siga hasta cambiar de sentido).
-static func anim_for(p: Player, previous := -1) -> int:
+## standing: se dibuja apoyado aunque p.grounded sea false (pose inicial).
+static func anim_for(p: Player, previous := -1, standing := false) -> int:
+	var grounded := p.grounded or standing
 	# Colgado de un Rotate Block (A40): la anim 15 de PlayerSkin_Sonic mientras
 	# Player.hang_wheel no sea null, sea cual sea la velocidad.
 	if p.hang_wheel != null:
@@ -354,7 +409,7 @@ static func anim_for(p: Player, previous := -1) -> int:
 		return ANIM_DEATH
 	if p.hurt:
 		return ANIM_HURT
-	if p.victory_pose and p.grounded:
+	if p.victory_pose and grounded:
 		return ANIM_VICTORY
 	if p.wall_stuck:
 		return ANIM_WALL
@@ -363,9 +418,9 @@ static func anim_for(p: Player, previous := -1) -> int:
 	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
 	# #2120 exige apoyado: si un resorte despega en este tick, manda el resorte).
 	# En las demás rampas manda el estado normal (rodando por #2123).
-	if p.grounded and p.ramp != null and p.ramp.forces_ball():
+	if grounded and p.ramp != null and p.ramp.forces_ball():
 		return ANIM_ROLL
-	if not p.grounded:
+	if not grounded:
 		# Caída inicial de Final Fall 1 (A34; F9 E#2390 Active 5 -> Y=9 -> E#892
 		# anim 8): mientras fall_intro_lock siga activo y el jugador esté en el aire.
 		if _is_fall_intro(p):

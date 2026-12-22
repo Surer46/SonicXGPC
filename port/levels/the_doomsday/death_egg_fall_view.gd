@@ -140,7 +140,7 @@ func setup(
 		_hyper_stars = HyperStars.new()
 		_hyper_stars.name = "HyperStars"
 		_actors_layer.add_child(_hyper_stars)
-		if not _hyper_stars.setup():
+		if not _hyper_stars.setup(DeathEggFallSim.ESCENA_JSON_PATH):
 			return false
 
 		_setup_done = true

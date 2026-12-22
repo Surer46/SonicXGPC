@@ -15,7 +15,6 @@ const MEDIUM_FRAME := 0
 
 ## Objeto 811 (destello de la Master Emerald): la estrella grande se compone con
 ## su diagonal y, encima, su cruz.
-const EMERALD_SCENE_JSON := "res://assets/death_egg_fall/escena.json"
 const LARGE_DIAGONAL_IMAGE := 3198
 const LARGE_CROSS_IMAGE := 3190
 const LARGE_SIZE := Vector2i(29, 29)
@@ -45,9 +44,12 @@ var _hotspots: Array[Vector2i] = []
 var _ticks: int = 0
 
 
-func setup() -> bool:
+## `scene_json_path` lo da quien monta la escena: este archivo no nombra zonas.
+func setup(scene_json_path: String) -> bool:
 	if not hyper_sprites.is_empty():
 		return true
+	if scene_json_path.is_empty():
+		return false
 
 	var anim_data := PlayerAnimationData.for_object(STAR_HANDLE)
 	if anim_data == null:
@@ -55,7 +57,7 @@ func setup() -> bool:
 	var dir := anim_data.get_direction(STAR_ANIM_ID, STAR_DIRECTION)
 	if dir == null or dir.textures.size() <= maxi(SMALL_FRAME, MEDIUM_FRAME):
 		return false
-	var large := _compose_large_texture()
+	var large := _compose_large_texture(scene_json_path)
 	if large == null:
 		return false
 
@@ -119,8 +121,10 @@ func _hide() -> void:
 		sp.visible = false
 
 
-static func _compose_large_texture() -> Texture2D:
-	var assets := FlightSceneAssets.load_from_json(EMERALD_SCENE_JSON)
+static func _compose_large_texture(scene_json_path: String) -> Texture2D:
+	var assets := FlightSceneAssets.load_from_json(scene_json_path)
+	if not assets.is_valid():
+		return null
 	var diagonal := assets.load_image_texture(LARGE_DIAGONAL_IMAGE)
 	var cross := assets.load_image_texture(LARGE_CROSS_IMAGE)
 	if diagonal == null or cross == null:

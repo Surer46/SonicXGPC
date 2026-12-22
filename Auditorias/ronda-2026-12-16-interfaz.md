@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 29 · cerradas 28 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 8 663 091
-- **Actualizado:** 2026-12-21 20:59
+- **Tareas:** 31 · cerradas 30 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 8 949 734
+- **Actualizado:** 2026-12-21 22:02
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -34,4 +34,6 @@
 | T089 | A98d: miniaturas de Final Fall y Cyber City en su sitio | aceptada | Neon | 1 | 209 011 | — | [auditoría](auditoria-2026-12-17-T089.md) |
 | T090 | A99d: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T090.md) |
 | T142 | A151: OPTIONS: quitar la fila BACK cuando la guía de controles ya la muestra | aceptada | Gemini | 1 | 153 238 | 255 files changed, 23984 insertions(+), 339 deletions(-) | [auditoría](auditoria-2026-12-21-T142.md) |
-| T144 | A153: cartel de fin de acto: el recuento usa las cifras del HUD | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T144.md) |
+| T144 | A153: cartel de fin de acto: el recuento usa las cifras del HUD | aceptada | SubQ, Claude Code | 3 | 150 896 | 381 files changed, 31698 insertions(+), 561 deletions(-) | [auditoría](auditoria-2026-12-21-T144.md) |
+| T146 | A155: Sonic se ve desde que se destapa la zona, no al terminar la tarjeta | aceptada | Claude Code | 1 | 135 747 | 368 files changed, 30282 insertions(+), 455 deletions(-) | [auditoría](auditoria-2026-12-21-T146.md) |
+| T152 | A161: borrar las cifras antiguas del recuento, ya sin uso | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T152.md) |
