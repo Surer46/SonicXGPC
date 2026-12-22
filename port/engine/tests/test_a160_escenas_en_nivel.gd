@@ -84,6 +84,9 @@ func test_eggman_en_el_nivel() -> Variant:
 	for t in range(1, 721):
 		_tick(s)
 		_see(s, seen)
+		for part: Dictionary in _scenes(s).visible_parts():
+			if part["object"] == "Active 8" and part["handle"] != 1222:
+				errors.append("cohete con handle %d" % part["handle"])
 		shaken = shaken or lv.camera.offset != Vector2.ZERO
 		if audio.current_music_id() != last_music:
 			last_music = audio.current_music_id()
@@ -163,9 +166,19 @@ func test_metal_en_el_nivel() -> Variant:
 	var locked := false
 	var order_ok := true
 	var sides := {}
+	var emeralds := 0
+	var masters := 0
+	var rockets := 0
 	for i in 140:
 		_tick(s)
 		_see(s, seen)
+		var parts := _scenes(s).visible_parts()
+		var count := func(piece: String, handle: int) -> int:
+			return parts.filter(func(q: Dictionary) -> bool:
+				return q["object"] == piece and q["id"] == -1 and q["handle"] == handle).size()
+		emeralds = maxi(emeralds, count.call("Active 19", 1290))
+		masters = maxi(masters, count.call("Master Emerald", 334))
+		rockets += parts.filter(func(q: Dictionary) -> bool: return q.get("handle", 0) == 1222).size()
 		locked = locked or p.control_locked
 		var metal: Sprite2D = view.sprite_of("zscene_Active object 8#0")
 		for part: Dictionary in _scenes(s).visible_parts():
@@ -181,6 +194,8 @@ func test_metal_en_el_nivel() -> Variant:
 	for key: String in keys:
 		if not seen.has(key):
 			errors.append("sin dibujar %s" % key)
+	if [emeralds, masters, rockets] != [7, 1, 0]:
+		errors.append("esmeraldas/Master/cohetes %s" % [[emeralds, masters, rockets]])
 	if not order_ok or sides.size() != 2:
 		errors.append("orden de esmeraldas: ok=%s lados=%s" % [order_ok, sides.keys()])
 	if sounds.get("dash", 0) != 1:

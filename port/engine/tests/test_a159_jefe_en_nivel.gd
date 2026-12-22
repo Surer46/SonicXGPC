@@ -127,13 +127,18 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 		if boss.y > lv.camera.view_y() + 40:
 			break
 	var body := view.sprite_of("zboss_body")
-	var cannon := view.sprite_of("zboss_cannon")
 	if body == null or not body.visible or body.texture == null \
 			or body.position != Vector2(boss.x, boss.y):
 		errors.append("el cuerpo no se dibuja")
-	elif cannon == null or not cannon.visible or cannon.get_index() > body.get_index() \
-			or cannon.position != Vector2(boss.x, boss.y) + Vector2(C.FF2_BOSS_CANNON_OFFSET):
-		errors.append("el cañón no se dibuja detrás del cuerpo")
+	# Los dos 'Boss Cannon' son sensores (rectángulos lisos): ni se ven ni se cargan.
+	for part: String in FinalFallAct2Boss.SENSOR_NAMES:
+		if boss.part_ids[part] in boss.layout_ids():
+			errors.append("se pide la imagen de %s" % part)
+	for child: Node in view.get_children():
+		var sprite := child as Sprite2D
+		if sprite != null and sprite.visible and sprite.texture != null \
+				and sprite.texture.resource_path.get_file() in ["2815.png", "2822.png"]:
+			errors.append("se ve un sensor del cañón")
 	if not s.parallax.ff2_group_209_active:
 		errors.append("el fondo no se inclina")
 
@@ -168,6 +173,8 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 	var flash_seen := false
 	var escape_seen := false
 	var x := lv.act_end.boss_min_x + 16
+	var shake_drawn := false
+	var shake_wrong := false
 	for i in 700:
 		# Derrotado el jefe, la cámara avanza hacia la cápsula si Sonic va delante.
 		var ahead := x
@@ -183,6 +190,11 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 			and view.sprite_of("zboss_escape").visible)
 		flash_seen = flash_seen or not view.effects.of_handle(1176).is_empty()
 		shots_seen = shots_seen or not boss.shots.is_empty()
+		# #1887: la roca que cae sacude solo la cámara dibujada.
+		shake_drawn = shake_drawn or lv.camera.offset != Vector2.ZERO
+		shake_wrong = shake_wrong or lv.camera.offset != Vector2(boss.shake)
+	if errors.is_empty() and (not shake_drawn or shake_wrong or lv.camera.offset != Vector2.ZERO):
+		errors.append("sacudida: vista=%s distinta=%s final=%s" % [shake_drawn, shake_wrong, lv.camera.offset])
 	if errors.is_empty():
 		if not (rocks_seen and escape_seen and flash_seen):
 			errors.append("sin dibujar: roca=%s huida=%s destello=%s" % [rocks_seen, escape_seen, flash_seen])

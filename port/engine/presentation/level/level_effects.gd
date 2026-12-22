@@ -321,11 +321,14 @@ func _on_shake_requested(ticks: int) -> void:
 
 
 ## Sacudida: solo desplaza lo dibujado (Camera2D.offset), no la cámara lógica.
+## Las escenas piden una duración; el jefe de zona lleva su desplazamiento.
 func _step_shake() -> void:
 	var offset := Vector2.ZERO
 	if _shake_ticks > 0:
 		_shake_ticks -= 1
 		offset = Vector2(_rng.randi_range(-SHAKE_PX, SHAKE_PX), _rng.randi_range(-SHAKE_PX, SHAKE_PX))
+	if _level.zone_boss != null:
+		offset += Vector2(_level.zone_boss.get("shake") as Vector2i)
 	if _level.camera != null:
 		_level.camera.offset = offset
 

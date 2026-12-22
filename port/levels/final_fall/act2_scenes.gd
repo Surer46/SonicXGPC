@@ -121,9 +121,17 @@ const PIECE_NAMES: Array[String] = [
 ]
 ## 'fangbomb' del layout: su entrada solo presta el objeto a las creadas (#83).
 const BOMB_NAME := "fangbomb"
-## 'Active 8' (frame 10) no está en el layout: lo crean #2142-#2145.
-const EGG_SHOT_HANDLE := 1222
-const EGG_SHOT_LAYER := 1
+## Piezas que pueden no tener entrada en el nivel: nombre -> object_handle y capa
+## del .mfa. 'Active 8' (frame 10) lo crean #2142-#2145; 'Master Emerald' y las
+## 'Active 19' esperan bajo el borde del mapa y el cargador las descarta.
+const OFF_MAP_PARTS := {
+	"Active 8": {"handle": 1222, "layer": 1},
+	"Master Emerald": {"handle": 334, "layer": 1},
+	"Active 19": {"handle": 1290, "layer": 1},
+}
+## Puesto de la Master Emerald al dibujar: su id del layout, delante de Metal
+## Sonic ('Active object 8', 351) como en el .mfa.
+const MASTER_EMERALD_RANK := 365
 ## Disparadores de fondo que #2160 destruye ('outside 2' e 'inside 2').
 const BG_TRIGGERS_REMOVED: Array[String] = ["bg_outside_2", "bg_inside_2"]
 
@@ -251,10 +259,13 @@ func layout_ids() -> Array[int]:
 
 ## Objetos que se dibujan sin entrada en el layout.
 func extra_handles() -> Array[int]:
-	return [EGG_SHOT_HANDLE]
+	var handles: Array[int] = []
+	for spec: Dictionary in OFF_MAP_PARTS.values():
+		handles.append(int(spec["handle"]))
+	return handles
 
 
-## Piezas visibles de atrás hacia delante: {key, id (-1 sin layout), handle,
+## Piezas visibles de atrás hacia delante: {key, id (-1 sin layout), handle y
 ## layer (solo si id es -1), x, y, anim, direction}. El orden sigue los ids del
 ## layout; #2142 (Eggman) y #2164 / #2165 (esmeraldas) mandan al frente o al fondo.
 func visible_parts() -> Array[Dictionary]:
@@ -270,14 +281,19 @@ func visible_parts() -> Array[Dictionary]:
 		var part := piece.duplicate()
 		part["key"] = "%s#%d" % [oname, n]
 		part["id"] = -1 if ids.is_empty() else int(ids[n % ids.size()])
-		part["handle"] = EGG_SHOT_HANDLE
-		part["layer"] = EGG_SHOT_LAYER
+		if ids.is_empty():
+			if not OFF_MAP_PARTS.has(oname):
+				push_warning("FinalFallAct2Scenes: '%s' sin objeto conocido, no se dibuja" % oname)
+				continue
+			part.merge(OFF_MAP_PARTS[oname])
 		if oname == "Active 19":
 			(front if piece["front"] else back).append(part)
 			continue
 		# Disparos y bombas se crean en juego: encima de lo que ya estaba.
 		var rank: int = part["id"]
-		if oname == "Active 8" or oname == BOMB_NAME:
+		if oname == "Master Emerald":
+			rank = MASTER_EMERALD_RANK
+		elif oname == "Active 8" or oname == BOMB_NAME:
 			rank = 1 << 20
 		if oname == "eggman chase big" and piece["front"]:
 			rank = 1 << 21

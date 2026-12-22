@@ -36,6 +36,7 @@ var intro_transition_volume := 100
 ##   señales sound_requested(sample), sound_stopped(sample), effect_requested(name,
 ##   pos) y music_requested(action, sample, value);
 ##   flash_on, music_track y group_209_active (fondo de la pelea);
+##   shake: Vector2i (desplazamiento de la sacudida en este tick, solo dibujo);
 ##   layout_ids() y visible_parts() -> [{key, id, x, y, anim, direction}].
 func create_boss(_inert: Array) -> LevelObject:
 	return null
