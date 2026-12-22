@@ -304,9 +304,10 @@ func _step_meteors(level: Level) -> void:
 
 func _spawn_rock(level: Level) -> void:
 	var view := _view(level)
-	var px: int = view.position.x + level.next_random(C.FF2_METEOR_SPAWN_RAND_X)
+	var arena_x: int = view.position.x + level.camera.inset_x()
+	var px: int = arena_x + level.next_random(C.FF2_METEOR_SPAWN_RAND_X)
 	var py: int = view.position.y + C.FF2_METEOR_SPAWN_DY
-	var dirs := C.FF2_METEOR_DIRS_RIGHT if px < view.position.x + C.FF2_METEOR_SPLIT_X \
+	var dirs := C.FF2_METEOR_DIRS_RIGHT if px < arena_x + C.FF2_METEOR_SPLIT_X \
 		else C.FF2_METEOR_DIRS_LEFT
 	var dir: int = dirs[level.next_random(dirs.size())]
 	var speed: int = C.FF2_METEOR_SPEED_MIN + level.next_random(C.FF2_METEOR_SPEED_RAND)
