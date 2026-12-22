@@ -11,6 +11,8 @@ const CLASSIC := Vector2i(320, 224)
 
 static func _isolate() -> Dictionary:
 	var prev_cfg := ScreenMode.config_path
+	var prev_mode := ScreenMode.selected
+	ScreenMode.select(ScreenMode.DEFAULT_ASPECT)
 	ScreenMode.config_path = TEST_CONFIG
 	DirAccess.remove_absolute(TEST_CONFIG)
 	TouchLayout.extra_button_defs.clear()
@@ -21,12 +23,13 @@ static func _isolate() -> Dictionary:
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
-	return {"config_path": prev_cfg}
+	return {"config_path": prev_cfg, "mode": prev_mode}
 
 
 static func _restore(state: Dictionary) -> void:
 	DirAccess.remove_absolute(TEST_CONFIG)
 	ScreenMode.config_path = str(state["config_path"])
+	ScreenMode.select(state["mode"])
 	TouchLayout.extra_button_defs.clear()
 	TouchAvailability.reset_runtime_state()
 	LevelHud.cmdline_args_override = null

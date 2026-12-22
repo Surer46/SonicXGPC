@@ -41,7 +41,11 @@ var _logo: Sprite2D = null
 var _runner_sprites: Array[Sprite2D] = []
 
 
+## Se puede volver a llamar para redisponer la escena en otra vista.
 func setup(view: Vector2i, p_villains: bool) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.free()
 	_view = view
 	villains = p_villains
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(JSON_PATH))

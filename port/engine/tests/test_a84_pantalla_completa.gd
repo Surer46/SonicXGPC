@@ -253,14 +253,14 @@ func test_ciclo_opciones_en_los_dos_sentidos() -> Variant:
 	var ss_row := opt.option_row("screen_size")
 	var forward_labels := [ss_row.value_text]
 	var forward_sizes := [opt.view_size]
-	for _i in 3:
+	for _i in 4:
 		opt.handle_input(_key(KEY_RIGHT, true))
 		forward_labels.append(ss_row.value_text)
 		forward_sizes.append(opt.view_size)
 
 	var backward_labels := [ss_row.value_text]
 	var backward_sizes := [opt.view_size]
-	for _i in 3:
+	for _i in 4:
 		opt.handle_input(_key(KEY_LEFT, true))
 		backward_labels.append(ss_row.value_text)
 		backward_sizes.append(opt.view_size)
@@ -268,13 +268,14 @@ func test_ciclo_opciones_en_los_dos_sentidos() -> Variant:
 	opt.free()
 	_restore(st)
 
-	if forward_labels != ["16:9", "16:10", "4:3", "16:9"]:
+	# Sin ventana (headless), AUTO mide lo que 16:9.
+	if forward_labels != ["16:9", "16:10", "4:3", "AUTO", "16:9"]:
 		return "ciclo derecha etiquetas: %s" % str(forward_labels)
-	if forward_sizes != [VIEW_16_9, VIEW_16_10, VIEW_4_3, VIEW_16_9]:
+	if forward_sizes != [VIEW_16_9, VIEW_16_10, VIEW_4_3, VIEW_16_9, VIEW_16_9]:
 		return "ciclo derecha tamaños: %s" % str(forward_sizes)
-	if backward_labels != ["16:9", "4:3", "16:10", "16:9"]:
+	if backward_labels != ["16:9", "AUTO", "4:3", "16:10", "16:9"]:
 		return "ciclo izquierda etiquetas: %s" % str(backward_labels)
-	if backward_sizes != [VIEW_16_9, VIEW_4_3, VIEW_16_10, VIEW_16_9]:
+	if backward_sizes != [VIEW_16_9, VIEW_16_9, VIEW_4_3, VIEW_16_10, VIEW_16_9]:
 		return "ciclo izquierda tamaños: %s" % str(backward_sizes)
 	return true
 

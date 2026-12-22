@@ -122,7 +122,7 @@ func step() -> void:
 	if not _setup_done:
 		return
 	tick += 1
-	# Dentro de la presentación manda ella: sus otras capas no se redisponen.
+	# Dentro de la presentación la redispone ella, junto con sus otras capas.
 	if listen_input:
 		var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
 		if next != Vector2i.ZERO:

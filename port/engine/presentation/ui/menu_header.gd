@@ -3,7 +3,7 @@ extends Sprite2D
 ## Encabezado de título común para pantallas de menú (A91).
 ##
 ## Carga la textura del título y se posiciona centrado horizontalmente con el
-## borde superior en TOP_Y (y = 6).
+## borde superior en TOP_Y (y = 6), o más abajo si el área segura lo pide.
 
 const TOP_Y := 6
 const DEFAULT_HEIGHT := 14
@@ -23,12 +23,13 @@ func setup(texture_path: String, view_size: Vector2i) -> void:
 
 
 func layout(view_size: Vector2i) -> void:
+	var top := maxi(TOP_Y, ScreenMode.safe_rect(view_size).position.y)
 	if texture != null:
 		@warning_ignore("integer_division")
 		var hx := int((view_size.x - int(texture.get_width())) / 2)
-		position = Vector2(hx, TOP_Y)
+		position = Vector2(hx, top)
 	else:
-		position = Vector2(0, TOP_Y)
+		position = Vector2(0, top)
 
 
 func rect() -> Rect2:

@@ -403,6 +403,43 @@ func test_g_cambio_en_vivo() -> Variant:
 	return true
 
 
+## Un margen superior grande baja el encabezado de los menús.
+func test_i_encabezado_bajo_el_margen_superior() -> Variant:
+	var state := _isolate(false)
+	var view := _phone(520)
+	ScreenMode.safe_area_override = Rect2i(0, 16 * SCALE, view.x * SCALE, 224 * SCALE)
+	var header := MenuHeader.new()
+	header.layout(view)
+	var y := header.position.y
+	header.free()
+	_restore(state)
+	return true if y == 16.0 else "encabezado en y=%s con margen superior 16" % str(y)
+
+
+## La presentación sigue a la ventana: plegar o girar con ella en marcha.
+func test_j_presentacion_sigue_a_la_ventana() -> Variant:
+	var state := _isolate(false)
+	var intro := IntroScreen.new()
+	intro.auto_step = false
+	intro.auto_change_scene = false
+	intro.setup(_phone(427), false, 1)
+	var error := ""
+	for width: int in [576, 384]:
+		var view := _phone(width)
+		intro.step()
+		if intro.view_size != view or intro.cover_rect().size != Vector2(view):
+			error += "%d: vista %s, fundido %s. " % [width, str(intro.view_size), str(intro.cover_rect().size)]
+		for y: int in [0, 120, 239]:
+			var x := _gap(intro.sega(), y, width)
+			if x >= 0:
+				error += "%d: hueco SEGA en (%d, %d). " % [width, x, y]
+		if intro.title_screen().view_size != view:
+			error += "%d: título en %s. " % [width, str(intro.title_screen().view_size)]
+	intro.free()
+	_restore(state)
+	return true if error == "" else error
+
+
 func test_h_modos_fijos_como_antes() -> Variant:
 	var state := _isolate(true)
 	ScreenMode.screen_size_override = Vector2i(2304, 960)
