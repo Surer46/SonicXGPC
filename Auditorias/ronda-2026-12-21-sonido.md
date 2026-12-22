@@ -1,8 +1,8 @@
 # Ronda sonido
 
-- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 2 039 296
-- **Actualizado:** 2026-12-22 02:31
+- **Tareas:** 11 · cerradas 11 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 2 203 270
+- **Actualizado:** 2026-12-22 02:41
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -16,4 +16,4 @@
 | T166 | A174: la música del nivel empieza con la tarjeta del acto | aceptada | SubQ | 1 | 264 905 | 653 files changed, 53803 insertions(+), 1109 deletions(-) | [auditoría](auditoria-2026-12-22-T166.md) |
 | T167 | A175: los efectos suenan sin el silencio inicial de su archivo | aceptada | Claude Code | 1 | 88 661 | 665 files changed, 55262 insertions(+), 1117 deletions(-) | [auditoría](auditoria-2026-12-22-T167.md) |
 | T168 | A176: música y efectos de los menús | aceptada | Claude Code | 1 | 292 194 | 687 files changed, 58033 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T168.md) |
-| T169 | A177: efectos sin retardo en Android (SoundPool) | corriendo | Claude Code | 1 | 0 | 687 files changed, 58033 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T169.md) |
+| T169 | A177: efectos sin retardo en Android (SoundPool) | aceptada | Claude Code | 1 | 163 974 | 695 files changed, 58843 insertions(+), 1153 deletions(-) | [auditoría](auditoria-2026-12-22-T169.md) |
