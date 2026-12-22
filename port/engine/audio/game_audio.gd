@@ -5,6 +5,8 @@ extends Node
 ## Gestiona los buses Music y Effects bajo Master (creándolos por código si no
 ## existen), un reproductor único de música y un grupo fijo de reproductores de
 ## efectos que pueden sonar a la vez. La simulación nunca conoce este módulo.
+## Cada efecto sale por el EffectBackend si este lo acepta (A177) y, si no, por
+## un reproductor de Godot: nunca por los dos.
 
 const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
@@ -43,6 +45,10 @@ var _last_effect_start: float = 0.0
 var _effect_ids: Dictionary = {}
 var _looping: Dictionary = {}
 var _effects_paused := false
+
+var _backend: EffectBackend = null
+## Voz del backend del último efecto; 0 si salió por un reproductor.
+var _last_effect_voice := 0
 
 
 static func ensure_buses() -> void:
@@ -123,18 +129,44 @@ static func _apply_bus_volume(bus_name: StringName, volume: int) -> void:
 		AudioServer.set_bus_volume_db(idx, volume_to_db(clamped))
 
 
-func _init() -> void:
+func _init(backend: EffectBackend = null) -> void:
 	ensure_buses()
 	_build_players()
+	_backend = backend if backend != null else _create_backend()
 	UserSettings.subscribe(self, _on_settings_changed)
-	apply_volume_settings()
+	_on_settings_changed()
 
 
+## Única elección de plataforma de los efectos.
+static func _create_backend() -> EffectBackend:
+	if OS.has_feature("android"):
+		var pool := AndroidEffectBackend.create_pool()
+		if pool != null:
+			var android := AndroidEffectBackend.new(pool)
+			android.prepare_all()
+			return android
+	return EffectBackend.new()
+
+
+## El backend no pasa por los buses: recibe el volumen aparte.
 func _on_settings_changed() -> void:
 	apply_volume_settings()
+	var volume := UserSettings.sanitize_volume(UserSettings.active().sfx_volume)
+	_backend.set_volume(float(volume) / float(UserSettings.MAX_VOLUME))
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			_backend.set_app_paused(true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			_backend.set_app_paused(false)
+		NOTIFICATION_PREDELETE:
+			_backend.release()
 
 
 func _process(_delta: float) -> void:
+	_backend.update()
 	if _current_music_id == "":
 		return
 	if is_inside_tree() and _music_scene != null:
@@ -221,12 +253,36 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 		return false
 	var id := AudioCatalog.find_id(key)
 	if loop:
+		if _backend.has_loop(id):
+			return true
 		for other: AudioStreamPlayer in _looping:
 			if _effect_ids.get(other) == id:
 				return true
+	var start := SampleLeadIn.start_seconds(id, loop)
+	var gain := clampi(volume, 0, 100) / 100.0
+	var voice := _backend.play(id, 0.0 if side == SIDE_RIGHT_CHANNEL else gain,
+		0.0 if side == SIDE_LEFT_CHANNEL else gain, loop)
+	var player: AudioStreamPlayer = null
+	if voice == 0:
+		player = _play_on_player(stream, id, side, loop, volume, start)
+		if player == null:
+			return false
+	if track:
+		_last_effect_start = start
+		_last_effect_player = player
+		_last_effect_voice = voice
+		_last_effect_id = id
+		var stream_len := stream.get_length()
+		var total := stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
+		_last_effect_duration = total - start
+	return true
+
+
+func _play_on_player(stream: AudioStream, id: String, side: int, loop: bool,
+		volume: int, start: float) -> AudioStreamPlayer:
 	var player := _acquire_effect_player()
 	if player == null:
-		return false
+		return null
 	player.bus = BUS_EFFECTS
 	if side == SIDE_LEFT_CHANNEL:
 		player.bus = BUS_EFFECTS_LEFT
@@ -240,18 +296,10 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 		_looping[player] = true
 	else:
 		_looping.erase(player)
-	var start := SampleLeadIn.start_seconds(id, loop)
 	if player.is_inside_tree():
 		player.play(start)
 		player.stream_paused = _effects_paused
-	if track:
-		_last_effect_start = start
-		_last_effect_player = player
-		_last_effect_id = id
-		var stream_len := stream.get_length()
-		var total := stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
-		_last_effect_duration = total - start
-	return true
+	return player
 
 
 ## Para todas las copias de una muestra (id o nombre de Fusion).
@@ -259,15 +307,18 @@ func stop_sample(key: String) -> void:
 	var id := AudioCatalog.resolve(key)
 	if id == "":
 		return
+	_backend.stop_sample(id)
 	for player: AudioStreamPlayer in _effect_ids.keys():
 		if _effect_ids[player] == id:
 			_release_effect_player(player)
 
 
-## Cuántos reproductores tienen puesta esa muestra ahora mismo.
+## Cuántas copias de esa muestra están puestas ahora mismo.
 func sample_count(key: String) -> int:
 	var id := AudioCatalog.find_id(key)
-	var count := 0
+	if id == "":
+		return 0
+	var count := _backend.count(id)
 	for player: AudioStreamPlayer in _effect_ids:
 		if _effect_ids[player] == id and _is_busy(player):
 			count += 1
@@ -276,6 +327,7 @@ func sample_count(key: String) -> int:
 
 func set_effects_paused(paused: bool) -> void:
 	_effects_paused = paused
+	_backend.set_paused(paused)
 	for player in _effect_players:
 		player.stream_paused = paused
 
@@ -305,11 +357,13 @@ func _is_busy(player: AudioStreamPlayer) -> bool:
 
 
 func stop_effects() -> void:
+	_backend.stop_all()
 	for player in _effect_players:
 		if player != null:
 			_release_effect_player(player)
 	_effects_paused = false
 	_last_effect_player = null
+	_last_effect_voice = 0
 	_last_effect_id = ""
 	_last_effect_duration = 0.0
 	_last_effect_start = 0.0
@@ -359,6 +413,8 @@ func music_duration() -> float:
 
 
 func is_effect_playing() -> bool:
+	if _last_effect_voice != 0:
+		return _backend.is_playing(_last_effect_voice)
 	if _last_effect_id == "" or _last_effect_player == null:
 		return false
 	if _last_effect_player.is_inside_tree():
@@ -379,6 +435,8 @@ func last_effect_start() -> float:
 func last_effect_position() -> float:
 	if not is_effect_playing():
 		return 0.0
+	if _last_effect_voice != 0:
+		return _backend.position(_last_effect_voice)
 	if _last_effect_player.is_inside_tree():
 		return maxf(_last_effect_player.get_playback_position() - _last_effect_start, 0.0)
 	return 0.0
@@ -389,7 +447,7 @@ func last_effect_duration() -> float:
 
 
 func active_effect_count() -> int:
-	var count := 0
+	var count := _backend.count()
 	for player in _effect_players:
 		if player == null:
 			continue
