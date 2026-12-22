@@ -441,6 +441,8 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
 		if p.move_lock == 0 and against and (absi(p.gsp) >= C.SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
+		if _is_pushing_toward_wall(p):
+			return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 		return _anim_by_speed(p)
 	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
 	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
@@ -506,6 +508,14 @@ static func _pressing_forward(p: Player) -> bool:
 	if p.facing_left:
 		return input.left and not input.right
 	return input.right and not input.left
+
+
+## Empujar mientras gsp aún acumula subpíxeles entre dos choques contra la pared (A189).
+static func _is_pushing_toward_wall(p: Player) -> bool:
+	if not p.pushing or not _pressing_forward(p):
+		return false
+	var toward_wall := (p.facing_left and p.gsp < 0) or (not p.facing_left and p.gsp > 0)
+	return toward_wall and absi(p.gsp) < C.PUSH_ANIM_MAX_SPEED
 
 
 ## true si el jugador está bajo el bloqueo de caída inicial del nivel
