@@ -6,12 +6,15 @@ extends SceneTree
 ## objetos, HUD y controles. También mide:
 ## - setup() completo en frío y en reinicio (segunda entrada).
 ## - Entrada real con tarjeta de acto (montaje repartido): fotograma 0, peor
-##   fotograma, total de pasos y reinicio.
+##   fotograma, total de pasos y reinicio; y cada paso de más de STEP_REPORT_MS
+##   con su etapa (A154).
 ## Termina solo con quit(0).
 ##
 ## Uso:
 ##   Godot_v4.7.2-stable_win64_console.exe --headless --path port \
-##       --script res://engine/debug/medir_carga.gd
+##       --script res://engine/debug/medir_carga.gd [-- --entrada=1|2]
+## --entrada mide solo la entrada repartida de ese acto en un proceso nuevo, que
+## es la cifra en frío de verdad (sin recursos cargados por medidas anteriores).
 
 const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
@@ -23,12 +26,34 @@ const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_v
 const MANIFEST := "res://assets/final_fall/images/manifest.json"
 const WATER := "res://assets/water/water.json"
 const DEFAULT_SCREEN := Vector2i(427, 240)
+const STEP_REPORT_MS := 15.0
+const ENTRY_ARG := "--entrada="
 
 
-func _initialize() -> void:
+## Se mide en el primer fotograma y no en _initialize(): allí root aún no está
+## en el árbol, los hijos no ejecutan _ready() y la carga de las animaciones del
+## jugador quedaría fuera de la cuenta.
+func _process(_delta: float) -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(ENTRY_ARG):
+			_measure_entry_only(int(arg.trim_prefix(ENTRY_ARG)))
+			quit(0)
+			return true
 	for act in [1, 2]:
 		_measure_act(act)
 	quit(0)
+	return true
+
+
+func _measure_entry_only(act: int) -> void:
+	var entry := _measure_staged_entry(SCENE_1 if act == 1 else SCENE_2)
+	print("=== Entrada en proceso nuevo, acto %d ===" % act)
+	_print_ms("frame0", entry["frame0"])
+	for slow: Array in entry["slow"]:
+		_print_ms("paso_%s" % slow[0], slow[1])
+	_print_ms("peor_paso_tras_frame0", entry["worst_step"])
+	_print_ms("total", entry["total"])
+	print("  pasos=%d" % entry["steps"])
 
 
 func _measure_act(act: int) -> void:
@@ -159,16 +184,23 @@ func _measure_staged_entry(scene: PackedScene) -> Dictionary:
 	var worst := frame0
 	var total := frame0
 	var steps := 0
+	var worst_step := 0.0
+	var slow: Array = []
 	while not sc.is_staged_setup_complete() and steps < 200:
+		var stage: String = sc.staged_stage_name()
 		var ts := Time.get_ticks_usec()
 		sc.step_staged_setup()
 		var dt := _ms_since(ts)
 		worst = maxf(worst, dt)
+		worst_step = maxf(worst_step, dt)
+		if dt >= STEP_REPORT_MS:
+			slow.append([stage, dt])
 		total += dt
 		steps += 1
 	root.remove_child(sc)
 	sc.free()
-	return {"frame0": frame0, "worst": worst, "total": total, "steps": steps}
+	return {"frame0": frame0, "worst": worst, "total": total, "steps": steps,
+			"worst_step": worst_step, "slow": slow}
 
 
 static func _time_json(path: String) -> float:

@@ -1,0 +1,33 @@
+class_name LevelZoneCache
+extends RefCounted
+## Cuándo se suelta la caché de la zona (A154).
+##
+## La zona la identifica la carpeta de sus escenas. Entrar en otra carpeta (otra
+## zona o un menú) vacía los datos y texturas cacheados de la anterior; entre
+## actos de la misma zona y al reiniciar se conservan. No nombra zonas.
+
+static var _zone := ""
+
+
+## Declara la zona en la que se entra; si es otra, suelta la anterior.
+static func enter(zone: String) -> void:
+	if zone == _zone:
+		return
+	_zone = zone
+	LevelDataCache.clear()
+	LevelDecor.clear_shared_cache()
+
+
+static func zone_of(scene: Node) -> String:
+	return scene.scene_file_path.get_base_dir() if scene != null else ""
+
+
+## Vigila los cambios de escena, para soltar la zona también al salir a un menú.
+static func watch(tree: SceneTree) -> void:
+	var callback := _on_scene_changed.bind(tree)
+	if not tree.scene_changed.is_connected(callback):
+		tree.scene_changed.connect(callback)
+
+
+static func _on_scene_changed(tree: SceneTree) -> void:
+	enter(zone_of(tree.current_scene))
