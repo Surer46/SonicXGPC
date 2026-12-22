@@ -300,10 +300,19 @@ var _bucket_max := -1
 var _transient: Array = []
 ## Tamaños de las listas de _level al enlazar (para detectar altas en pruebas).
 var _bound_counts: PackedInt32Array = PackedInt32Array()
-## Precarga repartida de PlayerAnimationData (A137).
+## Montaje repartido (A137): tras JSON y animaciones vienen el enlace y el
+## primer tick, cada uno en su paso.
+enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK }
+
+## Piezas que solo dibuja un jefe o el fin de acto, por su params.part.
+const FANG_PARTS := ["fang_projectile", "fang_escape"]
+const EGGMAN_PARTS := ["cannon_right", "cannon_left", "eggman_body"]
+const ACT_END_PARTS := ["signpost", "capsule_base", "capsule_button", "capsule_animal",
+		"capsule_door_left", "capsule_door_right"]
+
 var _pending_handles: Array[int] = []
 var _pending_handle_index := 0
-var _setup_pending := false
+var _setup_phase := SetupPhase.IDLE
 
 
 ## Arma los sprites del nivel cargado y deja la vista en su estado inicial.
@@ -347,7 +356,7 @@ func begin_setup(level: Level) -> bool:
 				_ids_by_part[part].append(int(e["id"]))
 	_pending_handles = _collect_needed_handles()
 	_pending_handle_index = 0
-	_setup_pending = true
+	_setup_phase = SetupPhase.ANIMATIONS
 	return true
 
 
@@ -371,41 +380,62 @@ func _collect_needed_handles() -> Array[int]:
 		var id := int(e["id"])
 		if _inert_visible(id):
 			add_id.call(id)
+	# Lo que pintará el primer tick aparte de los objetos del nivel.
+	var parts: Array = []
+	if _level.fang != null:
+		add_id.call(_level.fang.id)
+		parts.append_array(FANG_PARTS)
+	if _level.eggman != null and _level.eggman.started:
+		add_id.call(_level.eggman.id)
+		parts.append_array(EGGMAN_PARTS)
+	if _level.act_end != null:
+		parts.append_array(ACT_END_PARTS)
+	for part: String in parts:
+		for id: int in _ids_by_part.get(part, []):
+			add_id.call(id)
 	return handles
 
 
-## Avanza la precarga de datos de animación hasta agotar budget_usec; al
-## terminar crea efectos, enlaza objetos y ejecuta el primer tick().
+## Avanza el montaje: un paso por JSON de animaciones, datos de animación hasta
+## agotar budget_usec, enlace de objetos y primer tick().
 ## Devuelve true cuando el montaje quedó completo.
 func step_setup(budget_usec: int = 4000) -> bool:
-	if not _setup_pending:
-		return true
-	var t0 := Time.get_ticks_usec()
-	while _pending_handle_index < _pending_handles.size():
-		_data_for(_pending_handles[_pending_handle_index])
-		_pending_handle_index += 1
-		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
-			return false
-	_finalize_setup()
-	return true
+	match _setup_phase:
+		SetupPhase.ANIMATIONS:
+			PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH)
+			_setup_phase = SetupPhase.MANIFEST
+		SetupPhase.MANIFEST:
+			PlayerAnimationData._read_json(PlayerAnimationData.MANIFEST_PATH)
+			_setup_phase = SetupPhase.HANDLES
+		SetupPhase.HANDLES:
+			var t0 := Time.get_ticks_usec()
+			while _pending_handle_index < _pending_handles.size():
+				_data_for(_pending_handles[_pending_handle_index])
+				_pending_handle_index += 1
+				if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+					return false
+			_setup_phase = SetupPhase.BIND
+		SetupPhase.BIND:
+			_bind_setup()
+			_setup_phase = SetupPhase.FIRST_TICK
+		SetupPhase.FIRST_TICK:
+			tick()
+			_sort_children()
+			_setup_phase = SetupPhase.IDLE
+	return _setup_phase == SetupPhase.IDLE
 
 
 ## Termina el montaje pendiente de una vez.
 func finish_setup() -> void:
-	if not _setup_pending:
-		return
-	while _pending_handle_index < _pending_handles.size():
-		_data_for(_pending_handles[_pending_handle_index])
-		_pending_handle_index += 1
-	_finalize_setup()
+	while not step_setup(0):
+		pass
 
 
 func is_setting_up() -> bool:
-	return _setup_pending
+	return _setup_phase != SetupPhase.IDLE
 
 
-func _finalize_setup() -> void:
-	_setup_pending = false
+func _bind_setup() -> void:
 	_pending_handles.clear()
 	_pending_handle_index = 0
 	if effects_enabled:
@@ -418,8 +448,6 @@ func _finalize_setup() -> void:
 		add_child(player_effects)
 		player_effects.setup(_level)
 	_bind_level_objects()
-	tick()
-	_sort_children()
 
 
 func clear() -> void:
@@ -448,7 +476,7 @@ func clear() -> void:
 	_bound_counts = PackedInt32Array()
 	_pending_handles.clear()
 	_pending_handle_index = 0
-	_setup_pending = false
+	_setup_phase = SetupPhase.IDLE
 	_level = null
 	sprite_count = 0
 	effects = null

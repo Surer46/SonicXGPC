@@ -12,9 +12,9 @@ port/
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
 │  ├─ sound_test/             pantalla Sound Test (solo en debug)
 │  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
-├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona
+├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona; en la raíz, lo común: la sesión (`LevelSession`) y el montaje de un acto con terreno (`act_scene.gd`, cada acto solo declara sus datos)
 │  ├─ the_doomsday/           escena, tarjeta y datos del nivel de vuelo
-│  └─ final_fall/             escenas de sus actos: montan la simulación y el dibujo
+│  └─ final_fall/             escenas de sus actos (sus datos), reglas y tarjeta
 └─ engine/
    ├─ physics_constants.gd    todas las constantes de física (regla 7)
    ├─ simulation/             qué pasa en el juego; funciona sin dibujar nada
@@ -33,7 +33,7 @@ port/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
-   │  ├─ level/               objetos, efectos, decorado y fondo
+   │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, encabezado de menú, iconos de mando y ayudas de entrada)

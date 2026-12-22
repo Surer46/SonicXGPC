@@ -59,6 +59,39 @@ static func get_collision_map(path: String) -> LevelCollisionMap:
 	return m
 
 
+## Empieza a leer en paralelo (WorkerThreadPool) lo que aún no está en caché: el
+## mapa de colisión y los JSON de un acto. Los hilos solo escriben en su propio
+## hueco; lo devuelto se entrega siempre a finish_prewarm().
+static func begin_prewarm(collision_path: String, json_paths: Array) -> Array:
+	var jobs: Array = []
+	if is_cacheable(collision_path) and not _collision_cache.has(collision_path):
+		jobs.append(_start_job(_collision_cache, collision_path,
+				LevelCollisionMap.load_json.bind(collision_path)))
+	for path: String in json_paths:
+		if is_cacheable(path) and not _json_cache.has(path) and FileAccess.file_exists(path):
+			jobs.append(_start_job(_json_cache, path, _parse_file.bind(path)))
+	return jobs
+
+
+## Espera a las lecturas de begin_prewarm() y llena la caché en el hilo que llama.
+static func finish_prewarm(jobs: Array) -> void:
+	for job: Dictionary in jobs:
+		WorkerThreadPool.wait_for_task_completion(job["task"])
+		var value: Variant = job["slot"][0]
+		if value != null:
+			job["cache"][job["path"]] = value
+
+
+static func _start_job(cache: Dictionary, path: String, read: Callable) -> Dictionary:
+	var slot: Array = [null]
+	var task := WorkerThreadPool.add_task(func() -> void: slot[0] = read.call())
+	return {"cache": cache, "path": path, "slot": slot, "task": task}
+
+
+static func _parse_file(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
 ## Imagen descomprimida de una máscara de objeto (rampas). Si la ruta es de
 ## res://, reutiliza la imagen ya descomprimida.
 static func get_mask_image(path: String) -> Image:

@@ -26,6 +26,17 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## Pide en hilo los efectos del frame, para que attach() no los lea de golpe.
+static func request_effects(frame: int) -> void:
+	for entry: Dictionary in AudioCatalog.effect_entries():
+		for scene: Variant in entry.get("escenas", []):
+			if int(scene) != frame:
+				continue
+			var looped := SampleNames.LOOPED.has(str(entry.get("nombre", "")))
+			AudioCatalog.preload_stream_async(str(entry["id"]), looped)
+			break
+
+
 func attach(level: Level, audio: GameAudio = null) -> void:
 	_begin(level, audio)
 	AudioCatalog.preload_scene_effects(level.frame_index)
