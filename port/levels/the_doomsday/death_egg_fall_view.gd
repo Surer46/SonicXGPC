@@ -11,6 +11,8 @@ extends Node2D
 ## actor se desplaza en el dibujo con banda lateral suave según su X de anclaje.
 ## La tinta OR (tinta 5 de Fusion) usa ink_or.gdshader con un BackBufferCopy por
 ## grupo de efectos en su orden de dibujo.
+## Con DOOMSDAY FORM en HYPER, Super Sonic lleva la paleta, las estrellas y la
+## estela de Hyper hasta que pierde la transformación.
 
 const Z_FADE := 1200
 const Z_UI := 1300
@@ -32,6 +34,14 @@ const CLOUD_HANDLES: Array = [
 const UNSHIFTED_HANDLES: Array[int] = [
 	DeathEggFallSim.HANDLE_LASER_1,
 	DeathEggFallSim.HANDLE_LASER_2,
+]
+
+## Se desplazan siempre la banda lateral entera: con la banda suave entraban a
+## tirones. Así esperan fuera de la vista y vuelan a la velocidad de la simulación.
+const FULL_BAND_HANDLES: Array[int] = [
+	DeathEggFallSim.HANDLE_FLICKY_1,
+	DeathEggFallSim.HANDLE_FLICKY_3,
+	DeathEggFallSim.HANDLE_FLICKY_8,
 ]
 
 const POOLED_EFFECT_HANDLES: Array[int] = [
@@ -68,6 +78,13 @@ var _actor_sprites: Dictionary = {} # id: String -> Sprite2D
 var _actor_handles: Dictionary = {} # id: String -> int
 var _effect_pool: Dictionary = {} # handle: int -> Array[Sprite2D]
 var _setup_done: bool = false
+
+var _hyper: bool = false
+var _hyper_tick: int = 0
+var _hyper_drawn_real_tick: int = -1
+var _hyper_material: ShaderMaterial = null
+var _hyper_trail: HyperTrail = null
+var _hyper_stars: HyperStars = null
 
 
 ## Arma la vista a partir de la simulación y el tamaño de vista.
@@ -115,7 +132,24 @@ func setup(
 		_fade_rect.visible = false
 		add_child(_fade_rect)
 
+		_hyper_material = HyperPalette.create_material(Color.WHITE, true)
+		_hyper_trail = HyperTrail.new()
+		_hyper_trail.name = "HyperTrail"
+		_actors_layer.add_child(_hyper_trail)
+		_hyper_trail.setup()
+		_hyper_stars = HyperStars.new()
+		_hyper_stars.name = "HyperStars"
+		_actors_layer.add_child(_hyper_stars)
+		if not _hyper_stars.setup():
+			return false
+
 		_setup_done = true
+
+	_hyper = HyperPalette.is_hyper()
+	_hyper_tick = 0
+	_hyper_drawn_real_tick = -1
+	_hyper_trail.clear()
+	_hyper_stars.reset()
 
 	set_view_size(p_view_size)
 	sync()
@@ -135,10 +169,15 @@ func set_view_size(p_view_size: Vector2i) -> void:
 	_fade_rect.size = Vector2(_view_size)
 
 
+## Ancho de cada banda lateral que la vista añade al frame de 320 px.
+static func side_band(view_width: int) -> float:
+	return maxf(0.0, (float(view_width) - DeathEggFallSim.FRAME_WIDTH) * 0.5)
+
+
 ## Desplazamiento lateral suave de solo dibujo para ocultar lo que espera fuera
 ## en 16:9/16:10 sin cortar objetos con una línea vertical. En 4:3 devuelve 0.
 static func band_shift_x(frame_x: float, view_width: int) -> float:
-	var band := maxf(0.0, (float(view_width) - DeathEggFallSim.FRAME_WIDTH) * 0.5)
+	var band := side_band(view_width)
 	if band <= 0.0:
 		return 0.0
 	if frame_x <= BAND_LEFT_OUT:
@@ -193,6 +232,14 @@ func back_buffer_copies() -> Dictionary:
 	return _back_buffer_copies.duplicate()
 
 
+func hyper_trail() -> HyperTrail:
+	return _hyper_trail
+
+
+func hyper_stars() -> HyperStars:
+	return _hyper_stars
+
+
 func clouds_layer() -> Node2D:
 	return _clouds_layer
 
@@ -208,6 +255,8 @@ func fade_rect() -> ColorRect:
 func _sync_actors() -> void:
 	var active_ids: Dictionary = {}
 	var active_or_handles: Dictionary = {}
+	var super_sonic: Sprite2D = null
+	var super_sonic_hotspot := Vector2i.ZERO
 
 	var actors: Array[Dictionary] = _sim.actors()
 	for a in actors:
@@ -224,7 +273,9 @@ func _sync_actors() -> void:
 		var hs := _assets.image_hotspot(img_id)
 		var pos: Vector2 = a["position"]
 		var shift_x := 0.0
-		if not (handle in CLOUD_HANDLES) and not (handle in UNSHIFTED_HANDLES):
+		if handle in FULL_BAND_HANDLES:
+			shift_x = side_band(_view_size.x)
+		elif not (handle in CLOUD_HANDLES) and not (handle in UNSHIFTED_HANDLES):
 			shift_x = band_shift_x(float(a.get("anchor_x", pos.x)), _view_size.x)
 		var order := int(a["order"])
 		var blend := String(a["blend"])
@@ -248,6 +299,11 @@ func _sync_actors() -> void:
 			sp.material = null
 			sp.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		sp.visible = true
+		if handle == DeathEggFallSim.HANDLE_SUPER_SONIC:
+			super_sonic = sp
+			super_sonic_hotspot = hs
+
+	_sync_hyper(super_sonic, super_sonic_hotspot)
 
 	var to_release: Array[String] = []
 	for existing_id_var in _actor_sprites.keys():
@@ -276,6 +332,39 @@ func _sync_actors() -> void:
 		var bbc := _back_buffer_copies[h_var] as BackBufferCopy
 		if bbc != null:
 			bbc.visible = active_or_handles.has(int(h_var))
+
+
+## Viste de Hyper a `sonic` (null cuando ya no está). Las estrellas y la estela
+## solo avanzan cuando la simulación ha avanzado.
+func _sync_hyper(sonic: Sprite2D, hotspot: Vector2i) -> void:
+	var new_tick := _sim.real_tick() != _hyper_drawn_real_tick
+	if new_tick:
+		_hyper_drawn_real_tick = _sim.real_tick()
+		_hyper_tick += 1
+
+	if not _hyper or sonic == null:
+		_hyper_trail.clear()
+		_hyper_trail.refresh(false)
+		_hyper_stars.tick(Vector2.ZERO, false)
+		return
+
+	var tint := HyperPalette.tint_for_tick(_hyper_tick)
+	HyperPalette.update_material(_hyper_material, tint, true)
+	sonic.material = _hyper_material
+	if not new_tick:
+		return
+
+	# En el z de Sonic y detrás de él en el árbol: lo que hoy lo tapa (z mayor, o
+	# igual y posterior) sigue tapando también a las estrellas de delante.
+	_hyper_trail.z_index = sonic.z_index
+	_hyper_stars.z_index = sonic.z_index
+	if _hyper_stars.get_index() < sonic.get_index():
+		_actors_layer.move_child(_hyper_stars, sonic.get_index())
+
+	var anchor := sonic.position + Vector2(hotspot)
+	_hyper_trail.record(sonic.texture, hotspot, anchor, tint)
+	_hyper_trail.refresh(true)
+	_hyper_stars.tick(anchor + FlightSparklesView.HYPER_CENTER_OFFSET, true)
 
 
 func _sync_fade() -> void:

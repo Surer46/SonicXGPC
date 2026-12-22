@@ -164,6 +164,187 @@ func test_nadie_fuera_de_sitio_en_tick_0() -> Variant:
 	return true
 
 
+func test_super_sin_nada_de_hyper() -> Variant:
+	var st := _use_form(UserSettings.DoomsdayForm.SUPER)
+	var sim := DeathEggFallSim.new()
+	var view := DeathEggFallView.new()
+	var err := "" if view.setup(sim, VIEW_16_9) else "setup() falló"
+	var ticks := 0
+	while err == "" and ticks < MAX_TICKS:
+		var sonic := view.actor_sprite("super_sonic")
+		if not sonic.visible:
+			break
+		if sonic.material != null:
+			err = "SUPER: Sonic con material en el tick %d" % ticks
+		elif view.hyper_stars().visible_count() != 0 or _trail_count(view) != 0:
+			err = "SUPER: estrellas o estela visibles en el tick %d" % ticks
+		sim.step()
+		view.sync()
+		ticks += 1
+	view.free()
+	_restore_form(st)
+	return true if err == "" else err
+
+
+func test_hyper_paleta_estrellas_y_estela_hasta_perder_la_forma() -> Variant:
+	var st := _use_form(UserSettings.DoomsdayForm.HYPER)
+	var sim := DeathEggFallSim.new()
+	var view := DeathEggFallView.new()
+	var err := "" if view.setup(sim, VIEW_16_9) else "setup() falló"
+	# Referencia sin reinicios: las estrellas de la vista deben ir a su par.
+	var ref_stars := HyperStars.new()
+	ref_stars.setup()
+	var assets := FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
+	var positions: Array[Vector2] = []
+	var tints: Dictionary = {}
+	var t := 0
+	while err == "" and t < MAX_TICKS:
+		var sonic := view.actor_sprite("super_sonic")
+		if not sonic.visible:
+			break
+		var anchor := sonic.position + Vector2(assets.image_hotspot(_actor_image(sim, "super_sonic")))
+		positions.append(anchor)
+		var mat := sonic.material as ShaderMaterial
+		if mat == null or mat.shader != HyperPalette.SHADER:
+			err = "HYPER: Sonic sin material Hyper en el tick %d" % t
+			break
+		tints[str(mat.get_shader_parameter("target_tint"))] = true
+		view.sync() # Repetir sin avanzar la simulación no adelanta nada.
+		ref_stars.tick(anchor + FlightSparklesView.HYPER_CENTER_OFFSET, true)
+		if view.hyper_stars().visible_count() != 3:
+			err = "HYPER: %d estrellas en el tick %d" % [view.hyper_stars().visible_count(), t]
+			break
+		for i in 3:
+			var star := view.hyper_stars().hyper_sprites[i]
+			var ref_star := ref_stars.hyper_sprites[i]
+			if star.position != ref_star.position or star.texture.get_size() != ref_star.texture.get_size():
+				err = "estrella %d en %s, esperada %s (tick %d)" % [i, str(star.position), str(ref_star.position), t]
+		var trail := view.hyper_trail()
+		for i in HyperTrail.DELAYS.size():
+			var copy := trail.sprites[i]
+			var from := t - HyperTrail.DELAYS[i]
+			if copy.visible != (from >= 0):
+				err = "estela %d visible=%s en el tick %d" % [i, str(copy.visible), t]
+			elif from >= 0 and copy.position != positions[from] - Vector2(HyperTrail.SCROLL_OFFSETS_X[i], 0.0):
+				err = "estela %d en %s en el tick %d" % [i, str(copy.position), t]
+			elif copy.visible and copy.z_index + trail.z_index >= sonic.z_index:
+				err = "estela %d no queda detrás de Sonic" % i
+		sim.step()
+		view.sync()
+		t += 1
+
+	if err == "":
+		var sonic := view.actor_sprite("super_sonic")
+		if sonic.visible or t <= HyperTrail.HISTORY_MAX:
+			err = "no se recorrió la fase de Super Sonic: ticks=%d" % t
+		elif tints.size() < 2:
+			err = "el tinte no cambia"
+		elif view.hyper_stars().visible_count() != 0 or _trail_count(view) != 0:
+			err = "estrellas o estela siguen al perder la forma"
+		elif view.actor_sprite("active_2").material != null:
+			err = "Sonic normal quedó con material Hyper"
+	ref_stars.free()
+	view.free()
+	_restore_form(st)
+	return true if err == "" else err
+
+
+func test_hyper_no_cambia_la_simulacion() -> Variant:
+	var st := _use_form(UserSettings.DoomsdayForm.SUPER)
+	var sim_super := DeathEggFallSim.new()
+	var view_super := DeathEggFallView.new()
+	var ok := view_super.setup(sim_super, VIEW_16_9)
+	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.HYPER
+	var sim_hyper := DeathEggFallSim.new()
+	var view_hyper := DeathEggFallView.new()
+	ok = view_hyper.setup(sim_hyper, VIEW_16_9) and ok
+	var err := "" if ok else "setup() falló"
+	var t := 0
+	while err == "" and t < MAX_TICKS and not sim_super.is_finished():
+		sim_super.step()
+		sim_hyper.step()
+		view_super.sync()
+		view_hyper.sync()
+		if sim_super.actors() != sim_hyper.actors():
+			err = "actors() difiere en el tick %d" % t
+		t += 1
+	view_super.free()
+	view_hyper.free()
+	_restore_form(st)
+	return true if err == "" else err
+
+
+func test_flickies_entran_a_velocidad_constante() -> Variant:
+	var err := ""
+	var assets := FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
+	for entry in ALL_VIEWS:
+		var sz: Vector2i = entry["size"]
+		var sim := DeathEggFallSim.new()
+		var view := DeathEggFallView.new()
+		if not view.setup(sim, sz):
+			err = "setup() falló en %s" % str(sz)
+		var start: Dictionary = {} # id -> posición de salida en la simulación
+		var previous: Dictionary = {} # id -> [posición simulada, posición dibujada]
+		var moved: Dictionary = {}
+		var t := 0
+		while err == "" and t < MAX_TICKS and not sim.is_finished():
+			for a in sim.actors():
+				var id := String(a["id"])
+				if not id.begins_with("flicky_"):
+					continue
+				var sim_pos: Vector2 = a["position"]
+				var sp := view.actor_sprite(id)
+				if not start.has(id):
+					start[id] = sim_pos
+				if sim_pos == start[id]:
+					var rect := Rect2(view.actors_layer().position + sp.position, sp.texture.get_size())
+					if Rect2(Vector2.ZERO, Vector2(sz)).intersects(rect):
+						err = "%s se ve antes de arrancar en %s: %s" % [id, str(sz), str(rect)]
+				elif previous.has(id):
+					moved[id] = true
+					# Se compara el ancla: la imagen cambia de hotspot al aletear.
+					var drawn := sp.position.x + float(assets.image_hotspot(int(a["image"])).x)
+					var sim_step: float = sim_pos.x - (previous[id][0] as Vector2).x
+					var drawn_step: float = drawn - float(previous[id][1])
+					if absf(drawn_step - sim_step) > 1.0:
+						err = "%s avanza %s dibujado y %s simulado en %s" % [id, str(drawn_step), str(sim_step), str(sz)]
+				previous[id] = [sim_pos, sp.position.x + float(assets.image_hotspot(int(a["image"])).x)]
+			sim.step()
+			view.sync()
+			t += 1
+		if err == "" and moved.is_empty():
+			err = "ningún Flicky arrancó en %s" % str(sz)
+		view.free()
+		if err != "":
+			return err
+	return true
+
+
+static func _actor_image(sim: DeathEggFallSim, id: String) -> int:
+	for a in sim.actors():
+		if String(a["id"]) == id:
+			return int(a["image"])
+	return -1
+
+
+static func _trail_count(view: DeathEggFallView) -> int:
+	var n := 0
+	for copy in view.hyper_trail().sprites:
+		if copy.visible:
+			n += 1
+	return n
+
+
+static func _use_form(form: UserSettings.DoomsdayForm) -> UserSettings.DoomsdayForm:
+	var previous := UserSettings.active().doomsday_form
+	UserSettings.active().doomsday_form = form
+	return previous
+
+
+static func _restore_form(form: UserSettings.DoomsdayForm) -> void:
+	UserSettings.active().doomsday_form = form
+
+
 func test_fundido_cubre_vista_sin_frame_clip_y_sprites_acotados() -> Variant:
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
