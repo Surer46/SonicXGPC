@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 31 · cerradas 30 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 8 949 734
-- **Actualizado:** 2026-12-21 22:02
+- **Tareas:** 32 · cerradas 32 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 8 984 439
+- **Actualizado:** 2026-12-21 22:39
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -36,4 +36,5 @@
 | T142 | A151: OPTIONS: quitar la fila BACK cuando la guía de controles ya la muestra | aceptada | Gemini | 1 | 153 238 | 255 files changed, 23984 insertions(+), 339 deletions(-) | [auditoría](auditoria-2026-12-21-T142.md) |
 | T144 | A153: cartel de fin de acto: el recuento usa las cifras del HUD | aceptada | SubQ, Claude Code | 3 | 150 896 | 381 files changed, 31698 insertions(+), 561 deletions(-) | [auditoría](auditoria-2026-12-21-T144.md) |
 | T146 | A155: Sonic se ve desde que se destapa la zona, no al terminar la tarjeta | aceptada | Claude Code | 1 | 135 747 | 368 files changed, 30282 insertions(+), 455 deletions(-) | [auditoría](auditoria-2026-12-21-T146.md) |
-| T152 | A161: borrar las cifras antiguas del recuento, ya sin uso | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T152.md) |
+| T152 | A161: borrar las cifras antiguas del recuento, ya sin uso | descartada | SubQ | 1 | 34 705 | 542 files changed, 39228 insertions(+), 589 deletions(-) | [auditoría](auditoria-2026-12-21-T152.md) |
+| T154 | A161b: borrar las cifras antiguas del recuento (mecánico) | aceptada | Mecánico | 1 | 0 | 527 files changed, 39359 insertions(+), 602 deletions(-) | [auditoría](auditoria-2026-12-21-T154.md) |
