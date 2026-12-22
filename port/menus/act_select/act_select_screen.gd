@@ -195,6 +195,7 @@ func setup(
 	_setup_done = true
 	refresh_catalog(true)
 	_sync_controls_and_hints()
+	MenuAudio.enter()
 
 
 func _physics_process(_delta: float) -> void:
@@ -222,6 +223,7 @@ func step() -> void:
 	if phase == Phase.FADE_OUT:
 		fade_tick += 1
 		_apply_fade_visuals()
+		MenuAudio.fade_music(fade_tick, FADE_OUT_TICKS)
 		if fade_tick == FADE_OUT_TICKS:
 			_finish_fade_out()
 
@@ -273,6 +275,7 @@ func handle_input(event: InputEvent) -> bool:
 		_move_zone(1)
 		return true
 	if UiInput.is_back(event):
+		MenuAudio.back()
 		_go_back_to_main_menu()
 		return true
 	if UiInput.is_accept(event):
@@ -1056,12 +1059,15 @@ func _move_character(delta: int) -> void:
 func _select_character(index: int) -> void:
 	if index < 0 or index >= _characters.size():
 		return
+	var moved := index != selected_character_index
 	selected_character_index = index
 	var ch: Dictionary = _characters[index]
 	if bool(ch["listo"]):
 		_chosen_character_id = str(ch["id"])
 		MenuRoutes.set_selected_character(_chosen_character_id)
 	_apply_character_visuals()
+	if moved:
+		MenuAudio.cursor()
 
 
 func _move_act(delta: int) -> void:
@@ -1075,7 +1081,9 @@ func _move_act(delta: int) -> void:
 		selected_act_index = next_act
 		_remember_current()
 		_apply_act_selection_visuals()
+		MenuAudio.cursor()
 		return
+	var before := Vector2i(selected_zone_index, selected_act_index)
 	if delta > 0:
 		selected_zone_index = posmod(selected_zone_index + 1, _visible_zones.size())
 		selected_act_index = 0
@@ -1086,6 +1094,8 @@ func _move_act(delta: int) -> void:
 	_remember_current()
 	_rebuild_zone_view()
 	_apply_layout()
+	if Vector2i(selected_zone_index, selected_act_index) != before:
+		MenuAudio.cursor()
 
 
 func _move_zone(delta: int) -> void:
@@ -1097,6 +1107,7 @@ func _move_zone(delta: int) -> void:
 	_remember_current()
 	_rebuild_zone_view()
 	_apply_layout()
+	MenuAudio.cursor()
 
 
 func _try_pointer(pos: Vector2) -> bool:
@@ -1113,9 +1124,12 @@ func _try_pointer(pos: Vector2) -> bool:
 			return true
 	for i in _act_nodes.size():
 		if act_hit_rect(i).has_point(pos):
+			var moved := i != selected_act_index
 			selected_act_index = i
 			_remember_current()
 			_apply_act_selection_visuals()
+			if moved:
+				MenuAudio.cursor()
 			return true
 	return false
 
@@ -1136,6 +1150,7 @@ func _start_selected_act() -> bool:
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
+	MenuAudio.start_game()
 	return true
 
 
@@ -1143,6 +1158,7 @@ func _finish_fade_out() -> void:
 	var target := pending_scene_path
 	if target == "":
 		return
+	MenuAudio.stop_music()
 	MenuRoutes.register_act_launch(target, pending_character_id)
 	if is_inside_tree():
 		DebugLevelReturn.arm_for_level(get_tree())

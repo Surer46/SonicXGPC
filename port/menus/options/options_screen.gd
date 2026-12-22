@@ -150,6 +150,7 @@ func setup(
 	_build_base_nodes()
 	_setup_done = true
 	rebuild_tabs()
+	MenuAudio.enter()
 
 
 func _physics_process(_delta: float) -> void:
@@ -337,6 +338,9 @@ func handle_input(event: InputEvent) -> bool:
 		var handled := _controls_tab.handle_capture_input(event)
 		_sync_from_controls_tab()
 		_refresh_values_and_selection()
+		# Asignado o cancelado: la captura terminó por una acción del jugador.
+		if not capturing:
+			MenuAudio.accept()
 		return handled
 
 	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
@@ -375,6 +379,7 @@ func handle_input(event: InputEvent) -> bool:
 		_switch_tab(1)
 		return true
 	if UiInput.is_back(event):
+		MenuAudio.back()
 		if _in_touch_page:
 			_close_touch_page()
 		else:
@@ -393,11 +398,13 @@ func handle_input(event: InputEvent) -> bool:
 			focus_in_tabs = false
 			_set_active_row(0)
 			_refresh_values_and_selection()
+			MenuAudio.cursor()
 			return true
 		if UiInput.is_up(event):
 			focus_in_tabs = false
 			_set_active_row(maxi(count - 1, 0))
 			_refresh_values_and_selection()
+			MenuAudio.cursor()
 			return true
 		return false
 
@@ -407,6 +414,7 @@ func handle_input(event: InputEvent) -> bool:
 		else:
 			_set_active_row(selected_row - 1)
 		_refresh_values_and_selection()
+		MenuAudio.cursor()
 		return true
 	if UiInput.is_down(event):
 		if selected_row >= count - 1:
@@ -414,6 +422,7 @@ func handle_input(event: InputEvent) -> bool:
 		else:
 			_set_active_row(selected_row + 1)
 		_refresh_values_and_selection()
+		MenuAudio.cursor()
 		return true
 	if UiInput.is_left(event):
 		return _handle_horizontal(-1)
@@ -937,19 +946,24 @@ func _switch_tab(delta: int) -> void:
 	selected_row = 0
 	scroll_offset = 0
 	rebuild_tabs()
+	MenuAudio.cursor()
 
 
 func _handle_horizontal(delta: int) -> bool:
 	if _in_touch_page and _touch_page != null:
+		var before := _touch_values()
 		var ok := _touch_page.handle_horizontal(delta)
 		if ok:
 			_refresh_values_and_selection()
+		if _touch_values() != before:
+			MenuAudio.cursor()
 		return ok
 	if _controls_tab != null:
 		var ok := _controls_tab.handle_horizontal()
 		_sync_from_controls_tab()
 		if ok:
 			_refresh_values_and_selection()
+			MenuAudio.cursor()
 		return ok
 	if selected_row < 0 or selected_row >= _current_rows.size():
 		return false
@@ -960,11 +974,36 @@ func _handle_horizontal(delta: int) -> bool:
 	return false
 
 
+## Ajustes que cambia la subpágina TOUCH CONTROLS desde sus filas y barras.
+func _touch_values() -> Array:
+	return [_settings.touch_button_size, _settings.touch_opacity, _settings.touch_stick_mode]
+
+
+func _activate_touch_row() -> bool:
+	var row_id := _touch_page.row_ids()[_touch_page.selected_row]
+	var before := _touch_values()
+	var ok := _touch_page.activate_selected()
+	if not ok:
+		return false
+	if row_id != "stick_mode":
+		MenuAudio.accept()
+	elif _touch_values() != before:
+		MenuAudio.cursor()
+	return true
+
+
+func _activate_controls_row() -> bool:
+	var ok := _controls_tab.activate_selected()
+	if ok:
+		MenuAudio.accept()
+	return ok
+
+
 func _activate_selected() -> bool:
 	if _in_touch_page and _touch_page != null:
-		return _touch_page.activate_selected()
+		return _activate_touch_row()
 	if _controls_tab != null:
-		var ok := _controls_tab.activate_selected()
+		var ok := _activate_controls_row()
 		_sync_from_controls_tab()
 		_refresh_values_and_selection()
 		return ok
@@ -976,12 +1015,15 @@ func _activate_selected() -> bool:
 			_cycle_option(str(row_def["id"]), 1, true)
 			return true
 		"back":
+			MenuAudio.back()
 			_go_back()
 			return true
 	return false
 
 
-func _cycle_option(row_id: String, delta: int, confirm := false) -> void:
+## false si el valor no cambió (tope del volumen): entonces no suena nada.
+func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
+	var before := _value_label_for(row_id)
 	if row_id == "screen_size":
 		var step := -1 if delta < 0 else 1
 		var idx := ASPECT_CYCLE.find(_settings.aspect)
@@ -989,11 +1031,20 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> void:
 			idx = 0
 		_settings.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
 	elif not OptionValues.change(_settings, row_id, delta, confirm):
-		return
+		return false
 	_save_and_apply()
 	if row_id == "screen_size":
 		view_size = ScreenMode.size_of(_settings.aspect)
 	_refresh_values_and_selection()
+	var after := _value_label_for(row_id)
+	if after == before:
+		return false
+	# Suena después de aplicar: el volumen nuevo ya cuenta.
+	if confirm and not MenuAudio.TOGGLE_LABELS.has(after):
+		MenuAudio.accept()
+	else:
+		MenuAudio.value_changed(after)
+	return true
 
 
 func _save_and_apply() -> void:
@@ -1008,22 +1059,31 @@ func _handle_pointer(pos: Vector2) -> bool:
 	if hit_tab >= 0:
 		focus_in_tabs = true
 		if hit_tab != selected_tab or _in_touch_page:
+			var same_tab := hit_tab == selected_tab
 			_in_touch_page = false
 			selected_tab = hit_tab
 			selected_row = 0
 			rebuild_tabs()
+			if same_tab:
+				MenuAudio.back()
+			else:
+				MenuAudio.cursor()
 		else:
 			_refresh_values_and_selection()
 		return true
 
 	if _in_touch_page and _touch_page != null:
+		var previous := selected_row
+		var before := _touch_values()
 		var res := _touch_page.handle_pointer(pos)
 		if bool(res["hit"]):
 			focus_in_tabs = false
 			selected_row = _touch_page.selected_row
 			_refresh_values_and_selection()
 			if bool(res["activated"]):
-				return _touch_page.activate_selected()
+				return _activate_touch_row()
+			if selected_row != previous or _touch_values() != before:
+				MenuAudio.cursor()
 			return true
 		return false
 
@@ -1034,7 +1094,9 @@ func _handle_pointer(pos: Vector2) -> bool:
 			_sync_from_controls_tab()
 			_refresh_values_and_selection()
 			if bool(res["activated"]):
-				return _controls_tab.activate_selected()
+				return _activate_controls_row()
+			# Celda de asignación: empieza la captura.
+			MenuAudio.accept()
 			return true
 		return false
 
@@ -1043,14 +1105,10 @@ func _handle_pointer(pos: Vector2) -> bool:
 		if not row_node.visible:
 			continue
 		if row_node.left_arrow_hit_rect().has_point(pos):
-			focus_in_tabs = false
-			selected_row = i
-			_cycle_option(str(_current_rows[i]["id"]), -1)
+			_tap_arrow(i, -1)
 			return true
 		if row_node.right_arrow_hit_rect().has_point(pos):
-			focus_in_tabs = false
-			selected_row = i
-			_cycle_option(str(_current_rows[i]["id"]), 1)
+			_tap_arrow(i, 1)
 			return true
 		if row_node.row_hit_rect().has_point(pos):
 			focus_in_tabs = false
@@ -1058,6 +1116,18 @@ func _handle_pointer(pos: Vector2) -> bool:
 			_refresh_values_and_selection()
 			return _activate_selected()
 	return false
+
+
+## Flecha de una fila tocada: suena el cambio; si el valor no cambia, solo el
+## movimiento del cursor.
+func _tap_arrow(row: int, delta: int) -> void:
+	var moved := focus_in_tabs or row != selected_row
+	focus_in_tabs = false
+	selected_row = row
+	if not _cycle_option(str(_current_rows[row]["id"]), delta):
+		_refresh_values_and_selection()
+		if moved:
+			MenuAudio.cursor()
 
 
 func _go_back() -> void:

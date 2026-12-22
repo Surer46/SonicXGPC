@@ -136,6 +136,7 @@ func setup(
 	_apply_layout()
 	_apply_selection_visuals()
 	_sync_controls_and_hints()
+	MenuAudio.enter()
 
 
 func _physics_process(_delta: float) -> void:
@@ -197,6 +198,8 @@ func handle_input(event: InputEvent) -> bool:
 		_move_selection(1)
 		return true
 	if UiInput.is_back(event):
+		if title_scene_path != "":
+			MenuAudio.back()
 		_go_to_scene(title_scene_path)
 		return true
 	if UiInput.is_accept(event):
@@ -554,15 +557,19 @@ func _move_selection(delta: int) -> void:
 		return
 	selected_index = posmod(selected_index + delta, _visible_rows.size())
 	_apply_selection_visuals()
+	MenuAudio.cursor()
 
 
 func _try_pointer_row(pos: Vector2) -> bool:
 	for i in _visible_rows.size():
 		if row_hit_rect(i).has_point(pos):
+			var moved := i != selected_index
 			selected_index = i
 			_apply_selection_visuals()
 			if not bool(_visible_rows[i]["locked"]):
 				_activate_selected()
+			elif moved:
+				MenuAudio.cursor()
 			return true
 	return false
 
@@ -578,18 +585,19 @@ func _activate_selected() -> bool:
 		ROW_ID_CONTINUE:
 			_activate_continue()
 		ROW_ID_START:
-			_go_to_scene(start_game_scene_path)
+			_accept_and_go(start_game_scene_path)
 		ROW_ID_TIME_ATTACK:
-			_go_to_scene(time_attack_scene_path)
+			_accept_and_go(time_attack_scene_path)
 		ROW_ID_ACT_SELECT:
-			_go_to_scene(act_select_scene_path)
+			_accept_and_go(act_select_scene_path)
 		ROW_ID_SOUND_TEST:
 			if not GameProgress.is_debug_build():
 				return false
-			_go_to_scene(sound_test_scene_path)
+			_accept_and_go(sound_test_scene_path)
 		ROW_ID_OPTIONS:
-			_go_to_scene(options_scene_path)
+			_accept_and_go(options_scene_path)
 		ROW_ID_QUIT:
+			MenuAudio.accept()
 			quit_requested.emit()
 			if auto_quit and is_inside_tree():
 				var tree := get_tree()
@@ -602,16 +610,32 @@ func _activate_selected() -> bool:
 
 func _activate_continue() -> void:
 	if continue_scene_path != "":
-		_go_to_scene(continue_scene_path)
+		_enter_level(continue_scene_path)
 		return
 	if SaveStore.start_session(SaveStore.last_slot):
 		var slot_data := SaveStore.get_slot(SaveStore.active_slot)
 		var target := SaveStore.start_scene(SaveStore.active_slot)
 		var char_id := str(slot_data.get("character_id", ""))
 		MenuRoutes.register_act_launch(target, char_id)
-		_go_to_scene(target)
+		_enter_level(target)
 		return
-	_go_to_scene(MenuRoutes.DATA_SELECT_SCENE)
+	_accept_and_go(MenuRoutes.DATA_SELECT_SCENE)
+
+
+## CONTINUE entra sin fundido de pantalla: la música se corta en el acto.
+func _enter_level(target: String) -> void:
+	if target == "":
+		return
+	MenuAudio.start_game()
+	MenuAudio.stop_music()
+	_go_to_scene(target)
+
+
+func _accept_and_go(target: String) -> void:
+	if target == "":
+		return
+	MenuAudio.accept()
+	_go_to_scene(target)
 
 
 func _go_to_scene(target: String) -> void:

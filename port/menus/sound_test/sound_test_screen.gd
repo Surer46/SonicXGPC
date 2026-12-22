@@ -78,6 +78,8 @@ var _list_area_rect: Rect2 = Rect2()
 
 var _now_playing_kind: NowPlayingKind = NowPlayingKind.NONE
 var _manual_progress_override := false
+## Ya se cortó el audio al pulsar atrás.
+var _left := false
 
 var _drag_active := false
 var _drag_finger := -1
@@ -151,7 +153,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _audio != null and is_instance_valid(_audio):
+	if not _left and _audio != null and is_instance_valid(_audio):
 		_audio.on_screen_exit()
 
 
@@ -175,6 +177,7 @@ func setup(
 	_tab_scroll_offsets = [0, 0]
 	_now_playing_kind = NowPlayingKind.NONE
 	_manual_progress_override = false
+	_left = false
 	_reset_drag()
 
 	_load_catalog()
@@ -185,6 +188,8 @@ func setup(
 	_sync_controls_and_hints()
 	_apply_layout()
 	_refresh_list_visuals()
+	# Sigue la de los menús hasta que se reproduzca una pista.
+	MenuAudio.enter(_audio)
 	_sync_playback_ui()
 
 
@@ -301,6 +306,7 @@ func set_tab(tab_index: int) -> void:
 		_tab_bar.selected_index = selected_tab
 	_clamp_selection_and_scroll()
 	_refresh_list_visuals()
+	MenuAudio.cursor(_audio)
 	_sync_playback_ui()
 
 
@@ -742,6 +748,7 @@ func _move_selection(delta: int) -> void:
 	selected_index = next_idx
 	_clamp_selection_and_scroll()
 	_refresh_list_visuals()
+	MenuAudio.cursor(_audio)
 
 
 func _scroll_by(delta: int) -> void:
@@ -751,8 +758,19 @@ func _scroll_by(delta: int) -> void:
 	if next_scroll == scroll_offset:
 		return
 	scroll_offset = next_scroll
-	selected_index = clampi(selected_index, scroll_offset, mini(count - 1, scroll_offset + _visible_row_count - 1))
+	_drag_selection_into_view()
 	_refresh_list_visuals()
+
+
+## Tras desplazar la lista, arrastra el cursor a la ventana visible.
+func _drag_selection_into_view() -> void:
+	var count := current_items().size()
+	if count <= 0:
+		return
+	var previous := selected_index
+	selected_index = clampi(selected_index, scroll_offset, mini(count - 1, scroll_offset + _visible_row_count - 1))
+	if selected_index != previous:
+		MenuAudio.cursor(_audio)
 
 
 func _activate_selected() -> bool:
@@ -779,6 +797,8 @@ func _activate_selected() -> bool:
 func _go_back() -> void:
 	if _audio != null:
 		_audio.stop_all()
+	_left = true
+	MenuAudio.back_on_next_screen()
 	_now_playing_kind = NowPlayingKind.NONE
 	MenuRoutes.request_main_menu_row(MainMenuScreen.ROW_ID_SOUND_TEST)
 	scene_requested.emit(main_menu_scene_path)
@@ -827,8 +847,7 @@ func _on_pointer_drag(pos: Vector2, finger: int, is_mouse: bool) -> bool:
 		var next_scroll := clampi(_drag_start_scroll + delta_rows, 0, max_scroll)
 		if next_scroll != scroll_offset:
 			scroll_offset = next_scroll
-			if count > 0:
-				selected_index = clampi(selected_index, scroll_offset, mini(count - 1, scroll_offset + _visible_row_count - 1))
+			_drag_selection_into_view()
 			_refresh_list_visuals()
 	return true
 

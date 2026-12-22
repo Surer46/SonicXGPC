@@ -48,7 +48,6 @@ const CHARACTERS_LINES := [
 
 const MELODY := "sonic_3d_blast"
 const SHOUT := "sega"
-const MUSIC := "titlescreen"
 ## Sorteos del original: 1 de cada 20 salen los villanos; 1 de cada 16, "SEGA!".
 const VILLAINS_ONE_IN := 20
 const SHOUT_ONE_IN := 16
@@ -211,7 +210,7 @@ func _start_music() -> void:
 	if _music_started:
 		return
 	_music_started = true
-	_game_audio().play_music(MUSIC, false)
+	MenuAudio.title_music(_game_audio())
 
 
 func _game_audio() -> GameAudio:
@@ -228,6 +227,7 @@ func _build_nodes(p_mobile: Variant) -> void:
 	_title.auto_step = false
 	_title.auto_change_scene = auto_change_scene
 	_title.listen_input = false
+	_title.audio = _audio
 	_title.scene_requested.connect(func(path: String) -> void: scene_requested.emit(path))
 	_title.setup(view_size, p_mobile)
 	add_child(_title)

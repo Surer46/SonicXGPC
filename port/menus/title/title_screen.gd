@@ -50,6 +50,8 @@ var phase_tick: int = 0
 var blink_tick: int = 0
 var pending_scene_path: String = ""
 var missing_assets: Array[String] = []
+## null = GameAudio.shared(). La presentación pone aquí el suyo.
+var audio: GameAudio = null
 
 var sea_braking: bool:
 	get:
@@ -61,6 +63,7 @@ var sea_stopped: bool:
 
 var _setup_done := false
 var _is_mobile := false
+var _title_music_heard := false
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
 
@@ -74,6 +77,9 @@ func _ready() -> void:
 		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 		setup(size)
 		ScreenMode.apply(get_window(), size)
+	# Dentro de la presentación la música la lleva ella.
+	if listen_input:
+		MenuAudio.title_music(audio)
 	ScenePreloader.start()
 
 
@@ -85,6 +91,7 @@ func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
 	phase_tick = 0
 	blink_tick = 0
 	pending_scene_path = ""
+	_title_music_heard = false
 	missing_assets.clear()
 
 	_clear_children()
@@ -131,6 +138,7 @@ func step() -> void:
 		_backdrop.step()
 	_step_phase()
 	_apply_phase_visuals()
+	_watch_music()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -245,13 +253,27 @@ func _step_phase() -> void:
 			blink_tick += 1
 		Phase.FADE_OUT:
 			phase_tick += 1
+			if phase_tick <= FADE_OUT_TICKS:
+				MenuAudio.fade_music(phase_tick, FADE_OUT_TICKS, audio)
 			if phase_tick == FADE_OUT_TICKS:
+				MenuAudio.stop_music(audio)
 				var target := pending_scene_path
 				scene_requested.emit(target)
 				if auto_change_scene and target != "" and is_inside_tree():
 					var tree := get_tree()
 					if tree != null:
 						tree.change_scene_to_file(target)
+
+
+## Al acabarse la música del título suena el remate, una sola vez.
+func _watch_music() -> void:
+	if phase == Phase.FADE_OUT:
+		return
+	if MenuAudio.is_title_music_playing(audio):
+		_title_music_heard = true
+	elif _title_music_heard:
+		_title_music_heard = false
+		MenuAudio.title_jingle(audio)
 
 
 func _apply_layout() -> void:

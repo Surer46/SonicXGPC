@@ -211,8 +211,10 @@ func music_start_position() -> float:
 
 
 ## key: id o nombre de Fusion. side: SIDE_*_CHANNEL. Un bucle que ya suena no se
-## apila.
-func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = false) -> bool:
+## apila. volume: 0..100, solo para esta reproducción. track: false deja intactos
+## los datos de «último efecto» (is_effect_playing() y compañía).
+func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = false,
+		volume: int = 100, track: bool = true) -> bool:
 	ensure_buses()
 	var stream := AudioCatalog.load_stream(key, loop)
 	if stream == null:
@@ -231,20 +233,24 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 	elif side == SIDE_RIGHT_CHANNEL:
 		player.bus = BUS_EFFECTS_RIGHT
 	player.stream = stream
+	# Siempre se fija: el reproductor reutilizado no hereda el volumen anterior.
+	player.volume_db = track_volume_to_db(volume)
 	_effect_ids[player] = id
 	if loop:
 		_looping[player] = true
 	else:
 		_looping.erase(player)
-	_last_effect_start = SampleLeadIn.start_seconds(id, loop)
+	var start := SampleLeadIn.start_seconds(id, loop)
 	if player.is_inside_tree():
-		player.play(_last_effect_start)
+		player.play(start)
 		player.stream_paused = _effects_paused
-	_last_effect_player = player
-	_last_effect_id = id
-	var stream_len := stream.get_length()
-	var total := stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
-	_last_effect_duration = total - _last_effect_start
+	if track:
+		_last_effect_start = start
+		_last_effect_player = player
+		_last_effect_id = id
+		var stream_len := stream.get_length()
+		var total := stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
+		_last_effect_duration = total - start
 	return true
 
 
