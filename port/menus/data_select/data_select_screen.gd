@@ -190,6 +190,7 @@ func setup(
 	_refresh_all()
 	_sync_controls_and_hints()
 	_apply_fade_visuals()
+	MenuAudio.enter()
 
 
 func _physics_process(_delta: float) -> void:
@@ -217,6 +218,7 @@ func step() -> void:
 	if phase == Phase.FADE_OUT:
 		fade_tick += 1
 		_apply_fade_visuals()
+		MenuAudio.fade_music(fade_tick, FADE_OUT_TICKS)
 		if fade_tick >= FADE_OUT_TICKS:
 			_finish_fade_out()
 		return
@@ -267,6 +269,7 @@ func handle_input(event: InputEvent) -> bool:
 			_cycle_character(1)
 			return true
 	if UiInput.is_back(event):
+		MenuAudio.back()
 		if phase == Phase.DELETE_SELECT:
 			phase = Phase.BROWSE
 			selected_column = COL_DELETE
@@ -716,8 +719,10 @@ func _handle_confirm_input(event: InputEvent) -> bool:
 	if UiInput.is_left(event) or UiInput.is_right(event) or UiInput.is_up(event) or UiInput.is_down(event):
 		confirm_choice = 1 - confirm_choice
 		_refresh_all()
+		MenuAudio.delete_move()
 		return true
 	if UiInput.is_back(event):
+		MenuAudio.back()
 		phase = Phase.DELETE_SELECT
 		confirm_choice = 0
 		confirm_slot = 0
@@ -733,6 +738,9 @@ func _execute_confirm_choice(choice: int) -> void:
 	if choice == 1 and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
 		SaveStore.delete(confirm_slot)
 		_slot_zone_selection.erase(confirm_slot)
+		MenuAudio.erase_slot()
+	else:
+		MenuAudio.accept()
 	confirm_choice = 0
 	confirm_slot = 0
 	phase = Phase.DELETE_SELECT
@@ -783,8 +791,7 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 	var ind_col: int = _chrome.indicator_hit_column(pos)
 	if ind_col >= 0:
 		if ind_col >= _min_allowed_column() and ind_col <= _max_allowed_column():
-			selected_column = ind_col
-			_refresh_all()
+			_set_column(ind_col)
 		return true
 
 	if _chrome.left_arrow_hit_rect().has_point(pos):
@@ -830,8 +837,7 @@ func _on_pointer_up(pos: Vector2, pointer_id: int) -> bool:
 		var min_col := _min_allowed_column()
 		var max_col := _max_allowed_column()
 		var raw_col := roundi((float(_camera_x_sub) / float(SUBPIXEL_SCALE)) / float(COLUMN_PITCH))
-		selected_column = clampi(raw_col, min_col, max_col)
-		_refresh_all()
+		_set_column(clampi(raw_col, min_col, max_col))
 		return true
 
 	return _handle_tap(pos)
@@ -860,8 +866,7 @@ func _handle_tap(pos: Vector2) -> bool:
 				return true
 			if col == selected_column:
 				return _activate_selected()
-			selected_column = col
-			_refresh_all()
+			_set_column(col)
 			return true
 	return false
 
@@ -872,8 +877,21 @@ func _move_column(delta: int) -> void:
 	var next_col := clampi(selected_column + delta, min_col, max_col)
 	if next_col == selected_column:
 		return
-	selected_column = next_col
+	_set_column(next_col)
+
+
+## Cambio de columna pedido por el jugador. Refresca aunque no cambie (encaja la
+## fila tras un arrastre), pero solo suena si cambia.
+func _set_column(col: int) -> void:
+	var moved := col != selected_column
+	selected_column = col
 	_refresh_all()
+	if not moved:
+		return
+	if phase == Phase.DELETE_SELECT:
+		MenuAudio.delete_move()
+	else:
+		MenuAudio.accept()
 
 
 func _change_vertical(delta: int) -> void:
@@ -892,6 +910,7 @@ func _change_vertical(delta: int) -> void:
 	if nxt != cur:
 		_slot_zone_selection[selected_column] = nxt
 		_refresh_all()
+		MenuAudio.pick()
 
 
 func _cycle_character(delta: int) -> void:
@@ -905,6 +924,7 @@ func _cycle_character(delta: int) -> void:
 			return
 	_col_char_index[selected_column] = posmod(_col_char_index[selected_column] + delta, _characters.size())
 	_refresh_all()
+	MenuAudio.pick()
 
 
 func _activate_selected() -> bool:
@@ -918,6 +938,7 @@ func _activate_selected() -> bool:
 		confirm_choice = 0 # foco inicial siempre en NO
 		phase = Phase.DELETE_CONFIRM
 		_refresh_all()
+		MenuAudio.accept()
 		return true
 
 	if selected_column == COL_DELETE:
@@ -929,6 +950,7 @@ func _activate_selected() -> bool:
 				target_col = found
 		selected_column = target_col
 		_refresh_all()
+		MenuAudio.eraser()
 		return true
 
 	if selected_column == COL_NO_SAVE:
@@ -962,7 +984,7 @@ func _activate_selected() -> bool:
 	if not SaveStore.new_game(slot_num, new_char_id):
 		return false
 	_init_slot_zone(slot_num)
-	return _begin_fade_to_session(slot_num, new_char_id)
+	return _begin_fade_to_session(slot_num, new_char_id, true)
 
 
 func _first_occupied_column() -> int:
@@ -972,7 +994,7 @@ func _first_occupied_column() -> int:
 	return -1
 
 
-func _begin_fade_to_session(slot: int, character_id: String) -> bool:
+func _begin_fade_to_session(slot: int, character_id: String, is_new := false) -> bool:
 	var target := SaveStore.start_scene(slot)
 	if target == "":
 		return false
@@ -983,6 +1005,10 @@ func _begin_fade_to_session(slot: int, character_id: String) -> bool:
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
+	if is_new:
+		MenuAudio.new_game()
+	else:
+		MenuAudio.start_game()
 	return true
 
 
@@ -990,6 +1016,7 @@ func _finish_fade_out() -> void:
 	var target := pending_scene_path
 	if target == "":
 		return
+	MenuAudio.stop_music()
 	MenuRoutes.register_act_launch(target, pending_character_id)
 	if is_inside_tree():
 		DebugLevelReturn.arm_for_level(get_tree())
