@@ -91,6 +91,10 @@ var pushing := false
 var rolling := false
 ## Salto desde rodar (bit 4 de status): sin control en el aire.
 var rolljumping := false
+## Frenando en el suelo (solo para pedir el sonido del frenazo una vez).
+var skidding := false
+## Velocidad mínima para frenazo y choque sonoros (misma que la animación).
+const LOUD_STOP_MIN_SPEED := 0x400
 ## Mirando a la izquierda (bit 0 de status). Decide la dirección del spindash.
 var facing_left := false
 ## Control lock (move_lock): frames sin input de izquierda/derecha en el suelo.
@@ -159,12 +163,23 @@ var air_left := C.AIR_START
 ## sin colisión durante DROWN_FREEZE_FRAMES frames.
 var drowning := false
 ## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
-var dead := false
+var dead := false:
+	set(v):
+		var died := v and not dead
+		dead = v
+		# El ahogo tiene su propio sonido.
+		if died and not drowning:
+			sound_requested.emit(SampleNames.HURT)
 
 ## Daño, muerte y vidas (A7). La lógica vive en player_health.gd; aquí solo
 ## el estado por jugador (status_secondary y timers de S2).
 ## Herido (rutina 4, Obj01_Hurt).
-var hurt := false
+var hurt := false:
+	set(v):
+		var was_hit := v and not hurt
+		hurt = v
+		if was_hit:
+			sound_requested.emit(SampleNames.HURT)
 ## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
 var gone := false
 ## Sin vidas: queda en la rutina 8 sin reaparecer.
@@ -189,8 +204,10 @@ signal air_countdown(n: int)
 signal drowned
 
 ## Habilidades propias de Sonic (A17). Todo el estado es de la instancia (6c).
-## Sonido pedido (nombre de la muestra de Fusion). Sin reproductor todavía.
+## Sonido pedido o que hay que parar (nombre de la muestra de Fusion). Se emite
+## al cambiar de estado, nunca en cada tick.
 signal sound_requested(name: String)
+signal sound_stopped(name: String)
 ## Efecto pedido (nombre del objeto de Fusion), con el desfase desde el centro
 ## del jugador y hacia dónde mira. No hay mecanismo de efectos todavía.
 signal effect_requested(name: String, offset: Vector2i, facing_left: bool)
@@ -363,6 +380,8 @@ func step() -> void:
 	# deja de dibujarse. Solo dibujo.
 	if grounded:
 		spring_launched = false
+	if not grounded or rolling or spindash or gsp == 0:
+		skidding = false
 	_update_balance()
 	_sync_node_position()
 	frame_count += 1
@@ -643,6 +662,7 @@ func _ramp_place() -> void:
 ## Bias de cámara (A5): move_lock, pendiente o gsp != 0 -> Obj01_ResetScr;
 ## quieto en plano -> Sonic_Lookup / Sonic_Duck.
 func _move(input: InputState) -> void:
+	_update_skid(input)
 	if move_lock != 0:
 		_reset_scr()
 	else:
@@ -676,6 +696,16 @@ func _move(input: InputState) -> void:
 	_check_walls_on_ground()
 
 
+## Empieza a frenar al pulsar contra el movimiento a velocidad alta y sigue
+## mientras se mantenga.
+func _update_skid(input: InputState) -> void:
+	var against := (gsp > 0 and input.left and not input.right) or (gsp < 0 and input.right and not input.left)
+	var now := move_lock == 0 and against and (skidding or absi(gsp) >= LOUD_STOP_MIN_SPEED)
+	if now and not skidding:
+		sound_requested.emit(SampleNames.SKID)
+	skidding = now
+
+
 ## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
 ## rodar (radios 14/7, y += 5). El "gsp = $200 si gsp == 0" de Obj01_DoRoll
 ## no se alcanza desde aquí (exige |gsp| >= $80) y no se porta.
@@ -687,6 +717,13 @@ func _roll(input: InputState) -> void:
 	if rolling:
 		return
 	_start_rolling()
+	_restart_sound(SampleNames.SPIN)
+
+
+## Muestras que el original corta y relanza: no se apilan copias.
+func _restart_sound(sample: String) -> void:
+	sound_stopped.emit(sample)
+	sound_requested.emit(sample)
 
 
 func _start_rolling() -> void:
@@ -785,12 +822,15 @@ func _check_spindash(input: InputState) -> bool:
 			horiz_scroll_delay = C.SPINDASH_CAMERA_DELAY_BASE - (((gsp - C.SPINDASH_BASE_SPEED) * 2) & C.SPINDASH_CAMERA_DELAY_MASK)
 			if facing_left:
 				gsp = -gsp
+			sound_stopped.emit(SampleNames.SPINDASH)
+			sound_requested.emit(SampleNames.SPINDASH_RELEASE)
 		else:
 			# Cargando: decae (lsr #5) y cada salto suma $200 (tope $800).
 			if spindash_counter != 0:
 				spindash_counter -= spindash_counter >> C.SPINDASH_DECAY_SHIFT
 			if input.jump_pressed:
 				spindash_counter = mini(spindash_counter + C.SPINDASH_CHARGE_ADD, C.SPINDASH_CHARGE_MAX)
+				_restart_sound(SampleNames.SPINDASH)
 		_reset_scr_part2()   # Obj01_Spindash_ResetScr
 	else:
 		if not ducking or not input.jump_pressed:
@@ -798,6 +838,7 @@ func _check_spindash(input: InputState) -> bool:
 		spindash = true
 		spindash_counter = 0
 		ducking = false
+		_restart_sound(SampleNames.SPINDASH)
 	_level_bound()
 	_angle_pos()
 	return true
@@ -840,7 +881,7 @@ func _try_peelout(input: InputState) -> bool:
 		return false
 	peelout = true
 	peelout_counter = 0
-	sound_requested.emit(C.PEELOUT_CHARGE_SOUND)
+	_restart_sound(C.PEELOUT_CHARGE_SOUND)
 	return true
 
 
@@ -1051,6 +1092,7 @@ func _hang_step(input: InputState) -> void:
 	standing_on = null
 	spring_launched = false
 	ysp = C.ROTATE_JUMP_YSP
+	sound_requested.emit(SampleNames.JUMP)
 	jumping = true
 	rolling = true
 	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
@@ -1231,8 +1273,7 @@ func _check_walls_on_ground() -> void:
 		xsp -= d
 		if prev_xsp < 0 and xsp > max_push:
 			xsp = 0
-		gsp = 0
-		pushing = true
+		_hit_wall()
 	elif q == C.ANGLE_HALF_TURN:
 		ysp -= d
 	else:
@@ -1240,8 +1281,16 @@ func _check_walls_on_ground() -> void:
 		xsp += d
 		if prev_xsp > 0 and xsp < -max_push:
 			xsp = 0
-		gsp = 0
-		pushing = true
+		_hit_wall()
+
+
+## La pared corta la carrera. Suena solo al chocar rápido, no al seguir
+## empujando.
+func _hit_wall() -> void:
+	if not pushing and absi(gsp) >= LOUD_STOP_MIN_SPEED:
+		sound_requested.emit(SampleNames.WALL_HIT)
+	gsp = 0
+	pushing = true
 
 
 ## CalcRoomInFront: distancia a la pared en la dirección test, medida desde la
@@ -1395,6 +1444,7 @@ func _jump() -> bool:
 	pushing = false
 	jumping = true
 	ducking = false
+	sound_requested.emit(SampleNames.JUMP)
 	# Sonic_Jump pone primero los radios de pie (19/9). Si ya rodaba solo marca
 	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5: rareza de
 	# Sonic 2 que se porta tal cual (decisión pendiente para Zuy, ver entrega A3).
@@ -1690,6 +1740,7 @@ func _water() -> void:
 			if ysp <= -C.UW_EXIT_YSP_CAP:
 				ysp = -C.UW_EXIT_YSP_CAP
 			water_splash.emit(false)
+			sound_requested.emit(SampleNames.WATER_SPLASH)
 		return
 	if underwater:
 		return
@@ -1702,6 +1753,7 @@ func _water() -> void:
 	ysp >>= C.UW_ENTRY_YSP_SHIFT
 	if ysp != 0:
 		water_splash.emit(true)
+		sound_requested.emit(SampleNames.WATER_SPLASH)
 
 
 ## Obj0A_Countdown (subtipo $81, un objeto por jugador; corre después del
@@ -1730,6 +1782,7 @@ func _air_countdown() -> void:
 	var number := false
 	if a == C.AIR_WARNING_1 or a == C.AIR_WARNING_2 or a == C.AIR_WARNING_3:
 		air_warning.emit()
+		sound_requested.emit(SampleNames.AIR_BELLS)
 	elif a <= C.AIR_COUNTDOWN_START:
 		_air_number_timer -= 1
 		if _air_number_timer < 0:
@@ -1760,6 +1813,7 @@ func _drown() -> void:
 	ysp = 0
 	gsp = 0
 	drowned.emit()
+	sound_requested.emit(SampleNames.DROWN)
 
 
 ## Obj0A_PlayerHasDrowned (frames siguientes): "subq.w #1,time_until_freeze";

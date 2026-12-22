@@ -9,6 +9,12 @@ extends Node
 const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
 const BUS_EFFECTS := &"Effects"
+## Envían a Effects (heredan su volumen) con paneo total a un lado.
+const BUS_EFFECTS_LEFT := &"EffectsLeft"
+const BUS_EFFECTS_RIGHT := &"EffectsRight"
+const SIDE_LEFT_CHANNEL := -1
+const SIDE_CENTER_CHANNEL := 0
+const SIDE_RIGHT_CHANNEL := 1
 const EFFECT_PLAYER_COUNT := 8
 const SILENT_DB := -80.0
 
@@ -28,10 +34,27 @@ var _last_effect_player: AudioStreamPlayer = null
 var _last_effect_id: String = ""
 var _last_effect_duration: float = 0.0
 
+## Por reproductor de efectos: id que tiene puesto y si está en bucle.
+var _effect_ids: Dictionary = {}
+var _looping: Dictionary = {}
+var _effects_paused := false
+
 
 static func ensure_buses() -> void:
 	_ensure_bus(BUS_MUSIC)
 	_ensure_bus(BUS_EFFECTS)
+	_ensure_pan_bus(BUS_EFFECTS_LEFT, -1.0)
+	_ensure_pan_bus(BUS_EFFECTS_RIGHT, 1.0)
+
+
+static func _ensure_pan_bus(bus_name: StringName, pan: float) -> void:
+	if AudioServer.get_bus_index(bus_name) >= 0:
+		return
+	var idx := _ensure_bus(bus_name)
+	AudioServer.set_bus_send(idx, BUS_EFFECTS)
+	var panner := AudioEffectPanner.new()
+	panner.pan = pan
+	AudioServer.add_bus_effect(idx, panner)
 
 
 static func _ensure_bus(bus_name: StringName) -> int:
@@ -137,18 +160,35 @@ func stop_music() -> void:
 	_music_scene = null
 
 
-func play_effect(id: String) -> bool:
+## key: id o nombre de Fusion. side: SIDE_*_CHANNEL. Un bucle que ya suena no se
+## apila.
+func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = false) -> bool:
 	ensure_buses()
-	var stream := AudioCatalog.load_stream(id, false)
+	var stream := AudioCatalog.load_stream(key, loop)
 	if stream == null:
 		return false
+	var id := AudioCatalog.find_id(key)
+	if loop:
+		for other: AudioStreamPlayer in _looping:
+			if _effect_ids.get(other) == id:
+				return true
 	var player := _acquire_effect_player()
 	if player == null:
 		return false
 	player.bus = BUS_EFFECTS
+	if side == SIDE_LEFT_CHANNEL:
+		player.bus = BUS_EFFECTS_LEFT
+	elif side == SIDE_RIGHT_CHANNEL:
+		player.bus = BUS_EFFECTS_RIGHT
 	player.stream = stream
+	_effect_ids[player] = id
+	if loop:
+		_looping[player] = true
+	else:
+		_looping.erase(player)
 	if player.is_inside_tree():
 		player.play(0.0)
+		player.stream_paused = _effects_paused
 	_last_effect_player = player
 	_last_effect_id = id
 	var stream_len := stream.get_length()
@@ -156,11 +196,55 @@ func play_effect(id: String) -> bool:
 	return true
 
 
+## Para todas las copias de una muestra (id o nombre de Fusion).
+func stop_sample(key: String) -> void:
+	var id := AudioCatalog.resolve(key)
+	if id == "":
+		return
+	for player: AudioStreamPlayer in _effect_ids.keys():
+		if _effect_ids[player] == id:
+			_release_effect_player(player)
+
+
+## Cuántos reproductores tienen puesta esa muestra ahora mismo.
+func sample_count(key: String) -> int:
+	var id := AudioCatalog.find_id(key)
+	var count := 0
+	for player: AudioStreamPlayer in _effect_ids:
+		if _effect_ids[player] == id and _is_busy(player):
+			count += 1
+	return count
+
+
+func set_effects_paused(paused: bool) -> void:
+	_effects_paused = paused
+	for player in _effect_players:
+		player.stream_paused = paused
+
+
+func effects_paused() -> bool:
+	return _effects_paused
+
+
+func _release_effect_player(player: AudioStreamPlayer) -> void:
+	player.stop()
+	player.stream = null
+	player.bus = BUS_EFFECTS
+	_effect_ids.erase(player)
+	_looping.erase(player)
+
+
+func _is_busy(player: AudioStreamPlayer) -> bool:
+	if player.is_inside_tree():
+		return player.playing or player.stream_paused
+	return player.stream != null
+
+
 func stop_effects() -> void:
 	for player in _effect_players:
 		if player != null:
-			player.stop()
-			player.stream = null
+			_release_effect_player(player)
+	_effects_paused = false
 	_last_effect_player = null
 	_last_effect_id = ""
 	_last_effect_duration = 0.0
@@ -275,10 +359,13 @@ func _acquire_effect_player() -> AudioStreamPlayer:
 	for i in _effect_players.size():
 		var idx := (_next_effect_index + i) % _effect_players.size()
 		var candidate := _effect_players[idx]
-		var busy := candidate.playing if candidate.is_inside_tree() else (candidate.stream != null)
-		if not busy:
+		if not _is_busy(candidate):
 			_next_effect_index = (idx + 1) % _effect_players.size()
 			return candidate
-	var chosen := _effect_players[_next_effect_index]
-	_next_effect_index = (_next_effect_index + 1) % _effect_players.size()
-	return chosen
+	# Todos ocupados: se roba el siguiente que no sea un bucle.
+	for i in _effect_players.size():
+		var idx := (_next_effect_index + i) % _effect_players.size()
+		if not _looping.has(_effect_players[idx]):
+			_next_effect_index = (idx + 1) % _effect_players.size()
+			return _effect_players[idx]
+	return null

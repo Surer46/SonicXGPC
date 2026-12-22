@@ -14,6 +14,10 @@ static var _loaded := false
 static var _valid := false
 static var _entries: Array[Dictionary] = []
 static var _by_id: Dictionary = {}
+## Nombre de la muestra en Fusion (campo "nombre") -> id.
+static var _id_by_name: Dictionary = {}
+## Nombres desconocidos ya avisados (un aviso por nombre).
+static var _unknown_warned: Dictionary = {}
 static var _stream_cache: Dictionary = {}
 
 
@@ -24,6 +28,7 @@ static func ensure_loaded() -> bool:
 	_valid = false
 	_entries.clear()
 	_by_id.clear()
+	_id_by_name.clear()
 
 	if not FileAccess.file_exists(CATALOG_JSON_PATH):
 		push_error("AudioCatalog: falta %s" % CATALOG_JSON_PATH)
@@ -53,6 +58,9 @@ static func ensure_loaded() -> bool:
 		entry["path"] = AUDIO_DIR + archivo
 		_entries.append(entry)
 		_by_id[id] = entry
+		var sample := str(item.get("nombre", ""))
+		if sample != "":
+			_id_by_name[sample] = id
 
 	_valid = not _entries.is_empty()
 	return _valid
@@ -89,9 +97,53 @@ static func has_id(id: String) -> bool:
 	return _by_id.has(id)
 
 
-static func get_entry(id: String) -> Dictionary:
+## Id de una muestra dada por id o por nombre de Fusion; "" si no existe.
+static func find_id(key: String) -> String:
 	ensure_loaded()
-	if not _by_id.has(id):
+	if _by_id.has(key):
+		return key
+	return str(_id_by_name.get(key, ""))
+
+
+## Como find_id(), avisando una sola vez de cada nombre desconocido.
+static func resolve(key: String) -> String:
+	var id := find_id(key)
+	if id == "" and not _unknown_warned.has(key):
+		_unknown_warned[key] = true
+		push_warning("AudioCatalog: muestra desconocida '%s'" % key)
+	return id
+
+
+static func is_music(key: String) -> bool:
+	return str(get_entry(key).get("categoria", "")) == CATEGORY_MUSIC
+
+
+## Carga los efectos de una escena (frame de Fusion) antes de que suenen.
+## Devuelve cuántos cargó. La música no entra.
+static func preload_scene_effects(scene: int) -> int:
+	var count := 0
+	for entry in effect_entries():
+		for s in entry.get("escenas", []):
+			if int(s) != scene:
+				continue
+			var looped := SampleNames.LOOPED.has(str(entry.get("nombre", "")))
+			if load_stream(str(entry["id"]), looped) != null:
+				count += 1
+			break
+	return count
+
+
+static func is_cached(key: String, loop: bool = false) -> bool:
+	return _stream_cache.has(_cache_key(find_id(key), loop))
+
+
+static func _cache_key(id: String, loop: bool) -> String:
+	return "%s|%d" % [id, 1 if loop else 0]
+
+
+static func get_entry(key: String) -> Dictionary:
+	var id := find_id(key)
+	if id == "":
 		return {}
 	return _by_id[id] as Dictionary
 
@@ -110,17 +162,18 @@ static func duration_seconds(id: String) -> float:
 	return float(entry.get("duracion_ms", 0)) / 1000.0
 
 
-static func load_stream(id: String, loop: bool = false) -> AudioStream:
-	var entry := get_entry(id)
-	if entry.is_empty():
-		push_error("AudioCatalog: id desconocido '%s'" % id)
+## key: id o nombre de Fusion.
+static func load_stream(key: String, loop: bool = false) -> AudioStream:
+	var id := resolve(key)
+	if id == "":
 		return null
+	var entry := get_entry(id)
 
-	var cache_key := "%s|%d" % [id, 1 if loop else 0]
+	var cache_key := _cache_key(id, loop)
 	if _stream_cache.has(cache_key):
 		return _stream_cache[cache_key] as AudioStream
 
-	var base_key := "%s|%d" % [id, 0 if loop else 1]
+	var base_key := _cache_key(id, not loop)
 	var stream: AudioStream = null
 	if _stream_cache.has(base_key):
 		var other := _stream_cache[base_key] as AudioStream
