@@ -115,7 +115,7 @@ func step(level: Node) -> void:
 	if dx != 0:
 		for p: Player in level.players:
 			if not p.dead and not p.drowning and is_standing(p) and p.standing_on == self:
-				p.x_sub += dx << C.SUBPIXEL_SHIFT
+				_drag(p, dx)
 
 	var d1 := width_pixels + C.SPIKED_RAM_SOLID_EXTRA_W
 	var d2 := C.SPIKED_RAM_Y_RADIUS
@@ -129,3 +129,12 @@ func step(level: Node) -> void:
 			if on_spike_side:
 				PlayerHealth.touch_chk_hurt2(p, x, level as Level)
 				set_pushing(p, false)
+
+
+## A181: arrastra al jugador que va encima, pero el arrastre se corta en la
+## pared con la misma distancia a la que se detiene caminando contra ella
+## (Player.wall_room usa los sensores de empuje existentes). El ariete sigue
+## deslizándose por debajo.
+func _drag(p: Player, dx: int) -> void:
+	var room := maxi(p.wall_room(signi(dx)), 0)
+	p.x_sub += clampi(dx, -room, room) << C.SUBPIXEL_SHIFT

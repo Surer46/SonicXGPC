@@ -1314,10 +1314,16 @@ func _hit_wall() -> void:
 
 
 ## CalcRoomInFront: distancia a la pared en la dirección test, medida desde la
-## posición predicha (posición + velocidad).
-func _calc_room_in_front(test: int) -> int:
-	var px := (x_sub + xsp) >> C.SUBPIXEL_SHIFT
-	var py := (y_sub + ysp) >> C.SUBPIXEL_SHIFT
+## posición predicha (posición + velocidad), o desde la posición actual si
+## use_speed es false.
+func _calc_room_in_front(test: int, use_speed := true) -> int:
+	var px := x_sub
+	var py := y_sub
+	if use_speed:
+		px += xsp
+		py += ysp
+	px >>= C.SUBPIXEL_SHIFT
+	py >>= C.SUBPIXEL_SHIFT
 	_angle_slots[SLOT_PRIMARY] = test
 	_angle_slots[SLOT_SECONDARY] = test
 	var q := _round_quadrant(test)
@@ -1331,6 +1337,19 @@ func _calc_room_in_front(test: int) -> int:
 	if q == C.ANGLE_RIGHT_ANGLE:
 		return _sensors.sense_left_wall(collision_map, collision_layer_index, px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
 	return _sensors.sense_right_wall(collision_map, collision_layer_index, px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
+
+
+## Píxeles libres hacia dir (+1 derecha, -1 izquierda) antes de que el sensor de
+## empuje toque una pared, medido desde la posición actual (sin velocidad).
+## Misma convención que CalcRoomInFront: 0 = sensor en el último píxel libre,
+## negativo = ya dentro de la pared. La usa SpikedRam para no arrastrar al
+## jugador dentro del muro (A181); no toca las ranuras de ángulo.
+func wall_room(dir: int) -> int:
+	var offset := (C.ANGLE_FULL_TURN - C.ANGLE_RIGHT_ANGLE) if dir > 0 else C.ANGLE_RIGHT_ANGLE
+	var saved := _angle_slots.duplicate()
+	var d := _calc_room_in_front((ground_angle + offset) & 0xFF, false)
+	_angle_slots = saved
+	return d
 
 
 ## Redondeo a cuadrante de CalcRoomInFront y AnglePos: los 45° exactos se
