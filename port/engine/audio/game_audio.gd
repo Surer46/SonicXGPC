@@ -36,6 +36,8 @@ var _music_start_position: float = 0.0
 var _last_effect_player: AudioStreamPlayer = null
 var _last_effect_id: String = ""
 var _last_effect_duration: float = 0.0
+## Segundo del archivo en que empezó (silencio inicial saltado).
+var _last_effect_start: float = 0.0
 
 ## Por reproductor de efectos: id que tiene puesto y si está en bucle.
 var _effect_ids: Dictionary = {}
@@ -234,13 +236,15 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 		_looping[player] = true
 	else:
 		_looping.erase(player)
+	_last_effect_start = SampleLeadIn.start_seconds(id, loop)
 	if player.is_inside_tree():
-		player.play(0.0)
+		player.play(_last_effect_start)
 		player.stream_paused = _effects_paused
 	_last_effect_player = player
 	_last_effect_id = id
 	var stream_len := stream.get_length()
-	_last_effect_duration = stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
+	var total := stream_len if stream_len > 0.0 else AudioCatalog.duration_seconds(id)
+	_last_effect_duration = total - _last_effect_start
 	return true
 
 
@@ -302,6 +306,7 @@ func stop_effects() -> void:
 	_last_effect_player = null
 	_last_effect_id = ""
 	_last_effect_duration = 0.0
+	_last_effect_start = 0.0
 
 
 func stop_all() -> void:
@@ -359,11 +364,17 @@ func last_effect_id() -> String:
 	return _last_effect_id if is_effect_playing() else ""
 
 
+## Segundo del archivo en que empezó el último efecto.
+func last_effect_start() -> float:
+	return _last_effect_start if is_effect_playing() else 0.0
+
+
+## Contada desde el punto de arranque, como last_effect_duration().
 func last_effect_position() -> float:
 	if not is_effect_playing():
 		return 0.0
 	if _last_effect_player.is_inside_tree():
-		return maxf(_last_effect_player.get_playback_position(), 0.0)
+		return maxf(_last_effect_player.get_playback_position() - _last_effect_start, 0.0)
 	return 0.0
 
 
