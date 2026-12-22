@@ -1,8 +1,8 @@
 # Ronda interfaz
 
-- **Tareas:** 27 · cerradas 27 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 8 509 853
-- **Actualizado:** 2026-12-17 22:55
+- **Tareas:** 29 · cerradas 28 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 8 663 091
+- **Actualizado:** 2026-12-21 20:59
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,12 +24,14 @@
 | T075 | A90: Sound Test, solo en debug | aceptada | Neon | 2 | 353 473 | — | [auditoría](auditoria-2026-12-17-T075.md) |
 | T076 | A91: el título de cada pantalla de menú va arriba | aceptada | Neon | 1 | 237 956 | — | [auditoría](auditoria-2026-12-17-T076.md) |
 | T077 | A92: MOVE HUD edita la disposición que se usa en el juego | aceptada | DeepSeek | 1 | 89 999 | — | [auditoría](auditoria-2026-12-17-T077.md) |
-| T082 | A97: Act Select con todo el juego y elección de personaje | aceptada | Neon | 1 | 303 279 | 74 files changed, 6665 insertions(+), 210 deletions(-) | [auditoría](auditoria-2026-12-17-T082.md) |
-| T083 | A98: guion para rehacer nítidas las miniaturas de zona | aceptada | Neon, DeepSeek | 6 | 984 441 | 2 files changed, 1496 insertions(+) | [auditoría](auditoria-2026-12-17-T083.md) |
+| T082 | A97: Act Select con todo el juego y elección de personaje | aceptada | Neon | 1 | 303 279 | — | [auditoría](auditoria-2026-12-17-T082.md) |
+| T083 | A98: guion para rehacer nítidas las miniaturas de zona | descartada | Neon, DeepSeek | 6 | 984 441 | — | [auditoría](auditoria-2026-12-17-T083.md) |
 | T084 | A99: generar las miniaturas nítidas (mecánico) | descartada | Mecánico | 3 | 0 | — | [auditoría](auditoria-2026-12-17-T084.md) |
-| T085 | A98b: la prueba del guion de miniaturas acepta el catálogo completo | aceptada | DeepSeek | 1 | 55 624 | 87 files changed, 9108 insertions(+), 223 deletions(-) | [auditoría](auditoria-2026-12-17-T085.md) |
-| T086 | A99b: generar las miniaturas nítidas (mecánico) | descartada | Mecánico | 1 | 0 | 89 files changed, 9324 insertions(+), 223 deletions(-) | [auditoría](auditoria-2026-12-17-T086.md) |
-| T087 | A98c: el exportador de la interfaz deja las miniaturas de zona al guion nuevo | aceptada | DeepSeek | 1 | 50 628 | 89 files changed, 9325 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T087.md) |
-| T088 | A99c: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | 91 files changed, 9688 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T088.md) |
-| T089 | A98d: miniaturas de Final Fall y Cyber City en su sitio | aceptada | Neon | 1 | 209 011 | 91 files changed, 9575 insertions(+), 227 deletions(-) | [auditoría](auditoria-2026-12-17-T089.md) |
-| T090 | A99d: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | 95 files changed, 10053 insertions(+), 233 deletions(-) | [auditoría](auditoria-2026-12-17-T090.md) |
+| T085 | A98b: la prueba del guion de miniaturas acepta el catálogo completo | aceptada | DeepSeek | 1 | 55 624 | — | [auditoría](auditoria-2026-12-17-T085.md) |
+| T086 | A99b: generar las miniaturas nítidas (mecánico) | descartada | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T086.md) |
+| T087 | A98c: el exportador de la interfaz deja las miniaturas de zona al guion nuevo | aceptada | DeepSeek | 1 | 50 628 | — | [auditoría](auditoria-2026-12-17-T087.md) |
+| T088 | A99c: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T088.md) |
+| T089 | A98d: miniaturas de Final Fall y Cyber City en su sitio | aceptada | Neon | 1 | 209 011 | — | [auditoría](auditoria-2026-12-17-T089.md) |
+| T090 | A99d: generar las miniaturas nítidas (mecánico) | aceptada | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-17-T090.md) |
+| T142 | A151: OPTIONS: quitar la fila BACK cuando la guía de controles ya la muestra | aceptada | Gemini | 1 | 153 238 | 255 files changed, 23984 insertions(+), 339 deletions(-) | [auditoría](auditoria-2026-12-21-T142.md) |
+| T144 | A153: cartel de fin de acto: el recuento usa las cifras del HUD | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T144.md) |

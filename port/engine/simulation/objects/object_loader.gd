@@ -376,18 +376,12 @@ static func _make_platform(beh: String, id: int, oname: String, cx: int, cy: int
 
 ## Imagen de un objeto (para su máscara). null si no carga.
 static func _load_mask(path: String) -> Image:
-	if not ResourceLoader.exists(path):
-		return null
-	var texture := load(path) as Texture2D
-	if texture == null:
-		return null
-	var image := texture.get_image()
-	if image.is_compressed():
-		image.decompress()
-	return image
+	return LevelDataCache.get_mask_image(path)
 
 
 static func _read_json(path: String) -> Variant:
+	if LevelDataCache.is_cacheable(path) and LevelDataCache.has_json(path):
+		return LevelDataCache.get_json(path)
 	if not FileAccess.file_exists(path):
 		push_error("ObjectLoader: no existe %s" % path)
 		return null
@@ -396,6 +390,7 @@ static func _read_json(path: String) -> Variant:
 	if json.parse(text) != OK:
 		push_error("ObjectLoader: JSON inválido en %s (línea %d): %s" % [path, json.get_error_line(), json.get_error_message()])
 		return null
+	LevelDataCache.put_json(path, json.data)
 	return json.data
 
 

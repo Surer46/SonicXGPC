@@ -130,7 +130,7 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 	var zones := ActCatalog.available_zones()
 	var scenes := ActCatalog.all_act_scenes()
 	var first := ActCatalog.first_act_scene()
-	var start_game := MenuRoutes.start_game_scene()
+	var start_game := MenuRoutes.first_level_scene()
 
 	# Comprobar que el filtro omite actos inexistentes y zonas vacías.
 	var mixed := [

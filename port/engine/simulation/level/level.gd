@@ -210,7 +210,7 @@ func load_level(collision_path: String, water_path: String, p_frame_index: int, 
 	_clear_objects()
 	layout_path = p_layout_path
 	has_layout = p_layout_path != ""
-	var m := LevelCollisionMap.load_json(collision_path)
+	var m := LevelDataCache.get_collision_map(collision_path)
 	if m == null:
 		push_error("Level.load_level: no cargó el mapa %s" % collision_path)
 		return false
@@ -457,6 +457,7 @@ func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
 		p.release_hang()
 		p.ramp = null
 		_freeze(p)
+		sound_requested.emit(SampleNames.SPECIAL_STAGE_ENTER)
 	special_stage_requested.emit(act, ring_id)
 
 

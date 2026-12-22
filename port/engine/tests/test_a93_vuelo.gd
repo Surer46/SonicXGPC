@@ -489,7 +489,7 @@ func test_catalogo_start_game_y_f1() -> Variant:
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 2
 	var vis_rel := ActCatalog.visible_zones()
-	var start_scene := MenuRoutes.start_game_scene()
+	var start_scene := MenuRoutes.first_level_scene()
 
 	# 2. F1 desde The Doomsday en debug regresa a Act Select.
 	var tree := Engine.get_main_loop() as SceneTree

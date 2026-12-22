@@ -1,8 +1,8 @@
 # Ronda sonido
 
-- **Tareas:** 6 · cerradas 4 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 1 063 262
-- **Actualizado:** 2026-12-21 20:28
+- **Tareas:** 6 · cerradas 5 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 177 176
+- **Actualizado:** 2026-12-21 21:35
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -10,5 +10,5 @@
 | T133 | A142: sonido, parte 1: conectar los efectos que ya se piden y los del jugador | aceptada | Claude Code | 1 | 259 801 | 216 files changed, 20029 insertions(+), 150 deletions(-) | [auditoría](auditoria-2026-12-21-T133.md) |
 | T134 | A143: sonido, parte 2: objetos, monitores, badniks y jefes | aceptada | SubQ | 1 | 167 910 | 241 files changed, 21706 insertions(+), 274 deletions(-) | [auditoría](auditoria-2026-12-21-T134.md) |
 | T135 | A144: sonido, parte 3: música de los niveles y sus cambios | aceptada | Neon | 2 | 435 003 | 258 files changed, 24705 insertions(+), 328 deletions(-) | [auditoría](auditoria-2026-12-21-T135.md) |
-| T136 | A145: sonido: ajustes de The Doomsday y umbral del choque | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T136.md) |
+| T136 | A145: sonido: ajustes de The Doomsday y umbral del choque | aceptada | Gemini | 1 | 113 914 | 379 files changed, 31388 insertions(+), 561 deletions(-) | [auditoría](auditoria-2026-12-21-T136.md) |
 | T143 | A152: sonido: los badniks explotan con el sonido de la demo original | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-21-T143.md) |

@@ -173,7 +173,7 @@ func step() -> void:
 
 func rebuild_tabs() -> void:
 	var want_touch := _want_touch_controls()
-	_build_tabs_and_content(not want_touch)
+	_build_tabs_and_content(_should_include_back_row(want_touch))
 	_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
 	_refresh_values_and_selection()
 
@@ -186,7 +186,7 @@ func rebuild_tabs() -> void:
 			_touch_controls_active = true
 		else:
 			_touch_controls_active = false
-			_build_tabs_and_content(true)
+			_build_tabs_and_content(_should_include_back_row(false))
 			_apply_layout_for_margins(_margin_x(), view_size.x - _margin_x(), false)
 			_refresh_values_and_selection()
 	else:
@@ -324,6 +324,7 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 
 	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var hints_was_visible := _input_hints != null and _input_hints.visible
 	var touch_changed := TouchAvailability.observe_input(event)
 	var hints_changed := UiInputHints.observe_input(event)
 
@@ -340,6 +341,9 @@ func handle_input(event: InputEvent) -> bool:
 	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
 		return true
 
+	if hints_was_visible and _input_hints != null and _input_hints.handle_input(event):
+		return true
+
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
@@ -352,7 +356,10 @@ func handle_input(event: InputEvent) -> bool:
 	if touch_changed:
 		rebuild_tabs()
 	elif hints_changed:
-		_sync_controls_and_hints()
+		if _has_back_row != _should_include_back_row(_touch_controls_active):
+			rebuild_tabs()
+		else:
+			_sync_controls_and_hints()
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -531,6 +538,7 @@ func _build_base_nodes() -> void:
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
 	add_child(_input_hints)
+	_input_hints.action_event_fallback.connect(_on_touch_fallback_event)
 
 	_touch_controls = MenuTouchControls.new()
 	_touch_controls.name = "MenuTouchControls"
@@ -677,7 +685,7 @@ func _set_menu_visible(show_menu: bool) -> void:
 	if _header != null:
 		_header.visible = show_menu
 	if _input_hints != null:
-		_input_hints.visible = show_menu and (not _is_mobile) and (not _want_touch_controls())
+		_input_hints.visible = show_menu and _hints_will_be_visible()
 	if _touch_controls != null:
 		_touch_controls.suppressed = (not show_menu) or (not _touch_controls_active)
 
@@ -723,6 +731,14 @@ func _back_y() -> int:
 
 func _want_touch_controls() -> bool:
 	return TouchAvailability.should_show_controls() and _layout_editor == null
+
+
+func _hints_will_be_visible() -> bool:
+	return (_layout_editor == null) and (not _is_mobile) and (not TouchAvailability.should_show_controls())
+
+
+func _should_include_back_row(touch_visible: bool) -> bool:
+	return (not _hints_will_be_visible()) and (not touch_visible)
 
 
 func _touch_safe_margins(touch_rects: Array[Rect2]) -> Dictionary:
@@ -779,7 +795,7 @@ func _sync_controls_and_hints() -> void:
 		_touch_controls.suppressed = (not _touch_controls_active) or _layout_editor != null
 		_touch_controls.sync_visibility()
 	if _input_hints != null:
-		_input_hints.visible = (_layout_editor == null) and (not _is_mobile) and (not TouchAvailability.should_show_controls())
+		_input_hints.visible = _hints_will_be_visible()
 		if _input_hints.visible:
 			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 
@@ -787,7 +803,7 @@ func _sync_controls_and_hints() -> void:
 func _relayout_for_current_view() -> void:
 	var want_touch := _want_touch_controls()
 	if want_touch:
-		if _has_back_row:
+		if _has_back_row != _should_include_back_row(true):
 			rebuild_tabs()
 			return
 		var touch_rects := MenuTouchControls.compute_occupied_rects(view_size, _settings)
@@ -800,7 +816,7 @@ func _relayout_for_current_view() -> void:
 		else:
 			rebuild_tabs()
 	else:
-		if not _has_back_row:
+		if _has_back_row != _should_include_back_row(false):
 			rebuild_tabs()
 			return
 		_touch_controls_active = false
