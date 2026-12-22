@@ -104,6 +104,8 @@ var panel: Sprite2D = null
 var icon: Sprite2D = null
 ## Botón de pausa (marcador). Solo dibujo: todavía no recibe toques.
 var pause_button: HudPlate = null
+## Cartel de fin de acto (A150); debajo de las piezas del HUD.
+var results: ActResultsView = null
 ## Un nodo por campo, con un Sprite2D por glifo.
 var score_node: Node2D = null
 var time_node: Node2D = null
@@ -171,6 +173,12 @@ func setup(p_level: Node, p_player: Node) -> bool:
 	if _apostrophe == null:
 		return false
 	if panel == null:
+		# El primer hijo: el HUD queda por encima.
+		results = ActResultsView.new()
+		results.name = "ActResults"
+		add_child(results)
+		if not results.setup():
+			return false
 		# Las placas, primero: quedan debajo del rótulo y de los números.
 		for row: String in ROW_PIECES:
 			plates[row] = _new_plate("Plate_%s" % row, "placa")
@@ -353,6 +361,7 @@ func _refresh() -> void:
 	if view == Vector2i.ZERO:
 		visible = false
 		return
+	results.update(_level.get("act_end") as ActEnd, view)
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
 	var off_stats := _group_offset(view, "stats")
 	var off_lives := _group_offset(view, "lives")
