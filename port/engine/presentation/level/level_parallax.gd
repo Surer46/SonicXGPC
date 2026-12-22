@@ -59,11 +59,15 @@ const DEDITHER_SAMPLE_GRID := 32
 ## Caché compartida de texturas convertidas desde trama de ajedrez.
 ## Clave: Vector2i(img_id, loop_period).
 static var _dedither_cache := {}
+## Caché compartida de texturas derivadas por continuación horizontal (A179).
+## Clave: Vector3i(img_id, h_edge, target_width).
+static var _edge_cache := {}
 
 
-## Suelta las texturas convertidas desde trama de ajedrez cacheadas.
+## Suelta las texturas derivadas cacheadas.
 static func clear_dedither_cache() -> void:
 	_dedither_cache.clear()
+	_edge_cache.clear()
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
@@ -130,10 +134,36 @@ const FF2_VISIBILITY_16_9 := {
 }
 
 
+## Modo de continuación horizontal por pieza (A179) para imágenes pensadas
+## para la vista del original sin unión continua entre bordes.
+enum HEdge {
+	TILE,
+	MIRROR,
+	ONCE,
+}
+
+## Continuación horizontal por frame y nombre de objeto (A179).
+## Lo que no figura usa HEdge.TILE (mosaico horizontal).
+const HORIZONTAL_EDGE := {
+	C.FRAME_FINAL_FALL_2: {
+		"hp1. 7": HEdge.MIRROR,
+		"ff2. 6": HEdge.ONCE,
+	},
+}
+
+
 ## Una pieza: parámetros del layout, estado por tick y su sprite.
 class Piece:
 	var object := ""
 	var sprite: Sprite2D = null
+	## Textura base (ya sin trama de ajedrez), antes de espejo o relleno.
+	var base_texture: Texture2D = null
+	## ID de imagen del layout (clave de caché para texturas derivadas).
+	var img_id := -1
+	## Modo de continuación horizontal (HEdge).
+	var h_edge := HEdge.TILE
+	## Ancho de la textura derivada aplicada al sprite (0 = textura base).
+	var _edge_width := 0
 	## Tamaño de la imagen (AltVal A y B).
 	var a := 0
 	var b := 0
@@ -273,6 +303,9 @@ func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	var resolved := _resolve_dithered_texture(img_id, tex, p.loop_period)
 	var final_tex: Texture2D = resolved["texture"]
 	var was_dithered: bool = resolved["dithered"]
+	p.base_texture = final_tex
+	p.img_id = img_id
+	p.h_edge = _horizontal_edge_mode(p.object)
 	p.a = final_tex.get_width()
 	p.b = final_tex.get_height()
 	p.box_height = int(entry.get("height", p.b))
@@ -304,6 +337,22 @@ func _vertical_loop_period(object_name: String) -> int:
 	return 0
 
 
+func _horizontal_edge_mode(object_name: String) -> int:
+	var frame_edges: Dictionary = HORIZONTAL_EDGE.get(frame_index, {})
+	return int(frame_edges.get(object_name, HEdge.TILE))
+
+
+static func _rgba8_image(tex: Texture2D) -> Image:
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
 static func _resolve_dithered_texture(img_id: int, tex: Texture2D, loop_period: int) -> Dictionary:
 	var key := Vector2i(img_id, loop_period)
 	if _dedither_cache.has(key):
@@ -311,20 +360,42 @@ static func _resolve_dithered_texture(img_id: int, tex: Texture2D, loop_period: 
 		if cached is Texture2D:
 			return {"texture": cached, "dithered": true}
 		return {"texture": tex, "dithered": false}
-	var img: Image = tex.get_image()
-	if img == null or img.is_empty():
+	var img := _rgba8_image(tex)
+	if img == null:
 		_dedither_cache[key] = false
 		return {"texture": tex, "dithered": false}
-	if img.is_compressed():
-		img.decompress()
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img.convert(Image.FORMAT_RGBA8)
 	if not _is_checkerboard_dither(img):
 		_dedither_cache[key] = false
 		return {"texture": tex, "dithered": false}
 	var out_tex := _build_dedithered_texture(img, loop_period)
 	_dedither_cache[key] = out_tex
 	return {"texture": out_tex, "dithered": true}
+
+
+static func _build_mirrored_texture(tex: Texture2D) -> ImageTexture:
+	var img := _rgba8_image(tex)
+	if img == null:
+		return null
+	var w := img.get_width()
+	var h := img.get_height()
+	var flipped: Image = img.duplicate()
+	flipped.flip_x()
+	var out := Image.create_empty(w * 2, h, false, Image.FORMAT_RGBA8)
+	out.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(0, 0))
+	out.blit_rect(flipped, Rect2i(0, 0, w, h), Vector2i(w, 0))
+	return ImageTexture.create_from_image(out)
+
+
+static func _build_padded_texture(tex: Texture2D, target_width: int) -> ImageTexture:
+	var img := _rgba8_image(tex)
+	if img == null:
+		return null
+	var w := img.get_width()
+	var h := img.get_height()
+	var out := Image.create_empty(target_width, h, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0.0, 0.0, 0.0, 0.0))
+	out.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(0, 0))
+	return ImageTexture.create_from_image(out)
 
 
 static func _is_checkerboard_dither(img: Image) -> bool:
@@ -386,9 +457,53 @@ static func _number(v: Variant) -> float:
 	return 0.0 if v == null else float(v)
 
 
+func _apply_horizontal_edge(p: Piece, view_width: int, min_span: int) -> void:
+	if p.h_edge == HEdge.TILE or p.base_texture == null:
+		return
+	var base_w := p.base_texture.get_width()
+	if p.h_edge == HEdge.MIRROR:
+		if view_width > base_w:
+			var target_w := base_w * 2
+			if p._edge_width != target_w:
+				var mirrored := _cached_edge_texture(p, target_w)
+				if mirrored != null:
+					p.sprite.texture = mirrored
+					p._edge_width = target_w
+		elif p._edge_width != 0:
+			p.sprite.texture = p.base_texture
+			p._edge_width = 0
+	elif p.h_edge == HEdge.ONCE:
+		var target_w := maxi(base_w, min_span)
+		if target_w > base_w:
+			if p._edge_width != target_w:
+				var padded := _cached_edge_texture(p, target_w)
+				if padded != null:
+					p.sprite.texture = padded
+					p._edge_width = target_w
+		elif p._edge_width != 0:
+			p.sprite.texture = p.base_texture
+			p._edge_width = 0
+	p.a = p.sprite.texture.get_width()
+
+
+static func _cached_edge_texture(p: Piece, target_w: int) -> ImageTexture:
+	var key := Vector3i(p.img_id, p.h_edge, target_w)
+	if _edge_cache.has(key):
+		return _edge_cache[key]
+	var tex: ImageTexture = null
+	if p.h_edge == HEdge.MIRROR:
+		tex = _build_mirrored_texture(p.base_texture)
+	elif p.h_edge == HEdge.ONCE:
+		tex = _build_padded_texture(p.base_texture, target_w)
+	if tex != null:
+		_edge_cache[key] = tex
+	return tex
+
+
 func _prepare(view_width: int, view_height: int) -> void:
 	var h := original_width(view_width) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
+		_apply_horizontal_edge(p, view_width, h)
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
 		p.top_pad = 0
 		if p.loop_period > 0:
