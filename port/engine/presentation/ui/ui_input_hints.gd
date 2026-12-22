@@ -6,6 +6,8 @@ extends Node2D
 ## marca que CONTROLS) o, sin mando o al usar teclado, ENTER y ESC como texto.
 ## Cambia según la última entrada y nunca toca el encabezado en ninguna vista.
 
+signal action_event_fallback(event: InputEventAction)
+
 enum Mode { KEYBOARD, GAMEPAD }
 
 const RIGHT_MARGIN := 4
@@ -168,6 +170,59 @@ func visible_rects() -> Array[Rect2]:
 		if r.size != Vector2.ZERO:
 			out.append(r)
 	return out
+
+
+func back_hit_rect() -> Rect2:
+	if not visible or not _show_back:
+		return Rect2()
+	var rect := Rect2()
+	if _back_icon != null and _back_icon.visible and _back_icon.texture != null:
+		rect = Rect2(_back_icon.position, _back_icon.texture.get_size())
+	for t in [_back_key, _back_label]:
+		var r := _text_rect(t)
+		if r.size != Vector2.ZERO:
+			rect = r if rect.size == Vector2.ZERO else rect.merge(r)
+	return rect
+
+
+func handle_input(event: InputEvent) -> bool:
+	if not visible or not _show_back or event == null:
+		return false
+	if UiInput.is_emulated_mouse(event):
+		return false
+	var hit_rect := back_hit_rect()
+	if hit_rect.size == Vector2.ZERO:
+		return false
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and hit_rect.has_point(mb.position):
+			_dispatch_back_action()
+			return true
+		return false
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION and hit_rect.has_point(touch.position):
+			_dispatch_back_action()
+			return true
+		return false
+	return false
+
+
+func _dispatch_back_action() -> void:
+	var action := &"menu_back"
+	if not InputMap.has_action(action):
+		return
+	var ev_press := InputEventAction.new()
+	ev_press.action = action
+	ev_press.pressed = true
+	var ev_release := InputEventAction.new()
+	ev_release.action = action
+	ev_release.pressed = false
+	var live_tree := is_inside_tree() and get_tree() != null and get_tree().root != null and get_tree().root.is_inside_tree()
+	Input.parse_input_event(ev_press)
+	Input.parse_input_event(ev_release)
+	if not live_tree:
+		action_event_fallback.emit(ev_press)
 
 
 func _position_items() -> void:

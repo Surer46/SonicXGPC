@@ -121,8 +121,22 @@ func _is_player_active() -> bool:
 			and not player.gone
 
 
+func _should_show_hyper() -> bool:
+	if not is_instance_valid(player) or player.gone:
+		return false
+	match player.state:
+		FlightPlayer.State.ENTERING:
+			return player.entry_phase != FlightPlayer.EntryPhase.WAITING_BOSS
+		FlightPlayer.State.ACTIVE:
+			return true
+		FlightPlayer.State.VICTORY:
+			return not player.victory_exited_screen
+		_:
+			return false
+
+
 func _step_hyper() -> void:
-	hyper_stars.tick(hyper_center(), hyper_enabled and _is_player_active())
+	hyper_stars.tick(hyper_center(), hyper_enabled and _should_show_hyper())
 
 
 func _step_super() -> void:

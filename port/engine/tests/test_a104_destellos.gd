@@ -520,33 +520,150 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 	return true if err == "" else err
 
 
+static func _check_hyper_cycle_step(
+	sv: FlightSparklesView,
+	star_dir: PlayerAnimationData.Direction,
+	tick_idx: int,
+	prev: Array[Dictionary],
+	label: String
+) -> String:
+	if sv.visible_hyper_count() != 3:
+		return "%s tick %d: hyper=%d (esperado 3)" % [label, tick_idx, sv.visible_hyper_count()]
+	var center := sv.hyper_center()
+	var stages: Array[int] = []
+	var born := 0
+	for i in 3:
+		var sp := sv.hyper_stars.hyper_sprites[i]
+		var stage := _hyper_stage(sp.texture, star_dir)
+		if stage < 0:
+			return "%s tick %d: estrella %d textura desconocida" % [label, tick_idx, i]
+		stages.append(stage)
+		var dist := (sp.position - center).length()
+		var before: Dictionary = prev[i]
+		var is_birth := before.is_empty() and stage == 0 and absf(dist - 14.0) <= 0.8
+		if not before.is_empty() and int(before["stage"]) == 2 and stage == 0:
+			is_birth = true
+		var age := 0
+		if is_birth:
+			born += 1
+		elif not before.is_empty():
+			age = int(before["age"]) + 1
+			if dist <= float(before["dist"]):
+				return "%s tick %d: estrella %d repitió o retrocedió (%.2f -> %.2f)" % [
+					label, tick_idx, i, float(before["dist"]), dist
+				]
+		var known := is_birth or (not before.is_empty() and bool(before["known"]))
+		if known and stage != floori(age / 2.0):
+			return "%s tick %d: salto de etapa en estrella %d (edad %d, etapa %d)" % [
+				label, tick_idx, i, age, stage
+			]
+		prev[i] = {"stage": stage, "dist": dist, "age": age, "known": known}
+	stages.sort()
+	if stages != [0, 1, 2]:
+		return "%s tick %d: etapas=%s (esperado [0, 1, 2])" % [label, tick_idx, str(stages)]
+	if born != (1 if tick_idx % 2 == 0 else 0):
+		return "%s tick %d: nacimientos=%d (esperado %d)" % [label, tick_idx, born, 1 if tick_idx % 2 == 0 else 0]
+	return ""
+
+
 func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 	var st := _isolate()
 	var err := ""
+	var star_dir := _star_direction()
+	if star_dir == null or star_dir.textures.size() < 3:
+		err = "no se pudo cargar 'starl 4' (handle %d)" % STAR_HANDLE
 
-	# 1. En ENTERING (HYPER): no visibles.
+	# 1. En ENTERING DIRECT (HYPER): visibles desde la entrada y sin cortar ni repetir al pasar a ACTIVE.
 	var s := UserSettings.active()
 	s.doomsday_form = UserSettings.DoomsdayForm.HYPER
 	s.apply_all(null)
-	var lv_ent := FlightLevel.new()
-	lv_ent.auto_step = false
-	lv_ent.setup(VIEW_16_9, 1)
-	lv_ent.set_spawning_enabled(false)
-	lv_ent.set_boss_enabled(false)
-	var p_ent := lv_ent.add_player(ScriptedInput.new())
 	var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
-	var pv_ent := FlightPlayerView.new()
-	pv_ent.setup(assets, p_ent, OBJ_SONIC, OBJ_SONIC_DEATH)
-	lv_ent.tick()
-	pv_ent.tick()
-	if pv_ent.sparkles_view.visible_hyper_count() != 0 or pv_ent.sparkles_view.active_super_count() != 0:
-		err = "en ENTERING no debe haber destellos: hyper=%d super=%d" % [
-			pv_ent.sparkles_view.visible_hyper_count(), pv_ent.sparkles_view.active_super_count()
-		]
-	pv_ent.free()
-	lv_ent.free()
+	if err == "":
+		var lv_ent := FlightLevel.new()
+		lv_ent.auto_step = false
+		lv_ent.setup(VIEW_16_9, 1)
+		lv_ent.set_spawning_enabled(false)
+		lv_ent.set_boss_enabled(false)
+		var p_ent := lv_ent.add_player(ScriptedInput.new())
+		var pv_ent := FlightPlayerView.new()
+		pv_ent.setup(assets, p_ent, OBJ_SONIC, OBJ_SONIC_DEATH)
+		var prev_d: Array[Dictionary] = [{}, {}, {}]
+		var saw_entering := false
+		var saw_active := false
+		var active_ticks := 0
+		for t in 160:
+			if t > 0:
+				lv_ent.tick()
+				pv_ent.tick()
+			if p_ent.state == FlightPlayer.State.ENTERING:
+				saw_entering = true
+			elif p_ent.state == FlightPlayer.State.ACTIVE:
+				saw_active = true
+				active_ticks += 1
+			if pv_ent.sparkles_view.active_super_count() != 0:
+				err = "en HYPER apareció estrella Super (tick %d)" % t
+				break
+			err = _check_hyper_cycle_step(pv_ent.sparkles_view, star_dir, t, prev_d, "DIRECT")
+			if err != "" or active_ticks >= 20:
+				break
+		if err == "" and (not saw_entering or not saw_active):
+			err = "DIRECT no pasó de ENTERING a ACTIVE: ent=%s act=%s" % [str(saw_entering), str(saw_active)]
+		pv_ent.free()
+		lv_ent.free()
 
-	# 2. En DEFEATED y VICTORY (HYPER).
+	# 2. En ENTERING con jefe: ocultas en WAITING_BOSS; visibles en FLYING_IN, REBOUNDING y ACTIVE sin corte.
+	if err == "":
+		var lv_wb := FlightLevel.new()
+		lv_wb.auto_step = false
+		lv_wb.setup(VIEW_16_9, 2)
+		lv_wb.set_spawning_enabled(false)
+		lv_wb.set_boss_enabled(false)
+		var p_wb := lv_wb.add_player(ScriptedInput.new())
+		p_wb.set_entry_waits_for_boss(true)
+		var pv_wb := FlightPlayerView.new()
+		pv_wb.setup(assets, p_wb, OBJ_SONIC, OBJ_SONIC_DEATH)
+		if pv_wb.sparkles_view.visible_hyper_count() != 0:
+			err = "en WAITING_BOSS (setup) hay %d estrellas" % pv_wb.sparkles_view.visible_hyper_count()
+		if err == "":
+			for t in 10:
+				lv_wb.tick()
+				pv_wb.tick()
+				if pv_wb.sparkles_view.visible_hyper_count() != 0:
+					err = "en WAITING_BOSS tick %d hay %d estrellas" % [t, pv_wb.sparkles_view.visible_hyper_count()]
+					break
+		if err == "":
+			p_wb.begin_entry_fly_in()
+			var prev_wb: Array[Dictionary] = [{}, {}, {}]
+			var saw_fly_in := false
+			var saw_rebound := false
+			var saw_wb_active := false
+			var wb_active_ticks := 0
+			var cycle_t := 0
+			for step in 220:
+				if p_wb.entry_phase == FlightPlayer.EntryPhase.FLYING_IN and p_wb.x_sub >= PhysicsConstants.FLIGHT_ENTRY_TARGET_X_SUB + 20 * PhysicsConstants.SUBPIXELS_PER_PIXEL:
+					p_wb.begin_entry_rebound()
+				lv_wb.tick()
+				pv_wb.tick()
+				if p_wb.state == FlightPlayer.State.ENTERING:
+					if p_wb.entry_phase == FlightPlayer.EntryPhase.FLYING_IN:
+						saw_fly_in = true
+					elif p_wb.entry_phase == FlightPlayer.EntryPhase.REBOUNDING:
+						saw_rebound = true
+				elif p_wb.state == FlightPlayer.State.ACTIVE:
+					saw_wb_active = true
+					wb_active_ticks += 1
+				err = _check_hyper_cycle_step(pv_wb.sparkles_view, star_dir, cycle_t, prev_wb, "BOSS_ENTRY")
+				cycle_t += 1
+				if err != "" or wb_active_ticks >= 20:
+					break
+			if err == "" and (not saw_fly_in or not saw_rebound or not saw_wb_active):
+				err = "fases incompletas en BOSS_ENTRY: fly=%s reb=%s act=%s" % [
+					str(saw_fly_in), str(saw_rebound), str(saw_wb_active)
+				]
+		pv_wb.free()
+		lv_wb.free()
+
+	# 3. En DEFEATED (HYPER): siguen ocultas.
 	if err == "":
 		var ctx_h := _make_active_setup(UserSettings.DoomsdayForm.HYPER, ScriptedInput.new())
 		var lv_h: FlightLevel = ctx_h["level"]
@@ -562,22 +679,44 @@ func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 		pv_h.free()
 		lv_h.free()
 
+	# 4. En VICTORY (HYPER): visibles y sin cortar el ciclo hasta que Sonic sale; luego ocultas.
 	if err == "":
 		var ctx_v := _make_active_setup(UserSettings.DoomsdayForm.HYPER, ScriptedInput.new())
 		var lv_v: FlightLevel = ctx_v["level"]
 		var p_v: FlightPlayer = ctx_v["player"]
 		var pv_v: FlightPlayerView = ctx_v["view"]
-		lv_v.tick()
-		pv_v.tick()
-		p_v.trigger_victory()
-		lv_v.tick()
-		pv_v.tick()
-		if pv_v.sparkles_view.visible_hyper_count() != 0:
-			err = "en VICTORY (HYPER) siguen visibles %d estrellas" % pv_v.sparkles_view.visible_hyper_count()
+		var prev_v: Array[Dictionary] = [{}, {}, {}]
+		var cycle_v := 0
+		err = _check_hyper_cycle_step(pv_v.sparkles_view, star_dir, cycle_v, prev_v, "VICTORY")
+		cycle_v += 1
+		if err == "":
+			lv_v.tick()
+			pv_v.tick()
+			err = _check_hyper_cycle_step(pv_v.sparkles_view, star_dir, cycle_v, prev_v, "VICTORY")
+			cycle_v += 1
+		if err == "":
+			p_v.trigger_victory()
+			var victory_visible_ticks := 0
+			for _t in 600:
+				lv_v.tick()
+				pv_v.tick()
+				if p_v.victory_exited_screen:
+					if pv_v.sparkles_view.visible_hyper_count() != 0:
+						err = "tras salir en VICTORY (HYPER) siguen visibles %d estrellas" % pv_v.sparkles_view.visible_hyper_count()
+					break
+				err = _check_hyper_cycle_step(pv_v.sparkles_view, star_dir, cycle_v, prev_v, "VICTORY")
+				cycle_v += 1
+				victory_visible_ticks += 1
+				if err != "":
+					break
+			if err == "" and (not p_v.victory_exited_screen or victory_visible_ticks == 0):
+				err = "VICTORY no salió correctamente: exited=%s ticks=%d" % [
+					str(p_v.victory_exited_screen), victory_visible_ticks
+				]
 		pv_v.free()
 		lv_v.free()
 
-	# 3. En DEFEATED (SUPER): desaparecen las estrellas activas.
+	# 5. En DEFEATED (SUPER): desaparecen las estrellas activas.
 	if err == "":
 		var ctx_s := _make_active_setup(UserSettings.DoomsdayForm.SUPER, ScriptedInput.new(), true)
 		var lv_s: FlightLevel = ctx_s["level"]

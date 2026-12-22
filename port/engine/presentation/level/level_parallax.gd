@@ -144,8 +144,7 @@ var _map_width := 0
 ## como en LevelDecor.
 func build(layout_path: String, p_frame_index: int) -> bool:
 	clear()
-	var text := FileAccess.get_file_as_string(layout_path)
-	var data: Variant = JSON.parse_string(text)
+	var data: Variant = LevelDataCache.get_json(layout_path)
 	if typeof(data) != TYPE_DICTIONARY \
 			or int(data.get("schema_version", 0)) != DECOR_SCRIPT.SUPPORTED_SCHEMA \
 			or typeof(data.get("parallax")) != TYPE_ARRAY:
@@ -157,13 +156,15 @@ func build(layout_path: String, p_frame_index: int) -> bool:
 	frame_index = p_frame_index
 	_map_width = int(data.get("width_px", 0))
 	z_index = C.PARALLAX_Z_INDEX
-	# El cargador de imágenes (caché y aviso por id faltante) es el del decorado.
-	var loader: Node2D = DECOR_SCRIPT.new()
+	var missing := {}
 	for entry: Dictionary in data["parallax"]:
-		var tex: Texture2D = loader._texture(int(entry["image"]))
+		var img_id := int(entry["image"])
+		var tex: Texture2D = LevelDecor.load_shared_texture(img_id)
 		if tex != null:
 			_add_piece(entry, tex)
-	loader.free()
+		elif not missing.has(img_id):
+			missing[img_id] = true
+			push_warning("LevelDecor: falta la imagen %d (%s%d.png)" % [img_id, LevelDecor.IMAGES_DIR, img_id])
 	return true
 
 

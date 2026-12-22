@@ -8,12 +8,14 @@ extends Node
 
 signal asteroid_spawned(id: int, size: int, x_px: float, y_px: float)
 signal asteroid_broken(id: int, size: int, x_px: float, y_px: float, debris_count: int)
+signal asteroid_broken_by(id: int, size: int, x_px: float, y_px: float, debris_count: int, cause: int)
 signal asteroid_removed(id: int)
 signal ring_spawned(id: int, x_px: float, y_px: float)
 signal ring_collected(id: int, player: FlightPlayer, x_px: float, y_px: float)
 signal ring_removed(id: int)
 
 enum AsteroidSize { SMALL = 0, MEDIUM = 1, LARGE = 2 }
+enum BreakCause { PLAYER = 0, LASER = 1 }
 
 ## Tabla del ciclo de anillos (marcador x de 0 a 427 a 1/8 px/tick, 3416 ticks).
 ## Cada entrada define su posición de marcador, las alturas Y y los retardos.
@@ -136,6 +138,7 @@ func break_asteroids_in_band(y_top: float, y_bottom: float, x_left: float, x_rig
 		if ax + r >= x_left and ax - r <= x_right and ay + r >= y_top and ay - r <= y_bottom:
 			broken += 1
 			asteroid_broken.emit(int(a["id"]), int(a["size"]), ax, ay, int(a["debris_count"]))
+			asteroid_broken_by.emit(int(a["id"]), int(a["size"]), ax, ay, int(a["debris_count"]), BreakCause.LASER)
 			continue
 		keep.append(a)
 	asteroids = keep
@@ -277,6 +280,7 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 				elif sz == AsteroidSize.LARGE:
 					hit_player.start_push(FlightPlayer.PushKind.LARGE, false)
 				asteroid_broken.emit(int(a["id"]), sz, ax, ay, int(a["debris_count"]))
+				asteroid_broken_by.emit(int(a["id"]), sz, ax, ay, int(a["debris_count"]), BreakCause.PLAYER)
 				continue
 			keep_ast.append(a)
 		asteroids = keep_ast
