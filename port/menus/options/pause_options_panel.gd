@@ -70,6 +70,11 @@ func open(view: Vector2i, settings: UserSettings, mobile: bool) -> void:
 	_rebuild()
 
 
+## La vista cambió con el panel abierto; el recuadro llega luego por set_box().
+func set_view(view: Vector2i) -> void:
+	_view = view
+
+
 func set_back_row(value: bool) -> void:
 	if value == _back_row:
 		return

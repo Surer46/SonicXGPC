@@ -164,7 +164,11 @@ func working_piece_size(piece_id: String) -> int:
 func _base_rect_for_piece(piece_id: String) -> Rect2i:
 	if mode == Mode.CONTROLS:
 		var eff := TouchLayout.effective_size_percent(_settings.touch_button_size, working_piece_size(piece_id))
-		return TouchLayout.base_rect_for(piece_id, view_size, eff)
+		# Anclada al área segura, como la dibuja TouchControls.
+		var safe := ScreenMode.safe_rect(view_size)
+		var rect := TouchLayout.base_rect_for(piece_id, safe.size, eff)
+		rect.position += safe.position
+		return rect
 	return _base_rects.get(piece_id, Rect2i())
 
 
@@ -240,6 +244,9 @@ func safe_area_rect() -> Rect2i:
 		var ov: Rect2i = safe_area_override
 		var clipped := ov.intersection(view_rect)
 		return clipped if clipped.size.x > 0 and clipped.size.y > 0 else view_rect
+
+	if ScreenMode.selected == ScreenMode.Aspect.ASPECT_AUTO:
+		return ScreenMode.safe_rect(view_size)
 
 	var safe := DisplayServer.get_display_safe_area()
 	if safe.size.x <= 0 or safe.size.y <= 0:
@@ -867,11 +874,13 @@ func _refresh_piece_labels(sel_id: String) -> void:
 			@warning_ignore("integer_division")
 			var s_left := sw / 2
 			var s_right := sw - s_left
-			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5), s_left, view_size.x - s_right)
+			var safe := ScreenMode.safe_rect(view_size)
+			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
+					safe.position.x + s_left, safe.end.x - s_right)
 			var ly := r.position.y - text_h - LABEL_GAP
 			if ly < 0:
 				ly = r.end.y + LABEL_GAP
-			ly = clampi(ly, 0, view_size.y - text_h)
+			ly = clampi(ly, safe.position.y, safe.end.y - text_h)
 			_size_label.position = Vector2(cx, ly)
 
 	if _avail_label != null:
@@ -886,7 +895,9 @@ func _refresh_piece_labels(sel_id: String) -> void:
 			@warning_ignore("integer_division")
 			var a_left := aw / 2
 			var a_right := aw - a_left
-			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5), a_left, view_size.x - a_right)
+			var safe := ScreenMode.safe_rect(view_size)
+			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
+					safe.position.x + a_left, safe.end.x - a_right)
 			var size_r := _text_visual_rect(_size_label)
 			var ay := _place_avail_label_y(r, cx - a_left, aw, text_h, size_r, handle_r)
 			_avail_label.position = Vector2(cx, ay)

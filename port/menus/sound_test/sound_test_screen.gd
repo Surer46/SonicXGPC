@@ -99,6 +99,8 @@ var _time_cur_text: UiText = null
 var _time_tot_text: UiText = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 
 static func sanitize_name(raw: String) -> String:
@@ -201,6 +203,9 @@ func _input(event: InputEvent) -> void:
 func step() -> void:
 	if not _setup_done:
 		return
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO:
+		view_size = next
 	if _background != null:
 		_background.step()
 	if _touch_controls != null:
@@ -551,16 +556,18 @@ func _apply_layout() -> void:
 	if _input_hints != null and _input_hints.visible:
 		_input_hints.layout(view_size, header_r)
 
+	_safe = ScreenMode.safe_rect(view_size)
+	var min_margin := ScreenMode.side_inset(view_size) + PANEL_BOTTOM_PAD
 	var wf := _width_factor()
-	var base_margin := roundi(lerpf(float(MARGIN_CLASSIC), float(MARGIN_WIDE), wf))
-	var tab_margin := roundi(lerpf(float(TAB_MARGIN_CLASSIC), float(TAB_MARGIN_WIDE), wf))
+	var base_margin := maxi(roundi(lerpf(float(MARGIN_CLASSIC), float(MARGIN_WIDE), wf)), min_margin)
+	var tab_margin := maxi(roundi(lerpf(float(TAB_MARGIN_CLASSIC), float(TAB_MARGIN_WIDE), wf)), min_margin)
 	if _tab_bar != null:
 		_tab_bar.layout(view_size.x, tab_margin, TAB_Y)
 
 	var arrow_w := UiText.text_width(ARROW_TEXT)
 	var left_edge := base_margin
 	var right_edge := view_size.x - base_margin
-	var bottom_limit := view_size.y - PANEL_BOTTOM_PAD
+	var bottom_limit := _safe.end.y - PANEL_BOTTOM_PAD
 
 	if _input_hints != null and _input_hints.visible:
 		bottom_limit = mini(bottom_limit, _input_hints.top_y() - PANEL_BOTTOM_PAD)

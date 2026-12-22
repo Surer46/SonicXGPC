@@ -32,6 +32,7 @@ const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
 const COL_KEYBOARD := OptionsControlsTab.COL_KEYBOARD
 const COL_GAMEPAD := OptionsControlsTab.COL_GAMEPAD
 const ASPECT_CYCLE := [
+	ScreenMode.Aspect.ASPECT_AUTO,
 	ScreenMode.Aspect.ASPECT_16_9,
 	ScreenMode.Aspect.ASPECT_16_10,
 	ScreenMode.Aspect.ASPECT_4_3,
@@ -80,6 +81,8 @@ var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
 var _touch_controls_active := false
 var _has_back_row := true
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 var _tabs: Array[Dictionary] = []
 var _current_rows: Array[Dictionary] = []
@@ -167,6 +170,9 @@ func step() -> void:
 		return
 	if _layout_editor != null:
 		return
+	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+	if next != Vector2i.ZERO:
+		view_size = next
 	if _background != null:
 		_background.step()
 	if _touch_controls != null:
@@ -709,7 +715,8 @@ func _width_factor() -> float:
 
 
 func _margin_x() -> int:
-	return roundi(lerpf(float(MARGIN_CLASSIC), float(MARGIN_WIDE), _width_factor()))
+	var margin := roundi(lerpf(float(MARGIN_CLASSIC), float(MARGIN_WIDE), _width_factor()))
+	return maxi(margin, ScreenMode.side_inset(view_size) + TOUCH_MARGIN_PAD)
 
 
 func _keyboard_x() -> int:
@@ -723,7 +730,7 @@ func _gamepad_x() -> int:
 
 func _back_y() -> int:
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return mini(BACK_Y, view_size.y - text_h - BACK_BOTTOM_PAD)
+	return mini(BACK_Y, ScreenMode.safe_rect(view_size).end.y - text_h - BACK_BOTTOM_PAD)
 
 
 func _want_touch_controls() -> bool:
@@ -781,6 +788,7 @@ func _apply_layout_for_margins(
 ) -> void:
 	if not _setup_done:
 		return
+	_safe = ScreenMode.safe_rect(view_size)
 	var back_y := _back_y()
 
 	if _header != null:
@@ -915,7 +923,7 @@ func _refresh_values_and_selection() -> void:
 func _value_label_for(row_id: String) -> String:
 	if row_id == "screen_size":
 		var label: Variant = ScreenMode.NAMES.find_key(_settings.aspect)
-		return str(label) if label != null else "16:9"
+		return str(label).to_upper() if label != null else "16:9"
 	return OptionValues.label(_settings, row_id)
 
 

@@ -61,6 +61,8 @@ var sea_stopped: bool:
 
 var _setup_done := false
 var _is_mobile := false
+## Área segura con la que está dispuesta la pantalla.
+var _safe := Rect2i()
 
 var _backdrop: TitleBackdrop = null
 var _prompt_text: UiText = null
@@ -120,6 +122,11 @@ func step() -> void:
 	if not _setup_done:
 		return
 	tick += 1
+	# Dentro de la presentación manda ella: sus otras capas no se redisponen.
+	if listen_input:
+		var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
+		if next != Vector2i.ZERO:
+			view_size = next
 	if _backdrop != null:
 		_backdrop.step()
 	_step_phase()
@@ -249,7 +256,9 @@ func _step_phase() -> void:
 
 func _apply_layout() -> void:
 	var classic := _is_classic_view()
-	var prompt_y := PROMPT_Y_CLASSIC if classic else PROMPT_Y_WIDE
+	_safe = ScreenMode.safe_rect(view_size)
+	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	var prompt_y := mini(PROMPT_Y_CLASSIC if classic else PROMPT_Y_WIDE, _safe.end.y - text_h)
 	@warning_ignore("integer_division")
 	_prompt_text.position = Vector2(view_size.x / 2, prompt_y)
 

@@ -198,27 +198,34 @@ func occupied_rects() -> Array[Rect2]:
 static func compute_occupied_rects(p_view: Vector2i, p_settings: UserSettings) -> Array[Rect2]:
 	var s := p_settings if p_settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(p_view.x)
-	var bounds := Rect2i(Vector2i.ZERO, p_view)
+	var safe := ScreenMode.safe_rect(p_view)
 	var out: Array[Rect2] = []
 
 	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
-	var stick_base := TouchLayout.base_rect_for(TouchLayout.STICK_ID, p_view, stick_eff)
-	var stick_off := TouchLayout.clamp_offset(stick_base, s.touch_offset(aspect, TouchLayout.STICK_ID), bounds)
-	out.append(Rect2(stick_base.position + stick_off, stick_base.size))
+	out.append(Rect2(_placed_rect(TouchLayout.STICK_ID, stick_eff, safe, s, aspect)))
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	for def in TouchLayout.MENU_BUTTON_DEFS:
 		var layout_id := str(def["layout_id"])
 		var b_eff := s.effective_touch_size(aspect, layout_id)
-		var b_base := TouchLayout.base_rect_for(layout_id, p_view, b_eff)
-		var b_off := TouchLayout.clamp_offset(b_base, s.touch_offset(aspect, layout_id), bounds)
-		var b_rect := Rect2(b_base.position + b_off, b_base.size)
+		var b_rect := Rect2(_placed_rect(layout_id, b_eff, safe, s, aspect))
 		var lbl_w := UiText.text_width(str(def["label"]))
 		var lbl_x := floorf(b_rect.position.x + b_rect.size.x * 0.5 - float(lbl_w) * 0.5)
 		var lbl_y := floorf(b_rect.position.y + (b_rect.size.y - float(text_h)) * 0.5)
 		var lbl_rect := Rect2(lbl_x, lbl_y, float(lbl_w), float(text_h))
 		out.append(b_rect.merge(lbl_rect))
 	return out
+
+
+## Sitio de una pieza: anclada a los bordes del área segura, más el ajuste del
+## usuario sin salirse de ella (como los controles del nivel).
+static func _placed_rect(
+	piece_id: String, size_percent: int, safe: Rect2i, s: UserSettings, aspect: ScreenMode.Aspect
+) -> Rect2i:
+	var rect := TouchLayout.base_rect_for(piece_id, safe.size, size_percent)
+	rect.position += safe.position
+	rect.position += TouchLayout.clamp_offset(rect, s.touch_offset(aspect, piece_id), safe)
+	return rect
 
 
 func _clear_nodes() -> void:
@@ -294,13 +301,11 @@ func _load_texture(path: String) -> Texture2D:
 func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
-	var bounds := Rect2i(Vector2i.ZERO, view_size)
+	var safe := ScreenMode.safe_rect(view_size)
 
 	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
 	var stick_scale := TouchLayout.scale_factor(stick_eff)
-	var stick_base_rect := TouchLayout.base_rect_for(TouchLayout.STICK_ID, view_size, stick_eff)
-	var stick_off := TouchLayout.clamp_offset(stick_base_rect, s.touch_offset(aspect, TouchLayout.STICK_ID), bounds)
-	_stick_rect = Rect2i(stick_base_rect.position + stick_off, stick_base_rect.size)
+	_stick_rect = _placed_rect(TouchLayout.STICK_ID, stick_eff, safe, s, aspect)
 	if _stick_node != null:
 		_stick_node.position = Vector2(_stick_rect.position)
 		_stick_node.scale = Vector2(stick_scale, stick_scale)
@@ -311,9 +316,7 @@ func _apply_layout() -> void:
 		var layout_id := str(entry["def"]["layout_id"])
 		var b_eff := s.effective_touch_size(aspect, layout_id)
 		var b_scale := TouchLayout.scale_factor(b_eff)
-		var b_base := TouchLayout.base_rect_for(layout_id, view_size, b_eff)
-		var b_off := TouchLayout.clamp_offset(b_base, s.touch_offset(aspect, layout_id), bounds)
-		var b_rect := Rect2i(b_base.position + b_off, b_base.size)
+		var b_rect := _placed_rect(layout_id, b_eff, safe, s, aspect)
 		entry["rect"] = b_rect
 		var sprite: Sprite2D = entry["sprite"]
 		sprite.position = Vector2(b_rect.position)
