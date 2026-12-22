@@ -123,6 +123,7 @@ func _ready() -> void:
 	var first := level == null
 	setup()
 	if first and level != null:
+		LevelSession.attach(self)
 		ScreenMode.apply(get_window(), level.view_size)
 		act_card = TheDoomsdayActCard.start(self, level)
 		if act_card != null and touch_controls != null:
