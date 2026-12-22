@@ -121,6 +121,8 @@ func update(end: ActEnd, view: Vector2i) -> void:
 	var origin := (view - BASE_VIEW) / 2
 	if view.x > C.VIEW_4_3_MAX_WIDTH:
 		origin.x -= WIDE_SETTLE
+	var reference := ScreenMode.size_of(ScreenMode.Aspect.ASPECT_16_9).x
+	var extra := float(maxi(view.x - reference, 0)) * 0.5
 	var who := clampi(end.character, 0, _character_textures.size() - 1)
 	var act := clampi(end.act_text_anim, 0, _act_textures.size() - 1)
 	panels[0].texture = _character_textures[who]
@@ -132,8 +134,12 @@ func update(end: ActEnd, view: Vector2i) -> void:
 		elif i == 1:
 			hotspot = ACT_HOTSPOT
 		panels[i].visible = end.tally_frames > int(C.BONUS_PANEL_WINDOWS[PANEL_WINDOW[i]][0])
+		var offset := int(end.panel_offsets[i])
+		# A167: en una vista más ancha que la de 16:9, el panel sale de más lejos
+		# (su borde real) y llega al mismo sitio en los mismos ticks.
+		var travel := clampf(float(offset - WIDE_SETTLE) / float(C.BONUS_PANEL_SLIDE), -1.0, 1.0)
 		panels[i].position = Vector2(origin + PANEL_POSITIONS[i] - hotspot
-				+ Vector2i(int(end.panel_offsets[i]), 0))
+				+ Vector2i(offset + roundi(travel * extra), 0))
 	_show_counter(0, end.ring_bonus_shown, end.ring_bonus)
 	_show_counter(1, end.time_bonus_shown, end.time_bonus)
 	_show_counter(2, end.total_bonus_shown, end.total_bonus)

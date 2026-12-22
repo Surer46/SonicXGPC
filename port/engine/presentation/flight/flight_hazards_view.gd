@@ -127,6 +127,13 @@ func _load_anim(p_assets: FlightSceneAssets, handle: int, default_speed: int) ->
 	}
 
 
+## A167: cambia el ancho de la vista.
+func set_view_size(p_view_size: Vector2i) -> void:
+	view_size = p_view_size
+	if fade_rect != null:
+		fade_rect.size = Vector2(view_size)
+
+
 func _build_fade_overlay() -> void:
 	if _fade_layer != null:
 		return

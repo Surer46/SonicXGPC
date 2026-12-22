@@ -204,9 +204,11 @@ const SURPRISED_FALL_INITIAL_VX := -2.2
 const SURPRISED_FALL_INITIAL_VY := -3.2
 const SURPRISED_FALL_GRAVITY := 0.17
 
-## Mayor banda lateral que puede mostrar una vista (16:9: 427 frente a 320). Las
-## nubes dan la vuelta fuera de ella para no aparecer ni desaparecer a la vista.
+## Banda lateral de la vista de 16:9 (427 frente a 320). Las nubes dan la vuelta
+## fuera de la banda para no aparecer ni desaparecer a la vista; la escena sube
+## cloud_wrap_margin si la vista muestra más (A167).
 const CLOUD_WRAP_MARGIN := 54.0
+var cloud_wrap_margin := CLOUD_WRAP_MARGIN
 
 static var _cached_escena: Dictionary = {}
 
@@ -534,8 +536,8 @@ func _step_logic() -> void:
 		pos.y -= spd * _cloud_speed_y
 		var hs_x := float(c["hotspot_x"])
 		var w := float(c["width"])
-		if pos.x - hs_x + w < -CLOUD_WRAP_MARGIN:
-			pos.x = FRAME_WIDTH + CLOUD_WRAP_MARGIN + hs_x
+		if pos.x - hs_x + w < -cloud_wrap_margin:
+			pos.x = FRAME_WIDTH + cloud_wrap_margin + hs_x
 		if pos.y < CLOUD_WRAP_Y_MIN:
 			pos.y = CLOUD_WRAP_Y_RESET
 		c["pos"] = pos

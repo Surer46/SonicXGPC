@@ -372,9 +372,13 @@ func _refresh() -> void:
 		return
 	results.update(_level.get("act_end") as ActEnd, view)
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
-	var off_stats := _group_offset(view, "stats")
-	var off_lives := _group_offset(view, "lives")
-	var off_effects := _group_offset(view, "effects")
+	# A167: las anclas son las del área segura; los desplazamientos del usuario
+	# se buscan con el ancho completo de la vista.
+	var safe := ScreenMode.safe_rect(view)
+	var off_stats := safe.position + _group_offset(view, "stats")
+	var off_lives := safe.position + _group_offset(view, "lives")
+	var off_effects := safe.position + _group_offset(view, "effects")
+	view = safe.size
 	var stats_moved := off_stats != _last_stats_offset
 	var lives_moved := off_lives != _last_lives_offset
 	_last_stats_offset = off_stats
@@ -433,7 +437,7 @@ func _refresh() -> void:
 		if pause_button.texture != null:
 			pause_size = Vector2i(pause_button.texture.get_size())
 		# Fijo: no sigue al grupo de vidas en MOVE HUD.
-		pause_button.rect = Rect2i(layouts.position_of(layout_name, "pausa", view), pause_size)
+		pause_button.rect = Rect2i(safe.position + layouts.position_of(layout_name, "pausa", view), pause_size)
 
 
 ## Tamaño de vista del nivel para el HUD: hud_view_size() si existe, o

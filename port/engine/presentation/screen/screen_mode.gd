@@ -6,21 +6,25 @@ extends RefCounted
 ## 'stats','aspect' == 1. El original en 16:9 mide 427 x 224
 ## (docs/INVENTARIO.md): el port ve 16 px más de alto.
 ##
-## El modo se elige, por este orden: argumento "--aspect 16:9|4:3", archivo de
-## configuración del usuario (config_path, en user://) y, si no hay, 16:9.
-## project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
+## "auto" (A167) es el modo adaptativo: alto fijo de 240 y el ancho de la
+## proporción de la pantalla o ventana, sin estirar ni recortar.
+##
+## El modo se elige, por este orden: argumento "--aspect 16:9|16:10|4:3|auto",
+## archivo de configuración del usuario (config_path, en user://) y, si no hay,
+## 16:9. project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
 ## (test_a24_pantalla comprueba que coinciden).
 ##
 ## El motor no pregunta por el modo: la simulación usa
 ## PixelCamera.is_wide_view() y la presentación usa aspect_for_width() sobre
 ## PixelCamera.screen_size().x. Así un replay se comporta según la pantalla de su
-## archivo.
+## archivo. Este es el único sitio que deduce un modo de un ancho.
 
 const C = preload("res://engine/physics_constants.gd")
 
-enum Aspect { ASPECT_16_9, ASPECT_4_3, ASPECT_16_10 }
+enum Aspect { ASPECT_16_9, ASPECT_4_3, ASPECT_16_10, ASPECT_AUTO }
 enum Scaling { SHARP, FILL }
 
+## Tamaños de los modos fijos. El adaptativo lo calcula auto_size().
 const SIZES := {
 	Aspect.ASPECT_16_9: Vector2i(427, 240),
 	Aspect.ASPECT_4_3: Vector2i(C.VIEW_4_3_MAX_WIDTH, 224),
@@ -30,7 +34,13 @@ const NAMES := {
 	"16:9": Aspect.ASPECT_16_9,
 	"16:10": Aspect.ASPECT_16_10,
 	"4:3": Aspect.ASPECT_4_3,
+	"auto": Aspect.ASPECT_AUTO,
 }
+## Vista adaptativa: alto fijo y ancho entre 16:10 y 21,6:9. Fuera de esos
+## límites quedan franjas.
+const AUTO_HEIGHT := 240
+const AUTO_MIN_WIDTH := 384
+const AUTO_MAX_WIDTH := 576
 const SCALING_NAMES := {"sharp": Scaling.SHARP, "fill": Scaling.FILL}
 const DEFAULT_ASPECT := Aspect.ASPECT_16_9
 const DEFAULT_SCALING := Scaling.FILL
@@ -44,16 +54,58 @@ const CONFIG_KEY := "aspect"
 static var config_path := "user://settings.cfg"
 ## Tamaño de pantalla para pruebas; Vector2i.ZERO usa DisplayServer (y en headless da 16:9).
 static var screen_size_override := Vector2i.ZERO
+## Área segura para pruebas, en píxeles de pantalla; vacía usa DisplayServer.
+static var safe_area_override := Rect2i()
+## Modo en uso (lo fijan current() y select()).
+static var selected: Aspect = DEFAULT_ASPECT
 
 
-static func size_of(aspect: Aspect) -> Vector2i:
+static func select(aspect: Aspect) -> void:
+	selected = aspect
+
+
+## Tamaño de la vista de un modo. screen solo cuenta en el adaptativo; ZERO usa
+## la ventana actual.
+static func size_of(aspect: Aspect, screen := Vector2i.ZERO) -> Vector2i:
+	if aspect == Aspect.ASPECT_AUTO:
+		return auto_size(screen if screen != Vector2i.ZERO else window_size())
 	return SIZES[aspect]
 
 
-## Modo de una vista de ese ancho: 320 o menos, 4:3; igual a 384, 16:10; lo demás, 16:9.
+## Mayor vista que puede dar un modo: tope para validar lo que se guarda por modo,
+## que así no depende de la pantalla del momento.
+static func storage_size(aspect: Aspect) -> Vector2i:
+	if aspect == Aspect.ASPECT_AUTO:
+		return Vector2i(AUTO_MAX_WIDTH, AUTO_HEIGHT)
+	return SIZES[aspect]
+
+
+## Vista adaptativa para una pantalla: ancho = 240 * ancho / alto, redondeado a
+## par y acotado. Con tamaño nulo o inválido, la de 16:9.
+static func auto_size(screen: Vector2i) -> Vector2i:
+	if screen.x <= 0 or screen.y <= 0:
+		return SIZES[DEFAULT_ASPECT]
+	var half := roundi(float(AUTO_HEIGHT) * float(screen.x) / float(screen.y) / 2.0)
+	return Vector2i(clampi(half * 2, AUTO_MIN_WIDTH, AUTO_MAX_WIDTH), AUTO_HEIGHT)
+
+
+## Tamaño de la ventana (o pantalla completa); ZERO en headless sin override.
+static func window_size() -> Vector2i:
+	if screen_size_override.x > 0 and screen_size_override.y > 0:
+		return screen_size_override
+	if DisplayServer.get_name() == "headless":
+		return Vector2i.ZERO
+	return DisplayServer.window_get_size()
+
+
+## Modo de una vista de ese ancho: 320 o menos, 4:3. Si no, el adaptativo cuando
+## es el que está en uso (su ancho puede ser cualquiera, también 384 o 427); si
+## no, igual a 384, 16:10, y lo demás, 16:9.
 static func aspect_for_width(width: int) -> Aspect:
 	if width <= C.VIEW_4_3_MAX_WIDTH:
 		return Aspect.ASPECT_4_3
+	if selected == Aspect.ASPECT_AUTO:
+		return Aspect.ASPECT_AUTO
 	if width == SIZES[Aspect.ASPECT_16_10].x:
 		return Aspect.ASPECT_16_10
 	return Aspect.ASPECT_16_9
@@ -111,24 +163,27 @@ static func save_config(aspect: Aspect) -> bool:
 	return cfg.save(config_path) == OK
 
 
-## Modo vigente según los argumentos de usuario y la configuración. Un valor de
-## --aspect que no vale avisa y se ignora.
+## Modo vigente según los argumentos de usuario y la configuración; queda como
+## modo en uso. Un valor de --aspect que no vale avisa y se ignora.
 static func current(args := PackedStringArray()) -> Aspect:
 	var i := args.find(ARGUMENT)
 	if i >= 0:
 		var value := args[i + 1] if i + 1 < args.size() else ""
 		if NAMES.has(value):
-			return NAMES[value]
-		push_warning("ScreenMode: %s necesita 16:9, 16:10 o 4:3, no \"%s\"" % [ARGUMENT, value])
-	return load_config()
+			select(NAMES[value])
+			return selected
+		push_warning("ScreenMode: %s necesita 16:9, 16:10, 4:3 o auto, no \"%s\"" % [ARGUMENT, value])
+	select(load_config())
+	return selected
 
 
-## Pone la vista en size y la ventana a escala entera.
+## Pone la vista en size y la ventana a escala entera. En el adaptativo manda la
+## ventana: no se cambia su tamaño.
 static func apply(window: Window, size: Vector2i) -> void:
 	if window == null:
 		return
 	window.content_scale_size = size
-	if window.mode == Window.MODE_WINDOWED:
+	if window.mode == Window.MODE_WINDOWED and selected != Aspect.ASPECT_AUTO:
 		window.size = size * WINDOW_SCALE
 
 
@@ -149,5 +204,48 @@ static func apply_display(window: Window, size: Vector2i, fullscreen: bool, scal
 		var target_mode := Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
 		if window.mode != target_mode:
 			window.mode = target_mode
-		if target_mode == Window.MODE_WINDOWED:
+		if target_mode == Window.MODE_WINDOWED and selected != Aspect.ASPECT_AUTO:
 			window.size = size * WINDOW_SCALE
+
+
+## Para las escenas jugables, entre ticks: si en el adaptativo la ventana ya pide
+## otra vista distinta de view (cambio de tamaño, pantalla completa, giro o
+## plegado), la pone en window y la devuelve; si no, ZERO.
+static func follow_window(window: Window, view: Vector2i) -> Vector2i:
+	var screen := window_size()
+	if selected != Aspect.ASPECT_AUTO or screen.x <= 0 or screen.y <= 0:
+		return Vector2i.ZERO
+	var size := auto_size(screen)
+	if size == view:
+		return Vector2i.ZERO
+	if window != null:
+		window.content_scale_size = size
+	return size
+
+
+## Parte de la vista (en sus píxeles) libre de cámara y esquinas redondeadas,
+## donde van HUD y controles. Solo el adaptativo la recorta.
+static func safe_rect(view: Vector2i) -> Rect2i:
+	var full := Rect2i(Vector2i.ZERO, view)
+	if selected != Aspect.ASPECT_AUTO:
+		return full
+	var area := safe_area_override
+	if not area.has_area():
+		if not OS.has_feature("mobile"):
+			return full
+		area = DisplayServer.get_display_safe_area()
+	return safe_view_rect(view, window_size(), area)
+
+
+## Pasa area (píxeles de pantalla) a píxeles de la vista, centrada en screen y
+## escalada sin deformar.
+static func safe_view_rect(view: Vector2i, screen: Vector2i, area: Rect2i) -> Rect2i:
+	var full := Rect2i(Vector2i.ZERO, view)
+	if view.x <= 0 or view.y <= 0 or screen.x <= 0 or screen.y <= 0 or not area.has_area():
+		return full
+	var scale := minf(float(screen.x) / float(view.x), float(screen.y) / float(view.y))
+	var origin := (Vector2(screen) - Vector2(view) * scale) * 0.5
+	var from := Vector2i(((Vector2(area.position) - origin) / scale).ceil())
+	var to := Vector2i(((Vector2(area.end) - origin) / scale).floor())
+	var out := full.intersection(Rect2i(from, to - from))
+	return out if out.has_area() else full
