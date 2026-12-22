@@ -1,0 +1,184 @@
+class_name LevelSession
+extends Node
+## Une el nivel que se está jugando con la partida de Data Select (A149).
+##
+## Cada escena de nivel jugada sola la monta con attach(). Encadena los actos en
+## el orden de ActCatalog, vuelve a la pantalla de origen al acabarse los actos o
+## las vidas y, solo si el nivel se abrió desde una partida (Data Select o
+## CONTINUE, incluida NO SAVE), lleva personaje, vidas, puntos y esmeraldas
+## entre SaveStore y la simulación. La simulación no conoce este módulo.
+##
+## El disco solo se escribe al entrar en el acto (todavía tras el telón) y al
+## terminar el fundido de salida, nunca en mitad del juego.
+
+## Escena a la que se pasa (acto siguiente o pantalla de origen).
+signal scene_requested(scene_path: String)
+
+const NODE_NAME := "LevelSession"
+## El mismo fundido de salida en blanco de los menús.
+const FADE_OUT_TICKS := DataSelectScreen.FADE_OUT_TICKS
+const FADE_LAYER := 128
+## Espera con el jugador sin vidas antes de salir, para que suene la música de
+## Game Over (ESTIMADO: 10 s).
+const GAME_OVER_WAIT_TICKS := 600
+
+var auto_change_scene: bool = true
+## true si el nivel se abrió desde una partida o desde NO SAVE.
+var in_session: bool = false
+
+var _scene: Node = null
+var _level: Node = null
+var _scene_path := ""
+var _target := ""
+var _progress: Dictionary = {}
+var _leaving: bool = false
+var _fade_tick: int = 0
+var _game_over_tick: int = 0
+var _fade_rect: ColorRect = null
+
+
+## Monta la sesión sobre una escena de nivel ya armada (con su propiedad level,
+## Level o FlightLevel) y aplica la partida a sus jugadores.
+static func attach(scene: Node) -> LevelSession:
+	var session := LevelSession.new()
+	session.name = NODE_NAME
+	scene.add_child(session)
+	session._bind(scene)
+	return session
+
+
+## Zona y act_index de una escena del catálogo; vacío si no está en él.
+static func progress_for_scene(scene_path: String) -> Dictionary:
+	for zone in ActCatalog.ZONES:
+		var acts: Array = zone["actos"]
+		for i in acts.size():
+			if str(acts[i]["escena"]) == scene_path:
+				return {"zone_id": str(zone["id"]), "act_index": i}
+	return {}
+
+
+func fade_rect() -> ColorRect:
+	return _fade_rect
+
+
+func _bind(scene: Node) -> void:
+	_scene = scene
+	_scene_path = scene.scene_file_path
+	_level = scene.get("level") as Node
+	in_session = MenuRoutes.launched_from_save and MenuRoutes.launched_act_scene == _scene_path
+	if _level == null:
+		return
+	if in_session:
+		_enter_act()
+	var act_end := _level.get("act_end") as ActEnd
+	if act_end != null:
+		act_end.act_finished.connect(_on_act_finished)
+	if _level.has_signal("victory_finished"):
+		_level.connect("victory_finished", _on_victory_finished)
+
+
+func _enter_act() -> void:
+	var progress := progress_for_scene(_scene_path)
+	if not progress.is_empty():
+		SaveStore.update_progress(progress)
+	var slot := SaveStore.get_slot(SaveStore.active_slot)
+	var lives := int(slot.get("lives", SaveStore.DEFAULT_LIVES))
+	# Una partida sin vidas empieza de nuevo con las de fábrica.
+	if lives <= 0:
+		lives = SaveStore.DEFAULT_LIVES
+	for player in _level.get("players"):
+		player.lives = lives
+		player.score = int(slot.get("score", 0))
+	var save_state := _level.get("save_state") as SaveState
+	if save_state != null:
+		save_state.emeralds = (slot.get("emeralds", []) as Array).count(true)
+
+
+## Progreso al superar el acto: el acto siguiente (o este, si es el último) con
+## las vidas y los puntos del primer jugador. game_complete no se toca.
+func _finished_progress(next_scene: String) -> Dictionary:
+	var progress := progress_for_scene(next_scene if next_scene != "" else _scene_path)
+	var players: Array = _level.get("players")
+	if not players.is_empty():
+		progress["lives"] = players[0].lives
+		progress["score"] = players[0].score
+	return progress
+
+
+func _on_act_finished(_next_frame: int) -> void:
+	if _leaving:
+		return
+	var next_scene := ActCatalog.next_act_scene(_scene_path)
+	if in_session:
+		_progress = _finished_progress(next_scene)
+	_start_fade(next_scene if next_scene != "" else _origin_scene())
+	if next_scene != "":
+		MenuRoutes.launched_act_scene = next_scene
+
+
+## El vuelo ya termina en fundido y su escena pasa sola a la cinemática, que
+## lleva al acto siguiente del catálogo: aquí solo se guarda.
+func _on_victory_finished() -> void:
+	var next_scene := ActCatalog.next_act_scene(_scene_path)
+	if in_session:
+		SaveStore.update_progress(_finished_progress(next_scene))
+	MenuRoutes.launched_act_scene = next_scene
+
+
+func _origin_scene() -> String:
+	return MenuRoutes.DATA_SELECT_SCENE if in_session else MenuRoutes.ACT_SELECT_SCENE
+
+
+func _physics_process(_delta: float) -> void:
+	step()
+
+
+## Un tick fijo: cuenta la espera sin vidas y avanza el fundido de salida.
+func step() -> void:
+	if _level == null:
+		return
+	if not _leaving:
+		if _all_game_over():
+			_game_over_tick += 1
+			if _game_over_tick >= GAME_OVER_WAIT_TICKS:
+				# Sin vidas no se guarda nada: la partida queda como al entrar.
+				_start_fade(_origin_scene())
+		return
+	if _fade_tick >= FADE_OUT_TICKS:
+		return
+	_fade_tick += 1
+	_fade_rect.color.a = float(_fade_tick) / float(FADE_OUT_TICKS)
+	if _fade_tick == FADE_OUT_TICKS:
+		_leave()
+
+
+func _all_game_over() -> bool:
+	var players: Array = _level.get("players")
+	for player in players:
+		if not player.game_over:
+			return false
+	return not players.is_empty()
+
+
+func _start_fade(target: String) -> void:
+	_leaving = true
+	_target = target
+	var layer := CanvasLayer.new()
+	layer.name = "FadeLayer"
+	layer.layer = FADE_LAYER
+	add_child(layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.name = "WhiteFade"
+	_fade_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_fade_rect)
+
+
+## Con la pantalla ya en blanco: guarda y cambia de escena.
+func _leave() -> void:
+	if not _progress.is_empty():
+		SaveStore.update_progress(_progress)
+	scene_requested.emit(_target)
+	if auto_change_scene and _target != "" and is_inside_tree():
+		get_tree().change_scene_to_file(_target)

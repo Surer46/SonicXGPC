@@ -123,6 +123,7 @@ func _ready() -> void:
 	var first := level == null
 	setup()
 	if first and level != null:
+		LevelSession.attach(self)
 		ScreenMode.apply(get_window(), level.view_size)
 		act_card = TheDoomsdayActCard.start(self, level)
 		if act_card != null and touch_controls != null:
@@ -171,7 +172,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		player_view = FlightPlayerView.new()
 		player_view.name = "PlayerView"
 		add_child(player_view)
-		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH):
+		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH):
 			push_warning("the_doomsday: no se pudo construir la vista del jugador")
 
 		hud = LevelHud.new()

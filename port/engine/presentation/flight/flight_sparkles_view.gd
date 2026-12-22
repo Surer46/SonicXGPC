@@ -42,7 +42,7 @@ var _super_spawn_ticks: int = 0
 var _super_spawn_index: int = 0
 
 
-func setup(_p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handle: int = DEFAULT_SPARKLE_HANDLE) -> bool:
+func setup(_p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handle: int = DEFAULT_SPARKLE_HANDLE, p_scene_json_path: String = "") -> bool:
 	if p_player == null:
 		return false
 
@@ -68,7 +68,7 @@ func setup(_p_assets: FlightSceneAssets, p_player: FlightPlayer, p_sparkle_handl
 		hyper_stars = HyperStars.new()
 		hyper_stars.name = "HyperStars"
 		add_child(hyper_stars)
-	if not hyper_stars.setup():
+	if not hyper_stars.setup(p_scene_json_path):
 		return false
 	_clear_super_entries()
 	UserSettings.subscribe(self, _on_settings_changed)

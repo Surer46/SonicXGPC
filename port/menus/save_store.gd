@@ -28,6 +28,16 @@ static var _slots: Array[Dictionary] = []
 static var _session: Dictionary = {}
 static var _loaded: bool = false
 static var _loaded_path: String = ""
+## Hay una sesión recién elegida (new_game o start_session) sin nivel abierto.
+static var _session_started: bool = false
+
+
+## true una sola vez tras new_game o start_session: lo usa MenuRoutes para saber
+## si el nivel que se abre pertenece a una partida.
+static func consume_session_start() -> bool:
+	var out := _session_started
+	_session_started = false
+	return out
 
 
 ## Carga las partidas de save_path. Si el archivo falta, está corrupto o le
@@ -36,6 +46,7 @@ static var _loaded_path: String = ""
 static func load_saves() -> bool:
 	_loaded = true
 	_loaded_path = save_path
+	_session_started = false
 	active_slot = NO_SAVE
 	_session = _make_empty_slot()
 	last_slot = DEFAULT_LAST_SLOT
@@ -131,6 +142,7 @@ static func new_game(slot: int, character_id: String) -> bool:
 		return false
 	if not CharacterCatalog.is_ready(character_id):
 		return false
+	_session_started = true
 	if slot == NO_SAVE:
 		active_slot = NO_SAVE
 		_session = _make_new_game_slot(character_id)
@@ -148,11 +160,13 @@ static func start_session(slot: int) -> bool:
 	if slot == NO_SAVE:
 		active_slot = NO_SAVE
 		_session = _make_new_game_slot(CharacterCatalog.default_character_id())
+		_session_started = true
 		return true
 	if slot < 1 or slot > SLOT_COUNT:
 		return false
 	if not _as_bool(_slots[slot - 1].get("occupied", false), false):
 		return false
+	_session_started = true
 	active_slot = slot
 	last_slot = slot
 	return save()

@@ -179,6 +179,7 @@ func setup(p_level: Node, p_player: Node) -> bool:
 		add_child(results)
 		if not results.setup():
 			return false
+		_sync_results_digits()
 		# Las placas, primero: quedan debajo del rótulo y de los números.
 		for row: String in ROW_PIECES:
 			plates[row] = _new_plate("Plate_%s" % row, "placa")
@@ -315,6 +316,7 @@ func set_layout(p_name: String) -> bool:
 		digits[piece] = textures
 	layout_name = p_name
 	_digits = digits
+	_sync_results_digits()
 	# Obliga a reescribir los números en su sitio nuevo.
 	score_text = ""
 	time_text = ""
@@ -322,6 +324,15 @@ func set_layout(p_name: String) -> bool:
 	lives_text = ""
 	_refresh()
 	return true
+
+
+## El cartel de fin de acto usa las mismas cifras que el marcador SCORE.
+func _sync_results_digits() -> void:
+	if results == null or not _digits.has("score"):
+		return
+	var textures: Array[Texture2D] = []
+	textures.assign(_digits["score"])
+	results.set_digits(textures)
 
 
 ## Un paso de dibujo, después de cada tick del nivel.

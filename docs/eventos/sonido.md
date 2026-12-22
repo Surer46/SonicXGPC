@@ -145,7 +145,7 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 | `25` | `25` | `player.gd:1026` (`sound_requested`, `ROTATE_GRAB_SOUND`) | Sí |
 | `39lo` | `39lo` | `knux_rock.gd:177` (`sound_requested`, `KNUX_ROCK_BREAK_SOUND`); `fang_boss.gd:616,623,699` (`sound_requested`, `FANG_SOUND_BOOM`); `eggman_boss.gd:516` (`sound_requested`, `EGGMAN_SOUND_BOOM`) | Sí |
 | `WarpRing` | `warpring` | `giant_ring.gd:114` (`sound_requested`, `GIANT_RING_SOUND`) | No |
-| `Sound_Destroy` | `sound_destroy` | `capsule.gd:158` (`level.act_end.sound_requested`; monitores y badniks: no lo pide nadie) | No |
+| `Sound_Destroy` | `sound_destroy` | `monitor.gd:138` (monitor roto); `capsule.gd:158` (`level.act_end.sound_requested`); badniks: ya no (usan `Explosion`, A152) | No |
 | `twinkie star` | `twinkie_star` | `signpost.gd:138,154` (`level.act_end.sound_requested`) | No |
 | `zoneend` | `zoneend` | `act_end.gd:156` (`sound_requested`) | Sí |
 | `Blip` | `blip` | `act_end.gd:188,195` (`sound_requested`) | No |
@@ -214,6 +214,11 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 | `Whistle` | `whistle` | no lo pide nadie | No |
 
 > Nota: `effect_requested` en `player.gd`, `fang_boss.gd`, `eggman_boss.gd` y `giant_ring.gd` pide efectos visuales (explosiones, polvo, chispas), no audio. Ya la escuchan `port/engine/presentation/level/level_effects.gd` y `port/engine/presentation/player/player_effects.gd`.
+
+### Decisión del port: explosión del badnik (A152)
+
+- **`Explosion`** (`explosion`, `efectos/explosion.wav`) no la usa ningún evento de los frames portados del `.mfa`, pero el port la exporta y `badnik.gd` la pide al destruir un badnik (`ObjectSampleNames.BADNIK_DESTROY`), en lugar de `Sound_Destroy`. Es **decisión de Zuy** (A152), no del original de Community's Cut: allí `Explosion` es la muestra de la demo original y queda sin uso en los frames portados. `boom` es el mismo archivo: no se exporta.
+- `Sound_Destroy` sigue siendo la de monitores (`monitor.gd`) y la cápsula (`capsule.gd`); los badniks ya no la piden.
 
 ---
 

@@ -46,6 +46,7 @@ func _ready() -> void:
 	# replays), ya quedó armado de una vez.
 	if not _setup_simulation(Vector2i.ZERO, true, null):
 		return
+	LevelSession.attach(self)
 	if level != null and level.camera != null:
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		act_card = FinalFallActCard.start(self, level, 1)

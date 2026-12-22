@@ -8,8 +8,11 @@ extends RefCounted
 
 ## Anillo recogido (del layout, perdido o del monitor de 10 anillos).
 const RING := SampleNames.RING
-## Monitor o badnik destruido.
+## Monitor destruido.
 const DESTROY := "Sound_Destroy"
+## Badnik destruido: la "Explosion" de la demo original (decisión de Zuy,
+## A152), no Sound_Destroy.
+const BADNIK_DESTROY := "Explosion"
 ## Resorte y pushspring al dispararse.
 const SPRING := "Sound_Spring"
 ## Monitor de resorte (amarillo o rojo: el original comparte muestra, D12).

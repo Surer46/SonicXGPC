@@ -93,7 +93,7 @@ static func _make_active_setup(form: UserSettings.DoomsdayForm, inp: InputSource
 
 	var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
 	var pv := FlightPlayerView.new()
-	var ok := pv.setup(assets, p, OBJ_SONIC, OBJ_SONIC_DEATH)
+	var ok := pv.setup(assets, p, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH)
 	return {"level": lv, "player": p, "view": pv, "ok": ok}
 
 
@@ -586,7 +586,7 @@ func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 		lv_ent.set_boss_enabled(false)
 		var p_ent := lv_ent.add_player(ScriptedInput.new())
 		var pv_ent := FlightPlayerView.new()
-		pv_ent.setup(assets, p_ent, OBJ_SONIC, OBJ_SONIC_DEATH)
+		pv_ent.setup(assets, p_ent, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH)
 		var prev_d: Array[Dictionary] = [{}, {}, {}]
 		var saw_entering := false
 		var saw_active := false
@@ -621,7 +621,7 @@ func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 		var p_wb := lv_wb.add_player(ScriptedInput.new())
 		p_wb.set_entry_waits_for_boss(true)
 		var pv_wb := FlightPlayerView.new()
-		pv_wb.setup(assets, p_wb, OBJ_SONIC, OBJ_SONIC_DEATH)
+		pv_wb.setup(assets, p_wb, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH)
 		if pv_wb.sparkles_view.visible_hyper_count() != 0:
 			err = "en WAITING_BOSS (setup) hay %d estrellas" % pv_wb.sparkles_view.visible_hyper_count()
 		if err == "":

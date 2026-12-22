@@ -27,7 +27,7 @@ var _accum: int = 0
 var _sprite_material: ShaderMaterial = null
 
 
-func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1, p_sparkle_handle: int = FlightSparklesView.DEFAULT_SPARKLE_HANDLE) -> bool:
+func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle: int, p_death_handle: int = -1, p_sparkle_handle: int = FlightSparklesView.DEFAULT_SPARKLE_HANDLE, p_scene_json_path: String = "") -> bool:
 	if p_assets == null or not p_assets.is_valid() or p_player == null:
 		return false
 	player = p_player
@@ -48,7 +48,7 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 
 	_ensure_nodes()
 	if p_sparkle_handle >= 0 and sparkles_view != null:
-		sparkles_view.setup(p_assets, p_player, p_sparkle_handle)
+		sparkles_view.setup(p_assets, p_player, p_sparkle_handle, p_scene_json_path)
 	UserSettings.subscribe(self, _on_settings_changed)
 
 	current_anim = ANIM_FLY

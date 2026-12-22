@@ -28,6 +28,9 @@ static var main_menu_selected_row_id: String = ""
 static var selected_character_id: String = CharacterCatalog.ID_SONIC
 static var launched_act_scene: String = ""
 static var launched_character_id: String = ""
+## true si el último acto se abrió desde una partida o desde NO SAVE (Data
+## Select o CONTINUE), no desde Act Select.
+static var launched_from_save: bool = false
 
 
 static func first_level_scene() -> String:
@@ -55,6 +58,7 @@ static func set_selected_character(character_id: String) -> void:
 
 static func register_act_launch(scene_path: String, character_id: String) -> void:
 	launched_act_scene = scene_path
+	launched_from_save = SaveStore.consume_session_start()
 	if character_id != "":
 		selected_character_id = character_id
 		launched_character_id = character_id
@@ -66,6 +70,7 @@ static func reset_character_session() -> void:
 	selected_character_id = CharacterCatalog.ID_SONIC
 	launched_act_scene = ""
 	launched_character_id = ""
+	launched_from_save = false
 
 
 static func is_mobile_platform() -> bool:

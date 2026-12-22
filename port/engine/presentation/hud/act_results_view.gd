@@ -32,13 +32,12 @@ const ACT_HOTSPOT := Vector2i(-11, 0)
 const LABEL_TEXTURES: Array[String] = ["ring_bonus", "time_bonus", "total"]
 const LABEL_HOTSPOT := Vector2i(84, 26)
 
-const DIGIT_WIDTH := 8
 ## Borde derecho de la columna de cifras, desde el punto de apoyo de los rótulos.
 ## Deja rótulos y cifras centrados en la vista.
-const COUNTER_RIGHT := 68
+const COUNTER_RIGHT := 69
 ## Y de las cifras de cada renglón (RING, TIME, TOTAL), desde el mismo punto:
-## el renglón del PNG (0, 19, 38) más 2 px para centrar 11 px sobre 15.
-const COUNTER_Y: Array[int] = [-24, -5, 14]
+## el renglón del PNG (0, 19, 38) más 1 px para centrar 13 px sobre 15.
+const COUNTER_Y: Array[int] = [-25, -6, 13]
 ## Cifras de sobra para el total más alto (50000 + anillos x 100).
 const COUNTER_DIGITS := 7
 
@@ -49,9 +48,11 @@ var counters: Array[Node2D] = []
 
 var _character_textures: Array[Texture2D] = []
 var _act_textures: Array[Texture2D] = []
+## Cifras 0..9 del marcador SCORE, que pasa LevelHud con set_digits().
 var _digits: Array[Texture2D] = []
-## Último número escrito en cada contador.
+## Último número escrito en cada contador y si se veía.
 var _values: Array[int] = [-1, -1, -1]
+var _shown: Array[bool] = [false, false, false]
 
 
 ## Carga las texturas y crea los nodos, una sola vez. false si falta una imagen.
@@ -60,12 +61,7 @@ func setup() -> bool:
 	_character_textures = _load_all(CHARACTER_TEXTURES)
 	_act_textures = _load_all(ACT_TEXTURES)
 	var labels := _load_all(LABEL_TEXTURES)
-	var digit_names: Array[String] = []
-	for i in 10:
-		digit_names.append("cifra_%d" % i)
-	_digits = _load_all(digit_names)
-	if _character_textures.is_empty() or _act_textures.is_empty() or labels.is_empty() \
-			or _digits.is_empty():
+	if _character_textures.is_empty() or _act_textures.is_empty() or labels.is_empty():
 		return false
 	for i in PANEL_POSITIONS.size():
 		panels.append(_new_sprite(self, "Panel%d" % i))
@@ -81,9 +77,40 @@ func setup() -> bool:
 		for j in COUNTER_DIGITS:
 			# El hijo 0 son las unidades.
 			var digit := _new_sprite(counter, "Digit%d" % j)
-			digit.position = Vector2(-(j + 1) * DIGIT_WIDTH, 0)
 			digit.visible = false
+	_place_digits()
 	return true
+
+
+## Cifras 0..9 del marcador SCORE (mismas texturas, no se cargan otra vez).
+## LevelHud las pasa al crear el cartel y en set_layout. Si cambian con el
+## cartel a la vista, los números se redibujan al momento.
+func set_digits(textures: Array[Texture2D]) -> void:
+	if textures.size() != 10 or textures == _digits:
+		return
+	_digits = textures
+	_place_digits()
+	if counters.size() != _values.size():
+		return
+	var values := _values.duplicate()
+	var shown := _shown.duplicate()
+	for i in _values.size():
+		_values[i] = -1
+	for i in values.size():
+		_show_counter(i, shown[i], values[i])
+
+
+## Tamaño de una cifra, sacado de su propia textura.
+func digit_size() -> Vector2i:
+	return Vector2i(_digits[0].get_size()) if not _digits.is_empty() else Vector2i.ZERO
+
+
+## Alinea a la derecha las cifras de cada contador con el ancho real.
+func _place_digits() -> void:
+	var width := digit_size().x
+	for counter in counters:
+		for j in COUNTER_DIGITS:
+			(counter.get_child(j) as Sprite2D).position = Vector2(-(j + 1) * width, 0)
 
 
 ## Un paso de dibujo. end es null en los actos sin fin de acto.
@@ -115,9 +142,12 @@ func update(end: ActEnd, view: Vector2i) -> void:
 ## Escribe value alineado a la derecha; solo toca las texturas si cambió.
 func _show_counter(index: int, shown: bool, value: int) -> void:
 	counters[index].visible = shown
+	_shown[index] = shown
 	if not shown or value == _values[index]:
 		return
 	_values[index] = value
+	if _digits.size() != 10:
+		return
 	var text := str(maxi(value, 0))
 	for j in COUNTER_DIGITS:
 		var digit := counters[index].get_child(j) as Sprite2D

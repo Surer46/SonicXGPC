@@ -193,7 +193,7 @@ func test_hyper_paleta_estrellas_y_estela_hasta_perder_la_forma() -> Variant:
 	var err := "" if view.setup(sim, VIEW_16_9) else "setup() falló"
 	# Referencia sin reinicios: las estrellas de la vista deben ir a su par.
 	var ref_stars := HyperStars.new()
-	ref_stars.setup()
+	ref_stars.setup(DeathEggFallSim.ESCENA_JSON_PATH)
 	var assets := FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
 	var positions: Array[Vector2] = []
 	var tints: Dictionary = {}
@@ -420,4 +420,22 @@ func test_fundido_cubre_vista_sin_frame_clip_y_sprites_acotados() -> Variant:
 		return "número de Sprite2D sin acotar al final: %d (máx %d)" % [final_sprites, MAX_BOUNDED_SPRITES]
 	if sprites_mid > 0 and final_sprites > sprites_mid + 30:
 		return "Sprite2D siguió creciendo en la segunda mitad: tick1500=%d final=%d" % [sprites_mid, final_sprites]
+	return true
+
+
+func test_flight_no_nombra_la_zona() -> Variant:
+	var dir_path := "res://engine/presentation/flight/"
+	var files := DirAccess.get_files_at(dir_path)
+	if files.is_empty():
+		return "no se listaron archivos en %s" % dir_path
+	var checked := 0
+	for file in files:
+		if not file.ends_with(".gd"):
+			continue
+		checked += 1
+		var text := FileAccess.get_file_as_string(dir_path.path_join(file))
+		if text.contains("death_egg_fall"):
+			return "%s nombra la zona death_egg_fall" % file
+	if checked == 0:
+		return "no se revisó ningún .gd en %s" % dir_path
 	return true

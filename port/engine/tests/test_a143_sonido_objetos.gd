@@ -57,6 +57,7 @@ static func _standing(lv: Level, x: int, y: int) -> Player:
 
 func test_muestras_existen_en_el_catalogo() -> Variant:
 	var names: Array = [ObjectSampleNames.RING, ObjectSampleNames.DESTROY,
+		ObjectSampleNames.BADNIK_DESTROY,
 		ObjectSampleNames.SPRING, ObjectSampleNames.SPRING_MONITOR,
 		ObjectSampleNames.SHIELD_BLUE, ObjectSampleNames.SHIELD_MAGNETIC,
 		ObjectSampleNames.SHIELD_FLAME, ObjectSampleNames.SHIELD_AQUATIC,
@@ -186,7 +187,7 @@ func test_shooter_pide_su_muestra_por_bala() -> Variant:
 	return res
 
 
-## Destruir un badnik pide Sound_Destroy una vez.
+## Destruir un badnik pide Explosion una vez y no Sound_Destroy.
 func test_badnik_destruido_pide_su_muestra() -> Variant:
 	var sb := ShooterBot.create(4, "Shooter_Bot", 600, 780)
 	var lv := _level(_tall_map())
@@ -194,7 +195,9 @@ func test_badnik_destruido_pide_su_muestra() -> Variant:
 	var p := _standing(lv, 64, 780)
 	var l := _watch(lv)
 	sb.kill_by(p, lv)
-	var res: Variant = _expect("badnik", [sb.dead, l.asked], [true, [ObjectSampleNames.DESTROY]])
+	var res: Variant = _expect("badnik", [sb.dead, l.asked,
+		l.asked.count(ObjectSampleNames.DESTROY)],
+		[true, [ObjectSampleNames.BADNIK_DESTROY], 0])
 	lv.free()
 	return res
 

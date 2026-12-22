@@ -58,7 +58,12 @@ func test_piezas_y_ancho_de_caja() -> Variant:
 				var p = px.pieces[i]
 				var tex: Texture2D = p.sprite.texture
 				var a := tex.get_width()
-				var want := Rect2(0, 0, (428 / a + 2) * a, tex.get_height())
+				var want_h := int(entries[i]["height"])
+				var want_y := 0
+				if act == 2 and p.object == "hp1.3":
+					want_h = maxi(want_h, int(C.PARALLAX_FF2_HP1_3_LIMIT) + WIDE.y)
+					want_y = -int(entries[i]["y"])
+				var want := Rect2(0, want_y, (428 / a + 2) * a, want_h)
 				if p.object != entries[i]["object"] or p.sprite != px.get_child(i) \
 						or p.sprite.region_rect != want or p.box_width != int(want.size.x) \
 						or not p.sprite.region_enabled \

@@ -30,8 +30,15 @@ import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
 FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 7, 8, 9, 10)
-EXPECTED_SOUND_COUNT = 91
+EXPECTED_SOUND_COUNT = 92
 MUSIC_MIN_MS = 10_000
+
+# Muestras que el port necesita aunque ningún evento de los frames portados
+# las use. Se exportan y se marcan en todos los frames exportados: cualquier
+# acto con badniks puede pedir la explosión. A152 (decisión de Zuy): el badnik
+# destruido suena con la "Explosion" de la demo original; "boom" es el mismo
+# archivo y no se exporta.
+PORT_ONLY_SOUNDS: tuple[str, ...] = ("Explosion",)
 
 _MP3_BITRATES: dict[tuple[int, int], tuple[int, ...]] = {
     (1, 1): (0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448),
@@ -80,6 +87,8 @@ def collect_sound_uses(mfa: mfa_reader.MFAReader) -> dict[str, list[int]]:
                     if param.kind == "sample":
                         name = str(param.value["name"])
                         uses.setdefault(name, set()).add(frame_index)
+    for name in PORT_ONLY_SOUNDS:
+        uses.setdefault(name, set(FRAME_INDICES))
     if len(uses) != EXPECTED_SOUND_COUNT:
         raise ValueError(
             f"Expected {EXPECTED_SOUND_COUNT} sound names, found {len(uses)}"
