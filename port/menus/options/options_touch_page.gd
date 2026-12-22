@@ -68,24 +68,28 @@ func layout(margin: int, right_x: int, back_y: int) -> void:
 	@warning_ignore("integer_division")
 	var bar_dy := (text_h - UiStyle.BAR_HEIGHT) / 2
 
+	var has_back := false
 	var opt_count := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
-		if rtype != "reset" and rtype != "back":
+		if rtype == "back":
+			has_back = true
+		elif rtype != "reset":
 			opt_count += 1
+	var flow_count := opt_count if has_back else _row_nodes.size()
 	var step_y := STEP_Y
-	if opt_count > 1:
-		var max_bottom := (back_y - RESET_BACK_GAP) - 4
+	if flow_count > 1:
+		var max_bottom := (back_y - RESET_BACK_GAP) - 4 if has_back else back_y - 4
 		var row_h := maxi(text_h, bar_dy + UiStyle.BAR_HEIGHT)
-		if START_Y + (opt_count - 1) * step_y + row_h > max_bottom:
+		if START_Y + (flow_count - 1) * step_y + row_h > max_bottom:
 			@warning_ignore("integer_division")
-			step_y = maxi(text_h + 2, (max_bottom - row_h - START_Y) / (opt_count - 1))
+			step_y = maxi(text_h + 2, (max_bottom - row_h - START_Y) / (flow_count - 1))
 
 	var opt_idx := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
 		var y := START_Y + opt_idx * step_y
-		if rtype == "reset":
+		if has_back and rtype == "reset":
 			y = back_y - RESET_BACK_GAP
 		elif rtype == "back":
 			y = back_y

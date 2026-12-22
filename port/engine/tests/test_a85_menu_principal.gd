@@ -585,9 +585,9 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 					opt.free()
 					_restore(st)
 					return err
+				var has_back := opt.visible_row_ids().has("back")
 				if bool(cfg["mobile"]):
 					var tc_on := opt.are_touch_controls_visible()
-					var has_back := opt.visible_row_ids().has("back")
 					if tc_on and has_back:
 						opt.free()
 						_restore(st)
@@ -598,6 +598,10 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 						return "%s: sin controles táctiles falta fila BACK" % tag
 					if view == VIEW_4_3 and not tc_on:
 						hid_controls_in_4_3 = true
+				elif opt.input_hints().visible and has_back:
+					opt.free()
+					_restore(st)
+					return "%s: fila BACK visible con guía de controles a la vista" % tag
 				if tab_id == "controls":
 					var touch_r := opt.control_action_hit_rect("touch_controls")
 					opt.handle_input(_touch(touch_r.get_center(), true, 0, 0))
