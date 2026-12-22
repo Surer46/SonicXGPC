@@ -34,7 +34,11 @@ var live_hud: Callable = Callable()
 
 var page: Page = Page.GENERAL
 var selected_row := 0
+var scroll_offset := 0
 var focus_in_tabs := false
+
+var _visible_count := 0
+var _list_scroll_active := false
 
 var _view := UiStyle.MENU_VIEW_WIDE
 var _settings: UserSettings = null
@@ -61,6 +65,7 @@ func open(view: Vector2i, settings: UserSettings, mobile: bool) -> void:
 	_mobile = mobile
 	page = Page.GENERAL
 	selected_row = 0
+	scroll_offset = 0
 	focus_in_tabs = false
 	_rebuild()
 
@@ -92,24 +97,61 @@ func set_box(box: Rect2i) -> void:
 	_box = box
 	var left := box.position.x + SIDE_PAD
 	var right := box.end.x - SIDE_PAD
+	var max_bottom_y := box.end.y - BOTTOM_PAD
 	if _tab_bar != null:
 		_tab_bar.layout(_view.x, box.position.x + TAB_MARGIN, box.position.y + TOP_PAD)
 	if _touch_page != null:
+		_list_scroll_active = false
 		_touch_page.position = Vector2(0, box.position.y + _content_top() - OptionsTouchPage.START_Y)
-		_touch_page.layout(left, right, TOUCH_BACK_Y_WITH_ROW if _back_row else TOUCH_BACK_Y_PLAIN)
+		_touch_page.layout(
+			left, right, TOUCH_BACK_Y_WITH_ROW if _back_row else TOUCH_BACK_Y_PLAIN,
+			[], _view.x, 2, max_bottom_y
+		)
 	elif _controls != null:
+		_list_scroll_active = false
 		_controls.position = Vector2(0, box.position.y + TOP_PAD - OptionsControlsTab.CONTROLS_HEADER_Y)
 		var gp_x := right - UiText.text_width(OptionsControlsTab.TEXT_PRESS_BUTTON)
 		var kb_x := left + UiText.text_width("JUMP 2") + 8
-		_controls.layout(left, kb_x, gp_x, CONTROLS_BACK_Y)
+		_controls.layout(left, kb_x, gp_x, CONTROLS_BACK_Y, [], _view.x, 2, max_bottom_y)
 	else:
-		for i in _option_rows.size():
-			var y := box.position.y + _content_top() + i * ROW_STEP
-			if str(_rows[i]["id"]) == "back":
-				var x := box.position.x + (box.size.x - UiText.text_width("BACK")) / 2
-				_option_rows[i].layout(x, right, y + BACK_GAP)
-			else:
-				_option_rows[i].layout(left, right, y)
+		var top_y := box.position.y + _content_top()
+		var text_h := _text_h()
+		var total_h := 0
+		if _option_rows.size() > 0:
+			total_h = (_option_rows.size() - 1) * ROW_STEP + text_h + (BACK_GAP if _back_row else 0)
+		var needs_scroll := _option_rows.size() > 0 and (top_y + total_h > max_bottom_y)
+		_list_scroll_active = needs_scroll
+		if needs_scroll:
+			var avail := max_bottom_y - top_y - text_h
+			var max_vis := 1
+			if avail >= 0:
+				@warning_ignore("integer_division")
+				max_vis = 1 + avail / ROW_STEP
+			var win := MenuTouchFit.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
+			scroll_offset = win.x
+			_visible_count = win.y
+			for i in _option_rows.size():
+				var vis := i >= win.x and i < win.x + win.y
+				_option_rows[i].visible = vis
+				if not vis:
+					continue
+				var y := top_y + (i - win.x) * ROW_STEP
+				if str(_rows[i]["id"]) == "back":
+					var x := box.position.x + (box.size.x - UiText.text_width("BACK")) / 2
+					_option_rows[i].layout(x, right, y)
+				else:
+					_option_rows[i].layout(left, right, y)
+		else:
+			scroll_offset = 0
+			_visible_count = _option_rows.size()
+			for i in _option_rows.size():
+				_option_rows[i].visible = true
+				var y := top_y + i * ROW_STEP
+				if str(_rows[i]["id"]) == "back":
+					var x := box.position.x + (box.size.x - UiText.text_width("BACK")) / 2
+					_option_rows[i].layout(x, right, y + BACK_GAP)
+				else:
+					_option_rows[i].layout(left, right, y)
 	_refresh()
 
 
@@ -122,6 +164,8 @@ func separator_y() -> int:
 ## Banda de la fila elegida (solo en la lista GENERAL).
 func band_rect() -> Rect2:
 	if page != Page.GENERAL or focus_in_tabs or selected_row >= _option_rows.size():
+		return Rect2()
+	if not _option_rows[selected_row].visible:
 		return Rect2()
 	var row := _option_rows[selected_row].row_hit_rect()
 	return Rect2(_box.position.x + 6, row.position.y + UiOptionRow.HIT_PAD_Y - 1,
@@ -180,7 +224,8 @@ func text_rects() -> Array[Rect2]:
 		for r: Rect2 in sub.visible_rects():
 			out.append(Rect2(r.position + sub.position, r.size))
 	for row in _option_rows:
-		out.append_array(row.text_rects())
+		if row.visible:
+			out.append_array(row.text_rects())
 	return out
 
 
@@ -343,6 +388,11 @@ func _refresh() -> void:
 		_controls.selected_row = selected_row
 		_controls.refresh(false)
 	else:
+		if _list_scroll_active and _option_rows.size() > 0:
+			var sel := clampi(selected_row, 0, _option_rows.size() - 1)
+			if sel < scroll_offset or sel >= scroll_offset + _visible_count:
+				set_box(_box)
+				return
 		for i in _option_rows.size():
 			var row := _option_rows[i]
 			row.value_text = OptionValues.label(_settings, str(_rows[i]["id"]))
@@ -352,6 +402,7 @@ func _refresh() -> void:
 func show_page(next: Page, row := 0) -> void:
 	page = next
 	selected_row = row
+	scroll_offset = 0
 	focus_in_tabs = false
 	_rebuild()
 	layout_changed.emit()
@@ -438,6 +489,8 @@ func _handle_pointer(pos: Vector2) -> void:
 		return
 	for i in _option_rows.size():
 		var row := _option_rows[i]
+		if not row.visible:
+			continue
 		var left := row.left_arrow_hit_rect().has_point(pos)
 		var right := row.right_arrow_hit_rect().has_point(pos)
 		if not (left or right or row.row_hit_rect().has_point(pos)):
