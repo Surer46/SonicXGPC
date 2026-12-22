@@ -39,6 +39,14 @@ const BG_FF2_CHECKPOINT_TICKS := 30
 const TRIGGER_SECRET_SOUND_FF1 := "54"
 const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
 
+## Música del acto (docs/eventos/sonido.md, sección 2; F9 #1826, F10 #1740/#1745/#2160).
+const MUSIC_ACT_1 := "Final Fall Act 1"
+const MUSIC_ACT_1_VOLUME := 80
+const MUSIC_ACT_2 := "Final Fall Zone (2007)"
+const MUSIC_ACT_2_VOLUME := 64
+const MUSIC_ACT_2_TRANSITION := "Music transition"
+const MUSIC_ACT_2_TRANSITION_VOLUME := 64
+
 
 class _Act1 extends ZoneRules:
 	func _init() -> void:
@@ -52,6 +60,8 @@ class _Act1 extends ZoneRules:
 			"bg_inside_2": BG_STATE_FF1_INSIDE,
 		}
 		secret_sound = TRIGGER_SECRET_SOUND_FF1
+		music_track = MUSIC_ACT_1
+		music_volume = MUSIC_ACT_1_VOLUME
 
 	func initial_bg_for(p: Player) -> int:
 		# Frame 9 G225 #2203: Start of frame, si Player_MovementValues.Y > 2814 -> background = 1.
@@ -73,6 +83,23 @@ class _Act2 extends ZoneRules:
 			"bg_inside_2": BG_STATE_FF2_INSIDE,
 		}
 		secret_sound = TRIGGER_SECRET_SOUND_FF2
+		music_track = MUSIC_ACT_2
+		music_volume = MUSIC_ACT_2_VOLUME
+		intro_music_track = MUSIC_ACT_1
+		intro_music_volume = MUSIC_ACT_1_VOLUME
+		intro_transition_track = MUSIC_ACT_2_TRANSITION
+		intro_transition_volume = MUSIC_ACT_2_TRANSITION_VOLUME
+
+	func is_intro_music_active(level: Node) -> bool:
+		if level == null:
+			return false
+		if level.has_meta("intro_cutscene_active"):
+			return bool(level.get_meta("intro_cutscene_active"))
+		if "inert_objects" in level:
+			for obj in level.inert_objects:
+				if typeof(obj) == TYPE_DICTIONARY and str(obj.get("object", "")) == "cutscebe":
+					return true
+		return false
 
 	func checkpoint_bg_for(p: Player, elapsed_ticks: int) -> int:
 		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (0..29 ticks desde carga/respawn) -> background = 1.
