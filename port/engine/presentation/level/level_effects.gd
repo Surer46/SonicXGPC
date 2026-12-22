@@ -570,7 +570,7 @@ func _mirror_debris() -> void:
 ## creación habría 13 sprites por cada ancla del mapa.
 func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
 	var margin: int = WHEEL_SPOKES[-1][1]
-	var block_anim := 0 if _level.triggers.background_state == 0 else 1
+	var block_anim := _level.wheel_block_anim()
 	for w: RotateWheel in _level.wheels:
 		var center := w.center
 		if not _player_near_x(center.x, WHEEL_RANGE) or (culling and not near_rect.grow(2 * margin).has_point(center)):
