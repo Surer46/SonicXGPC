@@ -5,20 +5,42 @@
 #
 # 1. Busca Godot_v4.7.2-stable_win64_console.exe en el PATH o en C:\Godot\4.7.2.
 # 2. Importa el proyecto en headless (.godot/ no está en git).
-# 3. Corre a la vez, como tres procesos:
-#      - port/tests/runner.gd (pruebas del motor en Godot).
-#      - las pruebas de Python de tests/fusion y las de tests/hud_art, cada
-#        carpeta desde la raíz del repo:
-#        python -I -B -m unittest discover -s <carpeta> -t . -p "test_*.py"
+# 3. Reparte la suite en trabajos, con un tope de trabajos a la vez:
+#      - port/tests/runner.gd (pruebas del motor en Godot), dividido en partes
+#        (ver port/tests/reparto.gd), cada una con su propio user://.
+#      - un proceso por cada tests/fusion/test_*.py y tests/hud_art/test_*.py:
+#        python -I -B -m unittest discover -s <carpeta> -t . -p <archivo>
 #        Si python no está en el PATH es una FALLA, no se salta.
-#    La salida de cada proceso se guarda en .scratch\suite_partes y se imprime
-#    entera cuando terminan los tres.
-# Corre las dos partes siempre, imprime un resumen de cada una y sale con 0
-# solo si las dos pasan (1 si alguna falla).
+#    La salida de cada trabajo se guarda en .scratch\suite_partes y, al terminar
+#    todos, se imprime con un solo total de Godot ("N pruebas, M fallos") y un
+#    "Ran N tests in" por carpeta de Python, seguidos de los tiempos.
+# Corre todos los trabajos siempre y sale con 0 solo si todos pasan (1 si alguno
+# falla).
 
 $ErrorActionPreference = 'Stop'
 $exeName = 'Godot_v4.7.2-stable_win64_console.exe'
 $progressSeconds = 20
+$memorySampleSeconds = 3
+$slowestShown = 15
+# El reparto de Godot es fijo (un fallo se repite igual); lo que cambia con la
+# carga es cuantos trabajos corren a la vez.
+$godotPartCount = 4
+$maxJobs = 6
+# La suite convive con otras: un trabajo solo arranca si la memoria que queda por
+# comprometer cubre lo que va a pedir (MB, medido) mas un margen. Sin ningun
+# trabajo propio en marcha arranca siempre.
+$memoryMarginMB = 300
+$godotMemoryMB = 350
+$pyMemoryMB = 200
+$heavyPyMemoryMB = @{ 'test_zone_thumbnails.py' = 1100; 'test_collision.py' = 1000 }
+# Un trabajo recien arrancado todavia no ha pedido toda su memoria.
+$memoryRampSeconds = 15
+# Por debajo de esto, las pruebas que generan dos veces lo hacen en serie (dos
+# generaciones de miniaturas a la vez piden unos 1100 MB).
+$lowMemoryMB = 1500
+# Carpetas de Python y los archivos que conviene arrancar primero por lentos.
+$pyDirs = @('fusion', 'hud_art')
+$pySlowFirst = @('test_zone_thumbnails.py', 'test_collision.py', 'test_water.py')
 
 $godot = $null
 $cmd = Get-Command $exeName -ErrorAction SilentlyContinue
@@ -43,37 +65,68 @@ $ErrorActionPreference = 'Continue'
 # user:// propio de este worktree: dos suites a la vez (ejecutor, verificacion,
 # publicacion) no se pisan los archivos temporales de las pruebas. Godot lo
 # busca dentro de APPDATA; Python no lo usa aqui (corre con -I).
-$env:APPDATA = Join-Path $repoRoot '.scratch\appdata'
-New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+$appData = Join-Path $repoRoot '.scratch\appdata'
+$env:APPDATA = $appData
+New-Item -ItemType Directory -Force $appData | Out-Null
 
 Write-Host "== Importacion headless =="
+$clock = [Diagnostics.Stopwatch]::StartNew()
 & $godot --headless --path $portDir --import
 $importCode = $LASTEXITCODE
 if ($importCode -ne 0) {
     Write-Host "ERROR: la importacion fallo (codigo $importCode)"
     exit 3
 }
+$importSeconds = $clock.Elapsed.TotalSeconds
 
 # Dentro del worktree, nunca en %TEMP%: otra suite puede estar corriendo.
 $outDir = Join-Path $repoRoot '.scratch\suite_partes'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 
-# Arranca una parte sin esperarla. Code queda en $null hasta conocer el codigo
-# de salida real; Failure explica por que no llego a arrancar.
-function Start-Part([string]$name, [string]$exe, [string]$arguments) {
-    $part = [pscustomobject]@{
+# Memoria (MB) que Windows aun puede comprometer.
+function Get-FreeCommitMB {
+    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    if (-not $os) { return 0 }
+    return [int]($os.FreeVirtualMemory / 1KB)
+}
+
+$env:SXG_SUITE_LOW_MEMORY = if ((Get-FreeCommitMB) -lt $lowMemoryMB) { '1' } else { '' }
+
+# Un trabajo pendiente. Code queda en $null hasta conocer el codigo de salida
+# real; Failure explica por que no llego a arrancar.
+function New-Job2([string]$name, [string]$group, [string]$exe, [string]$arguments) {
+    [pscustomobject]@{
         Name = $name
+        Group = $group
+        Exe = $exe
+        Arguments = $arguments
+        GodotPart = ''
+        MemoryMB = $pyMemoryMB
         OutFile = Join-Path $outDir "$name.out.txt"
         ErrFile = Join-Path $outDir "$name.err.txt"
         Process = $null
         Code = $null
         Failure = $null
+        Started = 0.0
+        Seconds = $null
     }
+}
+
+# Arranca un trabajo sin esperarlo.
+function Start-Part($part) {
     try {
         foreach ($file in @($part.OutFile, $part.ErrFile)) {
             if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force -ErrorAction Stop }
         }
-        $part.Process = Start-Process -FilePath $exe -ArgumentList $arguments `
+        # El proceso hijo copia el entorno al arrancar.
+        $env:SXG_SUITE_PARTE = $part.GodotPart
+        $env:APPDATA = $appData
+        if ($part.GodotPart) {
+            $env:APPDATA = Join-Path $appData $part.Name
+            New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+        }
+        $part.Started = $clock.Elapsed.TotalSeconds
+        $part.Process = Start-Process -FilePath $part.Exe -ArgumentList $part.Arguments `
             -WorkingDirectory $repoRoot -NoNewWindow -PassThru `
             -RedirectStandardOutput $part.OutFile -RedirectStandardError $part.ErrFile `
             -ErrorAction Stop
@@ -81,8 +134,10 @@ function Start-Part([string]$name, [string]$exe, [string]$arguments) {
         $null = $part.Process.Handle
     } catch {
         $part.Failure = "no arranco: $($_.Exception.Message)"
+    } finally {
+        $env:SXG_SUITE_PARTE = ''
+        $env:APPDATA = $appData
     }
-    return $part
 }
 
 # Cierra un proceso y todos sus descendientes.
@@ -90,6 +145,26 @@ function Stop-Tree([int]$id) {
     $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" -ErrorAction SilentlyContinue)
     Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
     foreach ($child in $children) { Stop-Tree $child.ProcessId }
+}
+
+# Memoria (MB) que ocupan ahora todos los descendientes de este script.
+function Get-SuiteMemoryMB {
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, WorkingSetSize -ErrorAction SilentlyContinue)
+    $pending = @($PID)
+    $seen = @{ $PID = $true }
+    $bytes = 0
+    while ($pending.Count -gt 0) {
+        $next = @()
+        foreach ($p in $all) {
+            if ($pending -contains $p.ParentProcessId -and -not $seen.ContainsKey([int]$p.ProcessId)) {
+                $seen[[int]$p.ProcessId] = $true
+                $next += [int]$p.ProcessId
+                $bytes += $p.WorkingSetSize
+            }
+        }
+        $pending = $next
+    }
+    return [int]($bytes / 1MB)
 }
 
 # Python escribe en la pagina ANSI y Godot en UTF-8: cada linea que no sea
@@ -108,92 +183,203 @@ function Read-Lines([string]$file) {
     }
 }
 
-function Write-Part($part) {
-    foreach ($file in @($part.OutFile, $part.ErrFile)) {
-        foreach ($line in (Read-Lines $file)) { [Console]::Out.WriteLine($line) }
-    }
-    if ($part.Failure) { [Console]::Out.WriteLine("ERROR: $($part.Name) $($part.Failure)") }
+function Format-Seconds([double]$seconds) {
+    return $seconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
 }
 
-# Codigo de una parte de unittest: 0 solo si salio con 0 y ejecuto alguna prueba.
-function Get-UnittestResult($part) {
+# Motivo por el que un trabajo no termino bien, o $null.
+function Get-ExitProblem($part) {
     if ($part.Failure) { return "$($part.Name): $($part.Failure)" }
     if ($null -eq $part.Code) { return "$($part.Name): sin codigo de salida" }
     if ($part.Code -ne 0) { return "$($part.Name): codigo $($part.Code)" }
-    $ran = Read-Lines $part.ErrFile | Select-String -Pattern '^Ran (\d+) tests? in' | Select-Object -Last 1
-    if (-not $ran -or [int]$ran.Matches[0].Groups[1].Value -eq 0) { return "$($part.Name): 0 pruebas" }
     return $null
 }
 
-$parts = @()
-$godotPart = $null
-$pyParts = @()
 $python = Get-Command python -ErrorAction SilentlyContinue
-try {
-    $godotPart = Start-Part 'godot' $godot "--headless --path `"$portDir`" --script res://tests/runner.gd"
-    $parts += $godotPart
-    if ($python) {
-        foreach ($dir in @('fusion', 'hud_art')) {
-            $part = Start-Part $dir $python.Source "-I -B -m unittest discover -s tests\$dir -t . -p `"test_*.py`""
-            $parts += $part
-            $pyParts += $part
+$godotJobs = @()
+for ($i = 1; $i -le $godotPartCount; $i++) {
+    $job = New-Job2 "godot$i" 'godot' $godot "--headless --path `"$portDir`" --script res://tests/runner.gd"
+    $job.GodotPart = "$i/$godotPartCount"
+    $job.MemoryMB = $godotMemoryMB
+    $godotJobs += $job
+}
+$pyJobs = @()
+if ($python) {
+    foreach ($dir in $pyDirs) {
+        foreach ($test in (Get-ChildItem -LiteralPath (Join-Path $repoRoot "tests\$dir") -Filter 'test_*.py' | Sort-Object Name)) {
+            $job = New-Job2 "$dir-$($test.BaseName)" $dir $python.Source "-I -B -m unittest discover --durations $slowestShown -s tests\$dir -t . -p $($test.Name)"
+            $job | Add-Member File $test.Name
+            if ($heavyPyMemoryMB[$test.Name]) { $job.MemoryMB = $heavyPyMemoryMB[$test.Name] }
+            $pyJobs += $job
         }
     }
+}
+$queue = @()
+foreach ($name in $pySlowFirst) { $queue += @($pyJobs | Where-Object { $_.File -eq $name }) }
+# Los lentos de Python y las partes de Godot arrancan juntos.
+$head = @($queue | Select-Object -First ($maxJobs - $godotPartCount))
+$queue = $head + $godotJobs + @($queue | Where-Object { $head -notcontains $_ }) +
+    @($pyJobs | Where-Object { $pySlowFirst -notcontains $_.File })
 
-    $clock = [Diagnostics.Stopwatch]::StartNew()
+$peakMB = 0
+try {
+    $testClock = [Diagnostics.Stopwatch]::StartNew()
     $nextReport = $progressSeconds
-    while ($true) {
-        $running = @($parts | Where-Object { $_.Process -and -not $_.Process.HasExited })
-        if ($running.Count -eq 0) { break }
-        if ($clock.Elapsed.TotalSeconds -ge $nextReport) {
-            $names = ($running | ForEach-Object { $_.Name }) -join ', '
-            Write-Host "... $([int]$clock.Elapsed.TotalSeconds) s, en marcha: $names"
-            $nextReport += $progressSeconds
+    $nextSample = 0
+    $next = 0
+    $active = @()
+    while ($next -lt $queue.Count -or $active.Count -gt 0) {
+        while ($next -lt $queue.Count -and $active.Count -lt $maxJobs) {
+            if ($active.Count -gt 0) {
+                $pendingMB = 0
+                foreach ($part in $active) {
+                    if ($clock.Elapsed.TotalSeconds - $part.Started -lt $memoryRampSeconds) { $pendingMB += $part.MemoryMB }
+                }
+                if ((Get-FreeCommitMB) - $pendingMB -lt $queue[$next].MemoryMB + $memoryMarginMB) { break }
+            }
+            Start-Part $queue[$next]
+            if ($queue[$next].Process) { $active += $queue[$next] }
+            $next++
         }
-        Start-Sleep -Milliseconds 500
-    }
-    foreach ($part in $parts) {
-        if ($part.Process) {
-            $part.Process.WaitForExit()
-            $part.Code = $part.Process.ExitCode
+        Start-Sleep -Milliseconds 200
+        $still = @()
+        foreach ($part in $active) {
+            if ($part.Process.HasExited) {
+                $part.Process.WaitForExit()
+                $part.Code = $part.Process.ExitCode
+                $part.Seconds = $clock.Elapsed.TotalSeconds - $part.Started
+            } else {
+                $still += $part
+            }
+        }
+        $active = $still
+        if ($testClock.Elapsed.TotalSeconds -ge $nextSample) {
+            $peakMB = [Math]::Max($peakMB, (Get-SuiteMemoryMB))
+            $nextSample = $testClock.Elapsed.TotalSeconds + $memorySampleSeconds
+        }
+        if ($testClock.Elapsed.TotalSeconds -ge $nextReport) {
+            $names = ($active | ForEach-Object { $_.Name }) -join ', '
+            Write-Host "... $([int]$testClock.Elapsed.TotalSeconds) s, en marcha: $names"
+            $nextReport += $progressSeconds
         }
     }
 } finally {
-    foreach ($part in $parts) {
+    foreach ($part in $queue) {
         if ($part.Process -and -not $part.Process.HasExited) { Stop-Tree $part.Process.Id }
     }
 }
 
+$slowest = New-Object Collections.Generic.List[object]
+$godotErrors = @()
+$pyErrors = @()
+$total = 0
+$failed = 0
+
 $previousEncoding = [Console]::OutputEncoding
 try {
     [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+
     Write-Host "== Pruebas Godot =="
-    Write-Part $godotPart
+    foreach ($part in $godotJobs) {
+        $counted = $false
+        foreach ($file in @($part.OutFile, $part.ErrFile)) {
+            foreach ($line in (Read-Lines $file)) {
+                if ($line -match '^TIEMPO (\d+) (.+)$') {
+                    $slowest.Add([pscustomobject]@{ Seconds = [int]$Matches[1] / 1000.0; Name = $Matches[2] })
+                } elseif ($line -match '^(\d+) pruebas, (\d+) fallos$') {
+                    $total += [int]$Matches[1]
+                    $failed += [int]$Matches[2]
+                    $counted = $true
+                } else {
+                    [Console]::Out.WriteLine($line)
+                }
+            }
+        }
+        $problem = Get-ExitProblem $part
+        if (-not $problem -and -not $counted) { $problem = "$($part.Name): sin total de pruebas" }
+        if ($problem) {
+            $godotErrors += $problem
+            [Console]::Out.WriteLine("ERROR: $problem")
+        }
+    }
+    [Console]::Out.WriteLine("$total pruebas, $failed fallos")
+    if ($total -eq 0) { $godotErrors += '0 pruebas' }
+
     Write-Host "== Pruebas Python (tests/fusion y tests/hud_art) =="
-    if (-not $python) { Write-Host "ERROR: no se encontro python en el PATH" }
-    foreach ($part in $pyParts) { Write-Part $part }
+    if (-not $python) {
+        Write-Host "ERROR: no se encontro python en el PATH"
+        $pyErrors += 'sin python'
+    }
+    foreach ($dir in $pyDirs) {
+        if (-not $python) { break }
+        $ran = 0
+        $seconds = 0.0
+        $counts = [ordered]@{}
+        $ok = $true
+        foreach ($part in @($pyJobs | Where-Object { $_.Group -eq $dir })) {
+            $partRan = 0
+            $inDurations = $false
+            foreach ($file in @($part.OutFile, $part.ErrFile)) {
+                foreach ($line in (Read-Lines $file)) {
+                    if ($line -match '^Slowest test durations') {
+                        $inDurations = $true
+                    } elseif ($line -match '^Ran (\d+) tests? in ([\d.]+)s') {
+                        $partRan = [int]$Matches[1]
+                        $inDurations = $false
+                    } elseif ($inDurations) {
+                        if ($line -match '^([\d.]+)s\s+(\S+) \((.+)\)$') {
+                            $slowest.Add([pscustomobject]@{
+                                Seconds = [double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+                                Name = $Matches[3]
+                            })
+                        }
+                    } elseif ($line -match '^(OK|FAILED)( \((.*)\))?$') {
+                        foreach ($pair in ([string]$Matches[3] -split ', ')) {
+                            $key, $value = $pair -split '='
+                            if ($value) { $counts[$key] = [int]$counts[$key] + [int]$value }
+                        }
+                    } else {
+                        [Console]::Out.WriteLine($line)
+                    }
+                }
+            }
+            $ran += $partRan
+            $seconds += [double]$part.Seconds
+            $problem = Get-ExitProblem $part
+            if (-not $problem -and $partRan -eq 0) { $problem = "$($part.Name): 0 pruebas" }
+            if ($problem) {
+                $ok = $false
+                $pyErrors += $problem
+                [Console]::Out.WriteLine("ERROR: $problem")
+            }
+        }
+        if ($ran -eq 0) { $pyErrors += "${dir}: 0 pruebas" }
+        $detail = @($counts.Keys | ForEach-Object { "$_=$($counts[$_])" }) -join ', '
+        $verdict = if ($ok) { 'OK' } else { 'FAILED' }
+        if ($detail) { $verdict += " ($detail)" }
+        [Console]::Out.WriteLine("Ran $ran tests in $(Format-Seconds $seconds)s")
+        [Console]::Out.WriteLine($verdict)
+    }
+
+    Write-Host "== Tiempos =="
+    Write-Host "Importacion: $(Format-Seconds $importSeconds) s"
+    foreach ($part in ($queue | Sort-Object Seconds -Descending)) {
+        Write-Host "Proceso $($part.Name): $(Format-Seconds ([double]$part.Seconds)) s"
+    }
+    Write-Host "Las $slowestShown pruebas mas lentas (sin contar setUpClass):"
+    foreach ($item in ($slowest | Sort-Object Seconds -Descending | Select-Object -First $slowestShown)) {
+        Write-Host "  $(Format-Seconds $item.Seconds) s  $($item.Name)"
+    }
+    Write-Host "Memoria pico de la suite: $peakMB MB"
+    Write-Host "Tiempo total: $(Format-Seconds $clock.Elapsed.TotalSeconds) s"
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 
-$godotOk = (-not $godotPart.Failure) -and ($null -ne $godotPart.Code) -and ($godotPart.Code -eq 0)
-$pyErrors = @()
-if (-not $python) { $pyErrors += 'sin python' }
-foreach ($part in $pyParts) {
-    $problem = Get-UnittestResult $part
-    if ($problem) { $pyErrors += $problem }
-}
-
 Write-Host "== Resumen =="
-if ($godotOk) {
-    Write-Host "Godot:  OK"
-} elseif ($godotPart.Failure) {
-    Write-Host "Godot:  FALLA ($($godotPart.Failure))"
-} else {
-    Write-Host "Godot:  FALLA (codigo $($godotPart.Code))"
-}
+if ($godotErrors.Count -eq 0) { Write-Host "Godot:  OK" } else { Write-Host "Godot:  FALLA ($($godotErrors -join '; '))" }
 if ($pyErrors.Count -eq 0) { Write-Host "Python: OK" } else { Write-Host "Python: FALLA ($($pyErrors -join '; '))" }
-if (-not $godotOk -or $pyErrors.Count -ne 0) {
+if ($godotErrors.Count -ne 0 -or $pyErrors.Count -ne 0) {
     Write-Host "RESULTADO: FALLA"
     exit 1
 }

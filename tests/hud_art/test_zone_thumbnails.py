@@ -6,9 +6,7 @@ Ejecución desde la raíz del worktree:
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
-import io
 import json
 import sys
 import tempfile
@@ -26,6 +24,7 @@ for _p in (PIXEL_ART_DIR, FUSION_TESTS_DIR):
 
 import zone_thumbnails  # noqa: E402
 from test_mfa_reader import MFA_PATH  # noqa: E402
+from tests.procesos import run_tool  # noqa: E402
 
 
 def _build_synthetic_composite(width: int = 560, height: int = 420) -> Image.Image:
@@ -208,14 +207,13 @@ class TestZoneThumbnailsIntegration(unittest.TestCase):
         cls.sheet_a = root / "hoja_a.png"
         cls.sheet_b = root / "hoja_b.png"
 
-        for out_dir, sheet_path in ((cls.out_a, cls.sheet_a), (cls.out_b, cls.sheet_b)):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                rc = zone_thumbnails.main(
-                    [str(MFA_PATH), str(out_dir), "--hoja", str(sheet_path)]
-                )
-            if rc != 0:
-                raise AssertionError(f"zone_thumbnails.main salió con código {rc}")
+        run_tool(
+            PIXEL_ART_DIR / "zone_thumbnails.py",
+            [
+                [str(MFA_PATH), str(out_dir), "--hoja", str(sheet_path)]
+                for out_dir, sheet_path in ((cls.out_a, cls.sheet_a), (cls.out_b, cls.sheet_b))
+            ],
+        )
 
         cls.meta_a = json.loads((cls.out_a / "imagenes.json").read_text(encoding="utf-8"))
 
