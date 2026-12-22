@@ -29,6 +29,18 @@ var intro_transition_track := ""
 var intro_transition_volume := 100
 
 
+## Jefe propio del acto, o null. `inert` es lo que el cargador no instanció
+## ({id, object, kind, x, y}): las entradas que pasan a ser del jefe se quitan de
+## la lista. El jefe es un LevelObject con:
+##   step(level) y on_player_respawn(player, level);
+##   señales sound_requested(sample), sound_stopped(sample), effect_requested(name,
+##   pos) y music_requested(action, sample, value);
+##   flash_on, music_track y group_209_active (fondo de la pelea);
+##   layout_ids() y visible_parts() -> [{key, id, x, y, anim, direction}].
+func create_boss(_inert: Array) -> LevelObject:
+	return null
+
+
 ## Estado de fondo que asigna un disparador bg_*, o -1 si el tipo no aplica.
 func bg_state_for(trigger_type: String) -> int:
 	return int(bg_states.get(trigger_type, -1))

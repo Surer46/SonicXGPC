@@ -1925,7 +1925,9 @@ const FF2_BOSS_CANNON_HOT := Vector2i(46, 15)
 ## 'Active object 10' (dispara a la derecha) y '11' (a la izquierda).
 const FF2_BOSS_SHOT_OFFSETS_RIGHT: Array[Vector2i] = [Vector2i(38, 28), Vector2i(12, 30)]
 const FF2_BOSS_SHOT_OFFSETS_LEFT: Array[Vector2i] = [Vector2i(-38, 28), Vector2i(12, 30)]
-const FF2_BOSS_SHOT_SPEED := 6 # ESTIMADO: el movimiento de Fusion no está extraído
+## Bouncing Ball de Fusion con velocidad 50 (.mfa): 50 / 8 = 6,25 px por tick,
+## en subpíxeles (1/256).
+const FF2_BOSS_SHOT_SPEED := 1600
 const FF2_BOSS_SHOT_SIZE := Vector2i(29, 24)
 const FF2_BOSS_SHOT_HOT_RIGHT := Vector2i(6, 12)
 const FF2_BOSS_SHOT_HOT_LEFT := Vector2i(22, 12)
@@ -1951,7 +1953,7 @@ const FF2_METEOR_VECTORS := {
 }
 const FF2_METEOR_SPEED_MIN := 50
 const FF2_METEOR_SPEED_RAND := 20
-## ESTIMADO: speed n de Fusion como n/8 px/tick.
+## Speed n de Fusion = n/8 px/tick.
 const FF2_METEOR_SPEED_DIV := 8
 ## Media altura de la imagen 4717 (24x24), para tocar el suelo.
 const FF2_METEOR_FOOT := 12

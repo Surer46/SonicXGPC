@@ -275,7 +275,7 @@ func _ensure_boss_connections() -> void:
 	var lv := _level as Level
 	if lv == null:
 		return
-	for boss: Object in [lv.fang, lv.eggman]:
+	for boss: Object in [lv.fang, lv.eggman, lv.zone_boss]:
 		if boss == null or _wired_bosses.has(boss):
 			continue
 		if boss.has_signal("music_requested"):
@@ -331,6 +331,12 @@ func _on_boss_music(action: String, sample_name: String, value: int, source: Obj
 		"resume":
 			if sample_name == SampleNames.SUPER_MUSIC:
 				_super_resume_pending = true
+		"restore":
+			_boss_track = ""
+			_boss_volume = 0
+			_boss_source = null
+			_level_fade_volume = -1
+			sync()
 		"play":
 			if _active_state == State.SUPER and is_instance_valid(_audio):
 				_super_paused_pos = _audio.music_position()
@@ -535,6 +541,8 @@ func _preload_level_tracks(level: Level) -> void:
 		AudioCatalog.preload_stream_async(C.FANG_MUSIC_BOSS, true)
 	if level.eggman != null:
 		AudioCatalog.preload_stream_async(C.EGGMAN_MUSIC_BOSS, true)
+	if level.zone_boss != null:
+		AudioCatalog.preload_stream_async(str(level.zone_boss.get("music_track")), true)
 
 
 func _preload_flight_tracks() -> void:

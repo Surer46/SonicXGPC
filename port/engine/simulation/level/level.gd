@@ -103,6 +103,8 @@ var boss_platforms: Array = []
 var fang: FangBoss = null
 ## A39: minijefe de Eggman del acto (null si no hay).
 var eggman: EggmanBoss = null
+## A159: jefe que aportan las reglas de zona (ZoneRules.create_boss; null si no hay).
+var zone_boss: LevelObject = null
 ## A19b: anillos gigantes del acto (GiantRing).
 var giant_rings: Array = []
 ## A19b: estado de la partida (esmeraldas, anillos gigantes usados). Quien lleva
@@ -177,12 +179,15 @@ func _init() -> void:
 ## Lleva a sound_requested el sonido de los objetos con señal propia. La cápsula
 ## y el cartel ya emiten por act_end.
 func _wire_sound_sources() -> void:
-	var sources: Array = [act_end, fang, eggman]
+	var sources: Array = [act_end, fang, eggman, zone_boss]
 	sources.append_array(knux_rocks)
 	sources.append_array(giant_rings)
 	for source: Object in sources:
 		if source != null and not source.is_connected("sound_requested", sound_requested.emit):
 			source.connect("sound_requested", sound_requested.emit)
+		if source != null and source.has_signal("sound_stopped") \
+				and not source.is_connected("sound_stopped", sound_stopped.emit):
+			source.connect("sound_stopped", sound_stopped.emit)
 
 
 func _ready() -> void:
@@ -427,6 +432,8 @@ func tick() -> void:
 		GiantRing.step_all(self, giant_rings)
 		if eggman != null:
 			eggman.step(self)
+		if zone_boss != null:
+			zone_boss.step(self)
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
@@ -612,6 +619,8 @@ func _respawn(p: Player) -> void:
 		fang.on_player_respawn(p, self)
 	if eggman != null:
 		eggman.on_player_respawn(p, self)
+	if zone_boss != null:
+		zone_boss.call("on_player_respawn", p, self)
 	_apply_all_bounds()
 	_boss_bounds_active = act_end != null and act_end.boss_min_active
 	if camera.target == p:
@@ -676,6 +685,7 @@ func _clear_objects() -> void:
 			camera.arena_offset_y = 0
 		fang = null
 	eggman = null
+	zone_boss = null
 	platforms = []
 	release_captured_players()
 	giant_rings = []
@@ -725,6 +735,8 @@ func _load_objects(path: String) -> void:
 	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
+	zone_boss = zone.create_boss(inert_objects)
+	act_end.boss_required = zone_boss != null or fang != null or eggman != null
 	discarded_by_kind = res.discarded_by_kind
 	_wire_sound_sources()
 	for e: Dictionary in inert_objects:
