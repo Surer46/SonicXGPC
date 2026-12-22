@@ -46,6 +46,20 @@ const DECEL_QUIRK_SPEED := 128     # 0.5 px/frame       (SPG Running: al frenar 
 ## Velocidad mínima para frenazo y choque sonoros (misma que la animación).
 const SKID_MIN_SPEED := 1024       # 4 px/frame ($400)
 
+## Velocidad máxima (en subpíxeles/tick) con la que se mantiene la animación
+## de empujar contra una pared entre dos choques (A189). Al chocar, gsp vuelve
+## a 0 y sube con la aceleración a cada tick hasta cruzar 1 px (256 subpx), es
+## decir, a * k * (k + 1) / 2 >= 256 (en plano; en pendiente de 45° se escala
+## por cos 45° ≈ 0,707):
+## - Normal (Sonic, Tails, Knuckles), a = 12 (ACCEL):
+##   plano: 6 ticks (252 < 256) -> gsp = 72; 45°: 7 ticks (237 < 256) -> gsp = 84.
+## - Zapatillas (todos) / Super Tails / Super Knuckles, a = 24 (SHOES_ACCEL):
+##   plano: 4 ticks (240 < 256) -> gsp = 96; 45°: 5 ticks (254 < 256) -> gsp = 120.
+## - Super Sonic (S2/S3K), a = 48 ($30):
+##   plano: 2 ticks (144 < 256) -> gsp = 96; 45°: 3 ticks (204 < 256) -> gsp = 144.
+## 160 ($A0 = 0,625 px/tick) cubre todos los casos con margen.
+const PUSH_ANIM_MAX_SPEED := 160
+
 # --- Aire (SPG: Air State, Jumping) -------------------------------------------
 
 const AIR_ACCEL := 24              # 0.09375 px/frame   (air_acceleration_speed)

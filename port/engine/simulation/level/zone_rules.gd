@@ -18,6 +18,10 @@ var bg_order: Array[String] = []
 var bg_states := {}
 ## Muestra de audio pedida al descubrir el secreto de zona por primera vez.
 var secret_sound := ""
+## Rueda de agarres: desde este estado de fondo el bloque central es el de
+## interior; NO_INSIDE = sin interior, siempre el de exterior (A190).
+const NO_INSIDE := -1
+var wheel_block_inside_from := NO_INSIDE
 ## Música principal del acto (nombre de Fusion; "" = sin música) y volumen (0..100).
 var music_track := ""
 var music_volume := 100
