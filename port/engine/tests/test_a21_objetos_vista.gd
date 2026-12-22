@@ -64,7 +64,8 @@ func _expected_visible() -> int:
 			"platform":
 				var b := str(p.get("behavior", ""))
 				# Las del jefe no aparecen hasta que empieza (F9 #5).
-				if not b in SENSOR_BEHAVIORS and b != "boss_platform":
+				# A129: la barrera de personaje no se carga con Sonic.
+				if not b in SENSOR_BEHAVIORS and b != "boss_platform" and b != "character_barrier":
 					n += 1
 			"scenery":
 				if str(e["object"]) != "eggman chase big":
@@ -377,7 +378,7 @@ func test_culling_por_camara() -> Variant:
 	full.free()
 	culled.free()
 	sc.free()
-	if near <= 0 or near >= all / 2 or not hidden or not shown or not same or checked < 500 or missing != 0:
+	if near <= 0 or near >= all / 2 or not hidden or not shown or not same or checked < all or missing != 0:
 		return "visibles %d de %d; lejano oculto=%s, cerca visible=%s, misma imagen=%s; en pantalla %d, ocultos por error %d" % [
 			near, all, str(hidden), str(shown), str(same), checked, missing]
 	return true
