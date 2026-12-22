@@ -24,8 +24,8 @@ const LARGE_DIAGONAL_POS := Vector2i(3, 4)
 const LARGE_CROSS_POS := Vector2i.ZERO
 
 const STAR_COUNT := 3
-## Zuy las pidió algo más lentas que en S3K (allí son 2 ticks por etapa).
-const STAGE_TICKS := 3
+## 2 ticks por etapa, como en S3K, pedido por Zuy.
+const STAGE_TICKS := 2
 const STAGE_COUNT := 3
 const LIFE_TICKS := STAGE_TICKS * STAGE_COUNT
 const BIRTH_DISTANCE_PX := 14.0
