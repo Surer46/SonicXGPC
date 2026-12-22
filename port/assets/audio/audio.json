@@ -415,6 +415,25 @@
       ]
     },
     {
+      "id": "explosion",
+      "archivo": "efectos/explosion.wav",
+      "categoria": "efectos",
+      "nombre": "Explosion",
+      "duracion_ms": 1000,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        0,
+        1,
+        2,
+        3,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
       "id": "fang_boss_1",
       "archivo": "musica/fang_boss_1.ogg",
       "categoria": "musica",
