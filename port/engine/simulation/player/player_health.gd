@@ -13,7 +13,7 @@ extends RefCounted
 ## - Al terminar la cuenta de Obj01_Gone S2 reinicia el nivel; aquí solo el
 ##   jugador reaparece en el inicio (respawn), el resto del nivel sigue.
 ## - Los escudos de fuego, rayo y agua (no existen en S2) protegen de un golpe
-##   como el normal; sus habilidades quedan para más adelante.
+##   como el normal; sus habilidades están en player_shield_moves.gd.
 ## - El tipo de golpe (pinchos o no) solo cambia el sonido en S2: no se guarda.
 
 const C = preload("res://engine/physics_constants.gd")

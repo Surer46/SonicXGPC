@@ -189,8 +189,18 @@ var invincible := false
 var invincibility_time := 0
 var speed_shoes := false
 var speedshoes_time := 0
-## Escudo (PlayerHealth.SHIELD_*). Todos protegen de un golpe.
-var shield := 0
+## Escudo (PlayerHealth.SHIELD_*). Todos protegen de un golpe. Perderlo o
+## cambiarlo termina su habilidad.
+var shield := 0:
+	set(v):
+		if v != shield:
+			cancel_shield_move()
+		shield = v
+## Habilidad de escudo en curso (PlayerShieldMoves.Move). Solo lectura.
+var shield_move: PlayerShieldMoves.Move:
+	get:
+		return _shield_moves.move
+var _shield_moves := PlayerShieldMoves.new()
 
 ## Se cruzó la superficie con y_vel != 0 (salpicadura; el objeto es Fase 3).
 signal water_splash(entering: bool)
@@ -353,6 +363,10 @@ func step() -> void:
 		_sync_node_position()
 		frame_count += 1
 		return
+	# Rebote de burbuja sobre un objeto sólido: el aterrizaje fue después del
+	# step() anterior.
+	_shield_moves.bounce(self)
+	_shield_moves.check_external_bounce(self)
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
 	if hang_wheel != null:
@@ -366,6 +380,8 @@ func step() -> void:
 			_roll_step(input)
 		else:
 			_ground_step(input)
+		# Rebote de burbuja sobre el terreno, en el mismo tick.
+		_shield_moves.bounce(self)
 		_chaos_dash()
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
@@ -857,7 +873,13 @@ func reset_abilities() -> void:
 	chaos_dash_fired = false
 	ramp = null
 	ramp_pos = 0
+	_shield_moves.reset()
 	release_hang()
+
+
+## Los resortes terminan la habilidad de escudo en curso.
+func cancel_shield_move() -> void:
+	_shield_moves.cancel()
 
 
 ## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
@@ -1478,12 +1500,17 @@ func _calc_room_over_head(a: int) -> int:
 ## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
 ## Sonic_JumpAngle -> DoLevelCollision.
 func _air_step(input: InputState) -> void:
+	var leapt := false
 	if wall_stuck:
 		if _wall_stuck_step(input):
 			return   # pegado: sin gravedad ni movimiento (M == 49)
+		leapt = jumping   # soltarse sin saltar deja jumping = false
 	elif _try_wall_stick(input):
 		return
 	_jump_height(input)
+	# Sonic_JumpHeight llama aquí a Sonic_ShieldMoves; el salto de pared va antes.
+	if not leapt:
+		_shield_moves.try_start(self, input)
 	_chg_jump_dir(input)
 	_reset_scr_part2()   # Obj01_Jump_ResetScr (también tras rolljumping)
 	_jump_peak_decelerate()
@@ -1688,6 +1715,7 @@ func _reset_on_floor() -> void:
 	# Sonic_ResetOnFloor reinicia la animación (Walk) al aterrizar, también
 	# sobre un objeto: el resorte deja de dibujarse. Solo dibujo.
 	spring_launched = false
+	_shield_moves.land()
 
 
 # --- Agua (Sonic_Water, Obj0A; bloque A4) -------------------------------------
@@ -1746,6 +1774,9 @@ func _water() -> void:
 	# Zuy: el fuego y el eléctrico se apagan al entrar al agua; el normal y el de burbuja se conservan.
 	if shield == PlayerHealth.SHIELD_FIRE or shield == PlayerHealth.SHIELD_LIGHTNING:
 		shield = PlayerHealth.SHIELD_NONE
+		# F10 #937 y #944.
+		sound_requested.emit(SampleNames.SHIELD_EXTINGUISH)
+		effect_requested.emit(PlayerShieldMoves.EXTINGUISH_EFFECT, Vector2i.ZERO, facing_left)
 	air_left = C.AIR_START
 	xsp >>= C.UW_ENTRY_XSP_SHIFT
 	ysp >>= C.UW_ENTRY_YSP_SHIFT
@@ -1801,6 +1832,7 @@ func _air_countdown() -> void:
 ## además pone Deform_lock (el agua deja de moverse: WaterLevel.update).
 func _drown() -> void:
 	drowning = true
+	cancel_shield_move()
 	_drown_timer = C.DROWN_FREEZE_FRAMES
 	air_left = C.AIR_START
 	pushing = false

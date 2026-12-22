@@ -321,6 +321,17 @@ const SPINDASH_CAMERA_DELAY_BASE := 0x2000
 const SPINDASH_CAMERA_DELAY_MASK := 0x1F00
 const CAMERA_DELAY_STEP := 0x100
 
+# --- Habilidades de escudo (A170; Sonic_ShieldMoves de Sonic 3 & Knuckles) ----
+## Fuego: |xsp| al lanzarse y retraso de cámara.
+const SHIELD_FIRE_SPEED := 0x800
+const SHIELD_FIRE_CAMERA_DELAY := 0x2000
+## Rayo: ysp del segundo salto.
+const SHIELD_LIGHTNING_Y_VEL := -0x580
+## Burbuja: ysp de la caída y fuerza del rebote (fuera y bajo el agua).
+const SHIELD_BUBBLE_DIVE_Y_VEL := 0x800
+const SHIELD_BUBBLE_BOUNCE := 0x780
+const SHIELD_BUBBLE_BOUNCE_UW := 0x400
+
 # --- Modo Sonic & Tails (Fase 3b; aún no se usa) ------------------------------
 
 const TAILS_AI_DELAY_FRAMES := 16  # retraso fijo de la IA de Tails (estilo Sonic 3)
