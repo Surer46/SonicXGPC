@@ -311,15 +311,15 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 
 	if tabs != ["video", "controls", "game"]:
 		return "pestañas inesperadas: %s" % str(tabs)
-	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter", "back"]:
+	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter"]:
 		return "filas VIDEO PC (1 personaje): %s" % str(video_pc)
 	if video_mob.has("fullscreen"):
 		return "FULLSCREEN salió en móvil: %s" % str(video_mob)
 	if not video_two.has("hud_style"):
 		return "HUD STYLE no salió con 2 personajes: %s" % str(video_two)
-	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "reset", "back"]:
+	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "reset"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)
-	if game_rows != ["doomsday_form", "super_stars", "animation", "music_volume", "sfx_volume", "back"]:
+	if game_rows != ["doomsday_form", "super_stars", "animation", "music_volume", "sfx_volume"]:
 		return "filas GAME: %s" % str(game_rows)
 	return true
 
@@ -391,10 +391,10 @@ func test_volver_al_titulo_con_menu_abierto_y_toque_emulado() -> Variant:
 	var opt := _make_options(WIDE, false, s)
 
 	# Ignora ratón emulado desde toque.
-	var back_row := opt.option_row("back")
+	var back_hint_rect := opt.input_hints().back_hit_rect()
 	var requested: Array[String] = []
 	opt.scene_requested.connect(func(p: String) -> void: requested.append(p))
-	var emu_handled := opt.handle_input(_mouse_event(back_row.row_hit_rect().get_center(), true, InputEvent.DEVICE_ID_EMULATION))
+	var emu_handled := opt.handle_input(_mouse_event(back_hint_rect.get_center(), true, InputEvent.DEVICE_ID_EMULATION))
 	var req_after_emu := requested.size()
 
 	# Clic real en flecha izquierda de SCREEN SIZE cambia a 4:3 al momento (16:9 <- 4:3).
