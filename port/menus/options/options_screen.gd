@@ -89,6 +89,7 @@ var _current_rows: Array[Dictionary] = []
 var _option_rows: Array[UiOptionRow] = []
 var _controls_tab: OptionsControlsTab = null
 var _touch_page: OptionsTouchPage = null
+var _engine_tab: OptionsEngineTab = null
 var _layout_editor: LayoutEditor = null
 var _in_touch_page := false
 var _retired_nodes: Array[Node] = []
@@ -235,6 +236,10 @@ func touch_page() -> OptionsTouchPage:
 	return _touch_page
 
 
+func engine_tab() -> OptionsEngineTab:
+	return _engine_tab
+
+
 func layout_editor() -> LayoutEditor:
 	return _layout_editor
 
@@ -301,6 +306,8 @@ func all_visible_text_rects() -> Array[Rect2]:
 				continue
 			for r in row.text_rects():
 				out.append(r)
+	if _engine_tab != null:
+		out.append_array(_engine_tab.visible_rects())
 	if _header != null:
 		var hr := _header.rect()
 		if hr.size != Vector2.ZERO:
@@ -394,6 +401,9 @@ func handle_input(event: InputEvent) -> bool:
 		if UiInput.is_right(event):
 			_switch_tab(1)
 			return true
+		# Sin filas (ENGINE) el cursor no sale de las pestañas.
+		if count == 0:
+			return false
 		if UiInput.is_down(event) or UiInput.is_accept(event):
 			focus_in_tabs = false
 			_set_active_row(0)
@@ -463,10 +473,15 @@ func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
 	if include_back:
 		game_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
+	var engine_rows: Array[Dictionary] = []
+	if include_back:
+		engine_rows.append({"id": "back", "label": "BACK", "type": "back"})
+
 	return [
 		{"id": "video", "label": "VIDEO", "rows": video_rows},
 		{"id": "controls", "label": "CONTROLS", "rows": control_rows},
 		{"id": "game", "label": "GAME", "rows": game_rows},
+		{"id": "engine", "label": "ENGINE", "rows": engine_rows},
 	]
 
 
@@ -517,6 +532,7 @@ func _clear_children() -> void:
 	_option_rows.clear()
 	_controls_tab = null
 	_touch_page = null
+	_engine_tab = null
 	_layout_editor = null
 
 
@@ -571,6 +587,7 @@ func _clear_content_nodes() -> void:
 	_option_rows.clear()
 	_controls_tab = null
 	_touch_page = null
+	_engine_tab = null
 
 
 func _build_tabs_and_content(include_back: bool) -> void:
@@ -622,6 +639,16 @@ func _rebuild_current_tab_content(include_back: bool = true) -> void:
 		_controls_tab.back_requested.connect(_go_back)
 		_sync_from_controls_tab()
 	else:
+		if _current_tab_id() == "engine":
+			_engine_tab = OptionsEngineTab.new()
+			_engine_tab.name = "EngineTab"
+			_content_root.add_child(_engine_tab)
+			_engine_tab.setup()
+			for path in _engine_tab.missing_assets:
+				if not missing_assets.has(path):
+					missing_assets.append(path)
+			if _current_rows.is_empty():
+				focus_in_tabs = true
 		for i in _current_rows.size():
 			var row_def: Dictionary = _current_rows[i]
 			var row_node := UiOptionRow.new()
@@ -820,6 +847,12 @@ func _apply_layout_for_margins(
 			kb_x = clampi(kb_x, margin + label_max + 4, gp_x - UiText.text_width("KEYBOARD") - 4)
 		_controls_tab.layout(margin, kb_x, gp_x, back_y, touch_rects, view_size.x, TOUCH_MARGIN_PAD)
 	else:
+		if _engine_tab != null:
+			var tabs_bottom := int(_tab_bar.tab_rect(0).end.y) + UiTabBar.UNDERLINE_GAP + UiTabBar.UNDERLINE_HEIGHT
+			var bottom := _safe.end.y
+			if for_touch:
+				bottom = mini(bottom, MenuTouchFit.touch_safe_top(view_size.y, touch_rects, TOUCH_MARGIN_PAD))
+			_engine_tab.layout(view_size.x, tabs_bottom, bottom)
 		var opt_count := 0
 		for row_def in _current_rows:
 			if str(row_def["type"]) != "back":
