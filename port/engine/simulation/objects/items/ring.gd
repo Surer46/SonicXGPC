@@ -12,6 +12,10 @@ extends LevelObject
 ## Sin animación de destello (Fase 3). A143: cada anillo recogido pide
 ## Sound_Ring por la señal del jugador que lo recoge (Level la reenvía a su
 ## sound_requested); touch_rings no recibe el nivel.
+##
+## A171: la caja y las condiciones de Touch_Rings se comparten con los anillos
+## atraídos por el escudo eléctrico (AttractedRing): can_collect, touches,
+## collect y touch_list.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -26,24 +30,47 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> Ring:
 	return r
 
 
-## Touch_Rings para el jugador p. Devuelve cuántos anillos recogió. Se salta
-## muerto, herido (Obj01_Hurt no llama a TouchResponse) o ahogándose
-## (obj_control < 0: Obj01_Control no llega a la colisión), y con
-## invulnerable_time >= $5A ("cmpi.b #$5A,invulnerable_time(a0) / bhs").
+## Touch_Rings para el jugador p. Devuelve cuántos anillos recogió.
 static func touch_rings(p: Player, rings: Array) -> int:
+	return touch_list(p, rings)
+
+
+## ¿Puede p recoger anillos? Touch_Rings se salta muerto, herido (Obj01_Hurt
+## no llama a TouchResponse) o ahogándose (obj_control < 0: Obj01_Control no
+## llega a la colisión), y con invulnerable_time >= $5A ("cmpi.b
+## #$5A,invulnerable_time(a0) / bhs").
+static func can_collect(p: Player) -> bool:
 	if p.dead or p.hurt or p.drowning:
-		return 0
-	if p.invulnerable_time >= C.RING_INVULNERABLE_LIMIT:
+		return false
+	return p.invulnerable_time < C.RING_INVULNERABLE_LIMIT
+
+
+## Touch_Loop de Touch_Rings: choque de la caja del jugador con un anillo
+## centrado en (px, py) (medio ancho y medio alto RING_TOUCH_OFFSET).
+static func touches(box: Rect2i, px: int, py: int) -> bool:
+	return TouchResponse.hits(box, px, py, C.RING_TOUCH_OFFSET, C.RING_TOUCH_OFFSET)
+
+
+## Un anillo recogido: suma 1 y pide Sound_Ring.
+static func collect(p: Player) -> void:
+	p.rings += 1
+	p.sound_requested.emit(SampleNames.RING)
+
+
+## Recoge de una lista de objetos con active / x / y (los anillos del layout o
+## los atraídos, A171). Devuelve cuántos. Igual que Touch_Rings, el primer
+## jugador de level.players que toca un anillo se lo queda.
+static func touch_list(p: Player, list: Array) -> int:
+	if not can_collect(p):
 		return 0
 	var box := TouchResponse.player_box(p)
 	var got := 0
-	for r: Ring in rings:
-		if not r.active:
+	for o: LevelObject in list:
+		if not o.active:
 			continue
-		if not TouchResponse.hits(box, r.x, r.y, C.RING_TOUCH_OFFSET, C.RING_TOUCH_OFFSET):
+		if not touches(box, o.x, o.y):
 			continue
-		r.active = false
-		p.rings += 1
-		p.sound_requested.emit(SampleNames.RING)
+		o.active = false
+		collect(p)
 		got += 1
 	return got
