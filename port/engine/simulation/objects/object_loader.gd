@@ -28,6 +28,12 @@ extends RefCounted
 ## - A19a: el enemigo fang_drill es el minijefe (Result.fang, una sola vez);
 ##   fang_escape y fang_projectile son plantillas que FangBoss crea él mismo y
 ##   no se instancian ni quedan inertes. Los trigger fang_* van en triggers.
+## - A129: una platform con behavior character_barrier ("Great! A WALL!")
+##   solo existe para Knuckles: en el original se destruye al empezar el acto
+##   si el personaje es Sonic o Tails (Acto 1 #2204/#2205, Acto 2 #2171/#2172:
+##   GlobalVal B == 0 o == 1). Con otro personaje no se instancia, no queda
+##   inerte y no se dibuja. El personaje llega por parámetro (Sonic por
+##   omisión): la simulación no lee ajustes globales.
 ## - A19b: los trigger giant_ring van en giant_rings (GiantRing). Su
 ##   identificador sale de la X de los trigger special_ring_id_1..3 (aunque
 ##   estén fuera del mapa), que siguen como antes en la lista inerte o en los
@@ -122,7 +128,7 @@ static func manifest_path_for(layout_path: String) -> String:
 	return layout_path.get_base_dir().get_base_dir() + "/images/manifest.json"
 
 
-static func load_layout(layout_path: String) -> Result:
+static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
 	var empty := Result.new()
 	var data: Variant = _read_json(layout_path)
 	if data == null:
@@ -200,6 +206,10 @@ static func load_layout(layout_path: String) -> Result:
 			var fixed: Vector2i = ring_fixes[id]
 			x = fixed.x
 			y = fixed.y
+		# A129: la barrera de personaje solo existe para Knuckles (ver arriba).
+		if kind == "platform" and str(params.get("behavior", "")) == "character_barrier" \
+				and character != C.CHARACTER_KNUCKLES:
+			continue
 		if kind != "start_marker" and (x < 0 or x >= res.width_px or y < 0 or y >= res.height_px):
 			res.discarded_by_kind[kind] = int(res.discarded_by_kind.get(kind, 0)) + 1
 			res.discarded += 1
