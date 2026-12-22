@@ -216,6 +216,22 @@ func cloud_sprites(layer_name: String) -> Array[Sprite2D]:
 			return []
 
 
+## Solo el emblema y las caras, sin cielo, mar ni logo (presentación).
+func show_emblem_only(alpha: float) -> void:
+	for child in get_children():
+		(child as Sprite2D).visible = false
+	for sprite: Sprite2D in [_emblema, _sonic, _knuckles, _tails]:
+		sprite.visible = alpha > 0.0
+		sprite.modulate.a = alpha
+
+
+func show_all() -> void:
+	for child in get_children():
+		var sprite := child as Sprite2D
+		sprite.visible = true
+		sprite.modulate.a = 1.0
+
+
 func sonic_frame_index() -> int:
 	return SONIC_FRAMES[int(tick * SONIC_SPEED / ANIM_BASE) % SONIC_FRAMES.size()]
 

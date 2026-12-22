@@ -37,6 +37,11 @@ var view_size: Vector2i = VIEW_WIDE:
 
 var auto_step: bool = true
 var auto_change_scene: bool = true
+## La presentación lo apaga: es ella quien le pasa la entrada.
+var listen_input: bool = true
+var fade_in_ticks: int = FADE_IN_TICKS
+## Ticks sin aviso tras el fundido de entrada.
+var prompt_delay_ticks: int = 0
 var main_menu_scene_path: String = MenuRoutes.MAIN_MENU_SCENE
 
 var phase: Phase = Phase.FADE_IN
@@ -105,7 +110,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
+	if listen_input and handle_input(event):
 		var vp := get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
@@ -132,7 +137,7 @@ func handle_input(event: InputEvent) -> bool:
 		Phase.FADE_IN, Phase.FADE_OUT:
 			return false
 		Phase.PROMPT:
-			if _is_any_start_input(event):
+			if is_start_input(event):
 				pending_scene_path = main_menu_scene_path
 				phase = Phase.FADE_OUT
 				phase_tick = 0
@@ -140,6 +145,13 @@ func handle_input(event: InputEvent) -> bool:
 				return true
 			return false
 	return false
+
+
+## Entrada alargada desde blanco, para quien llega de la presentación.
+func begin_reveal(p_fade_in_ticks: int, p_prompt_delay_ticks: int) -> void:
+	fade_in_ticks = p_fade_in_ticks
+	prompt_delay_ticks = p_prompt_delay_ticks
+	_apply_phase_visuals()
 
 
 func backdrop() -> TitleBackdrop:
@@ -218,7 +230,7 @@ func _step_phase() -> void:
 	match phase:
 		Phase.FADE_IN:
 			phase_tick += 1
-			if phase_tick >= FADE_IN_TICKS:
+			if phase_tick >= fade_in_ticks:
 				phase = Phase.PROMPT
 				phase_tick = 0
 				blink_tick = 0
@@ -250,10 +262,11 @@ func _apply_phase_visuals() -> void:
 		Phase.FADE_IN:
 			_prompt_text.visible = false
 			_fade_rect.visible = true
-			_fade_rect.color.a = clampf(1.0 - float(phase_tick) / float(FADE_IN_TICKS), 0.0, 1.0)
+			_fade_rect.color.a = clampf(1.0 - float(phase_tick) / float(fade_in_ticks), 0.0, 1.0)
 		Phase.PROMPT:
+			var shown := blink_tick - prompt_delay_ticks
 			@warning_ignore("integer_division")
-			_prompt_text.visible = ((blink_tick / BLINK_TICKS) % 2) == 0
+			_prompt_text.visible = shown >= 0 and ((shown / BLINK_TICKS) % 2) == 0
 			_fade_rect.visible = false
 			_fade_rect.color.a = 0.0
 		Phase.FADE_OUT:
@@ -262,7 +275,8 @@ func _apply_phase_visuals() -> void:
 			_fade_rect.color.a = clampf(float(phase_tick) / float(FADE_OUT_TICKS), 0.0, 1.0)
 
 
-func _is_any_start_input(event: InputEvent) -> bool:
+## Cualquier tecla, botón, clic o toque (no rueda, stick ni repetición).
+static func is_start_input(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		return k.pressed and not k.echo
