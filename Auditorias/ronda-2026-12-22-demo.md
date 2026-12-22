@@ -1,12 +1,18 @@
 # Ronda demo
 
-- **Tareas:** 4 · cerradas 2 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 0
-- **Actualizado:** 2026-12-22 16:56
+- **Tareas:** 10 · cerradas 4 · por revisar 0 · en curso o en cola 6
+- **Tokens de la ronda:** 463 197
+- **Actualizado:** 2026-12-22 17:28
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
 | T174 | A182: arranque en negro, sin el logotipo de Godot (mecánico) | descartada | Mecánico | 2 | 0 | 686 files changed, 57699 insertions(+), 1127 deletions(-) | [auditoría](auditoria-2026-12-22-T174.md) |
 | T176 | A184: arranque en negro, sin el logotipo de Godot (mecánico) | aceptada | Mecánico | 1 | 0 | 692 files changed, 58668 insertions(+), 1149 deletions(-) | [auditoría](auditoria-2026-12-22-T176.md) |
-| T179 | A187: fondo de SEGA sin rayas en pantallas anchas | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T179.md) |
-| T180 | A188: escena de Eggman en Final Fall 2: entra desde fuera de la vista y la cámara no se mueve | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T180.md) |
+| T179 | A187: fondo de SEGA sin rayas en pantallas anchas | aceptada | SubQ | 1 | 85 026 | 718 files changed, 61251 insertions(+), 1158 deletions(-) | [auditoría](auditoria-2026-12-22-T179.md) |
+| T180 | A188: escena de Eggman en Final Fall 2: entra desde fuera de la vista y la cámara no se mueve | aceptada | Claude Code | 1 | 131 583 | 718 files changed, 61364 insertions(+), 1159 deletions(-) | [auditoría](auditoria-2026-12-22-T180.md) |
+| T181 | A189: Sonic mantiene la animación de empujar contra una pared | en cola | Gemini | 1 | 181 323 | 719 files changed, 61416 insertions(+), 1159 deletions(-) | [auditoría](auditoria-2026-12-22-T181.md) |
+| T182 | A190: la rueda de agarres del Acto 2 usa el bloque dorado al aire libre | corriendo | Claude Code | 2 | 65 265 | 733 files changed, 62530 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T182.md) |
+| T183 | A191: los túneles de Final Fall 2 obligan a rodar y empujan a Sonic | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T183.md) |
+| T184 | A192: menú principal: EXIT también en el móvil y el fondo otra vez centrado | corriendo | SubQ | 1 | 0 | 721 files changed, 61659 insertions(+), 1186 deletions(-) | [auditoría](auditoria-2026-12-22-T184.md) |
+| T185 | A193: presentación fiel al original: salida de SEGA, autores y personajes | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T185.md) |
+| T186 | A194: la palanca táctil se mueve con suavidad, como en Sonic 1 y 2 de móvil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T186.md) |
