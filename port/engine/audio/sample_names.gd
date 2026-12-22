@@ -20,6 +20,11 @@ const DROWN := "drown"
 const WALL_HIT := "Phut!"
 const RING := "Sound_Ring"
 const DASH := "dash"
+## Habilidades de escudo (A170) y apagado del escudo en el agua.
+const SHIELD_FIRE_DASH := "18flame"
+const SHIELD_LIGHTNING_JUMP := "20lightning"
+const SHIELD_BUBBLE_BOUNCE := "Bounce"
+const SHIELD_EXTINGUISH := "15"
 ## Entrada a una Special Stage por el anillo gigante.
 const SPECIAL_STAGE_ENTER := "EnterSS"
 

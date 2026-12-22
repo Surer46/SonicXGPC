@@ -120,6 +120,7 @@ func _fire_up(p: Player, level: Node) -> void:
 	p.on_object = false
 	# "move.b #AniIDSonAni_Spring,anim(a1)": solo dibujo (A12).
 	p.spring_launched = true
+	p.cancel_shield_move()
 
 
 ## loc_18CC6 (Down): golpe desde abajo.
@@ -130,6 +131,7 @@ func _fire_down(p: Player, level: Node) -> void:
 	p.ysp = -force
 	p.grounded = false
 	p.on_object = false
+	p.cancel_shield_move()
 
 
 ## loc_18AEE (Horizontal). No cambia el bit in_air: en el suelo el jugador
@@ -146,6 +148,7 @@ func _fire_horizontal(p: Player, players: Array, level: Node) -> void:
 		p.xsp = -p.xsp
 	p.move_lock = C.SPRING_H_MOVE_LOCK
 	p.gsp = p.xsp
+	p.cancel_shield_move()
 	# "bclr #p1_pushing_bit / bclr #p2_pushing_bit": borra el empuje de
 	# TODOS los jugadores en el objeto, y el pushing del que disparó.
 	for q: Player in players:
@@ -202,6 +205,7 @@ func _fire_diagonal(p: Player, level: Node) -> void:
 	# ESTIMADO: lanza hacia arriba, así que usa la anim de resorte como
 	# Obj41_Up (solo dibujo, A12; los laterales y el de abajo no la ponen).
 	p.spring_launched = true
+	p.cancel_shield_move()
 
 
 ## "move.w #(n<<8)|(0<<0),anim(a0)": anim = n y prev_anim = 0, así que la
