@@ -35,9 +35,29 @@ extends Node2D
 ## Cada imagen se repite en horizontal desde su esquina superior izquierda
 ## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
 
+## Tamaño de la caja y mosaico (A162):
+##   El alto de la caja sale de "height" del layout (KcBoxB del original), con
+##   mosaico horizontal y vertical; el ancho A sigue siendo el de la imagen.
+##   Si una pieza sube en bucle y la caja del .mfa no cubre la vista del port,
+##   se alarga solo lo necesario (defecto del original, regla 11b).
+##   Una imagen con trama de ajedrez (p. ej. 1678, hp1.3) se convierte una sola
+##   vez al cargar en una textura opaca rellenando los huecos con el vecino y se
+##   dibuja con modulate.a = DEDITHER_ALPHA. Si su altura difiere en 1 px del
+##   bucle vertical, se añade esa fila copiando la fila 0 para evitar saltos.
 const C = preload("res://engine/physics_constants.gd")
 const FF := preload("res://levels/final_fall/final_fall_rules.gd")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
+
+## Opacidad aplicada a piezas convertidas desde trama de ajedrez.
+const DEDITHER_ALPHA := 0.5
+## Umbral de alternancia de alfa para detectar trama de ajedrez (1678 ≈ 99,9 %).
+const DEDITHER_MIN_ALTERNATION_PCT := 85
+## Número aproximado de muestras por eje al detectar la trama.
+const DEDITHER_SAMPLE_GRID := 32
+
+## Caché compartida de texturas convertidas desde trama de ajedrez.
+## Clave: Vector2i(img_id, loop_period).
+static var _dedither_cache := {}
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
@@ -122,6 +142,13 @@ class Piece:
 	var alt_z := 0
 	## Ancho de la caja tras la preparación (0 = sin preparar).
 	var box_width := 0
+	## Alto de la caja (sale de "height" del layout; puede alargarse en _prepare).
+	var box_height := 0
+	## Desplazamiento superior del recorte para cubrir y=0 cuando C > 0 y la
+	## pieza sube en bucle, sin alterar sprite.position.y.
+	var top_pad := 0
+	## Periodo del bucle vertical en píxeles (0 = sin bucle que igualar).
+	var loop_period := 0
 
 
 ## En el orden del layout.
@@ -161,7 +188,7 @@ func build(layout_path: String, p_frame_index: int) -> bool:
 		var img_id := int(entry["image"])
 		var tex: Texture2D = LevelDecor.load_shared_texture(img_id)
 		if tex != null:
-			_add_piece(entry, tex)
+			_add_piece(entry, tex, img_id)
 		elif not missing.has(img_id):
 			missing[img_id] = true
 			push_warning("LevelDecor: falta la imagen %d (%s%d.png)" % [img_id, LevelDecor.IMAGES_DIR, img_id])
@@ -190,10 +217,10 @@ func piece(object: String) -> Piece:
 func step(level: Level) -> void:
 	if level == null or level.camera == null:
 		return
-	var view_width := level.camera.screen_size().x
+	var view_size := level.camera.screen_size()
 	if not _prepared:
-		_prepare(view_width)
-	var left := original_left(level.camera.cam_x, view_width)
+		_prepare(view_size.x, view_size.y)
+	var left := original_left(level.camera.cam_x, view_size.x)
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
@@ -201,7 +228,7 @@ func step(level: Level) -> void:
 	if frame_index == C.FRAME_FINAL_FALL_2 and ff2_group_209_active:
 		_animate_ff2_boss()
 	var background := level.triggers.background_state
-	_apply_visibility(background, ScreenMode.aspect_for_width(view_width))
+	_apply_visibility(background, ScreenMode.aspect_for_width(view_size.x))
 	if frame_index == C.FRAME_FINAL_FALL_1:
 		_animate_ff1(background)
 	else:
@@ -229,11 +256,16 @@ func original_left(cam_x: int, view_width: int) -> int:
 	return left
 
 
-func _add_piece(entry: Dictionary, tex: Texture2D) -> void:
+func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	var p := Piece.new()
 	p.object = str(entry["object"])
-	p.a = tex.get_width()
-	p.b = tex.get_height()
+	p.loop_period = _vertical_loop_period(p.object)
+	var resolved := _resolve_dithered_texture(img_id, tex, p.loop_period)
+	var final_tex: Texture2D = resolved["texture"]
+	var was_dithered: bool = resolved["dithered"]
+	p.a = final_tex.get_width()
+	p.b = final_tex.get_height()
+	p.box_height = int(entry.get("height", p.b))
 	p.c = int(entry["y"])
 	p.d = _number(entry.get("D"))
 	p.e = _number(entry.get("E"))
@@ -242,27 +274,119 @@ func _add_piece(entry: Dictionary, tex: Texture2D) -> void:
 	var s := Sprite2D.new()
 	s.name = "Piece%d" % pieces.size()
 	s.centered = false
-	s.texture = tex
+	s.texture = final_tex
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	s.region_enabled = true
-	s.region_rect = Rect2(0, 0, p.a, p.b)
+	s.region_rect = Rect2(0, 0, p.a, p.box_height)
 	s.position = Vector2(int(entry["x"]), p.c)
+	if was_dithered:
+		s.modulate = Color(1.0, 1.0, 1.0, DEDITHER_ALPHA)
 	add_child(s)
 	p.sprite = s
 	pieces.append(p)
 	_by_name[p.object] = p
 
 
+func _vertical_loop_period(object_name: String) -> int:
+	if frame_index == C.FRAME_FINAL_FALL_2 and object_name == "hp1.3":
+		return int(C.PARALLAX_FF2_HP1_3_LIMIT)
+	return 0
+
+
+static func _resolve_dithered_texture(img_id: int, tex: Texture2D, loop_period: int) -> Dictionary:
+	var key := Vector2i(img_id, loop_period)
+	if _dedither_cache.has(key):
+		var cached: Variant = _dedither_cache[key]
+		if cached is Texture2D:
+			return {"texture": cached, "dithered": true}
+		return {"texture": tex, "dithered": false}
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		_dedither_cache[key] = false
+		return {"texture": tex, "dithered": false}
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	if not _is_checkerboard_dither(img):
+		_dedither_cache[key] = false
+		return {"texture": tex, "dithered": false}
+	var out_tex := _build_dedithered_texture(img, loop_period)
+	_dedither_cache[key] = out_tex
+	return {"texture": out_tex, "dithered": true}
+
+
+static func _is_checkerboard_dither(img: Image) -> bool:
+	var w := img.get_width()
+	var h := img.get_height()
+	if w < 2 or h < 2:
+		return false
+	var data := img.get_data()
+	var stride := w * 4
+	var step_x := maxi(1, w / DEDITHER_SAMPLE_GRID)
+	var step_y := maxi(1, h / DEDITHER_SAMPLE_GRID)
+	# Pasos impares para muestrear ambas paridades de una trama de ajedrez.
+	if step_x % 2 == 0:
+		step_x += 1
+	if step_y % 2 == 0:
+		step_y += 1
+	var alt := 0
+	var total := 0
+	var opaque := 0
+	var transparent := 0
+	var y := 0
+	while y < h - 1:
+		var row := y * stride
+		var nrow := row + stride
+		var x := 0
+		while x < w - 1:
+			var idx := row + x * 4 + 3
+			var a := data[idx]
+			if a > 0 and a < 255:
+				return false
+			if a == 0:
+				transparent += 1
+			else:
+				opaque += 1
+			if (a == 0) != (data[idx + 4] == 0):
+				alt += 1
+			if (a == 0) != (data[nrow + x * 4 + 3] == 0):
+				alt += 1
+			total += 2
+			x += step_x
+		y += step_y
+	return opaque > 0 and transparent > 0 and total > 0 and alt * 100 >= total * DEDITHER_MIN_ALTERNATION_PCT
+
+
+static func _build_dedithered_texture(img: Image, loop_period: int) -> ImageTexture:
+	var w := img.get_width()
+	var h := img.get_height()
+	var out_h := loop_period if loop_period > h and loop_period - h == 1 else h
+	var out := Image.create_empty(w, out_h, false, Image.FORMAT_RGBA8)
+	out.blit_rect(img, Rect2i(1, 0, w - 1, h), Vector2i(0, 0))
+	out.blit_rect_mask(img, img, Rect2i(0, 0, w - 1, h), Vector2i(1, 0))
+	out.blit_rect_mask(img, img, Rect2i(0, 0, w, h), Vector2i(0, 0))
+	if out_h > h:
+		out.blit_rect(out, Rect2i(0, 0, w, 1), Vector2i(0, h))
+	return ImageTexture.create_from_image(out)
+
+
 static func _number(v: Variant) -> float:
 	return 0.0 if v == null else float(v)
 
 
-func _prepare(view_width: int) -> void:
+func _prepare(view_width: int, view_height: int) -> void:
 	var h := maxi(view_width, original_width(view_width)) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
-		p.sprite.region_rect = Rect2(0, 0, p.box_width, p.b)
+		p.top_pad = 0
+		if p.loop_period > 0:
+			if p.c > 0:
+				p.top_pad = p.c
+			p.box_height = maxi(p.box_height, p.loop_period + view_height)
+		p.sprite.offset = Vector2(0, -p.top_pad)
+		p.sprite.region_rect = Rect2(0, -p.top_pad, p.box_width, p.box_height)
 	_prepared = true
 
 
