@@ -171,7 +171,7 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		player_view = FlightPlayerView.new()
 		player_view.name = "PlayerView"
 		add_child(player_view)
-		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH):
+		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH):
 			push_warning("the_doomsday: no se pudo construir la vista del jugador")
 
 		hud = LevelHud.new()
