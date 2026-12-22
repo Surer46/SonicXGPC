@@ -118,6 +118,9 @@ const BUTTON_DEFS := [
 ]
 
 const ALL_PIECE_IDS := ["stick", "jump", "super", "cambio", "pause"]
+## Piezas que no se mueven ni cambian de tamaño en el editor: siempre en su
+## sitio de fábrica (solo las escala BUTTON SIZE).
+const FIXED_PIECE_IDS := ["pause"]
 
 ## Definiciones adicionales en tiempo de ejecución (p. ej. pruebas o extensiones).
 static var extra_button_defs: Array[Dictionary] = []
@@ -148,7 +151,8 @@ static func enabled_button_defs() -> Array[Dictionary]:
 static func editable_piece_ids() -> Array[String]:
 	var out: Array[String] = [STICK_ID]
 	for def in all_button_defs():
-		out.append(str(def["id"]))
+		if not FIXED_PIECE_IDS.has(str(def["id"])):
+			out.append(str(def["id"]))
 	return out
 
 

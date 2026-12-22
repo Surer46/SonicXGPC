@@ -274,6 +274,12 @@ func effects_paused() -> bool:
 	return _effects_paused
 
 
+## Congela (o reanuda en su punto) la música y los efectos: menú de pausa.
+func set_gameplay_paused(paused: bool) -> void:
+	set_music_paused(paused)
+	set_effects_paused(paused)
+
+
 func _release_effect_player(player: AudioStreamPlayer) -> void:
 	player.stop()
 	player.stream = null

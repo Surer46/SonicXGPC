@@ -575,6 +575,25 @@ func _step_act_times() -> void:
 			PlayerHealth.kill(p)
 
 
+## ¿Ha tocado p algún Lamp Post en este acto?
+func has_checkpoint(p: Player) -> bool:
+	return checkpoints.has(p.get_instance_id())
+
+
+## Menú de pausa: p reaparece en su último Lamp Post por el mismo camino que
+## tras morir, sin perder vidas. false si no tiene ninguno.
+func restart_from_checkpoint(p: Player) -> bool:
+	if not has_checkpoint(p):
+		return false
+	release_captured_player(p)
+	p.ramp = null
+	lost_rings = []
+	lost_ring_timer = 0
+	projectiles = []
+	_respawn(p)
+	return true
+
+
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:

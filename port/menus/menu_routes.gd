@@ -31,6 +31,8 @@ static var launched_character_id: String = ""
 ## true si el último acto se abrió desde una partida o desde NO SAVE (Data
 ## Select o CONTINUE), no desde Act Select.
 static var launched_from_save: bool = false
+## Pantalla de menú desde la que se entró al nivel ("" si se abrió directo).
+static var launched_origin_scene: String = ""
 
 
 static func first_level_scene() -> String:
@@ -56,8 +58,10 @@ static func set_selected_character(character_id: String) -> void:
 		selected_character_id = character_id
 
 
-static func register_act_launch(scene_path: String, character_id: String) -> void:
+## origin: menú que lanza el acto; "" = la escena actual, si es un menú.
+static func register_act_launch(scene_path: String, character_id: String, origin := "") -> void:
 	launched_act_scene = scene_path
+	launched_origin_scene = origin if origin != "" else _current_menu_scene()
 	launched_from_save = SaveStore.consume_session_start()
 	if character_id != "":
 		selected_character_id = character_id
@@ -71,6 +75,20 @@ static func reset_character_session() -> void:
 	launched_act_scene = ""
 	launched_character_id = ""
 	launched_from_save = false
+	launched_origin_scene = ""
+
+
+## Destino de EXIT desde un nivel.
+static func exit_scene() -> String:
+	return launched_origin_scene if launched_origin_scene != "" else MAIN_MENU_SCENE
+
+
+static func _current_menu_scene() -> String:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.current_scene == null:
+		return ""
+	var path := tree.current_scene.scene_file_path
+	return path if path.begins_with("res://menus/") else ""
 
 
 static func is_mobile_platform() -> bool:

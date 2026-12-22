@@ -8,6 +8,9 @@ extends CanvasLayer
 ## y Input.action_release. El jugador no distingue origen táctil de teclado o mando
 ## (regla 6d). Multitáctil: la palanca y los botones funcionan a la vez.
 
+## Un botón táctil del nivel acaba de pulsarse.
+signal action_pressed(action: StringName)
+
 const TOUCH_LAYER := 15
 const STICK_ACTIONS := {
 	"up": &"move_up",
@@ -357,6 +360,8 @@ func _apply_layout() -> void:
 
 
 func _effective_size_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> int:
+	if TouchLayout.FIXED_PIECE_IDS.has(piece_id):
+		return TouchLayout.effective_size_percent(s.touch_button_size, TouchLayout.DEFAULT_PIECE_SIZE)
 	var piece_pct := s.touch_piece_size(aspect, piece_id)
 	if override_sizes.has(piece_id) and typeof(override_sizes[piece_id]) == TYPE_INT:
 		piece_pct = TouchLayout.sanitize_piece_size(int(override_sizes[piece_id]))
@@ -364,6 +369,8 @@ func _effective_size_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSet
 
 
 func _offset_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> Vector2i:
+	if TouchLayout.FIXED_PIECE_IDS.has(piece_id):
+		return Vector2i.ZERO
 	if override_offsets.has(piece_id) and typeof(override_offsets[piece_id]) == TYPE_VECTOR2I:
 		return override_offsets[piece_id] as Vector2i
 	return s.touch_offset(aspect, piece_id)
@@ -491,6 +498,7 @@ func _set_action_pressed(action: StringName, pressed: bool) -> void:
 	if pressed:
 		_pressed_actions[action] = true
 		Input.action_press(action)
+		action_pressed.emit(action)
 	else:
 		_pressed_actions.erase(action)
 		Input.action_release(action)

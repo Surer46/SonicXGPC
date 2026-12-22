@@ -901,32 +901,10 @@ func _refresh_values_and_selection() -> void:
 
 
 func _value_label_for(row_id: String) -> String:
-	match row_id:
-		"screen_size":
-			var label: Variant = ScreenMode.NAMES.find_key(_settings.aspect)
-			return str(label) if label != null else "16:9"
-		"fullscreen":
-			return "ON" if _settings.fullscreen else "OFF"
-		"scaling":
-			return "FILL" if _settings.scaling == ScreenMode.Scaling.FILL else "SHARP"
-		"scanlines":
-			return "ON" if _settings.scanlines else "OFF"
-		"fps_counter":
-			return "ON" if _settings.fps_counter else "OFF"
-		"hud_style":
-			return "CLASSIC" if _settings.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
-		"doomsday_form":
-			return "SUPER" if _settings.doomsday_form == UserSettings.DoomsdayForm.SUPER else "HYPER"
-		"super_stars":
-			return "ON" if _settings.super_stars else "OFF"
-		"animation":
-			return "CLASSIC" if _settings.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
-		"music_volume":
-			return str(UserSettings.sanitize_volume(_settings.music_volume))
-		"sfx_volume":
-			return str(UserSettings.sanitize_volume(_settings.sfx_volume))
-		_:
-			return ""
+	if row_id == "screen_size":
+		var label: Variant = ScreenMode.NAMES.find_key(_settings.aspect)
+		return str(label) if label != null else "16:9"
+	return OptionValues.label(_settings, row_id)
 
 
 func _switch_tab(delta: int) -> void:
@@ -974,7 +952,7 @@ func _activate_selected() -> bool:
 	var row_def: Dictionary = _current_rows[selected_row]
 	match str(row_def["type"]):
 		"cycle":
-			_cycle_option(str(row_def["id"]), 1)
+			_cycle_option(str(row_def["id"]), 1, true)
 			return true
 		"back":
 			_go_back()
@@ -982,65 +960,19 @@ func _activate_selected() -> bool:
 	return false
 
 
-func _cycle_option(row_id: String, delta: int) -> void:
-	match row_id:
-		"screen_size":
-			var step := -1 if delta < 0 else 1
-			var idx := ASPECT_CYCLE.find(_settings.aspect)
-			if idx < 0:
-				idx = 0
-			_settings.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
-		"fullscreen":
-			_settings.fullscreen = not _settings.fullscreen
-		"scaling":
-			_settings.scaling = (
-				ScreenMode.Scaling.FILL
-				if _settings.scaling == ScreenMode.Scaling.SHARP
-				else ScreenMode.Scaling.SHARP
-			)
-		"scanlines":
-			_settings.scanlines = not _settings.scanlines
-		"fps_counter":
-			_settings.fps_counter = not _settings.fps_counter
-		"hud_style":
-			_settings.hud_style = (
-				UserSettings.HudStyle.CLASSIC
-				if _settings.hud_style == UserSettings.HudStyle.PLUS
-				else UserSettings.HudStyle.PLUS
-			)
-		"doomsday_form":
-			_settings.doomsday_form = (
-				UserSettings.DoomsdayForm.SUPER
-				if _settings.doomsday_form == UserSettings.DoomsdayForm.HYPER
-				else UserSettings.DoomsdayForm.HYPER
-			)
-		"super_stars":
-			_settings.super_stars = not _settings.super_stars
-		"animation":
-			_settings.animation = (
-				UserSettings.AnimationStyle.CLASSIC
-				if _settings.animation == UserSettings.AnimationStyle.SMOOTH
-				else UserSettings.AnimationStyle.SMOOTH
-			)
-		"music_volume":
-			_settings.music_volume = _cycle_volume(_settings.music_volume, delta)
-		"sfx_volume":
-			_settings.sfx_volume = _cycle_volume(_settings.sfx_volume, delta)
-		_:
-			return
+func _cycle_option(row_id: String, delta: int, confirm := false) -> void:
+	if row_id == "screen_size":
+		var step := -1 if delta < 0 else 1
+		var idx := ASPECT_CYCLE.find(_settings.aspect)
+		if idx < 0:
+			idx = 0
+		_settings.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
+	elif not OptionValues.change(_settings, row_id, delta, confirm):
+		return
 	_save_and_apply()
 	if row_id == "screen_size":
 		view_size = ScreenMode.size_of(_settings.aspect)
 	_refresh_values_and_selection()
-
-
-static func _cycle_volume(current: int, delta: int) -> int:
-	var step := -1 if delta < 0 else 1
-	var span := UserSettings.MAX_VOLUME - UserSettings.MIN_VOLUME + 1
-	return posmod(
-		UserSettings.sanitize_volume(current) - UserSettings.MIN_VOLUME + step,
-		span
-	) + UserSettings.MIN_VOLUME
 
 
 func _save_and_apply() -> void:
