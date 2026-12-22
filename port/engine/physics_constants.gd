@@ -43,6 +43,9 @@ const DECEL_QUIRK_SPEED := 128     # 0.5 px/frame       (SPG Running: al frenar 
 # en 0); a la derecha salta a +0.5 si el resultado es >= 0. No es una constante:
 # es el orden de las comparaciones en player.gd (_move_left / _move_right).
 
+## Velocidad mínima para frenazo y choque sonoros (misma que la animación).
+const SKID_MIN_SPEED := 1024       # 4 px/frame ($400)
+
 # --- Aire (SPG: Air State, Jumping) -------------------------------------------
 
 const AIR_ACCEL := 24              # 0.09375 px/frame   (air_acceleration_speed)
