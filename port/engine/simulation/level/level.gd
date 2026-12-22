@@ -105,6 +105,8 @@ var fang: FangBoss = null
 var eggman: EggmanBoss = null
 ## A159: jefe que aportan las reglas de zona (ZoneRules.create_boss; null si no hay).
 var zone_boss: LevelObject = null
+## A160: escenas que aportan las reglas de zona (ZoneRules.create_scenes; null si no hay).
+var zone_scenes: RefCounted = null
 ## A19b: anillos gigantes del acto (GiantRing).
 var giant_rings: Array = []
 ## A19b: estado de la partida (esmeraldas, anillos gigantes usados). Quien lleva
@@ -179,7 +181,7 @@ func _init() -> void:
 ## Lleva a sound_requested el sonido de los objetos con señal propia. La cápsula
 ## y el cartel ya emiten por act_end.
 func _wire_sound_sources() -> void:
-	var sources: Array = [act_end, fang, eggman, zone_boss]
+	var sources: Array = [act_end, fang, eggman, zone_boss, zone_scenes]
 	sources.append_array(knux_rocks)
 	sources.append_array(giant_rings)
 	for source: Object in sources:
@@ -351,6 +353,8 @@ func add_start_player(input_source: InputSource) -> Player:
 func remove_player(p: Player) -> void:
 	release_captured_player(p)
 	triggers.on_player_removed(p)
+	if zone_scenes != null:
+		zone_scenes.call("on_player_removed", p)
 	if fang != null:
 		fang.on_player_removed(p)
 	players.erase(p)
@@ -434,6 +438,9 @@ func tick() -> void:
 			eggman.step(self)
 		if zone_boss != null:
 			zone_boss.step(self)
+		if zone_scenes != null:
+			zone_scenes.call("step", self, players,
+				Rect2i(Vector2i(camera.cam_x, camera.view_y()), camera.screen_size()))
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
@@ -621,6 +628,8 @@ func _respawn(p: Player) -> void:
 		eggman.on_player_respawn(p, self)
 	if zone_boss != null:
 		zone_boss.call("on_player_respawn", p, self)
+	if zone_scenes != null:
+		zone_scenes.call("on_player_respawn", p, self)
 	_apply_all_bounds()
 	_boss_bounds_active = act_end != null and act_end.boss_min_active
 	if camera.target == p:
@@ -686,6 +695,9 @@ func _clear_objects() -> void:
 		fang = null
 	eggman = null
 	zone_boss = null
+	if zone_scenes != null:
+		zone_scenes.call("reset")
+		zone_scenes = null
 	platforms = []
 	release_captured_players()
 	giant_rings = []
@@ -737,6 +749,9 @@ func _load_objects(path: String) -> void:
 	inert_objects = res.inert
 	zone_boss = zone.create_boss(inert_objects)
 	act_end.boss_required = zone_boss != null or fang != null or eggman != null
+	zone_scenes = zone.create_scenes(inert_objects)
+	if zone_scenes != null:
+		zone_scenes.connect("background_requested", triggers._set_background_state)
 	discarded_by_kind = res.discarded_by_kind
 	_wire_sound_sources()
 	for e: Dictionary in inert_objects:

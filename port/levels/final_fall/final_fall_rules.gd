@@ -108,15 +108,21 @@ class _Act2 extends ZoneRules:
 		inert.assign(keep)
 		return boss
 
+	func create_scenes(inert: Array) -> RefCounted:
+		return FinalFallAct2Scenes.create(inert)
+
+	## F10 #2160: la música del Acto 1 dura hasta que termina la escena de Eggman.
 	func is_intro_music_active(level: Node) -> bool:
-		if level == null:
-			return false
-		# La escena inicial de Eggman (cutscebe, F10 #2131-#2161) aún no está
-		# portada, así que cutscebe sigue en inert_objects sin desaparecer.
-		# Solo se activa la música de intro cuando la cinemática lo indica.
-		if level.has_meta("intro_cutscene_active"):
-			return bool(level.get_meta("intro_cutscene_active"))
-		return false
+		var scenes := _scenes_of(level)
+		return scenes != null and scenes.is_intro_music_pending()
+
+	func skips_intro_transition(level: Node) -> bool:
+		var scenes := _scenes_of(level)
+		return scenes != null and scenes.is_intro_skipped()
+
+	func _scenes_of(level: Node) -> FinalFallAct2Scenes:
+		var lv := level as Level
+		return lv.zone_scenes as FinalFallAct2Scenes if lv != null else null
 
 	func checkpoint_bg_for(p: Player, elapsed_ticks: int) -> int:
 		# Frame 10 G222 #2190: X > 1500 y Timer < 500 ms (0..29 ticks desde carga/respawn) -> background = 1.

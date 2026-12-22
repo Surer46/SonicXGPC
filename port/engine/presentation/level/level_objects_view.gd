@@ -391,6 +391,13 @@ func _collect_needed_handles() -> Array[int]:
 	if _level.zone_boss != null:
 		for id: int in _level.zone_boss.call("layout_ids"):
 			add_id.call(id)
+	if _level.zone_scenes != null:
+		for id: int in _level.zone_scenes.call("layout_ids"):
+			add_id.call(id)
+		for h: int in _level.zone_scenes.call("extra_handles"):
+			if not seen.has(h):
+				seen[h] = true
+				handles.append(h)
 	if _level.act_end != null:
 		parts.append_array(ACT_END_PARTS)
 	for part: String in parts:
@@ -505,6 +512,7 @@ func tick() -> void:
 	_put_fang()
 	_put_eggman()
 	_put_zone_boss()
+	_put_zone_scenes()
 	_put_act_end()
 	for r: LostRing in _level.lost_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
@@ -1089,6 +1097,24 @@ func _put_zone_boss() -> void:
 	for part: Dictionary in boss.call("visible_parts"):
 		var key := "zboss_%s" % part["key"]
 		_put_at_hotspot(key, part["id"], part["x"], part["y"], true, part["anim"], part["direction"])
+		var e: Entry = _entries.get(key)
+		if e != null:
+			move_child(e.sprite, -1)
+
+
+## Escenas de zona (A160): sus piezas, de atrás hacia delante.
+func _put_zone_scenes() -> void:
+	var scenes := _level.zone_scenes
+	if scenes == null:
+		return
+	for part: Dictionary in scenes.call("visible_parts"):
+		var key := "zscene_%s" % part["key"]
+		var id: int = part["id"]
+		if id >= 0:
+			_put_at_hotspot(key, id, part["x"], part["y"], true, part["anim"], part["direction"])
+		else:
+			_draw_entry(key, -1, part["handle"], part["layer"], part["x"], part["y"], true,
+				part["anim"], part["direction"])
 		var e: Entry = _entries.get(key)
 		if e != null:
 			move_child(e.sprite, -1)

@@ -41,6 +41,18 @@ func create_boss(_inert: Array) -> LevelObject:
 	return null
 
 
+## Escenas propias del acto, o null. Como create_boss(), quita de `inert` las
+## entradas que pasan a mover. Es un RefCounted con:
+##   step(level, players, view_rect), on_player_respawn(player, level),
+##   on_player_removed(player) y reset();
+##   señales sound_requested(sample), effect_requested(name, pos),
+##   shake_requested(ticks) y background_requested(state);
+##   layout_ids(), extra_handles() y visible_parts() ->
+##   [{key, id, handle, layer, x, y, anim, direction}] de atrás hacia delante.
+func create_scenes(_inert: Array) -> RefCounted:
+	return null
+
+
 ## Estado de fondo que asigna un disparador bg_*, o -1 si el tipo no aplica.
 func bg_state_for(trigger_type: String) -> int:
 	return int(bg_states.get(trigger_type, -1))
@@ -60,4 +72,9 @@ func checkpoint_bg_for(_p: Player, _elapsed_ticks: int) -> int:
 
 ## true mientras la escena inicial de música del acto siga activa.
 func is_intro_music_active(_level: Node) -> bool:
+	return false
+
+
+## true si la escena inicial se saltó (punto de control): sin pista de transición.
+func skips_intro_transition(_level: Node) -> bool:
 	return false

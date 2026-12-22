@@ -47,12 +47,13 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 
 	# Final Fall Acto 2: escena inicial ("Final Fall Act 1" 80) -> "Music transition" 64 (1 vez) -> "Final Fall Zone (2007)" 64 (bucle).
 	var lv2 := _make_level(FinalFallRules.create(2), 10)
-	lv2.set_meta("intro_cutscene_active", true)
+	var scenes := FinalFallAct2Scenes.new()
+	lv2.zone_scenes = scenes
 	m.attach(lv2, audio)
 	res = _expect("FF2 intro", [audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
 		["final_fall_act_1", 80, true])
 	if typeof(res) == TYPE_BOOL:
-		lv2.set_meta("intro_cutscene_active", false)
+		scenes.egg_transition_started = true
 		m.sync()
 		res = _expect("FF2 transición", [audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
 			["music_transition", 64, false])
@@ -77,8 +78,8 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 	if typeof(res) == TYPE_BOOL:
 		res = _expect("The Doomsday al salir", dd_audio.is_music_playing(), false)
 
-	# Final Fall Acto 2 real (con cutscebe inerte en el layout y sin escena portada):
-	# no debe quedar atrapado en "Final Fall Act 1"; debe sonar "Final Fall Zone (2007)" 64.
+	# Final Fall Acto 2 real: hasta que termine la escena de Eggman suena la del
+	# Acto 1 (A160; el recorrido completo está en test_a160).
 	if typeof(res) == TYPE_BOOL:
 		var ff2: Node = (load("res://levels/final_fall/final_fall_2.tscn") as PackedScene).instantiate()
 		ff2.setup(Vector2i(426, 240), true, ReplayInput.new())
@@ -96,7 +97,7 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 			dd_audio.is_music_looping(),
 		]
 		ff2.free()
-		res = _expect("FF2 escena real", ff2_state, [true, "final_fall_zone_2007", 64, true])
+		res = _expect("FF2 escena real", ff2_state, [true, "final_fall_act_1", 80, true])
 	if typeof(res) == TYPE_BOOL:
 		res = _expect("FF2 al salir", dd_audio.is_music_playing(), false)
 
