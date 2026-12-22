@@ -232,6 +232,12 @@ var _broken := {}
 var _rng := RandomNumberGenerator.new()
 ## Destello del jefe (solo dibujo): BossFlash lleva su edad y su alfa.
 var _flash := BossFlash.new()
+## Destello de escudo ('Shield Flash', F10 #949-#953): reutiliza BossFlash.
+var _shield_flash := BossFlash.new()
+## Rectángulo blanco del destello de escudo (solo existe mientras dura).
+var _shield_rect: ColorRect = null
+## Jugadores conectados a effect_requested: instance_id -> Player.
+var _connected_players := {}
 ## Ticks que le quedan a la sacudida de las escenas de zona (solo dibujo).
 var _shake_ticks := 0
 
@@ -242,9 +248,12 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of :
 	_handle_of = handle_of
 	_texture_of = texture_of
 	_rng.seed = VISUAL_RNG_SEED
+	_connected_players.clear()
 	_connect_signals()
-	# Un destello del jefe del nivel anterior no sobrevive al reinicio del nivel.
+	# Un destello del jefe o de escudo del nivel anterior no sobrevive al reinicio.
 	_flash.reset()
+	_shield_flash.reset()
+	_free_shield_rect()
 	_shake_ticks = 0
 	if level.camera != null:
 		level.camera.offset = Vector2.ZERO
@@ -270,6 +279,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_mirror_eggman_fire()
 	_mirror_wheels(near_rect, culling)
 	_step_boss_flash()
+	_step_shield_flash()
 	_step_shake()
 	_drop_mirrors()
 	for fx: Fx in _timed + _mirrors:
@@ -314,6 +324,36 @@ func _connect_signals() -> void:
 	if scenes != null and not scenes.is_connected("effect_requested", _on_eggman_effect):
 		scenes.connect("effect_requested", _on_eggman_effect)
 		scenes.connect("shake_requested", _on_shake_requested)
+	_connect_players()
+
+
+func _connect_players() -> void:
+	var alive := {}
+	for p: Player in _level.players:
+		if is_instance_valid(p):
+			alive[p.get_instance_id()] = true
+	var gone: Array = []
+	for pid: int in _connected_players:
+		if not alive.has(pid):
+			gone.append(pid)
+	for pid: int in gone:
+		var p: Player = _connected_players[pid]
+		if is_instance_valid(p) and p.effect_requested.is_connected(_on_player_effect):
+			p.effect_requested.disconnect(_on_player_effect)
+		_connected_players.erase(pid)
+	for p: Player in _level.players:
+		if not is_instance_valid(p):
+			continue
+		var pid := p.get_instance_id()
+		_connected_players[pid] = p
+		if not p.effect_requested.is_connected(_on_player_effect):
+			p.effect_requested.connect(_on_player_effect)
+
+
+func _on_player_effect(effect_name: String, _offset: Vector2i, _facing_left: bool) -> void:
+	if effect_name == PlayerShieldMoves.LIGHTNING_EFFECT \
+			or effect_name == PlayerShieldMoves.EXTINGUISH_EFFECT:
+		_shield_flash.trigger_shield()
 
 
 func _on_shake_requested(ticks: int) -> void:
@@ -385,6 +425,43 @@ func _step_boss_flash() -> void:
 ## Handle de 'Boss Destroy' en el acto actual; -1 si el acto no lo tiene.
 func _flash_handle() -> int:
 	return int(BOSS_FLASH_HANDLES.get(_level.frame_index, -1))
+
+
+## Destello de pantalla 'Shield Flash' (F10 #949-#953): blanco (248, 252, 248)
+## sobre toda la vista, sin importar su ancho (hasta 576 en modo adaptativo),
+## por encima del nivel (BOSS_FLASH_Z) y por debajo del HUD y los controles.
+func _step_shield_flash() -> void:
+	if not _shield_flash.step_shield() or _level == null or _level.camera == null:
+		_free_shield_rect()
+		return
+	if _shield_rect == null:
+		_shield_rect = ColorRect.new()
+		_shield_rect.name = "ShieldFlash"
+		_shield_rect.z_index = BOSS_FLASH_Z
+		_shield_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_shield_rect)
+	var cam := _level.camera
+	_shield_rect.position = Vector2(cam.cam_x, cam.view_y())
+	_shield_rect.size = Vector2(cam.screen_size())
+	_shield_rect.color = Color(
+		BossFlash.SHIELD_COLOR.r,
+		BossFlash.SHIELD_COLOR.g,
+		BossFlash.SHIELD_COLOR.b,
+		_shield_flash.alpha()
+	)
+
+
+func _free_shield_rect() -> void:
+	if _shield_rect != null and is_instance_valid(_shield_rect):
+		if _shield_rect.get_parent() == self:
+			remove_child(_shield_rect)
+		_shield_rect.free()
+	_shield_rect = null
+
+
+## Rectángulo actual del destello de escudo (para pruebas).
+func shield_flash_rect() -> ColorRect:
+	return _shield_rect
 
 
 ## pos es la posición de Fusion (hotspot) del Create.
