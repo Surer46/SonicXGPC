@@ -247,6 +247,18 @@
       ]
     },
     {
+      "id": "blast_from_the_past",
+      "archivo": "efectos/blast_from_the_past.wav",
+      "categoria": "efectos",
+      "nombre": "blast from the past",
+      "duracion_ms": 721,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        0
+      ]
+    },
+    {
       "id": "blip",
       "archivo": "efectos/blip.wav",
       "categoria": "efectos",
@@ -321,6 +333,7 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
+        0,
         1
       ]
     },
@@ -883,6 +896,7 @@
       "frecuencia": 44100,
       "canales": 1,
       "escenas": [
+        0,
         7,
         9,
         10
@@ -1074,6 +1088,7 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
+        0,
         1
       ]
     },

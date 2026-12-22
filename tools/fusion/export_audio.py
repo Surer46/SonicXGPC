@@ -30,7 +30,7 @@ import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
 FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 7, 8, 9, 10)
-EXPECTED_SOUND_COUNT = 90
+EXPECTED_SOUND_COUNT = 91
 MUSIC_MIN_MS = 10_000
 
 _MP3_BITRATES: dict[tuple[int, int], tuple[int, ...]] = {
