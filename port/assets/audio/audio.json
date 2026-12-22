@@ -629,6 +629,18 @@
       ]
     },
     {
+      "id": "sega",
+      "archivo": "efectos/sega.ogg",
+      "categoria": "efectos",
+      "nombre": "SEGA!",
+      "duracion_ms": 529,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        0
+      ]
+    },
+    {
       "id": "shoot1",
       "archivo": "efectos/shoot1.wav",
       "categoria": "efectos",
@@ -678,6 +690,18 @@
       "canales": 2,
       "escenas": [
         8
+      ]
+    },
+    {
+      "id": "sonic_3d_blast",
+      "archivo": "efectos/sonic_3d_blast.wav",
+      "categoria": "efectos",
+      "nombre": "sonic 3d blast (...",
+      "duracion_ms": 1626,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        0
       ]
     },
     {
