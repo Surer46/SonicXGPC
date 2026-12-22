@@ -516,6 +516,9 @@ func tick() -> void:
 	_put_act_end()
 	for r: LostRing in _level.lost_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
+	# A171: anillo atraído por el escudo eléctrico, mismo dibujo que el perdido.
+	for r: AttractedRing in _level.attracted_rings:
+		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
 	for p: BadnikProjectile in _level.projectiles:
 		_put_centered(p.get_instance_id(), _projectile_handle(p), p.x, p.y, p.active)
 	if not _sparkles.is_empty():

@@ -90,6 +90,12 @@ var knux_rocks: Array = []
 ## anillos perdidos se borran. Uno por nivel, compartido por los jugadores.
 var lost_rings: Array = []
 var lost_ring_timer := 0
+## A171: anillos atraídos por el escudo eléctrico (AttractedRing). Se vacían al
+## reaparecer o al recargar el nivel.
+var attracted_rings: Array = []
+## A171: anillos perdidos que salieron de un anillo atraído, para retirarlos al
+## reaparecer (su anillo del layout vuelve a estar activo).
+var _magnet_lost_rings: Array = []
 ## Badniks (Badnik), sus proyectiles activos (BadnikProjectile) y Lamp Posts
 ## (LampPost) del layout (A9).
 var badniks: Array = []
@@ -282,6 +288,8 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	_clear_ramps()
 	_wire_sound_sources()
 	projectiles = []
+	attracted_rings = []
+	_magnet_lost_rings = []
 	checkpoints = {}
 	pending_scores = []
 	if _rng != null:
@@ -385,6 +393,7 @@ func tick() -> void:
 		if has_layout:
 			RotateWheel.update_player(p, wheels)
 			Ring.touch_rings(p, rings)
+			_attract_rings(p)
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
@@ -444,6 +453,7 @@ func tick() -> void:
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
+		_step_attracted_rings()
 		_step_lost_rings()
 		triggers.step(self)
 		for p in players:
@@ -524,8 +534,61 @@ func _step_lost_rings() -> void:
 	for r: LostRing in lost_rings:
 		r.step_ring(collision_map, LevelCollisionMap.Layer.A, tick_count, lost_ring_timer, bottom)
 	lost_rings = lost_rings.filter(func(r: LostRing) -> bool: return r.active)
+	if not _magnet_lost_rings.is_empty():
+		_magnet_lost_rings = _magnet_lost_rings.filter(func(r: LostRing) -> bool: return r.active)
 	if lost_ring_timer > 0:
 		lost_ring_timer -= 1
+
+
+## A171: con el escudo eléctrico, los anillos activos a RING_MAGNET_RANGE px o
+## menos del centro del jugador (en X y en Y) pasan a AttractedRing. El Ring
+## se desactiva pero no se mueve: su x, y siguen siendo los del layout.
+func _attract_rings(p: Player) -> void:
+	if p.dead or p.shield != PlayerHealth.SHIELD_LIGHTNING:
+		return
+	var px := p.pixel_x()
+	var py := p.pixel_y()
+	for r: Ring in rings:
+		if not r.active:
+			continue
+		if absi(r.x - px) > C.RING_MAGNET_RANGE or absi(r.y - py) > C.RING_MAGNET_RANGE:
+			continue
+		r.active = false
+		attracted_rings.append(AttractedRing.create(r.x, r.y, p))
+
+
+## A171: avanza los anillos atraídos, los recoge (misma caja y condiciones que
+## Ring.touch_rings) y suelta como LostRing los que ya no tienen imán.
+func _step_attracted_rings() -> void:
+	if attracted_rings.is_empty():
+		return
+	var keep: Array = []
+	for a: AttractedRing in attracted_rings:
+		var p := a.player
+		if not is_instance_valid(p) or not players.has(p) or p.dead \
+				or p.shield != PlayerHealth.SHIELD_LIGHTNING:
+			_drop_attracted_ring(a)
+			continue
+		a.step_ring()
+		keep.append(a)
+	attracted_rings = keep
+	for p in players:
+		Ring.touch_list(p, attracted_rings)
+	attracted_rings = attracted_rings.filter(func(a: AttractedRing) -> bool: return a.active)
+
+
+## A171: suelta un anillo atraído como LostRing, en el mismo sitio y con la
+## misma velocidad. Si no había derrame en curso, arranca su contador de vida.
+func _drop_attracted_ring(a: AttractedRing) -> void:
+	var lr := LostRing.create(a.x, a.y, lost_rings.size() & C.LOST_RING_FLOOR_MASK)
+	lr.x_sub = a.x_sub
+	lr.y_sub = a.y_sub
+	lr.xsp = a.xsp
+	lr.ysp = a.ysp
+	lost_rings.append(lr)
+	_magnet_lost_rings.append(lr)
+	if lost_ring_timer == 0:
+		lost_ring_timer = C.LOST_RING_LIFE
 
 
 ## Proyectil nuevo de un badnik (A9): se avanza desde este mismo tick.
@@ -617,6 +680,7 @@ func _respawn(p: Player) -> void:
 		pos = Vector2i(cp.x, cp.y)
 	var was_time_over := p.time_over
 	p.release_hang()
+	_reset_rings()
 	PlayerHealth.respawn(p, pos.x, pos.y)
 	p.act_time = 0 if (was_time_over or cp == null) else cp.time
 	p.time_over = false
@@ -674,6 +738,19 @@ func active_ring_count() -> int:
 	return n
 
 
+## A171: al reaparecer, los anillos del layout vuelven a estar activos en su
+## sitio (nunca se movieron: x, y no cambian) y se vacían los atraídos. Los
+## anillos perdidos que salieron de un anillo atraído se retiran para no
+## duplicarlo.
+func _reset_rings() -> void:
+	attracted_rings = []
+	for r: Ring in rings:
+		r.active = true
+	for lr: LostRing in _magnet_lost_rings:
+		lost_rings.erase(lr)
+	_magnet_lost_rings = []
+
+
 func _clear_objects() -> void:
 	rings = []
 	switchers = []
@@ -715,6 +792,8 @@ func _clear_objects() -> void:
 		_rng.seed = rng_seed
 	lost_rings = []
 	lost_ring_timer = 0
+	attracted_rings = []
+	_magnet_lost_rings = []
 	inert_objects = []
 	discarded_by_kind = {}
 
