@@ -218,8 +218,8 @@ func test_placas_confirmacion_y_opciones() -> Variant:
 	if err == "":
 		_tap(menu, menu.row_hit_rect("options").get_center())
 		if menu.screen() != PauseMenu.Screen.OPTIONS or view.visible or menu.options_panel() == null \
-				or not menu.touch_controls().visible:
-			err = "OPTIONS no abrió el panel de siempre"
+				or menu.touch_controls().visible or not menu.options_panel().is_touch_view():
+			err = "OPTIONS no abrió la vista táctil"
 		else:
 			# «Atrás» de Android: sale de OPTIONS sin cambiar de vista.
 			menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)

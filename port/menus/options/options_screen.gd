@@ -32,12 +32,7 @@ const TOUCH_MARGIN_PAD := 2
 const CAPTURE_TIMEOUT_TICKS := OptionsControlsTab.CAPTURE_TIMEOUT_TICKS
 const COL_KEYBOARD := OptionsControlsTab.COL_KEYBOARD
 const COL_GAMEPAD := OptionsControlsTab.COL_GAMEPAD
-const ASPECT_CYCLE := [
-	ScreenMode.Aspect.ASPECT_AUTO,
-	ScreenMode.Aspect.ASPECT_16_9,
-	ScreenMode.Aspect.ASPECT_16_10,
-	ScreenMode.Aspect.ASPECT_4_3,
-]
+const ASPECT_CYCLE := OptionValues.ASPECT_CYCLE
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -492,42 +487,7 @@ func _has_touch() -> bool:
 
 
 func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
-	var video_rows: Array[Dictionary] = [
-		{"id": "screen_size", "label": "SCREEN SIZE", "type": "cycle"},
-	]
-	if not _is_mobile:
-		video_rows.append({"id": "fullscreen", "label": "FULLSCREEN", "type": "cycle"})
-	video_rows.append({"id": "scaling", "label": "SCALING", "type": "cycle"})
-	video_rows.append({"id": "scanlines", "label": "SCANLINES", "type": "cycle"})
-	video_rows.append({"id": "fps_counter", "label": "FPS COUNTER", "type": "cycle"})
-	if UserSettings.has_multiple_playable_characters():
-		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
-	if include_back:
-		video_rows.append({"id": "back", "label": "BACK", "type": "back"})
-
-	# MOVE HUD: el único ajuste de la subpágina táctil que también está aquí.
-	var control_rows := OptionsControlsTab.build_row_definitions(_has_touch(), include_back)
-
-	var game_rows: Array[Dictionary] = [
-		{"id": "doomsday_form", "label": "DOOMSDAY FORM", "type": "cycle"},
-		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
-		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
-		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
-		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},
-	]
-	if include_back:
-		game_rows.append({"id": "back", "label": "BACK", "type": "back"})
-
-	var engine_rows: Array[Dictionary] = []
-	if include_back:
-		engine_rows.append({"id": "back", "label": "BACK", "type": "back"})
-
-	return [
-		{"id": "video", "label": "VIDEO", "rows": video_rows},
-		{"id": "controls", "label": "CONTROLS", "rows": control_rows},
-		{"id": "game", "label": "GAME", "rows": game_rows},
-		{"id": "engine", "label": "ENGINE", "rows": engine_rows},
-	]
+	return OptionRows.build_tabs(_is_mobile, _has_touch(), include_back)
 
 
 func _current_tab_id() -> String:
@@ -864,64 +824,14 @@ func _push_touch() -> void:
 
 ## Filas de la vista táctil (formato en OptionsTouchView).
 func _touch_rows() -> Array[Dictionary]:
-	var rows: Array[Dictionary] = []
-	if _in_touch_page:
-		rows.append(_button_row("move_controls", "MOVE CONTROLS"))
-		rows.append(_button_row("move_hud", OptionsControlsTab.LABEL_MOVE_HUD))
-		rows.append(_bar_row("button_size", "BUTTON SIZE"))
-		rows.append(_bar_row("opacity", "OPACITY"))
-		rows.append(_value_row("stick_mode", "STICK"))
-		rows.append(_button_row("reset", "RESET"))
-		return rows
-	if _current_tab_id() == "controls":
-		rows.append(_button_row("touch_controls", "TOUCH CONTROLS"))
-		if OptionsControlsTab.show_gamepad_table(true):
-			var brand := OptionsControlsTab.detect_brand()
-			for slot_def in UserSettings.CONTROL_SLOTS:
-				rows.append(_cell_row(str(slot_def["id"]), str(slot_def["label"]), brand))
-			rows.append(_button_row("reset", "RESET"))
-		return rows
-	for row_def in _current_rows:
-		var id := str(row_def["id"])
-		if str(row_def["type"]) != "cycle":
-			continue
-		if OptionValues.bar_spec(id) != Vector3i.ZERO:
-			rows.append(_bar_row(id, str(row_def["label"])))
-		else:
-			rows.append(_value_row(id, str(row_def["label"])))
-	return rows
-
-
-static func _button_row(id: String, label: String) -> Dictionary:
-	return {"id": id, "label": label, "type": "button"}
-
-
-## Interruptor si el ajuste es ON / OFF; si no, valor con flechas.
-func _value_row(id: String, label: String) -> Dictionary:
-	var value := _value_label_for(id)
-	if MenuAudio.TOGGLE_LABELS.has(value):
-		return {"id": id, "label": label, "type": "switch", "value": value == "ON"}
-	var widest := "DIRECTIONAL" if id == "stick_mode" else "CLASSIC"
-	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}
-
-
-func _bar_row(id: String, label: String) -> Dictionary:
-	var spec := OptionValues.bar_spec(id)
-	return {
-		"id": id, "label": label, "type": "bar", "value": OptionValues.number(_settings, id),
-		"min": spec.x, "max": spec.y, "step": spec.z,
-	}
-
-
-func _cell_row(id: String, label: String, brand: OptionsControlsTab.GamepadBrand) -> Dictionary:
-	var button := int(_settings.joy_bindings.get(id, JOY_BUTTON_INVALID))
-	var waiting := capturing and _controls_tab != null \
-			and _controls_tab.row_ids().find(id) == selected_row
-	var icon := "" if waiting else OptionsControlsTab.icon_path_for_button(button, brand)
-	return {
-		"id": id, "label": label, "type": "cell", "icon": icon, "capturing": waiting,
-		"value": OptionsControlsTab.TEXT_PRESS_BUTTON if waiting else UserSettings.joy_display_name(button),
-	}
+	var capturing_slot := ""
+	if capturing and _controls_tab != null:
+		var ids := _controls_tab.row_ids()
+		if selected_row >= 0 and selected_row < ids.size():
+			capturing_slot = ids[selected_row]
+	return OptionRows.build_touch_rows(
+		_current_tab_id(), _current_rows, _in_touch_page, _settings, capturing_slot
+	)
 
 
 func _on_touch_tab(index: int) -> void:
@@ -1169,9 +1079,6 @@ func _refresh_values_and_selection() -> void:
 
 
 func _value_label_for(row_id: String) -> String:
-	if row_id == "screen_size":
-		var label: Variant = ScreenMode.NAMES.find_key(_settings.aspect)
-		return str(label).to_upper() if label != null else "16:9"
 	return OptionValues.label(_settings, row_id)
 
 
@@ -1235,13 +1142,7 @@ func _activate_selected() -> bool:
 ## false si el valor no cambió (tope del volumen): entonces no suena nada.
 func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	var before := _value_label_for(row_id)
-	if row_id == "screen_size":
-		var step := -1 if delta < 0 else 1
-		var idx := ASPECT_CYCLE.find(_settings.aspect)
-		if idx < 0:
-			idx = 0
-		_settings.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
-	elif not OptionValues.change(_settings, row_id, delta, confirm):
+	if not OptionValues.change(_settings, row_id, delta, confirm):
 		return false
 	_save_and_apply()
 	if row_id == "screen_size":

@@ -236,14 +236,13 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 	UserSettings.playable_character_count = 2
 	var s := UserSettings.active()
 
-	if OptionsScreen.TAB_Y != 32 or OptionsScreen.LIST_START_Y != 66 or OptionsControlsTab.CONTROLS_HEADER_Y != 48 or OptionsScreen.BACK_Y != 206 or OptionsTouchPage.START_Y != 66:
+	if OptionsScreen.TAB_Y != 32 or OptionsScreen.LIST_START_Y != 66 or OptionsControlsTab.CONTROLS_HEADER_Y != 48 or OptionsScreen.BACK_Y != 206:
 		_restore(st)
-		return "constantes de Opciones incorrectas: TAB_Y=%d LIST_START_Y=%d CTRL_HDR=%d BACK_Y=%d TOUCH_START=%d" % [
+		return "constantes de Opciones incorrectas: TAB_Y=%d LIST_START_Y=%d CTRL_HDR=%d BACK_Y=%d" % [
 			OptionsScreen.TAB_Y,
 			OptionsScreen.LIST_START_Y,
 			OptionsControlsTab.CONTROLS_HEADER_Y,
 			OptionsScreen.BACK_Y,
-			OptionsTouchPage.START_Y,
 		]
 
 	for view: Vector2i in ALL_VIEWS:

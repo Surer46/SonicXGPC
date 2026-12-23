@@ -1,11 +1,21 @@
 class_name OptionValues
 extends RefCounted
 ## Texto y cambio de los ajustes de tipo ciclo, comunes a OPTIONS y a las
-## opciones del menú de pausa. SCREEN SIZE queda en OptionsScreen.
+## opciones del menú de pausa.
+
+const ASPECT_CYCLE := [
+	ScreenMode.Aspect.ASPECT_AUTO,
+	ScreenMode.Aspect.ASPECT_16_9,
+	ScreenMode.Aspect.ASPECT_16_10,
+	ScreenMode.Aspect.ASPECT_4_3,
+]
 
 
 static func label(s: UserSettings, row_id: String) -> String:
 	match row_id:
+		"screen_size":
+			var name_val: Variant = ScreenMode.NAMES.find_key(s.aspect)
+			return str(name_val).to_upper() if name_val != null else "16:9"
 		"fullscreen":
 			return _on_off(s.fullscreen)
 		"scaling":
@@ -85,6 +95,12 @@ static func set_number(s: UserSettings, row_id: String, value: int) -> bool:
 ## no es un ajuste conocido.
 static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -> bool:
 	match row_id:
+		"screen_size":
+			var step := -1 if delta < 0 else 1
+			var idx := ASPECT_CYCLE.find(s.aspect)
+			if idx < 0:
+				idx = 0
+			s.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
 		"fullscreen":
 			s.fullscreen = not s.fullscreen
 		"scaling":

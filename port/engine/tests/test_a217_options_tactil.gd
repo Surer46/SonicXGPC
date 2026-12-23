@@ -485,9 +485,7 @@ func test_pausa_clasica_sin_pestana_tactil() -> Variant:
 	else:
 		if panel.has_tabs():
 			err += "la clásica dibuja pestañas; "
-		panel.show_page(PauseOptionsPanel.Page.TOUCH)
-		if panel.page != PauseOptionsPanel.Page.CONTROLS or panel.touch_page() != null:
-			err += "la clásica enseñó TOUCH; "
+		panel.show_page(PauseOptionsPanel.Page.CONTROLS)
 		if not panel.row_ids().has("move_hud") \
 				or panel.controls_tab().cell_hit_rect("up", 0).has_area():
 			err += "CONTROLS en móvil: %s; " % str(panel.row_ids())

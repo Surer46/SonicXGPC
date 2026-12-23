@@ -368,29 +368,25 @@ func test_options_en_pausa_en_vivo_y_volumen_sin_vuelta() -> Variant:
 	return true if err == "" else err
 
 
-## Ni solapes ni textos fuera del recuadro, en las dos vistas, con y sin táctil,
-## en las tres páginas. Sin guía ni táctil BACK aparece la fila BACK.
+## Ni solapes ni textos fuera del recuadro en el panel clásico, en las dos vistas,
+## en PC y en móvil con teclado/mando, en las dos páginas. Sin guía ni táctil
+## aparece la fila BACK.
 func test_options_en_pausa_cabe_en_el_recuadro() -> Variant:
 	var st := _isolate()
 	var err := ""
 	for view: Vector2i in [WIDE, CLASSIC]:
-		for touch: bool in [false, true]:
+		for mobile: bool in [false, true]:
 			TouchAvailability.reset_runtime_state()
-			TouchAvailability.force_mobile = touch
-			TouchAvailability.force_touchscreen = touch
+			TouchAvailability.force_mobile = mobile
+			TouchAvailability.force_touchscreen = mobile
 			var made := _open_level(FF1, view)
 			var menu: PauseMenu = made[1].menu
 			menu.open()
 			_choose(menu, "options")
 			var panel: PauseOptionsPanel = menu.options_panel()
-			# Las teclas dejaron la vista clásica; la pestaña TOUCH es de la táctil.
-			TouchAvailability.forget_buttons()
-			for page: int in [PauseOptionsPanel.Page.GENERAL, PauseOptionsPanel.Page.TOUCH,
-					PauseOptionsPanel.Page.CONTROLS]:
-				if page == PauseOptionsPanel.Page.TOUCH and not touch:
-					continue
+			for page: int in [PauseOptionsPanel.Page.GENERAL, PauseOptionsPanel.Page.CONTROLS]:
 				panel.show_page(page)
-				var where := "%s táctil=%s página=%d" % [str(view), str(touch), page]
+				var where := "%s móvil=%s página=%d" % [str(view), str(mobile), page]
 				var box := Rect2(menu.box_rect())
 				if not Rect2(Vector2.ZERO, Vector2(view)).encloses(box):
 					err = "%s: recuadro fuera %s" % [where, str(box)]
@@ -435,25 +431,33 @@ func test_editores_desde_la_pausa_y_pausa_fija() -> Variant:
 		err = "la pausa táctil se movió con un valor guardado"
 
 	menu.open()
-	_choose(menu, "options")
+	menu.touch_view().advance(1.0)
+	var opt_at := menu.row_hit_rect("options").get_center()
+	menu.handle_input(_touch(opt_at))
+	menu.handle_input(_touch(opt_at, false))
+	menu.touch_view().advance(1.0)
 	var panel: PauseOptionsPanel = menu.options_panel()
+	var tv := panel.touch_view()
+	var ctrl_tab := tv.tab_rect(1).get_center()
+	menu.handle_input(_touch(ctrl_tab))
+	menu.handle_input(_touch(ctrl_tab, false))
+	var tc_row := tv.row_rect("touch_controls").get_center()
+	menu.handle_input(_touch(tc_row))
+	menu.handle_input(_touch(tc_row, false))
+	tv.advance(1.0)
 	for mode: String in ["move_controls", "move_hud"]:
 		if err != "":
 			break
-		# La página TOUCH es de la vista táctil: se toca la fila.
-		TouchAvailability.forget_buttons()
-		panel.show_page(PauseOptionsPanel.Page.TOUCH)
-		var page := panel.touch_page()
-		var row_at := page.row_hit_rect(mode).get_center() + page.position
+		var row_at := tv.row_rect(mode).get_center()
 		menu.handle_input(_touch(row_at))
 		menu.handle_input(_touch(row_at, false))
+		tv.advance(1.0)
 		var editor := panel.layout_editor()
 		if editor == null:
 			err = "%s no abrió el editor" % mode
 			break
 		if editor.piece_ids().has("pause"):
 			err = "%s deja mover la pausa" % mode
-		var at := Vector2(editor.piece_rect(editor.piece_ids()[0]).get_center())
 		if mode == "move_controls":
 			var pause_at := Vector2(editor.preview_touch().piece_rect("pause").get_center())
 			menu.handle_input(_touch(pause_at))
@@ -462,7 +466,7 @@ func test_editores_desde_la_pausa_y_pausa_fija() -> Variant:
 				err = "la pausa se arrastró en el editor"
 		elif editor.preview_hud() != hud:
 			err = "MOVE HUD no usa el HUD del nivel"
-		menu.handle_input(_key(KEY_ESCAPE))
+		editor.cancel()
 		if err == "" and (panel.layout_editor() != null or menu.screen() != PauseMenu.Screen.OPTIONS):
 			err = "%s: cancelar no volvió a OPTIONS" % mode
 		if err == "" and (hud.suppress_hud_pause or not hud.override_offsets.is_empty()):

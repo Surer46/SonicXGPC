@@ -263,32 +263,11 @@ func test_pausa_controles_siempre_visibles_en_tres_vistas() -> Variant:
 				if panel == null:
 					err = "%s: no abrió OPTIONS" % where
 				else:
-					# Las teclas dejaron la vista clásica: volver a la táctil.
+					# En táctil OPTIONS usa su propia vista (A218) sin palanca ni OK/BACK.
 					TouchAvailability.forget_buttons()
-					for pg: int in [PauseOptionsPanel.Page.GENERAL, PauseOptionsPanel.Page.TOUCH, PauseOptionsPanel.Page.CONTROLS]:
-						panel.show_page(pg)
-						var pwhere := "%s OPTIONS page=%d" % [where, pg]
-						if not menu.touch_controls().visible or menu.touch_controls().suppressed:
-							err = "%s: controles ocultos" % pwhere
-							break
-						if panel.row_ids().has("back"):
-							err = "%s: aparece fila BACK con táctil visible" % pwhere
-							break
-						var count := panel.row_ids().size()
-						var box := Rect2(menu.box_rect())
-						for step in count:
-							panel.selected_row = step
-							panel.focus_in_tabs = false
-							panel._refresh()
-							var chk := _check_no_overlap(panel.text_rects(), touch_rects, box, "%s row=%d" % [pwhere, step])
-							if chk != "":
-								err = chk
-								break
-							if not bounds.encloses(box):
-								err = "%s: recuadro fuera de vista %s" % [pwhere, str(box)]
-								break
-						if err != "":
-							break
+					menu._relayout()
+					if menu.touch_controls().visible or not panel.is_touch_view():
+						err = "%s OPTIONS: palanca visible o sin vista táctil" % where
 			sc.free()
 			if err != "":
 				break
