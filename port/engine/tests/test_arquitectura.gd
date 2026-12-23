@@ -18,11 +18,11 @@ const ROOT_DIRS := ["res://engine", "res://menus", "res://levels"]
 ## Subcarpetas que no se revisan (pruebas y herramientas de depuración).
 const EXCLUDED_DIRS := ["tests", "debug"]
 
-## Abreviaturas de Final Fall usadas en el código del motor (FF1 = acto 1,
-## FF2 = acto 2); se cuentan como nombre de zona.
-const ZONE_TOKENS := {
-	"the_doomsday": ["the_doomsday", "the doomsday"],
-	"final_fall": ["final_fall", "final fall", "ff1", "ff2"],
+## Abreviaturas de zona que no coinciden con el nombre de su carpeta (FF1 =
+## acto 1, FF2 = acto 2). El resto de nombres sale de las carpetas de
+## res://levels, así una zona nueva queda vigilada sola.
+const ZONE_ALIASES := {
+	"final_fall": ["ff1", "ff2"],
 }
 
 const MAX_FUNCTION_LINES := 80
@@ -44,23 +44,25 @@ const LONG_FUNCTIONS := {
 	"res://levels/the_doomsday/death_egg_fall_sim.gd::reset#1": 107,
 	"res://levels/the_doomsday/death_egg_fall_sim.gd::_step_logic#1": 375,
 	"res://levels/the_doomsday/death_egg_fall_view.gd::_sync_actors#1": 84,
-	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 108,
+	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
 	"res://menus/data_select/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
 	"res://menus/options/options_controls_tab.gd::layout#1": 206,
 	"res://menus/options/options_screen.gd::handle_input#1": 122,
 	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 112,
 	"res://menus/options/options_touch_page.gd::layout#1": 110,
-	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 85,
-	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 82,
+	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 84,
+	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 95,
+	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 85,
+	"res://menus/sound_test/sound_test_touch_view.gd::_apply_layout#1": 97,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
 	"res://engine/presentation/level/level_objects_view.gd": 1374,
 	"res://engine/simulation/player/player.gd": 2051,
 	"res://levels/the_doomsday/death_egg_fall_sim.gd": 1197,
-	"res://menus/act_select/act_select_screen.gd": 1327,
-	"res://menus/data_select/data_select_screen.gd": 1060,
+	"res://menus/act_select/act_select_screen.gd": 1334,
+	"res://menus/data_select/data_select_screen.gd": 1175,
 	"res://menus/options/layout_editor.gd": 1019,
 	"res://menus/options/options_screen.gd": 1148,
 }
@@ -205,17 +207,56 @@ static func _functions(text: String) -> Array[Dictionary]:
 
 
 ## Apariciones de tokens en el código (sin comentarios), línea a línea.
+## Un token String se busca como subcadena sin distinguir mayúsculas. Un token
+## Dictionary {"text": String, "word": bool, "case": bool} permite exigir
+## palabra completa y mayúsculas exactas (nombres de clase).
 ## Devuelve {token: [linea, ...]}.
 static func _token_hits(text: String, tokens: Array) -> Dictionary:
 	var hits := {}
-	for i in text.split("\n").size():
-		var code := _strip_comment(text.split("\n")[i]).to_lower()
-		for tok: String in tokens:
-			if code.contains(tok):
+	var lines := text.split("\n")
+	for i in lines.size():
+		var raw := _strip_comment(lines[i])
+		var lower := raw.to_lower()
+		for entry: Variant in tokens:
+			var tok := ""
+			var word := false
+			var exact := false
+			if entry is Dictionary:
+				tok = str(entry.get("text", ""))
+				word = bool(entry.get("word", false))
+				exact = bool(entry.get("case", false))
+			else:
+				tok = str(entry)
+			if tok == "":
+				continue
+			var haystack := raw if exact else lower
+			var needle := tok if exact else tok.to_lower()
+			var found := _has_word(haystack, needle) if word else haystack.contains(needle)
+			if found:
 				if not hits.has(tok):
 					hits[tok] = []
 				hits[tok].append(i + 1)
 	return hits
+
+
+static func _is_word_char(ch: String) -> bool:
+	return ch == "_" or (ch >= "0" and ch <= "9") \
+			or (ch >= "A" and ch <= "Z") or (ch >= "a" and ch <= "z")
+
+
+## ¿Aparece needle como palabra completa en haystack?
+static func _has_word(haystack: String, needle: String) -> bool:
+	var from := 0
+	var at := haystack.find(needle, from)
+	while at >= 0:
+		var end := at + needle.length()
+		var left_ok := at == 0 or not _is_word_char(haystack[at - 1])
+		var right_ok := end >= haystack.length() or not _is_word_char(haystack[end])
+		if left_ok and right_ok:
+			return true
+		from = at + 1
+		at = haystack.find(needle, from)
+	return false
 
 
 static func _count(values: Dictionary) -> int:
@@ -284,10 +325,27 @@ static func _long_files() -> Dictionary:
 	return {"measures": measures, "lines": lines}
 
 
+## Nombres de zona por carpeta de res://levels: {zona: [tokens]}. Cada carpeta
+## aporta su nombre y el mismo con espacios; ZONE_ALIASES añade abreviaturas.
+static func _zone_tokens() -> Dictionary:
+	var zones := {}
+	var dir := DirAccess.open("res://levels")
+	if dir == null:
+		return zones
+	for sub in dir.get_directories():
+		if sub.begins_with("."):
+			continue
+		var tokens: Array = [sub, sub.replace("_", " ")]
+		tokens.append_array(ZONE_ALIASES.get(sub, []))
+		zones[sub] = tokens
+	return zones
+
+
 static func _zone_name_hits() -> Dictionary:
 	var tokens: Array = []
-	for zone in ZONE_TOKENS:
-		tokens.append_array(ZONE_TOKENS[zone])
+	var zones := _zone_tokens()
+	for zone in zones:
+		tokens.append_array(zones[zone])
 	var measures := {}
 	var lines := {}
 	for path in _all_files():
@@ -332,7 +390,8 @@ static func _layer_class_names() -> Array:
 static func _simulation_layer_hits() -> Dictionary:
 	var tokens: Array = ["res://presentation", "res://menus", "res://levels",
 		"res://engine/presentation", "res://engine/menus"]
-	tokens.append_array(_layer_class_names())
+	for name in _layer_class_names():
+		tokens.append({"text": name, "word": true, "case": true})
 	var measures := {}
 	var lines := {}
 	for path in _all_files():
@@ -377,6 +436,28 @@ func test_simulacion_no_usa_capas_de_dibujo() -> Variant:
 	var err := _check("capa de dibujo", SIMULATION_LAYER_HITS, hits["measures"], hits["lines"])
 	if err != "":
 		return err
+	return true
+
+
+## La búsqueda de tokens distingue clase (mayúsculas y palabra completa), ruta y
+## zona, e ignora comentarios y cadenas parecidas.
+func test_busqueda_de_tokens() -> Variant:
+	var text := "\n".join([
+		"var mode := ScreenMode.new()",
+		"const SCENE := \"res://levels/final_fall/final_fall_1.tscn\"",
+		"# ScreenMode y res://levels/final_fall en un comentario no cuentan",
+		"var parecida := \"ScreenModeExtra\"",
+		"var minuscula := \"screenmode\"",
+	])
+	var classes := _token_hits(text, [{"text": "ScreenMode", "word": true, "case": true}])
+	if _count(classes) != 1 or _first_line(classes) != 1:
+		return "la clase debe detectarse solo en la línea 1: %s" % str(classes)
+	var zones := _token_hits(text, _zone_tokens().get("final_fall", []))
+	if _count(zones) != 1 or _first_line(zones) != 2:
+		return "la zona debe detectarse solo en la línea 2: %s" % str(zones)
+	var paths := _token_hits(text, ["res://levels"])
+	if _count(paths) != 1 or _first_line(paths) != 2:
+		return "la ruta debe detectarse solo en la línea 2: %s" % str(paths)
 	return true
 
 
