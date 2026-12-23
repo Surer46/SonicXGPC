@@ -582,7 +582,8 @@
       "layer": 1,
       "draw_order": 1426,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 69",
@@ -1728,7 +1729,8 @@
       "layer": 1,
       "draw_order": 1436,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 35",
@@ -1812,7 +1814,8 @@
       "layer": 1,
       "draw_order": 1435,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 22",
@@ -1824,7 +1827,8 @@
       "layer": 1,
       "draw_order": 1434,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 47",
@@ -6609,7 +6613,8 @@
       "layer": 1,
       "draw_order": 1425,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 66",
@@ -6746,7 +6751,8 @@
       "layer": 1,
       "draw_order": 1430,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 21",
@@ -6758,7 +6764,8 @@
       "layer": 1,
       "draw_order": 1427,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 25",
@@ -6770,7 +6777,8 @@
       "layer": 1,
       "draw_order": 1424,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 58",
@@ -6782,7 +6790,8 @@
       "layer": 1,
       "draw_order": 1428,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 22",
@@ -6794,7 +6803,8 @@
       "layer": 1,
       "draw_order": 1423,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Quick Backdrop 19",
@@ -7092,7 +7102,8 @@
       "layer": 1,
       "draw_order": 1429,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 2",
@@ -12387,7 +12398,8 @@
       "layer": 1,
       "draw_order": 1635,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Orange Block",
@@ -12399,7 +12411,8 @@
       "layer": 1,
       "draw_order": 1639,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Quick Backdrop 35",
@@ -12608,7 +12621,8 @@
       "layer": 1,
       "draw_order": 1637,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Quick Backdrop 30",
@@ -12712,7 +12726,8 @@
       "layer": 1,
       "draw_order": 1634,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Orange Block",
@@ -12724,7 +12739,8 @@
       "layer": 1,
       "draw_order": 1640,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 50",
@@ -12748,7 +12764,8 @@
       "layer": 1,
       "draw_order": 1636,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 88",
@@ -12784,7 +12801,8 @@
       "layer": 1,
       "draw_order": 1638,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 29",

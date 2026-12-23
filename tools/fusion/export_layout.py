@@ -598,6 +598,11 @@ def _detect_defects(
     return defects
 
 
+def is_visible_at_start(obj: mfa_reader.ObjectItem) -> bool:
+    """Return True if the Fusion object has the 'Visible at start' flag (0x08) set."""
+    return (obj.new_object_flags & 0x08) != 0
+
+
 def build_act_layout(
     mfa: mfa_reader.MFAReader,
     frame_index: int,
@@ -697,20 +702,21 @@ def build_act_layout(
                 in_col = obj.handle in static_collision_handles
                 quick_info = None
 
-            decor_raw.append(
-                {
-                    "object": obj.name,
-                    "object_handle": obj.handle,
-                    "type": obj.type_name,
-                    "image": first_image,
-                    "x": inst.x,
-                    "y": inst.y,
-                    "layer": inst.layer,
-                    "draw_order": inst_idx,
-                    "in_collision": in_col,
-                    "quick": quick_info,
-                }
-            )
+            decor_entry: dict[str, Any] = {
+                "object": obj.name,
+                "object_handle": obj.handle,
+                "type": obj.type_name,
+                "image": first_image,
+                "x": inst.x,
+                "y": inst.y,
+                "layer": inst.layer,
+                "draw_order": inst_idx,
+                "in_collision": in_col,
+                "quick": quick_info,
+            }
+            if obj.type_id == 2 and not is_visible_at_start(obj):
+                decor_entry["visible_at_start"] = False
+            decor_raw.append(decor_entry)
             continue
 
         # target == "objects"
@@ -1130,7 +1136,7 @@ def build_gui_frame_entry(
             "layer": inst.layer,
             "layer_name": layer_name_by_idx.get(inst.layer, ""),
             "draw_order": inst_idx,
-            "visible_at_start": (obj.new_object_flags & 0x08) != 0,
+            "visible_at_start": is_visible_at_start(obj),
         }
         if obj.type_id == 7:  # Counter
             if len(obj.images) < 10:

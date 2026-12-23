@@ -94,16 +94,16 @@ func test_orden_y_duracion_de_fases() -> Variant:
 	var after := audio.current_music_id()
 	intro.free()
 	audio.free()
-	# SEGA 179, autores 18+60+60+36, personajes 54+96+30, emblema 78+60, letras 104.
+	# SEGA 195, autores 180, personajes 220, emblema 78+60, letras 104.
 	var want := [
-		[IntroScreen.Phase.SEGA, 0], [IntroScreen.Phase.AUTHORS, 179],
-		[IntroScreen.Phase.CHARACTERS, 353], [IntroScreen.Phase.EMBLEM, 533],
-		[IntroScreen.Phase.LETTERS, 671], [IntroScreen.Phase.TITLE, 775],
+		[IntroScreen.Phase.SEGA, 0], [IntroScreen.Phase.AUTHORS, 195],
+		[IntroScreen.Phase.CHARACTERS, 375], [IntroScreen.Phase.EMBLEM, 595],
+		[IntroScreen.Phase.LETTERS, 733], [IntroScreen.Phase.TITLE, 837],
 	]
 	if seen != want:
 		return "fases %s, esperado %s" % [str(seen), str(want)]
-	if music_at != 179 + 60:
-		return "la música empieza en el tick %d, esperado 239" % music_at
+	if music_at != 195 + 60:
+		return "la música empieza en el tick %d, esperado 255" % music_at
 	if still_playing != "titlescreen" or after != "titlescreen":
 		return "la música se corta al llegar al título: '%s' '%s'" % [still_playing, after]
 	return true
@@ -114,41 +114,45 @@ func test_fundidos_y_rotulos() -> Variant:
 	var intro := _make(VIEWS[0], audio)
 	var err := ""
 	var cover := intro.cover_rect()
-	if cover.color != Color.BLACK or not intro.sega().visible:
-		err = "SEGA no entra desde negro"
-	_run(intro, 18)
-	if err == "" and cover.visible:
-		err = "SEGA sigue oscura a los 0,3 s"
-	_run(intro, 155 + 12 - 18)
-	if err == "" and (intro.sega().logo_sprite().scale.x < 2.0 or absf(cover.color.a - 0.5) > 0.01):
-		err = "el logo no crece mientras se apaga: %s %f" % [str(intro.sega().logo_sprite().scale), cover.color.a]
+	var bg := intro.sega().background_sprite()
+	var logo := intro.sega().logo_sprite()
+	if not intro.sega().visible or not bg.visible or bg.modulate.a != 1.0:
+		err = "SEGA no empieza con el fondo claro visible"
+	if err == "" and (logo.visible or cover.visible):
+		err = "SEGA muestra el logo o un fundido en el tick 0"
+	_run(intro, 15 + 9)
+	if err == "" and (not logo.visible or absf(logo.modulate.a - 0.5) > 0.01):
+		err = "logo SEGA a media aparición: %f" % logo.modulate.a
+	_run(intro, 155 + 8 - 24)
+	if err == "" and (logo.scale != Vector2.ONE or absf(logo.modulate.a - 0.4667) > 0.05):
+		err = "logo SEGA al salir: escala %s alfa %f" % [str(logo.scale), logo.modulate.a]
+	if err == "" and bg.scale.x <= 1.0:
+		err = "el fondo claro no se amplía al salir: %s" % str(bg.scale)
 
 	_run_to(intro, IntroScreen.Phase.AUTHORS)
-	var caption := intro.caption()
-	if err == "" and (caption.visible or intro.sega().visible):
+	var card := intro.card_sprite()
+	if err == "" and (intro.sega().visible or card.visible):
 		err = "autores no empieza en negro"
-	_run(intro, 18 + 30)
-	if err == "" and (not caption.visible or absf(caption.modulate.a - 0.5) > 0.01):
-		err = "autores a media aparición: %f" % caption.modulate.a
-	if err == "" and caption.lines != ["EUAN GALLACHER", "& JOSEPH WATERS", "PRESENT"]:
-		err = "texto de autores: %s" % str(caption.lines)
-	_run(intro, 30 + 60 + 18)
-	if err == "" and absf(caption.modulate.a - 0.5) > 0.01:
-		err = "autores a medio apagado: %f" % caption.modulate.a
+	_run(intro, 15)
+	if err == "" and (not card.visible or absf(card.modulate.a - 0.5) > 0.01):
+		err = "autores a media aparición: %f" % card.modulate.a
+	if err == "" and not card.texture.resource_path.ends_with("autores.png"):
+		err = "imagen de autores: %s" % card.texture.resource_path
+	_run(intro, 150 + 15 - 15)
+	if err == "" and absf(card.modulate.a - 0.5) > 0.01:
+		err = "autores a medio apagado: %f" % card.modulate.a
 
 	_run_to(intro, IntroScreen.Phase.CHARACTERS)
-	if err == "" and (cover.color != Color.WHITE or not cover.visible):
-		err = "personajes sin fogonazo"
-	_run(intro, 54)
-	if err == "" and (cover.visible or caption.modulate.a != 1.0):
-		err = "el fogonazo no ha bajado a los 0,9 s"
-	if err == "" and caption.lines != [
-			"SONIC THE HEDGEHOG", "KNUCKLES THE ECHIDNA", "& MILES \"TAILS\" PROWER", "IN..."]:
-		err = "texto de personajes: %s" % str(caption.lines)
-	for line: String in caption.lines:
-		for ch in line:
-			if err == "" and not IntroCaption.has_glyph(ch):
-				err = "falta el glifo '%s'" % ch
+	if err == "" and cover.visible:
+		err = "personajes no debe tener fogonazo blanco"
+	_run(intro, 15)
+	if err == "" and (not card.visible or absf(card.modulate.a - 0.5) > 0.01):
+		err = "personajes a media aparición: %f" % card.modulate.a
+	if err == "" and not card.texture.resource_path.ends_with("personajes.png"):
+		err = "imagen de personajes: %s" % card.texture.resource_path
+	_run(intro, 160 + 15 - 15)
+	if err == "" and absf(card.modulate.a - 0.5) > 0.01:
+		err = "personajes a medio apagado: %f" % card.modulate.a
 
 	_run_to(intro, IntroScreen.Phase.EMBLEM)
 	var title := intro.title_screen()
@@ -242,7 +246,7 @@ func test_saltar_en_cada_fase() -> Variant:
 			var ok := handled and intro.phase == IntroScreen.Phase.TITLE and title.visible \
 				and title.phase == TitleScreen.Phase.FADE_IN and title.fade_rect().visible \
 				and title.fade_rect().color.a == 1.0 and not intro.sega().visible \
-				and not intro.caption().visible and not intro.cover_rect().visible \
+				and not intro.card_sprite().visible and not intro.cover_rect().visible \
 				and not intro.emblem().letter_sprite("xg").visible \
 				and audio.current_music_id() == "titlescreen" and audio.sample_count(intro.melody) == 0
 			for piece: String in PIECES:
@@ -280,11 +284,15 @@ func test_tres_formatos_y_final_igual_al_titulo() -> Variant:
 		for phase: IntroScreen.Phase in [IntroScreen.Phase.AUTHORS, IntroScreen.Phase.CHARACTERS]:
 			_run_to(intro, phase)
 			_run(intro, 60)
-			for rect in intro.caption().line_rects():
-				var right := view.x - rect.end.x
-				if err == "" and (rect.position.x < 0 or absi(rect.position.x - right) > 1
-						or rect.position.y < 0 or rect.end.y > view.y):
-					err = "%s: línea descentrada o fuera: %s" % [str(view), str(rect)]
+			var card := intro.card_sprite()
+			if err == "" and card.texture != null:
+				var used := card.texture.get_image().get_used_rect()
+				var drawn := Rect2(card.position + Vector2(used.position), Vector2(used.size))
+				if not Rect2(Vector2.ZERO, Vector2(view)).encloses(drawn):
+					err = "%s: cartel cortado: %s" % [str(view), str(drawn)]
+				var center_err := absf((card.position.x + card.texture.get_width() * 0.5) - view.x * 0.5)
+				if err == "" and center_err > 0.5:
+					err = "%s: cartel descentrado: %.2f" % [str(view), center_err]
 
 		_run_to(intro, IntroScreen.Phase.TITLE)
 		_run(intro, 90)
@@ -304,7 +312,7 @@ func test_tres_formatos_y_final_igual_al_titulo() -> Variant:
 		want_prompt[2] = true
 		if err == "" and got != want:
 			err = "%s: el final difiere del título: %s / %s" % [str(view), str(got), str(want)]
-		if err == "" and (intro.sega().visible or intro.caption().visible or intro.cover_rect().visible
+		if err == "" and (intro.sega().visible or intro.card_sprite().visible or intro.cover_rect().visible
 				or intro.emblem().letter_sprite("sonic").visible):
 			err = "%s: quedan capas de la presentación encima" % str(view)
 		title.free()

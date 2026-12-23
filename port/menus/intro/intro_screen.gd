@@ -15,32 +15,35 @@ enum Phase {
 	TITLE,
 }
 
-const SEGA_FADE_IN_TICKS := 18
+## Tiempos de la escena 0 del original (eventos #22 a #32) y fundidos propios
+## de cada objeto leídos del .mfa (60 ticks/s).
+const SEGA_LOGO_IN_TICK := 15
+const SEGA_LOGO_FADE_IN_TICKS := 18
 const SEGA_MELODY_TICK := 15
-const SEGA_ZOOM_TICK := 155
-const SEGA_ZOOM_TICKS := 24
+const SEGA_OUT_TICK := 155
+const SEGA_LOGO_FADE_OUT_TICKS := 15
+const SEGA_DURATION := 195
 
-const AUTHORS_BLACK_TICKS := 18
-const AUTHORS_IN_TICKS := 60
-const AUTHORS_HOLD_TICKS := 60
-const AUTHORS_OUT_TICKS := 36
-## Evento #31: la música entra 60 ticks después de acabar SEGA.
+const CAPTION_FADE_TICKS := 30
+## Contador C = 1 al terminar SEGA (tick 195): C > 60 música, C > 150 sale
+## autores, C > 180 entra personajes, C > 340 sale personajes, C > 400 termina.
 const MUSIC_TICK := 60
-
-const CHARACTERS_FLASH_TICKS := 54
-const CHARACTERS_HOLD_TICKS := 96
-const CHARACTERS_OUT_TICKS := 30
+const AUTHORS_OUT_TICK := 150
+const AUTHORS_DURATION := 180
+const CHARACTERS_OUT_TICK := 160
+const CHARACTERS_DURATION := 220
 
 const REVEAL_TICKS := 60
 const PROMPT_DELAY_TICKS := 30
 
 const DURATIONS := {
-	Phase.SEGA: SEGA_ZOOM_TICK + SEGA_ZOOM_TICKS,
-	Phase.AUTHORS: AUTHORS_BLACK_TICKS + AUTHORS_IN_TICKS + AUTHORS_HOLD_TICKS + AUTHORS_OUT_TICKS,
-	Phase.CHARACTERS: CHARACTERS_FLASH_TICKS + CHARACTERS_HOLD_TICKS + CHARACTERS_OUT_TICKS,
+	Phase.SEGA: SEGA_DURATION,
+	Phase.AUTHORS: AUTHORS_DURATION,
+	Phase.CHARACTERS: CHARACTERS_DURATION,
 	Phase.EMBLEM: IntroEmblem.SPARKLE_ONLY_TICKS + IntroEmblem.EMBLEM_FADE_TICKS,
 }
 
+## Conservadas para pruebas heredadas (test_a168_menus_adaptativos).
 const AUTHORS_LINES := ["EUAN GALLACHER", "& JOSEPH WATERS", "PRESENT"]
 const CHARACTERS_LINES := [
 	"SONIC THE HEDGEHOG", "KNUCKLES THE ECHIDNA", "& MILES \"TAILS\" PROWER", "IN...",
@@ -71,7 +74,8 @@ var _safe := Rect2i()
 var _black: ColorRect = null
 var _title: TitleScreen = null
 var _sega: IntroSega = null
-var _caption: IntroCaption = null
+var _card: Sprite2D = null
+var _card_textures: Dictionary = {}
 var _emblem: IntroEmblem = null
 var _cover: ColorRect = null
 
@@ -167,8 +171,8 @@ func sega() -> IntroSega:
 	return _sega
 
 
-func caption() -> IntroCaption:
-	return _caption
+func card_sprite() -> Sprite2D:
+	return _card
 
 
 func emblem() -> IntroEmblem:
@@ -187,6 +191,7 @@ func _set_view(view: Vector2i) -> void:
 	_cover.size = Vector2(view_size)
 	_title.view_size = view_size
 	_sega.setup(view_size, villains)
+	_fit_card()
 	_emblem.setup(view_size, _title.piece_sprite("logo").position)
 	_apply_visuals()
 
@@ -237,9 +242,12 @@ func _build_nodes(p_mobile: Variant) -> void:
 	add_child(_sega)
 	_sega.setup(view_size, villains)
 
-	_caption = IntroCaption.new()
-	_caption.name = "Rotulo"
-	add_child(_caption)
+	_card_textures = _load_card_textures()
+	_card = Sprite2D.new()
+	_card.name = "Cartel"
+	_card.centered = false
+	_card.visible = false
+	add_child(_card)
 
 	_emblem = IntroEmblem.new()
 	_emblem.name = "Emblema"
@@ -262,31 +270,19 @@ func _make_rect(node_name: String, color: Color) -> ColorRect:
 func _apply_visuals() -> void:
 	_black.visible = phase != Phase.TITLE
 	_sega.visible = phase == Phase.SEGA
-	_caption.visible = false
-	_caption.modulate.a = 1.0
+	_card.visible = false
+	_card.modulate.a = 1.0
 	_cover.visible = false
 	_title.visible = phase >= Phase.EMBLEM
 	_emblem.hide_all()
 
 	match phase:
 		Phase.SEGA:
-			var zoom_ticks := phase_tick - SEGA_ZOOM_TICK
-			_sega.show_tick(phase_tick, zoom_ticks)
-			var alpha := 1.0 - float(phase_tick) / SEGA_FADE_IN_TICKS
-			if zoom_ticks > 0:
-				alpha = float(zoom_ticks) / SEGA_ZOOM_TICKS
-			_set_cover(Color.BLACK, alpha)
+			_sega.show_tick(phase_tick, phase_tick - SEGA_OUT_TICK, sega_logo_alpha(phase_tick))
 		Phase.AUTHORS:
-			var local := phase_tick - AUTHORS_BLACK_TICKS
-			var out := local - AUTHORS_IN_TICKS - AUTHORS_HOLD_TICKS
-			var alpha := float(local) / AUTHORS_IN_TICKS
-			if out > 0:
-				alpha = 1.0 - float(out) / AUTHORS_OUT_TICKS
-			_show_caption(AUTHORS_LINES, alpha)
+			_show_card("autores", card_alpha(phase_tick, AUTHORS_OUT_TICK))
 		Phase.CHARACTERS:
-			var out := phase_tick - CHARACTERS_FLASH_TICKS - CHARACTERS_HOLD_TICKS
-			_show_caption(CHARACTERS_LINES, 1.0 - float(maxi(out, 0)) / CHARACTERS_OUT_TICKS)
-			_set_cover(Color.WHITE, 1.0 - float(phase_tick) / CHARACTERS_FLASH_TICKS)
+			_show_card("personajes", card_alpha(phase_tick, CHARACTERS_OUT_TICK))
 		Phase.EMBLEM:
 			_show_title_emblem(_emblem.show_emblem_tick(phase_tick))
 		Phase.LETTERS:
@@ -296,15 +292,51 @@ func _apply_visuals() -> void:
 			_title.backdrop().show_all()
 
 
-func _show_caption(lines: Array, alpha: float) -> void:
-	_caption.show_lines(lines, view_size)
-	_caption.modulate.a = clampf(alpha, 0.0, 1.0)
-	_caption.visible = _caption.modulate.a > 0.0
+static func sega_logo_alpha(t: int) -> float:
+	if t < SEGA_LOGO_IN_TICK:
+		return 0.0
+	if t < SEGA_OUT_TICK:
+		return clampf(float(t - SEGA_LOGO_IN_TICK) / SEGA_LOGO_FADE_IN_TICKS, 0.0, 1.0)
+	return clampf(1.0 - float(t - SEGA_OUT_TICK) / SEGA_LOGO_FADE_OUT_TICKS, 0.0, 1.0)
 
 
-func _set_cover(color: Color, alpha: float) -> void:
-	_cover.color = Color(color, clampf(alpha, 0.0, 1.0))
-	_cover.visible = _cover.color.a > 0.0
+static func card_alpha(t: int, out_tick: int) -> float:
+	if t <= out_tick:
+		return clampf(float(t) / CAPTION_FADE_TICKS, 0.0, 1.0)
+	return clampf(1.0 - float(t - out_tick) / CAPTION_FADE_TICKS, 0.0, 1.0)
+
+
+func _load_card_textures() -> Dictionary:
+	var out: Dictionary = {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(IntroSega.JSON_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return out
+	var pieces: Dictionary = parsed.get("piezas", {})
+	for key: String in ["autores", "personajes"]:
+		if not pieces.has(key):
+			continue
+		var path := IntroSega.DIR + str(pieces[key]["archivo"])
+		if ResourceLoader.exists(path):
+			out[key] = load(path)
+	return out
+
+
+func _show_card(key: String, alpha: float) -> void:
+	_card.texture = _card_textures.get(key)
+	_fit_card()
+	_card.modulate.a = clampf(alpha, 0.0, 1.0)
+	_card.visible = _card.texture != null and _card.modulate.a > 0.0
+
+
+func _fit_card() -> void:
+	if _card == null or _card.texture == null:
+		return
+	var size := _card.texture.get_size()
+	_card.scale = Vector2.ONE
+	_card.position = Vector2(
+		floorf((view_size.x - size.x) * 0.5),
+		floorf((view_size.y - size.y) * 0.5)
+	)
 
 
 func _show_title_emblem(alpha: float) -> void:

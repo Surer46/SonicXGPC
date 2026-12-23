@@ -37,14 +37,22 @@ Conversión de referencia: 60 ticks/s (`1 tick ≈ 16,67 ms`; `ticks ≈ ms × 0
 | `1800` | `108` | `#15` (héroes) | `Active 2` cambia a la **izquierda** (`direction(65536)` = dir 16). |
 | `1800` | `108` | `#16` (villanos) | `Active 3` cambia a la **izquierda** (`direction(65536)` = dir 16). |
 | `2200` | `132` | `#17` (villanos) | `Active 2` cambia a la **izquierda** (`direction(65536)` = dir 16). |
-| `~2583` (`AltVal(A) == 125`) | `~155` | `#23` | `Background` ejecuta `code=35 [0]` (**SIN CONFIRMAR** si activa flag 0 para `#26`) y destruye `Sega` (`code=24`). |
-| `~2583+` (flag 0) | `~155+` | `#26` | `Background` baja su borde inferior (`YBottom('Background') + 5`, `code=39`) y crece multiplicando escala por **`1.07`** cada tick (`code=85`, param `0`). **SIN CONFIRMAR:** qué eje devuelve `expr_81('Background')` (escala X, Y o uniforme). |
+| `~2583` (`AltVal(A) == 125`) | `~155` | `#23` | `Background` activa el flag 0 (`code=35 [0]`) para `#26` y destruye `Sega` (`code=24`). |
+| `~2583+` (flag 0) | `~155+` | `#26` | `Background` sube su semitransparencia en `+5` por tick (`code=39`, `0` opaco a `128` invisible) y multiplica su escala uniforme por **`1.07`** cada tick (`code=85`, param `0`, desde su esquina superior izquierda). |
 | `~3250` (`AltVal(A) == 165`) | `~195` | `#24` (4:3) / `#25` (16:9) | Activa `Group 3` (truco `HOPE`, `#50`), destruye `Background`, pone `Counter 2 = 1` y crea `Presents` (4:3) o `Presents 3` (16:9) en `(0, 0)`. |
 | `AltVal(A)==165` + 60 ticks | `~255` | `#31` | Reproduce `Titlescreen` en el **canal 32** (`Sound code=11`). |
 | `AltVal(A)==165` + 150 ticks | `~345` | `#27` | Destruye `Presents` y `Presents 3`. |
 | `AltVal(A)==165` + 180 ticks | `~375` | `#28` (4:3) / `#29` (16:9) | Crea `Presents 2` (4:3) o `Presents 4` (16:9) en `(0, 0)`. |
 | `AltVal(A)==165` + 340 ticks | `~535` | `#30` | Destruye `Presents 2` y `Presents 4`. |
 | `AltVal(A)==165` + 400 ticks | `~595` | `#32` | Pasa a la siguiente escena (`Title Screen`, `Storyboard code=0`). |
+
+### Fundidos propios de los objetos (leídos del `.mfa`)
+
+| Objeto | Fundido de entrada | Fundido de salida |
+| --- | ---: | ---: |
+| `Sega` (logo) | `300 ms` (`18 ticks`) | `250 ms` (`15 ticks`) |
+| `Presents 3` (autores 16:9, imagen `8181`) | `500 ms` (`30 ticks`) | `500 ms` (`30 ticks`) |
+| `Presents 4` (personajes 16:9, imagen `8888`) | `500 ms` (`30 ticks`) | `500 ms` (`30 ticks`) |
 
 ### Atajo de salto (`#34`–`#36`) y truco (`#37`, `#50`)
 
