@@ -259,7 +259,7 @@ func test_cada_accion_suena_una_vez() -> Variant:
 
 	_tap(opt, _row(opt, "up"))
 	err += _heard("celda", ACCEPT)
-	if not opt.capturing or view.value_node("up").text != OptionsControlsTab.TEXT_PRESS_BUTTON:
+	if not opt.capturing or view.value_node("up").text != OptionRows.TEXT_PRESS_BUTTON:
 		err += "la celda no empezó la captura; "
 	_tap(opt, Vector2(1, 1))
 	err += _heard("cancelar tocando fuera", "")

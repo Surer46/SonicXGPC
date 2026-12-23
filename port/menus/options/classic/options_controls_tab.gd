@@ -1,7 +1,6 @@
 class_name OptionsControlsTab
 extends Node2D
-## Pestaña CONTROLS clásica (A77 / A78) y reglas de qué controles se enseñan,
-## comunes a OPTIONS (clásica y táctil) y a las opciones de la pausa (A217).
+## Pestaña CONTROLS clásica (A77 / A78). Qué filas salen lo decide OptionRows.
 ##
 ## Gestiona la tabla de reasignación de teclado y mando (con iconos de
 ## port/assets/ui/tactil/mando/ según marca del mando), la captura de tecla o
@@ -21,19 +20,13 @@ const CONTROLS_STEP_Y := 21
 const ICON_SIZE := 20
 const RESET_BACK_GAP := 16
 const HUD_RESET_GAP := 16
-const LABEL_MOVE_HUD := "MOVE HUD"
 const CAPTURE_TIMEOUT_TICKS := 8 * 60
 const TEXT_PRESS_KEY := "PRESS KEY"
-const TEXT_PRESS_BUTTON := "PRESS BUTTON"
 const COL_KEYBOARD := 0
 const COL_GAMEPAD := 1
 
 ## Sobrescritura de nombre de mando para pruebas (String o null).
 static var joy_name_override: Variant = null
-## Fila INTERFACE (A221): solo en móvil con mando, la primera de la pestaña.
-const ROW_INTERFACE := "interface"
-const LABEL_INTERFACE := "INTERFACE"
-const WIDEST_INTERFACE := "CLASSIC"
 const VALUE_GAP := 8
 
 var _keyboard := true
@@ -80,56 +73,11 @@ static func has_gamepad() -> bool:
 	return TouchAvailability.has_gamepad()
 
 
-## Antepone la fila INTERFACE a las filas táctiles de la pestaña CONTROLS.
-static func with_interface_row(
-	rows: Array[Dictionary], page: String, settings: UserSettings
-) -> Array[Dictionary]:
-	if page == "controls" and TouchAvailability.has_interface_option():
-		rows.push_front({
-			"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "arrows",
-			"value": OptionValues.label(settings, ROW_INTERFACE), "widest": WIDEST_INTERFACE,
-		})
-	return rows
-
-
-## En móvil el teclado no se configura.
-static func show_keyboard(mobile: bool) -> bool:
-	return not mobile
-
-
-## La vista táctil solo enseña la tabla del mando si hay uno conectado; la
-## clásica la enseña siempre.
-static func show_gamepad_table(touch_view: bool) -> bool:
-	return has_gamepad() if touch_view else true
-
-
 ## RESET de la tabla del mando: las teclas guardadas no cambian.
 static func reset_gamepad(settings: UserSettings) -> void:
 	var keys := settings.key_bindings.duplicate()
 	settings.reset_controls()
 	settings.key_bindings = keys
-
-
-static func build_row_definitions(
-	include_move_hud: bool, include_back: bool = true, include_table: bool = true
-) -> Array[Dictionary]:
-	var rows: Array[Dictionary] = []
-	if TouchAvailability.has_interface_option():
-		rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "value"})
-	if include_table:
-		for slot_def in UserSettings.CONTROL_SLOTS:
-			rows.append({
-				"id": str(slot_def["id"]),
-				"label": str(slot_def["label"]),
-				"type": "bind",
-			})
-	if include_move_hud:
-		rows.append({"id": "move_hud", "label": LABEL_MOVE_HUD, "type": "move_hud"})
-	if include_table:
-		rows.append({"id": "reset", "label": "RESET", "type": "reset"})
-	if include_back:
-		rows.append({"id": "back", "label": "BACK", "type": "back"})
-	return rows
 
 
 func setup(p_settings: UserSettings, p_rows: Array[Dictionary], keyboard := true) -> void:
@@ -210,7 +158,7 @@ func layout(
 	var action_y := back_y - RESET_BACK_GAP
 	var reset_x := kb_x
 	if has_hud:
-		reset_x = maxi(kb_x, margin + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP)
+		reset_x = maxi(kb_x, margin + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
 
 	var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
 	var step_y := CONTROLS_STEP_Y
@@ -263,7 +211,7 @@ func layout(
 						var t_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						x_left = t_band.x
 						row_right = t_band.y
-					var r_x := maxi(kb_x, x_left + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP)
+					var r_x := maxi(kb_x, x_left + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
 					x_right = r_x + UiText.text_width("RESET")
 					if x_right > row_right:
 						needs_scroll = true
@@ -277,7 +225,7 @@ func layout(
 						var rs_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						rs_left = rs_band.x
 						row_right = rs_band.y
-					var base_x := maxi(kb_x, rs_left + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else kb_x
+					var base_x := maxi(kb_x, rs_left + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else kb_x
 					x_left = base_x
 					x_right = base_x + UiText.text_width("RESET")
 					if x_right > row_right:
@@ -357,7 +305,7 @@ func layout(
 				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
 			elif rtype == "reset":
 				var lx := _left_x(action_y, action_y + text_h, margin, touch_rects, eff_view_w, pad)
-				var rx := maxi(kb_x, lx + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else reset_x
+				var rx := maxi(kb_x, lx + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else reset_x
 				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
 			else:
 				var lx := _left_x(back_y, back_y + text_h, margin, touch_rects, eff_view_w, pad)
@@ -466,7 +414,7 @@ func refresh(focus_in_tabs: bool) -> void:
 				gp_icon.texture = null
 				gp_icon.visible = false
 				gp.visible = true
-				gp.text = TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(joy_btn)
+				gp.text = OptionRows.TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(joy_btn)
 				gp.selected = is_sel and selected_column == COL_GAMEPAD
 		elif rtype == "value":
 			var name_text: UiText = entry["label"]

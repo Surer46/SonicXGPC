@@ -134,7 +134,7 @@ func set_box(box: Rect2i) -> void:
 	if _controls != null:
 		_list_scroll_active = false
 		_controls.position = Vector2(0, box.position.y + TOP_PAD - OptionsControlsTab.CONTROLS_HEADER_Y)
-		var gp_x := right - UiText.text_width(OptionsControlsTab.TEXT_PRESS_BUTTON)
+		var gp_x := right - UiText.text_width(OptionRows.TEXT_PRESS_BUTTON)
 		var kb_x := left + UiText.text_width("JUMP 2") + 8
 		_controls.layout(left, kb_x, gp_x, CONTROLS_BACK_Y, [], _view.x, 2, max_bottom_y)
 	else:
@@ -399,24 +399,6 @@ func _current_tab_id() -> String:
 	return str(_tabs[selected_tab]["id"])
 
 
-func _general_rows() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if not _mobile:
-		out.append({"id": "fullscreen", "label": "FULLSCREEN"})
-	out.append({"id": "scaling", "label": "SCALING"})
-	out.append({"id": "scanlines", "label": "SCANLINES"})
-	out.append({"id": "fps_counter", "label": "FPS COUNTER"})
-	if UserSettings.has_multiple_playable_characters():
-		out.append({"id": "hud_style", "label": "HUD STYLE"})
-	out.append({"id": "animation", "label": "ANIMATION"})
-	out.append({"id": "music_volume", "label": "MUSIC"})
-	out.append({"id": "sfx_volume", "label": "SFX"})
-	out.append({"id": "controls", "label": "CONTROLS"})
-	if _back_row:
-		out.append({"id": "back", "label": "BACK"})
-	return out
-
-
 func _ensure_touch_nodes() -> void:
 	if _touch_view != null:
 		return
@@ -503,14 +485,14 @@ func _rebuild() -> void:
 	if _header != null:
 		_header.visible = false
 
-	_rows = _general_rows()
+	_rows = OptionRows.build_pause_rows(_mobile, _back_row)
 	match page:
 		Page.CONTROLS:
 			_controls = OptionsControlsTab.new()
 			_controls.name = "Controls"
 			add_child(_controls)
-			var rows := OptionsControlsTab.build_row_definitions(_has_touch(), _back_row)
-			_controls.setup(_settings, rows, OptionsControlsTab.show_keyboard(_mobile))
+			var rows := OptionRows.build_row_definitions(_has_touch(), _back_row)
+			_controls.setup(_settings, rows, OptionRows.show_keyboard(_mobile))
 			_controls.move_hud_requested.connect(_open_editor.bind(LayoutEditor.Mode.HUD))
 			_controls.settings_changed.connect(_on_settings_changed)
 			_controls.back_requested.connect(_back)
@@ -540,7 +522,7 @@ func _build_touch() -> void:
 		add_child(_controls)
 		var ctrl_rows: Array[Dictionary] = []
 		ctrl_rows.assign(_tabs[selected_tab]["rows"])
-		_controls.setup(_settings, ctrl_rows, OptionsControlsTab.show_keyboard(_mobile))
+		_controls.setup(_settings, ctrl_rows, OptionRows.show_keyboard(_mobile))
 		_controls.settings_changed.connect(_on_settings_changed)
 	elif _current_tab_id() == "engine":
 		_engine_tab = OptionsEngineTab.new()
@@ -575,7 +557,7 @@ func _push_touch() -> void:
 		if _controls.selected_row >= 0 and _controls.selected_row < ids.size():
 			capturing_slot = ids[_controls.selected_row]
 	var page_id := "touch" if _in_touch_page else _current_tab_id()
-	var rows := OptionsControlsTab.with_interface_row(OptionRows.build_touch_rows(
+	var rows := OptionRows.with_interface_row(OptionRows.build_touch_rows(
 		_current_tab_id(), tab_rows, _in_touch_page, _settings, capturing_slot
 	), page_id, _settings)
 	_touch_view.show_cursor = TouchAvailability.show_cursor()
@@ -692,7 +674,7 @@ func _back() -> void:
 
 
 func _index_of(id: String) -> int:
-	var rows := _general_rows()
+	var rows := OptionRows.build_pause_rows(_mobile, _back_row)
 	for i in rows.size():
 		if str(rows[i]["id"]) == id:
 			return i
@@ -708,12 +690,12 @@ func _on_interface_row() -> bool:
 	if _controls == null:
 		return false
 	var ids := _controls.row_ids()
-	return selected_row < ids.size() and ids[selected_row] == OptionsControlsTab.ROW_INTERFACE
+	return selected_row < ids.size() and ids[selected_row] == OptionRows.ROW_INTERFACE
 
 
 func _horizontal(delta: int) -> void:
 	if _on_interface_row():
-		_change(OptionsControlsTab.ROW_INTERFACE, delta, false)
+		_change(OptionRows.ROW_INTERFACE, delta, false)
 	elif _controls != null:
 		_controls.selected_row = selected_row
 		if _controls.handle_horizontal():
@@ -724,7 +706,7 @@ func _horizontal(delta: int) -> void:
 
 func _accept() -> void:
 	if _on_interface_row():
-		_change(OptionsControlsTab.ROW_INTERFACE, 1, true)
+		_change(OptionRows.ROW_INTERFACE, 1, true)
 	elif _controls != null:
 		_controls.selected_row = selected_row
 		if _controls.activate_selected():
@@ -751,7 +733,7 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 		var next_view := ScreenMode.size_of(_settings.aspect)
 		set_view(next_view)
 		view_changed.emit(next_view)
-	elif id == OptionsControlsTab.ROW_INTERFACE:
+	elif id == OptionRows.ROW_INTERFACE:
 		_follow_interface()
 	var after := OptionValues.label(_settings, id)
 	if after == before:
@@ -767,7 +749,7 @@ func _follow_interface() -> void:
 		_rebuild()
 		layout_changed.emit()
 	if _touch_mode:
-		_touch_view.set_cursor(OptionsControlsTab.ROW_INTERFACE)
+		_touch_view.set_cursor(OptionRows.ROW_INTERFACE)
 		return
 	selected_row = 0
 	_refresh()

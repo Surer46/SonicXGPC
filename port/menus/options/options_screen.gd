@@ -629,7 +629,7 @@ func _rebuild_current_tab_content(include_back: bool = true) -> void:
 		_content_root.add_child(_controls_tab)
 		_controls_tab.selected_row = selected_row
 		_controls_tab.selected_column = selected_column
-		_controls_tab.setup(_settings, _current_rows, OptionsControlsTab.show_keyboard(_is_mobile))
+		_controls_tab.setup(_settings, _current_rows, OptionRows.show_keyboard(_is_mobile))
 		_controls_tab.settings_changed.connect(_on_subpage_settings_changed)
 		_controls_tab.move_hud_requested.connect(func() -> void: _open_editor(LayoutEditor.Mode.HUD))
 		_controls_tab.back_requested.connect(_go_back)
@@ -997,7 +997,7 @@ func _switch_tab(delta: int) -> void:
 
 func _handle_horizontal(delta: int) -> bool:
 	if _on_interface_row():
-		_cycle_option(OptionsControlsTab.ROW_INTERFACE, delta)
+		_cycle_option(OptionRows.ROW_INTERFACE, delta)
 		return true
 	if _controls_tab != null:
 		var ok := _controls_tab.handle_horizontal()
@@ -1020,22 +1020,22 @@ func _on_interface_row() -> bool:
 		return false
 	var ids := _controls_tab.row_ids()
 	return selected_row >= 0 and selected_row < ids.size() \
-			and ids[selected_row] == OptionsControlsTab.ROW_INTERFACE
+			and ids[selected_row] == OptionRows.ROW_INTERFACE
 
 
 ## La vista acaba de cambiar por INTERFACE: se queda en esa fila.
 func _select_interface_row() -> void:
 	focus_in_tabs = false
 	if _controls_tab != null:
-		_set_active_row(maxi(_controls_tab.row_ids().find(OptionsControlsTab.ROW_INTERFACE), 0))
+		_set_active_row(maxi(_controls_tab.row_ids().find(OptionRows.ROW_INTERFACE), 0))
 	_refresh_values_and_selection()
 	if _touch.shown():
-		_touch.view.set_cursor(OptionsControlsTab.ROW_INTERFACE)
+		_touch.view.set_cursor(OptionRows.ROW_INTERFACE)
 
 
 func _activate_controls_row() -> bool:
 	if _on_interface_row():
-		_cycle_option(OptionsControlsTab.ROW_INTERFACE, 1, true)
+		_cycle_option(OptionRows.ROW_INTERFACE, 1, true)
 		return true
 	var ok := _controls_tab.activate_selected()
 	if ok:
@@ -1071,7 +1071,7 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	_save_and_apply()
 	if row_id == "screen_size":
 		view_size = ScreenMode.size_of(_settings.aspect)
-	if row_id == OptionsControlsTab.ROW_INTERFACE:
+	if row_id == OptionRows.ROW_INTERFACE:
 		rebuild_tabs()
 		_select_interface_row()
 	else:
