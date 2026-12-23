@@ -10,6 +10,8 @@ extends Node2D
 const MIN_HIT := 28.0
 
 var _pressed := false
+## Aspecto impuesto por el parpadeo: -1 ninguno, 0 normal, 1 elegido.
+var _blink := -1
 
 
 func _init() -> void:
@@ -25,6 +27,22 @@ func set_pressed(value: bool) -> void:
 
 func is_pressed() -> bool:
 	return _pressed
+
+
+## Impone el aspecto elegido o el normal mientras dura el parpadeo (TouchBlink).
+func set_blink(lit: bool) -> void:
+	_blink = 1 if lit else 0
+	queue_redraw()
+
+
+func clear_blink() -> void:
+	_blink = -1
+	queue_redraw()
+
+
+## Aspecto elegido que toca pintar; own es el que tendría sin parpadeo.
+func shows_chosen(own: bool) -> bool:
+	return own if _blink < 0 else _blink == 1
 
 
 ## Rectángulo de la pieza en coordenadas locales, sin sombra ni resplandor.

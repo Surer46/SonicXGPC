@@ -6,6 +6,9 @@ extends Node2D
 ## Solo dibujo y gestos. PauseMenu le pasa lo que hay que enseñar (show_state) y
 ## recibe señales: aquí no se decide qué está bloqueado ni se cambia de estado.
 
+## *_tapped avisa al tocar (para el sonido); *_activated, al acabar el parpadeo.
+signal option_tapped(id: String)
+signal answer_tapped(yes: bool)
 signal option_activated(id: String)
 signal answer_activated(yes: bool)
 signal close_finished
@@ -56,7 +59,14 @@ const PANEL_LINE := Color("606890")
 var title_texture_path := ""
 ## () -> Image de la partida congelada. Vacío: se lee la pantalla una vez.
 var snapshot_source: Callable = Callable()
+## true: enseña la opción elegida (mando). Con el dedo no hay selección fija.
+var show_cursor := false:
+	set(value):
+		show_cursor = value
+		if _background != null:
+			_apply()
 
+var _blink := TouchBlink.new()
 var _phase: Phase = Phase.HIDDEN
 var _clock := 0.0
 var _view := Vector2i.ZERO
@@ -130,7 +140,7 @@ func set_layout(view_size: Vector2i) -> void:
 	var safe := ScreenMode.safe_rect(view_size)
 	if view_size == _view and safe == _safe:
 		return
-	_gesture.cancel()
+	_cancel_interaction()
 	_view = view_size
 	_safe = safe
 	_background.view_size = view_size
@@ -183,7 +193,7 @@ func activate(animate: bool) -> void:
 
 func deactivate() -> void:
 	_cancel_capture()
-	_gesture.cancel()
+	_cancel_interaction()
 	_phase = Phase.HIDDEN
 	visible = false
 
@@ -199,7 +209,7 @@ func forget_snapshot() -> void:
 func play_close() -> bool:
 	if _phase != Phase.OPENING and _phase != Phase.SHOWN:
 		return false
-	_gesture.cancel()
+	_cancel_interaction()
 	# Cerrando a media entrada, se vuelve desde donde estaba.
 	_clock = CLOSE_TIME * (minf(_clock / OPEN_TIME, 1.0) if _phase == Phase.OPENING else 1.0)
 	_phase = Phase.CLOSING
@@ -222,6 +232,17 @@ func advance(delta: float) -> void:
 				return
 			deactivate()
 			close_finished.emit()
+	# Al final: la acción puede empezar la salida, que corre desde el cuadro siguiente.
+	_blink.advance(delta)
+
+
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
+func _cancel_interaction() -> void:
+	_gesture.cancel()
+	_blink.cancel()
 
 
 func _process(delta: float) -> void:
@@ -231,14 +252,16 @@ func _process(delta: float) -> void:
 func handle_input(event: InputEvent) -> bool:
 	if _phase != Phase.SHOWN:
 		return false
+	if _blink.is_running():
+		return true
 	return _gesture.handle_event(event)
 
 
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, \
-		NOTIFICATION_EXIT_TREE:
-			_gesture.cancel()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_EXIT_TREE:
+			_cancel_interaction()
 
 
 func plate(id: String) -> TouchPlate:
@@ -462,26 +485,29 @@ func _apply_plates(progress: float) -> void:
 		var local := progress
 		if progress < 1.0:
 			local = clampf((progress * duration - i * PLATE_DELAY) / span, 0.0, 1.0)
+		var piece: TouchPlate = _plates[id]
+		var lit := _blink.lit_for(piece)
+		var chosen := lit or (show_cursor and selected)
 		var x := _safe.position.x + PLATE_MARGIN + (count - 1 - i) * PLATE_STAGGER
-		x += SELECT_SHIFT if selected else 0
+		x += SELECT_SHIFT if chosen else 0
 		var at := Vector2(roundf(x - (1.0 - _ease(local)) * slide),
 				roundf(_safe.position.y + PLATES_TOP + i * step))
-		var piece: TouchPlate = _plates[id]
 		piece.set_size(_plate_width, PLATE_HEIGHT)
 		piece.position = at
 		if not enabled:
 			piece.set_state(TouchPlate.State.LOCKED)
 		else:
-			piece.set_state(TouchPlate.State.SELECTED if selected else TouchPlate.State.NORMAL)
+			piece.set_state(TouchPlate.State.SELECTED if show_cursor and selected else TouchPlate.State.NORMAL)
 		var height := piece.logical_rect().size.y
 		var label: Node2D = _labels[id]
 		if label is TouchTitle:
 			var title := label as TouchTitle
+			title.set_silver(not (show_cursor or lit))
 			title.position = at + Vector2(floorf(_plate_width / 2.0),
 					floorf((height - title.logical_rect().size.y) / 2.0))
 		else:
 			var text := label as UiText
-			text.selected = selected
+			text.selected = chosen
 			text.disabled = not enabled
 			text.position = at + Vector2(floorf(_plate_width / 2.0),
 					floorf((height - UiStyle.glyph_height() - 2 * UiStyle.TEXT_BOX_PAD) / 2.0))
@@ -543,10 +569,12 @@ func _apply_confirm() -> void:
 		var title := _answer_titles[i]
 		title.position = piece.position + Vector2(floorf(width / 2.0),
 				floorf((piece.logical_rect().size.y - title.logical_rect().size.y) / 2.0))
-	_answers[0].set_state(TouchPlate.State.NORMAL if _confirm_yes else TouchPlate.State.SELECTED)
+	_answers[0].set_state(TouchPlate.State.SELECTED if show_cursor and not _confirm_yes
+			else TouchPlate.State.NORMAL)
 	_answers[1].set_state(TouchPlate.State.RED)
-	# YES es rojo y plateado; con el foco, sus letras pasan a doradas.
-	_answer_titles[1].set_silver(not _confirm_yes)
+	# Con cursor, NO lleva letras doradas y YES solo con el foco; sin él, ninguna.
+	_answer_titles[0].set_silver(not (show_cursor or _blink.lit_for(_answers[0])))
+	_answer_titles[1].set_silver(not ((show_cursor and _confirm_yes) or _blink.lit_for(_answers[1])))
 
 
 ## {piezas que se hunden juntas, qué activan}; vacío si no hay nada ahí.
@@ -580,9 +608,14 @@ func _on_tapped(pos: Vector2) -> void:
 	var target := _target_at(pos)
 	_release_pressed()
 	if target.has("yes"):
-		answer_activated.emit(bool(target["yes"]))
+		var yes := bool(target["yes"])
+		answer_tapped.emit(yes)
+		_blink.start([_answers[1 if yes else 0]], func() -> void: answer_activated.emit(yes), _apply)
 	elif target.has("id"):
-		option_activated.emit(str(target["id"]))
+		var id := str(target["id"])
+		option_tapped.emit(id)
+		# La miniatura continúa: parpadea la placa CONTINUE.
+		_blink.start([_plates[id]], func() -> void: option_activated.emit(id), _apply)
 
 
 func _release_pressed() -> void:

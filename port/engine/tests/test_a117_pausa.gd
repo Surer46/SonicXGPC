@@ -134,6 +134,8 @@ func test_abrir_y_cerrar_con_cada_entrada() -> Variant:
 		var on_continue := menu.row_hit_rect("continue").get_center()
 		menu.handle_input(_touch(on_continue))
 		menu.handle_input(_touch(on_continue, false))
+		# Uno para el parpadeo y otro para la salida.
+		menu.touch_view().advance(1.0)
 		menu.touch_view().advance(1.0)
 		if menu.is_open() or not (scene.touch_controls as TouchControls).visible:
 			err = "tocar CONTINUE no reanudó"

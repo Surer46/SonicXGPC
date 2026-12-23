@@ -71,6 +71,8 @@ static func _tap(menu: PauseMenu, pos: Vector2) -> void:
 		ev.position = pos
 		ev.pressed = pressed
 		menu.handle_input(ev)
+	# Deja acabar el parpadeo (A224).
+	menu.touch_view().advance(0.3)
 
 
 ## Menú suelto; cues recoge sus avisos.

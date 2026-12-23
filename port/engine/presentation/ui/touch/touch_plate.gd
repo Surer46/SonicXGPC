@@ -63,15 +63,14 @@ func advance(delta: float) -> void:
 
 
 func _piece_state() -> String:
-	if _pressed and _state != State.LOCKED:
+	if _state == State.LOCKED:
+		return "normal"
+	# La roja no tiene pieza elegida: parpadea con la pulsada.
+	if _state == State.RED:
+		return "pulsada" if shows_chosen(_pressed) else "roja"
+	if _pressed:
 		return "pulsada"
-	match _state:
-		State.SELECTED:
-			return "elegida"
-		State.RED:
-			return "roja"
-		_:
-			return "normal"
+	return "elegida" if shows_chosen(_state == State.SELECTED) else "normal"
 
 
 func blits() -> Array[Dictionary]:
