@@ -97,14 +97,12 @@ var _retired_nodes: Array[Node] = []
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_flush_retired()
+	MenuGoBack.handle_notification(self, what, _touch.handle_go_back)
 
 
 func _retire_node(node: Node) -> void:
-	if node == null or not is_instance_valid(node):
-		return
-	var p := node.get_parent()
-	if p != null:
-		p.remove_child(node)
+	if node == null or not is_instance_valid(node): return
+	if node.get_parent() != null: node.get_parent().remove_child(node)
 	_retired_nodes.append(node)
 
 

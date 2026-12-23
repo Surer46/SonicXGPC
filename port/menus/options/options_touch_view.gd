@@ -271,6 +271,10 @@ func _accept_row(index: int) -> void:
 			_press_button(index)
 
 
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
 func set_active(value: bool) -> void:
 	if visible == value:
 		return

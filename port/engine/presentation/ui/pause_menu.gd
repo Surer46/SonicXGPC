@@ -110,8 +110,6 @@ var _touch_view: PauseTouchView = null
 var _closing := false
 ## true solo mientras se abre: la vista táctil entra animada.
 var _opening := false
-var _quit_on_go_back := true
-var _holds_go_back := false
 
 
 class _BoxCanvas extends Node2D:
@@ -265,17 +263,11 @@ func _finish_close() -> void:
 
 ## Con la pausa abierta, «atrás» de Android no cierra la aplicación.
 func _hold_go_back() -> void:
-	if not is_inside_tree():
-		return
-	_quit_on_go_back = get_tree().quit_on_go_back
-	get_tree().quit_on_go_back = false
-	_holds_go_back = true
+	MenuGoBack.hold(self)
 
 
 func _release_go_back() -> void:
-	if _holds_go_back and is_inside_tree():
-		get_tree().quit_on_go_back = _quit_on_go_back
-	_holds_go_back = false
+	MenuGoBack.release(self)
 
 
 func _go_back() -> void:

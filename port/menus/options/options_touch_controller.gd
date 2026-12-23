@@ -118,6 +118,25 @@ func go_back() -> void:
 		_screen._go_back()
 
 
+func handle_go_back() -> void:
+	if not _screen._setup_done:
+		return
+	if _screen._layout_editor != null:
+		MenuAudio.back()
+		_screen._layout_editor.cancel()
+		return
+	if view != null and view.is_blinking():
+		return
+	if _screen.capturing and _screen._controls_tab != null:
+		_screen._controls_tab.cancel_capture()
+		_screen._sync_from_controls_tab()
+		MenuAudio.accept()
+		_screen._refresh_values_and_selection()
+		return
+	MenuAudio.back()
+	go_back()
+
+
 func _on_stepped(id: String, delta: int) -> void:
 	_screen._cycle_option(id, delta)
 
