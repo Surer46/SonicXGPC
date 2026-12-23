@@ -301,6 +301,8 @@ func test_cambio_de_entrada_y_primer_toque() -> Variant:
 			err = "no volvió a la pausa de siempre con la opción"
 	if err == "":
 		_tap(menu, Vector2(3, 3))
+		# A221: sin mando forzado el menú apaga el cursor; la opción se conserva.
+		view.show_cursor = true
 		if not view.visible or view.plate(chosen).state() != TouchPlate.State.SELECTED:
 			err = "no volvió a táctil"
 	_restore(state, menu)

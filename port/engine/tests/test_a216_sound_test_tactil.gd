@@ -372,6 +372,8 @@ func test_salir_corta_el_sonido_y_suena_el_volver() -> Variant:
 	scr.scene_requested.connect(func(p: String) -> void: req.append(p))
 	var row_before := MenuRoutes.consume_main_menu_row()
 	_tap(scr, tv.back_button().hit_rect().get_center())
+	# A221: vuelve al acabar el parpadeo del botón.
+	tv.advance(1.0)
 	if _audio().is_music_playing():
 		err += "la música sigue tras volver; "
 	err += _heard("volver", MenuAudio.SND_ACCEPT)
@@ -525,6 +527,7 @@ func test_las_piezas_se_hunden_y_el_arrastre_no_activa() -> Variant:
 	if not tv.back_button().is_pressed():
 		err += "el botón de volver no se hunde al pulsar; "
 	scr.handle_input(_touch(back_at, false))
+	tv.advance(1.0)
 	_heard("volver", MenuAudio.SND_ACCEPT)
 
 	# Un arrastre desde una fila no la activa ni deja la placa hundida.

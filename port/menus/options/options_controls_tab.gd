@@ -30,8 +30,11 @@ const COL_GAMEPAD := 1
 
 ## Sobrescritura de nombre de mando para pruebas (String o null).
 static var joy_name_override: Variant = null
-## Sobrescritura de los mandos conectados para pruebas (Array o null).
-static var joypads_override: Variant = null
+## Fila INTERFACE (A221): solo en móvil con mando, la primera de la pestaña.
+const ROW_INTERFACE := "interface"
+const LABEL_INTERFACE := "INTERFACE"
+const WIDEST_INTERFACE := "CLASSIC"
+const VALUE_GAP := 8
 
 var _keyboard := true
 var selected_row: int = 0
@@ -74,9 +77,19 @@ static func icon_path_for_button(button_index: int, brand: GamepadBrand) -> Stri
 
 
 static func has_gamepad() -> bool:
-	if typeof(joypads_override) == TYPE_ARRAY:
-		return not (joypads_override as Array).is_empty()
-	return not Input.get_connected_joypads().is_empty()
+	return TouchAvailability.has_gamepad()
+
+
+## Antepone la fila INTERFACE a las filas táctiles de la pestaña CONTROLS.
+static func with_interface_row(
+	rows: Array[Dictionary], page: String, settings: UserSettings
+) -> Array[Dictionary]:
+	if page == "controls" and TouchAvailability.has_interface_option():
+		rows.push_front({
+			"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "arrows",
+			"value": OptionValues.label(settings, ROW_INTERFACE), "widest": WIDEST_INTERFACE,
+		})
+	return rows
 
 
 ## En móvil el teclado no se configura.
@@ -101,6 +114,8 @@ static func build_row_definitions(
 	include_move_hud: bool, include_back: bool = true, include_table: bool = true
 ) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
+	if TouchAvailability.has_interface_option():
+		rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "value"})
 	if include_table:
 		for slot_def in UserSettings.CONTROL_SLOTS:
 			rows.append({
@@ -190,6 +205,7 @@ func layout(
 			has_hud = true
 		elif rtype == "bind":
 			bind_count += 1
+	var head := _layout_head(margin, kb_x, touch_rects, eff_view_w, pad)
 
 	var action_y := back_y - RESET_BACK_GAP
 	var reset_x := kb_x
@@ -237,6 +253,8 @@ func layout(
 							needs_scroll = true
 							break
 					check_bind_idx += 1
+				elif rtype == "value":
+					continue
 				elif rtype == "move_hud":
 					y = action_y
 					y_top = float(y) + position.y
@@ -294,23 +312,22 @@ func layout(
 		if avail >= 0:
 			@warning_ignore("integer_division")
 			max_vis = 1 + avail / scroll_step
-		var win := MenuTouchFit.compute_scroll_window(_row_nodes.size(), selected_row, scroll_offset, max_vis)
-		scroll_offset = win.x
+		var win := MenuTouchFit.compute_scroll_window(
+			_row_nodes.size() - head, maxi(selected_row - head, 0), maxi(scroll_offset - head, 0), max_vis
+		)
+		scroll_offset = win.x + head
 		_visible_count = win.y
-		for i in _row_nodes.size():
+		for i in range(head, _row_nodes.size()):
 			var entry: Dictionary = _row_nodes[i]
-			var vis := i >= win.x and i < win.x + win.y
+			var vis := i >= scroll_offset and i < scroll_offset + win.y
 			_set_entry_visible(entry, vis)
 			if not vis:
 				continue
-			var y := CONTROLS_START_Y + (i - win.x) * scroll_step
+			var y := CONTROLS_START_Y + (i - scroll_offset) * scroll_step
 			var rtype := str(entry["type"])
-			var lx := margin
-			if not touch_rects.is_empty():
-				var y_top := float(y + (mini(0, icon_dy) if rtype == "bind" else 0)) + position.y
-				var y_bot := float(y + (bottom_pad if rtype == "bind" else text_h)) + position.y
-				var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-				lx = band.x
+			var y0 := y + (mini(0, icon_dy) if rtype == "bind" else 0)
+			var y1 := y + (bottom_pad if rtype == "bind" else text_h)
+			var lx := _left_x(y0, y1, margin, touch_rects, eff_view_w, pad)
 			if rtype == "bind":
 				(entry["label"] as UiText).position = Vector2(lx, y)
 				(entry["kb"] as UiText).position = Vector2(kb_x, y)
@@ -327,38 +344,68 @@ func layout(
 			var rtype := str(entry["type"])
 			if rtype == "bind":
 				var y := CONTROLS_START_Y + bind_idx * step_y
-				var lx := margin
-				if not touch_rects.is_empty():
-					var y_top := float(y + mini(0, icon_dy)) + position.y
-					var y_bot := float(y + bottom_pad) + position.y
-					lx = MenuTouchFit.touch_safe_x_for_band(y_top, y_bot, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				var lx := _left_x(y + mini(0, icon_dy), y + bottom_pad, margin, touch_rects, eff_view_w, pad)
 				(entry["label"] as UiText).position = Vector2(lx, y)
 				(entry["kb"] as UiText).position = Vector2(kb_x, y)
 				(entry["gp"] as UiText).position = Vector2(gp_x, y)
 				(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
 				bind_idx += 1
+			elif rtype == "value":
+				continue
 			elif rtype == "move_hud":
-				var lx := margin
-				if not touch_rects.is_empty():
-					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				var lx := _left_x(action_y, action_y + text_h, margin, touch_rects, eff_view_w, pad)
 				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
 			elif rtype == "reset":
-				var lx := margin
-				if not touch_rects.is_empty():
-					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				var lx := _left_x(action_y, action_y + text_h, margin, touch_rects, eff_view_w, pad)
 				var rx := maxi(kb_x, lx + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else reset_x
 				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
 			else:
-				var lx := margin
-				if not touch_rects.is_empty():
-					lx = MenuTouchFit.touch_safe_x_for_band(float(back_y) + position.y, float(back_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
+				var lx := _left_x(back_y, back_y + text_h, margin, touch_rects, eff_view_w, pad)
 				(entry["action_text"] as UiText).position = Vector2(lx, back_y)
+
+
+## Las filas de valor (INTERFACE, solo en móvil) van primero, en la línea de la
+## cabecera, que a la izquierda está libre: no quitan sitio a la tabla. Devuelve
+## cuántas son.
+func _layout_head(
+	margin: int, value_x: int, touch_rects: Array[Rect2], view_w: int, pad: int
+) -> int:
+	var head := 0
+	while head < _row_nodes.size() and str(_row_nodes[head]["type"]) == "value":
+		_set_entry_visible(_row_nodes[head], true)
+		var bottom := CONTROLS_HEADER_Y + UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+		var label_x := _left_x(CONTROLS_HEADER_Y, bottom, margin, touch_rects, view_w, pad)
+		_place_value(_row_nodes[head], label_x, value_x, CONTROLS_HEADER_Y)
+		head += 1
+	return head
+
+
+## Margen izquierdo de la franja local [y0, y1] que dejan libre los táctiles.
+func _left_x(
+	y0: int, y1: int, margin: int, touch_rects: Array[Rect2], view_w: int, pad: int
+) -> int:
+	if touch_rects.is_empty():
+		return margin
+	return int(MenuTouchFit.touch_safe_x_for_band(
+		float(y0) + position.y, float(y1) + position.y,
+		margin, view_w - margin, touch_rects, view_w, pad
+	).x)
+
+
+func _place_value(entry: Dictionary, lx: int, min_value_x: int, y: int) -> void:
+	var label: UiText = entry["label"]
+	label.position = Vector2(lx, y)
+	var value_x := maxi(min_value_x, lx + UiText.text_width(label.text) + VALUE_GAP)
+	(entry["value"] as UiText).position = Vector2(value_x, y)
 
 
 func _set_entry_visible(entry: Dictionary, vis: bool) -> void:
 	entry["visible"] = vis
 	var rtype := str(entry["type"])
-	if rtype == "bind":
+	if rtype == "value":
+		(entry["label"] as UiText).visible = vis
+		(entry["value"] as UiText).visible = vis
+	elif rtype == "bind":
 		(entry["label"] as UiText).visible = vis
 		(entry["kb"] as UiText).visible = vis and _keyboard
 		if not vis:
@@ -421,6 +468,14 @@ func refresh(focus_in_tabs: bool) -> void:
 				gp.visible = true
 				gp.text = TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(joy_btn)
 				gp.selected = is_sel and selected_column == COL_GAMEPAD
+		elif rtype == "value":
+			var name_text: UiText = entry["label"]
+			var value_text: UiText = entry["value"]
+			name_text.visible = entry_vis
+			value_text.visible = entry_vis
+			value_text.text = OptionValues.label(_settings, str(entry["id"]))
+			name_text.selected = is_sel
+			value_text.selected = is_sel
 		else:
 			var act: UiText = entry["action_text"]
 			act.visible = entry_vis
@@ -537,6 +592,11 @@ func handle_pointer(pos: Vector2) -> Dictionary:
 				capturing = true
 				capture_ticks = 0
 				return {"hit": true, "activated": false}
+		elif rtype == "value":
+			if _text_hit_rect(entry["label"] as UiText).has_point(pos) \
+					or _text_hit_rect(entry["value"] as UiText).has_point(pos):
+				selected_row = i
+				return {"hit": true, "activated": true}
 		else:
 			if _text_hit_rect(entry["action_text"] as UiText).has_point(pos):
 				selected_row = i
@@ -583,7 +643,7 @@ func visible_rects() -> Array[Rect2]:
 	for entry in _row_nodes:
 		if not bool(entry.get("visible", true)):
 			continue
-		for key in ["label", "kb", "gp", "action_text"]:
+		for key in ["label", "kb", "gp", "value", "action_text"]:
 			if entry.has(key):
 				var r := _text_rect(entry[key] as UiText)
 				if r.size != Vector2.ZERO:
@@ -642,6 +702,13 @@ func _build_nodes() -> void:
 				"kb": kb,
 				"gp": gp,
 				"gp_icon": gp_icon,
+			})
+		elif rtype == "value":
+			_row_nodes.append({
+				"id": row_id,
+				"type": rtype,
+				"label": _make_ui_text("ValueLabel_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT),
+				"value": _make_ui_text("Value_%s" % row_id, "", UiText.Align.LEFT),
 			})
 		else:
 			var act := _make_ui_text("CtrlAction_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT)

@@ -12,6 +12,14 @@ signal playback_pressed
 signal back_requested
 ## Primera fila visible de la lista, cuando el desplazamiento cambia.
 signal scrolled(first_row: int)
+## Avisa al tocar volver; back_requested llega al acabar el parpadeo.
+signal back_tapped
+## Cursor del mando (A221): fila arriba o abajo, o salto a pestañas y medallón.
+signal row_moved(delta: int)
+signal cursor_moved
+
+## Dónde está el cursor del mando.
+enum Focus { LIST, TABS, MEDAL }
 
 const ZONE_DIR := "res://assets/ui/zonas/"
 ## El catálogo de audio no dice a qué zona pertenece cada pista: imagen fija.
@@ -31,13 +39,25 @@ const BACK_RADIUS := 19
 const BACK_FROM_CORNER := 27
 const TAB_HEIGHT := 30
 const ROW_HEIGHT := 28
-const ROW_TEXT_PAD := 4
+## Deja libres los cuadros del borde izquierdo de la placa elegida.
+const ROW_TEXT_PAD := 16
+const ROW_TEXT_PAD_RIGHT := 4
 const MIN_RIGHT_COL := 112
 const MAX_RIGHT_COL := 160
 const RIGHT_COL_RATIO := 0.4
 const MAX_MEDAL_RADIUS := 48
 
 var missing_assets: Array[String] = []
+## true: enseña la fila del cursor del mando. Con el dedo solo se marca la pista
+## que suena.
+var show_cursor := false:
+	set(value):
+		if value != show_cursor:
+			show_cursor = value
+			_refresh_cursor()
+var _focus := Focus.LIST
+var _playing_id := ""
+var _blink := TouchBlink.new()
 
 var _view := Vector2i.ZERO
 var _safe := Rect2i()
@@ -240,7 +260,75 @@ func set_active(value: bool) -> void:
 		_refresh_all()
 
 
+func set_playing(id: String) -> void:
+	if id == _playing_id:
+		return
+	_playing_id = id
+	_refresh_rows()
+
+
+func focus() -> Focus:
+	return _focus
+
+
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
+## Mando (A221): la lista, encima las pestañas y a la derecha el medallón.
+## Atrás lo resuelve la pantalla.
+func handle_pad(event: InputEvent) -> bool:
+	if _blink.is_running():
+		return true
+	if UiInput.is_tab_prev(event) or UiInput.is_tab_next(event):
+		_step_tab(-1 if UiInput.is_tab_prev(event) else 1)
+		return true
+	var vertical := -1 if UiInput.is_up(event) else (1 if UiInput.is_down(event) else 0)
+	var horizontal := -1 if UiInput.is_left(event) else (1 if UiInput.is_right(event) else 0)
+	var accept := UiInput.is_accept(event)
+	if vertical == 0 and horizontal == 0 and not accept:
+		return false
+	match _focus:
+		Focus.LIST:
+			if accept:
+				row_activated.emit(_selected)
+			elif horizontal > 0:
+				_move_focus(Focus.MEDAL)
+			elif vertical < 0 and _selected == 0:
+				_move_focus(Focus.TABS)
+			elif vertical != 0:
+				row_moved.emit(vertical)
+		Focus.TABS:
+			if horizontal != 0:
+				_step_tab(horizontal)
+			elif vertical > 0 or accept:
+				_move_focus(Focus.LIST)
+		Focus.MEDAL:
+			if accept:
+				playback_pressed.emit()
+			elif horizontal < 0:
+				_move_focus(Focus.LIST)
+	return true
+
+
+func _step_tab(delta: int) -> void:
+	tab_selected.emit(posmod(_tab + delta, _tab_labels.size()))
+
+
+func _move_focus(value: Focus) -> void:
+	_focus = value
+	_refresh_cursor()
+	cursor_moved.emit()
+
+
+## El medallón bajo el cursor se ve como elegido.
+func _refresh_cursor() -> void:
+	_medal.set_selected(show_cursor and _focus == Focus.MEDAL)
+	_refresh_rows()
+
+
 func cancel_gesture() -> void:
+	_blink.cancel()
 	_gesture.cancel()
 	_clear_press()
 	if _list_dragging:
@@ -251,11 +339,14 @@ func cancel_gesture() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+	if _blink.is_running():
+		return true
 	return _gesture.handle_event(event)
 
 
 func advance(delta: float) -> void:
 	_gesture.advance(delta)
+	_blink.advance(delta)
 	if _motion.advance(delta):
 		_refresh_rows()
 		_refresh_scroll_bar()
@@ -625,7 +716,7 @@ func _refresh_rows() -> void:
 	@warning_ignore("integer_division")
 	var first := int(floor(pos / float(_row_step)))
 	var frac := pos - float(first * _row_step)
-	var max_w := maxi(0, _row_w - ROW_TEXT_PAD * 2)
+	var max_w := maxi(0, _row_w - ROW_TEXT_PAD - ROW_TEXT_PAD_RIGHT)
 	for slot in _row_items.size():
 		var plate: TouchPlate = _row_items[slot]["plate"]
 		var label: UiText = _row_items[slot]["label"]
@@ -633,12 +724,16 @@ func _refresh_rows() -> void:
 		_row_indices[slot] = index if index >= 0 and index < _items.size() else -1
 		plate.position = Vector2(0, float(slot * _row_step) - frac)
 		plate.visible = index >= 0 and index < _items.size()
-		plate.set_state(TouchPlate.State.SELECTED if index == _selected else TouchPlate.State.NORMAL)
+		var chosen := false
+		if plate.visible:
+			chosen = (_playing_id != "" and str(_items[index].get("id", "")) == _playing_id) \
+					or (show_cursor and _focus == Focus.LIST and index == _selected)
+		plate.set_state(TouchPlate.State.SELECTED if chosen else TouchPlate.State.NORMAL)
 		if not plate.visible:
 			label.text = ""
 			continue
 		label.text = fit_text_width(str(_items[index].get("display_name", "")), max_w)
-		label.selected = index == _selected
+		label.selected = chosen
 
 
 func _refresh_scroll_bar() -> void:
@@ -755,7 +850,8 @@ func _on_tapped(_pos: Vector2) -> void:
 		return
 	match kind:
 		PressKind.BACK:
-			back_requested.emit()
+			back_tapped.emit()
+			_blink.start([_back], func() -> void: back_requested.emit())
 		PressKind.MEDAL:
 			playback_pressed.emit()
 		PressKind.TAB:

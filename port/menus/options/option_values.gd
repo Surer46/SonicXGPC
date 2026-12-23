@@ -40,6 +40,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return "DIRECTIONAL" if s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL else "FREE"
 		"button_size", "opacity":
 			return str(number(s, row_id))
+		"interface":
+			return str(UserSettings.INTERFACE_NAMES.find_key(s.interface_mode)).to_upper()
 	return ""
 
 
@@ -143,6 +145,11 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 				if s.touch_stick_mode == TouchLayout.StickMode.FREE
 				else TouchLayout.StickMode.FREE
 			)
+		"interface":
+			var count := UserSettings.InterfaceMode.size()
+			s.interface_mode = posmod(
+				s.interface_mode + (-1 if delta < 0 else 1), count
+			) as UserSettings.InterfaceMode
 		_:
 			return false
 	return true

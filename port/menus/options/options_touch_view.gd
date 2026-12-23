@@ -26,6 +26,8 @@ signal back_tapped
 signal back_requested
 ## Toque fuera de la celda mientras se espera un botón.
 signal capture_dismissed
+## El cursor del mando se movió entre filas o pestañas (para el sonido).
+signal cursor_moved
 
 const MARGIN := 4
 const TAB_COUNT_MAX := 4
@@ -58,7 +60,13 @@ const BACK_FROM_CORNER := 27
 const BACK_GAP := 2
 
 ## El mando (A221) lo activa para enseñar el cursor; aquí no hay selección fija.
-var show_cursor := false
+var show_cursor := false:
+	set(value):
+		if value != show_cursor:
+			show_cursor = value
+			_apply_layout()
+var _cursor_row := 0
+var _cursor_tabs := false
 var missing_assets: Array[String] = []
 
 var _view := Vector2i.ZERO
@@ -153,16 +161,113 @@ func set_rows(page: String, rows: Array[Dictionary]) -> void:
 	for i in rows.size() if same else 0:
 		if rows[i]["id"] != _rows[i]["id"] or rows[i]["type"] != _rows[i]["type"]:
 			same = false
+	var kept := cursor_id() if page == _page else ""
 	if page != _page:
 		_page = page
 		_motion = ScrollMotion.new()
 		_content_h = -1.0
+		_cursor_row = 0
 	if not same:
 		cancel_gesture()
 	_rows = rows.duplicate(true)
 	if not same:
 		_build_rows()
+		var found := row_ids().find(kept)
+		_cursor_row = found if found >= 0 else clampi(_cursor_row, 0, maxi(_rows.size() - 1, 0))
 	_apply_layout()
+
+
+## Fila bajo el cursor del mando ("" si está en las pestañas o no hay filas).
+func cursor_id() -> String:
+	if _cursor_tabs or _cursor_row < 0 or _cursor_row >= _rows.size():
+		return ""
+	return str(_rows[_cursor_row]["id"])
+
+
+func set_cursor(id: String) -> void:
+	var index := row_ids().find(id)
+	if index < 0:
+		return
+	_cursor_tabs = false
+	_cursor_row = index
+	_apply_layout()
+	reveal_row(id)
+
+
+## Mando (A221): mueve el cursor por lo que se ve y emite lo mismo que el dedo.
+func handle_pad(event: InputEvent) -> bool:
+	if _blink.is_running():
+		return true
+	if UiInput.is_back(event):
+		back_tapped.emit()
+		back_requested.emit()
+		return true
+	if UiInput.is_tab_prev(event) or UiInput.is_tab_next(event):
+		_step_tab(-1 if UiInput.is_tab_prev(event) else 1)
+		return true
+	var vertical := -1 if UiInput.is_up(event) else (1 if UiInput.is_down(event) else 0)
+	var horizontal := -1 if UiInput.is_left(event) else (1 if UiInput.is_right(event) else 0)
+	var accept := UiInput.is_accept(event)
+	if vertical == 0 and horizontal == 0 and not accept:
+		return false
+	if _rows.is_empty():
+		_cursor_tabs = true
+	if _cursor_tabs:
+		if vertical != 0:
+			_step_tab(vertical)
+		elif (horizontal > 0 or accept) and not _rows.is_empty():
+			_move_cursor(0, false)
+		return true
+	if vertical != 0:
+		var next := _cursor_row + vertical
+		_move_cursor(clampi(next, 0, _rows.size() - 1), next < 0 or next >= _rows.size())
+	elif accept:
+		_accept_row(_cursor_row)
+	else:
+		_side_row(_cursor_row, horizontal)
+	return true
+
+
+func _step_tab(delta: int) -> void:
+	if not _tab_labels.is_empty():
+		tab_selected.emit(posmod(_tab + delta, _tab_labels.size()))
+
+
+func _move_cursor(index: int, to_tabs: bool) -> void:
+	_cursor_tabs = to_tabs
+	_cursor_row = index
+	_apply_layout()
+	if not to_tabs:
+		reveal_row(cursor_id())
+	cursor_moved.emit()
+
+
+func _side_row(index: int, delta: int) -> void:
+	var row := _rows[index]
+	match str(row["type"]):
+		"arrows":
+			row_stepped.emit(str(row["id"]), delta)
+		"bar":
+			_commit_bar(index, clampi(
+				int(row["value"]) + delta * int(row["step"]), int(row["min"]), int(row["max"])
+			))
+		_:
+			if delta < 0:
+				_move_cursor(index, true)
+
+
+func _accept_row(index: int) -> void:
+	var row := _rows[index]
+	match str(row["type"]):
+		"arrows":
+			row_stepped.emit(str(row["id"]), 1)
+		"switch":
+			row_toggled.emit(str(row["id"]))
+		"bar":
+			var next := int(row["value"]) + int(row["step"])
+			_commit_bar(index, int(row["min"]) if next > int(row["max"]) else next)
+		_:
+			_press_button(index)
 
 
 func set_active(value: bool) -> void:
@@ -428,6 +533,10 @@ func _apply_layout() -> void:
 	var y := 0
 	for i in _items.size():
 		var height := _place_controls(_rows[i], _items[i], width)
+		var chosen := show_cursor and not _cursor_tabs and i == _cursor_row
+		var row_plate_node: TouchPlate = _items[i]["plate"]
+		row_plate_node.set_state(TouchPlate.State.SELECTED if chosen else TouchPlate.State.NORMAL)
+		(_items[i]["label"] as UiText).selected = chosen or _blink.lit_for(row_plate_node)
 		_items[i]["y"] = y
 		_items[i]["h"] = height
 		y += height + ROW_GAP
@@ -610,20 +719,25 @@ func _on_tapped(pos: Vector2) -> void:
 		Press.BAR:
 			_commit_bar(index, _bar_value_at(index, pos.x))
 		Press.ROW:
-			var id := str(_rows[index]["id"])
 			if str(_rows[index]["type"]) == "switch":
-				row_toggled.emit(id)
+				row_toggled.emit(str(_rows[index]["id"]))
 				return
-			var label: UiText = _items[index]["label"]
-			var plate: TouchPlate = _items[index]["plate"]
-			button_tapped.emit(id)
-			_blink.start(
-				[plate],
-				func() -> void: button_activated.emit(id),
-				func() -> void:
-					if is_instance_valid(label):
-						label.selected = _blink.lit_for(plate)
-			)
+			_press_button(index)
+
+
+func _press_button(index: int) -> void:
+	var id := str(_rows[index]["id"])
+	var label: UiText = _items[index]["label"]
+	var plate: TouchPlate = _items[index]["plate"]
+	button_tapped.emit(id)
+	_blink.start(
+		[plate],
+		func() -> void: button_activated.emit(id),
+		func() -> void:
+			if is_instance_valid(label):
+				label.selected = _blink.lit_for(plate) \
+						or (show_cursor and not _blink.is_running() and cursor_id() == id)
+	)
 
 
 func _commit_bar(index: int, value: int) -> void:

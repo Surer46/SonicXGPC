@@ -12,6 +12,8 @@ extends RefCounted
 enum HudStyle { PLUS, CLASSIC }
 enum AnimationStyle { SMOOTH, CLASSIC }
 enum DoomsdayForm { HYPER, SUPER }
+## Qué interfaz de menús usar con un mando en el móvil (A221).
+enum InterfaceMode { AUTO, TOUCH, CLASSIC }
 
 const SECTION_VIDEO := ScreenMode.CONFIG_SECTION
 const SECTION_GAME := "game"
@@ -36,7 +38,13 @@ const DEFAULT_VOLUME := 10
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
+const KEY_INTERFACE := "interface"
 
+const INTERFACE_NAMES := {
+	"auto": InterfaceMode.AUTO,
+	"touch": InterfaceMode.TOUCH,
+	"classic": InterfaceMode.CLASSIC,
+}
 const HUD_STYLE_NAMES := {
 	"plus": HudStyle.PLUS,
 	"classic": HudStyle.CLASSIC,
@@ -82,6 +90,7 @@ var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
 var music_volume: int = DEFAULT_VOLUME
 var sfx_volume: int = DEFAULT_VOLUME
+var interface_mode: InterfaceMode = InterfaceMode.AUTO
 
 ## slot_id -> physical_keycode (int)
 var key_bindings: Dictionary = {}
@@ -179,6 +188,7 @@ func reset_to_defaults() -> void:
 	super_stars = true
 	music_volume = DEFAULT_VOLUME
 	sfx_volume = DEFAULT_VOLUME
+	interface_mode = InterfaceMode.AUTO
 	reset_controls()
 	reset_touch_and_hud()
 
@@ -399,6 +409,11 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_sfx_vol) == TYPE_INT:
 			sfx_volume = sanitize_volume(int(raw_sfx_vol))
 
+	if cfg.has_section_key(SECTION_GAME, KEY_INTERFACE):
+		var raw_interface: Variant = cfg.get_value(SECTION_GAME, KEY_INTERFACE)
+		if typeof(raw_interface) == TYPE_STRING and INTERFACE_NAMES.has(raw_interface):
+			interface_mode = INTERFACE_NAMES[raw_interface]
+
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
@@ -518,6 +533,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
 	cfg.set_value(SECTION_GAME, KEY_MUSIC_VOLUME, sanitize_volume(music_volume))
 	cfg.set_value(SECTION_GAME, KEY_SFX_VOLUME, sanitize_volume(sfx_volume))
+	cfg.set_value(SECTION_GAME, KEY_INTERFACE, INTERFACE_NAMES.find_key(interface_mode))
 	for slot_def in CONTROL_SLOTS:
 		var id := str(slot_def["id"])
 		cfg.set_value(SECTION_CONTROLS, "key_" + id, int(key_bindings[id]))

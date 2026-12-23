@@ -24,7 +24,7 @@ static func _isolate(mobile := true, pads: Array = []) -> Dictionary:
 	TouchAvailability.force_mobile = mobile
 	TouchAvailability.force_touchscreen = mobile
 	UiInputHints.reset_runtime_state()
-	OptionsControlsTab.joypads_override = pads
+	TouchAvailability.force_gamepad = not pads.is_empty()
 	UserSettings.active().reset_to_defaults()
 	UserSettings.active().apply_all(null)
 	MenuAudio.enter()
@@ -40,7 +40,7 @@ static func _restore(state: Dictionary, node: Node = null) -> void:
 	ScreenMode.selected = state["selected"]
 	ScreenMode.screen_size_override = Vector2i.ZERO
 	ScreenMode.safe_area_override = Rect2i()
-	OptionsControlsTab.joypads_override = null
+	TouchAvailability.force_gamepad = null
 	TouchAvailability.reset_runtime_state()
 	UiInputHints.reset_runtime_state()
 	GameAudio.shared().stop_all()
@@ -170,7 +170,7 @@ func test_pestanas_y_filas_identicas_a_options() -> Variant:
 	var state := _isolate(true, [0])
 	var err := ""
 	for pads: Array in [[], [0]]:
-		OptionsControlsTab.joypads_override = pads
+		TouchAvailability.force_gamepad = not pads.is_empty()
 		var opt := OptionsScreen.new()
 		opt.auto_step = false
 		opt.auto_change_scene = false
@@ -483,7 +483,7 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 	_tab(menu, panel, 1)
 	if view.row_ids() != ["touch_controls"]:
 		err += "sin mando: %s; " % str(view.row_ids())
-	OptionsControlsTab.joypads_override = [0]
+	TouchAvailability.force_gamepad = true
 	menu.step()
 	if not view.row_ids().has("jump") or not view.row_ids().has("reset"):
 		err += "al conectar mando no salió la tabla: %s; " % str(view.row_ids())
@@ -505,7 +505,7 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 	_tap(menu, panel, _row(panel, "jump"))
 	if not panel.is_capturing():
 		err += "no empezó captura; "
-	OptionsControlsTab.joypads_override = []
+	TouchAvailability.force_gamepad = false
 	menu.step()
 	if panel.is_capturing() or view.row_ids() != ["touch_controls"]:
 		err += "al quitar mando: captura=%s filas=%s; " % [str(panel.is_capturing()), str(view.row_ids())]
@@ -519,7 +519,7 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 		err += "perder foco no canceló el gesto; "
 
 	# Desde TOUCH CONTROLS a clásica: abre CONTROLS con su primera fila.
-	OptionsControlsTab.joypads_override = [0]
+	TouchAvailability.force_gamepad = true
 	menu.step()
 	_tap(menu, panel, _row(panel, "touch_controls"))
 	menu.handle_input(_joy(JOY_BUTTON_LEFT_STICK))
@@ -542,7 +542,7 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 	# PC con pantalla táctil: clásica conserva teclado, táctil sin teclado.
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = true
-	OptionsControlsTab.joypads_override = []
+	TouchAvailability.force_gamepad = false
 	var pc := _pause_menu(WIDE, false)
 	pc.open()
 	pc.handle_input(_key(KEY_DOWN))

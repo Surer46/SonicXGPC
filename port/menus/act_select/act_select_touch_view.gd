@@ -15,6 +15,10 @@ signal back_tapped
 signal act_activated
 signal character_selected(index: int)
 signal back_requested
+## Cursor del mando (A221): paso de acto o de zona, y salto a los personajes.
+signal act_stepped(delta: int)
+signal zone_stepped(delta: int)
+signal cursor_moved
 
 const LABEL_LOCKED := "LOCKED"
 const LABEL_DEV := "DEV"
@@ -70,6 +74,8 @@ var show_cursor := false:
 	set(value):
 		show_cursor = value
 		_refresh()
+## El cursor del mando está en la columna de personajes.
+var _chars_focus := false
 
 var _blink := TouchBlink.new()
 var _zones: Array[Dictionary] = []
@@ -216,6 +222,49 @@ func handle_input(event: InputEvent) -> bool:
 	if _blink.is_running():
 		return true
 	return _gesture.handle_event(event)
+
+
+## Mando (A221): izquierda y derecha recorren los actos (a la izquierda del
+## primero están los personajes), arriba y abajo las zonas. Aceptar hace lo mismo
+## que tocar la placa. Atrás lo resuelve la pantalla.
+func handle_pad(event: InputEvent) -> bool:
+	if _blink.is_running():
+		return true
+	if UiInput.is_char_prev(event) or UiInput.is_char_next(event):
+		_pad_character(-1 if UiInput.is_char_prev(event) else 1)
+		return true
+	var vertical := -1 if UiInput.is_up(event) else (1 if UiInput.is_down(event) else 0)
+	var horizontal := -1 if UiInput.is_left(event) else (1 if UiInput.is_right(event) else 0)
+	var accept := UiInput.is_accept(event)
+	if vertical == 0 and horizontal == 0 and not accept:
+		return false
+	if _chars_focus:
+		if vertical != 0:
+			_pad_character(vertical)
+		elif horizontal > 0 or accept:
+			_set_chars_focus(false)
+	elif vertical != 0:
+		zone_stepped.emit(vertical)
+	elif accept:
+		_play_act(_selected_act)
+	elif horizontal < 0 and _selected_act == 0 and _characters.size() > 1:
+		_set_chars_focus(true)
+	else:
+		act_stepped.emit(horizontal)
+	return true
+
+
+func _set_chars_focus(value: bool) -> void:
+	_chars_focus = value
+	_refresh()
+	cursor_moved.emit()
+
+
+func _pad_character(delta: int) -> void:
+	if _characters.size() <= 1:
+		return
+	var next := posmod(_selected_char + delta, _characters.size())
+	character_selected.emit(next)
 
 
 func advance(delta: float) -> void:
@@ -571,6 +620,9 @@ func _refresh_characters() -> void:
 		var medal: TouchMedal = item["medal"]
 		medal.set_selected(is_chosen)
 		medal.set_locked(not is_ready)
+		# Con el cursor en los personajes, el señalado se ve además hundido.
+		if medal != _pressed_piece:
+			medal.set_pressed(show_cursor and _chars_focus and i == _selected_char)
 
 		var portrait: Sprite2D = item["portrait"]
 		if portrait.texture != null:
@@ -618,11 +670,14 @@ func _refresh_act_plates() -> void:
 		var is_dev := _is_debug and state == ActCatalog.ActState.EN_DESARROLLO
 
 		var plate: TouchPlate = item["plate"]
-		var chosen := playable and (_blink.lit_for(plate) or (show_cursor and is_sel))
+		var cursor := show_cursor and is_sel and not _chars_focus
+		var chosen := playable and (_blink.lit_for(plate) or cursor)
 		plate.set_size(_plate_width, _plate_height)
+		if plate != _pressed_piece: # Un acto bloqueado no se dora: se hunde.
+			plate.set_pressed(cursor and not playable)
 		if not playable:
 			plate.set_state(TouchPlate.State.LOCKED)
-		elif show_cursor and is_sel:
+		elif cursor:
 			plate.set_state(TouchPlate.State.SELECTED)
 		else:
 			plate.set_state(TouchPlate.State.NORMAL)
@@ -652,12 +707,9 @@ func _refresh_act_plates() -> void:
 			fallback.text = act_name
 			fallback.selected = chosen
 			fallback.disabled = not playable
-			fallback.position = Vector2(
-				text_cx,
-				roundf((_plate_height - UiStyle.glyph_height() - 2 * UiStyle.TEXT_BOX_PAD) * 0.5 + sink)
-			)
+			var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+			fallback.position = Vector2(text_cx, roundf((_plate_height - text_h) * 0.5 + sink))
 			fallback.visible = true
-
 		if is_dev:
 			dev_label.visible = true
 			dev_label.position = Vector2(_plate_width - 6, DEV_TAG_GAP)

@@ -335,7 +335,12 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if real_touch:
 			return _touch_view.handle_input(event)
-		return false
+		if not TouchAvailability.is_touch_forced():
+			return false
+		if PauseMenu.is_start(event):
+			go_back()
+			return true
+		return _touch_view.handle_pad(event)
 	var at: Variant = PauseMenu.pointer_press(event)
 	if _controls != null and _controls.capturing:
 		var capture := _controls
@@ -432,6 +437,7 @@ func _ensure_touch_nodes() -> void:
 	_touch_view.back_tapped.connect(func() -> void: MenuAudio.back())
 	_touch_view.back_requested.connect(_on_touch_back)
 	_touch_view.capture_dismissed.connect(_on_capture_dismissed)
+	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
 
 	_header = MenuHeader.new()
 	_header.name = "Header"
@@ -484,32 +490,7 @@ func _rebuild() -> void:
 	focus_in_tabs = false
 
 	if _touch_mode:
-		_ensure_touch_nodes()
-		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false)
-		selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
-		if _current_tab_id() != "controls":
-			_in_touch_page = false
-		if _current_tab_id() == "controls":
-			_controls = OptionsControlsTab.new()
-			_controls.name = "Controls"
-			_controls.visible = false
-			add_child(_controls)
-			var ctrl_rows: Array[Dictionary] = []
-			ctrl_rows.assign(_tabs[selected_tab]["rows"])
-			_controls.setup(_settings, ctrl_rows, OptionsControlsTab.show_keyboard(_mobile))
-			_controls.settings_changed.connect(_on_settings_changed)
-		elif _current_tab_id() == "engine":
-			_engine_tab = OptionsEngineTab.new()
-			_engine_tab.name = "EngineTab"
-			add_child(_engine_tab)
-			_engine_tab.setup()
-		var show_touch := _editor == null
-		_background.visible = show_touch
-		_header.visible = show_touch
-		_touch_view.set_active(show_touch)
-		if _engine_tab != null:
-			_engine_tab.visible = show_touch
-		_push_touch()
+		_build_touch()
 		return
 
 	if _touch_view != null:
@@ -543,6 +524,35 @@ func _rebuild() -> void:
 	selected_row = clampi(selected_row, 0, maxi(_row_count() - 1, 0))
 
 
+func _build_touch() -> void:
+	_ensure_touch_nodes()
+	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false)
+	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
+	if _current_tab_id() != "controls":
+		_in_touch_page = false
+	if _current_tab_id() == "controls":
+		_controls = OptionsControlsTab.new()
+		_controls.name = "Controls"
+		_controls.visible = false
+		add_child(_controls)
+		var ctrl_rows: Array[Dictionary] = []
+		ctrl_rows.assign(_tabs[selected_tab]["rows"])
+		_controls.setup(_settings, ctrl_rows, OptionsControlsTab.show_keyboard(_mobile))
+		_controls.settings_changed.connect(_on_settings_changed)
+	elif _current_tab_id() == "engine":
+		_engine_tab = OptionsEngineTab.new()
+		_engine_tab.name = "EngineTab"
+		add_child(_engine_tab)
+		_engine_tab.setup()
+	var show_touch := _editor == null
+	_background.visible = show_touch
+	_header.visible = show_touch
+	_touch_view.set_active(show_touch)
+	if _engine_tab != null:
+		_engine_tab.visible = show_touch
+	_push_touch()
+
+
 func _push_touch() -> void:
 	if not is_touch_view():
 		return
@@ -562,9 +572,10 @@ func _push_touch() -> void:
 		if _controls.selected_row >= 0 and _controls.selected_row < ids.size():
 			capturing_slot = ids[_controls.selected_row]
 	var page_id := "touch" if _in_touch_page else _current_tab_id()
-	var rows := OptionRows.build_touch_rows(
+	var rows := OptionsControlsTab.with_interface_row(OptionRows.build_touch_rows(
 		_current_tab_id(), tab_rows, _in_touch_page, _settings, capturing_slot
-	)
+	), page_id, _settings)
+	_touch_view.show_cursor = TouchAvailability.show_cursor()
 	_touch_view.set_rows(page_id, rows)
 	if _engine_tab != null:
 		var zone := _touch_view.panel_rect()
@@ -690,8 +701,17 @@ func _move(delta: int) -> void:
 	selected_row = posmod(selected_row + delta, _row_count())
 
 
+func _on_interface_row() -> bool:
+	if _controls == null:
+		return false
+	var ids := _controls.row_ids()
+	return selected_row < ids.size() and ids[selected_row] == OptionsControlsTab.ROW_INTERFACE
+
+
 func _horizontal(delta: int) -> void:
-	if _controls != null:
+	if _on_interface_row():
+		_change(OptionsControlsTab.ROW_INTERFACE, delta, false)
+	elif _controls != null:
 		_controls.selected_row = selected_row
 		if _controls.handle_horizontal():
 			MenuAudio.cursor()
@@ -700,7 +720,9 @@ func _horizontal(delta: int) -> void:
 
 
 func _accept() -> void:
-	if _controls != null:
+	if _on_interface_row():
+		_change(OptionsControlsTab.ROW_INTERFACE, 1, true)
+	elif _controls != null:
 		_controls.selected_row = selected_row
 		if _controls.activate_selected():
 			MenuAudio.accept()
@@ -726,12 +748,26 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 		var next_view := ScreenMode.size_of(_settings.aspect)
 		set_view(next_view)
 		view_changed.emit(next_view)
+	elif id == OptionsControlsTab.ROW_INTERFACE:
+		_follow_interface()
 	var after := OptionValues.label(_settings, id)
 	if after == before:
 		return false
 	# Suena después de aplicar: el volumen nuevo ya cuenta.
 	MenuAudio.value_set(after, confirm)
 	return true
+
+
+## Cambia de vista al momento, en CONTROLS y con INTERFACE elegida.
+func _follow_interface() -> void:
+	if _touch_mode != TouchAvailability.use_touch_view():
+		_rebuild()
+		layout_changed.emit()
+	if _touch_mode:
+		_touch_view.set_cursor(OptionsControlsTab.ROW_INTERFACE)
+		return
+	selected_row = 0
+	_refresh()
 
 
 func _handle_pointer(pos: Vector2) -> void:

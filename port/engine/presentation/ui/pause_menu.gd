@@ -327,6 +327,10 @@ func step() -> void:
 	_touch.step()
 	if _panel != null:
 		_panel.step()
+	# Un mando que se conecta o se quita cambia la vista sin ninguna entrada.
+	if not _closing and (_panel == null or not _panel.is_modal()) \
+			and _input_state() != _drawn_state:
+		_relayout()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -381,6 +385,13 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 	# Mientras parpadea no entra nada; pasar a botones ya lo canceló arriba.
 	if _touch_view.is_blinking():
+		return true
+	# Vista táctil con mando (A221): el cursor sigue las placas; atrás, Start y el
+	# NO / YES, como en la clásica.
+	if _touch_view.is_active() and TouchAvailability.is_touch_forced() \
+			and not (UiInput.is_back(event) or is_start(event)) \
+			and (_screen == Screen.MAIN or UiInput.is_accept(event)):
+		_touch_view.handle_pad(event)
 		return true
 
 	match _screen:
@@ -514,6 +525,12 @@ func _activate(id: String, cue := true) -> void:
 			checkpoint_requested.emit()
 			# La imagen congelada ya no es la partida: se cierra sin animar.
 			_finish_close()
+
+
+func _on_touch_focused(id: String) -> void:
+	_selected = id
+	cursor_cued.emit()
+	_refresh()
 
 
 func _on_touch_option_tapped(id: String) -> void:
@@ -683,7 +700,8 @@ func _relayout() -> void:
 ## Lo que cambia la disposición según la última entrada.
 func _input_state() -> Array:
 	return [TouchAvailability.use_touch_view(), TouchAvailability.should_show_controls(),
-			TouchAvailability.is_available(), UiInputHints.current_mode()]
+			TouchAvailability.is_available(), UiInputHints.current_mode(),
+			TouchAvailability.view_state()]
 
 
 func _refresh() -> void:
@@ -761,6 +779,7 @@ func _refresh_touch_view() -> void:
 	for part: String in [zone_label, act_label]:
 		if part != "":
 			place.append(part)
+	_touch_view.show_cursor = TouchAvailability.show_cursor()
 	_touch_view.show_state(_touch_rows(), LABELS, enabled, _selected, place)
 	if _screen == Screen.CONFIRM:
 		_touch_view.show_confirm(str(CONFIRM_TITLES[_confirm_id]),
@@ -807,6 +826,7 @@ func _build() -> void:
 	_touch_view.option_activated.connect(_on_touch_option)
 	_touch_view.answer_activated.connect(_on_touch_answer)
 	_touch_view.close_finished.connect(_finish_close)
+	_touch_view.option_focused.connect(_on_touch_focused)
 	_hints = UiInputHints.new()
 	_hints.name = "InputHints"
 	_root.add_child(_hints)

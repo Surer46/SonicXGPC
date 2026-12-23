@@ -88,6 +88,8 @@ var _engine_tab: OptionsEngineTab = null
 var _layout_editor: LayoutEditor = null
 var _touch_view: OptionsTouchView = null
 var _had_gamepad := false
+## TouchAvailability.view_state() con el que está montada la pantalla.
+var _view_state: Array = []
 var _in_touch_page := false
 var _retired_nodes: Array[Node] = []
 
@@ -182,18 +184,24 @@ func step() -> void:
 		_sync_from_controls_tab()
 		if was_capturing and not capturing:
 			_refresh_values_and_selection()
-	if OptionsControlsTab.has_gamepad() != _had_gamepad:
+	if OptionsControlsTab.has_gamepad() != _had_gamepad \
+			or TouchAvailability.view_state() != _view_state:
 		_on_gamepad_changed()
 
 
-## Conectar o quitar un mando cambia la tabla de la vista táctil al momento.
+## Conectar o quitar un mando cambia la vista, la tabla y la fila INTERFACE al
+## momento.
 func _on_gamepad_changed() -> void:
 	_had_gamepad = OptionsControlsTab.has_gamepad()
 	if not _had_gamepad and capturing and _controls_tab != null:
 		if selected_column == COL_GAMEPAD:
 			_controls_tab.cancel_capture()
 			_sync_from_controls_tab()
-	_refresh_values_and_selection()
+	if capturing:
+		_sync_controls_and_hints()
+		_refresh_values_and_selection()
+	else:
+		rebuild_tabs()
 
 
 func rebuild_tabs() -> void:
@@ -370,15 +378,9 @@ func handle_input(event: InputEvent) -> bool:
 		else:
 			rebuild_tabs()
 
-	if real_touch:
-		if view_was_touch:
-			_touch_view.handle_input(event)
-		elif capturing and _controls_tab != null:
-			_controls_tab.cancel_capture()
-			_sync_from_controls_tab()
-			rebuild_tabs()
-		# El toque que cambia de vista no activa nada.
-		return _touch_shown()
+	event = TouchAvailability.as_pointer(event)
+	if TouchAvailability.is_real_touch_event(event):
+		return _handle_real_touch(event, view_was_touch)
 
 	if capturing and _controls_tab != null:
 		if hints_changed:
@@ -403,6 +405,9 @@ func handle_input(event: InputEvent) -> bool:
 			return _handle_pointer(mb.position)
 		return false
 
+	if TouchAvailability.is_touch_forced():
+		return _touch_view.handle_pad(event)
+
 	if UiInput.is_tab_prev(event):
 		_switch_tab(-1)
 		return true
@@ -420,28 +425,7 @@ func handle_input(event: InputEvent) -> bool:
 
 	var count := _active_row_count()
 	if focus_in_tabs:
-		if UiInput.is_left(event):
-			_switch_tab(-1)
-			return true
-		if UiInput.is_right(event):
-			_switch_tab(1)
-			return true
-		# Sin filas (ENGINE) el cursor no sale de las pestañas.
-		if count == 0:
-			return false
-		if UiInput.is_down(event) or UiInput.is_accept(event):
-			focus_in_tabs = false
-			_set_active_row(0)
-			_refresh_values_and_selection()
-			MenuAudio.cursor()
-			return true
-		if UiInput.is_up(event):
-			focus_in_tabs = false
-			_set_active_row(maxi(count - 1, 0))
-			_refresh_values_and_selection()
-			MenuAudio.cursor()
-			return true
-		return false
+		return _handle_tabs_focus(event, count)
 
 	if UiInput.is_up(event):
 		if selected_row <= 0:
@@ -466,6 +450,38 @@ func handle_input(event: InputEvent) -> bool:
 	if UiInput.is_accept(event):
 		return _activate_selected()
 	return false
+
+
+## Cursor clásico en las pestañas.
+func _handle_tabs_focus(event: InputEvent, count: int) -> bool:
+	if UiInput.is_left(event):
+		_switch_tab(-1)
+		return true
+	if UiInput.is_right(event):
+		_switch_tab(1)
+		return true
+	# Sin filas (ENGINE) el cursor no sale de las pestañas.
+	if count == 0:
+		return false
+	var up := UiInput.is_up(event)
+	if not (up or UiInput.is_down(event) or UiInput.is_accept(event)):
+		return false
+	focus_in_tabs = false
+	_set_active_row(maxi(count - 1, 0) if up else 0)
+	_refresh_values_and_selection()
+	MenuAudio.cursor()
+	return true
+
+
+func _handle_real_touch(event: InputEvent, view_was_touch: bool) -> bool:
+	if view_was_touch:
+		_touch_view.handle_input(event)
+	elif capturing and _controls_tab != null:
+		_controls_tab.cancel_capture()
+		_sync_from_controls_tab()
+		rebuild_tabs()
+	# El toque que cambia de vista no activa nada.
+	return _touch_shown()
 
 
 ## Asignado o cancelado con un botón o una tecla: suena «aceptar».
@@ -563,6 +579,7 @@ func _build_base_nodes() -> void:
 	_touch_view.back_tapped.connect(func() -> void: MenuAudio.back())
 	_touch_view.back_requested.connect(_on_touch_back)
 	_touch_view.capture_dismissed.connect(_on_capture_dismissed)
+	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
 	_had_gamepad = OptionsControlsTab.has_gamepad()
 
 	_content_root = Node2D.new()
@@ -775,7 +792,8 @@ func _back_y() -> int:
 
 
 func _want_touch_controls() -> bool:
-	return TouchAvailability.should_show_controls() and _layout_editor == null
+	return TouchAvailability.should_show_controls() and _layout_editor == null \
+			and not TouchAvailability.is_classic_forced()
 
 
 func _hints_will_be_visible() -> bool:
@@ -788,6 +806,8 @@ func _should_include_back_row(touch_visible: bool) -> bool:
 
 func _sync_controls_and_hints() -> void:
 	var shown := TouchAvailability.use_touch_view() and _layout_editor == null
+	_view_state = TouchAvailability.view_state()
+	_touch_view.show_cursor = TouchAvailability.show_cursor()
 	if _touch_controls != null:
 		_touch_controls.suppressed = shown or (not _touch_controls_active) or _layout_editor != null
 		_touch_controls.sync_visibility()
@@ -829,9 +849,10 @@ func _touch_rows() -> Array[Dictionary]:
 		var ids := _controls_tab.row_ids()
 		if selected_row >= 0 and selected_row < ids.size():
 			capturing_slot = ids[selected_row]
-	return OptionRows.build_touch_rows(
+	var page := "touch" if _in_touch_page else _current_tab_id()
+	return OptionsControlsTab.with_interface_row(OptionRows.build_touch_rows(
 		_current_tab_id(), _current_rows, _in_touch_page, _settings, capturing_slot
-	)
+	), page, _settings)
 
 
 func _on_touch_tab(index: int) -> void:
@@ -1096,6 +1117,9 @@ func _switch_tab(delta: int) -> void:
 
 
 func _handle_horizontal(delta: int) -> bool:
+	if _on_interface_row():
+		_cycle_option(OptionsControlsTab.ROW_INTERFACE, delta)
+		return true
 	if _controls_tab != null:
 		var ok := _controls_tab.handle_horizontal()
 		_sync_from_controls_tab()
@@ -1112,7 +1136,28 @@ func _handle_horizontal(delta: int) -> bool:
 	return false
 
 
+func _on_interface_row() -> bool:
+	if _controls_tab == null:
+		return false
+	var ids := _controls_tab.row_ids()
+	return selected_row >= 0 and selected_row < ids.size() \
+			and ids[selected_row] == OptionsControlsTab.ROW_INTERFACE
+
+
+## La vista acaba de cambiar por INTERFACE: se queda en esa fila.
+func _select_interface_row() -> void:
+	focus_in_tabs = false
+	if _controls_tab != null:
+		_set_active_row(maxi(_controls_tab.row_ids().find(OptionsControlsTab.ROW_INTERFACE), 0))
+	_refresh_values_and_selection()
+	if _touch_shown():
+		_touch_view.set_cursor(OptionsControlsTab.ROW_INTERFACE)
+
+
 func _activate_controls_row() -> bool:
+	if _on_interface_row():
+		_cycle_option(OptionsControlsTab.ROW_INTERFACE, 1, true)
+		return true
 	var ok := _controls_tab.activate_selected()
 	if ok:
 		MenuAudio.accept()
@@ -1147,7 +1192,11 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	_save_and_apply()
 	if row_id == "screen_size":
 		view_size = ScreenMode.size_of(_settings.aspect)
-	_refresh_values_and_selection()
+	if row_id == OptionsControlsTab.ROW_INTERFACE:
+		rebuild_tabs()
+		_select_interface_row()
+	else:
+		_refresh_values_and_selection()
 	var after := _value_label_for(row_id)
 	if after == before:
 		return false

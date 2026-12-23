@@ -22,7 +22,7 @@ static func _isolate(mobile := true, pads: Array = []) -> Dictionary:
 	TouchAvailability.force_mobile = mobile
 	TouchAvailability.force_touchscreen = mobile
 	UiInputHints.reset_runtime_state()
-	OptionsControlsTab.joypads_override = pads
+	TouchAvailability.force_gamepad = not pads.is_empty()
 	UserSettings.active().reset_to_defaults()
 	UserSettings.active().apply_all(null)
 	MenuAudio.enter()
@@ -36,7 +36,7 @@ static func _restore(state: Dictionary, node: Node = null) -> void:
 	DirAccess.remove_absolute(CONFIG)
 	ScreenMode.config_path = str(state["config"])
 	ScreenMode.selected = state["selected"]
-	OptionsControlsTab.joypads_override = null
+	TouchAvailability.force_gamepad = null
 	TouchAvailability.reset_runtime_state()
 	UiInputHints.reset_runtime_state()
 	MenuRoutes.consume_main_menu_row()
@@ -286,7 +286,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	_tab(opt, 1)
 	if view.row_ids() != ["touch_controls"]:
 		err += "móvil sin mando: %s; " % str(view.row_ids())
-	OptionsControlsTab.joypads_override = [0]
+	TouchAvailability.force_gamepad = true
 	opt.step()
 	if not view.row_ids().has("jump") or not view.row_ids().has("reset"):
 		err += "al conectar no apareció la tabla: %s; " % str(view.row_ids())
@@ -305,13 +305,13 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	opt._on_touch_button("jump")
 	if not opt.capturing:
 		err += "no empezó la captura; "
-	OptionsControlsTab.joypads_override = []
+	TouchAvailability.force_gamepad = false
 	opt.step()
 	if opt.capturing or view.row_ids() != ["touch_controls"]:
 		err += "al quitar el mando: captura=%s filas=%s; " % [str(opt.capturing), str(view.row_ids())]
 
 	# Clásica en móvil (mando en uso): solo la columna del mando, sin ajustes táctiles.
-	OptionsControlsTab.joypads_override = [0]
+	TouchAvailability.force_gamepad = true
 	opt.handle_input(_joy(JOY_BUTTON_DPAD_DOWN))
 	var tab := opt.controls_tab()
 	if view.visible or not opt.tab_bar().visible:
@@ -329,7 +329,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	# PC con pantalla táctil: la táctil sin teclado; la clásica lo conserva.
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = true
-	OptionsControlsTab.joypads_override = []
+	TouchAvailability.force_gamepad = false
 	var pc := _options(WIDE, false)
 	pc.handle_input(_key(KEY_RIGHT))
 	pc.handle_input(_key(KEY_UP))
