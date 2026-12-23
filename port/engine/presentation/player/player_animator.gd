@@ -441,7 +441,16 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
 		if p.move_lock == 0 and against and (absi(p.gsp) >= C.SKID_MIN_SPEED or previous == ANIM_SKID):
 			return ANIM_SKID
+		if _is_pushing_toward_wall(p):
+			return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 		return _anim_by_speed(p)
+	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
+	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
+	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
+	# Gana al equilibrio para que no parpadee al chocar contra una pared en un
+	# borde (A189).
+	if p.pushing and _pressing_forward(p):
+		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
 	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
 	# no da balance con move_lock; en el borde _move() impide agacharse
@@ -450,11 +459,6 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_BALANCE_RIGHT
 	if p.balance < 0:
 		return ANIM_BALANCE_LEFT
-	# Empujar (INVENTARIO filas 23/24: Y==0, quieto) solo mientras se pulsa
-	# hacia donde mira. Player.pushing puede quedar en true tras tocar la
-	# pared (auditoría A10, hallazgo 1), así que no basta por sí solo.
-	if p.pushing and _pressing_forward(p):
-		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	if p.ducking:
 		return ANIM_DUCK
 	# Mirar arriba: como Player._move, sin move_lock y en suelo plano.
@@ -506,6 +510,14 @@ static func _pressing_forward(p: Player) -> bool:
 	if p.facing_left:
 		return input.left and not input.right
 	return input.right and not input.left
+
+
+## Empujar mientras gsp aún acumula subpíxeles entre dos choques contra la pared (A189).
+static func _is_pushing_toward_wall(p: Player) -> bool:
+	if not p.pushing or not _pressing_forward(p):
+		return false
+	var toward_wall := (p.facing_left and p.gsp < 0) or (not p.facing_left and p.gsp > 0)
+	return toward_wall and absi(p.gsp) < C.PUSH_ANIM_MAX_SPEED
 
 
 ## true si el jugador está bajo el bloqueo de caída inicial del nivel
