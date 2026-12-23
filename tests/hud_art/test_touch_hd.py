@@ -207,6 +207,21 @@ class TestTouchHD(unittest.TestCase):
             generado = self.salida / f"{nombre}.png"
             self.assertEqual(guardado.read_bytes(), generado.read_bytes(), f"{guardado} no coincide con el generador")
 
+    def test_import_de_godot_con_mipmaps(self) -> None:
+        """Las piezas se dibujan reducidas: cada .import debe generar mipmaps."""
+        if not DESTINO.is_dir():
+            self.skipTest(f"No existe {DESTINO}")
+        for nombre in MEDIDAS:
+            ruta = DESTINO / f"{nombre}.png.import"
+            self.assertTrue(ruta.is_file(), f"Falta {ruta}")
+            texto = ruta.read_text(encoding="utf-8")
+            self.assertIn("mipmaps/generate=true", texto, f"{ruta}: sin mipmaps")
+            self.assertIn(
+                f'source_file="res://assets/ui/tactil_hd/{nombre}.png"',
+                texto,
+                f"{ruta}: source_file no apunta a la pieza",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
