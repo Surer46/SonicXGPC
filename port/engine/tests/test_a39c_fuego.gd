@@ -20,7 +20,6 @@ const BALL := 890
 const SPARK := 895
 const FLAME := 1048
 const TRAIL := 1040
-const FLASH := 900
 const BOSS_EXPLOSION := 645
 ## Arena del Acto 1 (DECISIONES.md, A39): suelo en y = 1328; el centro del
 ## jugador de pie queda 19 px encima.
@@ -150,13 +149,13 @@ func test_fuego_detras_de_eggman_y_mezcla_aditiva() -> Variant:
 	var sparks: Array = ov.effects.of_handle(SPARK)
 	var trails: Array = ov.effects.of_handle(TRAIL)
 	var flames: Array = ov.effects.of_handle(FLAME)
-	var flashes: Array = ov.effects.of_handle(FLASH)
+	var flash: ColorRect = ov.effects.boss_flash_rect()
 	var explosions: Array = ov.effects.of_handle(BOSS_EXPLOSION)
 	if not balls.is_empty() or not sparks.is_empty():
 		bad.append("Fire Ball (%d) o Active 65 (%d) visibles pese a #153/#158" % [
 			balls.size(), sparks.size()])
-	var counts := [trails.size(), flames.size(), flashes.size(), explosions.size()]
-	if trails.is_empty() or flames.is_empty() or flashes.is_empty() or explosions.is_empty():
+	var counts := [trails.size(), flames.size(), 1 if flash != null else 0, explosions.size()]
+	if trails.is_empty() or flames.is_empty() or flash == null or explosions.is_empty():
 		root.free()
 		return "efectos vivos (estela, llama, destello, explosión): %s" % str(counts)
 	for fx in trails + flames:
@@ -173,8 +172,9 @@ func test_fuego_detras_de_eggman_y_mezcla_aditiva() -> Variant:
 	for fx in trails + flames:
 		if not _additive(fx.sprite):
 			bad.append("%d sin mezcla aditiva" % fx.handle)
-	if flashes[0].sprite.material != null:
-		bad.append("el destello cambió de material")
+	if not flash.visible or flash.material != null:
+		bad.append("el destello no está visible o cambió de material (vis=%s, mat=%s)" % [
+			str(flash.visible), str(flash.material)])
 	if explosions[0].sprite.material != null:
 		bad.append("Boss Explosion cambió de material")
 	root.free()

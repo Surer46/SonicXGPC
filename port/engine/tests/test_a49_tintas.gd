@@ -122,35 +122,39 @@ func test_level_effects_mezclas_y_control_normal() -> Variant:
 			root1.free()
 			return "handle %d no comparte el mismo CanvasItemMaterial aditivo" % h
 
-	for h: int in [645, 900]:
+	for h: int in [645]:
 		var list: Array = fx_node.of_handle(h)
 		if list.is_empty():
 			root1.free()
 			return "LevelEffects no creó control normal para handle %d" % h
 		var sp: Sprite2D = list[0].sprite
-		# El 900 (Boss Destroy) acaba de empezar su entrada (alfa 1/15): aquí solo
-		# se comprueba que no lleve material; su alfa se mira al acabar la entrada.
-		if h == 900:
-			if sp.material != null:
-				var msg := "control normal 900 lleva material (mat=%s)" % str(sp.material)
-				root1.free()
-				return msg
-		elif not _is_normal(sp):
+		if not _is_normal(sp):
 			var msg := "control normal %d lleva material o alfa cambiada (mat=%s, a=%.3f)" % [h, str(sp.material), sp.modulate.a]
 			root1.free()
 			return msg
+	# El destello del jefe (900, Boss Destroy) es un ColorRect normal que acaba
+	# de empezar su entrada (alfa 1/15): aquí solo se comprueba que exista, esté
+	# visible y no lleve material; su alfa se mira al acabar la entrada.
+	var flash_start: ColorRect = fx_node.boss_flash_rect()
+	if flash_start == null:
+		root1.free()
+		return "LevelEffects no creó el destello del jefe (900)"
+	if not flash_start.visible or flash_start.material != null:
+		var msg := "control normal destello 900 invisible o con material (vis=%s, mat=%s)" % [
+			str(flash_start.visible), str(flash_start.material)]
+		root1.free()
+		return msg
 	# 'Boss Destroy' (900) entra de alfa 0 a 1 en 15 ticks (A58): al acabar la
 	# entrada su alfa es 1.
 	for _i in range(14):
 		view1.tick()
-	var flash: Array = fx_node.of_handle(900)
-	if flash.is_empty():
+	var flash_rect: ColorRect = fx_node.boss_flash_rect()
+	if flash_rect == null:
 		root1.free()
 		return "LevelEffects liberó el destello 900 antes de acabar la entrada"
-	var flash_sp: Sprite2D = flash[0].sprite
-	if flash_sp.material != null or absf(flash_sp.modulate.a - 1.0) > EPS:
-		var msg := "destello 900 tras 15 ticks: mat=%s, a=%.3f (esperado sin material y alfa 1)" % [
-			str(flash_sp.material), flash_sp.modulate.a]
+	if not flash_rect.visible or flash_rect.material != null or absf(flash_rect.color.a - 1.0) > EPS:
+		var msg := "destello 900 tras 15 ticks: vis=%s, mat=%s, a=%.3f (esperado visible, sin material y alfa 1)" % [
+			str(flash_rect.visible), str(flash_rect.material), flash_rect.color.a]
 		root1.free()
 		return msg
 

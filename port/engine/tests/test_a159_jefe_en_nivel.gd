@@ -188,7 +188,8 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 				rocks_seen = true
 		escape_seen = escape_seen or (view.sprite_of("zboss_escape") != null
 			and view.sprite_of("zboss_escape").visible)
-		flash_seen = flash_seen or not view.effects.of_handle(1176).is_empty()
+		var flash_rect := view.effects.boss_flash_rect()
+		flash_seen = flash_seen or (flash_rect != null and flash_rect.visible and flash_rect.color.a > 0.0)
 		shots_seen = shots_seen or not boss.shots.is_empty()
 		# #1887: la roca que cae sacude solo la cámara dibujada.
 		shake_drawn = shake_drawn or lv.camera.offset != Vector2.ZERO
