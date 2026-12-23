@@ -1317,6 +1317,8 @@ func _check_walls_on_ground() -> void:
 	d <<= C.SUBPIXEL_SHIFT
 	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	var q := (test + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
+	if (q == C.ANGLE_RIGHT_ANGLE or q == C.ANGLE_QUADRANT_MASK) and _floor_reaches_push_sensor(test):
+		return
 	if q == 0:
 		ysp += d
 	elif q == C.ANGLE_RIGHT_ANGLE:
@@ -1333,6 +1335,30 @@ func _check_walls_on_ground() -> void:
 		if prev_xsp > 0 and xsp < -max_push:
 			xsp = 0
 		_hit_wall()
+
+
+## A198 (se aparta de S2): el sensor de empuje de la posición predicha también
+## se hunde en la curva por la que Sonic va a subir (rápido y, sobre todo, con
+## el radio de rodar), y eso no es una pared. Recorre el suelo columna a columna
+## desde los pies hasta la del sensor: true si sube sin escalones de más de
+## MAX_CLIMB_PER_COLUMN píxeles y llega por encima del sensor, o sea, si lo que
+## el sensor toca es ese mismo suelo. Un muro o un escalón cortan el recorrido,
+## y un saliente queda con el suelo por debajo del sensor. No toca las ranuras
+## de ángulo.
+func _floor_reaches_push_sensor(test: int) -> bool:
+	var sensor := _push_sensor_point(test, x_sub + xsp, y_sub + ysp)
+	var x := pixel_x()
+	var foot := pixel_y() + height_radius
+	var step := signi(sensor.x - x)
+	var saved := _angle_slots.duplicate()
+	var continuous := true
+	while continuous and x != sensor.x:
+		x += step
+		var rise := -_sensors.sense_floor(collision_map, collision_layer_index, x, foot, SLOT_PRIMARY, true, _angle_slots)
+		continuous = rise <= C.MAX_CLIMB_PER_COLUMN
+		foot -= rise
+	_angle_slots = saved
+	return continuous and foot < sensor.y
 
 
 ## La pared corta la carrera. Suena solo al chocar rápido, no al seguir
@@ -1363,11 +1389,20 @@ func _calc_room_in_front(test: int, use_speed := true) -> int:
 		return _sensors.sense_floor(collision_map, collision_layer_index, px, py + C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false, _angle_slots)
 	if q == C.ANGLE_HALF_TURN:
 		return _sensors.sense_ceiling(collision_map, collision_layer_index, px, py - C.FRONT_SENSOR_DISTANCE, SLOT_PRIMARY, false, _angle_slots)
-	if (test & C.PUSH_SENSOR_FLAT_MASK) == 0:
-		py += C.PUSH_SENSOR_FLAT_Y_OFFSET
+	var sensor := _push_sensor_point(test, x_sub + (xsp if use_speed else 0), y_sub + (ysp if use_speed else 0))
 	if q == C.ANGLE_RIGHT_ANGLE:
-		return _sensors.sense_left_wall(collision_map, collision_layer_index, px - C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
-	return _sensors.sense_right_wall(collision_map, collision_layer_index, px + C.PUSH_SENSOR_DISTANCE, py, SLOT_PRIMARY, false, _angle_slots)
+		return _sensors.sense_left_wall(collision_map, collision_layer_index, sensor.x, sensor.y, SLOT_PRIMARY, false, _angle_slots)
+	return _sensors.sense_right_wall(collision_map, collision_layer_index, sensor.x, sensor.y, SLOT_PRIMARY, false, _angle_slots)
+
+
+## Píxel del sensor de empuje lateral en la dirección test (cuadrante de una
+## pared), con el jugador en (at_x_sub, at_y_sub).
+func _push_sensor_point(test: int, at_x_sub: int, at_y_sub: int) -> Vector2i:
+	var side := -1 if _round_quadrant(test) == C.ANGLE_RIGHT_ANGLE else 1
+	var y := at_y_sub >> C.SUBPIXEL_SHIFT
+	if (test & C.PUSH_SENSOR_FLAT_MASK) == 0:
+		y += C.PUSH_SENSOR_FLAT_Y_OFFSET
+	return Vector2i((at_x_sub >> C.SUBPIXEL_SHIFT) + side * C.PUSH_SENSOR_DISTANCE, y)
 
 
 ## Píxeles libres hacia dir (+1 derecha, -1 izquierda) antes de que el sensor de
