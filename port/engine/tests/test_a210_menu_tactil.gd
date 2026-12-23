@@ -111,15 +111,15 @@ static func _text_rect(node: UiText) -> Rect2:
 func test_a_aparece_solo_con_la_pantalla_tactil() -> Variant:
 	var state := _isolate(false)
 	var pc := _menu(VIEW, false)
-	var pc_ok: bool = not pc.touch_view().visible and pc.input_hints().visible \
-		and (pc.row_text_node("options").get_parent() as Node2D).visible
+	var pc_ok: bool = not pc.touch_view().visible and pc.classic_view().input_hints().visible \
+		and (pc.classic_view().row_text_node("options").get_parent() as Node2D).visible
 	pc.free()
 	_restore(state)
 	state = _isolate(true)
 	var menu := _menu()
-	var rows := menu.row_text_node("options").get_parent() as Node2D
+	var rows := menu.classic_view().row_text_node("options").get_parent() as Node2D
 	var mobile_ok: bool = menu.touch_view().visible and not rows.visible \
-		and not menu.input_hints().visible and menu.missing_assets.is_empty() \
+		and not menu.classic_view().input_hints().visible and menu.missing_assets.is_empty() \
 		and menu.find_children("*", "MenuTouchControls", true, false).is_empty()
 	menu.free()
 	_restore(state)
@@ -265,7 +265,7 @@ func test_f_mando_y_vuelta_al_tactil() -> Variant:
 	var menu := _menu()
 	var view := menu.touch_view()
 	var heard := _listen(menu)
-	var rows := menu.row_text_node("options").get_parent() as Node2D
+	var rows := menu.classic_view().row_text_node("options").get_parent() as Node2D
 	var error := ""
 	_tap(menu, view.medal(1).position)
 	menu.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))

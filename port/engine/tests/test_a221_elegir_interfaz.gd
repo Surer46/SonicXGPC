@@ -220,7 +220,7 @@ func test_dedo_en_clasica() -> Variant:
 	var asked: Array[String] = []
 	main.scene_requested.connect(func(p: String) -> void: asked.append(p))
 	var index := main.visible_row_ids().find("options")
-	main.handle_input(_finger(main.row_hit_rect(index).get_center()))
+	main.handle_input(_finger(main.classic_view().row_hit_rect(index).get_center()))
 	var err := ""
 	if main.touch_view().visible or asked != [MenuRoutes.OPTIONS_SCENE]:
 		err += "tocar OPTIONS en la clásica: %s. " % str(asked)

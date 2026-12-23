@@ -122,8 +122,8 @@ func test_filas_visibles_bloqueadas_progreso_y_exit_siempre() -> Variant:
 	var rows_pc := mm.visible_row_ids()
 	var ta_locked := mm.is_row_locked(MainMenuScreen.ROW_ID_TIME_ATTACK)
 	var as_locked := mm.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT)
-	var ta_node := mm.row_text_node(MainMenuScreen.ROW_ID_TIME_ATTACK)
-	var ta_lock_node := mm.row_locked_node(MainMenuScreen.ROW_ID_TIME_ATTACK)
+	var ta_node := mm.classic_view().row_text_node(MainMenuScreen.ROW_ID_TIME_ATTACK)
+	var ta_lock_node := mm.classic_view().row_locked_node(MainMenuScreen.ROW_ID_TIME_ATTACK)
 	var ta_img := ta_node.compose_image()
 	var ta_has_locked_color := false
 	if ta_img != null:
@@ -138,8 +138,8 @@ func test_filas_visibles_bloqueadas_progreso_y_exit_siempre() -> Variant:
 	var ta_lock_vis := ta_lock_node.visible
 	var ta_lock_txt := ta_lock_node.text
 	var missing := mm.missing_assets.duplicate()
-	var text_x_wide := int(mm.row_text_node(MainMenuScreen.ROW_ID_START).position.x)
-	var step_y := int(mm.row_text_node(MainMenuScreen.ROW_ID_TIME_ATTACK).position.y - mm.row_text_node(MainMenuScreen.ROW_ID_START).position.y)
+	var text_x_wide := int(mm.classic_view().row_text_node(MainMenuScreen.ROW_ID_START).position.x)
+	var step_y := int(mm.classic_view().row_text_node(MainMenuScreen.ROW_ID_TIME_ATTACK).position.y - mm.classic_view().row_text_node(MainMenuScreen.ROW_ID_START).position.y)
 
 	# Pasar por encima de TIME ATTACK y elegirla no hace nada.
 	var requested: Array[String] = []
@@ -232,27 +232,27 @@ func test_ayudas_pc_teclado_y_mando_por_marca() -> Variant:
 	# Sin mando: texto ENTER y ESC.
 	GamepadIcons.force_connected = false
 	var mm := _make_menu(VIEW_16_9, false)
-	var gp_no_pad := mm.input_hints().is_showing_gamepad()
+	var gp_no_pad := mm.classic_view().input_hints().is_showing_gamepad()
 
 	# Con mando conectado (Nintendo): iconos nintendo_b (A físico) y nintendo_a (B físico).
 	GamepadIcons.force_connected = true
 	GamepadIcons.joy_name_override = "Nintendo Switch Pro Controller"
 	UiInputHints.reset_runtime_state()
 	mm.handle_input(_joy(JOY_BUTTON_DPAD_DOWN, true))
-	var gp_nin := mm.input_hints().is_showing_gamepad()
-	var nin_sel := mm.input_hints().select_icon_path().get_file()
-	var nin_back := mm.input_hints().back_icon_path().get_file()
+	var gp_nin := mm.classic_view().input_hints().is_showing_gamepad()
+	var nin_sel := mm.classic_view().input_hints().select_icon_path().get_file()
+	var nin_back := mm.classic_view().input_hints().back_icon_path().get_file()
 
 	# Al usar teclado cambia a ENTER / ESC.
 	mm.handle_input(_key(KEY_DOWN, true))
-	var gp_after_key := mm.input_hints().is_showing_gamepad()
+	var gp_after_key := mm.classic_view().input_hints().is_showing_gamepad()
 
 	# Al volver a usar mando (PlayStation) cambia a ps_cruz / ps_circulo.
 	GamepadIcons.joy_name_override = "DualSense Wireless Controller"
 	mm.handle_input(_joy(JOY_BUTTON_DPAD_UP, true))
-	var gp_ps := mm.input_hints().is_showing_gamepad()
-	var ps_sel := mm.input_hints().select_icon_path().get_file()
-	var ps_back := mm.input_hints().back_icon_path().get_file()
+	var gp_ps := mm.classic_view().input_hints().is_showing_gamepad()
+	var ps_sel := mm.classic_view().input_hints().select_icon_path().get_file()
+	var ps_back := mm.classic_view().input_hints().back_icon_path().get_file()
 	mm.free()
 
 	# En Opciones también se muestran ayudas PC y se ocultan con controles táctiles.
@@ -490,7 +490,7 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 			var mm := _make_menu(view, bool(cfg["mobile"]), s)
 			var err := _check_rects(mm.all_visible_rects(), bounds, "main_menu/%s/%s" % [str(view), str(cfg["tag"])])
 			var first_id := mm.visible_row_ids()[0]
-			var first_y := mm.row_text_node(first_id).position.y
+			var first_y := mm.classic_view().row_text_node(first_id).position.y
 			var header_bottom := float(mm.header().bottom_y())
 			mm.free()
 			if err != "":

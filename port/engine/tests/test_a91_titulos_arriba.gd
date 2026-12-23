@@ -190,27 +190,27 @@ func test_menu_principal_titulo_arriba_y_lista_centrada() -> Variant:
 				err = _check_rects(mm.all_visible_rects(), bounds, tag)
 			if err == "":
 				var ids := mm.visible_row_ids()
-				var first_row := mm.row_text_node(ids[0])
-				var last_row := mm.row_text_node(ids[ids.size() - 1])
+				var first_row := mm.classic_view().row_text_node(ids[0])
+				var last_row := mm.classic_view().row_text_node(ids[ids.size() - 1])
 				var hdr_bottom := mm.header().rect().end.y
-				var min_top_y := hdr_bottom + float(MainMenuScreen.HEADER_GAP_Y)
+				var min_top_y := hdr_bottom + float(MainMenuClassicView.HEADER_GAP_Y)
 				if first_row.position.y < min_top_y:
-					err = "%s: primera fila (y=%.0f) no deja %d px bajo el título (%.0f)" % [tag, first_row.position.y, MainMenuScreen.HEADER_GAP_Y, hdr_bottom]
+					err = "%s: primera fila (y=%.0f) no deja %d px bajo el título (%.0f)" % [tag, first_row.position.y, MainMenuClassicView.HEADER_GAP_Y, hdr_bottom]
 				else:
-					var rows_left := first_row.position.x + float(MainMenuScreen.MENU_CURSOR_OFFSET.x)
-					var rows_right := mm.row_hit_rect(0).end.x - float(MainMenuScreen.HIT_RIGHT_PAD)
+					var rows_left := first_row.position.x + float(MainMenuClassicView.MENU_CURSOR_OFFSET.x)
+					var rows_right := mm.classic_view().row_hit_rect(0).end.x - float(MainMenuClassicView.HIT_RIGHT_PAD)
 					for row_id in ids:
-						var ln := mm.row_locked_node(row_id)
+						var ln := mm.classic_view().row_locked_node(row_id)
 						if ln != null and ln.visible:
 							rows_right = maxf(rows_right, ln.position.x + float(UiText.text_width(ln.text)))
-					var hints := mm.input_hints()
+					var hints := mm.classic_view().input_hints()
 					var bottom_bound := float(view.y)
 					if hints.visible:
 						for hr in hints.visible_rects():
 							if hr.end.x > rows_left and hr.position.x < rows_right:
-								bottom_bound = minf(bottom_bound, floorf(hr.position.y) - float(MainMenuScreen.BOTTOM_GAP_Y))
+								bottom_bound = minf(bottom_bound, floorf(hr.position.y) - float(MainMenuClassicView.BOTTOM_GAP_Y))
 					var text_h := float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
-					var row_h := maxf(text_h, float(MainMenuScreen.MENU_LINE_OFFSET.y + 3))
+					var row_h := maxf(text_h, float(MainMenuClassicView.MENU_LINE_OFFSET.y + 3))
 					var list_top := first_row.position.y
 					var list_bottom := last_row.position.y + row_h
 					var gap_top := list_top - min_top_y
@@ -379,11 +379,11 @@ func test_act_select_titulo_arriba_debug_y_marco() -> Variant:
 						elif dbg.position.x > 16.0 or dbg.position.y > 16.0:
 							err = "%s: DEBUG dejó de estar arriba a la izquierda (%s)" % [tag, str(dbg.position)]
 					if err == "":
-						var frame_y := scr.frame_sprite().position.y
+						var frame_y := scr.classic_view().frame_sprite().position.y
 						if frame_y <= hdr_r.end.y:
 							err = "%s: marco (y=%.0f) no queda debajo del título (end_y=%.0f)" % [tag, frame_y, hdr_r.end.y]
 					if err == "" and not bool(cfg["mobile"]):
-						var hints := scr.input_hints()
+						var hints := scr.classic_view().input_hints()
 						if not hints.visible or not hints.is_single_row():
 							err = "%s: ayudas deben ir en un solo renglón" % tag
 

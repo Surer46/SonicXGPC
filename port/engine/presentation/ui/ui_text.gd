@@ -142,6 +142,14 @@ func compose_image() -> Image:
 	return compose_image_for(text, selected, disabled)
 
 
+## Rectángulo que ocupa un texto a la vista; vacío si no pinta nada.
+static func visible_rect(node: UiText) -> Rect2:
+	if node == null or not node.visible or node.text == "":
+		return Rect2()
+	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+	return Rect2(node.position.x + node.align_offset_x(), node.position.y, text_width(node.text), h)
+
+
 func align_offset_x() -> int:
 	var w := text_width(text)
 	match align:

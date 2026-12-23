@@ -150,34 +150,34 @@ static func _placed(piece: TouchPiece) -> Rect2:
 func test_a_visibilidad_tactil_pc_y_volumen() -> Variant:
 	var st := _isolate(false)
 	var pc := _screen(VIEW, false)
-	var pc_ok := not pc.touch_view().visible and pc.classic_root().visible \
-		and pc.input_hints().visible and pc.find_children("*", "MenuTouchControls", true, false).is_empty()
+	var pc_ok := not pc.touch_view().visible and pc.classic_view().visible \
+		and pc.classic_view().input_hints().visible and pc.find_children("*", "MenuTouchControls", true, false).is_empty()
 	pc.free()
 	_restore(st)
 
 	st = _isolate(true)
 	var mob := _screen(VIEW, true)
 	var view := mob.touch_view()
-	var mob_ok := view.visible and not mob.classic_root().visible \
-		and not mob.input_hints().visible and mob.is_debug_label_visible() \
+	var mob_ok := view.visible and not mob.classic_view().visible \
+		and not mob.classic_view().input_hints().visible and mob.is_debug_label_visible() \
 		and mob.find_children("*", "MenuTouchControls", true, false).is_empty()
 
 	# Botón de volumen no debe cambiar a la vista clásica.
 	var vol_consumed := mob.handle_input(_key(KEY_VOLUMEUP))
-	var vol_ok := not vol_consumed and view.visible and not mob.classic_root().visible
+	var vol_ok := not vol_consumed and view.visible and not mob.classic_view().visible
 
 	# Teclado real sí vuelve a la vista clásica; primer toque vuelve sin activar.
 	var prev_zone := mob.selected_zone_index
 	var prev_act := mob.selected_act_index
 	mob.handle_input(_key(KEY_RIGHT))
-	var back_classic := not view.visible and mob.classic_root().visible \
+	var back_classic := not view.visible and mob.classic_view().visible \
 		and (mob.selected_act_index != prev_act or mob.selected_zone_index != prev_zone)
 	var saved_zone := mob.selected_zone_index
 	var saved_act := mob.selected_act_index
 	var req: Array[String] = []
 	mob.scene_requested.connect(func(p: String) -> void: req.append(p))
 	_tap(mob, view.back_button().position)
-	var back_touch := view.visible and not mob.classic_root().visible \
+	var back_touch := view.visible and not mob.classic_view().visible \
 		and mob.selected_zone_index == saved_zone and mob.selected_act_index == saved_act \
 		and req.is_empty()
 	mob.free()
