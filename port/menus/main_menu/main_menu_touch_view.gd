@@ -177,6 +177,43 @@ func handle_input(event: InputEvent) -> bool:
 	return _gesture.handle_event(event)
 
 
+## Mando (A221): izquierda y derecha giran el carrusel; aceptar hace lo mismo que
+## tocar el medallón del centro.
+func handle_pad(event: InputEvent) -> bool:
+	if _blink.is_running() or _options.is_empty():
+		return true
+	if UiInput.is_back(event):
+		back_tapped.emit()
+		back_requested.emit()
+		return true
+	var target := _motion.target_index()
+	var delta := -1 if UiInput.is_left(event) else (1 if UiInput.is_right(event) else 0)
+	if delta != 0:
+		var next := posmod(target + delta, _options.size())
+		_motion.go_to(next)
+		_refresh()
+		option_focused.emit(next)
+		return true
+	if not UiInput.is_accept(event):
+		return false
+	_tap_medal(target)
+	return true
+
+
+## La opción del centro se abre (si no está bloqueada).
+func _tap_medal(index: int) -> void:
+	if bool(_options[index]["locked"]):
+		return
+	option_tapped.emit(index)
+	_blink.start([medal(index)], func() -> void: option_activated.emit(index))
+
+
+## El cursor del mando sigue a la elegida desde la pantalla.
+func set_cursor(index: int) -> void:
+	_motion.go_to(index)
+	_refresh()
+
+
 func advance(delta: float) -> void:
 	_gesture.advance(delta)
 	if _motion.advance(delta):
@@ -406,9 +443,7 @@ func _on_tapped(pos: Vector2) -> void:
 		if medal(i) != piece:
 			continue
 		if i == _motion.target_index():
-			if not bool(_options[i]["locked"]):
-				option_tapped.emit(i)
-				_blink.start([piece], func() -> void: option_activated.emit(i))
+			_tap_medal(i)
 		else:
 			_motion.go_to(i)
 			option_focused.emit(i)

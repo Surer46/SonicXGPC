@@ -12,6 +12,8 @@ signal answer_tapped(yes: bool)
 signal option_activated(id: String)
 signal answer_activated(yes: bool)
 signal close_finished
+## El cursor del mando se movió (A221).
+signal option_focused(id: String)
 
 ## HIDDEN: fuera de uso. CAPTURING: espera la imagen de la partida.
 enum Phase { HIDDEN, CAPTURING, OPENING, SHOWN, CLOSING }
@@ -221,6 +223,36 @@ func handle_input(event: InputEvent) -> bool:
 	if _blink.is_running():
 		return true
 	return _gesture.handle_event(event)
+
+
+## Mando (A221): arriba y abajo recorren las placas en el orden en que se ven;
+## aceptar hace lo mismo que tocar la elegida.
+func handle_pad(event: InputEvent) -> bool:
+	if _phase != Phase.SHOWN or _blink.is_running():
+		return true
+	var vertical := -1 if UiInput.is_up(event) else (1 if UiInput.is_down(event) else 0)
+	if _confirm:
+		if UiInput.is_accept(event):
+			_tap_answer(_confirm_yes)
+		return true
+	if vertical != 0:
+		var usable := _rows.filter(
+			func(id: String) -> bool: return bool(_enabled.get(id, true))
+		)
+		option_focused.emit(usable[posmod(usable.find(_selected) + vertical, usable.size())])
+	elif UiInput.is_accept(event):
+		_tap_option(_selected)
+	return true
+
+
+func _tap_answer(yes: bool) -> void:
+	answer_tapped.emit(yes)
+	_blink.start([_overlay.plate(yes)], func() -> void: answer_activated.emit(yes), _apply)
+
+
+func _tap_option(id: String) -> void:
+	option_tapped.emit(id)
+	_blink.start([_plates[id]], func() -> void: option_activated.emit(id), _apply)
 
 
 func _notification(what: int) -> void:
@@ -537,14 +569,10 @@ func _on_tapped(pos: Vector2) -> void:
 	var target := _target_at(pos)
 	_release_pressed()
 	if target.has("yes"):
-		var yes := bool(target["yes"])
-		answer_tapped.emit(yes)
-		_blink.start([_overlay.plate(yes)], func() -> void: answer_activated.emit(yes), _apply)
+		_tap_answer(bool(target["yes"]))
 	elif target.has("id"):
-		var id := str(target["id"])
-		option_tapped.emit(id)
 		# La miniatura continúa: parpadea la placa CONTINUE.
-		_blink.start([_plates[id]], func() -> void: option_activated.emit(id), _apply)
+		_tap_option(str(target["id"]))
 
 
 func _release_pressed() -> void:

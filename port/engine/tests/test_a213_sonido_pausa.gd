@@ -373,16 +373,23 @@ func test_pestanas_y_pagina_tactil_de_la_pausa() -> Variant:
 	menu.touch_view().advance(1.0)
 	_tap(menu, menu.row_hit_rect("options").get_center())
 	var panel := menu.options_panel() as PauseOptionsPanel
-	if panel == null:
+	if panel == null or not panel.is_touch_view():
 		_restore(state, menu)
-		return "no abrió OPTIONS"
+		return "no abrió OPTIONS táctil"
+	var tv := panel.touch_view()
 	GameAudio.shared().stop_effects(true)
-	_tap(menu, panel.tab_bar().tab_rect(1).get_center())
-	var err := _heard("pestaña TOUCH", CURSOR)
-	var page := panel.touch_page()
-	_tap(menu, page.row_hit_rect("stick_mode").get_center() + page.position)
+	_tap(menu, tv.tab_rect(1).get_center())
+	var err := _heard("pestaña CONTROLS", CURSOR)
+	tv.reveal_row("stick_mode")
+	tv.advance(1.0)
+	GameAudio.shared().stop_effects(true)
+	_tap(menu, tv.arrow_rect("stick_mode", 1).get_center())
 	err += _heard("STICK", CURSOR)
-	_tap(menu, page.row_hit_rect("move_controls").get_center() + page.position)
+	tv.reveal_row("move_controls")
+	tv.advance(1.0)
+	GameAudio.shared().stop_effects(true)
+	_tap(menu, tv.row_rect("move_controls").get_center())
+	tv.advance(1.0)
 	err += _heard("MOVE CONTROLS", ACCEPT)
 	var editor := panel.layout_editor()
 	if editor == null:

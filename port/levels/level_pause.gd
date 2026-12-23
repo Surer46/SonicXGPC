@@ -48,6 +48,7 @@ func _bind(scene: Node) -> void:
 	menu.restart_requested.connect(_on_restart)
 	menu.checkpoint_requested.connect(_on_checkpoint)
 	menu.exit_requested.connect(_on_exit)
+	menu.view_changed.connect(_on_view_changed)
 	menu.cursor_cued.connect(MenuAudio.cursor)
 	menu.accept_cued.connect(MenuAudio.accept)
 	menu.back_cued.connect(MenuAudio.back)
@@ -186,6 +187,11 @@ func _on_restart() -> void:
 
 func _on_exit() -> void:
 	_leave(MenuRoutes.exit_scene())
+
+
+func _on_view_changed(view: Vector2i) -> void:
+	if _scene != null and _scene.has_method("resize_view"):
+		_scene.call("resize_view", view)
 
 
 func _leave(target: String) -> void:

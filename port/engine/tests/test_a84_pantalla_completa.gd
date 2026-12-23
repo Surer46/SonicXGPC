@@ -438,8 +438,9 @@ func test_titulo_y_opciones_en_16_10() -> Variant:
 			opt.handle_input(_key(KEY_ESCAPE, true))
 			if err != "":
 				break
-			var touch_r := opt.control_action_hit_rect("touch_controls")
-			opt.handle_input(_touch(touch_r.get_center(), true))
+			# La subpágina táctil solo está en la vista táctil (A217).
+			opt.handle_input(_touch(Vector2(1, 1), true))
+			opt._open_touch_page()
 			err = _check_option_rects(opt, bounds_opt, "384x240/touch_page")
 			opt.handle_input(_key(KEY_ESCAPE, true))
 			if err != "":

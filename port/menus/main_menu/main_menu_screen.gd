@@ -88,6 +88,8 @@ var _cursor_sprite: Sprite2D = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
 var _touch_view: MainMenuTouchView = null
+## TouchAvailability.view_state() con el que está montada la pantalla.
+var _view_state: Array = []
 
 var _line_tex: Texture2D = null
 var _line_selected_tex: Texture2D = null
@@ -160,6 +162,8 @@ func step() -> void:
 		view_size = next
 	if _background != null:
 		_background.step()
+	if TouchAvailability.view_state() != _view_state:
+		_sync_controls_and_hints()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -174,11 +178,15 @@ func handle_input(event: InputEvent) -> bool:
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
+	event = TouchAvailability.as_pointer(event)
 	if TouchAvailability.is_real_touch_event(event):
 		# El toque que cambia de vista no activa nada.
 		if touch_was_visible:
 			_touch_view.handle_input(event)
 		return _touch_view.visible
+
+	if _touch_view.visible and TouchAvailability.is_touch_forced():
+		return _touch_view.handle_pad(event)
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -622,7 +630,9 @@ func _apply_selection_visuals() -> void:
 
 func _sync_controls_and_hints() -> void:
 	var touch_shown := TouchAvailability.use_touch_view()
+	_view_state = TouchAvailability.view_state()
 	if _touch_view != null:
+		_touch_view.show_cursor = TouchAvailability.show_cursor()
 		if touch_shown and not _touch_view.visible:
 			# Vuelve con la opción que se eligió con mando o teclado.
 			_push_touch_options()

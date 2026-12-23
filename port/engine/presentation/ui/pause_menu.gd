@@ -16,6 +16,8 @@ signal resumed
 signal restart_requested
 signal checkpoint_requested
 signal exit_requested
+## El panel de opciones cambió el tamaño de la vista (SCREEN SIZE).
+signal view_changed(view: Vector2i)
 ## Lo que hizo la persona en la lista o en la confirmación (A213): quien monta
 ## el menú decide cómo suena. OPTIONS suena por su contenido.
 signal cursor_cued
@@ -286,11 +288,14 @@ func _go_back() -> void:
 			_confirm_yes = false
 			_answer()
 		Screen.OPTIONS:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = KEY_ESCAPE
-			ev.keycode = KEY_ESCAPE
-			ev.pressed = true
-			_panel.handle_input(ev)
+			if _panel.has_method("go_back"):
+				_panel.go_back()
+			else:
+				var ev := InputEventKey.new()
+				ev.physical_keycode = KEY_ESCAPE
+				ev.keycode = KEY_ESCAPE
+				ev.pressed = true
+				_panel.handle_input(ev)
 
 
 func _notification(what: int) -> void:
@@ -322,6 +327,10 @@ func step() -> void:
 	_touch.step()
 	if _panel != null:
 		_panel.step()
+	# Un mando que se conecta o se quita cambia la vista sin ninguna entrada.
+	if not _closing and (_panel == null or not _panel.is_modal()) \
+			and _input_state() != _drawn_state:
+		_relayout()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -343,6 +352,12 @@ func handle_input(event: InputEvent) -> bool:
 	if _panel != null and _panel.is_modal():
 		_panel.handle_input(event)
 		return true
+	# En la vista táctil de OPTIONS, el botón que se asigna no cambia a la clásica.
+	var real_touch := TouchAvailability.is_real_touch_event(event)
+	if _panel != null and _panel.has_method("is_touch_view") and _panel.is_touch_view() \
+			and _panel.has_method("is_capturing") and _panel.is_capturing() and not real_touch:
+		_panel.handle_input(event)
+		return true
 
 	var touch_was_visible := _touch.visible
 	var hints_were_visible := _hints.visible
@@ -357,11 +372,13 @@ func handle_input(event: InputEvent) -> bool:
 	if _input_state() != _drawn_state:
 		_relayout()
 		# El primer toque solo cambia de vista.
-		if not touch_was_drawn and _touch_view.is_active() and TouchAvailability.is_real_touch_event(event):
+		var now_touch: bool = _touch_view.is_active() \
+				or (_panel != null and _panel.has_method("is_touch_view") and bool(_panel.call("is_touch_view")))
+		if not touch_was_drawn and now_touch and real_touch:
 			return true
 
 	if _touch_view.is_active():
-		if TouchAvailability.is_real_touch_event(event):
+		if real_touch:
 			_touch_view.handle_input(event)
 			return true
 		if event is InputEventMouse:
@@ -369,11 +386,21 @@ func handle_input(event: InputEvent) -> bool:
 	# Mientras parpadea no entra nada; pasar a botones ya lo canceló arriba.
 	if _touch_view.is_blinking():
 		return true
+	# Vista táctil con mando (A221): el cursor sigue las placas; atrás, Start y el
+	# NO / YES, como en la clásica.
+	if _touch_view.is_active() and TouchAvailability.is_touch_forced() \
+			and not (UiInput.is_back(event) or is_start(event)) \
+			and (_screen == Screen.MAIN or UiInput.is_accept(event)):
+		_touch_view.handle_pad(event)
+		return true
 
 	match _screen:
 		Screen.OPTIONS:
+			if _panel.has_method("is_touch_view") and _panel.is_touch_view() and event is InputEventMouse:
+				return true
 			_panel.handle_input(event)
-			_refresh()
+			if _panel != null and not (_panel.has_method("is_touch_view") and _panel.is_touch_view()):
+				_refresh()
 		Screen.MAIN:
 			_handle_main(event)
 		Screen.CONFIRM:
@@ -500,6 +527,12 @@ func _activate(id: String, cue := true) -> void:
 			_finish_close()
 
 
+func _on_touch_focused(id: String) -> void:
+	_selected = id
+	cursor_cued.emit()
+	_refresh()
+
+
 func _on_touch_option_tapped(id: String) -> void:
 	if _screen == Screen.MAIN and not _closing and _is_enabled(id):
 		accept_cued.emit()
@@ -557,9 +590,17 @@ func _open_options() -> void:
 	_panel.close_requested.connect(_close_options)
 	_panel.layout_changed.connect(_relayout)
 	_panel.modal_changed.connect(_on_modal_changed)
+	if _panel.has_signal("view_changed"):
+		_panel.view_changed.connect(_on_panel_view_changed)
 	_screen = Screen.OPTIONS
 	_panel.open(view_size, _settings, _mobile)
 	_relayout()
+
+
+func _on_panel_view_changed(view: Vector2i) -> void:
+	_set_view(view)
+	_relayout()
+	view_changed.emit(view)
 
 
 func _close_options() -> void:
@@ -579,8 +620,9 @@ func _drop_panel() -> void:
 
 
 func _on_modal_changed(modal: bool) -> void:
-	_canvas.visible = not modal
-	_title.visible = not modal
+	var panel_touch: bool = _panel != null and _panel.has_method("is_touch_view") and bool(_panel.call("is_touch_view"))
+	_canvas.visible = not modal and not panel_touch
+	_title.visible = not modal and not panel_touch
 	if modal:
 		_cursor.visible = false
 		_hints.visible = false
@@ -605,11 +647,23 @@ func _hints_wanted() -> bool:
 func _relayout() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE or _closing:
 		return
-	# OPTIONS sigue con su panel de siempre y los controles de menú.
 	var options := _screen == Screen.OPTIONS
-	var want_touch := TouchAvailability.should_show_controls() if options \
-			else TouchAvailability.use_touch_view()
+	var want_touch := TouchAvailability.use_touch_view()
 	_safe = ScreenMode.safe_rect(view_size)
+	if options and want_touch:
+		_touch_view.deactivate()
+		_canvas.visible = false
+		_title.visible = false
+		_cursor.visible = false
+		for t: UiText in _rows.values() + [_confirm_title, _no, _yes]:
+			t.visible = false
+		_touch.suppressed = true
+		_touch.sync_visibility()
+		_hints.visible = false
+		_panel.set_back_row(false)
+		_panel.set_view(view_size)
+		_drawn_state = _input_state()
+		return
 	var use_view := want_touch and not options
 	_canvas.visible = not use_view
 	_title.visible = not use_view
@@ -623,11 +677,9 @@ func _relayout() -> void:
 		return
 	_touch_view.deactivate()
 	var touch_rects: Array[Rect2] = []
-	if want_touch:
-		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
 	if _screen == Screen.OPTIONS:
-		# Con táctil visible no hay fila BACK; sin guía ni táctil sí hace falta.
-		_panel.set_back_row(not want_touch and not _hints_wanted())
+		# Sin guía ni táctil hace falta la fila BACK.
+		_panel.set_back_row(not _hints_wanted())
 		_box = MenuTouchFit.place_box_avoiding_touch(_panel.box_size(), view_size, touch_rects, BOX_MIN_Y, BOX_BOTTOM_PAD, 9)
 		_panel.set_box(_box)
 	else:
@@ -636,7 +688,7 @@ func _relayout() -> void:
 			Vector2i(BOX_WIDTH, BOX_PAD_Y * 2 + count * ROW_STEP),
 			view_size, touch_rects, BOX_MIN_Y, BOX_BOTTOM_PAD, 9
 		)
-	_touch.suppressed = not want_touch
+	_touch.suppressed = true
 	_touch.sync_visibility()
 	_hints.visible = _hints_wanted()
 	if _hints.visible:
@@ -648,11 +700,15 @@ func _relayout() -> void:
 ## Lo que cambia la disposición según la última entrada.
 func _input_state() -> Array:
 	return [TouchAvailability.use_touch_view(), TouchAvailability.should_show_controls(),
-			TouchAvailability.is_available(), UiInputHints.current_mode()]
+			TouchAvailability.is_available(), UiInputHints.current_mode(),
+			TouchAvailability.view_state()]
 
 
 func _refresh() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
+		return
+	if _screen == Screen.OPTIONS and _panel != null \
+			and _panel.has_method("is_touch_view") and _panel.is_touch_view():
 		return
 	if TouchAvailability.use_touch_view() and _screen != Screen.OPTIONS:
 		_refresh_touch_view()
@@ -723,6 +779,7 @@ func _refresh_touch_view() -> void:
 	for part: String in [zone_label, act_label]:
 		if part != "":
 			place.append(part)
+	_touch_view.show_cursor = TouchAvailability.show_cursor()
 	_touch_view.show_state(_touch_rows(), LABELS, enabled, _selected, place)
 	if _screen == Screen.CONFIRM:
 		_touch_view.show_confirm(str(CONFIRM_TITLES[_confirm_id]),
@@ -769,6 +826,7 @@ func _build() -> void:
 	_touch_view.option_activated.connect(_on_touch_option)
 	_touch_view.answer_activated.connect(_on_touch_answer)
 	_touch_view.close_finished.connect(_finish_close)
+	_touch_view.option_focused.connect(_on_touch_focused)
 	_hints = UiInputHints.new()
 	_hints.name = "InputHints"
 	_root.add_child(_hints)

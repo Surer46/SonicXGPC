@@ -19,6 +19,11 @@ signal back_tapped
 signal back_activated
 signal answer_tapped(yes: bool)
 signal answer_activated(yes: bool)
+## El cursor del mando se movió (A221).
+signal cursor_moved
+
+## Dónde está el cursor del mando: la lista o la columna de la derecha.
+enum Focus { LIST, MEDAL, PLAY, DELETE }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
 
@@ -77,7 +82,12 @@ const LABEL_DELETE := "DELETE"
 const PLACE_SPACE := "  "
 
 ## Igual que en las demás vistas táctiles (mando).
-var show_cursor := false
+var show_cursor := false:
+	set(value):
+		if value != show_cursor:
+			show_cursor = value
+			_apply()
+var _focus := Focus.LIST
 
 var _assets: DataSelectAssets = null
 var _state: Dictionary = {}
@@ -179,6 +189,27 @@ func set_layout(view_size: Vector2i, header_bottom: int) -> void:
 	snap_to_selection()
 
 
+## Parte del estado de show_state() que sale de las filas: qué puede hacer la
+## elegida. several: hay más de un personaje.
+static func state_for(rows: Array[Dictionary], column: int, several: bool) -> Dictionary:
+	var data := rows[column]
+	var occupied := bool(data.get("occupied", false))
+	var can_prev := several
+	var can_next := several
+	if occupied:
+		can_prev = bool(data["can_zone_up"])
+		can_next = bool(data["can_zone_down"])
+	return {
+		"rows": rows,
+		"selected": column,
+		"can_play": occupied or bool(data.get("char_ready", false)),
+		"can_delete": occupied,
+		"arrows": can_prev or can_next,
+		"can_prev": can_prev,
+		"can_next": can_next,
+	}
+
+
 ## state: {rows: estados de columna (NO SAVE y ranuras), selected, can_play,
 ## can_delete, arrows, can_prev, can_next, confirm, confirm_yes, confirm_title,
 ## confirm_hint}. La lista solo se mueve si cambia la elegida.
@@ -229,6 +260,89 @@ func handle_input(event: InputEvent) -> bool:
 	if _blink.is_running():
 		return true
 	return _gesture.handle_event(event)
+
+
+func focus() -> Focus:
+	return _focus
+
+
+## Mando (A221): arriba y abajo recorren las partidas; a la derecha están las
+## flechas (sobre el medallón), PLAY y DELETE. Aceptar hace lo mismo que tocar.
+func handle_pad(event: InputEvent) -> bool:
+	if _blink.is_running() or _state.is_empty():
+		return true
+	var vertical := -1 if UiInput.is_up(event) else (1 if UiInput.is_down(event) else 0)
+	var horizontal := -1 if UiInput.is_left(event) else (1 if UiInput.is_right(event) else 0)
+	var accept := UiInput.is_accept(event)
+	if _confirm.visible:
+		if accept:
+			_tap_answer(bool(_state["confirm_yes"]))
+		return true
+	var arrows := bool(_state["arrows"])
+	if UiInput.is_char_prev(event) or UiInput.is_char_next(event):
+		_pad_arrow(-1 if UiInput.is_char_prev(event) else 1)
+		return true
+	if accept:
+		if _focus == Focus.DELETE:
+			if bool(_state["can_delete"]):
+				_tap_delete()
+		elif bool(_state["can_play"]):
+			_tap_play(_medal if _focus == Focus.MEDAL else _play)
+		return true
+	if vertical == 0 and horizontal == 0:
+		return false
+	match _focus:
+		Focus.LIST:
+			if vertical != 0:
+				var column := clampi(selected_column() + vertical, 0, _rows.size() - 1)
+				if column != selected_column():
+					row_tapped.emit(column)
+			elif horizontal > 0:
+				_move_focus(Focus.PLAY)
+		Focus.MEDAL:
+			if horizontal != 0:
+				_pad_arrow(horizontal)
+			elif vertical > 0:
+				_move_focus(Focus.PLAY)
+		Focus.PLAY:
+			if horizontal < 0:
+				_move_focus(Focus.LIST)
+			elif vertical < 0 and arrows:
+				_move_focus(Focus.MEDAL)
+			elif vertical > 0 and bool(_state["can_delete"]):
+				_move_focus(Focus.DELETE)
+		Focus.DELETE:
+			if horizontal < 0:
+				_move_focus(Focus.LIST)
+			elif vertical < 0:
+				_move_focus(Focus.PLAY)
+	return true
+
+
+func _move_focus(value: Focus) -> void:
+	_focus = value
+	_apply()
+	cursor_moved.emit()
+
+
+func _pad_arrow(delta: int) -> void:
+	if bool(_state["arrows"]) and bool(_state["can_prev" if delta < 0 else "can_next"]):
+		arrow_tapped.emit(delta)
+
+
+func _tap_play(piece: TouchPiece) -> void:
+	play_tapped.emit()
+	_start_blink(piece, func() -> void: play_activated.emit())
+
+
+func _tap_delete() -> void:
+	delete_tapped.emit()
+	_start_blink(_delete, func() -> void: delete_activated.emit())
+
+
+func _tap_answer(yes: bool) -> void:
+	answer_tapped.emit(yes)
+	_start_blink(_confirm.plate(yes), func() -> void: answer_activated.emit(yes))
 
 
 func advance(delta: float) -> void:
@@ -545,14 +659,24 @@ func _apply_side(data: Dictionary) -> void:
 		var usable := bool(_state["can_prev" if delta < 0 else "can_next"])
 		button.modulate = Color.WHITE if usable else DIM_ARROW
 
-	_play.set_state(TouchPlate.State.LOCKED if locked else TouchPlate.State.SELECTED)
-	# Las letras de PLAY se apagan en la mitad oscura de su parpadeo.
-	var dark := _blink.is_running() and _blink_target == _play and not _blink.lit_for(_play)
-	_play_title.set_silver(locked or dark)
+	# En reposo PLAY va plateada; dorada con el cursor encima o al parpadear.
+	var cursor := show_cursor and _focus == Focus.PLAY
+	var lit := cursor
+	if _blink.is_running() and _blink_target == _play:
+		lit = _blink.lit_for(_play)
+	_play.set_state(TouchPlate.State.LOCKED if locked
+			else (TouchPlate.State.SELECTED if cursor else TouchPlate.State.NORMAL))
+	_play_title.set_silver(locked or not lit)
 	var can_delete := bool(_state["can_delete"])
 	_delete.set_state(TouchPlate.State.RED if can_delete else TouchPlate.State.LOCKED)
 	_delete_text.disabled = not can_delete
-	_delete_text.selected = _blink.lit_for(_delete)
+	_delete_text.selected = _blink.lit_for(_delete) or (show_cursor and _focus == Focus.DELETE)
+	if not _blink.is_running():
+		for button: TouchRoundButton in [_prev, _next]:
+			if show_cursor and _focus == Focus.MEDAL:
+				button.set_blink(true)
+			else:
+				button.clear_blink()
 
 
 func _start_blink(piece: TouchPiece, done: Callable) -> void:
@@ -628,18 +752,14 @@ func _on_tapped(pos: Vector2) -> void:
 		"arrow":
 			arrow_tapped.emit(int(target["value"]))
 		"play":
-			play_tapped.emit()
-			_start_blink(piece, func() -> void: play_activated.emit())
+			_tap_play(piece)
 		"delete":
-			delete_tapped.emit()
-			_start_blink(piece, func() -> void: delete_activated.emit())
+			_tap_delete()
 		"back":
 			back_tapped.emit()
 			_start_blink(piece, func() -> void: back_activated.emit())
 		"answer":
-			var yes := bool(target["value"])
-			answer_tapped.emit(yes)
-			_start_blink(piece, func() -> void: answer_activated.emit(yes))
+			_tap_answer(bool(target["value"]))
 
 
 func _on_drag_started(_pos: Vector2) -> void:

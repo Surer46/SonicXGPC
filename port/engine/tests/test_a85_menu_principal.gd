@@ -261,7 +261,7 @@ func test_ayudas_pc_teclado_y_mando_por_marca() -> Variant:
 	TouchAvailability.force_touchscreen = true
 	opt.handle_input(_touch(Vector2(200, 120), true, 0, 0))
 	var opt_hints_touch := opt.input_hints().visible
-	var opt_touch_vis := opt.are_touch_controls_visible()
+	var opt_touch_vis := opt.touch_view().visible
 	opt.free()
 
 	_restore(st)
@@ -432,10 +432,11 @@ static func _run_real_input_flow(root_win: Window) -> Variant:
 	opt.scene_requested.connect(func(p: String) -> void: opt_req.append(p))
 	root_win.add_child(opt)
 	var opt_back_vis := opt.visible_row_ids().has("back")
-	var opt_back_c := Rect2(opt.touch_controls().piece_rect("back")).get_center()
+	var opt_back_c := opt.touch_view().back_button().position
 	Input.parse_input_event(_touch(opt_back_c, true, 2, 0))
 	Input.parse_input_event(_touch(opt_back_c, false, 2, 0))
 	Input.flush_buffered_events()
+	opt.touch_view().advance(1.0)
 	root_win.remove_child(opt)
 	opt.free()
 
@@ -514,9 +515,13 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 			TouchAvailability.force_touchscreen = true
 			GamepadIcons.force_connected = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
+			# Como al venir del menú principal, que olvida mando y teclado.
+			TouchAvailability.forget_buttons()
 			var opt := _make_options(view, bool(cfg["mobile"]), s)
 			for tab_i in opt.visible_tab_ids().size():
-				if tab_i > 0:
+				if tab_i > 0 and bool(cfg["mobile"]):
+					opt._on_touch_tab(tab_i)
+				elif tab_i > 0:
 					opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 				var tab_id := opt.visible_tab_ids()[tab_i]
 				var tag := "options/%s/%s/%s" % [str(view), str(cfg["tag"]), tab_id]
@@ -527,11 +532,10 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 					return err
 				var has_back := opt.visible_row_ids().has("back")
 				if bool(cfg["mobile"]):
-					var tc_on := opt.are_touch_controls_visible()
-					if not tc_on:
+					if not opt.touch_view().visible or opt.are_touch_controls_visible():
 						opt.free()
 						_restore(st)
-						return "%s: controles táctiles deben seguir visibles en móvil" % tag
+						return "%s: en móvil debe verse la vista táctil sin palanca" % tag
 					if has_back:
 						opt.free()
 						_restore(st)
@@ -540,21 +544,19 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 					opt.free()
 					_restore(st)
 					return "%s: fila BACK visible con guía de controles a la vista" % tag
-				if tab_id == "controls":
-					var touch_r := opt.control_action_hit_rect("touch_controls")
-					opt.handle_input(_touch(touch_r.get_center(), true, 0, 0))
+				if tab_id == "controls" and opt.touch_view().visible:
+					opt._open_touch_page()
 					var err_tp := _check_rects(opt.all_visible_text_rects(), bounds, "%s/touch_page" % tag)
-					var tp_tc := opt.are_touch_controls_visible()
 					var tp_back := opt.visible_row_ids().has("back")
-					opt.handle_input(_key(KEY_ESCAPE, true))
+					opt._close_touch_page()
 					if err_tp != "":
 						opt.free()
 						_restore(st)
 						return err_tp
-					if bool(cfg["mobile"]) and (not tp_tc or tp_back):
+					if tp_back:
 						opt.free()
 						_restore(st)
-						return "%s/touch_page: en móvil debe tener táctil visible y sin BACK (tc=%s back=%s)" % [tag, str(tp_tc), str(tp_back)]
+						return "%s/touch_page: la vista táctil no lleva fila BACK" % tag
 			opt.free()
 
 	_restore(st)

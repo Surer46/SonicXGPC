@@ -564,17 +564,12 @@ func test_stick_free_y_directional() -> Variant:
 	var prev_arrows_free := ed.preview_touch().stick_arrow_visible("up") or ed.preview_touch().stick_arrow_visible("right")
 	ed.free()
 
-	# OptionsTouchPage: fila STICK, alternar, guardar/cargar, dañado -> FREE, RESET -> FREE.
-	var tp := OptionsTouchPage.new()
-	tp.setup(s, true)
-	var has_stick_row := tp.row_ids().has("stick_mode")
-	var idx_stick := tp.row_ids().find("stick_mode")
-	tp.selected_row = idx_stick
-	tp.refresh(false)
-	var txt_free := tp.value_text("stick_mode")
-	tp.handle_horizontal(1)
-	tp.refresh(false)
-	var txt_dir := tp.value_text("stick_mode")
+	# STICK en OptionRows / OptionValues: fila, alternar, guardar/cargar, dañado -> FREE, RESET -> FREE.
+	var touch_rows := OptionRows.build_touch_rows("controls", [], true, s)
+	var has_stick_row := touch_rows.any(func(r: Dictionary) -> bool: return str(r["id"]) == "stick_mode")
+	var txt_free := OptionValues.label(s, "stick_mode")
+	OptionValues.change(s, "stick_mode", 1, false)
+	var txt_dir := OptionValues.label(s, "stick_mode")
 
 	s.save_to(TEST_CONFIG)
 	var loaded := UserSettings.new()
@@ -589,10 +584,8 @@ func test_stick_free_y_directional() -> Variant:
 	san.load_from(TEST_CONFIG)
 	var san_mode := san.touch_stick_mode
 
-	tp.selected_row = tp.row_ids().find("reset")
-	tp.activate_selected()
+	s.reset_touch_and_hud()
 	var mode_after_reset := s.touch_stick_mode
-	tp.free()
 
 	_restore(st)
 
@@ -830,10 +823,12 @@ func test_move_hud_usa_disposicion_vigente_y_vista_previa() -> Variant:
 
 	var open_move_hud := func() -> bool:
 		opt.selected_tab = opt.visible_tab_ids().find("controls")
-		opt._open_touch_page()
-		if opt.touch_page() == null:
-			return false
-		var idx := opt.touch_page().row_ids().find("move_hud")
+		opt.rebuild_tabs()
+		if opt.touch_view().visible:
+			opt._open_touch_page()
+			opt._on_touch_button("move_hud")
+			return opt.in_layout_editor()
+		var idx := opt.visible_row_ids().find("move_hud")
 		if idx < 0:
 			return false
 		opt._set_active_row(idx)

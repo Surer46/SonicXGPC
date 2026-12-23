@@ -1,11 +1,21 @@
 class_name OptionValues
 extends RefCounted
 ## Texto y cambio de los ajustes de tipo ciclo, comunes a OPTIONS y a las
-## opciones del menú de pausa. SCREEN SIZE queda en OptionsScreen.
+## opciones del menú de pausa.
+
+const ASPECT_CYCLE := [
+	ScreenMode.Aspect.ASPECT_AUTO,
+	ScreenMode.Aspect.ASPECT_16_9,
+	ScreenMode.Aspect.ASPECT_16_10,
+	ScreenMode.Aspect.ASPECT_4_3,
+]
 
 
 static func label(s: UserSettings, row_id: String) -> String:
 	match row_id:
+		"screen_size":
+			var name_val: Variant = ScreenMode.NAMES.find_key(s.aspect)
+			return str(name_val).to_upper() if name_val != null else "16:9"
 		"fullscreen":
 			return _on_off(s.fullscreen)
 		"scaling":
@@ -26,7 +36,60 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return str(UserSettings.sanitize_volume(s.music_volume))
 		"sfx_volume":
 			return str(UserSettings.sanitize_volume(s.sfx_volume))
+		"stick_mode":
+			return "DIRECTIONAL" if s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL else "FREE"
+		"button_size", "opacity":
+			return str(number(s, row_id))
+		"interface":
+			return str(UserSettings.INTERFACE_NAMES.find_key(s.interface_mode)).to_upper()
 	return ""
+
+
+## Ajustes numéricos de barra: (mínimo, máximo, paso).
+static func bar_spec(row_id: String) -> Vector3i:
+	match row_id:
+		"music_volume", "sfx_volume":
+			return Vector3i(UserSettings.MIN_VOLUME, UserSettings.MAX_VOLUME, 1)
+		"button_size":
+			return Vector3i(
+				TouchLayout.MIN_BUTTON_SIZE, TouchLayout.MAX_BUTTON_SIZE, TouchLayout.BUTTON_SIZE_STEP
+			)
+		"opacity":
+			return Vector3i(TouchLayout.MIN_OPACITY, TouchLayout.MAX_OPACITY, TouchLayout.OPACITY_STEP)
+	return Vector3i.ZERO
+
+
+static func number(s: UserSettings, row_id: String) -> int:
+	match row_id:
+		"music_volume":
+			return UserSettings.sanitize_volume(s.music_volume)
+		"sfx_volume":
+			return UserSettings.sanitize_volume(s.sfx_volume)
+		"button_size":
+			return s.touch_button_size
+		"opacity":
+			return s.touch_opacity
+	return 0
+
+
+## false si el valor ya era ese o la fila no es numérica.
+static func set_number(s: UserSettings, row_id: String, value: int) -> bool:
+	var spec := bar_spec(row_id)
+	if spec == Vector3i.ZERO:
+		return false
+	var next := clampi(roundi(float(value) / spec.z) * spec.z, spec.x, spec.y)
+	if next == number(s, row_id):
+		return false
+	match row_id:
+		"music_volume":
+			s.music_volume = next
+		"sfx_volume":
+			s.sfx_volume = next
+		"button_size":
+			s.touch_button_size = next
+		"opacity":
+			s.touch_opacity = next
+	return true
 
 
 ## delta: sentido de izquierda/derecha o de las flechas. confirm: Enter, A o
@@ -34,6 +97,12 @@ static func label(s: UserSettings, row_id: String) -> String:
 ## no es un ajuste conocido.
 static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -> bool:
 	match row_id:
+		"screen_size":
+			var step := -1 if delta < 0 else 1
+			var idx := ASPECT_CYCLE.find(s.aspect)
+			if idx < 0:
+				idx = 0
+			s.aspect = ASPECT_CYCLE[posmod(idx + step, ASPECT_CYCLE.size())]
 		"fullscreen":
 			s.fullscreen = not s.fullscreen
 		"scaling":
@@ -70,6 +139,17 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			s.music_volume = _volume(s.music_volume, delta, confirm)
 		"sfx_volume":
 			s.sfx_volume = _volume(s.sfx_volume, delta, confirm)
+		"stick_mode":
+			s.touch_stick_mode = (
+				TouchLayout.StickMode.DIRECTIONAL
+				if s.touch_stick_mode == TouchLayout.StickMode.FREE
+				else TouchLayout.StickMode.FREE
+			)
+		"interface":
+			var count := UserSettings.InterfaceMode.size()
+			s.interface_mode = posmod(
+				s.interface_mode + (-1 if delta < 0 else 1), count
+			) as UserSettings.InterfaceMode
 		_:
 			return false
 	return true

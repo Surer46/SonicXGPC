@@ -136,6 +136,8 @@ var _touch_view: DataSelectTouchView = null
 var _fade_rect: ColorRect = null
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
+## TouchAvailability.view_state() con el que está montada la pantalla.
+var _view_state: Array = []
 
 
 func _ready() -> void:
@@ -217,6 +219,8 @@ func step() -> void:
 		if fade_tick >= FADE_OUT_TICKS:
 			_finish_fade_out()
 		return
+	if TouchAvailability.view_state() != _view_state:
+		_sync_controls_and_hints()
 	if not _dragging:
 		_step_camera_scroll()
 	_position_row()
@@ -235,6 +239,7 @@ func handle_input(event: InputEvent) -> bool:
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
+	event = TouchAvailability.as_pointer(event)
 	if TouchAvailability.is_real_touch_event(event):
 		# El toque que cambia de vista no activa nada.
 		if touch_was_visible:
@@ -242,6 +247,10 @@ func handle_input(event: InputEvent) -> bool:
 		return _touch_view.visible
 	if event is InputEventMouse and _touch_view.visible:
 		return false
+	# Atrás, y el NO / YES de la confirmación, los resuelve la pantalla.
+	if TouchAvailability.is_touch_forced() and not UiInput.is_back(event) \
+			and (phase != Phase.DELETE_CONFIRM or UiInput.is_accept(event)):
+		return _touch_view.handle_pad(event)
 
 	if _handle_pointer_event(event):
 		return true
@@ -543,6 +552,7 @@ func _build_nodes() -> void:
 	_touch_view.back_activated.connect(_go_back_to_main_menu)
 	_touch_view.answer_tapped.connect(_on_touch_answer_tapped)
 	_touch_view.answer_activated.connect(_on_touch_answer)
+	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -620,42 +630,17 @@ func _on_touch_answer(yes: bool) -> void:
 	_execute_confirm_choice(1 if yes else 0, false, Phase.BROWSE)
 
 
-## Lo que la vista táctil enseña, ya decidido.
-func _touch_state(confirm_title: String, confirm_hint: String) -> Dictionary:
-	var column := _touch_column()
+func _push_touch_state() -> void:
 	var rows: Array[Dictionary] = []
 	for col in range(COL_NO_SAVE, COL_LAST_SLOT + 1):
 		rows.append(_build_card_state(col, false))
-	var data := rows[column]
-	var occupied := bool(data.get("occupied", false))
-	var several := _characters.size() > 1
-	var can_prev := several
-	var can_next := several
-	var arrows := several
-	if occupied:
-		can_prev = bool(data["can_zone_up"])
-		can_next = bool(data["can_zone_down"])
-		arrows = can_prev or can_next
-	return {
-		"rows": rows,
-		"selected": column,
-		"can_play": occupied or bool(data.get("char_ready", false)),
-		"can_delete": occupied,
-		"arrows": arrows,
-		"can_prev": can_prev,
-		"can_next": can_next,
-		"confirm": phase == Phase.DELETE_CONFIRM,
-		"confirm_yes": confirm_choice == 1,
-		"confirm_title": confirm_title,
-		"confirm_hint": confirm_hint,
-	}
-
-
-func _push_touch_state() -> void:
-	var zone_name := ""
-	if phase == Phase.DELETE_CONFIRM:
-		zone_name = _confirm_zone_name()
-	_touch_view.show_state(_touch_state("DELETE SLOT %d" % confirm_slot, zone_name))
+	var confirming := phase == Phase.DELETE_CONFIRM
+	var state := DataSelectTouchView.state_for(rows, _touch_column(), _characters.size() > 1)
+	state["confirm"] = confirming
+	state["confirm_yes"] = confirm_choice == 1
+	state["confirm_title"] = "DELETE SLOT %d" % confirm_slot
+	state["confirm_hint"] = _confirm_zone_name() if confirming else ""
+	_touch_view.show_state(state)
 
 
 ## Nombre de la zona guardada en la ranura que se pregunta borrar.
@@ -838,7 +823,8 @@ func _handle_confirm_input(event: InputEvent) -> bool:
 		return true
 	if UiInput.is_back(event):
 		MenuAudio.back()
-		phase = Phase.DELETE_SELECT
+		# La vista táctil no tiene modo borrado.
+		phase = Phase.BROWSE if _touch_view.visible else Phase.DELETE_SELECT
 		confirm_choice = 0
 		confirm_slot = 0
 		_refresh_all()
@@ -1156,6 +1142,9 @@ func _apply_fade_visuals() -> void:
 
 func _sync_controls_and_hints() -> void:
 	var touch_shown := TouchAvailability.use_touch_view()
+	_view_state = TouchAvailability.view_state()
+	if _touch_view != null:
+		_touch_view.show_cursor = TouchAvailability.show_cursor()
 	if _touch_view != null and touch_shown != _touch_view.visible:
 		_touch_view.set_active(touch_shown)
 		_row_root.visible = not touch_shown

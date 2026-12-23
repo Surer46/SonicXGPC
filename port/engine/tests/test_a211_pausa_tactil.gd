@@ -218,8 +218,8 @@ func test_placas_confirmacion_y_opciones() -> Variant:
 	if err == "":
 		_tap(menu, menu.row_hit_rect("options").get_center())
 		if menu.screen() != PauseMenu.Screen.OPTIONS or view.visible or menu.options_panel() == null \
-				or not menu.touch_controls().visible:
-			err = "OPTIONS no abrió el panel de siempre"
+				or menu.touch_controls().visible or not menu.options_panel().is_touch_view():
+			err = "OPTIONS no abrió la vista táctil"
 		else:
 			# «Atrás» de Android: sale de OPTIONS sin cambiar de vista.
 			menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
@@ -301,6 +301,8 @@ func test_cambio_de_entrada_y_primer_toque() -> Variant:
 			err = "no volvió a la pausa de siempre con la opción"
 	if err == "":
 		_tap(menu, Vector2(3, 3))
+		# A221: sin mando forzado el menú apaga el cursor; la opción se conserva.
+		view.show_cursor = true
 		if not view.visible or view.plate(chosen).state() != TouchPlate.State.SELECTED:
 			err = "no volvió a táctil"
 	_restore(state, menu)

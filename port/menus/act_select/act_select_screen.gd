@@ -143,6 +143,8 @@ var _thumb_cache: Dictionary = {}
 var _portrait_cache: Dictionary = {}
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
+## TouchAvailability.view_state() con el que está montada la pantalla.
+var _view_state: Array = []
 
 
 static func remembered_scene() -> String:
@@ -223,6 +225,8 @@ func step() -> void:
 		MenuAudio.fade_music(fade_tick, FADE_OUT_TICKS)
 		if fade_tick == FADE_OUT_TICKS:
 			_finish_fade_out()
+	elif TouchAvailability.view_state() != _view_state:
+		_sync_controls_and_hints()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -238,10 +242,15 @@ func handle_input(event: InputEvent) -> bool:
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
+	event = TouchAvailability.as_pointer(event)
 	if TouchAvailability.is_real_touch_event(event):
 		if touch_was_visible and _touch_view != null:
 			_touch_view.handle_input(event)
 		return _touch_view != null and _touch_view.visible
+
+	# Atrás lo resuelve la pantalla; lo demás, el cursor de la vista.
+	if TouchAvailability.is_touch_forced() and not UiInput.is_back(event):
+		return _touch_view.handle_pad(event)
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -691,7 +700,7 @@ func _build_nodes() -> void:
 	_touch_view.character_selected.connect(_select_character)
 	_touch_view.back_tapped.connect(MenuAudio.back)
 	_touch_view.back_requested.connect(_go_back_to_main_menu)
-
+	_connect_pad_signals()
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
 	_fade_rect.color = Color(1.0, 1.0, 1.0, 0.0)
@@ -700,6 +709,12 @@ func _build_nodes() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_rect.visible = false
 	add_child(_fade_rect)
+
+
+func _connect_pad_signals() -> void:
+	_touch_view.act_stepped.connect(_move_act)
+	_touch_view.zone_stepped.connect(_move_zone)
+	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
 
 
 func _init_characters() -> void:
@@ -1109,7 +1124,9 @@ func _apply_fade_visuals() -> void:
 
 func _sync_controls_and_hints() -> void:
 	var touch_shown := TouchAvailability.use_touch_view()
+	_view_state = TouchAvailability.view_state()
 	if _touch_view != null:
+		_touch_view.show_cursor = TouchAvailability.show_cursor()
 		if touch_shown and not _touch_view.visible:
 			_push_touch_state()
 		_touch_view.set_active(touch_shown)
@@ -1291,32 +1308,14 @@ func _load_texture(path: String) -> Texture2D:
 
 
 func _load_thumb(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _thumb_cache.has(path):
-		return _thumb_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		if _check_scene_exists:
-			missing_assets.append(path)
-			push_error("ActSelectScreen: falta la miniatura %s" % path)
-		return null
-	var tex := load(path) as Texture2D
-	_thumb_cache[path] = tex
-	return tex
+	var missing: Variant = missing_assets if _check_scene_exists else null
+	var error := "ActSelectScreen: falta la miniatura"
+	return ActSelectTouchView.load_cached(path, _thumb_cache, missing, error)
 
 
 func _load_portrait(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _portrait_cache.has(path):
-		return _portrait_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		missing_assets.append(path)
-		push_error("ActSelectScreen: falta el retrato %s" % path)
-		return null
-	var tex := load(path) as Texture2D
-	_portrait_cache[path] = tex
-	return tex
+	var error := "ActSelectScreen: falta el retrato"
+	return ActSelectTouchView.load_cached(path, _portrait_cache, missing_assets, error)
 
 
 static func _underline_color() -> Color:

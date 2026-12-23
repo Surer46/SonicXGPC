@@ -104,6 +104,8 @@ var _touch_controls: MenuTouchControls = null
 var _touch_view: SoundTestTouchView = null
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
+## TouchAvailability.view_state() con el que está montada la pantalla.
+var _view_state: Array = []
 
 
 static func sanitize_name(raw: String) -> String:
@@ -209,6 +211,8 @@ func step() -> void:
 		_background.step()
 	if _touch_controls != null:
 		_touch_controls.step()
+	if TouchAvailability.view_state() != _view_state:
+		_sync_controls_and_hints()
 	if not _manual_progress_override:
 		_sync_playback_ui()
 
@@ -225,11 +229,16 @@ func handle_input(event: InputEvent) -> bool:
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
+	event = TouchAvailability.as_pointer(event)
 	if TouchAvailability.is_real_touch_event(event):
 		# El toque que cambia de vista no activa nada.
 		if touch_was_visible and _touch_view != null:
 			_touch_view.handle_input(event)
 		return _touch_view != null and _touch_view.visible
+
+	if TouchAvailability.is_touch_forced() \
+			and (_touch_view.is_blinking() or not UiInput.is_back(event)):
+		return _touch_view.handle_pad(event)
 
 	if _touch_controls != null and _touch_controls.handle_input(event):
 		return true
@@ -241,12 +250,6 @@ func handle_input(event: InputEvent) -> bool:
 		if touch.pressed:
 			return _on_pointer_press(touch.position, touch.index, false)
 		return _on_pointer_release(touch.position, touch.index, false)
-
-	if event is InputEventScreenDrag:
-		var drag := event as InputEventScreenDrag
-		if drag.device == InputEvent.DEVICE_ID_EMULATION:
-			return false
-		return _on_pointer_drag(drag.position, drag.index, false)
 
 	if event is InputEventMouseButton:
 		if _touch_view != null and _touch_view.visible:
@@ -544,7 +547,10 @@ func _build_nodes() -> void:
 	for path in _touch_controls.missing_assets:
 		if not missing_assets.has(path):
 			missing_assets.append(path)
+	_build_touch_view()
 
+
+func _build_touch_view() -> void:
 	_touch_view = SoundTestTouchView.new()
 	_touch_view.name = "TouchView"
 	add_child(_touch_view)
@@ -552,7 +558,10 @@ func _build_nodes() -> void:
 	_touch_view.tab_selected.connect(_on_touch_tab_selected)
 	_touch_view.row_activated.connect(_on_touch_row_activated)
 	_touch_view.playback_pressed.connect(_on_touch_playback_pressed)
-	_touch_view.back_requested.connect(_on_touch_back_requested)
+	_touch_view.back_tapped.connect(_on_touch_back_tapped)
+	_touch_view.back_requested.connect(_leave)
+	_touch_view.row_moved.connect(_move_selection)
+	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor(_audio))
 	_touch_view.scrolled.connect(_on_touch_scrolled)
 
 
@@ -562,10 +571,12 @@ func _on_touch_fallback_event(ev: InputEventAction) -> void:
 
 func _sync_controls_and_hints() -> void:
 	var touch_shown := TouchAvailability.use_touch_view()
+	_view_state = TouchAvailability.view_state()
 	if _touch_controls != null:
-		_touch_controls.suppressed = touch_shown
+		_touch_controls.suppressed = touch_shown or TouchAvailability.is_classic_forced()
 		_touch_controls.sync_visibility()
 	if _touch_view != null:
+		_touch_view.show_cursor = TouchAvailability.show_cursor()
 		_touch_view.set_active(touch_shown)
 	if _tab_bar != null:
 		_tab_bar.visible = not touch_shown
@@ -752,6 +763,7 @@ func _sync_playback_ui() -> void:
 	_apply_progress_values(pos, dur)
 	_refresh_playing_arrow()
 	if _touch_view != null:
+		_touch_view.set_playing(_playing_id_for_current_tab())
 		_touch_view.set_playback(
 			clean,
 			progress_segments(pos, dur),
@@ -843,17 +855,20 @@ func _activate_selected() -> bool:
 	return true
 
 
-## play_back_now: el toque del botón redondo deja oír el «volver» en el acto
-## (después de cortar el audio); el teclado lo deja para la pantalla siguiente.
-func _go_back(play_back_now := false) -> void:
+func _go_back() -> void:
+	_stop_for_exit()
+	MenuAudio.back_on_next_screen()
+	_leave()
+
+
+func _stop_for_exit() -> void:
 	if _audio != null:
 		_audio.stop_all()
 	_left = true
 	_now_playing_kind = NowPlayingKind.NONE
-	if play_back_now:
-		MenuAudio.back(_audio)
-	else:
-		MenuAudio.back_on_next_screen()
+
+
+func _leave() -> void:
 	MenuRoutes.request_main_menu_row(MainMenuScreen.ROW_ID_SOUND_TEST)
 	scene_requested.emit(main_menu_scene_path)
 	if auto_change_scene and is_inside_tree():
@@ -893,8 +908,10 @@ func _on_touch_playback_pressed() -> void:
 	_sync_playback_ui()
 
 
-func _on_touch_back_requested() -> void:
-	_go_back(true)
+## Botón redondo: «volver» suena ya, sin audio debajo; se sale tras el parpadeo.
+func _on_touch_back_tapped() -> void:
+	_stop_for_exit()
+	MenuAudio.back(_audio)
 
 
 func _on_touch_scrolled(first_row: int) -> void:
