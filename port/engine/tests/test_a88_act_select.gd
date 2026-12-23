@@ -454,30 +454,37 @@ func test_toques_en_actos_flechas_y_controles_tactiles() -> Variant:
 	var scr := _make_act_select(VIEW_16_9, true, null, cat, false)
 
 	# Tocar ACT 2 lo elige sin arrancar fundido todavía.
-	var act2_center := scr.act_hit_rect(1).get_center()
+	var view := scr.touch_view()
+	var act2_center := view.act_plate(1).hit_rect().get_center()
 	var hit_act2 := scr.handle_input(_touch(act2_center, true, 0, 0))
+	scr.handle_input(_touch(act2_center, false, 0, 0))
 	var after_act2 := [scr.selected_zone_name(), scr.selected_act_name(), scr.phase]
 
-	# Tocar flecha derecha cambia a zona 2; flecha izquierda vuelve a zona 1.
-	var r_arrow := scr.arrow_right_hit_rect().get_center()
-	var hit_right := scr.handle_input(_touch(r_arrow, true, 0, 0))
+	# Tocar medallón vecino cambia a zona 2; volver a la 1.
+	var r_medal := view.zone_medal(1).position
+	var hit_right := scr.handle_input(_touch(r_medal, true, 0, 0))
+	scr.handle_input(_touch(r_medal, false, 0, 0))
+	view.advance(1.0)
 	var after_right := scr.selected_zone_name()
-	var l_arrow := scr.arrow_left_hit_rect().get_center()
-	var hit_left := scr.handle_input(_touch(l_arrow, true, 0, 0))
+	var l_medal := view.zone_medal(0).position
+	var hit_left := scr.handle_input(_touch(l_medal, true, 0, 0))
+	scr.handle_input(_touch(l_medal, false, 0, 0))
+	view.advance(1.0)
 	var after_left := scr.selected_zone_name()
 
 	# Botón BACK táctil vuelve al menú principal.
 	var requested: Array[String] = []
 	scr.scene_requested.connect(func(p: String) -> void: requested.append(p))
-	var back_center := Vector2(scr.touch_controls().piece_rect("back").get_center())
+	var back_center := view.back_button().position
 	scr.handle_input(_touch(back_center, true, 1, 0))
 	scr.handle_input(_touch(back_center, false, 1, 0))
 	var req_back := requested.duplicate()
 
-	# Botón OK táctil inicia fundido al acto elegido.
-	var ok_center := Vector2(scr.touch_controls().piece_rect("ok").get_center())
-	scr.handle_input(_touch(ok_center, true, 2, 0))
-	scr.handle_input(_touch(ok_center, false, 2, 0))
+	# Tras volver de una zona de 1 acto, el índice está en 0 (ACT 1); tocar ACT 1
+	# (o el medallón central) inicia fundido al acto elegido.
+	var act1_center := view.act_plate(0).hit_rect().get_center()
+	scr.handle_input(_touch(act1_center, true, 2, 0))
+	scr.handle_input(_touch(act1_center, false, 2, 0))
 	var phase_ok := scr.phase
 	scr.free()
 
@@ -486,11 +493,11 @@ func test_toques_en_actos_flechas_y_controles_tactiles() -> Variant:
 	if not hit_act2 or after_act2 != ["FINAL FALL", "ACT 2", ActSelectScreen.Phase.SELECT]:
 		return "tocar ACT 2 falló: hit=%s state=%s" % [str(hit_act2), str(after_act2)]
 	if not hit_right or after_right != "PEAK PANIC" or not hit_left or after_left != "FINAL FALL":
-		return "tocar flechas falló: r=%s(%s) l=%s(%s)" % [str(hit_right), after_right, str(hit_left), after_left]
+		return "tocar medallones falló: r=%s(%s) l=%s(%s)" % [str(hit_right), after_right, str(hit_left), after_left]
 	if req_back != [MenuRoutes.MAIN_MENU_SCENE]:
 		return "botón BACK táctil falló: %s" % str(req_back)
 	if phase_ok != ActSelectScreen.Phase.FADE_OUT:
-		return "botón OK táctil no inició fundido: phase=%d" % phase_ok
+		return "tocar placa elegida no inició fundido: phase=%d" % phase_ok
 	return true
 
 
