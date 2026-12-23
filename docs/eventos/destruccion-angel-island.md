@@ -128,29 +128,33 @@ No hay música propia de la escena: `#5` detiene la que venía sonando.
 
 ## 3. La demo de 2007: reparto del frame «Untitled» (índice 10)
 
-`320 × 240`, fondo negro `(0,0,0)`, 31 registros de instancia (30 válidos + `[30]` con `oi=21450`
-ausente de `FrameItems`). El runtime no guarda nombres de capa. Los 873 objetos del `FrameItems`
-son globales; aquí se listan los que usa el frame, ya decodificados desde `0x4444` (tinta) y
-`0x4446` (animaciones e imágenes).
+`320 × 240`, fondo negro `(0,0,0)`, 31 registros de instancia (todos válidos en `FrameItems`, sin el
+falso `oi=21450` que producía leer los registros desplazados 4 bytes). El runtime no guarda nombres
+de capa. Los 873 objetos del `FrameItems` son globales; aquí se listan los que usa el frame, ya
+decodificados desde `0x4444` (tinta) y `0x4446` (animaciones e imágenes).
+
+Cada registro de `0x3338` ocupa 20 bytes desde el byte 4 (tras `u32 count`): `handle u16`,
+`objeto u16`, `x i32`, `y i32`, `tipo_padre u16`, `padre u16`, `capa u16`, `relleno u16`.
 
 | oi | Nombre | Rol deducido | Tinta | Imágenes / animación | Instancias `(x, y)` |
 |---:|---|---|---|---|---|
-| `847` | `Death egg` | Death Egg estático (base) | normal | `1089` (97×93) | `(172, 155)` |
-| `848` | `Death egg 2` | **Death Egg animado** que se mueve (+1,+1 cada 200 ms) hasta chocar | normal | 6 cuadros 95×95: `1412, 1790, 1791, 1792, 1791, 1790`, vel 19, bucle | `(174, 233)` |
-| `853` | `streek` | **Rayos blancos** en 32 ángulos rotados | ADD (`9`) | 32 dirs × 13 cuadros (194×7 en dir 0), vel 100, bucle desde 11 | `(-6, -122)`, `(-164, -219)` |
-| `856` | `Active object 3` | **Bola de resplandor blanca** que crece sobre el Death Egg | ADD (`9`) | `anim[0]`: 7 cuadros 341×341 (`2495–2499`), vel 50; `anim[3]`: 2 cuadros (`2500, 2495`) | `(-138, -113)`, `(0, 0)` |
-| `857` | `Active object 4` | **Destello blanco** de pantalla completa | ADD (`9`) | 10 cuadros 320×240 (`510` ×4, `2501–2502`…), vel 100 | `(-256, 110)`, `(3, 3)` |
-| `858` | `Active object 5` | **Franja de resplandor horizontal** (misma familia de 38 cuadros que `Active 9` de la completa); al terminar su animación acaba la escena (`#10`) | ADD (`9`) | 38 cuadros: `2506` (10×10) → `2507` (41×10) → … → ancho pantalla | `(250, -333)`, `(0, 0)` |
-| `859` | `Active object 6` | **Fragmentos/chispas** lanzados desde el Death Egg (`Y -= A`) | normal | 32 cuadros 11×11–12×13 (`2543–2574`), vel 100, bucle | `(-118, -43)`, `(85, -96)` |
-| `860` | `Sonic 3 Boss Explosion` | **Explosiones pequeñas** sobre los fragmentos (`#15`) | OR (`5`), param `128` | 6 cuadros 6×6–13×12 (`2575–2580`), vel 25 | `(126, -190)`, `(159, -190)` |
-| `861` | `Active object 19` | **Estela/humo redondo** creado sobre `Active object 6` (`#17`, `#22`) | OR (`5`) | `2581` (30×30) | `(160, 120)`, `(0, 0)` |
-| `865` | `Active object 8` | **Velo/fundido** semitransparente de pantalla completa | BLEND (`1`), param `30` | `510` (320×240) | `(0, 0)` |
-| `866–870` | `deb1`, `deb4`, `deb5`, `deb3`, `deb2` | **Las 5 islas flotantes de Angel Island** (mismos tamaños que en la completa) | normal | `2584` (110×72), `2585` (104×69), `2586` (111×108), `2587` (87×57), `2588` (87×52) | `(275,-261)`, `(92,191)`, `(291,146)`, `(188,165)`, `(254,212)` |
-| `850/851/852/862` | `3`, `1`, `2`, `5` | **Tiras de nubes/cielo** del fondo | normal (`5` con param `40`) | `1794` (640×99), `1796` (640×120), `1797` (640×40), `2582` (640×99) | `(321,135)`, `(320,26)`, `(320,93)`, `(159,95)` |
-| `854` | `Active object 1` | sprite de apoyo animado | normal | 8 cuadros 208×108 (`2490–2492`), vel 20, bucle | `(-84, 32)` |
-| `855` | `Active object 2` | disparador invisible de colisión con `Death egg 2` (`#4`) | normal | 2 cuadros 32×32 (`2493, 2494`) | `(0, 0)` |
-| `863` | `Perspective object` | efecto de perspectiva (`Extension:40`) | — | sin dibujo | `(318, 30)` |
-| `864` | (sin nombre) | `Backdrop` auxiliar | normal | `2583` (6×20) | `(-50, 3)` |
+| `847` | `Death egg` | Death Egg estático (base) | normal | `1089` (97×93) | `(-6, -122)` |
+| `848` | `Death egg 2` | **Death Egg animado** que se mueve (+1,+1 cada 200 ms) hasta chocar | normal | 6 cuadros 95×95: `1412, 1790, 1791, 1792, 1791, 1790`, vel 19, bucle | `(71, 55)` |
+| `853` | `streek` | **Rayos blancos** en 32 ángulos rotados | ADD (`9`) | 32 dirs × 13 cuadros (194×7 en dir 0), vel 100, bucle desde 11 | `(-84, 32)`, `(-118, -43)` *(plantilla)* |
+| `856` | `Active object 3` | **Bola de resplandor blanca** que crece sobre el Death Egg | ADD (`9`) | `anim[0]`: 7 cuadros 341×341 (`2495–2499`), vel 50; `anim[3]`: 2 cuadros (`2500, 2495`) | `(-256, 110)`, `(0, 0)` *(plantilla)* |
+| `857` | `Active object 4` | **Destello blanco** de pantalla completa | ADD (`9`) | 10 cuadros 320×240 (`510` ×4, `2501–2502`…), vel 100 | `(250, -333)`, `(0, 0)` *(plantilla)* |
+| `858` | `Active object 5` | **Franja de resplandor horizontal** (misma familia de 38 cuadros que `Active 9` de la completa); al terminar su animación acaba la escena (`#10`) | ADD (`9`) | 38 cuadros: `2506` (10×10) → `2507` (41×10) → … → ancho pantalla | `(-164, -219)`, `(160, 120)` *(plantilla)* |
+| `859` | `Active object 6` | **Fragmentos/chispas** lanzados desde el Death Egg (`Y -= A`) | normal | 32 cuadros 11×11–12×13 (`2543–2574`), vel 100, bucle | `(126, -190)`, `(0, 0)` *(plantilla)* |
+| `860` | `Sonic 3 Boss Explosion` | **Explosiones pequeñas** sobre los fragmentos (`#15`) | OR (`5`), param `128` | 6 cuadros 6×6–13×12 (`2575–2580`), vel 25 | `(159, -190)`, `(3, 3)` *(plantilla)* |
+| `861` | `Active object 19` | **Estela/humo redondo** creado sobre `Active object 6` (`#17`, `#22`) | OR (`5`) | `2581` (30×30) | `(85, -96)`, `(0, 0)` *(plantilla)* |
+| `865` | `Active object 8` | **Velo/fundido** semitransparente de pantalla completa | BLEND (`1`), param `30` | `510` (320×240) | `(275, -261)` |
+| `866–870` | `deb1`, `deb4`, `deb5`, `deb3`, `deb2` | **Las 5 islas flotantes de Angel Island** (mismos tamaños que en la completa) | normal | `2584` (110×72), `2585` (104×69), `2586` (111×108), `2587` (87×57), `2588` (87×52) | `(92, 191)`, `(291, 146)`, `(188, 165)`, `(254, 212)`, `(174, 233)` |
+| `862/850/852/851` | `5`, `3`, `2`, `1` | **Tiras de nubes/cielo** del fondo | normal (`5` con param `40`) | `2582` (640×99), `1794` (640×99), `1797` (640×40), `1796` (640×120) | `(321, 135)`, `(320, 93)`, `(320, 26)`, `(318, 30)` |
+| `854` | `Active object 1` | sprite de apoyo animado | normal | 8 cuadros 208×108 (`2490–2492`), vel 20, bucle | `(-138, -113)` |
+| `855` | `Active object 2` | disparador invisible de colisión con `Death egg 2` (`#4`) | normal | 2 cuadros 32×32 (`2493, 2494`) | `(172, 155)` |
+| `863` | `Perspective object` | efecto de perspectiva (`Extension:40`) | — | sin dibujo | `(0, 0)` |
+| `864` | (sin nombre) | `Backdrop` auxiliar | normal | `2583` (6×20) | `(159, 95)` |
+| `849` | (sin nombre) | `Backdrop` auxiliar | normal | — | `(-50, 3)` |
 
 > **Nota de exportación.** Todas las imágenes de los objetos anteriores (493 PNGs) se decodificaron
 > y exportaron a `port/assets/angel_island_destruction/demo/images/` y `escena.json`.
@@ -303,7 +307,12 @@ radiales** en 32 ángulos, no una estela lineal.
 | Demo | `#7` | Destruye `Active object 5` al inicio y `#10` depende de esa misma clase creada después en `#9`. Correcto solo si se crea una instancia nueva. | Documentar la dependencia; en el port usar un objeto distinto para cada papel. |
 | Demo | `#5` | Crea `Active object 3` pegado a `Death egg 2` pero la condición es de una sola vez: si `Death egg 2.B` no avanza, no hay más. | Revisar el flujo con el `code 32` confirmado. |
 | Demo | `#2` | `deb1.A += 1` en cada tick sin freno: las oleadas de `#18–#21` se repiten en bucle indefinido. | Decidir si es intencional (bucle) o limitar a una pasada. |
-| Demo | instancia `[30]` (`0x3338`) | Registro con `oi=21450`, ausente de `FrameItems` (`873` objetos). | Ignorar instancias cuyo `oi` no exista en `FrameItems` (ya documentado en `notes` de `escena.json`). |
+
+> **Corrección de lectura (`0x3338`).** En la primera extracción los registros de instancia de la
+> demo se leyeron desde el byte 8 con `x, y` al principio, lo que desplazaba cada registro y
+> producía un falso objeto `oi=21450` y `Perspective object` en `(318, 30)`. Corregido el lector
+> (20 bytes desde el byte 4: `handle u16, objeto u16, x i32, y i32, tipo_padre u16, padre u16,
+> capa u16, relleno u16`), las 31 instancias son válidas y `Perspective object` está en `(0, 0)`.
 
 > **Nota.** `frame(4)` en `#46` y `#47` de la completa **no** es un defecto: el handle `4`
 > corresponde a `Peak Panic Act 1` (índice `11`), el destino correcto tras la cinemática.

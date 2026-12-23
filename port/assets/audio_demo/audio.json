@@ -20,6 +20,36 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": []
+    },
+    {
+      "id": "demo_39",
+      "archivo": "efectos/demo_39.wav",
+      "categoria": "efectos",
+      "nombre": "Demo39",
+      "duracion_ms": 1252,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": []
+    },
+    {
+      "id": "demo_34",
+      "archivo": "efectos/demo_34.wav",
+      "categoria": "efectos",
+      "nombre": "Demo34",
+      "duracion_ms": 2496,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": []
+    },
+    {
+      "id": "demo_35",
+      "archivo": "efectos/demo_35.wav",
+      "categoria": "efectos",
+      "nombre": "Demo35",
+      "duracion_ms": 1421,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": []
     }
   ]
 }

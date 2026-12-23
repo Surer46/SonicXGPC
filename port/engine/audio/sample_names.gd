@@ -39,6 +39,12 @@ const FLIGHT_DEFEAT := "23"
 const FLIGHT_LASER_FIRE := "son3k_025b"
 const FLIGHT_LASER_END := "son3k_003b"
 
+# Destrucción de Angel Island (demo 2007 + boom del Tornado).
+const AID_FRAGMENT := "Demo39"
+const AID_GLOW := "Demo34"
+const AID_FINAL_FLASH := "Demo35"
+const AID_TORNADO_BOOM := "Explosion"
+
 ## Muestras que suenan en bucle hasta que se paran (vuelo de Tails).
 const LOOPED: Array[String] = ["Sound_TailsFly", "Sound_TailsFlyTired"]
 

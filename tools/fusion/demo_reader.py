@@ -27,11 +27,9 @@ Chunks used by this frame (the Angel Island Destruction "Untitled" frame):
   All 2,593 demo images use graphic mode 7 = 16-bit RGB565.
 * ``0x6668`` SoundBank (only counted here).
 
-Instance records (``0x3338``, 20 bytes each, after ``u32 count`` and ``u32
-frame flags``) were checked against the complete version's frame 53: ``i32 x``
-at 0, ``i32 y`` at 4, then four u16 fields and ``u16 object_index`` at 18.
-The same objects land on the same coordinates in both versions (Tornado,
-clouds, explosions).
+Instance records (``0x3338``, 20 bytes each, starting at byte 4 after
+``u32 count``): ``u16 handle``, ``u16 object_index``, ``i32 x``, ``i32 y``,
+``u16 parent_type``, ``u16 parent_object``, ``u16 layer``, ``u16 pad``.
 
 The runtime event stream is the same ``Evts`` format decoded by
 ``mfa_reader.decode_evts_block``; it is wrapped in an ``ER>>`` header and a
@@ -179,26 +177,26 @@ class RuntimeInstance:
     x: int
     y: int
     object_index: int
+    handle: int = 0
     parent_type: int = 0
     parent_object: int = 0
-    field_6: int = 0
-    field_7: int = 0
-    order: int = 0
+    layer: int = 0
+    pad: int = 0
     raw_words: list[int] = field(default_factory=list)
 
     def to_scene_dict(self) -> dict[str, Any]:
-        return {"x": self.x, "y": self.y, "capa": 0, "handle": self.object_index}
+        return {"x": self.x, "y": self.y, "capa": self.layer, "handle": self.object_index}
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "handle": self.handle,
             "x": self.x,
             "y": self.y,
             "objeto": self.object_index,
             "tipo_padre": self.parent_type,
             "objeto_padre": self.parent_object,
-            "campo_6": self.field_6,
-            "campo_7": self.field_7,
-            "orden": self.order,
+            "capa": self.layer,
+            "relleno": self.pad,
         }
 
 
@@ -700,28 +698,30 @@ class DemoReader:
 
     @staticmethod
     def _read_instances(data: bytes) -> list[RuntimeInstance]:
-        if len(data) < 8:
+        if len(data) < 4:
             return []
         count = struct.unpack_from("<I", data, 0)[0]
-        if 8 + count * 20 > len(data):
+        if 4 + count * 20 > len(data):
             raise RuntimeFormatError(
                 f"Instancias truncadas: {count} registros no caben en {len(data)} bytes"
             )
         out: list[RuntimeInstance] = []
         for i in range(count):
-            at = 8 + i * 20
+            at = 4 + i * 20
             words = struct.unpack_from("<10H", data, at)
-            x, y = struct.unpack_from("<ii", data, at)
+            handle, object_index, x, y, parent_type, parent_object, layer, pad = (
+                struct.unpack_from("<HHiiHHHH", data, at)
+            )
             out.append(
                 RuntimeInstance(
                     x=x,
                     y=y,
-                    object_index=words[9],
-                    parent_type=words[4],
-                    parent_object=words[5],
-                    field_6=words[6],
-                    field_7=words[7],
-                    order=words[8],
+                    object_index=object_index,
+                    handle=handle,
+                    parent_type=parent_type,
+                    parent_object=parent_object,
+                    layer=layer,
+                    pad=pad,
                     raw_words=list(words),
                 )
             )
@@ -840,15 +840,12 @@ def decode_rgb565_image(entry: mfa_reader.ImageEntry, pixels: bytes) -> Image.Im
     img = Image.new("RGBA", (width, height))
     out = bytearray(width * height * 4)
     tr, tg, tb = entry.transparent_color[:3]
-    key = bool(entry.transparent_color[3] or tr or tg or tb)
     for i in range(width * height):
         value = pixels[2 * i] | (pixels[2 * i + 1] << 8)
         r = _expand_5bit((value >> 11) & 0x1F)
         g = _expand_6bit((value >> 5) & 0x3F)
         b = _expand_5bit(value & 0x1F)
-        alpha = 255
-        if key and (r, g, b) == (tr, tg, tb):
-            alpha = 0
+        alpha = 0 if (r, g, b) == (tr, tg, tb) else 255
         out[4 * i : 4 * i + 4] = bytes((r, g, b, alpha))
     return Image.frombytes("RGBA", (width, height), bytes(out))
 

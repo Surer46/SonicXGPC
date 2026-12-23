@@ -6505,6 +6505,19 @@
         1792
       ]
     },
+    "849": {
+      "nombre": "",
+      "tipo": "Quick Backdrop",
+      "tinta": 0,
+      "tinta_param": 50,
+      "opacidad": 1.0,
+      "transparente": true,
+      "transicion_entrada": null,
+      "transicion_salida": null,
+      "valores_alterables": [],
+      "animaciones": [],
+      "imagenes": []
+    },
     "850": {
       "nombre": "3",
       "tipo": "Active",
@@ -8423,97 +8436,97 @@
       "x": -50,
       "y": 3,
       "capa": 0,
-      "handle": 864
+      "handle": 849
     },
     {
       "x": 159,
       "y": 95,
       "capa": 0,
-      "handle": 862
+      "handle": 864
     },
     {
       "x": 321,
       "y": 135,
       "capa": 0,
-      "handle": 850
+      "handle": 862
     },
     {
       "x": 320,
       "y": 93,
       "capa": 0,
-      "handle": 852
+      "handle": 850
     },
     {
       "x": 320,
       "y": 26,
       "capa": 0,
-      "handle": 851
+      "handle": 852
     },
     {
       "x": 318,
       "y": 30,
       "capa": 0,
-      "handle": 863
+      "handle": 851
     },
     {
       "x": 0,
       "y": 0,
       "capa": 0,
-      "handle": 855
+      "handle": 863
     },
     {
       "x": 172,
       "y": 155,
       "capa": 0,
-      "handle": 847
+      "handle": 855
     },
     {
       "x": -6,
       "y": -122,
       "capa": 0,
-      "handle": 853
+      "handle": 847
     },
     {
       "x": -84,
       "y": 32,
       "capa": 0,
-      "handle": 854
+      "handle": 853
     },
     {
       "x": -138,
       "y": -113,
       "capa": 0,
-      "handle": 856
+      "handle": 854
     },
     {
       "x": -256,
       "y": 110,
       "capa": 0,
-      "handle": 857
+      "handle": 856
     },
     {
       "x": 250,
       "y": -333,
       "capa": 0,
-      "handle": 858
+      "handle": 857
     },
     {
       "x": -164,
       "y": -219,
       "capa": 0,
-      "handle": 853
+      "handle": 858
     },
     {
       "x": -118,
       "y": -43,
       "capa": 0,
-      "handle": 859
+      "handle": 853
     },
     {
       "x": 126,
       "y": -190,
       "capa": 0,
-      "handle": 860
+      "handle": 859
     },
     {
       "x": 159,
@@ -8525,6 +8538,12 @@
       "x": 3,
       "y": 3,
       "capa": 0,
+      "handle": 860
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "capa": 0,
       "handle": 857
     },
     {
@@ -8534,20 +8553,20 @@
       "handle": 856
     },
     {
-      "x": 0,
-      "y": 0,
+      "x": 160,
+      "y": 120,
       "capa": 0,
       "handle": 858
     },
     {
-      "x": 160,
-      "y": 120,
+      "x": 85,
+      "y": -96,
       "capa": 0,
       "handle": 861
     },
     {
-      "x": 85,
-      "y": -96,
+      "x": 0,
+      "y": 0,
       "capa": 0,
       "handle": 859
     },
@@ -8558,57 +8577,50 @@
       "handle": 861
     },
     {
-      "x": 0,
-      "y": 0,
-      "capa": 0,
-      "handle": 865
-    },
-    {
       "x": 275,
       "y": -261,
       "capa": 0,
-      "handle": 866
+      "handle": 865
     },
     {
       "x": 92,
       "y": 191,
       "capa": 0,
-      "handle": 867
+      "handle": 866
     },
     {
       "x": 291,
       "y": 146,
       "capa": 0,
-      "handle": 868
+      "handle": 867
     },
     {
       "x": 188,
       "y": 165,
       "capa": 0,
-      "handle": 869
+      "handle": 868
     },
     {
       "x": 254,
       "y": 212,
       "capa": 0,
-      "handle": 870
+      "handle": 869
     },
     {
       "x": 174,
       "y": 233,
       "capa": 0,
-      "handle": 848
+      "handle": 870
     },
     {
       "x": 71,
       "y": 55,
       "capa": 0,
-      "handle": 21450
+      "handle": 848
     }
   ],
   "notes": [
     "Fuente: runtime MMF2 de la demo de 2007 (PAME), no el .mfa.",
-    "El runtime no guarda nombres de capa: se emite una sola capa logica con las instancias en orden de creacion.",
-    "Instancia o evento referencia el objeto 21450, ausente de FrameItems."
+    "El runtime no guarda nombres de capa: se emite una sola capa logica con las instancias en orden de creacion."
   ]
 }

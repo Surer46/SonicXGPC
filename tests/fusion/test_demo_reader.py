@@ -91,9 +91,9 @@ def _runtime_exe_bytes() -> bytes:
     image = zlib.compress(_image_payload(pixels, 2, 1))
     image_bank = struct.pack("<I", 1) + struct.pack("<III", 5, 0, len(image)) + image
 
-    instances = struct.pack("<II", 2, 0)
-    instances += struct.pack("<ii6H", 10, 20, 0, 0, 0, 0, 0, 0)
-    instances += struct.pack("<ii6H", -5, 7, 0, 0, 0, 0, 1, 1)
+    instances = struct.pack("<I", 2)
+    instances += struct.pack("<HHiiHHHH", 0, 0, 10, 20, 0, 0, 0, 0)
+    instances += struct.pack("<HHiiHHHH", 1, 1, -5, 7, 0, 0, 0, 0)
 
     frame = (
         _chunk(0x3334, struct.pack("<IIII", 320, 240, 0xFFFFFF, 0))
@@ -301,13 +301,25 @@ class TestRealDemoExe(unittest.TestCase):
         self.assertEqual(frame.name, "Untitled")
         self.assertEqual((frame.width, frame.height), (320, 240))
         self.assertEqual(len(frame.instances), 31)
-        names = {
-            self.demo.objects[i].name
-            for i in frame.object_indices()
-            if i in self.demo.objects
-        }
-        for expected in ("Death egg", "Death egg 2", "Sonic 3 Boss Explosion"):
-            self.assertIn(expected, names)
+        # No hay ningun objeto ausente de FrameItems (antes salia oi=21450 por desfase).
+        self.assertTrue(all(i in self.demo.objects for i in frame.object_indices()))
+        by_name: dict[str, list[tuple[int, int, int]]] = {}
+        for inst in frame.instances:
+            name = self.demo.objects[inst.object_index].name
+            by_name.setdefault(name, []).append((inst.x, inst.y, inst.parent_type))
+        self.assertEqual(by_name["Death egg 2"], [(71, 55, 0)])
+        self.assertEqual(by_name["Active object 2"], [(172, 155, 0)])
+        self.assertEqual(by_name["deb1"], [(92, 191, 0)])
+        self.assertEqual(by_name["deb4"], [(291, 146, 0)])
+        self.assertEqual(by_name["deb5"], [(188, 165, 0)])
+        self.assertEqual(by_name["deb3"], [(254, 212, 0)])
+        self.assertEqual(by_name["deb2"], [(174, 233, 0)])
+        self.assertEqual(by_name["5"], [(321, 135, 0)])
+        self.assertEqual(by_name["3"], [(320, 93, 0)])
+        self.assertEqual(by_name["2"], [(320, 26, 0)])
+        self.assertEqual(by_name["1"], [(318, 30, 0)])
+        self.assertEqual(by_name["Perspective object"], [(0, 0, 0)])
+        self.assertEqual(by_name["Sonic 3 Boss Explosion"][0], (159, -190, 0))
         self.assertGreater(len(frame.events), 0)
 
     def test_first_image_decodes_16bit(self) -> None:

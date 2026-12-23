@@ -140,7 +140,13 @@ func _on_act_finished(_next_frame: int) -> void:
 	var next_scene := ActCatalog.next_act_scene(_scene_path)
 	if in_session:
 		_progress = _finished_progress(next_scene)
-	_start_fade(next_scene if next_scene != "" else _origin_scene())
+	var dest := next_scene if next_scene != "" else _origin_scene()
+	var cutscene := ActCatalog.cutscene_after(_scene_path)
+	var target := dest
+	if cutscene != "":
+		MenuRoutes.set_cutscene_return(dest)
+		target = cutscene
+	_start_fade(target)
 	if next_scene != "":
 		MenuRoutes.launched_act_scene = next_scene
 

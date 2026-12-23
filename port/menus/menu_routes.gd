@@ -33,6 +33,8 @@ static var launched_character_id: String = ""
 static var launched_from_save: bool = false
 ## Pantalla de menú desde la que se entró al nivel ("" si se abrió directo).
 static var launched_origin_scene: String = ""
+## Destino guardado por LevelSession antes de lanzar una cinemática.
+static var cutscene_return_scene: String = ""
 
 
 static func first_level_scene() -> String:
@@ -76,6 +78,17 @@ static func reset_character_session() -> void:
 	launched_character_id = ""
 	launched_from_save = false
 	launched_origin_scene = ""
+	cutscene_return_scene = ""
+
+
+static func set_cutscene_return(scene_path: String) -> void:
+	cutscene_return_scene = scene_path
+
+
+static func consume_cutscene_return() -> String:
+	var out := cutscene_return_scene if cutscene_return_scene != "" else MAIN_MENU_SCENE
+	cutscene_return_scene = ""
+	return out
 
 
 ## Destino de EXIT desde un nivel.
