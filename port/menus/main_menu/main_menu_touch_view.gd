@@ -337,7 +337,8 @@ func _place_art(item: Dictionary, item_medal: TouchMedal, locked: bool) -> void:
 	var sink := Vector2(0, TouchMedal.PRESS_SINK if item_medal.is_pressed() else 0.0)
 	var tint := TouchMedal.LOCKED_IMAGE if locked else Color.WHITE
 	var art: Sprite2D = item["art"]
-	if art.texture != null:
+	art.visible = not locked
+	if art.texture != null and art.visible:
 		var side := maxi(art.texture.get_width(), art.texture.get_height())
 		@warning_ignore("integer_division")
 		var k := maxi(1, radius / side)
@@ -345,7 +346,8 @@ func _place_art(item: Dictionary, item_medal: TouchMedal, locked: bool) -> void:
 		art.position = sink - (art.texture.get_size() * k / 2.0).floor()
 		art.modulate = tint
 	var sonic: Sprite2D = item["sonic"]
-	if sonic.texture != null:
+	sonic.visible = not locked
+	if sonic.texture != null and sonic.visible:
 		var k := 2 if radius >= SONIC_BIG_RADIUS else 1
 		sonic.scale = Vector2(k, k)
 		var middle := Vector2(SONIC_SHIFT_X, roundf(radius * SONIC_DROP))
