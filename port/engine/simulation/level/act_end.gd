@@ -223,7 +223,11 @@ func _step_bonus_tally(level: Level) -> void:
 func _step_capsule(level: Level) -> void:
 	if boss_is_defeated == 1 and end_kind == C.ACT_END_KIND_CAPSULE:
 		capsule_ready = 1
-	if capsule != null and (not boss_required or boss_is_defeated == 1):
+	if capsule == null:
+		return
+	# A202: sólida siempre; el botón solo funciona tras el jefe.
+	capsule.step_solid(level)
+	if not boss_required or boss_is_defeated == 1:
 		capsule.step(level)
 
 
