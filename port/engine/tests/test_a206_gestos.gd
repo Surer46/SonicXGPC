@@ -304,3 +304,86 @@ func test_mismo_recorrido_final_a_30_60_y_120_hz() -> Variant:
 		if absf(reveal_positions[i] - reveal_positions[0]) > FPS_TOL:
 			return "reveal difiere por Hz: %s" % str(reveal_positions)
 	return true
+
+
+func test_evento_canceled_no_emite_toque_ni_drag_ended() -> Variant:
+	var g := TouchGesture.new()
+	var events: Array[String] = []
+	g.pressed.connect(func(_p: Vector2) -> void: events.append("pressed"))
+	g.tapped.connect(func(_p: Vector2) -> void: events.append("tapped"))
+	g.drag_ended.connect(func(_v: Vector2) -> void: events.append("drag_ended"))
+	g.cancelled.connect(func() -> void: events.append("cancelled"))
+
+	# Cancelación del sistema durante un toque.
+	g.handle_event(_touch(Vector2(20.0, 20.0), true, 0))
+	var cancel_tap := _touch(Vector2(20.0, 20.0), false, 0)
+	cancel_tap.canceled = true
+	var consumed_tap := g.handle_event(cancel_tap)
+	if not consumed_tap or g.is_active():
+		return "toque con canceled debe consumirse y reiniciar estado"
+	if events != ["pressed", "cancelled"]:
+		return "toque con canceled emitió %s" % str(events)
+
+	# Cancelación del sistema durante un arrastre.
+	events.clear()
+	g.handle_event(_touch(Vector2(20.0, 20.0), true, 0))
+	g.advance(0.016)
+	g.handle_event(_drag(Vector2(40.0, 20.0), 0))
+	var cancel_drag := _touch(Vector2(40.0, 20.0), false, 0)
+	cancel_drag.canceled = true
+	var consumed_drag := g.handle_event(cancel_drag)
+	if not consumed_drag or g.is_active() or g.is_dragging():
+		return "arrastre con canceled debe consumirse y reiniciar estado"
+	if events != ["pressed", "cancelled"]:
+		return "arrastre con canceled emitió %s" % str(events)
+	return true
+
+
+func test_begin_drag_fuera_de_limites_no_salta() -> Variant:
+	var tol := 1e-4
+
+	# Carrusel fuera del extremo izquierdo.
+	var c := CarouselMotion.new()
+	c.configure(3, 100.0, 0)
+	c.begin_drag()
+	c.drag(40.0)
+	c.end_drag(0.0)
+	var c_left_before := c.position()
+	c.begin_drag()
+	c.drag(0.0)
+	if absf(c.position() - c_left_before) > tol:
+		return "carrusel saltó en extremo izquierdo: %.4f -> %.4f" % [c_left_before, c.position()]
+
+	# Carrusel fuera del extremo derecho.
+	c.configure(3, 100.0, 2)
+	c.begin_drag()
+	c.drag(-40.0)
+	c.end_drag(0.0)
+	var c_right_before := c.position()
+	c.begin_drag()
+	c.drag(0.0)
+	if absf(c.position() - c_right_before) > tol:
+		return "carrusel saltó en extremo derecho: %.4f -> %.4f" % [c_right_before, c.position()]
+
+	# Scroll fuera del extremo superior.
+	var s := ScrollMotion.new()
+	s.configure(20, 20.0, 100.0)
+	s.begin_drag()
+	s.drag(40.0)
+	s.end_drag(0.0)
+	var s_top_before := s.position()
+	s.begin_drag()
+	s.drag(0.0)
+	if absf(s.position() - s_top_before) > tol:
+		return "scroll saltó en extremo superior: %.4f -> %.4f" % [s_top_before, s.position()]
+
+	# Scroll fuera del extremo inferior.
+	s.begin_drag()
+	s.drag(-400.0)
+	s.end_drag(0.0)
+	var s_bot_before := s.position()
+	s.begin_drag()
+	s.drag(0.0)
+	if absf(s.position() - s_bot_before) > tol:
+		return "scroll saltó en extremo inferior: %.4f -> %.4f" % [s_bot_before, s.position()]
+	return true

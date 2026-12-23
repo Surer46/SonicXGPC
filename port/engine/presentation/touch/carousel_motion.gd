@@ -96,7 +96,13 @@ func begin_drag() -> void:
 	if _count <= 0:
 		return
 	_dragging = true
-	_drag_raw_position = _position
+	var limit := max_position()
+	if _position < 0.0:
+		_drag_raw_position = _position / EDGE_RESISTANCE
+	elif _position > limit:
+		_drag_raw_position = limit + (_position - limit) / EDGE_RESISTANCE
+	else:
+		_drag_raw_position = _position
 	_drag_start_index = _nearest_index(_position)
 
 

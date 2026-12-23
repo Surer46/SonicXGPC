@@ -104,7 +104,13 @@ func begin_drag() -> void:
 	_dragging = true
 	_velocity = 0.0
 	_has_reveal_target = false
-	_drag_raw_position = _position
+	var limit := max_scroll()
+	if _position < 0.0:
+		_drag_raw_position = _position / EDGE_RESISTANCE
+	elif _position > limit:
+		_drag_raw_position = limit + (_position - limit) / EDGE_RESISTANCE
+	else:
+		_drag_raw_position = _position
 
 
 ## Aplica un desplazamiento vertical del dedo en píxeles (negativo = bajar lista).

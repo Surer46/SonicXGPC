@@ -88,6 +88,11 @@ func _handle_touch(ev: InputEventScreenTouch) -> bool:
 	if not _active or ev.index != _finger_index:
 		return false
 
+	if ev.canceled:
+		_reset_state()
+		cancelled.emit()
+		return true
+
 	_record_sample(ev.position)
 	if _dragging:
 		var step := ev.position - _last_pos
