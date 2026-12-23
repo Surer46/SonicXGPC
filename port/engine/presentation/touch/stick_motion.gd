@@ -34,11 +34,6 @@ func reset() -> void:
 	_drawn = Vector2.ZERO
 
 
-## Lleva el dibujo al destino de golpe (cambio de disposición, pausa...).
-func snap() -> void:
-	_drawn = _target
-
-
 ## Fracción de la distancia restante recorrida en un delta dado, normalizada a
 ## los 60 fotogramas por segundo de referencia.
 static func follow_factor(delta: float) -> float:
