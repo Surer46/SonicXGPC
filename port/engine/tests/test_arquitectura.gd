@@ -38,14 +38,14 @@ const LONG_FUNCTIONS := {
 	"res://engine/simulation/level/level.gd::tick#1": 96,
 	"res://engine/simulation/player/player.gd::step#1": 90,
 	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
-	"res://menus/data_select/data_select_chrome.gd::update_state#1": 90,
+	"res://menus/data_select/classic/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
-	"res://menus/options/options_controls_tab.gd::layout#1": 203,
+	"res://menus/options/classic/options_controls_tab.gd::layout#1": 203,
 	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 109,
 	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 83,
 	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 86,
 	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 85,
-	"res://menus/sound_test/sound_test_touch_view.gd::_apply_layout#1": 97,
+	"res://menus/sound_test/touch/sound_test_touch_view.gd::_apply_layout#1": 97,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {

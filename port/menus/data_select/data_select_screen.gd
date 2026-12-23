@@ -20,8 +20,8 @@ enum Phase {
 }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
-const DataSelectCard := preload("res://menus/data_select/data_select_card.gd")
-const DataSelectChrome := preload("res://menus/data_select/data_select_chrome.gd")
+const DataSelectCard := preload("res://menus/data_select/classic/data_select_card.gd")
+const DataSelectChrome := preload("res://menus/data_select/classic/data_select_chrome.gd")
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
@@ -56,7 +56,7 @@ const FADE_OUT_TICKS := 25
 const MOUSE_POINTER_ID := -100
 
 
-const _SelectionFrame := preload("res://menus/data_select/data_select_selection_frame.gd")
+const _SelectionFrame := preload("res://menus/data_select/classic/data_select_selection_frame.gd")
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
