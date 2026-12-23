@@ -5,8 +5,9 @@ extends Node2D
 ## Fila horizontal desplazable con NO SAVE (0), SLOT 1..8 (1..8) y DELETE (9),
 ## desplazamiento suave determinista en subpíxeles por tick, borrado con
 ## confirmación NO/YES (foco inicial en NO), un único rectángulo de selección
-## aparte dibujado encima de la fila centrada y soporte de teclado, mando, ratón
-## y táctil (incluido deslizamiento horizontal).
+## aparte dibujado encima de la fila centrada y soporte de teclado, mando y ratón
+## (incluido deslizamiento horizontal). Con la pantalla táctil en uso se ve
+## DataSelectTouchView en lugar de la fila (A214).
 
 signal scene_requested(scene_path: String)
 signal session_launched(slot: int, scene_path: String, character_id: String)
@@ -86,8 +87,6 @@ var view_size: Vector2i = VIEW_WIDE:
 		if _setup_done:
 			if _background != null:
 				_background.view_size = value
-			if _touch_controls != null:
-				_touch_controls.view_size = value
 			_apply_layout()
 			_refresh_all()
 
@@ -107,7 +106,6 @@ var missing_assets: Array[String] = []
 
 var _setup_done := false
 var _is_mobile := false
-var _settings: UserSettings = null
 var _assets = null
 var _characters: Array[Dictionary] = []
 var _character_source: Array = CharacterCatalog.CHARACTERS
@@ -134,7 +132,7 @@ var _selection_frame: _SelectionFrame = null
 var _chrome = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
-var _touch_controls: MenuTouchControls = null
+var _touch_view: DataSelectTouchView = null
 var _fade_rect: ColorRect = null
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
@@ -151,14 +149,13 @@ func _ready() -> void:
 func setup(
 	p_size: Vector2i = VIEW_WIDE,
 	p_mobile: Variant = null,
-	p_settings: UserSettings = null,
+	_p_settings: UserSettings = null,
 	p_initial_column: int = -1,
 	p_characters: Variant = null
 ) -> void:
 	DebugLevelReturn.disarm()
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
-	_settings = p_settings if p_settings != null else UserSettings.active()
 	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 
 	SaveStore.load_saves()
@@ -213,8 +210,6 @@ func step() -> void:
 		view_size = next
 	if _background != null:
 		_background.step()
-	if _touch_controls != null:
-		_touch_controls.step()
 	if phase == Phase.FADE_OUT:
 		fade_tick += 1
 		_apply_fade_visuals()
@@ -230,18 +225,23 @@ func step() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
 		return false
-	if UiInput.is_emulated_mouse(event):
+	if UiInput.is_emulated_mouse(event) or UiInput.is_system_button(event):
 		return false
 	if phase == Phase.FADE_OUT:
 		return false
 
-	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var touch_was_visible := _touch_view.visible
 	TouchAvailability.observe_input(event)
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
-	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
-		return true
+	if TouchAvailability.is_real_touch_event(event):
+		# El toque que cambia de vista no activa nada.
+		if touch_was_visible:
+			_touch_view.handle_input(event)
+		return _touch_view.visible
+	if event is InputEventMouse and _touch_view.visible:
+		return false
 
 	if _handle_pointer_event(event):
 		return true
@@ -390,8 +390,8 @@ func input_hints() -> UiInputHints:
 	return _input_hints
 
 
-func touch_controls() -> MenuTouchControls:
-	return _touch_controls
+func touch_view() -> DataSelectTouchView:
+	return _touch_view
 
 
 func fade_rect() -> ColorRect:
@@ -474,7 +474,7 @@ func _clear_children() -> void:
 	_chrome = null
 	_header = null
 	_input_hints = null
-	_touch_controls = null
+	_touch_view = null
 	_fade_rect = null
 
 
@@ -528,14 +528,21 @@ func _build_nodes() -> void:
 	_input_hints.name = "InputHints"
 	add_child(_input_hints)
 
-	_touch_controls = MenuTouchControls.new()
-	_touch_controls.name = "MenuTouchControls"
-	add_child(_touch_controls)
-	_touch_controls.setup(view_size, _settings)
-	_touch_controls.action_event_fallback.connect(_on_touch_fallback_event)
-	for p in _touch_controls.missing_assets:
-		if not missing_assets.has(p):
-			missing_assets.append(p)
+	_touch_view = DataSelectTouchView.new()
+	_touch_view.name = "TouchView"
+	_touch_view.visible = false
+	add_child(_touch_view)
+	_touch_view.setup(_assets)
+	_touch_view.row_tapped.connect(_on_touch_row)
+	_touch_view.arrow_tapped.connect(_on_touch_arrow)
+	_touch_view.play_tapped.connect(_on_touch_play_tapped)
+	_touch_view.play_activated.connect(_on_touch_play)
+	_touch_view.delete_tapped.connect(_on_touch_delete_tapped)
+	_touch_view.delete_activated.connect(_on_touch_delete)
+	_touch_view.back_tapped.connect(func() -> void: MenuAudio.back())
+	_touch_view.back_activated.connect(_go_back_to_main_menu)
+	_touch_view.answer_tapped.connect(_on_touch_answer_tapped)
+	_touch_view.answer_activated.connect(_on_touch_answer)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -547,8 +554,114 @@ func _build_nodes() -> void:
 	add_child(_fade_rect)
 
 
-func _on_touch_fallback_event(ev: InputEventAction) -> void:
-	handle_input(ev)
+## Ranura o NO SAVE que la vista táctil enseña elegida: ella no tiene DELETE.
+func _touch_column() -> int:
+	if selected_column <= COL_LAST_SLOT:
+		return selected_column
+	return clampi(SaveStore.last_slot, COL_FIRST_SLOT, COL_LAST_SLOT)
+
+
+## Antes de actuar desde la vista táctil: sin columna DELETE ni modo borrado.
+func _adopt_touch_selection() -> void:
+	selected_column = _touch_column()
+	if phase == Phase.DELETE_SELECT:
+		phase = Phase.BROWSE
+
+
+func _on_touch_row(column: int) -> void:
+	_adopt_touch_selection()
+	if column == selected_column:
+		return
+	selected_column = column
+	_refresh_all()
+	MenuAudio.cursor()
+
+
+func _on_touch_arrow(delta: int) -> void:
+	_adopt_touch_selection()
+	_change_vertical(delta)
+
+
+func _on_touch_play_tapped() -> void:
+	_adopt_touch_selection()
+	_refresh_all()
+	var occupied := bool(SaveStore.get_slot(selected_column).get("occupied", false))
+	if selected_column == COL_NO_SAVE or occupied:
+		MenuAudio.start_game()
+	else:
+		MenuAudio.new_game()
+
+
+func _on_touch_play() -> void:
+	_activate_selected(false)
+
+
+func _on_touch_delete_tapped() -> void:
+	_adopt_touch_selection()
+	_refresh_all()
+	MenuAudio.accept()
+
+
+func _on_touch_delete() -> void:
+	confirm_slot = selected_column
+	confirm_choice = 0
+	phase = Phase.DELETE_CONFIRM
+	_refresh_all()
+
+
+func _on_touch_answer_tapped(yes: bool) -> void:
+	if yes:
+		MenuAudio.erase_slot()
+	else:
+		MenuAudio.back()
+
+
+func _on_touch_answer(yes: bool) -> void:
+	_execute_confirm_choice(1 if yes else 0, false, Phase.BROWSE)
+
+
+## Lo que la vista táctil enseña, ya decidido.
+func _touch_state(confirm_title: String, confirm_hint: String) -> Dictionary:
+	var column := _touch_column()
+	var rows: Array[Dictionary] = []
+	for col in range(COL_NO_SAVE, COL_LAST_SLOT + 1):
+		rows.append(_build_card_state(col, false))
+	var data := rows[column]
+	var occupied := bool(data.get("occupied", false))
+	var several := _characters.size() > 1
+	var can_prev := several
+	var can_next := several
+	var arrows := several
+	if occupied:
+		can_prev = bool(data["can_zone_up"])
+		can_next = bool(data["can_zone_down"])
+		arrows = can_prev or can_next
+	return {
+		"rows": rows,
+		"selected": column,
+		"can_play": occupied or bool(data.get("char_ready", false)),
+		"can_delete": occupied,
+		"arrows": arrows,
+		"can_prev": can_prev,
+		"can_next": can_next,
+		"confirm": phase == Phase.DELETE_CONFIRM,
+		"confirm_yes": confirm_choice == 1,
+		"confirm_title": confirm_title,
+		"confirm_hint": confirm_hint,
+	}
+
+
+func _push_touch_state() -> void:
+	var zone_name := ""
+	if phase == Phase.DELETE_CONFIRM:
+		zone_name = _confirm_zone_name()
+	_touch_view.show_state(_touch_state("DELETE SLOT %d" % confirm_slot, zone_name))
+
+
+## Nombre de la zona guardada en la ranura que se pregunta borrar.
+func _confirm_zone_name() -> String:
+	var zone := _zone_index_by_id(str(SaveStore.get_slot(confirm_slot).get("zone_id", "")))
+	return str(ActCatalog.ZONES[zone].get("nombre", "")) if zone >= 0 else ""
 
 
 func _apply_layout() -> void:
@@ -561,6 +674,9 @@ func _apply_layout() -> void:
 		_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 	if _fade_rect != null:
 		_fade_rect.size = Vector2(view_size)
+	if _touch_view != null:
+		var header_end := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
+		_touch_view.set_layout(view_size, header_end)
 	var card_y := _card_top_y()
 	for col in _cards.size():
 		_cards[col].position = Vector2(col * COLUMN_PITCH, card_y)
@@ -620,10 +736,7 @@ func _refresh_all() -> void:
 
 	var confirm_zone_name := ""
 	if phase == Phase.DELETE_CONFIRM and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
-		var cdata := SaveStore.get_slot(confirm_slot)
-		var cz := _zone_index_by_id(str(cdata.get("zone_id", "")))
-		if cz >= 0 and cz < ActCatalog.ZONES.size():
-			confirm_zone_name = str(ActCatalog.ZONES[cz].get("nombre", ""))
+		confirm_zone_name = _confirm_zone_name()
 
 	_chrome.update_state({
 		"view_size": view_size,
@@ -640,6 +753,8 @@ func _refresh_all() -> void:
 		"slots": slot_summary,
 	})
 	_position_row()
+	if _touch_view != null and _touch_view.visible:
+		_push_touch_state()
 
 
 func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
@@ -734,34 +849,22 @@ func _handle_confirm_input(event: InputEvent) -> bool:
 	return false
 
 
-func _execute_confirm_choice(choice: int) -> void:
+## cue false: el sonido ya salió al tocar. after: fase en la que se queda.
+func _execute_confirm_choice(choice: int, cue := true, after := Phase.DELETE_SELECT) -> void:
 	if choice == 1 and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
 		SaveStore.delete(confirm_slot)
 		_slot_zone_selection.erase(confirm_slot)
-		MenuAudio.erase_slot()
-	else:
+		if cue:
+			MenuAudio.erase_slot()
+	elif cue:
 		MenuAudio.accept()
 	confirm_choice = 0
 	confirm_slot = 0
-	phase = Phase.DELETE_SELECT
+	phase = after
 	_refresh_all()
 
 
 func _handle_pointer_event(event: InputEvent) -> bool:
-	if event is InputEventScreenTouch:
-		var t := event as InputEventScreenTouch
-		if t.device == InputEvent.DEVICE_ID_EMULATION:
-			return false
-		if t.pressed:
-			return _on_pointer_down(t.position, t.index)
-		return _on_pointer_up(t.position, t.index)
-
-	if event is InputEventScreenDrag:
-		var d := event as InputEventScreenDrag
-		if d.device == InputEvent.DEVICE_ID_EMULATION:
-			return false
-		return _on_pointer_move(d.position, d.index)
-
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT:
@@ -927,7 +1030,8 @@ func _cycle_character(delta: int) -> void:
 	MenuAudio.pick()
 
 
-func _activate_selected() -> bool:
+## cue false: el sonido ya salió al tocar.
+func _activate_selected(cue := true) -> bool:
 	if phase == Phase.DELETE_SELECT:
 		if selected_column < COL_FIRST_SLOT or selected_column > COL_LAST_SLOT:
 			return false
@@ -960,7 +1064,7 @@ func _activate_selected() -> bool:
 			return false
 		if not SaveStore.new_game(SaveStore.NO_SAVE, char_id):
 			return false
-		return _begin_fade_to_session(SaveStore.NO_SAVE, char_id)
+		return _begin_fade_to_session(SaveStore.NO_SAVE, char_id, false, cue)
 
 	var slot_num := selected_column
 	var slot_data := SaveStore.get_slot(slot_num)
@@ -975,7 +1079,7 @@ func _activate_selected() -> bool:
 			var chosen_act := int(slot_data.get("act_index", 0)) if chosen_zone_id == saved_zone_id else 0
 			SaveStore.update_progress({"zone_id": chosen_zone_id, "act_index": chosen_act})
 		var char_id := str(slot_data.get("character_id", CharacterCatalog.default_character_id(_character_source)))
-		return _begin_fade_to_session(slot_num, char_id)
+		return _begin_fade_to_session(slot_num, char_id, false, cue)
 
 	var new_ch := selected_character_for_column(slot_num)
 	var new_char_id := str(new_ch.get("id", ""))
@@ -984,7 +1088,7 @@ func _activate_selected() -> bool:
 	if not SaveStore.new_game(slot_num, new_char_id):
 		return false
 	_init_slot_zone(slot_num)
-	return _begin_fade_to_session(slot_num, new_char_id, true)
+	return _begin_fade_to_session(slot_num, new_char_id, true, cue)
 
 
 func _first_occupied_column() -> int:
@@ -994,7 +1098,7 @@ func _first_occupied_column() -> int:
 	return -1
 
 
-func _begin_fade_to_session(slot: int, character_id: String, is_new := false) -> bool:
+func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: bool) -> bool:
 	var target := SaveStore.start_scene(slot)
 	if target == "":
 		return false
@@ -1005,9 +1109,9 @@ func _begin_fade_to_session(slot: int, character_id: String, is_new := false) ->
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
-	if is_new:
+	if cue and is_new:
 		MenuAudio.new_game()
-	else:
+	elif cue:
 		MenuAudio.start_game()
 	return true
 
@@ -1051,9 +1155,20 @@ func _apply_fade_visuals() -> void:
 
 
 func _sync_controls_and_hints() -> void:
-	if _touch_controls != null:
-		_touch_controls.sync_visibility()
-	var touch_shown := _touch_controls != null and _touch_controls.visible
+	var touch_shown := TouchAvailability.use_touch_view()
+	if _touch_view != null and touch_shown != _touch_view.visible:
+		_touch_view.set_active(touch_shown)
+		_row_root.visible = not touch_shown
+		_selection_frame.visible = not touch_shown
+		_chrome.visible = not touch_shown
+		_dragging = false
+		if touch_shown:
+			# Con la elegida a la vista, sin recorrido desde donde quedó.
+			_push_touch_state()
+			_touch_view.snap_to_selection()
+		else:
+			_refresh_all()
+			snap_camera()
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
 		if _input_hints.visible:
