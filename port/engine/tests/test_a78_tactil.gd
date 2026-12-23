@@ -139,8 +139,8 @@ func test_deteccion_tactil_pc_y_movil_y_opcion_oculta() -> Variant:
 		]
 	if rows_yes.has("touch_controls") or not rows_yes.has("move_hud"):
 		return "clásica con táctil: sobra TOUCH CONTROLS o falta MOVE HUD: %s" % str(rows_yes)
-	if not rows_touch.has("touch_controls"):
-		return "TOUCH CONTROLS no apareció en la vista táctil: %s" % str(rows_touch)
+	if rows_touch.has("touch_controls") or not rows_touch.has("move_controls"):
+		return "sin mando la vista táctil debe enseñar los ajustes directos: %s" % str(rows_touch)
 	if not avail_mob or not show_mob:
 		return "móvil no activó táctil"
 	return true

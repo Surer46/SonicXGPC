@@ -630,42 +630,17 @@ func _on_touch_answer(yes: bool) -> void:
 	_execute_confirm_choice(1 if yes else 0, false, Phase.BROWSE)
 
 
-## Lo que la vista táctil enseña, ya decidido.
-func _touch_state(confirm_title: String, confirm_hint: String) -> Dictionary:
-	var column := _touch_column()
+func _push_touch_state() -> void:
 	var rows: Array[Dictionary] = []
 	for col in range(COL_NO_SAVE, COL_LAST_SLOT + 1):
 		rows.append(_build_card_state(col, false))
-	var data := rows[column]
-	var occupied := bool(data.get("occupied", false))
-	var several := _characters.size() > 1
-	var can_prev := several
-	var can_next := several
-	var arrows := several
-	if occupied:
-		can_prev = bool(data["can_zone_up"])
-		can_next = bool(data["can_zone_down"])
-		arrows = can_prev or can_next
-	return {
-		"rows": rows,
-		"selected": column,
-		"can_play": occupied or bool(data.get("char_ready", false)),
-		"can_delete": occupied,
-		"arrows": arrows,
-		"can_prev": can_prev,
-		"can_next": can_next,
-		"confirm": phase == Phase.DELETE_CONFIRM,
-		"confirm_yes": confirm_choice == 1,
-		"confirm_title": confirm_title,
-		"confirm_hint": confirm_hint,
-	}
-
-
-func _push_touch_state() -> void:
-	var zone_name := ""
-	if phase == Phase.DELETE_CONFIRM:
-		zone_name = _confirm_zone_name()
-	_touch_view.show_state(_touch_state("DELETE SLOT %d" % confirm_slot, zone_name))
+	var confirming := phase == Phase.DELETE_CONFIRM
+	var state := DataSelectTouchView.state_for(rows, _touch_column(), _characters.size() > 1)
+	state["confirm"] = confirming
+	state["confirm_yes"] = confirm_choice == 1
+	state["confirm_title"] = "DELETE SLOT %d" % confirm_slot
+	state["confirm_hint"] = _confirm_zone_name() if confirming else ""
+	_touch_view.show_state(state)
 
 
 ## Nombre de la zona guardada en la ranura que se pregunta borrar.

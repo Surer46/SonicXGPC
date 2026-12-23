@@ -406,7 +406,7 @@ func _rebuild_zones() -> void:
 		var id := str(zone.get("id", ""))
 		var medal := TouchMedal.new()
 		medal.name = "Zone_%s" % id
-		medal.set_image(_load_thumb(str(zone.get("miniatura", ""))))
+		medal.set_image(load_cached(str(zone.get("miniatura", "")), _thumb_cache))
 		_medals_root.add_child(medal)
 
 		var state_label := UiText.new()
@@ -441,7 +441,10 @@ func _rebuild_characters() -> void:
 		portrait.name = "Portrait"
 		portrait.centered = false
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		portrait.texture = _load_portrait(str(ch.get("retrato", "")))
+		portrait.texture = load_cached(
+			str(ch.get("retrato", "")), _portrait_cache,
+			missing_assets, "ActSelectTouchView: falta el retrato"
+		)
 		medal.add_child(portrait)
 
 		_char_items.append({
@@ -866,29 +869,22 @@ func _on_cancelled() -> void:
 	_set_pressed_piece(null)
 
 
-func _load_thumb(path: String) -> Texture2D:
+## Imagen con caché, común a las dos vistas de Act Select. Si falta devuelve null
+## y, cuando se pasa missing (Array), la anota y avisa con error.
+static func load_cached(
+	path: String, cache: Dictionary, missing: Variant = null, error := ""
+) -> Texture2D:
 	if path == "":
 		return null
-	if _thumb_cache.has(path):
-		return _thumb_cache[path] as Texture2D
+	if cache.has(path):
+		return cache[path] as Texture2D
 	if not ResourceLoader.exists(path):
+		if missing != null:
+			(missing as Array).append(path)
+			push_error("%s %s" % [error, path])
 		return null
 	var tex := load(path) as Texture2D
-	_thumb_cache[path] = tex
-	return tex
-
-
-func _load_portrait(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _portrait_cache.has(path):
-		return _portrait_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		missing_assets.append(path)
-		push_error("ActSelectTouchView: falta el retrato %s" % path)
-		return null
-	var tex := load(path) as Texture2D
-	_portrait_cache[path] = tex
+	cache[path] = tex
 	return tex
 
 

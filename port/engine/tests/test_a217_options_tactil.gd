@@ -12,6 +12,10 @@ const CURSOR := MenuAudio.SND_CURSOR
 const ACCEPT := MenuAudio.SND_ACCEPT
 const TOGGLE := MenuAudio.SND_TOGGLE
 const STEP := 1.0 / 60.0
+## Filas de CONTROLS sin mando: los ajustes táctiles, sin botón intermedio.
+const DIRECT_ROWS: Array[String] = [
+	"move_controls", "move_hud", "button_size", "opacity", "stick_mode", "reset",
+]
 
 
 static func _isolate(mobile := true, pads: Array = []) -> Dictionary:
@@ -284,7 +288,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	var view := opt.touch_view()
 	var err := ""
 	_tab(opt, 1)
-	if view.row_ids() != ["touch_controls"]:
+	if view.row_ids() != DIRECT_ROWS:
 		err += "móvil sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
 	opt.step()
@@ -307,7 +311,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 		err += "no empezó la captura; "
 	TouchAvailability.force_gamepad = false
 	opt.step()
-	if opt.capturing or view.row_ids() != ["touch_controls"]:
+	if opt.capturing or view.row_ids() != DIRECT_ROWS:
 		err += "al quitar el mando: captura=%s filas=%s; " % [str(opt.capturing), str(view.row_ids())]
 
 	# Clásica en móvil (mando en uso): solo la columna del mando, sin ajustes táctiles.
@@ -338,7 +342,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	if not pc.controls_tab().cell_hit_rect("up", OptionsScreen.COL_KEYBOARD).has_area():
 		err += "PC perdió la columna del teclado; "
 	pc.handle_input(_touch(Vector2(1, 1)))
-	if pc.touch_view().row_ids() != ["touch_controls"]:
+	if pc.touch_view().row_ids() != DIRECT_ROWS:
 		err += "PC táctil sin mando: %s; " % str(pc.touch_view().row_ids())
 	_restore(state, pc)
 	return _result(err)
@@ -442,9 +446,10 @@ func test_editores_y_reset_tactil() -> Variant:
 	var view := opt.touch_view()
 	var err := ""
 	_tab(opt, 1)
-	_tap(opt, _row(opt, "touch_controls"))
 	GameAudio.shared().stop_effects(true)
 	for id: String in ["move_controls", "move_hud"]:
+		view.reveal_row(id)
+		view.advance(1.0)
 		_tap(opt, _row(opt, id))
 		err += _heard(id, ACCEPT)
 		if not opt.in_layout_editor() or view.visible:
@@ -452,8 +457,8 @@ func test_editores_y_reset_tactil() -> Variant:
 			break
 		opt.layout_editor().cancel()
 		GameAudio.shared().stop_effects(true)
-		if not view.visible or not opt.in_touch_page():
-			err += "%s: no volvió a TOUCH CONTROLS; " % id
+		if not view.visible or view.row_ids() != DIRECT_ROWS:
+			err += "%s: no volvió a CONTROLS; " % id
 	s.touch_opacity = 40
 	view.reveal_row("reset")
 	view.advance(1.0)

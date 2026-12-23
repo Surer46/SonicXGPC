@@ -32,7 +32,8 @@ signal cursor_moved
 const MARGIN := 4
 const TAB_COUNT_MAX := 4
 const TAB_W_WIDE := 124
-const TAB_W_NARROW := 88
+## Con 88, CONTROLS centrado pisaba los cuadros del borde izquierdo de la placa.
+const TAB_W_NARROW := 100
 ## Ancho de área segura desde el que las pestañas son anchas.
 const WIDE_FROM := 420
 const TAB_SHIFT := 8

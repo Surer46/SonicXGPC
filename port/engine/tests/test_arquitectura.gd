@@ -40,12 +40,10 @@ const LONG_FUNCTIONS := {
 	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
 	"res://menus/data_select/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
-	"res://menus/options/options_controls_tab.gd::layout#1": 206,
-	"res://menus/options/options_screen.gd::handle_input#1": 122,
-	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 112,
-	"res://menus/options/options_touch_page.gd::layout#1": 110,
-	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 84,
-	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 95,
+	"res://menus/options/options_controls_tab.gd::layout#1": 203,
+	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 109,
+	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 83,
+	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 86,
 	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 85,
 	"res://menus/sound_test/sound_test_touch_view.gd::_apply_layout#1": 97,
 }
@@ -53,10 +51,10 @@ const LONG_FUNCTIONS := {
 const LONG_FILES := {
 	"res://engine/presentation/level/level_objects_view.gd": 1374,
 	"res://engine/simulation/player/player.gd": 2051,
-	"res://menus/act_select/act_select_screen.gd": 1334,
-	"res://menus/data_select/data_select_screen.gd": 1175,
+	"res://menus/act_select/act_select_screen.gd": 1333,
+	"res://menus/data_select/data_select_screen.gd": 1164,
 	"res://menus/options/layout_editor.gd": 1019,
-	"res://menus/options/options_screen.gd": 1148,
+	"res://menus/options/options_screen.gd": 1106,
 }
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {

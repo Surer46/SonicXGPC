@@ -1308,32 +1308,14 @@ func _load_texture(path: String) -> Texture2D:
 
 
 func _load_thumb(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _thumb_cache.has(path):
-		return _thumb_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		if _check_scene_exists:
-			missing_assets.append(path)
-			push_error("ActSelectScreen: falta la miniatura %s" % path)
-		return null
-	var tex := load(path) as Texture2D
-	_thumb_cache[path] = tex
-	return tex
+	var missing: Variant = missing_assets if _check_scene_exists else null
+	var error := "ActSelectScreen: falta la miniatura"
+	return ActSelectTouchView.load_cached(path, _thumb_cache, missing, error)
 
 
 func _load_portrait(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _portrait_cache.has(path):
-		return _portrait_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		missing_assets.append(path)
-		push_error("ActSelectScreen: falta el retrato %s" % path)
-		return null
-	var tex := load(path) as Texture2D
-	_portrait_cache[path] = tex
-	return tex
+	var error := "ActSelectScreen: falta el retrato"
+	return ActSelectTouchView.load_cached(path, _portrait_cache, missing_assets, error)
 
 
 static func _underline_color() -> Color:

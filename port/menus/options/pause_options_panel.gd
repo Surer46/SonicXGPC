@@ -292,6 +292,9 @@ func _on_gamepad_changed() -> void:
 	if not _had_gamepad and _controls != null and _controls.capturing:
 		if _touch_mode or _controls.selected_column == OptionsControlsTab.COL_GAMEPAD:
 			_controls.cancel_capture()
+	if not _had_gamepad:
+		# Sin mando no hay subpágina: sus filas salen en CONTROLS.
+		_in_touch_page = false
 	if _touch_mode:
 		_push_touch()
 	else:
@@ -646,7 +649,7 @@ func _on_touch_button(id: String) -> void:
 		"move_hud":
 			_open_editor(LayoutEditor.Mode.HUD)
 		"reset":
-			if _in_touch_page:
+			if OptionRows.shows_touch_settings(_in_touch_page):
 				_settings.reset_touch_and_hud()
 			else:
 				OptionsControlsTab.reset_gamepad(_settings)

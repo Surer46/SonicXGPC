@@ -190,17 +190,20 @@ func test_pestanas_y_filas_identicas_a_options() -> Variant:
 					err += "filas distintas en %s (pads=%s): %s vs %s; " % [
 						opt.visible_tab_ids()[i], str(pads), str(opt.visible_row_ids()), str(panel.row_ids())
 					]
-			# Subpágina TOUCH CONTROLS idéntica.
-			opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center()))
-			opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center(), false))
-			var otc := opt.touch_view().row_rect("touch_controls").get_center()
-			opt.handle_input(_touch(otc))
-			opt.handle_input(_touch(otc, false))
-			opt.touch_view().advance(1.0)
-			_tab(menu, panel, 1)
-			_tap(menu, panel, _row(panel, "touch_controls"))
-			if opt.visible_row_ids() != panel.row_ids():
-				err += "TOUCH CONTROLS distinto: %s vs %s; " % [str(opt.visible_row_ids()), str(panel.row_ids())]
+			# Subpágina TOUCH CONTROLS idéntica (solo existe con mando).
+			if not pads.is_empty():
+				opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center()))
+				opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center(), false))
+				var otc := opt.touch_view().row_rect("touch_controls").get_center()
+				opt.handle_input(_touch(otc))
+				opt.handle_input(_touch(otc, false))
+				opt.touch_view().advance(1.0)
+				_tab(menu, panel, 1)
+				_tap(menu, panel, _row(panel, "touch_controls"))
+				if opt.visible_row_ids() != panel.row_ids():
+					err += "TOUCH CONTROLS distinto: %s vs %s; " % [
+						str(opt.visible_row_ids()), str(panel.row_ids())
+					]
 		menu.free()
 		opt.free()
 		if err != "":
@@ -446,10 +449,11 @@ func test_editores_sobre_partida_en_vivo() -> Variant:
 	panel.config_path = CONFIG
 	var view := panel.touch_view()
 	_tab(menu, panel, 1)
-	_tap(menu, panel, _row(panel, "touch_controls"))
 	for mode: String in ["move_controls", "move_hud"]:
 		if err != "":
 			break
+		view.reveal_row(mode)
+		view.advance(1.0)
 		GameAudio.shared().stop_effects(true)
 		_tap(menu, panel, _row(panel, mode))
 		err += _heard(mode, ACCEPT)
@@ -460,8 +464,8 @@ func test_editores_sobre_partida_en_vivo() -> Variant:
 		if mode == "move_hud" and ed.preview_hud() != hud:
 			err += "MOVE HUD no usa el HUD del nivel; "
 		ed.cancel()
-		if panel.layout_editor() != null or not panel.is_touch_view() or not panel.in_touch_page():
-			err += "%s no volvió a TOUCH CONTROLS; " % mode
+		if panel.layout_editor() != null or not panel.is_touch_view() or not view.row_ids().has(mode):
+			err += "%s no volvió a CONTROLS; " % mode
 
 	_restore(state, scene)
 	return _result(err)
@@ -479,9 +483,10 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 	if menu.handle_input(_key(KEY_VOLUMEUP)) or not panel.is_touch_view():
 		err += "KEY_VOLUMEUP cambió de vista o se consumió; "
 
-	# Sin mando: solo TOUCH CONTROLS. Con mando en vivo: aparece la tabla.
+	# Sin mando: ajustes táctiles directos. Con mando en vivo: aparece la tabla.
+	const DIRECT := preload("res://engine/tests/test_a217_options_tactil.gd").DIRECT_ROWS
 	_tab(menu, panel, 1)
-	if view.row_ids() != ["touch_controls"]:
+	if view.row_ids() != DIRECT:
 		err += "sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
 	menu.step()
@@ -507,15 +512,17 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 		err += "no empezó captura; "
 	TouchAvailability.force_gamepad = false
 	menu.step()
-	if panel.is_capturing() or view.row_ids() != ["touch_controls"]:
+	if panel.is_capturing() or view.row_ids() != DIRECT:
 		err += "al quitar mando: captura=%s filas=%s; " % [str(panel.is_capturing()), str(view.row_ids())]
 
 	# Perder foco cancela el gesto.
-	menu.handle_input(_touch(_row(panel, "touch_controls")))
-	view.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	menu.handle_input(_touch(_row(panel, "touch_controls"), false))
+	view.reveal_row("move_controls")
 	view.advance(1.0)
-	if panel.in_touch_page():
+	menu.handle_input(_touch(_row(panel, "move_controls")))
+	view.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	menu.handle_input(_touch(_row(panel, "move_controls"), false))
+	view.advance(1.0)
+	if panel.layout_editor() != null:
 		err += "perder foco no canceló el gesto; "
 
 	# Desde TOUCH CONTROLS a clásica: abre CONTROLS con su primera fila.
@@ -553,7 +560,7 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 		err += "PC perdió teclado; "
 	pc.handle_input(_touch(Vector2(2, 2)))
 	pc.handle_input(_touch(Vector2(2, 2), false))
-	if not pc_panel.is_touch_view() or pc_panel.row_ids() != ["touch_controls"]:
+	if not pc_panel.is_touch_view() or pc_panel.row_ids() != DIRECT:
 		err += "PC táctil sin mando: %s; " % str(pc_panel.row_ids())
 
 	_restore(state, pc)

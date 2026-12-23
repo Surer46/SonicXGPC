@@ -189,6 +189,27 @@ func set_layout(view_size: Vector2i, header_bottom: int) -> void:
 	snap_to_selection()
 
 
+## Parte del estado de show_state() que sale de las filas: qué puede hacer la
+## elegida. several: hay más de un personaje.
+static func state_for(rows: Array[Dictionary], column: int, several: bool) -> Dictionary:
+	var data := rows[column]
+	var occupied := bool(data.get("occupied", false))
+	var can_prev := several
+	var can_next := several
+	if occupied:
+		can_prev = bool(data["can_zone_up"])
+		can_next = bool(data["can_zone_down"])
+	return {
+		"rows": rows,
+		"selected": column,
+		"can_play": occupied or bool(data.get("char_ready", false)),
+		"can_delete": occupied,
+		"arrows": can_prev or can_next,
+		"can_prev": can_prev,
+		"can_next": can_next,
+	}
+
+
 ## state: {rows: estados de columna (NO SAVE y ranuras), selected, can_play,
 ## can_delete, arrows, can_prev, can_next, confirm, confirm_yes, confirm_title,
 ## confirm_hint}. La lista solo se mueve si cambia la elegida.

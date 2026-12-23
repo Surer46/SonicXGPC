@@ -334,6 +334,56 @@ func test_recorrido_con_mando_en_touch() -> Variant:
 	return true if err == "" else err
 
 
+## Sin mando CONTROLS enseña los ajustes táctiles; con mando, el botón. Quitarlo
+## dentro de la subpágina la cierra.
+func test_controles_sin_boton_intermedio() -> Variant:
+	var st := _isolate(UserSettings.InterfaceMode.AUTO, true, false)
+	var opts := OptionsScreen.new()
+	opts.auto_change_scene = false
+	opts.setup(VIEW, true, null, CONFIG_PATH)
+	var view := opts.touch_view()
+	var menu := _pause()
+	var err := ""
+	opts._on_touch_tab(1)
+	menu._activate("options")
+	var panel := menu.options_panel() as PauseOptionsPanel
+	panel.touch_view().tab_selected.emit(1)
+	for rows: Array in [view.row_ids(), panel.row_ids()]:
+		if rows.has("touch_controls") or not rows.has("move_controls") or not rows.has("opacity"):
+			err += "sin mando: %s. " % str(rows)
+	TouchAvailability.force_gamepad = true
+	opts.step()
+	menu.step()
+	if view.row_ids()[0] != "interface" or not view.row_ids().has("touch_controls"):
+		err += "con mando: %s. " % str(view.row_ids())
+	opts._on_touch_button("touch_controls")
+	panel.touch_view().button_activated.emit("touch_controls")
+	TouchAvailability.force_gamepad = false
+	opts.step()
+	menu.step()
+	if opts.in_touch_page() or panel.in_touch_page():
+		err += "quitar el mando no cerró la subpágina. "
+	_restore(st, [opts, menu])
+	return true if err == "" else err
+
+
+## En la vista más estrecha el texto de las pestañas libra los cuadros.
+func test_pestanas_estrechas_libran_los_cuadros() -> Variant:
+	var st := _isolate()
+	ScreenMode.select(ScreenMode.Aspect.ASPECT_4_3)
+	var view := OptionsTouchView.new()
+	view.set_layout(Vector2i(320, 240), 40)
+	view.set_tabs(["VIDEO", "CONTROLS", "GAME", "ENGINE"], 1)
+	var err := ""
+	for i in 4:
+		var label := view.tab_plate(i).get_node("Label") as UiText
+		var left := label.position.x - UiText.text_width(label.text) / 2.0
+		if left < OptionsTouchView.ROW_TEXT_X:
+			err += "%s empieza en %.1f. " % [label.text, left]
+	_restore(st, [view])
+	return true if err == "" else err
+
+
 func test_pausa_con_mando_en_touch() -> Variant:
 	var st := _isolate(UserSettings.InterfaceMode.TOUCH)
 	var menu := _pause()

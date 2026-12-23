@@ -46,6 +46,12 @@ static func build_tabs(
 	]
 
 
+## true si la vista táctil enseña los ajustes táctiles: en su subpágina o, sin
+## mando, directamente en CONTROLS. Decide también qué restaura RESET.
+static func shows_touch_settings(in_touch_page: bool) -> bool:
+	return in_touch_page or not OptionsControlsTab.show_gamepad_table(true)
+
+
 ## Filas de la vista táctil (formato de OptionsTouchView) para la pestaña abierta.
 static func build_touch_rows(
 	tab_id: String,
@@ -55,7 +61,7 @@ static func build_touch_rows(
 	capturing_slot: String = ""
 ) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
-	if in_touch_page:
+	if in_touch_page or (tab_id == "controls" and shows_touch_settings(false)):
 		rows.append(_button_row("move_controls", "MOVE CONTROLS"))
 		rows.append(_button_row("move_hud", OptionsControlsTab.LABEL_MOVE_HUD))
 		rows.append(_bar_row(settings, "button_size", "BUTTON SIZE"))
@@ -65,14 +71,13 @@ static func build_touch_rows(
 		return rows
 	if tab_id == "controls":
 		rows.append(_button_row("touch_controls", "TOUCH CONTROLS"))
-		if OptionsControlsTab.show_gamepad_table(true):
-			var brand := OptionsControlsTab.detect_brand()
-			for slot_def in UserSettings.CONTROL_SLOTS:
-				var slot_id := str(slot_def["id"])
-				rows.append(_cell_row(
-					settings, slot_id, str(slot_def["label"]), brand, slot_id == capturing_slot
-				))
-			rows.append(_button_row("reset", "RESET"))
+		var brand := OptionsControlsTab.detect_brand()
+		for slot_def in UserSettings.CONTROL_SLOTS:
+			var slot_id := str(slot_def["id"])
+			rows.append(_cell_row(
+				settings, slot_id, str(slot_def["label"]), brand, slot_id == capturing_slot
+			))
+		rows.append(_button_row("reset", "RESET"))
 		return rows
 	for row_def in tab_rows:
 		var id := str(row_def["id"])
