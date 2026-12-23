@@ -219,7 +219,7 @@ func test_reposo_al_ocultar_pausar_y_cambiar_disposicion() -> Variant:
 	return true
 
 
-func test_menus_suavizan_en_free_y_directional() -> Variant:
+func test_menus_suavizan_en_free_y_saltan_en_directional() -> Variant:
 	var st := _isolate()
 	var s := UserSettings.active()
 	var err := ""
@@ -242,14 +242,17 @@ func test_menus_suavizan_en_free_y_directional() -> Variant:
 		if dir_now != "right":
 			err = "modo %d: dirección %s != right" % [int(mode), dir_now]
 			break
-		if drawn0 != Vector2.ZERO:
-			err = "modo %d: la perilla saltó al tocar: %s" % [int(mode), str(drawn0)]
+		var instant: bool = mode == TouchLayout.StickMode.DIRECTIONAL
+		var want_touch := Vector2(MAX_TRAVEL if instant else 0.0, 0.0)
+		var want_d1 := Vector2(MAX_TRAVEL * (1.0 if instant else 0.25), 0.0)
+		if drawn0.distance_to(want_touch) > TOL:
+			err = "modo %d: al tocar %s != %s" % [int(mode), str(drawn0), str(want_touch)]
 			break
 		if target.distance_to(Vector2(MAX_TRAVEL, 0.0)) > TOL:
 			err = "modo %d: destino %s" % [int(mode), str(target)]
 			break
-		if d1.distance_to(Vector2(MAX_TRAVEL * 0.25, 0.0)) > TOL:
-			err = "modo %d: primer fotograma %s != 25 %%" % [int(mode), str(d1)]
+		if d1.distance_to(want_d1) > TOL:
+			err = "modo %d: primer fotograma %s != %s" % [int(mode), str(d1), str(want_d1)]
 			break
 		if release_target != Vector2.ZERO:
 			err = "modo %d: soltar no volvió el destino al centro: %s" % [int(mode), str(release_target)]
