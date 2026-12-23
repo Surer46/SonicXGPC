@@ -1,11 +1,13 @@
 class_name FlightBackdrop
 extends Node2D
 ## Fondo animado de un nivel de vuelo (A93): cielo, estrellas con paralaje,
-## el Death Egg cayendo en línea recta delante del planeta con explosiones
+## un cuerpo que cae en línea recta delante del planeta con explosiones
 ## semitransparentes, y capas de mar en bucle continuo.
 ##
 ## SOLO DIBUJO: usa su propio RandomNumberGenerator (nunca toca la simulación)
-## y no nombra ninguna zona (recibe los identificadores de objetos en config).
+## y no nombra ninguna zona (recibe los identificadores de objetos y los
+## valores de cada animación en config; los propios de una zona viven en su
+## carpeta de levels/).
 
 const FRAME_STEP := 100
 const STAR_WRAP_LEFT_X := -10.0
@@ -13,32 +15,13 @@ const STAR_SPEED_BASE := 60.0
 const STAR_SPEED_Y_DIV := 3.0
 const STAR_SPEED_DIV := 8.0
 
-## El temporizador pasa los 30 s (#323): a partir de ese tick, si el Death Egg
-## ya tocó el planeta, empiezan las explosiones.
-const DEATH_EGG_EXPLOSION_START_TICKS := 30 * 60
-const DEATH_EGG_EXPLOSION_INTERVAL_TICKS := 6
-const DEATH_EGG_EXPLOSION_SPREAD_X := 20
-const DEATH_EGG_EXPLOSION_SPREAD_Y := 20
-## Opacidad de las explosiones: acción 39 del .mfa (coeficiente 100/255) ->
-## alfa ≈ 155/255.
-const DEATH_EGG_EXPLOSION_ALPHA := 155.0 / 255.0
-
-## Trayectoria del Death Egg, decodificada de pinball.mvx (A122): velocidad 1,
-## deceleración 0, gravedad 0, máscara de dirección 0x200000 = dirección 21 de
-## 32 (0 derecha, 8 arriba, 16 izquierda, 24 abajo: abajo a la izquierda) y
-## arranque 1. La escala 1/10 se deduce de que toca el planeta a los 30 s:
-## de (392, 34) a (292, 184), con el planeta en y = 185.
-## Son constantes de dibujo; la simulación no las usa.
-const DEATH_EGG_DIR_32 := 21
-const DEATH_EGG_SPEED := 0.1
-
 const Z_SKY := -40
 const Z_STARS := -30
-## El mar queda detrás del Death Egg.
+## El mar queda detrás del cuerpo que cae.
 const Z_SEA := -15
-## Las explosiones van detrás del Death Egg (y sobre el mar).
+## Las explosiones van detrás del cuerpo (y sobre el mar).
 const Z_EXPLOSIONS := -10
-## El Death Egg va delante del mar y de las explosiones.
+## El cuerpo va delante del mar y de las explosiones.
 const Z_FALLING := -5
 
 var view_size: Vector2i = Vector2i(427, 240)
@@ -59,11 +42,17 @@ var _falling_hotspot: Vector2i = Vector2i.ZERO
 var _falling_width: int = 0
 var _falling_height: int = 0
 var _falling_vel: Vector2 = Vector2.ZERO
+var _falling_dir_32: int = 0
+var _falling_speed: float = 0.0
 var _sea_horizon_y: int = 179
 var _explosion_frames: Array[Texture2D] = []
 var _explosion_hotspots: Array[Vector2i] = []
 var _explosion_speed: int = 20
 var _explosion_cooldown: int = 0
+var _explosion_start_ticks: int = 0
+var _explosion_interval_ticks: int = 1
+var _explosion_spread := Vector2i.ZERO
+var _explosion_alpha: float = 1.0
 var _active_explosions: Array[Dictionary] = []
 
 
@@ -71,8 +60,11 @@ var _active_explosions: Array[Dictionary] = []
 ##   sky_handle: int
 ##   star_specs: [{handle: int, speed_bias: float}]
 ##   sea_specs: [{handle: int, speed: float, src_x: int, src_y: int, width: int, height: int, dest_y: int}]
-##   falling_handle: int, falling_right_margin: int, falling_start_y: float
-##   explosion_handle: int
+##   falling_handle: int, falling_right_margin: int, falling_start_y: float,
+##     falling_dir_32: int, falling_speed: float
+##   explosion_handle: int, explosion_start_ticks: int,
+##     explosion_interval_ticks: int, explosion_spread_x: int,
+##     explosion_spread_y: int, explosion_alpha: float
 func setup(p_assets: FlightSceneAssets, p_config: Dictionary, p_view_size: Vector2i, p_seed: int = 93) -> bool:
 	if p_assets == null or not p_assets.is_valid():
 		return false
@@ -82,6 +74,14 @@ func setup(p_assets: FlightSceneAssets, p_config: Dictionary, p_view_size: Vecto
 	explosions_spawned = 0
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = p_seed
+	_falling_dir_32 = int(p_config.get("falling_dir_32", 0))
+	_falling_speed = float(p_config.get("falling_speed", 0.0))
+	_explosion_start_ticks = int(p_config.get("explosion_start_ticks", 0))
+	_explosion_interval_ticks = maxi(1, int(p_config.get("explosion_interval_ticks", 1)))
+	_explosion_spread = Vector2i(
+			int(p_config.get("explosion_spread_x", 0)),
+			int(p_config.get("explosion_spread_y", 0)))
+	_explosion_alpha = float(p_config.get("explosion_alpha", 1.0))
 
 	if not _build_sky(int(p_config.get("sky_handle", -1))):
 		return false
@@ -233,8 +233,8 @@ func _build_falling(config: Dictionary) -> bool:
 	var right_margin := int(config.get("falling_right_margin", 35))
 	var start_y := float(config.get("falling_start_y", 34.0))
 	falling_pos = Vector2(float(view_size.x - right_margin), start_y)
-	var angle := float(DEATH_EGG_DIR_32) * TAU / 32.0
-	_falling_vel = Vector2(cos(angle), -sin(angle)) * DEATH_EGG_SPEED
+	var angle := float(_falling_dir_32) * TAU / 32.0
+	_falling_vel = Vector2(cos(angle), -sin(angle)) * _falling_speed
 	falling_state = "falling"
 	falling_sprite = _make_sprite("FallingBody", tex, Z_FALLING)
 	falling_sprite.position = Vector2(roundi(falling_pos.x) - _falling_hotspot.x, roundi(falling_pos.y) - _falling_hotspot.y)
@@ -308,13 +308,13 @@ func _step_falling() -> void:
 		falling_sprite.visible = false
 		return
 
-	# Explosiones: solo después de los 30 s y una vez tocado el planeta,
-	# cada 6 ticks, mientras siga en pantalla.
+	# Explosiones: solo tras el retardo y el intervalo de config, una vez
+	# tocado el planeta y mientras siga en pantalla.
 	var touched := falling_pos.y >= touch_center_y
-	if touched and tick_count > DEATH_EGG_EXPLOSION_START_TICKS:
+	if touched and tick_count > _explosion_start_ticks:
 		if _explosion_cooldown <= 0:
 			_spawn_explosion()
-			_explosion_cooldown = DEATH_EGG_EXPLOSION_INTERVAL_TICKS
+			_explosion_cooldown = _explosion_interval_ticks
 		else:
 			_explosion_cooldown -= 1
 
@@ -337,13 +337,13 @@ func _out_of_view() -> bool:
 func _spawn_explosion() -> void:
 	if _explosion_frames.is_empty():
 		return
-	var dx := _rng.randi_range(-DEATH_EGG_EXPLOSION_SPREAD_X, DEATH_EGG_EXPLOSION_SPREAD_X)
-	var dy := _rng.randi_range(-DEATH_EGG_EXPLOSION_SPREAD_Y, DEATH_EGG_EXPLOSION_SPREAD_Y)
+	var dx := _rng.randi_range(-_explosion_spread.x, _explosion_spread.x)
+	var dy := _rng.randi_range(-_explosion_spread.y, _explosion_spread.y)
 	var pos := Vector2(falling_pos.x + float(dx), falling_pos.y + float(dy))
 	var sp := _make_sprite("Explosion%d" % explosions_spawned, _explosion_frames[0], Z_EXPLOSIONS)
 	var hs := _explosion_hotspots[0]
 	sp.position = Vector2(roundi(pos.x) - hs.x, roundi(pos.y) - hs.y)
-	sp.modulate = Color(1.0, 1.0, 1.0, DEATH_EGG_EXPLOSION_ALPHA)
+	sp.modulate = Color(1.0, 1.0, 1.0, _explosion_alpha)
 	_active_explosions.append({
 		"sprite": sp,
 		"pos": pos,

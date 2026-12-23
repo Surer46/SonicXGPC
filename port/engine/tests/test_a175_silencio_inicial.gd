@@ -2,6 +2,7 @@ extends RefCounted
 ## A175: los efectos arrancan tras el silencio inicial de su WAV.
 
 const DIR := "res://assets/audio/efectos/"
+const DEMO_DIR := "res://assets/audio_demo/efectos/"
 const THRESHOLD_PERCENT := 1
 const MARGIN_MS := 2.0
 const MIN_SKIP_MS := 8.0
@@ -72,9 +73,12 @@ func test_la_tabla_coincide_con_los_wav() -> Variant:
 		if onset - MARGIN_MS >= MIN_SKIP_MS:
 			measured[str(entry["id"])] = onset - MARGIN_MS
 	var files := 0
-	for f in DirAccess.get_files_at(DIR):
-		if f.ends_with(".wav"):
-			files += 1
+	for dir_path: String in [DIR, DEMO_DIR]:
+		if not DirAccess.dir_exists_absolute(dir_path):
+			continue
+		for f in DirAccess.get_files_at(dir_path):
+			if f.ends_with(".wav"):
+				files += 1
 	if seen == 0 or seen != files:
 		return "medidos %d de %d WAV" % [seen, files]
 	for id: String in measured:
