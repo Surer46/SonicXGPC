@@ -79,6 +79,22 @@ func test_espejo_subiendo_rueda() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
+# a) Subiendo 'Active 71' a 8 px/tick: no llega a la cima (se suelta por lento),
+# pero rueda en todos los ticks mientras está en la cinta.
+func test_espejo_a_8px_rueda_sin_llegar_a_la_cima() -> Variant:
+	var sc := _scene(11240, 1630, -8 * 256)
+	var top := _top(sc, 207)
+	var r := _ride(sc, 200)
+	sc.free()
+	if r["ids"] != [207]:
+		return "piezas %s" % str(r["ids"])
+	if not r["unrolled"].is_empty():
+		return "sin rodar en %s" % str(r["unrolled"])
+	if r["min_y"] <= top + 2:
+		return "llegó a la cima: %d, tope %d" % [r["min_y"], top]
+	return true
+
+
 # a) Subiendo 'Active 23' de izquierda a derecha a 8 px/tick (la 14 aún no la
 # acepta): rueda todo el recorrido y sale por arriba, en el aire.
 func test_active_23_derecha_rueda_y_sale_por_arriba() -> Variant:
