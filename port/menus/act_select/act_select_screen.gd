@@ -16,7 +16,7 @@ enum Phase {
 }
 
 
-const SlotBorder := preload("res://menus/act_select/act_select_slot_border.gd")
+const SlotBorder := preload("res://menus/act_select/classic/act_select_slot_border.gd")
 
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
