@@ -130,231 +130,383 @@ static func manifest_path_for(layout_path: String) -> String:
 	return layout_path.get_base_dir().get_base_dir() + "/images/manifest.json"
 
 
+# --- Estado de una carga (ObjectLoader.new() solo lo usa load_layout) -----
+
+var _layout_path := ""
+var _mpath := ""
+var _images: Dictionary = {}
+var _res: Result = null
+var _empty: Result = null
+var _failed := false
+var _push_limits: Dictionary = {}
+var _ring_markers: Array = []
+var _ring_fixes: Dictionary = {}
+var _character: int = C.CHARACTER_SONIC
+## tipo de objeto -> función que lo crea (ver _create_instance).
+var _creators: Dictionary = {}
+
+
+func _init() -> void:
+	_push_limits = {"pushspring_limit_left": Rect2i(), "pushspring_limit_right": Rect2i()}
+	_creators = {
+		"ring": _create_ring,
+		"spring": _create_spring,
+		"spikes": _create_spikes,
+		"monitor": _create_monitor,
+		"enemy": _create_enemy,
+		"checkpoint": _create_checkpoint,
+		"platform": _create_platform,
+		"hazard": _create_hazard,
+		"trigger": _create_trigger,
+		"layer_switcher": _create_layer_switcher,
+	}
+
+
 static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
-	var empty := Result.new()
+	return ObjectLoader.new().load(layout_path, character)
+
+
+## Carga un layout en esta instancia (ver la documentación de la clase).
+func load(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
+	_empty = Result.new()
+	_layout_path = layout_path
+	_character = character
 	var data: Variant = _read_json(layout_path)
 	if data == null:
-		return empty
+		return _empty
 	if not data is Dictionary:
-		return _fail(empty, "%s: la raíz no es un objeto" % layout_path)
+		return _fail("%s: la raíz no es un objeto" % layout_path)
 	var d: Dictionary = data
 	if not d.has("schema_version") or int(d["schema_version"]) != SCHEMA_VERSION:
-		return _fail(empty, "%s: schema_version %s (se espera %d)" % [layout_path, str(d.get("schema_version")), SCHEMA_VERSION])
+		return _fail("%s: schema_version %s (se espera %d)" % [layout_path, str(d.get("schema_version")), SCHEMA_VERSION])
 	for k in ["width_px", "height_px", "objects"]:
 		if not d.has(k):
-			return _fail(empty, "%s: falta la clave '%s'" % [layout_path, k])
+			return _fail("%s: falta la clave '%s'" % [layout_path, k])
 	if not d["objects"] is Array:
-		return _fail(empty, "%s: 'objects' no es una lista" % layout_path)
-	var mpath := manifest_path_for(layout_path)
-	var mdata: Variant = _read_json(mpath)
+		return _fail("%s: 'objects' no es una lista" % layout_path)
+	_mpath = manifest_path_for(layout_path)
+	var mdata: Variant = _read_json(_mpath)
 	if mdata == null:
-		return empty
+		return _empty
 	if not mdata is Dictionary or not (mdata as Dictionary).has("images"):
-		return _fail(empty, "%s: falta la clave 'images'" % mpath)
-	var images: Dictionary = mdata["images"]
+		return _fail("%s: falta la clave 'images'" % _mpath)
+	_images = mdata["images"]
 
-	var res := Result.new()
-	res.width_px = int(d["width_px"])
-	res.height_px = int(d["height_px"])
+	_res = Result.new()
+	_res.width_px = int(d["width_px"])
+	_res.height_px = int(d["height_px"])
 	var entries: Array = (d["objects"] as Array).duplicate()
 	for e: Variant in entries:
 		if not e is Dictionary:
-			return _fail(empty, "%s: un objeto no es un diccionario" % layout_path)
+			return _fail("%s: un objeto no es un diccionario" % layout_path)
 		for k in ["id", "object", "kind", "x", "y", "params"]:
 			if not (e as Dictionary).has(k):
-				return _fail(empty, "%s: al objeto %s le falta '%s'" % [layout_path, str((e as Dictionary).get("id")), k])
+				return _fail("%s: al objeto %s le falta '%s'" % [layout_path, str((e as Dictionary).get("id")), k])
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 
-	# A8: rectángulos de imagen de los bloques límite del pushspring (el
-	# trigger sigue en la lista inerte).
-	var push_limits := {"pushspring_limit_left": Rect2i(), "pushspring_limit_right": Rect2i()}
+	if _scan_push_limits(entries):
+		return _empty
+	_scan_ring_markers(entries)
+	_ring_fixes = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
+
+	for e: Dictionary in entries:
+		_process_entry(e)
+		if _failed:
+			return _empty
+	CorkscrewRamp.link(_res.ramps)
+	if _load_roll_tunnel(d):
+		return _empty
+	_res.ok = true
+	return _res
+
+
+## A8: rectángulos de imagen de los bloques límite del pushspring (el trigger
+## sigue en la lista inerte). Devuelve true si falló.
+func _scan_push_limits(entries: Array) -> bool:
 	for e: Dictionary in entries:
 		var tt := ""
 		if e["params"] is Dictionary:
 			tt = str((e["params"] as Dictionary).get("trigger_type", ""))
-		if str(e["kind"]) != "trigger" or not push_limits.has(tt):
+		if str(e["kind"]) != "trigger" or not _push_limits.has(tt):
 			continue
 		var tkey := str(int(e.get("image", -1)))
-		if not images.has(tkey):
-			return _fail(empty, "%s: la imagen %s del objeto %s no está en %s" % [layout_path, tkey, str(e["id"]), mpath])
-		var timg: Dictionary = images[tkey]
-		var trect := Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
+		if not _images.has(tkey):
+			_fail("%s: la imagen %s del objeto %s no está en %s" % [_layout_path, tkey, str(e["id"]), _mpath])
+			return true
+		var timg: Dictionary = _images[tkey]
+		_push_limits[tt] = Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
 			int(timg["width"]), int(timg["height"]))
-		push_limits[tt] = trect
+	return false
 
-	# A19b: X de Active 31, 32 y 33 (special_ring_id_1..3), antes del filtro
-	# fuera del mapa: en Final Fall casi todos están por encima de y = 0, y
-	# Active 31 del Acto 2 está por debajo del borde inferior (y = 2068). Solo
-	# cuenta su X: no se dibujan ni colisionan.
-	var ring_markers: Array = [null, null, null]
+
+## A19b: X de Active 31, 32 y 33 (special_ring_id_1..3), antes del filtro
+## fuera del mapa: en Final Fall casi todos están por encima de y = 0, y
+## Active 31 del Acto 2 está por debajo del borde inferior (y = 2068). Solo
+## cuenta su X: no se dibujan ni colisionan.
+func _scan_ring_markers(entries: Array) -> void:
+	_ring_markers = [null, null, null]
 	for e: Dictionary in entries:
 		if str(e["kind"]) != "trigger" or not e["params"] is Dictionary:
 			continue
 		var marker := SPECIAL_RING_MARKERS.find(str((e["params"] as Dictionary).get("trigger_type", "")))
 		if marker >= 0:
-			ring_markers[marker] = int(e["x"])
+			_ring_markers[marker] = int(e["x"])
 
+
+func _fail(msg: String) -> Result:
+	push_error("ObjectLoader: " + msg)
+	_failed = true
+	return _empty
+
+
+## Procesa una entrada del layout (filtro fuera del mapa, casos especiales y,
+## si toca, la creación de su objeto).
+func _process_entry(e: Dictionary) -> void:
+	var ctx := {
+		"e": e,
+		"id": int(e["id"]),
+		"oname": str(e["object"]),
+		"kind": str(e["kind"]),
+		"x": int(e["x"]),
+		"y": int(e["y"]),
+		"params": e["params"] if e["params"] is Dictionary else {},
+	}
 	# A19c: correcciones de posición del port para este frame.
-	var ring_fixes: Dictionary = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
+	if ctx["kind"] == "trigger" and str(ctx["params"].get("trigger_type", "")) == "giant_ring" \
+			and _ring_fixes.has(ctx["id"]):
+		var fixed: Vector2i = _ring_fixes[ctx["id"]]
+		ctx["x"] = fixed.x
+		ctx["y"] = fixed.y
+	# A129: la barrera de personaje solo existe para Knuckles (ver arriba).
+	if ctx["kind"] == "platform" and str(ctx["params"].get("behavior", "")) == "character_barrier" \
+			and _character != C.CHARACTER_KNUCKLES:
+		return
+	if ctx["kind"] != "start_marker" \
+			and (ctx["x"] < 0 or ctx["x"] >= _res.width_px or ctx["y"] < 0 or ctx["y"] >= _res.height_px):
+		_res.discarded_by_kind[ctx["kind"]] = int(_res.discarded_by_kind.get(ctx["kind"], 0)) + 1
+		_res.discarded += 1
+		return
+	if _special_act_end(ctx) or _special_bosses(ctx) or _special_rings(ctx):
+		return
+	if not _wants_instance(ctx["kind"], ctx["params"]):
+		_res.inert.append({"id": ctx["id"], "object": ctx["oname"], "kind": ctx["kind"],
+			"x": ctx["x"], "y": ctx["y"]})
+		return
+	var img := _image_for(e, ctx["id"])
+	if _failed:
+		return
+	var w := int(img["width"])
+	var h := int(img["height"])
+	var hx := int(img["hotspot"][0])
+	var hy := int(img["hotspot"][1])
+	ctx["w"] = w
+	ctx["h"] = h
+	ctx["hx"] = hx
+	ctx["hy"] = hy
+	ctx["cx"] = ctx["x"] - hx + (w + 1) / 2
+	ctx["cy"] = ctx["y"] - hy + (h + 1) / 2
+	_create_instance(ctx["kind"], ctx)
 
-	for e: Dictionary in entries:
-		var id := int(e["id"])
-		var oname := str(e["object"])
-		var kind := str(e["kind"])
-		var x := int(e["x"])
-		var y := int(e["y"])
-		var params: Dictionary = e["params"] if e["params"] is Dictionary else {}
-		if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring" and ring_fixes.has(id):
-			var fixed: Vector2i = ring_fixes[id]
-			x = fixed.x
-			y = fixed.y
-		# A129: la barrera de personaje solo existe para Knuckles (ver arriba).
-		if kind == "platform" and str(params.get("behavior", "")) == "character_barrier" \
-				and character != C.CHARACTER_KNUCKLES:
-			continue
-		if kind != "start_marker" and (x < 0 or x >= res.width_px or y < 0 or y >= res.height_px):
-			res.discarded_by_kind[kind] = int(res.discarded_by_kind.get(kind, 0)) + 1
-			res.discarded += 1
-			continue
-		# A14: piezas del fin de acto y disparadores de la cámara de jefe (ActEnd).
-		if kind == "goal" and str(params.get("part", "")) in END_GOAL_PARTS:
-			res.goal_parts.append({"id": id, "object": oname, "part": str(params["part"]), "x": x, "y": y})
-			continue
-		if kind == "platform" and str(params.get("behavior", "")) == "boss_platform":
-			var pimg_key := str(int(e.get("image", -1)))
-			if not images.has(pimg_key):
-				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, pimg_key, id, mpath])
-			var pimg: Dictionary = images[pimg_key]
-			res.boss_platforms.append(BossPlatform.create(id, oname,
-				x - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
-				y - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2))
-			continue
-		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_lock":
-			res.boss_lock_x = x
-			continue
-		if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_min":
-			res.boss_min_x = x
-			continue
-		# A19a: minijefe Fang y sus plantillas.
-		if kind == "enemy" and str(params.get("enemy_type", "")) == "fang_drill":
-			if res.fang == null:
-				var alt: Dictionary = params.get("alterable_values", {})
-				res.fang = FangBoss.create(id, oname, x, y, int(alt.get("2", C.FANG_HITS)))
-			continue
-		if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
-				or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
-			continue
-		# A39: minijefe de Eggman. La entrada sigue además en inert (sin sprite
-		# fijo), como las rampas.
-		if kind == "enemy" and str(params.get("enemy_type", "")) == C.EGGMAN_ENEMY_TYPE and res.eggman == null:
-			res.eggman = EggmanBoss.create(id, oname, x, y)
-		# A19b: anillo gigante.
-		if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring":
-			var gkey := str(int(e.get("image", -1)))
-			if not images.has(gkey):
-				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, gkey, id, mpath])
-			var gimg: Dictionary = images[gkey]
-			var grect := Rect2i(x - int(gimg["hotspot"][0]), y - int(gimg["hotspot"][1]),
-				int(gimg["width"]), int(gimg["height"]))
-			res.giant_rings.append(GiantRing.create(id, oname, x, y, GiantRing.ring_id_for(x, ring_markers), grect))
-			continue
-		# A35: la máscara del objeto es la trayectoria de la rampa.
-		if kind == "platform" and str(params.get("behavior", "")) in C.RAMP_BEHAVIORS:
-			var rkey := str(int(e.get("image", -1)))
-			if not images.has(rkey):
-				return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, rkey, id, mpath])
-			var rimg: Dictionary = images[rkey]
-			var mask := _load_mask(mpath.get_base_dir() + "/%s.png" % rkey)
-			if mask == null:
-				return _fail(empty, "%s: no cargó la máscara %s del objeto %d" % [layout_path, rkey, id])
-			var ramp := CorkscrewRamp.create(id, oname, str(params["behavior"]), mask,
-				Vector2i(x - int(rimg["hotspot"][0]), y - int(rimg["hotspot"][1])))
-			if ramp != null:
-				res.ramps.append(ramp)
-		var instance_it := kind == "ring" or kind == "layer_switcher"
-		if kind == "spikes":
-			instance_it = Spikes.supports(str(params.get("direction", "")))
-		elif kind == "monitor":
-			instance_it = Monitor.supports(str(params.get("content", "")))
-		elif kind == "spring":
-			instance_it = str(params.get("color", "")) in IMPLEMENTED_SPRING_COLORS \
-				and Spring.supports(str(params.get("direction", "")))
-		elif kind == "enemy":
-			instance_it = str(params.get("enemy_type", "")) in IMPLEMENTED_BADNIKS
-		elif kind == "checkpoint":
-			instance_it = true
-		elif kind == "platform":
-			var beh := str(params.get("behavior", ""))
-			instance_it = beh in IMPLEMENTED_PLATFORMS or beh == "knuckles_breakable"
-		elif kind == "hazard":
-			instance_it = SpikedRam.supports(str(params.get("hazard_type", "")))
-		elif kind == "trigger":
-			instance_it = LevelTriggers.supports(str(params.get("trigger_type", "")))
-		if not instance_it:
-			res.inert.append({"id": id, "object": oname, "kind": kind, "x": x, "y": y})
-			continue
-		var img_key := str(int(e.get("image", -1)))
-		if not images.has(img_key):
-			return _fail(empty, "%s: la imagen %s del objeto %d no está en %s" % [layout_path, img_key, id, mpath])
-		var img: Dictionary = images[img_key]
-		var w := int(img["width"])
-		var h := int(img["height"])
-		var hx := int(img["hotspot"][0])
-		var hy := int(img["hotspot"][1])
-		var cx := x - hx + (w + 1) / 2
-		var cy := y - hy + (h + 1) / 2
-		match kind:
-			"ring":
-				res.rings.append(Ring.create(id, oname, cx, cy))
-			"spring":
-				if bool(params.get("pushable", false)):
-					var lim := PushSpring.limits_from_blocks(push_limits["pushspring_limit_left"],
-						push_limits["pushspring_limit_right"], w)
-					res.springs.append(PushSpring.create_push(id, oname, cx, cy, lim.x, lim.y))
-				else:
-					res.springs.append(Spring.create(id, oname, cx, cy, str(params["color"]), str(params["direction"])))
-			"spikes":
-				res.spikes.append(Spikes.create(id, oname, cx, cy, str(params["direction"])))
-			"monitor":
-				res.monitors.append(Monitor.create(id, oname, cx, cy, str(params["content"])))
-			"enemy":
-				res.badniks.append(make_badnik(str(params["enemy_type"]), id, oname, cx, cy))
-			"checkpoint":
-				res.lamp_posts.append(LampPost.create(id, oname, cx, cy))
-			"platform":
-				var beh := str(params["behavior"])
-				if beh == "knuckles_breakable":
-					res.knux_rocks.append(KnuxRock.create(id, oname, cx, cy))
-				else:
-					res.platforms.append(_make_platform(beh, id, oname, cx, cy))
-			"hazard":
-				res.spiked_rams.append(SpikedRam.create(id, oname, cx, cy, str(params["hazard_type"])))
-			"trigger":
-				var tr := Rect2i(x - hx, y - hy, w, h)
-				res.triggers.append(LevelTriggers.Trigger.create(id, oname, str(params["trigger_type"]), tr))
-			"layer_switcher":
-				if not params.has("to_layer") or not params.has("width") or not params.has("height"):
-					return _fail(empty, "%s: al cambiador %d le faltan to_layer/width/height" % [layout_path, id])
-				var to: int = -1 if params["to_layer"] == null else int(params["to_layer"])
-				var r := Rect2i(x - hx, y - hy, int(params["width"]), int(params["height"]))
-				res.switchers.append(LayerSwitcher.create(id, oname, r, to))
-	CorkscrewRamp.link(res.ramps)
-	# A191: los túneles son piezas de decorado; cuenta su máscara.
+
+## A14: piezas del fin de acto y disparadores de la cámara de jefe (ActEnd).
+func _special_act_end(ctx: Dictionary) -> bool:
+	var kind: String = ctx["kind"]
+	var params: Dictionary = ctx["params"]
+	if kind == "goal" and str(params.get("part", "")) in END_GOAL_PARTS:
+		_res.goal_parts.append({"id": ctx["id"], "object": ctx["oname"], "part": str(params["part"]),
+			"x": ctx["x"], "y": ctx["y"]})
+		return true
+	if kind == "platform" and str(params.get("behavior", "")) == "boss_platform":
+		var pimg := _image_for(ctx["e"], ctx["id"])
+		if _failed:
+			return true
+		_res.boss_platforms.append(BossPlatform.create(ctx["id"], ctx["oname"],
+			ctx["x"] - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
+			ctx["y"] - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2))
+		return true
+	if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_lock":
+		_res.boss_lock_x = ctx["x"]
+		return true
+	if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_min":
+		_res.boss_min_x = ctx["x"]
+		return true
+	return false
+
+
+## A19a: minijefes y sus plantillas. Eggman no consume la entrada (sigue a
+## inerte, sin sprite fijo), como en el original.
+func _special_bosses(ctx: Dictionary) -> bool:
+	var kind: String = ctx["kind"]
+	var params: Dictionary = ctx["params"]
+	if kind == "enemy" and str(params.get("enemy_type", "")) == "fang_drill":
+		if _res.fang == null:
+			var alt: Dictionary = params.get("alterable_values", {})
+			_res.fang = FangBoss.create(ctx["id"], ctx["oname"], ctx["x"], ctx["y"],
+				int(alt.get("2", C.FANG_HITS)))
+		return true
+	if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
+			or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
+		return true
+	if kind == "enemy" and str(params.get("enemy_type", "")) == C.EGGMAN_ENEMY_TYPE and _res.eggman == null:
+		_res.eggman = EggmanBoss.create(ctx["id"], ctx["oname"], ctx["x"], ctx["y"])
+	return false
+
+
+## A19b: anillo gigante. A35: la máscara del objeto es la trayectoria de la rampa.
+func _special_rings(ctx: Dictionary) -> bool:
+	var kind: String = ctx["kind"]
+	var params: Dictionary = ctx["params"]
+	if kind == "trigger" and str(params.get("trigger_type", "")) == "giant_ring":
+		var gimg := _image_for(ctx["e"], ctx["id"])
+		if _failed:
+			return true
+		var grect := Rect2i(ctx["x"] - int(gimg["hotspot"][0]), ctx["y"] - int(gimg["hotspot"][1]),
+			int(gimg["width"]), int(gimg["height"]))
+		_res.giant_rings.append(GiantRing.create(ctx["id"], ctx["oname"], ctx["x"], ctx["y"],
+			GiantRing.ring_id_for(ctx["x"], _ring_markers), grect))
+		return true
+	if kind == "platform" and str(params.get("behavior", "")) in C.RAMP_BEHAVIORS:
+		var rkey := str(int((ctx["e"] as Dictionary).get("image", -1)))
+		var rimg := _image_for(ctx["e"], ctx["id"])
+		if _failed:
+			return true
+		var mask := _load_mask(_mpath.get_base_dir() + "/%s.png" % rkey)
+		if mask == null:
+			_fail("%s: no cargó la máscara %s del objeto %d" % [_layout_path, rkey, ctx["id"]])
+			return true
+		var ramp := CorkscrewRamp.create(ctx["id"], ctx["oname"], str(params["behavior"]), mask,
+			Vector2i(ctx["x"] - int(rimg["hotspot"][0]), ctx["y"] - int(rimg["hotspot"][1])))
+		if ramp != null:
+			_res.ramps.append(ramp)
+	return false
+
+
+## ¿La entrada se instancia (o se queda inerte)?
+func _wants_instance(kind: String, params: Dictionary) -> bool:
+	if kind == "ring" or kind == "layer_switcher":
+		return true
+	if kind == "spikes":
+		return Spikes.supports(str(params.get("direction", "")))
+	if kind == "monitor":
+		return Monitor.supports(str(params.get("content", "")))
+	if kind == "spring":
+		return str(params.get("color", "")) in IMPLEMENTED_SPRING_COLORS \
+			and Spring.supports(str(params.get("direction", "")))
+	if kind == "enemy":
+		return str(params.get("enemy_type", "")) in IMPLEMENTED_BADNIKS
+	if kind == "checkpoint":
+		return true
+	if kind == "platform":
+		var beh := str(params.get("behavior", ""))
+		return beh in IMPLEMENTED_PLATFORMS or beh == "knuckles_breakable"
+	if kind == "hazard":
+		return SpikedRam.supports(str(params.get("hazard_type", "")))
+	if kind == "trigger":
+		return LevelTriggers.supports(str(params.get("trigger_type", "")))
+	return false
+
+
+## Crea el objeto con la función de la tabla para su tipo.
+func _create_instance(kind: String, ctx: Dictionary) -> void:
+	var creator: Callable = _creators.get(kind, Callable())
+	if creator.is_valid():
+		creator.call(ctx)
+
+
+## Imagen del manifiesto o {} si falta (queda anotado como fallo).
+func _image_for(e: Dictionary, id: int) -> Dictionary:
+	var key := str(int(e.get("image", -1)))
+	if not _images.has(key):
+		_fail("%s: la imagen %s del objeto %d no está en %s" % [_layout_path, key, id, _mpath])
+		return {}
+	return _images[key]
+
+
+# --- Creadores por tipo de objeto -----------------------------------------
+
+func _create_ring(ctx: Dictionary) -> void:
+	_res.rings.append(Ring.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
+
+
+func _create_spring(ctx: Dictionary) -> void:
+	var params: Dictionary = ctx["params"]
+	if bool(params.get("pushable", false)):
+		var lim := PushSpring.limits_from_blocks(_push_limits["pushspring_limit_left"],
+			_push_limits["pushspring_limit_right"], ctx["w"])
+		_res.springs.append(PushSpring.create_push(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+			lim.x, lim.y))
+	else:
+		_res.springs.append(Spring.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+			str(params["color"]), str(params["direction"])))
+
+
+func _create_spikes(ctx: Dictionary) -> void:
+	_res.spikes.append(Spikes.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+		str(ctx["params"]["direction"])))
+
+
+func _create_monitor(ctx: Dictionary) -> void:
+	_res.monitors.append(Monitor.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+		str(ctx["params"]["content"])))
+
+
+func _create_enemy(ctx: Dictionary) -> void:
+	_res.badniks.append(make_badnik(str(ctx["params"]["enemy_type"]), ctx["id"], ctx["oname"],
+		ctx["cx"], ctx["cy"]))
+
+
+func _create_checkpoint(ctx: Dictionary) -> void:
+	_res.lamp_posts.append(LampPost.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
+
+
+func _create_platform(ctx: Dictionary) -> void:
+	var beh := str(ctx["params"]["behavior"])
+	if beh == "knuckles_breakable":
+		_res.knux_rocks.append(KnuxRock.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
+	else:
+		_res.platforms.append(_make_platform(beh, ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
+
+
+func _create_hazard(ctx: Dictionary) -> void:
+	_res.spiked_rams.append(SpikedRam.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+		str(ctx["params"]["hazard_type"])))
+
+
+func _create_trigger(ctx: Dictionary) -> void:
+	var tr := Rect2i(ctx["x"] - ctx["hx"], ctx["y"] - ctx["hy"], ctx["w"], ctx["h"])
+	_res.triggers.append(LevelTriggers.Trigger.create(ctx["id"], ctx["oname"],
+		str(ctx["params"]["trigger_type"]), tr))
+
+
+func _create_layer_switcher(ctx: Dictionary) -> void:
+	var params: Dictionary = ctx["params"]
+	if not params.has("to_layer") or not params.has("width") or not params.has("height"):
+		_fail("%s: al cambiador %d le faltan to_layer/width/height" % [_layout_path, ctx["id"]])
+		return
+	var to: int = -1 if params["to_layer"] == null else int(params["to_layer"])
+	var r := Rect2i(ctx["x"] - ctx["hx"], ctx["y"] - ctx["hy"], int(params["width"]), int(params["height"]))
+	_res.switchers.append(LayerSwitcher.create(ctx["id"], ctx["oname"], r, to))
+
+
+## A191: los túneles son piezas de decorado; cuenta su máscara. true si falló.
+func _load_roll_tunnel(d: Dictionary) -> bool:
 	var tunnel := RollTunnel.new()
 	for e: Dictionary in d.get("decor", []):
 		if not bool(e.get("roll_tunnel", false)):
 			continue
 		var tkey := str(int(e.get("image", -1)))
-		var mask := _load_mask(mpath.get_base_dir() + "/%s.png" % tkey) if images.has(tkey) else null
+		var mask := _load_mask(_mpath.get_base_dir() + "/%s.png" % tkey) if _images.has(tkey) else null
 		if mask == null:
-			return _fail(empty, "%s: no cargó la máscara %s de una pieza de túnel" % [layout_path, tkey])
-		var hotspot: Array = (images[tkey] as Dictionary)["hotspot"]
+			_fail("%s: no cargó la máscara %s de una pieza de túnel" % [_layout_path, tkey])
+			return true
+		var hotspot: Array = (_images[tkey] as Dictionary)["hotspot"]
 		tunnel.add_piece(Vector2i(int(e["x"]) - int(hotspot[0]), int(e["y"]) - int(hotspot[1])), mask)
 	if not tunnel.is_empty():
-		res.roll_tunnel = tunnel
-	res.ok = true
-	return res
+		_res.roll_tunnel = tunnel
+	return false
 
+
+# --- Ayudantes estáticos --------------------------------------------------
 
 ## Badnik de enemy_type t (uno de IMPLEMENTED_BADNIKS) con centro (cx, cy).
 static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> Badnik:
@@ -407,8 +559,3 @@ static func _read_json(path: String) -> Variant:
 		return null
 	LevelDataCache.put_json(path, json.data)
 	return json.data
-
-
-static func _fail(empty: Result, msg: String) -> Result:
-	push_error("ObjectLoader: " + msg)
-	return empty

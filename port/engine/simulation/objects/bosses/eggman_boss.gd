@@ -1,5 +1,5 @@
 class_name EggmanBoss
-extends LevelObject
+extends BossActor
 ## Minijefe de Eggman del final del Acto 1 de Final Fall (bloque A39, frame 9).
 ## Eventos: G213 (llegada y música), G214 (combate y derrota) y G8 (estela y
 ## llamas). Cada método cita su evento.
@@ -8,16 +8,6 @@ extends LevelObject
 ## Datos + step(level), sin nodos ni física de Godot (regla 6). No guarda
 ## referencias al nivel. No reproduce audio: lo pide por señales, como FangBoss.
 ## La cámara de la arena y el letrero son de ActEnd (level.act_end).
-
-const C = preload("res://engine/physics_constants.gd")
-
-## Sample de Fusion que hay que reproducir una vez.
-signal sound_requested(sample_name: String)
-## Música: action es "channel_volume", "play" o "stop"; value es el volumen
-## cuando aplica.
-signal music_requested(action: String, sample_name: String, value: int)
-## Efecto visual de Fusion ('Effects_Explosion01', 'Boss Explosion') en (x, y).
-signal effect_requested(effect_name: String, pos: Vector2i)
 
 ## El grupo 214 está activo (#1961 / #1962).
 var started := false
@@ -72,12 +62,6 @@ var anim := C.EGGMAN_ANIM_NORMAL
 var defeat_ticks := 0
 ## 'Boss Destroy' en pantalla (#2024 / #2025).
 var flash_on := false
-## 'Active object 12': el Eggmobile que huye (hotspot).
-var escape_active := false
-var escape_x := 0
-var escape_y := 0
-var _escape_units := 0
-var _escape_speed := 0
 var _timer_short := 0
 var _timer_long := 0
 
@@ -168,13 +152,8 @@ func reset_fight() -> void:
 ## otro jugador vivo, se libera la cámara de la arena; si el jefe aún no estaba
 ## derrotado, también vuelve al estado de carga (DECISIONES.md, A39).
 func on_player_respawn(p: Player, level: Level) -> void:
-	var end := level.act_end
-	if end == null or not (started or end.boss_min_active or end.boss_lock_active):
+	if not respawn_starts(p, level, started):
 		return
-	for q: Player in level.players:
-		if q != p and _alive(q):
-			return
-	end.reset_boss_camera(level.camera)
 	if hits_left <= 0:
 		if started and defeat_ticks < C.EGGMAN_DEFEAT_FLASH:
 			music_requested.emit("stop", C.EGGMAN_MUSIC_BOSS, 0)
@@ -185,10 +164,6 @@ func on_player_respawn(p: Player, level: Level) -> void:
 
 
 # --- Llegada (G213 #1960-#1962) -----------------------------------------------
-
-static func _alive(p: Player) -> bool:
-	return p != null and is_instance_valid(p) and not p.dead and not p.gone
-
 
 ## Jugador al que sigue el jefe: siempre el primero vivo de level.players (J1
 ## mientras viva; no cambia por cercanía).
@@ -528,20 +503,6 @@ func _step_defeat(level: Level) -> void:
 	# #2026: ActEnd suelta el letrero (#2030).
 	if defeat_ticks == C.EGGMAN_DEFEAT_SIGN and level.act_end != null:
 		level.act_end.boss_defeated()
-
-
-## #1968 / #1969.
-func _step_escape(level: Level) -> void:
-	if not escape_active:
-		return
-	escape_x = floori(float(_escape_units) / C.EGGMAN_X_UNIT)
-	escape_y -= C.EGGMAN_ESCAPE_RISE
-	_escape_units += _escape_speed
-	if _escape_speed < C.EGGMAN_ESCAPE_MAX:
-		_escape_speed += C.EGGMAN_ESCAPE_ACCEL
-	var cam := level.camera
-	if cam != null and escape_x > cam.cam_x + cam.screen_size().x + C.EGGMAN_ESCAPE_MARGIN:
-		escape_active = false
 
 
 # --- Daño (G214 #2010-#2013) --------------------------------------------------
