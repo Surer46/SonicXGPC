@@ -77,6 +77,14 @@ port/
 - El dibujo no escribe en la simulación ni usa su generador de azar.
 - Lo que usan varios módulos va en su propio archivo.
 - Cada zona tiene su carpeta en `levels/`: escenas, posiciones de inicio, tablas de fondo y reglas que solo valen ahí. El motor no nombra zonas: la zona le entrega sus datos. Un objeto o mecánica que usan varias zonas va en `engine/`.
+- Archivos con responsabilidad propia dentro de esas carpetas:
+  - `levels/final_fall/act2_scene_common.gd`: lo común de las escenas del Acto 2 (señales a la vista, escala entera, caja del jugador, freno y bloqueo de control).
+  - `levels/final_fall/act2_scene_eggman.gd`: escena de la persecución de Eggman.
+  - `levels/final_fall/act2_scene_fang.gd`: escena de Fang y la bomba.
+  - `levels/final_fall/act2_scene_metal.gd`: escena de Metal Sonic y las esmeraldas.
+  - `levels/the_doomsday/death_egg_fall_core.gd`: núcleo de la cinemática Death Egg Fall (constantes, estado de los actores, datos de `escena.json` y fábrica de actores).
+  - `levels/the_doomsday/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
+  - `engine/simulation/objects/bosses/boss_actor.gd`: base común de los jefes (`BossActor`).
 
 ## La suite de pruebas
 
@@ -90,9 +98,11 @@ Si un archivo de prueba de Godot pasa a ser lento, se anota su peso en `reparto.
 
 ## Excepciones por corregir
 
+Las medidas y la lista completa de excepciones están en `port/engine/tests/test_arquitectura.gd`, que solo permite que encojan.
+
 | Dónde | Qué pasa | Arreglo previsto |
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
 | `simulation/player/player.gd` | Casi 2000 líneas con varias responsabilidades | Sacar sensores, rampas y movimientos especiales |
-| `presentation/level/level_parallax.gd` | Lleva tablas de fondo y `FRAME_FINAL_FALL_*` propios de Final Fall | Pasarlas a `levels/final_fall/` y que la zona las entregue |
+| `presentation/level/level_parallax.gd` | Queda el estado `ff2_group_209_active`, con nombre de Final Fall | Que la zona lo entregue, como el resto de su perfil |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |
