@@ -129,6 +129,8 @@ var wheels: Array = []
 ## Sacacorchos y rampas (CorkscrewRamp, A35). Los objetos siguen además en
 ## inert_objects, como en el layout.
 var ramps: Array = []
+## Túneles de rodar del acto (A191); null = no tiene.
+var roll_tunnel: RollTunnel = null
 ## Reglas propias de la zona (A65). Quien monta el nivel asigna las de su zona
 ## antes de load_level(); sin asignar usa las neutras.
 var zone: ZoneRules = ZoneRules.new():
@@ -404,6 +406,8 @@ func tick() -> void:
 		p.step()
 		if has_layout:
 			RotateWheel.update_player(p, wheels)
+			if roll_tunnel != null:
+				roll_tunnel.update_player(p)
 			Ring.touch_rings(p, rings)
 			_attract_rings(p)
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
@@ -793,6 +797,7 @@ func _clear_objects() -> void:
 	triggers.clear()
 	_clear_wheels()
 	_clear_ramps()
+	roll_tunnel = null
 	checkpoints = {}
 	pending_scores = []
 	tick_count = 0
@@ -835,6 +840,7 @@ func _load_objects(path: String) -> void:
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
 	ramps = res.ramps
+	roll_tunnel = res.roll_tunnel
 	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert

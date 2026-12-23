@@ -57,6 +57,9 @@ VALID_KINDS_SET: frozenset[str] = frozenset(VALID_KINDS)
 
 NON_EXPORTED_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card"})
 
+# Qualifier of the tunnel pieces that force rolling (frame 10, events #2042-#2046).
+ROLL_TUNNEL_QUALIFIER = 80
+
 # Frame index -> event that assigns the per-piece parallax constants.
 PARALLAX_SETUP_EVENT: dict[int, int] = {9: 236, 10: 162}
 # Alterable value index -> key in the exported entry.
@@ -716,6 +719,8 @@ def build_act_layout(
             }
             if obj.type_id == 2 and not is_visible_at_start(obj):
                 decor_entry["visible_at_start"] = False
+            if ROLL_TUNNEL_QUALIFIER in obj.qualifiers:
+                decor_entry["roll_tunnel"] = True
             decor_raw.append(decor_entry)
             continue
 

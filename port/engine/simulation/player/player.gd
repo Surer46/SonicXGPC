@@ -63,6 +63,9 @@ var input_source: InputSource = null
 ## A14 (#2088 "Player" action 2): el fin de acto le quita la entrada; la fuente se sigue leyendo
 ## pero el jugador actúa como si no pulsara nada. Lo pone ActEnd.
 var control_locked := false
+## A191: dentro de un túnel de rodar (RollTunnel): sin dirección ni botones y sin
+## dejar de rodar. Es aparte de control_locked, que ponen y quitan las escenas.
+var in_roll_tunnel := false
 ## A14 (#572 / #573): Player_Others Y == 90, pose de victoria. Solo dibujo; lo pone ActEnd.
 var victory_pose := false
 ## Mapa de colisión del nivel.
@@ -304,6 +307,7 @@ func set_pixel_position(px: int, py: int) -> void:
 	x_sub = px << C.SUBPIXEL_SHIFT
 	y_sub = py << C.SUBPIXEL_SHIFT
 	ramp = null
+	in_roll_tunnel = false
 	reset_pos_record()
 	_sync_node_position()
 
@@ -338,8 +342,11 @@ func pixel_y() -> int:
 ## Avanza un tick de física.
 func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
-	if control_locked:
+	if dead or hurt or drowning:
+		in_roll_tunnel = false
+	if control_locked or in_roll_tunnel:
 		# A14 (#2088): durante la cuenta de bonos el jugador no recibe entrada.
+		# A191 (#2045): tampoco dentro de un túnel.
 		input = InputState.new()
 	last_input = input
 	# Las habilidades de A17 se cancelan sin velocidad si el estado que las
@@ -791,7 +798,7 @@ func _roll_input_friction(input: InputState) -> void:
 
 
 func _roll_stop_if_still() -> void:
-	if gsp == 0:
+	if gsp == 0 and not in_roll_tunnel:
 		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
 		rolling = false
 		width_radius = C.SONIC_WIDTH_RADIUS
@@ -876,8 +883,29 @@ func reset_abilities() -> void:
 	chaos_dash_fired = false
 	ramp = null
 	ramp_pos = 0
+	in_roll_tunnel = false
 	_shield_moves.reset()
 	release_hang()
+
+
+## A191 (#2043/#2045/#2046): entra en un túnel. Se cancela la carga en curso y
+## queda rodando.
+func enter_roll_tunnel() -> void:
+	in_roll_tunnel = true
+	_cancel_peelout()
+	spindash = false
+	spindash_counter = 0
+	ducking = false
+	skidding = false
+	if not rolling:
+		_start_rolling()
+	sound_requested.emit(SampleNames.SPINDASH)
+
+
+## A191 (#2042): sale del túnel y recupera el control; sigue rodando.
+func exit_roll_tunnel() -> void:
+	in_roll_tunnel = false
+	sound_requested.emit(SampleNames.DASH)
 
 
 ## Los resortes terminan la habilidad de escudo en curso.
@@ -1724,7 +1752,7 @@ func _land(dist: int, angle: int) -> void:
 
 ## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
 func _reset_on_floor() -> void:
-	if rolling:
+	if rolling and not in_roll_tunnel:
 		rolling = false
 		width_radius = C.SONIC_WIDTH_RADIUS
 		height_radius = C.SONIC_HEIGHT_RADIUS

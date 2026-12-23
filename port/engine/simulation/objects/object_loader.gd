@@ -116,6 +116,8 @@ class Result:
 	## A35: sacacorchos y rampas (CorkscrewRamp), ya encadenados. Sus objetos
 	## quedan además en inert (sin sprite propio).
 	var ramps: Array = []
+	## A191: piezas "roll_tunnel" del decorado (null = el acto no tiene túneles).
+	var roll_tunnel: RollTunnel = null
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
 	## kind -> cantidad descartada por estar fuera del mapa.
@@ -337,6 +339,19 @@ static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC)
 				var r := Rect2i(x - hx, y - hy, int(params["width"]), int(params["height"]))
 				res.switchers.append(LayerSwitcher.create(id, oname, r, to))
 	CorkscrewRamp.link(res.ramps)
+	# A191: los túneles son piezas de decorado; cuenta su máscara.
+	var tunnel := RollTunnel.new()
+	for e: Dictionary in d.get("decor", []):
+		if not bool(e.get("roll_tunnel", false)):
+			continue
+		var tkey := str(int(e.get("image", -1)))
+		var mask := _load_mask(mpath.get_base_dir() + "/%s.png" % tkey) if images.has(tkey) else null
+		if mask == null:
+			return _fail(empty, "%s: no cargó la máscara %s de una pieza de túnel" % [layout_path, tkey])
+		var hotspot: Array = (images[tkey] as Dictionary)["hotspot"]
+		tunnel.add_piece(Vector2i(int(e["x"]) - int(hotspot[0]), int(e["y"]) - int(hotspot[1])), mask)
+	if not tunnel.is_empty():
+		res.roll_tunnel = tunnel
 	res.ok = true
 	return res
 
