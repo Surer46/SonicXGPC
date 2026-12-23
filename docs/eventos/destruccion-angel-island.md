@@ -9,7 +9,7 @@ documenta; la escena se construye después.
 |---|---|---|
 | Completa | `SonicXGClassic-compressed 16by9ONLY.mfa` | frame índice `53`, `handle 54`, «The Destruction of Angel Island», `640 × 480`, 7 capas |
 | Demo 2007 | `Sonic XG (Demo 1)/Sonic XG DEMO 1.exe` (runtime Multimedia Fusion 2) | primer frame «Untitled», índice `10` (objetos «Death egg», «Death egg 2», «Sonic 3 Boss Explosion», 31 instancias) |
-| Vídeo de la demo | `YTSave.to_YouTube_Media__TJKXUNocBo_..._720p.mp4`, segundos 728–744 | solo referencia; no procesado (ver §7) |
+| Vídeo de la demo | `YTSave.to_YouTube_Media__TJKXUNocBo_..._720p.mp4`, segundos 728–744 | 5 fotogramas extraídos con `ffmpeg` (ver §7) |
 
 Método: los dos binarios se leyeron en modo solo lectura. La completa se documenta con su escena
 exportada (`escena.json`: objetos, animaciones, imágenes e instancias) y el volcado de sus eventos
@@ -117,30 +117,32 @@ No hay música propia de la escena: `#5` detiene la que venía sonando.
 
 ## 3. La demo de 2007: reparto del frame «Untitled» (índice 10)
 
-`320 × 240`, fondo negro `(0,0,0)`, 31 instancias. El runtime no guarda nombres de capa.
-Los 873 objetos del `FrameItems` son globales; aquí se listan los que usa el frame.
+`320 × 240`, fondo negro `(0,0,0)`, 31 registros de instancia (30 válidos + `[30]` con `oi=21450`
+ausente de `FrameItems`). El runtime no guarda nombres de capa. Los 873 objetos del `FrameItems`
+son globales; aquí se listan los que usa el frame, ya decodificados desde `0x4444` (tinta) y
+`0x4446` (animaciones e imágenes).
 
-| oi | Nombre | Rol deducido | Instancias `(x, y)` |
-|---:|---|---|---|
-| `847` | `Death egg` | **Death Egg estático** (núcleo que estalla) | `(172, 155)` |
-| `848` | `Death egg 2` | **Death Egg que se mueve** en diagonal (+1,+1 cada 200 ms) hasta chocar | `(174, 233)` |
-| `860` | `Sonic 3 Boss Explosion` | Explosiones: 2 instancias iniciales; se crean más (`#15`) | `(-190, 0)` ×2 |
-| `859` | `Active object 6` | Foco móvil de explosiones: se crea cada 150 ms y sube `Y -= A` | `(-43, 1)`, `(-96, 0)` |
-| `861` | `Active object 19` | Estela/explosión final creada por `Active object 6` (`#17`, `#22`) | `(120, 1)`, `(0, 1)` |
-| `853` | `streek` | Estela del Death Egg 2: se recoloca cada tick (`#2`) | `(-122, 0)`, `(-219, 0)` |
-| `866–870` | `deb1`–`deb5` | **Escombros** que suben en oleadas (`#18–#21`) | `(-261,0)`, `(191,0)`, `(146,0)`, `(165,0)`, `(212,0)` |
-| `854` | `Active object 1` | sprite de apoyo | `(-190, 0)` |
-| `855` | `Active object 2` | objeto que choca con Death egg 2 (`#4`) | `(0, 0)` |
-| `856` | `Active object 3` | sprite de apoyo | `(-113, 0)`, `(0, -10)` |
-| `857` | `Active object 4` | se destruye con su animación (`#6`) | `(110, 0)`, `(3, 3)` |
-| `858` | `Active object 5` | se destruye al inicio (`#7`); el creado en `#9` termina la escena (`#10`) | `(-333, 0)`, `(0, -10)` |
-| `863` | `Perspective object` | efecto de perspectiva | `(318, 30)` |
-| `850/851/852/862` | `3`, `1`, `2`, `5` | actives auxiliares con velocidades de animación 20/30/10 | `(321,135)`, `(320,26)`, `(320,93)`, `(159,95)` |
-| `864` | (sin nombre) | active auxiliar | `(-434, 3)` |
+| oi | Nombre | Rol deducido | Tinta | Imágenes / animación | Instancias `(x, y)` |
+|---:|---|---|---|---|---|
+| `847` | `Death egg` | Death Egg estático (base) | normal | `1089` (97×93) | `(172, 155)` |
+| `848` | `Death egg 2` | **Death Egg animado** que se mueve (+1,+1 cada 200 ms) hasta chocar | normal | 6 cuadros 95×95: `1412, 1790, 1791, 1792, 1791, 1790`, vel 19, bucle | `(174, 233)` |
+| `853` | `streek` | **Rayos blancos** en 32 ángulos rotados | ADD (`9`) | 32 dirs × 13 cuadros (194×7 en dir 0), vel 100, bucle desde 11 | `(-6, -122)`, `(-164, -219)` |
+| `856` | `Active object 3` | **Bola de resplandor blanca** que crece sobre el Death Egg | ADD (`9`) | `anim[0]`: 7 cuadros 341×341 (`2495–2499`), vel 50; `anim[3]`: 2 cuadros (`2500, 2495`) | `(-138, -113)`, `(0, 0)` |
+| `857` | `Active object 4` | **Destello blanco** de pantalla completa | ADD (`9`) | 10 cuadros 320×240 (`510` ×4, `2501–2502`…), vel 100 | `(-256, 110)`, `(3, 3)` |
+| `858` | `Active object 5` | **Franja de resplandor horizontal** (misma familia de 38 cuadros que `Active 9` de la completa); al terminar su animación acaba la escena (`#10`) | ADD (`9`) | 38 cuadros: `2506` (10×10) → `2507` (41×10) → … → ancho pantalla | `(250, -333)`, `(0, 0)` |
+| `859` | `Active object 6` | **Fragmentos/chispas** lanzados desde el Death Egg (`Y -= A`) | normal | 32 cuadros 11×11–12×13 (`2543–2574`), vel 100, bucle | `(-118, -43)`, `(85, -96)` |
+| `860` | `Sonic 3 Boss Explosion` | **Explosiones pequeñas** sobre los fragmentos (`#15`) | OR (`5`), param `128` | 6 cuadros 6×6–13×12 (`2575–2580`), vel 25 | `(126, -190)`, `(159, -190)` |
+| `861` | `Active object 19` | **Estela/humo redondo** creado sobre `Active object 6` (`#17`, `#22`) | OR (`5`) | `2581` (30×30) | `(160, 120)`, `(0, 0)` |
+| `865` | `Active object 8` | **Velo/fundido** semitransparente de pantalla completa | BLEND (`1`), param `30` | `510` (320×240) | `(0, 0)` |
+| `866–870` | `deb1`, `deb4`, `deb5`, `deb3`, `deb2` | **Las 5 islas flotantes de Angel Island** (mismos tamaños que en la completa) | normal | `2584` (110×72), `2585` (104×69), `2586` (111×108), `2587` (87×57), `2588` (87×52) | `(275,-261)`, `(92,191)`, `(291,146)`, `(188,165)`, `(254,212)` |
+| `850/851/852/862` | `3`, `1`, `2`, `5` | **Tiras de nubes/cielo** del fondo | normal (`5` con param `40`) | `1794` (640×99), `1796` (640×120), `1797` (640×40), `2582` (640×99) | `(321,135)`, `(320,26)`, `(320,93)`, `(159,95)` |
+| `854` | `Active object 1` | sprite de apoyo animado | normal | 8 cuadros 208×108 (`2490–2492`), vel 20, bucle | `(-84, 32)` |
+| `855` | `Active object 2` | disparador invisible de colisión con `Death egg 2` (`#4`) | normal | 2 cuadros 32×32 (`2493, 2494`) | `(0, 0)` |
+| `863` | `Perspective object` | efecto de perspectiva (`Extension:40`) | — | sin dibujo | `(318, 30)` |
+| `864` | (sin nombre) | `Backdrop` auxiliar | normal | `2583` (6×20) | `(-50, 3)` |
 
-> **Corte.** Las animaciones, la tinta y las imágenes por objeto de la demo viven en las
-> propiedades `0x4446` del runtime y **no se decodificaron** en esta sesión. Por eso este reparto no
-> lleva imágenes ni animaciones, y el rol de cada objeto es el que se deduce de los eventos.
+> **Nota de exportación.** Todas las imágenes de los objetos anteriores (493 PNGs) se decodificaron
+> y exportaron a `port/assets/angel_island_destruction/demo/images/` y `escena.json`.
 
 ---
 
@@ -205,10 +207,11 @@ El runtime usa el mismo formato `Evts`: grupo (tamaño `i16`, condiciones, accio
 
 ### 5.2 Demo
 
-En el frame 10 de la demo el Tornado no se puede identificar con certeza: el nombre «Tornado» no
-aparece en el `FrameItems` y las animaciones por objeto no se decodificaron. Los objetos pequeños
-candidatos son `Active object 1/3/4/5/6/8/19`; la identificación queda pendiente hasta poder leer
-`0x4446`. **No se inventa.**
+Tras decodificar `0x4446` para todos los objetos del frame 10, se confirma que **el Tornado no
+aparece en la demo de 2007**: todos los sprites del frame corresponden al Death Egg, rayos
+`streek`, resplandores, explosiones, nubes y las 5 islas (`deb1..deb5`). La escena objetivo de Zuy
+combina la explosión de la demo con el Tornado en miniatura de la completa (`Active 4`, imágenes
+`9797`/`4141`).
 
 ---
 
@@ -217,31 +220,38 @@ candidatos son `Active object 1/3/4/5/6/8/19`; la identificación queda pendient
 | Aspecto | Demo 2007 | Completa |
 |---|---|---|
 | Eventos en el frame | **22** | **75** |
-| Instancias | 31 (320×240) | 52 (640×480, 7 capas) |
-| Objetos con nombre propio | `Death egg`, `Death egg 2`, `Sonic 3 Boss Explosion`, `streek`, `deb1..deb5`, `Perspective object` | `Active 4` (Tornado), `Active 9` (resplandor), `Active 8` (emisor), `Active 11` (rayo), `Active 10`, `Active 81` (fuego), `Active 3`, `Effects_Explosion 2`, `Active 13` |
-| Death Egg | **Se mueve** (`Death egg 2`: +1,+1 cada 200 ms) y tiene estado A/B | Estático; no hay movimiento del Death Egg en los eventos |
-| Rayos | No hay objeto rayo; el fuego sale de `Death egg 2` con estelas | **Sí**: cada 1000 ms se dispara `Active 11` con `dir = 286330897`, `speed = 1310720` (20 px/tick) y dispersión `±35` |
-| Explosiones | Ritmo 70 ms (`#15`) mientras vive `Death egg 2`; 150 ms crea el foco (`#14`) | Ritmo 250 ms (`#41`) para el fuego y una explosión grande `Active 9` a los ~13,27 s |
-| Escombros | `deb1..deb5` suben por oleadas (`#18–#21`) | 6 trozos de isla no: `Active object 1/2/3` son el panorama de las islas |
-| Humo | No hay objeto humo | No hay humo en los eventos |
-| Resplandor | No hay resplandor grande | `Active 9`: 38 cuadros que crecen hasta 3360×240 |
-| Blanco final | No hay blanco: fundido/transición a la siguiente escena | `Active 9` (ADD) termina cubriendo; `Fade In 2` de 450 ms a los 16 s |
-| Tornado | No identificado | `Active 4`, 14×11, imágenes `9797/4141` |
-| Panorama de islas | `Perspective object` + fondo | 6 tiras de `1280×99` (imagen `2275`) |
+| Instancias | 31 registros (30 válidos, 320×240) | 36 exportadas (640×480, 7 capas) |
+| Objetos con nombre propio | `Death egg`, `Death egg 2`, `Sonic 3 Boss Explosion`, `streek`, `deb1..deb5` (5 islas), `1/2/3/5` (nubes), `Perspective object` | `Active 4` (Tornado), `Active 9` (resplandor), `Active 8` (emisor), `Active 11` (rayo), `Active 10`, `Active 81` (fuego), `Active 3`, `Effects_Explosion 2`, `Active 13` |
+| Death Egg | **Se mueve** (`Death egg 2`: 95×95, 6 cuadros, +1,+1 cada 200 ms) y tiene estado A/B | Estático; no hay movimiento del Death Egg en los eventos |
+| Rayos | **Sí**: `streek` (ADD, 32 direcciones × 13 cuadros, 194×7) creado cada 800 ms | **Sí**: cada 1000 ms se dispara `Active 11` con `dir = 286330897`, `speed = 1310720` (20 px/tick) y dispersión `±35` |
+| Explosiones | Ritmo 70 ms (`#15`, `Sonic 3 Boss Explosion` OR param 128) y 150 ms (`#14`, foco `Active object 6` + `Active object 19` OR 30×30) | Ritmo 250 ms (`#41`) para el fuego y una explosión grande `Active 9` a los ~13,27 s |
+| Islas flotantes | `deb1..deb5` (5 islas: 110×72, 104×69, 111×108, 87×57, 87×52) que se mueven en oleadas (`#18–#21`) | Los mismos 5 tamaños (`Active`, `Active 2`, `Active 5`, `Active 6`, `Active 7`), suben escalonadamente desde `t = 120..168` |
+| Humo | `Active object 19` (30×30, OR) como estela de los fragmentos | No hay objeto humo en los eventos |
+| Resplandor | `Active object 3` (341×341, ADD, bola blanca) + `Active object 5` (38 cuadros, ADD, franja horizontal) | `Active 9`: 38 cuadros (ADD) que crecen hasta 3360×240 |
+| Blanco final | `Active object 4` (320×240, ADD) + `Active object 8` (320×240, BLEND 30) hasta pantalla blanca | `Active 9` (ADD) cubre la pantalla; `Fade In 2` de 450 ms a los 16 s |
+| Tornado | **No existe** en la demo | `Active 4`, 14×11, imágenes `9797/4141` |
+| Panorama de nubes/cielo | Tiras `1/2/3/5` (640×120, 640×40, 640×99, 640×99) + `Perspective object` | 6 tiras de `1280×99` (imagen `2275`) |
 | Paso a la escena siguiente | `#10`: `Storyboard code=0` (siguiente frame) | `#46`: `Storyboard code=2 [frame(4)]` a los 18 s; `#47` tecla P |
-| Parpadeo de color | Ninguno por eventos | Ninguno por eventos: no hay acciones de tinta en el volcado; el destello sale de las imágenes ADD (`Active 9`, `Active 81`, `Active 3`) |
-| Humo | No hay objeto humo | No hay objeto humo en los eventos |
+| Parpadeo de color | Ninguno por eventos: el ciclo viene de los 6 cuadros de `Death egg 2` y las mezclas ADD/OR | Ninguno por eventos: el destello sale de las imágenes ADD (`Active 9`, `Active 81`, `Active 3`) |
 
 ---
 
 ## 7. Contraste con el vídeo
 
-El vídeo (`YTSave.to_YouTube_Media__TJKXUNocBo_..._720p.mp4`, segundos 728–744) no se pudo
-analizar: no hay herramientas de vídeo en el entorno y no se abren archivos que la tarea no pida.
-No se anota ninguna diferencia visual inventada. Lo que sí cuadra con la duración: la demo tiene
-condiciones de tiempo de hasta `18 000 ms` (18 s) y el tramo del vídeo son 16 s.
+Se extrajeron 5 fotogramas del vídeo (`YTSave.to_YouTube_Media__TJKXUNocBo_..._720p.mp4`, tramo
+728–744 s) con `ffmpeg` a `port/.scratch/vid_01.png`–`vid_05.png`:
 
-Pendiente: comparar con el vídeo cuando el orquestador pueda extraer fotogramas.
+| Fotograma | Tiempo aprox. | Qué se ve | Contraste con los datos |
+|---|---|---|---|
+| `vid_01.png` | ~728 s | Death Egg arriba-izquierda rodeado de bolas de explosión/humo, 3–4 rayos `streek` blancos/celestes en distintos ángulos; 5 islas flotantes abajo sobre cielo azul con tiras de nubes blancas | Coincide con `Death egg 2`, `streek` (ADD), `deb1..deb5` y las tiras `1/2/3/5`. Las 5 islas están completas y quietas en la parte inferior. |
+| `vid_02.png` | ~731 s | Fragmentos saliendo hacia arriba-izquierda con estelas redondas rosadas/blancas (`Active object 19` + `Sonic 3 Boss Explosion`); más rayos `streek` saliendo en abanico | Coincide con `#14–#15` y `#17`: cada `Active object 6` deja un rastro de `Active object 19` (OR) y `Sonic 3 Boss Explosion` (OR). |
+| `vid_03.png` | ~734 s | Lluvia densa de rayos `streek` en todas las direcciones y múltiples explosiones alrededor del Death Egg | Confirma el ritmo alto de `#1` (rayos), `#14` (150 ms) y `#15` (70 ms). |
+| `vid_04.png` | ~737 s | Gran resplandor circular blanco (ADD) cubriendo el Death Egg y tiñendo las 5 islas mientras los rayos siguen saliendo del centro | Coincide con `Active object 3` (341×341, ADD) creado en `#5`. |
+| `vid_05.png` | ~740–743 s | Pantalla completamente blanca | Coincide con `Active object 4` (320×240, ADD) y `Active object 5` (38 cuadros, ADD) antes de `#10`. |
+
+Diferencia principal frente a lo supuesto solo por eventos antes de decodificar `0x4446`:
+`deb1..deb5` son las **5 islas flotantes**, no escombros del Death Egg, y `streek` son los **rayos
+radiales** en 32 ángulos, no una estela lineal.
 
 ---
 
@@ -258,6 +268,7 @@ Pendiente: comparar con el vídeo cuando el orquestador pueda extraer fotogramas
 | Demo | `#7` | Destruye `Active object 5` al inicio y `#10` depende de esa misma clase creada después en `#9`. Correcto solo si se crea una instancia nueva. | Documentar la dependencia; en el port usar un objeto distinto para cada papel. |
 | Demo | `#5` | Crea `Active object 3` pegado a `Death egg 2` pero la condición es de una sola vez: si `Death egg 2.B` no avanza, no hay más. | Revisar el flujo con el `code 32` confirmado. |
 | Demo | `#2` | `deb1.A += 1` en cada tick sin freno: las oleadas de `#18–#21` se repiten en bucle indefinido. | Decidir si es intencional (bucle) o limitar a una pasada. |
+| Demo | instancia `[30]` (`0x3338`) | Registro con `oi=21450`, ausente de `FrameItems` (`873` objetos). | Ignorar instancias cuyo `oi` no exista en `FrameItems` (ya documentado en `notes` de `escena.json`). |
 
 ---
 
@@ -278,23 +289,20 @@ Pendiente: comparar con el vídeo cuando el orquestador pueda extraer fotogramas
 
 ---
 
-## 10. Pendiente de extracción (lo que falta)
+## 10. Estado de la extracción
 
-1. Animaciones, tinta e imágenes por objeto de la demo: el bloque `0x4446` del runtime no se
-   decodificó. Sin eso, `export_demo_scene` no puede listar imágenes ni identificar el Tornado.
-2. Ejecutar los generadores en un entorno con Python:
-
-```
-python -I -B tools/fusion/export_demo_scene.py "C:/ProyectosNE/SXGPC/decompiled/_nebula/Dumps/Sonic XG Classic Community's Cut/SonicXGClassic-compressed 16by9ONLY.mfa" 53 port/assets/angel_island_destruction/completa
-python -I -B tools/fusion/export_demo_scene.py "C:/ProyectosNE/SXGPC/original_demo_2007/juego/Sonic XG (Demo 1)/Sonic XG DEMO 1.exe" 10 port/assets/angel_island_destruction/demo
-```
-
-3. Comparar la línea de tiempo con el vídeo de 728–744 s.
+1. `0x4444` (tinta) y `0x4446` (animaciones e imágenes) de la demo ya están decodificados en
+   `tools/fusion/demo_reader.py`.
+2. Exportaciones generadas con `tools/fusion/export_demo_scene.py`:
+   - `port/assets/angel_island_destruction/completa/escena.json` (27 objetos, 36 instancias, 113 PNGs).
+   - `port/assets/angel_island_destruction/demo/escena.json` (23 objetos, 31 instancias, 493 PNGs).
+3. Vídeo contrastado con 5 fotogramas (728–744 s, §7).
 
 ---
 
 ## Archivos creados y modificados
 
 - **Creados:** `tools/fusion/demo_reader.py`, `tools/fusion/export_demo_scene.py`,
-  `tests/fusion/test_demo_reader.py`, `docs/eventos/destruccion-angel-island.md`.
+  `tests/fusion/test_demo_reader.py`, `docs/eventos/destruccion-angel-island.md`,
+  `port/assets/angel_island_destruction/completa/`, `port/assets/angel_island_destruction/demo/`.
 - **Modificados:** ninguno.

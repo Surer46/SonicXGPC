@@ -56,30 +56,67 @@ def build_demo_scene_document(
     frame = reader.get_frame(frame_index)
     notes: list[str] = [
         "Fuente: runtime MMF2 de la demo de 2007 (PAME), no el .mfa.",
-        "Las animaciones, la tinta y las imagenes por objeto viven en las "
-        "propiedades 0x4446 del runtime y no se decodifican en esta version: "
-        "no hay imagenes referenciadas.",
         "El runtime no guarda nombres de capa: se emite una sola capa logica "
         "con las instancias en orden de creacion.",
     ]
     objects_out: dict[str, Any] = {}
+    used_images: set[int] = set()
     for index in sorted(_demo_objects_for_frame(reader, frame)):
         obj = reader.objects.get(index)
         if obj is None:
             notes.append(f"Instancia o evento referencia el objeto {index}, ausente de FrameItems.")
             continue
+        valid_images = [int(h) for h in obj.image_handles if int(h) in reader.images]
+        if len(valid_images) != len(obj.image_handles):
+            missing = [int(h) for h in obj.image_handles if int(h) not in reader.images]
+            notes.append(
+                f"Objeto {index} ({obj.name!r}) referencia imagenes fuera del banco: {missing}."
+            )
+        used_images.update(valid_images)
+        animaciones: list[dict[str, Any]] = []
+        for anim in obj.animations:
+            direcciones = [
+                {
+                    "direccion": int(d["direction"]),
+                    "velocidad_min": int(d["min_speed"]),
+                    "velocidad_max": int(d["max_speed"]),
+                    "repeticion": int(d["repeat"]),
+                    "cuadro_retorno": int(d["repeat_frame"]),
+                    "imagenes": [int(h) for h in d["frames"]],
+                }
+                for d in anim["directions"]
+            ]
+            animaciones.append(
+                {
+                    "indice": int(anim["index"]),
+                    "nombre": str(anim["name"]),
+                    "direcciones": direcciones,
+                }
+            )
         objects_out[str(index)] = {
             "nombre": obj.name,
             "tipo": obj.type_name,
-            "tinta": 0,
-            "tinta_param": 0,
-            "opacidad": 1.0,
-            "transparente": True,
+            "tinta": int(obj.ink_effect),
+            "tinta_param": int(obj.ink_param),
+            "opacidad": export_scene._opacity(int(obj.ink_effect), int(obj.ink_param)),
+            "transparente": bool(obj.transparent),
             "transicion_entrada": None,
             "transicion_salida": None,
             "valores_alterables": [],
-            "animaciones": [],
-            "imagenes": [],
+            "animaciones": animaciones,
+            "imagenes": valid_images,
+        }
+
+    images_meta: dict[str, Any] = {}
+    image_handles = sorted(used_images)
+    for handle in image_handles:
+        info = reader.get_image_info(handle)
+        images_meta[str(handle)] = {
+            "archivo": f"images/{handle}.png",
+            "ancho": int(info.width),
+            "alto": int(info.height),
+            "hotspot": [int(info.hotspot_x), int(info.hotspot_y)],
+            "action_point": [int(info.action_x), int(info.action_y)],
         }
 
     layers = [
@@ -97,12 +134,12 @@ def build_demo_scene_document(
         "tamano": {"ancho": frame.width, "alto": frame.height},
         "color_fondo": [int(c) for c in frame.background_color[:3]],
         "capas": layers,
-        "imagenes": {},
+        "imagenes": images_meta,
         "objetos": objects_out,
         "instancias": instances,
         "notes": notes,
     }
-    return document, []
+    return document, image_handles
 
 
 def export_demo_scene(
@@ -118,6 +155,9 @@ def export_demo_scene(
     for path in sorted(images_dir.iterdir()):
         if path.is_file() and path.name not in expected_pngs:
             path.unlink()
+    for handle in image_handles:
+        image = reader.decode_image(handle)
+        image.save(images_dir / f"{handle}.png", format="PNG", compress_level=9, optimize=False)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     json_bytes = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")

@@ -150,6 +150,11 @@ class RuntimeObject:
     name: str = ""
     header_words: list[int] = field(default_factory=list)
     properties_size: int = 0
+    ink_effect: int = 0
+    ink_param: int = 0
+    transparent: bool = True
+    animations: list[dict[str, Any]] = field(default_factory=list)
+    image_handles: list[int] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -159,6 +164,11 @@ class RuntimeObject:
             "tipo": self.type_name,
             "cabecera": list(self.header_words),
             "tamano_propiedades": self.properties_size,
+            "tinta": self.ink_effect,
+            "tinta_param": self.ink_param,
+            "transparente": self.transparent,
+            "animaciones": self.animations,
+            "imagenes": list(self.image_handles),
         }
 
 
@@ -383,20 +393,109 @@ class DemoReader:
                 current = index
                 words = list(struct.unpack_from(f"<{len(payload) // 2}H", payload, 0))
                 type_id = words[1] if len(words) > 1 else 0
+                ink_effect = 0
+                ink_param = 0
+                transparent = True
+                if len(payload) >= 12:
+                    ink_raw = struct.unpack_from("<I", payload, 8)[0]
+                    ink_effect = ink_raw & 0xFFFF
+                    transparent = bool(ink_raw & 0x10000000)
+                if len(payload) >= 16:
+                    ink_param = struct.unpack_from("<I", payload, 12)[0]
                 self.objects[current] = RuntimeObject(
                     index=current,
                     type_id=type_id,
                     type_name=self._object_type_name(type_id),
                     header_words=words,
+                    ink_effect=ink_effect,
+                    ink_param=ink_param,
+                    transparent=transparent,
                 )
             elif chunk_id == 0x4445 and current in self.objects:
                 self.objects[current].name = payload.decode("cp1252", errors="replace").rstrip("\x00")
             elif chunk_id == 0x4446 and current in self.objects:
-                self.objects[current].properties_size = len(payload)
+                obj = self.objects[current]
+                obj.properties_size = len(payload)
+                if obj.type_id == 2:
+                    anims, handles = self._parse_active_animations(payload)
+                    obj.animations = anims
+                    obj.image_handles = handles
+                elif obj.type_id == 1:
+                    handle = self._parse_backdrop_image(payload)
+                    if handle is not None:
+                        obj.image_handles = [handle]
         if len(self.objects) != count:
             raise RuntimeFormatError(
                 f"FrameItems declara {count} objetos y se leyeron {len(self.objects)}"
             )
+
+    @staticmethod
+    def _parse_backdrop_image(payload: bytes) -> int | None:
+        if len(payload) < 18:
+            return None
+        return int(struct.unpack_from("<H", payload, 16)[0])
+
+    @staticmethod
+    def _parse_active_animations(payload: bytes) -> tuple[list[dict[str, Any]], list[int]]:
+        """Decode MMF2 ObjectCommon animations (ocAnimations at offset 6)."""
+        if len(payload) < 8:
+            return [], []
+        anim_off = struct.unpack_from("<H", payload, 6)[0]
+        if anim_off == 0 or anim_off + 4 > len(payload):
+            return [], []
+        _anim_sz, anim_cnt = struct.unpack_from("<HH", payload, anim_off)
+        if anim_cnt == 0 or anim_off + 4 + anim_cnt * 2 > len(payload):
+            return [], []
+        anim_ptrs = struct.unpack_from(f"<{anim_cnt}H", payload, anim_off + 4)
+        animations: list[dict[str, Any]] = []
+        image_handles: list[int] = []
+        seen: set[int] = set()
+        for anim_index, anim_ptr in enumerate(anim_ptrs):
+            if anim_ptr == 0:
+                continue
+            anim_abs = anim_off + anim_ptr
+            if anim_abs + 64 > len(payload):
+                continue
+            dir_ptrs = struct.unpack_from("<32H", payload, anim_abs)
+            directions: list[dict[str, Any]] = []
+            for dir_index, dir_ptr in enumerate(dir_ptrs):
+                if dir_ptr == 0:
+                    continue
+                dir_abs = anim_abs + dir_ptr
+                if dir_abs + 8 > len(payload):
+                    continue
+                min_spd, max_spd, repeat, back_to, num_frames = struct.unpack_from(
+                    "<BBhhh", payload, dir_abs
+                )
+                if num_frames < 0 or dir_abs + 8 + num_frames * 2 > len(payload):
+                    continue
+                frames = [
+                    int(h)
+                    for h in struct.unpack_from(f"<{num_frames}H", payload, dir_abs + 8)
+                ]
+                for h in frames:
+                    if h not in seen:
+                        seen.add(h)
+                        image_handles.append(h)
+                directions.append(
+                    {
+                        "direction": dir_index,
+                        "min_speed": int(min_spd),
+                        "max_speed": int(max_spd),
+                        "repeat": int(repeat),
+                        "repeat_frame": int(back_to),
+                        "frames": frames,
+                    }
+                )
+            if directions:
+                animations.append(
+                    {
+                        "index": anim_index,
+                        "name": f"Animation {anim_index}",
+                        "directions": directions,
+                    }
+                )
+        return animations, image_handles
 
     @staticmethod
     def _object_type_name(type_id: int) -> str:

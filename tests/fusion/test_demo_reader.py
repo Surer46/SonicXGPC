@@ -316,6 +316,27 @@ class TestRealDemoExe(unittest.TestCase):
         self.assertEqual(image.size, (info.width, info.height))
         self.assertEqual(image.mode, "RGBA")
 
+    def test_object_properties_and_ink_decoded(self) -> None:
+        death_egg = self.demo.objects[847]
+        self.assertEqual(death_egg.name, "Death egg")
+        self.assertEqual(death_egg.image_handles, [1089])
+        self.assertEqual(death_egg.ink_effect, 0)
+
+        death_egg_2 = self.demo.objects[848]
+        self.assertEqual(death_egg_2.name, "Death egg 2")
+        self.assertEqual(len(death_egg_2.animations[0]["directions"][0]["frames"]), 6)
+
+        streek = self.demo.objects[853]
+        self.assertEqual(streek.name, "streek")
+        self.assertEqual(streek.ink_effect, 9)  # ADD
+        self.assertEqual(len(streek.animations[0]["directions"]), 32)
+
+        explosion = self.demo.objects[860]
+        self.assertEqual(explosion.name, "Sonic 3 Boss Explosion")
+        self.assertEqual(explosion.ink_effect, 5)  # OR
+        self.assertEqual(explosion.ink_param, 128)
+        self.assertEqual(len(explosion.image_handles), 6)
+
     def test_export_is_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out_a = Path(tmp) / "a"
@@ -325,6 +346,10 @@ class TestRealDemoExe(unittest.TestCase):
             self.assertEqual(
                 (out_a / "escena.json").read_bytes(),
                 (out_b / "escena.json").read_bytes(),
+            )
+            self.assertEqual(
+                (out_a / "images" / "1089.png").read_bytes(),
+                (out_b / "images" / "1089.png").read_bytes(),
             )
 
 
