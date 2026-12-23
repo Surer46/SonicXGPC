@@ -64,6 +64,9 @@ static func _run_curve(p: Player, dir: int, rolling: bool) -> String:
 				if signi(before) == dir and absi(before) >= MIN_CHECKED_GSP and p.gsp * dir < absi(before) / 2:
 					return "curva dir %d rodando %s v %d off %d tick %d: gsp %d -> %d en %d,%d ángulo %d" % [
 							dir, rolling, v, off, i, before, p.gsp, p.pixel_x(), p.pixel_y(), p.ground_angle]
+				# Subida agotada: ya no queda nada que medir en esta corrida.
+				if p.gsp * dir < MIN_CHECKED_GSP:
+					break
 	if climb < MIN_CLIMB:
 		return "curva dir %d rodando %s: Sonic no llegó a subir (%d px)" % [dir, rolling, climb]
 	return ""

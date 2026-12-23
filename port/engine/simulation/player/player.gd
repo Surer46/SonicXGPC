@@ -1317,7 +1317,9 @@ func _check_walls_on_ground() -> void:
 	d <<= C.SUBPIXEL_SHIFT
 	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	var q := (test + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
-	if (q == C.ANGLE_RIGHT_ANGLE or q == C.ANGLE_QUADRANT_MASK) and _floor_reaches_push_sensor(test):
+	# Solo si d viene del sensor lateral (a 45° exactos puede venir del de suelo).
+	var side_sensor := q == _round_quadrant(test) and (q == C.ANGLE_RIGHT_ANGLE or q == C.ANGLE_QUADRANT_MASK)
+	if side_sensor and _floor_reaches_push_sensor(test):
 		return
 	if q == 0:
 		ysp += d
