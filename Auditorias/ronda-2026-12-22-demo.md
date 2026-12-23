@@ -1,8 +1,8 @@
 # Ronda demo
 
-- **Tareas:** 20 · cerradas 17 · por revisar 1 · en curso o en cola 2
+- **Tareas:** 20 · cerradas 18 · por revisar 0 · en curso o en cola 2
 - **Tokens de la ronda:** 3 249 929
-- **Actualizado:** 2026-12-22 20:08
+- **Actualizado:** 2026-12-22 20:13
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +24,5 @@
 | T192 | A200: la cinta a cuadros hace bolita a Sonic también al subirla al revés | aceptada | SubQ | 2 | 235 132 | 819 files changed, 72011 insertions(+), 1271 deletions(-) | [auditoría](auditoria-2026-12-22-T192.md) |
 | T193 | A201: brillo del fuego de los meteoritos y de los láseres de Eggman en Final Fall 2 | aceptada | SubQ | 1 | 280 389 | 810 files changed, 70779 insertions(+), 1269 deletions(-) | [auditoría](auditoria-2026-12-22-T193.md) |
 | T194 | A202: la cápsula de Final Fall 2 es sólida y sin bloques rojos | en cola | Claude Code | 1 | 187 956 | 820 files changed, 72403 insertions(+), 1272 deletions(-) | [auditoría](auditoria-2026-12-22-T194.md) |
-| T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | por revisar | Gemini | 2 | 169 526 | 830 files changed, 72926 insertions(+), 1369 deletions(-) | [auditoría](auditoria-2026-12-22-T195.md) |
+| T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | aceptada | Gemini | 2 | 169 526 | 830 files changed, 72926 insertions(+), 1369 deletions(-) | [auditoría](auditoria-2026-12-22-T195.md) |
 | T196 | A204: silencio desde que cae el jefe final hasta la música de victoria | aceptada | Gemini | 2 | 110 434 | 808 files changed, 70976 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T196.md) |
-
-Por revisar: T195 (el veredicto va en la auditoría de cada tarea).
