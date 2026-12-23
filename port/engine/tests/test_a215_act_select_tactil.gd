@@ -392,3 +392,99 @@ func test_e_geometria_cuatro_vistas() -> Variant:
 			break
 	_restore(st)
 	return true if err == "" else err
+
+
+func test_f_carrusel_desliza_sin_saltar() -> Variant:
+	var st := _isolate(true)
+	var scr := _screen(VIEW, true, _catalog_mixed(), false)
+	var view := scr.touch_view()
+	var err := ""
+
+	var start_x := view.zone_medal(0).position.x
+	var target_x := view.zone_medal(1).position.x
+	var spacing := target_x - start_x
+
+	# 1. Tocar la vecina: no salta en 1 fotograma; pasa por valores intermedios y se centra.
+	scr.handle_input(_touch(view.zone_medal(1).position, true))
+	scr.handle_input(_touch(view.zone_medal(1).position, false))
+	if scr.selected_zone_index != 1:
+		err += "tocar vecina no fijó zona 1. "
+	var tap_positions: Array[float] = []
+	for _i in 30:
+		view.advance(1.0 / 60.0)
+		tap_positions.append(view.zone_medal(1).position.x)
+	var tap_mid := false
+	for x in tap_positions:
+		if x > start_x + 2.0 and x < target_x - 2.0:
+			tap_mid = true
+			break
+	if not tap_mid:
+		err += "tocar vecina saltó sin valores intermedios: %s. " % str(tap_positions.slice(0, 6))
+	if absf(view.zone_medal(1).position.x - start_x) > 1.0:
+		err += "tras tocar vecina no acabó centrada: x=%s (esperaba %s). " % [
+			str(view.zone_medal(1).position.x), str(start_x)
+		]
+
+	# 2. Volver a zona 0 de golpe al cambiar de vista (clásica -> táctil).
+	scr.handle_input(_key(KEY_UP))
+	if scr.selected_zone_index != 0 or view.visible:
+		err += "teclado no volvió a zona 0 y vista clásica. "
+	_tap(scr, view.back_button().position)
+	if not view.visible or absf(view.zone_medal(0).position.x - start_x) > 1.0:
+		err += "al volver a táctil no colocó zona 0 de golpe: vis=%s x=%s. " % [
+			str(view.visible), str(view.zone_medal(0).position.x)
+		]
+
+	# 3. Arrastre no se corta al cambiar de zona y sigue respondiendo al segundo tramo.
+	var drag_start := view.zone_medal(0).position
+	scr.handle_input(_touch(drag_start, true))
+	var step1 := drag_start - Vector2(spacing * 0.6, 0)
+	_drag_to(scr, step1)
+	if scr.selected_zone_index != 1:
+		err += "arrastre no cambió a zona 1 al cruzar mitad: z=%d. " % scr.selected_zone_index
+	if not view._dragging:
+		err += "arrastre se cortó al cambiar de zona. "
+	var pos_after_step1 := view.zone_medal(1).position.x
+	var step2 := drag_start - Vector2(spacing * 0.9, 0)
+	_drag_to(scr, step2)
+	if view.zone_medal(1).position.x >= pos_after_step1 - 1.0:
+		err += "segundo tramo de arrastre no movió el carrusel: antes=%s ahora=%s. " % [
+			str(pos_after_step1), str(view.zone_medal(1).position.x)
+		]
+	scr.handle_input(_touch(step2, false))
+	view.advance(1.0)
+	if scr.selected_zone_index != 1 or absf(view.zone_medal(1).position.x - start_x) > 1.0:
+		err += "tras soltar arrastre no quedó en zona 1: z=%d x=%s. " % [
+			scr.selected_zone_index, str(view.zone_medal(1).position.x)
+		]
+
+	# 4. Soltar un arrastre rápido (flick +1 desde zona 1 hacia zona 2) desliza sin saltar.
+	var flick_start := view.zone_medal(1).position
+	scr.handle_input(_touch(flick_start, true))
+	view.advance(0.01)
+	var flick_end := flick_start - Vector2(spacing * 0.25, 0)
+	_drag_to(scr, flick_end)
+	view.advance(0.01)
+	scr.handle_input(_touch(flick_end, false))
+	var release_x := view.zone_medal(2).position.x
+	var flick_positions: Array[float] = []
+	for _i in 35:
+		view.advance(1.0 / 60.0)
+		flick_positions.append(view.zone_medal(2).position.x)
+	var flick_mid := false
+	for x in flick_positions:
+		if absf(x - release_x) > 2.0 and absf(x - start_x) > 2.0:
+			flick_mid = true
+			break
+	if not flick_mid:
+		err += "flick saltó sin valores intermedios: release=%s pos=%s. " % [
+			str(release_x), str(flick_positions.slice(0, 6))
+		]
+	if absf(view.zone_medal(2).position.x - start_x) > 1.0 or scr.selected_zone_index != 2:
+		err += "tras flick no acabó centrado en zona 2: z=%d x=%s (esperaba %s). " % [
+			scr.selected_zone_index, str(view.zone_medal(2).position.x), str(start_x)
+		]
+
+	scr.free()
+	_restore(st)
+	return true if err == "" else err

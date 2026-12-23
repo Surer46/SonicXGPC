@@ -165,8 +165,7 @@ func set_state(
 		_rebuild_zones()
 	if chars_changed:
 		_rebuild_characters()
-	if not _dragging:
-		_motion.configure(_zones.size(), _spacing, _selected_zone)
+	_sync_motion()
 	_rebuild_act_plates()
 	if _view != Vector2i.ZERO:
 		_apply_layout()
@@ -190,6 +189,9 @@ func set_active(value: bool) -> void:
 		return
 	cancel_gesture()
 	visible = value
+	if value:
+		_sync_motion(true)
+		_refresh()
 
 
 func cancel_gesture() -> void:
@@ -484,14 +486,21 @@ func _apply_layout() -> void:
 		max_right = (_safe.end.x - EDGE_MARGIN) - (_content_cx + _side_radius)
 		room = mini(max_left, max_right)
 	_spacing = float(clampi(room, MIN_SPACING, MAX_SPACING))
-	if not _dragging:
-		_motion.configure(_zones.size(), _spacing, _selected_zone)
+	_sync_motion()
 
 	_ribbon.set_points(PackedVector2Array([
 		Vector2(_char_col_right, _center.y + RIBBON_LEFT_Y),
 		Vector2(_view.x, _center.y + RIBBON_RIGHT_Y),
 	]))
 	_refresh()
+
+
+func _sync_motion(snap: bool = false) -> void:
+	var count := _zones.size()
+	if snap or _motion.count() != count or not is_equal_approx(_motion.spacing(), _spacing):
+		_motion.configure(count, _spacing, _selected_zone)
+	elif not _dragging and _selected_zone != _motion.target_index():
+		_motion.go_to(_selected_zone)
 
 
 func _refresh() -> void:

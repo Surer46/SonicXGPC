@@ -489,10 +489,6 @@ func touch_view() -> ActSelectTouchView:
 	return _touch_view
 
 
-func touch_controls() -> MenuTouchControls:
-	return null
-
-
 func classic_root() -> Node2D:
 	return _classic_root
 
