@@ -3,7 +3,7 @@ extends Node2D
 ## Contenido de la pestaña ENGINE de OPTIONS (A195): «MADE IN» y el logo de Godot.
 
 const LABEL := "MADE IN"
-const LOGO_PATH := "res://assets/ui/menu/godot_logo.png"
+const LOGO_PATH := "res://assets/creditos/godot_logo.png"
 ## Separación entre el texto y el logo.
 const LOGO_GAP := 8
 
