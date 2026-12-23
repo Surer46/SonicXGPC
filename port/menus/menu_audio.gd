@@ -81,6 +81,14 @@ static func value_changed(new_label: String, audio: GameAudio = null) -> void:
 		cursor(audio)
 
 
+## El valor de una fila de ajustes pasó a new_label. confirm: con «aceptar».
+static func value_set(new_label: String, confirm: bool, audio: GameAudio = null) -> void:
+	if confirm and not TOGGLE_LABELS.has(new_label):
+		accept(audio)
+	else:
+		value_changed(new_label, audio)
+
+
 static func pick(audio: GameAudio = null) -> void:
 	_play(SND_PICK, audio)
 
@@ -123,8 +131,9 @@ static func _ensure_music(id: String, loop: bool, persist: bool, audio: GameAudi
 
 
 ## Sin registrar como «último efecto»: no desplaza el que muestra Sound Test.
+## Siempre como interfaz: suena también con la partida en pausa.
 static func _play(id: String, audio: GameAudio, volume: int = EFFECT_VOLUME) -> void:
-	_resolve(audio).play_effect(id, GameAudio.SIDE_CENTER_CHANNEL, false, volume, false)
+	_resolve(audio).play_effect(id, GameAudio.SIDE_CENTER_CHANNEL, false, volume, false, true)
 
 
 static func _resolve(audio: GameAudio) -> GameAudio:

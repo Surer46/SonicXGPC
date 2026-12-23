@@ -246,16 +246,21 @@ func handle_input(event: InputEvent) -> bool:
 		return _editor.handle_input(event)
 	var at: Variant = PauseMenu.pointer_press(event)
 	if _controls != null and _controls.capturing:
+		var capture := _controls
 		if PauseMenu.is_start(event):
-			_controls.cancel_capture()
+			capture.cancel_capture()
 		else:
-			_controls.handle_capture_input(event)
+			capture.handle_capture_input(event)
+		# Asignado o cancelado, como en la pantalla de opciones.
+		if not capture.capturing:
+			MenuAudio.accept()
 		_refresh()
 		return true
 	if at != null:
 		_handle_pointer(at)
 		return true
 	if UiInput.is_back(event) or PauseMenu.is_start(event):
+		MenuAudio.back()
 		_back()
 	elif page != Page.CONTROLS and (UiInput.is_tab_prev(event) or UiInput.is_tab_next(event)):
 		_switch_tab()
@@ -266,9 +271,11 @@ func handle_input(event: InputEvent) -> bool:
 		elif UiInput.is_down(event) or UiInput.is_accept(event):
 			focus_in_tabs = false
 			selected_row = 0
+			MenuAudio.cursor()
 		elif UiInput.is_up(event):
 			focus_in_tabs = false
 			selected_row = maxi(_row_count() - 1, 0)
+			MenuAudio.cursor()
 	elif UiInput.is_up(event):
 		_move(-1)
 	elif UiInput.is_down(event):
@@ -416,6 +423,7 @@ func show_page(next: Page, row := 0) -> void:
 func _switch_tab() -> void:
 	if _tab_bar != null:
 		show_page(Page.GENERAL if page == Page.TOUCH else Page.TOUCH)
+		MenuAudio.cursor()
 
 
 func _back() -> void:
@@ -435,6 +443,7 @@ func _index_of(id: String) -> int:
 
 func _move(delta: int) -> void:
 	var next := selected_row + delta
+	MenuAudio.cursor()
 	if _tab_bar != null and (next < 0 or next >= _row_count()):
 		focus_in_tabs = true
 		return
@@ -444,10 +453,11 @@ func _move(delta: int) -> void:
 func _horizontal(delta: int) -> void:
 	if _touch_page != null:
 		_touch_page.selected_row = selected_row
-		_touch_page.handle_horizontal(delta)
+		_touch_page.horizontal_with_cue(delta)
 	elif _controls != null:
 		_controls.selected_row = selected_row
-		_controls.handle_horizontal()
+		if _controls.handle_horizontal():
+			MenuAudio.cursor()
 	else:
 		_change(str(_rows[selected_row]["id"]), delta, false)
 
@@ -455,23 +465,35 @@ func _horizontal(delta: int) -> void:
 func _accept() -> void:
 	if _touch_page != null:
 		_touch_page.selected_row = selected_row
-		_touch_page.activate_selected()
+		_touch_page.activate_with_cue()
 	elif _controls != null:
 		_controls.selected_row = selected_row
-		_controls.activate_selected()
+		if _controls.activate_selected():
+			MenuAudio.accept()
 	else:
 		match str(_rows[selected_row]["id"]):
 			"controls":
+				MenuAudio.accept()
 				show_page(Page.CONTROLS)
 			"back":
+				MenuAudio.back()
 				_back()
 			var id:
 				_change(id, 1, true)
 
 
-func _change(id: String, delta: int, confirm: bool) -> void:
-	if OptionValues.change(_settings, id, delta, confirm):
-		_on_settings_changed()
+## false si el valor no cambió (tope del volumen): entonces no suena nada.
+func _change(id: String, delta: int, confirm: bool) -> bool:
+	var before := OptionValues.label(_settings, id)
+	if not OptionValues.change(_settings, id, delta, confirm):
+		return false
+	_on_settings_changed()
+	var after := OptionValues.label(_settings, id)
+	if after == before:
+		return false
+	# Suena después de aplicar: el volumen nuevo ya cuenta.
+	MenuAudio.value_set(after, confirm)
+	return true
 
 
 func _handle_pointer(pos: Vector2) -> void:
@@ -484,12 +506,19 @@ func _handle_pointer(pos: Vector2) -> void:
 			return
 	var sub: Node2D = _touch_page if _touch_page != null else _controls
 	if sub != null:
+		var previous := selected_row
+		var before: Array = _touch_page.values() if _touch_page != null else []
 		var res: Dictionary = sub.handle_pointer(pos - sub.position)
 		if bool(res["hit"]):
 			focus_in_tabs = false
 			selected_row = sub.selected_row
 			if bool(res["activated"]):
 				_accept()
+			elif _controls != null:
+				# Celda de asignación: empieza la captura.
+				MenuAudio.accept()
+			elif selected_row != previous or _touch_page.values() != before:
+				MenuAudio.cursor()
 			_refresh()
 		return
 	for i in _option_rows.size():
@@ -500,10 +529,12 @@ func _handle_pointer(pos: Vector2) -> void:
 		var right := row.right_arrow_hit_rect().has_point(pos)
 		if not (left or right or row.row_hit_rect().has_point(pos)):
 			continue
+		var moved := focus_in_tabs or i != selected_row
 		focus_in_tabs = false
 		selected_row = i
 		if left or right:
-			_change(str(_rows[i]["id"]), -1 if left else 1, false)
+			if not _change(str(_rows[i]["id"]), -1 if left else 1, false) and moved:
+				MenuAudio.cursor()
 		else:
 			_accept()
 		_refresh()

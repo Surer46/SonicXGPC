@@ -3,7 +3,9 @@ extends EffectBackend
 ## Efectos por android.media.SoundPool (A177): pista rápida de Android. SoundPool
 ## no dice qué sigue sonando, así que cada voz se lleva aquí por su duración.
 
+## Voces de partida, y aparte las de interfaz: así ninguna clase roba a la otra.
 const MAX_STREAMS := 8
+const INTERFACE_STREAMS := 4
 const STREAM_MUSIC := 3
 ## Los bucles van por encima para que SoundPool no los robe.
 const PRIORITY_EFFECT := 0
@@ -20,21 +22,47 @@ class Voice:
 	var left: float
 	var right: float
 	var loop: bool
+	var interface: bool
 	var start: float
 	var length: float
 
 
+## Segundos de reloj sin contar el tiempo en pausa.
+class PausableClock:
+	var source: Callable
+	var paused := false
+	var _since := 0.0
+	var _total := 0.0
+
+	func _init(p_source: Callable) -> void:
+		source = p_source
+
+	## false si ya estaba así.
+	func set_paused(value: bool) -> bool:
+		if value == paused:
+			return false
+		paused = value
+		if value:
+			_since = source.call()
+		else:
+			_total += float(source.call()) - _since
+		return true
+
+	func now() -> float:
+		var clock: float = _since if paused else source.call()
+		return clock - _total
+
+
 var _pool: Object = null
-## Reloj en segundos; las pruebas ponen el suyo.
-var _clock: Callable
+var _game_clock: PausableClock
+## El de la interfaz no se detiene con la pausa del juego.
+var _interface_clock: PausableClock
 var _samples: Dictionary = {}  # id -> {sound, seconds}
 var _voices: Dictionary = {}  # voz -> Voice, de la más antigua a la más nueva
 var _next_voice := 1
 var _volume := 1.0
 var _game_paused := false
 var _app_paused := false
-var _paused_since := 0.0
-var _paused_total := 0.0
 
 var _thread: Thread = null
 var _mutex := Mutex.new()
@@ -47,12 +75,16 @@ static func create_pool() -> Object:
 	var wrapper = JavaClassWrapper.wrap("android.media.SoundPool")
 	if wrapper == null:
 		return null
-	return wrapper.SoundPool(MAX_STREAMS, STREAM_MUSIC, 0)
+	return wrapper.SoundPool(MAX_STREAMS + INTERFACE_STREAMS, STREAM_MUSIC, 0)
 
 
+## clock: reloj en segundos; las pruebas ponen el suyo.
 func _init(pool: Object, clock: Callable = Callable()) -> void:
 	_pool = pool
-	_clock = clock if clock.is_valid() else func() -> float: return Time.get_ticks_usec() / 1000000.0
+	var source := clock if clock.is_valid() \
+			else func() -> float: return Time.get_ticks_usec() / 1000000.0
+	_game_clock = PausableClock.new(source)
+	_interface_clock = PausableClock.new(source)
 
 
 ## Convierte en un hilo todos los efectos; update() los va cargando. Los jingles
@@ -81,18 +113,19 @@ func add_sample(id: String, path: String, seconds: float) -> void:
 		_samples[id] = {"sound": sound, "seconds": seconds}
 
 
-func play(id: String, left: float, right: float, loop: bool) -> int:
+func play(id: String, left: float, right: float, loop: bool, interface := false) -> int:
 	if not _samples.has(id):
 		return 0
 	_prune()
-	if _voices.size() >= MAX_STREAMS and not _steal():
+	var limit := INTERFACE_STREAMS if interface else MAX_STREAMS
+	if _voice_count(interface) >= limit and not _steal(interface):
 		return 0
 	var sample: Dictionary = _samples[id]
 	var stream := _as_id(_pool.play(sample["sound"], left * _volume, right * _volume,
 		PRIORITY_LOOP if loop else PRIORITY_EFFECT, LOOP_FOREVER if loop else NO_LOOP, 1.0))
 	if stream == 0:
 		return 0
-	if _is_paused():
+	if _clock_of(interface).paused:
 		_pool.pause(stream)
 	var voice := Voice.new()
 	voice.id = id
@@ -100,7 +133,8 @@ func play(id: String, left: float, right: float, loop: bool) -> int:
 	voice.left = left
 	voice.right = right
 	voice.loop = loop
-	voice.start = _now()
+	voice.interface = interface
+	voice.start = _clock_of(interface).now()
 	voice.length = sample["seconds"]
 	var handle := _next_voice
 	_next_voice += 1
@@ -114,9 +148,10 @@ func stop_sample(id: String) -> void:
 			_stop(handle)
 
 
-func stop_all() -> void:
+func stop_all(include_interface := false) -> void:
 	for handle: int in _voices.keys():
-		_stop(handle)
+		if include_interface or not (_voices[handle] as Voice).interface:
+			_stop(handle)
 	_apply_pause(false, _app_paused)
 
 
@@ -159,7 +194,8 @@ func is_playing(handle: int) -> bool:
 func position(handle: int) -> float:
 	if not is_playing(handle):
 		return 0.0
-	return _now() - (_voices[handle] as Voice).start
+	var voice: Voice = _voices[handle]
+	return _clock_of(voice.interface).now() - voice.start
 
 
 func update() -> void:
@@ -180,7 +216,7 @@ func release() -> void:
 		_mutex.unlock()
 		_thread.wait_to_finish()
 		_thread = null
-	stop_all()
+	stop_all(true)
 	_samples.clear()
 	_pool.release()
 
@@ -206,31 +242,25 @@ static func _as_id(value: Variant) -> int:
 	return value if typeof(value) == TYPE_INT else 0
 
 
-func _is_paused() -> bool:
-	return _game_paused or _app_paused
+func _clock_of(interface: bool) -> PausableClock:
+	return _interface_clock if interface else _game_clock
 
 
-## Segundos de reloj sin contar las pausas.
-func _now() -> float:
-	var clock: float = _paused_since if _is_paused() else _clock.call()
-	return clock - _paused_total
-
-
+## La pausa del juego solo para las voces de partida; el segundo plano, todas.
 func _apply_pause(game: bool, app: bool) -> void:
-	var was := _is_paused()
 	_game_paused = game
 	_app_paused = app
-	if _is_paused() == was:
-		return
-	if was:
-		_paused_total += float(_clock.call()) - _paused_since
-	else:
-		_paused_since = _clock.call()
-	for voice: Voice in _voices.values():
-		if was:
-			_pool.resume(voice.stream)
-		else:
-			_pool.pause(voice.stream)
+	for interface: bool in [false, true]:
+		var paused := app or (game and not interface)
+		if not _clock_of(interface).set_paused(paused):
+			continue
+		for voice: Voice in _voices.values():
+			if voice.interface != interface:
+				continue
+			if paused:
+				_pool.pause(voice.stream)
+			else:
+				_pool.resume(voice.stream)
 
 
 func _stop(handle: int) -> void:
@@ -239,17 +269,25 @@ func _stop(handle: int) -> void:
 
 
 func _prune() -> void:
-	var now := _now()
 	for handle: int in _voices.keys():
 		var voice: Voice = _voices[handle]
-		if not voice.loop and now - voice.start >= voice.length:
+		if not voice.loop and _clock_of(voice.interface).now() - voice.start >= voice.length:
 			_voices.erase(handle)
 
 
-## Para la voz más antigua que no sea un bucle.
-func _steal() -> bool:
+func _voice_count(interface: bool) -> int:
+	var total := 0
+	for voice: Voice in _voices.values():
+		if voice.interface == interface:
+			total += 1
+	return total
+
+
+## Para la voz más antigua de esa clase que no sea un bucle.
+func _steal(interface: bool) -> bool:
 	for handle: int in _voices.keys():
-		if not (_voices[handle] as Voice).loop:
+		var voice: Voice = _voices[handle]
+		if voice.interface == interface and not voice.loop:
 			_stop(handle)
 			return true
 	return false

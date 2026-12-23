@@ -312,22 +312,26 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 
 	if UiInput.is_back(event):
+		MenuAudio.back()
 		cancel()
 		return true
 
 	if focus_in_buttons:
 		if UiInput.is_left(event):
 			selected_button = posmod(selected_button - 1, BUTTON_IDS.size())
+			MenuAudio.cursor()
 			_refresh_visuals()
 			return true
 		if UiInput.is_right(event):
 			selected_button = posmod(selected_button + 1, BUTTON_IDS.size())
+			MenuAudio.cursor()
 			_refresh_visuals()
 			return true
 		if UiInput.is_up(event):
 			focus_in_buttons = false
 			_kb_start_offset = working_offset(selected_piece_id())
 			_kb_start_size = working_piece_size(selected_piece_id())
+			MenuAudio.cursor()
 			_refresh_visuals()
 			return true
 		if UiInput.is_accept(event):
@@ -343,36 +347,18 @@ func handle_input(event: InputEvent) -> bool:
 			_step_selected_size(TouchLayout.PIECE_SIZE_STEP)
 			return true
 		if _is_tab_key(event) or _is_joy_pressed(event, JOY_BUTTON_Y):
-			_commit_kb_or_revert()
-			if not _piece_ids.is_empty():
-				var step := -1 if (event is InputEventKey and (event as InputEventKey).shift_pressed) else 1
-				selected_piece_index = posmod(selected_piece_index + step, _piece_ids.size())
-				_kb_start_offset = working_offset(selected_piece_id())
-				_kb_start_size = working_piece_size(selected_piece_id())
-			_refresh_visuals()
+			var back_step := event is InputEventKey and (event as InputEventKey).shift_pressed
+			_cycle_piece(-1 if back_step else 1)
 			return true
 		if _is_joy_pressed(event, JOY_BUTTON_X):
-			_commit_kb_or_revert()
-			if not _piece_ids.is_empty():
-				selected_piece_index = posmod(selected_piece_index - 1, _piece_ids.size())
-				_kb_start_offset = working_offset(selected_piece_id())
-				_kb_start_size = working_piece_size(selected_piece_id())
-			_refresh_visuals()
+			_cycle_piece(-1)
 			return true
 	else:
 		if UiInput.is_tab_next(event) or _is_tab_key(event):
-			_commit_kb_or_revert()
-			if not _piece_ids.is_empty():
-				selected_piece_index = posmod(selected_piece_index + 1, _piece_ids.size())
-				_kb_start_offset = working_offset(selected_piece_id())
-			_refresh_visuals()
+			_cycle_piece(1)
 			return true
 		if UiInput.is_tab_prev(event):
-			_commit_kb_or_revert()
-			if not _piece_ids.is_empty():
-				selected_piece_index = posmod(selected_piece_index - 1, _piece_ids.size())
-				_kb_start_offset = working_offset(selected_piece_id())
-			_refresh_visuals()
+			_cycle_piece(-1)
 			return true
 	if UiInput.is_left(event):
 		_nudge_selected(Vector2i(-1, 0))
@@ -390,6 +376,7 @@ func handle_input(event: InputEvent) -> bool:
 		_commit_kb_or_revert()
 		focus_in_buttons = true
 		selected_button = 2
+		MenuAudio.accept()
 		_refresh_visuals()
 		return true
 
@@ -505,6 +492,9 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 	for idx in order:
 		var id := _piece_ids[idx]
 		if Rect2(piece_rect(id)).has_point(pos):
+			# Suena elegir la pieza, no arrastrarla.
+			if focus_in_buttons or idx != selected_piece_index:
+				MenuAudio.cursor()
 			focus_in_buttons = false
 			selected_piece_index = idx
 			_dragging = true
@@ -632,6 +622,17 @@ func _step_selected_size(delta_pct: int) -> void:
 		return
 	_kb_start_size = next_size
 	_kb_start_offset = working_offset(id)
+	MenuAudio.cursor()
+
+
+func _cycle_piece(step: int) -> void:
+	_commit_kb_or_revert()
+	if not _piece_ids.is_empty():
+		selected_piece_index = posmod(selected_piece_index + step, _piece_ids.size())
+		_kb_start_offset = working_offset(selected_piece_id())
+		_kb_start_size = working_piece_size(selected_piece_id())
+		MenuAudio.cursor()
+	_refresh_visuals()
 
 
 func _nudge_selected(delta: Vector2i) -> void:
@@ -673,10 +674,13 @@ func _overlaps_other(piece_id: String) -> bool:
 func _execute_button(button_id: String) -> void:
 	match button_id:
 		"reset":
+			MenuAudio.accept()
 			reset_positions()
 		"cancel":
+			MenuAudio.back()
 			cancel()
 		"done":
+			MenuAudio.accept()
 			done()
 
 

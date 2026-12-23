@@ -48,6 +48,9 @@ func _bind(scene: Node) -> void:
 	menu.restart_requested.connect(_on_restart)
 	menu.checkpoint_requested.connect(_on_checkpoint)
 	menu.exit_requested.connect(_on_exit)
+	menu.cursor_cued.connect(MenuAudio.cursor)
+	menu.accept_cued.connect(MenuAudio.accept)
+	menu.back_cued.connect(MenuAudio.back)
 	_connect_touch()
 
 
@@ -186,7 +189,9 @@ func _on_exit() -> void:
 
 
 func _leave(target: String) -> void:
-	GameAudio.shared().stop_all()
+	# No stop_all(): el «aceptar» de YES tiene que oírse durante el cambio.
+	GameAudio.shared().stop_music()
+	GameAudio.shared().stop_effects()
 	scene_requested.emit(target)
 	if auto_change_scene and target != "" and is_inside_tree():
 		get_tree().change_scene_to_file(target)

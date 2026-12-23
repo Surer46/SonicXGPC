@@ -7,6 +7,10 @@ extends Node
 ## efectos que pueden sonar a la vez. La simulación nunca conoce este módulo.
 ## Cada efecto sale por el EffectBackend si este lo acepta (A177) y, si no, por
 ## un reproductor de Godot: nunca por los dos.
+##
+## Hay efectos de partida y de interfaz (A213). Los de interfaz tienen sus
+## propios reproductores: la pausa no los toca y stop_effects() los respeta;
+## solo stop_all() (o pedirlo) los corta.
 
 const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
@@ -18,6 +22,7 @@ const SIDE_LEFT_CHANNEL := -1
 const SIDE_CENTER_CHANNEL := 0
 const SIDE_RIGHT_CHANNEL := 1
 const EFFECT_PLAYER_COUNT := 8
+const INTERFACE_PLAYER_COUNT := 4
 const SILENT_DB := -80.0
 
 static var _shared: GameAudio = null
@@ -25,6 +30,8 @@ static var _shared: GameAudio = null
 var _music_player: AudioStreamPlayer = null
 var _effect_players: Array[AudioStreamPlayer] = []
 var _next_effect_index: int = 0
+var _interface_players: Array[AudioStreamPlayer] = []
+var _next_interface_index: int = 0
 
 var _current_music_id: String = ""
 var _music_duration: float = 0.0
@@ -244,9 +251,10 @@ func music_start_position() -> float:
 
 ## key: id o nombre de Fusion. side: SIDE_*_CHANNEL. Un bucle que ya suena no se
 ## apila. volume: 0..100, solo para esta reproducción. track: false deja intactos
-## los datos de «último efecto» (is_effect_playing() y compañía).
+## los datos de «último efecto» (is_effect_playing() y compañía). interface:
+## efecto de interfaz, suena entero aunque la partida esté en pausa.
 func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = false,
-		volume: int = 100, track: bool = true) -> bool:
+		volume: int = 100, track: bool = true, interface: bool = false) -> bool:
 	ensure_buses()
 	var stream := AudioCatalog.load_stream(key, loop)
 	if stream == null:
@@ -261,10 +269,10 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 	var start := SampleLeadIn.start_seconds(id, loop)
 	var gain := clampi(volume, 0, 100) / 100.0
 	var voice := _backend.play(id, 0.0 if side == SIDE_RIGHT_CHANNEL else gain,
-		0.0 if side == SIDE_LEFT_CHANNEL else gain, loop)
+		0.0 if side == SIDE_LEFT_CHANNEL else gain, loop, interface)
 	var player: AudioStreamPlayer = null
 	if voice == 0:
-		player = _play_on_player(stream, id, side, loop, volume, start)
+		player = _play_on_player(stream, id, side, loop, volume, start, interface)
 		if player == null:
 			return false
 	if track:
@@ -279,8 +287,8 @@ func play_effect(key: String, side: int = SIDE_CENTER_CHANNEL, loop: bool = fals
 
 
 func _play_on_player(stream: AudioStream, id: String, side: int, loop: bool,
-		volume: int, start: float) -> AudioStreamPlayer:
-	var player := _acquire_effect_player()
+		volume: int, start: float, interface: bool) -> AudioStreamPlayer:
+	var player := _acquire_effect_player(interface)
 	if player == null:
 		return null
 	player.bus = BUS_EFFECTS
@@ -298,7 +306,7 @@ func _play_on_player(stream: AudioStream, id: String, side: int, loop: bool,
 		_looping.erase(player)
 	if player.is_inside_tree():
 		player.play(start)
-		player.stream_paused = _effects_paused
+		player.stream_paused = _effects_paused and not interface
 	return player
 
 
@@ -325,6 +333,7 @@ func sample_count(key: String) -> int:
 	return count
 
 
+## Solo los efectos de partida: los de interfaz no se pausan.
 func set_effects_paused(paused: bool) -> void:
 	_effects_paused = paused
 	_backend.set_paused(paused)
@@ -356,9 +365,10 @@ func _is_busy(player: AudioStreamPlayer) -> bool:
 	return player.stream != null
 
 
-func stop_effects() -> void:
-	_backend.stop_all()
-	for player in _effect_players:
+## Corta los efectos de partida; los de interfaz solo si include_interface.
+func stop_effects(include_interface: bool = false) -> void:
+	_backend.stop_all(include_interface)
+	for player in (_all_effect_players() if include_interface else _effect_players):
 		if player != null:
 			_release_effect_player(player)
 	_effects_paused = false
@@ -371,7 +381,7 @@ func stop_effects() -> void:
 
 func stop_all() -> void:
 	stop_music()
-	stop_effects()
+	stop_effects(true)
 
 
 func on_screen_exit() -> void:
@@ -448,7 +458,7 @@ func last_effect_duration() -> float:
 
 func active_effect_count() -> int:
 	var count := _backend.count()
-	for player in _effect_players:
+	for player in _all_effect_players():
 		if player == null:
 			continue
 		if player.is_inside_tree():
@@ -467,34 +477,56 @@ func effect_players() -> Array[AudioStreamPlayer]:
 	return _effect_players.duplicate()
 
 
+func interface_players() -> Array[AudioStreamPlayer]:
+	return _interface_players.duplicate()
+
+
+func _all_effect_players() -> Array[AudioStreamPlayer]:
+	return _effect_players + _interface_players
+
+
 func _build_players() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
 	_music_player.bus = BUS_MUSIC
 	add_child(_music_player)
 
-	_effect_players.clear()
-	for i in EFFECT_PLAYER_COUNT:
+	_build_pool(_effect_players, "EffectPlayer", EFFECT_PLAYER_COUNT)
+	_build_pool(_interface_players, "InterfacePlayer", INTERFACE_PLAYER_COUNT)
+
+
+func _build_pool(pool: Array[AudioStreamPlayer], prefix: String, count: int) -> void:
+	pool.clear()
+	for i in count:
 		var p := AudioStreamPlayer.new()
-		p.name = "EffectPlayer%d" % i
+		p.name = "%s%d" % [prefix, i]
 		p.bus = BUS_EFFECTS
 		add_child(p)
-		_effect_players.append(p)
+		pool.append(p)
 
 
-func _acquire_effect_player() -> AudioStreamPlayer:
-	if _effect_players.is_empty():
-		return null
-	for i in _effect_players.size():
-		var idx := (_next_effect_index + i) % _effect_players.size()
-		var candidate := _effect_players[idx]
-		if not _is_busy(candidate):
-			_next_effect_index = (idx + 1) % _effect_players.size()
-			return candidate
+## Cada clase de efecto roba solo de sus reproductores: un sonido de interfaz
+## nunca quita el suyo a un efecto de partida congelado.
+func _acquire_effect_player(interface: bool) -> AudioStreamPlayer:
+	var pool := _interface_players if interface else _effect_players
+	var first := _next_interface_index if interface else _next_effect_index
+	var chosen := -1
+	for i in pool.size():
+		var idx := (first + i) % pool.size()
+		if not _is_busy(pool[idx]):
+			chosen = idx
+			break
 	# Todos ocupados: se roba el siguiente que no sea un bucle.
-	for i in _effect_players.size():
-		var idx := (_next_effect_index + i) % _effect_players.size()
-		if not _looping.has(_effect_players[idx]):
-			_next_effect_index = (idx + 1) % _effect_players.size()
-			return _effect_players[idx]
-	return null
+	if chosen < 0:
+		for i in pool.size():
+			var idx := (first + i) % pool.size()
+			if not _looping.has(pool[idx]):
+				chosen = idx
+				break
+	if chosen < 0:
+		return null
+	if interface:
+		_next_interface_index = (chosen + 1) % pool.size()
+	else:
+		_next_effect_index = (chosen + 1) % pool.size()
+	return pool[chosen]

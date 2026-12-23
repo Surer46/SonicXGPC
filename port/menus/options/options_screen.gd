@@ -984,12 +984,9 @@ func _switch_tab(delta: int) -> void:
 
 func _handle_horizontal(delta: int) -> bool:
 	if _in_touch_page and _touch_page != null:
-		var before := _touch_values()
-		var ok := _touch_page.handle_horizontal(delta)
+		var ok := _touch_page.horizontal_with_cue(delta)
 		if ok:
 			_refresh_values_and_selection()
-		if _touch_values() != before:
-			MenuAudio.cursor()
 		return ok
 	if _controls_tab != null:
 		var ok := _controls_tab.handle_horizontal()
@@ -1007,24 +1004,6 @@ func _handle_horizontal(delta: int) -> bool:
 	return false
 
 
-## Ajustes que cambia la subpágina TOUCH CONTROLS desde sus filas y barras.
-func _touch_values() -> Array:
-	return [_settings.touch_button_size, _settings.touch_opacity, _settings.touch_stick_mode]
-
-
-func _activate_touch_row() -> bool:
-	var row_id := _touch_page.row_ids()[_touch_page.selected_row]
-	var before := _touch_values()
-	var ok := _touch_page.activate_selected()
-	if not ok:
-		return false
-	if row_id != "stick_mode":
-		MenuAudio.accept()
-	elif _touch_values() != before:
-		MenuAudio.cursor()
-	return true
-
-
 func _activate_controls_row() -> bool:
 	var ok := _controls_tab.activate_selected()
 	if ok:
@@ -1034,7 +1013,7 @@ func _activate_controls_row() -> bool:
 
 func _activate_selected() -> bool:
 	if _in_touch_page and _touch_page != null:
-		return _activate_touch_row()
+		return _touch_page.activate_with_cue()
 	if _controls_tab != null:
 		var ok := _activate_controls_row()
 		_sync_from_controls_tab()
@@ -1073,10 +1052,7 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	if after == before:
 		return false
 	# Suena después de aplicar: el volumen nuevo ya cuenta.
-	if confirm and not MenuAudio.TOGGLE_LABELS.has(after):
-		MenuAudio.accept()
-	else:
-		MenuAudio.value_changed(after)
+	MenuAudio.value_set(after, confirm)
 	return true
 
 
@@ -1107,15 +1083,15 @@ func _handle_pointer(pos: Vector2) -> bool:
 
 	if _in_touch_page and _touch_page != null:
 		var previous := selected_row
-		var before := _touch_values()
+		var before := _touch_page.values()
 		var res := _touch_page.handle_pointer(pos)
 		if bool(res["hit"]):
 			focus_in_tabs = false
 			selected_row = _touch_page.selected_row
 			_refresh_values_and_selection()
 			if bool(res["activated"]):
-				return _activate_touch_row()
-			if selected_row != previous or _touch_values() != before:
+				return _touch_page.activate_with_cue()
+			if selected_row != previous or _touch_page.values() != before:
 				MenuAudio.cursor()
 			return true
 		return false

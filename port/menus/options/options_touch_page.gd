@@ -325,6 +325,35 @@ func activate_selected() -> bool:
 	return false
 
 
+## Ajustes que cambia la subpágina desde sus filas y barras.
+func values() -> Array:
+	return [_settings.touch_button_size, _settings.touch_opacity, _settings.touch_stick_mode]
+
+
+## activate_selected() con su sonido (el mismo en OPTIONS y en la pausa).
+func activate_with_cue() -> bool:
+	if selected_row < 0 or selected_row >= _rows.size():
+		return false
+	var row_id := str(_rows[selected_row]["id"])
+	var before := values()
+	if not activate_selected():
+		return false
+	if row_id != "stick_mode":
+		MenuAudio.accept()
+	elif values() != before:
+		MenuAudio.cursor()
+	return true
+
+
+## handle_horizontal() con su sonido: solo si algo cambió.
+func horizontal_with_cue(delta: int) -> bool:
+	var before := values()
+	var ok := handle_horizontal(delta)
+	if values() != before:
+		MenuAudio.cursor()
+	return ok
+
+
 func handle_pointer(pos: Vector2) -> Dictionary:
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
