@@ -1,6 +1,6 @@
 extends RefCounted
 ## Pruebas de A192: EXIT en el menú principal en PC y móvil, y fondo de los
-## menús otra vez centrado en vistas más anchas que 427 px.
+## menús alineado a la izquierda en vistas más anchas que 427 px.
 
 const MAIN_MENU_SCENE := preload("res://menus/main_menu/main_menu_screen.tscn")
 
@@ -236,7 +236,7 @@ static func _ribbon_cover_error(r: CheckerRibbon, view: Vector2i) -> String:
 	return ""
 
 
-func test_fondo_y_cintas_centrados_en_520_y_576() -> Variant:
+func test_fondo_alineado_y_cintas_centradas_en_520_y_576() -> Variant:
 	var tex := load(UiStyle.MENU_FONDO_PATH) as Texture2D
 	if tex == null:
 		return "falta %s" % UiStyle.MENU_FONDO_PATH
@@ -249,10 +249,11 @@ func test_fondo_y_cintas_centrados_en_520_y_576() -> Variant:
 	var ref := MenuBackground.new()
 	ref.auto_step = false
 	ref.setup(Vector2i(tex_w, tex_h))
-	var img_ref := ref.compose_image(Vector2i(tex_w, tex_h))
 	var ref_primary: Array[Vector2] = []
 	for r in ref.get_ribbons():
 		ref_primary.append(r.primary_position())
+		r.visible = false
+	var img_ref := ref.compose_image(Vector2i(tex_w, tex_h))
 	ref.free()
 
 	var err := ""
@@ -281,32 +282,20 @@ func test_fondo_y_cintas_centrados_en_520_y_576() -> Variant:
 					err = "ancho %d: cinta %d %s" % [width, i, cover]
 					break
 		if err == "":
-			var img := bg.compose_image(vsize)
-			for y in tex_h:
-				for x in tex_w:
-					if img.get_pixel(offset + x, y) != img_ref.get_pixel(x, y):
-						err = "ancho %d: centro (%d,%d) distinto al de 427" % [width, offset + x, y]
-						break
-				if err != "":
-					break
-		if err == "":
 			for r in bg.get_ribbons():
 				r.visible = false
 			var img_bg := bg.compose_image(vsize)
 			for y in tex_h:
-				for x in offset:
-					if img_bg.get_pixel(x, y) != src.get_pixel(posmod(x - offset, 2), y):
-						err = "ancho %d: hueco izquierdo (%d,%d) no repite las dos primeras columnas" % [
-							width, x, y
-						]
+				for x in tex_w:
+					if img_bg.get_pixel(x, y) != img_ref.get_pixel(x, y):
+						err = "ancho %d: fondo (%d,%d) distinto al de 427" % [width, x, y]
 						break
 				if err != "":
 					break
-				for x in range(offset + tex_w, width):
-					if img_bg.get_pixel(x, y) != src.get_pixel(tex_w - 1, y):
-						err = "ancho %d: hueco derecho (%d,%d) no repite la última columna" % [
-							width, x, y
-						]
+				var edge_col := img_ref.get_pixel(tex_w - 1, y)
+				for x in range(tex_w, width):
+					if img_bg.get_pixel(x, y) != edge_col:
+						err = "ancho %d: relleno (%d,%d) no repite la última columna" % [width, x, y]
 						break
 				if err != "":
 					break
@@ -328,11 +317,8 @@ func test_vistas_de_427_384_y_320_sin_cambio() -> Variant:
 		var bg := MenuBackground.new()
 		bg.auto_step = false
 		bg.setup(vsize)
-		var left := bg.get_node_or_null("FondoIzq") as Sprite2D
 		var ext := bg.get_node_or_null("FondoExt") as Sprite2D
-		if left != null and left.visible:
-			err = "%s: FondoIzq no debería estar visible" % str(vsize)
-		if err == "" and ext != null and ext.visible:
+		if ext != null and ext.visible:
 			err = "%s: FondoExt no debería estar visible" % str(vsize)
 		for r in bg.get_ribbons():
 			r.visible = false
