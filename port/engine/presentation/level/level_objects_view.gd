@@ -81,6 +81,10 @@ const DEFAULT_Z := 0
 ## tapar al jugador y sus escudos cuando su z_index pasa a -1 (A45).
 const HANDLE_CORKSCREW_FRONT := 958
 const CORKSCREW_FRONT_Z := -1
+## A202: Tails ('Active 5') se dibuja justo encima del Tornado ('Active object 15') del
+## final de Final Fall 2, en la misma capa; el layout los trae al revés.
+const HANDLE_ENDING_TAILS := 1342
+const HANDLE_ENDING_TORNADO := 1341
 
 ## Rana escondida (Mantis Badnik). #1624 (inicio del cuadro) hace code=61 [1] y
 ## code=57 (Bring to Front, como en player_effects.gd). HIPÓTESIS: code=61 es
@@ -307,8 +311,8 @@ enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK }
 ## Piezas que solo dibuja un jefe o el fin de acto, por su params.part.
 const FANG_PARTS := ["fang_projectile", "fang_escape"]
 const EGGMAN_PARTS := ["cannon_right", "cannon_left", "eggman_body"]
-const ACT_END_PARTS := ["signpost", "capsule_base", "capsule_button", "capsule_animal",
-		"capsule_door_left", "capsule_door_right"]
+## 'capsule_base' y 'capsule_button' no están: son máscaras de colisión (A202).
+const ACT_END_PARTS := ["signpost", "capsule_animal", "capsule_door_left", "capsule_door_right"]
 
 var _pending_handles: Array[int] = []
 var _pending_handle_index := 0
@@ -1135,11 +1139,7 @@ func _put_act_end() -> void:
 	var cap := end.capsule
 	if cap == null:
 		return
-	for id: int in _ids_by_part.get("capsule_base", []):
-		_put_layout_entry(id)
 	_put_at_hotspot(cap.get_instance_id(), cap.id, cap.x, cap.y, true, cap.anim)
-	for id: int in _ids_by_part.get("capsule_button", []):
-		_put_layout_entry(id)
 	var animal_ids: Array = _ids_by_part.get("capsule_animal", [])
 	for i in mini(animal_ids.size(), cap.animals.size()):
 		var an: Dictionary = cap.animals[i]
@@ -1151,12 +1151,6 @@ func _put_act_end() -> void:
 		var door: Dictionary = cap.doors[i]
 		for id: int in _ids_by_part.get(door_parts[i], []):
 			_put_at_hotspot("door%d" % i, id, int(door["x"]), int(door["y"]), true)
-
-
-## Pieza fija en su posición del layout.
-func _put_layout_entry(id: int) -> void:
-	var le: Dictionary = _layout[id]
-	_put_at_hotspot("part%d" % id, id, int(le["x"]), int(le["y"]), true)
 
 
 ## Objeto creado en juego, con la imagen centrada en (px, py) (el centro de su
@@ -1367,6 +1361,14 @@ func _sort_children() -> void:
 	list.sort_custom(func(a: Entry, b: Entry) -> bool: return a.order < b.order)
 	for i in list.size():
 		move_child((list[i] as Entry).sprite, i)
+	for tails: Entry in list:
+		if tails.handle != HANDLE_ENDING_TAILS:
+			continue
+		for tornado: Entry in list:
+			# Solo baja en la lista: al moverlo a ese índice queda detrás del Tornado en el árbol.
+			if tornado.handle == HANDLE_ENDING_TORNADO \
+					and tails.sprite.get_index() < tornado.sprite.get_index():
+				move_child(tails.sprite, tornado.sprite.get_index())
 	# Active 53 va tras PlayerEffects para tapar escudos cuando el jugador está detrás.
 	for e: Entry in list:
 		if e.handle == HANDLE_CORKSCREW_FRONT:

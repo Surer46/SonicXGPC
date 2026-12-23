@@ -277,7 +277,7 @@ func test_capsula_segun_jefe() -> Variant:
 		lv.act_end = ActEnd.create(C.FRAME_FINAL_FALL_2)
 		lv.act_end.boss_required = required
 		lv.act_end.set_goal_parts([
-			{"id": 1, "object": "capsule", "part": "capsule", "x": 200, "y": 130},
+			{"id": 1, "object": "capsule", "part": "capsule", "x": 200, "y": 230},
 			{"id": 2, "object": "button", "part": "capsule_button", "x": 190, "y": 150}])
 		var p := lv.add_player(ReplayInput.new(), 200, 130)
 		p.set_pixel_position(200, 150 - p.height_radius)

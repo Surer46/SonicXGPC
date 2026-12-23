@@ -948,6 +948,20 @@ const CAPSULE_BUTTON_TICKS := 120
 const CAPSULE_BUTTON_WIDTH := 26
 const CAPSULE_BUTTON_HEIGHT := 4
 const CAPSULE_SENSOR_DEPTH := 4
+## A202: cajas sólidas de la cápsula, medidas en las imágenes 1924 / 1931 (66 x 83,
+## hotspot (33, 82)), en px respecto al hotspot. Cuerpo: columnas 1..64 desde lo alto de
+## la cúpula (fila 17) hasta la base (fila 82). Botón: columnas 17..48 desde la fila 0;
+## abierta (1931) empieza en la fila 7.
+const CAPSULE_BODY_TOP := -65
+const CAPSULE_BODY_HALF_WIDTH := 32
+const CAPSULE_BODY_HALF_HEIGHT := 33
+const CAPSULE_KNOB_TOP := -82
+const CAPSULE_KNOB_HALF_WIDTH := 16
+## Llega 1 px dentro del cuerpo (cerrada), para que no quede hueco entre las dos cajas.
+const CAPSULE_KNOB_HALF_HEIGHT := 9
+const CAPSULE_KNOB_SINK := 7
+## SolidObject: d1 = medio ancho + $B (radio de empuje del jugador), como Obj41.
+const CAPSULE_SOLID_SIDE_MARGIN := 0x0B
 ## #2062: animación 12 de la cápsula y puertas en (-17, -38) y (18, -37) respecto a la cápsula.
 const CAPSULE_OPEN_ANIM := 12
 const CAPSULE_DOOR_A_OFFSET := Vector2i(-17, -38)

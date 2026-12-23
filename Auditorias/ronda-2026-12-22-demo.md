@@ -1,8 +1,8 @@
 # Ronda demo
 
-- **Tareas:** 20 · cerradas 18 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 3 249 929
-- **Actualizado:** 2026-12-22 20:13
+- **Tareas:** 20 · cerradas 20 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 3 318 889
+- **Actualizado:** 2026-12-22 20:22
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -18,11 +18,11 @@
 | T186 | A194: la palanca táctil se mueve con suavidad, como en Sonic 1 y 2 de móvil | aceptada | SubQ | 6 | 404 951 | 776 files changed, 67049 insertions(+), 1264 deletions(-) | [auditoría](auditoria-2026-12-22-T186.md) |
 | T187 | A195: OPTIONS: pestaña ENGINE con «MADE IN» y el logo de Godot | aceptada | Claude Code | 6 | 228 246 | 779 files changed, 67048 insertions(+), 1241 deletions(-) | [auditoría](auditoria-2026-12-22-T187.md) |
 | T188 | A196: borrar IntroCaption y sus textos, ya sin uso | aceptada | NVIDIA, Gemini | 3 | 62 376 | 788 files changed, 68815 insertions(+), 1267 deletions(-) | [auditoría](auditoria-2026-12-22-T188.md) |
-| T189 | A197: revisar qué objetos de Final Fall 2 no tienen prueba (solo lectura) | corriendo | NVIDIA, SubQ | 5 | 14 654 | 820 files changed, 72403 insertions(+), 1272 deletions(-) | [auditoría](auditoria-2026-12-22-T189.md) |
+| T189 | A197: revisar qué objetos de Final Fall 2 no tienen prueba (solo lectura) | descartada | NVIDIA, SubQ | 6 | 23 204 | 834 files changed, 73299 insertions(+), 1276 deletions(-) | [auditoría](auditoria-2026-12-22-T189.md) |
 | T190 | A198: Sonic rodando muy rápido no se frena en seco al entrar en una curva | aceptada | Claude Code | 2 | 202 595 | 808 files changed, 70850 insertions(+), 1272 deletions(-) | [auditoría](auditoria-2026-12-22-T190.md) |
 | T191 | A199: el ariete con pinchos no mueve a Sonic si está sobre suelo fijo | aceptada | Gemini | 1 | 184 266 | 806 files changed, 70542 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T191.md) |
 | T192 | A200: la cinta a cuadros hace bolita a Sonic también al subirla al revés | aceptada | SubQ | 2 | 235 132 | 819 files changed, 72011 insertions(+), 1271 deletions(-) | [auditoría](auditoria-2026-12-22-T192.md) |
 | T193 | A201: brillo del fuego de los meteoritos y de los láseres de Eggman en Final Fall 2 | aceptada | SubQ | 1 | 280 389 | 810 files changed, 70779 insertions(+), 1269 deletions(-) | [auditoría](auditoria-2026-12-22-T193.md) |
-| T194 | A202: la cápsula de Final Fall 2 es sólida y sin bloques rojos | en cola | Claude Code | 1 | 187 956 | 820 files changed, 72403 insertions(+), 1272 deletions(-) | [auditoría](auditoria-2026-12-22-T194.md) |
+| T194 | A202: la cápsula de Final Fall 2 es sólida y sin bloques rojos | aceptada | Claude Code | 2 | 248 366 | 844 files changed, 74120 insertions(+), 1384 deletions(-) | [auditoría](auditoria-2026-12-22-T194.md) |
 | T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | aceptada | Gemini | 2 | 169 526 | 830 files changed, 72926 insertions(+), 1369 deletions(-) | [auditoría](auditoria-2026-12-22-T195.md) |
 | T196 | A204: silencio desde que cae el jefe final hasta la música de victoria | aceptada | Gemini | 2 | 110 434 | 808 files changed, 70976 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T196.md) |
