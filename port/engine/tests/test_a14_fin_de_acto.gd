@@ -295,7 +295,7 @@ func test_letrero_gira_con_puntos_crecientes() -> Variant:
 
 static func _capsule_parts() -> Array:
 	var parts := [
-		{"id": 148, "object": "Active object 18", "part": "capsule", "x": 1000, "y": 780},
+		{"id": 148, "object": "Active object 18", "part": "capsule", "x": 1000, "y": 876},
 		{"id": 106, "object": "Active 44", "part": "capsule_button", "x": 990, "y": 796},
 		{"id": 134, "object": "Active 43", "part": "capsule_base", "x": 980, "y": 790},
 	]
