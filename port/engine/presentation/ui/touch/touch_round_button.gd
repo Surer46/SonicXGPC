@@ -30,8 +30,9 @@ func logical_rect() -> Rect2:
 
 func blits() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var suffix := "pulsado" if _pressed else "normal"
+	var down := shows_chosen(_pressed)
+	var suffix := "pulsado" if down else "normal"
 	add_piece(out, "boton_%d_%s" % [_radius, suffix], Vector2.ZERO)
 	if _icon != "":
-		add_piece(out, "icono_" + _icon, Vector2(0, PRESS_SINK if _pressed else 0.0))
+		add_piece(out, "icono_" + _icon, Vector2(0, PRESS_SINK if down else 0.0))
 	return out

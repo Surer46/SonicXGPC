@@ -280,6 +280,8 @@ func test_c_pausa() -> Variant:
 					ev.pressed = pressed
 					ev.position = pause.row_hit_rect("options").get_center()
 					pause.handle_input(ev)
+				# La placa parpadea antes de abrir (A224).
+				touch_view.advance(1.0)
 			else:
 				error += _check("pausa", _rects(pause), width)
 				pause.handle_input(_click(pause.row_hit_rect("options").get_center()))

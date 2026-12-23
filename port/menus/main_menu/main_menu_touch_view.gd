@@ -6,6 +6,9 @@ extends Node2D
 ## señales: no cambia de escena, no suena y no decide qué está bloqueado.
 
 signal option_focused(index: int)
+## *_tapped avisa al tocar (para el sonido); las otras, al acabar el parpadeo.
+signal option_tapped(index: int)
+signal back_tapped
 signal option_activated(index: int)
 signal back_requested
 
@@ -59,7 +62,11 @@ const SONIC_DROP := 0.4
 const SONIC_SHIFT_X := 2
 
 var missing_assets: Array[String] = []
+## Igual que en las demás vistas táctiles (mando). Aquí no hay nada que añadir:
+## el medallón del centro es estado y siempre se ve elegido.
+var show_cursor := false
 
+var _blink := TouchBlink.new()
 var _options: Array[Dictionary] = []
 ## Por opción: {medal, art, sonic, locked_text, label}.
 var _items: Array[Dictionary] = []
@@ -156,13 +163,17 @@ func set_active(value: bool) -> void:
 	visible = value
 
 
+## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
 func cancel_gesture() -> void:
 	_gesture.cancel()
+	_blink.cancel()
 
 
 func handle_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+	if _blink.is_running():
+		return true
 	return _gesture.handle_event(event)
 
 
@@ -170,6 +181,7 @@ func advance(delta: float) -> void:
 	_gesture.advance(delta)
 	if _motion.advance(delta):
 		_refresh()
+	_blink.advance(delta)
 
 
 func _process(delta: float) -> void:
@@ -178,7 +190,7 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
+		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
 			cancel_gesture()
 
@@ -387,14 +399,16 @@ func _on_tapped(pos: Vector2) -> void:
 	if piece == null:
 		return
 	if piece == _back:
-		back_requested.emit()
+		back_tapped.emit()
+		_blink.start([_back], func() -> void: back_requested.emit())
 		return
 	for i in _items.size():
 		if medal(i) != piece:
 			continue
 		if i == _motion.target_index():
 			if not bool(_options[i]["locked"]):
-				option_activated.emit(i)
+				option_tapped.emit(i)
+				_blink.start([piece], func() -> void: option_activated.emit(i))
 		else:
 			_motion.go_to(i)
 			option_focused.emit(i)

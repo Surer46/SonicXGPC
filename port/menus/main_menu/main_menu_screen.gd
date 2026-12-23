@@ -409,8 +409,10 @@ func _build_nodes() -> void:
 	_touch_view.visible = false
 	add_child(_touch_view)
 	_touch_view.option_focused.connect(_on_touch_focused)
+	_touch_view.option_tapped.connect(_on_touch_tapped)
+	_touch_view.back_tapped.connect(_cue_back)
 	_touch_view.option_activated.connect(_on_touch_activated)
-	_touch_view.back_requested.connect(_go_back)
+	_touch_view.back_requested.connect(_go_back.bind(false))
 
 
 func _push_touch_options() -> void:
@@ -448,15 +450,56 @@ func _on_touch_focused(index: int) -> void:
 	MenuAudio.cursor()
 
 
+## El sonido sale al tocar; la opción se abre al acabar el parpadeo.
+func _on_touch_tapped(index: int) -> void:
+	selected_index = index
+	_apply_selection_visuals()
+	_cue_selected()
+
+
 func _on_touch_activated(index: int) -> void:
 	selected_index = index
 	_apply_selection_visuals()
-	_activate_selected()
+	_activate_selected(false)
 
 
-func _go_back() -> void:
+func _cue_selected() -> void:
+	var row_id := selected_row_id()
+	if row_id == ROW_ID_CONTINUE and _continue_enters_level():
+		MenuAudio.start_game()
+	elif row_id == ROW_ID_CONTINUE or row_id == ROW_ID_QUIT or _row_scene(row_id) != "":
+		MenuAudio.accept()
+
+
+func _row_scene(row_id: String) -> String:
+	match row_id:
+		ROW_ID_START:
+			return start_game_scene_path
+		ROW_ID_TIME_ATTACK:
+			return time_attack_scene_path
+		ROW_ID_ACT_SELECT:
+			return act_select_scene_path
+		ROW_ID_SOUND_TEST:
+			return sound_test_scene_path
+		ROW_ID_OPTIONS:
+			return options_scene_path
+	return ""
+
+
+## Lo que hará _activate_continue(), sin abrir la sesión todavía.
+func _continue_enters_level() -> bool:
+	return continue_scene_path != "" or SaveStore.last_slot == SaveStore.NO_SAVE \
+			or bool(SaveStore.get_slot(SaveStore.last_slot).get("occupied", false))
+
+
+func _cue_back() -> void:
 	if title_scene_path != "":
 		MenuAudio.back()
+
+
+func _go_back(cue := true) -> void:
+	if cue:
+		_cue_back()
 	_go_to_scene(title_scene_path)
 
 
@@ -613,7 +656,8 @@ func _try_pointer_row(pos: Vector2) -> bool:
 	return false
 
 
-func _activate_selected() -> bool:
+## cue false: el sonido ya salió al tocar.
+func _activate_selected(cue := true) -> bool:
 	if _visible_rows.is_empty():
 		return false
 	var row: Dictionary = _visible_rows[selected_index]
@@ -622,21 +666,16 @@ func _activate_selected() -> bool:
 	var row_id := str(row["id"])
 	match row_id:
 		ROW_ID_CONTINUE:
-			_activate_continue()
-		ROW_ID_START:
-			_accept_and_go(start_game_scene_path)
-		ROW_ID_TIME_ATTACK:
-			_accept_and_go(time_attack_scene_path)
-		ROW_ID_ACT_SELECT:
-			_accept_and_go(act_select_scene_path)
+			_activate_continue(cue)
+		ROW_ID_START, ROW_ID_TIME_ATTACK, ROW_ID_ACT_SELECT, ROW_ID_OPTIONS:
+			_accept_and_go(_row_scene(row_id), cue)
 		ROW_ID_SOUND_TEST:
 			if not GameProgress.is_debug_build():
 				return false
-			_accept_and_go(sound_test_scene_path)
-		ROW_ID_OPTIONS:
-			_accept_and_go(options_scene_path)
+			_accept_and_go(_row_scene(row_id), cue)
 		ROW_ID_QUIT:
-			MenuAudio.accept()
+			if cue:
+				MenuAudio.accept()
 			quit_requested.emit()
 			if auto_quit and is_inside_tree():
 				var tree := get_tree()
@@ -647,33 +686,35 @@ func _activate_selected() -> bool:
 	return true
 
 
-func _activate_continue() -> void:
+func _activate_continue(cue := true) -> void:
 	if continue_scene_path != "":
-		_enter_level(continue_scene_path)
+		_enter_level(continue_scene_path, cue)
 		return
 	if SaveStore.start_session(SaveStore.last_slot):
 		var slot_data := SaveStore.get_slot(SaveStore.active_slot)
 		var target := SaveStore.start_scene(SaveStore.active_slot)
 		var char_id := str(slot_data.get("character_id", ""))
 		MenuRoutes.register_act_launch(target, char_id)
-		_enter_level(target)
+		_enter_level(target, cue)
 		return
-	_accept_and_go(MenuRoutes.DATA_SELECT_SCENE)
+	_accept_and_go(MenuRoutes.DATA_SELECT_SCENE, cue)
 
 
 ## CONTINUE entra sin fundido de pantalla: la música se corta en el acto.
-func _enter_level(target: String) -> void:
+func _enter_level(target: String, cue: bool) -> void:
 	if target == "":
 		return
-	MenuAudio.start_game()
+	if cue:
+		MenuAudio.start_game()
 	MenuAudio.stop_music()
 	_go_to_scene(target)
 
 
-func _accept_and_go(target: String) -> void:
+func _accept_and_go(target: String, cue: bool) -> void:
 	if target == "":
 		return
-	MenuAudio.accept()
+	if cue:
+		MenuAudio.accept()
 	_go_to_scene(target)
 
 

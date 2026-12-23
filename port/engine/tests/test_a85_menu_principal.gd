@@ -301,6 +301,7 @@ func test_toque_unico_con_raton_emulado() -> Variant:
 	emu.device = InputEvent.DEVICE_ID_EMULATION
 	mm.handle_input(emu)
 	mm.handle_input(_touch(center, false, 3, 0))
+	mm.touch_view().advance(1.0)
 
 	mm.free()
 	_restore(st)
@@ -415,6 +416,7 @@ static func _run_real_input_flow(root_win: Window) -> Variant:
 	Input.parse_input_event(_touch(chosen, true, 1, 0))
 	Input.parse_input_event(_touch(chosen, false, 1, 0))
 	Input.flush_buffered_events()
+	carousel.advance(1.0)
 	root_win.remove_child(mm)
 	mm.free()
 

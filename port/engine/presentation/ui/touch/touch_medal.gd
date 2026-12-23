@@ -61,7 +61,8 @@ func blits() -> Array[Dictionary]:
 	var at := Vector2(0, PRESS_SINK if _pressed else 0.0)
 	var image_mod := LOCKED_IMAGE if _locked else Color.WHITE
 	var rim_mod := LOCKED_RIM if _locked else Color.WHITE
-	if _selected:
+	var chosen := shows_chosen(_selected)
+	if chosen:
 		add_piece(out, "medallon_halo_%d" % _radius, at)
 	var fill := "medallon_fondo_%d" % _radius
 	var has_fill := TouchAssets.has_piece(fill)
@@ -77,7 +78,7 @@ func blits() -> Array[Dictionary]:
 		)
 		add_blit(out, circle, Rect2(at - Vector2(hole, hole), Vector2(side, side)), Rect2(), image_mod)
 	add_piece(out, "medallon_sombra_%d" % _radius, at, rim_mod)
-	var ring := "elegido" if _selected else "normal"
+	var ring := "elegido" if chosen else "normal"
 	add_piece(out, "medallon_aro_%d_%s" % [_radius, ring], at, rim_mod)
 	return out
 

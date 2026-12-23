@@ -224,6 +224,7 @@ func test_e_toques() -> Variant:
 	if not view.medal(0).is_pressed():
 		error += "el medallón no se hunde. "
 	menu.handle_input(_touch(center, false))
+	view.advance(1.0)
 	if heard[0] != [menu.start_game_scene_path]:
 		error += "toque central: %s. " % str(heard[0])
 	heard[0].clear()
@@ -244,6 +245,7 @@ func test_e_toques() -> Variant:
 	if not view.back_button().is_pressed():
 		error += "volver no se hunde. "
 	menu.handle_input(_touch(back, false))
+	view.advance(1.0)
 	if heard[0] != [menu.title_scene_path]:
 		error += "volver: %s. " % str(heard[0])
 

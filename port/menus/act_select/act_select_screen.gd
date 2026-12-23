@@ -686,10 +686,11 @@ func _build_nodes() -> void:
 	add_child(_touch_view)
 	_touch_view.zone_focused.connect(_on_touch_zone_focused)
 	_touch_view.zone_restored.connect(_on_touch_zone_restored)
-	_touch_view.act_selected.connect(_on_touch_act_selected)
-	_touch_view.act_activated.connect(_start_selected_act)
+	_touch_view.act_tapped.connect(_on_touch_act_tapped)
+	_touch_view.act_activated.connect(_on_touch_act_activated)
 	_touch_view.character_selected.connect(_select_character)
-	_touch_view.back_requested.connect(_on_touch_back)
+	_touch_view.back_tapped.connect(MenuAudio.back)
+	_touch_view.back_requested.connect(_go_back_to_main_menu)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -784,22 +785,22 @@ func _on_touch_zone_restored(index: int) -> void:
 	_push_touch_state()
 
 
-func _on_touch_act_selected(index: int) -> void:
+## Al tocar: elige el acto, lo recuerda y suena. Se juega al acabar el parpadeo.
+func _on_touch_act_tapped(index: int) -> void:
 	var acts := current_zone_acts()
 	if index < 0 or index >= acts.size():
-		return
-	if index == selected_act_index:
 		return
 	selected_act_index = index
 	_remember_current()
 	_apply_act_selection_visuals()
 	_push_touch_state()
-	MenuAudio.cursor()
+	MenuAudio.start_game()
 
 
-func _on_touch_back() -> void:
-	MenuAudio.back()
-	_go_back_to_main_menu()
+## El dedo juega con el personaje elegido, que es el que se ve; el señalado con
+## las teclas no se toca.
+func _on_touch_act_activated() -> void:
+	_launch_selected_act(_chosen_character_id)
 
 
 func _rebuild_zone_view() -> void:
@@ -1210,14 +1211,21 @@ func _try_pointer(pos: Vector2) -> bool:
 
 
 func _start_selected_act() -> bool:
-	if not is_selected_act_playable():
-		return false
 	if not is_selected_character_ready():
+		return false
+	if not _launch_selected_act(selected_character_id()):
+		return false
+	MenuAudio.start_game()
+	return true
+
+
+## Empieza el fundido hacia el acto elegido, sin sonido.
+func _launch_selected_act(char_id: String) -> bool:
+	if not is_selected_act_playable():
 		return false
 	var target := selected_act_scene()
 	if target == "":
 		return false
-	var char_id := selected_character_id()
 	_remember_current()
 	MenuRoutes.set_selected_character(char_id)
 	pending_scene_path = target
@@ -1225,7 +1233,6 @@ func _start_selected_act() -> bool:
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
-	MenuAudio.start_game()
 	return true
 
 
