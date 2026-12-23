@@ -1,13 +1,11 @@
 class_name FinalFallAct2Boss
-extends LevelObject
+extends BossActor
 ## Jefe final del Acto 2 de Final Fall (bloque A157, frame 10): llegada (G208),
 ## meteoritos (G210), pelea y derrota (G209). Cada método cita su evento.
 ##
 ## x / y son el HOTSPOT de `Active 64`. Misma forma que EggmanBoss: datos +
 ## step(level), sin nodos. No reproduce audio: lo pide por señales. La cámara de
 ## la arena es de ActEnd. El fondo (#1899) es de LevelParallax.
-
-const C = preload("res://engine/physics_constants.gd")
 
 ## Nombres en el layout del cuerpo y de las plantillas que los eventos crean.
 const BODY_NAME := "Active 64"
@@ -25,15 +23,8 @@ const ESCAPE_NAME := "Active object 12"
 const PART_NAMES: Array[String] = [CANNON_NAME, BEAM_NAME, SHOT_RIGHT_NAME, SHOT_LEFT_NAME,
 	ROCK_NAME, ROCK_CORE_NAME, CHUNK_NAME, DUST_NAME, ESCAPE_NAME]
 
-## Sample de Fusion que hay que reproducir una vez.
-signal sound_requested(sample_name: String)
 ## Sample que hay que cortar.
 signal sound_stopped(sample_name: String)
-## Música: action es "channel_volume", "play", "stop" o "restore" (la pelea se
-## reinicia: vuelve la música del nivel); value es el volumen cuando aplica.
-signal music_requested(action: String, sample_name: String, value: int)
-## Efecto visual de Fusion en (x, y).
-signal effect_requested(effect_name: String, pos: Vector2i)
 
 ## Empezó la pelea (#1878).
 var started := false
@@ -86,12 +77,6 @@ var shake_ticks := 0
 var shake := Vector2i.ZERO
 ## 'Boss Destroy' en pantalla (#1942 / #1943).
 var flash_on := false
-## 'Active object 12': Eggman huyendo (hotspot).
-var escape_active := false
-var escape_x := 0
-var escape_y := 0
-var _escape_units := 0
-var _escape_speed := 0
 
 
 static func create(p_id: int, p_name: String, px: int, py: int) -> FinalFallAct2Boss:
@@ -215,13 +200,8 @@ func reset_fight() -> void:
 ## Reaparición de p: si no queda otro jugador vivo, se libera la cámara de la
 ## arena y la pelea, si el jefe no estaba derrotado, vuelve al estado de carga.
 func on_player_respawn(p: Player, level: Level) -> void:
-	var end := level.act_end
-	if end == null or not (started or end.boss_min_active or end.boss_lock_active):
+	if not respawn_starts(p, level, started):
 		return
-	for q: Player in level.players:
-		if q != p and _alive(q):
-			return
-	end.reset_boss_camera(level.camera)
 	if hits_left <= 0:
 		if started and defeat_ticks < C.FF2_BOSS_DEFEAT_FLASH:
 			music_requested.emit("stop", C.FF2_BOSS_MUSIC, 0)
@@ -230,15 +210,6 @@ func on_player_respawn(p: Player, level: Level) -> void:
 		music_requested.emit("stop", C.FF2_BOSS_MUSIC, 0)
 	music_requested.emit("restore", "", 0)
 	reset_fight()
-
-
-static func _alive(p: Player) -> bool:
-	return p != null and is_instance_valid(p) and not p.dead and not p.gone
-
-
-static func _view(level: Level) -> Rect2i:
-	var cam := level.camera
-	return Rect2i(Vector2i(cam.cam_x, cam.cam_y), cam.screen_size())
 
 
 # --- Llegada (G208 #1876-#1878) -----------------------------------------------
@@ -590,16 +561,3 @@ func _timer_fired(ms: int) -> bool:
 	var period := ms * C.EGGMAN_TICKS_PER_SECOND
 	return defeat_ticks * C.EGGMAN_TIMER_PER_TICK / period \
 		> (defeat_ticks - 1) * C.EGGMAN_TIMER_PER_TICK / period
-
-
-## #1901 / #1902.
-func _step_escape(level: Level) -> void:
-	if not escape_active:
-		return
-	escape_x = floori(float(_escape_units) / C.EGGMAN_X_UNIT)
-	escape_y -= C.EGGMAN_ESCAPE_RISE
-	_escape_units += _escape_speed
-	if _escape_speed < C.EGGMAN_ESCAPE_MAX:
-		_escape_speed += C.EGGMAN_ESCAPE_ACCEL
-	if escape_x > _view(level).end.x + C.EGGMAN_ESCAPE_MARGIN:
-		escape_active = false

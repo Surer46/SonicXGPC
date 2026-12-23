@@ -304,7 +304,13 @@ func _sync_actors() -> void:
 			super_sonic_hotspot = hs
 
 	_sync_hyper(super_sonic, super_sonic_hotspot)
+	_release_stale_actors(active_ids)
+	_sync_back_buffer(active_or_handles)
 
+
+## Oculta los sprites que la simulación ya no tiene y devuelve al pool los de
+## efectos (los demás se reutilizan por id).
+func _release_stale_actors(active_ids: Dictionary) -> void:
 	var to_release: Array[String] = []
 	for existing_id_var in _actor_sprites.keys():
 		var existing_id := String(existing_id_var)
@@ -328,6 +334,9 @@ func _sync_actors() -> void:
 				_effect_pool[h_rel] = arr
 			(_effect_pool[h_rel] as Array[Sprite2D]).append(sp_rel)
 
+
+## Las copias de back buffer solo se ven mientras su mezcla OR esté activa.
+func _sync_back_buffer(active_or_handles: Dictionary) -> void:
 	for h_var in _back_buffer_copies.keys():
 		var bbc := _back_buffer_copies[h_var] as BackBufferCopy
 		if bbc != null:

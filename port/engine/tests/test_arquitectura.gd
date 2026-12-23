@@ -36,14 +36,7 @@ const FILE_LINES_EXEMPT := ["res://engine/physics_constants.gd"]
 const LONG_FUNCTIONS := {
 	"res://engine/replay/replay_file.gd::from_text#1": 82,
 	"res://engine/simulation/level/level.gd::tick#1": 96,
-	"res://engine/simulation/objects/object_loader.gd::load_layout#1": 227,
 	"res://engine/simulation/player/player.gd::step#1": 90,
-	"res://levels/final_fall/act2_scenes.gd::get_pieces#1": 89,
-	"res://levels/final_fall/act2_scenes.gd::_step_eggman#1": 95,
-	"res://levels/final_fall/act2_scenes.gd::_step_fang#1": 116,
-	"res://levels/the_doomsday/death_egg_fall_sim.gd::reset#1": 107,
-	"res://levels/the_doomsday/death_egg_fall_sim.gd::_step_logic#1": 375,
-	"res://levels/the_doomsday/death_egg_fall_view.gd::_sync_actors#1": 84,
 	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
 	"res://menus/data_select/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
@@ -60,7 +53,6 @@ const LONG_FUNCTIONS := {
 const LONG_FILES := {
 	"res://engine/presentation/level/level_objects_view.gd": 1374,
 	"res://engine/simulation/player/player.gd": 2051,
-	"res://levels/the_doomsday/death_egg_fall_sim.gd": 1197,
 	"res://menus/act_select/act_select_screen.gd": 1334,
 	"res://menus/data_select/data_select_screen.gd": 1175,
 	"res://menus/options/layout_editor.gd": 1019,
