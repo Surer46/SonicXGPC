@@ -3,12 +3,14 @@ extends RefCounted
 ##
 ## Única prueba de estructura del proyecto: las demás tareas la amplían en vez
 ## de crear otra. Revisa port/engine, port/menus y port/levels (sin tests/ ni
-## debug/) con tres reglas:
+## debug/) con cuatro reglas:
 ##   1. La simulación no usa clases ni rutas de presentation, menus ni levels.
 ##   2. El motor no usa rutas de res://levels ni res://menus ni nombra zonas en
 ##      el código (los comentarios no cuentan).
 ##   3. Ninguna función pasa de 80 líneas y ningún archivo de 1000, salvo
 ##      physics_constants.gd.
+##   4. Las vistas (archivos de classic/ y touch/) no nombran clases ni rutas de
+##      la otra interfaz ni de las pantallas (*_screen.gd y PauseMenu).
 ##
 ## Lo que hoy incumple está en las listas de excepciones, con su medida actual:
 ## la prueba falla si aparece un caso nuevo, si uno crece o si uno ya cumple y
@@ -71,6 +73,13 @@ const ENGINE_LEVEL_PATHS := {
 ## Capas de dibujo usadas desde la simulación: "<archivo>" -> apariciones.
 const SIMULATION_LAYER_HITS := {
 	"res://engine/simulation/level/level.gd": 1,
+}
+## Vistas que nombran a la otra interfaz o a una pantalla:
+## "<nombre de archivo>::<clase o ruta>" -> apariciones. Por nombre de archivo,
+## para que mover la vista de carpeta no oculte ni duplique el caso.
+const VIEW_SEPARATION_HITS := {
+	# Texto común dentro de la vista clásica; lo saca A226 (T218) o A227 (T219).
+	"options_touch_view.gd::OptionsControlsTab": 1,
 }
 
 
@@ -395,6 +404,71 @@ static func _simulation_layer_hits() -> Dictionary:
 	return {"measures": measures, "lines": lines}
 
 
+## "classic" o "touch" si el archivo es una vista de esa interfaz; "" si no.
+static func _view_side(path: String) -> String:
+	for side: String in ["classic", "touch"]:
+		if path.contains("/%s/" % side):
+			return side
+	return ""
+
+
+static func _is_screen(path: String) -> bool:
+	return path.ends_with("_screen.gd") or path.get_file() == "pause_menu.gd"
+
+
+## Tokens con los que el código puede nombrar un archivo: su ruta y su clase.
+static func _file_tokens(path: String, text: String) -> Array:
+	var tokens: Array = [{"text": path, "case": true}]
+	for line in text.split("\n"):
+		var code := _strip_comment(line).strip_edges()
+		if code.begins_with("class_name "):
+			var name := code.get_slice("class_name ", 1).get_slice(" ", 0).strip_edges()
+			tokens.append({"text": name, "word": true, "case": true})
+	return tokens
+
+
+## Nombres prohibidos que usa cada vista. files: {ruta: código}.
+## Devuelve {"measures": {clave: apariciones}, "lines": {clave: línea}}.
+static func _separation_hits(files: Dictionary) -> Dictionary:
+	var side_tokens := {"classic": [], "touch": []}
+	var screen_tokens: Array = []
+	for path: String in files:
+		var side := _view_side(path)
+		if side != "":
+			side_tokens[side].append_array(_file_tokens(path, files[path]))
+		elif _is_screen(path):
+			screen_tokens.append_array(_file_tokens(path, files[path]))
+	var measures := {}
+	var lines := {}
+	for path: String in files:
+		var side := _view_side(path)
+		if side == "":
+			continue
+		var other := "touch" if side == "classic" else "classic"
+		var hits := _token_hits(files[path], side_tokens[other] + screen_tokens)
+		for token: String in hits:
+			var key := "%s::%s" % [path.get_file(), token]
+			measures[key] = (hits[token] as Array).size()
+			lines[key] = int(hits[token][0])
+	return {"measures": measures, "lines": lines}
+
+
+## Una excepción solo sobra cuando su archivo deja de nombrar la clase, esté en
+## la carpeta que esté: añade a lo medido las que siguen en el código.
+static func _add_pending_hits(measures: Dictionary, files: Dictionary) -> void:
+	for key: String in VIEW_SEPARATION_HITS:
+		if measures.has(key):
+			continue
+		var file_name := key.get_slice("::", 0)
+		var token := key.get_slice("::", 1)
+		for path: String in files:
+			if path.get_file() != file_name:
+				continue
+			var hits := _token_hits(files[path], [{"text": token, "word": true, "case": true}])
+			if not hits.is_empty():
+				measures[key] = _count(hits)
+
+
 # --- Pruebas ----------------------------------------------------------------
 
 func test_funciones_y_archivos_no_crecen() -> Variant:
@@ -426,6 +500,40 @@ func test_simulacion_no_usa_capas_de_dibujo() -> Variant:
 	var err := _check("capa de dibujo", SIMULATION_LAYER_HITS, hits["measures"], hits["lines"])
 	if err != "":
 		return err
+	return true
+
+
+func test_vistas_clasica_y_tactil_no_se_nombran() -> Variant:
+	var files := {}
+	for path in _all_files():
+		files[path] = FileAccess.get_file_as_string(path)
+	var hits := _separation_hits(files)
+	_add_pending_hits(hits["measures"], files)
+	var err := _check("vista que nombra lo que no debe", VIEW_SEPARATION_HITS,
+			hits["measures"], hits["lines"])
+	if err != "":
+		return err
+	return true
+
+
+## La regla de las vistas con un árbol inventado: detecta clase de la otra
+## interfaz, ruta de la otra y pantalla; no lo común ni los comentarios.
+func test_regla_de_vistas() -> Variant:
+	var files := {
+		"res://ui/classic/a.gd": "class_name ViewA\nvar b := ViewB.new()\nvar t := UiText.new()",
+		"res://ui/touch/b.gd": "class_name ViewB\n# ViewA en un comentario",
+		"res://ui/touch/c.gd": "const A := preload(\"res://ui/classic/a.gd\")\nvar s: DemoScreen",
+		"res://menus/demo_screen.gd": "class_name DemoScreen\nvar a: ViewA\nvar b: ViewB",
+		"res://ui/ui_text.gd": "class_name UiText",
+	}
+	var measures: Dictionary = _separation_hits(files)["measures"]
+	var expected := {
+		"a.gd::ViewB": 1,
+		"c.gd::res://ui/classic/a.gd": 1,
+		"c.gd::DemoScreen": 1,
+	}
+	if measures != expected:
+		return "se esperaba %s y se midió %s" % [str(expected), str(measures)]
 	return true
 
 
@@ -471,3 +579,9 @@ func report() -> void:
 	var layers := _simulation_layer_hits()
 	for key: String in layers["measures"]:
 		print("CAPA %d %s linea %d" % [int(layers["measures"][key]), key, int(layers["lines"][key])])
+	var sources := {}
+	for path in _all_files():
+		sources[path] = FileAccess.get_file_as_string(path)
+	var views := _separation_hits(sources)
+	for key: String in views["measures"]:
+		print("VISTA %d %s linea %d" % [int(views["measures"][key]), key, int(views["lines"][key])])
