@@ -155,6 +155,7 @@ class RuntimeObject:
     transparent: bool = True
     animations: list[dict[str, Any]] = field(default_factory=list)
     image_handles: list[int] = field(default_factory=list)
+    movements: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -169,6 +170,7 @@ class RuntimeObject:
             "transparente": self.transparent,
             "animaciones": self.animations,
             "imagenes": list(self.image_handles),
+            "movimientos": self.movements,
         }
 
 
@@ -420,6 +422,7 @@ class DemoReader:
                     anims, handles = self._parse_active_animations(payload)
                     obj.animations = anims
                     obj.image_handles = handles
+                    obj.movements = self._parse_active_movements(payload)
                 elif obj.type_id == 1:
                     handle = self._parse_backdrop_image(payload)
                     if handle is not None:
@@ -428,6 +431,98 @@ class DemoReader:
             raise RuntimeFormatError(
                 f"FrameItems declara {count} objetos y se leyeron {len(self.objects)}"
             )
+
+    @staticmethod
+    def _parse_active_movements(payload: bytes) -> list[dict[str, Any]]:
+        """Decode MMF2 ObjectCommon movements (ocMovements at offset 4).
+
+        Each entry starts with a 12-byte common header (control u16, type u16,
+        move_at_start u8, padding, dir_at_start u32). For type 5 (Path), a
+        10-byte header follows (num_nodes u16, min_speed u16, max_speed u16,
+        loop u8, reposition_at_end u8, reverse_at_end u8, pad u8) and then
+        18-byte node records (prev u8, step u8, speed u8, dir u8, dx i16,
+        dy i16, cos i16, sin i16, length u16, pause i16, pad u16).
+        """
+        if len(payload) < 8:
+            return []
+        mov_off = struct.unpack_from("<H", payload, 4)[0]
+        if mov_off == 0 or mov_off + 4 > len(payload):
+            return []
+        count = struct.unpack_from("<I", payload, mov_off)[0]
+        movements: list[dict[str, Any]] = []
+        pos = mov_off + 4
+        for idx in range(count):
+            if pos + 16 > len(payload):
+                break
+            _name_off, mov_id, new_mov_off, mov_len = struct.unpack_from("<IIII", payload, pos)
+            pos += 16
+            mabs = mov_off + new_mov_off
+            if mabs + 12 > len(payload) or mabs + mov_len > len(payload):
+                continue
+            mdata = payload[mabs : mabs + mov_len]
+            control, mtype, move_at_start, _p1, _p2, dir_at_start = struct.unpack_from(
+                "<HHBBHI", mdata, 0
+            )
+            entry: dict[str, Any] = {
+                "index": idx,
+                "id": int(mov_id),
+                "type": int(mtype),
+                "control": int(control),
+                "move_at_start": bool(move_at_start),
+                "dir_at_start": int(dir_at_start),
+            }
+            if mtype == 5 and len(mdata) >= 22:
+                num_nodes, min_spd, max_spd, loop, repos, rev, _pad = struct.unpack_from(
+                    "<HHHBBBB", mdata, 12
+                )
+                nodes: list[dict[str, Any]] = []
+                npos = 22
+                for _ni in range(num_nodes):
+                    if npos + 16 > len(mdata):
+                        break
+                    prev_n, step, speed, ndir, dx, dy, cos_i, sin_i, length, pause = (
+                        struct.unpack_from("<BBBBhhhhHh", mdata, npos)
+                    )
+                    nodes.append(
+                        {
+                            "prev": int(prev_n),
+                            "next": int(step),
+                            "speed": int(speed),
+                            "dir": int(ndir),
+                            "dx": int(dx),
+                            "dy": int(dy),
+                            "cos": round(cos_i / 16384.0, 6),
+                            "sin": round(sin_i / 16384.0, 6),
+                            "length": int(length),
+                            "pause": int(pause),
+                        }
+                    )
+                    npos += step if step >= 16 else 18
+                entry.update(
+                    {
+                        "type_name": "path",
+                        "min_speed": int(min_spd),
+                        "max_speed": int(max_spd),
+                        "loop": bool(loop),
+                        "reposition_at_end": bool(repos),
+                        "reverse_at_end": bool(rev),
+                        "nodes": nodes,
+                    }
+                )
+            elif mtype == 4 and len(mdata) >= 18:
+                decel, speed, rand_val = struct.unpack_from("<HHH", mdata, 12)
+                entry.update(
+                    {
+                        "type_name": "ball",
+                        "decel": int(decel),
+                        "speed": int(speed),
+                        "randomizer": int(rand_val),
+                    }
+                )
+            elif mtype == 0:
+                entry["type_name"] = "static"
+            movements.append(entry)
+        return movements
 
     @staticmethod
     def _parse_backdrop_image(payload: bytes) -> int | None:

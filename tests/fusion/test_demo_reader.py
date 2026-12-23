@@ -337,6 +337,46 @@ class TestRealDemoExe(unittest.TestCase):
         self.assertEqual(explosion.ink_param, 128)
         self.assertEqual(len(explosion.image_handles), 6)
 
+    def test_object_movements_decoded(self) -> None:
+        # Nubes con trayectoria (type=5)
+        expected_clouds = {
+            851: 10,  # '1'
+            852: 8,   # '2'
+            850: 7,   # '3'
+            862: 4,   # '5'
+        }
+        for oi, max_speed in expected_clouds.items():
+            movs = self.demo.objects[oi].movements
+            self.assertEqual(len(movs), 1)
+            mov = movs[0]
+            self.assertEqual(mov["type"], 5)
+            self.assertEqual(mov["type_name"], "path")
+            self.assertEqual(mov["max_speed"], max_speed)
+            self.assertTrue(mov["loop"])
+            self.assertTrue(mov["reposition_at_end"])
+            self.assertFalse(mov["reverse_at_end"])
+            self.assertEqual(len(mov["nodes"]), 1)
+            node = mov["nodes"][0]
+            self.assertEqual(node["speed"], max_speed)
+            self.assertEqual(node["dir"], 16)
+            self.assertEqual((node["dx"], node["dy"]), (-320, 0))
+            self.assertEqual(node["length"], 320)
+            self.assertEqual(node["pause"], 0)
+
+        # Death Egg e islas: estaticos (type=0)
+        for oi in (847, 848, 866, 867, 868, 869, 870):
+            movs = self.demo.objects[oi].movements
+            self.assertEqual(len(movs), 1)
+            self.assertEqual(movs[0]["type"], 0)
+            self.assertEqual(movs[0]["type_name"], "static")
+
+        # Fragmentos Active object 6: bouncing ball (type=4)
+        frag_mov = self.demo.objects[859].movements[0]
+        self.assertEqual(frag_mov["type"], 4)
+        self.assertEqual(frag_mov["type_name"], "ball")
+        self.assertEqual(frag_mov["speed"], 20)
+        self.assertEqual(frag_mov["decel"], 14)
+
     def test_export_is_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out_a = Path(tmp) / "a"
