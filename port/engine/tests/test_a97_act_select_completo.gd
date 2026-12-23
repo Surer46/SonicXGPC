@@ -81,6 +81,14 @@ static func _joy(button: JoyButton, pressed := true) -> InputEventJoypadButton:
 	return ev
 
 
+static func _click(pos: Vector2) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = pos
+	ev.pressed = true
+	return ev
+
+
 static func _touch(pos: Vector2, pressed := true, index := 0, device := 0) -> InputEventScreenTouch:
 	var ev := InputEventScreenTouch.new()
 	ev.position = pos
@@ -357,7 +365,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var after_r_id := scr.selected_character_id()
 	scr.handle_input(_key(KEY_Q, true))
 	var after_q_id := scr.selected_character_id()
-	scr.handle_input(_touch(scr.char_slot_rect(0).get_center(), true, 0, 0))
+	scr.handle_input(_click(scr.char_slot_rect(0).get_center()))
 	var after_touch_sonic := scr.selected_character_id()
 	scr.free()
 
@@ -369,7 +377,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 		{"id": "knuckles", "nombre": "KNUCKLES", "retrato": "res://assets/ui/personajes/knuckles.png", "listo": false},
 	]
 	var scr2 := _make_act_select(VIEW_16_9, false, null, null, true, custom_chars)
-	scr2.handle_input(_touch(scr2.char_slot_rect(1).get_center(), true, 0, 0))
+	scr2.handle_input(_click(scr2.char_slot_rect(1).get_center()))
 	var picked_tails := scr2.chosen_character_id()
 	var mem_after_pick := MenuRoutes.selected_character()
 	scr2.free()

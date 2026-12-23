@@ -13,6 +13,8 @@ extends Node2D
 signal action_event_fallback(event: InputEventAction)
 
 const STICK_ACTIONS := TouchControls.STICK_ACTIONS
+## Las 4 direcciones de la palanca de menú, desde la derecha en sentido horario.
+const SECTOR_DIRS: Array[String] = ["right", "down", "left", "up"]
 
 var view_size: Vector2i = UiStyle.MENU_VIEW_WIDE:
 	set(value):
@@ -366,7 +368,7 @@ func _apply_layout() -> void:
 		var cy := b_rect.position.y + (b_rect.size.y - text_h) / 2
 		label.position = Vector2(cx, cy)
 
-	# Cambió la disposición: perilla al centro, sin animación pendiente (A194).
+	# Cambió la disposición o el modo: sin animación pendiente (A194, A223).
 	# No se toca la dirección activa: el dedo y las acciones siguen como estaban.
 	_reset_stick_visuals()
 
@@ -389,7 +391,7 @@ func _update_stick(pos: Vector2) -> void:
 	var is_directional := s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 
 	var next_dir := ""
-	var knob := Vector2.ZERO
+	var free_knob := local_delta.limit_length(TouchLayout.STICK_MAX_TRAVEL)
 	if dist >= TouchLayout.STICK_DEADZONE:
 		var angle := atan2(local_delta.y, local_delta.x)
 		if is_directional:
@@ -400,28 +402,17 @@ func _update_stick(pos: Vector2) -> void:
 				var diff := absf(wrapf(angle - sector_center, -PI, PI))
 				if diff >= (PI / 4.0) + deg_to_rad(TouchLayout.STICK_HYSTERESIS_DEG):
 					_stick_sector = posmod(roundi(angle / (PI / 2.0)), 4)
-			var snap_ang := float(_stick_sector) * (PI / 2.0)
-			knob = Vector2(cos(snap_ang), sin(snap_ang)) * TouchLayout.STICK_MAX_TRAVEL
-			match _stick_sector:
-				0: next_dir = "right"
-				1: next_dir = "down"
-				2: next_dir = "left"
-				3: next_dir = "up"
+			next_dir = SECTOR_DIRS[_stick_sector]
 		else:
-			if dist > TouchLayout.STICK_MAX_TRAVEL:
-				knob = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
-			else:
-				knob = local_delta
 			if absf(local_delta.x) >= absf(local_delta.y):
 				next_dir = "right" if local_delta.x > 0.0 else "left"
 			else:
 				next_dir = "down" if local_delta.y > 0.0 else "up"
 	else:
 		_stick_sector = -1
-		knob = Vector2.ZERO if is_directional else local_delta
 
-	# Solo cambia el destino: la perilla dibujada se acerca a él en _process.
-	_stick_motion.set_target(knob)
+	var snapped_knob := StickMotion.snapped_offset(SECTOR_DIRS.find(next_dir), SECTOR_DIRS.size())
+	_stick_motion.aim(free_knob, snapped_knob, is_directional)
 	if next_dir != _active_dir:
 		_active_dir = next_dir
 		_repeat_ticks = 0
@@ -433,22 +424,23 @@ func _update_stick(pos: Vector2) -> void:
 		_update_stick_visuals()
 
 
-## Suelta la palanca: el destino vuelve al centro y la perilla lo alcanza
-## animada. Con snap = true (ocultar, pausar, cambiar de escena o de
-## disposición) se centra al instante, sin animación pendiente (A194).
+## Suelta la palanca: el destino vuelve al centro y la perilla lo alcanza según
+## el modo (StickMotion). Con snap = true (ocultar, pausar, cambiar de escena)
+## se centra al instante, sin animación pendiente (A194).
 func _reset_stick(snap := false) -> void:
 	_stick_sector = -1
 	_active_dir = ""
 	_repeat_ticks = 0
 	_repeating = false
-	_stick_motion.set_target(Vector2.ZERO)
+	_stick_motion.release()
 	if snap:
 		_stick_motion.reset()
 	_update_stick_visuals()
 
 
 func _reset_stick_visuals() -> void:
-	_stick_motion.reset()
+	var s := _settings if _settings != null else UserSettings.active()
+	_stick_motion.relayout(s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL)
 	_update_stick_visuals()
 
 

@@ -93,8 +93,6 @@ var view_size: Vector2i = VIEW_WIDE:
 		if _setup_done:
 			if _background != null:
 				_background.view_size = value
-			if _touch_controls != null:
-				_touch_controls.view_size = value
 			_apply_layout()
 
 var auto_step: bool = true
@@ -122,6 +120,7 @@ var _chosen_character_id: String = CharacterCatalog.ID_SONIC
 
 var _background: MenuBackground = null
 var _debug_label: UiText = null
+var _classic_root: Node2D = null
 var _frame_sprite: Sprite2D = null
 var _thumb_sprite: Sprite2D = null
 var _thumb_locked_label: UiText = null
@@ -138,7 +137,7 @@ var _char_slots: Array[Dictionary] = []
 var _char_name_text: UiText = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
-var _touch_controls: MenuTouchControls = null
+var _touch_view: ActSelectTouchView = null
 var _fade_rect: ColorRect = null
 var _thumb_cache: Dictionary = {}
 var _portrait_cache: Dictionary = {}
@@ -218,8 +217,6 @@ func step() -> void:
 		view_size = next
 	if _background != null:
 		_background.step()
-	if _touch_controls != null:
-		_touch_controls.step()
 	if phase == Phase.FADE_OUT:
 		fade_tick += 1
 		_apply_fade_visuals()
@@ -231,28 +228,24 @@ func step() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
 		return false
-	if UiInput.is_emulated_mouse(event):
+	if UiInput.is_emulated_mouse(event) or UiInput.is_system_button(event):
 		return false
 	if phase == Phase.FADE_OUT:
 		return false
 
-	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var touch_was_visible := _touch_view != null and _touch_view.visible
 	TouchAvailability.observe_input(event)
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
-	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
-		return true
-
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
-			return _try_pointer(touch.position)
-		return false
+	if TouchAvailability.is_real_touch_event(event):
+		if touch_was_visible and _touch_view != null:
+			_touch_view.handle_input(event)
+		return _touch_view != null and _touch_view.visible
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and (_touch_view == null or not _touch_view.visible):
 			return _try_pointer(mb.position)
 		return false
 
@@ -307,6 +300,7 @@ func refresh_catalog(restore_remembered: bool = false) -> void:
 
 	_rebuild_zone_view()
 	_apply_layout()
+	_push_touch_state()
 	_apply_fade_visuals()
 
 
@@ -491,8 +485,12 @@ func input_hints() -> UiInputHints:
 	return _input_hints
 
 
-func touch_controls() -> MenuTouchControls:
-	return _touch_controls
+func touch_view() -> ActSelectTouchView:
+	return _touch_view
+
+
+func classic_root() -> Node2D:
+	return _classic_root
 
 
 func act_hit_rect(index: int) -> Rect2:
@@ -525,6 +523,12 @@ func all_visible_rects() -> Array[Rect2]:
 	var dbg_r := _text_rect(_debug_label)
 	if dbg_r.size != Vector2.ZERO:
 		out.append(dbg_r)
+	var hr := _header.rect() if _header != null else Rect2()
+	if _touch_view != null and _touch_view.visible:
+		if hr.size != Vector2.ZERO:
+			out.append(hr)
+		out.append_array(_touch_view.occupied_rects())
+		return out
 	if _frame_sprite != null and _frame_sprite.visible:
 		var fsize := _frame_sprite.texture.get_size() if _frame_sprite.texture != null else Vector2(FRAME_SIZE)
 		out.append(Rect2(_frame_sprite.position, fsize))
@@ -555,14 +559,10 @@ func all_visible_rects() -> Array[Rect2]:
 	var cn_r := _text_rect(_char_name_text)
 	if cn_r.size != Vector2.ZERO:
 		out.append(cn_r)
-	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
 	if _input_hints != null and _input_hints.visible:
 		for r in _input_hints.visible_rects():
-			out.append(r)
-	if _touch_controls != null and _touch_controls.visible:
-		for r in _touch_controls.occupied_rects():
 			out.append(r)
 	return out
 
@@ -576,6 +576,7 @@ func _clear_children() -> void:
 	_char_slots.clear()
 	_background = null
 	_debug_label = null
+	_classic_root = null
 	_frame_sprite = null
 	_thumb_sprite = null
 	_thumb_locked_label = null
@@ -588,7 +589,7 @@ func _clear_children() -> void:
 	_char_name_text = null
 	_header = null
 	_input_hints = null
-	_touch_controls = null
+	_touch_view = null
 	_fade_rect = null
 
 
@@ -609,8 +610,12 @@ func _build_nodes() -> void:
 	_debug_label.visible = GameProgress.is_debug_build()
 	add_child(_debug_label)
 
-	_frame_sprite = _make_sprite(self, "ZoneFrame", _load_texture(UiStyle.MENU_ZONE_FRAME_PATH))
-	_thumb_sprite = _make_sprite(self, "ZoneThumb", null)
+	_classic_root = Node2D.new()
+	_classic_root.name = "ClassicView"
+	add_child(_classic_root)
+
+	_frame_sprite = _make_sprite(_classic_root, "ZoneFrame", _load_texture(UiStyle.MENU_ZONE_FRAME_PATH))
+	_thumb_sprite = _make_sprite(_classic_root, "ZoneThumb", null)
 
 	_thumb_locked_label = UiText.new()
 	_thumb_locked_label.name = "ThumbLockedLabel"
@@ -619,7 +624,7 @@ func _build_nodes() -> void:
 	_thumb_locked_label.disabled = false
 	_thumb_locked_label.align = UiText.Align.CENTER
 	_thumb_locked_label.visible = false
-	add_child(_thumb_locked_label)
+	_classic_root.add_child(_thumb_locked_label)
 
 	_arrow_left = UiText.new()
 	_arrow_left.name = "ArrowLeft"
@@ -627,7 +632,7 @@ func _build_nodes() -> void:
 	_arrow_left.selected = true
 	_arrow_left.align = UiText.Align.LEFT
 	_arrow_left.visible = false
-	add_child(_arrow_left)
+	_classic_root.add_child(_arrow_left)
 
 	_arrow_right = UiText.new()
 	_arrow_right.name = "ArrowRight"
@@ -635,28 +640,28 @@ func _build_nodes() -> void:
 	_arrow_right.selected = true
 	_arrow_right.align = UiText.Align.LEFT
 	_arrow_right.visible = false
-	add_child(_arrow_right)
+	_classic_root.add_child(_arrow_right)
 
 	_zone_name_text = UiText.new()
 	_zone_name_text.name = "ZoneName"
 	_zone_name_text.selected = false
 	_zone_name_text.align = UiText.Align.CENTER
-	add_child(_zone_name_text)
+	_classic_root.add_child(_zone_name_text)
 
 	_acts_root = Node2D.new()
 	_acts_root.name = "Acts"
-	add_child(_acts_root)
+	_classic_root.add_child(_acts_root)
 
 	_underline_rect = ColorRect.new()
 	_underline_rect.name = "ActUnderline"
 	_underline_rect.color = _underline_color()
 	_underline_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_underline_rect.visible = false
-	add_child(_underline_rect)
+	_classic_root.add_child(_underline_rect)
 
 	_chars_root = Node2D.new()
 	_chars_root.name = "Characters"
-	add_child(_chars_root)
+	_classic_root.add_child(_chars_root)
 
 	_char_name_text = UiText.new()
 	_char_name_text.name = "CharacterName"
@@ -675,14 +680,16 @@ func _build_nodes() -> void:
 	_input_hints.name = "InputHints"
 	add_child(_input_hints)
 
-	_touch_controls = MenuTouchControls.new()
-	_touch_controls.name = "MenuTouchControls"
-	add_child(_touch_controls)
-	_touch_controls.setup(view_size, _settings)
-	_touch_controls.action_event_fallback.connect(_on_touch_fallback_event)
-	for path in _touch_controls.missing_assets:
-		if not missing_assets.has(path):
-			missing_assets.append(path)
+	_touch_view = ActSelectTouchView.new()
+	_touch_view.name = "TouchView"
+	_touch_view.visible = false
+	add_child(_touch_view)
+	_touch_view.zone_focused.connect(_on_touch_zone_focused)
+	_touch_view.zone_restored.connect(_on_touch_zone_restored)
+	_touch_view.act_selected.connect(_on_touch_act_selected)
+	_touch_view.act_activated.connect(_start_selected_act)
+	_touch_view.character_selected.connect(_select_character)
+	_touch_view.back_requested.connect(_on_touch_back)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -734,8 +741,65 @@ func _init_characters() -> void:
 		})
 
 
-func _on_touch_fallback_event(ev: InputEventAction) -> void:
-	handle_input(ev)
+func _push_touch_state() -> void:
+	if _touch_view == null:
+		return
+	_touch_view.set_state(
+		_visible_zones,
+		selected_zone_index,
+		selected_act_index,
+		_characters,
+		selected_character_index,
+		_chosen_character_id,
+		GameProgress.is_debug_build()
+	)
+	for path in _touch_view.missing_assets:
+		if not missing_assets.has(path):
+			missing_assets.append(path)
+
+
+func _on_touch_zone_focused(index: int) -> void:
+	if index < 0 or index >= _visible_zones.size():
+		return
+	if index == selected_zone_index:
+		return
+	selected_zone_index = index
+	var acts := current_zone_acts()
+	selected_act_index = clampi(selected_act_index, 0, maxi(acts.size() - 1, 0))
+	_remember_current()
+	_rebuild_zone_view()
+	_apply_layout()
+	_push_touch_state()
+	MenuAudio.cursor()
+
+
+func _on_touch_zone_restored(index: int) -> void:
+	if index < 0 or index >= _visible_zones.size():
+		return
+	selected_zone_index = index
+	var acts := current_zone_acts()
+	selected_act_index = clampi(selected_act_index, 0, maxi(acts.size() - 1, 0))
+	_rebuild_zone_view()
+	_apply_layout()
+	_push_touch_state()
+
+
+func _on_touch_act_selected(index: int) -> void:
+	var acts := current_zone_acts()
+	if index < 0 or index >= acts.size():
+		return
+	if index == selected_act_index:
+		return
+	selected_act_index = index
+	_remember_current()
+	_apply_act_selection_visuals()
+	_push_touch_state()
+	MenuAudio.cursor()
+
+
+func _on_touch_back() -> void:
+	MenuAudio.back()
+	_go_back_to_main_menu()
 
 
 func _rebuild_zone_view() -> void:
@@ -874,6 +938,9 @@ func _apply_layout() -> void:
 		_fade_rect.size = Vector2(view_size)
 	if _input_hints != null:
 		_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
+	if _touch_view != null:
+		var header_end := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
+		_touch_view.set_layout(view_size, header_end)
 
 
 func _act_entry_width(index: int) -> int:
@@ -1040,13 +1107,17 @@ func _apply_fade_visuals() -> void:
 
 
 func _sync_controls_and_hints() -> void:
-	if _touch_controls != null:
-		_touch_controls.sync_visibility()
-	var touch_shown := _touch_controls != null and _touch_controls.visible
+	var touch_shown := TouchAvailability.use_touch_view()
+	if _touch_view != null:
+		if touch_shown and not _touch_view.visible:
+			_push_touch_state()
+		_touch_view.set_active(touch_shown)
+		if _classic_root != null:
+			_classic_root.visible = not touch_shown
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
-		if _input_hints.visible:
-			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
+	if _setup_done:
+		_apply_layout()
 
 
 func _move_character(delta: int) -> void:
@@ -1066,6 +1137,7 @@ func _select_character(index: int) -> void:
 		_chosen_character_id = str(ch["id"])
 		MenuRoutes.set_selected_character(_chosen_character_id)
 	_apply_character_visuals()
+	_push_touch_state()
 	if moved:
 		MenuAudio.cursor()
 
@@ -1081,6 +1153,7 @@ func _move_act(delta: int) -> void:
 		selected_act_index = next_act
 		_remember_current()
 		_apply_act_selection_visuals()
+		_push_touch_state()
 		MenuAudio.cursor()
 		return
 	var before := Vector2i(selected_zone_index, selected_act_index)
@@ -1094,6 +1167,7 @@ func _move_act(delta: int) -> void:
 	_remember_current()
 	_rebuild_zone_view()
 	_apply_layout()
+	_push_touch_state()
 	if Vector2i(selected_zone_index, selected_act_index) != before:
 		MenuAudio.cursor()
 
@@ -1107,6 +1181,7 @@ func _move_zone(delta: int) -> void:
 	_remember_current()
 	_rebuild_zone_view()
 	_apply_layout()
+	_push_touch_state()
 	MenuAudio.cursor()
 
 
