@@ -1,8 +1,8 @@
 # Ronda demo
 
-- **Tareas:** 20 · cerradas 15 · por revisar 0 · en curso o en cola 5
-- **Tokens de la ronda:** 2 535 745
-- **Actualizado:** 2026-12-22 19:45
+- **Tareas:** 20 · cerradas 15 · por revisar 1 · en curso o en cola 4
+- **Tokens de la ronda:** 2 816 134
+- **Actualizado:** 2026-12-22 19:49
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -21,8 +21,10 @@
 | T189 | A197: revisar qué objetos de Final Fall 2 no tienen prueba (solo lectura) | corriendo | NVIDIA, SubQ | 4 | 14 654 | 806 files changed, 70696 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T189.md) |
 | T190 | A198: Sonic rodando muy rápido no se frena en seco al entrar en una curva | aceptada | Claude Code | 2 | 202 595 | 808 files changed, 70850 insertions(+), 1272 deletions(-) | [auditoría](auditoria-2026-12-22-T190.md) |
 | T191 | A199: el ariete con pinchos no mueve a Sonic si está sobre suelo fijo | aceptada | Gemini | 1 | 184 266 | 806 files changed, 70542 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T191.md) |
-| T192 | A200: la cinta a cuadros hace bolita a Sonic también al subirla al revés | en cola | SubQ | 1 | 158 819 | 808 files changed, 70398 insertions(+), 1271 deletions(-) | [auditoría](auditoria-2026-12-22-T192.md) |
-| T193 | A201: brillo del fuego de los meteoritos y de los láseres de Eggman en Final Fall 2 | corriendo | SubQ | 1 | 0 | 806 files changed, 70696 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T193.md) |
+| T192 | A200: la cinta a cuadros hace bolita a Sonic también al subirla al revés | corriendo | SubQ | 2 | 158 819 | 819 files changed, 71995 insertions(+), 1271 deletions(-) | [auditoría](auditoria-2026-12-22-T192.md) |
+| T193 | A201: brillo del fuego de los meteoritos y de los láseres de Eggman en Final Fall 2 | por revisar | SubQ | 1 | 280 389 | 810 files changed, 70779 insertions(+), 1269 deletions(-) | [auditoría](auditoria-2026-12-22-T193.md) |
 | T194 | A202: la cápsula de Final Fall 2 es sólida y sin bloques rojos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T194.md) |
-| T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T195.md) |
+| T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | corriendo | Gemini | 1 | 0 | 810 files changed, 71210 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T195.md) |
 | T196 | A204: silencio desde que cae el jefe final hasta la música de victoria | aceptada | Gemini | 2 | 110 434 | 808 files changed, 70976 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T196.md) |
+
+Por revisar: T193 (el veredicto va en la auditoría de cada tarea).
