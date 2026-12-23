@@ -77,23 +77,6 @@ static func _mouse_move(pos: Vector2) -> InputEventMouseMotion:
 	return ev
 
 
-static func _touch(pos: Vector2, pressed := true, index := 0) -> InputEventScreenTouch:
-	var ev := InputEventScreenTouch.new()
-	ev.position = pos
-	ev.pressed = pressed
-	ev.index = index
-	ev.device = 0
-	return ev
-
-
-static func _drag(pos: Vector2, index := 0) -> InputEventScreenDrag:
-	var ev := InputEventScreenDrag.new()
-	ev.position = pos
-	ev.index = index
-	ev.device = 0
-	return ev
-
-
 static func _make_screen(view: Vector2i = VIEW_16_10, mobile: Variant = false) -> DataSelectScreen:
 	var ds: DataSelectScreen = DATA_SELECT_SCENE.instantiate()
 	ds.auto_step = false
@@ -468,15 +451,16 @@ func test_start_game_y_continue_en_menu_principal() -> Variant:
 	return true
 
 
-func test_tactil_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
+## La fila clásica con el ratón; la vista táctil se prueba en A214.
+func test_raton_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 	var st := _isolate()
 	_seed_slots()
 
 	var ds := _make_screen(VIEW_16_10, false)
 	# Empieza en columna 2. Tocar ranura lateral 1 la centra sin lanzar.
 	var r1 := ds.card_screen_rect(1)
-	ds.handle_input(_touch(r1.get_center(), true, 0))
-	ds.handle_input(_touch(r1.get_center(), false, 0))
+	ds.handle_input(_mouse_btn(r1.get_center(), true))
+	ds.handle_input(_mouse_btn(r1.get_center(), false))
 	var after_side_tap := ds.selected_column
 	var phase_after_side := ds.phase
 	ds.snap_camera()
@@ -484,9 +468,9 @@ func test_tactil_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 	# Deslizar hacia la izquierda (mueve la cámara a la derecha hacia columna 3).
 	var start_pt := Vector2(200, 120)
 	var end_pt := Vector2(200 - DataSelectScreen.COLUMN_PITCH * 2, 120)
-	ds.handle_input(_touch(start_pt, true, 1))
-	ds.handle_input(_drag(end_pt, 1))
-	ds.handle_input(_touch(end_pt, false, 1))
+	ds.handle_input(_mouse_btn(start_pt, true))
+	ds.handle_input(_mouse_move(end_pt))
+	ds.handle_input(_mouse_btn(end_pt, false))
 	var after_swipe := ds.selected_column
 	ds.snap_camera()
 
@@ -504,15 +488,15 @@ func test_tactil_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 
 	# Tocar la tarjeta centrada (DELETE) activa modo borrado.
 	var r9 := ds.card_screen_rect(9)
-	ds.handle_input(_touch(r9.get_center(), true, 2))
-	ds.handle_input(_touch(r9.get_center(), false, 2))
+	ds.handle_input(_mouse_btn(r9.get_center(), true))
+	ds.handle_input(_mouse_btn(r9.get_center(), false))
 	var del_phase := ds.phase
 	ds.snap_camera()
 
 	# Tocar ranura 2 ocupada abre diálogo de confirmación.
 	var r2 := ds.card_screen_rect(ds.selected_column)
-	ds.handle_input(_touch(r2.get_center(), true, 3))
-	ds.handle_input(_touch(r2.get_center(), false, 3))
+	ds.handle_input(_mouse_btn(r2.get_center(), true))
+	ds.handle_input(_mouse_btn(r2.get_center(), false))
 	var confirm_phase := ds.phase
 
 	# Tocar botón YES borra ranura 2.

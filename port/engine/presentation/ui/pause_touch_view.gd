@@ -6,6 +6,9 @@ extends Node2D
 ## Solo dibujo y gestos. PauseMenu le pasa lo que hay que enseñar (show_state) y
 ## recibe señales: aquí no se decide qué está bloqueado ni se cambia de estado.
 
+## *_tapped avisa al tocar (para el sonido); *_activated, al acabar el parpadeo.
+signal option_tapped(id: String)
+signal answer_tapped(yes: bool)
 signal option_activated(id: String)
 signal answer_activated(yes: bool)
 signal close_finished
@@ -41,22 +44,17 @@ const PLACE_GAP := 10
 const PLACE_LINE := 11
 const PLACE_SPACE := "  "
 
-const PANEL_SIZE := Vector2(328, 124)
-const PANEL_EDGE := 8
-const PANEL_SKEW := 4.0
-const ANSWER_SIZE := Vector2i(126, 38)
-const ANSWER_GAP := 18
-const PANEL_TITLE_Y := 16
-const PANEL_HINT_Y := 46
-const PANEL_ANSWERS_Y := 68
-const DIM_COLOR := Color(0.0, 0.0, 8.0 / 255.0, 165.0 / 255.0)
-const PANEL_FILL := Color("202038")
-const PANEL_LINE := Color("606890")
-
 var title_texture_path := ""
 ## () -> Image de la partida congelada. Vacío: se lee la pantalla una vez.
 var snapshot_source: Callable = Callable()
+## true: enseña la opción elegida (mando). Con el dedo no hay selección fija.
+var show_cursor := false:
+	set(value):
+		show_cursor = value
+		if _background != null:
+			_apply()
 
+var _blink := TouchBlink.new()
 var _phase: Phase = Phase.HIDDEN
 var _clock := 0.0
 var _view := Vector2i.ZERO
@@ -84,28 +82,7 @@ var _image: TiltedImage = null
 var _place_root: Node2D = null
 var _plates: Dictionary = {}
 var _labels: Dictionary = {}
-var _overlay: _Overlay = null
-var _confirm_title: TouchTitle = null
-var _confirm_hint: UiText = null
-## [NO, YES]
-var _answers: Array[TouchPlate] = []
-var _answer_titles: Array[TouchTitle] = []
-
-
-class _Overlay extends Node2D:
-	var view := Vector2.ZERO
-	var panel := Rect2()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, view), DIM_COLOR)
-		var p := panel
-		var points := PackedVector2Array([
-			p.position + Vector2(PANEL_SKEW, 0), Vector2(p.end.x, p.position.y),
-			p.end - Vector2(PANEL_SKEW, 0), Vector2(p.position.x, p.end.y),
-		])
-		draw_colored_polygon(points, PANEL_FILL)
-		points.append(points[0])
-		draw_polyline(points, PANEL_LINE, 1.0)
+var _overlay: TouchConfirm = null
 
 
 func _init() -> void:
@@ -130,7 +107,7 @@ func set_layout(view_size: Vector2i) -> void:
 	var safe := ScreenMode.safe_rect(view_size)
 	if view_size == _view and safe == _safe:
 		return
-	_gesture.cancel()
+	_cancel_interaction()
 	_view = view_size
 	_safe = safe
 	_background.view_size = view_size
@@ -157,8 +134,7 @@ func show_confirm(title: String, hint: String, yes_selected: bool) -> void:
 		_gesture.cancel()
 	_confirm = true
 	_confirm_yes = yes_selected
-	_confirm_title.set_text(title)
-	_confirm_hint.text = hint
+	_overlay.set_texts(title, hint)
 	_apply()
 
 
@@ -183,7 +159,7 @@ func activate(animate: bool) -> void:
 
 func deactivate() -> void:
 	_cancel_capture()
-	_gesture.cancel()
+	_cancel_interaction()
 	_phase = Phase.HIDDEN
 	visible = false
 
@@ -199,7 +175,7 @@ func forget_snapshot() -> void:
 func play_close() -> bool:
 	if _phase != Phase.OPENING and _phase != Phase.SHOWN:
 		return false
-	_gesture.cancel()
+	_cancel_interaction()
 	# Cerrando a media entrada, se vuelve desde donde estaba.
 	_clock = CLOSE_TIME * (minf(_clock / OPEN_TIME, 1.0) if _phase == Phase.OPENING else 1.0)
 	_phase = Phase.CLOSING
@@ -222,6 +198,17 @@ func advance(delta: float) -> void:
 				return
 			deactivate()
 			close_finished.emit()
+	# Al final: la acción puede empezar la salida, que corre desde el cuadro siguiente.
+	_blink.advance(delta)
+
+
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
+func _cancel_interaction() -> void:
+	_gesture.cancel()
+	_blink.cancel()
 
 
 func _process(delta: float) -> void:
@@ -231,14 +218,16 @@ func _process(delta: float) -> void:
 func handle_input(event: InputEvent) -> bool:
 	if _phase != Phase.SHOWN:
 		return false
+	if _blink.is_running():
+		return true
 	return _gesture.handle_event(event)
 
 
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, \
-		NOTIFICATION_EXIT_TREE:
-			_gesture.cancel()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_EXIT_TREE:
+			_cancel_interaction()
 
 
 func plate(id: String) -> TouchPlate:
@@ -246,7 +235,7 @@ func plate(id: String) -> TouchPlate:
 
 
 func answer_plate(yes: bool) -> TouchPlate:
-	return _answers[1 if yes else 0] if not _answers.is_empty() else null
+	return _overlay.plate(yes) if _overlay != null else null
 
 
 func image_node() -> TiltedImage:
@@ -263,7 +252,7 @@ func plate_hit_rect(id: String) -> Rect2:
 
 
 func answer_hit_rect(yes: bool) -> Rect2:
-	return answer_plate(yes).hit_rect() if _confirm else Rect2()
+	return _overlay.hit_rect(yes) if _confirm else Rect2()
 
 
 func thumbnail_rect() -> Rect2:
@@ -331,24 +320,8 @@ func _build() -> void:
 	add_child(_image)
 	_place_root = _group("Place")
 	_group("Plates")
-	_overlay = _Overlay.new()
-	_overlay.name = "Overlay"
+	_overlay = TouchConfirm.new()
 	add_child(_overlay)
-	_confirm_title = TouchTitle.new()
-	_confirm_title.set_align(UiText.Align.CENTER)
-	_overlay.add_child(_confirm_title)
-	_confirm_hint = _text(_overlay, "")
-	for value: String in ["NO", "YES"]:
-		var piece := TouchPlate.new()
-		piece.name = value
-		piece.set_size(ANSWER_SIZE.x, ANSWER_SIZE.y)
-		_overlay.add_child(piece)
-		_answers.append(piece)
-		var title := TouchTitle.new()
-		title.set_align(UiText.Align.CENTER)
-		title.set_text(value)
-		_overlay.add_child(title)
-		_answer_titles.append(title)
 
 
 func _group(node_name: String) -> Node2D:
@@ -462,26 +435,29 @@ func _apply_plates(progress: float) -> void:
 		var local := progress
 		if progress < 1.0:
 			local = clampf((progress * duration - i * PLATE_DELAY) / span, 0.0, 1.0)
+		var piece: TouchPlate = _plates[id]
+		var lit := _blink.lit_for(piece)
+		var chosen := lit or (show_cursor and selected)
 		var x := _safe.position.x + PLATE_MARGIN + (count - 1 - i) * PLATE_STAGGER
-		x += SELECT_SHIFT if selected else 0
+		x += SELECT_SHIFT if chosen else 0
 		var at := Vector2(roundf(x - (1.0 - _ease(local)) * slide),
 				roundf(_safe.position.y + PLATES_TOP + i * step))
-		var piece: TouchPlate = _plates[id]
 		piece.set_size(_plate_width, PLATE_HEIGHT)
 		piece.position = at
 		if not enabled:
 			piece.set_state(TouchPlate.State.LOCKED)
 		else:
-			piece.set_state(TouchPlate.State.SELECTED if selected else TouchPlate.State.NORMAL)
+			piece.set_state(TouchPlate.State.SELECTED if show_cursor and selected else TouchPlate.State.NORMAL)
 		var height := piece.logical_rect().size.y
 		var label: Node2D = _labels[id]
 		if label is TouchTitle:
 			var title := label as TouchTitle
+			title.set_silver(not (show_cursor or lit))
 			title.position = at + Vector2(floorf(_plate_width / 2.0),
 					floorf((height - title.logical_rect().size.y) / 2.0))
 		else:
 			var text := label as UiText
-			text.selected = selected
+			text.selected = chosen
 			text.disabled = not enabled
 			text.position = at + Vector2(floorf(_plate_width / 2.0),
 					floorf((height - UiStyle.glyph_height() - 2 * UiStyle.TEXT_BOX_PAD) / 2.0))
@@ -525,37 +501,18 @@ func _apply_place(shown: bool) -> void:
 
 func _apply_confirm() -> void:
 	_overlay.visible = _confirm
-	if not _confirm:
-		return
-	var size := Vector2(minf(PANEL_SIZE.x, _safe.size.x - PANEL_EDGE * 2), PANEL_SIZE.y)
-	var panel := Rect2((Vector2(_safe.position) + (Vector2(_safe.size) - size) / 2.0).floor(), size)
-	_overlay.view = Vector2(_view)
-	_overlay.panel = panel
-	_overlay.queue_redraw()
-	var cx := panel.position.x + floorf(panel.size.x / 2.0)
-	_confirm_title.position = Vector2(cx, panel.position.y + PANEL_TITLE_Y)
-	_confirm_hint.position = Vector2(cx, panel.position.y + PANEL_HINT_Y)
-	for i in 2:
-		var piece := _answers[i]
-		var width := piece.logical_rect().size.x
-		var x := cx - width - ANSWER_GAP / 2.0 if i == 0 else cx + ANSWER_GAP / 2.0
-		piece.position = Vector2(floorf(x), panel.position.y + PANEL_ANSWERS_Y)
-		var title := _answer_titles[i]
-		title.position = piece.position + Vector2(floorf(width / 2.0),
-				floorf((piece.logical_rect().size.y - title.logical_rect().size.y) / 2.0))
-	_answers[0].set_state(TouchPlate.State.NORMAL if _confirm_yes else TouchPlate.State.SELECTED)
-	_answers[1].set_state(TouchPlate.State.RED)
-	# YES es rojo y plateado; con el foco, sus letras pasan a doradas.
-	_answer_titles[1].set_silver(not _confirm_yes)
+	if _confirm:
+		_overlay.apply(Vector2(_view), _safe, show_cursor, _confirm_yes, _blink)
 
 
 ## {piezas que se hunden juntas, qué activan}; vacío si no hay nada ahí.
 func _target_at(pos: Vector2) -> Dictionary:
 	if _confirm:
-		for i in 2:
-			if _answers[i].hit_rect().has_point(pos):
-				return {"pieces": [_answers[i], _answer_titles[i]], "yes": i == 1}
-		return {}
+		var answer := _overlay.answer_at(pos)
+		if answer < 0:
+			return {}
+		var yes := answer == 1
+		return {"pieces": [_overlay.plate(yes), _overlay.answer_title(yes)], "yes": yes}
 	for id in _rows:
 		if plate_hit_rect(id).has_point(pos):
 			if not bool(_enabled.get(id, true)):
@@ -580,9 +537,14 @@ func _on_tapped(pos: Vector2) -> void:
 	var target := _target_at(pos)
 	_release_pressed()
 	if target.has("yes"):
-		answer_activated.emit(bool(target["yes"]))
+		var yes := bool(target["yes"])
+		answer_tapped.emit(yes)
+		_blink.start([_overlay.plate(yes)], func() -> void: answer_activated.emit(yes), _apply)
 	elif target.has("id"):
-		option_activated.emit(str(target["id"]))
+		var id := str(target["id"])
+		option_tapped.emit(id)
+		# La miniatura continúa: parpadea la placa CONTINUE.
+		_blink.start([_plates[id]], func() -> void: option_activated.emit(id), _apply)
 
 
 func _release_pressed() -> void:

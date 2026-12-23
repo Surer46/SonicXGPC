@@ -190,17 +190,20 @@ func test_a_menus_con_fondo_completo_y_area_segura() -> Variant:
 			data.setup(view, mobile, s)
 			error += _background_error("data select", data._background, width)
 			# Las tarjetas vecinas asoman a propósito: se mira la elegida y el resto.
-			var rects: Array[Rect2] = []
-			for node: Node in [data.chrome_node(), data.input_hints(), data.touch_controls()]:
-				rects.append_array(_rects(data, node))
+			# En móvil se ve la vista táctil (A214); sus zonas ya van en coordenadas de vista.
+			var rects: Array[Rect2] = data.touch_view().occupied_rects()
+			if not mobile:
+				for node: Node in [data.chrome_node(), data.input_hints()]:
+					rects.append_array(_rects(data, node))
 			error += _check("data select", rects, width)
 			var chrome = data.chrome_node()
-			var bar: Rect2 = chrome.indicator_bar_rect()
-			if not _safe(width).encloses(bar):
-				error += "data select %d: indicador %s" % [width, str(bar)]
-			for arrow: Sprite2D in [chrome._left_arrow, chrome._right_arrow]:
-				if arrow.visible and not _safe(width).encloses(Rect2(arrow.position, arrow.texture.get_size())):
-					error += "data select %d: flecha en %s" % [width, str(arrow.position)]
+			if chrome.visible:
+				var bar: Rect2 = chrome.indicator_bar_rect()
+				if not _safe(width).encloses(bar):
+					error += "data select %d: indicador %s" % [width, str(bar)]
+				for arrow: Sprite2D in [chrome._left_arrow, chrome._right_arrow]:
+					if arrow.visible and not _safe(width).encloses(Rect2(arrow.position, arrow.texture.get_size())):
+						error += "data select %d: flecha en %s" % [width, str(arrow.position)]
 			data.free()
 			_restore(state)
 			if error != "":
@@ -280,6 +283,8 @@ func test_c_pausa() -> Variant:
 					ev.pressed = pressed
 					ev.position = pause.row_hit_rect("options").get_center()
 					pause.handle_input(ev)
+				# La placa parpadea antes de abrir (A224).
+				touch_view.advance(1.0)
 			else:
 				error += _check("pausa", _rects(pause), width)
 				pause.handle_input(_click(pause.row_hit_rect("options").get_center()))
@@ -386,8 +391,13 @@ func test_e_pulsaciones() -> Variant:
 	main.free()
 	var data := DataSelectScreen.new()
 	data.setup(view, true, s)
-	var bar: Rect2 = data.chrome_node().indicator_bar_rect()
-	data.handle_input(_click(Vector2(bar.end.x - 6, bar.get_center().y)))
+	var touch := InputEventScreenTouch.new()
+	touch.position = data.touch_view().row_hit_rect(3).get_center()
+	touch.pressed = true
+	data.handle_input(touch)
+	touch = touch.duplicate()
+	touch.pressed = false
+	data.handle_input(touch)
 	var column := data.selected_column
 	data.free()
 	_restore(state)
@@ -395,8 +405,8 @@ func test_e_pulsaciones() -> Variant:
 		return "el botón BACK táctil no respondió donde se ve"
 	if opened != [MenuRoutes.OPTIONS_SCENE]:
 		return "toque en OPTIONS: %s" % str(opened)
-	if column != DataSelectScreen.COL_DELETE:
-		return "clic en el indicador: columna %d" % column
+	if column != 3:
+		return "toque en la fila de SLOT 3: columna %d" % column
 	return true
 
 
