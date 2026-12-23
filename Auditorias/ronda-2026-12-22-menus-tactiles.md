@@ -2,7 +2,7 @@
 
 - **Tareas:** 17 · cerradas 11 · por revisar 0 · en curso o en cola 6
 - **Tokens de la ronda:** 2 366 266
-- **Actualizado:** 2026-12-22 22:33
+- **Actualizado:** 2026-12-22 22:35
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@
 | T204 | A212: fondo de menús: completar el dibujo del lado izquierdo | aceptada | SubQ | 2 | 240 496 | 1232 files changed, 94417 insertions(+), 1552 deletions(-) | [auditoría](auditoria-2026-12-22-T204.md) |
 | T205 | A213: sonidos de los botones en la pausa | aceptada | Claude Code | 1 | 271 964 | 1230 files changed, 94200 insertions(+), 1551 deletions(-) | [auditoría](auditoria-2026-12-22-T205.md) |
 | T206 | A214: Data Select táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T206.md) |
-| T207 | A215: Act Select táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T207.md) |
+| T207 | A215: Act Select táctil | en cola | Gemini | 1 | 0 | 1242 files changed, 95703 insertions(+), 1565 deletions(-) | [auditoría](auditoria-2026-12-22-T207.md) |
 | T208 | A216: Sound Test táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T208.md) |
 | T209 | A217: Options táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T209.md) |
 | T210 | A218: Options táctil dentro de la pausa | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T210.md) |
