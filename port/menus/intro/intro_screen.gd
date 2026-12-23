@@ -43,12 +43,6 @@ const DURATIONS := {
 	Phase.EMBLEM: IntroEmblem.SPARKLE_ONLY_TICKS + IntroEmblem.EMBLEM_FADE_TICKS,
 }
 
-## Conservadas para pruebas heredadas (test_a168_menus_adaptativos).
-const AUTHORS_LINES := ["EUAN GALLACHER", "& JOSEPH WATERS", "PRESENT"]
-const CHARACTERS_LINES := [
-	"SONIC THE HEDGEHOG", "KNUCKLES THE ECHIDNA", "& MILES \"TAILS\" PROWER", "IN...",
-]
-
 const MELODY := "sonic_3d_blast"
 const SHOUT := "sega"
 ## Sorteos del original: 1 de cada 20 salen los villanos; 1 de cada 16, "SEGA!".
