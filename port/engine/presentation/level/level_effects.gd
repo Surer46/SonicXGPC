@@ -156,13 +156,11 @@ const ANIM_BOSS_PARTICLE := 4
 ## (_order_eggman los mueve al final), así que con z = -2 el fuego se dibuja
 ## detrás del cuerpo y los cañones y delante del decorado Middle.
 const EGGMAN_FIRE_Z := -2
-## 'Boss Destroy' (#2024 / #141): destello en la esquina de la vista, sobre todo
-## el nivel. Entra y sale desvanecéndose; véase BossFlash.
+## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
+## vista. Entra y sale desvanecéndose; véase BossFlash.
 const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
-## 'Boss Destroy' (handle 900 en el Acto 1, 1176 en el Acto 2): capa del destello.
+## Capa del destello del jefe y del destello de escudo.
 const BOSS_FLASH_Z := 50
-## Clave del reflejo del destello en Fx.item (no es un elemento del motor).
-const BOSS_FLASH_ITEM := "boss_flash"
 ## Amplitud en px de la sacudida (AltVal M, #2150-#2158 y #83).
 # ESTIMADO: el valor de M se toma como duración en ticks, como en Fang.
 const SHAKE_PX := 3
@@ -232,6 +230,8 @@ var _broken := {}
 var _rng := RandomNumberGenerator.new()
 ## Destello del jefe (solo dibujo): BossFlash lleva su edad y su alfa.
 var _flash := BossFlash.new()
+## Rectángulo blanco del destello del jefe (solo existe mientras dura).
+var _flash_rect: ColorRect = null
 ## Destello de escudo ('Shield Flash', F10 #949-#953): reutiliza BossFlash.
 var _shield_flash := BossFlash.new()
 ## Rectángulo blanco del destello de escudo (solo existe mientras dura).
@@ -252,8 +252,11 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of :
 	_connect_signals()
 	# Un destello del jefe o de escudo del nivel anterior no sobrevive al reinicio.
 	_flash.reset()
+	_free_flash_rect(_flash_rect)
+	_flash_rect = null
 	_shield_flash.reset()
-	_free_shield_rect()
+	_free_flash_rect(_shield_rect)
+	_shield_rect = null
 	_shake_ticks = 0
 	if level.camera != null:
 		level.camera.offset = Vector2.ZERO
@@ -398,9 +401,9 @@ func _mirror_eggman_fire() -> void:
 
 ## Destello del jefe ('Boss Destroy', Eggman y Fang): BossFlash lleva el alfa
 ## (entra en 15 ticks, se mantiene en 1 mientras flash_on y sale en 60 ticks tras
-## apagarse) y aquí solo se dibuja o se suelta. Si ya no queda jefe en el nivel o
-## el nivel se reinicia, se libera sin esperar. Una sola función para todos los
-## jefes; el handle depende del acto.
+## apagarse) y aquí solo se dibuja como ColorRect del tamaño de la vista o se
+## suelta. Si ya no queda jefe en el nivel, el acto no tiene 'Boss Destroy' o el
+## nivel se reinicia, se libera sin esperar.
 func _step_boss_flash() -> void:
 	var eggman := _level.eggman
 	var fang := _level.fang
@@ -408,18 +411,10 @@ func _step_boss_flash() -> void:
 	var handle := _flash_handle()
 	var on: bool = (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on) \
 		or (boss != null and boss.get("flash_on") == true)
-	if (eggman == null and fang == null and boss == null) or handle < 0 or not _flash.step(on):
-		# Sin jefe, acto sin 'Boss Destroy' o destello terminado: se suelta en el
-		# acto. _drop_mirrors() libera el sprite, que ya no se marca visto.
+	var active := (eggman != null or fang != null or boss != null) and handle >= 0 and _flash.step(on)
+	if not active:
 		_flash.reset()
-		return
-	var cam := _level.camera
-	var fx := _mirror(BOSS_FLASH_ITEM, handle, DIR_RIGHT, cam.cam_x, cam.view_y())
-	if fx == null:
-		_flash.reset()
-		return
-	fx.sprite.z_index = BOSS_FLASH_Z
-	fx.sprite.modulate = Color(1, 1, 1, _flash.alpha())
+	_flash_rect = _update_flash_rect(_flash_rect, "BossFlash", active, _flash.alpha())
 
 
 ## Handle de 'Boss Destroy' en el acto actual; -1 si el acto no lo tiene.
@@ -431,32 +426,43 @@ func _flash_handle() -> int:
 ## sobre toda la vista, sin importar su ancho (hasta 576 en modo adaptativo),
 ## por encima del nivel (BOSS_FLASH_Z) y por debajo del HUD y los controles.
 func _step_shield_flash() -> void:
-	if not _shield_flash.step_shield() or _level == null or _level.camera == null:
-		_free_shield_rect()
-		return
-	if _shield_rect == null:
-		_shield_rect = ColorRect.new()
-		_shield_rect.name = "ShieldFlash"
-		_shield_rect.z_index = BOSS_FLASH_Z
-		_shield_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_shield_rect)
-	var cam := _level.camera
-	_shield_rect.position = Vector2(cam.cam_x, cam.view_y())
-	_shield_rect.size = Vector2(cam.screen_size())
-	_shield_rect.color = Color(
-		BossFlash.SHIELD_COLOR.r,
-		BossFlash.SHIELD_COLOR.g,
-		BossFlash.SHIELD_COLOR.b,
-		_shield_flash.alpha()
+	_shield_rect = _update_flash_rect(
+		_shield_rect, "ShieldFlash", _shield_flash.step_shield(), _shield_flash.alpha()
 	)
 
 
-func _free_shield_rect() -> void:
-	if _shield_rect != null and is_instance_valid(_shield_rect):
-		if _shield_rect.get_parent() == self:
-			remove_child(_shield_rect)
-		_shield_rect.free()
-	_shield_rect = null
+func _update_flash_rect(rect: ColorRect, node_name: String, active: bool, alpha: float) -> ColorRect:
+	if not active or _level == null or _level.camera == null:
+		_free_flash_rect(rect)
+		return null
+	if rect == null or not is_instance_valid(rect):
+		rect = ColorRect.new()
+		rect.name = node_name
+		rect.z_index = BOSS_FLASH_Z
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(rect)
+	var cam := _level.camera
+	rect.position = Vector2(cam.cam_x, cam.view_y())
+	rect.size = Vector2(cam.screen_size())
+	rect.color = Color(
+		BossFlash.SHIELD_COLOR.r,
+		BossFlash.SHIELD_COLOR.g,
+		BossFlash.SHIELD_COLOR.b,
+		alpha
+	)
+	return rect
+
+
+func _free_flash_rect(rect: ColorRect) -> void:
+	if rect != null and is_instance_valid(rect):
+		if rect.get_parent() == self:
+			remove_child(rect)
+		rect.free()
+
+
+## Rectángulo actual del destello del jefe (para pruebas).
+func boss_flash_rect() -> ColorRect:
+	return _flash_rect
 
 
 ## Rectángulo actual del destello de escudo (para pruebas).
