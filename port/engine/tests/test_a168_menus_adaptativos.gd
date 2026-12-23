@@ -311,14 +311,27 @@ func test_d_presentacion_y_titulo() -> Variant:
 				error += "SEGA %d: corredor %d vuelve en %s, no en %s" % [width, i, turned, wanted]
 		sega.free()
 
-		var caption := IntroCaption.new()
-		for lines: Array in [IntroScreen.AUTHORS_LINES, IntroScreen.CHARACTERS_LINES]:
-			caption.show_lines(lines, view)
-			var rects: Array[Rect2] = []
-			for r in caption.line_rects():
-				rects.append(Rect2(r))
-			error += _check("rótulo", rects, width)
-		caption.free()
+		var intro := IntroScreen.new()
+		intro.auto_step = false
+		intro.auto_change_scene = false
+		intro.setup(view, false, 1)
+		var cards := [
+			{"phase": IntroScreen.Phase.AUTHORS, "label": "cartel autores", "area": Rect2(147, 67, 133, 99)},
+			{"phase": IntroScreen.Phase.CHARACTERS, "label": "cartel personajes", "area": Rect2(120, 57, 191, 127)},
+		]
+		var max_ticks := IntroScreen.SEGA_DURATION + IntroScreen.AUTHORS_DURATION + IntroScreen.CHARACTERS_DURATION
+		for entry: Dictionary in cards:
+			var target_phase: IntroScreen.Phase = entry["phase"]
+			while intro.tick < max_ticks and (intro.phase != target_phase or not intro.card_sprite().visible):
+				intro.step()
+			var card := intro.card_sprite()
+			if intro.phase != target_phase or not card.visible or card.texture == null:
+				error += "%s %d: no se mostró en fase %d (tick %d)" % [entry["label"], width, intro.phase, intro.tick]
+			else:
+				var area: Rect2 = entry["area"]
+				var text_rect := Rect2(card.position + area.position * card.scale, area.size * card.scale)
+				error += _check(str(entry["label"]), [text_rect], width)
+		intro.free()
 		_restore(state)
 		if error != "":
 			return error

@@ -32,3 +32,6 @@ desktop.ini
 
 # Notas y salidas temporales de los ejecutores
 .scratch/
+
+# Temporales de Python
+__pycache__/

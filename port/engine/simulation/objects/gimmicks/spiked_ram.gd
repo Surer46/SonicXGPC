@@ -112,15 +112,23 @@ func step(level: Node) -> void:
 	if not loaded:
 		return
 
+	var map: LevelCollisionMap = level.collision_map
 	if dx != 0:
 		for p: Player in level.players:
 			if not p.dead and not p.drowning and is_standing(p) and p.standing_on == self:
-				_drag(p, dx)
+				if not _on_terrain_floor(map, p):
+					_drag(p, dx)
 
 	var d1 := width_pixels + C.SPIKED_RAM_SOLID_EXTRA_W
 	var d2 := C.SPIKED_RAM_Y_RADIUS
 	var d3 := C.SPIKED_RAM_Y_RADIUS + C.SPIKED_RAM_SOLID_EXTRA_D3
 	for p: Player in level.players:
+		var was_on_ram := is_standing(p) and p.standing_on == self
+		var on_terrain := _on_terrain_floor(map, p)
+		var prev_x_sub := p.x_sub
+		var prev_xsp := p.xsp
+		var prev_gsp := p.gsp
+		var prev_pushing := p.pushing
 		var r := SolidObject.solid_always(self, p, d1, d2, d3)
 		if r == SolidObject.SIDE:
 			# #71 (Active 67: jugador a la derecha toca con SensorLeftBig) y
@@ -129,6 +137,32 @@ func step(level: Node) -> void:
 			if on_spike_side:
 				PlayerHealth.touch_chk_hurt2(p, x, level as Level)
 				set_pushing(p, false)
+			elif on_terrain and not was_on_ram and not p.dead and not p.drowning:
+				# A199: el lado sin pinchos de un ariete dentro del terreno no
+				# empuja ni frena a un jugador apoyado en suelo fijo.
+				p.x_sub = prev_x_sub
+				p.xsp = prev_xsp
+				p.gsp = prev_gsp
+				p.pushing = prev_pushing
+				set_pushing(p, false)
+		elif was_on_ram and not p.grounded and not p.dead and not p.drowning and on_terrain:
+			# A199: el ariete se retiró bajo un jugador apoyado en suelo fijo;
+			# no queda en el aire ni un tick.
+			p.grounded = true
+
+
+## A199: true si bajo los pies del jugador hay suelo fijo del terreno a la
+## altura en que está apoyado (mismo rango vertical que el enganche al suelo).
+static func _on_terrain_floor(map: LevelCollisionMap, p: Player) -> bool:
+	if map == null:
+		return false
+	var sy := p.pixel_y() + p.height_radius
+	var px := p.pixel_x()
+	var ang := [0]
+	var d_left := TileSensor.find_floor(map, p.collision_layer_index, true, sy, px - p.width_radius, C.TILE_SIZE, false, true, ang)
+	var d_right := TileSensor.find_floor(map, p.collision_layer_index, true, sy, px + p.width_radius, C.TILE_SIZE, false, true, ang)
+	var dist := mini(d_left, d_right)
+	return dist >= C.GROUND_SNAP_MIN_DISTANCE and dist <= 0
 
 
 ## A181: arrastra al jugador que va encima, pero el arrastre se corta en la
