@@ -82,7 +82,7 @@ static func _heard(what: String, want: String) -> String:
 	var audio := _audio()
 	var total := audio.active_effect_count()
 	var matches := audio.sample_count(want) if want != "" else 0
-	audio.stop_effects()
+	audio.stop_effects(true)
 	var expected := 0 if want == "" else 1
 	if total == expected and matches == expected:
 		return ""
@@ -221,7 +221,7 @@ func test_data_select() -> Variant:
 	if _audio().is_music_playing():
 		err += "la música sigue al entrar al nivel; "
 	screen.free()
-	_audio().stop_effects()
+	_audio().stop_effects(true)
 	for column: int in [DataSelectScreen.COL_NO_SAVE, 1]:
 		if column == 1:
 			SaveStore.new_game(1, CharacterCatalog.ID_SONIC)
@@ -247,7 +247,7 @@ func test_act_select() -> Variant:
 	ActSelectScreen.reset_remembered_selection()
 	MenuRoutes.reset_character_session()
 	var launch := _act_select()
-	_audio().stop_effects()
+	_audio().stop_effects(true)
 	err += _press(launch, KEY_ENTER, "entrar al acto", "warpring")
 	for _i in ActSelectScreen.FADE_OUT_TICKS:
 		launch.step()
@@ -289,12 +289,12 @@ func test_options_y_volumen() -> Variant:
 	s.apply_all(null)
 	screen.handle_input(_key(KEY_UP))
 	var fx_bus := AudioServer.get_bus_index(GameAudio.BUS_EFFECTS)
-	for player in _audio().effect_players():
+	for player in _audio().interface_players():
 		if player.stream != null and player.bus != GameAudio.BUS_EFFECTS:
 			err += "un efecto de menú no sale por el bus Effects; "
 	if not AudioServer.is_bus_mute(fx_bus):
 		err += "SFX a 0 no silencia; "
-	_audio().stop_effects()
+	_audio().stop_effects(true)
 	err += _press(screen, KEY_ESCAPE, "volver", "ding_fix")
 	screen.free()
 	_restore(st)
@@ -322,7 +322,7 @@ func test_sound_test() -> Variant:
 	screen.handle_input(_key(KEY_DOWN))
 	if _audio().last_effect_id() != chosen:
 		err += "el cursor desplaza el efecto en reproducción: '%s'; " % _audio().last_effect_id()
-	_audio().stop_effects()
+	_audio().stop_effects(true)
 	err += _press(screen, KEY_ESCAPE, "volver (suena en el menú)", "")
 	screen.free()
 	var back := _main_menu()
@@ -369,15 +369,15 @@ func test_volumen_por_efecto_no_se_queda() -> Variant:
 	MenuAudio.accept()
 	var quiet := GameAudio.track_volume_to_db(MenuAudio.ACCEPT_VOLUME)
 	var found := false
-	for player in _audio().effect_players():
+	for player in _audio().interface_players():
 		if player.stream != null and absf(player.volume_db - quiet) < 0.05:
 			found = true
 	if not found:
 		err += "ding fix no suena a volumen 30; "
-	_audio().stop_effects()
-	for _i in GameAudio.EFFECT_PLAYER_COUNT:
-		_audio().play_effect("blip")
-	for player in _audio().effect_players():
+	_audio().stop_effects(true)
+	for _i in GameAudio.INTERFACE_PLAYER_COUNT:
+		MenuAudio.cursor()
+	for player in _audio().interface_players():
 		if absf(player.volume_db) > 0.05:
 			err += "el volumen 30 se quedó en un reproductor; "
 			break

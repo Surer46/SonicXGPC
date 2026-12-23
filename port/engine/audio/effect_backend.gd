@@ -5,8 +5,9 @@ extends RefCounted
 
 
 ## Ganancias por canal (0..1) sin contar el volumen de los ajustes.
-## Devuelve el identificador de la voz, o 0 si no la reproduce.
-func play(_id: String, _left: float, _right: float, _loop: bool) -> int:
+## Devuelve el identificador de la voz, o 0 si no la reproduce. interface: voz
+## de interfaz, ajena a la pausa del juego.
+func play(_id: String, _left: float, _right: float, _loop: bool, _interface := false) -> int:
 	return 0
 
 
@@ -14,7 +15,8 @@ func stop_sample(_id: String) -> void:
 	pass
 
 
-func stop_all() -> void:
+## Las voces de interfaz solo se paran si include_interface.
+func stop_all(_include_interface := false) -> void:
 	pass
 
 

@@ -16,6 +16,11 @@ signal resumed
 signal restart_requested
 signal checkpoint_requested
 signal exit_requested
+## Lo que hizo la persona en la lista o en la confirmación (A213): quien monta
+## el menú decide cómo suena. OPTIONS suena por su contenido.
+signal cursor_cued
+signal accept_cued
+signal back_cued
 
 ## Estado de la fila CHECKPOINT.
 enum Checkpoint { HIDDEN, LOCKED, READY }
@@ -276,7 +281,7 @@ func _go_back() -> void:
 		return
 	match _screen:
 		Screen.MAIN:
-			close()
+			_cancel_pause()
 		Screen.CONFIRM:
 			_on_touch_answer(false)
 		Screen.OPTIONS:
@@ -414,7 +419,7 @@ func _handle_main(event: InputEvent) -> void:
 				return
 		return
 	if UiInput.is_back(event) or is_start(event):
-		close()
+		_cancel_pause()
 	elif UiInput.is_up(event):
 		_move(-1)
 	elif UiInput.is_down(event):
@@ -437,6 +442,7 @@ func _handle_confirm(event: InputEvent) -> void:
 	elif UiInput.is_left(event) or UiInput.is_right(event) \
 			or UiInput.is_up(event) or UiInput.is_down(event):
 		_confirm_yes = not _confirm_yes
+		cursor_cued.emit()
 		_refresh()
 	elif UiInput.is_accept(event):
 		_answer()
@@ -457,10 +463,18 @@ func _move(delta: int) -> void:
 	var shown := _touch_rows() if _touch_view.is_active() else row_ids()
 	var ids := shown.filter(_is_enabled)
 	_selected = ids[posmod(ids.find(_selected) + delta, ids.size())]
+	cursor_cued.emit()
 	_refresh()
 
 
+## Salir de la pausa con «atrás» o Start.
+func _cancel_pause() -> void:
+	back_cued.emit()
+	close()
+
+
 func _activate(id: String) -> void:
+	accept_cued.emit()
 	match id:
 		"continue":
 			close()
@@ -494,10 +508,12 @@ func _on_touch_answer(yes: bool) -> void:
 
 func _answer() -> void:
 	if not _confirm_yes:
+		back_cued.emit()
 		_screen = Screen.MAIN
 		_selected = _confirm_id
 		_relayout()
 		return
+	accept_cued.emit()
 	_screen = Screen.DONE
 	_touch.suppressed = true
 	if _confirm_id == "restart":
