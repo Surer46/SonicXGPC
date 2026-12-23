@@ -1,8 +1,8 @@
 # Ronda demo
 
-- **Tareas:** 11 · cerradas 7 · por revisar 0 · en curso o en cola 4
-- **Tokens de la ronda:** 774 146
-- **Actualizado:** 2026-12-22 17:49
+- **Tareas:** 12 · cerradas 8 · por revisar 0 · en curso o en cola 4
+- **Tokens de la ronda:** 954 630
+- **Actualizado:** 2026-12-22 18:02
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -12,8 +12,9 @@
 | T180 | A188: escena de Eggman en Final Fall 2: entra desde fuera de la vista y la cámara no se mueve | aceptada | Claude Code | 1 | 131 583 | 718 files changed, 61364 insertions(+), 1159 deletions(-) | [auditoría](auditoria-2026-12-22-T180.md) |
 | T181 | A189: Sonic mantiene la animación de empujar contra una pared | aceptada | Gemini | 2 | 262 617 | 734 files changed, 62770 insertions(+), 1196 deletions(-) | [auditoría](auditoria-2026-12-22-T181.md) |
 | T182 | A190: la rueda de agarres del Acto 2 usa el bloque dorado al aire libre | aceptada | Claude Code | 2 | 109 131 | 733 files changed, 62531 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T182.md) |
-| T183 | A191: los túneles de Final Fall 2 obligan a rodar y empujan a Sonic | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T183.md) |
+| T183 | A191: los túneles de Final Fall 2 obligan a rodar y empujan a Sonic | corriendo | Claude Code | 1 | 0 | 759 files changed, 65307 insertions(+), 1240 deletions(-) | [auditoría](auditoria-2026-12-22-T183.md) |
 | T184 | A192: menú principal: EXIT también en el móvil y el fondo otra vez centrado | aceptada | SubQ | 1 | 185 789 | 723 files changed, 62069 insertions(+), 1194 deletions(-) | [auditoría](auditoria-2026-12-22-T184.md) |
-| T185 | A193: presentación fiel al original: salida de SEGA, autores y personajes | corriendo | Gemini | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T185.md) |
-| T186 | A194: la palanca táctil se mueve con suavidad, como en Sonic 1 y 2 de móvil | corriendo | SubQ | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T186.md) |
-| T187 | A195: OPTIONS: pestaña ENGINE con «MADE IN» y el logo de Godot | corriendo | Claude Code | 1 | 0 | 739 files changed, 63227 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T187.md) |
+| T185 | A193: presentación fiel al original: salida de SEGA, autores y personajes | aceptada | Gemini | 1 | 132 397 | 745 files changed, 63677 insertions(+), 1191 deletions(-) | [auditoría](auditoria-2026-12-22-T185.md) |
+| T186 | A194: la palanca táctil se mueve con suavidad, como en Sonic 1 y 2 de móvil | corriendo | SubQ | 2 | 0 | 758 files changed, 65468 insertions(+), 1230 deletions(-) | [auditoría](auditoria-2026-12-22-T186.md) |
+| T187 | A195: OPTIONS: pestaña ENGINE con «MADE IN» y el logo de Godot | en cola | Claude Code | 2 | 48 087 | 761 files changed, 65461 insertions(+), 1207 deletions(-) | [auditoría](auditoria-2026-12-22-T187.md) |
+| T188 | A196: borrar IntroCaption y sus textos, ya sin uso | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T188.md) |
