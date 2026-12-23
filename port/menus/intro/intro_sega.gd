@@ -20,7 +20,10 @@ const VILLAINS := "1"
 const SPEED_DIVISOR := 8.0
 ## Ticks por cuadro = 100 / velocidad de animación.
 const ANIM_BASE := 100
-const ZOOM_PER_TICK := 1.07
+## Escala y semitransparencia por tick al salir el fondo (#26).
+const BG_OUT_SCALE_PER_TICK := 1.07
+const BG_OUT_SEMITRANS_PER_TICK := 5.0
+const BG_SEMITRANS_MAX := 128.0
 
 ## Corredores: posición inicial, velocidad y tick de vuelta, héroes y villanos.
 const RUNNERS := [
@@ -36,6 +39,8 @@ var _view := WIDE_SIZE
 var _data: Dictionary = {}
 var _textures: Dictionary = {}
 var _background: Sprite2D = null
+var _base_bg_scale := Vector2.ONE
+var _base_bg_position := Vector2.ZERO
 var _logo: Sprite2D = null
 var _runner_sprites: Array[Sprite2D] = []
 
@@ -54,6 +59,12 @@ func setup(view: Vector2i, p_villains: bool) -> void:
 	_background = _make_sprite("Fondo", _texture("fondo_sega_4x3" if classic else "fondo_sega_16x9"))
 	_fit_background()
 
+	# Orden de dibujo (decisión de Zuy, A193): fondo, logo, corredores.
+	_logo = _make_sprite("LogoSega", _texture("logo_sega"))
+	@warning_ignore("integer_division")
+	_logo.position = Vector2(view / 2)
+	_logo.offset = -_hotspot("logo_sega")
+
 	_runner_sprites.clear()
 	for i in RUNNERS.size():
 		_runner_sprites.append(_make_sprite("Corredor%d" % i, null))
@@ -62,15 +73,11 @@ func setup(view: Vector2i, p_villains: bool) -> void:
 			for key in _frames(i, direction)["orden_cuadros"]:
 				_texture(key)
 
-	_logo = _make_sprite("LogoSega", _texture("logo_sega"))
-	@warning_ignore("integer_division")
-	_logo.position = Vector2(view / 2)
-	_logo.offset = -_hotspot("logo_sega")
-	show_tick(0, -1)
+	show_tick(0, -1, 0.0)
 
 
-## zoom_ticks < 0: el logo aún no crece.
-func show_tick(tick: int, zoom_ticks: int) -> void:
+## out_ticks < 0: el fondo aún no sale.
+func show_tick(tick: int, out_ticks: int = -1, logo_alpha: float = 1.0) -> void:
 	for i in _runner_sprites.size():
 		var sprite := _runner_sprites[i]
 		var direction := RIGHT if tick < turn_tick(i) else LEFT
@@ -82,8 +89,19 @@ func show_tick(tick: int, zoom_ticks: int) -> void:
 		sprite.texture = _texture(key)
 		sprite.position = runner_position(i, tick)
 		sprite.offset = -_hotspot(key)
-	var zoom := pow(ZOOM_PER_TICK, maxi(zoom_ticks, 0))
-	_logo.scale = Vector2(zoom, zoom)
+	_logo.scale = Vector2.ONE
+	_logo.modulate.a = clampf(logo_alpha, 0.0, 1.0)
+	_logo.visible = _logo.modulate.a > 0.0
+	var bg_out := maxi(out_ticks, 0)
+	_background.scale = _base_bg_scale * pow(BG_OUT_SCALE_PER_TICK, bg_out)
+	_background.position = _base_bg_position
+	var bg_alpha := clampf(
+		(BG_SEMITRANS_MAX - bg_out * BG_OUT_SEMITRANS_PER_TICK) / BG_SEMITRANS_MAX,
+		0.0,
+		1.0
+	)
+	_background.modulate.a = bg_alpha
+	_background.visible = bg_alpha > 0.0
 
 
 func turn_tick(index: int) -> int:
@@ -131,6 +149,8 @@ func _fit_background() -> void:
 		_background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_background.scale = Vector2(scale_x, 1.0)
 	_background.position = (Vector2(_view) - size * _background.scale) / 2
+	_base_bg_scale = _background.scale
+	_base_bg_position = _background.position
 
 
 func _frames(index: int, direction: String) -> Dictionary:

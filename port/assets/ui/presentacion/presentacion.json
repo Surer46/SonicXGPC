@@ -639,6 +639,26 @@
         20,
         42
       ]
+    },
+    "autores": {
+      "archivo": "autores.png",
+      "imagen": 8181,
+      "ancho": 426,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "personajes": {
+      "archivo": "personajes.png",
+      "imagen": 8888,
+      "ancho": 426,
+      "alto": 240,
+      "hotspot": [
+        0,
+        0
+      ]
     }
   },
   "animaciones": {
