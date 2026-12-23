@@ -13,7 +13,8 @@ const PERSPECTIVE_SHADER := preload("res://levels/angel_island_destruction/persp
 const Z_BACKGROUND := -100
 const Z_PERSPECTIVE := -5
 const Z_WHITEOUT := 100
-const PERSPECTIVE_ZOOM := 0.34
+const PERSPECTIVE_ZOOM := 0.85
+const PERSPECTIVE_CENTER_Y := 130.0 / 240.0
 
 const OR_COPY_GROUPS: Array[Dictionary] = [
 	{"handle": D.HANDLE_SMOKE_AO19, "order": D.Z_SMOKE, "name": "BackBufferCopy_Smoke"},
@@ -129,6 +130,7 @@ func _build_nodes() -> void:
 	var persp_mat := ShaderMaterial.new()
 	persp_mat.shader = PERSPECTIVE_SHADER
 	persp_mat.set_shader_parameter("zoom", PERSPECTIVE_ZOOM)
+	persp_mat.set_shader_parameter("center_y", PERSPECTIVE_CENTER_Y)
 	_perspective_rect = ColorRect.new()
 	_perspective_rect.name = "PerspectiveClouds"
 	_perspective_rect.material = persp_mat

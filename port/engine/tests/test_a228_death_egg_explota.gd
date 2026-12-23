@@ -265,3 +265,38 @@ func test_flujo_final_fall_2_y_fuera_de_act_select() -> Variant:
 	if not is_white:
 		return "transición desde Final Fall 2 no es fundido a blanco"
 	return true
+
+
+func test_curva_perspectiva_nubes() -> Variant:
+	var sc := _make_scene(VIEW_320, false, 2007)
+	var persp := sc.view().perspective_rect()
+	if persp == null or not (persp.material is ShaderMaterial):
+		sc.free()
+		return "PerspectiveClouds no tiene ShaderMaterial"
+	var mat := persp.material as ShaderMaterial
+	var zoom := float(mat.get_shader_parameter("zoom"))
+	var center_y := float(mat.get_shader_parameter("center_y"))
+	var code := mat.shader.code if mat.shader != null else ""
+	sc.free()
+
+	if center_y < 120.0 / 240.0 or center_y > 140.0 / 240.0:
+		return "center_y fuera de [120..140]/240: %.4f" % center_y
+	if zoom <= 0.0:
+		return "zoom debe ser positivo: %.4f" % zoom
+	if not code.contains("center_y + (SCREEN_UV.y - center_y) / factor"):
+		return "el shader no usa la fórmula inversa desde center_y"
+
+	var f_edge := 1.0 + zoom
+	var top_center := 95.0 / 240.0
+	var bot_center := 185.0 / 240.0
+	var top_edge := center_y + (top_center - center_y) * f_edge
+	var bot_edge := center_y + (bot_center - center_y) * f_edge
+	if top_edge >= top_center:
+		return "la nube superior debe subir en el borde: centro=%.3f borde=%.3f" % [top_center, top_edge]
+	if bot_edge <= bot_center:
+		return "la nube inferior debe bajar en el borde: centro=%.3f borde=%.3f" % [bot_center, bot_edge]
+	var src_top := center_y + (0.0 - center_y) / f_edge
+	var src_bot := center_y + (1.0 - center_y) / f_edge
+	if src_top < 0.0 or src_bot > 1.0:
+		return "la curva genera huecos en los bordes: src_top=%.3f src_bot=%.3f" % [src_top, src_bot]
+	return true
