@@ -277,13 +277,14 @@ func _release_go_back() -> void:
 
 
 func _go_back() -> void:
-	if _closing:
+	if _closing or _touch_view.is_blinking():
 		return
 	match _screen:
 		Screen.MAIN:
 			_cancel_pause()
 		Screen.CONFIRM:
-			_on_touch_answer(false)
+			_confirm_yes = false
+			_answer()
 		Screen.OPTIONS:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = KEY_ESCAPE
@@ -365,6 +366,9 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if event is InputEventMouse:
 			return true
+	# Mientras parpadea no entra nada; pasar a botones ya lo canceló arriba.
+	if _touch_view.is_blinking():
+		return true
 
 	match _screen:
 		Screen.OPTIONS:
@@ -476,8 +480,10 @@ func _cancel_pause() -> void:
 	close()
 
 
-func _activate(id: String) -> void:
-	accept_cued.emit()
+## cue false: el aviso ya salió al tocar.
+func _activate(id: String, cue := true) -> void:
+	if cue:
+		accept_cued.emit()
 	match id:
 		"continue":
 			close()
@@ -494,29 +500,45 @@ func _activate(id: String) -> void:
 			_finish_close()
 
 
+func _on_touch_option_tapped(id: String) -> void:
+	if _screen == Screen.MAIN and not _closing and _is_enabled(id):
+		accept_cued.emit()
+
+
+func _on_touch_answer_tapped(yes: bool) -> void:
+	if _screen != Screen.CONFIRM:
+		return
+	if yes:
+		accept_cued.emit()
+	else:
+		back_cued.emit()
+
+
 func _on_touch_option(id: String) -> void:
 	if _screen != Screen.MAIN or _closing or not _is_enabled(id):
 		return
 	_selected = id
 	_refresh()
-	_activate(id)
+	_activate(id, false)
 
 
 func _on_touch_answer(yes: bool) -> void:
 	if _screen != Screen.CONFIRM:
 		return
 	_confirm_yes = yes
-	_answer()
+	_answer(false)
 
 
-func _answer() -> void:
+func _answer(cue := true) -> void:
 	if not _confirm_yes:
-		back_cued.emit()
+		if cue:
+			back_cued.emit()
 		_screen = Screen.MAIN
 		_selected = _confirm_id
 		_relayout()
 		return
-	accept_cued.emit()
+	if cue:
+		accept_cued.emit()
 	_screen = Screen.DONE
 	_touch.suppressed = true
 	if _confirm_id == "restart":
@@ -742,6 +764,8 @@ func _build() -> void:
 	_touch_view = PauseTouchView.new()
 	_touch_view.title_texture_path = title_texture_path
 	_root.add_child(_touch_view)
+	_touch_view.option_tapped.connect(_on_touch_option_tapped)
+	_touch_view.answer_tapped.connect(_on_touch_answer_tapped)
 	_touch_view.option_activated.connect(_on_touch_option)
 	_touch_view.answer_activated.connect(_on_touch_answer)
 	_touch_view.close_finished.connect(_finish_close)

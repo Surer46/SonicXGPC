@@ -8,7 +8,10 @@ extends Node2D
 
 signal zone_focused(index: int)
 signal zone_restored(index: int)
-signal act_selected(index: int)
+## *_tapped avisa al tocar (elige el acto y suena); act_activated y
+## back_requested, al acabar el parpadeo.
+signal act_tapped(index: int)
+signal back_tapped
 signal act_activated
 signal character_selected(index: int)
 signal back_requested
@@ -62,7 +65,13 @@ const BACK_FROM_CORNER_COMPACT := 23
 const TITLE_DEFAULT_HEIGHT := 16
 
 var missing_assets: Array[String] = []
+## true: enseña el acto elegido (mando). Con el dedo no hay selección fija.
+var show_cursor := false:
+	set(value):
+		show_cursor = value
+		_refresh()
 
+var _blink := TouchBlink.new()
 var _zones: Array[Dictionary] = []
 var _selected_zone: int = 0
 var _selected_act: int = 0
@@ -151,6 +160,7 @@ func set_state(
 	chosen_char_id: String,
 	is_debug: bool
 ) -> void:
+	_blink.cancel()
 	var zones_changed := _zones_differ(zones)
 	var chars_changed := _characters_differ(characters)
 	_zones = zones.duplicate(true)
@@ -194,13 +204,17 @@ func set_active(value: bool) -> void:
 		_refresh()
 
 
+## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
 func cancel_gesture() -> void:
 	_gesture.cancel()
+	_blink.cancel()
 
 
 func handle_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
+	if _blink.is_running():
+		return true
 	return _gesture.handle_event(event)
 
 
@@ -211,6 +225,7 @@ func advance(delta: float) -> void:
 	for item in _act_items:
 		var plate: TouchPlate = item["plate"]
 		plate.advance(delta)
+	_blink.advance(delta)
 
 
 func _process(delta: float) -> void:
@@ -219,7 +234,7 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
+		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
 			cancel_gesture()
 
@@ -603,10 +618,11 @@ func _refresh_act_plates() -> void:
 		var is_dev := _is_debug and state == ActCatalog.ActState.EN_DESARROLLO
 
 		var plate: TouchPlate = item["plate"]
+		var chosen := playable and (_blink.lit_for(plate) or (show_cursor and is_sel))
 		plate.set_size(_plate_width, _plate_height)
 		if not playable:
 			plate.set_state(TouchPlate.State.LOCKED)
-		elif is_sel:
+		elif show_cursor and is_sel:
 			plate.set_state(TouchPlate.State.SELECTED)
 		else:
 			plate.set_state(TouchPlate.State.NORMAL)
@@ -617,14 +633,14 @@ func _refresh_act_plates() -> void:
 		var dev_label: UiText = item["dev_label"]
 		var use_big := TouchTitle.text_width(act_name) + ACT_TITLE_PAD_X <= _plate_width
 		@warning_ignore("integer_division")
-		var shift_x := ACT_TITLE_SELECTED_SHIFT_X if is_sel else 0
+		var shift_x := ACT_TITLE_SELECTED_SHIFT_X if chosen else 0
 		@warning_ignore("integer_division")
 		var text_cx := _plate_width / 2 + shift_x
 		var sink := TouchTitle.PRESS_SINK if plate.is_pressed() and playable else 0.0
 
 		if use_big:
 			title.set_text(act_name)
-			title.set_silver(not (is_sel and playable))
+			title.set_silver(not chosen)
 			var th := int(title.logical_rect().size.y)
 			if th <= 0:
 				th = TITLE_DEFAULT_HEIGHT
@@ -634,7 +650,7 @@ func _refresh_act_plates() -> void:
 		else:
 			title.visible = false
 			fallback.text = act_name
-			fallback.selected = is_sel and playable
+			fallback.selected = chosen
 			fallback.disabled = not playable
 			fallback.position = Vector2(
 				text_cx,
@@ -651,7 +667,8 @@ func _refresh_act_plates() -> void:
 
 func _is_zone_medal_locked(zone_idx: int, middle_idx: int) -> bool:
 	var zone: Dictionary = _zones[zone_idx]
-	if zone_idx == middle_idx and zone_idx == _selected_zone:
+	# Sin cursor no hay acto elegido a la vista: manda la zona entera.
+	if show_cursor and zone_idx == middle_idx and zone_idx == _selected_zone:
 		var acts: Array = zone.get("actos", [])
 		if _selected_act >= 0 and _selected_act < acts.size():
 			return not bool((acts[_selected_act] as Dictionary).get("jugable", false))
@@ -710,7 +727,8 @@ func _on_tapped(pos: Vector2) -> void:
 	if piece == null:
 		return
 	if piece == _back:
-		back_requested.emit()
+		back_tapped.emit()
+		_blink.start([_back], func() -> void: back_requested.emit())
 		return
 	for i in _char_items.size():
 		if _char_items[i]["medal"] == piece:
@@ -719,20 +737,41 @@ func _on_tapped(pos: Vector2) -> void:
 			return
 	for i in _act_items.size():
 		if _act_items[i]["plate"] == piece:
-			if i == _selected_act:
-				act_activated.emit()
-			else:
-				act_selected.emit(i)
+			_play_act(i)
 			return
 	for i in _zone_items.size():
 		if _zone_items[i]["medal"] != piece:
 			continue
 		if i == _motion.target_index():
-			act_activated.emit()
+			_play_first_act(i)
 		else:
 			_motion.go_to(i)
 			zone_focused.emit(i)
 		return
+
+
+func _is_playable(zone_idx: int, act_idx: int) -> bool:
+	var acts: Array = _zones[zone_idx].get("actos", [])
+	return act_idx >= 0 and act_idx < acts.size() \
+			and bool((acts[act_idx] as Dictionary).get("jugable", false))
+
+
+func _play_act(index: int) -> void:
+	if not _is_playable(_selected_zone, index):
+		return
+	# La pantalla elige el acto y rehace las placas antes de que parpadee.
+	act_tapped.emit(index)
+	_blink.start([_act_items[index]["plate"]], func() -> void: act_activated.emit(), _refresh)
+
+
+## El medallón del centro juega el primer acto jugable de su zona.
+func _play_first_act(zone_idx: int) -> void:
+	var acts: Array = _zones[zone_idx].get("actos", [])
+	for i in acts.size():
+		if _is_playable(zone_idx, i):
+			act_tapped.emit(i)
+			_blink.start([_zone_items[zone_idx]["medal"]], func() -> void: act_activated.emit())
+			return
 
 
 func _on_drag_started(_pos: Vector2) -> void:

@@ -68,6 +68,8 @@ static func _event(pos: Vector2, pressed: bool) -> InputEventScreenTouch:
 static func _tap(menu: PauseMenu, pos: Vector2) -> void:
 	menu.handle_input(_event(pos, true))
 	menu.handle_input(_event(pos, false))
+	# Deja acabar el parpadeo (A224).
+	menu.touch_view().advance(0.3)
 
 
 static func _key(key: Key) -> InputEventKey:
@@ -202,9 +204,9 @@ func test_placas_confirmacion_y_opciones() -> Variant:
 		_tap(menu, menu.row_hit_rect(id).get_center())
 		if menu.screen() != PauseMenu.Screen.CONFIRM or menu.confirm_is_yes():
 			err = "%s: sin confirmación con NO" % id
-		elif view.answer_plate(false).state() != TouchPlate.State.SELECTED \
+		elif view.answer_plate(false).state() != TouchPlate.State.NORMAL \
 				or view.answer_plate(true).state() != TouchPlate.State.RED:
-			err = "%s: NO no es dorado o YES no es rojo" % id
+			err = "%s: NO no es normal o YES no es rojo" % id
 		else:
 			_tap(menu, Vector2(3, 3))
 			_tap(menu, view.plate_hit_rect("continue").get_center())
@@ -289,6 +291,7 @@ func test_cambio_de_entrada_y_primer_toque() -> Variant:
 		err = "primer toque: pantalla %d opción %s" % [menu.screen(), menu.selected_id()]
 	if err == "" and menu.touch_controls().visible:
 		err = "salen la palanca u OK y BACK"
+	view.show_cursor = true
 	if err == "" and view.plate(chosen).state() != TouchPlate.State.SELECTED:
 		err = "no conservó la opción al pasar a táctil"
 	if err == "":

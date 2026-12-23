@@ -246,7 +246,7 @@ func test_b_estados_locked_dev_y_personajes() -> Variant:
 	if scr.is_selected_act_playable() != true:
 		err += "PEAK PANIC en debug debería ser jugable. "
 
-	# Zona 1: FINAL FALL (LISTO) -> recordar selección, elegir ACT 2, jugar.
+	# Zona 1: FINAL FALL (LISTO) -> un toque en ACT 2 lo recuerda y lo juega.
 	_tap(scr, view.zone_medal(1).position)
 	if scr.selected_zone_index != 1:
 		err += "no volvió a zona 1 (está en %d, medal1=%s, char_col=%d). " % [
@@ -255,14 +255,11 @@ func test_b_estados_locked_dev_y_personajes() -> Variant:
 	else:
 		_clear_audio()
 		_tap(scr, view.act_plate(1).hit_rect().get_center())
-		h = _heard_exact("blip")
-		if scr.selected_act_index != 1 or h != "":
-			err += "elegir ACT 2 falló: act=%d (%s). " % [scr.selected_act_index, h]
+		h = _heard_exact("warpring")
+		if scr.selected_act_index != 1:
+			err += "elegir ACT 2 falló: act=%d. " % scr.selected_act_index
 		if ActSelectScreen.remembered_scene() != "res://levels/final_fall/act2.tscn":
 			err += "no recordó ACT 2: %s. " % ActSelectScreen.remembered_scene()
-		_clear_audio()
-		_tap(scr, view.act_plate(1).hit_rect().get_center())
-		h = _heard_exact("warpring")
 		if scr.phase != ActSelectScreen.Phase.FADE_OUT or h != "":
 			err += "jugar ACT 2 falló: phase=%d (%s). " % [scr.phase, h]
 
