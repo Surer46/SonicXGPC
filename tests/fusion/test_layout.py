@@ -167,6 +167,24 @@ class TestSyntheticLayoutValidation(unittest.TestCase):
         with self.assertRaises(ValueError):
             export_layout.decode_kcboxb(data[:23])
 
+    def test_is_visible_at_start(self) -> None:
+        visible = mfa_reader.ObjectItem(
+            handle=1162,
+            name="Active 55",
+            type_id=2,
+            type_name="Active",
+            new_object_flags=0x08,
+        )
+        invisible = mfa_reader.ObjectItem(
+            handle=1280,
+            name="Active 18",
+            type_id=2,
+            type_name="Active",
+            new_object_flags=0x00,
+        )
+        self.assertTrue(export_layout.is_visible_at_start(visible))
+        self.assertFalse(export_layout.is_visible_at_start(invisible))
+
 
 class TestRealFinalFallLayout(unittest.TestCase):
     """Integration tests on committed act1.json / act2.json and the real .mfa."""
@@ -231,7 +249,12 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 decor_sort_keys = []
                 draw_orders_by_layer: dict[int, set[int]] = {}
                 for d in doc["decor"]:
-                    self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS)
+                    if "visible_at_start" in d:
+                        self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS + ["visible_at_start"])
+                        self.assertEqual(d["type"], "Active")
+                        self.assertIs(d["visible_at_start"], False)
+                    else:
+                        self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS)
                     self.assertIn(d["type"], ("Backdrop", "Quick Backdrop", "Active"))
                     self.assertIsInstance(d["object"], str)
                     self.assertIsInstance(d["object_handle"], int)
