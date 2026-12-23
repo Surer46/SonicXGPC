@@ -49,7 +49,10 @@ const STICK_ID := "stick"
 const STICK_BASE_SIZE := Vector2i(64, 64)
 const STICK_KNOB_SIZE := Vector2i(40, 40)
 const STICK_MARGIN := Vector2i(16, 16)
-const STICK_MAX_TRAVEL := 10.0
+## Radio interior del aro de la base (arte de A208). La perilla dibujada no se
+## monta sobre él: STICK_MAX_TRAVEL + su radio (20) no lo supera.
+const STICK_RING_INNER_RADIUS := 26.8
+const STICK_MAX_TRAVEL := 6.5
 const STICK_DEADZONE := 6.0
 ## La perilla dibujada recorre el 25 % de lo que le falta por fotograma a 60 Hz
 ## (ports móviles de Sonic 1 y 2) y se pega al destino bajo 0,25 px (A194).
@@ -125,6 +128,44 @@ const ALL_PIECE_IDS := ["stick", "jump", "super", "cambio", "pause"]
 ## Piezas que no se mueven ni cambian de tamaño en el editor: siempre en su
 ## sitio de fábrica (solo las escala BUTTON SIZE).
 const FIXED_PIECE_IDS := ["pause"]
+
+## Piezas en alta definición (A208): mismo nombre de archivo que en TEXTURE_DIR.
+## piezas.json da la medida lógica y el margen transparente que la rodea.
+const HD_DIR := "res://assets/ui/tactil_hd/"
+const HD_PIECES_PATH := HD_DIR + "piezas.json"
+
+static var _hd_pieces: Dictionary = {}
+static var _hd_loaded := false
+
+
+## {texture, rect} en alta definición de lo que muestra sprite, con rect en sus
+## coordenadas locales; vacío si no hay versión (el botón de pausa).
+static func hd_piece(sprite: Sprite2D) -> Dictionary:
+	if sprite.texture == null:
+		return {}
+	if not _hd_loaded:
+		_load_hd_pieces()
+	return _hd_pieces.get(sprite.texture.resource_path, {})
+
+
+static func _load_hd_pieces() -> void:
+	_hd_loaded = true
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_PIECES_PATH))
+	if typeof(data) != TYPE_DICTIONARY:
+		push_error("TouchLayout: no se pudo leer %s" % HD_PIECES_PATH)
+		return
+	for piece: Dictionary in (data["piezas"] as Dictionary).values():
+		var file := str(piece["archivo"])
+		if not ResourceLoader.exists(HD_DIR + file):
+			push_error("TouchLayout: falta la imagen %s" % (HD_DIR + file))
+			continue
+		var margin := float(piece["margen"])
+		var size := Vector2(float(piece["medida"][0]), float(piece["medida"][1]))
+		_hd_pieces[TEXTURE_DIR + file] = {
+			"texture": load(HD_DIR + file) as Texture2D,
+			"rect": Rect2(Vector2(-margin, -margin), size + Vector2(margin, margin) * 2.0),
+		}
+
 
 ## Definiciones adicionales en tiempo de ejecución (p. ej. pruebas o extensiones).
 static var extra_button_defs: Array[Dictionary] = []

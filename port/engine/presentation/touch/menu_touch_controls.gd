@@ -33,6 +33,7 @@ var suppressed: bool = false:
 
 var missing_assets: Array[String] = []
 
+var _hd_mirror: HdLayer.Mirror = null
 var _setup_done := false
 var _settings: UserSettings = null
 var _root: Node2D = null
@@ -166,10 +167,31 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			release_all()
+		NOTIFICATION_PREDELETE:
+			if _hd_mirror != null:
+				_hd_mirror.release()
 
 
 func _exit_tree() -> void:
 	release_all()
+	if _hd_mirror != null:
+		_hd_mirror.release()
+
+
+## Copia en alta definición de los controles (A209).
+func hd_mirror() -> HdLayer.Mirror:
+	return _hd_mirror
+
+
+## Los rótulos se quedan en la vista del juego y van por encima de la capa.
+func _label_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var text_h := float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
+	for entry: Dictionary in _buttons.values():
+		var label: UiText = entry["label"]
+		var box := Rect2(label.align_offset_x(), 0.0, UiText.text_width(label.text), text_h)
+		out.append(HdLayer.transform_of(label) * box)
+	return out
 
 
 func piece_rect(piece_id: String) -> Rect2i:
@@ -241,6 +263,9 @@ static func _placed_rect(
 
 
 func _clear_nodes() -> void:
+	if _hd_mirror != null:
+		_hd_mirror.close()
+		_hd_mirror = null
 	for child in get_children():
 		remove_child(child)
 		child.free()
@@ -290,6 +315,7 @@ func _build_nodes() -> void:
 		}
 
 	_reset_stick_visuals()
+	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, _label_rects)
 
 
 func _make_sprite(node_name: String, tex: Texture2D, parent: Node) -> Sprite2D:
@@ -434,6 +460,7 @@ func _update_stick_visuals() -> void:
 		)
 		var drawn := _stick_motion.drawn()
 		_stick_knob.position = Vector2(roundi(rest.x + drawn.x), roundi(rest.y + drawn.y))
+		_stick_knob.set_meta(HdLayer.EXACT_POSITION, rest + drawn)
 	for dir_name in _stick_arrows.keys():
 		(_stick_arrows[dir_name] as Sprite2D).visible = (dir_name == _active_dir)
 

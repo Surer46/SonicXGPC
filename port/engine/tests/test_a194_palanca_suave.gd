@@ -6,7 +6,7 @@ extends RefCounted
 const TEST_CONFIG := "user://test_a194_settings.cfg"
 const WIDE := Vector2i(427, 240)
 const TOL := 1e-4
-const MAX_TRAVEL := 10.0
+const MAX_TRAVEL := TouchLayout.STICK_MAX_TRAVEL
 
 
 static func _isolate() -> Dictionary:
@@ -90,12 +90,13 @@ func test_nivel_suaviza_perilla_sin_retrasar_acciones() -> Variant:
 		return "la perilla saltó al tocar: %s" % str(drawn_at_touch)
 	if target.distance_to(Vector2(MAX_TRAVEL, 0.0)) > TOL:
 		return "destino tras tocar a la derecha: %s" % str(target)
-	if d1.distance_to(Vector2(2.5, 0.0)) > TOL:
-		return "primer fotograma %s != 25 %% (%s)" % [str(d1), str(Vector2(2.5, 0.0))]
-	if d2.distance_to(Vector2(4.375, 0.0)) > TOL:
-		return "segundo fotograma %s != 43,75 %% (%s)" % [str(d2), str(Vector2(4.375, 0.0))]
-	if d3.distance_to(Vector2(5.78125, 0.0)) > TOL:
-		return "tercer fotograma %s != 57,8 %% (%s)" % [str(d3), str(Vector2(5.78125, 0.0))]
+	var full := Vector2(MAX_TRAVEL, 0.0)
+	if d1.distance_to(full * 0.25) > TOL:
+		return "primer fotograma %s != 25 %% (%s)" % [str(d1), str(full * 0.25)]
+	if d2.distance_to(full * 0.4375) > TOL:
+		return "segundo fotograma %s != 43,75 %% (%s)" % [str(d2), str(full * 0.4375)]
+	if d3.distance_to(full * 0.578125) > TOL:
+		return "tercer fotograma %s != 57,8 %% (%s)" % [str(d3), str(full * 0.578125)]
 	return true
 
 
@@ -114,8 +115,9 @@ func test_120hz_mismo_recorrido_que_60hz() -> Variant:
 	tc.free()
 	_restore(st)
 
-	if at_120.distance_to(Vector2(4.375, 0.0)) > TOL:
-		return "120 Hz tras el mismo tiempo: %s != 43,75 %% (%s)" % [str(at_120), str(Vector2(4.375, 0.0))]
+	var expected := Vector2(MAX_TRAVEL * 0.4375, 0.0)
+	if at_120.distance_to(expected) > TOL:
+		return "120 Hz tras el mismo tiempo: %s != 43,75 %% (%s)" % [str(at_120), str(expected)]
 	return true
 
 
@@ -246,7 +248,7 @@ func test_menus_suavizan_en_free_y_directional() -> Variant:
 		if target.distance_to(Vector2(MAX_TRAVEL, 0.0)) > TOL:
 			err = "modo %d: destino %s" % [int(mode), str(target)]
 			break
-		if d1.distance_to(Vector2(2.5, 0.0)) > TOL:
+		if d1.distance_to(Vector2(MAX_TRAVEL * 0.25, 0.0)) > TOL:
 			err = "modo %d: primer fotograma %s != 25 %%" % [int(mode), str(d1)]
 			break
 		if release_target != Vector2.ZERO:

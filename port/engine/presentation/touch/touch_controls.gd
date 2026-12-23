@@ -54,6 +54,10 @@ var override_offsets: Dictionary = {}
 var override_sizes: Dictionary = {}
 var missing_assets: Array[String] = []
 
+## Zonas de la vista con algo dibujado encima de los controles (el editor).
+var cover_rects: Array[Rect2] = []
+
+var _hd_mirror: HdLayer.Mirror = null
 var _setup_done := false
 var _settings: UserSettings = null
 var _root: Node2D = null
@@ -203,6 +207,9 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			release_all()
+		NOTIFICATION_PREDELETE:
+			if _hd_mirror != null:
+				_hd_mirror.release()
 
 
 func _on_visibility_changed() -> void:
@@ -212,6 +219,13 @@ func _on_visibility_changed() -> void:
 
 func _exit_tree() -> void:
 	release_all()
+	if _hd_mirror != null:
+		_hd_mirror.release()
+
+
+## Copia en alta definición de los controles (A209).
+func hd_mirror() -> HdLayer.Mirror:
+	return _hd_mirror
 
 
 func piece_rect(piece_id: String) -> Rect2i:
@@ -267,6 +281,9 @@ func button_sprite(piece_id: String) -> Sprite2D:
 
 
 func _clear_nodes() -> void:
+	if _hd_mirror != null:
+		_hd_mirror.close()
+		_hd_mirror = null
 	for child in get_children():
 		remove_child(child)
 		child.free()
@@ -314,6 +331,7 @@ func _build_nodes() -> void:
 		}
 
 	_reset_stick_visuals()
+	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, func() -> Array[Rect2]: return cover_rects)
 
 
 func _make_sprite(node_name: String, tex: Texture2D, parent: Node) -> Sprite2D:
@@ -510,6 +528,7 @@ func _update_stick_visuals() -> void:
 		)
 		var drawn := _stick_motion.drawn()
 		_stick_knob.position = Vector2(roundi(rest.x + drawn.x), roundi(rest.y + drawn.y))
+		_stick_knob.set_meta(HdLayer.EXACT_POSITION, rest + drawn)
 	var s := _settings if _settings != null else UserSettings.active()
 	var preview_directional := preview_mode and s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 	for dir_name in _stick_arrows.keys():

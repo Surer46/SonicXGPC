@@ -860,6 +860,33 @@ func _refresh_visuals() -> void:
 	for i in _button_nodes.size():
 		_button_nodes[i].selected = focus_in_buttons and (i == selected_button)
 
+	if _preview_touch != null:
+		_preview_touch.cover_rects = _ui_rects()
+
+
+## Lo que el editor dibuja encima de los controles (marcos, tirador y textos),
+## para que la capa en alta definición no lo tape.
+func _ui_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _frames_drawer != null:
+		for r in _frames_drawer.rects:
+			if r.size.x <= 0 or r.size.y <= 0:
+				continue
+			var outer := Rect2(r).grow(1.0)
+			out.append(Rect2(outer.position, Vector2(outer.size.x, 2.0)))
+			out.append(Rect2(outer.position.x, outer.end.y - 2.0, outer.size.x, 2.0))
+			out.append(Rect2(outer.position, Vector2(2.0, outer.size.y)))
+			out.append(Rect2(outer.end.x - 2.0, outer.position.y, 2.0, outer.size.y))
+		if _frames_drawer.handle_rect.has_area():
+			out.append(Rect2(_frames_drawer.handle_rect))
+	var texts: Array[UiText] = [_title_text, _size_label, _avail_label]
+	texts.append_array(_button_nodes)
+	for t in texts:
+		var r := _text_visual_rect(t)
+		if r.has_area():
+			out.append(r)
+	return out
+
 
 func _refresh_piece_labels(sel_id: String) -> void:
 	var show_controls_labels := mode == Mode.CONTROLS and sel_id != ""
