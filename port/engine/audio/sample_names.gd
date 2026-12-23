@@ -44,8 +44,8 @@ const LOOPED: Array[String] = ["Sound_TailsFly", "Sound_TailsFlyTired"]
 
 # Música y jingles de nivel (A144).
 const SUPER_MUSIC := "Preview 4"
-const INVINCIBLE := "Invincible"
-const SPEED_SHOES := "SpeedShoes"
+const INVINCIBLE := "DemoInvincibility"
+const SPEED_SHOES := "DemoSpeedShoes"
 const ACT_END := "zoneend"
 const GAME_OVER := "00game over"
 const SUPER_FORM_JINGLE := "invincibility"
