@@ -136,8 +136,11 @@ func allows_jump() -> bool:
 
 
 ## F9 #2123 / F10 #2041: sobre 'Active 23' Sonic pasa a rodar (M = 6).
+## El original solo lo hace en 'Active 23'; rodar también en 'Active 14' y
+## 'Active 71' es decisión de Zuy (A200): en todas las cintas a cuadros va
+## hecho bolita, se entre por donde se entre.
 func forces_roll() -> bool:
-	return behavior == "speed_ramp"
+	return behavior == "speed_ramp" or behavior == "speed_ramp_mirror" or behavior == "speed_ramp_long"
 
 
 ## F9 #2124 y #864: sobre 'Active 54', N = 1 y animación 7.
