@@ -71,10 +71,7 @@ const SIMULATION_LAYER_HITS := {
 ## Vistas que nombran a la otra interfaz o a una pantalla:
 ## "<nombre de archivo>::<clase o ruta>" -> apariciones. Por nombre de archivo,
 ## para que mover la vista de carpeta no oculte ni duplique el caso.
-const VIEW_SEPARATION_HITS := {
-	# Texto común dentro de la vista clásica; lo saca A227 (T219).
-	"options_touch_view.gd::OptionsControlsTab": 1,
-}
+const VIEW_SEPARATION_HITS := {}
 
 
 # --- Lectura de archivos -----------------------------------------------------
@@ -447,22 +444,6 @@ static func _separation_hits(files: Dictionary) -> Dictionary:
 	return {"measures": measures, "lines": lines}
 
 
-## Una excepción solo sobra cuando su archivo deja de nombrar la clase, esté en
-## la carpeta que esté: añade a lo medido las que siguen en el código.
-static func _add_pending_hits(measures: Dictionary, files: Dictionary) -> void:
-	for key: String in VIEW_SEPARATION_HITS:
-		if measures.has(key):
-			continue
-		var file_name := key.get_slice("::", 0)
-		var token := key.get_slice("::", 1)
-		for path: String in files:
-			if path.get_file() != file_name:
-				continue
-			var hits := _token_hits(files[path], [{"text": token, "word": true, "case": true}])
-			if not hits.is_empty():
-				measures[key] = _count(hits)
-
-
 # --- Pruebas ----------------------------------------------------------------
 
 func test_funciones_y_archivos_no_crecen() -> Variant:
@@ -502,7 +483,6 @@ func test_vistas_clasica_y_tactil_no_se_nombran() -> Variant:
 	for path in _all_files():
 		files[path] = FileAccess.get_file_as_string(path)
 	var hits := _separation_hits(files)
-	_add_pending_hits(hits["measures"], files)
 	var err := _check("vista que nombra lo que no debe", VIEW_SEPARATION_HITS,
 			hits["measures"], hits["lines"])
 	if err != "":

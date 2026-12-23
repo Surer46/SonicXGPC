@@ -65,7 +65,7 @@ func _rows() -> Array[Dictionary]:
 		var ids := controls.row_ids()
 		if _screen.selected_row >= 0 and _screen.selected_row < ids.size():
 			capturing_slot = ids[_screen.selected_row]
-	return OptionsControlsTab.with_interface_row(OptionRows.build_touch_rows(
+	return OptionRows.with_interface_row(OptionRows.build_touch_rows(
 		_screen._current_tab_id(), _screen._current_rows, in_page, _screen.settings(), capturing_slot
 	), _page_id(), _screen.settings())
 

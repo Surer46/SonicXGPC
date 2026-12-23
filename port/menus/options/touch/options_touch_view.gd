@@ -576,7 +576,7 @@ func _place_controls(row: Dictionary, item: Dictionary, width: int) -> int:
 		"bar":
 			control_w = UiStyle.BAR_WIDTH + BAR_VALUE_GAP + BAR_VALUE_W
 		"cell":
-			control_w = UiText.text_width(OptionsControlsTab.TEXT_PRESS_BUTTON)
+			control_w = UiText.text_width(OptionRows.TEXT_PRESS_BUTTON)
 	var tall := control_w > 0 and ROW_LABEL_X + UiText.text_width(label.text) + LABEL_GAP \
 			+ control_w + ROW_PAD_RIGHT > width
 	var height := TALL_ROW_HEIGHT if tall else ROW_HEIGHT
