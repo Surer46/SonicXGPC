@@ -1,7 +1,17 @@
 class_name LevelParallax
 extends Node2D
-## Parallax de Final Fall (A18b): un Sprite2D por entrada de "parallax" del
-## layout (frame 9 = acto 1, frame 10 = acto 2). Sin nodos de física.
+## Fondo con parallax de un acto (A18b): un Sprite2D por entrada de "parallax"
+## del layout. Sin nodos de física.
+##
+## El motor pone la maquinaria (piezas, caja, mosaico, truncado a entero); la
+## zona pone los datos y las animaciones con un perfil (A229):
+##   profile.vertical_loop_period(object) -> int
+##   profile.horizontal_edge(object) -> Dictionary (HEdge)
+##   profile.y_sign() -> int
+##   profile.step(px, level, background, aspect)
+## Un perfil se registra con register_profile(frame, perfil) al cargarse su zona,
+## así build() necesita solo el frame. Una zona nueva trae su perfil en
+## levels/<zona>/ sin tocar este archivo.
 ##
 ## Preparación, una vez, en el primer step() (F9 #235-#237, F10 #161-#163):
 ##   A, B = ancho y alto de la imagen; C = "y" de la instancia;
@@ -11,7 +21,7 @@ extends Node2D
 ## Cada tick (F9 #1854-#1856, F10 #1769-#1771):
 ##   F += G;  J = izq * D + F;  K = sup * E + C
 ##   X = izq + fmod(J - izq, A)        (el mod sigue el signo del dividendo)
-##   Y = K + AltY (frame 9)  o  K - AltY (frame 10)
+##   Y = K + AltY * signo             (signo del perfil; acto 1 suma, acto 2 resta)
 ##   Fusion guarda la posición en enteros: X e Y se truncan hacia cero (int())
 ##   una sola vez, sobre la suma completa. J, F y AltY siguen en coma flotante.
 ##   Por ese truncado X puede valer exactamente izq - A; la caja, de al menos
@@ -23,19 +33,13 @@ extends Node2D
 ## como el recorte central de la del original que la contiene, sin salirse del
 ## mapa. Una vista más ancha que la de 16:9 (modo adaptativo, A167) no tiene
 ## original: izq es la cámara y H sale de su ancho.
-## Después, y en ese orden porque en el original van más abajo en la lista de
-## eventos, la visibilidad y la Y animada (F9 G225 #2207-#2210, F10 G222
-## #2174-#2185). Por eso la Y dibujada usa la AltY del tick anterior.
-## En el acto 2, entre el movimiento y el G222 va "ff2. 6" (G209 #1899), solo
-## con el grupo 209 activo (ver ff2_group_209_active).
 ##
 ## Orden de dibujo: todo el nodo va en PARALLAX_Z_INDEX, detrás del decorado.
 ## Entre piezas manda el orden del layout (el de instancias del frame): cada
-## una tapa a las anteriores, así que la última queda delante
-## ("Level_Parallax_Piece 16" en el acto 1, "Level_Parallax_Piece 5" en el 2).
+## una tapa a las anteriores, así que la última queda delante.
 ## Cada imagen se repite en horizontal desde su esquina superior izquierda
 ## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
-
+##
 ## Tamaño de la caja y mosaico (A162):
 ##   El alto de la caja sale de "height" del layout (KcBoxB del original), con
 ##   mosaico horizontal y vertical; el ancho A sigue siendo el de la imagen.
@@ -46,7 +50,6 @@ extends Node2D
 ##   dibuja con modulate.a = DEDITHER_ALPHA. Si su altura difiere en 1 px del
 ##   bucle vertical, se añade esa fila copiando la fila 0 para evitar saltos.
 const C = preload("res://engine/physics_constants.gd")
-const FF := preload("res://levels/final_fall/final_fall_rules.gd")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 
 ## Opacidad aplicada a piezas convertidas desde trama de ajedrez.
@@ -56,6 +59,8 @@ const DEDITHER_MIN_ALTERNATION_PCT := 85
 ## Número aproximado de muestras por eje al detectar la trama.
 const DEDITHER_SAMPLE_GRID := 32
 
+## Perfiles de fondo registrados por zona, por frame de Fusion.
+static var _profiles := {}
 ## Caché compartida de texturas convertidas desde trama de ajedrez.
 ## Clave: Vector2i(img_id, loop_period).
 static var _dedither_cache := {}
@@ -69,69 +74,19 @@ static func clear_dedither_cache() -> void:
 	_dedither_cache.clear()
 	_edge_cache.clear()
 
-## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
-## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.
-const SHOW := true
-const HIDE := false
 
-## Frame 9: background -> {pieza: visible} (G225 #2207 y #2208).
-const FF1_VISIBILITY := {
-	FF.BG_STATE_FF1_OUTSIDE: {
-		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
-		"Level_Parallax_Piece0": SHOW, "Level_Parallax_Piece 1": SHOW,
-		"Level_Parallax_Piece 2": SHOW, "Level_Parallax_Piece 3": SHOW,
-		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
-		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
-	},
-	FF.BG_STATE_FF1_INSIDE: {
-		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
-		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
-		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
-		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
-		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
-	},
-}
-
-## Frame 10: G222 #2174/#2175 (background 0, iguales en los dos modos), #2176 /
-## #2177 (1) y #2178 (2). Esta tabla es la de aspect == 1 (4:3, #2176); en 16:9
-## (#2177) se aplica encima FF2_VISIBILITY_16_9.
-## Lo que un evento no nombra conserva su visibilidad ("hp1. 2" no sale en
-## ninguno y "hp1. 7" no sale en #2178).
-const FF2_VISIBILITY := {
-	FF.BG_STATE_FF2_OUTSIDE_2: {
-		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
-		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
-		"hp1. 7": HIDE, "ff2. 6": HIDE,
-		"Level_Parallax_Piece0": SHOW, "Level_Parallax_Piece 1": SHOW,
-		"Level_Parallax_Piece 2": SHOW, "Level_Parallax_Piece 3": SHOW,
-		"Level_Parallax_Piece 4": SHOW, "Level_Parallax_Piece 5": SHOW,
-		"Level_Parallax_Piece 15": SHOW, "Level_Parallax_Piece 16": SHOW,
-	},
-	FF.BG_STATE_FF2_OUTSIDE: {
-		"hp1.1": SHOW, "hp1.2": SHOW, "hp1.3": SHOW, "hp1.4": SHOW,
-		"hp1. 3": HIDE, "hp1. 4": HIDE, "hp1. 5": HIDE, "hp1. 6": HIDE,
-		"hp1. 7": HIDE, "ff2. 6": SHOW,
-		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
-		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
-		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
-		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
-	},
-	FF.BG_STATE_FF2_INSIDE: {
-		"hp1.1": HIDE, "hp1.2": HIDE, "hp1.3": HIDE, "hp1.4": HIDE,
-		"hp1. 3": SHOW, "hp1. 4": SHOW, "hp1. 5": SHOW, "hp1. 6": SHOW,
-		"ff2. 6": HIDE,
-		"Level_Parallax_Piece0": HIDE, "Level_Parallax_Piece 1": HIDE,
-		"Level_Parallax_Piece 2": HIDE, "Level_Parallax_Piece 3": HIDE,
-		"Level_Parallax_Piece 4": HIDE, "Level_Parallax_Piece 5": HIDE,
-		"Level_Parallax_Piece 15": HIDE, "Level_Parallax_Piece 16": HIDE,
-	},
-}
+## Registra el perfil de un frame (lo llama la zona al cargarse). false si el
+## perfil no acepta ese frame.
+static func register_profile(frame: int, p_profile: RefCounted) -> bool:
+	if p_profile == null or not p_profile.supports_frame(frame):
+		return false
+	_profiles[frame] = p_profile
+	return true
 
 
-## F10 #2177 (aspect == 0): lo que cambia respecto a #2176.
-const FF2_VISIBILITY_16_9 := {
-	FF.BG_STATE_FF2_OUTSIDE: {"hp1.2": HIDE, "hp1. 7": SHOW},
-}
+## Perfil registrado para un frame, o null.
+static func profile_for(frame: int) -> RefCounted:
+	return _profiles.get(frame)
 
 
 ## Modo de continuación horizontal por pieza (A179/A186) para imágenes
@@ -140,20 +95,6 @@ enum HEdge {
 	TILE,
 	WIDE,
 	ONCE,
-}
-
-## Continuación horizontal por frame y nombre de objeto (A179/A186).
-## Lo que no figura usa HEdge.TILE (mosaico horizontal).
-const HORIZONTAL_EDGE := {
-	C.FRAME_FINAL_FALL_2: {
-		"hp1. 7": {
-			"mode": HEdge.WIDE,
-			"texture": "res://assets/final_fall/parallax/ff2_islands_wide.png",
-		},
-		"ff2. 6": {
-			"mode": HEdge.ONCE,
-		},
-	},
 }
 
 
@@ -194,14 +135,15 @@ class Piece:
 	var loop_period := 0
 
 
+## Perfil de la zona para este fondo (ver register_profile).
+var profile: RefCounted = null
 ## En el orden del layout.
 var pieces: Array[Piece] = []
 var frame_index := -1
-## Grupo 209 del frame 10 (pelea del jefe). Lo activa F10 #1878 al empezar la
-## pelea y ningún evento lo desactiva. step() sigue los cambios del jefe de zona
-## (level.zone_boss); al reiniciarse la pelea el fondo vuelve a su sitio.
+## Grupo de la pelea del jefe activo (lo pone el perfil; F10 #1878). Ningún
+## evento lo desactiva; al reiniciarse la pelea el fondo vuelve a su sitio.
 var ff2_group_209_active := false
-var _boss_group := false
+var boss_group := false
 
 var _by_name := {}
 ## Vista para la que están preparadas las cajas (ZERO = sin preparar).
@@ -211,10 +153,10 @@ var _map_width := 0
 
 
 ## Carga las piezas del layout. Devuelve false (con push_error) si el archivo
-## no existe, el schema no es el esperado, no trae "parallax" o el frame no es
-## de Final Fall; no deja nada a medias. Una imagen faltante avisa y se omite,
-## como en LevelDecor.
-func build(layout_path: String, p_frame_index: int) -> bool:
+## no existe, el schema no es el esperado, no trae "parallax" o no hay perfil
+## para el frame; no deja nada a medias. p_profile manda sobre el registrado.
+## Una imagen faltante avisa y se omite, como en LevelDecor.
+func build(layout_path: String, p_frame_index: int, p_profile: RefCounted = null) -> bool:
 	clear()
 	var data: Variant = LevelDataCache.get_json(layout_path)
 	if typeof(data) != TYPE_DICTIONARY \
@@ -222,7 +164,8 @@ func build(layout_path: String, p_frame_index: int) -> bool:
 			or typeof(data.get("parallax")) != TYPE_ARRAY:
 		push_error("LevelParallax.build: layout inválido: %s" % layout_path)
 		return false
-	if p_frame_index != C.FRAME_FINAL_FALL_1 and p_frame_index != C.FRAME_FINAL_FALL_2:
+	profile = p_profile if p_profile != null else profile_for(p_frame_index)
+	if profile == null or not profile.supports_frame(p_frame_index):
 		push_error("LevelParallax.build: frame sin parallax portado: %d" % p_frame_index)
 		return false
 	frame_index = p_frame_index
@@ -249,8 +192,9 @@ func clear() -> void:
 	_prepared_view = Vector2i.ZERO
 	_map_width = 0
 	frame_index = -1
+	profile = null
 	ff2_group_209_active = false
-	_boss_group = false
+	boss_group = false
 
 
 ## Pieza por nombre de objeto del layout; null si no está.
@@ -258,10 +202,10 @@ func piece(object: String) -> Piece:
 	return _by_name.get(object)
 
 
-## Un tick: coloca cada pieza según la cámara del nivel y luego aplica la
-## visibilidad y la Y animada del valor actual de `background`.
+## Un tick: coloca cada pieza según la cámara del nivel y luego deja que el
+## perfil aplique su visibilidad y animaciones.
 func step(level: Level) -> void:
-	if level == null or level.camera == null:
+	if level == null or level.camera == null or profile == null:
 		return
 	var view_size := level.camera.screen_size()
 	if _prepared_view != view_size:
@@ -270,16 +214,8 @@ func step(level: Level) -> void:
 	var top := level.camera.view_y()
 	for p in pieces:
 		_move(p, left, top)
-	_follow_boss(level)
-	# G209 va antes que G222 en la lista de eventos (#1899 < #2174).
-	if frame_index == C.FRAME_FINAL_FALL_2 and ff2_group_209_active:
-		_animate_ff2_boss()
-	var background := level.triggers.background_state
-	_apply_visibility(background, ScreenMode.aspect_for_width(view_size.x))
-	if frame_index == C.FRAME_FINAL_FALL_1:
-		_animate_ff1(background)
-	else:
-		_animate_ff2(background)
+	profile.step(self, level, level.triggers.background_state,
+			ScreenMode.aspect_for_width(view_size.x))
 
 
 ## Ancho de la vista del original que corresponde a una vista de view_width.
@@ -303,16 +239,23 @@ func original_left(cam_x: int, view_width: int) -> int:
 	return left
 
 
+## Suma a la AltY de una pieza (animaciones del perfil).
+func add_y(object: String, amount: float) -> void:
+	var p := piece(object)
+	if p != null:
+		p.alt_y += amount
+
+
 func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	var p := Piece.new()
 	p.object = str(entry["object"])
-	p.loop_period = _vertical_loop_period(p.object)
+	p.loop_period = profile.vertical_loop_period(p.object)
 	var resolved := _resolve_dithered_texture(img_id, tex, p.loop_period)
 	var final_tex: Texture2D = resolved["texture"]
 	var was_dithered: bool = resolved["dithered"]
 	p.base_texture = final_tex
 	p.img_id = img_id
-	var edge_cfg := _horizontal_edge_config(p.object)
+	var edge_cfg: Dictionary = profile.horizontal_edge(p.object)
 	p.h_edge = int(edge_cfg.get("mode", HEdge.TILE))
 	p.wide_texture_path = str(edge_cfg.get("texture", ""))
 	p.a = final_tex.get_width()
@@ -338,20 +281,6 @@ func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	p.sprite = s
 	pieces.append(p)
 	_by_name[p.object] = p
-
-
-func _vertical_loop_period(object_name: String) -> int:
-	if frame_index == C.FRAME_FINAL_FALL_2 and object_name == "hp1.3":
-		return int(C.PARALLAX_FF2_HP1_3_LIMIT)
-	return 0
-
-
-func _horizontal_edge_config(object_name: String) -> Dictionary:
-	var frame_edges: Dictionary = HORIZONTAL_EDGE.get(frame_index, {})
-	var entry: Variant = frame_edges.get(object_name)
-	if typeof(entry) == TYPE_DICTIONARY:
-		return entry
-	return {"mode": HEdge.TILE}
 
 
 static func _rgba8_image(tex: Texture2D) -> Image:
@@ -526,88 +455,5 @@ func _move(p: Piece, left: int, top: int) -> void:
 	var j := left * p.d + p.f
 	var k := top * p.e + p.c
 	var x := left + fmod(j - left, float(p.a))
-	var y := k + p.alt_y if frame_index == C.FRAME_FINAL_FALL_1 else k - p.alt_y
+	var y: float = k + p.alt_y * profile.y_sign()
 	p.sprite.position = Vector2(int(x), int(y))
-
-
-func _apply_visibility(background: int, aspect: ScreenMode.Aspect) -> void:
-	var table: Dictionary = FF1_VISIBILITY if frame_index == C.FRAME_FINAL_FALL_1 else FF2_VISIBILITY
-	var wanted: Dictionary = table.get(background, {})
-	if frame_index == C.FRAME_FINAL_FALL_2 and aspect != ScreenMode.Aspect.ASPECT_4_3:
-		wanted = wanted.merged(FF2_VISIBILITY_16_9.get(background, {}), true)
-	for object: String in wanted:
-		var p := piece(object)
-		if p != null:
-			p.sprite.visible = wanted[object]
-
-
-## F9 G225 #2209 y #2210.
-func _animate_ff1(background: int) -> void:
-	var p := piece("hp1.3")
-	if p == null:
-		return
-	if background == FF.BG_STATE_FF1_INSIDE:
-		p.alt_z += C.PARALLAX_FF1_HP1_3_Z_STEP
-		p.alt_y += C.PARALLAX_FF1_HP1_3_STEP
-	if p.alt_z > C.PARALLAX_FF1_HP1_3_Z_LIMIT:
-		p.alt_y = 0.0
-		p.alt_z = 0
-
-
-## Grupo 209 según el jefe (#1878); solo actúa cuando cambia.
-func _follow_boss(level: Level) -> void:
-	var active: bool = level.zone_boss != null and level.zone_boss.get("group_209_active") == true
-	if active == _boss_group:
-		return
-	_boss_group = active
-	ff2_group_209_active = active
-	var p := piece("ff2. 6")
-	if not active and p != null:
-		p.alt_y = 0.0
-
-
-## F10 G209 #1899.
-func _animate_ff2_boss() -> void:
-	var p := piece("ff2. 6")
-	if p != null and p.alt_y > C.PARALLAX_FF2_FF2__6_LIMIT:
-		p.alt_y += C.PARALLAX_FF2_FF2__6_STEP
-
-
-## F10 G222 #2179-#2185, en el orden de los eventos.
-func _animate_ff2(background: int) -> void:
-	if background == FF.BG_STATE_FF2_OUTSIDE:
-		_add_y("hp1.3", C.PARALLAX_FF2_HP1_3_STEP)
-		_add_y("hp1.2", C.PARALLAX_FF2_HP1_2_STEP)
-		_add_y("hp1.1", C.PARALLAX_FF2_HP1_1_STEP)
-		_add_y("hp1. 2", C.PARALLAX_FF2_HP1__2_STEP)
-		_add_y("hp1. 7", C.PARALLAX_FF2_HP1__7_STEP)
-	var p := piece("hp1.3")
-	if p != null and p.alt_y >= C.PARALLAX_FF2_HP1_3_LIMIT:
-		p.alt_y = 0.0
-	p = piece("hp1.2")
-	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1_2_LIMIT:
-		p.alt_y = 0.0
-		var twin := piece("hp1. 7")
-		if twin != null:
-			twin.alt_y = 0.0
-	p = piece("hp1.1")
-	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1_1_LIMIT:
-		p.alt_y = 0.0
-	p = piece("hp1. 2")
-	if p != null and p.alt_y <= C.PARALLAX_FF2_HP1__2_LIMIT:
-		p.alt_y = 0.0
-	p = piece("hp1. 4")
-	if p == null:
-		return
-	if background == FF.BG_STATE_FF2_INSIDE:
-		p.alt_z += C.PARALLAX_FF2_HP1__4_Z_STEP
-		p.alt_y += C.PARALLAX_FF2_HP1__4_STEP
-	if p.alt_z > C.PARALLAX_FF2_HP1__4_Z_LIMIT:
-		p.alt_y = 0.0
-		p.alt_z = 0
-
-
-func _add_y(object: String, amount: float) -> void:
-	var p := piece(object)
-	if p != null:
-		p.alt_y += amount

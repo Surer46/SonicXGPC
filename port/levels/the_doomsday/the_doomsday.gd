@@ -142,7 +142,23 @@ static func backdrop_config() -> Dictionary:
 		"falling_handle": OBJ_DEATH_EGG,
 		"falling_right_margin": DEATH_EGG_RIGHT_MARGIN,
 		"falling_start_y": DEATH_EGG_START_Y,
+		# Trayectoria del Death Egg, decodificada de pinball.mvx (A122): velocidad
+		# 1, deceleración 0, gravedad 0, máscara de dirección 0x200000 = dirección
+		# 21 de 32 (0 derecha, 8 arriba, 16 izquierda, 24 abajo: abajo a la
+		# izquierda) y arranque 1. La escala 1/10 se deduce de que toca el planeta
+		# a los 30 s: de (392, 34) a (292, 184), con el planeta en y = 185.
+		"falling_dir_32": 21,
+		"falling_speed": 0.1,
 		"explosion_handle": OBJ_EXPLOSION,
+		# El temporizador pasa los 30 s (#323): a partir de ese tick, si el Death
+		# Egg ya tocó el planeta, empiezan las explosiones.
+		"explosion_start_ticks": 30 * 60,
+		"explosion_interval_ticks": 6,
+		"explosion_spread_x": 20,
+		"explosion_spread_y": 20,
+		# Opacidad de las explosiones: acción 39 del .mfa (coeficiente 100/255) ->
+		# alfa ≈ 155/255.
+		"explosion_alpha": 155.0 / 255.0,
 	}
 
 
