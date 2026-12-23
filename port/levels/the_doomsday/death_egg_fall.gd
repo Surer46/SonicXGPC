@@ -35,6 +35,16 @@ var _input_hints: UiInputHints = null
 var _follows_window := false
 
 
+func _notification(what: int) -> void:
+	MenuGoBack.handle_notification(self, what, _on_go_back_request)
+
+
+func _on_go_back_request() -> void:
+	if not _setup_done or _finished:
+		return
+	skip()
+
+
 func _ready() -> void:
 	if not _setup_done:
 		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))

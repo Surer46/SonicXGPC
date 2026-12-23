@@ -56,28 +56,7 @@ const FADE_OUT_TICKS := 25
 const MOUSE_POINTER_ID := -100
 
 
-class _SelectionFrame extends Node2D:
-	var frame_size: Vector2 = SELECTION_SIZE
-	var frame_color: Color = COLOR_SELECTION_GOLD:
-		set(value):
-			if frame_color.is_equal_approx(value):
-				return
-			frame_color = value
-			queue_redraw()
-
-	func _draw() -> void:
-		var outer := Rect2(Vector2.ZERO, frame_size)
-		_draw_outline(outer, COLOR_SELECTION_DARK, float(SELECTION_OUTER_PX))
-		var mid := outer.grow(-float(SELECTION_OUTER_PX))
-		_draw_outline(mid, frame_color, float(SELECTION_MAIN_PX))
-		var inner := mid.grow(-float(SELECTION_MAIN_PX))
-		_draw_outline(inner, COLOR_SELECTION_DARK, float(SELECTION_INNER_PX))
-
-	func _draw_outline(rect: Rect2, color: Color, thickness: float) -> void:
-		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, thickness), color, true)
-		draw_rect(Rect2(rect.position.x, rect.end.y - thickness, rect.size.x, thickness), color, true)
-		draw_rect(Rect2(rect.position.x, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
-		draw_rect(Rect2(rect.end.x - thickness, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+const _SelectionFrame := preload("res://menus/data_select/data_select_selection_frame.gd")
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -138,6 +117,27 @@ var _fade_rect: ColorRect = null
 var _safe := Rect2i()
 ## TouchAvailability.view_state() con el que está montada la pantalla.
 var _view_state: Array = []
+
+
+func _notification(what: int) -> void:
+	MenuGoBack.handle_notification(self, what, _on_go_back_request)
+
+
+func _on_go_back_request() -> void:
+	if not _setup_done or phase == Phase.FADE_OUT or (_touch_view != null and _touch_view.is_blinking()):
+		return
+	MenuAudio.back()
+	if phase == Phase.DELETE_CONFIRM:
+		phase = Phase.BROWSE if (_touch_view != null and _touch_view.visible) else Phase.DELETE_SELECT
+		confirm_choice = 0
+		confirm_slot = 0
+		_refresh_all()
+	elif phase == Phase.DELETE_SELECT:
+		phase = Phase.BROWSE
+		selected_column = COL_DELETE
+		_refresh_all()
+	else:
+		_go_back_to_main_menu()
 
 
 func _ready() -> void:

@@ -200,6 +200,10 @@ func set_layout(view_size: Vector2i, header_bottom: int) -> void:
 	_apply_layout()
 
 
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
 func set_active(value: bool) -> void:
 	if visible == value:
 		return

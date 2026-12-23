@@ -240,6 +240,10 @@ func snap_to_selection() -> void:
 	_apply()
 
 
+func is_blinking() -> bool:
+	return _blink.is_running()
+
+
 ## Muestra u oculta la vista; al cambiar, el gesto en curso se cancela.
 func set_active(value: bool) -> void:
 	if visible == value:

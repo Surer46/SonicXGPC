@@ -109,16 +109,7 @@ var _view_state: Array = []
 
 
 static func sanitize_name(raw: String) -> String:
-	UiStyle.ensure_loaded()
-	var upper := raw.to_upper()
-	var out := ""
-	for i in upper.length():
-		var ch := upper.substr(i, 1)
-		if ch == " " or UiStyle.has_glyph(ch):
-			out += ch
-		else:
-			out += " "
-	return out.strip_edges()
+	return SoundTestText.sanitize_name(raw)
 
 
 static func fit_text_width(text: String, max_width: int) -> String:
@@ -126,11 +117,7 @@ static func fit_text_width(text: String, max_width: int) -> String:
 
 
 static func format_time(seconds: float) -> String:
-	var total := maxi(int(floorf(maxf(seconds, 0.0))), 0)
-	@warning_ignore("integer_division")
-	var mins := total / 60
-	var secs := total % 60
-	return "%d:%02d" % [mins, secs]
+	return SoundTestText.format_time(seconds)
 
 
 static func progress_segments(position_sec: float, duration_sec: float) -> int:
@@ -138,6 +125,17 @@ static func progress_segments(position_sec: float, duration_sec: float) -> int:
 		return 0
 	var ratio := clampf(position_sec / duration_sec, 0.0, 1.0)
 	return clampi(int(roundf(ratio * float(UiStyle.BAR_SEGMENTS))), 0, UiStyle.BAR_SEGMENTS)
+
+
+func _notification(what: int) -> void:
+	MenuGoBack.handle_notification(self, what, _on_go_back_request)
+
+
+func _on_go_back_request() -> void:
+	if not _setup_done or _left or (_touch_view != null and _touch_view.is_blinking()):
+		return
+	_on_touch_back_tapped()
+	_leave()
 
 
 func _ready() -> void:

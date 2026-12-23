@@ -194,6 +194,14 @@ func _init() -> void:
 
 
 ## Lo mismo que SoundTestScreen.fit_text_width(): recorta al ancho disponible.
+static func sanitize_name(raw: String) -> String:
+	return SoundTestText.sanitize_name(raw)
+
+
+static func format_time(seconds: float) -> String:
+	return SoundTestText.format_time(seconds)
+
+
 static func fit_text_width(text: String, max_width: int) -> String:
 	if max_width <= 0 or text == "":
 		return ""
