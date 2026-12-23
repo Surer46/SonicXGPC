@@ -253,19 +253,19 @@ func test_pausa_controles_siempre_visibles_en_tres_vistas() -> Variant:
 
 			menu.open()
 			var where := "bsz=%d %s" % [bsz, str(view)]
-			if not menu.touch_controls().visible or menu.touch_controls().suppressed:
-				err = "%s MAIN: controles ocultos" % where
+			# La vista táctil de la pausa (A211) no usa palanca ni OK y BACK.
+			if menu.touch_controls().visible:
+				err = "%s MAIN: controles visibles" % where
 			if err == "":
-				menu.handle_input(_key(KEY_DOWN))
 				menu.handle_input(_key(KEY_DOWN))
 				menu.handle_input(_key(KEY_ENTER)) # restart -> CONFIRM
 				if menu.screen() != PauseMenu.Screen.CONFIRM:
 					err = "%s: no abrió CONFIRM" % where
-				elif not menu.touch_controls().visible or menu.touch_controls().suppressed:
-					err = "%s CONFIRM: controles ocultos" % where
+				elif menu.touch_controls().visible:
+					err = "%s CONFIRM: controles visibles" % where
 			if err == "":
 				menu.handle_input(_key(KEY_ESCAPE)) # -> MAIN
-				menu.handle_input(_key(KEY_UP)) # options
+				menu.handle_input(_key(KEY_DOWN)) # options (checkpoint bloqueado)
 				menu.handle_input(_key(KEY_ENTER)) # -> OPTIONS
 				var panel: PauseOptionsPanel = menu.options_panel()
 				if panel == null:

@@ -130,7 +130,11 @@ func test_abrir_y_cerrar_con_cada_entrada() -> Variant:
 		if menu.screen() != PauseMenu.Screen.MAIN:
 			err = "un toque fuera del recuadro hizo algo"
 	if err == "":
-		menu.handle_input(_touch(menu.row_hit_rect("continue").get_center()))
+		menu.touch_view().advance(1.0)
+		var on_continue := menu.row_hit_rect("continue").get_center()
+		menu.handle_input(_touch(on_continue))
+		menu.handle_input(_touch(on_continue, false))
+		menu.touch_view().advance(1.0)
 		if menu.is_open() or not (scene.touch_controls as TouchControls).visible:
 			err = "tocar CONTINUE no reanudó"
 
@@ -261,10 +265,16 @@ func test_checkpoint_apagado_activo_y_sin_quitar_vidas() -> Variant:
 	menu.handle_input(_key(KEY_DOWN))
 	if err == "" and menu.selected_id() != "exit":
 		err = "no saltó CHECKPOINT: %s" % menu.selected_id()
-	menu.handle_input(_touch(menu.row_hit_rect("checkpoint").get_center()))
+	# El primer toque solo pasa a la vista táctil (A211); el segundo ya pulsa.
+	for i in 2:
+		var at := menu.row_hit_rect("checkpoint").get_center()
+		menu.handle_input(_touch(at))
+		menu.handle_input(_touch(at, false))
+		menu.touch_view().advance(1.0)
 	if err == "" and menu.screen() != PauseMenu.Screen.MAIN:
 		err = "CHECKPOINT apagado respondió al toque"
 	menu.close()
+	menu.touch_view().advance(1.0)
 
 	var lamp: LampPost = level.lamp_posts[0]
 	lamp.activate(player, level)

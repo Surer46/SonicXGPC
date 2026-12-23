@@ -40,6 +40,7 @@ func _bind(scene: Node) -> void:
 	menu.checkpoint_state = _checkpoint_state
 	menu.options_factory = _make_options
 	menu.open_button_rect = _hud_button_rect
+	_name_place()
 	add_child(menu)
 	menu.setup(view, UserSettings.active(), TouchAvailability.is_mobile())
 	menu.opened.connect(_freeze)
@@ -48,6 +49,25 @@ func _bind(scene: Node) -> void:
 	menu.checkpoint_requested.connect(_on_checkpoint)
 	menu.exit_requested.connect(_on_exit)
 	_connect_touch()
+
+
+## Entrega al menú el nombre de zona y acto y el destino de EXIT.
+func _name_place() -> void:
+	var progress := LevelSession.progress_for_scene(_scene.scene_file_path)
+	for zone in ActCatalog.ZONES:
+		if not progress.is_empty() and str(zone["id"]) == str(progress["zone_id"]):
+			var acts: Array = zone["actos"]
+			menu.zone_label = str(zone["nombre"])
+			# Una zona de un solo acto no lo nombra.
+			if acts.size() > 1:
+				menu.act_label = str(acts[int(progress["act_index"])]["nombre"])
+	match MenuRoutes.exit_scene():
+		MenuRoutes.ACT_SELECT_SCENE:
+			menu.exit_hint = "RETURN TO ACT SELECT"
+		MenuRoutes.DATA_SELECT_SCENE:
+			menu.exit_hint = "RETURN TO DATA SELECT"
+		MenuRoutes.MAIN_MENU_SCENE:
+			menu.exit_hint = "RETURN TO THE MAIN MENU"
 
 
 func _process(_delta: float) -> void:

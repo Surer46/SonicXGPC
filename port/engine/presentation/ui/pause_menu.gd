@@ -53,10 +53,18 @@ const LABELS := {
 	"checkpoint": "CHECKPOINT",
 	"exit": "EXIT",
 }
+## Orden de las placas en la vista táctil (maqueta de A211).
+const TOUCH_ORDER: Array[String] = ["continue", "restart", "checkpoint", "options", "exit"]
 const CONFIRM_TITLES := {"restart": "RESTART ACT", "exit": "EXIT LEVEL"}
+const RESTART_HINT := "START THE ACT AGAIN"
 
 ## Imagen del rótulo PAUSED (la entrega quien monta el menú).
 var title_texture_path := ""
+## Nombre de la zona y del acto, y a dónde lleva EXIT (los entrega quien monta
+## el menú; solo los enseña la vista táctil).
+var zone_label := ""
+var act_label := ""
+var exit_hint := "LEAVE THE LEVEL"
 ## () -> bool: ¿se puede pausar ahora?
 var can_open: Callable = Callable()
 ## () -> Checkpoint.
@@ -90,6 +98,13 @@ var _yes: UiText = null
 var _hints: UiInputHints = null
 var _touch: MenuTouchControls = null
 var _panel: Node2D = null
+var _touch_view: PauseTouchView = null
+## La vista táctil está haciendo la salida: la partida sigue congelada.
+var _closing := false
+## true solo mientras se abre: la vista táctil entra animada.
+var _opening := false
+var _quit_on_go_back := true
+var _holds_go_back := false
 
 
 class _BoxCanvas extends Node2D:
@@ -164,6 +179,14 @@ func input_hints() -> UiInputHints:
 	return _hints
 
 
+func touch_view() -> PauseTouchView:
+	return _touch_view
+
+
+func is_closing() -> bool:
+	return _closing
+
+
 ## Filas del menú principal que se muestran, en orden.
 func row_ids() -> Array[String]:
 	var out: Array[String] = []
@@ -178,11 +201,15 @@ func row_text(id: String) -> UiText:
 
 
 func row_hit_rect(id: String) -> Rect2:
+	if _touch_view.is_active():
+		return _touch_view.plate_hit_rect(id)
 	return _hit_rect(_rows.get(id) as UiText, true)
 
 
 ## Rectángulo tocable de NO o YES en la confirmación.
 func answer_hit_rect(yes: bool) -> Rect2:
+	if _touch_view.is_active():
+		return _touch_view.answer_hit_rect(yes)
 	return _hit_rect(_yes if yes else _no, false)
 
 
@@ -194,24 +221,78 @@ func open() -> bool:
 	_screen = Screen.MAIN
 	_selected = "continue"
 	visible = true
+	_hold_go_back()
 	opened.emit()
 	# La pantalla pudo cambiar desde que se montó el menú.
 	var next := ScreenMode.follow_window(get_window() if is_inside_tree() else null, view_size)
 	if next != Vector2i.ZERO:
 		_set_view(next)
+	_opening = true
 	_relayout()
+	_opening = false
 	return true
 
 
-## Cierra el menú y reanuda.
+## Cierra el menú y reanuda. Con la vista táctil, al acabar su animación.
 func close() -> void:
+	if _screen == Screen.CLOSED or _closing:
+		return
+	_closing = true
+	if not _touch_view.play_close():
+		_finish_close()
+
+
+func _finish_close() -> void:
 	if _screen == Screen.CLOSED:
 		return
 	_drop_panel()
 	_screen = Screen.CLOSED
+	_closing = false
 	visible = false
 	_touch.release_all()
+	_touch_view.deactivate()
+	_touch_view.forget_snapshot()
+	_release_go_back()
 	resumed.emit()
+
+
+## Con la pausa abierta, «atrás» de Android no cierra la aplicación.
+func _hold_go_back() -> void:
+	if not is_inside_tree():
+		return
+	_quit_on_go_back = get_tree().quit_on_go_back
+	get_tree().quit_on_go_back = false
+	_holds_go_back = true
+
+
+func _release_go_back() -> void:
+	if _holds_go_back and is_inside_tree():
+		get_tree().quit_on_go_back = _quit_on_go_back
+	_holds_go_back = false
+
+
+func _go_back() -> void:
+	if _closing:
+		return
+	match _screen:
+		Screen.MAIN:
+			close()
+		Screen.CONFIRM:
+			_on_touch_answer(false)
+		Screen.OPTIONS:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_ESCAPE
+			ev.keycode = KEY_ESCAPE
+			ev.pressed = true
+			_panel.handle_input(ev)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_go_back()
+		NOTIFICATION_EXIT_TREE:
+			_release_go_back()
 
 
 func _input(event: InputEvent) -> void:
@@ -229,7 +310,7 @@ func step() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
 		return
 	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
-	if next != Vector2i.ZERO and (_panel == null or not _panel.is_modal()):
+	if next != Vector2i.ZERO and not _closing and (_panel == null or not _panel.is_modal()):
 		_set_view(next)
 		_relayout()
 	_touch.step()
@@ -247,6 +328,9 @@ func handle_input(event: InputEvent) -> bool:
 		var code := (event as InputEventKey).physical_keycode
 		if code >= KEY_F1 and code <= KEY_F12:
 			return false
+	if _closing:
+		TouchAvailability.observe_input(event)
+		return true
 	if _screen == Screen.DONE or UiInput.is_emulated_mouse(event):
 		return true
 	if _panel != null and _panel.is_modal():
@@ -261,9 +345,20 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 	if hints_were_visible and _hints.handle_input(event):
 		return true
+	var touch_was_drawn := not _drawn_state.is_empty() and bool(_drawn_state[0])
 	# Otro nodo puede haber visto antes la entrada: se compara con lo dibujado.
 	if _input_state() != _drawn_state:
 		_relayout()
+		# El primer toque solo cambia de vista.
+		if not touch_was_drawn and _touch_view.is_active() and TouchAvailability.is_real_touch_event(event):
+			return true
+
+	if _touch_view.is_active():
+		if TouchAvailability.is_real_touch_event(event):
+			_touch_view.handle_input(event)
+			return true
+		if event is InputEventMouse:
+			return true
 
 	match _screen:
 		Screen.OPTIONS:
@@ -358,7 +453,9 @@ func _is_enabled(id: String) -> bool:
 
 
 func _move(delta: int) -> void:
-	var ids := row_ids().filter(_is_enabled)
+	# Se recorre en el orden que se ve.
+	var shown := _touch_rows() if _touch_view.is_active() else row_ids()
+	var ids := shown.filter(_is_enabled)
 	_selected = ids[posmod(ids.find(_selected) + delta, ids.size())]
 	_refresh()
 
@@ -376,7 +473,23 @@ func _activate(id: String) -> void:
 			_relayout()
 		"checkpoint":
 			checkpoint_requested.emit()
-			close()
+			# La imagen congelada ya no es la partida: se cierra sin animar.
+			_finish_close()
+
+
+func _on_touch_option(id: String) -> void:
+	if _screen != Screen.MAIN or _closing or not _is_enabled(id):
+		return
+	_selected = id
+	_refresh()
+	_activate(id)
+
+
+func _on_touch_answer(yes: bool) -> void:
+	if _screen != Screen.CONFIRM:
+		return
+	_confirm_yes = yes
+	_answer()
 
 
 func _answer() -> void:
@@ -438,6 +551,8 @@ func _on_modal_changed(modal: bool) -> void:
 func _set_view(view: Vector2i) -> void:
 	view_size = view
 	_touch.view_size = view
+	if _touch_view.is_active():
+		_touch_view.set_layout(view)
 	if _panel != null:
 		_panel.set_view(view)
 
@@ -447,10 +562,23 @@ func _hints_wanted() -> bool:
 
 
 func _relayout() -> void:
-	if _screen == Screen.CLOSED or _screen == Screen.DONE:
+	if _screen == Screen.CLOSED or _screen == Screen.DONE or _closing:
 		return
 	var want_touch := TouchAvailability.should_show_controls()
 	_safe = ScreenMode.safe_rect(view_size)
+	# OPTIONS sigue con su panel de siempre y los controles de menú.
+	var use_view := want_touch and _screen != Screen.OPTIONS
+	_canvas.visible = not use_view
+	_title.visible = not use_view
+	if use_view:
+		_touch.suppressed = true
+		_hints.visible = false
+		_drawn_state = _input_state()
+		_touch_view.set_layout(view_size)
+		_refresh()
+		_touch_view.activate(_opening)
+		return
+	_touch_view.deactivate()
 	var touch_rects: Array[Rect2] = []
 	if want_touch:
 		touch_rects = MenuTouchControls.compute_occupied_rects(view_size, _settings)
@@ -482,6 +610,9 @@ func _input_state() -> Array:
 
 func _refresh() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
+		return
+	if TouchAvailability.should_show_controls() and _screen != Screen.OPTIONS:
+		_refresh_touch_view()
 		return
 	@warning_ignore("integer_division")
 	var cx := _box.position.x + _box.size.x / 2
@@ -531,6 +662,30 @@ func _refresh() -> void:
 	_canvas.queue_redraw()
 
 
+func _touch_rows() -> Array[String]:
+	var shown := row_ids()
+	return TOUCH_ORDER.filter(func(id: String) -> bool: return shown.has(id))
+
+
+## La vista táctil dibuja el estado; las filas clásicas quedan ocultas.
+func _refresh_touch_view() -> void:
+	for t: UiText in _rows.values() + [_confirm_title, _no, _yes]:
+		t.visible = false
+	_cursor.visible = false
+	var enabled := {}
+	for id: String in LABELS:
+		enabled[id] = _is_enabled(id)
+		(_rows[id] as UiText).disabled = not enabled[id]
+	var place: Array[String] = []
+	for part: String in [zone_label, act_label]:
+		if part != "":
+			place.append(part)
+	_touch_view.show_state(_touch_rows(), LABELS, enabled, _selected, place)
+	if _screen == Screen.CONFIRM:
+		_touch_view.show_confirm(str(CONFIRM_TITLES[_confirm_id]),
+				RESTART_HINT if _confirm_id == "restart" else exit_hint, _confirm_yes)
+
+
 func _title_width() -> float:
 	return _title.texture.get_width() if _title.texture != null else 0.0
 
@@ -563,6 +718,12 @@ func _build() -> void:
 	_confirm_title = _text("ConfirmTitle", "")
 	_no = _text("No", "NO")
 	_yes = _text("Yes", "YES")
+	_touch_view = PauseTouchView.new()
+	_touch_view.title_texture_path = title_texture_path
+	_root.add_child(_touch_view)
+	_touch_view.option_activated.connect(_on_touch_option)
+	_touch_view.answer_activated.connect(_on_touch_answer)
+	_touch_view.close_finished.connect(_finish_close)
 	_hints = UiInputHints.new()
 	_hints.name = "InputHints"
 	_root.add_child(_hints)

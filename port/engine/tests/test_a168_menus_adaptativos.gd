@@ -262,10 +262,27 @@ func test_c_pausa() -> Variant:
 			var box := pause.get_node("Root/Box")
 			# El adaptativo redondea a par: 427 da 428.
 			var wanted := ScreenMode.size_of(AUTO)
-			if pause.view_size != wanted or box.view != wanted or wanted.x - view.x > 1:
-				error += "pausa %d: vista %s, velo %s" % [width, str(pause.view_size), str(box.view)]
-			error += _check("pausa", _rects(pause), width)
-			pause.handle_input(_click(pause.row_hit_rect("options").get_center()))
+			# Con la vista táctil (A211) el fondo es el suyo, no el velo.
+			var shown: Vector2i = pause.touch_view().background().view_size if mobile else box.view
+			if pause.view_size != wanted or shown != wanted or wanted.x - view.x > 1:
+				error += "pausa %d: vista %s, fondo %s" % [width, str(pause.view_size), str(shown)]
+			if mobile:
+				# Vista táctil (A211): se miden sus zonas de toque y se toca, no se hace clic.
+				var touch_view := pause.touch_view()
+				touch_view.advance(1.0)
+				var zones: Array[Rect2] = [touch_view.thumbnail_rect()]
+				for id in pause.row_ids():
+					zones.append(pause.row_hit_rect(id))
+				zones.append_array(touch_view.place_rects())
+				error += _check("pausa táctil", zones, width)
+				for pressed: bool in [true, false]:
+					var ev := InputEventScreenTouch.new()
+					ev.pressed = pressed
+					ev.position = pause.row_hit_rect("options").get_center()
+					pause.handle_input(ev)
+			else:
+				error += _check("pausa", _rects(pause), width)
+				pause.handle_input(_click(pause.row_hit_rect("options").get_center()))
 			if pause.screen() != PauseMenu.Screen.OPTIONS:
 				error += "pausa %d: el clic no abrió OPTIONS" % width
 			else:
