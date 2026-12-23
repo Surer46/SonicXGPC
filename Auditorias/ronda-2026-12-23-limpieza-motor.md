@@ -1,8 +1,8 @@
 # Ronda limpieza-motor
 
-- **Tareas:** 5 · cerradas 4 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 1 852 531
-- **Actualizado:** 2026-12-23 01:52
+- **Tareas:** 7 · cerradas 6 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 898 202
+- **Actualizado:** 2026-12-23 03:41
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -11,3 +11,5 @@
 | T223 | A231: quitar copias, código muerto y funciones enormes de los menús | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-23-T223.md) |
 | T225 | A233: publicar las cinemáticas y el cargador de objetos ya partidos (mecánico) | descartada | Mecánico | 2 | 0 | 2318 files changed, 142551 insertions(+), 1849 deletions(-) | [auditoría](auditoria-2026-12-23-T225.md) |
 | T226 | A234: publicar las cinemáticas y el cargador de objetos ya partidos (mecánico) | aceptada | Mecánico | 1 | 0 | 2335 files changed, 143796 insertions(+), 2066 deletions(-) | [auditoría](auditoria-2026-12-23-T226.md) |
+| T227 | A235: poner al día la tabla de excepciones de docs/ARQUITECTURA.md | descartada | NVIDIA | 3 | 0 | 2353 files changed, 147993 insertions(+), 2655 deletions(-) | [auditoría](auditoria-2026-12-23-T227.md) |
+| T229 | A235: poner al día las excepciones de docs/ARQUITECTURA.md | aceptada | SubQ | 1 | 45 671 | 2388 files changed, 150339 insertions(+), 3183 deletions(-) | [auditoría](auditoria-2026-12-23-T229.md) |
