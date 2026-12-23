@@ -280,7 +280,7 @@ func test_ayudas_pc_teclado_y_mando_por_marca() -> Variant:
 	return true
 
 
-func test_palanca_repeticion_ok_back_y_toque_unico() -> Variant:
+func test_toque_unico_con_raton_emulado() -> Variant:
 	var st := _isolate()
 	TouchAvailability.force_mobile = true
 	GameProgress.force_has_save = false
@@ -291,80 +291,21 @@ func test_palanca_repeticion_ok_back_y_toque_unico() -> Variant:
 	var requested: Array[String] = []
 	mm.scene_requested.connect(func(p: String) -> void: requested.append(p))
 
-	var tc := mm.touch_controls()
-	var tc_vis := tc.visible
-	var ok_lbl := tc.button_label_node("ok").text
-	var back_lbl := tc.button_label_node("back").text
-
-	# Inclinar palanca abajo (dominante vertical): mueve 1 vez al instante.
-	var stick_r := tc.piece_rect(TouchLayout.STICK_ID)
-	var center := Vector2(stick_r.position) + Vector2(stick_r.size) * 0.5
-	var down_pos := center + Vector2(3.0, 18.0) # componente Y dominante
-	mm.handle_input(_touch(down_pos, true, 0, 0))
-	var idx_0 := mm.selected_index # 0 -> 1
-
-	# 19 ticks sin repetir.
-	for _i in 19:
-		mm.step()
-	var idx_19 := mm.selected_index
-
-	# Tick 20: primera repetición (1 -> 2).
-	mm.step()
-	var idx_20 := mm.selected_index
-
-	# 5 ticks sin repetir.
-	for _i in 5:
-		mm.step()
-	var idx_25 := mm.selected_index
-
-	# Tick 26 (20 + 6): segunda repetición (2 -> 3 = OPTIONS).
-	mm.step()
-	var idx_26 := mm.selected_index
-
-	# Soltar palanca detiene repetición.
-	mm.handle_input(_touch(down_pos, false, 0, 0))
-	for _i in 20:
-		mm.step()
-	var idx_after_release := mm.selected_index
-
-	# Pulsar OK elige la fila seleccionada (OPTIONS).
-	var ok_center := Rect2(tc.piece_rect("ok")).get_center()
-	mm.handle_input(_touch(ok_center, true, 1, 0))
-	mm.handle_input(_touch(ok_center, false, 1, 0))
-	var req_after_ok := requested.duplicate()
-
-	# Pulsar BACK vuelve al título.
-	var back_center := Rect2(tc.piece_rect("back")).get_center()
-	mm.handle_input(_touch(back_center, true, 2, 0))
-	mm.handle_input(_touch(back_center, false, 2, 0))
-	var req_after_back := requested.duplicate()
-
-	# Toque directo en fila START GAME funciona una sola vez (emulated mouse ignorado).
-	var start_center := mm.row_hit_rect(0).get_center()
-	mm.handle_input(_touch(start_center, true, 3, 0))
+	# Toque en el medallón central: una sola vez (ratón emulado ignorado).
+	var center := mm.touch_view().medal(0).position
+	mm.handle_input(_touch(center, true, 3, 0))
 	var emu := InputEventMouseButton.new()
-	emu.position = start_center
+	emu.position = center
 	emu.button_index = MOUSE_BUTTON_LEFT
 	emu.pressed = true
 	emu.device = InputEvent.DEVICE_ID_EMULATION
 	mm.handle_input(emu)
-	var req_after_direct := requested.duplicate()
+	mm.handle_input(_touch(center, false, 3, 0))
 
 	mm.free()
 	_restore(st)
-
-	if not tc_vis or ok_lbl != "OK" or back_lbl != "BACK":
-		return "controles táctiles de menú: vis=%s ok='%s' back='%s'" % [str(tc_vis), ok_lbl, back_lbl]
-	if idx_0 != 1 or idx_19 != 1 or idx_20 != 2 or idx_25 != 2 or idx_26 != 3 or idx_after_release != 3:
-		return "repetición de palanca inválida: t0=%d t19=%d t20=%d t25=%d t26=%d rel=%d" % [
-			idx_0, idx_19, idx_20, idx_25, idx_26, idx_after_release
-		]
-	if req_after_ok != [MenuRoutes.OPTIONS_SCENE]:
-		return "OK no abrió OPTIONS: %s" % str(req_after_ok)
-	if req_after_back != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE]:
-		return "BACK no pidió TITLE_SCENE: %s" % str(req_after_back)
-	if req_after_direct != [MenuRoutes.OPTIONS_SCENE, MenuRoutes.TITLE_SCENE, MenuRoutes.DATA_SELECT_SCENE]:
-		return "toque directo actuó mal o doble: %s" % str(req_after_direct)
+	if requested != [MenuRoutes.DATA_SELECT_SCENE]:
+		return "toque directo actuó mal o doble: %s" % str(requested)
 	return true
 
 
@@ -454,27 +395,25 @@ static func _run_real_input_flow(root_win: Window) -> Variant:
 		_restore(st)
 		return "título no pidió MAIN_MENU_SCENE con entrada real: %s" % str(ts_req)
 
-	# 2. Menú principal con controles táctiles activos (móvil): palanca abajo
-	# hasta OPTIONS y botón OK envían InputEventAction real por Input.parse_input_event.
+	# 2. Menú principal táctil (móvil): toques en el vecino hasta OPTIONS y en el
+	# centro para abrirlo, por Input.parse_input_event.
 	GameProgress.force_debug_build = false
 	TouchAvailability.force_mobile = true
 	var mm := _make_menu(VIEW_16_9, true)
 	var mm_req: Array[String] = []
 	mm.scene_requested.connect(func(p: String) -> void: mm_req.append(p))
 	root_win.add_child(mm)
-	var stick_r := mm.touch_controls().piece_rect(TouchLayout.STICK_ID)
-	var stick_c := Vector2(stick_r.position) + Vector2(stick_r.size) * 0.5
-	Input.parse_input_event(_touch(stick_c + Vector2(0, 18), true, 0, 0))
-	Input.flush_buffered_events()
-	for _i in 26: # 1 inmediato + 20 + 6 -> índice 3 (OPTIONS)
-		mm.step()
-	Input.flush_buffered_events()
-	Input.parse_input_event(_touch(stick_c + Vector2(0, 18), false, 0, 0))
-	Input.flush_buffered_events()
+	var carousel := mm.touch_view()
+	for i: int in [1, 2, 3]: # índice 3: OPTIONS
+		var at := carousel.medal(i).position
+		Input.parse_input_event(_touch(at, true, 0, 0))
+		Input.parse_input_event(_touch(at, false, 0, 0))
+		Input.flush_buffered_events()
+		carousel.advance(1.0)
 	var sel_before_ok := mm.selected_row_id()
-	var ok_c := Rect2(mm.touch_controls().piece_rect("ok")).get_center()
-	Input.parse_input_event(_touch(ok_c, true, 1, 0))
-	Input.parse_input_event(_touch(ok_c, false, 1, 0))
+	var chosen := carousel.medal(3).position
+	Input.parse_input_event(_touch(chosen, true, 1, 0))
+	Input.parse_input_event(_touch(chosen, false, 1, 0))
 	Input.flush_buffered_events()
 	root_win.remove_child(mm)
 	mm.free()

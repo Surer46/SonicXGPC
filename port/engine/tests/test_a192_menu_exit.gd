@@ -74,6 +74,12 @@ static func _make_menu(size: Vector2i = VIEW_16_9, mobile: Variant = false, sett
 	return mm
 
 
+static func _tap(mm: MainMenuScreen, pos: Vector2) -> void:
+	mm.handle_input(_touch(pos, true, 0, 0))
+	mm.handle_input(_touch(pos, false, 0, 0))
+	mm.touch_view().advance(1.0)
+
+
 static func _rects_overlap(rects: Array[Rect2]) -> String:
 	for i in rects.size():
 		for j in range(i + 1, rects.size()):
@@ -108,13 +114,13 @@ static func _probe_exit(size: Vector2i, mobile: bool, mode: String) -> String:
 	var target := ids.find(row_id)
 	var reached := false
 	if mode == "touch":
-		var hit := Rect2()
-		if target >= 0:
-			hit = mm.row_hit_rect(target)
-		reached = hit.size != Vector2.ZERO
+		# Cada toque en el vecino lo trae al centro; el de EXIT ya centrado lo activa.
+		var view := mm.touch_view()
+		for i in range(view.selected_index() + 1, target + 1):
+			_tap(mm, view.medal(i).position)
+		reached = view.selected_index() == target
 		if reached:
-			mm.handle_input(_touch(hit.get_center(), true, 0, 0))
-			mm.handle_input(_touch(hit.get_center(), false, 0, 0))
+			_tap(mm, view.medal(target).position)
 	else:
 		var down: InputEvent = null
 		var accept: InputEvent = null
@@ -201,12 +207,6 @@ func test_exit_cabe_en_las_cuatro_vistas_con_tactil() -> Variant:
 				var tr := _text_rect(mm.row_text_node(row_id))
 				if tr.intersects(header_r):
 					err = "%s: la fila %s toca el título" % [str(view), row_id]
-					break
-		if err == "":
-			var exit_r := _text_rect(mm.row_text_node(MainMenuScreen.ROW_ID_QUIT))
-			for touched in mm.touch_controls().occupied_rects():
-				if exit_r.intersects(touched):
-					err = "%s: EXIT queda bajo el control táctil %s" % [str(view), str(touched)]
 					break
 		if err == "":
 			var first_y := mm.row_text_node(ids[0]).position.y
