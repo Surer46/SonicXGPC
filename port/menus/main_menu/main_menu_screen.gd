@@ -4,7 +4,8 @@ extends Node2D
 ##
 ## Fondo común (MenuBackground), encabezado MAIN MENU centrado arriba (MenuHeader),
 ## filas como lista de datos centradas en vertical entre el título y las ayudas,
-## ayudas en PC (UiInputHints) y controles táctiles de menú (MenuTouchControls).
+## ayudas en PC (UiInputHints) y, con la pantalla táctil en uso, el carrusel de
+## medallones (MainMenuTouchView) en lugar de las filas.
 
 signal scene_requested(scene_path: String)
 signal quit_requested
@@ -53,8 +54,6 @@ var view_size: Vector2i = VIEW_WIDE:
 		if _setup_done:
 			if _background != null:
 				_background.view_size = value
-			if _touch_controls != null:
-				_touch_controls.view_size = value
 			_apply_layout()
 
 var auto_step: bool = true
@@ -82,14 +81,13 @@ var missing_assets: Array[String] = []
 
 var _setup_done := false
 var _is_mobile := false
-var _settings: UserSettings = null
 
 var _background: MenuBackground = null
 var _rows_root: Node2D = null
 var _cursor_sprite: Sprite2D = null
 var _header: MenuHeader = null
 var _input_hints: UiInputHints = null
-var _touch_controls: MenuTouchControls = null
+var _touch_view: MainMenuTouchView = null
 
 var _line_tex: Texture2D = null
 var _line_selected_tex: Texture2D = null
@@ -111,12 +109,11 @@ func _ready() -> void:
 func setup(
 	p_size: Vector2i = VIEW_WIDE,
 	p_mobile: Variant = null,
-	p_settings: UserSettings = null
+	_p_settings: UserSettings = null
 ) -> void:
 	DebugLevelReturn.disarm()
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
-	_settings = p_settings if p_settings != null else UserSettings.active()
 	selected_index = 0
 	missing_assets.clear()
 
@@ -136,6 +133,8 @@ func setup(
 	_apply_layout()
 	_apply_selection_visuals()
 	_sync_controls_and_hints()
+	# La fila de vuelta se elige después de crear la vista.
+	_push_touch_options()
 	MenuAudio.enter()
 
 
@@ -160,8 +159,6 @@ func step() -> void:
 		view_size = next
 	if _background != null:
 		_background.step()
-	if _touch_controls != null:
-		_touch_controls.step()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -171,23 +168,20 @@ func handle_input(event: InputEvent) -> bool:
 	if UiInput.is_emulated_mouse(event):
 		return false
 
-	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var touch_was_visible := _touch_view.visible
 	TouchAvailability.observe_input(event)
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
-	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
-		return true
-
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
-			return _try_pointer_row(touch.position)
-		return false
+	if TouchAvailability.is_real_touch_event(event):
+		# El toque que cambia de vista no activa nada.
+		if touch_was_visible:
+			_touch_view.handle_input(event)
+		return _touch_view.visible
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _touch_view.visible:
 			return _try_pointer_row(mb.position)
 		return false
 
@@ -198,9 +192,7 @@ func handle_input(event: InputEvent) -> bool:
 		_move_selection(1)
 		return true
 	if UiInput.is_back(event):
-		if title_scene_path != "":
-			MenuAudio.back()
-		_go_to_scene(title_scene_path)
+		_go_back()
 		return true
 	if UiInput.is_accept(event):
 		return _activate_selected()
@@ -233,6 +225,7 @@ func refresh_rows() -> void:
 	if _setup_done:
 		_apply_layout()
 		_apply_selection_visuals()
+		_push_touch_options()
 
 
 func is_mobile() -> bool:
@@ -259,8 +252,8 @@ func input_hints() -> UiInputHints:
 	return _input_hints
 
 
-func touch_controls() -> MenuTouchControls:
-	return _touch_controls
+func touch_view() -> MainMenuTouchView:
+	return _touch_view
 
 
 func visible_row_ids() -> Array[String]:
@@ -313,6 +306,11 @@ func row_hit_rect(visible_index: int) -> Rect2:
 
 func all_visible_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	if _touch_view != null and _touch_view.visible:
+		out.assign(_touch_view.occupied_rects())
+		if _header != null and _header.rect().size != Vector2.ZERO:
+			out.append(_header.rect())
+		return out
 	for row in _visible_rows:
 		var tr := _text_rect(row["text"] as UiText)
 		var line_sp := row["line"] as Sprite2D
@@ -333,9 +331,6 @@ func all_visible_rects() -> Array[Rect2]:
 	if _input_hints != null and _input_hints.visible:
 		for r in _input_hints.visible_rects():
 			out.append(r)
-	if _touch_controls != null and _touch_controls.visible:
-		for r in _touch_controls.occupied_rects():
-			out.append(r)
 	return out
 
 
@@ -350,7 +345,7 @@ func _clear_children() -> void:
 	_cursor_sprite = null
 	_header = null
 	_input_hints = null
-	_touch_controls = null
+	_touch_view = null
 
 
 func _build_nodes() -> void:
@@ -408,18 +403,60 @@ func _build_nodes() -> void:
 	_input_hints.name = "InputHints"
 	add_child(_input_hints)
 
-	_touch_controls = MenuTouchControls.new()
-	_touch_controls.name = "MenuTouchControls"
-	add_child(_touch_controls)
-	_touch_controls.setup(view_size, _settings)
-	_touch_controls.action_event_fallback.connect(_on_touch_fallback_event)
-	for path in _touch_controls.missing_assets:
+	_touch_view = MainMenuTouchView.new()
+	_touch_view.name = "TouchView"
+	_touch_view.visible = false
+	add_child(_touch_view)
+	_touch_view.option_focused.connect(_on_touch_focused)
+	_touch_view.option_activated.connect(_on_touch_activated)
+	_touch_view.back_requested.connect(_go_back)
+
+
+func _push_touch_options() -> void:
+	if _touch_view == null:
+		return
+	var options: Array[Dictionary] = []
+	for row in _visible_rows:
+		var id := str(row["id"])
+		var option := {
+			"id": id,
+			"label": (row["text"] as UiText).text,
+			"locked": bool(row["locked"]),
+		}
+		if id == ROW_ID_CONTINUE:
+			option["thumbnail"] = _saved_zone_thumbnail()
+		options.append(option)
+	_touch_view.set_options(options, selected_index)
+	for path in _touch_view.missing_assets:
 		if not missing_assets.has(path):
 			missing_assets.append(path)
 
 
-func _on_touch_fallback_event(ev: InputEventAction) -> void:
-	handle_input(ev)
+## Miniatura de la zona de la partida que abriría CONTINUE, o "" si no la hay.
+func _saved_zone_thumbnail() -> String:
+	var zone_id := str(SaveStore.get_slot(SaveStore.last_slot).get("zone_id", ""))
+	for zone in ActCatalog.ZONES:
+		if str(zone["id"]) == zone_id:
+			return str(zone["miniatura"])
+	return ""
+
+
+func _on_touch_focused(index: int) -> void:
+	selected_index = index
+	_apply_selection_visuals()
+	MenuAudio.cursor()
+
+
+func _on_touch_activated(index: int) -> void:
+	selected_index = index
+	_apply_selection_visuals()
+	_activate_selected()
+
+
+func _go_back() -> void:
+	if title_scene_path != "":
+		MenuAudio.back()
+	_go_to_scene(title_scene_path)
 
 
 func _is_row_visible(row_id: String) -> bool:
@@ -460,10 +497,6 @@ func _bottom_bound_y(rows_left: float, rows_right: float) -> int:
 		for r in _input_hints.visible_rects():
 			if r.end.x > rows_left and r.position.x < rows_right:
 				bound = mini(bound, int(floorf(r.position.y)) - BOTTOM_GAP_Y)
-	if _touch_controls != null and _touch_controls.visible:
-		for r in _touch_controls.occupied_rects():
-			if r.end.x > rows_left and r.position.x < rows_right:
-				bound = mini(bound, int(floorf(r.position.y)) - BOTTOM_GAP_Y)
 	return bound
 
 
@@ -477,6 +510,9 @@ func _apply_layout() -> void:
 	var header_r := _header.rect() if _header != null else Rect2()
 	if _input_hints != null:
 		_input_hints.layout(view_size, header_r)
+	if _touch_view != null:
+		var header_end := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
+		_touch_view.set_layout(view_size, header_end)
 
 	var count := _visible_rows.size()
 	var menu_x := _menu_text_x()
@@ -541,9 +577,13 @@ func _apply_selection_visuals() -> void:
 
 
 func _sync_controls_and_hints() -> void:
-	if _touch_controls != null:
-		_touch_controls.sync_visibility()
-	var touch_shown := _touch_controls != null and _touch_controls.visible
+	var touch_shown := TouchAvailability.should_show_controls()
+	if _touch_view != null:
+		if touch_shown and not _touch_view.visible:
+			# Vuelve con la opción que se eligió con mando o teclado.
+			_push_touch_options()
+		_touch_view.set_active(touch_shown)
+		_rows_root.visible = not touch_shown
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
 	if _setup_done:
