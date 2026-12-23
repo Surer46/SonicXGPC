@@ -58,7 +58,7 @@ static func current_mode() -> Mode:
 
 
 static func observe_input(event: InputEvent) -> bool:
-	if event == null:
+	if event == null or UiInput.is_system_button(event):
 		return false
 	var prev := current_mode()
 	if event is InputEventKey:

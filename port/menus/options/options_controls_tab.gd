@@ -446,7 +446,8 @@ func handle_capture_input(event: InputEvent) -> bool:
 
 	if event is InputEventKey:
 		var k := event as InputEventKey
-		if not k.pressed or k.echo:
+		# Un botón del aparato no se asigna: la captura sigue esperando.
+		if not k.pressed or k.echo or UiInput.is_system_button(k):
 			return false
 		var code := int(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
 		if code == KEY_ESCAPE:

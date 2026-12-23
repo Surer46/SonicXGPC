@@ -81,8 +81,6 @@ var missing_assets: Array[String] = []
 
 var _setup_done := false
 var _is_mobile := false
-## Lo último usado fue mando o teclado: se enseñan las filas, también en móvil.
-var _buttons_in_use := false
 
 var _background: MenuBackground = null
 var _rows_root: Node2D = null
@@ -117,7 +115,7 @@ func setup(
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	selected_index = 0
-	_buttons_in_use = false
+	TouchAvailability.forget_buttons()
 	missing_assets.clear()
 
 	_clear_children()
@@ -168,13 +166,12 @@ func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
 		return false
 
-	if UiInput.is_emulated_mouse(event):
+	if UiInput.is_emulated_mouse(event) or UiInput.is_system_button(event):
 		return false
 
 	var touch_was_visible := _touch_view.visible
 	TouchAvailability.observe_input(event)
 	UiInputHints.observe_input(event)
-	_observe_input_kind(event)
 	_sync_controls_and_hints()
 
 	if TouchAvailability.is_real_touch_event(event):
@@ -580,21 +577,8 @@ func _apply_selection_visuals() -> void:
 	)
 
 
-func _observe_input_kind(event: InputEvent) -> void:
-	if TouchAvailability.is_real_touch_event(event):
-		if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-			_buttons_in_use = false
-	elif event is InputEventKey or event is InputEventJoypadButton:
-		if event.is_pressed() and not event.is_echo():
-			_buttons_in_use = true
-	elif event is InputEventJoypadMotion:
-		var axis := absf((event as InputEventJoypadMotion).axis_value)
-		if axis >= TouchAvailability.JOY_AXIS_HIDE_THRESHOLD:
-			_buttons_in_use = true
-
-
 func _sync_controls_and_hints() -> void:
-	var touch_shown := TouchAvailability.should_show_controls() and not _buttons_in_use
+	var touch_shown := TouchAvailability.use_touch_view()
 	if _touch_view != null:
 		if touch_shown and not _touch_view.visible:
 			# Vuelve con la opción que se eligió con mando o teclado.
