@@ -1543,6 +1543,14 @@ const GIANT_RING_CAPTURE_INVULNERABLE := 600
 const GIANT_RING_POSITION_FIXES := {10: {4: Vector2i(7430, 225)}}
 
 
+# --- Túneles de rodar (A191) ------------------------------------------------------
+# F10 G214 #2042-#2046 (roll_tunnel.gd).
+## #2044: con B < 7 px/frame, B += 0.5 por tick, siempre hacia la derecha.
+const ROLL_TUNNEL_SPEED := 0x0700
+const ROLL_TUNNEL_ACCEL := 0x0080
+## Alto en px del sensor de abajo, desde los pies. ESTIMADO.
+const ROLL_TUNNEL_SENSOR_DEPTH := 16
+
 # --- Rotate Block (A30) -----------------------------------------------------------
 # F9 G208 #1907-#1910, G167 #1398, G163 #1337 y G96 #801-#808 (F10 #1822-#1825).
 ## Objeto del layout alrededor del que gira la rueda (#1910).
