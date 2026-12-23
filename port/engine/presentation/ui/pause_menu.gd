@@ -55,7 +55,7 @@ const LABELS := {
 }
 ## Orden de las placas en la vista táctil (maqueta de A211).
 const TOUCH_ORDER: Array[String] = ["continue", "restart", "checkpoint", "options", "exit"]
-const CONFIRM_TITLES :={"restart": "RESTART ACT", "exit": "EXIT LEVEL"}
+const CONFIRM_TITLES := {"restart": "RESTART ACT", "exit": "EXIT LEVEL"}
 const RESTART_HINT := "START THE ACT AGAIN"
 
 ## Imagen del rótulo PAUSED (la entrega quien monta el menú).
