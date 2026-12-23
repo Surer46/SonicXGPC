@@ -28,7 +28,11 @@ const ZONES: Array[Dictionary] = [
 		"miniatura": "res://assets/ui/zonas/final_fall.png",
 		"actos": [
 			{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
-			{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn"},
+			{
+				"nombre": "ACT 2",
+				"escena": "res://levels/final_fall/final_fall_2.tscn",
+				"cinematica": "res://levels/angel_island_destruction/angel_island_destruction.tscn",
+			},
 		],
 	},
 	{
@@ -310,6 +314,22 @@ static func next_act_scene(
 	if idx < 0 or idx + 1 >= scenes.size():
 		return ""
 	return scenes[idx + 1]
+
+
+## Devuelve la escena de cinemática declarada tras current_scene, o "".
+static func cutscene_after(current_scene: String, source_zones: Array = ZONES) -> String:
+	if current_scene == "":
+		return ""
+	for zone_var in source_zones:
+		if typeof(zone_var) != TYPE_DICTIONARY:
+			continue
+		var raw_acts: Variant = (zone_var as Dictionary).get("actos", [])
+		if typeof(raw_acts) != TYPE_ARRAY:
+			continue
+		for act_var in raw_acts:
+			if typeof(act_var) == TYPE_DICTIONARY and str((act_var as Dictionary).get("escena", "")) == current_scene:
+				return str((act_var as Dictionary).get("cinematica", ""))
+	return ""
 
 
 static func is_catalog_scene(scene_path: String, source_zones: Array = ZONES) -> bool:
