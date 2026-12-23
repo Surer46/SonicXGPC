@@ -227,7 +227,7 @@ func test_volver_con_escape_b_y_clic_o_toque_en_guia() -> Variant:
 
 	var methods := ["esc", "joy_b", "hint_click", "hint_touch"]
 	for method in methods:
-		for tab_idx in 3:
+		for tab_idx in 4:
 			TouchAvailability.reset_runtime_state()
 			TouchAvailability.force_mobile = false
 			TouchAvailability.force_touchscreen = (method == "hint_touch")

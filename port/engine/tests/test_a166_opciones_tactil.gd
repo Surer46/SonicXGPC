@@ -85,6 +85,8 @@ static func _content_rects_of_options(opt: OptionsScreen) -> Array[Rect2]:
 			var row := opt.option_row(rid)
 			if row != null and row.visible:
 				out.append_array(row.text_rects())
+	if opt.engine_tab() != null:
+		out.append_array(opt.engine_tab().visible_rects())
 	if opt.header() != null:
 		var hr := opt.header().rect()
 		if hr.size != Vector2.ZERO:

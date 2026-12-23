@@ -309,7 +309,7 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 
 	_restore(st)
 
-	if tabs != ["video", "controls", "game"]:
+	if tabs != ["video", "controls", "game", "engine"]:
 		return "pestañas inesperadas: %s" % str(tabs)
 	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter"]:
 		return "filas VIDEO PC (1 personaje): %s" % str(video_pc)
