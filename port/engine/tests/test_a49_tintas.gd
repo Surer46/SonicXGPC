@@ -20,7 +20,10 @@ const FRAME2 := 10
 const EPS := 0.0001
 
 ## Handles ADD (0x9) y OR (0x5) aplicados en el port.
-const EXPECTED_ADD := [424, 913, 1040, 1048, 1068, 1116, 546, 1336, 1084, 1332, 1146, 1154]
+## 1274: Active 73 (fuego del jefe 2). 1172 / 1310: Active object 11 / 10 (láseres).
+## 1290: Active 19 (esmeraldas de Metal Sonic).
+const EXPECTED_ADD := [424, 913, 1040, 1048, 1068, 1116, 1274,
+	546, 1336, 1084, 1332, 1146, 1154, 1172, 1290, 1310]
 ## Handles BLEND n -> alfa esperada (128 - n) / 128.
 const EXPECTED_BLEND := {
 	462: (128.0 - 100.0) / 128.0,  # Effects_Dust01: BLEND 100
