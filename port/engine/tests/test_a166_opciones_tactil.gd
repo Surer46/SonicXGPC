@@ -49,6 +49,15 @@ static func _key(key: Key, pressed := true) -> InputEventKey:
 	return ev
 
 
+## Baja hasta la opción pedida: no depende del orden de la lista. Acotado, para
+## que una opción ausente haga fallar la prueba en lugar de colgarla.
+static func _select(menu: PauseMenu, id: String) -> void:
+	for step in menu.row_ids().size():
+		if menu.selected_id() == id:
+			return
+		menu.handle_input(_key(KEY_DOWN))
+
+
 static func _touch(pos: Vector2, pressed := true, index := 0) -> InputEventScreenTouch:
 	var ev := InputEventScreenTouch.new()
 	ev.position = pos
@@ -257,7 +266,7 @@ func test_pausa_controles_siempre_visibles_en_tres_vistas() -> Variant:
 			if menu.touch_controls().visible:
 				err = "%s MAIN: controles visibles" % where
 			if err == "":
-				menu.handle_input(_key(KEY_DOWN))
+				_select(menu, "restart")
 				menu.handle_input(_key(KEY_ENTER)) # restart -> CONFIRM
 				if menu.screen() != PauseMenu.Screen.CONFIRM:
 					err = "%s: no abrió CONFIRM" % where
@@ -265,7 +274,7 @@ func test_pausa_controles_siempre_visibles_en_tres_vistas() -> Variant:
 					err = "%s CONFIRM: controles visibles" % where
 			if err == "":
 				menu.handle_input(_key(KEY_ESCAPE)) # -> MAIN
-				menu.handle_input(_key(KEY_DOWN)) # options (checkpoint bloqueado)
+				_select(menu, "options")
 				menu.handle_input(_key(KEY_ENTER)) # -> OPTIONS
 				var panel: PauseOptionsPanel = menu.options_panel()
 				if panel == null:

@@ -189,9 +189,13 @@ func test_placas_confirmacion_y_opciones() -> Variant:
 	sorted.sort()
 	if err == "" and tops != sorted:
 		err = "orden de las placas: %s" % str(tops)
+	# Una tecla pasa a la vista clásica y recorre su orden; un toque vuelve.
 	menu.handle_input(_key(KEY_DOWN))
-	if err == "" and menu.selected_id() != "restart":
-		err = "abajo desde CONTINUE fue a %s" % menu.selected_id()
+	if err == "" and (view.is_active() or menu.selected_id() != menu.row_ids()[1]):
+		err = "abajo desde CONTINUE fue a %s (táctil=%s)" % [menu.selected_id(), str(view.is_active())]
+	menu.handle_input(_event(Vector2(3, 3), true))
+	menu.handle_input(_event(Vector2(3, 3), false))
+	_settle(menu)
 	for id: String in ["restart", "exit"]:
 		if err != "":
 			break
@@ -215,7 +219,8 @@ func test_placas_confirmacion_y_opciones() -> Variant:
 				or not menu.touch_controls().visible:
 			err = "OPTIONS no abrió el panel de siempre"
 		else:
-			menu.handle_input(_key(KEY_ESCAPE))
+			# «Atrás» de Android: sale de OPTIONS sin cambiar de vista.
+			menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 			if not view.visible or view.phase() != PauseTouchView.Phase.SHOWN \
 					or menu.touch_controls().visible or menu.selected_id() != "options":
 				err = "al volver de OPTIONS no está la vista táctil colocada"
@@ -404,7 +409,7 @@ func test_imagen_una_vez_y_sin_imagen() -> Variant:
 	menu.open()
 	_settle(menu)
 	_tap(menu, menu.row_hit_rect("options").get_center())
-	menu.handle_input(_key(KEY_ESCAPE))
+	menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	view.advance(1.0)
 	if err == "" and (taken.size() != 1 or view.image_node().texture() == null):
 		err = "imagen tomada %d veces" % taken.size()

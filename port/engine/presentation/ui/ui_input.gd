@@ -11,6 +11,33 @@ static func is_emulated_mouse(event: InputEvent) -> bool:
 	return event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION
 
 
+## Teclas que Android (o un teclado) entrega como InputEventKey pero son del
+## aparato: no cuentan como uso de un teclado de juego (A219).
+const SYSTEM_KEYS: Array[Key] = [
+	KEY_VOLUMEDOWN, KEY_VOLUMEMUTE, KEY_VOLUMEUP,
+	KEY_MEDIAPLAY, KEY_MEDIASTOP, KEY_MEDIAPREVIOUS, KEY_MEDIANEXT, KEY_MEDIARECORD,
+	KEY_STANDBY, KEY_BACK, KEY_FORWARD, KEY_HOMEPAGE, KEY_SEARCH, KEY_REFRESH,
+	KEY_STOP, KEY_FAVORITES, KEY_OPENURL, KEY_MENU, KEY_HYPER,
+	KEY_LAUNCHMAIL, KEY_LAUNCHMEDIA,
+	KEY_LAUNCH0, KEY_LAUNCH1, KEY_LAUNCH2, KEY_LAUNCH3, KEY_LAUNCH4,
+	KEY_LAUNCH5, KEY_LAUNCH6, KEY_LAUNCH7, KEY_LAUNCH8, KEY_LAUNCH9,
+	KEY_LAUNCHA, KEY_LAUNCHB, KEY_LAUNCHC, KEY_LAUNCHD, KEY_LAUNCHE, KEY_LAUNCHF,
+]
+
+
+## Volumen, multimedia, encendido y similares. El que llama no consume el
+## evento, para que el teléfono siga atendiéndolo.
+static func is_system_button(event: InputEvent) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var k := event as InputEventKey
+	if k.keycode in SYSTEM_KEYS or k.physical_keycode in SYSTEM_KEYS:
+		return true
+	# Encendido, huella y gestos pueden llegar sin código reconocible.
+	var no_code := [KEY_NONE, KEY_UNKNOWN]
+	return k.keycode in no_code and k.physical_keycode in no_code and k.unicode == 0
+
+
 static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
 	if not (event is InputEventKey):
 		return false
