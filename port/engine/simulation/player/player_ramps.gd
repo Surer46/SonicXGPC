@@ -20,8 +20,7 @@ static func try_ramp(p: Player) -> bool:
 	p.ramp = entry[0]
 	p.ramp_pos = entry[1]
 	p.pushing = false
-	if p.ramp.forces_roll() and not p.rolling:
-		p._start_rolling()
+	_ramp_force_roll(p)
 	ramp_place(p)
 	if p.ramp.is_horizontal_corkscrew():
 		if p.move_lock != 0:
@@ -30,6 +29,13 @@ static func try_ramp(p: Player) -> bool:
 		p._slope_repel()
 		_ramp_check_detach(p)
 	return true
+
+
+## En las cintas a cuadros Sonic va hecho bolita (A200): al entrar en una pieza
+## y al pasar a otra encadenada (next o prev), sin mirar la dirección.
+static func _ramp_force_roll(p: Player) -> void:
+	if p.ramp.forces_roll() and not p.rolling:
+		p._start_rolling()
 
 
 ## Un tick sobre una rampa: la física de pendiente de correr o de rodar, sin
@@ -70,6 +76,7 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		if p.ramp.next != null and p.ramp.next.accepts(p.gsp):
 			p.ramp_pos -= p.ramp.length()
 			p.ramp = p.ramp.next
+			_ramp_force_roll(p)
 		else:
 			_ramp_exit(p, p.ramp.length(), p.ramp_pos - p.ramp.length(), p.ramp.end_is_ground())
 			return
@@ -77,6 +84,7 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		if p.ramp.prev != null and p.ramp.prev.accepts(p.gsp):
 			p.ramp = p.ramp.prev
 			p.ramp_pos += p.ramp.length()
+			_ramp_force_roll(p)
 		else:
 			_ramp_exit(p, 0, p.ramp_pos, p.ramp.start_is_ground())
 			return
