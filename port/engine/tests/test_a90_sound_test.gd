@@ -344,11 +344,15 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 	scr.handle_input(_key(KEY_ENTER, true))
 	var fx_count := ga.active_effect_count()
 
-	# Arrastrar lista hacia arriba desplaza scroll_offset.
-	var r0_center := scr.row_hit_rect(0).get_center()
+	# El primer toque cambia a la vista táctil y no activa nada; el segundo
+	# arrastra la lista y desplaza scroll_offset.
+	scr.handle_input(_touch(Vector2(2, 200), true, 0, 0))
+	scr.handle_input(_touch(Vector2(2, 200), false, 0, 0))
+	var r0_center := scr.touch_view().list_rect().get_center()
+	var drag_to := r0_center - Vector2(0, SoundTestScreen.ROW_STEP_Y * 3)
 	scr.handle_input(_touch(r0_center, true, 0, 0))
-	scr.handle_input(_drag(r0_center - Vector2(0, SoundTestScreen.ROW_STEP_Y * 3), 0, 0))
-	scr.handle_input(_touch(r0_center - Vector2(0, SoundTestScreen.ROW_STEP_Y * 3), false, 0, 0))
+	scr.handle_input(_drag(drag_to, 0, 0))
+	scr.handle_input(_touch(drag_to, false, 0, 0))
 	var scroll_after_drag := scr.scroll_offset
 
 	# Atrás detiene todo y vuelve al menú principal en la fila SOUND TEST.
