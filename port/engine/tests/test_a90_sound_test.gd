@@ -186,14 +186,21 @@ func test_catalogo_completo_y_carga_todos_los_ids() -> Variant:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_restore(st)
 		return "audio.json no es un diccionario válido"
+	var raw_demo := FileAccess.get_file_as_string(AudioCatalog.DEMO_CATALOG_JSON_PATH)
+	var parsed_demo: Variant = JSON.parse_string(raw_demo)
+	if typeof(parsed_demo) != TYPE_DICTIONARY:
+		_restore(st)
+		return "audio_demo/audio.json no es un diccionario válido"
 	var json_audios: Array = (parsed as Dictionary).get("audios", [])
+	var json_demo_audios: Array = (parsed_demo as Dictionary).get("audios", [])
+	var expected_total := json_audios.size() + json_demo_audios.size()
 	var all_entries := AudioCatalog.all_entries()
 	var music := AudioCatalog.music_entries()
 	var effects := AudioCatalog.effect_entries()
 
-	if all_entries.size() != json_audios.size():
+	if all_entries.size() != expected_total:
 		_restore(st)
-		return "cantidad en AudioCatalog (%d) != audio.json (%d)" % [all_entries.size(), json_audios.size()]
+		return "cantidad en AudioCatalog (%d) != audio.json + audio_demo/audio.json (%d)" % [all_entries.size(), expected_total]
 	if music.is_empty() or effects.is_empty() or (music.size() + effects.size() != all_entries.size()):
 		_restore(st)
 		return "categorías incompletas: music=%d effects=%d total=%d" % [music.size(), effects.size(), all_entries.size()]

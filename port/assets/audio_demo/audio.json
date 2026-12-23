@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "audios": [
+    {
+      "id": "demo_invincibility",
+      "archivo": "musica/demo_invincibility.ogg",
+      "categoria": "musica",
+      "nombre": "DemoInvincibility",
+      "duracion_ms": 25524,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": []
+    },
+    {
+      "id": "demo_speedshoes",
+      "archivo": "musica/demo_speedshoes.ogg",
+      "categoria": "musica",
+      "nombre": "DemoSpeedShoes",
+      "duracion_ms": 25344,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": []
+    }
+  ]
+}
