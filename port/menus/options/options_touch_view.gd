@@ -45,6 +45,8 @@ const ROW_HEIGHT := 34
 const TALL_ROW_HEIGHT := 46
 const ROW_GAP := 4
 const ROW_TEXT_X := 16
+## Margen izquierdo extra de las etiquetas de fila para no pegarse a los cuadros rojos.
+const ROW_LABEL_X := ROW_TEXT_X + 4
 const ROW_PAD_RIGHT := 12
 const TALL_LABEL_Y := 5
 ## Centro de los controles de una fila alta, medido desde su borde de abajo.
@@ -575,14 +577,14 @@ func _place_controls(row: Dictionary, item: Dictionary, width: int) -> int:
 			control_w = UiStyle.BAR_WIDTH + BAR_VALUE_GAP + BAR_VALUE_W
 		"cell":
 			control_w = UiText.text_width(OptionsControlsTab.TEXT_PRESS_BUTTON)
-	var tall := control_w > 0 and ROW_TEXT_X + UiText.text_width(label.text) + LABEL_GAP \
+	var tall := control_w > 0 and ROW_LABEL_X + UiText.text_width(label.text) + LABEL_GAP \
 			+ control_w + ROW_PAD_RIGHT > width
 	var height := TALL_ROW_HEIGHT if tall else ROW_HEIGHT
 	(item["plate"] as TouchPlate).set_size(width, height)
 	@warning_ignore("integer_division")
 	var cy := height - TALL_CONTROL_FROM_BOTTOM if tall else height / 2
 	@warning_ignore("integer_division")
-	label.position = Vector2(ROW_TEXT_X, TALL_LABEL_Y if tall else (height - text_h) / 2)
+	label.position = Vector2(ROW_LABEL_X, TALL_LABEL_Y if tall else (height - text_h) / 2)
 	var right := width - ROW_PAD_RIGHT
 	@warning_ignore("integer_division")
 	var text_y := cy - text_h / 2

@@ -139,8 +139,16 @@ static func _zones(opt: OptionsScreen, where: String) -> String:
 		if bar.has_area() and not row.encloses(bar):
 			return "%s: barra de %s fuera de su fila" % [where, id]
 		var label := view.row_label(id)
+		if label.position.x < 20:
+			return "%s: rótulo de %s pegado al borde (%s)" % [where, id, str(label.position.x)]
 		if label.position.x + UiText.text_width(label.text) > row.size.x:
 			return "%s: rótulo de %s cortado" % [where, id]
+		var label_rect := Rect2(row.position + label.position, Vector2(UiText.text_width(label.text), UiStyle.glyph_height()))
+		var left_arrow := view.arrow_rect(id, -1)
+		if left_arrow.has_area() and label_rect.intersects(left_arrow):
+			return "%s: rótulo de %s choca con flecha %s %s" % [where, id, str(label_rect), str(left_arrow)]
+		if bar.has_area() and label_rect.intersects(bar):
+			return "%s: rótulo de %s choca con barra %s %s" % [where, id, str(label_rect), str(bar)]
 	for i in zones.size():
 		if not safe.encloses(zones[i]):
 			return "%s: zona fuera %s" % [where, str(zones[i])]

@@ -100,12 +100,6 @@ func _notification(what: int) -> void:
 	MenuGoBack.handle_notification(self, what, _touch.handle_go_back)
 
 
-func _retire_node(node: Node) -> void:
-	if node == null or not is_instance_valid(node): return
-	if node.get_parent() != null: node.get_parent().remove_child(node)
-	_retired_nodes.append(node)
-
-
 func _flush_retired() -> void:
 	if _retired_nodes.is_empty():
 		return
@@ -599,7 +593,8 @@ func _on_touch_fallback_event(ev: InputEventAction) -> void:
 func _clear_content_nodes() -> void:
 	if _content_root != null:
 		for child in _content_root.get_children():
-			_retire_node(child)
+			_content_root.remove_child(child)
+			_retired_nodes.append(child)
 	_option_rows.clear()
 	_controls_tab = null
 	_engine_tab = null
@@ -713,7 +708,8 @@ func _on_editor_closed(saved: bool) -> void:
 	if _layout_editor != null:
 		var ed := _layout_editor
 		_layout_editor = null
-		_retire_node(ed)
+		remove_child(ed)
+		_retired_nodes.append(ed)
 	_set_menu_visible(true)
 	if saved:
 		_save_and_apply()

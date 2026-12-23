@@ -109,7 +109,7 @@ var _view_state: Array = []
 
 
 static func sanitize_name(raw: String) -> String:
-	return SoundTestTouchView.sanitize_name(raw)
+	return SoundTestText.sanitize_name(raw)
 
 
 static func fit_text_width(text: String, max_width: int) -> String:
@@ -117,7 +117,7 @@ static func fit_text_width(text: String, max_width: int) -> String:
 
 
 static func format_time(seconds: float) -> String:
-	return SoundTestTouchView.format_time(seconds)
+	return SoundTestText.format_time(seconds)
 
 
 static func progress_segments(position_sec: float, duration_sec: float) -> int:
