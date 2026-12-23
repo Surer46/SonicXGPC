@@ -383,6 +383,8 @@ func test_options_en_pausa_cabe_en_el_recuadro() -> Variant:
 			menu.open()
 			_choose(menu, "options")
 			var panel: PauseOptionsPanel = menu.options_panel()
+			# Las teclas dejaron la vista clásica; la pestaña TOUCH es de la táctil.
+			TouchAvailability.forget_buttons()
 			for page: int in [PauseOptionsPanel.Page.GENERAL, PauseOptionsPanel.Page.TOUCH,
 					PauseOptionsPanel.Page.CONTROLS]:
 				if page == PauseOptionsPanel.Page.TOUCH and not touch:
@@ -435,13 +437,16 @@ func test_editores_desde_la_pausa_y_pausa_fija() -> Variant:
 	menu.open()
 	_choose(menu, "options")
 	var panel: PauseOptionsPanel = menu.options_panel()
-	panel.show_page(PauseOptionsPanel.Page.TOUCH)
 	for mode: String in ["move_controls", "move_hud"]:
 		if err != "":
 			break
-		while panel.touch_page().row_ids()[panel.selected_row] != mode:
-			menu.handle_input(_key(KEY_DOWN))
-		menu.handle_input(_key(KEY_ENTER))
+		# La página TOUCH es de la vista táctil: se toca la fila.
+		TouchAvailability.forget_buttons()
+		panel.show_page(PauseOptionsPanel.Page.TOUCH)
+		var page := panel.touch_page()
+		var row_at := page.row_hit_rect(mode).get_center() + page.position
+		menu.handle_input(_touch(row_at))
+		menu.handle_input(_touch(row_at, false))
 		var editor := panel.layout_editor()
 		if editor == null:
 			err = "%s no abrió el editor" % mode

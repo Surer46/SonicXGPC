@@ -1,7 +1,8 @@
 class_name PauseOptionsPanel
 extends Node2D
 ## OPTIONS dentro del menú de pausa (A117): pestañas GENERAL y TOUCH (lista
-## plana sin táctil), subpágina CONTROLS y editores MOVE CONTROLS / MOVE HUD.
+## plana con teclado o mando), subpágina CONTROLS y editores MOVE CONTROLS /
+## MOVE HUD. Qué controles se enseñan lo decide OptionsControlsTab (A217).
 ##
 ## Reutiliza las piezas de la pantalla de opciones; los ajustes se guardan y se
 ## aplican en vivo. El recuadro lo dibuja PauseMenu (ver su contrato).
@@ -44,6 +45,9 @@ var _view := UiStyle.MENU_VIEW_WIDE
 var _settings: UserSettings = null
 var _mobile := false
 var _back_row := false
+## Con la pantalla táctil en uso: hay pestaña TOUCH.
+var _touch_tabs := false
+var _had_gamepad := false
 var _box := Rect2i()
 var _rows: Array[Dictionary] = []
 var _option_rows: Array[UiOptionRow] = []
@@ -76,7 +80,9 @@ func set_view(view: Vector2i) -> void:
 
 
 func set_back_row(value: bool) -> void:
-	if value == _back_row:
+	# Una captura en curso no se corta porque cambie la vista.
+	var capturing := _controls != null and _controls.capturing
+	if value == _back_row and (capturing or _touch_tabs == TouchAvailability.use_touch_view()):
 		return
 	_back_row = value
 	_rebuild()
@@ -238,6 +244,16 @@ func step() -> void:
 	_flush_retired()
 	if _controls != null:
 		_controls.step()
+	if _editor == null and OptionsControlsTab.has_gamepad() != _had_gamepad:
+		_on_gamepad_changed()
+
+
+func _on_gamepad_changed() -> void:
+	_had_gamepad = OptionsControlsTab.has_gamepad()
+	if not _had_gamepad and _controls != null and _controls.capturing:
+		_controls.cancel_capture()
+	_rebuild()
+	layout_changed.emit()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -299,7 +315,7 @@ func _text_h() -> int:
 
 
 func _content_top() -> int:
-	return TOP_PAD + (TAB_HEIGHT if _has_touch() else 0)
+	return TOP_PAD + (TAB_HEIGHT if _touch_tabs else 0)
 
 
 func _row_count() -> int:
@@ -322,7 +338,9 @@ func _general_rows() -> Array[Dictionary]:
 	out.append({"id": "animation", "label": "ANIMATION"})
 	out.append({"id": "music_volume", "label": "MUSIC"})
 	out.append({"id": "sfx_volume", "label": "SFX"})
-	out.append({"id": "controls", "label": "CONTROLS"})
+	# En la vista táctil sin mando, CONTROLS no tendría nada propio.
+	if OptionsControlsTab.show_gamepad_table(_touch_tabs):
+		out.append({"id": "controls", "label": "CONTROLS"})
 	if _back_row:
 		out.append({"id": "back", "label": "BACK"})
 	return out
@@ -351,9 +369,15 @@ func _rebuild() -> void:
 	_touch_page = null
 	_controls = null
 	_option_rows.clear()
+	_touch_tabs = TouchAvailability.use_touch_view()
+	_had_gamepad = OptionsControlsTab.has_gamepad()
+	if page == Page.TOUCH and not _touch_tabs:
+		# La página táctil no existe en la clásica.
+		page = Page.CONTROLS
+		selected_row = 0
 	_rows = _general_rows()
 
-	if page != Page.CONTROLS and _has_touch():
+	if page != Page.CONTROLS and _touch_tabs:
 		_tab_bar = UiTabBar.new()
 		_tab_bar.name = "Tabs"
 		add_child(_tab_bar)
@@ -374,7 +398,11 @@ func _rebuild() -> void:
 			_controls = OptionsControlsTab.new()
 			_controls.name = "Controls"
 			add_child(_controls)
-			_controls.setup(_settings, OptionsControlsTab.build_row_definitions(false, _back_row))
+			var rows := OptionsControlsTab.build_row_definitions(
+				_has_touch(), _back_row, OptionsControlsTab.show_gamepad_table(_touch_tabs)
+			)
+			_controls.setup(_settings, rows, OptionsControlsTab.show_keyboard(_mobile))
+			_controls.move_hud_requested.connect(_open_editor.bind(LayoutEditor.Mode.HUD))
 			_controls.settings_changed.connect(_on_settings_changed)
 			_controls.back_requested.connect(_back)
 		_:
@@ -388,6 +416,8 @@ func _rebuild() -> void:
 				add_child(row)
 				_option_rows.append(row)
 	selected_row = clampi(selected_row, 0, maxi(_row_count() - 1, 0))
+	if _tab_bar == null:
+		focus_in_tabs = false
 
 
 func _refresh() -> void:

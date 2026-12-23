@@ -58,6 +58,13 @@ static func _select(menu: PauseMenu, id: String) -> void:
 		menu.handle_input(_key(KEY_DOWN))
 
 
+static func _pad() -> InputEventJoypadButton:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = JOY_BUTTON_DPAD_DOWN
+	ev.pressed = true
+	return ev
+
+
 static func _touch(pos: Vector2, pressed := true, index := 0) -> InputEventScreenTouch:
 	var ev := InputEventScreenTouch.new()
 	ev.position = pos
@@ -85,9 +92,7 @@ static func _content_rects_of_options(opt: OptionsScreen) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if opt.tab_bar() != null:
 		out.append_array(opt.tab_bar().text_rects())
-	if opt.in_touch_page() and opt.touch_page() != null:
-		out.append_array(opt.touch_page().visible_rects())
-	elif opt.controls_tab() != null:
+	if opt.controls_tab() != null:
 		out.append_array(opt.controls_tab().visible_rects())
 	else:
 		for rid in opt.visible_row_ids():
@@ -116,63 +121,54 @@ func test_options_controles_siempre_visibles_y_sin_solapes() -> Variant:
 			opt.auto_change_scene = false
 			opt.setup(view, true, s, TEST_CONFIG)
 			var bounds := Rect2(Vector2.ZERO, Vector2(view))
+			# La palanca solo queda en la clásica: móvil con mando (A217).
+			TouchAvailability.forget_buttons()
+			opt.handle_input(_pad())
 			var tab_ids := opt.visible_tab_ids()
 			for tab_i in tab_ids.size():
 				var tid := tab_ids[tab_i]
 				opt.selected_tab = tab_i
-				opt._in_touch_page = false
 				opt.focus_in_tabs = false
 				opt.selected_row = 0
 				opt.scroll_offset = 0
 				opt.rebuild_tabs()
-				var sub_pages := ["main", "touch"] if tid == "controls" else ["main"]
-				for sub: String in sub_pages:
-					if sub == "touch":
-						opt._open_touch_page()
-					var where := "bsz=%d %s tab=%s/%s" % [bsz, str(view), tid, sub]
-					if not opt.are_touch_controls_visible() or opt.touch_controls().suppressed:
-						err = "%s: controles ocultos (vis=%s sup=%s)" % [
-							where, str(opt.are_touch_controls_visible()), str(opt.touch_controls().suppressed)
-						]
+				var where := "bsz=%d %s tab=%s" % [bsz, str(view), tid]
+				if not opt.are_touch_controls_visible() or opt.touch_controls().suppressed:
+					err = "%s: controles ocultos (vis=%s sup=%s)" % [
+						where, str(opt.are_touch_controls_visible()), str(opt.touch_controls().suppressed)
+					]
+					break
+				if opt.visible_row_ids().has("back"):
+					err = "%s: aparece fila BACK con táctil visible" % where
+					break
+				var count := opt.visible_row_ids().size()
+				var touch_rects := MenuTouchControls.compute_occupied_rects(view, s)
+				for step in count:
+					opt.selected_row = step
+					opt.focus_in_tabs = false
+					opt._set_active_row(step)
+					opt._refresh_values_and_selection()
+					var content := _content_rects_of_options(opt)
+					var chk := _check_no_overlap(content, touch_rects, bounds, "%s row=%d" % [where, step])
+					if chk != "":
+						err = chk
 						break
-					if opt.visible_row_ids().has("back"):
-						err = "%s: aparece fila BACK con táctil visible" % where
-						break
-					var count := opt.visible_row_ids().size()
-					var touch_rects := MenuTouchControls.compute_occupied_rects(view, s)
-					for step in count:
-						opt.selected_row = step
-						opt.focus_in_tabs = false
-						opt._set_active_row(step)
-						opt._refresh_values_and_selection()
-						var content := _content_rects_of_options(opt)
-						var chk := _check_no_overlap(content, touch_rects, bounds, "%s row=%d" % [where, step])
-						if chk != "":
-							err = chk
+					# Verificar que la fila seleccionada esté visible (no fuera de scroll).
+					var sel_id := opt.visible_row_ids()[step]
+					if tid == "controls":
+						var has_vis := false
+						for r in opt.controls_tab().visible_rects():
+							if r.size != Vector2.ZERO:
+								has_vis = true
+								break
+						if not has_vis:
+							err = "%s row=%d (%s): controls sin rects visibles" % [where, step, sel_id]
 							break
-						# Verificar que la fila seleccionada esté visible (no fuera de scroll).
-						var sel_id := opt.visible_row_ids()[step]
-						if sub == "touch":
-							var sr := opt.touch_page().row_hit_rect(sel_id)
-							if sr.size == Vector2.ZERO:
-								err = "%s row=%d (%s): fila elegida oculta" % [where, step, sel_id]
-								break
-						elif tid == "controls":
-							var has_vis := false
-							for r in opt.controls_tab().visible_rects():
-								if r.size != Vector2.ZERO:
-									has_vis = true
-									break
-							if not has_vis:
-								err = "%s row=%d (%s): controls sin rects visibles" % [where, step, sel_id]
-								break
-						else:
-							var rn := opt.option_row(sel_id)
-							if rn == null or not rn.visible:
-								err = "%s row=%d (%s): fila elegida oculta" % [where, step, sel_id]
-								break
-					if err != "":
-						break
+					else:
+						var rn := opt.option_row(sel_id)
+						if rn == null or not rn.visible:
+							err = "%s row=%d (%s): fila elegida oculta" % [where, step, sel_id]
+							break
 				if err != "":
 					break
 			opt.free()
@@ -195,13 +191,9 @@ func test_cambio_screen_size_en_vivo_mueve_y_suelta_dedo() -> Variant:
 	opt.setup(WIDE, true, s, TEST_CONFIG)
 	var err := ""
 
+	# La palanca solo queda en la clásica: móvil con mando (A217).
+	opt.handle_input(_pad())
 	var stick_169 := opt.touch_controls().piece_rect("stick")
-	# Mantener un dedo pulsando la palanca hacia la derecha (en fila distinta de SCREEN SIZE).
-	opt.selected_row = 1
-	var c := Vector2(stick_169.get_center())
-	opt.handle_input(_touch(c + Vector2(14, 0), true, 3))
-	if opt.touch_controls().active_direction() != "right":
-		err = "no registró dedo en palanca antes de cambiar SCREEN SIZE"
 
 	# Cambiar SCREEN SIZE en vivo a 16:10 y luego a 4:3 y volver a 16:9.
 	if err == "":
@@ -209,8 +201,6 @@ func test_cambio_screen_size_en_vivo_mueve_y_suelta_dedo() -> Variant:
 		var stick_1610 := opt.touch_controls().piece_rect("stick")
 		if not opt.are_touch_controls_visible() or opt.touch_controls().suppressed:
 			err = "controles ocultos al pasar a 16:10"
-		elif opt.touch_controls().active_direction() != "":
-			err = "dedo no se soltó al pasar a 16:10"
 		elif stick_1610 != TouchLayout.base_rect_for("stick", MEDIUM, 100):
 			err = "stick no pasó a su sitio en 16:10: %s" % str(stick_1610)
 
@@ -224,13 +214,6 @@ func test_cambio_screen_size_en_vivo_mueve_y_suelta_dedo() -> Variant:
 			err = "stick no pasó a su sitio en 4:3: %s" % str(stick_43)
 		elif ok_43 != TouchLayout.base_rect_for("jump", CLASSIC, 100):
 			err = "ok no pasó a su sitio en 4:3: %s" % str(ok_43)
-		else:
-			# Comprobar que siguen respondiendo en la nueva posición.
-			var c43 := Vector2(stick_43.get_center())
-			opt.handle_input(_touch(c43 + Vector2(14, 0), true, 4))
-			if opt.touch_controls().active_direction() != "right":
-				err = "palanca no respondió tras pasar a 4:3"
-			opt.handle_input(_touch(c43 + Vector2(14, 0), false, 4))
 
 	if err == "":
 		opt.view_size = WIDE
@@ -280,6 +263,8 @@ func test_pausa_controles_siempre_visibles_en_tres_vistas() -> Variant:
 				if panel == null:
 					err = "%s: no abrió OPTIONS" % where
 				else:
+					# Las teclas dejaron la vista clásica: volver a la táctil.
+					TouchAvailability.forget_buttons()
 					for pg: int in [PauseOptionsPanel.Page.GENERAL, PauseOptionsPanel.Page.TOUCH, PauseOptionsPanel.Page.CONTROLS]:
 						panel.show_page(pg)
 						var pwhere := "%s OPTIONS page=%d" % [where, pg]

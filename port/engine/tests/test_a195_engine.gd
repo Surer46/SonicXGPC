@@ -68,10 +68,10 @@ static func _joy(button: JoyButton) -> InputEventJoypadButton:
 	return ev
 
 
-static func _tap(pos: Vector2) -> InputEventScreenTouch:
+static func _tap(pos: Vector2, pressed := true) -> InputEventScreenTouch:
 	var ev := InputEventScreenTouch.new()
 	ev.position = pos
-	ev.pressed = true
+	ev.pressed = pressed
 	return ev
 
 
@@ -83,7 +83,9 @@ static func _current(opt: OptionsScreen) -> String:
 static func _open_engine(opt: OptionsScreen) -> void:
 	var pos := opt.tab_bar().tab_rect(3).get_center()
 	if TouchAvailability.force_mobile:
-		opt.handle_input(_tap(pos))
+		# Vista táctil (A217): la pestaña es una placa.
+		opt.handle_input(_tap(opt.touch_view().tab_rect(3).get_center()))
+		opt.handle_input(_tap(opt.touch_view().tab_rect(3).get_center(), false))
 		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -128,14 +130,21 @@ func test_contenido_centrado_y_libre_en_los_cuatro_anchos() -> Variant:
 			for r in touch:
 				bottom = minf(bottom, r.position.y)
 			var tabs_bottom := opt.tab_bar().tab_rect(0).end.y
+			var center_x := view.x * 0.5
+			# Vista táctil (A217): centrado en la zona de la derecha, sin palanca.
+			if mobile:
+				var zone := Rect2(opt.touch_view().panel_rect())
+				center_x = zone.get_center().x
+				tabs_bottom = zone.position.y
+				bottom = zone.end.y
 			var space_above := text.position.y - tabs_bottom
 			var space_below := bottom - logo.end.y
 
 			if logo.size != Vector2(187, 69):
 				err = "%s: logo a %s, no a 1:1" % [where, str(logo.size)]
-			elif mobile != (not touch.is_empty()):
-				err = "%s: controles táctiles inesperados (%d)" % [where, touch.size()]
-			elif absf(text.get_center().x - view.x * 0.5) > 1.0 or absf(logo.get_center().x - view.x * 0.5) > 1.0:
+			elif mobile != opt.touch_view().visible or not touch.is_empty():
+				err = "%s: vista táctil o palanca inesperada" % where
+			elif absf(text.get_center().x - center_x) > 1.0 or absf(logo.get_center().x - center_x) > 1.0:
 				err = "%s: sin centrar en horizontal %s %s" % [where, str(text), str(logo)]
 			elif not safe.encloses(text) or not safe.encloses(logo):
 				err = "%s: fuera de la zona segura %s %s" % [where, str(text), str(logo)]

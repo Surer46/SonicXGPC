@@ -1,14 +1,15 @@
 class_name OptionsControlsTab
 extends Node2D
-## Pestaña CONTROLS de la pantalla de opciones (A77 / A78).
+## Pestaña CONTROLS clásica (A77 / A78) y reglas de qué controles se enseñan,
+## comunes a OPTIONS (clásica y táctil) y a las opciones de la pausa (A217).
 ##
 ## Gestiona la tabla de reasignación de teclado y mando (con iconos de
 ## port/assets/ui/tactil/mando/ según marca del mando), la captura de tecla o
 ## botón (con cancelación por Esc, timeout de 8 s o toque fuera de la celda) y
-## el acceso condicional a TOUCH CONTROLS.
+## el acceso condicional a MOVE HUD. En móvil no hay columna de teclado.
 
 signal settings_changed
-signal touch_controls_requested
+signal move_hud_requested
 signal back_requested
 
 enum GamepadBrand { XBOX, PLAYSTATION, NINTENDO }
@@ -19,7 +20,8 @@ const CONTROLS_START_Y := 64
 const CONTROLS_STEP_Y := 21
 const ICON_SIZE := 20
 const RESET_BACK_GAP := 16
-const TOUCH_RESET_GAP := 16
+const HUD_RESET_GAP := 16
+const LABEL_MOVE_HUD := "MOVE HUD"
 const CAPTURE_TIMEOUT_TICKS := 8 * 60
 const TEXT_PRESS_KEY := "PRESS KEY"
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
@@ -28,7 +30,10 @@ const COL_GAMEPAD := 1
 
 ## Sobrescritura de nombre de mando para pruebas (String o null).
 static var joy_name_override: Variant = null
+## Sobrescritura de los mandos conectados para pruebas (Array o null).
+static var joypads_override: Variant = null
 
+var _keyboard := true
 var selected_row: int = 0
 var selected_column: int = COL_KEYBOARD
 var capturing: bool = false
@@ -68,24 +73,55 @@ static func icon_path_for_button(button_index: int, brand: GamepadBrand) -> Stri
 	return GamepadIcons.icon_path_for_button(button_index, int(brand) as GamepadIcons.Brand)
 
 
-static func build_row_definitions(include_touch: bool, include_back: bool = true) -> Array[Dictionary]:
+static func has_gamepad() -> bool:
+	if typeof(joypads_override) == TYPE_ARRAY:
+		return not (joypads_override as Array).is_empty()
+	return not Input.get_connected_joypads().is_empty()
+
+
+## En móvil el teclado no se configura.
+static func show_keyboard(mobile: bool) -> bool:
+	return not mobile
+
+
+## La vista táctil solo enseña la tabla del mando si hay uno conectado; la
+## clásica la enseña siempre.
+static func show_gamepad_table(touch_view: bool) -> bool:
+	return has_gamepad() if touch_view else true
+
+
+## RESET de la tabla del mando: las teclas guardadas no cambian.
+static func reset_gamepad(settings: UserSettings) -> void:
+	var keys := settings.key_bindings.duplicate()
+	settings.reset_controls()
+	settings.key_bindings = keys
+
+
+static func build_row_definitions(
+	include_move_hud: bool, include_back: bool = true, include_table: bool = true
+) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
-	for slot_def in UserSettings.CONTROL_SLOTS:
-		rows.append({
-			"id": str(slot_def["id"]),
-			"label": str(slot_def["label"]),
-			"type": "bind",
-		})
-	if include_touch:
-		rows.append({"id": "touch_controls", "label": "TOUCH CONTROLS", "type": "touch_controls"})
-	rows.append({"id": "reset", "label": "RESET", "type": "reset"})
+	if include_table:
+		for slot_def in UserSettings.CONTROL_SLOTS:
+			rows.append({
+				"id": str(slot_def["id"]),
+				"label": str(slot_def["label"]),
+				"type": "bind",
+			})
+	if include_move_hud:
+		rows.append({"id": "move_hud", "label": LABEL_MOVE_HUD, "type": "move_hud"})
+	if include_table:
+		rows.append({"id": "reset", "label": "RESET", "type": "reset"})
 	if include_back:
 		rows.append({"id": "back", "label": "BACK", "type": "back"})
 	return rows
 
 
-func setup(p_settings: UserSettings, p_rows: Array[Dictionary]) -> void:
+func setup(p_settings: UserSettings, p_rows: Array[Dictionary], keyboard := true) -> void:
 	_settings = p_settings
+	_keyboard = keyboard
+	if not _keyboard:
+		selected_column = COL_GAMEPAD
 	_rows = p_rows.duplicate()
 	_clear_nodes()
 	_build_nodes()
@@ -146,19 +182,19 @@ func layout(
 	var icon_x := gp_x + (gp_header_w - ICON_SIZE) / 2
 	var eff_view_w := view_width if view_width > 0 else gp_x + gp_header_w + margin
 
-	var has_touch := false
+	var has_hud := false
 	var bind_count := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
-		if rtype == "touch_controls":
-			has_touch = true
+		if rtype == "move_hud":
+			has_hud = true
 		elif rtype == "bind":
 			bind_count += 1
 
 	var action_y := back_y - RESET_BACK_GAP
 	var reset_x := kb_x
-	if has_touch:
-		reset_x = maxi(kb_x, margin + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
+	if has_hud:
+		reset_x = maxi(kb_x, margin + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP)
 
 	var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
 	var step_y := CONTROLS_STEP_Y
@@ -201,7 +237,7 @@ func layout(
 							needs_scroll = true
 							break
 					check_bind_idx += 1
-				elif rtype == "touch_controls":
+				elif rtype == "move_hud":
 					y = action_y
 					y_top = float(y) + position.y
 					y_bottom = float(y + text_h) + position.y
@@ -209,7 +245,7 @@ func layout(
 						var t_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						x_left = t_band.x
 						row_right = t_band.y
-					var r_x := maxi(kb_x, x_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP)
+					var r_x := maxi(kb_x, x_left + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP)
 					x_right = r_x + UiText.text_width("RESET")
 					if x_right > row_right:
 						needs_scroll = true
@@ -223,7 +259,7 @@ func layout(
 						var rs_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
 						rs_left = rs_band.x
 						row_right = rs_band.y
-					var base_x := maxi(kb_x, rs_left + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else kb_x
+					var base_x := maxi(kb_x, rs_left + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else kb_x
 					x_left = base_x
 					x_right = base_x + UiText.text_width("RESET")
 					if x_right > row_right:
@@ -301,7 +337,7 @@ func layout(
 				(entry["gp"] as UiText).position = Vector2(gp_x, y)
 				(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
 				bind_idx += 1
-			elif rtype == "touch_controls":
+			elif rtype == "move_hud":
 				var lx := margin
 				if not touch_rects.is_empty():
 					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
@@ -310,7 +346,7 @@ func layout(
 				var lx := margin
 				if not touch_rects.is_empty():
 					lx = MenuTouchFit.touch_safe_x_for_band(float(action_y) + position.y, float(action_y + text_h) + position.y, margin, eff_view_w - margin, touch_rects, eff_view_w, pad).x
-				var rx := maxi(kb_x, lx + UiText.text_width("TOUCH CONTROLS") + TOUCH_RESET_GAP) if has_touch else reset_x
+				var rx := maxi(kb_x, lx + UiText.text_width(LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else reset_x
 				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
 			else:
 				var lx := margin
@@ -324,7 +360,7 @@ func _set_entry_visible(entry: Dictionary, vis: bool) -> void:
 	var rtype := str(entry["type"])
 	if rtype == "bind":
 		(entry["label"] as UiText).visible = vis
-		(entry["kb"] as UiText).visible = vis
+		(entry["kb"] as UiText).visible = vis and _keyboard
 		if not vis:
 			(entry["gp"] as UiText).visible = false
 			(entry["gp_icon"] as Sprite2D).visible = false
@@ -359,7 +395,7 @@ func refresh(focus_in_tabs: bool) -> void:
 			var gp: UiText = entry["gp"]
 			var gp_icon: Sprite2D = entry["gp_icon"]
 			lbl.visible = entry_vis
-			kb.visible = entry_vis
+			kb.visible = entry_vis and _keyboard
 			if not entry_vis:
 				gp.visible = false
 				gp_icon.visible = false
@@ -394,7 +430,7 @@ func refresh(focus_in_tabs: bool) -> void:
 func handle_horizontal() -> bool:
 	if selected_row < 0 or selected_row >= _rows.size():
 		return false
-	if str(_rows[selected_row]["type"]) == "bind":
+	if str(_rows[selected_row]["type"]) == "bind" and _keyboard:
 		selected_column = COL_GAMEPAD if selected_column == COL_KEYBOARD else COL_KEYBOARD
 		return true
 	return false
@@ -409,11 +445,14 @@ func activate_selected() -> bool:
 			capturing = true
 			capture_ticks = 0
 			return true
-		"touch_controls":
-			touch_controls_requested.emit()
+		"move_hud":
+			move_hud_requested.emit()
 			return true
 		"reset":
-			_settings.reset_controls()
+			if _keyboard:
+				_settings.reset_controls()
+			else:
+				reset_gamepad(_settings)
 			settings_changed.emit()
 			return true
 		"back":
@@ -579,6 +618,9 @@ func _clear_nodes() -> void:
 func _build_nodes() -> void:
 	_header_kb = _make_ui_text("HeaderKeyboard", "KEYBOARD", UiText.Align.LEFT)
 	_header_gp = _make_ui_text("HeaderGamepad", "GAMEPAD", UiText.Align.LEFT)
+	var has_table := _rows.any(func(r: Dictionary) -> bool: return str(r["type"]) == "bind")
+	_header_kb.visible = has_table and _keyboard
+	_header_gp.visible = has_table
 	for i in _rows.size():
 		var row_def: Dictionary = _rows[i]
 		var row_id := str(row_def["id"])

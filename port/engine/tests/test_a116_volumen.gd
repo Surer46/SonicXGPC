@@ -80,6 +80,15 @@ static func _touch_event(pos: Vector2, pressed := true) -> InputEventScreenTouch
 	return ev
 
 
+## Las filas clásicas se pulsan con el ratón: un toque cambia a la vista táctil.
+static func _click(pos: Vector2) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.position = pos
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	return ev
+
+
 static func _make_options(size: Vector2i, settings: UserSettings) -> OptionsScreen:
 	var opt: OptionsScreen = OPTIONS_SCENE.instantiate()
 	opt.auto_step = false
@@ -338,7 +347,7 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 		# Toque en flecha izquierda de MUSIC 5 veces -> 5.
 		for _i in 5:
 			m_row = opt.option_row("music_volume")
-			opt.handle_input(_touch_event(m_row.left_arrow_hit_rect().get_center(), true))
+			opt.handle_input(_click(m_row.left_arrow_hit_rect().get_center()))
 		m_row = opt.option_row("music_volume")
 		if s.music_volume != 5 or m_row.value_text != "5" or absf(AudioServer.get_bus_volume_db(music_idx) - linear_to_db(0.5)) > DB_EPS:
 			err = "MUSIC toque < 5 veces falló en %s: val=%d db=%.3f" % [
@@ -349,7 +358,7 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 
 		# Toque en fila SFX -> selecciona y envuelve 10 -> 0.
 		s_row = opt.option_row("sfx_volume")
-		opt.handle_input(_touch_event(s_row.row_hit_rect().get_center(), true))
+		opt.handle_input(_click(s_row.row_hit_rect().get_center()))
 		s_row = opt.option_row("sfx_volume")
 		if s.sfx_volume != 0 or s_row.value_text != "0" or not AudioServer.is_bus_mute(sfx_idx):
 			err = "SFX toque fila falló en %s: val=%d txt=%s mute=%s" % [

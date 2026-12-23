@@ -220,7 +220,11 @@ func test_intercambio_cancelar_timeout_y_reset() -> Variant:
 
 	# Activar RESET tocando el texto RESET -> vuelve a valores de project.godot.
 	var reset_rect := opt.control_action_hit_rect("reset")
-	opt.handle_input(_touch_event(reset_rect.get_center(), true))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = reset_rect.get_center()
+	opt.handle_input(click)
 	var reset_up := int(s.key_bindings["up"])
 	var reset_down := int(s.key_bindings["down"])
 	var reset_joy_up := int(s.joy_bindings["up"])

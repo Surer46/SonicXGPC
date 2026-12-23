@@ -830,10 +830,12 @@ func test_move_hud_usa_disposicion_vigente_y_vista_previa() -> Variant:
 
 	var open_move_hud := func() -> bool:
 		opt.selected_tab = opt.visible_tab_ids().find("controls")
-		opt._open_touch_page()
-		if opt.touch_page() == null:
-			return false
-		var idx := opt.touch_page().row_ids().find("move_hud")
+		opt.rebuild_tabs()
+		if opt.touch_view().visible:
+			opt._open_touch_page()
+			opt._on_touch_button("move_hud")
+			return opt.in_layout_editor()
+		var idx := opt.visible_row_ids().find("move_hud")
 		if idx < 0:
 			return false
 		opt._set_active_row(idx)

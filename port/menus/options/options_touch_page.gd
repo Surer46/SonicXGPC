@@ -261,8 +261,7 @@ func refresh(focus_in_tabs: bool) -> void:
 		elif str(entry["type"]) == "cycle":
 			var val: UiText = entry["value"]
 			val.selected = is_sel
-			if str(entry["id"]) == "stick_mode":
-				val.text = "DIRECTIONAL" if _settings.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL else "FREE"
+			val.text = OptionValues.label(_settings, str(entry["id"]))
 
 
 func handle_horizontal(delta: int) -> bool:
@@ -396,10 +395,7 @@ func value_text(row_id: String) -> String:
 
 
 func _toggle_stick_mode() -> void:
-	if _settings.touch_stick_mode == TouchLayout.StickMode.FREE:
-		_settings.touch_stick_mode = TouchLayout.StickMode.DIRECTIONAL
-	else:
-		_settings.touch_stick_mode = TouchLayout.StickMode.FREE
+	OptionValues.change(_settings, "stick_mode", 1, false)
 	settings_changed.emit()
 
 

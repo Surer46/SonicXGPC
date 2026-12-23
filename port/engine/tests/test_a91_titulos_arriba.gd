@@ -304,16 +304,16 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 						opt.handle_input(_key(KEY_ESCAPE, true))
 
 					# Verificar subpágina TOUCH CONTROLS y que LayoutEditor no muestre título.
-					if err == "":
-						var touch_r := opt.control_action_hit_rect("touch_controls")
-						opt.handle_input(_touch(touch_r.get_center(), true, 0, 0))
+					# La subpágina táctil solo está en la vista táctil (A217).
+					if err == "" and cfg["tag"] == "touch":
+						TouchAvailability.forget_buttons()
+						opt._open_touch_page()
 						var tp_tag := "%s/touch_page" % tag
 						err = _check_header_top(opt.header(), view, tp_tag)
 						if err == "":
 							err = _check_rects(opt.all_visible_text_rects(), bounds, tp_tag)
-						if err == "" and view == VIEW_16_9 and cfg["tag"] == "touch":
-							var move_r := opt.touch_page().row_hit_rect("move_controls")
-							opt.handle_input(_touch(move_r.get_center(), true, 0, 0))
+						if err == "" and view == VIEW_16_9:
+							opt._on_touch_button("move_controls")
 							if not opt.in_layout_editor():
 								err = "%s: MOVE CONTROLS no abrió LayoutEditor" % tp_tag
 							elif opt.header().visible:

@@ -29,16 +29,16 @@ func setup() -> void:
 	add_child(_logo)
 
 
-## Centra el conjunto en horizontal en la vista y en vertical entre top y bottom.
-## Si no cabe, empieza en top para no pisar las pestañas.
+## Centra el conjunto en horizontal entre left y view_width y en vertical entre
+## top y bottom. Si no cabe, empieza en top para no pisar las pestañas.
 @warning_ignore("integer_division")
-func layout(view_width: int, top: int, bottom: int) -> void:
+func layout(view_width: int, top: int, bottom: int, left: int = 0) -> void:
 	var text_size := Vector2i(UiText.text_width(LABEL), UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
 	var logo_size := Vector2i(_logo.texture.get_size()) if _logo.texture != null else Vector2i.ZERO
 	var height := text_size.y + LOGO_GAP + logo_size.y
 	var y := maxi(top, top + (bottom - top - height) / 2)
-	_label.position = Vector2((view_width - text_size.x) / 2, y)
-	_logo.position = Vector2((view_width - logo_size.x) / 2, y + text_size.y + LOGO_GAP)
+	_label.position = Vector2((left + view_width - text_size.x) / 2, y)
+	_logo.position = Vector2((left + view_width - logo_size.x) / 2, y + text_size.y + LOGO_GAP)
 
 
 func label_rect() -> Rect2:
