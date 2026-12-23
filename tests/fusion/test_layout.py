@@ -249,12 +249,13 @@ class TestRealFinalFallLayout(unittest.TestCase):
                 decor_sort_keys = []
                 draw_orders_by_layer: dict[int, set[int]] = {}
                 for d in doc["decor"]:
+                    extra = [k for k in ("visible_at_start", "roll_tunnel") if k in d]
+                    self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS + extra)
                     if "visible_at_start" in d:
-                        self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS + ["visible_at_start"])
                         self.assertEqual(d["type"], "Active")
                         self.assertIs(d["visible_at_start"], False)
-                    else:
-                        self.assertEqual(list(d.keys()), EXPECTED_DECOR_KEYS)
+                    if "roll_tunnel" in d:
+                        self.assertIs(d["roll_tunnel"], True)
                     self.assertIn(d["type"], ("Backdrop", "Quick Backdrop", "Active"))
                     self.assertIsInstance(d["object"], str)
                     self.assertIsInstance(d["object_handle"], int)
