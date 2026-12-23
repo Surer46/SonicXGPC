@@ -4,8 +4,9 @@ extends ZoneRules
 ##
 ## Reúne las constantes y condiciones específicas de la zona que antes vivían
 ## en Level, LevelTriggers, GiantRing y physics_constants.gd (A65).
-## LevelParallax lee todavía BG_STATE_FF* desde aquí hasta que el fondo se
-## separe a esta misma carpeta.
+## Los estados de `background` viven en final_fall_background.gd (los comparte
+## con el perfil de fondo) y al cargarse este archivo se registra el perfil de
+## parallax de la zona en LevelParallax (A229).
 
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
 const ACT_1_START := Vector2i(381, -915)
@@ -19,11 +20,15 @@ const ACT_2_START := Vector2i(587, 821)
 ## Estado del contador `background` de Fusion (A17 parallax).
 ## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
 ## Frame 10 (G222 #2186-#2189): outside 2 = 0, outside = 1, inside / inside 2 = 2.
-const BG_STATE_FF1_OUTSIDE := 0
-const BG_STATE_FF1_INSIDE := 1
-const BG_STATE_FF2_OUTSIDE_2 := 0
-const BG_STATE_FF2_OUTSIDE := 1
-const BG_STATE_FF2_INSIDE := 2
+const BG := preload("res://levels/final_fall/final_fall_background.gd")
+const PARALLAX := preload("res://levels/final_fall/final_fall_parallax.gd")
+## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
+static var _parallax_registered := PARALLAX.register()
+const BG_STATE_FF1_OUTSIDE := BG.FF1_OUTSIDE
+const BG_STATE_FF1_INSIDE := BG.FF1_INSIDE
+const BG_STATE_FF2_OUTSIDE_2 := BG.FF2_OUTSIDE_2
+const BG_STATE_FF2_OUTSIDE := BG.FF2_OUTSIDE
+const BG_STATE_FF2_INSIDE := BG.FF2_INSIDE
 
 ## Frame 9 G225 #2203: al iniciar el frame, si Player_MovementValues.Y > 2814
 ## (ruta inicial de Knuckles), background = 1.

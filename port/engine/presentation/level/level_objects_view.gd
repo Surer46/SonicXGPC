@@ -44,7 +44,6 @@ extends Node2D
 
 ## Solo para leer las animaciones del resorte (nombres de estado).
 const C = preload("res://engine/physics_constants.gd")
-const MANIFEST := "res://assets/final_fall/images/manifest.json"
 ## Imágenes del .mfa sustituidas por arte propio (número de imagen -> PNG).
 ## A71: la caja Super (712) y su icono (107) muestran la esmeralda dorada del HUD.
 const IMAGE_OVERRIDES := {
@@ -337,9 +336,9 @@ func begin_setup(level: Level) -> bool:
 		push_error("LevelObjectsView.setup: el nivel no está cargado con layout")
 		return false
 	var data: Variant = LevelDataCache.get_json(level.layout_path)
-	var manifest: Variant = LevelDataCache.get_json(MANIFEST)
+	var manifest: Variant = LevelDataCache.get_json(PlayerAnimationData.MANIFEST_PATH)
 	if typeof(data) != TYPE_DICTIONARY or typeof(manifest) != TYPE_DICTIONARY:
-		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, MANIFEST])
+		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, PlayerAnimationData.MANIFEST_PATH])
 		return false
 	_level = level
 	if not level.lost_ring_collected.is_connected(_on_lost_ring_collected):

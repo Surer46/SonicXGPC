@@ -1,0 +1,483 @@
+extends RefCounted
+## A229: la estructura del proyecto se comprueba sola.
+##
+## Única prueba de estructura del proyecto: las demás tareas la amplían en vez
+## de crear otra. Revisa port/engine, port/menus y port/levels (sin tests/ ni
+## debug/) con tres reglas:
+##   1. La simulación no usa clases ni rutas de presentation, menus ni levels.
+##   2. El motor no usa rutas de res://levels ni res://menus ni nombra zonas en
+##      el código (los comentarios no cuentan).
+##   3. Ninguna función pasa de 80 líneas y ningún archivo de 1000, salvo
+##      physics_constants.gd.
+##
+## Lo que hoy incumple está en las listas de excepciones, con su medida actual:
+## la prueba falla si aparece un caso nuevo, si uno crece o si uno ya cumple y
+## sigue en la lista. Solo pueden encogerse.
+
+const ROOT_DIRS := ["res://engine", "res://menus", "res://levels"]
+## Subcarpetas que no se revisan (pruebas y herramientas de depuración).
+const EXCLUDED_DIRS := ["tests", "debug"]
+
+## Abreviaturas de zona que no coinciden con el nombre de su carpeta (FF1 =
+## acto 1, FF2 = acto 2). El resto de nombres sale de las carpetas de
+## res://levels, así una zona nueva queda vigilada sola.
+const ZONE_ALIASES := {
+	"final_fall": ["ff1", "ff2"],
+}
+
+const MAX_FUNCTION_LINES := 80
+const MAX_FILE_LINES := 1000
+## Archivo exento del tope de líneas (regla 7: todas las constantes de física).
+const FILE_LINES_EXEMPT := ["res://engine/physics_constants.gd"]
+
+## Excepciones medidas el 2026-12-23. Cada valor es la medida actual; la prueba
+## falla si sube, si el caso desaparece sin quitarlo de aquí o si aparece otro.
+## Funciones: "<archivo>::<nombre>#<n>" (n = orden entre las del mismo nombre) -> líneas.
+const LONG_FUNCTIONS := {
+	"res://engine/replay/replay_file.gd::from_text#1": 82,
+	"res://engine/simulation/level/level.gd::tick#1": 96,
+	"res://engine/simulation/objects/object_loader.gd::load_layout#1": 227,
+	"res://engine/simulation/player/player.gd::step#1": 90,
+	"res://levels/final_fall/act2_scenes.gd::get_pieces#1": 89,
+	"res://levels/final_fall/act2_scenes.gd::_step_eggman#1": 95,
+	"res://levels/final_fall/act2_scenes.gd::_step_fang#1": 116,
+	"res://levels/the_doomsday/death_egg_fall_sim.gd::reset#1": 107,
+	"res://levels/the_doomsday/death_egg_fall_sim.gd::_step_logic#1": 375,
+	"res://levels/the_doomsday/death_egg_fall_view.gd::_sync_actors#1": 84,
+	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
+	"res://menus/data_select/data_select_chrome.gd::update_state#1": 90,
+	"res://menus/options/layout_editor.gd::handle_input#1": 112,
+	"res://menus/options/options_controls_tab.gd::layout#1": 206,
+	"res://menus/options/options_screen.gd::handle_input#1": 122,
+	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 112,
+	"res://menus/options/options_touch_page.gd::layout#1": 110,
+	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 84,
+	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 95,
+	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 85,
+	"res://menus/sound_test/sound_test_touch_view.gd::_apply_layout#1": 97,
+}
+## Archivos: "<archivo>" -> líneas.
+const LONG_FILES := {
+	"res://engine/presentation/level/level_objects_view.gd": 1374,
+	"res://engine/simulation/player/player.gd": 2051,
+	"res://levels/the_doomsday/death_egg_fall_sim.gd": 1197,
+	"res://menus/act_select/act_select_screen.gd": 1334,
+	"res://menus/data_select/data_select_screen.gd": 1175,
+	"res://menus/options/layout_editor.gd": 1019,
+	"res://menus/options/options_screen.gd": 1148,
+}
+## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
+const ZONE_NAME_HITS := {
+	"res://engine/physics_constants.gd": 86,
+	"res://engine/presentation/level/level_decor.gd": 2,
+	"res://engine/presentation/level/level_parallax.gd": 2,
+	"res://engine/presentation/player/player_animation_data.gd": 2,
+	"res://engine/replay/replay_session.gd": 2,
+}
+## Rutas res://levels o res://menus en el motor: "<archivo>" -> apariciones.
+const ENGINE_LEVEL_PATHS := {
+	"res://engine/replay/replay_session.gd": 2,
+}
+## Capas de dibujo usadas desde la simulación: "<archivo>" -> apariciones.
+const SIMULATION_LAYER_HITS := {
+	"res://engine/simulation/level/level.gd": 1,
+}
+
+
+# --- Lectura de archivos -----------------------------------------------------
+
+static func _collect_gd(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub in dir.get_directories():
+		if sub.begins_with(".") or EXCLUDED_DIRS.has(sub):
+			continue
+		_collect_gd(dir_path.path_join(sub), out)
+	for file in dir.get_files():
+		if file.ends_with(".gd"):
+			out.append(dir_path.path_join(file))
+
+
+static func _all_files() -> Array[String]:
+	var out: Array[String] = []
+	for root: String in ROOT_DIRS:
+		_collect_gd(root, out)
+	out.sort()
+	return out
+
+
+static func _line_count(text: String) -> int:
+	var lines := text.split("\n")
+	var n := lines.size()
+	if n > 0 and lines[n - 1] == "":
+		n -= 1
+	return n
+
+
+## Porción de código de una línea, sin el comentario de `#` fuera de comillas.
+static func _strip_comment(line: String) -> String:
+	var in_single := false
+	var in_double := false
+	var escaped := false
+	for i in line.length():
+		var ch := line[i]
+		if escaped:
+			escaped = false
+			continue
+		if ch == "\\" and (in_single or in_double):
+			escaped = true
+			continue
+		if ch == "'" and not in_double:
+			in_single = not in_single
+		elif ch == "\"" and not in_single:
+			in_double = not in_double
+		elif ch == "#" and not in_single and not in_double:
+			return line.substr(0, i)
+	return line
+
+
+static func _indent_of(line: String) -> int:
+	var n := 0
+	while n < line.length() and (line[n] == "\t" or line[n] == " "):
+		n += 1
+	return n
+
+
+## Cambio de profundidad de corchetes de una línea (sin comentario ni cadenas).
+static func _bracket_delta(line: String) -> int:
+	var code := _strip_comment(line)
+	var delta := 0
+	var in_single := false
+	var in_double := false
+	var escaped := false
+	for i in code.length():
+		var ch := code[i]
+		if escaped:
+			escaped = false
+			continue
+		if ch == "\\" and (in_single or in_double):
+			escaped = true
+			continue
+		if ch == "'" and not in_double:
+			in_single = not in_single
+		elif ch == "\"" and not in_single:
+			in_double = not in_double
+		elif in_single or in_double:
+			continue
+		elif ch == "(" or ch == "[" or ch == "{":
+			delta += 1
+		elif ch == ")" or ch == "]" or ch == "}":
+			delta -= 1
+	return delta
+
+
+## Funciones con su línea de inicio y su longitud en líneas.
+## [{name, line, length}] (line 1-based).
+static func _functions(text: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var lines := text.split("\n")
+	var stack: Array[Dictionary] = []
+	var depth := 0
+	for i in lines.size():
+		var raw: String = lines[i]
+		var code := _strip_comment(raw)
+		if code.strip_edges() == "":
+			continue
+		var indent := _indent_of(raw)
+		var depth_before := depth
+		depth += _bracket_delta(raw)
+		if depth_before == 0:
+			while not stack.is_empty() and indent <= int(stack[-1]["indent"]):
+				var done: Dictionary = stack.pop_back()
+				done["length"] = i - int(done["line"]) + 1
+				out.append(done)
+		var trimmed := code.strip_edges()
+		if trimmed.begins_with("func ") or trimmed.begins_with("static func "):
+			var name := trimmed.get_slice("func ", 1).get_slice("(", 0).strip_edges()
+			stack.append({"name": name, "line": i + 1, "indent": indent, "length": 0})
+	while not stack.is_empty():
+		var done: Dictionary = stack.pop_back()
+		var last := lines.size()
+		while last > 0 and lines[last - 1].strip_edges() == "":
+			last -= 1
+		done["length"] = last - int(done["line"]) + 1
+		out.append(done)
+	return out
+
+
+## Apariciones de tokens en el código (sin comentarios), línea a línea.
+## Un token String se busca como subcadena sin distinguir mayúsculas. Un token
+## Dictionary {"text": String, "word": bool, "case": bool} permite exigir
+## palabra completa y mayúsculas exactas (nombres de clase).
+## Devuelve {token: [linea, ...]}.
+static func _token_hits(text: String, tokens: Array) -> Dictionary:
+	var hits := {}
+	var lines := text.split("\n")
+	for i in lines.size():
+		var raw := _strip_comment(lines[i])
+		var lower := raw.to_lower()
+		for entry: Variant in tokens:
+			var tok := ""
+			var word := false
+			var exact := false
+			if entry is Dictionary:
+				tok = str(entry.get("text", ""))
+				word = bool(entry.get("word", false))
+				exact = bool(entry.get("case", false))
+			else:
+				tok = str(entry)
+			if tok == "":
+				continue
+			var haystack := raw if exact else lower
+			var needle := tok if exact else tok.to_lower()
+			var found := _has_word(haystack, needle) if word else haystack.contains(needle)
+			if found:
+				if not hits.has(tok):
+					hits[tok] = []
+				hits[tok].append(i + 1)
+	return hits
+
+
+static func _is_word_char(ch: String) -> bool:
+	return ch == "_" or (ch >= "0" and ch <= "9") \
+			or (ch >= "A" and ch <= "Z") or (ch >= "a" and ch <= "z")
+
+
+## ¿Aparece needle como palabra completa en haystack?
+static func _has_word(haystack: String, needle: String) -> bool:
+	var from := 0
+	var at := haystack.find(needle, from)
+	while at >= 0:
+		var end := at + needle.length()
+		var left_ok := at == 0 or not _is_word_char(haystack[at - 1])
+		var right_ok := end >= haystack.length() or not _is_word_char(haystack[end])
+		if left_ok and right_ok:
+			return true
+		from = at + 1
+		at = haystack.find(needle, from)
+	return false
+
+
+static func _count(values: Dictionary) -> int:
+	var n := 0
+	for k in values:
+		n += (values[k] as Array).size()
+	return n
+
+
+static func _first_line(values: Dictionary) -> int:
+	var first := -1
+	for k in values:
+		for line: int in values[k]:
+			if first < 0 or line < first:
+				first = line
+	return first
+
+
+# --- Comprobación de excepciones --------------------------------------------
+
+## Compara lo medido con la lista. Devuelve "" si todo coincide o un mensaje con
+## archivo, línea y medida del primer desajuste.
+static func _check(kind: String, expected: Dictionary, current: Dictionary,
+		lines: Dictionary) -> String:
+	for key: String in current:
+		var measure := int(current[key])
+		var line := int(lines.get(key, 1))
+		if not expected.has(key):
+			return "%s: caso nuevo en %s:%d (medida %d)" % [kind, key, line, measure]
+		if measure > int(expected[key]):
+			return "%s: %s:%d creció de %d a %d" % [kind, key, line, int(expected[key]), measure]
+	for key: String in expected:
+		if not current.has(key):
+			return "%s: %s ya cumple y sigue en la lista (medida %d)" % [kind, key, int(expected[key])]
+	return ""
+
+
+# --- Medidas ----------------------------------------------------------------
+
+static func _long_functions() -> Dictionary:
+	var measures := {}
+	var lines := {}
+	for path in _all_files():
+		var text := FileAccess.get_file_as_string(path)
+		var seen := {}
+		for f in _functions(text):
+			var name: String = f["name"]
+			seen[name] = int(seen.get(name, 0)) + 1
+			if int(f["length"]) > MAX_FUNCTION_LINES:
+				var key := "%s::%s#%d" % [path, name, seen[name]]
+				measures[key] = int(f["length"])
+				lines[key] = int(f["line"])
+	return {"measures": measures, "lines": lines}
+
+
+static func _long_files() -> Dictionary:
+	var measures := {}
+	var lines := {}
+	for path in _all_files():
+		if FILE_LINES_EXEMPT.has(path):
+			continue
+		var n := _line_count(FileAccess.get_file_as_string(path))
+		if n > MAX_FILE_LINES:
+			measures[path] = n
+			lines[path] = 1
+	return {"measures": measures, "lines": lines}
+
+
+## Nombres de zona por carpeta de res://levels: {zona: [tokens]}. Cada carpeta
+## aporta su nombre y el mismo con espacios; ZONE_ALIASES añade abreviaturas.
+static func _zone_tokens() -> Dictionary:
+	var zones := {}
+	var dir := DirAccess.open("res://levels")
+	if dir == null:
+		return zones
+	for sub in dir.get_directories():
+		if sub.begins_with("."):
+			continue
+		var tokens: Array = [sub, sub.replace("_", " ")]
+		tokens.append_array(ZONE_ALIASES.get(sub, []))
+		zones[sub] = tokens
+	return zones
+
+
+static func _zone_name_hits() -> Dictionary:
+	var tokens: Array = []
+	var zones := _zone_tokens()
+	for zone in zones:
+		tokens.append_array(zones[zone])
+	var measures := {}
+	var lines := {}
+	for path in _all_files():
+		if not path.begins_with("res://engine/"):
+			continue
+		var hits := _token_hits(FileAccess.get_file_as_string(path), tokens)
+		var n := _count(hits)
+		if n > 0:
+			measures[path] = n
+			lines[path] = _first_line(hits)
+	return {"measures": measures, "lines": lines}
+
+
+static func _engine_level_paths() -> Dictionary:
+	var measures := {}
+	var lines := {}
+	for path in _all_files():
+		if not path.begins_with("res://engine/"):
+			continue
+		var hits := _token_hits(FileAccess.get_file_as_string(path),
+				["res://levels", "res://menus"])
+		var n := _count(hits)
+		if n > 0:
+			measures[path] = n
+			lines[path] = _first_line(hits)
+	return {"measures": measures, "lines": lines}
+
+
+static func _layer_class_names() -> Array:
+	var names: Array = []
+	for root: String in ["res://engine/presentation", "res://menus", "res://levels"]:
+		var files: Array[String] = []
+		_collect_gd(root, files)
+		for path in files:
+			for line in FileAccess.get_file_as_string(path).split("\n"):
+				var code := _strip_comment(line).strip_edges()
+				if code.begins_with("class_name "):
+					names.append(code.get_slice("class_name ", 1).get_slice(" ", 0).strip_edges())
+	return names
+
+
+static func _simulation_layer_hits() -> Dictionary:
+	var tokens: Array = ["res://presentation", "res://menus", "res://levels",
+		"res://engine/presentation", "res://engine/menus"]
+	for name in _layer_class_names():
+		tokens.append({"text": name, "word": true, "case": true})
+	var measures := {}
+	var lines := {}
+	for path in _all_files():
+		if not path.begins_with("res://engine/simulation/"):
+			continue
+		var hits := _token_hits(FileAccess.get_file_as_string(path), tokens)
+		var n := _count(hits)
+		if n > 0:
+			measures[path] = n
+			lines[path] = _first_line(hits)
+	return {"measures": measures, "lines": lines}
+
+
+# --- Pruebas ----------------------------------------------------------------
+
+func test_funciones_y_archivos_no_crecen() -> Variant:
+	var funcs := _long_functions()
+	var err := _check("función larga", LONG_FUNCTIONS, funcs["measures"], funcs["lines"])
+	if err != "":
+		return err
+	var files := _long_files()
+	err = _check("archivo largo", LONG_FILES, files["measures"], files["lines"])
+	if err != "":
+		return err
+	return true
+
+
+func test_motor_no_nombra_zonas_ni_rutas_de_niveles() -> Variant:
+	var zones := _zone_name_hits()
+	var err := _check("nombre de zona", ZONE_NAME_HITS, zones["measures"], zones["lines"])
+	if err != "":
+		return err
+	var paths := _engine_level_paths()
+	err = _check("ruta de nivel", ENGINE_LEVEL_PATHS, paths["measures"], paths["lines"])
+	if err != "":
+		return err
+	return true
+
+
+func test_simulacion_no_usa_capas_de_dibujo() -> Variant:
+	var hits := _simulation_layer_hits()
+	var err := _check("capa de dibujo", SIMULATION_LAYER_HITS, hits["measures"], hits["lines"])
+	if err != "":
+		return err
+	return true
+
+
+## La búsqueda de tokens distingue clase (mayúsculas y palabra completa), ruta y
+## zona, e ignora comentarios y cadenas parecidas.
+func test_busqueda_de_tokens() -> Variant:
+	var text := "\n".join([
+		"var mode := ScreenMode.new()",
+		"const SCENE := \"res://levels/final_fall/final_fall_1.tscn\"",
+		"# ScreenMode y res://levels/final_fall en un comentario no cuentan",
+		"var parecida := \"ScreenModeExtra\"",
+		"var minuscula := \"screenmode\"",
+	])
+	var classes := _token_hits(text, [{"text": "ScreenMode", "word": true, "case": true}])
+	if _count(classes) != 1 or _first_line(classes) != 1:
+		return "la clase debe detectarse solo en la línea 1: %s" % str(classes)
+	var zones := _token_hits(text, _zone_tokens().get("final_fall", []))
+	if _count(zones) != 1 or _first_line(zones) != 2:
+		return "la zona debe detectarse solo en la línea 2: %s" % str(zones)
+	var paths := _token_hits(text, ["res://levels"])
+	if _count(paths) != 1 or _first_line(paths) != 2:
+		return "la ruta debe detectarse solo en la línea 2: %s" % str(paths)
+	return true
+
+
+# --- Informe para llenar las listas de excepciones ---------------------------
+# No empieza con test_: el runner no lo ejecuta. Se llama a mano desde un
+# guion de .scratch para volver a medir tras un cambio.
+
+func report() -> void:
+	var funcs := _long_functions()
+	for key: String in funcs["measures"]:
+		print("FUNCION %d %s linea %d" % [int(funcs["measures"][key]), key, int(funcs["lines"][key])])
+	var files := _long_files()
+	for key: String in files["measures"]:
+		print("ARCHIVO %d %s" % [int(files["measures"][key]), key])
+	var zones := _zone_name_hits()
+	for key: String in zones["measures"]:
+		print("ZONA %d %s linea %d" % [int(zones["measures"][key]), key, int(zones["lines"][key])])
+	var paths := _engine_level_paths()
+	for key: String in paths["measures"]:
+		print("RUTA %d %s linea %d" % [int(paths["measures"][key]), key, int(paths["lines"][key])])
+	var layers := _simulation_layer_hits()
+	for key: String in layers["measures"]:
+		print("CAPA %d %s linea %d" % [int(layers["measures"][key]), key, int(layers["lines"][key])])
