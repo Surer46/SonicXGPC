@@ -101,6 +101,7 @@ var _time_cur_text: UiText = null
 var _time_tot_text: UiText = null
 var _input_hints: UiInputHints = null
 var _touch_controls: MenuTouchControls = null
+var _touch_view: SoundTestTouchView = null
 ## Área segura con la que está dispuesta la pantalla.
 var _safe := Rect2i()
 
@@ -119,14 +120,7 @@ static func sanitize_name(raw: String) -> String:
 
 
 static func fit_text_width(text: String, max_width: int) -> String:
-	if max_width <= 0 or text == "":
-		return ""
-	if UiText.text_width(text) <= max_width:
-		return text
-	var trimmed := text
-	while trimmed.length() > 0 and UiText.text_width(trimmed) > max_width:
-		trimmed = trimmed.substr(0, trimmed.length() - 1)
-	return trimmed.strip_edges(false, true)
+	return SoundTestTouchView.fit_text_width(text, max_width)
 
 
 static func format_time(seconds: float) -> String:
@@ -223,15 +217,21 @@ func handle_input(event: InputEvent) -> bool:
 	if not _setup_done or event == null:
 		return false
 
-	if UiInput.is_emulated_mouse(event):
+	if UiInput.is_emulated_mouse(event) or UiInput.is_system_button(event):
 		return false
 
-	var touch_was_visible := _touch_controls != null and _touch_controls.visible
+	var touch_was_visible := _touch_view != null and _touch_view.visible
 	TouchAvailability.observe_input(event)
 	UiInputHints.observe_input(event)
 	_sync_controls_and_hints()
 
-	if touch_was_visible and _touch_controls != null and _touch_controls.handle_input(event):
+	if TouchAvailability.is_real_touch_event(event):
+		# El toque que cambia de vista no activa nada.
+		if touch_was_visible and _touch_view != null:
+			_touch_view.handle_input(event)
+		return _touch_view != null and _touch_view.visible
+
+	if _touch_controls != null and _touch_controls.handle_input(event):
 		return true
 
 	if event is InputEventScreenTouch:
@@ -249,6 +249,8 @@ func handle_input(event: InputEvent) -> bool:
 		return _on_pointer_drag(drag.position, drag.index, false)
 
 	if event is InputEventMouseButton:
+		if _touch_view != null and _touch_view.visible:
+			return false
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			_scroll_by(-1)
@@ -263,6 +265,8 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 
 	if event is InputEventMouseMotion:
+		if _touch_view != null and _touch_view.visible:
+			return false
 		if _drag_active and _drag_is_mouse:
 			return _on_pointer_drag((event as InputEventMouseMotion).position, -1, true)
 		return false
@@ -308,6 +312,7 @@ func set_tab(tab_index: int) -> void:
 	_refresh_list_visuals()
 	MenuAudio.cursor(_audio)
 	_sync_playback_ui()
+	_push_touch_tabs()
 
 
 func set_progress_display(position_sec: float, duration_sec: float) -> void:
@@ -355,6 +360,10 @@ func touch_controls() -> MenuTouchControls:
 	return _touch_controls
 
 
+func touch_view() -> SoundTestTouchView:
+	return _touch_view
+
+
 func visible_row_count() -> int:
 	return _visible_row_count
 
@@ -379,6 +388,12 @@ func row_hit_rect(slot_index: int) -> Rect2:
 
 func all_visible_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	if _touch_view != null and _touch_view.visible:
+		out.assign(_touch_view.occupied_rects())
+		var touch_hr := _header.rect() if _header != null else Rect2()
+		if touch_hr.size != Vector2.ZERO:
+			out.append(touch_hr)
+		return out
 	var hr := _header.rect() if _header != null else Rect2()
 	if hr.size != Vector2.ZERO:
 		out.append(hr)
@@ -443,6 +458,7 @@ func _clear_children() -> void:
 	_time_tot_text = null
 	_input_hints = null
 	_touch_controls = null
+	_touch_view = null
 
 
 func _build_nodes() -> void:
@@ -529,15 +545,34 @@ func _build_nodes() -> void:
 		if not missing_assets.has(path):
 			missing_assets.append(path)
 
+	_touch_view = SoundTestTouchView.new()
+	_touch_view.name = "TouchView"
+	add_child(_touch_view)
+	_touch_view.visible = false
+	_touch_view.tab_selected.connect(_on_touch_tab_selected)
+	_touch_view.row_activated.connect(_on_touch_row_activated)
+	_touch_view.playback_pressed.connect(_on_touch_playback_pressed)
+	_touch_view.back_requested.connect(_on_touch_back_requested)
+	_touch_view.scrolled.connect(_on_touch_scrolled)
+
 
 func _on_touch_fallback_event(ev: InputEventAction) -> void:
 	handle_input(ev)
 
 
 func _sync_controls_and_hints() -> void:
+	var touch_shown := TouchAvailability.use_touch_view()
 	if _touch_controls != null:
+		_touch_controls.suppressed = touch_shown
 		_touch_controls.sync_visibility()
-	var touch_shown := _touch_controls != null and _touch_controls.visible
+	if _touch_view != null:
+		_touch_view.set_active(touch_shown)
+	if _tab_bar != null:
+		_tab_bar.visible = not touch_shown
+	if _list_root != null:
+		_list_root.visible = not touch_shown
+	if _panel_root != null:
+		_panel_root.visible = not touch_shown
 	if _input_hints != null:
 		_input_hints.visible = (not _is_mobile) and (not touch_shown)
 	if _setup_done:
@@ -561,6 +596,8 @@ func _apply_layout() -> void:
 	var header_r := _header.rect() if _header != null else Rect2()
 	if _input_hints != null and _input_hints.visible:
 		_input_hints.layout(view_size, header_r)
+	if _touch_view != null:
+		_touch_view.set_layout(view_size, _header.bottom_y() if _header != null else MenuHeader.DEFAULT_HEIGHT)
 
 	_safe = ScreenMode.safe_rect(view_size)
 	var min_margin := ScreenMode.side_inset(view_size) + PANEL_BOTTOM_PAD
@@ -632,6 +669,7 @@ func _apply_layout() -> void:
 		_sync_playback_ui()
 	else:
 		_refresh_now_name_truncation()
+	_push_touch_tabs()
 
 
 func _clamp_selection_and_scroll() -> void:
@@ -672,6 +710,7 @@ func _refresh_list_visuals() -> void:
 		if playing_id != "" and str(entry["id"]) == playing_id:
 			_playing_arrow.visible = true
 			_playing_arrow.position = Vector2(_content_left, lbl.position.y)
+	_push_touch_list()
 
 
 func _playing_id_for_current_tab() -> String:
@@ -702,15 +741,25 @@ func _sync_playback_ui() -> void:
 		_now_playing_kind = NowPlayingKind.NONE
 
 	var max_w := maxi(0, _content_right - _text_left)
+	var clean := ""
 	if active_id != "":
 		var entry := AudioCatalog.get_entry(active_id)
-		var clean := sanitize_name(str(entry.get("nombre", active_id)))
+		clean = sanitize_name(str(entry.get("nombre", active_id)))
 		_now_name_text.text = fit_text_width(clean, max_w)
 	else:
 		_now_name_text.text = ""
 
 	_apply_progress_values(pos, dur)
 	_refresh_playing_arrow()
+	if _touch_view != null:
+		_touch_view.set_playback(
+			clean,
+			progress_segments(pos, dur),
+			format_time(pos),
+			format_time(dur),
+			_now_playing_kind == NowPlayingKind.MUSIC and _audio.is_music_playing(),
+			_audio.music_paused()
+		)
 
 
 func _refresh_now_name_truncation() -> void:
@@ -794,18 +843,74 @@ func _activate_selected() -> bool:
 	return true
 
 
-func _go_back() -> void:
+## play_back_now: el toque del botón redondo deja oír el «volver» en el acto
+## (después de cortar el audio); el teclado lo deja para la pantalla siguiente.
+func _go_back(play_back_now := false) -> void:
 	if _audio != null:
 		_audio.stop_all()
 	_left = true
-	MenuAudio.back_on_next_screen()
 	_now_playing_kind = NowPlayingKind.NONE
+	if play_back_now:
+		MenuAudio.back(_audio)
+	else:
+		MenuAudio.back_on_next_screen()
 	MenuRoutes.request_main_menu_row(MainMenuScreen.ROW_ID_SOUND_TEST)
 	scene_requested.emit(main_menu_scene_path)
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
 			tree.change_scene_to_file(main_menu_scene_path)
+
+
+func _on_touch_tab_selected(index: int) -> void:
+	if index == selected_tab:
+		MenuAudio.cursor(_audio)
+	else:
+		set_tab(index)
+
+
+func _on_touch_row_activated(index: int) -> void:
+	var items := current_items()
+	if index < 0 or index >= items.size():
+		return
+	selected_index = index
+	_refresh_list_visuals()
+	_activate_selected()
+
+
+func _on_touch_playback_pressed() -> void:
+	if _audio == null:
+		return
+	if _now_playing_kind == NowPlayingKind.EFFECT and _audio.is_effect_playing():
+		# Un efecto se repite; no lleva sonido de menú encima.
+		_audio.play_effect(_audio.last_effect_id())
+	elif _audio.is_music_playing():
+		_audio.set_music_paused(not _audio.music_paused())
+		MenuAudio.cursor(_audio)
+	else:
+		# Nada sonando: reproduce lo elegido, como la fila.
+		_activate_selected()
+	_sync_playback_ui()
+
+
+func _on_touch_back_requested() -> void:
+	_go_back(true)
+
+
+func _on_touch_scrolled(first_row: int) -> void:
+	var count := current_items().size()
+	scroll_offset = clampi(first_row, 0, maxi(count - 1, 0))
+	_tab_scroll_offsets[selected_tab] = scroll_offset
+
+
+func _push_touch_tabs() -> void:
+	if _touch_view != null:
+		_touch_view.set_tabs(TAB_LABELS, selected_tab)
+
+
+func _push_touch_list() -> void:
+	if _touch_view != null:
+		_touch_view.set_list(current_items(), selected_index, scroll_offset)
 
 
 func _reset_drag() -> void:
