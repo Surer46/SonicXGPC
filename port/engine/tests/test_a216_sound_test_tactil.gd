@@ -160,12 +160,10 @@ func test_pestanas_lista_y_barra_en_cuatro_vistas() -> Variant:
 			scr.free()
 			_restore(st)
 			return "%s: la palanca sigue visible con la vista táctil" % tag
-		if scr.tab_bar().visible or scr._list_root.visible:
+		if scr.classic_view().visible:
 			scr.free()
 			_restore(st)
-			return "%s: la vista clásica no se ocultó (tabs=%s lista=%s)" % [
-				tag, str(scr.tab_bar().visible), str(scr._list_root.visible)
-			]
+			return "%s: la vista clásica no se ocultó" % tag
 		if tv.tab_label(0).text != "MUSIC" or tv.tab_label(1).text != "SOUNDS":
 			scr.free()
 			_restore(st)
@@ -229,13 +227,13 @@ func test_tocar_fila_elige_y_reproduce_y_recorta_nombres() -> Variant:
 	scr._sync_playback_ui()
 	if tv.now_name_node().text == "":
 		err += "el panel táctil no muestra el nombre de lo que suena; "
-	if tv.progress_bar().value != scr.progress_bar().value \
-			or tv.time_cur_node().text != scr.time_cur_node().text \
-			or tv.time_tot_node().text != scr.time_tot_node().text:
+	if tv.progress_bar().value != scr.classic_view().progress_bar().value \
+			or tv.time_cur_node().text != scr.classic_view().time_cur_node().text \
+			or tv.time_tot_node().text != scr.classic_view().time_tot_node().text:
 		err += "el panel táctil no refleja _sync_playback_ui: barra %d/%d tiempos %s/%s %s/%s; " % [
-			tv.progress_bar().value, scr.progress_bar().value,
-			tv.time_cur_node().text, scr.time_cur_node().text,
-			tv.time_tot_node().text, scr.time_tot_node().text
+			tv.progress_bar().value, scr.classic_view().progress_bar().value,
+			tv.time_cur_node().text, scr.classic_view().time_cur_node().text,
+			tv.time_tot_node().text, scr.classic_view().time_tot_node().text
 		]
 
 	var second_id := str(scr.current_items()[1]["id"])
@@ -244,7 +242,7 @@ func test_tocar_fila_elige_y_reproduce_y_recorta_nombres() -> Variant:
 		err += "tocar la fila 1 no cambió la pista; "
 
 	var long_name := "UNA PISTA CON UN NOMBRE LARGUISIMO QUE NO CABE EN LA PLACA"
-	var fitted := SoundTestTouchView.fit_text_width(long_name, 60)
+	var fitted := SoundTestText.fit_text_width(long_name, 60)
 	if fitted == "" or UiText.text_width(fitted) > 60:
 		err += "fit_text_width no recortó a 60: '%s' (%d); " % [fitted, UiText.text_width(fitted)]
 	var fake: Array[Dictionary] = [{"id": "largo", "display_name": long_name}]
@@ -402,9 +400,9 @@ func test_teclado_vuelve_a_clasica_y_el_primer_toque_no_activa() -> Variant:
 	scr.handle_input(_key(KEY_DOWN))
 	if tv.visible:
 		err += "la tecla no volvió a la vista clásica; "
-	if not scr._list_root.visible or not scr.touch_controls().visible:
+	if not scr.classic_view().visible or not scr.touch_controls().visible:
 		err += "la vista clásica (lista y palanca) no reapareció con teclado: lista=%s palanca=%s; " % [
-			str(scr._list_root.visible), str(scr.touch_controls().visible)
+			str(scr.classic_view().visible), str(scr.touch_controls().visible)
 		]
 	var sel_after_key := scr.selected_index
 	if sel_after_key != 1:
@@ -413,7 +411,7 @@ func test_teclado_vuelve_a_clasica_y_el_primer_toque_no_activa() -> Variant:
 	# Botones del teléfono (volumen y encendido) no cambian de vista.
 	for code: Key in [KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_STANDBY]:
 		var consumed := scr.handle_input(_key(code))
-		if consumed or tv.visible or not scr._list_root.visible:
+		if consumed or tv.visible or not scr.classic_view().visible:
 			err += "el botón del teléfono %s cambió la vista o se consumió; " % str(code)
 	if scr.selected_index != sel_after_key:
 		err += "un botón del teléfono movió la selección; "
@@ -592,7 +590,7 @@ func test_mando_tambien_vuelve_a_la_clasica() -> Variant:
 	joy.button_index = JOY_BUTTON_DPAD_DOWN
 	joy.pressed = true
 	scr.handle_input(joy)
-	if tv.visible or not scr._list_root.visible:
+	if tv.visible or not scr.classic_view().visible:
 		err += "el mando no volvió a la vista clásica; "
 	scr.free()
 	_restore(st)
@@ -606,7 +604,7 @@ func test_en_pc_sin_tactil_sigue_la_clasica() -> Variant:
 	var err := ""
 	if tv.visible:
 		err += "la vista táctil aparece en PC sin pantalla táctil; "
-	if not scr._list_root.visible or not scr.tab_bar().visible:
+	if not scr.classic_view().visible or not scr.classic_view().tab_bar().visible:
 		err += "la vista clásica no está visible en PC sin táctil; "
 	scr.free()
 	_restore(st)

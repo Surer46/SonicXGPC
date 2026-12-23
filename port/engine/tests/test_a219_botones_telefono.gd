@@ -129,7 +129,7 @@ func test_menu_principal() -> Variant:
 	for code in SYSTEM:
 		if menu.handle_input(_key(code)) or menu.handle_input(_key(code, false)):
 			error = "consumió %d" % code
-		elif not menu.touch_view().visible or menu.input_hints().visible \
+		elif not menu.touch_view().visible or menu.classic_view().input_hints().visible \
 				or menu.selected_row_id() != row or UiInputHints._last_mode != null:
 			error = "cambió con %d" % code
 		if error != "":

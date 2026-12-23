@@ -39,21 +39,15 @@ const LONG_FUNCTIONS := {
 	"res://engine/replay/replay_file.gd::from_text#1": 82,
 	"res://engine/simulation/level/level.gd::tick#1": 96,
 	"res://engine/simulation/player/player.gd::step#1": 90,
-	"res://menus/act_select/act_select_screen.gd::_build_nodes#1": 109,
 	"res://menus/data_select/classic/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
 	"res://menus/options/classic/options_controls_tab.gd::layout#1": 203,
 	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 109,
-	"res://menus/sound_test/sound_test_screen.gd::handle_input#1": 83,
-	"res://menus/sound_test/sound_test_screen.gd::_build_nodes#1": 86,
-	"res://menus/sound_test/sound_test_screen.gd::_apply_layout#1": 85,
-	"res://menus/sound_test/touch/sound_test_touch_view.gd::_apply_layout#1": 97,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
 	"res://engine/presentation/level/level_objects_view.gd": 1374,
 	"res://engine/simulation/player/player.gd": 2051,
-	"res://menus/act_select/act_select_screen.gd": 1333,
 	"res://menus/data_select/data_select_screen.gd": 1164,
 	"res://menus/options/layout_editor.gd": 1019,
 	"res://menus/options/options_screen.gd": 1106,

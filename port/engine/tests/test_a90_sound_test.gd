@@ -120,7 +120,7 @@ func test_fila_sound_test_solo_en_debug_y_layout_siete_filas() -> Variant:
 	GameProgress.force_completed_acts = 0
 	var mm_rel := _make_menu(VIEW_16_9, false)
 	var rows_rel := mm_rel.visible_row_ids()
-	var st_node_rel := mm_rel.row_text_node(MainMenuScreen.ROW_ID_SOUND_TEST)
+	var st_node_rel := mm_rel.classic_view().row_text_node(MainMenuScreen.ROW_ID_SOUND_TEST)
 	var st_vis_rel := st_node_rel != null and st_node_rel.visible
 	mm_rel.free()
 
@@ -165,7 +165,7 @@ func test_fila_sound_test_solo_en_debug_y_layout_siete_filas() -> Variant:
 			var tag := "main_menu_dbg/%s/%s" % [str(view), str(cfg["tag"])]
 			var err := _check_rects(mm.all_visible_rects(), bounds, tag)
 			var first_id := mm.visible_row_ids()[0]
-			var first_y := mm.row_text_node(first_id).position.y
+			var first_y := mm.classic_view().row_text_node(first_id).position.y
 			var header_bottom := float(mm.header().bottom_y())
 			mm.free()
 			if err != "":
@@ -306,7 +306,7 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 
 	var missing := scr.missing_assets.duplicate()
 	var header_y := int(scr.header().position.y)
-	var vis_rows := scr.visible_row_count()
+	var vis_rows := scr.classic_view().visible_row_count()
 
 	# Extremo superior: subir desde 0 mantiene 0.
 	scr.handle_input(_key(KEY_UP, true))
@@ -331,10 +331,10 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 	var target_music := scr.selected_item_id()
 	scr.handle_input(_key(KEY_ENTER, true))
 	var playing_after_accept := ga.is_music_playing() and ga.current_music_id() == target_music
-	var arrow_vis_play := scr.playing_arrow_node().visible
+	var arrow_vis_play := scr.classic_view().playing_arrow_node().visible
 	scr.handle_input(_key(KEY_ENTER, true))
 	var stopped_after_second := not ga.is_music_playing()
-	var arrow_vis_stop := scr.playing_arrow_node().visible
+	var arrow_vis_stop := scr.classic_view().playing_arrow_node().visible
 
 	# Cambiar a pestaña SOUNDS con R, reproducir dos efectos y arrastrar la lista.
 	scr.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
@@ -349,7 +349,7 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 	scr.handle_input(_touch(Vector2(2, 200), true, 0, 0))
 	scr.handle_input(_touch(Vector2(2, 200), false, 0, 0))
 	var r0_center := scr.touch_view().list_rect().get_center()
-	var drag_to := r0_center - Vector2(0, SoundTestScreen.ROW_STEP_Y * 3)
+	var drag_to := r0_center - Vector2(0, SoundTestClassicView.ROW_STEP_Y * 3)
 	scr.handle_input(_touch(r0_center, true, 0, 0))
 	scr.handle_input(_drag(drag_to, 0, 0))
 	scr.handle_input(_touch(drag_to, false, 0, 0))
@@ -395,31 +395,31 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 
 func test_nombres_tiempo_y_barra_con_posicion_dada() -> Variant:
 	var st := _isolate()
-	var clean := SoundTestScreen.sanitize_name("final_fall-act (1)!")
+	var clean := SoundTestText.sanitize_name("final_fall-act (1)!")
 	if clean != "FINAL FALL ACT  1":
 		_restore(st)
 		return "sanitize_name inesperado: '%s'" % clean
 
-	var truncated := SoundTestScreen.fit_text_width("A VERY LONG TRACK TITLE THAT CANNOT FIT", 60)
+	var truncated := SoundTestText.fit_text_width("A VERY LONG TRACK TITLE THAT CANNOT FIT", 60)
 	if truncated == "" or UiText.text_width(truncated) > 60:
 		_restore(st)
 		return "fit_text_width no recortó al ancho 60: '%s' (%d px)" % [truncated, UiText.text_width(truncated)]
 
 	var scr := _make_sound_test(VIEW_16_9, false)
 	scr.set_progress_display(21.0, 54.0)
-	var cur1 := scr.time_cur_node().text
-	var tot1 := scr.time_tot_node().text
-	var bar1 := scr.progress_bar().value
+	var cur1 := scr.classic_view().time_cur_node().text
+	var tot1 := scr.classic_view().time_tot_node().text
+	var bar1 := scr.classic_view().progress_bar().value
 
 	scr.set_progress_display(0.0, 125.0)
-	var cur2 := scr.time_cur_node().text
-	var tot2 := scr.time_tot_node().text
-	var bar2 := scr.progress_bar().value
+	var cur2 := scr.classic_view().time_cur_node().text
+	var tot2 := scr.classic_view().time_tot_node().text
+	var bar2 := scr.classic_view().progress_bar().value
 
 	scr.set_progress_display(125.0, 125.0)
-	var cur3 := scr.time_cur_node().text
-	var tot3 := scr.time_tot_node().text
-	var bar3 := scr.progress_bar().value
+	var cur3 := scr.classic_view().time_cur_node().text
+	var tot3 := scr.classic_view().time_tot_node().text
+	var bar3 := scr.classic_view().progress_bar().value
 
 	scr.free()
 	_restore(st)
@@ -461,8 +461,8 @@ func test_tres_vistas_sound_test_con_y_sin_tactiles() -> Variant:
 					_restore(st)
 					return err
 				if view == VIEW_4_3 and bool(cfg["mobile"]):
-					var vr := scr.visible_row_count()
-					if vr < 1 or vr > SoundTestScreen.MAX_VISIBLE_ROWS:
+					var vr := scr.classic_view().visible_row_count()
+					if vr < 1 or vr > SoundTestClassicView.MAX_VISIBLE_ROWS:
 						scr.free()
 						_restore(st)
 						return "%s: visible_row_count inválido=%d" % [tag, vr]

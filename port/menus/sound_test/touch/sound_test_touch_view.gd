@@ -193,26 +193,6 @@ func _init() -> void:
 	_gesture.cancelled.connect(_on_cancelled)
 
 
-## Lo mismo que SoundTestScreen.fit_text_width(): recorta al ancho disponible.
-static func sanitize_name(raw: String) -> String:
-	return SoundTestText.sanitize_name(raw)
-
-
-static func format_time(seconds: float) -> String:
-	return SoundTestText.format_time(seconds)
-
-
-static func fit_text_width(text: String, max_width: int) -> String:
-	if max_width <= 0 or text == "":
-		return ""
-	if UiText.text_width(text) <= max_width:
-		return text
-	var trimmed := text
-	while trimmed.length() > 0 and UiText.text_width(trimmed) > max_width:
-		trimmed = trimmed.substr(0, trimmed.length() - 1)
-	return trimmed.strip_edges(false, true)
-
-
 func set_layout(view_size: Vector2i, header_bottom: int) -> void:
 	var safe := ScreenMode.safe_rect(view_size)
 	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
@@ -484,15 +464,15 @@ func occupied_rects() -> Array[Rect2]:
 			out.append(r)
 	out.append(_placed(_scroll_bar))
 	out.append(_placed(_medal))
-	var nr := _text_rect(_now_name_text)
+	var nr := UiText.visible_rect(_now_name_text)
 	if nr.size != Vector2.ZERO:
 		out.append(nr)
 	if _progress_bar.visible:
 		out.append(Rect2(_progress_bar.position, Vector2(UiStyle.BAR_WIDTH, UiStyle.BAR_HEIGHT)))
-	var cr := _text_rect(_time_cur_text)
+	var cr := UiText.visible_rect(_time_cur_text)
 	if cr.size != Vector2.ZERO:
 		out.append(cr)
-	var tr := _text_rect(_time_tot_text)
+	var tr := UiText.visible_rect(_time_tot_text)
 	if tr.size != Vector2.ZERO:
 		out.append(tr)
 	out.append(_placed(_back))
@@ -573,6 +553,15 @@ func _apply_layout() -> void:
 	var top := maxi(_header_bottom + TAB_TOP_GAP, _safe.position.y + 2)
 	var bottom := _safe.end.y - MARGIN
 
+	_layout_tabs(left, right, top, text_h)
+	_layout_list(bottom, text_h)
+	_layout_panel(top, text_h)
+	_sync_motion_config()
+	_refresh_all()
+
+
+## Reparte las columnas y coloca las pestañas.
+func _layout_tabs(left: int, right: int, top: int, text_h: int) -> void:
 	_right_w = clampi(roundi(float(_safe.size.x) * RIGHT_COL_RATIO), MIN_RIGHT_COL, MAX_RIGHT_COL)
 	_right_x = right - _right_w
 	var left_w := maxi(_right_x - RIGHT_GAP - SCROLL_W - SCROLL_GAP - left, 32)
@@ -597,6 +586,8 @@ func _apply_layout() -> void:
 		@warning_ignore("integer_division")
 		label.position = Vector2(_tab_w / 2, (_tab_h - text_h) / 2)
 
+
+func _layout_list(bottom: int, text_h: int) -> void:
 	_list_top = _tab_y + _tab_h + LIST_TOP_GAP
 	_list_h = maxi(bottom - _list_top, text_h)
 	_list_clip.position = Vector2(_left_x, _list_top)
@@ -621,6 +612,9 @@ func _apply_layout() -> void:
 			ROW_TEXT_PAD, (_row_h - UiStyle.glyph_height() - 2 * UiStyle.TEXT_BOX_PAD) / 2
 		)
 
+
+## Columna derecha: botón de volver, medallón, nombre, barra y tiempos.
+func _layout_panel(top: int, text_h: int) -> void:
 	var back_center := Vector2(_safe.end) - Vector2(BACK_FROM_CORNER, BACK_FROM_CORNER)
 	_back.position = back_center
 
@@ -656,9 +650,6 @@ func _apply_layout() -> void:
 	_progress_bar.position = Vector2(_bar_x, _bar_y)
 	_time_cur_text.position = Vector2(_bar_x, _times_y)
 	_time_tot_text.position = Vector2(_bar_x + UiStyle.BAR_WIDTH, _times_y)
-
-	_sync_motion_config()
-	_refresh_all()
 
 
 func _nearest_plate_height(want: int) -> int:
@@ -740,7 +731,7 @@ func _refresh_rows() -> void:
 		if not plate.visible:
 			label.text = ""
 			continue
-		label.text = fit_text_width(str(_items[index].get("display_name", "")), max_w)
+		label.text = SoundTestText.fit_text_width(str(_items[index].get("display_name", "")), max_w)
 		label.selected = chosen
 
 
@@ -759,7 +750,7 @@ func _refresh_playback() -> void:
 	if _now_name_text == null:
 		return
 	var max_w := maxi(0, _right_w - 2)
-	_now_name_text.text = fit_text_width(_now_name, max_w)
+	_now_name_text.text = SoundTestText.fit_text_width(_now_name, max_w)
 	_progress_bar.value = _now_bar
 	_time_cur_text.text = _now_time_cur
 	_time_tot_text.text = _now_time_tot
@@ -922,12 +913,3 @@ static func _placed(piece: TouchPiece) -> Rect2:
 	var rect := piece.logical_rect()
 	rect.position += piece.position
 	return rect
-
-
-static func _text_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	return Rect2(
-		t.position + Vector2(t.align_offset_x(), 0),
-		Vector2(UiText.text_width(t.text), UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
-	)
