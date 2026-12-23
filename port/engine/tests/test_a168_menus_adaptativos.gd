@@ -499,10 +499,9 @@ func test_h_modos_fijos_como_antes() -> Variant:
 	return true if error == "" else error
 
 
-## A173/A192: en vistas más anchas que el fondo (520, 576), el fondo vuelve a
-## estar centrado: el hueco izquierdo repite las dos primeras columnas y el
-## derecho la última, sin espejo; en 427/384/320 no cambia.
-func test_k_fondo_centrado_sin_espejo() -> Variant:
+## A173: en vistas más anchas que el fondo (520, 576), se alinea a la izquierda
+## y se prolonga la última columna sin espejo; en 427/384/320 no cambia.
+func test_k_fondo_alineado_izquierda_sin_espejo() -> Variant:
 	var src_tex := load(UiStyle.MENU_FONDO_PATH) as Texture2D
 	if src_tex == null:
 		return "falta %s" % UiStyle.MENU_FONDO_PATH
@@ -521,15 +520,12 @@ func test_k_fondo_centrado_sin_espejo() -> Variant:
 	bg_ref.free()
 
 	var error := ""
-	# Vistas más anchas: los 427 px centrales idénticos, izquierda con las dos
-	# primeras columnas alternadas, derecha con la última columna, sin flip_h.
+	# Vistas más anchas: primeros 427 px idénticos, derecha prolonga última columna, sin flip_h.
 	for width: int in [520, 576]:
 		var vsize := Vector2i(width, tex_h)
 		var bg := MenuBackground.new()
 		bg.auto_step = false
 		bg.setup(vsize)
-		@warning_ignore("integer_division")
-		var offset := (width - tex_w) / 2
 		if not bg.covers_view(vsize):
 			error += "ancho %d: covers_view() false, rect=%s. " % [width, str(bg.fondo_rect())]
 		if bg.fondo_rect() != Rect2i(0, 0, width, tex_h):
@@ -543,23 +539,15 @@ func test_k_fondo_centrado_sin_espejo() -> Variant:
 		bg.free()
 		for y in tex_h:
 			for x in tex_w:
-				if img.get_pixel(offset + x, y) != img_ref.get_pixel(x, y):
-					error += "ancho %d: centro (%d,%d) distinto al de 427. " % [width, offset + x, y]
-					break
-			if error != "":
-				break
-			for x in offset:
-				if img.get_pixel(x, y) != src_img.get_pixel(posmod(x - offset, 2), y):
-					error += "ancho %d: relleno izquierdo (%d,%d) no repite las dos primeras columnas. " % [
-						width, x, y
-					]
+				if img.get_pixel(x, y) != img_ref.get_pixel(x, y):
+					error += "ancho %d: píxel (%d,%d) distinto al de 427. " % [width, x, y]
 					break
 			if error != "":
 				break
 			var edge_col := src_img.get_pixel(tex_w - 1, y)
-			for x in range(offset + tex_w, width):
+			for x in range(tex_w, width):
 				if img.get_pixel(x, y) != edge_col:
-					error += "ancho %d: relleno derecho (%d,%d)=%s distinto a columna de borde %s. " % [
+					error += "ancho %d: relleno (%d,%d)=%s distinto a columna de borde %s. " % [
 						width, x, y, str(img.get_pixel(x, y)), str(edge_col)
 					]
 					break

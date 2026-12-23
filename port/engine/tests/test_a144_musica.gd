@@ -161,7 +161,7 @@ func test_prioridad_y_restauracion() -> Variant:
 		m.sync()
 		res = _expect("4. invencibilidad tras Hyper",
 			[audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
-			["invincible", 90, false])
+			["demo_invincibility", 90, false])
 
 	# Termina invencibilidad -> vuelve zapatillas (90, 1 vez).
 	if typeof(res) == TYPE_BOOL:
@@ -169,7 +169,7 @@ func test_prioridad_y_restauracion() -> Variant:
 		m.sync()
 		res = _expect("5. zapatillas tras invencibilidad",
 			[audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
-			["speedshoes", 90, false])
+			["demo_speedshoes", 70, false])
 
 	# Terminan zapatillas -> vuelve nivel desde el principio (0.0).
 	if typeof(res) == TYPE_BOOL:

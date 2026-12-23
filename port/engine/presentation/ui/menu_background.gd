@@ -18,12 +18,8 @@ var auto_step: bool = true
 var missing_assets: Array[String] = []
 
 var _fondo: Sprite2D = null
-## Relleno del hueco izquierdo con las dos primeras columnas del fondo.
-var _fondo_left: Sprite2D = null
 ## Prolongación horizontal de la última columna del fondo para vistas más anchas.
 var _fondo_ext: Sprite2D = null
-## Ancho del hueco izquierdo ya generado en _fondo_left (-1 si no hay).
-var _left_gap_width := -1
 var _ribbon_a: CheckerRibbon = null
 var _ribbon_b: CheckerRibbon = null
 var _setup_done := false
@@ -37,16 +33,12 @@ func setup(size: Vector2i = UiStyle.MENU_VIEW_WIDE) -> void:
 		remove_child(child)
 		child.free()
 	_fondo = null
-	_fondo_left = null
 	_fondo_ext = null
-	_left_gap_width = -1
 	_ribbon_a = null
 	_ribbon_b = null
 
 	var fondo_tex := _load_texture(UiStyle.MENU_FONDO_PATH)
 	_fondo = _make_sprite("Fondo", fondo_tex)
-	_fondo_left = _make_sprite("FondoIzq", fondo_tex)
-	_fondo_left.visible = false
 	_fondo_ext = _make_sprite("FondoExt", fondo_tex)
 	_fondo_ext.region_enabled = true
 	_fondo_ext.visible = false
@@ -81,8 +73,6 @@ func fondo_rect() -> Rect2i:
 	if _fondo == null or _fondo.texture == null:
 		return Rect2i()
 	var rect := _sprite_rect(_fondo)
-	if _fondo_left != null and _fondo_left.visible:
-		rect = rect.merge(_sprite_rect(_fondo_left))
 	if _fondo_ext != null and _fondo_ext.visible:
 		rect = rect.merge(_sprite_rect(_fondo_ext))
 	return rect
@@ -138,8 +128,6 @@ func compose_image(size: Vector2i = view_size) -> Image:
 		return null
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 1))
-	if _fondo_left != null and _fondo_left.visible:
-		_blend_sprite(img, _fondo_left)
 	_blend_sprite(img, _fondo)
 	if _fondo_ext != null and _fondo_ext.visible:
 		_blend_edge_column(img, _fondo_ext)
@@ -173,21 +161,12 @@ func _update_layout() -> void:
 		var tex_size := Vector2i(_fondo.texture.get_size())
 		@warning_ignore("integer_division")
 		var fy := (view_size.y - tex_size.y) / 2
-		@warning_ignore("integer_division")
-		var fx := maxi(0, (view_size.x - tex_size.x) / 2)
-		_fondo.position = Vector2(fx, fy)
-		if _fondo_left != null:
-			_fondo_left.visible = fx > 0
-			if fx > 0:
-				_fondo_left.position = Vector2(0, fy)
-				if _left_gap_width != fx:
-					_fondo_left.texture = _left_gap_texture(_fondo.texture, fx)
-					_left_gap_width = fx
+		_fondo.position = Vector2(0, fy)
 		if _fondo_ext != null:
-			var extra_w := view_size.x - tex_size.x - fx
+			var extra_w := view_size.x - tex_size.x
 			_fondo_ext.visible = extra_w > 0
 			if extra_w > 0:
-				_fondo_ext.position = Vector2(fx + tex_size.x, fy)
+				_fondo_ext.position = Vector2(tex_size.x, fy)
 				_fondo_ext.region_rect = Rect2(tex_size.x - 1, 0, 1, tex_size.y)
 				_fondo_ext.scale = Vector2(extra_w, 1)
 
@@ -241,23 +220,6 @@ func _blend_sprite(dst: Image, sprite: Sprite2D) -> void:
 		src.convert(Image.FORMAT_RGBA8)
 	var dst_pos := Vector2i(roundi(sprite.position.x), roundi(sprite.position.y))
 	dst.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), dst_pos)
-
-
-## Imagen del hueco izquierdo: alterna las dos primeras columnas del fondo de
-## modo que la columna 1 quede junto a la columna 0 del fondo (el tramado no se
-## corta en la unión).
-func _left_gap_texture(tex: Texture2D, gap: int) -> Texture2D:
-	var src := tex.get_image()
-	if src == null:
-		return null
-	if src.get_format() != Image.FORMAT_RGBA8:
-		src.convert(Image.FORMAT_RGBA8)
-	var h := src.get_height()
-	var out := Image.create(gap, h, false, Image.FORMAT_RGBA8)
-	for x in gap:
-		var col := posmod(x - gap, 2)
-		out.blit_rect(src, Rect2i(col, 0, 1, h), Vector2i(x, 0))
-	return ImageTexture.create_from_image(out)
 
 
 func _blend_edge_column(dst: Image, sprite: Sprite2D) -> void:

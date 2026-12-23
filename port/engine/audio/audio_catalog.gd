@@ -7,6 +7,8 @@ extends RefCounted
 
 const AUDIO_DIR := "res://assets/audio/"
 const CATALOG_JSON_PATH := AUDIO_DIR + "audio.json"
+const DEMO_AUDIO_DIR := "res://assets/audio_demo/"
+const DEMO_CATALOG_JSON_PATH := DEMO_AUDIO_DIR + "audio.json"
 const CATEGORY_MUSIC := "musica"
 const CATEGORY_EFFECTS := "efectos"
 
@@ -32,22 +34,32 @@ static func ensure_loaded() -> bool:
 	_by_id.clear()
 	_id_by_name.clear()
 
-	if not FileAccess.file_exists(CATALOG_JSON_PATH):
-		push_error("AudioCatalog: falta %s" % CATALOG_JSON_PATH)
+	var ok_original := _load_catalog(AUDIO_DIR)
+	_load_catalog(DEMO_AUDIO_DIR)
+
+	_valid = ok_original and not _entries.is_empty()
+	return _valid
+
+
+static func _load_catalog(dir: String) -> bool:
+	var json_path := dir + "audio.json"
+	if not FileAccess.file_exists(json_path):
+		push_error("AudioCatalog: falta %s" % json_path)
 		return false
 
-	var raw_text := FileAccess.get_file_as_string(CATALOG_JSON_PATH)
+	var raw_text := FileAccess.get_file_as_string(json_path)
 	var parsed: Variant = JSON.parse_string(raw_text)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("AudioCatalog: JSON inválido en %s" % CATALOG_JSON_PATH)
+		push_error("AudioCatalog: JSON inválido en %s" % json_path)
 		return false
 
 	var data: Dictionary = parsed
 	var raw_audios: Variant = data.get("audios", [])
 	if typeof(raw_audios) != TYPE_ARRAY:
-		push_error("AudioCatalog: falta la lista 'audios' en %s" % CATALOG_JSON_PATH)
+		push_error("AudioCatalog: falta la lista 'audios' en %s" % json_path)
 		return false
 
+	var loaded_any := false
 	for item_var in (raw_audios as Array):
 		if typeof(item_var) != TYPE_DICTIONARY:
 			continue
@@ -56,16 +68,19 @@ static func ensure_loaded() -> bool:
 		var archivo := str(item.get("archivo", ""))
 		if id == "" or archivo == "":
 			continue
+		if _by_id.has(id):
+			push_error("AudioCatalog: id repetido '%s' en %s" % [id, json_path])
+			continue
 		var entry := item.duplicate(true)
-		entry["path"] = AUDIO_DIR + archivo
+		entry["path"] = dir + archivo
 		_entries.append(entry)
 		_by_id[id] = entry
 		var sample := str(item.get("nombre", ""))
 		if sample != "":
 			_id_by_name[sample] = id
+		loaded_any = true
 
-	_valid = not _entries.is_empty()
-	return _valid
+	return loaded_any
 
 
 static func clear_cache() -> void:

@@ -306,8 +306,11 @@ func _apply_phase_visuals() -> void:
 			_fade_rect.color.a = clampf(float(phase_tick) / float(FADE_OUT_TICKS), 0.0, 1.0)
 
 
-## Cualquier tecla, botón, clic o toque (no rueda, stick ni repetición).
+## Cualquier tecla, botón, clic o toque (no rueda, stick, repetición ni botón
+## del aparato).
 static func is_start_input(event: InputEvent) -> bool:
+	if UiInput.is_system_button(event):
+		return false
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		return k.pressed and not k.echo

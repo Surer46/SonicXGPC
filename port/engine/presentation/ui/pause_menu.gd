@@ -324,7 +324,8 @@ func step() -> void:
 
 
 func handle_input(event: InputEvent) -> bool:
-	if _root == null or event == null:
+	# Los botones del aparato no se consumen: el volumen sigue funcionando.
+	if _root == null or event == null or UiInput.is_system_button(event):
 		return false
 	if _screen == Screen.CLOSED:
 		return _handle_closed(event)
@@ -377,6 +378,9 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func _handle_closed(event: InputEvent) -> bool:
+	# Antes de abrir: la vista depende de con qué se abre, y el evento que abre
+	# se consume aquí.
+	TouchAvailability.observe_input(event)
 	if event.is_action_pressed(ACTION, false):
 		# Alt+Enter es del sistema, no de la pausa.
 		if event is InputEventKey and (event as InputEventKey).alt_pressed:
@@ -459,9 +463,8 @@ func _is_enabled(id: String) -> bool:
 
 
 func _move(delta: int) -> void:
-	# Se recorre en el orden que se ve.
-	var shown := _touch_rows() if _touch_view.is_active() else row_ids()
-	var ids := shown.filter(_is_enabled)
+	# Con botones siempre se ve la vista clásica: se recorre en su orden.
+	var ids := row_ids().filter(_is_enabled)
 	_selected = ids[posmod(ids.find(_selected) + delta, ids.size())]
 	cursor_cued.emit()
 	_refresh()
@@ -574,16 +577,18 @@ func _set_view(view: Vector2i) -> void:
 
 
 func _hints_wanted() -> bool:
-	return not _mobile and not TouchAvailability.should_show_controls()
+	return not _mobile and not TouchAvailability.use_touch_view()
 
 
 func _relayout() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE or _closing:
 		return
-	var want_touch := TouchAvailability.should_show_controls()
-	_safe = ScreenMode.safe_rect(view_size)
 	# OPTIONS sigue con su panel de siempre y los controles de menú.
-	var use_view := want_touch and _screen != Screen.OPTIONS
+	var options := _screen == Screen.OPTIONS
+	var want_touch := TouchAvailability.should_show_controls() if options \
+			else TouchAvailability.use_touch_view()
+	_safe = ScreenMode.safe_rect(view_size)
+	var use_view := want_touch and not options
 	_canvas.visible = not use_view
 	_title.visible = not use_view
 	if use_view:
@@ -620,14 +625,14 @@ func _relayout() -> void:
 
 ## Lo que cambia la disposición según la última entrada.
 func _input_state() -> Array:
-	return [TouchAvailability.should_show_controls(), TouchAvailability.is_available(),
-			UiInputHints.current_mode()]
+	return [TouchAvailability.use_touch_view(), TouchAvailability.should_show_controls(),
+			TouchAvailability.is_available(), UiInputHints.current_mode()]
 
 
 func _refresh() -> void:
 	if _screen == Screen.CLOSED or _screen == Screen.DONE:
 		return
-	if TouchAvailability.should_show_controls() and _screen != Screen.OPTIONS:
+	if TouchAvailability.use_touch_view() and _screen != Screen.OPTIONS:
 		_refresh_touch_view()
 		return
 	@warning_ignore("integer_division")
