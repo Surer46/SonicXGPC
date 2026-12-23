@@ -253,6 +253,10 @@ const BODY_CLIP_MARGIN := 2
 ## A51: en _check_walls_on_ground, si la corrección de pared invierte xsp con
 ## más de esto en píxeles, Sonic está enterrado y no tocando una pared: xsp = 0.
 const WALL_PUSH_OUT_MAX_PX := 14
+## A198: subida máxima del suelo entre dos columnas de píxeles vecinas para que
+## siga siendo una superficie por la que se sube (unos 76°) y no una pared.
+## Menos que la altura del sensor de empuje sobre los pies (6 px rodando).
+const MAX_CLIMB_PER_COLUMN := 4
 ## Salto: dirección = ángulo - 0x40 (perpendicular al suelo). Techo = ángulo + 0x80.
 
 # --- Aterrizaje (SPG: Air State, "Reacquisition of the ground"; Sonic 2) -------

@@ -19,6 +19,7 @@ const HANDLE_BLENDS := {
 	1048: BLEND_ADD,  # Active 82 (llamas de Eggman)
 	1068: BLEND_ADD,  # Active 30 (estrellas de invencibilidad)
 	1116: BLEND_ADD,  # Active 42 (destello del letrero)
+	1274: BLEND_ADD,  # Active 73 (fuego de la estela de meteoritos del jefe 2)
 	# OR (0x5 -> ADD en Godot):
 	546: BLEND_ADD,   # Peel Out Boom (Acto 1)
 	1336: BLEND_ADD,  # Peel Out Boom (Acto 2)
@@ -26,6 +27,9 @@ const HANDLE_BLENDS := {
 	1332: BLEND_ADD,  # sparklegold (Acto 2)
 	1146: BLEND_ADD,  # Bubble Small
 	1154: BLEND_ADD,  # Bubble Small 2
+	1172: BLEND_ADD,  # Active object 11 (láser izquierdo del jefe 2)
+	1290: BLEND_ADD,  # Active 19 (esmeraldas de Metal Sonic)
+	1310: BLEND_ADD,  # Active object 10 (láser derecho del jefe 2)
 	# BLEND n (alfa = (128 - n) / 128):
 	462: 100,         # Effects_Dust01: BLEND 100 (polvo del peel-out y frenado)
 	242: 75,          # Shield_Normal: BLEND 48 inicial, #2302 (F10 #2239) pasa a 75
