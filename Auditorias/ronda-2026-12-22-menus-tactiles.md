@@ -1,8 +1,8 @@
 # Ronda menus-tactiles
 
-- **Tareas:** 19 · cerradas 14 · por revisar 0 · en curso o en cola 5
-- **Tokens de la ronda:** 3 854 517
-- **Actualizado:** 2026-12-23 00:14
+- **Tareas:** 19 · cerradas 15 · por revisar 0 · en curso o en cola 4
+- **Tokens de la ronda:** 3 893 108
+- **Actualizado:** 2026-12-23 00:36
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,4 +24,4 @@
 | T212 | A220: música de invencibilidad y zapatillas de la demo de 2007 | aceptada | Gemini | 1 | 133 810 | 1240 files changed, 94743 insertions(+), 1561 deletions(-) | [auditoría](auditoria-2026-12-22-T212.md) |
 | T213 | A221: elegir la interfaz cuando hay un mando conectado | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-23-T213.md) |
 | T215 | A223: el modo DIRECTIONAL de la palanca vuelve a saltar a 8 direcciones | aceptada | Claude Code | 1 | 136 323 | 1254 files changed, 96536 insertions(+), 1586 deletions(-) | [auditoría](auditoria-2026-12-22-T215.md) |
-| T216 | A224: en la vista táctil no hay selección permanente: la pieza parpadea al tocarla y actúa | en cola | Claude Code | 1 | 308 998 | 1263 files changed, 98758 insertions(+), 1648 deletions(-) | [auditoría](auditoria-2026-12-22-T216.md) |
+| T216 | A224: en la vista táctil no hay selección permanente: la pieza parpadea al tocarla y actúa | aceptada | Claude Code | 2 | 347 589 | 2496 files changed, 141335 insertions(+), 1675 deletions(-) | [auditoría](auditoria-2026-12-22-T216.md) |
