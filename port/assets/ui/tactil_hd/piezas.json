@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "palanca_base": {
+      "nombre": "palanca_base",
+      "archivo": "palanca_base.png",
+      "medida": [
+        64,
+        64
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "palanca_perilla": {
+      "nombre": "palanca_perilla",
+      "archivo": "palanca_perilla.png",
+      "medida": [
+        40,
+        40
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "palanca_flecha_arriba": {
+      "nombre": "palanca_flecha_arriba",
+      "archivo": "palanca_flecha_arriba.png",
+      "medida": [
+        64,
+        64
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "palanca_flecha_abajo": {
+      "nombre": "palanca_flecha_abajo",
+      "archivo": "palanca_flecha_abajo.png",
+      "medida": [
+        64,
+        64
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "palanca_flecha_izquierda": {
+      "nombre": "palanca_flecha_izquierda",
+      "archivo": "palanca_flecha_izquierda.png",
+      "medida": [
+        64,
+        64
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "palanca_flecha_derecha": {
+      "nombre": "palanca_flecha_derecha",
+      "archivo": "palanca_flecha_derecha.png",
+      "medida": [
+        64,
+        64
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "salto": {
+      "nombre": "salto",
+      "archivo": "salto.png",
+      "medida": [
+        48,
+        48
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "salto_pulsado": {
+      "nombre": "salto_pulsado",
+      "archivo": "salto_pulsado.png",
+      "medida": [
+        48,
+        48
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "super": {
+      "nombre": "super",
+      "archivo": "super.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "super_pulsado": {
+      "nombre": "super_pulsado",
+      "archivo": "super_pulsado.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "cambio": {
+      "nombre": "cambio",
+      "archivo": "cambio.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "cambio_pulsado": {
+      "nombre": "cambio_pulsado",
+      "archivo": "cambio_pulsado.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "vacio": {
+      "nombre": "vacio",
+      "archivo": "vacio.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "vacio_pulsado": {
+      "nombre": "vacio_pulsado",
+      "archivo": "vacio_pulsado.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    }
+  }
+}
