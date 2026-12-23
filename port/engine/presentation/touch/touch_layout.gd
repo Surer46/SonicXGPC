@@ -51,6 +51,10 @@ const STICK_KNOB_SIZE := Vector2i(40, 40)
 const STICK_MARGIN := Vector2i(16, 16)
 const STICK_MAX_TRAVEL := 10.0
 const STICK_DEADZONE := 6.0
+## La perilla dibujada recorre el 25 % de lo que le falta por fotograma a 60 Hz
+## (ports móviles de Sonic 1 y 2) y se pega al destino bajo 0,25 px (A194).
+const STICK_FOLLOW_PER_FRAME := 0.25
+const STICK_SNAP_DISTANCE := 0.25
 
 const DEFAULT_BUTTON_SIZE := 100
 const MIN_BUTTON_SIZE := 50

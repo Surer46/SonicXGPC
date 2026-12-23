@@ -69,7 +69,7 @@ var _safe_rect := Rect2i()
 
 var _stick_finger: int = -1
 var _stick_sector: int = -1
-var _stick_knob_offset: Vector2 = Vector2.ZERO
+var _stick_motion := StickMotion.new()
 var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 var _pressed_actions: Dictionary = {}
 
@@ -187,7 +187,7 @@ func handle_input(event: InputEvent) -> bool:
 
 func release_all() -> void:
 	_stick_finger = -1
-	_reset_stick()
+	_reset_stick(true)
 	for id in _buttons.keys():
 		var entry: Dictionary = _buttons[id]
 		(entry["fingers"] as Array).clear()
@@ -222,8 +222,15 @@ func piece_rect(piece_id: String) -> Rect2i:
 	return Rect2i()
 
 
+## Destino de la perilla (lo que manda la palanca); lo usan las pruebas que ya
+## existían. La posición dibujada, suavizada, está en stick_knob_drawn_offset().
 func stick_knob_offset() -> Vector2:
-	return _stick_knob_offset
+	return _stick_motion.target()
+
+
+## Posición dibujada de la perilla, con decimales y suavizada (A194).
+func stick_knob_drawn_offset() -> Vector2:
+	return _stick_motion.drawn()
 
 
 func stick_active_directions() -> Dictionary:
@@ -328,9 +335,11 @@ func _load_texture(path: String) -> Texture2D:
 
 
 ## El área segura puede cambiar sin que cambie la vista (girar el teléfono 180°).
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _setup_done and ScreenMode.safe_rect(view_size) != _safe_rect:
 		_apply_layout()
+	if _stick_motion.advance(delta):
+		_update_stick_visuals()
 
 
 func _apply_layout() -> void:
@@ -365,7 +374,9 @@ func _apply_layout() -> void:
 		sprite.position = Vector2(b_rect.position)
 		sprite.scale = Vector2(b_scale, b_scale)
 
-	_update_stick_visuals()
+	# Cambió la disposición: perilla al centro, sin animación pendiente (A194).
+	# No se toca la dirección activa: el dedo y las acciones siguen como estaban.
+	_reset_stick_visuals()
 
 
 ## Sitio de fábrica de una pieza, anclado a los bordes del área segura.
@@ -414,6 +425,7 @@ func _update_stick(pos: Vector2) -> void:
 	var is_directional := s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 
 	var next_dirs := {"up": false, "down": false, "left": false, "right": false}
+	var knob := Vector2.ZERO
 	if dist >= TouchLayout.STICK_DEADZONE:
 		var angle := atan2(local_delta.y, local_delta.x)
 		if is_directional:
@@ -425,13 +437,13 @@ func _update_stick(pos: Vector2) -> void:
 				if diff >= (PI / 8.0) + deg_to_rad(TouchLayout.STICK_HYSTERESIS_DEG):
 					_stick_sector = posmod(roundi(angle / (PI / 4.0)), 8)
 			var snap_ang := float(_stick_sector) * (PI / 4.0)
-			_stick_knob_offset = Vector2(cos(snap_ang), sin(snap_ang)) * TouchLayout.STICK_MAX_TRAVEL
+			knob = Vector2(cos(snap_ang), sin(snap_ang)) * TouchLayout.STICK_MAX_TRAVEL
 		else:
 			_stick_sector = posmod(roundi(angle / (PI / 4.0)), 8)
 			if dist > TouchLayout.STICK_MAX_TRAVEL:
-				_stick_knob_offset = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
+				knob = local_delta.normalized() * TouchLayout.STICK_MAX_TRAVEL
 			else:
-				_stick_knob_offset = local_delta
+				knob = local_delta
 
 		match _stick_sector:
 			0:
@@ -456,17 +468,24 @@ func _update_stick(pos: Vector2) -> void:
 				next_dirs["up"] = true
 	else:
 		_stick_sector = -1
-		_stick_knob_offset = Vector2.ZERO if is_directional else local_delta
+		knob = Vector2.ZERO if is_directional else local_delta
 
+	# Solo cambia el destino: la perilla dibujada se acerca a él en _process.
+	_stick_motion.set_target(knob)
 	_apply_stick_dirs(next_dirs)
 	_update_stick_visuals()
 
 
-func _reset_stick() -> void:
+## Suelta la palanca: el destino vuelve al centro y la perilla lo alcanza
+## animada. Con snap = true (ocultar, pausar, cambiar de escena o de
+## disposición) se centra al instante, sin animación pendiente (A194).
+func _reset_stick(snap := false) -> void:
 	_stick_sector = -1
-	_stick_knob_offset = Vector2.ZERO
+	_stick_motion.set_target(Vector2.ZERO)
+	if snap:
+		_stick_motion.reset()
 	_apply_stick_dirs({"up": false, "down": false, "left": false, "right": false})
-	_reset_stick_visuals()
+	_update_stick_visuals()
 
 
 func _apply_stick_dirs(next_dirs: Dictionary) -> void:
@@ -479,7 +498,7 @@ func _apply_stick_dirs(next_dirs: Dictionary) -> void:
 
 
 func _reset_stick_visuals() -> void:
-	_stick_knob_offset = Vector2.ZERO
+	_stick_motion.reset()
 	_update_stick_visuals()
 
 
@@ -489,7 +508,8 @@ func _update_stick_visuals() -> void:
 			(TouchLayout.STICK_BASE_SIZE.x - TouchLayout.STICK_KNOB_SIZE.x) * 0.5,
 			(TouchLayout.STICK_BASE_SIZE.y - TouchLayout.STICK_KNOB_SIZE.y) * 0.5
 		)
-		_stick_knob.position = Vector2(roundi(rest.x + _stick_knob_offset.x), roundi(rest.y + _stick_knob_offset.y))
+		var drawn := _stick_motion.drawn()
+		_stick_knob.position = Vector2(roundi(rest.x + drawn.x), roundi(rest.y + drawn.y))
 	var s := _settings if _settings != null else UserSettings.active()
 	var preview_directional := preview_mode and s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
 	for dir_name in _stick_arrows.keys():
