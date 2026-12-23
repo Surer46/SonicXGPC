@@ -209,10 +209,6 @@ func test_menu_principal_titulo_arriba_y_lista_centrada() -> Variant:
 						for hr in hints.visible_rects():
 							if hr.end.x > rows_left and hr.position.x < rows_right:
 								bottom_bound = minf(bottom_bound, floorf(hr.position.y) - float(MainMenuScreen.BOTTOM_GAP_Y))
-					if mm.touch_controls() != null and mm.touch_controls().visible:
-						for tr in mm.touch_controls().occupied_rects():
-							if tr.end.x > rows_left and tr.position.x < rows_right:
-								bottom_bound = minf(bottom_bound, floorf(tr.position.y) - float(MainMenuScreen.BOTTOM_GAP_Y))
 					var text_h := float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
 					var row_h := maxf(text_h, float(MainMenuScreen.MENU_LINE_OFFSET.y + 3))
 					var list_top := first_row.position.y

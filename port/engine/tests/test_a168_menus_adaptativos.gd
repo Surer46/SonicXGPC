@@ -146,6 +146,16 @@ static func _click(at: Vector2) -> InputEventMouseButton:
 	return ev
 
 
+## Toque completo en el menú principal, con el carrusel ya asentado.
+static func _tap(menu: MainMenuScreen, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventScreenTouch.new()
+		ev.pressed = pressed
+		ev.position = at
+		menu.handle_input(ev)
+	menu.touch_view().advance(1.0)
+
+
 static func _key(key: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = key
@@ -347,13 +357,14 @@ func test_e_pulsaciones() -> Variant:
 	main.auto_change_scene = false
 	main.scene_requested.connect(func(path: String) -> void: requested.append(path))
 	main.setup(view, true, s)
-	var touch := InputEventScreenTouch.new()
-	touch.pressed = true
-	touch.position = Vector2(main.touch_controls().piece_rect(str(TouchLayout.MENU_BUTTON_DEFS[1]["id"])).get_center())
-	var back_touched := main.handle_input(touch)
+	var carousel := main.touch_view()
+	_tap(main, carousel.back_button().position)
+	var back_touched := requested == [MenuRoutes.TITLE_SCENE]
 	var index := main.visible_row_ids().find(MainMenuScreen.ROW_ID_OPTIONS)
 	requested.clear()
-	main.handle_input(_click(main.row_hit_rect(index).get_center()))
+	for i in range(1, index + 1):
+		_tap(main, carousel.medal(i).position)
+	_tap(main, carousel.medal(index).position)
 	var opened := requested.duplicate()
 	main.free()
 	var data := DataSelectScreen.new()
@@ -366,7 +377,7 @@ func test_e_pulsaciones() -> Variant:
 	if not back_touched:
 		return "el botón BACK táctil no respondió donde se ve"
 	if opened != [MenuRoutes.OPTIONS_SCENE]:
-		return "clic en OPTIONS: %s" % str(opened)
+		return "toque en OPTIONS: %s" % str(opened)
 	if column != DataSelectScreen.COL_DELETE:
 		return "clic en el indicador: columna %d" % column
 	return true
