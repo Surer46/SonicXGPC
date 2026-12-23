@@ -220,6 +220,8 @@ func _make_background() -> void:
 
 
 func _make_sprite(e: Dictionary) -> Sprite2D:
+	if not bool(e.get("visible_at_start", true)):
+		return null
 	var id := int(e["image"])
 	var tex := _texture(id)
 	if tex == null:
