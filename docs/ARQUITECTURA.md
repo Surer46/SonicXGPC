@@ -10,9 +10,18 @@ port/
 │  ├─ intro/                  presentación al abrir el juego: secuencia (`IntroScreen`), pantalla SEGA, rótulos y movimiento del emblema; aloja la pantalla de título
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
+│  │  └─ touch/               vista táctil del menú principal
+│  ├─ data_select/            pantalla Data Select
+│  │  ├─ classic/             tarjetas, adornos y marco de selección de la vista de teclado y mando
+│  │  └─ touch/               vista táctil de Data Select
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
+│  │  ├─ classic/             borde de casilla de la vista de teclado y mando
+│  │  └─ touch/               vista táctil de Act Select
 │  ├─ sound_test/             pantalla Sound Test (solo en debug)
+│  │  └─ touch/               vista táctil de Sound Test
 │  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
+│     ├─ classic/             pestaña de controles de la vista de teclado y mando
+│     └─ touch/               vista táctil de opciones
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona; en la raíz, lo común: la sesión (`LevelSession`) y el montaje de un acto con terreno (`act_scene.gd`, cada acto solo declara sus datos)
 │  ├─ the_doomsday/           escena, tarjeta y datos del nivel de vuelo
 │  └─ final_fall/             escenas de sus actos (sus datos), reglas y tarjeta
@@ -37,8 +46,11 @@ port/
    │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
-   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, pestañas, filas, fondo de menú, encabezado de menú, iconos de mando y ayudas de entrada)
-   │  ├─ touch/               disponibilidad táctil, geometría y controles táctiles en el nivel y en los menús (`TouchAvailability`, `TouchLayout`, `TouchControls`, `MenuTouchControls`)
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa)
+   │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, iconos de mando y ayudas de teclas
+   │  │  └─ touch/               piezas táctiles de menú, parpadeo, confirmación, gestos, movimientos de carrusel y lista, y vista táctil de pausa
+   │  ├─ input/               qué vista toca y lectura de la entrada de la interfaz (`TouchAvailability`, `UiInput`)
+   │  ├─ controls/            controles táctiles de juego: palanca, botones, su disposición y movimiento (`TouchControls`, `TouchLayout`, `StickMotion`)
    │  └─ screen/              resolución, formato de pantalla, capa de scanlines/FPS y tarjeta de acto
    ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)
    ├─ audio/                  catálogo y reproducción de música y efectos (`AudioCatalog`, `GameAudio`); la simulación no lo conoce
@@ -54,7 +66,7 @@ port/
 | `physics_constants.gd` | nada |
 | `simulation/` | `physics_constants.gd` y `simulation/` |
 | `presentation/` | lo anterior, `settings/` y `presentation/` |
-| `settings/` | `presentation/screen/`, `presentation/touch/`, `presentation/hud/` (sin tocar `simulation/`) |
+| `settings/` | `presentation/screen/`, `presentation/input/`, `presentation/controls/`, `presentation/hud/` (sin tocar `simulation/`) |
 | `audio/` | `audio/` (sin tocar `simulation/`) |
 | `replay/`, `debug/` | todo, también `levels/` |
 | `levels/` | todo, menos `replay/` y `debug/` |
