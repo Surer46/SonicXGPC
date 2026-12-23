@@ -30,6 +30,7 @@ enum State {
 	SUPER_FORM_JINGLE,
 	SUPER,
 	BOSS,
+	BOSS_DEFEATED_SILENCE,
 	DROWN,
 	ACT_END,
 	GAME_OVER,
@@ -66,6 +67,8 @@ var _presentation := false
 var _boss_track := ""
 var _boss_volume := 0
 var _boss_source: Object = null
+## A204: silencio tras vencer al jefe final del acto hasta zoneend / salida.
+var _boss_defeated_silence := false
 ## Volumen temporal de fundido pedido por un jefe (-1 = sin fundido).
 var _level_fade_volume := -1
 ## Tope de volumen del nivel pedido por un jefe (-1 = sin tope).
@@ -270,6 +273,7 @@ func _reset_state() -> void:
 	_boss_track = ""
 	_boss_volume = 0
 	_boss_source = null
+	_boss_defeated_silence = false
 	_level_fade_volume = -1
 	_level_cap = -1
 	_super_paused_pos = 0.0
@@ -349,6 +353,7 @@ func _on_boss_music(action: String, sample_name: String, value: int, source: Obj
 			_boss_track = ""
 			_boss_volume = 0
 			_boss_source = null
+			_boss_defeated_silence = false
 			_level_fade_volume = -1
 			sync()
 		"play":
@@ -365,8 +370,12 @@ func _on_boss_music(action: String, sample_name: String, value: int, source: Obj
 				_boss_track = ""
 				_boss_volume = 0
 				_boss_source = null
-				if was_eggman:
-					_level_fade_volume = -1
+				if _is_act_boss(source) and _is_boss_defeated(source):
+					_boss_defeated_silence = true
+				else:
+					_boss_defeated_silence = false
+					if was_eggman:
+						_level_fade_volume = -1
 				sync()
 			else:
 				# Eggman detiene la música del nivel justo antes de lanzar 'boss'.
@@ -398,6 +407,8 @@ func _desired_state() -> int:
 	if not _is_flight:
 		if _has_drowning_player():
 			return State.DROWN
+		if _boss_defeated_silence:
+			return State.BOSS_DEFEATED_SILENCE
 		if _boss_track != "":
 			return State.BOSS
 		if _has_super_player():
@@ -536,6 +547,15 @@ static func _is_super_or_hyper(p: Player) -> bool:
 	if p == null or not is_instance_valid(p) or p.dead or p.gone:
 		return false
 	return bool(p.get_meta("super", false)) or bool(p.get_meta("hyper", false))
+
+
+func _is_act_boss(source: Object) -> bool:
+	var lv := _level as Level
+	return lv != null and source != null and (source == lv.eggman or source == lv.zone_boss)
+
+
+static func _is_boss_defeated(source: Object) -> bool:
+	return source != null and bool(source.get("defeated"))
 
 
 ## Precarga en hilo las pistas que puede usar el nivel al entrar (sin tirones).
