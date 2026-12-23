@@ -10,8 +10,9 @@ duplica con LANCZOS (alfa premultiplicado) hasta ESCALA, con MARGEN px logicos
 Salida en el directorio indicado (por defecto port/assets/ui/tactil_hd):
   palanca_base.png, palanca_perilla.png, las cuatro palanca_flecha_*.png,
   salto[_pulsado].png, super[_pulsado].png, cambio[_pulsado].png,
-  vacio[_pulsado].png, pausa.png y piezas.json con nombre, medida logica,
-  escala y margen de cada pieza.
+  vacio[_pulsado].png y piezas.json con nombre, medida logica, escala y
+  margen de cada pieza. El boton de pausa conserva su PNG de
+  port/assets/ui/tactil/pausa.png y no se genera aqui.
 
 Uso:
   python -I -B tools/pixel_art/touch_hd.py [carpeta-salida]
@@ -52,7 +53,6 @@ PIEZAS: Tuple[Tuple[str, Tuple[int, int]], ...] = (
     ("cambio_pulsado", (32, 32)),
     ("vacio", (32, 32)),
     ("vacio_pulsado", (32, 32)),
-    ("pausa", (14, 15)),
 )
 
 _LADOS_FLECHA: Dict[str, int] = {"arriba": 0, "derecha": 1, "abajo": 2, "izquierda": 3}
@@ -138,16 +138,16 @@ def _byte(valor: float) -> int:
 
 
 PARADAS_BASE_EXTERIOR = _paradas(
-    (-1.0, "1c1c1c"), (-0.15, "242424"), (0.15, "505050"), (0.55, "707070"), (1.0, "8c8c8c")
+    (-1.0, "241c24"), (-0.15, "2a222b"), (0.15, "484868"), (0.55, "5c76a0"), (1.0, "a4a6c8")
 )
-PARADAS_BASE_INTERIOR = _paradas((-1.0, "000000"), (-0.1, "060606"), (0.35, "303030"), (1.0, "484848"))
-PARADAS_BASE_PLANO = _paradas((-1.0, "1b1b1b"), (1.0, "101010"))
+PARADAS_BASE_INTERIOR = _paradas((-1.0, "0c080e"), (-0.1, "120d14"), (0.35, "2a2436"), (1.0, "3c3a55"))
+PARADAS_BASE_PLANO = _paradas((-1.0, "1f1924"), (1.0, "161119"))
 PARADAS_FLECHA = _paradas((-1.0, "f0a000"), (0.0, "f8d000"), (1.0, "f8f020"))
 
 PARADAS_PERILLA = _paradas(
-    (-1.0, "1a1a1a"), (-0.1, "262626"), (0.25, "4a4a4a"), (0.6, "808080"), (1.0, "a8a8a8")
+    (-1.0, "241c24"), (-0.1, "2a222b"), (0.25, "484868"), (0.6, "5c76a0"), (1.0, "b4b4d2")
 )
-PARADAS_PERILLA_CARA = _paradas((-1.0, "484848"), (0.2, "404040"), (1.0, "3a3a3a"))
+PARADAS_PERILLA_CARA = _paradas((-1.0, "403749"), (0.2, "383040"), (1.0, "332b3b"))
 
 PARADAS_BOTON = _paradas(
     (-1.0, "241c24"),
@@ -160,11 +160,6 @@ PARADAS_BOTON = _paradas(
 PARADAS_BOTON_CARA = _paradas((-1.0, "403749"), (0.1, "383040"), (1.0, "332b3b"))
 PARADAS_BOTON_PULSADO = _paradas((-1.0, "3c3444"), (0.4, "342c3c"), (1.0, "221b24"))
 PARADAS_AMARILLO = _paradas((-1.0, "f0a000"), (0.0, "f8d000"), (1.0, "f8f020"))
-
-PARADAS_PAUSA = _paradas(
-    (-1.0, "241c24"), (-0.72, "484868"), (-0.6, "383040"), (0.4, "484868"), (0.75, "587090"), (1.0, "b4b4d2")
-)
-PARADAS_PAUSA_BOTON = _paradas((-1.0, "e89008"), (-0.1, "f8c800"), (0.6, "f8f020"), (1.0, "ffffff"))
 
 
 # --- lienzo de flotantes -----------------------------------------------------
@@ -275,7 +270,7 @@ def _base(k: int, radio: int = 32) -> Image.Image:
     interior = [_lumb(valor, PARADAS_BASE_INTERIOR) for valor in lz]
     t = [radio - dd for dd in L.d]
     col = [_mezcla(e, i, _suave(2.6, 3.6, tt)) for e, i, tt in zip(exterior, interior, t)]
-    col = [_mezcla((0x0A, 0x0A, 0x0A), c, _suave(0.0, 0.9, tt)) for c, tt in zip(col, t)]
+    col = [_mezcla((0x1A, 0x14, 0x1B), c, _suave(0.0, 0.9, tt)) for c, tt in zip(col, t)]
     L.pon(col, [_cob(dd - radio, kk) for dd in L.d])
     plano = [_lumb(-y / 27.0, PARADAS_BASE_PLANO) for y in L.Y]
     plano = [
@@ -296,11 +291,11 @@ def _perilla(k: int, radio: int = 20) -> Image.Image:
     lz = [-y / max(dd, 0.01) for y, dd in zip(L.Y, L.d)]
     t = [radio - dd for dd in L.d]
     col = [_lumb(valor, PARADAS_PERILLA) for valor in lz]
-    col = [_mezcla((0x10, 0x10, 0x10), c, _suave(0.0, 0.8, tt)) for c, tt in zip(col, t)]
+    col = [_mezcla((0x1A, 0x14, 0x1B), c, _suave(0.0, 0.8, tt)) for c, tt in zip(col, t)]
     L.pon(col, [_cob(dd - radio, kk) for dd in L.d])
     r = [math.hypot(x, y + 0.3) - 16.1 for x, y in zip(L.X, L.Y)]
     cara = [_lumb(-y / 16.0, PARADAS_PERILLA_CARA) for y in L.Y]
-    L.pon((0x30, 0x30, 0x30), [_cob(rr - 0.5, kk) for rr in r])
+    L.pon((0x3C, 0x3A, 0x55), [_cob(rr - 0.5, kk) for rr in r])
     L.pon(cara, [_cob(rr, kk) for rr in r])
     return L.imagen()
 
@@ -401,35 +396,6 @@ def _boton(k: int, radio: int, ico: Optional[str] = None, pulsado: bool = False)
     return L.imagen()
 
 
-def _pausa(k: int, ancho: int = 14, alto: int = 15) -> Image.Image:
-    L = _Lienzo(ancho, alto, k)
-    kk = L.k
-
-    def caja(x: float, y: float, w: float, hh: float, r: float) -> List[float]:
-        salida: List[float] = []
-        for xx, yy in zip(L.X, L.Y):
-            ex = abs(xx - x) - w + r
-            ey = abs(yy - y) - hh + r
-            px = ex if ex > 0.0 else 0.0
-            py = ey if ey > 0.0 else 0.0
-            mn = ex if ex > ey else ey
-            if mn > 0.0:
-                mn = 0.0
-            salida.append(math.hypot(px, py) + mn - r)
-        return salida
-
-    v = [-y / 7.5 for y in L.Y]
-    L.pon([_lumb(valor, PARADAS_PAUSA) for valor in v], [_cob(dd, kk) for dd in caja(0, 0, ancho / 2, alto / 2, 1.3)])
-    L.pon((0x38, 0x30, 0x40), [_cob(dd, kk) for dd in caja(0, 0.1, 5.9, 6.2, 0.8)])
-    for x in (-2.1, 2.1):
-        L.pon((0x0C, 0x08, 0x0C), [_cob(dd, kk) for dd in caja(x + 0.7, 0.7, 1.1, 4, 0.3)])
-        L.pon(
-            [_lumb(-yy / 4.0, PARADAS_PAUSA_BOTON) for yy in L.Y],
-            [_cob(dd, kk) for dd in caja(x, 0, 1.15, 4, 0.3)],
-        )
-    return L.imagen()
-
-
 # --- escalado final ----------------------------------------------------------
 
 
@@ -466,7 +432,7 @@ def _escalar(img: Image.Image, factor: int) -> Image.Image:
 
 def _render(nombre: str, medida: Tuple[int, int]) -> Image.Image:
     k = SUPERMUESTREO
-    ancho, alto = medida
+    ancho = medida[0]
     if nombre == "palanca_base":
         return _base(k, ancho // 2)
     if nombre == "palanca_perilla":
@@ -474,8 +440,6 @@ def _render(nombre: str, medida: Tuple[int, int]) -> Image.Image:
     if nombre.startswith("palanca_flecha_"):
         lado = nombre[len("palanca_flecha_"):]
         return _flecha_imagen(_LADOS_FLECHA[lado], True, k, ancho)
-    if nombre == "pausa":
-        return _pausa(k, ancho, alto)
     ico, pulsado = _BOTONES[nombre]
     return _boton(k, ancho // 2, ico, pulsado)
 

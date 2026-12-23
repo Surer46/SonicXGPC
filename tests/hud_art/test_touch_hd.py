@@ -42,7 +42,6 @@ MEDIDAS: Dict[str, Tuple[int, int]] = {
     "cambio_pulsado": (32, 32),
     "vacio": (32, 32),
     "vacio_pulsado": (32, 32),
-    "pausa": (14, 15),
 }
 
 _GRADOS_A_ARRIBA = {"arriba": 0, "derecha": 90, "abajo": 180, "izquierda": 270}
@@ -58,20 +57,24 @@ def _hashes(directorio: Path) -> Dict[str, str]:
 
 
 def _mascara_flecha(img: Image.Image, lado: str) -> Set[Tuple[int, int]]:
-    """Pixeles plateados (azulados) de la flecha de ese lado de la palanca."""
+    """Pixeles plateados (claros y azulados) de la flecha de ese lado de la palanca."""
     cx, cy = img.width // 2, img.height // 2
     radio = round(29.35 * touch_hd.ESCALA)
     dx, dy = _DIRECCIONES[lado]
     mitad = 6 * touch_hd.ESCALA
+    # Lado impar: el recorte queda centrado en el pixel de la flecha y el giro de 90
+    # grados es exacto (con lado par la mascara se desplaza medio pixel).
+    lado_caja = 2 * mitad + 1
     x0 = cx + dx * radio - mitad
     y0 = cy + dy * radio - mitad
-    recorte = img.crop((x0, y0, x0 + 2 * mitad, y0 + 2 * mitad)).convert("RGBA")
+    recorte = img.crop((x0, y0, x0 + lado_caja, y0 + lado_caja)).convert("RGBA")
     px = recorte.load()
     return {
         (x, y)
         for y in range(recorte.height)
         for x in range(recorte.width)
-        if px[x, y][2] - px[x, y][0] >= 8
+        # La palanca es violeta azulada: el brillo separa la flecha plateada del aro.
+        if px[x, y][0] >= 170 and px[x, y][2] - px[x, y][0] >= 8
     }
 
 
@@ -146,14 +149,16 @@ class TestTouchHD(unittest.TestCase):
 
     def test_flechas_de_la_base_identicas_al_girarlas(self) -> None:
         base = self.piezas["palanca_base"]
-        lado = 2 * 6 * touch_hd.ESCALA
+        lado = 2 * 6 * touch_hd.ESCALA + 1
         referencia = _girar(_mascara_flecha(base, "arriba"), "arriba", lado)
         self.assertTrue(referencia, "palanca_base: no se encontro la flecha de arriba")
         for nombre in ("derecha", "abajo", "izquierda"):
             actual = _girar(_mascara_flecha(base, nombre), nombre, lado)
             self.assertTrue(actual, f"palanca_base: no se encontro la flecha de {nombre}")
             diferencia = _diferencia_minima(referencia, actual)
-            self.assertLessEqual(diferencia, 0.02, f"palanca_base: flecha de {nombre} distinta al girarla ({diferencia:.1%})")
+            # 3 %: el redondeo a 8 bits del compuesto de las cuatro flechas mueve algun
+            # pixel del borde del umbral; una flecha distinta daria mucho mas.
+            self.assertLessEqual(diferencia, 0.03, f"palanca_base: flecha de {nombre} distinta al girarla ({diferencia:.1%})")
 
     def test_flechas_encendidas_son_giros(self) -> None:
         referencia = self.piezas["palanca_flecha_arriba"]
