@@ -106,7 +106,7 @@ static func _probe_exit(size: Vector2i, mobile: bool, mode: String) -> String:
 	var row_id := MainMenuScreen.ROW_ID_QUIT
 	var ids := mm.visible_row_ids()
 	var row_vis := ids.has(row_id)
-	var label_node := mm.row_text_node(row_id)
+	var label_node := mm.classic_view().row_text_node(row_id)
 	var label := label_node.text if label_node != null else ""
 	var quit_calls: Array[int] = []
 	mm.quit_requested.connect(func() -> void: quit_calls.append(1))
@@ -204,12 +204,12 @@ func test_exit_cabe_en_las_cuatro_vistas_con_tactil() -> Variant:
 		if err == "":
 			var header_r := mm.header().rect()
 			for row_id in ids:
-				var tr := _text_rect(mm.row_text_node(row_id))
+				var tr := _text_rect(mm.classic_view().row_text_node(row_id))
 				if tr.intersects(header_r):
 					err = "%s: la fila %s toca el título" % [str(view), row_id]
 					break
 		if err == "":
-			var first_y := mm.row_text_node(ids[0]).position.y
+			var first_y := mm.classic_view().row_text_node(ids[0]).position.y
 			if first_y < float(mm.header().bottom_y()) + 8.0:
 				err = "%s: primera fila muy cerca del título (y=%s)" % [str(view), str(first_y)]
 		mm.free()

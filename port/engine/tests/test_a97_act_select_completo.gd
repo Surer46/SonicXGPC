@@ -237,8 +237,8 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 	var vis_dbg := ActCatalog.visible_zones(custom_catalog, true)
 	var scr_dbg := _make_act_select(VIEW_16_9, false, null, custom_catalog, true)
 	scr_dbg.handle_input(_key(KEY_DOWN, true)) # Final Fall
-	var dev_tag_0 := scr_dbg.act_dev_nodes()[0]
-	var dev_tag_1 := scr_dbg.act_dev_nodes()[1]
+	var dev_tag_0 := scr_dbg.classic_view().act_dev_nodes()[0]
+	var dev_tag_1 := scr_dbg.classic_view().act_dev_nodes()[1]
 	var dev_vis := dev_tag_1 != null and dev_tag_1.visible and dev_tag_1.selected and dev_tag_1.text == "DEV"
 	var no_dev_0 := dev_tag_0 == null
 	scr_dbg.handle_input(_key(KEY_RIGHT, true)) # Final Fall Act 2 (EN_DESARROLLO)
@@ -255,7 +255,7 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 	var rel_dd_ok := scr_rel.is_selected_act_playable()
 	scr_rel.handle_input(_key(KEY_DOWN, true)) # Final Fall
 	var rel_ff1_ok := scr_rel.is_selected_act_playable()
-	var rel_dev_1 := scr_rel.act_dev_nodes()[1]
+	var rel_dev_1 := scr_rel.classic_view().act_dev_nodes()[1]
 	scr_rel.handle_input(_key(KEY_RIGHT, true)) # Final Fall Act 2 (EN_DESARROLLO)
 	var rel_ff2_ok := scr_rel.is_selected_act_playable()
 	var rel_open_dev := scr_rel.handle_input(_key(KEY_ENTER, true))
@@ -290,11 +290,11 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 	var act_state := scr.selected_act_state()
 	var playable := scr.is_selected_act_playable()
 	var zone_playable := scr.is_current_zone_playable()
-	var thumb_mod := scr.thumb_sprite().modulate
-	var locked_vis := scr.thumb_locked_label_node().visible
-	var locked_txt := scr.thumb_locked_label_node().text
-	var act0_disabled := scr.act_nodes()[0].disabled
-	var act0_img := scr.act_nodes()[0].compose_image()
+	var thumb_mod := scr.classic_view().thumb_sprite().modulate
+	var locked_vis := scr.classic_view().thumb_locked_label_node().visible
+	var locked_txt := scr.classic_view().thumb_locked_label_node().text
+	var act0_disabled := scr.classic_view().act_nodes()[0].disabled
+	var act0_img := scr.classic_view().act_nodes()[0].compose_image()
 	var has_locked_gray := _image_has_color(act0_img, UiStyle.COLOR_LOCKED)
 
 	var requested: Array[String] = []
@@ -341,17 +341,17 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	# 1. Catálogo real: SONIC listo, TAILS y KNUCKLES pendientes.
 	var chars := CharacterCatalog.all_characters()
 	var scr := _make_act_select(VIEW_16_9, false)
-	var slot_count := scr.char_slot_count()
+	var slot_count := scr.classic_view().char_slot_count()
 	var init_id := scr.selected_character_id()
 	var init_chosen := scr.chosen_character_id()
-	var init_name := scr.char_name_node().text
-	var sonic_border := scr.char_slot_border_color(0)
-	var sonic_mod := scr.char_slot_sprite(0).modulate
-	var sonic_locked_vis := scr.char_slot_locked_label(0).visible
-	var tails_mod := scr.char_slot_sprite(1).modulate
-	var tails_locked_vis := scr.char_slot_locked_label(1).visible
-	var tails_locked_txt := scr.char_slot_locked_label(1).text
-	var knux_locked_vis := scr.char_slot_locked_label(2).visible
+	var init_name := scr.classic_view().char_name_node().text
+	var sonic_border := scr.classic_view().char_slot_border_color(0)
+	var sonic_mod := scr.classic_view().char_slot_sprite(0).modulate
+	var sonic_locked_vis := scr.classic_view().char_slot_locked_label(0).visible
+	var tails_mod := scr.classic_view().char_slot_sprite(1).modulate
+	var tails_locked_vis := scr.classic_view().char_slot_locked_label(1).visible
+	var tails_locked_txt := scr.classic_view().char_slot_locked_label(1).text
+	var knux_locked_vis := scr.classic_view().char_slot_locked_label(2).visible
 
 	# E / R señala a TAILS (pendiente): no se elige ni deja abrir el acto.
 	scr.handle_input(_key(KEY_E, true))
@@ -365,7 +365,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var after_r_id := scr.selected_character_id()
 	scr.handle_input(_key(KEY_Q, true))
 	var after_q_id := scr.selected_character_id()
-	scr.handle_input(_click(scr.char_slot_rect(0).get_center()))
+	scr.handle_input(_click(scr.classic_view().char_slot_rect(0).get_center()))
 	var after_touch_sonic := scr.selected_character_id()
 	scr.free()
 
@@ -377,7 +377,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 		{"id": "knuckles", "nombre": "KNUCKLES", "retrato": "res://assets/ui/personajes/knuckles.png", "listo": false},
 	]
 	var scr2 := _make_act_select(VIEW_16_9, false, null, null, true, custom_chars)
-	scr2.handle_input(_click(scr2.char_slot_rect(1).get_center()))
+	scr2.handle_input(_click(scr2.classic_view().char_slot_rect(1).get_center()))
 	var picked_tails := scr2.chosen_character_id()
 	var mem_after_pick := MenuRoutes.selected_character()
 	scr2.free()

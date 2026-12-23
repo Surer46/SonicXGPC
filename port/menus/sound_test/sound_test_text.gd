@@ -14,6 +14,18 @@ static func sanitize_name(raw: String) -> String:
 	return out.strip_edges()
 
 
+## Recorta por la derecha hasta que quepa en max_width.
+static func fit_text_width(text: String, max_width: int) -> String:
+	if max_width <= 0 or text == "":
+		return ""
+	if UiText.text_width(text) <= max_width:
+		return text
+	var trimmed := text
+	while trimmed.length() > 0 and UiText.text_width(trimmed) > max_width:
+		trimmed = trimmed.substr(0, trimmed.length() - 1)
+	return trimmed.strip_edges(false, true)
+
+
 static func format_time(seconds: float) -> String:
 	var total := maxi(int(floorf(maxf(seconds, 0.0))), 0)
 	@warning_ignore("integer_division")

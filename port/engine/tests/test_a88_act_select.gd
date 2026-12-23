@@ -192,9 +192,9 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var dbg_sel := s_dbg.debug_label_node().selected
 	var dbg_text := s_dbg.debug_label_node().text
 	var dbg_missing := s_dbg.missing_assets.duplicate()
-	var dbg_arrows := s_dbg.arrows_visible()
-	var frame_pos := s_dbg.frame_sprite().position
-	var thumb_pos := s_dbg.thumb_sprite().position
+	var dbg_arrows := s_dbg.classic_view().arrows_visible()
+	var frame_pos := s_dbg.classic_view().frame_sprite().position
+	var thumb_pos := s_dbg.classic_view().thumb_sprite().position
 	s_dbg.free()
 
 	# 2. Publicación con 0 actos terminados: las 14 zonas visibles pero bloqueadas, sin DEBUG.
@@ -263,19 +263,19 @@ func test_navegacion_tres_zonas_memoria_y_vuelta() -> Variant:
 	var cat := _three_zone_catalog()
 	var scr := _make_act_select(VIEW_16_9, false, null, cat, false)
 
-	var arrows_on := scr.arrows_visible()
+	var arrows_on := scr.classic_view().arrows_visible()
 	var start_state := [scr.selected_zone_name(), scr.selected_act_name()]
-	var ul_vis0 := scr.underline_rect().visible
-	var act0_sel0 := scr.act_nodes()[0].selected
-	var act1_sel0 := scr.act_nodes()[1].selected
+	var ul_vis0 := scr.classic_view().underline_rect().visible
+	var act0_sel0 := scr.classic_view().act_nodes()[0].selected
+	var act1_sel0 := scr.classic_view().act_nodes()[1].selected
 
 	# Derecha recorre actos y pasa a la siguiente zona al salir del último.
 	scr.handle_input(_key(KEY_RIGHT, true))
 	var after_r1 := [scr.selected_zone_name(), scr.selected_act_name()]
-	var act0_sel1 := scr.act_nodes()[0].selected
-	var act1_sel1 := scr.act_nodes()[1].selected
-	var ul_x1 := scr.underline_rect().position.x
-	var act1_x := scr.act_nodes()[1].position.x
+	var act0_sel1 := scr.classic_view().act_nodes()[0].selected
+	var act1_sel1 := scr.classic_view().act_nodes()[1].selected
+	var ul_x1 := scr.classic_view().underline_rect().position.x
+	var act1_x := scr.classic_view().act_nodes()[1].position.x
 
 	scr.handle_input(_key(KEY_RIGHT, true))
 	var after_r2 := [scr.selected_zone_name(), scr.selected_act_name()]

@@ -410,7 +410,7 @@ func _rebuild_zones() -> void:
 		var id := str(zone.get("id", ""))
 		var medal := TouchMedal.new()
 		medal.name = "Zone_%s" % id
-		medal.set_image(load_cached(str(zone.get("miniatura", "")), _thumb_cache))
+		medal.set_image(MenuTextures.load_cached(str(zone.get("miniatura", "")), _thumb_cache))
 		_medals_root.add_child(medal)
 
 		var state_label := UiText.new()
@@ -445,7 +445,7 @@ func _rebuild_characters() -> void:
 		portrait.name = "Portrait"
 		portrait.centered = false
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		portrait.texture = load_cached(
+		portrait.texture = MenuTextures.load_cached(
 			str(ch.get("retrato", "")), _portrait_cache,
 			missing_assets, "ActSelectTouchView: falta el retrato"
 		)
@@ -871,25 +871,6 @@ func _on_cancelled() -> void:
 	else:
 		_motion.go_to(_motion.target_index())
 	_set_pressed_piece(null)
-
-
-## Imagen con caché, común a las dos vistas de Act Select. Si falta devuelve null
-## y, cuando se pasa missing (Array), la anota y avisa con error.
-static func load_cached(
-	path: String, cache: Dictionary, missing: Variant = null, error := ""
-) -> Texture2D:
-	if path == "":
-		return null
-	if cache.has(path):
-		return cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		if missing != null:
-			(missing as Array).append(path)
-			push_error("%s %s" % [error, path])
-		return null
-	var tex := load(path) as Texture2D
-	cache[path] = tex
-	return tex
 
 
 static func _placed(piece: TouchPiece) -> Rect2:
