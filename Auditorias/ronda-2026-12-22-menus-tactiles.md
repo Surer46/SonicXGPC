@@ -17,7 +17,7 @@
 | T205 | A213: sonidos de los botones en la pausa | aceptada | Claude Code | 1 | 271 964 | 1230 files changed, 94200 insertions(+), 1551 deletions(-) | [auditoría](auditoria-2026-12-22-T205.md) |
 | T206 | A214: Data Select táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T206.md) |
 | T207 | A215: Act Select táctil | aceptada | Gemini | 2 | 341 637 | 1256 files changed, 97685 insertions(+), 1637 deletions(-) | [auditoría](auditoria-2026-12-22-T207.md) |
-| T208 | A216: Sound Test táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T208.md) |
+| T208 | A216: Sound Test táctil | en cola | SubQ | 1 | 0 | 1259 files changed, 98185 insertions(+), 1637 deletions(-) | [auditoría](auditoria-2026-12-22-T208.md) |
 | T209 | A217: Options táctil | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T209.md) |
 | T210 | A218: Options táctil dentro de la pausa | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-22-T210.md) |
 | T211 | A219: los botones físicos del teléfono no cambian la interfaz | aceptada | Claude Code | 2 | 232 780 | 1236 files changed, 94841 insertions(+), 1564 deletions(-) | [auditoría](auditoria-2026-12-22-T211.md) |
