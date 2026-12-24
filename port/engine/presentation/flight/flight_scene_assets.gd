@@ -18,8 +18,8 @@ static func load_from_json(json_path: String) -> FlightSceneAssets:
 		assets.missing_assets.append(json_path)
 		push_error("FlightSceneAssets: no existe %s" % json_path)
 		return assets
-	var raw := FileAccess.get_file_as_string(json_path)
-	var parsed: Variant = JSON.parse_string(raw)
+	# Compartido y de solo lectura: LevelGate puede haberlo leído ya en hilo.
+	var parsed: Variant = LevelDataCache.get_json(json_path)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		assets.missing_assets.append(json_path)
 		push_error("FlightSceneAssets: JSON inválido en %s" % json_path)
@@ -31,6 +31,26 @@ static func load_from_json(json_path: String) -> FlightSceneAssets:
 
 func is_valid() -> bool:
 	return not data.is_empty() and data.has("imagenes") and data.has("objetos")
+
+
+## Rutas de las imágenes de los objetos pedidos; sin handles, las de todas.
+func image_paths(handles: Array[int] = []) -> PackedStringArray:
+	var ids: Array = []
+	if handles.is_empty():
+		for key: String in data.get("imagenes", {}):
+			ids.append(int(key))
+	else:
+		var objects: Dictionary = data.get("objetos", {})
+		for handle in handles:
+			for image: Variant in (objects.get(str(handle), {}) as Dictionary).get("imagenes", []):
+				ids.append(int(image))
+	var out: PackedStringArray = []
+	for id: int in ids:
+		var rel := str(image_info(id).get("archivo", ""))
+		var path := base_dir.path_join(rel)
+		if rel != "" and not out.has(path):
+			out.append(path)
+	return out
 
 
 func image_info(image_id: int) -> Dictionary:

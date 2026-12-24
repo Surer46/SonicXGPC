@@ -466,10 +466,7 @@ func _spawn_emerald_sparkle(pos: Vector2, anchor_x: float) -> void:
 static func _load_escena() -> Dictionary:
 	if not _cached_escena.is_empty():
 		return _cached_escena
-	if not FileAccess.file_exists(ESCENA_JSON_PATH):
-		return {}
-	var raw := FileAccess.get_file_as_string(ESCENA_JSON_PATH)
-	var parsed: Variant = JSON.parse_string(raw)
+	var parsed: Variant = LevelDataCache.get_json(ESCENA_JSON_PATH)
 	if parsed is Dictionary:
 		_cached_escena = parsed
 	return _cached_escena

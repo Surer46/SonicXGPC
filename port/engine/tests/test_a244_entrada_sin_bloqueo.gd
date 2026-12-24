@@ -14,6 +14,7 @@ const MAX_ADVANCES := 20000
 const ENTRANCES := [
 	"res://menus/act_select/act_select_screen.gd",
 	"res://menus/data_select/data_select_screen.gd",
+	"res://menus/main_menu/main_menu_screen.gd",
 	"res://levels/level_session.gd",
 	"res://levels/level_pause.gd",
 	"res://levels/the_doomsday/the_doomsday.gd",

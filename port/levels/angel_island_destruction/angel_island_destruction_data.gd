@@ -108,9 +108,7 @@ func load() -> void:
 
 static func read_object_anims(json_path: String) -> Dictionary:
 	var out: Dictionary = {}
-	if not FileAccess.file_exists(json_path):
-		return out
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+	var parsed: Variant = LevelDataCache.get_json(json_path)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return out
 	var objs: Dictionary = (parsed as Dictionary).get("objetos", {})

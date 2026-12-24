@@ -30,11 +30,26 @@ func start(handle: int) -> void:
 					if not ResourceLoader.has_cached(path):
 						paths.append(path)
 		break
+	start_paths(paths)
+	# PlayerAnimationData lo pedirá enseguida: se lee ya, solapado con el hilo.
+	PlayerAnimationData._read_json(PlayerAnimationData.MANIFEST_PATH)
+
+
+## A245: las mismas garantías para una lista de recursos cualquiera.
+func start_paths(paths: PackedStringArray) -> void:
 	if not paths.is_empty():
 		_thread = Thread.new()
 		_thread.start(_load.bind(paths))
-	# PlayerAnimationData lo pedirá enseguida: se lee ya, solapado con el hilo.
-	PlayerAnimationData._read_json(PlayerAnimationData.MANIFEST_PATH)
+
+
+## Lo cargado; solo después de wait().
+func resources() -> Array[Resource]:
+	return _textures.duplicate()
+
+
+## true si wait() ya no bloquearía.
+func is_ready() -> bool:
+	return _thread == null or not _thread.is_alive()
 
 
 func wait() -> void:

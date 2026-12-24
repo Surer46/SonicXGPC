@@ -27,6 +27,23 @@ var _audio: GameAudio = null
 var _sim: AngelIslandDestructionSim = null
 var _view: AngelIslandDestructionView = null
 var _input_hints: UiInputHints = null
+## A245: montaje repartido en curso y lo que LevelGate ya cargó para él.
+var _mount: CutsceneMount = null
+var _held: Array[Resource] = []
+var _demo_assets: FlightSceneAssets = null
+var _complete_assets: FlightSceneAssets = null
+
+
+## Lo que LevelGate carga en hilo antes de que haga falta (A245).
+func prewarm_paths() -> Dictionary:
+	return {
+		"collision": "",
+		"json": [AngelIslandDestructionData.DEMO_ESCENA_JSON,
+				AngelIslandDestructionData.COMPLETE_ESCENA_JSON],
+		"textures": AngelIslandDestructionView.texture_paths,
+		"audio": [SampleNames.AID_GLOW, SampleNames.AID_FINAL_FLASH,
+				SampleNames.AID_FRAGMENT, SampleNames.AID_TORNADO_BOOM],
+	}
 
 
 func _notification(what: int) -> void:
@@ -39,12 +56,30 @@ func _on_go_back_request() -> void:
 	skip()
 
 
+## Al jugarse sola, la simulación se arma ya y el resto, repartido (A245): el
+## tick 0 empieza con todo montado.
 func _ready() -> void:
-	if not _setup_done:
-		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-		setup(size)
-		ScreenMode.apply(get_window(), view_size)
-		_follows_window = true
+	if _setup_done or _mount != null:
+		return
+	_prepare(ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args())),
+			null, null, AngelIslandDestructionData.DEFAULT_SEED)
+	ScreenMode.apply(get_window(), view_size)
+	_follows_window = true
+	_mount = CutsceneMount.new()
+	_mount.name = "Mount"
+	add_child(_mount)
+	_mount.mounted.connect(_on_mounted)
+	_mount.start(_mount_steps(), LevelGate.entry_color(Color.WHITE),
+			func() -> Array: return _view.materials(), 3)
+
+
+func is_staged_setup_complete() -> bool:
+	return _mount == null
+
+
+## Paso pendiente del montaje (medidas).
+func staged_stage_name() -> String:
+	return "DONE" if _mount == null else _mount.stage_name()
 
 
 func resize_view(view: Vector2i) -> void:
@@ -73,6 +108,25 @@ func setup(
 ) -> bool:
 	if _setup_done:
 		return true
+	if _mount != null:
+		_mount.flush()
+		return _setup_done
+	_prepare(p_size, p_mobile, p_audio, p_seed)
+	for step_call: Callable in _mount_steps().values():
+		step_call.call()
+	_on_mounted()
+	return _setup_done
+
+
+## Con todo montado empieza el tick 0.
+func _on_mounted() -> void:
+	_mount = null
+	_setup_done = _view != null and _input_hints != null
+
+
+## Lo que no dibuja: simulación, tablas y silencio de la música anterior.
+func _prepare(p_size: Vector2i, p_mobile: Variant, p_audio: GameAudio, p_seed: int) -> void:
+	_held = LevelGate.held_resources(SCENE_PATH)
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_audio = p_audio if p_audio != null else GameAudio.shared()
@@ -81,13 +135,26 @@ func setup(
 	_sim.reset(p_seed)
 	_sim.sound_requested.connect(_on_sound_requested)
 	_sim.finished.connect(_finish)
+	_demo_assets = FlightSceneAssets.load_from_json(AngelIslandDestructionData.DEMO_ESCENA_JSON)
+	_complete_assets = FlightSceneAssets.load_from_json(
+			AngelIslandDestructionData.COMPLETE_ESCENA_JSON)
+	if _audio != null and is_instance_valid(_audio):
+		_audio.stop_music()
 
+
+func _mount_steps() -> Dictionary:
+	return {"VIEW": _build_view, "HINTS": _build_hints}
+
+
+func _build_view() -> void:
 	_view = AngelIslandDestructionView.new()
 	_view.name = "CutsceneView"
 	add_child(_view)
-	if not _view.setup(_sim, view_size):
-		return false
+	if not _view.setup(_sim, view_size, _demo_assets, _complete_assets):
+		push_warning("angel_island_destruction: no se pudo construir la vista")
 
+
+func _build_hints() -> void:
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
 	_input_hints.visible = false
@@ -96,11 +163,6 @@ func setup(
 	add_child(_input_hints)
 
 	_apply_layout()
-	if _audio != null and is_instance_valid(_audio):
-		_audio.stop_music()
-
-	_setup_done = true
-	return true
 
 
 func _physics_process(_delta: float) -> void:
