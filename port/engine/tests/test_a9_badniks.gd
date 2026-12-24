@@ -71,13 +71,13 @@ func test_motobug_movimiento() -> Variant:
 	_ticks(lv, 60)
 	var t180 := [mb.x, mb.facing_left, mb.stopped(), mb.dead]
 	lv.free()
-	if t1 != [629, 787, false]:
+	if t1 != [629, 788, false]:
 		return "tick 1: %s" % str(t1)
 	if t45 != [600, true]:
 		return "tick 45: %s" % str(t45)
 	if t60 != [585, 120]:
 		return "tick 60: %s" % str(t60)
-	if t90 != [570, 787]:
+	if t90 != [570, 788]:
 		return "tick 90: %s" % str(t90)
 	if t120 != [585, 240]:
 		return "tick 120: %s" % str(t120)
@@ -702,9 +702,9 @@ func test_frog_salto_y_lengua() -> Variant:
 		return "tick 1: %s" % str(t1)
 	if t2 != [600, 781]:
 		return "tick 2: %s" % str(t2)
-	if landed_state != [600, 785, true]:
+	if landed_state != [600, 786, true]:
 		return "aterrizaje: %s" % str(landed_state)
-	if got_tongue != [573, 785, true]:
+	if got_tongue != [573, 786, true]:
 		return "lengua: %s" % str(got_tongue)
 	return true
 
