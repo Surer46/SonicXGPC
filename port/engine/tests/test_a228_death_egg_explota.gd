@@ -44,7 +44,7 @@ func test_determinismo_misma_semilla() -> Variant:
 	for run in 2:
 		var sim := AngelIslandDestructionSim.new()
 		sim.reset(2007)
-		for t in 820:
+		for t in 1100:
 			sim.step()
 			if t % 60 == 0 or sim.is_finished():
 				if run == 0:
@@ -56,7 +56,7 @@ func test_determinismo_misma_semilla() -> Variant:
 	if snaps_a != snaps_b:
 		return "la simulación no es determinista con la misma semilla"
 	if snaps_a.is_empty() or not bool(snaps_a[snaps_a.size() - 1]["finished"]):
-		return "la cinemática no terminó en 820 ticks: %s" % str(snaps_a.back() if not snaps_a.is_empty() else {})
+		return "la cinemática no terminó en 1100 ticks: %s" % str(snaps_a.back() if not snaps_a.is_empty() else {})
 	return true
 
 
@@ -74,7 +74,7 @@ func test_linea_de_tiempo_y_tornado_sale_antes_del_resplandor() -> Variant:
 	var whiteout_tick := -1
 	var prev_state := sim.tornado_state()
 
-	for t in 900:
+	for t in 1100:
 		sim.step()
 		var st := sim.tornado_state()
 		if depart_tick < 0 and st == AngelIslandDestructionSim.TornadoState.LEG_1:

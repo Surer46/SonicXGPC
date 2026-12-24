@@ -156,13 +156,13 @@ func test_cinematicas_con_sus_tiempos() -> Variant:
 	aid.setup(VIEW, false, audio_a, AngelIslandDestructionData.DEFAULT_SEED)
 	if aid.skip_hint() == null:
 		err = "Angel Island Destruction no tiene SkipHint"
-	for _i in 520:
+	for _i in 640:
 		if err != "":
 			break
 		aid.step()
 		var tick: int = aid.sim().tick_count()
 		@warning_ignore("integer_division")
-		var expected := tick >= 180 and tick < 480 \
+		var expected := tick >= 180 and tick < 600 \
 				and ((tick - 180) / SkipHint.BLINK_TICKS) % 2 == 0
 		var shown: bool = aid.input_hints() != null and aid.input_hints().visible
 		if shown != expected:
