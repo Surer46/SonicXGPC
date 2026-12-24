@@ -8,6 +8,9 @@ extends Node2D
 ## - step() avanza exactamente un tick; _physics_process solo lo llama una vez.
 ## - Sin autoload: puede haber varias instancias a la vez (regla 6c).
 ##
+## Rodar, spindash y túneles son de player_roll.gd. Lo que solo hace Sonic
+## (peel-out, salto de pared, agarre, chaos dash) es de player_abilities.gd.
+##
 ## Bloques A2 y A3: suelo en pendientes, salto, aire, paredes, techos,
 ## aterrizaje (A2); rodar, spindash, modos de 360° (suelo, pared derecha,
 ## techo, pared izquierda), control lock (SlopeRepel), aterrizar en techos,
@@ -324,9 +327,9 @@ func step() -> void:
 	# Las habilidades de A17 se cancelan sin velocidad si el estado que las
 	# permite desaparece (daño, muerte, ahogo, perder el suelo, rodar).
 	if peelout and (dead or hurt or drowning or not grounded or rolling):
-		_cancel_peelout()
+		PlayerAbilities.cancel_peelout(self)
 	if wall_stuck and (dead or hurt or drowning or grounded):
-		_release_wall()
+		PlayerAbilities.release_wall(self)
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if hang_wheel != null and (dead or hurt or drowning or control_locked):
@@ -352,19 +355,19 @@ func step() -> void:
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
 	if hang_wheel != null:
-		_hang_step(input)
+		PlayerAbilities.hang_step(self, input)
 	elif not drowning:
 		if not grounded:
 			_air_step(input)
 		elif ramp != null:
 			PlayerRamps.ramp_step(self, input)
 		elif rolling:
-			_roll_step(input)
+			PlayerRoll.roll_step(self, input)
 		else:
 			_ground_step(input)
 		# Rebote de burbuja sobre el terreno, en el mismo tick.
 		_shield_moves.bounce(self)
-		_chaos_dash()
+		PlayerAbilities.chaos_dash(self)
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
@@ -390,16 +393,16 @@ func step() -> void:
 ## Sonic_Move (MoveLeft, MoveRight, fricción, Traction, CheckWallsOnGround) ->
 ## Sonic_Roll -> Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 func _ground_step(input: InputState) -> void:
-	if peelout or _try_peelout(input):
-		_peelout_step(input)
+	if peelout or PlayerAbilities.try_peelout(self, input):
+		PlayerAbilities.peelout_step(self, input)
 		return
-	if _check_spindash(input):
+	if PlayerRoll.check_spindash(self, input):
 		return
 	if input.jump_pressed and _jump():
 		return
 	_slope_resist()
 	_move(input)
-	_roll(input)
+	PlayerRoll.roll(self, input)
 	_level_bound()
 	var x0 := x_sub
 	var y0 := y_sub
@@ -413,31 +416,6 @@ func _ground_step(input: InputState) -> void:
 		return
 	if PlayerTerrain.angle_pos(self):
 		_ground_substep_retry(x0, y0, angle0, dx, dy, false)
-	_body_clip_guard(x0, y0, angle0, sink0)
-	_slope_repel()
-
-
-## Orden de Obj01_MdRoll: Sonic_Jump -> Sonic_RollRepel -> Sonic_RollSpeed
-## (frenado, fricción, desenrollar, SetRollSpeeds, CheckWallsOnGround) ->
-## Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
-func _roll_step(input: InputState) -> void:
-	if input.jump_pressed and _jump():
-		return
-	_roll_repel()
-	_roll_speed(input)
-	_level_bound()
-	var x0 := x_sub
-	var y0 := y_sub
-	var angle0 := ground_angle
-	var sink0 := _head_sink()
-	var dx := xsp
-	var dy := ysp
-	x_sub += dx
-	y_sub += dy
-	if PlayerRamps.try_ramp(self):
-		return
-	if PlayerTerrain.angle_pos(self):
-		_ground_substep_retry(x0, y0, angle0, dx, dy, true)
 	_body_clip_guard(x0, y0, angle0, sink0)
 	_slope_repel()
 
@@ -580,182 +558,25 @@ func _update_skid(input: InputState) -> void:
 	skidding = now
 
 
-## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
-## rodar (radios 14/7, y += 5). El "gsp = $200 si gsp == 0" de Obj01_DoRoll
-## no se alcanza desde aquí (exige |gsp| >= $80) y no se porta.
-func _roll(input: InputState) -> void:
-	if absi(gsp) < C.ROLL_MIN_SPEED:
-		return
-	if input.left or input.right or not input.down:
-		return
-	if rolling:
-		return
-	_start_rolling()
-	_restart_sound(SampleNames.SPIN)
-
-
 ## Muestras que el original corta y relanza: no se apilan copias.
 func _restart_sound(sample: String) -> void:
 	sound_stopped.emit(sample)
 	sound_requested.emit(sample)
 
 
-func _start_rolling() -> void:
-	rolling = true
-	ducking = false
-	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-	y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-
-
-## Sonic_RollRepel: d0 = (sin * $50) >> 8; si va contra el movimiento
-## (cuesta arriba) se divide con asr 2. No actúa en techos. No mira gsp == 0.
-func _roll_repel() -> void:
-	if ((ground_angle + C.SLOPE_RESIST_OFFSET) & 0xFF) >= C.SLOPE_RESIST_LIMIT:
-		return
-	var d := (MdTrig.sin_md(ground_angle) * C.SLOPE_FACTOR_ROLL_DOWN) >> C.SUBPIXEL_SHIFT
-	if gsp >= 0:
-		if d < 0:
-			d >>= C.ROLL_REPEL_UP_SHIFT
-	elif d >= 0:
-		d >>= C.ROLL_REPEL_UP_SHIFT
-	gsp += d
-
-
-## Sonic_RollSpeed + Sonic_SetRollSpeeds.
-func _roll_speed(input: InputState) -> void:
-	_roll_input_friction(input)
-	_roll_stop_if_still()
-	PlayerLook.reset_scr_part2(self)   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
-	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-	xsp = clampi((gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
-	PlayerTerrain.check_walls_on_ground(self)
-
-
-## Frenado con la dirección contraria y fricción de rodar.
-func _roll_input_friction(input: InputState) -> void:
-	if move_lock == 0:
-		if input.left:
-			_roll_left()
-		if input.right:
-			_roll_right()
-	# Fricción de rodar ($6 = aceleración / 2; bajo el agua 3) hacia 0, siempre.
-	var rf := C.UW_ROLL_FRICTION if underwater else (C.SHOES_ROLL_FRICTION if speed_shoes else C.ROLL_FRICTION)
-	if gsp > 0:
-		gsp = maxi(gsp - rf, 0)
-	elif gsp < 0:
-		gsp = mini(gsp + rf, 0)
-
-
-func _roll_stop_if_still() -> void:
-	if gsp == 0 and not in_roll_tunnel:
-		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
-		rolling = false
-		width_radius = C.SONIC_WIDTH_RADIUS
-		height_radius = C.SONIC_HEIGHT_RADIUS
-		y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-
-
-## Sonic_RollLeft: rodando a la derecha, frena $20; si gsp < $20 (sub.w con
-## acarreo) pasa a -$80. Quieto o a la izquierda: solo mira a la izquierda.
-func _roll_left() -> void:
-	if gsp <= 0:
-		facing_left = true
-		return
-	if gsp < C.ROLL_DECEL:
-		gsp = -C.ROLL_DECEL_QUIRK_SPEED
-	else:
-		gsp -= C.ROLL_DECEL
-
-
-## Sonic_RollRight: rodando a la izquierda, frena $20; si gsp >= -$20 (add.w
-## con acarreo) pasa a +$80. Quieto o a la derecha: solo mira a la derecha.
-func _roll_right() -> void:
-	if gsp >= 0:
-		facing_left = false
-		return
-	if gsp >= -C.ROLL_DECEL:
-		gsp = C.ROLL_DECEL_QUIRK_SPEED
-	else:
-		gsp += C.ROLL_DECEL
-
-
-## Sonic_CheckSpindash / Sonic_UpdateSpindash. Devuelve true si el frame
-## termina aquí (addq.l #4,sp): solo corren Sonic_LevelBound y AnglePos.
-## Al soltar pone el retraso de cámara de la rama original (sin fixBugs):
-## Horiz_scroll_delay_val = $2000 - (((gsp - $800) * 2) & $1F00), con gsp
-## antes de negarlo. Cargando y soltando corre Obj01_Spindash_ResetScr; al
-## empezar a cargar no.
-func _check_spindash(input: InputState) -> bool:
-	if spindash:
-		if not input.down:
-			# Soltar: radios de rodar, y += 5, gsp de SpindashSpeeds.
-			spindash = false
-			_start_rolling()
-			gsp = C.SPINDASH_BASE_SPEED + C.SPINDASH_SPEED_STEP * (spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT)
-			horiz_scroll_delay = C.SPINDASH_CAMERA_DELAY_BASE - (((gsp - C.SPINDASH_BASE_SPEED) * 2) & C.SPINDASH_CAMERA_DELAY_MASK)
-			if facing_left:
-				gsp = -gsp
-			sound_stopped.emit(SampleNames.SPINDASH)
-			sound_requested.emit(SampleNames.SPINDASH_RELEASE)
-		else:
-			# Cargando: decae (lsr #5) y cada salto suma $200 (tope $800).
-			if spindash_counter != 0:
-				spindash_counter -= spindash_counter >> C.SPINDASH_DECAY_SHIFT
-			if input.jump_pressed:
-				spindash_counter = mini(spindash_counter + C.SPINDASH_CHARGE_ADD, C.SPINDASH_CHARGE_MAX)
-				_restart_sound(SampleNames.SPINDASH)
-		PlayerLook.reset_scr_part2(self)   # Obj01_Spindash_ResetScr
-	else:
-		if not ducking or not input.jump_pressed:
-			return false
-		spindash = true
-		spindash_counter = 0
-		ducking = false
-		_restart_sound(SampleNames.SPINDASH)
-	_level_bound()
-	PlayerTerrain.angle_pos(self)
-	return true
-
-
-# --- Peel-out (A17; G3 #37-#48 de Final Fall, docs/eventos/final-fall-a17.txt) -----
-
-## Estado de las tres habilidades como en un jugador recién creado (recarga del
-## nivel y reaparición). No toca wall_edge_query: es el enlace con el Level.
+## Ver PlayerAbilities.reset_abilities.
 func reset_abilities() -> void:
-	peelout = false
-	peelout_counter = 0
-	wall_stuck = false
-	walljump_counter = 0
-	wall_side = 0
-	wall_gap = 0
-	chaos_dash_counter = 0
-	chaos_dash_fired = false
-	ramp = null
-	ramp_pos = 0
-	in_roll_tunnel = false
-	_shield_moves.reset()
-	release_hang()
+	PlayerAbilities.reset_abilities(self)
 
 
-## A191 (#2043/#2045/#2046): entra en un túnel. Se cancela la carga en curso y
-## queda rodando.
+## Ver PlayerRoll.enter_roll_tunnel.
 func enter_roll_tunnel() -> void:
-	in_roll_tunnel = true
-	_cancel_peelout()
-	spindash = false
-	spindash_counter = 0
-	ducking = false
-	skidding = false
-	if not rolling:
-		_start_rolling()
-	sound_requested.emit(SampleNames.SPINDASH)
+	PlayerRoll.enter_roll_tunnel(self)
 
 
-## A191 (#2042): sale del túnel y recupera el control; sigue rodando.
+## Ver PlayerRoll.exit_roll_tunnel.
 func exit_roll_tunnel() -> void:
-	in_roll_tunnel = false
-	sound_requested.emit(SampleNames.DASH)
+	PlayerRoll.exit_roll_tunnel(self)
 
 
 ## Los resortes terminan la habilidad de escudo en curso.
@@ -763,268 +584,19 @@ func cancel_shield_move() -> void:
 	_shield_moves.cancel()
 
 
-## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
-## sin equilibrio, con arriba (y sin abajo, izquierda ni derecha).
-func _looking_up(input: InputState) -> bool:
-	if input.left or input.right:
-		return false
-	if not grounded or rolling or spindash or ducking or move_lock != 0 or gsp != 0 or balance != 0:
-		return false
-	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) != 0:
-		return false
-	return input.up and not input.down
-
-
-## #37: salto pulsado mirando arriba en el suelo -> carga (M = 199) y suena.
-## Va antes del spindash: abajo + salto (ducking) sigue siendo el spindash.
-func _try_peelout(input: InputState) -> bool:
-	if not input.jump_pressed or not _looking_up(input):
-		return false
-	peelout = true
-	peelout_counter = 0
-	_restart_sound(C.PEELOUT_CHARGE_SOUND)
-	return true
-
-
-## #38-#48. Cada tick de carga: CS.G += 1, B = 0 (sin caminar). Con el contador
-## ya sumado: al pasar de PEELOUT_CHARGE_TICKS suena "dash" y sale "Peel Out
-## Boom" (#45, una vez); al soltar arriba, > 80 sale con B = Q * 12 (#39) y si
-## no se cancela (#40; el hueco de G == 80 se cancela, ver DECISIONES.md).
-## El tick de inicio ya cuenta (#37 y #38 corren en el mismo tick).
-## Como el spindash, el tick termina en Sonic_LevelBound y AnglePos.
-func _peelout_step(input: InputState) -> void:
-	peelout_counter += 1
-	gsp = 0
-	xsp = 0
-	if peelout_counter == C.PEELOUT_CHARGE_TICKS + 1:
-		sound_requested.emit(C.PEELOUT_DASH_SOUND)
-		effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, facing_left)
-	if not input.up:
-		var launch := peelout_counter > C.PEELOUT_CHARGE_TICKS
-		peelout = false
-		peelout_counter = 0
-		if launch:
-			gsp = -C.PEELOUT_SPEED if facing_left else C.PEELOUT_SPEED
-	elif peelout_counter > C.PEELOUT_DUST_MIN_TICKS:
-		effect_requested.emit(C.PEELOUT_DUST_EFFECT, Vector2i(0, C.PEELOUT_DUST_OFFSET_Y), facing_left)
-	# Cargando no se mira arriba (M == 199, no 2): el bias vuelve, como en el
-	# spindash.
-	PlayerLook.reset_scr_part2(self)
-	_level_bound()
-	PlayerTerrain.angle_pos(self)
-
-
-## Cancela la carga sin velocidad (se perdió el suelo, daño, muerte...).
-func _cancel_peelout() -> void:
-	peelout = false
-	peelout_counter = 0
-
-
-# --- Salto de pared (A17; G75 #595/#596 y G85 #707-#714) ---------------------------
-
-## El sensor del lado side toca el borde izquierdo o derecho de la cámara, donde
-## el original recorta los sensores (#365, #375) y está el marco "Active 27".
-func _at_camera_edge(side: int) -> bool:
-	return wall_edge_query.is_valid() and bool(wall_edge_query.call(PlayerTerrain.wall_sensor_rect(self, side)))
-
-
-## #595/#596 (decisión de Zuy, 2026-12-08, A32): en el aire, en salto, con una
-## pulsación nueva del salto (jump_pressed) y un sensor lateral tocando una
-## pared fuera del borde de cámara (!overlapping Active 27): se pega
-## (B = G = 0, M = 49) y el contador "walljump" = 30. El original no filtra el
-## ángulo de la pared.
-func _try_wall_stick(input: InputState) -> bool:
-	if not jumping or not input.jump_pressed:
-		return false
-	var dl := PlayerTerrain.wall_dist(self, -1)
-	var dr := PlayerTerrain.wall_dist(self, 1)
-	var left := dl <= C.WALLJUMP_SENSOR_MARGIN and not _at_camera_edge(-1)
-	var right := dr <= C.WALLJUMP_SENSOR_MARGIN and not _at_camera_edge(1)
-	if not (left or right):
-		return false
-	# Mira a la pared desde este tick (#708/#709; con las dos, gana la derecha).
-	wall_side = 1 if right else -1
-	wall_gap = dr if right else dl
-	facing_left = not right
-	wall_stuck = true
-	walljump_counter = C.WALLJUMP_STICK_TICKS
-	xsp = 0
-	ysp = 0
-	gsp = 0
-	sound_requested.emit(C.WALLJUMP_STICK_SOUND)
-	return true
-
-
-## #707-#714, un tick pegado. Devuelve true si el tick termina aquí (sigue pegado
-## sin gravedad, o resbaló hasta el suelo y aterrizó); false si saltó o se soltó
-## en el aire (el resto del tick es el aire normal). Orden del original:
-## B = G = 0; Q según el lado (#708/#709); salto con el contador en 1..28 (#710
-## derecha, #711 izquierda); contador - 1 y resbala 1 px (#712); contador 0 ->
-## cae (#713); sin pared en ningún lado -> cae (#714).
-func _wall_stuck_step(input: InputState) -> bool:
-	xsp = 0
-	ysp = 0
-	gsp = 0
-	var dl := PlayerTerrain.wall_dist(self, -1)
-	var dr := PlayerTerrain.wall_dist(self, 1)
-	var left := dl <= C.WALLJUMP_SENSOR_MARGIN
-	var right := dr <= C.WALLJUMP_SENSOR_MARGIN
-	if left:
-		wall_side = -1
-		wall_gap = dl
-		facing_left = true
-	if right:
-		wall_side = 1
-		wall_gap = dr
-		facing_left = false
-	var c := walljump_counter
-	if c >= 1 and c <= C.WALLJUMP_LEAP_MAX_COUNTER and input.jump_pressed and (left or right):
-		_wall_leap(-1 if right else 1)
-		return false
-	if c > 0:
-		walljump_counter -= 1
-		y_sub += C.WALLJUMP_SLIDE_SPEED
-		var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-		if f.x < 0:
-			_release_wall()
-			_land(f.x, f.z)
-			return true
-	if walljump_counter == 0 or (not left and not right):
-		_release_wall()
-		return false
-	PlayerLook.reset_scr_part2(self)
-	return true
-
-
-## #710/#711: G = -5, B = ±3 alejándose de la pared, estado de salto (rodando,
-## sin rolljump), Sound_Jump.
-func _wall_leap(away: int) -> void:
-	_release_wall()
-	xsp = away * C.WALLJUMP_LEAP_XSP
-	ysp = C.WALLJUMP_LEAP_YSP
-	jumping = true
-	rolljumping = false
-	if not rolling:
-		rolling = true
-		width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-		height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-		y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-	sound_requested.emit(C.WALLJUMP_LEAP_SOUND)
-
-
-## Deja de estar pegado (cae con gravedad normal: M = 39, #713/#714). Como
-## M deja de ser 1 (salto), no puede volver a pegarse (#595/#596) hasta tocar
-## el suelo y saltar de nuevo. _wall_leap() vuelve a marcar el salto.
-func _release_wall() -> void:
-	jumping = false
-	wall_stuck = false
-	walljump_counter = 0
-	wall_side = 0
-	wall_gap = 0
-
-
-# --- Colgado de un Rotate Block (A30; G96 #801-#808) --------------------------
-
-## #1398: queda colgado del brazo arm de wheel.
+## Ver PlayerAbilities.grab_hang.
 func grab_hang(wheel: RotateWheel, arm: int) -> void:
-	reset_abilities()
-	hang_wheel = wheel
-	hang_arm = arm
-	grounded = false
-	on_object = false
-	standing_on = null
-	pushing = false
-	jumping = false
-	rolling = false
-	rolljumping = false
-	ducking = false
-	spindash = false
-	spring_launched = false
-	gsp = 0
-	xsp = 0
-	ysp = 0
-	ground_angle = 0
-	width_radius = C.SONIC_WIDTH_RADIUS
-	height_radius = C.SONIC_HEIGHT_RADIUS
-	sound_requested.emit(C.ROTATE_GRAB_SOUND)
+	PlayerAbilities.grab_hang(self, wheel, arm)
 
 
-## Deja la barra sin tocar las velocidades.
+## Ver PlayerAbilities.release_hang.
 func release_hang() -> void:
-	hang_wheel = null
-	hang_arm = -1
+	PlayerAbilities.release_hang(self)
 
 
-## #804, #807, #808: xsp sigue a la dirección pulsada (izquierda gana). #805:
-## saltar suelta en bola con ysp = -6 px/tick; el movimiento empieza en el tick
-## siguiente.
-func _hang_step(input: InputState) -> void:
-	xsp = 0
-	if input.right:
-		xsp = C.ROTATE_JUMP_XSP
-		facing_left = false
-	if input.left:
-		xsp = -C.ROTATE_JUMP_XSP
-		facing_left = true
-	if not input.jump_pressed:
-		return
-	release_hang()
-	grounded = false
-	on_object = false
-	standing_on = null
-	spring_launched = false
-	ysp = C.ROTATE_JUMP_YSP
-	sound_requested.emit(SampleNames.JUMP)
-	jumping = true
-	rolling = true
-	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-
-
-# --- Chaos dash (A17; G86 #717-#722) ----------------------------------------------
-
-## B del original: gsp en el suelo, xsp en el aire.
-func _chaos_speed() -> int:
-	return gsp if grounded else xsp
-
-
-## true mientras dura el boost (chaos dash) y el jugador sigue activo.
-## Lo usan el dibujo (estela) y los badniks (destrucción por contacto).
+## Ver PlayerAbilities.is_boosting.
 func is_boosting() -> bool:
-	return chaos_dash_fired and not (dead or hurt or drowning)
-
-
-## Cuenta ticks con |B| >= 5 px/frame (#717-#718; sin condición de suelo ni de
-## rodar) y vuelve a 0 por debajo (#719). Al pasar de CHAOS_DASH_TICKS, una vez
-## por racha (Special -7): "dash", "Peel Out Boom" y B * 6/5 con un mínimo de
-## CHAOS_DASH_SPEED (PROVISIONAL, adaptación de Zuy). Cada
-## CHAOS_DASH_STAR_INTERVAL_TICKS ticks con el contador > 100 pide "starl 4".
-func _chaos_dash() -> void:
-	var b := _chaos_speed()
-	if absi(b) >= C.CHAOS_DASH_MIN_SPEED:
-		chaos_dash_counter += 1
-	else:
-		chaos_dash_counter = 0
-		chaos_dash_fired = false
-	if chaos_dash_counter <= C.CHAOS_DASH_TICKS:
-		return
-	if not chaos_dash_fired:
-		chaos_dash_fired = true
-		var boosted := maxi(absi(b) * C.CHAOS_DASH_MULT_NUM / C.CHAOS_DASH_MULT_DEN, C.CHAOS_DASH_SPEED)
-		var boosted_b := boosted if b >= 0 else -boosted
-		if grounded:
-			gsp = boosted_b
-			_traction()
-			if rolling:
-				xsp = clampi(xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
-		else:
-			xsp = boosted_b
-		sound_requested.emit(C.PEELOUT_DASH_SOUND)
-		effect_requested.emit(C.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, facing_left)
-	if frame_count % C.CHAOS_DASH_STAR_INTERVAL_TICKS == 0:
-		# Desfase cero: el reparto aleatorio de #723 (CHAOS_DASH_STAR_SPREAD y
-		# _OFFSET) le toca al sistema de efectos, no a la simulación.
-		effect_requested.emit(C.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, facing_left)
+	return PlayerAbilities.is_boosting(self)
 
 
 ## Sonic_SlopeRepel: con move_lock activo solo lo descuenta. Si no, en pared o
@@ -1177,10 +749,10 @@ func _jump() -> bool:
 func _air_step(input: InputState) -> void:
 	var leapt := false
 	if wall_stuck:
-		if _wall_stuck_step(input):
+		if PlayerAbilities.wall_stuck_step(self, input):
 			return   # pegado: sin gravedad ni movimiento (M == 49)
 		leapt = jumping   # soltarse sin saltar deja jumping = false
-	elif _try_wall_stick(input):
+	elif PlayerAbilities.try_wall_stick(self, input):
 		return
 	_jump_height(input)
 	# Sonic_JumpHeight llama aquí a Sonic_ShieldMoves; el salto de pared va antes.

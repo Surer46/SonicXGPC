@@ -35,7 +35,7 @@ static func try_ramp(p: Player) -> bool:
 ## y al pasar a otra encadenada (next o prev), sin mirar la dirección.
 static func _ramp_force_roll(p: Player) -> void:
 	if p.ramp.forces_roll() and not p.rolling:
-		p._start_rolling()
+		PlayerRoll.start_rolling(p)
 
 
 ## Un tick sobre una rampa: la física de pendiente de correr o de rodar, sin
@@ -49,9 +49,9 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		_corkscrew_step(p, input)
 		return
 	if p.rolling:
-		p._roll_repel()
-		p._roll_input_friction(input)
-		p._roll_stop_if_still()
+		PlayerRoll.roll_repel(p)
+		PlayerRoll.roll_input_friction(p, input)
+		PlayerRoll.roll_stop_if_still(p)
 		PlayerLook.reset_scr_part2(p)
 	else:
 		p._slope_resist()
@@ -63,7 +63,7 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		if not input.left and not input.right:
 			p._friction()
 		PlayerLook.reset_scr(p)
-		p._roll(input)
+		PlayerRoll.roll(p, input)
 	# Flag 0 encendido: la máscara deja de ser sólida y Sonic cae.
 	if not p.ramp.accepts(p.gsp):
 		p._traction()
@@ -103,11 +103,11 @@ static func _corkscrew_step(p: Player, input: InputState) -> void:
 		if input.right:
 			p._move_right()
 	if p.rolling:
-		p._roll_stop_if_still()
+		PlayerRoll.roll_stop_if_still(p)
 		PlayerLook.reset_scr_part2(p)
 	else:
 		PlayerLook.reset_scr(p)
-		p._roll(input)
+		PlayerRoll.roll(p, input)
 	if not p.ramp.accepts(p.gsp):
 		p._traction()
 		_ramp_leave(p, false)

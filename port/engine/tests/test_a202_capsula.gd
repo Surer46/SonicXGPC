@@ -112,7 +112,7 @@ func test_capsula_solida_en_la_escena_real() -> Variant:
 		_check_view(s, "cerrada", errors)
 		# Rodando a 16 px por tick.
 		_place(s, cap.x + side * 100)
-		p._start_rolling()
+		PlayerRoll.start_rolling(p)
 		p.gsp = -side * 16 * 256
 		p.xsp = p.gsp
 		closest = _closest(s, side, 40)

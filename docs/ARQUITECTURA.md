@@ -88,7 +88,9 @@ port/
   - `levels/the_doomsday/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
   - `engine/simulation/objects/bosses/boss_actor.gd`: base común de los jefes (`BossActor`).
 - Archivos de `engine/simulation/player/`. El estado es de `Player`; los demás módulos son funciones estáticas sobre un jugador:
-  - `player.gd` (`Player`): estado, orden del tick, movimiento en suelo y aire, habilidades de Sonic y API para objetos.
+  - `player.gd` (`Player`): estado, orden del tick, movimiento en suelo y aire y API para objetos.
+  - `player_roll.gd` (`PlayerRoll`): rodar, spindash y túneles de rodar.
+  - `player_abilities.gd` (`PlayerAbilities`): lo que solo hace Sonic (peel-out, salto de pared, agarre, chaos dash).
   - `player_terrain.gd` (`PlayerTerrain`): suelo, paredes y techo (AnglePos, CalcRoomInFront / OverHead), equilibrio y cambiadores de capa.
   - `player_sensors.gd` (`PlayerSensors`): lectura de celdas por pares y sueltas; la usa `PlayerTerrain`.
   - `player_water.gd` (`PlayerWater`): entrada y salida del agua, cuenta de aire y ahogo.
@@ -121,6 +123,6 @@ Las medidas y la lista completa de excepciones están en `port/engine/tests/test
 | Dónde | Qué pasa | Arreglo previsto |
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
-| `simulation/player/player.gd` | Casi 1500 líneas con varias responsabilidades | Sacar los movimientos de suelo, aire y especiales |
+| `simulation/player/player.gd` | Algo más de 1000 líneas con varias responsabilidades | Sacar los movimientos de suelo y aire |
 | `presentation/level/level_parallax.gd` | Queda el estado `ff2_group_209_active`, con nombre de Final Fall | Que la zona lo entregue, como el resto de su perfil |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |
