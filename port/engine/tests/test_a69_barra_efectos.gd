@@ -1,6 +1,6 @@
 extends RefCounted
-## A69: la barra de efectos usa los iconos originales (y la esmeralda dorada
-## para "super"), con una sola textura por efecto y alfa 56/128 al estar apagado.
+## A69: la barra de efectos usa los iconos originales (y la pluma en el último
+## hueco), con una sola textura por efecto y alfa 56/128 al estar apagado.
 
 const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
 const SCREEN_16_9 := Vector2i(427, 240)
@@ -12,7 +12,7 @@ const EXPECTED_PATHS := {
 	"escudo_rayo": "res://assets/ui/efectos/escudo_rayo.png",
 	"invencible": "res://assets/ui/efectos/invencible.png",
 	"zapatillas": "res://assets/ui/efectos/zapatillas.png",
-	"super": "res://assets/ui/hud/efecto_super.png",
+	"pluma": "res://assets/ui/efectos/pluma.png",
 }
 
 
@@ -58,7 +58,6 @@ func test_apagado_encendido_y_vuelta_a_apagado() -> Variant:
 		["escudo_rayo", func(p: Player, on: bool) -> void: p.shield = PlayerHealth.SHIELD_LIGHTNING if on else PlayerHealth.SHIELD_NONE],
 		["invencible", func(p: Player, on: bool) -> void: p.invincible = on],
 		["zapatillas", func(p: Player, on: bool) -> void: p.speed_shoes = on],
-		["super", func(p: Player, on: bool) -> void: p.set_meta("super", on)],
 	]
 	var sc := _scene()
 	var hud: LevelHud = sc.hud
@@ -99,5 +98,17 @@ func test_apagado_encendido_y_vuelta_a_apagado() -> Variant:
 			error = "%s cambió de textura al apagarse" % target_id
 		elif not _is_white_with_alpha(returned.modulate, EXPECTED_OFF_ALPHA):
 			error = "%s no volvió a apagado: modulate %s" % [target_id, str(returned.modulate)]
+	# Ser Super no enciende ningún icono de la barra.
+	if error == "":
+		p.set_meta("super", true)
+		hud.tick()
+		for id: String in EXPECTED_PATHS:
+			var sprite: Sprite2D = hud.effect_icons[id]
+			if sprite.texture != off_textures[id]:
+				error = "%s cambió de textura siendo Super" % id
+				break
+			if not _is_white_with_alpha(sprite.modulate, EXPECTED_OFF_ALPHA):
+				error = "siendo Super, %s tiene modulate %s (esperado apagado)" % [id, str(sprite.modulate)]
+				break
 	sc.free()
 	return true if error == "" else error

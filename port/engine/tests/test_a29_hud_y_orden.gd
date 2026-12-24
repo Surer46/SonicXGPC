@@ -12,7 +12,7 @@ const SCREEN_4_3 := Vector2i(320, 224)
 const GUI_HEIGHT := 224
 const DIGIT := Vector2i(9, 13)
 const EFFECTS := ["escudo", "escudo_fuego", "escudo_agua", "escudo_rayo", "invencible",
-	"zapatillas", "super"]
+	"zapatillas", "pluma"]
 
 
 static func _scene(view: Vector2i, layout: String) -> Node2D:
@@ -321,8 +321,7 @@ static func _lit(hud: LevelHud) -> Array:
 	var out := []
 	for id: String in hud.effect_icons:
 		var sprite: Sprite2D = hud.effect_icons[id]
-		var expected_path := "res://assets/ui/hud/efecto_super.png" if id == "super" \
-				else "res://assets/ui/efectos/%s.png" % id
+		var expected_path := "res://assets/ui/efectos/%s.png" % id
 		var path := sprite.texture.resource_path if sprite.texture != null else ""
 		var c := sprite.modulate
 		var rgb_white := is_equal_approx(c.r, 1.0) and is_equal_approx(c.g, 1.0) and is_equal_approx(c.b, 1.0)
@@ -400,8 +399,8 @@ func test_e_la_barra_enciende_solo_el_activo() -> Variant:
 	p.speed_shoes = false
 	p.set_meta("super", true)
 	hud.tick()
-	if error == "" and _lit(hud) != ["super"]:
-		error = "súper: encendidos %s" % str(_lit(hud))
+	if error == "" and not _lit(hud).is_empty():
+		error = "súper no debe encender iconos: %s" % str(_lit(hud))
 	# PC: a la derecha, a media altura.
 	var bar := hud.effect_bar.rect
 	if error == "" and (bar.position.x <= SCREEN_16_9.x / 2 or bar.end.x > SCREEN_16_9.x \
