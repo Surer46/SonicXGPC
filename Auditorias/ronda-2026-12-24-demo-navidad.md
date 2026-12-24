@@ -1,8 +1,8 @@
 # Ronda demo-navidad
 
-- **Tareas:** 10 · cerradas 7 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 921 470
-- **Actualizado:** 2026-12-24 15:10
+- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 415 242
+- **Actualizado:** 2026-12-24 15:29
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -13,6 +13,7 @@
 | T270 | A277: The Doomsday: en la entrada, Sonic rompe asteroides y recoge anillos | aceptada | DeepSeek | 1 | 100 170 | 2648 files changed, 178308 insertions(+), 8590 deletions(-) | [auditoría](auditoria-2026-12-24-T270.md) |
 | T271 | A278: barra de efectos del HUD: la pluma (Feather) en lugar de la forma Super | aceptada | Gemini | 1 | 106 571 | 2642 files changed, 177502 insertions(+), 8583 deletions(-) | [auditoría](auditoria-2026-12-24-T271.md) |
 | T272 | A279: The Doomsday: al vencer al robot, Sonic sale por abajo, como en el original | aceptada | Gemini | 3 | 265 517 | 2662 files changed, 180120 insertions(+), 8664 deletions(-) | [auditoría](auditoria-2026-12-24-T272.md) |
-| T273 | A280: efecto del monitor Feather (la pluma): gravedad reducida, música e icono | corriendo | Gemini | 1 | 0 | 2662 files changed, 180120 insertions(+), 8664 deletions(-) | [auditoría](auditoria-2026-12-24-T273.md) |
-| T278 | A285: ANIMATION CLASSIC: ritmo según la velocidad e inclinación con margen, como Sonic 3 | corriendo | DeepSeek | 1 | 0 | 2660 files changed, 179963 insertions(+), 8639 deletions(-) | [auditoría](auditoria-2026-12-24-T278.md) |
-| T279 | A286: carrera normal de Sonic: ciclo de piernas a la velocidad de Sonic 3 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-24-T279.md) |
+| T273 | A280: efecto del monitor Feather (la pluma): gravedad reducida, música e icono | aceptada | Gemini | 1 | 271 390 | 2664 files changed, 180497 insertions(+), 8675 deletions(-) | [auditoría](auditoria-2026-12-24-T273.md) |
+| T278 | A285: ANIMATION CLASSIC: ritmo según la velocidad e inclinación con margen, como Sonic 3 | aceptada | DeepSeek | 1 | 123 946 | 2664 files changed, 180308 insertions(+), 8753 deletions(-) | [auditoría](auditoria-2026-12-24-T278.md) |
+| T279 | A286: carrera normal de Sonic: ciclo de piernas a la velocidad de Sonic 3 | aceptada | DeepSeek | 1 | 98 436 | 2672 files changed, 181411 insertions(+), 8790 deletions(-) | [auditoría](auditoria-2026-12-24-T279.md) |
+| T280 | A287: Final Fall 2: el monitor Super sin efecto pasa a ser la pluma | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-24-T280.md) |
