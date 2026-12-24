@@ -6,6 +6,61 @@ const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
 const FF_RULES := preload("res://levels/final_fall/common/final_fall_rules.gd")
 
 
+const BOSS_2 := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
+
+
+## Level con acceso directo a cada jefe de Final Fall, para las pruebas que los
+## arman o los miran uno a uno (el motor solo conoce level.bosses).
+class BossLevel:
+	extends Level
+	var fang: FangBoss:
+		get:
+			return preload("res://engine/tests/helpers.gd").fang(self)
+		set(v):
+			preload("res://engine/tests/helpers.gd").set_boss(self, FangBoss, v)
+	var eggman: EggmanBoss:
+		get:
+			return preload("res://engine/tests/helpers.gd").eggman(self)
+		set(v):
+			preload("res://engine/tests/helpers.gd").set_boss(self, EggmanBoss, v)
+	var zone_boss: FinalFallAct2Boss:
+		get:
+			return preload("res://engine/tests/helpers.gd").zone_boss(self)
+		set(v):
+			preload("res://engine/tests/helpers.gd").set_boss(self, preload("res://engine/tests/helpers.gd").BOSS_2, v)
+
+
+static func _boss_of(lv: Level, script: Script) -> BossActor:
+	for b: BossActor in lv.bosses:
+		if b.get_script() == script:
+			return b
+	return null
+
+
+static func fang(lv: Level) -> FangBoss:
+	return _boss_of(lv, FangBoss)
+
+
+static func eggman(lv: Level) -> EggmanBoss:
+	return _boss_of(lv, EggmanBoss)
+
+
+## El jefe final del Acto 2.
+static func zone_boss(lv: Level) -> FinalFallAct2Boss:
+	return _boss_of(lv, BOSS_2)
+
+
+## Pone (o quita, con null) el jefe de esa clase, respetando el orden de tick y
+## de dibujo.
+static func set_boss(lv: Level, script: Script, boss: BossActor) -> void:
+	var list: Array = []
+	for s: Script in [FangBoss, EggmanBoss, BOSS_2]:
+		var b: BossActor = boss if s == script else _boss_of(lv, s)
+		if b != null:
+			list.append(b)
+	lv.bosses = list
+
+
 ## Reglas de Final Fall para el acto indicado (1 o 2).
 static func ff_rules(act := 1) -> ZoneRules:
 	return FF_RULES.create(act)

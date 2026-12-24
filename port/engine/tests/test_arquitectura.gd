@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ## Única prueba de estructura del proyecto: las demás tareas la amplían en vez
 ## de crear otra. Revisa port/engine, port/menus y port/levels (sin tests/ ni
-## debug/) con cinco reglas:
+## debug/) con seis reglas:
 ##   1. La simulación no usa clases ni rutas de presentation, menus ni levels.
 ##   2. El motor no usa rutas de res://levels ni res://menus ni nombra zonas en
 ##      el código (los comentarios no cuentan).
@@ -13,6 +13,8 @@ extends RefCounted
 ##      la otra interfaz ni de las pantallas (*_screen.gd y PauseMenu).
 ##   5. Los archivos comunes de menús y opciones no nombran clases ni rutas de
 ##      classic/ ni de touch/, salvo las pantallas y quien monta las vistas.
+##   6. El motor no nombra en el código ninguna clase definida en port/levels, ni
+##      a sus jefes (A294).
 ##
 ## Lo que hoy incumple está en las listas de excepciones, con su medida actual:
 ## la prueba falla si aparece un caso nuevo, si uno crece o si uno ya cumple y
@@ -43,7 +45,7 @@ const LONG_FUNCTIONS := {
 	# Lectura del formato .sxr, un caso por línea de cabecera.
 	"res://engine/replay/replay_file.gd::from_text#1": 82,
 	# Orden fijo del tick del nivel: partirlo arriesga los replays.
-	"res://engine/simulation/level/level.gd::tick#1": 96,
+	"res://engine/simulation/level/level.gd::tick#1": 89,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {}
@@ -65,7 +67,15 @@ const ENGINE_LEVEL_PATHS := {
 	# Las mismas dos escenas de acto que precargan los replays.
 	"res://engine/replay/replay_session.gd": 2,
 }
-## Capas de dibujo usadas desde la simulación: "<archivo>" -> apariciones.
+## Jefes de las zonas que el motor no nombra ni en cadenas (mayúsculas
+## exactas; las constantes FANG_* y EGGMAN_* no cuentan).
+const BOSS_WORDS := ["fang", "eggman"]
+## El monitor de contenido "eggman" es del motor: se quita antes de buscar.
+const EGGMAN_MONITOR := "\"eggman\""
+## Clases o jefes de port/levels en el código del motor: "<archivo>" ->
+## apariciones. physics_constants.gd queda fuera (regla 7).
+const ENGINE_LEVEL_NAMES := {}
+## Capas de dibujo usadas desde la simulación:"<archivo>" -> apariciones.
 const SIMULATION_LAYER_HITS := {
 	# Deuda previa del nivel; es simulación, fuera del alcance de A231.
 	"res://engine/simulation/level/level.gd": 1,
@@ -374,9 +384,35 @@ static func _engine_level_paths() -> Dictionary:
 	return {"measures": measures, "lines": lines}
 
 
-static func _layer_class_names() -> Array:
+## Nombres que el motor no puede usar: las clases de port/levels y sus jefes.
+static func _level_name_tokens(roots: Array = ["res://levels"]) -> Array:
+	var tokens: Array = []
+	for name in _layer_class_names(roots):
+		tokens.append({"text": name, "word": true, "case": true})
+	for word: String in BOSS_WORDS:
+		tokens.append({"text": word, "case": true})
+	return tokens
+
+
+static func _level_name_hits(files: Dictionary) -> Dictionary:
+	var tokens := _level_name_tokens()
+	var measures := {}
+	var lines := {}
+	for path: String in files:
+		if not path.begins_with("res://engine/") or FILE_LINES_EXEMPT.has(path):
+			continue
+		var hits := _token_hits(str(files[path]).replace(EGGMAN_MONITOR, ""), tokens)
+		var n := _count(hits)
+		if n > 0:
+			measures[path] = n
+			lines[path] = _first_line(hits)
+	return {"measures": measures, "lines": lines}
+
+
+static func _layer_class_names(roots: Array = ["res://engine/presentation", "res://menus",
+		"res://levels"]) -> Array:
 	var names: Array = []
-	for root: String in ["res://engine/presentation", "res://menus", "res://levels"]:
+	for root: String in roots:
 		var files: Array[String] = []
 		_collect_gd(root, files)
 		for path in files:
@@ -513,6 +549,30 @@ func test_motor_no_nombra_zonas_ni_rutas_de_niveles() -> Variant:
 	return true
 
 
+func test_motor_no_nombra_clases_ni_jefes_de_niveles() -> Variant:
+	var hits := _level_name_hits(_sources())
+	var err := _check("clase o jefe de nivel en el motor", ENGINE_LEVEL_NAMES,
+			hits["measures"], hits["lines"])
+	if err != "":
+		return err
+	return true
+
+
+## La regla 6 con un árbol inventado: detecta una clase de nivel y un jefe en
+## una cadena; no el monitor "eggman", los comentarios ni las constantes.
+func test_regla_de_nombres_de_nivel() -> Variant:
+	var files := {
+		"res://engine/a.gd": "var b: FinalFallRules\nvar s := \"fang_boss_start\"",
+		"res://engine/b.gd": "var m := \"eggman\"  # FinalFallRules\nvar c := C.FANG_HITS",
+		"res://levels/c.gd": "var b: FinalFallRules",
+	}
+	var measures: Dictionary = _level_name_hits(files)["measures"]
+	var expected := {"res://engine/a.gd": 2}
+	if measures != expected:
+		return "se esperaba %s y se midió %s" % [str(expected), str(measures)]
+	return true
+
+
 func test_simulacion_no_usa_capas_de_dibujo() -> Variant:
 	var hits := _simulation_layer_hits()
 	var err := _check("capa de dibujo", SIMULATION_LAYER_HITS, hits["measures"], hits["lines"])
@@ -625,6 +685,9 @@ func report() -> void:
 	for key: String in layers["measures"]:
 		print("CAPA %d %s linea %d" % [int(layers["measures"][key]), key, int(layers["lines"][key])])
 	var sources := _sources()
+	var level_names := _level_name_hits(sources)
+	for key: String in level_names["measures"]:
+		print("NIVEL %d %s linea %d" % [int(level_names["measures"][key]), key, int(level_names["lines"][key])])
 	var views := _separation_hits(sources)
 	for key: String in views["measures"]:
 		print("VISTA %d %s linea %d" % [int(views["measures"][key]), key, int(views["lines"][key])])

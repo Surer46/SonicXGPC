@@ -39,6 +39,8 @@ const BG_FF2_CHECKPOINT_X := 1500
 ## respawn; F10 G222 #2190.
 const BG_FF2_CHECKPOINT_TICKS := 30
 
+const C = preload("res://engine/physics_constants.gd")
+
 ## Secret Sensor (frame 9 G219 #2131; frame 10 G215 #2058): muestras de audio
 ## emitidas al descubrir el secreto de zona por primera vez (zonesecret 0 -> 1).
 const TRIGGER_SECRET_SOUND_FF1 := "54"
@@ -69,6 +71,35 @@ class _Act1 extends ZoneRules:
 		secret_sound = TRIGGER_SECRET_SOUND_FF1
 		music_track = MUSIC_ACT_1
 		music_volume = MUSIC_ACT_1_VOLUME
+		trigger_types = FangBoss.TRIGGER_TYPES
+
+	## Fang a mitad del acto y Eggman al final. El cuerpo de Fang y sus
+	## plantillas salen de `inert`; la entrada de Eggman se queda (sin sprite
+	## fijo, como en el original).
+	func create_bosses(inert: Array, params: Dictionary) -> Array:
+		var fang: FangBoss = null
+		var eggman: EggmanBoss = null
+		var keep: Array = []
+		for e: Dictionary in inert:
+			var p: Dictionary = params.get(int(e["id"]), {})
+			var enemy := str(p.get("enemy_type", ""))
+			if enemy == FangBoss.ENEMY_TYPE:
+				if fang == null:
+					var alt: Dictionary = p.get("alterable_values", {})
+					fang = FangBoss.create(int(e["id"]), str(e["object"]), int(e["x"]), int(e["y"]),
+						int(alt.get("2", C.FANG_HITS)))
+				continue
+			if enemy == FangBoss.ESCAPE_TYPE \
+					or str(p.get("hazard_type", "")) == FangBoss.PROJECTILE_TYPE:
+				continue
+			keep.append(e)
+			if enemy == C.EGGMAN_ENEMY_TYPE and eggman == null:
+				eggman = EggmanBoss.create(int(e["id"]), str(e["object"]), int(e["x"]), int(e["y"]))
+		inert.assign(keep)
+		return [fang, eggman].filter(func(b: BossActor) -> bool: return b != null)
+
+	func create_arena_platform(id: int, object_name: String, cx: int, cy: int) -> LevelObject:
+		return BossPlatform.create(id, object_name, cx, cy)
 
 	func initial_bg_for(p: Player) -> int:
 		# Frame 9 G225 #2203: Start of frame, si Player_MovementValues.Y > 2814 -> background = 1.
@@ -99,7 +130,7 @@ class _Act2 extends ZoneRules:
 		intro_transition_track = MUSIC_ACT_2_TRANSITION
 		intro_transition_volume = MUSIC_ACT_2_TRANSITION_VOLUME
 
-	func create_boss(inert: Array) -> LevelObject:
+	func create_bosses(inert: Array, _params: Dictionary) -> Array:
 		var boss: FinalFallAct2Boss = null
 		var parts := {}
 		var keep: Array = []
@@ -112,10 +143,10 @@ class _Act2 extends ZoneRules:
 			else:
 				keep.append(e)
 		if boss == null:
-			return null
+			return []
 		boss.part_ids = parts
 		inert.assign(keep)
-		return boss
+		return [boss]
 
 	func create_scenes(inert: Array) -> RefCounted:
 		return FinalFallAct2Scenes.create(inert)

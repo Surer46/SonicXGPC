@@ -309,12 +309,11 @@ func _ensure_boss_connections() -> void:
 	var lv := _level as Level
 	if lv == null:
 		return
-	for boss: Object in [lv.fang, lv.eggman, lv.zone_boss]:
-		if boss == null or _wired_bosses.has(boss):
+	for boss: BossActor in lv.bosses:
+		if _wired_bosses.has(boss):
 			continue
-		if boss.has_signal("music_requested"):
-			_link(boss.music_requested, _on_boss_music.bind(boss))
-			_wired_bosses.append(boss)
+		_link(boss.music_requested, _on_boss_music.bind(boss))
+		_wired_bosses.append(boss)
 
 
 func _on_sound_requested(sample: String) -> void:
@@ -381,20 +380,19 @@ func _on_boss_music(action: String, sample_name: String, value: int, source: Obj
 			sync()
 		"stop":
 			if sample_name == _boss_track:
-				var lv := _level as Level
-				var was_eggman := lv != null and source == lv.eggman
+				var boss := source as BossActor
 				_boss_track = ""
 				_boss_volume = 0
 				_boss_source = null
-				if _is_act_boss(source) and _is_boss_defeated(source):
+				if boss != null and boss.ends_act() and boss.is_defeated():
 					_boss_defeated_silence = true
 				else:
 					_boss_defeated_silence = false
-					if was_eggman:
+					if boss != null and boss.restores_level_music_on_stop():
 						_level_fade_volume = -1
 				sync()
 			else:
-				# Eggman detiene la música del nivel justo antes de lanzar 'boss'.
+				# Un jefe detiene la música del nivel justo antes de lanzar la suya.
 				_level_fade_volume = 0
 
 
@@ -630,15 +628,6 @@ static func _is_super_or_hyper(p: Player) -> bool:
 	return bool(p.get_meta("super", false)) or bool(p.get_meta("hyper", false))
 
 
-func _is_act_boss(source: Object) -> bool:
-	var lv := _level as Level
-	return lv != null and source != null and (source == lv.eggman or source == lv.zone_boss)
-
-
-static func _is_boss_defeated(source: Object) -> bool:
-	return source != null and bool(source.get("defeated"))
-
-
 ## Precarga en hilo las pistas que puede usar el nivel al entrar (sin tirones).
 ## Se puede pedir antes de montar la música (A174: primer fotograma de la
 ## tarjeta) para que attach() no lea el archivo de golpe.
@@ -658,12 +647,8 @@ static func preload_level_tracks(level: Level) -> void:
 	AudioCatalog.preload_stream_async(SampleNames.SPEED_SHOES, false)
 	AudioCatalog.preload_stream_async(SampleNames.ACT_END, false)
 	AudioCatalog.preload_stream_async(SampleNames.GAME_OVER, false)
-	if level.fang != null:
-		AudioCatalog.preload_stream_async(C.FANG_MUSIC_BOSS, true)
-	if level.eggman != null:
-		AudioCatalog.preload_stream_async(C.EGGMAN_MUSIC_BOSS, true)
-	if level.zone_boss != null:
-		AudioCatalog.preload_stream_async(str(level.zone_boss.get("music_track")), true)
+	for boss: BossActor in level.bosses:
+		AudioCatalog.preload_stream_async(boss.preload_track(), true)
 
 
 func _preload_flight_tracks() -> void:

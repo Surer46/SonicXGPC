@@ -400,7 +400,7 @@ func test_d_pinchos_balas_flechas_danan_y_cuerpo_asteron_no() -> Variant:
 # --- e) Fang y Eggman responden igual con boost que sin él --------------------
 
 static func _fang_touch(with_boost: bool) -> Array:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.load_map(H.flat_floor_map())
 	var tr := [
@@ -425,7 +425,7 @@ static func _fang_touch(with_boost: bool) -> Array:
 
 
 static func _eggman_touch(with_boost: bool) -> Array:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	var m := LevelCollisionMap.create(128, 64)
 	var full := m.add_tile(TileCollision.make_full())

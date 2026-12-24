@@ -31,22 +31,26 @@ var intro_music_volume := 100
 ## Pista breve de transición al terminar la escena inicial (1 vez; "" = pasa directo a music_track).
 var intro_transition_track := ""
 var intro_transition_volume := 100
+## Disparadores del layout que solo evalúan los jefes o reglas del acto: el
+## cargador los guarda además de LevelTriggers.SUPPORTED_TYPES.
+var trigger_types: Array[String] = []
 
 
-## Jefe propio del acto, o null. `inert` es lo que el cargador no instanció
-## ({id, object, kind, x, y}): las entradas que pasan a ser del jefe se quitan de
-## la lista. El jefe es un LevelObject con:
-##   step(level) y on_player_respawn(player, level);
-##   señales sound_requested(sample), sound_stopped(sample), effect_requested(name,
-##   pos) y music_requested(action, sample, value);
-##   flash_on, music_track y group_209_active (fondo de la pelea);
-##   shake: Vector2i (desplazamiento de la sacudida en este tick, solo dibujo);
-##   layout_ids() y visible_parts() -> [{key, id, x, y, anim, direction}].
-func create_boss(_inert: Array) -> LevelObject:
+## Jefes propios del acto (BossActor), en el orden en que se avanzan y se
+## dibujan; vacío si no tiene. `inert` es lo que el cargador no instanció
+## ({id, object, kind, x, y}): las entradas que pasan a ser de un jefe se quitan
+## de la lista. `params`: id -> params del layout de esas entradas.
+func create_bosses(_inert: Array, _params: Dictionary) -> Array:
+	return []
+
+
+## Plataforma de la arena del jefe (platform boss_platform del layout) con su
+## centro, o null si el acto no la implementa.
+func create_arena_platform(_id: int, _object_name: String, _cx: int, _cy: int) -> LevelObject:
 	return null
 
 
-## Escenas propias del acto, o null. Como create_boss(), quita de `inert` las
+## Escenas propias del acto, o null. Como create_bosses(), quita de `inert` las
 ## entradas que pasan a mover. Es un RefCounted con:
 ##   step(level, players, view_rect), on_player_respawn(player, level),
 ##   on_player_removed(player) y reset();

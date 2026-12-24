@@ -3,7 +3,8 @@ extends RefCounted
 ## para todos los anchos (320, 384, 427, 520 y 576 px), en su punto máximo y
 ## mientras la cámara se mueve durante la salida.
 
-const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
+const H := preload("res://engine/tests/helpers.gd")
+const VIEW :=preload("res://engine/presentation/level/level_objects_view.gd")
 const LEVEL_FX := preload("res://engine/presentation/level/level_effects.gd")
 const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
@@ -21,10 +22,10 @@ func _run_act(frame: int) -> Variant:
 		var sc: Node2D = (SCENE_1 if frame == 9 else SCENE_2).instantiate()
 		sc.setup(screen, false, ReplayInput.new())
 		var level: Level = sc.level
-		var boss: Variant = level.eggman if frame == 9 else level.zone_boss
+		var boss: BossActor = H.eggman(level) if frame == 9 else H.zone_boss(level)
 		if boss == null:
 			boss = FangBoss.create(1, "Active 8", 800, 120)
-			level.fang = boss
+			H.set_boss(level, FangBoss, boss)
 		var v: LevelObjectsView = VIEW.new()
 		v.setup(level)
 		var cam := level.camera

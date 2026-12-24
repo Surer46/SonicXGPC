@@ -32,7 +32,8 @@ extends LevelSpriteLayer
 ##   se dibujan desde level.giant_rings.
 ## - De lo inerte (sin objeto en el motor) no se dibujan los enemigos y
 ##   peligros (jefes y cinemáticas sin portar), las plataformas que son
-##   sensores (HIDDEN_BEHAVIORS) ni HIDDEN_OBJECTS.
+##   sensores (HIDDEN_BEHAVIORS). Lo que mueven los jefes y las escenas del acto
+##   ya no está en lo inerte.
 ## - Nada que no esté active y loaded.
 ##
 ## Posición: (x, y) del layout es el hotspot (como los Active de
@@ -56,8 +57,6 @@ const HIDDEN_INERT_KINDS := ["enemy", "hazard"]
 ## #1909 / F10 #1824 hacen invisible).
 const HIDDEN_BEHAVIORS := ["speed_ramp", "speed_ramp_long", "speed_ramp_mirror",
 	"corkscrew_collision", "rotate_hang"]
-## Objetos ocultos al cargar: F10 #2137 los hace reaparecer.
-const HIDDEN_OBJECTS := ["eggman chase big"]
 ## params.behavior de lo inerte que, con efectos, dibuja LevelEffects: el
 ## original tiene un solo 'Rotate Block', que #1910 (F10 #1825) lleva a las
 ## anclas, así que el del layout no se queda suelto.
@@ -164,9 +163,7 @@ var _bound_counts: PackedInt32Array = PackedInt32Array()
 ## primer tick, cada uno en su paso.
 enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK }
 
-## Piezas que solo dibuja un jefe o el fin de acto, por su params.part.
-const FANG_PARTS := ["fang_projectile", "fang_escape"]
-const EGGMAN_PARTS := ["cannon_right", "cannon_left", "eggman_body"]
+## Piezas que solo dibuja el fin de acto, por su params.part.
 ## 'capsule_base' y 'capsule_button' no están: son máscaras de colisión (A202).
 const ACT_END_PARTS := ["signpost", "capsule_animal", "capsule_door_left", "capsule_door_right"]
 
@@ -250,15 +247,10 @@ func _collect_needed_handles() -> Array[int]:
 			add_id.call(id)
 	# Lo que pintará el primer tick aparte de los objetos del nivel.
 	var parts: Array = []
-	if _level.fang != null:
-		add_id.call(_level.fang.id)
-		parts.append_array(FANG_PARTS)
-	if _level.eggman != null and _level.eggman.started:
-		add_id.call(_level.eggman.id)
-		parts.append_array(EGGMAN_PARTS)
-	if _level.zone_boss != null:
-		for id: int in _level.zone_boss.call("layout_ids"):
+	for boss: BossActor in _level.bosses:
+		for id: int in boss.layout_ids():
 			add_id.call(id)
+		parts.append_array(boss.layout_parts())
 	if _level.zone_scenes != null:
 		for id: int in _level.zone_scenes.call("layout_ids"):
 			add_id.call(id)
@@ -373,9 +365,7 @@ func tick() -> void:
 	_hide_unseen_static()
 	for it: Item in _dynamic_items:
 		_tick_dynamic_item(it)
-	_put_fang()
-	_put_eggman()
-	_put_zone_boss()
+	_put_bosses()
 	_put_zone_scenes()
 	_put_act_end()
 	for r: LostRing in _level.lost_rings:
@@ -464,7 +454,7 @@ func _bind_level_objects() -> void:
 		_add_bound_object(b, ItemKind.BADNIK, false, init_pass, 0)
 	for lp: LampPost in _level.lamp_posts:
 		_add_bound_object(lp, ItemKind.LAMP, true, init_pass, 0)
-	for bp: BossPlatform in _level.boss_platforms:
+	for bp: LevelObject in _level.boss_platforms:
 		_add_bound_object(bp, ItemKind.BOSS_PLAT, false, init_pass, 0)
 	for gr: GiantRing in _level.giant_rings:
 		_add_bound_hotspot(gr.get_instance_id(), gr.id, gr.x, gr.y, ItemKind.GIANT_RING, gr, init_pass)
@@ -750,7 +740,7 @@ func _inert_visible(id: int) -> bool:
 	if e == null:
 		return false
 	var kind := str(e["kind"])
-	if kind in HIDDEN_KINDS or kind in HIDDEN_INERT_KINDS or str(e["object"]) in HIDDEN_OBJECTS:
+	if kind in HIDDEN_KINDS or kind in HIDDEN_INERT_KINDS:
 		return false
 	var behavior := str((e["params"] as Dictionary).get("behavior", ""))
 	if effects != null and behavior in EFFECT_BEHAVIORS:
@@ -795,67 +785,19 @@ func _is_lit(lp: LampPost) -> bool:
 	return false
 
 
-## Minijefe: cuerpo, bala y huida (x, y son hotspots). La animación ya la
-## calcula FangBoss (#121, #122, #135, #136).
-func _put_fang() -> void:
-	var f := _level.fang
-	if f == null:
-		return
-	_put_at_hotspot(f.get_instance_id(), f.id, f.x, f.y, f.active and f.visible, f.anim,
-		DIR_LEFT if f.facing_left else DIR_RIGHT)
-	for id: int in _ids_by_part.get("fang_projectile", []):
-		_put_at_hotspot("fang_bullet", id, f.bullet_x, f.bullet_y, f.bullet_active, ANIM_BASE,
-			DIR_LEFT if f.bullet_left else DIR_RIGHT)
-	for id: int in _ids_by_part.get("fang_escape", []):
-		_put_at_hotspot("fang_escape", id, f.escape_x, f.escape_y, f.escape_active)
-
-
-## A39: cuerpo, cañones y huida de Eggman (x, y son hotspots). La animación y la
-## dirección las calcula EggmanBoss. 'Fire Ball' (#153) y 'Active 65' (#158) se
-## ocultan cada tick; su fuego visible ('Active 81' y 'Active 82') lo pinta
-## LevelEffects detrás del cuerpo y los cañones (A39c).
-func _put_eggman() -> void:
-	var boss := _level.eggman
-	if boss == null or not boss.started:
-		return
-	_put_at_hotspot(boss.get_instance_id(), boss.id, boss.x, boss.y, boss.visible, boss.anim,
-		DIR_LEFT if boss.facing_left else DIR_RIGHT)
-	for id: int in _ids_by_part.get("cannon_right", []):
-		_put_at_hotspot("cannon_r", id, boss.cannon_r.x, boss.cannon_r.y, boss.visible, boss.anim)
-	for id: int in _ids_by_part.get("cannon_left", []):
-		_put_at_hotspot("cannon_l", id, boss.cannon_l.x, boss.cannon_l.y, boss.visible, boss.anim)
-	# 'Active object 12' (#2025): su única animación mira a la derecha.
-	for id: int in _ids_by_part.get("eggman_body", []):
-		_put_at_hotspot("eggman_escape", id, boss.escape_x, boss.escape_y, boss.escape_active)
-	if boss.visible:
-		_order_eggman(boss)
-
-
-## #1989 / #1990: con E en (90, 270] el cañón R va delante del cuerpo y el L
-## detrás; en el resto, al revés.
-func _order_eggman(boss: EggmanBoss) -> void:
-	var r_front := boss.spin_angle > 900 and boss.spin_angle <= 2700
-	var keys: Array = ["cannon_l", boss.get_instance_id(), "cannon_r"]
-	if not r_front:
-		keys.reverse()
-	for key: Variant in keys:
-		var e: Entry = _entries.get(key)
-		if e != null:
-			move_child(e.sprite, -1)
-
-
-## Jefe de zona (A159): sus piezas visibles, de atrás hacia delante. Las claves
-## llevan prefijo para no chocar con las de otros sprites.
-func _put_zone_boss() -> void:
-	var boss := _level.zone_boss
-	if boss == null:
-		return
-	for part: Dictionary in boss.call("visible_parts"):
-		var key := "zboss_%s" % part["key"]
-		_put_at_hotspot(key, part["id"], part["x"], part["y"], true, part["anim"], part["direction"])
-		var e: Entry = _entries.get(key)
-		if e != null:
-			move_child(e.sprite, -1)
+## Jefes: las piezas que dan sus datos (BossActor.visible_parts), de atrás
+## hacia delante.
+func _put_bosses() -> void:
+	for boss: BossActor in _level.bosses:
+		for part: Dictionary in boss.visible_parts():
+			var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
+			for id: int in ids:
+				_put_at_hotspot(part["key"], id, part["x"], part["y"], part.get("shown", true),
+					part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+			if part.get("front", false):
+				var e: Entry = _entries.get(part["key"])
+				if e != null:
+					move_child(e.sprite, -1)
 
 
 ## Escenas de zona (A160): sus piezas, de atrás hacia delante.

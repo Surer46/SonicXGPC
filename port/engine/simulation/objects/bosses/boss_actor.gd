@@ -1,29 +1,117 @@
 class_name BossActor
 extends LevelObject
-## Base común de los jefes con cuerpo Active 64 (EggmanBoss y FinalFallAct2Boss).
+## Interfaz común de los jefes. Los crea cada acto (ZoneRules.create_bosses) y el
+## motor (nivel, música, dibujo y efectos) los trata solo por lo que se declara
+## aquí, sin preguntar por clase ni por nombre.
 ##
-## Comparte lo que los dos repetían: las señales hacia la presentación, el
-## estado de la huida del jefe derrotado ('Active object 12'), las ayudas de
-## jugador y cámara, y el guarda de la reaparición. Cada jefe conserva sus
-## eventos, su pelea y su música en su archivo.
+## Reúne además lo que varios jefes repiten: las señales hacia la presentación,
+## la huida del jefe derrotado ('Active object 12'), las ayudas de jugador y
+## cámara, y el guarda de la reaparición. Las reglas de golpes y rebotes están en
+## BossCombat.
 
 const C = preload("res://engine/physics_constants.gd")
 
+## Direcciones de Fusion de las piezas que se dibujan.
+const DIR_RIGHT := 0
+const DIR_LEFT := 16
+
 ## Sample de Fusion que hay que reproducir una vez.
 signal sound_requested(sample_name: String)
-## Música: action es "channel_volume", "play", "stop" o "restore" (la pelea se
-## reinicia: vuelve la música del nivel); value es el volumen cuando aplica.
+## Sample que hay que cortar.
+signal sound_stopped(sample_name: String)
+## Música: action es "channel_volume" (música del nivel), "play", "pause",
+## "resume", "stop", "sample_volume" o "restore" (la pelea se reinicia: vuelve la
+## música del nivel); value es el volumen cuando aplica.
 signal music_requested(action: String, sample_name: String, value: int)
 ## Efecto visual de Fusion en (x, y).
 signal effect_requested(effect_name: String, pos: Vector2i)
 
-## Huida del jefe derrotado: hotspot de 'Active object 12'.
+## 'Boss Destroy' (destello de la derrota) en pantalla.
+var flash_on := false
+## Huida del jefe derrotado: hotspot del objeto que huye.
 var escape_active := false
 var escape_x := 0
 var escape_y := 0
 var _escape_units := 0
 var _escape_speed := 0
 
+
+# --- Interfaz -----------------------------------------------------------------
+
+## true = el nivel lo avanza tras las plataformas de arena, antes de los relojes
+## de acto y los Lamp Post; false = tras los anillos gigantes, antes de ActEnd.
+func steps_early() -> bool:
+	return false
+
+
+## Reaparición de p, antes de fijar sus límites.
+func on_player_respawn(_p: Player, _level: Level) -> void:
+	pass
+
+
+## El jugador p sale del nivel.
+func on_player_removed(_p: Player) -> void:
+	pass
+
+
+## El nivel se descarga: soltar jugadores y cámara.
+func release(_camera: PixelCamera) -> void:
+	pass
+
+
+## true si su derrota termina el acto (la música calla hasta 'zoneend').
+func ends_act() -> bool:
+	return true
+
+
+## true ya derrotado.
+func is_defeated() -> bool:
+	return false
+
+
+## true si al cortar su música sin haberlo vencido vuelve la del nivel a su
+## volumen (deshace el fundido).
+func restores_level_music_on_stop() -> bool:
+	return false
+
+
+## Pista de su pelea, para precargarla.
+func preload_track() -> String:
+	return ""
+
+
+## Desplazamiento de la sacudida de pantalla en este tick (solo dibujo).
+func shake_offset() -> Vector2i:
+	return Vector2i.ZERO
+
+
+## Ids del layout que hay que tener cargados al montar la vista.
+func layout_ids() -> Array:
+	return []
+
+
+## params.part / enemy_type / hazard_type de las piezas del layout que dibuja,
+## para cargarlas al montar la vista.
+func layout_parts() -> Array:
+	return []
+
+
+## Lo que se dibuja, de atrás hacia delante: {key (del sprite), id (del layout)
+## o part (todos los del layout con ese params), x, y (hotspot), y opcionales
+## shown (true), anim (0), direction (DIR_*), front (false; true = pasa delante
+## de lo dibujado antes)}.
+func visible_parts() -> Array:
+	return []
+
+
+## Elementos propios que copian los efectos: {item (identidad), handle,
+## direction, x, y, y opcionales anim, age (ticks; anima), z, angle (grados,
+## sentido antihorario de Fusion)}.
+func effect_mirrors() -> Array:
+	return []
+
+
+# --- Ayudas -------------------------------------------------------------------
 
 static func _alive(p: Player) -> bool:
 	return p != null and is_instance_valid(p) and not p.dead and not p.gone
