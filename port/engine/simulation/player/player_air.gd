@@ -61,8 +61,9 @@ static func air_step(p: Player, input: InputState) -> void:
 	var dy := p.ysp
 	var steps := PlayerSubsteps.substep_count(dx, dy)
 	# Bajo el agua S2 suma $38 y luego resta $28 ("btst #6,status / subi.w
-	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10.
-	p.ysp += C.UW_GRAVITY if p.underwater else C.GRAVITY
+	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10. Con pluma usa
+	# FEATHER_GRAVITY o FEATHER_UW_GRAVITY sin acumular cambios.
+	p.ysp += _air_gravity(p)
 	if p.ysp > C.MAX_FALL_SPEED:
 		p.ysp = C.MAX_FALL_SPEED
 	_jump_angle(p)
@@ -87,6 +88,14 @@ static func air_step(p: Player, input: InputState) -> void:
 			dy = 0
 		if dx == 0 and dy == 0:
 			break
+
+
+## Gravedad del aire según estado (agua y pluma). Se calcula en cada tick para
+## no acumular restas/sumas al recoger dos plumas o cruzar el agua.
+static func _air_gravity(p: Player) -> int:
+	if p.underwater:
+		return C.FEATHER_UW_GRAVITY if p.feather else C.UW_GRAVITY
+	return C.FEATHER_GRAVITY if p.feather else C.GRAVITY
 
 
 ## Sonic_JumpAngle: el ángulo vuelve hacia 0 de 2 en 2 ($01..$7F baja,

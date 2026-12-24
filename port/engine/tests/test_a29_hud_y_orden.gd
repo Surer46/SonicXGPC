@@ -380,6 +380,7 @@ func test_e_la_barra_enciende_solo_el_activo() -> Variant:
 		["escudo eléctrico", {"shield": PlayerHealth.SHIELD_LIGHTNING}, ["escudo_rayo"]],
 		["invencibilidad", {"invincible": true}, ["invencible"]],
 		["zapatillas", {"speed_shoes": true}, ["zapatillas"]],
+		["pluma", {"feather": true}, ["pluma"]],
 	]
 	var sc := _scene(SCREEN_16_9, "pc")
 	var hud: LevelHud = sc.hud
@@ -391,12 +392,14 @@ func test_e_la_barra_enciende_solo_el_activo() -> Variant:
 		p.shield = PlayerHealth.SHIELD_NONE
 		p.invincible = false
 		p.speed_shoes = false
+		p.feather = false
 		for key: String in c[1]:
 			p.set(key, c[1][key])
 		hud.tick()
 		if error == "" and _lit(hud) != c[2]:
 			error = "%s: encendidos %s, esperado %s" % [c[0], str(_lit(hud)), str(c[2])]
 	p.speed_shoes = false
+	p.feather = false
 	p.set_meta("super", true)
 	hud.tick()
 	if error == "" and not _lit(hud).is_empty():

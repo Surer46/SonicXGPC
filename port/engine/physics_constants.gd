@@ -664,6 +664,13 @@ const SHOES_DECEL := 0x80
 const SHOES_FRICTION := 0x18
 const SHOES_AIR_ACCEL := 0x30
 const SHOES_ROLL_FRICTION := 0x0C
+## Monitor Feather (frame 9, G233 #2280-#2284): baja la gravedad 0.07 px/tick2
+## (de 0.21875 a 0.14875; 0.14875 * 256 ≈ 38). En agua aplica la misma
+## proporción sobre UW_GRAVITY (16 * 38 / 56 ≈ 11). Dura lo que suena su música
+## (22 s, mismo criterio de Zuy que INVINCIBILITY_TIME).
+const FEATHER_GRAVITY := 38
+const FEATHER_UW_GRAVITY := 11
+const FEATHER_TIME := 1320
 
 # --- Pinchos (Obj36) -----------------------------------------------------------
 

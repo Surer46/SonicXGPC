@@ -92,6 +92,7 @@ static func kill(p: Player) -> void:
 	p.shield = SHIELD_NONE
 	p.invincible = false
 	p.speed_shoes = false
+	p.feather = false
 	p.hurt = false
 	p.dead = true
 	_reset_in_air(p)
@@ -124,6 +125,10 @@ static func display_timers(p: Player) -> void:
 		p.speedshoes_time -= 1
 		if p.speedshoes_time == 0:
 			p.speed_shoes = false
+	if p.feather and p.feather_time > 0:
+		p.feather_time -= 1
+		if p.feather_time == 0:
+			p.feather = false
 
 
 ## Obj2E (invencibilidad): invencible 20 s.
@@ -136,6 +141,13 @@ static func give_invincibility(p: Player) -> void:
 static func give_speed_shoes(p: Player) -> void:
 	p.speed_shoes = true
 	p.speedshoes_time = C.SPEEDSHOES_TIME
+
+
+## Monitor Feather (frame 9, G233 #2280-#2284): gravedad reducida durante
+## FEATHER_TIME (lo que dura su música, 22 s).
+static func give_feather(p: Player) -> void:
+	p.feather = true
+	p.feather_time = C.FEATHER_TIME
 
 
 ## Reaparece en (x, y) tras Obj01_Gone, como un jugador recién creado: sin
@@ -155,6 +167,8 @@ static func respawn(p: Player, x: int, y: int) -> void:
 	p.invincibility_time = 0
 	p.speed_shoes = false
 	p.speedshoes_time = 0
+	p.feather = false
+	p.feather_time = 0
 	p.underwater = false
 	p.air_left = C.AIR_START
 	p.on_object = false

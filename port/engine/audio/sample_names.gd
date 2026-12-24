@@ -52,6 +52,7 @@ const LOOPED: Array[String] = ["Sound_TailsFly", "Sound_TailsFlyTired"]
 const SUPER_MUSIC := "Preview 4"
 const INVINCIBLE := "DemoInvincibility"
 const SPEED_SHOES := "DemoSpeedShoes"
+const FEATHER := "Feather"
 const ACT_END := "zoneend"
 const GAME_OVER := "00game over"
 const SUPER_FORM_JINGLE := "invincibility"

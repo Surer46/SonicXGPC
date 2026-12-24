@@ -439,24 +439,24 @@ func test_monitor_eggman() -> Variant:
 	return true
 
 
-## Contenido pendiente (feather, super_form): se rompe sin efecto. Fija la
-## lista: si alguien porta uno, esta prueba obliga a actualizarla.
+## Contenido pendiente (super_form): se rompe sin efecto. Fija la lista: si
+## alguien porta uno, esta prueba obliga a actualizarla.
 func test_monitores_pendientes_sin_efecto() -> Variant:
-	if Monitor.PENDING != ["feather", "super_form"]:
+	if Monitor.PENDING != ["super_form"]:
 		return "PENDING: %s" % str(Monitor.PENDING)
 	var lv := _lv()
 	var p := _standing(lv, 200)
-	var before := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt,
+	var before := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.feather, p.hurt,
 		p.ysp, p.grounded]
 	for c in Monitor.PENDING:
 		if not Monitor.supports(c):
 			lv.free()
 			return "%s no soportado" % c
 		Monitor.create(1, "m", 300, 784, c).apply_effect(p, lv)
-	var after := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.hurt,
+	var after := [p.rings, p.lives, p.shield, p.invincible, p.speed_shoes, p.feather, p.hurt,
 		p.ysp, p.grounded]
 	lv.free()
-	if before != [0, 3, 0, false, false, false, 0, true] or after != before:
+	if before != [0, 3, 0, false, false, false, false, 0, true] or after != before:
 		return "pendientes: %s -> %s" % [str(before), str(after)]
 	return true
 

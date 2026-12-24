@@ -184,6 +184,8 @@ var invincible := false
 var invincibility_time := 0
 var speed_shoes := false
 var speedshoes_time := 0
+var feather := false
+var feather_time := 0
 ## Escudo (PlayerHealth.SHIELD_*). Todos protegen de un golpe. Perderlo o
 ## cambiarlo termina su habilidad.
 var shield := 0:

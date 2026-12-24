@@ -35,8 +35,8 @@ const PLATFORM_FALL := "Sound_CollapsingPlatform"
 const LAMP_POST := "49check"
 
 ## Muestra de cada contenido de monitor al aplicarse. El hueco ("" por
-## defecto) es sin sonido propio: invencibilidad y zapatillas son música, y
-## feather y eggman no tienen muestra en la tabla.
+## defecto) es sin sonido propio: invencibilidad, zapatillas y pluma son
+## música, y eggman no tiene muestra en la tabla.
 const MONITOR_EFFECTS := {
 	"10rings": RING,
 	"1up": ONE_UP,
