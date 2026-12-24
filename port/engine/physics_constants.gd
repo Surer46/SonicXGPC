@@ -95,8 +95,9 @@ const ROLL_DECEL := 32                  # 0.125 px/frame
 # (sin * 20) >> 8 (pisos anidados), pero se escribe como el original.
 # SLOPE_FACTOR_ROLL_UP queda como referencia del plan (= 80 / 4).
 const ROLL_REPEL_UP_SHIFT := 2          # asr.l #2 (Sonic_RollRepel)
-## Sonic_Roll: solo se empieza a rodar con |gsp| >= $80 (0.5 px/frame).
-const ROLL_MIN_SPEED := 128
+## SonicKnux_Roll (Sonic 3): solo se empieza a rodar con |gsp| >= $100
+## (1 px/frame). Por debajo, con abajo sin izquierda ni derecha, se agacha.
+const ROLL_MIN_SPEED := 256
 ## Sonic_RollLeft/Right (frenar rodando): al cruzar se pasa a ∓$80 (0.5 px/frame).
 ## Asimetría como en Sonic_TurnLeft/Right (ver player.gd).
 const ROLL_DECEL_QUIRK_SPEED := 128
