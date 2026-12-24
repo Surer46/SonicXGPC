@@ -54,6 +54,9 @@ signal ticked
 ## el anillo marcado y la vuelta. La transición (#1944-#1946) es de quien
 ## escuche.
 signal special_stage_requested(act: int, ring_id: int)
+## A271: p acaba de reaparecer (muerte o CHECKPOINT), ya recolocado. Se emite a
+## mitad del tick o fuera de él.
+signal player_respawned(p: Player)
 ## A57: un jugador recogió un anillo perdido en (x, y) (F9 #1063 deja el
 ## destello 'Active 24'). Los que caducan o caen fuera del mapa no lo emiten.
 signal lost_ring_collected(x: int, y: int)
@@ -743,6 +746,7 @@ func _respawn(p: Player) -> void:
 			if bp.is_pushing(q):
 				q.pushing = false
 		bp.reset_spawn()
+	player_respawned.emit(p)
 
 
 ## Anillos activos (no recogidos).

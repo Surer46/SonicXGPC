@@ -204,23 +204,44 @@ func _ready() -> void:
 	LevelPause.attach(self)
 	ScreenMode.apply(get_window(), level.view_size)
 	_follows_window = true
-	act_card = TheDoomsdayActCard.start(self, level)
+	level.level_restarted.connect(_on_level_restarted)
+	present_act()
 	_act_loader = ActLoader.new()
 	_act_loader.start_steps(_view_steps())
 	if act_card == null:
 		_act_loader.flush()
 		LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
+
+
+## Monta la tarjeta, al entrar y en cada reaparición (A271).
+func present_act() -> void:
+	act_card = TheDoomsdayActCard.start(self, level)
+	if act_card == null:
 		return
-	act_card.finished.connect(func() -> void:
-		flush_staged_setup()
-		# A245: la cinemática que sigue se carga mientras se juega.
-		LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
-		if is_instance_valid(_level_audio):
-			_level_audio.set_presentation(false)
-		if is_instance_valid(touch_controls):
-			touch_controls.suppressed = false
-		if is_instance_valid(hud):
-			hud.sync_touch_layout())
+	act_card.finished.connect(_on_act_card_finished)
+	if is_instance_valid(_level_audio):
+		_level_audio.set_presentation(true)
+	if is_instance_valid(touch_controls):
+		touch_controls.suppressed = true
+
+
+func _on_level_restarted() -> void:
+	flush_staged_setup()
+	# La música vuelve a empezar con la tarjeta, como al entrar.
+	GameAudio.shared().stop_music()
+	present_act()
+
+
+func _on_act_card_finished() -> void:
+	flush_staged_setup()
+	# A245: la cinemática que sigue se carga mientras se juega.
+	LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
+	if is_instance_valid(_level_audio):
+		_level_audio.set_presentation(false)
+	if is_instance_valid(touch_controls):
+		touch_controls.suppressed = false
+	if is_instance_valid(hud):
+		hud.sync_touch_layout()
 
 
 ## Arma la escena de una vez. Idempotente: si ya está armada no hace nada y
