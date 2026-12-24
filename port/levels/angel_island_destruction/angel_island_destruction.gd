@@ -178,7 +178,7 @@ func _finish() -> void:
 	if auto_change_scene and next_path != "" and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(next_path)
+			LevelGate.go(tree, next_path)
 
 
 func _apply_layout() -> void:

@@ -316,6 +316,7 @@ func test_sin_fugas() -> Variant:
 	tree.root.add_child(sc)
 	if not sc.is_node_ready():
 		sc._ready()
+	sc.flush_staged_setup()
 	sc.level.tick()
 	var has_parallax: bool = sc.parallax != null and sc.parallax.pieces.size() == 12
 	tree.root.remove_child(sc)

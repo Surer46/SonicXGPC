@@ -198,6 +198,9 @@ func _all_game_over() -> bool:
 func _start_fade(target: String) -> void:
 	_leaving = true
 	_target = target
+	# El fundido ya da tiempo a cargar el acto siguiente.
+	if auto_change_scene and is_inside_tree():
+		LevelGate.prepare(target)
 	var layer := CanvasLayer.new()
 	layer.name = "FadeLayer"
 	layer.layer = FADE_LAYER
@@ -216,4 +219,4 @@ func _leave() -> void:
 		SaveStore.update_progress(_progress)
 	scene_requested.emit(_target)
 	if auto_change_scene and _target != "" and is_inside_tree():
-		get_tree().change_scene_to_file(_target)
+		LevelGate.go(get_tree(), _target)

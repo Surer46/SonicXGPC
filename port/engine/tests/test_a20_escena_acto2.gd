@@ -261,6 +261,7 @@ func test_sin_fugas() -> Variant:
 	tree.root.add_child(sc)
 	if not sc.is_node_ready():
 		sc._ready()
+	sc.flush_staged_setup()
 	var built: bool = sc.player != null and sc.parallax != null and sc.parallax.pieces.size() == 19
 	for i in 10:
 		sc.level.tick()

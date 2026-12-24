@@ -49,9 +49,8 @@ func test_a136_orden() -> Variant:
 		MenuRoutes.DATA_SELECT_SCENE,
 		MenuRoutes.SOUND_TEST_SCENE,
 	]
-	var first_level := MenuRoutes.first_level_scene()
-	if first_level != "":
-		expected.append(first_level)
+	# A244: detrás de los menús van todos los niveles, el primero delante.
+	expected.append_array(MenuRoutes.level_scenes())
 	var msg := ""
 	if not _paths_equal(ScenePreloader.default_paths(), expected):
 		msg = "default_paths no sigue el orden de MenuRoutes: %s" % str(ScenePreloader.default_paths())

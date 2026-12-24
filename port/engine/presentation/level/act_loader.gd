@@ -17,9 +17,13 @@ const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_v
 
 ## Presupuesto por fotograma en microsegundos para pasos incrementales.
 const STEP_BUDGET_USEC := 5000
+## Fotogramas que la etapa de música espera, como mucho, a las cargas en hilo.
+const MUSIC_WAIT_FRAMES := 30
 
 enum Stage {
+	AUDIO_REQUEST,
 	MUSIC,
+	PARALLAX,
 	DECOR_BEGIN,
 	DECOR_STEP,
 	OBJECTS_BEGIN,
@@ -31,9 +35,13 @@ enum Stage {
 }
 
 var _scene: Node2D = null
+## A244: montaje por lista de pasos (escenas sin terreno, como el vuelo).
+var _steps: Array[Callable] = []
+var _step_names: PackedStringArray = []
 var _act_name := ""
 var _layout_path := ""
 var _stage: int = Stage.DONE
+var _music_wait := 0
 ## Nodo de audio: la música se monta en la primera etapa y los efectos al final.
 var _level_audio: LevelAudio = null
 
@@ -42,38 +50,48 @@ func start(scene: Node2D, act_name: String, layout_path: String) -> void:
 	_scene = scene
 	_act_name = act_name
 	_layout_path = layout_path
-	_stage = Stage.MUSIC
-	# Los efectos se piden ya en hilo: llegan cargados a la etapa de audio.
-	LevelAudio.request_effects(scene.level.frame_index)
-	# A174: la pista de música se lee en hilo desde el primer fotograma para
-	# que la etapa de música (el siguiente) no se pare a leer el archivo.
-	LevelMusic.preload_level_tracks(scene.level)
+	_stage = Stage.AUDIO_REQUEST
+	_music_wait = 0
+
+
+## A244: el mismo reparto para una escena que entrega sus propios pasos,
+## {nombre: Callable}, que se ejecutan en ese orden, uno por fotograma.
+func start_steps(steps: Dictionary) -> void:
+	_steps.assign(steps.values())
+	_step_names = PackedStringArray(steps.keys())
+	_stage = Stage.DONE
 
 
 func is_done() -> bool:
-	return _stage == Stage.DONE
+	return _stage == Stage.DONE and _steps.is_empty()
 
 
 ## Nombre de la etapa pendiente (medidas).
 func stage_name() -> String:
+	if not _steps.is_empty():
+		return _step_names[0]
 	return str(Stage.find_key(_stage))
 
 
 ## Ejecuta un paso del montaje repartido. Devuelve true cuando ya terminó.
 func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
+	if not _steps.is_empty():
+		var next: Callable = _steps.pop_front()
+		_step_names.remove_at(0)
+		next.call()
+		return _steps.is_empty()
 	if _stage == Stage.DONE:
 		return true
 	if _scene == null or not is_instance_valid(_scene) or _scene.level == null:
 		_stage = Stage.DONE
 		return true
 	match _stage:
+		Stage.AUDIO_REQUEST:
+			_request_audio()
 		Stage.MUSIC:
-			# A174: la música del nivel arranca ya, con la tarjeta en pantalla.
-			_level_audio = LevelAudio.new()
-			_scene.add_child(_level_audio)
-			_level_audio.attach_music(_scene.level)
-			_level_audio.set_presentation(_scene.is_presenting())
-			_stage = Stage.DECOR_BEGIN
+			_start_music(budget_usec > 0)
+		Stage.PARALLAX:
+			_build_parallax()
 		Stage.DECOR_BEGIN:
 			if not _scene.decor.begin_build(_layout_path):
 				push_warning("%s: no se pudo construir el decorado (%s)" % [_act_name, _layout_path])
@@ -124,6 +142,37 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 	return _stage == Stage.DONE
 
 
+func _request_audio() -> void:
+	# Los efectos se piden ya en hilo: llegan cargados a su etapa.
+	LevelAudio.request_effects(_scene.level.frame_index)
+	# A174: la pista se lee en hilo para que la etapa de música no se pare a
+	# leer el archivo.
+	LevelMusic.preload_level_tracks(_scene.level)
+	_stage = Stage.MUSIC
+
+
+## may_wait: repartido entre fotogramas; flush() (false) no espera.
+func _start_music(may_wait: bool) -> void:
+	# A244: pedir la pista mientras se lee en hilo pararía el fotograma.
+	AudioCatalog.poll_preloads()
+	if may_wait and _music_wait < MUSIC_WAIT_FRAMES and AudioCatalog.pending_preload_count() > 0:
+		_music_wait += 1
+		return
+	# A174: la música del nivel arranca ya, con la tarjeta en pantalla.
+	_level_audio = LevelAudio.new()
+	_scene.add_child(_level_audio)
+	_level_audio.attach_music(_scene.level)
+	_level_audio.set_presentation(_scene.is_presenting())
+	_stage = Stage.PARALLAX
+
+
+func _build_parallax() -> void:
+	if not _scene.parallax.build(_layout_path, _scene.level.frame_index):
+		push_warning("%s: no se pudo construir el parallax (%s)" % [_act_name, _layout_path])
+	_scene.parallax.step(_scene.level)
+	_stage = Stage.DECOR_BEGIN
+
+
 ## A174: la escena avisa que la presentación terminó (o sigue); el audio deja
 ## de tratar el nivel parado como el menú de pausa.
 func set_presentation(active: bool) -> void:
@@ -133,6 +182,8 @@ func set_presentation(active: bool) -> void:
 
 ## Completa de una vez todos los pasos pendientes.
 func flush() -> void:
+	while not _steps.is_empty():
+		step()
 	while _stage != Stage.DONE:
 		if _stage == Stage.DECOR_STEP:
 			_scene.decor.finish_build()

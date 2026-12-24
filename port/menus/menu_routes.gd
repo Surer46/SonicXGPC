@@ -15,6 +15,8 @@ const TIME_ATTACK_SCENE := ""
 const ACT_SELECT_SCENE := "res://menus/act_select/act_select_screen.tscn"
 const SOUND_TEST_SCENE := "res://menus/sound_test/sound_test_screen.tscn"
 const OPTIONS_SCENE := "res://menus/options/options_screen.tscn"
+## Cinemática tras el vuelo (no es un acto: la encadena su propia escena).
+const FLIGHT_CUTSCENE_SCENE := "res://levels/the_doomsday/death_egg_fall.tscn"
 
 const TITLE_PROMPT_PC := "PRESS ANY BUTTON"
 const TITLE_PROMPT_MOBILE := "TOUCH TO START"
@@ -39,6 +41,20 @@ static var cutscene_return_scene: String = ""
 
 static func first_level_scene() -> String:
 	return ActCatalog.first_act_scene()
+
+
+## Escenas de juego que existen: actos en orden de juego y sus cinemáticas
+## (A244, las precarga ScenePreloader).
+static func level_scenes() -> Array[String]:
+	var out: Array[String] = []
+	for scene in ActCatalog.all_act_scenes():
+		out.append(scene)
+		var cutscene := ActCatalog.cutscene_after(scene)
+		if cutscene != "" and ActCatalog.scene_exists(cutscene):
+			out.append(cutscene)
+	if ActCatalog.scene_exists(FLIGHT_CUTSCENE_SCENE):
+		out.append(FLIGHT_CUTSCENE_SCENE)
+	return out
 
 
 static func request_main_menu_row(row_id: String = "") -> void:
