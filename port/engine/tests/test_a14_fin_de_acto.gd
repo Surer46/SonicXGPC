@@ -110,8 +110,8 @@ func test_camara_avanza_a_la_capsula() -> Variant:
 func test_plataformas_del_jefe_en_el_layout() -> Variant:
 	var res := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
 	var got := []
-	for b: BossPlatform in res.boss_platforms:
-		got.append([b.id, b.x, b.y])
+	for b: Dictionary in res.boss_platforms:
+		got.append([b["id"], b["x"], b["y"]])
 	if got != [[391, 11218, 1256], [392, 11480, 1256]]:
 		return "plataformas: %s" % str(got)
 	if res.boss_lock_x != 11076 or res.boss_min_x != 11345:

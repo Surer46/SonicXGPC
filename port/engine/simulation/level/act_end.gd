@@ -338,7 +338,7 @@ func _step_arena_view(level: Level, view_before: int) -> void:
 
 
 ## A39: la cámara de la arena vuelve al estado de carga (el original reinicia el
-## frame al morir). La usa EggmanBoss cuando se reinicia la pelea.
+## frame al morir). La usa el guarda común de reaparición de los jefes.
 func reset_boss_camera(cam: PixelCamera) -> void:
 	boss_lock_active = false
 	boss_min_active = false

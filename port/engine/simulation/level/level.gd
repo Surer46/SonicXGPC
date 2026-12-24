@@ -108,12 +108,9 @@ var lamp_posts: Array = []
 var act_end: ActEnd = null
 ## A14: plataformas de la arena del jefe (G226).
 var boss_platforms: Array = []
-## A19a: minijefe Fang del acto (null si no hay).
-var fang: FangBoss = null
-## A39: minijefe de Eggman del acto (null si no hay).
-var eggman: EggmanBoss = null
-## A159: jefe que aportan las reglas de zona (ZoneRules.create_boss; null si no hay).
-var zone_boss: LevelObject = null
+## Jefes del acto (BossActor), en orden de tick y de dibujo. Los aportan las
+## reglas de zona (ZoneRules.create_bosses).
+var bosses: Array = []
 ## A160: escenas que aportan las reglas de zona (ZoneRules.create_scenes; null si no hay).
 var zone_scenes: RefCounted = null
 ## A19b: anillos gigantes del acto (GiantRing).
@@ -204,7 +201,8 @@ func _init() -> void:
 ## Lleva a sound_requested el sonido de los objetos con señal propia. La cápsula
 ## y el cartel ya emiten por act_end.
 func _wire_sound_sources() -> void:
-	var sources: Array = [act_end, fang, eggman, zone_boss, zone_scenes]
+	var sources: Array = [act_end, zone_scenes]
+	sources.append_array(bosses)
 	sources.append_array(knux_rocks)
 	sources.append_array(giant_rings)
 	for source: Object in sources:
@@ -380,8 +378,8 @@ func remove_player(p: Player) -> void:
 	triggers.on_player_removed(p)
 	if zone_scenes != null:
 		zone_scenes.call("on_player_removed", p)
-	if fang != null:
-		fang.on_player_removed(p)
+	for boss: BossActor in bosses:
+		boss.on_player_removed(p)
 	players.erase(p)
 	p.release_hang()
 	if p.sound_requested.is_connected(sound_requested.emit):
@@ -450,11 +448,10 @@ func tick() -> void:
 			b.mark_obj_gone(camera.cam_x, view_width)
 		_step_projectiles()
 		players = free_players
-		for bp: BossPlatform in boss_platforms:
+		for bp: LevelObject in boss_platforms:
 			bp.step(self)
 		players = all_players
-		if fang != null:
-			fang.step(self)
+		_step_bosses(true)
 	# G202 (#1860) corre antes que G210 (#1926/#1927, Lamp Post) para que
 	# cp.time guarde el act_time ya incrementado de este mismo tick; también
 	# corre cuando not has_layout.
@@ -463,10 +460,7 @@ func tick() -> void:
 		for lp: LampPost in lamp_posts:
 			lp.step(self)
 		GiantRing.step_all(self, giant_rings)
-		if eggman != null:
-			eggman.step(self)
-		if zone_boss != null:
-			zone_boss.step(self)
+		_step_bosses(false)
 		if zone_scenes != null:
 			zone_scenes.call("step", self, players,
 				Rect2i(Vector2i(camera.cam_x, camera.view_y()), camera.screen_size()))
@@ -485,6 +479,13 @@ func tick() -> void:
 	camera.tick()
 	_tick_count += 1
 	ticked.emit()
+
+
+## Avanza, en su orden, los jefes de esta fase del tick (BossActor.steps_early).
+func _step_bosses(early: bool) -> void:
+	for boss: BossActor in bosses:
+		if boss.steps_early() == early:
+			boss.step(self)
 
 
 ## A19b (#1943): oculta a p, le quita el control y deja de avanzarlo, sin
@@ -717,12 +718,8 @@ func _respawn(p: Player) -> void:
 	p.time_over = false
 	p.collision_layer_index = LevelCollisionMap.Layer.A
 	triggers.on_player_respawn(p)
-	if fang != null:
-		fang.on_player_respawn(p, self)
-	if eggman != null:
-		eggman.on_player_respawn(p, self)
-	if zone_boss != null:
-		zone_boss.call("on_player_respawn", p, self)
+	for boss: BossActor in bosses:
+		boss.on_player_respawn(p, self)
 	if zone_scenes != null:
 		zone_scenes.call("on_player_respawn", p, self)
 	_apply_all_bounds()
@@ -749,7 +746,7 @@ func _respawn(p: Player) -> void:
 				q.pushing = false
 		hz.reset_spawn()
 		hz.loaded = not LevelObject.out_of_range(hz.spawn_x, camera.cam_x, camera.screen_size().x)
-	for bp: BossPlatform in boss_platforms:
+	for bp: LevelObject in boss_platforms:
 		for q in players:
 			if bp.is_standing(q) and q.standing_on == bp:
 				q.on_object = false
@@ -797,13 +794,9 @@ func _clear_objects() -> void:
 	act_end = null
 	_boss_bounds_active = false
 	boss_platforms = []
-	if fang != null:
-		fang.release(camera)
-		if camera != null:
-			camera.arena_offset_y = 0
-		fang = null
-	eggman = null
-	zone_boss = null
+	for boss: BossActor in bosses:
+		boss.release(camera)
+	bosses = []
 	if zone_scenes != null:
 		zone_scenes.call("reset")
 		zone_scenes = null
@@ -832,7 +825,7 @@ func _clear_objects() -> void:
 
 
 func _load_objects(path: String) -> void:
-	var res := ObjectLoader.load_layout(path)
+	var res := ObjectLoader.load_layout(path, C.CHARACTER_SONIC, zone.trigger_types)
 	if not res.ok:
 		push_error("Level.load_level: el layout %s no cargó; el nivel queda sin objetos" % path)
 		return
@@ -848,9 +841,11 @@ func _load_objects(path: String) -> void:
 	knux_rocks = res.knux_rocks
 	badniks = res.badniks
 	lamp_posts = res.lamp_posts
-	boss_platforms = res.boss_platforms
-	fang = res.fang
-	eggman = res.eggman
+	boss_platforms = []
+	for e: Dictionary in res.boss_platforms:
+		var platform := zone.create_arena_platform(int(e["id"]), str(e["object"]), int(e["x"]), int(e["y"]))
+		if platform != null:
+			boss_platforms.append(platform)
 	act_end = ActEnd.create(frame_index)
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
@@ -860,8 +855,8 @@ func _load_objects(path: String) -> void:
 	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
-	zone_boss = zone.create_boss(inert_objects)
-	act_end.boss_required = zone_boss != null or fang != null or eggman != null
+	bosses = zone.create_bosses(inert_objects, res.inert_params)
+	act_end.boss_required = not bosses.is_empty()
 	zone_scenes = zone.create_scenes(inert_objects)
 	if zone_scenes != null:
 		zone_scenes.connect("background_requested", triggers._set_background_state)

@@ -7,6 +7,7 @@ extends RefCounted
 ## dibujo al avanzar, al saltar la cámara, al reaparecer, con rings perdidos,
 ## con jefes (Fang y Eggman) y en 427x240, 384x240 y 320x240 (4:3).
 
+const H := preload("res://engine/tests/helpers.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
@@ -240,9 +241,9 @@ func test_jefes_fang_y_eggman() -> Variant:
 	var ref1 := _make_view(lv1, false)
 	var culled1 := _make_view(lv1, true)
 	var err := ""
-	var fang_ok := lv1.fang != null
+	var fang_ok := H.fang(lv1) != null
 	if fang_ok:
-		var f := lv1.fang
+		var f := H.fang(lv1)
 		f.active = true
 		f.visible = true
 		f.bullet_active = true
@@ -257,9 +258,9 @@ func test_jefes_fang_y_eggman() -> Variant:
 			err = _diff_screen(culled1, ref1, lv1, "fang_tick%d" % t)
 			if err != "":
 				break
-	var egg_ok := lv1.eggman != null
+	var egg_ok := H.eggman(lv1) != null
 	if err == "" and egg_ok:
-		var boss := lv1.eggman
+		var boss := H.eggman(lv1)
 		boss.started = true
 		boss.visible = true
 		lv1.camera.cam_x = boss.x - 200

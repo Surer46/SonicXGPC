@@ -135,34 +135,17 @@ const HANDLE_SIGN_SPARKLE := 1116
 ## ángulo C (en grados, sentido antihorario de Fusion).
 const HANDLE_ROCK_CHUNK := 872
 
-# --- Restos y explosiones de Fang --------------------------------------------
-## FangBoss.debris[].object (el N de 'Active N', #167 y #185) -> handle.
-const FANG_DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
-## FangBoss.effect_requested (#139, #140 / #144, #185): nombre -> [handle, anim].
-const FANG_EFFECTS := {"Effects_Explosion01": [424, 4], "crabexplode1": [1074, 0]}
-# --- Minijefe de Eggman (A39) ------------------------------------------------
-## EggmanBoss.effect_requested (#2022, #2023 / #2027): nombre -> [handle, anim].
-const EGGMAN_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0]}
-## 'Active 81' (fuego de la bola, #153) y 'Active 82' (llamas de las chispas,
-## #158): solo tienen la animación 4. 'Fire Ball' (#153) y 'Active 65' (#158)
-## se ocultan en cada tick (code=26), así que no se dibujan.
-const HANDLE_BOSS_TRAIL := 1040
-const HANDLE_BOSS_FLAME := 1048
-const ANIM_BOSS_PARTICLE := 4
-## Capa Middle (z -2) para 'Active 81' (1040) y 'Active 82' (1048): en el
-## layout ambos están en la capa 1 (Middle), igual que Eggman y sus cañones,
-## y #1991-#1996 envía 'Fire Ball' al fondo de la capa 2 (Middle, code=58).
-## Este nodo Effects queda antes que los sprites del jefe en LevelObjectsView
-## (_order_eggman los mueve al final), así que con z = -2 el fuego se dibuja
-## detrás del cuerpo y los cañones y delante del decorado Middle.
-const EGGMAN_FIRE_Z := -2
+# --- Efectos que piden los jefes y las escenas -------------------------------
+## effect_requested: nombre del objeto de Fusion -> [handle, anim].
+const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0],
+	"crabexplode1": [1074, 0]}
 ## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
 ## vista. Entra y sale desvanecéndose; véase BossFlash.
 const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
 ## Capa del destello del jefe y del destello de escudo.
 const BOSS_FLASH_Z := 50
 ## Amplitud en px de la sacudida (AltVal M, #2150-#2158 y #83).
-# ESTIMADO: el valor de M se toma como duración en ticks, como en Fang.
+# ESTIMADO: el valor de M se toma como duración en ticks, como en los jefes.
 const SHAKE_PX := 3
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
 ## #1910: solo con |X del ancla - X del jugador| < 240.
@@ -279,7 +262,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_step_timed()
 	_mirror_sparkles()
 	_mirror_debris()
-	_mirror_eggman_fire()
+	_mirror_bosses()
 	_mirror_wheels(near_rect, culling)
 	_step_boss_flash()
 	_step_shield_flash()
@@ -314,18 +297,12 @@ func _connect_signals() -> void:
 			b.destroyed.connect(_on_badnik_destroyed)
 		if b is Asteron and not (b as Asteron).exploded.is_connected(_on_asteron_exploded):
 			(b as Asteron).exploded.connect(_on_asteron_exploded)
-	var fang := _level.fang
-	if fang != null and not fang.effect_requested.is_connected(_on_fang_effect):
-		fang.effect_requested.connect(_on_fang_effect)
-	var eggman := _level.eggman
-	if eggman != null and not eggman.effect_requested.is_connected(_on_eggman_effect):
-		eggman.effect_requested.connect(_on_eggman_effect)
-	var boss := _level.zone_boss
-	if boss != null and not boss.is_connected("effect_requested", _on_eggman_effect):
-		boss.connect("effect_requested", _on_eggman_effect)
+	for boss: BossActor in _level.bosses:
+		if not boss.effect_requested.is_connected(_on_event_effect):
+			boss.effect_requested.connect(_on_event_effect)
 	var scenes := _level.zone_scenes
-	if scenes != null and not scenes.is_connected("effect_requested", _on_eggman_effect):
-		scenes.connect("effect_requested", _on_eggman_effect)
+	if scenes != null and not scenes.is_connected("effect_requested", _on_event_effect):
+		scenes.connect("effect_requested", _on_event_effect)
 		scenes.connect("shake_requested", _on_shake_requested)
 	_connect_players()
 
@@ -364,54 +341,51 @@ func _on_shake_requested(ticks: int) -> void:
 
 
 ## Sacudida: solo desplaza lo dibujado (Camera2D.offset), no la cámara lógica.
-## Las escenas piden una duración; el jefe de zona y Fang llevan su desplazamiento.
+## Las escenas piden una duración; los jefes llevan su desplazamiento.
 func _step_shake() -> void:
 	var offset := Vector2.ZERO
 	if _shake_ticks > 0:
 		_shake_ticks -= 1
 		offset = Vector2(_rng.randi_range(-SHAKE_PX, SHAKE_PX), _rng.randi_range(-SHAKE_PX, SHAKE_PX))
-	if _level.zone_boss != null:
-		offset += Vector2(_level.zone_boss.get("shake") as Vector2i)
-	if _level.fang != null:
-		offset += Vector2(_level.fang.shake)
+	for boss: BossActor in _level.bosses:
+		offset += Vector2(boss.shake_offset())
 	if _level.camera != null:
 		_level.camera.offset = offset
 
 
-## También sirve al jefe y a las escenas de zona: usan los mismos efectos.
-func _on_eggman_effect(effect_name: String, pos: Vector2i) -> void:
-	if EGGMAN_EFFECTS.has(effect_name):
-		_spawn(KIND_ONCE, EGGMAN_EFFECTS[effect_name][0], EGGMAN_EFFECTS[effect_name][1], pos)
+## pos es la posición de Fusion (hotspot) del Create. Sirve a los jefes y a las
+## escenas de zona.
+func _on_event_effect(effect_name: String, pos: Vector2i) -> void:
+	if EVENT_EFFECTS.has(effect_name):
+		_spawn(KIND_ONCE, EVENT_EFFECTS[effect_name][0], EVENT_EFFECTS[effect_name][1], pos)
 
 
-## Estela de la bola ('Active 81') y llamas ('Active 82'); el motor lleva su
-## posición y edad. 'Fire Ball' (#153) y 'Active 65' (#158) se ocultan cada tick
-## (code=26) y no se dibujan. El destello del jefe va en _step_boss_flash().
-func _mirror_eggman_fire() -> void:
-	var eggman := _level.eggman
-	if eggman == null:
-		return
-	for list: Array in [[eggman.trail, HANDLE_BOSS_TRAIL], [eggman.flames, HANDLE_BOSS_FLAME]]:
-		for d: Dictionary in list[0]:
-			var fx := _mirror(d, list[1], DIR_RIGHT, int(d["x"]), int(d["y"]), ANIM_BOSS_PARTICLE)
-			if fx != null:
-				_show_frame(fx, _steps(fx.data, int(d["age"])))
-				fx.sprite.z_index = EGGMAN_FIRE_Z
+## Elementos propios de los jefes (BossActor.effect_mirrors); el motor lleva su
+## posición y edad. El destello del jefe va en _step_boss_flash().
+func _mirror_bosses() -> void:
+	for boss: BossActor in _level.bosses:
+		for m: Dictionary in boss.effect_mirrors():
+			var fx := _mirror(m["item"], m["handle"], m["direction"], m["x"], m["y"], m.get("anim", 0))
+			if fx == null:
+				continue
+			if m.has("age"):
+				_show_frame(fx, _steps(fx.data, m["age"]))
+			if m.has("z"):
+				fx.sprite.z_index = m["z"]
+			# Fusion gira al revés que Godot.
+			if m.has("angle"):
+				fx.sprite.rotation = -deg_to_rad(m["angle"])
 
 
-## Destello del jefe ('Boss Destroy', Eggman y Fang): BossFlash lleva el alfa
+## Destello del jefe ('Boss Destroy'): BossFlash lleva el alfa
 ## (entra en 15 ticks, se mantiene en 1 mientras flash_on y sale en 60 ticks tras
 ## apagarse) y aquí solo se dibuja como ColorRect del tamaño de la vista o se
 ## suelta. Si ya no queda jefe en el nivel, el acto no tiene 'Boss Destroy' o el
 ## nivel se reinicia, se libera sin esperar.
 func _step_boss_flash() -> void:
-	var eggman := _level.eggman
-	var fang := _level.fang
-	var boss := _level.zone_boss
 	var handle := _flash_handle()
-	var on: bool = (eggman != null and eggman.flash_on) or (fang != null and fang.flash_on) \
-		or (boss != null and boss.get("flash_on") == true)
-	var active := (eggman != null or fang != null or boss != null) and handle >= 0 and _flash.step(on)
+	var on: bool = _level.bosses.any(func(b: BossActor) -> bool: return b.flash_on)
+	var active := not _level.bosses.is_empty() and handle >= 0 and _flash.step(on)
 	if not active:
 		_flash.reset()
 	_flash_rect = _update_flash_rect(_flash_rect, "BossFlash", active, _flash.alpha())
@@ -468,12 +442,6 @@ func boss_flash_rect() -> ColorRect:
 ## Rectángulo actual del destello de escudo (para pruebas).
 func shield_flash_rect() -> ColorRect:
 	return _shield_rect
-
-
-## pos es la posición de Fusion (hotspot) del Create.
-func _on_fang_effect(effect_name: String, pos: Vector2i) -> void:
-	if FANG_EFFECTS.has(effect_name):
-		_spawn(KIND_ONCE, FANG_EFFECTS[effect_name][0], FANG_EFFECTS[effect_name][1], pos)
 
 
 ## Explosión y, según el badnik, puntos en su hotspot (Create ... at 0,0). El
@@ -546,24 +514,13 @@ func _mirror_sparkles() -> void:
 			PhysicsC.SIGNPOST_SPARKLE_LIFE - int(s["life"]))
 
 
-## Trozos de roca y restos de Fang, con su giro (Fusion gira al revés que
-## Godot).
+## Trozos de roca, con su giro (Fusion gira al revés que Godot).
 func _mirror_debris() -> void:
 	for kr: KnuxRock in _level.knux_rocks:
 		for ch: KnuxRock.Chunk in kr.chunks:
 			var rock := _mirror(ch, HANDLE_ROCK_CHUNK, DIR_RIGHT, ch.x, ch.y)
 			if rock != null:
 				rock.sprite.rotation = -deg_to_rad(ch.angle_c)
-	var fang := _level.fang
-	if fang == null:
-		return
-	for d: Dictionary in fang.debris:
-		var handle: int = FANG_DEBRIS_HANDLES.get(d["object"], -1)
-		if handle < 0:
-			continue
-		var fx := _mirror(d, handle, DIR_LEFT if int(d["vx"]) < 0 else DIR_RIGHT, int(d["x"]), int(d["y"]))
-		if fx != null:
-			fx.sprite.rotation = -deg_to_rad(int(d["angle"]))
 
 
 ## Bloque y brazos que giran en cada ancla con un jugador cerca. El giro y las

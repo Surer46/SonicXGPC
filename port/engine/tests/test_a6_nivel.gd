@@ -7,6 +7,7 @@ extends RefCounted
 ## entrega A6). Nada de lo esperado se calcula llamando al motor.
 
 const H := preload("res://engine/tests/helpers.gd")
+const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
@@ -31,9 +32,11 @@ static func _count_by_kind(entries: Array) -> Dictionary:
 # --- Carga real de FF1 --------------------------------------------------------
 
 func test_carga_layout_final_fall_1() -> Variant:
-	var res := ObjectLoader.load_layout(LAYOUT)
+	var rules := H.ff_rules(1)
+	var res := ObjectLoader.load_layout(LAYOUT, C.CHARACTER_SONIC, rules.trigger_types)
 	if not res.ok:
 		return "el layout no cargó"
+	rules.create_bosses(res.inert, res.inert_params)
 	var r := [res.width_px, res.height_px, res.rings.size(), res.switchers.size(),
 		res.springs.size(), res.inert.size(), res.discarded]
 	# A7: los 12 pinchos y 23 monitores dentro del mapa dejan de ser inertes
@@ -49,7 +52,7 @@ func test_carga_layout_final_fall_1() -> Variant:
 	# 2 disparadores de la cámara de jefe (52 -> 50), y las 2 plataformas del
 	# jefe (ids 391 y 392) pasan a boss_platforms (50 -> 48).
 	# A19a: los 6 disparadores fang_* pasan a triggers y fang_drill, fang_escape y
-	# fang_projectile pasan a FangBoss (48 -> 39).
+	# fang_projectile pasan a FangBoss al crear los jefes del acto (48 -> 39).
 	# A19b: los 3 anillos gigantes pasan a giant_rings (39 -> 36).
 	# A129: la barrera de personaje ("Great! A WALL!") no se carga con Sonic
 	# (36 -> 35; ver test_a129_barrera_personaje.gd).

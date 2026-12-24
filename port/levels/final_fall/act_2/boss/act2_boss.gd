@@ -23,9 +23,6 @@ const ESCAPE_NAME := "Active object 12"
 const PART_NAMES: Array[String] = [CANNON_NAME, BEAM_NAME, SHOT_RIGHT_NAME, SHOT_LEFT_NAME,
 	ROCK_NAME, ROCK_CORE_NAME, CHUNK_NAME, DUST_NAME, ESCAPE_NAME]
 
-## Sample que hay que cortar.
-signal sound_stopped(sample_name: String)
-
 ## Empezó la pelea (#1878).
 var started := false
 ## El grupo 209 está activo (#1878). El fondo lo necesita (#1899).
@@ -75,8 +72,6 @@ var meteor_wait := 0
 ## Temblor de pantalla (Player_Others M, N y O; solo se expone).
 var shake_ticks := 0
 var shake := Vector2i.ZERO
-## 'Boss Destroy' en pantalla (#1942 / #1943).
-var flash_on := false
 
 
 static func create(p_id: int, p_name: String, px: int, py: int) -> FinalFallAct2Boss:
@@ -118,6 +113,18 @@ func snapshot() -> Array:
 		_serial]
 
 
+func is_defeated() -> bool:
+	return defeated
+
+
+func preload_track() -> String:
+	return music_track
+
+
+func shake_offset() -> Vector2i:
+	return shake
+
+
 ## Ids del layout de todo lo que puede llegar a verse.
 func layout_ids() -> Array:
 	var out: Array = [id]
@@ -127,13 +134,12 @@ func layout_ids() -> Array:
 	return out
 
 
-## Lo que está en pantalla ahora, de atrás hacia delante: {key, id (del
-## layout), x, y (hotspot), anim, direction (de Fusion)}.
+## Lo que está en pantalla ahora, de atrás hacia delante.
 func visible_parts() -> Array:
 	var out: Array = []
-	var facing := 16 if facing_left else 0
 	if visible:
-		out.append({"key": "body", "id": id, "x": x, "y": y, "anim": anim, "direction": facing})
+		out.append({"key": "zboss_body", "id": id, "x": x, "y": y, "anim": anim,
+			"direction": DIR_LEFT if facing_left else DIR_RIGHT, "front": true})
 	if escape_active:
 		_add_part(out, "escape", ESCAPE_NAME, Vector2i(escape_x, escape_y))
 	for d: Dictionary in dust:
@@ -150,8 +156,8 @@ func visible_parts() -> Array:
 
 func _add_part(out: Array, key: Variant, part: String, at: Vector2i, direction := 0) -> void:
 	if part_ids.has(part):
-		out.append({"key": str(key), "id": part_ids[part], "x": at.x, "y": at.y, "anim": 0,
-			"direction": direction})
+		out.append({"key": "zboss_%s" % key, "id": part_ids[part], "x": at.x, "y": at.y, "anim": 0,
+			"direction": direction, "front": true})
 
 
 func _next_serial() -> int:
@@ -226,13 +232,13 @@ func _step_arrival(level: Level) -> void:
 	if level_volume > 0 and end.boss_b > 0:
 		level_volume -= C.FF2_BOSS_MUSIC_FADE_STEP
 		var theme := C.FF2_BOSS_MUSIC_LEVEL
-		if alive.any(FangBoss.is_super):
+		if alive.any(BossCombat.is_super):
 			theme = C.FF2_BOSS_MUSIC_SUPER
 		music_requested.emit("channel_volume", theme, level_volume)
 	# #1878: empieza al terminar el fundido. Decisión de Zuy (A270): no espera a que el
 	# jugador pise el suelo.
 	if level_volume <= 0:
-		_start(level, alive.any(FangBoss.is_super))
+		_start(level, alive.any(BossCombat.is_super))
 
 
 ## #1878 y #1900.
@@ -289,7 +295,7 @@ func _spawn_rock(level: Level) -> void:
 func _break_rocks(level: Level) -> void:
 	var keep: Array = []
 	for r: Dictionary in rocks:
-		if not EggmanBoss._in_floor(level, r["x"], r["y"] + C.FF2_METEOR_FOOT):
+		if not BossCombat.in_floor(level, r["x"], r["y"] + C.FF2_METEOR_FOOT):
 			if r["y"] < level.collision_map.height_px:
 				keep.append(r)
 			continue
@@ -497,17 +503,17 @@ func _step_hits(level: Level) -> void:
 			return
 		if not _alive(p):
 			continue
-		if FangBoss.is_super(p):
+		if BossCombat.is_super(p):
 			# #1929.
 			if not LevelTriggers.character_sensor_box(p).intersects(body_rect()):
 				continue
 		else:
 			# #1930: cayendo, en bola.
-			if p.ysp <= 0 or not FangBoss.is_attacking(p) \
-					or not FangBoss.bottom_sensor(p).intersects(body_rect()):
+			if p.ysp <= 0 or not BossCombat.is_attacking(p) \
+					or not BossCombat.bottom_sensor(p).intersects(body_rect()):
 				continue
-			FangBoss._set_speed_x(p,
-				FangBoss._speed_x(p) * C.FF2_BOSS_BOUNCE_X_NUM / C.FF2_BOSS_BOUNCE_X_DEN)
+			BossCombat.set_speed_x(p,
+				BossCombat.speed_x(p) * C.FF2_BOSS_BOUNCE_X_NUM / C.FF2_BOSS_BOUNCE_X_DEN)
 		p.ysp = -p.ysp
 		invuln = C.EGGMAN_HIT_INVULN
 		hits_left -= 1

@@ -6,7 +6,8 @@ extends RefCounted
 ## fijos. Los valores esperados se midieron ANTES del refactor: si cambian, la
 ## prueba dice cuál cambió.
 
-const SimScript := preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall_sim.gd")
+const H := preload("res://engine/tests/helpers.gd")
+const SimScript :=preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall_sim.gd")
 const SCENES := preload("res://levels/final_fall/act_2/scenes/act2_scenes.gd")
 
 const DEATH_EGG_MAX_TICKS := 3000
@@ -27,7 +28,12 @@ const EXPECTED_ACT2_METAL := "811918891914687b1c077d4d19651eefca8ec72ca324a54a6d
 ## A287 (MONITOR_CONTENT_FIXES): actualizada porque el monitor 148 del Acto 2
 ## pasa de "super_form" a "feather"; con MONITOR_CONTENT_FIXES vacío da la
 ## huella anterior (7d37c31ef40ecfc19f5bbea06158590c0db916b78e156cd8a477e80564813d6f).
-const EXPECTED_LOADER := "83cfac7b5dded9f52cee415b54e71cf740aa42c49909e3b69f62e4ebfc3466aa"
+## A294: actualizada porque Fang, Eggman y la plataforma de arena cambian de
+## carpeta (la huella lleva la ruta del script) y Fang hereda de BossActor los
+## campos _escape_speed y _escape_units, que no usa. Deshaciendo solo esas dos
+## cosas da la huella anterior
+## (83cfac7b5dded9f52cee415b54e71cf740aa42c49909e3b69f62e4ebfc3466aa).
+const EXPECTED_LOADER := "d6c64eba64e6ba79b6001acd4d2adb6e97b2a46edf274dd4cfce75c13d54912c"
 
 
 # --- Huella ---------------------------------------------------------------
@@ -209,15 +215,28 @@ static func loader_digest() -> String:
 	var lines: PackedStringArray = []
 	for path in ["res://assets/final_fall/layout/act1.json", "res://assets/final_fall/layout/act2.json"]:
 		for who in [0, 2]:  # Sonic y Knuckles
-			var res := ObjectLoader.load_layout(path, who)
+			var rules := H.ff_rules(1)
+			var res := ObjectLoader.load_layout(path, who, rules.trigger_types)
+			# Los jefes y las plataformas de arena los arman las reglas del acto
+			# (A294); la huella guarda lo mismo que cuando lo hacía el cargador.
+			var bosses := rules.create_bosses(res.inert, res.inert_params)
+			var fang: BossActor = null
+			var eggman: BossActor = null
+			for b: BossActor in bosses:
+				if b is FangBoss:
+					fang = b
+				else:
+					eggman = b
+			res.boss_platforms = res.boss_platforms.map(func(e: Dictionary) -> LevelObject:
+				return rules.create_arena_platform(e["id"], e["object"], e["x"], e["y"]))
 			var fields: Array = [res.ok, res.width_px, res.height_px, res.boss_lock_x, res.boss_min_x,
 				res.discarded, res.discarded_by_kind]
 			for field in ["rings", "switchers", "springs", "spikes", "monitors", "badniks",
 					"lamp_posts", "goal_parts", "boss_platforms", "platforms", "spiked_rams",
 					"knux_rocks", "triggers", "giant_rings", "ramps", "inert"]:
 				fields.append([field, _list_dump(res.get(field))])
-			fields.append(["fang", _object_dump(res.fang)])
-			fields.append(["eggman", _object_dump(res.eggman)])
+			fields.append(["fang", _object_dump(fang)])
+			fields.append(["eggman", _object_dump(eggman)])
 			fields.append(["roll_tunnel", res.roll_tunnel != null])
 			lines.append(_fmt(fields))
 	return _digest(lines)

@@ -3,7 +3,7 @@ extends RefCounted
 ## arena, esté donde esté Sonic (suelo, plataforma o aire).
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const H := preload("res://engine/tests/helpers.gd")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
@@ -16,8 +16,9 @@ const PLATFORM_SPAWN_Y := 1200
 
 
 static func _load_act1() -> Level:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
+	H.apply_ff_zone(lv, 1)
 	lv.load_level(FF1, WATER, 9, Vector2i.ZERO, LAYOUT)
 	return lv
 

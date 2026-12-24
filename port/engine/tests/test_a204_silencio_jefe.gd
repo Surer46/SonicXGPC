@@ -11,7 +11,7 @@ const SCREEN := Vector2i(426, 240)
 
 static func _make_level(act: int) -> Level:
 	var frame := C.FRAME_FINAL_FALL_1 if act == 1 else C.FRAME_FINAL_FALL_2
-	var lv := Level.new()
+	var lv: Level = H.BossLevel.new()
 	lv.zone = FinalFallRules.create(act)
 	lv.load_map(H.flat_floor_map(), null, frame)
 	lv.add_player(ReplayInput.new(), 64, 140)
@@ -207,7 +207,7 @@ func test_escenas_reales_silencio_tras_derrota() -> Variant:
 	s1.setup(SCREEN, true, ReplayInput.new())
 	var lv1: Level = s1.level
 	var m1: LevelMusic = (s1.get_node("LevelAudio") as LevelAudio).music
-	var egg := lv1.eggman
+	var egg := H.eggman(lv1)
 	egg.started = true
 	egg.hits_left = 1
 	egg.music_requested.emit("play", C.EGGMAN_MUSIC_BOSS, C.EGGMAN_MUSIC_BOSS_VOLUME)
@@ -234,7 +234,7 @@ func test_escenas_reales_silencio_tras_derrota() -> Variant:
 		s2.setup(SCREEN, true, ReplayInput.new())
 		var lv2: Level = s2.level
 		var m2: LevelMusic = (s2.get_node("LevelAudio") as LevelAudio).music
-		var zb: FinalFallAct2Boss = lv2.zone_boss
+		var zb: FinalFallAct2Boss = H.zone_boss(lv2)
 		zb.started = true
 		zb.hits_left = 1
 		zb.music_requested.emit("play", C.FF2_BOSS_MUSIC, C.FF2_BOSS_MUSIC_VOLUME)

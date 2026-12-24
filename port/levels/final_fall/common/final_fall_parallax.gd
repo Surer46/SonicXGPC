@@ -190,7 +190,8 @@ func _animate_ff1(px: LevelParallax, background: int) -> void:
 ## F10 #1878 al empezar la pelea y ningún evento lo desactiva. Al reiniciarse
 ## la pelea el fondo vuelve a su sitio.
 func _follow_boss(px: LevelParallax, level: Level) -> void:
-	var active: bool = level.zone_boss != null and level.zone_boss.get("group_209_active") == true
+	var active: bool = level.bosses.any(func(b: BossActor) -> bool:
+		return b.get("group_209_active") == true)
 	if active == px.boss_group:
 		return
 	px.boss_group = active

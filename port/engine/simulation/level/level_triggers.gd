@@ -43,14 +43,9 @@ const SUPPORTED_TYPES := [
 	"fall_intro_unlock",
 	"zone_secret",
 	"knuckles_spring_filter",
-	"fang_boss_start",
-	"fang_boss_stop",
-	"fang_limit_left",
-	"fang_limit_right",
-	"fang_boss_floor",
-	"fang_hitbox",
 ]
-## Los fang_* (A19a) solo se guardan aquí: los evalúa FangBoss con rect_of().
+## Los de ZoneRules.trigger_types solo se guardan aquí: los evalúa su dueño con
+## rect_of().
 
 
 class Trigger:

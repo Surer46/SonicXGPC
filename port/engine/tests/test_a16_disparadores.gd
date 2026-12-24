@@ -278,7 +278,8 @@ static func _count_trigger_types(list: Array) -> Dictionary:
 
 
 func test_carga_real_disparadores_act1_y_act2() -> Variant:
-	var res1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json")
+	var res1 := ObjectLoader.load_layout("res://assets/final_fall/layout/act1.json",
+		C.CHARACTER_SONIC, H.ff_rules(1).trigger_types)
 	if not res1.ok:
 		return "act1.json no cargó"
 	var want1 := {

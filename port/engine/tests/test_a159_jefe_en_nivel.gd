@@ -2,7 +2,8 @@ extends RefCounted
 ## A159: jefe final del Acto 2 en la escena real (nivel, dibujo, sonido, fin de acto).
 
 const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const H := preload("res://engine/tests/helpers.gd")
+const LEVEL_SCENE :=preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const SCREEN := Vector2i(426, 240)
 
@@ -48,7 +49,7 @@ static func _tick(s: Node, n := 1) -> void:
 static func _start_fight(s: Node) -> bool:
 	for i in 600:
 		_tick(s)
-		if s.level.zone_boss.get("started"):
+		if H.zone_boss(s.level).started:
 			return true
 	return false
 
@@ -56,7 +57,7 @@ static func _start_fight(s: Node) -> bool:
 ## Espera a que el jefe se pueda golpear desde arriba y deja caer a Sonic.
 static func _hit(s: Node) -> bool:
 	var lv: Level = s.level
-	var boss: FinalFallAct2Boss = lv.zone_boss
+	var boss: FinalFallAct2Boss = H.zone_boss(lv)
 	var p: Player = s.player
 	var x := lv.act_end.boss_min_x + 16
 	var floor_y := _floor_y(lv, x)
@@ -89,7 +90,7 @@ static func _press_button(s: Node) -> void:
 func test_jefe_creado_por_la_zona() -> Variant:
 	var s: Node = SCENE_2.instantiate()
 	s.setup(SCREEN, true, ReplayInput.new())
-	var boss: Variant = s.level.zone_boss
+	var boss: Variant = H.zone_boss(s.level)
 	var inert: Array = s.level.inert_objects.map(func(e: Dictionary) -> String: return str(e["object"]))
 	var left: Array = inert.filter(func(n: String) -> bool:
 		return n == FinalFallAct2Boss.BODY_NAME or n in FinalFallAct2Boss.PART_NAMES)
@@ -98,7 +99,7 @@ func test_jefe_creado_por_la_zona() -> Variant:
 	s.free()
 	var one: Node = load("res://levels/final_fall/act_1/final_fall_1.tscn").instantiate()
 	one.setup(SCREEN, true, ReplayInput.new())
-	got.append(one.level.zone_boss == null and one.level.eggman != null)
+	got.append(H.zone_boss(one.level) == null and H.eggman(one.level) != null)
 	one.free()
 	var want := [true, [], true, FinalFallAct2Boss.PART_NAMES.size(), true]
 	return true if got == want else "zona %s" % [got]
@@ -107,7 +108,7 @@ func test_jefe_creado_por_la_zona() -> Variant:
 func test_pelea_completa_hasta_el_recuento() -> Variant:
 	var s := _scene()
 	var lv: Level = s.level
-	var boss: FinalFallAct2Boss = lv.zone_boss
+	var boss: FinalFallAct2Boss = H.zone_boss(lv)
 	var view: LevelObjectsView = s.objects_view
 	var audio := GameAudio.shared()
 	var sounds: Array = []
@@ -183,7 +184,7 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 		_stand(s.player, ahead, _floor_y(lv, x))
 		_tick(s)
 		for part: Dictionary in boss.visible_parts():
-			var sprite := view.sprite_of("zboss_%s" % part["key"])
+			var sprite := view.sprite_of(part["key"])
 			if sprite != null and sprite.visible and str(part["id"]) == str(boss.part_ids["Meteor Debri 2"]):
 				rocks_seen = true
 		escape_seen = escape_seen or (view.sprite_of("zboss_escape") != null
@@ -232,7 +233,7 @@ func test_pelea_completa_hasta_el_recuento() -> Variant:
 func test_morir_en_la_pelea_y_repetirla() -> Variant:
 	var s := _scene()
 	var lv: Level = s.level
-	var boss: FinalFallAct2Boss = lv.zone_boss
+	var boss: FinalFallAct2Boss = H.zone_boss(lv)
 	var audio := GameAudio.shared()
 	var level_music := audio.current_music_id()
 	var level_volume := audio.music_volume()

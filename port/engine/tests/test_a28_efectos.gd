@@ -3,7 +3,8 @@ extends RefCounted
 ## esperados salen de los eventos, del layout y de animations.json, no de las
 ## constantes de la vista.
 
-const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
+const H := preload("res://engine/tests/helpers.gd")
+const VIEW :=preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
@@ -515,7 +516,7 @@ func test_restos_y_explosiones_de_fang() -> Variant:
 	var sc := _scene()
 	var level: Level = sc.level
 	var v := _view(level)
-	var fang: FangBoss = level.fang
+	var fang: FangBoss = H.fang(level)
 	v.tick()
 	# [N de 'Active N', object_handle].
 	var objects := [[76, 983], [77, 1007], [78, 1000], [79, 996], [80, 1042]]
@@ -556,7 +557,7 @@ func test_direccion_de_active_77() -> Variant:
 	var sc := _scene()
 	var level: Level = sc.level
 	var v := _view(level)
-	var fang: FangBoss = level.fang
+	var fang: FangBoss = H.fang(level)
 	var want := PlayerAnimationData.for_object(1007)
 	var right: Texture2D = want.get_direction(0, 0).textures[0]
 	var left: Texture2D = want.get_direction(0, 16).textures[0]
@@ -781,7 +782,7 @@ func _play_forced(with_effects: bool) -> Array:
 	level.knux_rocks[0]._break_rock(p, false, level)
 	level.giant_rings[0]._add_sparkle(level)
 	level.giant_rings[0].remove()
-	level.fang.effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
+	H.fang(level).effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
 	var h := 0
 	var most := 0
 	for i in 300:
@@ -821,8 +822,8 @@ func test_sin_fugas() -> Variant:
 		m.step(level)
 	level.giant_rings[0].remove()
 	level.knux_rocks[0]._break_rock(p, false, level)
-	level.fang.effect_requested.emit("Effects_Explosion01", Vector2i(300, 400))
-	level.fang.effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
+	H.fang(level).effect_requested.emit("Effects_Explosion01", Vector2i(300, 400))
+	H.fang(level).effect_requested.emit("crabexplode1", Vector2i(p.pixel_x(), p.pixel_y()))
 	v.tick()
 	var most := v.effects.count()
 	for i in 600:

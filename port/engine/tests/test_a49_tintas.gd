@@ -49,7 +49,7 @@ static func _is_normal(sprite: Sprite2D) -> bool:
 
 func _make_scene(act: int) -> Array:
 	var root := Node2D.new()
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(427, 240)
 	root.add_child(lv)
 	var col := FF1 if act == 1 else FF2
@@ -80,8 +80,8 @@ func test_level_effects_mezclas_y_control_normal() -> Variant:
 	var shared_mat: CanvasItemMaterial = null
 
 	# Effects_Explosion01 (424) y Boss Explosion (645, normal)
-	fx_node._on_eggman_effect("Effects_Explosion01", Vector2i(100, 100))
-	fx_node._on_eggman_effect("Boss Explosion", Vector2i(120, 100))
+	fx_node._on_event_effect("Effects_Explosion01", Vector2i(100, 100))
+	fx_node._on_event_effect("Boss Explosion", Vector2i(120, 100))
 	# Explosion (913, estela de pedazos de explosión)
 	fx_node._spawn(fx_node.KIND_ONCE, 913, 4, Vector2i(140, 100))
 	# Active 81 (1040), Active 82 (1048) y Boss Destroy (900, normal)
