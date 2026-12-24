@@ -3,7 +3,7 @@ extends RefCounted
 ## Capa a la resolución real de la ventana (A209). El juego se dibuja a 240
 ## líneas y se amplía; esta capa es un viewport de RenderingServer del tamaño de
 ## la ventana que dibuja la imagen del juego en el mismo sitio que hoy (nearest)
-## y, encima, lo que le pidan en coordenadas lógicas de la vista, con filtro
+## y, mientras existe, es lo único que se presenta en pantalla (A246). Encima, lo que le pidan en coordenadas lógicas de la vista, con filtro
 ## lineal y mipmaps.
 ##
 ## Es compartida: se crea con el primer acquire() y libera sus RID con el último
@@ -90,6 +90,21 @@ static func view_transform(view: Vector2i, rect: Rect2) -> Transform2D:
 		return Transform2D.IDENTITY
 	var scale := rect.size / Vector2(view)
 	return Transform2D(Vector2(scale.x, 0.0), Vector2(0.0, scale.y), rect.position)
+
+
+## Franjas de la ventana que quedan fuera de rect (como mucho cuatro).
+static func margin_rects(window: Vector2i, rect: Rect2) -> Array[Rect2]:
+	var full := Vector2(window)
+	var out: Array[Rect2] = []
+	for strip: Rect2 in [
+		Rect2(0.0, 0.0, full.x, rect.position.y),
+		Rect2(0.0, rect.end.y, full.x, full.y - rect.end.y),
+		Rect2(0.0, rect.position.y, rect.position.x, rect.size.y),
+		Rect2(rect.end.x, rect.position.y, full.x - rect.end.x, rect.size.y),
+	]:
+		if strip.size.x > 0.0 and strip.size.y > 0.0:
+			out.append(strip)
+	return out
 
 
 ## Rectángulo de la ventana que ocupa ahora la imagen del juego.
@@ -184,6 +199,8 @@ static func transform_of(node: Node) -> Transform2D:
 ## completa, cambio de tamaño o de aspecto).
 func refresh() -> void:
 	var root := _root()
+	# Cada cuadro: Window vuelve a enganchar la raíz al cambiar de tamaño.
+	_present_root(root, false)
 	var window := ScreenMode.window_size()
 	var view := root.content_scale_size
 	var integer := root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER
@@ -195,7 +212,9 @@ func refresh() -> void:
 	var rs := RenderingServer
 	rs.viewport_set_size(_viewport, window.x, window.y)
 	rs.canvas_item_clear(_background)
-	rs.canvas_item_add_rect(_background, Rect2(Vector2.ZERO, Vector2(window)), Color.BLACK)
+	# Solo las franjas negras: bajo la imagen del juego no se rellena dos veces.
+	for margin in margin_rects(window, _rect):
+		rs.canvas_item_add_rect(_background, margin, Color.BLACK)
 	rs.canvas_item_add_texture_rect(_background, _rect, root.get_texture().get_rid())
 	rs.canvas_item_set_transform(_content, view_transform(view, _rect))
 	rs.viewport_attach_to_screen(_viewport, Rect2(Vector2.ZERO, Vector2(window)))
@@ -203,6 +222,23 @@ func refresh() -> void:
 
 static func _root() -> Window:
 	return (Engine.get_main_loop() as SceneTree).root
+
+
+## A246: mientras la capa existe solo ella se presenta en pantalla (la imagen
+## del juego va dentro). Con dos viewports enganchados, el renderizador
+## Compatibility intercambia búferes dos veces por cuadro: con vsync, 30 fps en
+## una pantalla de 60 Hz. La raíz sigue dibujándose a su textura.
+func _present_root(root: Window, on_screen: bool) -> void:
+	var rs := RenderingServer
+	var viewport := root.get_viewport_rid()
+	if on_screen:
+		rs.viewport_set_update_mode(viewport, RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE)
+		# Con la ventana de ahora: pudo cambiar después del último cuadro.
+		rs.viewport_attach_to_screen(viewport, screen_rect(root.content_scale_size, ScreenMode.window_size(),
+				root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER))
+	else:
+		rs.viewport_set_update_mode(viewport, RenderingServer.VIEWPORT_UPDATE_ALWAYS)
+		rs.viewport_attach_to_screen(viewport, Rect2(), DisplayServer.INVALID_WINDOW_ID)
 
 
 func _create() -> void:
@@ -235,6 +271,7 @@ func _destroy() -> void:
 	tree.node_added.disconnect(_on_node_added)
 	tree.root.focus_entered.disconnect(_on_focus_entered)
 	rs.frame_pre_draw.disconnect(refresh)
+	_present_root(tree.root, true)
 	rs.viewport_set_active(_viewport, false)
 	rs.viewport_attach_to_screen(_viewport, Rect2(), DisplayServer.INVALID_WINDOW_ID)
 	for rid in [_content, _background, _canvas, _viewport]:
@@ -272,6 +309,10 @@ class Mirror extends RefCounted:
 	## Lo dibujado en el último sync(), en orden: {sprite, texture, rect,
 	## transform, alpha}; rect es local a transform, en coordenadas de la vista.
 	var drawn: Array[Dictionary] = []
+	## Veces que se han vuelto a enviar los comandos de dibujo (pruebas).
+	var emissions := 0
+	## Lo que tapa y el tamaño de la imagen del juego en el último envío.
+	var _covered: Array = []
 
 	func _init(p_source: Node2D, p_resolve: Callable, p_covers: Callable) -> void:
 		_source = p_source
@@ -290,6 +331,7 @@ class Mirror extends RefCounted:
 
 	func release() -> void:
 		drawn.clear()
+		_covered = []
 		if _layer == null:
 			return
 		RenderingServer.free_rid(_item)
@@ -300,7 +342,7 @@ class Mirror extends RefCounted:
 		_layer = null
 		if is_instance_valid(_source):
 			for node in _source.find_children("*", "Sprite2D", true, false):
-				(node as Sprite2D).visibility_layer = 1
+				_set_visibility_layer(node as Sprite2D, 1)
 
 	func _on_frame() -> void:
 		if is_instance_valid(_source) and _source.is_inside_tree():
@@ -319,21 +361,39 @@ class Mirror extends RefCounted:
 			var order := HdLayer.layer_of(_source) * 2
 			_item = _layer.create_item(order)
 			_cover_item = _layer.create_item(order + 1, true)
+		var alpha := _source.modulate.a * (1.0 - _layer.cover_alpha(_source))
+		var next: Array[Dictionary] = []
+		for node in _source.find_children("*", "Sprite2D", true, false):
+			_collect_sprite(node as Sprite2D, alpha, next)
+		# Copia: quien tapa puede devolver siempre la misma lista y cambiarla.
+		var covers: Array[Rect2] = []
+		covers.assign(_covers.call())
+		var covered: Array = [covers, HdLayer._root().get_texture().get_size()]
+		# Quieto: los comandos ya enviados siguen valiendo (A246).
+		if next == drawn and covered == _covered:
+			return
+		drawn = next
+		_covered = covered
+		emissions += 1
 		RenderingServer.canvas_item_clear(_item)
 		RenderingServer.canvas_item_clear(_cover_item)
-		drawn.clear()
-		var alpha := _source.modulate.a * (1.0 - _layer.cover_alpha(_source))
-		for node in _source.find_children("*", "Sprite2D", true, false):
-			_draw_sprite(node as Sprite2D, alpha)
-		for rect: Rect2 in _covers.call():
+		for piece: Dictionary in drawn:
+			RenderingServer.canvas_item_add_set_transform(_item, piece["transform"])
+			RenderingServer.canvas_item_add_texture_rect(_item, piece["rect"],
+					(piece["texture"] as Texture2D).get_rid(), false, piece["color"])
+		for rect: Rect2 in covered[0]:
 			_layer.add_game_rect(_cover_item, rect)
 
-	func _draw_sprite(sprite: Sprite2D, alpha: float) -> void:
+	static func _set_visibility_layer(sprite: Sprite2D, value: int) -> void:
+		if sprite.visibility_layer != value:
+			sprite.visibility_layer = value
+
+	func _collect_sprite(sprite: Sprite2D, alpha: float, out: Array[Dictionary]) -> void:
 		var piece: Dictionary = _resolve.call(sprite)
 		if piece.is_empty():
-			sprite.visibility_layer = 1
+			_set_visibility_layer(sprite, 1)
 			return
-		sprite.visibility_layer = 0
+		_set_visibility_layer(sprite, 0)
 		if not HdLayer.is_shown(sprite):
 			return
 		var xf := HdLayer.transform_of(sprite)
@@ -345,6 +405,5 @@ class Mirror extends RefCounted:
 		var rect: Rect2 = piece["rect"]
 		var color := sprite.modulate * sprite.self_modulate
 		color.a *= alpha
-		RenderingServer.canvas_item_add_set_transform(_item, xf)
-		RenderingServer.canvas_item_add_texture_rect(_item, rect, texture.get_rid(), false, color)
-		drawn.append({"sprite": sprite, "texture": texture, "rect": rect, "transform": xf, "alpha": color.a})
+		out.append({"sprite": sprite, "texture": texture, "rect": rect, "transform": xf,
+				"color": color, "alpha": color.a})
