@@ -98,8 +98,20 @@ func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
 	_build_nodes()
 
 	_setup_done = true
+	ScreenOccupancy.register(self)
 	_apply_layout()
 	_apply_phase_visuals()
+
+
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var shown := is_visible_in_tree() if is_inside_tree() else visible
+	if not _setup_done or not shown:
+		return out
+	var r := UiText.visible_rect(_prompt_text)
+	if r.size != Vector2.ZERO:
+		out.append(r)
+	return out
 
 
 func is_mobile() -> bool:

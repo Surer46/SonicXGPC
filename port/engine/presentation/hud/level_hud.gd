@@ -121,6 +121,9 @@ var override_offsets: Dictionary = {}
 ## Oculta el marcador de pausa del HUD cuando los controles táctiles mandan
 ## (A87), p. ej. en el editor de posiciones.
 var suppress_hud_pause := false
+## true cuando una pantalla opaca (p. ej. opciones de la pausa táctil) tapa el
+## HUD por completo: ScreenOccupancy no debe esquivarlo.
+var covered_by_menu := false
 
 var _level: Node = null
 var _panel_data: PlayerAnimationData = null
@@ -135,8 +138,6 @@ var _apostrophe: Texture2D = null
 var _recolored := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
 var _blink_ticks := -1
-var _last_stats_offset := Vector2i.ZERO
-var _last_lives_offset := Vector2i.ZERO
 var _icon_override_dir: PlayerAnimationData.Direction = null
 var _icon_override_material: Material = null
 
@@ -300,7 +301,7 @@ func group_rect(group_id: String) -> Rect2i:
 ## Zonas que tapa el HUD (ver ScreenOccupancy).
 func screen_occupied_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	if not visible or panel == null:
+	if not visible or covered_by_menu or panel == null:
 		return out
 	for group_id: String in HudLayout.HUD_GROUPS:
 		out.append(Rect2(group_rect(group_id)))
@@ -392,10 +393,6 @@ func _refresh() -> void:
 	var off_lives := safe.position + _group_offset(view, "lives")
 	var off_effects := safe.position + _group_offset(view, "effects")
 	view = safe.size
-	var stats_moved := off_stats != _last_stats_offset
-	var lives_moved := off_lives != _last_lives_offset
-	_last_stats_offset = off_stats
-	_last_lives_offset = off_lives
 
 	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
 	var character_name: String = str(CHARACTER_NAMES[who])
@@ -413,27 +410,27 @@ func _refresh() -> void:
 
 	var at := layouts.position_of(layout_name, "score", view, digit) + off_stats
 	var text := str(maxi(_target_int(target, "score"), 0))
-	if text != score_text or stats_moved:
-		score_text = text
-		_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH)
+	var rewrite := text != score_text
+	score_text = text
+	_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	score_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "tiempo", view, digit) + off_stats
 	text = format_time(_target_int(target, "act_time"))
-	if text != time_text or stats_moved:
-		time_text = text
-		_write(time_node, "tiempo", text, at.x)
+	rewrite = text != time_text
+	time_text = text
+	_write(time_node, "tiempo", text, at.x, rewrite)
 	time_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "anillos", view, digit) + off_stats
 	text = str(maxi(_target_int(target, "rings"), 0))
-	if text != rings_text or stats_moved:
-		rings_text = text
-		_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH)
+	rewrite = text != rings_text
+	rings_text = text
+	_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	rings_node.position = Vector2(0, at.y)
 	at = layouts.position_of(layout_name, "vidas", view, digit) + off_lives
 	text = str(maxi(_target_int(target, "lives"), 0))
-	if text != lives_text or lives_moved:
-		lives_text = text
-		_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH)
+	rewrite = text != lives_text
+	lives_text = text
+	_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	lives_node.position = Vector2(0, at.y)
 
 	var fields := {"score": score_node, "tiempo": time_node, "anillos": rings_node}
@@ -544,7 +541,20 @@ func _place_plate(plate: HudPlate, row: String, field: Node2D, view: Vector2i, o
 
 
 ## Dibuja text (dígitos, ' y ") de izquierda a derecha desde x, dentro de field.
-func _write(field: Node2D, piece: String, text: String, x: int) -> void:
+## Si rewrite es false, solo recoloca los glifos cuando x ha cambiado.
+func _write(field: Node2D, piece: String, text: String, x: int, rewrite := true) -> void:
+	if not rewrite:
+		if field.get_child_count() == 0:
+			return
+		var first := field.get_child(0) as Sprite2D
+		var delta_x := float(x) - first.position.x
+		if delta_x == 0.0:
+			return
+		for i in field.get_child_count():
+			var sprite := field.get_child(i) as Sprite2D
+			if sprite.visible:
+				sprite.position.x += delta_x
+		return
 	while field.get_child_count() < text.length():
 		_new_sprite(field, "Glyph%d" % field.get_child_count())
 	var cursor := x

@@ -45,6 +45,7 @@ var _background: MenuBackground = null
 var _header: MenuHeader = null
 var _touch_view: OptionsTouchView = null
 var _editor: LayoutEditor = null
+var _covered_hud: LevelHud = null
 var _retired: Array[Node] = []
 
 
@@ -53,6 +54,8 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PREDELETE:
+		_release_covered_hud()
 	if what == NOTIFICATION_PREDELETE:
 		_flush_retired()
 
@@ -396,6 +399,7 @@ func _rebuild() -> void:
 
 	if _touch_mode:
 		_build_touch()
+		_sync_hud_covered()
 		return
 
 	_touch_view.set_active(false)
@@ -411,6 +415,7 @@ func _rebuild() -> void:
 		_classic.set_rows(_rows)
 		_classic.set_active(true)
 	selected_row = clampi(selected_row, 0, maxi(_row_count() - 1, 0))
+	_sync_hud_covered()
 
 
 ## En la táctil la vista clásica queda oculta; su tabla de CONTROLS sigue dando
@@ -721,6 +726,7 @@ func _on_editor_closed(saved: bool) -> void:
 func _set_content_visible(value: bool) -> void:
 	if not _touch_mode:
 		_classic.set_active(value)
+		_sync_hud_covered()
 		return
 	if _background != null:
 		_background.visible = value
@@ -730,3 +736,25 @@ func _set_content_visible(value: bool) -> void:
 		_touch_view.set_active(value)
 	if _engine_tab != null:
 		_engine_tab.visible = value
+	_sync_hud_covered()
+
+
+## Mientras la vista táctil tapa el nivel, el contador de FPS no esquiva el HUD.
+func _sync_hud_covered() -> void:
+	var shown := is_visible_in_tree() if is_inside_tree() else visible
+	var cover := shown and is_touch_view() and _editor == null
+	if cover and live_hud.is_valid():
+		var hud := live_hud.call() as LevelHud
+		if is_instance_valid(hud):
+			if _covered_hud != hud:
+				_release_covered_hud()
+			_covered_hud = hud
+			_covered_hud.covered_by_menu = true
+			return
+	_release_covered_hud()
+
+
+func _release_covered_hud() -> void:
+	if is_instance_valid(_covered_hud):
+		_covered_hud.covered_by_menu = false
+	_covered_hud = null

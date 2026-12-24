@@ -309,6 +309,28 @@ func place_texts() -> Array[String]:
 	return out
 
 
+func occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not visible or _phase == Phase.HIDDEN:
+		return out
+	if _confirm:
+		var panel := _overlay.panel_rect()
+		if panel.has_area():
+			out.append(panel)
+		return out
+	if _title != null and _title.visible and _title.texture != null:
+		out.append(Rect2(_title.position, _title.texture.get_size()))
+	for id: String in _rows:
+		var rect := plate_hit_rect(id)
+		if rect.has_area():
+			out.append(rect)
+	var thumb := thumbnail_rect()
+	if thumb.has_area():
+		out.append(thumb)
+	out.append_array(place_rects())
+	return out
+
+
 func _on_frame_drawn() -> void:
 	if _phase != Phase.CAPTURING:
 		return

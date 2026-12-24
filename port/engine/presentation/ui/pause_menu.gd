@@ -98,8 +98,20 @@ func setup(p_view: Vector2i, p_settings: UserSettings = null, p_mobile := false)
 	_settings = p_settings if p_settings != null else UserSettings.active()
 	_mobile = p_mobile
 	_build()
+	ScreenOccupancy.register(self)
 	visible = false
 	_screen = Screen.CLOSED
+
+
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not visible or _screen == Screen.CLOSED or _screen == Screen.OPTIONS or _screen == Screen.DONE or _closing:
+		return out
+	if _touch_view != null and _touch_view.is_active():
+		return _touch_view.occupied_rects()
+	if _classic != null:
+		return _classic.occupied_rects()
+	return out
 
 
 func screen() -> Screen:
