@@ -204,8 +204,8 @@ func test_d_pies_en_pendiente_de_30() -> Variant:
 	return true
 
 
-# e) Modo clásico: lo mismo que antes de A27 (valores de test_a10 anteriores):
-# sectores de 45°, desplazamiento sin ajuste y la espera también gira.
+# e) Modo clásico (A285): sectores de 45° con margen, desplazamiento sin ajuste
+# y las poses que no son caminar/correr/carrera van rectas.
 func test_e_modo_clasico() -> Variant:
 	if PlayerAnimator.CLASSIC_ROTATION_DEFAULT:
 		return "por defecto debe ser el modo fluido"
@@ -222,10 +222,11 @@ func test_e_modo_clasico() -> Variant:
 	a.tick()
 	got.append([a.anim, a.rotation_angle])
 	p.free()
+	# 0x10 y 0x11 no cambian: con el sector 0 anterior el margen llega a 24.
 	var want := [
 		[45, Vector2(-4, 4)], [90, Vector2(-6, 0)], [315, Vector2(4, 4)],
-		[0, Vector2(0, 6)], [0, Vector2(0, 6)], [45, Vector2(-4, 4)],
-		[PlayerAnimator.ANIM_IDLE, 0x20],
+		[0, Vector2(0, 6)], [0, Vector2(0, 6)], [0, Vector2(0, 6)],
+		[PlayerAnimator.ANIM_IDLE, 0],
 	]
 	if got != want:
 		return "clásico: %s, esperado %s" % [str(got), str(want)]

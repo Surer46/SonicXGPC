@@ -53,8 +53,8 @@ const ANIM_HANG := 15
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
 ## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
 ## y G == 80 (no cambia de animación): ahí se queda la anterior.
-## Las velocidades PEELOUT_*_SPEED* son las del modo clásico; por defecto las
-## piernas van al ritmo de anim_ticks (A31). La secuencia no cambia.
+## Las velocidades PEELOUT_*_SPEED* son la referencia del original; las
+## piernas van al ritmo de anim_ticks (A31 / A31b). La secuencia no cambia.
 const PEELOUT_ANIM_WALK_MAX := 40
 const PEELOUT_ANIM_RUN_MAX := 80
 const PEELOUT_WALK_SPEED_DIV := 4
@@ -98,21 +98,20 @@ const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
 
-# --- Ritmo de las animaciones (A31 / A31b, docs/DECISIONES.md) ---------------
-## Por defecto: mínimo entre el ritmo del original y Sonic_Animate de Sonic 2/3.
+# --- Ritmo de las animaciones (A31 / A31b / A285, docs/DECISIONES.md) --------
+## Mínimo entre el ritmo del original y Sonic_Animate de Sonic 2/3.
 ## Caminar, correr, carrera rápida y peel-out: max(0, 8 - floor(|gsp| / 256)) + 1.
 ## Bola: max(0, 4 - floor(|gsp| / 256)) + 1. Spindash: 1 tick por imagen siempre.
 ## Cuando el original (anim_speed) es más rápido, anim_ticks devuelve 0 y se usa
-## el acumulador de Fusion. Con classic_pace vuelve siempre al ritmo original.
-const CLASSIC_PACE_DEFAULT := false
+## el acumulador de Fusion. Es el mismo ritmo en ANIMATION = SMOOTH y CLASSIC.
 const PACE_BASE_TICKS := 8
 const PACE_ROLL_BASE_TICKS := 4
 const PACE_MIN_TICKS := 1
 const PACED_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 
-# --- Rotación en pendientes (A27, docs/DECISIONES.md) -----------------------
+# --- Rotación en pendientes (A27 / A285, docs/DECISIONES.md) ----------------
 ## Por defecto, fluida: el sprite toma el ángulo exacto del suelo (256 unidades
-## = 360°). Con classic_rotation vuelve a los pasos de 45° de Sonic 2.
+## = 360°). Con classic_rotation vuelve a los pasos de 45° de Sonic 3, con margen.
 const CLASSIC_ROTATION_DEFAULT := false
 ## ESTIMADO (recuerdo de Mania): suelo casi plano, el sprite queda derecho con el
 ## ángulo a esta distancia de 0 o menos, en unidades de 256.
@@ -124,12 +123,17 @@ const ANGLE_FULL := 0x100
 const QUADRANT_HALF := 0x20
 const QUADRANT_MASK := 0x3F
 
-## Modo clásico (Sonic 2, Sonic_Animate): el ángulo del suelo (0..255, MD) se
+## Modo clásico (Sonic 3, loc_126A4): el ángulo del suelo (0..255, MD) se
 ## redondea a 8 sectores de 45°:
 ## sector = ((ángulo - (1 si 0 < ángulo < $80)) + $10) >> 5 (byte).
-## Gira cualquier pose en el suelo salvo la bola, como antes de A27.
+## Solo giran caminar, correr y carrera rápida (también en el aire sin bola);
+## las demás poses van rectas. Con sector anterior se mantiene mientras la
+## diferencia con signo respecto a su centro no pase de $10 + el margen.
 const ROTATION_SECTOR_BIAS := 0x10
 const ROTATION_SECTOR_SHIFT := 5
+const ROTATION_SECTOR_STEP := 0x20
+const CLASSIC_ROTATION_MARGIN := 8
+const CLASSIC_ROTATING_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
 
@@ -179,8 +183,6 @@ var accumulator := 0
 ## Duración en ticks de la imagen actual en el ritmo de Sonic 3 (A31); ahí
 ## accumulator cuenta ticks. 0: la animación va con el acumulador de Fusion.
 var frame_hold := 0
-## Ritmo del original en caminar, correr, bola, spindash y peel-out, en lugar del de A31b.
-var classic_pace := CLASSIC_PACE_DEFAULT
 ## Pasadas completas (para repeat N > 0).
 var loops := 0
 ## repeat N > 0 terminado: queda en la última imagen.
@@ -189,6 +191,8 @@ var finished := false
 var classic_rotation := CLASSIC_ROTATION_DEFAULT
 ## Giro que se dibuja, en unidades de ángulo (0..255, horario en pantalla).
 var rotation_angle := 0
+## Sector de 45° anterior en modo clásico (A285); -1 si no había pose que gire.
+var _classic_sector := -1
 ## Píxel donde se dibuja (el centro del target).
 var draw_x := 0
 var draw_y := 0
@@ -229,9 +233,7 @@ func _ready() -> void:
 
 
 func _apply_animation_from_settings() -> void:
-	var classic := UserSettings.is_classic_animation()
-	classic_pace = classic
-	classic_rotation = classic
+	classic_rotation = UserSettings.is_classic_animation()
 
 
 func _physics_process(_delta: float) -> void:
@@ -255,7 +257,7 @@ func tick() -> void:
 	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
 	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
 	# un tick aunque la velocidad sea 100.
-	var ticks := anim_ticks(p, anim, classic_pace, d.speed)
+	var ticks := anim_ticks(p, anim, d.speed)
 	if changed:
 		frame_hold = ticks
 	elif ticks > 0:
@@ -265,7 +267,7 @@ func tick() -> void:
 			frame_hold = 0
 			accumulator = 0
 		advance(anim_speed(p, anim, d.speed))
-	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
+	rotation_angle = _update_rotation(p, anim)
 	_place(p, current_direction())
 
 
@@ -286,7 +288,7 @@ func show_initial_pose() -> void:
 	var d := current_direction()
 	if d == null:
 		return
-	rotation_angle = rotation_angle_for(p, anim, classic_rotation)
+	rotation_angle = _update_rotation(p, anim)
 	_place(p, d)
 
 
@@ -545,11 +547,9 @@ static func _anim_by_speed(p: Player) -> int:
 
 
 ## Ticks por imagen en el ritmo de Sonic 2/3 (A31 / A31b); 0 si la animación va
-## con la velocidad de anim_speed (modo clásico, una animación sin ese ritmo, o
-## cuando el ritmo del original es más rápido que la fórmula).
-static func anim_ticks(p: Player, index: int, classic := CLASSIC_PACE_DEFAULT, data_speed := 0) -> int:
-	if classic:
-		return 0
+## con la velocidad de anim_speed (una animación sin ese ritmo, o cuando el
+## ritmo del original es más rápido que la fórmula).
+static func anim_ticks(p: Player, index: int, data_speed := 0) -> int:
 	if index == ANIM_SPINDASH:
 		return PACE_MIN_TICKS
 	if index == ANIM_ROLL:
@@ -580,7 +580,8 @@ static func peelout_leg_speed_px(counter: int) -> int:
 
 ## Velocidad de la animación este tick: la dinámica del original (a=19) en
 ## caminar, correr, rodar y spindash; la del JSON en las demás. En caminar y
-## correr solo se usa en el modo clásico (ver anim_ticks).
+## correr es la referencia con la que _min_with_classic decide si manda el
+## acumulador de Fusion (ver anim_ticks).
 static func anim_speed(p: Player, index: int, data_speed: int) -> int:
 	if p.peelout:
 		# Carga (gsp = 0): velocidad por CS.G (#42/#43); la anim 29 no la cambia.
@@ -631,15 +632,57 @@ static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATIO
 	return a
 
 
-## Sector del modo clásico (0..7, pasos de 45° en sentido horario en pantalla,
-## como el ángulo MD). En el aire y rodando, 0.
-static func rotation_sector_for(p: Player, index: int) -> int:
-	if not p.grounded or p.rolling or index == ANIM_ROLL:
+## Giro que se dibuja este tick. En clásico guarda el sector anterior de este
+## animador (A285); SMOOTH no tiene estado.
+func _update_rotation(p: Player, index: int) -> int:
+	if not classic_rotation:
+		_classic_sector = -1
+		return rotation_angle_for(p, index, false)
+	if not classic_rotates(p, index):
+		_classic_sector = -1
 		return 0
-	var a := p.ground_angle & ANGLE_MASK
+	_classic_sector = rotation_sector_step(p.ground_angle, _classic_sector)
+	return _classic_sector << ROTATION_SECTOR_SHIFT
+
+
+## true si la pose gira en modo clásico: caminar, correr y carrera rápida, en
+## el suelo o en el aire sin bola (loc_126A4 no mira si está en el suelo).
+static func classic_rotates(p: Player, index: int) -> bool:
+	if not CLASSIC_ROTATING_ANIMS.has(index):
+		return false
+	return not p.rolling and index != ANIM_ROLL
+
+
+## Cálculo de hoy sin estado (Sonic_Animate): sector 0..7 de 45° en sentido
+## horario en pantalla, como el ángulo MD.
+static func rotation_sector_from_angle(angle: int) -> int:
+	var a := angle & ANGLE_MASK
 	if a > 0 and a < ANGLE_HALF:
 		a -= 1
 	return ((a + ROTATION_SECTOR_BIAS) & ANGLE_MASK) >> ROTATION_SECTOR_SHIFT
+
+
+## Sector del modo clásico (0..7). Las poses que no giran van rectas (0).
+static func rotation_sector_for(p: Player, index: int) -> int:
+	if not classic_rotates(p, index):
+		return 0
+	return rotation_sector_from_angle(p.ground_angle)
+
+
+## Regla clásica con margen (A285). Función pura (ángulo, sector anterior) ->
+## sector. previous_sector < 0: sin sector anterior, el cálculo de hoy. Con
+## sector anterior se mantiene mientras la diferencia con signo entre el ángulo
+## y el centro del sector (sector * 45°) no pase de 22,5° + 11,25°; al pasarla
+## pasa al sector del cálculo de hoy (puede saltar más de uno).
+static func rotation_sector_step(angle: int, previous_sector: int) -> int:
+	if previous_sector < 0:
+		return rotation_sector_from_angle(angle)
+	var a := angle & ANGLE_MASK
+	var center := (previous_sector * ROTATION_SECTOR_STEP) & ANGLE_MASK
+	var diff := ((a - center + ANGLE_HALF) & ANGLE_MASK) - ANGLE_HALF
+	if absi(diff) > ROTATION_SECTOR_BIAS + CLASSIC_ROTATION_MARGIN:
+		return rotation_sector_from_angle(angle)
+	return previous_sector
 
 
 func _place(p: Player, d: PlayerAnimationData.Direction) -> void:

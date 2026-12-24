@@ -347,7 +347,6 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	var init_hud := hud.style
 	var init_rot := anim.classic_rotation
-	var init_pace := anim.classic_pace
 	var init_scan := overlay.scanlines_enabled
 	var init_fps := overlay.fps_enabled
 
@@ -360,7 +359,6 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	var after_hud := hud.style
 	var after_rot := anim.classic_rotation
-	var after_pace := anim.classic_pace
 	var after_scan := overlay.scanlines_enabled
 	var after_fps := overlay.fps_enabled
 	var fps_pos := overlay.fps_node().position
@@ -373,7 +371,6 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 	s.apply_all(null)
 	var back_hud := hud.style
 	var back_rot := anim.classic_rotation
-	var back_pace := anim.classic_pace
 
 	overlay.free()
 	anim.free()
@@ -382,7 +379,7 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	if init_hud != LevelHud.Style.PLUS or after_hud != LevelHud.Style.CLASSIC or back_hud != LevelHud.Style.PLUS:
 		return "HUD style no se actualizó al momento: %d -> %d -> %d" % [init_hud, after_hud, back_hud]
-	if init_rot or init_pace or not after_rot or not after_pace or back_rot or back_pace:
+	if init_rot or not after_rot or back_rot:
 		return "PlayerAnimator no recibió CLASSIC/SMOOTH al momento"
 	if init_scan or init_fps or not after_scan or not after_fps:
 		return "ScreenOverlay no recibió scanlines/fps al momento"

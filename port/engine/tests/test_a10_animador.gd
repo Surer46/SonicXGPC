@@ -393,7 +393,8 @@ func test_rotacion_por_sectores() -> Variant:
 	p.grounded = false
 	r.append(PlayerAnimator.rotation_sector_for(p, 1))
 	p.free()
-	if r != [0, 0, 1, 1, 2, 7, 0, 7, 0, 0]:
+	# A285: en el aire sin bola caminar sigue girando (loc_126A4 no mira grounded).
+	if r != [0, 0, 1, 1, 2, 7, 0, 7, 0, 7]:
 		return "sectores: %s" % str(r)
 	return true
 

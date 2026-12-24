@@ -650,7 +650,12 @@ func _capture_player_snapshot(p: Player, cur_anim: int) -> Dictionary:
 	if d == null or d.frame_count() == 0:
 		return {}
 	var classic := animator.classic_rotation if animator != null else PlayerAnimator.CLASSIC_ROTATION_DEFAULT
-	var rot_units := PlayerAnimator.rotation_angle_for(p, cur_anim, classic)
+	var rot_units: int
+	if classic and animator != null:
+		# En clásico el ángulo depende del sector anterior: usa el ya calculado.
+		rot_units = animator.rotation_angle
+	else:
+		rot_units = PlayerAnimator.rotation_angle_for(p, cur_anim, classic)
 	var radians := rot_units * TAU / PlayerAnimator.ANGLE_FULL
 	var foot := PlayerAnimator.foot_offset_for(p, cur_anim, d)
 	var drop := 0.0
@@ -853,7 +858,12 @@ func _boom_rotation(fx: Fx) -> float:
 	var classic := PlayerAnimator.CLASSIC_ROTATION_DEFAULT
 	if animator != null:
 		classic = animator.classic_rotation
-	var angle := PlayerAnimator.rotation_angle_for(p, _prev_anim.get(fx.owner_id, -1), classic)
+	var angle: int
+	if classic and animator != null:
+		# En clásico el ángulo depende del sector anterior: usa el ya calculado.
+		angle = animator.rotation_angle
+	else:
+		angle = PlayerAnimator.rotation_angle_for(p, _prev_anim.get(fx.owner_id, -1), classic)
 	return angle * TAU / PlayerAnimator.ANGLE_FULL
 
 
