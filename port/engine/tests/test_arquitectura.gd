@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ## Única prueba de estructura del proyecto: las demás tareas la amplían en vez
 ## de crear otra. Revisa port/engine, port/menus y port/levels (sin tests/ ni
-## debug/) con cuatro reglas:
+## debug/) con cinco reglas:
 ##   1. La simulación no usa clases ni rutas de presentation, menus ni levels.
 ##   2. El motor no usa rutas de res://levels ni res://menus ni nombra zonas en
 ##      el código (los comentarios no cuentan).
@@ -11,6 +11,8 @@ extends RefCounted
 ##      physics_constants.gd.
 ##   4. Las vistas (archivos de classic/ y touch/) no nombran clases ni rutas de
 ##      la otra interfaz ni de las pantallas (*_screen.gd y PauseMenu).
+##   5. Los archivos comunes de menús y opciones no nombran clases ni rutas de
+##      classic/ ni de touch/, salvo las pantallas y quien monta las vistas.
 ##
 ## Lo que hoy incumple está en las listas de excepciones, con su medida actual:
 ## la prueba falla si aparece un caso nuevo, si uno crece o si uno ya cumple y
@@ -77,6 +79,13 @@ const SIMULATION_LAYER_HITS := {
 ## "<nombre de archivo>::<clase o ruta>" -> apariciones. Por nombre de archivo,
 ## para que mover la vista de carpeta no oculte ni duplique el caso.
 const VIEW_SEPARATION_HITS := {}
+## Carpetas donde vive lo común de menús y opciones (regla 5).
+const MENU_DIRS := ["res://menus/", "res://engine/presentation/ui/"]
+## Además de las pantallas, montan las vistas y por eso las nombran.
+const VIEW_MOUNTERS := ["menu_views.gd", "pause_options_panel.gd", "options_touch_controller.gd"]
+## Comunes que nombran una vista: "<nombre de archivo>::<clase o ruta>" ->
+## apariciones.
+const COMMON_VIEW_HITS := {}
 
 
 # --- Lectura de archivos -----------------------------------------------------
@@ -449,6 +458,39 @@ static func _separation_hits(files: Dictionary) -> Dictionary:
 	return {"measures": measures, "lines": lines}
 
 
+static func _is_common_menu_file(path: String) -> bool:
+	return _view_side(path) == "" and not _is_screen(path) \
+			and not VIEW_MOUNTERS.has(path.get_file()) \
+			and MENU_DIRS.any(func(dir: String) -> bool: return path.begins_with(dir))
+
+
+## Nombres de vistas que usa cada archivo común. Mismo formato que
+## _separation_hits.
+static func _common_view_hits(files: Dictionary) -> Dictionary:
+	var tokens: Array = []
+	for path: String in files:
+		if _view_side(path) != "":
+			tokens.append_array(_file_tokens(path, files[path]))
+	var measures := {}
+	var lines := {}
+	for path: String in files:
+		if not _is_common_menu_file(path):
+			continue
+		var hits := _token_hits(files[path], tokens)
+		for token: String in hits:
+			var key := "%s::%s" % [path.get_file(), token]
+			measures[key] = (hits[token] as Array).size()
+			lines[key] = int(hits[token][0])
+	return {"measures": measures, "lines": lines}
+
+
+static func _sources() -> Dictionary:
+	var files := {}
+	for path in _all_files():
+		files[path] = FileAccess.get_file_as_string(path)
+	return files
+
+
 # --- Pruebas ----------------------------------------------------------------
 
 func test_funciones_y_archivos_no_crecen() -> Variant:
@@ -484,14 +526,42 @@ func test_simulacion_no_usa_capas_de_dibujo() -> Variant:
 
 
 func test_vistas_clasica_y_tactil_no_se_nombran() -> Variant:
-	var files := {}
-	for path in _all_files():
-		files[path] = FileAccess.get_file_as_string(path)
-	var hits := _separation_hits(files)
+	var hits := _separation_hits(_sources())
 	var err := _check("vista que nombra lo que no debe", VIEW_SEPARATION_HITS,
 			hits["measures"], hits["lines"])
 	if err != "":
 		return err
+	return true
+
+
+func test_comunes_de_menus_no_nombran_vistas() -> Variant:
+	var hits := _common_view_hits(_sources())
+	var err := _check("común que nombra una vista", COMMON_VIEW_HITS,
+			hits["measures"], hits["lines"])
+	if err != "":
+		return err
+	return true
+
+
+## La regla 5 con un árbol inventado: detecta clase y ruta de una vista en un
+## común; no las pantallas, quien monta las vistas ni lo ajeno a los menús.
+func test_regla_de_comunes() -> Variant:
+	var files := {
+		"res://menus/x/classic/a.gd": "class_name ViewA",
+		"res://menus/x/touch/b.gd": "class_name ViewB",
+		"res://menus/x/rows.gd": "var a: ViewA\n# ViewB en un comentario",
+		"res://engine/presentation/ui/c.gd": "const B := preload(\"res://menus/x/touch/b.gd\")",
+		"res://menus/x/demo_screen.gd": "var a: ViewA",
+		"res://engine/presentation/ui/menu_views.gd": "var b: ViewB",
+		"res://engine/presentation/level/d.gd": "var a: ViewA",
+	}
+	var measures: Dictionary = _common_view_hits(files)["measures"]
+	var expected := {
+		"rows.gd::ViewA": 1,
+		"c.gd::res://menus/x/touch/b.gd": 1,
+	}
+	if measures != expected:
+		return "se esperaba %s y se midió %s" % [str(expected), str(measures)]
 	return true
 
 
@@ -558,9 +628,10 @@ func report() -> void:
 	var layers := _simulation_layer_hits()
 	for key: String in layers["measures"]:
 		print("CAPA %d %s linea %d" % [int(layers["measures"][key]), key, int(layers["lines"][key])])
-	var sources := {}
-	for path in _all_files():
-		sources[path] = FileAccess.get_file_as_string(path)
+	var sources := _sources()
 	var views := _separation_hits(sources)
 	for key: String in views["measures"]:
 		print("VISTA %d %s linea %d" % [int(views["measures"][key]), key, int(views["lines"][key])])
+	var common := _common_view_hits(sources)
+	for key: String in common["measures"]:
+		print("COMUN %d %s linea %d" % [int(common["measures"][key]), key, int(common["lines"][key])])

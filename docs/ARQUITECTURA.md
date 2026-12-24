@@ -48,8 +48,8 @@ port/
    │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
-   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)
-   │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, iconos de mando, ayudas de teclas y vista de pausa
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa, iconos de mando), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)
+   │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, ayudas de teclas y vista de pausa
    │  │  └─ touch/               piezas táctiles de menú, parpadeo, confirmación, gestos, movimientos de carrusel y lista, y vista táctil de pausa
    │  ├─ input/               qué vista toca y lectura de la entrada de la interfaz (`TouchAvailability`, `UiInput`)
    │  ├─ controls/            controles táctiles de juego: palanca, botones, su disposición y movimiento (`TouchControls`, `TouchLayout`, `StickMotion`)
