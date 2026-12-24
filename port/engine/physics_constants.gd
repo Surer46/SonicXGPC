@@ -1990,10 +1990,13 @@ const FLIGHT_HIT_STUN_TICKS := 40
 const FLIGHT_HIT_PUSH_SPEED_SUB := -3 * SUBPIXELS_PER_PIXEL
 const FLIGHT_HIT_PUSH_DECAY_SUB := 51
 
-## Victoria al sexto golpe: 60 ticks y Sonic acelera a la derecha hasta salir; luego fundido a negro.
+## Victoria al sexto golpe (frame 7, eventos #302-#304, con el -1 en X de #81):
+## hasta el tick 60 se frena en el sitio; del 61 al 120 baja y avanza a 1 px/tick;
+## desde el 121 baja y avanza a 2 px/tick hasta salir por abajo; luego fundido a negro.
 const FLIGHT_VICTORY_WAIT_TICKS := 60
-const FLIGHT_VICTORY_ACCEL_X_SUB := 64
-const FLIGHT_VICTORY_MAX_SPEED_SUB := 10 * SUBPIXELS_PER_PIXEL
+const FLIGHT_VICTORY_SLOW_END_TICK := 120
+const FLIGHT_VICTORY_SLOW_SPEED_SUB := 1 * SUBPIXELS_PER_PIXEL
+const FLIGHT_VICTORY_FAST_SPEED_SUB := 2 * SUBPIXELS_PER_PIXEL
 const FLIGHT_VICTORY_EXIT_MARGIN_PX := 64
 const FLIGHT_VICTORY_FADE_TICKS := 45
 
