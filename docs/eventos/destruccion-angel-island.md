@@ -186,7 +186,7 @@ El runtime usa el mismo formato `Evts`: grupo (tamaño `i16`, condiciones, accio
 
 | Tiempo | Evento | Qué ocurre |
 |---:|---|---|
-| cada tick | `#2` (`Special -1` = Always *(hipótesis)*) | `streek` se pega a `Death egg 2` (`#2`, posición), su acción = `ActionX + 16`; `deb1.A += 1`; `1/3/5` fijan velocidad de animación 30/20/10. El `deb1.A` creciente dispara las oleadas de escombros de `#18–#21`. |
+| cada tick | `#2` (`Special -1` = Always *(hipótesis)*) | `streek` toma la dirección «hacia `Death egg 2` + 16», es decir, apunta hacia fuera (de 32); `deb1.A += 1`; `1/3/5` fijan velocidad de **movimiento** 30/20/10 (`v / 8` = `3,75 / 2,5 / 1,25` px/tick, ver §4.2). El `deb1.A` creciente dispara las oleadas de escombros de `#18–#21`. |
 | cada tick | `#12` | `Active object 6.Y = Y - AltVal A`; `Active object 6` alt 25 `+= 1`. |
 | cada 200 ms | `#3` | Mientras `Death egg 2.A == 0`: `Death egg 2.X += 1`, `Y += 1`; `streek.X += 1`, `Y += 1`. |
 | cada 200 ms | `#13` | `Active object 6.A -= 1`. |
@@ -217,6 +217,21 @@ El runtime usa el mismo formato `Evts`: grupo (tamaño `i16`, condiciones, accio
 | `#14` | `Active object 6` (`859`) | `(-17, -179)` y luego `Death egg 2 ± 40` |
 | `#15` | `Sonic 3 Boss Explosion` (`860`) | `Active object 6 + (Random(10)-5, 0)` |
 | `#17` y `#22` | `Active object 19` (`861`) | sobre `Active object 6` |
+
+### 4.2 Medido en el vídeo de la demo (A250)
+
+Cuadro a cuadro a 60 fps, `t0` = primer cuadro tras el fundido de entrada.
+
+- **Resplandor:** el Death Egg choca con `Active object 2` en el paso 66 (`t = 792`). El choque es
+  por píxeles; con rectángulos saldría en el paso 54. Del resplandor al rayo final hay ~100 ticks.
+- **Nubes:** la velocidad de `#2` es de movimiento y manda sobre la de la trayectoria de §3.1: `1`
+  (`851`) `3,75`, `3` (`850`) `2,5` y `5` (`862`) `1,25` px/tick. En pantalla se midió `3,75–3,9`,
+  `~2,2` y `~0,7` con la perspectiva aplicada. `2` (`852`) no sale en el evento y conserva `1,0`.
+- **Rayos:** cada uno nace dentro del Death Egg y apunta desde su centro hacia fuera.
+- **Velo (`865`):** queda detrás del Death Egg y de las islas y delante de las nubes.
+- **Final:** tras el rayo, el blanco se mantiene hasta que acaba el sonido `35` (1,42 s).
+- **Tornado (port):** cruza por delante de las cinco islas y por detrás del resplandor, del destello
+  y del rayo final (decisión de Zuy; en la demo no existe).
 
 ---
 

@@ -153,7 +153,7 @@ func _build_hints() -> void:
 	_skip_hint = SkipHint.new()
 	_skip_hint.name = "SkipHint"
 	_skip_hint.z_index = Z_UI
-	_skip_hint.setup(180, 480)
+	_skip_hint.setup(180, 600)
 	add_child(_skip_hint)
 
 	_apply_layout()
