@@ -6,10 +6,8 @@ extends Node2D
 ## Estado y reglas: pestaña, fila y columna elegidas, valores, captura
 ## (BindingCapture), sonidos, guardado, rutas y qué vista se ve. Dibujan
 ## OptionsClassicView o, con la pantalla táctil en uso, OptionsTouchView (A217),
-## a la que atiende OptionsTouchController, incluida la subpágina TOUCH CONTROLS,
-## que solo existe en esa vista y con un mando conectado. El fondo, el
-## encabezado, la pestaña ENGINE y el editor MOVE CONTROLS / MOVE HUD
-## (LayoutEditor) son comunes.
+## a la que atiende OptionsTouchController. El fondo, el encabezado, la pestaña
+## ENGINE y el editor MOVE CONTROLS / MOVE HUD (LayoutEditor) son comunes.
 
 signal scene_requested(scene_path: String)
 
@@ -116,7 +114,6 @@ func setup(
 	selected_row = 0
 	selected_column = COL_KEYBOARD
 	_capture.cancel()
-	_touch.in_page = false
 
 	_clear_children()
 	_build_base_nodes()
@@ -152,16 +149,12 @@ func step() -> void:
 		_on_gamepad_changed()
 
 
-## Conectar o quitar un mando cambia la vista, la tabla y la fila INTERFACE al
-## momento.
+## Que un mando empiece o deje de contar cambia la vista, la tabla y la fila
+## INTERFACE al momento.
 func _on_gamepad_changed() -> void:
 	_had_gamepad = TouchAvailability.has_gamepad()
 	if not _had_gamepad and capturing and selected_column == COL_GAMEPAD:
 		_capture.cancel()
-	if not _had_gamepad and _touch.in_page:
-		# Sin mando no hay subpágina: sus filas salen en CONTROLS.
-		_touch.in_page = false
-		selected_row = 0
 	if capturing:
 		_sync_controls_and_hints()
 		_refresh_values_and_selection()
@@ -170,11 +163,6 @@ func _on_gamepad_changed() -> void:
 
 
 func rebuild_tabs() -> void:
-	if _touch.in_page and not TouchAvailability.use_touch_view():
-		# La subpágina táctil no existe en la clásica: queda en CONTROLS.
-		_touch.in_page = false
-		selected_row = 0
-		focus_in_tabs = false
 	var want_touch := _want_touch_controls()
 	_touch_controls_active = want_touch
 	_build_tabs_and_content(_should_include_back_row(want_touch))
@@ -229,10 +217,6 @@ func engine_tab() -> OptionsEngineTab:
 
 func layout_editor() -> LayoutEditor:
 	return _layout_editor
-
-
-func in_touch_page() -> bool:
-	return _touch.in_page
 
 
 func in_layout_editor() -> bool:
@@ -309,7 +293,6 @@ func handle_input(event: InputEvent) -> bool:
 	if capturing and view_was_touch and not real_touch:
 		return _handle_capture(event)
 
-	var was_in_touch_page := _touch.in_page
 	var controls_was_visible := _touch_controls != null and _touch_controls.visible
 	var hints := input_hints()
 	var hints_was_visible := hints.visible
@@ -342,32 +325,23 @@ func handle_input(event: InputEvent) -> bool:
 		else:
 			_sync_controls_and_hints()
 
-	return _handle_command(event, was_in_touch_page)
+	return _handle_command(event)
 
 
 ## Clic, teclas y mando, ya descartado lo que consumen captura y widgets.
-func _handle_command(event: InputEvent, was_in_touch_page: bool) -> bool:
+func _handle_command(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return not _touch.shown() and _views.classic_input(event)
 
 	if TouchAvailability.is_touch_forced():
 		return _touch.view.handle_pad(event)
 
-	# Si el cambio de vista ya cerró la subpágina táctil, «atrás» queda en CONTROLS.
-	if was_in_touch_page and not _touch.in_page and UiInput.is_back(event) \
-			and not UiInput.is_tab_prev(event) and not UiInput.is_tab_next(event):
-		MenuAudio.back()
-		return true
-
 	return _views.classic_input(event)
 
 
 func _on_classic_back() -> void:
 	MenuAudio.back()
-	if _touch.in_page:
-		_touch.close_page()
-	else:
-		_go_back()
+	_go_back()
 
 
 ## Cursor clásico: en las pestañas o en las filas.
@@ -588,7 +562,6 @@ func _rebuild_current_tab_content() -> void:
 		_sync_from_controls_tab()
 		return
 
-	_touch.in_page = false
 	if _current_tab_id() == "engine":
 		_engine_tab = OptionsEngineTab.new()
 		_engine_tab.name = "EngineTab"
@@ -610,14 +583,6 @@ func _on_subpage_settings_changed() -> void:
 
 
 ## Atajos a OptionsTouchController para las pruebas.
-func _open_touch_page() -> void:
-	_touch.open_page()
-
-
-func _close_touch_page() -> void:
-	_touch.close_page()
-
-
 func _on_touch_tab(index: int) -> void:
 	_touch.select_tab(index)
 
@@ -779,7 +744,6 @@ func _value_label_for(row_id: String) -> String:
 func _switch_tab(delta: int) -> void:
 	if _tabs.size() <= 1:
 		return
-	_touch.in_page = false
 	_capture.cancel()
 	selected_tab = posmod(selected_tab + delta, _tabs.size())
 	selected_row = 0
@@ -789,9 +753,6 @@ func _switch_tab(delta: int) -> void:
 
 
 func _handle_horizontal(delta: int) -> bool:
-	if _on_interface_row():
-		_cycle_option(OptionRows.ROW_INTERFACE, delta)
-		return true
 	if controls_tab() != null:
 		var ok := controls_tab().handle_horizontal()
 		_sync_from_controls_tab()
@@ -808,28 +769,18 @@ func _handle_horizontal(delta: int) -> bool:
 	return false
 
 
-func _on_interface_row() -> bool:
-	if controls_tab() == null:
-		return false
-	var ids := controls_tab().row_ids()
-	return selected_row >= 0 and selected_row < ids.size() \
-			and ids[selected_row] == OptionRows.ROW_INTERFACE
-
-
 ## La vista acaba de cambiar por INTERFACE: se queda en esa fila.
 func _select_interface_row() -> void:
 	focus_in_tabs = false
-	if controls_tab() != null:
-		_set_active_row(maxi(controls_tab().row_ids().find(OptionRows.ROW_INTERFACE), 0))
+	for i in _current_rows.size():
+		if str(_current_rows[i]["id"]) == OptionRows.ROW_INTERFACE:
+			selected_row = i
 	_refresh_values_and_selection()
 	if _touch.shown():
 		_touch.view.set_cursor(OptionRows.ROW_INTERFACE)
 
 
 func _activate_controls_row() -> bool:
-	if _on_interface_row():
-		_cycle_option(OptionRows.ROW_INTERFACE, 1, true)
-		return true
 	var ok := controls_tab().activate_selected()
 	if ok:
 		MenuAudio.accept()

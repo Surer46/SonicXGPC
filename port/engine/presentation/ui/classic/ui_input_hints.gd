@@ -50,10 +50,10 @@ static func reset_runtime_state() -> void:
 
 static func current_mode() -> Mode:
 	if typeof(_last_mode) == TYPE_INT:
-		if int(_last_mode) == Mode.GAMEPAD and not GamepadIcons.has_connected_gamepad():
+		if int(_last_mode) == Mode.GAMEPAD and not TouchAvailability.has_gamepad():
 			return Mode.KEYBOARD
 		return int(_last_mode) as Mode
-	return Mode.GAMEPAD if GamepadIcons.has_connected_gamepad() else Mode.KEYBOARD
+	return Mode.GAMEPAD if TouchAvailability.has_gamepad() else Mode.KEYBOARD
 
 
 static func observe_input(event: InputEvent) -> bool:

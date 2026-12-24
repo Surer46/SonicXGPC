@@ -11,22 +11,13 @@ enum Brand { XBOX, PLAYSTATION, NINTENDO }
 const MANDO_DIR := "res://assets/ui/tactil/mando/"
 const ICON_SIZE := 20
 
-## Sobrescrituras para pruebas (null = usar detección real).
+## Sobrescritura para pruebas (null = usar detección real). Si hay mando o no lo
+## decide TouchAvailability.
 static var joy_name_override: Variant = null
-static var force_connected: Variant = null
 
 
 static func reset_overrides() -> void:
 	joy_name_override = null
-	force_connected = null
-
-
-static func has_connected_gamepad() -> bool:
-	if typeof(force_connected) == TYPE_BOOL:
-		return bool(force_connected)
-	if typeof(joy_name_override) == TYPE_STRING and str(joy_name_override) != "":
-		return true
-	return not Input.get_connected_joypads().is_empty()
 
 
 static func detect_brand(joy_name: String = "") -> Brand:
@@ -35,7 +26,7 @@ static func detect_brand(joy_name: String = "") -> Brand:
 		if typeof(joy_name_override) == TYPE_STRING:
 			name_str = str(joy_name_override)
 		else:
-			var pads := Input.get_connected_joypads()
+			var pads := TouchAvailability.gamepads()
 			if not pads.is_empty():
 				name_str = Input.get_joy_name(pads[0])
 	var lower := name_str.to_lower()

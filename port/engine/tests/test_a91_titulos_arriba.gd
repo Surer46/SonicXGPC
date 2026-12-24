@@ -175,7 +175,7 @@ func test_menu_principal_titulo_arriba_y_lista_centrada() -> Variant:
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
 			TouchAvailability.force_touchscreen = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 
 			var mm: MainMenuScreen = MAIN_MENU_SCENE.instantiate()
@@ -254,7 +254,7 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
 			TouchAvailability.force_touchscreen = true
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 
 			var opt: OptionsScreen = OPTIONS_SCENE.instantiate()
@@ -302,12 +302,11 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 						err = _check_rects(opt.all_visible_text_rects(), bounds, "%s/PRESS_BUTTON" % tag)
 						opt.handle_input(_key(KEY_ESCAPE, true))
 
-					# Verificar subpágina TOUCH CONTROLS y que LayoutEditor no muestre título.
-					# La subpágina táctil solo está en la vista táctil (A217).
+					# Verificar CONTROLS táctil y que LayoutEditor no muestre título.
 					if err == "" and cfg["tag"] == "touch":
 						TouchAvailability.forget_buttons()
-						opt._open_touch_page()
-						var tp_tag := "%s/touch_page" % tag
+						opt.rebuild_tabs()
+						var tp_tag := "%s/controls_touch" % tag
 						err = _check_header_top(opt.header(), view, tp_tag)
 						if err == "":
 							err = _check_rects(opt.all_visible_text_rects(), bounds, tp_tag)
@@ -348,7 +347,7 @@ func test_act_select_titulo_arriba_debug_y_marco() -> Variant:
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
 			TouchAvailability.force_touchscreen = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 
 			for case_def in [

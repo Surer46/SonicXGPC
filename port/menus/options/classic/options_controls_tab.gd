@@ -19,7 +19,6 @@ const HUD_RESET_GAP := 16
 const TEXT_PRESS_KEY := "PRESS KEY"
 const COL_KEYBOARD := BindingCapture.COL_KEYBOARD
 const COL_GAMEPAD := BindingCapture.COL_GAMEPAD
-const VALUE_GAP := 8
 ## Margen pulsable de los textos.
 const TEXT_HIT_PAD := 4
 
@@ -59,7 +58,6 @@ class Metrics:
 	var view_w := 0
 	var has_hud := false
 	var bind_count := 0
-	var head := 0
 	var action_y := 0
 	var reset_x := 0
 	var bottom_pad := 0
@@ -149,7 +147,6 @@ func layout(
 			has_hud = true
 		elif rtype == "bind":
 			bind_count += 1
-	var head := _layout_head(margin, kb_x, touch_rects, eff_view_w, pad)
 
 	var action_y := back_y - RESET_BACK_GAP
 	var reset_x := kb_x
@@ -172,7 +169,6 @@ func layout(
 	m.view_w = eff_view_w
 	m.has_hud = has_hud
 	m.bind_count = bind_count
-	m.head = head
 	m.action_y = action_y
 	m.reset_x = reset_x
 	m.bottom_pad = bottom_pad
@@ -190,8 +186,6 @@ func _needs_scroll(m: Metrics) -> bool:
 	var bind_idx := 0
 	for entry in _row_nodes:
 		var rtype := str(entry["type"])
-		if rtype == "value":
-			continue
 		if _row_overflows(m, entry, CONTROLS_START_Y + bind_idx * m.step_y):
 			return true
 		if rtype == "bind":
@@ -254,7 +248,6 @@ func _arrange_rows(m: Metrics) -> void:
 	var icon_x := m.icon_x
 	var eff_view_w := m.view_w
 	var has_hud := m.has_hud
-	var head := m.head
 	var action_y := m.action_y
 	var reset_x := m.reset_x
 	var bottom_pad := m.bottom_pad
@@ -268,11 +261,11 @@ func _arrange_rows(m: Metrics) -> void:
 			@warning_ignore("integer_division")
 			max_vis = 1 + avail / scroll_step
 		var win := MenuTouchFit.compute_scroll_window(
-			_row_nodes.size() - head, maxi(selected_row - head, 0), maxi(scroll_offset - head, 0), max_vis
+			_row_nodes.size(), maxi(selected_row, 0), maxi(scroll_offset, 0), max_vis
 		)
-		scroll_offset = win.x + head
+		scroll_offset = win.x
 		_visible_count = win.y
-		for i in range(head, _row_nodes.size()):
+		for i in _row_nodes.size():
 			var entry: Dictionary = _row_nodes[i]
 			var vis := i >= scroll_offset and i < scroll_offset + win.y
 			_set_entry_visible(entry, vis)
@@ -305,8 +298,6 @@ func _arrange_rows(m: Metrics) -> void:
 				(entry["gp"] as UiText).position = Vector2(gp_x, y)
 				(entry["gp_icon"] as Sprite2D).position = Vector2(icon_x, y + icon_dy)
 				bind_idx += 1
-			elif rtype == "value":
-				continue
 			elif rtype == "move_hud":
 				var lx := _left_x(action_y, action_y + text_h, margin, touch_rects, eff_view_w, pad)
 				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
@@ -328,22 +319,6 @@ func _scroll_limit_y(text_h: int) -> int:
 	return limit_y
 
 
-## Las filas de valor (INTERFACE, solo en móvil) van primero, en la línea de la
-## cabecera, que a la izquierda está libre: no quitan sitio a la tabla. Devuelve
-## cuántas son.
-func _layout_head(
-	margin: int, value_x: int, touch_rects: Array[Rect2], view_w: int, pad: int
-) -> int:
-	var head := 0
-	while head < _row_nodes.size() and str(_row_nodes[head]["type"]) == "value":
-		_set_entry_visible(_row_nodes[head], true)
-		var bottom := CONTROLS_HEADER_Y + UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-		var label_x := _left_x(CONTROLS_HEADER_Y, bottom, margin, touch_rects, view_w, pad)
-		_place_value(_row_nodes[head], label_x, value_x, CONTROLS_HEADER_Y)
-		head += 1
-	return head
-
-
 ## Margen izquierdo de la franja local [y0, y1] que dejan libre los táctiles.
 func _left_x(
 	y0: int, y1: int, margin: int, touch_rects: Array[Rect2], view_w: int, pad: int
@@ -356,20 +331,10 @@ func _left_x(
 	).x)
 
 
-func _place_value(entry: Dictionary, lx: int, min_value_x: int, y: int) -> void:
-	var label: UiText = entry["label"]
-	label.position = Vector2(lx, y)
-	var value_x := maxi(min_value_x, lx + UiText.text_width(label.text) + VALUE_GAP)
-	(entry["value"] as UiText).position = Vector2(value_x, y)
-
-
 func _set_entry_visible(entry: Dictionary, vis: bool) -> void:
 	entry["visible"] = vis
 	var rtype := str(entry["type"])
-	if rtype == "value":
-		(entry["label"] as UiText).visible = vis
-		(entry["value"] as UiText).visible = vis
-	elif rtype == "bind":
+	if rtype == "bind":
 		(entry["label"] as UiText).visible = vis
 		(entry["kb"] as UiText).visible = vis and _keyboard
 		if not vis:
@@ -432,14 +397,6 @@ func refresh(focus_in_tabs: bool) -> void:
 				gp.visible = true
 				gp.text = OptionRows.TEXT_PRESS_BUTTON if cap_gp else UserSettings.joy_display_name(joy_btn)
 				gp.selected = is_sel and selected_column == COL_GAMEPAD
-		elif rtype == "value":
-			var name_text: UiText = entry["label"]
-			var value_text: UiText = entry["value"]
-			name_text.visible = entry_vis
-			value_text.visible = entry_vis
-			value_text.text = OptionValues.label(_settings, str(entry["id"]))
-			name_text.selected = is_sel
-			value_text.selected = is_sel
 		else:
 			var act: UiText = entry["action_text"]
 			act.visible = entry_vis
@@ -497,11 +454,6 @@ func handle_pointer(pos: Vector2) -> Dictionary:
 				selected_column = COL_GAMEPAD
 				start_capture()
 				return {"hit": true, "activated": false}
-		elif rtype == "value":
-			if UiText.hit_rect(entry["label"] as UiText, TEXT_HIT_PAD).has_point(pos) \
-					or UiText.hit_rect(entry["value"] as UiText, TEXT_HIT_PAD).has_point(pos):
-				selected_row = i
-				return {"hit": true, "activated": true}
 		else:
 			if UiText.hit_rect(entry["action_text"] as UiText, TEXT_HIT_PAD).has_point(pos):
 				selected_row = i
@@ -548,7 +500,7 @@ func visible_rects() -> Array[Rect2]:
 	for entry in _row_nodes:
 		if not bool(entry.get("visible", true)):
 			continue
-		for key in ["label", "kb", "gp", "value", "action_text"]:
+		for key in ["label", "kb", "gp", "action_text"]:
 			if entry.has(key):
 				var r := UiText.visible_rect(entry[key] as UiText)
 				if r.size != Vector2.ZERO:
@@ -596,13 +548,6 @@ func _build_nodes() -> void:
 				"kb": kb,
 				"gp": gp,
 				"gp_icon": gp_icon,
-			})
-		elif rtype == "value":
-			_row_nodes.append({
-				"id": row_id,
-				"type": rtype,
-				"label": _make_ui_text("ValueLabel_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT),
-				"value": _make_ui_text("Value_%s" % row_id, "", UiText.Align.LEFT),
 			})
 		else:
 			var act := _make_ui_text("CtrlAction_%s" % row_id, str(row_def["label"]), UiText.Align.LEFT)

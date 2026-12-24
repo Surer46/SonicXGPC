@@ -12,7 +12,11 @@ extends RefCounted
 ## - En los menús, use_touch_view() dice si toca la vista táctil: lo último
 ##   usado manda, también en móvil (A219).
 ## - Los botones del aparato (UiInput.is_system_button) no cuentan.
-## - Ajuste INTERFACE (A221): solo en móvil y con un mando conectado, TOUCH o
+## - Si hay mando (has_gamepad) se decide solo aquí. En móvil no basta con que
+##   el sistema declare un joypad (Android llama así a dispositivos internos como
+##   el lector de huellas): tiene que seguir conectado y haber mandado una entrada
+##   de mando desde que se abrió el juego (A242).
+## - Ajuste INTERFACE (A221): solo en móvil y con un mando que cuente, TOUCH o
 ##   CLASSIC imponen la vista; si no, rige AUTO (lo anterior).
 ## - Las pruebas pueden forzar plataforma/disponibilidad y restaurarla al salir.
 
@@ -22,7 +26,11 @@ const JOY_AXIS_HIDE_THRESHOLD := 0.5
 static var force_mobile: Variant = null
 static var force_touchscreen: Variant = null
 static var force_gamepad: Variant = null
+## Dispositivos conectados (Array de int) en lugar de los de Input.
+static var force_joypads: Variant = null
 
+## Dispositivos que han mandado una entrada de mando y siguen conectados.
+static var _used_joypads: Dictionary = {}
 static var _real_touch_seen: bool = false
 static var _touch_active_on_pc: bool = false
 ## Lo último usado fue mando o teclado.
@@ -35,6 +43,8 @@ static func reset_runtime_state() -> void:
 	_buttons_in_use = false
 	_pad_in_hand = false
 	force_gamepad = null
+	force_joypads = null
+	_used_joypads.clear()
 	force_mobile = null
 	force_touchscreen = null
 	_real_touch_seen = false
@@ -96,10 +106,32 @@ static func forget_buttons() -> void:
 static func has_gamepad() -> bool:
 	if typeof(force_gamepad) == TYPE_BOOL:
 		return bool(force_gamepad)
-	return not Input.get_connected_joypads().is_empty()
+	return not gamepads().is_empty()
 
 
-## Si el ajuste INTERFACE se enseña y manda: móvil con un mando conectado.
+## Dispositivos que cuentan como mando: en PC, los conectados; en móvil, solo
+## los que además han mandado alguna entrada.
+static func gamepads() -> Array:
+	var connected: Array = force_joypads if typeof(force_joypads) == TYPE_ARRAY \
+			else Array(Input.get_connected_joypads())
+	if not is_mobile():
+		return connected
+	return connected.filter(func(device: int) -> bool: return _used_joypads.has(device))
+
+
+static func _note_joypad(device: int) -> void:
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	_used_joypads[device] = true
+
+
+## Al desconectarse deja de contar, también si luego vuelve.
+static func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if not connected:
+		_used_joypads.erase(device)
+
+
+## Si el ajuste INTERFACE se enseña y manda: móvil con un mando que cuente.
 static func has_interface_option() -> bool:
 	return is_mobile() and has_gamepad()
 
@@ -135,7 +167,7 @@ static func view_state() -> Array:
 
 
 ## Observa una entrada del usuario. Devuelve true si cambió la disponibilidad
-## táctil, la visibilidad de los controles o la vista que toca.
+## táctil, la visibilidad de los controles, la vista que toca o si hay mando.
 static func observe_input(event: InputEvent) -> bool:
 	if event == null or UiInput.is_system_button(event):
 		return false
@@ -143,6 +175,7 @@ static func observe_input(event: InputEvent) -> bool:
 	var prev_show := should_show_controls()
 	var prev_view := use_touch_view()
 	var prev_cursor := show_cursor()
+	var prev_pad := has_gamepad()
 
 	# Sueltas, repeticiones y ejes a medias no cuentan como uso.
 	if event is InputEventScreenTouch:
@@ -154,15 +187,19 @@ static func observe_input(event: InputEvent) -> bool:
 			_pad_in_hand = false
 	elif event is InputEventKey or event is InputEventJoypadButton:
 		if event.is_pressed() and not event.is_echo():
+			if event is InputEventJoypadButton:
+				_note_joypad(event.device)
 			_touch_active_on_pc = false
 			_buttons_in_use = true
 			_pad_in_hand = true
 	elif event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
 		if absf(jm.axis_value) >= JOY_AXIS_HIDE_THRESHOLD:
+			_note_joypad(jm.device)
 			_touch_active_on_pc = false
 			_buttons_in_use = true
 			_pad_in_hand = true
 
 	return prev_avail != is_available() or prev_show != should_show_controls() \
-			or prev_view != use_touch_view() or prev_cursor != show_cursor()
+			or prev_view != use_touch_view() or prev_cursor != show_cursor() \
+			or prev_pad != has_gamepad()

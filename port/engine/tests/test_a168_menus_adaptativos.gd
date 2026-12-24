@@ -225,7 +225,7 @@ func test_b_options_y_editores() -> Variant:
 				error += _check("options pestaña %d" % tab, options.all_visible_text_rects(), width)
 				options._switch_tab(1)
 			options.selected_tab = 1
-			options._open_touch_page()
+			options.rebuild_tabs()
 			error += _check("options táctil", options.all_visible_text_rects(), width)
 			options.free()
 			for mode: LayoutEditor.Mode in [LayoutEditor.Mode.CONTROLS, LayoutEditor.Mode.HUD]:

@@ -109,12 +109,12 @@ func test_deteccion_tactil_pc_y_movil_y_opcion_oculta() -> Variant:
 	TouchAvailability.observe_input(_joy(JOY_BUTTON_A, true))
 	var show_after_joy := TouchAvailability.should_show_controls()
 
-	# Con táctil disponible, TOUCH CONTROLS aparece en CONTROLS.
+	# Con táctil disponible, la clásica de CONTROLS ofrece MOVE HUD.
 	var opt_yes := _make_options(WIDE, false, s)
 	opt_yes.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var rows_yes := opt_yes.visible_row_ids()
 	opt_yes.free()
-	# La subpágina táctil solo está en la vista táctil (A217).
+	# Los demás ajustes táctiles solo están en la vista táctil (A217).
 	TouchAvailability.observe_input(_touch(Vector2(20, 20), true, 0, 0))
 	var opt_touch := _make_options(WIDE, false, s)
 	opt_touch._on_touch_tab(1)
@@ -129,17 +129,17 @@ func test_deteccion_tactil_pc_y_movil_y_opcion_oculta() -> Variant:
 
 	_restore(st)
 
-	if avail_pc_no or show_pc_no or rows_no.has("touch_controls"):
-		return "PC sin táctil mostró táctil o TOUCH CONTROLS: %s" % str(rows_no)
+	if avail_pc_no or show_pc_no or rows_no.has("move_hud"):
+		return "PC sin táctil mostró ajustes táctiles: %s" % str(rows_no)
 	if avail_after_emu:
 		return "toque emulado activó disponibilidad táctil"
 	if not avail_pc_yes or show_before_touch or not show_after_touch or show_after_key or show_after_joy:
 		return "ciclo PC táctil falló: avail=%s before=%s after=%s key=%s joy=%s" % [
 			str(avail_pc_yes), str(show_before_touch), str(show_after_touch), str(show_after_key), str(show_after_joy)
 		]
-	if rows_yes.has("touch_controls") or not rows_yes.has("move_hud"):
-		return "clásica con táctil: sobra TOUCH CONTROLS o falta MOVE HUD: %s" % str(rows_yes)
-	if rows_touch.has("touch_controls") or not rows_touch.has("move_controls"):
+	if not rows_yes.has("move_hud"):
+		return "clásica con táctil: falta MOVE HUD: %s" % str(rows_yes)
+	if not rows_touch.has("move_controls"):
 		return "sin mando la vista táctil debe enseñar los ajustes directos: %s" % str(rows_touch)
 	if not avail_mob or not show_mob:
 		return "móvil no activó táctil"
@@ -482,21 +482,10 @@ func test_paginas_controls_y_touch_sin_solapes_en_ambas_vistas() -> Variant:
 		var opt := _make_options(view, false, s)
 		opt._on_touch_tab(1) # CONTROLS
 		var err_ctrl := _check_rects(opt, bounds, "%s/controls_touch" % str(view))
+		opt.free()
 		if err_ctrl != "":
-			opt.free()
 			_restore(st)
 			return err_ctrl
-		# Abrir subpágina TOUCH CONTROLS.
-		opt._on_touch_button("touch_controls")
-		var in_tp := opt.in_touch_page()
-		var err_tp := _check_rects(opt, bounds, "%s/touch_page" % str(view))
-		opt.free()
-		if not in_tp:
-			_restore(st)
-			return "%s: no abrió TOUCH CONTROLS" % str(view)
-		if err_tp != "":
-			_restore(st)
-			return err_tp
 
 	_restore(st)
 	return true

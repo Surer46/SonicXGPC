@@ -169,16 +169,20 @@ func test_fila_solo_en_movil_con_mando() -> Variant:
 		var opts := OptionsScreen.new()
 		opts.auto_change_scene = false
 		opts.setup(VIEW, case[0], null, CONFIG_PATH)
-		opts.handle_input(_pad(JOY_BUTTON_RIGHT_SHOULDER))
-		var has := opts.visible_row_ids().has("interface")
-		if has != (case[0] and case[1]):
-			err += "clásica móvil=%s mando=%s: fila=%s. " % [str(case[0]), str(case[1]), str(has)]
+		opts.handle_input(_pad(JOY_BUTTON_LEFT_STICK))
+		var want: bool = case[0] and case[1]
+		var ids := opts.visible_row_ids().filter(func(id: String) -> bool: return id != "back")
+		if ids.has("interface") != want or (want and ids[-1] != "interface"):
+			err += "clásica móvil=%s mando=%s: %s. " % [str(case[0]), str(case[1]), str(ids)]
 		if case[0]:
 			TouchAvailability.forget_buttons()
 			opts.rebuild_tabs()
-			has = opts.touch_view().row_ids().has("interface")
-			if has != case[1]:
-				err += "táctil mando=%s: fila=%s. " % [str(case[1]), str(has)]
+			ids = opts.touch_view().row_ids()
+			if ids.has("interface") != want or (want and ids[-1] != "interface"):
+				err += "táctil mando=%s: %s. " % [str(case[1]), str(ids)]
+			opts._on_touch_tab(1)
+			if opts.touch_view().row_ids().has("interface"):
+				err += "INTERFACE sigue en CONTROLS. "
 		if not case[0] and (TouchAvailability.is_touch_forced() or TouchAvailability.has_interface_option()):
 			err += "en PC existe el ajuste. "
 		_restore(st, [opts])
@@ -190,11 +194,13 @@ func test_ida_y_vuelta_desde_las_dos_vistas() -> Variant:
 	var opts := OptionsScreen.new()
 	opts.auto_change_scene = false
 	opts.setup(VIEW, true, null, CONFIG_PATH)
-	opts.handle_input(_pad(JOY_BUTTON_RIGHT_SHOULDER))
 	var err := ""
-	# Clásica (AUTO con mando): la primera fila es INTERFACE.
+	# Clásica (AUTO con mando): se baja hasta INTERFACE, en VIDEO.
+	for _i in 10:
+		if opts.visible_row_ids()[opts.selected_row] != "interface" or opts.touch_view().visible:
+			opts.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
 	if opts.visible_row_ids()[opts.selected_row] != "interface":
-		err += "INTERFACE no es la primera fila clásica. "
+		err += "no se llega a INTERFACE. "
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
 	if not opts.touch_view().visible or opts.touch_view().cursor_id() != "interface" \
 			or not opts.touch_view().show_cursor:
@@ -202,8 +208,9 @@ func test_ida_y_vuelta_desde_las_dos_vistas() -> Variant:
 			str(opts.touch_view().visible), opts.touch_view().cursor_id()]
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
 	if opts.touch_view().visible or opts.visible_row_ids()[opts.selected_row] != "interface" \
-			or opts.settings().interface_mode != UserSettings.InterfaceMode.CLASSIC:
-		err += "TOUCH -> CLASSIC: fila=%d. " % opts.selected_row
+			or opts.settings().interface_mode != UserSettings.InterfaceMode.CLASSIC \
+			or opts.selected_tab != 0:
+		err += "TOUCH -> CLASSIC: tab=%d fila=%d. " % [opts.selected_tab, opts.selected_row]
 	# Con el dedo en la clásica: tocar la fila vuelve a TOUCH (CLASSIC -> AUTO -> TOUCH).
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_LEFT))
 	if opts.settings().interface_mode != UserSettings.InterfaceMode.TOUCH:
@@ -320,22 +327,15 @@ func test_recorrido_con_mando_en_touch() -> Variant:
 		err += "opciones: abajo en pestañas no cambió: %d. " % opts.selected_tab
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
-	if options_view.cursor_id() != "touch_controls":
-		err += "opciones: cursor en %s. " % options_view.cursor_id()
-	opts.handle_input(_pad(JOY_BUTTON_A))
-	options_view.advance(1.0)
-	if not opts.in_touch_page():
-		err += "opciones: A no abrió TOUCH CONTROLS. "
-	opts.handle_input(_pad(JOY_BUTTON_B))
-	if opts.in_touch_page():
-		err += "opciones: B no volvió. "
+	# Con el mando, su tabla va primero.
+	if options_view.row_ids()[0] != "up" or options_view.cursor_id() != "down":
+		err += "opciones: cursor en %s de %s. " % [options_view.cursor_id(), str(options_view.row_ids())]
 
 	_restore(st, screens.values())
 	return true if err == "" else err
 
 
-## Sin mando CONTROLS enseña los ajustes táctiles; con mando, el botón. Quitarlo
-## dentro de la subpágina la cierra.
+## CONTROLS enseña siempre los ajustes táctiles; con mando, además su tabla.
 func test_controles_sin_boton_intermedio() -> Variant:
 	var st := _isolate(UserSettings.InterfaceMode.AUTO, true, false)
 	var opts := OptionsScreen.new()
@@ -354,15 +354,16 @@ func test_controles_sin_boton_intermedio() -> Variant:
 	TouchAvailability.force_gamepad = true
 	opts.step()
 	menu.step()
-	if view.row_ids()[0] != "interface" or not view.row_ids().has("touch_controls"):
-		err += "con mando: %s. " % str(view.row_ids())
-	opts._on_touch_button("touch_controls")
-	panel.touch_view().button_activated.emit("touch_controls")
+	for rows: Array in [view.row_ids(), panel.row_ids()]:
+		if rows[0] != "move_controls" or not rows.has("jump") or rows.has("interface") \
+				or rows.has("touch_controls"):
+			err += "con mando: %s. " % str(rows)
 	TouchAvailability.force_gamepad = false
 	opts.step()
 	menu.step()
-	if opts.in_touch_page() or panel.in_touch_page():
-		err += "quitar el mando no cerró la subpágina. "
+	for rows: Array in [view.row_ids(), panel.row_ids()]:
+		if rows.has("jump"):
+			err += "quitar el mando no quitó la tabla: %s. " % str(rows)
 	_restore(st, [opts, menu])
 	return true if err == "" else err
 
@@ -409,7 +410,9 @@ func test_pausa_con_mando_en_touch() -> Variant:
 	if panel == null or not panel.is_touch_view():
 		err += "OPTIONS no abrió la vista táctil. "
 	else:
-		menu.handle_input(_pad(JOY_BUTTON_RIGHT_SHOULDER))
+		for _i in 10:
+			if panel.touch_view().cursor_id() != "interface":
+				menu.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
 		if panel.touch_view().cursor_id() != "interface":
 			err += "cursor en %s. " % panel.touch_view().cursor_id()
 		menu.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))

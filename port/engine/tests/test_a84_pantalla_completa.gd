@@ -410,7 +410,7 @@ func test_titulo_y_opciones_en_16_10() -> Variant:
 		_restore(st)
 		return err
 
-	# Opciones en 384x240: todas las pestañas (con HUD STYLE y TOUCH CONTROLS).
+	# Opciones en 384x240: todas las pestañas (con HUD STYLE y táctil).
 	UserSettings.playable_character_count = 2
 	TouchAvailability.force_touchscreen = true
 	var s := UserSettings.active()
@@ -438,10 +438,9 @@ func test_titulo_y_opciones_en_16_10() -> Variant:
 			opt.handle_input(_key(KEY_ESCAPE, true))
 			if err != "":
 				break
-			# La subpágina táctil solo está en la vista táctil (A217).
+			# Los ajustes táctiles salen en la vista táctil (A217).
 			opt.handle_input(_touch(Vector2(1, 1), true))
-			opt._open_touch_page()
-			err = _check_option_rects(opt, bounds_opt, "384x240/touch_page")
+			err = _check_option_rects(opt, bounds_opt, "384x240/controls_touch")
 			opt.handle_input(_key(KEY_ESCAPE, true))
 			if err != "":
 				break

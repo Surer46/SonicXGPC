@@ -51,7 +51,7 @@ port/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa, iconos de mando), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)
    │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, ayudas de teclas y vista de pausa
    │  │  └─ touch/               piezas táctiles de menú, parpadeo, confirmación, gestos, movimientos de carrusel y lista, y vista táctil de pausa
-   │  ├─ input/               qué vista toca y lectura de la entrada de la interfaz (`TouchAvailability`, `UiInput`)
+   │  ├─ input/               qué vista toca, si hay mando y lectura de la entrada de la interfaz (`TouchAvailability`, `UiInput`)
    │  ├─ controls/            controles táctiles de juego: palanca, botones, su disposición y movimiento (`TouchControls`, `TouchLayout`, `StickMotion`)
    │  └─ screen/              resolución, formato de pantalla, capa de scanlines/FPS y tarjeta de acto
    ├─ settings/               ajustes del usuario, controles reasignables y arranque global (`UserSettings`, `SettingsRuntime`)

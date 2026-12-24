@@ -565,7 +565,7 @@ func test_stick_free_y_directional() -> Variant:
 	ed.free()
 
 	# STICK en OptionRows / OptionValues: fila, alternar, guardar/cargar, dañado -> FREE, RESET -> FREE.
-	var touch_rows := OptionRows.build_touch_rows("controls", [], true, s)
+	var touch_rows := OptionRows.build_touch_rows("controls", [], s)
 	var has_stick_row := touch_rows.any(func(r: Dictionary) -> bool: return str(r["id"]) == "stick_mode")
 	var txt_free := OptionValues.label(s, "stick_mode")
 	OptionValues.change(s, "stick_mode", 1, false)
@@ -825,7 +825,6 @@ func test_move_hud_usa_disposicion_vigente_y_vista_previa() -> Variant:
 		opt.selected_tab = opt.visible_tab_ids().find("controls")
 		opt.rebuild_tabs()
 		if opt.touch_view().visible:
-			opt._open_touch_page()
 			opt._on_touch_button("move_hud")
 			return opt.in_layout_editor()
 		var idx := opt.visible_row_ids().find("move_hud")

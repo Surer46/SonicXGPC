@@ -4,10 +4,9 @@ extends RefCounted
 ## opciones de la pausa (A218), y qué filas salen en cada vista. Una sola
 ## fuente: no se duplican en las pantallas ni en las vistas.
 
-## Fila INTERFACE (A221): solo en móvil con mando, la primera de la pestaña.
+## Fila INTERFACE (A221): solo en móvil con mando, la última de vídeo.
 const ROW_INTERFACE := "interface"
 const LABEL_INTERFACE := "INTERFACE"
-const WIDEST_INTERFACE := "CLASSIC"
 const LABEL_MOVE_HUD := "MOVE HUD"
 ## Texto de la celda del mando mientras espera un botón.
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
@@ -29,8 +28,6 @@ static func build_row_definitions(
 	include_move_hud: bool, include_back: bool = true, include_table: bool = true
 ) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
-	if TouchAvailability.has_interface_option():
-		rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "value"})
 	if include_table:
 		for slot_def in UserSettings.CONTROL_SLOTS:
 			rows.append({
@@ -47,18 +44,6 @@ static func build_row_definitions(
 	return rows
 
 
-## Antepone la fila INTERFACE a las filas táctiles de la pestaña CONTROLS.
-static func with_interface_row(
-	rows: Array[Dictionary], page: String, settings: UserSettings
-) -> Array[Dictionary]:
-	if page == "controls" and TouchAvailability.has_interface_option():
-		rows.push_front({
-			"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "arrows",
-			"value": OptionValues.label(settings, ROW_INTERFACE), "widest": WIDEST_INTERFACE,
-		})
-	return rows
-
-
 ## Lista plana GENERAL de la pausa clásica.
 static func build_pause_rows(mobile: bool, include_back: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -69,6 +54,8 @@ static func build_pause_rows(mobile: bool, include_back: bool) -> Array[Dictiona
 	out.append({"id": "fps_counter", "label": "FPS COUNTER"})
 	if UserSettings.has_multiple_playable_characters():
 		out.append({"id": "hud_style", "label": "HUD STYLE"})
+	if TouchAvailability.has_interface_option():
+		out.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE})
 	out.append({"id": "animation", "label": "ANIMATION"})
 	out.append({"id": "music_volume", "label": "MUSIC"})
 	out.append({"id": "sfx_volume", "label": "SFX"})
@@ -92,6 +79,8 @@ static func build_tabs(
 	video_rows.append({"id": "fps_counter", "label": "FPS COUNTER", "type": "cycle"})
 	if UserSettings.has_multiple_playable_characters():
 		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
+	if TouchAvailability.has_interface_option():
+		video_rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "cycle"})
 	if include_back:
 		video_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
@@ -120,39 +109,16 @@ static func build_tabs(
 	]
 
 
-## true si la vista táctil enseña los ajustes táctiles: en su subpágina o, sin
-## mando, directamente en CONTROLS. Decide también qué restaura RESET.
-static func shows_touch_settings(in_touch_page: bool) -> bool:
-	return in_touch_page or not show_gamepad_table(true)
-
-
 ## Filas de la vista táctil (formato de OptionsTouchView) para la pestaña abierta.
 static func build_touch_rows(
 	tab_id: String,
 	tab_rows: Array[Dictionary],
-	in_touch_page: bool,
 	settings: UserSettings,
 	capturing_slot: String = ""
 ) -> Array[Dictionary]:
-	var rows: Array[Dictionary] = []
-	if in_touch_page or (tab_id == "controls" and shows_touch_settings(false)):
-		rows.append(_button_row("move_controls", "MOVE CONTROLS"))
-		rows.append(_button_row("move_hud", LABEL_MOVE_HUD))
-		rows.append(_bar_row(settings, "button_size", "BUTTON SIZE"))
-		rows.append(_bar_row(settings, "opacity", "OPACITY"))
-		rows.append(_value_row(settings, "stick_mode", "STICK"))
-		rows.append(_button_row("reset", "RESET"))
-		return rows
 	if tab_id == "controls":
-		rows.append(_button_row("touch_controls", "TOUCH CONTROLS"))
-		var brand := GamepadIcons.detect_brand()
-		for slot_def in UserSettings.CONTROL_SLOTS:
-			var slot_id := str(slot_def["id"])
-			rows.append(_cell_row(
-				settings, slot_id, str(slot_def["label"]), brand, slot_id == capturing_slot
-			))
-		rows.append(_button_row("reset", "RESET"))
-		return rows
+		return _touch_control_rows(settings, capturing_slot)
+	var rows: Array[Dictionary] = []
 	for row_def in tab_rows:
 		var id := str(row_def["id"])
 		if str(row_def["type"]) != "cycle":
@@ -162,6 +128,36 @@ static func build_touch_rows(
 		else:
 			rows.append(_value_row(settings, id, str(row_def["label"])))
 	return rows
+
+
+## CONTROLS táctil: los ajustes táctiles y, con mando, su tabla. Manejando con el
+## mando la tabla va primero. Con las dos partes hay un RESET por cada una:
+## "reset" restaura lo táctil y "reset_pad" el mando.
+static func _touch_control_rows(
+	settings: UserSettings, capturing_slot: String
+) -> Array[Dictionary]:
+	var has_table := show_gamepad_table(true)
+	var rows: Array[Dictionary] = [
+		_button_row("move_controls", "MOVE CONTROLS"),
+		_button_row("move_hud", LABEL_MOVE_HUD),
+		_bar_row(settings, "button_size", "BUTTON SIZE"),
+		_bar_row(settings, "opacity", "OPACITY"),
+		_value_row(settings, "stick_mode", "STICK"),
+		_button_row("reset", "RESET TOUCH" if has_table else "RESET"),
+	]
+	if not has_table:
+		return rows
+	var table: Array[Dictionary] = []
+	var brand := GamepadIcons.detect_brand()
+	for slot_def in UserSettings.CONTROL_SLOTS:
+		var slot_id := str(slot_def["id"])
+		table.append(_cell_row(
+			settings, slot_id, str(slot_def["label"]), brand, slot_id == capturing_slot
+		))
+	table.append(_button_row("reset_pad", "RESET GAMEPAD"))
+	if TouchAvailability.show_cursor():
+		return table + rows
+	return rows + table
 
 
 static func _button_row(id: String, label: String) -> Dictionary:

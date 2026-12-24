@@ -70,6 +70,8 @@ var show_cursor := false:
 			_apply_layout()
 var _cursor_row := 0
 var _cursor_tabs := false
+## Las mismas filas cambiaron de orden: el dedo aún no las ha visto.
+var _reordered := false
 var missing_assets: Array[String] = []
 
 var _view := Vector2i.ZERO
@@ -158,13 +160,22 @@ func set_tabs(labels: Array[String], selected: int) -> void:
 
 
 ## page distingue las listas: al cambiar, el desplazamiento vuelve arriba. Con
-## las mismas filas solo se actualizan los valores (no corta gestos).
+## las mismas filas solo se actualizan los valores (no corta gestos). Si las
+## mismas filas cambian de orden, el siguiente toque no activa nada y un cursor
+## que no se veía vuelve a la primera.
 func set_rows(page: String, rows: Array[Dictionary]) -> void:
 	var same := page == _page and rows.size() == _rows.size()
 	for i in rows.size() if same else 0:
 		if rows[i]["id"] != _rows[i]["id"] or rows[i]["type"] != _rows[i]["type"]:
 			same = false
+	var reordered := not same and page == _page and rows.size() == _rows.size() \
+			and rows.all(func(r: Dictionary) -> bool: return row_ids().has(str(r["id"])))
 	var kept := cursor_id() if page == _page else ""
+	if reordered and not show_cursor:
+		kept = ""
+		_cursor_row = 0
+	if reordered or page != _page:
+		_reordered = reordered
 	if page != _page:
 		_page = page
 		_motion = ScrollMotion.new()
@@ -294,6 +305,9 @@ func handle_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
 	if _blink.is_running():
+		return true
+	if _reordered and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		_reordered = false
 		return true
 	return _gesture.handle_event(event)
 
