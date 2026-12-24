@@ -443,6 +443,23 @@ func _refresh_all() -> void:
 	})
 	if touch_view().visible:
 		_push_touch_state()
+	# Lo que el jugador tiene delante se precarga primero (A244).
+	ScenePreloader.prioritize(_shown_scene())
+
+
+## Escena en la que empezaría la columna elegida.
+func _shown_scene() -> String:
+	var data := SaveStore.get_slot(selected_column) if selected_column <= COL_LAST_SLOT else {}
+	if selected_column == COL_NO_SAVE or not bool(data.get("occupied", false)):
+		return MenuRoutes.first_level_scene()
+	var zone := int(_slot_zone_selection.get(selected_column, 0))
+	if zone < 0 or zone >= ActCatalog.ZONES.size():
+		return ""
+	var acts: Array = ActCatalog.ZONES[zone]["actos"]
+	var act := 0
+	if zone == _zone_index_by_id(str(data.get("zone_id", ""))):
+		act = clampi(int(data.get("act_index", 0)), 0, acts.size() - 1)
+	return str(acts[act].get("escena", ""))
 
 
 func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
@@ -698,6 +715,8 @@ func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: 
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
+	if auto_change_scene and is_inside_tree():
+		LevelGate.prepare(target)
 	if cue and is_new:
 		MenuAudio.new_game()
 	elif cue:
@@ -718,7 +737,7 @@ func _finish_fade_out() -> void:
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(target)
+			LevelGate.go(tree, target)
 
 
 func _go_back_to_main_menu() -> void:

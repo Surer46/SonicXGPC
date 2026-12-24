@@ -112,6 +112,7 @@ func setup(
 	_setup_done = true
 	ScreenOccupancy.register(self)
 	refresh_catalog(true)
+	ScenePreloader.prioritize(selected_act_scene())
 	_sync_views()
 	MenuAudio.enter()
 
@@ -584,6 +585,8 @@ func _launch_selected_act(char_id: String) -> bool:
 	phase = Phase.FADE_OUT
 	fade_tick = 0
 	_apply_fade_visuals()
+	if auto_change_scene and is_inside_tree():
+		LevelGate.prepare(target)
 	return true
 
 
@@ -600,7 +603,7 @@ func _finish_fade_out() -> void:
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(target)
+			LevelGate.go(tree, target)
 
 
 func _go_back_to_main_menu() -> void:
@@ -617,3 +620,5 @@ func _remember_current() -> void:
 	var s := selected_act_scene()
 	if s != "":
 		_remembered_scene = s
+		# Lo que el jugador tiene delante se precarga primero (A244).
+		ScenePreloader.prioritize(s)

@@ -200,4 +200,4 @@ func _leave(target: String) -> void:
 	GameAudio.shared().stop_effects()
 	scene_requested.emit(target)
 	if auto_change_scene and target != "" and is_inside_tree():
-		get_tree().change_scene_to_file(target)
+		LevelGate.go(get_tree(), target)

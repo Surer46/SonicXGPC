@@ -66,6 +66,14 @@ var act_card: ActCard = null
 var _level_audio: LevelAudio = null
 ## A167: solo la escena que se juega sola sigue a la ventana.
 var _follows_window := false
+## A244: dibujo y audio pendientes de montar detrás de la tarjeta.
+var _act_loader: ActLoader = null
+
+
+## Datos que LevelGate lee en hilo antes de entrar (A244): sin terreno, solo las
+## tablas de animación que comparte con los actos.
+func prewarm_paths() -> Dictionary:
+	return {"collision": "", "json": []}
 
 
 ## A167: nueva vista a mitad de nivel. Entre ticks: se llama desde _process().
@@ -84,11 +92,34 @@ func resize_view(view: Vector2i) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not _follows_window:
+	if _follows_window:
+		var view := ScreenMode.follow_window(get_window(), level.view_size)
+		if view != Vector2i.ZERO:
+			resize_view(view)
+	if is_staged_setup_complete():
 		return
-	var view := ScreenMode.follow_window(get_window(), level.view_size)
-	if view != Vector2i.ZERO:
-		resize_view(view)
+	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
+		flush_staged_setup()
+		return
+	step_staged_setup()
+
+
+func is_staged_setup_complete() -> bool:
+	return _act_loader == null or _act_loader.is_done()
+
+
+func step_staged_setup() -> bool:
+	return _act_loader == null or _act_loader.step()
+
+
+## Etapa pendiente del montaje repartido (medidas).
+func staged_stage_name() -> String:
+	return "DONE" if _act_loader == null else _act_loader.stage_name()
+
+
+func flush_staged_setup() -> void:
+	if _act_loader != null:
+		_act_loader.flush()
 
 
 static func boss_view_config() -> Dictionary:
@@ -163,31 +194,48 @@ static func backdrop_config() -> Dictionary:
 
 
 func _ready() -> void:
-	var first := level == null
-	setup()
-	if first and level != null:
-		LevelSession.attach(self)
-		LevelPause.attach(self)
-		ScreenMode.apply(get_window(), level.view_size)
-		_follows_window = true
-		act_card = TheDoomsdayActCard.start(self, level)
+	if level != null:
+		return
+	# A244: como los actos con terreno, la simulación y la tarjeta van en el
+	# primer fotograma y el dibujo y el audio, repartidos detrás de ella.
+	if not _setup_simulation(Vector2i.ZERO, null):
+		return
+	LevelSession.attach(self)
+	LevelPause.attach(self)
+	ScreenMode.apply(get_window(), level.view_size)
+	_follows_window = true
+	act_card = TheDoomsdayActCard.start(self, level)
+	_act_loader = ActLoader.new()
+	_act_loader.start_steps(_view_steps())
+	if act_card == null:
+		_act_loader.flush()
+		return
+	act_card.finished.connect(func() -> void:
+		flush_staged_setup()
 		if is_instance_valid(_level_audio):
-			_level_audio.set_presentation(act_card != null)
-		if act_card != null and touch_controls != null:
-			touch_controls.suppressed = true
-			act_card.finished.connect(func() -> void:
-				if is_instance_valid(_level_audio):
-					_level_audio.set_presentation(false)
-				if is_instance_valid(touch_controls):
-					touch_controls.suppressed = false
-				if is_instance_valid(hud):
-					hud.sync_touch_layout())
+			_level_audio.set_presentation(false)
+		if is_instance_valid(touch_controls):
+			touch_controls.suppressed = false
+		if is_instance_valid(hud):
+			hud.sync_touch_layout())
 
 
-## Arma la escena. Idempotente: si ya está armada no hace nada y devuelve true.
+## Arma la escena de una vez. Idempotente: si ya está armada no hace nada y
+## devuelve true.
 func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = null) -> bool:
 	if level != null:
+		flush_staged_setup()
 		return level.loaded
+	if not _setup_simulation(p_screen, p_input):
+		return false
+	if p_decor:
+		var loader := ActLoader.new()
+		loader.start_steps(_view_steps())
+		loader.flush()
+	return player != null
+
+
+func _setup_simulation(p_screen: Vector2i, p_input: InputSource) -> bool:
 	var view := p_screen if p_screen != Vector2i.ZERO \
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	level = FlightLevel.new()
@@ -197,55 +245,86 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 		return false
 	player = level.add_player(p_input if p_input != null else HumanInput.new())
 	level.victory_finished.connect(_on_victory_finished)
-
-	if p_decor:
-		var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
-		backdrop = FlightBackdrop.new()
-		backdrop.name = "Backdrop"
-		add_child(backdrop)
-		if not backdrop.setup(assets, backdrop_config(), view):
-			push_warning("the_doomsday: no se pudo construir el fondo (%s)" % SCENE_JSON)
-
-		hazards_view = FlightHazardsView.new()
-		hazards_view.name = "HazardsView"
-		add_child(hazards_view)
-		if not hazards_view.setup(assets, level, player, hazards_view_config()):
-			push_warning("the_doomsday: no se pudo construir la vista de peligros")
-
-		boss_view = FlightBossView.new()
-		boss_view.name = "BossView"
-		add_child(boss_view)
-		if not boss_view.setup(assets, level, boss_view_config()):
-			push_warning("the_doomsday: no se pudo construir la vista del jefe")
-
-		player_view = FlightPlayerView.new()
-		player_view.name = "PlayerView"
-		add_child(player_view)
-		if not player_view.setup(assets, player, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH):
-			push_warning("the_doomsday: no se pudo construir la vista del jugador")
-
-		hud = LevelHud.new()
-		hud.name = "Hud"
-		add_child(hud)
-		if not hud.setup(level, player):
-			push_warning("the_doomsday: no se pudo construir el HUD")
-		else:
-			_apply_super_hud_icon(assets)
-			UserSettings.subscribe(self, _sync_hud_icon_material)
-
-		touch_controls = TouchControls.new()
-		touch_controls.name = "TouchControls"
-		add_child(touch_controls)
-		touch_controls.setup(view)
-		touch_controls.visibility_changed.connect(hud.sync_touch_layout)
-
-		var level_audio := LevelAudio.new()
-		add_child(level_audio)
-		level_audio.attach_flight(level, null, MUSIC_TRACK, MUSIC_VOLUME)
-		_level_audio = level_audio
-
-		level.ticked.connect(_after_level_tick)
 	return player != null
+
+
+## Montaje del audio y el dibujo, en orden, para ActLoader. La música va primero
+## para que suene con la tarjeta (A174).
+func _view_steps() -> Dictionary:
+	# Lo que comparten los pasos: se lee una vez, en el primero que lo necesita.
+	var shared := {"assets": null}
+	return {
+		"AUDIO": _build_audio,
+		"BACKDROP": _build_backdrop.bind(shared),
+		"HAZARDS": _build_hazards_view.bind(shared),
+		"BOSS": _build_boss_view.bind(shared),
+		"PLAYER": _build_player_view.bind(shared),
+		"HUD": _build_hud.bind(shared),
+		"TOUCH": _build_touch_controls,
+	}
+
+
+func _build_audio() -> void:
+	_level_audio = LevelAudio.new()
+	add_child(_level_audio)
+	_level_audio.attach_flight(level, null, MUSIC_TRACK, MUSIC_VOLUME)
+	_level_audio.set_presentation(is_instance_valid(act_card))
+
+
+func _build_backdrop(shared: Dictionary) -> void:
+	shared["assets"] = FlightSceneAssets.load_from_json(SCENE_JSON)
+	backdrop = FlightBackdrop.new()
+	backdrop.name = "Backdrop"
+	add_child(backdrop)
+	if not backdrop.setup(shared["assets"], backdrop_config(), level.view_size):
+		push_warning("the_doomsday: no se pudo construir el fondo (%s)" % SCENE_JSON)
+
+
+func _build_hazards_view(shared: Dictionary) -> void:
+	hazards_view = FlightHazardsView.new()
+	hazards_view.name = "HazardsView"
+	add_child(hazards_view)
+	if not hazards_view.setup(shared["assets"], level, player, hazards_view_config()):
+		push_warning("the_doomsday: no se pudo construir la vista de peligros")
+
+
+func _build_boss_view(shared: Dictionary) -> void:
+	boss_view = FlightBossView.new()
+	boss_view.name = "BossView"
+	add_child(boss_view)
+	if not boss_view.setup(shared["assets"], level, boss_view_config()):
+		push_warning("the_doomsday: no se pudo construir la vista del jefe")
+
+
+func _build_player_view(shared: Dictionary) -> void:
+	player_view = FlightPlayerView.new()
+	player_view.name = "PlayerView"
+	add_child(player_view)
+	if not player_view.setup(shared["assets"], player, OBJ_SONIC, OBJ_SONIC_DEATH, FlightSparklesView.DEFAULT_SPARKLE_HANDLE, DeathEggFallSim.ESCENA_JSON_PATH):
+		push_warning("the_doomsday: no se pudo construir la vista del jugador")
+
+
+func _build_hud(shared: Dictionary) -> void:
+	hud = LevelHud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	if not hud.setup(level, player):
+		push_warning("the_doomsday: no se pudo construir el HUD")
+	else:
+		_apply_super_hud_icon(shared["assets"])
+		UserSettings.subscribe(self, _sync_hud_icon_material)
+
+
+## Último paso: con todo montado, el dibujo sigue los ticks del nivel.
+func _build_touch_controls() -> void:
+	touch_controls = TouchControls.new()
+	touch_controls.name = "TouchControls"
+	add_child(touch_controls)
+	touch_controls.setup(level.view_size)
+	touch_controls.visibility_changed.connect(hud.sync_touch_layout)
+	if is_instance_valid(act_card):
+		touch_controls.suppressed = true
+	level.ticked.connect(_after_level_tick)
 
 
 func _on_victory_finished() -> void:
@@ -254,7 +333,7 @@ func _on_victory_finished() -> void:
 	if auto_change_scene and next_path != "" and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(next_path)
+			LevelGate.go(tree, next_path)
 
 
 func _after_level_tick(_tick_count: int) -> void:

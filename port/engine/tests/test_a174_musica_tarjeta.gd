@@ -49,6 +49,16 @@ static func _audio_of(sc: Node) -> LevelAudio:
 	return sc.get_node_or_null("LevelAudio") as LevelAudio
 
 
+## Primeras etapas del montaje, hasta la de la música (A244: antes va la de
+## pedir los sonidos y la música espera a que su lectura en hilo termine).
+static func _step_until_music(sc: Node) -> void:
+	var guard := 0
+	while _audio_of(sc) == null and guard < 200:
+		sc.step_staged_setup()
+		OS.delay_msec(1)
+		guard += 1
+
+
 ## Termina la tarjeta paso a paso (sin depender de fotogramas reales).
 static func _finish_card(sc: Node) -> void:
 	var card: ActCard = sc.get("act_card")
@@ -83,11 +93,10 @@ func test_musica_con_la_tarjeta_en_escenas_reales() -> Variant:
 			res = "sin tarjeta en %s" % str((caso[0] as PackedScene).resource_path)
 			_close(tree, sc)
 			continue
-		# Primer tick de la tarjeta y primer paso del montaje: la música ya suena.
+		# Primer tick de la tarjeta y primeros pasos del montaje: la música suena.
 		card.auto_step = false
 		card.step()
-		if bool(caso[3]):
-			sc.step_staged_setup()
+		_step_until_music(sc)
 		var la := _audio_of(sc)
 		if la != null:
 			la.sync_pause()
@@ -133,7 +142,7 @@ func test_salir_durante_la_tarjeta_corta_la_musica() -> Variant:
 		return "sin tarjeta"
 	card.auto_step = false
 	card.step()
-	sc.step_staged_setup()
+	_step_until_music(sc)
 	var la := _audio_of(sc)
 	if la != null:
 		la.sync_pause()
@@ -201,7 +210,7 @@ func test_restart_empieza_de_nuevo_con_la_tarjeta() -> Variant:
 
 	var again := _open(tree, FF1)
 	var card: ActCard = again.get("act_card")
-	again.step_staged_setup()
+	_step_until_music(again)
 	var la := _audio_of(again)
 	if la != null:
 		la.sync_pause()

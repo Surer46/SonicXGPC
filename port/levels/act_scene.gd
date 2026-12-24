@@ -58,6 +58,12 @@ func _declare(act_name: String, collision: String, layout: String, frame: int,
 	_start_facing_left = facing_left
 
 
+## Datos que LevelGate lee en hilo antes de entrar (A244).
+func prewarm_paths() -> Dictionary:
+	return {"collision": _collision_path,
+			"json": [_layout_path, ObjectLoader.manifest_path_for(_layout_path), WATER]}
+
+
 ## Reglas de la zona para este acto.
 func _create_zone() -> ZoneRules:
 	return null
@@ -209,10 +215,7 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource) -> bo
 	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
 	if player != null and _start_facing_left:
 		player.facing_left = true
-	if p_decor:
-		if not parallax.build(_layout_path, _frame):
-			push_warning("%s: no se pudo construir el parallax (%s)" % [_act_name, _layout_path])
-		parallax.step(level)
+	# El fondo lo arma ActLoader, como el resto del dibujo (A244).
 	return player != null
 
 
