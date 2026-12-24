@@ -13,6 +13,10 @@ const GLINT_PERIOD := 3.0
 const GLINT_TIME := 0.6
 ## Margen derecho que el reflejo no pisa (corte y borde de la placa).
 const GLINT_RIGHT := 25
+## Primera columna donde puede empezar un texto sin rozar la franja a cuadros de
+## la placa elegida, y margen derecho que respeta.
+const LABEL_MIN_LEFT := 19
+const LABEL_MIN_RIGHT := 6
 
 var _width := MIN_WIDTH
 var _height := 34
@@ -41,6 +45,13 @@ func state() -> State:
 
 func logical_rect() -> Rect2:
 	return Rect2(0, 0, _width, _height)
+
+
+## Columna del centro de un texto: el de la placa, o lo justo a la derecha para
+## librar la franja. No depende del estado: el texto no se mueve al elegirla.
+static func label_center_x(plate_width: int, text_width: int) -> int:
+	@warning_ignore("integer_division")
+	return maxi(plate_width / 2, LABEL_MIN_LEFT + text_width / 2)
 
 
 ## Columna izquierda del reflejo, o -1 si ahora no se ve.
