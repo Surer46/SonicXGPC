@@ -508,6 +508,11 @@ func is_captured(p: Player) -> bool:
 	return _captured.has(p.get_instance_id())
 
 
+## A274: true si alguien atiende special_stage_requested.
+func special_stages_available() -> bool:
+	return special_stage_requested.has_connections()
+
+
 ## true mientras haya una Special Stage pedida sin atender.
 func has_captured_players() -> bool:
 	return not _captured.is_empty()
