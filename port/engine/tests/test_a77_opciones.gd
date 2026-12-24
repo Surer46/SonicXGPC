@@ -29,6 +29,8 @@ static func _isolate() -> Dictionary:
 	var s := UserSettings.active()
 	s.reset_to_defaults()
 	s.apply_all(null)
+	# El contador de FPS se aparta de lo que otra prueba haya dejado registrado.
+	ScreenOccupancy.clear()
 	return {"config_path": prev_cfg, "chars": prev_chars}
 
 

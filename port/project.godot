@@ -14,6 +14,9 @@ config/features=PackedStringArray("4.7")
 config/icon="res://assets/ui/icon/icon.png"
 config/windows_native_icon="res://assets/ui/icon/icon.ico"
 run/main_scene="res://menus/intro/intro_screen.tscn"
+; A246: la simulación va a 60 ticks sin interpolación; dibujar más solo repite
+; la imagen y calienta el teléfono.
+run/max_fps=60
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 

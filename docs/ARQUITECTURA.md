@@ -88,6 +88,13 @@ port/
   - `levels/the_doomsday/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
   - `engine/simulation/objects/bosses/boss_actor.gd`: base común de los jefes (`BossActor`).
 
+## Gasto por cuadro
+
+- El dibujo está limitado a 60 (`application/run/max_fps`): la simulación va a 60 ticks sin interpolación y dibujar más repite la imagen.
+- Con la capa HD (`presentation/screen/hd_layer.gd`) activa, **solo ella se presenta en pantalla**: la raíz sigue dibujando a su textura, que la capa copia. Con dos viewports enganchados, Compatibility intercambia búferes dos veces por cuadro (30 fps con vsync a 60 Hz y un cuadro sin controles). No enganchar otro viewport a la pantalla.
+- Lo quieto no se reenvía: `HdLayer.Mirror` solo rehace sus comandos cuando cambia lo que se ve, y los menús y el HUD solo redibujan al cambiar algo (salvo sus animaciones: cinta y brillo táctiles).
+- Medir: `engine/debug/medir_rendimiento.gd -- <1|2|3> [--cuadros]`. En el teléfono: activar el contador de FPS (debe marcar 60 en cada acto, con los controles a la vista) y comparar el consumo y la temperatura en el perfilador de Android, sin grabar la pantalla.
+
 ## La suite de pruebas
 
 `tests/correr_pruebas.ps1` reparte la suite en trabajos que corren a la vez:
