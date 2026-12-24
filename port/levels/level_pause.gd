@@ -19,6 +19,8 @@ var _scene: Node = null
 var _level: Node = null
 var _previous_mode := Node.PROCESS_MODE_INHERIT
 var _was_suppressed := false
+## A271: CHECKPOINT espera al telón; el nivel sigue congelado.
+var _holding := false
 
 
 static func attach(scene: Node) -> LevelPause:
@@ -163,6 +165,8 @@ func _freeze() -> void:
 
 
 func _unfreeze() -> void:
+	if _holding:
+		return
 	_level.process_mode = _previous_mode
 	var touch := _touch()
 	if touch != null:
@@ -176,7 +180,22 @@ func _unfreeze() -> void:
 	GameAudio.shared().set_gameplay_paused(false)
 
 
+## Si la escena se presenta (A271), primero se oscurece y recoloca en negro.
 func _on_checkpoint() -> void:
+	if _scene.has_method("darken_then"):
+		_holding = _scene.call("darken_then", _restart_in_the_dark)
+	if not _holding:
+		_restart_checkpoint()
+
+
+func _restart_in_the_dark() -> void:
+	# Antes de recolocar: la tarjeta congela sobre el nivel ya reanudado.
+	_holding = false
+	_unfreeze()
+	_restart_checkpoint()
+
+
+func _restart_checkpoint() -> void:
 	(_level as Level).restart_from_checkpoint(_scene.get("player"))
 
 

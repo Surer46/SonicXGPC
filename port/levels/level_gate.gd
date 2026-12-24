@@ -5,8 +5,12 @@ extends CanvasLayer
 ## La escena se pide en hilo a ScenePreloader y, si es un acto con terreno, sus
 ## datos e imágenes del jugador se leen también en hilo. Solo con todo listo se
 ## cambia de escena. Mientras falte algo, este nodo (hijo de root) funde la
-## pantalla de blanco a negro, el color con el que empieza la tarjeta del acto.
-## Si ya está todo listo no se monta nada y no se añade tiempo.
+## pantalla de blanco a negro. Si ya está todo listo no se monta nada y no se
+## añade tiempo.
+##
+## A271: hacia un acto con tarjeta de presentación siempre se oscurece antes,
+## del todo y aunque ya esté cargado: una capa negra cuyo alfa sube sobre lo que
+## haya en pantalla, con la escena que se deja detenida y sin sonido.
 ##
 ## Quien sabe antes adónde va (el fundido de un menú) llama a prepare().
 ## A245: prepare_ahead() lo hace mientras se juega el nivel anterior; una
@@ -16,6 +20,8 @@ const LEVELS_DIR := "res://levels/"
 const GATE_LAYER := 200
 ## Fotogramas del fundido de blanco a negro mientras se espera.
 const DARKEN_FRAMES := 20
+## Fotogramas del fundido a negro previo a la tarjeta de un acto (A271).
+const CARD_FADE_FRAMES := 30
 
 ## Fases de la preparación.
 enum Step { SCENE, DATA, IMAGES, READY, FAILED }
@@ -136,6 +142,8 @@ static var ahead_in_headless := false
 var _rect: ColorRect = null
 var _waited := 0
 var _target: Job = null
+## A271: el destino es un acto con tarjeta.
+var _to_card := false
 
 
 ## Empieza a preparar path (si es un nivel) sin cambiar de escena.
@@ -176,8 +184,9 @@ static func job() -> Job:
 	return _job
 
 
-## Cambia a path: al instante si está listo, y si no, tras el fundido de espera.
-## Lo que no es un nivel (los menús) cambia como siempre.
+## Cambia a path: a un acto con tarjeta, tras el fundido a negro; a una
+## cinemática, al instante si está lista y si no tras el fundido de espera. Lo
+## que no es un nivel (los menús) cambia como siempre.
 static func go(tree: SceneTree, path: String) -> void:
 	if not path.begins_with(LEVELS_DIR):
 		tree.change_scene_to_file(path)
@@ -188,8 +197,12 @@ static func go(tree: SceneTree, path: String) -> void:
 	gate._target = _job
 	gate.layer = GATE_LAYER
 	gate.process_mode = Node.PROCESS_MODE_ALWAYS
+	gate._to_card = not LevelSession.progress_for_scene(path).is_empty()
 	tree.root.add_child(gate)
-	if _job.is_done():
+	if gate._to_card:
+		gate._hush(tree.current_scene)
+		gate._add_rect(Color(Color.BLACK, 0.0))
+	elif _job.is_done():
 		gate._enter()
 
 
@@ -211,19 +224,47 @@ static func _pump() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _target == null:
-		return
-	if _target.is_done():
+	if _target != null and advance_fade():
 		_enter()
-		return
+
+
+## Un fotograma de espera; true cuando ya se puede cambiar de escena.
+func advance_fade() -> bool:
+	if _to_card:
+		if _waited >= CARD_FADE_FRAMES:
+			return _target.is_done()
+		_waited += 1
+		_rect.color.a = float(_waited) / CARD_FADE_FRAMES
+		return false
+	if _target.is_done():
+		return true
 	if _rect == null:
-		_rect = ColorRect.new()
-		_rect.color = Color.WHITE
-		_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(_rect)
+		_add_rect(Color.WHITE)
 	_waited += 1
 	_rect.color = Color.WHITE.lerp(Color.BLACK, minf(1.0, float(_waited) / DARKEN_FRAMES))
+	return false
+
+
+## Color actual de la capa; transparente si no se montó.
+func veil_color() -> Color:
+	return Color.TRANSPARENT if _rect == null else _rect.color
+
+
+func _add_rect(color: Color) -> void:
+	_rect = ColorRect.new()
+	_rect.color = color
+	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_rect)
+
+
+## A271: la escena que se deja no avanza, no atiende entradas y no suena
+## mientras se oscurece.
+func _hush(leaving: Node) -> void:
+	if leaving != null:
+		leaving.process_mode = Node.PROCESS_MODE_DISABLED
+	GameAudio.shared().stop_music()
+	GameAudio.shared().stop_effects()
 
 
 func _enter() -> void:

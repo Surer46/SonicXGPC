@@ -7,7 +7,8 @@ extends Node2D
 ## z_index (ver level_decor.gd y level_parallax.gd). La cámara es la del nivel:
 ## sigue al primer jugador. Si la escena se juega sola (el caso "first" de
 ## _ready) monta antes la tarjeta del acto (A70); mientras está, el nivel no
-## avanza.
+## avanza. A271: esa escena vuelve a presentarse cuando su jugador reaparece:
+## al morir la oscurece un telón propio que llega a negro cuando acaba la espera.
 ##
 ## Cada acto solo declara sus datos: extiende este guion, llama a _declare() en
 ## _init() y sobrescribe _create_zone() y _start_act_card().
@@ -45,6 +46,11 @@ var _follows_window := false
 ## A174: la tarjeta del acto está en pantalla. La música del nivel suena y los
 ## efectos no; se lo dice ActLoader/LevelAudio, que no miran el árbol.
 var _presentation := false
+## A271: telón negro bajo la tarjeta; null si la escena no se juega sola.
+var _curtain: ColorRect = null
+var _curtain_frame := 0
+## Lo que se hace cuando el telón termina de cerrarse.
+var _after_curtain := Callable()
 
 
 ## Datos del acto. frame: frame de Fusion; facing_left: hacia dónde mira el
@@ -91,15 +97,96 @@ func _ready() -> void:
 		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		_follows_window = true
-		act_card = _start_act_card()
-		_presentation = act_card != null
+		_add_curtain()
+		level.player_respawned.connect(_on_player_respawned)
+		present_act()
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
-		if act_card != null:
-			act_card.finished.connect(_on_act_card_finished)
-		else:
+		if act_card == null:
 			_act_loader.flush()
 			_prepare_cutscene()
+
+
+## Monta la tarjeta del acto, al entrar y en cada reaparición (A271).
+func present_act() -> void:
+	_set_curtain(0.0)
+	act_card = _start_act_card()
+	_presentation = act_card != null
+	if act_card == null:
+		return
+	act_card.finished.connect(_on_act_card_finished)
+	if _act_loader != null:
+		_act_loader.set_presentation(true)
+	if is_instance_valid(touch_controls):
+		touch_controls.suppressed = true
+
+
+## A271: cierra el telón y llama a action ya en negro. false si la escena no se
+## presenta (no se juega sola): quien llama actúa al momento.
+func darken_then(action: Callable) -> bool:
+	if _curtain == null:
+		return false
+	_curtain_frame = 0
+	_after_curtain = action
+	return true
+
+
+func _on_player_respawned(p: Player) -> void:
+	if p != player:
+		return
+	flush_staged_setup()
+	# La música vuelve a empezar con la tarjeta, como al entrar.
+	GameAudio.shared().stop_music()
+	# El dibujo se pone al día ya: el nivel no avanza hasta que la tarjeta acabe.
+	var animator := player.get_node_or_null("Animator") as PlayerAnimator
+	if animator != null:
+		animator.tick()
+	if objects_view != null:
+		_after_level_tick()
+	present_act()
+
+
+func _add_curtain() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Curtain"
+	layer.layer = ActCard.CARD_LAYER - 1
+	add_child(layer)
+	_curtain = ColorRect.new()
+	_curtain.color = Color(Color.BLACK, 0.0)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_curtain)
+
+
+func curtain_alpha() -> float:
+	return 0.0 if _curtain == null else _curtain.color.a
+
+
+func _set_curtain(alpha: float) -> void:
+	if _curtain != null:
+		_curtain.color.a = alpha
+
+
+func _step_curtain() -> void:
+	if _curtain_frame < LevelGate.CARD_FADE_FRAMES:
+		_curtain_frame += 1
+		_set_curtain(float(_curtain_frame) / LevelGate.CARD_FADE_FRAMES)
+		return
+	var action := _after_curtain
+	_after_curtain = Callable()
+	action.call()
+
+
+## A271: oscurece durante la espera tras morir; negro total en el último tick
+## antes de reaparecer.
+func _darken_death() -> void:
+	if _curtain == null or _after_curtain.is_valid():
+		return
+	var alpha := 0.0
+	if player.gone and not player.game_over:
+		alpha = clampf(float(PhysicsConstants.RESTART_COUNTDOWN - player.restart_countdown)
+				/ (PhysicsConstants.RESTART_COUNTDOWN - 1), 0.0, 1.0)
+	_set_curtain(alpha)
 
 
 ## A167: nueva vista a mitad de nivel. Entre ticks: se llama desde _process().
@@ -120,6 +207,8 @@ func _process(_delta: float) -> void:
 		var view := ScreenMode.follow_window(get_window(), level.camera.screen_size())
 		if view != Vector2i.ZERO:
 			resize_view(view)
+	if _after_curtain.is_valid():
+		_step_curtain()
 	if _act_loader == null or _act_loader.is_done():
 		return
 	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
@@ -232,3 +321,4 @@ func _after_level_tick() -> void:
 	parallax.step(level)
 	objects_view.tick()
 	hud.tick()
+	_darken_death()
