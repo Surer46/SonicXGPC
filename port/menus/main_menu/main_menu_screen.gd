@@ -88,6 +88,7 @@ func setup(
 	_build_nodes()
 
 	_setup_done = true
+	ScreenOccupancy.register(self)
 	refresh_rows()
 
 	var target_row := MenuRoutes.consume_main_menu_row()
@@ -201,6 +202,14 @@ func all_visible_rects() -> Array[Rect2]:
 	if header().rect().size != Vector2.ZERO:
 		out.append(header().rect())
 	return out
+
+
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var shown := is_visible_in_tree() if is_inside_tree() else visible
+	if not _setup_done or not shown:
+		return out
+	return all_visible_rects()
 
 
 func _build_nodes() -> void:

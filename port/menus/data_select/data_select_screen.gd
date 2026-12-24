@@ -114,6 +114,7 @@ func setup(
 	_build_nodes()
 
 	_setup_done = true
+	ScreenOccupancy.register(self)
 	_apply_layout()
 	_refresh_all()
 	classic_view().snap_camera()
@@ -205,6 +206,18 @@ func touch_view() -> DataSelectTouchView:
 
 func fade_rect() -> ColorRect:
 	return _fade_rect
+
+
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var shown := is_visible_in_tree() if is_inside_tree() else visible
+	if not _setup_done or not shown:
+		return out
+	var view: Node2D = touch_view() if touch_view().visible else classic_view()
+	out.assign(view.call("occupied_rects"))
+	if header().rect().size != Vector2.ZERO:
+		out.append(header().rect())
+	return out
 
 
 func _min_allowed_column() -> int:
