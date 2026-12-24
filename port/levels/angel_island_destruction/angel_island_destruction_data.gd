@@ -47,13 +47,15 @@ const Z_STREEK := 15
 const Z_FRAGMENT := 20
 const Z_SMOKE := 22
 const Z_BOSS_EXPLOSION := 25
-const Z_TORNADO := 30
-const Z_TORNADO_EXPLOSION := 32
 const Z_DEB1 := 40
 const Z_DEB4 := 41
 const Z_DEB5 := 42
 const Z_DEB3 := 43
 const Z_DEB2 := 44
+# El Tornado cruza por delante de las islas y por detrás del resplandor, del
+# destello y del rayo final.
+const Z_TORNADO := 50
+const Z_TORNADO_EXPLOSION := 52
 const Z_GLOW_AO3 := 60
 const Z_FLASH_AO4 := 70
 const Z_BAR_AO5 := 80
