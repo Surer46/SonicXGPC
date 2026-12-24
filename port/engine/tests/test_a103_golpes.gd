@@ -24,6 +24,11 @@ class IdleInput extends InputSource:
 static func _make_level(seed: int, with_boss: bool = true) -> Array:
 	var lv := FlightLevel.new()
 	lv.auto_step = false
+	var hz := FlightHazards.new()
+	lv.set_hazards(hz)
+	var b := FlightBoss.new()
+	b.hazards = hz
+	lv.set_boss(b)
 	lv.setup(VIEW, seed)
 	lv.set_spawning_enabled(false)
 	if not with_boss:

@@ -20,14 +20,39 @@ var tick_count: int = 0
 var rng_seed: int = 1
 var auto_step: bool = true
 var players: Array[FlightPlayer] = []
-var hazards: FlightHazards = null
-var boss: FlightBoss = null
+var hazards: FlightModule = null
+var boss: FlightModule = null
 
 var victory: bool = false
 var victory_fade_timer: int = 0
 var victory_finished_emitted: bool = false
 
 var _rng := RandomNumberGenerator.new()
+
+
+func set_hazards(p_hazards: FlightModule) -> void:
+	if hazards == p_hazards:
+		return
+	if hazards != null and is_instance_valid(hazards) and hazards.get_parent() == self:
+		remove_child(hazards)
+	hazards = p_hazards
+	if hazards != null and hazards.get_parent() == null:
+		add_child(hazards)
+
+
+func set_boss(p_boss: FlightModule) -> void:
+	if boss == p_boss:
+		return
+	if boss != null and is_instance_valid(boss):
+		if boss.victory_triggered.is_connected(_on_boss_defeated):
+			boss.victory_triggered.disconnect(_on_boss_defeated)
+		if boss.get_parent() == self:
+			remove_child(boss)
+	boss = p_boss
+	if boss != null:
+		if boss.get_parent() == null:
+			add_child(boss)
+		boss.victory_triggered.connect(_on_boss_defeated)
 
 
 func setup(p_view_size: Vector2i = DEFAULT_VIEW_SIZE, p_seed: int = 1) -> bool:
@@ -39,28 +64,24 @@ func setup(p_view_size: Vector2i = DEFAULT_VIEW_SIZE, p_seed: int = 1) -> bool:
 	victory = false
 	victory_fade_timer = 0
 	victory_finished_emitted = false
-	if hazards == null:
-		hazards = FlightHazards.new()
-		hazards.name = "FlightHazards"
-		add_child(hazards)
-	hazards.reset(self)
-	if boss == null:
-		boss = FlightBoss.new()
-		boss.name = "FlightBoss"
-		add_child(boss)
-		boss.boss_defeated.connect(_on_boss_defeated)
-	boss.reset(view_size)
+	if hazards != null:
+		hazards.reset(self, view_size)
+	if boss != null:
+		boss.reset(self, view_size)
 	loaded = true
 	return true
 
 
-## A167: la vista cambia de ancho a mitad de nivel. El jefe va anclado al borde
-## derecho y se mueve con él. Entre ticks.
+## A167: la vista cambia de ancho a mitad de nivel. Cada módulo ajusta su
+## posición si va anclado al borde derecho. Entre ticks.
 func resize(p_view_size: Vector2i) -> void:
 	if p_view_size.x <= 0 or p_view_size.y <= 0:
 		return
+	var old_view := view_size
+	if hazards != null:
+		hazards.resize(old_view, p_view_size)
 	if boss != null:
-		boss.x_sub += (p_view_size.x - view_size.x) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+		boss.resize(old_view, p_view_size)
 	view_size = p_view_size
 
 
@@ -74,14 +95,14 @@ func set_boss_enabled(enabled: bool) -> void:
 		boss.enabled = enabled
 	for p in players:
 		if is_instance_valid(p):
-			p.set_entry_waits_for_boss(enabled)
+			p.set_entry_waits_for_boss(boss != null and boss.blocks_player_entry())
 
 
 func add_player(p_input: InputSource = null) -> FlightPlayer:
 	var p := FlightPlayer.new()
 	p.name = "FlightPlayer%d" % (players.size() + 1)
 	p.input_source = p_input
-	p.entry_waits_for_boss = boss != null and boss.enabled
+	p.entry_waits_for_boss = boss != null and boss.blocks_player_entry()
 	p.reset_entry()
 	add_child(p)
 	players.append(p)
@@ -106,12 +127,12 @@ func restart_level() -> void:
 	victory_finished_emitted = false
 	if hazards != null:
 		hazards.set_spawning_enabled(true)
-		hazards.reset(self)
+		hazards.reset(self, view_size)
 	if boss != null:
-		boss.reset(view_size)
+		boss.reset(self, view_size)
 	for p in players:
 		if is_instance_valid(p):
-			p.entry_waits_for_boss = boss != null and boss.enabled
+			p.entry_waits_for_boss = boss != null and boss.blocks_player_entry()
 			p.reset_for_restart()
 	level_restarted.emit()
 
@@ -161,7 +182,7 @@ func tick() -> void:
 		if hazards != null:
 			hazards.tick(self, view_size, players)
 		if boss != null:
-			boss.tick(self, view_size, players, hazards)
+			boss.tick(self, view_size, players)
 		if victory and not victory_finished_emitted:
 			var all_exited := not players.is_empty()
 			for p in players:

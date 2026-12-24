@@ -21,8 +21,6 @@ var _presentation := false
 ## [señal, función] de cada conexión hecha.
 var _connections: Array = []
 var _ring_side := GameAudio.SIDE_LEFT_CHANNEL
-## Id de los láseres que están disparando.
-var _firing_lasers := {}
 
 
 func _init() -> void:
@@ -72,15 +70,11 @@ func attach_flight(level: FlightLevel, audio: GameAudio = null,
 		_link(p.rings_lost, play.bind(SampleNames.LOSE_RINGS).unbind(3))
 		_link(p.defeated, play.bind(SampleNames.FLIGHT_DEFEAT))
 	if level.hazards != null:
-		_link(level.hazards.ring_collected, play.bind(SampleNames.RING).unbind(4))
-		_link(level.hazards.asteroid_broken_by, _on_asteroid_broken_by)
+		_link(level.hazards.sound_requested, play)
+		_link(level.hazards.sound_stopped, stop)
 	if level.boss != null:
-		_link(level.boss.boss_hit, play.bind(SampleNames.FLIGHT_HIT).unbind(3))
-		_link(level.boss.boss_defeated, play.bind(SampleNames.FLIGHT_BOSS_DEFEAT).unbind(2))
-		_link(level.boss.rocket_spawned, play.bind(SampleNames.DASH).unbind(4))
-		_link(level.boss.rocket_exploded, play.bind(SampleNames.FLIGHT_HIT).unbind(4))
-		_link(level.boss.laser_started, _on_laser_started)
-		_link(level.boss.laser_ended, _on_laser_ended)
+		_link(level.boss.sound_requested, play)
+		_link(level.boss.sound_stopped, stop)
 	_ensure_music().attach_flight(level, music_track, music_volume, _audio)
 
 
@@ -97,7 +91,6 @@ func detach() -> void:
 		if is_instance_valid(sig.get_object()) and sig.is_connected(c[1]):
 			sig.disconnect(c[1])
 	_connections.clear()
-	_firing_lasers.clear()
 	_level = null
 	if is_instance_valid(_audio):
 		_audio.stop_effects()
@@ -174,26 +167,3 @@ func _ensure_music() -> LevelMusic:
 func _link(sig: Signal, fn: Callable) -> void:
 	sig.connect(fn)
 	_connections.append([sig, fn])
-
-
-func _on_asteroid_broken_by(_id: int, _size: int, _x_px: float, _y_px: float,
-		_debris_count: int, cause: int) -> void:
-	if cause == FlightHazards.BreakCause.PLAYER:
-		play(SampleNames.FLIGHT_EXPLOSION_SHORT)
-	else:
-		play(SampleNames.FLIGHT_EXPLOSION)
-
-
-func _on_laser_started(id: int, _y_px: float) -> void:
-	if _firing_lasers.has(id):
-		return
-	_firing_lasers[id] = true
-	play(SampleNames.FLIGHT_LASER_FIRE)
-
-
-func _on_laser_ended(id: int) -> void:
-	if not _firing_lasers.erase(id):
-		return
-	if _firing_lasers.is_empty():
-		stop(SampleNames.FLIGHT_LASER_FIRE)
-	play(SampleNames.FLIGHT_LASER_END)

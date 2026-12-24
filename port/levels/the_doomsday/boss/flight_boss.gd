@@ -1,5 +1,5 @@
 class_name FlightBoss
-extends Node
+extends FlightModule
 ## Simulación del robot jefe, cohetes, láser y colisiones en vuelo (A95).
 ##
 ## No conoce el dibujo ni el nombre de la zona: emite señales para que la
@@ -28,9 +28,9 @@ enum State {
 
 enum LaserPhase { TRACKING = 0, WARNING = 1, ACTIVE = 2 }
 
-var enabled: bool = true
 var state: int = State.ENTRY_ADVANCE
 var hp: int = PhysicsConstants.FLIGHT_BOSS_MAX_HP
+var hazards: FlightHazards = null
 
 ## Posición base en subpíxeles (1/256 de píxel). El balanceo no modifica y_sub.
 var x_sub: int = 0
@@ -51,9 +51,59 @@ var total_rockets_spawned: int = 0
 var total_lasers_spawned: int = 0
 
 var _next_id: int = 1
+var _firing_lasers := {}
 
 
-func reset(view_size: Vector2i) -> void:
+func _init() -> void:
+	boss_hit.connect(_on_boss_hit_sound)
+	boss_defeated.connect(_on_boss_defeated_signal)
+	rocket_spawned.connect(_on_rocket_spawned_sound)
+	rocket_exploded.connect(_on_rocket_exploded_sound)
+	laser_started.connect(_on_laser_started_sound)
+	laser_ended.connect(_on_laser_ended_sound)
+
+
+func _on_boss_hit_sound(_hp_remaining: int, _x_px: float, _y_px: float) -> void:
+	sound_requested.emit(SampleNames.FLIGHT_HIT)
+
+
+func _on_boss_defeated_signal(p_x_px: float, p_y_px: float) -> void:
+	sound_requested.emit(SampleNames.FLIGHT_BOSS_DEFEAT)
+	victory_triggered.emit(p_x_px, p_y_px)
+
+
+func _on_rocket_spawned_sound(_id: int, _x_px: float, _y_px: float, _angle_deg: int) -> void:
+	sound_requested.emit(SampleNames.DASH)
+
+
+func _on_rocket_exploded_sound(_id: int, _x_px: float, _y_px: float, _explosion_count: int) -> void:
+	sound_requested.emit(SampleNames.FLIGHT_HIT)
+
+
+func _on_laser_started_sound(id: int, _y_px: float) -> void:
+	if _firing_lasers.has(id):
+		return
+	_firing_lasers[id] = true
+	sound_requested.emit(SampleNames.FLIGHT_LASER_FIRE)
+
+
+func _on_laser_ended_sound(id: int) -> void:
+	if not _firing_lasers.erase(id):
+		return
+	if _firing_lasers.is_empty():
+		sound_stopped.emit(SampleNames.FLIGHT_LASER_FIRE)
+	sound_requested.emit(SampleNames.FLIGHT_LASER_END)
+
+
+func blocks_player_entry() -> bool:
+	return enabled
+
+
+func resize(old_view_size: Vector2i, new_view_size: Vector2i) -> void:
+	x_sub += (new_view_size.x - old_view_size.x) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+
+
+func reset(_level: FlightLevel, view_size: Vector2i) -> void:
 	state = State.ENTRY_ADVANCE
 	hp = PhysicsConstants.FLIGHT_BOSS_MAX_HP
 	x_sub = rest_x_sub(view_size)
@@ -66,6 +116,7 @@ func reset(view_size: Vector2i) -> void:
 	hit_anim_timer = 0
 	rockets.clear()
 	lasers.clear()
+	_firing_lasers.clear()
 	total_rockets_spawned = 0
 	total_lasers_spawned = 0
 	_next_id = 1
@@ -179,10 +230,11 @@ func tick(
 	level: FlightLevel,
 	view_size: Vector2i,
 	players: Array[FlightPlayer],
-	hazards: FlightHazards
+	p_hazards: FlightHazards = null
 ) -> void:
 	if not enabled:
 		return
+	var active_hazards: FlightHazards = p_hazards if p_hazards != null else hazards
 
 	if state != State.DEFEATED:
 		bob_angle_deg = (bob_angle_deg + PhysicsConstants.FLIGHT_BOSS_BOB_DEG_PER_TICK) % 360
@@ -233,7 +285,7 @@ func tick(
 			pass
 
 	_step_rockets(view_size, players)
-	_step_lasers(view_size, players, hazards)
+	_step_lasers(view_size, players, active_hazards)
 
 	if can_take_hit() and state != State.ENTRY_WAIT_HIT:
 		_check_fight_collision(players)
