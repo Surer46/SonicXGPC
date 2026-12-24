@@ -501,9 +501,7 @@ static func active_effects(p: Object) -> Array[String]:
 		out.append("invencible")
 	if pl.speed_shoes:
 		out.append("zapatillas")
-	# El port aún no tiene la forma súper; se pregunta igual que el jefe.
-	if FangBoss.is_super(pl):
-		out.append("super")
+	# El efecto de la pluma aún no está portado; su icono se ve siempre apagado.
 	return out
 
 
