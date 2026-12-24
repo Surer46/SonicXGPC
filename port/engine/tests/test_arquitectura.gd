@@ -46,10 +46,7 @@ const LONG_FUNCTIONS := {
 	"res://engine/simulation/level/level.gd::tick#1": 96,
 }
 ## Archivos: "<archivo>" -> líneas.
-const LONG_FILES := {
-	# Física del jugador; partirla es una tarea de simulación aparte.
-	"res://engine/simulation/player/player.gd": 1042,
-}
+const LONG_FILES := {}
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {
 	# Constantes por zona: la regla 7 las obliga a vivir en este archivo.

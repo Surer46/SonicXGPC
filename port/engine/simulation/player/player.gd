@@ -8,6 +8,11 @@ extends Node2D
 ## - step() avanza exactamente un tick; _physics_process solo lo llama una vez.
 ## - Sin autoload: puede haber varias instancias a la vez (regla 6c).
 ##
+## Aquí están el estado, las señales, la posición, los límites del nivel, el
+## orden del tick (step) y la API que usan objetos, nivel, dibujo y pruebas. Los
+## movimientos son módulos de funciones estáticas sobre un Player:
+## el suelo, de player_ground.gd; el salto y el aire, de player_air.gd.
+##
 ## Rodar, spindash y túneles son de player_roll.gd. Lo que solo hace Sonic
 ## (peel-out, salto de pared, agarre, chaos dash) es de player_abilities.gd.
 ##
@@ -36,7 +41,7 @@ extends Node2D
 ## Estado de solo dibujo (A12): balance (Sonic_Balance), spring_launched
 ## (AniIDSonAni_Spring) y blink_time (Obj01_Display). Se calculan sin escribir
 ## ninguna variable de física; los lee PlayerAnimator. Salvedad: balance
-## también se calcula en _move(), antes de arriba/abajo, porque en S2
+## también se calcula en PlayerGround, antes de arriba/abajo, porque en S2
 ## Sonic_Balance salta Sonic_Lookup / Sonic_Duck (no se agacha, no hay
 ## spindash y la cámara no se mueve en el borde).
 
@@ -90,10 +95,10 @@ var ducking := false
 var spindash := false
 var spindash_counter := 0
 ## Equilibrio en el borde (Sonic_Balance de S2): 0 = no; 1 = borde a la
-## derecha; -1 = borde a la izquierda. Lo calcula PlayerTerrain.update_balance() en _move()
-## (antes de arriba/abajo, para impedir agacharse, el spindash y mover la
-## cámara en el borde) y al final del tick. No toca posición, velocidades,
-## ángulo ni sensores.
+## derecha; -1 = borde a la izquierda. Lo calcula PlayerTerrain.update_balance() en
+## PlayerGround (antes de arriba/abajo, para impedir agacharse, el spindash y
+## mover la cámara en el borde) y al final del tick. No toca posición,
+## velocidades, ángulo ni sensores.
 var balance := 0
 ## Lanzado por un resorte hacia arriba (SOLO DIBUJO, A12): Obj41_Up pone
 ## "move.b #AniIDSonAni_Spring,anim(a1)" (el diagonal también lo marca; ver
@@ -229,7 +234,7 @@ var hang_wheel: RotateWheel = null
 var hang_arm := -1
 ## En un sacacorchos o rampa (A35): la pieza y la distancia recorrida sobre ella
 ## en subpíxeles. null = no. Mientras, la superficie sale de la rampa y no del
-## mapa (_ramp_step).
+## mapa (PlayerRamps.ramp_step).
 var ramp: CorkscrewRamp = null
 var ramp_pos := 0
 ## Consulta de entrada a una rampa: Callable(Player) -> [rampa, distancia] o [].
@@ -324,19 +329,7 @@ func step() -> void:
 		# A191 (#2045): tampoco dentro de un túnel.
 		input = InputState.new()
 	last_input = input
-	# Las habilidades de A17 se cancelan sin velocidad si el estado que las
-	# permite desaparece (daño, muerte, ahogo, perder el suelo, rodar).
-	if peelout and (dead or hurt or drowning or not grounded or rolling):
-		PlayerAbilities.cancel_peelout(self)
-	if wall_stuck and (dead or hurt or drowning or grounded):
-		PlayerAbilities.release_wall(self)
-	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
-	# (fin de acto, jefe) también suelta para no quedar atrapado.
-	if hang_wheel != null and (dead or hurt or drowning or control_locked):
-		release_hang()
-	# Daño, un resorte o un objeto sacan de la rampa.
-	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
-		ramp = null
+	_cancel_lost_states()
 	if dead or hurt:
 		balance = 0
 		spring_launched = false
@@ -358,13 +351,13 @@ func step() -> void:
 		PlayerAbilities.hang_step(self, input)
 	elif not drowning:
 		if not grounded:
-			_air_step(input)
+			PlayerAir.air_step(self, input)
 		elif ramp != null:
 			PlayerRamps.ramp_step(self, input)
 		elif rolling:
 			PlayerRoll.roll_step(self, input)
 		else:
-			_ground_step(input)
+			PlayerGround.ground_step(self, input)
 		# Rebote de burbuja sobre el terreno, en el mismo tick.
 		_shield_moves.bounce(self)
 		PlayerAbilities.chaos_dash(self)
@@ -386,176 +379,21 @@ func step() -> void:
 	frame_count += 1
 
 
-# --- Suelo (Obj01_MdNormal) ---------------------------------------------------
-
-## Orden de Obj01_MdNormal: Sonic_CheckSpindash (si carga o suelta, termina
-## el frame) -> Sonic_Jump (si salta, termina el frame) -> Sonic_SlopeResist ->
-## Sonic_Move (MoveLeft, MoveRight, fricción, Traction, CheckWallsOnGround) ->
-## Sonic_Roll -> Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
-func _ground_step(input: InputState) -> void:
-	if peelout or PlayerAbilities.try_peelout(self, input):
-		PlayerAbilities.peelout_step(self, input)
-		return
-	if PlayerRoll.check_spindash(self, input):
-		return
-	if input.jump_pressed and _jump():
-		return
-	_slope_resist()
-	_move(input)
-	PlayerRoll.roll(self, input)
-	_level_bound()
-	var x0 := x_sub
-	var y0 := y_sub
-	var angle0 := ground_angle
-	var sink0 := _head_sink()
-	var dx := xsp
-	var dy := ysp
-	x_sub += dx
-	y_sub += dy
-	if PlayerRamps.try_ramp(self):
-		return
-	if PlayerTerrain.angle_pos(self):
-		_ground_substep_retry(x0, y0, angle0, dx, dy, false)
-	_body_clip_guard(x0, y0, angle0, sink0)
-	_slope_repel()
-
-
-## A51: si angle_pos descartó el ajuste por dist < GROUND_SNAP_MIN_DISTANCE
-## (Sonic quedó hundido tras un paso grande, p. ej. al pasar de rampa rápida a
-## suelo plano), repite el desplazamiento desde (x0, y0, angle0) en subpasos de
-## a lo sumo SUBSTEP_MAX_PX, recalculando xsp/ysp desde gsp si cambia el ángulo.
-func _ground_substep_retry(x0: int, y0: int, angle0: int, dx: int, dy: int, cap_roll_xsp: bool) -> void:
-	var steps := _substep_count(dx, dy)
-	x_sub = x0
-	y_sub = y0
-	ground_angle = angle0
-	var cur_dx := dx
-	var cur_dy := dy
-	for i in steps:
-		var good_x := x_sub
-		var good_y := y_sub
-		var good_angle := ground_angle
-		x_sub += _substep_delta(cur_dx, i, steps)
-		y_sub += _substep_delta(cur_dy, i, steps)
-		var prev_angle := ground_angle
-		if PlayerTerrain.angle_pos(self):
-			if PlayerTerrain.center_in_solid(self):
-				x_sub = good_x
-				y_sub = good_y
-				ground_angle = good_angle
-				gsp = 0
-				xsp = 0
-				ysp = 0
-				return
-			continue
-		if not grounded:
-			return
-		if ground_angle != prev_angle:
-			_traction()
-			if cap_roll_xsp:
-				xsp = clampi(xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
-			cur_dx = xsp
-			cur_dy = ysp
-
-
-## A50: defecto del original que no se migra (S2 no mira el techo en el suelo).
-## Si tras moverse y ajustarse al suelo (modo suelo) un techo o saliente deja el
-## centro del cuerpo dentro del sólido, se deshace el avance de este tick y se
-## detiene como contra una pared. Una cabeza que apenas roza un techo bajo (menos
-## de height_radius - BODY_CLIP_MARGIN px) sigue permitida, como en S2.
-func _body_clip_guard(x0: int, y0: int, angle0: int, sink0: int) -> void:
-	if not grounded or on_object or PlayerTerrain.round_quadrant(ground_angle) != 0:
-		return
-	var sink := _head_sink()
-	# Solo si se hunde más que antes de moverse: así, ya dentro, puede salir.
-	if sink < height_radius - C.BODY_CLIP_MARGIN or sink <= sink0:
-		return
-	x_sub = x0
-	y_sub = y0
-	ground_angle = angle0
-	grounded = true
-	xsp = 0
-	ysp = 0
-	gsp = 0
-	pushing = true
-
-
-## Píxeles que la cabeza está hundida en el sólido (<= 0 si no). No toca _angle_slots.
-func _head_sink() -> int:
-	var saved := _angle_slots.duplicate()
-	var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-	_angle_slots = saved
-	return -c.x
-
-
-## Número de subpasos para un desplazamiento (vx, vy) en subpíxeles (A47).
-## Por debajo o igual a SUBSTEP_MAX_SUB devuelve 1 (sin cambios).
-static func _substep_count(vx: int, vy: int) -> int:
-	var max_v := maxi(absi(vx), absi(vy))
-	if max_v <= C.SUBSTEP_MAX_SUB:
-		return 1
-	return (max_v + C.SUBSTEP_MAX_SUB - 1) / C.SUBSTEP_MAX_SUB
-
-
-## Reparto entero exacto de total en steps subpasos (la suma es siempre total).
-static func _substep_delta(total: int, i: int, steps: int) -> int:
-	return (total * (i + 1)) / steps - (total * i) / steps
-
-
-# --- Sacacorchos y rampas (delegado a player_ramps.gd, A53) -------------------
-
-func _ramp_place() -> void:
-	PlayerRamps.ramp_place(self)
-
-
-## Sonic_Move. Con move_lock no se lee izquierda/derecha ni se agacha, pero la
-## fricción sí mira los botones sostenidos (Obj01_UpdateSpeedOnGround usa
-## Ctrl_1_Held_Logical sin mirar move_lock).
-## Bias de cámara (A5): move_lock, pendiente o gsp != 0 -> Obj01_ResetScr;
-## quieto en plano -> Sonic_Lookup / Sonic_Duck.
-func _move(input: InputState) -> void:
-	_update_skid(input)
-	if move_lock != 0:
-		PlayerLook.reset_scr(self)
-	else:
-		if input.left:
-			_move_left()
-		if input.right:
-			_move_right()
-		if input.left or input.right:
-			ducking = false
-		# Quieto en suelo plano: anim Wait; con abajo (y sin arriba), Duck
-		# (Sonic_Lookup / Sonic_Duck). Sonic_Balance (s2.asm, Sonic_Move)
-		# corre ANTES, con la posición previa al movimiento, igual que en
-		# S2: en el borde (balance != 0) salta Sonic_Lookup / Sonic_Duck y
-		# llama a Obj01_ResetScr, así que no se agacha (sin ducking no hay
-		# spindash) y la cámara no se mueve con arriba/abajo. El equilibrio
-		# sigue siendo solo dibujo; lo único que afecta a la física es ese
-		# salto de Lookup/Duck.
-		if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0 and gsp == 0:
-			PlayerTerrain.update_balance(self)
-			if balance != 0:
-				ducking = false
-				PlayerLook.reset_scr(self)
-			else:
-				ducking = input.down and not input.up
-				PlayerLook.lookup(self, input)
-		else:
-			PlayerLook.reset_scr(self)
-	if not input.left and not input.right:
-		_friction()
-	_traction()
-	PlayerTerrain.check_walls_on_ground(self)
-
-
-## Empieza a frenar al pulsar contra el movimiento a velocidad alta y sigue
-## mientras se mantenga.
-func _update_skid(input: InputState) -> void:
-	var against := (gsp > 0 and input.left and not input.right) or (gsp < 0 and input.right and not input.left)
-	var now := move_lock == 0 and against and (skidding or absi(gsp) >= C.SKID_MIN_SPEED)
-	if now and not skidding:
-		sound_requested.emit(SampleNames.SKID)
-	skidding = now
+## Las habilidades de A17 se cancelan sin velocidad si el estado que las permite
+## desaparece (daño, muerte, ahogo, perder el suelo, rodar), y lo mismo el
+## agarre a la barra y la rampa. Corre antes de cualquier movimiento del tick.
+func _cancel_lost_states() -> void:
+	if peelout and (dead or hurt or drowning or not grounded or rolling):
+		PlayerAbilities.cancel_peelout(self)
+	if wall_stuck and (dead or hurt or drowning or grounded):
+		PlayerAbilities.release_wall(self)
+	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
+	# (fin de acto, jefe) también suelta para no quedar atrapado.
+	if hang_wheel != null and (dead or hurt or drowning or control_locked):
+		release_hang()
+	# Daño, un resorte o un objeto sacan de la rampa.
+	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
+		ramp = null
 
 
 ## Muestras que el original corta y relanza: no se apilan copias.
@@ -599,30 +437,13 @@ func is_boosting() -> bool:
 	return PlayerAbilities.is_boosting(self)
 
 
-## Sonic_SlopeRepel: con move_lock activo solo lo descuenta. Si no, en pared o
-## techo ((ángulo + $20) & $C0 != 0) con |gsp| < $280 se suelta del suelo:
-## gsp = 0, en el aire, move_lock = 30. Corre aunque AnglePos ya lo haya
-## soltado (como el original).
-func _slope_repel() -> void:
-	if move_lock != 0:
-		move_lock -= 1
-		return
-	if ((ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0:
-		return
-	if absi(gsp) >= C.SLOPE_REPEL_MIN_SPEED:
-		return
-	gsp = 0
-	grounded = false
-	move_lock = C.MOVE_LOCK_FRAMES
-
-
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
 ## [izquierda + 16, derecha + 40) se clava en el límite (subpíxel 0, xsp = 0,
 ## gsp = 0). Por debajo del nivel se marca fell_out y, dentro de un Level,
 ## KillCharacter (A7).
 ## El original compara sin signo; aquí con signo (x negativas no existen en
 ## un nivel bien armado).
-func _level_bound() -> void:
+func level_bound() -> void:
 	if collision_map == null:
 		return
 	var px := (x_sub + xsp) >> C.SUBPIXEL_SHIFT
@@ -642,351 +463,9 @@ func _level_bound() -> void:
 			PlayerHealth.kill(self)
 
 
-## Sonic_SlopeResist: gsp += (sin(ángulo) * 0x20) >> 8. No actúa en techos
-## (((ángulo + 0x60) & 0xFF) >= 0xC0) ni con gsp == 0 (quieto).
-func _slope_resist() -> void:
-	if ((ground_angle + C.SLOPE_RESIST_OFFSET) & 0xFF) >= C.SLOPE_RESIST_LIMIT:
-		return
-	if gsp == 0:
-		return
-	gsp += (MdTrig.sin_md(ground_angle) * C.SLOPE_FACTOR_NORMAL) >> C.SUBPIXEL_SHIFT
-
-
-## Sonic_MoveLeft / Sonic_TurnLeft.
-func _move_left() -> void:
-	if gsp > 0:
-		# TurnLeft: sub.w d4,d0 / bcc: solo si el resultado es < 0 pasa a -0x80.
-		gsp -= _decel()
-		if gsp < 0:
-			gsp = -C.DECEL_QUIRK_SPEED
-		return
-	if not facing_left:
-		facing_left = true
-		pushing = false
-	var g := gsp - _accel()
-	if g <= -_top_speed():
-		# Por encima de la velocidad máxima se conserva (no se acelera más).
-		g += _accel()
-		if g > -_top_speed():
-			g = -_top_speed()
-	gsp = g
-
-
-## Sonic_MoveRight / Sonic_TurnRight.
-func _move_right() -> void:
-	if gsp < 0:
-		# TurnRight: add.w d4,d0 / bcc: si el resultado es >= 0 pasa a +0x80.
-		gsp += _decel()
-		if gsp >= 0:
-			gsp = C.DECEL_QUIRK_SPEED
-		return
-	if facing_left:
-		facing_left = false
-		pushing = false
-	var g := gsp + _accel()
-	if g >= _top_speed():
-		g -= _accel()
-		if g < _top_speed():
-			g = _top_speed()
-	gsp = g
-
-
-## Sonic_Move sin izquierda ni derecha: fricción hacia 0 sin cruzarlo.
-func _friction() -> void:
-	if gsp > 0:
-		gsp = maxi(gsp - _friction_value(), 0)
-	elif gsp < 0:
-		gsp = mini(gsp + _friction_value(), 0)
-
-
-## Obj01_Traction: xsp = (gsp * cos) >> 8, ysp = (gsp * sin) >> 8 (asr.l #8).
-func _traction() -> void:
-	xsp = (gsp * MdTrig.cos_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-	ysp = (gsp * MdTrig.sin_md(ground_angle)) >> C.SUBPIXEL_SHIFT
-
-
 ## Ver PlayerTerrain.wall_room.
 func wall_room(dir: int) -> int:
 	return PlayerTerrain.wall_room(self, dir)
-
-
-## Sonic_Jump. Devuelve false si no salta (techo a menos de 6 px).
-func _jump() -> bool:
-	var room := PlayerTerrain.calc_room_over_head(self, (ground_angle + C.ANGLE_HALF_TURN) & 0xFF)
-	if room < C.JUMP_MIN_CEILING_ROOM:
-		return false
-	var a := (ground_angle - C.ANGLE_RIGHT_ANGLE) & 0xFF
-	# Se SUMA a la velocidad que ya tenía (add.w d1,x_vel / add.w d0,y_vel).
-	# Sonic_Jump: d2 = $680; bajo el agua $380 ("btst #6,status / move.w #$380,d2").
-	var force := C.UW_JUMP_FORCE if underwater else C.JUMP_FORCE
-	xsp += (MdTrig.cos_md(a) * force) >> C.SUBPIXEL_SHIFT
-	ysp += (MdTrig.sin_md(a) * force) >> C.SUBPIXEL_SHIFT
-	grounded = false
-	pushing = false
-	jumping = true
-	ducking = false
-	sound_requested.emit(SampleNames.JUMP)
-	# Sonic_Jump pone primero los radios de pie (19/9). Si ya rodaba solo marca
-	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5: rareza de
-	# Sonic 2 que se porta tal cual (decisión pendiente para Zuy, ver entrega A3).
-	width_radius = C.SONIC_WIDTH_RADIUS
-	height_radius = C.SONIC_HEIGHT_RADIUS
-	if rolling:
-		rolljumping = true
-		return true
-	rolling = true
-	width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-	y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-	return true
-
-
-# --- Aire (Obj01_MdJump / Obj01_MdAir) ----------------------------------------
-
-## Orden: Sonic_JumpHeight -> Sonic_ChgJumpDir (con JumpPeakDecelerate al
-## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
-## Sonic_JumpAngle -> DoLevelCollision.
-func _air_step(input: InputState) -> void:
-	var leapt := false
-	if wall_stuck:
-		if PlayerAbilities.wall_stuck_step(self, input):
-			return   # pegado: sin gravedad ni movimiento (M == 49)
-		leapt = jumping   # soltarse sin saltar deja jumping = false
-	elif PlayerAbilities.try_wall_stick(self, input):
-		return
-	_jump_height(input)
-	# Sonic_JumpHeight llama aquí a Sonic_ShieldMoves; el salto de pared va antes.
-	if not leapt:
-		_shield_moves.try_start(self, input)
-	_chg_jump_dir(input)
-	PlayerLook.reset_scr_part2(self)   # Obj01_Jump_ResetScr (también tras rolljumping)
-	_jump_peak_decelerate()
-	_level_bound()
-	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
-	var dx := xsp
-	var dy := ysp
-	var steps := _substep_count(dx, dy)
-	# Bajo el agua S2 suma $38 y luego resta $28 ("btst #6,status / subi.w
-	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10.
-	ysp += C.UW_GRAVITY if underwater else C.GRAVITY
-	if ysp > C.MAX_FALL_SPEED:
-		ysp = C.MAX_FALL_SPEED
-	_jump_angle()
-	if steps == 1:
-		x_sub += dx
-		y_sub += dy
-		_do_level_collision()
-		return
-	for i in steps:
-		if dx != 0:
-			x_sub += _substep_delta(dx, i, steps)
-		if dy != 0:
-			y_sub += _substep_delta(dy, i, steps)
-		_do_level_collision()
-		if grounded:
-			break
-		if xsp == 0:
-			dx = 0
-		if ysp == 0:
-			dy = 0
-		if dx == 0 and dy == 0:
-			break
-
-
-## Sonic_JumpAngle: el ángulo vuelve hacia 0 de 2 en 2 ($01..$7F baja,
-## $80..$FF sube; si cruza 0 queda en 0).
-func _jump_angle() -> void:
-	if ground_angle == 0:
-		return
-	if ground_angle < C.ANGLE_HALF_TURN:
-		ground_angle = maxi(ground_angle - C.JUMP_ANGLE_STEP, 0)
-	else:
-		ground_angle += C.JUMP_ANGLE_STEP
-		if ground_angle > 0xFF:
-			ground_angle = 0
-
-
-## Sonic_JumpHeight / Sonic_UpVelCap. d1 = -$400; bajo el agua -$200.
-func _jump_height(input: InputState) -> void:
-	if jumping:
-		var cap := C.UW_JUMP_RELEASE_CAP if underwater else C.JUMP_RELEASE_CAP
-		if ysp < -cap and not input.jump_held:
-			ysp = -cap
-	elif ysp < -C.UP_VEL_CAP:
-		ysp = -C.UP_VEL_CAP
-
-
-## Sonic_ChgJumpDir: aceleración en el aire con regla S3K/Mania (decisión de
-## Zuy, 2026-12-08, docs/DECISIONES.md, A44). En la dirección del movimiento:
-## si xsp ya está en o por encima de _top_speed(), no se acelera ni se recorta;
-## si está por debajo, se suma acc y se recorta al tope. La aceleración
-## contraria (frenar en el aire) no cambia. Tras un salto desde rodar
-## (rolljumping) no hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate
-## sí corre. d6 = Sonic_top_speed, d5 = Sonic_acceleration asl 1 ($300 y $C
-## bajo el agua).
-func _chg_jump_dir(input: InputState) -> void:
-	if rolljumping:
-		return
-	var acc := C.UW_AIR_ACCEL if underwater else (C.SHOES_AIR_ACCEL if speed_shoes else C.AIR_ACCEL)
-	var top := _top_speed()
-	if input.left:
-		facing_left = true
-		if xsp > -top:
-			xsp = maxi(xsp - acc, -top)
-	if input.right:
-		facing_left = false
-		if xsp < top:
-			xsp = mini(xsp + acc, top)
-
-
-## Sonic_JumpPeakDecelerate: con -1024 <= ysp <= -1, xsp -= xsp asr 5 sin
-## cruzar 0.
-func _jump_peak_decelerate() -> void:
-	if ysp < -C.AIR_DRAG_YSP_LIMIT or ysp >= 0:
-		return
-	var d := xsp >> C.AIR_DRAG_SHIFT
-	if d == 0:
-		return
-	if xsp > 0:
-		xsp = maxi(xsp - d, 0)
-	else:
-		var r := xsp - d
-		xsp = r if r < 0 else 0
-
-
-## Sonic_DoLevelCollision: elige qué sensores mirar según la dirección de
-## movimiento ((CalcAngle(xsp, ysp) - 0x20) & 0xC0).
-func _do_level_collision() -> void:
-	var q := (MdTrig.calc_angle(xsp, ysp) - C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
-	if q == C.ANGLE_RIGHT_ANGLE:
-		var dl := _sensors.check_left_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
-		if dl < 0:
-			x_sub -= dl << C.SUBPIXEL_SHIFT
-			xsp = 0
-			gsp = ysp
-			return
-		_hit_ceiling_or_floor()
-	elif q == C.ANGLE_HALF_TURN:
-		_air_walls()
-		var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-		if c.x < 0:
-			y_sub -= c.x << C.SUBPIXEL_SHIFT
-			if ((c.z + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) == 0:
-				ysp = 0
-			else:
-				# Sonic_HitCeiling2: techo empinado -> aterriza en él.
-				ground_angle = c.z
-				_reset_on_floor()
-				gsp = ysp if c.z < C.ANGLE_HALF_TURN else -ysp
-	elif q == C.ANGLE_QUADRANT_MASK:
-		var dr := _sensors.check_right_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
-		if dr < 0:
-			x_sub += dr << C.SUBPIXEL_SHIFT
-			xsp = 0
-			gsp = ysp
-			return
-		_hit_ceiling_or_floor()
-	else:
-		_air_walls()
-		var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-		if f.x >= 0:
-			return
-		var lim := PlayerTerrain.sbyte(-(PlayerTerrain.sbyte(ysp >> C.SUBPIXEL_SHIFT) + C.LANDING_SANITY_MARGIN))
-		if PlayerTerrain.sbyte(f.x) < lim and PlayerTerrain.sbyte(f.y) < lim:
-			return
-		_land(f.x, f.z)
-
-
-## Paredes izquierda y derecha en el aire (caída o subida).
-func _air_walls() -> void:
-	var dl := _sensors.check_left_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
-	if dl < 0:
-		x_sub -= dl << C.SUBPIXEL_SHIFT
-		xsp = 0
-	var dr := _sensors.check_right_wall_dist(collision_map, collision_layer_index, pixel_x(), pixel_y(), _angle_slots)
-	if dr < 0:
-		x_sub += dr << C.SUBPIXEL_SHIFT
-		xsp = 0
-
-
-## Sonic_HitCeiling / Sonic_HitFloor (movimiento casi horizontal).
-func _hit_ceiling_or_floor() -> void:
-	var c := _sensors.check_ceiling(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-	if c.x < 0:
-		y_sub -= c.x << C.SUBPIXEL_SHIFT
-		if ysp < 0:
-			ysp = 0
-		return
-	if ysp < 0:
-		return
-	var f := _sensors.check_floor(collision_map, collision_layer_index, pixel_x(), pixel_y(), width_radius, height_radius, _angle_slots)
-	if f.x >= 0:
-		return
-	y_sub += f.x << C.SUBPIXEL_SHIFT
-	ground_angle = f.z
-	_reset_on_floor()
-	ysp = 0
-	gsp = xsp
-
-
-## Aterrizaje (rama de caída de DoLevelCollision): gsp según el rango del ángulo.
-func _land(dist: int, angle: int) -> void:
-	y_sub += dist << C.SUBPIXEL_SHIFT
-	ground_angle = angle
-	_reset_on_floor()
-	if ((angle + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) != 0:
-		xsp = 0
-		if ysp > C.LANDING_STEEP_YSP_CAP:
-			ysp = C.LANDING_STEEP_YSP_CAP
-		gsp = ysp if angle < C.ANGLE_HALF_TURN else -ysp
-	elif ((angle + C.LANDING_SLOPE_OFFSET) & C.LANDING_SLOPE_MASK) != 0:
-		ysp >>= 1
-		gsp = ysp if angle < C.ANGLE_HALF_TURN else -ysp
-	else:
-		ysp = 0
-		gsp = xsp
-
-
-## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
-func _reset_on_floor() -> void:
-	if rolling and not in_roll_tunnel:
-		rolling = false
-		width_radius = C.SONIC_WIDTH_RADIUS
-		height_radius = C.SONIC_HEIGHT_RADIUS
-		y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
-	grounded = true
-	pushing = false
-	jumping = false
-	rolljumping = false
-	chain_bonus = 0
-	# Sonic_ResetOnFloor reinicia la animación (Walk) al aterrizar, también
-	# sobre un objeto: el resorte deja de dibujarse. Solo dibujo.
-	spring_launched = false
-	_shield_moves.land()
-
-
-# --- Valores de velocidad ------------------------------------------------------
-
-## Valores de Sonic_Move y Sonic_ChgJumpDir según el bit underwater. En S2 son
-## RAM (Sonic_top_speed / Sonic_acceleration / Sonic_deceleration) que
-## Obj01_InWater y Obj01_OutWater reescriben; aquí son por jugador.
-## Con zapatillas (A7, speed_shoes) fuera del agua: los valores de Obj2E
-## (ver SHOES_* en physics_constants.gd). Bajo el agua mandan los del agua.
-func _top_speed() -> int:
-	return C.UW_TOP_SPEED if underwater else (C.SHOES_TOP_SPEED if speed_shoes else C.TOP_SPEED)
-
-
-func _accel() -> int:
-	return C.UW_ACCEL if underwater else (C.SHOES_ACCEL if speed_shoes else C.ACCEL)
-
-
-func _decel() -> int:
-	return C.UW_DECEL if underwater else (C.SHOES_DECEL if speed_shoes else C.DECEL)
-
-
-## Sonic_Move frena con d5 (= aceleración) cuando no se pulsa izquierda/derecha.
-func _friction_value() -> int:
-	return C.UW_FRICTION if underwater else (C.SHOES_FRICTION if speed_shoes else C.FRICTION)
 
 
 func _sync_node_position() -> void:
@@ -1014,19 +493,10 @@ func set_pixel_y_keep_sub(py: int) -> void:
 
 ## Sonic_ResetOnFloor para objetos (RideObject_SetRide al aterrizar).
 func reset_on_floor() -> void:
-	_reset_on_floor()
+	PlayerAir.reset_on_floor(self)
 
 
 # --- API para player_health.gd (A7) -------------------------------------------
-
-## Sonic_DoLevelCollision y Sonic_LevelBound para Obj01_Hurt.
-func do_level_collision() -> void:
-	_do_level_collision()
-
-
-func level_bound() -> void:
-	_level_bound()
-
 
 ## y > borde inferior del nivel + margin (Camera_Max_Y_pos + $E0 + margin).
 ## Sin mapa de colisión no hay borde.

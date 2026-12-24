@@ -153,7 +153,7 @@ func test_recorrido_espejo_simetrico() -> Variant:
 			return "dir %d no entró en el extremo" % dir
 		p.ramp = ramp
 		p.ramp_pos = entered
-		p._ramp_place()
+		PlayerRamps.ramp_place(p)
 		var list := []
 		var my := 1 << 30
 		for t in 80:

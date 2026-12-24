@@ -1,0 +1,28 @@
+class_name PlayerSpeeds
+extends RefCounted
+## Velocidades del momento del jugador, para el suelo y el aire.
+##
+## Valores de Sonic_Move y Sonic_ChgJumpDir según el bit underwater. En S2 son
+## RAM (Sonic_top_speed / Sonic_acceleration / Sonic_deceleration) que
+## Obj01_InWater y Obj01_OutWater reescriben; aquí son por jugador.
+## Con zapatillas (A7, speed_shoes) fuera del agua: los valores de Obj2E
+## (ver SHOES_* en physics_constants.gd). Bajo el agua mandan los del agua.
+
+const C = preload("res://engine/physics_constants.gd")
+
+
+static func top_speed(p: Player) -> int:
+	return C.UW_TOP_SPEED if p.underwater else (C.SHOES_TOP_SPEED if p.speed_shoes else C.TOP_SPEED)
+
+
+static func accel(p: Player) -> int:
+	return C.UW_ACCEL if p.underwater else (C.SHOES_ACCEL if p.speed_shoes else C.ACCEL)
+
+
+static func decel(p: Player) -> int:
+	return C.UW_DECEL if p.underwater else (C.SHOES_DECEL if p.speed_shoes else C.DECEL)
+
+
+## Sonic_Move frena con d5 (= aceleración) cuando no se pulsa izquierda/derecha.
+static func friction_value(p: Player) -> int:
+	return C.UW_FRICTION if p.underwater else (C.SHOES_FRICTION if p.speed_shoes else C.FRICTION)

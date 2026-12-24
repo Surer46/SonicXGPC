@@ -100,8 +100,8 @@ func test_caida_esquina_derecha_no_atrapa_ni_entra() -> Variant:
 
 
 ## Caer con velocidad horizontal (|xsp| >= 4*256) y cuadrante vertical q == 0
-## (entrando por _land, no por _hit_ceiling_or_floor) sobre la esquina L (233,77):
-## si la celda tuviera 0xC0, la rama LANDING_STEEP de _land pondría xsp = 0 y
+## (entrando por PlayerAir.land, no por _hit_ceiling_or_floor) sobre la esquina L (233,77):
+## si la celda tuviera 0xC0, la rama LANDING_STEEP de PlayerAir.land pondría xsp = 0 y
 ## gsp = -ysp. Con ángulo 0x00 en los datos, conserva gsp = xsp y sigue avanzando.
 func test_aterrizar_en_esquina_con_velocidad_no_frena() -> Variant:
 	var m := _map()
@@ -139,7 +139,7 @@ func test_aterrizar_en_esquina_con_velocidad_no_frena() -> Variant:
 	if landed_tick < 0:
 		return "no aterrizó sobre la esquina L (233,77)"
 	if landing_q != 0:
-		return "aterrizó con q=0x%02X en vez de 0x00 (_land)" % landing_q
+		return "aterrizó con q=0x%02X en vez de 0x00 (PlayerAir.land)" % landing_q
 	if absi(landing_pre_xsp) < 4 * 256:
 		return "aterrizó con |xsp|=%d < 4*256" % absi(landing_pre_xsp)
 	return true

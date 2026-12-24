@@ -13,15 +13,15 @@ const C = preload("res://engine/physics_constants.gd")
 ## (frenado, fricción, desenrollar, SetRollSpeeds, CheckWallsOnGround) ->
 ## Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 static func roll_step(p: Player, input: InputState) -> void:
-	if input.jump_pressed and p._jump():
+	if input.jump_pressed and PlayerAir.jump(p):
 		return
 	roll_repel(p)
 	_roll_speed(p, input)
-	p._level_bound()
+	p.level_bound()
 	var x0 := p.x_sub
 	var y0 := p.y_sub
 	var angle0 := p.ground_angle
-	var sink0 := p._head_sink()
+	var sink0 := PlayerGround.head_sink(p)
 	var dx := p.xsp
 	var dy := p.ysp
 	p.x_sub += dx
@@ -29,9 +29,9 @@ static func roll_step(p: Player, input: InputState) -> void:
 	if PlayerRamps.try_ramp(p):
 		return
 	if PlayerTerrain.angle_pos(p):
-		p._ground_substep_retry(x0, y0, angle0, dx, dy, true)
-	p._body_clip_guard(x0, y0, angle0, sink0)
-	p._slope_repel()
+		PlayerGround.ground_substep_retry(p, x0, y0, angle0, dx, dy, true)
+	PlayerGround.body_clip_guard(p, x0, y0, angle0, sink0)
+	PlayerGround.slope_repel(p)
 
 
 ## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
@@ -161,7 +161,7 @@ static func check_spindash(p: Player, input: InputState) -> bool:
 		p.spindash_counter = 0
 		p.ducking = false
 		p._restart_sound(SampleNames.SPINDASH)
-	p._level_bound()
+	p.level_bound()
 	PlayerTerrain.angle_pos(p)
 	return true
 

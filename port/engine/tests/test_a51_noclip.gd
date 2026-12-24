@@ -181,7 +181,7 @@ func test_barrido_actos_sin_hundirse() -> Variant:
 							p.height_radius = C.SONIC_HEIGHT_RADIUS
 							p.ground_angle = ang
 							p.gsp = spd * C.SUBPIXELS_PER_PIXEL * dir
-							p._traction()
+							PlayerGround.traction(p)
 							p.fell_out = false
 							var had_buried := false
 							var had_jump := false

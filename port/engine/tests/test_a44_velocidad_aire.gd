@@ -1,6 +1,6 @@
 extends RefCounted
 ## Pruebas del bloque A44:
-## - Velocidad en el aire por encima de TOP_SPEED (regla S3K/Mania en _chg_jump_dir).
+## - Velocidad en el aire por encima de TOP_SPEED (regla S3K/Mania en PlayerAir).
 ## - Persistencia del boost (chaos dash) en suelo, aire, bola y rolljump, sin doble disparo.
 ## - Regresión: por debajo de TOP_SPEED sigue recortando al tope; frenar en el aire no cambia.
 ## - Estela cian del boost en PlayerEffects (suelo, aire, bola, retraso y limpieza sin fugas).

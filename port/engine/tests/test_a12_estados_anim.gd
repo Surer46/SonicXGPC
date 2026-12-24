@@ -624,7 +624,7 @@ func test_muerte_con_invulnerabilidad_visible() -> Variant:
 		return "resultado: %s; esperado %s" % [str(r), str(want)]
 	return true
 # Hallazgo 2. Muerte dentro de step(): caída por debajo del borde inferior del
-# nivel (_level_bound -> KillCharacter) con invulnerable_time = 10. En el tick
+# nivel (level_bound -> KillCharacter) con invulnerable_time = 10. En el tick
 # de la muerte dead ya es true cuando se evalúa Obj01_Display: blink_time = 0,
 # anim 4 y sprite visible (sin la guarda valdría 10 y el bit 2 lo ocultaría).
 func test_muerte_en_step_con_invulnerabilidad_visible() -> Variant:

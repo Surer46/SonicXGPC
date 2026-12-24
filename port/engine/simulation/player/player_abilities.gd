@@ -29,7 +29,7 @@ static func reset_abilities(p: Player) -> void:
 	release_hang(p)
 
 
-## Mirando arriba (M == 2): como _move(), quieto en suelo plano, sin move_lock,
+## Mirando arriba (M == 2): como PlayerGround, quieto en suelo plano, sin move_lock,
 ## sin equilibrio, con arriba (y sin abajo, izquierda ni derecha).
 static func _looking_up(p: Player, input: InputState) -> bool:
 	if input.left or input.right:
@@ -76,7 +76,7 @@ static func peelout_step(p: Player, input: InputState) -> void:
 	# Cargando no se mira arriba (M == 199, no 2): el bias vuelve, como en el
 	# spindash.
 	PlayerLook.reset_scr_part2(p)
-	p._level_bound()
+	p.level_bound()
 	PlayerTerrain.angle_pos(p)
 
 
@@ -153,7 +153,7 @@ static func wall_stuck_step(p: Player, input: InputState) -> bool:
 		var f := p._sensors.check_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots)
 		if f.x < 0:
 			release_wall(p)
-			p._land(f.x, f.z)
+			PlayerAir.land(p, f.x, f.z)
 			return true
 	if p.walljump_counter == 0 or (not left and not right):
 		release_wall(p)
@@ -280,7 +280,7 @@ static func chaos_dash(p: Player) -> void:
 		var boosted_b := boosted if b >= 0 else -boosted
 		if p.grounded:
 			p.gsp = boosted_b
-			p._traction()
+			PlayerGround.traction(p)
 			if p.rolling:
 				p.xsp = clampi(p.xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
 		else:

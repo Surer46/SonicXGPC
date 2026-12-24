@@ -22,7 +22,7 @@ const SLOT_SECONDARY := PlayerSensors.SLOT_SECONDARY
 ## Sonic_Balance (s2.asm, Sonic_Move; SPG: Balancing). Solo escribe balance:
 ## no toca posición, velocidades, ángulo, grounded ni las ranuras de ángulo
 ## (los sensores usan su propia salida de ángulo). Corre dos veces por tick:
-## en _move(), antes de arriba/abajo, con la posición previa al movimiento
+## en PlayerGround._move(), antes de arriba/abajo, con la posición previa al movimiento
 ## (en S2 Sonic_Balance salta Sonic_Lookup / Sonic_Duck y llama a
 ## Obj01_ResetScr, así que impide agacharse, el spindash y mover la cámara
 ## en el borde), y al final del tick con el estado ya movido (lo que lee el
@@ -30,7 +30,7 @@ const SLOT_SECONDARY := PlayerSensors.SLOT_SECONDARY
 ## Condiciones de Sonic_Move para llegar a Sonic_Balance: Obj01_MdNormal (en
 ## el suelo, sin rodar), sin move_lock, suelo plano ((ángulo + $20) & $C0 ==
 ## 0) e inertia == 0. Además, sin rodar ni cargar spindash. No se excluye
-## ducking: Sonic_Balance corre antes de Sonic_Duck y lo impide (_move).
+## ducking: Sonic_Balance corre antes de Sonic_Duck y lo impide (PlayerGround).
 ## - Sobre un objeto (bit 3 de status): d1 = width_pixels + x - x_obj; borde
 ##   a la izquierda si d1 < 2, a la derecha si d1 >= width_pixels*2 - 2.
 ##   El "tst.b status(a1) / bmi" de S2 (objeto marcado) no se porta.
