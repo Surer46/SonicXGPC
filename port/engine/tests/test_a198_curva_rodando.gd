@@ -46,7 +46,7 @@ static func _launch(p: Player, x: int, y: int, off: int, rolling: bool, gsp: int
 	p.ysp = 0
 	p.gsp = gsp
 	if rolling:
-		p._start_rolling()
+		PlayerRoll.start_rolling(p)
 
 
 static func _run_curve(p: Player, dir: int, rolling: bool) -> String:

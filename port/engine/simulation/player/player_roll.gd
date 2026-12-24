@@ -1,0 +1,186 @@
+class_name PlayerRoll
+extends RefCounted
+## Rodar y spindash (Obj01_MdRoll, Sonic_Roll, Sonic_CheckSpindash) y túneles de
+## rodar (A191, A253).
+##
+## Funciones estáticas sobre un Player: el estado (rolling, spindash,
+## spindash_counter, in_roll_tunnel) permanece en el jugador (regla 6c).
+
+const C = preload("res://engine/physics_constants.gd")
+
+
+## Orden de Obj01_MdRoll: Sonic_Jump -> Sonic_RollRepel -> Sonic_RollSpeed
+## (frenado, fricción, desenrollar, SetRollSpeeds, CheckWallsOnGround) ->
+## Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
+static func roll_step(p: Player, input: InputState) -> void:
+	if input.jump_pressed and p._jump():
+		return
+	roll_repel(p)
+	_roll_speed(p, input)
+	p._level_bound()
+	var x0 := p.x_sub
+	var y0 := p.y_sub
+	var angle0 := p.ground_angle
+	var sink0 := p._head_sink()
+	var dx := p.xsp
+	var dy := p.ysp
+	p.x_sub += dx
+	p.y_sub += dy
+	if PlayerRamps.try_ramp(p):
+		return
+	if PlayerTerrain.angle_pos(p):
+		p._ground_substep_retry(x0, y0, angle0, dx, dy, true)
+	p._body_clip_guard(x0, y0, angle0, sink0)
+	p._slope_repel()
+
+
+## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
+## rodar (radios 14/7, y += 5). El "gsp = $200 si gsp == 0" de Obj01_DoRoll
+## no se alcanza desde aquí (exige |gsp| >= $80) y no se porta.
+static func roll(p: Player, input: InputState) -> void:
+	if absi(p.gsp) < C.ROLL_MIN_SPEED:
+		return
+	if input.left or input.right or not input.down:
+		return
+	if p.rolling:
+		return
+	start_rolling(p)
+	p._restart_sound(SampleNames.SPIN)
+
+
+static func start_rolling(p: Player) -> void:
+	p.rolling = true
+	p.ducking = false
+	p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
+	p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
+	p.y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+
+
+## Sonic_RollRepel: d0 = (sin * $50) >> 8; si va contra el movimiento
+## (cuesta arriba) se divide con asr 2. No actúa en techos. No mira gsp == 0.
+static func roll_repel(p: Player) -> void:
+	if ((p.ground_angle + C.SLOPE_RESIST_OFFSET) & 0xFF) >= C.SLOPE_RESIST_LIMIT:
+		return
+	var d := (MdTrig.sin_md(p.ground_angle) * C.SLOPE_FACTOR_ROLL_DOWN) >> C.SUBPIXEL_SHIFT
+	if p.gsp >= 0:
+		if d < 0:
+			d >>= C.ROLL_REPEL_UP_SHIFT
+	elif d >= 0:
+		d >>= C.ROLL_REPEL_UP_SHIFT
+	p.gsp += d
+
+
+## Sonic_RollSpeed + Sonic_SetRollSpeeds.
+static func _roll_speed(p: Player, input: InputState) -> void:
+	roll_input_friction(p, input)
+	roll_stop_if_still(p)
+	PlayerLook.reset_scr_part2(p)   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
+	p.ysp = (p.gsp * MdTrig.sin_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT
+	p.xsp = clampi((p.gsp * MdTrig.cos_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
+	PlayerTerrain.check_walls_on_ground(p)
+
+
+## Frenado con la dirección contraria y fricción de rodar.
+static func roll_input_friction(p: Player, input: InputState) -> void:
+	if p.move_lock == 0:
+		if input.left:
+			_roll_left(p)
+		if input.right:
+			_roll_right(p)
+	# Fricción de rodar ($6 = aceleración / 2; bajo el agua 3) hacia 0, siempre.
+	var rf := C.UW_ROLL_FRICTION if p.underwater else (C.SHOES_ROLL_FRICTION if p.speed_shoes else C.ROLL_FRICTION)
+	if p.gsp > 0:
+		p.gsp = maxi(p.gsp - rf, 0)
+	elif p.gsp < 0:
+		p.gsp = mini(p.gsp + rf, 0)
+
+
+static func roll_stop_if_still(p: Player) -> void:
+	if p.gsp == 0 and not p.in_roll_tunnel:
+		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
+		p.rolling = false
+		p.width_radius = C.SONIC_WIDTH_RADIUS
+		p.height_radius = C.SONIC_HEIGHT_RADIUS
+		p.y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+
+
+## Sonic_RollLeft: rodando a la derecha, frena $20; si gsp < $20 (sub.w con
+## acarreo) pasa a -$80. Quieto o a la izquierda: solo mira a la izquierda.
+static func _roll_left(p: Player) -> void:
+	if p.gsp <= 0:
+		p.facing_left = true
+		return
+	if p.gsp < C.ROLL_DECEL:
+		p.gsp = -C.ROLL_DECEL_QUIRK_SPEED
+	else:
+		p.gsp -= C.ROLL_DECEL
+
+
+## Sonic_RollRight: rodando a la izquierda, frena $20; si gsp >= -$20 (add.w
+## con acarreo) pasa a +$80. Quieto o a la derecha: solo mira a la derecha.
+static func _roll_right(p: Player) -> void:
+	if p.gsp >= 0:
+		p.facing_left = false
+		return
+	if p.gsp >= -C.ROLL_DECEL:
+		p.gsp = C.ROLL_DECEL_QUIRK_SPEED
+	else:
+		p.gsp += C.ROLL_DECEL
+
+
+## Sonic_CheckSpindash / Sonic_UpdateSpindash. Devuelve true si el frame
+## termina aquí (addq.l #4,sp): solo corren Sonic_LevelBound y AnglePos.
+## Al soltar pone el retraso de cámara de la rama original (sin fixBugs):
+## Horiz_scroll_delay_val = $2000 - (((gsp - $800) * 2) & $1F00), con gsp
+## antes de negarlo. Cargando y soltando corre Obj01_Spindash_ResetScr; al
+## empezar a cargar no.
+static func check_spindash(p: Player, input: InputState) -> bool:
+	if p.spindash:
+		if not input.down:
+			# Soltar: radios de rodar, y += 5, gsp de SpindashSpeeds.
+			p.spindash = false
+			start_rolling(p)
+			p.gsp = C.SPINDASH_BASE_SPEED + C.SPINDASH_SPEED_STEP * (p.spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT)
+			p.horiz_scroll_delay = C.SPINDASH_CAMERA_DELAY_BASE - (((p.gsp - C.SPINDASH_BASE_SPEED) * 2) & C.SPINDASH_CAMERA_DELAY_MASK)
+			if p.facing_left:
+				p.gsp = -p.gsp
+			p.sound_stopped.emit(SampleNames.SPINDASH)
+			p.sound_requested.emit(SampleNames.SPINDASH_RELEASE)
+		else:
+			# Cargando: decae (lsr #5) y cada salto suma $200 (tope $800).
+			if p.spindash_counter != 0:
+				p.spindash_counter -= p.spindash_counter >> C.SPINDASH_DECAY_SHIFT
+			if input.jump_pressed:
+				p.spindash_counter = mini(p.spindash_counter + C.SPINDASH_CHARGE_ADD, C.SPINDASH_CHARGE_MAX)
+				p._restart_sound(SampleNames.SPINDASH)
+		PlayerLook.reset_scr_part2(p)   # Obj01_Spindash_ResetScr
+	else:
+		if not p.ducking or not input.jump_pressed:
+			return false
+		p.spindash = true
+		p.spindash_counter = 0
+		p.ducking = false
+		p._restart_sound(SampleNames.SPINDASH)
+	p._level_bound()
+	PlayerTerrain.angle_pos(p)
+	return true
+
+
+## A191 (#2043/#2045/#2046): entra en un túnel. Se cancela la carga en curso y
+## queda rodando.
+static func enter_roll_tunnel(p: Player) -> void:
+	p.in_roll_tunnel = true
+	PlayerAbilities.cancel_peelout(p)
+	p.spindash = false
+	p.spindash_counter = 0
+	p.ducking = false
+	p.skidding = false
+	if not p.rolling:
+		start_rolling(p)
+	p.sound_requested.emit(SampleNames.SPINDASH)
+
+
+## A191 (#2042): sale del túnel y recupera el control; sigue rodando.
+static func exit_roll_tunnel(p: Player) -> void:
+	p.in_roll_tunnel = false
+	p.sound_requested.emit(SampleNames.DASH)

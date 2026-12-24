@@ -18,7 +18,7 @@ func _scene(x: int, y: int, gsp: int, rolling := false) -> Node2D:
 	p.gsp = gsp
 	p.facing_left = gsp < 0
 	if rolling:
-		p._start_rolling()
+		PlayerRoll.start_rolling(p)
 	sc.level.camera.reset_to_target()
 	return sc
 

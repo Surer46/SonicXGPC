@@ -48,7 +48,7 @@ const LONG_FUNCTIONS := {
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
 	# Física del jugador; partirla es una tarea de simulación aparte.
-	"res://engine/simulation/player/player.gd": 1470,
+	"res://engine/simulation/player/player.gd": 1042,
 }
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {
