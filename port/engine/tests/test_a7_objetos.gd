@@ -18,6 +18,7 @@ extends RefCounted
 ## Caja del jugador: x [px - 8, px + 8), y [py - (r - 3), py + (r - 3)).
 
 const H := preload("res://engine/tests/helpers.gd")
+const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
 const FF1 := "res://assets/final_fall/collision/act1.json"
@@ -369,8 +370,9 @@ func test_escudo_protege_anillos() -> Variant:
 	return true
 
 
-## Invencible: Touch_ChkHurt2 no hace nada. invincibility_time = 1200 baja 1
-## por tick en Obj01_Display: invencible tras 1199 ticks, ya no tras 1200.
+## Invencible: Touch_ChkHurt2 no hace nada. invincibility_time = INVINCIBILITY_TIME
+## (A276: 1314) baja 1 por tick en Obj01_Display: invencible tras INVINCIBILITY_TIME - 1
+## ticks, ya no tras INVINCIBILITY_TIME.
 func test_invencibilidad() -> Variant:
 	var lv := _lv()
 	var p := _standing(lv, 200)
@@ -378,15 +380,15 @@ func test_invencibilidad() -> Variant:
 	Monitor.create(1, "m", 300, 784, "invincibility").apply_effect(p, lv)
 	var hit := PlayerHealth.touch_chk_hurt2(p, 210, lv)
 	var r0 := [hit, p.hurt, p.rings]
-	_ticks(lv, 1199)
-	var t1199 := p.invincible
+	_ticks(lv, C.INVINCIBILITY_TIME - 1)
+	var t_antes := p.invincible
 	lv.tick()
-	var t1200 := p.invincible
+	var t_final := p.invincible
 	lv.free()
 	if r0 != [false, false, 3]:
 		return "invencible golpeado: %s" % str(r0)
-	if [t1199, t1200] != [true, false]:
-		return "invencible tras 1199 / 1200: %s" % str([t1199, t1200])
+	if [t_antes, t_final] != [true, false]:
+		return "invencible tras %d / %d: %s" % [C.INVINCIBILITY_TIME - 1, C.INVINCIBILITY_TIME, str([t_antes, t_final])]
 	return true
 
 
