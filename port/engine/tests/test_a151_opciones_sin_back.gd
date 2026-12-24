@@ -111,9 +111,9 @@ func test_sin_back_con_guia_visible_en_todas_las_pestanas_y_pagina_tactil() -> V
 				var r_scan := opt.option_row("scanlines")
 				var r_fps := opt.option_row("fps_counter")
 				var dy := int(r_fps.row_hit_rect().position.y - r_scan.row_hit_rect().position.y)
-				if dy != OptionsScreen.LIST_STEP_Y:
+				if dy != OptionsClassicView.LIST_STEP_Y:
 					err = "VIDEO (pad=%s): separación inesperada scanlines->fps_counter=%d (esperado %d)" % [
-						str(pad), dy, OptionsScreen.LIST_STEP_Y
+						str(pad), dy, OptionsClassicView.LIST_STEP_Y
 					]
 					break
 

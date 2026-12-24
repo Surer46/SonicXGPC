@@ -333,7 +333,7 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 		err += "no asignó o cambió de vista; "
 	_tap(menu, panel, _row(panel, "up"))
 	err += _heard("celda timeout", ACCEPT)
-	for _i in OptionsControlsTab.CAPTURE_TIMEOUT_TICKS:
+	for _i in BindingCapture.TIMEOUT_TICKS:
 		menu.step()
 	err += _heard("límite de tiempo", "")
 	if panel.is_capturing():

@@ -2,10 +2,10 @@ class_name OptionsControlsTab
 extends Node2D
 ## Pestaña CONTROLS clásica (A77 / A78). Qué filas salen lo decide OptionRows.
 ##
-## Gestiona la tabla de reasignación de teclado y mando (con iconos de
-## port/assets/ui/tactil/mando/ según marca del mando), la captura de tecla o
-## botón (con cancelación por Esc, timeout de 8 s o toque fuera de la celda) y
-## el acceso condicional a MOVE HUD. En móvil no hay columna de teclado.
+## Dibuja la tabla de reasignación de teclado y mando (con iconos de
+## port/assets/ui/tactil/mando/ según marca del mando) y el acceso condicional a
+## MOVE HUD. La captura de tecla o botón la lleva BindingCapture; aquí se pide y
+## se dibuja. En móvil no hay columna de teclado.
 
 signal settings_changed
 signal move_hud_requested
@@ -20,10 +20,9 @@ const CONTROLS_STEP_Y := 21
 const ICON_SIZE := 20
 const RESET_BACK_GAP := 16
 const HUD_RESET_GAP := 16
-const CAPTURE_TIMEOUT_TICKS := 8 * 60
 const TEXT_PRESS_KEY := "PRESS KEY"
-const COL_KEYBOARD := 0
-const COL_GAMEPAD := 1
+const COL_KEYBOARD := BindingCapture.COL_KEYBOARD
+const COL_GAMEPAD := BindingCapture.COL_GAMEPAD
 
 ## Sobrescritura de nombre de mando para pruebas (String o null).
 static var joy_name_override: Variant = null
@@ -32,8 +31,8 @@ const VALUE_GAP := 8
 var _keyboard := true
 var selected_row: int = 0
 var selected_column: int = COL_KEYBOARD
-var capturing: bool = false
-var capture_ticks: int = 0
+## La comparten la pantalla o el panel que la montan.
+var capture := BindingCapture.new()
 var scroll_offset: int = 0
 
 var _settings: UserSettings = null
@@ -69,17 +68,6 @@ static func icon_path_for_button(button_index: int, brand: GamepadBrand) -> Stri
 	return GamepadIcons.icon_path_for_button(button_index, int(brand) as GamepadIcons.Brand)
 
 
-static func has_gamepad() -> bool:
-	return TouchAvailability.has_gamepad()
-
-
-## RESET de la tabla del mando: las teclas guardadas no cambian.
-static func reset_gamepad(settings: UserSettings) -> void:
-	var keys := settings.key_bindings.duplicate()
-	settings.reset_controls()
-	settings.key_bindings = keys
-
-
 func setup(p_settings: UserSettings, p_rows: Array[Dictionary], keyboard := true) -> void:
 	_settings = p_settings
 	_keyboard = keyboard
@@ -105,11 +93,21 @@ func row_ids() -> Array[String]:
 	return out
 
 
-func step() -> void:
-	if capturing:
-		capture_ticks += 1
-		if capture_ticks >= CAPTURE_TIMEOUT_TICKS:
-			cancel_capture()
+## Pide la asignación de la casilla y la columna elegidas.
+func start_capture() -> void:
+	capture.start(str(_rows[selected_row]["id"]), selected_column)
+
+
+## Celda que está esperando; vacía si no se ve.
+func capturing_cell_rect() -> Rect2:
+	if selected_row < 0 or selected_row >= _row_nodes.size():
+		return Rect2()
+	var entry: Dictionary = _row_nodes[selected_row]
+	if str(entry["type"]) != "bind":
+		return Rect2()
+	if selected_column == COL_KEYBOARD:
+		return _text_hit_rect(entry["kb"] as UiText)
+	return _gamepad_cell_hit_rect(entry)
 
 
 func layout(
@@ -396,8 +394,8 @@ func refresh(focus_in_tabs: bool) -> void:
 				gp_icon.visible = false
 				continue
 			lbl.selected = is_sel
-			var cap_kb := is_sel and capturing and selected_column == COL_KEYBOARD
-			var cap_gp := is_sel and capturing and selected_column == COL_GAMEPAD
+			var cap_kb := is_sel and capture.capturing and selected_column == COL_KEYBOARD
+			var cap_gp := is_sel and capture.capturing and selected_column == COL_GAMEPAD
 			kb.text = TEXT_PRESS_KEY if cap_kb else UserSettings.key_display_name(int(_settings.key_bindings.get(slot_id, KEY_NONE)))
 			kb.selected = is_sel and selected_column == COL_KEYBOARD
 
@@ -445,8 +443,7 @@ func activate_selected() -> bool:
 	var rtype := str(_rows[selected_row]["type"])
 	match rtype:
 		"bind":
-			capturing = true
-			capture_ticks = 0
+			start_capture()
 			return true
 		"move_hud":
 			move_hud_requested.emit()
@@ -455,68 +452,12 @@ func activate_selected() -> bool:
 			if _keyboard:
 				_settings.reset_controls()
 			else:
-				reset_gamepad(_settings)
+				BindingCapture.reset_gamepad(_settings)
 			settings_changed.emit()
 			return true
 		"back":
 			back_requested.emit()
 			return true
-	return false
-
-
-func cancel_capture() -> void:
-	capturing = false
-	capture_ticks = 0
-
-
-func handle_capture_input(event: InputEvent) -> bool:
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed and touch.device != InputEvent.DEVICE_ID_EMULATION:
-			if not _is_point_in_capturing_cell(touch.position):
-				cancel_capture()
-			return true
-		return false
-
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not UiInput.is_emulated_mouse(event):
-			if not _is_point_in_capturing_cell(mb.position):
-				cancel_capture()
-			return true
-		return false
-
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		# Un botón del aparato no se asigna: la captura sigue esperando.
-		if not k.pressed or k.echo or UiInput.is_system_button(k):
-			return false
-		var code := int(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
-		if code == KEY_ESCAPE:
-			cancel_capture()
-			return true
-		if selected_column == COL_KEYBOARD and code > 0:
-			var slot_id := str(_rows[selected_row]["id"])
-			if _settings.rebind_key(slot_id, code):
-				capturing = false
-				capture_ticks = 0
-				settings_changed.emit()
-				return true
-		return true
-
-	if event is InputEventJoypadButton:
-		var jb := event as InputEventJoypadButton
-		if not jb.pressed:
-			return false
-		if selected_column == COL_GAMEPAD:
-			var slot_id := str(_rows[selected_row]["id"])
-			if _settings.rebind_joy(slot_id, int(jb.button_index)):
-				capturing = false
-				capture_ticks = 0
-				settings_changed.emit()
-				return true
-		return true
-
 	return false
 
 
@@ -531,14 +472,12 @@ func handle_pointer(pos: Vector2) -> Dictionary:
 			if _text_hit_rect(entry["kb"] as UiText).has_point(pos):
 				selected_row = i
 				selected_column = COL_KEYBOARD
-				capturing = true
-				capture_ticks = 0
+				start_capture()
 				return {"hit": true, "activated": false}
 			if _gamepad_cell_hit_rect(entry).has_point(pos):
 				selected_row = i
 				selected_column = COL_GAMEPAD
-				capturing = true
-				capture_ticks = 0
+				start_capture()
 				return {"hit": true, "activated": false}
 		elif rtype == "value":
 			if _text_hit_rect(entry["label"] as UiText).has_point(pos) \
@@ -601,17 +540,6 @@ func visible_rects() -> Array[Rect2]:
 			if sp != null and sp.visible and sp.texture != null:
 				out.append(Rect2(sp.position, sp.texture.get_size()))
 	return out
-
-
-func _is_point_in_capturing_cell(pos: Vector2) -> bool:
-	if selected_row < 0 or selected_row >= _row_nodes.size():
-		return false
-	var entry: Dictionary = _row_nodes[selected_row]
-	if str(entry["type"]) != "bind":
-		return false
-	if selected_column == COL_KEYBOARD:
-		return _text_hit_rect(entry["kb"] as UiText).has_point(pos)
-	return _gamepad_cell_hit_rect(entry).has_point(pos)
 
 
 func _clear_nodes() -> void:

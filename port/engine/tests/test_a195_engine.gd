@@ -227,7 +227,7 @@ func test_volver_atras_desde_engine() -> Variant:
 			"back_row":
 				# Sin guía ni táctil a la vista, como las demás pestañas, hay fila BACK.
 				opt._build_tabs_and_content(true)
-				opt._apply_layout()
+				opt._arrange(false)
 				if opt.visible_row_ids() != ["back"]:
 					err = "ENGINE sin fila BACK: %s" % str(opt.visible_row_ids())
 				else:

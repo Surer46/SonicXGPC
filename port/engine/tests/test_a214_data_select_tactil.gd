@@ -129,8 +129,7 @@ func test_lista_elegida_y_textos() -> Variant:
 	var screen := _screen(1)
 	var view := screen.touch_view()
 	var err := ""
-	if not view.visible or screen.card_node(1).get_parent().visible or screen.chrome_node().visible \
-			or screen.selection_frame_node().visible:
+	if not view.visible or screen.classic_view().visible:
 		err += "en táctil debe verse solo la vista táctil; "
 	if screen.get_node_or_null("MenuTouchControls") != null:
 		err += "sigue la palanca con OK y BACK; "
@@ -362,9 +361,9 @@ func test_cambio_de_vista_cancelacion_y_boton_de_volumen() -> Variant:
 	# Con teclado vuelve la clásica con la misma selección.
 	_press_release(screen, view.row_hit_rect(2).get_center())
 	screen.handle_input(_key(KEY_F1))
-	if view.visible or not screen.chrome_node().visible or not screen.card_node(1).get_parent().visible:
+	if view.visible or not screen.classic_view().visible:
 		err += "con teclado no vuelve la clásica; "
-	if screen.selected_column != 2 or not is_equal_approx(screen.camera_x_px(), screen.target_camera_x_px()):
+	if screen.selected_column != 2 or not is_equal_approx(screen.classic_view().camera_x_px(), screen.classic_view().target_camera_x_px()):
 		err += "la clásica no conserva la selección; "
 	GameAudio.shared().stop_effects(true)
 	# El toque que cambia de vista no activa nada.

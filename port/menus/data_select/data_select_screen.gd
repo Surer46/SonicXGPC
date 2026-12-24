@@ -2,12 +2,10 @@ class_name DataSelectScreen
 extends Node2D
 ## Pantalla Data Select (A112).
 ##
-## Fila horizontal desplazable con NO SAVE (0), SLOT 1..8 (1..8) y DELETE (9),
-## desplazamiento suave determinista en subpíxeles por tick, borrado con
-## confirmación NO/YES (foco inicial en NO), un único rectángulo de selección
-## aparte dibujado encima de la fila centrada y soporte de teclado, mando y ratón
-## (incluido deslizamiento horizontal). Con la pantalla táctil en uso se ve
-## DataSelectTouchView en lugar de la fila (A214).
+## Estado y reglas: NO SAVE (0), SLOT 1..8 (1..8) y DELETE (9), borrado con
+## confirmación NO/YES (foco inicial en NO), sonidos, guardado y rutas. Dibujan
+## DataSelectClassicView (fila desplazable) o, con la pantalla táctil en uso,
+## DataSelectTouchView (A214); el fondo y el encabezado son comunes.
 
 signal scene_requested(scene_path: String)
 signal session_launched(slot: int, scene_path: String, character_id: String)
@@ -20,43 +18,18 @@ enum Phase {
 }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
-const DataSelectCard := preload("res://menus/data_select/classic/data_select_card.gd")
-const DataSelectChrome := preload("res://menus/data_select/classic/data_select_chrome.gd")
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
-const COL_NO_SAVE := 0
-const COL_FIRST_SLOT := 1
-const COL_LAST_SLOT := SaveStore.SLOT_COUNT
-const COL_DELETE := SaveStore.SLOT_COUNT + 1
-const COLUMN_COUNT := COL_DELETE + 1
-
-const COLUMN_PITCH := 124
-const SUBPIXEL_SCALE := 256
-const SCROLL_MAX_SPEED_SUB := 12 * SUBPIXEL_SCALE
-const SCROLL_MIN_STEP_SUB := 2 * SUBPIXEL_SCALE
-const SCROLL_DIVISOR := 4
-const DRAG_THRESHOLD_PX := 8.0
-
-const CARD_Y_WIDE := 36
-const CARD_Y_CLASSIC := 34
-
-## Rectángulo único de selección, dibujado por encima de la fila (A126).
-const SELECTION_OFFSET := Vector2(4, -3)
-const SELECTION_SIZE := Vector2(104, 177)
-const SELECTION_OUTER_PX := 1
-const SELECTION_MAIN_PX := 3
-const SELECTION_INNER_PX := 1
-const COLOR_SELECTION_GOLD := Color(0.97, 0.85, 0.0, 1.0)
-const COLOR_SELECTION_DELETE := Color(0.88, 0.19, 0.19, 1.0)
-const COLOR_SELECTION_DARK := Color(0.03, 0.03, 0.05, 1.0)
+const COL_NO_SAVE := DataSelectColumns.COL_NO_SAVE
+const COL_FIRST_SLOT := DataSelectColumns.COL_FIRST_SLOT
+const COL_LAST_SLOT := DataSelectColumns.COL_LAST_SLOT
+const COL_DELETE := DataSelectColumns.COL_DELETE
+const COLUMN_COUNT := DataSelectColumns.COLUMN_COUNT
 
 const FADE_OUT_TICKS := 25
-const MOUSE_POINTER_ID := -100
 
-
-const _SelectionFrame := preload("res://menus/data_select/classic/data_select_selection_frame.gd")
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -64,8 +37,7 @@ var view_size: Vector2i = VIEW_WIDE:
 			return
 		view_size = value
 		if _setup_done:
-			if _background != null:
-				_background.view_size = value
+			_views.resize(value)
 			_apply_layout()
 			_refresh_all()
 
@@ -85,7 +57,6 @@ var missing_assets: Array[String] = []
 
 var _setup_done := false
 var _is_mobile := false
-var _assets = null
 var _characters: Array[Dictionary] = []
 var _character_source: Array = CharacterCatalog.CHARACTERS
 
@@ -94,29 +65,8 @@ var _col_char_index: Array[int] = []
 ## Índice de zona seleccionada en ActCatalog.ZONES por ranura (1..8 -> índice de zona).
 var _slot_zone_selection: Dictionary = {}
 
-## Posición de cámara en subpíxeles (0 = columna 0 centrada).
-var _camera_x_sub: int = 0
-
-## Estado de arrastre horizontal.
-var _dragging := false
-var _drag_moved := false
-var _drag_pointer_id := 0
-var _drag_start_x := 0.0
-var _drag_start_cam_sub := 0
-
-var _background: MenuBackground = null
-var _row_root: Node2D = null
-var _cards: Array = []
-var _selection_frame: _SelectionFrame = null
-var _chrome = null
-var _header: MenuHeader = null
-var _input_hints: UiInputHints = null
-var _touch_view: DataSelectTouchView = null
+var _views := MenuViews.new()
 var _fade_rect: ColorRect = null
-## Área segura con la que está dispuesta la pantalla.
-var _safe := Rect2i()
-## TouchAvailability.view_state() con el que está montada la pantalla.
-var _view_state: Array = []
 
 
 func _notification(what: int) -> void:
@@ -124,28 +74,14 @@ func _notification(what: int) -> void:
 
 
 func _on_go_back_request() -> void:
-	if not _setup_done or phase == Phase.FADE_OUT or (_touch_view != null and _touch_view.is_blinking()):
+	if not _setup_done or phase == Phase.FADE_OUT or touch_view().is_blinking():
 		return
-	MenuAudio.back()
-	if phase == Phase.DELETE_CONFIRM:
-		phase = Phase.BROWSE if (_touch_view != null and _touch_view.visible) else Phase.DELETE_SELECT
-		confirm_choice = 0
-		confirm_slot = 0
-		_refresh_all()
-	elif phase == Phase.DELETE_SELECT:
-		phase = Phase.BROWSE
-		selected_column = COL_DELETE
-		_refresh_all()
-	else:
-		_go_back_to_main_menu()
+	_go_back_step()
 
 
 func _ready() -> void:
 	if not _setup_done:
-		var s := UserSettings.active()
-		var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-		setup(size, null, s)
-		ScreenMode.apply_display(get_window(), size, s.fullscreen, s.scaling, _is_mobile)
+		MenuViews.boot(self)
 
 
 func setup(
@@ -171,23 +107,20 @@ func setup(
 	pending_slot = SaveStore.NO_SAVE
 	pending_scene_path = ""
 	pending_character_id = ""
-	_dragging = false
-	_drag_moved = false
 	missing_assets.clear()
 
 	if p_initial_column >= COL_NO_SAVE and p_initial_column <= COL_DELETE:
 		selected_column = p_initial_column
 	else:
 		selected_column = clampi(SaveStore.last_slot, COL_FIRST_SLOT, COL_LAST_SLOT)
-	_camera_x_sub = _target_camera_x_sub()
 
-	_clear_children()
 	_build_nodes()
 
 	_setup_done = true
 	_apply_layout()
 	_refresh_all()
-	_sync_controls_and_hints()
+	classic_view().snap_camera()
+	_sync_views()
 	_apply_fade_visuals()
 	MenuAudio.enter()
 
@@ -207,11 +140,7 @@ func _input(event: InputEvent) -> void:
 func step() -> void:
 	if not _setup_done:
 		return
-	var next := ScreenMode.follow_menu(get_window() if is_inside_tree() else null, view_size, _safe)
-	if next != Vector2i.ZERO:
-		view_size = next
-	if _background != null:
-		_background.step()
+	_views.step(self)
 	if phase == Phase.FADE_OUT:
 		fade_tick += 1
 		_apply_fade_visuals()
@@ -219,11 +148,9 @@ func step() -> void:
 		if fade_tick >= FADE_OUT_TICKS:
 			_finish_fade_out()
 		return
-	if TouchAvailability.view_state() != _view_state:
-		_sync_controls_and_hints()
-	if not _dragging:
-		_step_camera_scroll()
-	_position_row()
+	if _views.changed():
+		_sync_views()
+	classic_view().step()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -234,74 +161,17 @@ func handle_input(event: InputEvent) -> bool:
 	if phase == Phase.FADE_OUT:
 		return false
 
-	var touch_was_visible := _touch_view.visible
-	TouchAvailability.observe_input(event)
-	UiInputHints.observe_input(event)
-	_sync_controls_and_hints()
-
-	event = TouchAvailability.as_pointer(event)
+	event = _views.observe(event, _sync_views)
 	if TouchAvailability.is_real_touch_event(event):
-		# El toque que cambia de vista no activa nada.
-		if touch_was_visible:
-			_touch_view.handle_input(event)
-		return _touch_view.visible
-	if event is InputEventMouse and _touch_view.visible:
+		return _views.take_touch(event)
+	if event is InputEventMouse and touch_view().visible:
 		return false
 	# Atrás, y el NO / YES de la confirmación, los resuelve la pantalla.
 	if TouchAvailability.is_touch_forced() and not UiInput.is_back(event) \
 			and (phase != Phase.DELETE_CONFIRM or UiInput.is_accept(event)):
-		return _touch_view.handle_pad(event)
+		return touch_view().handle_pad(event)
 
-	if _handle_pointer_event(event):
-		return true
-
-	if phase == Phase.DELETE_CONFIRM:
-		return _handle_confirm_input(event)
-
-	if UiInput.is_left(event):
-		_move_column(-1)
-		return true
-	if UiInput.is_right(event):
-		_move_column(1)
-		return true
-	if phase == Phase.BROWSE:
-		if UiInput.is_up(event):
-			_change_vertical(-1)
-			return true
-		if UiInput.is_down(event):
-			_change_vertical(1)
-			return true
-		if UiInput.is_char_prev(event):
-			_cycle_character(-1)
-			return true
-		if UiInput.is_char_next(event):
-			_cycle_character(1)
-			return true
-	if UiInput.is_back(event):
-		MenuAudio.back()
-		if phase == Phase.DELETE_SELECT:
-			phase = Phase.BROWSE
-			selected_column = COL_DELETE
-			_refresh_all()
-		else:
-			_go_back_to_main_menu()
-		return true
-	if UiInput.is_accept(event):
-		return _activate_selected()
-	return false
-
-
-func snap_camera() -> void:
-	_camera_x_sub = _target_camera_x_sub()
-	_position_row()
-
-
-func camera_x_px() -> float:
-	return float(_camera_x_sub) / float(SUBPIXEL_SCALE)
-
-
-func target_camera_x_px() -> float:
-	return float(_target_camera_x_sub()) / float(SUBPIXEL_SCALE)
+	return _views.classic_input(event)
 
 
 func selected_zone_index_for_slot(slot: int) -> int:
@@ -323,84 +193,20 @@ func selected_character_for_column(col: int) -> Dictionary:
 	return _characters[idx]
 
 
-func card_node(col: int):
-	if col < 0 or col >= _cards.size():
-		return null
-	return _cards[col]
-
-
-func card_screen_rect(col: int) -> Rect2:
-	var card = card_node(col)
-	if card == null or _row_root == null:
-		return Rect2()
-	var r: Rect2 = card.card_rect_in_parent()
-	return Rect2(_row_root.position + r.position, r.size)
-
-
-func zone_arrow_up_screen_rect(col: int) -> Rect2:
-	var card = card_node(col)
-	if card == null or _row_root == null:
-		return Rect2()
-	var r: Rect2 = card.zone_arrow_up_rect_in_parent()
-	return Rect2(_row_root.position + r.position, r.size) if r.size != Vector2.ZERO else Rect2()
-
-
-func zone_arrow_down_screen_rect(col: int) -> Rect2:
-	var card = card_node(col)
-	if card == null or _row_root == null:
-		return Rect2()
-	var r: Rect2 = card.zone_arrow_down_rect_in_parent()
-	return Rect2(_row_root.position + r.position, r.size) if r.size != Vector2.ZERO else Rect2()
-
-
-func char_arrow_left_screen_rect(col: int) -> Rect2:
-	var card = card_node(col)
-	if card == null or _row_root == null:
-		return Rect2()
-	var r: Rect2 = card.char_arrow_left_rect_in_parent()
-	return Rect2(_row_root.position + r.position, r.size) if r.size != Vector2.ZERO else Rect2()
-
-
-func char_arrow_right_screen_rect(col: int) -> Rect2:
-	var card = card_node(col)
-	if card == null or _row_root == null:
-		return Rect2()
-	var r: Rect2 = card.char_arrow_right_rect_in_parent()
-	return Rect2(_row_root.position + r.position, r.size) if r.size != Vector2.ZERO else Rect2()
-
-
-func selection_frame_node() -> Node2D:
-	return _selection_frame
-
-
-func selection_frame_rect() -> Rect2:
-	if _selection_frame == null:
-		return Rect2()
-	return Rect2(_selection_frame.position, _selection_frame.frame_size)
-
-
-func selection_frame_local_rect() -> Rect2:
-	return Rect2(SELECTION_OFFSET, SELECTION_SIZE)
-
-
-func selection_frame_color() -> Color:
-	return _selection_frame.frame_color if _selection_frame != null else Color()
-
-
-func chrome_node():
-	return _chrome
+func background() -> MenuBackground:
+	return _views.background
 
 
 func header() -> MenuHeader:
-	return _header
+	return _views.header
 
 
-func input_hints() -> UiInputHints:
-	return _input_hints
+func classic_view() -> DataSelectClassicView:
+	return _views.classic as DataSelectClassicView
 
 
 func touch_view() -> DataSelectTouchView:
-	return _touch_view
+	return _views.touch as DataSelectTouchView
 
 
 func fade_rect() -> ColorRect:
@@ -413,14 +219,6 @@ func _min_allowed_column() -> int:
 
 func _max_allowed_column() -> int:
 	return COL_LAST_SLOT if phase == Phase.DELETE_SELECT else COL_DELETE
-
-
-func _target_camera_x_sub() -> int:
-	return selected_column * COLUMN_PITCH * SUBPIXEL_SCALE
-
-
-func _card_top_y() -> int:
-	return CARD_Y_CLASSIC if view_size.y <= 224 else CARD_Y_WIDE
 
 
 func _init_selections() -> void:
@@ -472,87 +270,43 @@ func _zone_index_by_id(zone_id: String) -> int:
 	return -1
 
 
-func _clear_children() -> void:
-	for child in get_children():
-		remove_child(child)
-		child.free()
-	_cards.clear()
-	_background = null
-	_row_root = null
-	_selection_frame = null
-	_chrome = null
-	_header = null
-	_input_hints = null
-	_touch_view = null
-	_fade_rect = null
-
-
 func _build_nodes() -> void:
-	_assets = DataSelectAssets.new()
-	_assets.load_all()
-	for p in _assets.missing_assets:
-		missing_assets.append(p)
+	MenuViews.clear(self)
+	_views = MenuViews.new(missing_assets)
+	var assets := DataSelectAssets.new()
+	assets.load_all()
+	_views.collect_missing(assets.missing_assets)
 
-	_background = MenuBackground.new()
-	_background.name = "Background"
-	_background.auto_step = false
-	add_child(_background)
-	_background.setup(view_size)
-	for p in _background.missing_assets:
-		if not missing_assets.has(p):
-			missing_assets.append(p)
+	_views.add_background(self, view_size)
+	_views.add_header(self, DataSelectAssets.HEADER_PATH, view_size)
 
-	_row_root = Node2D.new()
-	_row_root.name = "CarouselRow"
-	add_child(_row_root)
+	var classic := DataSelectClassicView.new()
+	classic.show_hints = not _is_mobile
+	classic.build(assets)
+	_views.add_classic(self, classic)
+	classic.column_requested.connect(_set_column)
+	classic.column_stepped.connect(_move_column)
+	classic.vertical_stepped.connect(_change_vertical)
+	classic.character_stepped.connect(_cycle_character)
+	classic.accept_requested.connect(_on_classic_accept)
+	classic.back_requested.connect(_go_back_step)
+	classic.answer_toggled.connect(_toggle_answer)
+	classic.answer_clicked.connect(_execute_confirm_choice)
 
-	_cards.clear()
-	for col in COLUMN_COUNT:
-		var card = DataSelectCard.new()
-		card.name = "Column_%d" % col
-		_row_root.add_child(card)
-		card.setup(col, _assets)
-		_cards.append(card)
-
-	_selection_frame = _SelectionFrame.new()
-	_selection_frame.name = "SelectionFrame"
-	_selection_frame.frame_size = SELECTION_SIZE
-	_selection_frame.frame_color = COLOR_SELECTION_GOLD
-	add_child(_selection_frame)
-
-	_header = MenuHeader.new()
-	_header.name = "Header"
-	add_child(_header)
-	_header.setup(DataSelectAssets.HEADER_PATH, view_size)
-	for p in _header.missing_assets:
-		if not missing_assets.has(p):
-			missing_assets.append(p)
-
-	_chrome = DataSelectChrome.new()
-	_chrome.name = "Chrome"
-	add_child(_chrome)
-	_chrome.setup(_assets)
-
-	_input_hints = UiInputHints.new()
-	_input_hints.name = "InputHints"
-	add_child(_input_hints)
-
-	_touch_view = DataSelectTouchView.new()
-	_touch_view.name = "TouchView"
-	_touch_view.visible = false
-	add_child(_touch_view)
-	_touch_view.setup(_assets)
-	_touch_view.row_tapped.connect(_on_touch_row)
-	_touch_view.arrow_tapped.connect(_on_touch_arrow)
-	_touch_view.play_tapped.connect(_on_touch_play_tapped)
-	_touch_view.play_activated.connect(_on_touch_play)
-	_touch_view.delete_tapped.connect(_on_touch_delete_tapped)
-	_touch_view.delete_activated.connect(_on_touch_delete)
-	_touch_view.back_tapped.connect(func() -> void: MenuAudio.back())
-	_touch_view.back_activated.connect(_go_back_to_main_menu)
-	_touch_view.answer_tapped.connect(_on_touch_answer_tapped)
-	_touch_view.answer_activated.connect(_on_touch_answer)
-	_touch_view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
+	var touch := DataSelectTouchView.new()
+	_views.add_touch(self, touch)
+	touch.setup(assets)
+	touch.row_tapped.connect(_on_touch_row)
+	touch.arrow_tapped.connect(_on_touch_arrow)
+	touch.play_tapped.connect(_on_touch_play_tapped)
+	touch.play_activated.connect(_on_touch_play)
+	touch.delete_tapped.connect(_on_touch_delete_tapped)
+	touch.delete_activated.connect(_on_touch_delete)
+	touch.back_tapped.connect(func() -> void: MenuAudio.back())
+	touch.back_activated.connect(_go_back_to_main_menu)
+	touch.answer_tapped.connect(_on_touch_answer_tapped)
+	touch.answer_activated.connect(_on_touch_answer)
+	touch.cursor_moved.connect(func() -> void: MenuAudio.cursor())
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -640,7 +394,7 @@ func _push_touch_state() -> void:
 	state["confirm_yes"] = confirm_choice == 1
 	state["confirm_title"] = "DELETE SLOT %d" % confirm_slot
 	state["confirm_hint"] = _confirm_zone_name() if confirming else ""
-	_touch_view.show_state(state)
+	touch_view().show_state(state)
 
 
 ## Nombre de la zona guardada en la ranura que se pregunta borrar.
@@ -652,82 +406,26 @@ func _confirm_zone_name() -> String:
 func _apply_layout() -> void:
 	if not _setup_done:
 		return
-	_safe = ScreenMode.safe_rect(view_size)
-	if _header != null:
-		_header.layout(view_size)
-	if _input_hints != null:
-		_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
 	if _fade_rect != null:
 		_fade_rect.size = Vector2(view_size)
-	if _touch_view != null:
-		var header_end := _header.bottom_y() if _header != null else MenuHeader.TOP_Y + MenuHeader.DEFAULT_HEIGHT
-		_touch_view.set_layout(view_size, header_end)
-	var card_y := _card_top_y()
-	for col in _cards.size():
-		_cards[col].position = Vector2(col * COLUMN_PITCH, card_y)
-	if _selection_frame != null:
-		@warning_ignore("integer_division")
-		var center_offset_x := int((view_size.x - DataSelectCard.CARD_W) / 2)
-		_selection_frame.position = Vector2(center_offset_x, card_y) + SELECTION_OFFSET
-	_position_row()
-
-
-func _position_row() -> void:
-	if _row_root == null:
-		return
-	@warning_ignore("integer_division")
-	var center_offset_x := int((view_size.x - DataSelectCard.CARD_W) / 2)
-	var cam_px := roundi(float(_camera_x_sub) / float(SUBPIXEL_SCALE))
-	_row_root.position = Vector2(center_offset_x - cam_px, 0)
-
-
-func _step_camera_scroll() -> void:
-	var target := _target_camera_x_sub()
-	var diff := target - _camera_x_sub
-	if diff == 0:
-		return
-	if absi(diff) <= SCROLL_MIN_STEP_SUB:
-		_camera_x_sub = target
-		return
-	@warning_ignore("integer_division")
-	var delta := diff / SCROLL_DIVISOR
-	if delta > 0:
-		delta = clampi(delta, SCROLL_MIN_STEP_SUB, SCROLL_MAX_SPEED_SUB)
-	else:
-		delta = clampi(delta, -SCROLL_MAX_SPEED_SUB, -SCROLL_MIN_STEP_SUB)
-	if absi(delta) >= absi(diff):
-		_camera_x_sub = target
-	else:
-		_camera_x_sub += delta
+	_views.layout(view_size)
 
 
 func _refresh_all() -> void:
 	if not _setup_done:
 		return
 	var delete_mode := (phase == Phase.DELETE_SELECT or phase == Phase.DELETE_CONFIRM)
-	if _selection_frame != null:
-		_selection_frame.frame_color = COLOR_SELECTION_DELETE if delete_mode else COLOR_SELECTION_GOLD
-	var slot_summary: Array[Dictionary] = []
-
+	var cards: Array[Dictionary] = []
 	for col in COLUMN_COUNT:
-		var card = _cards[col]
-		var state := _build_card_state(col, delete_mode)
-		card.configure(state)
-		if col >= COL_FIRST_SLOT and col <= COL_LAST_SLOT:
-			slot_summary.append({
-				"occupied": bool(state.get("occupied", false)),
-				"game_complete": bool(state.get("game_complete", false)),
-			})
+		cards.append(_build_card_state(col, delete_mode))
 
 	var confirm_zone_name := ""
 	if phase == Phase.DELETE_CONFIRM and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
 		confirm_zone_name = _confirm_zone_name()
 
-	_chrome.update_state({
-		"view_size": view_size,
-		"safe_rect": ScreenMode.safe_rect(view_size),
-		"card_center_y": _card_top_y() + int(DataSelectCard.CARD_H / 2),
-		"selected_col": selected_column,
+	classic_view().show_state({
+		"cards": cards,
+		"selected": selected_column,
 		"min_col": _min_allowed_column(),
 		"max_col": _max_allowed_column(),
 		"delete_mode": delete_mode,
@@ -735,10 +433,8 @@ func _refresh_all() -> void:
 		"confirm_choice": confirm_choice,
 		"confirm_slot": confirm_slot,
 		"confirm_zone_name": confirm_zone_name,
-		"slots": slot_summary,
 	})
-	_position_row()
-	if _touch_view != null and _touch_view.visible:
+	if touch_view().visible:
 		_push_touch_state()
 
 
@@ -747,22 +443,22 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 	if col == COL_NO_SAVE:
 		var ch := selected_character_for_column(col)
 		return {
-			"kind": DataSelectCard.Kind.NO_SAVE,
+			"kind": DataSelectColumns.Kind.NO_SAVE,
 			"selected": is_sel,
 			"delete_mode": delete_mode,
 			"hide_label": delete_mode and is_sel,
-			"column_label": DataSelectCard.LABEL_NO_SAVE,
+			"column_label": DataSelectColumns.LABEL_NO_SAVE,
 			"portrait_path": str(ch.get("retrato", "")),
 			"character_name": str(ch.get("nombre", "")),
 			"char_ready": bool(ch.get("listo", false)),
 		}
 	if col == COL_DELETE:
 		return {
-			"kind": DataSelectCard.Kind.DELETE,
+			"kind": DataSelectColumns.Kind.DELETE,
 			"selected": is_sel,
 			"delete_mode": delete_mode,
 			"hide_label": delete_mode and is_sel,
-			"column_label": DataSelectCard.LABEL_DELETE,
+			"column_label": DataSelectColumns.LABEL_DELETE,
 		}
 
 	var data := SaveStore.get_slot(col)
@@ -770,7 +466,7 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 	if not occupied:
 		var ch := selected_character_for_column(col)
 		return {
-			"kind": DataSelectCard.Kind.SLOT_EMPTY,
+			"kind": DataSelectColumns.Kind.SLOT_EMPTY,
 			"occupied": false,
 			"selected": is_sel,
 			"delete_mode": delete_mode,
@@ -797,7 +493,7 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 		act_badge = str((acts[act_idx] as Dictionary).get("nombre", "ACT 1"))
 
 	return {
-		"kind": DataSelectCard.Kind.SLOT_OCCUPIED,
+		"kind": DataSelectColumns.Kind.SLOT_OCCUPIED,
 		"occupied": true,
 		"game_complete": bool(data.get("game_complete", false)),
 		"selected": is_sel,
@@ -815,24 +511,34 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 	}
 
 
-func _handle_confirm_input(event: InputEvent) -> bool:
-	if UiInput.is_left(event) or UiInput.is_right(event) or UiInput.is_up(event) or UiInput.is_down(event):
-		confirm_choice = 1 - confirm_choice
-		_refresh_all()
-		MenuAudio.delete_move()
-		return true
-	if UiInput.is_back(event):
-		MenuAudio.back()
+func _on_classic_accept() -> void:
+	if phase == Phase.DELETE_CONFIRM:
+		_execute_confirm_choice(confirm_choice)
+	elif not _activate_selected():
+		_views.refuse()
+
+
+func _toggle_answer() -> void:
+	confirm_choice = 1 - confirm_choice
+	_refresh_all()
+	MenuAudio.delete_move()
+
+
+## Atrás: cierra la pregunta, sale del modo borrado o vuelve al menú principal.
+func _go_back_step() -> void:
+	MenuAudio.back()
+	if phase == Phase.DELETE_CONFIRM:
 		# La vista táctil no tiene modo borrado.
-		phase = Phase.BROWSE if _touch_view.visible else Phase.DELETE_SELECT
+		phase = Phase.BROWSE if touch_view().visible else Phase.DELETE_SELECT
 		confirm_choice = 0
 		confirm_slot = 0
 		_refresh_all()
-		return true
-	if UiInput.is_accept(event):
-		_execute_confirm_choice(confirm_choice)
-		return true
-	return false
+	elif phase == Phase.DELETE_SELECT:
+		phase = Phase.BROWSE
+		selected_column = COL_DELETE
+		_refresh_all()
+	else:
+		_go_back_to_main_menu()
 
 
 ## cue false: el sonido ya salió al tocar. after: fase en la que se queda.
@@ -848,116 +554,6 @@ func _execute_confirm_choice(choice: int, cue := true, after := Phase.DELETE_SEL
 	confirm_slot = 0
 	phase = after
 	_refresh_all()
-
-
-func _handle_pointer_event(event: InputEvent) -> bool:
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index != MOUSE_BUTTON_LEFT:
-			return false
-		if mb.pressed:
-			return _on_pointer_down(mb.position, MOUSE_POINTER_ID)
-		return _on_pointer_up(mb.position, MOUSE_POINTER_ID)
-
-	if event is InputEventMouseMotion:
-		var mm := event as InputEventMouseMotion
-		if _dragging and _drag_pointer_id == MOUSE_POINTER_ID:
-			return _on_pointer_move(mm.position, MOUSE_POINTER_ID)
-
-	return false
-
-
-func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
-	if phase == Phase.DELETE_CONFIRM:
-		if _chrome.button_no_rect().has_point(pos):
-			_execute_confirm_choice(0)
-			return true
-		if _chrome.button_yes_rect().has_point(pos):
-			_execute_confirm_choice(1)
-			return true
-		return false
-
-	var ind_col: int = _chrome.indicator_hit_column(pos)
-	if ind_col >= 0:
-		if ind_col >= _min_allowed_column() and ind_col <= _max_allowed_column():
-			_set_column(ind_col)
-		return true
-
-	if _chrome.left_arrow_hit_rect().has_point(pos):
-		_move_column(-1)
-		return true
-	if _chrome.right_arrow_hit_rect().has_point(pos):
-		_move_column(1)
-		return true
-
-	if not _dragging:
-		_dragging = true
-		_drag_moved = false
-		_drag_pointer_id = pointer_id
-		_drag_start_x = pos.x
-		_drag_start_cam_sub = _camera_x_sub
-		return true
-	return false
-
-
-func _on_pointer_move(pos: Vector2, pointer_id: int) -> bool:
-	if not _dragging or pointer_id != _drag_pointer_id:
-		return false
-	var dx := pos.x - _drag_start_x
-	if absf(dx) >= DRAG_THRESHOLD_PX:
-		_drag_moved = true
-	if _drag_moved:
-		var min_sub := _min_allowed_column() * COLUMN_PITCH * SUBPIXEL_SCALE
-		var max_sub := _max_allowed_column() * COLUMN_PITCH * SUBPIXEL_SCALE
-		var raw_sub := _drag_start_cam_sub - roundi(dx * float(SUBPIXEL_SCALE))
-		_camera_x_sub = clampi(raw_sub, min_sub, max_sub)
-		_position_row()
-	return true
-
-
-func _on_pointer_up(pos: Vector2, pointer_id: int) -> bool:
-	if not _dragging or pointer_id != _drag_pointer_id:
-		return false
-	var was_drag := _drag_moved
-	_dragging = false
-	_drag_moved = false
-
-	if was_drag:
-		var min_col := _min_allowed_column()
-		var max_col := _max_allowed_column()
-		var raw_col := roundi((float(_camera_x_sub) / float(SUBPIXEL_SCALE)) / float(COLUMN_PITCH))
-		_set_column(clampi(raw_col, min_col, max_col))
-		return true
-
-	return _handle_tap(pos)
-
-
-func _handle_tap(pos: Vector2) -> bool:
-	if phase == Phase.BROWSE:
-		if zone_arrow_up_screen_rect(selected_column).has_point(pos):
-			_change_vertical(-1)
-			return true
-		if zone_arrow_down_screen_rect(selected_column).has_point(pos):
-			_change_vertical(1)
-			return true
-		if char_arrow_left_screen_rect(selected_column).has_point(pos):
-			_cycle_character(-1)
-			return true
-		if char_arrow_right_screen_rect(selected_column).has_point(pos):
-			_cycle_character(1)
-			return true
-
-	var min_col := _min_allowed_column()
-	var max_col := _max_allowed_column()
-	for col in COLUMN_COUNT:
-		if card_screen_rect(col).has_point(pos):
-			if col < min_col or col > max_col:
-				return true
-			if col == selected_column:
-				return _activate_selected()
-			_set_column(col)
-			return true
-	return false
 
 
 func _move_column(delta: int) -> void:
@@ -1140,25 +736,15 @@ func _apply_fade_visuals() -> void:
 		_fade_rect.color = Color(1.0, 1.0, 1.0, 0.0)
 
 
-func _sync_controls_and_hints() -> void:
-	var touch_shown := TouchAvailability.use_touch_view()
-	_view_state = TouchAvailability.view_state()
-	if _touch_view != null:
-		_touch_view.show_cursor = TouchAvailability.show_cursor()
-	if _touch_view != null and touch_shown != _touch_view.visible:
-		_touch_view.set_active(touch_shown)
-		_row_root.visible = not touch_shown
-		_selection_frame.visible = not touch_shown
-		_chrome.visible = not touch_shown
-		_dragging = false
-		if touch_shown:
-			# Con la elegida a la vista, sin recorrido desde donde quedó.
-			_push_touch_state()
-			_touch_view.snap_to_selection()
-		else:
-			_refresh_all()
-			snap_camera()
-	if _input_hints != null:
-		_input_hints.visible = (not _is_mobile) and (not touch_shown)
-		if _input_hints.visible:
-			_input_hints.layout(view_size, _header.rect() if _header != null else Rect2())
+func _sync_views() -> void:
+	var was_touch := touch_view().visible
+	var shown := _views.sync(_prepare_touch_view)
+	if was_touch and not shown:
+		_refresh_all()
+		classic_view().snap_camera()
+
+
+## La táctil entra con la elegida a la vista, sin recorrido desde donde quedó.
+func _prepare_touch_view() -> void:
+	_push_touch_state()
+	touch_view().snap_to_selection()

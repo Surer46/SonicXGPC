@@ -1,10 +1,14 @@
 class_name PauseOptionsPanel
 extends Node2D
-## OPTIONS dentro del menú de pausa (A117 / A218):
-## - Vista táctil: OptionsTouchView a pantalla completa sobre MenuBackground con
-##   las mismas pestañas y filas de OptionsScreen (OptionRows).
-## - Vista clásica (teclado o mando): lista plana en el recuadro de PauseMenu,
-##   subpágina CONTROLS (sin ajustes táctiles) y MOVE HUD.
+## OPTIONS dentro del menú de pausa (A117 / A218).
+##
+## Estado y reglas: página, fila elegida, valores, captura (BindingCapture),
+## sonidos, guardado y qué vista se ve. Dibujan:
+## - OptionsTouchView a pantalla completa sobre MenuBackground con las mismas
+##   pestañas y filas de OptionsScreen (OptionRows), con la pantalla táctil en
+##   uso.
+## - PauseOptionsClassicView (teclado o mando): lista plana en el recuadro de
+##   PauseMenu, subpágina CONTROLS (sin ajustes táctiles) y MOVE HUD.
 ##
 ## Los ajustes se guardan y aplican en vivo; SCREEN SIZE avisa por view_changed
 ## para recolocar el nivel, el HUD, los controles y el menú.
@@ -16,16 +20,6 @@ signal view_changed(view: Vector2i)
 
 enum Page { GENERAL, CONTROLS }
 
-const WIDTH_GENERAL := 216
-const WIDTH_WIDE := 264
-const SIDE_PAD := 12
-const TOP_PAD := 12
-const BOTTOM_PAD := 6
-const ROW_STEP := 15
-const BACK_GAP := 4
-const CONTROLS_ACTION_Y := 187
-const CONTROLS_BACK_Y := 203
-
 var config_path := ""
 ## () -> LevelHud: HUD del nivel en pausa, para MOVE HUD.
 var live_hud: Callable = Callable()
@@ -36,9 +30,6 @@ var scroll_offset := 0
 var focus_in_tabs := false
 var selected_tab := 0
 
-var _visible_count := 0
-var _list_scroll_active := false
-
 var _view := UiStyle.MENU_VIEW_WIDE
 var _settings: UserSettings = null
 var _mobile := false
@@ -46,18 +37,23 @@ var _back_row := false
 var _touch_mode := false
 var _in_touch_page := false
 var _closed_touch_page_on_switch := false
+## El «atrás» que cambió de vista ya cerró la subpágina táctil.
+var _skip_back := false
 var _had_gamepad := false
-var _box := Rect2i()
 var _tabs: Array[Dictionary] = []
 var _rows: Array[Dictionary] = []
-var _option_rows: Array[UiOptionRow] = []
-var _controls: OptionsControlsTab = null
+var _capture := BindingCapture.new()
+var _classic: PauseOptionsClassicView = null
 var _engine_tab: OptionsEngineTab = null
 var _background: MenuBackground = null
 var _header: MenuHeader = null
 var _touch_view: OptionsTouchView = null
 var _editor: LayoutEditor = null
 var _retired: Array[Node] = []
+
+
+func _init() -> void:
+	_capture.rebound.connect(_on_settings_changed)
 
 
 func _notification(what: int) -> void:
@@ -76,7 +72,7 @@ func open(view: Vector2i, settings: UserSettings, mobile: bool) -> void:
 	selected_tab = 0
 	_in_touch_page = false
 	_touch_mode = TouchAvailability.use_touch_view()
-	_ensure_touch_nodes()
+	_ensure_nodes()
 	_rebuild()
 
 
@@ -105,7 +101,7 @@ func is_touch_view() -> bool:
 
 
 func is_capturing() -> bool:
-	return _controls != null and _controls.capturing
+	return _capture.capturing
 
 
 func in_touch_page() -> bool:
@@ -113,71 +109,16 @@ func in_touch_page() -> bool:
 
 
 func box_size() -> Vector2i:
-	if page == Page.CONTROLS:
-		var last_y := CONTROLS_BACK_Y if _back_row else CONTROLS_ACTION_Y
-		return Vector2i(WIDTH_WIDE, TOP_PAD + last_y + _text_h() \
-				- OptionsControlsTab.CONTROLS_HEADER_Y + BOTTOM_PAD)
-	var h := TOP_PAD + _rows.size() * ROW_STEP + BOTTOM_PAD
-	if _back_row:
-		h += BACK_GAP
-	return Vector2i(WIDTH_GENERAL, h)
+	return _classic.box_size(page == Page.CONTROLS, _back_row)
 
 
 func set_box(box: Rect2i) -> void:
-	_box = box
+	_classic.set_box(box, _back_row)
 	if _touch_mode:
 		_push_touch()
 		return
-	var left := box.position.x + SIDE_PAD
-	var right := box.end.x - SIDE_PAD
-	var max_bottom_y := box.end.y - BOTTOM_PAD
-	if _controls != null:
-		_list_scroll_active = false
-		_controls.position = Vector2(0, box.position.y + TOP_PAD - OptionsControlsTab.CONTROLS_HEADER_Y)
-		var gp_x := right - UiText.text_width(OptionRows.TEXT_PRESS_BUTTON)
-		var kb_x := left + UiText.text_width("JUMP 2") + 8
-		_controls.layout(left, kb_x, gp_x, CONTROLS_BACK_Y, [], _view.x, 2, max_bottom_y)
-	else:
-		var top_y := box.position.y + TOP_PAD
-		var text_h := _text_h()
-		var total_h := 0
-		if _option_rows.size() > 0:
-			total_h = (_option_rows.size() - 1) * ROW_STEP + text_h + (BACK_GAP if _back_row else 0)
-		var needs_scroll := _option_rows.size() > 0 and (top_y + total_h > max_bottom_y)
-		_list_scroll_active = needs_scroll
-		if needs_scroll:
-			var avail := max_bottom_y - top_y - text_h
-			var max_vis := 1
-			if avail >= 0:
-				@warning_ignore("integer_division")
-				max_vis = 1 + avail / ROW_STEP
-			var win := MenuTouchFit.compute_scroll_window(_option_rows.size(), selected_row, scroll_offset, max_vis)
-			scroll_offset = win.x
-			_visible_count = win.y
-			for i in _option_rows.size():
-				var vis := i >= win.x and i < win.x + win.y
-				_option_rows[i].visible = vis
-				if not vis:
-					continue
-				var y := top_y + (i - win.x) * ROW_STEP
-				if str(_rows[i]["id"]) == "back":
-					@warning_ignore("integer_division")
-					var x := box.position.x + (box.size.x - UiText.text_width("BACK")) / 2
-					_option_rows[i].layout(x, right, y)
-				else:
-					_option_rows[i].layout(left, right, y)
-		else:
-			scroll_offset = 0
-			_visible_count = _option_rows.size()
-			for i in _option_rows.size():
-				_option_rows[i].visible = true
-				var y := top_y + i * ROW_STEP
-				if str(_rows[i]["id"]) == "back":
-					@warning_ignore("integer_division")
-					var x := box.position.x + (box.size.x - UiText.text_width("BACK")) / 2
-					_option_rows[i].layout(x, right, y + BACK_GAP)
-				else:
-					_option_rows[i].layout(left, right, y)
+	_classic.set_layout(_view)
+	scroll_offset = _classic.arrange(selected_row, scroll_offset)
 	_refresh()
 
 
@@ -187,13 +128,9 @@ func separator_y() -> int:
 
 ## Banda de la fila elegida (solo en la lista GENERAL clásica).
 func band_rect() -> Rect2:
-	if _touch_mode or page != Page.GENERAL or selected_row >= _option_rows.size():
+	if _touch_mode or page != Page.GENERAL:
 		return Rect2()
-	if not _option_rows[selected_row].visible:
-		return Rect2()
-	var row := _option_rows[selected_row].row_hit_rect()
-	return Rect2(_box.position.x + 6, row.position.y + UiOptionRow.HIT_PAD_Y - 1,
-			_box.size.x - 12, _text_h() + 2)
+	return _classic.band_rect(selected_row)
 
 
 func is_modal() -> bool:
@@ -214,8 +151,8 @@ func visible_tab_ids() -> Array[String]:
 func row_ids() -> Array[String]:
 	if is_touch_view():
 		return _touch_view.row_ids()
-	if _controls != null:
-		return _controls.row_ids()
+	if controls_tab() != null:
+		return controls_tab().row_ids()
 	var out: Array[String] = []
 	for row in _rows:
 		out.append(str(row["id"]))
@@ -223,14 +160,15 @@ func row_ids() -> Array[String]:
 
 
 func option_row(id: String) -> UiOptionRow:
-	for i in _option_rows.size():
-		if str(_rows[i]["id"]) == id:
-			return _option_rows[i]
-	return null
+	return _classic.option_row(id) if _classic != null else null
+
+
+func classic_view() -> PauseOptionsClassicView:
+	return _classic
 
 
 func controls_tab() -> OptionsControlsTab:
-	return _controls
+	return _classic.controls_tab() if _classic != null else null
 
 
 func touch_view() -> OptionsTouchView:
@@ -255,20 +193,15 @@ func layout_editor() -> LayoutEditor:
 
 ## Rectángulos de todo lo dibujado, en coordenadas de vista.
 func text_rects() -> Array[Rect2]:
+	if not is_touch_view():
+		var none: Array[Rect2] = []
+		return _classic.text_rects() if _classic != null else none
 	var out: Array[Rect2] = []
-	if is_touch_view():
-		out.append_array(_touch_view.occupied_rects())
-		if _engine_tab != null:
-			out.append_array(_engine_tab.visible_rects())
-		if _header != null and _header.rect().size != Vector2.ZERO:
-			out.append(_header.rect())
-		return out
-	if _controls != null:
-		for r: Rect2 in _controls.visible_rects():
-			out.append(Rect2(r.position + _controls.position, r.size))
-	for row in _option_rows:
-		if row.visible:
-			out.append_array(row.text_rects())
+	out.append_array(_touch_view.occupied_rects())
+	if _engine_tab != null:
+		out.append_array(_engine_tab.visible_rects())
+	if _header != null and _header.rect().size != Vector2.ZERO:
+		out.append(_header.rect())
 	return out
 
 
@@ -278,20 +211,19 @@ func step() -> void:
 		return
 	if _background != null and _background.visible:
 		_background.step()
-	if _controls != null:
-		var was_capturing := _controls.capturing
-		_controls.step()
-		if was_capturing and not _controls.capturing:
+	if _capture.capturing:
+		_capture.step()
+		if not _capture.capturing:
 			_refresh()
-	if OptionsControlsTab.has_gamepad() != _had_gamepad:
+	if TouchAvailability.has_gamepad() != _had_gamepad:
 		_on_gamepad_changed()
 
 
 func _on_gamepad_changed() -> void:
-	_had_gamepad = OptionsControlsTab.has_gamepad()
-	if not _had_gamepad and _controls != null and _controls.capturing:
-		if _touch_mode or _controls.selected_column == OptionsControlsTab.COL_GAMEPAD:
-			_controls.cancel_capture()
+	_had_gamepad = TouchAvailability.has_gamepad()
+	if not _had_gamepad and _capture.capturing:
+		if _touch_mode or controls_tab().selected_column == BindingCapture.COL_GAMEPAD:
+			_capture.cancel()
 	if not _had_gamepad:
 		# Sin mando no hay subpágina: sus filas salen en CONTROLS.
 		_in_touch_page = false
@@ -309,7 +241,7 @@ func go_back() -> void:
 		_editor.cancel()
 		return
 	if is_capturing():
-		_controls.cancel_capture()
+		_capture.cancel()
 		MenuAudio.accept()
 		_refresh()
 		return
@@ -325,72 +257,53 @@ func handle_input(event: InputEvent) -> bool:
 	if _editor != null:
 		return _editor.handle_input(event)
 	if is_touch_view():
-		var real_touch := TouchAvailability.is_real_touch_event(event)
-		if is_capturing() and not real_touch:
-			var capture := _controls
-			if PauseMenu.is_start(event):
-				capture.cancel_capture()
-			else:
-				capture.handle_capture_input(event)
-			if not capture.capturing:
-				MenuAudio.accept()
-			_refresh()
-			return true
-		if real_touch:
-			return _touch_view.handle_input(event)
-		if not TouchAvailability.is_touch_forced():
-			return false
-		if PauseMenu.is_start(event):
-			go_back()
-			return true
-		return _touch_view.handle_pad(event)
-	var at: Variant = PauseMenu.pointer_press(event)
-	if _controls != null and _controls.capturing:
-		var capture := _controls
-		if PauseMenu.is_start(event):
-			capture.cancel_capture()
-		else:
-			capture.handle_capture_input(event)
-		# Asignado o cancelado, como en la pantalla de opciones.
-		if not capture.capturing:
-			MenuAudio.accept()
-		_refresh()
+		return _handle_touch_view_input(event)
+	if is_capturing():
+		_handle_capture(event)
 		return true
-	if at != null:
-		_handle_pointer(at)
+	if UiInput.pointer_press(event) != null:
+		_classic.handle_input(event)
 		return true
-	var closed_touch := _closed_touch_page_on_switch
+	_skip_back = _closed_touch_page_on_switch
 	_closed_touch_page_on_switch = false
-	if UiInput.is_back(event) or PauseMenu.is_start(event):
-		MenuAudio.back()
-		if not closed_touch:
-			_back()
-	elif UiInput.is_up(event):
-		_move(-1)
-	elif UiInput.is_down(event):
-		_move(1)
-	elif UiInput.is_left(event):
-		_horizontal(-1)
-	elif UiInput.is_right(event):
-		_horizontal(1)
-	elif UiInput.is_accept(event):
-		_accept()
+	_classic.handle_input(event)
 	_refresh()
 	return true
+
+
+func _handle_touch_view_input(event: InputEvent) -> bool:
+	var real_touch := TouchAvailability.is_real_touch_event(event)
+	if is_capturing() and not real_touch:
+		_handle_capture(event)
+		return true
+	if real_touch:
+		return _touch_view.handle_input(event)
+	if not TouchAvailability.is_touch_forced():
+		return false
+	if UiInput.is_start(event):
+		go_back()
+		return true
+	return _touch_view.handle_pad(event)
+
+
+## Start cancela; asignado o cancelado suena «aceptar», como en la pantalla de
+## opciones.
+func _handle_capture(event: InputEvent) -> void:
+	if UiInput.is_start(event):
+		_capture.cancel()
+	else:
+		_capture.handle_input(event, _settings, controls_tab().capturing_cell_rect())
+	if not _capture.capturing:
+		MenuAudio.accept()
+	_refresh()
 
 
 func _has_touch() -> bool:
 	return _mobile or TouchAvailability.is_available()
 
 
-func _text_h() -> int:
-	return UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-
-
 func _row_count() -> int:
-	if _controls != null:
-		return _controls.row_count()
-	return _rows.size()
+	return _classic.row_count()
 
 
 func _current_tab_id() -> String:
@@ -399,7 +312,8 @@ func _current_tab_id() -> String:
 	return str(_tabs[selected_tab]["id"])
 
 
-func _ensure_touch_nodes() -> void:
+## Fondo, vista táctil, encabezado y vista clásica, una sola vez.
+func _ensure_nodes() -> void:
 	if _touch_view != null:
 		return
 	_background = MenuBackground.new()
@@ -430,6 +344,19 @@ func _ensure_touch_nodes() -> void:
 	add_child(_header)
 	_header.setup(UiStyle.OPTIONS_HEADER_PATH, _view)
 
+	_classic = PauseOptionsClassicView.new()
+	_classic.name = "ClassicView"
+	add_child(_classic)
+	_classic.cursor_requested.connect(_on_classic_cursor)
+	_classic.accept_requested.connect(_accept)
+	_classic.back_requested.connect(_on_classic_back)
+	_classic.row_clicked.connect(_on_classic_row_clicked)
+	_classic.arrow_clicked.connect(_on_classic_arrow)
+	_classic.controls_clicked.connect(_on_classic_controls_clicked)
+	_classic.controls_settings_changed.connect(_on_settings_changed)
+	_classic.move_hud_requested.connect(_open_editor.bind(LayoutEditor.Mode.HUD))
+	_classic.controls_back_requested.connect(_back)
+
 
 func _retire(node: Node) -> void:
 	if node == null:
@@ -439,6 +366,8 @@ func _retire(node: Node) -> void:
 
 
 func _flush_retired() -> void:
+	if _classic != null:
+		_classic.flush_retired()
 	for node in _retired:
 		if is_instance_valid(node):
 			node.free()
@@ -463,72 +392,51 @@ func _rebuild() -> void:
 	else:
 		_closed_touch_page_on_switch = false
 
-	for node: Node in [_controls, _engine_tab]:
-		_retire(node)
-	for row in _option_rows:
-		_retire(row)
-	_controls = null
+	_capture.cancel()
+	_classic.clear_rows()
+	_retire(_engine_tab)
 	_engine_tab = null
-	_option_rows.clear()
 	_touch_mode = want_touch
-	_had_gamepad = OptionsControlsTab.has_gamepad()
+	_had_gamepad = TouchAvailability.has_gamepad()
 	focus_in_tabs = false
 
 	if _touch_mode:
 		_build_touch()
 		return
 
-	if _touch_view != null:
-		_touch_view.set_active(false)
-	if _background != null:
-		_background.visible = false
-	if _header != null:
-		_header.visible = false
+	_touch_view.set_active(false)
+	_background.visible = false
+	_header.visible = false
 
 	_rows = OptionRows.build_pause_rows(_mobile, _back_row)
-	match page:
-		Page.CONTROLS:
-			_controls = OptionsControlsTab.new()
-			_controls.name = "Controls"
-			add_child(_controls)
-			var rows := OptionRows.build_row_definitions(_has_touch(), _back_row)
-			_controls.setup(_settings, rows, OptionRows.show_keyboard(_mobile))
-			_controls.move_hud_requested.connect(_open_editor.bind(LayoutEditor.Mode.HUD))
-			_controls.settings_changed.connect(_on_settings_changed)
-			_controls.back_requested.connect(_back)
-		_:
-			for row_def in _rows:
-				var row := UiOptionRow.new()
-				row.name = "Row_%s" % str(row_def["id"])
-				row.label = str(row_def["label"])
-				var is_cycle := str(row_def["id"]) != "controls" and str(row_def["id"]) != "back"
-				row.has_value = is_cycle
-				row.can_cycle = is_cycle
-				add_child(row)
-				_option_rows.append(row)
+	if page == Page.CONTROLS:
+		var rows := OptionRows.build_row_definitions(_has_touch(), _back_row)
+		_classic.set_controls(rows, _settings, _capture, OptionRows.show_keyboard(_mobile))
+		_classic.set_active(true)
+	else:
+		_classic.set_rows(_rows)
+		_classic.set_active(true)
 	selected_row = clampi(selected_row, 0, maxi(_row_count() - 1, 0))
 
 
+## En la táctil la vista clásica queda oculta; su tabla de CONTROLS sigue dando
+## las filas y la casilla que se asigna.
 func _build_touch() -> void:
-	_ensure_touch_nodes()
+	_ensure_nodes()
 	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false)
 	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
 	if _current_tab_id() != "controls":
 		_in_touch_page = false
 	if _current_tab_id() == "controls":
-		_controls = OptionsControlsTab.new()
-		_controls.name = "Controls"
-		_controls.visible = false
-		add_child(_controls)
 		var ctrl_rows: Array[Dictionary] = []
 		ctrl_rows.assign(_tabs[selected_tab]["rows"])
-		_controls.setup(_settings, ctrl_rows, OptionRows.show_keyboard(_mobile))
-		_controls.settings_changed.connect(_on_settings_changed)
+		_classic.set_controls(ctrl_rows, _settings, _capture, OptionRows.show_keyboard(_mobile))
 	elif _current_tab_id() == "engine":
 		_engine_tab = OptionsEngineTab.new()
 		_engine_tab.name = "EngineTab"
 		add_child(_engine_tab)
 		_engine_tab.setup()
+	_classic.set_active(false)
 	var show_touch := _editor == null
 	_background.visible = show_touch
 	_header.visible = show_touch
@@ -553,9 +461,10 @@ func _push_touch() -> void:
 		tab_rows.assign(_tabs[selected_tab]["rows"])
 	var capturing_slot := ""
 	if is_capturing():
-		var ids := _controls.row_ids()
-		if _controls.selected_row >= 0 and _controls.selected_row < ids.size():
-			capturing_slot = ids[_controls.selected_row]
+		var ids := controls_tab().row_ids()
+		var row := controls_tab().selected_row
+		if row >= 0 and row < ids.size():
+			capturing_slot = ids[row]
 	var page_id := "touch" if _in_touch_page else _current_tab_id()
 	var rows := OptionRows.with_interface_row(OptionRows.build_touch_rows(
 		_current_tab_id(), tab_rows, _in_touch_page, _settings, capturing_slot
@@ -571,19 +480,14 @@ func _refresh() -> void:
 	if _touch_mode:
 		_push_touch()
 		return
-	if _controls != null:
-		_controls.selected_row = selected_row
-		_controls.refresh(false)
-	else:
-		if _list_scroll_active and _option_rows.size() > 0:
-			var sel := clampi(selected_row, 0, _option_rows.size() - 1)
-			if sel < scroll_offset or sel >= scroll_offset + _visible_count:
-				set_box(_box)
-				return
-		for i in _option_rows.size():
-			var row := _option_rows[i]
-			row.value_text = OptionValues.label(_settings, str(_rows[i]["id"]))
-			row.selected = i == selected_row
+	if controls_tab() == null and _classic.needs_scroll_to(selected_row, scroll_offset):
+		scroll_offset = _classic.arrange(selected_row, scroll_offset)
+	var values := {}
+	if controls_tab() == null:
+		for row_def in _rows:
+			var id := str(row_def["id"])
+			values[id] = OptionValues.label(_settings, id)
+	_classic.show_selection(selected_row, values)
 
 
 func show_page(next: Page, row := 0) -> void:
@@ -634,27 +538,28 @@ func _on_touch_button(id: String) -> void:
 			if OptionRows.shows_touch_settings(_in_touch_page):
 				_settings.reset_touch_and_hud()
 			else:
-				OptionsControlsTab.reset_gamepad(_settings)
+				BindingCapture.reset_gamepad(_settings)
 			_on_settings_changed()
 		_:
 			_start_touch_capture(id)
 
 
 func _start_touch_capture(id: String) -> void:
-	if _controls == null:
+	var controls := controls_tab()
+	if controls == null:
 		return
-	var index := _controls.row_ids().find(id)
+	var index := controls.row_ids().find(id)
 	if index < 0:
 		return
-	_controls.selected_row = index
-	_controls.selected_column = OptionsControlsTab.COL_GAMEPAD
-	_controls.activate_selected()
+	controls.selected_row = index
+	controls.selected_column = BindingCapture.COL_GAMEPAD
+	controls.activate_selected()
 	_push_touch()
 
 
 func _on_capture_dismissed() -> void:
-	if _controls != null:
-		_controls.cancel_capture()
+	if controls_tab() != null:
+		_capture.cancel()
 		_push_touch()
 
 
@@ -664,6 +569,43 @@ func _on_touch_back() -> void:
 		_push_touch()
 	else:
 		close_requested.emit()
+
+
+func _on_classic_back() -> void:
+	MenuAudio.back()
+	if not _skip_back:
+		_back()
+
+
+func _on_classic_cursor(dx: int, dy: int) -> void:
+	if dy != 0:
+		_move(dy)
+	else:
+		_horizontal(dx)
+
+
+func _on_classic_row_clicked(row: int) -> void:
+	selected_row = row
+	_accept()
+	_refresh()
+
+
+func _on_classic_arrow(row: int, delta: int) -> void:
+	var moved := row != selected_row
+	selected_row = row
+	if not _change(str(_rows[row]["id"]), delta, false) and moved:
+		MenuAudio.cursor()
+	_refresh()
+
+
+func _on_classic_controls_clicked(activated: bool) -> void:
+	selected_row = controls_tab().selected_row
+	if activated:
+		_accept()
+	else:
+		# Celda de asignación: empieza la captura.
+		MenuAudio.accept()
+	_refresh()
 
 
 func _back() -> void:
@@ -687,18 +629,18 @@ func _move(delta: int) -> void:
 
 
 func _on_interface_row() -> bool:
-	if _controls == null:
+	if controls_tab() == null:
 		return false
-	var ids := _controls.row_ids()
+	var ids := controls_tab().row_ids()
 	return selected_row < ids.size() and ids[selected_row] == OptionRows.ROW_INTERFACE
 
 
 func _horizontal(delta: int) -> void:
 	if _on_interface_row():
 		_change(OptionRows.ROW_INTERFACE, delta, false)
-	elif _controls != null:
-		_controls.selected_row = selected_row
-		if _controls.handle_horizontal():
+	elif controls_tab() != null:
+		controls_tab().selected_row = selected_row
+		if controls_tab().handle_horizontal():
 			MenuAudio.cursor()
 	else:
 		_change(str(_rows[selected_row]["id"]), delta, false)
@@ -707,9 +649,9 @@ func _horizontal(delta: int) -> void:
 func _accept() -> void:
 	if _on_interface_row():
 		_change(OptionRows.ROW_INTERFACE, 1, true)
-	elif _controls != null:
-		_controls.selected_row = selected_row
-		if _controls.activate_selected():
+	elif controls_tab() != null:
+		controls_tab().selected_row = selected_row
+		if controls_tab().activate_selected():
 			MenuAudio.accept()
 	else:
 		match str(_rows[selected_row]["id"]):
@@ -755,37 +697,6 @@ func _follow_interface() -> void:
 	_refresh()
 
 
-func _handle_pointer(pos: Vector2) -> void:
-	if _controls != null:
-		var res: Dictionary = _controls.handle_pointer(pos - _controls.position)
-		if bool(res["hit"]):
-			selected_row = _controls.selected_row
-			if bool(res["activated"]):
-				_accept()
-			else:
-				# Celda de asignación: empieza la captura.
-				MenuAudio.accept()
-			_refresh()
-		return
-	for i in _option_rows.size():
-		var row := _option_rows[i]
-		if not row.visible:
-			continue
-		var left := row.left_arrow_hit_rect().has_point(pos)
-		var right := row.right_arrow_hit_rect().has_point(pos)
-		if not (left or right or row.row_hit_rect().has_point(pos)):
-			continue
-		var moved := i != selected_row
-		selected_row = i
-		if left or right:
-			if not _change(str(_rows[i]["id"]), -1 if left else 1, false) and moved:
-				MenuAudio.cursor()
-		else:
-			_accept()
-		_refresh()
-		return
-
-
 func _on_settings_changed() -> void:
 	_settings.save_to(config_path if config_path != "" else ScreenMode.config_path)
 	var win := get_window() if is_inside_tree() else null
@@ -822,17 +733,14 @@ func _on_editor_closed(saved: bool) -> void:
 
 
 func _set_content_visible(value: bool) -> void:
-	if _touch_mode:
-		if _background != null:
-			_background.visible = value
-		if _header != null:
-			_header.visible = value
-		if _touch_view != null:
-			_touch_view.set_active(value)
-		if _engine_tab != null:
-			_engine_tab.visible = value
+	if not _touch_mode:
+		_classic.set_active(value)
 		return
-	if _controls != null:
-		_controls.visible = value
-	for row in _option_rows:
-		row.visible = value
+	if _background != null:
+		_background.visible = value
+	if _header != null:
+		_header.visible = value
+	if _touch_view != null:
+		_touch_view.set_active(value)
+	if _engine_tab != null:
+		_engine_tab.visible = value

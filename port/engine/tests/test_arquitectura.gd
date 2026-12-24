@@ -42,15 +42,12 @@ const LONG_FUNCTIONS := {
 	"res://menus/data_select/classic/data_select_chrome.gd::update_state#1": 90,
 	"res://menus/options/layout_editor.gd::handle_input#1": 112,
 	"res://menus/options/classic/options_controls_tab.gd::layout#1": 203,
-	"res://menus/options/options_screen.gd::_apply_layout_for_margins#1": 109,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
 	"res://engine/presentation/level/level_objects_view.gd": 1374,
 	"res://engine/simulation/player/player.gd": 2051,
-	"res://menus/data_select/data_select_screen.gd": 1164,
 	"res://menus/options/layout_editor.gd": 1019,
-	"res://menus/options/options_screen.gd": 1106,
 }
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {

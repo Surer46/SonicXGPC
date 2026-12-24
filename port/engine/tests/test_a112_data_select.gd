@@ -117,44 +117,44 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 	var ds := _make_screen(VIEW_16_10, false)
 	var missing := ds.missing_assets.duplicate()
 	var init_col := ds.selected_column
-	var init_cam := ds.camera_x_px()
+	var init_cam := ds.classic_view().camera_x_px()
 
 	# Verificar que el rectángulo de selección aparte es único, distinto del marco de la ranura.
-	var sel_node: Node2D = ds.selection_frame_node()
-	var sel_local: Rect2 = ds.selection_frame_local_rect()
-	var sel_screen: Rect2 = ds.selection_frame_rect()
-	var sel_border_col: Color = ds.selection_frame_color()
-	var slot1_badge: String = ds.card_node(1).badge_label_text()
-	var slot1_lives: String = ds.card_node(1).lives_label_text()
-	var slot2_badge: String = ds.card_node(2).badge_label_text()
+	var sel_node: Node2D = ds.classic_view().selection_frame_node()
+	var sel_local: Rect2 = ds.classic_view().selection_frame_local_rect()
+	var sel_screen: Rect2 = ds.classic_view().selection_frame_rect()
+	var sel_border_col: Color = ds.classic_view().selection_frame_color()
+	var slot1_badge: String = ds.classic_view().card_node(1).badge_label_text()
+	var slot1_lives: String = ds.classic_view().card_node(1).lives_label_text()
+	var slot2_badge: String = ds.classic_view().card_node(2).badge_label_text()
 	var sel_frame_count := 0
-	for ch in ds.get_children():
+	for ch in ds.classic_view().get_children():
 		if ch.name == "SelectionFrame":
 			sel_frame_count += 1
-	var sel_above_row := sel_node != null and sel_node.get_index() > ds.get_node("CarouselRow").get_index()
-	var slot2_sig_sel: Dictionary = ds.card_node(2).frame_signature()
-	var slot1_sig_idle: Dictionary = ds.card_node(1).frame_signature()
+	var sel_above_row := sel_node != null and sel_node.get_index() > ds.classic_view().get_node("CarouselRow").get_index()
+	var slot2_sig_sel: Dictionary = ds.classic_view().card_node(2).frame_signature()
+	var slot1_sig_idle: Dictionary = ds.classic_view().card_node(1).frame_signature()
 
 	# Ir hasta NO SAVE (0) y comprobar que no baja de 0.
 	for _i in 4:
 		ds.handle_input(_key(KEY_LEFT, true))
 	var min_col := ds.selected_column
-	var slot2_sig_idle: Dictionary = ds.card_node(2).frame_signature()
+	var slot2_sig_idle: Dictionary = ds.classic_view().card_node(2).frame_signature()
 
 	# Desplazamiento suave determinista: en 1 tick no ha saltado de golpe.
-	var cam_before_step := ds.camera_x_px()
+	var cam_before_step := ds.classic_view().camera_x_px()
 	ds.step()
-	var cam_after_1 := ds.camera_x_px()
+	var cam_after_1 := ds.classic_view().camera_x_px()
 	for _i in 80:
 		ds.step()
-	var cam_settled_0 := ds.camera_x_px()
+	var cam_settled_0 := ds.classic_view().camera_x_px()
 
 	# Recorrer hasta DELETE (9), comprobar límites y que el rectángulo mide igual en las 10 columnas.
 	var visited: Array[int] = [ds.selected_column]
-	var sel_rects_ok := (ds.selection_frame_rect() == sel_screen)
+	var sel_rects_ok := (ds.classic_view().selection_frame_rect() == sel_screen)
 	for _i in 12:
 		ds.handle_input(_key(KEY_RIGHT, true))
-		if ds.selection_frame_rect() != sel_screen:
+		if ds.classic_view().selection_frame_rect() != sel_screen:
 			sel_rects_ok = false
 		if visited.back() != ds.selected_column:
 			visited.append(ds.selected_column)
@@ -172,7 +172,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		return "faltan assets en Data Select: %s" % str(missing)
 	if init_col != 2:
 		return "debe preseleccionar last_slot=2, dio %d" % init_col
-	if not is_equal_approx(init_cam, float(2 * DataSelectScreen.COLUMN_PITCH)):
+	if not is_equal_approx(init_cam, float(2 * DataSelectClassicView.COLUMN_PITCH)):
 		return "cámara inicial no centrada en ranura 2: %s" % str(init_cam)
 	if sel_frame_count != 1 or not sel_above_row:
 		return "debe haber un único SelectionFrame encima de CarouselRow: count=%d above=%s" % [sel_frame_count, str(sel_above_row)]
@@ -301,7 +301,7 @@ func test_selector_zona_recordado_y_clear_todas_las_zonas() -> Variant:
 	ds.handle_input(_key(KEY_DOWN, true))
 	ds.handle_input(_key(KEY_DOWN, true))
 	var after_down_z2 := ds.selected_zone_index_for_slot(2)
-	var z2_card_name: String = ds.card_node(2).zone_name_text()
+	var z2_card_name: String = ds.classic_view().card_node(2).zone_name_text()
 
 	# Navegar a ranura 1 y volver a ranura 2: debe recordar la zona seleccionada (corrige #131-#133).
 	ds.handle_input(_key(KEY_LEFT, true))
@@ -363,7 +363,7 @@ func test_borrado_bloquea_no_save_y_vacias_no_y_yes() -> Variant:
 
 	# Ir a ranura 2 (CLEAR, ocupada) y abrir confirmación: foco inicial en NO (0).
 	ds.handle_input(_key(KEY_LEFT, true)) # 2
-	var border_red: Color = ds.selection_frame_color()
+	var border_red: Color = ds.classic_view().selection_frame_color()
 	ds.handle_input(_key(KEY_ENTER, true))
 	var phase_confirm := ds.phase
 	var init_choice := ds.confirm_choice
@@ -458,57 +458,57 @@ func test_raton_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 
 	var ds := _make_screen(VIEW_16_10, false)
 	# Empieza en columna 2. Tocar ranura lateral 1 la centra sin lanzar.
-	var r1 := ds.card_screen_rect(1)
+	var r1 := ds.classic_view().card_screen_rect(1)
 	ds.handle_input(_mouse_btn(r1.get_center(), true))
 	ds.handle_input(_mouse_btn(r1.get_center(), false))
 	var after_side_tap := ds.selected_column
 	var phase_after_side := ds.phase
-	ds.snap_camera()
+	ds.classic_view().snap_camera()
 
 	# Deslizar hacia la izquierda (mueve la cámara a la derecha hacia columna 3).
 	var start_pt := Vector2(200, 120)
-	var end_pt := Vector2(200 - DataSelectScreen.COLUMN_PITCH * 2, 120)
+	var end_pt := Vector2(200 - DataSelectClassicView.COLUMN_PITCH * 2, 120)
 	ds.handle_input(_mouse_btn(start_pt, true))
 	ds.handle_input(_mouse_move(end_pt))
 	ds.handle_input(_mouse_btn(end_pt, false))
 	var after_swipe := ds.selected_column
-	ds.snap_camera()
+	ds.classic_view().snap_camera()
 
 	# Tocar flecha lateral derecha -> columna 4.
-	var r_arrow: Rect2 = ds.chrome_node().right_arrow_hit_rect()
+	var r_arrow: Rect2 = ds.classic_view().chrome_node().right_arrow_hit_rect()
 	ds.handle_input(_mouse_btn(r_arrow.get_center(), true))
 	var after_arrow := ds.selected_column
 
 	# Tocar la casilla 9 (DELETE) del indicador inferior.
-	var bar: Rect2 = ds.chrome_node().indicator_bar_rect()
+	var bar: Rect2 = ds.classic_view().chrome_node().indicator_bar_rect()
 	var col9_pt := Vector2(bar.end.x - 7, bar.get_center().y)
 	ds.handle_input(_mouse_btn(col9_pt, true))
 	var after_ind := ds.selected_column
-	ds.snap_camera()
+	ds.classic_view().snap_camera()
 
 	# Tocar la tarjeta centrada (DELETE) activa modo borrado.
-	var r9 := ds.card_screen_rect(9)
+	var r9 := ds.classic_view().card_screen_rect(9)
 	ds.handle_input(_mouse_btn(r9.get_center(), true))
 	ds.handle_input(_mouse_btn(r9.get_center(), false))
 	var del_phase := ds.phase
-	ds.snap_camera()
+	ds.classic_view().snap_camera()
 
 	# Tocar ranura 2 ocupada abre diálogo de confirmación.
-	var r2 := ds.card_screen_rect(ds.selected_column)
+	var r2 := ds.classic_view().card_screen_rect(ds.selected_column)
 	ds.handle_input(_mouse_btn(r2.get_center(), true))
 	ds.handle_input(_mouse_btn(r2.get_center(), false))
 	var confirm_phase := ds.phase
 
 	# Tocar botón YES borra ranura 2.
-	var yes_r: Rect2 = ds.chrome_node().button_yes_rect()
+	var yes_r: Rect2 = ds.classic_view().chrome_node().button_yes_rect()
 	ds.handle_input(_mouse_btn(yes_r.get_center(), true))
 	var s2_occ := bool(SaveStore.get_slot(2).get("occupied", true))
 
 	# Abrir ranura 1 y tocar NO la conserva.
 	ds.handle_input(_key(KEY_LEFT, true))
-	ds.snap_camera()
+	ds.classic_view().snap_camera()
 	ds.handle_input(_key(KEY_ENTER, true))
-	var no_r: Rect2 = ds.chrome_node().button_no_rect()
+	var no_r: Rect2 = ds.classic_view().chrome_node().button_no_rect()
 	ds.handle_input(_mouse_btn(no_r.get_center(), true))
 	var s1_occ := bool(SaveStore.get_slot(1).get("occupied", false))
 
@@ -536,12 +536,12 @@ func test_geometria_tres_vistas_sin_solapes() -> Variant:
 	for view: Vector2i in [VIEW_16_10, VIEW_16_9, VIEW_4_3]:
 		var ds := _make_screen(view, false)
 		var hdr_bottom := float(ds.header().bottom_y())
-		var card_r := ds.card_screen_rect(ds.selected_column)
-		var sel_r := ds.selection_frame_rect()
-		var label_top := card_r.position.y + float(DataSelectScreen.DataSelectCard.LABEL_OFFSET_Y)
+		var card_r := ds.classic_view().card_screen_rect(ds.selected_column)
+		var sel_r := ds.classic_view().selection_frame_rect()
+		var label_top := card_r.position.y + float(DataSelectClassicView.DataSelectCard.LABEL_OFFSET_Y)
 		var label_bottom := label_top + float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
-		var ind_top: float = ds.chrome_node().indicator_bar_rect().position.y
-		var hints_top := float(ds.input_hints().top_y())
+		var ind_top: float = ds.classic_view().chrome_node().indicator_bar_rect().position.y
+		var hints_top := float(ds.classic_view().input_hints().top_y())
 		ds.free()
 		if label_top < hdr_bottom + 2.0:
 			_restore(st)
@@ -572,20 +572,20 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	_seed_slots()
 
 	var ds := _make_screen(VIEW_16_10, false)
-	var sel_local := ds.selection_frame_local_rect()
-	var slot_card = ds.card_node(1)
+	var sel_local := ds.classic_view().selection_frame_local_rect()
+	var slot_card = ds.classic_view().card_node(1)
 	var top_r: Rect2 = slot_card.top_frame_rect()
 	var lower_r: Rect2 = slot_card.lower_frame_rect()
-	var no_save_sig: Dictionary = ds.card_node(DataSelectScreen.COL_NO_SAVE).frame_signature()
-	var delete_sig: Dictionary = ds.card_node(DataSelectScreen.COL_DELETE).frame_signature()
-	var no_save_portrait: Rect2 = ds.card_node(DataSelectScreen.COL_NO_SAVE).portrait_rect()
+	var no_save_sig: Dictionary = ds.classic_view().card_node(DataSelectScreen.COL_NO_SAVE).frame_signature()
+	var delete_sig: Dictionary = ds.classic_view().card_node(DataSelectScreen.COL_DELETE).frame_signature()
+	var no_save_portrait: Rect2 = ds.classic_view().card_node(DataSelectScreen.COL_NO_SAVE).portrait_rect()
 	# Ranura 2 (CLEAR) arranca seleccionada con can_zone_up=true.
-	var badge_s2: Rect2 = ds.card_node(2).badge_rect()
-	var arrow_up_s2: Rect2 = ds.card_node(2).zone_arrow_up_visual_rect()
+	var badge_s2: Rect2 = ds.classic_view().card_node(2).badge_rect()
+	var arrow_up_s2: Rect2 = ds.classic_view().card_node(2).zone_arrow_up_visual_rect()
 	# Seleccionar ranura 1 (ACT 2) con can_zone_up=true.
 	ds.handle_input(_key(KEY_LEFT, true))
-	var badge_s1: Rect2 = ds.card_node(1).badge_rect()
-	var arrow_up_s1: Rect2 = ds.card_node(1).zone_arrow_up_visual_rect()
+	var badge_s1: Rect2 = ds.classic_view().card_node(1).badge_rect()
+	var arrow_up_s1: Rect2 = ds.classic_view().card_node(1).zone_arrow_up_visual_rect()
 	ds.free()
 	_restore(st)
 
@@ -599,8 +599,8 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	if bool(delete_sig.get("is_slot", true)) or bool(delete_sig.get("top_visible", true)) or bool(delete_sig.get("lower_visible", true)):
 		return "DELETE no debe usar marco de ranura: %s" % str(delete_sig)
 	# NO SAVE: retrato centrado en vertical dentro del hueco de marco_no_save (y=50, h=77).
-	var hole_y := float(DataSelectScreen.DataSelectCard.NO_SAVE_HOLE_Y)
-	var hole_h := float(DataSelectScreen.DataSelectCard.NO_SAVE_HOLE_H)
+	var hole_y := float(DataSelectClassicView.DataSelectCard.NO_SAVE_HOLE_Y)
+	var hole_h := float(DataSelectClassicView.DataSelectCard.NO_SAVE_HOLE_H)
 	var expected_portrait_y := hole_y + maxf(0.0, float(int((hole_h - no_save_portrait.size.y) / 2.0)))
 	if no_save_portrait.size == Vector2.ZERO or absf(no_save_portrait.position.y - expected_portrait_y) > 1.0:
 		return "retrato de NO SAVE no está centrado en vertical: rect=%s esperado_y=%s" % [
@@ -617,15 +617,15 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	if arrow_up_s2.size == Vector2.ZERO or badge_s2.intersects(arrow_up_s2):
 		return "insignia CLEAR %s se cruza con flecha arriba %s" % [str(badge_s2), str(arrow_up_s2)]
 	# Esmeraldas (12x8) dentro del hueco de marco_ranura (x: 17..95, y: 86..163).
-	var hole: Rect2 = DataSelectScreen.DataSelectCard.LOWER_HOLE_RECT
-	for pos: Vector2 in DataSelectScreen.DataSelectCard.EMERALD_RING_POS:
+	var hole: Rect2 = DataSelectClassicView.DataSelectCard.LOWER_HOLE_RECT
+	for pos: Vector2 in DataSelectClassicView.DataSelectCard.EMERALD_RING_POS:
 		var er := Rect2(pos, Vector2(12, 8))
 		if not hole.encloses(er):
 			return "esmeralda %s se sale del hueco inferior %s" % [str(er), str(hole)]
 	# Ningún nombre de zona de ActCatalog pasa de 92 px por línea.
 	for z in ActCatalog.ZONES:
 		var zname := str(z.get("nombre", ""))
-		var lines: Array[String] = DataSelectScreen.DataSelectCard.split_zone_name(zname, DataSelectScreen.DataSelectCard.SAFE_CONTENT_MAX_W)
+		var lines: Array[String] = DataSelectClassicView.DataSelectCard.split_zone_name(zname, DataSelectClassicView.DataSelectCard.SAFE_CONTENT_MAX_W)
 		if lines.is_empty() or lines.size() > 2:
 			return "zona '%s' generó %d líneas: %s" % [zname, lines.size(), str(lines)]
 		for line in lines:

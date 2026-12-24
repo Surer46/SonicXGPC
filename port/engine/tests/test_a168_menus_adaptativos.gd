@@ -188,16 +188,16 @@ func test_a_menus_con_fondo_completo_y_area_segura() -> Variant:
 			sound.free()
 			var data := DataSelectScreen.new()
 			data.setup(view, mobile, s)
-			error += _background_error("data select", data._background, width)
+			error += _background_error("data select", data.background(), width)
 			# Las tarjetas vecinas asoman a propósito: se mira la elegida y el resto.
 			# En móvil se ve la vista táctil (A214); sus zonas ya van en coordenadas de vista.
 			var rects: Array[Rect2] = data.touch_view().occupied_rects()
 			if not mobile:
-				for node: Node in [data.chrome_node(), data.input_hints()]:
+				for node: Node in [data.classic_view().chrome_node(), data.classic_view().input_hints()]:
 					rects.append_array(_rects(data, node))
 			error += _check("data select", rects, width)
-			var chrome = data.chrome_node()
-			if chrome.visible:
+			var chrome = data.classic_view().chrome_node()
+			if data.classic_view().visible:
 				var bar: Rect2 = chrome.indicator_bar_rect()
 				if not _safe(width).encloses(bar):
 					error += "data select %d: indicador %s" % [width, str(bar)]
@@ -262,7 +262,7 @@ func test_c_pausa() -> Variant:
 			pause.setup(Vector2i(427, 240), UserSettings.active(), mobile)
 			pause.open()
 			var error := ""
-			var box := pause.get_node("Root/Box")
+			var box := pause.classic_view().get_node("Box")
 			# El adaptativo redondea a par: 427 da 428.
 			var wanted := ScreenMode.size_of(AUTO)
 			# Con la vista táctil (A211) el fondo es el suyo, no el velo.
@@ -293,7 +293,7 @@ func test_c_pausa() -> Variant:
 			else:
 				var panel := pause.options_panel() as PauseOptionsPanel
 				var rects := panel.text_rects()
-				rects.append_array(_rects(pause, pause.input_hints()))
+				rects.append_array(_rects(pause, pause.classic_view().input_hints()))
 				rects.append_array(_rects(pause, pause.touch_controls()))
 				error += _check("pausa options", rects, width)
 			pause.free()
