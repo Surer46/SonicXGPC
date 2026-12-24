@@ -78,10 +78,11 @@ static func _probe_floor(p: Player, sy: int, sx: int) -> Array:
 
 ## True si el centro (pixel_x, pixel_y) cae dentro de una celda sólida FULL.
 static func center_in_solid(p: Player) -> bool:
-	if p.collision_map == null:
-		return false
-	var px := p.pixel_x()
-	var py := p.pixel_y()
+	return p.collision_map != null and solid_at(p, p.pixel_x(), p.pixel_y())
+
+
+## True si el píxel (px, py) de la capa del jugador es sólido FULL. Exige mapa.
+static func solid_at(p: Player, px: int, py: int) -> bool:
 	var t := p.collision_map.get_cell_at(p.collision_layer_index, px, py)
 	if t == null or not t.is_solid_all_sides():
 		return false
@@ -91,6 +92,72 @@ static func center_in_solid(p: Player) -> bool:
 		return ry >= C.TILE_SIZE - h
 	if h < 0:
 		return ry < -h
+	return false
+
+
+## A257: ¿cabe de pie al dejar de rodar (el centro sube ROLL_Y_SHIFT)? No si el
+## centro cruzaría sólido al subir o si la cabeza quedaría tan hundida como la
+## que detiene body_clip_guard.
+static func can_stand(p: Player) -> bool:
+	if p.collision_map == null:
+		return true
+	var px := p.pixel_x()
+	var py := p.pixel_y()
+	var top := py - C.ROLL_Y_SHIFT
+	for y in range(top - C.BODY_CLIP_MARGIN, py):
+		if solid_at(p, px, y):
+			return false
+	var saved := p._angle_slots.duplicate()
+	var c := p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, px, top, C.SONIC_WIDTH_RADIUS, C.SONIC_HEIGHT_RADIUS, p._angle_slots)
+	p._angle_slots = saved
+	return -c.x < C.SONIC_HEIGHT_RADIUS - C.BODY_CLIP_MARGIN
+
+
+## A257: baja a Sonic lo que pide un sensor de techo, sin meter su centro en lo
+## que haya debajo (un sensor muy hundido pedía hasta 18 px de golpe).
+static func push_down(p: Player, pixels: int) -> void:
+	if p.collision_map != null and not center_in_solid(p):
+		var saved: int = p._angle_slots[SLOT_PRIMARY]
+		var room := p._sensors.sense_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), SLOT_PRIMARY, false, p._angle_slots)
+		p._angle_slots[SLOT_PRIMARY] = saved
+		pixels = clampi(room, 0, pixels)
+	p.y_sub += pixels << C.SUBPIXEL_SHIFT
+
+
+## A257, red de seguridad (suelo y aire): si el centro cruzó sólido FULL entre
+## el principio del tick y ahora, vuelve a la última posición libre y anula solo
+## la velocidad que choca. Si ya empezó dentro no hace nada (puede salir).
+## Devuelve true si ha actuado.
+static func keep_center_out(p: Player, from_x_sub: int, from_y_sub: int) -> bool:
+	if p.collision_map == null:
+		return false
+	var x0 := from_x_sub >> C.SUBPIXEL_SHIFT
+	var y0 := from_y_sub >> C.SUBPIXEL_SHIFT
+	var dx := p.pixel_x() - x0
+	var dy := p.pixel_y() - y0
+	var n := maxi(absi(dx), absi(dy))
+	if n == 0 or solid_at(p, x0, y0):
+		return false
+	var free := Vector2i(x0, y0)
+	for i in range(1, n + 1):
+		var at := Vector2i(x0 + dx * i / n, y0 + dy * i / n)
+		if not solid_at(p, at.x, at.y):
+			free = at
+			continue
+		var hit_x := at.x != free.x and solid_at(p, at.x, free.y)
+		var hit_y := at.y != free.y and solid_at(p, free.x, at.y)
+		if not hit_x and not hit_y:
+			hit_x = at.x != free.x
+			hit_y = at.y != free.y
+		p.x_sub = (free.x << C.SUBPIXEL_SHIFT) | (p.x_sub & C.SUBPIXEL_MASK)
+		p.y_sub = (free.y << C.SUBPIXEL_SHIFT) | (p.y_sub & C.SUBPIXEL_MASK)
+		if hit_x:
+			p.xsp = 0
+		if hit_y:
+			p.ysp = 0
+		if p.grounded:
+			p.gsp = 0
+		return true
 	return false
 
 
@@ -123,15 +190,24 @@ static func check_walls_on_ground(p: Player) -> void:
 	var offset := (C.ANGLE_FULL_TURN - C.ANGLE_RIGHT_ANGLE) if p.gsp > 0 else C.ANGLE_RIGHT_ANGLE
 	var test := (p.ground_angle + offset) & 0xFF
 	var d := _calc_room_in_front(p, test)
-	if d >= 0:
-		return
-	d <<= C.SUBPIXEL_SHIFT
-	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	var q := (test + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	# Solo si d viene del sensor lateral (a 45° exactos puede venir del de suelo).
 	var side_sensor := q == round_quadrant(test) and (q == C.ANGLE_RIGHT_ANGLE or q == C.ANGLE_QUADRANT_MASK)
-	if side_sensor and _floor_reaches_push_sensor(p, test):
-		return
+	var sensor := _push_sensor_point(test, p.x_sub + p.xsp, p.y_sub + p.ysp) if side_sensor else Vector2i.ZERO
+	if d >= 0 or (side_sensor and _floor_reaches_push_sensor(p, sensor)):
+		# A257: el sensor en llano va 8 px bajo el centro y no ve una punta a la
+		# altura del centro; se mira también ahí.
+		if not side_sensor or (test & C.PUSH_SENSOR_FLAT_MASK) != 0:
+			return
+		sensor.y -= C.PUSH_SENSOR_FLAT_Y_OFFSET
+		if q == C.ANGLE_RIGHT_ANGLE:
+			d = p._sensors.sense_left_wall(p.collision_map, p.collision_layer_index, sensor.x, sensor.y, SLOT_PRIMARY, false, p._angle_slots)
+		else:
+			d = p._sensors.sense_right_wall(p.collision_map, p.collision_layer_index, sensor.x, sensor.y, SLOT_PRIMARY, false, p._angle_slots)
+		if d >= 0 or _floor_reaches_push_sensor(p, sensor):
+			return
+	d <<= C.SUBPIXEL_SHIFT
+	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	if q == 0:
 		p.ysp += d
 	elif q == C.ANGLE_RIGHT_ANGLE:
@@ -158,8 +234,7 @@ static func check_walls_on_ground(p: Player) -> void:
 ## el sensor toca es ese mismo suelo. Un muro o un escalón cortan el recorrido,
 ## y un saliente queda con el suelo por debajo del sensor. No toca las ranuras
 ## de ángulo.
-static func _floor_reaches_push_sensor(p: Player, test: int) -> bool:
-	var sensor := _push_sensor_point(test, p.x_sub + p.xsp, p.y_sub + p.ysp)
+static func _floor_reaches_push_sensor(p: Player, sensor: Vector2i) -> bool:
 	var x := p.pixel_x()
 	var foot := p.pixel_y() + p.height_radius
 	var step := signi(sensor.x - x)

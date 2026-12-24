@@ -30,6 +30,7 @@ static func roll_step(p: Player, input: InputState) -> void:
 		return
 	if PlayerTerrain.angle_pos(p):
 		PlayerGround.ground_substep_retry(p, x0, y0, angle0, dx, dy, true)
+	PlayerGround.floor_under_wall(p)
 	PlayerGround.body_clip_guard(p, x0, y0, angle0, sink0)
 	PlayerGround.slope_repel(p)
 
@@ -74,6 +75,7 @@ static func roll_repel(p: Player) -> void:
 static func _roll_speed(p: Player, input: InputState) -> void:
 	roll_input_friction(p, input)
 	roll_stop_if_still(p)
+	_push_under_low_ceiling(p, input)
 	PlayerLook.reset_scr_part2(p)   # Obj01_Roll_ResetScr, antes de Sonic_SetRollSpeeds
 	p.ysp = (p.gsp * MdTrig.sin_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT
 	p.xsp = clampi((p.gsp * MdTrig.cos_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
@@ -96,12 +98,22 @@ static func roll_input_friction(p: Player, input: InputState) -> void:
 
 
 static func roll_stop_if_still(p: Player) -> void:
-	if p.gsp == 0 and not p.in_roll_tunnel:
+	if p.gsp == 0 and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
 		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
 		p.rolling = false
 		p.width_radius = C.SONIC_WIDTH_RADIUS
 		p.height_radius = C.SONIC_HEIGHT_RADIUS
 		p.y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+
+
+## A257: parado y sin sitio para ponerse de pie sigue rodando; la dirección le
+## da un empujón para salir (S2: "inertia = $200" al rodar parado).
+static func _push_under_low_ceiling(p: Player, input: InputState) -> void:
+	if p.gsp != 0 or not p.rolling or p.in_roll_tunnel or p.move_lock != 0:
+		return
+	if input.left != input.right:
+		p.gsp = -C.ROLL_LOW_CEILING_PUSH if input.left else C.ROLL_LOW_CEILING_PUSH
+		p.facing_left = input.left
 
 
 ## Sonic_RollLeft: rodando a la derecha, frena $20; si gsp < $20 (sub.w con

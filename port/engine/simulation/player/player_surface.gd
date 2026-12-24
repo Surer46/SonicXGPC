@@ -1,0 +1,77 @@
+class_name PlayerSurface
+extends RefCounted
+## A257: forma de la superficie que se tocó al aterrizar en un ángulo empinado.
+## El ángulo de la celda no basta (el borde plano de una pared, un matojo o el
+## costado de un saliente también lo traen): se mira el terreno real alrededor.
+## Solo se consulta al aterrizar en ángulo de pared o techo, nunca en el tick
+## normal. No cambia el jugador ni sus ranuras de ángulo.
+
+const C = preload("res://engine/physics_constants.gd")
+
+const _MISS := -1
+
+
+## True si el ángulo pondría a Sonic en modo pared o techo al aterrizar.
+static func is_steep(angle: int) -> bool:
+	return ((angle + C.LANDING_STEEP_OFFSET) & 0xFF) >= C.LANDING_STEEP_MASK
+
+
+## True si en la dirección "abajo" de ese ángulo hay una superficie continua por
+## la que se puede correr: cóncava (loops, cuartos de tubo) o una cuesta recta
+## que no sea vertical. Una pared vertical recta, un bulto convexo pequeño o un
+## borde suelto son pared o techo normales.
+static func runnable(p: Player, angle: int) -> bool:
+	if p.collision_map == null:
+		return true
+	var cs := MdTrig.cos_md(angle)
+	var sn := MdTrig.sin_md(angle)
+	var cx := p.pixel_x()
+	var cy := p.pixel_y()
+	var reach := p.height_radius + C.SURFACE_CAST_EXTRA
+	var half := C.SURFACE_HALF_SAMPLES
+	var depth := PackedInt32Array()
+	depth.resize(half * 2 + 1)
+	for i in depth.size():
+		depth[i] = _cast(p, cx, cy, cs, sn, (i - half) * C.SURFACE_SAMPLE_STEP, reach)
+	# Tramo continuo alrededor del centro (o del sensor de un lado).
+	var anchor := _MISS
+	for off in [0, C.SURFACE_ANCHOR_SAMPLES, -C.SURFACE_ANCHOR_SAMPLES]:
+		if depth[half + off] != _MISS:
+			anchor = half + off
+			break
+	if anchor == _MISS:
+		return false
+	var a := anchor
+	while a > 0 and _continuous(depth, a - 1, a):
+		a -= 1
+	var b := anchor
+	while b < depth.size() - 1 and _continuous(depth, b + 1, b):
+		b += 1
+	if b - a < C.SURFACE_MIN_SAMPLES:
+		return false
+	var k := C.SURFACE_CONVEX_SPAN
+	for i in range(a + k, b - k + 1):
+		if depth[i - k] + depth[i + k] - 2 * depth[i] >= C.SURFACE_CONVEX_BULGE:
+			return false
+	b -= (b - a) & 1
+	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -C.SURFACE_CONCAVE_BULGE:
+		return true
+	# Recta: vale si sus extremos no están uno encima del otro.
+	var xa := (cs * (a - half) * C.SURFACE_SAMPLE_STEP - sn * depth[a]) >> C.SUBPIXEL_SHIFT
+	var xb := (cs * (b - half) * C.SURFACE_SAMPLE_STEP - sn * depth[b]) >> C.SUBPIXEL_SHIFT
+	return absi(xb - xa) > C.SURFACE_VERTICAL_SPREAD
+
+
+static func _continuous(depth: PackedInt32Array, next: int, from: int) -> bool:
+	return depth[next] != _MISS and absi(depth[next] - depth[from]) <= C.SURFACE_MAX_STEP
+
+
+## Píxeles libres desde (centro + tangente * s) hacia "abajo" hasta el sólido;
+## _MISS si no lo hay en reach o si el arranque ya está dentro.
+static func _cast(p: Player, cx: int, cy: int, cs: int, sn: int, s: int, reach: int) -> int:
+	var ox := cs * s
+	var oy := sn * s
+	for d in reach + 1:
+		if PlayerTerrain.solid_at(p, cx + ((ox - sn * d) >> C.SUBPIXEL_SHIFT), cy + ((oy + cs * d) >> C.SUBPIXEL_SHIFT)):
+			return _MISS if d == 0 else d
+	return _MISS

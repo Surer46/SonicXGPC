@@ -350,6 +350,9 @@ func step() -> void:
 	if hang_wheel != null:
 		PlayerAbilities.hang_step(self, input)
 	elif not drowning:
+		var from_x := x_sub
+		var from_y := y_sub
+		var on_ramp := ramp != null
 		if not grounded:
 			PlayerAir.air_step(self, input)
 		elif ramp != null:
@@ -358,6 +361,9 @@ func step() -> void:
 			PlayerRoll.roll_step(self, input)
 		else:
 			PlayerGround.ground_step(self, input)
+		# A257: las rampas mueven por su propio camino.
+		if not on_ramp and ramp == null:
+			PlayerTerrain.keep_center_out(self, from_x, from_y)
 		# Rebote de burbuja sobre el terreno, en el mismo tick.
 		_shield_moves.bounce(self)
 		PlayerAbilities.chaos_dash(self)
