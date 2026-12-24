@@ -280,14 +280,14 @@ func test_cambio_de_entrada_y_primer_toque() -> Variant:
 	var view := menu.touch_view()
 	var err := ""
 	menu.open()
-	if view.visible or not menu.row_text("continue").visible:
+	if view.visible or not menu.classic_view().row_text("continue").visible:
 		err = "con teclado debe salir la pausa de siempre"
 	menu.handle_input(_key(KEY_DOWN))
 	var chosen := menu.selected_id()
 	# Primer toque, justo encima de RESTART: solo cambia de vista.
 	_tap(menu, menu.row_hit_rect("restart").get_center())
 	if err == "" and (not view.visible or menu.screen() != PauseMenu.Screen.MAIN
-			or menu.selected_id() != chosen or menu.row_text("continue").visible):
+			or menu.selected_id() != chosen or menu.classic_view().row_text("continue").visible):
 		err = "primer toque: pantalla %d opción %s" % [menu.screen(), menu.selected_id()]
 	if err == "" and menu.touch_controls().visible:
 		err = "salen la palanca u OK y BACK"
@@ -297,7 +297,7 @@ func test_cambio_de_entrada_y_primer_toque() -> Variant:
 	if err == "":
 		menu.handle_input(_key(KEY_DOWN))
 		chosen = menu.selected_id()
-		if view.visible or not menu.row_text(chosen).selected or not menu.row_text(chosen).visible:
+		if view.visible or not menu.classic_view().row_text(chosen).selected or not menu.classic_view().row_text(chosen).visible:
 			err = "no volvió a la pausa de siempre con la opción"
 	if err == "":
 		_tap(menu, Vector2(3, 3))

@@ -236,13 +236,13 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 	UserSettings.playable_character_count = 2
 	var s := UserSettings.active()
 
-	if OptionsScreen.TAB_Y != 32 or OptionsScreen.LIST_START_Y != 66 or OptionsControlsTab.CONTROLS_HEADER_Y != 48 or OptionsScreen.BACK_Y != 206:
+	if OptionsClassicView.TAB_Y != 32 or OptionsClassicView.LIST_START_Y != 66 or OptionsControlsTab.CONTROLS_HEADER_Y != 48 or OptionsClassicView.BACK_Y != 206:
 		_restore(st)
 		return "constantes de Opciones incorrectas: TAB_Y=%d LIST_START_Y=%d CTRL_HDR=%d BACK_Y=%d" % [
-			OptionsScreen.TAB_Y,
-			OptionsScreen.LIST_START_Y,
+			OptionsClassicView.TAB_Y,
+			OptionsClassicView.LIST_START_Y,
 			OptionsControlsTab.CONTROLS_HEADER_Y,
-			OptionsScreen.BACK_Y,
+			OptionsClassicView.BACK_Y,
 		]
 
 	for view: Vector2i in ALL_VIEWS:
@@ -287,7 +287,7 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 					var back_row := opt.option_row("back")
 					if back_row != null:
 						for br in back_row.text_rects():
-							if int(br.position.y) != OptionsScreen.BACK_Y or not bounds.encloses(br):
+							if int(br.position.y) != OptionsClassicView.BACK_Y or not bounds.encloses(br):
 								err = "%s: BACK mal colocado: %s" % [tag, str(br)]
 								break
 

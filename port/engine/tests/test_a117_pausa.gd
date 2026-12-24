@@ -259,7 +259,7 @@ func test_checkpoint_apagado_activo_y_sin_quitar_vidas() -> Variant:
 	var err := ""
 
 	menu.open()
-	var row := menu.row_text("checkpoint")
+	var row := menu.classic_view().row_text("checkpoint")
 	if not row.disabled:
 		err = "CHECKPOINT no está apagado sin Lamp Post"
 	menu.handle_input(_key(KEY_DOWN))
@@ -285,7 +285,7 @@ func test_checkpoint_apagado_activo_y_sin_quitar_vidas() -> Variant:
 	player.lives = 3
 	player.rings = 12
 	menu.open()
-	if err == "" and menu.row_text("checkpoint").disabled:
+	if err == "" and menu.classic_view().row_text("checkpoint").disabled:
 		err = "CHECKPOINT sigue apagado tras el Lamp Post"
 	_choose(menu, "checkpoint")
 	if err == "" and menu.is_open():
@@ -398,7 +398,7 @@ func test_options_en_pausa_cabe_en_el_recuadro() -> Variant:
 						if rects[i].intersects(rects[j]):
 							err = "%s: solape %s %s" % [where, str(rects[i]), str(rects[j])]
 				var has_back := panel.row_ids().has("back")
-				var other := menu.input_hints().visible or menu.touch_controls().visible
+				var other := menu.classic_view().input_hints().visible or menu.touch_controls().visible
 				if has_back == other:
 					err = "%s: fila BACK=%s con guía o táctil=%s" % [where, has_back, other]
 				if err != "":

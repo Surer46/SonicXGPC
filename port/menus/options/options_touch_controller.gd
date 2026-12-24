@@ -2,7 +2,7 @@ class_name OptionsTouchController
 extends RefCounted
 ## Parte táctil de OptionsScreen: monta OptionsTouchView, le pasa las filas,
 ## atiende lo que pide el dedo (o el mando sobre esa vista), lleva la subpágina
-## TOUCH CONTROLS y resuelve los toques sobre las filas clásicas.
+## TOUCH CONTROLS.
 ##
 ## Es una extensión de la pantalla: cambia su estado y usa sus funciones.
 
@@ -75,8 +75,7 @@ func handle_real_touch(event: InputEvent, view_was_touch: bool) -> bool:
 	if view_was_touch:
 		view.handle_input(event)
 	elif _screen.capturing and _screen.controls_tab() != null:
-		_screen.controls_tab().cancel_capture()
-		_screen._sync_from_controls_tab()
+		_screen._capture.cancel()
 		_screen.rebuild_tabs()
 	# El toque que cambia de vista no activa nada.
 	return shown()
@@ -127,9 +126,8 @@ func handle_go_back() -> void:
 		return
 	if view != null and view.is_blinking():
 		return
-	if _screen.capturing and _screen._controls_tab != null:
-		_screen._controls_tab.cancel_capture()
-		_screen._sync_from_controls_tab()
+	if _screen.capturing and _screen.controls_tab() != null:
+		_screen._capture.cancel()
 		MenuAudio.accept()
 		_screen._refresh_values_and_selection()
 		return
@@ -167,7 +165,7 @@ func activate_button(id: String) -> void:
 			if OptionRows.shows_touch_settings(in_page):
 				_screen.settings().reset_touch_and_hud()
 			else:
-				OptionsControlsTab.reset_gamepad(_screen.settings())
+				BindingCapture.reset_gamepad(_screen.settings())
 			_screen._on_subpage_settings_changed()
 		_:
 			_start_capture(id)
@@ -190,67 +188,5 @@ func _start_capture(id: String) -> void:
 
 func _on_capture_dismissed() -> void:
 	if _screen.controls_tab() != null:
-		_screen.controls_tab().cancel_capture()
-		_screen._sync_from_controls_tab()
+		_screen._capture.cancel()
 		_screen._refresh_values_and_selection()
-
-
-## Toque (o clic) sobre las pestañas y filas de la vista clásica.
-func handle_classic_pointer(pos: Vector2) -> bool:
-	var hit_tab := _screen.tab_bar().hit_test(pos)
-	if hit_tab >= 0:
-		_screen.focus_in_tabs = true
-		if hit_tab != _screen.selected_tab:
-			_screen.selected_tab = hit_tab
-			_screen.selected_row = 0
-			_screen.rebuild_tabs()
-			MenuAudio.cursor()
-		else:
-			_screen._refresh_values_and_selection()
-		return true
-
-	if _screen.controls_tab() != null:
-		return _handle_controls_pointer(pos)
-
-	for i in _screen._option_rows.size():
-		var row_node := _screen._option_rows[i]
-		if not row_node.visible:
-			continue
-		if row_node.left_arrow_hit_rect().has_point(pos):
-			_tap_arrow(i, -1)
-			return true
-		if row_node.right_arrow_hit_rect().has_point(pos):
-			_tap_arrow(i, 1)
-			return true
-		if row_node.row_hit_rect().has_point(pos):
-			_screen.focus_in_tabs = false
-			_screen.selected_row = i
-			_screen._refresh_values_and_selection()
-			return _screen._activate_selected()
-	return false
-
-
-func _handle_controls_pointer(pos: Vector2) -> bool:
-	var res: Dictionary = _screen.controls_tab().handle_pointer(pos)
-	if not bool(res["hit"]):
-		return false
-	_screen.focus_in_tabs = false
-	_screen._sync_from_controls_tab()
-	_screen._refresh_values_and_selection()
-	if bool(res["activated"]):
-		return _screen._activate_controls_row()
-	# Celda de asignación: empieza la captura.
-	MenuAudio.accept()
-	return true
-
-
-## Flecha de una fila tocada: suena el cambio; si el valor no cambia, solo el
-## movimiento del cursor.
-func _tap_arrow(row: int, delta: int) -> void:
-	var moved := _screen.focus_in_tabs or row != _screen.selected_row
-	_screen.focus_in_tabs = false
-	_screen.selected_row = row
-	if not _screen._cycle_option(str(_screen._current_rows[row]["id"]), delta):
-		_screen._refresh_values_and_selection()
-		if moved:
-			MenuAudio.cursor()

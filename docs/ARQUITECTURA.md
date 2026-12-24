@@ -6,21 +6,23 @@ Cómo se organiza `port/engine/` (regla 14 de `AGENTS.md`). Si un archivo nuevo 
 
 ```
 port/
-├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1), rutas de transición (conoce menús y niveles) y precarga en segundo plano de las pantallas (`ScenePreloader`)
+├─ menus/                     pantallas de menú, catálogos de actos y personajes (`ActCatalog`, `CharacterCatalog`), progreso, retorno debug (F1), rutas de transición (conoce menús y niveles), precarga en segundo plano de las pantallas (`ScenePreloader`) e imágenes comunes de las vistas (`MenuTextures`, `menu_textures.gd`)
 │  ├─ intro/                  presentación al abrir el juego: secuencia (`IntroScreen`), pantalla SEGA, rótulos y movimiento del emblema; aloja la pantalla de título
 │  ├─ title/                  pantalla de título limpia
 │  ├─ main_menu/              pantalla de menú principal
+│  │  ├─ classic/             vista de teclado y mando del menú principal
 │  │  └─ touch/               vista táctil del menú principal
-│  ├─ data_select/            pantalla Data Select
-│  │  ├─ classic/             tarjetas, adornos y marco de selección de la vista de teclado y mando
+│  ├─ data_select/            pantalla Data Select y sus columnas, comunes a las dos vistas (`DataSelectColumns`)
+│  │  ├─ classic/             vista de teclado y mando: fila de tarjetas, adornos y marco de selección
 │  │  └─ touch/               vista táctil de Data Select
 │  ├─ act_select/             pantalla Act Select (catálogo de zonas y actos)
-│  │  ├─ classic/             borde de casilla de la vista de teclado y mando
+│  │  ├─ classic/             vista de teclado y mando y borde de casilla
 │  │  └─ touch/               vista táctil de Act Select
-│  ├─ sound_test/             pantalla Sound Test (solo en debug)
+│  ├─ sound_test/             pantalla Sound Test (solo en debug) y sus textos comunes
+│  │  ├─ classic/             vista de teclado y mando de Sound Test
 │  │  └─ touch/               vista táctil de Sound Test
-│  └─ options/                pantalla de opciones con pestañas, controles reasignables, página táctil y editor de posiciones
-│     ├─ classic/             pestaña de controles de la vista de teclado y mando
+│  └─ options/                pantalla de opciones y opciones de la pausa (`PauseOptionsPanel`), pestañas y filas comunes (`OptionRows`), valores (`OptionValues`), reasignación (`BindingCapture`) y editor de posiciones
+│     ├─ classic/             vistas de teclado y mando de opciones y de las opciones de la pausa, y tabla de controles
 │     └─ touch/               vista táctil de opciones
 ├─ levels/                    una carpeta por zona, con todo lo que es solo de esa zona; en la raíz, lo común: la sesión (`LevelSession`) y el montaje de un acto con terreno (`act_scene.gd`, cada acto solo declara sus datos)
 │  ├─ the_doomsday/           escena, tarjeta y datos del nivel de vuelo
@@ -46,8 +48,8 @@ port/
    │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
-   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa)
-   │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, iconos de mando y ayudas de teclas
+   │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)
+   │  │  ├─ classic/             piezas solo de teclado y mando: filas, pestañas, iconos de mando, ayudas de teclas y vista de pausa
    │  │  └─ touch/               piezas táctiles de menú, parpadeo, confirmación, gestos, movimientos de carrusel y lista, y vista táctil de pausa
    │  ├─ input/               qué vista toca y lectura de la entrada de la interfaz (`TouchAvailability`, `UiInput`)
    │  ├─ controls/            controles táctiles de juego: palanca, botones, su disposición y movimiento (`TouchControls`, `TouchLayout`, `StickMotion`)

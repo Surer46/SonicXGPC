@@ -120,3 +120,20 @@ static func is_char_prev(event: InputEvent) -> bool:
 
 static func is_char_next(event: InputEvent) -> bool:
 	return _is_key_pressed(event, KEY_E) or _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+
+
+static func is_start(event: InputEvent) -> bool:
+	return _is_joy_pressed(event, JOY_BUTTON_START)
+
+
+## Posición del toque o del clic izquierdo que empieza en el evento, o null.
+static func pointer_press(event: InputEvent) -> Variant:
+	if is_emulated_mouse(event):
+		return null
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		return (event as InputEventScreenTouch).position
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			return mb.position
+	return null

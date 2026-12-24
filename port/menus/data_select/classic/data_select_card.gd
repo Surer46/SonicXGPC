@@ -4,14 +4,9 @@ extends Node2D
 ## Dibuja NO SAVE (solo su marco original y etiqueta), ranuras SLOT 1..8 con
 ## marco propio en forma de T (pantalla ancha arriba + marco_ranura.png detrás
 ## abajo) o DELETE (solo Robotnik y su cartel). El rectángulo de selección
-## aparte lo dibuja DataSelectScreen encima de la fila.
+## aparte lo dibuja DataSelectClassicView encima de la fila.
 
-enum Kind {
-	NO_SAVE,
-	SLOT_EMPTY,
-	SLOT_OCCUPIED,
-	DELETE,
-}
+const Kind := DataSelectColumns.Kind
 
 const CARD_W := 112
 const CARD_H := 170
@@ -87,8 +82,6 @@ const EMERALD_RING_POS: Array[Vector2] = [
 const LABEL_EMPTY := "EMPTY"
 const LABEL_CLEAR := "CLEAR"
 const LABEL_LOCKED := "LOCKED"
-const LABEL_NO_SAVE := "NO SAVE"
-const LABEL_DELETE := "DELETE"
 
 var column_index: int = 0
 var kind: Kind = Kind.SLOT_EMPTY
