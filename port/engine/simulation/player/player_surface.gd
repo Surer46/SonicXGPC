@@ -51,12 +51,20 @@ static func runnable(p: Player, angle: int) -> bool:
 		return false
 	var k := C.SURFACE_CONVEX_SPAN
 	for i in range(a + k, b - k + 1):
-		if depth[i - k] + depth[i + k] - 2 * depth[i] >= C.SURFACE_CONVEX_BULGE:
+		var bend := depth[i - k] + depth[i + k] - 2 * depth[i]
+		# Bulto convexo pequeño, o rincón (suelo contra pared) que no es curva.
+		if bend >= C.SURFACE_CONVEX_BULGE or bend <= -C.SURFACE_CORNER_BEND:
 			return false
 	b -= (b - a) & 1
 	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -C.SURFACE_CONCAVE_BULGE:
 		return true
-	# Recta: vale si sus extremos no están uno encima del otro.
+	# Sin curva, un ángulo de pared exacto es pared aunque esté algo inclinada.
+	if angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK:
+		return false
+	# Recta: vale si sus extremos no están uno encima del otro. Sin la última
+	# muestra de cada lado, que puede caer en la esquina.
+	a += 1
+	b -= 1
 	var xa := (cs * (a - half) * C.SURFACE_SAMPLE_STEP - sn * depth[a]) >> C.SUBPIXEL_SHIFT
 	var xb := (cs * (b - half) * C.SURFACE_SAMPLE_STEP - sn * depth[b]) >> C.SUBPIXEL_SHIFT
 	return absi(xb - xa) > C.SURFACE_VERTICAL_SPREAD

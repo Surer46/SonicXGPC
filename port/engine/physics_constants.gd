@@ -297,10 +297,14 @@ const SURFACE_MIN_SAMPLES := 6
 ## los extremos supera al doble del centro en BULGE px o más.
 const SURFACE_CONVEX_SPAN := 3
 const SURFACE_CONVEX_BULGE := 4
+## Rincón: a ±SPAN muestras los extremos quedan al menos esto más cerca que el
+## doble del centro (radio menor de ~24 px).
+const SURFACE_CORNER_BEND := 6
 ## Curva cóncava: los extremos del tramo quedan al menos esto más cerca.
 const SURFACE_CONCAVE_BULGE := 3
-## Recta vertical: sus extremos difieren como mucho esto en x.
-const SURFACE_VERTICAL_SPREAD := 2
+## Recta vertical: sus extremos difieren como mucho esto en x (con escalones de
+## 3 px sigue siendo una pared).
+const SURFACE_VERTICAL_SPREAD := 4
 
 # --- Cámara (A5; s2.asm ScrollHoriz / ScrollVerti / LevelSizeLoad; en PÍXELES) --
 # El tamaño de pantalla se lee del viewport en tiempo de ejecución; aquí solo va
