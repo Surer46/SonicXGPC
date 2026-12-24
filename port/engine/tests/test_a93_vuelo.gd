@@ -322,7 +322,7 @@ func test_entrada_tarjeta_y_tiempo() -> Variant:
 		entry_ticks += 1
 	var end_x := p.x_sub / PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var end_xsp := p.xsp_sub
-	var boss_hp_after_entry := lv.boss.hp if lv.boss != null else -1
+	var boss_hp_after_entry: int = lv.boss.hp if lv.boss != null else -1
 	var time_at_control := p.act_time
 	lv.tick()
 	var time_after_1 := p.act_time

@@ -9,6 +9,11 @@ const C := preload("res://engine/physics_constants.gd")
 func _setup_flight() -> Dictionary:
 	var audio := GameAudio.new()
 	var lv := FlightLevel.new()
+	var hz := FlightHazards.new()
+	lv.set_hazards(hz)
+	var b := FlightBoss.new()
+	b.hazards = hz
+	lv.set_boss(b)
 	lv.setup()
 	lv.hazards.set_spawning_enabled(false)
 	var p := lv.add_player(ReplayInput.new())
@@ -44,7 +49,7 @@ func test_asteroide_roto_por_laser_pide_39lo() -> Variant:
 	var audio: GameAudio = ctx["audio"]
 	var lv: FlightLevel = ctx["lv"]
 	lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.SMALL, 150.0, 120.0)
-	var broken := lv.hazards.break_asteroids_in_band(100.0, 140.0, 100.0, 200.0)
+	var broken: int = lv.hazards.break_asteroids_in_band(100.0, 140.0, 100.0, 200.0)
 	var short_n := audio.sample_count(SampleNames.FLIGHT_EXPLOSION_SHORT)
 	var lo_n := audio.sample_count(SampleNames.FLIGHT_EXPLOSION)
 	_teardown_flight(ctx)

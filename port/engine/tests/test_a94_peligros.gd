@@ -21,6 +21,11 @@ class HoldInput extends InputSource:
 static func _make_level(view: Vector2i = VIEW_16_9, inp: InputSource = null, seed_val: int = 94) -> Array:
 	var lv := FlightLevel.new()
 	lv.auto_step = false
+	var hz := FlightHazards.new()
+	lv.set_hazards(hz)
+	var b := FlightBoss.new()
+	b.hazards = hz
+	lv.set_boss(b)
 	lv.setup(view, seed_val)
 	lv.set_boss_enabled(false)
 	var p := lv.add_player(inp if inp != null else IdleInput.new())
@@ -65,16 +70,16 @@ func test_asteroides_tamanos_ritmos_parada_y_borrado() -> Variant:
 
 	# Parar nacimientos y verificar que no nace ninguno nuevo y todos se borran en x < -150.
 	lv.set_spawning_enabled(false)
-	var count_at_stop := lv.hazards.total_asteroids_spawned
+	var count_at_stop: int = lv.hazards.total_asteroids_spawned
 	for _t in 180:
 		lv.tick()
-	var count_after_stop := lv.hazards.total_asteroids_spawned
-	var remaining_ast := lv.hazards.asteroids.size()
+	var count_after_stop: int = lv.hazards.total_asteroids_spawned
+	var remaining_ast: int = lv.hazards.asteroids.size()
 
 	# Verificar radios y velocidades exactas por tamaño.
-	var a_s := lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.SMALL, 200.0, 100.0)
-	var a_m := lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.MEDIUM, 200.0, 100.0)
-	var a_l := lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.LARGE, 200.0, 100.0)
+	var a_s: Dictionary = lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.SMALL, 200.0, 100.0)
+	var a_m: Dictionary = lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.MEDIUM, 200.0, 100.0)
+	var a_l: Dictionary = lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.LARGE, 200.0, 100.0)
 	var specs_ok := (
 		int(a_s["radius_px"]) == 12 and int(a_s["speed_sub"]) == 5 * 256 and int(a_s["debris_count"]) == 4
 		and int(a_m["radius_px"]) == 20 and int(a_m["speed_sub"]) == 6 * 256 and int(a_m["debris_count"]) == 7
@@ -85,9 +90,9 @@ func test_asteroides_tamanos_ritmos_parada_y_borrado() -> Variant:
 	lv.hazards.asteroids.clear()
 	lv.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.SMALL, -145.0, 100.0)
 	lv.tick() # pasa a -150 -> aún vivo
-	var alive_at_m150 := lv.hazards.asteroids.size()
+	var alive_at_m150: int = lv.hazards.asteroids.size()
 	lv.tick() # pasa a -155 -> borrado
-	var alive_below_m150 := lv.hazards.asteroids.size()
+	var alive_below_m150: int = lv.hazards.asteroids.size()
 
 	# Verificar trozos visuales en FlightHazardsView (788/792): 4/7/11, vx in [-9,-3], caen y borran en y > 260.
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
@@ -536,6 +541,11 @@ func test_derrota_caida_fundido_vidas_y_reinicio() -> Variant:
 static func _make_boss_entry_level(inp: InputSource, seed_val: int) -> Array:
 	var lv := FlightLevel.new()
 	lv.auto_step = false
+	var hz := FlightHazards.new()
+	lv.set_hazards(hz)
+	var b := FlightBoss.new()
+	b.hazards = hz
+	lv.set_boss(b)
 	lv.setup(VIEW_16_9, seed_val)
 	lv.set_boss_enabled(true)
 	lv.set_spawning_enabled(false)
@@ -607,7 +617,7 @@ func test_entrada_rompe_asteroides_y_recoge_anillos_sin_cambiar_trayectoria() ->
 	var trace_clean := _entry_trace(lv_clean, p_clean, false)
 	var clean_state := p_clean.state
 	var clean_x := p_clean.x_sub
-	var calm_done := lv_clean.hazards.asteroids.is_empty() and lv_clean.hazards.rings.is_empty()
+	var calm_done: bool = lv_clean.hazards.asteroids.is_empty() and lv_clean.hazards.rings.is_empty()
 	lv_clean.free()
 
 	var hazard := _make_boss_entry_level(IdleInput.new(), 270)
@@ -618,8 +628,8 @@ func test_entrada_rompe_asteroides_y_recoge_anillos_sin_cambiar_trayectoria() ->
 	var haz_x := p_haz.x_sub
 	var haz_rings := p_haz.rings
 	var haz_act_time := p_haz.act_time
-	var haz_ast_left := lv_haz.hazards.asteroids.size()
-	var haz_rings_left := lv_haz.hazards.rings.size()
+	var haz_ast_left: int = lv_haz.hazards.asteroids.size()
+	var haz_rings_left: int = lv_haz.hazards.rings.size()
 	lv_haz.free()
 
 	if not calm_done or clean_state != FlightPlayer.State.ACTIVE or clean_x != PhysicsConstants.FLIGHT_ENTRY_TARGET_X_SUB:
@@ -669,8 +679,8 @@ func test_entrada_rompe_asteroides_y_recoge_anillos_sin_cambiar_trayectoria() ->
 	lv_w.hazards.spawn_ring_at(p_w.x_px() + 20.0, p_w.collision_y_px())
 	lv_w.tick()
 	var wait_rings := p_w.rings
-	var wait_ast_left := lv_w.hazards.asteroids.size()
-	var wait_rings_left := lv_w.hazards.rings.size()
+	var wait_ast_left: int = lv_w.hazards.asteroids.size()
+	var wait_rings_left: int = lv_w.hazards.rings.size()
 	p_w.set_entry_waits_for_boss(false)
 	var direct_touches := p_w.entry_phase == FlightPlayer.EntryPhase.DIRECT and p_w.touches_hazards()
 	p_w.trigger_victory()

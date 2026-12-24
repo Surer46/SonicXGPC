@@ -264,6 +264,13 @@ func _setup_simulation(p_screen: Vector2i, p_input: InputSource) -> bool:
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	level = FlightLevel.new()
 	level.name = "FlightLevel"
+	var hazards := FlightHazards.new()
+	hazards.name = "FlightHazards"
+	level.set_hazards(hazards)
+	var boss := FlightBoss.new()
+	boss.name = "FlightBoss"
+	boss.hazards = hazards
+	level.set_boss(boss)
 	add_child(level)
 	if not level.setup(view):
 		return false

@@ -69,7 +69,9 @@ func setup(
 	if p_assets == null or not p_assets.is_valid() or p_level == null or p_level.hazards == null:
 		return false
 	level = p_level
-	hazards = p_level.hazards
+	hazards = p_level.hazards as FlightHazards
+	if hazards == null:
+		return false
 	player = p_player
 	view_size = p_level.view_size
 	_rng = RandomNumberGenerator.new()

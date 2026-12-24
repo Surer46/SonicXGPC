@@ -71,7 +71,9 @@ func setup(
 	if p_assets == null or not p_assets.is_valid() or p_level == null or p_level.boss == null:
 		return false
 	level = p_level
-	boss = p_level.boss
+	boss = p_level.boss as FlightBoss
+	if boss == null:
+		return false
 	view_size = p_level.view_size
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = p_seed

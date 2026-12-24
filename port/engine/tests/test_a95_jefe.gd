@@ -27,7 +27,7 @@ class AutoBossInput extends InputSource:
 	func poll() -> InputState:
 		if level == null or player == null or level.boss == null:
 			return InputState.new()
-		var b := level.boss
+		var b := level.boss as FlightBoss
 		var up := false
 		var down := false
 		var left := false
@@ -73,6 +73,11 @@ class AutoBossInput extends InputSource:
 static func _make_level(view: Vector2i = VIEW_16_9, inp: InputSource = null, seed_val: int = 95) -> Array:
 	var lv := FlightLevel.new()
 	lv.auto_step = false
+	var hz := FlightHazards.new()
+	lv.set_hazards(hz)
+	var b := FlightBoss.new()
+	b.hazards = hz
+	lv.set_boss(b)
 	lv.setup(view, seed_val)
 	lv.set_spawning_enabled(false)
 	var p := lv.add_player(inp if inp != null else IdleInput.new())
@@ -92,7 +97,7 @@ func test_entrada_primer_golpe_y_rebote_sin_teletransporte() -> Variant:
 		var pair := _make_level(view, IdleInput.new(), 95)
 		var lv: FlightLevel = pair[0]
 		var p: FlightPlayer = pair[1]
-		var b := lv.boss
+		var b := lv.boss as FlightBoss
 
 		var rest_x := int(roundi(b.x_px()))
 		var base_y := int(roundi(b.y_px()))
@@ -152,7 +157,7 @@ func test_ciclo_por_cada_numero_de_golpes_y_sin_golpe_en_retroceso() -> Variant:
 	var pair := _make_level(VIEW_16_9, IdleInput.new(), 11)
 	var lv: FlightLevel = pair[0]
 	var p: FlightPlayer = pair[1]
-	var b := lv.boss
+	var b := lv.boss as FlightBoss
 	_advance_past_entry(lv, p)
 
 	# Tras el golpe de entrada quedan 5 golpes y el robot está retrocediendo.
@@ -273,7 +278,7 @@ func test_tabla_de_ataques_completa_y_reinicio_contador() -> Variant:
 		var pair := _make_level(VIEW_16_9, IdleInput.new(), 20 + hp_val)
 		var lv: FlightLevel = pair[0]
 		var p: FlightPlayer = pair[1]
-		var b := lv.boss
+		var b := lv.boss as FlightBoss
 		p.state = FlightPlayer.State.ACTIVE
 		b.hp = hp_val
 		b.state = FlightBoss.State.OFFSCREEN_WAIT
@@ -319,7 +324,7 @@ func test_cohete_nacimiento_curva_humo_explosiones_y_golpe() -> Variant:
 	var pair := _make_level(VIEW_16_9, hold, 55)
 	var lv: FlightLevel = pair[0]
 	var p: FlightPlayer = pair[1]
-	var b := lv.boss
+	var b := lv.boss as FlightBoss
 	p.state = FlightPlayer.State.ACTIVE
 	p.x_sub = 200 * 256
 	p.y_sub = 120 * 256
@@ -436,7 +441,7 @@ func test_laser_fases_dano_unico_y_rotura_asteroides() -> Variant:
 	var pair := _make_level(VIEW_16_9, IdleInput.new(), 77)
 	var lv: FlightLevel = pair[0]
 	var p: FlightPlayer = pair[1]
-	var b := lv.boss
+	var b := lv.boss as FlightBoss
 	p.state = FlightPlayer.State.ACTIVE
 	p.x_sub = 160 * 256
 	p.y_sub = 120 * 256
@@ -471,7 +476,7 @@ func test_laser_fases_dano_unico_y_rotura_asteroides() -> Variant:
 	bv.tick()
 	var y_in_warn := float(b.lasers[0]["y_px"])
 	var warn_alpha := (bv.laser_nodes[lid]["root"] as Node2D).modulate.a
-	var ast_during_warn := lv.hazards.asteroids.size()
+	var ast_during_warn: int = lv.hazards.asteroids.size()
 	for _t in 29:
 		p.rings = 50
 		p.x_sub = 160 * 256
@@ -493,7 +498,7 @@ func test_laser_fases_dano_unico_y_rotura_asteroides() -> Variant:
 	var active_alpha := (bv.laser_nodes[lid]["root"] as Node2D).modulate.a
 	var rings_after_hit1 := p.rings
 	var stunned_after_hit1 := p.hit_stun_timer > 0
-	var ast_after_active := lv.hazards.asteroids.size()
+	var ast_after_active: int = lv.hazards.asteroids.size()
 
 	# Permanecer dentro del láser el resto de los 39 ticks activos: no debe quitar otros 5 anillos.
 	for _t in 39:
@@ -620,7 +625,7 @@ func test_derrota_con_robot_en_pantalla_y_reinicio() -> Variant:
 	sc.level.auto_step = false
 	var lv: FlightLevel = sc.level
 	var p: FlightPlayer = sc.player
-	var b := lv.boss
+	var b := lv.boss as FlightBoss
 
 	_advance_past_entry(lv, p)
 	# Colocar al robot en pantalla (WAITING_HIT) con un proyectil activo y vaciar anillos.

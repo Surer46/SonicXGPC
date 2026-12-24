@@ -244,6 +244,8 @@ func test_escenas_montan_el_audio() -> Variant:
 func test_vuelo_derrota_laser_y_jefe() -> Variant:
 	var audio := GameAudio.new()
 	var lv := FlightLevel.new()
+	var b := FlightBoss.new()
+	lv.set_boss(b)
 	lv.setup()
 	var p := lv.add_player(ReplayInput.new())
 	var node := LevelAudio.new()

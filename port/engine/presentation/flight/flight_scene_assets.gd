@@ -18,7 +18,7 @@ static func load_from_json(json_path: String) -> FlightSceneAssets:
 		assets.missing_assets.append(json_path)
 		push_error("FlightSceneAssets: no existe %s" % json_path)
 		return assets
-	# Compartido y de solo lectura: LevelGate puede haberlo leído ya en hilo.
+	# Compartido y de solo lectura: puede haberse leído ya en hilo.
 	var parsed: Variant = LevelDataCache.get_json(json_path)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		assets.missing_assets.append(json_path)

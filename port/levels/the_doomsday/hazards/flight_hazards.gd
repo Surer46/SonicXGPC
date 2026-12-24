@@ -1,5 +1,5 @@
 class_name FlightHazards
-extends Node
+extends FlightModule
 ## Simulación de asteroides, ciclo de anillos y colisiones en vuelo (A94).
 ##
 ## No conoce el dibujo ni el nombre de la zona: emite señales para que la
@@ -55,9 +55,23 @@ var _group_by_x: Dictionary = {}
 func _init() -> void:
 	for grp in RING_GROUPS:
 		_group_by_x[int(grp["x"])] = grp
+	ring_collected.connect(_on_ring_collected_sound)
+	asteroid_broken_by.connect(_on_asteroid_broken_by_sound)
 
 
-func reset(level: FlightLevel) -> void:
+func _on_ring_collected_sound(_id: int, _player: FlightPlayer, _x_px: float, _y_px: float) -> void:
+	sound_requested.emit(SampleNames.RING)
+
+
+func _on_asteroid_broken_by_sound(_id: int, _size: int, _x_px: float, _y_px: float,
+		_debris_count: int, cause: int) -> void:
+	if cause == BreakCause.PLAYER:
+		sound_requested.emit(SampleNames.FLIGHT_EXPLOSION_SHORT)
+	else:
+		sound_requested.emit(SampleNames.FLIGHT_EXPLOSION)
+
+
+func reset(level: FlightLevel, _view_size: Vector2i = Vector2i.ZERO) -> void:
 	asteroids.clear()
 	rings.clear()
 	_pending_rings.clear()
