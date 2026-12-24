@@ -1,8 +1,8 @@
 # Ronda correcciones-interfaz
 
-- **Tareas:** 8 · cerradas 6 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 1 553 566
-- **Actualizado:** 2026-12-23 21:30
+- **Tareas:** 8 · cerradas 7 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 827 989
+- **Actualizado:** 2026-12-23 21:40
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -12,5 +12,5 @@
 | T240 | A247: el número de vidas sigue a su icono y el contador de FPS esquiva todos los menús | aceptada | Gemini | 1 | 329 710 | 2467 files changed, 158775 insertions(+), 5954 deletions(-) | [auditoría](auditoria-2026-12-23-T240.md) |
 | T241 | A248: los controles táctiles se pueden poner en las franjas negras | aceptada | Gemini | 1 | 203 188 | 2483 files changed, 161240 insertions(+), 6024 deletions(-) | [auditoría](auditoria-2026-12-23-T241.md) |
 | T242 | A249: el aviso SKIP es igual en las dos cinemáticas y sale en móvil como TOUCH SKIP | aceptada | DeepSeek | 1 | 234 177 | 2497 files changed, 163106 insertions(+), 6030 deletions(-) | [auditoría](auditoria-2026-12-23-T242.md) |
-| T243 | A250: Angel Island Destruction con los tiempos, las nubes, los rayos y el sonido de la demo de 2007 | corriendo | Claude Code | 1 | 0 | 2497 files changed, 163106 insertions(+), 6030 deletions(-) | [auditoría](auditoria-2026-12-23-T243.md) |
-| T244 | A251: UiInputHints pasa a la carpeta común de la interfaz (mecánico) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-23-T244.md) |
+| T243 | A250: Angel Island Destruction con los tiempos, las nubes, los rayos y el sonido de la demo de 2007 | en cola | Claude Code | 2 | 274 423 | 2499 files changed, 163449 insertions(+), 6030 deletions(-) | [auditoría](auditoria-2026-12-23-T243.md) |
+| T244 | A251: UiInputHints pasa a la carpeta común de la interfaz (mecánico) | aceptada | Mecánico | 2 | 0 | 2498 files changed, 163394 insertions(+), 6030 deletions(-) | [auditoría](auditoria-2026-12-23-T244.md) |
