@@ -72,9 +72,9 @@ static func _run(t: Dictionary, start_x: int, speed: int, after_entry: Callable)
 		var was := Vector2i(p.x_sub, p.y_sub)
 		if entered >= 0 and left_at < 0:
 			after_entry.call(pad, i - entered)
-		var fired := p.chaos_dash_fired
+		var fired: bool = p.character.chaos_dash.fired
 		sc.level.tick()
-		if p.chaos_dash_fired and not fired:
+		if p.character.chaos_dash.fired and not fired:
 			chaos += 1
 		if p.in_roll_tunnel:
 			if entered < 0:
@@ -104,9 +104,9 @@ static func _run(t: Dictionary, start_x: int, speed: int, after_entry: Callable)
 		# (control_locked, ajeno al túnel): se espera a que lo devuelva.
 		var back := false
 		for i in 400:
-			var fired := p.chaos_dash_fired
+			var fired: bool = p.character.chaos_dash.fired
 			sc.level.tick()
-			if p.chaos_dash_fired and not fired:
+			if p.character.chaos_dash.fired and not fired:
 				chaos += 1
 			back = back or p.last_input.left
 		if not back or p.in_roll_tunnel:

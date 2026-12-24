@@ -49,7 +49,7 @@ const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F1
 ## sola imagen por dirección (10226/10227) a velocidad 12.
 const ANIM_HANG := 15
 
-# --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = Player.peelout_counter) ---
+# --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = CharacterMoves.pose_ticks) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
 ## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
 ## y G == 80 (no cambia de animación): ahí se queda la anterior.
@@ -420,10 +420,11 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
-	if p.wall_stuck:
-		return ANIM_WALL
-	if p.peelout:
-		return _peelout_anim(p.peelout_counter)
+	match p.character.pose():
+		CharacterMoves.Pose.WALL_GRAB:
+			return ANIM_WALL
+		CharacterMoves.Pose.PEELOUT_CHARGE:
+			return _peelout_anim(p.character.pose_ticks())
 	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
 	# #2120 exige apoyado: si un resorte despega en este tick, manda el resorte).
 	# En las demás rampas manda el estado normal (rodando por #2123).
@@ -578,8 +579,8 @@ static func anim_ticks(p: Player, index: int, data_speed := 0) -> int:
 	if not PACED_ANIMS.has(index):
 		return 0
 	var speed_subpx := p.gsp
-	if p.peelout:
-		speed_subpx = peelout_leg_speed_px(p.peelout_counter) << C.SUBPIXEL_SHIFT
+	if _is_charging_peelout(p):
+		speed_subpx = peelout_leg_speed_px(p.character.pose_ticks()) << C.SUBPIXEL_SHIFT
 	var formula := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
 	return _min_with_classic(formula, p, index, data_speed)
 
@@ -590,8 +591,8 @@ static func anim_ticks(p: Player, index: int, data_speed := 0) -> int:
 ## SPEED_MAX; si queda por debajo del original de Fusion, manda el original.
 static func run_speed(p: Player, data_speed: int, frame_count: int) -> int:
 	var speed_subpx := p.gsp
-	if p.peelout:
-		speed_subpx = peelout_leg_speed_px(p.peelout_counter) << C.SUBPIXEL_SHIFT
+	if _is_charging_peelout(p):
+		speed_subpx = peelout_leg_speed_px(p.character.pose_ticks()) << C.SUBPIXEL_SHIFT
 	var wait := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
 	var speed := 0
 	if wait > 0 and frame_count > 0:
@@ -610,6 +611,10 @@ static func _min_with_classic(formula: int, p: Player, index: int, data_speed: i
 	return formula
 
 
+static func _is_charging_peelout(p: Player) -> bool:
+	return p.character.pose() == CharacterMoves.Pose.PEELOUT_CHARGE
+
+
 ## Peel-out como Sonic CD (ESTIMADO): gsp es 0 durante la carga; las piernas
 ## siguen una velocidad que sube hasta la de salida con la carga llena. Int(px).
 static func peelout_leg_speed_px(counter: int) -> int:
@@ -622,10 +627,10 @@ static func peelout_leg_speed_px(counter: int) -> int:
 ## correr es la referencia con la que _min_with_classic decide si manda el
 ## acumulador de Fusion (ver anim_ticks).
 static func anim_speed(p: Player, index: int, data_speed: int) -> int:
-	if p.peelout:
+	if _is_charging_peelout(p):
 		# Carga (gsp = 0): velocidad por CS.G (#42/#43); la anim 29 no la cambia.
 		if index == ANIM_WALK:
-			return p.peelout_counter / PEELOUT_WALK_SPEED_DIV + PEELOUT_WALK_SPEED_BASE
+			return p.character.pose_ticks() / PEELOUT_WALK_SPEED_DIV + PEELOUT_WALK_SPEED_BASE
 		if index == ANIM_RUN:
 			return PEELOUT_RUN_SPEED
 		return data_speed
@@ -791,10 +796,11 @@ static func foot_line(d: PlayerAnimationData.Direction) -> int:
 ## Desplazamiento horizontal pegado a la pared (A55): coloca la columna opaca
 ## más salida justo en el último píxel libre (centro + lado * (10 + wall_gap)).
 static func wall_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
-	if index != ANIM_WALL or p.wall_side == 0:
+	var wall_side := p.character.wall_side()
+	if index != ANIM_WALL or wall_side == 0:
 		return 0
-	var side := 1 if p.wall_side > 0 else -1
-	return side * (C.PUSH_SENSOR_DISTANCE + p.wall_gap - wall_reach(d, side))
+	var side := 1 if wall_side > 0 else -1
+	return side * (C.PUSH_SENSOR_DISTANCE + p.character.wall_gap() - wall_reach(d, side))
 
 
 ## Alcance lateral opaco máximo de la animación hacia side (-1 izquierda,

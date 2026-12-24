@@ -172,14 +172,14 @@ func test_sin_habilidad_el_salto_no_cambia() -> Variant:
 func test_salto_de_pared_va_antes() -> Variant:
 	var sounds: Array = []
 	var p := _air(PlayerHealth.SHIELD_FIRE, ReplayInput.new().add(_press(), 1), sounds)
-	p.wall_stuck = true
-	p.walljump_counter = 10
-	p.wall_side = 1
+	p.character.wall_jump.stuck = true
+	p.character.wall_jump.counter = 10
+	p.character.wall_jump.side = 1
 	var map := p.collision_map
 	map.fill_rect(5, 0, 2, 10, map.add_tile(TileCollision.make_full()))
 	p.x_sub = 72 * 256
 	p.step()
-	var got := [p.wall_stuck, p.shield_move, sounds.has("18flame"), sounds.size()]
+	var got := [p.character.wall_jump.stuck, p.shield_move, sounds.has("18flame"), sounds.size()]
 	p.free()
 	var want := [false, NONE, false, 1]
 	return true if got == want else "salto de pared: %s, esperado %s" % [str(got), str(want)]

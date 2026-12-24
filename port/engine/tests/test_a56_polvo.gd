@@ -264,7 +264,7 @@ func test_peelout_60_ticks_dispersion_ancho() -> Variant:
 				bad.append("peelout 60 ticks facing_left=%s: ancho=%.2f px (esperado > 40)" % [
 					str(facing_left), span])
 		inp.up = false
-		p.peelout = false
+		p.character.peelout.active = false
 		p.gsp = 0
 		p.xsp = 0
 		for _t in 60:
@@ -386,7 +386,7 @@ func test_determinismo_y_replay_intacto() -> Variant:
 			for fx: PlayerEffects.Fx in v.player_effects.of_handle(DUST):
 				draw_snap.append([fx.sprite.position, fx.vx, fx.vy, fx.direction, fx.sprite.z_index])
 		var sim_snap := [
-			p.x_sub, p.y_sub, p.xsp, p.ysp, p.gsp, p.facing_left, p.peelout,
+			p.x_sub, p.y_sub, p.xsp, p.ysp, p.gsp, p.facing_left, p.character.peelout.active,
 			level.next_random(10000),
 		]
 		if v != null:

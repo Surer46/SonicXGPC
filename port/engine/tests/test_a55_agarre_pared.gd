@@ -49,9 +49,9 @@ static func _check_wall(side: int, gap: int) -> String:
 	for i in 26:
 		p.step()
 		a.tick()
-		if not p.wall_stuck or p.wall_side != side or p.wall_gap != gap:
+		if not p.character.wall_jump.stuck or p.character.wall_jump.side != side or p.character.wall_jump.gap != gap:
 			error = "side %d gap %d tick %d: stuck=%s wall_side=%d wall_gap=%d" % [
-				side, gap, i + 1, str(p.wall_stuck), p.wall_side, p.wall_gap]
+				side, gap, i + 1, str(p.character.wall_jump.stuck), p.character.wall_jump.side, p.character.wall_jump.gap]
 			break
 		if a.anim != PlayerAnimator.ANIM_WALL:
 			error = "side %d gap %d tick %d: anim=%d (esperada %d)" % [
@@ -139,10 +139,10 @@ func test_c_wall_gap_vuelve_a_cero_al_soltarse_y_al_saltar() -> Variant:
 	r_leap.add(_is(false, false, true, true), 1)    # salta
 	var p1 := H.make_air_player(_walls_map(), r_leap, start_x << 8, 96 << 8, 0, 0)
 	p1.step()
-	var gap_stuck_1 := p1.wall_gap
+	var gap_stuck_1: int = p1.character.wall_jump.gap
 	for i in 3:
 		p1.step()
-	var after_leap := [gap_stuck_1, p1.wall_stuck, p1.wall_gap]
+	var after_leap := [gap_stuck_1, p1.character.wall_jump.stuck, p1.character.wall_jump.gap]
 	p1.free()
 	if after_leap != [2, false, 0]:
 		return "tras saltar: %s; esperado [2, false, 0]" % str(after_leap)
@@ -153,10 +153,10 @@ func test_c_wall_gap_vuelve_a_cero_al_soltarse_y_al_saltar() -> Variant:
 	r_drop.add(_is(false, false, false, false), 30)
 	var p2 := H.make_air_player(_walls_map(), r_drop, start_x << 8, 96 << 8, 0, 0)
 	p2.step()
-	var gap_stuck_2 := p2.wall_gap
+	var gap_stuck_2: int = p2.character.wall_jump.gap
 	for i in 30:
 		p2.step()
-	var after_drop := [gap_stuck_2, p2.wall_stuck, p2.wall_gap]
+	var after_drop := [gap_stuck_2, p2.character.wall_jump.stuck, p2.character.wall_jump.gap]
 	p2.free()
 	if after_drop != [2, false, 0]:
 		return "tras soltarse: %s; esperado [2, false, 0]" % str(after_drop)

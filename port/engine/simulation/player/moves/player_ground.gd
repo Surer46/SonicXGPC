@@ -11,8 +11,7 @@ const C = preload("res://engine/physics_constants.gd")
 ## Sonic_Move (MoveLeft, MoveRight, fricción, Traction, CheckWallsOnGround) ->
 ## Sonic_Roll -> Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 static func ground_step(p: Player, input: InputState) -> void:
-	if p.peelout or PlayerPeelout.try_peelout(p, input):
-		PlayerPeelout.peelout_step(p, input)
+	if p.character.ground_action(p, input):
 		return
 	if PlayerRoll.check_spindash(p, input):
 		return

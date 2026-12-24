@@ -23,6 +23,14 @@ var uw_jump_force := C.UW_JUMP_FORCE
 ## normal, pero sin acción del personaje en este tick.
 enum AirStep { CONTINUE, TAKEN, LEAPT }
 
+## Estado propio en el que está el personaje, para quien lo dibuja: pose().
+enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE }
+
+
+## Al empezar el paso en el suelo. true si el personaje se queda con el tick.
+func ground_action(_p: Player, _input: InputState) -> bool:
+	return false
+
 
 ## Al empezar el paso en el aire, antes de la altura del salto.
 func air_begin(_p: Player, _input: InputState) -> AirStep:
@@ -49,8 +57,18 @@ func rebound_after_move(_p: Player) -> void:
 	pass
 
 
+## Último paso del movimiento: cambios de velocidad propios.
+func speed_after_move(_p: Player) -> void:
+	pass
+
+
 ## Antes de cualquier movimiento: cancela lo que el estado ya no permite.
 func cancel_lost_states(_p: Player) -> void:
+	pass
+
+
+## Corta la carga en el suelo en curso (túneles).
+func cancel_charge() -> void:
 	pass
 
 
@@ -66,4 +84,28 @@ func reset(_p: Player) -> void:
 
 ## Habilidad de escudo en curso (PlayerShieldMoves.Move); 0 = ninguna.
 func shield_move() -> int:
+	return 0
+
+
+## true mientras un impulso propio destruye badniks por contacto y deja estela.
+func is_boosting(_p: Player) -> bool:
+	return false
+
+
+func pose() -> Pose:
+	return Pose.NONE
+
+
+## Ticks que lleva la pose (carga del peel-out).
+func pose_ticks() -> int:
+	return 0
+
+
+## Pared agarrada: -1 izquierda, 1 derecha, 0 ninguna.
+func wall_side() -> int:
+	return 0
+
+
+## Distancia en px del sensor lateral a la pared agarrada.
+func wall_gap() -> int:
 	return 0

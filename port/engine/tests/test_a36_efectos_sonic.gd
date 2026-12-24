@@ -102,8 +102,8 @@ func test_boost_destello_y_estela() -> Variant:
 	# desde PlayerEffects; la prueba solo prepara el estado de partida).
 	p.gsp = C.CHAOS_DASH_SPEED
 	p.facing_left = false
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
-	p.chaos_dash_fired = false
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS
+	p.character.chaos_dash.fired = false
 	inp.right = true
 
 	var before := pe.count()
@@ -916,8 +916,8 @@ func _run_phases(with_effects: bool, drain := 80) -> PhaseRunner:
 	r.start_phase("boost")
 	p.shield = PlayerHealth.SHIELD_NONE
 	p.gsp = C.CHAOS_DASH_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
-	p.chaos_dash_fired = false
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS
+	p.character.chaos_dash.fired = false
 	inp.right = true
 	r.tick(6)
 	inp.right = false
