@@ -16,6 +16,10 @@ const HOLE_COLOR := Color(16 / 255.0, 16 / 255.0, 32 / 255.0)
 
 var _radius := 34
 var _image: Texture2D = null
+var _figure: Texture2D = null
+## Esquina superior izquierda de la figura respecto al centro del medallón.
+var _figure_pos := Vector2.ZERO
+var _figure_scale := 1.0
 var _selected := false
 var _locked := false
 
@@ -33,6 +37,15 @@ func radius() -> int:
 
 func set_image(value: Texture2D) -> void:
 	_image = value
+	queue_redraw()
+
+
+## Figura opcional entre la imagen y el aro, recortada al hueco. pos es la
+## esquina superior izquierda respecto al centro del medallón.
+func set_figure(texture: Texture2D, pos: Vector2, scale_value: float) -> void:
+	_figure = texture
+	_figure_pos = pos
+	_figure_scale = scale_value
 	queue_redraw()
 
 
@@ -77,6 +90,16 @@ func blits() -> Array[Dictionary]:
 			["circulo", _image, hole], _cut_circle.bind(_image, hole, back)
 		)
 		add_blit(out, circle, Rect2(at - Vector2(hole, hole), Vector2(side, side)), Rect2(), image_mod)
+	if _figure != null:
+		var figure_hole := hole_radius()
+		var figure_side := 2 * figure_hole + 1
+		var figure := TouchAssets.derived(
+			["figura", _figure, figure_hole, _figure_pos, _figure_scale],
+			_cut_figure.bind(_figure, figure_hole, _figure_pos, _figure_scale)
+		)
+		add_blit(out, figure, Rect2(
+			at - Vector2(figure_hole, figure_hole), Vector2(figure_side, figure_side)
+		), Rect2(), image_mod)
 	add_piece(out, "medallon_sombra_%d" % _radius, at, rim_mod)
 	var ring := "elegido" if chosen else "normal"
 	add_piece(out, "medallon_aro_%d_%s" % [_radius, ring], at, rim_mod)
@@ -91,11 +114,41 @@ static func _cut_circle(source: Texture2D, hole: int, back: Color) -> Texture2D:
 	if source != null:
 		var fitted := _fit_square(source, side)
 		out.blend_rect(fitted, Rect2i(0, 0, side, side), Vector2i.ZERO)
+	return _mask_circle(out, hole)
+
+
+## Figura escalada sin suavizado y recortada al círculo del hueco.
+static func _cut_figure(source: Texture2D, hole: int, pos: Vector2, scale_value: float) -> Texture2D:
+	var side := 2 * hole + 1
+	var out := Image.create(side, side, false, Image.FORMAT_RGBA8)
+	var img := source.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	if scale_value != 1.0:
+		img.resize(
+			maxi(1, roundi(img.get_width() * scale_value)),
+			maxi(1, roundi(img.get_height() * scale_value)),
+			Image.INTERPOLATE_NEAREST
+		)
+	var at := Vector2i(roundi(pos.x) + hole, roundi(pos.y) + hole)
+	var dst := Rect2i(at, img.get_size())
+	var clip := dst.intersection(Rect2i(0, 0, side, side))
+	if clip.has_area():
+		var src := clip
+		src.position = clip.position - at
+		out.blend_rect(img, src, clip.position)
+	return _mask_circle(out, hole)
+
+
+## Deja transparente todo lo que quede fuera del círculo del hueco.
+static func _mask_circle(img: Image, hole: int) -> Texture2D:
+	var side := 2 * hole + 1
 	for y in side:
 		for x in side:
 			if Vector2(x - hole, y - hole).length() > hole:
-				out.set_pixel(x, y, Color(0, 0, 0, 0))
-	return ImageTexture.create_from_image(out)
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+	return ImageTexture.create_from_image(img)
 
 
 ## Cuadrado central de la imagen con el lado pedido, sin suavizado.

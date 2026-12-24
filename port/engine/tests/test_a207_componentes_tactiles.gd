@@ -307,6 +307,90 @@ func test_medallon() -> Variant:
 	return true if error == "" else error
 
 
+func test_medallon_figura() -> Variant:
+	var medal := _medal(Vector2.ZERO, 64)
+	var source := Image.create(10, 16, false, Image.FORMAT_RGBA8)
+	source.fill(Color.RED)
+	var image_tex := ImageTexture.create_from_image(source)
+	medal.set_image(image_tex)
+	medal.set_selected(true)
+	var baseline := medal.blits()
+	var circle_tex: Texture2D = null
+	for b in baseline:
+		if (b["tex"] as Texture2D).resource_path == "":
+			circle_tex = b["tex"]
+	var figure_img := Image.create(25, 41, false, Image.FORMAT_RGBA8)
+	figure_img.fill(Color.GREEN)
+	var figure_tex := ImageTexture.create_from_image(figure_img)
+	medal.set_figure(figure_tex, Vector2(-23, -15), 2.0)
+	var error := ""
+	var blits := medal.blits()
+	var circle_idx := -1
+	var figure_idx := -1
+	var shadow_idx := -1
+	var ring_idx := -1
+	for i in blits.size():
+		var tex := blits[i]["tex"] as Texture2D
+		if tex == circle_tex:
+			circle_idx = i
+		elif tex.resource_path == "":
+			figure_idx = i
+		if _names(medal)[i].begins_with("medallon_sombra_"):
+			shadow_idx = i
+		if _names(medal)[i].begins_with("medallon_aro_"):
+			ring_idx = i
+	if circle_idx < 0 or figure_idx < 0 or shadow_idx < 0 or ring_idx < 0:
+		error = "faltan blits: imagen %d figura %d sombra %d aro %d" % [
+			circle_idx, figure_idx, shadow_idx, ring_idx
+		]
+	elif not (circle_idx < figure_idx and figure_idx < shadow_idx and figure_idx < ring_idx):
+		error = "orden imagen %d figura %d sombra %d aro %d" % [
+			circle_idx, figure_idx, shadow_idx, ring_idx
+		]
+	else:
+		var hole := medal.hole_radius()
+		var side := 2 * hole + 1
+		var cut := (blits[figure_idx]["tex"] as Texture2D).get_image()
+		var green := 0
+		if cut.get_width() != side or cut.get_height() != side:
+			error = "figura sin recortar al hueco: %dx%d" % [cut.get_width(), cut.get_height()]
+		else:
+			for y in side:
+				for x in side:
+					var color := cut.get_pixel(x, y)
+					if Vector2(x - hole, y - hole).length() > hole:
+						if color.a != 0.0:
+							error = "píxel fuera del hueco en (%d,%d)" % [x, y]
+					elif color.g > 0.5:
+						green += 1
+			if green == 0:
+				error = "la figura no se pinta dentro del hueco"
+		var rect_before: Rect2 = blits[figure_idx]["rect"]
+		medal.set_pressed(true)
+		var pressed_rect: Rect2 = medal.blits()[figure_idx]["rect"]
+		if pressed_rect.position.y != rect_before.position.y + TouchMedal.PRESS_SINK:
+			error = "la figura no se hunde al pulsar"
+		medal.set_pressed(false)
+		medal.set_locked(true)
+		if (medal.blits()[figure_idx]["mod"] as Color) != TouchMedal.LOCKED_IMAGE:
+			error = "la figura no usa image_mod"
+		medal.set_locked(false)
+	medal.set_figure(null, Vector2.ZERO, 1.0)
+	var plain := medal.blits()
+	if plain.size() != baseline.size():
+		if error == "":
+			error = "sin figura cambia el número de blits: %d de %d" % [plain.size(), baseline.size()]
+	else:
+		for i in baseline.size():
+			if plain[i]["tex"] != baseline[i]["tex"] or plain[i]["rect"] != baseline[i]["rect"] \
+					or plain[i]["src"] != baseline[i]["src"] or plain[i]["mod"] != baseline[i]["mod"]:
+				if error == "":
+					error = "sin figura cambia el blit %d" % i
+				break
+	medal.free()
+	return true if error == "" else error
+
+
 func test_boton_interruptor_y_puntos() -> Variant:
 	var button := _button(Vector2.ZERO, 19, "volver")
 	var up: Rect2 = button.blits()[1]["rect"]

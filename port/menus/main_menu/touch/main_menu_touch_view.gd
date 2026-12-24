@@ -66,7 +66,7 @@ var show_cursor := false
 
 var _blink := TouchBlink.new()
 var _options: Array[Dictionary] = []
-## Por opción: {medal, art, sonic, locked_text, label}.
+## Por opción: {medal, art, figure, locked_text, label}.
 var _items: Array[Dictionary] = []
 var _motion := CarouselMotion.new()
 var _gesture := TouchGesture.new()
@@ -257,10 +257,6 @@ func art_node(index: int) -> Sprite2D:
 	return _items[index]["art"]
 
 
-func sonic_node(index: int) -> Sprite2D:
-	return _items[index]["sonic"]
-
-
 func title_node() -> TouchTitle:
 	return _title
 
@@ -328,9 +324,7 @@ func _build_item(option: Dictionary) -> Dictionary:
 	elif art_def.has("piece"):
 		icon = TouchAssets.texture(str(art_def["piece"]))
 	var art := _make_sprite(item_medal, "Art", icon)
-	var sonic := _make_sprite(
-		item_medal, "Sonic", _load_texture(SONIC_PATH) if id == SONIC_OPTION_ID else null
-	)
+	var figure: Texture2D = _load_texture(SONIC_PATH) if id == SONIC_OPTION_ID else null
 
 	var locked_text := UiText.new()
 	locked_text.name = "Locked"
@@ -347,7 +341,7 @@ func _build_item(option: Dictionary) -> Dictionary:
 	_medals_root.add_child(label)
 
 	return {
-		"medal": item_medal, "art": art, "sonic": sonic,
+		"medal": item_medal, "art": art, "figure": figure,
 		"locked_text": locked_text, "label": label,
 	}
 
@@ -390,14 +384,13 @@ func _place_art(item: Dictionary, item_medal: TouchMedal, locked: bool) -> void:
 		art.scale = Vector2(k, k)
 		art.position = sink - (art.texture.get_size() * k / 2.0).floor()
 		art.modulate = tint
-	var sonic: Sprite2D = item["sonic"]
-	sonic.visible = not locked
-	if sonic.texture != null and sonic.visible:
+	var figure: Texture2D = item["figure"]
+	if figure != null:
 		var k := 2 if radius >= SONIC_BIG_RADIUS else 1
-		sonic.scale = Vector2(k, k)
 		var middle := Vector2(SONIC_SHIFT_X, roundf(radius * SONIC_DROP))
-		sonic.position = sink + middle - (sonic.texture.get_size() * k / 2.0).floor()
-		sonic.modulate = tint
+		item_medal.set_figure(
+			figure, middle - (figure.get_size() * k / 2.0).floor(), float(k)
+		)
 
 
 func _piece_at(pos: Vector2) -> TouchPiece:

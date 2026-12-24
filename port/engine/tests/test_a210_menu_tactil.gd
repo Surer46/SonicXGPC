@@ -143,8 +143,14 @@ func test_b_carrusel_dibujado() -> Variant:
 		error += "el central lleva título y el vecino rótulo. "
 	if view.back_button().position.x < VIEW.x - 40 or view.back_button().position.y < VIEW.y - 40:
 		error += "volver fuera de la esquina: %s. " % str(view.back_button().position)
-	if view.sonic_node(0).texture == null or view.sonic_node(1).texture != null:
+	var start_medal := view.medal(0)
+	if start_medal._figure == null or view.medal(1)._figure != null:
 		error += "Sonic solo en START GAME. "
+	if start_medal.radius() != 64 or start_medal._figure_pos != Vector2(-23, -15) \
+			or not is_equal_approx(start_medal._figure_scale, 2.0):
+		error += "Sonic fuera de sitio: radio %d pos %s escala %.1f. " % [
+			start_medal.radius(), str(start_medal._figure_pos), start_medal._figure_scale
+		]
 	for i in menu.visible_row_ids().size():
 		if view.medal(i).hit_rect().size.x < TouchPiece.MIN_HIT:
 			error += "zona de toque %d pequeña. " % i
