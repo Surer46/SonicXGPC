@@ -176,11 +176,25 @@ func lock_x(v: int) -> void:
 
 ## A14: clava la Y como lock_x().
 func lock_y(v: int) -> void:
+	hold_y(v, v)
+
+
+## A270: pone la Y en v y deja de seguir al target en vertical. min_y = max_y = bound
+## desde ya, aunque v aún vaya de camino: el límite inferior del jugador sale de max_y y
+## no debe quedar más arriba que el suelo de la arena.
+func hold_y(v: int, bound: int) -> void:
 	_locked_y = true
 	cam_y = clampi(v, 0, _map_max_y)
-	min_y = cam_y
-	max_y = cam_y
+	min_y = clampi(bound, 0, _map_max_y)
+	max_y = min_y
 	_apply()
+
+
+## A270: la Y vuelve a seguir al target; la X no cambia.
+func unlock_y() -> void:
+	_locked_y = false
+	min_y = 0
+	max_y = _map_max_y
 
 
 ## Y que se dibuja: cam_y menos los desplazamientos de las cámaras de jefe.
@@ -218,7 +232,8 @@ func tick() -> void:
 		return
 	var s := screen_size()
 	_scroll_horiz(s.x)
-	_scroll_verti(s.y)
+	if not _locked_y:
+		_scroll_verti(s.y)
 	_apply()
 
 

@@ -229,13 +229,10 @@ func _step_arrival(level: Level) -> void:
 		if alive.any(FangBoss.is_super):
 			theme = C.FF2_BOSS_MUSIC_SUPER
 		music_requested.emit("channel_volume", theme, level_volume)
-	if level_volume > 0:
-		return
-	# #1878: con un jugador en el suelo.
-	for p: Player in alive:
-		if p.grounded:
-			_start(level, alive.any(FangBoss.is_super))
-			return
+	# #1878: empieza al terminar el fundido. Decisión de Zuy (A270): no espera a que el
+	# jugador pise el suelo.
+	if level_volume <= 0:
+		_start(level, alive.any(FangBoss.is_super))
 
 
 ## #1878 y #1900.
@@ -415,18 +412,33 @@ func beam_rect() -> Rect2i:
 	return Rect2i(Vector2i(left, y + C.FF2_BOSS_BEAM_DY - C.FF2_BOSS_BEAM_HOT_Y), C.FF2_BOSS_BEAM_SIZE)
 
 
+## true si el sensor cruza a un jugador. Decisión de Zuy (A270), manda sobre #1925:
+## también si pasa por la altura de un jugador de pie en el suelo de la arena, esté donde
+## esté, para que dispare aunque se salte sin parar.
+func _aim_found(level: Level) -> bool:
+	var beam := beam_rect()
+	var stand := -1 if level.act_end == null else level.act_end.arena_stand_y(level)
+	for p: Player in level.players:
+		if not _alive(p):
+			continue
+		var box := LevelTriggers.character_sensor_box(p)
+		if box.intersects(beam):
+			return true
+		box.position.y += stand - p.pixel_y()
+		if stand >= 0 and box.position.y < beam.end.y and box.end.y > beam.position.y:
+			return true
+	return false
+
+
 func _step_attack(level: Level) -> void:
 	# #1925.
-	if hits_left > 0 and not fired and shot_wait == 0 and invuln == 0 and aim_ticks > 0:
-		var beam := beam_rect()
-		for p: Player in level.players:
-			if _alive(p) and LevelTriggers.character_sensor_box(p).intersects(beam):
-				shot_wait = C.FF2_BOSS_AIM_WAIT
-				aim_ticks = 0
-				anim = C.EGGMAN_ANIM_NORMAL
-				fired = true
-				sound_requested.emit(C.FF2_BOSS_SOUND_CHARGE)
-				break
+	if hits_left > 0 and not fired and shot_wait == 0 and invuln == 0 and aim_ticks > 0 \
+			and _aim_found(level):
+		shot_wait = C.FF2_BOSS_AIM_WAIT
+		aim_ticks = 0
+		anim = C.EGGMAN_ANIM_NORMAL
+		fired = true
+		sound_requested.emit(C.FF2_BOSS_SOUND_CHARGE)
 	# #1926 / #1927: desde la derecha dispara a la izquierda y al revés.
 	if hits_left > 0 and shot_wait == 1:
 		shot_wait = 0
@@ -470,8 +482,16 @@ func cannon_rect() -> Rect2i:
 		C.FF2_BOSS_CANNON_SIZE)
 
 
+## Decisión de Zuy (A270), manda sobre G209: hasta que acaba la primera pasada de
+## entrada (armed) no se le puede golpear y tocarlo no hace nada.
+func is_vulnerable() -> bool:
+	return armed
+
+
 ## El primer golpe del tick pone N = 40 y los demás ya no cuentan.
 func _step_hits(level: Level) -> void:
+	if not is_vulnerable():
+		return
 	for p: Player in level.players:
 		if hits_left <= 0 or invuln != 0:
 			return
@@ -496,7 +516,7 @@ func _step_hits(level: Level) -> void:
 
 ## #1931-#1933. El escudo de fuego (Player_Others B == 2) protege de las tres.
 func _step_damage(level: Level) -> void:
-	if hits_left <= 0:
+	if hits_left <= 0 or not is_vulnerable():
 		return
 	for p: Player in level.players:
 		if not _alive(p) or p.shield == PlayerHealth.SHIELD_FIRE:

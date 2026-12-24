@@ -49,15 +49,15 @@ var boss_lock_active := false
 var boss_min_active := false
 ## Activate boss camera B (0..100): la vista sube B / 2 px (#1769).
 var boss_b := 0
-## Activate boss camera min Z (#1963 / #1964): Y de la vista congelada.
+## Activate boss camera min Z: la vista ya llegó a la Y fija de la arena.
 var boss_z := false
 ## Master_Camera M (#1743): X del centro de la vista con J == 1 (#1771, como Master_Camera A en #1768).
 var camera_m := 0
 ## X de la cápsula (Active object 18); -1 = no hay.
 var capsule_x := -1
 var _boss_requested := false
-var _prev_cam_y := 0
-var _was_on_terrain := false
+## arena_stand_y() ya calculada (-1 = todavía no).
+var _arena_stand_y := -1
 
 ## --- Letrero (G215) ---
 ## Letrero creado por #2030 (null hasta que I == 1 y H == 1).
@@ -112,6 +112,26 @@ func set_boss_camera(lock_x: int, min_x: int) -> void:
 	boss_lock_x = lock_x
 	boss_min_x = min_x
 	camera_m = min_x
+	_arena_stand_y = -1
+
+
+## Y en píxeles de Sonic de pie en el suelo de la arena, en la X del disparador min; -1 si
+## no hay. El suelo es la superficie más baja de la columna (encima puede haber techo).
+func arena_stand_y(level: Level) -> int:
+	if _arena_stand_y < 0 and boss_min_x >= 0:
+		var map := level.collision_map
+		var y := map.height_px - 1
+		while y >= 0 and not _solid(map, boss_min_x, y):
+			y -= 1
+		while y >= 0 and _solid(map, boss_min_x, y):
+			y -= 1
+		if y >= 0:
+			_arena_stand_y = y - C.SONIC_HEIGHT_RADIUS
+	return _arena_stand_y
+
+
+static func _solid(map: LevelCollisionMap, x: int, y: int) -> bool:
+	return TileSensor.object_floor_dist(map, LevelCollisionMap.Layer.A, x, y, 0) < 0
 
 
 ## Un tick, antes de la cámara del nivel (Level.tick).
@@ -266,26 +286,18 @@ func _step_boss_camera(level: Level) -> void:
 	# #1959.
 	if boss_b == C.BOSS_CAM_B_MAX and boss_lock_active:
 		tally_frames = C.BOSS_CAM_F_START
-	var grounded := p != null and p.grounded
-	var on_terrain := grounded and not p.on_object
-	var cam_y_settled := _was_on_terrain and cam.cam_y == _prev_cam_y
-	_prev_cam_y = cam.cam_y
-	_was_on_terrain = on_terrain
-	# #1964: con B == 100 y el jugador de pie en el terreno (no sobre un objeto) con la cámara ya
-	# quieta en vertical, la Y de la vista se congela (#1769 deja de actuar). Defecto del original:
-	# #1963 permitía congelar sobre una plataforma del jefe y la vista quedaba alta.
-	if not boss_z:
-		# #1769 (solo exige Z == 0): la vista sube B / 2, con la división entera de Fusion (el Ceil
-		# del evento se aplica a Master_Camera B, no a este cociente).
-		cam.boss_offset_y = maxi(boss_b / C.BOSS_CAM_Y_DIVISOR, 0)
-		# #1963 / #1964 solo existen en el frame 9: en el acto 2 (cápsula) la Y no se congela
-		# y la vista vuelve a bajar cuando B baja con J == 1.
-		if end_kind == C.ACT_END_KIND_SIGNPOST and on_terrain and cam_y_settled \
-				and boss_b == C.BOSS_CAM_B_MAX and boss_min_active:
-			boss_z = true
-			cam.lock_y(cam.cam_y)
-		else:
-			cam._apply()
+	# #1769: la vista sube B / 2, con la división entera de Fusion (el Ceil del evento se
+	# aplica a Master_Camera B, no a este cociente).
+	var view_before := cam.view_y()
+	cam.boss_offset_y = maxi(boss_b / C.BOSS_CAM_Y_DIVISOR, 0)
+	if capsule_ready == 1:
+		# Acto 2 con la cápsula lista: la vista vuelve a seguir al jugador y baja con B.
+		cam.unlock_y()
+		cam._apply()
+	elif boss_min_active:
+		_step_arena_view(level, view_before)
+	else:
+		cam._apply()
 	# Frame 10 #1870 (sin equivalente en el 9): antes de la cápsula, M sigue al centro de la vista
 	# mientras está a la izquierda del disparador min.
 	if end_kind == C.ACT_END_KIND_CAPSULE and capsule_ready == 0 and center < boss_min_x:
@@ -299,11 +311,30 @@ func _step_boss_camera(level: Level) -> void:
 			if px > camera_m and capsule_x >= 0 and camera_m < capsule_x:
 				camera_m += C.BOSS_CAM_CAPSULE_STEP
 			cam.lock_x(camera_m - cam.screen_size().x / 2)  # M es el centro de la vista
-	# #1961 / #1962: el combate empieza con el jugador en el suelo tras el disparador min.
-	if not _boss_requested and boss_min_active and grounded and boss_is_defeated == 0:
+	# #1961 / #1962: el combate se pide al cruzar el disparador min. Decisión de Zuy (A270):
+	# no espera a que el jugador pise el suelo, como pedía el original.
+	if not _boss_requested and boss_min_active and boss_is_defeated == 0:
 		_boss_requested = true
 		sound_requested.emit("boss")
 		boss_fight_requested.emit()
+
+
+## Decisión de Zuy (A270), manda sobre #1963 / #1964: desde el disparador min la vista va a
+## la Y que tiene con el jugador de pie en el suelo de la arena y B al máximo, a paso
+## constante, y no sigue saltos ni plataformas. view_before es la Y dibujada del tick anterior.
+func _step_arena_view(level: Level, view_before: int) -> void:
+	var cam := level.camera
+	var stand := arena_stand_y(level)
+	if stand < 0:
+		cam._apply()
+		return
+	var ground := clampi(stand - (cam.screen_size().y / 2 - C.CAMERA_Y_BIAS_OFFSET),
+		0, cam.map_max_y())
+	var goal := ground - C.BOSS_CAM_B_MAX / C.BOSS_CAM_Y_DIVISOR
+	var view := view_before + clampi(goal - view_before, -C.BOSS_CAM_VIEW_SPEED,
+		C.BOSS_CAM_VIEW_SPEED)
+	boss_z = boss_z or view == goal
+	cam.hold_y(view + cam.boss_offset_y + cam.arena_offset_y, ground)
 
 
 ## A39: la cámara de la arena vuelve al estado de carga (el original reinicia el
@@ -316,8 +347,6 @@ func reset_boss_camera(cam: PixelCamera) -> void:
 	camera_m = boss_min_x
 	tally_frames = 0
 	_boss_requested = false
-	_prev_cam_y = 0
-	_was_on_terrain = false
 	if cam != null:
 		cam.unlock()
 		cam.boss_offset_y = 0

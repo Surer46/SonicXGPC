@@ -183,13 +183,10 @@ func _step_arrival(level: Level) -> void:
 	if level_volume > 0 and end.boss_b > 0:
 		level_volume -= C.EGGMAN_MUSIC_FADE_STEP
 		music_requested.emit("channel_volume", C.EGGMAN_MUSIC_LEVEL, level_volume)
-	if level_volume > 0:
-		return
-	# #1961 / #1962: con el jugador en el suelo.
-	for p: Player in level.players:
-		if _alive(p) and p.grounded:
-			_start()
-			return
+	# #1961 / #1962: empieza al terminar el fundido. Decisión de Zuy (A270): no espera a
+	# que el jugador pise el suelo.
+	if level_volume <= 0:
+		_start()
 
 
 ## #1967: A = Y, B = X y reaparece.
@@ -386,10 +383,18 @@ static func top_sensor(p: Player) -> Rect2i:
 		C.ROTATE_SENSOR_SIZE)
 
 
+## Decisión de Zuy (A270), manda sobre G214: mientras baja y se presenta (hasta
+## fight_on) no se le puede golpear y tocarlo, cañones incluidos, no hace nada.
+func is_vulnerable() -> bool:
+	return fight_on
+
+
 ## Cada jugador por separado, en el orden de level.players. El primer golpe del
 ## tick pone N = 40 y los demás ya no cuentan. #2001 (vuelo de Tails) no se
 ## porta (DECISIONES.md, A39).
 func _step_hits(level: Level) -> void:
+	if not is_vulnerable():
+		return
 	for p: Player in level.players:
 		if hits_left <= 0 or invuln != 0:
 			return
@@ -522,7 +527,7 @@ static func cannon_rect(at: Vector2i) -> Rect2i:
 ## Cañones (aunque el jugador ataque), bolas y llamas. El escudo de fuego
 ## (Player_Others B == 2) protege de las dos últimas. El cuerpo no daña.
 func _step_damage(level: Level) -> void:
-	if hits_left <= 0:
+	if hits_left <= 0 or not is_vulnerable():
 		return
 	for p: Player in level.players:
 		if not _alive(p):

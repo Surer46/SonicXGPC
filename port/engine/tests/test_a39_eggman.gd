@@ -57,11 +57,12 @@ static func _place(p: Player, x: int, y: int) -> void:
 	p.gsp = 0
 
 
-## Nivel con el jefe ya abajo (80 ticks de música + 140 de bajada).
+## Nivel con el jefe ya peleando (80 ticks de música + 140 de bajada + 61 de espera);
+## hasta entonces es inmune (A270).
 static func _fighting() -> Array:
 	var lv := _lv()
 	var p := _add(lv, 800)
-	_hold(lv, p, 800, 260)
+	_hold(lv, p, 800, 290)
 	return [lv, p]
 
 
@@ -502,7 +503,7 @@ func test_e_aparece_y_cae_letrero_con_knuckles() -> Variant:
 	var lv := _lv()
 	var p := _add(lv, 800)
 	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
-	_hold(lv, p, 800, 260)
+	_hold(lv, p, 800, 290)
 	for hit in C.EGGMAN_HITS:
 		_stomp(lv, p)
 		_hold(lv, p, 700, C.EGGMAN_HIT_INVULN)

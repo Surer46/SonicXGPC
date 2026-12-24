@@ -111,25 +111,6 @@ func test_llegada_funde_y_arranca() -> Variant:
 		quiet, before, after, first, last, body, wait]
 
 
-# #1878: la pelea espera a que alguien pise el suelo; vale cualquier jugador.
-func test_espera_suelo_de_cualquier_jugador() -> Variant:
-	var lv := _lv()
-	var a := _add(lv, false)
-	var b := _add(lv, false)
-	_camera(lv, CAM)
-	var boss := _boss()
-	_cross(lv)
-	for i in 80:
-		boss.step(lv)
-	var waiting := not boss.started
-	a.dead = true
-	b.grounded = true
-	boss.step(lv)
-	var got := [waiting, boss.started]
-	lv.free()
-	return true if got == [true, true] else "esperando, empezada = %s" % [got]
-
-
 # #1877: con Super se funde 'Preview 4'.
 func test_super_funde_su_tema() -> Variant:
 	var lv := _lv()
@@ -227,6 +208,7 @@ func test_golpe_y_rebote() -> Variant:
 	var lv: Level = f[0]
 	var p: Player = f[1]
 	var boss: FinalFallAct2Boss = f[2]
+	boss.armed = true
 	_jump_on(lv, p, boss)
 	var got := [boss.hits_left, p.ysp, p.xsp, boss.invuln, boss.anim]
 	for i in 38:
@@ -248,6 +230,7 @@ func test_golpe_super() -> Variant:
 	var lv: Level = f[0]
 	var p: Player = f[1]
 	var boss: FinalFallAct2Boss = f[2]
+	boss.armed = true
 	p.set_meta("super", true)
 	p.invincible = true
 	p.grounded = false
@@ -268,6 +251,7 @@ func test_dano_de_las_balas() -> Variant:
 		var lv: Level = f[0]
 		var p: Player = f[1]
 		var boss: FinalFallAct2Boss = f[2]
+		boss.armed = true
 		p.rings = 5
 		p.shield = shield
 		boss.shots = [{"x": 13800, "x_sub": 13800 << C.SUBPIXEL_SHIFT, "y": 780, "dir": 1}]
@@ -284,6 +268,7 @@ func test_ocho_golpes_y_derrota() -> Variant:
 	var lv: Level = f[0]
 	var p: Player = f[1]
 	var boss: FinalFallAct2Boss = f[2]
+	boss.armed = true
 	var music := _record(boss)
 	var effects: Array = []
 	boss.effect_requested.connect(func(n: String, _at: Vector2i) -> void:

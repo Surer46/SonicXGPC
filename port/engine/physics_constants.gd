@@ -932,6 +932,8 @@ const BOSS_CAM_B_UP := 1
 const BOSS_CAM_B_DOWN := 5
 ## #1769: la vista sube B / 2 píxeles.
 const BOSS_CAM_Y_DIVISOR := 2
+## A270: px por tick con los que la vista va a la Y fija de la arena.
+const BOSS_CAM_VIEW_SPEED := 2
 ## #1770: con J == 1, M avanza 2 px por tick hacia la X de la cápsula.
 const BOSS_CAM_CAPSULE_STEP := 2
 ## #1959: con B == 100 y la cámara entre los dos disparadores, F = 1.
