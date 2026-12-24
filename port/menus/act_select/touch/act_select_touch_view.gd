@@ -51,11 +51,10 @@ const CHAR_PORTRAIT_PAD := 4
 
 const PLATE_HEIGHT_WIDE := 34
 const PLATE_HEIGHT_COMPACT := 30
-const PLATE_MAX_WIDTH := 106
+## Con este ancho ACT 1 y START van centrados sin rozar la franja a cuadros.
+const PLATE_MAX_WIDTH := 116
 const PLATE_MIN_WIDTH := 48
 const PLATE_GAP := 2
-const ACT_TITLE_PAD_X := 12
-const ACT_TITLE_SELECTED_SHIFT_X := 5
 const DEV_TAG_GAP := 2
 
 const TITLE_GAP_ABOVE_PLATES := 4
@@ -682,11 +681,10 @@ func _refresh_act_plates() -> void:
 		var title: TouchTitle = item["title"]
 		var fallback: UiText = item["fallback_label"]
 		var dev_label: UiText = item["dev_label"]
-		var use_big := TouchTitle.text_width(act_name) + ACT_TITLE_PAD_X <= _plate_width
-		@warning_ignore("integer_division")
-		var shift_x := ACT_TITLE_SELECTED_SHIFT_X if chosen else 0
-		@warning_ignore("integer_division")
-		var text_cx := _plate_width / 2 + shift_x
+		var big_w := TouchTitle.text_width(act_name)
+		var use_big := TouchPlate.LABEL_MIN_LEFT + big_w + TouchPlate.LABEL_MIN_RIGHT <= _plate_width
+		var text_cx := TouchPlate.label_center_x(
+				_plate_width, big_w if use_big else UiText.text_width(act_name))
 		var sink := TouchTitle.PRESS_SINK if plate.is_pressed() and playable else 0.0
 
 		if use_big:

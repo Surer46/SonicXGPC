@@ -5,6 +5,9 @@ extends RefCounted
 ##
 ## Lo avanza la vista con el delta de cada cuadro, así dura lo mismo a 60, 90 y
 ## 120 Hz. Las letras que acompañan a una pieza las repinta la vista (changed).
+##
+## El parpadeo solo cambia el aspecto (borde y color): ninguna posición de placa,
+## letra o icono puede depender de lit_for() (A240).
 
 const DURATION := 0.25
 const FLASHES := 3

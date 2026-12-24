@@ -471,7 +471,8 @@ func _apply_plates(progress: float) -> void:
 		var lit := _blink.lit_for(piece)
 		var chosen := lit or (show_cursor and selected)
 		var x := _safe.position.x + PLATE_MARGIN + (count - 1 - i) * PLATE_STAGGER
-		x += SELECT_SHIFT if chosen else 0
+		# Solo el cursor del mando saca la placa; el parpadeo no la mueve.
+		x += SELECT_SHIFT if show_cursor and selected else 0
 		var at := Vector2(roundf(x - (1.0 - _ease(local)) * slide),
 				roundf(_safe.position.y + PLATES_TOP + i * step))
 		piece.set_size(_plate_width, PLATE_HEIGHT)
