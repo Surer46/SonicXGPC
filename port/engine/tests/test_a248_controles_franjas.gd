@@ -414,6 +414,7 @@ func _process(_delta: float) -> bool:
 		quit(0 if ok else 2)
 	return false
 """
+	DirAccess.make_dir_recursive_absolute(script_path.get_base_dir())
 	var f := FileAccess.open(script_path, FileAccess.WRITE)
 	if f == null:
 		return "no se pudo escribir %s" % script_path
