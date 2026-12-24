@@ -238,6 +238,7 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 	GameProgress.force_completed_acts = 0
 	var vis_dbg := ActCatalog.visible_zones(custom_catalog, true)
 	var scr_dbg := _make_act_select(VIEW_16_9, false, null, custom_catalog, true)
+	scr_dbg.handle_input(_key(KEY_ENTER, true)) # Sonic: al paso acto
 	scr_dbg.handle_input(_key(KEY_DOWN, true)) # Final Fall
 	var dev_tag_0 := scr_dbg.classic_view().act_dev_nodes()[0]
 	var dev_tag_1 := scr_dbg.classic_view().act_dev_nodes()[1]
@@ -255,6 +256,7 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 	var vis_rel1 := ActCatalog.visible_zones(custom_catalog, true)
 	var scr_rel := _make_act_select(VIEW_16_9, false, null, custom_catalog, true)
 	var rel_dd_ok := scr_rel.is_selected_act_playable()
+	scr_rel.handle_input(_key(KEY_ENTER, true)) # Sonic: al paso acto
 	scr_rel.handle_input(_key(KEY_DOWN, true)) # Final Fall
 	var rel_ff1_ok := scr_rel.is_selected_act_playable()
 	var rel_dev_1 := scr_rel.classic_view().act_dev_nodes()[1]
@@ -286,6 +288,7 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 	var scr := _make_act_select(VIEW_16_9, false)
 
 	# Avanzar hasta Peak Panic (índice 2, PENDIENTE).
+	scr.handle_input(_key(KEY_ENTER, true)) # Sonic: al paso acto
 	scr.handle_input(_key(KEY_DOWN, true)) # Final Fall
 	scr.handle_input(_key(KEY_DOWN, true)) # Peak Panic
 	var zone_name := scr.selected_zone_name()
@@ -355,17 +358,17 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var tails_locked_txt := scr.classic_view().char_slot_locked_label(1).text
 	var knux_locked_vis := scr.classic_view().char_slot_locked_label(2).visible
 
-	# E / R señala a TAILS (pendiente): no se elige ni deja abrir el acto.
-	scr.handle_input(_key(KEY_E, true))
+	# Abajo señala a TAILS (pendiente): no se elige ni deja abrir el acto.
+	scr.handle_input(_key(KEY_DOWN, true))
 	var after_e_id := scr.selected_character_id()
 	var after_e_chosen := scr.chosen_character_id()
 	var after_e_ready := scr.is_selected_character_ready()
 	var open_with_tails := scr.handle_input(_key(KEY_ENTER, true))
 
-	# R (mando) pasa a KNUCKLES; Q vuelve a TAILS; tocar SONIC lo vuelve a elegir.
-	scr.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
+	# Abajo (mando) pasa a KNUCKLES; arriba vuelve a TAILS; tocar SONIC lo elige.
+	scr.handle_input(_joy(JOY_BUTTON_DPAD_DOWN, true))
 	var after_r_id := scr.selected_character_id()
-	scr.handle_input(_key(KEY_Q, true))
+	scr.handle_input(_key(KEY_UP, true))
 	var after_q_id := scr.selected_character_id()
 	scr.handle_input(_click(scr.classic_view().char_slot_rect(0).get_center()))
 	var after_touch_sonic := scr.selected_character_id()
@@ -391,6 +394,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var reopened_chosen := scr3.chosen_character_id()
 	var launched: Array = []
 	scr3.act_launched.connect(func(scene: String, ch: String) -> void: launched.append([scene, ch]))
+	scr3.handle_input(_key(KEY_ENTER, true)) # TAILS: al paso acto
 	var accept_tails_dd := scr3.handle_input(_key(KEY_ENTER, true))
 	scr3.handle_input(_key(KEY_DOWN, true)) # Final Fall Act 1
 	var accept_tails := scr3.handle_input(_key(KEY_ENTER, true))
@@ -458,9 +462,15 @@ func test_tres_vistas_con_y_sin_tactil_sin_solapes() -> Variant:
 			var scr := _make_act_select(view, bool(cfg["mobile"]), s)
 			var err := _check_rects(scr.all_visible_rects(), bounds, "a97_dd/%s/%s" % [str(view), str(cfg["tag"])])
 			if err == "":
+				var touch := bool(cfg["mobile"])
+				if not touch:
+					scr.handle_input(_key(KEY_ENTER, true)) # al paso acto
 				scr.handle_input(_key(KEY_UP, true)) # wrap -> Furious Finale (3 actos)
-				scr.handle_input(_key(KEY_E, true)) # TAILS
-				scr.handle_input(_key(KEY_E, true)) # KNUCKLES (nombre más largo)
+				if not touch:
+					scr.handle_input(_key(KEY_ESCAPE, true)) # al paso personaje
+				var next_char := KEY_E if touch else KEY_DOWN
+				scr.handle_input(_key(next_char, true)) # TAILS
+				scr.handle_input(_key(next_char, true)) # KNUCKLES (nombre más largo)
 				err = _check_rects(scr.all_visible_rects(), bounds, "a97_ff_knux/%s/%s" % [str(view), str(cfg["tag"])])
 			scr.free()
 			if err != "":
