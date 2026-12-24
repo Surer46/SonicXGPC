@@ -13,6 +13,7 @@ extends Node2D
 ## - "bar": value, min, max, step (int).
 ## - "button": sin más datos.
 ## - "cell": value (texto), icon (ruta o ""), capturing (bool).
+## Con "sub": true la placa va sangrada (subopción).
 
 signal tab_selected(index: int)
 signal row_stepped(id: String, delta: int)
@@ -82,7 +83,8 @@ var _tab_labels: Array[String] = []
 var _tab := 0
 var _page := ""
 var _rows: Array[Dictionary] = []
-## Por fila: {plate, label, y, h, y también left, right, value, switch, bar, icon}.
+## Por fila: {id, type, plate, label, x, y, h, y también left, right, value, switch,
+## bar, icon}.
 var _items: Array[Dictionary] = []
 var _tab_items: Array[Dictionary] = []
 
@@ -478,16 +480,34 @@ func _build_tabs() -> void:
 		_tab_items.append({"plate": plate, "label": label})
 
 
+## Las filas que siguen conservan sus piezas: al aparecer o irse una subopción,
+## los interruptores no saltan.
 func _build_rows() -> void:
-	for child in _rows_root.get_children():
-		_rows_root.remove_child(child)
-		child.free()
+	var old := {}
+	for item in _items:
+		old[item["id"]] = item
 	_items.clear()
+	var kept := {}
 	for row in _rows:
+		var id := str(row["id"])
+		if old.has(id) and old[id]["type"] == row["type"]:
+			kept[id] = old[id]
+			old.erase(id)
+	for item: Dictionary in old.values():
+		var gone: TouchPlate = item["plate"]
+		_rows_root.remove_child(gone)
+		gone.free()
+	for row in _rows:
+		if kept.has(str(row["id"])):
+			_items.append(kept[str(row["id"])])
+			continue
 		var plate := TouchPlate.new()
 		plate.name = "Row_%s" % str(row["id"])
 		_rows_root.add_child(plate)
-		var item := {"plate": plate, "label": _text(plate, "Label", UiText.Align.LEFT), "y": 0, "h": 0}
+		var item := {
+			"id": str(row["id"]), "type": row["type"], "plate": plate,
+			"label": _text(plate, "Label", UiText.Align.LEFT), "x": 0, "y": 0, "h": 0,
+		}
 		match str(row["type"]):
 			"arrows":
 				item["left"] = _arrow(plate, "flecha_izquierda")
@@ -549,7 +569,9 @@ func _apply_layout() -> void:
 
 	var y := 0
 	for i in _items.size():
-		var height := _place_controls(_rows[i], _items[i], width)
+		var indent := OptionRows.indent_of(_rows[i])
+		_items[i]["x"] = indent
+		var height := _place_controls(_rows[i], _items[i], width - indent)
 		var chosen := show_cursor and not _cursor_tabs and i == _cursor_row
 		var row_plate_node: TouchPlate = _items[i]["plate"]
 		row_plate_node.set_state(TouchPlate.State.SELECTED if chosen else TouchPlate.State.NORMAL)
@@ -657,7 +679,9 @@ func _bar_value_at(index: int, x: float) -> int:
 
 func _place_rows() -> void:
 	for item in _items:
-		(item["plate"] as TouchPlate).position = Vector2(0, roundf(float(item["y"]) - _motion.position()))
+		(item["plate"] as TouchPlate).position = Vector2(
+			item["x"], roundf(float(item["y"]) - _motion.position())
+		)
 
 
 ## Qué hay bajo el dedo: [tipo, índice, sentido de la flecha, pieza que se hunde].

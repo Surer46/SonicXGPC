@@ -9,6 +9,13 @@ const ASPECT_CYCLE := [
 	ScreenMode.Aspect.ASPECT_16_10,
 	ScreenMode.Aspect.ASPECT_4_3,
 ]
+## Esquinas del contador de FPS, en el orden en que se recorren.
+const FPS_POSITIONS := {
+	UserSettings.FpsPosition.TOP_LEFT: "TOP LEFT",
+	UserSettings.FpsPosition.TOP_RIGHT: "TOP RIGHT",
+	UserSettings.FpsPosition.BOTTOM_LEFT: "BOTTOM LEFT",
+	UserSettings.FpsPosition.BOTTOM_RIGHT: "BOTTOM RIGHT",
+}
 
 
 static func label(s: UserSettings, row_id: String) -> String:
@@ -24,6 +31,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return _on_off(s.scanlines)
 		"fps_counter":
 			return _on_off(s.fps_counter)
+		"fps_position":
+			return FPS_POSITIONS[s.fps_position]
 		"hud_style":
 			return "CLASSIC" if s.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
 		"doomsday_form":
@@ -115,6 +124,10 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			s.scanlines = not s.scanlines
 		"fps_counter":
 			s.fps_counter = not s.fps_counter
+		"fps_position":
+			var corners := FPS_POSITIONS.keys()
+			var next := corners.find(s.fps_position) + (-1 if delta < 0 else 1)
+			s.fps_position = corners[posmod(next, corners.size())] as UserSettings.FpsPosition
 		"hud_style":
 			s.hud_style = (
 				UserSettings.HudStyle.CLASSIC

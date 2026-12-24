@@ -107,7 +107,9 @@ func box_size(controls_page: bool, back_row: bool) -> Vector2i:
 	var h := TOP_PAD + _rows.size() * ROW_STEP + BOTTOM_PAD
 	if back_row:
 		h += BACK_GAP
-	return Vector2i(WIDTH_GENERAL, h)
+	# Con una subopción, el recuadro se ensancha lo que ella se sangra.
+	var sub := _rows.any(func(r: Dictionary) -> bool: return OptionRows.indent_of(r) > 0)
+	return Vector2i(WIDTH_GENERAL + (OptionRows.SUB_INDENT if sub else 0), h)
 
 
 func set_layout(view_size: Vector2i, _header_bottom: int = 0) -> void:
@@ -284,7 +286,7 @@ func _place_row(i: int, left: int, right: int, y: int, back_gap: int) -> void:
 		var x := _box.position.x + (_box.size.x - UiText.text_width("BACK")) / 2
 		_option_rows[i].layout(x, right, y + back_gap)
 	else:
-		_option_rows[i].layout(left, right, y)
+		_option_rows[i].layout(left + OptionRows.indent_of(_rows[i]), right, y)
 
 
 func _text_h() -> int:

@@ -118,6 +118,7 @@ func setup(
 	_clear_children()
 	_build_base_nodes()
 	_setup_done = true
+	ScreenOccupancy.register(self)
 	rebuild_tabs()
 	MenuAudio.enter()
 
@@ -274,6 +275,14 @@ func all_visible_text_rects() -> Array[Rect2]:
 		for r in _touch_controls.occupied_rects():
 			out.append(r)
 	return out
+
+
+## Con el editor de posiciones, solo cuentan las piezas del propio editor.
+func screen_occupied_rects() -> Array[Rect2]:
+	var none: Array[Rect2] = []
+	if not _setup_done or _layout_editor != null or not visible:
+		return none
+	return all_visible_text_rects()
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -444,7 +453,7 @@ func _has_touch() -> bool:
 
 
 func _build_tab_definitions(include_back: bool = true) -> Array[Dictionary]:
-	return OptionRows.build_tabs(_is_mobile, _has_touch(), include_back)
+	return OptionRows.build_tabs(_is_mobile, _has_touch(), include_back, _settings)
 
 
 func _current_tab_id() -> String:
@@ -818,6 +827,9 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	if row_id == OptionRows.ROW_INTERFACE:
 		rebuild_tabs()
 		_select_interface_row()
+	elif row_id == OptionRows.ROW_FPS_COUNTER:
+		# POSITION entra o sale; la fila elegida, encima de ella, no se mueve.
+		rebuild_tabs()
 	else:
 		_refresh_values_and_selection()
 	var after := _value_label_for(row_id)

@@ -203,6 +203,7 @@ func setup(p_level: Node, p_player: Node) -> bool:
 	_blink_ticks = -1
 	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
 	UserSettings.subscribe(self, _apply_settings_from_user)
+	ScreenOccupancy.register(self)
 	return set_layout(HudLayout.choose(
 			_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls()))
 
@@ -294,6 +295,18 @@ func group_rect(group_id: String) -> Rect2i:
 			return effect_bar.rect if effect_bar != null else Rect2i()
 		_:
 			return Rect2i()
+
+
+## Zonas que tapa el HUD (ver ScreenOccupancy).
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not visible or panel == null:
+		return out
+	for group_id: String in HudLayout.HUD_GROUPS:
+		out.append(Rect2(group_rect(group_id)))
+	if pause_button.visible:
+		out.append(Rect2(pause_button.rect))
+	return out
 
 
 ## Cambia de disposición y redibuja. false si no existe o faltan sus dígitos.
