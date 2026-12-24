@@ -44,7 +44,7 @@ func test_a_saltar_manteniendo_no_se_pega() -> Variant:
 	var max_x := p.pixel_x()
 	for i in 46:
 		p.step()
-		if p.wall_stuck:
+		if p.character.wall_jump.stuck:
 			ever_stuck = true
 		if p.pixel_x() > max_x:
 			max_x = p.pixel_x()
@@ -66,10 +66,10 @@ func test_b_soltar_y_pulsar_al_tocar_se_pega() -> Variant:
 	var stuck_before := false
 	for i in 20:
 		p.step()
-		if p.wall_stuck:
+		if p.character.wall_jump.stuck:
 			stuck_before = true
 	p.step()
-	var got := [stuck_before, p.wall_stuck, p.walljump_counter, p.wall_side, p.xsp, p.ysp]
+	var got := [stuck_before, p.character.wall_jump.stuck, p.character.wall_jump.counter, p.character.wall_jump.side, p.xsp, p.ysp]
 	p.free()
 	var want := [false, true, C.WALLJUMP_STICK_TICKS, 1, 0, 0]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -87,7 +87,7 @@ func test_c_pegado_pulsar_de_nuevo_salta() -> Variant:
 	p.sound_requested.connect(func(n: String) -> void: sounds.append(n))
 	for i in 4:
 		p.step()
-	var got := [p.wall_stuck, p.xsp, p.ysp, p.jumping, sounds.count(C.WALLJUMP_LEAP_SOUND)]
+	var got := [p.character.wall_jump.stuck, p.xsp, p.ysp, p.jumping, sounds.count(C.WALLJUMP_LEAP_SOUND)]
 	p.free()
 	var want := [false, -C.WALLJUMP_LEAP_XSP, C.WALLJUMP_LEAP_YSP + C.GRAVITY, true, 1]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -101,20 +101,20 @@ func test_d_pegado_mantener_no_salta_resbala_y_cae() -> Variant:
 	r.add(_is(false, false, false, true), 30)  # ticks 2..31: mantiene salto sin volver a pulsar
 	var p := H.make_air_player(_wall_map(), r, 309 << 8, 100 << 8, 0, 0)
 	p.step()
-	if not p.wall_stuck or p.walljump_counter != C.WALLJUMP_STICK_TICKS:
-		var m := "tick 1: wall_stuck=%s counter=%d" % [str(p.wall_stuck), p.walljump_counter]
+	if not p.character.wall_jump.stuck or p.character.wall_jump.counter != C.WALLJUMP_STICK_TICKS:
+		var m := "tick 1: wall_stuck=%s counter=%d" % [str(p.character.wall_jump.stuck), p.character.wall_jump.counter]
 		p.free()
 		return m
 	for i in 29:
 		p.step()
-		if not p.wall_stuck or p.xsp != 0 or p.ysp != 0:
+		if not p.character.wall_jump.stuck or p.xsp != 0 or p.ysp != 0:
 			var m := "tick %d: se soltó o saltó antes de tiempo (wall_stuck=%s xsp=%d ysp=%d)" % [
-				i + 2, str(p.wall_stuck), p.xsp, p.ysp]
+				i + 2, str(p.character.wall_jump.stuck), p.xsp, p.ysp]
 			p.free()
 			return m
-	var before_fall := [p.wall_stuck, p.walljump_counter, p.y_sub]
+	var before_fall := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.y_sub]
 	p.step()
-	var after_fall := [p.wall_stuck, p.walljump_counter, p.xsp, p.ysp, p.jumping]
+	var after_fall := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.xsp, p.ysp, p.jumping]
 	p.free()
 	if before_fall != [true, 1, 129 << 8]:
 		return "tick 30: %s; esperado [true, 1, 33024]" % str(before_fall)
@@ -156,9 +156,9 @@ func test_e_trepar_encadenando_dos_paredes() -> Variant:
 	var was_stuck := false
 	for i in 75:
 		p.step()
-		if p.wall_stuck and not was_stuck:
-			sticks.append([p.wall_side, p.pixel_y()])
-		was_stuck = p.wall_stuck
+		if p.character.wall_jump.stuck and not was_stuck:
+			sticks.append([p.character.wall_jump.side, p.pixel_y()])
+		was_stuck = p.character.wall_jump.stuck
 	p.free()
 
 	if sticks.size() != 4:

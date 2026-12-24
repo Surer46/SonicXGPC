@@ -70,9 +70,9 @@ func test_a_nunca_mas_lento_que_clasico() -> Variant:
 			break
 	if error == "":
 		p.gsp = 0
-		p.peelout = true
+		p.character.peelout.active = true
 		for c in range(1, 101):
-			p.peelout_counter = c
+			p.character.peelout.counter = c
 			var index := PlayerAnimator.anim_for(p)
 			var json_speed := data.get_direction(index, 0).speed
 			var classic_speed := clampi(PlayerAnimator.anim_speed(p, index, json_speed), 1, PlayerAnimator.SPEED_MAX)
@@ -187,10 +187,10 @@ func test_la_duracion_no_cambia_a_mitad_de_imagen() -> Variant:
 # c) Peel-out: la tabla por tick de carga.
 func test_c_tabla_del_peelout() -> Variant:
 	var p := _runner(0)
-	p.peelout = true
+	p.character.peelout.active = true
 	var error := ""
 	for row: Array in PEELOUT_TABLE:
-		p.peelout_counter = row[0]
+		p.character.peelout.counter = row[0]
 		var index := PlayerAnimator.anim_for(p)
 		var json_speed := 40 if index == 29 else 10
 		var got := [row[0], index, PlayerAnimator.anim_ticks(p, index, json_speed),
@@ -215,10 +215,10 @@ func test_c_carga_llena_un_tick_por_imagen() -> Variant:
 		var before := [a.anim, a.frame]
 		a.tick()
 		# Carga llena: contador > 80. El tick del cambio de animación no avanza.
-		if p.peelout_counter > 81:
+		if p.character.peelout.counter > 81:
 			full += 1
 			if a.anim != 29 or before[0] != 29 or a.frame == before[1]:
-				error = "carga %d: anim %d, imagen %d -> %d" % [p.peelout_counter, a.anim, before[1], a.frame]
+				error = "carga %d: anim %d, imagen %d -> %d" % [p.character.peelout.counter, a.anim, before[1], a.frame]
 				break
 	p.free()
 	if error != "":
@@ -284,8 +284,8 @@ func test_d_modo_clasico_mismo_ritmo_que_suave() -> Variant:
 		for pl: Player in [p, smooth]:
 			pl.gsp = s[0]
 			pl.rolling = s[1]
-			pl.peelout = s[2] > 0
-			pl.peelout_counter = s[2]
+			pl.character.peelout.active = s[2] > 0
+			pl.character.peelout.counter = s[2]
 			pl.spindash = s[3]
 			pl.spindash_counter = s[4]
 		a.tick()

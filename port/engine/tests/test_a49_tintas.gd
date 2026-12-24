@@ -196,7 +196,7 @@ func test_player_effects_mezclas_y_controles_normales() -> Variant:
 	var shared_mat := BlendTable.shared_add_material()
 
 	# Peel Out Boom Acto 1 (546), starl 4 (903, normal), Effects_Dust01 (462, BLEND 100)
-	p.peelout = true
+	p.character.peelout.active = true
 	p.effect_requested.emit(PhysicsC.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
 	p.effect_requested.emit(PhysicsC.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, false)
 	p.effect_requested.emit(PhysicsC.PEELOUT_DUST_EFFECT, Vector2i.ZERO, false)
@@ -281,7 +281,7 @@ func test_player_effects_mezclas_y_controles_normales() -> Variant:
 	var lv2: Level = s2[1]
 	var view2: LevelObjectsView = s2[2]
 	var p2: Player = lv2.players[0]
-	p2.peelout = true
+	p2.character.peelout.active = true
 	p2.effect_requested.emit(PhysicsC.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
 	view2.tick()
 	var boom2: Array = view2.player_effects.of_handle(1336)

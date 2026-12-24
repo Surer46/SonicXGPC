@@ -60,7 +60,7 @@ static func _charge(hold: int, left := false) -> Array:
 	var log := _watch(p)
 	for i in hold:
 		p.step()
-	var mid := [p.peelout, p.peelout_counter, p.gsp, p.x_sub]
+	var mid := [p.character.peelout.active, p.character.peelout.counter, p.gsp, p.x_sub]
 	p.step()
 	var res := [p, log, mid]
 	return res
@@ -72,7 +72,7 @@ static func _charge(hold: int, left := false) -> Array:
 func test_peelout_81_sale_derecha() -> Variant:
 	var r := _charge(80)
 	var p: Player = r[0]
-	var got := [p.peelout, p.gsp, p.grounded, p.rolling]
+	var got := [p.character.peelout.active, p.gsp, p.grounded, p.rolling]
 	var want := [false, 0x0C00, true, false]
 	var ok := got == want
 	p.free()
@@ -82,7 +82,7 @@ func test_peelout_81_sale_derecha() -> Variant:
 func test_peelout_81_sale_izquierda() -> Variant:
 	var r := _charge(80, true)
 	var p: Player = r[0]
-	var got := [p.peelout, p.gsp]
+	var got := [p.character.peelout.active, p.gsp]
 	var ok := got == [false, -0x0C00]
 	p.free()
 	return true if ok else "%s; esperado [false, -3072]" % str(got)
@@ -93,7 +93,7 @@ func test_peelout_81_sale_izquierda() -> Variant:
 func test_peelout_80_se_cancela() -> Variant:
 	var r := _charge(79)
 	var p: Player = r[0]
-	var got := [p.peelout, p.peelout_counter, p.gsp, p.xsp]
+	var got := [p.character.peelout.active, p.character.peelout.counter, p.gsp, p.xsp]
 	var ok := got == [false, 0, 0, 0]
 	p.free()
 	return true if ok else "%s; esperado [false, 0, 0, 0]" % str(got)
@@ -120,7 +120,7 @@ func test_peelout_sonidos_y_efectos() -> Variant:
 	var log := _watch(p)
 	for i in 100:
 		p.step()
-	var got := [log.count_sound("peelout_charge"), log.count_sound("dash"), log.count_effect("Peel Out Boom"), p.peelout_counter]
+	var got := [log.count_sound("peelout_charge"), log.count_sound("dash"), log.count_effect("Peel Out Boom"), p.character.peelout.counter]
 	# Polvo: ticks con contador > 40, es decir 41..100 = 60.
 	var dust := log.count_effect("Effects_Dust01")
 	p.free()
@@ -143,11 +143,11 @@ func test_peelout_en_el_aire_cancela() -> Variant:
 	p.grounded = false
 	p.height_radius = 19
 	p.step()
-	var got := [p.peelout, p.peelout_counter, p.gsp, p.xsp]
+	var got := [p.character.peelout.active, p.character.peelout.counter, p.gsp, p.xsp]
 	# Soltar en el aire: sin velocidad de peel-out.
 	for i in 3:
 		p.step()
-	var got2 := [p.peelout, p.gsp, p.xsp]
+	var got2 := [p.character.peelout.active, p.gsp, p.xsp]
 	p.free()
 	if got != [false, 0, 0, 0]:
 		return "al caer: %s" % str(got)
@@ -165,7 +165,7 @@ func test_peelout_no_pisa_spindash_ni_salto() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), r)
 	for i in 4:
 		p.step()
-	var sd := [p.spindash, p.peelout]
+	var sd := [p.spindash, p.character.peelout.active]
 	p.free()
 	if sd != [true, false]:
 		return "spindash %s; esperado [true, false]" % str(sd)
@@ -173,7 +173,7 @@ func test_peelout_no_pisa_spindash_ni_salto() -> Variant:
 	var q := H.make_player(H.flat_floor_map(), r2)
 	q.gsp = 0x100
 	q.step()
-	var jp := [q.peelout, q.grounded, q.jumping]
+	var jp := [q.character.peelout.active, q.grounded, q.jumping]
 	q.free()
 	if jp != [false, false, true]:
 		return "salto en movimiento %s; esperado [false, false, true]" % str(jp)
@@ -186,7 +186,7 @@ func test_peelout_con_direccion_salta() -> Variant:
 		var r := ReplayInput.new().add(_is(not right, right, true, false, true, true), 1)
 		var p := H.make_player(H.flat_floor_map(), r)
 		p.step()
-		var got := [p.peelout, p.grounded, p.jumping]
+		var got := [p.character.peelout.active, p.grounded, p.jumping]
 		p.free()
 		if got != [false, false, true]:
 			return "derecha=%s: %s; esperado [false, false, true]" % [str(right), str(got)]
@@ -201,7 +201,7 @@ func test_peelout_no_mueve_la_camara() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), r)
 	for i in 130:
 		p.step()
-	var got := [p.peelout, p.camera_bias_offset, p.look_delay_counter]
+	var got := [p.character.peelout.active, p.camera_bias_offset, p.look_delay_counter]
 	p.free()
 	return true if got == [true, 0, 0] else "%s; esperado [true, 0, 0]" % str(got)
 
@@ -213,7 +213,7 @@ func test_peelout_por_instancia() -> Variant:
 	for i in 5:
 		a.step()
 		b.step()
-	var got := [a.peelout, a.peelout_counter, b.peelout, b.peelout_counter]
+	var got := [a.character.peelout.active, a.character.peelout.counter, b.character.peelout.active, b.character.peelout.counter]
 	a.free()
 	b.free()
 	return true if got == [true, 5, false, 0] else "%s; esperado [true, 5, false, 0]" % str(got)
@@ -251,7 +251,7 @@ func test_pared_se_pega() -> Variant:
 	var p := _wall_player(_press())
 	var log := _watch(p)
 	p.step()
-	var got := [p.wall_stuck, p.walljump_counter, p.xsp, p.ysp, p.y_sub, log.count_sound("walljump")]
+	var got := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.xsp, p.ysp, p.y_sub, log.count_sound("walljump")]
 	p.free()
 	var want := [true, 30, 0, 0, 100 << 8, 1]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -264,7 +264,7 @@ func test_pared_mira_a_la_pared_desde_el_primer_tick() -> Variant:
 		var p := _wall_player(_press(), right_wall)
 		p.facing_left = right_wall
 		p.step()
-		got.append([p.wall_stuck, p.wall_side, p.facing_left])
+		got.append([p.character.wall_jump.stuck, p.character.wall_jump.side, p.facing_left])
 		p.free()
 	var want := [[true, 1, false], [true, -1, true]]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -282,7 +282,7 @@ func test_pared_salto_a_la_izquierda() -> Variant:
 	var log := _watch(p)
 	for i in 4:
 		p.step()
-	var got := [p.wall_stuck, p.xsp, p.ysp, p.jumping, p.rolling, p.rolljumping, p.x_sub, log.count_sound("Sound_Jump")]
+	var got := [p.character.wall_jump.stuck, p.xsp, p.ysp, p.jumping, p.rolling, p.rolljumping, p.x_sub, log.count_sound("Sound_Jump")]
 	p.free()
 	var want := [false, -0x300, -0x500 + 0x38, true, true, false, (309 << 8) - 0x300, 1]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -296,7 +296,7 @@ func test_pared_salto_a_la_derecha() -> Variant:
 	var p := _wall_player(r, false)
 	for i in 4:
 		p.step()
-	var got := [p.wall_stuck, p.xsp, p.ysp, p.jumping, p.x_sub]
+	var got := [p.character.wall_jump.stuck, p.xsp, p.ysp, p.jumping, p.x_sub]
 	p.free()
 	var want := [false, 0x300, -0x500 + 0x38, true, (362 << 8) + 0x300]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -312,7 +312,7 @@ func test_pared_ventana_del_contador() -> Variant:
 	var p := _wall_player(r)
 	for i in 3:
 		p.step()
-	var got := [p.wall_stuck, p.walljump_counter]
+	var got := [p.character.wall_jump.stuck, p.character.wall_jump.counter]
 	p.free()
 	if got != [true, 28]:
 		return "tick 3: %s; esperado [true, 28]" % str(got)
@@ -323,7 +323,7 @@ func test_pared_ventana_del_contador() -> Variant:
 	var q := _wall_player(r2)
 	for i in 4:
 		q.step()
-	var got2 := [q.wall_stuck, q.xsp]
+	var got2 := [q.character.wall_jump.stuck, q.xsp]
 	q.free()
 	return true if got2 == [false, -0x300] else "tick 4: %s; esperado [false, -768]" % str(got2)
 
@@ -335,7 +335,7 @@ func test_pared_resbala_1px_por_tick() -> Variant:
 	p.input_source = ReplayInput.new()
 	for i in 10:
 		p.step()
-	var got := [p.wall_stuck, p.walljump_counter, p.y_sub, p.ysp]
+	var got := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.y_sub, p.ysp]
 	p.free()
 	var want := [true, 20, (100 << 8) + (10 << 8), 0]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -350,9 +350,9 @@ func test_pared_resbala_hasta_el_suelo() -> Variant:
 	p.input_source = ReplayInput.new()
 	for i in 5:
 		p.step()
-	var mid := [p.wall_stuck, p.grounded, p.y_sub]
+	var mid := [p.character.wall_jump.stuck, p.grounded, p.y_sub]
 	p.step()
-	var got := [p.wall_stuck, p.grounded, p.jumping, p.rolling, p.y_sub, p.gsp, p.ysp]
+	var got := [p.character.wall_jump.stuck, p.grounded, p.jumping, p.rolling, p.y_sub, p.gsp, p.ysp]
 	p.free()
 	if mid != [true, false, 145 << 8]:
 		return "5 ticks: %s; esperado [true, false, 37120]" % str(mid)
@@ -366,12 +366,12 @@ func test_pared_cae_al_agotarse() -> Variant:
 	var p := _wall_player(_press())
 	for i in 30:
 		p.step()
-	var got := [p.wall_stuck, p.walljump_counter, p.y_sub, p.ysp]
+	var got := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.y_sub, p.ysp]
 	if got != [true, 1, 129 << 8, 0]:
 		p.free()
 		return "tick 30: %s; esperado [true, 1, 33024, 0]" % str(got)
 	p.step()
-	var got2 := [p.wall_stuck, p.walljump_counter, p.ysp]
+	var got2 := [p.character.wall_jump.stuck, p.character.wall_jump.counter, p.ysp]
 	p.free()
 	return true if got2 == [false, 0, 0x38] else "tick 31: %s; esperado [false, 0, 56]" % str(got2)
 
@@ -382,7 +382,7 @@ func test_pared_cae_al_separarse() -> Variant:
 	p.step()
 	p.x_sub -= 20 << 8
 	p.step()
-	var got := [p.wall_stuck, p.ysp]
+	var got := [p.character.wall_jump.stuck, p.ysp]
 	p.free()
 	return true if got == [false, 0x38] else "%s; esperado [false, 56]" % str(got)
 
@@ -393,7 +393,7 @@ static func _no_restick(p: Player) -> Variant:
 	p.input_source = ReplayInput.new().add(_is(false, false, false, false, true, true), 10)
 	for i in 10:
 		p.step()
-		if p.wall_stuck:
+		if p.character.wall_jump.stuck:
 			return "se volvió a pegar en el aire (tick %d)" % (i + 1)
 	p.input_source = ReplayInput.new()
 	for i in 120:
@@ -410,7 +410,7 @@ static func _no_restick(p: Player) -> Variant:
 	p.step()
 	p.step()
 	p.step()
-	return true if p.wall_stuck else "tras saltar de nuevo no se pegó"
+	return true if p.character.wall_jump.stuck else "tras saltar de nuevo no se pegó"
 
 
 func test_pared_no_repega_tras_agotarse() -> Variant:
@@ -419,7 +419,7 @@ func test_pared_no_repega_tras_agotarse() -> Variant:
 	p.input_source = ReplayInput.new()
 	for i in 30:
 		p.step()
-	var got := [p.wall_stuck, p.jumping]
+	var got := [p.character.wall_jump.stuck, p.jumping]
 	var res: Variant = "tick 31: %s; esperado [false, false]" % str(got)
 	if got == [false, false]:
 		res = _no_restick(p)
@@ -433,7 +433,7 @@ func test_pared_no_repega_tras_separarse() -> Variant:
 	p.input_source = ReplayInput.new()
 	p.x_sub -= 20 << 8
 	p.step()
-	var got := [p.wall_stuck, p.jumping]
+	var got := [p.character.wall_jump.stuck, p.jumping]
 	p.x_sub += 20 << 8
 	var res: Variant = "al separarse: %s; esperado [false, false]" % str(got)
 	if got == [false, false]:
@@ -447,14 +447,14 @@ func test_pared_requiere_salto_pulsado() -> Variant:
 	var p := _wall_player(ReplayInput.new())
 	for i in 3:
 		p.step()
-	var got_none := p.wall_stuck
+	var got_none: bool = p.character.wall_jump.stuck
 	p.free()
 	if got_none:
 		return "se pegó sin salto"
 	var q := _wall_player(_held(3))
 	for i in 3:
 		q.step()
-	var got_held := q.wall_stuck
+	var got_held: bool = q.character.wall_jump.stuck
 	q.free()
 	return true if not got_held else "se pegó con salto sostenido sin nueva pulsación"
 
@@ -471,7 +471,7 @@ func test_pared_borde_de_camara_no_pega() -> Variant:
 			return true
 		p.step()
 		var x0 := 319 if right_wall else 350
-		got.append([p.wall_stuck, rects.has(Rect2i(x0, 86, 3, 28))])
+		got.append([p.character.wall_jump.stuck, rects.has(Rect2i(x0, 86, 3, 28))])
 		p.free()
 	var want := [[false, true], [false, true]]
 	return true if got == want else "%s; esperado %s" % [str(got), str(want)]
@@ -503,7 +503,7 @@ func test_pared_en_pendiente_45_se_pega() -> Variant:
 	m.fill_rect(20, 0, 2, 10, slope)
 	var p := H.make_air_player(m, _press(), 312 << 8, 108 << 8, 0, 0)
 	p.step()
-	var got := [p.wall_stuck, p.walljump_counter]
+	var got := [p.character.wall_jump.stuck, p.character.wall_jump.counter]
 	p.free()
 	return true if got == [true, 30] else "%s; esperado [true, 30]" % str(got)
 
@@ -525,13 +525,13 @@ static func _dash_run(speed: int, ticks: int, log_out: Array) -> Player:
 func test_chaos_100_no_101_si() -> Variant:
 	var l100 := []
 	var p := _dash_run(0x500, 100, l100)
-	var a := [p.chaos_dash_counter, p.chaos_dash_fired, l100[0].count_sound("dash")]
+	var a := [p.character.chaos_dash.counter, p.character.chaos_dash.fired, l100[0].count_sound("dash")]
 	p.free()
 	if a != [100, false, 0]:
 		return "100 ticks: %s; esperado [100, false, 0]" % str(a)
 	var l101 := []
 	var q := _dash_run(0x500, 101, l101)
-	var b := [q.chaos_dash_counter, q.chaos_dash_fired, l101[0].count_sound("dash"), l101[0].count_effect("Peel Out Boom"), q.gsp]
+	var b := [q.character.chaos_dash.counter, q.character.chaos_dash.fired, l101[0].count_sound("dash"), l101[0].count_effect("Peel Out Boom"), q.gsp]
 	q.free()
 	var want := [101, true, 1, 1, 0x0A00]
 	return true if b == want else "101 ticks: %s; esperado %s" % [str(b), str(want)]
@@ -549,7 +549,7 @@ func test_chaos_una_vez_por_racha() -> Variant:
 	# Baja de 0x0500: el contador vuelve a 0 y se rearma.
 	p.gsp = 0x100
 	p.step()
-	var reset := [p.chaos_dash_counter, p.chaos_dash_fired]
+	var reset := [p.character.chaos_dash.counter, p.character.chaos_dash.fired]
 	for i in 101:
 		p.gsp = 0x500
 		p.step()
@@ -658,18 +658,18 @@ const _CLEAN_ABILITIES := [false, 0, false, 0, 0, 0, false]
 
 
 static func _dirty_abilities(p: Player) -> void:
-	p.peelout = true
-	p.peelout_counter = 50
-	p.wall_stuck = true
-	p.walljump_counter = 10
-	p.wall_side = 1
-	p.chaos_dash_counter = 90
-	p.chaos_dash_fired = true
+	p.character.peelout.active =true
+	p.character.peelout.counter = 50
+	p.character.wall_jump.stuck = true
+	p.character.wall_jump.counter = 10
+	p.character.wall_jump.side = 1
+	p.character.chaos_dash.counter = 90
+	p.character.chaos_dash.fired = true
 
 
 static func _abilities(p: Player) -> Array:
-	return [p.peelout, p.peelout_counter, p.wall_stuck, p.walljump_counter,
-		p.wall_side, p.chaos_dash_counter, p.chaos_dash_fired]
+	return [p.character.peelout.active, p.character.peelout.counter, p.character.wall_jump.stuck, p.character.wall_jump.counter,
+		p.character.wall_jump.side, p.character.chaos_dash.counter, p.character.chaos_dash.fired]
 
 
 # Reaparecer (sin ningún step() previo con dead) reinicia las tres habilidades.
@@ -687,10 +687,10 @@ func test_chaos_cuenta_en_el_aire() -> Variant:
 	var r := ReplayInput.new()
 	var p := H.make_air_player(H.flat_floor_map(), r, 64 << 8, 20 << 8, 0x500, 0)
 	p.step()
-	var a := p.chaos_dash_counter
+	var a: int = p.character.chaos_dash.counter
 	p.xsp = 0x100
 	p.step()
-	var b := p.chaos_dash_counter
+	var b: int = p.character.chaos_dash.counter
 	p.free()
 	return true if (a == 1 and b == 0) else "contadores %d, %d; esperado 1, 0" % [a, b]
 
@@ -699,14 +699,14 @@ func test_chaos_cuenta_en_el_aire() -> Variant:
 
 func test_anim_peelout_por_contador() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), ReplayInput.new())
-	p.peelout = true
+	p.character.peelout.active =true
 	var casos := [
 		[1, 1, 20], [39, 1, 29], [40, 1, 30],
 		[41, 2, 70], [80, 2, 70],
 		[81, 29, 55], [100, 29, 55],
 	]
 	for c in casos:
-		p.peelout_counter = c[0]
+		p.character.peelout.counter = c[0]
 		var a := PlayerAnimator.anim_for(p)
 		var s := PlayerAnimator.anim_speed(p, a, 55)
 		if a != c[1] or s != c[2]:
@@ -719,9 +719,9 @@ func test_anim_peelout_por_contador() -> Variant:
 
 func test_anim_pegado_a_la_pared() -> Variant:
 	var p := H.make_air_player(H.flat_floor_map(), ReplayInput.new(), 64 << 8, 20 << 8, 0, 0)
-	p.wall_stuck = true
+	p.character.wall_jump.stuck = true
 	var a := PlayerAnimator.anim_for(p)
-	p.wall_stuck = false
+	p.character.wall_jump.stuck = false
 	var b := PlayerAnimator.anim_for(p)
 	p.free()
 	if a != 28:

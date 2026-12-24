@@ -67,13 +67,13 @@ static func _standing(lv: Level, x: int, boost: bool, y := 780) -> Player:
 	p.rings = 10
 	p.ysp = 0
 	if boost:
-		p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1
-		p.chaos_dash_fired = true
+		p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1
+		p.character.chaos_dash.fired = true
 		p.gsp = C.CHAOS_DASH_SPEED
 		p.xsp = C.CHAOS_DASH_SPEED
 	else:
-		p.chaos_dash_counter = 0
-		p.chaos_dash_fired = false
+		p.character.chaos_dash.counter = 0
+		p.character.chaos_dash.fired = false
 		p.gsp = 0
 		p.xsp = 0
 	return p
@@ -93,8 +93,8 @@ func test_a_tres_clones_retrasos_alfas_orden_y_sin_apilar() -> Variant:
 	# Activa boost desde el primer tick sin historial previo.
 	p.gsp = C.CHAOS_DASH_SPEED
 	p.xsp = C.CHAOS_DASH_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1
-	p.chaos_dash_fired = true
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1
+	p.character.chaos_dash.fired = true
 	inp.state = InputState.make(false, true)
 
 	var pos_hist: Array[Vector2] = []
@@ -183,8 +183,8 @@ func test_b_suelo_aire_bola_fin_dano_y_sin_fugas() -> Variant:
 	p.rings = 5
 	p.gsp = C.CHAOS_DASH_SPEED
 	p.xsp = C.CHAOS_DASH_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1
-	p.chaos_dash_fired = true
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1
+	p.character.chaos_dash.fired = true
 	inp.state = InputState.make(false, true)
 	for _i in range(8):
 		p.step()
@@ -258,8 +258,8 @@ func test_b_suelo_aire_bola_fin_dano_y_sin_fugas() -> Variant:
 	p.rolling = false
 	p.gsp = C.CHAOS_DASH_SPEED
 	p.xsp = C.CHAOS_DASH_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1
-	p.chaos_dash_fired = true
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1
+	p.character.chaos_dash.fired = true
 	inp.state = InputState.make(false, true)
 	for _i in range(7):
 		p.step()
@@ -458,8 +458,8 @@ static func _eggman_touch(with_boost: bool) -> Array:
 	p.invulnerable_time = 0
 	p.rings = 10
 	p.ysp = 0
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1 if with_boost else 0
-	p.chaos_dash_fired = with_boost
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1 if with_boost else 0
+	p.character.chaos_dash.fired = with_boost
 	p.xsp = C.CHAOS_DASH_SPEED if with_boost else 0
 	lv.tick()
 	var body_res := [e.hits_left, p.hurt]
@@ -473,8 +473,8 @@ static func _eggman_touch(with_boost: bool) -> Array:
 	p.invulnerable_time = 0
 	p.rings = 10
 	p.ysp = 0
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS + 1 if with_boost else 0
-	p.chaos_dash_fired = with_boost
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS + 1 if with_boost else 0
+	p.character.chaos_dash.fired = with_boost
 	p.xsp = C.CHAOS_DASH_SPEED if with_boost else 0
 	lv.tick()
 	var cannon_res := [e.hits_left, p.hurt, p.is_boosting()]

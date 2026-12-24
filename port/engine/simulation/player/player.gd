@@ -227,22 +227,9 @@ signal sound_stopped(name: String)
 ## del jugador y hacia dónde mira. No hay mecanismo de efectos todavía.
 signal effect_requested(name: String, offset: Vector2i, facing_left: bool)
 
-## Cargando el peel-out (M == 199 en Fusion) y su contador (CS.G).
-var peelout := false
-var peelout_counter := 0
-## Pegado a una pared de salto (M == 49) y contador "walljump" (30 -> 0).
-var wall_stuck := false
-var walljump_counter := 0
-## Lado de la pared a la que está pegado: -1 izquierda, 1 derecha.
-var wall_side := 0
-## Distancia en px del sensor lateral a la pared agarrada (solo lectura para dibujo).
-var wall_gap := 0
 ## Consulta del borde de cámara: Callable(Rect2i) -> bool. Lo pone el Level
 ## (Level.touches_camera_edge). Sin función (jugador sin nivel) no hay bordes.
 var wall_edge_query := Callable()
-## Contador "chaos dash" y bandera de "una vez por racha" (Special -7).
-var chaos_dash_counter := 0
-var chaos_dash_fired := false
 ## Colgado de un Rotate Block (M == 41; A30): rueda y brazo, o null y -1. Lo
 ## mueve RotateWheel; aquí no corre la física de movimiento.
 var hang_wheel: RotateWheel = null
@@ -366,8 +353,6 @@ func step() -> void:
 		balance = 0
 		spring_launched = false
 		blink_time = 0
-		chaos_dash_counter = 0
-		chaos_dash_fired = false
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()
@@ -397,7 +382,7 @@ func step() -> void:
 			PlayerTerrain.keep_center_out(self, from_x, from_y)
 		# Rebote de burbuja sobre el terreno, en el mismo tick.
 		character.rebound_after_move(self)
-		PlayerChaosDash.chaos_dash(self)
+		character.speed_after_move(self)
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
@@ -416,12 +401,10 @@ func step() -> void:
 	frame_count += 1
 
 
-## Las habilidades de A17 se cancelan sin velocidad si el estado que las permite
-## desaparece (daño, muerte, ahogo, perder el suelo, rodar), y lo mismo el
-## agarre a la barra y la rampa. Corre antes de cualquier movimiento del tick.
+## Lo propio del personaje, el agarre a la barra y la rampa se cancelan sin
+## velocidad si el estado que los permite desaparece. Corre antes de cualquier
+## movimiento del tick.
 func _cancel_lost_states() -> void:
-	if peelout and (dead or hurt or drowning or not grounded or rolling):
-		PlayerPeelout.cancel_peelout(self)
 	character.cancel_lost_states(self)
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
@@ -441,10 +424,6 @@ func _restart_sound(sample: String) -> void:
 ## Estado de las habilidades como en un jugador recién creado (recarga del nivel
 ## y reaparición). No toca wall_edge_query: es el enlace con el Level.
 func reset_abilities() -> void:
-	peelout = false
-	peelout_counter = 0
-	chaos_dash_counter = 0
-	chaos_dash_fired = false
 	ramp = null
 	ramp_pos = 0
 	in_roll_tunnel = false
@@ -477,9 +456,9 @@ func release_hang() -> void:
 	PlayerHang.release_hang(self)
 
 
-## Ver PlayerChaosDash.is_boosting.
+## Ver CharacterMoves.is_boosting.
 func is_boosting() -> bool:
-	return PlayerChaosDash.is_boosting(self)
+	return character.is_boosting(self)
 
 
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de

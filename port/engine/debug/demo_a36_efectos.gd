@@ -55,8 +55,8 @@ func _physics_process(_delta: float) -> bool:
 		# y preparación del chaos dash (boost) a 1 tick de disparar.
 		p.shield = PlayerHealth.SHIELD_FIRE
 		p.gsp = C.CHAOS_DASH_SPEED
-		p.chaos_dash_counter = C.CHAOS_DASH_TICKS
-		p.chaos_dash_fired = false
+		p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS
+		p.character.chaos_dash.fired = false
 		_inp.right = true
 	elif _tick == 310:
 		# Frenado fuerte (derrape -> polvo Effects_Dust01).

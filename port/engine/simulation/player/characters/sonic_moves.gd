@@ -1,9 +1,12 @@
 class_name SonicMoves
 extends CharacterMoves
-## Lo exclusivo de Sonic: el salto de pared (SonicWallJump) y las habilidades de
-## escudo (PlayerShieldMoves).
+## Lo exclusivo de Sonic: peel-out (SonicPeelout), chaos dash (SonicChaosDash),
+## salto de pared (SonicWallJump) y habilidades de escudo (PlayerShieldMoves).
 
 var shield_moves := PlayerShieldMoves.new()
+var peelout := SonicPeelout.new()
+var chaos_dash := SonicChaosDash.new()
+var wall_jump := SonicWallJump.new()
 
 
 func _init() -> void:
@@ -16,13 +19,20 @@ func _init() -> void:
 	uw_jump_force = C.UW_JUMP_FORCE
 
 
+func ground_action(p: Player, input: InputState) -> bool:
+	if not (peelout.active or peelout.try_start(p, input)):
+		return false
+	peelout.step(p, input)
+	return true
+
+
 func air_begin(p: Player, input: InputState) -> AirStep:
-	if p.wall_stuck:
-		if SonicWallJump.wall_stuck_step(p, input):
+	if wall_jump.stuck:
+		if wall_jump.wall_stuck_step(p, input):
 			return AirStep.TAKEN   # pegado: sin gravedad ni movimiento (M == 49)
 		# Soltarse sin saltar deja jumping = false.
 		return AirStep.LEAPT if p.jumping else AirStep.CONTINUE
-	if SonicWallJump.try_wall_stick(p, input):
+	if wall_jump.try_wall_stick(p, input):
 		return AirStep.TAKEN
 	return AirStep.CONTINUE
 
@@ -44,19 +54,59 @@ func rebound_after_move(p: Player) -> void:
 	shield_moves.bounce(p)
 
 
+func speed_after_move(p: Player) -> void:
+	chaos_dash.step(p)
+
+
+## El peel-out se cancela sin velocidad si se pierde el estado que lo permite
+## (daño, muerte, ahogo, perder el suelo, rodar).
 func cancel_lost_states(p: Player) -> void:
-	if p.wall_stuck and (p.dead or p.hurt or p.drowning or p.grounded):
-		SonicWallJump.release_wall(p)
+	if peelout.active and (p.dead or p.hurt or p.drowning or not p.grounded or p.rolling):
+		peelout.cancel()
+	if wall_jump.stuck and (p.dead or p.hurt or p.drowning or p.grounded):
+		wall_jump.release_wall(p)
+	if p.dead or p.hurt:
+		chaos_dash.reset()
+
+
+func cancel_charge() -> void:
+	peelout.cancel()
 
 
 func cancel() -> void:
 	shield_moves.cancel()
 
 
-func reset(p: Player) -> void:
-	SonicWallJump.reset(p)
+func reset(_p: Player) -> void:
+	peelout.cancel()
+	chaos_dash.reset()
+	wall_jump.reset()
 	shield_moves.reset()
 
 
 func shield_move() -> int:
 	return shield_moves.move
+
+
+func is_boosting(p: Player) -> bool:
+	return chaos_dash.is_boosting(p)
+
+
+func pose() -> Pose:
+	if wall_jump.stuck:
+		return Pose.WALL_GRAB
+	if peelout.active:
+		return Pose.PEELOUT_CHARGE
+	return Pose.NONE
+
+
+func pose_ticks() -> int:
+	return peelout.counter
+
+
+func wall_side() -> int:
+	return wall_jump.side
+
+
+func wall_gap() -> int:
+	return wall_jump.gap

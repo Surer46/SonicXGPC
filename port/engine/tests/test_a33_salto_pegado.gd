@@ -57,9 +57,9 @@ static func _push_and_jump(m: LevelCollisionMap, start: Vector2i, side: int, pus
 	for t in HELD_TICKS:
 		p.step()
 		rise = maxi(rise, feet - (p.pixel_y() + p.height_radius))
-		stuck = stuck or p.wall_stuck
+		stuck = stuck or p.character.wall_jump.stuck
 		if t < 3:
-			trace.append("(%d,%d g=%s stuck=%s ysp=%d)" % [p.pixel_x(), p.pixel_y(), p.grounded, p.wall_stuck, p.ysp])
+			trace.append("(%d,%d g=%s stuck=%s ysp=%d)" % [p.pixel_x(), p.pixel_y(), p.grounded, p.character.wall_jump.stuck, p.ysp])
 	out["rise"] = rise
 	out["stuck"] = stuck
 	out["trace"] = " ".join(trace)
@@ -184,11 +184,11 @@ func test_pulsar_de_nuevo_en_el_aire_se_pega() -> Variant:
 		var early := false
 		for t in PUSH_TICKS + 7:
 			p.step()
-			early = early or p.wall_stuck
+			early = early or p.character.wall_jump.stuck
 		# La dirección va suelta: se acerca a la pared para el segundo toque.
 		p.set_pixel_x_keep_sub(117 if side > 0 else 74)
 		p.step()
-		if early or not p.wall_stuck or p.wall_side != side:
-			bad.append("lado %d: antes=%s, al volver a pulsar pegado=%s lado=%d" % [side, early, p.wall_stuck, p.wall_side])
+		if early or not p.character.wall_jump.stuck or p.character.wall_jump.side != side:
+			bad.append("lado %d: antes=%s, al volver a pulsar pegado=%s lado=%d" % [side, early, p.character.wall_jump.stuck, p.character.wall_jump.side])
 		p.free()
 	return true if bad.is_empty() else str(bad)

@@ -110,7 +110,7 @@ func test_boost_salto_conserva_velocidad_y_no_doble_disparo() -> Variant:
 	p.set_pixel_position(64, 140)
 	p.gsp = C.TOP_SPEED
 	p.xsp = C.TOP_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS
 	var dash_count := [0]
 	p.sound_requested.connect(func(n: String) -> void:
 		if n == C.PEELOUT_DASH_SOUND:
@@ -119,9 +119,9 @@ func test_boost_salto_conserva_velocidad_y_no_doble_disparo() -> Variant:
 	inp.state = InputState.make(false, true)
 	# Tick 1: dispara boost (counter -> 101, gsp/xsp -> CHAOS_DASH_SPEED).
 	p.step()
-	if not p.chaos_dash_fired or p.gsp != C.CHAOS_DASH_SPEED or p.xsp != C.CHAOS_DASH_SPEED:
+	if not p.character.chaos_dash.fired or p.gsp != C.CHAOS_DASH_SPEED or p.xsp != C.CHAOS_DASH_SPEED:
 		var msg := "boost no disparo o no sincronizo xsp: fired=%s gsp=%d xsp=%d" % [
-			str(p.chaos_dash_fired), p.gsp, p.xsp
+			str(p.character.chaos_dash.fired), p.gsp, p.xsp
 		]
 		p.free()
 		return msg
@@ -139,7 +139,7 @@ func test_boost_salto_conserva_velocidad_y_no_doble_disparo() -> Variant:
 			var msg := "tick aereo %d recorto xsp: %d != %d" % [t, p.xsp, C.CHAOS_DASH_SPEED]
 			p.free()
 			return msg
-		if not p.chaos_dash_fired:
+		if not p.character.chaos_dash.fired:
 			p.free()
 			return "se perdio chaos_dash_fired en tick aereo %d" % t
 	if dash_count[0] != 1:
@@ -156,7 +156,7 @@ func test_boost_sigue_en_bola_y_rolljump() -> Variant:
 	p.set_pixel_position(64, 140)
 	p.gsp = C.TOP_SPEED
 	p.xsp = C.TOP_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS
 	var dash_count := [0]
 	p.sound_requested.connect(func(n: String) -> void:
 		if n == C.PEELOUT_DASH_SOUND:
@@ -164,48 +164,48 @@ func test_boost_sigue_en_bola_y_rolljump() -> Variant:
 	)
 	inp.state = InputState.make(false, true)
 	p.step() # dispara boost
-	var prev_cnt := p.chaos_dash_counter
+	var prev_cnt: int = p.character.chaos_dash.counter
 	# Empezar a rodar (abajo sin derecha 1 tick).
 	inp.state = InputState.make(false, false, false, true)
 	p.step()
-	if not p.rolling or not p.chaos_dash_fired or p.chaos_dash_counter != prev_cnt + 1:
+	if not p.rolling or not p.character.chaos_dash.fired or p.character.chaos_dash.counter != prev_cnt + 1:
 		var msg := "fallo al entrar en bola: roll=%s fired=%s cnt=%d" % [
-			str(p.rolling), str(p.chaos_dash_fired), p.chaos_dash_counter
+			str(p.rolling), str(p.character.chaos_dash.fired), p.character.chaos_dash.counter
 		]
 		p.free()
 		return msg
-	prev_cnt = p.chaos_dash_counter
+	prev_cnt = p.character.chaos_dash.counter
 	# Rodar 4 ticks manteniendo derecha.
 	inp.state = InputState.make(false, true)
 	for _i in range(4):
 		p.step()
-		if not p.rolling or not p.chaos_dash_fired or p.chaos_dash_counter != prev_cnt + 1:
+		if not p.rolling or not p.character.chaos_dash.fired or p.character.chaos_dash.counter != prev_cnt + 1:
 			var msg := "se perdio racha rodando: roll=%s fired=%s cnt=%d" % [
-				str(p.rolling), str(p.chaos_dash_fired), p.chaos_dash_counter
+				str(p.rolling), str(p.character.chaos_dash.fired), p.character.chaos_dash.counter
 			]
 			p.free()
 			return msg
-		prev_cnt = p.chaos_dash_counter
+		prev_cnt = p.character.chaos_dash.counter
 	var roll_xsp := p.xsp
 	# Saltar desde bola (rolljump) manteniendo derecha.
 	inp.state = InputState.make(false, true, false, false, true, true)
 	p.step()
-	if p.grounded or not p.rolljumping or not p.chaos_dash_fired:
+	if p.grounded or not p.rolljumping or not p.character.chaos_dash.fired:
 		var msg := "fallo en rolljump: gnd=%s rj=%s fired=%s" % [
-			str(p.grounded), str(p.rolljumping), str(p.chaos_dash_fired)
+			str(p.grounded), str(p.rolljumping), str(p.character.chaos_dash.fired)
 		]
 		p.free()
 		return msg
-	prev_cnt = p.chaos_dash_counter
+	prev_cnt = p.character.chaos_dash.counter
 	for t in range(1, 9):
 		p.step()
-		if p.xsp != roll_xsp or not p.chaos_dash_fired or p.chaos_dash_counter != prev_cnt + 1:
+		if p.xsp != roll_xsp or not p.character.chaos_dash.fired or p.character.chaos_dash.counter != prev_cnt + 1:
 			var msg := "fallo en aire tras rolljump tick %d: xsp=%d (esp %d) fired=%s cnt=%d" % [
-				t, p.xsp, roll_xsp, str(p.chaos_dash_fired), p.chaos_dash_counter
+				t, p.xsp, roll_xsp, str(p.character.chaos_dash.fired), p.character.chaos_dash.counter
 			]
 			p.free()
 			return msg
-		prev_cnt = p.chaos_dash_counter
+		prev_cnt = p.character.chaos_dash.counter
 	if dash_count[0] != 1:
 		var dc: int = dash_count[0]
 		p.free()
@@ -264,7 +264,7 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 	# Sin boost: no hay estela.
 	p.gsp = C.TOP_SPEED
 	p.xsp = C.TOP_SPEED
-	p.chaos_dash_counter = C.CHAOS_DASH_TICKS - 4
+	p.character.chaos_dash.counter = C.CHAOS_DASH_TICKS - 4
 	inp.state = InputState.make(false, true)
 	var pos_hist: Array[Vector2] = []
 	for _i in range(4):
@@ -352,7 +352,7 @@ func test_estela_cian_boost_suelo_aire_bola_y_limpieza() -> Variant:
 	p.step()
 	animator.tick()
 	fx_node.tick(view, false)
-	if p.chaos_dash_fired or not fx_node.boost_trail_of(p).is_empty():
+	if p.character.chaos_dash.fired or not fx_node.boost_trail_of(p).is_empty():
 		level.free()
 		return "estela no desaparecio al terminar el boost"
 	# Esperar a que expiren las estrellitas starl 4 para comprobar que no quedan nodos huérfanos.

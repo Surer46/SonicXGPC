@@ -843,7 +843,7 @@ func _boom_stays(fx: Fx) -> bool:
 	var p: Player = _connected.get(fx.owner_id)
 	if not is_instance_valid(p):
 		return true
-	if p.peelout:
+	if p.character.pose() == CharacterMoves.Pose.PEELOUT_CHARGE:
 		return true
 	var anim: int = _prev_anim.get(fx.owner_id, -1)
 	return anim == PlayerAnimator.ANIM_RUN or anim == PlayerAnimator.ANIM_RUN_FAST

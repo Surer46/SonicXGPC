@@ -143,7 +143,7 @@ static func _wall_case(moves: CharacterMoves) -> bool:
 	r.add(InputState.make(false, true, false, false, true, true), 1)
 	var p := _player(r, moves, map)
 	_run(p, 30)
-	var stuck := p.wall_stuck
+	var stuck := p.character.pose() == CharacterMoves.Pose.WALL_GRAB
 	p.free()
 	return stuck
 
