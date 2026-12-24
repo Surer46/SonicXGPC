@@ -9,6 +9,8 @@ const CONFIG := "user://test_a213_settings.cfg"
 const VIEW := Vector2i(427, 240)
 const CURSOR := MenuAudio.SND_CURSOR
 const ACCEPT := MenuAudio.SND_ACCEPT
+const PAUSE := MenuAudio.SND_PAUSE
+const RESUME := MenuAudio.SND_RESUME
 
 
 static func _isolate(touch := false) -> Dictionary:
@@ -81,6 +83,8 @@ static func _menu(cues: Array, checkpoint := PauseMenu.Checkpoint.READY) -> Paus
 	menu.checkpoint_state = func() -> int: return checkpoint
 	menu.options_factory = func() -> Node2D: return PauseOptionsPanel.new()
 	menu.setup(VIEW, UserSettings.active(), TouchAvailability.is_mobile())
+	menu.opened.connect(func() -> void: cues.append("pause"))
+	menu.resume_cued.connect(func() -> void: cues.append("resume"))
 	menu.cursor_cued.connect(func() -> void: cues.append("cursor"))
 	menu.accept_cued.connect(func() -> void: cues.append("accept"))
 	menu.back_cued.connect(func() -> void: cues.append("back"))
@@ -115,20 +119,42 @@ func test_avisos_con_teclado_mando_y_atras() -> Variant:
 	var cues: Array = []
 	var menu := _menu(cues)
 	menu.open()
-	var err := _cued(cues, "abrir", [])
+	var err := _cued(cues, "abrir", ["pause"])
+	menu.open()
+	err += _cued(cues, "abrir ya abierta", [])
 	menu.handle_input(_key(KEY_DOWN))
 	err += _cued(cues, "bajar", ["cursor"])
 	menu.handle_input(_key(KEY_UP))
 	err += _cued(cues, "subir", ["cursor"])
 	menu.handle_input(_key(KEY_ENTER))
-	err += _cued(cues, "CONTINUE", ["accept"])
+	err += _cued(cues, "CONTINUE", ["resume"])
 	for ev: InputEvent in [_key(KEY_ESCAPE), _joy(JOY_BUTTON_B), _joy(JOY_BUTTON_START)]:
 		menu.open()
 		menu.handle_input(ev)
-		err += _cued(cues, ev.as_text(), ["back"])
+		err += _cued(cues, ev.as_text(), ["pause", "resume"])
 	menu.open()
 	menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	err += _cued(cues, "atrás de Android", ["back"])
+	err += _cued(cues, "atrás de Android", ["pause", "resume"])
+
+	# Abrir con tecla, mando y botón del HUD; y nada si no se puede pausar.
+	menu.open_button_rect = func() -> Rect2: return Rect2(0, 0, 20, 20)
+	var openers: Array[InputEvent] = [_key(KEY_ESCAPE), _joy(JOY_BUTTON_START), _click(Vector2(5, 5))]
+	for ev: InputEvent in openers:
+		menu.can_open = func() -> bool: return false
+		menu.handle_input(ev)
+		err += _cued(cues, "sin poder pausar: " + ev.as_text(), [])
+		menu.can_open = Callable()
+		menu.handle_input(ev)
+		err += _cued(cues, "abrir con " + ev.as_text(), ["pause"])
+		menu.close()
+		cues.clear()
+
+	menu.open()
+	for _i in menu.row_ids().find("checkpoint"):
+		menu.handle_input(_key(KEY_DOWN))
+	cues.clear()
+	menu.handle_input(_key(KEY_ENTER))
+	err += _cued(cues, "CHECKPOINT", ["accept"])
 
 	menu.open()
 	for _i in menu.row_ids().find("restart"):
@@ -169,8 +195,14 @@ func test_avisos_al_tocar_y_con_el_raton() -> Variant:
 		open.call()
 		var at := view.thumbnail_rect() if id == "thumbnail" else menu.row_hit_rect(id)
 		_tap(menu, at.get_center())
-		err += _cued(cues, "tocar " + id, ["accept"])
+		err += _cued(cues, "tocar " + id, ["accept" if id == "checkpoint" else "resume"])
 		view.advance(1.0)
+		err += _cued(cues, "al acabar de cerrar " + id, [])
+	menu.open()
+	err += _cued(cues, "abrir en táctil", ["pause"])
+	view.advance(1.0)
+	menu.close()
+	view.advance(1.0)
 	open.call()
 	_tap(menu, Vector2(1, 1))
 	err += _cued(cues, "toque fuera", [])
@@ -205,6 +237,11 @@ func test_avisos_al_tocar_y_con_el_raton() -> Variant:
 	TouchAvailability.force_touchscreen = false
 	menu = _menu(cues)
 	menu.open()
+	cues.clear()
+	menu.handle_input(_click(menu.row_hit_rect("continue").get_center()))
+	err += _cued(cues, "clic CONTINUE", ["resume"])
+	menu.open()
+	cues.clear()
 	menu.handle_input(_click(menu.row_hit_rect("restart").get_center()))
 	err += _cued(cues, "clic RESTART", ["accept"])
 	menu.handle_input(_click(menu.answer_hit_rect(false).get_center()))
@@ -230,12 +267,25 @@ func test_en_el_nivel_suena_y_el_aceptar_sobrevive_a_la_salida() -> Variant:
 	var scene: Node2D = made[0]
 	var menu: PauseMenu = made[1].menu
 	var audio := GameAudio.shared()
+	AudioCatalog.ensure_loaded()
+	var err := ""
+	for sample: String in [PAUSE, RESUME]:
+		if not AudioCatalog.has_id(sample):
+			err += "falta la muestra %s; " % sample
 	menu.open()
-	var err := _heard("abrir", "")
+	err += _heard("abrir", PAUSE)
 	menu.handle_input(_key(KEY_DOWN))
 	err += _heard("cursor", CURSOR)
 	menu.handle_input(_key(KEY_ESCAPE))
-	err += _heard("volver", ACCEPT)
+	err += _heard("volver", RESUME)
+	menu.open()
+	audio.stop_effects(true)
+	menu.handle_input(_key(KEY_ENTER))
+	err += _heard("CONTINUE", RESUME)
+	made[1]._on_touch_action(PauseMenu.ACTION)
+	err += _heard("botón táctil", PAUSE)
+	menu.close()
+	audio.stop_effects(true)
 	for id: String in ["restart", "exit"]:
 		menu.free()
 		scene.free()
@@ -323,6 +373,24 @@ func test_soundpool_interfaz_ajena_a_la_pausa_del_juego() -> Variant:
 	audio.stop_effects()
 	results.append(A177._expect("stop_effects respeta la interfaz",
 		[audio.sample_count(SampleNames.SKID), audio.sample_count(ACCEPT)], [0, 1]))
+	return A177._done(c, A177._first_bad(results))
+
+
+func test_soundpool_pausar_y_reanudar_se_oyen_enteros() -> Variant:
+	var c: Dictionary = A177._make([SampleNames.SKID, PAUSE, RESUME])
+	var audio: GameAudio = c["audio"]
+	var pool = c["pool"]
+	audio.play_effect(SampleNames.SKID)
+	# El orden de LevelPause: congelar y sonar; sonar y, al cerrar, reanudar.
+	audio.set_gameplay_paused(true)
+	MenuAudio.pause(audio)
+	var results := [A177._expect("al pausar solo se congela la partida",
+		[pool.named("pause"), audio.sample_count(PAUSE)], [[["pause", 1]], 1])]
+	MenuAudio.resume(audio)
+	audio.set_gameplay_paused(false)
+	results.append(A177._expect("reanudar no corta los de la pausa",
+		[pool.named("stop"), pool.named("pause").size(),
+			audio.sample_count(PAUSE), audio.sample_count(RESUME)], [[], 1, 1, 1]))
 	return A177._done(c, A177._first_bad(results))
 
 
