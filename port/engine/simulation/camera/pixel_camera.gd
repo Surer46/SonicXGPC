@@ -52,6 +52,8 @@ var _locked_y := false
 ## A167: con la X bloqueada y una vista más ancha que la arena, lo que la vista
 ## sobra a cada lado. min_x y max_x + ancho describen entonces la arena.
 var _inset_x := 0
+## A275: última Y dibujada con el target en pie; es la que se ve mientras está muerto.
+var _held_view_y := 0
 
 
 func _ready() -> void:
@@ -105,6 +107,15 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	arena_offset_y = 0
 
 
+## A275 (Scroll_lock de S3, loc_123AA): con el target muerto la vista se queda quieta:
+## ni lo sigue ni la mueven las cámaras de jefe (las sacudidas van por Camera2D.offset).
+func is_target_down() -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	var p := target as Player
+	return p != null and (p.dead or p.gone)
+
+
 ## A167: la vista cambia de tamaño a mitad de nivel (ventana, giro). Conserva el
 ## centro, los bloqueos y los desplazamientos. Entre ticks.
 func resize(new_size: Vector2i) -> void:
@@ -117,15 +128,16 @@ func resize(new_size: Vector2i) -> void:
 	var x := cam_x + (old.x - new_size.x) / 2
 	var y := cam_y + (old.y - new_size.y) / 2
 	if _locked_x:
-		lock_x(x)
+		_place_lock_x(x)
 	else:
 		max_x = _map_max_x
 		cam_x = clampi(x, 0, max_x)
 	if _locked_y:
-		lock_y(y)
+		_place_hold_y(y, y)
 	else:
 		max_y = _map_max_y
 		cam_y = clampi(y, 0, max_y)
+	_hold_view()
 	_apply()
 
 
@@ -165,7 +177,12 @@ func target_pixel() -> Vector2i:
 ## tick() no la mueva. Un nuevo set_limits_from_map() abre los límites otra vez.
 ## A167: con una vista más ancha que C.BOSS_ARENA_MAX_VIEW_WIDTH, la arena no
 ## crece: min_x sube y max_x baja lo que sobra por cada lado.
+## A275: con el target muerto cierra los límites donde ya está la vista.
 func lock_x(v: int) -> void:
+	_place_lock_x(cam_x if is_target_down() else v)
+
+
+func _place_lock_x(v: int) -> void:
 	cam_x = clampi(v, 0, _map_max_x)
 	_locked_x = true
 	_inset_x = maxi(screen_size().x - C.BOSS_ARENA_MAX_VIEW_WIDTH, 0) / 2
@@ -183,6 +200,10 @@ func lock_y(v: int) -> void:
 ## desde ya, aunque v aún vaya de camino: el límite inferior del jugador sale de max_y y
 ## no debe quedar más arriba que el suelo de la arena.
 func hold_y(v: int, bound: int) -> void:
+	_place_hold_y(cam_y if is_target_down() else v, bound)
+
+
+func _place_hold_y(v: int, bound: int) -> void:
 	_locked_y = true
 	cam_y = clampi(v, 0, _map_max_y)
 	min_y = clampi(bound, 0, _map_max_y)
@@ -198,8 +219,15 @@ func unlock_y() -> void:
 
 
 ## Y que se dibuja: cam_y menos los desplazamientos de las cámaras de jefe.
+## A275: con el target muerto, la que había.
 func view_y() -> int:
+	if is_target_down():
+		return _held_view_y
 	return cam_y - boss_offset_y - arena_offset_y
+
+
+func _hold_view() -> void:
+	_held_view_y = cam_y - boss_offset_y - arena_offset_y
 
 
 ## Coloca la cámara sobre el target como LevelSizeLoad (s2.asm L14837):
@@ -215,6 +243,7 @@ func reset_to_target() -> void:
 	var t := _target_pixel()
 	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x + _inset_x)
 	cam_y = mini(maxi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0), max_y)
+	_hold_view()
 	_apply()
 
 
@@ -227,7 +256,7 @@ func set_target(t: Node2D) -> void:
 ## Un tick de cámara (DeformBgLayer: ScrollHoriz y luego ScrollVerti).
 func tick() -> void:
 	level_driven = true
-	if target == null or not is_instance_valid(target):
+	if target == null or not is_instance_valid(target) or is_target_down():
 		_apply()
 		return
 	var s := screen_size()
@@ -328,6 +357,8 @@ func _scroll_verti(h: int) -> void:
 
 func _apply() -> void:
 	anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	if not is_target_down():
+		_hold_view()
 	global_position = Vector2(cam_x, view_y())
 
 

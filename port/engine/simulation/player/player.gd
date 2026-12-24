@@ -141,6 +141,9 @@ var use_map_switchers := true
 var level_left := 0
 var level_right := -1
 var level_bottom := -1
+## A275: borde inferior de la vista, en píxeles del nivel, para quien la cámara sigue.
+## Lo pone el Level en cada tick. -1 = sin vista: la muerte solo usa level_bottom.
+var death_view_bottom := -1
 
 ## Agua del nivel (A4). null = el acto no tiene agua: nunca bajo el agua.
 var water_level: WaterLevel = null
@@ -511,6 +514,11 @@ func below_bottom(margin: int) -> bool:
 		return false
 	var bottom_edge := level_bottom if level_bottom >= 0 else collision_map.height_px
 	return pixel_y() > bottom_edge + margin
+
+
+## A275: y > borde inferior de la vista + margin. Sin vista (-1) nunca.
+func below_view(margin: int) -> bool:
+	return death_view_bottom != -1 and pixel_y() > death_view_bottom + margin
 
 
 ## Placeholder visual hasta la Fase 3: rectángulo del tamaño de la caja de colisión.

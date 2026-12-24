@@ -388,6 +388,7 @@ func remove_player(p: Player) -> void:
 		p.sound_requested.disconnect(sound_requested.emit)
 		p.sound_stopped.disconnect(sound_stopped.emit)
 	p.driven_by_level = false
+	p.death_view_bottom = -1
 	p.wall_edge_query = Callable()
 	p.ramp = null
 	p.ramp_query = Callable()
@@ -406,7 +407,7 @@ func tick() -> void:
 			# G99 #820 (M = 48): quieto; no se avanza ni toca objetos.
 			_freeze(p)
 			continue
-		p.step()
+		_step_player(p)
 		if has_layout:
 			RotateWheel.update_player(p, wheels)
 			if roll_tunnel != null:
@@ -534,6 +535,12 @@ func release_captured_players() -> void:
 		if is_instance_valid(entry["player"]):
 			release_captured_player(entry["player"])
 	_captured = {}
+
+
+## A275: solo quien sigue la cámara muere al salir de la vista.
+func _step_player(p: Player) -> void:
+	p.death_view_bottom = camera.view_y() + camera.screen_size().y if camera.target == p else -1
+	p.step()
 
 
 func _freeze(p: Player) -> void:

@@ -575,6 +575,8 @@ const DEATH_GRAVITY := 0x38
 ## CheckGameOver: muerto y con y > Camera_Max_Y_pos + $100 pasa a la rutina 8.
 ## Aquí relativo a level_bottom (= Camera_Max_Y_pos + alto de la vista, que en S2
 ## es $E0; ver LEVEL_BOUND_BOTTOM_MARGIN): $100 - $E0 = $20 px bajo el nivel.
+## A275: el mismo margen se cuenta bajo el borde inferior de la vista quieta (224 o
+## 240 px de alto) del jugador que sigue la cámara (S3: Camera_Y_pos + $100).
 const DEATH_GONE_MARGIN := 0x100 - 0xE0
 ## CheckGameOver: "move.w #60,restart_countdown"; Obj01_Gone lo descuenta y
 ## al llegar a 0 reinicia el nivel (aquí: el jugador reaparece en el inicio).

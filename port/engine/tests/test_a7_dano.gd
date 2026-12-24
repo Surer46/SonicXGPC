@@ -138,13 +138,15 @@ func test_golpe_durante_invulnerabilidad() -> Variant:
 # --- Muerte, vidas y reaparición --------------------------------------------------
 
 ## Sin anillos ni escudo: KillCharacter. y_vel = -$700 = -1792, x_vel 0.
-## Obj01_Dead: primero CheckGameOver (y > 1024 + $20 = 1056), luego mueve y
-## suma $38 = 56. Tras n ticks y_sub = 780 * 256 - 1792 n + 28 n (n - 1):
-##   n = 92: -164864 + 234416 = 69552 -> 269232 / 256 = y 1051 (no pasa)
-##   n = 93: -166656 + 239568 = 72912 -> 272592 / 256 = y 1064
-## El tick 94 ve y = 1064 > 1056: fuera de pantalla (Obj01_Gone), vidas
-## 3 -> 2, restart_countdown 60. Baja 1 por tick desde el 95: 1 tras el 153 y
-## 0 en el 154, donde el nivel lo hace reaparecer en start_position con 0
+## Obj01_Dead: primero CheckGameOver (A275: y > borde inferior de la vista
+## quieta + $20; la vista está en Y 780 - 96 = 684, borde 908, límite 940),
+## luego mueve y suma $38 = 56. Tras n ticks
+## y_sub = 780 * 256 - 1792 n + 28 n (n - 1):
+##   n = 82: -146944 + 185976 = 39032 -> 238712 / 256 = y 932 (no pasa)
+##   n = 83: -148736 + 190568 = 41832 -> 241512 / 256 = y 943
+## El tick 84 ve y = 943 > 940: fuera de pantalla (Obj01_Gone), vidas
+## 3 -> 2, restart_countdown 60. Baja 1 por tick desde el 85: 1 tras el 143 y
+## 0 en el 144, donde el nivel lo hace reaparecer en start_position con 0
 ## anillos y las vidas que le quedan.
 func test_muerte_sin_anillos_y_reaparicion() -> Variant:
 	var lv := _lv(_tall_map())
@@ -153,27 +155,27 @@ func test_muerte_sin_anillos_y_reaparicion() -> Variant:
 	var pre := [p.level_bottom, p.lives]
 	PlayerHealth.hurt(p, 210, lv)
 	var r0 := [p.dead, p.hurt, p.ysp, p.xsp, lv.lost_rings.size()]
-	_ticks(lv, 93)
-	var t93 := [p.gone, p.lives, p.pixel_y()]
+	_ticks(lv, 83)
+	var t83 := [p.gone, p.lives, p.pixel_y()]
 	lv.tick()
-	var t94 := [p.gone, p.lives, p.restart_countdown]
+	var t84 := [p.gone, p.lives, p.restart_countdown]
 	_ticks(lv, 59)
-	var t153 := [p.gone, p.restart_countdown]
+	var t143 := [p.gone, p.restart_countdown]
 	lv.tick()
-	var t154 := [p.dead, p.gone, p.pixel_x(), p.pixel_y(), p.grounded, p.lives, p.rings]
+	var t144 := [p.dead, p.gone, p.pixel_x(), p.pixel_y(), p.grounded, p.lives, p.rings]
 	lv.free()
 	if pre != [1024, 3]:
 		return "borde inferior / vidas: %s" % str(pre)
 	if r0 != [true, false, -1792, 0, 0]:
 		return "al morir: %s" % str(r0)
-	if t93 != [false, 3, 1064]:
-		return "tick 93: %s" % str(t93)
-	if t94 != [true, 2, 60]:
-		return "tick 94 (fuera de pantalla): %s" % str(t94)
-	if t153 != [true, 1]:
-		return "tick 153: %s" % str(t153)
-	if t154 != [false, false, 300, 780, true, 2, 0]:
-		return "tick 154 (reaparece): %s" % str(t154)
+	if t83 != [false, 3, 943]:
+		return "tick 83: %s" % str(t83)
+	if t84 != [true, 2, 60]:
+		return "tick 84 (fuera de pantalla): %s" % str(t84)
+	if t143 != [true, 1]:
+		return "tick 143: %s" % str(t143)
+	if t144 != [false, false, 300, 780, true, 2, 0]:
+		return "tick 144 (reaparece): %s" % str(t144)
 	return true
 
 
