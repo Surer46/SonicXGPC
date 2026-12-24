@@ -72,7 +72,7 @@ const EFFECT_OFF_ALPHA := 56.0 / 128.0
 static var cmdline_args_override: Variant = null
 
 ## Jugador cuyo estado se muestra (Player, FlightPlayer o cualquier nodo con
-## score, act_time, rings, lives y opcionalmente hud_active_effects()).
+## score, act_time, rings y lives).
 var target: Node = null
 ## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
 var character := 0
@@ -155,7 +155,7 @@ static func format_time(ticks: int) -> String:
 ## La disposición es la de HudLayout.choose() para este equipo.
 ## Acepta Level/Player o cualquier par que cumpla la interfaz mínima (tamaño de
 ## vista vía hud_view_size() o camera.screen_size(); score, act_time, rings,
-## lives y hud_active_effects() opcional).
+## y lives).
 func setup(p_level: Node, p_player: Node) -> bool:
 	if _level_view_size(p_level) == Vector2i.ZERO:
 		return false
@@ -478,12 +478,6 @@ static func _target_int(p_target: Object, prop: String) -> int:
 static func active_effects(p: Object) -> Array[String]:
 	var out: Array[String] = []
 	if p == null:
-		return out
-	if p.has_method("hud_active_effects"):
-		var raw: Variant = p.call("hud_active_effects")
-		if raw is Array:
-			for item in raw as Array:
-				out.append(str(item))
 		return out
 	if not (p is Player):
 		return out

@@ -23,7 +23,7 @@
       {"id": "escudo_rayo", "imagen": 7817, "textura": "res://assets/ui/efectos/escudo_rayo.png"},
       {"id": "invencible", "imagen": 8564, "textura": "res://assets/ui/efectos/invencible.png"},
       {"id": "zapatillas", "imagen": 1337, "textura": "res://assets/ui/efectos/zapatillas.png"},
-      {"id": "pluma", "textura": "res://assets/ui/efectos/pluma.png"}
+      {"id": "pluma", "imagen": 1772, "textura": "res://assets/ui/efectos/pluma.png"}
     ]
   },
   "estilos": {

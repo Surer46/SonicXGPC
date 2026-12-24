@@ -546,6 +546,8 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 	var explosions_on_pieces := 0
 	var sonic_x_at_59 := 0.0
 	var sonic_x_at_90 := 0.0
+	var sonic_y_at_59 := 0.0
+	var sonic_y_at_90 := 0.0
 
 	var max_ticks := 6000
 	for t in max_ticks:
@@ -570,8 +572,10 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 				explosions_on_pieces = sc.boss_view.explosion_entries.size()
 			elif dt == 59:
 				sonic_x_at_59 = sc.player.x_px()
+				sonic_y_at_59 = sc.player.y_px()
 			elif dt == 90:
 				sonic_x_at_90 = sc.player.x_px()
+				sonic_y_at_90 = sc.player.y_px()
 		if not requested_scenes.is_empty():
 			break
 
@@ -596,8 +600,12 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 		return "tras victoria siguieron gastándose anillos o naciendo asteroides: rings=%d->%d ast=%d->%d" % [
 			rings_at_victory, rings_end, ast_at_victory, ast_end
 		]
-	if sonic_x_at_90 <= sonic_x_at_59 + 30.0:
-		return "Sonic no aceleró a la derecha tras 60 ticks: x59=%s x90=%s" % [str(sonic_x_at_59), str(sonic_x_at_90)]
+	# Del tick 61 al 120 de victoria, Sonic baja y avanza a la derecha (1 px/tick) sin pasar el límite derecho.
+	var max_x_px := float(VIEW_16_9.x - PhysicsConstants.FLIGHT_BOUND_RIGHT_MARGIN_PX)
+	if sonic_y_at_90 < sonic_y_at_59 + 25.0 or sonic_x_at_90 <= sonic_x_at_59 or sonic_x_at_90 > max_x_px:
+		return "Sonic no bajó hacia la derecha tras 60 ticks (sin pasar max_x=%s): x59=%s x90=%s y59=%s y90=%s" % [
+			str(max_x_px), str(sonic_x_at_59), str(sonic_x_at_90), str(sonic_y_at_59), str(sonic_y_at_90)
+		]
 	if not is_equal_approx(fade_end, 1.0):
 		return "fundido a negro de victoria no llegó a 1.0: %s" % str(fade_end)
 	if requested_scenes != ["res://levels/the_doomsday/death_egg_fall.tscn"] or next_from_catalog != "res://levels/final_fall/final_fall_1.tscn":
