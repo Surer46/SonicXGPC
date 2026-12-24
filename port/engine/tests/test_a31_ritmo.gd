@@ -124,6 +124,11 @@ func test_b_ritmo_dibujado() -> Variant:
 			fallback_want.append((100 * k + speed - 1) / speed)
 		var n: int = NEW_WALK_TICKS[i] if px < 6 else NEW_RUN_TICKS[i]
 		var new_want := [n, 2 * n, 3 * n, 4 * n] if n > 0 else fallback_want
+		# A286: a 6 px/tick correr dura un ciclo de 12 ticks repartido entre sus
+		# 8 imágenes (velocidad 67 en el acumulador): las 4 primeras cambian en
+		# los ticks 2, 3, 5 y 6. A 8 px o más el tope da una imagen por tick.
+		if px == 6:
+			new_want = [2, 3, 5, 6]
 		for classic: bool in [false, true]:
 			var got := _changes(px * 256, classic, 4)
 			if got != new_want:
@@ -159,13 +164,14 @@ func test_b_monotono_y_minimo_uno() -> Variant:
 	return true
 
 
-# La duración se fija al empezar la imagen: acelerar a mitad no la acorta.
+# A286: correr usa el acumulador; las animaciones de ticks (caminar, bola,
+# spindash) siguen fijando la duración al empezar la imagen.
 func test_la_duracion_no_cambia_a_mitad_de_imagen() -> Variant:
 	var p := _runner(6 * 256)
 	var a := p.get_node("Animator") as PlayerAnimator
-	a.tick()  # elige correr: la imagen 0 dura 3
-	a.tick()
-	p.gsp = 7 * 256  # sigue en correr; 2 ticks desde la imagen siguiente
+	a.tick()  # elige correr: la imagen 0 sale este tick sin avanzar
+	a.tick()  # suma 67 al acumulador (ciclo de 12 ticks entre 8 imágenes)
+	p.gsp = 7 * 256  # correr a 7 px: espera 2, velocidad 100
 	var changes := []
 	var last := a.frame
 	for t in range(2, 9):
@@ -174,7 +180,8 @@ func test_la_duracion_no_cambia_a_mitad_de_imagen() -> Variant:
 			changes.append(t)
 			last = a.frame
 	p.free()
-	return true if changes == [3, 5, 7] else "cambios %s, esperado [3, 5, 7]" % str(changes)
+	# Desde 67 en el acumulador, a 100 cada tick cambia de imagen en t=2..8.
+	return true if changes == [2, 3, 4, 5, 6, 7, 8] else "cambios %s, esperado [2, 3, 4, 5, 6, 7, 8]" % str(changes)
 
 
 # c) Peel-out: la tabla por tick de carga.
