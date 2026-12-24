@@ -339,8 +339,11 @@ func test_guardar_cargar_por_vista_y_disposicion_y_sanitizar() -> Variant:
 
 	var sanitized := UserSettings.new()
 	sanitized.load_from(TEST_CONFIG)
-	var stick_base := TouchLayout.base_rect_for("stick", WIDE, sanitized.touch_button_size)
-	var stick_rect := Rect2i(stick_base.position + sanitized.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "stick"), stick_base.size)
+	var raw_stick_off := sanitized.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "stick")
+	var tc := TouchControls.new()
+	tc.setup(WIDE, sanitized, false)
+	var stick_rect := tc.piece_rect("stick")
+	tc.free()
 	var hl := HudLayout.shared_default()
 	var stats_base := hl.group_base_rect(HudLayout.PC, "stats", WIDE)
 	var stats_rect := Rect2i(stats_base.position + sanitized.hud_offset(ScreenMode.Aspect.ASPECT_16_9, HudLayout.PC, "stats"), stats_base.size)
@@ -361,9 +364,12 @@ func test_guardar_cargar_por_vista_y_disposicion_y_sanitizar() -> Variant:
 		return "hud offset 4:3 pc incorrecto"
 	if sanitized.touch_button_size != TouchLayout.MAX_BUTTON_SIZE or sanitized.touch_opacity != TouchLayout.DEFAULT_OPACITY:
 		return "valores dañados de tamaño/opacidad no se corrigieron: %d / %d" % [sanitized.touch_button_size, sanitized.touch_opacity]
+	# A248: el offset táctil guardado no se recorta al cargar; se ajusta al dibujar con controls_rect.
+	if raw_stick_off != Vector2i(-5000, 5000):
+		return "offset táctil no se conservó al cargar: %s" % str(raw_stick_off)
 	var wide_bounds := Rect2i(Vector2i.ZERO, WIDE)
-	if not wide_bounds.encloses(stick_rect) or not wide_bounds.encloses(stats_rect):
-		return "offsets fuera de pantalla no se corrigieron: stick=%s stats=%s" % [str(stick_rect), str(stats_rect)]
+	if not ScreenMode.controls_rect(WIDE).encloses(stick_rect) or not wide_bounds.encloses(stats_rect):
+		return "offsets fuera de límites al dibujar/cargar: stick=%s stats=%s" % [str(stick_rect), str(stats_rect)]
 	return true
 
 

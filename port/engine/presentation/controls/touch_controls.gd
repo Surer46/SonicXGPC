@@ -68,8 +68,10 @@ var _stick_arrows: Dictionary = {}
 ## button_id -> {def, sprite, tex_normal, tex_pressed, fingers, enabled, rect}
 var _buttons: Dictionary = {}
 var _stick_rect: Rect2i = Rect2i()
-## Área segura con la que están colocadas las piezas (A167).
+## Área segura para las posiciones de fábrica (A167).
 var _safe_rect := Rect2i()
+## Pantalla completa en coordenadas de la vista (franjas incluidas) para limitar el ajuste.
+var _controls_rect := Rect2i()
 
 var _stick_finger: int = -1
 var _stick_sector: int = -1
@@ -361,9 +363,9 @@ func _load_texture(path: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
-## El área segura puede cambiar sin que cambie la vista (girar el teléfono 180°).
+## El área segura o las franjas pueden cambiar sin que cambie la vista (giro, escalado).
 func _process(delta: float) -> void:
-	if _setup_done and ScreenMode.safe_rect(view_size) != _safe_rect:
+	if _setup_done and (ScreenMode.safe_rect(view_size) != _safe_rect or ScreenMode.controls_rect(view_size) != _controls_rect):
 		_apply_layout()
 	if _stick_motion.advance(delta):
 		_update_stick_visuals()
@@ -373,7 +375,8 @@ func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	_safe_rect = ScreenMode.safe_rect(view_size)
-	var bounds := _safe_rect
+	_controls_rect = ScreenMode.controls_rect(view_size)
+	var bounds := _controls_rect
 
 	var stick_eff := _effective_size_for(aspect, TouchLayout.STICK_ID, s)
 	var stick_scale := TouchLayout.scale_factor(stick_eff)

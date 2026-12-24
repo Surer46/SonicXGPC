@@ -46,6 +46,8 @@ var _stick_arrows: Dictionary = {}
 ## button_id -> {def, sprite, label, tex_normal, tex_pressed, fingers, rect, label_rect}
 var _buttons: Dictionary = {}
 var _stick_rect: Rect2i = Rect2i()
+var _safe_rect: Rect2i = Rect2i()
+var _controls_rect: Rect2i = Rect2i()
 
 var _stick_finger: int = -1
 var _stick_sector: int = -1
@@ -83,6 +85,8 @@ func sync_visibility() -> void:
 
 
 func _process(delta: float) -> void:
+	if _setup_done and (ScreenMode.safe_rect(view_size) != _safe_rect or ScreenMode.controls_rect(view_size) != _controls_rect):
+		_apply_layout()
 	if _stick_motion.advance(delta):
 		_update_stick_visuals()
 
@@ -229,16 +233,17 @@ static func compute_occupied_rects(p_view: Vector2i, p_settings: UserSettings) -
 	var s := p_settings if p_settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(p_view.x)
 	var safe := ScreenMode.safe_rect(p_view)
+	var bounds := ScreenMode.controls_rect(p_view)
 	var out: Array[Rect2] = []
 
 	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
-	out.append(Rect2(_placed_rect(TouchLayout.STICK_ID, stick_eff, safe, s, aspect)))
+	out.append(Rect2(_placed_rect(TouchLayout.STICK_ID, stick_eff, safe, bounds, s, aspect)))
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	for def in TouchLayout.MENU_BUTTON_DEFS:
 		var layout_id := str(def["layout_id"])
 		var b_eff := s.effective_touch_size(aspect, layout_id)
-		var b_rect := Rect2(_placed_rect(layout_id, b_eff, safe, s, aspect))
+		var b_rect := Rect2(_placed_rect(layout_id, b_eff, safe, bounds, s, aspect))
 		var lbl_w := UiText.text_width(str(def["label"]))
 		var lbl_x := floorf(b_rect.position.x + b_rect.size.x * 0.5 - float(lbl_w) * 0.5)
 		var lbl_y := floorf(b_rect.position.y + (b_rect.size.y - float(text_h)) * 0.5)
@@ -248,13 +253,13 @@ static func compute_occupied_rects(p_view: Vector2i, p_settings: UserSettings) -
 
 
 ## Sitio de una pieza: anclada a los bordes del área segura, más el ajuste del
-## usuario sin salirse de ella (como los controles del nivel).
+## usuario sin salirse de los límites de controles (franjas incluidas).
 static func _placed_rect(
-	piece_id: String, size_percent: int, safe: Rect2i, s: UserSettings, aspect: ScreenMode.Aspect
+	piece_id: String, size_percent: int, safe: Rect2i, bounds: Rect2i, s: UserSettings, aspect: ScreenMode.Aspect
 ) -> Rect2i:
 	var rect := TouchLayout.base_rect_for(piece_id, safe.size, size_percent)
 	rect.position += safe.position
-	rect.position += TouchLayout.clamp_offset(rect, s.touch_offset(aspect, piece_id), safe)
+	rect.position += TouchLayout.clamp_offset(rect, s.touch_offset(aspect, piece_id), bounds)
 	return rect
 
 
@@ -336,10 +341,13 @@ func _apply_layout() -> void:
 	var s := _settings if _settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	var safe := ScreenMode.safe_rect(view_size)
+	var bounds := ScreenMode.controls_rect(view_size)
+	_safe_rect = safe
+	_controls_rect = bounds
 
 	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
 	var stick_scale := TouchLayout.scale_factor(stick_eff)
-	_stick_rect = _placed_rect(TouchLayout.STICK_ID, stick_eff, safe, s, aspect)
+	_stick_rect = _placed_rect(TouchLayout.STICK_ID, stick_eff, safe, bounds, s, aspect)
 	if _stick_node != null:
 		_stick_node.position = Vector2(_stick_rect.position)
 		_stick_node.scale = Vector2(stick_scale, stick_scale)
@@ -350,7 +358,7 @@ func _apply_layout() -> void:
 		var layout_id := str(entry["def"]["layout_id"])
 		var b_eff := s.effective_touch_size(aspect, layout_id)
 		var b_scale := TouchLayout.scale_factor(b_eff)
-		var b_rect := _placed_rect(layout_id, b_eff, safe, s, aspect)
+		var b_rect := _placed_rect(layout_id, b_eff, safe, bounds, s, aspect)
 		entry["rect"] = b_rect
 		var sprite: Sprite2D = entry["sprite"]
 		sprite.position = Vector2(b_rect.position)

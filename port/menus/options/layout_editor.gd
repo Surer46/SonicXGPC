@@ -165,7 +165,7 @@ func resize_handle_rect(piece_id: String) -> Rect2i:
 	var r := piece_rect(piece_id)
 	if r.size == Vector2i.ZERO:
 		return Rect2i()
-	var view_rect := Rect2i(Vector2i.ZERO, view_size)
+	var bounds := safe_area_rect()
 	var candidates: Array[Rect2i] = [
 		Rect2i(r.end.x, r.end.y, HANDLE_SIZE, HANDLE_SIZE),
 		Rect2i(r.end.x, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
@@ -173,11 +173,11 @@ func resize_handle_rect(piece_id: String) -> Rect2i:
 		Rect2i(r.position.x - HANDLE_SIZE, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
 	]
 	for cand in candidates:
-		if view_rect.encloses(cand):
+		if bounds.encloses(cand):
 			return cand
 	return Rect2i(
-		clampi(r.end.x, 0, maxi(0, view_size.x - HANDLE_SIZE)),
-		clampi(r.end.y, 0, maxi(0, view_size.y - HANDLE_SIZE)),
+		clampi(r.end.x, bounds.position.x, maxi(bounds.position.x, bounds.end.x - HANDLE_SIZE)),
+		clampi(r.end.y, bounds.position.y, maxi(bounds.position.y, bounds.end.y - HANDLE_SIZE)),
 		HANDLE_SIZE,
 		HANDLE_SIZE
 	)
@@ -222,8 +222,13 @@ func safe_area_rect() -> Rect2i:
 	var view_rect := Rect2i(Vector2i.ZERO, view_size)
 	if typeof(safe_area_override) == TYPE_RECT2I:
 		var ov: Rect2i = safe_area_override
+		if mode == Mode.CONTROLS:
+			return ov if ov.has_area() else ScreenMode.controls_rect(view_size)
 		var clipped := ov.intersection(view_rect)
 		return clipped if clipped.size.x > 0 and clipped.size.y > 0 else view_rect
+
+	if mode == Mode.CONTROLS:
+		return ScreenMode.controls_rect(view_size)
 
 	if ScreenMode.selected == ScreenMode.Aspect.ASPECT_AUTO:
 		return ScreenMode.safe_rect(view_size)
@@ -676,7 +681,13 @@ func _execute_button(button_id: String) -> void:
 			done()
 
 
+func frames_drawer() -> LayoutEditorFrames:
+	return _frames_drawer
+
+
 func _clear_nodes() -> void:
+	if _frames_drawer != null:
+		_frames_drawer.release_hd()
 	for child in get_children():
 		remove_child(child)
 		child.free()
@@ -853,6 +864,15 @@ func _refresh_visuals() -> void:
 
 	_refresh_piece_labels(sel_id)
 
+	if _frames_drawer != null:
+		var aux_texts: Array[UiText] = []
+		if mode == Mode.CONTROLS:
+			if _size_label != null:
+				aux_texts.append(_size_label)
+			if _avail_label != null:
+				aux_texts.append(_avail_label)
+		_frames_drawer.sync_hd(OVERLAY_LAYER * 2, aux_texts, mode == Mode.CONTROLS)
+
 	for i in _button_nodes.size():
 		_button_nodes[i].selected = focus_in_buttons and (i == selected_button)
 
@@ -879,6 +899,7 @@ func _refresh_piece_labels(sel_id: String) -> void:
 	var show_controls_labels := mode == Mode.CONTROLS and sel_id != ""
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	var handle_r := Rect2(resize_handle_rect(sel_id)) if show_controls_labels else Rect2()
+	var bounds := safe_area_rect()
 	if _size_label != null:
 		_size_label.visible = show_controls_labels
 		if show_controls_labels:
@@ -888,13 +909,12 @@ func _refresh_piece_labels(sel_id: String) -> void:
 			@warning_ignore("integer_division")
 			var s_left := sw / 2
 			var s_right := sw - s_left
-			var safe := ScreenMode.safe_rect(view_size)
 			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
-					safe.position.x + s_left, safe.end.x - s_right)
+					bounds.position.x + s_left, bounds.end.x - s_right)
 			var ly := r.position.y - text_h - LABEL_GAP
-			if ly < 0:
+			if ly < bounds.position.y:
 				ly = r.end.y + LABEL_GAP
-			ly = clampi(ly, safe.position.y, safe.end.y - text_h)
+			ly = clampi(ly, bounds.position.y, bounds.end.y - text_h)
 			_size_label.position = Vector2(cx, ly)
 
 	if _avail_label != null:
@@ -909,11 +929,10 @@ func _refresh_piece_labels(sel_id: String) -> void:
 			@warning_ignore("integer_division")
 			var a_left := aw / 2
 			var a_right := aw - a_left
-			var safe := ScreenMode.safe_rect(view_size)
 			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
-					safe.position.x + a_left, safe.end.x - a_right)
+					bounds.position.x + a_left, bounds.end.x - a_right)
 			var size_r := UiText.visible_rect(_size_label)
-			var ay := LayoutEditorFrames.label_y_beside(r, cx - a_left, aw, text_h, size_r, handle_r, view_size.y, LABEL_GAP)
+			var ay := LayoutEditorFrames.label_y_beside(r, cx - a_left, aw, text_h, size_r, handle_r, bounds.end.y, LABEL_GAP, bounds.position.y)
 			_avail_label.position = Vector2(cx, ay)
 
 
