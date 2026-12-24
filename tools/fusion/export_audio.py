@@ -30,15 +30,15 @@ import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
 FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 7, 8, 9, 10)
-EXPECTED_SOUND_COUNT = 92
+EXPECTED_SOUND_COUNT = 93
 MUSIC_MIN_MS = 10_000
 
 # Muestras que el port necesita aunque ningún evento de los frames portados
 # las use. Se exportan y se marcan en todos los frames exportados: cualquier
 # acto con badniks puede pedir la explosión. A152 (decisión de Zuy): el badnik
 # destruido suena con la "Explosion" de la demo original; "boom" es el mismo
-# archivo y no se exporta.
-PORT_ONLY_SOUNDS: tuple[str, ...] = ("Explosion",)
+# archivo y no se exporta. "S3K_6B" es el sonido de reanudar la partida (Zuy).
+PORT_ONLY_SOUNDS: tuple[str, ...] = ("Explosion", "S3K_6B")
 
 _MP3_BITRATES: dict[tuple[int, int], tuple[int, ...]] = {
     (1, 1): (0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448),
