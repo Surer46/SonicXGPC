@@ -64,10 +64,15 @@ func test_piezas_y_ancho_de_caja() -> Variant:
 					want_h = maxi(want_h, int(C.PARALLAX_FF2_HP1_3_LIMIT) + WIDE.y)
 					want_y = -int(entries[i]["y"])
 				var want := Rect2(0, want_y, (428 / a + 2) * a, want_h)
+				var want_repeat := CanvasItem.TEXTURE_REPEAT_ENABLED
+				# Las piezas CENTERED no forman mosaico: la caja es la textura.
+				if p.h_edge == PARALLAX_SCRIPT.HEdge.CENTERED:
+					want = Rect2(Vector2.ZERO, tex.get_size())
+					want_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 				if p.object != entries[i]["object"] or p.sprite != px.get_child(i) \
 						or p.sprite.region_rect != want or p.box_width != int(want.size.x) \
 						or not p.sprite.region_enabled \
-						or p.sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_ENABLED:
+						or p.sprite.texture_repeat != want_repeat:
 					error = "acto %d pieza %d %s: %s esperado %s" % [act, i, p.object, str(p.sprite.region_rect), str(want)]
 					break
 		# Casos a mano: A = 320, 640 y 284.

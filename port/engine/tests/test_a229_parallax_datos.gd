@@ -70,14 +70,17 @@ func test_continuacion_horizontal_por_pieza() -> Variant:
 	var p9: RefCounted = LEVEL_PARALLAX.profile_for(C.FRAME_FINAL_FALL_1)
 	var p10: RefCounted = LEVEL_PARALLAX.profile_for(C.FRAME_FINAL_FALL_2)
 	var wide: Dictionary = p10.horizontal_edge("hp1. 7")
-	var once: Dictionary = p10.horizontal_edge("ff2. 6")
+	var centered: Dictionary = p10.horizontal_edge("ff2. 6")
 	var tile2: Dictionary = p10.horizontal_edge("hp1.4")
 	var tile1: Dictionary = p9.horizontal_edge("hp1. 7")
 	var got := [int(wide.get("mode", -1)), str(wide.get("texture", "")),
-		int(once.get("mode", -1)), int(tile2.get("mode", -1)), int(tile1.get("mode", -1))]
+		int(centered.get("mode", -1)), str(centered.get("texture", "")),
+		int(centered.get("center_x", -1)), int(tile2.get("mode", -1)), int(tile1.get("mode", -1))]
 	var want := [LEVEL_PARALLAX.HEdge.WIDE,
 		"res://assets/final_fall/parallax/ff2_islands_wide.png",
-		LEVEL_PARALLAX.HEdge.ONCE, LEVEL_PARALLAX.HEdge.TILE, LEVEL_PARALLAX.HEdge.TILE]
+		LEVEL_PARALLAX.HEdge.CENTERED,
+		"res://assets/final_fall/parallax/ff2_death_egg.png", 265,
+		LEVEL_PARALLAX.HEdge.TILE, LEVEL_PARALLAX.HEdge.TILE]
 	if got != want:
 		return "continuación: %s esperado %s" % [str(got), str(want)]
 	return true

@@ -5,8 +5,7 @@ extends RefCounted
 ##   una sola isla derecha sin reflejo) cuando la vista es más ancha que 428.
 ##   En 320 y 427 px es idéntica píxel a píxel al original. Si el tramo a
 ##   cubrir supera los 600 px, se rellena con transparente a la derecha.
-## - "ff2. 6" (imagen 8693, 425x423) se dibuja una sola vez sin repetirse en
-##   horizontal en cualquier ancho; a su derecha queda transparente (cielo).
+## - "ff2. 6" usa el modo CENTERED con su textura propia (ver test_a265).
 ## - Las reglas se declaran como dato por pieza (HORIZONTAL_EDGE).
 ## - Las demás piezas, el mosaico vertical, la Y animada, la opacidad y la
 ##   visibilidad no cambian.
@@ -18,9 +17,8 @@ const H := preload("res://engine/tests/helpers.gd")
 const LAYOUT_2 := "res://assets/final_fall/layout/act2.json"
 const WIDE_ISLAND_PATH := "res://assets/final_fall/parallax/ff2_islands_wide.png"
 const IMG_HP1_7 := 8890
-const IMG_FF2_6 := 8693
+const DEATH_EGG_PATH := "res://assets/final_fall/parallax/ff2_death_egg.png"
 const VIEW_HEIGHT := 240
-const VIEWS := [320, 427, 520, 576]
 const WIDE_VIEW_OVER_600 := 640
 
 
@@ -68,10 +66,11 @@ func test_dato_por_pieza() -> Variant:
 			want = PARALLAX_SCRIPT.HEdge.WIDE
 			want_path = WIDE_ISLAND_PATH
 		elif p.object == "ff2. 6":
-			want = PARALLAX_SCRIPT.HEdge.ONCE
-		if p.h_edge != want or p.wide_texture_path != want_path:
+			want = PARALLAX_SCRIPT.HEdge.CENTERED
+			want_path = DEATH_EGG_PATH
+		if p.h_edge != want or p.own_texture_path != want_path:
 			err = "%s h_edge=%d path='%s' esperado (%d, '%s')" % [
-				p.object, p.h_edge, p.wide_texture_path, want, want_path
+				p.object, p.h_edge, p.own_texture_path, want, want_path
 			]
 			break
 	px.free()
@@ -160,51 +159,8 @@ func test_hp1_7_textura_ancha() -> Variant:
 	return true
 
 
-# c) "ff2. 6": un solo Death Egg en 320, 427, 520 y 576; en 427 los 2 px extra
-# (425..426) y en 520/576 todo lo que queda a la derecha de x = 425 es transparente.
-func test_ff2_6_una_sola_vez() -> Variant:
-	var orig := _rgba8(LevelDecor.load_shared_texture(IMG_FF2_6))
-	var ow := orig.get_width()
-	var oh := orig.get_height()
-	if ow != 425 or oh != 423:
-		return "imagen %d inesperada: %dx%d" % [IMG_FF2_6, ow, oh]
-
-	var err := ""
-	for vw: int in VIEWS:
-		var lv := _level(Vector2i(vw, VIEW_HEIGHT), 947, 500)
-		lv.triggers.background_state = H.FF_RULES.BG_STATE_FF2_OUTSIDE
-		var px: Node2D = PARALLAX_SCRIPT.new()
-		px.build(LAYOUT_2, C.FRAME_FINAL_FALL_2)
-		px.step(lv)
-		var p = px.piece("ff2. 6")
-		var composed := _sample_piece_view(p, lv.camera.cam_x, vw)
-		var keep := mini(vw, ow)
-		for x in keep:
-			if err != "":
-				break
-			for y in oh:
-				if composed.get_pixel(x, y) != orig.get_pixel(x, y):
-					err = "vw=%d: Death Egg distinto en (%d, %d)" % [vw, x, y]
-					break
-		if err == "" and vw > ow:
-			for x in range(ow, vw):
-				if err != "":
-					break
-				for y in oh:
-					if composed.get_pixel(x, y).a != 0.0:
-						err = "vw=%d: repetición no transparente en (%d, %d)" % [vw, x, y]
-						break
-		if err == "" and p.sprite.region_rect.size.y != float(oh):
-			err = "vw=%d: alto de ff2. 6 cambió a %f" % [vw, p.sprite.region_rect.size.y]
-		px.free()
-		lv.free()
-		if err != "":
-			return err
-	return true
-
-
-# d) Cambiar de vista (520 -> 427 -> 320 -> 576) actualiza correctamente las
-# texturas derivadas y mantiene opacidad, visibilidad y Y animada intactas.
+# c) Cambiar de vista (520 -> 320 -> 576) actualiza correctamente las texturas
+# derivadas y mantiene opacidad, visibilidad y Y animada intactas.
 func test_cambio_de_vista_y_propiedades() -> Variant:
 	var lv := _level(Vector2i(520, VIEW_HEIGHT), 0, 500)
 	lv.triggers.background_state = H.FF_RULES.BG_STATE_FF2_OUTSIDE
@@ -231,12 +187,12 @@ func test_cambio_de_vista_y_propiedades() -> Variant:
 	px.free()
 	lv.free()
 
-	if w520 != [600, 521]:
-		return "anchos en 520: %s esperado [600, 521]" % str(w520)
-	if w320 != [428, 425]:
-		return "anchos en 320: %s esperado [428, 425]" % str(w320)
-	if w576 != [600, 577]:
-		return "anchos en 576: %s esperado [600, 577]" % str(w576)
+	if w520 != [600, 532]:
+		return "anchos en 520: %s esperado [600, 532]" % str(w520)
+	if w320 != [428, 532]:
+		return "anchos en 320: %s esperado [428, 532]" % str(w320)
+	if w576 != [600, 532]:
+		return "anchos en 576: %s esperado [600, 532]" % str(w576)
 	if not hp_vis or not ff_vis or hp_alpha != 1.0 or ff_alpha != 1.0 or hp_alt_y == 0.0:
 		return "propiedades alteradas: hp_vis=%s ff_vis=%s a=(%f,%f) alt_y=%f" % [
 			str(hp_vis), str(ff_vis), hp_alpha, ff_alpha, hp_alt_y

@@ -22,7 +22,7 @@ extends RefCounted
 ## - La Y dibujada usa la AltY del tick anterior: la animación va después de
 ##   colocar las piezas.
 ## - Continuación horizontal (A179/A186): "hp1. 7" usa su textura ancha propia
-##   y "ff2. 6" se dibuja una sola vez (sin repetir en horizontal).
+##   y "ff2. 6" (A265) se dibuja una sola vez, centrada en la vista.
 
 const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/final_fall/final_fall_background.gd")
@@ -98,8 +98,12 @@ const HORIZONTAL_EDGE := {
 			"mode": LevelParallax.HEdge.WIDE,
 			"texture": "res://assets/final_fall/parallax/ff2_islands_wide.png",
 		},
+		# El dibujo del .mfa viene cortado; el casquete de 107 px que faltaba se
+		# completó con el borde de la misma bola.
 		"ff2. 6": {
-			"mode": LevelParallax.HEdge.ONCE,
+			"mode": LevelParallax.HEdge.CENTERED,
+			"texture": "res://assets/final_fall/parallax/ff2_death_egg.png",
+			"center_x": 265,
 		},
 	},
 }
