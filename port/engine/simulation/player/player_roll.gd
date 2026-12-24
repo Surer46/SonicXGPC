@@ -35,15 +35,20 @@ static func roll_step(p: Player, input: InputState) -> void:
 	PlayerGround.slope_repel(p)
 
 
-## Sonic_Roll: con |gsp| >= $80, sin izquierda/derecha y con abajo, empieza a
-## rodar (radios 14/7, y += 5). El "gsp = $200 si gsp == 0" de Obj01_DoRoll
-## no se alcanza desde aquí (exige |gsp| >= $80) y no se porta.
+## SonicKnux_Roll (Sonic 3): sin izquierda/derecha y con abajo, en el suelo y
+## sin rodar: con |gsp| >= $100 empieza a rodar (radios 14/7, y += 5); con
+## |gsp| < $100 se agacha aunque se siga moviendo (salvo con move_lock o en
+## equilibrio en un borde). Al soltar abajo deja de estar agachado.
 static func roll(p: Player, input: InputState) -> void:
-	if absi(p.gsp) < C.ROLL_MIN_SPEED:
-		return
 	if input.left or input.right or not input.down:
+		if p.move_lock == 0:
+			p.ducking = false
 		return
 	if p.rolling:
+		return
+	if absi(p.gsp) < C.ROLL_MIN_SPEED:
+		if p.move_lock == 0 and (p.gsp != 0 or p.balance == 0):
+			p.ducking = not input.up
 		return
 	start_rolling(p)
 	p._restart_sound(SampleNames.SPIN)
