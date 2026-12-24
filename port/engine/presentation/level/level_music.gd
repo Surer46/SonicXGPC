@@ -74,6 +74,9 @@ var _level_fade_volume := -1
 ## Tope de volumen del nivel pedido por un jefe (-1 = sin tope).
 var _level_cap := -1
 
+## A276: tiempo de invencibilidad visto en el sync anterior, por jugador.
+var _invincible_times: Array = []
+
 var _super_paused_pos := 0.0
 var _super_resume_pending := false
 var _super_form_jingle_active := false
@@ -149,6 +152,14 @@ func sync() -> void:
 		_update_intro_phase()
 
 	var next_state := _desired_state()
+	# A276: si el tiempo de invencibilidad sube (otro monitor), reiniciar la pista.
+	var restart_invincible := false
+	if next_state == State.INVINCIBLE and _active_state == State.INVINCIBLE:
+		restart_invincible = _invincibility_restarted()
+	else:
+		_invincible_times.clear()
+		if next_state == State.INVINCIBLE:
+			_track_invincible_times()
 	if next_state == State.NONE:
 		if _active_track != "":
 			_audio.stop_music()
@@ -175,7 +186,8 @@ func sync() -> void:
 		return
 
 	var same_track := next_state == _active_state and track == _active_track \
-			and loop == _active_loop and _audio.is_music_playing()
+			and loop == _active_loop and _audio.is_music_playing() \
+			and not restart_invincible
 	if same_track:
 		if volume != _active_volume:
 			_active_volume = volume
@@ -272,6 +284,7 @@ func _reset_state() -> void:
 	_boss_defeated_silence = false
 	_level_fade_volume = -1
 	_level_cap = -1
+	_invincible_times.clear()
 	_super_paused_pos = 0.0
 	_super_resume_pending = false
 	_super_form_jingle_active = false
@@ -527,6 +540,38 @@ func _has_invincible_player() -> bool:
 		if is_instance_valid(p) and not p.dead and not p.gone and p.invincible:
 			return true
 	return false
+
+
+func _track_invincible_times() -> void:
+	_invincible_times.clear()
+	var lv := _level as Level
+	if lv == null:
+		return
+	for p: Player in lv.players:
+		if is_instance_valid(p) and p.invincible:
+			_invincible_times.append([p, p.invincibility_time])
+
+
+func _invincibility_restarted() -> bool:
+	var lv := _level as Level
+	if lv == null:
+		_invincible_times.clear()
+		return false
+	var rose := false
+	var next: Array = []
+	for p: Player in lv.players:
+		if not is_instance_valid(p) or not p.invincible:
+			continue
+		var prev := -1
+		for entry: Array in _invincible_times:
+			if entry[0] == p:
+				prev = int(entry[1])
+				break
+		if prev >= 0 and p.invincibility_time > prev:
+			rose = true
+		next.append([p, p.invincibility_time])
+	_invincible_times = next
+	return rose
 
 
 func _has_speed_shoes_player() -> bool:

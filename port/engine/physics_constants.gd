@@ -646,8 +646,11 @@ const MONITOR_ICON_Y_VEL := -0x300
 const MONITOR_ICON_GRAVITY := 0x18
 ## Obj2E: anillos del monitor de anillos ("addi.w #10,(Ring_count)").
 const MONITOR_RINGS := 10
-## Obj2E: "move.w #20*60,invincibility_time" / "move.w #20*60,speedshoes_time".
-const INVINCIBILITY_TIME := 20 * 60
+## Obj2E: "move.w #20*60,invincibility_time". Sonic 2 usa 20*60; aquí manda la
+## decisión de Zuy (A276): la invencibilidad dura lo mismo que su música
+## (DemoInvincibility), que suena hasta 21,9 s.
+const INVINCIBILITY_TIME := 1314
+## Obj2E: "move.w #20*60,speedshoes_time".
 const SPEEDSHOES_TIME := 20 * 60
 ## Obj2E (zapatillas): "move.w #$C00,(Sonic_top_speed) / #$18,(Sonic_acceleration)
 ## / #$80,(Sonic_deceleration)". Como en Sonic_Move y Sonic_ChgJumpDir, la
