@@ -79,7 +79,7 @@ func attach_flight(level: FlightLevel, audio: GameAudio = null,
 		_link(level.boss.boss_defeated, play.bind(SampleNames.FLIGHT_BOSS_DEFEAT).unbind(2))
 		_link(level.boss.rocket_spawned, play.bind(SampleNames.DASH).unbind(4))
 		_link(level.boss.rocket_exploded, play.bind(SampleNames.FLIGHT_HIT).unbind(4))
-		_link(level.boss.laser_phase_changed, _on_laser_phase)
+		_link(level.boss.laser_started, _on_laser_started)
 		_link(level.boss.laser_ended, _on_laser_ended)
 	_ensure_music().attach_flight(level, music_track, music_volume, _audio)
 
@@ -184,8 +184,8 @@ func _on_asteroid_broken_by(_id: int, _size: int, _x_px: float, _y_px: float,
 		play(SampleNames.FLIGHT_EXPLOSION)
 
 
-func _on_laser_phase(id: int, phase: int, _y_px: float) -> void:
-	if phase != FlightBoss.LaserPhase.ACTIVE:
+func _on_laser_started(id: int, _y_px: float) -> void:
+	if _firing_lasers.has(id):
 		return
 	_firing_lasers[id] = true
 	play(SampleNames.FLIGHT_LASER_FIRE)
