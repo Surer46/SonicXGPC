@@ -221,11 +221,12 @@ static func consume_life(p: Object) -> void:
 		p.restart_countdown = 0
 
 
-## Obj01_Dead: CheckGameOver (y > Camera_Max_Y_pos + $100 -> rutina 8,
-## restart_countdown 60, vidas - 1; sin vidas, game over con cuenta 0) y
-## ObjectMoveAndFall (mueve con la velocidad vieja y suma $38).
+## Obj01_Dead: CheckGameOver (rutina 8, restart_countdown 60, vidas - 1; sin vidas,
+## game over con cuenta 0) al salir por debajo de la vista (A275, S3 sub_123C2:
+## Camera_Y_pos + $100) o del nivel, lo que quede más arriba; y ObjectMoveAndFall
+## (mueve con la velocidad vieja y suma $38).
 static func _dead_step(p: Player) -> void:
-	if p.below_bottom(C.DEATH_GONE_MARGIN):
+	if p.below_bottom(C.DEATH_GONE_MARGIN) or p.below_view(C.DEATH_GONE_MARGIN):
 		consume_life(p)
 	p.x_sub += p.xsp
 	p.y_sub += p.ysp
