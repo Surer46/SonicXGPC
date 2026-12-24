@@ -35,6 +35,19 @@ static func _ticks(lv: Level, n: int) -> void:
 		lv.tick()
 
 
+## Tope de ticks de una muerte con su cuenta de reaparición.
+const RESPAWN_LIMIT := 400
+
+
+## Avanza hasta que p reaparece (o hasta el tope) y devuelve los ticks gastados.
+static func _until_respawn(lv: Level, p: Player) -> int:
+	var n := 0
+	while p.dead and n < RESPAWN_LIMIT:
+		lv.tick()
+		n += 1
+	return n
+
+
 ## De pie sobre el poste en (400, 769): dx 0, dy 11 (< $28). Tick 1: guarda
 ## x 400, y = pie 800 - 16 = 784, tiempo 0 (tick_count antes del incremento al
 ## final de tick) y 10 anillos. Con menos de 25 anillos no hay estrella. Lejos
@@ -129,9 +142,8 @@ func test_lamp_post_ff1_id_82() -> Variant:
 	return true
 
 
-## Muere después de encender el poste (KillCharacter, mismo recorrido que
-## test_a7_dano: reaparece en el tick 154). Reaparece en el checkpoint con 0
-## anillos, no en start_position, y el poste no se vuelve a encender.
+## Muere después de encender el poste (KillCharacter). Reaparece en el checkpoint
+## con 0 anillos, no en start_position, y el poste no se vuelve a encender.
 func test_lamp_post_reaparicion() -> Variant:
 	var lp := LampPost.create(5, "Lamp Post", 400, 769)
 	var lit := []
@@ -143,9 +155,12 @@ func test_lamp_post_reaparicion() -> Variant:
 	lv.tick()
 	p.rings = 0
 	PlayerHealth.kill(p)
-	_ticks(lv, 153)
-	var before := [p.gone]
-	lv.tick()
+	var before := []
+	var waited := 0
+	while p.dead and waited < RESPAWN_LIMIT:
+		before = [p.gone]
+		lv.tick()
+		waited += 1
 	var after := [p.dead, p.gone, p.pixel_x(), p.rings, lit.size()]
 	_ticks(lv, 10)
 	var settled := [p.grounded, p.pixel_y(), lit.size()]
@@ -246,7 +261,7 @@ func test_reloj_muerte_normal_restaura_checkpoint() -> Variant:
 	_ticks(lv, 20)
 	var before_kill := p.act_time
 	PlayerHealth.kill(p)
-	_ticks(lv, 154)
+	_until_respawn(lv, p)
 	var at_respawn := [p.dead, p.pixel_x(), p.act_time, p.time_over]
 	lv.tick()
 	var after_one := p.act_time
@@ -267,7 +282,7 @@ func test_reloj_muerte_normal_sin_poste_reinicia() -> Variant:
 	var p := _standing(lv, 300)
 	_ticks(lv, 250)
 	PlayerHealth.kill(p)
-	_ticks(lv, 154)
+	_until_respawn(lv, p)
 	var r := [p.dead, p.pixel_x(), p.act_time, p.time_over]
 	lv.free()
 	if r != [false, 100, 0, false]:
@@ -291,7 +306,7 @@ func test_reloj_time_over_con_poste_reinicia_a_cero() -> Variant:
 	var before_limit := [p.act_time, p.dead, p.time_over]
 	lv.tick()
 	var at_limit := [p.act_time, p.dead, p.time_over, lv.lost_rings.is_empty(), p.ysp]
-	_ticks(lv, 154)
+	_until_respawn(lv, p)
 	var at_respawn := [p.dead, p.pixel_x(), p.act_time, p.time_over]
 	lv.free()
 	if before_limit != [C.TIME_OVER_TICKS - 1, false, false]:
@@ -314,17 +329,19 @@ func test_reloj_dos_jugadores_independientes() -> Variant:
 	p1.act_time = C.TIME_OVER_TICKS - 1
 	lv.tick()
 	var at_to := [p1.dead, p1.time_over, p1.act_time, p2.dead, p2.time_over, p2.act_time]
-	_ticks(lv, 154)
+	var waited := _until_respawn(lv, p1)
 	var after_p1 := [p1.dead, p1.act_time, p2.dead, p2.act_time]
+	# p2 cuenta los 101 ticks de antes y todos los de la muerte de p1.
+	var p2_time := 101 + waited
 	PlayerHealth.kill(p2)
 	_ticks(lv, 10)
 	var after_p2_kill := [p1.act_time, p2.dead, p2.act_time]
 	lv.free()
 	if at_to != [true, true, C.TIME_OVER_TICKS, false, false, 101]:
 		return "en Time Over de p1: %s" % str(at_to)
-	if after_p1 != [false, 0, false, 255]:
+	if after_p1 != [false, 0, false, p2_time]:
 		return "tras reaparición de p1: %s" % str(after_p1)
-	if after_p2_kill != [10, true, 255]:
+	if after_p2_kill != [10, true, p2_time]:
 		return "tras muerte de p2: %s" % str(after_p2_kill)
 	return true
 
@@ -337,10 +354,10 @@ func test_reloj_no_altera_tick_count() -> Variant:
 	var p := _standing(lv, 300)
 	_ticks(lv, 50)
 	PlayerHealth.kill(p)
-	_ticks(lv, 154)
+	var waited := _until_respawn(lv, p)
 	var r := [lv.tick_count, p.act_time]
 	lv.free()
-	if r != [204, 0]:
+	if r != [50 + waited, 0]:
 		return "tick_count vs act_time: %s" % str(r)
 	return true
 

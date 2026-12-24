@@ -147,6 +147,13 @@ func test_bloqueos_y_desplazamientos_no_mueven_la_vista() -> Variant:
 	var cam := lv.camera
 	var start := _view(lv)
 	PlayerHealth.kill(p)
+	# Lejos en X y sin bloqueos todavía: si tick() siguiera al muerto, iría con él.
+	p.set_pixel_position(p.pixel_x() + 500, p.pixel_y())
+	cam.tick()
+	if Vector2i(cam.cam_x, cam.cam_y) != start:
+		var at := Vector2i(cam.cam_x, cam.cam_y)
+		lv.free()
+		return "tick() siguió al muerto: %s (esperado %s)" % [at, start]
 	cam.lock_x(start.x + 50)
 	cam.lock_y(start.y + 50)
 	cam.arena_offset_y = 20
