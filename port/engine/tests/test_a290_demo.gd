@@ -88,8 +88,8 @@ func test_recorrido_de_la_demo_como_en_publicacion() -> Variant:
 	_expect(errors, "actos abiertos tras The Doomsday", _playable_acts(errors), [DOOMSDAY])
 	_expect(errors, "tras la caída", _skip_cutscene(MenuRoutes.FLIGHT_CUTSCENE_SCENE), FF1)
 
-	# HOY: Final Fall 1 pasa directo a Final Fall 2 (A290 pide la cinemática de
-	# Angel Island en medio; ActCatalog la declara tras el Acto 2).
+	# Orden correcto: Final Fall 1 -> Final Fall 2 -> cinemática de Angel Island.
+	# El encargo A290 indicaba por error la cinemática tras el Acto 1.
 	_expect(errors, "tras Final Fall 1", _finish_act(FF1), FF2)
 	_expect(errors, "actos abiertos tras Final Fall 1", _playable_acts(errors), [DOOMSDAY, FF1])
 	_expect(errors, "tras Final Fall 2", _finish_act(FF2), AngelIslandDestruction.SCENE_PATH)
@@ -98,9 +98,8 @@ func test_recorrido_de_la_demo_como_en_publicacion() -> Variant:
 	_expect(errors, "el menú final existe", ResourceLoader.exists(last), true)
 	_expect(errors, "no hay acto tras Final Fall 2", ActCatalog.next_act_scene(FF2), "")
 
-	# HOY: Final Fall 2 terminado no se abre en Act Select; la partida solo lo
-	# cuenta como alcanzado (A290 pide abrir todo lo terminado).
-	_expect(errors, "actos abiertos al acabar", _playable_acts(errors), [DOOMSDAY, FF1])
+	# Final Fall 2 terminado se abre en Act Select gracias a last_finished (A291).
+	_expect(errors, "actos abiertos al acabar", _playable_acts(errors), [DOOMSDAY, FF1, FF2])
 	menu = _main_menu()
 	_expect(errors, "Act Select abierto al acabar", menu.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT), false)
 	_expect(errors, "Sound Test sigue oculto", menu.visible_row_ids().has(MainMenuScreen.ROW_ID_SOUND_TEST), false)

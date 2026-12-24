@@ -123,10 +123,14 @@ func _apply_restart() -> void:
 		_entry_score = players[0].score
 
 
-## Progreso al superar el acto: el acto siguiente (o este, si es el último) con
-## las vidas y los puntos del primer jugador. game_complete no se toca.
+## Progreso al superar el acto: el acto siguiente (o este, si es el último),
+## el acto que se acaba de terminar en last_finished, y las vidas y los puntos
+## del primer jugador. game_complete no se toca.
 func _finished_progress(next_scene: String) -> Dictionary:
 	var progress := progress_for_scene(next_scene if next_scene != "" else _scene_path)
+	var finished := progress_for_scene(_scene_path)
+	if not finished.is_empty():
+		progress["last_finished"] = finished
 	var players: Array = _level.get("players")
 	if not players.is_empty():
 		progress["lives"] = players[0].lives
