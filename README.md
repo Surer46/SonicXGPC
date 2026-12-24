@@ -100,8 +100,9 @@ Nada entra a `main` si una prueba falla.
 - [x] Motor de físicas
 - [x] Final Fall, Acto 1 jugable
 - [ ] Pulir el Acto 1: animaciones, efectos y jefes
-- [ ] Final Fall, Acto 2
-- [ ] Sonido y música
+- [x] Final Fall, Acto 2
+- [x] The Doomsday
+- [x] Sonido y música
 - [ ] Tails y Knuckles
 - [ ] Las otras 12 zonas
 - [ ] Versión para Android
@@ -113,6 +114,7 @@ Zuy dirige el proyecto, decide el diseño y prueba el juego. El código lo escri
 ## Créditos
 
 - **Sonic XG:** Sir Euan y Joseph Waters (Nitemare).
+- **Sonic XG Classic:** Raizir y otros colaboradores, continuación no oficial de la versión de 2012 de Joseph Waters.
 - **Sonic XG Classic: Community's Cut:** Darlex.
 - **Sonic XG+ Classic (este port):** Zuy.
 - **Referencias técnicas:** la comunidad de Sonic Retro y su *Sonic Physics Guide*.
