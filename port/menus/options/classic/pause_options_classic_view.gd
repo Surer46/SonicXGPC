@@ -181,12 +181,12 @@ func show_selection(selected_row: int, values: Dictionary) -> void:
 		row.selected = i == selected_row
 
 
+## La visibilidad de cada fila solo la decide arrange(): al reactivar la vista no
+## reaparecen las que quedan fuera de la lista desplazada.
 func set_active(value: bool) -> void:
 	visible = value
 	if _controls != null:
 		_controls.visible = value
-	for row in _option_rows:
-		row.visible = value
 
 
 func handle_input(event: InputEvent) -> bool:

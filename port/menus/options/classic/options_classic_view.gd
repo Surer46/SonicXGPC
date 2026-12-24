@@ -174,10 +174,10 @@ func show_selection(selected_tab: int, selected_row: int, focus_in_tabs: bool, v
 		if str(row_def["type"]) == "cycle":
 			row_node.value_text = str(values[str(row_def["id"])])
 		row_node.selected = (not focus_in_tabs) and (i == selected_row)
-		if not visible:
-			row_node.visible = false
 
 
+## La visibilidad de cada fila solo dice si cae en la parte de la lista que se ve
+## (arrange); ocultar la vista entera basta con visible.
 func set_active(value: bool) -> void:
 	visible = value
 	_tab_bar.visible = value
@@ -186,9 +186,6 @@ func set_active(value: bool) -> void:
 		_hints.layout(_view, header_rect)
 	if _controls != null:
 		_controls.visible = value
-	if not value:
-		for row in _option_rows:
-			row.visible = false
 
 
 func handle_input(event: InputEvent) -> bool:
