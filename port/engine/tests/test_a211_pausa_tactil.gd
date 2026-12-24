@@ -1,7 +1,7 @@
 extends RefCounted
 ## A211: pausa táctil (PauseTouchView, TiltedImage y su unión con PauseMenu).
 
-const FF2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const FF2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const CONFIG := "user://test_a211_settings.cfg"
 const VIEW := Vector2i(520, 240)
 const WIDTHS: Array[int] = [320, 384, 427, 520]

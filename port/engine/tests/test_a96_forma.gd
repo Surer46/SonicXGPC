@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pruebas de A96: The Doomsday, forma Hyper o Super, estelas, shader y opción en GAME.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
 
 const VIEW_16_9 := Vector2i(427, 240)

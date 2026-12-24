@@ -332,7 +332,8 @@ static func _zone_tokens() -> Dictionary:
 	if dir == null:
 		return zones
 	for sub in dir.get_directories():
-		if sub.begins_with("."):
+		# shared es lo comun a todas las zonas, no una zona.
+		if sub.begins_with(".") or sub == "shared":
 			continue
 		var tokens: Array = [sub, sub.replace("_", " ")]
 		tokens.append_array(ZONE_ALIASES.get(sub, []))
@@ -586,7 +587,7 @@ func test_regla_de_vistas() -> Variant:
 func test_busqueda_de_tokens() -> Variant:
 	var text := "\n".join([
 		"var mode := ScreenMode.new()",
-		"const SCENE := \"res://levels/final_fall/final_fall_1.tscn\"",
+		"const SCENE := \"res://levels/final_fall/act_1/final_fall_1.tscn\"",
 		"# ScreenMode y res://levels/final_fall en un comentario no cuentan",
 		"var parecida := \"ScreenModeExtra\"",
 		"var minuscula := \"screenmode\"",

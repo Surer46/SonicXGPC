@@ -27,7 +27,7 @@ func _recorrer(view: Vector2i) -> String:
 	var assets := FlightSceneAssets.load_from_json(SCENE_JSON)
 	if not assets.is_valid():
 		return "no se pudo cargar %s" % SCENE_JSON
-	var dd := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var cfg: Dictionary = dd.call("backdrop_config")
 	var bg := FlightBackdrop.new()
 	if not bg.setup(assets, cfg, view, 93):

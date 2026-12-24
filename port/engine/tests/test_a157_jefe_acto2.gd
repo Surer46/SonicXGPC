@@ -2,7 +2,7 @@ extends RefCounted
 ## A157: jefe final del Acto 2 (F10 G208-G210).
 
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
-const BOSS := preload("res://levels/final_fall/act2_boss.gd")
+const BOSS := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
 const C = preload("res://engine/physics_constants.gd")
 
 ## Vista de la arena: arriba 1150, abajo 1374.

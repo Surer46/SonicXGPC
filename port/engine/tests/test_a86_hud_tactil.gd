@@ -4,8 +4,8 @@ extends RefCounted
 ## respetando siempre --hud y video/hud; y textura de pausa única en hud_layouts.json.
 
 const TEST_CONFIG := "user://test_a86_hud_tactil.cfg"
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const WIDE := Vector2i(427, 240)
 const MEDIUM := Vector2i(384, 240)
 const CLASSIC := Vector2i(320, 224)

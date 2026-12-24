@@ -5,8 +5,8 @@ extends RefCounted
 ## C.SKID_MIN_SPEED sin constante local.
 
 const C = preload("res://engine/physics_constants.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const OTHER_ZONE := "res://levels/otra_zona"
 const SONIC_HANDLE := PlayerAnimator.SONIC_OBJECT_HANDLE
 const LEVEL_OBJECT_HANDLE := 462  # Effects_Dust01

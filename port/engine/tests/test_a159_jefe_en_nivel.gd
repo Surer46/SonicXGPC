@@ -1,7 +1,7 @@
 extends RefCounted
 ## A159: jefe final del Acto 2 en la escena real (nivel, dibujo, sonido, fin de acto).
 
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const SCREEN := Vector2i(426, 240)
@@ -96,7 +96,7 @@ func test_jefe_creado_por_la_zona() -> Variant:
 	var got := [boss is FinalFallAct2Boss, left, s.level.act_end.boss_required,
 		boss.part_ids.size() if boss != null else 0]
 	s.free()
-	var one: Node = load("res://levels/final_fall/final_fall_1.tscn").instantiate()
+	var one: Node = load("res://levels/final_fall/act_1/final_fall_1.tscn").instantiate()
 	one.setup(SCREEN, true, ReplayInput.new())
 	got.append(one.level.zone_boss == null and one.level.eggman != null)
 	one.free()

@@ -3,7 +3,7 @@ extends RefCounted
 ## y burbujas bajo el agua (#1798-#1801, #1816-#1818).
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN := Vector2i(400, 240)
 
 const EXPLOSION := 424

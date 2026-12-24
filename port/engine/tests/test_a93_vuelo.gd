@@ -1,8 +1,8 @@
 extends RefCounted
 ## Pruebas de A93: The Doomsday, vuelo suave, escenario, HUD, tarjeta, catálogo y F1.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
-const FINAL_FALL_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
+const FINAL_FALL_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
@@ -389,7 +389,7 @@ func test_fondo_sin_huecos_60s_en_tres_vistas_y_death_egg() -> Variant:
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
 	if not assets.is_valid():
 		return "no se pudo cargar port/assets/doomsday/escena.json"
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var cfg: Dictionary = dd_script.call("backdrop_config")
 	if int(cfg.get("falling_right_margin", 0)) != 70:
 		return "falling_right_margin esperado 70, obtenido %d" % int(cfg.get("falling_right_margin", 0))
@@ -515,7 +515,7 @@ func test_catalogo_start_game_y_f1() -> Variant:
 		return "falta miniatura de THE DOOMSDAY: %s" % str(vis_dbg[0]["miniatura"])
 	if vis_rel.size() != ActCatalog.ZONES.size() or str(vis_rel[0]["id"]) != "the_doomsday" or not bool(vis_rel[0]["jugable"]) or not bool(vis_rel[1]["jugable"]) or bool(vis_rel[2]["jugable"]):
 		return "en publicación con 2 actos THE DOOMSDAY y FINAL FALL deben ser jugables y la 3ª bloqueada: %s" % str(vis_rel)
-	if start_scene != "res://levels/the_doomsday/the_doomsday.tscn":
+	if start_scene != "res://levels/the_doomsday/flight/the_doomsday.tscn":
 		return "START GAME debe abrir The Doomsday, dio: %s" % start_scene
 	if not f1_ok or returned != [MenuRoutes.ACT_SELECT_SCENE]:
 		return "F1 en debug no devolvió a Act Select: ok=%s ret=%s" % [str(f1_ok), str(returned)]

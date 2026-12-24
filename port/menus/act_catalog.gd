@@ -19,7 +19,7 @@ const ZONES: Array[Dictionary] = [
 		"nombre": "THE DOOMSDAY",
 		"miniatura": "res://assets/ui/zonas/the_doomsday.png",
 		"actos": [
-			{"nombre": "START", "escena": "res://levels/the_doomsday/the_doomsday.tscn"},
+			{"nombre": "START", "escena": "res://levels/the_doomsday/flight/the_doomsday.tscn"},
 		],
 	},
 	{
@@ -27,10 +27,10 @@ const ZONES: Array[Dictionary] = [
 		"nombre": "FINAL FALL",
 		"miniatura": "res://assets/ui/zonas/final_fall.png",
 		"actos": [
-			{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
+			{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn"},
 			{
 				"nombre": "ACT 2",
-				"escena": "res://levels/final_fall/final_fall_2.tscn",
+				"escena": "res://levels/final_fall/act_2/final_fall_2.tscn",
 				"cinematica": "res://levels/angel_island_destruction/angel_island_destruction.tscn",
 			},
 		],

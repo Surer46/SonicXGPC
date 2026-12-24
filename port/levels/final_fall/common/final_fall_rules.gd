@@ -20,8 +20,8 @@ const ACT_2_START := Vector2i(587, 821)
 ## Estado del contador `background` de Fusion (A17 parallax).
 ## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
 ## Frame 10 (G222 #2186-#2189): outside 2 = 0, outside = 1, inside / inside 2 = 2.
-const BG := preload("res://levels/final_fall/final_fall_background.gd")
-const PARALLAX := preload("res://levels/final_fall/final_fall_parallax.gd")
+const BG := preload("res://levels/final_fall/common/final_fall_background.gd")
+const PARALLAX := preload("res://levels/final_fall/common/final_fall_parallax.gd")
 ## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
 static var _parallax_registered := PARALLAX.register()
 const BG_STATE_FF1_OUTSIDE := BG.FF1_OUTSIDE

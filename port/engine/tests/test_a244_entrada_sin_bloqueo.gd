@@ -2,9 +2,9 @@ extends RefCounted
 ## Pruebas de A244: entrar a un nivel no congela la pantalla (LevelGate,
 ## ScenePreloader y el montaje repartido de The Doomsday).
 
-const FF1 := "res://levels/final_fall/final_fall_1.tscn"
-const FF2 := "res://levels/final_fall/final_fall_2.tscn"
-const DOOMSDAY := "res://levels/the_doomsday/the_doomsday.tscn"
+const FF1 := "res://levels/final_fall/act_1/final_fall_1.tscn"
+const FF2 := "res://levels/final_fall/act_2/final_fall_2.tscn"
+const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const SCRIPT_A := "res://menus/menu_routes.gd"
 const SCRIPT_B := "res://menus/act_catalog.gd"
 const SCRIPT_C := "res://menus/character_catalog.gd"
@@ -15,10 +15,10 @@ const ENTRANCES := [
 	"res://menus/act_select/act_select_screen.gd",
 	"res://menus/data_select/data_select_screen.gd",
 	"res://menus/main_menu/main_menu_screen.gd",
-	"res://levels/level_session.gd",
-	"res://levels/level_pause.gd",
-	"res://levels/the_doomsday/the_doomsday.gd",
-	"res://levels/the_doomsday/death_egg_fall.gd",
+	"res://levels/shared/level_session.gd",
+	"res://levels/shared/level_pause.gd",
+	"res://levels/the_doomsday/flight/the_doomsday.gd",
+	"res://levels/the_doomsday/death_egg_fall/death_egg_fall.gd",
 	"res://levels/angel_island_destruction/angel_island_destruction.gd",
 ]
 

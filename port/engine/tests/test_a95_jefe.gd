@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pruebas de A95: The Doomsday, robot de Eggman, cohetes, láser, victoria y catálogo.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
 const VIEW_4_3 := Vector2i(320, 224)
@@ -330,7 +330,7 @@ func test_cohete_nacimiento_curva_humo_explosiones_y_golpe() -> Variant:
 	b.attack_tick = 59
 
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var bv := FlightBossView.new()
 	var bv_ok := bv.setup(assets, lv, dd_script.call("boss_view_config"), 95)
 
@@ -447,7 +447,7 @@ func test_laser_fases_dano_unico_y_rotura_asteroides() -> Variant:
 	b.attack_tick = 0
 
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var bv := FlightBossView.new()
 	bv.setup(assets, lv, dd_script.call("boss_view_config"), 95)
 
@@ -583,7 +583,7 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 	var rings_end: int = sc.player.rings
 	var ast_end: int = sc.level.hazards.total_asteroids_spawned
 	var fade_end: float = sc.hazards_view.fade_alpha
-	var next_from_catalog := ActCatalog.next_act_scene("res://levels/the_doomsday/the_doomsday.tscn")
+	var next_from_catalog := ActCatalog.next_act_scene("res://levels/the_doomsday/flight/the_doomsday.tscn")
 	sc.free()
 
 	if victory_tick < 0:
@@ -608,7 +608,7 @@ func test_victoria_automatica_piezas_esmeralda_y_paso_a_final_fall() -> Variant:
 		]
 	if not is_equal_approx(fade_end, 1.0):
 		return "fundido a negro de victoria no llegó a 1.0: %s" % str(fade_end)
-	if requested_scenes != ["res://levels/the_doomsday/death_egg_fall.tscn"] or next_from_catalog != "res://levels/final_fall/final_fall_1.tscn":
+	if requested_scenes != ["res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"] or next_from_catalog != "res://levels/final_fall/act_1/final_fall_1.tscn":
 		return "no abrió death_egg_fall.tscn tras la victoria (ni mantuvo final_fall_1 en catálogo): req=%s cat=%s" % [str(requested_scenes), next_from_catalog]
 	return true
 

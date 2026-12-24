@@ -6,7 +6,7 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 
 ## d3 de SolidObject.solid_always para el ariete (altura del jugador encima).
 const D3 := C.SPIKED_RAM_Y_RADIUS + C.SPIKED_RAM_SOLID_EXTRA_D3

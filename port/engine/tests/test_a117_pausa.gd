@@ -1,8 +1,8 @@
 extends RefCounted
 ## A117: menú de pausa (PauseMenu, LevelPause y PauseOptionsPanel).
 
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const DOOMSDAY := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const DOOMSDAY := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const TEST_CONFIG := "user://test_a117_settings.cfg"
 const WIDE := Vector2i(427, 240)
 const CLASSIC := Vector2i(320, 224)

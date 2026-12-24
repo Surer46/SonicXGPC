@@ -3,9 +3,9 @@ extends RefCounted
 ## CutsceneMount y la carga mientras se juega el nivel anterior).
 
 const AID := "res://levels/angel_island_destruction/angel_island_destruction.tscn"
-const DEF := "res://levels/the_doomsday/death_egg_fall.tscn"
-const FF2 := "res://levels/final_fall/final_fall_2.tscn"
-const DOOMSDAY := "res://levels/the_doomsday/the_doomsday.tscn"
+const DEF := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"
+const FF2 := "res://levels/final_fall/act_2/final_fall_2.tscn"
+const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const TEST_SAVE := "user://test_a245_saves.json"
 const MAX_ADVANCES := 20000
 

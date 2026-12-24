@@ -3,7 +3,7 @@ extends RefCounted
 ## una sola pausa, posiciones de fábrica sin solapes y opción STICK (FREE / DIRECTIONAL).
 
 const TEST_CONFIG := "user://test_a87_editor.cfg"
-const LEVEL_SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const LEVEL_SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const WIDE := Vector2i(427, 240)
 const MEDIUM := Vector2i(384, 240)
 const CLASSIC := Vector2i(320, 224)

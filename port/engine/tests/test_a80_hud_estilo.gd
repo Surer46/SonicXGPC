@@ -3,7 +3,7 @@ extends RefCounted
 ## personaje (PLUS) o siempre las azules de la imagen original (CLASSIC). Solo
 ## dibujo: solo toca port/engine/presentation/hud.
 
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN := Vector2i(427, 240)
 const LAYOUTS := "res://engine/presentation/hud/hud_layouts.json"
 ## GUI_ScoreTimeRings (rótulos) y GUI_Icon (vidas).

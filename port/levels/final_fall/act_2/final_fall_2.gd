@@ -1,6 +1,6 @@
-extends "res://levels/act_scene.gd"
+extends "res://levels/shared/act_scene.gd"
 ## Escena jugable de Final Fall acto 2 (A20). El montaje está en
-## levels/act_scene.gd.
+## levels/shared/act_scene.gd.
 
 const COLLISION := "res://assets/final_fall/collision/act2.json"
 const FRAME := 10

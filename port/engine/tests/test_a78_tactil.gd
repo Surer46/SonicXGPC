@@ -5,7 +5,7 @@ extends RefCounted
 
 const TEST_CONFIG := "user://test_a78_settings.cfg"
 const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
-const LEVEL_SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const LEVEL_SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const WIDE := Vector2i(427, 240)
 const CLASSIC := Vector2i(320, 224)
 

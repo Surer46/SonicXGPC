@@ -15,8 +15,8 @@ extends RefCounted
 ##    se conserva entre sus actos y al reiniciar; el nivel a medio montar ni se
 ##    descubre ni avanza.
 
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const COLLISION_1 := "res://assets/final_fall/collision/act1.json"
 const COLLISION_2 := "res://assets/final_fall/collision/act2.json"
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"

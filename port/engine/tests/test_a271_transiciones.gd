@@ -2,8 +2,8 @@ extends RefCounted
 ## A271: fundido a negro antes de la tarjeta de un acto, y presentación otra vez
 ## al reaparecer (CHECKPOINT de la pausa o muerte).
 
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const DOOMSDAY := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const DOOMSDAY := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const MAX_ADVANCES := 20000
 
 

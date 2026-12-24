@@ -8,8 +8,8 @@ extends RefCounted
 const C := preload("res://engine/physics_constants.gd")
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
 const SCENES := {
-	1: preload("res://levels/final_fall/final_fall_1.tscn"),
-	2: preload("res://levels/final_fall/final_fall_2.tscn"),
+	1: preload("res://levels/final_fall/act_1/final_fall_1.tscn"),
+	2: preload("res://levels/final_fall/act_2/final_fall_2.tscn"),
 }
 const SCREEN := Vector2i(427, 240)
 ## Piezas de la rueda: Active 7, Active 6, Active 4 y Rotate Block.

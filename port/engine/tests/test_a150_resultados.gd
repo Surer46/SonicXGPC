@@ -2,8 +2,8 @@ extends RefCounted
 ## A150: cartel de fin de acto. Se mide lo que se ve: posición, textura y
 ## visibilidad de los nodos.
 
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN_4_3 := Vector2i(320, 224)
 const SCREEN_16_9 := Vector2i(427, 240)
 ## Puntos de apoyo finales: personaje, ACT y los tres rótulos.

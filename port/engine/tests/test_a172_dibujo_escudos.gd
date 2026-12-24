@@ -8,7 +8,7 @@ extends RefCounted
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const PLAYER_FX := preload("res://engine/presentation/player/player_effects.gd")
 const LEVEL_FX := preload("res://engine/presentation/level/level_effects.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 
 const SCREEN_BASE := Vector2i(400, 240)
 const EPS := 0.002

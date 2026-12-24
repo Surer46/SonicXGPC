@@ -9,7 +9,7 @@ extends Node2D
 signal next_scene_requested(scene_path: String)
 
 const SCENE_PATH := "res://levels/angel_island_destruction/angel_island_destruction.tscn"
-const FINAL_FALL_2_SCENE := "res://levels/final_fall/final_fall_2.tscn"
+const FINAL_FALL_2_SCENE := "res://levels/final_fall/act_2/final_fall_2.tscn"
 const Z_UI := 1300
 
 var auto_change_scene: bool = true

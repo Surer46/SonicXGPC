@@ -230,8 +230,8 @@ func test_level_audio_anillos_parar_bucle_y_salida() -> Variant:
 
 
 func test_escenas_montan_el_audio() -> Variant:
-	for path: String in ["res://levels/final_fall/final_fall_1.tscn",
-			"res://levels/final_fall/final_fall_2.tscn", "res://levels/the_doomsday/the_doomsday.tscn"]:
+	for path: String in ["res://levels/final_fall/act_1/final_fall_1.tscn",
+			"res://levels/final_fall/act_2/final_fall_2.tscn", "res://levels/the_doomsday/flight/the_doomsday.tscn"]:
 		var sc: Node = (load(path) as PackedScene).instantiate()
 		sc.setup()
 		var has := sc.get_node_or_null("LevelAudio") != null

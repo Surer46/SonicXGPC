@@ -2,7 +2,7 @@ extends RefCounted
 ## A249: aviso SKIP común a las cinemáticas (SkipHint), parpadeo, tiempos de
 ## cada una, texto táctil y posición dentro del área segura.
 
-const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall.tscn")
+const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn")
 const ANGEL_ISLAND_SCENE := preload("res://levels/angel_island_destruction/angel_island_destruction.tscn")
 const VIEW := Vector2i(427, 240)
 

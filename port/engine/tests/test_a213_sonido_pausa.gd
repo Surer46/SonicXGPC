@@ -2,7 +2,7 @@ extends RefCounted
 ## A213: sonidos de la pausa. Efectos de interfaz aparte de los de partida
 ## (GameAudio y SoundPool), avisos de PauseMenu y sonidos de OPTIONS y editores.
 
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const A177 := preload("res://engine/tests/test_a177_efectos_android.gd")
 const OPTIONS := preload("res://menus/options/options_screen.tscn")
 const CONFIG := "user://test_a213_settings.cfg"

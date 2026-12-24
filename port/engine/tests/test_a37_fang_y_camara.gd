@@ -2,7 +2,7 @@ extends RefCounted
 ## A37: corrección del inicio de Fang y bloqueos de cámara en Final Fall Acto 1
 ## (docs/DECISIONES.md, A37).
 
-const ACT1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const ACT1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN := Vector2i(427, 240)
 
 ## Puntos intermedios de la ruta superior del Acto 1 (x, y) para llevar a Sonic

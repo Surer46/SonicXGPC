@@ -1,10 +1,10 @@
 extends RefCounted
 ## Pruebas de A101/A114: escena de la cinemática Death Egg Fall y su enlace desde The Doomsday.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
-const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall.tscn")
-const DEATH_EGG_FALL_PATH := "res://levels/the_doomsday/death_egg_fall.tscn"
-const FINAL_FALL_1_PATH := "res://levels/final_fall/final_fall_1.tscn"
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
+const DEATH_EGG_FALL_SCENE := preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn")
+const DEATH_EGG_FALL_PATH := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"
+const FINAL_FALL_1_PATH := "res://levels/final_fall/act_1/final_fall_1.tscn"
 const MUSIC_ID := "metal_attacks_cutscene_2007"
 const EXPECTED_BG := Color8(64, 64, 224)
 const VIEW_16_9 := Vector2i(427, 240)
@@ -53,7 +53,7 @@ func test_victoria_de_the_doomsday_pide_death_egg_fall_sin_tocar_catalogo() -> V
 	sc._on_victory_finished()
 	sc.free()
 
-	var catalog_next := ActCatalog.next_act_scene("res://levels/the_doomsday/the_doomsday.tscn")
+	var catalog_next := ActCatalog.next_act_scene("res://levels/the_doomsday/flight/the_doomsday.tscn")
 	if requested != [DEATH_EGG_FALL_PATH]:
 		return "The Doomsday pidió %s en vez de %s" % [str(requested), DEATH_EGG_FALL_PATH]
 	if catalog_next != FINAL_FALL_1_PATH:

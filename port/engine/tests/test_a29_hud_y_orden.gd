@@ -3,7 +3,7 @@ extends RefCounted
 ## Solo dibujo. Las posiciones esperadas de "pc" se leen aquí de gui.json, sin
 ## pasar por HudLayout.
 
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SESSION := preload("res://engine/replay/replay_session.tscn")
 const GUI := "res://assets/final_fall/layout/gui.json"
 const SCREEN_16_9 := Vector2i(427, 240)

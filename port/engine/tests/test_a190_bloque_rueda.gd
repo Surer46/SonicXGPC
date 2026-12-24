@@ -2,9 +2,9 @@ extends RefCounted
 ## A190: el bloque central de la rueda de agarres es el dorado en el exterior y
 ## el de las ruinas en el interior, en las escenas reales de los dos actos.
 
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
-const RULES := preload("res://levels/final_fall/final_fall_rules.gd")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
+const RULES := preload("res://levels/final_fall/common/final_fall_rules.gd")
 const SCREEN := Vector2i(400, 240)
 const BLOCK := 1022
 const OUTSIDE_ANIM := 0

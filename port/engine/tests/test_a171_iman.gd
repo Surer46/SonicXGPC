@@ -12,7 +12,7 @@ const H := preload("res://engine/tests/helpers.gd")
 const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 
 
 static func _lv(rings: Array = []) -> Level:

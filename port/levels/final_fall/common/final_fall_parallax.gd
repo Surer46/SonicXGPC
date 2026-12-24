@@ -25,7 +25,7 @@ extends RefCounted
 ##   y "ff2. 6" (A265) se dibuja una sola vez, centrada en la vista.
 
 const C := preload("res://engine/physics_constants.gd")
-const BG := preload("res://levels/final_fall/final_fall_background.gd")
+const BG := preload("res://levels/final_fall/common/final_fall_background.gd")
 
 ## Acciones code 142 / 143 sobre las piezas. HIPÓTESIS (el volcado no da el
 ## nombre): 142 = mostrar, 143 = ocultar. Ver docs/DECISIONES.md, A18b.

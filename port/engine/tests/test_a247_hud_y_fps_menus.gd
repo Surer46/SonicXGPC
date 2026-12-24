@@ -2,7 +2,7 @@ extends RefCounted
 ## A247: el HUD recoloca dígitos y piezas al cambiar de tamaño de vista, y el
 ## contador de FPS esquiva los menús y no esquiva el HUD bajo las opciones táctiles.
 
-const LEVEL_SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const LEVEL_SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const TITLE_SCENE := preload("res://menus/title/title_screen.tscn")
 const MAIN_MENU_SCENE := preload("res://menus/main_menu/main_menu_screen.tscn")
 const ACT_SELECT_SCENE := preload("res://menus/act_select/act_select_screen.tscn")

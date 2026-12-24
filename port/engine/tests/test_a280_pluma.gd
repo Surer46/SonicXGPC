@@ -4,7 +4,7 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const C := preload("res://engine/physics_constants.gd")
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN_16_9 := Vector2i(427, 240)
 const EXPECTED_OFF_ALPHA := 56.0 / 128.0
 

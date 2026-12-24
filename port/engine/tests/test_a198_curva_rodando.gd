@@ -6,7 +6,7 @@ extends RefCounted
 ## es lo más lento y se arma una vez para todo.
 
 const C := preload("res://engine/physics_constants.gd")
-const SCENE := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 
 const MIN_SPEED_PX := 4
 const MAX_SPEED_PX := 24

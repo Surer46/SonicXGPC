@@ -1,6 +1,6 @@
-extends "res://levels/act_scene.gd"
+extends "res://levels/shared/act_scene.gd"
 ## Primera escena jugable (A13): Final Fall acto 1. El montaje está en
-## levels/act_scene.gd.
+## levels/shared/act_scene.gd.
 
 const COLLISION := "res://assets/final_fall/collision/act1.json"
 const FRAME := 9

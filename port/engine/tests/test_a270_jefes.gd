@@ -4,7 +4,7 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
-const BOSS := preload("res://levels/final_fall/act2_boss.gd")
+const BOSS := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
 const WATER := "res://assets/water/water.json"
 const ACTS := [
 	["res://assets/final_fall/collision/act1.json", "res://assets/final_fall/layout/act1.json", 9],

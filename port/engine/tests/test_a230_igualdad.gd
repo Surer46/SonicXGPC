@@ -6,8 +6,8 @@ extends RefCounted
 ## fijos. Los valores esperados se midieron ANTES del refactor: si cambian, la
 ## prueba dice cuál cambió.
 
-const SimScript := preload("res://levels/the_doomsday/death_egg_fall_sim.gd")
-const SCENES := preload("res://levels/final_fall/act2_scenes.gd")
+const SimScript := preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall_sim.gd")
+const SCENES := preload("res://levels/final_fall/act_2/scenes/act2_scenes.gd")
 
 const DEATH_EGG_MAX_TICKS := 3000
 const ACT2_TICKS := 700
