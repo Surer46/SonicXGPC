@@ -675,7 +675,8 @@ const BADNIK_FLOOR_MAX := 12
 ## Motobug (HazardEnemy_Test 2, #2169-2188). Imagen 42 x 24.
 const MOTOBUG_TOUCH_HW := 21
 const MOTOBUG_TOUCH_HH := 12
-const MOTOBUG_Y_RADIUS := 12
+# La imagen es par: su última fila queda 11 px por debajo del centro (A259).
+const MOTOBUG_Y_RADIUS := 11
 ## x = C + cos(D) * 30 (truncado simétrico por cuadrante), D += 2 grados por
 ## frame (180 pasos por vuelta). Tabla entera fija para determinismo entre
 ## plataformas (sin punto flotante).
@@ -770,7 +771,8 @@ const SHOOTER_SHOT_HALF := 3
 ## Frog / Mantis Badnik (#1624-1663). Imagen 33 x 29.
 const FROG_TOUCH_HW := 16
 const FROG_TOUCH_HH := 14
-const FROG_Y_RADIUS := 14
+# Tras saltar, su última fila opaca queda 13 px por debajo del centro (A259).
+const FROG_Y_RADIUS := 13
 ## Salta con el jugador delante a menos de 100 px en x y +-100 en y.
 const FROG_JUMP_RANGE_X := 100
 const FROG_JUMP_RANGE_Y := 100
