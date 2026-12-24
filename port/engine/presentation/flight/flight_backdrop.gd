@@ -19,10 +19,10 @@ const Z_SKY := -40
 const Z_STARS := -30
 ## El mar queda detrás del cuerpo que cae.
 const Z_SEA := -15
-## Las explosiones van detrás del cuerpo (y sobre el mar).
-const Z_EXPLOSIONS := -10
-## El cuerpo va delante del mar y de las explosiones.
-const Z_FALLING := -5
+## El cuerpo va delante del mar y detrás de las explosiones.
+const Z_FALLING := -10
+## Las explosiones van delante del cuerpo y detrás de todo lo jugable.
+const Z_EXPLOSIONS := -5
 
 var view_size: Vector2i = Vector2i(427, 240)
 var tick_count: int = 0
