@@ -1,5 +1,5 @@
 class_name UiText
-extends Node2D
+extends UiImageNode
 ## Texto de interfaz con fuente pixel-art compartida (A75).
 ##
 ## Solo dibujo: pinta cada palabra con su caja del color de fondo (1 px alrededor
@@ -17,24 +17,14 @@ var text: String = "":
 		if text == value:
 			return
 		text = value
-		_dirty = true
-		queue_redraw()
-
-var selected: bool = false:
-	set(value):
-		if selected == value:
-			return
-		selected = value
-		_dirty = true
-		queue_redraw()
+		_invalidate()
 
 var disabled: bool = false:
 	set(value):
 		if disabled == value:
 			return
 		disabled = value
-		_dirty = true
-		queue_redraw()
+		_invalidate()
 
 var align: Align = Align.LEFT:
 	set(value):
@@ -42,10 +32,6 @@ var align: Align = Align.LEFT:
 			return
 		align = value
 		queue_redraw()
-
-var _dirty := true
-var _image: Image = null
-var _texture: ImageTexture = null
 
 
 static func _layout(value: String, warn_missing: bool) -> Dictionary:
@@ -150,6 +136,12 @@ static func visible_rect(node: UiText) -> Rect2:
 	return Rect2(node.position.x + node.align_offset_x(), node.position.y, text_width(node.text), h)
 
 
+## Zona pulsable de un texto: su rectángulo visible con `pad` de margen.
+static func hit_rect(node: UiText, pad: float) -> Rect2:
+	var r := visible_rect(node)
+	return r.grow(pad) if r.size != Vector2.ZERO else Rect2()
+
+
 func align_offset_x() -> int:
 	var w := text_width(text)
 	match align:
@@ -161,18 +153,5 @@ func align_offset_x() -> int:
 			return 0
 
 
-func _rebuild() -> void:
-	_dirty = false
-	_image = compose_image()
-	if _image == null:
-		_texture = null
-	else:
-		_texture = ImageTexture.create_from_image(_image)
-
-
-func _draw() -> void:
-	if _dirty:
-		_rebuild()
-	if _texture == null:
-		return
-	draw_texture(_texture, Vector2(align_offset_x(), 0))
+func _draw_offset() -> Vector2:
+	return Vector2(align_offset_x(), 0)

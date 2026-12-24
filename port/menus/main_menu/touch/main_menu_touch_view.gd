@@ -48,8 +48,6 @@ const HEADER_GAP := 2
 const LEFT_DROP := 24.0
 const RIGHT_DROP := 2.0
 const LABEL_DROP := 48
-## Vecinos a más de esta distancia (en opciones) no se dibujan.
-const VISIBLE_DISTANCE := 1.5
 ## Puntos de la cinta respecto al centro: alturas y, en separaciones, los codos.
 const RIBBON_LEFT_Y := 74
 const RIBBON_FLAT_Y := 30
@@ -359,14 +357,12 @@ func _refresh() -> void:
 	var middle := center_index()
 	for i in _items.size():
 		var item: Dictionary = _items[i]
-		var t := float(i) - _motion.position_index()
-		var drop := minf(-t, 1.0) * LEFT_DROP if t < 0.0 else minf(t, 1.0) * RIGHT_DROP
-		var at := (_center + Vector2(t * _spacing, drop)).round()
+		var at := (_center + _motion.wave_offset(i, _spacing, LEFT_DROP, RIGHT_DROP)).round()
 		var item_medal: TouchMedal = item["medal"]
 		item_medal.position = at
 		item_medal.set_radius(roundi(lerpf(SIDE_RADIUS, _center_radius, _motion.proximity(i))))
 		item_medal.set_selected(i == middle)
-		item_medal.visible = absf(t) < VISIBLE_DISTANCE
+		item_medal.visible = _motion.is_in_view(i)
 		_place_art(item, item_medal, bool(_options[i]["locked"]))
 
 		var label: UiText = item["label"]

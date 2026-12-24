@@ -94,9 +94,7 @@ func setup(
 	p_check_scenes: bool = true,
 	p_characters: Variant = null
 ) -> void:
-	DebugLevelReturn.disarm()
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	MenuScreenSetup.begin(self, p_size, p_mobile)
 	_catalog_source = p_catalog if typeof(p_catalog) == TYPE_ARRAY else ActCatalog.ZONES
 	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 	_check_scene_exists = p_check_scenes
@@ -107,7 +105,6 @@ func setup(
 	selected_zone_index = 0
 	selected_act_index = 0
 	selected_character_index = 0
-	missing_assets.clear()
 
 	_build_nodes()
 	_init_characters()
@@ -124,10 +121,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
+	MenuScreenSetup.route_input(self, event)
 
 
 func step() -> void:
@@ -282,10 +276,6 @@ func debug_label_node() -> UiText:
 
 
 func header() -> MenuHeader:
-	return _views.header
-
-
-func header_sprite() -> Sprite2D:
 	return _views.header
 
 

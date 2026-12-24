@@ -48,6 +48,13 @@ static func detect_brand(joy_name: String = "") -> Brand:
 	return Brand.XBOX
 
 
+## Textura del icono; null si no hay ruta o el archivo no existe.
+static func load_icon(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
 ## Ruta del icono del botón según posición física y marca del mando.
 ## En Nintendo, A/B y X/Y están invertidos respecto a Xbox (posición física).
 static func icon_path_for_button(button_index: int, brand: Brand) -> String:

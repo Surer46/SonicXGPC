@@ -79,52 +79,28 @@ func setup(
 	var ast_handles: Dictionary = p_config.get("asteroid_handles", {})
 	for sz in [FlightHazards.AsteroidSize.SMALL, FlightHazards.AsteroidSize.MEDIUM, FlightHazards.AsteroidSize.LARGE]:
 		var h := int(ast_handles.get(sz, -1))
-		var anim := _load_anim(p_assets, h, 100)
+		var anim := FlightSprites.load_first_anim(p_assets, h, 100)
 		if anim.is_empty():
 			return false
 		_asteroid_anims[sz] = anim
 
 	_debris_anims.clear()
 	for dh in p_config.get("debris_handles", []):
-		var anim := _load_anim(p_assets, int(dh), 25)
+		var anim := FlightSprites.load_first_anim(p_assets, int(dh), 25)
 		if not anim.is_empty():
 			_debris_anims.append(anim)
 	if _debris_anims.is_empty():
 		return false
 
-	_ring_anim = _load_anim(p_assets, int(p_config.get("ring_handle", -1)), 28)
-	_sparkle_anim = _load_anim(p_assets, int(p_config.get("sparkle_handle", -1)), 15)
-	_lost_ring_anim = _load_anim(p_assets, int(p_config.get("lost_ring_handle", -1)), 28)
+	_ring_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("ring_handle", -1)), 28)
+	_sparkle_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("sparkle_handle", -1)), 15)
+	_lost_ring_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("lost_ring_handle", -1)), 28)
 	if _ring_anim.is_empty() or _sparkle_anim.is_empty() or _lost_ring_anim.is_empty():
 		return false
 
 	_build_fade_overlay()
 	_connect_signals()
 	return true
-
-
-func _load_anim(p_assets: FlightSceneAssets, handle: int, default_speed: int) -> Dictionary:
-	if handle < 0:
-		return {}
-	var raw := p_assets.object_first_animation(handle)
-	if raw.is_empty():
-		return {}
-	var textures: Array[Texture2D] = []
-	var hotspots: Array[Vector2i] = []
-	for img_id in raw.get("frames", []):
-		var tex := p_assets.load_image_texture(int(img_id))
-		if tex == null:
-			return {}
-		textures.append(tex)
-		hotspots.append(p_assets.image_hotspot(int(img_id)))
-	if textures.is_empty():
-		return {}
-	return {
-		"textures": textures,
-		"hotspots": hotspots,
-		"speed": maxi(1, int(raw.get("speed", default_speed))),
-		"loop": bool(raw.get("loop", true)),
-	}
 
 
 ## A167: cambia el ancho de la vista.
@@ -183,24 +159,9 @@ func clear_visuals() -> void:
 			remove_child(sp)
 			sp.free()
 	ring_sprites.clear()
-	for e in debris_entries:
-		var sp: Sprite2D = e["sprite"]
-		if is_instance_valid(sp):
-			remove_child(sp)
-			sp.free()
-	debris_entries.clear()
-	for e in sparkle_entries:
-		var sp: Sprite2D = e["sprite"]
-		if is_instance_valid(sp):
-			remove_child(sp)
-			sp.free()
-	sparkle_entries.clear()
-	for e in lost_ring_entries:
-		var sp: Sprite2D = e["sprite"]
-		if is_instance_valid(sp):
-			remove_child(sp)
-			sp.free()
-	lost_ring_entries.clear()
+	FlightSprites.free_entries(debris_entries)
+	FlightSprites.free_entries(sparkle_entries)
+	FlightSprites.free_entries(lost_ring_entries)
 	fade_alpha = 0.0
 	if fade_rect != null:
 		fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -308,7 +269,7 @@ func tick() -> void:
 	_sync_asteroids()
 	_sync_rings()
 	_step_debris()
-	_step_sparkles()
+	FlightSprites.step_oneshot(sparkle_entries, _sparkle_anim)
 	_step_lost_rings()
 	_sync_fade()
 
@@ -380,33 +341,6 @@ func _step_debris() -> void:
 	debris_entries = keep
 
 
-func _step_sparkles() -> void:
-	if sparkle_entries.is_empty():
-		return
-	var textures: Array = _sparkle_anim["textures"]
-	var hotspots: Array = _sparkle_anim["hotspots"]
-	var speed := int(_sparkle_anim["speed"])
-	var keep: Array[Dictionary] = []
-	for e in sparkle_entries:
-		var frame := int(e["frame"])
-		var accum := int(e["accum"]) + speed
-		while accum >= FRAME_STEP:
-			accum -= FRAME_STEP
-			frame += 1
-		var sp: Sprite2D = e["sprite"]
-		if frame >= textures.size():
-			remove_child(sp)
-			sp.free()
-			continue
-		e["frame"] = frame
-		e["accum"] = accum
-		sp.texture = textures[frame] as Texture2D
-		var hs: Vector2i = hotspots[frame]
-		sp.position = Vector2(roundi(float(e["x"])) - hs.x, roundi(float(e["y"])) - hs.y)
-		keep.append(e)
-	sparkle_entries = keep
-
-
 func _step_lost_rings() -> void:
 	if lost_ring_entries.is_empty():
 		return
@@ -463,11 +397,4 @@ func _sync_fade() -> void:
 
 
 func _make_sprite(node_name: String, tex: Texture2D, z: int) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.name = node_name
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.texture = tex
-	sp.z_index = z
-	add_child(sp)
-	return sp
+	return FlightSprites.make_sprite(self, node_name, tex, z)

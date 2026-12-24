@@ -110,10 +110,22 @@ func update_state(state: Dictionary) -> void:
 			_slot_states.append(s as Dictionary if typeof(s) == TYPE_DICTIONARY else {})
 
 	var safe: Rect2i = state.get("safe_rect", Rect2i(Vector2i.ZERO, _view_size))
-	var min_col := int(state.get("min_col", 0))
-	var max_col := int(state.get("max_col", 9))
+	_layout_arrows(safe, int(state.get("min_col", 0)), int(state.get("max_col", 9)))
+	_layout_banner()
+	_layout_indicator(safe)
+	# Diálogo de confirmación de borrado.
+	_set_dialog_visible(_confirm_open)
+	if _confirm_open:
+		_layout_dialog(int(state.get("confirm_slot", 1)), str(state.get("confirm_zone_name", "")))
+	queue_redraw()
 
-	# Flechas laterales.
+
+func _text_line_height() -> int:
+	return UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+
+
+## Flechas laterales.
+func _layout_arrows(safe: Rect2i, min_col: int, max_col: int) -> void:
 	if _left_arrow != null and _left_arrow.texture != null:
 		_left_arrow.visible = (not _confirm_open) and (_selected_col > min_col)
 		var lh := int(_left_arrow.texture.get_height())
@@ -124,15 +136,18 @@ func update_state(state: Dictionary) -> void:
 		var rh := int(_right_arrow.texture.get_height())
 		_right_arrow.position = Vector2(safe.end.x - ARROW_EDGE_MARGIN - rw, _card_center_y - int(rh / 2))
 
-	# Banner DELETE MODE.
+
+## Banner DELETE MODE.
+func _layout_banner() -> void:
 	var banner_y := BANNER_Y_CLASSIC if _view_size.y <= 224 else BANNER_Y_WIDE
 	var banner_x := int((_view_size.x - BANNER_W) / 2)
 	_banner_rect = Rect2(banner_x, banner_y, BANNER_W, BANNER_H)
 	_banner_text.visible = _delete_mode
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	_banner_text.position = Vector2(int(_view_size.x / 2), banner_y + int((BANNER_H - text_h) / 2))
+	_banner_text.position = Vector2(int(_view_size.x / 2), banner_y + int((BANNER_H - _text_line_height()) / 2))
 
-	# Indicador de 10 casillas abajo a la izquierda.
+
+## Indicador de 10 casillas abajo a la izquierda.
+func _layout_indicator(safe: Rect2i) -> void:
 	var bar_w := INDICATOR_COUNT * INDICATOR_BOX_SIZE + (INDICATOR_COUNT - 1) * INDICATOR_BOX_GAP + 2 * INDICATOR_PAD_X
 	var bar_h := INDICATOR_BOX_SIZE + 2 * INDICATOR_PAD_Y
 	var bar_x := safe.position.x + INDICATOR_LEFT_MARGIN
@@ -143,47 +158,47 @@ func update_state(state: Dictionary) -> void:
 		var bx := bar_x + INDICATOR_PAD_X + i * (INDICATOR_BOX_SIZE + INDICATOR_BOX_GAP)
 		_indicator_rects.append(Rect2(bx, bar_y + INDICATOR_PAD_Y, INDICATOR_BOX_SIZE, INDICATOR_BOX_SIZE))
 
-	# Diálogo de confirmación de borrado.
-	_set_dialog_visible(_confirm_open)
-	if _confirm_open:
-		var dx := int((_view_size.x - DIALOG_W) / 2)
-		var dy := int((_view_size.y - DIALOG_H) / 2) + 12
-		_dialog_rect = Rect2(dx, dy, DIALOG_W, DIALOG_H)
-		var slot_num := int(state.get("confirm_slot", 1))
-		var zone_name := str(state.get("confirm_zone_name", ""))
-		_dialog_title.text = "DELETE SLOT %d" % slot_num
-		_dialog_title.selected = false
-		_dialog_title.position = Vector2(dx + int((DIALOG_W - 24) / 2), dy + 11)
-		_dialog_zone.text = zone_name
-		_dialog_zone.selected = false
-		_dialog_zone.position = Vector2(dx + int((DIALOG_W - 24) / 2), dy + 25)
 
-		if _dialog_robotnik != null and _dialog_robotnik.texture != null:
-			_dialog_robotnik.position = Vector2(dx + DIALOG_W - 42, dy - 60)
+func _layout_dialog(slot_num: int, zone_name: String) -> void:
+	var dx := int((_view_size.x - DIALOG_W) / 2)
+	var dy := int((_view_size.y - DIALOG_H) / 2) + 12
+	_dialog_rect = Rect2(dx, dy, DIALOG_W, DIALOG_H)
+	_dialog_title.text = "DELETE SLOT %d" % slot_num
+	_dialog_title.selected = false
+	_dialog_title.position = Vector2(dx + int((DIALOG_W - 24) / 2), dy + 11)
+	_dialog_zone.text = zone_name
+	_dialog_zone.selected = false
+	_dialog_zone.position = Vector2(dx + int((DIALOG_W - 24) / 2), dy + 25)
 
-		var total_bw := 2 * BUTTON_W + BUTTON_GAP
-		var btn_x := dx + int((DIALOG_W - total_bw) / 2)
-		var btn_y := dy + DIALOG_H - BUTTON_H - 10
-		_btn_no_rect = Rect2(btn_x, btn_y, BUTTON_W, BUTTON_H)
-		_btn_yes_rect = Rect2(btn_x + BUTTON_W + BUTTON_GAP, btn_y, BUTTON_W, BUTTON_H)
+	if _dialog_robotnik != null and _dialog_robotnik.texture != null:
+		_dialog_robotnik.position = Vector2(dx + DIALOG_W - 42, dy - 60)
 
-		_btn_no_text.selected = (_confirm_choice == 0)
-		_btn_yes_text.selected = (_confirm_choice == 1)
-		_btn_no_text.position = Vector2(btn_x + int(BUTTON_W / 2), btn_y + int((BUTTON_H - text_h) / 2))
-		_btn_yes_text.position = Vector2(btn_x + BUTTON_W + BUTTON_GAP + int(BUTTON_W / 2), btn_y + int((BUTTON_H - text_h) / 2))
+	var total_bw := 2 * BUTTON_W + BUTTON_GAP
+	var btn_x := dx + int((DIALOG_W - total_bw) / 2)
+	var btn_y := dy + DIALOG_H - BUTTON_H - 10
+	_btn_no_rect = Rect2(btn_x, btn_y, BUTTON_W, BUTTON_H)
+	_btn_yes_rect = Rect2(btn_x + BUTTON_W + BUTTON_GAP, btn_y, BUTTON_W, BUTTON_H)
 
-		if _dialog_cursor != null and _dialog_cursor.texture != null:
-			var cur_w := int(_dialog_cursor.texture.get_width())
-			var cur_h := int(_dialog_cursor.texture.get_height())
-			var target_rect := _btn_no_rect if _confirm_choice == 0 else _btn_yes_rect
-			var target_lbl := LABEL_NO if _confirm_choice == 0 else LABEL_YES
-			var tw := UiText.text_width(target_lbl)
-			_dialog_cursor.visible = true
-			_dialog_cursor.position = Vector2(
-				target_rect.position.x + (BUTTON_W - tw) * 0.5 - cur_w - 4.0,
-				target_rect.position.y + (BUTTON_H - cur_h) * 0.5
-			)
-	queue_redraw()
+	var text_y := btn_y + int((BUTTON_H - _text_line_height()) / 2)
+	_btn_no_text.selected = (_confirm_choice == 0)
+	_btn_yes_text.selected = (_confirm_choice == 1)
+	_btn_no_text.position = Vector2(btn_x + int(BUTTON_W / 2), text_y)
+	_btn_yes_text.position = Vector2(btn_x + BUTTON_W + BUTTON_GAP + int(BUTTON_W / 2), text_y)
+	_place_dialog_cursor()
+
+
+func _place_dialog_cursor() -> void:
+	if _dialog_cursor == null or _dialog_cursor.texture == null:
+		return
+	var cur_w := int(_dialog_cursor.texture.get_width())
+	var cur_h := int(_dialog_cursor.texture.get_height())
+	var target_rect := _btn_no_rect if _confirm_choice == 0 else _btn_yes_rect
+	var tw := UiText.text_width(LABEL_NO if _confirm_choice == 0 else LABEL_YES)
+	_dialog_cursor.visible = true
+	_dialog_cursor.position = Vector2(
+		target_rect.position.x + (BUTTON_W - tw) * 0.5 - cur_w - 4.0,
+		target_rect.position.y + (BUTTON_H - cur_h) * 0.5
+	)
 
 
 func left_arrow_hit_rect() -> Rect2:

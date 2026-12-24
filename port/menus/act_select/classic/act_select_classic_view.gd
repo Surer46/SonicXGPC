@@ -214,20 +214,8 @@ func thumb_locked_label_node() -> UiText:
 	return _thumb_locked_label
 
 
-func arrow_left_node() -> UiText:
-	return _arrow_left
-
-
-func arrow_right_node() -> UiText:
-	return _arrow_right
-
-
 func arrows_visible() -> bool:
 	return _arrow_left.visible and _arrow_right.visible
-
-
-func zone_name_node() -> UiText:
-	return _zone_name_text
 
 
 func act_nodes() -> Array[UiText]:

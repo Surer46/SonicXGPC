@@ -93,13 +93,10 @@ func setup(
 	p_settings: UserSettings = null,
 	p_audio: GameAudio = null
 ) -> void:
-	DebugLevelReturn.disarm()
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	MenuScreenSetup.begin(self, p_size, p_mobile)
 	_settings = p_settings if p_settings != null else UserSettings.active()
 	_audio = p_audio if p_audio != null else GameAudio.shared()
 
-	missing_assets.clear()
 	selected_tab = TAB_MUSIC
 	selected_index = 0
 	scroll_offset = 0
@@ -127,10 +124,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
+	MenuScreenSetup.route_input(self, event)
 
 
 func step() -> void:

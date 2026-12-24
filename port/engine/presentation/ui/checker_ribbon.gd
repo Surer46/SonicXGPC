@@ -92,10 +92,6 @@ func get_tile_sprites() -> Array[Sprite2D]:
 	return _sprites.duplicate()
 
 
-func tile_indices() -> Array[int]:
-	return _tile_indices.duplicate()
-
-
 func hotspots() -> Array[Vector2i]:
 	return _hotspots.duplicate()
 

@@ -44,10 +44,6 @@ func set_tabs(labels: Array[String]) -> void:
 	layout(_view_width, _margin_x, _bar_y)
 
 
-func tab_count() -> int:
-	return _labels.size()
-
-
 func layout(view_width: int, margin_x: int, y: int) -> void:
 	_view_width = view_width
 	_margin_x = margin_x

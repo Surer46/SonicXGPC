@@ -11,27 +11,23 @@ signal settings_changed
 signal move_hud_requested
 signal back_requested
 
-enum GamepadBrand { XBOX, PLAYSTATION, NINTENDO }
-
-const MANDO_DIR := "res://assets/ui/tactil/mando/"
 const CONTROLS_HEADER_Y := 48
 const CONTROLS_START_Y := 64
 const CONTROLS_STEP_Y := 21
-const ICON_SIZE := 20
 const RESET_BACK_GAP := 16
 const HUD_RESET_GAP := 16
 const TEXT_PRESS_KEY := "PRESS KEY"
 const COL_KEYBOARD := BindingCapture.COL_KEYBOARD
 const COL_GAMEPAD := BindingCapture.COL_GAMEPAD
-
-## Sobrescritura de nombre de mando para pruebas (String o null).
-static var joy_name_override: Variant = null
 const VALUE_GAP := 8
+## Margen pulsable de los textos.
+const TEXT_HIT_PAD := 4
 
 var _keyboard := true
 var selected_row: int = 0
 var selected_column: int = COL_KEYBOARD
 ## La comparten la pantalla o el panel que la montan.
+
 var capture := BindingCapture.new()
 var scroll_offset: int = 0
 
@@ -40,8 +36,7 @@ var _rows: Array[Dictionary] = []
 var _header_kb: UiText = null
 var _header_gp: UiText = null
 var _row_nodes: Array[Dictionary] = []
-var _icon_cache: Dictionary = {}
-var _last_brand: GamepadBrand = GamepadBrand.XBOX
+var _last_brand: GamepadIcons.Brand = GamepadIcons.Brand.XBOX
 var _has_layout := false
 var _scroll_active := false
 var _visible_count: int = 0
@@ -55,17 +50,20 @@ var _last_pad: int = 2
 var _last_max_bottom_y: int = -1
 
 
-static func detect_brand(joy_name: String = "") -> GamepadBrand:
-	var name_str := joy_name
-	if name_str == "" and typeof(joy_name_override) == TYPE_STRING:
-		name_str = str(joy_name_override)
-	return int(GamepadIcons.detect_brand(name_str)) as GamepadBrand
-
-
-## Ruta del icono del botón según posición física y marca del mando.
-## En Nintendo, A/B y X/Y están invertidos respecto a Xbox (posición física).
-static func icon_path_for_button(button_index: int, brand: GamepadBrand) -> String:
-	return GamepadIcons.icon_path_for_button(button_index, int(brand) as GamepadIcons.Brand)
+## Medidas de una disposición de la tabla.
+class Metrics:
+	var text_h := 0
+	var icon_dy := 0
+	var gp_header_w := 0
+	var icon_x := 0
+	var view_w := 0
+	var has_hud := false
+	var bind_count := 0
+	var head := 0
+	var action_y := 0
+	var reset_x := 0
+	var bottom_pad := 0
+	var step_y := 0
 
 
 func setup(p_settings: UserSettings, p_rows: Array[Dictionary], keyboard := true) -> void:
@@ -106,7 +104,7 @@ func capturing_cell_rect() -> Rect2:
 	if str(entry["type"]) != "bind":
 		return Rect2()
 	if selected_column == COL_KEYBOARD:
-		return _text_hit_rect(entry["kb"] as UiText)
+		return UiText.hit_rect(entry["kb"] as UiText, TEXT_HIT_PAD)
 	return _gamepad_cell_hit_rect(entry)
 
 
@@ -137,10 +135,10 @@ func layout(
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	@warning_ignore("integer_division")
-	var icon_dy := (text_h - ICON_SIZE) / 2
+	var icon_dy := (text_h - GamepadIcons.ICON_SIZE) / 2
 	var gp_header_w := UiText.text_width("GAMEPAD")
 	@warning_ignore("integer_division")
-	var icon_x := gp_x + (gp_header_w - ICON_SIZE) / 2
+	var icon_x := gp_x + (gp_header_w - GamepadIcons.ICON_SIZE) / 2
 	var eff_view_w := view_width if view_width > 0 else gp_x + gp_header_w + margin
 
 	var has_hud := false
@@ -158,7 +156,7 @@ func layout(
 	if has_hud:
 		reset_x = maxi(kb_x, margin + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
 
-	var bottom_pad := maxi(text_h, icon_dy + ICON_SIZE)
+	var bottom_pad := maxi(text_h, icon_dy + GamepadIcons.ICON_SIZE)
 	var step_y := CONTROLS_STEP_Y
 	if bind_count > 1:
 		var max_bottom := action_y - 2
@@ -166,92 +164,103 @@ func layout(
 			@warning_ignore("integer_division")
 			step_y = maxi(text_h + 2, (max_bottom - bottom_pad - CONTROLS_START_Y) / (bind_count - 1))
 
-	var needs_scroll := false
-	if not touch_rects.is_empty() or max_bottom_y >= 0:
-		if bind_count > 1 and step_y < ICON_SIZE:
-			needs_scroll = true
-		var check_bind_idx := 0
-		if not needs_scroll:
-			for entry in _row_nodes:
-				var rtype := str(entry["type"])
-				var y := CONTROLS_START_Y + check_bind_idx * step_y
-				var y_top := float(y) + position.y
-				var y_bottom := float(y + text_h) + position.y
-				var row_left := margin
-				var row_right := gp_x + gp_header_w
-				if not touch_rects.is_empty():
-					var band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-					row_left = band.x
-					row_right = band.y
-				var x_left := row_left
-				var x_right := gp_x + gp_header_w
-				if rtype == "bind":
-					y_top = float(y + mini(0, icon_dy)) + position.y
-					y_bottom = float(y + bottom_pad) + position.y
-					var slot_id := str(entry["id"])
-					var joy_btn := int(_settings.joy_bindings.get(slot_id, JOY_BUTTON_INVALID)) if _settings != null else JOY_BUTTON_INVALID
-					var has_icon := icon_path_for_button(joy_btn, _last_brand) != ""
-					var bind_right := icon_x + ICON_SIZE if has_icon else gp_x + UiText.text_width(UserSettings.joy_display_name(joy_btn))
-					if not touch_rects.is_empty():
-						var b_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-						x_left = b_band.x
-						if bind_right > b_band.y or x_left + UiText.text_width(str(entry["id"])) + 4 > kb_x:
-							needs_scroll = true
-							break
-					check_bind_idx += 1
-				elif rtype == "value":
-					continue
-				elif rtype == "move_hud":
-					y = action_y
-					y_top = float(y) + position.y
-					y_bottom = float(y + text_h) + position.y
-					if not touch_rects.is_empty():
-						var t_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-						x_left = t_band.x
-						row_right = t_band.y
-					var r_x := maxi(kb_x, x_left + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
-					x_right = r_x + UiText.text_width("RESET")
-					if x_right > row_right:
-						needs_scroll = true
-						break
-				elif rtype == "reset":
-					y = action_y
-					y_top = float(y) + position.y
-					y_bottom = float(y + text_h) + position.y
-					var rs_left := margin
-					if not touch_rects.is_empty():
-						var rs_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-						rs_left = rs_band.x
-						row_right = rs_band.y
-					var base_x := maxi(kb_x, rs_left + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else kb_x
-					x_left = base_x
-					x_right = base_x + UiText.text_width("RESET")
-					if x_right > row_right:
-						needs_scroll = true
-						break
-				else:
-					y = back_y
-					y_top = float(y) + position.y
-					y_bottom = float(y + text_h) + position.y
-					if not touch_rects.is_empty():
-						var bk_band := MenuTouchFit.touch_safe_x_for_band(y_top, y_bottom, margin, eff_view_w - margin, touch_rects, eff_view_w, pad)
-						x_left = bk_band.x
-						row_right = bk_band.y
-					x_right = x_left + UiText.text_width("BACK")
-					if x_right > row_right:
-						needs_scroll = true
-						break
-				if max_bottom_y >= 0 and y_bottom > float(max_bottom_y):
-					needs_scroll = true
-					break
+	var m := Metrics.new()
+	m.text_h = text_h
+	m.icon_dy = icon_dy
+	m.gp_header_w = gp_header_w
+	m.icon_x = icon_x
+	m.view_w = eff_view_w
+	m.has_hud = has_hud
+	m.bind_count = bind_count
+	m.head = head
+	m.action_y = action_y
+	m.reset_x = reset_x
+	m.bottom_pad = bottom_pad
+	m.step_y = step_y
+	_scroll_active = _needs_scroll(m)
+	_arrange_rows(m)
 
-	_scroll_active = needs_scroll
-	if needs_scroll:
-		var limit_y := max_bottom_y if max_bottom_y >= 0 else back_y + text_h
-		if not touch_rects.is_empty():
-			var safe_top := MenuTouchFit.touch_safe_top(limit_y + 1000, touch_rects, pad)
-			limit_y = mini(limit_y, safe_top) if max_bottom_y >= 0 else safe_top
-		var local_limit := limit_y - int(roundf(position.y))
+
+## Si la tabla entera, sin desplazar, tapa los táctiles o pasa del límite.
+func _needs_scroll(m: Metrics) -> bool:
+	if _last_touch_rects.is_empty() and _last_max_bottom_y < 0:
+		return false
+	if m.bind_count > 1 and m.step_y < GamepadIcons.ICON_SIZE:
+		return true
+	var bind_idx := 0
+	for entry in _row_nodes:
+		var rtype := str(entry["type"])
+		if rtype == "value":
+			continue
+		if _row_overflows(m, entry, CONTROLS_START_Y + bind_idx * m.step_y):
+			return true
+		if rtype == "bind":
+			bind_idx += 1
+	return false
+
+
+## Franja [izquierda, derecha] que la franja local [y0, y1] tiene libre.
+func _band(m: Metrics, y0: int, y1: int) -> Vector2i:
+	if _last_touch_rects.is_empty():
+		return Vector2i(_last_margin, _last_gp_x + m.gp_header_w)
+	var band := MenuTouchFit.touch_safe_x_for_band(
+		float(y0) + position.y, float(y1) + position.y,
+		_last_margin, m.view_w - _last_margin, _last_touch_rects, m.view_w, _last_pad
+	)
+	return Vector2i(int(band.x), int(band.y))
+
+
+func _row_overflows(m: Metrics, entry: Dictionary, bind_y: int) -> bool:
+	var rtype := str(entry["type"])
+	var kb_x := _last_kb_x
+	var y0 := bind_y
+	var y1 := bind_y + m.text_h
+	var too_wide := false
+	if rtype == "bind":
+		y0 = bind_y + mini(0, m.icon_dy)
+		y1 = bind_y + m.bottom_pad
+		var slot_id := str(entry["id"])
+		var joy_btn := int(_settings.joy_bindings.get(slot_id, JOY_BUTTON_INVALID)) if _settings != null else JOY_BUTTON_INVALID
+		var has_icon := GamepadIcons.icon_path_for_button(joy_btn, _last_brand) != ""
+		var bind_right := m.icon_x + GamepadIcons.ICON_SIZE if has_icon else _last_gp_x + UiText.text_width(UserSettings.joy_display_name(joy_btn))
+		if not _last_touch_rects.is_empty():
+			var free := _band(m, y0, y1)
+			too_wide = bind_right > free.y or free.x + UiText.text_width(slot_id) + 4 > kb_x
+	else:
+		y0 = m.action_y if rtype == "move_hud" or rtype == "reset" else _last_back_y
+		y1 = y0 + m.text_h
+		var free := _band(m, y0, y1)
+		var hud_w := UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP
+		var right := 0
+		if rtype == "move_hud":
+			right = maxi(kb_x, free.x + hud_w) + UiText.text_width("RESET")
+		elif rtype == "reset":
+			right = (maxi(kb_x, free.x + hud_w) if m.has_hud else kb_x) + UiText.text_width("RESET")
+		else:
+			right = free.x + UiText.text_width("BACK")
+		too_wide = right > free.y
+	return too_wide or (_last_max_bottom_y >= 0 and float(y1) + position.y > float(_last_max_bottom_y))
+
+
+func _arrange_rows(m: Metrics) -> void:
+	var margin := _last_margin
+	var kb_x := _last_kb_x
+	var gp_x := _last_gp_x
+	var back_y := _last_back_y
+	var touch_rects := _last_touch_rects
+	var pad := _last_pad
+	var text_h := m.text_h
+	var icon_dy := m.icon_dy
+	var icon_x := m.icon_x
+	var eff_view_w := m.view_w
+	var has_hud := m.has_hud
+	var head := m.head
+	var action_y := m.action_y
+	var reset_x := m.reset_x
+	var bottom_pad := m.bottom_pad
+	var step_y := m.step_y
+	if _scroll_active:
+		var local_limit := _scroll_limit_y(text_h) - int(roundf(position.y))
 		var scroll_step := CONTROLS_STEP_Y
 		var avail := local_limit - CONTROLS_START_Y - bottom_pad
 		var max_vis := 1
@@ -308,6 +317,15 @@ func layout(
 			else:
 				var lx := _left_x(back_y, back_y + text_h, margin, touch_rects, eff_view_w, pad)
 				(entry["action_text"] as UiText).position = Vector2(lx, back_y)
+
+
+## Borde inferior, en pantalla, que la lista desplazable no puede pasar.
+func _scroll_limit_y(text_h: int) -> int:
+	var limit_y := _last_max_bottom_y if _last_max_bottom_y >= 0 else _last_back_y + text_h
+	if not _last_touch_rects.is_empty():
+		var safe_top := MenuTouchFit.touch_safe_top(limit_y + 1000, _last_touch_rects, _last_pad)
+		limit_y = mini(limit_y, safe_top) if _last_max_bottom_y >= 0 else safe_top
+	return limit_y
 
 
 ## Las filas de valor (INTERFACE, solo en móvil) van primero, en la línea de la
@@ -375,7 +393,7 @@ func refresh(focus_in_tabs: bool) -> void:
 				_last_pad,
 				_last_max_bottom_y
 			)
-	_last_brand = detect_brand()
+	_last_brand = GamepadIcons.detect_brand()
 	for i in _row_nodes.size():
 		var entry: Dictionary = _row_nodes[i]
 		var entry_vis := bool(entry.get("visible", true))
@@ -400,8 +418,8 @@ func refresh(focus_in_tabs: bool) -> void:
 			kb.selected = is_sel and selected_column == COL_KEYBOARD
 
 			var joy_btn := int(_settings.joy_bindings.get(slot_id, JOY_BUTTON_INVALID))
-			var icon_path := "" if cap_gp else icon_path_for_button(joy_btn, _last_brand)
-			var icon_tex := _load_icon(icon_path) if icon_path != "" else null
+			var icon_path := "" if cap_gp else GamepadIcons.icon_path_for_button(joy_btn, _last_brand)
+			var icon_tex := GamepadIcons.load_icon(icon_path)
 			if icon_tex != null:
 				gp_icon.texture = icon_tex
 				gp_icon.visible = true
@@ -469,7 +487,7 @@ func handle_pointer(pos: Vector2) -> Dictionary:
 			continue
 		var rtype := str(entry["type"])
 		if rtype == "bind":
-			if _text_hit_rect(entry["kb"] as UiText).has_point(pos):
+			if UiText.hit_rect(entry["kb"] as UiText, TEXT_HIT_PAD).has_point(pos):
 				selected_row = i
 				selected_column = COL_KEYBOARD
 				start_capture()
@@ -480,12 +498,12 @@ func handle_pointer(pos: Vector2) -> Dictionary:
 				start_capture()
 				return {"hit": true, "activated": false}
 		elif rtype == "value":
-			if _text_hit_rect(entry["label"] as UiText).has_point(pos) \
-					or _text_hit_rect(entry["value"] as UiText).has_point(pos):
+			if UiText.hit_rect(entry["label"] as UiText, TEXT_HIT_PAD).has_point(pos) \
+					or UiText.hit_rect(entry["value"] as UiText, TEXT_HIT_PAD).has_point(pos):
 				selected_row = i
 				return {"hit": true, "activated": true}
 		else:
-			if _text_hit_rect(entry["action_text"] as UiText).has_point(pos):
+			if UiText.hit_rect(entry["action_text"] as UiText, TEXT_HIT_PAD).has_point(pos):
 				selected_row = i
 				return {"hit": true, "activated": true}
 	return {"hit": false, "activated": false}
@@ -495,7 +513,7 @@ func cell_hit_rect(slot_id: String, column: int) -> Rect2:
 	for entry in _row_nodes:
 		if str(entry["id"]) == slot_id and str(entry["type"]) == "bind":
 			if column == COL_KEYBOARD:
-				return _text_hit_rect(entry["kb"] as UiText)
+				return UiText.hit_rect(entry["kb"] as UiText, TEXT_HIT_PAD)
 			return _gamepad_cell_hit_rect(entry)
 	return Rect2()
 
@@ -503,7 +521,7 @@ func cell_hit_rect(slot_id: String, column: int) -> Rect2:
 func action_hit_rect(row_id: String) -> Rect2:
 	for entry in _row_nodes:
 		if str(entry["id"]) == row_id and entry.has("action_text"):
-			return _text_hit_rect(entry["action_text"] as UiText)
+			return UiText.hit_rect(entry["action_text"] as UiText, TEXT_HIT_PAD)
 	return Rect2()
 
 
@@ -524,7 +542,7 @@ func gamepad_text_node(slot_id: String) -> UiText:
 func visible_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for hdr in [_header_kb, _header_gp]:
-		var hr := _text_rect(hdr)
+		var hr := UiText.visible_rect(hdr)
 		if hr.size != Vector2.ZERO:
 			out.append(hr)
 	for entry in _row_nodes:
@@ -532,7 +550,7 @@ func visible_rects() -> Array[Rect2]:
 			continue
 		for key in ["label", "kb", "gp", "value", "action_text"]:
 			if entry.has(key):
-				var r := _text_rect(entry[key] as UiText)
+				var r := UiText.visible_rect(entry[key] as UiText)
 				if r.size != Vector2.ZERO:
 					out.append(r)
 		if entry.has("gp_icon"):
@@ -604,36 +622,9 @@ func _make_ui_text(node_name: String, value: String, align_mode: UiText.Align) -
 	return t
 
 
-func _load_icon(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _icon_cache.has(path):
-		return _icon_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		return null
-	var tex := load(path) as Texture2D
-	_icon_cache[path] = tex
-	return tex
-
-
 func _gamepad_cell_hit_rect(entry: Dictionary) -> Rect2:
 	var sp := entry["gp_icon"] as Sprite2D
 	if sp != null and sp.visible and sp.texture != null:
 		var r := Rect2(sp.position, sp.texture.get_size())
 		return Rect2(r.position.x - 4, r.position.y - 2, r.size.x + 8, r.size.y + 4)
-	return _text_hit_rect(entry["gp"] as UiText)
-
-
-static func _text_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	var w := UiText.text_width(t.text)
-	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return Rect2(t.position.x + t.align_offset_x(), t.position.y, w, h)
-
-
-static func _text_hit_rect(t: UiText) -> Rect2:
-	var r := _text_rect(t)
-	if r.size == Vector2.ZERO:
-		return Rect2()
-	return Rect2(r.position.x - 4, r.position.y - 4, r.size.x + 8, r.size.y + 8)
+	return UiText.hit_rect(entry["gp"] as UiText, TEXT_HIT_PAD)

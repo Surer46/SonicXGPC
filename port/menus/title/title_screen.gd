@@ -102,12 +102,6 @@ func setup(p_size: Vector2i = VIEW_WIDE, p_mobile: Variant = null) -> void:
 	_apply_phase_visuals()
 
 
-func set_mobile(value: bool) -> void:
-	_is_mobile = value
-	if _prompt_text != null:
-		_prompt_text.text = MenuRoutes.title_prompt(_is_mobile)
-
-
 func is_mobile() -> bool:
 	return _is_mobile
 

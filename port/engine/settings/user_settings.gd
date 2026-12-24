@@ -131,10 +131,6 @@ static func is_classic_hud() -> bool:
 	return active().hud_style == HudStyle.CLASSIC
 
 
-static func is_hyper_doomsday() -> bool:
-	return active().doomsday_form == DoomsdayForm.HYPER
-
-
 static func is_super_stars_enabled() -> bool:
 	return active().super_stars
 

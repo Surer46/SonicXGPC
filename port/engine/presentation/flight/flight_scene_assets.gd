@@ -49,11 +49,6 @@ func image_hotspot(image_id: int) -> Vector2i:
 	return Vector2i.ZERO
 
 
-func image_size(image_id: int) -> Vector2i:
-	var info := image_info(image_id)
-	return Vector2i(int(info.get("ancho", 0)), int(info.get("alto", 0)))
-
-
 func load_image_texture(image_id: int) -> Texture2D:
 	if _textures.has(image_id):
 		return _textures[image_id] as Texture2D

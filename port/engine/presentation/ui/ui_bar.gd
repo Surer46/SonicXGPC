@@ -1,5 +1,5 @@
 class_name UiBar
-extends Node2D
+extends UiImageNode
 ## Barra de 16 segmentos de 7x10 px con borde oscuro de 1 px (A75).
 ##
 ## Solo dibujo: los segmentos llenos usan el degradado elegido o normal de
@@ -11,20 +11,7 @@ var value: int = 0:
 		if value == clamped:
 			return
 		value = clamped
-		_dirty = true
-		queue_redraw()
-
-var selected: bool = false:
-	set(v):
-		if selected == v:
-			return
-		selected = v
-		_dirty = true
-		queue_redraw()
-
-var _dirty := true
-var _image: Image = null
-var _texture: ImageTexture = null
+		_invalidate()
 
 
 static func compose_image_for(bar_value: int, is_selected: bool) -> Image:
@@ -60,20 +47,3 @@ static func compose_image_for(bar_value: int, is_selected: bool) -> Image:
 
 func compose_image() -> Image:
 	return compose_image_for(value, selected)
-
-
-func _rebuild() -> void:
-	_dirty = false
-	_image = compose_image()
-	if _image == null:
-		_texture = null
-	else:
-		_texture = ImageTexture.create_from_image(_image)
-
-
-func _draw() -> void:
-	if _dirty:
-		_rebuild()
-	if _texture == null:
-		return
-	draw_texture(_texture, Vector2.ZERO)

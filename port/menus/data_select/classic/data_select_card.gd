@@ -311,10 +311,6 @@ func zone_name_text() -> String:
 	return _zone_full_name if _zone_bar_text != null and _zone_bar_text.visible else ""
 
 
-func zone_name_lines() -> Array[String]:
-	return _zone_lines.duplicate() if _zone_bar_text != null and _zone_bar_text.visible else []
-
-
 func badge_label_text() -> String:
 	return _badge_text.text if _badge_text != null and _badge_text.visible else ""
 
@@ -337,10 +333,6 @@ func portrait_rect() -> Rect2:
 
 func lives_label_text() -> String:
 	return _lives_text.text if _lives_text != null and _lives_text.visible else ""
-
-
-func char_name_label_text() -> String:
-	return _char_name_text.text if _char_name_text != null and _char_name_text.visible else ""
 
 
 func _enable_slot_frame(enabled: bool) -> void:

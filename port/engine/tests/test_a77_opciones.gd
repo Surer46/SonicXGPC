@@ -22,7 +22,7 @@ static func _isolate() -> Dictionary:
 	TouchAvailability.reset_runtime_state()
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = false
-	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.joy_name_override = null
 	GamepadIcons.reset_overrides()
 	UiInputHints.reset_runtime_state()
 	MenuRoutes.consume_main_menu_row()
@@ -37,7 +37,7 @@ static func _restore(state: Dictionary) -> void:
 	ScreenMode.config_path = str(state["config_path"])
 	UserSettings.playable_character_count = int(state["chars"])
 	TouchAvailability.reset_runtime_state()
-	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.joy_name_override = null
 	GamepadIcons.reset_overrides()
 	UiInputHints.reset_runtime_state()
 	MenuRoutes.consume_main_menu_row()

@@ -39,7 +39,6 @@ const RIBBON_LEFT_Y := 30
 const RIBBON_RIGHT_Y := -16
 const LEFT_DROP := 16.0
 const RIGHT_DROP := -6.0
-const VISIBLE_DISTANCE := 1.5
 
 const CHAR_X_WIDE := 36
 const CHAR_X_COMPACT := 28
@@ -322,20 +321,12 @@ func act_title_node(index: int) -> TouchTitle:
 	return _act_items[index]["title"]
 
 
-func act_fallback_label(index: int) -> UiText:
-	return _act_items[index]["fallback_label"]
-
-
 func act_dev_label(index: int) -> UiText:
 	return _act_items[index]["dev_label"]
 
 
 func char_medal(index: int) -> TouchMedal:
 	return _char_items[index]["medal"]
-
-
-func char_portrait(index: int) -> Sprite2D:
-	return _char_items[index]["portrait"]
 
 
 func char_count() -> int:
@@ -579,16 +570,14 @@ func _refresh() -> void:
 	for i in _zone_items.size():
 		var item: Dictionary = _zone_items[i]
 		var zone: Dictionary = _zones[i]
-		var t := float(i) - _motion.position_index()
-		var drop := minf(-t, 1.0) * LEFT_DROP if t < 0.0 else minf(t, 1.0) * RIGHT_DROP
-		var at := (_center + Vector2(t * _spacing, drop)).round()
+		var at := (_center + _motion.wave_offset(i, _spacing, LEFT_DROP, RIGHT_DROP)).round()
 		var medal: TouchMedal = item["medal"]
 		medal.position = at
 		medal.set_radius(roundi(lerpf(_side_radius, _center_radius, _motion.proximity(i))))
 		medal.set_selected(i == middle)
 		var locked := _is_zone_medal_locked(i, middle)
 		medal.set_locked(locked)
-		medal.visible = absf(t) < VISIBLE_DISTANCE
+		medal.visible = _motion.is_in_view(i)
 
 		var state_label: UiText = item["state_label"]
 		if locked and i == middle:

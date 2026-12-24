@@ -81,12 +81,9 @@ func setup(
 	p_mobile: Variant = null,
 	_p_settings: UserSettings = null
 ) -> void:
-	DebugLevelReturn.disarm()
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	MenuScreenSetup.begin(self, p_size, p_mobile)
 	selected_index = 0
 	TouchAvailability.forget_buttons()
-	missing_assets.clear()
 
 	_build_nodes()
 
@@ -113,10 +110,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
+	MenuScreenSetup.route_input(self, event)
 
 
 func step() -> void:
@@ -167,10 +161,6 @@ func background() -> MenuBackground:
 
 
 func header() -> MenuHeader:
-	return _views.header
-
-
-func header_sprite() -> Sprite2D:
 	return _views.header
 
 

@@ -35,34 +35,42 @@ const FILE_LINES_EXEMPT := ["res://engine/physics_constants.gd"]
 ## Excepciones medidas el 2026-12-23. Cada valor es la medida actual; la prueba
 ## falla si sube, si el caso desaparece sin quitarlo de aquí o si aparece otro.
 ## Funciones: "<archivo>::<nombre>#<n>" (n = orden entre las del mismo nombre) -> líneas.
+## Lo que queda está fuera de los menús y del dibujo (A231 no lo toca): es
+## simulación y replay, donde partir exige su propia tarea con replays iguales.
 const LONG_FUNCTIONS := {
+	# Lectura del formato .sxr, un caso por línea de cabecera.
 	"res://engine/replay/replay_file.gd::from_text#1": 82,
+	# Orden fijo del tick del nivel: partirlo arriesga los replays.
 	"res://engine/simulation/level/level.gd::tick#1": 96,
+	# Orden fijo del tick del jugador: partirlo arriesga los replays.
 	"res://engine/simulation/player/player.gd::step#1": 90,
-	"res://menus/data_select/classic/data_select_chrome.gd::update_state#1": 90,
-	"res://menus/options/layout_editor.gd::handle_input#1": 112,
-	"res://menus/options/classic/options_controls_tab.gd::layout#1": 203,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
-	"res://engine/presentation/level/level_objects_view.gd": 1374,
+	# Física del jugador; partirla es una tarea de simulación aparte.
 	"res://engine/simulation/player/player.gd": 2051,
-	"res://menus/options/layout_editor.gd": 1019,
 }
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {
+	# Constantes por zona: la regla 7 las obliga a vivir en este archivo.
 	"res://engine/physics_constants.gd": 86,
+	# level_decor, level_parallax y player_animation_data: las imágenes y
+	# animaciones compartidas siguen en assets/final_fall/ (moverlas cambia el
+	# exportador); level_parallax además tiene un estado propio de ff2.
 	"res://engine/presentation/level/level_decor.gd": 2,
 	"res://engine/presentation/level/level_parallax.gd": 2,
 	"res://engine/presentation/player/player_animation_data.gd": 2,
+	# Los replays precargan las escenas de acto (fuera del alcance de A231).
 	"res://engine/replay/replay_session.gd": 2,
 }
 ## Rutas res://levels o res://menus en el motor: "<archivo>" -> apariciones.
 const ENGINE_LEVEL_PATHS := {
+	# Las mismas dos escenas de acto que precargan los replays.
 	"res://engine/replay/replay_session.gd": 2,
 }
 ## Capas de dibujo usadas desde la simulación: "<archivo>" -> apariciones.
 const SIMULATION_LAYER_HITS := {
+	# Deuda previa del nivel; es simulación, fuera del alcance de A231.
 	"res://engine/simulation/level/level.gd": 1,
 }
 ## Vistas que nombran a la otra interfaz o a una pantalla:

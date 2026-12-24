@@ -17,7 +17,7 @@ static func _isolate() -> Dictionary:
 	TouchAvailability.reset_runtime_state()
 	TouchAvailability.force_mobile = false
 	TouchAvailability.force_touchscreen = false
-	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.joy_name_override = null
 	GamepadIcons.reset_overrides()
 	UiInputHints.reset_runtime_state()
 	var s := UserSettings.active()
@@ -30,7 +30,7 @@ static func _restore(state: Dictionary) -> void:
 	DirAccess.remove_absolute(TEST_CONFIG)
 	ScreenMode.config_path = str(state["config_path"])
 	TouchAvailability.reset_runtime_state()
-	OptionsControlsTab.joy_name_override = null
+	GamepadIcons.joy_name_override = null
 	GamepadIcons.reset_overrides()
 	UiInputHints.reset_runtime_state()
 	for action in [&"move_up", &"move_down", &"move_left", &"move_right", &"jump"]:
@@ -372,17 +372,17 @@ func test_iconos_mando_por_marca_y_cancelar_captura_tocando_fuera() -> Variant:
 	var s := UserSettings.active()
 
 	# Verificar marcas y asignación por posición física (Nintendo intercambia A/B y X/Y).
-	var xbox_a := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_A, OptionsControlsTab.detect_brand("Xbox Series Controller")).get_file()
-	var ps_a := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_A, OptionsControlsTab.detect_brand("DualSense Wireless Controller")).get_file()
-	var nin_a := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_A, OptionsControlsTab.detect_brand("Nintendo Switch Pro Controller")).get_file()
-	var nin_b := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_B, OptionsControlsTab.detect_brand("Nintendo Switch Pro Controller")).get_file()
-	var nin_x := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_X, OptionsControlsTab.detect_brand("Nintendo Switch Pro Controller")).get_file()
-	var nin_y := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_Y, OptionsControlsTab.detect_brand("Nintendo Switch Pro Controller")).get_file()
-	var unk_a := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_A, OptionsControlsTab.detect_brand("Generic Pad XYZ")).get_file()
-	var start_icon := OptionsControlsTab.icon_path_for_button(JOY_BUTTON_START, OptionsControlsTab.GamepadBrand.XBOX)
+	var xbox_a := GamepadIcons.icon_path_for_button(JOY_BUTTON_A, GamepadIcons.detect_brand("Xbox Series Controller")).get_file()
+	var ps_a := GamepadIcons.icon_path_for_button(JOY_BUTTON_A, GamepadIcons.detect_brand("DualSense Wireless Controller")).get_file()
+	var nin_a := GamepadIcons.icon_path_for_button(JOY_BUTTON_A, GamepadIcons.detect_brand("Nintendo Switch Pro Controller")).get_file()
+	var nin_b := GamepadIcons.icon_path_for_button(JOY_BUTTON_B, GamepadIcons.detect_brand("Nintendo Switch Pro Controller")).get_file()
+	var nin_x := GamepadIcons.icon_path_for_button(JOY_BUTTON_X, GamepadIcons.detect_brand("Nintendo Switch Pro Controller")).get_file()
+	var nin_y := GamepadIcons.icon_path_for_button(JOY_BUTTON_Y, GamepadIcons.detect_brand("Nintendo Switch Pro Controller")).get_file()
+	var unk_a := GamepadIcons.icon_path_for_button(JOY_BUTTON_A, GamepadIcons.detect_brand("Generic Pad XYZ")).get_file()
+	var start_icon := GamepadIcons.icon_path_for_button(JOY_BUTTON_START, GamepadIcons.Brand.XBOX)
 
 	# Botón sin icono conserva su texto en la columna GAMEPAD; con icono muestra el sprite.
-	OptionsControlsTab.joy_name_override = "Nintendo Switch Pro Controller"
+	GamepadIcons.joy_name_override = "Nintendo Switch Pro Controller"
 	s.rebind_joy("jump_2", JOY_BUTTON_START)
 	TouchAvailability.force_touchscreen = true
 	var opt := _make_options(WIDE, false, s)

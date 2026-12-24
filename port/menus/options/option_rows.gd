@@ -145,7 +145,7 @@ static func build_touch_rows(
 		return rows
 	if tab_id == "controls":
 		rows.append(_button_row("touch_controls", "TOUCH CONTROLS"))
-		var brand := OptionsControlsTab.detect_brand()
+		var brand := GamepadIcons.detect_brand()
 		for slot_def in UserSettings.CONTROL_SLOTS:
 			var slot_id := str(slot_def["id"])
 			rows.append(_cell_row(
@@ -189,11 +189,11 @@ static func _cell_row(
 	settings: UserSettings,
 	id: String,
 	label: String,
-	brand: OptionsControlsTab.GamepadBrand,
+	brand: GamepadIcons.Brand,
 	waiting: bool
 ) -> Dictionary:
 	var button := int(settings.joy_bindings.get(id, JOY_BUTTON_INVALID))
-	var icon := "" if waiting else OptionsControlsTab.icon_path_for_button(button, brand)
+	var icon := "" if waiting else GamepadIcons.icon_path_for_button(button, brand)
 	return {
 		"id": id, "label": label, "type": "cell", "icon": icon, "capturing": waiting,
 		"value": TEXT_PRESS_BUTTON if waiting else UserSettings.joy_display_name(button),
