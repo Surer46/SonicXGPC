@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pruebas de A108/A122: el Death Egg de The Doomsday cae en línea recta hacia
 ## abajo a la izquierda (dirección 21 de 32, 0,1 px/tick), delante del planeta,
-## con explosiones semitransparentes detrás de él que empiezan a los 30 s, y
+## con explosiones semitransparentes delante de él que empiezan a los 30 s, y
 ## sale entero de la vista; entonces pasa a "gone" y deja de crear explosiones.
 ## SOLO DIBUJO.
 
@@ -67,8 +67,8 @@ func _recorrer(view: Vector2i) -> String:
 		if t == 30 * 60 + 5:
 			explosiones_despues_30s = bg.explosions_spawned
 
-		# Una explosión activa debe ser semitransparente, ir detrás del
-		# Death Egg y éste delante del mar.
+		# Una explosión activa debe ser semitransparente, ir delante del
+		# Death Egg (con z < 0) y éste delante del mar.
 		if not explosiones_revisadas and not bg._active_explosions.is_empty():
 			var ex := bg._active_explosions[0]
 			var sp: Sprite2D = ex["sprite"]
@@ -76,9 +76,12 @@ func _recorrer(view: Vector2i) -> String:
 			if sp.modulate.a >= 1.0:
 				bg.free()
 				return "la explosión no es semitransparente (a=%f)" % sp.modulate.a
-			if sp.z_index >= bg.falling_sprite.z_index:
+			if sp.z_index <= bg.falling_sprite.z_index:
 				bg.free()
-				return "la explosión no va detrás del Death Egg"
+				return "la explosión no va delante del Death Egg"
+			if sp.z_index >= 0:
+				bg.free()
+				return "la explosión no queda detrás de lo jugable (z=%d)" % sp.z_index
 			if bg.falling_sprite.z_index <= mar_z:
 				bg.free()
 				return "el Death Egg no va delante del mar"
