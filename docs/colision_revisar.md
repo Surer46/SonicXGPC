@@ -6,13 +6,13 @@ Generado automáticamente por `tools/fusion/build_collision.py` (regla 3.1 de `d
 
 Celdas con al menos un motivo `columna_*` (alturas no representables sin aproximar). Quedan vacías (`-1`) en su capa correspondiente.
 
-**Total de entradas (acto × capa):** 64
+**Total de entradas (acto × capa):** 14
 
 ### Resumen por motivo
 
 | Motivo | Conteo total |
 |---|---:|
-| `columna_arriba_y_abajo` | 54 |
+| `columna_arriba_y_abajo` | 4 |
 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 4 |
 | `columna_arriba_y_abajo + fila_hueco_interno` | 2 |
 | `columna_flotante + fila_flotante` | 2 |
@@ -22,15 +22,15 @@ Celdas con al menos un motivo `columna_*` (alturas no representables sin aproxim
 
 | Acto | Capa | Motivo | Conteo |
 |---|---|---|---:|
-| Final Fall Act 1 | A | `columna_arriba_y_abajo` | 15 |
-| Final Fall Act 1 | B | `columna_arriba_y_abajo` | 18 |
+| Final Fall Act 1 | A | `columna_arriba_y_abajo` | 1 |
 | Final Fall Act 1 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 2 |
-| Final Fall Act 2 | A | `columna_arriba_y_abajo` | 8 |
+| Final Fall Act 1 | B | `columna_arriba_y_abajo` | 1 |
+| Final Fall Act 2 | A | `columna_arriba_y_abajo` | 1 |
 | Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
 | Final Fall Act 2 | A | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
 | Final Fall Act 2 | A | `columna_flotante + fila_flotante` | 1 |
 | Final Fall Act 2 | A | `columna_flotante + fila_izquierda_y_derecha` | 1 |
-| Final Fall Act 2 | B | `columna_arriba_y_abajo` | 13 |
+| Final Fall Act 2 | B | `columna_arriba_y_abajo` | 1 |
 | Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_hueco_interno` | 1 |
 | Final Fall Act 2 | B | `columna_arriba_y_abajo + fila_izquierda_y_derecha` | 1 |
 | Final Fall Act 2 | B | `columna_flotante + fila_flotante` | 1 |
@@ -41,81 +41,31 @@ Celdas con al menos un motivo `columna_*` (alturas no representables sin aproxim
 | Acto | Capa | cx | cy | x (px) | y (px) | Motivo |
 |---|---|---:|---:|---:|---:|---|
 | Final Fall Act 1 | A | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 581 | 49 | 9296 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 582 | 49 | 9312 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 348 | 79 | 5568 | 1264 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 349 | 79 | 5584 | 1264 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 239 | 133 | 3824 | 2128 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | A | 233 | 141 | 3728 | 2256 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 566 | 42 | 9056 | 672 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 563 | 45 | 9008 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 582 | 45 | 9312 | 720 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 563 | 49 | 9008 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 564 | 49 | 9024 | 784 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 567 | 57 | 9072 | 912 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 568 | 57 | 9088 | 912 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 329 | 75 | 5264 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 330 | 75 | 5280 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 349 | 75 | 5584 | 1200 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 330 | 79 | 5280 | 1264 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 334 | 87 | 5344 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 335 | 87 | 5360 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 200 | 97 | 3200 | 1552 | `columna_arriba_y_abajo` |
 | Final Fall Act 1 | B | 337 | 102 | 5392 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
 | Final Fall Act 1 | B | 339 | 102 | 5424 | 1632 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
-| Final Fall Act 1 | B | 220 | 130 | 3520 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 239 | 130 | 3824 | 2080 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 220 | 133 | 3520 | 2128 | `columna_arriba_y_abajo` |
-| Final Fall Act 1 | B | 221 | 133 | 3536 | 2128 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
-| Final Fall Act 2 | A | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 203 | 87 | 3248 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | A | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
-| Final Fall Act 2 | A | 271 | 94 | 4336 | 1504 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | A | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 127 | 21 | 2032 | 336 | `columna_flotante + fila_izquierda_y_derecha` |
 | Final Fall Act 2 | B | 128 | 21 | 2048 | 336 | `columna_flotante + fila_flotante` |
-| Final Fall Act 2 | B | 203 | 83 | 3248 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 204 | 83 | 3264 | 1328 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 184 | 87 | 2944 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 185 | 87 | 2960 | 1392 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 255 | 87 | 4080 | 1392 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 252 | 90 | 4032 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 271 | 90 | 4336 | 1440 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 272 | 90 | 4352 | 1440 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 631 | 91 | 10096 | 1456 | `columna_arriba_y_abajo + fila_hueco_interno` |
-| Final Fall Act 2 | B | 252 | 94 | 4032 | 1504 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 253 | 94 | 4048 | 1504 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 188 | 95 | 3008 | 1520 | `columna_arriba_y_abajo` |
-| Final Fall Act 2 | B | 189 | 95 | 3024 | 1520 | `columna_arriba_y_abajo` |
 | Final Fall Act 2 | B | 356 | 97 | 5696 | 1552 | `columna_arriba_y_abajo + fila_izquierda_y_derecha` |
-| Final Fall Act 2 | B | 257 | 102 | 4112 | 1632 | `columna_arriba_y_abajo` |
 
 ## Celdas con anchos aproximados
 
 Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en `collision.json` con `widths_exact = false` y `widths` aproximados por tramos contiguos desde los bordes izquierdo y derecho.
 
-**Total de entradas (acto × capa):** 941
+**Total de entradas (acto × capa):** 938
 
 ### Resumen por motivo
 
 | Motivo | Conteo total |
 |---|---:|
-| `fila_izquierda_y_derecha` | 278 |
+| `fila_izquierda_y_derecha` | 275 |
 | `fila_flotante` | 181 |
 | `fila_flotante + fila_hueco_interno` | 154 |
 | `fila_hueco_interno` | 146 |
@@ -127,7 +77,7 @@ Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en
 
 | Acto | Capa | Motivo | Conteo |
 |---|---|---|---:|
-| Final Fall Act 1 | A | `fila_izquierda_y_derecha` | 85 |
+| Final Fall Act 1 | A | `fila_izquierda_y_derecha` | 84 |
 | Final Fall Act 1 | A | `fila_flotante` | 67 |
 | Final Fall Act 1 | A | `fila_flotante + fila_hueco_interno` | 64 |
 | Final Fall Act 1 | A | `fila_hueco_interno` | 52 |
@@ -141,7 +91,7 @@ Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_hueco_interno` | 41 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_flotante + fila_hueco_interno` | 29 |
 | Final Fall Act 1 | B | `fila_izquierda_y_derecha + fila_flotante` | 13 |
-| Final Fall Act 2 | A | `fila_izquierda_y_derecha` | 54 |
+| Final Fall Act 2 | A | `fila_izquierda_y_derecha` | 52 |
 | Final Fall Act 2 | A | `fila_flotante` | 27 |
 | Final Fall Act 2 | A | `fila_hueco_interno` | 19 |
 | Final Fall Act 2 | A | `fila_flotante + fila_hueco_interno` | 13 |
@@ -288,7 +238,6 @@ Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en
 | Final Fall Act 1 | A | 365 | 129 | 5840 | 2064 | `fila_flotante` |
 | Final Fall Act 1 | A | 366 | 129 | 5856 | 2064 | `fila_flotante + fila_hueco_interno` |
 | Final Fall Act 1 | A | 181 | 133 | 2896 | 2128 | `fila_izquierda_y_derecha` |
-| Final Fall Act 1 | A | 233 | 140 | 3728 | 2240 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 234 | 140 | 3744 | 2240 | `fila_flotante` |
 | Final Fall Act 1 | A | 235 | 140 | 3760 | 2240 | `fila_izquierda_y_derecha` |
 | Final Fall Act 1 | A | 0 | 142 | 0 | 2272 | `fila_hueco_interno` |
@@ -879,7 +828,6 @@ Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en
 | Final Fall Act 2 | A | 111 | 88 | 1776 | 1408 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 254 | 88 | 4064 | 1408 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 199 | 93 | 3184 | 1488 | `fila_izquierda_y_derecha` |
-| Final Fall Act 2 | A | 197 | 94 | 3152 | 1504 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 199 | 94 | 3184 | 1504 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 344 | 95 | 5504 | 1520 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 353 | 97 | 5648 | 1552 | `fila_hueco_interno` |
@@ -918,7 +866,6 @@ Celdas con `heights` exactos pero con algún motivo `fila_*`. Sí se escriben en
 | Final Fall Act 2 | A | 358 | 100 | 5728 | 1600 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 359 | 100 | 5744 | 1600 | `fila_izquierda_y_derecha + fila_hueco_interno` |
 | Final Fall Act 2 | A | 360 | 100 | 5760 | 1600 | `fila_hueco_interno` |
-| Final Fall Act 2 | A | 265 | 101 | 4240 | 1616 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 266 | 101 | 4256 | 1616 | `fila_flotante` |
 | Final Fall Act 2 | A | 267 | 101 | 4272 | 1616 | `fila_izquierda_y_derecha` |
 | Final Fall Act 2 | A | 359 | 101 | 5744 | 1616 | `fila_hueco_interno` |
