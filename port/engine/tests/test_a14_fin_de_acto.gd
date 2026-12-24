@@ -570,7 +570,7 @@ func test_limites_nuevos_quitan_el_desplazamiento() -> Variant:
 	return true
 
 
-## Frame 10: la Y no se congela (no hay #1963 / #1964), M sigue a la cámara antes de la cápsula
+## Frame 10: la Y es fija hasta la cápsula (A270), M sigue a la cámara antes de la cápsula
 ## (#1870) y la cuenta termina en el frame 51.
 func test_camara_de_jefe_del_acto_2() -> Variant:
 	var lv := _lv(10)
@@ -587,7 +587,7 @@ func test_camara_de_jefe_del_acto_2() -> Variant:
 	r.append_array([ActEnd.create(9).next_frame, lv.act_end.next_frame])
 	lv.free()
 	# M = 699 (último centro < 700); 25 ticks de +2 desde ahí: 749.
-	if r != [699, false, 50, 0, 749, 6, 51]:
+	if r != [699, true, 50, 0, 749, 6, 51]:
 		return "M, Z, offset, offset con J, centro, frames: %s" % str(r)
 	return true
 

@@ -514,6 +514,12 @@ static func side_sensor(p: Player, side: int) -> Rect2i:
 		p.pixel_y() + C.FANG_SENSOR_SIDE_DY - hh, hw * 2, hh * 2)
 
 
+## Decisión de Zuy (A270), manda sobre G6: antes de fight_on no se le puede golpear y
+## tocarlo no hace nada.
+func is_vulnerable() -> bool:
+	return fight_on
+
+
 ## Cada jugador se evalúa por separado, en el orden de level.players. El primer
 ## golpe del tick pone D = 40: los siguientes ya no golpean ni reciben daño del
 ## cuerpo. Como en Fusion, el daño (R = 1) se resuelve después del rebote.
@@ -523,9 +529,9 @@ func _step_contacts(level: Node) -> void:
 			continue
 		var body := body_rect()
 		var sensor := LevelTriggers.character_sensor_box(p)
-		var touching := sensor.intersects(body)
+		var touching := is_vulnerable() and sensor.intersects(body)
 		var grounded := p.grounded
-		var ready := invuln == 0 and hits_left > 0
+		var ready := is_vulnerable() and invuln == 0 and hits_left > 0
 		var hurt_x := 0
 		var hurt := false
 		# #127 (sin atacar) y #130 (en el suelo).

@@ -437,7 +437,8 @@ static func _eggman_touch(with_boost: bool) -> Array:
 	var e := EggmanBoss.create(84, "Active 64", 900, 591)
 	lv.eggman = e
 	var p := _standing(lv, 800, false, 780)
-	for _i in range(260):
+	# Hasta fight_on Eggman es inmune (A270).
+	for _i in range(290):
 		p.set_pixel_position(800, 780)
 		p.grounded = true
 		p.hurt = false
