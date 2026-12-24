@@ -214,8 +214,19 @@ func trigger_victory() -> void:
 	victory_exited_screen = false
 
 
+## True si Sonic en este tick puede romper asteroides y recoger anillos: en
+## ACTIVE y durante la entrada (salvo esperando al jefe fuera de la pantalla).
+## En DEFEATED y VICTORY no toca nada.
+func touches_hazards() -> bool:
+	if state == State.ACTIVE:
+		return true
+	if state == State.ENTERING:
+		return entry_phase != EntryPhase.WAITING_BOSS
+	return false
+
+
 func add_rings(count: int) -> void:
-	if state != State.ACTIVE or count <= 0:
+	if count <= 0 or not touches_hazards():
 		return
 	rings += count
 

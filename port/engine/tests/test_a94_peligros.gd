@@ -533,6 +533,165 @@ func test_derrota_caida_fundido_vidas_y_reinicio() -> Variant:
 	return true
 
 
+static func _make_boss_entry_level(inp: InputSource, seed_val: int) -> Array:
+	var lv := FlightLevel.new()
+	lv.auto_step = false
+	lv.setup(VIEW_16_9, seed_val)
+	lv.set_boss_enabled(true)
+	lv.set_spawning_enabled(false)
+	lv.hazards.asteroids.clear()
+	lv.hazards.rings.clear()
+	var p := lv.add_player(inp)
+	return [lv, p]
+
+
+static func _entry_trace(lv: FlightLevel, p: FlightPlayer, inject: bool) -> Array:
+	var broken_sizes: Array[int] = []
+	var broken_debris: Array[int] = []
+	var collected := [0]
+	if inject:
+		lv.hazards.asteroid_broken.connect(func(_id: int, sz: int, _x: float, _y: float, deb: int) -> void:
+			broken_sizes.append(sz)
+			broken_debris.append(deb)
+		)
+		lv.hazards.ring_collected.connect(func(_id: int, _player: FlightPlayer, _x: float, _y: float) -> void:
+			collected[0] += 1
+		)
+	var trace: Array = []
+	var spawned_out := false
+	var spawned_reb := false
+	var guard := 0
+	while p.state == FlightPlayer.State.ENTERING and guard < 500:
+		if inject:
+			if p.entry_phase == FlightPlayer.EntryPhase.FLYING_IN and p.x_px() > 0.0 and not spawned_out:
+				spawned_out = true
+				# Sonic va hacia la derecha a 5 px/tick y los peligros a 5..7 a la
+				# izquierda: 10 px delante quedan sobre Sonic tras el tick y fuera
+				# del borde de borrado de anillos (x = -32).
+				for sz in [
+					FlightHazards.AsteroidSize.SMALL,
+					FlightHazards.AsteroidSize.MEDIUM,
+					FlightHazards.AsteroidSize.LARGE,
+				]:
+					lv.hazards.spawn_asteroid_at(sz, p.x_px() + 10.0, p.collision_y_px())
+				lv.hazards.spawn_ring_at(p.x_px() + 10.0, p.collision_y_px())
+			elif p.entry_phase == FlightPlayer.EntryPhase.REBOUNDING and not spawned_reb:
+				spawned_reb = true
+				for sz in [
+					FlightHazards.AsteroidSize.SMALL,
+					FlightHazards.AsteroidSize.MEDIUM,
+					FlightHazards.AsteroidSize.LARGE,
+				]:
+					lv.hazards.spawn_asteroid_at(sz, p.x_px(), p.collision_y_px())
+				lv.hazards.spawn_ring_at(p.x_px(), p.collision_y_px())
+		lv.tick()
+		guard += 1
+		trace.append([
+			p.x_sub, p.y_sub, p.xsp_sub, p.ysp_sub, p.state, p.entry_phase,
+			p.bob_angle_deg, p.act_time, p.external_push_x_sub, p.push_timer,
+			p.hurt_timer, p.boost_timer,
+		])
+	if inject:
+		trace.append(broken_sizes)
+		trace.append(broken_debris)
+		trace.append(collected[0])
+		trace.append(spawned_out)
+		trace.append(spawned_reb)
+	return trace
+
+
+func test_entrada_rompe_asteroides_y_recoge_anillos_sin_cambiar_trayectoria() -> Variant:
+	var clean := _make_boss_entry_level(IdleInput.new(), 270)
+	var lv_clean: FlightLevel = clean[0]
+	var p_clean: FlightPlayer = clean[1]
+	var trace_clean := _entry_trace(lv_clean, p_clean, false)
+	var clean_state := p_clean.state
+	var clean_x := p_clean.x_sub
+	var calm_done := lv_clean.hazards.asteroids.is_empty() and lv_clean.hazards.rings.is_empty()
+	lv_clean.free()
+
+	var hazard := _make_boss_entry_level(IdleInput.new(), 270)
+	var lv_haz: FlightLevel = hazard[0]
+	var p_haz: FlightPlayer = hazard[1]
+	var trace_haz := _entry_trace(lv_haz, p_haz, true)
+	var haz_state := p_haz.state
+	var haz_x := p_haz.x_sub
+	var haz_rings := p_haz.rings
+	var haz_act_time := p_haz.act_time
+	var haz_ast_left := lv_haz.hazards.asteroids.size()
+	var haz_rings_left := lv_haz.hazards.rings.size()
+	lv_haz.free()
+
+	if not calm_done or clean_state != FlightPlayer.State.ACTIVE or clean_x != PhysicsConstants.FLIGHT_ENTRY_TARGET_X_SUB:
+		return "entrada de referencia invAlida: done=%s state=%d x=%d" % [str(calm_done), clean_state, clean_x]
+	var n_common := trace_clean.size()
+	if trace_haz.size() != n_common + 5:
+		return "entrada con peligros durA3 %d ticks, sin peligros %d" % [trace_haz.size() - 5, n_common]
+	for i in n_common:
+		if trace_clean[i] != trace_haz[i]:
+			return "trayectoria de entrada cambiA3 en tick %d: limpia=%s con_peligros=%s" % [
+				i, str(trace_clean[i]), str(trace_haz[i])
+			]
+	var broken_sizes: Array = trace_haz[n_common]
+	var broken_debris: Array = trace_haz[n_common + 1]
+	var collected: int = int(trace_haz[n_common + 2])
+	var spawned_out: bool = bool(trace_haz[n_common + 3])
+	var spawned_reb: bool = bool(trace_haz[n_common + 4])
+	if not spawned_out or not spawned_reb:
+		return "no se probaron ida y rebote: out=%s reb=%s" % [str(spawned_out), str(spawned_reb)]
+	if broken_sizes.size() != 6 or broken_debris != [4, 7, 11, 4, 7, 11]:
+		return "asteroides de entrada no rotos por tamano: sizes=%s debris=%s" % [str(broken_sizes), str(broken_debris)]
+	if collected != 2 or haz_rings != 52 or haz_ast_left != 0 or haz_rings_left != 0:
+		return "anillos de entrada no recogidos: collected=%d rings=%d ast=%d ring=%d" % [
+			collected, haz_rings, haz_ast_left, haz_rings_left
+		]
+	if haz_state != FlightPlayer.State.ACTIVE or haz_x != PhysicsConstants.FLIGHT_ENTRY_TARGET_X_SUB or haz_act_time != 0:
+		return "fin de entrada con peligros invAlido: state=%d x=%d time=%d" % [haz_state, haz_x, haz_act_time]
+
+	# Esperando al jefe fuera de pantalla no toca nada; la consulta refleja los estados.
+	var wait_pair := _make_boss_entry_level(IdleInput.new(), 271)
+	var lv_w: FlightLevel = wait_pair[0]
+	var p_w: FlightPlayer = wait_pair[1]
+	var wait_broken := [0]
+	var wait_collected := [0]
+	lv_w.hazards.asteroid_broken.connect(func(_id: int, _sz: int, _x: float, _y: float, _d: int) -> void:
+		wait_broken[0] += 1
+	)
+	lv_w.hazards.ring_collected.connect(func(_id: int, _player: FlightPlayer, _x: float, _y: float) -> void:
+		wait_collected[0] += 1
+	)
+	var waiting := p_w.entry_phase == FlightPlayer.EntryPhase.WAITING_BOSS and not p_w.touches_hazards()
+	lv_w.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.SMALL, p_w.x_px() - 5.0, p_w.collision_y_px())
+	lv_w.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.MEDIUM, p_w.x_px() - 5.0, p_w.collision_y_px())
+	lv_w.hazards.spawn_asteroid_at(FlightHazards.AsteroidSize.LARGE, p_w.x_px() - 5.0, p_w.collision_y_px())
+	# El anillo no puede estar en x < -32 (se borra antes de la colisión): a
+	# +20 px queda en -32 tras el tick y a distancia de sobra de Sonic (-47).
+	lv_w.hazards.spawn_ring_at(p_w.x_px() + 20.0, p_w.collision_y_px())
+	lv_w.tick()
+	var wait_rings := p_w.rings
+	var wait_ast_left := lv_w.hazards.asteroids.size()
+	var wait_rings_left := lv_w.hazards.rings.size()
+	p_w.set_entry_waits_for_boss(false)
+	var direct_touches := p_w.entry_phase == FlightPlayer.EntryPhase.DIRECT and p_w.touches_hazards()
+	p_w.trigger_victory()
+	var victory_touches := p_w.touches_hazards()
+	p_w.trigger_defeat()
+	var defeat_touches := p_w.touches_hazards()
+	lv_w.free()
+
+	if not waiting:
+		return "en WAITING_BOSS no debe tocar peligros"
+	if wait_broken[0] != 0 or wait_collected[0] != 0 or wait_rings != 50 or wait_ast_left != 3 or wait_rings_left != 1:
+		return "esperando al jefe se tocaron peligros: broken=%d collected=%d rings=%d ast=%d ring=%d" % [
+			wait_broken[0], wait_collected[0], wait_rings, wait_ast_left, wait_rings_left
+		]
+	if not direct_touches or victory_touches or defeat_touches:
+		return "touches_hazards() invAlido por estado: direct=%s victory=%s defeat=%s" % [
+			str(direct_touches), str(victory_touches), str(defeat_touches)
+		]
+	return true
+
+
 func test_determinismo_y_jugador_quieto_pierde() -> Variant:
 	# 1. Determinismo con la misma semilla (con asteroides y anillos activos).
 	var traces: Array = []
