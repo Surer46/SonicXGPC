@@ -1,5 +1,5 @@
 class_name FangBoss
-extends LevelObject
+extends BossActor
 ## Minijefe Fang the Sniper del Acto 1 de Final Fall (bloque A19a, frame 9).
 ## Eventos: G5 (entrada y música), G6 (combate y derrota), G7 (frase), G10
 ## (restos) y G189 (cámara). Cada método cita su evento.
@@ -12,15 +12,21 @@ extends LevelObject
 ## le hace caminar y su estado (en el suelo o no) decide la velocidad de Fang.
 ## Los demás jugadores conservan el control (regla 6c).
 
-const C = preload("res://engine/physics_constants.gd")
-
-## Sample de Fusion que hay que reproducir una vez.
-signal sound_requested(sample_name: String)
-## Música: action es "channel_volume" (música del nivel), "play", "pause",
-## "resume", "stop" o "sample_volume"; value es el volumen cuando aplica.
-signal music_requested(action: String, sample_name: String, value: int)
-## Efecto visual de Fusion ('Effects_Explosion01', 'crabexplode1') en (x, y).
-signal effect_requested(effect_name: String, pos: Vector2i)
+## params del layout: el cuerpo y las plantillas que Fang crea él mismo.
+const ENEMY_TYPE := "fang_drill"
+const ESCAPE_TYPE := "fang_escape"
+const PROJECTILE_TYPE := "fang_projectile"
+## Disparadores del layout que solo evalúa este jefe (con rect_of()).
+const TRIGGER_TYPES: Array[String] = [
+	C.FANG_TRIGGER_START,
+	C.FANG_TRIGGER_STOP,
+	C.FANG_TRIGGER_LIMIT_LEFT,
+	C.FANG_TRIGGER_LIMIT_RIGHT,
+	C.FANG_TRIGGER_FLOOR,
+	"fang_hitbox",
+]
+## debris[].object (el N de 'Active N', #167 y #185) -> object_handle.
+const DEBRIS_HANDLES := {76: 983, 77: 1007, 78: 1000, 79: 996, 80: 1042}
 
 ## Banderas 0..4 de `fangstart`.
 var entry_started := false   # 0 (#75)
@@ -61,14 +67,8 @@ var bullet_active := false
 var bullet_x := 0
 var bullet_y := 0
 var bullet_left := false
-## false desde E == 120 (#143).
+## false desde E == 120 (#143). La huida (Active object 14) va en escape_*.
 var visible := true
-## 'Boss Destroy' en pantalla (#141 / #143).
-var flash_on := false
-## Active object 14: Fang huyendo (hotspot).
-var escape_active := false
-var escape_x := 0
-var escape_y := 0
 ## Restos de G10: {object, x, y, x_sub, y_5, vx, vy_5, angle}.
 var debris: Array = []
 ## Player_Others M, N y O: temblor de pantalla (solo se exponen).
@@ -106,6 +106,59 @@ static func create(p_id: int, p_name: String, px: int, py: int, p_hits := C.FANG
 	return f
 
 
+# --- Interfaz de jefe ----------------------------------------------------------
+
+func steps_early() -> bool:
+	return true
+
+
+## Minijefe: el acto sigue tras vencerlo.
+func ends_act() -> bool:
+	return false
+
+
+func preload_track() -> String:
+	return C.FANG_MUSIC_BOSS
+
+
+func shake_offset() -> Vector2i:
+	return shake
+
+
+func layout_ids() -> Array:
+	return [id]
+
+
+func layout_parts() -> Array:
+	return [PROJECTILE_TYPE, ESCAPE_TYPE]
+
+
+## Cuerpo, bala y huida. La animación ya está calculada (#121, #122, #135, #136).
+func visible_parts() -> Array:
+	return [
+		{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": active and visible,
+			"anim": anim, "direction": DIR_LEFT if facing_left else DIR_RIGHT},
+		{"key": "fang_bullet", "part": PROJECTILE_TYPE, "x": bullet_x, "y": bullet_y,
+			"shown": bullet_active, "direction": DIR_LEFT if bullet_left else DIR_RIGHT},
+		{"key": "fang_escape", "part": ESCAPE_TYPE, "x": escape_x, "y": escape_y,
+			"shown": escape_active},
+	]
+
+
+## Restos de G10, con su giro.
+func effect_mirrors() -> Array:
+	var out: Array = []
+	for d: Dictionary in debris:
+		var handle: int = DEBRIS_HANDLES.get(d["object"], -1)
+		if handle < 0:
+			continue
+		out.append({"item": d, "handle": handle, "direction": DIR_LEFT if int(d["vx"]) < 0 else DIR_RIGHT,
+			"x": int(d["x"]), "y": int(d["y"]), "angle": int(d["angle"])})
+	return out
+
+
+# --- Tick -----------------------------------------------------------------------
+
 ## Un tick, después de los jugadores y antes de la cámara (Level.tick).
 func step(level: Node) -> void:
 	_pick_lead(level)
@@ -133,15 +186,12 @@ func snapshot() -> Array:
 		level_volume, bullet_active, bullet_x, visible, escape_active, escape_x, rest, shake_ticks, shake]
 
 
-## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
-static func is_super(p: Player) -> bool:
-	return p != null and bool(p.get_meta("super", false))
-
-
 ## Libera el control y la cámara (nivel descargado o pelea reiniciada).
 func release(camera: PixelCamera) -> void:
 	_unlock_all()
 	_release_camera(camera)
+	if camera != null:
+		camera.arena_offset_y = 0
 
 
 ## Reaparición de p (Level._respawn, antes de fijar sus límites). El original
@@ -149,7 +199,7 @@ func release(camera: PixelCamera) -> void:
 ## jugador vivo, todo vuelve al estado de carga (Fang, golpes, música y
 ## cámara). Con otro jugador vivo la pelea sigue. Una pelea ya terminada
 ## (bandera 4) no se repite (ver DECISIONES.md).
-func on_player_respawn(p: Player, level: Node) -> void:
+func on_player_respawn(p: Player, level: Level) -> void:
 	_unlock(p)
 	if not entry_started:
 		return
@@ -170,8 +220,6 @@ func on_player_respawn(p: Player, level: Node) -> void:
 ## Estado recién cargado del layout.
 func reset_fight(camera: PixelCamera) -> void:
 	release(camera)
-	if camera != null:
-		camera.arena_offset_y = 0
 	if _boss_music_started:
 		music_requested.emit("stop", C.FANG_MUSIC_BOSS, 0)
 	if level_volume != entry_volume:
@@ -224,10 +272,6 @@ func on_player_removed(p: Player) -> void:
 		lead = null
 
 
-func _alive(p: Player) -> bool:
-	return p != null and is_instance_valid(p) and not p.dead and not p.gone
-
-
 ## Si el jugador que llevaba la pelea muere o sale, la hereda el primero vivo.
 func _pick_lead(level: Node) -> void:
 	if not entry_started:
@@ -270,24 +314,24 @@ func _step_entry(level: Node) -> void:
 		camera_rise += 1
 	# #78 - #80: caminata hacia la derecha.
 	if entry_started and not stop_reached and not consumed:
-		var v := _speed_x(lead)
+		var v := BossCombat.speed_x(lead)
 		if v < C.FANG_WALK_MIN_SPEED:
-			v += C.FANG_WALK_ACCEL_SUPER if is_super(lead) else C.FANG_WALK_ACCEL
+			v += C.FANG_WALK_ACCEL_SUPER if BossCombat.is_super(lead) else C.FANG_WALK_ACCEL
 			lead.facing_left = false
 		if v > C.FANG_WALK_MAX_SPEED:
 			v -= C.FANG_WALK_BRAKE
-		_set_speed_x(lead, v)
+		BossCombat.set_speed_x(lead, v)
 	# #81: frenado.
 	if stop_reached and not fight_on and not consumed:
-		var v := _speed_x(lead)
+		var v := BossCombat.speed_x(lead)
 		if v > 0:
 			_stand(lead)
-			_set_speed_x(lead, v - C.FANG_STOP_BRAKE)
+			BossCombat.set_speed_x(lead, v - C.FANG_STOP_BRAKE)
 	# #82: devuelve el control y empieza la pelea. (#83 es código muerto.)
 	if entry_started and stop_reached and not fight_on and not returning and not consumed \
-			and _speed_x(lead) <= C.FANG_STOP_SPEED:
+			and BossCombat.speed_x(lead) <= C.FANG_STOP_SPEED:
 		fight_on = true
-		_set_speed_x(lead, 0)
+		BossCombat.set_speed_x(lead, 0)
 		_unlock(lead)
 
 
@@ -361,7 +405,7 @@ func _step_music() -> void:
 	if entry_started and not _boss_music_started and level_volume == 0:
 		_boss_music_started = true
 		music_requested.emit("play", C.FANG_MUSIC_BOSS, C.FANG_MUSIC_BOSS_VOLUME)
-		if is_super(lead):
+		if BossCombat.is_super(lead):
 			music_requested.emit("pause", C.FANG_MUSIC_SUPER, 0)
 	# #97.
 	if defeat_ticks > C.FANG_MUSIC_RETURN_E and level_volume < entry_volume:
@@ -495,25 +539,6 @@ func _view_right(level: Node) -> int:
 
 # --- Golpes (G6 #127-#136) ----------------------------------------------------
 
-## Player_MovementValues Z == 1: el jugador ataca.
-static func is_attacking(p: Player) -> bool:
-	return p.rolling or p.spindash or is_super(p)
-
-
-static func bottom_sensor(p: Player) -> Rect2i:
-	var m := C.FANG_SENSOR_BOTTOM_MARGIN
-	return Rect2i(p.pixel_x() - C.FANG_SENSOR_BOTTOM_HALF_W, p.pixel_y() + p.height_radius - m,
-		C.FANG_SENSOR_BOTTOM_HALF_W * 2 + 1, m * 2 + 1)
-
-
-## side: -1 = Player_SensorLeftBig, 1 = Player_SensorRightBig.
-static func side_sensor(p: Player, side: int) -> Rect2i:
-	var hw := C.FANG_SENSOR_SIDE_HALF_W
-	var hh := C.FANG_SENSOR_SIDE_HALF_H
-	return Rect2i(p.pixel_x() + side * C.FANG_SENSOR_SIDE_DX - hw,
-		p.pixel_y() + C.FANG_SENSOR_SIDE_DY - hh, hw * 2, hh * 2)
-
-
 ## Decisión de Zuy (A270), manda sobre G6: antes de fight_on no se le puede golpear y
 ## tocarlo no hace nada.
 func is_vulnerable() -> bool:
@@ -535,7 +560,7 @@ func _step_contacts(level: Node) -> void:
 		var hurt_x := 0
 		var hurt := false
 		# #127 (sin atacar) y #130 (en el suelo).
-		if ready and touching and (not is_attacking(p) or grounded):
+		if ready and touching and (not BossCombat.is_attacking(p) or grounded):
 			hurt = true
 			hurt_x = body.get_center().x
 		# #128: Active 9, aunque ataque.
@@ -558,17 +583,17 @@ func _check_hit(p: Player, body: Rect2i, touching: bool) -> void:
 	if p.invincible and touching:
 		_take_hit(p, C.FANG_BOUNCE_INVINCIBLE)
 		return
-	if not is_attacking(p) or not bottom_sensor(p).intersects(body):
+	if not BossCombat.is_attacking(p) or not BossCombat.bottom_sensor(p).intersects(body):
 		return
-	var v := _speed_x(p)
-	var from_left := side_sensor(p, -1).intersects(body)
-	var from_right := side_sensor(p, 1).intersects(body)
+	var v := BossCombat.speed_x(p)
+	var from_left := BossCombat.side_sensor(p, -1).intersects(body)
+	var from_right := BossCombat.side_sensor(p, 1).intersects(body)
 	_take_hit(p, C.FANG_BOUNCE)
 	# #132: toca por la izquierda del jugador -> sale hacia la derecha.
 	if from_left:
-		_set_speed_x(p, maxi(C.FANG_BOUNCE_SIDE_X, -v))
+		BossCombat.set_speed_x(p, maxi(C.FANG_BOUNCE_SIDE_X, -v))
 	elif from_right:
-		_set_speed_x(p, mini(-C.FANG_BOUNCE_SIDE_X, -v))
+		BossCombat.set_speed_x(p, mini(-C.FANG_BOUNCE_SIDE_X, -v))
 
 
 func _take_hit(p: Player, bounce: int) -> void:
@@ -621,7 +646,7 @@ func _step_defeat(level: Node) -> void:
 	if defeat_ticks == C.FANG_DEFEAT_FLASH_E:
 		sound_requested.emit(C.FANG_SOUND_BOOM)
 		flash_on = true
-		if is_super(lead):
+		if BossCombat.is_super(lead):
 			music_requested.emit("resume", C.FANG_MUSIC_SUPER, 0)
 		music_requested.emit("stop", C.FANG_MUSIC_BOSS, 0)
 	# #143 y #167.
@@ -752,15 +777,3 @@ func _stand(p: Player) -> void:
 	p.spindash_counter = 0
 	if p.grounded and p.rolling:
 		p.reset_on_floor()
-
-
-## Player_MovementValues B: velocidad horizontal.
-static func _speed_x(p: Player) -> int:
-	return p.gsp if p.grounded else p.xsp
-
-
-static func _set_speed_x(p: Player, v: int) -> void:
-	if p.grounded:
-		p.gsp = v
-	else:
-		p.xsp = v

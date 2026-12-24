@@ -4,7 +4,8 @@ extends RefCounted
 ## OR 0x5) se dibujan con el material aditivo compartido de BlendTable; la roca
 ## (Meteor Debri 2) y el cuerpo de Eggman (Active 64) siguen sin material.
 
-const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
+const H := preload("res://engine/tests/helpers.gd")
+const SCENE_2 :=preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(426, 240)
 const EPS := 0.0001
 
@@ -31,7 +32,7 @@ static func _is_normal(sprite: Sprite2D) -> bool:
 func test_jefe2_fuego_y_lasers_brillan_roca_y_cuerpo_no() -> Variant:
 	var s := _scene()
 	var lv: Level = s.level
-	var boss: FinalFallAct2Boss = lv.zone_boss
+	var boss: FinalFallAct2Boss = H.zone_boss(lv)
 	var view: LevelObjectsView = s.objects_view
 	if boss == null:
 		s.free()

@@ -11,7 +11,7 @@ static func _expect(what: String, got: Variant, want: Variant) -> Variant:
 
 
 static func _make_level(rules: ZoneRules, frame: int = 9) -> Level:
-	var lv := Level.new()
+	var lv: Level = H.BossLevel.new()
 	lv.zone = rules
 	lv.load_map(H.flat_floor_map(), null, frame)
 	lv.add_player(ReplayInput.new(), 64, 140)

@@ -64,7 +64,7 @@ func _snapshot(sc: Node2D) -> Dictionary:
 			lv.lamp_posts.size(), lv.platforms.size(), lv.spiked_rams.size(),
 			lv.knux_rocks.size(), lv.boss_platforms.size(), lv.giant_rings.size(),
 			lv.ramps.size(), lv.wheels.size(), lv.inert_objects.size(),
-			lv.fang != null, lv.eggman != null,
+			lv.bosses.map(func(b: BossActor) -> int: return b.id),
 		],
 		"decor_bg": sc.decor.background_color,
 		"decor_count": sc.decor.sprite_count,

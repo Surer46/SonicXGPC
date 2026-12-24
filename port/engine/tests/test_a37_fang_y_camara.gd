@@ -2,7 +2,8 @@ extends RefCounted
 ## A37: corrección del inicio de Fang y bloqueos de cámara en Final Fall Acto 1
 ## (docs/DECISIONES.md, A37).
 
-const ACT1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const H := preload("res://engine/tests/helpers.gd")
+const ACT1 :=preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN := Vector2i(427, 240)
 
 ## Puntos intermedios de la ruta superior del Acto 1 (x, y) para llevar a Sonic
@@ -59,7 +60,7 @@ func _traverse_act1() -> Dictionary:
 				"py": p.pixel_y(),
 				"cam_x": cam.cam_x,
 				"cam_y": cam.cam_y,
-				"fang_fight": lv.fang != null and lv.fang.fight_on,
+				"fang_fight": H.fang(lv) != null and H.fang(lv).fight_on,
 				"act_end_min": lv.act_end.boss_min_active,
 			})
 			prev_locked = locked
@@ -95,8 +96,8 @@ func _traverse_act1() -> Dictionary:
 		"reached_goal": reached_goal,
 		"final_pos": Vector2i(p.pixel_x(), p.pixel_y()),
 		"final_cam": Vector2i(cam.cam_x, cam.cam_y),
-		"fang_entry": lv.fang != null and lv.fang.entry_started,
-		"fang_fight": lv.fang != null and lv.fang.fight_on,
+		"fang_entry": H.fang(lv) != null and H.fang(lv).entry_started,
+		"fang_fight": H.fang(lv) != null and H.fang(lv).fight_on,
 	}
 	sc.free()
 	return out
@@ -111,7 +112,7 @@ func test_a_sacacorchos_se_completa_con_fang_presente() -> Variant:
 	var p: Player = sc.player
 	var lv: Level = sc.level
 	var cam: PixelCamera = lv.camera
-	if lv.fang == null:
+	if H.fang(lv) == null:
 		sc.free()
 		return "lv.fang es null en Acto 1"
 	p.set_pixel_position(5750, 1457)
@@ -134,8 +135,8 @@ func test_a_sacacorchos_se_completa_con_fang_presente() -> Variant:
 			exit_x = p.pixel_x()
 			exit_y = p.pixel_y()
 			break
-	var got := [entered_ramp, exited_ramp, locked_ever, lv.fang.entry_started,
-		lv.fang.fight_on, cam.min_x == cam.max_x, exit_x >= 6241, exit_y == 1457]
+	var got := [entered_ramp, exited_ramp, locked_ever, H.fang(lv).entry_started,
+		H.fang(lv).fight_on,cam.min_x == cam.max_x, exit_x >= 6241, exit_y == 1457]
 	sc.free()
 	if got != [true, true, false, false, false, false, true, true]:
 		return "sacacorchos con Fang: %s (exit=%d,%d)" % [str(got), exit_x, exit_y]

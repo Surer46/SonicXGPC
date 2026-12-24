@@ -1,6 +1,7 @@
 class_name BossPlatform
 extends LevelObject
 ## Plataforma de la arena del jefe de Final Fall (G226 #2216-#2224, objeto "bossplatform"). Bloque A14.
+## Solo la tiene el layout del Acto 1.
 ##
 ## Original: A = Y inicial (#2217). Con un jugador encima y en el suelo, B sube 0,2 por tick hasta 3
 ## (#2222) y la plataforma baja B px; en el aire o sin nadie encima B baja 0,2 hasta 0 (#2221).

@@ -3,7 +3,8 @@ extends RefCounted
 ## presentan y jefe final que dispara aunque se salte sin parar.
 
 const C := preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+const H := preload("res://engine/tests/helpers.gd")
+const LEVEL_SCENE :=preload("res://engine/simulation/level/level.tscn")
 const BOSS := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
 const WATER := "res://assets/water/water.json"
 const ACTS := [
@@ -23,6 +24,8 @@ const HOLD_TICKS := 200
 static func _walk_in(act: Array, screen: Vector2i, jumping: bool) -> Dictionary:
 	var lv: Level = LEVEL_SCENE.instantiate()
 	lv.screen_size_override = screen
+	if act[2] == C.FRAME_FINAL_FALL_1:
+		H.apply_ff_zone(lv, 1)
 	lv.load_level(act[0], WATER, act[2], Vector2i.ZERO, act[1])
 	var stand := lv.act_end.arena_stand_y(lv)
 	var min_x := lv.act_end.boss_min_x
@@ -83,7 +86,7 @@ func test_vista_fija_en_los_dos_actos() -> Variant:
 
 
 static func _lab(frame := 9) -> Level:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	var m := LevelCollisionMap.create(128, 64)
 	m.fill_rect(0, FLOOR_Y / 16, 128, 14, m.add_tile(TileCollision.make_full()))
@@ -160,7 +163,7 @@ func test_eggman_inmune_al_presentarse() -> Variant:
 	var lv := _lab()
 	var p := lv.add_player(ReplayInput.new(), 760, STAND_Y)
 	lv.eggman = EggmanBoss.create(84, "Active 64", 900, 591)
-	var e := lv.eggman
+	var e: EggmanBoss = lv.eggman
 	var sounds: Array = []
 	e.sound_requested.connect(func(n: String) -> void: sounds.append(n))
 	var ticks := 0

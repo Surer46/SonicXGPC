@@ -4,7 +4,6 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const C = preload("res://engine/physics_constants.gd")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
@@ -13,7 +12,7 @@ const LAYOUT := "res://assets/final_fall/layout/act1.json"
 ## Nivel mínimo: suelo plano en y = 160, fangstart en x 300 y fangboss en x 500.
 ## Fang en (fx, fy) con sus límites en x = lim_l y lim_r (16 px de ancho).
 static func _mini(fx := 800, fy := 119, lim_l := 0, lim_r := 1900) -> Level:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.load_map(H.flat_floor_map())
 	var tr := [
@@ -40,10 +39,12 @@ static func _log_audio(f: FangBoss, log: Array) -> void:
 # --- a) Layout ----------------------------------------------------------------
 
 func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
-	var res := ObjectLoader.load_layout(LAYOUT)
-	if not res.ok or res.fang == null:
+	var res := ObjectLoader.load_layout(LAYOUT, C.CHARACTER_SONIC, FangBoss.TRIGGER_TYPES)
+	var rules := H.ff_rules(1)
+	var bosses := rules.create_bosses(res.inert, res.inert_params)
+	if not res.ok or bosses.is_empty() or not bosses[0] is FangBoss:
 		return "act1.json no cargó o no trae Fang"
-	var f := res.fang
+	var f: FangBoss = bosses[0]
 	if [f.id, f.object_name, f.x, f.y, f.hits_left] != [359, "Active 8", 6357, 2560, 8]:
 		return "Fang: %s" % str([f.id, f.object_name, f.x, f.y, f.hits_left])
 	var lt := LevelTriggers.new()
@@ -57,10 +58,10 @@ func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 	for e: Dictionary in res.inert:
 		if str(e["object"]) in ["Active 8", "Active 9", "Active object 3", "Active object 14"]:
 			return "%s sigue inerte" % e["object"]
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
-	var ok := lv.fang != null and lv.fang.id == 359
+	var ok: bool = lv.fang != null and lv.fang.id == 359
 	for b: Badnik in lv.badniks:
 		if b.object_name == "Active 8":
 			ok = false
@@ -153,7 +154,7 @@ func test_b_entrada_super() -> Variant:
 
 ## La entrada también funciona en el nivel real.
 func test_b_entrada_en_act1() -> Variant:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var p := lv.add_player(ReplayInput.new(), 6050, 2560)
@@ -266,7 +267,7 @@ func test_b_por_debajo_de_fangstart_no() -> Variant:
 static func _arena(fx := 800, lim_l := 0, lim_r := 1900) -> Array:
 	var lv := _mini(fx, 119, lim_l, lim_r)
 	var p := lv.add_player(ReplayInput.new(), 100, 141)
-	var f := lv.fang
+	var f: FangBoss = lv.fang
 	f.entry_started = true
 	f.stop_reached = true
 	f.fight_on = true
@@ -498,7 +499,7 @@ func test_d_invencible_sin_atacar() -> Variant:
 		var f: FangBoss = a[2]
 		_place(p, 800, 141 if grounded else 100, false, grounded, 0, 0 if grounded else 0x100)
 		p.invincible = true
-		var attacking := FangBoss.is_attacking(p)
+		var attacking := BossCombat.is_attacking(p)
 		f._step_contacts(lv)
 		var got := [attacking, f.hits_left, f.invuln, p.ysp, p.hurt, p.rings]
 		lv.free()
@@ -799,7 +800,7 @@ func test_reaparicion_reinicia_la_pelea() -> Variant:
 	var log := []
 	_log_audio(lv.fang, log)
 	var p := lv.add_player(ReplayInput.new(), 290, 141)
-	var f := lv.fang
+	var f: FangBoss = lv.fang
 	var fresh := f.snapshot()
 	for i in 300:
 		lv.tick()

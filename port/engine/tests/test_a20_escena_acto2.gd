@@ -227,7 +227,7 @@ func test_objetos_del_motor_contra_el_layout() -> Variant:
 	for g in lv.giant_rings:
 		got_ids.append(g.id)
 	var got := [lv.giant_rings.size(), lv.rings.size(), lv.lamp_posts.size(), lv.boss_platforms.size(),
-		lv.fang == null, lv.act_end != null]
+		H.fang(lv) == null, lv.act_end != null]
 	var end: Array = []
 	if lv.act_end != null:
 		end = [lv.act_end.end_kind, lv.act_end.next_frame, lv.act_end.capsule != null,

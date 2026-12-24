@@ -4,7 +4,6 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const FF1 := "res://assets/final_fall/collision/act1.json"
 const WATER := "res://assets/water/water.json"
 const LAYOUT := "res://assets/final_fall/layout/act1.json"
@@ -17,7 +16,7 @@ const STAND_Y := 780
 
 
 static func _lv() -> Level:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
 	var m := LevelCollisionMap.create(128, 64)
 	var full := m.add_tile(TileCollision.make_full())
@@ -68,7 +67,7 @@ static func _fighting() -> Array:
 
 ## El jugador cae en bola sobre la cabeza del jefe y avanza un tick.
 static func _stomp(lv: Level, p: Player) -> void:
-	var body := lv.eggman.body_rect()
+	var body: Rect2i = lv.eggman.body_rect()
 	p.set_pixel_position(lv.eggman.x, body.position.y - p.height_radius)
 	p.grounded = false
 	p.rolling = true
@@ -90,14 +89,17 @@ static func _wait_ball(lv: Level, p: Player) -> bool:
 
 func test_layout_un_eggman_en_el_acto_1() -> Variant:
 	var res := ObjectLoader.load_layout(LAYOUT)
-	if not res.ok or res.eggman == null:
+	var bosses := H.ff_rules(1).create_bosses(res.inert, res.inert_params)
+	if not res.ok or bosses.is_empty() or not bosses[-1] is EggmanBoss:
 		return "act1.json no cargó o no trae a Eggman"
-	var e := res.eggman
+	var e: EggmanBoss = bosses[-1]
 	var got := [e.id, e.object_name, e.x, e.y, e.hits_left, e.started, e.visible]
 	if got != [84, "Active 64", 11349, 1119, 6, false, false]:
 		return "Eggman: %s" % str(got)
 	var res2 := ObjectLoader.load_layout("res://assets/final_fall/layout/act2.json")
-	return true if res2.ok and res2.eggman == null else "el acto 2 no debe traerlo"
+	var bosses2 := H.ff_rules(2).create_bosses(res2.inert, res2.inert_params)
+	return true if res2.ok and not bosses2.any(func(b: BossActor) -> bool: return b is EggmanBoss) \
+			else "el acto 2 no debe traerlo"
 
 
 # --- a) Aparición -------------------------------------------------------------
@@ -105,7 +107,7 @@ func test_layout_un_eggman_en_el_acto_1() -> Variant:
 ## En el nivel real: al entrar en la arena la música se funde 80 ticks (#1826),
 ## aparece, baja 140 px y queda a y = 1219 (balanceo de 3). La vista lo dibuja.
 func test_a_aparece_al_entrar_en_la_arena() -> Variant:
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(427, 240)
 	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
 	var p := lv.add_player(ReplayInput.new(), 11420, 1300)
@@ -121,7 +123,7 @@ func test_a_aparece_al_entrar_en_la_arena() -> Variant:
 		view.tick()
 		if started_at < 0 and lv.eggman.started:
 			started_at = i + 1
-	var e := lv.eggman
+	var e: EggmanBoss = lv.eggman
 	var body := view.sprite_of(e.get_instance_id())
 	var cannon := view.sprite_of("cannon_r")
 	var got := [e.visible, e.descent, e.hits_left, p.dead, music, body != null and body.visible,
@@ -244,7 +246,7 @@ func test_a_dos_jugadores_sigue_a_j1_y_no_reinicia() -> Variant:
 	var lv: Level = s[0]
 	var p1: Player = s[1]
 	var p2 := _add(lv, 820)
-	var e := lv.eggman
+	var e: EggmanBoss = lv.eggman
 	# Esperar a que fight_on esté activo.
 	for i in 80:
 		_place(p1, 760, STAND_Y)
@@ -294,7 +296,7 @@ func test_b_cuerpo_inofensivo_y_canon_que_dania() -> Variant:
 	var s := _fighting()
 	var lv: Level = s[0]
 	var p: Player = s[1]
-	var e := lv.eggman
+	var e: EggmanBoss = lv.eggman
 	# Cañones abiertos a ±38 px para probar contacto solo con el cuerpo.
 	e.spin_angle = 900
 	_place(p, e.x, e.y)
@@ -394,7 +396,7 @@ func test_c_chispas_division_entera_truncada() -> Variant:
 	for vx: int in [-3, -2, -1, 0, 1, 2]:
 		lv.eggman.sparks.append({"x": 800, "y": 700, "vy10": -50, "vx": vx})
 	_hold(lv, p, 700, 1)
-	var xs := lv.eggman.sparks.map(func(sp: Dictionary) -> int: return int(sp["x"]))
+	var xs: Array = lv.eggman.sparks.map(func(sp: Dictionary) -> int: return int(sp["x"]))
 	lv.free()
 	return true if xs == [799, 799, 800, 800, 800, 801] else "x tras 1 tick: %s" % str(xs)
 
@@ -405,7 +407,7 @@ func test_d_derrota_huida_y_letrero() -> Variant:
 	var s := _fighting()
 	var lv: Level = s[0]
 	var p: Player = s[1]
-	var e := lv.eggman
+	var e: EggmanBoss = lv.eggman
 	var sounds: Array = []
 	var effects: Array = []
 	e.sound_requested.connect(func(n: String) -> void: sounds.append(n))
@@ -524,9 +526,9 @@ func test_e_aparece_y_cae_letrero_con_knuckles() -> Variant:
 func test_f_fuera_de_la_arena_no_toca_nada() -> Variant:
 	var lv := _lv()
 	var p := _add(lv, 100)
-	var before := lv.eggman.snapshot()
+	var before: Array = lv.eggman.snapshot()
 	_hold(lv, p, 100, 600)
-	var same := lv.eggman.snapshot() == before
+	var same: bool = lv.eggman.snapshot() == before
 	var next := lv.next_random(1000000)
 	lv.free()
 	var other := _lv()

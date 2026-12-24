@@ -9,7 +9,6 @@ extends RefCounted
 
 const ESCENA_TEST := preload("res://engine/tests/test_a13_escena.gd")
 const H := preload("res://engine/tests/helpers.gd")
-const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const DECOR := preload("res://engine/presentation/level/level_decor.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const FF1 := "res://assets/final_fall/collision/act1.json"
@@ -67,7 +66,7 @@ func _scene() -> Array:
 	root.add_child(decor)
 	if not decor.build(LAYOUT):
 		return []
-	var lv: Level = LEVEL_SCENE.instantiate()
+	var lv: Level = H.BossLevel.new()
 	lv.name = "Level"
 	lv.screen_size_override = Vector2i(427, 240)
 	root.add_child(lv)

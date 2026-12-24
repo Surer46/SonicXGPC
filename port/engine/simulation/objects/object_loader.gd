@@ -24,10 +24,11 @@ extends RefCounted
 ##   knux_rocks.
 ## - A16: los trigger con params.trigger_type en LevelTriggers.SUPPORTED_TYPES
 ##   van en triggers (bg_*, fall_intro_lock/unlock, zone_secret,
-##   knuckles_spring_filter); el resto de triggers siguen inertes.
-## - A19a: el enemigo fang_drill es el minijefe (Result.fang, una sola vez);
-##   fang_escape y fang_projectile son plantillas que FangBoss crea él mismo y
-##   no se instancian ni quedan inertes. Los trigger fang_* van en triggers.
+##   knuckles_spring_filter) van en triggers, como los que pida el llamante
+##   (ZoneRules.trigger_types); el resto de triggers siguen inertes.
+## - A19a: los jefes los crean las reglas del acto a partir de la lista inerte y
+##   de inert_params (ZoneRules.create_bosses); las platform boss_platform van en
+##   boss_platforms para ZoneRules.create_arena_platform.
 ## - A129: una platform con behavior character_barrier ("Great! A WALL!")
 ##   solo existe para Knuckles: en el original se destruye al empezar el acto
 ##   si el personaje es Sonic o Tails (Acto 1 #2204/#2205, Acto 2 #2171/#2172:
@@ -98,7 +99,8 @@ class Result:
 	## A14: piezas del fin de acto (kind goal con part en END_GOAL_PARTS): {id, object, part, x, y}
 	## con la x, y del hotspot del layout. Las usa ActEnd.
 	var goal_parts: Array = []
-	## A14: plataformas del jefe (bossplatform, behavior boss_platform).
+	## A14: plataformas del jefe (bossplatform, behavior boss_platform):
+	## {id, object, x, y} con x, y en el centro de la imagen.
 	var boss_platforms: Array = []
 	## A14: X de los disparadores boss_camera_lock / boss_camera_min (-1 = no hay).
 	var boss_lock_x := -1
@@ -110,10 +112,6 @@ class Result:
 	var knux_rocks: Array = []
 	## A16: disparadores portados (LevelTriggers.Trigger).
 	var triggers: Array = []
-	## A19a: minijefe Fang (null = el acto no lo tiene).
-	var fang: FangBoss = null
-	## A39: minijefe de Eggman (null = el acto no lo tiene).
-	var eggman: EggmanBoss = null
 	## A19b: anillos gigantes (GiantRing), ordenados por id.
 	var giant_rings: Array = []
 	## A35: sacacorchos y rampas (CorkscrewRamp), ya encadenados. Sus objetos
@@ -123,6 +121,8 @@ class Result:
 	var roll_tunnel: RollTunnel = null
 	## {id, object, kind, x, y} de lo que no se instancia.
 	var inert: Array = []
+	## id -> params del layout de cada entrada de inert.
+	var inert_params := {}
 	## kind -> cantidad descartada por estar fuera del mapa.
 	var discarded_by_kind := {}
 	var discarded := 0
@@ -146,6 +146,7 @@ var _ring_markers: Array = []
 var _ring_fixes: Dictionary = {}
 var _monitor_fixes: Dictionary = {}
 var _character: int = C.CHARACTER_SONIC
+var _trigger_types: Array = []
 ## tipo de objeto -> función que lo crea (ver _create_instance).
 var _creators: Dictionary = {}
 
@@ -166,15 +167,19 @@ func _init() -> void:
 	}
 
 
-static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
-	return ObjectLoader.new().load(layout_path, character)
+static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC,
+		trigger_types: Array = []) -> Result:
+	return ObjectLoader.new().load(layout_path, character, trigger_types)
 
 
 ## Carga un layout en esta instancia (ver la documentación de la clase).
-func load(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
+## trigger_types: disparadores propios del acto que también se guardan.
+func load(layout_path: String, character: int = C.CHARACTER_SONIC,
+		trigger_types: Array = []) -> Result:
 	_empty = Result.new()
 	_layout_path = layout_path
 	_character = character
+	_trigger_types = trigger_types
 	var data: Variant = _read_json(layout_path)
 	if data == null:
 		return _empty
@@ -291,11 +296,12 @@ func _process_entry(e: Dictionary) -> void:
 		_res.discarded_by_kind[ctx["kind"]] = int(_res.discarded_by_kind.get(ctx["kind"], 0)) + 1
 		_res.discarded += 1
 		return
-	if _special_act_end(ctx) or _special_bosses(ctx) or _special_rings(ctx):
+	if _special_act_end(ctx) or _special_rings(ctx):
 		return
 	if not _wants_instance(ctx["kind"], ctx["params"]):
 		_res.inert.append({"id": ctx["id"], "object": ctx["oname"], "kind": ctx["kind"],
 			"x": ctx["x"], "y": ctx["y"]})
+		_res.inert_params[ctx["id"]] = ctx["params"]
 		return
 	var img := _image_for(e, ctx["id"])
 	if _failed:
@@ -325,9 +331,9 @@ func _special_act_end(ctx: Dictionary) -> bool:
 		var pimg := _image_for(ctx["e"], ctx["id"])
 		if _failed:
 			return true
-		_res.boss_platforms.append(BossPlatform.create(ctx["id"], ctx["oname"],
-			ctx["x"] - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
-			ctx["y"] - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2))
+		_res.boss_platforms.append({"id": ctx["id"], "object": ctx["oname"],
+			"x": ctx["x"] - int(pimg["hotspot"][0]) + (int(pimg["width"]) + 1) / 2,
+			"y": ctx["y"] - int(pimg["hotspot"][1]) + (int(pimg["height"]) + 1) / 2})
 		return true
 	if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_lock":
 		_res.boss_lock_x = ctx["x"]
@@ -335,25 +341,6 @@ func _special_act_end(ctx: Dictionary) -> bool:
 	if kind == "trigger" and str(params.get("trigger_type", "")) == "boss_camera_min":
 		_res.boss_min_x = ctx["x"]
 		return true
-	return false
-
-
-## A19a: minijefes y sus plantillas. Eggman no consume la entrada (sigue a
-## inerte, sin sprite fijo), como en el original.
-func _special_bosses(ctx: Dictionary) -> bool:
-	var kind: String = ctx["kind"]
-	var params: Dictionary = ctx["params"]
-	if kind == "enemy" and str(params.get("enemy_type", "")) == "fang_drill":
-		if _res.fang == null:
-			var alt: Dictionary = params.get("alterable_values", {})
-			_res.fang = FangBoss.create(ctx["id"], ctx["oname"], ctx["x"], ctx["y"],
-				int(alt.get("2", C.FANG_HITS)))
-		return true
-	if (kind == "enemy" and str(params.get("enemy_type", "")) == "fang_escape") \
-			or (kind == "hazard" and str(params.get("hazard_type", "")) == "fang_projectile"):
-		return true
-	if kind == "enemy" and str(params.get("enemy_type", "")) == C.EGGMAN_ENEMY_TYPE and _res.eggman == null:
-		_res.eggman = EggmanBoss.create(ctx["id"], ctx["oname"], ctx["x"], ctx["y"])
 	return false
 
 
@@ -407,7 +394,8 @@ func _wants_instance(kind: String, params: Dictionary) -> bool:
 	if kind == "hazard":
 		return SpikedRam.supports(str(params.get("hazard_type", "")))
 	if kind == "trigger":
-		return LevelTriggers.supports(str(params.get("trigger_type", "")))
+		var type := str(params.get("trigger_type", ""))
+		return LevelTriggers.supports(type) or type in _trigger_types
 	return false
 
 

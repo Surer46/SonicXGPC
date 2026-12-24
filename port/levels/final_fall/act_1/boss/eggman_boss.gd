@@ -9,6 +9,20 @@ extends BossActor
 ## referencias al nivel. No reproduce audio: lo pide por señales, como FangBoss.
 ## La cámara de la arena y el letrero son de ActEnd (level.act_end).
 
+## 'Active 81' (fuego de la bola, #153) y 'Active 82' (llamas de las chispas,
+## #158): solo tienen la animación 4. 'Fire Ball' (#153) y 'Active 65' (#158)
+## se ocultan en cada tick (code=26), así que no se dibujan.
+const HANDLE_TRAIL := 1040
+const HANDLE_FLAME := 1048
+const ANIM_PARTICLE := 4
+## Capa Middle (z -2) para 'Active 81' (1040) y 'Active 82' (1048): en el
+## layout ambos están en la capa 1 (Middle), igual que Eggman y sus cañones,
+## y #1991-#1996 envía 'Fire Ball' al fondo de la capa 2 (Middle, code=58).
+## El nodo de efectos queda antes que los sprites del jefe en la vista de objetos
+## (las piezas con "front" pasan al final), así que con z = -2 el fuego se
+## dibuja detrás del cuerpo y los cañones y delante del decorado Middle.
+const FIRE_Z := -2
+
 ## El grupo 214 está activo (#1961 / #1962).
 var started := false
 ## Canal 32 (música del nivel) mientras se funde (#1960).
@@ -60,8 +74,6 @@ var trail: Array = []
 var anim := C.EGGMAN_ANIM_NORMAL
 ## Active 64 P: cuenta de la derrota (#2020).
 var defeat_ticks := 0
-## 'Boss Destroy' en pantalla (#2024 / #2025).
-var flash_on := false
 var _timer_short := 0
 var _timer_long := 0
 
@@ -77,6 +89,62 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> EggmanBoss:
 	e.spawn_y = py
 	return e
 
+
+# --- Interfaz de jefe ----------------------------------------------------------
+
+func is_defeated() -> bool:
+	return defeated
+
+
+func restores_level_music_on_stop() -> bool:
+	return true
+
+
+func preload_track() -> String:
+	return C.EGGMAN_MUSIC_BOSS
+
+
+func layout_ids() -> Array:
+	return [id] if started else []
+
+
+func layout_parts() -> Array:
+	return ["cannon_right", "cannon_left", "eggman_body"] if started else []
+
+
+## Cuerpo, cañones y huida. #1989 / #1990: con E en (90, 270] el cañón R va
+## delante del cuerpo y el L detrás; en el resto, al revés. Visibles, pasan
+## delante en ese orden.
+func visible_parts() -> Array:
+	if not started:
+		return []
+	var out: Array = [
+		{"key": "cannon_l", "part": "cannon_left", "x": cannon_l.x, "y": cannon_l.y,
+			"shown": visible, "anim": anim, "front": visible},
+		{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": visible, "anim": anim,
+			"direction": DIR_LEFT if facing_left else DIR_RIGHT, "front": visible},
+		{"key": "cannon_r", "part": "cannon_right", "x": cannon_r.x, "y": cannon_r.y,
+			"shown": visible, "anim": anim, "front": visible},
+	]
+	if not (spin_angle > 900 and spin_angle <= 2700):
+		out.reverse()
+	# 'Active object 12' (#2025): su única animación mira a la derecha.
+	out.append({"key": "eggman_escape", "part": "eggman_body", "x": escape_x, "y": escape_y,
+		"shown": escape_active})
+	return out
+
+
+## Estela de la bola ('Active 81') y llamas ('Active 82').
+func effect_mirrors() -> Array:
+	var out: Array = []
+	for list: Array in [[trail, HANDLE_TRAIL], [flames, HANDLE_FLAME]]:
+		for d: Dictionary in list[0]:
+			out.append({"item": d, "handle": list[1], "direction": DIR_RIGHT, "x": int(d["x"]),
+				"y": int(d["y"]), "anim": ANIM_PARTICLE, "age": int(d["age"]), "z": FIRE_Z})
+	return out
+
+
+# --- Tick -----------------------------------------------------------------------
 
 ## Un tick, después de los jugadores y antes de ActEnd (Level.tick): G213 y
 ## G214 van antes que G215.
@@ -338,16 +406,12 @@ static func _aged(list: Array) -> Array:
 
 # --- Bolas y chispas (G214 #2014-#2016) ---------------------------------------
 
-static func _in_floor(level: Level, px: int, py: int) -> bool:
-	return TileSensor.object_floor_dist(level.collision_map, LevelCollisionMap.Layer.A, px, py, 0) < 0
-
-
 func _step_fire(level: Level) -> void:
 	var falling: Array = []
 	var height: int = level.collision_map.height_px
 	for b: Dictionary in balls:
 		# #2014.
-		if _in_floor(level, b["x"], b["y"] + C.EGGMAN_BALL_FOOT):
+		if BossCombat.in_floor(level, b["x"], b["y"] + C.EGGMAN_BALL_FOOT):
 			for i in C.EGGMAN_SPARKS:
 				var up: int = level.next_random(C.EGGMAN_SPARK_RAND) + C.EGGMAN_SPARK_VY_BASE
 				sparks.append({"x": b["x"], "y": b["y"], "vy10": -up * C.EGGMAN_SPARK_TENTHS,
@@ -364,7 +428,7 @@ func _step_fire(level: Level) -> void:
 		s["x"] += vx / C.EGGMAN_SPARK_SPEED_DIV
 		s["y"] = floori((half * s["y"] + s["vy10"]) / float(half))
 		# #2016: al caer en el suelo desaparece.
-		var landed: bool = s["vy10"] > 0 and _in_floor(level, s["x"], s["y"] + C.EGGMAN_SPARK_FOOT)
+		var landed: bool = s["vy10"] > 0 and BossCombat.in_floor(level, s["x"], s["y"] + C.EGGMAN_SPARK_FOOT)
 		if not landed and s["y"] < height:
 			alive.append(s)
 	sparks = alive
@@ -406,37 +470,37 @@ func _step_hits(level: Level) -> void:
 func _check_hit(p: Player) -> void:
 	var body := body_rect()
 	# #2000: forma Super.
-	if FangBoss.is_super(p) and LevelTriggers.character_sensor_box(p).intersects(body):
+	if BossCombat.is_super(p) and LevelTriggers.character_sensor_box(p).intersects(body):
 		p.ysp = -p.ysp
 		_take_hit()
 		return
 	# Player_MovementValues Z == 1.
-	if not FangBoss.is_attacking(p):
+	if not BossCombat.is_attacking(p):
 		return
 	var top := top_sensor(p).intersects(body)
-	var left := FangBoss.side_sensor(p, -1).intersects(body)
-	var right := FangBoss.side_sensor(p, 1).intersects(body)
+	var left := BossCombat.side_sensor(p, -1).intersects(body)
+	var right := BossCombat.side_sensor(p, 1).intersects(body)
 	# #2002-#2004.
 	if top:
 		p.ysp = C.EGGMAN_BOUNCE_DOWN
 		if right:
-			FangBoss._set_speed_x(p, -C.EGGMAN_BOUNCE_DOWN_X)
+			BossCombat.set_speed_x(p, -C.EGGMAN_BOUNCE_DOWN_X)
 		elif left:
-			FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_DOWN_X)
+			BossCombat.set_speed_x(p, C.EGGMAN_BOUNCE_DOWN_X)
 		_take_hit()
 		return
 	# #2005-#2009 exigen G > 0 (cayendo).
 	if p.ysp <= 0:
 		return
-	var bottom := FangBoss.bottom_sensor(p).intersects(body)
+	var bottom := BossCombat.bottom_sensor(p).intersects(body)
 	if bottom and (left or right):
 		# #2005 / #2006.
 		p.ysp = mini(C.EGGMAN_BOUNCE_UP, -p.ysp)
-		FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_UP_X if left else -C.EGGMAN_BOUNCE_UP_X)
+		BossCombat.set_speed_x(p, C.EGGMAN_BOUNCE_UP_X if left else -C.EGGMAN_BOUNCE_UP_X)
 	elif left or right:
 		# #2007 / #2008.
 		p.ysp = C.EGGMAN_BOUNCE_SIDE_Y
-		FangBoss._set_speed_x(p, C.EGGMAN_BOUNCE_SIDE_LEFT_X if left else C.EGGMAN_BOUNCE_SIDE_RIGHT_X)
+		BossCombat.set_speed_x(p, C.EGGMAN_BOUNCE_SIDE_LEFT_X if left else C.EGGMAN_BOUNCE_SIDE_RIGHT_X)
 	elif bottom:
 		# #2009.
 		p.ysp = mini(C.EGGMAN_BOUNCE_UP, -p.ysp)

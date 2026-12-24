@@ -5,7 +5,8 @@ extends RefCounted
 ## Se dibuja como ColorRect (248, 252, 248) del tamaño de la vista en los actos
 ## que tienen 'Boss Destroy' (9 y 10).
 
-const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
+const H := preload("res://engine/tests/helpers.gd")
+const VIEW :=preload("res://engine/presentation/level/level_objects_view.gd")
 const LEVEL_FX := preload("res://engine/presentation/level/level_effects.gd")
 const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
@@ -116,7 +117,7 @@ func _run_flash(sc: Node2D, v: LevelObjectsView, boss: Variant) -> Variant:
 func test_eggman_flash() -> Variant:
 	var sc := _scene(9)
 	var v := _view(sc.level)
-	var boss: Variant = sc.level.eggman
+	var boss: Variant = H.eggman(sc.level)
 	if boss == null:
 		v.free()
 		sc.free()
@@ -128,7 +129,7 @@ func test_eggman_flash() -> Variant:
 func test_fang_flash() -> Variant:
 	var sc := _scene(9)
 	var v := _view(sc.level)
-	var boss: Variant = sc.level.fang
+	var boss: Variant = H.fang(sc.level)
 	if boss == null:
 		v.free()
 		sc.free()
@@ -142,11 +143,11 @@ func test_off_mid_fade_in() -> Variant:
 	var level: Level = sc.level
 	var v := _view(level)
 	var bad: Array = []
-	if level.eggman == null:
+	if H.eggman(level) == null:
 		v.free()
 		sc.free()
 		return "sin eggman"
-	level.eggman.flash_on = true
+	H.eggman(level).flash_on = true
 	for _i in range(5):
 		v.tick()
 	var rect := _flash(v)
@@ -157,7 +158,7 @@ func test_off_mid_fade_in() -> Variant:
 	var alpha_off := _alpha(rect)
 	if absf(alpha_off - 5.0 / FADE_IN) >= EPS:
 		bad.append("alfa al apagar: %s (esperado %s)" % [str(alpha_off), str(5.0 / FADE_IN)])
-	level.eggman.flash_on = false
+	H.eggman(level).flash_on = false
 	v.tick()
 	rect = _flash(v)
 	if rect == null:
@@ -197,11 +198,11 @@ func test_reset_releases_flash() -> Variant:
 	var sc := _scene(9)
 	var level: Level = sc.level
 	var v := _view(level)
-	if level.eggman == null:
+	if H.eggman(level) == null:
 		v.free()
 		sc.free()
 		return "sin eggman"
-	var boss := level.eggman
+	var boss := H.eggman(level)
 	boss.flash_on = true
 	for _i in range(3):
 		v.tick()
@@ -210,15 +211,14 @@ func test_reset_releases_flash() -> Variant:
 		sc.free()
 		return "no apareció el destello"
 	# Sin ningún jefe en el nivel: el destello se libera en el acto.
-	level.eggman = null
-	level.fang = null
+	level.bosses = []
 	v.tick()
 	if _flash(v) != null or v.effects.get_child_count() != 0:
 		v.free()
 		sc.free()
 		return "el destello sigue con el nivel sin jefes"
 	# Nivel reiniciado: la vista se arma de nuevo sin el destello.
-	level.eggman = boss
+	H.set_boss(level, EggmanBoss, boss)
 	boss.flash_on = false
 	v.setup(level)
 	var left := _flash(v)
@@ -237,11 +237,11 @@ func test_handle_per_act() -> Variant:
 	var sc := _scene(9)
 	var level: Level = sc.level
 	var v := _view(level)
-	if level.eggman == null:
+	if H.eggman(level) == null:
 		v.free()
 		sc.free()
 		return "sin eggman en el Acto 1"
-	level.eggman.flash_on = true
+	H.eggman(level).flash_on = true
 	v.tick()
 	if _flash(v) == null:
 		bad.append("Acto 1: no se creó el destello")
@@ -261,7 +261,7 @@ func test_handle_per_act() -> Variant:
 		bad.append("Acto 2 sin jefe: aparece un destello")
 	var boss := FangBoss.create(1, "Active 8", 800, 120)
 	boss.flash_on = true
-	level.fang = boss
+	H.set_boss(level, FangBoss, boss)
 	v.tick()
 	if _flash(v) == null:
 		bad.append("Acto 2: no se creó el destello")
