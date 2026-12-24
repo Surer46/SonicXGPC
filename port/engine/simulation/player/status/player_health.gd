@@ -175,8 +175,7 @@ static func respawn(p: Player, x: int, y: int) -> void:
 	p.standing_on = null
 	if p.rolling:
 		p.rolling = false
-		p.width_radius = C.SONIC_WIDTH_RADIUS
-		p.height_radius = C.SONIC_HEIGHT_RADIUS
+		p.set_stand_radii()
 	p.grounded = true
 	p.jumping = false
 	p.rolljumping = false

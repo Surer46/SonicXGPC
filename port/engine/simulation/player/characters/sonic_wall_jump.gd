@@ -99,9 +99,8 @@ static func _wall_leap(p: Player, away: int) -> void:
 	p.rolljumping = false
 	if not p.rolling:
 		p.rolling = true
-		p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-		p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-		p.y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+		p.set_roll_radii()
+		p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
 	p.sound_requested.emit(C.WALLJUMP_LEAP_SOUND)
 
 

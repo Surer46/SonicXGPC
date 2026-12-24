@@ -87,12 +87,9 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> KnuxRock:
 	return kr
 
 
-## Comprueba Player_MovementValues A == 2 (Knuckles). Player aún no declara
-## character_id; lee la propiedad si existiera y si no metadata "character_id".
+## Comprueba Player_MovementValues A == 2 (Knuckles) en la ficha del jugador.
 static func is_knuckles(p: Player) -> bool:
-	if "character_id" in p:
-		return int(p.get("character_id")) == C.CHARACTER_KNUCKLES
-	return int(p.get_meta("character_id", C.CHARACTER_SONIC)) == C.CHARACTER_KNUCKLES
+	return p.character_id == C.CHARACTER_KNUCKLES
 
 
 func reset_spawn() -> void:
@@ -169,9 +166,8 @@ func _break_rock(p: Player, from_bottom_sensor: bool, level: Node) -> void:
 			p.standing_on = null
 		if not p.rolling:
 			p.rolling = true
-			p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-			p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-			p.y_sub += (C.SONIC_HEIGHT_RADIUS - C.SONIC_ROLL_HEIGHT_RADIUS) << C.SUBPIXEL_SHIFT
+			p.set_roll_radii()
+			p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
 	broken = true
 	active = false
 	sound_requested.emit(C.KNUX_ROCK_BREAK_SOUND)

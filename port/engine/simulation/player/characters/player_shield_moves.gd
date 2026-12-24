@@ -97,9 +97,8 @@ func bounce(p: Player) -> void:
 	p.jumping = true
 	if not p.rolling:
 		p.rolling = true
-		p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-		p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-		p.y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+		p.set_roll_radii()
+		p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
 	_notify(p, SampleNames.SHIELD_BUBBLE_BOUNCE, BUBBLE_EFFECT)
 
 

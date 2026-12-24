@@ -176,7 +176,9 @@ func test_knux_rock_rotura_knuckles_lados_y_arriba() -> Variant:
 	var sounds1: Array[String] = []
 	r1.sound_requested.connect(func(n: String) -> void: sounds1.append(n))
 	var k1 := _player_on(lv1, 345, 780)
-	k1.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm1 := CharacterMoves.new()
+	cm1.id = C.CHARACTER_KNUCKLES
+	k1.character = cm1
 	r1.step(lv1)
 	var s1 := [r1.broken, not r1.active, r1.chunks.size(), sounds1, k1.ysp]
 	lv1.free()
@@ -189,7 +191,9 @@ func test_knux_rock_rotura_knuckles_lados_y_arriba() -> Variant:
 	var sounds2: Array[String] = []
 	r2.sound_requested.connect(func(n: String) -> void: sounds2.append(n))
 	var k2 := _player_on(lv2, 455, 780)
-	k2.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm2 := CharacterMoves.new()
+	cm2.id = C.CHARACTER_KNUCKLES
+	k2.character = cm2
 	r2.step(lv2)
 	var s2 := [r2.broken, not r2.active, r2.chunks.size(), sounds2, k2.ysp]
 	lv2.free()
@@ -203,7 +207,9 @@ func test_knux_rock_rotura_knuckles_lados_y_arriba() -> Variant:
 	r3.sound_requested.connect(func(n: String) -> void: sounds3.append(n))
 	# Borde superior de la roca: 736 - 64 = 672; pies de Knuckles en 672 -> py = 653.
 	var k3 := _player_on(lv3, 400, 653)
-	k3.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm3 := CharacterMoves.new()
+	cm3.id = C.CHARACTER_KNUCKLES
+	k3.character = cm3
 	r3.step(lv3)
 	var s3 := [r3.broken, not r3.active, r3.chunks.size(), sounds3, k3.ysp, k3.grounded, k3.rolling]
 	lv3.free()
@@ -220,7 +226,9 @@ static func _run_chunks_trace(seed_val: int) -> Array:
 	lv.rng_seed = seed_val
 	var rock := KnuxRock.create(34, "Knux Rocks", 400, 736)
 	var k := _player_on(lv, 345, 780)
-	k.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm := CharacterMoves.new()
+	cm.id = C.CHARACTER_KNUCKLES
+	k.character = cm
 	lv.camera.reset_to_target()
 	rock.step(lv)
 	var trace := []
@@ -372,7 +380,9 @@ func test_level_tick_y_respawn_a15() -> Variant:
 	var rock := KnuxRock.create(3, "Knux Rocks", 400, 736)
 	lv.set_objects([], [], [], [], [], [], [lp], [], [ram], [rock])
 	var p := _player_on(lv, 300, 780)
-	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm := CharacterMoves.new()
+	cm.id = C.CHARACTER_KNUCKLES
+	p.character = cm
 	lv.tick()
 	# Rompe la roca moviendo a Knuckles contra ella.
 	p.set_pixel_position(345, 780)

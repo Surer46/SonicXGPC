@@ -27,8 +27,7 @@ static func grab_hang(p: Player, wheel: RotateWheel, arm: int) -> void:
 	p.xsp = 0
 	p.ysp = 0
 	p.ground_angle = 0
-	p.width_radius = C.SONIC_WIDTH_RADIUS
-	p.height_radius = C.SONIC_HEIGHT_RADIUS
+	p.set_stand_radii()
 	p.sound_requested.emit(C.ROTATE_GRAB_SOUND)
 
 
@@ -60,5 +59,4 @@ static func hang_step(p: Player, input: InputState) -> void:
 	p.sound_requested.emit(SampleNames.JUMP)
 	p.jumping = true
 	p.rolling = true
-	p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
+	p.set_roll_radii()

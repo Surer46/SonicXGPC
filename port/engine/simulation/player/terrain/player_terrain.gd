@@ -95,7 +95,7 @@ static func solid_at(p: Player, px: int, py: int) -> bool:
 	return false
 
 
-## A257: ¿cabe de pie al dejar de rodar (el centro sube ROLL_Y_SHIFT)? No si el
+## A257: ¿cabe de pie al dejar de rodar (el centro sube roll_y_shift)? No si el
 ## centro cruzaría sólido al subir o si la cabeza quedaría tan hundida como la
 ## que detiene body_clip_guard.
 static func can_stand(p: Player) -> bool:
@@ -103,14 +103,14 @@ static func can_stand(p: Player) -> bool:
 		return true
 	var px := p.pixel_x()
 	var py := p.pixel_y()
-	var top := py - C.ROLL_Y_SHIFT
+	var top := py - p.roll_y_shift()
 	for y in range(top - C.BODY_CLIP_MARGIN, py):
 		if solid_at(p, px, y):
 			return false
 	var saved := p._angle_slots.duplicate()
-	var c := p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, px, top, C.SONIC_WIDTH_RADIUS, C.SONIC_HEIGHT_RADIUS, p._angle_slots)
+	var c := p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, px, top, p.character.width_radius, p.character.height_radius, p._angle_slots)
 	p._angle_slots = saved
-	return -c.x < C.SONIC_HEIGHT_RADIUS - C.BODY_CLIP_MARGIN
+	return -c.x < p.character.height_radius - C.BODY_CLIP_MARGIN
 
 
 ## A257: baja a Sonic lo que pide un sensor de techo, sin meter su centro en lo

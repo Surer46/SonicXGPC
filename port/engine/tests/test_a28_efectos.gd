@@ -332,7 +332,9 @@ func test_icono_1up_segun_el_personaje() -> Variant:
 		var p: Player = sc.player
 		var v := _view(level)
 		if c[0] != null:
-			p.set_meta("character_id", c[0])
+			var cm := CharacterMoves.new()
+			cm.id = c[0]
+			p.character = cm
 		var m: Monitor = level.monitors[0]
 		m.content = "1up"
 		m.break_pending = true

@@ -57,9 +57,8 @@ static func roll(p: Player, input: InputState) -> void:
 static func start_rolling(p: Player) -> void:
 	p.rolling = true
 	p.ducking = false
-	p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-	p.y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+	p.set_roll_radii()
+	p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
 
 
 ## Sonic_RollRepel: d0 = (sin * $50) >> 8; si va contra el movimiento
@@ -104,11 +103,10 @@ static func roll_input_friction(p: Player, input: InputState) -> void:
 
 static func roll_stop_if_still(p: Player) -> void:
 	if p.gsp == 0 and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
-		# Sonic_CheckRollStop: se desenrolla (radios 19/9, y -= 5).
+		# Sonic_CheckRollStop: se desenrolla (radios de pie, y -= shift).
 		p.rolling = false
-		p.width_radius = C.SONIC_WIDTH_RADIUS
-		p.height_radius = C.SONIC_HEIGHT_RADIUS
-		p.y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+		p.set_stand_radii()
+		p.y_sub -= p.roll_y_shift() << C.SUBPIXEL_SHIFT
 
 
 ## A257: parado y sin sitio para ponerse de pie sigue rodando; la dirección le

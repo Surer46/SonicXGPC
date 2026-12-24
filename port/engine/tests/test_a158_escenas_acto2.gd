@@ -14,7 +14,9 @@ static func _make_player(px: int, py: int, char_id: int = 0) -> Player:
 	p.x_sub = px * 256
 	p.y_sub = py * 256
 	p.grounded = true
-	p.set_meta("character_id", char_id)
+	var cm := CharacterMoves.new()
+	cm.id = char_id
+	p.character = cm
 	return p
 
 

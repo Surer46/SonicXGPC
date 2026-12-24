@@ -150,7 +150,9 @@ func test_fall_intro_bloquea_y_desbloquea_control_y_ignora_knuckles() -> Variant
 	var sonic := lv.add_player(inp_sonic, 367, 100)
 	var inp_knux := ReplayInput.new()
 	var knux := lv.add_player(inp_knux, 367, 100)
-	knux.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm := CharacterMoves.new()
+	cm.id = C.CHARACTER_KNUCKLES
+	knux.character = cm
 
 	var lt := LevelTriggers.new()
 	var log := []
@@ -253,7 +255,9 @@ func test_knuckles_spring_filter_solo_con_knuckles() -> Variant:
 
 	# Con Knuckles: borra solo el RedSpring_Up 2 que solapa (311); conserva
 	# YellowSpring_Up solapando la misma caja (312) y el RedSpring_Up 2 lejano (202).
-	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm := CharacterMoves.new()
+	cm.id = C.CHARACTER_KNUCKLES
+	p.character = cm
 	lt.step(lv)
 	var rem_ids := []
 	for s: Spring in lv.springs:

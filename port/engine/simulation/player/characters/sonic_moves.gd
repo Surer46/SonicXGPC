@@ -6,6 +6,16 @@ extends CharacterMoves
 var shield_moves := PlayerShieldMoves.new()
 
 
+func _init() -> void:
+	id = C.CHARACTER_SONIC
+	width_radius = C.SONIC_WIDTH_RADIUS
+	height_radius = C.SONIC_HEIGHT_RADIUS
+	roll_width_radius = C.SONIC_ROLL_WIDTH_RADIUS
+	roll_height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
+	jump_force = C.JUMP_FORCE
+	uw_jump_force = C.UW_JUMP_FORCE
+
+
 func air_begin(p: Player, input: InputState) -> AirStep:
 	if p.wall_stuck:
 		if SonicWallJump.wall_stuck_step(p, input):
