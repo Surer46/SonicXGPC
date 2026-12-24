@@ -384,12 +384,15 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var mem_after_pick := MenuRoutes.selected_character()
 	scr2.free()
 
-	# Reabrir Act Select recuerda TAILS.
+	# Reabrir Act Select recuerda TAILS. The Doomsday es solo de Sonic (A296),
+	# así que ahí no deja abrir y se baja a Final Fall Act 1.
 	var scr3 := _make_act_select(VIEW_16_9, false, null, null, true, custom_chars)
 	var reopened_id := scr3.selected_character_id()
 	var reopened_chosen := scr3.chosen_character_id()
 	var launched: Array = []
 	scr3.act_launched.connect(func(scene: String, ch: String) -> void: launched.append([scene, ch]))
+	var accept_tails_dd := scr3.handle_input(_key(KEY_ENTER, true))
+	scr3.handle_input(_key(KEY_DOWN, true)) # Final Fall Act 1
 	var accept_tails := scr3.handle_input(_key(KEY_ENTER, true))
 	for _t in ActSelectScreen.FADE_OUT_TICKS:
 		scr3.step()
@@ -413,9 +416,9 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 		return "controles L/R/Q/E/toque fallaron: r=%s q=%s touch=%s" % [after_r_id, after_q_id, after_touch_sonic]
 	if picked_tails != "tails" or mem_after_pick != "tails" or reopened_id != "tails" or reopened_chosen != "tails":
 		return "no recordó el personaje elegido: pick=%s mem=%s reopen=%s/%s" % [picked_tails, mem_after_pick, reopened_id, reopened_chosen]
-	if not accept_tails or route_char != "tails" or route_scene != "res://levels/the_doomsday/flight/the_doomsday.tscn" or launched != [[route_scene, "tails"]]:
-		return "elección de personaje no llegó al abrir el acto: ok=%s scene=%s char=%s sig=%s" % [
-			str(accept_tails), route_scene, route_char, str(launched)
+	if accept_tails_dd or not accept_tails or route_char != "tails" or route_scene != "res://levels/final_fall/act_1/final_fall_1.tscn" or launched != [[route_scene, "tails"]]:
+		return "elección de personaje no llegó al abrir el acto: dd=%s ok=%s scene=%s char=%s sig=%s" % [
+			str(accept_tails_dd), str(accept_tails), route_scene, route_char, str(launched)
 		]
 	return true
 

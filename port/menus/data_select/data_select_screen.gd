@@ -261,7 +261,8 @@ func _slot_zone_bounds(data: Dictionary) -> Vector2i:
 	if total <= 0:
 		return Vector2i(0, 0)
 	var char_id := str(data.get("character_id", CharacterCatalog.ID_SONIC))
-	var min_z := 0 if char_id == CharacterCatalog.ID_SONIC else mini(1, total - 1)
+	var first_idx := ActCatalog.first_zone_index(char_id)
+	var min_z := clampi(first_idx if first_idx >= 0 else 0, 0, total - 1)
 	var max_z := total - 1
 	if not bool(data.get("game_complete", false)):
 		max_z = clampi(int(data.get("max_zone_index", min_z)), min_z, total - 1)
@@ -668,9 +669,9 @@ func _activate_selected(cue := true) -> bool:
 		var char_id := str(ch.get("id", ""))
 		if not CharacterCatalog.is_ready(char_id, _character_source):
 			return false
-		if not SaveStore.new_game(SaveStore.NO_SAVE, char_id):
+		if not SaveStore.new_game(SaveStore.NO_SAVE, char_id, _character_source):
 			return false
-		return _begin_fade_to_session(SaveStore.NO_SAVE, char_id, false, cue)
+		return _begin_fade_to_session(SaveStore.NO_SAVE, char_id, false, cue, true)
 
 	var slot_num := selected_column
 	var slot_data := SaveStore.get_slot(slot_num)
@@ -685,16 +686,16 @@ func _activate_selected(cue := true) -> bool:
 			var chosen_act := int(slot_data.get("act_index", 0)) if chosen_zone_id == saved_zone_id else 0
 			SaveStore.update_progress({"zone_id": chosen_zone_id, "act_index": chosen_act})
 		var char_id := str(slot_data.get("character_id", CharacterCatalog.default_character_id(_character_source)))
-		return _begin_fade_to_session(slot_num, char_id, false, cue)
+		return _begin_fade_to_session(slot_num, char_id, false, cue, false)
 
 	var new_ch := selected_character_for_column(slot_num)
 	var new_char_id := str(new_ch.get("id", ""))
 	if not CharacterCatalog.is_ready(new_char_id, _character_source):
 		return false
-	if not SaveStore.new_game(slot_num, new_char_id):
+	if not SaveStore.new_game(slot_num, new_char_id, _character_source):
 		return false
 	_init_slot_zone(slot_num)
-	return _begin_fade_to_session(slot_num, new_char_id, true, cue)
+	return _begin_fade_to_session(slot_num, new_char_id, true, cue, true)
 
 
 func _first_occupied_column() -> int:
@@ -704,8 +705,12 @@ func _first_occupied_column() -> int:
 	return -1
 
 
-func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: bool) -> bool:
+func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: bool, use_intro: bool = false) -> bool:
 	var target := SaveStore.start_scene(slot)
+	if use_intro:
+		var intro := CharacterCatalog.start_cutscene(character_id, _character_source)
+		if intro != "" and ActCatalog.scene_exists(intro):
+			target = intro
 	if target == "":
 		return false
 	MenuRoutes.set_selected_character(character_id)

@@ -18,6 +18,7 @@ const ZONES: Array[Dictionary] = [
 		"id": "the_doomsday",
 		"nombre": "THE DOOMSDAY",
 		"miniatura": "res://assets/ui/zonas/the_doomsday.png",
+		"personajes": ["sonic"],
 		"actos": [
 			{"nombre": "START", "escena": "res://levels/the_doomsday/flight/the_doomsday.tscn"},
 		],
@@ -152,6 +153,40 @@ static func scene_exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or ResourceLoader.exists(path)
 
 
+## True si la zona admite al personaje indicado. Una zona sin la clave
+## "personajes" (o con lista vacía) admite a todos.
+static func zone_allows_character(zone: Dictionary, character_id: String) -> bool:
+	if character_id == "" or not zone.has("personajes"):
+		return true
+	var raw_chars: Variant = zone.get("personajes", [])
+	if typeof(raw_chars) != TYPE_ARRAY:
+		return true
+	var chars: Array = raw_chars
+	if chars.is_empty():
+		return true
+	for entry in chars:
+		if str(entry) == character_id:
+			return true
+	return false
+
+
+## Índice de la primera zona que admite al personaje dado (o -1 si no hay).
+static func first_zone_index(character_id: String, source_zones: Array = ZONES) -> int:
+	for i in source_zones.size():
+		var zone_var: Variant = source_zones[i]
+		if typeof(zone_var) == TYPE_DICTIONARY and zone_allows_character(zone_var as Dictionary, character_id):
+			return i
+	return -1
+
+
+## Id de la primera zona que admite al personaje dado (o "" si no hay).
+static func first_zone_id(character_id: String, source_zones: Array = ZONES) -> String:
+	var idx := first_zone_index(character_id, source_zones)
+	if idx < 0:
+		return ""
+	return str((source_zones[idx] as Dictionary).get("id", ""))
+
+
 ## Único lugar que calcula el estado de un acto:
 ## LISTO (existe y sin "en_desarrollo"), EN_DESARROLLO (existe con la marca)
 ## o PENDIENTE (la escena no existe o está vacía).
@@ -220,9 +255,12 @@ static func available_zones(
 ## calculados en un solo lugar:
 ## - Debug: jugables LISTO y EN_DESARROLLO; PENDIENTE queda bloqueado.
 ## - Publicación: jugables solo los LISTO alcanzados según GameProgress.
+## - Si character_id no es "", una zona que no lo admite queda no jugable y
+##   bloqueada (también en depuración).
 static func visible_zones(
 	source_zones: Array = ZONES,
-	check_scene_exists: bool = true
+	check_scene_exists: bool = true,
+	character_id: String = ""
 ) -> Array[Dictionary]:
 	var is_debug := GameProgress.is_debug_build()
 	var completed := GameProgress.completed_acts()
@@ -234,6 +272,7 @@ static func visible_zones(
 			continue
 		var zone: Dictionary = zone_var
 		var zone_in_dev := bool(zone.get("en_desarrollo", false))
+		var allowed := zone_allows_character(zone, character_id)
 		var raw_acts: Variant = zone.get("actos", [])
 		if typeof(raw_acts) != TYPE_ARRAY:
 			continue
@@ -245,12 +284,13 @@ static func visible_zones(
 			var act: Dictionary = act_var
 			var state := act_state(act, zone_in_dev, check_scene_exists)
 			var playable := false
-			if is_debug:
-				playable = (state == ActState.LISTO or state == ActState.EN_DESARROLLO)
-			else:
-				if state == ActState.LISTO:
-					playable = ready_index < completed
-					ready_index += 1
+			if allowed:
+				if is_debug:
+					playable = (state == ActState.LISTO or state == ActState.EN_DESARROLLO)
+				else:
+					if state == ActState.LISTO:
+						playable = ready_index < completed
+						ready_index += 1
 			if playable:
 				zone_playable = true
 			built_acts.append({
