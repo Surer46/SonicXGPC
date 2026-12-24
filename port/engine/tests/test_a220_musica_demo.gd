@@ -109,17 +109,24 @@ func test_cajas_super_y_regreso_nivel() -> Variant:
 	var m := LevelMusic.new()
 	m.attach(lv, audio)
 
-	# 1. Caja de invencibilidad: pista de la demo a vol 90, sin bucle.
-	PlayerHealth.give_invincibility(p)
-	m.sync()
-	var res: Variant = _expect("invencibilidad activa",
-		[audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
-		["demo_invincibility", 90, false])
+	# A276: la invencibilidad dura lo que su música (21,9 s = 1314 ticks).
+	var res: Variant = _expect("constantes A276", [C.INVINCIBILITY_TIME, C.SPEEDSHOES_TIME], [1314, 1200])
 
-	# Efecto dura menos que la pista (~20 s < ~25.5 s): al acabar vuelve el nivel.
+	# 1. Caja de invencibilidad: pista de la demo a vol 90, sin bucle.
 	if typeof(res) == TYPE_BOOL:
-		for _i in C.INVINCIBILITY_TIME:
+		PlayerHealth.give_invincibility(p)
+		m.sync()
+		res = _expect("invencibilidad activa",
+			[audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
+			["demo_invincibility", 90, false])
+
+	# A276: sigue activa al tick 1313 y termina en el 1314; al acabar vuelve el nivel.
+	if typeof(res) == TYPE_BOOL:
+		for _i in C.INVINCIBILITY_TIME - 1:
 			PlayerHealth.display_timers(p)
+		res = _expect("invencibilidad en tick 1313", p.invincible, true)
+	if typeof(res) == TYPE_BOOL:
+		PlayerHealth.display_timers(p)
 		m.sync()
 		res = _expect("regreso tras invencibilidad",
 			[p.invincible, audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
@@ -133,7 +140,7 @@ func test_cajas_super_y_regreso_nivel() -> Variant:
 			[audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
 			["demo_speedshoes", 70, false])
 
-	# Efecto dura menos que la pista (~20 s < ~25.3 s): al acabar vuelve el nivel.
+	# Las zapatillas siguen en 1200 ticks: al acabar vuelve el nivel.
 	if typeof(res) == TYPE_BOOL:
 		for _i in C.SPEEDSHOES_TIME:
 			PlayerHealth.display_timers(p)
@@ -153,6 +160,55 @@ func test_cajas_super_y_regreso_nivel() -> Variant:
 		res = _expect("Super conserva sus pistas",
 			[jingle_id, jingle_loop, audio.current_music_id(), audio.music_volume(), audio.is_music_looping()],
 			["invincibility", false, "preview_4", 100, true])
+
+	m.detach()
+	m.free()
+	lv.free()
+	audio.free()
+	return res
+
+
+func test_segundo_monitor_reinicia_pista() -> Variant:
+	var audio := GameAudio.new()
+	var lv := _make_level(FinalFallRules.create(1), 9)
+	var p := lv.players[0]
+	var m := LevelMusic.new()
+	m.attach(lv, audio)
+
+	PlayerHealth.give_invincibility(p)
+	m.sync()
+	# Consumir 600 ticks y simular que la pista va por 4 s.
+	for _i in 600:
+		PlayerHealth.display_timers(p)
+	audio.play_music(SampleNames.INVINCIBLE, false, false, 90, 4.0)
+	m.sync()
+	var res: Variant = _expect("sin reinicio sin subir tiempo", audio.music_start_position(), 4.0)
+
+	# Segundo monitor con el efecto activo: tiempo vuelve a 1314 y la pista a 0.
+	if typeof(res) == TYPE_BOOL:
+		PlayerHealth.give_invincibility(p)
+		m.sync()
+		res = _expect("segundo monitor reinicia pista",
+			[p.invincibility_time, audio.current_music_id(), audio.music_start_position()],
+			[1314, "demo_invincibility", 0.0])
+
+	# Un solo reinicio por monitor: otro sync con el mismo tiempo no reinicia otra vez.
+	if typeof(res) == TYPE_BOOL:
+		audio.play_music(SampleNames.INVINCIBLE, false, false, 90, 2.5)
+		m.sync()
+		m.sync()
+		res = _expect("un solo reinicio", audio.music_start_position(), 2.5)
+
+	# Con otro estado activo (Super), subir el tiempo no reinicia su pista.
+	if typeof(res) == TYPE_BOOL:
+		p.set_meta("super", true)
+		m.sync()
+		audio.play_music(SampleNames.SUPER_MUSIC, true, false, 100, 6.0)
+		p.invincibility_time = 500
+		PlayerHealth.give_invincibility(p)
+		m.sync()
+		res = _expect("reinicio solo en INVINCIBLE",
+			[audio.current_music_id(), audio.music_start_position()], ["preview_4", 6.0])
 
 	m.detach()
 	m.free()

@@ -153,14 +153,6 @@ func collision_y_px() -> float:
 	return y_px() + bob_offset_px()
 
 
-## Interfaz mínima de efectos activos para LevelHud.
-func hud_active_effects() -> Array[String]:
-	var out: Array[String] = []
-	if is_super:
-		out.append("super")
-	return out
-
-
 ## Inicia un perfil de empuje hacia la izquierda (asteroide mediano o grande).
 ## Si `set_hurt` es true (choque con el cuerpo del jefe), activa también el
 ## temporizador de golpe para que la vista muestre la animación 1; los

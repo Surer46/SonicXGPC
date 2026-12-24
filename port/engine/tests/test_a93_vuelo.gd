@@ -457,12 +457,13 @@ func test_hud_doomsday_y_final_fall_igual() -> Variant:
 	var ff_lives := ff_hud.lives_text if ff_hud != null else ""
 	ff.free()
 
-	# 2. The Doomsday comparte LevelHud y arranca con 50 anillos y efecto super.
+	# 2. The Doomsday comparte LevelHud, arranca con 50 anillos e is_super sin encender icono.
 	var dd: Node2D = DOOMSDAY_SCENE.instantiate()
 	var dd_ok: bool = dd.setup(VIEW_16_9, true, ScriptedInput.new())
 	var dd_hud: LevelHud = dd.hud
 	var dd_rings := dd_hud.rings_text if dd_hud != null else ""
 	var dd_effects := LevelHud.active_effects(dd.player)
+	var dd_is_super: bool = dd.player.is_super
 	var dd_touch := dd.touch_controls != null
 	dd.free()
 
@@ -470,9 +471,9 @@ func test_hud_doomsday_y_final_fall_igual() -> Variant:
 		return "HUD de Final Fall cambió: ok=%s rings='%s' score='%s' lives='%s'" % [
 			str(ff_ok), ff_rings, ff_score, ff_lives
 		]
-	if not dd_ok or dd_rings != "50" or not dd_effects.has("super") or not dd_touch:
-		return "HUD/táctil de The Doomsday inválido: ok=%s rings='%s' fx=%s touch=%s" % [
-			str(dd_ok), dd_rings, str(dd_effects), str(dd_touch)
+	if not dd_ok or dd_rings != "50" or not dd_is_super or not dd_effects.is_empty() or not dd_touch:
+		return "HUD/táctil de The Doomsday inválido: ok=%s rings='%s' is_super=%s fx=%s touch=%s" % [
+			str(dd_ok), dd_rings, str(dd_is_super), str(dd_effects), str(dd_touch)
 		]
 	return true
 
