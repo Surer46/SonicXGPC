@@ -38,7 +38,8 @@ extends Node2D
 ## Entre piezas manda el orden del layout (el de instancias del frame): cada
 ## una tapa a las anteriores, así que la última queda delante.
 ## Cada imagen se repite en horizontal desde su esquina superior izquierda
-## (region + texture_repeat, como los Quick Backdrop de LevelDecor).
+## (region + texture_repeat, como los Quick Backdrop de LevelDecor), salvo las
+## piezas HEdge.CENTERED.
 ##
 ## Tamaño de la caja y mosaico (A162):
 ##   El alto de la caja sale de "height" del layout (KcBoxB del original), con
@@ -64,8 +65,8 @@ static var _profiles := {}
 ## Caché compartida de texturas convertidas desde trama de ajedrez.
 ## Clave: Vector2i(img_id, loop_period).
 static var _dedither_cache := {}
-## Caché compartida de texturas derivadas por continuación horizontal (A179).
-## Clave: Vector3i(img_id, h_edge, target_width).
+## Caché compartida de texturas anchas rellenadas por la derecha (A179).
+## Clave: Vector2i(img_id, target_width).
 static var _edge_cache := {}
 
 
@@ -91,10 +92,12 @@ static func profile_for(frame: int) -> RefCounted:
 
 ## Modo de continuación horizontal por pieza (A179/A186) para imágenes
 ## pensadas para la vista del original sin unión continua entre bordes.
+## CENTERED dibuja la textura propia de la pieza una sola vez, centrada en la
+## vista: el perfil da "texture" y "center_x" (columna que va al centro).
 enum HEdge {
 	TILE,
 	WIDE,
-	ONCE,
+	CENTERED,
 }
 
 
@@ -102,14 +105,16 @@ enum HEdge {
 class Piece:
 	var object := ""
 	var sprite: Sprite2D = null
-	## Textura base (ya sin trama de ajedrez), antes de textura ancha o relleno.
+	## Textura base (ya sin trama de ajedrez), antes de la textura ancha.
 	var base_texture: Texture2D = null
 	## ID de imagen del layout (clave de caché para texturas derivadas).
 	var img_id := -1
 	## Modo de continuación horizontal (HEdge).
 	var h_edge := HEdge.TILE
-	## Ruta de la textura ancha propia (solo HEdge.WIDE).
-	var wide_texture_path := ""
+	## Ruta de la textura propia (HEdge.WIDE y CENTERED).
+	var own_texture_path := ""
+	## Columna de la textura que va al centro de la vista (solo CENTERED).
+	var center_x := 0
 	## Ancho de la textura derivada aplicada al sprite (0 = textura base).
 	var _edge_width := 0
 	## Tamaño de la imagen (AltVal A y B).
@@ -213,7 +218,7 @@ func step(level: Level) -> void:
 	var left := original_left(level.camera.cam_x, view_size.x)
 	var top := level.camera.view_y()
 	for p in pieces:
-		_move(p, left, top)
+		_move(p, left, top, level.camera.cam_x + view_size.x / 2)
 	profile.step(self, level, level.triggers.background_state,
 			ScreenMode.aspect_for_width(view_size.x))
 
@@ -257,7 +262,8 @@ func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	p.img_id = img_id
 	var edge_cfg: Dictionary = profile.horizontal_edge(p.object)
 	p.h_edge = int(edge_cfg.get("mode", HEdge.TILE))
-	p.wide_texture_path = str(edge_cfg.get("texture", ""))
+	p.own_texture_path = str(edge_cfg.get("texture", ""))
+	p.center_x = int(edge_cfg.get("center_x", 0))
 	p.a = final_tex.get_width()
 	p.b = final_tex.get_height()
 	p.box_height = int(entry.get("height", p.b))
@@ -277,6 +283,8 @@ func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
 	s.position = Vector2(int(entry["x"]), p.c)
 	if was_dithered:
 		s.modulate = Color(1.0, 1.0, 1.0, DEDITHER_ALPHA)
+	if p.h_edge == HEdge.CENTERED:
+		_use_centered_texture(p, s)
 	add_child(s)
 	p.sprite = s
 	pieces.append(p)
@@ -385,47 +393,49 @@ static func _number(v: Variant) -> float:
 
 
 func _apply_horizontal_edge(p: Piece, view_width: int, min_span: int) -> void:
-	if p.h_edge == HEdge.TILE or p.base_texture == null:
+	if p.h_edge != HEdge.WIDE or p.base_texture == null:
 		return
-	var base_w := p.base_texture.get_width()
-	if p.h_edge == HEdge.WIDE:
-		if view_width > base_w:
-			var wide_tex := _load_wide_texture(p)
-			if wide_tex != null:
-				var wide_w := wide_tex.get_width()
-				var target_w := maxi(wide_w, min_span)
-				if p._edge_width != target_w:
-					var final_tex: Texture2D = wide_tex
-					if target_w > wide_w:
-						final_tex = _cached_padded_texture(p, wide_tex, target_w)
-					if final_tex != null:
-						p.sprite.texture = final_tex
-						p._edge_width = target_w
-		elif p._edge_width != 0:
-			p.sprite.texture = p.base_texture
-			p._edge_width = 0
-	elif p.h_edge == HEdge.ONCE:
-		var target_w := maxi(base_w, min_span)
-		if target_w > base_w:
+	if view_width > p.base_texture.get_width():
+		var wide_tex := _load_own_texture(p)
+		if wide_tex != null:
+			var wide_w := wide_tex.get_width()
+			var target_w := maxi(wide_w, min_span)
 			if p._edge_width != target_w:
-				var padded := _cached_padded_texture(p, p.base_texture, target_w)
-				if padded != null:
-					p.sprite.texture = padded
+				var final_tex: Texture2D = wide_tex
+				if target_w > wide_w:
+					final_tex = _cached_padded_texture(p, wide_tex, target_w)
+				if final_tex != null:
+					p.sprite.texture = final_tex
 					p._edge_width = target_w
-		elif p._edge_width != 0:
-			p.sprite.texture = p.base_texture
-			p._edge_width = 0
+	elif p._edge_width != 0:
+		p.sprite.texture = p.base_texture
+		p._edge_width = 0
 	p.a = p.sprite.texture.get_width()
 
 
-static func _load_wide_texture(p: Piece) -> Texture2D:
-	if p.wide_texture_path == "" or not ResourceLoader.exists(p.wide_texture_path):
+## Textura de una pieza CENTERED, sin repetición. Si falta, la pieza no se dibuja.
+static func _use_centered_texture(p: Piece, s: Sprite2D) -> void:
+	var tex := _load_own_texture(p)
+	s.texture = tex
+	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	if tex == null:
+		push_error("LevelParallax: falta la textura de %s: %s" % [p.object, p.own_texture_path])
+		return
+	p.a = tex.get_width()
+	p.b = tex.get_height()
+	p.box_width = p.a
+	p.box_height = p.b
+	s.region_rect = Rect2(0, 0, p.a, p.b)
+
+
+static func _load_own_texture(p: Piece) -> Texture2D:
+	if p.own_texture_path == "" or not ResourceLoader.exists(p.own_texture_path):
 		return null
-	return ResourceLoader.load(p.wide_texture_path) as Texture2D
+	return ResourceLoader.load(p.own_texture_path) as Texture2D
 
 
 static func _cached_padded_texture(p: Piece, source: Texture2D, target_w: int) -> ImageTexture:
-	var key := Vector3i(p.img_id, p.h_edge, target_w)
+	var key := Vector2i(p.img_id, target_w)
 	if _edge_cache.has(key):
 		return _edge_cache[key]
 	var tex := _build_padded_texture(source, target_w)
@@ -437,6 +447,9 @@ static func _cached_padded_texture(p: Piece, source: Texture2D, target_w: int) -
 func _prepare(view_width: int, view_height: int) -> void:
 	var h := original_width(view_width) + C.PARALLAX_VIEW_MARGIN
 	for p in pieces:
+		# Sin mosaico: su caja es la textura, fijada al cargar.
+		if p.h_edge == HEdge.CENTERED:
+			continue
 		_apply_horizontal_edge(p, view_width, h)
 		p.box_width = (h / p.a + C.PARALLAX_EXTRA_TILES) * p.a
 		p.top_pad = 0
@@ -450,10 +463,13 @@ func _prepare(view_width: int, view_height: int) -> void:
 	_prepared_view = Vector2i(view_width, view_height)
 
 
-func _move(p: Piece, left: int, top: int) -> void:
+## view_center es el centro de la vista real (no de la del original).
+func _move(p: Piece, left: int, top: int, view_center: int) -> void:
 	p.f += p.g
 	var j := left * p.d + p.f
 	var k := top * p.e + p.c
 	var x := left + fmod(j - left, float(p.a))
+	if p.h_edge == HEdge.CENTERED:
+		x = view_center - p.center_x
 	var y: float = k + p.alt_y * profile.y_sign()
 	p.sprite.position = Vector2(int(x), int(y))
