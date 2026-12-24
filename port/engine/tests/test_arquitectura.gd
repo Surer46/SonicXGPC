@@ -44,13 +44,11 @@ const LONG_FUNCTIONS := {
 	"res://engine/replay/replay_file.gd::from_text#1": 82,
 	# Orden fijo del tick del nivel: partirlo arriesga los replays.
 	"res://engine/simulation/level/level.gd::tick#1": 96,
-	# Orden fijo del tick del jugador: partirlo arriesga los replays.
-	"res://engine/simulation/player/player.gd::step#1": 90,
 }
 ## Archivos: "<archivo>" -> líneas.
 const LONG_FILES := {
 	# Física del jugador; partirla es una tarea de simulación aparte.
-	"res://engine/simulation/player/player.gd": 2051,
+	"res://engine/simulation/player/player.gd": 1470,
 }
 ## Nombres de zona en el código del motor: "<archivo>" -> apariciones.
 const ZONE_NAME_HITS := {

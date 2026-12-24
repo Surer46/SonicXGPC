@@ -44,7 +44,7 @@ static func _push_and_jump(m: LevelCollisionMap, start: Vector2i, side: int, pus
 	var y := p.pixel_y()
 	var out := {
 		"x": x, "y": y, "pushing": p.pushing, "grounded": p.grounded,
-		"room": p._calc_room_over_head((p.ground_angle + 0x80) & 0xFF),
+		"room": PlayerTerrain.calc_room_over_head(p,(p.ground_angle + 0x80) & 0xFF),
 		"sensors": "A/B x=%d,%d y=%d; C/D x=%d,%d y=%d; E/F x=%d,%d y=%d" % [
 			x - p.width_radius, x + p.width_radius, y + p.height_radius,
 			x - p.width_radius, x + p.width_radius, y - p.height_radius,

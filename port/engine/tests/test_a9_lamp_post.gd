@@ -360,7 +360,7 @@ func test_reloj_se_detiene_al_ahogarse() -> Variant:
 		lv.free()
 		return "poste no guardó tiempo: %s" % str(cp)
 	var saved_time := cp.time
-	p._drown()
+	PlayerWater.drown(p)
 	p.act_time = C.TIME_OVER_TICKS - 1
 	lv.tick()
 	var after_one := [p.act_time, p.time_over, p.dead, p.drowning]
