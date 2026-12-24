@@ -248,11 +248,20 @@ func test_vuelo_derrota_laser_y_jefe() -> Variant:
 	var p := lv.add_player(ReplayInput.new())
 	var node := LevelAudio.new()
 	node.attach_flight(lv, audio)
-	lv.boss.laser_phase_changed.emit(1, FlightBoss.LaserPhase.ACTIVE, 0.0)
+	lv.boss.laser_started.emit(1, 0.0)
 	var firing := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
+	# Se corta a mano para comprobar que WARNING/ACTIVE no vuelven a pedirlo.
+	audio.stop_sample(SampleNames.FLIGHT_LASER_FIRE)
+	lv.boss.laser_phase_changed.emit(1, FlightBoss.LaserPhase.WARNING, 0.0)
+	lv.boss.laser_phase_changed.emit(1, FlightBoss.LaserPhase.ACTIVE, 0.0)
+	var refired := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
+	lv.boss.laser_started.emit(2, 0.0)
 	lv.boss.laser_ended.emit(1)
-	var res: Variant = _expect("láser", [firing, audio.sample_count(SampleNames.FLIGHT_LASER_FIRE),
-		audio.sample_count(SampleNames.FLIGHT_LASER_END)], [1, 0, 1])
+	var still_firing := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
+	lv.boss.laser_ended.emit(2)
+	var res: Variant = _expect("láser", [firing, refired, still_firing,
+		audio.sample_count(SampleNames.FLIGHT_LASER_FIRE),
+		audio.sample_count(SampleNames.FLIGHT_LASER_END)], [1, 0, 1, 0, 2])
 	p.trigger_defeat()
 	p.trigger_defeat()
 	lv.boss.boss_defeated.emit(0.0, 0.0)
