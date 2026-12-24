@@ -100,6 +100,79 @@ func test_escudo_azul_centrado() -> Variant:
 	return true if errors.is_empty() else "; ".join(errors)
 
 
+## Comprueba el centro dibujado de la burbuja (Shield_Aquatic, handle 1012)
+## frente al eléctrico (Shield_Magnetic, handle 311), de pie y en bola,
+## mirando a cada lado, y sus 18 fotogramas (incluida la imagen 793).
+func test_escudo_burbuja_centrado() -> Variant:
+	var arr := _shield_level()
+	var lv: Level = arr[0]
+	var p: Player = arr[1]
+	var fx: PlayerEffects = arr[2]
+	var view := Rect2i(0, 0, 640, 480)
+	var errors: Array[String] = []
+
+	var cases := [
+		{"rolling": false, "left": false, "expect": Vector2(0.0, -2.0)},
+		{"rolling": false, "left": true, "expect": Vector2(0.0, -2.0)},
+		{"rolling": true, "left": false, "expect": Vector2(0.0, 0.0)},
+		{"rolling": true, "left": true, "expect": Vector2(0.0, 0.0)},
+	]
+
+	for c: Dictionary in cases:
+		p.rolling = bool(c["rolling"])
+		p.facing_left = bool(c["left"])
+
+		p.shield = PlayerHealth.SHIELD_LIGHTNING
+		fx.tick(view, false)
+		var mag_list := fx.of_handle(PlayerEffects.HANDLE_SHIELD_MAGNETIC)
+		if mag_list.size() != 1 or mag_list[0].sprite == null or mag_list[0].sprite.texture == null:
+			errors.append("caso %s: eléctrico inválido" % [c])
+			continue
+		var ms: Sprite2D = mag_list[0].sprite
+		var mag_rel := (ms.position + ms.offset + ms.texture.get_size() * 0.5) - Vector2(p.pixel_x(), p.pixel_y())
+
+		p.shield = PlayerHealth.SHIELD_AQUA
+		fx.tick(view, false)
+		var aq_list := fx.of_handle(PlayerEffects.HANDLE_SHIELD_AQUATIC)
+		if aq_list.size() != 1 or aq_list[0].sprite == null or aq_list[0].sprite.texture == null:
+			errors.append("caso %s: burbuja inválida" % [c])
+			continue
+		var s: Sprite2D = aq_list[0].sprite
+		var aq_rel := (s.position + s.offset + s.texture.get_size() * 0.5) - Vector2(p.pixel_x(), p.pixel_y())
+		var expect: Vector2 = c["expect"]
+		if absf(aq_rel.x - expect.x) > 0.5 or absf(aq_rel.y - expect.y) > 0.5:
+			errors.append("caso %s: burbuja centro=%s esperado=%s" % [c, aq_rel, expect])
+		if absf(aq_rel.x - mag_rel.x) > 0.5 or absf(aq_rel.y - mag_rel.y) > 0.5:
+			errors.append("caso %s: burbuja %s != eléctrico %s" % [c, aq_rel, mag_rel])
+
+	var obj_data := PlayerAnimationData.for_object(PlayerEffects.HANDLE_SHIELD_AQUATIC)
+	var data: PlayerAnimationData.Direction = null
+	if obj_data != null and obj_data.has_animation(PlayerEffects.ANIM_SHIELD):
+		data = obj_data.get_direction(PlayerEffects.ANIM_SHIELD, PlayerEffects.DIR_RIGHT)
+	if data == null or data.frame_count() != 18:
+		errors.append("Shield_Aquatic debe tener 18 fotogramas")
+	else:
+		var saw_793 := false
+		for i in data.frame_count():
+			var tex: Texture2D = data.textures[i]
+			if tex.resource_path.ends_with("/793.png"):
+				saw_793 = true
+			var hs: Vector2 = Vector2(data.hotspots[i])
+			var img_center := tex.get_size() * 0.5 - hs
+			var stand_c := Vector2(PlayerEffects.SHIELD_AQUATIC_OFFSET) + img_center
+			var roll_c := Vector2(PlayerEffects.SHIELD_AQUATIC_ROLL_OFFSET) + img_center
+			if absf(stand_c.x) > 0.5 or absf(stand_c.y + 2.0) > 0.5:
+				errors.append("frame %d (%s) de pie centro=%s esperado (0,-2)" % [i, tex.resource_path, stand_c])
+			if absf(roll_c.x) > 0.5 or absf(roll_c.y) > 0.5:
+				errors.append("frame %d (%s) en bola centro=%s esperado (0,0)" % [i, tex.resource_path, roll_c])
+		if not saw_793:
+			errors.append("no se encontró la imagen 793.png en Shield_Aquatic")
+
+	fx.free()
+	lv.free()
+	return true if errors.is_empty() else "; ".join(errors)
+
+
 ## Ninguna pieza «fangbomb» debe emitirse durante la explosión, pero el daño
 ## de la bomba se conserva igual.
 func test_fangbomb_oculta_y_con_dano() -> Variant:

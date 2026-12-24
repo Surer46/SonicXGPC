@@ -127,7 +127,7 @@ const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 ## Escudo normal (G116 #992-#994): 'Shield_Normal' (242, anim 0, 7 imág., vel
 ## 50, bucle). El original usaba (X + 2, Y - 4), que era un defecto (sus 7
 ## imágenes ya tienen el centro en hotspot + (0, -2)); se centra en (0, 0) de
-## pie y (0, 2) en bola, como los otros tres. Delante (code=57). #2302
+## pie y (0, 2) en bola, como el eléctrico. Delante (code=57). #2302
 ## (F10 #2239): semitransparente, alpha (128 - 75) / 128.
 ## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
 const HANDLE_SHIELD_NORMAL := 242
@@ -151,11 +151,14 @@ const HANDLE_SHIELD_MAGNETIC := 311
 const SHIELD_MAGNETIC_OFFSET := Vector2i(0, -2)
 const SHIELD_MAGNETIC_ROLL_OFFSET := Vector2i(0, 0)
 ## Escudo de agua (G119 #1030-#1034): 'Shield_Aquatic' (1012, anim 0, 18 imág.,
-## vel 40, bucle), delante (code=57). Posición: (0, 5) en bola (#1031), (0, 0)
-## en el resto (#1030). Oculto con invencibilidad (#1033).
+## vel 40, bucle), delante (code=57). Los valores del original (#1030: (0, 0)
+## de pie; #1031: (0, 5) en bola) eran un defecto: sus imágenes tienen el centro
+## en hotspot + (0, -6), dejando fuera los pies de Sonic. Se centra en (0, 4)
+## de pie y (0, 6) en bola, igual que el eléctrico y el azul. Oculto con
+## invencibilidad (#1033).
 const HANDLE_SHIELD_AQUATIC := 1012
-const SHIELD_AQUATIC_OFFSET := Vector2i(0, 0)
-const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 5)
+const SHIELD_AQUATIC_OFFSET := Vector2i(0, 4)
+const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 6)
 const ANIM_SHIELD := 0
 ## Impulso del escudo de fuego (F10 #931-#936): anim 1 en 'Shield_Flame_Front'
 ## (dir 0/16), 'Shield_Flame_Back' oculto hasta aterrizar o pasados 10 ticks

@@ -519,8 +519,9 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 	var pe: PlayerEffects = v.player_effects
 	var bad: Array = []
 
-	# Normal (#993): handle 242, (X+2, Y-4), z 0 (delante) y alfa semitransparente
-	# de #2302: (128 - 75) / 128.
+	# Normal (#993): handle 242, centrado en (0, 0) de pie (en vez del defecto
+	# (X+2, Y-4) del original), z 0 (delante) y alfa semitransparente de #2302:
+	# (128 - 75) / 128.
 	p.shield = PlayerHealth.SHIELD_NORMAL
 	v.tick()
 	var sh := pe.of_handle(242)
@@ -528,7 +529,7 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 		bad.append("normal: %d sprites" % sh.size())
 	else:
 		var fx: PlayerEffects.Fx = sh[0]
-		if fx.sprite.position != Vector2(p.pixel_x() + 2, p.pixel_y() - 4) \
+		if fx.sprite.position != Vector2(p.pixel_x(), p.pixel_y()) \
 				or fx.sprite.z_index != PlayerEffects.Z_FRONT \
 				or fx.sprite.texture != _texture(242, 0, 0, 0):
 			bad.append("normal pos/z/tex mal: %s z=%d" % [str(fx.sprite.position), fx.sprite.z_index])
@@ -572,16 +573,17 @@ func test_escudos_capas_posicion_y_desaparicion() -> Variant:
 		bad.append("eléctrico en bola en %s" % str(sm[0].sprite.position))
 	p.rolling = false
 
-	# Agua (#1030/#1031): handle 1012, (0, 0) de pie, (0, 5) en bola.
+	# Agua (#1030/#1031): handle 1012, (0, 4) de pie, (0, 6) en bola (los
+	# valores del original (0, 0) y (0, 5) eran un defecto de centrado).
 	p.shield = PlayerHealth.SHIELD_AQUA
 	v.tick()
 	var sa := pe.of_handle(1012)
-	if sa.size() != 1 or sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y()) \
+	if sa.size() != 1 or sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 4) \
 			or sa[0].sprite.z_index != PlayerEffects.Z_FRONT:
 		bad.append("agua de pie mal")
 	p.rolling = true
 	v.tick()
-	if sa.size() == 1 and sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 5):
+	if sa.size() == 1 and sa[0].sprite.position != Vector2(p.pixel_x(), p.pixel_y() + 6):
 		bad.append("agua en bola en %s" % str(sa[0].sprite.position))
 	p.rolling = false
 
