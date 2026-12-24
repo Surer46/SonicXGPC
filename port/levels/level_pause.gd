@@ -44,6 +44,8 @@ func _bind(scene: Node) -> void:
 	add_child(menu)
 	menu.setup(view, UserSettings.active(), TouchAvailability.is_mobile())
 	menu.opened.connect(_freeze)
+	menu.opened.connect(MenuAudio.pause)
+	menu.resume_cued.connect(MenuAudio.resume)
 	menu.resumed.connect(_unfreeze)
 	menu.restart_requested.connect(_on_restart)
 	menu.checkpoint_requested.connect(_on_checkpoint)

@@ -26,6 +26,8 @@ signal view_changed(view: Vector2i)
 signal cursor_cued
 signal accept_cued
 signal back_cued
+## Eligió volver a la partida: sustituye a «aceptar» y a «atrás».
+signal resume_cued
 
 ## Estado de la fila CHECKPOINT.
 enum Checkpoint { HIDDEN, LOCKED, READY }
@@ -426,14 +428,22 @@ func _move(delta: int) -> void:
 
 ## Salir de la pausa con «atrás» o Start.
 func _cancel_pause() -> void:
-	back_cued.emit()
+	resume_cued.emit()
 	close()
+
+
+## Aviso de la fila elegida: siempre uno solo.
+func _cue_row(id: String) -> void:
+	if id == "continue":
+		resume_cued.emit()
+	else:
+		accept_cued.emit()
 
 
 ## cue false: el aviso ya salió al tocar.
 func _activate(id: String, cue := true) -> void:
 	if cue:
-		accept_cued.emit()
+		_cue_row(id)
 	match id:
 		"continue":
 			close()
@@ -458,7 +468,7 @@ func _on_touch_focused(id: String) -> void:
 
 func _on_touch_option_tapped(id: String) -> void:
 	if _screen == Screen.MAIN and not _closing and _is_enabled(id):
-		accept_cued.emit()
+		_cue_row(id)
 
 
 func _on_touch_answer_tapped(yes: bool) -> void:

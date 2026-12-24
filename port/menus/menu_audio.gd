@@ -20,6 +20,8 @@ const SND_ERASE_SLOT := "54"
 const SND_NEW_GAME := "warp"
 const SND_START_GAME := "warpring"
 const SND_TITLE_JINGLE := "twinkie_star"
+const SND_PAUSE := "shoot1"
+const SND_RESUME := "s3k_6b"
 
 const ACCEPT_VOLUME := 30
 const EFFECT_VOLUME := 100
@@ -61,6 +63,16 @@ static func accept(audio: GameAudio = null) -> void:
 
 static func back(audio: GameAudio = null) -> void:
 	accept(audio)
+
+
+## Abrir la pausa de la partida.
+static func pause(audio: GameAudio = null) -> void:
+	_play(SND_PAUSE, audio)
+
+
+## Volver de la pausa a la partida.
+static func resume(audio: GameAudio = null) -> void:
+	_play(SND_RESUME, audio)
 
 
 ## Para una pantalla que al salir corta todos los efectos: el «volver» lo hace
