@@ -138,9 +138,11 @@ func test_fang_en_el_nivel() -> Variant:
 		explosions = explosions or not s.objects_view.effects.of_handle(424).is_empty()
 		shaken = shaken or s.level.camera.offset != Vector2.ZERO
 		locked = locked or p.control_locked
-	for key: String in ["Active object 13#0", "Active object 14#0", "Active 16#0", "fangbomb#0"]:
+	for key: String in ["Active object 13#0", "Active object 14#0", "Active 16#0"]:
 		if not seen.has(key):
 			errors.append("sin dibujar %s" % key)
+	if seen.has("fangbomb#0"):
+		errors.append("fangbomb no debe dibujarse")
 	var got := [sounds.get("Sound_Jump", 0), sounds.get("39lo", 0)]
 	if got != [1, 1]:
 		errors.append("sonidos salto/39lo %s" % [got])

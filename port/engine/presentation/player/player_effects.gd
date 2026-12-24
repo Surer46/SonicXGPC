@@ -125,11 +125,14 @@ const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 
 # --- 3. Escudos visibles (F9 G116-G119 #991-#1034; F10 equivalente) ----------
 ## Escudo normal (G116 #992-#994): 'Shield_Normal' (242, anim 0, 7 imág., vel
-## 50, bucle). Para Sonic (#993): (X + 2, Y - 4), delante (code=57). #2302
+## 50, bucle). El original usaba (X + 2, Y - 4), que era un defecto (sus 7
+## imágenes ya tienen el centro en hotspot + (0, -2)); se centra en (0, 0) de
+## pie y (0, 2) en bola, como el eléctrico. Delante (code=57). #2302
 ## (F10 #2239): semitransparente, alpha (128 - 75) / 128.
 ## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
 const HANDLE_SHIELD_NORMAL := 242
-const SHIELD_NORMAL_OFFSET := Vector2i(2, -4)
+const SHIELD_NORMAL_OFFSET := Vector2i(0, 0)
+const SHIELD_NORMAL_ROLL_OFFSET := Vector2i(0, 2)
 ## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
 ## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
 ##   (code=59 -> Z_BACK).
@@ -148,11 +151,14 @@ const HANDLE_SHIELD_MAGNETIC := 311
 const SHIELD_MAGNETIC_OFFSET := Vector2i(0, -2)
 const SHIELD_MAGNETIC_ROLL_OFFSET := Vector2i(0, 0)
 ## Escudo de agua (G119 #1030-#1034): 'Shield_Aquatic' (1012, anim 0, 18 imág.,
-## vel 40, bucle), delante (code=57). Posición: (0, 5) en bola (#1031), (0, 0)
-## en el resto (#1030). Oculto con invencibilidad (#1033).
+## vel 40, bucle), delante (code=57). Los valores del original (#1030: (0, 0)
+## de pie; #1031: (0, 5) en bola) eran un defecto: sus imágenes tienen el centro
+## en hotspot + (0, -6), dejando fuera los pies de Sonic. Se centra en (0, 4)
+## de pie y (0, 6) en bola, igual que el eléctrico y el azul. Oculto con
+## invencibilidad (#1033).
 const HANDLE_SHIELD_AQUATIC := 1012
-const SHIELD_AQUATIC_OFFSET := Vector2i(0, 0)
-const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 5)
+const SHIELD_AQUATIC_OFFSET := Vector2i(0, 4)
+const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 6)
 const ANIM_SHIELD := 0
 ## Impulso del escudo de fuego (F10 #931-#936): anim 1 en 'Shield_Flame_Front'
 ## (dir 0/16), 'Shield_Flame_Back' oculto hasta aterrizar o pasados 10 ticks
@@ -541,8 +547,9 @@ func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 	var rolling_anim := cur_anim == PlayerAnimator.ANIM_ROLL
 	match p.shield:
 		PlayerHealth.SHIELD_NORMAL:
+			var off := SHIELD_NORMAL_ROLL_OFFSET if rolling_anim else SHIELD_NORMAL_OFFSET
 			_attach(p, &"shield", HANDLE_SHIELD_NORMAL, ANIM_SHIELD, DIR_RIGHT,
-				base + SHIELD_NORMAL_OFFSET, Z_FRONT + z_off)
+				base + off, Z_FRONT + z_off)
 		PlayerHealth.SHIELD_FIRE:
 			var off := SHIELD_FLAME_ROLL_OFFSET if rolling_anim else SHIELD_FLAME_OFFSET
 			if _fire_dash_ticks.has(pid):

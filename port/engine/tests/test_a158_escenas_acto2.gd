@@ -215,7 +215,7 @@ func test_fang_posiciones_explosion_y_dano() -> Variant:
 	var ticks := {}
 	for t in range(1, 320):
 		s.step(null, [p], VIEW_FANG)
-		if t in [1, 71, 72, 134, 164, 194]:
+		if t in [1, 71, 72, 136, 137, 167, 197]:
 			var ship := _find_piece(s.get_pieces(), "Active object 13")
 			var jumper := _find_piece(s.get_pieces(), "Active object 14")
 			ticks[t] = {
@@ -230,16 +230,18 @@ func test_fang_posiciones_explosion_y_dano() -> Variant:
 
 	if not bool(ticks[1]["locked"]) or int(ticks[1]["ship_y"]) != 1459:
 		return "tick 1 fang mal: %s" % str(ticks[1])
-	if int(ticks[71]["jump_y"]) != 1522 or int(ticks[71]["jump_x"]) != 9416:
-		return "tick 71 jumper esperado (9416,1522), dio %s" % str(ticks[71])
-	if int(ticks[72]["jump_y"]) != 1517 or int(ticks[72]["jump_x"]) != 9417:
-		return "tick 72 jumper esperado (9417,1517), dio %s" % str(ticks[72])
-	if bool(ticks[134]["has_jump"]) or int(ticks[134]["ship_anim"]) != 1:
-		return "tick 134 debe quitar jumper y pasar anim 1: %s" % str(ticks[134])
-	if int(ticks[164]["ship_anim"]) != 2:
-		return "tick 164 ship debe pasar a anim 2: %s" % str(ticks[164])
-	if bool(ticks[194]["locked"]) or int(ticks[194]["ship_x"]) != 9518:
-		return "tick 194 debe liberar y ship en 9518: %s" % str(ticks[194])
+	if int(ticks[71]["jump_y"]) != 1521 or int(ticks[71]["jump_x"]) != 9415:
+		return "tick 71 jumper esperado (9415,1521), dio %s" % str(ticks[71])
+	if int(ticks[72]["jump_y"]) != 1516 or int(ticks[72]["jump_x"]) != 9416:
+		return "tick 72 jumper esperado (9416,1516), dio %s" % str(ticks[72])
+	if int(ticks[136]["jump_x"]) != 9466 or int(ticks[136]["jump_y"]) != 1438:
+		return "tick 136 jumper esperado (9466,1438), dio %s" % str(ticks[136])
+	if bool(ticks[137]["has_jump"]) or int(ticks[137]["ship_anim"]) != 1:
+		return "tick 137 debe quitar jumper y pasar anim 1: %s" % str(ticks[137])
+	if int(ticks[167]["ship_anim"]) != 2:
+		return "tick 167 ship debe pasar a anim 2: %s" % str(ticks[167])
+	if bool(ticks[197]["locked"]) or int(ticks[197]["ship_x"]) != 9518:
+		return "tick 197 debe liberar y ship en 9518: %s" % str(ticks[197])
 
 	# Verificar explosion, sacudida 25, 4 efectos, 39lo y fangbomb.
 	var jump_snd := 0
