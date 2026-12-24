@@ -1,7 +1,7 @@
 extends RefCounted
-## Pruebas de A104 / A109 / A127: estrellas blancas de Hyper y estela opcional
-## de estrellas blancas de Super en The Doomsday (FlightSparklesView integrada
-## en FlightPlayerView).
+## Pruebas de A104 / A109 / A127: estrellas blancas de Hyper en The Doomsday
+## (FlightSparklesView integrada en FlightPlayerView) y la opción SUPER STARS.
+## El dibujo de la estrella de Super se prueba en test_a263_estrellas_super.gd.
 
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
@@ -168,8 +168,8 @@ func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 		if t > 0:
 			lv.tick()
 			pv.tick()
-		if sv.visible_hyper_count() != 3 or sv.active_super_count() != 0:
-			err = "tick %d: hyper=%d super=%d (esperado 3 y 0)" % [t, sv.visible_hyper_count(), sv.active_super_count()]
+		if sv.visible_hyper_count() != 3 or sv.visible_super_count() != 0:
+			err = "tick %d: hyper=%d super=%d (esperado 3 y 0)" % [t, sv.visible_hyper_count(), sv.visible_super_count()]
 			break
 		if sv.hyper_stars.get_children() != nodes:
 			err = "tick %d: se crearon o cambiaron nodos de estrella" % t
@@ -280,131 +280,6 @@ func test_hyper_tres_estrellas_nacen_crecen_y_se_alejan() -> Variant:
 	return true if err == "" else err
 
 
-func test_super_estela_una_estrella_intervalos_deriva_y_desaparece() -> Variant:
-	var st := _isolate()
-	var star_dir := _star_direction()
-	var star_tex_set: Dictionary = {}
-	if star_dir != null:
-		for tex in star_dir.textures:
-			star_tex_set[tex] = true
-
-	var inp := ScriptedInput.new()
-	# 40 ticks sin impulso, luego impulso en tick 40 (jump_pressed), luego ticks libres.
-	for i in 120:
-		var jp := (i == 40)
-		inp.frames.append(InputState.make(false, false, false, false, jp, jp))
-
-	var ctx := _make_active_setup(UserSettings.DoomsdayForm.SUPER, inp, true)
-	var lv: FlightLevel = ctx["level"]
-	var p: FlightPlayer = ctx["player"]
-	var pv: FlightPlayerView = ctx["view"]
-	var sv: FlightSparklesView = pv.sparkles_view
-
-	var err := ""
-	if star_dir == null or star_dir.textures.is_empty():
-		err = "no se pudo cargar 'starl 4' (handle %d)" % STAR_HANDLE
-
-	# 1. Vuelo normal sin impulso (40 ticks): sale cada 18 ticks (0, 18, 36),
-	#    a ~36 px detrás de Sonic, blanca ('starl 4', sin material), deriva -2 px/tick
-	#    y desaparece al acabar su animación.
-	var normal_spawns: Array[int] = []
-	var tracked_sprite: Sprite2D = null
-	var tracked_started := false
-	var tracked_prev_x := 0.0
-	var tracked_alive_ticks := 0
-	var tracked_max_active := 0
-
-	if err == "":
-		for t in 40:
-			var before_ids: Dictionary = {}
-			for e in sv.super_entries:
-				before_ids[e["sprite"]] = true
-
-			lv.tick()
-			pv.tick()
-
-			if sv.visible_hyper_count() != 0:
-				err = "en SUPER apareció estrella Hyper (tick=%d)" % t
-				break
-			if sv.active_super_count() > tracked_max_active:
-				tracked_max_active = sv.active_super_count()
-
-			for e in sv.super_entries:
-				var sp: Sprite2D = e["sprite"]
-				if not before_ids.has(sp):
-					normal_spawns.append(t)
-					var expected_x := float(roundi(p.x_px())) - 36.0
-					if absf(sp.position.x - expected_x) > 0.5:
-						err = "tick %d: estrella Super x=%.1f esperada=%.1f" % [t, sp.position.x, expected_x]
-						break
-					if sp.z_index >= pv.sprite.z_index:
-						err = "tick %d: estrella Super no está detrás de Sonic (z=%d)" % [t, sp.z_index]
-						break
-					if sp.material != null:
-						err = "tick %d: estrella Super no debe llevar material" % t
-						break
-					if not star_tex_set.has(sp.texture) or sp.texture != star_dir.textures[0]:
-						err = "tick %d: estrella Super no inicia en frame 0 de 'starl 4'" % t
-						break
-					if not tracked_started:
-						tracked_started = true
-						tracked_sprite = sp
-						tracked_prev_x = sp.position.x
-						tracked_alive_ticks = 1
-				elif tracked_started and is_instance_valid(tracked_sprite) and sp == tracked_sprite:
-					if absf((tracked_prev_x - sp.position.x) - 2.0) > 0.001:
-						err = "tick %d: deriva X=%.2f (esperado 2.0 px/tick a la izquierda)" % [t, tracked_prev_x - sp.position.x]
-						break
-					tracked_prev_x = sp.position.x
-					tracked_alive_ticks += 1
-			if err != "":
-				break
-
-	if err == "":
-		if normal_spawns != [0, 18, 36]:
-			err = "spawns en vuelo normal=%s (esperado [0, 18, 36])" % str(normal_spawns)
-		elif tracked_max_active != 1:
-			err = "en vuelo normal debe haber como máximo 1 estrella Super viva, hubo %d" % tracked_max_active
-		elif not tracked_started or is_instance_valid(tracked_sprite):
-			err = "la primera estrella Super no se liberó tras acabar su animación"
-		elif tracked_alive_ticks < 6 or tracked_alive_ticks > 20:
-			err = "duración anómala de la primera estrella Super: %d ticks" % tracked_alive_ticks
-
-	# 2. Durante el impulso (ticks 40..69): sale cada 9 ticks.
-	var boost_spawns: Array[int] = []
-	if err == "":
-		for bt in 30:
-			var before_ids: Dictionary = {}
-			for e in sv.super_entries:
-				before_ids[e["sprite"]] = true
-
-			lv.tick()
-			pv.tick()
-
-			var newly := false
-			for e in sv.super_entries:
-				var sp: Sprite2D = e["sprite"]
-				if not before_ids.has(sp):
-					newly = true
-					break
-			if newly and p.boost_timer > 0:
-				boost_spawns.append(bt)
-
-	if err == "":
-		if boost_spawns.size() < 3:
-			err = "se esperaban al menos 3 estrellas en impulso, hubo %s" % str(boost_spawns)
-		else:
-			for i in range(1, boost_spawns.size()):
-				if boost_spawns[i] - boost_spawns[i - 1] != 9:
-					err = "intervalo en impulso != 9 ticks: %s" % str(boost_spawns)
-					break
-
-	pv.free()
-	lv.free()
-	_restore(st)
-	return true if err == "" else err
-
-
 func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 	var st := _isolate()
 	var err := ""
@@ -431,7 +306,7 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 		if not s_bad.super_stars:
 			err = "valor inválido de super_stars no conservó fábrica (true)"
 
-	# 2. Aplicación en vivo en FlightSparklesView (OFF quita y bloquea estela de Super).
+	# 2. Fila en OPTIONS -> GAME justo debajo de DOOMSDAY FORM, sin solapes.
 	if err == "":
 		var ctx := _make_active_setup(UserSettings.DoomsdayForm.SUPER, ScriptedInput.new(), true)
 		var lv: FlightLevel = ctx["level"]
@@ -439,32 +314,6 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 		var sv: FlightSparklesView = pv.sparkles_view
 		var s := UserSettings.active()
 
-		lv.tick()
-		pv.tick()
-		if sv.active_super_count() != 1:
-			err = "con SUPER STARS ON debe aparecer estrella en tick 0, hubo %d" % sv.active_super_count()
-
-		if err == "":
-			s.super_stars = false
-			s.apply_all(null)
-			if sv.active_super_count() != 0:
-				err = "al pasar SUPER STARS a OFF no se limpió la estela activa"
-		if err == "":
-			for t in 30:
-				lv.tick()
-				pv.tick()
-				if sv.active_super_count() != 0:
-					err = "con SUPER STARS OFF salió estrella en tick %d" % t
-					break
-		if err == "":
-			s.super_stars = true
-			s.apply_all(null)
-			lv.tick()
-			pv.tick()
-			if sv.active_super_count() != 1:
-				err = "al reactivar SUPER STARS no volvió a salir estrella"
-
-		# 3. Fila en OPTIONS -> GAME justo debajo de DOOMSDAY FORM, sin solapes.
 		if err == "":
 			for view: Vector2i in ALL_VIEWS:
 				var bounds := Rect2(Vector2.ZERO, Vector2(view))
@@ -600,7 +449,7 @@ func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 			elif p_ent.state == FlightPlayer.State.ACTIVE:
 				saw_active = true
 				active_ticks += 1
-			if pv_ent.sparkles_view.active_super_count() != 0:
+			if pv_ent.sparkles_view.visible_super_count() != 0:
 				err = "en HYPER apareció estrella Super (tick %d)" % t
 				break
 			err = _check_hyper_cycle_step(pv_ent.sparkles_view, star_dir, t, prev_d, "DIRECT")
@@ -715,25 +564,6 @@ func test_no_hay_destellos_en_derrota_victoria_ni_entrada() -> Variant:
 				]
 		pv_v.free()
 		lv_v.free()
-
-	# 5. En DEFEATED (SUPER): desaparecen las estrellas activas.
-	if err == "":
-		var ctx_s := _make_active_setup(UserSettings.DoomsdayForm.SUPER, ScriptedInput.new(), true)
-		var lv_s: FlightLevel = ctx_s["level"]
-		var p_s: FlightPlayer = ctx_s["player"]
-		var pv_s: FlightPlayerView = ctx_s["view"]
-		lv_s.tick()
-		pv_s.tick()
-		var had_super := pv_s.sparkles_view.active_super_count() > 0
-		p_s.trigger_defeat()
-		lv_s.tick()
-		pv_s.tick()
-		if not had_super or pv_s.sparkles_view.active_super_count() != 0:
-			err = "en DEFEATED (SUPER) fallo al limpiar estela: had=%s now=%d" % [
-				str(had_super), pv_s.sparkles_view.active_super_count()
-			]
-		pv_s.free()
-		lv_s.free()
 
 	_restore(st)
 	return true if err == "" else err

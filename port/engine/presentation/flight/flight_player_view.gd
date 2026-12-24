@@ -47,8 +47,9 @@ func setup(p_assets: FlightSceneAssets, p_player: FlightPlayer, p_object_handle:
 			_store_anim(p_assets, ANIM_DEFEAT, raw_death, 50)
 
 	_ensure_nodes()
+	# Un handle negativo monta la vista sin destellos.
 	if p_sparkle_handle >= 0 and sparkles_view != null:
-		sparkles_view.setup(p_assets, p_player, p_sparkle_handle, p_scene_json_path)
+		sparkles_view.setup(p_assets, p_player, p_scene_json_path)
 	UserSettings.subscribe(self, _on_settings_changed)
 
 	current_anim = ANIM_FLY
