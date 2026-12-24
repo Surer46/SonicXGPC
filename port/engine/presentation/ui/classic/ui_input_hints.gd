@@ -23,9 +23,12 @@ const LABEL_SELECT := "SELECT"
 const LABEL_BACK := "BACK"
 const KEY_SELECT := "ENTER"
 const KEY_BACK := "ESC"
+const KEY_TOUCH := "TOUCH"
 
 ## Última entrada vista en PC (null = automático según mando conectado).
 static var _last_mode: Variant = null
+## El último uso fue un toque real en pantalla (ayuda táctil en móvil).
+static var _last_touch: bool = false
 
 var _select_icon: Sprite2D = null
 var _select_key: UiText = null
@@ -46,6 +49,7 @@ var _back_icon_path: String = ""
 
 static func reset_runtime_state() -> void:
 	_last_mode = null
+	_last_touch = false
 
 
 static func current_mode() -> Mode:
@@ -60,23 +64,45 @@ static func observe_input(event: InputEvent) -> bool:
 	if event == null or UiInput.is_system_button(event):
 		return false
 	var prev := current_mode()
+	var prev_touch_key := _touch_key_active()
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
 			_last_mode = Mode.KEYBOARD
+			_last_touch = false
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and not UiInput.is_emulated_mouse(event):
 			_last_mode = Mode.KEYBOARD
+			_last_touch = false
 	elif event is InputEventJoypadButton:
 		var jb := event as InputEventJoypadButton
 		if jb.pressed:
 			_last_mode = Mode.GAMEPAD
+			_last_touch = false
 	elif event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
 		if absf(jm.axis_value) >= JOY_AXIS_THRESHOLD:
 			_last_mode = Mode.GAMEPAD
-	return prev != current_mode()
+			_last_touch = false
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and TouchAvailability.is_real_touch_event(event):
+			_last_touch = true
+	return prev != current_mode() or prev_touch_key != _touch_key_active()
+
+
+## Móvil sin mando: siempre táctil. Con mando: manda el último uso real.
+static func _touch_key_active() -> bool:
+	if not TouchAvailability.is_mobile():
+		return false
+	if not TouchAvailability.has_gamepad():
+		return true
+	return _last_touch
+
+
+func _uses_touch_key() -> bool:
+	return not _show_back and _touch_key_active()
 
 
 func _init() -> void:
@@ -105,7 +131,8 @@ func set_accept_only(label_text: String) -> void:
 
 func refresh() -> void:
 	var mode := current_mode()
-	_showing_gamepad = (mode == Mode.GAMEPAD)
+	var touch_key := _uses_touch_key()
+	_showing_gamepad = (mode == Mode.GAMEPAD) and not touch_key
 
 	if _showing_gamepad:
 		var brand := GamepadIcons.detect_brand()
@@ -122,6 +149,7 @@ func refresh() -> void:
 		_back_icon_path = ""
 		_select_icon.visible = false
 		_back_icon.visible = false
+		_select_key.text = KEY_TOUCH if touch_key else KEY_SELECT
 		_select_key.visible = true
 		_back_key.visible = _show_back
 
@@ -241,7 +269,7 @@ func _position_items() -> void:
 	else:
 		h1 = text_h
 		h2 = text_h
-		w1 = UiText.text_width(KEY_SELECT) + KEY_LABEL_GAP + sel_lbl_w
+		w1 = UiText.text_width(_select_key.text) + KEY_LABEL_GAP + sel_lbl_w
 		w2 = UiText.text_width(KEY_BACK) + KEY_LABEL_GAP + back_lbl_w
 
 	var safe := ScreenMode.safe_rect(_view_size)

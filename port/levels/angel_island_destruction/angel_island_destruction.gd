@@ -4,29 +4,25 @@ extends Node2D
 ##
 ## Va tras Final Fall Acto 2. Conecta AngelIslandDestructionSim con
 ## AngelIslandDestructionView, el audio (sin música, solo efectos de la demo y
-## boom del Tornado) y la ayuda SKIP adaptable en PC, mando y táctil.
+## boom del Tornado) y el aviso SKIP adaptable (SkipHint).
 
 signal next_scene_requested(scene_path: String)
 
 const SCENE_PATH := "res://levels/angel_island_destruction/angel_island_destruction.tscn"
 const FINAL_FALL_2_SCENE := "res://levels/final_fall/final_fall_2.tscn"
-const SKIP_HINT_LABEL := "SKIP"
-const SKIP_SHOW_TICK := 150
-const SKIP_HIDE_TICK := 600
 const Z_UI := 1300
 
 var auto_change_scene: bool = true
 var auto_step: bool = true
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
 
-var _is_mobile: bool = false
 var _setup_done: bool = false
 var _finished: bool = false
 var _follows_window: bool = false
 var _audio: GameAudio = null
 var _sim: AngelIslandDestructionSim = null
 var _view: AngelIslandDestructionView = null
-var _input_hints: UiInputHints = null
+var _skip_hint: SkipHint = null
 ## A245: montaje repartido en curso y lo que LevelGate ya cargó para él.
 var _mount: CutsceneMount = null
 var _held: Array[Resource] = []
@@ -121,14 +117,13 @@ func setup(
 ## Con todo montado empieza el tick 0.
 func _on_mounted() -> void:
 	_mount = null
-	_setup_done = _view != null and _input_hints != null
+	_setup_done = _view != null and _skip_hint != null
 
 
 ## Lo que no dibuja: simulación, tablas y silencio de la música anterior.
 func _prepare(p_size: Vector2i, p_mobile: Variant, p_audio: GameAudio, p_seed: int) -> void:
 	_held = LevelGate.held_resources(SCENE_PATH)
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_audio = p_audio if p_audio != null else GameAudio.shared()
 
 	_sim = AngelIslandDestructionSim.new()
@@ -155,12 +150,11 @@ func _build_view() -> void:
 
 
 func _build_hints() -> void:
-	_input_hints = UiInputHints.new()
-	_input_hints.name = "InputHints"
-	_input_hints.visible = false
-	_input_hints.z_index = Z_UI
-	_input_hints.set_accept_only(SKIP_HINT_LABEL)
-	add_child(_input_hints)
+	_skip_hint = SkipHint.new()
+	_skip_hint.name = "SkipHint"
+	_skip_hint.z_index = Z_UI
+	_skip_hint.setup(180, 480)
+	add_child(_skip_hint)
 
 	_apply_layout()
 
@@ -174,16 +168,10 @@ func step() -> void:
 	if not _setup_done or _finished:
 		return
 	_sim.step()
-	_update_skip_hint()
+	if _skip_hint != null:
+		_skip_hint.step(_sim.tick_count())
 	if _view != null:
 		_view.sync()
-
-
-func _update_skip_hint() -> void:
-	if _input_hints == null or _sim == null:
-		return
-	var t := _sim.tick_count()
-	_input_hints.visible = not _is_mobile and t >= SKIP_SHOW_TICK and t < SKIP_HIDE_TICK
 
 
 func _input(event: InputEvent) -> void:
@@ -191,8 +179,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if UiInput.is_emulated_mouse(event):
 		return
-	if UiInputHints.observe_input(event) and _input_hints != null:
-		_input_hints.layout(view_size)
+	if _skip_hint != null:
+		_skip_hint.observe_input(event)
 	if _is_skip_input(event):
 		skip()
 		var vp := get_viewport()
@@ -246,8 +234,8 @@ func _finish() -> void:
 func _apply_layout() -> void:
 	if _view != null:
 		_view.set_view_size(view_size)
-	if _input_hints != null:
-		_input_hints.layout(view_size)
+	if _skip_hint != null:
+		_skip_hint.layout(view_size)
 
 
 func is_finished() -> bool:
@@ -263,4 +251,8 @@ func view() -> AngelIslandDestructionView:
 
 
 func input_hints() -> UiInputHints:
-	return _input_hints
+	return _skip_hint.input_hints() if _skip_hint != null else null
+
+
+func skip_hint() -> SkipHint:
+	return _skip_hint

@@ -3,17 +3,14 @@ extends Node2D
 ## Escena de la cinemática Death Egg Fall (A101, A114).
 ##
 ## Va entre The Doomsday y Final Fall Acto 1. Conecta DeathEggFallSim con
-## DeathEggFallView, el audio (música sin bucle, volumen y efectos) y la ayuda
-## SKIP adaptable en PC.
+## DeathEggFallView, el audio (música sin bucle, volumen y efectos) y el aviso
+## SKIP adaptable (SkipHint).
 
 signal next_scene_requested(scene_path: String)
 
 const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall.tscn"
 const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/the_doomsday.tscn"
 const BACKGROUND_COLOR := Color8(64, 64, 224)
-const SKIP_HINT_LABEL := "SKIP"
-## Imagen del texto del aviso (la otra del parpadeo es una imagen vacía).
-const SKIP_HINT_TEXT_IMAGE := 4205
 const Z_BACKGROUND := -100
 const MUTED_DB := -80.0
 
@@ -21,7 +18,6 @@ var auto_change_scene: bool = true
 var auto_step: bool = true
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
 
-var _is_mobile: bool = false
 var _setup_done: bool = false
 var _finished: bool = false
 var _tick: int = 0
@@ -30,7 +26,7 @@ var _audio: GameAudio = null
 var _background: ColorRect = null
 var _sim: DeathEggFallSim = null
 var _view: DeathEggFallView = null
-var _input_hints: UiInputHints = null
+var _skip_hint: SkipHint = null
 ## A167: solo la escena que se juega sola sigue a la ventana.
 var _follows_window := false
 ## A245: montaje repartido en curso y lo que LevelGate ya cargó para él.
@@ -128,7 +124,7 @@ func setup(
 ## Con todo montado arranca la música y empieza el tick 0.
 func _on_mounted() -> void:
 	_mount = null
-	if _view == null or _input_hints == null:
+	if _view == null or _skip_hint == null:
 		return
 	if _audio != null and is_instance_valid(_audio):
 		_audio.play_music(DeathEggFallSim.MUSIC_ID, false)
@@ -140,7 +136,6 @@ func _on_mounted() -> void:
 func _prepare(p_size: Vector2i, p_mobile: Variant, p_audio: GameAudio) -> void:
 	_held = LevelGate.held_resources(SCENE_PATH)
 	view_size = p_size if p_size.x > 0 and p_size.y > 0 else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
 	_audio = p_audio if p_audio != null else GameAudio.shared()
 
 	_background = ColorRect.new()
@@ -171,12 +166,11 @@ func _build_view() -> void:
 
 
 func _build_hints() -> void:
-	_input_hints = UiInputHints.new()
-	_input_hints.name = "InputHints"
-	_input_hints.visible = false
-	_input_hints.z_index = DeathEggFallView.Z_UI
-	_input_hints.set_accept_only(SKIP_HINT_LABEL)
-	add_child(_input_hints)
+	_skip_hint = SkipHint.new()
+	_skip_hint.name = "SkipHint"
+	_skip_hint.z_index = DeathEggFallView.Z_UI
+	_skip_hint.setup(DeathEggFallSim.SKIP_HINT_SHOW_TICKS, DeathEggFallSim.SKIP_HINT_HIDE_TICKS)
+	add_child(_skip_hint)
 
 	_apply_layout()
 
@@ -201,26 +195,10 @@ func _step_cutscene() -> void:
 		return
 	_sim.step()
 	_apply_music_volume(_sim.music_volume())
-	_update_skip_hint()
+	if _skip_hint != null:
+		_skip_hint.step(_sim.real_tick())
 	if _view != null:
 		_view.sync()
-
-
-## El aviso SKIP parpadea como el rótulo Active 12 del original: solo se ve en
-## PC mientras el actor skip_hint muestre la imagen del texto.
-func _update_skip_hint() -> void:
-	if _input_hints == null:
-		return
-	_input_hints.visible = not _is_mobile and _skip_hint_text_shown()
-
-
-func _skip_hint_text_shown() -> bool:
-	if _sim == null:
-		return false
-	for actor in _sim.actors():
-		if int(actor.get("handle", -1)) == DeathEggFallSim.HANDLE_SKIP_HINT:
-			return int(actor.get("image", 0)) == SKIP_HINT_TEXT_IMAGE
-	return false
 
 
 func _cutscene_done() -> bool:
@@ -232,8 +210,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if UiInput.is_emulated_mouse(event):
 		return
-	if UiInputHints.observe_input(event) and _input_hints != null:
-		_input_hints.layout(view_size)
+	if _skip_hint != null:
+		_skip_hint.observe_input(event)
 	if _is_skip_input(event):
 		skip()
 		var vp := get_viewport()
@@ -265,7 +243,11 @@ func background_rect() -> ColorRect:
 
 
 func input_hints() -> UiInputHints:
-	return _input_hints
+	return _skip_hint.input_hints() if _skip_hint != null else null
+
+
+func skip_hint() -> SkipHint:
+	return _skip_hint
 
 
 func sim() -> DeathEggFallSim:
@@ -342,5 +324,5 @@ func _apply_layout() -> void:
 				DeathEggFallView.side_band(view_size.x))
 	if _view != null:
 		_view.set_view_size(view_size)
-	if _input_hints != null:
-		_input_hints.layout(view_size)
+	if _skip_hint != null:
+		_skip_hint.layout(view_size)

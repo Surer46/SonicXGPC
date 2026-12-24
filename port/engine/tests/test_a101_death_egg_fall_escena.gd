@@ -224,6 +224,7 @@ func test_saltar_con_confirmar_y_otros_controles_termina_antes() -> Variant:
 		return "una tecla ajena (A, ESC o F1) saltó la cinemática"
 
 	UiInputHints.reset_runtime_state()
+	TouchAvailability.reset_runtime_state()
 	return true
 
 
@@ -287,16 +288,31 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		UiInputHints.reset_runtime_state()
 		return "UiInputHints rompió el modo normal SELECT/BACK de los menús"
 
+	TouchAvailability.force_mobile = true
+	TouchAvailability.force_gamepad = false
 	var audio_mob := GameAudio.new()
 	var sc_mob := DEATH_EGG_FALL_SCENE.instantiate()
 	sc_mob.auto_change_scene = false
+	sc_mob.auto_step = false
 	sc_mob.setup(VIEW_16_9, true, audio_mob)
-	var mob_hidden: bool = sc_mob.input_hints() != null and not sc_mob.input_hints().visible
+	for _i in 200:
+		sc_mob.step()
+		if sc_mob.is_finished():
+			break
+	var mob_hints: UiInputHints = sc_mob.input_hints()
+	var mob_key: UiText = null
+	if mob_hints != null:
+		mob_key = mob_hints.get_node_or_null("SelectKey") as UiText
+	var mob_visible: bool = mob_hints != null and mob_hints.visible
+	var mob_touch: bool = mob_key != null and mob_key.text == UiInputHints.KEY_TOUCH
 	sc_mob.free()
 	audio_mob.free()
 	UiInputHints.reset_runtime_state()
-	if not mob_hidden:
-		return "la ayuda SKIP no se ocultó en móvil"
+	TouchAvailability.reset_runtime_state()
+	if not mob_visible or not mob_touch:
+		return "la ayuda SKIP móvil no mostró TOUCH: vis=%s touch=%s" % [
+			str(mob_visible), str(mob_touch)
+		]
 	return true
 
 
@@ -339,24 +355,36 @@ func test_aviso_skip_parpadea_y_desaparece_como_el_original() -> Variant:
 	if visible_after_10s:
 		return "el aviso SKIP siguió visible después de 10 s"
 
-	# En móvil nunca se muestra.
+	# En móvil se muestra como TOUCH SKIP.
+	TouchAvailability.force_mobile = true
+	TouchAvailability.force_gamepad = false
 	var audio_mob := GameAudio.new()
 	var sc_mob := DEATH_EGG_FALL_SCENE.instantiate()
 	sc_mob.auto_change_scene = false
 	sc_mob.auto_step = false
 	sc_mob.setup(VIEW_16_9, true, audio_mob)
 	var mob_visible := false
-	for _i in 700:
+	var mob_label_ok := false
+	for _i in 400:
 		sc_mob.step()
-		if sc_mob.input_hints() != null and sc_mob.input_hints().visible:
+		var mob_hints: UiInputHints = sc_mob.input_hints()
+		if mob_hints != null and mob_hints.visible:
 			mob_visible = true
+			var mob_key := mob_hints.get_node_or_null("SelectKey") as UiText
+			var mob_label := mob_hints.get_node_or_null("SelectLabel") as UiText
+			mob_label_ok = mob_key != null and mob_key.text == UiInputHints.KEY_TOUCH \
+					and mob_label != null and mob_label.text == "SKIP"
 			break
 		if sc_mob.is_finished():
 			break
 	sc_mob.free()
 	audio_mob.free()
-	if mob_visible:
-		return "el aviso SKIP se mostró en móvil"
+	TouchAvailability.reset_runtime_state()
+	UiInputHints.reset_runtime_state()
+	if not mob_visible or not mob_label_ok:
+		return "el aviso SKIP en móvil no se mostró como TOUCH SKIP: vis=%s txt=%s" % [
+			str(mob_visible), str(mob_label_ok)
+		]
 
 	# Saltar con el aviso oculto sigue funcionando.
 	var audio_skip := GameAudio.new()
@@ -370,6 +398,7 @@ func test_aviso_skip_parpadea_y_desaparece_como_el_original() -> Variant:
 	sc_skip.free()
 	audio_skip.free()
 	UiInputHints.reset_runtime_state()
+	TouchAvailability.reset_runtime_state()
 	if not hidden_before_skip or not skipped:
 		return "saltar con el aviso oculto falló: oculto=%s saltó=%s" % [str(hidden_before_skip), str(skipped)]
 	return true
