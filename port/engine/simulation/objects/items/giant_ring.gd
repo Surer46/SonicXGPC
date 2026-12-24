@@ -9,6 +9,9 @@ extends LevelObject
 ## - con menos: marca el identificador en SaveState, guarda la vuelta, quita el
 ##   escudo, el anillo desaparece y el nivel captura al jugador y pide la
 ##   Special Stage.
+## A274: si nadie atiende special_stage_requested (level.special_stages_available()
+## es false), da el premio de anillos y desaparece sin quitar el escudo, marcar
+## el anillo, guardar la vuelta ni capturar al jugador.
 ## El primer jugador que lo toca, en el orden de level.players, decide.
 ## #1942 (segundo +50) es código muerto y no se porta.
 ##
@@ -103,19 +106,23 @@ func _step_touch(level: Level, act: int) -> void:
 	if not active:
 		return
 	var save := level.save_state
+	var available := level.special_stages_available()
 	var bonus := save.has_all_emeralds()
-	# Con menos de 7 hace falta identificador y que no haya otra petición.
-	if not bonus and (ring_id < 0 or level.has_captured_players()):
+	# Con fases disponibles y menos de 7 hace falta identificador y que no haya otra petición.
+	if available and not bonus and (ring_id < 0 or level.has_captured_players()):
 		return
 	for p: Player in level.players:
 		if p.dead or p.gone or level.is_captured(p) or not touches(p):
 			continue
-		p.shield = PlayerHealth.SHIELD_NONE
 		sound_requested.emit(C.GIANT_RING_SOUND)
 		remove()
-		if bonus:
+		if not available:
+			p.rings += C.GIANT_RING_BONUS_RINGS
+		elif bonus:
+			p.shield = PlayerHealth.SHIELD_NONE
 			p.rings += C.GIANT_RING_BONUS_RINGS
 		else:
+			p.shield = PlayerHealth.SHIELD_NONE
 			save.use_ring(act, ring_id)
 			save.store_return(level.frame_index, p.act_time, x, y)
 			level.capture_for_special_stage(p, act, ring_id)

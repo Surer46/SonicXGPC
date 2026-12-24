@@ -220,6 +220,50 @@ func test_c_sin_identificador_o_muerto_no_hace_nada() -> Variant:
 	return true if dead == [0, [true, true]] else "muerto: %s" % str(dead)
 
 
+## A274: sin nadie escuchando special_stage_requested, cada anillo (con o sin
+## identificador) da GIANT_RING_BONUS_RINGS con su sonido y desaparece, sin
+## capturar ni quitar el escudo, sin marcarlo como usado ni guardar la vuelta,
+## y el reloj del jugador sigue avanzando.
+func test_c_sin_fases_especiales_da_50_anillos_y_no_captura() -> Variant:
+	var save := SaveState.new()
+	save.emeralds = 0
+	var lv := _mini([[200, 0], [400, -1]], save)
+	if lv.special_stages_available():
+		lv.free()
+		return "special_stages_available debe ser false sin conexión"
+	var p := _idle(lv, 50)
+	var sounds: Array = []
+	for r: GiantRing in lv.giant_rings:
+		r.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	_ticks(lv, 61)
+	p.shield = PlayerHealth.SHIELD_FIRE
+	p.rings = 3
+	p.set_pixel_position(200, 141)
+	lv.tick()
+	var t1 := p.act_time
+	var first := [p.rings, p.shield, p.visible, p.control_locked, lv.is_captured(p),
+		_actives(lv), save.is_ring_used(1, 0), save.has_return(), sounds.duplicate()]
+	p.set_pixel_position(400, 141)
+	_ticks(lv, 5)
+	var t2 := p.act_time
+	var second := [p.rings, p.shield, p.visible, p.control_locked, lv.is_captured(p),
+		_actives(lv), save.has_return(), sounds.duplicate(), t2 - t1]
+	var log := _log_stage(lv)
+	var avail_after := lv.special_stages_available()
+	lv.free()
+	var want_first := [3 + C.GIANT_RING_BONUS_RINGS, PlayerHealth.SHIELD_FIRE, true, false, false,
+		[false, true], false, false, [C.GIANT_RING_SOUND]]
+	if first != want_first:
+		return "primer anillo: %s" % str(first)
+	var want_second := [3 + 2 * C.GIANT_RING_BONUS_RINGS, PlayerHealth.SHIELD_FIRE, true, false, false,
+		[false, false], false, [C.GIANT_RING_SOUND, C.GIANT_RING_SOUND], 5]
+	if second != want_second:
+		return "segundo anillo (sin id): %s" % str(second)
+	if not avail_after or not log.is_empty():
+		return "tras conectar: available=%s log=%s" % [str(avail_after), str(log)]
+	return true
+
+
 # --- Acto 2 (frame 10) con act2.json ------------------------------------------
 
 ## true si el píxel es sólido en alguna capa, por alturas o por anchos.
@@ -389,6 +433,7 @@ func test_e_el_toque_espera_mas_de_1000_ms() -> Variant:
 		var save := SaveState.new()
 		save.emeralds = emeralds
 		var lv := _mini([[200, 0]], save)
+		_log_stage(lv)
 		var p := _idle(lv, 200)
 		_ticks(lv, 61)
 		var before := [_actives(lv), p.rings, p.visible]
