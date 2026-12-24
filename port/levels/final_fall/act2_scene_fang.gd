@@ -12,9 +12,13 @@ const FANG_JUMP_START_X := 9415 ## Active object 14 id 320
 const FANG_JUMP_START_Y := 1527
 const FANG_BOX_POS := Vector2i(9375, 1519) ## Active 16 id 317
 const FANG_JUMP_TRIGGER_TICK := 70
-const FANG_JUMP_INIT_VY := -380 ## -9.5 * 40 (#75)
+## Salto ajustado sobre el original (-380, +1 px/tick, 63 ticks caía 45 px bajo
+## el asiento). Con -442, grav 10 y vx 31/40 px/tick, la cima queda en y=1407
+## y en el tick 66 aterriza exacto en el asiento (9466, 1438).
+const FANG_JUMP_INIT_VY := -442
 const FANG_JUMP_GRAV := 10 ## +0.25 * 40 (#76)
-const FANG_JUMP_END_TICK := 63
+const FANG_JUMP_VX := 31 ## unidades de 1/40 px por tick
+const FANG_JUMP_END_TICK := 66
 const FANG_SHIP_BOB_STEP := 2 ## grados/tick (#72)
 const FANG_SHIP_BOB_AMP := 2.0 ## px (#72)
 const FANG_SHIP_ACCEL_TICK := 30
@@ -52,7 +56,7 @@ var f13_vx40 := 0
 var f13_anim := 0
 var f14_alive := true
 var f14_flag0 := false
-var f14_x := FANG_JUMP_START_X
+var f14_x40 := FANG_JUMP_START_X * SCALE
 var f14_y40 := FANG_JUMP_START_Y * SCALE
 var f14_vy40 := 0
 var f14_b := 0
@@ -85,7 +89,7 @@ func reset() -> void:
 	f13_anim = 0
 	f14_alive = true
 	f14_flag0 = false
-	f14_x = FANG_JUMP_START_X
+	f14_x40 = FANG_JUMP_START_X * SCALE
 	f14_y40 = FANG_JUMP_START_Y * SCALE
 	f14_vy40 = 0
 	f14_b = 0
@@ -146,7 +150,7 @@ func _step_jump() -> void:
 		@warning_ignore("integer_division")
 		f14_y40 += f14_vy40 / 2
 		f14_anim = 1
-		f14_x += 1
+		f14_x40 += FANG_JUMP_VX
 		f14_b += 1
 	if f14_alive and f14_flag0 and f14_b > FANG_JUMP_END_TICK:
 		f14_alive = false
@@ -231,7 +235,7 @@ func pieces() -> Array[Dictionary]:
 	if f14_alive:
 		out.append({
 			"object": "Active object 14",
-			"x": f14_x,
+			"x": _to_px(f14_x40),
 			"y": _to_px(f14_y40),
 			"anim": f14_anim,
 			"direction": 0,
@@ -242,15 +246,6 @@ func pieces() -> Array[Dictionary]:
 			"object": "Active 16",
 			"x": FANG_BOX_POS.x,
 			"y": FANG_BOX_POS.y,
-			"anim": 0,
-			"direction": 0,
-			"front": false,
-		})
-	for bomb in fang_bombs:
-		out.append({
-			"object": "fangbomb",
-			"x": int(bomb["x"]),
-			"y": int(bomb["y"]),
 			"anim": 0,
 			"direction": 0,
 			"front": false,
@@ -274,7 +269,7 @@ func snapshot() -> Array:
 	return [
 		fang_started, fang_done, fang_released, f15_alive, f15_flag0, f15_a,
 		f13_alive, f13_flag0, f13_base_y, f13_x40, f13_y, f13_angle, f13_c, f13_vx40,
-		f13_anim, f14_alive, f14_flag0, f14_x, f14_y40, f14_vy40, f14_b, f14_anim,
+		f13_anim, f14_alive, f14_flag0, f14_x40, f14_y40, f14_vy40, f14_b, f14_anim,
 		f14_jump_sound_emitted, f16_alive, f16_flag0, f16_a, f16_exploded,
 		str(fang_bombs),
 	]
