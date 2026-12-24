@@ -291,11 +291,11 @@ func _apply_actor_to_sprite(
 	sp.texture = tex
 	sp.z_index = a.order
 	if a.handle in FULLSCREEN_HANDLES:
-		sp.position = Vector2.ZERO
-		sp.scale = Vector2(
-			float(_view_size.x) / maxf(1.0, float(tex.get_width())),
-			float(_view_size.y) / maxf(1.0, float(tex.get_height()))
-		)
+		# El cuadro de 320x240 se estira a la vista; el rayo, menor al nacer, se
+		# abre desde su centro.
+		var stretch := Vector2(_view_size) / Vector2(D.FRAME_WIDTH, D.FRAME_HEIGHT)
+		sp.scale = stretch
+		sp.position = (Vector2(a.x, a.y) - Vector2(assets.image_hotspot(a.image))) * stretch
 	else:
 		var hs := assets.image_hotspot(a.image)
 		sp.scale = Vector2(a.scale, a.scale)

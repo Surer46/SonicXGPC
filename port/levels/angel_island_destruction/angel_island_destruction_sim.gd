@@ -31,6 +31,7 @@ var _streek_count: int = 0
 var _bar_spawned: bool = false
 var _glow_started_tick: int = -1
 var _whiteout_tick: int = -1
+var _final_sound_ticks: int = D.final_sound_ticks()
 
 var _tornado_state: int = TornadoState.PARKED
 var _tornado_anim: int = 0
@@ -71,10 +72,10 @@ func reset(p_seed: int = D.DEFAULT_SEED) -> void:
 
 
 func _spawn_initial_actors() -> void:
-	_spawn_cloud("cloud_5", D.HANDLE_CLOUD_5, 321.0, 135.0, D.Z_CLOUD_5, 0.5)
-	_spawn_cloud("cloud_3", D.HANDLE_CLOUD_3, 320.0, 93.0, D.Z_CLOUD_3, 0.875)
-	_spawn_cloud("cloud_2", D.HANDLE_CLOUD_2, 320.0, 26.0, D.Z_CLOUD_2, 1.0)
-	_spawn_cloud("cloud_1", D.HANDLE_CLOUD_1, 318.0, 30.0, D.Z_CLOUD_1, 1.25)
+	_spawn_cloud("cloud_5", D.HANDLE_CLOUD_5, 321.0, 135.0, D.Z_CLOUD_5, D.CLOUD_5_SPEED)
+	_spawn_cloud("cloud_3", D.HANDLE_CLOUD_3, 320.0, 93.0, D.Z_CLOUD_3, D.CLOUD_3_SPEED)
+	_spawn_cloud("cloud_2", D.HANDLE_CLOUD_2, 320.0, 26.0, D.Z_CLOUD_2, D.CLOUD_2_SPEED)
+	_spawn_cloud("cloud_1", D.HANDLE_CLOUD_1, 318.0, 30.0, D.Z_CLOUD_1, D.CLOUD_1_SPEED)
 
 	var de := _add_actor("death_egg", D.HANDLE_DEATH_EGG_2, AngelIslandDestructionActor.SOURCE_DEMO,
 			D.DEATH_EGG_START.x, D.DEATH_EGG_START.y, D.Z_DEATH_EGG)
@@ -183,8 +184,7 @@ func _step_death_egg() -> void:
 				if a.handle == D.HANDLE_STREEK:
 					a.x += 1.0
 					a.y += 1.0
-		var de_rect := Rect2(de.x - D.DEATH_EGG_HALF, de.y - D.DEATH_EGG_HALF, 95.0, 95.0)
-		if de_rect.intersects(D.TRIGGER_AO2_RECT):
+		if D.touches_trigger(de.image, Vector2(de.x, de.y)):
 			_trigger_glow_phase(de)
 	else:
 		_death_egg_b += 1
@@ -236,11 +236,18 @@ func _step_spawners() -> void:
 func _spawn_streek(de: AngelIslandDestructionActor) -> void:
 	var ox := float(_rng.randi_range(-D.STREEK_OFFSET_RANGE, D.STREEK_OFFSET_RANGE))
 	var oy := float(_rng.randi_range(-D.STREEK_OFFSET_RANGE, D.STREEK_OFFSET_RANGE))
+	if ox == 0.0 and oy == 0.0:
+		ox = 1.0
 	var st := _add_actor(_alloc_id("streek"), D.HANDLE_STREEK, AngelIslandDestructionActor.SOURCE_DEMO,
 			de.x + ox, de.y + oy, D.Z_STREEK, "add", 1.0)
-	var dir := _rng.randi_range(0, 31)
 	_streek_count += 1
-	_data.setup_anim(st, 0, dir, 11, true)
+	_data.setup_anim(st, 0, _outward_dir(ox, oy), 11, true)
+
+
+## Dirección de Fusion (32, 0 a la derecha, antihoraria) que se aleja del centro:
+## la de mirar al Death Egg más 16 (evento #2).
+static func _outward_dir(ox: float, oy: float) -> int:
+	return posmod(roundi(atan2(-oy, ox) / TAU * 32.0), 32)
 
 
 func _spawn_fragment(de: AngelIslandDestructionActor) -> void:
@@ -327,7 +334,9 @@ func _step_glow_and_flash() -> void:
 	if de != null and glow != null:
 		glow.x = de.x
 		glow.y = de.y
-	if _bar_spawned and _get_actor("bar_ao5") == null:
+	# Con el rayo acabado, el blanco se mantiene hasta que acaba su sonido.
+	if _bar_spawned and _get_actor("bar_ao5") == null \
+			and _tick - _whiteout_tick >= _final_sound_ticks:
 		_finished = true
 		finished.emit()
 
@@ -468,15 +477,10 @@ func tornado_position() -> Vector2:
 func whiteout_alpha() -> float:
 	if _finished:
 		return 1.0
-	if not _bar_spawned:
+	# Mientras se abre, el blanco lo pone el propio rayo.
+	if not _bar_spawned or _get_actor("bar_ao5") != null:
 		return 0.0
-	var bar := _get_actor("bar_ao5")
-	if bar == null:
-		return 1.0
-	var frames := _data.anim_frames(bar)
-	if frames.size() <= 1:
-		return 1.0
-	return clampf(float(bar.anim_frame) / float(frames.size() - 1), 0.0, 1.0)
+	return 1.0
 
 
 func timeline_snapshot() -> Dictionary:

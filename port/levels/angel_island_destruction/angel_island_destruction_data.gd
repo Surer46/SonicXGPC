@@ -57,12 +57,25 @@ const Z_DEB2 := 44
 const Z_GLOW_AO3 := 60
 const Z_FLASH_AO4 := 70
 const Z_BAR_AO5 := 80
-const Z_VEIL_AO8 := 90
+# En la lista de instancias de la demo el velo va detrás del Death Egg y de las
+# islas y delante de las nubes y de su perspectiva.
+const Z_VEIL_AO8 := 5
+
+# Velocidad de cada tira de nubes en px/tick: el evento #2 fija el movimiento
+# de «1», «3» y «5» a 30/20/10 (v / 8), medido igual en el vídeo. «2» no sale en
+# el evento y queda oculta tras «1».
+const CLOUD_1_SPEED := 30.0 / 8.0
+const CLOUD_2_SPEED := 1.0
+const CLOUD_3_SPEED := 20.0 / 8.0
+const CLOUD_5_SPEED := 10.0 / 8.0
 
 # Coordenadas iniciales exactas del demo/escena.json corregido.
 const DEATH_EGG_START := Vector2(71.0, 55.0)
 const DEATH_EGG_HALF := 47.0
-const TRIGGER_AO2_RECT := Rect2(172.0, 155.0, 32.0, 32.0)
+# «Active object 2»: su imagen 2493 no está exportada y se toma maciza; con la
+# máscara del Death Egg da el choque en el paso 66 (t = 792), como el vídeo.
+const TRIGGER_AO2_RECT := Rect2i(172, 155, 32, 32)
+const DEMO_IMAGE_PATH := "res://assets/angel_island_destruction/demo/images/%d.png"
 
 # Periodos en ticks a 60 Hz (ms * 60 / 1000).
 const DEATH_EGG_MOVE_EVERY := 12       # 200 ms: (+1, +1)
@@ -84,7 +97,7 @@ const ALPHA_NORMAL := 1.0
 
 # Constantes del Tornado (completa #5, #10, #11, #25-#26).
 # Sale en t = 150 (adelantado respecto a los 300 de la completa) para quedar
-# fuera incluso en vistas de 576 px antes del resplandor (t ≈ 636).
+# fuera incluso en vistas de 576 px antes del resplandor (t = 792).
 const TORNADO_START := Vector2(207.0, 148.0)
 const TORNADO_DEPART_TICK := 150
 const TORNADO_LEG1_DIST := 44.0
@@ -117,6 +130,30 @@ static func read_object_anims(json_path: String) -> Dictionary:
 		var obj_dict: Dictionary = objs[key_var]
 		out[h] = obj_dict.get("animaciones", [])
 	return out
+
+
+## Ticks que dura el sonido del destello final: la escena no sale antes.
+static func final_sound_ticks() -> int:
+	var id := AudioCatalog.find_id(SampleNames.AID_FINAL_FLASH)
+	return ceili(AudioCatalog.duration_seconds(id) * 60.0)
+
+
+## Choque por píxeles del Death Egg (cuadro `image`, centrado en `center`) con
+## «Active object 2».
+static func touches_trigger(image: int, center: Vector2) -> bool:
+	var origin := Vector2i(center - Vector2(DEATH_EGG_HALF, DEATH_EGG_HALF))
+	var side := int(DEATH_EGG_HALF) * 2 + 1
+	var overlap := Rect2i(origin, Vector2i(side, side)).intersection(TRIGGER_AO2_RECT)
+	if not overlap.has_area():
+		return false
+	var mask := LevelDataCache.get_mask_image(DEMO_IMAGE_PATH % image)
+	if mask == null:
+		return false
+	for y in range(overlap.position.y, overlap.end.y):
+		for x in range(overlap.position.x, overlap.end.x):
+			if mask.get_pixel(x - origin.x, y - origin.y).a > 0.0:
+				return true
+	return false
 
 
 func setup_anim(
