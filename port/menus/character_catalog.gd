@@ -21,6 +21,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"nombre": "TAILS",
 		"retrato": "res://assets/ui/personajes/tails.png",
 		"listo": false,
+		"inicio_cinematica": "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn",
 	},
 	{
 		"id": ID_KNUCKLES,
@@ -42,6 +43,7 @@ static func all_characters(source: Array = CHARACTERS) -> Array[Dictionary]:
 			"nombre": str(entry.get("nombre", "")),
 			"retrato": str(entry.get("retrato", "")),
 			"listo": bool(entry.get("listo", false)),
+			"inicio_cinematica": str(entry.get("inicio_cinematica", "")),
 		})
 	return out
 
@@ -66,6 +68,13 @@ static func find_character(character_id: String, source: Array = CHARACTERS) -> 
 static func is_ready(character_id: String, source: Array = CHARACTERS) -> bool:
 	var entry := find_character(character_id, source)
 	return not entry.is_empty() and bool(entry["listo"])
+
+
+## Escena de cinemática de comienzo al iniciar una partida nueva con este
+## personaje ("" si no tiene).
+static func start_cutscene(character_id: String, source: Array = CHARACTERS) -> String:
+	var entry := find_character(character_id, source)
+	return str(entry.get("inicio_cinematica", "")) if not entry.is_empty() else ""
 
 
 static func default_character_id(source: Array = CHARACTERS) -> String:

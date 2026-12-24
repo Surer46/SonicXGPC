@@ -161,7 +161,7 @@ func handle_input(event: InputEvent) -> bool:
 
 func refresh_catalog(restore_remembered: bool = false) -> void:
 	var prev_scene := _remembered_scene if restore_remembered else selected_act_scene()
-	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists)
+	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
 	selected_zone_index = 0
 	selected_act_index = 0
 
@@ -521,6 +521,7 @@ func _select_character(index: int) -> void:
 	if bool(ch["listo"]):
 		_chosen_character_id = str(ch["id"])
 		MenuRoutes.set_selected_character(_chosen_character_id)
+	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
 	_push_state()
 	if moved:
 		MenuAudio.cursor()

@@ -14,9 +14,6 @@ const DEFAULT_LIVES := 3
 const EMERALD_COUNT := 7
 const DEFAULT_LAST_SLOT := 1
 
-const SONIC_START_ZONE := "the_doomsday"
-const OTHER_START_ZONE := "final_fall"
-
 ## Ruta del archivo de partidas. Las pruebas pueden sobrescribirla.
 static var save_path: String = "user://saves.json"
 ## Última ranura jugada (1..8), persistida en el archivo.
@@ -136,11 +133,11 @@ static func get_slot(slot: int) -> Dictionary:
 
 ## Crea una partida nueva con un personaje listo en la ranura 1..8. Con
 ## slot = NO_SAVE (0) inicia una sesión nueva solo en memoria.
-static func new_game(slot: int, character_id: String) -> bool:
+static func new_game(slot: int, character_id: String, character_source: Array = CharacterCatalog.CHARACTERS) -> bool:
 	_ensure_loaded()
 	if slot != NO_SAVE and (slot < 1 or slot > SLOT_COUNT):
 		return false
-	if not CharacterCatalog.is_ready(character_id):
+	if not CharacterCatalog.is_ready(character_id, character_source):
 		return false
 	_session_started = true
 	if slot == NO_SAVE:
@@ -328,7 +325,7 @@ static func _make_new_game_slot(character_id: String) -> Dictionary:
 	var slot := _make_empty_slot()
 	slot["occupied"] = true
 	slot["character_id"] = character_id
-	var start_zone := SONIC_START_ZONE if character_id == CharacterCatalog.ID_SONIC else OTHER_START_ZONE
+	var start_zone := ActCatalog.first_zone_id(character_id)
 	var zone_index := _zone_index(start_zone)
 	if zone_index < 0:
 		zone_index = 0
