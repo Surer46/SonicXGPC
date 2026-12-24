@@ -520,7 +520,7 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
 			TouchAvailability.force_touchscreen = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 
 			# 1. Catálogo real (1 zona, sin flechas).

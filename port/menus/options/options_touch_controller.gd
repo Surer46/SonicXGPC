@@ -1,13 +1,11 @@
 class_name OptionsTouchController
 extends RefCounted
 ## Parte táctil de OptionsScreen: monta OptionsTouchView, le pasa las filas,
-## atiende lo que pide el dedo (o el mando sobre esa vista), lleva la subpágina
-## TOUCH CONTROLS.
+## atiende lo que pide el dedo (o el mando sobre esa vista).
 ##
 ## Es una extensión de la pantalla: cambia su estado y usa sus funciones.
 
 var view: OptionsTouchView = null
-var in_page := false
 
 var _screen: OptionsScreen = null
 
@@ -46,15 +44,11 @@ func push() -> void:
 	for tab in _screen._tabs:
 		labels.append(str(tab["label"]))
 	view.set_tabs(labels, _screen.selected_tab)
-	view.set_rows(_page_id(), _rows())
+	view.set_rows(_screen._current_tab_id(), _rows())
 	var engine := _screen.engine_tab()
 	if engine != null:
 		var zone := view.panel_rect()
 		engine.layout(zone.end.x, zone.position.y, zone.end.y, zone.position.x)
-
-
-func _page_id() -> String:
-	return "touch" if in_page else _screen._current_tab_id()
 
 
 ## Filas de la vista táctil (formato en OptionsTouchView).
@@ -65,9 +59,9 @@ func _rows() -> Array[Dictionary]:
 		var ids := controls.row_ids()
 		if _screen.selected_row >= 0 and _screen.selected_row < ids.size():
 			capturing_slot = ids[_screen.selected_row]
-	return OptionRows.with_interface_row(OptionRows.build_touch_rows(
-		_screen._current_tab_id(), _screen._current_rows, in_page, _screen.settings(), capturing_slot
-	), _page_id(), _screen.settings())
+	return OptionRows.build_touch_rows(
+		_screen._current_tab_id(), _screen._current_rows, _screen.settings(), capturing_slot
+	)
 
 
 ## Toque real: a la vista táctil, o cambia a ella desde la clásica.
@@ -83,10 +77,9 @@ func handle_real_touch(event: InputEvent, view_was_touch: bool) -> bool:
 
 func select_tab(index: int) -> void:
 	_screen.focus_in_tabs = false
-	if index == _screen.selected_tab and not in_page:
+	if index == _screen.selected_tab:
 		MenuAudio.cursor()
 		return
-	in_page = false
 	_screen.selected_tab = index
 	_screen.selected_row = 0
 	_screen.scroll_offset = 0
@@ -94,27 +87,8 @@ func select_tab(index: int) -> void:
 	MenuAudio.cursor()
 
 
-func open_page() -> void:
-	_show_page(true)
-
-
-func close_page() -> void:
-	_show_page(false)
-
-
-func _show_page(open: bool) -> void:
-	in_page = open
-	_screen.focus_in_tabs = false
-	_screen.selected_row = 0
-	_screen.scroll_offset = 0
-	_screen.rebuild_tabs()
-
-
 func go_back() -> void:
-	if in_page:
-		close_page()
-	else:
-		_screen._go_back()
+	_screen._go_back()
 
 
 func handle_go_back() -> void:
@@ -155,17 +129,15 @@ func _on_bar(id: String, value: int) -> void:
 
 func activate_button(id: String) -> void:
 	match id:
-		"touch_controls":
-			open_page()
 		"move_controls":
 			_screen._open_editor(LayoutEditor.Mode.CONTROLS)
 		"move_hud":
 			_screen._open_editor(LayoutEditor.Mode.HUD)
 		"reset":
-			if OptionRows.shows_touch_settings(in_page):
-				_screen.settings().reset_touch_and_hud()
-			else:
-				BindingCapture.reset_gamepad(_screen.settings())
+			_screen.settings().reset_touch_and_hud()
+			_screen._on_subpage_settings_changed()
+		"reset_pad":
+			BindingCapture.reset_gamepad(_screen.settings())
 			_screen._on_subpage_settings_changed()
 		_:
 			_start_capture(id)

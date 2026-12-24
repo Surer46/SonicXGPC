@@ -459,18 +459,6 @@ func test_options_atras() -> Variant:
 			err = "Options respondió a Atrás durante el parpadeo táctil"
 		screen.touch_view().cancel_gesture()
 
-	# Subpágina TOUCH CONTROLS: cierra la subpágina.
-	if err == "":
-		screen.selected_tab = 1
-		screen.rebuild_tabs()
-		screen._open_touch_page()
-		audio.stop_all()
-		screen.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-		if screen.in_touch_page():
-			err = "Options no cerró la subpágina TOUCH CONTROLS"
-		elif not requested.is_empty():
-			err = "Options salió al Main Menu desde TOUCH CONTROLS"
-
 	# Táctil normal: vuelve a Main Menu sin cambiar de vista.
 	if err == "":
 		audio.stop_all()

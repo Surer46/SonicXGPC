@@ -159,7 +159,7 @@ func test_fila_sound_test_solo_en_debug_y_layout_siete_filas() -> Variant:
 			{"tag": "touch", "mobile": true, "pad": false},
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 			var mm := _make_menu(view, bool(cfg["mobile"]), s)
 			var tag := "main_menu_dbg/%s/%s" % [str(view), str(cfg["tag"])]
@@ -445,7 +445,7 @@ func test_tres_vistas_sound_test_con_y_sin_tactiles() -> Variant:
 			{"tag": "touch", "mobile": true, "pad": false},
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 			var ga := GameAudio.shared()
 			ga.stop_all()

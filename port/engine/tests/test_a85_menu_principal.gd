@@ -230,12 +230,12 @@ func test_ayudas_pc_teclado_y_mando_por_marca() -> Variant:
 	var st := _isolate()
 
 	# Sin mando: texto ENTER y ESC.
-	GamepadIcons.force_connected = false
+	TouchAvailability.force_gamepad = false
 	var mm := _make_menu(VIEW_16_9, false)
 	var gp_no_pad := mm.classic_view().input_hints().is_showing_gamepad()
 
 	# Con mando conectado (Nintendo): iconos nintendo_b (A físico) y nintendo_a (B físico).
-	GamepadIcons.force_connected = true
+	TouchAvailability.force_gamepad = true
 	GamepadIcons.joy_name_override = "Nintendo Switch Pro Controller"
 	UiInputHints.reset_runtime_state()
 	mm.handle_input(_joy(JOY_BUTTON_DPAD_DOWN, true))
@@ -485,7 +485,7 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 			{"tag": "touch", "mobile": true, "pad": false},
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 			var mm := _make_menu(view, bool(cfg["mobile"]), s)
 			var err := _check_rects(mm.all_visible_rects(), bounds, "main_menu/%s/%s" % [str(view), str(cfg["tag"])])
@@ -513,7 +513,7 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 		]:
 			TouchAvailability.force_mobile = bool(cfg["mobile"])
 			TouchAvailability.force_touchscreen = true
-			GamepadIcons.force_connected = bool(cfg["pad"])
+			TouchAvailability.force_gamepad = bool(cfg["pad"])
 			UiInputHints.reset_runtime_state()
 			# Como al venir del menú principal, que olvida mando y teclado.
 			TouchAvailability.forget_buttons()
@@ -544,19 +544,6 @@ func test_tres_vistas_con_y_sin_controles_sin_solapes() -> Variant:
 					opt.free()
 					_restore(st)
 					return "%s: fila BACK visible con guía de controles a la vista" % tag
-				if tab_id == "controls" and opt.touch_view().visible:
-					opt._open_touch_page()
-					var err_tp := _check_rects(opt.all_visible_text_rects(), bounds, "%s/touch_page" % tag)
-					var tp_back := opt.visible_row_ids().has("back")
-					opt._close_touch_page()
-					if err_tp != "":
-						opt.free()
-						_restore(st)
-						return err_tp
-					if tp_back:
-						opt.free()
-						_restore(st)
-						return "%s/touch_page: la vista táctil no lleva fila BACK" % tag
 			opt.free()
 
 	_restore(st)

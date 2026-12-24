@@ -190,20 +190,6 @@ func test_pestanas_y_filas_identicas_a_options() -> Variant:
 					err += "filas distintas en %s (pads=%s): %s vs %s; " % [
 						opt.visible_tab_ids()[i], str(pads), str(opt.visible_row_ids()), str(panel.row_ids())
 					]
-			# Subpágina TOUCH CONTROLS idéntica (solo existe con mando).
-			if not pads.is_empty():
-				opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center()))
-				opt.handle_input(_touch(opt.touch_view().tab_rect(1).get_center(), false))
-				var otc := opt.touch_view().row_rect("touch_controls").get_center()
-				opt.handle_input(_touch(otc))
-				opt.handle_input(_touch(otc, false))
-				opt.touch_view().advance(1.0)
-				_tab(menu, panel, 1)
-				_tap(menu, panel, _row(panel, "touch_controls"))
-				if opt.visible_row_ids() != panel.row_ids():
-					err += "TOUCH CONTROLS distinto: %s vs %s; " % [
-						str(opt.visible_row_ids()), str(panel.row_ids())
-					]
 		menu.free()
 		opt.free()
 		if err != "":
@@ -231,17 +217,10 @@ func test_cuatro_vistas_con_area_segura() -> Variant:
 		elif not panel.background().covers_view(size):
 			err += "%s: fondo incompleto; " % str(size)
 		else:
-			for page: String in ["video", "controls", "game", "engine", "touch"]:
+			for page: String in ["video", "controls", "game", "engine"]:
 				if err != "":
 					break
-				if page == "touch":
-					_tab(menu, panel, 1)
-					_tap(menu, panel, _row(panel, "touch_controls"))
-					if not panel.in_touch_page():
-						err += "%s: no abrió TOUCH CONTROLS; " % str(size)
-						break
-				else:
-					_tab(menu, panel, panel.visible_tab_ids().find(page))
+				_tab(menu, panel, panel.visible_tab_ids().find(page))
 				var where := "%s %s" % [str(size), page]
 				err += _zones(panel, size, where)
 				if page == "engine":
@@ -298,25 +277,16 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 
 	_tab(menu, panel, 1)
 	err += _heard("CONTROLS", CURSOR)
-	menu.handle_input(_touch(_row(panel, "touch_controls")))
-	menu.handle_input(_touch(_row(panel, "touch_controls"), false))
-	err += _heard("TOUCH CONTROLS al tocar", ACCEPT)
-	if panel.in_touch_page():
-		err += "abrió antes del parpadeo; "
-	view.advance(1.0)
-	if not panel.in_touch_page():
-		err += "no abrió TOUCH CONTROLS; "
 	view.reveal_row("stick_mode")
 	view.advance(1.0)
 	GameAudio.shared().stop_effects(true)
 	_tap(menu, panel, view.arrow_rect("stick_mode", 1).get_center())
 	err += _heard("STICK", CURSOR)
-	_tap(menu, panel, view.back_button().position)
-	err += _heard("volver de TOUCH CONTROLS", ACCEPT)
-	if panel.in_touch_page() or panel.selected_tab != 1:
-		err += "volver no regresó a CONTROLS; "
 
 	# Captura de botón en vista táctil + cancelar tocando fuera + asignar + timeout.
+	view.reveal_row("up")
+	view.advance(1.0)
+	GameAudio.shared().stop_effects(true)
 	_tap(menu, panel, _row(panel, "up"))
 	err += _heard("celda", ACCEPT)
 	if not panel.is_capturing():
@@ -349,17 +319,12 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	if taken.size() != 1 or menu.touch_view().image_node().texture() == null:
 		err += "imagen congelada cambiada: tomas=%d; " % taken.size()
 
-	# Atrás de Android en TOUCH CONTROLS vuelve a CONTROLS y luego a pausa.
+	# Atrás de Android en CONTROLS vuelve a la pausa.
 	_tap(menu, null, menu.row_hit_rect("options").get_center())
 	menu.touch_view().advance(1.0)
 	panel = menu.options_panel() as PauseOptionsPanel
 	_tab(menu, panel, 1)
-	_tap(menu, panel, _row(panel, "touch_controls"))
 	GameAudio.shared().stop_effects(true)
-	menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	err += _heard("atrás Android TOUCH CONTROLS", ACCEPT)
-	if panel.in_touch_page() or menu.screen() != PauseMenu.Screen.OPTIONS:
-		err += "atrás Android no cerró TOUCH CONTROLS; "
 	menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	err += _heard("atrás Android OPTIONS", ACCEPT)
 	if menu.screen() != PauseMenu.Screen.MAIN or menu.selected_id() != "options" or taken.size() != 1:
@@ -490,16 +455,16 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 		err += "sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
 	menu.step()
-	if not view.row_ids().has("jump") or not view.row_ids().has("reset"):
+	if not view.row_ids().has("jump") or not view.row_ids().has("reset_pad"):
 		err += "al conectar mando no salió la tabla: %s; " % str(view.row_ids())
 
 	# RESET del mando no borra teclas ni ajustes táctiles.
 	s.rebind_key("up", KEY_I)
 	s.touch_opacity = 40
 	s.rebind_joy("up", JOY_BUTTON_Y)
-	view.reveal_row("reset")
+	view.reveal_row("reset_pad")
 	view.advance(1.0)
-	_tap(menu, panel, _row(panel, "reset"))
+	_tap(menu, panel, _row(panel, "reset_pad"))
 	if int(s.joy_bindings["up"]) == JOY_BUTTON_Y or int(s.key_bindings["up"]) != KEY_I \
 			or s.touch_opacity != 40:
 		err += "RESET mando tocó teclas o táctil; "
@@ -525,13 +490,12 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 	if panel.layout_editor() != null:
 		err += "perder foco no canceló el gesto; "
 
-	# Desde TOUCH CONTROLS a clásica: abre CONTROLS con su primera fila.
+	# De CONTROLS táctil a clásica: abre CONTROLS con su primera fila.
 	TouchAvailability.force_gamepad = true
 	menu.step()
-	_tap(menu, panel, _row(panel, "touch_controls"))
 	menu.handle_input(_joy(JOY_BUTTON_LEFT_STICK))
 	if panel.is_touch_view() or panel.page != PauseOptionsPanel.Page.CONTROLS or panel.selected_row != 0:
-		err += "TOUCH CONTROLS -> clásica: touch=%s page=%d row=%d; " % [
+		err += "CONTROLS -> clásica: touch=%s page=%d row=%d; " % [
 			str(panel.is_touch_view()), panel.page, panel.selected_row
 		]
 	if panel.controls_tab().cell_hit_rect("up", OptionsControlsTab.COL_KEYBOARD).has_area() \

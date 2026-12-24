@@ -12,7 +12,7 @@ const CURSOR := MenuAudio.SND_CURSOR
 const ACCEPT := MenuAudio.SND_ACCEPT
 const TOGGLE := MenuAudio.SND_TOGGLE
 const STEP := 1.0 / 60.0
-## Filas de CONTROLS sin mando: los ajustes táctiles, sin botón intermedio.
+## Filas de CONTROLS sin mando: solo los ajustes táctiles.
 const DIRECT_ROWS: Array[String] = [
 	"move_controls", "move_hud", "button_size", "opacity", "stick_mode", "reset",
 ]
@@ -169,17 +169,10 @@ func test_las_cuatro_vistas_con_todas_las_paginas() -> Variant:
 		var opt := _options(size)
 		if not opt.touch_view().visible or opt.are_touch_controls_visible() or opt.tab_bar().visible:
 			err += "%s: no se ve solo la vista táctil; " % str(size)
-		for page: String in ["video", "controls", "game", "engine", "touch"]:
+		for page: String in ["video", "controls", "game", "engine"]:
 			if err != "":
 				break
-			if page == "touch":
-				_tab(opt, 1)
-				_tap(opt, _row(opt, "touch_controls"))
-				if not opt.in_touch_page():
-					err += "no abrió TOUCH CONTROLS; "
-					break
-			else:
-				_tab(opt, opt.visible_tab_ids().find(page))
+			_tab(opt, opt.visible_tab_ids().find(page))
 			var where := "%s %s" % [str(size), page]
 			err += _zones(opt, where)
 			if page == "engine":
@@ -237,14 +230,6 @@ func test_cada_accion_suena_una_vez() -> Variant:
 
 	_tab(opt, 1)
 	err += _heard("CONTROLS", CURSOR)
-	opt.handle_input(_touch(_row(opt, "touch_controls")))
-	opt.handle_input(_touch(_row(opt, "touch_controls"), false))
-	err += _heard("TOUCH CONTROLS al tocar", ACCEPT)
-	if opt.in_touch_page():
-		err += "abrió sin esperar al parpadeo; "
-	view.advance(1.0)
-	if not opt.in_touch_page():
-		err += "no abrió TOUCH CONTROLS; "
 	view.reveal_row("stick_mode")
 	view.advance(1.0)
 	GameAudio.shared().stop_effects(true)
@@ -252,11 +237,10 @@ func test_cada_accion_suena_una_vez() -> Variant:
 	err += _heard("STICK", CURSOR)
 	if s.touch_stick_mode != TouchLayout.StickMode.DIRECTIONAL:
 		err += "STICK no cambió; "
-	_tap(opt, view.back_button().position)
-	err += _heard("volver de TOUCH CONTROLS", ACCEPT)
-	if opt.in_touch_page() or opt.selected_tab != 1:
-		err += "volver no regresó a CONTROLS; "
 
+	view.reveal_row("up")
+	view.advance(1.0)
+	GameAudio.shared().stop_effects(true)
 	_tap(opt, _row(opt, "up"))
 	err += _heard("celda", ACCEPT)
 	if not opt.capturing or view.value_node("up").text != OptionRows.TEXT_PRESS_BUTTON:
@@ -300,15 +284,15 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 		err += "móvil sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
 	opt.step()
-	if not view.row_ids().has("jump") or not view.row_ids().has("reset"):
+	if not view.row_ids().has("jump") or not view.row_ids().has("reset_pad"):
 		err += "al conectar no apareció la tabla: %s; " % str(view.row_ids())
 	# Se quita durante la captura.
 	s.rebind_key("up", KEY_I)
 	s.touch_opacity = 40
 	s.rebind_joy("up", JOY_BUTTON_Y)
-	view.reveal_row("reset")
+	view.reveal_row("reset_pad")
 	view.advance(1.0)
-	_tap(opt, _row(opt, "reset"))
+	_tap(opt, _row(opt, "reset_pad"))
 	if int(s.joy_bindings["up"]) == JOY_BUTTON_Y or int(s.key_bindings["up"]) != KEY_I \
 			or s.touch_opacity != 40:
 		err += "RESET del mando: joy=%d key=%d opacidad=%d; " % [
@@ -374,21 +358,20 @@ func test_cambio_de_vista_y_botones_del_telefono() -> Variant:
 	_tap(opt, at)
 	if not view.visible or opt.selected_tab != 2 or opt.selected_row != row:
 		err += "el primer toque activó algo; "
-	# Desde TOUCH CONTROLS a la clásica: CONTROLS, primera fila.
+	# De CONTROLS táctil a la clásica: CONTROLS, primera fila.
 	_tab(opt, 1)
-	_tap(opt, _row(opt, "touch_controls"))
 	opt.handle_input(_key(KEY_DOWN))
-	if opt.in_touch_page() or opt.selected_tab != 1 or opt.selected_row > 1 or opt.touch_view().visible:
-		err += "clásica tras TOUCH CONTROLS: tab=%d fila=%d; " % [opt.selected_tab, opt.selected_row]
+	if opt.selected_tab != 1 or opt.selected_row > 1 or opt.touch_view().visible:
+		err += "clásica desde CONTROLS: tab=%d fila=%d; " % [opt.selected_tab, opt.selected_row]
 	# Cancelaciones: perder el foco corta el gesto y el parpadeo.
 	_tap(opt, Vector2(1, 1))
 	_tab(opt, 1)
-	opt.handle_input(_touch(_row(opt, "touch_controls")))
+	opt.handle_input(_touch(_row(opt, "move_controls")))
 	view.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	opt.handle_input(_touch(_row(opt, "touch_controls"), false))
+	opt.handle_input(_touch(_row(opt, "move_controls"), false))
 	view.advance(1.0)
-	if opt.in_touch_page():
-		err += "un gesto cancelado abrió la subpágina; "
+	if opt.in_layout_editor():
+		err += "un gesto cancelado abrió el editor; "
 	_restore(state, opt)
 	return _result(err)
 
@@ -405,7 +388,7 @@ func test_arrastre_inercia_y_tamano_de_pantalla() -> Variant:
 	var err := ""
 	_tab(opt, 1)
 	GameAudio.shared().stop_effects(true)
-	var from := _row(opt, "down")
+	var from := _row(opt, "move_hud")
 	opt.handle_input(_touch(from))
 	for i in range(1, 7):
 		view.advance(STEP)

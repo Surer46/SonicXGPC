@@ -441,9 +441,6 @@ func test_editores_desde_la_pausa_y_pausa_fija() -> Variant:
 	var ctrl_tab := tv.tab_rect(1).get_center()
 	menu.handle_input(_touch(ctrl_tab))
 	menu.handle_input(_touch(ctrl_tab, false))
-	var tc_row := tv.row_rect("touch_controls").get_center()
-	menu.handle_input(_touch(tc_row))
-	menu.handle_input(_touch(tc_row, false))
 	tv.advance(1.0)
 	for mode: String in ["move_controls", "move_hud"]:
 		if err != "":
