@@ -1,8 +1,8 @@
 # Ronda arquitectura-interfaz
 
-- **Tareas:** 8 · cerradas 7 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 8 · cerradas 8 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 890 773
-- **Actualizado:** 2026-12-23 18:48
+- **Actualizado:** 2026-12-23 18:54
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -13,4 +13,4 @@
 | T230 | A237: publicar Main Menu, Act Select y Sound Test separados en vista clásica y táctil (mecánico) | aceptada | Mecánico | 1 | 0 | 2402 files changed, 152466 insertions(+), 4779 deletions(-) | [auditoría](auditoria-2026-12-23-T230.md) |
 | T231 | A238: publicar la separación de textos y filas de Options (mecánico) | aceptada | Mecánico | 1 | 0 | 2406 files changed, 152854 insertions(+), 4780 deletions(-) | [auditoría](auditoria-2026-12-23-T231.md) |
 | T232 | A239: Options no se queda vacía al pasar de táctil a clásica | aceptada | Claude Code | 1 | 239 413 | 2448 files changed, 156093 insertions(+), 5881 deletions(-) | [auditoría](auditoria-2026-12-23-T232.md) |
-| T234 | A241: borrar los restos de gamepad_icons.gd en classic/ (mecánico) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-23-T234.md) |
+| T234 | A241: borrar los restos de gamepad_icons.gd en classic/ (mecánico) | aceptada | Mecánico | 1 | 0 | 2448 files changed, 156364 insertions(+), 5881 deletions(-) | [auditoría](auditoria-2026-12-23-T234.md) |
