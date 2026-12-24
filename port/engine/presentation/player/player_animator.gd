@@ -98,16 +98,22 @@ const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
 
-# --- Ritmo de las animaciones (A31 / A31b / A285, docs/DECISIONES.md) --------
-## Mínimo entre el ritmo del original y Sonic_Animate de Sonic 2/3.
-## Caminar, correr, carrera rápida y peel-out: max(0, 8 - floor(|gsp| / 256)) + 1.
-## Bola: max(0, 4 - floor(|gsp| / 256)) + 1. Spindash: 1 tick por imagen siempre.
+# --- Ritmo de las animaciones (A31 / A31b / A285 / A286, docs/DECISIONES.md) --
+## Mínimo entre el ritmo del original y Sonic_Animate de Sonic 3.
+## Caminar, correr, carrera rápida y peel-out: (max(0, $800 - |gsp|) >> 8) + 1,
+## con |gsp| entero en subpíxeles; el peel-out usa la velocidad de sus piernas
+## pasada a subpíxeles. Bola: (max(0, $400 - |gsp|) >> 8) + 1.
+## Spindash: 1 tick por imagen siempre.
 ## Cuando el original (anim_speed) es más rápido, anim_ticks devuelve 0 y se usa
 ## el acumulador de Fusion. Es el mismo ritmo en ANIMATION = SMOOTH y CLASSIC.
 const PACE_BASE_TICKS := 8
 const PACE_ROLL_BASE_TICKS := 4
 const PACE_MIN_TICKS := 1
 const PACED_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
+## Sonic 3 (AniSonic01) gasta 4 imágenes por ciclo de carrera; la nuestra
+## (animación 2) tiene las que traiga el JSON. El ciclo completo dura lo mismo:
+## 4 imágenes de Sonic 3 por la espera de sonic3_ticks.
+const PACE_RUN_CYCLE_IMAGES := 4
 
 # --- Rotación en pendientes (A27 / A285, docs/DECISIONES.md) ----------------
 ## Por defecto, fluida: el sprite toma el ángulo exacto del suelo (256 unidades
@@ -259,7 +265,12 @@ func tick() -> void:
 	# un tick aunque la velocidad sea 100.
 	var ticks := anim_ticks(p, anim, d.speed)
 	if changed:
-		frame_hold = ticks
+		frame_hold = 0 if anim == ANIM_RUN else ticks
+	elif anim == ANIM_RUN:
+		if frame_hold > 0:
+			frame_hold = 0
+			accumulator = 0
+		advance(run_speed(p, d.speed, d.frame_count()))
 	elif ticks > 0:
 		advance_ticks(ticks)
 	else:
@@ -546,20 +557,48 @@ static func _anim_by_speed(p: Player) -> int:
 	return ANIM_RUN_FAST
 
 
-## Ticks por imagen en el ritmo de Sonic 2/3 (A31 / A31b); 0 si la animación va
-## con la velocidad de anim_speed (una animación sin ese ritmo, o cuando el
-## ritmo del original es más rápido que la fórmula).
+## Espera de Sonic 3 (Animate_Sonic, loc_1275A y loc_12A5E) con la velocidad
+## entera en subpíxeles: (max(0, base - |velocidad|) >> 8) + 1 ticks.
+static func sonic3_ticks(base_px: int, speed_subpx: int) -> int:
+	var base_subpx := base_px << C.SUBPIXEL_SHIFT
+	return (maxi(0, base_subpx - absi(speed_subpx)) >> C.SUBPIXEL_SHIFT) + PACE_MIN_TICKS
+
+
+## Ticks por imagen en el ritmo de Sonic 3 (A31 / A31b / A285 / A286); 0 si la
+## animación va con la velocidad de anim_speed (una animación sin ese ritmo, o
+## cuando el ritmo del original es más rápido que la fórmula). En ANIM_RUN es
+## la espera de Sonic 3 (4 imágenes por ciclo): run_speed la reparte entre las
+## imágenes reales de la animación.
 static func anim_ticks(p: Player, index: int, data_speed := 0) -> int:
 	if index == ANIM_SPINDASH:
 		return PACE_MIN_TICKS
 	if index == ANIM_ROLL:
-		var roll_formula := maxi(0, PACE_ROLL_BASE_TICKS - speed_px(p)) + 1
+		var roll_formula := sonic3_ticks(PACE_ROLL_BASE_TICKS, p.gsp)
 		return _min_with_classic(roll_formula, p, index, data_speed)
 	if not PACED_ANIMS.has(index):
 		return 0
-	var b := peelout_leg_speed_px(p.peelout_counter) if p.peelout else speed_px(p)
-	var formula := maxi(0, PACE_BASE_TICKS - b) + 1
+	var speed_subpx := p.gsp
+	if p.peelout:
+		speed_subpx = peelout_leg_speed_px(p.peelout_counter) << C.SUBPIXEL_SHIFT
+	var formula := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
 	return _min_with_classic(formula, p, index, data_speed)
+
+
+## Velocidad del acumulador para ANIM_RUN (A286): el ciclo completo de
+## frame_count() imágenes nuestras dura lo mismo que el de Sonic 3, 4 imágenes
+## de la espera de sonic3_ticks. Redondeada al entero más cercano y con tope
+## SPEED_MAX; si queda por debajo del original de Fusion, manda el original.
+static func run_speed(p: Player, data_speed: int, frame_count: int) -> int:
+	var speed_subpx := p.gsp
+	if p.peelout:
+		speed_subpx = peelout_leg_speed_px(p.peelout_counter) << C.SUBPIXEL_SHIFT
+	var wait := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
+	var speed := 0
+	if wait > 0 and frame_count > 0:
+		speed = roundi(float(FRAME_STEP) * float(frame_count) / float(PACE_RUN_CYCLE_IMAGES * wait))
+	speed = clampi(speed, 0, SPEED_MAX)
+	var classic_speed := clampi(anim_speed(p, ANIM_RUN, data_speed), 0, SPEED_MAX)
+	return maxi(speed, classic_speed)
 
 
 ## Regla de Zuy (A31b): nunca más lento que el original. Devuelve formula si
