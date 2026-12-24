@@ -100,6 +100,9 @@ const ROLL_MIN_SPEED := 128
 ## Sonic_RollLeft/Right (frenar rodando): al cruzar se pasa a ∓$80 (0.5 px/frame).
 ## Asimetría como en Sonic_TurnLeft/Right (ver player.gd).
 const ROLL_DECEL_QUIRK_SPEED := 128
+## A257: parado rodando bajo un techo donde no cabe de pie, la dirección le da
+## esta velocidad para salir ($200, el de S2 al rodar parado).
+const ROLL_LOW_CEILING_PUSH := 512
 ## Sonic_SetRollSpeeds: xsp se recorta a ±$1000 (16 px/frame) al rodar.
 const ROLL_X_SPEED_CAP := 4096
 
@@ -276,6 +279,39 @@ const LANDING_SLOPE_MASK := 0x20
 const LANDING_STEEP_YSP_CAP := 4032   # 15.75 px/frame ($FC0)
 ## Sólo aterriza si el sensor está a lo sumo (ysp en px + 8) px dentro del suelo.
 const LANDING_SANITY_MARGIN := 8
+
+## A257: al aterrizar en ángulo empinado se muestrea la superficie (rayos hacia
+## el "abajo" del ángulo, separados SURFACE_SAMPLE_STEP px, HALF_SAMPLES a cada
+## lado) para saber si de verdad se puede correr por ella. En píxeles.
+const SURFACE_SAMPLE_STEP := 4
+const SURFACE_HALF_SAMPLES := 8
+## El rayo llega hasta radio_y más este margen.
+const SURFACE_CAST_EXTRA := 24
+## Si el rayo central no toca, se prueba a esta distancia en muestras (8 px).
+const SURFACE_ANCHOR_SAMPLES := 2
+## Salto máximo entre muestras vecinas para que la superficie sea continua.
+const SURFACE_MAX_STEP := 6
+## Muestras mínimas (intervalos) del tramo continuo: 24 px.
+const SURFACE_MIN_SAMPLES := 6
+## Bulto convexo de radio menor de ~40 px: a ±12 px (SPAN muestras) la suma de
+## los extremos supera al doble del centro en BULGE px o más.
+const SURFACE_CONVEX_SPAN := 3
+const SURFACE_CONVEX_BULGE := 4
+## Rincón: a ±SPAN muestras los extremos quedan al menos esto más cerca que el
+## doble del centro (radio menor de ~24 px).
+const SURFACE_CORNER_BEND := 6
+## Curva cóncava: los extremos del tramo quedan al menos esto más cerca.
+const SURFACE_CONCAVE_BULGE := 5
+## Lo mismo con ángulo de pared exacto (0x40 / 0xC0): el costado de un tubo.
+const SURFACE_TUBE_BULGE := 3
+## Recta vertical: sus extremos difieren como mucho esto en x (con escalones de
+## 3 px sigue siendo una pared).
+const SURFACE_VERTICAL_SPREAD := 4
+## Si el centro del tramo se aparta de la cuerda STRAIGHT_BEND / 2 px o menos es
+## una recta, y entonces también es pared si sube o baja RATIO veces lo que
+## avanza en x o más (a menos de ~18° de la vertical).
+const SURFACE_STRAIGHT_BEND := 4
+const SURFACE_WALL_RATIO := 3
 
 # --- Cámara (A5; s2.asm ScrollHoriz / ScrollVerti / LevelSizeLoad; en PÍXELES) --
 # El tamaño de pantalla se lee del viewport en tiempo de ejecución; aquí solo va

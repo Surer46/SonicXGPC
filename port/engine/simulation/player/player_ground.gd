@@ -34,6 +34,7 @@ static func ground_step(p: Player, input: InputState) -> void:
 		return
 	if PlayerTerrain.angle_pos(p):
 		ground_substep_retry(p, x0, y0, angle0, dx, dy, false)
+	floor_under_wall(p)
 	body_clip_guard(p, x0, y0, angle0, sink0)
 	slope_repel(p)
 
@@ -74,6 +75,30 @@ static func ground_substep_retry(p: Player, x0: int, y0: int, angle0: int, dx: i
 				p.xsp = clampi(p.xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
 			cur_dx = p.xsp
 			cur_dy = p.ysp
+
+
+## A257: bajando por una pared, sus sensores miran de lado y no ven el suelo que
+## hay delante. Si queda más cerca del centro que de pie, pasa a modo suelo.
+static func floor_under_wall(p: Player) -> void:
+	if not p.grounded or p.collision_map == null:
+		return
+	var mode := PlayerTerrain.round_quadrant(p.ground_angle)
+	if mode != C.ANGLE_RIGHT_ANGLE and mode != C.ANGLE_QUADRANT_MASK:
+		return
+	# El sentido lo da gsp: ysp ya puede venir recortada por el propio suelo.
+	if (p.gsp >= 0) if mode == C.ANGLE_QUADRANT_MASK else (p.gsp <= 0):
+		return
+	var saved: int = p._angle_slots[PlayerSensors.SLOT_PRIMARY]
+	var d := p._sensors.sense_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y() + p.width_radius, PlayerSensors.SLOT_PRIMARY, false, p._angle_slots)
+	p._angle_slots[PlayerSensors.SLOT_PRIMARY] = saved
+	# Sobre una curva seguida (más de 45°) el suelo bajo el centro queda a más
+	# de height_radius; más cerca, es un suelo atravesado en el camino.
+	if d >= p.height_radius - p.width_radius:
+		return
+	# De pie el centro queda a height_radius del suelo.
+	p.y_sub += (d + p.width_radius - p.height_radius) << C.SUBPIXEL_SHIFT
+	p.ground_angle = 0
+	traction(p)
 
 
 ## A50: defecto del original que no se migra (S2 no mira el techo en el suelo).

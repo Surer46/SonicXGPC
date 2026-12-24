@@ -67,16 +67,18 @@ static func air_step(p: Player, input: InputState) -> void:
 		p.ysp = C.MAX_FALL_SPEED
 	_jump_angle(p)
 	if steps == 1:
+		var x0 := p.x_sub
 		p.x_sub += dx
 		p.y_sub += dy
-		do_level_collision(p)
+		do_level_collision(p, x0)
 		return
 	for i in steps:
+		var x0 := p.x_sub
 		if dx != 0:
 			p.x_sub += PlayerSubsteps.substep_delta(dx, i, steps)
 		if dy != 0:
 			p.y_sub += PlayerSubsteps.substep_delta(dy, i, steps)
-		do_level_collision(p)
+		do_level_collision(p, x0)
 		if p.grounded:
 			break
 		if p.xsp == 0:
@@ -150,7 +152,8 @@ static func _jump_peak_decelerate(p: Player) -> void:
 
 ## Sonic_DoLevelCollision: elige qué sensores mirar según la dirección de
 ## movimiento ((CalcAngle(xsp, ysp) - 0x20) & 0xC0).
-static func do_level_collision(p: Player) -> void:
+## x0 es la x antes de este paso: a ella vuelve si un saliente no le deja sitio.
+static func do_level_collision(p: Player, x0 := p.x_sub) -> void:
 	var q := (MdTrig.calc_angle(p.xsp, p.ysp) - C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	if q == C.ANGLE_RIGHT_ANGLE:
 		var dl := p._sensors.check_left_wall_dist(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p._angle_slots)
@@ -159,13 +162,13 @@ static func do_level_collision(p: Player) -> void:
 			p.xsp = 0
 			p.gsp = p.ysp
 			return
-		_hit_ceiling_or_floor(p)
+		_hit_ceiling_or_floor(p, x0)
 	elif q == C.ANGLE_HALF_TURN:
 		_air_walls(p)
 		var c := p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots)
 		if c.x < 0:
-			p.y_sub -= c.x << C.SUBPIXEL_SHIFT
-			if ((c.z + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) == 0:
+			_push_out_of_ceiling(p, -c.x, x0)
+			if ((c.z + C.LANDING_STEEP_OFFSET) & C.LANDING_STEEP_MASK) == 0 or not PlayerSurface.runnable(p, c.z):
 				p.ysp = 0
 			else:
 				# Sonic_HitCeiling2: techo empinado -> aterriza en él.
@@ -179,7 +182,7 @@ static func do_level_collision(p: Player) -> void:
 			p.xsp = 0
 			p.gsp = p.ysp
 			return
-		_hit_ceiling_or_floor(p)
+		_hit_ceiling_or_floor(p, x0)
 	else:
 		_air_walls(p)
 		var f := p._sensors.check_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots)
@@ -203,11 +206,18 @@ static func _air_walls(p: Player) -> void:
 		p.xsp = 0
 
 
+## A257: baja de un techo; si no cabe entre él y el suelo, es una pared.
+static func _push_out_of_ceiling(p: Player, pixels: int, x0: int) -> void:
+	if not PlayerTerrain.push_down(p, pixels):
+		p.x_sub = x0
+		p.xsp = 0
+
+
 ## Sonic_HitCeiling / Sonic_HitFloor (movimiento casi horizontal).
-static func _hit_ceiling_or_floor(p: Player) -> void:
+static func _hit_ceiling_or_floor(p: Player, x0: int) -> void:
 	var c := p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots)
 	if c.x < 0:
-		p.y_sub -= c.x << C.SUBPIXEL_SHIFT
+		_push_out_of_ceiling(p, -c.x, x0)
 		if p.ysp < 0:
 			p.ysp = 0
 		return
@@ -216,8 +226,15 @@ static func _hit_ceiling_or_floor(p: Player) -> void:
 	var f := p._sensors.check_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots)
 	if f.x >= 0:
 		return
+	var angle := f.z
+	if PlayerSurface.is_steep(angle) and not PlayerSurface.runnable(p, angle):
+		# A257: no es una superficie para correr; como suelo llano solo si lo
+		# tocado está dentro del margen de un aterrizaje.
+		if -f.x > (p.ysp >> C.SUBPIXEL_SHIFT) + C.LANDING_SANITY_MARGIN:
+			return
+		angle = 0
 	p.y_sub += f.x << C.SUBPIXEL_SHIFT
-	p.ground_angle = f.z
+	p.ground_angle = angle
 	reset_on_floor(p)
 	p.ysp = 0
 	p.gsp = p.xsp
@@ -225,6 +242,9 @@ static func _hit_ceiling_or_floor(p: Player) -> void:
 
 ## Aterrizaje (rama de caída de DoLevelCollision): gsp según el rango del ángulo.
 static func land(p: Player, dist: int, angle: int) -> void:
+	# A257: un ángulo empinado solo vale si el terreno es de verdad así ahí.
+	if PlayerSurface.is_steep(angle) and not PlayerSurface.runnable(p, angle):
+		angle = 0
 	p.y_sub += dist << C.SUBPIXEL_SHIFT
 	p.ground_angle = angle
 	reset_on_floor(p)
@@ -243,7 +263,8 @@ static func land(p: Player, dist: int, angle: int) -> void:
 
 ## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
 static func reset_on_floor(p: Player) -> void:
-	if p.rolling and not p.in_roll_tunnel:
+	# A257: si no cabe de pie, sigue rodando.
+	if p.rolling and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
 		p.rolling = false
 		p.width_radius = C.SONIC_WIDTH_RADIUS
 		p.height_radius = C.SONIC_HEIGHT_RADIUS
