@@ -58,6 +58,7 @@ func test_apagado_encendido_y_vuelta_a_apagado() -> Variant:
 		["escudo_rayo", func(p: Player, on: bool) -> void: p.shield = PlayerHealth.SHIELD_LIGHTNING if on else PlayerHealth.SHIELD_NONE],
 		["invencible", func(p: Player, on: bool) -> void: p.invincible = on],
 		["zapatillas", func(p: Player, on: bool) -> void: p.speed_shoes = on],
+		["pluma", func(p: Player, on: bool) -> void: p.feather = on],
 	]
 	var sc := _scene()
 	var hud: LevelHud = sc.hud

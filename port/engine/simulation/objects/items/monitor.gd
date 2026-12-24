@@ -32,11 +32,10 @@ extends LevelObject
 const C = preload("res://engine/physics_constants.gd")
 
 ## params.content del layout cuyo efecto está implementado.
-const EFFECTS := ["10rings", "1up", "invincibility", "speed_sneakers", "shield",
+const EFFECTS := ["10rings", "1up", "invincibility", "speed_sneakers", "feather", "shield",
 	"flame_shield", "lightning_shield", "aqua_shield", "eggman", "spring_red", "spring_yellow"]
-## Se rompen sin efecto: feather (variable I de MovementValues y grupo 226 sin
-## descifrar) y super_form (fuera de alcance). Ver entrega A8.
-const PENDING := ["feather", "super_form"]
+## Se rompe sin efecto: super_form (fuera de alcance). Ver entrega A8.
+const PENDING := ["super_form"]
 
 var content := ""
 var y_sub := 0
@@ -165,6 +164,8 @@ func apply_effect(p: Player, level: Node) -> void:
 			PlayerHealth.give_invincibility(p)
 		"speed_sneakers":
 			PlayerHealth.give_speed_shoes(p)
+		"feather":
+			PlayerHealth.give_feather(p)
 		"shield":
 			p.shield = PlayerHealth.SHIELD_NORMAL
 		"flame_shield":
@@ -180,7 +181,7 @@ func apply_effect(p: Player, level: Node) -> void:
 		"spring_yellow":
 			_spring_launch(p, C.SPRING_FORCE_YELLOW)
 		_:
-			pass  # feather, super_form: pendientes (ver entrega A8).
+			pass  # super_form: pendiente (ver entrega A8).
 	# A143: muestra del contenido, una sola vez al aplicarse (el icono ya no
 	# vuelve a aplicar).
 	var sample: String = ObjectSampleNames.MONITOR_EFFECTS.get(content, "")

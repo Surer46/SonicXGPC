@@ -9,13 +9,14 @@ extends Node
 ## Prioridad de mayor a menor (docs/eventos/sonido.md, sección 2):
 ##   Game Over / Fin de acto (terminales, cortan la música del nivel) >
 ##   Ahogo > Jefe > Super o Hyper > Jingle Super Form (D6) > Invencibilidad >
-##   Zapatillas > Nivel.
+##   Pluma > Zapatillas > Nivel.
 
 const C := preload("res://engine/physics_constants.gd")
 
 const VOLUME_DEFAULT := 100
 const VOLUME_SUPER := 100
 const VOLUME_INVINCIBLE := 90
+const VOLUME_FEATHER := 65
 const VOLUME_SPEED_SHOES := 70
 const VOLUME_DROWN := 100
 const VOLUME_ACT_END := 100
@@ -26,6 +27,7 @@ enum State {
 	NONE,
 	LEVEL,
 	SPEED_SHOES,
+	FEATHER,
 	INVINCIBLE,
 	SUPER_FORM_JINGLE,
 	SUPER,
@@ -74,8 +76,10 @@ var _level_fade_volume := -1
 ## Tope de volumen del nivel pedido por un jefe (-1 = sin tope).
 var _level_cap := -1
 
-## A276: tiempo de invencibilidad visto en el sync anterior, por jugador.
-var _invincible_times: Array = []
+## A276/A280: tiempo visto en el sync anterior del efecto temporizado actual
+## (invencibilidad o pluma), por jugador, para reiniciar la pista con otro monitor.
+var _timed_effect_state: int = State.NONE
+var _timed_effect_times: Array = []
 
 var _super_paused_pos := 0.0
 var _super_resume_pending := false
@@ -152,14 +156,16 @@ func sync() -> void:
 		_update_intro_phase()
 
 	var next_state := _desired_state()
-	# A276: si el tiempo de invencibilidad sube (otro monitor), reiniciar la pista.
-	var restart_invincible := false
-	if next_state == State.INVINCIBLE and _active_state == State.INVINCIBLE:
-		restart_invincible = _invincibility_restarted()
+	# A276/A280: si el tiempo sube (otro monitor de invencibilidad o pluma),
+	# reiniciar la pista.
+	var restart_effect := false
+	if _is_restartable_state(next_state) and next_state == _active_state:
+		restart_effect = _timed_effect_restarted(next_state)
+	elif _is_restartable_state(next_state):
+		_track_timed_effect_times(next_state)
 	else:
-		_invincible_times.clear()
-		if next_state == State.INVINCIBLE:
-			_track_invincible_times()
+		_timed_effect_state = State.NONE
+		_timed_effect_times.clear()
 	if next_state == State.NONE:
 		if _active_track != "":
 			_audio.stop_music()
@@ -187,7 +193,7 @@ func sync() -> void:
 
 	var same_track := next_state == _active_state and track == _active_track \
 			and loop == _active_loop and _audio.is_music_playing() \
-			and not restart_invincible
+			and not restart_effect
 	if same_track:
 		if volume != _active_volume:
 			_active_volume = volume
@@ -284,7 +290,8 @@ func _reset_state() -> void:
 	_boss_defeated_silence = false
 	_level_fade_volume = -1
 	_level_cap = -1
-	_invincible_times.clear()
+	_timed_effect_state = State.NONE
+	_timed_effect_times.clear()
 	_super_paused_pos = 0.0
 	_super_resume_pending = false
 	_super_form_jingle_active = false
@@ -426,6 +433,8 @@ func _desired_state() -> int:
 			return State.SUPER_FORM_JINGLE
 		if _has_invincible_player():
 			return State.INVINCIBLE
+		if _has_feather_player():
+			return State.FEATHER
 		if _has_speed_shoes_player():
 			return State.SPEED_SHOES
 	return State.LEVEL if _has_level_track() else State.NONE
@@ -447,6 +456,8 @@ func _track_spec_for(state: int) -> Dictionary:
 			return {"track": SampleNames.SUPER_FORM_JINGLE, "volume": VOLUME_DEFAULT, "loop": false}
 		State.INVINCIBLE:
 			return {"track": SampleNames.INVINCIBLE, "volume": VOLUME_INVINCIBLE, "loop": false}
+		State.FEATHER:
+			return {"track": SampleNames.FEATHER, "volume": VOLUME_FEATHER, "loop": false}
 		State.SPEED_SHOES:
 			return {"track": SampleNames.SPEED_SHOES, "volume": VOLUME_SPEED_SHOES, "loop": false}
 		State.LEVEL:
@@ -542,36 +553,65 @@ func _has_invincible_player() -> bool:
 	return false
 
 
-func _track_invincible_times() -> void:
-	_invincible_times.clear()
+static func _is_restartable_state(state: int) -> bool:
+	return state == State.INVINCIBLE or state == State.FEATHER
+
+
+static func _timed_effect_time(state: int, p: Player) -> int:
+	if state == State.INVINCIBLE and p.invincible:
+		return p.invincibility_time
+	if state == State.FEATHER and p.feather:
+		return p.feather_time
+	return -1
+
+
+func _track_timed_effect_times(state: int) -> void:
+	_timed_effect_state = state
+	_timed_effect_times.clear()
 	var lv := _level as Level
 	if lv == null:
 		return
 	for p: Player in lv.players:
-		if is_instance_valid(p) and p.invincible:
-			_invincible_times.append([p, p.invincibility_time])
+		if not is_instance_valid(p):
+			continue
+		var t := _timed_effect_time(state, p)
+		if t >= 0:
+			_timed_effect_times.append([p, t])
 
 
-func _invincibility_restarted() -> bool:
+func _timed_effect_restarted(state: int) -> bool:
 	var lv := _level as Level
-	if lv == null:
-		_invincible_times.clear()
+	if lv == null or _timed_effect_state != state:
+		_track_timed_effect_times(state)
 		return false
 	var rose := false
 	var next: Array = []
 	for p: Player in lv.players:
-		if not is_instance_valid(p) or not p.invincible:
+		if not is_instance_valid(p):
+			continue
+		var t := _timed_effect_time(state, p)
+		if t < 0:
 			continue
 		var prev := -1
-		for entry: Array in _invincible_times:
+		for entry: Array in _timed_effect_times:
 			if entry[0] == p:
 				prev = int(entry[1])
 				break
-		if prev >= 0 and p.invincibility_time > prev:
+		if prev >= 0 and t > prev:
 			rose = true
-		next.append([p, p.invincibility_time])
-	_invincible_times = next
+		next.append([p, t])
+	_timed_effect_times = next
 	return rose
+
+
+func _has_feather_player() -> bool:
+	var lv := _level as Level
+	if lv == null:
+		return false
+	for p: Player in lv.players:
+		if is_instance_valid(p) and not p.dead and not p.gone and p.feather:
+			return true
+	return false
 
 
 func _has_speed_shoes_player() -> bool:
@@ -614,6 +654,7 @@ static func preload_level_tracks(level: Level) -> void:
 	AudioCatalog.preload_stream_async(SampleNames.DROWN, false)
 	AudioCatalog.preload_stream_async(SampleNames.SUPER_MUSIC, true)
 	AudioCatalog.preload_stream_async(SampleNames.INVINCIBLE, false)
+	AudioCatalog.preload_stream_async(SampleNames.FEATHER, false)
 	AudioCatalog.preload_stream_async(SampleNames.SPEED_SHOES, false)
 	AudioCatalog.preload_stream_async(SampleNames.ACT_END, false)
 	AudioCatalog.preload_stream_async(SampleNames.GAME_OVER, false)

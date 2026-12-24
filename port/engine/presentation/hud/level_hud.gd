@@ -495,7 +495,8 @@ static func active_effects(p: Object) -> Array[String]:
 		out.append("invencible")
 	if pl.speed_shoes:
 		out.append("zapatillas")
-	# El efecto de la pluma aún no está portado; su icono se ve siempre apagado.
+	if pl.feather:
+		out.append("pluma")
 	return out
 
 
