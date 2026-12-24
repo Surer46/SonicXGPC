@@ -15,6 +15,9 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 
+## Aviso a la presentación (Player.effect_requested): el agua apagó el escudo.
+const EXTINGUISH_EFFECT := "shield_extinguished"
+
 
 ## Sonic_Water (al final de Obj01_Control, después del modo):
 ##   move.w (Water_Level_1).w,d0 / cmp.w y_pos(a0),d0 / bge.s Obj01_OutWater
@@ -50,7 +53,7 @@ static func water(p: Player) -> void:
 		p.shield = PlayerHealth.SHIELD_NONE
 		# F10 #937 y #944.
 		p.sound_requested.emit(SampleNames.SHIELD_EXTINGUISH)
-		p.effect_requested.emit(PlayerShieldMoves.EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
+		p.effect_requested.emit(EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
 	p.air_left = C.AIR_START
 	p.xsp >>= C.UW_ENTRY_XSP_SHIFT
 	p.ysp >>= C.UW_ENTRY_YSP_SHIFT

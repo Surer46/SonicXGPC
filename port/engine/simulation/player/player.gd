@@ -9,12 +9,13 @@ extends Node2D
 ## - Sin autoload: puede haber varias instancias a la vez (regla 6c).
 ##
 ## Aquí están el estado, las señales, la posición, los límites del nivel, el
-## orden del tick (step) y la API que usan objetos, nivel, dibujo y pruebas. Los
-## movimientos son módulos de funciones estáticas sobre un Player:
-## el suelo, de player_ground.gd; el salto y el aire, de player_air.gd.
+## orden del tick (step) y la API que usan objetos, nivel, dibujo y pruebas.
 ##
-## Rodar, spindash y túneles son de player_roll.gd. Lo que solo hace Sonic
-## (peel-out, salto de pared, agarre, chaos dash) es de player_abilities.gd.
+## Carpetas:
+## - moves/: movimientos comunes, funciones estáticas sobre un Player.
+## - characters/: lo propio de cada personaje (character, un CharacterMoves).
+## - terrain/: sensores, superficie y sólidos.
+## - status/: vida, agua y mirada.
 ##
 ## Bloques A2 y A3: suelo en pendientes, salto, aire, paredes, techos,
 ## aterrizaje (A2); rodar, spindash, modos de 360° (suelo, pared derecha,
@@ -23,12 +24,6 @@ extends Node2D
 ## Sonic 2 (s2disasm, s2.asm) cuyo nombre se cita en el comentario; el orden de
 ## operaciones es el del original (Obj01_MdNormal, Obj01_MdRoll,
 ## Obj01_MdAir/Obj01_MdJump). Ángulos en unidades Mega Drive (md_trig.gd).
-##
-## El terreno (sensores, sólido por lado) es de player_terrain.gd.
-##
-## El agua y la cuenta de aire son de player_water.gd.
-##
-## El registro de posiciones y el bias de cámara son de player_look.gd.
 ##
 ## Objetos (A6): el jugador no conoce a los objetos; ellos lo empujan desde
 ## su step() (SolidObject) o en el tick del nivel (anillos, cambiadores de
@@ -193,11 +188,17 @@ var shield := 0:
 		if v != shield:
 			cancel_shield_move()
 		shield = v
-## Habilidad de escudo en curso (PlayerShieldMoves.Move). Solo lectura.
-var shield_move: PlayerShieldMoves.Move:
+## Movimientos propios del personaje (A282). Una instancia por jugador.
+var character: CharacterMoves = SonicMoves.new()
+## Habilidad de escudo en curso (CharacterMoves.shield_move). Solo lectura.
+var shield_move: int:
 	get:
-		return _shield_moves.move
-var _shield_moves := PlayerShieldMoves.new()
+		return character.shield_move()
+## Las habilidades de escudo del personaje, o null si no tiene (las pruebas de
+## dibujo las disparan sin entrada).
+var _shield_moves: RefCounted:
+	get:
+		return character.get("shield_moves")
 
 ## Se cruzó la superficie con y_vel != 0 (salpicadura; el objeto es Fase 3).
 signal water_splash(entering: bool)
@@ -208,7 +209,6 @@ signal air_countdown(n: int)
 ## Se acabó el aire (frame del ahogo).
 signal drowned
 
-## Habilidades propias de Sonic (A17). Todo el estado es de la instancia (6c).
 ## Sonido pedido o que hay que parar (nombre de la muestra de Fusion). Se emite
 ## al cambiar de estado, nunca en cada tick.
 signal sound_requested(name: String)
@@ -348,12 +348,11 @@ func step() -> void:
 		return
 	# Rebote de burbuja sobre un objeto sólido: el aterrizaje fue después del
 	# step() anterior.
-	_shield_moves.bounce(self)
-	_shield_moves.check_external_bounce(self)
+	character.rebound_before_move(self)
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
 	if hang_wheel != null:
-		PlayerAbilities.hang_step(self, input)
+		PlayerHang.hang_step(self, input)
 	elif not drowning:
 		var from_x := x_sub
 		var from_y := y_sub
@@ -370,8 +369,8 @@ func step() -> void:
 		if not on_ramp and ramp == null:
 			PlayerTerrain.keep_center_out(self, from_x, from_y)
 		# Rebote de burbuja sobre el terreno, en el mismo tick.
-		_shield_moves.bounce(self)
-		PlayerAbilities.chaos_dash(self)
+		character.rebound_after_move(self)
+		PlayerChaosDash.chaos_dash(self)
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
@@ -395,9 +394,8 @@ func step() -> void:
 ## agarre a la barra y la rampa. Corre antes de cualquier movimiento del tick.
 func _cancel_lost_states() -> void:
 	if peelout and (dead or hurt or drowning or not grounded or rolling):
-		PlayerAbilities.cancel_peelout(self)
-	if wall_stuck and (dead or hurt or drowning or grounded):
-		PlayerAbilities.release_wall(self)
+		PlayerPeelout.cancel_peelout(self)
+	character.cancel_lost_states(self)
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if hang_wheel != null and (dead or hurt or drowning or control_locked):
@@ -413,9 +411,18 @@ func _restart_sound(sample: String) -> void:
 	sound_requested.emit(sample)
 
 
-## Ver PlayerAbilities.reset_abilities.
+## Estado de las habilidades como en un jugador recién creado (recarga del nivel
+## y reaparición). No toca wall_edge_query: es el enlace con el Level.
 func reset_abilities() -> void:
-	PlayerAbilities.reset_abilities(self)
+	peelout = false
+	peelout_counter = 0
+	chaos_dash_counter = 0
+	chaos_dash_fired = false
+	ramp = null
+	ramp_pos = 0
+	in_roll_tunnel = false
+	character.reset(self)
+	release_hang()
 
 
 ## Ver PlayerRoll.enter_roll_tunnel.
@@ -430,22 +437,22 @@ func exit_roll_tunnel() -> void:
 
 ## Los resortes terminan la habilidad de escudo en curso.
 func cancel_shield_move() -> void:
-	_shield_moves.cancel()
+	character.cancel()
 
 
-## Ver PlayerAbilities.grab_hang.
+## Ver PlayerHang.grab_hang.
 func grab_hang(wheel: RotateWheel, arm: int) -> void:
-	PlayerAbilities.grab_hang(self, wheel, arm)
+	PlayerHang.grab_hang(self, wheel, arm)
 
 
-## Ver PlayerAbilities.release_hang.
+## Ver PlayerHang.release_hang.
 func release_hang() -> void:
-	PlayerAbilities.release_hang(self)
+	PlayerHang.release_hang(self)
 
 
-## Ver PlayerAbilities.is_boosting.
+## Ver PlayerChaosDash.is_boosting.
 func is_boosting() -> bool:
-	return PlayerAbilities.is_boosting(self)
+	return PlayerChaosDash.is_boosting(self)
 
 
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
