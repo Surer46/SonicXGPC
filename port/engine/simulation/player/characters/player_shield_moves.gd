@@ -12,7 +12,7 @@ enum Move { NONE, FIRE, LIGHTNING, BUBBLE }
 const FIRE_EFFECT := "shield_fire_dash"
 const LIGHTNING_EFFECT := "shield_lightning_jump"
 const BUBBLE_EFFECT := "shield_bubble_bounce"
-const EXTINGUISH_EFFECT := "shield_extinguished"
+const EXTINGUISH_EFFECT := PlayerWater.EXTINGUISH_EFFECT
 
 ## Habilidad en curso. BUBBLE = cayendo, antes de rebotar.
 var move := Move.NONE

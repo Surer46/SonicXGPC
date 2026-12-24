@@ -41,17 +41,13 @@ static func jump(p: Player) -> bool:
 ## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
 ## Sonic_JumpAngle -> DoLevelCollision.
 static func air_step(p: Player, input: InputState) -> void:
-	var leapt := false
-	if p.wall_stuck:
-		if PlayerAbilities.wall_stuck_step(p, input):
-			return   # pegado: sin gravedad ni movimiento (M == 49)
-		leapt = p.jumping   # soltarse sin saltar deja jumping = false
-	elif PlayerAbilities.try_wall_stick(p, input):
+	var start := p.character.air_begin(p, input)
+	if start == CharacterMoves.AirStep.TAKEN:
 		return
 	_jump_height(p, input)
-	# Sonic_JumpHeight llama aquí a Sonic_ShieldMoves; el salto de pared va antes.
-	if not leapt:
-		p._shield_moves.try_start(p, input)
+	# Sonic_JumpHeight llama aquí a la habilidad del personaje en el aire.
+	if start != CharacterMoves.AirStep.LEAPT and input.jump_pressed:
+		p.character.air_action(p, input)
 	_chg_jump_dir(p, input)
 	PlayerLook.reset_scr_part2(p)   # Obj01_Jump_ResetScr (también tras rolljumping)
 	_jump_peak_decelerate(p)
@@ -286,4 +282,4 @@ static func reset_on_floor(p: Player) -> void:
 	# Sonic_ResetOnFloor reinicia la animación (Walk) al aterrizar, también
 	# sobre un objeto: el resorte deja de dibujarse. Solo dibujo.
 	p.spring_launched = false
-	p._shield_moves.land()
+	p.character.land(p)

@@ -187,7 +187,7 @@ static func check_spindash(p: Player, input: InputState) -> bool:
 ## queda rodando.
 static func enter_roll_tunnel(p: Player) -> void:
 	p.in_roll_tunnel = true
-	PlayerAbilities.cancel_peelout(p)
+	PlayerPeelout.cancel_peelout(p)
 	p.spindash = false
 	p.spindash_counter = 0
 	p.ducking = false

@@ -72,6 +72,6 @@ static func apply_all(p: Player, switchers: Array) -> void:
 			p.collision_layer_index = LevelCollisionMap.Layer.A
 
 
-## Player_MovementValues B: gsp apoyado, xsp en el aire (como PlayerAbilities._chaos_speed).
+## Player_MovementValues B: gsp apoyado, xsp en el aire (como PlayerChaosDash._chaos_speed).
 static func speed_b(p: Player) -> int:
 	return p.gsp if p.grounded else p.xsp
