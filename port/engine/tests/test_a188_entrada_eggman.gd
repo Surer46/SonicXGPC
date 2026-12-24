@@ -2,7 +2,7 @@ extends RefCounted
 ## A188: en la escena de Eggman de Final Fall 2 la nave entra desde fuera de la
 ## vista y la cámara no se mueve aunque Sonic mire arriba.
 
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const WIDTHS: Array[int] = [320, 427, 520, 576]
 const SHIP_KEY := "zscene_eggman chase big#0"
 ## [velocidad en x, velocidad en y (0 = por el suelo), bias de cámara al llegar]:

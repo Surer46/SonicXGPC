@@ -3,7 +3,7 @@ extends RefCounted
 
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")

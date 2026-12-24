@@ -3,8 +3,8 @@ extends RefCounted
 ## (MonitorIcon_SuperForm) muestran la esmeralda dorada del HUD, no la S.
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(400, 240)
 
 const SUPER_BOX_PATH := "res://assets/ui/hud/caja_super.png"

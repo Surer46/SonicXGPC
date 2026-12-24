@@ -4,8 +4,8 @@ extends RefCounted
 ## suelo. Los valores salen de la reproducción del encargo y de las posiciones
 ## de los loops (docs/DECISIONES.md, A30), no de las constantes del motor.
 
-const ACT1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const ACT2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const ACT1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const ACT2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(427, 240)
 const PEEL_OUT := 0x0C00
 const SPINDASH := 0x0800

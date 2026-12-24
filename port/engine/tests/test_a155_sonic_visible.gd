@@ -1,8 +1,8 @@
 extends RefCounted
 ## A155: Sonic se ve mientras se va la tarjeta de acto, antes del primer tick.
 
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(426, 240)
 const TICKS_COMPARADOS := 40
 

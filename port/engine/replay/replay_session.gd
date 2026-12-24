@@ -36,8 +36,8 @@ extends Node
 ## No toca la física: usa InputSource, Level.ticked y Level.rng_seed.
 
 const ACTS := {
-	1: preload("res://levels/final_fall/final_fall_1.tscn"),
-	2: preload("res://levels/final_fall/final_fall_2.tscn"),
+	1: preload("res://levels/final_fall/act_1/final_fall_1.tscn"),
+	2: preload("res://levels/final_fall/act_2/final_fall_2.tscn"),
 }
 ## Frame del original de cada acto (cabecera del archivo).
 const ACT_FRAMES := {1: 9, 2: 10}

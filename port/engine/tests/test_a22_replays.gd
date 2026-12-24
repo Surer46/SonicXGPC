@@ -1,7 +1,7 @@
 extends RefCounted
 ## A22: grabar la entrada de una partida en un archivo y reproducirla.
 
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const MODOS := preload("res://engine/tests/test_a3_modos.gd")
 const SCREEN := Vector2i(320, 224)
 

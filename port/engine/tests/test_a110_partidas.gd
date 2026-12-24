@@ -236,7 +236,7 @@ func test_new_game_rechaza_personajes_no_listos() -> Variant:
 	var doomsday_scene := str(((ActCatalog.ZONES[0] as Dictionary)["actos"] as Array)[0]["escena"])
 	if SaveStore.start_scene(1) != doomsday_scene:
 		errors.append("escena de inicio %s != %s" % [SaveStore.start_scene(1), doomsday_scene])
-	if SaveStore.start_scene(1) != "res://levels/the_doomsday/the_doomsday.tscn":
+	if SaveStore.start_scene(1) != "res://levels/the_doomsday/flight/the_doomsday.tscn":
 		errors.append("escena de inicio no es The Doomsday: %s" % SaveStore.start_scene(1))
 
 	_end(state)
@@ -311,7 +311,7 @@ func test_no_save_no_escribe_en_disco() -> Variant:
 		errors.append("sesion NO SAVE no quedo en 0")
 	if FileAccess.file_exists(TEST_SAVE):
 		errors.append("NO SAVE creo el archivo")
-	if SaveStore.start_scene(0) != "res://levels/the_doomsday/the_doomsday.tscn":
+	if SaveStore.start_scene(0) != "res://levels/the_doomsday/flight/the_doomsday.tscn":
 		errors.append("escena NO SAVE Sonic %s" % SaveStore.start_scene(0))
 	var info := {
 		"zone_id": "peak_panic",

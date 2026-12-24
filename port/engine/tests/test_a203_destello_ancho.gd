@@ -5,8 +5,8 @@ extends RefCounted
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const LEVEL_FX := preload("res://engine/presentation/level/level_effects.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const WIDTHS := [320, 384, 427, 520, 576]
 const VIEW_H := 240
 const FADE_IN := BossFlash.FADE_IN_TICKS

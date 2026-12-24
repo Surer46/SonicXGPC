@@ -2,7 +2,7 @@ extends RefCounted
 ## A202: la cápsula de Final Fall 2 es sólida, sin rectángulos rojos, y Tails va delante del
 ## Tornado. Escena real con el jefe vencido.
 
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const SCREEN := Vector2i(426, 240)
 const TAILS_IMAGES := ["8900.png", "8907.png", "9606.png", "9607.png"]

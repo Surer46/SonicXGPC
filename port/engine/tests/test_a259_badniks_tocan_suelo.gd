@@ -2,7 +2,7 @@ extends RefCounted
 ## A259: la rana y el motobug apoyan en el césped la última fila de su dibujo
 ## (flotaban 1 px).
 
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const TICKS := 260
 const NEAR_X := 70

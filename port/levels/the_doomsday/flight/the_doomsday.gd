@@ -7,8 +7,8 @@ extends Node2D
 
 signal next_scene_requested(scene_path: String)
 
-const SCENE_PATH := "res://levels/the_doomsday/the_doomsday.tscn"
-const DEATH_EGG_FALL_SCENE := "res://levels/the_doomsday/death_egg_fall.tscn"
+const SCENE_PATH := "res://levels/the_doomsday/flight/the_doomsday.tscn"
+const DEATH_EGG_FALL_SCENE := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"
 const SCENE_JSON := "res://assets/doomsday/escena.json"
 
 ## Identificadores de objetos en escena.json propios de The Doomsday.

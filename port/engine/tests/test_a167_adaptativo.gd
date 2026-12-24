@@ -2,9 +2,9 @@ extends RefCounted
 ## A167: modo de pantalla adaptativo ("auto"): ancho calculado, niveles en
 ## vistas de 520 y 576, arenas, fondos y área segura.
 
-const ACT_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const ACT_2 := preload("res://levels/final_fall/final_fall_2.tscn")
-const DOOMSDAY := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const ACT_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const ACT_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
+const DOOMSDAY := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
 const SESSION := preload("res://engine/replay/replay_session.tscn")

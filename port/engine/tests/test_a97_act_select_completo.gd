@@ -172,8 +172,10 @@ func test_catalogo_completo_14_zonas_orden_rutas_y_miniaturas() -> Variant:
 				return "zona %s acto %d: nombre '%s' != '%s'" % [zid, ai, str(act.get("nombre", "")), str(exp_acts[ai])]
 			var escena := str(act.get("escena", ""))
 			var expected_scene := (
-				"res://levels/the_doomsday/the_doomsday.tscn"
+				"res://levels/the_doomsday/flight/the_doomsday.tscn"
 				if zid == "the_doomsday"
+				else "res://levels/final_fall/act_%d/final_fall_%d.tscn" % [ai + 1, ai + 1]
+				if zid == "final_fall"
 				else "res://levels/%s/%s_%d.tscn" % [zid, zid, ai + 1]
 			)
 			if escena != expected_scene:
@@ -187,7 +189,7 @@ func test_catalogo_completo_14_zonas_orden_rutas_y_miniaturas() -> Variant:
 	if seen_scenes.size() != 27:
 		_restore(st)
 		return "esperaba 27 actos en total, hay %d" % seen_scenes.size()
-	if MenuRoutes.first_level_scene() != "res://levels/the_doomsday/the_doomsday.tscn":
+	if MenuRoutes.first_level_scene() != "res://levels/the_doomsday/flight/the_doomsday.tscn":
 		_restore(st)
 		return "El primer nivel cambió de escena: %s" % MenuRoutes.first_level_scene()
 
@@ -204,7 +206,7 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 			"nombre": "THE DOOMSDAY",
 			"miniatura": "res://assets/ui/zonas/the_doomsday.png",
 			"actos": [
-				{"nombre": "START", "escena": "res://levels/the_doomsday/the_doomsday.tscn"},
+				{"nombre": "START", "escena": "res://levels/the_doomsday/flight/the_doomsday.tscn"},
 			],
 		},
 		{
@@ -212,8 +214,8 @@ func test_estados_actos_y_debug_contra_publicacion() -> Variant:
 			"nombre": "FINAL FALL",
 			"miniatura": "res://assets/ui/zonas/final_fall.png",
 			"actos": [
-				{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
-				{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn", "en_desarrollo": true},
+				{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn"},
+				{"nombre": "ACT 2", "escena": "res://levels/final_fall/act_2/final_fall_2.tscn", "en_desarrollo": true},
 			],
 		},
 		{
@@ -411,7 +413,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 		return "controles L/R/Q/E/toque fallaron: r=%s q=%s touch=%s" % [after_r_id, after_q_id, after_touch_sonic]
 	if picked_tails != "tails" or mem_after_pick != "tails" or reopened_id != "tails" or reopened_chosen != "tails":
 		return "no recordó el personaje elegido: pick=%s mem=%s reopen=%s/%s" % [picked_tails, mem_after_pick, reopened_id, reopened_chosen]
-	if not accept_tails or route_char != "tails" or route_scene != "res://levels/the_doomsday/the_doomsday.tscn" or launched != [[route_scene, "tails"]]:
+	if not accept_tails or route_char != "tails" or route_scene != "res://levels/the_doomsday/flight/the_doomsday.tscn" or launched != [[route_scene, "tails"]]:
 		return "elección de personaje no llegó al abrir el acto: ok=%s scene=%s char=%s sig=%s" % [
 			str(accept_tails), route_scene, route_char, str(launched)
 		]
@@ -429,8 +431,8 @@ func test_tres_vistas_con_y_sin_tactil_sin_solapes() -> Variant:
 			"nombre": "FINAL FALL",
 			"miniatura": "res://assets/ui/zonas/final_fall.png",
 			"actos": [
-				{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn", "en_desarrollo": true},
-				{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn", "en_desarrollo": true},
+				{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn", "en_desarrollo": true},
+				{"nombre": "ACT 2", "escena": "res://levels/final_fall/act_2/final_fall_2.tscn", "en_desarrollo": true},
 			],
 		},
 	]

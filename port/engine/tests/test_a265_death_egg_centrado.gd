@@ -3,7 +3,7 @@ extends RefCounted
 ## sola vez y centrado en la vista real, con la Y de siempre (#1899).
 
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
-const PROFILE := preload("res://levels/final_fall/final_fall_parallax.gd")
+const PROFILE := preload("res://levels/final_fall/common/final_fall_parallax.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
@@ -20,7 +20,7 @@ const FALL_TICKS := 40
 
 
 ## Perfil con la textura del Death Egg ausente.
-class MissingTextureProfile extends "res://levels/final_fall/final_fall_parallax.gd":
+class MissingTextureProfile extends "res://levels/final_fall/common/final_fall_parallax.gd":
 	func horizontal_edge(object_name: String) -> Dictionary:
 		var edge := super(object_name).duplicate()
 		if object_name == "ff2. 6":

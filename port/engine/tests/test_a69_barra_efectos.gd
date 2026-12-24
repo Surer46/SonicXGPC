@@ -2,7 +2,7 @@ extends RefCounted
 ## A69: la barra de efectos usa los iconos originales (y la pluma en el último
 ## hueco), con una sola textura por efecto y alfa 56/128 al estar apagado.
 
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN_16_9 := Vector2i(427, 240)
 const EXPECTED_OFF_ALPHA := 56.0 / 128.0
 const EXPECTED_PATHS := {

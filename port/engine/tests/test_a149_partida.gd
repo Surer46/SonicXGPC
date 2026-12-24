@@ -2,9 +2,9 @@ extends RefCounted
 ## Pruebas de A149: LevelSession encadena actos y guarda el progreso.
 
 const TEST_SAVE := "user://test_a149_saves.json"
-const DOOMSDAY := "res://levels/the_doomsday/the_doomsday.tscn"
-const FF1 := "res://levels/final_fall/final_fall_1.tscn"
-const FF2 := "res://levels/final_fall/final_fall_2.tscn"
+const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
+const FF1 := "res://levels/final_fall/act_1/final_fall_1.tscn"
+const FF2 := "res://levels/final_fall/act_2/final_fall_2.tscn"
 const VIEW := Vector2i(427, 240)
 const MAX_TALLY_TICKS := 3000
 

@@ -116,8 +116,8 @@ static func _three_zone_catalog() -> Array[Dictionary]:
 			"nombre": "FINAL FALL",
 			"miniatura": thumb,
 			"actos": [
-				{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
-				{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn"},
+				{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn"},
+				{"nombre": "ACT 2", "escena": "res://levels/final_fall/act_2/final_fall_2.tscn"},
 			],
 		},
 		{

@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://levels/the_doomsday/the_doomsday.gd" id="1_dd"]
+[ext_resource type="Script" path="res://levels/the_doomsday/flight/the_doomsday.gd" id="1_dd"]
 
 [node name="TheDoomsday" type="Node2D"]
 script = ExtResource("1_dd")

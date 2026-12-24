@@ -3,7 +3,7 @@ extends RefCounted
 ## el runner no lo ejecuta). Los valores esperados NO se calculan aquí.
 
 const PLAYER_SCENE := preload("res://engine/presentation/player/player.tscn")
-const FF_RULES := preload("res://levels/final_fall/final_fall_rules.gd")
+const FF_RULES := preload("res://levels/final_fall/common/final_fall_rules.gd")
 
 
 ## Reglas de Final Fall para el acto indicado (1 o 2).

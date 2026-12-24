@@ -3,7 +3,7 @@ extends RefCounted
 ## acumule subpíxeles entre dos choques.
 
 const H := preload("res://engine/tests/helpers.gd")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const T_ARENA := preload("res://engine/tests/test_a159_jefe_en_nivel.gd")
 const TICKS := 120

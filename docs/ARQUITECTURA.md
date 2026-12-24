@@ -45,7 +45,7 @@ port/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
-   │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`, también para el vuelo; a un nivel o cinemática se entra por `levels/level_gate.gd`, que carga en hilo y nunca cambia de escena antes de tenerlo todo; con `prepare_ahead()` carga mientras se juega la cinemática que sigue, con las imágenes y sonidos que ella declara en `prewarm_paths()`), montaje repartido de las cinemáticas tras una cubierta lisa (`CutsceneMount`: el tick 0 espera a que esté todo y los sombreadores se dibujan antes) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
+   │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`, también para el vuelo; a un nivel o cinemática se entra por `levels/shared/level_gate.gd`, que carga en hilo y nunca cambia de escena antes de tenerlo todo; con `prepare_ahead()` carga mientras se juega la cinemática que sigue, con las imágenes y sonidos que ella declara en `prewarm_paths()`), montaje repartido de las cinemáticas tras una cubierta lisa (`CutsceneMount`: el tick 0 espera a que esté todo y los sombreadores se dibujan antes) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa, iconos de mando), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)
@@ -80,12 +80,12 @@ port/
 - Lo que usan varios módulos va en su propio archivo.
 - Cada zona tiene su carpeta en `levels/`: escenas, posiciones de inicio, tablas de fondo y reglas que solo valen ahí. El motor no nombra zonas: la zona le entrega sus datos. Un objeto o mecánica que usan varias zonas va en `engine/`.
 - Archivos con responsabilidad propia dentro de esas carpetas:
-  - `levels/final_fall/act2_scene_common.gd`: lo común de las escenas del Acto 2 (señales a la vista, escala entera, caja del jugador, freno y bloqueo de control).
-  - `levels/final_fall/act2_scene_eggman.gd`: escena de la persecución de Eggman.
-  - `levels/final_fall/act2_scene_fang.gd`: escena de Fang y la bomba.
-  - `levels/final_fall/act2_scene_metal.gd`: escena de Metal Sonic y las esmeraldas.
-  - `levels/the_doomsday/death_egg_fall_core.gd`: núcleo de la cinemática Death Egg Fall (constantes, estado de los actores, datos de `escena.json` y fábrica de actores).
-  - `levels/the_doomsday/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
+  - `levels/final_fall/act_2/scenes/act2_scene_common.gd`: lo común de las escenas del Acto 2 (señales a la vista, escala entera, caja del jugador, freno y bloqueo de control).
+  - `levels/final_fall/act_2/scenes/act2_scene_eggman.gd`: escena de la persecución de Eggman.
+  - `levels/final_fall/act_2/scenes/act2_scene_fang.gd`: escena de Fang y la bomba.
+  - `levels/final_fall/act_2/scenes/act2_scene_metal.gd`: escena de Metal Sonic y las esmeraldas.
+  - `levels/the_doomsday/death_egg_fall/death_egg_fall_core.gd`: núcleo de la cinemática Death Egg Fall (constantes, estado de los actores, datos de `escena.json` y fábrica de actores).
+  - `levels/the_doomsday/death_egg_fall/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
   - `engine/simulation/objects/bosses/boss_actor.gd`: base común de los jefes (`BossActor`).
 - Archivos de `engine/simulation/player/`. El estado es de `Player`; los demás módulos son funciones estáticas sobre un jugador:
   - `player.gd` (`Player`): estado, señales, posición, límites del nivel, orden del tick y API para objetos.

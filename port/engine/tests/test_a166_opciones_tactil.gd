@@ -3,7 +3,7 @@ extends RefCounted
 ## sitio en OPTIONS ni en la pausa (427x240, 384x240, 320x224, BUTTON SIZE 100/150).
 
 const TEST_CONFIG := "user://test_a166_settings.cfg"
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const WIDE := Vector2i(427, 240)
 const MEDIUM := Vector2i(384, 240)
 const CLASSIC := Vector2i(320, 224)

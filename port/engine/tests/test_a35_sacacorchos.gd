@@ -3,7 +3,7 @@ extends RefCounted
 ## Los valores esperados salen de los eventos (F9 G218, F10 G214), del layout y
 ## de las imágenes, no de las constantes del motor.
 
-const SCENES := {1: preload("res://levels/final_fall/final_fall_1.tscn"), 2: preload("res://levels/final_fall/final_fall_2.tscn")}
+const SCENES := {1: preload("res://levels/final_fall/act_1/final_fall_1.tscn"), 2: preload("res://levels/final_fall/act_2/final_fall_2.tscn")}
 const SCREEN := Vector2i(427, 240)
 
 ## Sacacorchos: [acto, id, x inicial, y de reposo, columnas inicial y final].

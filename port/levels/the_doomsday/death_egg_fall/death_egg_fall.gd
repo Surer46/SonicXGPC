@@ -8,8 +8,8 @@ extends Node2D
 
 signal next_scene_requested(scene_path: String)
 
-const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall.tscn"
-const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/the_doomsday.tscn"
+const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"
+const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const BACKGROUND_COLOR := Color8(64, 64, 224)
 const Z_BACKGROUND := -100
 const MUTED_DB := -80.0

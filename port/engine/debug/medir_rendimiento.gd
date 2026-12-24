@@ -22,9 +22,9 @@ extends SceneTree
 ## docs/ARQUITECTURA.md, «Gasto por cuadro»).
 
 const SCENES: Array[String] = [
-	"res://levels/final_fall/final_fall_1.tscn",
-	"res://levels/final_fall/final_fall_2.tscn",
-	"res://levels/the_doomsday/the_doomsday.tscn",
+	"res://levels/final_fall/act_1/final_fall_1.tscn",
+	"res://levels/final_fall/act_2/final_fall_2.tscn",
+	"res://levels/the_doomsday/flight/the_doomsday.tscn",
 ]
 const NAMES: Array[String] = ["Final Fall Acto 1", "Final Fall Acto 2", "The Doomsday"]
 const DEFAULT_TICKS := 420

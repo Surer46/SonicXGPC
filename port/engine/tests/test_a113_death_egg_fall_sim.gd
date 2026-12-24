@@ -1,8 +1,8 @@
 extends RefCounted
 ## Pruebas de A113: simulación pura de la cinemática Death Egg Fall.
 
-const SimScript := preload("res://levels/the_doomsday/death_egg_fall_sim.gd")
-const EXPECTED_DEST := "res://levels/final_fall/final_fall_1.tscn"
+const SimScript := preload("res://levels/the_doomsday/death_egg_fall/death_egg_fall_sim.gd")
+const EXPECTED_DEST := "res://levels/final_fall/act_1/final_fall_1.tscn"
 const EXPECTED_SOUNDS := [
 	"metal_attacks_cutscene_2007",
 	"son3k_028b",

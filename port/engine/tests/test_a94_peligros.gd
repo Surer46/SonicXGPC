@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pruebas de A94: The Doomsday, asteroides, anillos, gasto, pérdida y derrota.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_4_3 := Vector2i(320, 224)
 
@@ -91,7 +91,7 @@ func test_asteroides_tamanos_ritmos_parada_y_borrado() -> Variant:
 
 	# Verificar trozos visuales en FlightHazardsView (788/792): 4/7/11, vx in [-9,-3], caen y borran en y > 260.
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var hv := FlightHazardsView.new()
 	var hv_ok := hv.setup(assets, lv, p, dd_script.call("hazards_view_config"), 94)
 	lv.hazards.asteroid_broken.emit(999, FlightHazards.AsteroidSize.LARGE, 200.0, 120.0, 11)
@@ -307,7 +307,7 @@ func test_ciclo_anillos_3416_recogida_y_altura_224() -> Variant:
 	lv2.set_spawning_enabled(false)
 	_advance_past_entry(lv2, p2)
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var hv := FlightHazardsView.new()
 	hv.setup(assets, lv2, p2, dd_script.call("hazards_view_config"), 7)
 
@@ -348,7 +348,7 @@ func test_gasto_y_perdida_de_5_anillos() -> Variant:
 	_advance_past_entry(lv, p)
 
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var hv := FlightHazardsView.new()
 	hv.setup(assets, lv, p, dd_script.call("hazards_view_config"), 11)
 
@@ -435,7 +435,7 @@ func test_derrota_caida_fundido_vidas_y_reinicio() -> Variant:
 	_advance_past_entry(lv, p)
 
 	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var dd_script := load("res://levels/the_doomsday/the_doomsday.gd") as GDScript
+	var dd_script := load("res://levels/the_doomsday/flight/the_doomsday.gd") as GDScript
 	var pv := FlightPlayerView.new()
 	pv.setup(assets, p, 768, 727)
 	var hv := FlightHazardsView.new()

@@ -4,7 +4,7 @@ extends RefCounted
 ## OR 0x5) se dibujan con el material aditivo compartido de BlendTable; la roca
 ## (Meteor Debri 2) y el cuerpo de Eggman (Active 64) siguen sin material.
 
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(426, 240)
 const EPS := 0.0001
 

@@ -7,8 +7,8 @@ extends RefCounted
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const LEVEL_FX := preload("res://engine/presentation/level/level_effects.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(400, 240)
 const FADE_IN := 15   # 250 ms a 60 Hz: alfa 0 -> 1
 const FADE_OUT := 60  # 1000 ms a 60 Hz: alfa 1 -> 0

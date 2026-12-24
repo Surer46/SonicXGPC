@@ -8,7 +8,7 @@ const VIEWS: Array[Vector2i] = [
 	Vector2i(320, 240), Vector2i(384, 240), Vector2i(426, 240), Vector2i(520, 240),
 ]
 const WIDE := Vector2i(426, 240)
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const CURSOR := MenuAudio.SND_CURSOR
 const ACCEPT := MenuAudio.SND_ACCEPT
 const TOGGLE := MenuAudio.SND_TOGGLE

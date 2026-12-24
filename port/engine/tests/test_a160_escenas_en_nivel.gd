@@ -2,7 +2,7 @@ extends RefCounted
 ## A160: las tres escenas de Final Fall Acto 2 en la escena real (nivel, dibujo,
 ## sonido, música, control).
 
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const SCREEN := Vector2i(426, 240)
 ## Puntos dentro de cada disparador. La y es desde donde se busca suelo, salvo en

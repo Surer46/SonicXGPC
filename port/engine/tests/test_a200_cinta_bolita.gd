@@ -2,7 +2,7 @@ extends RefCounted
 ## A200: en todas las cintas a cuadros Sonic va hecho bolita (decisión de Zuy).
 ## Escena real de Final Fall 2; los topes salen de las máscaras del nivel.
 
-const SCENE := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(427, 240)
 ## Salida del peel-out (0x0C00) y del spindash al máximo (0x800 + 8 * 0x80).
 const DASH := 12 * 256

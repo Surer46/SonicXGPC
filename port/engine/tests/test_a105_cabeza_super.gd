@@ -1,8 +1,8 @@
 extends RefCounted
 ## Pruebas de A105: cabeza de Super/Hyper en el HUD de The Doomsday.
 
-const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/the_doomsday.tscn")
-const FINAL_FALL_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
+const FINAL_FALL_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const DOOMSDAY_JSON := "res://assets/doomsday/escena.json"
 const SUPER_ICON_IMAGE_ID := 9917
 

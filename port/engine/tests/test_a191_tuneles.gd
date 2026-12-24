@@ -2,7 +2,7 @@ extends RefCounted
 ## A191: los túneles de Final Fall 2 hacen rodar a Sonic y lo llevan hacia la
 ## derecha (RollTunnel, F10 #2042-#2046), con la escena real del acto.
 
-const SCENE := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const C = preload("res://engine/physics_constants.gd")
 const LAYOUT := "res://assets/final_fall/layout/act2.json"
 const MANIFEST := "res://assets/final_fall/images/manifest.json"

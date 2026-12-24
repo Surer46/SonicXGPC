@@ -88,8 +88,8 @@ static func _three_zone_catalog() -> Array[Dictionary]:
 			"nombre": "FINAL FALL",
 			"miniatura": thumb,
 			"actos": [
-				{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
-				{"nombre": "ACT 2", "escena": "res://levels/final_fall/final_fall_2.tscn"},
+				{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn"},
+				{"nombre": "ACT 2", "escena": "res://levels/final_fall/act_2/final_fall_2.tscn"},
 			],
 		},
 		{
@@ -147,7 +147,7 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 			"nombre": "PARCIAL",
 			"miniatura": "res://assets/ui/zonas/final_fall.png",
 			"actos": [
-				{"nombre": "ACT 1", "escena": "res://levels/final_fall/final_fall_1.tscn"},
+				{"nombre": "ACT 1", "escena": "res://levels/final_fall/act_1/final_fall_1.tscn"},
 				{"nombre": "ACT 2", "escena": "res://levels/no_existe_2.tscn"},
 			],
 		},
@@ -170,7 +170,7 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 		if seen.has(sc):
 			return "escena repetida en el catálogo: %s" % sc
 		seen[sc] = true
-	if first != "res://levels/the_doomsday/the_doomsday.tscn" or start_game != first:
+	if first != "res://levels/the_doomsday/flight/the_doomsday.tscn" or start_game != first:
 		return "START GAME debe iniciar en The Doomsday: first=%s start=%s" % [first, start_game]
 	if filtered.size() != 1 or str(filtered[0]["id"]) != "parcial" or (filtered[0]["actos"] as Array).size() != 1:
 		return "filtro de actos/zonas inexistentes falló: %s" % str(filtered)

@@ -2,9 +2,9 @@ extends RefCounted
 ## A169: meteoritos del jefe de Final Fall 2 centrados en la arena con pantalla
 ## ancha y sacudida de Fang en el Acto 1 por Camera2D.offset.
 
-const ACT_1 := preload("res://levels/final_fall/final_fall_1.tscn")
+const ACT_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
-const BOSS_SCRIPT := preload("res://levels/final_fall/act2_boss.gd")
+const BOSS_SCRIPT := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
 const C = preload("res://engine/physics_constants.gd")
 const MAP_W := 12000
 const MAP_H := 4000

@@ -10,8 +10,8 @@ extends RefCounted
 ## la prueba de assets FALLA (no avisa ni se salta).
 
 const CARD := preload("res://engine/presentation/screen/act_card.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(320, 240)
 const SCREEN_ANCHO := Vector2i(427, 240)
 

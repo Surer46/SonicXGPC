@@ -6,9 +6,9 @@ extends RefCounted
 ## durante ella, el menú de pausa la congela y la reanuda en el mismo punto y
 ## RESTART la empieza de nuevo con la tarjeta.
 
-const FF1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const FF2 := preload("res://levels/final_fall/final_fall_2.tscn")
-const DOOMSDAY := preload("res://levels/the_doomsday/the_doomsday.tscn")
+const FF1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const FF2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
+const DOOMSDAY := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
 
 
 static func _expect(what: String, got: Variant, want: Variant) -> Variant:

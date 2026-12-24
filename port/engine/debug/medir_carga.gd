@@ -20,11 +20,11 @@ extends SceneTree
 ## (sombreadores, subida de texturas) va aparte.
 
 const SCENES := {
-	"ff1": "res://levels/final_fall/final_fall_1.tscn",
-	"ff2": "res://levels/final_fall/final_fall_2.tscn",
-	"dd": "res://levels/the_doomsday/the_doomsday.tscn",
+	"ff1": "res://levels/final_fall/act_1/final_fall_1.tscn",
+	"ff2": "res://levels/final_fall/act_2/final_fall_2.tscn",
+	"dd": "res://levels/the_doomsday/flight/the_doomsday.tscn",
 	"aid": "res://levels/angel_island_destruction/angel_island_destruction.tscn",
-	"def": "res://levels/the_doomsday/death_egg_fall.tscn",
+	"def": "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn",
 }
 const CUTSCENES: Array[String] = ["aid", "def"]
 const MENU := "res://menus/act_select/act_select_screen.tscn"

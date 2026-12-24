@@ -8,9 +8,9 @@ extends RefCounted
 ## periodo del bucle (F9 G225, F10 G222/G209).
 
 const C = preload("res://engine/physics_constants.gd")
-const BG := preload("res://levels/final_fall/final_fall_background.gd")
-const PARALLAX := preload("res://levels/final_fall/final_fall_parallax.gd")
-const RULES := preload("res://levels/final_fall/final_fall_rules.gd")
+const BG := preload("res://levels/final_fall/common/final_fall_background.gd")
+const PARALLAX := preload("res://levels/final_fall/common/final_fall_parallax.gd")
+const RULES := preload("res://levels/final_fall/common/final_fall_rules.gd")
 const LEVEL_PARALLAX := preload("res://engine/presentation/level/level_parallax.gd")
 const LAYOUT_1 := "res://assets/final_fall/layout/act1.json"
 

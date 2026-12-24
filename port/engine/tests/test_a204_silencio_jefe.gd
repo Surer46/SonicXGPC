@@ -3,9 +3,9 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
-const BOSS_2 := preload("res://levels/final_fall/act2_boss.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const BOSS_2 := preload("res://levels/final_fall/act_2/boss/act2_boss.gd")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 const SCREEN := Vector2i(426, 240)
 
 

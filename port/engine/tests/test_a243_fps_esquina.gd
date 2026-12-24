@@ -4,7 +4,7 @@ extends RefCounted
 
 const CONFIG := "user://test_a243_settings.cfg"
 const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
-const LEVEL_SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const LEVEL_SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const WIDTHS: Array[int] = [320, 426, 520]
 const TEXTS: Array[String] = ["60 FPS", "120 FPS"]
 const WIDE := Vector2i(426, 240)

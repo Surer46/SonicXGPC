@@ -3,7 +3,7 @@ extends RefCounted
 ## Eggman (G221 #2131, #2135-#2161), Fang (G3 #71-#86) y Metal Sonic
 ## (G221 #2130, #2132-#2134, #2162-#2168, #2287).
 
-const SCENES := preload("res://levels/final_fall/act2_scenes.gd")
+const SCENES := preload("res://levels/final_fall/act_2/scenes/act2_scenes.gd")
 const VIEW_EGG := Rect2i(1000, 700, 320, 224)
 const VIEW_FANG := Rect2i(9300, 1400, 320, 224)
 const VIEW_METAL := Rect2i(6000, 1500, 320, 224)

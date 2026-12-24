@@ -8,8 +8,8 @@ extends RefCounted
 ## con jefes (Fang y Eggman) y en 427x240, 384x240 y 320x240 (4:3).
 
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 
 const FORMATS: Array[Vector2i] = [
 	Vector2i(427, 240),

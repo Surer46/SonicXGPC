@@ -8,7 +8,7 @@ extends RefCounted
 ## Referencia de eventos: docs/eventos/death-egg-fall.md.
 
 const ESCENA_JSON_PATH := "res://assets/death_egg_fall/escena.json"
-const NEXT_SCENE_PATH := "res://levels/final_fall/final_fall_1.tscn"
+const NEXT_SCENE_PATH := "res://levels/final_fall/act_1/final_fall_1.tscn"
 const MUSIC_ID := "metal_attacks_cutscene_2007"
 const SFX_METAL_ENTRY := "son3k_028b"
 const SFX_LASER_1 := "son3k_003b"

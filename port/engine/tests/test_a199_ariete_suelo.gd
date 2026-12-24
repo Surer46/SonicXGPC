@@ -6,8 +6,8 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
-const SCENE_1 := preload("res://levels/final_fall/final_fall_1.tscn")
-const SCENE_2 := preload("res://levels/final_fall/final_fall_2.tscn")
+const SCENE_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const SCENE_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 
 const D1 := C.SPIKED_RAM_WIDTH_PIXELS + C.SPIKED_RAM_SOLID_EXTRA_W
 const D3 := C.SPIKED_RAM_Y_RADIUS + C.SPIKED_RAM_SOLID_EXTRA_D3
@@ -45,7 +45,7 @@ static func _find_fixed_ground_x(lv: Level, ram: SpikedRam) -> int:
 ## ciclo entero (515 ticks).
 func test_suelo_fijo_no_arrastra_en_escenas_reales() -> Variant:
 	var checked := 0
-	for path in ["res://levels/final_fall/final_fall_1.tscn", "res://levels/final_fall/final_fall_2.tscn"]:
+	for path in ["res://levels/final_fall/act_1/final_fall_1.tscn", "res://levels/final_fall/act_2/final_fall_2.tscn"]:
 		var inp := ReplayInput.new()
 		inp.add(InputState.make(false, false), CYCLE_TICKS + 10)
 		var sc: Node2D = load(path).instantiate()
@@ -106,7 +106,7 @@ func test_suelo_fijo_no_arrastra_en_escenas_reales() -> Variant:
 ## los pies durante el recorrido) siguen arrastrando a Sonic.
 func test_ariete_al_aire_si_arrastra_en_escenas_reales() -> Variant:
 	var checked := 0
-	for path in ["res://levels/final_fall/final_fall_1.tscn", "res://levels/final_fall/final_fall_2.tscn"]:
+	for path in ["res://levels/final_fall/act_1/final_fall_1.tscn", "res://levels/final_fall/act_2/final_fall_2.tscn"]:
 		var sc: Node2D = load(path).instantiate()
 		if not sc.setup(Vector2i(520, 240), false):
 			sc.free()

@@ -332,7 +332,7 @@ func test_selector_zona_recordado_y_clear_todas_las_zonas() -> Variant:
 		return "ranura normal superó max_zone_index: %d -> %d" % [max_z1, clamped_z1]
 	if remembered_z2 != 3:
 		return "no recordó la zona elegida en ranura 2: %d" % remembered_z2
-	if chosen_z1 != 0 or requested != ["res://levels/the_doomsday/the_doomsday.tscn"]:
+	if chosen_z1 != 0 or requested != ["res://levels/the_doomsday/flight/the_doomsday.tscn"]:
 		return "lanzar zona elegida falló: z=%d req=%s" % [chosen_z1, str(requested)]
 	if int(s1_after.get("max_zone_index", 0)) != 1:
 		return "rejugar zona anterior no debe bajar max_zone_index: %s" % str(s1_after)

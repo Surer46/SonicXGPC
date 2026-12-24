@@ -69,7 +69,7 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 		return res
 
 	# The Doomsday: "Doomsday (2007)" vol 64 en bucle (declarada en the_doomsday.gd).
-	var dd: Node = (load("res://levels/the_doomsday/the_doomsday.tscn") as PackedScene).instantiate()
+	var dd: Node = (load("res://levels/the_doomsday/flight/the_doomsday.tscn") as PackedScene).instantiate()
 	dd.setup()
 	var dd_audio := GameAudio.shared()
 	res = _expect("The Doomsday", [dd_audio.current_music_id(), dd_audio.music_volume(), dd_audio.is_music_looping()],
@@ -81,7 +81,7 @@ func test_zonas_declaran_pista_y_volumen() -> Variant:
 	# Final Fall Acto 2 real: hasta que termine la escena de Eggman suena la del
 	# Acto 1 (A160; el recorrido completo está en test_a160).
 	if typeof(res) == TYPE_BOOL:
-		var ff2: Node = (load("res://levels/final_fall/final_fall_2.tscn") as PackedScene).instantiate()
+		var ff2: Node = (load("res://levels/final_fall/act_2/final_fall_2.tscn") as PackedScene).instantiate()
 		ff2.setup(Vector2i(426, 240), true, ReplayInput.new())
 		var has_cutscebe := false
 		for obj in ff2.level.inert_objects:

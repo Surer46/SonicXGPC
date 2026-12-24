@@ -10,7 +10,7 @@ extends RefCounted
 ## d) El hash del replay de ejemplo (tests/replays/ff1-ejemplo.sxr) no cambia.
 
 const H := preload("res://engine/tests/helpers.gd")
-const SCENE := preload("res://levels/final_fall/final_fall_1.tscn")
+const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SESSION := preload("res://engine/replay/replay_session.tscn")
 const SCREEN := Vector2i(320, 224)
 
