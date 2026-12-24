@@ -96,6 +96,7 @@ port/
   - `player_roll.gd` (`PlayerRoll`): rodar, spindash y túneles de rodar.
   - `player_abilities.gd` (`PlayerAbilities`): lo que solo hace Sonic (peel-out, salto de pared, agarre, chaos dash).
   - `player_terrain.gd` (`PlayerTerrain`): suelo, paredes y techo (AnglePos, CalcRoomInFront / OverHead), equilibrio y cambiadores de capa.
+  - `player_surface.gd` (`PlayerSurface`): al aterrizar en ángulo de pared o techo, si la forma del terreno permite correr por él.
   - `player_sensors.gd` (`PlayerSensors`): lectura de celdas por pares y sueltas; la usa `PlayerTerrain`.
   - `player_water.gd` (`PlayerWater`): entrada y salida del agua, cuenta de aire y ahogo.
   - `player_look.gd` (`PlayerLook`): estado de cámara (registro de posiciones y bias de mirar arriba o abajo).

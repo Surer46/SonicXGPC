@@ -213,18 +213,24 @@ func test_spindash_decae() -> Variant:
 # --- Aterrizaje en el techo -------------------------------------------------------
 
 func test_aterriza_en_el_techo() -> Variant:
-	# Techo colgante (alturas -16, ángulo 0xB0) en la fila 5 (y 80..95).
-	# Sube a ysp -1024 (+56 de gravedad por frame); Sonic_HitCeiling con
-	# ángulo 0xB0 ((0xB0 + 0x20) & 0x40 != 0): aterriza con gsp = ysp, negado
-	# si el ángulo es negativo como byte (tst.b; bpl): ysp del frame 6 =
-	# -1024 + 6 * 56 = -688 -> gsp 688. Radios de pie 19/9.
+	# Techo a 45° (ángulo 0xA0) que baja hacia la derecha; el sensor derecho
+	# (x 207) lo toca en y 96. Sube a ysp -1024 (+56 de gravedad por frame);
+	# Sonic_HitCeiling con (0xA0 + 0x20) & 0x40 != 0: aterriza con gsp = ysp,
+	# negado si el ángulo es negativo como byte (tst.b; bpl): ysp del frame 6 =
+	# -1024 + 6 * 56 = -688 -> gsp 688. Radios de pie 19/9. La geometría tiene
+	# que ser de verdad empinada: un techo plano no se toma como pared (A257).
 	var m := H.flat_floor_map()
 	var t := TileCollision.new()
 	for i in 16:
-		t.heights[i] = -16
-		t.widths[i] = 16
-	t.angle = 0xB0
-	m.fill_rect(0, 5, 128, 1, m.add_tile(t))
+		t.heights[i] = -(i + 1)
+		t.widths[i] = 16 - i
+	t.angle = 0xA0
+	var slope := m.add_tile(t)
+	var full := m.add_tile(TileCollision.make_full())
+	for col in range(8, 17):
+		var row := col - 7
+		m.fill_rect(col, row, 1, 1, slope)
+		m.fill_rect(col, 0, 1, row, full)
 	var p := H.make_air_player(m, ReplayInput.new().add(InputState.new(), 6), 200 * 256, 33280, 0, -1024)
 	for f in range(1, 6):
 		p.step()
@@ -233,8 +239,8 @@ func test_aterriza_en_el_techo() -> Variant:
 	p.step()
 	var r := [p.grounded, p.ground_angle, p.gsp, p.y_sub, p.height_radius, p.width_radius, p.rolling]
 	p.free()
-	if r != [true, 0xB0, 688, 26952, 19, 9, false]:
-		return "frame 6: %s, esperado [true, 176, 688, 26952, 19, 9, false]" % str(r)
+	if r != [true, 0xA0, 688, 26952, 19, 9, false]:
+		return "frame 6: %s, esperado [true, 160, 688, 26952, 19, 9, false]" % str(r)
 	return true
 
 

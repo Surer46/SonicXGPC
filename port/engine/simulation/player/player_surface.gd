@@ -56,10 +56,14 @@ static func runnable(p: Player, angle: int) -> bool:
 		if bend >= C.SURFACE_CONVEX_BULGE or bend <= -C.SURFACE_CORNER_BEND:
 			return false
 	b -= (b - a) & 1
-	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -C.SURFACE_CONCAVE_BULGE:
+	# El costado de un tubo trae el ángulo de pared exacto y curva poco; en otro
+	# ángulo, una curva tan suave puede ser un diente o un matojo de una pared.
+	var exact := angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK
+	var bulge := C.SURFACE_TUBE_BULGE if exact else C.SURFACE_CONCAVE_BULGE
+	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -bulge:
 		return true
 	# Sin curva, un ángulo de pared exacto es pared aunque esté algo inclinada.
-	if angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK:
+	if exact:
 		return false
 	# Recta: vale si sus extremos no están uno encima del otro. Sin la última
 	# muestra de cada lado, que puede caer en la esquina.
@@ -67,7 +71,14 @@ static func runnable(p: Player, angle: int) -> bool:
 	b -= 1
 	var xa := (cs * (a - half) * C.SURFACE_SAMPLE_STEP - sn * depth[a]) >> C.SUBPIXEL_SHIFT
 	var xb := (cs * (b - half) * C.SURFACE_SAMPLE_STEP - sn * depth[b]) >> C.SUBPIXEL_SHIFT
-	return absi(xb - xa) > C.SURFACE_VERTICAL_SPREAD
+	var spread := absi(xb - xa)
+	# Curvada: basta con que no sea vertical.
+	if absi(depth[a] + depth[b] - 2 * depth[(a + b) >> 1]) > C.SURFACE_STRAIGHT_BEND:
+		return spread > C.SURFACE_VERTICAL_SPREAD
+	# Sin curva, además no puede ser casi vertical: es una pared algo inclinada.
+	var ya := (sn * (a - half) * C.SURFACE_SAMPLE_STEP + cs * depth[a]) >> C.SUBPIXEL_SHIFT
+	var yb := (sn * (b - half) * C.SURFACE_SAMPLE_STEP + cs * depth[b]) >> C.SUBPIXEL_SHIFT
+	return spread * C.SURFACE_WALL_RATIO > absi(yb - ya)
 
 
 static func _continuous(depth: PackedInt32Array, next: int, from: int) -> bool:

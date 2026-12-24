@@ -301,10 +301,17 @@ const SURFACE_CONVEX_BULGE := 4
 ## doble del centro (radio menor de ~24 px).
 const SURFACE_CORNER_BEND := 6
 ## Curva cóncava: los extremos del tramo quedan al menos esto más cerca.
-const SURFACE_CONCAVE_BULGE := 3
+const SURFACE_CONCAVE_BULGE := 5
+## Lo mismo con ángulo de pared exacto (0x40 / 0xC0): el costado de un tubo.
+const SURFACE_TUBE_BULGE := 3
 ## Recta vertical: sus extremos difieren como mucho esto en x (con escalones de
 ## 3 px sigue siendo una pared).
 const SURFACE_VERTICAL_SPREAD := 4
+## Si el centro del tramo se aparta de la cuerda STRAIGHT_BEND / 2 px o menos es
+## una recta, y entonces también es pared si sube o baja RATIO veces lo que
+## avanza en x o más (a menos de ~18° de la vertical).
+const SURFACE_STRAIGHT_BEND := 4
+const SURFACE_WALL_RATIO := 3
 
 # --- Cámara (A5; s2.asm ScrollHoriz / ScrollVerti / LevelSizeLoad; en PÍXELES) --
 # El tamaño de pantalla se lee del viewport en tiempo de ejecución; aquí solo va

@@ -115,13 +115,16 @@ static func can_stand(p: Player) -> bool:
 
 ## A257: baja a Sonic lo que pide un sensor de techo, sin meter su centro en lo
 ## que haya debajo (un sensor muy hundido pedía hasta 18 px de golpe).
-static func push_down(p: Player, pixels: int) -> void:
+## Devuelve false si no cabe: quedaría hundido BODY_CLIP_MARGIN px o más.
+static func push_down(p: Player, pixels: int) -> bool:
+	var moved := pixels
 	if p.collision_map != null and not center_in_solid(p):
 		var saved: int = p._angle_slots[SLOT_PRIMARY]
 		var room := p._sensors.sense_floor(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), SLOT_PRIMARY, false, p._angle_slots)
 		p._angle_slots[SLOT_PRIMARY] = saved
-		pixels = clampi(room, 0, pixels)
-	p.y_sub += pixels << C.SUBPIXEL_SHIFT
+		moved = clampi(room, 0, pixels)
+	p.y_sub += moved << C.SUBPIXEL_SHIFT
+	return pixels - moved < C.BODY_CLIP_MARGIN
 
 
 ## A257, red de seguridad (suelo y aire): si el centro cruzó sólido FULL entre
