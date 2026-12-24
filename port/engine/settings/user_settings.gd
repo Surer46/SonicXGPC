@@ -244,8 +244,6 @@ func set_touch_piece_size(p_aspect: ScreenMode.Aspect, piece_id: String, size_pc
 		touch_piece_sizes[key] = {}
 	var sanitized := TouchLayout.sanitize_piece_size(size_pct)
 	(touch_piece_sizes[key] as Dictionary)[piece_id] = sanitized
-	if touch_offsets.has(key) and (touch_offsets[key] as Dictionary).has(piece_id):
-		set_touch_offset(p_aspect, piece_id, touch_offset(p_aspect, piece_id))
 
 
 func effective_touch_size(p_aspect: ScreenMode.Aspect, piece_id: String) -> int:
@@ -266,10 +264,9 @@ func set_touch_offset(p_aspect: ScreenMode.Aspect, piece_id: String, offset: Vec
 	var key := str(ScreenMode.NAMES.find_key(p_aspect))
 	if not touch_offsets.has(key):
 		touch_offsets[key] = {}
-	var view := ScreenMode.storage_size(p_aspect)
-	var base := TouchLayout.base_rect_for(piece_id, view, effective_touch_size(p_aspect, piece_id))
-	var clamped := TouchLayout.clamp_offset(base, offset, Rect2i(Vector2i.ZERO, view)) if base.size != Vector2i.ZERO else Vector2i.ZERO
-	(touch_offsets[key] as Dictionary)[piece_id] = clamped
+	# No se recorta al guardar para conservar posiciones en franjas negras si
+	# cambia el tamaño o el escalado; se ajusta al dibujar con controls_rect.
+	(touch_offsets[key] as Dictionary)[piece_id] = offset
 
 
 func hud_offset(p_aspect: ScreenMode.Aspect, layout_name: String, group_id: String) -> Vector2i:
@@ -468,8 +465,7 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 			if cfg.has_section_key(SECTION_TOUCH, t_key):
 				var raw_off: Variant = cfg.get_value(SECTION_TOUCH, t_key)
 				if typeof(raw_off) == TYPE_VECTOR2I:
-					var base := TouchLayout.base_rect_for(piece_id, view, effective_touch_size(p_aspect, piece_id))
-					(touch_offsets[aspect_name] as Dictionary)[piece_id] = TouchLayout.clamp_offset(base, raw_off as Vector2i, bounds)
+					(touch_offsets[aspect_name] as Dictionary)[piece_id] = raw_off as Vector2i
 
 		for layout_name in HudLayout.NAMES:
 			for group_id in HudLayout.HUD_GROUPS:

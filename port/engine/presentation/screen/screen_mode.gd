@@ -248,12 +248,26 @@ static func safe_rect(view: Vector2i) -> Rect2i:
 	var full := Rect2i(Vector2i.ZERO, view)
 	if selected != Aspect.ASPECT_AUTO:
 		return full
-	var area := safe_area_override
+	var area := _raw_safe_area()
 	if not area.has_area():
-		if not OS.has_feature("mobile"):
-			return full
-		area = DisplayServer.get_display_safe_area()
+		return full
 	return safe_view_rect(view, window_size(), area)
+
+
+## Pantalla entera (franjas negras incluidas) en coordenadas de la vista, sin
+## la muesca ni las esquinas redondeadas que indique el área segura, para todos
+## los aspectos. Sin franjas coincide con safe_rect().
+static func controls_rect(view: Vector2i) -> Rect2i:
+	var full := Rect2i(Vector2i.ZERO, view)
+	var screen := window_size()
+	if view.x <= 0 or view.y <= 0 or screen.x <= 0 or screen.y <= 0:
+		return full
+	var rect := HdLayer.screen_rect(view, screen, _is_integer_scaling())
+	if not rect.has_area():
+		return full
+	var area := _safe_area_for_screen(screen)
+	var out := _map_screen_area(view, rect, area)
+	return out if out.has_area() else full
 
 
 ## Pasa area (píxeles de pantalla) a píxeles de la vista, centrada en screen y
@@ -262,9 +276,39 @@ static func safe_view_rect(view: Vector2i, screen: Vector2i, area: Rect2i) -> Re
 	var full := Rect2i(Vector2i.ZERO, view)
 	if view.x <= 0 or view.y <= 0 or screen.x <= 0 or screen.y <= 0 or not area.has_area():
 		return full
-	var scale := minf(float(screen.x) / float(view.x), float(screen.y) / float(view.y))
-	var origin := (Vector2(screen) - Vector2(view) * scale) * 0.5
-	var from := Vector2i(((Vector2(area.position) - origin) / scale).ceil())
-	var to := Vector2i(((Vector2(area.end) - origin) / scale).floor())
-	var out := full.intersection(Rect2i(from, to - from))
+	var rect := HdLayer.screen_rect(view, screen, false)
+	if not rect.has_area():
+		return full
+	var out := full.intersection(_map_screen_area(view, rect, area))
 	return out if out.has_area() else full
+
+
+static func _raw_safe_area() -> Rect2i:
+	if safe_area_override.has_area():
+		return safe_area_override
+	if OS.has_feature("mobile"):
+		return DisplayServer.get_display_safe_area()
+	return Rect2i()
+
+
+static func _safe_area_for_screen(screen: Vector2i) -> Rect2i:
+	var full_screen := Rect2i(Vector2i.ZERO, screen)
+	var area := _raw_safe_area()
+	if not area.has_area():
+		return full_screen
+	var inter := full_screen.intersection(area)
+	return inter if inter.has_area() else full_screen
+
+
+static func _map_screen_area(view: Vector2i, rect: Rect2, area: Rect2i) -> Rect2i:
+	var scale := rect.size / Vector2(view)
+	var from := Vector2i(((Vector2(area.position) - rect.position) / scale).ceil())
+	var to := Vector2i(((Vector2(area.end) - rect.position) / scale).floor())
+	return Rect2i(from, to - from)
+
+
+static func _is_integer_scaling() -> bool:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		return (loop as SceneTree).root.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER
+	return UserSettings.active().scaling == Scaling.SHARP
