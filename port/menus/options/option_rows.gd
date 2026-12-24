@@ -10,6 +10,21 @@ const LABEL_INTERFACE := "INTERFACE"
 const LABEL_MOVE_HUD := "MOVE HUD"
 ## Texto de la celda del mando mientras espera un botón.
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
+const ROW_FPS_COUNTER := "fps_counter"
+## Sangría de una subopción ("sub": true) en todas las vistas.
+const SUB_INDENT := 12
+
+
+static func indent_of(row: Dictionary) -> int:
+	return SUB_INDENT if bool(row.get("sub", false)) else 0
+
+
+## POSITION solo existe con FPS COUNTER encendido (A243).
+static func _append_fps_rows(rows: Array[Dictionary], settings: UserSettings) -> void:
+	rows.append({"id": ROW_FPS_COUNTER, "label": "FPS COUNTER", "type": "cycle"})
+	var current := settings if settings != null else UserSettings.active()
+	if current.fps_counter:
+		rows.append({"id": "fps_position", "label": "POSITION", "type": "cycle", "sub": true})
 
 
 ## En móvil el teclado no se configura.
@@ -45,13 +60,15 @@ static func build_row_definitions(
 
 
 ## Lista plana GENERAL de la pausa clásica.
-static func build_pause_rows(mobile: bool, include_back: bool) -> Array[Dictionary]:
+static func build_pause_rows(
+	mobile: bool, include_back: bool, settings: UserSettings = null
+) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not mobile:
 		out.append({"id": "fullscreen", "label": "FULLSCREEN"})
 	out.append({"id": "scaling", "label": "SCALING"})
 	out.append({"id": "scanlines", "label": "SCANLINES"})
-	out.append({"id": "fps_counter", "label": "FPS COUNTER"})
+	_append_fps_rows(out, settings)
 	if UserSettings.has_multiple_playable_characters():
 		out.append({"id": "hud_style", "label": "HUD STYLE"})
 	if TouchAvailability.has_interface_option():
@@ -67,7 +84,7 @@ static func build_pause_rows(mobile: bool, include_back: bool) -> Array[Dictiona
 
 ## Pestañas y sus filas en el orden estándar (VIDEO, CONTROLS, GAME, ENGINE).
 static func build_tabs(
-	mobile: bool, has_touch: bool, include_back: bool = true
+	mobile: bool, has_touch: bool, include_back: bool = true, settings: UserSettings = null
 ) -> Array[Dictionary]:
 	var video_rows: Array[Dictionary] = [
 		{"id": "screen_size", "label": "SCREEN SIZE", "type": "cycle"},
@@ -76,7 +93,7 @@ static func build_tabs(
 		video_rows.append({"id": "fullscreen", "label": "FULLSCREEN", "type": "cycle"})
 	video_rows.append({"id": "scaling", "label": "SCALING", "type": "cycle"})
 	video_rows.append({"id": "scanlines", "label": "SCANLINES", "type": "cycle"})
-	video_rows.append({"id": "fps_counter", "label": "FPS COUNTER", "type": "cycle"})
+	_append_fps_rows(video_rows, settings)
 	if UserSettings.has_multiple_playable_characters():
 		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
 	if TouchAvailability.has_interface_option():
@@ -127,6 +144,7 @@ static func build_touch_rows(
 			rows.append(_bar_row(settings, id, str(row_def["label"])))
 		else:
 			rows.append(_value_row(settings, id, str(row_def["label"])))
+		rows[-1]["sub"] = bool(row_def.get("sub", false))
 	return rows
 
 
@@ -169,7 +187,11 @@ static func _value_row(settings: UserSettings, id: String, label: String) -> Dic
 	var value := OptionValues.label(settings, id)
 	if MenuAudio.TOGGLE_LABELS.has(value):
 		return {"id": id, "label": label, "type": "switch", "value": value == "ON"}
-	var widest := "DIRECTIONAL" if id == "stick_mode" else "CLASSIC"
+	var widest := "CLASSIC"
+	if id == "stick_mode":
+		widest = "DIRECTIONAL"
+	elif id == "fps_position":
+		widest = "BOTTOM RIGHT"
 	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}
 
 

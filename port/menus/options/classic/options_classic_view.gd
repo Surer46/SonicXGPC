@@ -352,7 +352,7 @@ func _arrange_rows(
 		var band := Vector2i(_margin_x(), _view.x - _margin_x())
 		if not avoid.is_empty():
 			band = _band(y, avoid)
-		_option_rows[i].layout(band.x, band.y, y)
+		_option_rows[i].layout(band.x + OptionRows.indent_of(_rows[i]), band.y, y)
 	return 0
 
 
@@ -413,12 +413,12 @@ func _arrange_scrolled(touch_rects: Array[Rect2], selected_row: int, scroll_offs
 			continue
 		var y := LIST_START_Y + (i - win.x) * scroll_step
 		var band := _band(y, touch_rects)
-		_option_rows[i].layout(band.x, band.y, y)
+		_option_rows[i].layout(band.x + OptionRows.indent_of(_rows[i]), band.y, y)
 	return win.x
 
 
 func _required_row_width(row_def: Dictionary) -> int:
-	var lbl_w := UiText.text_width(str(row_def["label"]))
+	var lbl_w := OptionRows.indent_of(row_def) + UiText.text_width(str(row_def["label"]))
 	if str(row_def["type"]) != "cycle":
 		return lbl_w
 	var arrow_w := UiText.text_width(">")

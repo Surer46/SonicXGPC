@@ -14,6 +14,15 @@ enum AnimationStyle { SMOOTH, CLASSIC }
 enum DoomsdayForm { HYPER, SUPER }
 ## Qué interfaz de menús usar con un mando en el móvil (A221).
 enum InterfaceMode { AUTO, TOUCH, CLASSIC }
+## Esquina del contador de FPS (A243).
+enum FpsPosition { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+const FPS_POSITION_NAMES := {
+	"top_left": FpsPosition.TOP_LEFT,
+	"top_right": FpsPosition.TOP_RIGHT,
+	"bottom_left": FpsPosition.BOTTOM_LEFT,
+	"bottom_right": FpsPosition.BOTTOM_RIGHT,
+}
 
 const SECTION_VIDEO := ScreenMode.CONFIG_SECTION
 const SECTION_GAME := "game"
@@ -26,6 +35,7 @@ const KEY_FULLSCREEN := "fullscreen"
 const KEY_SCALING := "scaling"
 const KEY_SCANLINES := "scanlines"
 const KEY_FPS_COUNTER := "fps_counter"
+const KEY_FPS_POSITION := "fps_position"
 const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
@@ -84,6 +94,7 @@ var fullscreen: bool = false
 var scaling: ScreenMode.Scaling = ScreenMode.DEFAULT_SCALING
 var scanlines: bool = false
 var fps_counter: bool = false
+var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
 var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
@@ -178,6 +189,7 @@ func reset_to_defaults() -> void:
 	scaling = ScreenMode.DEFAULT_SCALING
 	scanlines = false
 	fps_counter = false
+	fps_position = FpsPosition.BOTTOM_RIGHT
 	hud_style = HudStyle.PLUS
 	animation = AnimationStyle.SMOOTH
 	doomsday_form = DoomsdayForm.HYPER
@@ -375,6 +387,11 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_fps) == TYPE_BOOL:
 			fps_counter = raw_fps
 
+	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_POSITION):
+		var raw_corner: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_POSITION)
+		if typeof(raw_corner) == TYPE_STRING and FPS_POSITION_NAMES.has(raw_corner):
+			fps_position = FPS_POSITION_NAMES[raw_corner]
+
 	if cfg.has_section_key(SECTION_VIDEO, KEY_HUD_STYLE):
 		var raw_hud_style: Variant = cfg.get_value(SECTION_VIDEO, KEY_HUD_STYLE)
 		if typeof(raw_hud_style) == TYPE_STRING and HUD_STYLE_NAMES.has(raw_hud_style):
@@ -523,6 +540,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_VIDEO, KEY_SCALING, ScreenMode.SCALING_NAMES.find_key(scaling))
 	cfg.set_value(SECTION_VIDEO, KEY_SCANLINES, scanlines)
 	cfg.set_value(SECTION_VIDEO, KEY_FPS_COUNTER, fps_counter)
+	cfg.set_value(SECTION_VIDEO, KEY_FPS_POSITION, FPS_POSITION_NAMES.find_key(fps_position))
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))

@@ -93,6 +93,7 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 	_build_nodes()
 	_setup_done = true
 	UserSettings.subscribe(self, apply_settings)
+	ScreenOccupancy.register(self)
 	apply_settings()
 
 
@@ -234,6 +235,18 @@ func piece_rect(piece_id: String) -> Rect2i:
 	if _buttons.has(piece_id):
 		return _buttons[piece_id]["rect"]
 	return Rect2i()
+
+
+## Zonas que tapan la palanca y los botones visibles (ver ScreenOccupancy).
+func screen_occupied_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not visible or not _setup_done:
+		return out
+	out.append(Rect2(_stick_rect))
+	for id: String in _buttons:
+		if is_button_visible(id):
+			out.append(Rect2(piece_rect(id)))
+	return out
 
 
 ## Destino de la perilla (lo que manda la palanca); lo usan las pruebas que ya

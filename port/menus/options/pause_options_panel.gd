@@ -68,7 +68,17 @@ func open(view: Vector2i, settings: UserSettings, mobile: bool) -> void:
 	selected_tab = 0
 	_touch_mode = TouchAvailability.use_touch_view()
 	_ensure_nodes()
+	ScreenOccupancy.register(self)
 	_rebuild()
+
+
+## La vista táctil llena la pantalla; el recuadro clásico también son textos.
+func screen_occupied_rects() -> Array[Rect2]:
+	var shown := is_visible_in_tree() if is_inside_tree() else visible
+	var none: Array[Rect2] = []
+	if not shown or _editor != null:
+		return none
+	return text_rects()
 
 
 ## La vista cambió con el panel abierto; el recuadro clásico llega por set_box().
@@ -216,7 +226,7 @@ func _on_gamepad_changed() -> void:
 		if _touch_mode or controls_tab().selected_column == BindingCapture.COL_GAMEPAD:
 			_capture.cancel()
 	if _touch_mode:
-		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false)
+		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
 		_push_touch()
 	else:
 		# La fila INTERFACE entra o sale: la elegida sigue siendo la misma.
@@ -392,7 +402,7 @@ func _rebuild() -> void:
 	_background.visible = false
 	_header.visible = false
 
-	_rows = OptionRows.build_pause_rows(_mobile, _back_row)
+	_rows = OptionRows.build_pause_rows(_mobile, _back_row, _settings)
 	if page == Page.CONTROLS:
 		var rows := OptionRows.build_row_definitions(_has_touch(), _back_row)
 		_classic.set_controls(rows, _settings, _capture, OptionRows.show_keyboard(_mobile))
@@ -407,7 +417,7 @@ func _rebuild() -> void:
 ## las filas y la casilla que se asigna.
 func _build_touch() -> void:
 	_ensure_nodes()
-	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false)
+	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
 	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
 	if _current_tab_id() == "controls":
 		var ctrl_rows: Array[Dictionary] = []
@@ -588,7 +598,7 @@ func _back() -> void:
 
 
 func _index_of(id: String) -> int:
-	var rows := OptionRows.build_pause_rows(_mobile, _back_row)
+	var rows := OptionRows.build_pause_rows(_mobile, _back_row, _settings)
 	for i in rows.size():
 		if str(rows[i]["id"]) == id:
 			return i
@@ -634,6 +644,8 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 	if id == OptionRows.ROW_INTERFACE:
 		# La fila está en VIDEO: ahí se queda la vista táctil.
 		selected_tab = 0
+	elif id == OptionRows.ROW_FPS_COUNTER:
+		_rebuild_rows()
 	_on_settings_changed()
 	if id == "screen_size":
 		var next_view := ScreenMode.size_of(_settings.aspect)
@@ -647,6 +659,16 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 	# Suena después de aplicar: el volumen nuevo ya cuenta.
 	MenuAudio.value_set(after, confirm)
 	return true
+
+
+## POSITION entra o sale: la fila elegida, encima de ella, y el desplazamiento
+## no cambian.
+func _rebuild_rows() -> void:
+	if _touch_mode:
+		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
+		return
+	_rows = OptionRows.build_pause_rows(_mobile, _back_row, _settings)
+	_classic.set_rows(_rows)
 
 
 ## Cambia de vista al momento, en vídeo y con INTERFACE elegida.
