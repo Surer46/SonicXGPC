@@ -1,0 +1,80 @@
+SONIC XG+ CLASSIC — DEMO
+=======================
+
+ESPAÑOL
+-------
+
+Qué es:
+Demo jugable de Sonic XG+ Classic, un port y mejora en Godot 4 de Sonic XG
+Classic: Community's Cut, fangame original hecho en Clickteam Fusion 2.5.
+
+Qué incluye:
+- Sonic en Final Fall, Acto 1
+- Sonic en Final Fall, Acto 2
+- The Doomsday
+
+Controles (teclado):
+- Moverse: Flecha izquierda / Flecha derecha
+- Saltar: Z o Espacio
+- Spindash: Flecha abajo + saltar
+- Peel-out: Flecha arriba + saltar
+- Boost: se activa solo al correr rápido un par de segundos
+
+Condiciones:
+Esta demo es gratuita, hecha por fans y no oficial. No tiene relación con
+SEGA ni con el equipo actual de Sonic XG. Se retirará si un autor lo pide.
+
+Créditos:
+- Sonic XG: Sir Euan y Joseph Waters (Nitemare).
+- Sonic XG Classic: Raizir y otros colaboradores, continuación no oficial de
+  la versión de 2012 de Joseph Waters.
+- Sonic XG Classic: Community's Cut: Darlex.
+- Sonic XG+ Classic (este port): Zuy.
+- Referencias técnicas: la comunidad de Sonic Retro y su Sonic Physics Guide.
+- Palanca táctil: Better Touch Controls, de MohammedZain (GameBanana).
+- Botones táctiles e iconos de mando: Refined MTC, de MohammedZain (GameBanana).
+
+Aviso legal:
+Sonic the Hedgehog, sus personajes y sus marcas son propiedad de SEGA. Este es
+un proyecto de fans sin fines de lucro, sin relación con SEGA ni respaldo suyo.
+Los gráficos y demás recursos pertenecen a sus respectivos autores.
+
+
+ENGLISH
+-------
+
+What it is:
+Playable demo of Sonic XG+ Classic, a Godot 4 port and improvement of
+Sonic XG Classic: Community's Cut, the original fangame made in Clickteam
+Fusion 2.5.
+
+What it includes:
+- Sonic in Final Fall, Act 1
+- Sonic in Final Fall, Act 2
+- The Doomsday
+
+Keyboard controls:
+- Move: Left arrow / Right arrow
+- Jump: Z or Space
+- Spindash: Down arrow + jump
+- Peel-out: Up arrow + jump
+- Boost: activates by itself after running fast for a couple of seconds
+
+Conditions:
+This demo is free, fan-made and unofficial. It is not related to SEGA or to
+the current Sonic XG team. It will be taken down if an author asks for it.
+
+Credits:
+- Sonic XG: Sir Euan and Joseph Waters (Nitemare).
+- Sonic XG Classic: Raizir and other contributors, unofficial follow-up to
+  the 2012 version by Joseph Waters.
+- Sonic XG Classic: Community's Cut: Darlex.
+- Sonic XG+ Classic (this port): Zuy.
+- Technical references: the Sonic Retro community and its Sonic Physics Guide.
+- Touch joystick: Better Touch Controls, by MohammedZain (GameBanana).
+- Touch buttons and gamepad icons: Refined MTC, by MohammedZain (GameBanana).
+
+Legal notice:
+Sonic the Hedgehog, its characters and its trademarks belong to SEGA. This is
+a non-profit fan project, not related to SEGA and not endorsed by it. Graphics
+and other assets belong to their respective authors.

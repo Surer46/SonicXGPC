@@ -18,8 +18,9 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 
 ## Distribución (no negociable)
 
-- Proyecto **personal**. El código es público en GitHub (`Surer46/SonicXGPC`), sin promoción ni publicidad.
-- No se publican versiones compiladas (ejecutables, APK ni *releases*) sin permiso explícito del autor de Community's Cut.
+- Proyecto **personal**. El código es público en GitHub (`Surer46/SonicXGPC`). Zuy puede anunciarlo y pedir opiniones donde quiera.
+- **Demo (Zuy, 2026-12-24):** se permite publicar una demo compilada con Final Fall 1 y 2 y The Doomsday sin aviso formal previo a los autores. Es gratuita, lleva créditos y el aviso de que es un proyecto de fans no oficial, y se retira si un autor lo pide. Solo se sube cuando Zuy aprueba los archivos finales y el sitio; ningún agente la publica por su cuenta.
+- Cualquier otra versión compilada, o una demo con más material, necesita otra decisión de Zuy.
 - Siempre gratuito y sin lucro. No se publica en tiendas de apps.
 
 ## Roles
