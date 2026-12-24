@@ -14,7 +14,7 @@ static func jump(p: Player) -> bool:
 	var a := (p.ground_angle - C.ANGLE_RIGHT_ANGLE) & 0xFF
 	# Se SUMA a la velocidad que ya tenía (add.w d1,x_vel / add.w d0,y_vel).
 	# Sonic_Jump: d2 = $680; bajo el agua $380 ("btst #6,status / move.w #$380,d2").
-	var force := C.UW_JUMP_FORCE if p.underwater else C.JUMP_FORCE
+	var force := p.character.uw_jump_force if p.underwater else p.character.jump_force
 	p.xsp += (MdTrig.cos_md(a) * force) >> C.SUBPIXEL_SHIFT
 	p.ysp += (MdTrig.sin_md(a) * force) >> C.SUBPIXEL_SHIFT
 	p.grounded = false
@@ -25,15 +25,13 @@ static func jump(p: Player) -> bool:
 	# Sonic_Jump pone primero los radios de pie (19/9). Si ya rodaba solo marca
 	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5: rareza de
 	# Sonic 2 que se porta tal cual (decisión pendiente para Zuy, ver entrega A3).
-	p.width_radius = C.SONIC_WIDTH_RADIUS
-	p.height_radius = C.SONIC_HEIGHT_RADIUS
+	p.set_stand_radii()
 	if p.rolling:
 		p.rolljumping = true
 		return true
 	p.rolling = true
-	p.width_radius = C.SONIC_ROLL_WIDTH_RADIUS
-	p.height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
-	p.y_sub += C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+	p.set_roll_radii()
+	p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
 	return true
 
 
@@ -271,9 +269,8 @@ static func reset_on_floor(p: Player) -> void:
 	# A257: si no cabe de pie, sigue rodando.
 	if p.rolling and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
 		p.rolling = false
-		p.width_radius = C.SONIC_WIDTH_RADIUS
-		p.height_radius = C.SONIC_HEIGHT_RADIUS
-		p.y_sub -= C.ROLL_Y_SHIFT << C.SUBPIXEL_SHIFT
+		p.set_stand_radii()
+		p.y_sub -= p.roll_y_shift() << C.SUBPIXEL_SHIFT
 	p.grounded = true
 	p.pushing = false
 	p.jumping = false

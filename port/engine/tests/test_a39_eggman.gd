@@ -494,7 +494,9 @@ func test_e_aparece_y_cae_letrero_con_knuckles() -> Variant:
 	for who: int in [C.CHARACTER_SONIC, C.CHARACTER_TAILS, C.CHARACTER_KNUCKLES]:
 		var lv := _lv()
 		var p := _add(lv, 800)
-		p.set_meta("character_id", who)
+		var cm := CharacterMoves.new()
+		cm.id = who
+		p.character = cm
 		_hold(lv, p, 800, 200)
 		started.append(lv.eggman.started)
 		lv.free()
@@ -502,7 +504,9 @@ func test_e_aparece_y_cae_letrero_con_knuckles() -> Variant:
 		return "Sonic, Tails, Knuckles: %s" % str(started)
 	var lv := _lv()
 	var p := _add(lv, 800)
-	p.set_meta("character_id", C.CHARACTER_KNUCKLES)
+	var cm := CharacterMoves.new()
+	cm.id = C.CHARACTER_KNUCKLES
+	p.character = cm
 	_hold(lv, p, 800, 290)
 	for hit in C.EGGMAN_HITS:
 		_stomp(lv, p)

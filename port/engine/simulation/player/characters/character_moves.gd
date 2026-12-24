@@ -1,8 +1,23 @@
 class_name CharacterMoves
 extends RefCounted
-## Puntos del tick donde interviene el personaje del jugador (A282). La base no
-## hace nada: con ella solo quedan los movimientos comunes. Cada jugador tiene su
-## propia instancia (regla 6c).
+## Puntos del tick donde interviene el personaje del jugador (A282) y sus datos
+## de medidas, salto e identidad (A283). La base no añade habilidades: con ella
+## solo quedan los movimientos comunes. Cada jugador tiene su propia instancia
+## (regla 6c).
+
+const C = preload("res://engine/physics_constants.gd")
+
+## Identificador del personaje (C.CHARACTER_*).
+var id := C.CHARACTER_SONIC
+## Radios de colisión de pie.
+var width_radius := C.SONIC_WIDTH_RADIUS
+var height_radius := C.SONIC_HEIGHT_RADIUS
+## Radios de colisión rodando.
+var roll_width_radius := C.SONIC_ROLL_WIDTH_RADIUS
+var roll_height_radius := C.SONIC_ROLL_HEIGHT_RADIUS
+## Fuerza de salto fuera y dentro del agua.
+var jump_force := C.JUMP_FORCE
+var uw_jump_force := C.UW_JUMP_FORCE
 
 ## Resultado de air_begin(): TAKEN se queda con el tick; LEAPT sigue con el aire
 ## normal, pero sin acción del personaje en este tick.

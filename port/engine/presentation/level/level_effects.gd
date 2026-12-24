@@ -511,15 +511,11 @@ func _spawn_monitor(m: Monitor) -> void:
 		_spawn(KIND_ICON, ICON_HANDLES[m.content], anim, at, life)
 
 
-## Personaje de p, como KnuxRock.is_knuckles: Player aún no declara
-## character_id; se lee la propiedad si existiera y si no la metadata. Sin dato,
-## Sonic.
+## Personaje de p (su ficha). Sin jugador, Sonic.
 static func _character_of(p: Player) -> int:
 	if p == null:
 		return PhysicsC.CHARACTER_SONIC
-	var id: Variant = p.get("character_id") if "character_id" in p \
-		else p.get_meta("character_id", PhysicsC.CHARACTER_SONIC)
-	return clampi(int(id), 0, ICON_1UP_ANIMS.size() - 1)
+	return clampi(p.character_id, 0, ICON_1UP_ANIMS.size() - 1)
 
 
 ## Anillos gigantes que dejan de estar puestos: animación de desaparición.

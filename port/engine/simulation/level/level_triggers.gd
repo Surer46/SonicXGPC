@@ -122,7 +122,7 @@ static func player_box(p: Player) -> Rect2i:
 ## borde inferior extendido a max(14, y_radius + 1) para compensar Sonic Worlds
 ## (y_radius 14) frente a Sonic 2 (y_radius 19).
 static func character_sensor_box(p: Player) -> Rect2i:
-	var yr := C.SONIC_ROLL_HEIGHT_RADIUS if p.rolling else C.SONIC_HEIGHT_RADIUS
+	var yr := p.character.roll_height_radius if p.rolling else p.character.height_radius
 	var bottom := maxi(C.FUSION_CHAR_SENSOR_BOTTOM, yr + C.FUSION_CHAR_SENSOR_FLOOR_MARGIN)
 	return Rect2i(
 		p.pixel_x() - C.FUSION_CHAR_SENSOR_LEFT,

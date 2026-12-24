@@ -139,7 +139,10 @@ static func _jump_trace(shield: int, second_press: bool, invincible: bool, chara
 	var p := H.make_player(H.flat_floor_map(), src)
 	p.shield = shield
 	p.invincible = invincible
-	p.set_meta("character_id", character)
+	if character != p.character_id:
+		var cm := CharacterMoves.new()
+		cm.id = character
+		p.character = cm
 	var out: Array = []
 	for i in 39:
 		p.step()

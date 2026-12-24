@@ -188,8 +188,18 @@ var shield := 0:
 		if v != shield:
 			cancel_shield_move()
 		shield = v
-## Movimientos propios del personaje (A282). Una instancia por jugador.
-var character: CharacterMoves = SonicMoves.new()
+## Movimientos propios y ficha del personaje (A282, A283). Una instancia por jugador.
+var character: CharacterMoves = SonicMoves.new():
+	set(v):
+		character = v
+		if rolling:
+			set_roll_radii()
+		else:
+			set_stand_radii()
+## Identificador del personaje según su ficha (C.CHARACTER_*). Solo lectura.
+var character_id: int:
+	get:
+		return character.id
 ## Habilidad de escudo en curso (CharacterMoves.shield_move). Solo lectura.
 var shield_move: int:
 	get:
@@ -294,6 +304,23 @@ func _physics_process(_delta: float) -> void:
 	if driven_by_level:
 		return
 	step()
+
+
+## Diferencia entre el alto de pie y rodando de la ficha del personaje.
+func roll_y_shift() -> int:
+	return character.height_radius - character.roll_height_radius
+
+
+## Aplica los radios de pie de la ficha del personaje (sin mover y_sub).
+func set_stand_radii() -> void:
+	width_radius = character.width_radius
+	height_radius = character.height_radius
+
+
+## Aplica los radios de rodar de la ficha del personaje (sin mover y_sub).
+func set_roll_radii() -> void:
+	width_radius = character.roll_width_radius
+	height_radius = character.roll_height_radius
 
 
 ## Coloca el centro del jugador en el píxel (px, py), con subpíxel 0.
