@@ -367,20 +367,22 @@ func _step_entry_rebound() -> void:
 func _step_victory(view_size: Vector2i) -> void:
 	if victory_exited_screen:
 		return
-	ysp_sub = _approach(ysp_sub, 0, PhysicsConstants.FLIGHT_ACCEL_Y)
+	var target_speed := 0
+	if victory_timer >= PhysicsConstants.FLIGHT_VICTORY_SLOW_END_TICK:
+		target_speed = PhysicsConstants.FLIGHT_VICTORY_FAST_SPEED_SUB
+	elif victory_timer >= PhysicsConstants.FLIGHT_VICTORY_WAIT_TICKS:
+		target_speed = PhysicsConstants.FLIGHT_VICTORY_SLOW_SPEED_SUB
+	ysp_sub = _approach(ysp_sub, target_speed, PhysicsConstants.FLIGHT_ACCEL_Y)
+	xsp_sub = _approach(xsp_sub, target_speed, PhysicsConstants.FLIGHT_ACCEL_X)
 	y_sub += ysp_sub
-	if victory_timer < PhysicsConstants.FLIGHT_VICTORY_WAIT_TICKS:
-		xsp_sub = _approach(xsp_sub, 0, PhysicsConstants.FLIGHT_ACCEL_X)
-		x_sub += xsp_sub
-	else:
-		xsp_sub = mini(
-			xsp_sub + PhysicsConstants.FLIGHT_VICTORY_ACCEL_X_SUB,
-			PhysicsConstants.FLIGHT_VICTORY_MAX_SPEED_SUB
-		)
-		x_sub += xsp_sub
+	x_sub += xsp_sub
+	var max_x := (view_size.x - PhysicsConstants.FLIGHT_BOUND_RIGHT_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	if x_sub >= max_x:
+		x_sub = max_x
+		xsp_sub = 0
 	victory_timer += 1
-	var exit_x := (view_size.x + PhysicsConstants.FLIGHT_VICTORY_EXIT_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
-	if x_sub > exit_x:
+	var exit_y := (view_size.y + PhysicsConstants.FLIGHT_VICTORY_EXIT_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	if y_sub > exit_y:
 		victory_exited_screen = true
 		victory_exited.emit()
 
