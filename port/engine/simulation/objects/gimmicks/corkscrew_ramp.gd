@@ -8,7 +8,7 @@ extends RefCounted
 ## En el original son máscaras sólidas que los eventos encienden y apagan (F9
 ## G218, F10 G214). Aquí cada máscara es una trayectoria: su fila o columna
 ## exterior, ordenada en el sentido de gsp > 0. El jugador la recorre por
-## longitud de arco (Player._ramp_step) y guarda su propio estado (Player.ramp,
+## longitud de arco (PlayerRamps.ramp_step) y guarda su propio estado (Player.ramp,
 ## Player.ramp_pos; regla 6c). El objeto no cambia durante el juego.
 
 const C = preload("res://engine/physics_constants.gd")

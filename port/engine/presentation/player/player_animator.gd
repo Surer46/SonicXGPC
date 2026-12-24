@@ -435,7 +435,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 	if p.rolling:
 		return ANIM_ROLL
 	if p.gsp != 0:
-		# Con move_lock el jugador ignora izquierda/derecha (Player._move):
+		# Con move_lock el jugador ignora izquierda/derecha (PlayerGround._move):
 		# no frena aunque se pulse el lado contrario.
 		var input := p.last_input
 		var against := (p.gsp > 0 and input.left and not input.right) or (p.gsp < 0 and input.right and not input.left)
@@ -453,7 +453,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_PUSH_LEFT if p.facing_left else ANIM_PUSH_RIGHT
 	# Equilibrio (Sonic_Balance, Player.balance): en S2 Sonic_Move pone la
 	# anim antes de Sonic_Lookup/Duck, así que gana a mirar arriba. Player
-	# no da balance con move_lock; en el borde _move() impide agacharse
+	# no da balance con move_lock; en el borde PlayerGround._move impide agacharse
 	# (Sonic_Balance salta Sonic_Duck), así que balance y Duck no coinciden.
 	if p.balance > 0:
 		return ANIM_BALANCE_RIGHT
@@ -461,7 +461,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_BALANCE_LEFT
 	if p.ducking:
 		return ANIM_DUCK
-	# Mirar arriba: como Player._move, sin move_lock y en suelo plano.
+	# Mirar arriba: como PlayerGround._move, sin move_lock y en suelo plano.
 	var flat := ((p.ground_angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK) == 0
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
