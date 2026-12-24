@@ -649,6 +649,25 @@
       ]
     },
     {
+      "id": "s3k_6b",
+      "archivo": "efectos/s3k_6b.wav",
+      "categoria": "efectos",
+      "nombre": "S3K_6B",
+      "duracion_ms": 101,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        0,
+        1,
+        2,
+        3,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
       "id": "secret",
       "archivo": "efectos/secret.ogg",
       "categoria": "efectos",
