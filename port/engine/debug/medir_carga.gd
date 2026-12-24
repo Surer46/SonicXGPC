@@ -9,16 +9,24 @@ extends SceneTree
 ## Uso:
 ##   Godot_v4.7.2-stable_win64_console.exe --headless --path port \
 ##       --script res://engine/debug/medir_carga.gd -- --escena=ff1 --modo=frio
-## --escena: ff1, ff2 o dd (The Doomsday).
+## --escena: ff1, ff2, dd (The Doomsday), aid (Angel Island Destruction) o def
+## (Death Egg Fall). Las cinemáticas se miden enteras, hasta que terminan.
 ## --modo: frio (nada precargado), precarga (ScenePreloader terminado) o
 ## segunda (se entra, se sale a Act Select y se vuelve a entrar).
 ## --partes: en vez de entrar, desglosa en ms los componentes de Final Fall.
+##
+## Cada cuadro lento sale como #n(etapa anterior>etapa pendiente)=total/dibujo:
+## lo medido en el cuadro n lo gastó la etapa anterior, y la parte de dibujo
+## (sombreadores, subida de texturas) va aparte.
 
 const SCENES := {
 	"ff1": "res://levels/final_fall/final_fall_1.tscn",
 	"ff2": "res://levels/final_fall/final_fall_2.tscn",
 	"dd": "res://levels/the_doomsday/the_doomsday.tscn",
+	"aid": "res://levels/angel_island_destruction/angel_island_destruction.tscn",
+	"def": "res://levels/the_doomsday/death_egg_fall.tscn",
 }
+const CUTSCENES: Array[String] = ["aid", "def"]
 const MENU := "res://menus/act_select/act_select_screen.tscn"
 const SLOW_MS := 50.0
 const TARGET_FPS := 60
@@ -35,6 +43,9 @@ var _frames := 0
 var _last_usec := 0
 var _times: Array[float] = []
 var _marks: PackedStringArray = []
+var _draws: Array[float] = []
+var _draw_start := 0
+var _draw_ms := 0.0
 var _entry_usec := 0
 var _playable_ms := 0.0
 var _tail := 0
@@ -54,6 +65,10 @@ func _initialize() -> void:
 			_mode = arg.trim_prefix("--modo=")
 	Engine.max_fps = TARGET_FPS
 	_memory_before = OS.get_static_memory_usage()
+	RenderingServer.frame_pre_draw.connect(func() -> void:
+		_draw_start = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		_draw_ms += (Time.get_ticks_usec() - _draw_start) / 1000.0)
 
 
 func _process(_delta: float) -> bool:
@@ -73,11 +88,16 @@ func _process(_delta: float) -> bool:
 		Phase.PREPARE:
 			_prepare(elapsed)
 		Phase.ENTER:
-			# Unos fotogramas de margen para que el arranque no cuente.
-			if _frames > 10:
+			# Como en el juego, se llega desde una pantalla ya dibujada: así el
+			# arranque y los sombreadores básicos no cuentan como entrada.
+			if current_scene == null:
+				change_scene_to_file(MENU)
+				_frames = 0
+			if _frames > 60:
 				_entry_usec = now
 				_times.clear()
 				_marks.clear()
+				_draws.clear()
 				_tail = 0
 				_playable_ms = 0.0
 				# Como un menú: se prepara al empezar su fundido y entra al acabarlo.
@@ -90,8 +110,9 @@ func _process(_delta: float) -> bool:
 				return true
 		Phase.LEAVE:
 			if _frames > 30:
-				_frames = 10
+				_frames = 0
 				_phase = Phase.ENTER
+	_draw_ms = 0.0
 	return false
 
 
@@ -104,6 +125,11 @@ func _prepare(elapsed: float) -> void:
 	if not ScenePreloader.is_started():
 		_preload_usec = Time.get_ticks_usec()
 		ScenePreloader.start([], true)
+	# A245: una cinemática se prepara además mientras se juega el nivel anterior.
+	if ScenePreloader.is_finished() and CUTSCENES.has(_scene_key):
+		LevelGate.prepare(SCENES[_scene_key])
+		if not LevelGate.job().is_done():
+			return
 	if ScenePreloader.is_finished():
 		_preload_ms = (Time.get_ticks_usec() - _preload_usec) / 1000.0
 		print("precarga completa ms=%.0f peor_cuadro=%.0f ms retenido=%.1f MB texturas=%.1f MB" % [
@@ -114,6 +140,7 @@ func _prepare(elapsed: float) -> void:
 
 func _measure(elapsed: float, now: int) -> bool:
 	_times.append(elapsed)
+	_draws.append(_draw_ms)
 	_fade += 1
 	if _fade == ActSelectScreen.FADE_OUT_TICKS:
 		LevelGate.go(self, SCENES[_scene_key])
@@ -122,8 +149,14 @@ func _measure(elapsed: float, now: int) -> bool:
 	var mark := "puerta"
 	if entered:
 		var card: Variant = scene.get("act_card")
-		mark = str(scene.call("staged_stage_name"))
-		if not is_instance_valid(card) or (card as ActCard).tick >= ActCard.END_TICK:
+		mark = str(scene.call("staged_stage_name")) if scene.has_method("staged_stage_name") else "-"
+		if CUTSCENES.has(_scene_key):
+			scene.set("auto_change_scene", false)
+			if _playable_ms == 0.0 and mark in ["-", "DONE"]:
+				_playable_ms = (now - _entry_usec) / 1000.0
+			if scene.call("is_finished"):
+				_tail = TAIL_FRAMES
+		elif not is_instance_valid(card) or (card as ActCard).tick >= ActCard.END_TICK:
 			if _playable_ms == 0.0:
 				_playable_ms = (now - _entry_usec) / 1000.0
 			_tail += 1
@@ -149,7 +182,8 @@ func _report() -> void:
 		worst = maxf(worst, _times[i])
 		blocked += maxf(0.0, _times[i] - budget)
 		if _times[i] > SLOW_MS:
-			slow.append("#%d(%s)=%.0f" % [i, _marks[i], _times[i]])
+			slow.append("#%d(%s>%s)=%.0f/%.0f" % [i, _marks[maxi(i - 1, 0)], _marks[i],
+					_times[i], _draws[i]])
 	print("escena=%s modo=%s vuelta=%d peor=%.0f ms bloqueado=%.0f ms hasta_jugar=%.0f ms cuadros_lentos=%s" % [
 			_scene_key, _mode, _round, worst, blocked, _playable_ms, str(slow)])
 	print("memoria retenida=%.1f MB texturas=%.1f MB" % [_retained_mb(), _texture_mb()])

@@ -156,6 +156,22 @@ func setup(
 	return true
 
 
+## Todas las imágenes de la cinemática (LevelGate las pide en hilo).
+static func texture_paths() -> PackedStringArray:
+	return FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH).image_paths()
+
+
+## Materiales que la cinemática usará, para compilarlos antes de empezar.
+func materials() -> Array[Material]:
+	return [_or_material, _add_material, _hyper_material if _hyper else null]
+
+
+## Carga todas las texturas, para que ninguna se suba a mitad de la escena.
+func preload_textures() -> void:
+	for id: String in _assets.data.get("imagenes", {}):
+		_assets.load_image_texture(int(id))
+
+
 ## Centra el frame y cubre toda la vista con el fundido.
 func set_view_size(p_view_size: Vector2i) -> void:
 	if p_view_size.x > 0 and p_view_size.y > 0:

@@ -84,12 +84,15 @@ var _preloaded_count: int = 0
 var _setup_done: bool = false
 
 
-func setup(p_sim: AngelIslandDestructionSim, p_view_size: Vector2i) -> bool:
+## Las tablas pueden venir ya leídas (A245).
+func setup(p_sim: AngelIslandDestructionSim, p_view_size: Vector2i,
+		p_demo: FlightSceneAssets = null, p_complete: FlightSceneAssets = null) -> bool:
 	if p_sim == null:
 		return false
 	_sim = p_sim
-	_demo_assets = FlightSceneAssets.load_from_json(D.DEMO_ESCENA_JSON)
-	_complete_assets = FlightSceneAssets.load_from_json(D.COMPLETE_ESCENA_JSON)
+	_demo_assets = p_demo if p_demo != null else FlightSceneAssets.load_from_json(D.DEMO_ESCENA_JSON)
+	_complete_assets = p_complete if p_complete != null \
+			else FlightSceneAssets.load_from_json(D.COMPLETE_ESCENA_JSON)
 	if _demo_assets == null or not _demo_assets.is_valid():
 		return false
 	if _complete_assets == null or not _complete_assets.is_valid():
@@ -164,33 +167,29 @@ func _build_nodes() -> void:
 	add_child(_whiteout)
 
 
+## Todas las imágenes que dibuja la cinemática (LevelGate las pide en hilo).
+static func texture_paths() -> PackedStringArray:
+	var out := FlightSceneAssets.load_from_json(D.DEMO_ESCENA_JSON).image_paths(DEMO_PRELOAD_HANDLES)
+	out.append_array(FlightSceneAssets.load_from_json(D.COMPLETE_ESCENA_JSON)
+			.image_paths(COMPLETE_PRELOAD_HANDLES))
+	return out
+
+
+## Materiales que la cinemática usará, para compilarlos antes de empezar.
+func materials() -> Array[Material]:
+	return [_or_material, _perspective_rect.material, _add_material]
+
+
 func _preload_used_textures() -> int:
-	var loaded := 0
-	loaded += _preload_from_json(D.DEMO_ESCENA_JSON, _demo_assets, DEMO_PRELOAD_HANDLES)
-	loaded += _preload_from_json(D.COMPLETE_ESCENA_JSON, _complete_assets, COMPLETE_PRELOAD_HANDLES)
-	return loaded
+	return (_preload_handles(_demo_assets, DEMO_PRELOAD_HANDLES)
+			+ _preload_handles(_complete_assets, COMPLETE_PRELOAD_HANDLES))
 
 
-static func _preload_from_json(json_path: String, assets: FlightSceneAssets, handles: Array[int]) -> int:
-	if not FileAccess.file_exists(json_path):
-		return 0
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return 0
-	var objs: Dictionary = (parsed as Dictionary).get("objetos", {})
-	var seen: Dictionary = {}
+static func _preload_handles(assets: FlightSceneAssets, handles: Array[int]) -> int:
 	var count := 0
-	for h in handles:
-		var key := str(h)
-		if not objs.has(key):
-			continue
-		var imgs: Array = (objs[key] as Dictionary).get("imagenes", [])
-		for img_var in imgs:
-			var img_id := int(img_var)
-			if seen.has(img_id):
-				continue
-			seen[img_id] = true
-			if assets.load_image_texture(img_id) != null:
+	for handle in handles:
+		for image: Variant in assets.object_data(handle).get("imagenes", []):
+			if assets.load_image_texture(int(image)) != null:
 				count += 1
 	return count
 

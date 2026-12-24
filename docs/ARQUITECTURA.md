@@ -45,7 +45,7 @@ port/
    │  └─ camera/              decide qué se ve y a qué objetos afecta
    ├─ presentation/           cómo se ve; lee la simulación, nunca la modifica
    │  ├─ player/              escena, animaciones y efectos del jugador
-   │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`, también para el vuelo; a un nivel o cinemática se entra por `levels/level_gate.gd`, que carga en hilo y nunca cambia de escena antes de tenerlo todo) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
+   │  ├─ level/               objetos, efectos, decorado, fondo, montaje repartido tras la tarjeta (`ActLoader`, también para el vuelo; a un nivel o cinemática se entra por `levels/level_gate.gd`, que carga en hilo y nunca cambia de escena antes de tenerlo todo; con `prepare_ahead()` carga mientras se juega la cinemática que sigue, con las imágenes y sonidos que ella declara en `prewarm_paths()`), montaje repartido de las cinemáticas tras una cubierta lisa (`CutsceneMount`: el tick 0 espera a que esté todo y los sombreadores se dibujan antes) y liberación de la caché al cambiar de zona (`LevelZoneCache`; la zona es la carpeta de sus escenas)
    │  ├─ flight/              activos, fondo animado, paleta Hyper, vista de peligros/efectos, jefe y jugador en vuelo (`FlightSceneAssets`, `FlightBackdrop`, `HyperPalette`, `FlightHazardsView`, `FlightBossView`, `FlightPlayerView`)
    │  ├─ hud/
    │  ├─ ui/                  piezas comunes de interfaz (fuente, texto, barra, fondo y encabezado de menú, menú de pausa, iconos de mando), montaje y cambio de vista de las pantallas (`MenuViews`, `menu_views.gd`)

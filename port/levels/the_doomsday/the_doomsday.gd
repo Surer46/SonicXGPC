@@ -209,9 +209,12 @@ func _ready() -> void:
 	_act_loader.start_steps(_view_steps())
 	if act_card == null:
 		_act_loader.flush()
+		LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
 		return
 	act_card.finished.connect(func() -> void:
 		flush_staged_setup()
+		# A245: la cinemática que sigue se carga mientras se juega.
+		LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
 		if is_instance_valid(_level_audio):
 			_level_audio.set_presentation(false)
 		if is_instance_valid(touch_controls):

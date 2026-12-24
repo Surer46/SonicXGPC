@@ -102,6 +102,17 @@ func setup(
 	# La fila de vuelta se elige después de crear la vista.
 	_push_state()
 	MenuAudio.enter()
+	_prepare_continue()
+
+
+## A245: el nivel que abriría CONTINUE se prepara al enseñarse el menú.
+func _prepare_continue() -> void:
+	var slot := SaveStore.last_slot
+	if not auto_change_scene or slot == SaveStore.NO_SAVE \
+			or not visible_row_ids().has(ROW_ID_CONTINUE) \
+			or not bool(SaveStore.get_slot(slot).get("occupied", false)):
+		return
+	LevelGate.prepare_ahead(SaveStore.start_scene(slot))
 
 
 func _physics_process(_delta: float) -> void:
@@ -457,4 +468,4 @@ func _go_to_scene(target: String) -> void:
 	if auto_change_scene and is_inside_tree():
 		var tree := get_tree()
 		if tree != null:
-			tree.change_scene_to_file(target)
+			LevelGate.go(tree, target)

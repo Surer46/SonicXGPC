@@ -99,6 +99,7 @@ func _ready() -> void:
 			act_card.finished.connect(_on_act_card_finished)
 		else:
 			_act_loader.flush()
+			_prepare_cutscene()
 
 
 ## A167: nueva vista a mitad de nivel. Entre ticks: se llama desde _process().
@@ -136,6 +137,14 @@ func _on_act_card_finished() -> void:
 		touch_controls.suppressed = false
 	if is_instance_valid(hud):
 		hud.sync_touch_layout()
+	_prepare_cutscene()
+
+
+## A245: si tras este acto va una cinemática, se carga mientras se juega.
+func _prepare_cutscene() -> void:
+	var next := ActCatalog.cutscene_after(scene_file_path)
+	if next != "" and ActCatalog.scene_exists(next):
+		LevelGate.prepare_ahead(next)
 
 
 ## A174: ¿está la tarjeta de presentación en pantalla? Lo consulta el montaje
