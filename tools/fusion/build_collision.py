@@ -84,6 +84,19 @@ NEIGHBORHOOD_ANGLE_RADIUS = 8
 FLAT_FLOOR_ANGLE_TOLERANCE = 16
 WALL_RIGHT_ANGLE = 64   # 0x40 (90 deg, solid on left, right edge of platform)
 WALL_LEFT_ANGLE = 192   # 0xC0 (270 deg, solid on right, left edge of platform)
+CEILING_ANGLE = 128     # 0x80 (180 deg, flat ceiling)
+NOTCH_MAX_GAP = 27      # Sonic is 28 px tall rolled up, so he never fits in a notch
+NOTCH_MAX_DEPTH = 32    # deeper gaps are passages
+NOTCH_MIN_DEPTH = 6     # shallower: the widest point of a smooth loop curve
+NOTCH_MIN_HEIGHT = 4
+NOTCH_MIN_PIXELS = 20
+NOTCH_BACK_FRACTION = 0.75
+LEDGE_MIN_COLUMNS = 5
+LEDGE_CLEARANCE = 4
+CURVE_LOOKAHEAD_CELLS = 6
+CURVE_ANGLE_STEP = 32
+FRINGE_MIN_JUMP = 4
+FRINGE_MIN_REVERSALS = 3
 GENERATOR_ID = "tools/fusion/build_collision.py"
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
@@ -559,6 +572,186 @@ def _is_flat_floor_wall_base(
     return nb["heights"][nb_col] == floor_h
 
 
+def find_edge_notches(
+    full_bytes: bytes, top_bytes: bytes, bw: int, bh: int
+) -> list[tuple[int, list[tuple[int, int]]]]:
+    """Find shallow notches on the vertical edges of platforms (A256, rule 1).
+
+    A candidate pixel is air whose vertical air run is shorter than Sonic (at most
+    NOTCH_MAX_GAP px) with full-solid pixels above and below. Because a column is a
+    candidate only when both lips cover it, the fill ends flush with the lip that
+    sticks out the least. A 4-connected group of candidates is a notch when it is
+    NOTCH_MIN_DEPTH to NOTCH_MAX_DEPTH px deep, at least NOTCH_MIN_HEIGHT px tall, has solid
+    at the back and open air on the other side (corridors, curves and closed holes
+    do not qualify) and touches no top-only cell.
+
+    Returns (wall_angle, pixels) per notch: 0x40 when the back is on the left,
+    0xC0 when it is on the right.
+    """
+    cand = bytearray(bw * bh)
+    for x in range(bw):
+        column = full_bytes[x::bw]
+        y = column.find(0)
+        while y >= 0:
+            end = y + 1
+            while end < bh and not column[end]:
+                end += 1
+            if y > 0 and end < bh and end - y <= NOTCH_MAX_GAP:
+                for yy in range(y, end):
+                    cand[yy * bw + x] = 1
+            y = column.find(0, end)
+
+    top_cells = {
+        ((i % bw) // TILE_SIZE, (i // bw) // TILE_SIZE) for i, v in enumerate(top_bytes) if v
+    }
+    notches: list[tuple[int, list[tuple[int, int]]]] = []
+    start = cand.find(1)
+    while start >= 0:
+        cand[start] = 2
+        stack = [(start % bw, start // bw)]
+        pixels: list[tuple[int, int]] = []
+        while stack:
+            x, y = stack.pop()
+            pixels.append((x, y))
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < bw and 0 <= ny < bh and cand[ny * bw + nx] == 1:
+                    cand[ny * bw + nx] = 2
+                    stack.append((nx, ny))
+        start = cand.find(1, start + 1)
+
+        rows: dict[int, tuple[int, int]] = {}
+        for x, y in pixels:
+            lo, hi = rows.get(y, (x, x))
+            rows[y] = (min(lo, x), max(hi, x))
+        width = max(r[1] for r in rows.values()) - min(r[0] for r in rows.values()) + 1
+        if not NOTCH_MIN_DEPTH <= width <= NOTCH_MAX_DEPTH or len(rows) < NOTCH_MIN_HEIGHT or len(pixels) < NOTCH_MIN_PIXELS:
+            continue
+        if any((x // TILE_SIZE, y // TILE_SIZE) in top_cells for x, y in pixels):
+            continue
+        solid_left = sum(1 for y, r in rows.items() if r[0] > 0 and full_bytes[y * bw + r[0] - 1])
+        solid_right = sum(1 for y, r in rows.items() if r[1] < bw - 1 and full_bytes[y * bw + r[1] + 1])
+        back_left = solid_left >= NOTCH_BACK_FRACTION * len(rows) and solid_right <= len(rows) // 2
+        back_right = solid_right >= NOTCH_BACK_FRACTION * len(rows) and solid_left <= len(rows) // 2
+        if back_left != back_right:
+            notches.append((WALL_RIGHT_ANGLE if back_left else WALL_LEFT_ANGLE, pixels))
+    return notches
+
+
+def fill_edge_notches(
+    full_bytes: bytes, top_bytes: bytes, bw: int, bh: int
+) -> tuple[bytes, dict[tuple[int, int], int]]:
+    """Fill the notches of find_edge_notches.
+
+    Returns the new full-solid bitmap and {(cx, cy): wall_angle} of touched cells.
+    """
+    out = bytearray(full_bytes)
+    cells: dict[tuple[int, int], int] = {}
+    for angle, pixels in find_edge_notches(full_bytes, top_bytes, bw, bh):
+        for x, y in pixels:
+            out[y * bw + x] = 255
+            cells[(x // TILE_SIZE, y // TILE_SIZE)] = angle
+    return bytes(out), cells
+
+
+def _cell_has_pixel(layer_cells: list[list[dict[str, Any] | None]], x: int, y: int) -> bool:
+    """Solid pixel as the engine sees it: unrepresentable cells are air."""
+    tile = layer_cells[y // TILE_SIZE][x // TILE_SIZE]
+    if tile is None:
+        return False
+    h = tile["heights"][x % TILE_SIZE]
+    row = y % TILE_SIZE
+    return row >= TILE_SIZE - h if h > 0 else row < -h
+
+
+def _is_exposed_wall_ledge(
+    layer_cells: list[list[dict[str, Any] | None]], cx: int, cy: int
+) -> bool:
+    """Return True if a wall-angled cell has a flat walkable top (A256, rule 2).
+
+    Same defect as A41b, in the cases it misses: a step on a taller wall, or a
+    platform edge below an unrepresentable cell. At least LEDGE_MIN_COLUMNS
+    adjacent columns of equal height must have LEDGE_CLEARANCE px of air over
+    them. As in A41b, the lip of a curved wall keeps its angle: the player landing
+    on it flows into the curve.
+    """
+    tile = layer_cells[cy][cx]
+    if tile is None or tile["solidity"] != "full":
+        return False
+    ang = tile["angle"]
+    if ang not in (WALL_RIGHT_ANGLE, WALL_LEFT_ANGLE):
+        return False
+    heights = tile["heights"]
+    inner_col = 0 if ang == WALL_RIGHT_ANGLE else TILE_SIZE - 1
+    if min(heights) < 0 or heights[inner_col] == 0:
+        return False
+    for below_cy in range(cy + 1, min(cy + 1 + CURVE_LOOKAHEAD_CELLS, len(layer_cells))):
+        below = layer_cells[below_cy][cx]
+        if below is None or below["angle"] in (0, FLAGGED_ANGLE):
+            break
+        if below["angle"] != ang:
+            if abs(below["angle"] - ang) < CURVE_ANGLE_STEP:
+                return False
+            break
+    run = 0
+    run_height = 0
+    for c, h in enumerate(heights):
+        x = cx * TILE_SIZE + c
+        top_y = (cy + 1) * TILE_SIZE - h
+        exposed = h > 0 and top_y >= LEDGE_CLEARANCE and not any(
+            _cell_has_pixel(layer_cells, x, top_y - d) for d in range(1, LEDGE_CLEARANCE + 1)
+        )
+        run = (run + 1 if h == run_height else 1) if exposed else 0
+        run_height = h
+        if run >= LEDGE_MIN_COLUMNS:
+            return True
+    return False
+
+
+def _is_ceiling_cell(tile: dict[str, Any] | None) -> bool:
+    """Full-solidity cell whose surface is only a ceiling (hanging or full columns)."""
+    if tile is None or tile["solidity"] != "full":
+        return False
+    heights = tile["heights"]
+    return min(heights) < 0 and all(h <= 0 or h == TILE_SIZE for h in heights)
+
+
+def _is_jagged_ceiling(tile: dict[str, Any] | None) -> bool:
+    """Ceiling whose profile zigzags (grass fringe); loop curves are monotonic."""
+    if not _is_ceiling_cell(tile):
+        return False
+    depth = [TILE_SIZE if h == TILE_SIZE else -h for h in tile["heights"]]
+    steps = [b - a for a, b in zip(depth, depth[1:])]
+    if max(abs(s) for s in steps) < FRINGE_MIN_JUMP:
+        return False
+    signs = [s > 0 for s in steps if s]
+    return sum(a != b for a, b in zip(signs, signs[1:])) >= FRINGE_MIN_REVERSALS
+
+
+def _is_ceiling_fringe(
+    layer_cells: list[list[dict[str, Any] | None]], cx: int, cy: int
+) -> bool:
+    """Return True if a ceiling cell carries a meaningless angle (A256, rule 3).
+
+    Either its own profile is jagged, or it sits inside a fringe or a flat
+    ceiling: both horizontal neighbours are ceilings that are jagged or 0x80.
+    With two 0x80 neighbours the cell must be far from 0x80, so that the apex of
+    a smooth curve keeps its angle.
+    """
+    tile = layer_cells[cy][cx]
+    if not _is_ceiling_cell(tile) or tile["angle"] in (CEILING_ANGLE, FLAGGED_ANGLE):
+        return False
+    if _is_jagged_ceiling(tile):
+        return True
+    if cx == 0 or cx + 1 >= len(layer_cells[cy]):
+        return False
+    sides = (layer_cells[cy][cx - 1], layer_cells[cy][cx + 1])
+    jagged = [_is_jagged_ceiling(s) for s in sides]
+    flat = [_is_ceiling_cell(s) and s["angle"] == CEILING_ANGLE for s in sides]
+    if not all(j or f for j, f in zip(jagged, flat)):
+        return False
+    return any(jagged) or abs(tile["angle"] - CEILING_ANGLE) > FLAT_FLOOR_ANGLE_TOLERANCE
+
+
 def apply_flat_floor_wall_base_to_doc(collision_doc: dict[str, Any]) -> list[dict[str, Any]]:
     """Apply _is_flat_floor_wall_base to an existing collision.json dict in-place.
 
@@ -971,6 +1164,7 @@ def build_collision_from_bitmaps(
     source_info: dict[str, Any],
     layer_switchers: list[dict[str, Any]] | None = None,
     act_label: str | None = None,
+    rule_log: list[tuple[str, str, int, int]] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Slice 1-bit collision bitmaps strip-by-strip into contract collision dict + review entries."""
     width_cells = (width_px + TILE_SIZE - 1) // TILE_SIZE
@@ -990,6 +1184,7 @@ def build_collision_from_bitmaps(
     # Process layer A then layer B in row-major order, one 16-px horizontal strip at a time
     for layer_name, full_im, top_im in [("A", a_full, a_top), ("B", b_full, b_top)]:
         full_bytes = full_im.convert("L").tobytes()
+        full_bytes, notch_cells = fill_edge_notches(full_bytes, top_im.convert("L").tobytes(), bw, bh)
         layer_cells: list[list[dict[str, Any] | None]] = []
         raw_non_empty: list[list[bool]] = []
         for cy in range(height_cells):
@@ -1033,6 +1228,8 @@ def build_collision_from_bitmaps(
                         ctx_angle = compute_neighborhood_angle(full_bytes, bw, bh, cx, cy)
                         if ctx_angle is not None:
                             tile["angle"] = ctx_angle
+                    if (cx, cy) in notch_cells and tile["angle"] != FLAGGED_ANGLE:
+                        tile["angle"] = notch_cells[(cx, cy)]
                     cell_row.append(tile)
                     if reason is not None:
                         review_entries.append(
@@ -1064,6 +1261,18 @@ def build_collision_from_bitmaps(
             cell_tile = layer_cells[cy][cx]
             assert cell_tile is not None
             cell_tile["angle"] = 0
+
+        # A256: ledges left with a wall angle, then grass fringes under ceilings.
+        all_cells = [(cx, cy) for cy in range(height_cells) for cx in range(width_cells)]
+        ledges = [c for c in all_cells if _is_exposed_wall_ledge(layer_cells, *c)]
+        for cx, cy in ledges:
+            layer_cells[cy][cx]["angle"] = 0
+        fringes = [c for c in all_cells if _is_ceiling_fringe(layer_cells, *c)]
+        for cx, cy in fringes:
+            layer_cells[cy][cx]["angle"] = CEILING_ANGLE
+        if rule_log is not None:
+            for rule, coords in (("notch", sorted(notch_cells)), ("ledge", ledges), ("fringe", fringes)):
+                rule_log.extend((rule, layer_name, cx, cy) for cx, cy in coords)
 
         layer_rows: list[list[int]] = []
         for cy in range(height_cells):
@@ -1508,6 +1717,7 @@ def build_act_collision(
     classification_path: Path,
     out_json_path: Path,
     images_dir: Path | None = None,
+    rule_log: list[tuple[str, str, int, int]] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[Image.Image, Image.Image, Image.Image, Image.Image]]:
     """Build and write collision.json for one frame index from an .mfa."""
     cls_map = load_classification(classification_path, frame_index)
@@ -1531,6 +1741,7 @@ def build_act_collision(
         source_info=source_info,
         layer_switchers=switchers,
         act_label=frame.name,
+        rule_log=rule_log,
     )
     out_json_path.parent.mkdir(parents=True, exist_ok=True)
     out_json_path.write_text(format_collision_json(collision_doc), encoding="utf-8", newline="\n")
@@ -1538,7 +1749,9 @@ def build_act_collision(
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
+    rule_log: list[tuple[str, str, int, int]] = []
     doc, reviews, bitmaps = build_act_collision(
+        rule_log=rule_log,
         mfa_path=args.mfa,
         frame_index=args.frame_index,
         classification_path=args.classification,
@@ -1547,6 +1760,10 @@ def _cmd_build(args: argparse.Namespace) -> int:
     )
     stats = compute_stats(doc, reviews)
     print(json.dumps(stats, ensure_ascii=False, indent=2))
+    for rule in ("notch", "ledge", "fringe"):
+        hits = [e for e in rule_log if e[0] == rule]
+        examples = [f"{e[1]}({e[2] * TILE_SIZE},{e[3] * TILE_SIZE})" for e in hits[:: max(1, len(hits) // 5)][:5]]
+        print(f"Rule {rule}: {len(hits)} cells, e.g. {' '.join(examples)}")
     if args.review_md:
         write_review_markdown(args.review_md, reviews)
         print(f"Wrote review markdown: {args.review_md} ({len(reviews)} entries)")

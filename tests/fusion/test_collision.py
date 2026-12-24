@@ -624,6 +624,68 @@ class TestSyntheticCollision(unittest.TestCase):
         self.assertEqual(doc_m["tiles"][doc_m["layers"]["A"][0][1]]["angle"], 0)
 
 
+def _build_shapes(
+    size: tuple[int, int], *rects: tuple[int, int, int, int]
+) -> tuple[dict, bytes]:
+    """Build a collision doc from full-solid rectangles; also return the filled bitmap."""
+    a_full, b_full, a_top, b_top = (Image.new("1", size, 0) for _ in range(4))
+    for rect in rects:
+        ImageDraw.Draw(a_full).rectangle(rect, fill=1)
+    doc, _ = build_collision.build_collision_from_bitmaps(
+        *size, a_full, b_full, a_top, b_top,
+        {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthA256"},
+    )
+    filled, _ = build_collision.fill_edge_notches(
+        a_full.convert("L").tobytes(), a_top.convert("L").tobytes(), *size
+    )
+    return doc, filled
+
+
+def _angle_at(doc: dict, cx: int, cy: int, layer: str = "A") -> int:
+    return doc["tiles"][doc["layers"][layer][cy][cx]]["angle"]
+
+
+class TestPlatformTipRules(unittest.TestCase):
+    """A256: edge notches, wall-angled ledges and ceiling fringes."""
+
+    def test_shallow_notch_is_filled_flush_with_shorter_lip(self) -> None:
+        body = (0, 16, 39, 79)
+        upper = (40, 16, 55, 31)
+        lower = (40, 48, 45, 63)
+        doc, filled = _build_shapes((96, 96), body, upper, lower)
+        for y in range(32, 48):
+            self.assertTrue(filled[y * 96 + 40] and filled[y * 96 + 45], f"row {y} not filled")
+            self.assertFalse(filled[y * 96 + 46], f"row {y} filled past the shorter lip")
+        self.assertEqual(_angle_at(doc, 2, 2), 64)
+
+    def test_tall_gap_and_deep_passage_are_not_filled(self) -> None:
+        # 32 px tall: Sonic fits. 64 px deep: a passage.
+        for rects in (
+            ((0, 16, 39, 95), (40, 16, 55, 31), (40, 64, 47, 79)),
+            ((0, 16, 15, 79), (16, 16, 79, 31), (16, 48, 79, 63)),
+        ):
+            with self.subTest(rects=rects):
+                _, filled = _build_shapes((96, 96), *rects)
+                self.assertFalse(filled[40 * 96 + 44])
+
+    def test_step_on_a_wall_gets_floor_angle_but_thin_post_keeps_wall(self) -> None:
+        # Upper wall 5 px wide, lower one 12 px: a 7 px ledge at y=32.
+        doc, _ = _build_shapes((48, 64), (0, 0, 20, 31), (0, 32, 27, 63))
+        self.assertEqual(_angle_at(doc, 1, 2), 0)
+        # A 4 px post has no walkable top.
+        doc, _ = _build_shapes((48, 64), (16, 16, 19, 47))
+        self.assertEqual(_angle_at(doc, 1, 1), 64)
+
+    def test_jagged_ceiling_is_flat_but_smooth_slope_is_not(self) -> None:
+        teeth = [7, 14, 10, 7, 14, 11, 7, 4, 11, 8, 4, 1, 8, 5, 1, 1]
+        jagged = [(x, 0, x, 15 + d) for x, d in enumerate(teeth)]
+        doc, _ = _build_shapes((16, 48), *jagged)
+        self.assertEqual(_angle_at(doc, 0, 1), 128)
+        slope = [(x, 0, x, 16 + x // 2) for x in range(16)]
+        doc, _ = _build_shapes((16, 48), *slope)
+        self.assertNotEqual(_angle_at(doc, 0, 1), 128)
+
+
 class TestRealFinalFallCollision(unittest.TestCase):
     """Integration tests on real Final Fall Act 1 & Act 2 from the extracted .mfa."""
 
@@ -752,6 +814,11 @@ class TestRealFinalFallCollision(unittest.TestCase):
                 )
                 bw = wc * 16
                 for lname, orig_full, orig_top in [("A", a_full, a_top), ("B", b_full, b_top)]:
+                    # A256 rule 1 fills edge notches before slicing.
+                    filled, _ = build_collision.fill_edge_notches(
+                        orig_full.convert("L").tobytes(), orig_top.convert("L").tobytes(), *orig_full.size
+                    )
+                    orig_full = Image.frombytes("L", orig_full.size, filled)
                     empty_rev_map = self.empty_review_cells.get((fr.name, lname), {})
                     approx_rev_map = self.approx_review_cells.get((fr.name, lname), {})
                     for coord, rsn in empty_rev_map.items():
@@ -820,10 +887,75 @@ class TestRealFinalFallCollision(unittest.TestCase):
                         f"Approx widths cells in map do not match colision_revisar.md in {fr.name} layer {lname}",
                     )
 
+    def test_platform_tip_rules_on_real_acts(self) -> None:
+        # A256: the spots reported by the probes, built in memory from the .mfa.
+        notches = {9: [(5605, 1208), (9336, 735)], 10: [(4343, 1508), (3266, 1394)]}
+        angles = {
+            9: [((390, 120), 128), ((391, 120), 128), ((396, 120), 128), ((397, 120), 128)],
+            10: [((127, 22), 0), ((594, 77), 0)],
+        }
+        for fi in (9, 10):
+            with self.subTest(frame_index=fi):
+                fr = self.mfa.read_frame(fi)
+                cls_map = build_collision.load_classification(CLASSIFICATION_PATH, fi)
+                a_full, b_full, a_top, b_top, _ = build_collision.rasterize_frame_collision(
+                    self.mfa, fr, cls_map, images_dir=IMAGES_DIR
+                )
+                log: list[tuple[str, str, int, int]] = []
+                doc, reviews = build_collision.build_collision_from_bitmaps(
+                    fr.width, fr.height, a_full, b_full, a_top, b_top,
+                    {"mfa": MFA_PATH.name, "frame_index": fi, "frame_name": fr.name},
+                    act_label=fr.name,
+                    rule_log=log,
+                )
+                for rule in ("notch", "ledge", "fringe"):
+                    hits = [e for e in log if e[0] == rule]
+                    step = max(1, len(hits) // 5)
+                    examples = [f"{l}({x * 16},{y * 16})" for _, l, x, y in hits[::step][:5]]
+                    print(f"A256 frame {fi} {rule}: {len(hits)} cells, e.g. {' '.join(examples)}")
+
+                # No filled notch may cover a layout object (32x32 px around its hotspot).
+                layout = json.loads(
+                    (REPO_ROOT / "port" / "assets" / "final_fall" / "layout" / f"act{fi - 8}.json").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                # Negative coordinates are objects parked outside the level.
+                objects = [
+                    o for o in layout["objects"] if o["kind"] != "scenery" and o["x"] >= 0 and o["y"] >= 0
+                ]
+                covered: set[str] = set()
+                for original, top in ((a_full, a_top), (b_full, b_top)):
+                    before = original.convert("L").tobytes()
+                    after, _ = build_collision.fill_edge_notches(before, top.convert("L").tobytes(), *original.size)
+                    w, h = original.size
+                    for o in objects:
+                        for y in range(max(0, o["y"] - 16), min(h, o["y"] + 16)):
+                            lo = y * w + max(0, o["x"] - 16)
+                            hi = y * w + min(w, o["x"] + 16)
+                            if before[lo:hi] != after[lo:hi]:
+                                covered.add(f"{o['object']} ({o['x']}, {o['y']})")
+                                break
+                print(f"A256 frame {fi} objects checked: {len(objects)}, covered by a notch: {sorted(covered)}")
+                self.assertEqual(covered, set())
+
+                notched = [(x, y) for rule, _, x, y in log if rule == "notch"]
+                for px, py in notches[fi]:
+                    self.assertTrue(
+                        any(abs(x * 16 + 8 - px) <= 48 and abs(y * 16 + 8 - py) <= 40 for x, y in notched),
+                        f"No notch filled near ({px}, {py})",
+                    )
+                for (cx, cy), expected in angles[fi]:
+                    self.assertEqual(_angle_at(doc, cx, cy), expected, f"Cell ({cx}, {cy})")
+                for kind, committed in (("empty", self.empty_review_cells), ("approx_widths", self.approx_review_cells)):
+                    for lname in ("A", "B"):
+                        got = {(e["cx"], e["cy"]) for e in reviews if e["kind"] == kind and e["layer"] == lname}
+                        want = set(committed.get((fr.name, lname), {}))
+                        self.assertEqual(got, want, f"{kind} review cells changed: {got ^ want}")
+
     def test_act1_loop1_regression_b3_review_cells_now_solid(self) -> None:
         # Act 1 Loop 1 crop: x 3350..4150, y 1920..2620.
         # B3 review cells with only fila_* reasons MUST now be non-empty (widths_exact=False).
-        # B3 review cells with columna_arriba_y_abajo stay empty (-1).
         doc = json.loads(ACT1_JSON_PATH.read_text(encoding="utf-8"))
         tiles = doc["tiles"]
         layer_a = doc["layers"]["A"]
@@ -853,23 +985,26 @@ class TestRealFinalFallCollision(unittest.TestCase):
             (233, 157),
             (239, 157),
         ]
-        expected_still_empty_a = [(220, 130), (239, 130), (239, 133), (233, 141)]
-        expected_still_empty_b = [(220, 130), (239, 130), (220, 133), (221, 133)]
+        # Edge notches of the platform tips: empty until A256, now filled.
+        filled_notches_a = [(220, 130), (239, 130), (239, 133), (233, 141)]
+        filled_notches_b = [(220, 130), (239, 130), (220, 133), (221, 133)]
+        # A256 also completes this approximate cell, so its widths are exact now.
+        completed_by_notch_a = {(233, 140)}
 
         for cx, cy in expected_non_empty_a:
             idx = layer_a[cy][cx]
             self.assertNotEqual(idx, -1, f"Act 1 Loop 1 Layer A ({cx}, {cy}) must not be empty")
-            self.assertFalse(tiles[idx]["widths_exact"])
+            self.assertEqual(tiles[idx]["widths_exact"], (cx, cy) in completed_by_notch_a)
 
         for cx, cy in expected_non_empty_b:
             idx = layer_b[cy][cx]
             self.assertNotEqual(idx, -1, f"Act 1 Loop 1 Layer B ({cx}, {cy}) must not be empty")
             self.assertFalse(tiles[idx]["widths_exact"])
 
-        for cx, cy in expected_still_empty_a:
-            self.assertEqual(layer_a[cy][cx], -1, f"Act 1 Loop 1 Layer A ({cx}, {cy}) has columna_* and must stay -1")
-        for cx, cy in expected_still_empty_b:
-            self.assertEqual(layer_b[cy][cx], -1, f"Act 1 Loop 1 Layer B ({cx}, {cy}) has columna_* and must stay -1")
+        for cx, cy in filled_notches_a:
+            self.assertNotEqual(layer_a[cy][cx], -1, f"Act 1 Loop 1 Layer A ({cx}, {cy}) is a filled notch")
+        for cx, cy in filled_notches_b:
+            self.assertNotEqual(layer_b[cy][cx], -1, f"Act 1 Loop 1 Layer B ({cx}, {cy}) is a filled notch")
 
     def test_regeneration_determinism_and_matches_committed_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
