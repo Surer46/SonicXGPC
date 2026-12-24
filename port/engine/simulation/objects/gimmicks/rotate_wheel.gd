@@ -6,7 +6,7 @@ extends RefCounted
 ##   G167 #1398           agarre: Player_SensorTopBig toca una barra
 ##                        (Qualifier:46 = 'Active 4'), cayendo y sin "abajo";
 ##   G163 #1337           colgado, el jugador sigue a la barra, 28 px debajo;
-##   G96 #801-#808        soltarse (Player._hang_step).
+##   G96 #801-#808        soltarse (PlayerAbilities.hang_step).
 ## En el original hay una sola rueda que #1910 lleva al ancla cercana al
 ## jugador; aquí hay una por ancla (docs/DECISIONES.md, A28). Una barra admite a
 ## varios jugadores: el estado es de cada jugador (Player.hang_wheel), regla 6c.
