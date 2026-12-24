@@ -1,8 +1,8 @@
 # Ronda demo-navidad
 
-- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 12 · cerradas 10 · por revisar 0 · en curso o en cola 2
 - **Tokens de la ronda:** 1 415 242
-- **Actualizado:** 2026-12-24 15:30
+- **Actualizado:** 2026-12-24 15:33
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -16,4 +16,5 @@
 | T273 | A280: efecto del monitor Feather (la pluma): gravedad reducida, música e icono | aceptada | Gemini | 1 | 271 390 | 2664 files changed, 180497 insertions(+), 8675 deletions(-) | [auditoría](auditoria-2026-12-24-T273.md) |
 | T278 | A285: ANIMATION CLASSIC: ritmo según la velocidad e inclinación con margen, como Sonic 3 | aceptada | DeepSeek | 1 | 123 946 | 2664 files changed, 180308 insertions(+), 8753 deletions(-) | [auditoría](auditoria-2026-12-24-T278.md) |
 | T279 | A286: carrera normal de Sonic: ciclo de piernas a la velocidad de Sonic 3 | aceptada | DeepSeek | 1 | 98 436 | 2672 files changed, 181411 insertions(+), 8790 deletions(-) | [auditoría](auditoria-2026-12-24-T279.md) |
-| T280 | A287: Final Fall 2: el monitor Super sin efecto pasa a ser la pluma | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-24-T280.md) |
+| T280 | A287: Final Fall 2: el monitor Super sin efecto pasa a ser la pluma | en cola | DeepSeek | 1 | 0 | 2682 files changed, 182280 insertions(+), 8789 deletions(-) | [auditoría](auditoria-2026-12-24-T280.md) |
+| T283 | A290: demo: preajustes de exportación para PC y Android, y recorrido de publicación probado | corriendo | Claude Code | 1 | 0 | 2672 files changed, 181477 insertions(+), 8778 deletions(-) | [auditoría](auditoria-2026-12-24-T283.md) |
