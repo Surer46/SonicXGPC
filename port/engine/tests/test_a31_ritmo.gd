@@ -30,10 +30,11 @@ static func _runner(gsp: int) -> Player:
 
 
 ## Llamadas a tick() posteriores a la del cambio en las que cambia la imagen.
+## classic elige la rotación clásica; el ritmo es el mismo en ambos modos (A285).
 static func _changes(gsp: int, classic: bool, count: int) -> Array:
 	var p := _runner(gsp)
 	var a := p.get_node("Animator") as PlayerAnimator
-	a.classic_pace = classic
+	a.classic_rotation = classic
 	a.tick()
 	var out := []
 	var last := a.frame
@@ -48,8 +49,8 @@ static func _changes(gsp: int, classic: bool, count: int) -> Array:
 	return out
 
 
-# a) En el modo nuevo, para cada velocidad, ticks por imagen <= modo clásico en
-# caminar, correr, carrera rápida, bola y peel-out.
+# a) Para cada velocidad, ticks por imagen <= ritmo original en caminar, correr,
+# carrera rápida, bola y peel-out.
 func test_a_nunca_mas_lento_que_clasico() -> Variant:
 	var p := _runner(0)
 	var data := PlayerAnimationData.for_object(PlayerAnimator.SONIC_OBJECT_HANDLE)
@@ -60,7 +61,7 @@ func test_a_nunca_mas_lento_que_clasico() -> Variant:
 			p.gsp = gsp
 			var classic_speed := clampi(PlayerAnimator.anim_speed(p, index, json_speed), 1, PlayerAnimator.SPEED_MAX)
 			var classic_ticks := float(PlayerAnimator.FRAME_STEP) / float(classic_speed)
-			var n := PlayerAnimator.anim_ticks(p, index, false, json_speed)
+			var n := PlayerAnimator.anim_ticks(p, index, json_speed)
 			var new_ticks := float(n) if n > 0 else classic_ticks
 			if new_ticks > classic_ticks + 0.0001:
 				error = "anim %d, gsp %d: nuevo %.2f > clásico %.2f" % [index, gsp, new_ticks, classic_ticks]
@@ -76,7 +77,7 @@ func test_a_nunca_mas_lento_que_clasico() -> Variant:
 			var json_speed := data.get_direction(index, 0).speed
 			var classic_speed := clampi(PlayerAnimator.anim_speed(p, index, json_speed), 1, PlayerAnimator.SPEED_MAX)
 			var classic_ticks := float(PlayerAnimator.FRAME_STEP) / float(classic_speed)
-			var n := PlayerAnimator.anim_ticks(p, index, false, json_speed)
+			var n := PlayerAnimator.anim_ticks(p, index, json_speed)
 			var new_ticks := float(n) if n > 0 else classic_ticks
 			if new_ticks > classic_ticks + 0.0001:
 				error = "peel-out tick %d (anim %d): nuevo %.2f > clásico %.2f" % [c, index, new_ticks, classic_ticks]
@@ -85,15 +86,15 @@ func test_a_nunca_mas_lento_que_clasico() -> Variant:
 	return true if error == "" else error
 
 
-# b) Tabla exacta en los dos modos, para caminar, correr, rápida y bola.
+# b) Tabla exacta, para caminar, correr, rápida y bola.
 func test_b_tabla_de_ritmo() -> Variant:
 	var p := _runner(0)
 	var data := PlayerAnimationData.for_object(PlayerAnimator.SONIC_OBJECT_HANDLE)
 	var error := ""
 	# A 0 px/tick: caminar 9, bola 5.
-	if PlayerAnimator.anim_ticks(p, 1, false) != 9 or PlayerAnimator.anim_ticks(p, 7, false) != 5:
+	if PlayerAnimator.anim_ticks(p, 1) != 9 or PlayerAnimator.anim_ticks(p, 7) != 5:
 		error = "0 px: caminar=%d (esp 9), bola=%d (esp 5)" % [
-			PlayerAnimator.anim_ticks(p, 1, false), PlayerAnimator.anim_ticks(p, 7, false)]
+			PlayerAnimator.anim_ticks(p, 1), PlayerAnimator.anim_ticks(p, 7)]
 	for i in SPEEDS_PX.size():
 		if error != "":
 			break
@@ -101,13 +102,12 @@ func test_b_tabla_de_ritmo() -> Variant:
 		for index: int in [1, 2, 29, 7]:
 			var json_speed := data.get_direction(index, 0).speed
 			var got := [
-				PlayerAnimator.anim_ticks(p, index, false, json_speed),
-				PlayerAnimator.anim_ticks(p, index, true, json_speed),
+				PlayerAnimator.anim_ticks(p, index, json_speed),
 				PlayerAnimator.anim_speed(p, index, json_speed),
 			]
 			var speeds := WALK_SPEEDS if index == 1 else (ROLL_SPEEDS if index == 7 else RUN_SPEEDS)
 			var paced := NEW_ROLL_TICKS[i] if index == 7 else (NEW_WALK_TICKS[i] if index == 1 else NEW_RUN_TICKS[i])
-			var want := [paced, 0, speeds[i]]
+			var want := [paced, speeds[i]]
 			if got != want:
 				error = "%d px, anim %d: %s, esperado %s" % [SPEEDS_PX[i], index, str(got), str(want)]
 	p.free()
@@ -119,17 +119,16 @@ func test_b_ritmo_dibujado() -> Variant:
 	for i in SPEEDS_PX.size():
 		var px := SPEEDS_PX[i]
 		var speed: int = WALK_SPEEDS[i] if px < 6 else RUN_SPEEDS[i]
-		var classic_want := []
+		var fallback_want := []
 		for k in range(1, 5):
-			classic_want.append((100 * k + speed - 1) / speed)
+			fallback_want.append((100 * k + speed - 1) / speed)
 		var n: int = NEW_WALK_TICKS[i] if px < 6 else NEW_RUN_TICKS[i]
-		var new_want := [n, 2 * n, 3 * n, 4 * n] if n > 0 else classic_want
-		var got := _changes(px * 256, false, 4)
-		if got != new_want:
-			return "nuevo, %d px: cambios %s, esperado %s" % [px, str(got), str(new_want)]
-		got = _changes(px * 256, true, 4)
-		if got != classic_want:
-			return "clásico, %d px: cambios %s, esperado %s" % [px, str(got), str(classic_want)]
+		var new_want := [n, 2 * n, 3 * n, 4 * n] if n > 0 else fallback_want
+		for classic: bool in [false, true]:
+			var got := _changes(px * 256, classic, 4)
+			if got != new_want:
+				return "%s, %d px: cambios %s, esperado %s" % [
+					"clásico" if classic else "suave", px, str(got), str(new_want)]
 	return true
 
 
@@ -141,7 +140,7 @@ func test_b_monotono_y_minimo_uno() -> Variant:
 		var previous := 1000.0
 		for gsp in range(0, 16 * 256 + 1, 64):
 			p.gsp = gsp
-			var n := PlayerAnimator.anim_ticks(p, index, false)
+			var n := PlayerAnimator.anim_ticks(p, index)
 			var eff := float(n) if n > 0 else 100.0 / float(PlayerAnimator.anim_speed(p, index, 40))
 			if eff < 1.0 or eff > previous + 0.0001:
 				error = "anim %d, gsp %d: %.2f ticks tras %.2f" % [index, gsp, eff, previous]
@@ -153,7 +152,7 @@ func test_b_monotono_y_minimo_uno() -> Variant:
 		return error
 	var slower := 1000
 	for px in range(1, 13):
-		var first: int = _changes(px * 256, false, 1)[0]
+		var first: int = _changes(px * 256, false, 1)[0]  # ritmo igual en ambos modos
 		if first < 1 or first > slower:
 			return "dibujado a %d px: %d ticks tras %d" % [px, first, slower]
 		slower = first
@@ -187,9 +186,9 @@ func test_c_tabla_del_peelout() -> Variant:
 		p.peelout_counter = row[0]
 		var index := PlayerAnimator.anim_for(p)
 		var json_speed := 40 if index == 29 else 10
-		var got := [row[0], index, PlayerAnimator.anim_ticks(p, index, false, json_speed),
+		var got := [row[0], index, PlayerAnimator.anim_ticks(p, index, json_speed),
 			PlayerAnimator.anim_speed(p, index, json_speed)]
-		if got != row or PlayerAnimator.anim_ticks(p, index, true, json_speed) != 0:
+		if got != row:
 			error = "carga: %s, esperado %s" % [str(got), str(row)]
 	p.free()
 	return true if error == "" else error
@@ -226,12 +225,9 @@ func test_c_spindash_un_tick_por_imagen() -> Variant:
 	p.spindash = true
 	for charge: int in [0, 0x200, 0x400, 0x800]:
 		p.spindash_counter = charge
-		if PlayerAnimator.anim_ticks(p, PlayerAnimator.ANIM_SPINDASH, false, 20) != 1:
+		if PlayerAnimator.anim_ticks(p, PlayerAnimator.ANIM_SPINDASH, 20) != 1:
 			p.free()
 			return "spindash carga %d: anim_ticks != 1" % charge
-		if PlayerAnimator.anim_ticks(p, PlayerAnimator.ANIM_SPINDASH, true, 20) != 0:
-			p.free()
-			return "spindash clásico carga %d: anim_ticks != 0" % charge
 	p.spindash_counter = 0
 	var a := p.get_node("Animator") as PlayerAnimator
 	a.tick()  # primer tick: elige anim 13, frame 0, frame_hold = 1
@@ -266,62 +262,34 @@ static func _script_states() -> Array:
 	return out
 
 
-## Animación y velocidad de Fusion antes de A31 para un estado de d).
-static func _old_rule(gsp: int, rolling: bool, counter: int, spindash: bool, sd_counter: int) -> Array:
-	var b := gsp / 256
-	if counter > 80:
-		return [29, 40]
-	if counter > 40:
-		return [2, 70]
-	if counter > 0:
-		return [1, counter / 4 + 20]
-	if spindash:
-		var j := sd_counter >> 8
-		return [13, j * 4 if j > 0 else 20]
-	if rolling:
-		return [7, 20 + b * 3]
-	if b < 6:
-		return [1, 7 + b * 5]
-	return [2 if b <= 7 else 29, 17 + b * 2]
-
-
-# d) El modo clásico dibuja lo mismo que antes de A31, imagen y acumulador.
-func test_d_modo_clasico_como_antes() -> Variant:
-	if PlayerAnimator.CLASSIC_PACE_DEFAULT:
-		return "el modo clásico debe estar apagado por defecto"
+# d) El modo clásico dibuja el mismo ritmo (A285): imagen y acumulador iguales
+# que en modo suave en el recorrido de estados.
+func test_d_modo_clasico_mismo_ritmo_que_suave() -> Variant:
 	var p := _runner(0)
 	var a := p.get_node("Animator") as PlayerAnimator
-	a.classic_pace = true
-	var anim := -1
-	var frame := 0
-	var acc := 0
+	var smooth := _runner(0)
+	var b := smooth.get_node("Animator") as PlayerAnimator
+	a.classic_rotation = true
 	var error := ""
 	var t := 0
 	for s: Array in _script_states():
 		t += 1
-		p.gsp = s[0]
-		p.rolling = s[1]
-		p.peelout = s[2] > 0
-		p.peelout_counter = s[2]
-		p.spindash = s[3]
-		p.spindash_counter = s[4]
+		for pl: Player in [p, smooth]:
+			pl.gsp = s[0]
+			pl.rolling = s[1]
+			pl.peelout = s[2] > 0
+			pl.peelout_counter = s[2]
+			pl.spindash = s[3]
+			pl.spindash_counter = s[4]
 		a.tick()
-		var rule := _old_rule(s[0], s[1], s[2], s[3], s[4])
-		if rule[0] != anim:
-			anim = rule[0]
-			frame = 0
-			acc = 0
-		else:
-			acc += rule[1]
-			var d := a.current_direction()
-			while acc >= 100:
-				acc -= 100
-				frame = frame + 1 if frame + 1 < d.frame_count() else d.repeat_frame
+		b.tick()
 		var got := [a.anim, a.frame, a.accumulator]
-		if got != [anim, frame, acc]:
-			error = "tick %d: %s, esperado %s" % [t, str(got), str([anim, frame, acc])]
+		var want := [b.anim, b.frame, b.accumulator]
+		if got != want:
+			error = "tick %d: %s, suave %s" % [t, str(got), str(want)]
 			break
 	p.free()
+	smooth.free()
 	return true if error == "" else error
 
 
@@ -336,7 +304,7 @@ func test_e_el_hash_del_replay_no_cambia() -> Variant:
 			s.free()
 			return why
 		var a := s.player.get_node("Animator") as PlayerAnimator
-		a.classic_pace = classic
+		a.classic_rotation = classic
 		var hash := 0
 		for i in s.file.frames.size():
 			s.level.tick()
