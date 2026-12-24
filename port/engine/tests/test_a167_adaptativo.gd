@@ -265,6 +265,9 @@ func test_h_parallax_cubre_la_vista() -> Variant:
 			lv.screen_size_override = Vector2i(w, 240)
 			px.step(lv)
 			for p: Variant in px.pieces:
+				# Una pieza CENTERED no cubre la vista: a sus lados se ve el cielo.
+				if p.h_edge == PARALLAX_SCRIPT.HEdge.CENTERED:
+					continue
 				var at: float = p.sprite.position.x
 				if at > 835 or at + p.sprite.region_rect.size.x < 835 + w:
 					error = "%d: %s en %d, caja %d" % [w, p.object, int(at), p.box_width]
