@@ -266,7 +266,7 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 			var hit_r2 := hit_r * hit_r
 			var hit_player: FlightPlayer = null
 			for p in players:
-				if not is_instance_valid(p) or p.state != FlightPlayer.State.ACTIVE:
+				if not is_instance_valid(p) or not p.touches_hazards():
 					continue
 				var dx := p.x_px() - ax
 				var dy := p.collision_y_px() - ay
@@ -295,7 +295,7 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 			var ry := float(int(r["y_sub"])) / sub_f
 			var collector: FlightPlayer = null
 			for p in players:
-				if not is_instance_valid(p) or p.state != FlightPlayer.State.ACTIVE:
+				if not is_instance_valid(p) or not p.touches_hazards():
 					continue
 				var dx := p.x_px() - rx
 				var dy := p.collision_y_px() - ry
