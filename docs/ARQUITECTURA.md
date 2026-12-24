@@ -88,7 +88,11 @@ port/
   - `levels/the_doomsday/death_egg_actor.gd`: actor de la cinemática Death Egg Fall, con los campos comunes de cada actor.
   - `engine/simulation/objects/bosses/boss_actor.gd`: base común de los jefes (`BossActor`).
 - Archivos de `engine/simulation/player/`. El estado es de `Player`; los demás módulos son funciones estáticas sobre un jugador:
-  - `player.gd` (`Player`): estado, orden del tick, movimiento en suelo y aire y API para objetos.
+  - `player.gd` (`Player`): estado, señales, posición, límites del nivel, orden del tick y API para objetos.
+  - `player_ground.gd` (`PlayerGround`): andar, frenar, pendientes y avance en el suelo.
+  - `player_air.gd` (`PlayerAir`): salto, aire, colisión en el aire y aterrizaje.
+  - `player_speeds.gd` (`PlayerSpeeds`): velocidades del momento (normal, agua, zapatillas).
+  - `player_substeps.gd` (`PlayerSubsteps`): reparto de un tick en subpasos.
   - `player_roll.gd` (`PlayerRoll`): rodar, spindash y túneles de rodar.
   - `player_abilities.gd` (`PlayerAbilities`): lo que solo hace Sonic (peel-out, salto de pared, agarre, chaos dash).
   - `player_terrain.gd` (`PlayerTerrain`): suelo, paredes y techo (AnglePos, CalcRoomInFront / OverHead), equilibrio y cambiadores de capa.
@@ -98,6 +102,42 @@ port/
   - `player_ramps.gd` (`PlayerRamps`): sacacorchos y rampas.
   - `player_shield_moves.gd` (`PlayerShieldMoves`): habilidades de los escudos.
   - `player_health.gd` (`PlayerHealth`): daño, muerte, vidas y temporizadores de estado.
+
+### Si quieres cambiar X, está en Y
+
+Los números viven en `physics_constants.gd`; los módulos solo tienen las reglas.
+
+| Quiero cambiar | Está en |
+|---|---|
+| Salto, control en el aire, aterrizaje | `PlayerAir` |
+| Aceleración, frenado, fricción | `PlayerGround` (la regla) y `PlayerSpeeds` (qué valor toca) |
+| Rodar, spindash, túneles | `PlayerRoll` |
+| Pared (salto de pared), peel-out, chaos dash, agarre | `PlayerAbilities` |
+| Choque con paredes en el suelo | `PlayerTerrain` |
+| Agua y aire | `PlayerWater` |
+| Sensores | `PlayerTerrain` y `PlayerSensors` |
+| Cámara (mirar arriba o abajo, registro de posiciones) | `PlayerLook` |
+| Sacacorchos y rampas | `PlayerRamps` |
+| Habilidades de escudo | `PlayerShieldMoves` |
+| Daño, muerte, vidas | `PlayerHealth` |
+
+Dependencias (`A → B`: A llama a B). Todos leen y escriben el estado de `Player` y usan `physics_constants.gd`.
+
+```
+Player          → PlayerGround, PlayerAir, PlayerRoll, PlayerAbilities, PlayerRamps,
+                  PlayerTerrain, PlayerWater, PlayerLook, PlayerShieldMoves, PlayerHealth
+PlayerGround    → PlayerAir, PlayerRoll, PlayerAbilities, PlayerRamps, PlayerTerrain,
+                  PlayerLook, PlayerSpeeds, PlayerSubsteps
+PlayerAir       → PlayerAbilities, PlayerTerrain, PlayerLook, PlayerShieldMoves,
+                  PlayerSpeeds, PlayerSubsteps
+PlayerRoll      → PlayerGround, PlayerAir, PlayerRamps, PlayerAbilities, PlayerTerrain
+PlayerRamps     → PlayerGround, PlayerAir, PlayerRoll, PlayerLook
+PlayerAbilities → PlayerGround, PlayerAir, PlayerTerrain, PlayerLook, PlayerShieldMoves
+PlayerHealth    → PlayerAir, PlayerLook
+PlayerTerrain   → PlayerSensors
+```
+
+Ciclos que quedan (cada movimiento entra en otro y ese reutiliza el avance del primero): Ground ↔ Roll, Ground ↔ Ramps, Ground ↔ Abilities, Air ↔ Abilities y Roll ↔ Ramps.
 
 ## Gasto por cuadro
 
@@ -123,6 +163,5 @@ Las medidas y la lista completa de excepciones están en `port/engine/tests/test
 | Dónde | Qué pasa | Arreglo previsto |
 |---|---|---|
 | `simulation/level/level.gd`, `PLAYER_SCENE` | La simulación carga la escena del jugador, que trae el animador | Que quien monta el nivel le entregue la escena |
-| `simulation/player/player.gd` | Algo más de 1000 líneas con varias responsabilidades | Sacar los movimientos de suelo y aire |
 | `presentation/level/level_parallax.gd` | Queda el estado `ff2_group_209_active`, con nombre de Final Fall | Que la zona lo entregue, como el resto de su perfil |
 | `simulation/level/` y `simulation/objects/` | Se conocen entre sí | Aceptado por ahora: los objetos necesitan el nivel para actuar |

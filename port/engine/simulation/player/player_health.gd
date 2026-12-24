@@ -196,7 +196,7 @@ static func _hurt_step(p: Player) -> void:
 	if p.below_bottom(C.LEVEL_BOUND_BOTTOM_MARGIN):
 		kill(p)
 	else:
-		p.do_level_collision()
+		PlayerAir.do_level_collision(p)
 		if p.grounded:
 			p.xsp = 0
 			p.ysp = 0

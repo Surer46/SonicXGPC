@@ -26,7 +26,7 @@ static func try_ramp(p: Player) -> bool:
 		if p.move_lock != 0:
 			p.move_lock -= 1
 	else:
-		p._slope_repel()
+		PlayerGround.slope_repel(p)
 		_ramp_check_detach(p)
 	return true
 
@@ -42,7 +42,7 @@ static func _ramp_force_roll(p: Player) -> void:
 ## sensores del mapa, y el avance por la trayectoria. En el sacacorchos
 ## horizontal ('Active 54', A45b) avanza en X sin pendiente ni fricción.
 static func ramp_step(p: Player, input: InputState) -> void:
-	if input.jump_pressed and p.ramp.allows_jump() and p._jump():
+	if input.jump_pressed and p.ramp.allows_jump() and PlayerAir.jump(p):
 		p.ramp = null
 		return
 	if p.ramp.is_horizontal_corkscrew():
@@ -54,19 +54,19 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		PlayerRoll.roll_stop_if_still(p)
 		PlayerLook.reset_scr_part2(p)
 	else:
-		p._slope_resist()
+		PlayerGround.slope_resist(p)
 		if p.move_lock == 0:
 			if input.left:
-				p._move_left()
+				PlayerGround.move_left(p)
 			if input.right:
-				p._move_right()
+				PlayerGround.move_right(p)
 		if not input.left and not input.right:
-			p._friction()
+			PlayerGround.friction(p)
 		PlayerLook.reset_scr(p)
 		PlayerRoll.roll(p, input)
 	# Flag 0 encendido: la máscara deja de ser sólida y Sonic cae.
 	if not p.ramp.accepts(p.gsp):
-		p._traction()
+		PlayerGround.traction(p)
 		_ramp_leave(p, false)
 		p.x_sub += p.xsp
 		p.y_sub += p.ysp
@@ -89,8 +89,8 @@ static func ramp_step(p: Player, input: InputState) -> void:
 			_ramp_exit(p, 0, p.ramp_pos, p.ramp.start_is_ground())
 			return
 	ramp_place(p)
-	p._level_bound()
-	p._slope_repel()
+	p.level_bound()
+	PlayerGround.slope_repel(p)
 	_ramp_check_detach(p)
 
 
@@ -99,9 +99,9 @@ static func ramp_step(p: Player, input: InputState) -> void:
 static func _corkscrew_step(p: Player, input: InputState) -> void:
 	if p.move_lock == 0:
 		if input.left:
-			p._move_left()
+			PlayerGround.move_left(p)
 		if input.right:
-			p._move_right()
+			PlayerGround.move_right(p)
 	if p.rolling:
 		PlayerRoll.roll_stop_if_still(p)
 		PlayerLook.reset_scr_part2(p)
@@ -109,7 +109,7 @@ static func _corkscrew_step(p: Player, input: InputState) -> void:
 		PlayerLook.reset_scr(p)
 		PlayerRoll.roll(p, input)
 	if not p.ramp.accepts(p.gsp):
-		p._traction()
+		PlayerGround.traction(p)
 		_ramp_leave(p, false)
 		p.x_sub += p.xsp
 		p.y_sub += p.ysp
@@ -123,12 +123,12 @@ static func _corkscrew_step(p: Player, input: InputState) -> void:
 		_ramp_exit(p, 0, p.ramp_pos, p.ramp.start_is_ground())
 		return
 	ramp_place(p)
-	p._level_bound()
+	p.level_bound()
 	if p.move_lock != 0:
 		p.move_lock -= 1
 
 
-## Suelta la rampa si _slope_repel perdió el suelo o si la rampa exige velocidad
+## Suelta la rampa si slope_repel perdió el suelo o si la rampa exige velocidad
 ## mínima incluso en el cuadrante de suelo ('Active 23' / 'Active 71').
 static func _ramp_check_detach(p: Player) -> void:
 	if p.grounded and p.ramp.detaches_when_slow() and absi(p.gsp) < C.SLOPE_REPEL_MIN_SPEED:
@@ -148,7 +148,7 @@ static func ramp_place(p: Player) -> void:
 		var radius := p.height_radius + 1
 		p.x_sub = point.x
 		p.y_sub = point.y - (radius << C.SUBPIXEL_SHIFT)
-		p._traction()
+		PlayerGround.traction(p)
 		return
 	var s := clampi(p.ramp_pos, 0, p.ramp.length())
 	var point := p.ramp.surface_at(s)
@@ -156,7 +156,7 @@ static func ramp_place(p: Player) -> void:
 	var radius := p.height_radius + 1
 	p.x_sub = point.x + MdTrig.sin_md(p.ground_angle) * radius
 	p.y_sub = point.y - MdTrig.cos_md(p.ground_angle) * radius
-	p._traction()
+	PlayerGround.traction(p)
 
 
 ## Pasa un extremo sin pieza que siga: queda en el extremo más lo que sobra

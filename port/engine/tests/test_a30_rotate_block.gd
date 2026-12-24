@@ -203,7 +203,7 @@ func test_no_agarra_con_abajo_ni_subiendo() -> Variant:
 		sc.free()
 	# En el suelo: llamar directamente a RotateWheel.update_player con
 	# grounded = true e ysp > 0 para probar el filtro de grounded sin pasar
-	# antes por _ground_step().
+	# antes por PlayerGround.ground_step().
 	var w := RotateWheel.create(138, A138)
 	var p_g := H.make_player(H.flat_floor_map(), ReplayInput.new())
 	_drop_on_bar(p_g, A138)

@@ -5,7 +5,7 @@ extends RefCounted
 ## en el suelo, el sensor de pared mira 8 px por DEBAJO del centro (CalcRoomInFront,
 ## S2) y no ve un techo o saliente que baja por delante. En Acto 1, capa A, el
 ## saliente que arranca en x = 3515 y baja hasta y = 2079 sobre un pasillo hacia el
-## suelo en y = 2096 dejaba el centro de Sonic dentro del sólido. Player._body_clip_guard
+## suelo en y = 2096 dejaba el centro de Sonic dentro del sólido. PlayerGround.body_clip_guard
 ## deshace el avance cuando la cabeza se hunde height_radius - BODY_CLIP_MARGIN px.
 
 const H := preload("res://engine/tests/helpers.gd")
