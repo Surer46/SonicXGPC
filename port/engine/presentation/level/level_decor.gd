@@ -173,10 +173,6 @@ func finish_build() -> void:
 	_pending_unknown_layers = {}
 
 
-func is_building() -> bool:
-	return _pending_index < _pending_decor.size()
-
-
 ## Entradas de "decor" de atrás hacia delante: por "draw_order" (el orden de
 ## instancia del .mfa, B8). A igual valor, o sin él, manda el orden del array.
 static func _in_draw_order(decor: Array) -> Array:

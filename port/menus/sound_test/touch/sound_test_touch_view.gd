@@ -364,10 +364,6 @@ func row_height() -> int:
 	return _row_h
 
 
-func row_step() -> int:
-	return _row_step
-
-
 func row_slots() -> int:
 	return _row_items.size()
 

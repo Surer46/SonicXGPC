@@ -360,10 +360,6 @@ func value_node(id: String) -> UiText:
 	return _item(id).get("value")
 
 
-func icon_node(id: String) -> Sprite2D:
-	return _item(id).get("icon")
-
-
 func back_button() -> TouchRoundButton:
 	return _back
 

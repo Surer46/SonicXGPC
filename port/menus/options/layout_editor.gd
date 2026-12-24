@@ -48,7 +48,7 @@ var _preview_touch: TouchControls = null
 var _darken_layer: CanvasLayer = null
 var _darken_rect: ColorRect = null
 var _ui_layer: CanvasLayer = null
-var _frames_drawer: _FramesDrawer = null
+var _frames_drawer: LayoutEditorFrames = null
 var _title_text: UiText = null
 var _size_label: UiText = null
 var _avail_label: UiText = null
@@ -82,26 +82,6 @@ var _pinch_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
 var _pinch_start_offset: Vector2i = Vector2i.ZERO
 var _pinch_gesture_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
 var _pinch_gesture_start_offset: Vector2i = Vector2i.ZERO
-
-
-class _FramesDrawer extends Node2D:
-	var rects: Array[Rect2i] = []
-	var selected_idx: int = 0
-	var color_normal: Color = Color.WHITE
-	var color_selected: Color = Color.YELLOW
-	var handle_rect: Rect2i = Rect2i()
-	var handle_border_color: Color = Color.BLACK
-
-	func _draw() -> void:
-		for i in rects.size():
-			var r := rects[i]
-			if r.size.x <= 0 or r.size.y <= 0:
-				continue
-			var col := color_selected if i == selected_idx else color_normal
-			draw_rect(Rect2(r), col, false, 1.0)
-		if handle_rect.size.x > 0 and handle_rect.size.y > 0:
-			draw_rect(Rect2(handle_rect), color_selected, true)
-			draw_rect(Rect2(handle_rect), handle_border_color, false, 1.0)
 
 
 func setup(
@@ -235,7 +215,7 @@ func button_hit_rect(button_id: String) -> Rect2:
 	var idx := BUTTON_IDS.find(button_id)
 	if idx < 0 or idx >= _button_nodes.size():
 		return Rect2()
-	return _text_hit_rect(_button_nodes[idx])
+	return UiText.hit_rect(_button_nodes[idx], BUTTON_HIT_PAD)
 
 
 func safe_area_rect() -> Rect2i:
@@ -276,7 +256,20 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	if UiInput.is_emulated_mouse(event):
 		return false
+	if event is InputEventScreenTouch or event is InputEventScreenDrag \
+			or event is InputEventMouseButton or event is InputEventMouseMotion:
+		return _handle_pointer_event(event)
+	if UiInput.is_back(event):
+		MenuAudio.back()
+		cancel()
+		return true
+	if focus_in_buttons:
+		return _handle_button_bar(event)
+	return _handle_pieces(event)
 
+
+## Dedo y ratón.
+func _handle_pointer_event(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.device == InputEvent.DEVICE_ID_EMULATION:
@@ -306,39 +299,38 @@ func handle_input(event: InputEvent) -> bool:
 			return _on_pointer_down(mb.position, MOUSE_POINTER_ID)
 		return _on_pointer_up(MOUSE_POINTER_ID)
 
-	if event is InputEventMouseMotion:
-		if (_dragging and _drag_pointer_id == MOUSE_POINTER_ID) or (_resizing and _resize_pointer_id == MOUSE_POINTER_ID):
-			return _on_pointer_move((event as InputEventMouseMotion).position, MOUSE_POINTER_ID)
-		return false
+	if (_dragging and _drag_pointer_id == MOUSE_POINTER_ID) or (_resizing and _resize_pointer_id == MOUSE_POINTER_ID):
+		return _on_pointer_move((event as InputEventMouseMotion).position, MOUSE_POINTER_ID)
+	return false
 
-	if UiInput.is_back(event):
-		MenuAudio.back()
-		cancel()
+
+## Teclado o mando con el foco en RESET, CANCEL y DONE.
+func _handle_button_bar(event: InputEvent) -> bool:
+	if UiInput.is_left(event):
+		selected_button = posmod(selected_button - 1, BUTTON_IDS.size())
+		MenuAudio.cursor()
+		_refresh_visuals()
 		return true
+	if UiInput.is_right(event):
+		selected_button = posmod(selected_button + 1, BUTTON_IDS.size())
+		MenuAudio.cursor()
+		_refresh_visuals()
+		return true
+	if UiInput.is_up(event):
+		focus_in_buttons = false
+		_kb_start_offset = working_offset(selected_piece_id())
+		_kb_start_size = working_piece_size(selected_piece_id())
+		MenuAudio.cursor()
+		_refresh_visuals()
+		return true
+	if UiInput.is_accept(event):
+		_execute_button(BUTTON_IDS[selected_button])
+		return true
+	return false
 
-	if focus_in_buttons:
-		if UiInput.is_left(event):
-			selected_button = posmod(selected_button - 1, BUTTON_IDS.size())
-			MenuAudio.cursor()
-			_refresh_visuals()
-			return true
-		if UiInput.is_right(event):
-			selected_button = posmod(selected_button + 1, BUTTON_IDS.size())
-			MenuAudio.cursor()
-			_refresh_visuals()
-			return true
-		if UiInput.is_up(event):
-			focus_in_buttons = false
-			_kb_start_offset = working_offset(selected_piece_id())
-			_kb_start_size = working_piece_size(selected_piece_id())
-			MenuAudio.cursor()
-			_refresh_visuals()
-			return true
-		if UiInput.is_accept(event):
-			_execute_button(BUTTON_IDS[selected_button])
-			return true
-		return false
 
+## Teclado o mando con el foco en las piezas.
+func _handle_pieces(event: InputEvent) -> bool:
 	if mode == Mode.CONTROLS:
 		if _is_key_pressed(event, KEY_Q) or UiInput.is_tab_prev(event):
 			_step_selected_size(-TouchLayout.PIECE_SIZE_STEP)
@@ -461,7 +453,7 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 				return true
 
 	for i in BUTTON_IDS.size():
-		if _text_hit_rect(_button_nodes[i]).has_point(pos):
+		if UiText.hit_rect(_button_nodes[i], BUTTON_HIT_PAD).has_point(pos):
 			focus_in_buttons = true
 			selected_button = i
 			_execute_button(BUTTON_IDS[i])
@@ -751,7 +743,7 @@ func _build_ui() -> void:
 	_ui_layer.layer = OVERLAY_LAYER
 	add_child(_ui_layer)
 
-	_frames_drawer = _FramesDrawer.new()
+	_frames_drawer = LayoutEditorFrames.new()
 	_frames_drawer.name = "Frames"
 	_frames_drawer.color_normal = FRAME_COLOR_NORMAL
 	_frames_drawer.color_selected = FRAME_COLOR_SELECTED
@@ -873,20 +865,11 @@ func _refresh_visuals() -> void:
 func _ui_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if _frames_drawer != null:
-		for r in _frames_drawer.rects:
-			if r.size.x <= 0 or r.size.y <= 0:
-				continue
-			var outer := Rect2(r).grow(1.0)
-			out.append(Rect2(outer.position, Vector2(outer.size.x, 2.0)))
-			out.append(Rect2(outer.position.x, outer.end.y - 2.0, outer.size.x, 2.0))
-			out.append(Rect2(outer.position, Vector2(2.0, outer.size.y)))
-			out.append(Rect2(outer.end.x - 2.0, outer.position.y, 2.0, outer.size.y))
-		if _frames_drawer.handle_rect.has_area():
-			out.append(Rect2(_frames_drawer.handle_rect))
+		out = _frames_drawer.covered_rects()
 	var texts: Array[UiText] = [_title_text, _size_label, _avail_label]
 	texts.append_array(_button_nodes)
 	for t in texts:
-		var r := _text_visual_rect(t)
+		var r := UiText.visible_rect(t)
 		if r.has_area():
 			out.append(r)
 	return out
@@ -929,63 +912,9 @@ func _refresh_piece_labels(sel_id: String) -> void:
 			var safe := ScreenMode.safe_rect(view_size)
 			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
 					safe.position.x + a_left, safe.end.x - a_right)
-			var size_r := _text_visual_rect(_size_label)
-			var ay := _place_avail_label_y(r, cx - a_left, aw, text_h, size_r, handle_r)
+			var size_r := UiText.visible_rect(_size_label)
+			var ay := LayoutEditorFrames.label_y_beside(r, cx - a_left, aw, text_h, size_r, handle_r, view_size.y, LABEL_GAP)
 			_avail_label.position = Vector2(cx, ay)
-
-
-func _place_avail_label_y(
-	piece_r: Rect2i,
-	left_x: int,
-	aw: int,
-	ah: int,
-	size_r: Rect2,
-	handle_r: Rect2
-) -> int:
-	# Preferir debajo de la pieza sin pisar el número de tamaño ni el tirador.
-	var below_y := piece_r.end.y + LABEL_GAP
-	for _i in 3:
-		var cand := Rect2(left_x, below_y, aw, ah)
-		var next_y := below_y
-		if size_r.size.x > 0.0 and cand.intersects(size_r):
-			next_y = maxi(next_y, ceili(size_r.end.y) + LABEL_GAP)
-		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
-			next_y = maxi(next_y, ceili(handle_r.end.y) + LABEL_GAP)
-		if next_y == below_y:
-			break
-		below_y = next_y
-	if below_y + ah <= view_size.y:
-		return below_y
-
-	# Si no cabe debajo, colocar encima sin pisar el número de tamaño ni el tirador.
-	var above_y := piece_r.position.y - ah - LABEL_GAP
-	for _i in 3:
-		var cand := Rect2(left_x, above_y, aw, ah)
-		var next_y := above_y
-		if size_r.size.x > 0.0 and cand.intersects(size_r):
-			next_y = mini(next_y, floori(size_r.position.y) - ah - LABEL_GAP)
-		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
-			next_y = mini(next_y, floori(handle_r.position.y) - ah - LABEL_GAP)
-		if next_y == above_y:
-			break
-		above_y = next_y
-	if above_y >= 0:
-		return above_y
-
-	return clampi(above_y, 0, view_size.y - ah)
-
-
-static func _text_visual_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	var w := UiText.text_width(t.text)
-	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return Rect2(
-		t.position.x + t.align_offset_x(),
-		t.position.y,
-		w,
-		h
-	)
 
 
 static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
@@ -1004,16 +933,3 @@ static func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
 
 static func _is_tab_key(event: InputEvent) -> bool:
 	return _is_key_pressed(event, KEY_TAB)
-
-
-static func _text_hit_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	var w := UiText.text_width(t.text)
-	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return Rect2(
-		t.position.x + t.align_offset_x() - BUTTON_HIT_PAD,
-		t.position.y - BUTTON_HIT_PAD,
-		w + BUTTON_HIT_PAD * 2,
-		h + BUTTON_HIT_PAD * 2
-	)

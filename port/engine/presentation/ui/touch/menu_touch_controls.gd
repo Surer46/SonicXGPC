@@ -204,12 +204,6 @@ func piece_rect(piece_id: String) -> Rect2i:
 	return Rect2i()
 
 
-func button_label_node(piece_id: String) -> UiText:
-	if _buttons.has(piece_id):
-		return _buttons[piece_id]["label"] as UiText
-	return null
-
-
 func active_direction() -> String:
 	return _active_dir
 

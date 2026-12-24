@@ -143,10 +143,6 @@ func input_hints() -> UiInputHints:
 	return _input_hints
 
 
-func cursor_sprite() -> Sprite2D:
-	return _cursor_sprite
-
-
 func row_text_node(row_id: String) -> UiText:
 	return _row_node(row_id, "text")
 

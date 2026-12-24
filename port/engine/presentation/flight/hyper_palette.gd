@@ -38,10 +38,6 @@ static func color_count() -> int:
 	return PALETTE_HUES.size()
 
 
-static func cycle_ticks() -> int:
-	return PALETTE_HUES.size() * TICKS_PER_COLOR
-
-
 static func palette_color(index: int) -> Color:
 	var count := PALETTE_HUES.size()
 	var i := posmod(index, count)

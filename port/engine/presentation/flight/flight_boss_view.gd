@@ -80,25 +80,25 @@ func setup(
 	_boss_anims.clear()
 	for anim_id in [ANIM_BOSS_IDLE, ANIM_BOSS_HIT]:
 		var raw := p_assets.object_animation(boss_handle, anim_id, 0)
-		var loaded := _load_raw_anim(p_assets, raw, 100)
+		var loaded := FlightSprites.load_anim(p_assets, raw, 100)
 		if loaded.is_empty():
 			if anim_id == ANIM_BOSS_IDLE:
 				return false
 			continue
 		_boss_anims[anim_id] = loaded
 
-	_rocket_anim = _load_first_anim(p_assets, int(p_config.get("rocket_handle", -1)), 100)
-	_smoke_anim = _load_first_anim(p_assets, int(p_config.get("smoke_handle", -1)), 55)
-	_explosion_anim = _load_first_anim(p_assets, int(p_config.get("explosion_handle", -1)), 70)
-	_laser_anim = _load_first_anim(p_assets, int(p_config.get("laser_handle", -1)), 100)
-	_emerald_anim = _load_first_anim(p_assets, int(p_config.get("emerald_handle", -1)), 59)
+	_rocket_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("rocket_handle", -1)), 100)
+	_smoke_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("smoke_handle", -1)), 55)
+	_explosion_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("explosion_handle", -1)), 70)
+	_laser_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("laser_handle", -1)), 100)
+	_emerald_anim = FlightSprites.load_first_anim(p_assets, int(p_config.get("emerald_handle", -1)), 59)
 	if _rocket_anim.is_empty() or _smoke_anim.is_empty() or _explosion_anim.is_empty() \
 			or _laser_anim.is_empty() or _emerald_anim.is_empty():
 		return false
 
 	_piece_anims.clear()
 	for dh in p_config.get("debris_handles", []):
-		var pa := _load_first_anim(p_assets, int(dh), 50)
+		var pa := FlightSprites.load_first_anim(p_assets, int(dh), 50)
 		if pa.is_empty():
 			return false
 		_piece_anims.append(pa)
@@ -112,33 +112,6 @@ func setup(
 	_connect_signals()
 	_sync_boss()
 	return true
-
-
-func _load_first_anim(p_assets: FlightSceneAssets, handle: int, default_speed: int) -> Dictionary:
-	if handle < 0:
-		return {}
-	return _load_raw_anim(p_assets, p_assets.object_first_animation(handle), default_speed)
-
-
-func _load_raw_anim(p_assets: FlightSceneAssets, raw: Dictionary, default_speed: int) -> Dictionary:
-	if raw.is_empty():
-		return {}
-	var textures: Array[Texture2D] = []
-	var hotspots: Array[Vector2i] = []
-	for img_id in raw.get("frames", []):
-		var tex := p_assets.load_image_texture(int(img_id))
-		if tex == null:
-			return {}
-		textures.append(tex)
-		hotspots.append(p_assets.image_hotspot(int(img_id)))
-	if textures.is_empty():
-		return {}
-	return {
-		"textures": textures,
-		"hotspots": hotspots,
-		"speed": maxi(1, int(raw.get("speed", default_speed))),
-		"loop": bool(raw.get("loop", true)),
-	}
 
 
 func _connect_signals() -> void:
@@ -172,9 +145,9 @@ func clear_visuals() -> void:
 			remove_child(root)
 			root.free()
 	laser_nodes.clear()
-	_free_entries(smoke_entries)
-	_free_entries(explosion_entries)
-	_free_entries(defeat_piece_entries)
+	FlightSprites.free_entries(smoke_entries)
+	FlightSprites.free_entries(explosion_entries)
+	FlightSprites.free_entries(defeat_piece_entries)
 	if not emerald_entry.is_empty():
 		var esp: Sprite2D = emerald_entry["sprite"]
 		if is_instance_valid(esp):
@@ -187,15 +160,6 @@ func clear_visuals() -> void:
 	_smoke_tick = 0
 	_piece_explosion_tick = 0
 	_sync_boss()
-
-
-func _free_entries(arr: Array[Dictionary]) -> void:
-	for e in arr:
-		var sp: Sprite2D = e["sprite"]
-		if is_instance_valid(sp):
-			remove_child(sp)
-			sp.free()
-	arr.clear()
 
 
 func _on_rocket_spawned(id: int, x_px: float, y_px: float, angle_deg: int) -> void:
@@ -335,8 +299,8 @@ func tick() -> void:
 	_sync_boss()
 	_sync_rockets()
 	_sync_lasers()
-	_step_oneshot_entries(smoke_entries, _smoke_anim)
-	_step_oneshot_entries(explosion_entries, _explosion_anim)
+	FlightSprites.step_oneshot(smoke_entries, _smoke_anim)
+	FlightSprites.step_oneshot(explosion_entries, _explosion_anim)
 	_step_defeat_pieces()
 	_step_emerald()
 
@@ -414,33 +378,6 @@ func _sync_lasers() -> void:
 				(tile as Sprite2D).texture = tex
 
 
-func _step_oneshot_entries(arr: Array[Dictionary], anim: Dictionary) -> void:
-	if arr.is_empty():
-		return
-	var textures: Array = anim["textures"]
-	var hotspots: Array = anim["hotspots"]
-	var speed := int(anim["speed"])
-	var keep: Array[Dictionary] = []
-	for e in arr:
-		var frame := int(e["frame"])
-		var accum := int(e["accum"]) + speed
-		while accum >= FRAME_STEP:
-			accum -= FRAME_STEP
-			frame += 1
-		var sp: Sprite2D = e["sprite"]
-		if frame >= textures.size():
-			remove_child(sp)
-			sp.free()
-			continue
-		e["frame"] = frame
-		e["accum"] = accum
-		sp.texture = textures[frame] as Texture2D
-		var hs: Vector2i = hotspots[frame]
-		sp.position = Vector2(roundi(float(e["x"])) - hs.x, roundi(float(e["y"])) - hs.y)
-		keep.append(e)
-	arr.assign(keep)
-
-
 func _step_defeat_pieces() -> void:
 	if defeat_piece_entries.is_empty():
 		return
@@ -496,11 +433,4 @@ func _step_emerald() -> void:
 
 
 func _make_sprite(node_name: String, tex: Texture2D, z: int) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.name = node_name
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.texture = tex
-	sp.z_index = z
-	add_child(sp)
-	return sp
+	return FlightSprites.make_sprite(self, node_name, tex, z)

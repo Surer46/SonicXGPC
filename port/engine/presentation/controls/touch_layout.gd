@@ -185,14 +185,6 @@ static func is_button_enabled(def: Dictionary) -> bool:
 	return action != &"" and InputMap.has_action(action)
 
 
-static func enabled_button_defs() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for def in all_button_defs():
-		if is_button_enabled(def):
-			out.append(def)
-	return out
-
-
 static func editable_piece_ids() -> Array[String]:
 	var out: Array[String] = [STICK_ID]
 	for def in all_button_defs():

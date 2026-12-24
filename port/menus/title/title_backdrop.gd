@@ -176,10 +176,6 @@ static func center_shift_for(p_size: Vector2i) -> Vector2i:
 	return Vector2i((p_size.x - VIEW_WIDE.x) / 2, 0)
 
 
-func is_classic_view() -> bool:
-	return ScreenMode.aspect_for_width(view_size.x) == ScreenMode.Aspect.ASPECT_4_3
-
-
 func piece_sprite(piece_name: String) -> Sprite2D:
 	match piece_name:
 		"emblema":

@@ -270,10 +270,6 @@ func is_button_pressed(piece_id: String) -> bool:
 	return not (_buttons[piece_id]["fingers"] as Array).is_empty()
 
 
-func stick_node() -> Node2D:
-	return _stick_node
-
-
 func button_sprite(piece_id: String) -> Sprite2D:
 	if not _buttons.has(piece_id):
 		return null

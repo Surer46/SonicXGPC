@@ -15,6 +15,8 @@ const EDGE_RESISTANCE := 0.35
 const SETTLE_RATE := 20.0
 ## Distancia (px) bajo la cual la posición se pega exactamente al destino.
 const SNAP_DISTANCE_PX := 0.25
+## A esta distancia del centro, en elementos, deja de dibujarse.
+const VISIBLE_DISTANCE := 1.5
 
 var _count := 0
 var _spacing := 1.0
@@ -81,6 +83,19 @@ func is_settled() -> bool:
 	if _dragging:
 		return false
 	return absf(_position - _target_position()) <= 0.0
+
+
+## Hueco del elemento `index` respecto al centro, sobre la onda de la cinta: el
+## vecino izquierdo baja `left_drop` px y el derecho `right_drop`.
+func wave_offset(index: int, spacing_px: float, left_drop: float, right_drop: float) -> Vector2:
+	var t := float(index) - position_index()
+	var drop := minf(-t, 1.0) * left_drop if t < 0.0 else minf(t, 1.0) * right_drop
+	return Vector2(t * spacing_px, drop)
+
+
+## Si el elemento está lo bastante cerca del centro para dibujarse.
+func is_in_view(index: int) -> bool:
+	return absf(float(index) - position_index()) < VISIBLE_DISTANCE
 
 
 ## Cercanía al centro para un elemento dado: 1.0 centrado, 0.0 a >= 1 espacio.

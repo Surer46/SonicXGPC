@@ -93,10 +93,6 @@ func fps_node() -> UiText:
 	return _fps_text
 
 
-func scanlines_node() -> Node2D:
-	return _scanlines_node
-
-
 func _sync_view_size() -> void:
 	var win := get_window()
 	if win != null and win.content_scale_size.x > 0 and win.content_scale_size.y > 0:

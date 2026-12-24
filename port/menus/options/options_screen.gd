@@ -107,11 +107,9 @@ func setup(
 	p_settings: UserSettings = null,
 	p_config_path: String = ""
 ) -> void:
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	MenuScreenSetup.begin(self, p_size, p_mobile)
 	_settings = p_settings if p_settings != null else UserSettings.active()
 	config_path = p_config_path
-	missing_assets.clear()
 
 	selected_tab = 0
 	focus_in_tabs = false
@@ -133,10 +131,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
+	MenuScreenSetup.route_input(self, event)
 
 
 func step() -> void:
@@ -208,10 +203,6 @@ func header() -> MenuHeader:
 	return _views.header
 
 
-func header_sprite() -> Sprite2D:
-	return _views.header
-
-
 func input_hints() -> UiInputHints:
 	return classic_view().input_hints() if classic_view() != null else null
 
@@ -268,12 +259,6 @@ func visible_row_ids() -> Array[String]:
 
 func option_row(row_id: String) -> UiOptionRow:
 	return classic_view().option_row(row_id) if classic_view() != null else null
-
-
-func control_cell_hit_rect(slot_id: String, column: int) -> Rect2:
-	if controls_tab() != null:
-		return controls_tab().cell_hit_rect(slot_id, column)
-	return Rect2()
 
 
 func control_action_hit_rect(row_id: String) -> Rect2:

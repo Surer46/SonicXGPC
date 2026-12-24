@@ -48,11 +48,6 @@ static func release(owner: Node) -> void:
 			tree.quit_on_go_back = _default_quit_on_go_back
 
 
-static func active_holder_count() -> int:
-	_prune_invalid()
-	return _holders.size()
-
-
 static func _prune_invalid() -> void:
 	var kept: Array[int] = []
 	for id in _holders:

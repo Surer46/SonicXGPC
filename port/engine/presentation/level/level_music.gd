@@ -132,10 +132,6 @@ func current_state() -> int:
 	return _active_state
 
 
-func intro_phase() -> int:
-	return _intro_phase
-
-
 ## A174: estado explícito de la presentación (tarjeta del acto). No se deduce
 ## del árbol: lo dice la escena.
 func set_presentation(active: bool) -> void:

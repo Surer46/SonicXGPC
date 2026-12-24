@@ -91,9 +91,7 @@ func setup(
 	p_initial_column: int = -1,
 	p_characters: Variant = null
 ) -> void:
-	DebugLevelReturn.disarm()
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 else VIEW_WIDE
-	_is_mobile = bool(p_mobile) if typeof(p_mobile) == TYPE_BOOL else TouchAvailability.is_mobile()
+	MenuScreenSetup.begin(self, p_size, p_mobile)
 	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 
 	SaveStore.load_saves()
@@ -107,7 +105,6 @@ func setup(
 	pending_slot = SaveStore.NO_SAVE
 	pending_scene_path = ""
 	pending_character_id = ""
-	missing_assets.clear()
 
 	if p_initial_column >= COL_NO_SAVE and p_initial_column <= COL_DELETE:
 		selected_column = p_initial_column
@@ -131,10 +128,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if handle_input(event):
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
+	MenuScreenSetup.route_input(self, event)
 
 
 func step() -> void:

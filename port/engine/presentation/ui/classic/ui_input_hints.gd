@@ -42,7 +42,6 @@ var _select_label_text: String = LABEL_SELECT
 var _show_back: bool = true
 var _select_icon_path: String = ""
 var _back_icon_path: String = ""
-var _icon_cache: Dictionary = {}
 
 
 static func reset_runtime_state() -> void:
@@ -112,8 +111,8 @@ func refresh() -> void:
 		var brand := GamepadIcons.detect_brand()
 		_select_icon_path = GamepadIcons.icon_path_for_button(JOY_BUTTON_A, brand)
 		_back_icon_path = GamepadIcons.icon_path_for_button(JOY_BUTTON_B, brand) if _show_back else ""
-		_select_icon.texture = _load_icon(_select_icon_path)
-		_back_icon.texture = _load_icon(_back_icon_path) if _show_back else null
+		_select_icon.texture = GamepadIcons.load_icon(_select_icon_path)
+		_back_icon.texture = GamepadIcons.load_icon(_back_icon_path) if _show_back else null
 		_select_icon.visible = _select_icon.texture != null
 		_back_icon.visible = _show_back and _back_icon.texture != null
 		_select_key.visible = false
@@ -166,7 +165,7 @@ func visible_rects() -> Array[Rect2]:
 		if sp != null and sp.visible and sp.texture != null:
 			out.append(Rect2(sp.position, sp.texture.get_size()))
 	for t in [_select_key, _select_label, _back_key, _back_label]:
-		var r := _text_rect(t)
+		var r := UiText.visible_rect(t)
 		if r.size != Vector2.ZERO:
 			out.append(r)
 	return out
@@ -179,7 +178,7 @@ func back_hit_rect() -> Rect2:
 	if _back_icon != null and _back_icon.visible and _back_icon.texture != null:
 		rect = Rect2(_back_icon.position, _back_icon.texture.get_size())
 	for t in [_back_key, _back_label]:
-		var r := _text_rect(t)
+		var r := UiText.visible_rect(t)
 		if r.size != Vector2.ZERO:
 			rect = r if rect.size == Vector2.ZERO else rect.merge(r)
 	return rect
@@ -333,21 +332,3 @@ func _make_text(node_name: String, value: String, is_selected: bool) -> UiText:
 	return t
 
 
-func _load_icon(path: String) -> Texture2D:
-	if path == "":
-		return null
-	if _icon_cache.has(path):
-		return _icon_cache[path] as Texture2D
-	if not ResourceLoader.exists(path):
-		return null
-	var tex := load(path) as Texture2D
-	_icon_cache[path] = tex
-	return tex
-
-
-static func _text_rect(t: UiText) -> Rect2:
-	if t == null or not t.visible or t.text == "":
-		return Rect2()
-	var w := UiText.text_width(t.text)
-	var h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	return Rect2(t.position.x + t.align_offset_x(), t.position.y, w, h)
