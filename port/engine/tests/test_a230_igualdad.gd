@@ -24,7 +24,10 @@ const EXPECTED_DEATH_EGG := "063259d93956963c4a61491e61e8e7bc9430f144d505b2a15fd
 const EXPECTED_ACT2_EGGMAN := "ef943c530fb771a64618b0829c5e32795c444b9b56a8c4b22c2f9d2a0c58c5e2"
 const EXPECTED_ACT2_FANG := "fd315b9811358303e5234035a60fb2e020c4d8641e12d934fcbaa6b4640c037e"
 const EXPECTED_ACT2_METAL := "811918891914687b1c077d4d19651eefca8ec72ca324a54a6d67f87b0fceb4b1"
-const EXPECTED_LOADER := "7d37c31ef40ecfc19f5bbea06158590c0db916b78e156cd8a477e80564813d6f"
+## A287 (MONITOR_CONTENT_FIXES): actualizada porque el monitor 148 del Acto 2
+## pasa de "super_form" a "feather"; con MONITOR_CONTENT_FIXES vacío da la
+## huella anterior (7d37c31ef40ecfc19f5bbea06158590c0db916b78e156cd8a477e80564813d6f).
+const EXPECTED_LOADER := "83cfac7b5dded9f52cee415b54e71cf740aa42c49909e3b69f62e4ebfc3466aa"
 
 
 # --- Huella ---------------------------------------------------------------

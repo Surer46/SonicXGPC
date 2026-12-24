@@ -23,13 +23,23 @@ static func _scene(packed: PackedScene) -> Node2D:
 
 ## Devuelve los monitores super_form del nivel; si el acto no trae ninguno
 ## dentro del mapa (Acto 1 solo tiene plantillas en x < 0), instancia uno con
-## la entrada Monitor_SuperForm del layout de ese acto.
+## una entrada Monitor_SuperForm del layout de ese acto.
+static func _super_layout_id(level: Level) -> int:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(level.layout_path))
+	if typeof(data) == TYPE_DICTIONARY:
+		for e: Dictionary in (data as Dictionary).get("objects", []):
+			if str(e.get("kind", "")) == "monitor" and e.get("params") is Dictionary \
+					and str((e["params"] as Dictionary).get("content", "")) == "super_form":
+				return int(e["id"])
+	return ACT1_SUPER_LAYOUT_ID
+
+
 static func _ensure_super_monitors(level: Level) -> Array:
 	var supers := level.monitors.filter(func(m: Monitor) -> bool:
 		return m.content == "super_form")
 	if supers.is_empty():
 		var m := Monitor.new()
-		m.id = ACT1_SUPER_LAYOUT_ID
+		m.id = _super_layout_id(level)
 		m.content = "super_form"
 		m.x = 500
 		m.y = 500
