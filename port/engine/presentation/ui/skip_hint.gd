@@ -6,29 +6,15 @@ extends Node2D
 
 const BLINK_TICKS := 32
 const SKIP_LABEL := "SKIP"
-## La ayuda de entrada vive con las vistas clásicas; desde un archivo común se
-## resuelve por ruta para no nombrar una vista (regla 5 de arquitectura).
-const HINTS_DIR := "classic"
-const HINTS_FILE := "ui_input_hints.gd"
-## Última versión cargada de la ayuda de entrada (se reutiliza entre instancias).
-static var _hints_script: Script = null
 
 var _show_tick: int = 0
 var _hide_tick: int = 0
 var _view_size: Vector2i = UiStyle.MENU_VIEW_WIDE
-var _hints: Variant = null
-
-
-static func _hints_class() -> Script:
-	if _hints_script == null:
-		var base := "res://engine/presentation/ui"
-		_hints_script = load(base.path_join(HINTS_DIR).path_join(HINTS_FILE))
-	return _hints_script
+var _hints: UiInputHints = null
 
 
 func _init() -> void:
-	var cls: Variant = _hints_class()
-	_hints = cls.new()
+	_hints = UiInputHints.new()
 	_hints.name = "InputHints"
 	_hints.set_accept_only(SKIP_LABEL)
 	add_child(_hints)
@@ -64,15 +50,14 @@ func observe_input(event: InputEvent) -> bool:
 	if event == null or UiInput.is_system_button(event) or UiInput.is_emulated_mouse(event):
 		return false
 	var touch_changed := TouchAvailability.observe_input(event)
-	var cls: Variant = _hints_class()
-	var hints_changed: bool = cls.observe_input(event)
+	var hints_changed := UiInputHints.observe_input(event)
 	if touch_changed or hints_changed:
 		_hints.layout(_view_size)
 		return true
 	return false
 
 
-func input_hints() -> Variant:
+func input_hints() -> UiInputHints:
 	return _hints
 
 
