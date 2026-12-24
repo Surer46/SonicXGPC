@@ -188,8 +188,9 @@ static func delete(slot: int) -> bool:
 
 
 ## Registra el progreso de la sesión activa. Las claves admitidas en progress
-## son zone_id, act_index, lives, score, emeralds, special_rings_used y
-## game_complete. max_zone_index solo avanza. Con NO SAVE no escribe en disco.
+## son zone_id, act_index, last_finished, lives, score, emeralds,
+## special_rings_used y game_complete. max_zone_index y last_finished solo
+## avanzan. Con NO SAVE no escribe en disco.
 static func update_progress(progress: Dictionary) -> bool:
 	_ensure_loaded()
 	var target: Dictionary
@@ -229,6 +230,10 @@ static func update_progress(progress: Dictionary) -> bool:
 		target["special_rings_used"] = _sanitize_special_rings(progress["special_rings_used"])
 	if progress.has("game_complete") and typeof(progress["game_complete"]) == TYPE_BOOL:
 		target["game_complete"] = bool(progress["game_complete"])
+	if progress.has("last_finished"):
+		var candidate := _sanitize_last_finished(progress["last_finished"])
+		if not candidate.is_empty() and _act_position(candidate) > _act_position(target.get("last_finished", {})):
+			target["last_finished"] = candidate
 
 	if active_slot == NO_SAVE:
 		return true
@@ -315,6 +320,7 @@ static func _make_empty_slot() -> Dictionary:
 		"emeralds": _empty_emeralds(),
 		"special_rings_used": {},
 		"game_complete": false,
+		"last_finished": {},
 	}
 
 
@@ -365,7 +371,40 @@ static func _sanitize_slot(raw: Variant) -> Dictionary:
 	slot["emeralds"] = _sanitize_emeralds(data.get("emeralds", []))
 	slot["special_rings_used"] = _sanitize_special_rings(data.get("special_rings_used", {}))
 	slot["game_complete"] = _as_bool(data.get("game_complete", false), false)
+	slot["last_finished"] = _sanitize_last_finished(data.get("last_finished", {}))
 	return slot
+
+
+static func _sanitize_last_finished(raw: Variant) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	var data: Dictionary = raw
+	var raw_zone: Variant = data.get("zone_id", "")
+	if typeof(raw_zone) != TYPE_STRING:
+		return {}
+	var zone_id := str(raw_zone)
+	var zone_index := _zone_index(zone_id)
+	if zone_index < 0:
+		return {}
+	var raw_act: Variant = data.get("act_index", null)
+	if typeof(raw_act) != TYPE_INT and typeof(raw_act) != TYPE_FLOAT:
+		return {}
+	var act_index := int(raw_act)
+	var acts := _zone_acts(zone_index)
+	if acts.is_empty() or act_index < 0 or act_index >= acts.size():
+		return {}
+	return {"zone_id": zone_id, "act_index": act_index}
+
+
+static func _act_position(ref: Variant) -> int:
+	var clean := _sanitize_last_finished(ref)
+	if clean.is_empty():
+		return -1
+	var zone_index := _zone_index(str(clean["zone_id"]))
+	var pos := 0
+	for i in zone_index:
+		pos += _zone_acts(i).size()
+	return pos + int(clean["act_index"])
 
 
 static func _sanitize_emeralds(raw: Variant) -> Array:
@@ -460,6 +499,9 @@ static func _slot_completed_acts(data: Dictionary) -> int:
 	for i in effective_zone:
 		completed += _zone_acts(i).size()
 	completed += act_index
+	var finished_pos := _act_position(data.get("last_finished", {}))
+	if finished_pos >= 0:
+		completed = maxi(completed, finished_pos + 1)
 	return completed
 
 
