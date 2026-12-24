@@ -648,6 +648,12 @@ const MONITOR_ICON_Y_VEL := -0x300
 const MONITOR_ICON_GRAVITY := 0x18
 ## Obj2E: anillos del monitor de anillos ("addi.w #10,(Ring_count)").
 const MONITOR_RINGS := 10
+## Corrección del port (regla 11b; docs/DECISIONES.md, A287): frame_index ->
+## {id del layout: contenido real}. En Final Fall 2 (frame 10) el
+## Monitor_SuperForm id 148, en (4629, 839), se rompe sin dar nada; pasa a ser
+## el monitor de la pluma (Monitor_Feather 2). El layout sigue reflejando el
+## .mfa.
+const MONITOR_CONTENT_FIXES := {10: {148: "feather"}}
 ## Obj2E: "move.w #20*60,invincibility_time". Sonic 2 usa 20*60; aquí manda la
 ## decisión de Zuy (A276): la invencibilidad dura lo mismo que su música
 ## (DemoInvincibility), que suena hasta 21,9 s.

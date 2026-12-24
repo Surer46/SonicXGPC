@@ -80,6 +80,24 @@ const HANDLE_RING_SPARKLE := 306
 const ANIM_RING_SPARKLE := 4
 ## 'Monitor_Broken' (F9 #1117-#1119).
 const HANDLE_MONITOR_BROKEN := 406
+## object_handle de la caja de cada contenido de monitor. La caja sigue al
+## contenido real del Monitor (como feather tras MONITOR_CONTENT_FIXES), no al
+## nombre ni a la imagen del layout.
+const MONITOR_BOX_HANDLES := {
+	"10rings": 412,
+	"1up": 447,
+	"invincibility": 430,
+	"speed_sneakers": 436,
+	"feather": 960,
+	"shield": 425,
+	"flame_shield": 393,
+	"lightning_shield": 402,
+	"aqua_shield": 415,
+	"eggman": 431,
+	"spring_red": 1078,
+	"spring_yellow": 998,
+	"super_form": 437,
+}
 ## 'Object_MovingRing' (anillos perdidos).
 const HANDLE_LOST_RING := 417
 
@@ -218,6 +236,14 @@ func _collect_needed_handles() -> Array[int]:
 			_level.lamp_posts, _level.boss_platforms, _level.giant_rings]:
 		for o: LevelObject in list:
 			add_id.call(o.id)
+	for m: Monitor in _level.monitors:
+		var mle: Variant = _layout.get(m.id)
+		if mle == null:
+			continue
+		var mh := _box_handle(m, mle as Dictionary)
+		if mh >= 0 and not seen.has(mh):
+			seen[mh] = true
+			handles.append(mh)
 	for e: Dictionary in _level.inert_objects:
 		var id := int(e["id"])
 		if _inert_visible(id):
@@ -457,7 +483,7 @@ func _add_bound_object(o: LevelObject, kind: int, is_static: bool, init_pass: in
 	if le == null:
 		return
 	var key := o.get_instance_id()
-	var handle := int(le["object_handle"])
+	var handle := _box_handle(o, le as Dictionary)
 	var layer := int(le["layer"])
 	var off := _center_offset(int(le["image"]))
 	var base_z := _z_of(layer, handle, Z_FROM_LAYER)
@@ -491,6 +517,14 @@ func _add_bound_object(o: LevelObject, kind: int, is_static: bool, init_pass: in
 		_static_items.append(it)
 	else:
 		_dynamic_items.append(it)
+
+
+## object_handle de la caja de un objeto: el de su contenido real si es un
+## monitor conocido; si no, el del layout.
+func _box_handle(o: LevelObject, le: Dictionary) -> int:
+	if o is Monitor and MONITOR_BOX_HANDLES.has((o as Monitor).content):
+		return int(MONITOR_BOX_HANDLES[(o as Monitor).content])
+	return int(le["object_handle"])
 
 
 func _add_bound_hotspot(key: Variant, id: int, px: int, py: int, kind: int,

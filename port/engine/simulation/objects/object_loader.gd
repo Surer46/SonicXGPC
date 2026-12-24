@@ -40,6 +40,9 @@ extends RefCounted
 ##   descartes. Un anillo gigante fuera del mapa se descarta, salvo los de
 ##   GIANT_RING_POSITION_FIXES (A19c), que se mueven antes del filtro según el
 ##   frame_index del layout.
+## - A287: el contenido de un monitor se corrige según el frame_index y el id
+##   del layout con MONITOR_CONTENT_FIXES (Monitor_SuperForm id 148 del Acto 2
+##   pasa a ser la pluma). El layout no se toca.
 ## - Todo lo demás (resortes azules, jefes, ...) va
 ##   a la lista inerte como {id, object, kind, x, y}: lo instanciarán bloques
 ##   posteriores.
@@ -141,6 +144,7 @@ var _failed := false
 var _push_limits: Dictionary = {}
 var _ring_markers: Array = []
 var _ring_fixes: Dictionary = {}
+var _monitor_fixes: Dictionary = {}
 var _character: int = C.CHARACTER_SONIC
 ## tipo de objeto -> función que lo crea (ver _create_instance).
 var _creators: Dictionary = {}
@@ -208,6 +212,7 @@ func load(layout_path: String, character: int = C.CHARACTER_SONIC) -> Result:
 		return _empty
 	_scan_ring_markers(entries)
 	_ring_fixes = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
+	_monitor_fixes = C.MONITOR_CONTENT_FIXES.get(int(d.get("frame_index", -1)), {})
 
 	for e: Dictionary in entries:
 		_process_entry(e)
@@ -446,8 +451,10 @@ func _create_spikes(ctx: Dictionary) -> void:
 
 
 func _create_monitor(ctx: Dictionary) -> void:
-	_res.monitors.append(Monitor.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
-		str(ctx["params"]["content"])))
+	var content := str(ctx["params"]["content"])
+	if _monitor_fixes.has(ctx["id"]):
+		content = str(_monitor_fixes[ctx["id"]])
+	_res.monitors.append(Monitor.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"], content))
 
 
 func _create_enemy(ctx: Dictionary) -> void:
