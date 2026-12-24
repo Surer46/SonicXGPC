@@ -52,7 +52,7 @@ static func ramp_step(p: Player, input: InputState) -> void:
 		p._roll_repel()
 		p._roll_input_friction(input)
 		p._roll_stop_if_still()
-		p._reset_scr_part2()
+		PlayerLook.reset_scr_part2(p)
 	else:
 		p._slope_resist()
 		if p.move_lock == 0:
@@ -62,7 +62,7 @@ static func ramp_step(p: Player, input: InputState) -> void:
 				p._move_right()
 		if not input.left and not input.right:
 			p._friction()
-		p._reset_scr()
+		PlayerLook.reset_scr(p)
 		p._roll(input)
 	# Flag 0 encendido: la máscara deja de ser sólida y Sonic cae.
 	if not p.ramp.accepts(p.gsp):
@@ -104,9 +104,9 @@ static func _corkscrew_step(p: Player, input: InputState) -> void:
 			p._move_right()
 	if p.rolling:
 		p._roll_stop_if_still()
-		p._reset_scr_part2()
+		PlayerLook.reset_scr_part2(p)
 	else:
-		p._reset_scr()
+		PlayerLook.reset_scr(p)
 		p._roll(input)
 	if not p.ramp.accepts(p.gsp):
 		p._traction()

@@ -362,7 +362,7 @@ func test_estado_se_limpia() -> Variant:
 		"cambiar": func(p: Player) -> void: p.shield = PlayerHealth.SHIELD_FIRE,
 		"daño": func(p: Player) -> void: PlayerHealth.hurt(p, 0, null),
 		"muerte": func(p: Player) -> void: PlayerHealth.kill(p),
-		"ahogo": func(p: Player) -> void: p._drown(),
+		"ahogo": func(p: Player) -> void: PlayerWater.drown(p),
 		"reaparecer": func(p: Player) -> void: PlayerHealth.respawn(p, 64, 140),
 		"reset_abilities": func(p: Player) -> void: p.reset_abilities(),
 	}

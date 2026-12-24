@@ -205,7 +205,7 @@ static func _hurt_step(p: Player) -> void:
 			p.invulnerable_time = C.INVULNERABLE_TIME
 			p.spindash = false
 	p.level_bound()
-	p.record_pos()
+	PlayerLook.record_pos(p)
 
 
 ## CheckGameOver: marca gone, resta una vida y arranca restart_countdown (o
@@ -230,7 +230,7 @@ static func _dead_step(p: Player) -> void:
 	p.x_sub += p.xsp
 	p.y_sub += p.ysp
 	p.ysp += C.DEATH_GRAVITY
-	p.record_pos()
+	PlayerLook.record_pos(p)
 
 
 ## Obj01_Gone: "subq.w #1,restart_countdown"; al llegar a 0 S2 reinicia el

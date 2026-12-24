@@ -96,7 +96,7 @@ func test_pared_enterrado_no_lanza_hacia_atras() -> Variant:
 	p.gsp = -1024
 	p.xsp = -1024
 	p.ysp = 0
-	p._check_walls_on_ground()
+	PlayerTerrain.check_walls_on_ground(p)
 	if p.xsp != 0:
 		var got := p.xsp
 		p.free()
@@ -107,7 +107,7 @@ func test_pared_enterrado_no_lanza_hacia_atras() -> Variant:
 	p.gsp = 1024
 	p.xsp = 1024
 	p.ysp = 0
-	p._check_walls_on_ground()
+	PlayerTerrain.check_walls_on_ground(p)
 	if p.xsp != 0:
 		var got := p.xsp
 		p.free()
@@ -122,7 +122,7 @@ func test_pared_enterrado_no_lanza_hacia_atras() -> Variant:
 	p.gsp = 4 * C.SUBPIXELS_PER_PIXEL
 	p.xsp = 4 * C.SUBPIXELS_PER_PIXEL
 	p.ysp = 0
-	p._check_walls_on_ground()
+	PlayerTerrain.check_walls_on_ground(p)
 	var xsp_norm := p.xsp
 	p.free()
 	if xsp_norm != 1 * C.SUBPIXELS_PER_PIXEL:

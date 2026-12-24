@@ -19,7 +19,7 @@ var _angle_out := [0]
 
 ## Por ranura: ángulo de la celda que el último sensor cruzó sin superficie
 ## (columna o fila vacía) antes de acabar en un bloque marcado (255); 255 si no
-## hubo tal celda. Ver Player._sonic_angle (A130).
+## hubo tal celda. Ver PlayerTerrain._sonic_angle (A130).
 var crossed_angles: Array[int] = [C.FLAGGED_ANGLE, C.FLAGGED_ANGLE]
 var _crossed_out := [0]
 

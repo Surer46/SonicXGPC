@@ -77,7 +77,7 @@ func test_equilibrio_con_gsp() -> Variant:
 	p.step()
 	var before := p.balance
 	p.gsp = 0x100
-	p._update_balance()
+	PlayerTerrain.update_balance(p)
 	var with_gsp := p.balance
 	var anim := PlayerAnimator.anim_for(p)
 	p.free()
@@ -156,7 +156,7 @@ func test_equilibrio_borde_limpia_agachado_y_camara() -> Variant:
 	return true
 
 
-# El cálculo no toca la física: en el borde, llamar a _update_balance varias
+# El cálculo no toca la física: en el borde, llamar a update_balance varias
 # veces no cambia posición, velocidades, ángulo ni las ranuras de ángulo.
 func test_equilibrio_no_toca_fisica() -> Variant:
 	var p := H.make_player(_platform_map(), ReplayInput.new())
@@ -164,7 +164,7 @@ func test_equilibrio_no_toca_fisica() -> Variant:
 	p.step()
 	var before := [p.x_sub, p.y_sub, p.gsp, p.xsp, p.ysp, p.ground_angle, p.grounded, p._angle_slots]
 	for i in 5:
-		p._update_balance()
+		PlayerTerrain.update_balance(p)
 	var after := [p.x_sub, p.y_sub, p.gsp, p.xsp, p.ysp, p.ground_angle, p.grounded, p._angle_slots]
 	p.free()
 	if before != after:
@@ -183,7 +183,7 @@ func test_equilibrio_sobre_objeto() -> Variant:
 	var r := []
 	for x in [105, 106, 120, 133, 134]:
 		p.set_pixel_position(x, 140)
-		p._update_balance()
+		PlayerTerrain.update_balance(p)
 		r.append(p.balance)
 	p.free()
 	if r != [-1, 0, 0, 0, 1]:
@@ -569,7 +569,7 @@ func test_equilibrio_exclusiones() -> Variant:
 				p.move_lock = 5
 			"pendiente":
 				p.ground_angle = 0x40
-		p._update_balance()
+		PlayerTerrain.update_balance(p)
 		r.append(p.balance)
 		p.free()
 	if r != [1, 0, 0, 0, 0]:

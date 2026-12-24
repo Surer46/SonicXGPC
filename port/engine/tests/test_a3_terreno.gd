@@ -43,7 +43,7 @@ func test_altura_negativa_la_lee_el_sensor_de_techo() -> Variant:
 	t.angle = 0x80
 	m.set_cell(LevelCollisionMap.Layer.A, 10, 5, m.add_tile(t))
 	var p := H.make_player(m, ReplayInput.new())
-	var d := p._sense_ceiling(168, 100, 0, false)
+	var d := PlayerTerrain.sense_ceiling(p, 168,100, 0, false)
 	var a := p._angle_slots[0]
 	p.free()
 	if [d, a] != [12, 0x80]:
@@ -64,7 +64,7 @@ func test_ancho_negativo_lo_lee_el_sensor_de_pared_izquierda() -> Variant:
 	t.angle = 0x40
 	m.set_cell(LevelCollisionMap.Layer.A, 10, 5, m.add_tile(t))
 	var p := H.make_player(m, ReplayInput.new())
-	var d := p._sense_left_wall(180, 88, 0, false)
+	var d := PlayerTerrain.sense_left_wall(p, 180,88, 0, false)
 	p.free()
 	if d != 14:
 		return "pared izquierda: %d, esperado 14" % d
@@ -152,7 +152,7 @@ func test_angulo_impar_es_normal() -> Variant:
 	m.fill_rect(0, 10, 32, 6, m.add_tile(t))
 	var p := H.make_player(m, ReplayInput.new().add(InputState.new(), 1))
 	p.step()
-	var r := [p.ground_angle, p._check_floor().z]
+	var r := [p.ground_angle, PlayerTerrain.check_floor(p).z]
 	p.free()
 	if r != [3, 3]:
 		return "ángulo 3: %s, esperado [3, 3]" % str(r)
@@ -165,7 +165,7 @@ func test_angulo_255_es_marca() -> Variant:
 	var p := H.make_player(H.flat_floor_map(), ReplayInput.new().add(InputState.new(), 1))
 	p.ground_angle = 3
 	p.step()
-	var r := [p.ground_angle, p._check_floor().z]
+	var r := [p.ground_angle, PlayerTerrain.check_floor(p).z]
 	p.free()
 	if r != [0, 0]:
 		return "ángulo 255: %s, esperado [0, 0]" % str(r)
