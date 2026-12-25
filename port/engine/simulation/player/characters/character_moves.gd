@@ -28,9 +28,12 @@ enum AirStep { CONTINUE, TAKEN, LEAPT, POWERED }
 ## Estado propio en el que está el personaje, para quien lo dibuja: pose().
 ## FLY y SWIM (A299): vuelo y nado, con _TIRED sin fuerza; rising() dice si sube.
 ## GLIDE (A303): planeo, con glide_angle(); GLIDE_FALL, SLIDE, y las
-## recuperaciones LAND (tras caer) y GET_UP (tras deslizarse).
+## recuperaciones LAND (tras caer) y GET_UP (tras deslizarse). En la pared
+## (A304): CLIMB_HOLD (agarrado), CLIMB_UP, CLIMB_DOWN y CLIMB_LEDGE (subiendo
+## al borde), con pose_frame() y wall_side().
 enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE, FLY, FLY_TIRED, SWIM, SWIM_TIRED,
-		GLIDE, GLIDE_FALL, SLIDE, LAND, GET_UP }
+		GLIDE, GLIDE_FALL, SLIDE, LAND, GET_UP,
+		CLIMB_HOLD, CLIMB_UP, CLIMB_DOWN, CLIMB_LEDGE }
 
 
 ## Al empezar el paso en el suelo. true si el personaje se queda con el tick.
@@ -129,6 +132,12 @@ func hits_from_below(_p: Player, _at: Vector2i) -> bool:
 	return false
 
 
+## true si rompe monitores sin ir en bola (A304; S3K: Touch_Monitor y
+## SolidObject_Monitor_SonicKnux): no son sólidos para él y los rompe al tocarlos.
+func breaks_monitors() -> bool:
+	return false
+
+
 func pose() -> Pose:
 	return Pose.NONE
 
@@ -141,6 +150,11 @@ func glide_angle() -> int:
 ## true si la pose de vuelo o nado va subiendo.
 func rising() -> bool:
 	return false
+
+
+## Cuadro de la pose de pared: fase de escalada (0..5) o paso del borde (0..3).
+func pose_frame() -> int:
+	return 0
 
 
 ## Ticks que lleva la pose (carga del peel-out).

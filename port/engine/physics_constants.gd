@@ -233,6 +233,28 @@ const GLIDE_LAND_LOCK_FRAMES := 15      # move_lock al aterrizar o levantarse
 const GLIDE_SLIDE_DECEL := 0x20
 const GLIDE_SLIDE_MAX_FLOOR_DIST := 14  # desde aquí se ha salido del borde
 
+# Agarre, escalada y subida al borde de Knuckles (A304; S3K:
+# Knuckles_Gliding_HitWall, Knuckles_Wall_Climb y Knuckles_ClimbLedge_Frames).
+# Agarrado conserva la caja de planeo. Distancias en px desde el centro.
+const CLIMB_WALL_PROBE_Y := 11          # sensor de pared: arriba o abajo (±11)
+const CLIMB_FLOOR_PROBE_Y := 19         # suelo al bajar: y + 9 + radio
+const CLIMB_CEILING_PROBE_Y := 18       # techo al subir: y - 8 - radio
+const CLIMB_LEDGE_SNAP_MAX := 12        # al agarrarse baja al borde menos de esto
+const CLIMB_SPEED_PX := 1
+const CLIMB_LEDGE_GAP := 4              # pared a esta distancia: es el borde
+const CLIMB_TOP_MARGIN_PX := 16         # Camera_min_Y_pos + 16
+const CLIMB_ANIM_RELOAD := 3            # un cuadro cada 4 ticks en movimiento
+const CLIMB_ANIM_FRAMES := 6            # $B7..$BC
+## Desplazamiento (x hacia la pared, y) de cada paso de la subida al borde.
+const CLIMB_LEDGE_STEPS: Array[Vector2i] = [
+	Vector2i(3, -3), Vector2i(8, -10), Vector2i(-8, -12), Vector2i(8, -5),
+]
+const CLIMB_LEDGE_STEP_TICKS := 6
+const CLIMB_LEDGE_FIT_PX := 14          # margen para apoyarse en un borde inclinado
+const CLIMB_JUMP_XSP := 0x400           # hacia el lado contrario a la pared
+const CLIMB_JUMP_YSP := -0x380
+const CLIMB_GRAB_SOUND := "impact1"
+
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 
 ## Sensores de empuje E/F: x ± 10 desde el centro (CheckLeft/RightWallDist).
