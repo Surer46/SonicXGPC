@@ -55,7 +55,14 @@ static func _force_draw(node: SpecialStageEntitiesView) -> void:
 	node.build_draw_list()
 
 
-func test_circles_stay_circles_all_views() -> String:
+static func _count_nodes(n: Node) -> int:
+	var c := 1
+	for ch in n.get_children():
+		c += _count_nodes(ch)
+	return c
+
+
+func test_circles_stay_circles_all_views() -> Variant:
 	for vsize in VIEW_SIZES:
 		var inp := _ScriptedInput.new()
 		var run := SpecialStageRun.new()
@@ -94,10 +101,10 @@ func test_circles_stay_circles_all_views() -> String:
 			return "Faltaron elementos dibujados en %s (r=%s b=%s sh=%s p=%s)" % [
 				str(vsize), str(saw_ring), str(saw_bomb), str(saw_shadow), str(saw_player)
 			]
-	return ""
+	return true
 
 
-func test_view_never_mutates_simulation() -> String:
+func test_view_never_mutates_simulation() -> Variant:
 	var inp_a := _ScriptedInput.new()
 	var inp_b := _ScriptedInput.new()
 	for t in range(180, 260):
@@ -126,10 +133,10 @@ func test_view_never_mutates_simulation() -> String:
 			view.free()
 			return err
 	view.free()
-	return ""
+	return true
 
 
-func test_no_gaps_and_perspective_coverage_all_views() -> String:
+func test_no_gaps_and_perspective_coverage_all_views() -> Variant:
 	for vsize in VIEW_SIZES:
 		var run := SpecialStageRun.new()
 		run.setup(1, _ScriptedInput.new(), 1)
@@ -162,10 +169,10 @@ func test_no_gaps_and_perspective_coverage_all_views() -> String:
 			view.free()
 			return "Pista inferior deja hueco lateral en %s (hw=%.1f < %.1f)" % [str(vsize), bottom_half_w, needed_half_w]
 		view.free()
-	return ""
+	return true
 
 
-func test_depth_order_and_player_crossing() -> String:
+func test_depth_order_and_player_crossing() -> Variant:
 	var run := SpecialStageRun.new()
 	run.setup(1, _ScriptedInput.new(), 1)
 	run.running = true
@@ -205,10 +212,10 @@ func test_depth_order_and_player_crossing() -> String:
 		return "Orden de profundidad incorrecto: shadow=%d far=%d player=%d near=%d" % [
 			idx_shadow, idx_far, idx_player, idx_near
 		]
-	return ""
+	return true
 
 
-func test_characters_nearest_and_no_node_churn() -> String:
+func test_characters_nearest_and_no_node_churn() -> Variant:
 	var handles_seen := {}
 	for cid in [
 		PhysicsConstants.CHARACTER_SONIC,
@@ -229,13 +236,13 @@ func test_characters_nearest_and_no_node_churn() -> String:
 			view.free()
 			return "Backdrop sin TEXTURE_FILTER_NEAREST"
 
-		var initial_children := view.get_child_count()
+		var initial_nodes := _count_nodes(view)
 		for _i in 30:
 			run.tick()
 			view.step_visual(run.speed_factor)
-		if view.get_child_count() != initial_children:
-			view.free()
-			return "Se crearon o borraron nodos por tick"
+			if _count_nodes(view) != initial_nodes:
+				view.free()
+				return "Se crearon o borraron nodos por tick"
 
 		_force_draw(view.entities)
 		for it in view.entities.last_draw_items():
@@ -247,10 +254,10 @@ func test_characters_nearest_and_no_node_churn() -> String:
 		return "Faltó algún personaje: %s" % str(handles_seen)
 	if handles_seen[0] == handles_seen[1] or handles_seen[0] == handles_seen[2] or handles_seen[1] == handles_seen[2]:
 		return "Los tres personajes deben usar sprites distintos: %s" % str(handles_seen)
-	return ""
+	return true
 
 
-func test_notices_warnings_hit_and_scene_api() -> String:
+func test_notices_warnings_hit_and_scene_api() -> Variant:
 	var packed := load(SpecialStageConstants.SCENE_PATH) as PackedScene
 	if packed == null:
 		return "No se pudo cargar special_stage.tscn"
@@ -288,4 +295,128 @@ func test_notices_warnings_hit_and_scene_api() -> String:
 		return "No se activó el aviso de pista que desaparece (warn_alpha=%.3f)" % warn_alpha
 	if not scroll_moved:
 		return "road_scroll inválido"
-	return ""
+	return true
+
+
+func test_no_node_churn_under_active_effects_and_scroll() -> Variant:
+	var packed := load(SpecialStageConstants.SCENE_PATH) as PackedScene
+	var scene := packed.instantiate() as SpecialStage
+	var inp := _ScriptedInput.new()
+	inp.states[210] = {"jump_pressed": true, "jump_held": true}
+	scene.setup(1, PhysicsConstants.CHARACTER_SONIC, inp, Vector2i(427, 240), 1)
+
+	var initial_nodes := _count_nodes(scene)
+	var scroll_idle_0 := scene.view.road_scroll()
+	for _i in 20:
+		scene.step()
+		if _count_nodes(scene) != initial_nodes:
+			var err := "Nodos cambiaron en intro: %d -> %d" % [initial_nodes, _count_nodes(scene)]
+			scene.free()
+			return err
+	var scroll_idle_1 := scene.view.road_scroll()
+	if not is_equal_approx(scroll_idle_0, scroll_idle_1):
+		scene.free()
+		return "road_scroll avanzó antes de empezar a correr"
+
+	# Avanza a carrera activa y dispara sparkle, golpe, explosiones, anillos perdidos y avisos.
+	for i in 260:
+		scene.step()
+		if i == 220:
+			scene.run.ring_collected.emit(160.0, 188.0, SpecialStageConstants.TRACK_BOTTOM, 10)
+			scene.run.objects.spawn_ring_loss(160.0, 188.0, SpecialStageConstants.TRACK_BOTTOM, 5)
+			scene.run.bomb_hit.emit(160.0, 188.0, SpecialStageConstants.TRACK_BOTTOM, 5, [Vector2(150, 190), Vector2(170, 190)])
+			scene.run.roads.show_ring_check_notice(true)
+			scene.run.roads.trigger_bottom_destroy()
+		_force_draw(scene.view.entities)
+		if _count_nodes(scene) != initial_nodes:
+			var err := "Se crearon o borraron nodos en tick %d: %d -> %d" % [i, initial_nodes, _count_nodes(scene)]
+			scene.free()
+			return err
+
+	var scroll_running := scene.view.road_scroll()
+	scene.free()
+	if is_equal_approx(scroll_running, scroll_idle_1):
+		return "road_scroll no avanzó durante la carrera"
+	return true
+
+
+func test_all_seven_stages_and_top_track_bomb_rows() -> Variant:
+	var bot_textures := {}
+	for st in range(1, SpecialStageConstants.STAGE_COUNT + 1):
+		var run := SpecialStageRun.new()
+		run.setup(st, _ScriptedInput.new(), 1)
+		var view := SpecialStageView.new()
+		view.setup(run, PhysicsConstants.CHARACTER_SONIC, Vector2i(427, 240))
+		var mats := view.road_materials()
+		if mats.size() != 2:
+			view.free()
+			return "Fase %d sin 2 materiales de pista" % st
+		var bot_tex: Texture2D = mats[0].get_shader_parameter("road_tex")
+		var top_tex: Texture2D = mats[1].get_shader_parameter("road_tex")
+		if bot_tex == null or top_tex == null:
+			view.free()
+			return "Fase %d sin textura de pista" % st
+		bot_textures[bot_tex.resource_path] = true
+		view.free()
+	if bot_textures.size() < SpecialStageConstants.STAGE_COUNT:
+		return "Las 7 fases deben usar texturas de pista distintas (vistas=%d)" % bot_textures.size()
+
+	# Filas de bombas arriba y abajo + personaje en pista superior con escala uniforme.
+	var run := SpecialStageRun.new()
+	run.setup(3, _ScriptedInput.new(), 1)
+	run.running = true
+	run.roads.top_fade = 0.0
+	run.runner.track = SpecialStageConstants.TRACK_TOP
+	run.runner.y = SpecialStageConstants.TOP_GROUND_Y
+	run.runner.flip_angle = SpecialStageConstants.FLIP_ANGLE_TOP
+	run.runner.grounded = true
+	for lane in range(5):
+		run.objects.bombs.append({
+			"id": 500 + lane,
+			"is_row": true,
+			"lane": lane,
+			"track": SpecialStageConstants.TRACK_BOTTOM,
+			"depth": 160.0,
+			"x": 160.0,
+			"y": 189.0,
+			"scale": (160.0 / SpecialStageConstants.BOMB_CENTER_SCALE_DIV) * SpecialStageConstants.BOMB_CENTER_SCALE_MULT,
+		})
+	run.objects.bombs.append({
+		"id": 510,
+		"is_row": true,
+		"lane": SpecialStageConstants.ROW_LANE_CENTER,
+		"track": SpecialStageConstants.TRACK_TOP,
+		"depth": 150.0,
+		"x": 160.0,
+		"y": 38.0,
+		"scale": (150.0 / SpecialStageConstants.BOMB_CENTER_SCALE_DIV) * SpecialStageConstants.BOMB_CENTER_SCALE_MULT,
+	})
+
+	var view := SpecialStageView.new()
+	view.setup(run, PhysicsConstants.CHARACTER_TAILS, Vector2i(427, 240))
+	_force_draw(view.entities)
+	var row_count := 0
+	var row_shadow_count := 0
+	var top_shadow_seen := false
+	var player_rot := 0.0
+	for it in view.entities.last_draw_items():
+		var sx := float(it["scale_x"])
+		var sy := float(it["scale_y"])
+		if not is_equal_approx(sx, sy):
+			var err := "Escala no uniforme en %s: %.3f vs %.3f" % [String(it["kind"]), sx, sy]
+			view.free()
+			return err
+		match String(it["kind"]):
+			"bomb_row": row_count += 1
+			"bomb_row_shadow": row_shadow_count += 1
+			"player_shadow_top": top_shadow_seen = true
+			"player": player_rot = float(it["rotation_deg"])
+	view.free()
+
+	if row_count != 6 or row_shadow_count != 6:
+		return "Faltaron filas de bombas o sombras: rows=%d shadows=%d" % [row_count, row_shadow_count]
+	if not top_shadow_seen:
+		return "Faltó sombra superior del jugador en pista superior"
+	if not is_equal_approx(player_rot, SpecialStageConstants.FLIP_ANGLE_TOP):
+		return "Rotación del jugador en pista superior incorrecta: %.1f" % player_rot
+	return true
