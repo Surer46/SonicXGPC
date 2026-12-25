@@ -17,6 +17,18 @@ static func is_attacking(p: Player) -> bool:
 	return p.rolling or p.spindash or is_super(p)
 
 
+## Touch_Enemy de S3 con un jefe: el golpe desde abajo (Player.character
+## hits_from_below) invierte las velocidades. true si le dio.
+static func strike_from_below(p: Player, body: Rect2i) -> bool:
+	if not p.character.hits_from_below(p, body.get_center()) \
+			or not LevelTriggers.character_sensor_box(p).intersects(body):
+		return false
+	p.xsp = -p.xsp
+	p.ysp = -p.ysp
+	p.gsp = -p.gsp
+	return true
+
+
 static func bottom_sensor(p: Player) -> Rect2i:
 	var m := C.FANG_SENSOR_BOTTOM_MARGIN
 	return Rect2i(p.pixel_x() - C.FANG_SENSOR_BOTTOM_HALF_W, p.pixel_y() + p.height_radius - m,

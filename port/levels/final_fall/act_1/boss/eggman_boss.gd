@@ -454,8 +454,8 @@ func is_vulnerable() -> bool:
 
 
 ## Cada jugador por separado, en el orden de level.players. El primer golpe del
-## tick pone N = 40 y los demás ya no cuentan. #2001 (vuelo de Tails) no se
-## porta (DECISIONES.md, A39).
+## tick pone N = 40 y los demás ya no cuentan. #2001 (vuelo de Tails) va como en
+## Sonic 3: BossCombat.strike_from_below (A301).
 func _step_hits(level: Level) -> void:
 	if not is_vulnerable():
 		return
@@ -472,6 +472,9 @@ func _check_hit(p: Player) -> void:
 	# #2000: forma Super.
 	if BossCombat.is_super(p) and LevelTriggers.character_sensor_box(p).intersects(body):
 		p.ysp = -p.ysp
+		_take_hit()
+		return
+	if BossCombat.strike_from_below(p, body):
 		_take_hit()
 		return
 	# Player_MovementValues Z == 1.

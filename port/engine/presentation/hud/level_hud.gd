@@ -74,7 +74,7 @@ static var cmdline_args_override: Variant = null
 ## Jugador cuyo estado se muestra (Player, FlightPlayer o cualquier nodo con
 ## score, act_time, rings y lives).
 var target: Node = null
-## Personaje del icono (índice en CHARACTER_NAMES; el port solo tiene a Sonic).
+## Personaje del icono (índice en CHARACTER_NAMES); setup() lo toma del target.
 var character := 0
 ## Estilo de las púas. Cambiarlo con el HUD en pantalla lo redibuja al momento,
 ## en los dos sentidos. No tira la caché: las texturas de PLUS siguen valiendo.
@@ -161,6 +161,8 @@ func setup(p_level: Node, p_player: Node) -> bool:
 		return false
 	_level = p_level
 	target = p_player
+	if "character_id" in p_player:
+		character = p_player.character_id
 	layer = HUD_LAYER
 	_panel_data = PlayerAnimationData.for_object(PANEL_OBJECT)
 	_icon_data = PlayerAnimationData.for_object(ICON_OBJECT)
