@@ -200,15 +200,19 @@ func test_archivo_ausente_corrupto_o_incompleto() -> Variant:
 
 func test_new_game_rechaza_personajes_no_listos() -> Variant:
 	var state := _begin()
-	# En publicación: en depuración TAILS (en desarrollo) sí se puede.
+	# En publicación; los tres del catálogo real están listos (A312), así que los
+	# no listos salen de una copia.
 	GameProgress.force_debug_build = false
 	var errors: Array = []
 	SaveStore.load_saves()
+	var locked: Array = CharacterCatalog.CHARACTERS.duplicate(true)
+	locked[1]["listo"] = false
+	locked[2]["listo"] = false
 
 	for bad_id in [CharacterCatalog.ID_TAILS, CharacterCatalog.ID_KNUCKLES, "desconocido", ""]:
-		if SaveStore.new_game(1, bad_id):
+		if SaveStore.new_game(1, bad_id, locked):
 			errors.append("new_game acepto personaje no listo '%s'" % bad_id)
-	if SaveStore.new_game(0, CharacterCatalog.ID_TAILS):
+	if SaveStore.new_game(0, CharacterCatalog.ID_TAILS, locked):
 		errors.append("new_game NO SAVE acepto Tails")
 	if SaveStore.new_game(9, CharacterCatalog.ID_SONIC):
 		errors.append("new_game acepto ranura 9")

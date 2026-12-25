@@ -145,14 +145,13 @@ func test_catalogo_tres_personajes_debug_y_publicacion() -> Variant:
 	var st := _isolate()
 	var errors: Array[String] = []
 
-	# Catálogo real: Tails y Knuckles siguen con listo=false, y solo Tails tiene
-	# cinemática inicial.
+	# Catálogo real: los tres listos (A312), y solo Tails tiene cinemática inicial.
 	var real_sonic := CharacterCatalog.find_character(CharacterCatalog.ID_SONIC)
 	var real_tails := CharacterCatalog.find_character(CharacterCatalog.ID_TAILS)
 	var real_knux := CharacterCatalog.find_character(CharacterCatalog.ID_KNUCKLES)
 	_check_err(errors, bool(real_sonic.get("listo", false)), "Sonic debe seguir listo")
-	_check_err(errors, not bool(real_tails.get("listo", true)), "Tails debe seguir con listo=false")
-	_check_err(errors, not bool(real_knux.get("listo", true)), "Knuckles debe seguir con listo=false")
+	_check_err(errors, bool(real_tails.get("listo", false)), "Tails debe estar listo")
+	_check_err(errors, bool(real_knux.get("listo", false)), "Knuckles debe estar listo")
 	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_SONIC) == "", "Sonic no debe tener inicio_cinematica")
 	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_TAILS) == MenuRoutes.FLIGHT_CUTSCENE_SCENE, "Tails debe tener inicio_cinematica = FLIGHT_CUTSCENE_SCENE")
 	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_KNUCKLES) == "", "Knuckles no debe tener inicio_cinematica")

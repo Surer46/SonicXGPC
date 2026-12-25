@@ -26,8 +26,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"nombre": "TAILS",
 		"retrato": "res://assets/ui/personajes/tails.png",
 		"codigo": C.CHARACTER_TAILS,
-		"listo": false,
-		"en_desarrollo": true,
+		"listo": true,
 		"inicio_cinematica": "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn",
 	},
 	{
@@ -35,8 +34,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"nombre": "KNUCKLES",
 		"retrato": "res://assets/ui/personajes/knuckles.png",
 		"codigo": C.CHARACTER_KNUCKLES,
-		"listo": false,
-		"en_desarrollo": true,
+		"listo": true,
 	},
 ]
 

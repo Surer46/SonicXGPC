@@ -63,11 +63,20 @@ static func _seed() -> void:
 	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 0, "game_complete": true})
 
 
-static func _screen(column := 1, view := VIEW) -> DataSelectScreen:
+## Catálogo con Tails y Knuckles sin listo, para probar el bloqueo (en el real
+## ya están los tres, A312).
+static func _locked_characters() -> Array:
+	var out: Array = CharacterCatalog.CHARACTERS.duplicate(true)
+	out[1]["listo"] = false
+	out[2]["listo"] = false
+	return out
+
+
+static func _screen(column := 1, view := VIEW, characters: Variant = null) -> DataSelectScreen:
 	var screen: DataSelectScreen = DATA_SELECT.instantiate()
 	screen.auto_step = false
 	screen.auto_change_scene = false
-	screen.setup(view, true, null, column)
+	screen.setup(view, true, null, column, characters)
 	GameAudio.shared().stop_effects(true)
 	return screen
 
@@ -238,7 +247,7 @@ func test_flechas_personaje_bloqueado_y_zona() -> Variant:
 	var st := _isolate()
 	GameProgress.force_debug_build = false
 	_seed()
-	var screen := _screen(3)
+	var screen := _screen(3, VIEW, _locked_characters())
 	var view := screen.touch_view()
 	var err := ""
 	if not view.arrow(1).visible or not view.medal_portrait().visible or view.medal_locked().visible:

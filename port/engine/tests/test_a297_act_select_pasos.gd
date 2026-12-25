@@ -22,8 +22,15 @@ static func _restore(state: Dictionary) -> void:
 	A97._restore(state)
 
 
-## El catálogo real solo bloquea a TAILS en publicación; con todos los actos
-## alcanzados.
+## TAILS y KNUCKLES bloqueados (en el catálogo real ya están los tres, A312).
+static func _locked() -> Array:
+	var out := _all_ready()
+	out[1]["listo"] = false
+	out[2]["listo"] = false
+	return out
+
+
+## Publicación con todos los actos alcanzados.
 static func _publication() -> void:
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 99
@@ -40,7 +47,7 @@ static func _all_ready() -> Array:
 
 
 ## Pantalla abierta, con los efectos de abrir ya vaciados. characters = null: el
-## catálogo real, con TAILS y KNUCKLES bloqueados.
+## catálogo real.
 static func _open(characters: Variant, size := A97.VIEW_16_9, mobile := false) -> ActSelectScreen:
 	var scr := A97._make_act_select(size, mobile, null, null, true, characters)
 	GameAudio.shared().stop_effects(true)
@@ -155,7 +162,7 @@ func test_recorrido_con_mando() -> Variant:
 func test_bloqueado_suena_a_rechazo_y_no_pasa() -> Variant:
 	var st := _isolate()
 	_publication()
-	var scr := _open(null)
+	var scr := _open(_locked())
 	var view := scr.classic_view()
 	var err := _send(scr, A97._key(KEY_DOWN), "a Tails", CHARACTER, "blip")
 	for code: Key in [KEY_ENTER, KEY_RIGHT]:
@@ -219,7 +226,7 @@ func test_raton() -> Variant:
 	scr.free()
 
 	_publication()
-	var locked := _open(null)
+	var locked := _open(_locked())
 	view = locked.classic_view()
 	err += _send(locked, click.call(view.char_slot_rect(1)), "pulsar LOCKED", CHARACTER, "blip")
 	# El acto devuelve la selección al personaje elegido.

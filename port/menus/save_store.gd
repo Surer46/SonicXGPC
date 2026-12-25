@@ -502,8 +502,14 @@ static func _slot_completed_acts(data: Dictionary) -> int:
 	completed += act_index
 	var finished_pos := _act_position(data.get("last_finished", {}))
 	if finished_pos >= 0:
-		completed = maxi(completed, finished_pos + 1)
-	return completed
+		return maxi(completed, finished_pos + 1)
+	# Tails y Knuckles empiezan después de The Doomsday: sin pasar de su primer
+	# acto no han terminado ninguno.
+	var first_zone := ActCatalog.first_zone_index(str(data.get("character_id", "")))
+	var start := 0
+	for i in first_zone:
+		start += _zone_acts(i).size()
+	return completed if completed > start else 0
 
 
 static func _first_occupied_slot() -> int:
