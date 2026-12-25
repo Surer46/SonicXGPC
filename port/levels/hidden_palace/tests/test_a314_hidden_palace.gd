@@ -48,6 +48,11 @@ static func _make_scene(target: int, won: Array, screen := SCREEN_16_9,
 	return sc
 
 
+static func _free_scene(sc: Node2D) -> void:
+	sc.free()
+	AudioCatalog.set_zone("")
+
+
 static func _tick(sc: Node, n: int) -> void:
 	for _i in n:
 		sc.level.tick()
@@ -64,7 +69,7 @@ func test_entrada_sin_tarjeta_hud_agua_ni_tiempo() -> Variant:
 	var prev_char := MenuRoutes.launched_character_id
 	var sc := _make_scene(1, [])
 	var err := _check_entry(sc)
-	sc.free()
+	_free_scene(sc)
 	MenuRoutes.launched_character_id = prev_char
 	return true if err == "" else err
 
@@ -109,7 +114,7 @@ func test_camara_1283_ancla_fija_sin_master_emerald() -> Variant:
 	var prev_char := MenuRoutes.launched_character_id
 	var sc := _make_scene(1, [])
 	var err := _check_camera(sc)
-	sc.free()
+	_free_scene(sc)
 	MenuRoutes.launched_character_id = prev_char
 	return true if err == "" else err
 
@@ -143,7 +148,7 @@ func test_formas_hyper_y_super_por_fase_no_por_cantidad() -> Variant:
 	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.HYPER
 	var sc := _make_scene(3, won)
 	var err := _check_forms(sc, won)
-	sc.free()
+	_free_scene(sc)
 	UserSettings.active().doomsday_form = prev_form
 	MenuRoutes.launched_character_id = prev_char
 	return true if err == "" else err
@@ -186,7 +191,7 @@ func test_cada_fase_brilla_y_dispara_al_pisar_en_suelo() -> Variant:
 		var inp := _ScriptInput.new()
 		var sc := _make_scene(stage, [], SCREEN_16_9, inp)
 		err = _check_stage_trigger(sc, inp, stage)
-		sc.free()
+		_free_scene(sc)
 		if err != "":
 			break
 	UserSettings.active().doomsday_form = prev_form
@@ -253,7 +258,7 @@ func test_pisar_pedestal_que_no_toca_no_hace_nada() -> Variant:
 	var prev_char := MenuRoutes.launched_character_id
 	var sc := _make_scene(4, [1])
 	var err := _check_wrong_pedestals(sc)
-	sc.free()
+	_free_scene(sc)
 	MenuRoutes.launched_character_id = prev_char
 	return true if err == "" else err
 
@@ -290,7 +295,7 @@ func test_vistas_16_9_16_10_y_4_3_cubiertas_por_parallax() -> Variant:
 	for view: Vector2i in [SCREEN_16_9, SCREEN_16_10, SCREEN_4_3]:
 		var sc := _make_scene(1, [], view)
 		err = _check_parallax_coverage(sc, view)
-		sc.free()
+		_free_scene(sc)
 		if err != "":
 			break
 	MenuRoutes.launched_character_id = prev_char
@@ -324,7 +329,7 @@ func test_cada_personaje_llega_a_todos_los_pedestales_saltando() -> Variant:
 		# target=0 para recorrer los 7 pedestales sin disparar salida.
 		var sc := _make_scene(0, [], SCREEN_16_9, inp, char_id)
 		err = _check_character_reach(sc, inp, char_id)
-		sc.free()
+		_free_scene(sc)
 		if err != "":
 			break
 	MenuRoutes.launched_character_id = prev_char
