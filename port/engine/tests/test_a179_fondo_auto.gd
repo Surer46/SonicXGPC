@@ -81,7 +81,7 @@ func test_dato_por_pieza() -> Variant:
 # 520 y 576 usa la textura ancha (600x240) con una sola isla derecha y sin
 # repetir ni reflejar. En >600 px rellena con transparente a la derecha.
 func test_hp1_7_textura_ancha() -> Variant:
-	var orig := _rgba8(LevelDecor.load_shared_texture(IMG_HP1_7))
+	var orig := _rgba8(LevelDecor.load_shared_texture(IMG_HP1_7, PlayerAnimationData.SHARED_DIR))
 	var ow := orig.get_width()
 	var oh := orig.get_height()
 	if ow != 428 or oh != 240:

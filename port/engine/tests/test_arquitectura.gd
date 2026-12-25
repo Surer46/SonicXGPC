@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ## Única prueba de estructura del proyecto: las demás tareas la amplían en vez
 ## de crear otra. Revisa port/engine, port/menus y port/levels (sin tests/ ni
-## debug/) con seis reglas:
+## debug/) con siete reglas:
 ##   1. La simulación no usa clases ni rutas de presentation, menus ni levels.
 ##   2. El motor no usa rutas de res://levels ni res://menus ni nombra zonas en
 ##      el código (los comentarios no cuentan).
@@ -15,6 +15,8 @@ extends RefCounted
 ##      classic/ ni de touch/, salvo las pantallas y quien monta las vistas.
 ##   6. El motor no nombra en el código ninguna clase definida en port/levels, ni
 ##      a sus jefes (A294).
+##   7. En port/engine no hay rutas a datos de una zona (.gd sin comentarios y
+##      .json), salvo la del arte común; replay/ y debug/ aparte (A315).
 ##
 ## Lo que hoy incumple está en las listas de excepciones, con su medida actual:
 ## la prueba falla si aparece un caso nuevo, si uno crece o si uno ya cumple y
@@ -53,12 +55,10 @@ const LONG_FILES := {}
 const ZONE_NAME_HITS := {
 	# Constantes por zona: la regla 7 las obliga a vivir en este archivo.
 	"res://engine/physics_constants.gd": 86,
-	# level_decor, level_parallax y player_animation_data: las imágenes y
-	# animaciones compartidas siguen en assets/final_fall/ (moverlas cambia el
-	# exportador); level_parallax además tiene un estado propio de ff2.
-	"res://engine/presentation/level/level_decor.gd": 2,
+	# level_parallax tiene un estado propio de ff2. player_animation_data: el arte
+	# común sigue en assets/final_fall/ (moverlo cambia el exportador).
 	"res://engine/presentation/level/level_parallax.gd": 2,
-	"res://engine/presentation/player/player_animation_data.gd": 2,
+	"res://engine/presentation/player/player_animation_data.gd": 1,
 	# Los replays precargan las escenas de acto (fuera del alcance de A231).
 	"res://engine/replay/replay_session.gd": 2,
 }
@@ -523,7 +523,43 @@ static func _sources() -> Dictionary:
 	return files
 
 
+# --- Rutas de datos de zona --------------------------------------------------
+
+## Carpetas de res://assets con datos de un nivel o zona.
+const ZONE_ASSET_DIRS := ["final_fall", "hidden_palace", "doomsday", "death_egg_fall",
+	"angel_island_destruction", "special_stages"]
+## El único archivo del motor que puede nombrar una: la ruta del arte común.
+const SHARED_ART_FILE := "res://engine/presentation/player/player_animation_data.gd"
+
+
+static func _zone_asset_paths(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub in dir.get_directories():
+		if not sub.begins_with(".") and not EXCLUDED_DIRS.has(sub) and sub != "replay":
+			_zone_asset_paths(dir_path.path_join(sub), out)
+	for file in dir.get_files():
+		var path := dir_path.path_join(file)
+		if path == SHARED_ART_FILE or not (file.ends_with(".gd") or file.ends_with(".json")):
+			continue
+		var lines := FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			var code := _strip_comment(lines[i]) if file.ends_with(".gd") else lines[i]
+			for zone: String in ZONE_ASSET_DIRS:
+				if code.contains("assets/" + zone):
+					out.append("%s:%d" % [path, i + 1])
+
+
 # --- Pruebas ----------------------------------------------------------------
+
+func test_motor_sin_rutas_de_datos_de_zona() -> Variant:
+	var hits: Array[String] = []
+	_zone_asset_paths("res://engine", hits)
+	if not hits.is_empty():
+		return "rutas de datos de zona en el motor: %s" % ", ".join(hits)
+	return true
+
 
 func test_funciones_y_archivos_no_crecen() -> Variant:
 	var funcs := _long_functions()

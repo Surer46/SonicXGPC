@@ -98,6 +98,8 @@ var _layout := {}
 ## índice de capa del layout -> z_index.
 var _layer_z := {}
 var _images := {}
+## Carpeta de la que salen las animaciones de los objetos del nivel.
+var _assets_dir := PlayerAnimationData.SHARED_DIR
 ## object_handle -> PlayerAnimationData (null si no está en animations.json).
 var _data := {}
 ## clave -> Entry.
@@ -329,9 +331,14 @@ func _advance(e: Entry, d: PlayerAnimationData.Direction, ticks: int) -> void:
 
 func _data_for(handle: int) -> PlayerAnimationData:
 	if not _data.has(handle):
-		_data[handle] = PlayerAnimationData.for_object(handle)
+		_data[handle] = PlayerAnimationData.for_object(handle, _animations_path(),
+				ZoneRules.manifest_of(_assets_dir))
 		_reach[handle] = _reach_of(_data[handle])
 	return _data[handle]
+
+
+func _animations_path() -> String:
+	return _assets_dir.path_join("animations.json")
 
 
 static func _reach_of(data: PlayerAnimationData) -> int:

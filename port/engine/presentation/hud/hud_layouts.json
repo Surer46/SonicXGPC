@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "gui": "res://assets/final_fall/layout/gui.json",
+  "gui": "layout/gui.json",
   "gui_frame": "9",
   "gui_view_height": 224,
   "emblema": {

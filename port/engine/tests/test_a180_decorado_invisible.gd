@@ -75,7 +75,7 @@ func test_acto2_no_crea_sprites_para_decorado_invisible() -> Variant:
 
 func test_acto2_crea_sprites_para_tuneles_visibles() -> Variant:
 	var data := _read_json(ACT2_LAYOUT)
-	var manifest := _read_json(LevelDecor.MANIFEST)
+	var manifest := _read_json(PlayerAnimationData.MANIFEST_PATH)
 	var images: Dictionary = manifest["images"]
 	var targets: Array[Dictionary] = []
 	var seen_handles := {}
