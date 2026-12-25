@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "frame_index": 4,
+  "frame_name": "Hidden Palace",
+  "pedestales": [
+    {
+      "fase": 1,
+      "global_val_h": 0,
+      "global_val_l": 0,
+      "color": "green",
+      "evento_bloque": 1426,
+      "evento_brillo": 1451,
+      "bloque": {
+        "nombre_mfa": "Green BLock",
+        "object_handle": 232,
+        "x": 513,
+        "y": 475,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 531,
+        "base_y": 489,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Green Emerald",
+        "object_handle": 203,
+        "x": 530,
+        "y": 489,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": -1,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": false
+    },
+    {
+      "fase": 2,
+      "global_val_h": 1,
+      "global_val_l": 1,
+      "color": "light_blue",
+      "evento_bloque": 1427,
+      "evento_brillo": 1452,
+      "bloque": {
+        "nombre_mfa": "Orange Block",
+        "object_handle": 260,
+        "x": 416,
+        "y": 531,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 434,
+        "base_y": 545,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "L. Blue Emerald",
+        "object_handle": 292,
+        "x": 434,
+        "y": 545,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    },
+    {
+      "fase": 3,
+      "global_val_h": 2,
+      "global_val_l": 2,
+      "color": "purple",
+      "evento_bloque": 1428,
+      "evento_brillo": 1453,
+      "bloque": {
+        "nombre_mfa": "Red Block",
+        "object_handle": 265,
+        "x": 608,
+        "y": 532,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 626,
+        "base_y": 546,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Purple Emerald",
+        "object_handle": 439,
+        "x": 626,
+        "y": 546,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    },
+    {
+      "fase": 4,
+      "global_val_h": 3,
+      "global_val_l": 3,
+      "color": "orange",
+      "evento_bloque": 1429,
+      "evento_brillo": 1454,
+      "bloque": {
+        "nombre_mfa": "Purple Block",
+        "object_handle": 274,
+        "x": 352,
+        "y": 451,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 370,
+        "base_y": 465,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Orange Emerald",
+        "object_handle": 225,
+        "x": 370,
+        "y": 465,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    },
+    {
+      "fase": 5,
+      "global_val_h": 4,
+      "global_val_l": 4,
+      "color": "blue",
+      "evento_bloque": 1430,
+      "evento_brillo": 1455,
+      "bloque": {
+        "nombre_mfa": "LBlue Block",
+        "object_handle": 283,
+        "x": 672,
+        "y": 451,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 690,
+        "base_y": 465,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Blue Emerald",
+        "object_handle": 322,
+        "x": 690,
+        "y": 465,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    },
+    {
+      "fase": 6,
+      "global_val_h": 5,
+      "global_val_l": 5,
+      "color": "silver",
+      "evento_bloque": 1431,
+      "evento_brillo": 1456,
+      "bloque": {
+        "nombre_mfa": "DBlue Block",
+        "object_handle": 294,
+        "x": 272,
+        "y": 516,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 290,
+        "base_y": 530,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Grey / Silver Emerald",
+        "object_handle": 207,
+        "x": 290,
+        "y": 530,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    },
+    {
+      "fase": 7,
+      "global_val_h": 6,
+      "global_val_l": 6,
+      "color": "red",
+      "evento_bloque": 1432,
+      "evento_brillo": 1457,
+      "bloque": {
+        "nombre_mfa": "SilverBlock",
+        "object_handle": 382,
+        "x": 752,
+        "y": 516,
+        "ancho": 36,
+        "alto": 14,
+        "centro_x": 770,
+        "base_y": 530,
+        "imagen": 376,
+        "visible_al_inicio": false,
+        "solidity": "top_only"
+      },
+      "esmeralda": {
+        "nombre_mfa": "Red Emerald",
+        "object_handle": 407,
+        "x": 770,
+        "y": 530,
+        "ancho": 54,
+        "alto": 38,
+        "hotspot": [
+          27,
+          19
+        ],
+        "anim_gris": 0,
+        "anim_color": 1
+      },
+      "desfase_x": 0,
+      "desfase_y": 0,
+      "coincide_geometria": true,
+      "nombre_bloque_equivocado": true
+    }
+  ],
+  "brillos": {
+    "object_name": "starl 4",
+    "object_handle": 310,
+    "evento_creacion": 1450,
+    "eventos_posicion": [
+      1451,
+      1452,
+      1453,
+      1454,
+      1455,
+      1456,
+      1457
+    ],
+    "evento_destruccion": 1458,
+    "cada_cs": 50,
+    "offset_x": [
+      -35,
+      34
+    ],
+    "offset_y": [
+      -20,
+      19
+    ],
+    "tinta": 5,
+    "tinta_nombre": "OR"
+  },
+  "resplandor_activo": {
+    "object_name": "Green Emerald 2",
+    "object_handle": 315,
+    "eventos": [
+      1451,
+      1452,
+      1453,
+      1454,
+      1455,
+      1456,
+      1457
+    ],
+    "tinta": 1,
+    "tinta_param": 64,
+    "opacidad": 0.5
+  },
+  "notas": [
+    "En el .mfa, los nombres de los 6 bloques de las fases 2 a 7 no coinciden con el color de la esmeralda que brilla en esa fase, pero su geometría SÍ coincide exactamente con la misma esmeralda (todos los bloques usan el mismo sensor invisible imagen 376 de 36x14 y están colocados con base_y == esmeralda.y y |esmeralda.x - centro_x| <= 1). El original no manda al jugador a un pedestal distinto del que brilla; solo los nombres de los objetos bloque en el .mfa están desordenados.",
+    "Decisión de Zuy (2026-12-05, docs/DECISIONES.md): en el port, las piedras Super Emerald siguen el modo de forma elegido (en Chaos, la piedra queda gris y aparece la Chaos Emerald sobre el pedestal). Se exportan ambas animaciones (gris anim 0 y color anim 1) para soportar ambos modos.",
+    "Fase 2 (light_blue): bloque MFA 'Orange Block' está físicamente bajo 'L. Blue Emerald' (bloque x=416..452, centro=434, base_y=545; esmeralda en (434, 545)).",
+    "Fase 3 (purple): bloque MFA 'Red Block' está físicamente bajo 'Purple Emerald' (bloque x=608..644, centro=626, base_y=546; esmeralda en (626, 546)).",
+    "Fase 4 (orange): bloque MFA 'Purple Block' está físicamente bajo 'Orange Emerald' (bloque x=352..388, centro=370, base_y=465; esmeralda en (370, 465)).",
+    "Fase 5 (blue): bloque MFA 'LBlue Block' está físicamente bajo 'Blue Emerald' (bloque x=672..708, centro=690, base_y=465; esmeralda en (690, 465)).",
+    "Fase 6 (silver): bloque MFA 'DBlue Block' está físicamente bajo 'Grey / Silver Emerald' (bloque x=272..308, centro=290, base_y=530; esmeralda en (290, 530)).",
+    "Fase 7 (red): bloque MFA 'SilverBlock' está físicamente bajo 'Red Emerald' (bloque x=752..788, centro=770, base_y=530; esmeralda en (770, 530))."
+  ]
+}

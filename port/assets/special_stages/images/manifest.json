@@ -1,0 +1,6756 @@
+{
+  "schema_version": 1,
+  "source": {
+    "mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
+    "frames": [
+      {
+        "index": 6,
+        "name": "Special Stages"
+      },
+      {
+        "index": 51,
+        "name": "Did you collect all those Chaos Emeralds?"
+      }
+    ],
+    "exporter": "tools/fusion/export_special_stages.py"
+  },
+  "image_count": 252,
+  "new_image_count": 174,
+  "reused_image_count": 78,
+  "non_active_objects": [
+    {
+      "object_handle": 42,
+      "object_name": "GUI_Rings",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        1234,
+        1236,
+        1238,
+        1237,
+        1240,
+        1241,
+        1268,
+        1269,
+        1267,
+        1271,
+        229,
+        230,
+        231,
+        211
+      ]
+    },
+    {
+      "object_handle": 590,
+      "object_name": "Ring Bonus",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 597,
+      "object_name": "finalmaskmilli 2",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 598,
+      "object_name": "Perfect",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 606,
+      "object_name": "finalmaskrings",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 614,
+      "object_name": "Backdrop 2",
+      "object_type": "Backdrop",
+      "frame": 6,
+      "images": [
+        6907
+      ]
+    },
+    {
+      "object_handle": 617,
+      "object_name": "Backdrop 3",
+      "object_type": "Backdrop",
+      "frame": 6,
+      "images": [
+        6916
+      ]
+    },
+    {
+      "object_handle": 646,
+      "object_name": "Total",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 657,
+      "object_name": "finalmaskseconds 2",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    },
+    {
+      "object_handle": 694,
+      "object_name": "finalmaskbonustime 2",
+      "object_type": "Counter",
+      "frame": 6,
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ]
+    }
+  ],
+  "images": {
+    "0": {
+      "path": "port/assets/final_fall/images/0.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9": {
+      "path": "port/assets/final_fall/images/9.png",
+      "reused": true,
+      "width": 16,
+      "height": 14,
+      "hotspot": [
+        8,
+        7
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 306,
+          "object_name": "Active 24",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "12": {
+      "path": "port/assets/final_fall/images/12.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "19": {
+      "path": "port/assets/final_fall/images/19.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5446,
+          "object_name": "Green Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "45": {
+      "path": "port/assets/special_stages/images/45.png",
+      "reused": false,
+      "width": 27,
+      "height": 47,
+      "hotspot": [
+        13,
+        25
+      ],
+      "action_point": [
+        -3,
+        -1
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "48": {
+      "path": "port/assets/final_fall/images/48.png",
+      "reused": true,
+      "width": 16,
+      "height": 14,
+      "hotspot": [
+        8,
+        7
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 306,
+          "object_name": "Active 24",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "53": {
+      "path": "port/assets/final_fall/images/53.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        5,
+        4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "95": {
+      "path": "port/assets/final_fall/images/95.png",
+      "reused": true,
+      "width": 56,
+      "height": 42,
+      "hotspot": [
+        28,
+        21
+      ],
+      "action_point": [
+        28,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5441,
+          "object_name": "L. Blue Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5442,
+          "object_name": "Red Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5443,
+          "object_name": "Purple Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5444,
+          "object_name": "Orange Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5445,
+          "object_name": "Blue Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5446,
+          "object_name": "Green Emerald",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5448,
+          "object_name": "Grey / Silver Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "108": {
+      "path": "port/assets/final_fall/images/108.png",
+      "reused": true,
+      "width": 130,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 579,
+          "object_name": "GUI_ScoreTimeRings ",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "121": {
+      "path": "port/assets/final_fall/images/121.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "141": {
+      "path": "port/assets/final_fall/images/141.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5441,
+          "object_name": "L. Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "149": {
+      "path": "port/assets/special_stages/images/149.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 604,
+          "object_name": "StartFade",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "166": {
+      "path": "port/assets/final_fall/images/166.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "171": {
+      "path": "port/assets/final_fall/images/171.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "211": {
+      "path": "port/assets/final_fall/images/211.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "229": {
+      "path": "port/assets/final_fall/images/229.png",
+      "reused": true,
+      "width": 9,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "230": {
+      "path": "port/assets/final_fall/images/230.png",
+      "reused": true,
+      "width": 9,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "231": {
+      "path": "port/assets/final_fall/images/231.png",
+      "reused": true,
+      "width": 5,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "259": {
+      "path": "port/assets/final_fall/images/259.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "267": {
+      "path": "port/assets/final_fall/images/267.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "268": {
+      "path": "port/assets/final_fall/images/268.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "270": {
+      "path": "port/assets/final_fall/images/270.png",
+      "reused": true,
+      "width": 98,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -113,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 635,
+          "object_name": "Card",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "313": {
+      "path": "port/assets/final_fall/images/313.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5444,
+          "object_name": "Orange Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "335": {
+      "path": "port/assets/final_fall/images/335.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5443,
+          "object_name": "Purple Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "344": {
+      "path": "port/assets/final_fall/images/344.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5446,
+          "object_name": "Green Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "345": {
+      "path": "port/assets/final_fall/images/345.png",
+      "reused": true,
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5445,
+          "object_name": "Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "346": {
+      "path": "port/assets/final_fall/images/346.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5446,
+          "object_name": "Green Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "347": {
+      "path": "port/assets/final_fall/images/347.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5441,
+          "object_name": "L. Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "348": {
+      "path": "port/assets/final_fall/images/348.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5448,
+          "object_name": "Grey / Silver Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "349": {
+      "path": "port/assets/final_fall/images/349.png",
+      "reused": true,
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5441,
+          "object_name": "L. Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "370": {
+      "path": "port/assets/final_fall/images/370.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5442,
+          "object_name": "Red Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "372": {
+      "path": "port/assets/final_fall/images/372.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5443,
+          "object_name": "Purple Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "374": {
+      "path": "port/assets/final_fall/images/374.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5443,
+          "object_name": "Purple Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "409": {
+      "path": "port/assets/final_fall/images/409.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5444,
+          "object_name": "Orange Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "410": {
+      "path": "port/assets/final_fall/images/410.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5444,
+          "object_name": "Orange Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "445": {
+      "path": "port/assets/special_stages/images/445.png",
+      "reused": false,
+      "width": 35,
+      "height": 37,
+      "hotspot": [
+        17,
+        19
+      ],
+      "action_point": [
+        -7,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "460": {
+      "path": "port/assets/special_stages/images/460.png",
+      "reused": false,
+      "width": 25,
+      "height": 25,
+      "hotspot": [
+        74,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 714,
+          "object_name": "BombRowLeft1",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "477": {
+      "path": "port/assets/final_fall/images/477.png",
+      "reused": true,
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5444,
+          "object_name": "Orange Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "541": {
+      "path": "port/assets/final_fall/images/541.png",
+      "reused": true,
+      "width": 30,
+      "height": 27,
+      "hotspot": [
+        15,
+        26
+      ],
+      "action_point": [
+        15,
+        26
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 645,
+          "object_name": "Boss Explosion",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "542": {
+      "path": "port/assets/final_fall/images/542.png",
+      "reused": true,
+      "width": 30,
+      "height": 28,
+      "hotspot": [
+        15,
+        25
+      ],
+      "action_point": [
+        15,
+        27
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 645,
+          "object_name": "Boss Explosion",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "543": {
+      "path": "port/assets/final_fall/images/543.png",
+      "reused": true,
+      "width": 30,
+      "height": 21,
+      "hotspot": [
+        15,
+        23
+      ],
+      "action_point": [
+        15,
+        20
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 645,
+          "object_name": "Boss Explosion",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "545": {
+      "path": "port/assets/final_fall/images/545.png",
+      "reused": true,
+      "width": 29,
+      "height": 17,
+      "hotspot": [
+        14,
+        23
+      ],
+      "action_point": [
+        14,
+        16
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 645,
+          "object_name": "Boss Explosion",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "546": {
+      "path": "port/assets/final_fall/images/546.png",
+      "reused": true,
+      "width": 23,
+      "height": 19,
+      "hotspot": [
+        11,
+        18
+      ],
+      "action_point": [
+        11,
+        18
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 645,
+          "object_name": "Boss Explosion",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "573": {
+      "path": "port/assets/special_stages/images/573.png",
+      "reused": false,
+      "width": 148,
+      "height": 125,
+      "hotspot": [
+        67,
+        56
+      ],
+      "action_point": [
+        -23,
+        -26
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 595,
+          "object_name": "Active 50",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "598": {
+      "path": "port/assets/final_fall/images/598.png",
+      "reused": true,
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5445,
+          "object_name": "Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "599": {
+      "path": "port/assets/final_fall/images/599.png",
+      "reused": true,
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5445,
+          "object_name": "Blue Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "601": {
+      "path": "port/assets/final_fall/images/601.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5448,
+          "object_name": "Grey / Silver Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "602": {
+      "path": "port/assets/final_fall/images/602.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5448,
+          "object_name": "Grey / Silver Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "607": {
+      "path": "port/assets/special_stages/images/607.png",
+      "reused": false,
+      "width": 130,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 579,
+          "object_name": "GUI_ScoreTimeRings ",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "646": {
+      "path": "port/assets/final_fall/images/646.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5442,
+          "object_name": "Red Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "717": {
+      "path": "port/assets/special_stages/images/717.png",
+      "reused": false,
+      "width": 35,
+      "height": 35,
+      "hotspot": [
+        17,
+        18
+      ],
+      "action_point": [
+        -3,
+        -9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "745": {
+      "path": "port/assets/special_stages/images/745.png",
+      "reused": false,
+      "width": 37,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -12,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "794": {
+      "path": "port/assets/special_stages/images/794.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "817": {
+      "path": "port/assets/special_stages/images/817.png",
+      "reused": false,
+      "width": 35,
+      "height": 35,
+      "hotspot": [
+        17,
+        17
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "860": {
+      "path": "port/assets/special_stages/images/860.png",
+      "reused": false,
+      "width": 36,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -12,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "862": {
+      "path": "port/assets/final_fall/images/862.png",
+      "reused": true,
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ],
+      "objects": [
+        {
+          "frame_index": 51,
+          "frame_name": "Did you collect all those Chaos Emeralds?",
+          "object_handle": 5442,
+          "object_name": "Red Emerald",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "865": {
+      "path": "port/assets/special_stages/images/865.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        69,
+        1
+      ],
+      "action_point": [
+        -21,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 670,
+          "object_name": "TotalText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "875": {
+      "path": "port/assets/special_stages/images/875.png",
+      "reused": false,
+      "width": 37,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -12,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "876": {
+      "path": "port/assets/special_stages/images/876.png",
+      "reused": false,
+      "width": 37,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -12,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "967": {
+      "path": "port/assets/special_stages/images/967.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 612,
+          "object_name": "4orange",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "969": {
+      "path": "port/assets/special_stages/images/969.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "970": {
+      "path": "port/assets/special_stages/images/970.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "973": {
+      "path": "port/assets/special_stages/images/973.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "976": {
+      "path": "port/assets/special_stages/images/976.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        261
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1008": {
+      "path": "port/assets/special_stages/images/1008.png",
+      "reused": false,
+      "width": 36,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -12,
+        -8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1009": {
+      "path": "port/assets/special_stages/images/1009.png",
+      "reused": false,
+      "width": 36,
+      "height": 47,
+      "hotspot": [
+        18,
+        25
+      ],
+      "action_point": [
+        -6,
+        -10
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1010": {
+      "path": "port/assets/special_stages/images/1010.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1011": {
+      "path": "port/assets/special_stages/images/1011.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1234": {
+      "path": "port/assets/final_fall/images/1234.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1236": {
+      "path": "port/assets/final_fall/images/1236.png",
+      "reused": true,
+      "width": 4,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1237": {
+      "path": "port/assets/final_fall/images/1237.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1238": {
+      "path": "port/assets/final_fall/images/1238.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1240": {
+      "path": "port/assets/final_fall/images/1240.png",
+      "reused": true,
+      "width": 8,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1241": {
+      "path": "port/assets/final_fall/images/1241.png",
+      "reused": true,
+      "width": 10,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1267": {
+      "path": "port/assets/final_fall/images/1267.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1268": {
+      "path": "port/assets/final_fall/images/1268.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1269": {
+      "path": "port/assets/final_fall/images/1269.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1271": {
+      "path": "port/assets/final_fall/images/1271.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 42,
+          "object_name": "GUI_Rings",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1289": {
+      "path": "port/assets/final_fall/images/1289.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1290": {
+      "path": "port/assets/final_fall/images/1290.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1291": {
+      "path": "port/assets/final_fall/images/1291.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "1378": {
+      "path": "port/assets/special_stages/images/1378.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        69,
+        1
+      ],
+      "action_point": [
+        -21,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 724,
+          "object_name": "RingBonusText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1753": {
+      "path": "port/assets/special_stages/images/1753.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        69,
+        1
+      ],
+      "action_point": [
+        -21,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 616,
+          "object_name": "PerfectText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1775": {
+      "path": "port/assets/special_stages/images/1775.png",
+      "reused": false,
+      "width": 53,
+      "height": 30,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1780": {
+      "path": "port/assets/special_stages/images/1780.png",
+      "reused": false,
+      "width": 53,
+      "height": 30,
+      "hotspot": [
+        26,
+        15
+      ],
+      "action_point": [
+        -44,
+        -35
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "1833": {
+      "path": "port/assets/special_stages/images/1833.png",
+      "reused": false,
+      "width": 10,
+      "height": 17,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        -8,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 663,
+          "object_name": "Active 68",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2113": {
+      "path": "port/assets/special_stages/images/2113.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        23,
+        22
+      ],
+      "action_point": [
+        -28,
+        -24
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2114": {
+      "path": "port/assets/special_stages/images/2114.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        23,
+        16
+      ],
+      "action_point": [
+        -5,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2116": {
+      "path": "port/assets/special_stages/images/2116.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        14
+      ],
+      "action_point": [
+        -20,
+        -15
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2117": {
+      "path": "port/assets/special_stages/images/2117.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        13
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2118": {
+      "path": "port/assets/special_stages/images/2118.png",
+      "reused": false,
+      "width": 44,
+      "height": 54,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -3,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2119": {
+      "path": "port/assets/special_stages/images/2119.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2120": {
+      "path": "port/assets/special_stages/images/2120.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        18
+      ],
+      "action_point": [
+        -7,
+        -8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2127": {
+      "path": "port/assets/special_stages/images/2127.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        16
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2128": {
+      "path": "port/assets/special_stages/images/2128.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        17
+      ],
+      "action_point": [
+        -4,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2131": {
+      "path": "port/assets/special_stages/images/2131.png",
+      "reused": false,
+      "width": 44,
+      "height": 54,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -20,
+        -80
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2132": {
+      "path": "port/assets/special_stages/images/2132.png",
+      "reused": false,
+      "width": 44,
+      "height": 54,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -9,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2133": {
+      "path": "port/assets/special_stages/images/2133.png",
+      "reused": false,
+      "width": 44,
+      "height": 54,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -6,
+        -12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2134": {
+      "path": "port/assets/special_stages/images/2134.png",
+      "reused": false,
+      "width": 44,
+      "height": 54,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -6,
+        -13
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2163": {
+      "path": "port/assets/special_stages/images/2163.png",
+      "reused": false,
+      "width": 35,
+      "height": 35,
+      "hotspot": [
+        17,
+        17
+      ],
+      "action_point": [
+        -17,
+        -9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2167": {
+      "path": "port/assets/special_stages/images/2167.png",
+      "reused": false,
+      "width": 35,
+      "height": 35,
+      "hotspot": [
+        17,
+        17
+      ],
+      "action_point": [
+        -8,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2264": {
+      "path": "port/assets/special_stages/images/2264.png",
+      "reused": false,
+      "width": 27,
+      "height": 46,
+      "hotspot": [
+        13,
+        24
+      ],
+      "action_point": [
+        -3,
+        -2
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2305": {
+      "path": "port/assets/final_fall/images/2305.png",
+      "reused": true,
+      "width": 16,
+      "height": 16,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        6,
+        11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2306": {
+      "path": "port/assets/final_fall/images/2306.png",
+      "reused": true,
+      "width": 14,
+      "height": 16,
+      "hotspot": [
+        7,
+        8
+      ],
+      "action_point": [
+        7,
+        8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2307": {
+      "path": "port/assets/final_fall/images/2307.png",
+      "reused": true,
+      "width": 12,
+      "height": 16,
+      "hotspot": [
+        6,
+        8
+      ],
+      "action_point": [
+        5,
+        9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2308": {
+      "path": "port/assets/final_fall/images/2308.png",
+      "reused": true,
+      "width": 10,
+      "height": 16,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        4,
+        9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2309": {
+      "path": "port/assets/final_fall/images/2309.png",
+      "reused": true,
+      "width": 8,
+      "height": 16,
+      "hotspot": [
+        4,
+        8
+      ],
+      "action_point": [
+        4,
+        8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2310": {
+      "path": "port/assets/final_fall/images/2310.png",
+      "reused": true,
+      "width": 6,
+      "height": 16,
+      "hotspot": [
+        3,
+        8
+      ],
+      "action_point": [
+        7,
+        9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2311": {
+      "path": "port/assets/final_fall/images/2311.png",
+      "reused": true,
+      "width": 8,
+      "height": 16,
+      "hotspot": [
+        4,
+        8
+      ],
+      "action_point": [
+        4,
+        8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2312": {
+      "path": "port/assets/final_fall/images/2312.png",
+      "reused": true,
+      "width": 10,
+      "height": 16,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        6,
+        9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2313": {
+      "path": "port/assets/final_fall/images/2313.png",
+      "reused": true,
+      "width": 12,
+      "height": 16,
+      "hotspot": [
+        6,
+        8
+      ],
+      "action_point": [
+        7,
+        9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2314": {
+      "path": "port/assets/final_fall/images/2314.png",
+      "reused": true,
+      "width": 14,
+      "height": 16,
+      "hotspot": [
+        7,
+        8
+      ],
+      "action_point": [
+        7,
+        8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 417,
+          "object_name": "Object_MovingRing",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 619,
+          "object_name": "Object_Ring Fake",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2347": {
+      "path": "port/assets/final_fall/images/2347.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2363": {
+      "path": "port/assets/final_fall/images/2363.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2364": {
+      "path": "port/assets/final_fall/images/2364.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2365": {
+      "path": "port/assets/final_fall/images/2365.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -7,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2366": {
+      "path": "port/assets/final_fall/images/2366.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2367": {
+      "path": "port/assets/final_fall/images/2367.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -2
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2368": {
+      "path": "port/assets/final_fall/images/2368.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2369": {
+      "path": "port/assets/final_fall/images/2369.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2370": {
+      "path": "port/assets/final_fall/images/2370.png",
+      "reused": true,
+      "width": 12,
+      "height": 4,
+      "hotspot": [
+        0,
+        -5
+      ],
+      "action_point": [
+        0,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 590,
+          "object_name": "Ring Bonus",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 597,
+          "object_name": "finalmaskmilli 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 598,
+          "object_name": "Perfect",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 606,
+          "object_name": "finalmaskrings",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 646,
+          "object_name": "Total",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 657,
+          "object_name": "finalmaskseconds 2",
+          "object_type": "Counter"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 694,
+          "object_name": "finalmaskbonustime 2",
+          "object_type": "Counter"
+        }
+      ]
+    },
+    "2466": {
+      "path": "port/assets/special_stages/images/2466.png",
+      "reused": false,
+      "width": 25,
+      "height": 32,
+      "hotspot": [
+        12,
+        12
+      ],
+      "action_point": [
+        -23,
+        -17
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2470": {
+      "path": "port/assets/special_stages/images/2470.png",
+      "reused": false,
+      "width": 25,
+      "height": 32,
+      "hotspot": [
+        13,
+        12
+      ],
+      "action_point": [
+        48,
+        -17
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2471": {
+      "path": "port/assets/special_stages/images/2471.png",
+      "reused": false,
+      "width": 201,
+      "height": 15,
+      "hotspot": [
+        100,
+        7
+      ],
+      "action_point": [
+        100,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2476": {
+      "path": "port/assets/special_stages/images/2476.png",
+      "reused": false,
+      "width": 201,
+      "height": 15,
+      "hotspot": [
+        100,
+        7
+      ],
+      "action_point": [
+        100,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2477": {
+      "path": "port/assets/special_stages/images/2477.png",
+      "reused": false,
+      "width": 226,
+      "height": 15,
+      "hotspot": [
+        113,
+        7
+      ],
+      "action_point": [
+        113,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2478": {
+      "path": "port/assets/special_stages/images/2478.png",
+      "reused": false,
+      "width": 231,
+      "height": 15,
+      "hotspot": [
+        115,
+        7
+      ],
+      "action_point": [
+        115,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2486": {
+      "path": "port/assets/special_stages/images/2486.png",
+      "reused": false,
+      "width": 25,
+      "height": 25,
+      "hotspot": [
+        43,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 648,
+          "object_name": "BombRowLeft2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2647": {
+      "path": "port/assets/special_stages/images/2647.png",
+      "reused": false,
+      "width": 27,
+      "height": 47,
+      "hotspot": [
+        13,
+        21
+      ],
+      "action_point": [
+        -3,
+        -1
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2656": {
+      "path": "port/assets/special_stages/images/2656.png",
+      "reused": false,
+      "width": 27,
+      "height": 46,
+      "hotspot": [
+        13,
+        20
+      ],
+      "action_point": [
+        -3,
+        -2
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2664": {
+      "path": "port/assets/special_stages/images/2664.png",
+      "reused": false,
+      "width": 27,
+      "height": 47,
+      "hotspot": [
+        13,
+        21
+      ],
+      "action_point": [
+        -3,
+        -1
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2666": {
+      "path": "port/assets/special_stages/images/2666.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        14
+      ],
+      "action_point": [
+        -20,
+        -15
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2667": {
+      "path": "port/assets/special_stages/images/2667.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        13
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2668": {
+      "path": "port/assets/special_stages/images/2668.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        23,
+        16
+      ],
+      "action_point": [
+        -5,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2669": {
+      "path": "port/assets/special_stages/images/2669.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        15
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2670": {
+      "path": "port/assets/special_stages/images/2670.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        18
+      ],
+      "action_point": [
+        -7,
+        -8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2671": {
+      "path": "port/assets/special_stages/images/2671.png",
+      "reused": false,
+      "width": 44,
+      "height": 37,
+      "hotspot": [
+        22,
+        16
+      ],
+      "action_point": [
+        -3,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2672": {
+      "path": "port/assets/special_stages/images/2672.png",
+      "reused": false,
+      "width": 44,
+      "height": 39,
+      "hotspot": [
+        22,
+        17
+      ],
+      "action_point": [
+        -4,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2674": {
+      "path": "port/assets/special_stages/images/2674.png",
+      "reused": false,
+      "width": 27,
+      "height": 47,
+      "hotspot": [
+        13,
+        25
+      ],
+      "action_point": [
+        -3,
+        -1
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2675": {
+      "path": "port/assets/special_stages/images/2675.png",
+      "reused": false,
+      "width": 29,
+      "height": 44,
+      "hotspot": [
+        16,
+        18
+      ],
+      "action_point": [
+        36,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2688": {
+      "path": "port/assets/special_stages/images/2688.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 588,
+          "object_name": "LoseFade",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2693": {
+      "path": "port/assets/special_stages/images/2693.png",
+      "reused": false,
+      "width": 25,
+      "height": 25,
+      "hotspot": [
+        -18,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 666,
+          "object_name": "BombRight1",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2698": {
+      "path": "port/assets/special_stages/images/2698.png",
+      "reused": false,
+      "width": 25,
+      "height": 25,
+      "hotspot": [
+        -49,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 681,
+          "object_name": "BombRowRight2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2705": {
+      "path": "port/assets/special_stages/images/2705.png",
+      "reused": false,
+      "width": 226,
+      "height": 15,
+      "hotspot": [
+        113,
+        7
+      ],
+      "action_point": [
+        113,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2769": {
+      "path": "port/assets/special_stages/images/2769.png",
+      "reused": false,
+      "width": 224,
+      "height": 15,
+      "hotspot": [
+        112,
+        7
+      ],
+      "action_point": [
+        112,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2770": {
+      "path": "port/assets/special_stages/images/2770.png",
+      "reused": false,
+      "width": 256,
+      "height": 15,
+      "hotspot": [
+        128,
+        7
+      ],
+      "action_point": [
+        128,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "2961": {
+      "path": "port/assets/special_stages/images/2961.png",
+      "reused": false,
+      "width": 320,
+      "height": 85,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        3,
+        -151
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 605,
+          "object_name": "Active 11",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "3612": {
+      "path": "port/assets/special_stages/images/3612.png",
+      "reused": false,
+      "width": 275,
+      "height": 15,
+      "hotspot": [
+        137,
+        7
+      ],
+      "action_point": [
+        137,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "3932": {
+      "path": "port/assets/special_stages/images/3932.png",
+      "reused": false,
+      "width": 275,
+      "height": 15,
+      "hotspot": [
+        137,
+        7
+      ],
+      "action_point": [
+        137,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "3999": {
+      "path": "port/assets/special_stages/images/3999.png",
+      "reused": false,
+      "width": 309,
+      "height": 14,
+      "hotspot": [
+        155,
+        7
+      ],
+      "action_point": [
+        80,
+        -24
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 594,
+          "object_name": "Active 17",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4225": {
+      "path": "port/assets/special_stages/images/4225.png",
+      "reused": false,
+      "width": 28,
+      "height": 43,
+      "hotspot": [
+        15,
+        18
+      ],
+      "action_point": [
+        -5,
+        -8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4226": {
+      "path": "port/assets/special_stages/images/4226.png",
+      "reused": false,
+      "width": 27,
+      "height": 43,
+      "hotspot": [
+        14,
+        18
+      ],
+      "action_point": [
+        -202,
+        -64
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4312": {
+      "path": "port/assets/special_stages/images/4312.png",
+      "reused": false,
+      "width": 33,
+      "height": 44,
+      "hotspot": [
+        16,
+        22
+      ],
+      "action_point": [
+        -21,
+        -18
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4314": {
+      "path": "port/assets/special_stages/images/4314.png",
+      "reused": false,
+      "width": 33,
+      "height": 44,
+      "hotspot": [
+        16,
+        22
+      ],
+      "action_point": [
+        -19,
+        -5
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4321": {
+      "path": "port/assets/special_stages/images/4321.png",
+      "reused": false,
+      "width": 32,
+      "height": 45,
+      "hotspot": [
+        15,
+        23
+      ],
+      "action_point": [
+        -13,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4332": {
+      "path": "port/assets/special_stages/images/4332.png",
+      "reused": false,
+      "width": 32,
+      "height": 45,
+      "hotspot": [
+        16,
+        23
+      ],
+      "action_point": [
+        -11,
+        -31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4402": {
+      "path": "port/assets/special_stages/images/4402.png",
+      "reused": false,
+      "width": 35,
+      "height": 36,
+      "hotspot": [
+        17,
+        18
+      ],
+      "action_point": [
+        -14,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4412": {
+      "path": "port/assets/special_stages/images/4412.png",
+      "reused": false,
+      "width": 35,
+      "height": 35,
+      "hotspot": [
+        17,
+        17
+      ],
+      "action_point": [
+        -18,
+        -9
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4418": {
+      "path": "port/assets/special_stages/images/4418.png",
+      "reused": false,
+      "width": 35,
+      "height": 36,
+      "hotspot": [
+        17,
+        18
+      ],
+      "action_point": [
+        -2,
+        -2
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4430": {
+      "path": "port/assets/special_stages/images/4430.png",
+      "reused": false,
+      "width": 25,
+      "height": 25,
+      "hotspot": [
+        13,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 659,
+          "object_name": "BombRowCentre",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4505": {
+      "path": "port/assets/special_stages/images/4505.png",
+      "reused": false,
+      "width": 28,
+      "height": 43,
+      "hotspot": [
+        12,
+        18
+      ],
+      "action_point": [
+        33,
+        -8
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4615": {
+      "path": "port/assets/special_stages/images/4615.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 655,
+          "object_name": "Fade In 3",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "4978": {
+      "path": "port/assets/special_stages/images/4978.png",
+      "reused": false,
+      "width": 27,
+      "height": 42,
+      "hotspot": [
+        13,
+        18
+      ],
+      "action_point": [
+        -5,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "5703": {
+      "path": "port/assets/special_stages/images/5703.png",
+      "reused": false,
+      "width": 49,
+      "height": 38,
+      "hotspot": [
+        24,
+        23
+      ],
+      "action_point": [
+        -5,
+        -10
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "5704": {
+      "path": "port/assets/special_stages/images/5704.png",
+      "reused": false,
+      "width": 49,
+      "height": 38,
+      "hotspot": [
+        24,
+        23
+      ],
+      "action_point": [
+        -5,
+        -10
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 706,
+          "object_name": "Special Sonic",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6762": {
+      "path": "port/assets/final_fall/images/6762.png",
+      "reused": true,
+      "width": 130,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 579,
+          "object_name": "GUI_ScoreTimeRings ",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6781": {
+      "path": "port/assets/special_stages/images/6781.png",
+      "reused": false,
+      "width": 130,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 579,
+          "object_name": "GUI_ScoreTimeRings ",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6782": {
+      "path": "port/assets/special_stages/images/6782.png",
+      "reused": false,
+      "width": 130,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 579,
+          "object_name": "GUI_ScoreTimeRings ",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6831": {
+      "path": "port/assets/special_stages/images/6831.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6845": {
+      "path": "port/assets/special_stages/images/6845.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        261
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6847": {
+      "path": "port/assets/special_stages/images/6847.png",
+      "reused": false,
+      "width": 15,
+      "height": 5,
+      "hotspot": [
+        7,
+        2
+      ],
+      "action_point": [
+        0,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 672,
+          "object_name": "RingShadow",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6848": {
+      "path": "port/assets/special_stages/images/6848.png",
+      "reused": false,
+      "width": 42,
+      "height": 14,
+      "hotspot": [
+        21,
+        7
+      ],
+      "action_point": [
+        0,
+        -13
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 623,
+          "object_name": "SonicShadowTop",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 630,
+          "object_name": "SonicShadowBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6853": {
+      "path": "port/assets/special_stages/images/6853.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6855": {
+      "path": "port/assets/special_stages/images/6855.png",
+      "reused": false,
+      "width": 320,
+      "height": 200,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 633,
+          "object_name": "Mode 7 ex",
+          "object_type": "Extension:mode7ex"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 591,
+          "object_name": "Mode 7 ex 2",
+          "object_type": "Extension:mode7ex"
+        }
+      ]
+    },
+    "6856": {
+      "path": "port/assets/special_stages/images/6856.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6857": {
+      "path": "port/assets/special_stages/images/6857.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6858": {
+      "path": "port/assets/special_stages/images/6858.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        },
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6862": {
+      "path": "port/assets/special_stages/images/6862.png",
+      "reused": false,
+      "width": 27,
+      "height": 8,
+      "hotspot": [
+        13,
+        4
+      ],
+      "action_point": [
+        0,
+        -7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 636,
+          "object_name": "BombShadow",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6863": {
+      "path": "port/assets/special_stages/images/6863.png",
+      "reused": false,
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        16,
+        16
+      ],
+      "action_point": [
+        7,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 622,
+          "object_name": "Active 3",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6866": {
+      "path": "port/assets/special_stages/images/6866.png",
+      "reused": false,
+      "width": 224,
+      "height": 15,
+      "hotspot": [
+        112,
+        7
+      ],
+      "action_point": [
+        112,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6886": {
+      "path": "port/assets/special_stages/images/6886.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 649,
+          "object_name": "BombShadowLeft",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6887": {
+      "path": "port/assets/special_stages/images/6887.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 669,
+          "object_name": "BombShadowLeft 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6888": {
+      "path": "port/assets/special_stages/images/6888.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        12
+      ],
+      "action_point": [
+        12,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 691,
+          "object_name": "BombShadowLeft 4",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6889": {
+      "path": "port/assets/special_stages/images/6889.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        73,
+        12
+      ],
+      "action_point": [
+        135,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 638,
+          "object_name": "BombShadowLeft 5",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6890": {
+      "path": "port/assets/special_stages/images/6890.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        73,
+        12
+      ],
+      "action_point": [
+        135,
+        12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 680,
+          "object_name": "BombShadowLeft 3",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6891": {
+      "path": "port/assets/special_stages/images/6891.png",
+      "reused": false,
+      "width": 53,
+      "height": 30,
+      "hotspot": [
+        26,
+        15
+      ],
+      "action_point": [
+        -41,
+        -29
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6892": {
+      "path": "port/assets/special_stages/images/6892.png",
+      "reused": false,
+      "width": 53,
+      "height": 30,
+      "hotspot": [
+        26,
+        15
+      ],
+      "action_point": [
+        -41,
+        -29
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 696,
+          "object_name": "Active 7",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6894": {
+      "path": "port/assets/special_stages/images/6894.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        31
+      ],
+      "action_point": [
+        12,
+        31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 649,
+          "object_name": "BombShadowLeft",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6895": {
+      "path": "port/assets/special_stages/images/6895.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        31
+      ],
+      "action_point": [
+        12,
+        31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 669,
+          "object_name": "BombShadowLeft 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6896": {
+      "path": "port/assets/special_stages/images/6896.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        73,
+        31
+      ],
+      "action_point": [
+        135,
+        31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 680,
+          "object_name": "BombShadowLeft 3",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6898": {
+      "path": "port/assets/special_stages/images/6898.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        74,
+        31
+      ],
+      "action_point": [
+        12,
+        31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 691,
+          "object_name": "BombShadowLeft 4",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6899": {
+      "path": "port/assets/special_stages/images/6899.png",
+      "reused": false,
+      "width": 148,
+      "height": 44,
+      "hotspot": [
+        73,
+        31
+      ],
+      "action_point": [
+        135,
+        31
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 638,
+          "object_name": "BombShadowLeft 5",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6904": {
+      "path": "port/assets/special_stages/images/6904.png",
+      "reused": false,
+      "width": 224,
+      "height": 247,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        220
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 640,
+          "object_name": "BigStars",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6907": {
+      "path": "port/assets/special_stages/images/6907.png",
+      "reused": false,
+      "width": 110,
+      "height": 311,
+      "hotspot": [
+        0,
+        240
+      ],
+      "action_point": [
+        0,
+        240
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 614,
+          "object_name": "Backdrop 2",
+          "object_type": "Backdrop"
+        }
+      ]
+    },
+    "6908": {
+      "path": "port/assets/special_stages/images/6908.png",
+      "reused": false,
+      "width": 224,
+      "height": 247,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        220
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 629,
+          "object_name": "MediumStars",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6914": {
+      "path": "port/assets/special_stages/images/6914.png",
+      "reused": false,
+      "width": 224,
+      "height": 247,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        220
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 620,
+          "object_name": "FarStars",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6916": {
+      "path": "port/assets/special_stages/images/6916.png",
+      "reused": false,
+      "width": 224,
+      "height": 224,
+      "hotspot": [
+        0,
+        186
+      ],
+      "action_point": [
+        0,
+        186
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 617,
+          "object_name": "Backdrop 3",
+          "object_type": "Backdrop"
+        }
+      ]
+    },
+    "6923": {
+      "path": "port/assets/special_stages/images/6923.png",
+      "reused": false,
+      "width": 320,
+      "height": 224,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 650,
+          "object_name": "WinFade",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6934": {
+      "path": "port/assets/special_stages/images/6934.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6935": {
+      "path": "port/assets/special_stages/images/6935.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6936": {
+      "path": "port/assets/special_stages/images/6936.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6942": {
+      "path": "port/assets/special_stages/images/6942.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6943": {
+      "path": "port/assets/special_stages/images/6943.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        261
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6944": {
+      "path": "port/assets/special_stages/images/6944.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6945": {
+      "path": "port/assets/special_stages/images/6945.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6947": {
+      "path": "port/assets/special_stages/images/6947.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6948": {
+      "path": "port/assets/special_stages/images/6948.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 600,
+          "object_name": "RoadTop",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6950": {
+      "path": "port/assets/special_stages/images/6950.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6951": {
+      "path": "port/assets/special_stages/images/6951.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6952": {
+      "path": "port/assets/special_stages/images/6952.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6953": {
+      "path": "port/assets/special_stages/images/6953.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6954": {
+      "path": "port/assets/special_stages/images/6954.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6955": {
+      "path": "port/assets/special_stages/images/6955.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6958": {
+      "path": "port/assets/special_stages/images/6958.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6960": {
+      "path": "port/assets/special_stages/images/6960.png",
+      "reused": false,
+      "width": 336,
+      "height": 100,
+      "hotspot": [
+        0,
+        -162
+      ],
+      "action_point": [
+        0,
+        -162
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 653,
+          "object_name": "RoadBottom",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6963": {
+      "path": "port/assets/special_stages/images/6963.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6964": {
+      "path": "port/assets/special_stages/images/6964.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6965": {
+      "path": "port/assets/special_stages/images/6965.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6966": {
+      "path": "port/assets/special_stages/images/6966.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6967": {
+      "path": "port/assets/special_stages/images/6967.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6968": {
+      "path": "port/assets/special_stages/images/6968.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6969": {
+      "path": "port/assets/special_stages/images/6969.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6970": {
+      "path": "port/assets/special_stages/images/6970.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "6971": {
+      "path": "port/assets/special_stages/images/6971.png",
+      "reused": false,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 684,
+          "object_name": "Active 10",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7461": {
+      "path": "port/assets/special_stages/images/7461.png",
+      "reused": false,
+      "width": 320,
+      "height": 85,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        3,
+        -151
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 643,
+          "object_name": "Active 12",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7558": {
+      "path": "port/assets/special_stages/images/7558.png",
+      "reused": false,
+      "width": 27,
+      "height": 43,
+      "hotspot": [
+        12,
+        18
+      ],
+      "action_point": [
+        229,
+        -64
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7561": {
+      "path": "port/assets/special_stages/images/7561.png",
+      "reused": false,
+      "width": 29,
+      "height": 44,
+      "hotspot": [
+        12,
+        18
+      ],
+      "action_point": [
+        -7,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7586": {
+      "path": "port/assets/special_stages/images/7586.png",
+      "reused": false,
+      "width": 256,
+      "height": 15,
+      "hotspot": [
+        128,
+        7
+      ],
+      "action_point": [
+        128,
+        7
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 711,
+          "object_name": "GetEmeraldText",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7786": {
+      "path": "port/assets/special_stages/images/7786.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7788": {
+      "path": "port/assets/special_stages/images/7788.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7789": {
+      "path": "port/assets/special_stages/images/7789.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7791": {
+      "path": "port/assets/special_stages/images/7791.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7793": {
+      "path": "port/assets/special_stages/images/7793.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7795": {
+      "path": "port/assets/special_stages/images/7795.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        -20,
+        -11
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 720,
+          "object_name": "Active 2",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "7797": {
+      "path": "port/assets/special_stages/images/7797.png",
+      "reused": false,
+      "width": 10,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 644,
+          "object_name": "Active 60",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "8856": {
+      "path": "port/assets/special_stages/images/8856.png",
+      "reused": false,
+      "width": 127,
+      "height": 16,
+      "hotspot": [
+        60,
+        8
+      ],
+      "action_point": [
+        -28,
+        -17
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "8857": {
+      "path": "port/assets/special_stages/images/8857.png",
+      "reused": false,
+      "width": 37,
+      "height": 16,
+      "hotspot": [
+        15,
+        8
+      ],
+      "action_point": [
+        -33,
+        -16
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 713,
+          "object_name": "Active 6",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9219": {
+      "path": "port/assets/special_stages/images/9219.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 585,
+          "object_name": "1green",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9220": {
+      "path": "port/assets/special_stages/images/9220.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 690,
+          "object_name": "2lightblue",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9221": {
+      "path": "port/assets/special_stages/images/9221.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 601,
+          "object_name": "3pink",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9223": {
+      "path": "port/assets/special_stages/images/9223.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 719,
+          "object_name": "5blue",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9224": {
+      "path": "port/assets/special_stages/images/9224.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 698,
+          "object_name": "6silver",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9225": {
+      "path": "port/assets/special_stages/images/9225.png",
+      "reused": false,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 688,
+          "object_name": "7red",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9662": {
+      "path": "port/assets/special_stages/images/9662.png",
+      "reused": false,
+      "width": 27,
+      "height": 42,
+      "hotspot": [
+        13,
+        18
+      ],
+      "action_point": [
+        32,
+        -4
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "9665": {
+      "path": "port/assets/special_stages/images/9665.png",
+      "reused": false,
+      "width": 49,
+      "height": 37,
+      "hotspot": [
+        24,
+        20
+      ],
+      "action_point": [
+        -22,
+        -32
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 705,
+          "object_name": "Special Knuckles",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10096": {
+      "path": "port/assets/special_stages/images/10096.png",
+      "reused": false,
+      "width": 137,
+      "height": 125,
+      "hotspot": [
+        67,
+        56
+      ],
+      "action_point": [
+        -23,
+        -26
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 722,
+          "object_name": "Active 51",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10099": {
+      "path": "port/assets/special_stages/images/10099.png",
+      "reused": false,
+      "width": 26,
+      "height": 31,
+      "hotspot": [
+        14,
+        11
+      ],
+      "action_point": [
+        37,
+        -12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10101": {
+      "path": "port/assets/special_stages/images/10101.png",
+      "reused": false,
+      "width": 24,
+      "height": 31,
+      "hotspot": [
+        12,
+        11
+      ],
+      "action_point": [
+        -16,
+        -16
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10102": {
+      "path": "port/assets/special_stages/images/10102.png",
+      "reused": false,
+      "width": 24,
+      "height": 31,
+      "hotspot": [
+        12,
+        11
+      ],
+      "action_point": [
+        40,
+        -16
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10103": {
+      "path": "port/assets/special_stages/images/10103.png",
+      "reused": false,
+      "width": 32,
+      "height": 31,
+      "hotspot": [
+        20,
+        11
+      ],
+      "action_point": [
+        50,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10104": {
+      "path": "port/assets/special_stages/images/10104.png",
+      "reused": false,
+      "width": 32,
+      "height": 31,
+      "hotspot": [
+        12,
+        11
+      ],
+      "action_point": [
+        -18,
+        -6
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    },
+    "10105": {
+      "path": "port/assets/special_stages/images/10105.png",
+      "reused": false,
+      "width": 26,
+      "height": 31,
+      "hotspot": [
+        12,
+        11
+      ],
+      "action_point": [
+        -11,
+        -12
+      ],
+      "objects": [
+        {
+          "frame_index": 6,
+          "frame_name": "Special Stages",
+          "object_handle": 676,
+          "object_name": "Special Tails",
+          "object_type": "Active"
+        }
+      ]
+    }
+  }
+}

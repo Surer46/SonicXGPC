@@ -1,0 +1,2731 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "source_frames": [
+    {
+      "index": 6,
+      "name": "Special Stages"
+    },
+    {
+      "index": 51,
+      "name": "Did you collect all those Chaos Emeralds?"
+    }
+  ],
+  "summary": {
+    "object_count": 62,
+    "animation_count": 121,
+    "direction_count": 126,
+    "unique_image_handles": 221,
+    "missing_image_handles": []
+  },
+  "objects": [
+    {
+      "object_handle": 306,
+      "object_name": "Active 24",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9,
+                48
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 417,
+      "object_name": "Object_MovingRing",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2305,
+                2306,
+                2307,
+                2308,
+                2309,
+                2310,
+                2311,
+                2312,
+                2313,
+                2314
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 579,
+      "object_name": "GUI_ScoreTimeRings ",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                607
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 5,
+              "max_speed": 5,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6781,
+                6782
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6762
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                108
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 585,
+      "object_name": "1green",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9219
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 588,
+      "object_name": "LoseFade",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2688
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 594,
+      "object_name": "Active 17",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                3612
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                3932
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                3999
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2705
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2769
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2770
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 595,
+      "object_name": "Active 50",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                573
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 600,
+      "object_name": "RoadTop",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6845
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6943
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6945
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                976
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6947
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6948
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                1011
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 601,
+      "object_name": "3pink",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9221
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 604,
+      "object_name": "StartFade",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                149
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 605,
+      "object_name": "Active 11",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2961
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 612,
+      "object_name": "4orange",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                967
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 616,
+      "object_name": "PerfectText",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                1753
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 619,
+      "object_name": "Object_Ring Fake",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2305,
+                2306,
+                2307,
+                2308,
+                2309,
+                2310,
+                2311,
+                2312,
+                2313,
+                2314
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 620,
+      "object_name": "FarStars",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6914
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 622,
+      "object_name": "Active 3",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6863
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 623,
+      "object_name": "SonicShadowTop",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6848
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 629,
+      "object_name": "MediumStars",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6908
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 630,
+      "object_name": "SonicShadowBottom",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6848
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 635,
+      "object_name": "Card",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                0,
+                12,
+                166,
+                171,
+                259,
+                267,
+                268,
+                270
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 636,
+      "object_name": "BombShadow",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6862
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 638,
+      "object_name": "BombShadowLeft 5",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6889
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6899
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 640,
+      "object_name": "BigStars",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6904
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 643,
+      "object_name": "Active 12",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7461
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 644,
+      "object_name": "Active 60",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7797
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 645,
+      "object_name": "Boss Explosion",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 20,
+              "max_speed": 20,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                546,
+                541,
+                542,
+                543,
+                545
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 12,
+              "max_speed": 12,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                546,
+                541,
+                542,
+                543,
+                545
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 648,
+      "object_name": "BombRowLeft2",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2486
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 649,
+      "object_name": "BombShadowLeft",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6886
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6894
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 650,
+      "object_name": "WinFade",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6923
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 653,
+      "object_name": "RoadBottom",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6950
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6951
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6944
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                973
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                1010
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6958
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6960
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 655,
+      "object_name": "Fade In 3",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                4615
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 659,
+      "object_name": "BombRowCentre",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                4430
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 663,
+      "object_name": "Active 68",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                1833
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 666,
+      "object_name": "BombRight1",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2693
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 669,
+      "object_name": "BombShadowLeft 2",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6887
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6895
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 670,
+      "object_name": "TotalText",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                865
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 672,
+      "object_name": "RingShadow",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6847
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 676,
+      "object_name": "Special Tails",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 46,
+              "max_speed": 46,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2116,
+                2117,
+                2114,
+                2119,
+                2120,
+                2127,
+                2128,
+                2117
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 86,
+              "max_speed": 86,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2131,
+                2132,
+                2133,
+                2132,
+                2134,
+                2132,
+                2118,
+                2132
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 46,
+              "max_speed": 46,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2466,
+                10101,
+                10105,
+                10104,
+                10103,
+                10099,
+                10102,
+                2470,
+                2466,
+                10101
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 36,
+              "max_speed": 36,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2666,
+                2667,
+                2668,
+                2669,
+                2670,
+                2671,
+                2672,
+                2667
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 30,
+              "max_speed": 30,
+              "repeat": 5,
+              "repeat_frame": 0,
+              "frames": [
+                2113
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 680,
+      "object_name": "BombShadowLeft 3",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6890
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6896
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 681,
+      "object_name": "BombRowRight2",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2698
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 684,
+      "object_name": "Active 10",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6934,
+                6935,
+                6936,
+                6935
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6831,
+                6942,
+                6952,
+                6942
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6953,
+                6954,
+                6955,
+                6954
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                794,
+                969,
+                970,
+                969
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6963,
+                6964,
+                6965,
+                6964
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6966,
+                6967,
+                6968,
+                6967
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 22,
+              "max_speed": 22,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6969,
+                6970,
+                6971,
+                6970
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 688,
+      "object_name": "7red",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9225
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 690,
+      "object_name": "2lightblue",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9220
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 691,
+      "object_name": "BombShadowLeft 4",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6888
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6898
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 696,
+      "object_name": "Active 7",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 4,
+              "max_speed": 4,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6891,
+                6892
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 4,
+              "max_speed": 4,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                1780,
+                1775
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6853
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6856
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6858
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6857
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 698,
+      "object_name": "6silver",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9224
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 705,
+      "object_name": "Special Knuckles",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 14,
+              "max_speed": 14,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2674,
+                2264,
+                2674,
+                45
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 75,
+              "max_speed": 75,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                4225,
+                2675,
+                4226,
+                4978,
+                4505,
+                7561,
+                7558,
+                9662
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 65,
+              "max_speed": 65,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                4402,
+                717,
+                445,
+                4418
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 14,
+              "max_speed": 16,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2647,
+                2656,
+                2647,
+                2664
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 30,
+              "max_speed": 30,
+              "repeat": 5,
+              "repeat_frame": 0,
+              "frames": [
+                9665
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 706,
+      "object_name": "Special Sonic",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 20,
+              "max_speed": 20,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                745,
+                875,
+                876,
+                875
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 40,
+              "max_speed": 40,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                4332,
+                4312,
+                4321,
+                4314
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 65,
+              "max_speed": 65,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                817,
+                2163,
+                4412,
+                2167
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                860,
+                1008,
+                1009,
+                1008
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 30,
+              "max_speed": 30,
+              "repeat": 5,
+              "repeat_frame": 0,
+              "frames": [
+                5703,
+                5704
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 711,
+      "object_name": "GetEmeraldText",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2471
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2476
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2478
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2477
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6866
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7586
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 713,
+      "object_name": "Active 6",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                8857
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                8856
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6853
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6856
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6858
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6857
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 714,
+      "object_name": "BombRowLeft1",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                460
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 719,
+      "object_name": "5blue",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                9223
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 720,
+      "object_name": "Active 2",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7786
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7788
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7789
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7791
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7793
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7795
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 722,
+      "object_name": "Active 51",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                10096
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 724,
+      "object_name": "RingBonusText",
+      "frames": [
+        6
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                1378
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5441,
+      "object_name": "L. Blue Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                141,
+                141,
+                347,
+                349,
+                95,
+                349,
+                347
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5442,
+      "object_name": "Red Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                370,
+                370,
+                646,
+                862,
+                95,
+                862,
+                646
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5443,
+      "object_name": "Purple Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                335,
+                335,
+                372,
+                374,
+                95,
+                374,
+                372
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5444,
+      "object_name": "Orange Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                313,
+                313,
+                410,
+                477,
+                95,
+                477,
+                409
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5445,
+      "object_name": "Blue Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                345,
+                345,
+                598,
+                599,
+                95,
+                599,
+                598
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5446,
+      "object_name": "Green Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                19,
+                19,
+                344,
+                346,
+                95,
+                346,
+                344
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5448,
+      "object_name": "Grey / Silver Emerald",
+      "frames": [
+        51
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 25,
+              "max_speed": 25,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                348,
+                348,
+                601,
+                602,
+                95,
+                602,
+                601
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Todos los nombres de animación están vacíos (\"\") en el .mfa reconstruido desde el .exe por NebulaFD (Clickteam Fusion descarta los nombres de animación del editor al compilar).",
+    "Verificación de imágenes: 221/221 handles únicos existen en port/assets/special_stages/images/manifest.json (PNG y manifest.json); 0 faltantes.",
+    "Deduplicación de imágenes: 78 reutilizadas desde port/assets/, 174 nuevas exportadas en port/assets/special_stages/images/."
+  ]
+}
