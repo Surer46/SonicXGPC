@@ -63,10 +63,10 @@ const DEDITHER_SAMPLE_GRID := 32
 ## Perfiles de fondo registrados por zona, por frame de Fusion.
 static var _profiles := {}
 ## Caché compartida de texturas convertidas desde trama de ajedrez.
-## Clave: Vector2i(img_id, loop_period).
+## Clave: [ruta de la imagen, loop_period].
 static var _dedither_cache := {}
 ## Caché compartida de texturas anchas rellenadas por la derecha (A179).
-## Clave: Vector2i(img_id, target_width).
+## Clave: [ruta de la textura propia, target_width].
 static var _edge_cache := {}
 
 
@@ -107,8 +107,6 @@ class Piece:
 	var sprite: Sprite2D = null
 	## Textura base (ya sin trama de ajedrez), antes de la textura ancha.
 	var base_texture: Texture2D = null
-	## ID de imagen del layout (clave de caché para texturas derivadas).
-	var img_id := -1
 	## Modo de continuación horizontal (HEdge).
 	var h_edge := HEdge.TILE
 	## Ruta de la textura propia (HEdge.WIDE y CENTERED).
@@ -176,15 +174,17 @@ func build(layout_path: String, p_frame_index: int, p_profile: RefCounted = null
 	frame_index = p_frame_index
 	_map_width = int(data.get("width_px", 0))
 	z_index = C.PARALLAX_Z_INDEX
+	var assets_dir := LevelDecor.images_source_of(layout_path)
 	var missing := {}
 	for entry: Dictionary in data["parallax"]:
 		var img_id := int(entry["image"])
-		var tex: Texture2D = LevelDecor.load_shared_texture(img_id)
+		var path := LevelDecor.image_path(img_id, assets_dir)
+		var tex: Texture2D = LevelDecor.load_shared_texture(img_id, assets_dir)
 		if tex != null:
-			_add_piece(entry, tex, img_id)
+			_add_piece(entry, tex, path)
 		elif not missing.has(img_id):
 			missing[img_id] = true
-			push_warning("LevelDecor: falta la imagen %d (%s%d.png)" % [img_id, LevelDecor.IMAGES_DIR, img_id])
+			push_warning("LevelParallax: falta la imagen %d (%s)" % [img_id, path])
 	return true
 
 
@@ -251,15 +251,14 @@ func add_y(object: String, amount: float) -> void:
 		p.alt_y += amount
 
 
-func _add_piece(entry: Dictionary, tex: Texture2D, img_id: int) -> void:
+func _add_piece(entry: Dictionary, tex: Texture2D, image_path: String) -> void:
 	var p := Piece.new()
 	p.object = str(entry["object"])
 	p.loop_period = profile.vertical_loop_period(p.object)
-	var resolved := _resolve_dithered_texture(img_id, tex, p.loop_period)
+	var resolved := _resolve_dithered_texture(image_path, tex, p.loop_period)
 	var final_tex: Texture2D = resolved["texture"]
 	var was_dithered: bool = resolved["dithered"]
 	p.base_texture = final_tex
-	p.img_id = img_id
 	var edge_cfg: Dictionary = profile.horizontal_edge(p.object)
 	p.h_edge = int(edge_cfg.get("mode", HEdge.TILE))
 	p.own_texture_path = str(edge_cfg.get("texture", ""))
@@ -302,8 +301,8 @@ static func _rgba8_image(tex: Texture2D) -> Image:
 	return img
 
 
-static func _resolve_dithered_texture(img_id: int, tex: Texture2D, loop_period: int) -> Dictionary:
-	var key := Vector2i(img_id, loop_period)
+static func _resolve_dithered_texture(image_path: String, tex: Texture2D, loop_period: int) -> Dictionary:
+	var key := [image_path, loop_period]
 	if _dedither_cache.has(key):
 		var cached: Variant = _dedither_cache[key]
 		if cached is Texture2D:
@@ -435,7 +434,7 @@ static func _load_own_texture(p: Piece) -> Texture2D:
 
 
 static func _cached_padded_texture(p: Piece, source: Texture2D, target_w: int) -> ImageTexture:
-	var key := Vector2i(p.img_id, target_w)
+	var key := [p.own_texture_path, target_w]
 	if _edge_cache.has(key):
 		return _edge_cache[key]
 	var tex := _build_padded_texture(source, target_w)

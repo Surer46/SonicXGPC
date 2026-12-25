@@ -78,7 +78,9 @@ static func load_default() -> HudLayout:
 		push_error("HudLayout: archivo inválido: %s" % PATH)
 		return null
 	out.data = parsed
-	var gui: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(parsed["gui"])))
+	# "gui" es relativo a la carpeta del arte común.
+	var gui: Variant = JSON.parse_string(FileAccess.get_file_as_string(
+			PlayerAnimationData.SHARED_DIR.path_join(str(parsed["gui"]))))
 	if typeof(gui) != TYPE_DICTIONARY or not gui.get("frames", {}).has(parsed["gui_frame"]):
 		push_error("HudLayout: gui.json inválido: %s" % parsed["gui"])
 		return null

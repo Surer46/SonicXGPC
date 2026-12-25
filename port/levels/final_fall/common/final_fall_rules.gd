@@ -8,6 +8,13 @@ extends ZoneRules
 ## con el perfil de fondo) y al cargarse este archivo se registra el perfil de
 ## parallax de la zona en LevelParallax (A229).
 
+## Carpeta de datos de la zona y los archivos de cada acto dentro de ella.
+const ASSETS_DIR := "res://assets/final_fall"
+const ACT_1_LAYOUT_FILE := "layout/act1.json"
+const ACT_1_COLLISION_FILE := "collision/act1.json"
+const ACT_2_LAYOUT_FILE := "layout/act2.json"
+const ACT_2_COLLISION_FILE := "collision/act2.json"
+
 ## Punto de inicio de Final Fall acto 1 (frame 9), en píxeles.
 const ACT_1_START := Vector2i(381, -915)
 ## Punto de inicio de Final Fall acto 2 (frame 10), en píxeles. La X es la del
@@ -58,6 +65,9 @@ const MUSIC_ACT_2_TRANSITION_VOLUME := 64
 class _Act1 extends ZoneRules:
 	func _init() -> void:
 		act = 1
+		assets_dir = ASSETS_DIR
+		layout_file = ACT_1_LAYOUT_FILE
+		collision_file = ACT_1_COLLISION_FILE
 		start_position = ACT_1_START
 		# Rueda de agarres: bloque de las ruinas en el interior (F9 #2207 / #2208).
 		wheel_block_inside_from = BG_STATE_FF1_INSIDE
@@ -111,6 +121,9 @@ class _Act1 extends ZoneRules:
 class _Act2 extends ZoneRules:
 	func _init() -> void:
 		act = 2
+		assets_dir = ASSETS_DIR
+		layout_file = ACT_2_LAYOUT_FILE
+		collision_file = ACT_2_COLLISION_FILE
 		start_position = ACT_2_START
 		# Rueda de agarres: los estados 0 y 1 son exteriores, bloque dorado (A190).
 		wheel_block_inside_from = BG_STATE_FF2_INSIDE

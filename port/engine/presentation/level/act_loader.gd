@@ -14,6 +14,7 @@ extends RefCounted
 ## se le crean objects_view, hud y touch_controls.
 
 const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_view.gd")
+const PLAIN_PARALLAX := preload("res://engine/presentation/level/plain_parallax.gd")
 
 ## Presupuesto por fotograma en microsegundos para pasos incrementales.
 const STEP_BUDGET_USEC := 5000
@@ -114,18 +115,20 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 			if _scene.objects_view.step_setup(budget_usec):
 				_stage = Stage.HUD
 		Stage.HUD:
-			_scene.hud = LevelHud.new()
-			_scene.hud.name = "Hud"
-			_scene.add_child(_scene.hud)
-			if not _scene.hud.setup(_scene.level, _scene.player):
-				push_warning("%s: no se pudo construir el HUD" % _act_name)
+			if _scene.level.zone.has_hud:
+				_scene.hud = LevelHud.new()
+				_scene.hud.name = "Hud"
+				_scene.add_child(_scene.hud)
+				if not _scene.hud.setup(_scene.level, _scene.player):
+					push_warning("%s: no se pudo construir el HUD" % _act_name)
 			_stage = Stage.TOUCH
 		Stage.TOUCH:
 			_scene.touch_controls = TouchControls.new()
 			_scene.touch_controls.name = "TouchControls"
 			_scene.add_child(_scene.touch_controls)
 			_scene.touch_controls.setup(_scene.level.camera.screen_size())
-			_scene.touch_controls.visibility_changed.connect(_scene.hud.sync_touch_layout)
+			if _scene.hud != null:
+				_scene.touch_controls.visibility_changed.connect(_scene.hud.sync_touch_layout)
 			if _scene.act_card != null and is_instance_valid(_scene.act_card):
 				_scene.touch_controls.suppressed = true
 			_stage = Stage.EFFECTS
@@ -167,7 +170,8 @@ func _start_music(may_wait: bool) -> void:
 
 
 func _build_parallax() -> void:
-	if not _scene.parallax.build(_layout_path, _scene.level.frame_index):
+	var profile: RefCounted = PLAIN_PARALLAX.new() if _scene.level.zone.plain_parallax else null
+	if not _scene.parallax.build(_layout_path, _scene.level.frame_index, profile):
 		push_warning("%s: no se pudo construir el parallax (%s)" % [_act_name, _layout_path])
 	_scene.parallax.step(_scene.level)
 	_stage = Stage.DECOR_BEGIN

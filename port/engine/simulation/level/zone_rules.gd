@@ -7,6 +7,23 @@ extends RefCounted
 ## no pide sonido. Cada zona entrega sus reglas desde port/levels/<zona>/.
 ## No conoce el dibujo.
 
+## Carpeta de datos de la zona (A315). Dentro van collision_file, layout_file,
+## images/ (con manifest.json) y, opcionales, animations.json y audio.json.
+## "" = zona sin datos en disco (mapas armados a mano).
+var assets_dir := ""
+var layout_file := "layout.json"
+var collision_file := "collision.json"
+## Lo que la zona tiene (A315). Sin agua declarada, el nivel carga seco aunque
+## water.json no traiga su frame.
+var has_water := true
+var has_hud := true
+## Reloj del acto: sin él no avanza ni se muestra.
+var has_time := true
+var has_act_card := true
+## El reloj mata al llegar a su tope.
+var has_time_over := true
+## La zona no trae perfil de fondo propio: sus piezas solo hacen parallax.
+var plain_parallax := false
 ## Número de acto dentro de la zona (p. ej. 1 o 2; parte de la clave de anillos
 ## gigantes en SaveState).
 var act := 1
@@ -34,6 +51,29 @@ var intro_transition_volume := 100
 ## Disparadores del layout que solo evalúan los jefes o reglas del acto: el
 ## cargador los guarda además de LevelTriggers.SUPPORTED_TYPES.
 var trigger_types: Array[String] = []
+
+
+func layout_path() -> String:
+	return assets_dir.path_join(layout_file)
+
+
+func collision_path() -> String:
+	return assets_dir.path_join(collision_file)
+
+
+## Carpeta de datos a la que pertenece un layout: la suya o, si va dentro de
+## layout/, la de encima.
+static func assets_dir_of(layout: String) -> String:
+	var dir := layout.get_base_dir()
+	return dir.get_base_dir() if dir.get_file() == "layout" else dir
+
+
+static func images_dir_of(dir: String) -> String:
+	return dir.path_join("images")
+
+
+static func manifest_of(dir: String) -> String:
+	return images_dir_of(dir).path_join("manifest.json")
 
 
 ## Jefes propios del acto (BossActor), en el orden en que se avanzan y se

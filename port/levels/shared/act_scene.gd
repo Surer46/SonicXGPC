@@ -11,7 +11,8 @@ extends Node2D
 ## al morir la oscurece un telón propio que llega a negro cuando acaba la espera.
 ##
 ## Cada acto solo declara sus datos: extiende este guion, llama a _declare() en
-## _init() y sobrescribe _create_zone() y _start_act_card().
+## _init() y sobrescribe _create_zone() (de ahí salen las rutas de sus datos y lo
+## que el acto tiene) y _start_act_card().
 ##
 ## No cambia la física: el dibujo no toca el nivel ni al jugador.
 
@@ -36,6 +37,7 @@ var act_card: ActCard = null
 var _act_loader: ActLoader = null
 
 var _act_name := ""
+var _rules: ZoneRules = null
 var _collision_path := ""
 var _layout_path := ""
 var _frame := 0
@@ -55,17 +57,24 @@ var _after_curtain := Callable()
 
 ## Datos del acto. frame: frame de Fusion; facing_left: hacia dónde mira el
 ## jugador al empezar.
-func _declare(act_name: String, collision: String, layout: String, frame: int,
-		facing_left := false) -> void:
+func _declare(act_name: String, frame: int, facing_left := false) -> void:
 	_act_name = act_name
-	_collision_path = collision
-	_layout_path = layout
 	_frame = frame
 	_start_facing_left = facing_left
 
 
+## Toma de las reglas las rutas de los datos del acto.
+func _read_rules() -> void:
+	if _rules != null:
+		return
+	_rules = _create_zone()
+	_collision_path = _rules.collision_path()
+	_layout_path = _rules.layout_path()
+
+
 ## Datos que LevelGate lee en hilo antes de entrar (A244).
 func prewarm_paths() -> Dictionary:
+	_read_rules()
 	return {"collision": _collision_path,
 			"json": [_layout_path, ObjectLoader.manifest_path_for(_layout_path), WATER]}
 
@@ -110,7 +119,7 @@ func _ready() -> void:
 ## Monta la tarjeta del acto, al entrar y en cada reaparición (A271).
 func present_act() -> void:
 	_set_curtain(0.0)
-	act_card = _start_act_card()
+	act_card = _start_act_card() if level.zone.has_act_card else null
 	_presentation = act_card != null
 	if act_card == null:
 		return
@@ -285,6 +294,8 @@ func _setup_simulation(p_screen: Vector2i, p_decor: bool, p_input: InputSource) 
 	var character := CharacterCatalog.code_of(MenuRoutes.launched_character_id)
 	PlayerArt.use([character])
 	LevelZoneCache.enter(LevelZoneCache.zone_of(self))
+	_read_rules()
+	AudioCatalog.set_zone(_rules.assets_dir)
 	# El primer fotograma lee a la vez los datos del acto y las imágenes del
 	# jugador.
 	var reads := LevelDataCache.begin_prewarm(_collision_path,
@@ -308,7 +319,7 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 		add_child(parallax)
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
-	level.zone = _create_zone()
+	level.zone = _rules
 	level.character_id = character
 	level.screen_size_override = p_screen if p_screen != Vector2i.ZERO \
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
@@ -325,6 +336,7 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 func _after_level_tick() -> void:
 	parallax.step(level)
 	objects_view.tick()
-	hud.tick()
+	if hud != null:
+		hud.tick()
 	touch_controls.set_swap_use(player.character.swap_use())
 	_darken_death()
