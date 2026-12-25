@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 8 · cerradas 5 · por revisar 0 · en curso o en cola 3
+- **Tareas:** 9 · cerradas 5 · por revisar 0 · en curso o en cola 4
 - **Tokens de la ronda:** 1 605 036
-- **Actualizado:** 2026-12-24 20:04
+- **Actualizado:** 2026-12-24 20:09
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -14,3 +14,4 @@
 | T306 | A313: Hidden Palace 1 de 2: sacar la sala de las Super Emeralds (terreno, dibujo y datos) | aceptada | Neon | 1 | 296 788 | 3280 files changed, 240819 insertions(+), 9706 deletions(-) | [auditoría](auditoria-2026-12-24-T306.md) |
 | T307 | A314: Hidden Palace 2 de 2: la sala jugable, sin tarjeta de presentacion | corriendo | Neon, Gemini | 4 | 153 486 | 3347 files changed, 247876 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T307.md) |
 | T308 | A315: el motor acepta cualquier zona: carpeta de datos, agua, audio, HUD y tiempo los entrega la zona | aceptada | Claude Code | 1 | 337 856 | 3347 files changed, 247876 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T308.md) |
+| T309 | A316: icono de Tails bolita con sus dos colas y repeticiones que guardan el botón de cambio | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-24-T309.md) |
