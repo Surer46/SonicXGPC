@@ -27,7 +27,10 @@ enum AirStep { CONTINUE, TAKEN, LEAPT, POWERED }
 
 ## Estado propio en el que está el personaje, para quien lo dibuja: pose().
 ## FLY y SWIM (A299): vuelo y nado, con _TIRED sin fuerza; rising() dice si sube.
-enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE, FLY, FLY_TIRED, SWIM, SWIM_TIRED }
+## GLIDE (A303): planeo, con glide_angle(); GLIDE_FALL, SLIDE, y las
+## recuperaciones LAND (tras caer) y GET_UP (tras deslizarse).
+enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE, FLY, FLY_TIRED, SWIM, SWIM_TIRED,
+		GLIDE, GLIDE_FALL, SLIDE, LAND, GET_UP }
 
 
 ## Al empezar el paso en el suelo. true si el personaje se queda con el tick.
@@ -120,13 +123,19 @@ func is_boosting(_p: Player) -> bool:
 
 
 ## true si toca a un enemigo con centro en at golpeándolo sin ir en bola (las
-## colas en vuelo). Lo consultan los badniks y los jefes.
+## colas en vuelo, el planeo y el deslizamiento). Lo consultan los badniks y los
+## jefes.
 func hits_from_below(_p: Player, _at: Vector2i) -> bool:
 	return false
 
 
 func pose() -> Pose:
 	return Pose.NONE
+
+
+## Ángulo de giro de la pose GLIDE (byte: 0 derecha, $80 izquierda).
+func glide_angle() -> int:
+	return 0
 
 
 ## true si la pose de vuelo o nado va subiendo.

@@ -212,6 +212,26 @@ const TAILS_FLY_SFX_PHASE := 8          # addq.b #8
 const TAILS_HIT_SECTOR_START := 0x20
 const TAILS_HIT_SECTOR_WIDTH := 0x40
 const TAILS_HIT_REBOUND_STEP := 0x100
+# Planeo, caída y deslizamiento de Knuckles (A303; S3K: Knux_Test_For_Glide,
+# Knuckles_Move_Glide, Knuckles_Glide y Knuckles_Sliding).
+const GLIDE_WIDTH_RADIUS := 10
+const GLIDE_HEIGHT_RADIUS := 10
+const GLIDE_START_Y_ADD := 0x200        # se suma a y_vel; si queda subiendo, 0
+const GLIDE_START_SPEED := 0x400
+const GLIDE_LOW_SPEED_LIMIT := 0x400    # por debajo acelera el doble, también girando
+const GLIDE_ACCEL_LOW := 8
+const GLIDE_ACCEL := 4
+const GLIDE_MAX_SPEED := 0x1800
+## Ángulo de giro (byte): 0 derecha, $80 izquierda.
+const GLIDE_TURN_LEFT := 0x80
+const GLIDE_TURN_STEP := 2
+const GLIDE_SINK_SPEED := 0x80          # paracaídas: y_vel tiende aquí
+const GLIDE_SINK_ACCEL := 0x20
+const GLIDE_TOP_MARGIN_PX := 16         # Camera_min_Y_pos + $10
+const GLIDE_RELEASE_X_SHIFT := 2      # al soltar, x_vel a la cuarta parte
+const GLIDE_LAND_LOCK_FRAMES := 15      # move_lock al aterrizar o levantarse
+const GLIDE_SLIDE_DECEL := 0x20
+const GLIDE_SLIDE_MAX_FLOOR_DIST := 14  # desde aquí se ha salido del borde
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 
