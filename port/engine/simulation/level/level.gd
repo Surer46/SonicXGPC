@@ -868,7 +868,7 @@ func _load_objects(path: String) -> void:
 	giant_rings = res.giant_rings
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
-	bosses = zone.create_bosses(inert_objects, res.inert_params)
+	bosses = zone.create_bosses(inert_objects, res.inert_params, character_id)
 	act_end.boss_required = not bosses.is_empty()
 	zone_scenes = zone.create_scenes(inert_objects)
 	if zone_scenes != null:

@@ -89,6 +89,7 @@ func test_meteoritos_identicos_hasta_427() -> Variant:
 
 func test_fang_sacudida_en_acto_1() -> Variant:
 	var sc: Node2D = ACT_1.instantiate()
+	H.allow_fang_in_scene(sc)
 	sc.setup(Vector2i(427, 240), true, ReplayInput.new())
 	var lv: Level = sc.level
 	var fang: FangBoss = H.fang(lv)

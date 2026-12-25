@@ -33,7 +33,11 @@ const EXPECTED_ACT2_METAL := "811918891914687b1c077d4d19651eefca8ec72ca324a54a6d
 ## campos _escape_speed y _escape_units, que no usa. Deshaciendo solo esas dos
 ## cosas da la huella anterior
 ## (83cfac7b5dded9f52cee415b54e71cf740aa42c49909e3b69f62e4ebfc3466aa).
-const EXPECTED_LOADER := "d6c64eba64e6ba79b6001acd4d2adb6e97b2a46edf274dd4cfce75c13d54912c"
+## A306: actualizada solo por las líneas de Knuckles: "Great! A WALL!" pasa de
+## inert a platforms (CharacterBarrier) y "cutscebe 4" del Acto 1 a triggers.
+## Deshaciendo esas dos cosas da la huella anterior
+## (d6c64eba64e6ba79b6001acd4d2adb6e97b2a46edf274dd4cfce75c13d54912c).
+const EXPECTED_LOADER := "8f292b2ff20ad4a8e537175ec5d53e3783d1c8931136c91ef4028ceee57c45b5"
 
 
 # --- Huella ---------------------------------------------------------------
@@ -219,7 +223,10 @@ static func loader_digest() -> String:
 			var res := ObjectLoader.load_layout(path, who, rules.trigger_types)
 			# Los jefes y las plataformas de arena los arman las reglas del acto
 			# (A294); la huella guarda lo mismo que cuando lo hacía el cargador.
-			var bosses := rules.create_bosses(res.inert, res.inert_params)
+			# A306: Fang solo sale con Knuckles; se pide así para que la huella
+			# siga cubriendo a Fang con los dos layouts cargados.
+			var bosses := rules.create_bosses(res.inert, res.inert_params,
+					PhysicsConstants.CHARACTER_KNUCKLES)
 			var fang: BossActor = null
 			var eggman: BossActor = null
 			for b: BossActor in bosses:

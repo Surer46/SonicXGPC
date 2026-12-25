@@ -108,6 +108,7 @@ func _traverse_act1() -> Dictionary:
 func test_a_sacacorchos_se_completa_con_fang_presente() -> Variant:
 	var sc: Node2D = ACT1.instantiate()
 	var inp := ReplayInput.new().add(InputState.make(false, true), 300)
+	H.allow_fang_in_scene(sc)
 	sc.setup(SCREEN, false, inp)
 	var p: Player = sc.player
 	var lv: Level = sc.level

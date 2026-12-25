@@ -23,6 +23,9 @@ const CORKSCREW_FRONT_Z := -1
 ## final de Final Fall 2, en la misma capa; el layout los trae al revés.
 const HANDLE_ENDING_TAILS := 1342
 const HANDLE_ENDING_TORNADO := 1341
+## Quién espera en el Tornado, por personaje del nivel (F10 #9-#11): Tails
+## (animación 0) y, si se juega con Tails, Sonic de pie (animación 11).
+const ENDING_COMPANION_ANIMS := [0, 11, 0]
 ## z de la capa del layout: valor por defecto de _draw_entry.
 const Z_FROM_LAYER := 1 << 30
 ## Fusion: dirección 0 = derecha, 16 = izquierda.

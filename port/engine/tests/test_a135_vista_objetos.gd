@@ -38,6 +38,8 @@ class ScriptedInput:
 
 func _make_scene(act: int, screen: Vector2i, inp: InputSource) -> Node2D:
 	var sc: Node2D = (SCENE_1 if act == 1 else SCENE_2).instantiate()
+	if act == 1:
+		H.allow_fang_in_scene(sc)
 	sc.setup(screen, false, inp)
 	return sc
 
