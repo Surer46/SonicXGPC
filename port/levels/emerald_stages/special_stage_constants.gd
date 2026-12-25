@@ -406,3 +406,15 @@ const SFX_STAGE_CLEAR := "zoneend"
 const SFX_RESULTS_BLIP := "Blip"
 const SFX_RESULTS_JINGLE := "Jingle"
 const SFX_SUPER_UNLOCKED := "54"
+
+## Entrada por el anillo gigante (F9 #1944-#1947): destello y EnterSS a los 30
+## ticks de tocarlo y cambio de pantalla a los 90. El destello es la imagen
+## blanca de «Ring Flash», estirada a la pantalla.
+const DEPART_FLASH_TICK := 30
+const DEPART_CHANGE_TICK := 90
+const DEPART_FLASH_TEXTURE := "res://assets/final_fall/images/9431.png"
+const DEPART_LAYER := 90
+
+## Argumentos para probar una fase sin menú (solo depuración).
+const ARG_STAGE := "--stage="
+const ARG_CHARACTER := "--character="

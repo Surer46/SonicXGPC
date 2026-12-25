@@ -9,10 +9,15 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 
-## GlobalVal(7:H): esmeraldas, de 0 a EMERALD_COUNT.
-var emeralds := 0:
+## Esmeraldas ganadas, una por fase especial.
+var emerald_flags: Array[bool] = [false, false, false, false, false, false, false]
+## GlobalVal(7:H): cuántas hay. Asignar la cantidad marca las primeras.
+var emeralds: int:
+	get:
+		return emerald_flags.count(true)
 	set(v):
-		emeralds = clampi(v, 0, C.EMERALD_COUNT)
+		for i in emerald_flags.size():
+			emerald_flags[i] = i < v
 ## GlobalVal(23:X) (#1932): al volver, quitar el anillo gigante junto al jugador.
 var seventh_emerald_return := false
 ## Vuelta de la Special Stage (#1938): GlobalVal K (frame, -1 = no hay vuelta),
@@ -24,6 +29,20 @@ var return_y := 0
 
 ## Anillos gigantes usados: Vector2i(acto, identificador) -> true.
 var _used_rings := {}
+
+
+func set_emerald_flags(flags: Array) -> void:
+	for i in emerald_flags.size():
+		emerald_flags[i] = i < flags.size() and bool(flags[i])
+
+
+## Identificadores de los anillos usados de un acto.
+func used_ring_ids(act: int) -> Array:
+	var out: Array = []
+	for key: Vector2i in _used_rings:
+		if key.x == act:
+			out.append(key.y)
+	return out
 
 
 func has_all_emeralds() -> bool:

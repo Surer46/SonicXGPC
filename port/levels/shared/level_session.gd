@@ -97,7 +97,11 @@ func _enter_act() -> void:
 		player.score = int(slot.get("score", 0))
 	var save_state := _level.get("save_state") as SaveState
 	if save_state != null:
-		save_state.emeralds = (slot.get("emeralds", []) as Array).count(true)
+		save_state.set_emerald_flags(slot.get("emeralds", []))
+		# Los anillos gigantes ya usados de este acto no reaparecen (#1933).
+		var used: Dictionary = slot.get("special_rings_used", {})
+		for id in used.get(_scene_path, []):
+			save_state.use_ring((_level as Level).zone.act, int(id))
 
 
 func is_leaving() -> bool:
