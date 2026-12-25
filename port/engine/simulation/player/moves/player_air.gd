@@ -51,9 +51,9 @@ static func air_step(p: Player, input: InputState) -> void:
 		# Sonic_JumpHeight llama aquí a la habilidad del personaje en el aire.
 		if start != CharacterMoves.AirStep.LEAPT and input.jump_pressed:
 			p.character.air_action(p, input)
-	_chg_jump_dir(p, input)
+	chg_jump_dir(p, input)
 	PlayerLook.reset_scr_part2(p)   # Obj01_Jump_ResetScr (también tras rolljumping)
-	_jump_peak_decelerate(p)
+	jump_peak_decelerate(p)
 	p.level_bound()
 	# ObjectMoveAndFall: mueve con la velocidad vieja y luego suma gravedad.
 	var dx := p.xsp
@@ -63,7 +63,7 @@ static func air_step(p: Player, input: InputState) -> void:
 	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10. Con pluma usa
 	# FEATHER_GRAVITY o FEATHER_UW_GRAVITY sin acumular cambios.
 	if not powered:
-		p.ysp += _air_gravity(p)
+		p.ysp += air_gravity(p)
 	if p.ysp > C.MAX_FALL_SPEED:
 		p.ysp = C.MAX_FALL_SPEED
 	_jump_angle(p)
@@ -92,7 +92,7 @@ static func air_step(p: Player, input: InputState) -> void:
 
 ## Gravedad del aire según estado (agua y pluma). Se calcula en cada tick para
 ## no acumular restas/sumas al recoger dos plumas o cruzar el agua.
-static func _air_gravity(p: Player) -> int:
+static func air_gravity(p: Player) -> int:
 	if p.underwater:
 		return C.FEATHER_UW_GRAVITY if p.feather else C.UW_GRAVITY
 	return C.FEATHER_GRAVITY if p.feather else C.GRAVITY
@@ -129,7 +129,7 @@ static func _jump_height(p: Player, input: InputState) -> void:
 ## (rolljumping) no hay control (bne.s Obj01_Jump_ResetScr); JumpPeakDecelerate
 ## sí corre. d6 = Sonic_top_speed, d5 = Sonic_acceleration asl 1 ($300 y $C
 ## bajo el agua).
-static func _chg_jump_dir(p: Player, input: InputState) -> void:
+static func chg_jump_dir(p: Player, input: InputState) -> void:
 	if p.rolljumping:
 		return
 	var acc := C.UW_AIR_ACCEL if p.underwater else (C.SHOES_AIR_ACCEL if p.speed_shoes else C.AIR_ACCEL)
@@ -146,7 +146,7 @@ static func _chg_jump_dir(p: Player, input: InputState) -> void:
 
 ## Sonic_JumpPeakDecelerate: con -1024 <= ysp <= -1, xsp -= xsp asr 5 sin
 ## cruzar 0.
-static func _jump_peak_decelerate(p: Player) -> void:
+static func jump_peak_decelerate(p: Player) -> void:
 	if p.ysp < -C.AIR_DRAG_YSP_LIMIT or p.ysp >= 0:
 		return
 	var d := p.xsp >> C.AIR_DRAG_SHIFT

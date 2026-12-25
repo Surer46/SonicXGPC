@@ -206,7 +206,7 @@ func test_tails_solo_en_depuracion_con_marca_dev() -> Variant:
 		view.free()
 	_clean()
 	var want := [
-		[true, true, false, false, "sonic"], [[true, "DEV"], [true, "LOCKED"]],
+		[true, true, false, true, "sonic"], [[true, "DEV"], [true, "DEV"]],
 		[false, false, false, false, "sonic"], [[true, "LOCKED"], [true, "LOCKED"]],
 	]
 	return true if got == want else "obtenido %s, esperado %s" % [str(got), str(want)]

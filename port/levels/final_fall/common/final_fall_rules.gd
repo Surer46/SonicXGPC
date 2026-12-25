@@ -23,6 +23,14 @@ const ACT_1_START := Vector2i(381, -915)
 ## vertical 19) ahí el jugador queda hundido en el suelo: se usa la Y de reposo
 ## sobre ese mismo suelo. Ver docs/DECISIONES.md, A20.
 const ACT_2_START := Vector2i(587, 821)
+## Inicio de Knuckles (F9 G35 #320 y F10 G32 #246: Player_StartingPointKnuckles
+## + 16, mirando a la izquierda; "player_start" de los layouts). La X es la del
+## original; la Y es la de reposo en el port sobre ese suelo (original: 3059 y
+## 837), como con ACT_2_START.
+const ACT_1_START_KNUCKLES := Vector2i(1451, 3042)
+const ACT_2_START_KNUCKLES := Vector2i(609, 819)
+## Quién se enfrenta a Fang en el Acto 1 (decisión de Zuy, 2026-12-08).
+const FANG_CHARACTERS: Array[int] = [C.CHARACTER_KNUCKLES]
 
 ## Estado del contador `background` de Fusion (A17 parallax).
 ## Frame 9 (G225 #2203, #2211-#2213, #2331): outside = 0, inside / inside 2 = 1.
@@ -63,12 +71,18 @@ const MUSIC_ACT_2_TRANSITION_VOLUME := 64
 
 
 class _Act1 extends ZoneRules:
+	## Personajes del nivel con los que se crea Fang (FANG_CHARACTERS).
+	var fang_characters: Array[int] = []
+
 	func _init() -> void:
+		fang_characters.assign(FANG_CHARACTERS)
 		act = 1
 		assets_dir = ASSETS_DIR
 		layout_file = ACT_1_LAYOUT_FILE
 		collision_file = ACT_1_COLLISION_FILE
 		start_position = ACT_1_START
+		character_starts = {C.CHARACTER_KNUCKLES: {
+			"position": ACT_1_START_KNUCKLES, "facing_left": true}}
 		# Rueda de agarres: bloque de las ruinas en el interior (F9 #2207 / #2208).
 		wheel_block_inside_from = BG_STATE_FF1_INSIDE
 		# Frame 9 G225: #2211 outside -> #2212 inside -> #2213 inside 2.
@@ -83,10 +97,11 @@ class _Act1 extends ZoneRules:
 		music_volume = MUSIC_ACT_1_VOLUME
 		trigger_types = FangBoss.TRIGGER_TYPES
 
-	## Fang a mitad del acto y Eggman al final. El cuerpo de Fang y sus
-	## plantillas salen de `inert`; la entrada de Eggman se queda (sin sprite
-	## fijo, como en el original).
-	func create_bosses(inert: Array, params: Dictionary) -> Array:
+	## Fang a mitad del acto (solo fang_characters) y Eggman al final. El cuerpo
+	## de Fang y sus plantillas salen de `inert` con cualquier personaje; la
+	## entrada de Eggman se queda (sin sprite fijo, como en el original).
+	func create_bosses(inert: Array, params: Dictionary,
+			character := C.CHARACTER_SONIC) -> Array:
 		var fang: FangBoss = null
 		var eggman: EggmanBoss = null
 		var keep: Array = []
@@ -94,7 +109,7 @@ class _Act1 extends ZoneRules:
 			var p: Dictionary = params.get(int(e["id"]), {})
 			var enemy := str(p.get("enemy_type", ""))
 			if enemy == FangBoss.ENEMY_TYPE:
-				if fang == null:
+				if fang == null and character in fang_characters:
 					var alt: Dictionary = p.get("alterable_values", {})
 					fang = FangBoss.create(int(e["id"]), str(e["object"]), int(e["x"]), int(e["y"]),
 						int(alt.get("2", C.FANG_HITS)))
@@ -125,6 +140,8 @@ class _Act2 extends ZoneRules:
 		layout_file = ACT_2_LAYOUT_FILE
 		collision_file = ACT_2_COLLISION_FILE
 		start_position = ACT_2_START
+		character_starts = {C.CHARACTER_KNUCKLES: {
+			"position": ACT_2_START_KNUCKLES, "facing_left": true}}
 		# Rueda de agarres: los estados 0 y 1 son exteriores, bloque dorado (A190).
 		wheel_block_inside_from = BG_STATE_FF2_INSIDE
 		# Frame 10 G222: #2186 outside -> #2187 inside -> #2188 outside 2 -> #2189 inside 2.
@@ -143,7 +160,8 @@ class _Act2 extends ZoneRules:
 		intro_transition_track = MUSIC_ACT_2_TRANSITION
 		intro_transition_volume = MUSIC_ACT_2_TRANSITION_VOLUME
 
-	func create_bosses(inert: Array, _params: Dictionary) -> Array:
+	func create_bosses(inert: Array, _params: Dictionary,
+			_character := C.CHARACTER_SONIC) -> Array:
 		var boss: FinalFallAct2Boss = null
 		var parts := {}
 		var keep: Array = []

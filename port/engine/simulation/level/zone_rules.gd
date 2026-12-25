@@ -29,6 +29,9 @@ var plain_parallax := false
 var act := 1
 ## Punto de inicio del jugador en píxeles.
 var start_position := Vector2i.ZERO
+## Inicio propio de algún personaje (C.CHARACTER_* ->
+## {position: Vector2i, facing_left: bool}); los demás usan start_position.
+var character_starts := {}
 ## Orden de evaluación de los tipos de disparador bg_* dentro de cada tick.
 var bg_order: Array[String] = []
 ## Estado de fondo asignado por cada tipo bg_* (trigger_type -> int).
@@ -76,11 +79,23 @@ static func manifest_of(dir: String) -> String:
 	return images_dir_of(dir).path_join("manifest.json")
 
 
+## Punto de inicio (y de reaparición sin poste) del personaje.
+func start_for(character: int) -> Vector2i:
+	return (character_starts.get(character, {}) as Dictionary).get("position", start_position)
+
+
+## Hacia dónde mira el personaje al empezar; fallback = lo que declara la escena.
+func facing_left_for(character: int, fallback: bool) -> bool:
+	return (character_starts.get(character, {}) as Dictionary).get("facing_left", fallback)
+
+
 ## Jefes propios del acto (BossActor), en el orden en que se avanzan y se
 ## dibujan; vacío si no tiene. `inert` es lo que el cargador no instanció
 ## ({id, object, kind, x, y}): las entradas que pasan a ser de un jefe se quitan
-## de la lista. `params`: id -> params del layout de esas entradas.
-func create_bosses(_inert: Array, _params: Dictionary) -> Array:
+## de la lista. `params`: id -> params del layout de esas entradas. `character`:
+## C.CHARACTER_* del nivel (hay jefes que no salen para todos).
+func create_bosses(_inert: Array, _params: Dictionary,
+		_character := PhysicsConstants.CHARACTER_SONIC) -> Array:
 	return []
 
 

@@ -72,6 +72,19 @@ static func apply_ff_zone(lv: Level, act := 1) -> Vector2i:
 	return lv.zone.start_position
 
 
+## Fang es solo de Knuckles. Para las pruebas que miran su pelea o su dibujo con
+## la física de Sonic: deja que las reglas del Acto 1 lo creen también con él.
+## Antes de cargar el nivel.
+static func allow_fang_for_sonic(rules: ZoneRules) -> void:
+	rules.fang_characters.append(PhysicsConstants.CHARACTER_SONIC)
+
+
+## Lo mismo para una escena de acto todavía sin montar.
+static func allow_fang_in_scene(scene: Node) -> void:
+	scene._read_rules()
+	allow_fang_for_sonic(scene._rules)
+
+
 ## Mapa de 128x16 celdas con suelo lleno (altura 16) en las filas 10..15.
 ## La superficie del suelo queda en y = 160 px.
 static func flat_floor_map() -> LevelCollisionMap:

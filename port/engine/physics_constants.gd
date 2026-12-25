@@ -212,6 +212,50 @@ const TAILS_FLY_SFX_PHASE := 8          # addq.b #8
 const TAILS_HIT_SECTOR_START := 0x20
 const TAILS_HIT_SECTOR_WIDTH := 0x40
 const TAILS_HIT_REBOUND_STEP := 0x100
+# Planeo, caída y deslizamiento de Knuckles (A303; S3K: Knux_Test_For_Glide,
+# Knuckles_Move_Glide, Knuckles_Glide y Knuckles_Sliding).
+const GLIDE_WIDTH_RADIUS := 10
+const GLIDE_HEIGHT_RADIUS := 10
+const GLIDE_START_Y_ADD := 0x200        # se suma a y_vel; si queda subiendo, 0
+const GLIDE_START_SPEED := 0x400
+const GLIDE_LOW_SPEED_LIMIT := 0x400    # por debajo acelera el doble, también girando
+const GLIDE_ACCEL_LOW := 8
+const GLIDE_ACCEL := 4
+const GLIDE_MAX_SPEED := 0x1800
+## Ángulo de giro (byte): 0 derecha, $80 izquierda.
+const GLIDE_TURN_LEFT := 0x80
+const GLIDE_TURN_STEP := 2
+const GLIDE_SINK_SPEED := 0x80          # paracaídas: y_vel tiende aquí
+const GLIDE_SINK_ACCEL := 0x20
+const GLIDE_TOP_MARGIN_PX := 16         # Camera_min_Y_pos + $10
+const GLIDE_RELEASE_X_SHIFT := 2      # al soltar, x_vel a la cuarta parte
+const GLIDE_LAND_LOCK_FRAMES := 15      # move_lock al aterrizar o levantarse
+const GLIDE_SLIDE_DECEL := 0x20
+const GLIDE_SLIDE_MAX_FLOOR_DIST := 14  # desde aquí se ha salido del borde
+
+# Agarre, escalada y subida al borde de Knuckles (A304; S3K:
+# Knuckles_Gliding_HitWall, Knuckles_Wall_Climb y Knuckles_ClimbLedge_Frames).
+# Agarrado conserva la caja de planeo. Distancias en px desde el centro.
+const CLIMB_WALL_PROBE_Y := 11          # sensor de pared: arriba o abajo (±11)
+const CLIMB_FLOOR_PROBE_Y := 19         # suelo al bajar: y + 9 + radio
+const CLIMB_CEILING_PROBE_Y := 18       # techo al subir: y - 8 - radio
+const CLIMB_LEDGE_SNAP_MAX := 12        # al agarrarse baja al borde menos de esto
+const CLIMB_SPEED_PX := 1
+const CLIMB_LEDGE_GAP := 4              # pared a esta distancia: es el borde
+const CLIMB_TOP_MARGIN_PX := 16         # Camera_min_Y_pos + 16
+# El ciclo dura lo de Sonic 3 (6 cuadros $B7..$BC x 4 ticks = 24 ticks),
+# repartido entre las 8 imágenes de la animación 28 (A305).
+const CLIMB_ANIM_RELOAD := 2            # un cuadro cada 3 ticks en movimiento
+const CLIMB_ANIM_FRAMES := 8
+## Desplazamiento (x hacia la pared, y) de cada paso de la subida al borde.
+const CLIMB_LEDGE_STEPS: Array[Vector2i] = [
+	Vector2i(3, -3), Vector2i(8, -10), Vector2i(-8, -12), Vector2i(8, -5),
+]
+const CLIMB_LEDGE_STEP_TICKS := 6
+const CLIMB_LEDGE_FIT_PX := 14          # margen para apoyarse en un borde inclinado
+const CLIMB_JUMP_XSP := 0x400           # hacia el lado contrario a la pared
+const CLIMB_JUMP_YSP := -0x380
+const CLIMB_GRAB_SOUND := "impact1"
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 
@@ -1360,6 +1404,12 @@ const FUSION_CHAR_SENSOR_BOTTOM := 14
 ## frente a Sonic 2 (19) en Player_CharacterSensor al tocar FlagAllowXto1 (#2391).
 const FUSION_CHAR_SENSOR_FLOOR_MARGIN := 1
 
+## "Great! A WALL!" (CharacterBarrier): márgenes sólidos como los de Knux Rocks
+## (SolidObject de S2: medio ancho + $B; al caminar, medio alto + 1) y el
+## disparador que la quita ("cutscebe 4", frame 9 #2330).
+const BARRIER_SOLID_EXTRA_W := 0x0B
+const BARRIER_SOLID_EXTRA_D3 := 1
+const TRIGGER_BARRIER_OPEN_TYPE := "cutscene_trigger_4"
 ## knuckles destroy (frame 9 G225 #2206; frame 10 G222 #2173): destruye los
 ## RedSpring_Up 2 (imagen 334: 32x15, centro -> media caja 16x8) que solapen
 ## el disparador cuando GlobalVal(1) == 2 (Knuckles).

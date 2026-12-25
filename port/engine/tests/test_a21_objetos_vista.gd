@@ -56,7 +56,8 @@ func _expected_visible() -> int:
 				n += 1
 			"enemy":
 				var t := str(p.get("enemy_type", ""))
-				if t in ObjectLoader.IMPLEMENTED_BADNIKS or t == "fang_drill":
+				# Fang es solo de Knuckles (A306): con Sonic no se ve.
+				if t in ObjectLoader.IMPLEMENTED_BADNIKS:
 					n += 1
 			"hazard":
 				if str(p.get("hazard_type", "")).begins_with("spiked_ram"):
