@@ -279,7 +279,7 @@ func chosen_character_id() -> String:
 
 func is_selected_character_ready() -> bool:
 	var ch := selected_character()
-	return not ch.is_empty() and bool(ch.get("listo", false))
+	return not ch.is_empty() and bool(ch.get("jugable", false))
 
 
 func is_debug_label_visible() -> bool:
@@ -494,7 +494,7 @@ func _on_classic_act_clicked(index: int) -> void:
 func _on_classic_character_clicked(index: int) -> void:
 	if index < 0 or index >= _characters.size():
 		return
-	if not bool(_characters[index]["listo"]):
+	if not bool(_characters[index]["jugable"]):
 		pick_step = PickStep.CHARACTER
 		_select_character(index)
 		return
@@ -571,7 +571,7 @@ func _select_character(index: int, cue: bool = true) -> void:
 	var moved := index != selected_character_index
 	selected_character_index = index
 	var ch: Dictionary = _characters[index]
-	if bool(ch["listo"]):
+	if bool(ch["jugable"]):
 		_chosen_character_id = str(ch["id"])
 		MenuRoutes.set_selected_character(_chosen_character_id)
 	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())

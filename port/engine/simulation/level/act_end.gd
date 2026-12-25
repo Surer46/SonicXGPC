@@ -115,8 +115,8 @@ func set_boss_camera(lock_x: int, min_x: int) -> void:
 	_arena_stand_y = -1
 
 
-## Y en píxeles de Sonic de pie en el suelo de la arena, en la X del disparador min; -1 si
-## no hay. El suelo es la superficie más baja de la columna (encima puede haber techo).
+## Y en píxeles del personaje del nivel de pie en el suelo de la arena, en la X del
+## disparador min; -1 si no hay. El suelo es la superficie más baja de la columna (encima puede haber techo).
 func arena_stand_y(level: Level) -> int:
 	if _arena_stand_y < 0 and boss_min_x >= 0:
 		var map := level.collision_map
@@ -126,7 +126,7 @@ func arena_stand_y(level: Level) -> int:
 		while y >= 0 and _solid(map, boss_min_x, y):
 			y -= 1
 		if y >= 0:
-			_arena_stand_y = y - C.SONIC_HEIGHT_RADIUS
+			_arena_stand_y = y - CharacterFactory.create(level.character_id).height_radius
 	return _arena_stand_y
 
 

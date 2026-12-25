@@ -200,6 +200,8 @@ func test_archivo_ausente_corrupto_o_incompleto() -> Variant:
 
 func test_new_game_rechaza_personajes_no_listos() -> Variant:
 	var state := _begin()
+	# En publicación: en depuración TAILS (en desarrollo) sí se puede.
+	GameProgress.force_debug_build = false
 	var errors: Array = []
 	SaveStore.load_saves()
 

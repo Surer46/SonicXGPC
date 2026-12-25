@@ -185,8 +185,9 @@ func test_catalogo_tres_personajes_debug_y_publicacion() -> Variant:
 
 	# En publicación con 2 actos completados:
 	# - Sonic alcanza The Doomsday (0) y Final Fall 1 (1); Final Fall 2 (2) sigue bloqueado.
-	# - Tails y Knuckles no juegan The Doomsday (bloqueado aunque esté alcanzado);
-	#   alcanzan Final Fall 1 (0) y Final Fall 2 (1).
+	# - Tails y Knuckles no juegan The Doomsday (bloqueado aunque esté alcanzado),
+	#   pero ese acto cuenta en el avance: igual que Sonic, Final Fall 2 sigue
+	#   bloqueado.
 	GameProgress.force_debug_build = false
 	GameProgress.force_completed_acts = 2
 	for ch_id in [CharacterCatalog.ID_SONIC, CharacterCatalog.ID_TAILS, CharacterCatalog.ID_KNUCKLES]:
@@ -201,7 +202,14 @@ func test_catalogo_tres_personajes_debug_y_publicacion() -> Variant:
 		else:
 			_check_err(errors, not bool(dd.get("jugable", true)), "pub %s: the_doomsday debe estar bloqueado" % ch_id)
 			_check_err(errors, bool((ff_acts[0] as Dictionary).get("jugable", false)), "pub %s: ff1 debe ser jugable" % ch_id)
-			_check_err(errors, bool((ff_acts[1] as Dictionary).get("jugable", false)), "pub %s: ff2 debe ser jugable" % ch_id)
+			_check_err(errors, not bool((ff_acts[1] as Dictionary).get("jugable", true)), "pub %s: ff2 debe estar bloqueado" % ch_id)
+
+	# Con 3 actos completados, los dos de Final Fall abiertos.
+	GameProgress.force_completed_acts = 3
+	for ch_id in [CharacterCatalog.ID_TAILS, CharacterCatalog.ID_KNUCKLES]:
+		var ff := _find_zone(ActCatalog.visible_zones(ActCatalog.ZONES, true, ch_id), "final_fall")
+		for act: Dictionary in ff["actos"]:
+			_check_err(errors, bool(act.get("jugable", false)), "pub %s con 3: %s debe ser jugable" % [ch_id, act["nombre"]])
 
 	_restore(st)
 	return _result(errors)

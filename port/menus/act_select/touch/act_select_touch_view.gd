@@ -386,7 +386,7 @@ func _characters_differ(next: Array[Dictionary]) -> bool:
 	for i in next.size():
 		if str(next[i].get("id", "")) != str(_characters[i].get("id", "")):
 			return true
-		if bool(next[i].get("listo", false)) != bool(_characters[i].get("listo", false)):
+		if bool(next[i].get("jugable", false)) != bool(_characters[i].get("jugable", false)):
 			return true
 	return false
 
@@ -424,7 +424,7 @@ func _rebuild_characters() -> void:
 	_char_items.clear()
 	for ch in _characters:
 		var id := str(ch.get("id", ""))
-		var is_ready := bool(ch.get("listo", false))
+		var is_ready := bool(ch.get("jugable", false))
 		var medal := TouchMedal.new()
 		medal.name = "Char_%s" % id
 		medal.set_radius(CHAR_RADIUS)
@@ -440,6 +440,15 @@ func _rebuild_characters() -> void:
 			missing_assets, "ActSelectTouchView: falta el retrato"
 		)
 		medal.add_child(portrait)
+
+		if is_ready and not bool(ch.get("listo", false)):
+			var dev_tag := UiText.new()
+			dev_tag.name = "DevTag"
+			dev_tag.text = LABEL_DEV
+			dev_tag.selected = true
+			dev_tag.align = UiText.Align.CENTER
+			dev_tag.position = Vector2(0, CHAR_RADIUS - UiStyle.glyph_height())
+			medal.add_child(dev_tag)
 
 		_char_items.append({
 			"medal": medal,
@@ -610,7 +619,7 @@ func _refresh_characters() -> void:
 	for i in _char_items.size():
 		var item: Dictionary = _char_items[i]
 		var ch: Dictionary = _characters[i]
-		var is_ready := bool(ch.get("listo", false))
+		var is_ready := bool(ch.get("jugable", false))
 		var is_chosen := is_ready and str(ch.get("id", "")) == _chosen_char_id
 		var medal: TouchMedal = item["medal"]
 		medal.set_selected(is_chosen)
@@ -778,7 +787,7 @@ func _on_tapped(pos: Vector2) -> void:
 		return
 	for i in _char_items.size():
 		if _char_items[i]["medal"] == piece:
-			if bool(_characters[i].get("listo", false)):
+			if bool(_characters[i].get("jugable", false)):
 				character_selected.emit(i)
 			return
 	for i in _act_items.size():

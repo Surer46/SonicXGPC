@@ -61,7 +61,7 @@ const PEELOUT_WALK_SPEED_DIV := 4
 const PEELOUT_WALK_SPEED_BASE := 20
 const PEELOUT_RUN_SPEED := 70
 
-const SONIC_OBJECT_HANDLE := 372
+const SONIC_OBJECT_HANDLE := PlayerArt.SONIC_HANDLE
 
 ## Direcciones de Fusion (B7, sección 2): 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
@@ -177,8 +177,10 @@ const PROCESS_PRIORITY := 100
 ## Jugador que se dibuja. Se puede cambiar en tiempo de ejecución. Si no es
 ## un Player, el animador se oculta.
 @export var target: Node2D = null
-## Objeto Active de Fusion con los sprites.
+## Objeto Active de Fusion con los sprites. Cambia con la ficha del jugador.
 @export var object_handle := SONIC_OBJECT_HANDLE
+## Personaje al que corresponde object_handle.
+var _art_character := C.CHARACTER_SONIC
 
 ## Estado de la animación (solo lectura desde fuera).
 var data: PlayerAnimationData = null
@@ -308,7 +310,13 @@ func show_initial_pose() -> void:
 func _prepare_draw() -> Player:
 	# Sin target, o un target que no es un Player: no hay nada que dibujar.
 	var p := target as Player
+	if p != null and p.character_id != _art_character:
+		_art_character = p.character_id
+		object_handle = PlayerArt.handle_for(_art_character)
+		data = null
+		anim = -1
 	if p != null and data == null:
+		PlayerArt.keep(object_handle)
 		data = PlayerAnimationData.for_object(object_handle)
 	if p == null or data == null:
 		visible = false

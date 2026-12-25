@@ -341,10 +341,13 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 
 func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant:
 	var st := _isolate()
-	GameProgress.force_debug_build = true
+	# En publicación: en depuración TAILS (en desarrollo) sí se puede elegir.
+	GameProgress.force_debug_build = false
 
 	# 1. Catálogo real: SONIC listo, TAILS y KNUCKLES pendientes.
 	var chars := CharacterCatalog.all_characters()
+	var real_ready := [CharacterCatalog.is_ready("sonic"), CharacterCatalog.is_ready("tails"),
+			CharacterCatalog.is_ready("knuckles")]
 	var scr := _make_act_select(VIEW_16_9, false)
 	var slot_count := scr.classic_view().char_slot_count()
 	var init_id := scr.selected_character_id()
@@ -373,6 +376,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	scr.handle_input(_click(scr.classic_view().char_slot_rect(0).get_center()))
 	var after_touch_sonic := scr.selected_character_id()
 	scr.free()
+	GameProgress.force_debug_build = true
 
 	# 2. Con dos personajes listos (SONIC y TAILS): elegir TAILS se recuerda al
 	# reabrir Act Select y llega a MenuRoutes al abrir el acto.
@@ -406,7 +410,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 
 	_restore(st)
 
-	if chars.size() != 3 or not CharacterCatalog.is_ready("sonic") or CharacterCatalog.is_ready("tails") or CharacterCatalog.is_ready("knuckles"):
+	if chars.size() != 3 or real_ready != [true, false, false]:
 		return "CharacterCatalog real inválido: %s" % str(chars)
 	if slot_count != 3 or init_id != "sonic" or init_chosen != "sonic" or init_name != "SONIC":
 		return "estado inicial de personajes inválido: slots=%d id=%s chosen=%s name=%s" % [slot_count, init_id, init_chosen, init_name]
