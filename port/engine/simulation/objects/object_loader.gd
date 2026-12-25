@@ -2,9 +2,8 @@ class_name ObjectLoader
 extends RefCounted
 ## Cargador de objetos del layout de un acto (bloque A6).
 ##
-## Lee port/assets/<zona>/layout/actN.json (schema_version 1, lo genera el
-## Ejecutor B) y el manifiesto de imágenes de la zona
-## (port/assets/<zona>/images/manifest.json, junto a la carpeta layout/) para
+## Lee el layout de un acto (schema_version 1, lo genera el Ejecutor B) y el
+## manifiesto de imágenes de su carpeta de datos (ZoneRules.assets_dir_of) para
 ## anclar cada objeto por su hotspot.
 ##
 ## - Instancia: ring, layer_switcher y spring de color red o yellow con
@@ -130,7 +129,7 @@ class Result:
 
 ## Ruta del manifiesto de imágenes que corresponde a un layout.
 static func manifest_path_for(layout_path: String) -> String:
-	return layout_path.get_base_dir().get_base_dir() + "/images/manifest.json"
+	return ZoneRules.manifest_of(ZoneRules.assets_dir_of(layout_path))
 
 
 # --- Estado de una carga (ObjectLoader.new() solo lo usa load_layout) -----

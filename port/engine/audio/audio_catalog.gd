@@ -3,7 +3,8 @@ extends RefCounted
 ## Catálogo de audio del juego (A90).
 ##
 ## Lee res://assets/audio/audio.json y carga pistas de música y efectos por id,
-## configurando el bucle al cargar según el formato (OGG, MP3 o WAV).
+## configurando el bucle al cargar según el formato (OGG, MP3 o WAV). La zona en
+## la que se juega suma el audio.json de su carpeta con set_zone() (A315).
 
 const AUDIO_DIR := "res://assets/audio/"
 const CATALOG_JSON_PATH := AUDIO_DIR + "audio.json"
@@ -18,6 +19,9 @@ static var _entries: Array[Dictionary] = []
 static var _by_id: Dictionary = {}
 ## Nombre de la muestra en Fusion (campo "nombre") -> id.
 static var _id_by_name: Dictionary = {}
+## Carpeta de datos de la zona sumada ("" = ninguna) y los ids que aportó.
+static var _zone_dir := ""
+static var _zone_ids: Array[String] = []
 ## Nombres desconocidos ya avisados (un aviso por nombre).
 static var _unknown_warned: Dictionary = {}
 static var _stream_cache: Dictionary = {}
@@ -41,7 +45,31 @@ static func ensure_loaded() -> bool:
 	return _valid
 
 
-static func _load_catalog(dir: String) -> bool:
+## Cambia el audio de zona: quita el de la anterior y suma el audio.json de
+## assets_dir, si lo trae. Una entrada con un id que ya está en el catálogo es una
+## referencia a ese audio y no se repite.
+static func set_zone(assets_dir: String) -> void:
+	if assets_dir == _zone_dir:
+		return
+	ensure_loaded()
+	for id in _zone_ids:
+		var entry: Dictionary = _by_id[id]
+		_entries.erase(entry)
+		_by_id.erase(id)
+		_id_by_name.erase(str(entry.get("nombre", "")))
+		for loop: bool in [false, true]:
+			_stream_cache.erase(_cache_key(id, loop))
+			_pending_loads.erase(_cache_key(id, loop))
+	_zone_ids.clear()
+	_zone_dir = assets_dir
+	if assets_dir != "" and FileAccess.file_exists(assets_dir.path_join("audio.json")):
+		var before := _entries.size()
+		_load_catalog(assets_dir + "/", true)
+		for i in range(before, _entries.size()):
+			_zone_ids.append(str(_entries[i]["id"]))
+
+
+static func _load_catalog(dir: String, skip_known := false) -> bool:
 	var json_path := dir + "audio.json"
 	if not FileAccess.file_exists(json_path):
 		push_error("AudioCatalog: falta %s" % json_path)
@@ -69,6 +97,8 @@ static func _load_catalog(dir: String) -> bool:
 		if id == "" or archivo == "":
 			continue
 		if _by_id.has(id):
+			if skip_known:
+				continue
 			push_error("AudioCatalog: id repetido '%s' en %s" % [id, json_path])
 			continue
 		var entry := item.duplicate(true)

@@ -362,6 +362,15 @@ func tick() -> void:
 	_refresh()
 
 
+## A315: en una zona sin reloj no se ven ni las cifras ni la placa del tiempo.
+func _hide_time_without_clock() -> void:
+	var zone := _level.get("zone") as ZoneRules
+	if zone == null or zone.has_time:
+		return
+	time_node.visible = false
+	(plates["tiempo"] as CanvasItem).visible = false
+
+
 ## Imagen del rótulo que se está mostrando (índice dentro de su animación).
 func panel_frame() -> int:
 	if _blink_ticks < 0:
@@ -438,6 +447,7 @@ func _refresh() -> void:
 	var fields := {"score": score_node, "tiempo": time_node, "anillos": rings_node}
 	for row: String in ROW_PIECES:
 		_place_plate(plates[row], row, fields[row], view, off_stats)
+	_hide_time_without_clock()
 
 	_refresh_effects(view, off_effects)
 

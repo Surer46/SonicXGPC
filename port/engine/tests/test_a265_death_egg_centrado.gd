@@ -97,7 +97,7 @@ func test_la_textura_conserva_el_original() -> Variant:
 	var px := _parallax()
 	var full: Image = _rgba8(px.piece("ff2. 6").sprite.texture)
 	px.free()
-	var orig: Image = _rgba8(LevelDecor.load_shared_texture(IMG_FF2_6))
+	var orig: Image = _rgba8(LevelDecor.load_shared_texture(IMG_FF2_6, PlayerAnimationData.SHARED_DIR))
 	if orig.get_size() != Vector2i(425, 423) or full.get_size() != Vector2i(532, 423):
 		return "tamaños: original %s, completa %s" % [str(orig.get_size()), str(full.get_size())]
 	for y in orig.get_height():

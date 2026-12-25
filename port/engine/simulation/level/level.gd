@@ -245,7 +245,9 @@ func load_level(collision_path: String, water_path: String, p_frame_index: int, 
 	if m == null:
 		push_error("Level.load_level: no cargó el mapa %s" % collision_path)
 		return false
-	var wr := WaterLevel.load_for_level(p_frame_index, water_path)
+	# A315: una zona que se declara sin agua ni la busca.
+	var wr := WaterLevel.load_for_level(p_frame_index, water_path) if zone.has_water \
+			else [true, null]
 	if not wr[0]:
 		push_error("Level.load_level: no cargó el agua del frame %d (%s)" % [p_frame_index, water_path])
 		return false
@@ -682,11 +684,13 @@ func _step_act_times() -> void:
 	# G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
 	if act_end != null and act_end.finished == 1:
 		return
+	if not zone.has_time:
+		return
 	for p in players:
 		if p.dead or p.gone or p.drowning or is_captured(p):
 			continue
 		p.act_time += 1
-		if p.act_time >= C.TIME_OVER_TICKS:
+		if zone.has_time_over and p.act_time >= C.TIME_OVER_TICKS:
 			p.time_over = true
 			PlayerHealth.kill(p)
 

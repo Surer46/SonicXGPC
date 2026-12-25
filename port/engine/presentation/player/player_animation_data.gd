@@ -2,18 +2,21 @@ class_name PlayerAnimationData
 extends RefCounted
 ## Datos de animación de un objeto Active de Fusion (bloque A10).
 ##
-## Se leen en tiempo de carga de port/assets/final_fall/animations.json
+## Se leen en tiempo de carga de un animations.json
 ## (animaciones, direcciones, velocidad, repeat y repeat_frame; semántica en
-## entregas/entrega-2026-12-05-B7.md, sección 2) y de images/manifest.json
-## (tamaño y hotspot de cada imagen). Nada de SpriteFrames ni AnimationPlayer
+## entregas/entrega-2026-12-05-B7.md, sección 2) y de su images/manifest.json
+## (tamaño y hotspot de cada imagen). Sin decir rutas, los comunes (SHARED_DIR). Nada de SpriteFrames ni AnimationPlayer
 ## hechos a mano: si el JSON cambia, el dibujo cambia.
 ##
 ## Uso: PlayerAnimationData.for_object(372) devuelve los datos de
 ## PlayerSkin_Sonic. Se cachean por (ruta, object_handle): varios jugadores
 ## comparten una sola copia (solo lectura).
 
-const ANIMATIONS_PATH := "res://assets/final_fall/animations.json"
-const IMAGES_DIR := "res://assets/final_fall/images"
+## Arte común a todas las zonas (personajes, HUD, efectos). Sigue en la carpeta
+## de la primera zona que se extrajo; es la única ruta de zona del motor (A315).
+const SHARED_DIR := "res://assets/final_fall"
+const ANIMATIONS_PATH := SHARED_DIR + "/animations.json"
+const IMAGES_DIR := SHARED_DIR + "/images"
 const MANIFEST_PATH := IMAGES_DIR + "/manifest.json"
 
 ## Una dirección de una animación (direction 0..31 de Fusion; el jugador usa
@@ -74,13 +77,17 @@ static func for_object(handle: int, animations_path := ANIMATIONS_PATH, manifest
 
 
 ## Suelta los datos de animación de objetos del nivel, conservando los de los
-## personajes en uso (PlayerArt).
+## personajes en uso (PlayerArt), y los JSON que no sean comunes.
 static func clear_level_cache() -> void:
-	for key in _cache.keys():
+	for key: String in _cache.keys():
 		var data: PlayerAnimationData = _cache[key]
-		if data != null and PlayerArt.is_in_use(data.object_handle):
+		if data != null and key.begins_with(ANIMATIONS_PATH) \
+				and PlayerArt.is_in_use(data.object_handle):
 			continue
 		_cache.erase(key)
+	for path: String in _json_cache.keys():
+		if not path.begins_with(SHARED_DIR + "/"):
+			_json_cache.erase(path)
 
 
 static func _read_json(path: String) -> Variant:

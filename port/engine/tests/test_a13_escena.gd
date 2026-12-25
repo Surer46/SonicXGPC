@@ -94,7 +94,7 @@ func test_primer_sprite_posicion() -> Variant:
 # b2) Active resta el hotspot del manifiesto; Backdrop NO resta el hotspot.
 func test_active_menos_hotspot() -> Variant:
 	var data := _layout()
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DECOR_SCRIPT.MANIFEST))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PlayerAnimationData.MANIFEST_PATH))
 	var d: Node2D = DECOR_SCRIPT.new()
 	d.build(LAYOUT)
 	# Busca en el orden de decor el primer Active y el primer Backdrop con

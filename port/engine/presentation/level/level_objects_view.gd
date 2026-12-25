@@ -190,9 +190,11 @@ func begin_setup(level: Level) -> bool:
 		push_error("LevelObjectsView.setup: el nivel no está cargado con layout")
 		return false
 	var data: Variant = LevelDataCache.get_json(level.layout_path)
-	var manifest: Variant = LevelDataCache.get_json(PlayerAnimationData.MANIFEST_PATH)
+	_assets_dir = LevelDecor.images_source_of(level.layout_path)
+	var manifest_path := ZoneRules.manifest_of(_assets_dir)
+	var manifest: Variant = LevelDataCache.get_json(manifest_path)
 	if typeof(data) != TYPE_DICTIONARY or typeof(manifest) != TYPE_DICTIONARY:
-		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, PlayerAnimationData.MANIFEST_PATH])
+		push_error("LevelObjectsView.setup: no se pudo leer %s o %s" % [level.layout_path, manifest_path])
 		return false
 	_level = level
 	if not level.lost_ring_collected.is_connected(_on_lost_ring_collected):
@@ -218,8 +220,12 @@ func begin_setup(level: Level) -> bool:
 
 
 func _collect_needed_handles() -> Array[int]:
-	var handles: Array[int] = [HANDLE_MONITOR_BROKEN]
-	var seen := {HANDLE_MONITOR_BROKEN: true}
+	var handles: Array[int] = []
+	var seen := {}
+	# Solo con monitores: una zona sin ellos no trae su imagen rota.
+	if not _level.monitors.is_empty():
+		handles.append(HANDLE_MONITOR_BROKEN)
+		seen[HANDLE_MONITOR_BROKEN] = true
 	var add_id := func(id: int) -> void:
 		var le: Variant = _layout.get(id)
 		if le == null:
@@ -272,10 +278,13 @@ func _collect_needed_handles() -> Array[int]:
 func step_setup(budget_usec: int = 4000) -> bool:
 	match _setup_phase:
 		SetupPhase.ANIMATIONS:
-			PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH)
+			# Una zona sin objetos dibujados no trae animaciones.
+			if not _pending_handles.is_empty():
+				PlayerAnimationData._read_json(_animations_path())
 			_setup_phase = SetupPhase.MANIFEST
 		SetupPhase.MANIFEST:
-			PlayerAnimationData._read_json(PlayerAnimationData.MANIFEST_PATH)
+			if not _pending_handles.is_empty():
+				PlayerAnimationData._read_json(ZoneRules.manifest_of(_assets_dir))
 			_setup_phase = SetupPhase.HANDLES
 		SetupPhase.HANDLES:
 			var t0 := Time.get_ticks_usec()
@@ -432,7 +441,8 @@ func _bind_level_objects() -> void:
 		_level.inert_objects.size(),
 	])
 	var init_pass := _pass + 1
-	_data_for(HANDLE_MONITOR_BROKEN)
+	if not _level.monitors.is_empty():
+		_data_for(HANDLE_MONITOR_BROKEN)
 	var broken_reach: int = _reach.get(HANDLE_MONITOR_BROKEN, 0)
 
 	for r: Ring in _level.rings:
@@ -741,6 +751,8 @@ func _inert_visible(id: int) -> bool:
 		return false
 	var kind := str(e["kind"])
 	if kind in HIDDEN_KINDS or kind in HIDDEN_INERT_KINDS:
+		return false
+	if not bool((e["params"] as Dictionary).get("visible_at_start", true)):
 		return false
 	var behavior := str((e["params"] as Dictionary).get("behavior", ""))
 	if effects != null and behavior in EFFECT_BEHAVIORS:

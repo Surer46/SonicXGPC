@@ -1,7 +1,8 @@
 class_name LevelDecor
 extends Node2D
 ## Decorado de un acto (A13): un Sprite2D por entrada de "decor" del layout
-## (port/assets/final_fall/layout/actN.json), armado en tiempo de carga.
+## armado en tiempo de carga. Las imágenes salen de la carpeta de datos del
+## layout (images_source_of).
 ##
 ## Posición (entrega B2, Tarea 4, "Semántica de coordenadas"):
 ## - Backdrop y Quick Backdrop: (x, y) es la ESQUINA SUPERIOR IZQUIERDA; Fusion
@@ -18,8 +19,6 @@ extends Node2D
 ## Sin nodos de física. La cámara del nivel ya se mueve en píxeles enteros.
 ## Pendiente: ink effects. El parallax lo dibuja level_parallax.gd.
 
-const IMAGES_DIR := "res://assets/final_fall/images/"
-const MANIFEST := "res://assets/final_fall/images/manifest.json"
 const SUPPORTED_SCHEMA := 1
 
 ## Capas del layout resueltas por nombre (docs/DECISIONES.md:158). El jugador
@@ -43,6 +42,8 @@ var texture_loads := 0
 ## Cuántos avisos se emitieron por ids de imagen faltantes (una vez por id).
 var missing_warnings := 0
 
+## Carpeta de datos del layout armado.
+var _assets_dir := ""
 var _textures := {}
 var _missing := {}
 var _warned_layers := {}
@@ -64,21 +65,35 @@ static func clear_shared_cache() -> void:
 	_shared_sorted_decor.clear()
 
 
-## Carga (y retiene en caché) la textura de una imagen de decorado/parallax.
-static func load_shared_texture(id: int) -> Texture2D:
-	if _shared_textures.has(id):
-		return _shared_textures[id]
-	if _shared_missing.has(id):
+## Carpeta de la que salen las imágenes y animaciones de un layout: la de sus
+## datos o, si no trae manifiesto propio (layouts inventados), la del arte común.
+static func images_source_of(layout_path: String) -> String:
+	var dir := ZoneRules.assets_dir_of(layout_path)
+	if FileAccess.file_exists(ZoneRules.manifest_of(dir)):
+		return dir
+	return PlayerAnimationData.SHARED_DIR
+
+
+## Carga (y retiene en caché) la textura de una imagen de decorado/parallax de
+## la carpeta de datos assets_dir. La caché va por ruta: dos zonas no se mezclan.
+static func load_shared_texture(id: int, assets_dir: String) -> Texture2D:
+	var path := image_path(id, assets_dir)
+	if _shared_textures.has(path):
+		return _shared_textures[path]
+	if _shared_missing.has(path):
 		return null
-	var path := IMAGES_DIR + "%d.png" % id
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path)
 	if tex == null:
-		_shared_missing[id] = true
+		_shared_missing[path] = true
 		return null
-	_shared_textures[id] = tex
+	_shared_textures[path] = tex
 	return tex
+
+
+static func image_path(id: int, assets_dir: String) -> String:
+	return ZoneRules.images_dir_of(assets_dir).path_join("%d.png" % id)
 
 
 ## Arma el decorado desde el layout de una vez. Devuelve false (con push_error)
@@ -95,6 +110,12 @@ func build(layout_path: String) -> bool:
 ## step_build() detrás de la tarjeta de acto (A137).
 func begin_build(layout_path: String) -> bool:
 	clear()
+	var dir := images_source_of(layout_path)
+	if dir != _assets_dir:
+		_assets_dir = dir
+		_textures.clear()
+		_missing.clear()
+		_hotspots = null
 	var data: Variant = LevelDataCache.get_json(layout_path)
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("schema_version", 0)) != SUPPORTED_SCHEMA \
 			or not data.has("decor"):
@@ -245,11 +266,11 @@ func _texture(id: int) -> Texture2D:
 		return _textures[id]
 	if _missing.has(id):
 		return null
-	var tex := load_shared_texture(id)
+	var tex := load_shared_texture(id, _assets_dir)
 	if tex == null:
 		_missing[id] = true
 		missing_warnings += 1
-		push_warning("LevelDecor: falta la imagen %d (%s%d.png)" % [id, IMAGES_DIR, id])
+		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, image_path(id, _assets_dir)])
 		return null
 	texture_loads += 1
 	_textures[id] = tex
@@ -258,7 +279,7 @@ func _texture(id: int) -> Texture2D:
 
 func _hotspot(id: int) -> Vector2i:
 	if _hotspots == null:
-		var m: Variant = LevelDataCache.get_json(MANIFEST)
+		var m: Variant = LevelDataCache.get_json(ZoneRules.manifest_of(_assets_dir))
 		_hotspots = m["images"] if typeof(m) == TYPE_DICTIONARY else {}
 	var img: Variant = _hotspots.get(str(id))
 	if typeof(img) != TYPE_DICTIONARY:
