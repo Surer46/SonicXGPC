@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 17 · cerradas 15 · por revisar 0 · en curso o en cola 2
+- **Tareas:** 18 · cerradas 16 · por revisar 0 · en curso o en cola 2
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 17:51
+- **Actualizado:** 2026-12-25 17:55
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -20,6 +20,7 @@
 | T312 | A319: fases especiales: las líneas amarillas enmarcan el borde de la pista, como en el original | aceptada | Mecánico | 1 | 0 | 3484 files changed, 262555 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T312.md) |
 | T313 | A320: fases especiales: el marcador de anillos y los números de los resultados son los del original | aceptada | Mecánico | 1 | 0 | 3486 files changed, 262574 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T313.md) |
 | T314 | A321: fases especiales con el marcador de la demo de 2007: discos RINGS y TIME | aceptada | Mecánico | 2 | 0 | 3517 files changed, 263469 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T314.md) |
-| T315 | A322: esmeraldas chicas de HYPER en píxeles enteros: simétricas en los resultados y en Hidden Palace | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T315.md) |
+| T315 | A322: esmeraldas chicas de HYPER en píxeles enteros: simétricas en los resultados y en Hidden Palace | aceptada | Mecánico | 1 | 0 | 3520 files changed, 263628 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T315.md) |
 | T316 | A323: resultados en HYPER: las Super Emeralds de piedra al doble de tamaño | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T316.md) |
 | T317 | A323: resultados en HYPER: las Super Emeralds de piedra al doble de tamaño | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T317.md) |
+| T318 | A324: Hidden Palace en HYPER: la Super Emerald de una fase ganada se ve de piedra | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T318.md) |
