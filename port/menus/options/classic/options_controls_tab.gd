@@ -17,6 +17,9 @@ const CONTROLS_STEP_Y := 21
 const RESET_BACK_GAP := 16
 const HUD_RESET_GAP := 16
 const TEXT_PRESS_KEY := "PRESS KEY"
+## Con más casillas que estas no caben sobre la línea de MOVE HUD y RESET: las
+## acciones y BACK comparten una línea más baja.
+const BINDS_ABOVE_ACTIONS := 6
 const COL_KEYBOARD := BindingCapture.COL_KEYBOARD
 const COL_GAMEPAD := BindingCapture.COL_GAMEPAD
 ## Margen pulsable de los textos.
@@ -59,6 +62,9 @@ class Metrics:
 	var has_hud := false
 	var bind_count := 0
 	var action_y := 0
+	var back_y := 0
+	## MOVE HUD, RESET y BACK en la misma línea.
+	var shared_line := false
 	var reset_x := 0
 	var bottom_pad := 0
 	var step_y := 0
@@ -106,6 +112,12 @@ func capturing_cell_rect() -> Rect2:
 	return _gamepad_cell_hit_rect(entry)
 
 
+## Altura mínima de la línea compartida bajo bind_count casillas con paso de un
+## icono.
+static func shared_line_y(bind_count: int) -> int:
+	return CONTROLS_START_Y + bind_count * GamepadIcons.ICON_SIZE
+
+
 func layout(
 	margin: int,
 	kb_x: int,
@@ -148,13 +160,17 @@ func layout(
 		elif rtype == "bind":
 			bind_count += 1
 
+	var shared_line := bind_count > BINDS_ABOVE_ACTIONS
 	var action_y := back_y - RESET_BACK_GAP
+	if shared_line:
+		action_y = maxi(back_y, shared_line_y(bind_count))
 	var reset_x := kb_x
 	if has_hud:
 		reset_x = maxi(kb_x, margin + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
 
 	var bottom_pad := maxi(text_h, icon_dy + GamepadIcons.ICON_SIZE)
-	var step_y := CONTROLS_STEP_Y
+	# Con la línea compartida las filas van juntas, al alto de un icono.
+	var step_y := GamepadIcons.ICON_SIZE if shared_line else CONTROLS_STEP_Y
 	if bind_count > 1:
 		var max_bottom := action_y - 2
 		if CONTROLS_START_Y + (bind_count - 1) * step_y + bottom_pad > max_bottom:
@@ -170,6 +186,8 @@ func layout(
 	m.has_hud = has_hud
 	m.bind_count = bind_count
 	m.action_y = action_y
+	m.back_y = action_y if shared_line else back_y
+	m.shared_line = shared_line
 	m.reset_x = reset_x
 	m.bottom_pad = bottom_pad
 	m.step_y = step_y
@@ -221,35 +239,44 @@ func _row_overflows(m: Metrics, entry: Dictionary, bind_y: int) -> bool:
 			var free := _band(m, y0, y1)
 			too_wide = bind_right > free.y or free.x + UiText.text_width(slot_id) + 4 > kb_x
 	else:
-		y0 = m.action_y if rtype == "move_hud" or rtype == "reset" else _last_back_y
+		y0 = m.action_y if rtype == "move_hud" or rtype == "reset" else m.back_y
 		y1 = y0 + m.text_h
 		var free := _band(m, y0, y1)
-		var hud_w := UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP
 		var right := 0
-		if rtype == "move_hud":
-			right = maxi(kb_x, free.x + hud_w) + UiText.text_width("RESET")
-		elif rtype == "reset":
-			right = (maxi(kb_x, free.x + hud_w) if m.has_hud else kb_x) + UiText.text_width("RESET")
+		if rtype == "move_hud" or rtype == "reset":
+			right = _reset_x(m, free.x) + UiText.text_width("RESET")
+		elif m.shared_line:
+			right = _shared_back_x(m, free.x) + UiText.text_width("BACK")
 		else:
 			right = free.x + UiText.text_width("BACK")
 		too_wide = right > free.y
 	return too_wide or (_last_max_bottom_y >= 0 and float(y1) + position.y > float(_last_max_bottom_y))
 
 
+## RESET va en la columna del teclado, o tras MOVE HUD si este llega más lejos.
+func _reset_x(m: Metrics, left: int) -> int:
+	if not m.has_hud:
+		return m.reset_x
+	return maxi(_last_kb_x, left + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP)
+
+
+## BACK en la línea compartida: tras RESET.
+func _shared_back_x(m: Metrics, left: int) -> int:
+	return _reset_x(m, left) + UiText.text_width("RESET") + HUD_RESET_GAP
+
+
 func _arrange_rows(m: Metrics) -> void:
 	var margin := _last_margin
 	var kb_x := _last_kb_x
 	var gp_x := _last_gp_x
-	var back_y := _last_back_y
+	var back_y := m.back_y
 	var touch_rects := _last_touch_rects
 	var pad := _last_pad
 	var text_h := m.text_h
 	var icon_dy := m.icon_dy
 	var icon_x := m.icon_x
 	var eff_view_w := m.view_w
-	var has_hud := m.has_hud
 	var action_y := m.action_y
-	var reset_x := m.reset_x
 	var bottom_pad := m.bottom_pad
 	var step_y := m.step_y
 	if _scroll_active:
@@ -303,10 +330,11 @@ func _arrange_rows(m: Metrics) -> void:
 				(entry["action_text"] as UiText).position = Vector2(lx, action_y)
 			elif rtype == "reset":
 				var lx := _left_x(action_y, action_y + text_h, margin, touch_rects, eff_view_w, pad)
-				var rx := maxi(kb_x, lx + UiText.text_width(OptionRows.LABEL_MOVE_HUD) + HUD_RESET_GAP) if has_hud else reset_x
-				(entry["action_text"] as UiText).position = Vector2(rx, action_y)
+				(entry["action_text"] as UiText).position = Vector2(_reset_x(m, lx), action_y)
 			else:
 				var lx := _left_x(back_y, back_y + text_h, margin, touch_rects, eff_view_w, pad)
+				if m.shared_line:
+					lx = _shared_back_x(m, lx)
 				(entry["action_text"] as UiText).position = Vector2(lx, back_y)
 
 

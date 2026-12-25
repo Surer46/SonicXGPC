@@ -76,9 +76,12 @@ const CONTROL_SLOTS := [
 	{"id": "right", "label": "RIGHT", "action": &"move_right", "slot": 0},
 	{"id": "jump", "label": "JUMP", "action": &"jump", "slot": 0},
 	{"id": "jump_2", "label": "JUMP 2", "action": &"jump", "slot": 1},
+	# "swap": la fila solo se enseña si algún personaje elegible usa el botón.
+	{"id": "swap", "label": "SWITCH", "action": &"character_swap", "slot": 0, "swap": true},
 ]
 
-const CONTROL_ACTIONS := [&"move_up", &"move_down", &"move_left", &"move_right", &"jump"]
+const CONTROL_ACTIONS := [&"move_up", &"move_down", &"move_left", &"move_right", &"jump",
+		&"character_swap"]
 
 ## Número de personajes jugables disponibles hoy (solo Sonic).
 ## La condición de visibilidad de HUD STYLE vive aquí en un solo lugar.
@@ -337,6 +340,7 @@ static func _fallback_key(slot_id: String) -> int:
 		"right": return KEY_RIGHT
 		"jump": return KEY_Z
 		"jump_2": return KEY_SPACE
+		"swap": return KEY_X
 		_: return KEY_NONE
 
 
@@ -348,6 +352,7 @@ static func _fallback_joy(slot_id: String) -> int:
 		"right": return JOY_BUTTON_DPAD_RIGHT
 		"jump": return JOY_BUTTON_A
 		"jump_2": return JOY_BUTTON_X
+		"swap": return JOY_BUTTON_B
 		_: return JOY_BUTTON_INVALID
 
 
@@ -495,6 +500,7 @@ func _load_controls_from(cfg: ConfigFile) -> void:
 			break
 		loaded_keys[id] = int(raw_k)
 	if keys_valid:
+		_free_unsaved_slots(cfg, "key_", loaded_keys)
 		for slot_def in CONTROL_SLOTS:
 			var code := int(loaded_keys[str(slot_def["id"])])
 			if seen_keys.has(code):
@@ -517,6 +523,7 @@ func _load_controls_from(cfg: ConfigFile) -> void:
 			break
 		loaded_joy[id] = int(raw_j)
 	if joy_valid:
+		_free_unsaved_slots(cfg, "joy_", loaded_joy)
 		for slot_def in CONTROL_SLOTS:
 			var btn := int(loaded_joy[str(slot_def["id"])])
 			if seen_joy.has(btn):
@@ -525,6 +532,31 @@ func _load_controls_from(cfg: ConfigFile) -> void:
 			seen_joy[btn] = true
 	if joy_valid:
 		joy_bindings = loaded_joy
+
+
+## Una casilla que el archivo no tiene (guardado anterior a ella) no puede anular
+## lo reasignado: si su valor de fábrica ya está ocupado, toma otro de fábrica que
+## haya quedado libre.
+static func _free_unsaved_slots(cfg: ConfigFile, prefix: String, bindings: Dictionary) -> void:
+	var factory := bindings.duplicate()
+	var defaults: Dictionary = read_project_default_controls()["keys" if prefix == "key_" else "joy"]
+	var used := {}
+	var unsaved: Array[String] = []
+	for slot_def in CONTROL_SLOTS:
+		var id := str(slot_def["id"])
+		if cfg.has_section_key(SECTION_CONTROLS, prefix + id):
+			used[int(bindings[id])] = true
+		else:
+			unsaved.append(id)
+	for id in unsaved:
+		var value := int(factory[id])
+		if used.has(value):
+			for other: int in defaults.values():
+				if not used.has(other):
+					value = other
+					break
+		bindings[id] = value
+		used[value] = true
 
 
 ## Guarda todos los ajustes en path sin borrar otras claves existentes (como video/hud).

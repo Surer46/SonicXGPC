@@ -129,7 +129,8 @@ func test_controls_en_options_y_pausa() -> Variant:
 	opt.step()
 	menu.step()
 	for rows: Array in [opt.touch_view().row_ids(), panel.row_ids()]:
-		if rows.size() != 13 or rows.slice(0, 6) != A217.DIRECT_ROWS \
+		# 6 táctiles, las casillas del mando y RESET GAMEPAD.
+		if rows.size() != 7 + OptionRows.control_slots().size()or rows.slice(0, 6) != A217.DIRECT_ROWS \
 				or rows[6] != "up" or rows[-1] != "reset_pad":
 			err += "dedo con mando: %s; " % str(rows)
 	var labels := [opt.touch_view().row_label("reset").text, opt.touch_view().row_label("reset_pad").text]

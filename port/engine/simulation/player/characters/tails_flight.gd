@@ -16,7 +16,8 @@ var active := false
 var ticks_left := 0
 ## Ticks del impulso en curso (double_jump_flag - 2). -1 = sin impulso.
 var flap_ticks := -1
-## Un resorte quitó el salto (S3K: clr.b jumping): no se vuela hasta aterrizar.
+## Sin vuelo hasta aterrizar: un resorte quitó el salto (S3K: clr.b jumping) o se
+## canceló el vuelo.
 var launched := false
 ## El que vuela: cancel() y la pose no reciben jugador.
 var _player: Player = null
@@ -65,6 +66,17 @@ func step(p: Player, input: InputState) -> void:
 	if p.ysp < 0 and p.pixel_y() <= p.camera_top + C.TAILS_FLY_TOP_MARGIN_PX:
 		p.ysp = 0
 	_update_sound(p)
+
+
+## Cancela el vuelo (#2356 a #2358): bola del salto con la xsp intacta y sin
+## velocidad vertical. La caja de bola cabe dentro de la de pie con los mismos
+## pies, así que no entra en el terreno.
+func drop_into_ball(p: Player) -> void:
+	stop()
+	launched = true
+	if not p.rolling:
+		PlayerRoll.start_rolling(p)
+	p.ysp = 0
 
 
 ## Termina el vuelo y corta su sonido. Sin vuelo no hace nada.

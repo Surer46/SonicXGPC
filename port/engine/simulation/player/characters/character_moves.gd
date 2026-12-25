@@ -45,6 +45,25 @@ func air_action(_p: Player, _input: InputState) -> void:
 	pass
 
 
+## Para qué sirve ahora el botón de cambio; el dibujo elige el icono con esto.
+enum SwapUse { NONE, FLIGHT_CANCEL }
+
+
+## true si este personaje usa el botón de cambio en algún momento.
+func has_swap_use() -> bool:
+	return false
+
+
+## Uso del botón de cambio en el estado actual.
+func swap_use() -> SwapUse:
+	return SwapUse.NONE
+
+
+## Pulsación nueva del botón de cambio en el aire, al empezar el paso.
+func swap_action(_p: Player) -> void:
+	pass
+
+
 ## Sonic_ResetOnFloor: el jugador aterriza.
 func land(_p: Player) -> void:
 	pass

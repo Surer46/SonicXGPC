@@ -38,13 +38,28 @@ static func show_gamepad_table(touch_view: bool) -> bool:
 	return TouchAvailability.has_gamepad() if touch_view else true
 
 
+## Casillas reasignables que se enseñan: la de cambio solo si algún personaje
+## elegible la usa.
+static func control_slots(characters: Array = CharacterCatalog.CHARACTERS) -> Array[Dictionary]:
+	var swap_used := false
+	for entry in CharacterCatalog.all_characters(characters):
+		if bool(entry["jugable"]) and CharacterFactory.create(
+				CharacterCatalog.code_of(str(entry["id"]), characters)).has_swap_use():
+			swap_used = true
+	var out: Array[Dictionary] = []
+	for slot_def: Dictionary in UserSettings.CONTROL_SLOTS:
+		if swap_used or not bool(slot_def.get("swap", false)):
+			out.append(slot_def)
+	return out
+
+
 ## Filas clásicas de CONTROLS.
 static func build_row_definitions(
 	include_move_hud: bool, include_back: bool = true, include_table: bool = true
 ) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if include_table:
-		for slot_def in UserSettings.CONTROL_SLOTS:
+		for slot_def in control_slots():
 			rows.append({
 				"id": str(slot_def["id"]),
 				"label": str(slot_def["label"]),
@@ -167,7 +182,7 @@ static func _touch_control_rows(
 		return rows
 	var table: Array[Dictionary] = []
 	var brand := GamepadIcons.detect_brand()
-	for slot_def in UserSettings.CONTROL_SLOTS:
+	for slot_def in control_slots():
 		var slot_id := str(slot_def["id"])
 		table.append(_cell_row(
 			settings, slot_id, str(slot_def["label"]), brand, slot_id == capturing_slot
