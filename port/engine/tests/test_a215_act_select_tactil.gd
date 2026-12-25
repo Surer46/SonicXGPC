@@ -169,6 +169,7 @@ func test_a_visibilidad_tactil_pc_y_volumen() -> Variant:
 	# Teclado real sí vuelve a la vista clásica; primer toque vuelve sin activar.
 	var prev_zone := mob.selected_zone_index
 	var prev_act := mob.selected_act_index
+	mob.handle_input(_key(KEY_RIGHT)) # confirma el personaje: paso ACTO
 	mob.handle_input(_key(KEY_RIGHT))
 	var back_classic := not view.visible and mob.classic_view().visible \
 		and (mob.selected_act_index != prev_act or mob.selected_zone_index != prev_zone)
@@ -423,6 +424,7 @@ func test_f_carrusel_desliza_sin_saltar() -> Variant:
 		]
 
 	# 2. Volver a zona 0 de golpe al cambiar de vista (clásica -> táctil).
+	scr.handle_input(_key(KEY_RIGHT)) # confirma el personaje: paso ACTO
 	scr.handle_input(_key(KEY_UP))
 	if scr.selected_zone_index != 0 or view.visible:
 		err += "teclado no volvió a zona 0 y vista clásica. "

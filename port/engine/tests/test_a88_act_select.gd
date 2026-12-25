@@ -185,6 +185,7 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	GameProgress.force_debug_build = true
 	GameProgress.force_completed_acts = 0
 	var s_dbg := _make_act_select(VIEW_16_9, false)
+	s_dbg.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	var dbg_zones := s_dbg.visible_zone_count()
 	var dbg_acts := s_dbg.current_zone_acts().size()
 	var dbg_playable := s_dbg.is_selected_act_playable()
@@ -204,6 +205,7 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var rel0_zones := s_rel0.visible_zone_count()
 	var rel0_playable := s_rel0.is_selected_act_playable()
 	var rel0_dbg := s_rel0.is_debug_label_visible()
+	s_rel0.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	var rel0_accept := s_rel0.handle_input(_key(KEY_ENTER, true))
 	s_rel0.free()
 
@@ -215,6 +217,7 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var rel1_acts := s_rel1.current_zone_acts().size()
 	var rel1_name := s_rel1.selected_act_name()
 	var rel1_playable0 := s_rel1.is_selected_act_playable()
+	s_rel1.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	s_rel1.handle_input(_key(KEY_DOWN, true))
 	var rel1_playable1 := s_rel1.is_selected_act_playable()
 	var rel1_dbg := s_rel1.is_debug_label_visible()
@@ -228,6 +231,7 @@ func test_debug_contra_publicacion_cero_uno_y_dos_actos() -> Variant:
 	var rel2_zones := s_rel2.visible_zone_count()
 	var rel2_acts := s_rel2.current_zone_acts().size()
 	var rel2_playable0 := s_rel2.is_selected_act_playable()
+	s_rel2.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	s_rel2.handle_input(_key(KEY_RIGHT, true))
 	var rel2_playable1 := s_rel2.is_selected_act_playable()
 	s_rel2.handle_input(_key(KEY_RIGHT, true))
@@ -262,6 +266,7 @@ func test_navegacion_tres_zonas_memoria_y_vuelta() -> Variant:
 	GameProgress.force_debug_build = true
 	var cat := _three_zone_catalog()
 	var scr := _make_act_select(VIEW_16_9, false, null, cat, false)
+	scr.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 
 	var arrows_on := scr.classic_view().arrows_visible()
 	var start_state := [scr.selected_zone_name(), scr.selected_act_name()]
@@ -297,9 +302,11 @@ func test_navegacion_tres_zonas_memoria_y_vuelta() -> Variant:
 	scr.handle_input(_key(KEY_DOWN, true))
 	var after_down := [scr.selected_zone_name(), scr.selected_act_name()]
 
-	# Volver con Esc regresa al menú principal en la fila ACT SELECT.
+	# Volver con Esc (una vez al personaje, otra al menú) regresa al menú principal
+	# en la fila ACT SELECT.
 	var requested: Array[String] = []
 	scr.scene_requested.connect(func(p: String) -> void: requested.append(p))
+	scr.handle_input(_key(KEY_ESCAPE, true))
 	scr.handle_input(_key(KEY_ESCAPE, true))
 	var remembered_before_reopen := ActSelectScreen.remembered_scene()
 	scr.free()
@@ -355,6 +362,7 @@ func test_abrir_cada_acto_real_con_fundido_y_tarjeta() -> Variant:
 	for idx in expected_scenes.size():
 		ActSelectScreen.reset_remembered_selection()
 		var scr := _make_act_select(VIEW_16_9, false)
+		scr.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 		for _step in idx:
 			scr.handle_input(_key(KEY_RIGHT, true))
 

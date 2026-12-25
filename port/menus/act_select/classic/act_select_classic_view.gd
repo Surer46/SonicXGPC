@@ -10,7 +10,8 @@ extends Node2D
 signal act_stepped(delta: int)
 signal zone_stepped(delta: int)
 signal character_stepped(delta: int)
-signal character_selected(index: int)
+signal character_clicked(index: int)
+signal character_confirmed
 signal act_clicked(index: int)
 signal accept_requested
 signal back_requested
@@ -39,6 +40,8 @@ const UNDERLINE_HEIGHT := 2
 const HIT_PAD := 4
 
 const THUMB_LOCKED_MODULATE := Color(0.4, 0.4, 0.4, 1.0)
+## El lado que no manda en el paso actual.
+const IDLE_SIDE_MODULATE := Color(0.4, 0.4, 0.4, 1.0)
 const CHAR_SILHOUETTE_MODULATE := Color(0.08, 0.08, 0.12, 1.0)
 const CHAR_BORDER_IDLE := Color(0.18, 0.18, 0.24, 1.0)
 const CHAR_SLOT_WIDTH := 56
@@ -68,6 +71,8 @@ var _selected_act := 0
 var _selected_char := 0
 var _chosen_char_id := ""
 var _is_debug := false
+## true: manda la columna de personajes; false: la zona y sus actos.
+var _picking_character := true
 ## Lo que decide si hay que rehacer los rótulos de actos y las casillas.
 var _acts_key: Array = []
 var _characters: Array[Dictionary] = []
@@ -128,8 +133,10 @@ func set_state(
 	characters: Array[Dictionary],
 	selected_char: int,
 	chosen_char_id: String,
-	is_debug: bool
+	is_debug: bool,
+	picking_character: bool
 ) -> void:
+	_picking_character = picking_character
 	_zones = zones
 	_selected_zone = selected_zone
 	_selected_act = selected_act
@@ -171,12 +178,11 @@ func handle_input(event: InputEvent) -> bool:
 			return _click(mb.position)
 		return false
 
-	if UiInput.is_char_prev(event):
-		character_stepped.emit(-1)
+	if UiInput.is_back(event):
+		back_requested.emit()
 		return true
-	if UiInput.is_char_next(event):
-		character_stepped.emit(1)
-		return true
+	if _picking_character:
+		return _handle_character_input(event)
 	if UiInput.is_left(event):
 		act_stepped.emit(-1)
 		return true
@@ -189,11 +195,22 @@ func handle_input(event: InputEvent) -> bool:
 	if UiInput.is_down(event):
 		zone_stepped.emit(1)
 		return true
-	if UiInput.is_back(event):
-		back_requested.emit()
-		return true
 	if UiInput.is_accept(event):
 		accept_requested.emit()
+		return true
+	return false
+
+
+## Paso del personaje: izquierda no hace nada.
+func _handle_character_input(event: InputEvent) -> bool:
+	if UiInput.is_up(event):
+		character_stepped.emit(-1)
+		return true
+	if UiInput.is_down(event):
+		character_stepped.emit(1)
+		return true
+	if UiInput.is_right(event) or UiInput.is_accept(event):
+		character_confirmed.emit()
 		return true
 	return false
 
@@ -356,9 +373,6 @@ func _rebuild_zone(zone: Dictionary) -> void:
 	_frame_sprite.visible = has_zones
 	_thumb_sprite.visible = has_zones
 	_zone_name_text.visible = has_zones
-	var show_arrows := _zones.size() > 1
-	_arrow_left.visible = show_arrows
-	_arrow_right.visible = show_arrows
 
 	if not has_zones:
 		_thumb_sprite.texture = null
@@ -530,17 +544,23 @@ func _apply_character_visuals() -> void:
 		var is_ready := bool(ch["listo"])
 		var is_chosen := str(ch["id"]) == _chosen_char_id and is_ready
 
-		(slot["sprite"] as Sprite2D).modulate = Color.WHITE if is_ready else CHAR_SILHOUETTE_MODULATE
-		(slot["locked_label"] as UiText).visible = not is_ready
+		var dim := Color.WHITE if _picking_character else IDLE_SIDE_MODULATE
+		var sprite: Sprite2D = slot["sprite"]
+		sprite.modulate = (Color.WHITE if is_ready else CHAR_SILHOUETTE_MODULATE) * dim
+		var locked: UiText = slot["locked_label"]
+		locked.visible = not is_ready
+		locked.modulate = dim
 
+		# Borde dorado: el señalado al elegir personaje; después, el elegido.
+		var marked := i == _selected_char if _picking_character else is_chosen
 		var border: SlotBorder = slot["border"]
-		if is_chosen:
-			border.configure(slot_size, _underline_color(), 2.0)
-		elif i == _selected_char:
-			border.configure(slot_size, UiStyle.COLOR_LOCKED, 2.0)
+		border.modulate = Color.WHITE if marked else dim
+		if marked:
+			border.configure(slot_size, _underline_color() if is_ready else UiStyle.COLOR_LOCKED, 2.0)
 		else:
 			border.configure(slot_size, CHAR_BORDER_IDLE, 1.0)
 
+	_char_name_text.modulate = Color.WHITE if _picking_character else IDLE_SIDE_MODULATE
 	var sel_ch: Dictionary = _characters[_selected_char]
 	var sel_ready := bool(sel_ch["listo"])
 	_char_name_text.visible = true
@@ -550,9 +570,16 @@ func _apply_character_visuals() -> void:
 
 
 func _apply_act_selection_visuals() -> void:
+	var dim := IDLE_SIDE_MODULATE if _picking_character else Color.WHITE
+	for node: CanvasItem in [_frame_sprite, _thumb_locked_label, _zone_name_text, _acts_root]:
+		node.modulate = dim
+	var show_arrows := _zones.size() > 1 and not _picking_character
+	_arrow_left.visible = show_arrows
+	_arrow_right.visible = show_arrows
+
 	if _act_nodes.is_empty():
 		_underline_rect.visible = false
-		_thumb_sprite.modulate = Color.WHITE
+		_thumb_sprite.modulate = dim
 		_thumb_locked_label.visible = false
 		return
 
@@ -561,17 +588,17 @@ func _apply_act_selection_visuals() -> void:
 	for i in _act_nodes.size():
 		var playable := bool((acts[i] as Dictionary).get("jugable", false))
 		_act_nodes[i].disabled = not playable
-		_act_nodes[i].selected = (i == _selected_act) and playable
+		_act_nodes[i].selected = (i == _selected_act) and playable and not _picking_character
 		if i == _selected_act:
 			sel_playable = playable
 
-	_thumb_sprite.modulate = Color.WHITE if sel_playable else THUMB_LOCKED_MODULATE
+	_thumb_sprite.modulate = (Color.WHITE if sel_playable else THUMB_LOCKED_MODULATE) * dim
 	_thumb_locked_label.visible = not sel_playable
 
 	var sel_node := _act_nodes[_selected_act]
 	var sel_w := UiText.text_width(sel_node.text)
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	_underline_rect.visible = sel_w > 0
+	_underline_rect.visible = sel_w > 0 and not _picking_character
 	_underline_rect.color = _underline_color() if sel_playable else UiStyle.COLOR_LOCKED
 	_underline_rect.position = Vector2(sel_node.position.x, sel_node.position.y + text_h + UNDERLINE_GAP)
 	_underline_rect.size = Vector2(sel_w, UNDERLINE_HEIGHT)
@@ -581,7 +608,7 @@ func _apply_act_selection_visuals() -> void:
 func _click(pos: Vector2) -> bool:
 	for i in _char_slots.size():
 		if char_slot_rect(i).has_point(pos):
-			character_selected.emit(i)
+			character_clicked.emit(i)
 			return true
 	if arrows_visible():
 		if arrow_left_hit_rect().has_point(pos):
