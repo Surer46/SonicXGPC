@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 11 · cerradas 8 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 2 848 833
-- **Actualizado:** 2026-12-25 17:00
+- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 3 143 801
+- **Actualizado:** 2026-12-25 17:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -10,10 +10,10 @@
 | T301 | A308: Fases especiales 2 de 5: las reglas (correr, saltar, cambiar de pista, anillos y bombas) | aceptada | Neon | 1 | 404 882 | 3209 files changed, 223566 insertions(+), 9715 deletions(-) | [auditoría](auditoria-2026-12-24-T301.md) |
 | T302 | A309: Fases especiales 3 de 5: el dibujo, sin estirar | aceptada | Neon | 3 | 160 549 | 3348 files changed, 247815 insertions(+), 9726 deletions(-) | [auditoría](auditoria-2026-12-24-T302.md) |
 | T303 | A310: Fases especiales 4 de 5: tarjeta, marcador, esmeralda, resultados y sonido | aceptada | Neon | 2 | 489 212 | 3448 files changed, 259829 insertions(+), 9812 deletions(-) | [auditoría](auditoria-2026-12-25-T303.md) |
-| T304 | A311: Fases especiales 5 de 5: entrar por el anillo gigante, volver al acto y guardar la esmeralda | en cola | Claude Code | 1 | 132 688 | 3448 files changed, 259829 insertions(+), 9812 deletions(-) | [auditoría](auditoria-2026-12-25-T304.md) |
+| T304 | A311: Fases especiales 5 de 5: entrar por el anillo gigante, volver al acto y guardar la esmeralda | aceptada | Claude Code | 2 | 427 656 | 3474 files changed, 261580 insertions(+), 9821 deletions(-) | [auditoría](auditoria-2026-12-25-T304.md) |
 | T306 | A313: Hidden Palace 1 de 2: sacar la sala de las Super Emeralds (terreno, dibujo y datos) | aceptada | Neon | 1 | 296 788 | 3280 files changed, 240819 insertions(+), 9706 deletions(-) | [auditoría](auditoria-2026-12-24-T306.md) |
 | T307 | A314: Hidden Palace 2 de 2: la sala jugable, sin tarjeta de presentacion | aceptada | Neon, Gemini | 5 | 630 836 | 3391 files changed, 253358 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T307.md) |
 | T308 | A315: el motor acepta cualquier zona: carpeta de datos, agua, audio, HUD y tiempo los entrega la zona | aceptada | Claude Code | 1 | 337 856 | 3347 files changed, 247876 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T308.md) |
 | T309 | A316: icono de Tails bolita con sus dos colas y repeticiones que guardan el botón de cambio | bloqueada | Claude Code | 1 | 144 547 | 3421 files changed, 257677 insertions(+), 9803 deletions(-) | [auditoría](auditoria-2026-12-25-T309.md) |
 | T310 | A317: icono de Tails bolita con sus colas y repeticiones con el botón de cambio (remate mecánico de A316) | aceptada | Mecánico | 1 | 0 | 3463 files changed, 260784 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T310.md) |
-| T311 | A318: icono de Tails bolita con las dos colas juntas, como en el juego | en cola | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-25-T311.md) |
+| T311 | A318: icono de Tails bolita con las dos colas juntas, como en el juego | aceptada | Mecánico | 2 | 0 | 3465 files changed, 260776 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T311.md) |
