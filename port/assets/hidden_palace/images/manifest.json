@@ -1,0 +1,649 @@
+{
+  "schema_version": 1,
+  "source": {
+    "mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
+    "frame_index": 4,
+    "frame_name": "Hidden Palace",
+    "exporter": "tools/fusion/export_hidden_palace.py"
+  },
+  "image_count": 49,
+  "images": {
+    "19": {
+      "file": "images/19.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "95": {
+      "file": "images/95.png",
+      "width": 56,
+      "height": 42,
+      "hotspot": [
+        28,
+        21
+      ],
+      "action_point": [
+        28,
+        21
+      ]
+    },
+    "127": {
+      "file": "images/127.png",
+      "width": 13,
+      "height": 13,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "129": {
+      "file": "images/129.png",
+      "width": 13,
+      "height": 13,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "140": {
+      "file": "images/140.png",
+      "width": 13,
+      "height": 13,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "141": {
+      "file": "images/141.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "142": {
+      "file": "images/142.png",
+      "width": 13,
+      "height": 13,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "143": {
+      "file": "images/143.png",
+      "width": 13,
+      "height": 13,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "313": {
+      "file": "images/313.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "323": {
+      "file": "images/323.png",
+      "width": 554,
+      "height": 210,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "324": {
+      "file": "images/324.png",
+      "width": 64,
+      "height": 215,
+      "hotspot": [
+        160,
+        112
+      ],
+      "action_point": [
+        160,
+        112
+      ]
+    },
+    "335": {
+      "file": "images/335.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "338": {
+      "file": "images/338.png",
+      "width": 544,
+      "height": 136,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "340": {
+      "file": "images/340.png",
+      "width": 128,
+      "height": 48,
+      "hotspot": [
+        69,
+        28
+      ],
+      "action_point": [
+        69,
+        28
+      ]
+    },
+    "341": {
+      "file": "images/341.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "342": {
+      "file": "images/342.png",
+      "width": 640,
+      "height": 50,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "343": {
+      "file": "images/343.png",
+      "width": 56,
+      "height": 42,
+      "hotspot": [
+        28,
+        21
+      ],
+      "action_point": [
+        28,
+        21
+      ]
+    },
+    "344": {
+      "file": "images/344.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "345": {
+      "file": "images/345.png",
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ]
+    },
+    "346": {
+      "file": "images/346.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "347": {
+      "file": "images/347.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "348": {
+      "file": "images/348.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "349": {
+      "file": "images/349.png",
+      "width": 58,
+      "height": 38,
+      "hotspot": [
+        29,
+        19
+      ],
+      "action_point": [
+        29,
+        19
+      ]
+    },
+    "368": {
+      "file": "images/368.png",
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ]
+    },
+    "369": {
+      "file": "images/369.png",
+      "width": 426,
+      "height": 512,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "370": {
+      "file": "images/370.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "372": {
+      "file": "images/372.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "374": {
+      "file": "images/374.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "376": {
+      "file": "images/376.png",
+      "width": 36,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "409": {
+      "file": "images/409.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "410": {
+      "file": "images/410.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "475": {
+      "file": "images/475.png",
+      "width": 426,
+      "height": 25,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "476": {
+      "file": "images/476.png",
+      "width": 640,
+      "height": 34,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "477": {
+      "file": "images/477.png",
+      "width": 60,
+      "height": 44,
+      "hotspot": [
+        30,
+        22
+      ],
+      "action_point": [
+        30,
+        22
+      ]
+    },
+    "598": {
+      "file": "images/598.png",
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ]
+    },
+    "599": {
+      "file": "images/599.png",
+      "width": 54,
+      "height": 38,
+      "hotspot": [
+        27,
+        19
+      ],
+      "action_point": [
+        27,
+        19
+      ]
+    },
+    "601": {
+      "file": "images/601.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "602": {
+      "file": "images/602.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "646": {
+      "file": "images/646.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "827": {
+      "file": "images/827.png",
+      "width": 128,
+      "height": 147,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "832": {
+      "file": "images/832.png",
+      "width": 128,
+      "height": 191,
+      "hotspot": [
+        128,
+        83
+      ],
+      "action_point": [
+        128,
+        83
+      ]
+    },
+    "833": {
+      "file": "images/833.png",
+      "width": 128,
+      "height": 59,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "838": {
+      "file": "images/838.png",
+      "width": 40,
+      "height": 112,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "839": {
+      "file": "images/839.png",
+      "width": 64,
+      "height": 128,
+      "hotspot": [
+        35,
+        64
+      ],
+      "action_point": [
+        35,
+        64
+      ]
+    },
+    "840": {
+      "file": "images/840.png",
+      "width": 128,
+      "height": 191,
+      "hotspot": [
+        -1,
+        83
+      ],
+      "action_point": [
+        -1,
+        83
+      ]
+    },
+    "862": {
+      "file": "images/862.png",
+      "width": 58,
+      "height": 43,
+      "hotspot": [
+        29,
+        21
+      ],
+      "action_point": [
+        29,
+        21
+      ]
+    },
+    "2814": {
+      "file": "images/2814.png",
+      "width": 56,
+      "height": 42,
+      "hotspot": [
+        28,
+        21
+      ],
+      "action_point": [
+        28,
+        21
+      ]
+    },
+    "9626": {
+      "file": "images/9626.png",
+      "width": 128,
+      "height": 40,
+      "hotspot": [
+        96,
+        16
+      ],
+      "action_point": [
+        96,
+        16
+      ]
+    },
+    "9627": {
+      "file": "images/9627.png",
+      "width": 64,
+      "height": 216,
+      "hotspot": [
+        160,
+        112
+      ],
+      "action_point": [
+        160,
+        112
+      ]
+    }
+  }
+}

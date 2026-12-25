@@ -1,0 +1,3425 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "frame_index": 4,
+  "frame_name": "Hidden Palace",
+  "width_px": 1000,
+  "height_px": 1280,
+  "background_color": [
+    0,
+    0,
+    0
+  ],
+  "layers": [
+    {
+      "index": 0,
+      "name": "Level (Low) Layer",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": true
+    },
+    {
+      "index": 1,
+      "name": "Level (Middle) Layer",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": true
+    },
+    {
+      "index": 2,
+      "name": "Level (MiddleFront) Layer",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": true
+    },
+    {
+      "index": 3,
+      "name": "Level (High) Layer",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": true
+    },
+    {
+      "index": 4,
+      "name": "Object Composition Layer",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": false
+    },
+    {
+      "index": 5,
+      "name": "GUI",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": false
+    },
+    {
+      "index": 6,
+      "name": "Level Card",
+      "scroll_x": 1.0,
+      "scroll_y": 1.0,
+      "exported": false
+    }
+  ],
+  "camera_anchor": {
+    "x": 521,
+    "y": -61,
+    "event": 1283,
+    "formula_x": "(X(Player) + 521) / 2",
+    "note": "Decisión de Zuy (2026-12-05): no se instancia Master Emerald; se conserva el punto fijo (521, -61)."
+  },
+  "player_start": {
+    "marker_object": "Player_StartingPoint",
+    "marker_x": 516,
+    "marker_y": 555,
+    "offset": [
+      16,
+      16
+    ],
+    "spawn_x": 532,
+    "spawn_y": 571,
+    "event": 97
+  },
+  "parallax": [
+    {
+      "object": "Level_Parallax_Piece0",
+      "handle": 174,
+      "x": -1,
+      "y": 0,
+      "layer": 0,
+      "width": 420,
+      "height": 397,
+      "image": 369,
+      "flags_raw": 263714,
+      "colors_raw": [
+        2147483720,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.9,
+      "E": 0.8,
+      "F": null,
+      "G": null,
+      "color_pulse": {
+        "event": 1338,
+        "formula": "GetRGB(78 - 30 * Cos(Timer / 10), 0, 0)"
+      }
+    },
+    {
+      "object": "Level_Parallax_Piece 1",
+      "handle": 343,
+      "x": -2,
+      "y": 115,
+      "layer": 0,
+      "width": 420,
+      "height": 25,
+      "image": 475,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.85,
+      "E": 0.8,
+      "F": null,
+      "G": null
+    },
+    {
+      "object": "Level_Parallax_Piece 2",
+      "handle": 348,
+      "x": -2,
+      "y": 140,
+      "layer": 0,
+      "width": 420,
+      "height": 25,
+      "image": 476,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.8,
+      "E": 0.8,
+      "F": null,
+      "G": null
+    },
+    {
+      "object": "Level_Parallax_Piece 4",
+      "handle": 353,
+      "x": -2,
+      "y": 175,
+      "layer": 0,
+      "width": 420,
+      "height": 49,
+      "image": 342,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.75,
+      "E": 0.75,
+      "F": null,
+      "G": null
+    },
+    {
+      "object": "Level_Parallax_Piece 5",
+      "handle": 357,
+      "x": -2,
+      "y": 223,
+      "layer": 0,
+      "width": 557,
+      "height": 178,
+      "image": 323,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.65,
+      "E": 0.7,
+      "F": null,
+      "G": null
+    },
+    {
+      "object": "Level_Parallax_Piece 1",
+      "handle": 343,
+      "x": 1,
+      "y": 117,
+      "layer": 0,
+      "width": 420,
+      "height": 25,
+      "image": 475,
+      "flags_raw": 263714,
+      "colors_raw": [
+        65535,
+        65535,
+        65535
+      ],
+      "alterable_values": [],
+      "D": 0.85,
+      "E": 0.8,
+      "F": null,
+      "G": null
+    }
+  ],
+  "decor": [
+    {
+      "object": "Quick Backdrop",
+      "object_handle": 327,
+      "type": "Quick Backdrop",
+      "image": 839,
+      "x": 59,
+      "y": -6,
+      "layer": 1,
+      "draw_order": 38,
+      "in_collision": false,
+      "quick": {
+        "width": 64,
+        "height": 624,
+        "shape": "rectangle",
+        "fill": "motif"
+      }
+    },
+    {
+      "object": "Quick Backdrop",
+      "object_handle": 327,
+      "type": "Quick Backdrop",
+      "image": 839,
+      "x": 59,
+      "y": 591,
+      "layer": 1,
+      "draw_order": 39,
+      "in_collision": false,
+      "quick": {
+        "width": 64,
+        "height": 624,
+        "shape": "rectangle",
+        "fill": "motif"
+      }
+    },
+    {
+      "object": "Quick Backdrop",
+      "object_handle": 327,
+      "type": "Quick Backdrop",
+      "image": 839,
+      "x": 854,
+      "y": -34,
+      "layer": 1,
+      "draw_order": 40,
+      "in_collision": false,
+      "quick": {
+        "width": 64,
+        "height": 624,
+        "shape": "rectangle",
+        "fill": "motif"
+      }
+    },
+    {
+      "object": "Emerald holders",
+      "object_handle": 190,
+      "type": "Backdrop",
+      "image": 338,
+      "x": 258,
+      "y": 438,
+      "layer": 1,
+      "draw_order": 119,
+      "in_collision": false,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 12",
+      "object_handle": 201,
+      "type": "Backdrop",
+      "image": 324,
+      "x": 136,
+      "y": -58,
+      "layer": 1,
+      "draw_order": 120,
+      "in_collision": false,
+      "quick": null
+    },
+    {
+      "object": "Platform",
+      "object_handle": 193,
+      "type": "Backdrop",
+      "image": 9626,
+      "x": -127,
+      "y": 438,
+      "layer": 1,
+      "draw_order": 121,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Pillar platform",
+      "object_handle": 194,
+      "type": "Backdrop",
+      "image": 9627,
+      "x": -63,
+      "y": 478,
+      "layer": 1,
+      "draw_order": 122,
+      "in_collision": false,
+      "quick": null
+    },
+    {
+      "object": "Lower platform",
+      "object_handle": 198,
+      "type": "Backdrop",
+      "image": 340,
+      "x": 2,
+      "y": 591,
+      "layer": 1,
+      "draw_order": 123,
+      "in_collision": false,
+      "quick": null
+    },
+    {
+      "object": "Encased pillar 2",
+      "object_handle": 324,
+      "type": "Backdrop",
+      "image": 839,
+      "x": 577,
+      "y": 695,
+      "layer": 1,
+      "draw_order": 124,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Encased pillar 2",
+      "object_handle": 324,
+      "type": "Backdrop",
+      "image": 839,
+      "x": 257,
+      "y": 635,
+      "layer": 1,
+      "draw_order": 125,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop object 29",
+      "object_handle": 330,
+      "type": "Backdrop",
+      "image": 827,
+      "x": 257,
+      "y": 574,
+      "layer": 1,
+      "draw_order": 126,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 87",
+      "object_handle": 332,
+      "type": "Backdrop",
+      "image": 838,
+      "x": 173,
+      "y": 620,
+      "layer": 1,
+      "draw_order": 127,
+      "in_collision": false,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 85",
+      "object_handle": 337,
+      "type": "Backdrop",
+      "image": 833,
+      "x": 129,
+      "y": 574,
+      "layer": 1,
+      "draw_order": 128,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 88",
+      "object_handle": 340,
+      "type": "Backdrop",
+      "image": 840,
+      "x": 768,
+      "y": 530,
+      "layer": 1,
+      "draw_order": 129,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 32",
+      "object_handle": 342,
+      "type": "Backdrop",
+      "image": 832,
+      "x": 1,
+      "y": 530,
+      "layer": 1,
+      "draw_order": 130,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop object 29",
+      "object_handle": 330,
+      "type": "Backdrop",
+      "image": 827,
+      "x": 384,
+      "y": 574,
+      "layer": 1,
+      "draw_order": 131,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop object 29",
+      "object_handle": 330,
+      "type": "Backdrop",
+      "image": 827,
+      "x": 512,
+      "y": 574,
+      "layer": 1,
+      "draw_order": 132,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop object 29",
+      "object_handle": 330,
+      "type": "Backdrop",
+      "image": 827,
+      "x": 640,
+      "y": 574,
+      "layer": 1,
+      "draw_order": 133,
+      "in_collision": true,
+      "quick": null
+    },
+    {
+      "object": "Backdrop 88",
+      "object_handle": 340,
+      "type": "Backdrop",
+      "image": 840,
+      "x": 895,
+      "y": 486,
+      "layer": 1,
+      "draw_order": 134,
+      "in_collision": true,
+      "quick": null
+    }
+  ],
+  "objects": [
+    {
+      "id": 0,
+      "object": "Purple Block",
+      "object_handle": 274,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 352,
+      "y": 451,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 1,
+      "object": "LBlue Block",
+      "object_handle": 283,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 672,
+      "y": 451,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 2,
+      "object": "Orange Emerald",
+      "object_handle": 225,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 370,
+      "y": 465,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 3,
+      "object": "Blue Emerald",
+      "object_handle": 322,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 690,
+      "y": 465,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 4,
+      "object": "Green BLock",
+      "object_handle": 232,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 513,
+      "y": 475,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 5,
+      "object": "Green Emerald",
+      "object_handle": 203,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 530,
+      "y": 489,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 6,
+      "object": "DBlue Block",
+      "object_handle": 294,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 272,
+      "y": 516,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 7,
+      "object": "SilverBlock",
+      "object_handle": 382,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 752,
+      "y": 516,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 8,
+      "object": "Grey / Silver Emerald",
+      "object_handle": 207,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 290,
+      "y": 530,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 9,
+      "object": "Red Emerald",
+      "object_handle": 407,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 770,
+      "y": 530,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 10,
+      "object": "Orange Block",
+      "object_handle": 260,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 416,
+      "y": 531,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 11,
+      "object": "Red Block",
+      "object_handle": 265,
+      "kind": "pedestal_block",
+      "image": 376,
+      "x": 608,
+      "y": 532,
+      "layer": 1,
+      "params": {
+        "visible_at_start": false,
+        "solidity": "top_only"
+      }
+    },
+    {
+      "id": 12,
+      "object": "L. Blue Emerald",
+      "object_handle": 292,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 434,
+      "y": 545,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 13,
+      "object": "Purple Emerald",
+      "object_handle": 439,
+      "kind": "super_emerald",
+      "image": 368,
+      "x": 626,
+      "y": 546,
+      "layer": 1,
+      "params": {
+        "visible_at_start": true,
+        "anim_gris": 0,
+        "anim_color": 1
+      }
+    },
+    {
+      "id": 14,
+      "object": "Player_StartingPoint",
+      "object_handle": 421,
+      "kind": "start_marker",
+      "image": null,
+      "x": 516,
+      "y": 555,
+      "layer": 1,
+      "params": {
+        "spawn_offset": [
+          16,
+          16
+        ]
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "object": "Act",
+      "object_handle": 323,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "Active",
+      "object_handle": 512,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "Active 2",
+      "object_handle": 241,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto auxiliar/interfaz/efecto ajeno a la sala"
+    },
+    {
+      "object": "Active 24",
+      "object_handle": 306,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Active 3",
+      "object_handle": 345,
+      "type": "Active",
+      "count": 2,
+      "reason": "objeto auxiliar/interfaz/efecto ajeno a la sala"
+    },
+    {
+      "object": "Active 4",
+      "object_handle": 253,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto auxiliar/interfaz/efecto ajeno a la sala"
+    },
+    {
+      "object": "Active 4",
+      "object_handle": 253,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Active 6",
+      "object_handle": 264,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Active 6",
+      "object_handle": 264,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Active 66",
+      "object_handle": 344,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto auxiliar/interfaz/efecto ajeno a la sala"
+    },
+    {
+      "object": "Active 7",
+      "object_handle": 273,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Active 7",
+      "object_handle": 273,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Active 8",
+      "object_handle": 199,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto auxiliar/interfaz/efecto ajeno a la sala"
+    },
+    {
+      "object": "Active object 5",
+      "object_handle": 314,
+      "type": "Active",
+      "count": 1,
+      "reason": "partícula auxiliar fuera del mapa"
+    },
+    {
+      "object": "Active object 5",
+      "object_handle": 314,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Active object 6",
+      "object_handle": 321,
+      "type": "Active",
+      "count": 1,
+      "reason": "partícula auxiliar fuera del mapa"
+    },
+    {
+      "object": "Active object 6",
+      "object_handle": 321,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Backdrop",
+      "object_handle": 326,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 11",
+      "object_handle": 536,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 14",
+      "object_handle": 341,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 15",
+      "object_handle": 339,
+      "type": "Backdrop",
+      "count": 4,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 2",
+      "object_handle": 458,
+      "type": "Backdrop",
+      "count": 4,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 33",
+      "object_handle": 261,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 4",
+      "object_handle": 466,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 6",
+      "object_handle": 329,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 7",
+      "object_handle": 331,
+      "type": "Backdrop",
+      "count": 3,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Backdrop 9",
+      "object_handle": 336,
+      "type": "Backdrop",
+      "count": 3,
+      "reason": "decorado/terreno residual fuera del mapa de la sala"
+    },
+    {
+      "object": "Badnik_Buzzbomber",
+      "object_handle": 285,
+      "type": "Active",
+      "count": 1,
+      "reason": "enemigo de prueba/paleta fuera del mapa (Badnik_*)"
+    },
+    {
+      "object": "Badnik_Buzzbomber_Bullet",
+      "object_handle": 416,
+      "type": "Active",
+      "count": 1,
+      "reason": "enemigo de prueba/paleta fuera del mapa (Badnik_*)"
+    },
+    {
+      "object": "Badnik_Crabmeat",
+      "object_handle": 505,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Badnik_Crabmeat",
+      "object_handle": 505,
+      "type": "Active",
+      "count": 1,
+      "reason": "enemigo de prueba/paleta fuera del mapa (Badnik_*)"
+    },
+    {
+      "object": "Badnik_Crabmeat_Bullet",
+      "object_handle": 352,
+      "type": "Active",
+      "count": 1,
+      "reason": "enemigo de prueba/paleta fuera del mapa (Badnik_*)"
+    },
+    {
+      "object": "Badnik_Crabmeat_Limiter",
+      "object_handle": 358,
+      "type": "Active",
+      "count": 2,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Badnik_Crabmeat_Limiter",
+      "object_handle": 358,
+      "type": "Active",
+      "count": 1,
+      "reason": "enemigo de prueba/paleta fuera del mapa (Badnik_*)"
+    },
+    {
+      "object": "Boss_MechaSonic",
+      "object_handle": 183,
+      "type": "Active",
+      "count": 1,
+      "reason": "jefe residual de otra zona fuera del mapa (Boss_MechaSonic)"
+    },
+    {
+      "object": "Card",
+      "object_handle": 360,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "Discord Rich Presence",
+      "object_handle": 16,
+      "type": "Extension:DRPC",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Effects_Dust01",
+      "object_handle": 462,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Dust01",
+      "object_handle": 462,
+      "type": "Active",
+      "count": 2,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Effects_Explosion01",
+      "object_handle": 424,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion01",
+      "object_handle": 424,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Effects_Explosion02",
+      "object_handle": 456,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion03",
+      "object_handle": 423,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion04",
+      "object_handle": 469,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion05",
+      "object_handle": 475,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion06",
+      "object_handle": 482,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion07",
+      "object_handle": 364,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion08",
+      "object_handle": 501,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion09",
+      "object_handle": 434,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion10",
+      "object_handle": 438,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion11",
+      "object_handle": 445,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion12",
+      "object_handle": 450,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion13",
+      "object_handle": 453,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_Explosion14",
+      "object_handle": 380,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_WaterSplash",
+      "object_handle": 213,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Effects_WaterSplash",
+      "object_handle": 213,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "EnemyHang",
+      "object_handle": 350,
+      "type": "Active",
+      "count": 2,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "EvenMoreValues!",
+      "object_handle": 266,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto de control/valores interno de Fusion"
+    },
+    {
+      "object": "GUI_FPS_Rate",
+      "object_handle": 270,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Icon",
+      "object_handle": 388,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Lives",
+      "object_handle": 443,
+      "type": "Lives",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Pause",
+      "object_handle": 404,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Rings",
+      "object_handle": 42,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Score",
+      "object_handle": 281,
+      "type": "Score",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_ScoreTimeRings",
+      "object_handle": 474,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Timer_Minutes",
+      "object_handle": 192,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Timer_Seconds",
+      "object_handle": 268,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "GUI_Timer_SecondsDecades",
+      "object_handle": 535,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "General Time 2",
+      "object_handle": 75,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "General_AngleChanger_165",
+      "object_handle": 284,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_AngleChanger_255",
+      "object_handle": 298,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_AngleChanger_285",
+      "object_handle": 333,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_AngleChanger_75",
+      "object_handle": 275,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Edge01",
+      "object_handle": 463,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Edge02",
+      "object_handle": 243,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Edge03",
+      "object_handle": 252,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Edge04",
+      "object_handle": 187,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Edge05",
+      "object_handle": 263,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Water",
+      "object_handle": 182,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "General_Water_Horizon",
+      "object_handle": 368,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Accelerator",
+      "object_handle": 223,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Bridge_12Logs",
+      "object_handle": 460,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Bridge_Log",
+      "object_handle": 495,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left",
+      "object_handle": 256,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick01",
+      "object_handle": 272,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick02",
+      "object_handle": 540,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick02",
+      "object_handle": 540,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick03",
+      "object_handle": 296,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick04",
+      "object_handle": 444,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Left_Brick05",
+      "object_handle": 277,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right",
+      "object_handle": 521,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick01",
+      "object_handle": 532,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick01",
+      "object_handle": 532,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick02",
+      "object_handle": 537,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick03",
+      "object_handle": 526,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick04",
+      "object_handle": 473,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_CollapsingPlatform_Right_Brick05",
+      "object_handle": 249,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_ConveyorBelt_Right",
+      "object_handle": 545,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Cork",
+      "object_handle": 234,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Cork_CeilingSensor",
+      "object_handle": 224,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_FireThrower",
+      "object_handle": 318,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_FireThrower_Fire",
+      "object_handle": 309,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_FireThrower_Fire",
+      "object_handle": 309,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_Flipper_Left",
+      "object_handle": 312,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Flipper_Leftb",
+      "object_handle": 497,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Flipper_Right",
+      "object_handle": 212,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_HangingIdle_Bar",
+      "object_handle": 258,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_HangingIdle_Sensor",
+      "object_handle": 515,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_HangingMoving_Bar",
+      "object_handle": 506,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_HangingMoving_Chasis",
+      "object_handle": 369,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_HangingMoving_Sensor",
+      "object_handle": 289,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_PodPole_Bend",
+      "object_handle": 246,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PodPole_Straight",
+      "object_handle": 250,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PolePod_Case_Inner",
+      "object_handle": 235,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PolePod_Case_Inner",
+      "object_handle": 235,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_PolePod_Case_Outer",
+      "object_handle": 239,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PolePod_Case_Outer",
+      "object_handle": 239,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_PolePod_Creator",
+      "object_handle": 541,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PolePod_Door",
+      "object_handle": 288,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_PolePod_Door",
+      "object_handle": 288,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_Screw",
+      "object_handle": 279,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Screw",
+      "object_handle": 279,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Screw_BottomSensor",
+      "object_handle": 271,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Screw_BottomSensor",
+      "object_handle": 271,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Screw_Pillar",
+      "object_handle": 305,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Screw_Pillar",
+      "object_handle": 305,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Screw_TopSensor",
+      "object_handle": 449,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Screw_TopSensor",
+      "object_handle": 449,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_SkySanTeleport_BeamOfLight",
+      "object_handle": 197,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SkySanTeleport_BeamOfLight",
+      "object_handle": 197,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_SkySanTeleport_End",
+      "object_handle": 215,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_SkySanTeleport_Holder",
+      "object_handle": 206,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_SkySanTeleport_OrbUp",
+      "object_handle": 210,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Base",
+      "object_handle": 319,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain01",
+      "object_handle": 478,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain02",
+      "object_handle": 347,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain03",
+      "object_handle": 220,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain04",
+      "object_handle": 359,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain05",
+      "object_handle": 237,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain06",
+      "object_handle": 516,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain07",
+      "object_handle": 255,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain08",
+      "object_handle": 217,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Chain08",
+      "object_handle": 217,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Master_LeftToRight",
+      "object_handle": 216,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Master_RightToLeft",
+      "object_handle": 293,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_SwingingPlatform_Platform",
+      "object_handle": 518,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Teleporter_BeamOfLight",
+      "object_handle": 219,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Teleporter_Orb01",
+      "object_handle": 302,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Teleporter_Orb01",
+      "object_handle": 302,
+      "type": "Active",
+      "count": 2,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Gimmick_Teleporter_Orb02",
+      "object_handle": 200,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Teleporter_Orb03",
+      "object_handle": 379,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Gimmick_Teleporter_Orb05",
+      "object_handle": 297,
+      "type": "Active",
+      "count": 1,
+      "reason": "gimmick de prueba/otra zona fuera del mapa (tornillos, teletransportadores, etc.)"
+    },
+    {
+      "object": "Green Emerald 2",
+      "object_handle": 315,
+      "type": "Active",
+      "count": 1,
+      "reason": "plantilla de efecto exportada en animations.json (se instancia por evento)"
+    },
+    {
+      "object": "HandleEnemyDestination",
+      "object_handle": 356,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "HazardEnemy_Test",
+      "object_handle": 389,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Hazard_Spikes_Down",
+      "object_handle": 480,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Hazard_Spikes_Left",
+      "object_handle": 485,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Hazard_Spikes_Right",
+      "object_handle": 493,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Hazard_Spikes_Up",
+      "object_handle": 454,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Hazard_Spikes_Up 3",
+      "object_handle": 408,
+      "type": "Active",
+      "count": 3,
+      "reason": "pinchos de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Hazard_Spikes_Up 4",
+      "object_handle": 221,
+      "type": "Active",
+      "count": 1,
+      "reason": "pinchos de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Hazard_Spikes_Up 5",
+      "object_handle": 229,
+      "type": "Active",
+      "count": 1,
+      "reason": "pinchos de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Hazard_Spikes_Up 6",
+      "object_handle": 191,
+      "type": "Active",
+      "count": 1,
+      "reason": "pinchos de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Ini",
+      "object_handle": 8,
+      "type": "Extension:kcini",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "Knuckles",
+      "object_handle": 227,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "LayerChange_Switch",
+      "object_handle": 398,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "LayerChange_To0",
+      "object_handle": 400,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "LayerChange_To1",
+      "object_handle": 405,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "LevelCard_Base",
+      "object_handle": 373,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "LevelCard_Fade",
+      "object_handle": 335,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "LevelCard_Fade 2",
+      "object_handle": 186,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "LevelCard_Fade 3",
+      "object_handle": 251,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "LevelCard_Fade 3",
+      "object_handle": 251,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "LevelCard_Title",
+      "object_handle": 427,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "LevelCard_Zone",
+      "object_handle": 428,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "Level_Backdrop_ 22",
+      "object_handle": 176,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_ 23",
+      "object_handle": 178,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_01",
+      "object_handle": 483,
+      "type": "Backdrop",
+      "count": 4,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_02",
+      "object_handle": 484,
+      "type": "Backdrop",
+      "count": 4,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_03",
+      "object_handle": 491,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_04",
+      "object_handle": 486,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_05",
+      "object_handle": 490,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_06",
+      "object_handle": 231,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_07",
+      "object_handle": 248,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_08",
+      "object_handle": 496,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_09",
+      "object_handle": 502,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_10",
+      "object_handle": 504,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_11",
+      "object_handle": 507,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_12",
+      "object_handle": 508,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_13",
+      "object_handle": 510,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_14",
+      "object_handle": 511,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_15",
+      "object_handle": 371,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_16",
+      "object_handle": 376,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_17",
+      "object_handle": 517,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_18",
+      "object_handle": 519,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_19",
+      "object_handle": 397,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_20",
+      "object_handle": 522,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_21",
+      "object_handle": 523,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_22",
+      "object_handle": 525,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_23",
+      "object_handle": 527,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Backdrop_24",
+      "object_handle": 529,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_01",
+      "object_handle": 499,
+      "type": "Backdrop",
+      "count": 2,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_02",
+      "object_handle": 513,
+      "type": "Backdrop",
+      "count": 13,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_03",
+      "object_handle": 180,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_04",
+      "object_handle": 181,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_05",
+      "object_handle": 304,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_07",
+      "object_handle": 308,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_08",
+      "object_handle": 236,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_09",
+      "object_handle": 240,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_10",
+      "object_handle": 295,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Detail_11",
+      "object_handle": 247,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_01",
+      "object_handle": 472,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_02",
+      "object_handle": 477,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_03",
+      "object_handle": 538,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_04",
+      "object_handle": 489,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_05",
+      "object_handle": 413,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_06",
+      "object_handle": 503,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_07",
+      "object_handle": 509,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_08",
+      "object_handle": 514,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_09",
+      "object_handle": 520,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_10",
+      "object_handle": 524,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_11",
+      "object_handle": 531,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_12",
+      "object_handle": 534,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_13",
+      "object_handle": 498,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_14",
+      "object_handle": 543,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_15",
+      "object_handle": 276,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_16",
+      "object_handle": 287,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_Loop01",
+      "object_handle": 211,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_Loop02",
+      "object_handle": 218,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_Loop03",
+      "object_handle": 228,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer0_Loop04",
+      "object_handle": 238,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_01",
+      "object_handle": 196,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_02",
+      "object_handle": 184,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_03",
+      "object_handle": 189,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_04",
+      "object_handle": 195,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_05",
+      "object_handle": 204,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_06",
+      "object_handle": 208,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_07",
+      "object_handle": 214,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_08",
+      "object_handle": 222,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_09",
+      "object_handle": 175,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_10",
+      "object_handle": 451,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_11",
+      "object_handle": 188,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_12",
+      "object_handle": 316,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_13",
+      "object_handle": 202,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_14",
+      "object_handle": 205,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_15",
+      "object_handle": 374,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_16",
+      "object_handle": 468,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_Loop01",
+      "object_handle": 461,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_Loop02",
+      "object_handle": 254,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_Loop03",
+      "object_handle": 209,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Layer1_Loop04",
+      "object_handle": 269,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_MovingPlatform01",
+      "object_handle": 245,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_MovingPlatform02",
+      "object_handle": 257,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_01",
+      "object_handle": 446,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_02",
+      "object_handle": 533,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_03",
+      "object_handle": 539,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_04",
+      "object_handle": 544,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_05",
+      "object_handle": 459,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_06",
+      "object_handle": 465,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_07",
+      "object_handle": 470,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_08",
+      "object_handle": 476,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_09",
+      "object_handle": 481,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_10",
+      "object_handle": 487,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_11",
+      "object_handle": 494,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_12",
+      "object_handle": 457,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_13",
+      "object_handle": 226,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Level_Platform_14",
+      "object_handle": 467,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba/paleta de otra zona fuera del mapa (Level_*)"
+    },
+    {
+      "object": "Lightning Star 1",
+      "object_handle": 542,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Lightning Star 1",
+      "object_handle": 542,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Lightning Star 2",
+      "object_handle": 362,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Lightning Star 2",
+      "object_handle": 362,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Lightning Star 3",
+      "object_handle": 301,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Lightning Star 3",
+      "object_handle": 301,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Lightning Star 4",
+      "object_handle": 179,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Lightning Star 4",
+      "object_handle": 179,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Master Emerald",
+      "object_handle": 334,
+      "type": "Active",
+      "count": 1,
+      "reason": "decisión de Zuy (2026-12-05): altar vacío, solo se conserva ancla de cámara (521, -61)"
+    },
+    {
+      "object": "Master_Camera",
+      "object_handle": 320,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Master_Groups_A",
+      "object_handle": 307,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Master_Groups_B",
+      "object_handle": 313,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Master_Input",
+      "object_handle": 528,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Master_Level",
+      "object_handle": 262,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Master_RingLoss",
+      "object_handle": 448,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_10Rings",
+      "object_handle": 419,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_10Rings",
+      "object_handle": 419,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "MonitorIcon_1up",
+      "object_handle": 452,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_AquaShield",
+      "object_handle": 422,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_Eggman",
+      "object_handle": 435,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_FlameShield",
+      "object_handle": 290,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_Invincibility",
+      "object_handle": 433,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_Invincibility",
+      "object_handle": 433,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "MonitorIcon_LightingShield",
+      "object_handle": 410,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_Shield",
+      "object_handle": 387,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_SpeedSneakers",
+      "object_handle": 440,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_SpeedSneakers",
+      "object_handle": 440,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "MonitorIcon_SuperForm",
+      "object_handle": 442,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "MonitorIcon_SuperForm",
+      "object_handle": 442,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Monitor_10Rings 2",
+      "object_handle": 412,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_1up 2",
+      "object_handle": 447,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_1up 2",
+      "object_handle": 447,
+      "type": "Active",
+      "count": 1,
+      "reason": "monitor de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Monitor_AquaShield",
+      "object_handle": 415,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_Broken",
+      "object_handle": 406,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_Broken",
+      "object_handle": 406,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Monitor_Eggman",
+      "object_handle": 431,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_FlameShield",
+      "object_handle": 393,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_FlameShield",
+      "object_handle": 393,
+      "type": "Active",
+      "count": 2,
+      "reason": "monitor de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Monitor_Invincibility 2",
+      "object_handle": 430,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_LightingShield 2",
+      "object_handle": 402,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_Shield",
+      "object_handle": 425,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_SpeedSneakers 2",
+      "object_handle": 436,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_SuperForm",
+      "object_handle": 437,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Monitor_SuperForm",
+      "object_handle": 437,
+      "type": "Active",
+      "count": 1,
+      "reason": "monitor de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "Object_LightningRIng",
+      "object_handle": 346,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Object_LightningRIng",
+      "object_handle": 346,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Object_MovingRing",
+      "object_handle": 417,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Object_Ring",
+      "object_handle": 411,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Peel Out Boom",
+      "object_handle": 546,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Peel Out Boom",
+      "object_handle": 546,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "Platform End",
+      "object_handle": 244,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "PlatformFall",
+      "object_handle": 233,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "Player",
+      "object_handle": 383,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_Sonic",
+      "object_handle": 372,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_Sonic",
+      "object_handle": 372,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto del motor de jugador/escudo gestionado por Godot"
+    },
+    {
+      "object": "PlayerSkin_Sonic 2",
+      "object_handle": 282,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_Sonic 3",
+      "object_handle": 354,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_Tails",
+      "object_handle": 385,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_Tails'Tails",
+      "object_handle": 325,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "PlayerSkin_TailsSuperTails",
+      "object_handle": 479,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto del motor de jugador/escudo gestionado por Godot"
+    },
+    {
+      "object": "Player_ActionValuesA",
+      "object_handle": 366,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_ActionValuesB",
+      "object_handle": 355,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_CharacterSensor",
+      "object_handle": 338,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_GimmickActions",
+      "object_handle": 278,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_Input",
+      "object_handle": 378,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_MovementValues",
+      "object_handle": 56,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_Others",
+      "object_handle": 81,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorBottom",
+      "object_handle": 530,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorBottomBig",
+      "object_handle": 370,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorLeft",
+      "object_handle": 464,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorLeftAngle",
+      "object_handle": 455,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorLeftBig",
+      "object_handle": 351,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorLeftEdge",
+      "object_handle": 432,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorPlatform",
+      "object_handle": 367,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorRight",
+      "object_handle": 365,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorRightAngle",
+      "object_handle": 492,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorRightBig",
+      "object_handle": 377,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorRightEdge",
+      "object_handle": 384,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorSlopes",
+      "object_handle": 381,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorTop",
+      "object_handle": 363,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Player_SensorTopBig",
+      "object_handle": 375,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_Down",
+      "object_handle": 426,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_Left",
+      "object_handle": 386,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_Right",
+      "object_handle": 230,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_Up 2",
+      "object_handle": 399,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_Up 2",
+      "object_handle": 399,
+      "type": "Active",
+      "count": 1,
+      "reason": "muelle de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "RedSpring_UpLeft 2",
+      "object_handle": 403,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "RedSpring_UpRight",
+      "object_handle": 409,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Rotate Block",
+      "object_handle": 259,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "Rotate Hang Position",
+      "object_handle": 299,
+      "type": "Active",
+      "count": 1,
+      "reason": "pieza de prueba de otra zona fuera del mapa"
+    },
+    {
+      "object": "Score_Lives",
+      "object_handle": 441,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Score_Rings",
+      "object_handle": 328,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Score_Score",
+      "object_handle": 418,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Score_Seconds",
+      "object_handle": 291,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Score_TEnSeconds",
+      "object_handle": 300,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Score_minutes",
+      "object_handle": 177,
+      "type": "Counter",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Separator_Effects",
+      "object_handle": 280,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_LayerChange",
+      "object_handle": 390,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_MasterObjects",
+      "object_handle": 303,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_Monitors",
+      "object_handle": 394,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_PlayerObjects",
+      "object_handle": 395,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_Rings",
+      "object_handle": 396,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_Spikes",
+      "object_handle": 500,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_Springs",
+      "object_handle": 392,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Separator_Water",
+      "object_handle": 286,
+      "type": "Backdrop",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Shield Flash",
+      "object_handle": 185,
+      "type": "Active",
+      "count": 1,
+      "reason": "objeto del motor de jugador/escudo gestionado por Godot"
+    },
+    {
+      "object": "Shield_Aquatic",
+      "object_handle": 317,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Shield_Flame_Back",
+      "object_handle": 471,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Shield_Flame_Front",
+      "object_handle": 361,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Shield_Magnetic",
+      "object_handle": 311,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Shield_Normal",
+      "object_handle": 242,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Super Knuckles",
+      "object_handle": 488,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "Text Blitter",
+      "object_handle": 18,
+      "type": "Extension:txtblt",
+      "count": 1,
+      "reason": "capa GUI (interfaz gestionada por el motor)"
+    },
+    {
+      "object": "Window Control",
+      "object_handle": 13,
+      "type": "Extension:kcwctrl",
+      "count": 1,
+      "reason": "objeto de control/valores interno de Fusion"
+    },
+    {
+      "object": "YellowSpring_Down",
+      "object_handle": 414,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "YellowSpring_Left",
+      "object_handle": 420,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "YellowSpring_Right",
+      "object_handle": 429,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "YellowSpring_Up",
+      "object_handle": 391,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "YellowSpring_Up",
+      "object_handle": 391,
+      "type": "Active",
+      "count": 1,
+      "reason": "muelle de prueba/paleta fuera del mapa"
+    },
+    {
+      "object": "YellowSpring_UpLeft 2",
+      "object_handle": 267,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "YellowSpring_UpRight 2",
+      "object_handle": 401,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Object Composition Layer (paleta fuera del mapa de Sonic Worlds)"
+    },
+    {
+      "object": "starl 4",
+      "object_handle": 310,
+      "type": "Active",
+      "count": 1,
+      "reason": "capa Level Card (tarjeta/transición gestionada por el motor)"
+    },
+    {
+      "object": "starl 4",
+      "object_handle": 310,
+      "type": "Active",
+      "count": 1,
+      "reason": "referencia de creación por evento (flags&8, no colocada en la sala)"
+    },
+    {
+      "object": "tailsbird",
+      "object_handle": 349,
+      "type": "Active",
+      "count": 3,
+      "reason": "objeto del motor de jugador/escudo gestionado por Godot"
+    }
+  ],
+  "notes": [
+    "Solo se exporta la sala visible y pisable de Hidden Palace; todas las piezas de prueba/paleta de otras zonas (Level_*, Badnik_*, Boss_MechaSonic, monitores, tornillos, etc.) se descartan y quedan listadas en 'skipped'.",
+    "Level_Parallax_Piece 1 tiene 2 instancias en el .mfa: (-2, 115) y (1, 117), ambas conservadas en 'parallax'.",
+    "Celdas de colisión en revisión: 20."
+  ]
+}

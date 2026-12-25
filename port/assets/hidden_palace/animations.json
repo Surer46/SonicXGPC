@@ -1,0 +1,650 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "source_frames": [
+    {
+      "index": 4,
+      "name": "Hidden Palace"
+    }
+  ],
+  "summary": {
+    "object_count": 16,
+    "animation_count": 24,
+    "direction_count": 24,
+    "unique_image_handles": 33,
+    "missing_image_handles": []
+  },
+  "objects": [
+    {
+      "object_handle": 203,
+      "object_name": "Green Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                19,
+                19,
+                344,
+                346,
+                95,
+                346,
+                344
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 207,
+      "object_name": "Grey / Silver Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                348,
+                348,
+                601,
+                602,
+                95,
+                602,
+                601
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 225,
+      "object_name": "Orange Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                313,
+                313,
+                410,
+                477,
+                95,
+                477,
+                409
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 232,
+      "object_name": "Green BLock",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 260,
+      "object_name": "Orange Block",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 265,
+      "object_name": "Red Block",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 274,
+      "object_name": "Purple Block",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 283,
+      "object_name": "LBlue Block",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 292,
+      "object_name": "L. Blue Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                141,
+                141,
+                347,
+                349,
+                95,
+                349,
+                347
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 294,
+      "object_name": "DBlue Block",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 310,
+      "object_name": "starl 4",
+      "frames": [
+        4
+      ],
+      "ink_effect": 5,
+      "ink_effect_param": 0,
+      "opacity": null,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 49,
+              "max_speed": 49,
+              "repeat": 2,
+              "repeat_frame": 0,
+              "frames": [
+                127,
+                129,
+                140,
+                142,
+                143,
+                143
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 315,
+      "object_name": "Green Emerald 2",
+      "frames": [
+        4
+      ],
+      "ink_effect": 1,
+      "ink_effect_param": 64,
+      "opacity": 0.5,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2814
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                341,
+                343
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 322,
+      "object_name": "Blue Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                345,
+                345,
+                598,
+                599,
+                95,
+                599,
+                598
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 382,
+      "object_name": "SilverBlock",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 407,
+      "object_name": "Red Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                370,
+                370,
+                646,
+                862,
+                95,
+                862,
+                646
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 439,
+      "object_name": "Purple Emerald",
+      "frames": [
+        4
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "opacity": 1.0,
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 100,
+              "max_speed": 100,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                368,
+                343
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                335,
+                335,
+                372,
+                374,
+                95,
+                374,
+                372
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
