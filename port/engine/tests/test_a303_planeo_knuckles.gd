@@ -289,9 +289,10 @@ func test_en_pendiente_aterriza_corriendo() -> Variant:
 	return _result(got, [[true, 1500, 19, NONE], [true, -1500, 19, NONE]])
 
 
-func test_pared_cae() -> Variant:
+## Una pared que acaba justo bajo el centro no deja agarrarse (A304).
+func test_pared_sin_agarre_cae() -> Variant:
 	var m := LevelCollisionMap.create(128, 128)
-	m.fill_rect(70, 0, 4, 128, m.add_tile(TileCollision.make_full()))
+	m.fill_rect(70, 0, 4, 64, m.add_tile(TileCollision.make_full()))
 	var p := _gliding(m, 1080, 1000)
 	for i in 30:
 		p.step()
@@ -416,7 +417,9 @@ func test_recorre_final_fall_1_sin_atravesar() -> Variant:
 		var state := _glide(p).state
 		if state != NONE:
 			seen[state] += 1
-		var gliding := state == GLIDE or state == SLIDE
+		# Agarrado (A304) conserva la caja de planeo.
+		var gliding := state == GLIDE or state == SLIDE \
+				or (p.character as KnucklesMoves).climb.state != KnucklesClimb.State.NONE
 		if PlayerTerrain.center_in_solid(p):
 			err = "tick %d: centro dentro del terreno en (%d, %d)" % [i, p.pixel_x(), p.pixel_y()]
 		elif gliding != (p.height_radius == 10):

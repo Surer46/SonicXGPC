@@ -18,6 +18,8 @@ var state := State.NONE
 var turn := 0
 ## Pose de recuperación mientras dura el move_lock: NONE, LAND o GET_UP.
 var recover := CharacterMoves.Pose.NONE
+## Quien recoge el planeo al dar contra una pared; null = siempre cae.
+var climb: KnucklesClimb = null
 ## El que planea: cancel() y la pose no reciben jugador.
 var _player: Player = null
 
@@ -62,7 +64,7 @@ func stop(p: Player) -> void:
 	if state == State.NONE:
 		return
 	state = State.NONE
-	_restore_radii(p, p.grounded)
+	KnucklesBox.restore_radii(p, p.grounded)
 
 
 ## stop() para quien no tiene al jugador (resortes, ahogo).
@@ -106,7 +108,7 @@ func _glide_step(p: Player, input: InputState) -> void:
 	# negativa, Knuckles rebota y cae.
 	if p.gsp < 0:
 		p.facing_left = p.xsp >= 0
-		_fall(p)
+		fall(p)
 		_fall_step(p, input)
 		return
 	_glide_speed(p, input)
@@ -119,7 +121,7 @@ func _glide_step(p: Player, input: InputState) -> void:
 	elif not input.jump_held:
 		p.facing_left = p.xsp < 0
 		p.xsp >>= C.GLIDE_RELEASE_X_SHIFT
-		_fall(p)
+		fall(p)
 
 
 ## Knuckles_Move_Glide: aceleración, giro, paracaídas y tope superior.
@@ -174,20 +176,26 @@ func _hit_floor(p: Player) -> void:
 ## Termina sobre el suelo, subiendo el centro para que los pies no se muevan.
 func _stop_on_floor(p: Player) -> void:
 	state = State.NONE
-	_restore_radii(p, true)
+	KnucklesBox.restore_radii(p, true)
 	PlayerAir.reset_on_floor(p)
 
 
-## Knuckles_Gliding_HitWall. Único punto donde se decide qué pasa en una pared:
-## de momento, cae (el agarre es A304).
+## Knuckles_Gliding_HitWall: la pared del lado al que gira el planeo. Se agarra
+## con la caja de planeo o, si no puede, cae.
 func _hit_wall(p: Player) -> void:
-	_fall(p)
+	var side := 1 if (turn + C.ANGLE_RIGHT_ANGLE) & 0xFF < C.ANGLE_HALF_TURN else -1
+	if climb != null and climb.try_grab(p, side):
+		state = State.NONE
+		return
+	fall(p)
 
 
-func _fall(p: Player) -> void:
+## Caída sin planeo: al soltar, al fallar el agarre o al soltarse de la pared.
+func fall(p: Player) -> void:
+	_player = p
 	state = State.FALL
 	p.jumping = false
-	_restore_radii(p, false)
+	KnucklesBox.restore_radii(p, false)
 
 
 ## Knuckles_Fall_From_Glide: se mueve con la velocidad anterior y choca con la
@@ -229,7 +237,7 @@ func _slide_step(p: Player, input: InputState) -> void:
 		return
 	var f := PlayerTerrain.check_floor(p)
 	if f.x >= C.GLIDE_SLIDE_MAX_FLOOR_DIST:
-		_fall(p)
+		fall(p)
 		return
 	p.y_sub += f.x << C.SUBPIXEL_SHIFT
 	p.ground_angle = f.z
@@ -286,7 +294,7 @@ func _collide(p: Player, x0: int) -> int:
 			p.xsp = 0
 			hits |= _WALL
 	if q != 0:
-		var c := _ceiling_dist(p)
+		var c := KnucklesBox.ceiling_dist(p)
 		if c < 0:
 			if not PlayerTerrain.push_down(p, -c):
 				p.x_sub = x0
@@ -306,44 +314,3 @@ func _collide(p: Player, x0: int) -> int:
 	p.ground_angle = angle
 	p.ysp = 0
 	return hits | _FLOOR
-
-
-static func _ceiling_dist(p: Player) -> int:
-	return p._sensors.check_ceiling(p.collision_map, p.collision_layer_index, p.pixel_x(),
-			p.pixel_y(), p.width_radius, p.height_radius, p._angle_slots).x
-
-
-## Vuelve a los radios de pie sin meterse en el terreno. on_floor: los pies se
-## quedan donde están; si no, se queda el centro y sale del suelo o del techo que
-## alcance la caja mayor. Donde no cabe de pie, se hace bola.
-func _restore_radii(p: Player, on_floor: bool) -> void:
-	var grow := p.character.height_radius - p.height_radius
-	if grow <= 0:
-		return
-	p.set_stand_radii()
-	if on_floor:
-		p.y_sub -= grow << C.SUBPIXEL_SHIFT
-		if p.collision_map != null and _ceiling_dist(p) < 0:
-			p.rolling = true
-			p.set_roll_radii()
-			p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
-		return
-	if p.collision_map == null or _fit(p, grow):
-		return
-	p.rolling = true
-	p.set_roll_radii()
-	_fit(p, grow)
-
-
-## Saca la caja del suelo y del techo en los que se haya hundido reach px como
-## mucho. false si sigue dentro de alguno.
-static func _fit(p: Player, reach: int) -> bool:
-	var f := PlayerTerrain.check_floor(p).x
-	if f < 0 and f >= -reach:
-		p.y_sub += f << C.SUBPIXEL_SHIFT
-	var c := _ceiling_dist(p)
-	if c < 0 and c >= -reach:
-		PlayerTerrain.push_down(p, -c)
-	f = PlayerTerrain.check_floor(p).x
-	c = _ceiling_dist(p)
-	return (f >= 0 or f < -reach) and (c >= 0 or c < -reach)
