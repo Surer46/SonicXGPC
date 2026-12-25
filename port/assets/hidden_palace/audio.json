@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "frame_index": 4,
+  "notas": [
+    "EnterSS y WarpRing ya existen en port/assets/audio/efectos/; se referencian sin duplicar.",
+    "Hidden Palace (Hidden Palace.ogg) faltaba en port/assets/audio y se exporta byte a byte en audio/hidden_palace.ogg.",
+    "Las muestras genéricas Music_SuperSonic y sk_robotnik1 aparecen en eventos heredados del motor (#1309, #1310) pero no pertenecen a la sala Hidden Palace y no se exportan aquí."
+  ],
+  "audios": [
+    {
+      "id": "hidden_palace",
+      "nombre": "Hidden Palace",
+      "categoria": "musica",
+      "origen": "port/assets/hidden_palace",
+      "archivo": "audio/hidden_palace.ogg",
+      "duracion_ms": 89983,
+      "frecuencia": 44100,
+      "canales": 2,
+      "tamano_bytes": 1617541,
+      "eventos": [
+        1308
+      ],
+      "uso": "Música de fondo de la sala Hidden Palace en bucle."
+    },
+    {
+      "id": "enterss",
+      "nombre": "EnterSS",
+      "categoria": "efectos",
+      "origen": "port/assets/audio",
+      "archivo": "port/assets/audio/efectos/enterss.wav",
+      "duracion_ms": 1923,
+      "frecuencia": 44100,
+      "canales": 1,
+      "eventos": [
+        1426,
+        1427,
+        1428,
+        1429,
+        1430,
+        1431,
+        1432
+      ],
+      "uso": "Sonido al entrar a una fase especial desde un pedestal."
+    },
+    {
+      "id": "warpring",
+      "nombre": "WarpRing",
+      "categoria": "efectos",
+      "origen": "port/assets/audio",
+      "archivo": "port/assets/audio/efectos/warpring.wav",
+      "duracion_ms": 934,
+      "frecuencia": 44100,
+      "canales": 1,
+      "eventos": [
+        1460
+      ],
+      "uso": "Sonido de salto a The Doomsday con las 7 esmeraldas."
+    }
+  ]
+}

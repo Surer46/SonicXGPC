@@ -644,9 +644,9 @@ func _capture_player_snapshot(p: Player, cur_anim: int) -> Dictionary:
 			"anim": animator.anim,
 			"direction": animator.drawn_direction(),
 		}
-	var handle := animator.object_handle if animator != null else PlayerAnimator.SONIC_OBJECT_HANDLE
+	var handle := animator.object_handle if animator != null else PlayerArt.handle_for(p.character_id)
 	var dir := PlayerAnimator.direction_for(p, cur_anim)
-	var d := _direction(handle, cur_anim, dir)
+	var d := _direction(handle, PlayerArt.skin_for(p.character_id).body_anim(cur_anim), dir)
 	if d == null or d.frame_count() == 0:
 		return {}
 	var classic := animator.classic_rotation if animator != null else PlayerAnimator.CLASSIC_ROTATION_DEFAULT
