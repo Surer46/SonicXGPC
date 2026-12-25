@@ -32,8 +32,9 @@ extends RefCounted
 ##   solo existe para Knuckles: en el original se destruye al empezar el acto
 ##   si el personaje es Sonic o Tails (Acto 1 #2204/#2205, Acto 2 #2171/#2172:
 ##   GlobalVal B == 0 o == 1). Con otro personaje no se instancia, no queda
-##   inerte y no se dibuja. El personaje llega por parámetro (Sonic por
-##   omisión): la simulación no lee ajustes globales.
+##   inerte y no se dibuja; con Knuckles va en platforms (CharacterBarrier). El
+##   personaje llega por parámetro (Sonic por omisión): la simulación no lee
+##   ajustes globales.
 ## - A19b: los trigger giant_ring van en giant_rings (GiantRing). Su
 ##   identificador sale de la X de los trigger special_ring_id_1..3 (aunque
 ##   estén fuera del mapa), que siguen como antes en la lista inerte o en los
@@ -389,11 +390,14 @@ func _wants_instance(kind: String, params: Dictionary) -> bool:
 		return true
 	if kind == "platform":
 		var beh := str(params.get("behavior", ""))
-		return beh in IMPLEMENTED_PLATFORMS or beh == "knuckles_breakable"
+		return beh in IMPLEMENTED_PLATFORMS or beh in ["knuckles_breakable", "character_barrier"]
 	if kind == "hazard":
 		return SpikedRam.supports(str(params.get("hazard_type", "")))
 	if kind == "trigger":
 		var type := str(params.get("trigger_type", ""))
+		# El que quita la barrera de personaje solo hace falta donde la hay.
+		if type == C.TRIGGER_BARRIER_OPEN_TYPE:
+			return _character == C.CHARACTER_KNUCKLES
 		return LevelTriggers.supports(type) or type in _trigger_types
 	return false
 
@@ -457,6 +461,9 @@ func _create_platform(ctx: Dictionary) -> void:
 	var beh := str(ctx["params"]["behavior"])
 	if beh == "knuckles_breakable":
 		_res.knux_rocks.append(KnuxRock.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
+	elif beh == "character_barrier":
+		_res.platforms.append(CharacterBarrier.create(ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"],
+			ctx["w"], ctx["h"]))
 	else:
 		_res.platforms.append(_make_platform(beh, ctx["id"], ctx["oname"], ctx["cx"], ctx["cy"]))
 

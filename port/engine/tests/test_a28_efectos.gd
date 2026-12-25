@@ -17,6 +17,7 @@ const POINTS := 1069
 
 func _scene(input: InputSource = null) -> Node2D:
 	var sc: Node2D = SCENE.instantiate()
+	H.allow_fang_in_scene(sc)
 	sc.setup(SCREEN, false, input if input != null else ReplayInput.new())
 	return sc
 

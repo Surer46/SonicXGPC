@@ -41,7 +41,7 @@ static func _log_audio(f: FangBoss, log: Array) -> void:
 func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 	var res := ObjectLoader.load_layout(LAYOUT, C.CHARACTER_SONIC, FangBoss.TRIGGER_TYPES)
 	var rules := H.ff_rules(1)
-	var bosses := rules.create_bosses(res.inert, res.inert_params)
+	var bosses := rules.create_bosses(res.inert, res.inert_params, C.CHARACTER_KNUCKLES)
 	if not res.ok or bosses.is_empty() or not bosses[0] is FangBoss:
 		return "act1.json no cargó o no trae Fang"
 	var f: FangBoss = bosses[0]
@@ -60,7 +60,9 @@ func test_a_layout_un_fang_con_ocho_golpes_y_limites() -> Variant:
 			return "%s sigue inerte" % e["object"]
 	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
+	var start := H.apply_ff_zone(lv, 1)
+	H.allow_fang_for_sonic(lv.zone)
+	lv.load_level(FF1, WATER, 9, start, LAYOUT)
 	var ok: bool = lv.fang != null and lv.fang.id == 359
 	for b: Badnik in lv.badniks:
 		if b.object_name == "Active 8":
@@ -156,7 +158,9 @@ func test_b_entrada_super() -> Variant:
 func test_b_entrada_en_act1() -> Variant:
 	var lv: Level = H.BossLevel.new()
 	lv.screen_size_override = Vector2i(320, 224)
-	lv.load_level(FF1, WATER, 9, H.apply_ff_zone(lv, 1), LAYOUT)
+	var start := H.apply_ff_zone(lv, 1)
+	H.allow_fang_for_sonic(lv.zone)
+	lv.load_level(FF1, WATER, 9, start, LAYOUT)
 	var p := lv.add_player(ReplayInput.new(), 6050, 2560)
 	var locked_seen := false
 	var n := 0

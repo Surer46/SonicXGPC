@@ -18,6 +18,8 @@ const EPS := 0.001
 
 func _scene(frame: int) -> Node2D:
 	var sc: Node2D = (SCENE_1 if frame == 9 else SCENE_2).instantiate()
+	if frame == 9:
+		H.allow_fang_in_scene(sc)
 	sc.setup(SCREEN, false, ReplayInput.new())
 	return sc
 

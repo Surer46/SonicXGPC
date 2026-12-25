@@ -619,7 +619,9 @@ func _tick_static_item(it: Item) -> void:
 	var handle := it.base_handle
 
 	if kind == ItemKind.INERT:
-		pass
+		if handle == HANDLE_ENDING_TAILS:
+			anim = ENDING_COMPANION_ANIMS[clampi(_level.character_id, 0,
+					ENDING_COMPANION_ANIMS.size() - 1)]
 	elif kind == ItemKind.RING:
 		var r := it.obj as Ring
 		if not r.active and e.vis:

@@ -324,10 +324,11 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 	level.screen_size_override = p_screen if p_screen != Vector2i.ZERO \
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	add_child(level)
-	if not level.load_level(_collision_path, WATER, _frame, level.zone.start_position, _layout_path):
+	if not level.load_level(_collision_path, WATER, _frame, level.zone.start_for(character),
+			_layout_path):
 		return false
 	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
-	if player != null and _start_facing_left:
+	if player != null and level.zone.facing_left_for(character, _start_facing_left):
 		player.facing_left = true
 	# El fondo lo arma ActLoader, como el resto del dibujo (A244).
 	return player != null

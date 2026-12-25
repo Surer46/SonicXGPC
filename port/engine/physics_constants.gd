@@ -1404,6 +1404,12 @@ const FUSION_CHAR_SENSOR_BOTTOM := 14
 ## frente a Sonic 2 (19) en Player_CharacterSensor al tocar FlagAllowXto1 (#2391).
 const FUSION_CHAR_SENSOR_FLOOR_MARGIN := 1
 
+## "Great! A WALL!" (CharacterBarrier): márgenes sólidos como los de Knux Rocks
+## (SolidObject de S2: medio ancho + $B; al caminar, medio alto + 1) y el
+## disparador que la quita ("cutscebe 4", frame 9 #2330).
+const BARRIER_SOLID_EXTRA_W := 0x0B
+const BARRIER_SOLID_EXTRA_D3 := 1
+const TRIGGER_BARRIER_OPEN_TYPE := "cutscene_trigger_4"
 ## knuckles destroy (frame 9 G225 #2206; frame 10 G222 #2173): destruye los
 ## RedSpring_Up 2 (imagen 334: 32x15, centro -> media caja 16x8) que solapen
 ## el disparador cuando GlobalVal(1) == 2 (Knuckles).
