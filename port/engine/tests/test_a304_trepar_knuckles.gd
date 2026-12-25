@@ -376,6 +376,36 @@ func test_el_costado_de_un_tubo_no_se_agarra() -> Variant:
 	return _result(got, [0, false])
 
 
+## Planeando o deslizándose el monitor no es sólido y se rompe al tocarlo;
+## cayendo tras el planeo, con Sonic sin bola y con Tails, no.
+func test_rompe_monitores_planeando_y_deslizando() -> Variant:
+	var got := []
+	for moves: Array in [[KnucklesMoves, KnucklesGlide.State.GLIDE],
+			[KnucklesMoves, KnucklesGlide.State.SLIDE], [KnucklesMoves, KnucklesGlide.State.FALL],
+			[SonicMoves, KnucklesGlide.State.NONE], [TailsMoves, KnucklesGlide.State.NONE]]:
+		var p := H.make_player(LevelCollisionMap.create(64, 64), Pad.new())
+		p.character = moves[0].new()
+		if p.character is KnucklesMoves:
+			(p.character as KnucklesMoves).glide.state = moves[1]
+		p.set_pixel_position(486, 500)
+		p.grounded = false
+		p.xsp = 0x400
+		var monitor := Monitor.create(1, "m", 500, 500, "10rings")
+		monitor.touch(p)
+		var level := Level.new()
+		level.players.assign([p])
+		monitor.break_pending = false
+		var x := p.pixel_x()
+		monitor.step(level)
+		var passed := p.pixel_x() == x
+		monitor.touch(p)
+		got.append([passed, monitor.break_pending])
+		level.free()
+		p.free()
+	return _result(got, [[true, true], [true, true], [false, false], [false, false],
+			[false, false]])
+
+
 ## Sitios de un acto donde hay una cara vertical de 3 celdas con aire al lado:
 ## [x del centro agarrado, y, lado].
 static func _wall_spots(m: LevelCollisionMap) -> Array:

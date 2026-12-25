@@ -8,7 +8,8 @@ extends LevelObject
 ##      suelo sube la diferencia, y_vel = 0 y deja de caer.
 ##   2. SolidObject_Monitor (d1 $1A, d2 $F, d3 $10) para cada jugador: el que
 ##      no está de pie encima y rueda (anim Roll) lo atraviesa; el resto lo
-##      tiene sólido.
+##      tiene sólido. Como en S3K, Knuckles planeando o deslizándose cuenta
+##      como rodando (CharacterMoves.breaks_monitors), aquí y en Touch_Monitor.
 ##   3. MarkObjGone (Level).
 ## Touch_Monitor (TouchResponse, fase del jugador):
 ##   - jugador subiendo (y_vel < 0): si y_jugador - $10 >= y_monitor, el
@@ -88,10 +89,15 @@ func touch(p: Player) -> void:
 			ysp = C.MONITOR_BUMP_Y_VEL
 			falling = true
 		return
-	if p.rolling and not p.spindash:
+	if _attacks(p):
 		p.ysp = -p.ysp
 		break_pending = true
 		breaker = p
+
+
+## Anim Roll, o lo que la ficha del personaje añada (Knuckles planeando).
+static func _attacks(p: Player) -> bool:
+	return (p.rolling and not p.spindash) or p.character.breaks_monitors()
 
 
 func step(level: Node) -> void:
@@ -115,8 +121,8 @@ func step(level: Node) -> void:
 				ysp = 0
 				falling = false
 	for p: Player in level.players:
-		# SolidObject_Monitor: rodando y sin estar de pie encima, no choca.
-		if not is_standing(p) and p.rolling and not p.spindash:
+		# SolidObject_Monitor: atacando y sin estar de pie encima, no choca.
+		if not is_standing(p) and _attacks(p):
 			continue
 		SolidObject.solid_always(self, p, C.MONITOR_SOLID_D1, C.MONITOR_SOLID_D2, C.MONITOR_SOLID_D3)
 

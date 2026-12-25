@@ -132,6 +132,12 @@ func hits_from_below(_p: Player, _at: Vector2i) -> bool:
 	return false
 
 
+## true si rompe monitores sin ir en bola (A304; S3K: Touch_Monitor y
+## SolidObject_Monitor_SonicKnux): no son sólidos para él y los rompe al tocarlos.
+func breaks_monitors() -> bool:
+	return false
+
+
 func pose() -> Pose:
 	return Pose.NONE
 

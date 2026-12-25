@@ -65,6 +65,10 @@ func hits_from_below(_p: Player, _at: Vector2i) -> bool:
 	return glide.attacking()
 
 
+func breaks_monitors() -> bool:
+	return glide.attacking()
+
+
 func pose() -> Pose:
 	return climb.pose() if climb.state != KnucklesClimb.State.NONE else glide.pose()
 
