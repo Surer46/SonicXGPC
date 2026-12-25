@@ -188,7 +188,7 @@ func test_pasar_de_acto_y_reiniciar_conservan_a_tails() -> Variant:
 	return true if got == want else "personajes %s, esperados %s" % [str(got), str(want)]
 
 
-func test_tails_solo_en_depuracion_con_marca_dev() -> Variant:
+func test_tails_y_knuckles_listos_sin_marca_dev() -> Variant:
 	var got: Array = []
 	for debug: bool in [true, false]:
 		GameProgress.force_debug_build = debug
@@ -206,8 +206,8 @@ func test_tails_solo_en_depuracion_con_marca_dev() -> Variant:
 		view.free()
 	_clean()
 	var want := [
-		[true, true, false, true, "sonic"], [[true, "DEV"], [true, "DEV"]],
-		[false, false, false, false, "sonic"], [[true, "LOCKED"], [true, "LOCKED"]],
+		[true, true, true, true, "sonic"], [[false, "LOCKED"], [false, "LOCKED"]],
+		[true, true, true, true, "sonic"], [[false, "LOCKED"], [false, "LOCKED"]],
 	]
 	return true if got == want else "obtenido %s, esperado %s" % [str(got), str(want)]
 

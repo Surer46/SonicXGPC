@@ -7,7 +7,7 @@ extends RefCounted
 ## encargo A290: si se cambia a propósito, se actualiza aquí.
 
 const PRESET := "res://export_presets.cfg"
-const EXCLUDE := "engine/tests/*, engine/debug/*, tests/*, .scratch/*"
+const EXCLUDE := "engine/tests/*, engine/debug/*, tests/*, .scratch/*, levels/*/tests/*"
 const TEST_SAVE := "user://test_a290_saves.json"
 const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const FF1 := "res://levels/final_fall/act_1/final_fall_1.tscn"

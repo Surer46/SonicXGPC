@@ -179,6 +179,7 @@ static func _ready_scene(path: String) -> Node2D:
 func _full_trip(win: bool, character: String) -> Variant:
 	var previous := _begin()
 	var errors: Array = []
+	GameProgress.force_debug_build = false
 	SaveStore.new_game(1, character)
 	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 0, "lives": 5, "score": 1000})
 	SaveStore.start_session(1)

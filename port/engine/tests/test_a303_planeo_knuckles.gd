@@ -392,13 +392,13 @@ func test_dos_jugadores_con_estado_propio() -> Variant:
 	return _result(got, [GLIDE, 2, NONE, 0, 10, 14, true])
 
 
-func test_solo_en_depuracion() -> Variant:
+func test_jugable_en_depuracion_y_publicacion() -> Variant:
 	var got := []
 	for debug: bool in [true, false]:
 		GameProgress.force_debug_build = debug
 		got.append(CharacterCatalog.is_ready(CharacterCatalog.ID_KNUCKLES))
 	GameProgress.reset_overrides()
-	return _result(got, [true, false])
+	return _result(got, [true, true])
 
 
 func test_recorre_final_fall_1_sin_atravesar() -> Variant:

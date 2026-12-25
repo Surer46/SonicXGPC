@@ -77,11 +77,21 @@ static func _mouse_move(pos: Vector2) -> InputEventMouseMotion:
 	return ev
 
 
-static func _make_screen(view: Vector2i = VIEW_16_10, mobile: Variant = false) -> DataSelectScreen:
+## Catálogo con Tails y Knuckles sin listo, para probar el bloqueo (en el real
+## ya están los tres, A312).
+static func _locked_characters() -> Array:
+	var out: Array = CharacterCatalog.CHARACTERS.duplicate(true)
+	out[1]["listo"] = false
+	out[2]["listo"] = false
+	return out
+
+
+static func _make_screen(view: Vector2i = VIEW_16_10, mobile: Variant = false,
+		characters: Variant = null) -> DataSelectScreen:
 	var ds: DataSelectScreen = DATA_SELECT_SCENE.instantiate()
 	ds.auto_step = false
 	ds.auto_change_scene = false
-	ds.setup(view, mobile)
+	ds.setup(view, mobile, null, -1, characters)
 	return ds
 
 
@@ -202,7 +212,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 func test_personajes_bloqueados_y_partida_nueva() -> Variant:
 	var st := _isolate()
 	GameProgress.force_debug_build = false
-	var ds := _make_screen(VIEW_16_10, false)
+	var ds := _make_screen(VIEW_16_10, false, _locked_characters())
 	var launched: Array = []
 	var requested: Array[String] = []
 	ds.session_launched.connect(func(slot: int, scene: String, ch: String) -> void:
@@ -256,7 +266,7 @@ func test_no_save_no_escribe_en_disco() -> Variant:
 	var exists_before := FileAccess.file_exists(TEST_SAVE_PATH)
 	GameProgress.force_debug_build = false
 
-	var ds := _make_screen(VIEW_16_10, false)
+	var ds := _make_screen(VIEW_16_10, false, _locked_characters())
 	var requested: Array[String] = []
 	var launched_slots: Array[int] = []
 	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
