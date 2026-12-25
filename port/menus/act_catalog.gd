@@ -284,13 +284,13 @@ static func visible_zones(
 			var act: Dictionary = act_var
 			var state := act_state(act, zone_in_dev, check_scene_exists)
 			var playable := false
-			if allowed:
-				if is_debug:
-					playable = (state == ActState.LISTO or state == ActState.EN_DESARROLLO)
-				else:
-					if state == ActState.LISTO:
-						playable = ready_index < completed
-						ready_index += 1
+			if is_debug:
+				playable = allowed and (state == ActState.LISTO or state == ActState.EN_DESARROLLO)
+			elif state == ActState.LISTO:
+				# El avance cuenta todos los actos listos, admita o no la zona al
+				# personaje: completed_acts() los cuenta igual.
+				playable = allowed and ready_index < completed
+				ready_index += 1
 			if playable:
 				zone_playable = true
 			built_acts.append({

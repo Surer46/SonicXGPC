@@ -463,6 +463,10 @@ func _shown_scene() -> String:
 	return str(acts[act].get("escena", ""))
 
 
+static func _is_dev_character(ch: Dictionary) -> bool:
+	return bool(ch.get("jugable", false)) and not bool(ch.get("listo", false))
+
+
 func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 	var is_sel := (col == selected_column)
 	if col == COL_NO_SAVE:
@@ -475,7 +479,8 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 			"column_label": DataSelectColumns.LABEL_NO_SAVE,
 			"portrait_path": str(ch.get("retrato", "")),
 			"character_name": str(ch.get("nombre", "")),
-			"char_ready": bool(ch.get("listo", false)),
+			"char_ready": bool(ch.get("jugable", false)),
+			"char_dev": _is_dev_character(ch),
 		}
 	if col == COL_DELETE:
 		return {
@@ -499,7 +504,8 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 			"column_label": "SLOT %d" % col,
 			"portrait_path": str(ch.get("retrato", "")),
 			"character_name": str(ch.get("nombre", "")),
-			"char_ready": bool(ch.get("listo", false)),
+			"char_ready": bool(ch.get("jugable", false)),
+			"char_dev": _is_dev_character(ch),
 		}
 
 	var char_id := str(data.get("character_id", CharacterCatalog.ID_SONIC))

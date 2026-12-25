@@ -47,6 +47,7 @@ static func _restore(state: Dictionary, screen: Node = null) -> void:
 static func _reset_runtime() -> void:
 	TouchAvailability.reset_runtime_state()
 	UiInputHints.reset_runtime_state()
+	GameProgress.reset_overrides()
 	MenuRoutes.consume_main_menu_row()
 	MenuRoutes.reset_character_session()
 	UserSettings.active().reset_to_defaults()
@@ -235,6 +236,7 @@ func test_play_y_medallon() -> Variant:
 
 func test_flechas_personaje_bloqueado_y_zona() -> Variant:
 	var st := _isolate()
+	GameProgress.force_debug_build = false
 	_seed()
 	var screen := _screen(3)
 	var view := screen.touch_view()

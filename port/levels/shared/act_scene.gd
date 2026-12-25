@@ -281,6 +281,9 @@ func setup(p_screen := Vector2i.ZERO, p_decor := true, p_input: InputSource = nu
 
 
 func _setup_simulation(p_screen: Vector2i, p_decor: bool, p_input: InputSource) -> bool:
+	# El que entregó el menú; sin menú, Sonic.
+	var character := CharacterCatalog.code_of(MenuRoutes.launched_character_id)
+	PlayerArt.use([character])
 	LevelZoneCache.enter(LevelZoneCache.zone_of(self))
 	# El primer fotograma lee a la vez los datos del acto y las imágenes del
 	# jugador.
@@ -288,13 +291,14 @@ func _setup_simulation(p_screen: Vector2i, p_decor: bool, p_input: InputSource) 
 			[_layout_path, ObjectLoader.manifest_path_for(_layout_path)])
 	# Las retiene hasta que el jugador las tenga.
 	var player_images := AnimationPreloader.new()
-	player_images.start(PlayerAnimator.SONIC_OBJECT_HANDLE)
+	player_images.start(PlayerArt.handle_for(character))
 	LevelDataCache.finish_prewarm(reads)
 	player_images.wait()
-	return _build_level(p_screen, p_decor, p_input)
+	return _build_level(p_screen, p_decor, p_input, character)
 
 
-func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource) -> bool:
+func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
+		character: int) -> bool:
 	if p_decor:
 		decor = DECOR_SCRIPT.new()
 		decor.name = "Decor"
@@ -305,6 +309,7 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource) -> bo
 	level = LEVEL_SCENE.instantiate()
 	level.name = "Level"
 	level.zone = _create_zone()
+	level.character_id = character
 	level.screen_size_override = p_screen if p_screen != Vector2i.ZERO \
 			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
 	add_child(level)

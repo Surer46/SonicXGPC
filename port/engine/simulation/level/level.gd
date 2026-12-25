@@ -78,6 +78,9 @@ var players: Array[Player] = []
 var camera: PixelCamera = null
 ## Punto de inicio (parámetro del nivel; ver add_start_player()).
 var start_position := Vector2i.ZERO
+## C.CHARACTER_* con el que se juega el nivel: decide los objetos del layout y
+## la ficha de add_player(). Se pone antes de load_level().
+var character_id := C.CHARACTER_SONIC
 ## Objetos del layout (A6). Vacíos si no hay layout o si no cargó.
 var rings: Array = []
 var switchers: Array = []
@@ -319,11 +322,13 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 ## Crea un jugador (player.tscn), le asigna mapa, agua, capa A y límites, y
 ## lo coloca en (x, y) píxeles. El primero pasa a ser el target de la cámara
 ## (que se coloca como LevelSizeLoad). Devuelve null si el nivel no cargó.
-func add_player(input_source: InputSource, x: int, y: int) -> Player:
+## who: C.CHARACTER_* de este jugador; -1 = el del nivel (character_id).
+func add_player(input_source: InputSource, x: int, y: int, who := -1) -> Player:
 	if not loaded:
 		push_error("Level.add_player: el nivel no está cargado")
 		return null
 	var p: Player = PLAYER_SCENE.instantiate()
+	p.character = CharacterFactory.create(character_id if who < 0 else who)
 	p.input_source = input_source
 	p.collision_map = collision_map
 	p.water_level = water_level
@@ -825,7 +830,7 @@ func _clear_objects() -> void:
 
 
 func _load_objects(path: String) -> void:
-	var res := ObjectLoader.load_layout(path, C.CHARACTER_SONIC, zone.trigger_types)
+	var res := ObjectLoader.load_layout(path, character_id, zone.trigger_types)
 	if not res.ok:
 		push_error("Level.load_level: el layout %s no cargó; el nivel queda sin objetos" % path)
 		return

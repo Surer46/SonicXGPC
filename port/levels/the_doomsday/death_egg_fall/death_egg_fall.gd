@@ -307,6 +307,10 @@ func _finish() -> void:
 	if _audio != null and is_instance_valid(_audio):
 		_audio.stop_music()
 	var next_path := ActCatalog.next_act_scene(THE_DOOMSDAY_SCENE)
+	# Como comienzo de una partida (Tails), la cinemática es lo que lanzó el
+	# menú: el acto hereda la partida.
+	if MenuRoutes.launched_act_scene == scene_file_path:
+		MenuRoutes.launched_act_scene = next_path
 	next_scene_requested.emit(next_path)
 	if auto_change_scene and next_path != "" and is_inside_tree():
 		var tree := get_tree()

@@ -76,6 +76,7 @@ const LABEL_FREE := "FREE PLAY"
 const LABEL_NEW := "NEW GAME"
 const LABEL_CLEAR := "CLEAR"
 const LABEL_LOCKED := "LOCKED"
+const LABEL_DEV := "DEV"
 const LABEL_PLAY := "PLAY"
 const LABEL_DELETE := "DELETE"
 ## Separación entre zona y acto en la placa elegida.
@@ -644,7 +645,11 @@ func _apply_side(data: Dictionary) -> void:
 	_medal.set_image(
 			_assets.load_thumbnail(str(data.get("zone_thumb_path", ""))) if occupied else null)
 	_medal.set_locked(locked)
-	_medal_locked.visible = locked
+	var dev := not occupied and bool(data.get("char_dev", false))
+	_medal_locked.visible = locked or dev
+	_medal_locked.text = LABEL_DEV if dev else LABEL_LOCKED
+	_medal_locked.position = Vector2(0, _medal.radius() - UiStyle.glyph_height() if dev
+			else -UiStyle.glyph_height())
 	var tex: Texture2D = null
 	if not occupied:
 		tex = _assets.load_portrait(str(data.get("portrait_path", "")))

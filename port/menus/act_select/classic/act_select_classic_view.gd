@@ -353,11 +353,19 @@ func _rebuild_characters() -> void:
 		)
 		var sprite := MenuTextures.make_sprite(_chars_root, "CharPortrait_%d" % i, tex)
 
-		var locked := _make_text(_chars_root, "CharLocked_%d" % i, LOCKED_LABEL, UiText.Align.CENTER)
-		locked.disabled = true
-		locked.visible = not bool(ch["listo"])
+		# El mismo rótulo dice LOCKED o, en los personajes en desarrollo, DEV.
+		var dev := _is_dev_character(ch)
+		var locked := _make_text(_chars_root, "CharLocked_%d" % i,
+				DEV_LABEL if dev else LOCKED_LABEL, UiText.Align.CENTER)
+		locked.disabled = not dev
+		locked.selected = dev
+		locked.visible = dev or not bool(ch["jugable"])
 
 		_char_slots.append({"border": border, "sprite": sprite, "locked_label": locked, "rect": Rect2()})
+
+
+static func _is_dev_character(ch: Dictionary) -> bool:
+	return bool(ch["jugable"]) and not bool(ch["listo"])
 
 
 ## zone vacía: no hay nada que enseñar.
@@ -482,6 +490,9 @@ func _layout_characters(is_narrow: bool, text_h: int) -> void:
 
 		@warning_ignore("integer_division")
 		var ly := y + (slot_h - text_h) / 2
+		# DEV va abajo para no tapar el retrato.
+		if _is_dev_character(_characters[i]):
+			ly = y + slot_h - text_h
 		(slot["locked_label"] as UiText).position = Vector2(center_x, ly)
 
 	var name_y := top_y + _char_slots.size() * slot_h + maxi(_char_slots.size() - 1, 0) * CHAR_SLOT_GAP + CHAR_NAME_GAP
@@ -541,14 +552,14 @@ func _apply_character_visuals() -> void:
 	for i in _char_slots.size():
 		var slot: Dictionary = _char_slots[i]
 		var ch: Dictionary = _characters[i]
-		var is_ready := bool(ch["listo"])
+		var is_ready := bool(ch["jugable"])
 		var is_chosen := str(ch["id"]) == _chosen_char_id and is_ready
 
 		var dim := Color.WHITE if _picking_character else IDLE_SIDE_MODULATE
 		var sprite: Sprite2D = slot["sprite"]
 		sprite.modulate = (Color.WHITE if is_ready else CHAR_SILHOUETTE_MODULATE) * dim
 		var locked: UiText = slot["locked_label"]
-		locked.visible = not is_ready
+		locked.visible = not is_ready or _is_dev_character(ch)
 		locked.modulate = dim
 
 		# Borde dorado: el señalado al elegir personaje; después, el elegido.
@@ -562,7 +573,7 @@ func _apply_character_visuals() -> void:
 
 	_char_name_text.modulate = Color.WHITE if _picking_character else IDLE_SIDE_MODULATE
 	var sel_ch: Dictionary = _characters[_selected_char]
-	var sel_ready := bool(sel_ch["listo"])
+	var sel_ready := bool(sel_ch["jugable"])
 	_char_name_text.visible = true
 	_char_name_text.text = str(sel_ch["nombre"])
 	_char_name_text.selected = sel_ready

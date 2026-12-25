@@ -201,6 +201,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 
 func test_personajes_bloqueados_y_partida_nueva() -> Variant:
 	var st := _isolate()
+	GameProgress.force_debug_build = false
 	var ds := _make_screen(VIEW_16_10, false)
 	var launched: Array = []
 	var requested: Array[String] = []
@@ -253,6 +254,7 @@ func test_personajes_bloqueados_y_partida_nueva() -> Variant:
 func test_no_save_no_escribe_en_disco() -> Variant:
 	var st := _isolate()
 	var exists_before := FileAccess.file_exists(TEST_SAVE_PATH)
+	GameProgress.force_debug_build = false
 
 	var ds := _make_screen(VIEW_16_10, false)
 	var requested: Array[String] = []

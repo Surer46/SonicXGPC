@@ -82,6 +82,7 @@ const EMERALD_RING_POS: Array[Vector2] = [
 const LABEL_EMPTY := "EMPTY"
 const LABEL_CLEAR := "CLEAR"
 const LABEL_LOCKED := "LOCKED"
+const LABEL_DEV := "DEV"
 
 var column_index: int = 0
 var kind: Kind = Kind.SLOT_EMPTY
@@ -91,6 +92,7 @@ var is_clear: bool = false
 var can_zone_up: bool = false
 var can_zone_down: bool = false
 var char_ready: bool = true
+var char_dev: bool = false
 
 class _TopFrameDrawer extends Node2D:
 	var active: bool = false
@@ -214,6 +216,7 @@ func configure(state: Dictionary) -> void:
 	can_zone_up = bool(state.get("can_zone_up", false))
 	can_zone_down = bool(state.get("can_zone_down", false))
 	char_ready = bool(state.get("char_ready", true))
+	char_dev = bool(state.get("char_dev", false))
 	var hide_label := bool(state.get("hide_label", false))
 
 	modulate = COLOR_SELECTED_MODULATE if is_selected else COLOR_IDLE_MODULATE
@@ -526,6 +529,14 @@ func _place_portrait(path: String, top_y: int, ready: bool, show_locked: bool, b
 		_locked_label.disabled = true
 		_locked_label.selected = false
 		_locked_label.position = Vector2(int(CARD_W / 2), top_y + maxi(0, int((box_h - text_h) / 2)))
+	elif char_dev:
+		# DEV va abajo para no tapar el retrato.
+		var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+		_locked_label.visible = true
+		_locked_label.text = LABEL_DEV
+		_locked_label.disabled = false
+		_locked_label.selected = true
+		_locked_label.position = Vector2(int(CARD_W / 2), top_y + box_h - text_h)
 	elif show_locked:
 		_locked_label.visible = false
 

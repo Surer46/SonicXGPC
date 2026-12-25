@@ -151,6 +151,7 @@ const UW_FRICTION := 6             # 0.0234375 px/frame
 const UW_TOP_SPEED := 768          # 3 px/frame
 const UW_GRAVITY := 16             # 0.0625 px/frame
 const UW_JUMP_FORCE := 896         # 3.5 px/frame
+const UW_JUMP_FORCE_KNUCKLES := 768  # 3 px/frame (S3K Knux_Jump, -$300)
 # Bloque A4. Valores de Sonic 2 (s2.asm) en TODOS los actos con agua (decisión
 # de Zuy, docs/DECISIONES.md). Ninguno sale del .mfa (perfiles de la entrega B4 §5).
 # UW_ACCEL/UW_DECEL/UW_TOP_SPEED: Obj01_InWater ($6, $40, $300). UW_FRICTION =
@@ -192,6 +193,11 @@ const SONIC_HEIGHT_RADIUS := 19    # sensores A/B a y + 19 (de pie)
 const SONIC_ROLL_WIDTH_RADIUS := 7
 const SONIC_ROLL_HEIGHT_RADIUS := 14
 const ROLL_Y_SHIFT := 5            # px = SONIC_HEIGHT_RADIUS - SONIC_ROLL_HEIGHT_RADIUS
+# Tails (S3K: Tails_Init 30/2 y 18/2; Tails_Jump $E y 7, y_pos += 1).
+const TAILS_WIDTH_RADIUS := 9
+const TAILS_HEIGHT_RADIUS := 15
+const TAILS_ROLL_WIDTH_RADIUS := 7
+const TAILS_ROLL_HEIGHT_RADIUS := 14
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 

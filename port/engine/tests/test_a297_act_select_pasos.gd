@@ -22,6 +22,13 @@ static func _restore(state: Dictionary) -> void:
 	A97._restore(state)
 
 
+## El catálogo real solo bloquea a TAILS en publicación; con todos los actos
+## alcanzados.
+static func _publication() -> void:
+	GameProgress.force_debug_build = false
+	GameProgress.force_completed_acts = 99
+
+
 static func _all_ready() -> Array:
 	var out: Array = []
 	for id: String in ["sonic", "tails", "knuckles"]:
@@ -147,6 +154,7 @@ func test_recorrido_con_mando() -> Variant:
 
 func test_bloqueado_suena_a_rechazo_y_no_pasa() -> Variant:
 	var st := _isolate()
+	_publication()
 	var scr := _open(null)
 	var view := scr.classic_view()
 	var err := _send(scr, A97._key(KEY_DOWN), "a Tails", CHARACTER, "blip")
@@ -210,6 +218,7 @@ func test_raton() -> Variant:
 	err += _send(scr, click.call(view.char_slot_rect(1)), "pulsar el ya señalado", ACT, "ding_fix")
 	scr.free()
 
+	_publication()
 	var locked := _open(null)
 	view = locked.classic_view()
 	err += _send(locked, click.call(view.char_slot_rect(1)), "pulsar LOCKED", CHARACTER, "blip")

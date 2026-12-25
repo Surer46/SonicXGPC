@@ -118,7 +118,8 @@ class Job:
 	func _start_assets() -> void:
 		if _with_player:
 			_images = AnimationPreloader.new()
-			_images.start(PlayerAnimator.SONIC_OBJECT_HANDLE)
+			_images.start(PlayerArt.handle_for(
+					CharacterCatalog.code_of(MenuRoutes.selected_character())))
 		elif _textures.is_valid():
 			_images = AnimationPreloader.new()
 			_images.start_paths(_textures.call())
