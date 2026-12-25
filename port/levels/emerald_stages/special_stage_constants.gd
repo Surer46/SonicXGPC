@@ -191,7 +191,9 @@ const ROAD_TOP_BASE_TRANSP := 32.0
 const ROAD_WARN_STEP := 4.0
 const MODE7_TEX_HANDLE := "6855"
 const MODE7_SCROLL_PER_TICK := 3.0
-const MODE7_REF_DY := 56.0
+## Del centro de la textura al borde exterior de sus líneas amarillas (x = 208).
+## Ese borde es el de la pista (ROAD_OUTER_*), como en el original.
+const MODE7_LINE_HALF_W := 49.0
 const MODE7_V_SCALE := 2200.0
 const MODE7_TEX_WIDTH := 320.0
 const MODE7_TEX_HEIGHT := 200.0
