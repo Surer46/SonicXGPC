@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "piezas": {
+    "cambio_bola_tails": {
+      "nombre": "cambio_bola_tails",
+      "archivo": "cambio_bola_tails.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    },
+    "cambio_bola_tails_pulsado": {
+      "nombre": "cambio_bola_tails_pulsado",
+      "archivo": "cambio_bola_tails_pulsado.png",
+      "medida": [
+        32,
+        32
+      ],
+      "escala": 8,
+      "margen": 4
+    }
+  }
+}
