@@ -52,6 +52,10 @@ var suppressed: bool = false:
 ## Desplazamientos y tamaños temporales (piece_id -> Vector2i / int) para vista previa del editor.
 var override_offsets: Dictionary = {}
 var override_sizes: Dictionary = {}
+## Anclajes pedidos por la escena actual (piece_id -> {anchor, margin}); vacío en niveles normales.
+var piece_anchor_overrides: Dictionary = {}
+## Piezas ocultas por la escena actual fuera de preview_mode.
+var hidden_pieces: Array[String] = []
 var missing_assets: Array[String] = []
 
 ## Zonas de la vista con algo dibujado encima de los controles (el editor).
@@ -130,6 +134,24 @@ func set_override_layout(offsets: Dictionary, sizes: Dictionary) -> void:
 		_apply_layout()
 
 
+func set_piece_anchor(piece_id: String, anchor: String, margin: Vector2i) -> void:
+	piece_anchor_overrides[piece_id] = {"anchor": anchor, "margin": margin}
+	if _setup_done:
+		_apply_layout()
+
+
+func clear_piece_anchor(piece_id: String) -> void:
+	piece_anchor_overrides.erase(piece_id)
+	if _setup_done:
+		_apply_layout()
+
+
+func set_hidden_pieces(ids: Array[String]) -> void:
+	hidden_pieces = ids.duplicate()
+	if _setup_done:
+		_apply_layout()
+
+
 ## Uso actual del botón de cambio: sin uso se esconde y suelta su acción.
 func set_swap_use(use: CharacterMoves.SwapUse) -> void:
 	if use == _swap_use:
@@ -144,6 +166,8 @@ func set_swap_use(use: CharacterMoves.SwapUse) -> void:
 func _refresh_button(entry: Dictionary) -> void:
 	var def: Dictionary = entry["def"]
 	var enabled := TouchLayout.is_button_enabled(def)
+	if not preview_mode and hidden_pieces.has(str(def["id"])):
+		enabled = false
 	var paths := [str(def["texture"]), str(def["texture_pressed"])]
 	if TouchLayout.is_situational(def) and not preview_mode:
 		var uses: Dictionary = def["uses"]
@@ -436,7 +460,18 @@ func _apply_layout() -> void:
 
 ## Sitio de fábrica de una pieza, anclado a los bordes del área segura.
 func _anchored_rect(piece_id: String, size_percent: int) -> Rect2i:
-	var rect := TouchLayout.base_rect_for(piece_id, _safe_rect.size, size_percent)
+	var rect: Rect2i
+	if not preview_mode and piece_anchor_overrides.has(piece_id):
+		var ov: Dictionary = piece_anchor_overrides[piece_id]
+		rect = TouchLayout.base_rect_for_anchor(
+			piece_id,
+			str(ov["anchor"]),
+			ov["margin"] as Vector2i,
+			_safe_rect.size,
+			size_percent
+		)
+	else:
+		rect = TouchLayout.base_rect_for(piece_id, _safe_rect.size, size_percent)
 	rect.position += _safe_rect.position
 	return rect
 

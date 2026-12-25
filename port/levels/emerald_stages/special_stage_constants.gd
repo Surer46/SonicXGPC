@@ -276,3 +276,133 @@ const OBJ_EMERALD := "Active 10"
 const OBJ_NOTICE_RING_GOAL := "Active 2"
 const OBJ_NOTICE_RING_CHECK := "Active 6"
 const OBJ_NOTICE_TOP_APPEAR := "Active 7"
+const OBJ_CARD_RIBBON := "Card"
+const OBJ_CARD_WORD1 := "Active 50"
+const OBJ_CARD_WORD2 := "Active 51"
+const OBJ_HUD_SLASH := "Active 60"
+const OBJ_RESULTS_TITLE := "GetEmeraldText"
+const OBJ_RESULTS_SUPER_MSG := "Active 17"
+const OBJ_RESULTS_RING_BONUS := "RingBonusText"
+const OBJ_RESULTS_PERFECT := "PerfectText"
+const OBJ_RESULTS_TOTAL := "TotalText"
+
+## Esmeraldas medianas (frame 51, HYPER) y grandes de resultados (frame 6, SUPER).
+const EMERALD_CHAOS_MED_OBJECTS := [
+	"Green Emerald",
+	"L. Blue Emerald",
+	"Purple Emerald",
+	"Orange Emerald",
+	"Blue Emerald",
+	"Grey / Silver Emerald",
+	"Red Emerald",
+]
+const EMERALD_SUPER_SMALL_OBJECTS := [
+	"1green",
+	"2lightblue",
+	"3pink",
+	"4orange",
+	"5blue",
+	"6silver",
+	"7red",
+]
+const EMERALD_CHAOS_SMALL_PATHS := [
+	"res://assets/ui/esmeraldas/verde.png",
+	"res://assets/ui/esmeraldas/azul_claro.png",
+	"res://assets/ui/esmeraldas/morada.png",
+	"res://assets/ui/esmeraldas/naranja.png",
+	"res://assets/ui/esmeraldas/azul.png",
+	"res://assets/ui/esmeraldas/gris.png",
+	"res://assets/ui/esmeraldas/roja.png",
+]
+const STONE_SOURCE_OBJECT := "6silver"
+const PURPLE_STAGE_INDEX := 2
+
+## Tarjeta de entrada (#26-#32) y HUD (anclados a la zona segura).
+const CARD_ENTER_START_TICK := 30
+const CARD_ENTER_END_TICK := 50
+const CARD_WORD2_ENTER_START_TICK := 40
+const CARD_WORD2_ENTER_END_TICK := 60
+const CARD_WORD2_EXIT_START_TICK := 150
+const CARD_WORD2_EXIT_END_TICK := 170
+const CARD_EXIT_START_TICK := 160
+const CARD_EXIT_END_TICK := 180
+const CARD_SLIDE_STEP := 10.0
+const CARD_WORD_OFFSET_X := 32.0
+const CARD_WORD1_Y := 96.0
+const CARD_WORD2_Y := 118.0
+const CARD_MIN_TOP_GAP := 6.0
+
+const HUD_LAYER := 10
+const HUD_MARGIN_X := 12
+const HUD_MARGIN_Y := 10
+const HUD_ROW_GAP := 4
+const HUD_SLASH_GAP := 3
+const HUD_GOAL_WIDE_SHIFT_X := 10
+const HUD_GOAL_WIDE_THRESHOLD := 100
+
+## Botón de pausa táctil (decisión de Zuy, 2026-12-24: arriba centrado en zona segura).
+const TOUCH_PAUSE_ANCHOR := "arriba_centro"
+const TOUCH_PAUSE_MARGIN := Vector2i(0, 8)
+const TOUCH_HIDDEN_PIECES: Array[String] = ["super", "cambio"]
+const NOTICE_MIN_TOP_GAP := 6.0
+const PAUSE_TITLE_TEXTURE := "res://assets/final_fall/images/7684.png"
+
+## Resultados (#485-#522).
+const RESULTS_LAYER := 12
+const RESULTS_SLIDE_DISTANCE := 300.0
+const RESULTS_SLIDE_STEP := 15.0
+const RESULTS_TITLE_SLIDE_TICK := 30
+const RESULTS_RING_SLIDE_TICK := 50
+const RESULTS_PERFECT_SLIDE_TICK := 70
+const RESULTS_TOTAL_SLIDE_TICK := 90
+const RESULTS_EMERALD_REVEAL_TICK := 100
+const RESULTS_EMERALD_FADE_STEP := 8
+const RESULTS_HYPER_RISE_TICKS := 48
+const RESULTS_HYPER_RISE_HEIGHT := 18.0
+const RESULTS_HYPER_SPARKLE_TICKS := 24
+const RESULTS_TALLY_START_TICK := 400
+const RESULTS_TALLY_STEP := 100
+const RESULTS_BLIP_INTERVAL_TICKS := 3
+const RESULTS_EXIT_FADE_NORMAL := 100
+const RESULTS_EXIT_DONE_NORMAL := 140
+const RESULTS_SUPER_MSG_TICK := 150
+const RESULTS_SUPER_SLIDE_DISTANCE := 390.0
+const RESULTS_SUPER_SLIDE_STEP := 14.0
+const RESULTS_EXIT_FADE_ALL_SEVEN := 300
+const RESULTS_EXIT_DONE_ALL_SEVEN := 330
+const RESULTS_EXIT_FADE_TICKS := 30.0
+
+## Posiciones base de resultados (sobre 320x224 centrado en la vista ancha).
+const RESULTS_TITLE_POS := Vector2(161.0, 48.0)
+const RESULTS_EMERALD_XS := [70.0, 100.0, 130.0, 160.0, 190.0, 220.0, 251.0]
+const RESULTS_EMERALD_Y := 94.0
+const RESULTS_LABEL_X := 142.0
+const RESULTS_RING_LABEL_Y := 122.0
+const RESULTS_PERFECT_LABEL_Y := 121.0
+const RESULTS_TOTAL_LABEL_Y := 122.0
+const RESULTS_COUNTER_RIGHT_X := 248.0
+const RESULTS_RING_VALUE_Y := 126.0
+const RESULTS_PERFECT_VALUE_Y := 145.0
+const RESULTS_TOTAL_VALUE_Y := 164.0
+const RESULTS_BG_COLOR := Color(248.0 / 255.0, 248.0 / 255.0, 248.0 / 255.0, 1.0)
+const RESULTS_STONE_TINT := Color(0.58, 0.58, 0.62, 1.0)
+
+## Audio de las fases especiales (frame 6).
+const MUSIC_SPECIAL_STAGE := "Special Stage"
+const MUSIC_SPECIAL_STAGE_VOLUME := 75
+const SFX_RING := "Sound_Ring"
+const SFX_JUMP := "jump"
+const SFX_TRACK_SWITCH := "Something is falling"
+const SFX_BOMB_HIT := "2c"
+const SFX_LOSE_RINGS := "Sound_LoseRings"
+const SFX_RING_CHECK_PASS := "49"
+const SFX_RING_CHECK_FAIL := "S3K_B2"
+const SFX_ROAD_APPEAR := "Island restored!"
+const SFX_ROAD_DISAPPEAR := "Road disappeared"
+const SFX_FALL_VOID := "You missed the road"
+const SFX_WARP_FADE := "S3K_6A"
+const SFX_EMERALD_SPAWN := "1d"
+const SFX_STAGE_CLEAR := "zoneend"
+const SFX_RESULTS_BLIP := "Blip"
+const SFX_RESULTS_JINGLE := "Jingle"
+const SFX_SUPER_UNLOCKED := "54"

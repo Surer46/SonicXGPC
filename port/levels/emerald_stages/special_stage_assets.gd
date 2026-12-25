@@ -6,6 +6,9 @@ static var _loaded: bool = false
 static var _images_meta: Dictionary = {}
 static var _anims_by_name: Dictionary = {}
 static var _textures: Dictionary = {}
+static var _purple_textures: Dictionary = {}
+static var _stone_texture: Texture2D = null
+static var _small_chaos_textures: Dictionary = {}
 
 
 static func ensure_loaded() -> void:
@@ -36,6 +39,9 @@ static func clear_cache() -> void:
 	_images_meta = {}
 	_anims_by_name = {}
 	_textures = {}
+	_purple_textures = {}
+	_stone_texture = null
+	_small_chaos_textures = {}
 
 
 static func get_texture(image_handle: String) -> Texture2D:
@@ -99,6 +105,73 @@ static func character_object_name(character_id: int) -> String:
 		PhysicsConstants.CHARACTER_KNUCKLES:
 			return SpecialStageConstants.OBJ_KNUCKLES
 	return SpecialStageConstants.OBJ_SONIC
+
+
+## Recolorea los píxeles rosas de la 3ª esmeralda del original (3pink / Active 10 a2)
+## al tono morado decidido en docs/DECISIONES.md.
+static func get_purple_recolored_texture(image_handle: String) -> Texture2D:
+	ensure_loaded()
+	if _purple_textures.has(image_handle):
+		return _purple_textures[image_handle]
+	var base := get_texture(image_handle)
+	if base == null:
+		return null
+	var src := base.get_image()
+	if src == null:
+		return base
+	var img := src.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			if c.r > c.g + 0.08 and c.b > c.g + 0.04 and c.r >= c.b - 0.05:
+				var new_r := clampf(c.r * 0.62 + c.g * 0.12, 0.0, 1.0)
+				var new_g := clampf(c.g * 0.78, 0.0, 1.0)
+				var new_b := clampf(maxf(c.b, c.r * 0.96), 0.0, 1.0)
+				img.set_pixel(x, y, Color(new_r, new_g, new_b, c.a))
+	var tex := ImageTexture.create_from_image(img)
+	_purple_textures[image_handle] = tex
+	return tex
+
+
+## Super Emerald de piedra gris apagado, derivada de 6silver.
+static func get_stone_emerald_texture() -> Texture2D:
+	ensure_loaded()
+	if _stone_texture != null:
+		return _stone_texture
+	var handle := get_frame_handle(SpecialStageConstants.STONE_SOURCE_OBJECT, 0, 0)
+	var base := get_texture(handle)
+	if base == null:
+		return null
+	var src := base.get_image()
+	if src == null:
+		return base
+	var img := src.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var tint := SpecialStageConstants.RESULTS_STONE_TINT
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			var lum := c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+			img.set_pixel(x, y, Color(lum * tint.r, lum * tint.g, lum * tint.b, c.a))
+	_stone_texture = ImageTexture.create_from_image(img)
+	return _stone_texture
+
+
+## Chaos Emerald chica (12x8) de port/assets/ui/esmeraldas/ para la fase 0..6.
+static func get_small_chaos_emerald_texture(stage_index: int) -> Texture2D:
+	if stage_index < 0 or stage_index >= SpecialStageConstants.EMERALD_CHAOS_SMALL_PATHS.size():
+		return null
+	if _small_chaos_textures.has(stage_index):
+		return _small_chaos_textures[stage_index]
+	var path := String(SpecialStageConstants.EMERALD_CHAOS_SMALL_PATHS[stage_index])
+	var tex := load(path) as Texture2D
+	_small_chaos_textures[stage_index] = tex
+	return tex
 
 
 static func _to_res_path(raw_path: String) -> String:

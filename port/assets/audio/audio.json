@@ -41,6 +41,18 @@
       ]
     },
     {
+      "id": "1d",
+      "archivo": "efectos/1d.wav",
+      "categoria": "efectos",
+      "nombre": "1d",
+      "duracion_ms": 2372,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        6
+      ]
+    },
+    {
       "id": "20lightning",
       "archivo": "efectos/20lightning.wav",
       "categoria": "efectos",
@@ -87,6 +99,7 @@
       "frecuencia": 44100,
       "canales": 1,
       "escenas": [
+        6,
         7,
         9,
         10
@@ -167,7 +180,8 @@
       "canales": 1,
       "escenas": [
         2,
-        3
+        3,
+        6
       ]
     },
     {
@@ -194,6 +208,7 @@
       "escenas": [
         1,
         3,
+        6,
         9
       ]
     },
@@ -268,6 +283,7 @@
       "canales": 1,
       "escenas": [
         2,
+        6,
         9,
         10
       ]
@@ -427,6 +443,7 @@
         1,
         2,
         3,
+        6,
         7,
         8,
         9,
@@ -535,6 +552,18 @@
       ]
     },
     {
+      "id": "island_restored",
+      "archivo": "efectos/island_restored.wav",
+      "categoria": "efectos",
+      "nombre": "Island restored!",
+      "duracion_ms": 1602,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
+      ]
+    },
+    {
       "id": "its_supa_time",
       "archivo": "efectos/its_supa_time.wav",
       "categoria": "efectos",
@@ -556,8 +585,21 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
+        6,
         9,
         10
+      ]
+    },
+    {
+      "id": "jump",
+      "archivo": "efectos/jump.wav",
+      "categoria": "efectos",
+      "nombre": "jump",
+      "duracion_ms": 421,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
       ]
     },
     {
@@ -637,6 +679,18 @@
       ]
     },
     {
+      "id": "road_disappeared",
+      "archivo": "efectos/road_disappeared.wav",
+      "categoria": "efectos",
+      "nombre": "Road disappeared",
+      "duracion_ms": 2184,
+      "frecuencia": 22050,
+      "canales": 2,
+      "escenas": [
+        6
+      ]
+    },
+    {
       "id": "robotnik_laugh",
       "archivo": "efectos/robotnik_laugh.ogg",
       "categoria": "efectos",
@@ -646,6 +700,18 @@
       "canales": 2,
       "escenas": [
         1
+      ]
+    },
+    {
+      "id": "s3k_6a",
+      "archivo": "efectos/s3k_6a.wav",
+      "categoria": "efectos",
+      "nombre": "S3K_6A",
+      "duracion_ms": 1819,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
       ]
     },
     {
@@ -661,10 +727,23 @@
         1,
         2,
         3,
+        6,
         7,
         8,
         9,
         10
+      ]
+    },
+    {
+      "id": "s3k_b2",
+      "archivo": "efectos/s3k_b2.wav",
+      "categoria": "efectos",
+      "nombre": "S3K_B2",
+      "duracion_ms": 801,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
       ]
     },
     {
@@ -702,6 +781,18 @@
       "escenas": [
         9,
         10
+      ]
+    },
+    {
+      "id": "something_is_falling",
+      "archivo": "efectos/something_is_falling.wav",
+      "categoria": "efectos",
+      "nombre": "Something is falling",
+      "duracion_ms": 792,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
       ]
     },
     {
@@ -894,6 +985,7 @@
       "frecuencia": 44100,
       "canales": 1,
       "escenas": [
+        6,
         7,
         9,
         10
@@ -935,6 +1027,7 @@
       "canales": 1,
       "escenas": [
         0,
+        6,
         7,
         9,
         10
@@ -1063,6 +1156,18 @@
       "escenas": [
         9,
         10
+      ]
+    },
+    {
+      "id": "special_stage",
+      "archivo": "musica/special_stage.ogg",
+      "categoria": "musica",
+      "nombre": "Special Stage",
+      "duracion_ms": 146627,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
       ]
     },
     {
@@ -1211,6 +1316,18 @@
       ]
     },
     {
+      "id": "you_missed_the_road",
+      "archivo": "efectos/you_missed_the_road.ogg",
+      "categoria": "efectos",
+      "nombre": "You missed the road",
+      "duracion_ms": 1894,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        6
+      ]
+    },
+    {
       "id": "zoneend",
       "archivo": "efectos/zoneend.mp3",
       "categoria": "efectos",
@@ -1219,6 +1336,7 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
+        6,
         9,
         10
       ]
