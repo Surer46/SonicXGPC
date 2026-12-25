@@ -219,7 +219,7 @@ func test_act_select_clasico_y_tactil_recalcula_al_cambiar_personaje() -> Varian
 	_check_err(errors, scr.is_current_zone_playable(), "clásico sonic: the_doomsday jugable")
 
 	# Cambiar a Tails: The Doomsday sigue a la vista, pero LOCKED.
-	scr.handle_input(_key(KEY_E, true))
+	scr.handle_input(_key(KEY_DOWN, true))
 	_check_err(errors, scr.selected_character_id() == CharacterCatalog.ID_TAILS, "debió elegir Tails")
 	_check_err(errors, scr.selected_zone_name() == "THE DOOMSDAY", "la zona bloqueada debe quedarse a la vista")
 	_check_err(errors, not scr.is_current_zone_playable(), "tails: the_doomsday no jugable")
@@ -229,19 +229,22 @@ func test_act_select_clasico_y_tactil_recalcula_al_cambiar_personaje() -> Varian
 	# Intentar entrar no lanza nada y la vista clásica devuelve rechazo.
 	var requested: Array[String] = []
 	scr.scene_requested.connect(func(p: String) -> void: requested.append(p))
+	scr.handle_input(_key(KEY_ENTER, true)) # paso ACTO
+	_check_err(errors, scr.pick_step == ActSelectScreen.PickStep.ACT, "tails: no pasó al paso ACTO")
 	var opened := scr.handle_input(_key(KEY_ENTER, true))
 	_check_err(errors, not opened and scr.phase == ActSelectScreen.Phase.SELECT, "tails no debe entrar a the_doomsday")
 	_check_err(errors, requested.is_empty(), "tails no debe emitir scene_requested en the_doomsday")
 
 	# Cambiar a Knuckles: sigue LOCKED en The Doomsday.
-	scr.handle_input(_key(KEY_E, true))
+	scr.handle_input(_key(KEY_ESCAPE, true)) # vuelve al paso PERSONAJE
+	scr.handle_input(_key(KEY_DOWN, true))
 	_check_err(errors, scr.selected_character_id() == CharacterCatalog.ID_KNUCKLES, "debió elegir Knuckles")
 	_check_err(errors, scr.selected_zone_name() == "THE DOOMSDAY", "knuckles: la zona sigue a la vista")
 	_check_err(errors, not scr.is_current_zone_playable(), "knuckles: the_doomsday no jugable")
 	_check_err(errors, scr.classic_view().thumb_locked_label_node().visible, "knuckles: falta LOCKED en clásico")
 
 	# Volver a Sonic: vuelve a ser jugable.
-	scr.handle_input(_key(KEY_E, true))
+	scr.handle_input(_key(KEY_DOWN, true))
 	_check_err(errors, scr.selected_character_id() == CharacterCatalog.ID_SONIC, "debió volver a Sonic")
 	_check_err(errors, scr.is_current_zone_playable(), "sonic: the_doomsday vuelve a ser jugable")
 	_check_err(errors, not scr.classic_view().thumb_locked_label_node().visible, "sonic: no debe mostrar LOCKED")
@@ -358,10 +361,13 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 
 	# 5. Act Select con Tails en Final Fall 1: va directo a FF1, sin cinemática.
 	GameProgress.force_debug_build = true
+	MenuRoutes.reset_character_session()
 	var scr_as := _make_act_select(VIEW_WIDE, false, chars)
 	var req_as: Array[String] = []
 	scr_as.scene_requested.connect(func(p: String) -> void: req_as.append(p))
-	scr_as.handle_input(_key(KEY_E, true)) # Tails
+	scr_as.handle_input(_key(KEY_DOWN, true)) # Tails
+	_check_err(errors, scr_as.selected_character_id() == CharacterCatalog.ID_TAILS, "Act Select: debió elegir Tails")
+	scr_as.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	scr_as.handle_input(_key(KEY_DOWN, true)) # Final Fall Act 1
 	scr_as.handle_input(_key(KEY_ENTER, true))
 	for _i in ActSelectScreen.FADE_OUT_TICKS:

@@ -15,6 +15,13 @@ enum Phase {
 	FADE_OUT,
 }
 
+## Paso de la interfaz clásica: primero el personaje y luego el acto (A297). La
+## vista táctil no tiene pasos.
+enum PickStep {
+	CHARACTER,
+	ACT,
+}
+
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
@@ -24,6 +31,8 @@ const DEBUG_LABEL := "DEBUG"
 const DEBUG_POS := Vector2i(8, 8)
 
 static var _remembered_scene: String = ""
+## true tras lanzar un acto desde aquí: la próxima vez se entra eligiendo acto.
+static var _return_to_act := false
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -39,6 +48,7 @@ var auto_change_scene: bool = true
 var main_menu_scene_path: String = MenuRoutes.MAIN_MENU_SCENE
 
 var phase: Phase = Phase.SELECT
+var pick_step: PickStep = PickStep.CHARACTER
 var fade_tick: int = 0
 var pending_scene_path: String = ""
 var pending_character_id: String = ""
@@ -67,6 +77,7 @@ static func remembered_scene() -> String:
 
 static func reset_remembered_selection() -> void:
 	_remembered_scene = ""
+	_return_to_act = false
 
 
 func _notification(what: int) -> void:
@@ -99,6 +110,8 @@ func setup(
 	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 	_check_scene_exists = p_check_scenes
 	phase = Phase.SELECT
+	pick_step = PickStep.ACT if _return_to_act else PickStep.CHARACTER
+	_return_to_act = false
 	fade_tick = 0
 	pending_scene_path = ""
 	pending_character_id = ""
@@ -350,7 +363,8 @@ func _build_classic_view() -> void:
 	view.act_stepped.connect(_move_act)
 	view.zone_stepped.connect(_move_zone)
 	view.character_stepped.connect(_move_character)
-	view.character_selected.connect(_select_character)
+	view.character_clicked.connect(_on_classic_character_clicked)
+	view.character_confirmed.connect(_confirm_character)
 	view.act_clicked.connect(_on_classic_act_clicked)
 	view.accept_requested.connect(_on_classic_accept)
 	view.back_requested.connect(_on_classic_back)
@@ -406,7 +420,8 @@ func _push_classic_state() -> void:
 		_characters,
 		selected_character_index,
 		_chosen_character_id,
-		GameProgress.is_debug_build()
+		GameProgress.is_debug_build(),
+		pick_step == PickStep.CHARACTER
 	)
 	_views.collect_missing(classic_view().missing_assets)
 
@@ -460,13 +475,46 @@ func _on_touch_act_activated() -> void:
 	_launch_selected_act(_chosen_character_id)
 
 
+## Pulsar un acto lleva al paso ACTO; si se señalaba un LOCKED, se vuelve al
+## personaje elegido.
 func _on_classic_act_clicked(index: int) -> void:
-	var moved := index != selected_act_index
+	var changed := index != selected_act_index or pick_step != PickStep.ACT
+	if not is_selected_character_ready():
+		for i in _characters.size():
+			if str(_characters[i]["id"]) == _chosen_character_id:
+				_select_character(i, false)
 	selected_act_index = index
+	pick_step = PickStep.ACT
 	_remember_current()
 	_push_classic_state()
-	if moved:
+	if changed:
 		MenuAudio.cursor()
+
+
+func _on_classic_character_clicked(index: int) -> void:
+	if index < 0 or index >= _characters.size():
+		return
+	if not bool(_characters[index]["listo"]):
+		pick_step = PickStep.CHARACTER
+		_select_character(index)
+		return
+	var moved := index != selected_character_index
+	_select_character(index, false)
+	if pick_step == PickStep.CHARACTER:
+		_confirm_character()
+	elif moved:
+		MenuAudio.cursor()
+
+
+func _confirm_character() -> void:
+	if not is_selected_character_ready():
+		# El mismo aviso que una fila bloqueada del menú principal.
+		MenuAudio.cursor()
+		_views.refuse()
+		return
+	pick_step = PickStep.ACT
+	_push_state()
+	MenuAudio.accept()
 
 
 func _on_classic_accept() -> void:
@@ -474,8 +522,13 @@ func _on_classic_accept() -> void:
 		_views.refuse()
 
 
+## En el paso ACTO de la vista clásica vuelve al personaje; si no, al menú.
 func _on_classic_back() -> void:
 	MenuAudio.back()
+	if pick_step == PickStep.ACT and not touch_view().visible:
+		pick_step = PickStep.CHARACTER
+		_push_state()
+		return
 	_go_back_to_main_menu()
 
 
@@ -512,7 +565,7 @@ func _move_character(delta: int) -> void:
 	_select_character(posmod(selected_character_index + delta, _characters.size()))
 
 
-func _select_character(index: int) -> void:
+func _select_character(index: int, cue: bool = true) -> void:
 	if index < 0 or index >= _characters.size():
 		return
 	var moved := index != selected_character_index
@@ -523,7 +576,7 @@ func _select_character(index: int) -> void:
 		MenuRoutes.set_selected_character(_chosen_character_id)
 	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
 	_push_state()
-	if moved:
+	if moved and cue:
 		MenuAudio.cursor()
 
 
@@ -595,6 +648,7 @@ func _finish_fade_out() -> void:
 	var target := pending_scene_path
 	if target == "":
 		return
+	_return_to_act = true
 	MenuAudio.stop_music()
 	MenuRoutes.register_act_launch(target, pending_character_id)
 	if is_inside_tree():
