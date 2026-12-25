@@ -20,11 +20,14 @@ var jump_force := C.JUMP_FORCE
 var uw_jump_force := C.UW_JUMP_FORCE
 
 ## Resultado de air_begin(): TAKEN se queda con el tick; LEAPT sigue con el aire
-## normal, pero sin acción del personaje en este tick.
-enum AirStep { CONTINUE, TAKEN, LEAPT }
+## normal, pero sin acción del personaje en este tick. POWERED: el personaje ya
+## puso la velocidad vertical; el aire sigue sin altura de salto, acción ni
+## gravedad.
+enum AirStep { CONTINUE, TAKEN, LEAPT, POWERED }
 
 ## Estado propio en el que está el personaje, para quien lo dibuja: pose().
-enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE }
+## FLY y SWIM (A299): vuelo y nado, con _TIRED sin fuerza; rising() dice si sube.
+enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE, FLY, FLY_TIRED, SWIM, SWIM_TIRED }
 
 
 ## Al empezar el paso en el suelo. true si el personaje se queda con el tick.
@@ -72,9 +75,14 @@ func cancel_charge() -> void:
 	pass
 
 
-## Termina la habilidad en curso (resortes, cambio de escudo).
+## Termina la habilidad en curso (resortes, ahogo).
 func cancel() -> void:
 	pass
+
+
+## Cambia el escudo: por defecto termina la habilidad en curso, que es suya.
+func shield_changed() -> void:
+	cancel()
 
 
 ## Como un personaje recién creado (recarga del nivel y reaparición).
@@ -94,6 +102,11 @@ func is_boosting(_p: Player) -> bool:
 
 func pose() -> Pose:
 	return Pose.NONE
+
+
+## true si la pose de vuelo o nado va subiendo.
+func rising() -> bool:
+	return false
 
 
 ## Ticks que lleva la pose (carga del peel-out).

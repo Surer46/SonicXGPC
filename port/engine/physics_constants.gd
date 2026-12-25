@@ -198,6 +198,15 @@ const TAILS_WIDTH_RADIUS := 9
 const TAILS_HEIGHT_RADIUS := 15
 const TAILS_ROLL_WIDTH_RADIUS := 7
 const TAILS_ROLL_HEIGHT_RADIUS := 14
+# Vuelo y nado (A299; S3K: Tails_Test_For_Flight y Tails_Move_FlySwim).
+const TAILS_FLY_DURATION_TICKS := 480   # (8*60)/2, baja 1 de cada 2 frames
+const TAILS_FLY_GRAVITY := 8            # addi.w #8,y_vel
+const TAILS_FLY_ASCEND_ACCEL := 32      # subi.w #$20,y_vel
+const TAILS_FLY_ASCEND_Y_LIMIT := -256  # con y_vel < -$100 no hay impulso
+const TAILS_FLY_ASCEND_MAX_TICKS := 30# double_jump_flag de 2 a $20
+const TAILS_FLY_TOP_MARGIN_PX := 16     # Camera_min_Y_pos + $10
+const TAILS_FLY_SFX_INTERVAL := 16      # andi.b #$F
+const TAILS_FLY_SFX_PHASE := 8          # addq.b #8
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 
