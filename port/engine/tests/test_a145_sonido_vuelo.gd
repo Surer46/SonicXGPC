@@ -1,6 +1,6 @@
 extends RefCounted
 ## A145: ajustes de sonido de The Doomsday (asteroide vs láser, cohete),
-## entrada a Special Stage (EnterSS) y umbral único de frenazo/choque.
+## petición de Special Stage y umbral único de frenazo/choque.
 
 const H := preload("res://engine/tests/helpers.gd")
 const C := preload("res://engine/physics_constants.gd")
@@ -70,7 +70,9 @@ func test_cohete_lanzado_pide_dash() -> Variant:
 	return true
 
 
-func test_anillo_gigante_pide_enterss_una_vez() -> Variant:
+## A311: EnterSS suena 30 ticks después (EmeraldDeparture, en levels/); el
+## motor solo emite la petición, una por toque.
+func test_captura_solo_pide_la_fase_especial() -> Variant:
 	var level_scene := preload("res://engine/simulation/level/level.tscn")
 	var lv: Level = level_scene.instantiate()
 	lv.screen_size_override = Vector2i(320, 224)
@@ -80,10 +82,9 @@ func test_anillo_gigante_pide_enterss_una_vez() -> Variant:
 	lv.sound_requested.connect(func(n: String) -> void: asked.append(n))
 	lv.capture_for_special_stage(p, 9, 42)
 	lv.capture_for_special_stage(p, 9, 42)
-	var enter_n := asked.count(SampleNames.SPECIAL_STAGE_ENTER)
 	lv.free()
-	if enter_n != 1 or SampleNames.SPECIAL_STAGE_ENTER != "EnterSS":
-		return "esperaba EnterSS=1, obtuve %d (%s)" % [enter_n, str(asked)]
+	if not asked.is_empty():
+		return "la captura no debe pedir sonidos, pidió %s" % str(asked)
 	return true
 
 

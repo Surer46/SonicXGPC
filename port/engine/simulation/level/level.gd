@@ -509,7 +509,6 @@ func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
 		p.release_hang()
 		p.ramp = null
 		_freeze(p)
-		sound_requested.emit(SampleNames.SPECIAL_STAGE_ENTER)
 	special_stage_requested.emit(act, ring_id)
 
 
@@ -712,6 +711,18 @@ func restart_from_checkpoint(p: Player) -> bool:
 	projectiles = []
 	_respawn(p)
 	return true
+
+
+## Vuelta de una Special Stage a un nivel recién cargado (#1947): p aparece en
+## pos con su reloj de acto y el Lamp Post que ya había tocado.
+func resume_player(p: Player, pos: Vector2i, time: int, checkpoint: LampPost.Checkpoint) -> void:
+	var start := start_position
+	start_position = pos
+	_respawn(p)
+	start_position = start
+	p.act_time = time
+	if checkpoint != null:
+		checkpoints[p.get_instance_id()] = checkpoint
 
 
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel

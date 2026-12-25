@@ -406,6 +406,10 @@ static func _act_position(ref: Variant) -> int:
 
 static func _sanitize_emeralds(raw: Variant) -> Array:
 	var out: Array = _empty_emeralds()
+	# Una cantidad (formato antiguo) marca las primeras fases.
+	if typeof(raw) == TYPE_INT or typeof(raw) == TYPE_FLOAT:
+		for i in EMERALD_COUNT:
+			out[i] = i < int(raw)
 	if typeof(raw) != TYPE_ARRAY:
 		return out
 	var values: Array = raw

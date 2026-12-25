@@ -28,6 +28,12 @@ func _init() -> void:
 	_declare("hidden_palace", Data.FRAME)
 
 
+func _ready() -> void:
+	if level == null:
+		EmeraldTrip.enter_palace(self)
+	super._ready()
+
+
 ## Fija desde fuera la fase que toca y las fases ganadas (lista de enteros 1..7).
 func configure(p_target_stage: int, p_won_stages: Array = []) -> void:
 	target_stage = p_target_stage

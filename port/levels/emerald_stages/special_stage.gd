@@ -37,7 +37,7 @@ func _ready() -> void:
 	if _setup_done:
 		return
 	var chosen_size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	setup(stage_number, character_id, input_source, chosen_size)
+	EmeraldTrip.enter_stage(self, chosen_size, OS.get_cmdline_user_args())
 	ScreenMode.apply(get_window(), view_size)
 	_follows_window = true
 

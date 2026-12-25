@@ -102,13 +102,18 @@ func _ready() -> void:
 	if not _setup_simulation(Vector2i.ZERO, true, null):
 		return
 	LevelSession.attach(self)
+	# A311: de vuelta de una fase especial no hay tarjeta. Va después de la
+	# sesión, que pone las vidas y puntos de la partida.
+	var returned := EmeraldTrip.arrive(self, level, player)
+	EmeraldDeparture.attach(self)
 	if level != null and level.camera != null:
 		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.camera.screen_size())
 		_follows_window = true
 		_add_curtain()
 		level.player_respawned.connect(_on_player_respawned)
-		present_act()
+		if not returned:
+			present_act()
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
 		if act_card == null:
