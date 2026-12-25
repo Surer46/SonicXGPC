@@ -27,7 +27,7 @@ static func create(p_id: int, p_name: String, px: int, py: int) -> ShooterBot:
 
 ## #1714, #1715, #1719: solo daña con el jugador en el suelo.
 func touch(p: Player, level: Node) -> bool:
-	if player_attacks(p):
+	if attacked_by(p):
 		kill_by(p, level)
 		return true
 	if p.grounded:

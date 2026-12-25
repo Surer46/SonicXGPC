@@ -100,6 +100,12 @@ func is_boosting(_p: Player) -> bool:
 	return false
 
 
+## true si toca a un enemigo con centro en at golpeándolo sin ir en bola (las
+## colas en vuelo). Lo consultan los badniks y los jefes.
+func hits_from_below(_p: Player, _at: Vector2i) -> bool:
+	return false
+
+
 func pose() -> Pose:
 	return Pose.NONE
 

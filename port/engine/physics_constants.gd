@@ -207,6 +207,11 @@ const TAILS_FLY_ASCEND_MAX_TICKS := 30# double_jump_flag de 2 a $20
 const TAILS_FLY_TOP_MARGIN_PX := 16     # Camera_min_Y_pos + $10
 const TAILS_FLY_SFX_INTERVAL := 16      # andi.b #$F
 const TAILS_FLY_SFX_PHASE := 8          # addq.b #8
+# Golpe de las colas (A301; S3K Touch_Enemy): ángulo de enemigo a Tails menos
+# $20 dentro de $40, o sea con el enemigo encima. Rebote de Touch_EnemyNormal.
+const TAILS_HIT_SECTOR_START := 0x20
+const TAILS_HIT_SECTOR_WIDTH := 0x40
+const TAILS_HIT_REBOUND_STEP := 0x100
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 
@@ -365,11 +370,6 @@ const CAMERA_Y_SPEED_MEDIUM := 6
 const CAMERA_Y_SPEED_FAST := 16
 ## ScrollVerti: |inertia| >= $800 (8 px/frame, en subpíxeles) usa el tope rápido.
 const CAMERA_Y_FAST_INERTIA := 2048
-## ScrollVerti: rodando se restan 5 px ("subq.w #5,d0"); es la diferencia de
-## alto entre de pie y rodando (igual a ROLL_Y_SHIFT, se deja aparte porque es
-## otra rutina).
-const CAMERA_Y_ROLL_OFFSET := 5
-
 ## Sonic_Lookup / Sonic_Duck: frames con arriba/abajo antes de mover el bias
 ## ("cmpi.w #$78,(Sonic_Look_delay_counter)").
 const LOOK_DELAY_FRAMES := 120

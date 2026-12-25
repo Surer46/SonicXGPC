@@ -507,14 +507,15 @@ func _step_hits(level: Level) -> void:
 			# #1929.
 			if not LevelTriggers.character_sensor_box(p).intersects(body_rect()):
 				continue
-		else:
+			p.ysp = -p.ysp
+		elif not BossCombat.strike_from_below(p, body_rect()):
 			# #1930: cayendo, en bola.
 			if p.ysp <= 0 or not BossCombat.is_attacking(p) \
 					or not BossCombat.bottom_sensor(p).intersects(body_rect()):
 				continue
 			BossCombat.set_speed_x(p,
 				BossCombat.speed_x(p) * C.FF2_BOSS_BOUNCE_X_NUM / C.FF2_BOSS_BOUNCE_X_DEN)
-		p.ysp = -p.ysp
+			p.ysp = -p.ysp
 		invuln = C.EGGMAN_HIT_INVULN
 		hits_left -= 1
 		sound_requested.emit(C.EGGMAN_SOUND_HIT)
@@ -528,7 +529,10 @@ func _step_damage(level: Level) -> void:
 		if not _alive(p) or p.shield == PlayerHealth.SHIELD_FIRE:
 			continue
 		var sensor := LevelTriggers.character_sensor_box(p)
-		if sensor.intersects(cannon_rect()):
+		# El cañón tapa la parte baja del cuerpo: quien acaba de golpear desde abajo
+		# sale por él sin daño mientras dura la invulnerabilidad del jefe (A301).
+		var struck := invuln != 0 and p.character.hits_from_below(p, body_rect().get_center())
+		if sensor.intersects(cannon_rect()) and not struck:
 			PlayerHealth.touch_chk_hurt(p, x, level)
 			continue
 		for s: Dictionary in shots:

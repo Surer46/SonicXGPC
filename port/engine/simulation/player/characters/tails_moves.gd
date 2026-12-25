@@ -53,6 +53,15 @@ func reset(_p: Player) -> void:
 	flight.launched = false
 
 
+## Touch_Enemy de S3: volando (también cansado), fuera del agua y con el enemigo
+## en el sector superior.
+func hits_from_below(p: Player, at: Vector2i) -> bool:
+	if not flight.active or p.underwater:
+		return false
+	var angle := MdTrig.calc_angle(p.pixel_x() - at.x, p.pixel_y() - at.y)
+	return (angle - C.TAILS_HIT_SECTOR_START) & 0xFF < C.TAILS_HIT_SECTOR_WIDTH
+
+
 func pose() -> Pose:
 	return flight.pose()
 

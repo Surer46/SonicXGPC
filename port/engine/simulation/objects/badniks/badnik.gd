@@ -74,9 +74,15 @@ static func player_attacks(p: Player) -> bool:
 	return p.invincible or p.is_boosting() or p.spindash or p.rolling
 
 
+## true si p, al tocar este badnik, lo ataca: en bola o con un golpe propio de
+## su ficha.
+func attacked_by(p: Player) -> bool:
+	return player_attacks(p) or p.character.hits_from_below(p, Vector2i(x, y))
+
+
 ## Touch_Enemy: destruye o hace daño. Devuelve true si se destruyó.
 func touch(p: Player, level: Node) -> bool:
-	if player_attacks(p):
+	if attacked_by(p):
 		kill_by(p, level)
 		return true
 	PlayerHealth.touch_chk_hurt(p, x, level as Level)
@@ -85,7 +91,7 @@ func touch(p: Player, level: Node) -> bool:
 
 ## Destruye el badnik: rebote del original (G = min(-5, -G)), cadena y puntos.
 func kill_by(p: Player, level: Node = null) -> void:
-	p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
+	p.ysp = _rebound_ysp(p)
 	var points := C.MOTOBUG_KILL_POINTS
 	if uses_chain_score():
 		p.chain_bonus += 1
@@ -100,6 +106,18 @@ func kill_by(p: Player, level: Node = null) -> void:
 	destroy()
 	request_sound(level, ObjectSampleNames.BADNIK_DESTROY)
 	destroyed.emit(self, points, p)
+
+
+## ysp tras destruirlo: el rebote del original o, en un golpe desde abajo, el de
+## Touch_EnemyNormal de S3.
+func _rebound_ysp(p: Player) -> int:
+	if not p.character.hits_from_below(p, Vector2i(x, y)):
+		return mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
+	if p.ysp < 0:
+		return p.ysp + C.TAILS_HIT_REBOUND_STEP
+	if p.pixel_y() >= y:
+		return p.ysp - C.TAILS_HIT_REBOUND_STEP
+	return -p.ysp
 
 
 ## Lo quita del nivel sin puntos (Destroy de Fusion).

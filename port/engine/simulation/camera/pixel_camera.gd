@@ -302,7 +302,8 @@ func _scroll_horiz(w: int) -> void:
 	cam_x = nx2 if nx2 < max_x else max_x
 
 
-## ScrollVerti (s2.asm L18189). d = y - camY (rodando, - 5).
+## ScrollVerti (s2.asm L18189). d = y - camY (rodando, menos lo que baja el
+## centro al rodar, Player.roll_y_shift(): 5 en Sonic).
 ## Aire: u = d + $20; si u >= 0 y u < bias, sube con u - bias; si
 ## 0 <= u - bias < $40, no se mueve; si no, con u - bias - $40 (es la
 ## semántica sin signo de "sub.w d3,d0 / bcs" y "subi.w #$40,d0 / bcc").
@@ -327,7 +328,7 @@ func _scroll_verti(h: int) -> void:
 	var bias := h / 2 - C.CAMERA_Y_BIAS_OFFSET + bias_offset
 	var dy := t.y - cam_y
 	if rolling:
-		dy -= C.CAMERA_Y_ROLL_OFFSET
+		dy -= p.roll_y_shift()
 	var d := 0
 	var cap := C.CAMERA_Y_SPEED_FAST
 	if in_air:

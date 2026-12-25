@@ -48,7 +48,7 @@ func touch(p: Player, level: Node) -> bool:
 	if p.invincible or p.is_boosting():
 		kill_by(p, level)
 		return true
-	var attacking := p.rolling or p.spindash
+	var attacking := p.rolling or p.spindash or p.character.hits_from_below(p, Vector2i(x, y))
 	if p.grounded and not attacking:
 		PlayerHealth.touch_chk_hurt(p, x, level as Level)
 		return false

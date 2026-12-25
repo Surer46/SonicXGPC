@@ -546,6 +546,8 @@ func release_captured_players() -> void:
 ## A275: solo quien sigue la cámara muere al salir de la vista.
 func _step_player(p: Player) -> void:
 	p.death_view_bottom = camera.view_y() + camera.screen_size().y if camera.target == p else -1
+	# Borde superior de la vista: techo del vuelo (también en arenas con la Y fija).
+	p.camera_top = camera.min_y
 	p.step()
 
 
@@ -852,6 +854,8 @@ func _load_objects(path: String) -> void:
 		if platform != null:
 			boss_platforms.append(platform)
 	act_end = ActEnd.create(frame_index)
+	# #2049-#2054 y #2091/#2092: letrero y cartel según el personaje del nivel.
+	act_end.character = character_id
 	act_end.set_boss_camera(res.boss_lock_x, res.boss_min_x)
 	act_end.set_goal_parts(res.goal_parts)
 	platforms = res.platforms
