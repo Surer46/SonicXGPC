@@ -1,0 +1,44 @@
+class_name PlayerSkin
+extends RefCounted
+## Lo que cada personaje tiene de propio al dibujarse: sus objetos de Fusion y
+## qué animación suya responde a cada estado. El estado lo elige PlayerAnimator
+## (anim_for, constantes ANIM_*, numeradas como PlayerSkin_Sonic); aquí se
+## traduce. Sin estado: una instancia por personaje, compartida (PlayerArt).
+
+## El objeto no dibuja nada en ese estado.
+const NO_ANIM := -1
+
+## Objeto Active del cuerpo.
+var body_handle := PlayerArt.SONIC_HANDLE
+## Objeto Active de las colas; 0 = no tiene.
+var tail_handle := 0
+
+
+## Animación del cuerpo para el estado.
+func body_anim(state: int) -> int:
+	return state
+
+
+## Animación de las colas para el estado, o NO_ANIM.
+func tail_anim(_state: int) -> int:
+	return NO_ANIM
+
+
+## true si el dibujo se baja o sube para apoyar los pies (A23). Si no, queda
+## donde lo pone Fusion.
+func aligns_feet(state: int) -> bool:
+	return state != PlayerAnimator.ANIM_WALL
+
+
+## Primera fila libre bajo los pies, en px bajo el hotspot; NO_ANIM = la medida
+## de la imagen (PlayerAnimator.foot_line).
+func foot_line_override(_state: int) -> int:
+	return NO_ANIM
+
+
+## Objetos cuyas imágenes usa este personaje.
+func handles() -> Array[int]:
+	var list: Array[int] = [body_handle]
+	if tail_handle != 0:
+		list.append(tail_handle)
+	return list
