@@ -326,4 +326,5 @@ func _after_level_tick() -> void:
 	parallax.step(level)
 	objects_view.tick()
 	hud.tick()
+	touch_controls.set_swap_use(player.character.swap_use())
 	_darken_death()

@@ -11,9 +11,12 @@ var down := false
 var jump_pressed := false
 ## true mientras el salto esté sostenido.
 var jump_held := false
+## Flanco del botón de cambio (&"character_swap"): qué hace lo decide la ficha.
+var swap_pressed := false
 
 
-static func make(l := false, r := false, u := false, d := false, jp := false, jh := false) -> InputState:
+static func make(l := false, r := false, u := false, d := false, jp := false, jh := false,
+		sp := false) -> InputState:
 	var s := InputState.new()
 	s.left = l
 	s.right = r
@@ -21,13 +24,15 @@ static func make(l := false, r := false, u := false, d := false, jp := false, jh
 	s.down = d
 	s.jump_pressed = jp
 	s.jump_held = jh
+	s.swap_pressed = sp
 	return s
 
 
 func duplicate_state() -> InputState:
-	return InputState.make(left, right, up, down, jump_pressed, jump_held)
+	return InputState.make(left, right, up, down, jump_pressed, jump_held, swap_pressed)
 
 
 func equals(o: InputState) -> bool:
 	return (left == o.left and right == o.right and up == o.up and down == o.down
-		and jump_pressed == o.jump_pressed and jump_held == o.jump_held)
+		and jump_pressed == o.jump_pressed and jump_held == o.jump_held
+		and swap_pressed == o.swap_pressed)

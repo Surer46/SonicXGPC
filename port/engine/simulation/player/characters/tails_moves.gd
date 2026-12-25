@@ -25,6 +25,19 @@ func air_action(p: Player, _input: InputState) -> void:
 	flight.try_start(p)
 
 
+func has_swap_use() -> bool:
+	return true
+
+
+func swap_use() -> SwapUse:
+	return SwapUse.FLIGHT_CANCEL if flight.active else SwapUse.NONE
+
+
+func swap_action(p: Player) -> void:
+	if flight.active:
+		flight.drop_into_ball(p)
+
+
 func land(_p: Player) -> void:
 	flight.stop()
 	flight.launched = false

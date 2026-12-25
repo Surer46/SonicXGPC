@@ -102,6 +102,9 @@ func set_rows(rows: Array[Dictionary]) -> void:
 func box_size(controls_page: bool, back_row: bool) -> Vector2i:
 	if controls_page:
 		var last_y := CONTROLS_BACK_Y if back_row else CONTROLS_ACTION_Y
+		var binds := OptionRows.control_slots().size()
+		if binds > OptionsControlsTab.BINDS_ABOVE_ACTIONS:
+			last_y = maxi(CONTROLS_BACK_Y, OptionsControlsTab.shared_line_y(binds))
 		return Vector2i(WIDTH_WIDE, TOP_PAD + last_y + _text_h() \
 				- OptionsControlsTab.CONTROLS_HEADER_Y + BOTTOM_PAD)
 	var h := TOP_PAD + _rows.size() * ROW_STEP + BOTTOM_PAD

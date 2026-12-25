@@ -323,7 +323,8 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 		return "FULLSCREEN salió en móvil: %s" % str(video_mob)
 	if not video_two.has("hud_style"):
 		return "HUD STYLE no salió con 2 personajes: %s" % str(video_two)
-	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "reset"]:
+	# A302: en depuración Tails es elegible y suma SWITCH.
+	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "swap", "reset"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)
 	if game_rows != ["doomsday_form", "super_stars", "animation", "music_volume", "sfx_volume"]:
 		return "filas GAME: %s" % str(game_rows)

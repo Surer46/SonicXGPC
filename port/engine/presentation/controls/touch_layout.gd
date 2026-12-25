@@ -109,6 +109,14 @@ const BUTTON_DEFS := [
 		"action": &"character_swap",
 		"texture": TEXTURE_DIR + "cambio.png",
 		"texture_pressed": TEXTURE_DIR + "cambio_pulsado.png",
+		# En el nivel solo sale cuando la ficha del jugador le da un uso, con el
+		# icono de ese uso.
+		"uses": {
+			CharacterMoves.SwapUse.FLIGHT_CANCEL: [
+				TEXTURE_DIR + "cambio_bola_tails.png",
+				TEXTURE_DIR + "cambio_bola_tails_pulsado.png",
+			],
+		},
 		"size": Vector2i(32, 32),
 		"anchor": "abajo_derecha",
 		"margin": Vector2i(34, 68),
@@ -132,7 +140,8 @@ const FIXED_PIECE_IDS := ["pause"]
 ## Piezas en alta definición (A208): mismo nombre de archivo que en TEXTURE_DIR.
 ## piezas.json da la medida lógica y el margen transparente que la rodea.
 const HD_DIR := "res://assets/ui/tactil_hd/"
-const HD_PIECES_PATH := HD_DIR + "piezas.json"
+## piezas_personajes.json lo escribe tools/pixel_art/tails_ball.py (A302).
+const HD_PIECES_PATHS: Array[String] = [HD_DIR + "piezas.json", HD_DIR + "piezas_personajes.json"]
 
 static var _hd_pieces: Dictionary = {}
 static var _hd_loaded := false
@@ -150,9 +159,15 @@ static func hd_piece(sprite: Sprite2D) -> Dictionary:
 
 static func _load_hd_pieces() -> void:
 	_hd_loaded = true
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_PIECES_PATH))
+	for path in HD_PIECES_PATHS:
+		if FileAccess.file_exists(path):
+			_load_hd_list(path)
+
+
+static func _load_hd_list(path: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(data) != TYPE_DICTIONARY:
-		push_error("TouchLayout: no se pudo leer %s" % HD_PIECES_PATH)
+		push_error("TouchLayout: no se pudo leer %s" % path)
 		return
 	for piece: Dictionary in (data["piezas"] as Dictionary).values():
 		var file := str(piece["archivo"])
@@ -183,6 +198,11 @@ static func all_button_defs() -> Array[Dictionary]:
 static func is_button_enabled(def: Dictionary) -> bool:
 	var action: StringName = def.get("action", &"")
 	return action != &"" and InputMap.has_action(action)
+
+
+## Botón que en el nivel depende del estado del jugador.
+static func is_situational(def: Dictionary) -> bool:
+	return def.has("uses")
 
 
 static func editable_piece_ids() -> Array[String]:

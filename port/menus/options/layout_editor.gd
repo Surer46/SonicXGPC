@@ -921,7 +921,7 @@ func _refresh_piece_labels(sel_id: String) -> void:
 		var show_avail := false
 		if show_controls_labels and sel_id != TouchLayout.STICK_ID:
 			var def := TouchLayout.button_def(sel_id)
-			show_avail = (not def.is_empty()) and (not TouchLayout.is_button_enabled(def))
+			show_avail = (not def.is_empty()) and (TouchLayout.is_situational(def) or not TouchLayout.is_button_enabled(def))
 		_avail_label.visible = show_avail
 		if show_avail:
 			var r := piece_rect(sel_id)

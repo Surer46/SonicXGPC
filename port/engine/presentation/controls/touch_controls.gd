@@ -78,6 +78,7 @@ var _stick_sector: int = -1
 var _stick_motion := StickMotion.new()
 var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 var _pressed_actions: Dictionary = {}
+var _swap_use := CharacterMoves.SwapUse.NONE
 
 
 func _init() -> void:
@@ -127,6 +128,36 @@ func set_override_layout(offsets: Dictionary, sizes: Dictionary) -> void:
 	override_sizes = sizes.duplicate()
 	if _setup_done:
 		_apply_layout()
+
+
+## Uso actual del botón de cambio: sin uso se esconde y suelta su acción.
+func set_swap_use(use: CharacterMoves.SwapUse) -> void:
+	if use == _swap_use:
+		return
+	_swap_use = use
+	for entry: Dictionary in _buttons.values():
+		if TouchLayout.is_situational(entry["def"]):
+			_refresh_button(entry)
+
+
+## Disponibilidad, visibilidad e imágenes de un botón según el modo y el uso.
+func _refresh_button(entry: Dictionary) -> void:
+	var def: Dictionary = entry["def"]
+	var enabled := TouchLayout.is_button_enabled(def)
+	var paths := [str(def["texture"]), str(def["texture_pressed"])]
+	if TouchLayout.is_situational(def) and not preview_mode:
+		var uses: Dictionary = def["uses"]
+		enabled = enabled and uses.has(_swap_use)
+		# Sin las imágenes del uso (tools/pixel_art las genera) queda el de siempre.
+		if uses.has(_swap_use) and ResourceLoader.exists(uses[_swap_use][0]):
+			paths = uses[_swap_use]
+	if not enabled:
+		(entry["fingers"] as Array).clear()
+	entry["enabled"] = enabled
+	entry["tex_normal"] = _load_texture(paths[0])
+	entry["tex_pressed"] = _load_texture(paths[1])
+	(entry["sprite"] as Sprite2D).visible = true if preview_mode else enabled
+	_sync_button_state(entry)
 
 
 func _input(event: InputEvent) -> void:
@@ -326,20 +357,16 @@ func _build_nodes() -> void:
 
 	for def in TouchLayout.all_button_defs():
 		var id := str(def["id"])
-		var tex_normal := _load_texture(str(def["texture"]))
-		var tex_pressed := _load_texture(str(def["texture_pressed"]))
-		var sprite := _make_sprite("Button_%s" % id, tex_normal, _root)
-		var enabled := TouchLayout.is_button_enabled(def)
-		sprite.visible = true if preview_mode else enabled
 		_buttons[id] = {
 			"def": def,
-			"sprite": sprite,
-			"tex_normal": tex_normal,
-			"tex_pressed": tex_pressed,
+			"sprite": _make_sprite("Button_%s" % id, null, _root),
+			"tex_normal": null,
+			"tex_pressed": null,
 			"fingers": [],
-			"enabled": enabled,
+			"enabled": false,
 			"rect": Rect2i(),
 		}
+		_refresh_button(_buttons[id])
 
 	_reset_stick_visuals()
 	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, func() -> Array[Rect2]: return cover_rects)
@@ -390,10 +417,8 @@ func _apply_layout() -> void:
 
 	for id in _buttons.keys():
 		var entry: Dictionary = _buttons[id]
-		var enabled := TouchLayout.is_button_enabled(entry["def"])
-		entry["enabled"] = enabled
+		_refresh_button(entry)
 		var sprite: Sprite2D = entry["sprite"]
-		sprite.visible = true if preview_mode else enabled
 		var b_eff := _effective_size_for(aspect, id, s)
 		var b_scale := TouchLayout.scale_factor(b_eff)
 		var b_base := _anchored_rect(id, b_eff)

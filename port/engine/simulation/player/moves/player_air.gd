@@ -39,6 +39,8 @@ static func jump(p: Player) -> bool:
 ## final) -> Sonic_LevelBound -> ObjectMoveAndFall (+ tope MAX_FALL_SPEED) ->
 ## Sonic_JumpAngle -> DoLevelCollision.
 static func air_step(p: Player, input: InputState) -> void:
+	if input.swap_pressed:
+		p.character.swap_action(p)
 	var start := p.character.air_begin(p, input)
 	if start == CharacterMoves.AirStep.TAKEN:
 		return
