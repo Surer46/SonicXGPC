@@ -285,15 +285,16 @@ class TestExportedAudio(unittest.TestCase):
             (AUDIO_DIR / "audio.json").read_text(encoding="utf-8")
         )
 
-    def test_schema_and_92_unique_sorted_entries(self) -> None:
+    def test_schema_and_102_unique_sorted_entries(self) -> None:
         self.assertEqual(self.audio_json["schema_version"], 1)
         entries = self.audio_json["audios"]
-        self.assertEqual(len(entries), 93)
+        self.assertEqual(len(entries), 102)
         ids = [e["id"] for e in entries]
-        self.assertEqual(len(set(ids)), 93)
+        self.assertEqual(len(set(ids)), 102)
         self.assertEqual(ids, sorted(ids))
         names = {e["nombre"] for e in entries}
         self.assertIn("Explosion", names)
+        self.assertIn("Special Stage", names)
 
     def test_files_exist_and_no_extra_audio_files(self) -> None:
         entries = self.audio_json["audios"]

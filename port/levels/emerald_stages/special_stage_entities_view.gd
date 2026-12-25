@@ -9,6 +9,9 @@ var view_size: Vector2i = Vector2i(
 	int(SpecialStageConstants.BASE_VIEW_HEIGHT)
 )
 var origin: Vector2 = Vector2.ZERO
+## Altura superior reservada (p. ej. botón táctil de pausa centrado arriba):
+## los avisos bajan si su borde superior invadiría esta franja.
+var top_clearance_y: float = 0.0
 
 var _run: SpecialStageRun = null
 var _character_id: int = PhysicsConstants.CHARACTER_SONIC
@@ -135,15 +138,22 @@ func _step_top_notice_anim(dt: float) -> void:
 func _step_emerald_anim(dt: float) -> void:
 	if not bool(_run.objects.emerald.get("active", false)):
 		return
-	var anim := SpecialStageAssets.get_animation(
-		SpecialStageConstants.OBJ_EMERALD,
-		_run.stage_number - 1
-	)
+	var stage_idx := _run.stage_number - 1
+	var anim: Dictionary
+	if _is_hyper_form():
+		var obj_name := String(SpecialStageConstants.EMERALD_CHAOS_MED_OBJECTS[stage_idx])
+		anim = SpecialStageAssets.get_animation(obj_name, 0)
+	else:
+		anim = SpecialStageAssets.get_animation(SpecialStageConstants.OBJ_EMERALD, stage_idx)
 	var frames: Array = anim.get("frames", [])
 	if frames.size() <= 1:
 		return
 	var spd := float(anim.get("max_speed", 22)) / SpecialStageConstants.ANIM_SPEED_SCALE
 	_emerald_frame = fposmod(_emerald_frame + spd * dt, float(frames.size()))
+
+
+static func _is_hyper_form() -> bool:
+	return UserSettings.active().doomsday_form == UserSettings.DoomsdayForm.HYPER
 
 
 func _step_effects(dt: float) -> void:
@@ -309,12 +319,29 @@ func _collect_emerald() -> void:
 	var sc := float(em.get("scale", 0.0))
 	if sc <= 0.0:
 		return
-	var handle := SpecialStageAssets.get_frame_handle(
-		SpecialStageConstants.OBJ_EMERALD,
-		_run.stage_number - 1,
-		int(_emerald_frame)
+	var stage_idx := _run.stage_number - 1
+	var handle := ""
+	var recolor_purple := false
+	if _is_hyper_form():
+		var obj_name := String(SpecialStageConstants.EMERALD_CHAOS_MED_OBJECTS[stage_idx])
+		handle = SpecialStageAssets.get_frame_handle(obj_name, 0, int(_emerald_frame))
+	else:
+		handle = SpecialStageAssets.get_frame_handle(
+			SpecialStageConstants.OBJ_EMERALD,
+			stage_idx,
+			int(_emerald_frame)
+		)
+		recolor_purple = stage_idx == SpecialStageConstants.PURPLE_STAGE_INDEX
+	_draw_sprite(
+		"emerald",
+		handle,
+		SpecialStageConstants.OBJ_CENTER_X,
+		float(em["y"]),
+		sc,
+		0.0,
+		Color.WHITE,
+		recolor_purple
 	)
-	_draw_sprite("emerald", handle, SpecialStageConstants.OBJ_CENTER_X, float(em["y"]), sc, 0.0, Color.WHITE)
 
 
 func _collect_approaching_list(entries: Array[Dictionary]) -> void:
@@ -399,14 +426,14 @@ func _collect_notices() -> void:
 			0
 		)
 		var a := float(roads.ring_goal_notice_alpha) / float(SpecialStageConstants.NOTICE_FADE_MAX)
-		var p := SpecialStageConstants.NOTICE_RING_GOAL_POS
+		var p := _notice_pos(SpecialStageConstants.NOTICE_RING_GOAL_POS, h)
 		_draw_sprite("notice_ring_goal", h, p.x, p.y, 1.0, 0.0, Color(1, 1, 1, a))
 
 	if roads.ring_check_notice_active and roads.ring_check_notice_alpha > 0:
 		var anim_idx := 0 if roads.ring_check_notice_passed else 1
 		var h := SpecialStageAssets.get_frame_handle(SpecialStageConstants.OBJ_NOTICE_RING_CHECK, anim_idx, 0)
 		var a := float(roads.ring_check_notice_alpha) / float(SpecialStageConstants.NOTICE_FADE_MAX)
-		var p := SpecialStageConstants.NOTICE_RING_CHECK_POS
+		var p := _notice_pos(SpecialStageConstants.NOTICE_RING_CHECK_POS, h)
 		_draw_sprite("notice_ring_check", h, p.x, p.y, 1.0, 0.0, Color(1, 1, 1, a))
 
 	if roads.top_appear_notice_active and roads.top_appear_notice_alpha > 0:
@@ -416,8 +443,18 @@ func _collect_notices() -> void:
 			int(_top_notice_frame)
 		)
 		var a := float(roads.top_appear_notice_alpha) / float(SpecialStageConstants.NOTICE_FADE_MAX)
-		var p := SpecialStageConstants.NOTICE_TOP_APPEAR_POS
+		var p := _notice_pos(SpecialStageConstants.NOTICE_TOP_APPEAR_POS, h)
 		_draw_sprite("notice_top_appear", h, p.x, p.y, 1.0, 0.0, Color(1, 1, 1, a))
+
+
+func _notice_pos(base_pos: Vector2, image_handle: String) -> Vector2:
+	if top_clearance_y <= 0.0 or image_handle == "":
+		return base_pos
+	var hs := SpecialStageAssets.get_hotspot(image_handle)
+	var screen_top := origin.y + base_pos.y - hs.y
+	if screen_top < top_clearance_y:
+		return Vector2(base_pos.x, base_pos.y + (top_clearance_y - screen_top))
+	return base_pos
 
 
 func _collect_fades() -> void:
@@ -456,11 +493,16 @@ func _draw_sprite(
 	world_y: float,
 	uniform_scale: float,
 	rotation_deg: float,
-	modulate_color: Color
+	modulate_color: Color,
+	recolor_purple: bool = false
 ) -> void:
 	if image_handle == "":
 		return
-	var tex := SpecialStageAssets.get_texture(image_handle)
+	var tex := (
+		SpecialStageAssets.get_purple_recolored_texture(image_handle)
+		if recolor_purple
+		else SpecialStageAssets.get_texture(image_handle)
+	)
 	if tex == null:
 		return
 	var hs := SpecialStageAssets.get_hotspot(image_handle)

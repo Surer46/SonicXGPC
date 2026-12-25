@@ -12,6 +12,7 @@ const SKIP_MS: Dictionary = {
 	"00game_over": 48.07,
 	"15": 78.52,
 	"18flame": 64.76,
+	"1d": 18.0,
 	"20lightning": 48.07,
 	"23": 18.0,
 	"25": 81.45,

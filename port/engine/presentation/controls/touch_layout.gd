@@ -236,6 +236,22 @@ static func scale_factor(size_percent: int) -> float:
 	return float(clampi(size_percent, MIN_PIECE_SIZE, MAX_PIECE_SIZE)) / 100.0
 
 
+static func _unscaled_rect_for_anchor(base_sz: Vector2i, anchor: String, margin: Vector2i, view: Vector2i) -> Rect2i:
+	var pos := Vector2i.ZERO
+	match anchor:
+		"abajo_derecha":
+			pos = Vector2i(view.x - margin.x - base_sz.x, view.y - margin.y - base_sz.y)
+		"arriba_derecha":
+			pos = Vector2i(view.x - margin.x - base_sz.x, margin.y)
+		"arriba_centro":
+			pos = Vector2i(roundi(float(view.x - base_sz.x) * 0.5) + margin.x, margin.y)
+		"abajo_izquierda":
+			pos = Vector2i(margin.x, view.y - margin.y - base_sz.y)
+		_:
+			pos = margin
+	return Rect2i(pos, base_sz)
+
+
 static func _unscaled_base_rect_for(piece_id: String, view: Vector2i) -> Rect2i:
 	if piece_id == STICK_ID:
 		var pos := Vector2i(STICK_MARGIN.x, view.y - STICK_MARGIN.y - STICK_BASE_SIZE.y)
@@ -244,24 +260,10 @@ static func _unscaled_base_rect_for(piece_id: String, view: Vector2i) -> Rect2i:
 	var def := button_def(piece_id)
 	if def.is_empty():
 		return Rect2i()
-	var base_sz: Vector2i = def["size"]
-	var margin: Vector2i = def["margin"]
-	var anchor := str(def["anchor"])
-	var pos := Vector2i.ZERO
-	match anchor:
-		"abajo_derecha":
-			pos = Vector2i(view.x - margin.x - base_sz.x, view.y - margin.y - base_sz.y)
-		"arriba_derecha":
-			pos = Vector2i(view.x - margin.x - base_sz.x, margin.y)
-		"abajo_izquierda":
-			pos = Vector2i(margin.x, view.y - margin.y - base_sz.y)
-		_:
-			pos = margin
-	return Rect2i(pos, base_sz)
+	return _unscaled_rect_for_anchor(def["size"], str(def["anchor"]), def["margin"], view)
 
 
-static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = DEFAULT_BUTTON_SIZE) -> Rect2i:
-	var ref_rect := _unscaled_base_rect_for(piece_id, view)
+static func _scale_from_center(ref_rect: Rect2i, size_percent: int) -> Rect2i:
 	if ref_rect.size == Vector2i.ZERO:
 		return Rect2i()
 	var s := scale_factor(size_percent)
@@ -272,6 +274,26 @@ static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = 
 		roundi(float(ref_rect.position.y) + float(ref_rect.size.y - sz.y) * 0.5)
 	)
 	return Rect2i(pos, sz)
+
+
+static func base_rect_for(piece_id: String, view: Vector2i, size_percent: int = DEFAULT_BUTTON_SIZE) -> Rect2i:
+	return _scale_from_center(_unscaled_base_rect_for(piece_id, view), size_percent)
+
+
+static func base_rect_for_anchor(
+	piece_id: String,
+	anchor: String,
+	margin: Vector2i,
+	view: Vector2i,
+	size_percent: int = DEFAULT_BUTTON_SIZE
+) -> Rect2i:
+	var base_sz := STICK_BASE_SIZE
+	if piece_id != STICK_ID:
+		var def := button_def(piece_id)
+		if def.is_empty():
+			return Rect2i()
+		base_sz = def["size"]
+	return _scale_from_center(_unscaled_rect_for_anchor(base_sz, anchor, margin, view), size_percent)
 
 
 static func clamp_offset(base_rect: Rect2i, offset: Vector2i, bounds: Rect2i) -> Vector2i:
