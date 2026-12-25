@@ -139,6 +139,8 @@ var level_bottom := -1
 ## A275: borde inferior de la vista, en píxeles del nivel, para quien la cámara sigue.
 ## Lo pone el Level en cada tick. -1 = sin vista: la muerte solo usa level_bottom.
 var death_view_bottom := -1
+## Camera_Min_Y_pos en píxeles: el vuelo no sube por encima. 0 = borde del nivel.
+var camera_top := 0
 
 ## Agua del nivel (A4). null = el acto no tiene agua: nunca bajo el agua.
 var water_level: WaterLevel = null
@@ -186,7 +188,7 @@ var feather_time := 0
 var shield := 0:
 	set(v):
 		if v != shield:
-			cancel_shield_move()
+			character.shield_changed()
 		shield = v
 ## Movimientos propios y ficha del personaje (A282, A283). Una instancia por jugador.
 var character: CharacterMoves = SonicMoves.new():

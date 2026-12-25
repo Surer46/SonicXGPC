@@ -42,10 +42,13 @@ static func air_step(p: Player, input: InputState) -> void:
 	var start := p.character.air_begin(p, input)
 	if start == CharacterMoves.AirStep.TAKEN:
 		return
-	_jump_height(p, input)
-	# Sonic_JumpHeight llama aquí a la habilidad del personaje en el aire.
-	if start != CharacterMoves.AirStep.LEAPT and input.jump_pressed:
-		p.character.air_action(p, input)
+	# POWERED (vuelo): la velocidad vertical ya está puesta.
+	var powered := start == CharacterMoves.AirStep.POWERED
+	if not powered:
+		_jump_height(p, input)
+		# Sonic_JumpHeight llama aquí a la habilidad del personaje en el aire.
+		if start != CharacterMoves.AirStep.LEAPT and input.jump_pressed:
+			p.character.air_action(p, input)
 	_chg_jump_dir(p, input)
 	PlayerLook.reset_scr_part2(p)   # Obj01_Jump_ResetScr (también tras rolljumping)
 	_jump_peak_decelerate(p)
@@ -57,7 +60,8 @@ static func air_step(p: Player, input: InputState) -> void:
 	# Bajo el agua S2 suma $38 y luego resta $28 ("btst #6,status / subi.w
 	# #$28,y_vel" en Obj01_MdAir/MdJump): neto UW_GRAVITY = $10. Con pluma usa
 	# FEATHER_GRAVITY o FEATHER_UW_GRAVITY sin acumular cambios.
-	p.ysp += _air_gravity(p)
+	if not powered:
+		p.ysp += _air_gravity(p)
 	if p.ysp > C.MAX_FALL_SPEED:
 		p.ysp = C.MAX_FALL_SPEED
 	_jump_angle(p)
