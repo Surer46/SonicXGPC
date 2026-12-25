@@ -185,7 +185,7 @@ func test_d_archivos_malos() -> Variant:
 		"sin un tramo": good.replace("\n0 1\n", "\n"),
 		"tramo de más": good.replace("\n0 1\n", "\n0 2\n"),
 		"tramo enorme": good.replace("\n0 1\n", "\n0 999999999999\n"),
-		"máscara fuera de rango": good.replace("\n0 1\n", "\n64 1\n"),
+		"máscara fuera de rango": good.replace("\n0 1\n", "\n128 1\n"),
 		"ticks enorme": good.replace("ticks 120", "ticks 999999999999"),
 		"frame cero": good.replace("frame 9\n", "frame 0\n"),
 		"frame negativo": good.replace("frame 9\n", "frame -1\n"),

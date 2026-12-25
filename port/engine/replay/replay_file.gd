@@ -21,8 +21,9 @@ extends RefCounted
 ##   pos 97536 -234240        x_sub, y_sub del jugador en el último tick
 ##   end
 ##
-## Máscara de 6 bits: 1 left, 2 right, 4 up, 8 down, 16 jump_pressed,
-## 32 jump_held. Las repeticiones son >= 1, sin tope por tramo, y suman "ticks".
+## Máscara de 7 bits: 1 left, 2 right, 4 up, 8 down, 16 jump_pressed,
+## 32 jump_held, 64 swap_pressed (A316; los archivos sin él se leen igual).
+## Las repeticiones son >= 1, sin tope por tramo, y suman "ticks".
 ##
 ## El hash es el de las pruebas de replay (ver hash_step()), acumulado desde 0
 ## tras cada tick en el que el jugador leyó la entrada. Los "checks" (cada
@@ -48,7 +49,8 @@ const BIT_UP := 4
 const BIT_DOWN := 8
 const BIT_JUMP_PRESSED := 16
 const BIT_JUMP_HELD := 32
-const MASK_MAX := 63
+const BIT_SWAP_PRESSED := 64
+const MASK_MAX := 127
 
 var frame := 0
 var rng_seed := 0
@@ -80,12 +82,14 @@ static func current_godot_version() -> String:
 static func mask_of(s: InputState) -> int:
 	return ((BIT_LEFT if s.left else 0) | (BIT_RIGHT if s.right else 0)
 		| (BIT_UP if s.up else 0) | (BIT_DOWN if s.down else 0)
-		| (BIT_JUMP_PRESSED if s.jump_pressed else 0) | (BIT_JUMP_HELD if s.jump_held else 0))
+		| (BIT_JUMP_PRESSED if s.jump_pressed else 0) | (BIT_JUMP_HELD if s.jump_held else 0)
+		| (BIT_SWAP_PRESSED if s.swap_pressed else 0))
 
 
 static func state_of(mask: int) -> InputState:
 	return InputState.make(mask & BIT_LEFT != 0, mask & BIT_RIGHT != 0, mask & BIT_UP != 0,
-		mask & BIT_DOWN != 0, mask & BIT_JUMP_PRESSED != 0, mask & BIT_JUMP_HELD != 0)
+		mask & BIT_DOWN != 0, mask & BIT_JUMP_PRESSED != 0, mask & BIT_JUMP_HELD != 0,
+		mask & BIT_SWAP_PRESSED != 0)
 
 
 func to_text() -> String:
