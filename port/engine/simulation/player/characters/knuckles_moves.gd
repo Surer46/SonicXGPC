@@ -1,9 +1,62 @@
 class_name KnucklesMoves
 extends CharacterMoves
-## Ficha de Knuckles: mide como Sonic y salta menos. Todavía sin habilidades.
+## Ficha de Knuckles: mide como Sonic, salta menos y planea, cae y se desliza
+## (KnucklesGlide). No tiene habilidades de escudo.
+
+var glide := KnucklesGlide.new()
 
 
 func _init() -> void:
 	id = C.CHARACTER_KNUCKLES
 	jump_force = C.JUMP_FORCE_KNUCKLES
 	uw_jump_force = C.UW_JUMP_FORCE_KNUCKLES
+
+
+func air_begin(p: Player, input: InputState) -> AirStep:
+	if glide.state == KnucklesGlide.State.NONE:
+		return AirStep.CONTINUE
+	glide.step(p, input)
+	return AirStep.TAKEN
+
+
+func air_action(p: Player, _input: InputState) -> void:
+	glide.try_start(p)
+
+
+## Aterrizaje por otro camino (objetos, daño).
+func land(p: Player) -> void:
+	glide.stop(p)
+
+
+## Resortes y ahogo.
+func cancel() -> void:
+	glide.cancel()
+
+
+## Daño, muerte, ahogo, suelo, objeto, rampa, barra o túnel.
+func cancel_lost_states(p: Player) -> void:
+	glide.expire_recover(p)
+	if p.dead or p.hurt or p.drowning or p.grounded or p.on_object \
+			or p.ramp != null or p.hang_wheel != null or p.in_roll_tunnel:
+		glide.stop(p)
+
+
+## El planeo no depende del escudo.
+func shield_changed() -> void:
+	pass
+
+
+func reset(p: Player) -> void:
+	glide.reset(p)
+
+
+func hits_from_below(_p: Player, _at: Vector2i) -> bool:
+	return glide.attacking()
+
+
+func pose() -> Pose:
+	return glide.pose()
+
+
+func glide_angle() -> int:
+	return glide.turn

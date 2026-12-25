@@ -36,6 +36,7 @@ const CHARACTERS: Array[Dictionary] = [
 		"retrato": "res://assets/ui/personajes/knuckles.png",
 		"codigo": C.CHARACTER_KNUCKLES,
 		"listo": false,
+		"en_desarrollo": true,
 	},
 ]
 
