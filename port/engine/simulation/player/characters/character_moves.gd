@@ -152,9 +152,15 @@ func rising() -> bool:
 	return false
 
 
-## Cuadro de la pose de pared: fase de escalada (0..5) o paso del borde (0..3).
+## Cuadro de la pose de pared: fase de escalada (0..7) o paso del borde (0..3).
 func pose_frame() -> int:
 	return 0
+
+
+## Lo que la pose aún va a mover al jugador, en px, hasta acabar (subida al
+## borde).
+func pose_offset() -> Vector2i:
+	return Vector2i.ZERO
 
 
 ## Ticks que lleva la pose (carga del peel-out).

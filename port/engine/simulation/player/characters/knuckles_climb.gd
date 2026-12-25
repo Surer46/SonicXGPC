@@ -123,6 +123,16 @@ func pose_frame() -> int:
 	return 0
 
 
+## Lo que falta por mover para acabar la subida al borde.
+func rest_offset() -> Vector2i:
+	var rest := Vector2i.ZERO
+	if state != State.LEDGE:
+		return rest
+	for i in range(ledge_step + 1, C.CLIMB_LEDGE_STEPS.size()):
+		rest += Vector2i(side * C.CLIMB_LEDGE_STEPS[i].x, C.CLIMB_LEDGE_STEPS[i].y)
+	return rest + Vector2i(0, _ledge_fix)
+
+
 ## Knuckles_Wall_Climb.
 func _climb_tick(p: Player, input: InputState) -> Result:
 	moving = 0

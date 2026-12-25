@@ -5,6 +5,7 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 
+const KNUCKLES_HANDLE := 227    # Knuckles
 const SONIC_HANDLE := 372       # PlayerSkin_Sonic
 const TAILS_HANDLE := 385       # PlayerSkin_Tails
 const TAILS_TAIL_HANDLE := 325  # PlayerSkin_Tails'Tails
@@ -14,10 +15,15 @@ static var _in_use: Array[int] = [SONIC_HANDLE]
 static var _skins := {}
 
 
-## Knuckles aún no tiene sus imágenes: se dibuja como Sonic.
 static func skin_for(character_id: int) -> PlayerSkin:
 	if not _skins.has(character_id):
-		_skins[character_id] = TailsSkin.new() if character_id == C.CHARACTER_TAILS else SonicSkin.new()
+		match character_id:
+			C.CHARACTER_TAILS:
+				_skins[character_id] = TailsSkin.new()
+			C.CHARACTER_KNUCKLES:
+				_skins[character_id] = KnucklesSkin.new()
+			_:
+				_skins[character_id] = SonicSkin.new()
 	return _skins[character_id]
 
 

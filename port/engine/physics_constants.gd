@@ -243,8 +243,10 @@ const CLIMB_LEDGE_SNAP_MAX := 12        # al agarrarse baja al borde menos de es
 const CLIMB_SPEED_PX := 1
 const CLIMB_LEDGE_GAP := 4              # pared a esta distancia: es el borde
 const CLIMB_TOP_MARGIN_PX := 16         # Camera_min_Y_pos + 16
-const CLIMB_ANIM_RELOAD := 3            # un cuadro cada 4 ticks en movimiento
-const CLIMB_ANIM_FRAMES := 6            # $B7..$BC
+# El ciclo dura lo de Sonic 3 (6 cuadros $B7..$BC x 4 ticks = 24 ticks),
+# repartido entre las 8 imágenes de la animación 28 (A305).
+const CLIMB_ANIM_RELOAD := 2            # un cuadro cada 3 ticks en movimiento
+const CLIMB_ANIM_FRAMES := 8
 ## Desplazamiento (x hacia la pared, y) de cada paso de la subida al borde.
 const CLIMB_LEDGE_STEPS: Array[Vector2i] = [
 	Vector2i(3, -3), Vector2i(8, -10), Vector2i(-8, -12), Vector2i(8, -5),

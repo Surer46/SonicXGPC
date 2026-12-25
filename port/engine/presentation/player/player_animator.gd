@@ -56,6 +56,16 @@ const ANIM_FLY := 100
 const ANIM_FLY_TIRED := 101
 const ANIM_SWIM := 102
 const ANIM_SWIM_TIRED := 103
+## Planeo y pared (CharacterMoves.Pose), también fuera del rango de Sonic.
+## GLIDE_TURN: a media vuelta; LAND y GET_UP: recuperación en el suelo.
+const ANIM_GLIDE := 110
+const ANIM_GLIDE_TURN := 111
+const ANIM_GLIDE_FALL := 112
+const ANIM_SLIDE := 113
+const ANIM_LAND := 114
+const ANIM_GET_UP := 115
+const ANIM_CLIMB := 116
+const ANIM_CLIMB_LEDGE := 117
 
 # --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = CharacterMoves.pose_ticks) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
@@ -150,6 +160,8 @@ const CLASSIC_ROTATION_MARGIN := 8
 const CLASSIC_ROTATING_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
+## Sectores de 45° de media vuelta (planeo).
+const GLIDE_HALF_TURN_SECTORS := 4
 
 # --- Parpadeo de invulnerabilidad (Sonic 2, Obj01_Display) -------------------
 ## "move.w invulnerable_time(a0),d0 / beq (dibuja) / subq.w #1 / lsr.w #3,d0 /
@@ -230,7 +242,7 @@ var _initial_pose := false
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
-## PlayerAnimationData.Direction -> Vector2i(izq, der) para wall_reach().
+## PlayerAnimationData.Direction -> Array de Vector2i(izq, der) para wall_reach().
 static var _wall_reaches := {}
 
 
@@ -292,6 +304,9 @@ func tick() -> void:
 			frame_hold = 0
 			accumulator = 0
 		advance(anim_speed(p, anim, d.speed))
+	var held := skin.fixed_frame(p, anim)
+	if held != PlayerSkin.NO_ANIM:
+		frame = held
 	rotation_angle = _update_rotation(p, anim)
 	_place(p, current_direction())
 	_draw_tail(p, true)
@@ -534,7 +549,33 @@ static func _anim_for_pose(p: Player) -> int:
 			return ANIM_SWIM
 		CharacterMoves.Pose.SWIM_TIRED:
 			return ANIM_SWIM_TIRED
+		CharacterMoves.Pose.GLIDE:
+			return _glide_anim(p.character.glide_angle())
+		CharacterMoves.Pose.GLIDE_FALL:
+			return ANIM_GLIDE_FALL
+		CharacterMoves.Pose.SLIDE:
+			return ANIM_SLIDE
+		CharacterMoves.Pose.LAND:
+			return ANIM_LAND if _still_recovering(p) else -1
+		CharacterMoves.Pose.GET_UP:
+			return ANIM_GET_UP if _still_recovering(p) else -1
+		CharacterMoves.Pose.CLIMB_HOLD, CharacterMoves.Pose.CLIMB_UP, CharacterMoves.Pose.CLIMB_DOWN:
+			return ANIM_CLIMB
+		CharacterMoves.Pose.CLIMB_LEDGE:
+			return ANIM_CLIMB_LEDGE
 	return -1
+
+
+## Recto en los sectores de 45° de la derecha y la izquierda; entre medias, a
+## media vuelta (S3K, RawAni_Knuckles_GlideTurn).
+static func _glide_anim(angle: int) -> int:
+	var sector := ((angle + ROTATION_SECTOR_BIAS) & ANGLE_MASK) >> ROTATION_SECTOR_SHIFT
+	return ANIM_GLIDE if sector % GLIDE_HALF_TURN_SECTORS == 0 else ANIM_GLIDE_TURN
+
+
+## La recuperación se ve mientras sigue en el suelo sin hacer otra cosa.
+static func _still_recovering(p: Player) -> bool:
+	return p.grounded and not p.rolling and not p.spindash
 
 
 ## Animación de la carga del peel-out según CS.G (ver PEELOUT_ANIM_*).
@@ -802,12 +843,13 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
 	foot_offset = foot_offset_for(p, anim, d)
-	wall_offset = wall_offset_for(p, anim, d)
+	wall_offset = wall_offset_for(p, anim, d, f if skin.wall_contact_per_frame() else -1)
 	slope_drop = 0.0
 	if not classic_rotation and p.grounded and rotation_angle != 0:
 		slope_drop = slope_drop_for(p, rotation_angle)
 	# El desplazamiento gira con el sprite: sigue la normal del suelo.
-	sprite.position = Vector2(wall_offset, foot_offset + slope_drop).rotated(radians).round()
+	sprite.position = Vector2(wall_offset, foot_offset + slope_drop).rotated(radians).round() \
+			+ Vector2(skin.draw_shift(p, anim))
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
@@ -854,31 +896,34 @@ static func foot_line(d: PlayerAnimationData.Direction) -> int:
 
 ## Desplazamiento horizontal pegado a la pared (A55): coloca la columna opaca
 ## más salida justo en el último píxel libre (centro + lado * (10 + wall_gap)).
-static func wall_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
+static func wall_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction,
+		image_index := -1) -> int:
 	var wall_side := p.character.wall_side()
-	if index != ANIM_WALL or wall_side == 0:
+	if wall_side == 0 or not PlayerArt.skin_for(p.character_id).hugs_wall(p, index):
 		return 0
 	var side := 1 if wall_side > 0 else -1
-	return side * (C.PUSH_SENSOR_DISTANCE + p.character.wall_gap() - wall_reach(d, side))
+	return side * (C.PUSH_SENSOR_DISTANCE + p.character.wall_gap() - wall_reach(d, side, image_index))
 
 
-## Alcance lateral opaco máximo de la animación hacia side (-1 izquierda,
-## 1 derecha), en px desde el hotspot hasta la columna opaca más salida.
-## Usa el máximo de sus cuadros para que el dibujo no tiemble entre ellos.
-static func wall_reach(d: PlayerAnimationData.Direction, side: int) -> int:
+## Alcance lateral opaco de la animación hacia side (-1 izquierda, 1 derecha),
+## en px desde el hotspot hasta la columna opaca más salida. Sin image_index, el
+## máximo de sus cuadros para que el dibujo no tiemble entre ellos.
+static func wall_reach(d: PlayerAnimationData.Direction, side: int, image_index := -1) -> int:
 	if not _wall_reaches.has(d):
-		var left := 0
-		var right := 0
+		var reaches: Array[Vector2i] = []
+		var most := Vector2i.ZERO
 		for i in d.frame_count():
 			var image := d.textures[i].get_image()
 			if image.is_compressed():
 				image.decompress()
 			var used := image.get_used_rect()
-			if used.size == Vector2i.ZERO:
-				continue
 			var hs := d.hotspots[i]
-			left = maxi(left, hs.x - used.position.x)
-			right = maxi(right, used.end.x - 1 - hs.x)
-		_wall_reaches[d] = Vector2i(left, right)
-	var pair: Vector2i = _wall_reaches[d]
+			var reach := Vector2i.ZERO
+			if used.size != Vector2i.ZERO:
+				reach = Vector2i(hs.x - used.position.x, used.end.x - 1 - hs.x)
+			reaches.append(reach)
+			most = most.max(reach)
+		reaches.append(most)  # la última entrada (índice -1) es el máximo
+		_wall_reaches[d] = reaches
+	var pair: Vector2i = _wall_reaches[d][image_index]
 	return pair.x if side < 0 else pair.y

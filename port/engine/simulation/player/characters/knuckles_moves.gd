@@ -77,6 +77,10 @@ func pose_frame() -> int:
 	return climb.pose_frame()
 
 
+func pose_offset() -> Vector2i:
+	return climb.rest_offset()
+
+
 func wall_side() -> int:
 	return climb.side if climb.state != KnucklesClimb.State.NONE else 0
 

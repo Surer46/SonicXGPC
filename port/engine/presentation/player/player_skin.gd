@@ -36,6 +36,26 @@ func foot_line_override(_state: int) -> int:
 	return NO_ANIM
 
 
+## Imagen que se dibuja en ese estado en lugar de la del ritmo; NO_ANIM = anima.
+func fixed_frame(_p: Player, _state: int) -> int:
+	return NO_ANIM
+
+
+## true si el dibujo se arrima a la pared agarrada (CharacterMoves.wall_side).
+func hugs_wall(_p: Player, state: int) -> bool:
+	return state == PlayerAnimator.ANIM_WALL
+
+
+## true si se arrima cada imagen por separado; false, todas por la que más sale.
+func wall_contact_per_frame() -> bool:
+	return false
+
+
+## Desplazamiento propio del dibujo, en px, además del de los pies y la pared.
+func draw_shift(_p: Player, _state: int) -> Vector2i:
+	return Vector2i.ZERO
+
+
 ## Objetos cuyas imágenes usa este personaje.
 func handles() -> Array[int]:
 	var list: Array[int] = [body_handle]
