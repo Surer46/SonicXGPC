@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 11 · cerradas 10 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 14 · cerradas 12 · por revisar 0 · en curso o en cola 2
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 17:31
+- **Actualizado:** 2026-12-25 17:42
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -14,6 +14,9 @@
 | T306 | A313: Hidden Palace 1 de 2: sacar la sala de las Super Emeralds (terreno, dibujo y datos) | aceptada | Neon | 1 | 296 788 | 3280 files changed, 240819 insertions(+), 9706 deletions(-) | [auditoría](auditoria-2026-12-24-T306.md) |
 | T307 | A314: Hidden Palace 2 de 2: la sala jugable, sin tarjeta de presentacion | aceptada | Neon, Gemini | 5 | 630 836 | 3391 files changed, 253358 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T307.md) |
 | T308 | A315: el motor acepta cualquier zona: carpeta de datos, agua, audio, HUD y tiempo los entrega la zona | aceptada | Claude Code | 1 | 337 856 | 3347 files changed, 247876 insertions(+), 9775 deletions(-) | [auditoría](auditoria-2026-12-24-T308.md) |
-| T309 | A316: icono de Tails bolita con sus dos colas y repeticiones que guardan el botón de cambio | bloqueada | Claude Code | 1 | 144 547 | 3421 files changed, 257677 insertions(+), 9803 deletions(-) | [auditoría](auditoria-2026-12-25-T309.md) |
+| T309 | A316: icono de Tails bolita con sus dos colas y repeticiones que guardan el botón de cambio | descartada | Claude Code | 1 | 144 547 | 3421 files changed, 257677 insertions(+), 9803 deletions(-) | [auditoría](auditoria-2026-12-25-T309.md) |
 | T310 | A317: icono de Tails bolita con sus colas y repeticiones con el botón de cambio (remate mecánico de A316) | aceptada | Mecánico | 1 | 0 | 3463 files changed, 260784 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T310.md) |
 | T311 | A318: icono de Tails bolita con las dos colas juntas, como en el juego | aceptada | Mecánico | 2 | 0 | 3465 files changed, 260776 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T311.md) |
+| T312 | A319: fases especiales: las líneas amarillas enmarcan el borde de la pista, como en el original | aceptada | Mecánico | 1 | 0 | 3484 files changed, 262555 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T312.md) |
+| T313 | A320: fases especiales: el marcador de anillos y los números de los resultados son los del original | verificando | Mecánico | 1 | 0 | 3484 files changed, 262553 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T313.md) |
+| T314 | A321: fases especiales con el marcador de la demo de 2007: discos RINGS y TIME | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T314.md) |
