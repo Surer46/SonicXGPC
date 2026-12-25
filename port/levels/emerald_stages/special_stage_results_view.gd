@@ -2,7 +2,7 @@ class_name SpecialStageResultsView
 extends CanvasLayer
 ## Pantalla de resultados de la fase especial (#485-#522).
 ## Lee SpecialStageResults y UserSettings.active().doomsday_form; nunca modifica
-## la simulación. Usa UiText de presentation/ui para los contadores numéricos.
+## la simulación.
 
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
 
@@ -16,9 +16,9 @@ var _super_msg_sprite: Sprite2D = null
 var _ring_label: Sprite2D = null
 var _perfect_label: Sprite2D = null
 var _total_label: Sprite2D = null
-var _ring_value: UiText = null
-var _perfect_value: UiText = null
-var _total_value: UiText = null
+var _ring_value: SpecialStageCounter = null
+var _perfect_value: SpecialStageCounter = null
+var _total_value: SpecialStageCounter = null
 var _exit_fade_rect: ColorRect = null
 
 ## Por cada una de las 7 fases: {stone, super_color, chaos_small, sparkle}.
@@ -189,14 +189,11 @@ func _make_sprite(node_name: String) -> Sprite2D:
 	return sp
 
 
-func _make_counter(node_name: String) -> UiText:
-	var txt := UiText.new()
-	txt.name = node_name
-	txt.selected = true
-	txt.align = UiText.Align.RIGHT
-	txt.text = "0"
-	_root.add_child(txt)
-	return txt
+func _make_counter(node_name: String) -> SpecialStageCounter:
+	var counter := SpecialStageCounter.new()
+	counter.name = node_name
+	_root.add_child(counter)
+	return counter
 
 
 func _sync_titles() -> void:

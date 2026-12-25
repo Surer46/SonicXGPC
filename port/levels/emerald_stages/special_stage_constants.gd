@@ -281,7 +281,10 @@ const OBJ_NOTICE_TOP_APPEAR := "Active 7"
 const OBJ_CARD_RIBBON := "Card"
 const OBJ_CARD_WORD1 := "Active 50"
 const OBJ_CARD_WORD2 := "Active 51"
+const OBJ_HUD_LABEL := "GUI_ScoreTimeRings "
 const OBJ_HUD_SLASH := "Active 60"
+## Cifras 0 a 9 de los contadores.
+const DIGIT_HANDLES := ["53", "121", "2347", "2363", "2364", "2365", "2366", "2367", "2368", "2369"]
 const OBJ_RESULTS_TITLE := "GetEmeraldText"
 const OBJ_RESULTS_SUPER_MSG := "Active 17"
 const OBJ_RESULTS_RING_BONUS := "RingBonusText"
@@ -335,11 +338,17 @@ const CARD_WORD2_Y := 118.0
 const CARD_MIN_TOP_GAP := 6.0
 
 const HUD_LAYER := 10
-const HUD_MARGIN_X := 12
-const HUD_MARGIN_Y := 10
-const HUD_ROW_GAP := 4
-const HUD_SLASH_GAP := 3
-const HUD_GOAL_WIDE_SHIFT_X := 10
+## Marcador del original: posiciones de «GUI_ScoreTimeRings », «Active 60»,
+## «finalmaskrings» y «finalmaskbonustime 2» en la pantalla de 320x240. Los
+## números van por su esquina inferior derecha.
+const HUD_LABEL_POS := Vector2(13.0, 53.0)
+const HUD_SLASH_POS := Vector2(34.0, 109.0)
+const HUD_RINGS_POS := Vector2(34.0, 118.0)
+const HUD_GOAL_POS := Vector2(60.0, 127.0)
+## Lo que se ve del marcador, con tres cifras a cada lado.
+const HUD_RECT := Rect2(7.0, 88.0, 63.0, 39.0)
+## #84: con metas de tres cifras, la meta se corre a la derecha.
+const HUD_GOAL_WIDE_SHIFT_X := 10.0
 const HUD_GOAL_WIDE_THRESHOLD := 100
 
 ## Botón de pausa táctil (decisión de Zuy, 2026-12-24: arriba centrado en zona segura).
@@ -382,10 +391,10 @@ const RESULTS_LABEL_X := 142.0
 const RESULTS_RING_LABEL_Y := 122.0
 const RESULTS_PERFECT_LABEL_Y := 121.0
 const RESULTS_TOTAL_LABEL_Y := 122.0
-const RESULTS_COUNTER_RIGHT_X := 248.0
-const RESULTS_RING_VALUE_Y := 126.0
-const RESULTS_PERFECT_VALUE_Y := 145.0
-const RESULTS_TOTAL_VALUE_Y := 164.0
+const RESULTS_COUNTER_RIGHT_X := 230.0
+const RESULTS_RING_VALUE_Y := 134.0
+const RESULTS_PERFECT_VALUE_Y := 153.0
+const RESULTS_TOTAL_VALUE_Y := 172.0
 const RESULTS_BG_COLOR := Color(248.0 / 255.0, 248.0 / 255.0, 248.0 / 255.0, 1.0)
 const RESULTS_STONE_TINT := Color(0.58, 0.58, 0.62, 1.0)
 

@@ -1,7 +1,7 @@
 class_name SpecialStageHud
 extends CanvasLayer
-## HUD de la fase especial: contador de anillos/meta (UiText de presentation/ui)
-## y tarjeta de entrada (#26-#32), anclados a los bordes de la zona segura.
+## HUD de la fase especial: marcador de anillos del original y tarjeta de
+## entrada (#26-#32), anclados a los bordes de la zona segura.
 ## Solo lectura de SpecialStageRun; nunca modifica la simulación.
 
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
@@ -14,10 +14,8 @@ var _safe_rect := Rect2i()
 
 var _root: Node2D = null
 var _rings_group: Node2D = null
-var _rings_label: UiText = null
-var _rings_value: UiText = null
-var _slash_sprite: Sprite2D = null
-var _goal_value: UiText = null
+var _rings_value: SpecialStageCounter = null
+var _goal_value: SpecialStageCounter = null
 
 var _card_group: Node2D = null
 var _card_ribbon: Sprite2D = null
@@ -91,12 +89,8 @@ func is_card_visible() -> bool:
 func rings_counter_rect() -> Rect2:
 	if _rings_group == null or not _rings_group.visible:
 		return Rect2()
-	var w_top := float(UiText.text_width(_rings_label.text))
-	var slash_w := float(_slash_sprite.texture.get_width()) if _slash_sprite.texture != null else 0.0
-	var w_bot := float(UiText.text_width(_rings_value.text)) + slash_w + float(UiText.text_width(_goal_value.text)) + float(SpecialStageConstants.HUD_SLASH_GAP * 2)
-	var row_h := float(UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD)
-	var total_h := row_h * 2.0 + float(SpecialStageConstants.HUD_ROW_GAP)
-	return Rect2(_rings_group.position, Vector2(maxf(w_top, w_bot), total_h))
+	return Rect2(_rings_group.position + SpecialStageConstants.HUD_RECT.position,
+			SpecialStageConstants.HUD_RECT.size)
 
 
 func card_rects() -> Array[Rect2]:
@@ -131,30 +125,14 @@ func _ensure_nodes() -> void:
 	_rings_group.name = "RingsCounter"
 	_root.add_child(_rings_group)
 
-	_rings_label = UiText.new()
-	_rings_label.name = "RingsLabel"
-	_rings_label.selected = true
-	_rings_label.text = "RINGS"
-	_rings_group.add_child(_rings_label)
-
-	_rings_value = UiText.new()
+	_add_rings_sprite("RingsLabel", SpecialStageConstants.OBJ_HUD_LABEL, SpecialStageConstants.HUD_LABEL_POS)
+	_add_rings_sprite("GoalSlash", SpecialStageConstants.OBJ_HUD_SLASH, SpecialStageConstants.HUD_SLASH_POS)
+	_rings_value = SpecialStageCounter.new()
 	_rings_value.name = "RingsValue"
-	_rings_value.selected = false
-	_rings_value.text = "0"
+	_rings_value.position = SpecialStageConstants.HUD_RINGS_POS
 	_rings_group.add_child(_rings_value)
-
-	_slash_sprite = Sprite2D.new()
-	_slash_sprite.name = "GoalSlash"
-	_slash_sprite.centered = false
-	_slash_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var slash_h := SpecialStageAssets.get_frame_handle(SpecialStageConstants.OBJ_HUD_SLASH, 0, 0)
-	_slash_sprite.texture = SpecialStageAssets.get_texture(slash_h)
-	_rings_group.add_child(_slash_sprite)
-
-	_goal_value = UiText.new()
+	_goal_value = SpecialStageCounter.new()
 	_goal_value.name = "GoalValue"
-	_goal_value.selected = true
-	_goal_value.text = "30"
 	_rings_group.add_child(_goal_value)
 
 	_card_group = Node2D.new()
@@ -166,37 +144,37 @@ func _ensure_nodes() -> void:
 	_card_word2 = _make_card_sprite("CardWord2", SpecialStageConstants.OBJ_CARD_WORD2)
 
 
+func _add_rings_sprite(node_name: String, obj_name: String, pos: Vector2) -> void:
+	var sp := _make_sprite(node_name, obj_name)
+	sp.position = pos
+	_rings_group.add_child(sp)
+
+
 func _make_card_sprite(node_name: String, obj_name: String) -> Sprite2D:
+	var sp := _make_sprite(node_name, obj_name)
+	_card_group.add_child(sp)
+	return sp
+
+
+static func _make_sprite(node_name: String, obj_name: String) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.name = node_name
 	sp.centered = false
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var h := SpecialStageAssets.get_frame_handle(obj_name, 0, 0)
-	sp.texture = SpecialStageAssets.get_texture(h)
-	_card_group.add_child(sp)
+	sp.texture = SpecialStageAssets.get_texture(SpecialStageAssets.get_frame_handle(obj_name, 0, 0))
 	return sp
 
 
 func _layout_rings_counter() -> void:
 	if _rings_group == null:
 		return
-	var row_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	_rings_group.position = Vector2(
-		float(_safe_rect.position.x + SpecialStageConstants.HUD_MARGIN_X),
-		float(_safe_rect.position.y + SpecialStageConstants.HUD_MARGIN_Y)
+		float(_safe_rect.position.x),
+		floorf((float(view_size.y) - SpecialStageConstants.BASE_VIEW_HEIGHT) * 0.5)
 	)
-	_rings_label.position = Vector2.ZERO
-	var row2_y := float(row_h + SpecialStageConstants.HUD_ROW_GAP)
-	_rings_value.position = Vector2(0.0, row2_y)
-	var rings_w := float(UiText.text_width(_rings_value.text))
-	var gap := float(SpecialStageConstants.HUD_SLASH_GAP)
-	var slash_w := float(_slash_sprite.texture.get_width()) if _slash_sprite.texture != null else 0.0
-	var slash_h := float(_slash_sprite.texture.get_height()) if _slash_sprite.texture != null else float(row_h)
-	_slash_sprite.position = Vector2(rings_w + gap, row2_y + floorf((float(row_h) - slash_h) * 0.5))
-	var goal_x := rings_w + gap + slash_w + gap
+	_goal_value.position = SpecialStageConstants.HUD_GOAL_POS
 	if _run != null and _run.ring_goal >= SpecialStageConstants.HUD_GOAL_WIDE_THRESHOLD:
-		goal_x += 1.0
-	_goal_value.position = Vector2(goal_x, row2_y)
+		_goal_value.position.x += SpecialStageConstants.HUD_GOAL_WIDE_SHIFT_X
 
 
 func _update_card() -> void:
