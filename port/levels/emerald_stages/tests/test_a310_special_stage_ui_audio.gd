@@ -449,3 +449,24 @@ func test_audio_panning_music_lifecycle_and_pause_menu() -> Variant:
 	audio.free()
 	_restore_ui_state(saved)
 	return true
+
+
+func test_esmeraldas_hyper_en_pixeles_enteros() -> Variant:
+	var saved := _save_ui_state()
+	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.HYPER
+	var results := SpecialStageResults.new()
+	results.start(3, PhysicsConstants.CHARACTER_SONIC, 10, false,
+			[true, true, false, false, false, false, false])
+	var view := SpecialStageResultsView.new()
+	view.setup(results, Vector2i(427, 240))
+	var bad := ""
+	for i in 200:
+		results.step()
+		view.sync()
+		for slot in 3:
+			var pos: Vector2 = view.emerald_slot_state(slot)["chaos_pos"]
+			if pos != pos.floor():
+				bad = "esmeralda %d a medio píxel en el tick %d: %s" % [slot + 1, i, str(pos)]
+	view.free()
+	_restore_ui_state(saved)
+	return true if bad.is_empty() else bad

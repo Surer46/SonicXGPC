@@ -78,7 +78,9 @@ func _build_pedestals() -> void:
 		var chaos := Sprite2D.new()
 		chaos.name = "ChaosEmerald%d" % stage
 		chaos.texture = chaos_tex
-		chaos.centered = true
+		# 19 px de ancho: centrada quedaría a medio píxel y perdería la simetría.
+		chaos.centered = false
+		chaos.offset = -(chaos_tex.get_size() * 0.5).floor()
 		chaos.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		chaos.position = Vector2(pos.x, pos.y + CHAOS_OFFSET_Y)
 		chaos.visible = false
