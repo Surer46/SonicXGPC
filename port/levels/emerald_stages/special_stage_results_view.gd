@@ -281,9 +281,8 @@ func _sync_hyper_slot(
 	var rest_center := center - Vector2(0.0, SpecialStageConstants.RESULTS_HYPER_RISE_HEIGHT)
 	if had_before:
 		chaos.visible = true
-		chaos.scale = Vector2.ONE
 		chaos.modulate = Color.WHITE
-		chaos.position = rest_center - c_sz * 0.5
+		chaos.position = _whole_pixel(rest_center, c_sz)
 		sparkle.visible = false
 		return
 	if not is_won_now or _results.hyper_rise_ticks <= 0:
@@ -294,11 +293,9 @@ func _sync_hyper_slot(
 	var p := _results.hyper_rise_progress()
 	var ease_p := 1.0 - pow(1.0 - p, 2.0)
 	var cur_center := center.lerp(rest_center, ease_p)
-	var sc := lerpf(0.6, 1.0, minf(1.0, p * 2.0))
 	chaos.visible = true
-	chaos.scale = Vector2(sc, sc)
 	chaos.modulate = Color(1.0, 1.0, 1.0, clampf(p * 2.5, 0.0, 1.0))
-	chaos.position = cur_center - (c_sz * sc) * 0.5
+	chaos.position = _whole_pixel(cur_center, c_sz)
 
 	var sparkle_window := SpecialStageConstants.RESULTS_HYPER_RISE_TICKS + SpecialStageConstants.RESULTS_HYPER_SPARKLE_TICKS
 	var elapsed := _results.timer - SpecialStageConstants.RESULTS_EMERALD_REVEAL_TICK
@@ -317,6 +314,11 @@ func _sync_hyper_slot(
 		sparkle.position = cur_center - sp_hs
 	else:
 		sparkle.visible = false
+
+
+## La esmeralda chica mide 19 px: a medio píxel perdería la simetría.
+static func _whole_pixel(center: Vector2, size: Vector2) -> Vector2:
+	return (center - size * 0.5).floor()
 
 
 func _sync_scores() -> void:
