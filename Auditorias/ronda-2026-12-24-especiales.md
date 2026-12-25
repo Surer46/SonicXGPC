@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 14 · cerradas 12 · por revisar 0 · en curso o en cola 2
+- **Tareas:** 14 · cerradas 13 · por revisar 0 · en curso o en cola 1
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 17:42
+- **Actualizado:** 2026-12-25 17:43
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -18,5 +18,5 @@
 | T310 | A317: icono de Tails bolita con sus colas y repeticiones con el botón de cambio (remate mecánico de A316) | aceptada | Mecánico | 1 | 0 | 3463 files changed, 260784 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T310.md) |
 | T311 | A318: icono de Tails bolita con las dos colas juntas, como en el juego | aceptada | Mecánico | 2 | 0 | 3465 files changed, 260776 insertions(+), 9818 deletions(-) | [auditoría](auditoria-2026-12-25-T311.md) |
 | T312 | A319: fases especiales: las líneas amarillas enmarcan el borde de la pista, como en el original | aceptada | Mecánico | 1 | 0 | 3484 files changed, 262555 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T312.md) |
-| T313 | A320: fases especiales: el marcador de anillos y los números de los resultados son los del original | verificando | Mecánico | 1 | 0 | 3484 files changed, 262553 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T313.md) |
-| T314 | A321: fases especiales con el marcador de la demo de 2007: discos RINGS y TIME | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T314.md) |
+| T313 | A320: fases especiales: el marcador de anillos y los números de los resultados son los del original | aceptada | Mecánico | 1 | 0 | 3486 files changed, 262574 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T313.md) |
+| T314 | A321: fases especiales con el marcador de la demo de 2007: discos RINGS y TIME | en cola | Mecánico | 1 | 0 | — | [auditoría](auditoria-2026-12-25-T314.md) |
