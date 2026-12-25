@@ -281,8 +281,6 @@ const OBJ_NOTICE_TOP_APPEAR := "Active 7"
 const OBJ_CARD_RIBBON := "Card"
 const OBJ_CARD_WORD1 := "Active 50"
 const OBJ_CARD_WORD2 := "Active 51"
-const OBJ_HUD_LABEL := "GUI_ScoreTimeRings "
-const OBJ_HUD_SLASH := "Active 60"
 ## Cifras 0 a 9 de los contadores.
 const DIGIT_HANDLES := ["53", "121", "2347", "2363", "2364", "2365", "2366", "2367", "2368", "2369"]
 const OBJ_RESULTS_TITLE := "GetEmeraldText"
@@ -338,17 +336,21 @@ const CARD_WORD2_Y := 118.0
 const CARD_MIN_TOP_GAP := 6.0
 
 const HUD_LAYER := 10
-## Marcador del original: posiciones de «GUI_ScoreTimeRings », «Active 60»,
-## «finalmaskrings» y «finalmaskbonustime 2» en la pantalla de 320x240. Los
-## números van por su esquina inferior derecha.
-const HUD_LABEL_POS := Vector2(13.0, 53.0)
-const HUD_SLASH_POS := Vector2(34.0, 109.0)
-const HUD_RINGS_POS := Vector2(34.0, 118.0)
-const HUD_GOAL_POS := Vector2(60.0, 127.0)
-## Lo que se ve del marcador, con tres cifras a cada lado.
-const HUD_RECT := Rect2(7.0, 88.0, 63.0, 39.0)
-## #84: con metas de tres cifras, la meta se corre a la derecha.
-const HUD_GOAL_WIDE_SHIFT_X := 10.0
+## Marcador de la demo de 2007 (su frame 8, pantalla de 320x240). Los números van
+## por su esquina inferior derecha. RINGS se ancla a la izquierda y TIME a la derecha.
+const HUD_ASSETS := "res://assets/special_stages/demo_hud/"
+const HUD_RINGS_PANEL := Rect2(13.0, 78.0, 76.0, 82.0)
+const HUD_SLASH_POS := Vector2(38.0, 117.0)
+const HUD_RINGS_POS := Vector2(46.0, 126.0)
+const HUD_GOAL_POS := Vector2(83.0, 145.0)
+const HUD_TIME_PANEL := Rect2(233.0, 78.0, 75.0, 82.0)
+const HUD_TIME_POS := Vector2(296.0, 137.0)
+## Aparece fundiéndose al irse la tarjeta (eventos 29, 30 y 70 de la demo).
+const HUD_SHOW_TICK := CARD_EXIT_START_TICK
+const HUD_FADE_TICKS := 26
+## Segundos de la cuenta atrás por fase (eventos 238 a 244). El recorrido acaba
+## antes: aquí el tiempo solo informa.
+const TIME_START := [125, 125, 125, 125, 125, 125, 150]
 const HUD_GOAL_WIDE_THRESHOLD := 100
 
 ## Botón de pausa táctil (decisión de Zuy, 2026-12-24: arriba centrado en zona segura).

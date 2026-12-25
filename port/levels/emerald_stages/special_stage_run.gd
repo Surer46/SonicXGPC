@@ -23,6 +23,8 @@ var roads := SpecialStageRoads.new()
 
 var input_source: InputSource = null
 var tick_count: int = 0
+## Ticks de reloj: se para al llegar a la esmeralda o al fallar.
+var clock_ticks: int = 0
 var course_distance: float = 0.0
 var finish_distance: float = 0.0
 var intro_remaining: float = SpecialStageConstants.INTRO_WAIT_TICKS
@@ -70,6 +72,7 @@ func setup(
 	_scanner_active = true
 
 	tick_count = 0
+	clock_ticks = 0
 	course_distance = 0.0
 	intro_remaining = SpecialStageConstants.INTRO_WAIT_TICKS
 	running = false
@@ -94,10 +97,17 @@ func is_perfect() -> bool:
 	return not runner.was_hit
 
 
+func seconds_left() -> int:
+	var start: int = SpecialStageConstants.TIME_START[stage_number - 1]
+	return maxi(0, start - clock_ticks / Engine.physics_ticks_per_second)
+
+
 func tick() -> void:
 	if finished:
 		return
 	tick_count += 1
+	if not emerald_reached and not failing:
+		clock_ticks += 1
 	var inp := input_source.poll() if input_source != null else InputState.new()
 	var dt := speed_factor
 

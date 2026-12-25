@@ -58,19 +58,21 @@ func test_entry_card_hud_and_safe_area_all_views() -> Variant:
 			_restore_ui_state(saved)
 			return "Tarjeta de entrada no visible en tick 45 (%s)" % str(vsize)
 
-		var rings_rect := stage.hud.rings_counter_rect()
-		if rings_rect.size.x <= 0.0 or not safe.encloses(rings_rect):
-			var err := "Contador de anillos fuera de zona segura en %s: %s vs %s" % [
-				str(vsize), str(rings_rect), str(safe)
-			]
-			stage.free()
-			_restore_ui_state(saved)
-			return err
-
 		# Al pasar tick 180 la tarjeta desaparece.
 		for _i in 140:
 			stage.step()
 		var card_after := stage.hud.is_card_visible()
+		# El marcador aparece al irse la tarjeta: 125 s menos los 3 ya pasados.
+		var time_left := stage.run.seconds_left()
+		for rect: Rect2 in [stage.hud.rings_counter_rect(), stage.hud.time_counter_rect()]:
+			if not rect.has_area() or not safe.encloses(rect):
+				stage.free()
+				_restore_ui_state(saved)
+				return "Marcador fuera de zona segura en %s: %s vs %s" % [str(vsize), str(rect), str(safe)]
+		if time_left != 122:
+			stage.free()
+			_restore_ui_state(saved)
+			return "TIME a los 185 ticks: %d, esperado 122" % time_left
 		stage.free()
 		if card_after:
 			_restore_ui_state(saved)

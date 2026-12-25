@@ -1,7 +1,8 @@
 class_name SpecialStageCounter
 extends Node2D
 ## Número con las cifras del original (contadores de Fusion «finalmaskrings»,
-## «Ring Bonus», «Perfect» y «Total»). Como en Fusion, position es la esquina
+## «Ring Bonus», «Perfect» y «Total») o, con big, las del TIME de la demo de
+## 2007. Como en Fusion, position es la esquina
 ## inferior derecha: el número crece hacia la izquierda.
 
 var text := "0":
@@ -10,9 +11,18 @@ var text := "0":
 			text = v
 			queue_redraw()
 
+var big := false:
+	set(v):
+		big = v
+		_load_digits()
+
+## Cifras 0 a 9, cargadas mientras viva el número.
+var _digits: Array[Texture2D] = []
+
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_load_digits()
 
 
 func text_size() -> Vector2:
@@ -32,5 +42,14 @@ func _draw() -> void:
 func _textures() -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
 	for digit in text:
-		out.append(SpecialStageAssets.get_texture(SpecialStageConstants.DIGIT_HANDLES[digit.to_int()]))
+		out.append(_digits[digit.to_int()])
 	return out
+
+
+func _load_digits() -> void:
+	_digits.clear()
+	for n in 10:
+		_digits.append(
+			load(SpecialStageConstants.HUD_ASSETS + "big_%d.png" % n) if big
+			else SpecialStageAssets.get_texture(SpecialStageConstants.DIGIT_HANDLES[n])
+		)
