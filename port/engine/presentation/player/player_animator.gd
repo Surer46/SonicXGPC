@@ -1,7 +1,8 @@
 class_name PlayerAnimator
 extends Node2D
 ## Animador del jugador (bloque A10): dibuja a un Player con los sprites
-## originales de PlayerSkin_Sonic (object_handle 372) según su estado.
+## originales de su personaje según su estado. Lo común está aquí; los objetos
+## y las animaciones de cada uno, en su PlayerSkin (A300).
 ##
 ## - SOLO DIBUJO: lee el estado del target y nunca escribe en él ni en el
 ##   nivel. La física y los replays no cambian con o sin animador.
@@ -21,9 +22,10 @@ extends Node2D
 
 const C = preload("res://engine/physics_constants.gd")
 
-# --- Índices de animación de PlayerSkin_Sonic (docs/INVENTARIO.md) ----------
-# Cada uno cita la fila de la tabla «PlayerSkin_Sonic» de INVENTARIO y el
-# estado Y de Fusion que la elige (eventos a=17 de F9/F10).
+# --- Estados de animación (docs/INVENTARIO.md) ------------------------------
+# Numerados como PlayerSkin_Sonic: cada uno cita la fila de su tabla en
+# INVENTARIO y el estado Y de Fusion que la elige (eventos a=17 de F9/F10).
+# PlayerSkin.body_anim() los traduce a la animación de cada personaje.
 const ANIM_IDLE := 0        # fila 0: Y==0 & R==0 & T==0 (espera, bucle @22)
 const ANIM_WALK := 1        # fila 1: Y==1 & N==0
 const ANIM_RUN := 2         # fila 2: N==0 & Int(B)<=7 & Y==2
@@ -48,6 +50,12 @@ const ANIM_WALL := 28           # fila 28: Y==49 (pegado a la pared; F9 #915, F1
 ## fila 15: colgado de un brazo del Rotate Block (A40; Player.hang_wheel). Una
 ## sola imagen por dirección (10226/10227) a velocidad 12.
 const ANIM_HANG := 15
+## Vuelo y nado (Y 20..23; CharacterMoves.Pose). PlayerSkin_Sonic no los tiene:
+## van fuera de su rango de índices. Subiendo no hay imagen distinta.
+const ANIM_FLY := 100
+const ANIM_FLY_TIRED := 101
+const ANIM_SWIM := 102
+const ANIM_SWIM_TIRED := 103
 
 # --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = CharacterMoves.pose_ticks) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
@@ -179,11 +187,15 @@ const PROCESS_PRIORITY := 100
 @export var target: Node2D = null
 ## Objeto Active de Fusion con los sprites. Cambia con la ficha del jugador.
 @export var object_handle := SONIC_OBJECT_HANDLE
-## Personaje al que corresponde object_handle.
+## Personaje al que corresponden object_handle y skin.
 var _art_character := C.CHARACTER_SONIC
+var skin: PlayerSkin = PlayerArt.skin_for(C.CHARACTER_SONIC)
+## Colas; null hasta que hay un personaje que las tenga.
+var tail: PlayerTail = null
 
 ## Estado de la animación (solo lectura desde fuera).
 var data: PlayerAnimationData = null
+## Estado que se dibuja (ANIM_*); su índice en el objeto es skin.body_anim().
 var anim := -1
 var direction := DIR_RIGHT
 var frame := 0
@@ -282,6 +294,7 @@ func tick() -> void:
 		advance(anim_speed(p, anim, d.speed))
 	rotation_angle = _update_rotation(p, anim)
 	_place(p, current_direction())
+	_draw_tail(p, true)
 
 
 ## Dibuja al jugador recién colocado sin esperar un tick (A155): solo si aún no
@@ -303,6 +316,18 @@ func show_initial_pose() -> void:
 		return
 	rotation_angle = _update_rotation(p, anim)
 	_place(p, d)
+	_draw_tail(p, false)
+
+
+## Las colas van con el cuerpo ya colocado.
+func _draw_tail(p: Player, advance_tail: bool) -> void:
+	if tail == null:
+		if skin.tail_handle == 0:
+			return
+		tail = PlayerTail.new()
+		add_child(tail)
+		move_child(tail, 0)  # detrás del cuerpo
+	tail.update(p, skin, anim, sprite.position, sprite.visible, classic_rotation, advance_tail)
 
 
 ## Parte común de tick() y show_initial_pose(): carga los datos y pone la
@@ -312,10 +337,15 @@ func _prepare_draw() -> Player:
 	var p := target as Player
 	if p != null and p.character_id != _art_character:
 		_art_character = p.character_id
-		object_handle = PlayerArt.handle_for(_art_character)
+		skin = PlayerArt.skin_for(_art_character)
+		object_handle = skin.body_handle
 		data = null
 		anim = -1
+		if tail != null:
+			tail.visible = false
 	if p != null and data == null:
+		for handle in skin.handles():
+			PlayerArt.keep(handle)
 		PlayerArt.keep(object_handle)
 		data = PlayerAnimationData.for_object(object_handle)
 	if p == null or data == null:
@@ -360,9 +390,10 @@ func set_animation(index: int) -> void:
 func current_direction() -> PlayerAnimationData.Direction:
 	if data == null:
 		return null
-	var d := data.get_direction(anim, direction)
+	var index := skin.body_anim(anim)
+	var d := data.get_direction(index, direction)
 	if d == null:
-		d = data.get_direction(anim, DIR_RIGHT)
+		d = data.get_direction(index, DIR_RIGHT)
 	return d
 
 
@@ -428,11 +459,9 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
-	match p.character.pose():
-		CharacterMoves.Pose.WALL_GRAB:
-			return ANIM_WALL
-		CharacterMoves.Pose.PEELOUT_CHARGE:
-			return _peelout_anim(p.character.pose_ticks())
+	var own_pose := _anim_for_pose(p)
+	if own_pose != -1:
+		return own_pose
 	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
 	# #2120 exige apoyado: si un resorte despega en este tick, manda el resorte).
 	# En las demás rampas manda el estado normal (rodando por #2123).
@@ -488,6 +517,24 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 	if p.move_lock == 0 and flat and p.last_input.up and not p.last_input.down:
 		return ANIM_LOOK_UP
 	return ANIM_IDLE
+
+
+## Estado de la habilidad propia en curso (CharacterMoves.pose), o -1.
+static func _anim_for_pose(p: Player) -> int:
+	match p.character.pose():
+		CharacterMoves.Pose.WALL_GRAB:
+			return ANIM_WALL
+		CharacterMoves.Pose.PEELOUT_CHARGE:
+			return _peelout_anim(p.character.pose_ticks())
+		CharacterMoves.Pose.FLY:
+			return ANIM_FLY
+		CharacterMoves.Pose.FLY_TIRED:
+			return ANIM_FLY_TIRED
+		CharacterMoves.Pose.SWIM:
+			return ANIM_SWIM
+		CharacterMoves.Pose.SWIM_TIRED:
+			return ANIM_SWIM_TIRED
+	return -1
 
 
 ## Animación de la carga del peel-out según CS.G (ver PEELOUT_ANIM_*).
@@ -766,9 +813,13 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
 ## que tocar: queda donde lo pone Fusion.
 static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
-	if index == ANIM_WALL:
+	var art := PlayerArt.skin_for(p.character_id)
+	if not art.aligns_feet(index):
 		return 0
-	return p.height_radius + FLOOR_GAP - foot_line(d)
+	var line := art.foot_line_override(index)
+	if line == PlayerSkin.NO_ANIM:
+		line = foot_line(d)
+	return p.height_radius + FLOOR_GAP - line
 
 
 ## En pendiente, la distancia del centro al suelo sobre la normal no es
