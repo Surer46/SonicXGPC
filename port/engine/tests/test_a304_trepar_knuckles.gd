@@ -152,9 +152,9 @@ func test_trepa_un_pixel_por_tick_con_su_fase() -> Variant:
 	got.append([p.pixel_y(), p.character.pose_frame(), p.character.pose()])
 	p.free()
 	return _result(got, [
-		[1088, [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3], CharacterMoves.Pose.CLIMB_UP],
-		[1088, 3, CharacterMoves.Pose.CLIMB_HOLD],
-		[1104, 5, CharacterMoves.Pose.CLIMB_DOWN],
+		[1088, [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4], CharacterMoves.Pose.CLIMB_UP],
+		[1088, 4, CharacterMoves.Pose.CLIMB_HOLD],
+		[1104, 7, CharacterMoves.Pose.CLIMB_DOWN],
 	])
 
 
