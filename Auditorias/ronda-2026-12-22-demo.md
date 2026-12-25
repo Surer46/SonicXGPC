@@ -1,8 +1,8 @@
 # Ronda demo
 
-- **Tareas:** 20 · cerradas 20 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 3 318 889
-- **Actualizado:** 2026-12-22 20:22
+- **Tareas:** 21 · cerradas 21 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 3 539 863
+- **Actualizado:** 2026-12-25 17:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -26,3 +26,4 @@
 | T194 | A202: la cápsula de Final Fall 2 es sólida y sin bloques rojos | aceptada | Claude Code | 2 | 248 366 | 844 files changed, 74120 insertions(+), 1384 deletions(-) | [auditoría](auditoria-2026-12-22-T194.md) |
 | T195 | A203: el destello blanco del jefe llena toda la pantalla en AUTO | aceptada | Gemini | 2 | 169 526 | 830 files changed, 72926 insertions(+), 1369 deletions(-) | [auditoría](auditoria-2026-12-22-T195.md) |
 | T196 | A204: silencio desde que cae el jefe final hasta la música de victoria | aceptada | Gemini | 2 | 110 434 | 808 files changed, 70976 insertions(+), 1268 deletions(-) | [auditoría](auditoria-2026-12-22-T196.md) |
+| T305 | A312: Demo 1: Tails, Knuckles y las fases 1 a 4 disponibles en la version publicada | aceptada | Claude Code | 1 | 220 974 | 3476 files changed, 261694 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T305.md) |
