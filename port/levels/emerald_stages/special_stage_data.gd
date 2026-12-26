@@ -30,11 +30,6 @@ static func get_marker_rule(marker_type: String) -> Dictionary:
 	return catalog.get(marker_type, {})
 
 
-static func stage_count() -> int:
-	var data := load_all()
-	return (data["stages"] as Array).size()
-
-
 static func clear_cache() -> void:
 	_cache = {}
 

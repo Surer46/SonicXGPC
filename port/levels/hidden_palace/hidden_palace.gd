@@ -47,13 +47,6 @@ func configure(p_target_stage: int, p_won_stages: Array = []) -> void:
 		room.configure(target_stage, won_stages)
 
 
-## Variante para pasar el array de 7 booleanos de SaveStore.
-func set_won_flags(flags: Array) -> void:
-	won_stages = Data.stages_from_flags(flags)
-	if room != null:
-		room.configure(target_stage, won_stages)
-
-
 func _create_zone() -> ZoneRules:
 	return HiddenPalaceRules.create(target_stage, won_stages)
 
