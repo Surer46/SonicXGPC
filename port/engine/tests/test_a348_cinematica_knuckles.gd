@@ -127,12 +127,13 @@ func test_hechos_tiempos_y_determinismo() -> Variant:
 	for t in range(1, KnucklesCutsceneSim.END_TICK + 1):
 		sc.step()
 		if t == 30:
-			_check(errors, is_equal_approx(sim.fade_alpha(), 0.0), "tick 30 telón no desapareció")
 			_check(errors, is_equal_approx(strip.x, strip_x0 - 30.0 * 0.3),
 					"franja no se movió a 0.3 px/tick")
 			var want_de := Vector2(-15.0, -23.0) + Vector2(0.5556, 0.8315) * (0.3 * 30.0)
 			_check(errors, Vector2(de.x, de.y).distance_to(want_de) < 0.01,
 					"Death Egg no siguió dirección 27 a 0.3 px/tick")
+		if t == KnucklesCutsceneSim.FADE_IN_TICKS:
+			_check(errors, is_equal_approx(sim.fade_alpha(), 0.0), "tick 75 telón no desapareció")
 		if t == 12:
 			_check(errors, sim.explosions_spawned() == 2,
 					"deben nacer explosiones cada 6 ticks (esperaba 2 en tick 12, dio %d)" % sim.explosions_spawned())

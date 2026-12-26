@@ -20,7 +20,7 @@ const SKY_COLOR := Color8(8, 48, 216)
 const BASE_WIDTH := 427.0
 const BASE_HEIGHT := 224.0
 
-const FADE_IN_TICKS := 30
+const FADE_IN_TICKS := 75
 const LABEL_HOLD_TICKS := 240
 const LABEL_FADE_TICKS := 34
 const FANG_SOUND_TICK := 390

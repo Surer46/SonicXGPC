@@ -10,10 +10,15 @@ const SCENE_PATH := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tsc
 const THE_DOOMSDAY_SCENE := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const BACKGROUND_COLOR := Color8(64, 64, 224)
 const Z_BACKGROUND := -100
+## Fundidos lentos a negro al enlazar con una segunda cinemática (A352).
+const SECOND_CUTSCENE_FADE_OUT_TICKS := 60
+const SECOND_CUTSCENE_END_DARKEN_FRAMES := 10
+const SECOND_CUTSCENE_SKIP_DARKEN_FRAMES := 45
 
 var _tick: int = 0
 var _background: ColorRect = null
 var _assets: FlightSceneAssets = null
+var _to_second_cutscene: bool = false
 
 
 ## Lo que LevelGate carga en hilo antes de que haga falta (A245).
@@ -72,6 +77,9 @@ func _prepare_scene() -> void:
 	_background.z_index = Z_BACKGROUND
 	add_child(_background)
 	_sim = DeathEggFallSim.new()
+	_to_second_cutscene = _has_second_cutscene()
+	if _to_second_cutscene:
+		sim().set_fade_out_ticks(SECOND_CUTSCENE_FADE_OUT_TICKS)
 	_assets = FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
 
 
@@ -99,6 +107,18 @@ func _step_sim() -> int:
 func _cutscene_done() -> bool:
 	var s := sim()
 	return s != null and s.is_finished()
+
+
+func _has_second_cutscene() -> bool:
+	return scene_file_path != "" \
+			and MenuRoutes.launched_act_scene == scene_file_path \
+			and CharacterCatalog.second_cutscene(MenuRoutes.launched_character_id) != ""
+
+
+func _exit_darken_frames(skipped: bool) -> int:
+	if not _to_second_cutscene:
+		return 0
+	return SECOND_CUTSCENE_SKIP_DARKEN_FRAMES if skipped else SECOND_CUTSCENE_END_DARKEN_FRAMES
 
 
 func _next_scene_path() -> String:

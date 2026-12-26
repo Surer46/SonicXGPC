@@ -37,6 +37,15 @@ func set_side_band(band: float) -> void:
 		_tornado.pos.x = _tornado_entry_x(_tornado.alt_a)
 
 
+## Duración del fundido final a negro en ticks reales.
+func set_fade_out_ticks(ticks: int) -> void:
+	_fade_out_ticks = maxi(1, ticks)
+
+
+func fade_out_ticks() -> int:
+	return _fade_out_ticks
+
+
 ## Reinicia toda la simulación a su estado inicial determinista (tick 0).
 func reset() -> void:
 	_rng = RandomNumberGenerator.new()
@@ -197,7 +206,7 @@ func step() -> void:
 
 	if _fade_in_elapsed < FADE_IN_TICKS:
 		_fade_in_elapsed += 1
-	if _fade_out_started and _fade_out_elapsed < FADE_OUT_TICKS:
+	if _fade_out_started and _fade_out_elapsed < _fade_out_ticks:
 		_fade_out_elapsed += 1
 
 	_skip_hint.visible = (_real_tick >= SKIP_HINT_SHOW_TICKS and _real_tick < SKIP_HINT_HIDE_TICKS)
@@ -243,7 +252,7 @@ func skip() -> void:
 	if _finished:
 		return
 	_fade_out_started = true
-	_fade_out_elapsed = FADE_OUT_TICKS
+	_fade_out_elapsed = _fade_out_ticks
 	_finish()
 
 
@@ -296,7 +305,7 @@ func logic_tick() -> int:
 ## Opacidad del fundido RGB(0, 0, 8) en [0..1].
 func fade_alpha() -> float:
 	if _fade_out_started:
-		return clampf(float(_fade_out_elapsed) / float(FADE_OUT_TICKS), 0.0, 1.0)
+		return clampf(float(_fade_out_elapsed) / float(_fade_out_ticks), 0.0, 1.0)
 	if _fade_in_elapsed < FADE_IN_TICKS:
 		return clampf(1.0 - float(_fade_in_elapsed) / float(FADE_IN_TICKS), 0.0, 1.0)
 	return 0.0

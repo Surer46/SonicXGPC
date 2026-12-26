@@ -176,11 +176,12 @@ func _input(event: InputEvent) -> void:
 func skip() -> void:
 	if _finished:
 		return
-	if _sim != null:
-		_sim.call("skip")
-	if _view != null:
-		_view.call("sync")
-	_finish()
+	if _exit_darken_frames(true) <= 0:
+		if _sim != null:
+			_sim.call("skip")
+		if _view != null:
+			_view.call("sync")
+	_finish(true)
 
 
 func _is_skip_input(event: InputEvent) -> bool:
@@ -226,18 +227,23 @@ func _apply_music_volume(volume_pct: int) -> void:
 	player.volume_db = MUTED_DB if linear <= 0.0 else linear_to_db(linear)
 
 
-func _finish() -> void:
+func _finish(skipped: bool = false) -> void:
 	if _finished:
 		return
 	_finished = true
 	if _audio != null and is_instance_valid(_audio):
 		_audio.stop_music()
+	var darken: int = _exit_darken_frames(skipped)
 	var next_path := _next_scene_path()
 	next_scene_requested.emit(next_path)
-	if auto_change_scene and next_path != "" and is_inside_tree():
-		var tree := get_tree()
+	if auto_change_scene and next_path != "":
+		var tree: SceneTree = get_tree() if is_inside_tree() else null
+		if tree == null and get_parent() != null:
+			var main := Engine.get_main_loop() as SceneTree
+			if main != null and get_parent() == main.root:
+				tree = main
 		if tree != null:
-			LevelGate.go(tree, next_path)
+			LevelGate.go(tree, next_path, darken)
 
 
 func _apply_layout() -> void:
@@ -297,6 +303,10 @@ func _cutscene_done() -> bool:
 
 func _next_scene_path() -> String:
 	return ""
+
+
+func _exit_darken_frames(_skipped: bool) -> int:
+	return 0
 
 
 func _layout_scene() -> void:
