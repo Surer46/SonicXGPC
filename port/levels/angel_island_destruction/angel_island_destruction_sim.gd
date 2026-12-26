@@ -34,7 +34,6 @@ var _whiteout_tick: int = -1
 var _final_sound_ticks: int = D.final_sound_ticks()
 
 var _tornado_state: int = TornadoState.PARKED
-var _tornado_anim: int = 0
 var _tornado_explosions: int = 0
 var _tornado_leg1_done: float = 0.0
 var _tornado_exit_x: float = 468.0
@@ -89,7 +88,7 @@ func _spawn_initial_actors() -> void:
 
 	var tor := _add_actor("tornado", D.HANDLE_TORNADO, AngelIslandDestructionActor.SOURCE_COMPLETE,
 			D.TORNADO_START.x, D.TORNADO_START.y, D.Z_TORNADO)
-	_data.setup_anim(tor, _tornado_anim, 0, 0, false)
+	_data.setup_anim(tor, 0, 0, 0, false)
 
 	var veil := _add_actor("veil_ao8", D.HANDLE_VEIL_AO8, AngelIslandDestructionActor.SOURCE_DEMO,
 			0.0, 0.0, D.Z_VEIL_AO8, "alpha", D.ALPHA_VEIL)
@@ -108,13 +107,6 @@ func _spawn_cloud(id: String, handle: int, x: float, y: float, z: int, spd: floa
 func _spawn_static(id: String, handle: int, x: float, y: float, z: int) -> void:
 	var a := _add_actor(id, handle, AngelIslandDestructionActor.SOURCE_DEMO, x, y, z)
 	_data.setup_anim(a, 0, 0, 0, false)
-
-
-func set_tornado_character(anim_idx: int) -> void:
-	_tornado_anim = 1 if anim_idx == 1 else 0
-	var tor := _get_actor("tornado")
-	if tor != null:
-		_data.setup_anim(tor, _tornado_anim, 0, 0, false)
 
 
 func set_view_width(view_width: float) -> void:
@@ -449,10 +441,6 @@ func actors() -> Array[AngelIslandDestructionActor]:
 	return _actors
 
 
-func death_egg_phase() -> int:
-	return _death_egg_phase
-
-
 func glow_started_tick() -> int:
 	return _glow_started_tick
 
@@ -467,11 +455,6 @@ func tornado_state() -> int:
 
 func tornado_explosion_count() -> int:
 	return _tornado_explosions
-
-
-func tornado_position() -> Vector2:
-	var tor := _get_actor("tornado")
-	return Vector2(tor.x, tor.y) if tor != null else Vector2.ZERO
 
 
 func whiteout_alpha() -> float:

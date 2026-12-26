@@ -1,31 +1,14 @@
 class_name KnucklesCutscene
-extends Node2D
+extends CutsceneScene
 ## Escena de la cinemática de Knuckles antes de Final Fall 1 (A348).
 ##
 ## Conecta KnucklesCutsceneSim con KnucklesCutsceneView, el audio (música
 ## Knuckles Cutscene al 64 % y efecto Eggmobile) y el aviso SKIP adaptable.
 
-signal next_scene_requested(scene_path: String)
-
 const SCENE_PATH := "res://levels/knuckles_cutscene/knuckles_cutscene.tscn"
 const FINAL_FALL_1_SCENE := "res://levels/final_fall/act_1/final_fall_1.tscn"
-const Z_UI := 1300
-const MUTED_DB := -80.0
 
-var auto_change_scene: bool = true
-var auto_step: bool = true
-var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
-
-var _setup_done: bool = false
-var _finished: bool = false
-var _follows_window: bool = false
-var _last_music_volume: int = -1
-var _audio: GameAudio = null
-var _sim: KnucklesCutsceneSim = null
-var _view: KnucklesCutsceneView = null
-var _skip_hint: SkipHint = null
-var _mount: CutsceneMount = null
-var _held: Array[Resource] = []
+var _seed: int = KnucklesCutsceneSim.DEFAULT_SEED
 var _main_assets: FlightSceneAssets = null
 var _de_assets: FlightSceneAssets = null
 
@@ -40,242 +23,64 @@ func prewarm_paths() -> Dictionary:
 	}
 
 
-func _notification(what: int) -> void:
-	MenuGoBack.handle_notification(self, what, _on_go_back_request)
-
-
-func _on_go_back_request() -> void:
-	if not _setup_done or _finished:
-		return
-	skip()
-
-
-func _ready() -> void:
-	if _setup_done or _mount != null:
-		return
-	_prepare(ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args())),
-			null, null, KnucklesCutsceneSim.DEFAULT_SEED)
-	ScreenMode.apply(get_window(), view_size)
-	_follows_window = true
-	_mount = CutsceneMount.new()
-	_mount.name = "Mount"
-	add_child(_mount)
-	_mount.mounted.connect(_on_mounted)
-	_mount.start(_mount_steps(), LevelGate.entry_color(Color.BLACK),
-			func() -> Array: return _view.materials(), 0)
-
-
-func is_staged_setup_complete() -> bool:
-	return _mount == null
-
-
-func staged_stage_name() -> String:
-	return "DONE" if _mount == null else _mount.stage_name()
-
-
-func resize_view(view: Vector2i) -> void:
-	view_size = view
-	_apply_layout()
-
-
-func _process(_delta: float) -> void:
-	if not _follows_window:
-		return
-	var view := ScreenMode.follow_window(get_window(), view_size)
-	if view != Vector2i.ZERO:
-		resize_view(view)
-
-
-func _exit_tree() -> void:
-	if _audio != null and is_instance_valid(_audio):
-		_audio.on_screen_exit()
-		var player := _audio.music_player()
-		if player != null:
-			player.volume_db = 0.0
-
-
 func setup(
 	p_size: Vector2i = Vector2i.ZERO,
-	p_mobile: Variant = null,
+	_p_mobile: Variant = null,
 	p_audio: GameAudio = null,
 	p_seed: int = KnucklesCutsceneSim.DEFAULT_SEED
 ) -> bool:
-	if _setup_done:
-		return true
-	if _mount != null:
-		_mount.flush()
-		return _setup_done
-	_prepare(p_size, p_mobile, p_audio, p_seed)
-	for step_call: Callable in _mount_steps().values():
-		step_call.call()
-	_on_mounted()
-	return _setup_done
+	if not _setup_done and _mount == null:
+		_seed = p_seed
+	return _setup_scene(p_size, p_audio)
 
 
-func _on_mounted() -> void:
-	_mount = null
-	if _view == null or _skip_hint == null:
-		return
-	if _audio != null and is_instance_valid(_audio):
-		_audio.play_music(KnucklesCutsceneSim.MUSIC_ID, false)
-	_apply_music_volume(_sim.music_volume())
-	_setup_done = true
+func sim() -> KnucklesCutsceneSim:
+	return _sim as KnucklesCutsceneSim
 
 
-func _prepare(p_size: Vector2i, _p_mobile: Variant, p_audio: GameAudio, p_seed: int) -> void:
-	_held = LevelGate.held_resources(SCENE_PATH)
-	view_size = p_size if p_size.x > 0 and p_size.y > 0 \
-			else ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	_audio = p_audio if p_audio != null else GameAudio.shared()
+func view() -> KnucklesCutsceneView:
+	return _view as KnucklesCutsceneView
 
-	_sim = KnucklesCutsceneSim.new()
-	_sim.reset(p_seed)
-	_sim.set_view_width(float(view_size.x))
-	_sim.sound_requested.connect(_on_sound_requested)
-	_sim.music_stopped.connect(_on_music_stopped)
-	_sim.finished.connect(_finish)
+
+func _scene_path() -> String:
+	return SCENE_PATH
+
+
+func _mount_warmup_frames() -> int:
+	return 0
+
+
+func _music_id() -> String:
+	return KnucklesCutsceneSim.MUSIC_ID
+
+
+func _prepare_scene() -> void:
+	var s := KnucklesCutsceneSim.new()
+	s.reset(_seed)
+	s.set_view_width(float(view_size.x))
+	s.finished.connect(_finish)
+	_sim = s
 	_main_assets = FlightSceneAssets.load_from_json(KnucklesCutsceneSim.ESCENA_JSON_PATH)
 	_de_assets = FlightSceneAssets.load_from_json(KnucklesCutsceneSim.DEATH_EGG_JSON_PATH)
 
 
-func _mount_steps() -> Dictionary:
-	return {"VIEW": _build_view, "HINTS": _build_hints}
-
-
 func _build_view() -> void:
-	_view = KnucklesCutsceneView.new()
-	_view.name = "CutsceneView"
-	add_child(_view)
-	if not _view.setup(_sim, view_size, _main_assets, _de_assets):
+	var v := KnucklesCutsceneView.new()
+	v.name = "CutsceneView"
+	add_child(v)
+	_view = v
+	if not v.setup(sim(), view_size, _main_assets, _de_assets):
 		push_warning("knuckles_cutscene: no se pudo construir la vista")
 
 
-func _build_hints() -> void:
-	_skip_hint = SkipHint.new()
-	_skip_hint.name = "SkipHint"
-	_skip_hint.z_index = Z_UI
-	_skip_hint.setup(KnucklesCutsceneSim.SKIP_HINT_SHOW_TICKS,
-			KnucklesCutsceneSim.SKIP_HINT_HIDE_TICKS)
-	add_child(_skip_hint)
-	_apply_layout()
-
-
-func _physics_process(_delta: float) -> void:
-	if auto_step:
-		step()
-
-
-func step() -> void:
-	if not _setup_done or _finished:
-		return
-	_sim.step()
-	if _skip_hint != null:
-		_skip_hint.step(_sim.tick_count())
-	if _view != null:
-		_view.sync()
-
-
-func _input(event: InputEvent) -> void:
-	if not _setup_done or _finished or event == null:
-		return
-	if UiInput.is_emulated_mouse(event):
-		return
-	if _skip_hint != null:
-		_skip_hint.observe_input(event)
-	if _is_skip_input(event):
-		skip()
-		var vp := get_viewport()
-		if vp != null:
-			vp.set_input_as_handled()
-
-
-func skip() -> void:
-	if _finished:
-		return
-	if _sim != null:
-		_sim.skip()
-	if _view != null:
-		_view.sync()
-	_finish()
-
-
-func _is_skip_input(event: InputEvent) -> bool:
-	if event is InputEventScreenTouch:
-		return (event as InputEventScreenTouch).pressed
-	if event is InputEventJoypadButton:
-		var jb := event as InputEventJoypadButton
-		if jb.pressed and jb.button_index == JOY_BUTTON_START:
-			return true
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		if k.pressed and not k.echo and (k.keycode == KEY_P or k.physical_keycode == KEY_P):
-			return true
-	return UiInput.is_accept(event)
-
-
-func _on_sound_requested(sound_id: String) -> void:
-	if _audio != null and is_instance_valid(_audio):
-		_audio.play_effect(sound_id)
-
-
-func _on_music_stopped() -> void:
-	if _audio != null and is_instance_valid(_audio):
-		_audio.stop_music()
-
-
-func _apply_music_volume(volume_pct: int) -> void:
-	if volume_pct == _last_music_volume:
-		return
-	_last_music_volume = volume_pct
-	if _audio == null or not is_instance_valid(_audio):
-		return
-	var player := _audio.music_player()
-	if player == null:
-		return
-	var linear := clampf(float(volume_pct) / 100.0, 0.0, 1.0)
-	player.volume_db = MUTED_DB if linear <= 0.0 else linear_to_db(linear)
-
-
-func _finish() -> void:
-	if _finished:
-		return
-	_finished = true
-	if _audio != null and is_instance_valid(_audio):
-		_audio.stop_music()
+func _next_scene_path() -> String:
 	var next_path := FINAL_FALL_1_SCENE
 	if MenuRoutes.launched_act_scene == scene_file_path:
 		MenuRoutes.launched_act_scene = next_path
-	next_scene_requested.emit(next_path)
-	if auto_change_scene and next_path != "" and is_inside_tree():
-		var tree := get_tree()
-		if tree != null:
-			LevelGate.go(tree, next_path)
+	return next_path
 
 
-func _apply_layout() -> void:
-	if _sim != null:
-		_sim.set_view_width(float(view_size.x))
-	if _view != null:
-		_view.set_view_size(view_size)
-	if _skip_hint != null:
-		_skip_hint.layout(view_size)
-
-
-func is_finished() -> bool:
-	return _finished
-
-
-func sim() -> KnucklesCutsceneSim:
-	return _sim
-
-
-func view() -> KnucklesCutsceneView:
-	return _view
-
-
-func input_hints() -> UiInputHints:
-	return _skip_hint.input_hints() if _skip_hint != null else null
-
-
-func skip_hint() -> SkipHint:
-	return _skip_hint
+func _layout_scene() -> void:
+	var s := sim()
+	if s != null:
+		s.set_view_width(float(view_size.x))

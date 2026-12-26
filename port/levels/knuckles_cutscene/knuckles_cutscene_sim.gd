@@ -130,7 +130,6 @@ var _next_exp_id: int = 1
 var _fang_start_tick: int = FANG_SOUND_TICK
 var _fang_start_x: float = FANG_BASE_START.x
 var _fang_active: bool = false
-var _fang_entered_tick: int = -1
 var _knuckles_looked: bool = false
 var _knuckles_looked_tick: int = -1
 var _knuckles_running: bool = false
@@ -161,7 +160,6 @@ func reset(p_seed: int = DEFAULT_SEED) -> void:
 	_finished = false
 	_next_exp_id = 1
 	_fang_active = false
-	_fang_entered_tick = -1
 	_knuckles_looked = false
 	_knuckles_looked_tick = -1
 	_knuckles_running = false
@@ -369,7 +367,6 @@ func _step_fang() -> void:
 		_setup_anim(fang, 1, 0)
 	var fang_rect := _actor_rect(fang)
 	if not _knuckles_looked and fang_rect.end.x > -shift_x():
-		_fang_entered_tick = _tick
 		_knuckles_looked = true
 		_knuckles_looked_tick = _tick
 		var knux := actor_by_id("knuckles")
@@ -546,10 +543,6 @@ func actor_by_id(id: String) -> Actor:
 
 func fang_start_tick() -> int:
 	return _fang_start_tick
-
-
-func fang_entered_tick() -> int:
-	return _fang_entered_tick
 
 
 func knuckles_looked_tick() -> int:
