@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 23 · cerradas 23 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 24 · cerradas 24 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 18:56
+- **Actualizado:** 2026-12-25 19:30
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -29,3 +29,4 @@
 | T321 | A328: Vuelta de la fase especial con la tarjeta del acto, bombas que no se anticipan, orilla de la pista y teletransportador sólido | aceptada | Mecánico | 1 | 0 | 3562 files changed, 265260 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T321.md) |
 | T322 | A329: Spin Dash con dos teclas de salto y escudo eléctrico con más atracción | aceptada | Mecánico | 1 | 0 | 3566 files changed, 265491 insertions(+), 9826 deletions(-) | [auditoría](auditoria-2026-12-25-T322.md) |
 | T323 | A330: la púa de TIME en la punta del marcador, como en SCORE y RINGS | aceptada | Mecánico | 1 | 0 | 3570 files changed, 265695 insertions(+), 9835 deletions(-) | [auditoría](auditoria-2026-12-25-T323.md) |
+| T324 | A331: observaciones de Zuy del 25-dic (resorte, Tails, música, TIME, Fang, fundidos y contacto) | aceptada | Mecánico | 1 | 0 | 3577 files changed, 265938 insertions(+), 9876 deletions(-) | [auditoría](auditoria-2026-12-25-T324.md) |
