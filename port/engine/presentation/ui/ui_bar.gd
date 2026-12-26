@@ -14,6 +14,11 @@ var value: int = 0:
 		_invalidate()
 
 
+## Segmentos llenos de un valor entre low y high.
+static func segments_for(amount: int, low: int, high: int) -> int:
+	return roundi(float(amount - low) / float(high - low) * UiStyle.BAR_SEGMENTS)
+
+
 static func compose_image_for(bar_value: int, is_selected: bool) -> Image:
 	if not UiStyle.ensure_loaded():
 		return null

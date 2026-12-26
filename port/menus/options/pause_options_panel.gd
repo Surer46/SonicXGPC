@@ -215,6 +215,8 @@ func step() -> void:
 		return
 	if _background != null and _background.visible:
 		_background.step()
+	if not _touch_mode:
+		_classic.step()
 	if _capture.capturing:
 		_capture.step()
 		if not _capture.capturing:

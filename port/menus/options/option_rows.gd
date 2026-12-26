@@ -224,6 +224,8 @@ static func _bar_row(settings: UserSettings, id: String, label: String) -> Dicti
 	return {
 		"id": id, "label": label, "type": "bar", "value": OptionValues.number(settings, id),
 		"min": spec.x, "max": spec.y, "step": spec.z,
+		# El volumen se oye mientras se arrastra; lo demás, al soltar.
+		"live": id == "music_volume" or id == "sfx_volume",
 	}
 
 
