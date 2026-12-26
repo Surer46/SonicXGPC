@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 13 · cerradas 13 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 14 · cerradas 14 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 03:44
+- **Actualizado:** 2026-12-26 04:04
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -19,3 +19,4 @@
 | T350 | A359 y A360: la vista previa del editor no corta la música del menú y Knuckles no sale de la vista contra Fang | aceptada | Mecánico | 1 | 0 | 3810 files changed, 280117 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T350.md) |
 | T351 | A361: en Data Select cada zona se juega desde su Acto 1 | aceptada | Mecánico | 1 | 0 | 3814 files changed, 280333 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T351.md) |
 | T352 | A362: al caer tras saltar rodando, Sonic pisa el suelo que se ve | aceptada | Mecánico | 3 | 0 | 3818 files changed, 280513 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T352.md) |
+| T353 | A363: la plataforma de piedra y pasto suena al caer, y CLASSIC se inclina sin tirones | aceptada | Mecánico | 1 | 0 | 3827 files changed, 280837 insertions(+), 10507 deletions(-) | [auditoría](auditoria-2026-12-26-T353.md) |
