@@ -13,6 +13,8 @@ Usage (from worktree root):
 from __future__ import annotations
 
 import argparse
+import array
+import io
 import json
 import shutil
 import struct
@@ -39,6 +41,10 @@ MUSIC_MIN_MS = 10_000
 # destruido suena con la "Explosion" de la demo original; "boom" es el mismo
 # archivo y no se exporta. "S3K_6B" es el sonido de reanudar la partida (Zuy).
 PORT_ONLY_SOUNDS: tuple[str, ...] = ("Explosion", "S3K_6B")
+
+# Zumbidos cortos que la escena original repite: vueltas enteras y milisegundos
+# de más en los que se apagan, para que no se corten de golpe (Zuy).
+REPEATED_SOUNDS: dict[str, tuple[int, int]] = {"Eggmobile": (2, 1500)}
 
 _MP3_BITRATES: dict[tuple[int, int], tuple[int, ...]] = {
     (1, 1): (0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448),
@@ -298,6 +304,34 @@ def convert_wav_extensible(data: bytes, name: str) -> bytes | None:
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
+def repeat_with_fade(data: bytes, loops: int, fade_ms: int) -> bytes:
+    """Repeat a 16-bit PCM WAV loops times and keep looping while it fades out."""
+    with wave.open(io.BytesIO(data)) as wav_in:
+        params = wav_in.getparams()
+        frames = wav_in.readframes(params.nframes)
+    if params.sampwidth != 2:
+        raise ValueError(f"Se esperaba PCM de 16 bits, no {params.sampwidth * 8}")
+    samples = array.array("h", frames)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    channels = params.nchannels
+    fade_frames = params.framerate * fade_ms // 1000
+    out = samples * loops
+    for frame in range(fade_frames):
+        base = (frame % params.nframes) * channels
+        for channel in range(channels):
+            out.append(samples[base + channel] * (fade_frames - frame) // fade_frames)
+    if sys.byteorder == "big":
+        out.byteswap()
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav_out:
+        wav_out.setnchannels(channels)
+        wav_out.setsampwidth(2)
+        wav_out.setframerate(params.framerate)
+        wav_out.writeframes(out.tobytes())
+    return buffer.getvalue()
+
+
 def measure_audio(path: Path) -> tuple[int, int, int]:
     """Return (duracion_ms, frecuencia, canales) for wav, ogg or mp3."""
     suffix = path.suffix.lower()
@@ -348,6 +382,10 @@ def export_from_uses(
         if extension == ".wav":
             converted = convert_wav_extensible(source.read_bytes(), source.name)
         duration_ms, frequency, channels = measure_audio(source)
+        if name in REPEATED_SOUNDS:
+            loops, fade_ms = REPEATED_SOUNDS[name]
+            converted = repeat_with_fade(converted or source.read_bytes(), loops, fade_ms)
+            duration_ms = duration_ms * loops + fade_ms
         category = "musica" if duration_ms >= MUSIC_MIN_MS else "efectos"
         scenes = sorted(set(int(i) for i in uses[name]))
         entries.append(

@@ -168,6 +168,30 @@ class TestExportAudioUnits(unittest.TestCase):
                 source.read_bytes(),
             )
 
+    def test_repeated_sound_plays_whole_loops_and_fades_to_silence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sounds = tmp_path / "sounds"
+            sounds.mkdir()
+            source = sounds / "Eggmobile.wav"
+            loop = struct.pack("<4h", 1000, -1000, 2000, -2000) * 1000
+            with wave.open(str(source), "wb") as wav_file:
+                wav_file.setnchannels(2)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(10000)
+                wav_file.writeframes(loop)
+            out = tmp_path / "out"
+            entry = export_audio.export_from_uses({"Eggmobile": [52]}, sounds, out)[0]
+            loops, fade_ms = export_audio.REPEATED_SOUNDS["Eggmobile"]
+            with wave.open(str(out / entry["archivo"])) as wav_file:
+                frames = wav_file.readframes(wav_file.getnframes())
+                self.assertEqual(wav_file.getnframes(), 2000 * loops + 10 * fade_ms)
+            self.assertEqual(entry["duracion_ms"], 200 * loops + fade_ms)
+            self.assertEqual(frames[: len(loop) * loops], loop * loops)
+            tail = struct.unpack(f"<{20 * fade_ms}h", frames[len(loop) * loops :])
+            self.assertEqual(tail[0], 1000)
+            self.assertLess(max(abs(v) for v in tail[-200:]), 30)
+
     def test_extensible_non_pcm_subformat_raises(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
