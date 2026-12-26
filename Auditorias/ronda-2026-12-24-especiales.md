@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 31 · cerradas 31 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 33 · cerradas 33 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 20:56
+- **Actualizado:** 2026-12-25 21:26
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -37,3 +37,5 @@
 | T329 | A338: estrellas con sonido, ranas enterradas, inclinación clásica y Metal Sonic en HYPER y resultados de fase en pantalla ancha | aceptada | Mecánico | 1 | 0 | 3601 files changed, 267514 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T329.md) |
 | T330 | A339: jugador animado durante la presentación y Metal Sonic por delante de la Master Emerald | aceptada | Mecánico | 1 | 0 | 3605 files changed, 267721 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T330.md) |
 | T331 | A340: el Tornado pequeño de Angel Island sale de detrás de la isla del centro | aceptada | Mecánico | 1 | 0 | 3607 files changed, 267871 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T331.md) |
+| T332 | A341: opción TAILS FLIGHT CANCEL en GAME | aceptada | Mecánico | 1 | 0 | 3611 files changed, 268109 insertions(+), 9995 deletions(-) | [auditoría](auditoria-2026-12-25-T332.md) |
+| T333 | A342: barra de volumen en la interfaz clásica y volumen en vivo | aceptada | Mecánico | 1 | 0 | 3613 files changed, 268291 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T333.md) |
