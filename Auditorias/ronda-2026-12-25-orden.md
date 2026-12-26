@@ -1,0 +1,12 @@
+# Ronda orden
+
+- **Tareas:** 4 · cerradas 1 · por revisar 0 · en curso o en cola 3
+- **Tokens de la ronda:** 37 475
+- **Actualizado:** 2026-12-25 23:11
+
+| Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
+|---|---|---|---|---|---|---|---|
+| T340 | A350: orden: quitar cinco funciones sin uso | aceptada | DeepSeek | 1 | 37 475 | 3756 files changed, 276830 insertions(+), 10078 deletions(-) | [auditoría](auditoria-2026-12-25-T340.md) |
+| T341 | A349: orden: una sola base para las tres cinematicas | corriendo | Neon | 1 | 0 | 3756 files changed, 276861 insertions(+), 10078 deletions(-) | [auditoría](auditoria-2026-12-25-T341.md) |
+| T342 | A351: orden: controles y menús táctiles sin código repetido | corriendo | Claude Code | 1 | 0 | 3756 files changed, 276861 insertions(+), 10078 deletions(-) | [auditoría](auditoria-2026-12-25-T342.md) |
+| T343 | A353: el sonido de la nave de Fang ya no se corta en la cinemática de Knuckles | corriendo | Mecánico | 1 | 0 | 3756 files changed, 276861 insertions(+), 10078 deletions(-) | [auditoría](auditoria-2026-12-25-T343.md) |
