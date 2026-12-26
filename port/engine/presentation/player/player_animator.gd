@@ -622,6 +622,7 @@ static func blink_visible(t: int) -> bool:
 ## y la 22 solo dir 16), y el frenado (ANIM_SKID, F9 #850-#853), que mira en
 ## sentido contrario al avance. Como Sonic 1 (Sonic_Balance fuerza el bit 0 de
 ## status), pero aquí solo en el dibujo: facing_left no cambia.
+## Al resbalar cuesta abajo (move_lock) camina hacia donde pulsa si gsp va a ese lado.
 static func direction_for(p: Player, index: int) -> int:
 	if index == ANIM_BALANCE_RIGHT:
 		return DIR_RIGHT
@@ -633,7 +634,21 @@ static func direction_for(p: Player, index: int) -> int:
 		if p.gsp < 0:
 			return DIR_RIGHT
 		return DIR_RIGHT if p.facing_left else DIR_LEFT
+	var sliding := _sliding_direction(p, index)
+	if sliding != -1:
+		return sliding
 	return DIR_LEFT if p.facing_left else DIR_RIGHT
+
+
+## Dirección de la entrada al resbalar con move_lock (caminar/correr) o -1.
+static func _sliding_direction(p: Player, index: int) -> int:
+	if not p.grounded or p.move_lock <= 0 or not CLASSIC_ROTATING_ANIMS.has(index):
+		return -1
+	if p.last_input.left and not p.last_input.right and p.gsp < 0:
+		return DIR_LEFT
+	if p.last_input.right and not p.last_input.left and p.gsp > 0:
+		return DIR_RIGHT
+	return -1
 
 
 ## El jugador pulsa hacia donde mira (y no hacia el otro lado).
