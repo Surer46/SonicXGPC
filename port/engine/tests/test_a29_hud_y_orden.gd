@@ -285,6 +285,30 @@ func test_h_placas_apiladas_como_la_referencia() -> Variant:
 	return true
 
 
+# A330: las púas de SCORE y TIME quedan igual de separadas de su número y de la
+# punta de su placa; la de TIME ya no se mete entre las cifras.
+func test_h2_pua_de_time_al_final() -> Variant:
+	for layout: String in ["pc", "movil"]:
+		var sc := _scene(SCREEN_16_9, layout)
+		var hud: LevelHud = sc.hud
+		var image := hud.panel.texture.get_image()
+		var left := int(hud.panel.position.x)
+		var gaps: Array = []
+		for row: Array in [[hud.score_node, "score", 10], [hud.time_node, "tiempo", 26]]:
+			var number_end := 0
+			for glyph: Sprite2D in (row[0] as Node2D).get_children():
+				if glyph.visible:
+					number_end = maxi(number_end, int(glyph.position.x + glyph.texture.get_size().x))
+			var used := image.get_region(Rect2i(60, row[2], image.get_width() - 60, 6)).get_used_rect()
+			var first := left + 60 + used.position.x
+			var plate: Rect2i = hud.plates[row[1]].rect
+			gaps.append([first - number_end, plate.end.x - (first + used.size.x)])
+		sc.free()
+		if gaps[0][0] != gaps[1][0] or absi(gaps[0][1] - gaps[1][1]) > 1:
+			return "%s: [al número, a la punta] SCORE %s, TIME %s" % [layout, gaps[0], gaps[1]]
+	return true
+
+
 # A29b: la barra de efectos usa el mismo damero, con la fase contraria.
 func test_i_barra_en_damero() -> Variant:
 	for layout: String in ["pc", "movil"]:
