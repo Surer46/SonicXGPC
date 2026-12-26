@@ -1,8 +1,8 @@
 """Deterministic exporter for the sounds used by ported and next scenes.
 
 Reads the read-only Clickteam Fusion 2.5 .mfa via tools/fusion/mfa_reader.py,
-collects every sound parameter (Sample) used by frames 0, 1, 2, 3, 7, 8, 9 and
-10, copies the matching files from the Sounds folder byte-for-byte into
+collects every sound parameter (Sample) used by the frames in
+FRAME_INDICES, copies the matching files from the Sounds folder byte-for-byte into
 port/assets/audio/musica (>= 10 s) or port/assets/audio/efectos, and writes
 audio.json.
 
@@ -29,8 +29,8 @@ if str(TOOLS_DIR) not in sys.path:
 import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
-FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10)
-EXPECTED_SOUND_COUNT = 102
+FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 52)
+EXPECTED_SOUND_COUNT = 104
 MUSIC_MIN_MS = 10_000
 
 # Muestras que el port necesita aunque ningún evento de los frames portados

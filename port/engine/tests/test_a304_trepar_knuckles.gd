@@ -130,8 +130,8 @@ func test_planeando_se_agarra_en_los_dos_lados() -> Variant:
 	var hold := CharacterMoves.Pose.CLIMB_HOLD
 	var free := KnucklesGlide.State.NONE
 	return _result(got, [
-		[CLIMB, X_RIGHT, false, 1, 10, 10, 0, 0, 0, false, hold, free, ["impact1"]], [true, CLIMB],
-		[CLIMB, X_LEFT, true, -1, 10, 10, 0, 0, 0, false, hold, free, ["impact1"]], [true, CLIMB],
+		[CLIMB, X_RIGHT, false, 1, 10, 10, 0, 0, 0, false, hold, free, ["phut"]], [true, CLIMB],
+		[CLIMB, X_LEFT, true, -1, 10, 10, 0, 0, 0, false, hold, free, ["phut"]], [true, CLIMB],
 	])
 
 

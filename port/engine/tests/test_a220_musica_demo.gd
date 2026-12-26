@@ -44,8 +44,8 @@ func test_ogg_sha256_sin_cambios() -> Variant:
 
 func test_catalogo_original_mas_demo_y_sound_test() -> Variant:
 	var all_entries := AudioCatalog.all_entries()
-	if all_entries.size() != 108:
-		return "total catálogo: %d; esperado 108 (102 original + 6 demo)" % all_entries.size()
+	if all_entries.size() != 110:
+		return "total catálogo: %d; esperado 110 (104 original + 6 demo)" % all_entries.size()
 
 	var orig_count := 0
 	var demo_count := 0
@@ -55,8 +55,8 @@ func test_catalogo_original_mas_demo_y_sound_test() -> Variant:
 			demo_count += 1
 		elif path.begins_with(AudioCatalog.AUDIO_DIR):
 			orig_count += 1
-	if orig_count != 102 or demo_count != 6:
-		return "reparto catálogo: orig=%d demo=%d; esperado 102 y 6" % [orig_count, demo_count]
+	if orig_count != 104 or demo_count != 6:
+		return "reparto catálogo: orig=%d demo=%d; esperado 104 y 6" % [orig_count, demo_count]
 
 	var res: Variant = _expect("SampleNames.INVINCIBLE", SampleNames.INVINCIBLE, "DemoInvincibility")
 	if typeof(res) == TYPE_BOOL:
