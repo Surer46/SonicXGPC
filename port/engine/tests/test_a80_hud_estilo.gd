@@ -155,14 +155,14 @@ func test_c_rotulo_dibujado() -> Variant:
 			_hud(hud, hijo, estilo)
 			sc.player.rings = 5
 			hud.tick()
-			var why := _check_drawn(hud.panel.texture, normal, nombre, estilo)
+			var why := _check_drawn(hud.panel.texture, hud._panel_base(normal), nombre, estilo)
 			if error == "" and why != "":
 				error = "%s, estilo %d, cuadro normal: %s" % [nombre, estilo, why]
 			# RINGS en rojo: 12 ticks sin anillos pasan al segundo cuadro.
 			sc.player.rings = 0
 			for i in 12:
 				hud.tick()
-			why = _check_drawn(hud.panel.texture, rojo, nombre, estilo)
+			why = _check_drawn(hud.panel.texture, hud._panel_base(rojo), nombre, estilo)
 			if error == "" and why != "":
 				error = "%s, estilo %d, cuadro rojo: %s" % [nombre, estilo, why]
 	sc.free()
