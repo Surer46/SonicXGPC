@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 15 · cerradas 15 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 16 · cerradas 16 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 04:21
+- **Actualizado:** 2026-12-26 04:38
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -21,3 +21,4 @@
 | T352 | A362: al caer tras saltar rodando, Sonic pisa el suelo que se ve | aceptada | Mecánico | 3 | 0 | 3818 files changed, 280513 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T352.md) |
 | T353 | A363: la plataforma de piedra y pasto suena al caer, y CLASSIC se inclina sin tirones | aceptada | Mecánico | 1 | 0 | 3827 files changed, 280837 insertions(+), 10507 deletions(-) | [auditoría](auditoria-2026-12-26-T353.md) |
 | T354 | A364: trozos de la plataforma, bajada suave en The Doomsday y rayo a tiempo | aceptada | Mecánico | 1 | 0 | 3831 files changed, 281135 insertions(+), 10518 deletions(-) | [auditoría](auditoria-2026-12-26-T354.md) |
+| T355 | A365: el hueco entre un resorte y la pared ya no atrapa al jugador | aceptada | Mecánico | 3 | 0 | 3836 files changed, 281326 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T355.md) |
