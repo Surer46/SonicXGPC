@@ -11,6 +11,9 @@ extends LevelObject
 ## - #2156: AltVal A > 60 y Y > borde inferior visible + 150 -> se destruye.
 ## - #2157: AltVal A > 60 -> Sample('39lo'), una vez (aquí, una por plataforma).
 
+## Se rompió contra el terreno (#2153). Aviso para dibujar sus trozos.
+signal shattered(block: CrumblingBlock)
+
 const C = preload("res://engine/physics_constants.gd")
 
 var triggered := false
@@ -51,6 +54,7 @@ func step(level: Node) -> void:
 			if d <= 0:
 				_release_all(level)
 				active = false
+				shattered.emit(self)
 				return
 		# #2154: cuenta ticks desde que se pisó.
 		timer += 1

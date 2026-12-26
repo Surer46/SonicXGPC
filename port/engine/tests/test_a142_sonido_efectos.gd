@@ -43,8 +43,8 @@ func test_todas_las_muestras_existen_por_nombre() -> Variant:
 		ObjectSampleNames.BUMPER,
 		SampleNames.WATER_SPLASH, SampleNames.AIR_BELLS, SampleNames.DROWN, SampleNames.WALL_HIT,
 		SampleNames.RING, SampleNames.DASH, SampleNames.FLIGHT_HIT, SampleNames.FLIGHT_EXPLOSION,
-		SampleNames.FLIGHT_BOSS_DEFEAT, SampleNames.FLIGHT_DEFEAT, SampleNames.FLIGHT_LASER_FIRE,
-		SampleNames.FLIGHT_LASER_END, C.PEELOUT_CHARGE_SOUND, C.PEELOUT_DASH_SOUND,
+		SampleNames.FLIGHT_BOSS_DEFEAT, SampleNames.FLIGHT_DEFEAT, SampleNames.FLIGHT_LASER_CHARGE,
+		SampleNames.FLIGHT_LASER_SHOT, C.PEELOUT_CHARGE_SOUND, C.PEELOUT_DASH_SOUND,
 		C.WALLJUMP_STICK_SOUND, C.WALLJUMP_LEAP_SOUND, C.ROTATE_GRAB_SOUND,
 		C.KNUX_ROCK_BREAK_SOUND, C.FANG_SOUND_SHOT, C.FANG_SOUND_TAUNT, C.FANG_SOUND_HIT,
 		C.FANG_SOUND_BOOM, C.GIANT_RING_SOUND, C.EGGMAN_SOUND_SHOT, C.EGGMAN_SOUND_HIT,
@@ -251,19 +251,22 @@ func test_vuelo_derrota_laser_y_jefe() -> Variant:
 	var node := LevelAudio.new()
 	node.attach_flight(lv, audio)
 	lv.boss.laser_started.emit(1, 0.0)
-	var firing := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
-	# Se corta a mano para comprobar que WARNING/ACTIVE no vuelven a pedirlo.
-	audio.stop_sample(SampleNames.FLIGHT_LASER_FIRE)
+	var firing := audio.sample_count(SampleNames.FLIGHT_LASER_CHARGE)
+	# Se corta a mano para comprobar que WARNING no vuelve a pedirlo.
+	audio.stop_sample(SampleNames.FLIGHT_LASER_CHARGE)
 	lv.boss.laser_phase_changed.emit(1, FlightBoss.LaserPhase.WARNING, 0.0)
+	var early := audio.sample_count(SampleNames.FLIGHT_LASER_SHOT)
 	lv.boss.laser_phase_changed.emit(1, FlightBoss.LaserPhase.ACTIVE, 0.0)
-	var refired := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
+	var shot := audio.sample_count(SampleNames.FLIGHT_LASER_SHOT)
+	var refired := audio.sample_count(SampleNames.FLIGHT_LASER_CHARGE)
 	lv.boss.laser_started.emit(2, 0.0)
 	lv.boss.laser_ended.emit(1)
-	var still_firing := audio.sample_count(SampleNames.FLIGHT_LASER_FIRE)
+	var still_firing := audio.sample_count(SampleNames.FLIGHT_LASER_CHARGE)
+	# El segundo se cancela mientras carga: calla la carga y no dispara.
 	lv.boss.laser_ended.emit(2)
-	var res: Variant = _expect("láser", [firing, refired, still_firing,
-		audio.sample_count(SampleNames.FLIGHT_LASER_FIRE),
-		audio.sample_count(SampleNames.FLIGHT_LASER_END)], [1, 0, 1, 0, 2])
+	var res: Variant = _expect("láser", [firing, refired, early, shot, still_firing,
+		audio.sample_count(SampleNames.FLIGHT_LASER_CHARGE),
+		audio.sample_count(SampleNames.FLIGHT_LASER_SHOT)], [1, 0, 0, 1, 1, 0, 1])
 	p.trigger_defeat()
 	p.trigger_defeat()
 	lv.boss.boss_defeated.emit(0.0, 0.0)

@@ -399,6 +399,9 @@ func _step_active(inp: InputState, view_size: Vector2i) -> void:
 	else:
 		vertical_input = 0
 	ysp_sub = _approach(ysp_sub, target_y, PhysicsConstants.FLIGHT_ACCEL_Y)
+	var min_y := PhysicsConstants.FLIGHT_BOUND_TOP_PX * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	var max_y := (view_size.y - PhysicsConstants.FLIGHT_BOUND_BOTTOM_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	ysp_sub = clampi(ysp_sub, -_brake_speed(y_sub - min_y), _brake_speed(max_y - y_sub))
 
 	# 2. Golpe de proyectil o impulso o control horizontal normal.
 	var move_x := 0
@@ -432,8 +435,6 @@ func _step_active(inp: InputState, view_size: Vector2i) -> void:
 	# El límite izquierdo (x = 20) también pone fin al empuje externo.
 	var min_x := PhysicsConstants.FLIGHT_BOUND_LEFT_PX * PhysicsConstants.SUBPIXELS_PER_PIXEL
 	var max_x := (view_size.x - PhysicsConstants.FLIGHT_BOUND_RIGHT_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
-	var min_y := PhysicsConstants.FLIGHT_BOUND_TOP_PX * PhysicsConstants.SUBPIXELS_PER_PIXEL
-	var max_y := (view_size.y - PhysicsConstants.FLIGHT_BOUND_BOTTOM_MARGIN_PX) * PhysicsConstants.SUBPIXELS_PER_PIXEL
 
 	if x_sub <= min_x:
 		x_sub = min_x
@@ -486,6 +487,16 @@ func _step_defeated(view_size: Vector2i) -> void:
 	if y_sub > bottom_limit:
 		PlayerHealth.consume_life(self)
 		fell_off_screen.emit()
+
+
+## Velocidad más alta con la que aún se frena sin pasar de distance_sub (A364).
+static func _brake_speed(distance_sub: int) -> int:
+	var brake := PhysicsConstants.FLIGHT_BOUND_BRAKE_SUB
+	if distance_sub < brake:
+		return maxi(distance_sub, 0)
+	# n pasos de frenado recorren brake * n * (n + 1) / 2.
+	var steps := int((sqrt(1.0 + 8.0 * float(distance_sub) / float(brake)) - 1.0) / 2.0)
+	return steps * brake
 
 
 static func _approach(current: int, target: int, step: int) -> int:

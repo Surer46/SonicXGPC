@@ -32,6 +32,9 @@ const KIND_DEBRIS := &"debris"
 ## Emisor oculto de estela de explosión: 'starl 3' (G220 #2143, #2144, #2146-#2148).
 const KIND_DEBRIS_EMITTER := &"debris_emitter"
 
+## Trozo de plataforma rota: salta, cae y gira.
+const KIND_CHUNK := &"chunk"
+
 # --- Monitor roto ------------------------------------------------------------
 ## 'Effects_Explosion02' en (16, 16) del monitor: #1107, #1108 y siguientes.
 const HANDLE_MONITOR_EXPLOSION := 456
@@ -135,6 +138,25 @@ const HANDLE_SIGN_SPARKLE := 1116
 ## ángulo C (en grados, sentido antihorario de Fusion).
 const HANDLE_ROCK_CHUNK := 872
 
+# --- Plataforma de piedra y pasto rota ---------------------------------------
+## Trozos que crea #2153 (F10 #2080): frame del nivel -> [piedra, pasto]
+## ('bossexplod3' y 'bossexplod1'; 'Platform Fragment 1' y '2').
+const CHUNK_HANDLES := {9: [1046, 1066], 10: [1161, 1340]}
+## [0 piedra / 1 pasto, desplazamiento desde el hotspot de la plataforma].
+const CHUNKS := [[0, Vector2i(1, 18)], [0, Vector2i(-13, 3)], [0, Vector2i(17, 5)],
+	[1, Vector2i(-14, -15)], [1, Vector2i(16, -17)]]
+## #174 (F10 #110): a un lado u otro con velocidad 2 + Random(7).
+const CHUNK_SPEED_BASE := 2
+const CHUNK_SPEED_SPREAD := 7
+## #175-#177: B = -2 - Random(4) px por tick, y B += 0,2 cada tick.
+const CHUNK_RISE_BASE := 2
+const CHUNK_RISE_SPREAD := 4
+const CHUNK_GRAVITY := 0.2
+## #168 / #180: ángulo inicial Random(360) y +3 grados por tick.
+const CHUNK_SPIN_DEG := 3
+## #178: se destruye al pasar el fondo de la vista + 50.
+const CHUNK_BOTTOM_MARGIN := 50
+
 # --- Efectos que piden los jefes y las escenas -------------------------------
 ## effect_requested: nombre del objeto de Fusion -> [handle, anim].
 const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0],
@@ -182,6 +204,9 @@ class Fx:
 	var yf := 0.0
 	var vx := 0.0
 	var vy_a := 0
+	## Velocidad vertical (px por tick) y ángulo (grados) de los trozos.
+	var vy := 0.0
+	var angle := 0
 	## Ticks vividos (1 en el primero).
 	var age := 0
 	## Edad a la que se destruye (iconos).
@@ -297,6 +322,9 @@ func _connect_signals() -> void:
 			b.destroyed.connect(_on_badnik_destroyed)
 		if b is Asteron and not (b as Asteron).exploded.is_connected(_on_asteron_exploded):
 			(b as Asteron).exploded.connect(_on_asteron_exploded)
+	for o: LevelObject in _level.platforms:
+		if o is CrumblingBlock and not (o as CrumblingBlock).shattered.is_connected(_on_block_shattered):
+			(o as CrumblingBlock).shattered.connect(_on_block_shattered)
 	for boss: BossActor in _level.bosses:
 		if not boss.effect_requested.is_connected(_on_event_effect):
 			boss.effect_requested.connect(_on_event_effect)
@@ -477,6 +505,25 @@ func _spawn_monitor(m: Monitor) -> void:
 		var life := ICON_LIFE_SPRING if m.content in ICON_SPRING_CONTENTS else ICON_LIFE
 		var anim: int = ICON_1UP_ANIMS[_character_of(m.breaker)] if m.content == "1up" else 0
 		_spawn(KIND_ICON, ICON_HANDLES[m.content], anim, at, life)
+
+
+## Plataforma de piedra y pasto rota contra el terreno: saltan sus trozos.
+func _on_block_shattered(block: CrumblingBlock) -> void:
+	var at: Vector2i = _hotspot_of.call(block)
+	var handles: Array = CHUNK_HANDLES.get(_level.frame_index, CHUNK_HANDLES[9])
+	for chunk: Array in CHUNKS:
+		var fx := _new_fx(handles[chunk[0]], 0, DIR_RIGHT)
+		if fx == null:
+			continue
+		var side := -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
+		fx.kind = KIND_CHUNK
+		fx.xf = float(at.x + chunk[1].x)
+		fx.yf = float(at.y + chunk[1].y)
+		fx.vx = side * float(CHUNK_SPEED_BASE + _rng.randi_range(0, CHUNK_SPEED_SPREAD - 1)) * FUSION_SPEED_TO_PX
+		fx.vy = -float(CHUNK_RISE_BASE + _rng.randi_range(0, CHUNK_RISE_SPREAD - 1))
+		fx.angle = _rng.randi_range(0, 359)
+		fx.sprite.visible = false
+		_timed.append(fx)
 
 
 ## Personaje de p (su ficha). Sin jugador, Sonic.
@@ -699,6 +746,17 @@ func _update(fx: Fx, spawned_trails: Array[Vector2i]) -> bool:
 			if fx.yf > float(_view_bottom() + DEBRIS_BOTTOM_MARGIN) or fx.age > DEBRIS_MAX_LIFE:
 				return false
 			pos = Vector2i(int(roundf(fx.xf)), int(roundf(fx.yf)))
+		KIND_CHUNK:
+			if fx.age > 1:
+				fx.xf += fx.vx
+				fx.yf += fx.vy
+				fx.vy += CHUNK_GRAVITY
+				fx.angle += CHUNK_SPIN_DEG
+			if fx.yf > float(_view_bottom() + CHUNK_BOTTOM_MARGIN) or fx.age > DEBRIS_MAX_LIFE:
+				return false
+			pos = Vector2i(roundi(fx.xf), roundi(fx.yf))
+			# Fusion gira al revés que Godot.
+			fx.sprite.rotation = -deg_to_rad(fx.angle)
 		KIND_DEBRIS_EMITTER:
 			if fx.age > 1:
 				fx.xf += fx.vx
