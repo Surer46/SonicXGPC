@@ -23,8 +23,8 @@ static func jump(p: Player) -> bool:
 	p.ducking = false
 	p.sound_requested.emit(SampleNames.JUMP)
 	# Sonic_Jump pone primero los radios de pie (19/9). Si ya rodaba solo marca
-	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5: rareza de
-	# Sonic 2 que se porta tal cual (decisión pendiente para Zuy, ver entrega A3).
+	# rolljumping (Sonic_RollJump) y CONSERVA 19/9 sin y += 5; al caer,
+	# Player.stand_up() no lo sube, porque la caja ya es la de pie (A362).
 	p.set_stand_radii()
 	if p.rolling:
 		p.rolljumping = true
@@ -287,9 +287,7 @@ static func _slide_down_wall(p: Player) -> void:
 static func reset_on_floor(p: Player) -> void:
 	# A257: si no cabe de pie, sigue rodando.
 	if p.rolling and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
-		p.rolling = false
-		p.set_stand_radii()
-		p.y_sub -= p.roll_y_shift() << C.SUBPIXEL_SHIFT
+		p.stand_up()
 	p.grounded = true
 	p.pushing = false
 	p.jumping = false

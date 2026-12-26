@@ -306,6 +306,20 @@ func set_stand_radii() -> void:
 	height_radius = character.height_radius
 
 
+## Lo que sube el centro al ponerse de pie con los pies en su sitio: 0 si la caja
+## ya era la de pie, como tras saltar rodando (A362, Sonic_ResetOnFloor de Sonic 3).
+func stand_rise() -> int:
+	return character.height_radius - height_radius
+
+
+## Deja de rodar sin mover los pies.
+func stand_up() -> void:
+	var rise := stand_rise()
+	rolling = false
+	set_stand_radii()
+	y_sub -= rise << C.SUBPIXEL_SHIFT
+
+
 ## Aplica los radios de rodar de la ficha del personaje (sin mover y_sub).
 func set_roll_radii() -> void:
 	width_radius = character.roll_width_radius

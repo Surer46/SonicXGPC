@@ -95,7 +95,7 @@ static func solid_at(p: Player, px: int, py: int) -> bool:
 	return false
 
 
-## A257: ¿cabe de pie al dejar de rodar (el centro sube roll_y_shift)? No si el
+## A257: ¿cabe de pie al dejar de rodar (el centro sube stand_rise)? No si el
 ## centro cruzaría sólido al subir o si la cabeza quedaría tan hundida como la
 ## que detiene body_clip_guard.
 static func can_stand(p: Player) -> bool:
@@ -103,7 +103,7 @@ static func can_stand(p: Player) -> bool:
 		return true
 	var px := p.pixel_x()
 	var py := p.pixel_y()
-	var top := py - p.roll_y_shift()
+	var top := py - p.stand_rise()
 	for y in range(top - C.BODY_CLIP_MARGIN, py):
 		if solid_at(p, px, y):
 			return false
