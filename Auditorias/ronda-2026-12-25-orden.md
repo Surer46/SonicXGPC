@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 9 · cerradas 9 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 10 · cerradas 10 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 01:03
+- **Actualizado:** 2026-12-26 01:24
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -15,3 +15,4 @@
 | T346 | A352: fundido lento a negro entre la caída del Death Egg y la cinemática de Knuckles | aceptada | Neon | 1 | 360 051 | 3783 files changed, 278601 insertions(+), 10441 deletions(-) | [auditoría](auditoria-2026-12-25-T346.md) |
 | T347 | A356: «PORT BY ZUY (HIVERGD)» en la pestaña ENGINE de Options y LEEME de la demo al día | aceptada | Mecánico | 2 | 0 | 3795 files changed, 279448 insertions(+), 10486 deletions(-) | [auditoría](auditoria-2026-12-26-T347.md) |
 | T348 | A357: los mods de controles táctiles figuran como referencia en el README y el LEEME de la demo | aceptada | Mecánico | 2 | 0 | 3799 files changed, 279588 insertions(+), 10490 deletions(-) | [auditoría](auditoria-2026-12-26-T348.md) |
+| T349 | A358: la versión de Windows guarda partidas y opciones en la carpeta data, junto al ejecutable | aceptada | Mecánico | 1 | 0 | 3806 files changed, 279835 insertions(+), 10493 deletions(-) | [auditoría](auditoria-2026-12-26-T349.md) |
