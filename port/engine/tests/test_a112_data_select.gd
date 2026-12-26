@@ -518,7 +518,7 @@ func test_raton_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 	var confirm_phase := ds.phase
 
 	# Tocar botón YES borra ranura 2.
-	var yes_r: Rect2 = ds.classic_view().chrome_node().button_yes_rect()
+	var yes_r: Rect2 = ds.classic_view().chrome_node().confirm_window().answer_rect(1)
 	ds.handle_input(_mouse_btn(yes_r.get_center(), true))
 	var s2_occ := bool(SaveStore.get_slot(2).get("occupied", true))
 
@@ -526,7 +526,7 @@ func test_raton_deslizar_toque_flechas_casillas_y_confirm() -> Variant:
 	ds.handle_input(_key(KEY_LEFT, true))
 	ds.classic_view().snap_camera()
 	ds.handle_input(_key(KEY_ENTER, true))
-	var no_r: Rect2 = ds.classic_view().chrome_node().button_no_rect()
+	var no_r: Rect2 = ds.classic_view().chrome_node().confirm_window().answer_rect(0)
 	ds.handle_input(_mouse_btn(no_r.get_center(), true))
 	var s1_occ := bool(SaveStore.get_slot(1).get("occupied", false))
 

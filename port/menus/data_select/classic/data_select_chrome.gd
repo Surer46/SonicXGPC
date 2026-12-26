@@ -17,11 +17,6 @@ const BANNER_H := 13
 const BANNER_Y_WIDE := 22
 const BANNER_Y_CLASSIC := 21
 
-const DIALOG_W := 228
-const DIALOG_H := 76
-const BUTTON_W := 72
-const BUTTON_H := 20
-const BUTTON_GAP := 14
 const ARROW_EDGE_MARGIN := 2
 const ARROW_HIT_PAD := 8
 
@@ -40,16 +35,6 @@ const COLOR_IND_ACTIVE_BORDER := Color(1.0, 1.0, 1.0, 1.0)
 const COLOR_BANNER_BG := Color(0.48, 0.09, 0.10, 0.96)
 const COLOR_BANNER_BORDER := Color(0.92, 0.24, 0.24, 1.0)
 
-const COLOR_DIM := Color(0.02, 0.01, 0.04, 0.68)
-const COLOR_DIALOG_BG := Color(0.08, 0.04, 0.06, 0.98)
-const COLOR_DIALOG_OUTER := Color(0.88, 0.18, 0.18, 1.0)
-const COLOR_DIALOG_OUTER_CHOICE := COLOR_IND_OCCUPIED
-const COLOR_DIALOG_INNER := Color(0.98, 0.98, 0.98, 1.0)
-const COLOR_BTN_IDLE_BG := Color(0.18, 0.09, 0.10, 1.0)
-const COLOR_BTN_IDLE_BORDER := Color(0.55, 0.30, 0.30, 1.0)
-const COLOR_BTN_SEL_BG := Color(0.22, 0.17, 0.03, 1.0)
-const COLOR_BTN_SEL_BORDER := Color(0.97, 0.85, 0.0, 1.0)
-
 const LABEL_DELETE_MODE := "DELETE MODE"
 
 var _assets = null
@@ -58,27 +43,16 @@ var _card_center_y: int = 120
 var _selected_col: int = 1
 var _delete_mode: bool = false
 var _confirm_open: bool = false
-var _confirm_choice: int = 0 # 0 = izquierda (NO), 1 = derecha (YES)
-## Borrar: marco rojo y Robotnik.
-var _confirm_danger: bool = true
 var _slot_states: Array[Dictionary] = [] # índice 0..7 -> {occupied, game_complete}
 
 var _left_arrow: Sprite2D = null
 var _right_arrow: Sprite2D = null
 var _banner_text: UiText = null
-var _dialog_title: UiText = null
-var _dialog_zone: UiText = null
-var _dialog_robotnik: Sprite2D = null
-var _dialog_cursor: Sprite2D = null
-var _btn_no_text: UiText = null
-var _btn_yes_text: UiText = null
+var _confirm: ClassicConfirm = null
 
 var _indicator_rects: Array[Rect2] = []
 var _indicator_bar_rect: Rect2 = Rect2()
 var _banner_rect: Rect2 = Rect2()
-var _dialog_rect: Rect2 = Rect2()
-var _btn_no_rect: Rect2 = Rect2()
-var _btn_yes_rect: Rect2 = Rect2()
 
 
 func setup(p_assets) -> void:
@@ -87,14 +61,12 @@ func setup(p_assets) -> void:
 	_right_arrow = _make_sprite("NavArrowRight", _assets.arrow_right)
 	_banner_text = _make_text("DeleteBannerText", UiText.Align.CENTER, LABEL_DELETE_MODE)
 	_banner_text.selected = false
-	_dialog_title = _make_text("DialogTitle", UiText.Align.CENTER, "")
-	_dialog_zone = _make_text("DialogZone", UiText.Align.CENTER, "")
-	_dialog_robotnik = _make_sprite("DialogRobotnik", _assets.robotnik_del)
-	_dialog_cursor = _make_sprite("DialogCursor", _assets.cursor)
-	_btn_no_text = _make_text("ButtonNo", UiText.Align.CENTER, "")
-	_btn_yes_text = _make_text("ButtonYes", UiText.Align.CENTER, "")
-	_set_dialog_visible(false)
 	_banner_text.visible = false
+	_confirm = ClassicConfirm.new()
+	_confirm.name = "Confirm"
+	_confirm.visible = false
+	add_child(_confirm)
+	_confirm.setup(_assets.cursor, _assets.robotnik_del)
 
 
 func update_state(state: Dictionary) -> void:
@@ -103,7 +75,6 @@ func update_state(state: Dictionary) -> void:
 	_selected_col = int(state.get("selected_col", 1))
 	_delete_mode = bool(state.get("delete_mode", false))
 	_confirm_open = bool(state.get("confirm_open", false))
-	_confirm_choice = int(state.get("confirm_choice", 0))
 	var raw_slots: Variant = state.get("slots", [])
 	_slot_states.clear()
 	if typeof(raw_slots) == TYPE_ARRAY:
@@ -114,10 +85,10 @@ func update_state(state: Dictionary) -> void:
 	_layout_arrows(safe, int(state.get("min_col", 0)), int(state.get("max_col", 9)))
 	_layout_banner()
 	_layout_indicator(safe)
-	_confirm_danger = bool(state.get("confirm_danger", true))
-	_set_dialog_visible(_confirm_open)
+	_confirm.visible = _confirm_open
 	if _confirm_open:
-		_layout_dialog(str(state["confirm_title"]), str(state["confirm_hint"]), state["confirm_answers"])
+		_confirm.apply(_view_size, str(state["confirm_title"]), str(state["confirm_hint"]),
+				state["confirm_answers"], int(state["confirm_choice"]), bool(state["confirm_danger"]))
 	queue_redraw()
 
 
@@ -160,52 +131,6 @@ func _layout_indicator(safe: Rect2i) -> void:
 		_indicator_rects.append(Rect2(bx, bar_y + INDICATOR_PAD_Y, INDICATOR_BOX_SIZE, INDICATOR_BOX_SIZE))
 
 
-func _layout_dialog(title: String, hint: String, answers: Array) -> void:
-	var dx := int((_view_size.x - DIALOG_W) / 2)
-	var dy := int((_view_size.y - DIALOG_H) / 2) + 12
-	_dialog_rect = Rect2(dx, dy, DIALOG_W, DIALOG_H)
-	_dialog_title.text = title
-	_btn_no_text.text = str(answers[0])
-	_btn_yes_text.text = str(answers[1])
-	# Robotnik ocupa la esquina derecha.
-	var text_x := dx + int((DIALOG_W - (24 if _confirm_danger else 0)) / 2)
-	_dialog_title.selected = false
-	_dialog_title.position = Vector2(text_x, dy + 11)
-	_dialog_zone.text = hint
-	_dialog_zone.selected = false
-	_dialog_zone.position = Vector2(text_x, dy + 25)
-
-	if _dialog_robotnik != null and _dialog_robotnik.texture != null:
-		_dialog_robotnik.position = Vector2(dx + DIALOG_W - 42, dy - 60)
-
-	var total_bw := 2 * BUTTON_W + BUTTON_GAP
-	var btn_x := dx + int((DIALOG_W - total_bw) / 2)
-	var btn_y := dy + DIALOG_H - BUTTON_H - 10
-	_btn_no_rect = Rect2(btn_x, btn_y, BUTTON_W, BUTTON_H)
-	_btn_yes_rect = Rect2(btn_x + BUTTON_W + BUTTON_GAP, btn_y, BUTTON_W, BUTTON_H)
-
-	var text_y := btn_y + int((BUTTON_H - _text_line_height()) / 2)
-	_btn_no_text.selected = (_confirm_choice == 0)
-	_btn_yes_text.selected = (_confirm_choice == 1)
-	_btn_no_text.position = Vector2(btn_x + int(BUTTON_W / 2), text_y)
-	_btn_yes_text.position = Vector2(btn_x + BUTTON_W + BUTTON_GAP + int(BUTTON_W / 2), text_y)
-	_place_dialog_cursor()
-
-
-func _place_dialog_cursor() -> void:
-	if _dialog_cursor == null or _dialog_cursor.texture == null:
-		return
-	var cur_w := int(_dialog_cursor.texture.get_width())
-	var cur_h := int(_dialog_cursor.texture.get_height())
-	var target_rect := _btn_no_rect if _confirm_choice == 0 else _btn_yes_rect
-	var tw := UiText.text_width((_btn_no_text if _confirm_choice == 0 else _btn_yes_text).text)
-	_dialog_cursor.visible = true
-	_dialog_cursor.position = Vector2(
-		target_rect.position.x + (BUTTON_W - tw) * 0.5 - cur_w - 4.0,
-		target_rect.position.y + (BUTTON_H - cur_h) * 0.5
-	)
-
-
 func left_arrow_hit_rect() -> Rect2:
 	if _left_arrow == null or not _left_arrow.visible or _left_arrow.texture == null:
 		return Rect2()
@@ -231,21 +156,8 @@ func indicator_bar_rect() -> Rect2:
 	return _indicator_bar_rect
 
 
-func button_no_rect() -> Rect2:
-	return _btn_no_rect if _confirm_open else Rect2()
-
-
-func button_yes_rect() -> Rect2:
-	return _btn_yes_rect if _confirm_open else Rect2()
-
-
-func _set_dialog_visible(show: bool) -> void:
-	_dialog_title.visible = show
-	_dialog_zone.visible = show
-	_dialog_robotnik.visible = show and _confirm_danger and _dialog_robotnik.texture != null
-	_dialog_cursor.visible = show and _dialog_cursor.texture != null
-	_btn_no_text.visible = show
-	_btn_yes_text.visible = show
+func confirm_window() -> ClassicConfirm:
+	return _confirm
 
 
 func _make_sprite(node_name: String, tex: Texture2D) -> Sprite2D:
@@ -271,7 +183,7 @@ func _draw() -> void:
 	# Barra e indicador de 10 casillas.
 	if _indicator_bar_rect.size != Vector2.ZERO:
 		draw_rect(_indicator_bar_rect, COLOR_BAR_BG, true)
-		_draw_outline(_indicator_bar_rect, COLOR_BAR_BORDER, 1.0)
+		ClassicConfirm.draw_outline(self, _indicator_bar_rect, COLOR_BAR_BORDER, 1.0)
 		for i in _indicator_rects.size():
 			var r := _indicator_rects[i]
 			var active := (i == _selected_col)
@@ -294,31 +206,9 @@ func _draw() -> void:
 						fill = COLOR_IND_CLEAR if bool(sd.get("game_complete", false)) else COLOR_IND_OCCUPIED
 						border = fill
 			draw_rect(r, fill, true)
-			_draw_outline(r, border, 1.0)
+			ClassicConfirm.draw_outline(self, r, border, 1.0)
 
 	# Banner superior DELETE MODE.
 	if _delete_mode and _banner_rect.size != Vector2.ZERO:
 		draw_rect(_banner_rect, COLOR_BANNER_BG, true)
-		_draw_outline(_banner_rect, COLOR_BANNER_BORDER, 1.0)
-
-	# Diálogo modal de confirmación.
-	if _confirm_open and _dialog_rect.size != Vector2.ZERO:
-		draw_rect(Rect2(Vector2.ZERO, Vector2(_view_size)), COLOR_DIM, true)
-		draw_rect(_dialog_rect, COLOR_DIALOG_BG, true)
-		_draw_outline(_dialog_rect, COLOR_DIALOG_OUTER if _confirm_danger else COLOR_DIALOG_OUTER_CHOICE, 2.0)
-		_draw_outline(_dialog_rect.grow(-2.0), COLOR_DIALOG_INNER, 2.0)
-
-		_draw_button(_btn_no_rect, _confirm_choice == 0)
-		_draw_button(_btn_yes_rect, _confirm_choice == 1)
-
-
-func _draw_button(rect: Rect2, focused: bool) -> void:
-	draw_rect(rect, COLOR_BTN_SEL_BG if focused else COLOR_BTN_IDLE_BG, true)
-	_draw_outline(rect, COLOR_BTN_SEL_BORDER if focused else COLOR_BTN_IDLE_BORDER, 1.5 if focused else 1.0)
-
-
-func _draw_outline(rect: Rect2, color: Color, thickness: float) -> void:
-	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, thickness), color, true)
-	draw_rect(Rect2(rect.position.x, rect.end.y - thickness, rect.size.x, thickness), color, true)
-	draw_rect(Rect2(rect.position.x, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
-	draw_rect(Rect2(rect.end.x - thickness, rect.position.y + thickness, thickness, maxf(rect.size.y - 2.0 * thickness, 0.0)), color, true)
+		ClassicConfirm.draw_outline(self, _banner_rect, COLOR_BANNER_BORDER, 1.0)

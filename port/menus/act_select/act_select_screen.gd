@@ -13,6 +13,7 @@ signal act_launched(scene_path: String, character_id: String)
 enum Phase {
 	SELECT,
 	FADE_OUT,
+	FORM_SELECT, # Acto elegido: HYPER o SUPER.
 }
 
 ## Paso de la interfaz clásica: primero el personaje y luego el acto (A297). La
@@ -27,12 +28,15 @@ const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
 const VIEW_CLASSIC := UiStyle.MENU_VIEW_CLASSIC
 
 const FADE_OUT_TICKS := 25
+const FORM_HINT := "YOUR SAVES WILL NOT CHANGE"
 const DEBUG_LABEL := "DEBUG"
 const DEBUG_POS := Vector2i(8, 8)
 
 static var _remembered_scene: String = ""
 ## true tras lanzar un acto desde aquí: la próxima vez se entra eligiendo acto.
 static var _return_to_act := false
+## Última forma elegida aquí; null = todavía ninguna.
+static var _remembered_form: Variant = null
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -52,6 +56,7 @@ var pick_step: PickStep = PickStep.CHARACTER
 var fade_tick: int = 0
 var pending_scene_path: String = ""
 var pending_character_id: String = ""
+var pending_form: UserSettings.DoomsdayForm = UserSettings.DoomsdayForm.HYPER
 var selected_zone_index: int = 0
 var selected_act_index: int = 0
 var selected_character_index: int = 0
@@ -67,6 +72,7 @@ var _characters: Array[Dictionary] = []
 var _chosen_character_id: String = CharacterCatalog.ID_SONIC
 
 var _views := MenuViews.new()
+var _question: FormQuestion = null
 var _debug_label: UiText = null
 var _fade_rect: ColorRect = null
 
@@ -78,6 +84,7 @@ static func remembered_scene() -> String:
 static func reset_remembered_selection() -> void:
 	_remembered_scene = ""
 	_return_to_act = false
+	_remembered_form = null
 
 
 func _notification(what: int) -> void:
@@ -87,7 +94,11 @@ func _notification(what: int) -> void:
 func _on_go_back_request() -> void:
 	if not _setup_done or phase == Phase.FADE_OUT:
 		return
-	if touch_view().is_blinking():
+	if touch_view().is_blinking() or _question.is_blinking():
+		return
+	if phase == Phase.FORM_SELECT:
+		MenuAudio.back()
+		_question.close()
 		return
 	_on_classic_back()
 
@@ -115,6 +126,7 @@ func setup(
 	fade_tick = 0
 	pending_scene_path = ""
 	pending_character_id = ""
+	pending_form = SaveStore.launch_form(false) if _remembered_form == null else _remembered_form
 	selected_zone_index = 0
 	selected_act_index = 0
 	selected_character_index = 0
@@ -161,7 +173,13 @@ func handle_input(event: InputEvent) -> bool:
 	if phase == Phase.FADE_OUT:
 		return false
 
+	var was_touch := touch_view().visible
 	event = _views.observe(event, _sync_views)
+	if phase == Phase.FORM_SELECT:
+		# El toque que cambia de vista no activa nada.
+		if TouchAvailability.is_real_touch_event(event) and not was_touch:
+			return true
+		return _question.handle_input(event)
 	if TouchAvailability.is_real_touch_event(event):
 		return _views.take_touch(event)
 
@@ -294,6 +312,10 @@ func header() -> MenuHeader:
 	return _views.header
 
 
+func form_question() -> FormQuestion:
+	return _question
+
+
 func fade_rect() -> ColorRect:
 	return _fade_rect
 
@@ -344,6 +366,13 @@ func _build_nodes() -> void:
 	_build_classic_view()
 	_views.add_header(self, UiStyle.ACT_SELECT_HEADER_PATH, view_size)
 	_build_touch_view()
+
+	_question = FormQuestion.new()
+	_question.name = "FormQuestion"
+	_question.hint = FORM_HINT
+	add_child(_question)
+	_question.answered.connect(_on_form_answered)
+	_question.closed.connect(func() -> void: phase = Phase.SELECT)
 
 	_fade_rect = ColorRect.new()
 	_fade_rect.name = "WhiteFade"
@@ -458,7 +487,8 @@ func _on_touch_zone_restored(index: int) -> void:
 	_push_state()
 
 
-## Al tocar: elige el acto, lo recuerda y suena. Se juega al acabar el parpadeo.
+## Al tocar: elige el acto, lo recuerda y suena. Al acabar el parpadeo pregunta
+## la forma.
 func _on_touch_act_tapped(index: int) -> void:
 	var acts := current_zone_acts()
 	if index < 0 or index >= acts.size():
@@ -466,13 +496,13 @@ func _on_touch_act_tapped(index: int) -> void:
 	selected_act_index = index
 	_remember_current()
 	_push_state()
-	MenuAudio.start_game()
+	MenuAudio.accept()
 
 
 ## El dedo juega con el personaje elegido, que es el que se ve; el señalado con
 ## las teclas no se toca.
 func _on_touch_act_activated() -> void:
-	_launch_selected_act(_chosen_character_id)
+	_ask_form(_chosen_character_id)
 
 
 ## Pulsar un acto lleva al paso ACTO; si se señalaba un LOCKED, se vuelve al
@@ -537,6 +567,8 @@ func _apply_layout() -> void:
 		return
 
 	_views.layout(view_size)
+	_question.set_layout(view_size, _views.safe, touch_view().visible, touch_view().show_cursor,
+			touch_view().back_button())
 	_debug_label.position = Vector2(_views.safe.position + DEBUG_POS)
 	_fade_rect.size = Vector2(view_size)
 
@@ -619,10 +651,27 @@ func _move_zone(delta: int) -> void:
 func _start_selected_act() -> bool:
 	if not is_selected_character_ready():
 		return false
-	if not _launch_selected_act(selected_character_id()):
+	if not _ask_form(selected_character_id()):
 		return false
-	MenuAudio.start_game()
+	MenuAudio.accept()
 	return true
+
+
+## Abre la pregunta de la forma; el acto se lanza al contestarla.
+func _ask_form(char_id: String) -> bool:
+	if not is_selected_act_playable() or selected_act_scene() == "":
+		return false
+	_remember_current()
+	pending_character_id = char_id
+	phase = Phase.FORM_SELECT
+	_question.open(pending_form)
+	return true
+
+
+func _on_form_answered(form: UserSettings.DoomsdayForm) -> void:
+	pending_form = form
+	_remembered_form = form
+	_launch_selected_act(pending_character_id)
 
 
 ## Empieza el fundido hacia el acto elegido, sin sonido.
@@ -650,7 +699,7 @@ func _finish_fade_out() -> void:
 		return
 	_return_to_act = true
 	MenuAudio.stop_music()
-	MenuRoutes.register_act_launch(target, pending_character_id)
+	MenuRoutes.register_act_launch(target, pending_character_id, "", pending_form)
 	if is_inside_tree():
 		DebugLevelReturn.arm_for_level(get_tree())
 	act_launched.emit(target, pending_character_id)

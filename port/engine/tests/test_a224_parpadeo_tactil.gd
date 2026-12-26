@@ -261,9 +261,9 @@ func test_secuencia_sonido_accion_y_segundo_toque() -> Variant:
 		acts.advance(STEP)
 	if seen != SEQUENCE:
 		err += "actos: secuencia %s. " % seen
-	if scr.phase != ActSelectScreen.Phase.FADE_OUT or _sounds() != 0 \
-			or scr.pending_scene_path != "res://levels/final_fall/act2.tscn":
-		err += "actos: al acabar no jugó ACT 2. "
+	if scr.phase != ActSelectScreen.Phase.FORM_SELECT or _sounds() != 0 \
+			or scr.selected_act_scene() != "res://levels/final_fall/act2.tscn":
+		err += "actos: al acabar no preguntó la forma de ACT 2. "
 	scr.free()
 
 	ActSelectScreen.reset_remembered_selection()
@@ -273,8 +273,8 @@ func test_secuencia_sonido_accion_y_segundo_toque() -> Variant:
 	if _sounds() != 1 or scr.phase != ActSelectScreen.Phase.SELECT:
 		err += "actos: medallón, sonido al tocar. "
 	acts.advance(0.3)
-	if scr.pending_scene_path != "res://levels/final_fall/act1.tscn" or _sounds() != 0:
-		err += "actos: el medallón no jugó el primer acto: %s. " % scr.pending_scene_path
+	if scr.phase != ActSelectScreen.Phase.FORM_SELECT or scr.selected_act_scene() != "res://levels/final_fall/act1.tscn" or _sounds() != 0:
+		err += "actos: el medallón no eligió el primer acto: %s. " % scr.selected_act_scene()
 	_restore(state, scr)
 	return true if err == "" else err
 

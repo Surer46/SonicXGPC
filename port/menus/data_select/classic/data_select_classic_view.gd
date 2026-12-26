@@ -356,13 +356,10 @@ func _handle_confirm_input(event: InputEvent) -> bool:
 
 func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 	if bool(_state["confirm_open"]):
-		if _chrome.button_no_rect().has_point(pos):
-			answer_clicked.emit(0)
-			return true
-		if _chrome.button_yes_rect().has_point(pos):
-			answer_clicked.emit(1)
-			return true
-		return false
+		var answer: int = _chrome.confirm_window().answer_at(pos)
+		if answer >= 0:
+			answer_clicked.emit(answer)
+		return answer >= 0
 
 	var ind_col: int = _chrome.indicator_hit_column(pos)
 	if ind_col >= 0:

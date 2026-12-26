@@ -188,6 +188,7 @@ func test_volver_de_un_nivel_entra_en_el_paso_acto() -> Variant:
 	scr.handle_input(A97._key(KEY_RIGHT)) # Act 2
 	var chosen_scene := scr.selected_act_scene()
 	scr.handle_input(A97._key(KEY_ENTER))
+	scr.handle_input(A97._key(KEY_ENTER)) # HYPER
 	for _i in ActSelectScreen.FADE_OUT_TICKS:
 		scr.step()
 	scr.free()
