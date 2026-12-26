@@ -18,8 +18,14 @@ const ENTRANCES := [
 	"res://levels/shared/level_session.gd",
 	"res://levels/shared/level_pause.gd",
 	"res://levels/the_doomsday/flight/the_doomsday.gd",
+	"res://levels/shared/cutscene_scene.gd",
+]
+
+## Las tres cinemáticas delegan el cambio de escena a CutsceneScene.
+const CUTSCENE_SCRIPTS := [
 	"res://levels/the_doomsday/death_egg_fall/death_egg_fall.gd",
 	"res://levels/angel_island_destruction/angel_island_destruction.gd",
+	"res://levels/knuckles_cutscene/knuckles_cutscene.gd",
 ]
 
 
@@ -51,6 +57,14 @@ func test_a244_nadie_entra_a_un_nivel_bloqueando() -> Variant:
 		for line in source.split("\n"):
 			if line.contains("change_scene_to_file(") and not line.contains("main_menu_scene_path"):
 				return "%s cambia de escena sin LevelGate: %s" % [path, line.strip_edges()]
+	for path: String in CUTSCENE_SCRIPTS:
+		var source := FileAccess.get_file_as_string(path)
+		if source == "":
+			return "%s no existe o está vacío" % path
+		if source.contains("change_scene_to_file"):
+			return "%s llama a change_scene_to_file por su cuenta" % path
+		if source.contains("LevelGate.go"):
+			return "%s llama a LevelGate.go por su cuenta" % path
 	return true
 
 
