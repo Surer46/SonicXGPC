@@ -45,6 +45,8 @@ var _start_facing_left := false
 ## A167: solo la escena que se juega sola sigue a la ventana; una sesión o un
 ## replay conservan la pantalla con la que se armaron.
 var _follows_window := false
+## Entrada de quien juega; null en replays y pruebas, que traen la suya.
+var _human_input: HumanInput = null
 ## A174: la tarjeta del acto está en pantalla. La música del nivel suena y los
 ## efectos no; se lo dice ActLoader/LevelAudio, que no miran el árbol.
 var _presentation := false
@@ -350,7 +352,9 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 	if not level.load_level(_collision_path, WATER, _frame, level.zone.start_for(character),
 			_layout_path):
 		return false
-	player = level.add_start_player(p_input if p_input != null else HumanInput.new())
+	if p_input == null:
+		_human_input = HumanInput.new()
+	player = level.add_start_player(p_input if p_input != null else _human_input)
 	if player != null and level.zone.facing_left_for(character, _start_facing_left):
 		player.facing_left = true
 	# El fondo lo arma ActLoader, como el resto del dibujo (A244).
@@ -362,5 +366,17 @@ func _after_level_tick() -> void:
 	objects_view.tick()
 	if hud != null:
 		hud.tick()
-	touch_controls.set_swap_use(player.character.swap_use())
+	_sync_swap_use()
 	_darken_death()
+
+
+## A341: con TAILS FLIGHT CANCEL apagado, volando, el botón de cambio no se enseña
+## ni llega al jugador. La simulación no conoce la opción: un replay guarda lo
+## que de verdad le llegó.
+func _sync_swap_use() -> void:
+	var use := player.character.swap_use()
+	var blocked := (use == CharacterMoves.SwapUse.FLIGHT_CANCEL
+			and not UserSettings.active().tails_flight_cancel)
+	touch_controls.set_swap_use(CharacterMoves.SwapUse.NONE if blocked else use)
+	if _human_input != null:
+		_human_input.swap_enabled = not blocked

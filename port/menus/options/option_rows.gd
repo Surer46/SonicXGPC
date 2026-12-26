@@ -38,14 +38,19 @@ static func show_gamepad_table(touch_view: bool) -> bool:
 	return TouchAvailability.has_gamepad() if touch_view else true
 
 
-## Casillas reasignables que se enseñan: la de cambio solo si algún personaje
-## elegible la usa.
-static func control_slots(characters: Array = CharacterCatalog.CHARACTERS) -> Array[Dictionary]:
-	var swap_used := false
+## ¿Algún personaje elegible usa el botón de cambio?
+static func _swap_used(characters: Array) -> bool:
 	for entry in CharacterCatalog.all_characters(characters):
 		if bool(entry["jugable"]) and CharacterFactory.create(
 				CharacterCatalog.code_of(str(entry["id"]), characters)).has_swap_use():
-			swap_used = true
+			return true
+	return false
+
+
+## Casillas reasignables que se enseñan: la de cambio solo si algún personaje
+## elegible la usa.
+static func control_slots(characters: Array = CharacterCatalog.CHARACTERS) -> Array[Dictionary]:
+	var swap_used := _swap_used(characters)
 	var out: Array[Dictionary] = []
 	for slot_def: Dictionary in UserSettings.CONTROL_SLOTS:
 		if swap_used or not bool(slot_def.get("swap", false)):
@@ -121,10 +126,15 @@ static func build_tabs(
 
 	var game_rows: Array[Dictionary] = [
 		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
+	]
+	if _swap_used(CharacterCatalog.CHARACTERS):
+		game_rows.append(
+				{"id": "tails_flight_cancel", "label": "TAILS FLIGHT CANCEL", "type": "cycle"})
+	game_rows.append_array([
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
 		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},
-	]
+	])
 	if include_back:
 		game_rows.append({"id": "back", "label": "BACK", "type": "back"})
 
