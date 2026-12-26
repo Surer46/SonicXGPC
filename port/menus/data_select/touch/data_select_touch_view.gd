@@ -1,5 +1,5 @@
 class_name DataSelectTouchView
-extends Node2D
+extends TouchScreenView
 ## Vista táctil de Data Select (A214): lista de partidas a la izquierda y, a la
 ## derecha, medallón, PLAY y DELETE.
 ##
@@ -92,14 +92,9 @@ var _focus := Focus.LIST
 
 var _assets: DataSelectAssets = null
 var _state: Dictionary = {}
-var _view := Vector2i.ZERO
-var _safe := Rect2i()
-var _header_bottom := 0
 var _list := Rect2()
 
-var _blink := TouchBlink.new()
 var _blink_target: TouchPiece = null
-var _gesture := TouchGesture.new()
 var _motion := ScrollMotion.new()
 var _press_pos := Vector2.ZERO
 ## El toque que detiene la lista en marcha no elige nada.
@@ -125,6 +120,7 @@ var _confirm: TouchConfirm = null
 
 
 func _init() -> void:
+	super()
 	_clip = Control.new()
 	_clip.name = "List"
 	_clip.clip_contents = true
@@ -138,7 +134,7 @@ func _init() -> void:
 	_medal.name = "Medal"
 	_medal.set_selected(true)
 	add_child(_medal)
-	_medal_portrait = _make_sprite(_medal, "Portrait")
+	_medal_portrait = MenuTextures.make_sprite(_medal, "Portrait", null)
 	_medal_locked = _make_text(_medal, UiText.Align.CENTER)
 	_medal_locked.text = LABEL_LOCKED
 	_medal_locked.position = Vector2(0, -UiStyle.glyph_height())
@@ -165,26 +161,12 @@ func _init() -> void:
 	# Por delante de la pregunta: también la cierra (A336).
 	_back = _make_round("Back", BACK_RADIUS, "volver")
 
-	_gesture.pressed.connect(_on_pressed)
-	_gesture.tapped.connect(_on_tapped)
-	_gesture.drag_started.connect(_on_drag_started)
-	_gesture.dragged.connect(_on_dragged)
-	_gesture.drag_ended.connect(_on_drag_ended)
-	_gesture.cancelled.connect(_on_cancelled)
-
 
 func setup(assets: DataSelectAssets) -> void:
 	_assets = assets
 
 
-func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
-	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
-		return
-	cancel_gesture()
-	_view = view_size
-	_safe = safe
-	_header_bottom = header_bottom
+func _apply_layout() -> void:
 	_measure()
 	_motion.configure(_rows.size(), ROW_PITCH, _list.size.y - CHOSEN_EXTRA)
 	_apply()
@@ -240,32 +222,6 @@ func snap_to_selection() -> void:
 		_motion.reveal(selected_column())
 		_motion.advance(10.0)
 	_apply()
-
-
-func is_blinking() -> bool:
-	return _blink.is_running()
-
-
-## Muestra u oculta la vista; al cambiar, el gesto en curso se cancela.
-func set_active(value: bool) -> void:
-	if visible == value:
-		return
-	cancel_gesture()
-	visible = value
-
-
-## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
-func cancel_gesture() -> void:
-	_gesture.cancel()
-	_blink.cancel()
-
-
-func handle_input(event: InputEvent) -> bool:
-	if not visible:
-		return false
-	if _blink.is_running():
-		return true
-	return _gesture.handle_event(event)
 
 
 func focus() -> Focus:
@@ -356,17 +312,6 @@ func advance(delta: float) -> void:
 	if _motion.advance(delta):
 		_apply()
 	_blink.advance(delta)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
-		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
-			cancel_gesture()
 
 
 func selected_column() -> int:
@@ -525,10 +470,10 @@ func _build_rows(count: int) -> void:
 		_rows_root.add_child(root)
 		var piece := TouchPlate.new()
 		root.add_child(piece)
-		var portrait := _make_sprite(root, "Portrait")
+		var portrait := MenuTextures.make_sprite(root, "Portrait", null)
 		var emeralds: Array[Sprite2D] = []
 		for i in EMERALD_COUNT:
-			emeralds.append(_make_sprite(root, "Emerald_%d" % i))
+			emeralds.append(MenuTextures.make_sprite(root, "Emerald_%d" % i, null))
 		_rows.append({
 			"root": root, "plate": piece, "portrait": portrait, "emeralds": emeralds,
 			"name": _make_text(root, UiText.Align.LEFT),
@@ -806,15 +751,6 @@ func _make_round(node_name: String, radius: int, icon: String) -> TouchRoundButt
 	button.set_icon(icon)
 	add_child(button)
 	return button
-
-
-static func _make_sprite(parent: Node, node_name: String) -> Sprite2D:
-	var sprite := Sprite2D.new()
-	sprite.name = node_name
-	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	parent.add_child(sprite)
-	return sprite
 
 
 static func _make_text(parent: Node, align: UiText.Align) -> UiText:

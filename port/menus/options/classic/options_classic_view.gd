@@ -1,5 +1,5 @@
 class_name OptionsClassicView
-extends Node2D
+extends OptionsListView
 ## Vista clásica de OPTIONS (A77): barra de pestañas, filas o tabla de CONTROLS y
 ## ayudas de teclas.
 ##
@@ -7,21 +7,8 @@ extends Node2D
 ## y la selección ya calculadas y avisa con señales: no cambia valores, no suena y
 ## no decide qué filas salen.
 
-## Cursor: dx y dy valen -1, 0 o 1.
-signal cursor_requested(dx: int, dy: int)
-signal accept_requested
-signal back_requested
 signal tab_stepped(delta: int)
 signal tab_clicked(index: int)
-signal row_clicked(row: int)
-signal arrow_clicked(row: int, delta: int)
-## Clic en la tabla de CONTROLS. activated: hay que actuar sobre la fila; si no,
-## empezó una captura.
-signal controls_clicked(activated: bool)
-## Peticiones de la tabla de CONTROLS.
-signal controls_settings_changed
-signal move_hud_requested
-signal controls_back_requested
 
 const MARGIN_WIDE := 56
 const MARGIN_CLASSIC := 20
@@ -43,25 +30,10 @@ var header_rect := Rect2()
 ## false en móvil o con controles táctiles: no se enseñan las ayudas de teclas.
 var show_hints := true
 
-var _view := UiStyle.MENU_VIEW_WIDE
 var _tab_bar: UiTabBar = null
 var _content: Node2D = null
 var _hints: UiInputHints = null
-var _rows: Array[Dictionary] = []
-var _option_rows: Array[UiOptionRow] = []
-var _controls: OptionsControlsTab = null
-var _list_scroll_active := false
-var _visible_count := 0
 var _values: Dictionary = {}
-var _retired: Array[Node] = []
-var _hold := UiHoldRepeat.new()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		flush_retired()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_hold.stop()
 
 
 func build() -> void:
@@ -79,15 +51,6 @@ func build() -> void:
 func set_tabs(labels: Array[String], selected: int) -> void:
 	_tab_bar.set_tabs(labels)
 	_tab_bar.selected_index = selected
-
-
-## Libera las filas retiradas (no se hace al retirarlas: pueden estar avisando).
-func flush_retired() -> void:
-	var pending := _retired.duplicate()
-	_retired.clear()
-	for node in pending:
-		if is_instance_valid(node):
-			node.free()
 
 
 func clear_rows() -> void:
@@ -135,10 +98,6 @@ func set_rows(rows: Array[Dictionary]) -> void:
 		_option_rows.append(row_node)
 
 
-func set_layout(view_size: Vector2i, _header_bottom: int = 0) -> void:
-	_view = view_size
-
-
 ## Coloca pestañas y filas. touch_rects: controles en pantalla que no hay que
 ## pisar. values: id -> texto del valor de las filas "cycle". Devuelve la primera
 ## fila a la vista si la lista se desplaza.
@@ -157,14 +116,6 @@ func arrange(
 
 func tabs_bottom_y() -> int:
 	return int(_tab_bar.tab_rect(0).end.y) + UiTabBar.UNDERLINE_GAP + UiTabBar.UNDERLINE_HEIGHT
-
-
-## La fila elegida ha quedado fuera de la parte desplazada que se ve.
-func needs_scroll_to(selected_row: int, scroll_offset: int) -> bool:
-	if not _list_scroll_active or _option_rows.is_empty():
-		return false
-	var sel := clampi(selected_row, 0, _option_rows.size() - 1)
-	return sel < scroll_offset or sel >= scroll_offset + _visible_count
 
 
 ## values: id -> texto del valor de las filas "cycle".
@@ -194,14 +145,6 @@ func set_active(value: bool) -> void:
 		_hints.layout(_view, header_rect)
 	if _controls != null:
 		_controls.visible = value
-
-
-## Un tick: con una barra elegida, mantener pulsado sigue cambiándola.
-func step() -> void:
-	var delta := _hold.step()
-	if delta != 0 and _option_rows.any(func(r: UiOptionRow) -> bool:
-			return r.visible and r.selected and r.has_bar()):
-		cursor_requested.emit(delta, 0)
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -239,23 +182,8 @@ func tab_bar() -> UiTabBar:
 	return _tab_bar
 
 
-func controls_tab() -> OptionsControlsTab:
-	return _controls
-
-
 func input_hints() -> UiInputHints:
 	return _hints
-
-
-func row_count() -> int:
-	return _controls.row_count() if _controls != null else _rows.size()
-
-
-func option_row(row_id: String) -> UiOptionRow:
-	for i in _rows.size():
-		if str(_rows[i]["id"]) == row_id:
-			return _option_rows[i]
-	return null
 
 
 ## Textos de las pestañas y de las filas.

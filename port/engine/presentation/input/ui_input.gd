@@ -38,7 +38,8 @@ static func is_system_button(event: InputEvent) -> bool:
 	return k.keycode in no_code and k.physical_keycode in no_code and k.unicode == 0
 
 
-static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
+## La tecla acaba de pulsarse (sin repetición).
+static func is_key_pressed(event: InputEvent, key: Key) -> bool:
 	if not (event is InputEventKey):
 		return false
 	var k := event as InputEventKey
@@ -47,7 +48,8 @@ static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
 	return k.physical_keycode == key or k.keycode == key
 
 
-static func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
+## El botón del mando acaba de pulsarse.
+static func is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
 	if not (event is InputEventJoypadButton):
 		return false
 	var jb := event as InputEventJoypadButton
@@ -56,40 +58,40 @@ static func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
 
 static func is_up(event: InputEvent) -> bool:
 	return (
-		_is_key_pressed(event, KEY_UP)
-		or _is_joy_pressed(event, JOY_BUTTON_DPAD_UP)
+		is_key_pressed(event, KEY_UP)
+		or is_joy_pressed(event, JOY_BUTTON_DPAD_UP)
 		or event.is_action_pressed("move_up", false)
 	)
 
 
 static func is_down(event: InputEvent) -> bool:
 	return (
-		_is_key_pressed(event, KEY_DOWN)
-		or _is_joy_pressed(event, JOY_BUTTON_DPAD_DOWN)
+		is_key_pressed(event, KEY_DOWN)
+		or is_joy_pressed(event, JOY_BUTTON_DPAD_DOWN)
 		or event.is_action_pressed("move_down", false)
 	)
 
 
 static func is_left(event: InputEvent) -> bool:
 	return (
-		_is_key_pressed(event, KEY_LEFT)
-		or _is_joy_pressed(event, JOY_BUTTON_DPAD_LEFT)
+		is_key_pressed(event, KEY_LEFT)
+		or is_joy_pressed(event, JOY_BUTTON_DPAD_LEFT)
 		or event.is_action_pressed("move_left", false)
 	)
 
 
 static func is_right(event: InputEvent) -> bool:
 	return (
-		_is_key_pressed(event, KEY_RIGHT)
-		or _is_joy_pressed(event, JOY_BUTTON_DPAD_RIGHT)
+		is_key_pressed(event, KEY_RIGHT)
+		or is_joy_pressed(event, JOY_BUTTON_DPAD_RIGHT)
 		or event.is_action_pressed("move_right", false)
 	)
 
 
 static func is_back(event: InputEvent) -> bool:
 	return (
-		_is_key_pressed(event, KEY_ESCAPE)
-		or _is_joy_pressed(event, JOY_BUTTON_B)
+		is_key_pressed(event, KEY_ESCAPE)
+		or is_joy_pressed(event, JOY_BUTTON_B)
 		or event.is_action_pressed("menu_back", false)
 	)
 
@@ -98,32 +100,32 @@ static func is_accept(event: InputEvent) -> bool:
 	if is_back(event):
 		return false
 	return (
-		_is_key_pressed(event, KEY_ENTER)
-		or _is_key_pressed(event, KEY_KP_ENTER)
-		or _is_joy_pressed(event, JOY_BUTTON_A)
+		is_key_pressed(event, KEY_ENTER)
+		or is_key_pressed(event, KEY_KP_ENTER)
+		or is_joy_pressed(event, JOY_BUTTON_A)
 		or event.is_action_pressed("menu_accept", false)
 		or event.is_action_pressed("jump", false)
 	)
 
 
 static func is_tab_prev(event: InputEvent) -> bool:
-	return _is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
+	return is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
 
 
 static func is_tab_next(event: InputEvent) -> bool:
-	return _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+	return is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
 
 
 static func is_char_prev(event: InputEvent) -> bool:
-	return _is_key_pressed(event, KEY_Q) or _is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
+	return is_key_pressed(event, KEY_Q) or is_joy_pressed(event, JOY_BUTTON_LEFT_SHOULDER)
 
 
 static func is_char_next(event: InputEvent) -> bool:
-	return _is_key_pressed(event, KEY_E) or _is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
+	return is_key_pressed(event, KEY_E) or is_joy_pressed(event, JOY_BUTTON_RIGHT_SHOULDER)
 
 
 static func is_start(event: InputEvent) -> bool:
-	return _is_joy_pressed(event, JOY_BUTTON_START)
+	return is_joy_pressed(event, JOY_BUTTON_START)
 
 
 ## Posición del toque o del clic izquierdo que empieza en el evento, o null.

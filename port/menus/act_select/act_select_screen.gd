@@ -343,11 +343,7 @@ func all_visible_rects() -> Array[Rect2]:
 
 
 func screen_occupied_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	var shown := is_visible_in_tree() if is_inside_tree() else visible
-	if not _setup_done or not shown:
-		return out
-	return all_visible_rects()
+	return MenuScreenSetup.occupied_rects(self)
 
 
 func _build_nodes() -> void:
@@ -574,15 +570,7 @@ func _apply_layout() -> void:
 
 
 func _apply_fade_visuals() -> void:
-	if _fade_rect == null:
-		return
-	if phase == Phase.FADE_OUT:
-		var alpha := clampf(float(fade_tick) / float(FADE_OUT_TICKS), 0.0, 1.0)
-		_fade_rect.visible = true
-		_fade_rect.color = Color(1.0, 1.0, 1.0, alpha)
-	else:
-		_fade_rect.visible = false
-		_fade_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	MenuScreenSetup.show_fade(_fade_rect, phase == Phase.FADE_OUT, fade_tick, FADE_OUT_TICKS)
 
 
 func _sync_views() -> void:

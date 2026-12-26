@@ -24,8 +24,6 @@ const FRAME_COLOR_SELECTED := Color(0.97, 0.72, 0.06, 1.0)
 const HANDLE_BORDER_COLOR := Color(0.08, 0.08, 0.12, 1.0)
 const HANDLE_SIZE := 10
 const HANDLE_HIT_SIZE := 20
-const WHEN_AVAILABLE_TEXT := "WHEN AVAILABLE"
-const LABEL_GAP := 2
 const MOUSE_POINTER_ID := -2
 
 var mode: Mode = Mode.CONTROLS
@@ -49,8 +47,7 @@ var _darken_rect: ColorRect = null
 var _ui_layer: CanvasLayer = null
 var _frames_drawer: LayoutEditorFrames = null
 var _bar: LayoutEditorBar = null
-var _size_label: UiText = null
-var _avail_label: UiText = null
+var _labels: LayoutEditorLabels = null
 
 var _piece_ids: Array[String] = []
 var _base_rects: Dictionary = {}
@@ -168,22 +165,7 @@ func resize_handle_rect(piece_id: String) -> Rect2i:
 	var r := piece_rect(piece_id)
 	if r.size == Vector2i.ZERO:
 		return Rect2i()
-	var bounds := safe_area_rect()
-	var candidates: Array[Rect2i] = [
-		Rect2i(r.end.x, r.end.y, HANDLE_SIZE, HANDLE_SIZE),
-		Rect2i(r.end.x, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
-		Rect2i(r.position.x - HANDLE_SIZE, r.end.y, HANDLE_SIZE, HANDLE_SIZE),
-		Rect2i(r.position.x - HANDLE_SIZE, r.position.y - HANDLE_SIZE, HANDLE_SIZE, HANDLE_SIZE),
-	]
-	for cand in candidates:
-		if bounds.encloses(cand):
-			return cand
-	return Rect2i(
-		clampi(r.end.x, bounds.position.x, maxi(bounds.position.x, bounds.end.x - HANDLE_SIZE)),
-		clampi(r.end.y, bounds.position.y, maxi(bounds.position.y, bounds.end.y - HANDLE_SIZE)),
-		HANDLE_SIZE,
-		HANDLE_SIZE
-	)
+	return LayoutEditorFrames.handle_beside(r, safe_area_rect(), HANDLE_SIZE)
 
 
 func resize_handle_hit_rect(piece_id: String) -> Rect2:
@@ -203,11 +185,11 @@ func title_node() -> UiText:
 
 
 func size_label_node() -> UiText:
-	return _size_label
+	return _labels.size_label
 
 
 func availability_label_node() -> UiText:
-	return _avail_label
+	return _labels.availability_label
 
 
 func preview_touch() -> TouchControls:
@@ -345,21 +327,21 @@ func _handle_button_bar(event: InputEvent) -> bool:
 ## Teclado o mando con el foco en las piezas.
 func _handle_pieces(event: InputEvent) -> bool:
 	if mode == Mode.CONTROLS:
-		if _is_key_pressed(event, KEY_Q) or UiInput.is_tab_prev(event):
+		if UiInput.is_key_pressed(event, KEY_Q) or UiInput.is_tab_prev(event):
 			_step_selected_size(-TouchLayout.PIECE_SIZE_STEP)
 			return true
-		if _is_key_pressed(event, KEY_E) or UiInput.is_tab_next(event):
+		if UiInput.is_key_pressed(event, KEY_E) or UiInput.is_tab_next(event):
 			_step_selected_size(TouchLayout.PIECE_SIZE_STEP)
 			return true
-		if _is_tab_key(event) or _is_joy_pressed(event, JOY_BUTTON_Y):
+		if UiInput.is_key_pressed(event, KEY_TAB) or UiInput.is_joy_pressed(event, JOY_BUTTON_Y):
 			var back_step := event is InputEventKey and (event as InputEventKey).shift_pressed
 			_cycle_piece(-1 if back_step else 1)
 			return true
-		if _is_joy_pressed(event, JOY_BUTTON_X):
+		if UiInput.is_joy_pressed(event, JOY_BUTTON_X):
 			_cycle_piece(-1)
 			return true
 	else:
-		if UiInput.is_tab_next(event) or _is_tab_key(event):
+		if UiInput.is_tab_next(event) or UiInput.is_key_pressed(event, KEY_TAB):
 			_cycle_piece(1)
 			return true
 		if UiInput.is_tab_prev(event):
@@ -729,8 +711,7 @@ func _clear_nodes() -> void:
 	_ui_layer = null
 	_frames_drawer = null
 	_bar = null
-	_size_label = null
-	_avail_label = null
+	_labels = null
 
 
 func _mount_preview(p_preview_level: Node2D) -> void:
@@ -792,19 +773,9 @@ func _build_ui() -> void:
 	_frames_drawer.handle_border_color = HANDLE_BORDER_COLOR
 	_ui_layer.add_child(_frames_drawer)
 
-	_size_label = UiText.new()
-	_size_label.name = "SizeLabel"
-	_size_label.align = UiText.Align.CENTER
-	_size_label.selected = true
-	_size_label.visible = false
-	_ui_layer.add_child(_size_label)
-
-	_avail_label = UiText.new()
-	_avail_label.name = "AvailabilityLabel"
-	_avail_label.text = WHEN_AVAILABLE_TEXT
-	_avail_label.align = UiText.Align.CENTER
-	_avail_label.visible = false
-	_ui_layer.add_child(_avail_label)
+	_labels = LayoutEditorLabels.new()
+	_labels.name = "Labels"
+	_ui_layer.add_child(_labels)
 
 	_bar = LayoutEditorTouchBar.new() if TouchAvailability.use_touch_view() else LayoutEditorBar.new()
 	_ui_layer.add_child(_bar)
@@ -888,15 +859,14 @@ func _refresh_visuals() -> void:
 		_frames_drawer.handle_rect = resize_handle_rect(sel_id) if (mode == Mode.CONTROLS and sel_id != "") else Rect2i()
 		_frames_drawer.queue_redraw()
 
-	_refresh_piece_labels(sel_id)
+	var labelled := sel_id if mode == Mode.CONTROLS else ""
+	_labels.place(labelled, piece_rect(labelled), working_piece_size(labelled),
+			resize_handle_rect(labelled), safe_area_rect())
 
 	if _frames_drawer != null:
 		var aux_texts: Array[UiText] = []
 		if mode == Mode.CONTROLS:
-			if _size_label != null:
-				aux_texts.append(_size_label)
-			if _avail_label != null:
-				aux_texts.append(_avail_label)
+			aux_texts = _labels.texts()
 		_frames_drawer.sync_hd(OVERLAY_LAYER * 2, aux_texts, mode == Mode.CONTROLS)
 
 	_bar.show_focus(selected_button if focus_in_buttons else -1)
@@ -912,67 +882,8 @@ func _ui_rects() -> Array[Rect2]:
 	if _frames_drawer != null:
 		out = _frames_drawer.covered_rects()
 	out.append_array(_bar.occupied_rects())
-	for t: UiText in [_size_label, _avail_label]:
+	for t in _labels.texts():
 		var r := UiText.visible_rect(t)
 		if r.has_area():
 			out.append(r)
 	return out
-
-
-func _refresh_piece_labels(sel_id: String) -> void:
-	var show_controls_labels := mode == Mode.CONTROLS and sel_id != ""
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	var handle_r := Rect2(resize_handle_rect(sel_id)) if show_controls_labels else Rect2()
-	var bounds := safe_area_rect()
-	if _size_label != null:
-		_size_label.visible = show_controls_labels
-		if show_controls_labels:
-			var r := piece_rect(sel_id)
-			_size_label.text = str(working_piece_size(sel_id))
-			var sw := UiText.text_width(_size_label.text)
-			@warning_ignore("integer_division")
-			var s_left := sw / 2
-			var s_right := sw - s_left
-			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
-					bounds.position.x + s_left, bounds.end.x - s_right)
-			var ly := r.position.y - text_h - LABEL_GAP
-			if ly < bounds.position.y:
-				ly = r.end.y + LABEL_GAP
-			ly = clampi(ly, bounds.position.y, bounds.end.y - text_h)
-			_size_label.position = Vector2(cx, ly)
-
-	if _avail_label != null:
-		var show_avail := false
-		if show_controls_labels and sel_id != TouchLayout.STICK_ID:
-			var def := TouchLayout.button_def(sel_id)
-			show_avail = (not def.is_empty()) and (TouchLayout.is_situational(def) or not TouchLayout.is_button_enabled(def))
-		_avail_label.visible = show_avail
-		if show_avail:
-			var r := piece_rect(sel_id)
-			var aw := UiText.text_width(WHEN_AVAILABLE_TEXT)
-			@warning_ignore("integer_division")
-			var a_left := aw / 2
-			var a_right := aw - a_left
-			var cx := clampi(roundi(float(r.position.x) + float(r.size.x) * 0.5),
-					bounds.position.x + a_left, bounds.end.x - a_right)
-			var size_r := UiText.visible_rect(_size_label)
-			var ay := LayoutEditorFrames.label_y_beside(r, cx - a_left, aw, text_h, size_r, handle_r, bounds.end.y, LABEL_GAP, bounds.position.y)
-			_avail_label.position = Vector2(cx, ay)
-
-
-static func _is_key_pressed(event: InputEvent, key: Key) -> bool:
-	if not (event is InputEventKey):
-		return false
-	var k := event as InputEventKey
-	return k.pressed and not k.echo and (k.physical_keycode == key or k.keycode == key)
-
-
-static func _is_joy_pressed(event: InputEvent, btn: JoyButton) -> bool:
-	if not (event is InputEventJoypadButton):
-		return false
-	var jb := event as InputEventJoypadButton
-	return jb.pressed and jb.button_index == btn
-
-
-static func _is_tab_key(event: InputEvent) -> bool:
-	return _is_key_pressed(event, KEY_TAB)

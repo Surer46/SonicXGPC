@@ -574,7 +574,7 @@ func _build_nodes() -> void:
 	# Orden de dibujo estricto (sin z_index):
 	# 1. _draw() del nodo: panel oscuro solo dentro del hueco de marco_ranura.
 	# 2. marco_ranura.png detrás de la pantalla superior.
-	_lower_frame_sprite = _make_sprite("LowerFrame", _assets.marco_ranura)
+	_lower_frame_sprite = MenuTextures.make_sprite(self, "LowerFrame", _assets.marco_ranura)
 	_lower_frame_sprite.position = Vector2(LOWER_FRAME_POS)
 
 	# 3. Marco superior blanco con sombra + fondo oscuro de la miniatura.
@@ -583,44 +583,34 @@ func _build_nodes() -> void:
 	add_child(_top_frame_drawer)
 
 	# 4. Miniatura y capas de texto/insignia encima de la miniatura.
-	_thumb_sprite = _make_sprite("Thumb", null)
+	_thumb_sprite = MenuTextures.make_sprite(self, "Thumb", null)
 	_overlay_drawer = _OverlayDrawer.new()
 	_overlay_drawer.name = "Overlay"
 	add_child(_overlay_drawer)
 
 	_outer_label = _make_text("ColumnLabel", UiText.Align.CENTER)
-	_cursor_sprite = _make_sprite("Cursor", _assets.cursor)
+	_cursor_sprite = MenuTextures.make_sprite(self, "Cursor", _assets.cursor)
 	_zone_bar_text = _make_text("ZoneName", UiText.Align.CENTER)
 	_zone_bar_text_2 = _make_text("ZoneNameLine2", UiText.Align.CENTER)
 	_badge_text = _make_text("Badge", UiText.Align.LEFT)
-	_zone_arrow_up = _make_sprite("ZoneArrowUp", _assets.arrow_up)
-	_zone_arrow_down = _make_sprite("ZoneArrowDown", _assets.arrow_down)
-	_frame_sprite = _make_sprite("SpecialFrame", null)
-	_special_label_sprite = _make_sprite("SpecialLabel", null)
-	_robotnik_sprite = _make_sprite("Robotnik", _assets.robotnik_del)
-	_portrait_sprite = _make_sprite("Portrait", null)
+	_zone_arrow_up = MenuTextures.make_sprite(self, "ZoneArrowUp", _assets.arrow_up)
+	_zone_arrow_down = MenuTextures.make_sprite(self, "ZoneArrowDown", _assets.arrow_down)
+	_frame_sprite = MenuTextures.make_sprite(self, "SpecialFrame", null)
+	_special_label_sprite = MenuTextures.make_sprite(self, "SpecialLabel", null)
+	_robotnik_sprite = MenuTextures.make_sprite(self, "Robotnik", _assets.robotnik_del)
+	_portrait_sprite = MenuTextures.make_sprite(self, "Portrait", null)
 	_locked_label = _make_text("LockedLabel", UiText.Align.CENTER)
 
 	_emerald_sprites.clear()
 	for i in EMERALD_RING_POS.size():
-		_emerald_sprites.append(_make_sprite("Emerald_%d" % i, _assets.emerald_grey))
+		_emerald_sprites.append(MenuTextures.make_sprite(self, "Emerald_%d" % i, _assets.emerald_grey))
 
 	_lives_text = _make_text("Lives", UiText.Align.CENTER)
 	_char_name_text = _make_text("CharacterName", UiText.Align.CENTER)
-	_char_arrow_left = _make_sprite("CharArrowLeft", _assets.arrow_left)
-	_char_arrow_right = _make_sprite("CharArrowRight", _assets.arrow_right)
+	_char_arrow_left = MenuTextures.make_sprite(self, "CharArrowLeft", _assets.arrow_left)
+	_char_arrow_right = MenuTextures.make_sprite(self, "CharArrowRight", _assets.arrow_right)
 
 	_hide_dynamic_parts()
-
-
-func _make_sprite(node_name: String, tex: Texture2D) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.name = node_name
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.texture = tex
-	add_child(sp)
-	return sp
 
 
 func _make_text(node_name: String, alignment: UiText.Align) -> UiText:

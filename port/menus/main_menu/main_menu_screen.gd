@@ -216,11 +216,7 @@ func all_visible_rects() -> Array[Rect2]:
 
 
 func screen_occupied_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	var shown := is_visible_in_tree() if is_inside_tree() else visible
-	if not _setup_done or not shown:
-		return out
-	return all_visible_rects()
+	return MenuScreenSetup.occupied_rects(self)
 
 
 func _build_nodes() -> void:
