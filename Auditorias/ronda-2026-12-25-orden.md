@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 17 · cerradas 17 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 18 · cerradas 18 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 04:51
+- **Actualizado:** 2026-12-26 04:59
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -23,3 +23,4 @@
 | T354 | A364: trozos de la plataforma, bajada suave en The Doomsday y rayo a tiempo | aceptada | Mecánico | 1 | 0 | 3831 files changed, 281135 insertions(+), 10518 deletions(-) | [auditoría](auditoria-2026-12-26-T354.md) |
 | T355 | A365: el hueco entre un resorte y la pared ya no atrapa al jugador | aceptada | Mecánico | 3 | 0 | 3836 files changed, 281326 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T355.md) |
 | T356 | A366: el spindash se sigue viendo al caer la plataforma | aceptada | Mecánico | 1 | 0 | 3842 files changed, 281523 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T356.md) |
+| T357 | A367: versión 0.1.1 de la demo | aceptada | Mecánico | 1 | 0 | 3844 files changed, 281641 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T357.md) |
