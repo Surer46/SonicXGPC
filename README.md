@@ -118,8 +118,9 @@ Zuy dirige el proyecto, decide el diseño y prueba el juego. El código lo escri
 - **Sonic XG Classic: Community's Cut:** Darlex.
 - **Sonic XG+ Classic (este port):** Zuy.
 - **Referencias técnicas:** la comunidad de Sonic Retro y su *Sonic Physics Guide*.
-- **Palanca táctil:** *Better Touch Controls*, de MohammedZain (GameBanana).
-- **Botones táctiles e iconos de mando:** *Refined MTC*, de MohammedZain (GameBanana).
+- **Referencia de la palanca táctil:** *Better Touch Controls*, de MohammedZain (GameBanana).
+- **Referencia de los botones táctiles:** *Refined MTC*, de MohammedZain (GameBanana).
+- **Botón de pausa e iconos de mando:** *Refined MTC*, de MohammedZain (GameBanana).
 
 ## Aviso legal
 
