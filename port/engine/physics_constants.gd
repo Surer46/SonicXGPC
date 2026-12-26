@@ -255,7 +255,8 @@ const CLIMB_LEDGE_STEP_TICKS := 6
 const CLIMB_LEDGE_FIT_PX := 14          # margen para apoyarse en un borde inclinado
 const CLIMB_JUMP_XSP := 0x400           # hacia el lado contrario a la pared
 const CLIMB_JUMP_YSP := -0x380
-const CLIMB_GRAB_SOUND := "impact1"
+## F9 #758/#759. «Impact1» (#760/#761) es el de Super Knuckles.
+const CLIMB_GRAB_SOUND := "phut"
 
 # --- Sensores de pared y techo (SPG: Solid Tiles; en PÍXELES) -----------------
 

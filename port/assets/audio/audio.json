@@ -418,6 +418,18 @@
       ]
     },
     {
+      "id": "eggmobile",
+      "archivo": "efectos/eggmobile.wav",
+      "categoria": "efectos",
+      "nombre": "Eggmobile",
+      "duracion_ms": 1051,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        52
+      ]
+    },
+    {
       "id": "enterss",
       "archivo": "efectos/enterss.wav",
       "categoria": "efectos",
@@ -447,7 +459,8 @@
         7,
         8,
         9,
-        10
+        10,
+        52
       ]
     },
     {
@@ -616,6 +629,18 @@
       ]
     },
     {
+      "id": "knuckles_cutscene",
+      "archivo": "musica/knuckles_cutscene.ogg",
+      "categoria": "musica",
+      "nombre": "Knuckles Cutscene",
+      "duracion_ms": 38880,
+      "frecuencia": 48000,
+      "canales": 2,
+      "escenas": [
+        52
+      ]
+    },
+    {
       "id": "metal_attacks_cutscene_2007",
       "archivo": "musica/metal_attacks_cutscene_2007.ogg",
       "categoria": "musica",
@@ -731,7 +756,8 @@
         7,
         8,
         9,
-        10
+        10,
+        52
       ]
     },
     {
