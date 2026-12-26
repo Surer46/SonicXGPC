@@ -49,11 +49,17 @@ func update(p: Player, skin: PlayerSkin, state: int, at: Vector2, shown: bool,
 	visible = shown
 
 
+## En bola por el aire. Cargando el spindash mientras cae el suelo, las colas
+## siguen como en el suelo (A366).
+static func _ball_in_air(p: Player) -> bool:
+	return not p.grounded and not p.spindash
+
+
 ## #854-#856: en bola por el aire siempre miran a la derecha (el giro da el
 ## lado); rodando, según el signo de la velocidad; cargando el spindash (o
 ## parado), como el cuerpo.
 static func direction_for(p: Player) -> int:
-	if not p.grounded:
+	if _ball_in_air(p):
 		return PlayerAnimator.DIR_RIGHT
 	if not p.spindash and p.gsp != 0:
 		return PlayerAnimator.DIR_RIGHT if p.gsp > 0 else PlayerAnimator.DIR_LEFT
@@ -65,12 +71,12 @@ static func direction_for(p: Player) -> int:
 ## direccionales de Sonic 3). En clásico, en pasos de 45°.
 static func angle_for(p: Player, classic: bool) -> int:
 	var a := p.ground_angle & PlayerAnimator.ANGLE_MASK
-	if not p.grounded:
+	if _ball_in_air(p):
 		var radians := atan2(float(p.ysp), float(p.xsp))
 		a = roundi(radians * PlayerAnimator.ANGLE_FULL / TAU) & PlayerAnimator.ANGLE_MASK
 	if classic:
 		return ClassicTilt.sector_from_angle(a) << ClassicTilt.SECTOR_SHIFT
-	if p.grounded and (a <= PlayerAnimator.FLAT_ANGLE_MAX
+	if not _ball_in_air(p) and (a <= PlayerAnimator.FLAT_ANGLE_MAX
 			or a >= PlayerAnimator.ANGLE_FULL - PlayerAnimator.FLAT_ANGLE_MAX):
 		return 0
 	return a
