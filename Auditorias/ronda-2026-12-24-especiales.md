@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 30 · cerradas 30 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 31 · cerradas 31 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 20:46
+- **Actualizado:** 2026-12-25 20:56
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -36,3 +36,4 @@
 | T328 | A337: elegir HYPER o SUPER en Act Select, sin cambiar las partidas | aceptada | Mecánico | 1 | 0 | 3595 files changed, 267165 insertions(+), 9991 deletions(-) | [auditoría](auditoria-2026-12-25-T328.md) |
 | T329 | A338: estrellas con sonido, ranas enterradas, inclinación clásica y Metal Sonic en HYPER y resultados de fase en pantalla ancha | aceptada | Mecánico | 1 | 0 | 3601 files changed, 267514 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T329.md) |
 | T330 | A339: jugador animado durante la presentación y Metal Sonic por delante de la Master Emerald | aceptada | Mecánico | 1 | 0 | 3605 files changed, 267721 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T330.md) |
+| T331 | A340: el Tornado pequeño de Angel Island sale de detrás de la isla del centro | aceptada | Mecánico | 1 | 0 | 3607 files changed, 267871 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T331.md) |
