@@ -10,17 +10,19 @@ const FF2 := Demo.FF2
 
 
 func test_tails_recorre_la_demo() -> Variant:
-	return _route(CharacterCatalog.ID_TAILS, MenuRoutes.FLIGHT_CUTSCENE_SCENE)
+	return _route(CharacterCatalog.ID_TAILS, [MenuRoutes.FLIGHT_CUTSCENE_SCENE])
 
 
 func test_knuckles_recorre_la_demo() -> Variant:
-	return _route(CharacterCatalog.ID_KNUCKLES, FF1)
+	return _route(CharacterCatalog.ID_KNUCKLES,
+			[MenuRoutes.FLIGHT_CUTSCENE_SCENE, KnucklesCutscene.SCENE_PATH])
 
 
-static func _route(character: String, first_scene: String) -> Variant:
+static func _route(character: String, opening_cutscenes: Array[String]) -> Variant:
 	var previous := Demo._begin()
 	var errors: Array = []
 
+	var first_scene := opening_cutscenes[0] if not opening_cutscenes.is_empty() else FF1
 	Demo._expect(errors, "partida nueva", _new_game(character), first_scene)
 	# Empezar más adelante que Sonic no es haber terminado nada.
 	Demo._expect(errors, "actos terminados al empezar", SaveStore.completed_acts(), 0)
@@ -29,8 +31,10 @@ static func _route(character: String, first_scene: String) -> Variant:
 	Demo._expect(errors, "Act Select al empezar",
 			menu.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT), true)
 	menu.free()
-	if first_scene == MenuRoutes.FLIGHT_CUTSCENE_SCENE:
-		Demo._expect(errors, "tras la caída", Demo._skip_cutscene(first_scene), FF1)
+	for i in opening_cutscenes.size():
+		var next_wanted := opening_cutscenes[i + 1] if i + 1 < opening_cutscenes.size() else FF1
+		Demo._expect(errors, "tras " + opening_cutscenes[i].get_file(),
+				Demo._skip_cutscene(opening_cutscenes[i]), next_wanted)
 
 	Demo._expect(errors, "tras Final Fall 1", Demo._finish_act(FF1), FF2)
 	Demo._expect(errors, "abiertos tras Final Fall 1", _playable(character), [FF1])

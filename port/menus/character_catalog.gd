@@ -35,6 +35,8 @@ const CHARACTERS: Array[Dictionary] = [
 		"retrato": "res://assets/ui/personajes/knuckles.png",
 		"codigo": C.CHARACTER_KNUCKLES,
 		"listo": true,
+		"inicio_cinematica": "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn",
+		"segunda_cinematica": "res://levels/knuckles_cutscene/knuckles_cutscene.tscn",
 	},
 ]
 
@@ -55,6 +57,7 @@ static func all_characters(source: Array = CHARACTERS) -> Array[Dictionary]:
 			"jugable": listo or (bool(entry.get("en_desarrollo", false))
 					and GameProgress.is_debug_build()),
 			"inicio_cinematica": str(entry.get("inicio_cinematica", "")),
+			"segunda_cinematica": str(entry.get("segunda_cinematica", "")),
 		})
 	return out
 
@@ -96,6 +99,13 @@ static func code_of(character_id: String, source: Array = CHARACTERS) -> int:
 static func start_cutscene(character_id: String, source: Array = CHARACTERS) -> String:
 	var entry := find_character(character_id, source)
 	return str(entry.get("inicio_cinematica", "")) if not entry.is_empty() else ""
+
+
+## Segunda cinemática al iniciar una partida nueva con este personaje ("" si no
+## tiene).
+static func second_cutscene(character_id: String, source: Array = CHARACTERS) -> String:
+	var entry := find_character(character_id, source)
+	return str(entry.get("segunda_cinematica", "")) if not entry.is_empty() else ""
 
 
 static func default_character_id(source: Array = CHARACTERS) -> String:
