@@ -9,9 +9,9 @@ Demo jugable de Sonic XG+ Classic, un port y mejora en Godot 4 de Sonic XG
 Classic: Community's Cut, fangame original hecho en Clickteam Fusion 2.5.
 
 Qué incluye:
-- Sonic en Final Fall, Acto 1
-- Sonic en Final Fall, Acto 2
-- The Doomsday
+- Final Fall, Actos 1 y 2, con Sonic, Tails o Knuckles
+- The Doomsday, con Sonic
+- Special Stages 1 a 4
 
 Controles (teclado):
 - Moverse: Flecha izquierda / Flecha derecha
@@ -29,7 +29,7 @@ Créditos:
 - Sonic XG Classic: Raizir y otros colaboradores, continuación no oficial de
   la versión de 2012 de Joseph Waters.
 - Sonic XG Classic: Community's Cut: Darlex.
-- Sonic XG+ Classic (este port): Zuy.
+- Sonic XG+ Classic (este port): Zuy (HiverGD).
 - Referencias técnicas: la comunidad de Sonic Retro y su Sonic Physics Guide.
 - Palanca táctil: Better Touch Controls, de MohammedZain (GameBanana).
 - Botones táctiles e iconos de mando: Refined MTC, de MohammedZain (GameBanana).
@@ -49,9 +49,9 @@ Sonic XG Classic: Community's Cut, the original fangame made in Clickteam
 Fusion 2.5.
 
 What it includes:
-- Sonic in Final Fall, Act 1
-- Sonic in Final Fall, Act 2
-- The Doomsday
+- Final Fall, Acts 1 and 2, as Sonic, Tails or Knuckles
+- The Doomsday, as Sonic
+- Special Stages 1 to 4
 
 Keyboard controls:
 - Move: Left arrow / Right arrow
@@ -69,7 +69,7 @@ Credits:
 - Sonic XG Classic: Raizir and other contributors, unofficial follow-up to
   the 2012 version by Joseph Waters.
 - Sonic XG Classic: Community's Cut: Darlex.
-- Sonic XG+ Classic (this port): Zuy.
+- Sonic XG+ Classic (this port): Zuy (HiverGD).
 - Technical references: the Sonic Retro community and its Sonic Physics Guide.
 - Touch joystick: Better Touch Controls, by MohammedZain (GameBanana).
 - Touch buttons and gamepad icons: Refined MTC, by MohammedZain (GameBanana).
