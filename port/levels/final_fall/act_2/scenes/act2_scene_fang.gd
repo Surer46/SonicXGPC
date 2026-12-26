@@ -25,6 +25,9 @@ const FANG_SHIP_ACCEL_TICK := 30
 const FANG_SHIP_MAX_VX := 120 ## 3.0 * 40 (#80)
 const FANG_SHIP_ACCEL := 4 ## +0.1 * 40 (#80)
 const FANG_SHIP_EXIT_MARGIN := 30 ## view_right + 30 (#81)
+## Ancho con el que se decide cuándo sale la nave (16:9). El original usaba el de
+## la vista: en una pantalla más ancha la bomba tardaba más en explotar.
+const FANG_REFERENCE_VIEW_WIDTH := 427
 const FANG_RELEASE_TICK := 60 ## (#86)
 const FANG_BOX_EXPLODE_TICK := 60 ## (#83)
 const FANG_BOX_SHAKE := 25
@@ -169,12 +172,17 @@ func _step_ship(view_rect: Rect2i, locks: FinalFallAct2SceneCommon.Locks) -> voi
 	if f13_c > FANG_RELEASE_TICK and not fang_released:
 		fang_released = true
 		locks.unlock_scene(SCENE_ID)
-	var view_right := view_rect.position.x + view_rect.size.x
-	if f13_alive and f13_c > FANG_SHIP_ACCEL_TICK and _to_px(f13_x40) > view_right + FANG_SHIP_EXIT_MARGIN:
+	if not f13_alive or f13_c <= FANG_SHIP_ACCEL_TICK:
+		return
+	var ship_left := _to_px(f13_x40) - FANG_SHIP_EXIT_MARGIN
+	@warning_ignore("integer_division")
+	var reference_right := view_rect.get_center().x + FANG_REFERENCE_VIEW_WIDTH / 2
+	if ship_left > reference_right:
+		f16_flag0 = true
+	if ship_left > maxi(view_rect.end.x, reference_right):
 		f13_alive = false
 		f14_alive = false
 		f15_alive = false
-		f16_flag0 = true
 		# Defecto del original: si Active 13 sale antes de C > 60, #86 ya no se cumple.
 		if not fang_released:
 			fang_released = true

@@ -21,7 +21,8 @@ const BUS_EFFECTS_RIGHT := &"EffectsRight"
 const SIDE_LEFT_CHANNEL := -1
 const SIDE_CENTER_CHANNEL := 0
 const SIDE_RIGHT_CHANNEL := 1
-const EFFECT_PLAYER_COUNT := 8
+## Demo39 (1,25 s) se pide cada 9 ticks en la caída de Angel Island: 9 a la vez.
+const EFFECT_PLAYER_COUNT := 12
 const INTERFACE_PLAYER_COUNT := 4
 const SILENT_DB := -80.0
 

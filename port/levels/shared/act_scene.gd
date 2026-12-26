@@ -227,14 +227,18 @@ func _process(_delta: float) -> void:
 		var view := ScreenMode.follow_window(get_window(), level.camera.screen_size())
 		if view != Vector2i.ZERO:
 			resize_view(view)
-	if _after_curtain.is_valid():
-		_step_curtain()
 	if _act_loader == null or _act_loader.is_done():
 		return
 	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
 		_act_loader.flush()
 		return
 	_act_loader.step()
+
+
+## El telón va con los ticks: dura lo mismo en una pantalla de 60 o de 120 Hz.
+func _physics_process(_delta: float) -> void:
+	if _after_curtain.is_valid():
+		_step_curtain()
 
 
 func _on_act_card_finished() -> void:

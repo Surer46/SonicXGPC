@@ -94,7 +94,6 @@ func _after_level_tick() -> void:
 
 
 func _on_pedestal_activated(_stage: int) -> void:
-	GameAudio.shared().stop_music()
 	if is_instance_valid(touch_controls):
 		touch_controls.suppressed = true
 

@@ -4,7 +4,7 @@ extends EffectBackend
 ## no dice qué sigue sonando, así que cada voz se lleva aquí por su duración.
 
 ## Voces de partida, y aparte las de interfaz: así ninguna clase roba a la otra.
-const MAX_STREAMS := 8
+const MAX_STREAMS := GameAudio.EFFECT_PLAYER_COUNT
 const INTERFACE_STREAMS := 4
 const STREAM_MUSIC := 3
 ## Los bucles van por encima para que SoundPool no los robe.

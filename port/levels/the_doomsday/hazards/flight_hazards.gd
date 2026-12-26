@@ -301,8 +301,7 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 
 	# 2. Recogida de anillos: +1 anillo y señal de destello.
 	if not rings.is_empty():
-		var ring_hit_r := player_r + float(PhysicsConstants.FLIGHT_RING_RADIUS_PX)
-		var ring_hit_r2 := ring_hit_r * ring_hit_r
+		var reach := Rect2(PhysicsConstants.FLIGHT_PLAYER_RING_BOX).grow(PhysicsConstants.FLIGHT_RING_RADIUS_PX)
 		var keep_rings: Array[Dictionary] = []
 		for r in rings:
 			var rx := float(int(r["x_sub"])) / sub_f
@@ -311,9 +310,7 @@ func _check_collisions(players: Array[FlightPlayer]) -> void:
 			for p in players:
 				if not is_instance_valid(p) or not p.touches_hazards():
 					continue
-				var dx := p.x_px() - rx
-				var dy := p.collision_y_px() - ry
-				if dx * dx + dy * dy <= ring_hit_r2:
+				if reach.has_point(Vector2(rx - p.x_px(), ry - p.collision_y_px())):
 					collector = p
 					break
 			if collector != null:

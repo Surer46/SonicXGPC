@@ -7,8 +7,8 @@ extends RefCounted
 ## Los anillos del layout van por Touch_Rings (Ring.touch_rings), que S2
 ## llama al principio de TouchResponse.
 ##
-## - Caja del jugador: x - 8, ancho 16, y - (y_radius - 3), alto
-##   2 * (y_radius - 3); agachado, como en Touch_Rings.
+## - Caja del jugador: la del original (PLAYER_TOUCH_*); con los monitores, la
+##   de Sonic 2 (MONITOR_PLAYER_*). Agachado, como en Touch_Rings.
 ## - Choque con un objeto de medio ancho hw: d0 = xo - hw - izquierda; hay
 ##   choque si -2 * hw <= d0 <= ancho (igual en y).
 ## - Solo el PRIMER objeto que choca cuenta en el frame (Touch_Loop termina
@@ -24,16 +24,17 @@ const C = preload("res://engine/physics_constants.gd")
 
 
 ## Caja de contacto del jugador: Rect2i(izquierda, arriba, ancho, alto).
-static func player_box(p: Player) -> Rect2i:
-	var left := p.pixel_x() - C.PLAYER_TOUCH_X_OFFSET
-	var half := p.height_radius - C.PLAYER_TOUCH_Y_SHRINK
+static func player_box(p: Player, half_width := C.PLAYER_TOUCH_X_OFFSET,
+		y_shrink := C.PLAYER_TOUCH_Y_SHRINK) -> Rect2i:
+	var left := p.pixel_x() - half_width
+	var half := p.height_radius - y_shrink
 	var top := p.pixel_y() - half
 	# Agachado: S2 mira mapping_frame $4D (último frame de Duck de Sonic);
 	# aquí se aproxima con ducking (no hay animaciones todavía).
 	if p.ducking:
-		top += C.PLAYER_TOUCH_DUCK_TOP
+		top = p.pixel_y() - p.height_radius + C.MONITOR_PLAYER_Y_SHRINK + C.PLAYER_TOUCH_DUCK_TOP
 		half = C.PLAYER_TOUCH_DUCK_HALF
-	return Rect2i(left, top, C.PLAYER_TOUCH_WIDTH, half * 2)
+	return Rect2i(left, top, half_width * 2, half * 2)
 
 
 ## Prueba de choque de Touch_Loop entre la caja del jugador y un objeto con
@@ -52,13 +53,14 @@ static func run(p: Player, monitors: Array, lost_rings: Array, badniks: Array = 
 		projectiles: Array = [], level: Node = null) -> LevelObject:
 	if p.dead or p.hurt or p.drowning:
 		return null
-	var box := player_box(p)
+	var monitor_box := player_box(p, C.MONITOR_PLAYER_HALF_WIDTH, C.MONITOR_PLAYER_Y_SHRINK)
 	for m: Monitor in monitors:
 		if not m.touchable():
 			continue
-		if hits(box, m.x, m.y, C.MONITOR_TOUCH_HALF, C.MONITOR_TOUCH_HALF):
+		if hits(monitor_box, m.x, m.y, C.MONITOR_TOUCH_HALF, C.MONITOR_TOUCH_HALF):
 			m.touch(p)
 			return m
+	var box := player_box(p)
 	# A9: Touch_Enemy (badniks) y Touch_Hurt (proyectiles).
 	for b: Badnik in badniks:
 		if not b.touchable():

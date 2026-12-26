@@ -101,15 +101,6 @@ func test_b_anillos_puntos_y_vidas() -> Variant:
 	return true if error == "" else error
 
 
-## Imagen original de la que sale el rótulo que se ve.
-static func _panel_file(hud: LevelHud) -> String:
-	var d := PlayerAnimationData.for_object(LevelHud.PANEL_OBJECT).get_direction(LevelHud.PANEL_ANIM_NO_RINGS, 0)
-	for texture: Texture2D in d.textures:
-		if hud.panel.texture == hud._panel_base(texture):
-			return texture.resource_path.get_file()
-	return "otra"
-
-
 # c) Sin anillos, RINGS alterna amarillo (7847) y rojo (1964) con velocidad 12
 # (F9 #206, animación 1 de GUI_ScoreTimeRings).
 func test_c_parpadeo_sin_anillos() -> Variant:
@@ -119,14 +110,14 @@ func test_c_parpadeo_sin_anillos() -> Variant:
 	p.rings = 5
 	hud.tick()
 	var error := ""
-	if _panel_file(hud) != "7847.png":
-		error = "con anillos: %s" % _panel_file(hud)
+	if hud.panel.texture.resource_path.get_file() != "7847.png":
+		error = "con anillos: %s" % hud.panel.texture.resource_path
 	p.rings = 0
 	var changes: Array[int] = []
 	var previous := "7847.png"
 	for n in 60:
 		hud.tick()
-		var file := _panel_file(hud)
+		var file := hud.panel.texture.resource_path.get_file()
 		if file != "7847.png" and file != "1964.png":
 			error = "imagen inesperada %s" % file
 		if file != previous:
@@ -138,7 +129,7 @@ func test_c_parpadeo_sin_anillos() -> Variant:
 		error = "cambios en %s, esperado %s" % [str(changes), str(want)]
 	p.rings = 1
 	hud.tick()
-	if error == "" and _panel_file(hud) != "7847.png":
+	if error == "" and hud.panel.texture.resource_path.get_file() != "7847.png":
 		error = "al recoger un anillo no vuelve al amarillo"
 	# El parpadeo empieza de cero la siguiente vez.
 	p.rings = 0

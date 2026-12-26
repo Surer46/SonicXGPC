@@ -455,17 +455,18 @@ const TAILS_AI_DELAY_FRAMES := 16  # retraso fijo de la IA de Tails (estilo Soni
 ## Touch_Rings (s2.asm L32000): caja del jugador. left = x - 8, ancho 16
 ## ("subq.w #8,d2 / moveq #$10,d4"); top = y - (y_radius - 3), alto
 ## 2 * (y_radius - 3) ("subq.b #3,d5 / sub.w d5,d3 / add.w d5,d5").
-const PLAYER_TOUCH_X_OFFSET := 8
-const PLAYER_TOUCH_WIDTH := 16
-const PLAYER_TOUCH_Y_SHRINK := 3
+## A331: medio ancho de Player_CharacterSensor (27 x 34 de pie, 27 x 27 en bola);
+## Sonic 2 usa 8, 16 y 3, y se quedaba corta (Zuy, 2026-12-25).
+const PLAYER_TOUCH_X_OFFSET := 13
+const PLAYER_TOUCH_Y_SHRINK := 1
 ## Touch_Rings: agachado (mapping_frame $4D) "addi.w #$C,d3 / moveq #$A,d5":
 ## top += 12 y d5 = 10, alto 20.
 const PLAYER_TOUCH_DUCK_TOP := 12
 const PLAYER_TOUCH_DUCK_HALF := 10
 ## Touch_Rings: caja del anillo. d0 = (anillo.x - 6) - left; toca si
 ## -12 <= d0 <= d4 ("subq.w #6,d0 / ... addi.w #$C,d0"). Igual en y.
-const RING_TOUCH_OFFSET := 6
-const RING_TOUCH_WIDTH := 12
+const RING_TOUCH_OFFSET := 8
+const RING_TOUCH_WIDTH := 16
 ## Touch_Rings: "cmpi.b #$5A,invulnerable_time(a0) / bhs.w Touch_Rings_Done".
 ## invulnerable_time lo pone HurtCharacter (A7, player_health.gd).
 const RING_INVULNERABLE_LIMIT := 0x5A
@@ -675,7 +676,7 @@ const LOST_RING_BOUNCE_SHIFT := 2
 ## por frame después de los objetos; con 0 los anillos se borran.
 const LOST_RING_LIFE := 0xFF
 ## collision_flags $47 = Touch_Sizes 7: medio ancho y medio alto 6.
-const LOST_RING_TOUCH_HALF := 6
+const LOST_RING_TOUCH_HALF := 8
 ## Obj37_ChkDel: se borran con y > Camera_Max_Y_pos + $E0 (= level_bottom).
 const LOST_RING_BOTTOM_MARGIN := 0
 
@@ -693,6 +694,10 @@ const MONITOR_BUMP_Y_VEL := -0x180
 
 ## collision_flags $46 = Touch_Sizes 6: medio ancho y medio alto $10.
 const MONITOR_TOUCH_HALF := 0x10
+## Los monitores siguen con la caja del jugador de Sonic 2, que encaja con su
+## parte sólida: con la grande, estar pegado a uno ya sería tocarlo.
+const MONITOR_PLAYER_HALF_WIDTH := 8
+const MONITOR_PLAYER_Y_SHRINK := 3
 ## Obj26_Main: SolidObject_Monitor con d1 = $1A, d2 = $F, d3 = $10.
 const MONITOR_SOLID_D1 := 0x1A
 const MONITOR_SOLID_D2 := 0x0F
@@ -1951,6 +1956,9 @@ const FLIGHT_START_LIVES := LIVES_START
 ## Radios de colisión en píxeles (círculo-círculo).
 const FLIGHT_PLAYER_RADIUS_PX := 11
 const FLIGHT_RING_RADIUS_PX := 8
+## Los anillos se recogen con el sprite entero de Super Sonic (38 x 37, imagen
+## 9648), como en el original; los peligros siguen con el radio.
+const FLIGHT_PLAYER_RING_BOX := Rect2i(-23, -25, 38, 37)
 const FLIGHT_ASTEROID_SMALL_RADIUS_PX := 12
 const FLIGHT_ASTEROID_MEDIUM_RADIUS_PX := 20
 const FLIGHT_ASTEROID_LARGE_RADIUS_PX := 34

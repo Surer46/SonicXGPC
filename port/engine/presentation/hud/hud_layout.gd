@@ -12,10 +12,9 @@ extends RefCounted
 ## Qué punto de la pieza es (x, y):
 ##   rotulos, icono    el hotspot del gráfico
 ##   score, anillos, vidas   borde derecho y arriba del número
-##   tiempo            borde izquierdo y arriba
+##   tiempo            borde izquierdo y arriba; acaba en la columna de SCORE
 ##   pausa, barra      esquina superior izquierda
-## Un Counter de gui.json da su esquina inferior derecha. "tiempo" parte del
-## contador de minutos: su borde izquierdo es x menos un dígito.
+## Un Counter de gui.json da su esquina inferior derecha.
 ##
 ## Solo dibujo: estos números no son física.
 
@@ -130,8 +129,6 @@ func position_of(layout: String, piece_name: String, view: Vector2i, digit_size 
 		pos = Vector2i(int(instance["x"]), int(instance["y"]))
 		if instance["type"] == "Counter":
 			pos.y -= digit_size.y
-			if piece_name == "tiempo":
-				pos.x -= digit_size.x
 		if anchor == "abajo_izquierda":
 			pos.y -= int(data["gui_view_height"])
 	match anchor:

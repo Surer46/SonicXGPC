@@ -136,8 +136,6 @@ var _apostrophe: Texture2D = null
 ## (personaje, imagen base) -> textura con las púas ya recoloreadas. Cada una se
 ## calcula una sola vez y se guarda aunque el estilo pase a CLASSIC.
 var _recolored := {}
-## (imagen, desplazamiento) -> rótulo con la púa de TIME en su sitio.
-var _panels := {}
 ## Ticks que lleva el rótulo sin anillos (-1 = con anillos).
 var _blink_ticks := -1
 var _icon_override_dir: PlayerAnimationData.Direction = null
@@ -419,7 +417,7 @@ func _refresh() -> void:
 	var d := _panel_data.get_direction(anim, 0)
 	var pframe := panel_frame()
 	_show_frame(panel, d, pframe, layouts.position_of(layout_name, "rotulos", view) + off_stats,
-			_recolored_texture(_panel_base(d.textures[pframe]), character_name))
+			_recolored_texture(d.textures[pframe], character_name))
 
 	var at := layouts.position_of(layout_name, "score", view, digit) + off_stats
 	var text := str(maxi(_target_int(target, "score"), 0))
@@ -581,24 +579,6 @@ func _write(field: Node2D, piece: String, text: String, x: int, rewrite := true)
 		else:
 			sprite.texture = _digits[piece][c.to_int()]
 			cursor += DIGIT_WIDTH
-
-
-## Rótulo con la púa de TIME tan separada de su número como la de SCORE del suyo.
-func _panel_base(texture: Texture2D) -> Texture2D:
-	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
-	var time_end := layouts.position_of(layout_name, "tiempo", Vector2i.ZERO, digit).x + _text_width(format_time(0))
-	var shift := time_end - layouts.position_of(layout_name, "score", Vector2i.ZERO, digit).x
-	var key := "%d::%d" % [texture.get_instance_id(), shift]
-	if not _panels.has(key):
-		_panels[key] = HudPanelArt.with_time_emblem_shifted(texture, shift)
-	return _panels[key]
-
-
-func _text_width(text: String) -> int:
-	var width := 0
-	for c in text:
-		width += int(_apostrophe.get_size().x) if c == "'" else (QUOTE_WIDTH if c == "\"" else DIGIT_WIDTH)
-	return width
 
 
 ## Devuelve `texture` con las púas recoloreadas al personaje según
