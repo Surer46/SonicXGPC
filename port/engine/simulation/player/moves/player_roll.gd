@@ -104,9 +104,7 @@ static func roll_input_friction(p: Player, input: InputState) -> void:
 static func roll_stop_if_still(p: Player) -> void:
 	if p.gsp == 0 and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
 		# Sonic_CheckRollStop: se desenrolla (radios de pie, y -= shift).
-		p.rolling = false
-		p.set_stand_radii()
-		p.y_sub -= p.roll_y_shift() << C.SUBPIXEL_SHIFT
+		p.stand_up()
 
 
 ## A257: parado y sin sitio para ponerse de pie sigue rodando; la dirección le
