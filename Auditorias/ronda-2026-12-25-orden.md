@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 18 · cerradas 18 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 19 · cerradas 19 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 04:59
+- **Actualizado:** 2026-12-26 17:43
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,3 +24,4 @@
 | T355 | A365: el hueco entre un resorte y la pared ya no atrapa al jugador | aceptada | Mecánico | 3 | 0 | 3836 files changed, 281326 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T355.md) |
 | T356 | A366: el spindash se sigue viendo al caer la plataforma | aceptada | Mecánico | 1 | 0 | 3842 files changed, 281523 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T356.md) |
 | T357 | A367: versión 0.1.1 de la demo | aceptada | Mecánico | 1 | 0 | 3844 files changed, 281641 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T357.md) |
+| T358 | A368: la música se detiene al morir hasta el reinicio | aceptada | Mecánico | 1 | 0 | 3848 files changed, 281882 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T358.md) |
