@@ -45,7 +45,22 @@ var exit_fade_tick: int = 0
 var chosen_emitted: bool = false
 var camera_anchor_pos: Vector2i = Vector2i.ZERO
 
+## Teletransportador del anillo: se pisa al caer encima.
+var teleporter: LevelObject = _create_teleporter()
+
+## Ticks de la llegada, o -1 si ya terminó (o no se presenta).
+var arrival_tick := -1
+
 var _locked_players := {}
+
+
+static func _create_teleporter() -> LevelObject:
+	var obj := LevelObject.new()
+	obj.object_name = "Teleporter"
+	obj.x = Data.TELEPORTER_POSITION.x
+	obj.y = Data.TELEPORTER_POSITION.y
+	obj.width_pixels = Data.TELEPORTER_HALF_WIDTH
+	return obj
 
 
 ## Crea la sala y retira de `inert` los bloques invisibles y las esmeraldas
@@ -118,6 +133,10 @@ func sync_camera_target(p: Player) -> void:
 
 ## Contrato de Level.zone_scenes: avanza un tick antes de camera.tick().
 func step(_level: Level, players: Array, _view_rect: Rect2i) -> void:
+	_step_teleporter(players)
+	if arrival_tick >= 0:
+		_step_arrival(players)
+		return
 	if not players.is_empty():
 		sync_camera_target(players[0] as Player)
 	if triggered_stage > 0:
@@ -134,6 +153,54 @@ func step(_level: Level, players: Array, _view_rect: Rect2i) -> void:
 		if _player_stands_on_block(p, block_rect):
 			_trigger(stage, players)
 			return
+
+
+## La sala empieza vacía: el jugador está en su sitio, oculto y sin control.
+func begin_arrival(players: Array) -> void:
+	arrival_tick = 0
+	for p: Player in players:
+		_lock_player(p)
+		p.visible = false
+
+
+## Tramo del rayo sobre el suelo: x = altura de arriba, y = altura de abajo.
+## ZERO si en este tick no se ve (parpadea un tick sí y otro no).
+func beam_span() -> Vector2i:
+	var age := arrival_tick - Data.ARRIVAL_BEAM_TICK
+	if age < 0 or age % 2 != 0:
+		return Vector2i.ZERO
+	var upper := Data.BEAM_HEIGHT
+	if arrival_tick > Data.ARRIVAL_APPEAR_TICK:
+		upper = (Data.ARRIVAL_END_TICK - arrival_tick) * Data.BEAM_SHRINK_STEP
+	var lower := maxi(Data.ARRIVAL_HIT_TICK - arrival_tick, 0) * Data.BEAM_FALL_STEP
+	return Vector2i(upper, lower)
+
+
+func _step_arrival(players: Array) -> void:
+	arrival_tick += 1
+	if arrival_tick == Data.ARRIVAL_BEAM_TICK:
+		sound_requested.emit(Data.ARRIVAL_SOUND)
+	if arrival_tick == Data.ARRIVAL_HIT_TICK:
+		shake_requested.emit(Data.ARRIVAL_SHAKE_TICKS)
+	if arrival_tick == Data.ARRIVAL_APPEAR_TICK:
+		_show_players(players)
+	if arrival_tick >= Data.ARRIVAL_END_TICK:
+		arrival_tick = -1
+		for p: Player in players:
+			_unlock_player(p)
+
+
+func _show_players(players: Array) -> void:
+	for p: Player in players:
+		p.visible = true
+
+
+## Quien camina por el suelo pasa por delante; solo se pisa cayendo encima.
+func _step_teleporter(players: Array) -> void:
+	for p: Player in players:
+		if teleporter.is_standing(p) or not p.grounded:
+			SolidObject.top_solid(teleporter, p, Data.TELEPORTER_HALF_WIDTH,
+					Data.TELEPORTER_HEIGHT, Data.TELEPORTER_HEIGHT)
 
 
 func _player_stands_on_block(p: Player, block_rect: Rect2i) -> bool:
@@ -199,6 +266,9 @@ func _unlock_player(p: Player) -> void:
 
 
 func reset() -> void:
+	if arrival_tick >= 0:
+		_show_players(_locked_players.keys().filter(is_instance_valid))
+		arrival_tick = -1
 	for p: Variant in _locked_players.keys():
 		if is_instance_valid(p):
 			(p as Player).input_source = _locked_players[p]

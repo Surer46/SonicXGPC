@@ -3,19 +3,24 @@ extends Node2D
 ##
 ## Solo dibujo: lee HiddenPalaceRoom y UserSettings.active().doomsday_form y
 ## nunca modifica la simulación. Dibuja:
+## - El teletransportador del anillo, bajo el altar.
 ## - Las 7 Super Emeralds: apagadas las pendientes; las ganadas, de piedra en
 ##   HYPER y en color en SUPER.
 ## - El resplandor (Green Emerald 2, opacidad 0.5) y los destellos (starl 4,
 ##   mezcla aditiva, azar propio) del pedestal activo (#1450-#1458).
-## - El fundido de entrada desde negro y el fundido de salida a blanco (#1433).
+## - El rayo de la llegada, por delante de todo.
+## - La entrada desde el blanco del anillo y el fundido de salida a blanco (#1433).
 
 const Data := preload("res://levels/hidden_palace/hidden_palace_data.gd")
 const Room := preload("res://levels/hidden_palace/hidden_palace_room.gd")
+const Beam := preload("res://levels/hidden_palace/hidden_palace_beam.gd")
 
 ## Capa Middle del decorado (-2): detrás del jugador (z = 0).
 const EMERALD_Z := -2
 ## Capa de los fundidos de entrada y salida (encima de los controles táctiles).
 const FADE_LAYER := 130
+## Rayo de la llegada: por delante del jugador (z = 0) y del decorado.
+const BEAM_Z := 60
 
 
 class _AnimSprite:
@@ -33,6 +38,7 @@ class _AnimSprite:
 var _room: Room = null
 var _super_sprites := {}
 var _stone: Texture2D = null
+var _beam: Beam = null
 var _glow: _AnimSprite = null
 var _sparkles: Array[_AnimSprite] = []
 var _sparkle_data: PlayerAnimationData = null
@@ -53,6 +59,8 @@ func setup(p_room: Room, start_entry_fade := true) -> void:
 	_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	z_index = EMERALD_Z
 	_stone = load(Data.STONE_PATH)
+	_build_teleporter()
+	_build_beam()
 	_build_pedestals()
 	_build_glow()
 	_sparkle_data = PlayerAnimationData.for_object(
@@ -61,6 +69,32 @@ func setup(p_room: Room, start_entry_fade := true) -> void:
 	_sync_pedestals(false)
 	_sync_glow(false)
 	_sync_fades()
+
+
+func _build_teleporter() -> void:
+	var sprite := Sprite2D.new()
+	sprite.name = "Teleporter"
+	sprite.texture = load(Data.TELEPORTER_PATH)
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var size := sprite.texture.get_size()
+	sprite.position = Vector2(Data.TELEPORTER_POSITION) - Vector2(size.x * 0.5, size.y)
+	add_child(sprite)
+
+
+func _build_beam() -> void:
+	_beam = Beam.new()
+	_beam.name = "ArrivalBeam"
+	_beam.z_as_relative = false
+	_beam.z_index = BEAM_Z
+	_beam.position = Vector2(Data.TELEPORTER_POSITION)
+	_beam.visible = false
+	add_child(_beam)
+
+
+func _sync_beam() -> void:
+	var span := _room.beam_span()
+	_beam.show_span(-span.x, -span.y)
 
 
 func _build_pedestals() -> void:
@@ -98,7 +132,8 @@ func _build_fades(start_entry_fade: bool) -> void:
 	_fade_layer.name = "RoomFadeLayer"
 	_fade_layer.layer = FADE_LAYER
 	add_child(_fade_layer)
-	_entry_fade = _make_fade_rect("EntryFade", Color(0.0, 0.0, 0.0, 1.0))
+	_entry_fade = _make_fade_rect("EntryFade", Color.WHITE)
+	_entry_fade.material = _add_material
 	_exit_fade = _make_fade_rect("ExitFade", Color(1.0, 1.0, 1.0, 0.0))
 	_entry_tick = 0 if start_entry_fade else Data.FADE_IN_TICKS
 
@@ -121,6 +156,7 @@ func tick() -> void:
 	_sync_pedestals(true)
 	_sync_glow(true)
 	_step_sparkles()
+	_sync_beam()
 	_sync_fades()
 
 
@@ -236,10 +272,11 @@ func _advance_direction(entry: _AnimSprite, d: PlayerAnimationData.Direction) ->
 
 
 func _sync_fades() -> void:
-	var entry_alpha := clampf(
-		1.0 - float(_entry_tick) / float(Data.FADE_IN_TICKS), 0.0, 1.0)
-	_entry_fade.color = Color(0.0, 0.0, 0.0, entry_alpha)
-	_entry_fade.visible = entry_alpha > 0.0
+	# Se suma a la sala: 3 = blanco; cada tercio apaga un color.
+	var light := 3.0 * (1.0 - float(_entry_tick) / float(Data.FADE_IN_TICKS))
+	_entry_fade.color = Color(clampf(light, 0.0, 1.0), clampf(light - 1.0, 0.0, 1.0),
+			clampf(light - 2.0, 0.0, 1.0))
+	_entry_fade.visible = light > 0.0
 	var exit_alpha := _room.exit_fade_progress()
 	_exit_fade.color = Color(1.0, 1.0, 1.0, exit_alpha)
 	_exit_fade.visible = exit_alpha > 0.0

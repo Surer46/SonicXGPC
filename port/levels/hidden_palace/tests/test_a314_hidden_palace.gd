@@ -94,14 +94,15 @@ func _check_entry(sc: Node2D) -> String:
 	if audio == null or audio.music == null or audio.music._active_track != Data.MUSIC_TRACK:
 		return "no suena la música Hidden Palace"
 	var entry_rect: ColorRect = sc.room_view.entry_fade_rect()
-	if not entry_rect.visible or entry_rect.color.a < 0.99:
-		return "el fundido de entrada no empieza opaco (a=%s)" % str(entry_rect.color.a)
+	if not entry_rect.visible or entry_rect.color != Color.WHITE:
+		return "la entrada no empieza en blanco (%s)" % str(entry_rect.color)
 	_tick(sc, Data.FADE_IN_TICKS / 2)
-	if not entry_rect.visible or entry_rect.color.a <= 0.05 or entry_rect.color.a >= 0.95:
-		return "el fundido de entrada no baja gradualmente (a=%s)" % str(entry_rect.color.a)
+	var mid := entry_rect.color
+	if not entry_rect.visible or mid.r < 0.99 or mid.g <= 0.05 or mid.g >= 0.95 or mid.b > 0.001:
+		return "la entrada no pasa por el naranja (%s)" % str(mid)
 	_tick(sc, Data.FADE_IN_TICKS)
-	if entry_rect.visible or entry_rect.color.a > 0.001:
-		return "el fundido de entrada no terminó (a=%s)" % str(entry_rect.color.a)
+	if entry_rect.visible:
+		return "la entrada no terminó (%s)" % str(entry_rect.color)
 	if sc.player.act_time != 0:
 		return "el reloj avanzó en una sala sin tiempo (%d)" % sc.player.act_time
 	var pause := LevelPause.attach(sc)
@@ -431,3 +432,77 @@ func _perform_jump(sc: Node2D, inp: _ScriptInput, block: Rect2i, target_x: int) 
 	inp.release_all()
 	_tick(sc, 8)
 	return sc.room._player_stands_on_block(p, block)
+
+
+func test_teletransportador_sostiene_al_llegar_y_no_estorba_en_el_suelo() -> Variant:
+	var prev_char := MenuRoutes.launched_character_id
+	var err := ""
+	for char_id: String in ["sonic", "tails", "knuckles"]:
+		var sc := _make_scene(1, [], SCREEN_16_9, null, char_id)
+		err = _check_teleporter(sc)
+		_free_scene(sc)
+		if err != "":
+			err = "%s: %s" % [char_id, err]
+			break
+	MenuRoutes.launched_character_id = prev_char
+	return true if err == "" else err
+
+
+func _check_teleporter(sc: Node2D) -> String:
+	var p: Player = sc.player
+	var top := Data.TELEPORTER_POSITION.y - Data.TELEPORTER_HEIGHT
+	_tick(sc, 30)
+	if not p.grounded or p.pixel_y() + p.height_radius != top:
+		return "no queda parado encima (pies %d, cara %d)" % [p.pixel_y() + p.height_radius, top]
+	# Al salirse por un lado cae al suelo.
+	p.set_pixel_position(Data.TELEPORTER_POSITION.x + 40, p.pixel_y())
+	_tick(sc, 30)
+	var floor_y := p.pixel_y()
+	if not p.grounded or floor_y + p.height_radius <= top:
+		return "no baja al suelo al salirse"
+	# Por el suelo pasa por delante sin subirse.
+	p.set_pixel_position(Data.TELEPORTER_POSITION.x, floor_y)
+	_tick(sc, 5)
+	if p.pixel_y() != floor_y:
+		return "caminando por el suelo no debe subirse"
+	return ""
+
+
+func test_llegada_sala_vacia_rayo_temblor_y_jugador() -> Variant:
+	var prev_char := MenuRoutes.launched_character_id
+	MenuRoutes.launched_character_id = "sonic"
+	var inp := _ScriptInput.new()
+	var sc: Node2D = HP_SCENE.instantiate()
+	sc.plays_arrival = true
+	sc.configure(1, [])
+	sc.setup(SCREEN_16_9, true, inp)
+	var err := _check_arrival(sc, inp)
+	_free_scene(sc)
+	MenuRoutes.launched_character_id = prev_char
+	return true if err == "" else err
+
+
+func _check_arrival(sc: Node2D, inp: InputSource) -> String:
+	var shakes: Array[int] = []
+	var sounds: Array[String] = []
+	sc.room.shake_requested.connect(func(ticks: int) -> void: shakes.append(ticks))
+	sc.room.sound_requested.connect(func(sample: String) -> void: sounds.append(sample))
+	var beam: Node2D = sc.room_view.get_node("ArrivalBeam")
+	var on := 0
+	for t in range(1, Data.ARRIVAL_END_TICK):
+		_tick(sc, 1)
+		on += int(beam.visible)
+		if beam.visible and t < Data.ARRIVAL_BEAM_TICK:
+			return "el rayo sale antes de tiempo (tick %d)" % t
+		if sc.player.visible != (t >= Data.ARRIVAL_APPEAR_TICK):
+			return "jugador visible=%s en el tick %d" % [str(sc.player.visible), t]
+	if on < 20 or on > 30:
+		return "el rayo no parpadea un tick sí y otro no (%d ticks visible)" % on
+	if shakes != [Data.ARRIVAL_SHAKE_TICKS] or sounds != [Data.ARRIVAL_SOUND]:
+		return "temblor %s, sonidos %s" % [str(shakes), str(sounds)]
+	_tick(sc, 2)
+	if beam.visible or sc.room.arrival_tick != -1:
+		return "la llegada no termina"
+	if not sc.player.grounded or sc.player.input_source != inp:
+		return "el jugador no recupera el control de pie"
+	return ""
