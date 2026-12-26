@@ -159,6 +159,7 @@ func _apply_static_road_params(
 	mat.set_shader_parameter("outer_base_hw", SpecialStageConstants.ROAD_OUTER_BASE_HALF_W)
 	mat.set_shader_parameter("outer_slope", SpecialStageConstants.ROAD_OUTER_SLOPE)
 	mat.set_shader_parameter("inner_slope", SpecialStageConstants.ROAD_INNER_SLOPE)
+	mat.set_shader_parameter("mode7_line_center", SpecialStageConstants.MODE7_LINE_CENTER)
 	mat.set_shader_parameter("mode7_line_hw", SpecialStageConstants.MODE7_LINE_HALF_W)
 	mat.set_shader_parameter("mode7_v_scale", SpecialStageConstants.MODE7_V_SCALE)
 

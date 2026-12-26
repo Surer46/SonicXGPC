@@ -420,3 +420,24 @@ func test_all_seven_stages_and_top_track_bomb_rows() -> Variant:
 	if not is_equal_approx(player_rot, SpecialStageConstants.FLIP_ANGLE_TOP):
 		return "Rotación del jugador en pista superior incorrecta: %.1f" % player_rot
 	return true
+
+
+## A328: una bomba lejana no se delata (ni su sombra) antes que un anillo.
+func test_bombas_y_anillos_asoman_a_la_vez() -> Variant:
+	var limit := SpecialStageConstants.OBJ_VISIBLE_DEPTH
+	for depth: float in [limit - 0.1, limit]:
+		var stage := (load(SpecialStageConstants.SCENE_PATH) as PackedScene).instantiate() as SpecialStage
+		stage.auto_step = false
+		stage.setup(1, PhysicsConstants.CHARACTER_SONIC, InputSource.new(), Vector2i(427, 240))
+		var base := {"track": SpecialStageConstants.TRACK_BOTTOM, "lane": SpecialStageConstants.LANE_CENTER,
+				"depth": depth, "x": 160.0, "y": 140.0, "scale": 0.1}
+		stage.run.objects.rings.assign([base.duplicate()])
+		stage.run.objects.bombs.assign([base.merged({"is_row": false}), base.merged({"is_row": true})])
+		var kinds: Array = stage.view.entities.build_draw_list().map(
+				func(it: Dictionary) -> String: return it["kind"])
+		var shown := ["ring", "ring_shadow", "bomb", "bomb_shadow", "bomb_row", "bomb_row_shadow"].filter(
+				func(kind: String) -> bool: return kinds.has(kind))
+		stage.free()
+		if shown.size() != (0 if depth < limit else 6):
+			return "profundidad %.1f: se ven %s" % [depth, str(shown)]
+	return true

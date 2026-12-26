@@ -45,7 +45,7 @@ var exit_fade_tick: int = 0
 var chosen_emitted: bool = false
 var camera_anchor_pos: Vector2i = Vector2i.ZERO
 
-## Teletransportador del anillo: se pisa al caer encima.
+## Teletransportador del anillo: un bache del suelo.
 var teleporter: LevelObject = _create_teleporter()
 
 ## Ticks de la llegada, o -1 si ya terminó (o no se presenta).
@@ -195,12 +195,35 @@ func _show_players(players: Array) -> void:
 		p.visible = true
 
 
-## Quien camina por el suelo pasa por delante; solo se pisa cayendo encima.
+## Bache del suelo: se sube caminando, rodando o cayendo encima, y al salir se
+## sigue por el suelo sin quedar en el aire.
 func _step_teleporter(players: Array) -> void:
 	for p: Player in players:
-		if teleporter.is_standing(p) or not p.grounded:
-			SolidObject.top_solid(teleporter, p, Data.TELEPORTER_HALF_WIDTH,
-					Data.TELEPORTER_HEIGHT, Data.TELEPORTER_HEIGHT)
+		var column := p.pixel_x() - teleporter.x + Data.TELEPORTER_HALF_WIDTH
+		var inside := column >= 0 and column < Data.TELEPORTER_HALF_WIDTH * 2
+		if teleporter.is_standing(p):
+			if p.grounded and not inside:
+				_step_off_teleporter(p)
+				continue
+		elif inside and _touches_teleporter(p, int(Data.TELEPORTER_SLOPE[column >> 1])):
+			SolidObject.ride(teleporter, p)
+		if teleporter.is_standing(p):
+			SolidObject.sloped_solid(teleporter, p, Data.TELEPORTER_HALF_WIDTH,
+					Data.TELEPORTER_HEIGHT, Data.TELEPORTER_SLOPE, false)
+
+
+func _touches_teleporter(p: Player, height: int) -> bool:
+	if p.dead or (not p.grounded and p.ysp < 0):
+		return false
+	return p.pixel_y() + p.height_radius >= teleporter.y - height
+
+
+func _step_off_teleporter(p: Player) -> void:
+	teleporter.set_standing(p, false)
+	if p.standing_on == teleporter:
+		p.standing_on = null
+		p.on_object = false
+	p.set_pixel_y_keep_sub(teleporter.y - int(Data.TELEPORTER_SLOPE[0]) - p.height_radius)
 
 
 func _player_stands_on_block(p: Player, block_rect: Rect2i) -> bool:

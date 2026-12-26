@@ -193,9 +193,10 @@ const ROAD_TOP_BASE_TRANSP := 32.0
 const ROAD_WARN_STEP := 4.0
 const MODE7_TEX_HANDLE := "6855"
 const MODE7_SCROLL_PER_TICK := 3.0
-## Del centro de la textura al borde exterior de sus líneas amarillas (x = 208).
-## Ese borde es el de la pista (ROAD_OUTER_*), como en el original.
-const MODE7_LINE_HALF_W := 49.0
+## Las líneas amarillas ocupan de x = 112 a 208 en la textura: su centro y la
+## distancia al borde exterior, que es el de la pista (ROAD_OUTER_*).
+const MODE7_LINE_CENTER := 160.5
+const MODE7_LINE_HALF_W := 48.5
 const MODE7_V_SCALE := 2200.0
 const MODE7_TEX_WIDTH := 320.0
 const MODE7_TEX_HEIGHT := 200.0
@@ -223,6 +224,10 @@ const RING_SHADOW_OFFSET_BASE := 2.0
 const RING_SHADOW_OFFSET_SCALE := 10.0
 const BOMB_SHADOW_OFFSET_BASE := 4.0
 const BOMB_SHADOW_OFFSET_SCALE := 10.0
+
+## Anillos y bombas asoman a la vez, al llegar al final visible de la pista. En el
+## original la fila de bombas se adelantaba como puntos rojos (Zuy, 2026-12-25).
+const OBJ_VISIBLE_DEPTH := 12.0
 
 ## Orden de profundidad respecto al jugador (#536-#539).
 const FRONT_DEPTH_CENTER := 190.0

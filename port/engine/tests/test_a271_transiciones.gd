@@ -248,25 +248,23 @@ func test_a271_doomsday_presenta_al_reiniciar() -> Variant:
 	return _expect("Doomsday", got, [1, true, true, false, false])
 
 
-## A327: al volver de una fase especial el acto se abre desde el negro, sin
-## tarjeta y sin que el nivel le quite el telón antes de tiempo.
-func test_a327_la_vuelta_de_la_fase_se_abre_desde_el_negro() -> Variant:
+## Al volver de una fase especial el acto se presenta como con CHECKPOINT: el
+## nivel espera a la tarjeta y el jugador sale junto al anillo con su reloj.
+func test_a328_la_vuelta_de_la_fase_presenta_el_acto() -> Variant:
 	var ticket := EmeraldTrip.Ticket.new()
 	ticket.act_scene = FF1.resource_path
 	ticket.position = Vector2i(400, 400)
+	ticket.act_time = 1234
 	ticket.returning = true
 	ticket.emeralds.resize(SpecialStageConstants.STAGE_COUNT)
 	EmeraldTrip.ticket = ticket
 	var sc := _open(FF1)
-	var got := [_cards(sc), sc.curtain_alpha()]
-	var last := 1.0
-	var steady := true
-	for i in sc.RETURN_REVEAL_FRAMES:
-		sc.level.tick()
-		sc._process(0.0)
-		steady = steady and sc.curtain_alpha() < last
-		last = sc.curtain_alpha()
-	got.append_array([steady, last])
+	sc.flush_staged_setup()
+	var got := [_cards(sc), sc.level.process_mode == Node.PROCESS_MODE_DISABLED,
+			sc.touch_controls.suppressed]
+	_finish_card(sc)
+	got.append_array([_cards(sc), sc.level.process_mode == Node.PROCESS_MODE_DISABLED,
+			sc.touch_controls.suppressed, sc.player.pixel_x(), sc.player.act_time])
 	_close(sc)
 	EmeraldTrip.reset()
-	return _expect("vuelta de la fase", got, [0, 1.0, true, 0.0])
+	return _expect("vuelta de la fase", got, [1, true, true, 0, false, false, 400, 1234])
