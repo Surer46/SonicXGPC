@@ -23,6 +23,7 @@ var _exit_fade_rect: ColorRect = null
 
 ## Por cada una de las 7 fases: {stone, super_color, chaos_small, sparkle}.
 var _emerald_slots: Array[Dictionary] = []
+var _hyper_stone: Texture2D = null
 var _last_ring_val: int = -1
 var _last_perfect_val: int = -1
 var _last_total_val: int = -1
@@ -147,13 +148,12 @@ func _ensure_nodes() -> void:
 
 func _build_emerald_slots() -> void:
 	_emerald_slots.clear()
-	var stone_tex := SpecialStageAssets.get_stone_emerald_texture()
+	_hyper_stone = load(SpecialStageConstants.RESULTS_HYPER_STONE_PATH)
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 	for i in SpecialStageConstants.STAGE_COUNT:
 		var stone := _make_sprite("Stone_%d" % i)
-		stone.texture = stone_tex
 
 		var super_col := _make_sprite("SuperColor_%d" % i)
 		var super_obj := String(SpecialStageConstants.EMERALD_SUPER_SMALL_OBJECTS[i])
@@ -223,6 +223,14 @@ func _sync_emeralds() -> void:
 	var won_idx := _results.stage_number - 1
 	var stone_h := SpecialStageAssets.get_frame_handle(SpecialStageConstants.STONE_SOURCE_OBJECT, 0, 0)
 	var stone_hs := SpecialStageAssets.get_hotspot(stone_h)
+	var stone_tex := SpecialStageAssets.get_stone_emerald_texture()
+	var xs: Array = SpecialStageConstants.RESULTS_EMERALD_XS
+	var row_y := SpecialStageConstants.RESULTS_EMERALD_Y
+	if is_hyper:
+		stone_tex = _hyper_stone
+		stone_hs = (stone_tex.get_size() * 0.5).floor()
+		xs = SpecialStageConstants.RESULTS_HYPER_XS
+		row_y = SpecialStageConstants.RESULTS_HYPER_STONE_Y
 
 	for i in _emerald_slots.size():
 		var slot: Dictionary = _emerald_slots[i]
@@ -231,11 +239,9 @@ func _sync_emeralds() -> void:
 		var chaos: Sprite2D = slot["chaos_small"]
 		var sparkle: Sprite2D = slot["sparkle"]
 
-		var center := _origin + Vector2(
-			float(SpecialStageConstants.RESULTS_EMERALD_XS[i]),
-			SpecialStageConstants.RESULTS_EMERALD_Y
-		)
+		var center := _origin + Vector2(float(xs[i]), row_y)
 		stone.visible = true
+		stone.texture = stone_tex
 		stone.position = center - stone_hs
 
 		var had_before := i < _results.owned_before.size() and _results.owned_before[i]
