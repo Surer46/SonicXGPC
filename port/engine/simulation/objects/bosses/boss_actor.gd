@@ -69,6 +69,17 @@ func is_defeated() -> bool:
 	return false
 
 
+## true si ya fue vencido y pos queda más adelante que su pelea: al volver a pos
+## con el acto recargado no debe aparecer otra vez (A355).
+func is_beaten_behind(_pos: Vector2i, _level: Level) -> bool:
+	return false
+
+
+## El acto se recargó y este jefe ya estaba vencido.
+func mark_beaten() -> void:
+	pass
+
+
 ## true si al cortar su música sin haberlo vencido vuelve la del nivel a su
 ## volumen (deshace el fundido).
 func restores_level_music_on_stop() -> bool:

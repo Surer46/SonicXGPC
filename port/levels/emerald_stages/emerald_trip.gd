@@ -19,6 +19,8 @@ class Ticket:
 	var lives := 0
 	var checkpoint: LampPost.Checkpoint = null
 	var used_rings: Array = []
+	## Ids de los jefes ya vencidos que quedan antes del anillo (A355).
+	var beaten_bosses: Array[int] = []
 	var emeralds: Array[bool] = []
 	var character_code := 0
 	var stage := 1
@@ -67,6 +69,9 @@ static func depart(act_scene: Node, level: Level, p: Player, in_session: bool) -
 	t.lives = p.lives
 	t.checkpoint = level.checkpoints.get(p.get_instance_id())
 	t.used_rings = save.used_ring_ids(level.zone.act)
+	for boss: BossActor in level.bosses:
+		if boss.is_beaten_behind(t.position, level):
+			t.beaten_bosses.append(boss.id)
 	t.emeralds = save.emerald_flags.duplicate()
 	t.character_code = level.character_id
 	t.stage = EmeraldCatalog.next_stage(t.emeralds)
@@ -131,6 +136,9 @@ static func arrive(act_scene: Node, level: Level, p: Player) -> bool:
 	p.lives = t.lives
 	level.resume_player(p, _on_ground(level, p, t.position), t.act_time, t.checkpoint)
 	level.triggers.resume_background(t.background)
+	for boss: BossActor in level.bosses:
+		if boss.id in t.beaten_bosses:
+			boss.mark_beaten()
 	# El anillo usado no se ve detrás de la tarjeta: se quita antes del primer tick.
 	for ring: GiantRing in level.giant_rings:
 		if Vector2i(ring.x, ring.y).distance_to(t.position) < PhysicsConstants.GIANT_RING_ID_RANGE:

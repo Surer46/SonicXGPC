@@ -363,3 +363,35 @@ func test_controles_tactiles_dejan_libre_la_pista() -> Variant:
 		stage.free()
 	_end(previous)
 	return _result(errors)
+
+
+## A355: tras vencer a Fang, el anillo de después de su pelea no lo revive; el
+## de antes, o sin haberlo vencido, sí lo deja salir.
+func test_fang_vencido_no_vuelve_tras_el_anillo() -> Variant:
+	var errors: Array = []
+	for case: Array in [["vencido, anillo de después", true, Vector2i(7438, 2571), false],
+			["vencido, anillo de antes", true, Vector2i(3908, 1752), true],
+			["sin vencer", false, Vector2i(7438, 2571), true]]:
+		var previous := _begin()
+		var first := _open_act(CharacterCatalog.ID_KNUCKLES)
+		if case[1]:
+			first.level.bosses[0].hits_left = 0
+		first.level.save_state.return_x = case[2].x
+		first.level.save_state.return_y = case[2].y
+		EmeraldTrip.depart(first, first.level, first.player, false).returning = true
+		first.free()
+		var back := _open_act(CharacterCatalog.ID_KNUCKLES)
+		var fang: FangBoss = back.level.bosses[0]
+		if not EmeraldTrip.arrive(back, back.level, back.player):
+			errors.append("%s: no volvió al acto" % case[0])
+		var start: Rect2i = back.level.triggers.rect_of(PhysicsConstants.FANG_TRIGGER_START)
+		back.player.set_pixel_position(start.get_center().x, start.get_center().y)
+		for i in 90:
+			back.level.tick()
+		_expect(errors, "%s: Fang sale" % case[0], fang.entry_started, case[3])
+		if not case[3]:
+			_expect(errors, "se ve, explota o huye",
+					fang.visible or fang.escape_active or not fang.debris.is_empty(), false)
+		back.free()
+		_end(previous)
+	return _result(errors)

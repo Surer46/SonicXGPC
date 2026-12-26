@@ -217,6 +217,20 @@ func on_player_respawn(p: Player, level: Level) -> void:
 	reset_fight(level.camera)
 
 
+## A355 (defecto del original que no se migra): el anillo gigante de después de
+## la pelea recarga el acto y Fang salía otra vez al retroceder.
+func is_beaten_behind(pos: Vector2i, level: Level) -> bool:
+	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
+	return hits_left <= 0 and start.has_area() and pos.x >= start.position.x
+
+
+func mark_beaten() -> void:
+	consumed = true
+	visible = false
+	hits_left = 0
+	defeat_ticks = C.FANG_DEFEAT_ESCAPE_E
+
+
 ## Estado recién cargado del layout.
 func reset_fight(camera: PixelCamera) -> void:
 	release(camera)
