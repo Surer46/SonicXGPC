@@ -11,6 +11,8 @@ extends CanvasLayer
 ## A271: hacia un acto con tarjeta de presentación siempre se oscurece antes,
 ## del todo y aunque ya esté cargado: una capa negra cuyo alfa sube sobre lo que
 ## haya en pantalla, con la escena que se deja detenida y sin sonido.
+## A352: go() acepta además darken_frames > 0 para aplicar ese mismo fundido a
+## negro con la duración indicada en cualquier transición.
 ##
 ## Quien sabe antes adónde va (el fundido de un menú) llama a prepare().
 ## A245: prepare_ahead() lo hace mientras se juega el nivel anterior; una
@@ -141,10 +143,10 @@ static var _shown: Variant = null
 static var ahead_in_headless := false
 
 var _rect: ColorRect = null
-var _waited := 0
+var _waited: int = 0
 var _target: Job = null
-## A271: el destino es un acto con tarjeta.
-var _to_card := false
+## Fotogramas del fundido a negro previo al cambio (0 = sin fundido forzado).
+var _darken_frames: int = 0
 
 
 ## Empieza a preparar path (si es un nivel) sin cambiar de escena.
@@ -185,10 +187,11 @@ static func job() -> Job:
 	return _job
 
 
-## Cambia a path: a un acto con tarjeta, tras el fundido a negro; a una
-## cinemática, al instante si está lista y si no tras el fundido de espera. Lo
-## que no es un nivel (los menús) cambia como siempre.
-static func go(tree: SceneTree, path: String) -> void:
+## Cambia a path. Si darken_frames > 0 (o el destino es un acto con tarjeta y
+## darken_frames == 0), oscurece a negro sobre la escena detenida y callada; en
+## caso contrario entra al instante si está lista o funde de blanco a negro
+## mientras carga. Lo que no es un nivel (los menús) cambia como siempre.
+static func go(tree: SceneTree, path: String, darken_frames: int = 0) -> void:
 	if not path.begins_with(LEVELS_DIR):
 		tree.change_scene_to_file(path)
 		return
@@ -198,9 +201,12 @@ static func go(tree: SceneTree, path: String) -> void:
 	gate._target = _job
 	gate.layer = GATE_LAYER
 	gate.process_mode = Node.PROCESS_MODE_ALWAYS
-	gate._to_card = not LevelSession.progress_for_scene(path).is_empty()
+	var fade_frames: int = darken_frames
+	if fade_frames <= 0 and not LevelSession.progress_for_scene(path).is_empty():
+		fade_frames = CARD_FADE_FRAMES
+	gate._darken_frames = fade_frames
 	tree.root.add_child(gate)
-	if gate._to_card:
+	if gate._darken_frames > 0:
 		gate._hush(tree.current_scene)
 		gate._add_rect(Color(Color.BLACK, 0.0))
 	elif _job.is_done():
@@ -231,11 +237,11 @@ func _physics_process(_delta: float) -> void:
 
 ## Un tick de espera; true cuando ya se puede cambiar de escena.
 func advance_fade() -> bool:
-	if _to_card:
-		if _waited >= CARD_FADE_FRAMES:
+	if _darken_frames > 0:
+		if _waited >= _darken_frames:
 			return _target.is_done()
 		_waited += 1
-		_rect.color.a = float(_waited) / CARD_FADE_FRAMES
+		_rect.color.a = float(_waited) / float(_darken_frames)
 		return false
 	if _target.is_done():
 		return true

@@ -217,6 +217,7 @@ var _music_volume: int = MUSIC_INITIAL_VOLUME
 var _fade_in_elapsed: int = 0
 var _fade_out_started: bool = false
 var _fade_out_elapsed: int = 0
+var _fade_out_ticks: int = FADE_OUT_TICKS
 
 var _cloud_speed: float = 1.0
 var _cloud_speed_y: float = 0.1
