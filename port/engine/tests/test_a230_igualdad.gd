@@ -40,7 +40,10 @@ const EXPECTED_ACT2_METAL := "811918891914687b1c077d4d19651eefca8ec72ca324a54a6d
 ## inert a platforms (CharacterBarrier) y "cutscebe 4" del Acto 1 a triggers.
 ## Deshaciendo esas dos cosas da la huella anterior
 ## (d6c64eba64e6ba79b6001acd4d2adb6e97b2a46edf274dd4cfce75c13d54912c).
-const EXPECTED_LOADER := "8f292b2ff20ad4a8e537175ec5d53e3783d1c8931136c91ef4028ceee57c45b5"
+## A338 (HIDDEN_BADNIK_DROPS): actualizada porque cuatro ranas bajan unos px; con
+## HIDDEN_BADNIK_DROPS vacío da la huella anterior
+## (8f292b2ff20ad4a8e537175ec5d53e3783d1c8931136c91ef4028ceee57c45b5).
+const EXPECTED_LOADER := "104433b681e23493eb39652c8e3af2ac01c3e44061b6dc6c6338b3378ebf1e7e"
 
 
 # --- Huella ---------------------------------------------------------------

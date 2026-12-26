@@ -893,6 +893,11 @@ const FROG_TOUCH_HW := 16
 const FROG_TOUCH_HH := 14
 # Tras saltar, su última fila opaca queda 13 px por debajo del centro (A259).
 const FROG_Y_RADIUS := 13
+## Corrección del port (regla 11b; docs/DECISIONES.md, A338): frame_index ->
+## {id del layout: px que baja}. Estas ranas esperan enterradas, pero el .mfa las
+## deja casi enteras a la vista: bajan hasta asomar solo los ojos, como las
+## demás, y la 387, que está en un suelo de piedra, hasta no verse.
+const HIDDEN_BADNIK_DROPS := {9: {230: 6, 387: 20}, 10: {119: 10, 171: 6}}
 ## Salta con el jugador delante a menos de 100 px en x y +-100 en y.
 const FROG_JUMP_RANGE_X := 100
 const FROG_JUMP_RANGE_Y := 100

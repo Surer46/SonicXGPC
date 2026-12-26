@@ -50,6 +50,16 @@
       "frecuencia": 44100,
       "canales": 1,
       "escenas": []
+    },
+    {
+      "id": "demo_27",
+      "archivo": "efectos/demo_27.wav",
+      "categoria": "efectos",
+      "nombre": "Demo27",
+      "duracion_ms": 700,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": []
     }
   ]
 }

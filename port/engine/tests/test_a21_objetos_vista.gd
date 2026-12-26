@@ -93,7 +93,8 @@ func test_setup_dibuja_los_objetos_del_layout() -> Variant:
 		for o: LevelObject in list:
 			var s := v.sprite_of(o.get_instance_id())
 			var e: Dictionary = entries[o.id]
-			if s == null or not s.visible or s.position != Vector2(int(e["x"]), int(e["y"])):
+			var y: int = int(e["y"]) + int(PhysicsConstants.HIDDEN_BADNIK_DROPS[9].get(o.id, 0))
+			if s == null or not s.visible or s.position != Vector2(int(e["x"]), y):
 				wrong = "%s id %d: %s, layout (%d, %d)" % [o.object_name, o.id,
 					"sin sprite" if s == null else str(s.position), int(e["x"]), int(e["y"])]
 	var ring := v.sprite_of(level.rings[0].get_instance_id())

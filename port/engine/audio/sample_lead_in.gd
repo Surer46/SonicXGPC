@@ -25,6 +25,7 @@ const SKIP_MS: Dictionary = {
 	"71": 14.69,
 	"bells": 82.44,
 	"dash": 33.51,
+	"demo_27": 52.4,
 	"demo_34": 93.96,
 	"demo_35": 14.69,
 	"demo_39": 14.69,

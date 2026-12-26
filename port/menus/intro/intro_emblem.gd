@@ -84,6 +84,11 @@ func setup(view: Vector2i, title_logo_position: Vector2) -> void:
 	hide_all()
 
 
+## true si en este tick de la fase del emblema aparece una estrella nueva.
+static func star_appears(tick: int) -> bool:
+	return SPARKLES.any(func(star: Array) -> bool: return int(star[1]) == tick)
+
+
 func hide_all() -> void:
 	for sparkle in _sparkles:
 		sparkle.visible = false

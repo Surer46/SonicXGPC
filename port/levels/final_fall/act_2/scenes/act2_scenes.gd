@@ -86,8 +86,10 @@ func _init() -> void:
 
 ## Las escenas del nivel: se queda con las entradas inertes que mueve (las quita
 ## de la lista) y anota sus ids.
-static func create(inert: Array) -> FinalFallAct2Scenes:
+## metal_emeralds: si Metal Sonic se lleva también las siete esmeraldas.
+static func create(inert: Array, metal_emeralds := true) -> FinalFallAct2Scenes:
 	var scenes := FinalFallAct2Scenes.new()
+	scenes._metal.carries_emeralds = metal_emeralds
 	var keep: Array = []
 	for e: Dictionary in inert:
 		var oname := str(e["object"])
