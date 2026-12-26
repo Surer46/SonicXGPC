@@ -21,7 +21,7 @@ const VIEW_METAL := Rect2i(6000, 1500, 320, 224)
 ## nombre. El orden de get_property_list() cambió al mover campos de EggmanBoss a
 ## BossActor sin cambiar ningún valor: reconstruido el orden viejo, la huella
 ## volvía a ser b1b8471e25cea1aa85892163c04f1b4607228f011f097fd6b8179826d0d805f5.
-const EXPECTED_DEATH_EGG := "063259d93956963c4a61491e61e8e7bc9430f144d505b2a15fd56436604c39db"
+const EXPECTED_DEATH_EGG := "44ac2dc0268ddf91f260beb89ad2943e6bc24cff7a4135fdf1b7f0423b2a1364"
 const EXPECTED_ACT2_EGGMAN := "ef943c530fb771a64618b0829c5e32795c444b9b56a8c4b22c2f9d2a0c58c5e2"
 ## A331: actualizada porque la bomba cuenta desde un ancho de vista fijo. Con
 ## FANG_REFERENCE_VIEW_WIDTH = 320 (el de VIEW_FANG) da la huella anterior

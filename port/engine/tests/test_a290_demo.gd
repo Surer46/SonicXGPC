@@ -201,6 +201,8 @@ static func _start_slot_one() -> String:
 	screen.scene_requested.connect(func(target: String) -> void: targets.append(target))
 	screen.selected_column = 1
 	screen._activate_selected(false)
+	if screen.phase == DataSelectScreen.Phase.FORM_SELECT:
+		screen._answer(0, false)
 	for i in DataSelectScreen.FADE_OUT_TICKS:
 		screen.step()
 	screen.free()

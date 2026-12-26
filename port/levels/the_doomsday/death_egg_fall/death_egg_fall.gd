@@ -322,10 +322,9 @@ func _apply_layout() -> void:
 	if _background != null:
 		_background.position = Vector2.ZERO
 		_background.size = Vector2(view_size)
-	# Las nubes dan la vuelta fuera de la banda que muestra la vista (A167).
+	# Las nubes, el Tornado y Metal Sonic entran desde fuera de la vista.
 	if _sim != null:
-		_sim.cloud_wrap_margin = maxf(DeathEggFallSim.CLOUD_WRAP_MARGIN,
-				DeathEggFallView.side_band(view_size.x))
+		_sim.set_side_band(DeathEggFallView.side_band(view_size.x))
 	if _view != null:
 		_view.set_view_size(view_size)
 	if _skip_hint != null:

@@ -1,6 +1,7 @@
 class_name TouchConfirm
 extends Node2D
-## Ventana de confirmación NO / YES de los menús táctiles (A211, A214).
+## Ventana de pregunta de los menús táctiles, con dos respuestas: NO / YES salvo
+## que se pidan otras (A211, A214, A334).
 ##
 ## Solo dibujo: oscurece la vista, pinta el panel con título, pista y las dos
 ## placas. Quien la usa lee el gesto (answer_at) y decide cuándo se ve.
@@ -24,6 +25,8 @@ var _hint: UiText = null
 ## [NO, YES]
 var _answers: Array[TouchPlate] = []
 var _answer_titles: Array[TouchTitle] = []
+## La segunda respuesta borra algo: va en roja y la dorada en reposo es la otra.
+var _danger := true
 
 
 func _init() -> void:
@@ -47,9 +50,12 @@ func _init() -> void:
 		_answer_titles.append(title)
 
 
-func set_texts(title: String, hint: String) -> void:
+func set_texts(title: String, hint: String, answers: Array = ["NO", "YES"], danger := true) -> void:
 	_title.set_text(title)
 	_hint.text = hint
+	_danger = danger
+	for i in 2:
+		_answer_titles[i].set_text(str(answers[i]))
 
 
 ## Coloca la ventana y pinta las respuestas según el cursor y el parpadeo.
@@ -72,9 +78,10 @@ func apply(view: Vector2, safe: Rect2i, show_cursor: bool, yes_selected: bool,
 				floorf((piece.logical_rect().size.y - title.logical_rect().size.y) / 2.0))
 	_answers[0].set_state(TouchPlate.State.SELECTED if show_cursor and not yes_selected
 			else TouchPlate.State.NORMAL)
-	_answers[1].set_state(TouchPlate.State.RED)
+	_answers[1].set_state(TouchPlate.State.RED if _danger
+			else (TouchPlate.State.SELECTED if show_cursor and yes_selected else TouchPlate.State.NORMAL))
 	# Con cursor, NO lleva letras doradas y YES solo con el foco; sin él, ninguna.
-	_answer_titles[0].set_silver(not (show_cursor or blink.lit_for(_answers[0])))
+	_answer_titles[0].set_silver(not ((show_cursor and (_danger or not yes_selected)) or blink.lit_for(_answers[0])))
 	_answer_titles[1].set_silver(not ((show_cursor and yes_selected) or blink.lit_for(_answers[1])))
 
 

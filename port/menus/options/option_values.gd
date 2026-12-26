@@ -35,8 +35,6 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return FPS_POSITIONS[s.fps_position]
 		"hud_style":
 			return "CLASSIC" if s.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
-		"doomsday_form":
-			return "SUPER" if s.doomsday_form == UserSettings.DoomsdayForm.SUPER else "HYPER"
 		"super_stars":
 			return _on_off(s.super_stars)
 		"animation":
@@ -133,12 +131,6 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 				UserSettings.HudStyle.CLASSIC
 				if s.hud_style == UserSettings.HudStyle.PLUS
 				else UserSettings.HudStyle.PLUS
-			)
-		"doomsday_form":
-			s.doomsday_form = (
-				UserSettings.DoomsdayForm.SUPER
-				if s.doomsday_form == UserSettings.DoomsdayForm.HYPER
-				else UserSettings.DoomsdayForm.HYPER
 			)
 		"super_stars":
 			s.super_stars = not s.super_stars

@@ -56,6 +56,7 @@ static func _new_game(character: String) -> String:
 			break
 		screen._change_vertical(1)
 	screen._activate_selected(false)
+	screen._answer(0, false)
 	for i in DataSelectScreen.FADE_OUT_TICKS:
 		screen.step()
 	screen.free()

@@ -41,11 +41,6 @@ func setup(p_id: String, p_handle: int, p_pos: Vector2, p_order: int, p_anim: in
 	return self
 
 
-## X de anclaje de la banda lateral del dibujo (por omisión, la posición).
-func anchor_for_draw() -> float:
-	return pos.x
-
-
 ## Todos los campos del actor, para la huella de A230.
 func state() -> Dictionary:
 	var d := {
@@ -235,44 +230,23 @@ class Rocket extends DeathEggActor:
 		return d
 
 
-## Explosión normal o de trozo, con su ancla de banda lateral.
+## Explosión normal o de trozo.
 class Explosion extends DeathEggActor:
-	var anchor_x := 0.0
-
-	func anchor_for_draw() -> float:
-		return anchor_x
-
-	func state() -> Dictionary:
-		var d := super()
-		d["anchor_x"] = anchor_x
-		return d
+	pass
 
 
 ## Explosión del Death Egg: posición acumulada además de la dibujada.
 class BossExplosion extends DeathEggActor:
 	var move_vel := Vector2.ZERO
 	var pos_accum := Vector2.ZERO
-	var anchor_x := 0.0
-
-	func anchor_for_draw() -> float:
-		return anchor_x
 
 	func state() -> Dictionary:
 		var d := super()
 		d["move_vel"] = move_vel
 		d["pos_accum"] = pos_accum
-		d["anchor_x"] = anchor_x
 		return d
 
 
 ## Destello de la Master Emerald.
 class Sparkle extends DeathEggActor:
-	var anchor_x := 0.0
-
-	func anchor_for_draw() -> float:
-		return anchor_x
-
-	func state() -> Dictionary:
-		var d := super()
-		d["anchor_x"] = anchor_x
-		return d
+	pass

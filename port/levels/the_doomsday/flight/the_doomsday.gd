@@ -104,6 +104,12 @@ func _process(_delta: float) -> void:
 	step_staged_setup()
 
 
+## El nivel espera a la tarjeta, pero el fondo ya se ve moverse detrás (A335).
+func _physics_process(_delta: float) -> void:
+	if backdrop != null and is_instance_valid(act_card) and act_card.tick < ActCard.END_TICK:
+		backdrop.tick()
+
+
 func is_staged_setup_complete() -> bool:
 	return _act_loader == null or _act_loader.is_done()
 

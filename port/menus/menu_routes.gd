@@ -81,6 +81,7 @@ static func register_act_launch(scene_path: String, character_id: String, origin
 	launched_act_scene = scene_path
 	launched_origin_scene = origin if origin != "" else _current_menu_scene()
 	launched_from_save = SaveStore.consume_session_start()
+	UserSettings.active().doomsday_form = SaveStore.launch_form(launched_from_save)
 	if character_id != "":
 		selected_character_id = character_id
 		launched_character_id = character_id

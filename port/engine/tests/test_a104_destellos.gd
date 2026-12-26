@@ -324,8 +324,8 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 				opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 				opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 				var rows := opt.visible_row_ids()
-				if rows.size() < 2 or rows[0] != "doomsday_form" or rows[1] != "super_stars":
-					err = "SUPER STARS no está justo debajo de DOOMSDAY FORM en %s: %s" % [str(view), str(rows)]
+				if rows.is_empty() or rows[0] != "super_stars":
+					err = "SUPER STARS no es la primera fila de GAME en %s: %s" % [str(view), str(rows)]
 					opt.free()
 					break
 				var row := opt.option_row("super_stars")
@@ -347,8 +347,7 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 				if err != "":
 					opt.free()
 					break
-				# Bajar a fila SUPER STARS y cambiar a OFF -> aplica en vivo.
-				opt.handle_input(_key(KEY_DOWN, true))
+				# Cambiar SUPER STARS a OFF -> aplica en vivo.
 				opt.handle_input(_key(KEY_RIGHT, true))
 				if s.super_stars or row.value_text != "OFF" or sv.super_stars_enabled:
 					err = "cambiar SUPER STARS a OFF en OPTIONS no aplicó en vivo en %s" % str(view)

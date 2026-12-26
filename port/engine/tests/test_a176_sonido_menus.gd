@@ -212,6 +212,7 @@ func test_data_select() -> Variant:
 	err += _press(screen, KEY_ESCAPE, "salir de borrado", "ding_fix")
 	err += _press(screen, KEY_LEFT, "a ranura vacía", "ding_fix")
 	err += _music_kept("navegar Data Select")
+	err += _press(screen, KEY_ENTER, "preguntar la forma", "ding_fix")
 	err += _press(screen, KEY_ENTER, "partida nueva", "warp")
 	for _i in DataSelectScreen.FADE_OUT_TICKS - 1:
 		screen.step()
@@ -226,6 +227,8 @@ func test_data_select() -> Variant:
 		if column == 1:
 			SaveStore.new_game(1, CharacterCatalog.ID_SONIC)
 		var again := _data_select(column)
+		if column == DataSelectScreen.COL_NO_SAVE:
+			err += _press(again, KEY_ENTER, "preguntar la forma", "ding_fix")
 		err += _press(again, KEY_ENTER, "jugar columna %d" % column, "warpring")
 		again.free()
 	_restore(st)

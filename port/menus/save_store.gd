@@ -13,6 +13,8 @@ const SCHEMA_VERSION := 1
 const DEFAULT_LIVES := 3
 const EMERALD_COUNT := 7
 const DEFAULT_LAST_SLOT := 1
+## Forma (HYPER o SUPER) de la partida: se elige al crearla y no cambia (A334).
+const KEY_FORM := "form"
 
 ## Ruta del archivo de partidas. Las pruebas pueden sobrescribirla.
 static var save_path: String = "user://saves.json"
@@ -81,8 +83,13 @@ static func load_saves() -> bool:
 	if data.has("slots"):
 		var raw_slots: Array = data["slots"]
 		var count := mini(raw_slots.size(), SLOT_COUNT)
+		var missing_form := false
 		for i in count:
 			_slots[i] = _sanitize_slot(raw_slots[i])
+			missing_form = missing_form or (bool(_slots[i]["occupied"]) and not (raw_slots[i] as Dictionary).has(KEY_FORM))
+		# Partidas anteriores a A334: la forma que tenían se les queda fijada ya.
+		if missing_form:
+			save()
 	return true
 
 
@@ -133,7 +140,8 @@ static func get_slot(slot: int) -> Dictionary:
 
 ## Crea una partida nueva con un personaje listo en la ranura 1..8. Con
 ## slot = NO_SAVE (0) inicia una sesión nueva solo en memoria.
-static func new_game(slot: int, character_id: String, character_source: Array = CharacterCatalog.CHARACTERS) -> bool:
+static func new_game(slot: int, character_id: String, character_source: Array = CharacterCatalog.CHARACTERS,
+		form := UserSettings.DoomsdayForm.HYPER) -> bool:
 	_ensure_loaded()
 	if slot != NO_SAVE and (slot < 1 or slot > SLOT_COUNT):
 		return false
@@ -142,9 +150,9 @@ static func new_game(slot: int, character_id: String, character_source: Array = 
 	_session_started = true
 	if slot == NO_SAVE:
 		active_slot = NO_SAVE
-		_session = _make_new_game_slot(character_id)
+		_session = _make_new_game_slot(character_id, form)
 		return true
-	_slots[slot - 1] = _make_new_game_slot(character_id)
+	_slots[slot - 1] = _make_new_game_slot(character_id, form)
 	active_slot = slot
 	last_slot = slot
 	return save()
@@ -167,6 +175,16 @@ static func start_session(slot: int) -> bool:
 	active_slot = slot
 	last_slot = slot
 	return save()
+
+
+## Forma con la que se abre un nivel: la de la partida en curso o, sin partida
+## (Act Select), la de la última ranura usada.
+static func launch_form(from_save: bool) -> UserSettings.DoomsdayForm:
+	return slot_form(get_slot(active_slot if from_save else last_slot))
+
+
+static func slot_form(slot: Dictionary) -> UserSettings.DoomsdayForm:
+	return UserSettings.DOOMSDAY_FORM_NAMES.get(slot.get(KEY_FORM), UserSettings.DoomsdayForm.HYPER)
 
 
 ## Limpia la ranura entera (incluidos game_complete y special_rings_used) en
@@ -309,6 +327,7 @@ static func _make_empty_slot() -> Dictionary:
 	return {
 		"occupied": false,
 		"character_id": "",
+		KEY_FORM: _form_name(UserSettings.DoomsdayForm.HYPER),
 		"zone_id": "",
 		"act_index": 0,
 		"max_zone_index": 0,
@@ -321,10 +340,15 @@ static func _make_empty_slot() -> Dictionary:
 	}
 
 
-static func _make_new_game_slot(character_id: String) -> Dictionary:
+static func _form_name(form: UserSettings.DoomsdayForm) -> String:
+	return UserSettings.DOOMSDAY_FORM_NAMES.find_key(form)
+
+
+static func _make_new_game_slot(character_id: String, form := UserSettings.DoomsdayForm.HYPER) -> Dictionary:
 	var slot := _make_empty_slot()
 	slot["occupied"] = true
 	slot["character_id"] = character_id
+	slot[KEY_FORM] = _form_name(form)
 	var start_zone := ActCatalog.first_zone_id(character_id)
 	var zone_index := _zone_index(start_zone)
 	if zone_index < 0:
@@ -352,6 +376,10 @@ static func _sanitize_slot(raw: Variant) -> Dictionary:
 	if bool(slot["occupied"]) and character_id == "":
 		character_id = CharacterCatalog.default_character_id()
 	slot["character_id"] = character_id
+
+	var form: Variant = data.get(KEY_FORM)
+	slot[KEY_FORM] = form if UserSettings.DOOMSDAY_FORM_NAMES.has(form) \
+			else _form_name(UserSettings.active().doomsday_form)
 
 	var zone_id := ""
 	var raw_zone: Variant = data.get("zone_id", "")

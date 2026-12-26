@@ -239,6 +239,9 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _after_curtain.is_valid():
 		_step_curtain()
+	# El nivel espera a la tarjeta, pero el fondo ya se ve moverse detrás (A335).
+	if _presentation and parallax != null:
+		parallax.step(level)
 
 
 func _on_act_card_finished() -> void:

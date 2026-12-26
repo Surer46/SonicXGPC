@@ -14,14 +14,16 @@ extends LevelObject
 ## Touch_Monitor (TouchResponse, fase del jugador):
 ##   - jugador subiendo (y_vel < 0): si y_jugador - $10 >= y_monitor, el
 ##     jugador invierte y_vel y el monitor salta (y_vel -$180) y cae;
-##   - si no, y rodando: el jugador invierte y_vel y el monitor se rompe
-##     (rutina 4) con el jugador como parent.
+##   - si no, y rodando: el monitor se rompe (rutina 4) con el jugador como
+##     parent. Al caer rebota (invierte y_vel); al subir conserva su velocidad.
 ## Obj26_Break (rutina 4, en el step del monitor del mismo tick): suelta a
 ## los jugadores de pie o empujando (en el aire), queda roto (rutina 6, sin
 ## colisión) y crea el icono. Obj2E: y_vel -$300, +$18 por tick; cuando
 ## y_vel deja de ser negativa (32 ticks) aplica el efecto al parent.
 ##
 ## Diferencias con S2 (entrega A7):
+## - Subiendo y rodando, S2 atraviesa el monitor sin romperlo; aquí se rompe
+##   (decisión de Zuy, A335).
 ## - En S2 1P solo Sonic rompe monitores; aquí cualquier jugador.
 ## - Si dos jugadores lo rompen en el mismo tick, se lo queda el primero en
 ##   level.players (en S2 el parent quedaba con el último).
@@ -83,14 +85,15 @@ func touchable() -> bool:
 
 ## Touch_Monitor.
 func touch(p: Player) -> void:
-	if p.ysp < 0:
-		if p.pixel_y() - C.MONITOR_BELOW_MARGIN >= y:
-			p.ysp = -p.ysp
-			ysp = C.MONITOR_BUMP_Y_VEL
-			falling = true
+	var rising := p.ysp < 0
+	if rising and p.pixel_y() - C.MONITOR_BELOW_MARGIN >= y:
+		p.ysp = -p.ysp
+		ysp = C.MONITOR_BUMP_Y_VEL
+		falling = true
 		return
 	if _attacks(p):
-		p.ysp = -p.ysp
+		if not rising:
+			p.ysp = -p.ysp
 		break_pending = true
 		breaker = p
 

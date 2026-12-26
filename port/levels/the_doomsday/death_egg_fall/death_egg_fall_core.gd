@@ -117,6 +117,7 @@ const CLOUD_SPEED_RISE := 0.05
 const CLOUD_WRAP_Y_MIN := -50.0
 const CLOUD_WRAP_Y_RESET := 280.0
 const FLICKY_TRIGGER_A := 200
+const TORNADO_START_X := -68.0
 const TORNADO_ADVANCE_START_A := 250
 const TORNADO_ADVANCE_END_A := 450
 const TORNADO_OSCILLATION_STEP_DEG := 5
@@ -190,11 +191,11 @@ const SURPRISED_FALL_INITIAL_VX := -2.2
 const SURPRISED_FALL_INITIAL_VY := -3.2
 const SURPRISED_FALL_GRAVITY := 0.17
 
-## Banda lateral de la vista de 16:9 (427 frente a 320). Las nubes dan la vuelta
-## fuera de la banda para no aparecer ni desaparecer a la vista; la escena sube
-## cloud_wrap_margin si la vista muestra más (A167).
+## Las nubes dan la vuelta fuera de la vista: al menos la banda de 16:9 (A167).
 const CLOUD_WRAP_MARGIN := 54.0
-var cloud_wrap_margin := CLOUD_WRAP_MARGIN
+## Píxeles que la vista enseña a cada lado del frame de 320 (set_side_band()). Lo
+## que entra por un lado sale de más lejos y antes, siempre a su velocidad.
+var side_band := 0.0
 
 static var _cached_escena: Dictionary = {}
 
@@ -278,7 +279,6 @@ func _export_actor(a: DeathEggActor) -> Dictionary:
 		"frame": a.frame,
 		"image": a.image,
 		"position": a.pos,
-		"anchor_x": a.anchor_for_draw(),
 		"order": a.order,
 		"blend": a.blend,
 		"alpha": a.alpha,
@@ -431,17 +431,16 @@ func _spawn_rocket(pos: Vector2) -> void:
 	_rockets.append(r)
 
 
-func _spawn_explosion(handle: int, pos: Vector2, anchor_x: float) -> void:
+func _spawn_explosion(handle: int, pos: Vector2) -> void:
 	var id := "exp_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var order := DEBRIS_EXPLOSION_ORDER if handle == HANDLE_EXPLOSION_2 else EXPLOSION_ORDER
 	var e := DeathEggActor.Explosion.new()
 	_fill_actor(e, id, handle, pos, order, 4, 0)
-	e.anchor_x = anchor_x
 	_explosions.append(e)
 
 
-func _spawn_boss_explosion(pos: Vector2, anchor_x: float) -> void:
+func _spawn_boss_explosion(pos: Vector2) -> void:
 	var id := "bexp_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var dir: int = BOSS_EXPLOSION_DIRS[_rng.randi_range(0, BOSS_EXPLOSION_DIRS.size() - 1)]
@@ -449,17 +448,15 @@ func _spawn_boss_explosion(pos: Vector2, anchor_x: float) -> void:
 	_fill_actor(be, id, HANDLE_BOSS_EXPLOSION, pos, BOSS_EXPLOSION_ORDER, 0, dir)
 	be.move_vel = _fusion_velocity(dir, BOSS_EXPLOSION_SPEED)
 	be.pos_accum = pos
-	be.anchor_x = anchor_x
 	_boss_explosions.append(be)
 
 
-func _spawn_emerald_sparkle(pos: Vector2, anchor_x: float) -> void:
+func _spawn_emerald_sparkle(pos: Vector2) -> void:
 	var id := "sparkle_%d" % _next_dyn_id
 	_next_dyn_id += 1
 	var dir := _rng.randi_range(0, 15) * 2
 	var sp := DeathEggActor.Sparkle.new()
 	_fill_actor(sp, id, HANDLE_EMERALD_SPARKLE, pos, 56, 0, dir)
-	sp.anchor_x = anchor_x
 	_emerald_sparkles.append(sp)
 
 
