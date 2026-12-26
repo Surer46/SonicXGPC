@@ -54,8 +54,8 @@ static func _barrier(lv: Level) -> LevelObject:
 # 1. Inicio y reaparición por personaje, en las escenas reales de los dos actos.
 func test_inicio_y_reaparicion_por_personaje() -> Variant:
 	var want := {
-		A298.FF1: [[381, -915, false], [381, -915, false], [1451, 3042, true]],
-		A298.FF2: [[587, 821, true], [587, 821, true], [609, 819, true]],
+		A298.FF1: [[381, -915, false], [381, -911, false], [1451, 3042, true]],
+		A298.FF2: [[587, 821, true], [587, 825, true], [609, 819, true]],
 	}
 	for path: String in want:
 		for i in ALL.size():

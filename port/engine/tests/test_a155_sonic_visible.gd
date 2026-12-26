@@ -42,6 +42,24 @@ func _estado(p: Player, level: Level) -> Array:
 			p.act_time, level.tick_count, level._rng.state]
 
 
+## A331: también Tails, más bajo, empieza pisando el suelo y se ve.
+func test_todos_visibles_con_la_tarjeta() -> Variant:
+	var saved := MenuRoutes.launched_character_id
+	var fallo := ""
+	for id: String in ["sonic", "tails", "knuckles"]:
+		MenuRoutes.launched_character_id = id
+		var sc := _sola(SCENE_2)
+		var y: int = sc.player.pixel_y()
+		if fallo == "" and _animador(sc).sprite.texture == null:
+			fallo = "%s no se ve con la tarjeta" % id
+		sc.level.tick()
+		if fallo == "" and (not sc.player.grounded or absi(sc.player.pixel_y() - y) > 1):
+			fallo = "%s no empieza en el suelo: de %d a %d" % [id, y, sc.player.pixel_y()]
+		_soltar(sc)
+	MenuRoutes.launched_character_id = saved
+	return true if fallo == "" else fallo
+
+
 func test_a_acto2_visible_con_la_tarjeta() -> Variant:
 	var sc := _sola(SCENE_2)
 	var p: Player = sc.player

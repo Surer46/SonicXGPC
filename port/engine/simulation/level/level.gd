@@ -374,9 +374,18 @@ func set_water(w: WaterLevel) -> void:
 		p.water_level = w
 
 
-## add_player() en el punto de inicio del nivel (start_position).
+## add_player() en el punto de inicio del nivel (start_position), medido para la
+## altura de Sonic: los demás bajan lo que les falte para pisar el mismo suelo.
 func add_start_player(input_source: InputSource) -> Player:
-	return add_player(input_source, start_position.x, start_position.y)
+	var p := add_player(input_source, start_position.x, start_position.y)
+	if p != null:
+		var pos := _start_for(p)
+		p.set_pixel_position(pos.x, pos.y)
+	return p
+
+
+func _start_for(p: Player) -> Vector2i:
+	return start_position + Vector2i(0, C.SONIC_HEIGHT_RADIUS - p.character.height_radius)
 
 
 ## Quita un jugador del nivel (vuelve a avanzarse solo si sigue en el árbol).
@@ -716,10 +725,7 @@ func restart_from_checkpoint(p: Player) -> bool:
 ## Vuelta de una Special Stage a un nivel recién cargado (#1947): p aparece en
 ## pos con su reloj de acto y el Lamp Post que ya había tocado.
 func resume_player(p: Player, pos: Vector2i, time: int, checkpoint: LampPost.Checkpoint) -> void:
-	var start := start_position
-	start_position = pos
-	_respawn(p)
-	start_position = start
+	_respawn_at(p, pos)
 	p.act_time = time
 	if checkpoint != null:
 		checkpoints[p.get_instance_id()] = checkpoint
@@ -728,10 +734,12 @@ func resume_player(p: Player, pos: Vector2i, time: int, checkpoint: LampPost.Che
 ## Obj01_Gone terminó con vidas: el jugador reaparece en el inicio del nivel
 ## (S2 reinicia el nivel entero; ver PlayerHealth).
 func _respawn(p: Player) -> void:
-	var pos := start_position
 	var cp: LampPost.Checkpoint = checkpoints.get(p.get_instance_id())
-	if cp != null:
-		pos = Vector2i(cp.x, cp.y)
+	_respawn_at(p, _start_for(p) if cp == null else Vector2i(cp.x, cp.y))
+
+
+func _respawn_at(p: Player, pos: Vector2i) -> void:
+	var cp: LampPost.Checkpoint = checkpoints.get(p.get_instance_id())
 	var was_time_over := p.time_over
 	p.release_hang()
 	_reset_rings()

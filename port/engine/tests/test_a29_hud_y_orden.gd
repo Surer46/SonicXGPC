@@ -68,11 +68,11 @@ func test_b_pc_segun_gui_json() -> Variant:
 		var lives := _field_rect(hud.lives_node)
 		var icon_hotspot := Vector2i(hud.icon.position) + Vector2i(0, 37)
 		var got := [Vector2i(hud.panel.position), Vector2i(score.end.x, score.position.y),
-			time.position, Vector2i(rings.end.x, rings.position.y), icon_hotspot, lives.end,
+			Vector2i(time.end.x, time.position.y), Vector2i(rings.end.x, rings.position.y), icon_hotspot, lives.end,
 			hud.pause_button.visible]
 		var want := [_at("GUI_ScoreTimeRings"),
 			_at("finalmaskscore") - Vector2i(0, DIGIT.y),
-			_at("finalmaskminutes") - DIGIT,
+			_at("finalmaskscore") + Vector2i(0, 16 - DIGIT.y),
 			_at("finalmaskrings") - Vector2i(0, DIGIT.y),
 			_at("GUI_Icon") + Vector2i(0, bottom),
 			_at("livesmaskfinal") + Vector2i(0, bottom),
@@ -277,17 +277,16 @@ func test_h_placas_apiladas_como_la_referencia() -> Variant:
 				score.size.y, time.size.y, rings.size.y, score.end.x, rings.end.x]
 			var want := [Vector2i(4, panel.y + 4), Vector2i(4, panel.y + 20), Vector2i(4, panel.y + 36),
 				14, 14, 14, panel.x + 130, panel.x + 110]
-			# TIME crece para encerrar sus centésimas.
-			var grows: bool = time.end.x >= score.end.x
+			var aligned: bool = time.end.x == score.end.x
 			sc.free()
-			if got != want or not grows:
+			if got != want or not aligned:
 				return "%s %s: %s, esperado %s; TIME %s" % [layout, str(view), str(got), str(want), str(time)]
 	return true
 
 
-# A330: las púas de SCORE y TIME quedan igual de separadas de su número y de la
-# punta de su placa; la de TIME ya no se mete entre las cifras.
-func test_h2_pua_de_time_al_final() -> Variant:
+# A331: TIME acaba en la columna de SCORE, así que sus púas quedan igual de
+# separadas del número y de la punta de la placa.
+func test_h2_time_acaba_como_score() -> Variant:
 	for layout: String in ["pc", "movil"]:
 		var sc := _scene(SCREEN_16_9, layout)
 		var hud: LevelHud = sc.hud

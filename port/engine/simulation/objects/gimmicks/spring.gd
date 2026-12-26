@@ -112,6 +112,7 @@ func step(level: Node) -> void:
 ## loc_189CA (Up). No borra el bit de standing: el SolidObject del frame
 ## siguiente suelta al jugador porque ya está en el aire.
 func _fire_up(p: Player, level: Node) -> void:
+	_regain_control(p)
 	_set_anim(C.SPRING_ANIM_V_FIRE)
 	request_sound(level, ObjectSampleNames.SPRING)
 	p.y_sub += C.SPRING_V_PUSH << C.SUBPIXEL_SHIFT
@@ -123,8 +124,16 @@ func _fire_up(p: Player, level: Node) -> void:
 	p.cancel_shield_move()
 
 
+## "move.b #2,routine(a1)" (arriba, abajo y diagonal): quien cae herido en el
+## resorte recupera el control. Sin esto, con una pared detrás, botaría siempre
+## en el mismo sitio.
+func _regain_control(p: Player) -> void:
+	p.hurt = false
+
+
 ## loc_18CC6 (Down): golpe desde abajo.
 func _fire_down(p: Player, level: Node) -> void:
+	_regain_control(p)
 	_set_anim(C.SPRING_ANIM_V_FIRE)
 	request_sound(level, ObjectSampleNames.SPRING)
 	p.y_sub -= C.SPRING_V_PUSH << C.SUBPIXEL_SHIFT
@@ -189,6 +198,7 @@ func _fire_diagonal(p: Player, level: Node) -> void:
 			return
 	elif not (x + C.SPRING_D_TRIGGER_X >= p.pixel_x()):
 		return
+	_regain_control(p)
 	_set_anim(C.SPRING_ANIM_D_FIRE)
 	request_sound(level, ObjectSampleNames.SPRING)
 	p.ysp = force

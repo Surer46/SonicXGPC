@@ -1,7 +1,7 @@
 class_name EmeraldDeparture
 extends Node
-## Atiende al anillo gigante en el acto: anota el billete, para la música, lanza
-## el destello y EnterSS y, al cabo, pasa a Hidden Palace.
+## Atiende al anillo gigante en el acto: anota el billete, lanza el destello y
+## EnterSS y, al cabo, pasa a Hidden Palace. La música del acto sigue hasta entonces.
 
 const NODE_NAME := "EmeraldDeparture"
 
@@ -37,7 +37,6 @@ func _on_requested(_act: int, _ring_id: int) -> void:
 			EmeraldTrip.depart(_scene, _level, p, session != null and session.in_session)
 			break
 	tick = 0
-	GameAudio.shared().stop_music()
 	if is_instance_valid(_scene.touch_controls):
 		_scene.touch_controls.suppressed = true
 

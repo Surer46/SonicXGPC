@@ -132,7 +132,7 @@ func test_a271_checkpoint_oscurece_recoloca_y_presenta_una_vez() -> Variant:
 		elif menu.open():
 			msg = "la pausa se abrió durante el fundido"
 		alpha = sc.curtain_alpha()
-		sc._process(0.0)
+		sc._physics_process(0.0)
 		frames += 1
 	if msg == "" and alpha != 1.0:
 		msg = "recolocó con el telón en %f" % alpha

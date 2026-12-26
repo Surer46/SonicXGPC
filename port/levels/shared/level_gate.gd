@@ -224,12 +224,12 @@ static func _pump() -> void:
 		_job.advance()
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if _target != null and advance_fade():
 		_enter()
 
 
-## Un fotograma de espera; true cuando ya se puede cambiar de escena.
+## Un tick de espera; true cuando ya se puede cambiar de escena.
 func advance_fade() -> bool:
 	if _to_card:
 		if _waited >= CARD_FADE_FRAMES:

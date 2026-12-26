@@ -8,6 +8,8 @@ extends RefCounted
 
 const H := preload("res://engine/tests/helpers.gd")
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
+## Último tick sin tocar el anillo: hace falta px + 13 >= 100 - 8 (A331).
+const LAST_FREE_FRAME := 24
 
 
 static func _lv(map: LevelCollisionMap) -> Level:
@@ -20,11 +22,10 @@ static func _lv(map: LevelCollisionMap) -> Level:
 # --- Anillos -------------------------------------------------------------------
 # Suelo plano (superficie y = 160), jugador de pie en (64, 140) caminando a la
 # derecha: x_sub = 16384 + 6n(n+1) tras n frames.
-# Caja del jugador (Touch_Rings): left = px - 8, ancho 16; top = 140 - (19 - 3)
-# = 124, alto 32. Anillo en (100, 140): dx = 100 - 6 - (px - 8) = 102 - px,
-# toca con -12 <= dx <= 16 -> px en [86, 114]; dy = 134 - 124 = 10 (dentro).
-# Frame 30: x_sub = 16384 + 5580 = 21964 -> px 85 (dx 17, no toca).
-# Frame 31: x_sub = 16384 + 5952 = 22336 -> px 87 (dx 15): lo recoge.
+# Caja del jugador: px - 13 a px + 13. Anillo en (100, 140), 8 px a cada lado:
+# toca con px en [79, 121].
+# Frame 24: x_sub = 16384 + 3600 = 19984 -> px 78 (no toca).
+# Frame 25: x_sub = 16384 + 3900 = 20284 -> px 79: lo recoge.
 
 func test_anillo_frame_y_contador() -> Variant:
 	var lv := _lv(H.flat_floor_map())
@@ -32,20 +33,20 @@ func test_anillo_frame_y_contador() -> Variant:
 	lv.set_objects([ring], [], [])
 	var p := lv.add_player(H.hold(true, false, 40), 64, 140)
 	var got_frame := -1
-	var px_30 := -1
+	var px_before := -1
 	for f in range(1, 41):
 		lv.tick()
-		if f == 30:
-			px_30 = p.pixel_x()
+		if f == LAST_FREE_FRAME:
+			px_before = p.pixel_x()
 			if p.rings != 0 or not ring.active:
 				lv.free()
-				return "frame 30: ya lo recogió (px %d)" % px_30
+				return "frame %d: ya lo recogió (px %d)" % [LAST_FREE_FRAME, px_before]
 		if got_frame < 0 and p.rings > 0:
 			got_frame = f
-	var r := [px_30, got_frame, p.rings, ring.active, lv.active_ring_count()]
+	var r := [px_before, got_frame, p.rings, ring.active, lv.active_ring_count()]
 	lv.free()
-	if r != [85, 31, 1, false, 0]:
-		return "px30, frame, anillos, activo, activos: %s; esperado [85, 31, 1, false, 0]" % str(r)
+	if r != [78, LAST_FREE_FRAME + 1, 1, false, 0]:
+		return "px antes, frame, anillos, activo, activos: %s" % str(r)
 	return true
 
 
