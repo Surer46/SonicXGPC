@@ -1,5 +1,5 @@
 extends RefCounted
-## A195: pestaña ENGINE de OPTIONS («MADE IN» y logo de Godot).
+## A195: pestaña ENGINE de OPTIONS (crédito del port, «MADE IN» y logo de Godot).
 
 const TEST_CONFIG := "user://test_a195_settings.cfg"
 const VIEWS: Array[Vector2i] = [Vector2i(520, 240), Vector2i(427, 240), Vector2i(384, 240), Vector2i(320, 224)]
@@ -137,7 +137,8 @@ func test_contenido_centrado_y_libre_en_los_cuatro_anchos() -> Variant:
 				center_x = zone.get_center().x
 				tabs_bottom = zone.position.y
 				bottom = zone.end.y
-			var space_above := text.position.y - tabs_bottom
+			var credit := tab.credit_rect()
+			var space_above := credit.position.y - tabs_bottom
 			var space_below := bottom - logo.end.y
 
 			if logo.size != Vector2(187, 69):
@@ -148,6 +149,9 @@ func test_contenido_centrado_y_libre_en_los_cuatro_anchos() -> Variant:
 				err = "%s: sin centrar en horizontal %s %s" % [where, str(text), str(logo)]
 			elif not safe.encloses(text) or not safe.encloses(logo):
 				err = "%s: fuera de la zona segura %s %s" % [where, str(text), str(logo)]
+			elif not safe.encloses(credit) or credit.end.y > text.position.y \
+					or absf(credit.get_center().x - center_x) > 1.0:
+				err = "%s: crédito mal puesto %s" % [where, str(credit)]
 			elif text.end.y > logo.position.y:
 				err = "%s: el texto no queda encima del logo" % where
 			elif space_above < 0 or space_below < 0 or absf(space_above - space_below) > 8.0:

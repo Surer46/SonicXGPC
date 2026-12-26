@@ -396,9 +396,10 @@ func test_navegacion_extremos_saltos_pestanas_y_reproduccion() -> Variant:
 func test_nombres_tiempo_y_barra_con_posicion_dada() -> Variant:
 	var st := _isolate()
 	var clean := SoundTestText.sanitize_name("final_fall-act (1)!")
-	if clean != "FINAL FALL ACT  1":
+	var cut := SoundTestText.sanitize_name("sonic 3d blast (...")
+	if clean != "FINAL FALL ACT (1)" or cut != "SONIC 3D BLAST":
 		_restore(st)
-		return "sanitize_name inesperado: '%s'" % clean
+		return "sanitize_name inesperado: '%s' '%s'" % [clean, cut]
 
 	var truncated := SoundTestText.fit_text_width("A VERY LONG TRACK TITLE THAT CANNOT FIT", 60)
 	if truncated == "" or UiText.text_width(truncated) > 60:

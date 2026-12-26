@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pruebas de A75: base común de la interfaz (fuente, UiText, UiBar, MenuBackground).
 
-const REQUIRED_GLYPHS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:<>"
+const REQUIRED_GLYPHS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:<>()"
 const PIECE_FILES := [
 	"res://assets/ui/fuente/atlas.png",
 	"res://assets/ui/fuente/fuente.json",

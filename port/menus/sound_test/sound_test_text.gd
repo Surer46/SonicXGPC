@@ -11,7 +11,8 @@ static func sanitize_name(raw: String) -> String:
 	for i in upper.length():
 		var ch := upper.substr(i, 1)
 		out += ch if (ch == " " or UiStyle.has_glyph(ch)) else " "
-	return out.strip_edges()
+	# Un nombre cortado en el original no deja el paréntesis abierto suelto.
+	return out.strip_edges().trim_suffix("(").strip_edges()
 
 
 ## Recorta por la derecha hasta que quepa en max_width.
