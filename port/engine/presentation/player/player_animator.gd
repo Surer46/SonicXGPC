@@ -339,6 +339,23 @@ func show_initial_pose() -> void:
 	_draw_tail(p, false)
 
 
+## Un tick de espera con el nivel detenido tras la tarjeta del acto: quien está de
+## pie sigue animado (las colas de Tails). Repite solo el principio de la pose,
+## sin llegar a la impaciencia, y al arrancar el nivel el primer tick() la
+## empieza de cero. Solo dibujo.
+func wait_tick() -> void:
+	if anim != ANIM_IDLE or not target is Player:
+		return
+	var d := current_direction()
+	if d == null:
+		return
+	advance(d.speed)
+	if d.repeat_frame > 0:
+		frame %= d.repeat_frame
+	_initial_pose = true
+	_place(target as Player, d)
+
+
 ## Las colas van con el cuerpo ya colocado.
 func _draw_tail(p: Player, advance_tail: bool) -> void:
 	if tail == null:
