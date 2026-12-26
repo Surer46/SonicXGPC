@@ -186,9 +186,12 @@ func _apply_actor(
 	sp: Sprite2D
 ) -> void:
 	var hs := assets.image_hotspot(a.image)
+	var flip_h := a.handle == KnucklesCutsceneSim.HANDLE_DEATH_EGG
+	var hs_x := float(tex.get_width() - 1 - hs.x) if flip_h else float(hs.x)
 	sp.texture = tex
+	sp.flip_h = flip_h
 	sp.z_index = a.order
-	sp.position = Vector2(roundf(a.x) - float(hs.x), roundf(a.y) - float(hs.y))
+	sp.position = Vector2(roundf(a.x) - hs_x, roundf(a.y) - float(hs.y))
 	sp.scale = Vector2.ONE
 	sp.material = null
 	sp.modulate = Color(1.0, 1.0, 1.0, a.alpha)

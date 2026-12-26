@@ -385,6 +385,65 @@ func test_resoluciones_sin_huecos_y_fang_fuera_de_vista() -> Variant:
 	return _result(errors)
 
 
+func test_death_egg_volteado_horizontal() -> Variant:
+	var errors: Array[String] = []
+	var audio := GameAudio.new()
+	var sc: KnucklesCutscene = KC_SCENE.instantiate()
+	sc.auto_step = false
+	sc.auto_change_scene = false
+	_check(errors, sc.setup(VIEW_427, false, audio), "setup devolvió false")
+
+	var sim := sc.sim()
+	var view := sc.view()
+	var de := sim.actor_by_id("death_egg")
+	var de_sp := view.actor_sprite("death_egg")
+	var de_assets := FlightSceneAssets.load_from_json(KnucklesCutsceneSim.DEATH_EGG_JSON_PATH)
+	var hs := de_assets.image_hotspot(de.image)
+	var tex_w := de_sp.texture.get_width()
+
+	_check(errors, de_sp != null and de_sp.flip_h, "Death Egg debe dibujarse con flip_h=true")
+	_check(errors, de_sp.scale == Vector2.ONE, "Death Egg debe mantener escala 1:1")
+	var want_hs_x := float(tex_w - 1 - hs.x)
+	var want_pos0 := Vector2(roundf(de.x) - want_hs_x, roundf(de.y) - float(hs.y))
+	_check(errors, de_sp.position.is_equal_approx(want_pos0),
+			"Death Egg tick 0 debe reflejar hotspot en X: dio %s, esperaba %s" % [str(de_sp.position), str(want_pos0)])
+
+	var knux_sp := view.actor_sprite("knuckles")
+	_check(errors, knux_sp != null and not knux_sp.flip_h, "Knuckles no debe tener flip_h")
+
+	for _i in 60:
+		sc.step()
+	var want_pos60 := Vector2(roundf(de.x) - want_hs_x, roundf(de.y) - float(hs.y))
+	_check(errors, de_sp.flip_h and de_sp.position.is_equal_approx(want_pos60),
+			"Death Egg tick 60 debe mantener flip_h y hotspot reflejado")
+	var exp_sp := view.actor_sprite("exp_10")
+	_check(errors, exp_sp != null and not exp_sp.flip_h, "explosiones no deben tener flip_h")
+
+	# Al voltear en horizontal la imagen 1164, la zona clara queda arriba a la derecha.
+	var img := de_sp.texture.get_image()
+	var lum_tl := 0.0
+	var lum_tr := 0.0
+	var half_w := img.get_width() / 2
+	var half_h := img.get_height() / 2
+	for y in half_h:
+		for x in img.get_width():
+			var src_x := (img.get_width() - 1 - x) if de_sp.flip_h else x
+			var c := img.get_pixel(src_x, y)
+			if c.a < 0.5:
+				continue
+			var lum := c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+			if x < half_w:
+				lum_tl += lum
+			else:
+				lum_tr += lum
+	_check(errors, lum_tr > lum_tl,
+			"tras flip_h la zona clara del Death Egg debe quedar arriba a la derecha (tr=%.1f tl=%.1f)" % [lum_tr, lum_tl])
+
+	sc.free()
+	audio.free()
+	return _result(errors)
+
+
 static func _start_new_game(slot: int, down_presses: int) -> String:
 	var ds: DataSelectScreen = DATA_SELECT_SCENE.instantiate()
 	ds.auto_step = false
