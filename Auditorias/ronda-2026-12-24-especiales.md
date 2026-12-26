@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 18 · cerradas 17 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 19 · cerradas 18 · por revisar 0 · en curso o en cola 1
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 18:05
+- **Actualizado:** 2026-12-25 18:09
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -23,4 +23,5 @@
 | T315 | A322: esmeraldas chicas de HYPER en píxeles enteros: simétricas en los resultados y en Hidden Palace | aceptada | Mecánico | 1 | 0 | 3520 files changed, 263628 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T315.md) |
 | T316 | A323: resultados en HYPER: las Super Emeralds de piedra al doble de tamaño | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T316.md) |
 | T317 | A323: resultados en HYPER: las Super Emeralds de piedra al doble de tamaño | aceptada | Mecánico | 2 | 0 | 3525 files changed, 263837 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T317.md) |
-| T318 | A324: Hidden Palace en HYPER: la Super Emerald de una fase ganada se ve de piedra | en cola | Mecánico | 1 | 0 | 3522 files changed, 263746 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T318.md) |
+| T318 | A324: Hidden Palace en HYPER: la Super Emerald de una fase ganada se ve de piedra | aceptada | Mecánico | 1 | 0 | 3525 files changed, 263825 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T318.md) |
+| T319 | A325: Hidden Palace: teletransportador del anillo y llegada con rayo, temblor y aparición del jugador | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T319.md) |
