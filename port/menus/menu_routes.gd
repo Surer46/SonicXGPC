@@ -17,6 +17,8 @@ const SOUND_TEST_SCENE := "res://menus/sound_test/sound_test_screen.tscn"
 const OPTIONS_SCENE := "res://menus/options/options_screen.tscn"
 ## Cinemática tras el vuelo (no es un acto: la encadena su propia escena).
 const FLIGHT_CUTSCENE_SCENE := "res://levels/the_doomsday/death_egg_fall/death_egg_fall.tscn"
+## Segunda cinemática de comienzo (no es un acto: la encadena su propia escena).
+const KNUCKLES_CUTSCENE_SCENE := "res://levels/knuckles_cutscene/knuckles_cutscene.tscn"
 
 const TITLE_PROMPT_PC := "PRESS ANY BUTTON"
 const TITLE_PROMPT_MOBILE := "TOUCH TO START"
@@ -54,6 +56,8 @@ static func level_scenes() -> Array[String]:
 			out.append(cutscene)
 	if ActCatalog.scene_exists(FLIGHT_CUTSCENE_SCENE):
 		out.append(FLIGHT_CUTSCENE_SCENE)
+	if ActCatalog.scene_exists(KNUCKLES_CUTSCENE_SCENE):
+		out.append(KNUCKLES_CUTSCENE_SCENE)
 	return out
 
 

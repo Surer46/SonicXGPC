@@ -4,8 +4,9 @@ extends RefCounted
 ## - The Doomsday solo admite a Sonic; con Tails y Knuckles sale LOCKED en Act
 ##   Select (vista clásica y táctil), también en depuración.
 ## - ActCatalog es la única fuente de la primera zona por personaje.
-## - CharacterCatalog declara "inicio_cinematica" solo para Tails; la partida
-##   nueva (ranura vacía y NO SAVE) empieza ahí y sigue sola a Final Fall 1.
+## - CharacterCatalog declara "inicio_cinematica" para Tails y Knuckles, y
+##   "segunda_cinematica" para Knuckles; la partida nueva (ranura vacía y NO
+##   SAVE) empieza ahí y sigue sola hasta Final Fall 1.
 ## - CONTINUE / repetir partida empezada / Act Select no ponen la cinemática.
 ## - Una partida guardada de Tails nunca ofrece The Doomsday en Data Select.
 
@@ -44,6 +45,8 @@ static func _all_ready_chars() -> Array[Dictionary]:
 			"nombre": "KNUCKLES",
 			"retrato": "res://assets/ui/personajes/knuckles.png",
 			"listo": true,
+			"inicio_cinematica": MenuRoutes.FLIGHT_CUTSCENE_SCENE,
+			"segunda_cinematica": MenuRoutes.KNUCKLES_CUTSCENE_SCENE,
 		},
 	]
 
@@ -154,7 +157,10 @@ func test_catalogo_tres_personajes_debug_y_publicacion() -> Variant:
 	_check_err(errors, bool(real_knux.get("listo", false)), "Knuckles debe estar listo")
 	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_SONIC) == "", "Sonic no debe tener inicio_cinematica")
 	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_TAILS) == MenuRoutes.FLIGHT_CUTSCENE_SCENE, "Tails debe tener inicio_cinematica = FLIGHT_CUTSCENE_SCENE")
-	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_KNUCKLES) == "", "Knuckles no debe tener inicio_cinematica")
+	_check_err(errors, CharacterCatalog.start_cutscene(CharacterCatalog.ID_KNUCKLES) == MenuRoutes.FLIGHT_CUTSCENE_SCENE, "Knuckles debe tener inicio_cinematica = FLIGHT_CUTSCENE_SCENE")
+	_check_err(errors, CharacterCatalog.second_cutscene(CharacterCatalog.ID_SONIC) == "", "Sonic no debe tener segunda_cinematica")
+	_check_err(errors, CharacterCatalog.second_cutscene(CharacterCatalog.ID_TAILS) == "", "Tails no debe tener segunda_cinematica")
+	_check_err(errors, CharacterCatalog.second_cutscene(CharacterCatalog.ID_KNUCKLES) == MenuRoutes.KNUCKLES_CUTSCENE_SCENE, "Knuckles debe tener segunda_cinematica = KNUCKLES_CUTSCENE_SCENE")
 
 	# Primera zona por personaje en ActCatalog.
 	_check_err(errors, ActCatalog.first_zone_id(CharacterCatalog.ID_SONIC) == "the_doomsday", "primera zona de Sonic != the_doomsday")
@@ -386,7 +392,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	_check_err(errors, req_as == [FF1_SCENE], "tails Act Select no debe poner cinemática: %s" % str(req_as))
 	scr_as.free()
 
-	# 6. Knuckles en ranura 3: Final Fall 1 directo, sin cinemática.
+	# 6. Knuckles en ranura 3: Death Egg Fall -> cinemática de Knuckles -> FF1.
 	MenuRoutes.reset_character_session()
 	var ds_k := _make_data_select(chars, 3)
 	var req_k: Array[String] = []
@@ -397,7 +403,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	ds_k.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds_k.step()
-	_check_err(errors, req_k == [FF1_SCENE], "knuckles partida nueva: %s != [%s]" % [str(req_k), FF1_SCENE])
+	_check_err(errors, req_k == [MenuRoutes.FLIGHT_CUTSCENE_SCENE], "knuckles partida nueva: %s != [%s]" % [str(req_k), MenuRoutes.FLIGHT_CUTSCENE_SCENE])
 	_check_err(errors, str(SaveStore.get_slot(3).get("zone_id", "")) == "final_fall", "knuckles zone_id != final_fall")
 	ds_k.free()
 
