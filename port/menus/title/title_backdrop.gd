@@ -217,19 +217,21 @@ func cloud_sprites(layer_name: String) -> Array[Sprite2D]:
 
 
 ## Solo el emblema y las caras, sin cielo, mar ni logo (presentación).
+## Oscurece sobre negro sin transparencia: usar modulate.a dejaría ver el borde
+## del marco cruzando las caras superpuestas.
 func show_emblem_only(alpha: float) -> void:
 	for child in get_children():
 		(child as Sprite2D).visible = false
 	for sprite: Sprite2D in [_emblema, _sonic, _knuckles, _tails]:
 		sprite.visible = alpha > 0.0
-		sprite.modulate.a = alpha
+		sprite.modulate = Color(alpha, alpha, alpha, 1.0)
 
 
 func show_all() -> void:
 	for child in get_children():
 		var sprite := child as Sprite2D
 		sprite.visible = true
-		sprite.modulate.a = 1.0
+		sprite.modulate = Color.WHITE
 
 
 func sonic_frame_index() -> int:

@@ -165,8 +165,12 @@ func test_fundidos_y_rotulos() -> Variant:
 			or title.cloud_sprites("cielo")[0].visible or title.fade_rect().visible):
 		err = "el emblema no está sobre negro"
 	_run(intro, 31)
-	if err == "" and (not emblem.visible or absf(emblem.modulate.a - 0.5) > 0.01):
-		err = "emblema a media aparición: %f" % emblem.modulate.a
+	if err == "" and (not emblem.visible or absf(emblem.modulate.r - 0.5) > 0.01):
+		err = "emblema a media aparición: %s" % str(emblem.modulate)
+	for piece: String in ["emblema", "sonic", "tails", "knuckles"]:
+		var sp := title.piece_sprite(piece)
+		if err == "" and sp.modulate.a != 1.0:
+			err = "%s se transparenta a media aparición: %s" % [piece, str(sp.modulate)]
 
 	_run_to(intro, IntroScreen.Phase.TITLE)
 	if err == "" and (not title.fade_rect().visible or title.fade_rect().color.a != 1.0):

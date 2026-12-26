@@ -8,22 +8,38 @@ const ACT_1 := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const ACT_2 := preload("res://levels/final_fall/act_2/final_fall_2.tscn")
 
 
-func test_cada_estrella_suena_una_vez() -> Variant:
+func test_las_estrellas_suenan_mientras_haya() -> Variant:
 	var audio := GameAudio.new()
 	var intro: IntroScreen = INTRO.instantiate()
 	intro.auto_step = false
 	intro.auto_change_scene = false
 	intro.setup(Vector2i(427, 240), false, 1, audio)
-	var heard := []
+	var heard: Array[int] = []
 	while intro.phase != IntroScreen.Phase.LETTERS:
 		var before := audio.sample_count(IntroScreen.STAR)
+		if before >= GameAudio.EFFECT_PLAYER_COUNT:
+			audio.stop_sample(IntroScreen.STAR)
+			before = 0
 		intro.step()
 		if audio.sample_count(IntroScreen.STAR) > before:
 			heard.append(intro.phase_tick if intro.phase == IntroScreen.Phase.EMBLEM else -1)
+	var after_letters := audio.sample_count(IntroScreen.STAR)
 	intro.free()
 	audio.free()
-	var want: Array = IntroEmblem.SPARKLES.map(func(s: Array) -> int: return int(s[1]))
-	return true if heard == want else "suena en %s, esperado %s" % [heard, want]
+	var end_tick := IntroScreen.phase_duration(IntroScreen.Phase.EMBLEM)
+	var want: Array[int] = []
+	for star: Array in IntroEmblem.SPARKLES:
+		var t := int(star[1])
+		while t < end_tick:
+			if not want.has(t):
+				want.append(t)
+			t += IntroEmblem.SPARKLE_PERIOD
+	want.sort()
+	if heard != want:
+		return "suena en %s, esperado %s" % [heard, want]
+	if after_letters != 0:
+		return "sigue sonando al entrar en letras: %d" % after_letters
+	return true
 
 
 ## Ninguna rana en reposo asoma más que los ojos: el suelo tapa al menos
