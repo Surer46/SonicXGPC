@@ -501,6 +501,9 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 			return ANIM_SPRING_UP if p.ysp < 0 else ANIM_SPRING_FALL
 		if p.rolling or p.jumping:
 			return ANIM_ROLL
+		# Si el suelo desaparece cargando, la carga sigue (A366, como Sonic 2).
+		if p.spindash:
+			return ANIM_SPINDASH
 		# Caída sin rodar (bajar de un borde): como Sonic 2, sigue con la
 		# animación de moverse según la velocidad.
 		return _anim_by_speed(p)
