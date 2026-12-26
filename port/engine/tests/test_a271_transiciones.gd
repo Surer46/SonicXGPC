@@ -246,3 +246,27 @@ func test_a271_doomsday_presenta_al_reiniciar() -> Variant:
 			sc.touch_controls.suppressed])
 	_close(sc)
 	return _expect("Doomsday", got, [1, true, true, false, false])
+
+
+## A327: al volver de una fase especial el acto se abre desde el negro, sin
+## tarjeta y sin que el nivel le quite el telón antes de tiempo.
+func test_a327_la_vuelta_de_la_fase_se_abre_desde_el_negro() -> Variant:
+	var ticket := EmeraldTrip.Ticket.new()
+	ticket.act_scene = FF1.resource_path
+	ticket.position = Vector2i(400, 400)
+	ticket.returning = true
+	ticket.emeralds.resize(SpecialStageConstants.STAGE_COUNT)
+	EmeraldTrip.ticket = ticket
+	var sc := _open(FF1)
+	var got := [_cards(sc), sc.curtain_alpha()]
+	var last := 1.0
+	var steady := true
+	for i in sc.RETURN_REVEAL_FRAMES:
+		sc.level.tick()
+		sc._process(0.0)
+		steady = steady and sc.curtain_alpha() < last
+		last = sc.curtain_alpha()
+	got.append_array([steady, last])
+	_close(sc)
+	EmeraldTrip.reset()
+	return _expect("vuelta de la fase", got, [0, 1.0, true, 0.0])

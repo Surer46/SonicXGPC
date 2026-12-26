@@ -50,16 +50,28 @@ func test_entry_card_hud_and_safe_area_all_views() -> Variant:
 		var stage := _make_stage(1, PhysicsConstants.CHARACTER_SONIC, vsize)
 		var safe := Rect2(ScreenMode.safe_rect(vsize))
 
-		# Tick 45: tarjeta entrando y visible.
-		for _i in 45:
+		# Tick 100: la presentación, en reposo y dentro de la vista.
+		for _i in 100:
 			stage.step()
 		if not stage.hud.is_card_visible():
 			stage.free()
 			_restore_ui_state(saved)
-			return "Tarjeta de entrada no visible en tick 45 (%s)" % str(vsize)
+			return "Tarjeta de entrada no visible en tick 100 (%s)" % str(vsize)
+		for rect: Rect2 in stage.hud.card_rects():
+			if rect.position.x < 0.0 or rect.end.x > vsize.x:
+				stage.free()
+				_restore_ui_state(saved)
+				return "Presentación fuera de la vista en %s: %s" % [str(vsize), str(rect)]
 
-		# Al pasar tick 180 la tarjeta desaparece.
-		for _i in 140:
+		# A los 192 ticks la franja ya salió por la derecha; al siguiente se quita.
+		for _i in 92:
+			stage.step()
+		var ribbon: Rect2 = stage.hud.card_rects()[0]
+		if ribbon.position.x < vsize.x:
+			stage.free()
+			_restore_ui_state(saved)
+			return "La franja se quita a la vista en %s: %s" % [str(vsize), str(ribbon)]
+		for _i in 3:
 			stage.step()
 		var card_after := stage.hud.is_card_visible()
 		# El marcador aparece al irse la tarjeta: 125 s menos los 3 ya pasados.
@@ -72,11 +84,11 @@ func test_entry_card_hud_and_safe_area_all_views() -> Variant:
 		if time_left != 122:
 			stage.free()
 			_restore_ui_state(saved)
-			return "TIME a los 185 ticks: %d, esperado 122" % time_left
+			return "TIME a los 195 ticks: %d, esperado 122" % time_left
 		stage.free()
 		if card_after:
 			_restore_ui_state(saved)
-			return "Tarjeta de entrada siguió visible tras tick 180 (%s)" % str(vsize)
+			return "Tarjeta de entrada siguió visible tras tick 193 (%s)" % str(vsize)
 	_restore_ui_state(saved)
 	return true
 
@@ -116,21 +128,21 @@ func test_touch_pause_centered_top_no_overlap_and_normal_unchanged() -> Variant:
 			_restore_ui_state(saved)
 			return err
 
-		# En tick 70 la tarjeta está en reposo: comprobar no solape con pausa ni contador.
-		for _i in 70:
+		# Durante la presentación no hay botones; al acabar, la pausa no tapa el contador.
+		for _i in 100:
+			stage.step()
+		if not stage.touch_controls.suppressed:
+			stage.free()
+			_restore_ui_state(saved)
+			return "Los botones táctiles salen durante la presentación en %s" % str(vsize)
+		for _i in SpecialStageConstants.CARD_EXIT_END_TICK - 100:
 			stage.step()
 		var p_r := Rect2(stage.touch_controls.piece_rect("pause"))
 		var rings_r := stage.hud.rings_counter_rect()
-		if p_r.intersects(rings_r):
+		if stage.touch_controls.suppressed or p_r.intersects(rings_r):
 			stage.free()
 			_restore_ui_state(saved)
-			return "Botón de pausa tapa el contador de anillos en %s" % str(vsize)
-		for cr in stage.hud.card_rects():
-			if p_r.intersects(cr):
-				var err := "Botón de pausa tapa la tarjeta en %s: %s vs %s" % [str(vsize), str(p_r), str(cr)]
-				stage.free()
-				_restore_ui_state(saved)
-				return err
+			return "La pausa no aparece o tapa el contador de anillos en %s" % str(vsize)
 
 		# Avisos (COOL!, pista superior, meta): si alguno subiera demasiado, baja él y no el botón.
 		stage.run.roads.show_ring_check_notice(true)
@@ -385,7 +397,7 @@ func test_audio_panning_music_lifecycle_and_pause_menu() -> Variant:
 		return "No debe abrirse pausa durante la tarjeta de entrada"
 
 	# Tras la tarjeta sí se puede pausar: congela simulación y audio.
-	for _i in 185:
+	for _i in SpecialStageConstants.CARD_EXIT_END_TICK:
 		stage.step()
 	var tick_before := stage.run.tick_count
 	if not stage.pause_controller.menu.open():

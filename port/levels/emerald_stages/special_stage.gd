@@ -3,7 +3,7 @@ extends Node2D
 ## Escena instanciable de una fase especial (special_stage.tscn).
 ## Recibe número de fase (1..7), identificador de personaje (Sonic, Tails o
 ## Knuckles) y fuente de entrada intercambiable. Integra simulación, vista,
-## HUD, tarjeta, resultados, audio, controles táctiles y menú de pausa.
+## HUD, presentación, resultados, audio, controles táctiles y menú de pausa.
 
 signal stage_completed(outcome: String, score_earned: int, emeralds_after: Array)
 
@@ -111,6 +111,7 @@ func setup(
 		audio_controller = SpecialStageAudio.new()
 	audio_controller.setup(run, results, p_audio, true)
 
+	_sync_touch()
 	_sync_top_clearance()
 	_setup_done = true
 
@@ -155,12 +156,18 @@ func step() -> void:
 	if view != null:
 		view.step_visual(run.speed_factor)
 	if hud != null:
-		hud.step_visual(run.speed_factor)
+		hud.sync()
 	if results_view != null:
 		results_view.sync()
-	if touch_controls != null:
-		var block_touch := _results_started or run.failing or run.emerald_reached
-		touch_controls.suppressed = block_touch
+	_sync_touch()
+
+
+## Los botones aparecen al acabar la presentación, como en los actos.
+func _sync_touch() -> void:
+	touch_controls.suppressed = (
+		run.roads.start_fade_ticks < SpecialStageConstants.CARD_EXIT_END_TICK
+		or _results_started or run.failing or run.emerald_reached
+	)
 
 
 func _sync_top_clearance() -> void:
@@ -171,8 +178,6 @@ func _sync_top_clearance() -> void:
 			clearance = float(pr.end.y) + SpecialStageConstants.NOTICE_MIN_TOP_GAP
 	if view != null and view.entities != null:
 		view.entities.top_clearance_y = clearance
-	if hud != null:
-		hud.top_clearance_y = clearance
 
 
 func _on_results_score_added(delta: int) -> void:

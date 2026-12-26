@@ -16,6 +16,8 @@ extends Node2D
 ##
 ## No cambia la física: el dibujo no toca el nivel ni al jugador.
 
+const RETURN_REVEAL_FRAMES := 45
+
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
@@ -34,6 +36,8 @@ var touch_controls: TouchControls = null
 var player: Player = null
 ## Tarjeta del acto (A70); null si la escena no se juega sola.
 var act_card: ActCard = null
+## Fotogramas que faltan para abrir el telón al volver de una fase especial.
+var _reveal_frame := 0
 var _act_loader: ActLoader = null
 
 var _act_name := ""
@@ -112,7 +116,10 @@ func _ready() -> void:
 		_follows_window = true
 		_add_curtain()
 		level.player_respawned.connect(_on_player_respawned)
-		if not returned:
+		if returned:
+			_reveal_frame = RETURN_REVEAL_FRAMES
+			_set_curtain(1.0)
+		else:
 			present_act()
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
@@ -181,6 +188,11 @@ func _set_curtain(alpha: float) -> void:
 		_curtain.color.a = alpha
 
 
+func _step_reveal() -> void:
+	_reveal_frame -= 1
+	_set_curtain(float(_reveal_frame) / RETURN_REVEAL_FRAMES)
+
+
 func _step_curtain() -> void:
 	if _curtain_frame < LevelGate.CARD_FADE_FRAMES:
 		_curtain_frame += 1
@@ -194,7 +206,7 @@ func _step_curtain() -> void:
 ## A271: oscurece durante la espera tras morir; negro total en el último tick
 ## antes de reaparecer.
 func _darken_death() -> void:
-	if _curtain == null or _after_curtain.is_valid():
+	if _curtain == null or _after_curtain.is_valid() or _reveal_frame > 0:
 		return
 	var alpha := 0.0
 	if player.gone and not player.game_over:
@@ -223,6 +235,8 @@ func _process(_delta: float) -> void:
 			resize_view(view)
 	if _after_curtain.is_valid():
 		_step_curtain()
+	elif _reveal_frame > 0:
+		_step_reveal()
 	if _act_loader == null or _act_loader.is_done():
 		return
 	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
