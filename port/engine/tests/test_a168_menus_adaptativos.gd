@@ -231,10 +231,7 @@ func test_b_options_y_editores() -> Variant:
 			for mode: LayoutEditor.Mode in [LayoutEditor.Mode.CONTROLS, LayoutEditor.Mode.HUD]:
 				var editor := LayoutEditor.new()
 				editor.setup(mode, view, s, HudLayout.MOBILE)
-				var texts: Array[Rect2] = []
-				for node in editor._ui_layer.get_children():
-					if node is UiText and (node == editor.title_node() or str(node.name).begins_with("Btn_")):
-						texts.append_array(_rects(editor, node))
+				var texts := _rects(editor, editor.bar())
 				error += _check("editor %d" % mode, texts, width)
 				if editor._darken_rect.size != Vector2(view):
 					error += "editor %d: oscurecido %s" % [width, str(editor._darken_rect.size)]

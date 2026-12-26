@@ -39,7 +39,6 @@ func setup(
 	_last_rings = -1
 	_last_goal = -1
 	_ensure_nodes()
-	ScreenOccupancy.register(self)
 	set_view_size(view_size)
 	sync()
 
@@ -92,16 +91,6 @@ static func _panel_rect(group: Node2D, panel: Rect2) -> Rect2:
 func card_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	return out if _card == null else _card.rects()
-
-
-func screen_occupied_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	if not visible:
-		return out
-	for rect in [rings_counter_rect(), time_counter_rect()]:
-		if rect.has_area():
-			out.append(rect)
-	return out
 
 
 func _ensure_nodes() -> void:

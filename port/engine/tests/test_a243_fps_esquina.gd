@@ -1,6 +1,6 @@
 extends RefCounted
 ## A243: subopción POSITION bajo FPS COUNTER y contador en la esquina elegida sin
-## pisar el HUD, los controles táctiles ni las opciones.
+## pisar las opciones. El HUD y los controles los ignora (A343).
 
 const CONFIG := "user://test_a243_settings.cfg"
 const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
@@ -175,42 +175,6 @@ func test_fila_aparece_y_desaparece_en_la_pausa() -> Variant:
 		if panel.row_ids() != before:
 			result = "touch=%s OFF: %s" % [str(touch), str(panel.row_ids())]
 		panel.free()
-	_restore(st)
-	return result
-
-
-func test_esquinas_en_nivel_con_controles_y_piezas_movidas() -> Variant:
-	var st := _isolate()
-	_devices(true, true, false)
-	var s := UserSettings.active()
-	var result: Variant = true
-	for width in WIDTHS:
-		var view := Vector2i(width, 240)
-		ScreenOccupancy.clear()
-		var sc: Node2D = LEVEL_SCENE.instantiate()
-		sc.setup(view, true, ReplayInput.new())
-		var hud: LevelHud = sc.hud
-		var controls := TouchControls.new()
-		controls.setup(view, s)
-		var overlay := _overlay()
-		for layout_name: String in HudLayout.NAMES:
-			hud.set_layout(layout_name)
-			# De fábrica y con el marcador, las vidas y el salto en otras esquinas.
-			for moved: bool in [false, true]:
-				hud.set_override_offsets({
-					"stats": Vector2i(width - 130, 170), "lives": Vector2i(0, -150),
-				} if moved else {})
-				controls.set_override_offsets({"jump": Vector2i(-90, -170)} if moved else {})
-				for corner: int in OptionValues.FPS_POSITIONS:
-					for text in TEXTS:
-						var err := _check(overlay, view, corner, text)
-						if err != "":
-							result = "%s movido=%s: %s" % [layout_name, str(moved), err]
-		if ScreenOccupancy.rects().size() < 6:
-			result = "HUD o controles sin registrar: %s" % str(ScreenOccupancy.rects())
-		overlay.free()
-		controls.free()
-		sc.free()
 	_restore(st)
 	return result
 

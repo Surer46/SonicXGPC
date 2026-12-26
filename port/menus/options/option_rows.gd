@@ -11,6 +11,8 @@ const LABEL_MOVE_HUD := "MOVE HUD"
 ## Texto de la celda del mando mientras espera un botón.
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
 const ROW_FPS_COUNTER := "fps_counter"
+## Abre el editor con el contador (A343).
+const ROW_MOVE_FPS := "move_fps"
 ## Sangría de una subopción ("sub": true) en todas las vistas.
 const SUB_INDENT := 12
 
@@ -19,12 +21,13 @@ static func indent_of(row: Dictionary) -> int:
 	return SUB_INDENT if bool(row.get("sub", false)) else 0
 
 
-## POSITION solo existe con FPS COUNTER encendido (A243).
+## POSITION y MOVE solo existen con FPS COUNTER encendido (A243, A343).
 static func _append_fps_rows(rows: Array[Dictionary], settings: UserSettings) -> void:
 	rows.append({"id": ROW_FPS_COUNTER, "label": "FPS COUNTER", "type": "cycle"})
 	var current := settings if settings != null else UserSettings.active()
 	if current.fps_counter:
 		rows.append({"id": "fps_position", "label": "POSITION", "type": "cycle", "sub": true})
+		rows.append({"id": ROW_MOVE_FPS, "label": "MOVE", "type": "move_fps", "sub": true})
 
 
 ## En móvil el teclado no se configura.
@@ -162,9 +165,11 @@ static func build_touch_rows(
 	var rows: Array[Dictionary] = []
 	for row_def in tab_rows:
 		var id := str(row_def["id"])
-		if str(row_def["type"]) != "cycle":
+		if id == ROW_MOVE_FPS:
+			rows.append(_button_row(id, str(row_def["label"])))
+		elif str(row_def["type"]) != "cycle":
 			continue
-		if OptionValues.bar_spec(id) != Vector3i.ZERO:
+		elif OptionValues.bar_spec(id) != Vector3i.ZERO:
 			rows.append(_bar_row(settings, id, str(row_def["label"])))
 		else:
 			rows.append(_value_row(settings, id, str(row_def["label"])))

@@ -7,7 +7,7 @@ extends Node2D
 ## (BindingCapture), sonidos, guardado, rutas y qué vista se ve. Dibujan
 ## OptionsClassicView o, con la pantalla táctil en uso, OptionsTouchView (A217),
 ## a la que atiende OptionsTouchController. El fondo, el encabezado, la pestaña
-## ENGINE y el editor MOVE CONTROLS / MOVE HUD (LayoutEditor) son comunes.
+## ENGINE y el editor de posiciones (LayoutEditor) son comunes.
 
 signal scene_requested(scene_path: String)
 
@@ -810,6 +810,10 @@ func _activate_selected() -> bool:
 	match str(row_def["type"]):
 		"cycle":
 			_cycle_option(str(row_def["id"]), 1, true)
+			return true
+		"move_fps":
+			MenuAudio.accept()
+			_open_editor(LayoutEditor.Mode.FPS)
 			return true
 		"back":
 			MenuAudio.back()

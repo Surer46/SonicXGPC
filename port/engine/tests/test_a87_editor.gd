@@ -645,7 +645,7 @@ func test_disposicion_visual_editor_en_tres_vistas() -> Variant:
 		# 2) Título y botones centrados sin pisar piezas ni grupos del HUD.
 		var title_r := _ui_text_rect(ed.title_node())
 		var btn_rects: Array[Rect2] = []
-		for bid in LayoutEditor.BUTTON_IDS:
+		for bid in LayoutEditorBar.IDS:
 			btn_rects.append(ed.button_hit_rect(bid))
 
 		if err == "":
@@ -657,11 +657,11 @@ func test_disposicion_visual_editor_en_tres_vistas() -> Variant:
 			for i in btn_rects.size():
 				var br := btn_rects[i]
 				if not view_rect.encloses(br):
-					err = "%s: botón %s fuera de vista %s" % [str(view), LayoutEditor.BUTTON_IDS[i], str(br)]
+					err = "%s: botón %s fuera de vista %s" % [str(view), LayoutEditorBar.IDS[i], str(br)]
 					break
 				if br.position.y <= title_r.end.y or br.end.y >= float(view.y) * 0.75:
 					err = "%s: botón %s no está centrado bajo el título (%s vs %s)" % [
-						str(view), LayoutEditor.BUTTON_IDS[i], str(br), str(title_r)
+						str(view), LayoutEditorBar.IDS[i], str(br), str(title_r)
 					]
 					break
 				for id in ed.piece_ids():
@@ -783,7 +783,7 @@ func test_disposicion_visual_editor_en_tres_vistas() -> Variant:
 			if not view_rect.encloses(t_h) or t_h.position.y <= float(view.y) * 0.25 or t_h.end.y >= float(view.y) * 0.75:
 				err = "%s/HUD(%s): título no centrado %s" % [str(view), hud_name, str(t_h)]
 			if err == "":
-				for bid in LayoutEditor.BUTTON_IDS:
+				for bid in LayoutEditorBar.IDS:
 					var br := ed_h.button_hit_rect(bid)
 					if not view_rect.encloses(br) or br.position.y <= t_h.end.y:
 						err = "%s/HUD(%s): botón %s mal colocado %s" % [str(view), hud_name, bid, str(br)]
