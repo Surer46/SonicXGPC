@@ -37,12 +37,12 @@ static func _changes(gsp: int, classic: bool, count: int) -> Array:
 func test_a_umbrales_subida_y_bajada() -> Variant:
 	var sector := -1
 	for a in range(0, 44):
-		sector = PlayerAnimator.rotation_sector_step(a, sector)
+		sector = ClassicTilt.sector_step(a, sector)
 		var want := 0 if a <= 24 else 1
 		if sector != want:
 			return "subida %d: sector %d, esperado %d" % [a, sector, want]
 	for a in range(43, -1, -1):
-		sector = PlayerAnimator.rotation_sector_step(a, sector)
+		sector = ClassicTilt.sector_step(a, sector)
 		var want := 1 if a >= 8 else 0
 		if sector != want:
 			return "bajada %d: sector %d, esperado %d" % [a, sector, want]
@@ -53,32 +53,32 @@ func test_a_umbrales_subida_y_bajada() -> Variant:
 func test_b_umbrales_pasando_por_256() -> Variant:
 	var s := 7
 	for a in range(224, 249):
-		s = PlayerAnimator.rotation_sector_step(a, s)
+		s = ClassicTilt.sector_step(a, s)
 		if s != 7:
 			return "sector 7 en %d: %d" % [a, s]
-	s = PlayerAnimator.rotation_sector_step(249, s)
+	s = ClassicTilt.sector_step(249, s)
 	if s != 0:
 		return "en 249 desde 7: sector %d, esperado 0" % s
 	for a: int in [250, 255, 0, 1, 24]:
-		s = PlayerAnimator.rotation_sector_step(a, s)
+		s = ClassicTilt.sector_step(a, s)
 		if s != 0:
 			return "cruzando 256, %d: sector %d, esperado 0" % [a, s]
-	s = PlayerAnimator.rotation_sector_step(25, s)
+	s = ClassicTilt.sector_step(25, s)
 	if s != 1:
 		return "en 25 desde 0: sector %d, esperado 1" % s
 	s = 0
 	for a in range(24, -1, -1):
-		s = PlayerAnimator.rotation_sector_step(a, s)
+		s = ClassicTilt.sector_step(a, s)
 		if s != 0:
 			return "bajando a 0, %d: sector %d" % [a, s]
 	for a in range(255, 232, -1):
-		s = PlayerAnimator.rotation_sector_step(a, s)
+		s = ClassicTilt.sector_step(a, s)
 		if s != 0:
 			return "cruzando 256 hacia abajo, %d: sector %d" % [a, s]
-	s = PlayerAnimator.rotation_sector_step(232, s)
+	s = ClassicTilt.sector_step(232, s)
 	if s != 0:
 		return "en 232 (diff -24): sector %d, esperado 0" % s
-	s = PlayerAnimator.rotation_sector_step(231, s)
+	s = ClassicTilt.sector_step(231, s)
 	if s != 7:
 		return "en 231 (diff -25): sector %d, esperado 7" % s
 	return true
@@ -112,7 +112,7 @@ func test_d_loop_completo_sin_retrocesos() -> Variant:
 	for ang in range(256):
 		p.ground_angle = ang
 		a.tick()
-		var sector := a.rotation_angle >> PlayerAnimator.ROTATION_SECTOR_SHIFT
+		var sector := a.rotation_angle >> ClassicTilt.SECTOR_SHIFT
 		if sector != last:
 			order.append(sector)
 			last = sector

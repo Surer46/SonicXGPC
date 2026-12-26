@@ -31,6 +31,8 @@ const SUPER_FORM := "Whistle"
 const SHOOT := "Shoot1"
 ## Plataforma que se cae, al activarse.
 const PLATFORM_FALL := "Sound_CollapsingPlatform"
+## Plataforma de piedra y pasto (Active 74), al empezar a caer (F9 #2157).
+const CRUMBLING_BLOCK_FALL := "39lo"
 ## Lamp Post (checkpoint).
 const LAMP_POST := "49check"
 

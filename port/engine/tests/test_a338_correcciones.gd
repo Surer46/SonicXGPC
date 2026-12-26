@@ -64,7 +64,8 @@ func test_ranas_enterradas() -> Variant:
 	return true if err == "" else err
 
 
-## Bajar una cuesta de 45° y entrar en una rampa suave (14°): a los 24 px va recto.
+## Bajar una cuesta de 45° y entrar en una rampa suave (14°): va recto a los 24 px, o
+## a los 8 ticks si los cruza antes (A363).
 func test_clasico_no_se_queda_inclinado() -> Variant:
 	var err := ""
 	for speed: int in [3, 6, 15]:
@@ -82,14 +83,15 @@ func test_clasico_no_se_queda_inclinado() -> Variant:
 		while a.rotation_angle != 0 and travelled < 200:
 			a.tick()
 			travelled += speed
-		if travelled > 24 + speed:
+		if travelled > maxi(24, ClassicTilt.HOLD_TICKS * speed) + speed:
 			err += "%d px: sigue inclinado %d px; " % [speed, travelled]
 		# En el aire manda el ángulo.
 		p.ground_angle = 32
 		a.tick()
 		p.grounded = false
 		p.ground_angle = 10
-		a.tick()
+		for i in ClassicTilt.RETURN_TICKS:
+			a.tick()
 		if a.rotation_angle != 0:
 			err += "%d px: inclinado en el aire; " % speed
 		p.free()
