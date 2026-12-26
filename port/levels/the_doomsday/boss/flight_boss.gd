@@ -51,7 +51,7 @@ var total_rockets_spawned: int = 0
 var total_lasers_spawned: int = 0
 
 var _next_id: int = 1
-var _firing_lasers := {}
+var _charging_lasers := {}
 
 
 func _init() -> void:
@@ -60,6 +60,7 @@ func _init() -> void:
 	rocket_spawned.connect(_on_rocket_spawned_sound)
 	rocket_exploded.connect(_on_rocket_exploded_sound)
 	laser_started.connect(_on_laser_started_sound)
+	laser_phase_changed.connect(_on_laser_phase_sound)
 	laser_ended.connect(_on_laser_ended_sound)
 
 
@@ -81,18 +82,30 @@ func _on_rocket_exploded_sound(_id: int, _x_px: float, _y_px: float, _explosion_
 
 
 func _on_laser_started_sound(id: int, _y_px: float) -> void:
-	if _firing_lasers.has(id):
+	if _charging_lasers.has(id):
 		return
-	_firing_lasers[id] = true
-	sound_requested.emit(SampleNames.FLIGHT_LASER_FIRE)
+	_charging_lasers[id] = true
+	sound_requested.emit(SampleNames.FLIGHT_LASER_CHARGE)
 
 
+## A364: el disparo suena en el tick en que el rayo empieza a hacer daño.
+func _on_laser_phase_sound(id: int, phase: int, _y_px: float) -> void:
+	if phase == LaserPhase.ACTIVE and _stop_charge_sound(id):
+		sound_requested.emit(SampleNames.FLIGHT_LASER_SHOT)
+
+
+## Un rayo cancelado mientras carga solo calla su carga.
 func _on_laser_ended_sound(id: int) -> void:
-	if not _firing_lasers.erase(id):
-		return
-	if _firing_lasers.is_empty():
-		sound_stopped.emit(SampleNames.FLIGHT_LASER_FIRE)
-	sound_requested.emit(SampleNames.FLIGHT_LASER_END)
+	_stop_charge_sound(id)
+
+
+## Calla la carga si no queda otro rayo cargando. false si este ya no cargaba.
+func _stop_charge_sound(id: int) -> bool:
+	if not _charging_lasers.erase(id):
+		return false
+	if _charging_lasers.is_empty():
+		sound_stopped.emit(SampleNames.FLIGHT_LASER_CHARGE)
+	return true
 
 
 func blocks_player_entry() -> bool:
@@ -116,7 +129,7 @@ func reset(_level: FlightLevel, view_size: Vector2i) -> void:
 	hit_anim_timer = 0
 	rockets.clear()
 	lasers.clear()
-	_firing_lasers.clear()
+	_charging_lasers.clear()
 	total_rockets_spawned = 0
 	total_lasers_spawned = 0
 	_next_id = 1

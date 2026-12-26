@@ -36,8 +36,8 @@ const FLIGHT_EXPLOSION_SHORT := "39short"
 const FLIGHT_BOSS_DEFEAT := "39"
 ## Derrota al llegar a 0 anillos (F7 #315).
 const FLIGHT_DEFEAT := "23"
-const FLIGHT_LASER_FIRE := "son3k_025b"
-const FLIGHT_LASER_END := "son3k_003b"
+const FLIGHT_LASER_CHARGE := "son3k_025b"
+const FLIGHT_LASER_SHOT := "son3k_003b"
 
 # Destrucción de Angel Island (demo 2007 + boom del Tornado).
 const AID_FRAGMENT := "Demo39"

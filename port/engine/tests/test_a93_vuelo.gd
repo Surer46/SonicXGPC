@@ -149,20 +149,22 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 	var right_x := p.x_sub
 	var right_xsp := p.xsp_sub
 
-	# Borde superior (12) e inferior (240 - 12 = 228).
+	# Borde superior (12) e inferior (240 - 17 = 223): llega frenando (A364).
 	p.y_sub = 13 * PhysicsConstants.SUBPIXELS_PER_PIXEL
 	p.ysp_sub = -512
 	inp.frames = [InputState.make(false, false, true, false)]
-	inp.index = 0
-	lv.tick()
+	for _i in 12:
+		inp.index = 0
+		lv.tick()
 	var top_y := p.y_sub
 	var top_ysp := p.ysp_sub
 
-	p.y_sub = 227 * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	p.y_sub = 222 * PhysicsConstants.SUBPIXELS_PER_PIXEL
 	p.ysp_sub = 512
 	inp.frames = [InputState.make(false, false, false, true)]
-	inp.index = 0
-	lv.tick()
+	for _i in 12:
+		inp.index = 0
+		lv.tick()
 	var bot_y := p.y_sub
 	var bot_ysp := p.ysp_sub
 
@@ -213,7 +215,7 @@ func test_velocidades_aceleracion_limites_balanceo_inclinacion_y_empuje() -> Var
 		return "límite izquierdo/empuje falló: x=%d xsp=%d push=%d" % [left_x, left_xsp, left_push]
 	if right_x != 410 * 256 or right_xsp != 0:
 		return "límite derecho falló: x=%d xsp=%d" % [right_x, right_xsp]
-	if top_y != 12 * 256 or top_ysp != 0 or bot_y != 228 * 256 or bot_ysp != 0:
+	if top_y != 12 * 256 or top_ysp != 0 or bot_y != 223 * 256 or bot_ysp != 0:
 		return "límites verticales fallaron: top=(%d,%d) bot=(%d,%d)" % [top_y, top_ysp, bot_y, bot_ysp]
 	if bob_y_sub != 100 * 256 or absf(bob_col_y - 104.0) > 0.01:
 		return "balanceo alteró y_sub o colisión: y_sub=%d col_y=%s" % [bob_y_sub, str(bob_col_y)]

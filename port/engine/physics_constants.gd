@@ -1939,11 +1939,15 @@ const FLIGHT_TARGET_X_LEFT := -1024
 const FLIGHT_TARGET_X_IDLE := -256
 const FLIGHT_ACCEL_X := 64
 
-## Límites de la vista en píxeles: x en [20, ancho - 17], y en [12, alto - 12].
+## Límites de la vista en píxeles: x en [20, ancho - 17], y en [12, alto - 17]. El
+## original usa alto - 12, donde el balanceo saca los pies de la pantalla (A364).
 const FLIGHT_BOUND_LEFT_PX := 20
 const FLIGHT_BOUND_RIGHT_MARGIN_PX := 17
 const FLIGHT_BOUND_TOP_PX := 12
-const FLIGHT_BOUND_BOTTOM_MARGIN_PX := 12
+const FLIGHT_BOUND_BOTTOM_MARGIN_PX := 17
+## Frenado al acercarse al borde de arriba o de abajo (A364, no está en el
+## original): desde 2 px/tick se detiene en unos 32 px.
+const FLIGHT_BOUND_BRAKE_SUB := 16
 
 ## Balanceo visual y de colisión: y + 4 * sin(a), con a + 3 grados por tick.
 const FLIGHT_BOB_AMPLITUDE_PX := 4
