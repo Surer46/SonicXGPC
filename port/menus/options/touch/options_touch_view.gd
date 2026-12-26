@@ -10,7 +10,7 @@ extends Node2D
 ## Fila: {id, label, type, ...}. Tipos:
 ## - "arrows": value (texto), widest (texto más largo posible).
 ## - "switch": value (bool).
-## - "bar": value, min, max, step (int).
+## - "bar": value, min, max, step (int); live: avisa en cada paso del arrastre.
 ## - "button": sin más datos.
 ## - "cell": value (texto), icon (ruta o ""), capturing (bool).
 ## Con "sub": true la placa va sangrada (subopción).
@@ -662,8 +662,7 @@ func _place_controls(row: Dictionary, item: Dictionary, width: int) -> int:
 
 func _show_bar(row: Dictionary, item: Dictionary, value: int) -> void:
 	item["shown"] = value
-	var span := float(int(row["max"]) - int(row["min"]))
-	(item["bar"] as UiBar).value = roundi((value - int(row["min"])) / span * UiStyle.BAR_SEGMENTS)
+	(item["bar"] as UiBar).value = UiBar.segments_for(value, int(row["min"]), int(row["max"]))
 	(item["value"] as UiText).text = str(value)
 
 
@@ -803,7 +802,11 @@ func _on_drag_started(pos: Vector2) -> void:
 func _on_dragged(delta: Vector2) -> void:
 	_press_pos += delta
 	if _bar_dragging:
-		_show_bar(_rows[_press_index], _items[_press_index], _bar_value_at(_press_index, _press_pos.x))
+		var value := _bar_value_at(_press_index, _press_pos.x)
+		if bool(_rows[_press_index].get("live", false)):
+			_commit_bar(_press_index, value)
+		else:
+			_show_bar(_rows[_press_index], _items[_press_index], value)
 	elif _scrolling:
 		_motion.drag(delta.y)
 		_place_rows()

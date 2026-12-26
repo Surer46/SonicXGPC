@@ -54,11 +54,14 @@ var _list_scroll_active := false
 var _visible_count := 0
 var _values: Dictionary = {}
 var _retired: Array[Node] = []
+var _hold := UiHoldRepeat.new()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		flush_retired()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_hold.stop()
 
 
 func build() -> void:
@@ -125,6 +128,9 @@ func set_rows(rows: Array[Dictionary]) -> void:
 		var is_cycle := str(row_def["type"]) == "cycle"
 		row_node.has_value = is_cycle
 		row_node.can_cycle = is_cycle
+		var spec := OptionValues.bar_spec(str(row_def["id"]))
+		if spec != Vector3i.ZERO:
+			row_node.add_bar(spec.x, spec.y)
 		_content.add_child(row_node)
 		_option_rows.append(row_node)
 
@@ -180,6 +186,8 @@ func show_selection(selected_tab: int, selected_row: int, focus_in_tabs: bool, v
 ## (arrange); ocultar la vista entera basta con visible.
 func set_active(value: bool) -> void:
 	visible = value
+	if not value:
+		_hold.stop()
 	_tab_bar.visible = value
 	_hints.visible = value and show_hints
 	if _hints.visible:
@@ -188,11 +196,20 @@ func set_active(value: bool) -> void:
 		_controls.visible = value
 
 
+## Un tick: con una barra elegida, mantener pulsado sigue cambiándola.
+func step() -> void:
+	var delta := _hold.step()
+	if delta != 0 and _option_rows.any(func(r: UiOptionRow) -> bool:
+			return r.visible and r.selected and r.has_bar()):
+		cursor_requested.emit(delta, 0)
+
+
 func handle_input(event: InputEvent) -> bool:
+	_hold.observe(event)
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			return _click(mb.position)
+			return _click(mb.position, event)
 		return false
 
 	if UiInput.is_tab_prev(event):
@@ -207,8 +224,10 @@ func handle_input(event: InputEvent) -> bool:
 		cursor_requested.emit(0, 1)
 	elif UiInput.is_left(event):
 		cursor_requested.emit(-1, 0)
+		_hold.start(-1, event)
 	elif UiInput.is_right(event):
 		cursor_requested.emit(1, 0)
+		_hold.start(1, event)
 	elif UiInput.is_accept(event):
 		accept_requested.emit()
 	else:
@@ -262,7 +281,7 @@ func occupied_rects() -> Array[Rect2]:
 	return out
 
 
-func _click(pos: Vector2) -> bool:
+func _click(pos: Vector2, event: InputEvent) -> bool:
 	var hit_tab := _tab_bar.hit_test(pos)
 	if hit_tab >= 0:
 		tab_clicked.emit(hit_tab)
@@ -281,9 +300,11 @@ func _click(pos: Vector2) -> bool:
 			continue
 		if row_node.left_arrow_hit_rect().has_point(pos):
 			arrow_clicked.emit(i, -1)
+			_hold.start(-1, event)
 			return true
 		if row_node.right_arrow_hit_rect().has_point(pos):
 			arrow_clicked.emit(i, 1)
+			_hold.start(1, event)
 			return true
 		if row_node.row_hit_rect().has_point(pos):
 			row_clicked.emit(i)
@@ -424,4 +445,6 @@ func _required_row_width(row_def: Dictionary) -> int:
 	var arrow_w := UiText.text_width(">")
 	var value := str(_values[str(row_def["id"])])
 	var val_w := maxi(UiText.text_width("16:10"), UiText.text_width(value))
+	if OptionValues.bar_spec(str(row_def["id"])) != Vector3i.ZERO:
+		val_w += UiOptionRow.bar_extra_width()
 	return lbl_w + 4 + (arrow_w + UiOptionRow.ARROW_GAP) * 2 + val_w

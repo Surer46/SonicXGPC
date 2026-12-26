@@ -204,6 +204,8 @@ func _skip() -> void:
 func _enter(next: Phase) -> void:
 	phase = next
 	phase_tick = 0
+	if phase == Phase.LETTERS:
+		_game_audio().stop_sample(STAR)
 	_play_star()
 	_apply_visuals()
 	if phase == Phase.TITLE:
@@ -211,7 +213,7 @@ func _enter(next: Phase) -> void:
 
 
 func _play_star() -> void:
-	if phase == Phase.EMBLEM and IntroEmblem.star_appears(phase_tick):
+	if phase == Phase.EMBLEM and IntroEmblem.star_lights(phase_tick):
 		_game_audio().play_effect(STAR)
 
 

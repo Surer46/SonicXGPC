@@ -265,9 +265,9 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	var y := bar.get_center().y
 	menu.handle_input(_touch(Vector2(bar.end.x - 9, y)))
 	menu.handle_input(_drag(Vector2(bar.get_center().x, y)))
-	err += _heard("arrastrando barra", "")
+	err += _heard("arrastrando barra", CURSOR)
 	menu.handle_input(_touch(Vector2(bar.get_center().x, y), false))
-	err += _heard("soltar barra", CURSOR)
+	err += _heard("soltar barra", "")
 	if s.music_volume != 5:
 		err += "volumen %d != 5; " % s.music_volume
 	_tap(menu, panel, Vector2(view.bar_rect("music_volume").get_center().x, y))
