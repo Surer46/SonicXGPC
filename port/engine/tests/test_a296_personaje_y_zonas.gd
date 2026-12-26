@@ -380,6 +380,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	scr_as.handle_input(_key(KEY_ENTER, true)) # paso ACTO
 	scr_as.handle_input(_key(KEY_DOWN, true)) # Final Fall Act 1
 	scr_as.handle_input(_key(KEY_ENTER, true))
+	scr_as.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in ActSelectScreen.FADE_OUT_TICKS:
 		scr_as.step()
 	_check_err(errors, req_as == [FF1_SCENE], "tails Act Select no debe poner cinemática: %s" % str(req_as))

@@ -77,11 +77,13 @@ static func set_selected_character(character_id: String) -> void:
 
 
 ## origin: menú que lanza el acto; "" = la escena actual, si es un menú.
-static func register_act_launch(scene_path: String, character_id: String, origin := "") -> void:
+## form: forma elegida al jugar sin partida (Act Select); una partida usa la suya.
+static func register_act_launch(scene_path: String, character_id: String, origin := "", form: Variant = null) -> void:
 	launched_act_scene = scene_path
 	launched_origin_scene = origin if origin != "" else _current_menu_scene()
 	launched_from_save = SaveStore.consume_session_start()
-	UserSettings.active().doomsday_form = SaveStore.launch_form(launched_from_save)
+	UserSettings.active().doomsday_form = SaveStore.launch_form(launched_from_save) \
+			if launched_from_save or form == null else form
 	if character_id != "":
 		selected_character_id = character_id
 		launched_character_id = character_id

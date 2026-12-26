@@ -87,7 +87,8 @@ const VIEW_SEPARATION_HITS := {}
 ## Carpetas donde vive lo común de menús y opciones (regla 5).
 const MENU_DIRS := ["res://menus/", "res://engine/presentation/ui/"]
 ## Además de las pantallas, montan las vistas y por eso las nombran.
-const VIEW_MOUNTERS := ["menu_views.gd", "pause_options_panel.gd", "options_touch_controller.gd"]
+const VIEW_MOUNTERS := ["menu_views.gd", "pause_options_panel.gd", "options_touch_controller.gd",
+	"form_question.gd"]
 ## Comunes que nombran una vista: "<nombre de archivo>::<clase o ruta>" ->
 ## apariciones.
 const COMMON_VIEW_HITS := {}

@@ -369,6 +369,7 @@ func test_abrir_cada_acto_real_con_fundido_y_tarjeta() -> Variant:
 		var requested: Array[String] = []
 		scr.scene_requested.connect(func(p: String) -> void: requested.append(p))
 		var accepted := scr.handle_input(_key(KEY_ENTER, true))
+		scr.handle_input(_key(KEY_ENTER, true)) # HYPER
 		var phase_after := scr.phase
 		# Durante el fundido ignora más entradas.
 		var ignored_in_fade := not scr.handle_input(_key(KEY_ESCAPE, true))
@@ -492,11 +493,15 @@ func test_toques_en_actos_flechas_y_controles_tactiles() -> Variant:
 	var req_back := requested.duplicate()
 
 	# Tras volver de una zona de 1 acto, el índice está en 0 (ACT 1); tocar ACT 1
-	# (o el medallón central) inicia fundido al acto elegido.
+	# (o el medallón central) pregunta la forma y luego inicia el fundido.
 	var act1_center := view.act_plate(0).hit_rect().get_center()
 	scr.handle_input(_touch(act1_center, true, 2, 0))
 	scr.handle_input(_touch(act1_center, false, 2, 0))
 	view.advance(1.0)
+	var answer := scr.form_question().touch_window().hit_rect(true).get_center()
+	scr.handle_input(_touch(answer, true, 3, 0))
+	scr.handle_input(_touch(answer, false, 3, 0))
+	scr.form_question().advance(1.0)
 	var phase_ok := scr.phase
 	scr.free()
 

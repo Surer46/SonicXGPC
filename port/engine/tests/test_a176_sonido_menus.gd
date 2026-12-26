@@ -255,6 +255,7 @@ func test_act_select() -> Variant:
 	var launch := _act_select()
 	_audio().stop_effects(true)
 	err += _press(launch, KEY_ENTER, "confirmar personaje", "ding_fix")
+	err += _press(launch, KEY_ENTER, "preguntar la forma", "ding_fix")
 	err += _press(launch, KEY_ENTER, "entrar al acto", "warpring")
 	for _i in ActSelectScreen.FADE_OUT_TICKS:
 		launch.step()

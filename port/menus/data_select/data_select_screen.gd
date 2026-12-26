@@ -30,13 +30,7 @@ const COL_DELETE := DataSelectColumns.COL_DELETE
 const COLUMN_COUNT := DataSelectColumns.COLUMN_COUNT
 
 const FADE_OUT_TICKS := 25
-
-const FORM_TITLE := "CHOOSE YOUR FORM"
 const FORM_HINT := "IT CANNOT BE CHANGED LATER"
-## En el orden de las dos respuestas.
-const FORMS: Array[UserSettings.DoomsdayForm] = [
-	UserSettings.DoomsdayForm.HYPER, UserSettings.DoomsdayForm.SUPER,
-]
 
 
 var view_size: Vector2i = VIEW_WIDE:
@@ -421,9 +415,9 @@ func _is_asking() -> bool:
 func _question() -> Dictionary:
 	if phase == Phase.FORM_SELECT:
 		return {
-			"confirm_title": FORM_TITLE,
+			"confirm_title": FormQuestion.TITLE,
 			"confirm_hint": FORM_HINT,
-			"confirm_answers": FORMS.map(_form_label),
+			"confirm_answers": FormQuestion.answers(),
 			"confirm_danger": false,
 		}
 	return {
@@ -432,10 +426,6 @@ func _question() -> Dictionary:
 		"confirm_answers": ["NO", "YES"],
 		"confirm_danger": true,
 	}
-
-
-static func _form_label(form: UserSettings.DoomsdayForm) -> String:
-	return str(UserSettings.DOOMSDAY_FORM_NAMES.find_key(form)).to_upper()
 
 
 ## Nombre de la zona guardada en la ranura que se pregunta borrar.
@@ -560,7 +550,7 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 		"delete_mode": delete_mode,
 		"hide_label": delete_mode and is_sel,
 		"column_label": "SLOT %d" % col,
-		"form_name": _form_label(SaveStore.slot_form(data)),
+		"form_name": FormQuestion.label(SaveStore.slot_form(data)),
 		"zone_name": str(zone_dict.get("nombre", "")),
 		"zone_thumb_path": str(zone_dict.get("miniatura", "")),
 		"act_badge": act_badge,
@@ -615,7 +605,7 @@ func _go_back_step(cue := true) -> void:
 ## after: fase en la que se queda tras la de borrar.
 func _answer(choice: int, cue := true, after := Phase.DELETE_SELECT) -> void:
 	if phase == Phase.FORM_SELECT:
-		_start_new_game(FORMS[choice], cue)
+		_start_new_game(FormQuestion.FORMS[choice], cue)
 	else:
 		_execute_confirm_choice(choice, cue, after)
 

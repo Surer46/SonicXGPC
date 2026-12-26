@@ -405,6 +405,7 @@ func test_personajes_listos_pendientes_controles_y_entrega_al_abrir() -> Variant
 	var accept_tails_dd := scr3.handle_input(_key(KEY_ENTER, true))
 	scr3.handle_input(_key(KEY_DOWN, true)) # Final Fall Act 1
 	var accept_tails := scr3.handle_input(_key(KEY_ENTER, true))
+	scr3.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _t in ActSelectScreen.FADE_OUT_TICKS:
 		scr3.step()
 	var route_scene := MenuRoutes.launched_act_scene

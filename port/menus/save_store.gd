@@ -178,7 +178,7 @@ static func start_session(slot: int) -> bool:
 
 
 ## Forma con la que se abre un nivel: la de la partida en curso o, sin partida
-## (Act Select), la de la última ranura usada.
+## ni forma elegida, la de la última ranura usada.
 static func launch_form(from_save: bool) -> UserSettings.DoomsdayForm:
 	return slot_form(get_slot(active_slot if from_save else last_slot))
 
