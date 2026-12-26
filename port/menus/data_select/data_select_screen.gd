@@ -319,7 +319,7 @@ func _build_nodes() -> void:
 	touch.delete_tapped.connect(_on_touch_delete_tapped)
 	touch.delete_activated.connect(_on_touch_delete)
 	touch.back_tapped.connect(func() -> void: MenuAudio.back())
-	touch.back_activated.connect(_go_back_to_main_menu)
+	touch.back_activated.connect(_go_back_step.bind(false))
 	touch.answer_tapped.connect(_on_touch_answer_tapped)
 	touch.answer_activated.connect(_on_touch_answer)
 	touch.cursor_moved.connect(func() -> void: MenuAudio.cursor())
@@ -589,8 +589,10 @@ func _toggle_answer() -> void:
 
 
 ## Atrás: cierra la pregunta, sale del modo borrado o vuelve al menú principal.
-func _go_back_step() -> void:
-	MenuAudio.back()
+## cue false: el sonido ya salió al tocar.
+func _go_back_step(cue := true) -> void:
+	if cue:
+		MenuAudio.back()
 	if phase == Phase.DELETE_CONFIRM:
 		# La vista táctil no tiene modo borrado.
 		phase = Phase.BROWSE if touch_view().visible else Phase.DELETE_SELECT

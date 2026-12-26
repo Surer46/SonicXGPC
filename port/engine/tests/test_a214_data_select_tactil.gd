@@ -326,7 +326,6 @@ func test_borrar_no_yes_y_volver() -> Variant:
 	if window.plate(false).state() != TouchPlate.State.NORMAL:
 		err += "NO se ve elegido sin mando; "
 	_tap(screen, view.row_hit_rect(3).get_center())
-	_tap(screen, _center(view.back_button()))
 	err += _heard("tocar detrás de la ventana", "")
 	_press_release(screen, window.hit_rect(false).get_center())
 	err += _heard("NO", ACCEPT)
@@ -436,6 +435,42 @@ func test_cuatro_vistas_sin_salirse_ni_pisarse() -> Variant:
 					for j in range(i + 1, texts.size()):
 						if texts[i].intersects(texts[j]):
 							err += "%d fila %d: textos pisados; " % [width, row]
+			screen.free()
+	_restore(st)
+	return true if err == "" else err
+
+
+## A336: con la pregunta abierta, volver la cierra y no sale de Data Select.
+func test_volver_cierra_la_pregunta() -> Variant:
+	var st := _isolate()
+	var err := ""
+	for width: int in [320, 427, 533]:
+		_seed()
+		for case: Array in [[3, "forma"], [1, "borrar"]]:
+			var screen := _screen(case[0], Vector2i(width, 240))
+			var view := screen.touch_view()
+			var asked: Array = []
+			screen.scene_requested.connect(func(p: String) -> void: asked.append(p))
+			_tap(screen, _center(view.play_plate() if case[0] == 3 else view.delete_plate()))
+			var what := "%s %d" % [case[1], width]
+			if not view.confirm_window().visible:
+				err += "%s: no pregunta; " % what
+			if view.confirm_window().panel_rect().intersects(view.back_button().hit_rect()):
+				err += "%s: la ventana pisa el botón; " % what
+			if view.back_button().get_index() < view.confirm_window().get_index():
+				err += "%s: el botón queda debajo; " % what
+			_heard("abrir", "")
+			_press_release(screen, _center(view.back_button()))
+			err += _heard(what, ACCEPT)
+			view.advance(0.3)
+			err += _heard("tras el parpadeo, " + what, "")
+			if view.confirm_window().visible or screen.phase != DataSelectScreen.Phase.BROWSE or not asked.is_empty():
+				err += "%s: no volvió a la lista; " % what
+			if bool(SaveStore.get_slot(3).get("occupied", false)) or not bool(SaveStore.get_slot(1).get("occupied", false)):
+				err += "%s: cambió las partidas; " % what
+			_tap(screen, _center(view.back_button()))
+			if asked.size() != 1:
+				err += "%s: el segundo toque no sale al menú; " % what
 			screen.free()
 	_restore(st)
 	return true if err == "" else err

@@ -159,10 +159,11 @@ func _init() -> void:
 	_delete_text = _make_text(self, UiText.Align.CENTER)
 	_delete_text.text = LABEL_DELETE
 
-	_back = _make_round("Back", BACK_RADIUS, "volver")
 	_confirm = TouchConfirm.new()
 	_confirm.visible = false
 	add_child(_confirm)
+	# Por delante de la pregunta: también la cierra (A336).
+	_back = _make_round("Back", BACK_RADIUS, "volver")
 
 	_gesture.pressed.connect(_on_pressed)
 	_gesture.tapped.connect(_on_tapped)
@@ -700,13 +701,13 @@ func _start_blink(piece: TouchPiece, done: Callable) -> void:
 func _target_at(pos: Vector2) -> Dictionary:
 	if _state.is_empty():
 		return {}
+	if _back.hit_rect().has_point(pos):
+		return {"piece": _back, "kind": "back"}
 	if _confirm.visible:
 		var answer := _confirm.answer_at(pos)
 		if answer < 0:
 			return {}
 		return {"piece": _confirm.plate(answer == 1), "kind": "answer", "value": answer == 1}
-	if _back.hit_rect().has_point(pos):
-		return {"piece": _back, "kind": "back"}
 	if bool(_state["arrows"]):
 		for delta: int in [-1, 1]:
 			if arrow(delta).hit_rect().has_point(pos):
