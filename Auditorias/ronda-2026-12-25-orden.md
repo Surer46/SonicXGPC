@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 12 · cerradas 12 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 13 · cerradas 13 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 02:42
+- **Actualizado:** 2026-12-26 03:44
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -18,3 +18,4 @@
 | T349 | A358: la versión de Windows guarda partidas y opciones en la carpeta data, junto al ejecutable | aceptada | Mecánico | 1 | 0 | 3806 files changed, 279835 insertions(+), 10493 deletions(-) | [auditoría](auditoria-2026-12-26-T349.md) |
 | T350 | A359 y A360: la vista previa del editor no corta la música del menú y Knuckles no sale de la vista contra Fang | aceptada | Mecánico | 1 | 0 | 3810 files changed, 280117 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T350.md) |
 | T351 | A361: en Data Select cada zona se juega desde su Acto 1 | aceptada | Mecánico | 1 | 0 | 3814 files changed, 280333 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T351.md) |
+| T352 | A362: al caer tras saltar rodando, Sonic pisa el suelo que se ve | aceptada | Mecánico | 3 | 0 | 3818 files changed, 280513 insertions(+), 10499 deletions(-) | [auditoría](auditoria-2026-12-26-T352.md) |
