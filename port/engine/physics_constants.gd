@@ -471,13 +471,14 @@ const RING_TOUCH_WIDTH := 12
 const RING_INVULNERABLE_LIMIT := 0x5A
 ## A171: escudo eléctrico (AttractedRing, como Obj_Attracted_Ring de S3K).
 ## Un Ring activo a RING_MAGNET_RANGE px o menos del centro del jugador en X
-## y en Y se atrae.
-const RING_MAGNET_RANGE := 64
+## y en Y se atrae. Sonic 3 usa 64, 0x30 y 0xC0: Zuy lo pidió más fuerte
+## (2026-12-25), con 1,5 veces el alcance y 2,5 veces la aceleración.
+const RING_MAGNET_RANGE := 96
 ## Aceleración por tick de cada eje hacia el jugador, en subpíxeles.
-const RING_MAGNET_ACCEL := 0x30
+const RING_MAGNET_ACCEL := 0x78
 ## Aceleración del eje cuando su velocidad va en sentido contrario al jugador:
 ## frena más deprisa de lo que acelera.
-const RING_MAGNET_TURN := 0xC0
+const RING_MAGNET_TURN := 0x1E0
 
 ## SolidObject_cont (L35204): "addq.w #4,d3" (margen vertical de la caja).
 const SOLID_Y_MARGIN := 4
