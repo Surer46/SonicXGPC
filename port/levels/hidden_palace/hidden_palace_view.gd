@@ -3,9 +3,8 @@ extends Node2D
 ##
 ## Solo dibujo: lee HiddenPalaceRoom y UserSettings.active().doomsday_form y
 ## nunca modifica la simulación. Dibuja:
-## - Las 7 piedras Super Emerald (gris siempre en HYPER; en color las fases
-##   ganadas en SUPER).
-## - Las Chaos Emeralds chicas sobre su pedestal para las fases ganadas en HYPER.
+## - Las 7 Super Emeralds: apagadas las pendientes; las ganadas, de piedra en
+##   HYPER y en color en SUPER.
 ## - El resplandor (Green Emerald 2, opacidad 0.5) y los destellos (starl 4,
 ##   mezcla aditiva, azar propio) del pedestal activo (#1450-#1458).
 ## - El fundido de entrada desde negro y el fundido de salida a blanco (#1433).
@@ -15,9 +14,6 @@ const Room := preload("res://levels/hidden_palace/hidden_palace_room.gd")
 
 ## Capa Middle del decorado (-2): detrás del jugador (z = 0).
 const EMERALD_Z := -2
-## Desplazamiento vertical de la Chaos Emerald chica sobre la piedra gris
-## (centrada sobre la piedra sin solapar el altar encima del pedestal 1).
-const CHAOS_OFFSET_Y := -6
 ## Capa de los fundidos de entrada y salida (encima de los controles táctiles).
 const FADE_LAYER := 130
 
@@ -36,7 +32,7 @@ class _AnimSprite:
 
 var _room: Room = null
 var _super_sprites := {}
-var _chaos_sprites := {}
+var _stone: Texture2D = null
 var _glow: _AnimSprite = null
 var _sparkles: Array[_AnimSprite] = []
 var _sparkle_data: PlayerAnimationData = null
@@ -56,6 +52,7 @@ func setup(p_room: Room, start_entry_fade := true) -> void:
 	_add_material = CanvasItemMaterial.new()
 	_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	z_index = EMERALD_Z
+	_stone = load(Data.STONE_PATH)
 	_build_pedestals()
 	_build_glow()
 	_sparkle_data = PlayerAnimationData.for_object(
@@ -74,18 +71,6 @@ func _build_pedestals() -> void:
 			int(ped["emerald_handle"]), Data.ANIMATIONS_PATH, Data.MANIFEST_PATH)
 		var entry := _make_anim_sprite("SuperEmerald%d" % stage, data, pos)
 		_super_sprites[stage] = entry
-		var chaos_tex: Texture2D = load(Data.chaos_emerald_path(str(ped["color"])))
-		var chaos := Sprite2D.new()
-		chaos.name = "ChaosEmerald%d" % stage
-		chaos.texture = chaos_tex
-		# 19 px de ancho: centrada quedaría a medio píxel y perdería la simetría.
-		chaos.centered = false
-		chaos.offset = -(chaos_tex.get_size() * 0.5).floor()
-		chaos.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		chaos.position = Vector2(pos.x, pos.y + CHAOS_OFFSET_Y)
-		chaos.visible = false
-		add_child(chaos)
-		_chaos_sprites[stage] = chaos
 
 
 func _build_glow() -> void:
@@ -152,9 +137,9 @@ func _sync_pedestals(advance: bool) -> void:
 		if entry != null:
 			var desired_anim: int = int(ped["anim_color"]) if (not hyper and won) else int(ped["anim_gris"])
 			_update_anim_sprite(entry, desired_anim, advance)
-		var chaos: Sprite2D = _chaos_sprites.get(stage)
-		if chaos != null:
-			chaos.visible = hyper and won
+			if hyper and won:
+				entry.sprite.texture = _stone
+				entry.sprite.position = Vector2(entry.anchor - Data.STONE_HOTSPOT)
 
 
 func _sync_glow(advance: bool) -> void:
@@ -265,10 +250,6 @@ func _sync_fades() -> void:
 func super_emerald_sprite(stage: int) -> Sprite2D:
 	var entry: _AnimSprite = _super_sprites.get(stage)
 	return null if entry == null else entry.sprite
-
-
-func chaos_emerald_sprite(stage: int) -> Sprite2D:
-	return _chaos_sprites.get(stage) as Sprite2D
 
 
 func glow_sprite() -> Sprite2D:
