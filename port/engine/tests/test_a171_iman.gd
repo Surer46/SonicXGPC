@@ -4,9 +4,9 @@ extends RefCounted
 ## Nivel sintético (H.flat_floor_map: 128 x 16 celdas, suelo en las filas
 ## 10..15, superficie y = 160). El jugador va de pie y quieto en y = 140, sin
 ## entrada. Cuentas a mano:
-## - 0x30 = 48 y 0xC0 = 192 subpíxeles por tick.
+## - 0x78 = 120 y 0x1E0 = 480 subpíxeles por tick.
 ## - Un anillo en x = 164 con el jugador en x = 100 (dx = -64) lleva tras n
-##   ticks x_sub = 164 * 256 - 24 n (n + 1) y xsp = -48 n.
+##   ticks x_sub = 164 * 256 - 60 n (n + 1) y xsp = -120 n.
 
 const H := preload("res://engine/tests/helpers.gd")
 const C := preload("res://engine/physics_constants.gd")
@@ -49,23 +49,23 @@ func test_sin_escudo_no_atrae() -> Variant:
 	return true
 
 
-## A 64 px en X y en Y atrae; a 65 px no. Los cuatro anillos están alrededor
+## A 96 px en X y en Y atrae; a 97 px no. Los cuatro anillos están alrededor
 ## del jugador en (100, 140).
-func test_rango_64_atrae_y_65_no() -> Variant:
-	var r64x := Ring.create(1, "Ring", 164, 140)
-	var r65x := Ring.create(2, "Ring", 165, 140)
-	var r64y := Ring.create(3, "Ring", 100, 204)
-	var r65y := Ring.create(4, "Ring", 100, 205)
-	var lv := _lv([r64x, r65x, r64y, r65y])
+func test_rango_96_atrae_y_97_no() -> Variant:
+	var r96x := Ring.create(1, "Ring", 196, 140)
+	var r97x := Ring.create(2, "Ring", 197, 140)
+	var r96y := Ring.create(3, "Ring", 100, 236)
+	var r97y := Ring.create(4, "Ring", 100, 237)
+	var lv := _lv([r96x, r97x, r96y, r97y])
 	var p := _standing(lv, 100)
 	p.shield = PlayerHealth.SHIELD_LIGHTNING
 	lv.tick()
-	var active := [r64x.active, r65x.active, r64y.active, r65y.active]
+	var active := [r96x.active, r97x.active, r96y.active, r97y.active]
 	var targets: Array = lv.attracted_rings.map(
 		func(a: AttractedRing) -> bool: return a.player == p)
 	lv.free()
 	if active != [false, true, false, true]:
-		return "activos (64x, 65x, 64y, 65y): %s; esperado [false, true, false, true]" % str(active)
+		return "activos (96x, 97x, 96y, 97y): %s; esperado [false, true, false, true]" % str(active)
 	if targets != [true, true]:
 		return "cada atraído sigue al jugador: %s" % str(targets)
 	return true
@@ -73,12 +73,12 @@ func test_rango_64_atrae_y_65_no() -> Variant:
 
 # --- Movimiento ------------------------------------------------------------------
 
-## Por eje e independiente: acelera 0x30 hacia el jugador y luego se mueve.
+## Por eje e independiente: acelera 0x78 hacia el jugador y luego se mueve.
 ## Jugador en (100, 140), anillo en (164, 140), así que el anillo va hacia la
 ## izquierda (dx = -64):
-##   tick 1: xsp -48, x_sub 41984 - 48 = 41936
-##   tick 2: xsp -96, x_sub 41984 - 48 - 96 = 41840
-##   tick 10: xsp -480, x_sub 41984 - 24 * 10 * 11 = 39344 (x 153)
+##   tick 1: xsp -120, x_sub 41984 - 120 = 41864
+##   tick 2: xsp -240, x_sub 41984 - 120 - 240 = 41624
+##   tick 10: xsp -1200, x_sub 41984 - 60 * 10 * 11 = 35384 (x 138)
 ## En Y no hay diferencia (dy = 0): y_sub 35840, ysp 0.
 func test_posicion_exacta_tras_1_2_10_ticks() -> Variant:
 	var lv := _lv([Ring.create(1, "Ring", 164, 140)])
@@ -93,18 +93,18 @@ func test_posicion_exacta_tras_1_2_10_ticks() -> Variant:
 		lv.tick()
 	var t10 := [a.x_sub, a.xsp, a.y_sub, a.ysp, a.x, a.y]
 	lv.free()
-	if t1 != [41936, -48, 35840, 0, 163, 140]:
+	if t1 != [41864, -120, 35840, 0, 163, 140]:
 		return "tick 1: %s" % str(t1)
-	if t2 != [41840, -96, 35840, 0]:
+	if t2 != [41624, -240, 35840, 0]:
 		return "tick 2: %s" % str(t2)
-	if t10 != [39344, -480, 35840, 0, 153, 140]:
+	if t10 != [35384, -1200, 35840, 0, 138, 140]:
 		return "tick 10: %s" % str(t10)
 	return true
 
 
-## Si el eje va en sentido contrario al jugador frena con 0xC0 en vez de 0x30.
-## Jugador en x 100: anillo en 90 con xsp -100 se aleja -> -100 + 192 = 92;
-## otro igual con xsp +100 se acerca -> 100 + 48 = 148.
+## Si el eje va en sentido contrario al jugador frena con 0x1E0 en vez de 0x78.
+## Jugador en x 100: anillo en 90 con xsp -100 se aleja -> -100 + 480 = 380;
+## otro igual con xsp +100 se acerca -> 100 + 120 = 220.
 func test_frena_mas_rapido_al_pasarse() -> Variant:
 	var lv := _lv([])
 	var p := _standing(lv, 100)
@@ -116,8 +116,8 @@ func test_frena_mas_rapido_al_pasarse() -> Variant:
 	toward.step_ring()
 	var r := [away.xsp, toward.xsp, away.x]
 	lv.free()
-	if r != [92, 148, 90]:
-		return "xsp alejándose / acercándose: %s; esperado [92, 148, 90]" % str(r)
+	if r != [380, 220, 91]:
+		return "xsp alejándose / acercándose: %s; esperado [380, 220, 91]" % str(r)
 	return true
 
 
