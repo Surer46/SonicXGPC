@@ -194,7 +194,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		return "el marco propio de la ranura cambió al seleccionarla: sel=%s idle=%s" % [str(slot2_sig_sel), str(slot2_sig_idle)]
 	if not sel_border_col.r > 0.9 or not sel_border_col.g > 0.7 or sel_border_col.b > 0.1:
 		return "el rectángulo de selección debe ser dorado: %s" % str(sel_border_col)
-	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
+	if slot1_badge != "ACT 1" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
 		return "etiquetas inesperadas: s1_badge='%s' s1_lives='%s' s2_badge='%s'" % [slot1_badge, slot1_lives, slot2_badge]
 	if min_col != 0 or max_col != 9:
 		return "límites de columnas inválidos: min=%d max=%d" % [min_col, max_col]
@@ -600,7 +600,7 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	# Ranura 2 (CLEAR) arranca seleccionada con can_zone_up=true.
 	var badge_s2: Rect2 = ds.classic_view().card_node(2).badge_rect()
 	var arrow_up_s2: Rect2 = ds.classic_view().card_node(2).zone_arrow_up_visual_rect()
-	# Seleccionar ranura 1 (ACT 2) con can_zone_up=true.
+	# Seleccionar ranura 1 (ACT 1) con can_zone_up=true.
 	ds.handle_input(_key(KEY_LEFT, true))
 	var badge_s1: Rect2 = ds.classic_view().card_node(1).badge_rect()
 	var arrow_up_s1: Rect2 = ds.classic_view().card_node(1).zone_arrow_up_visual_rect()

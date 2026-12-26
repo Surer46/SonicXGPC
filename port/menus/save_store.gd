@@ -281,6 +281,17 @@ static func start_scene(slot: int) -> String:
 	return ActCatalog.first_act_scene()
 
 
+## Zona que abre lo ya terminado en la partida, aunque al terminarlo aún no
+## existiera el acto siguiente (A361); -1 si ninguna.
+static func zone_opened_by(data: Dictionary) -> int:
+	var finished := _sanitize_last_finished(data.get("last_finished", {}))
+	if finished.is_empty():
+		return -1
+	var acts := _zone_acts(_zone_index(str(finished["zone_id"])))
+	var scene := str((acts[int(finished["act_index"])] as Dictionary).get("escena", ""))
+	return ActCatalog.zone_index_after(scene)
+
+
 ## True si al menos una ranura persistente está ocupada.
 static func has_save() -> bool:
 	_ensure_loaded()

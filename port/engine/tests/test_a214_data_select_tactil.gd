@@ -54,7 +54,7 @@ static func _reset_runtime() -> void:
 	UserSettings.active().apply_all(null)
 
 
-## Ranura 1: Sonic en FINAL FALL ACT 2. Ranura 2: completada.
+## Ranura 1: Sonic en FINAL FALL, guardado en el Acto 2 (se ofrece el 1, A361). Ranura 2: completada.
 static func _seed() -> void:
 	SaveStore.new_game(1, CharacterCatalog.ID_SONIC)
 	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 1,
@@ -148,7 +148,7 @@ func test_lista_elegida_y_textos() -> Variant:
 		err += "la elegida no es alta y dorada; "
 	if view.row_plate(2).logical_rect().size.y != 31.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
 		err += "las demás no son placas normales; "
-	if view.row_texts(1) != ["SLOT 1  HYPER", "FINAL FALL  ACT 2"]:
+	if view.row_texts(1) != ["SLOT 1  HYPER", "FINAL FALL  ACT 1"]:
 		err += "textos de la elegida: %s; " % str(view.row_texts(1))
 	if view.row_texts(0) != ["NO SAVE", "FREE PLAY"] or view.row_texts(2) != ["SLOT 2", "FINAL FALL"] \
 			or view.row_texts(3) != ["SLOT 3", "NEW GAME"]:

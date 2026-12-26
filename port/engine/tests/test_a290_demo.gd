@@ -105,7 +105,7 @@ func test_recorrido_de_la_demo_como_en_publicacion() -> Variant:
 	_expect(errors, "Sound Test sigue oculto", menu.visible_row_ids().has(MainMenuScreen.ROW_ID_SOUND_TEST), false)
 	menu.free()
 	# La partida terminada vuelve a abrir una escena que existe.
-	_expect(errors, "partida terminada", _start_slot_one(), FF2)
+	_expect(errors, "partida terminada", _start_slot_one(), FF1)
 
 	_end(previous)
 	return _result(errors)
@@ -122,7 +122,7 @@ func test_zonas_sin_portar_no_se_abren() -> Variant:
 	for i in ActCatalog.ZONES.size():
 		screen._change_vertical(1)
 	screen._activate_selected(false)
-	_expect(errors, "zona más alta que ofrece Data Select", screen.pending_scene_path, FF2)
+	_expect(errors, "zona más alta que ofrece Data Select", screen.pending_scene_path, FF1)
 	screen.free()
 	# Act Select las enseña bloqueadas (_playable_acts también intenta abrirlas).
 	SaveStore.update_progress({"game_complete": true})
