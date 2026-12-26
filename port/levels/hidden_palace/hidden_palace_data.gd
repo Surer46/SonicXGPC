@@ -36,17 +36,9 @@ const SPARKLE_INTERVAL_TICKS := 30
 const SPARKLE_OFFSET_X := Vector2i(-35, 34)
 const SPARKLE_OFFSET_Y := Vector2i(-20, 19)
 
-## Chaos Emeralds de 19x14 para el modo HYPER (port/assets/ui/esmeraldas/).
-const CHAOS_EMERALD_DIR := "res://assets/ui/esmeraldas/"
-const COLOR_TO_FILE := {
-	"green": "verde.png",
-	"light_blue": "azul_claro.png",
-	"purple": "morada.png",
-	"orange": "naranja.png",
-	"blue": "azul.png",
-	"silver": "gris.png",
-	"red": "roja.png",
-}
+## Super Emerald de piedra (fase ganada en HYPER), con el lienzo de la apagada.
+const STONE_PATH := ASSETS_DIR + "/piedra.png"
+const STONE_HOTSPOT := Vector2i(27, 19)
 
 const STAGE_MIN := 1
 const STAGE_MAX := 7
@@ -105,8 +97,3 @@ static func stages_from_flags(flags: Array) -> Array[int]:
 		if bool(flags[i]):
 			out.append(i + 1)
 	return out
-
-
-static func chaos_emerald_path(color: String) -> String:
-	var file: String = COLOR_TO_FILE.get(color, "")
-	return "" if file == "" else CHAOS_EMERALD_DIR + file

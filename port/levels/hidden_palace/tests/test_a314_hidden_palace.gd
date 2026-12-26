@@ -158,21 +158,17 @@ func _check_forms(sc: Node2D, won: Array) -> String:
 	_tick(sc, 5)
 	for stage in range(1, 8):
 		var super_sp: Sprite2D = sc.room_view.super_emerald_sprite(stage)
-		var chaos_sp: Sprite2D = sc.room_view.chaos_emerald_sprite(stage)
-		if super_sp == null or chaos_sp == null:
+		if super_sp == null:
 			return "faltan sprites del pedestal %d" % stage
-		if not _is_stone_texture(super_sp.texture):
-			return "en HYPER la piedra %d no es gris (%s)" % [stage, super_sp.texture.resource_path]
 		var should_have := won.has(stage)
-		if chaos_sp.visible != should_have:
-			return "en HYPER Chaos Emerald %d visible=%s (esperado %s)" % [stage, str(chaos_sp.visible), str(should_have)]
+		if (super_sp.texture.resource_path == Data.STONE_PATH) != should_have:
+			return "en HYPER la piedra %d no corresponde (%s)" % [stage, super_sp.texture.resource_path]
+		if not should_have and not _is_stone_texture(super_sp.texture):
+			return "en HYPER la pendiente %d no está apagada (%s)" % [stage, super_sp.texture.resource_path]
 	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.SUPER
 	_tick(sc, 5)
 	for stage in range(1, 8):
 		var super_sp: Sprite2D = sc.room_view.super_emerald_sprite(stage)
-		var chaos_sp: Sprite2D = sc.room_view.chaos_emerald_sprite(stage)
-		if chaos_sp.visible:
-			return "en SUPER no debe verse Chaos Emerald chica en fase %d" % stage
 		var should_color := won.has(stage)
 		var is_stone := _is_stone_texture(super_sp.texture)
 		if should_color and is_stone:
