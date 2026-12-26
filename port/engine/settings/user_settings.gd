@@ -40,6 +40,7 @@ const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_SUPER_STARS := "super_stars"
+const KEY_TAILS_FLIGHT_CANCEL := "tails_flight_cancel"
 const KEY_MUSIC_VOLUME := "music_volume"
 const KEY_SFX_VOLUME := "sfx_volume"
 const MIN_VOLUME := 0
@@ -103,6 +104,8 @@ var animation: AnimationStyle = AnimationStyle.SMOOTH
 ## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
+## El botón de cambio corta el vuelo de Tails (A341).
+var tails_flight_cancel: bool = true
 var music_volume: int = DEFAULT_VOLUME
 var sfx_volume: int = DEFAULT_VOLUME
 var interface_mode: InterfaceMode = InterfaceMode.AUTO
@@ -198,6 +201,7 @@ func reset_to_defaults() -> void:
 	animation = AnimationStyle.SMOOTH
 	doomsday_form = DoomsdayForm.HYPER
 	super_stars = true
+	tails_flight_cancel = true
 	music_volume = DEFAULT_VOLUME
 	sfx_volume = DEFAULT_VOLUME
 	interface_mode = InterfaceMode.AUTO
@@ -400,6 +404,13 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_hud_style) == TYPE_STRING and HUD_STYLE_NAMES.has(raw_hud_style):
 			hud_style = HUD_STYLE_NAMES[raw_hud_style]
 
+	_load_game_from(cfg)
+	_load_controls_from(cfg)
+	_load_touch_and_hud_from(cfg)
+	return true
+
+
+func _load_game_from(cfg: ConfigFile) -> void:
 	if cfg.has_section_key(SECTION_GAME, KEY_ANIMATION):
 		var raw_anim: Variant = cfg.get_value(SECTION_GAME, KEY_ANIMATION)
 		if typeof(raw_anim) == TYPE_STRING and ANIMATION_NAMES.has(raw_anim):
@@ -415,6 +426,11 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_super_stars) == TYPE_BOOL:
 			super_stars = raw_super_stars
 
+	if cfg.has_section_key(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL):
+		var raw_flight_cancel: Variant = cfg.get_value(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL)
+		if typeof(raw_flight_cancel) == TYPE_BOOL:
+			tails_flight_cancel = raw_flight_cancel
+
 	if cfg.has_section_key(SECTION_GAME, KEY_MUSIC_VOLUME):
 		var raw_music_vol: Variant = cfg.get_value(SECTION_GAME, KEY_MUSIC_VOLUME)
 		if typeof(raw_music_vol) == TYPE_INT:
@@ -429,10 +445,6 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		var raw_interface: Variant = cfg.get_value(SECTION_GAME, KEY_INTERFACE)
 		if typeof(raw_interface) == TYPE_STRING and INTERFACE_NAMES.has(raw_interface):
 			interface_mode = INTERFACE_NAMES[raw_interface]
-
-	_load_controls_from(cfg)
-	_load_touch_and_hud_from(cfg)
-	return true
 
 
 func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
@@ -574,6 +586,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
+	cfg.set_value(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL, tails_flight_cancel)
 	cfg.set_value(SECTION_GAME, KEY_MUSIC_VOLUME, sanitize_volume(music_volume))
 	cfg.set_value(SECTION_GAME, KEY_SFX_VOLUME, sanitize_volume(sfx_volume))
 	cfg.set_value(SECTION_GAME, KEY_INTERFACE, INTERFACE_NAMES.find_key(interface_mode))
