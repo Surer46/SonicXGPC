@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 38 · cerradas 35 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 3 407 569
-- **Actualizado:** 2026-12-25 22:00
+- **Tareas:** 38 · cerradas 36 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 3 491 926
+- **Actualizado:** 2026-12-25 22:05
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -42,5 +42,5 @@
 | T334 | A345: título: las estrellas suenan hasta que se va la última y el emblema aparece sin cortes | aceptada | Neon | 1 | 124 867 | 3613 files changed, 268254 insertions(+), 9995 deletions(-) | [auditoría](auditoria-2026-12-25-T334.md) |
 | T335 | A343: mover el contador de FPS y botones grandes en el editor | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T335.md) |
 | T336 | A346: al resbalar cuesta abajo, Sonic mira hacia donde pulsa el jugador | aceptada | DeepSeek | 1 | 138 901 | 3615 files changed, 268306 insertions(+), 9995 deletions(-) | [auditoría](auditoria-2026-12-25-T336.md) |
-| T337 | A347: material de la cinemática de Knuckles y sonido correcto al agarrarse a la pared | bloqueada | Mecánico | 1 | 0 | 3613 files changed, 268228 insertions(+), 9995 deletions(-) | [auditoría](auditoria-2026-12-25-T337.md) |
-| T338 | A348: cinemática de Knuckles antes de Final Fall 1 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-25-T338.md) |
+| T337 | A347: material de la cinemática de Knuckles y sonido correcto al agarrarse a la pared | aceptada | Mecánico | 2 | 0 | 3716 files changed, 272119 insertions(+), 9996 deletions(-) | [auditoría](auditoria-2026-12-25-T337.md) |
+| T338 | A348: cinemática de Knuckles antes de Final Fall 1 | bloqueada | Neon | 1 | 84 357 | 3617 files changed, 268614 insertions(+), 9995 deletions(-) | [auditoría](auditoria-2026-12-25-T338.md) |
