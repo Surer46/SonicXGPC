@@ -8,7 +8,7 @@ extends Node
 ##
 ## Prioridad de mayor a menor (docs/eventos/sonido.md, sección 2):
 ##   Game Over / Fin de acto (terminales, cortan la música del nivel) >
-##   Ahogo > Jefe > Super o Hyper > Jingle Super Form (D6) > Invencibilidad >
+##   Muerte (silencio hasta el reinicio, A368) > Ahogo > Jefe > Super o Hyper > Jingle Super Form (D6) > Invencibilidad >
 ##   Pluma > Zapatillas > Nivel.
 
 const C := preload("res://engine/physics_constants.gd")
@@ -36,6 +36,7 @@ enum State {
 	DROWN,
 	ACT_END,
 	GAME_OVER,
+	DEAD,
 }
 
 enum IntroPhase {
@@ -156,6 +157,9 @@ func sync() -> void:
 		_update_intro_phase()
 
 	var next_state := _desired_state()
+	if next_state == State.DEAD:
+		# Un jingle cortado por la muerte no vuelve al reaparecer.
+		_super_form_jingle_active = false
 	# A276/A280: si el tiempo sube (otro monitor de invencibilidad o pluma),
 	# reiniciar la pista.
 	var restart_effect := false
@@ -418,6 +422,8 @@ func _desired_state() -> int:
 		return State.GAME_OVER
 	if _is_act_end():
 		return State.ACT_END
+	if _all_players_down():
+		return State.DEAD
 	if not _is_flight:
 		if _has_drowning_player():
 			return State.DROWN
@@ -509,6 +515,21 @@ func _is_game_over() -> bool:
 		if not p.game_over:
 			return false
 	return true
+
+
+## Todos muertos, ahogados o derrotados, hasta que reaparezcan (A368).
+func _all_players_down() -> bool:
+	var players: Array = (_level as FlightLevel).players if _is_flight else (_level as Level).players
+	for p: Object in players:
+		if not _is_down(p):
+			return false
+	return not players.is_empty()
+
+
+static func _is_down(p: Object) -> bool:
+	if p is FlightPlayer:
+		return p.gone or p.state == FlightPlayer.State.DEFEATED
+	return p.gone or p.dead or p.drowning
 
 
 func _is_act_end() -> bool:
