@@ -62,6 +62,9 @@ var player_view: FlightPlayerView = null
 var hud: LevelHud = null
 var touch_controls: TouchControls = null
 var act_card: ActCard = null
+## A359: false en la vista previa del editor de posiciones: el nivel no monta su
+## audio y la música del menú sigue. Se fija antes de setup().
+var with_audio := true
 ## A174: audio del nivel, para avisarle que la tarjeta es una presentación.
 var _level_audio: LevelAudio = null
 ## A167: solo la escena que se juega sola sigue a la ventana.
@@ -302,6 +305,8 @@ func _view_steps() -> Dictionary:
 
 
 func _build_audio() -> void:
+	if not with_audio:
+		return
 	_level_audio = LevelAudio.new()
 	add_child(_level_audio)
 	_level_audio.attach_flight(level, null, MUSIC_TRACK, MUSIC_VOLUME)

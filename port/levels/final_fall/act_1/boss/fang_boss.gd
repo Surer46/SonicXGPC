@@ -402,6 +402,10 @@ func _camera_goal(cam: PixelCamera) -> Vector2i:
 		clampi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0, cam.map_max_y()))
 
 
+func confines_players() -> bool:
+	return _camera_locked
+
+
 func _release_camera(cam: PixelCamera) -> void:
 	if cam == null or not _camera_locked:
 		return

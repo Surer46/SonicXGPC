@@ -34,6 +34,9 @@ var touch_controls: TouchControls = null
 var player: Player = null
 ## Tarjeta del acto (A70); null si la escena no se juega sola.
 var act_card: ActCard = null
+## A359: false en la vista previa del editor de posiciones: el nivel no monta su
+## audio y la música del menú sigue. Se fija antes de setup().
+var with_audio := true
 var _act_loader: ActLoader = null
 
 var _act_name := ""

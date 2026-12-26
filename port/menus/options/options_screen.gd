@@ -662,6 +662,8 @@ func _create_preview_level() -> Node2D:
 		return null
 	var sc := packed.instantiate() as Node2D
 	if sc != null and sc.has_method("setup"):
+		# A359: la muestra calla; sigue la música del menú.
+		sc.set("with_audio", false)
 		sc.call("setup", view_size, true, ReplayInput.new())
 	return sc
 
