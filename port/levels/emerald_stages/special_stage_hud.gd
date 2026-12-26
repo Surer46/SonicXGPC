@@ -1,12 +1,10 @@
 class_name SpecialStageHud
 extends CanvasLayer
 ## HUD de la fase especial: marcador de la demo de 2007 (discos RINGS y TIME) y
-## tarjeta de entrada (#26-#32), anclados a los bordes de la zona segura.
+## presentación (SpecialStageCard), anclados a los bordes de la zona segura.
 ## Solo lectura de SpecialStageRun; nunca modifica la simulación.
 
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
-## Altura superior reservada (botón táctil de pausa centrado arriba).
-var top_clearance_y: float = 0.0
 
 var _run: SpecialStageRun = null
 var _results: SpecialStageResults = null
@@ -19,11 +17,7 @@ var _goal_value: SpecialStageCounter = null
 var _time_group: Node2D = null
 var _time_value: SpecialStageCounter = null
 
-var _card_group: Node2D = null
-var _card_ribbon: Sprite2D = null
-var _card_word1: Sprite2D = null
-var _card_word2: Sprite2D = null
-var _card_ribbon_frame: float = 0.0
+var _card: SpecialStageCard = null
 
 var _last_rings: int = -1
 var _last_goal: int = -1
@@ -42,7 +36,6 @@ func setup(
 	_run = p_run
 	_results = p_results
 	view_size = p_view_size
-	_card_ribbon_frame = 0.0
 	_last_rings = -1
 	_last_goal = -1
 	_ensure_nodes()
@@ -56,17 +49,6 @@ func set_view_size(p_view_size: Vector2i) -> void:
 	_safe_rect = ScreenMode.safe_rect(view_size)
 	_layout_rings_counter()
 	_update_card()
-
-
-func step_visual(dt: float) -> void:
-	if _run == null:
-		return
-	var anim := SpecialStageAssets.get_animation(SpecialStageConstants.OBJ_CARD_RIBBON, 0)
-	var frames: Array = anim.get("frames", [])
-	if frames.size() > 1:
-		var spd := float(anim.get("max_speed", 50)) / SpecialStageConstants.ANIM_SPEED_SCALE
-		_card_ribbon_frame = fposmod(_card_ribbon_frame + spd * dt, float(frames.size()))
-	sync()
 
 
 func sync() -> void:
@@ -90,7 +72,7 @@ func sync() -> void:
 
 
 func is_card_visible() -> bool:
-	return _card_group != null and _card_group.visible
+	return _card != null and _card.visible
 
 
 func rings_counter_rect() -> Rect2:
@@ -109,12 +91,7 @@ static func _panel_rect(group: Node2D, panel: Rect2) -> Rect2:
 
 func card_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	if not is_card_visible():
-		return out
-	for sp in [_card_ribbon, _card_word1, _card_word2]:
-		if sp != null and sp.visible and sp.texture != null:
-			out.append(Rect2(sp.position, sp.texture.get_size()))
-	return out
+	return out if _card == null else _card.rects()
 
 
 func screen_occupied_rects() -> Array[Rect2]:
@@ -151,13 +128,8 @@ func _ensure_nodes() -> void:
 	_time_value = _add_counter(_time_group, "TimeValue", SpecialStageConstants.HUD_TIME_POS)
 	_time_value.big = true
 
-	_card_group = Node2D.new()
-	_card_group.name = "EntryCard"
-	_root.add_child(_card_group)
-
-	_card_ribbon = _make_card_sprite("CardRibbon", SpecialStageConstants.OBJ_CARD_RIBBON)
-	_card_word1 = _make_card_sprite("CardWord1", SpecialStageConstants.OBJ_CARD_WORD1)
-	_card_word2 = _make_card_sprite("CardWord2", SpecialStageConstants.OBJ_CARD_WORD2)
+	_card = SpecialStageCard.new()
+	_root.add_child(_card)
 
 
 static func _add_panel_sprite(group: Node2D, file: String, pos: Vector2) -> void:
@@ -178,16 +150,6 @@ static func _add_counter(group: Node2D, node_name: String, pos: Vector2) -> Spec
 	return counter
 
 
-func _make_card_sprite(node_name: String, obj_name: String) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.name = node_name
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.texture = SpecialStageAssets.get_texture(SpecialStageAssets.get_frame_handle(obj_name, 0, 0))
-	_card_group.add_child(sp)
-	return sp
-
-
 func _layout_rings_counter() -> void:
 	if _rings_group == null:
 		return
@@ -200,82 +162,7 @@ func _layout_rings_counter() -> void:
 
 
 func _update_card() -> void:
-	if _card_group == null or _run == null:
+	if _card == null or _run == null:
 		return
-	var t := _run.roads.start_fade_ticks
-	var hide_card := t >= SpecialStageConstants.CARD_EXIT_END_TICK or (_results != null and _results.active)
-	_card_group.visible = not hide_card
-	if hide_card:
-		return
-
-	var ribbon_h := SpecialStageAssets.get_frame_handle(
-		SpecialStageConstants.OBJ_CARD_RIBBON,
-		0,
-		int(_card_ribbon_frame)
-	)
-	_card_ribbon.texture = SpecialStageAssets.get_texture(ribbon_h)
-	var ribbon_w := float(_card_ribbon.texture.get_width()) if _card_ribbon.texture != null else 98.0
-	var ribbon_rest_x := float(_safe_rect.position.x)
-	var ribbon_off := _slide_offset(
-		t,
-		SpecialStageConstants.CARD_ENTER_START_TICK,
-		SpecialStageConstants.CARD_ENTER_END_TICK,
-		SpecialStageConstants.CARD_EXIT_START_TICK,
-		SpecialStageConstants.CARD_EXIT_END_TICK,
-		ribbon_w + float(_safe_rect.position.x) + 16.0
-	)
-	_card_ribbon.position = Vector2(ribbon_rest_x - ribbon_off, 0.0)
-
-	var w1_h := SpecialStageAssets.get_frame_handle(SpecialStageConstants.OBJ_CARD_WORD1, 0, 0)
-	var w2_h := SpecialStageAssets.get_frame_handle(SpecialStageConstants.OBJ_CARD_WORD2, 0, 0)
-	var w1_hs := SpecialStageAssets.get_hotspot(w1_h)
-	var w2_hs := SpecialStageAssets.get_hotspot(w2_h)
-	var center_x := float(_safe_rect.position.x) + float(_safe_rect.size.x) * 0.5 + SpecialStageConstants.CARD_WORD_OFFSET_X
-	var off_right := float(view_size.x) - center_x + 120.0
-	var w1_off := _slide_offset(
-		t,
-		SpecialStageConstants.CARD_ENTER_START_TICK,
-		SpecialStageConstants.CARD_ENTER_END_TICK,
-		SpecialStageConstants.CARD_EXIT_START_TICK,
-		SpecialStageConstants.CARD_EXIT_END_TICK,
-		off_right
-	)
-	var w2_off := _slide_offset(
-		t,
-		SpecialStageConstants.CARD_WORD2_ENTER_START_TICK,
-		SpecialStageConstants.CARD_WORD2_ENTER_END_TICK,
-		SpecialStageConstants.CARD_WORD2_EXIT_START_TICK,
-		SpecialStageConstants.CARD_WORD2_EXIT_END_TICK,
-		off_right
-	)
-	var base_y1 := floorf(float(_safe_rect.position.y) + (float(_safe_rect.size.y) - SpecialStageConstants.BASE_VIEW_HEIGHT) * 0.5 + SpecialStageConstants.CARD_WORD1_Y)
-	var base_y2 := floorf(float(_safe_rect.position.y) + (float(_safe_rect.size.y) - SpecialStageConstants.BASE_VIEW_HEIGHT) * 0.5 + SpecialStageConstants.CARD_WORD2_Y)
-	var min_top := maxf(float(_safe_rect.position.y), top_clearance_y)
-	var w1_top := base_y1 - w1_hs.y
-	if w1_top < min_top:
-		var push := min_top - w1_top
-		base_y1 += push
-		base_y2 += push
-	_card_word1.position = Vector2(center_x - w1_hs.x + w1_off, base_y1 - w1_hs.y)
-	_card_word2.position = Vector2(center_x - w2_hs.x + w2_off, base_y2 - w2_hs.y)
-
-
-static func _slide_offset(
-	tick: int,
-	enter_start: int,
-	enter_end: int,
-	exit_start: int,
-	exit_end: int,
-	max_dist: float
-) -> float:
-	if tick <= enter_start:
-		return max_dist
-	if tick < enter_end:
-		var progress := float(tick - enter_start) / float(enter_end - enter_start)
-		return max_dist * (1.0 - progress)
-	if tick <= exit_start:
-		return 0.0
-	if tick < exit_end:
-		var progress := float(tick - exit_start) / float(exit_end - exit_start)
-		return max_dist * progress
-	return max_dist
+	_card.view_size = view_size
+	_card.apply_tick(_run.roads.start_fade_ticks)

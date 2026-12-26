@@ -162,7 +162,7 @@ func _step_notices_realtime() -> void:
 		if start_fade_ticks > SpecialStageConstants.START_FADE_DELAY_TICKS and start_fade_alpha < SpecialStageConstants.NOTICE_FADE_MAX:
 			start_fade_alpha = mini(
 				SpecialStageConstants.NOTICE_FADE_MAX,
-				start_fade_alpha + SpecialStageConstants.NOTICE_FADE_STEP
+				start_fade_alpha + SpecialStageConstants.START_FADE_STEP
 			)
 
 	if ring_goal_notice_active:

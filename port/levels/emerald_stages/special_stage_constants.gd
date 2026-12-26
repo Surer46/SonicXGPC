@@ -144,7 +144,9 @@ const ROAD_FADE_STEP := 8.0
 
 ## Avisos y fundidos en tiempo real (no escalados por SPEED_FACTOR).
 const START_FADE_DELAY_TICKS := 30
-const START_FADE_TOTAL_TICKS := 180
+const START_FADE_TOTAL_TICKS := 200
+## Los fundidos de entrada y salida duran unos 43 ticks (128 / 3).
+const START_FADE_STEP := 3
 const NOTICE_RING_GOAL_TICKS := 120
 const NOTICE_RING_CHECK_TICKS := 120
 const NOTICE_TOP_APPEAR_DELAY := 20
@@ -152,7 +154,7 @@ const NOTICE_TOP_APPEAR_TICKS := 140
 const NOTICE_FADE_MAX := 128
 const NOTICE_FADE_STEP := 8
 const FAIL_FADE_TICKS := 60
-const FAIL_EXIT_TICKS := 80
+const FAIL_EXIT_TICKS := 110
 
 ## Meta de esmeralda y secuencia de victoria (#469-#488).
 const EMERALD_MAX_DEPTH := 70.0
@@ -163,7 +165,7 @@ const EMERALD_SCALE_MULT := 1.3
 const EMERALD_SOUND_TICKS := 30
 const WIN_FADE_TICKS := 200
 const WIN_CLEAR_JINGLE_TICKS := 300
-const WIN_FADE_STEP := 8
+const WIN_FADE_STEP := 3
 const PERFECT_BONUS := 10000
 const RING_BONUS_MULT := 100
 
@@ -244,7 +246,7 @@ const NOTICE_RING_GOAL_POS := Vector2(163.0, 113.0)
 const NOTICE_RING_CHECK_POS := Vector2(160.0, 113.0)
 const NOTICE_TOP_APPEAR_POS := Vector2(160.0, 113.0)
 const FADE_COLOR := Color(248.0 / 255.0, 248.0 / 255.0, 248.0 / 255.0, 1.0)
-const FAIL_FADE_DURATION := 20.0
+const FAIL_FADE_DURATION := 45.0
 
 ## Handles de objetos de arte en animations.json.
 const OBJ_ROAD_BOTTOM := "RoadBottom"
@@ -278,9 +280,6 @@ const OBJ_EMERALD := "Active 10"
 const OBJ_NOTICE_RING_GOAL := "Active 2"
 const OBJ_NOTICE_RING_CHECK := "Active 6"
 const OBJ_NOTICE_TOP_APPEAR := "Active 7"
-const OBJ_CARD_RIBBON := "Card"
-const OBJ_CARD_WORD1 := "Active 50"
-const OBJ_CARD_WORD2 := "Active 51"
 ## Cifras 0 a 9 de los contadores.
 const DIGIT_HANDLES := ["53", "121", "2347", "2363", "2364", "2365", "2366", "2367", "2368", "2369"]
 const OBJ_RESULTS_TITLE := "GetEmeraldText"
@@ -320,20 +319,12 @@ const EMERALD_CHAOS_SMALL_PATHS := [
 const STONE_SOURCE_OBJECT := "6silver"
 const PURPLE_STAGE_INDEX := 2
 
-## Tarjeta de entrada (#26-#32) y HUD (anclados a la zona segura).
-const CARD_ENTER_START_TICK := 30
-const CARD_ENTER_END_TICK := 50
-const CARD_WORD2_ENTER_START_TICK := 40
-const CARD_WORD2_ENTER_END_TICK := 60
-const CARD_WORD2_EXIT_START_TICK := 150
-const CARD_WORD2_EXIT_END_TICK := 170
-const CARD_EXIT_START_TICK := 160
-const CARD_EXIT_END_TICK := 180
-const CARD_SLIDE_STEP := 10.0
-const CARD_WORD_OFFSET_X := 32.0
-const CARD_WORD1_Y := 96.0
-const CARD_WORD2_Y := 118.0
-const CARD_MIN_TOP_GAP := 6.0
+## Presentación de la demo de 2007 (SpecialStageCard): su segundo en blanco, la
+## entrada, los 85 ticks de deriva y la salida. Acaba antes de INTRO_WAIT_TICKS.
+const CARD_ENTER_START_TICK := 60
+const CARD_ENTER_END_TICK := 76
+const CARD_EXIT_START_TICK := 161
+const CARD_EXIT_END_TICK := 193
 
 const HUD_LAYER := 10
 ## Marcador de la demo de 2007 (su frame 8, pantalla de 320x240). Los números van
@@ -377,13 +368,13 @@ const RESULTS_TALLY_START_TICK := 400
 const RESULTS_TALLY_STEP := 100
 const RESULTS_BLIP_INTERVAL_TICKS := 3
 const RESULTS_EXIT_FADE_NORMAL := 100
-const RESULTS_EXIT_DONE_NORMAL := 140
+const RESULTS_EXIT_DONE_NORMAL := 165
 const RESULTS_SUPER_MSG_TICK := 150
 const RESULTS_SUPER_SLIDE_DISTANCE := 390.0
 const RESULTS_SUPER_SLIDE_STEP := 14.0
 const RESULTS_EXIT_FADE_ALL_SEVEN := 300
-const RESULTS_EXIT_DONE_ALL_SEVEN := 330
-const RESULTS_EXIT_FADE_TICKS := 30.0
+const RESULTS_EXIT_DONE_ALL_SEVEN := 365
+const RESULTS_EXIT_FADE_TICKS := 60.0
 
 ## Posiciones base de resultados (sobre 320x224 centrado en la vista ancha).
 const RESULTS_TITLE_POS := Vector2(161.0, 48.0)
@@ -429,7 +420,8 @@ const SFX_SUPER_UNLOCKED := "54"
 ## ticks de tocarlo y cambio de pantalla a los 90. El destello es la imagen
 ## blanca de «Ring Flash», estirada a la pantalla.
 const DEPART_FLASH_TICK := 30
-const DEPART_CHANGE_TICK := 90
+const DEPART_FLASH_FADE_TICKS := 40
+const DEPART_CHANGE_TICK := 110
 const DEPART_FLASH_TEXTURE := "res://assets/final_fall/images/9431.png"
 const DEPART_LAYER := 90
 

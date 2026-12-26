@@ -33,15 +33,16 @@ const MUSIC_VOLUME := 100
 
 ## Entrada desde el blanco del anillo: se apagan el azul, el verde y el rojo,
 ## en ese orden, como en Sonic 3 & Knuckles (ticks a 60 Hz).
-const FADE_IN_TICKS := 15
+const FADE_IN_TICKS := 40
 
 ## Llegada, medida cuadro a cuadro en la referencia de Zuy (Sonic 3 &
 ## Knuckles): la sala vacía, el rayo que baja parpadeando, el golpe en el
-## teletransportador, el jugador y el rayo que se recoge.
-const ARRIVAL_BEAM_TICK := 27
-const ARRIVAL_HIT_TICK := 38
-const ARRIVAL_APPEAR_TICK := 70
-const ARRIVAL_END_TICK := 78
+## teletransportador, el jugador y el rayo que se recoge. Empieza 25 ticks más
+## tarde que allí: Zuy pidió un fundido más lento.
+const ARRIVAL_BEAM_TICK := 52
+const ARRIVAL_HIT_TICK := 63
+const ARRIVAL_APPEAR_TICK := 95
+const ARRIVAL_END_TICK := 103
 ## Píxeles por tick al bajar y al recogerse.
 const BEAM_FALL_STEP := 16
 const BEAM_SHRINK_STEP := 32
@@ -51,7 +52,7 @@ const BEAM_HEIGHT := 640
 const ARRIVAL_SHAKE_TICKS := 20
 const ARRIVAL_SOUND := "Sound_TeleportFire"
 ## Duración del fundido a blanco al entrar a la fase (#1433-#1434: A > 30).
-const EXIT_FADE_TICKS := 31
+const EXIT_FADE_TICKS := 61
 
 ## Brillo del pedestal activo (#1450-#1458).
 const SPARKLE_HANDLE := 310

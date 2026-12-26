@@ -128,7 +128,7 @@ func test_publicacion_con_0_y_3_entra_con_4_da_el_premio() -> Variant:
 	return _result(errors)
 
 
-func test_destello_y_enterss_a_los_30_y_hidden_palace_a_los_90() -> Variant:
+func test_destello_y_enterss_a_los_30_y_hidden_palace_a_los_110() -> Variant:
 	var previous := _begin()
 	var errors: Array = []
 	var scene := _open_act()
@@ -144,9 +144,9 @@ func test_destello_y_enterss_a_los_30_y_hidden_palace_a_los_90() -> Variant:
 		if (departure.get_node_or_null("FlashLayer/RingFlash") != null) != (want == 1):
 			errors.append("destello en el tick %d" % (i + 1))
 			break
-	_expect(errors, "antes de los 90", EmeraldTrip.requested_scene, "")
+	_expect(errors, "antes de los 110", EmeraldTrip.requested_scene, "")
 	departure.step()
-	_expect(errors, "a los 90", EmeraldTrip.requested_scene, EmeraldTrip.PALACE_SCENE)
+	_expect(errors, "a los 110", EmeraldTrip.requested_scene, EmeraldTrip.PALACE_SCENE)
 	scene.free()
 	_end(previous)
 	return _result(errors)

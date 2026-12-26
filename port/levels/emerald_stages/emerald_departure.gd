@@ -6,6 +6,7 @@ extends Node
 const NODE_NAME := "EmeraldDeparture"
 
 var tick := -1
+var _flash: TextureRect = null
 var _scene: Node = null
 var _level: Level = null
 
@@ -52,6 +53,9 @@ func step() -> void:
 	if tick == SpecialStageConstants.DEPART_FLASH_TICK:
 		GameAudio.shared().play_effect(SampleNames.SPECIAL_STAGE_ENTER)
 		_show_flash()
+	if _flash != null:
+		_flash.modulate.a = minf(1.0, float(tick - SpecialStageConstants.DEPART_FLASH_TICK)
+				/ SpecialStageConstants.DEPART_FLASH_FADE_TICKS)
 	if tick == SpecialStageConstants.DEPART_CHANGE_TICK:
 		EmeraldTrip.travel(self, EmeraldTrip.PALACE_SCENE)
 
@@ -61,10 +65,10 @@ func _show_flash() -> void:
 	layer.name = "FlashLayer"
 	layer.layer = SpecialStageConstants.DEPART_LAYER
 	add_child(layer)
-	var flash := TextureRect.new()
-	flash.name = "RingFlash"
-	flash.texture = load(SpecialStageConstants.DEPART_FLASH_TEXTURE)
-	flash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(flash)
+	_flash = TextureRect.new()
+	_flash.name = "RingFlash"
+	_flash.texture = load(SpecialStageConstants.DEPART_FLASH_TEXTURE)
+	_flash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_flash)
