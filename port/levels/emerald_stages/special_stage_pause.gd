@@ -1,10 +1,10 @@
 class_name SpecialStagePause
 extends Node
 ## Integra el menú de pausa existente (PauseMenu, clásico y táctil) con SpecialStage.
-## Congela la fase y su audio al abrirse, reanuda al cerrarse y atiende RESTART/EXIT.
+## Congela la fase y su audio al abrirse, reanuda al cerrarse y atiende EXIT.
+## RESTART sale bloqueado: una fase especial solo se juega una vez por anillo.
 
 signal paused_changed(is_paused: bool)
-signal restart_requested
 signal exit_requested
 signal view_changed(view: Vector2i)
 
@@ -22,6 +22,7 @@ func setup(p_stage: SpecialStage, p_view_size: Vector2i) -> void:
 		menu.title_texture_path = SpecialStageConstants.PAUSE_TITLE_TEXTURE
 		menu.can_open = _can_open
 		menu.checkpoint_state = _checkpoint_state
+		menu.restart_enabled = false
 		menu.options_factory = _make_options
 		menu.zone_label = "SPECIAL STAGE"
 		menu.act_label = "STAGE %d" % _stage.stage_number
@@ -32,7 +33,6 @@ func setup(p_stage: SpecialStage, p_view_size: Vector2i) -> void:
 		menu.opened.connect(MenuAudio.pause)
 		menu.resume_cued.connect(MenuAudio.resume)
 		menu.resumed.connect(_on_resumed)
-		menu.restart_requested.connect(_on_restart)
 		menu.exit_requested.connect(_on_exit)
 		menu.view_changed.connect(_on_view_changed)
 		menu.cursor_cued.connect(MenuAudio.cursor)
@@ -100,12 +100,6 @@ func _on_resumed() -> void:
 	if _stage != null and _stage.audio_controller != null:
 		_stage.audio_controller.set_paused(false)
 	paused_changed.emit(false)
-
-
-func _on_restart() -> void:
-	if _stage != null and _stage.audio_controller != null:
-		_stage.audio_controller.stop_all_stage_audio()
-	restart_requested.emit()
 
 
 func _on_exit() -> void:

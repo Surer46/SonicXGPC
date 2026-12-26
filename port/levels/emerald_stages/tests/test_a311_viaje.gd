@@ -210,7 +210,8 @@ static func _leave_act(errors: Array) -> Dictionary:
 	act.player.rings = 12
 	var ring := _touch_ring(act)
 	var left := {"ring_id": ring.ring_id, "pos": Vector2i(ring.x, ring.y),
-			"time": level.save_state.return_time}
+			"time": level.save_state.return_time,
+			"background": level.triggers.background_state}
 	for _i in SpecialStageConstants.DEPART_CHANGE_TICK:
 		departure.step()
 	_expect(errors, "salida del acto", EmeraldTrip.requested_scene, EmeraldTrip.PALACE_SCENE)
@@ -254,6 +255,7 @@ static func _check_return(errors: Array, win: bool, left: Dictionary) -> void:
 	_expect(errors, "anillo quitado al llegar", _ring_active(back.level, left["ring_id"]), false)
 	_expect(errors, "columna del anillo", p.pixel_x(), left["pos"].x)
 	var landed := p.pixel_y()
+	_expect(errors, "fondo con la tarjeta", back.level.triggers.background_state, left["background"])
 	_expect(errors, "bajo el anillo", landed >= left["pos"].y and landed - left["pos"].y < EmeraldTrip.GROUND_SEARCH, true)
 	_expect(errors, "reloj", p.act_time, left["time"])
 	_expect(errors, "puntos", p.score, 1500 if win else 1000)
@@ -275,6 +277,8 @@ static func _check_reload(errors: Array, win: bool, character: String, ring_id: 
 	var stored := SaveStore.get_slot(1)
 	_expect(errors, "fases guardadas", stored["emeralds"], _flags(1 if win else 0))
 	_expect(errors, "puntos guardados", int(stored["score"]), 1500 if win else 1000)
+	# Ni Hidden Palace ni la fase cuentan como zona de la partida (A332).
+	_expect(errors, "zona guardada", [stored["zone_id"], int(stored["act_index"])], ["final_fall", 0])
 	SaveStore.start_session(1)
 	MenuRoutes.register_act_launch(FF1, character)
 	var again := _open_act(character)
@@ -300,8 +304,6 @@ func test_salir_de_la_fase_olvida_el_viaje() -> Variant:
 	EmeraldTrip.ticket = EmeraldTrip.Ticket.new()
 	EmeraldTrip.ticket.emeralds = [false, false, false, false, false, false, false]
 	EmeraldTrip.enter_stage(stage, VIEW, PackedStringArray())
-	stage.pause_controller.restart_requested.emit()
-	_expect(errors, "RESTART", EmeraldTrip.requested_scene, EmeraldTrip.STAGE_SCENE)
 	stage.pause_controller.exit_requested.emit()
 	_expect(errors, "EXIT", EmeraldTrip.requested_scene, MenuRoutes.exit_scene())
 	_expect(errors, "billete", EmeraldTrip.ticket, null)

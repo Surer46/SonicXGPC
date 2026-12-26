@@ -415,6 +415,12 @@ func test_audio_panning_music_lifecycle_and_pause_menu() -> Variant:
 		audio.free()
 		_restore_ui_state(saved)
 		return "PauseMenu en fase especial no debe mostrar CHECKPOINT"
+	var pause_menu := stage.pause_controller.menu
+	if not pause_menu.row_ids().has("restart") or pause_menu._is_enabled("restart"):
+		stage.free()
+		audio.free()
+		_restore_ui_state(saved)
+		return "RESTART debe verse bloqueado en una fase especial"
 	for _i in 10:
 		stage.step()
 	if stage.run.tick_count != tick_before:
