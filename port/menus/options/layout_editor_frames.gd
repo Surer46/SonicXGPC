@@ -1,6 +1,6 @@
 class_name LayoutEditorFrames
 extends Node2D
-## Marcos y tirador de LayoutEditor, y dónde van sus textos sin taparlos.
+## Marcos y tirador de LayoutEditor, y dónde va el tirador.
 ## Cuando HdLayer está disponible (y se pide en sync_hd), dibuja los marcos, el
 ## tirador y los textos auxiliares en la capa de ventana para que también se
 ## vean sobre las franjas negras.
@@ -143,47 +143,16 @@ func covered_rects() -> Array[Rect2]:
 	return out
 
 
-## Altura de un texto de `aw` x `ah` junto a la pieza: debajo si cabe y, si no,
-## encima, sin pisar el número de tamaño (`size_r`) ni el tirador (`handle_r`).
-static func label_y_beside(
-	piece_r: Rect2i,
-	left_x: int,
-	aw: int,
-	ah: int,
-	size_r: Rect2,
-	handle_r: Rect2,
-	max_y: int,
-	gap: int,
-	min_y: int = 0
-) -> int:
-	# Preferir debajo de la pieza.
-	var below_y := piece_r.end.y + gap
-	for _i in 3:
-		var cand := Rect2(left_x, below_y, aw, ah)
-		var next_y := below_y
-		if size_r.size.x > 0.0 and cand.intersects(size_r):
-			next_y = maxi(next_y, ceili(size_r.end.y) + gap)
-		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
-			next_y = maxi(next_y, ceili(handle_r.end.y) + gap)
-		if next_y == below_y:
-			break
-		below_y = next_y
-	if below_y + ah <= max_y:
-		return below_y
-
-	# Si no cabe debajo, colocar encima.
-	var above_y := piece_r.position.y - ah - gap
-	for _i in 3:
-		var cand := Rect2(left_x, above_y, aw, ah)
-		var next_y := above_y
-		if size_r.size.x > 0.0 and cand.intersects(size_r):
-			next_y = mini(next_y, floori(size_r.position.y) - ah - gap)
-		if handle_r.size.x > 0.0 and cand.intersects(handle_r):
-			next_y = mini(next_y, floori(handle_r.position.y) - ah - gap)
-		if next_y == above_y:
-			break
-		above_y = next_y
-	if above_y >= min_y:
-		return above_y
-
-	return clampi(above_y, min_y, max_y - ah)
+## Tirador de `side` px junto a la primera esquina de la pieza que cabe en
+## bounds (abajo a la derecha primero); si no cabe en ninguna, arrimado dentro.
+static func handle_beside(r: Rect2i, bounds: Rect2i, side: int) -> Rect2i:
+	var size := Vector2i(side, side)
+	for corner: Vector2i in [
+		r.end,
+		Vector2i(r.end.x, r.position.y - side),
+		Vector2i(r.position.x - side, r.end.y),
+		r.position - size,
+	]:
+		if bounds.encloses(Rect2i(corner, size)):
+			return Rect2i(corner, size)
+	return Rect2i(r.end.clamp(bounds.position, bounds.position.max(bounds.end - size)), size)

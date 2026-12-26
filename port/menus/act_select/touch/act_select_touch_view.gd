@@ -1,5 +1,5 @@
 class_name ActSelectTouchView
-extends Node2D
+extends TouchScreenView
 ## Vista táctil de Act Select (A215): carrusel de zonas, placas de actos y
 ## columna de personajes en medallones.
 ##
@@ -75,7 +75,6 @@ var show_cursor := false:
 ## El cursor del mando está en la columna de personajes.
 var _chars_focus := false
 
-var _blink := TouchBlink.new()
 var _zones: Array[Dictionary] = []
 var _selected_zone: int = 0
 var _selected_act: int = 0
@@ -92,10 +91,6 @@ var _act_items: Array[Dictionary] = []
 var _char_items: Array[Dictionary] = []
 
 var _motion := CarouselMotion.new()
-var _gesture := TouchGesture.new()
-var _view := Vector2i.ZERO
-var _safe := Rect2i()
-var _header_bottom := 0
 var _center := Vector2.ZERO
 var _center_radius := CENTER_RADIUS
 var _side_radius := SIDE_RADIUS
@@ -105,7 +100,6 @@ var _char_col_right := 0
 var _plate_width := PLATE_MAX_WIDTH
 var _plate_height := PLATE_HEIGHT_WIDE
 var _plates_y := 0
-var _pressed_piece: TouchPiece = null
 var _drag_origin_index := 0
 var _last_drag_center := -1
 var _dragging := false
@@ -122,6 +116,7 @@ var _back: TouchRoundButton = null
 
 
 func _init() -> void:
+	super()
 	_ribbon = TouchRibbon.new()
 	_ribbon.name = "Ribbon"
 	add_child(_ribbon)
@@ -146,13 +141,6 @@ func _init() -> void:
 	_back.set_radius(BACK_RADIUS)
 	_back.set_icon("volver")
 	add_child(_back)
-
-	_gesture.pressed.connect(_on_pressed)
-	_gesture.tapped.connect(_on_tapped)
-	_gesture.drag_started.connect(_on_drag_started)
-	_gesture.dragged.connect(_on_dragged)
-	_gesture.drag_ended.connect(_on_drag_ended)
-	_gesture.cancelled.connect(_on_cancelled)
 
 
 func set_state(
@@ -187,43 +175,9 @@ func set_state(
 		_refresh()
 
 
-func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
-	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
-		return
-	cancel_gesture()
-	_view = view_size
-	_safe = safe
-	_header_bottom = header_bottom
-	_apply_layout()
-
-
-func is_blinking() -> bool:
-	return _blink.is_running()
-
-
-func set_active(value: bool) -> void:
-	if visible == value:
-		return
-	cancel_gesture()
-	visible = value
-	if value:
-		_sync_motion(true)
-		_refresh()
-
-
-## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
-func cancel_gesture() -> void:
-	_gesture.cancel()
-	_blink.cancel()
-
-
-func handle_input(event: InputEvent) -> bool:
-	if not visible:
-		return false
-	if _blink.is_running():
-		return true
-	return _gesture.handle_event(event)
+func _on_shown() -> void:
+	_sync_motion(true)
+	_refresh()
 
 
 ## Mando (A221): izquierda y derecha recorren los actos (a la izquierda del
@@ -277,17 +231,6 @@ func advance(delta: float) -> void:
 		var plate: TouchPlate = item["plate"]
 		plate.advance(delta)
 	_blink.advance(delta)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
-		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
-			cancel_gesture()
 
 
 func selected_zone_index() -> int:
@@ -763,12 +706,7 @@ func _piece_at(pos: Vector2) -> TouchPiece:
 	return null
 
 
-func _set_pressed_piece(piece: TouchPiece) -> void:
-	if _pressed_piece != null and is_instance_valid(_pressed_piece):
-		_pressed_piece.set_pressed(false)
-	_pressed_piece = piece
-	if _pressed_piece != null:
-		_pressed_piece.set_pressed(true)
+func _on_pressed_piece_changed() -> void:
 	_refresh()
 
 
@@ -867,9 +805,3 @@ func _on_cancelled() -> void:
 	else:
 		_motion.go_to(_motion.target_index())
 	_set_pressed_piece(null)
-
-
-static func _placed(piece: TouchPiece) -> Rect2:
-	var rect := piece.logical_rect()
-	rect.position += piece.position
-	return rect

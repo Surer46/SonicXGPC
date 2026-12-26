@@ -1,5 +1,5 @@
 class_name OptionsTouchView
-extends Node2D
+extends TouchScreenView
 ## Vista táctil de opciones (A217): pestañas en placas a la izquierda y las filas
 ## de la elegida en placas a la derecha, con arrastre e inercia si no caben.
 ##
@@ -75,10 +75,6 @@ var _cursor_tabs := false
 var _reordered := false
 var missing_assets: Array[String] = []
 
-var _view := Vector2i.ZERO
-var _safe := Rect2i()
-var _header_bottom := 0
-
 var _tab_labels: Array[String] = []
 var _tab := 0
 var _page := ""
@@ -88,9 +84,7 @@ var _rows: Array[Dictionary] = []
 var _items: Array[Dictionary] = []
 var _tab_items: Array[Dictionary] = []
 
-var _gesture := TouchGesture.new()
 var _motion := ScrollMotion.new()
-var _blink := TouchBlink.new()
 var _content_h := -1.0
 var _list_h := -1.0
 var _list := Rect2i()
@@ -107,13 +101,13 @@ var _press := Press.NONE
 var _press_index := -1
 var _press_delta := 0
 var _press_pos := Vector2.ZERO
-var _pressed_piece: TouchPiece = null
 var _tap_blocked := false
 var _scrolling := false
 var _bar_dragging := false
 
 
 func _init() -> void:
+	super()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_tabs_root = Node2D.new()
 	_tabs_root.name = "Tabs"
@@ -131,24 +125,6 @@ func _init() -> void:
 	_back.set_radius(BACK_RADIUS)
 	_back.set_icon("volver")
 	add_child(_back)
-
-	_gesture.pressed.connect(_on_pressed)
-	_gesture.tapped.connect(_on_tapped)
-	_gesture.drag_started.connect(_on_drag_started)
-	_gesture.dragged.connect(_on_dragged)
-	_gesture.drag_ended.connect(_on_drag_ended)
-	_gesture.cancelled.connect(_on_cancelled)
-
-
-func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
-	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
-		return
-	cancel_gesture()
-	_view = view_size
-	_safe = safe
-	_header_bottom = header_bottom
-	_apply_layout()
 
 
 func set_tabs(labels: Array[String], selected: int) -> void:
@@ -286,32 +262,12 @@ func _accept_row(index: int) -> void:
 			_press_button(index)
 
 
-func is_blinking() -> bool:
-	return _blink.is_running()
-
-
-func set_active(value: bool) -> void:
-	if visible == value:
-		return
-	cancel_gesture()
-	visible = value
-
-
-## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
-func cancel_gesture() -> void:
-	_gesture.cancel()
-	_blink.cancel()
-
-
 func handle_input(event: InputEvent) -> bool:
-	if not visible:
-		return false
-	if _blink.is_running():
-		return true
-	if _reordered and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+	if visible and not _blink.is_running() and _reordered \
+			and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		_reordered = false
 		return true
-	return _gesture.handle_event(event)
+	return super(event)
 
 
 func advance(delta: float) -> void:
@@ -319,17 +275,6 @@ func advance(delta: float) -> void:
 	if _motion.advance(delta):
 		_place_rows()
 	_blink.advance(delta)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
-		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
-			cancel_gesture()
 
 
 func row_ids() -> Array[String]:
@@ -706,14 +651,6 @@ func _target_at(pos: Vector2) -> Array:
 			var piece: TouchPiece = _items[i]["switch"] if type == "switch" else _items[i]["plate"]
 			return [Press.ROW, i, 0, piece]
 	return [Press.LIST, -1, 0, null]
-
-
-func _set_pressed_piece(piece: TouchPiece) -> void:
-	if _pressed_piece != null and is_instance_valid(_pressed_piece):
-		_pressed_piece.set_pressed(false)
-	_pressed_piece = piece
-	if _pressed_piece != null:
-		_pressed_piece.set_pressed(true)
 
 
 func _clear_press() -> void:

@@ -35,23 +35,13 @@ var suppressed: bool = false:
 
 var missing_assets: Array[String] = []
 
-var _hd_mirror: HdLayer.Mirror = null
 var _setup_done := false
-var _settings: UserSettings = null
-var _root: Node2D = null
-var _stick_node: Node2D = null
-var _stick_base: Sprite2D = null
-var _stick_knob: Sprite2D = null
-var _stick_arrows: Dictionary = {}
+var _rig := TouchRig.new(missing_assets, "MenuTouchControls")
 ## button_id -> {def, sprite, label, tex_normal, tex_pressed, fingers, rect, label_rect}
 var _buttons: Dictionary = {}
-var _stick_rect: Rect2i = Rect2i()
-var _safe_rect: Rect2i = Rect2i()
-var _controls_rect: Rect2i = Rect2i()
 
 var _stick_finger: int = -1
 var _stick_sector: int = -1
-var _stick_motion := StickMotion.new()
 var _active_dir: String = ""
 var _repeat_ticks: int = 0
 var _repeating: bool = false
@@ -59,10 +49,11 @@ var _repeating: bool = false
 
 func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSettings = null) -> void:
 	view_size = p_view_size if p_view_size.x > 0 and p_view_size.y > 0 else UiStyle.MENU_VIEW_WIDE
-	_settings = p_settings if p_settings != null else UserSettings.active()
+	_rig.settings = p_settings if p_settings != null else UserSettings.active()
 	missing_assets.clear()
 	release_all()
-	_clear_nodes()
+	_rig.clear(self)
+	_buttons.clear()
 	_build_nodes()
 	_setup_done = true
 	UserSettings.subscribe(self, apply_settings)
@@ -72,10 +63,7 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 func apply_settings() -> void:
 	if not _setup_done:
 		return
-	var s := _settings if _settings != null else UserSettings.active()
-	var alpha := clampf(float(s.touch_opacity) / 100.0, 0.0, 1.0)
-	if _root != null:
-		_root.modulate = Color(1.0, 1.0, 1.0, alpha)
+	_rig.apply_opacity()
 	_apply_layout()
 	_sync_visibility()
 
@@ -85,9 +73,9 @@ func sync_visibility() -> void:
 
 
 func _process(delta: float) -> void:
-	if _setup_done and (ScreenMode.safe_rect(view_size) != _safe_rect or ScreenMode.controls_rect(view_size) != _controls_rect):
+	if _setup_done and _rig.area_changed(view_size):
 		_apply_layout()
-	if _stick_motion.advance(delta):
+	if _rig.motion.advance(delta):
 		_update_stick_visuals()
 
 
@@ -120,7 +108,7 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if _stick_finger == -1 and Rect2(_stick_rect).has_point(touch.position):
+			if _stick_finger == -1 and Rect2(_rig.stick_rect).has_point(touch.position):
 				_stick_finger = touch.index
 				_update_stick(touch.position)
 				return true
@@ -170,23 +158,18 @@ func release_all() -> void:
 
 
 func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-			release_all()
-		NOTIFICATION_PREDELETE:
-			if _hd_mirror != null:
-				_hd_mirror.release()
+	if _rig.handle_notification(what):
+		release_all()
 
 
 func _exit_tree() -> void:
 	release_all()
-	if _hd_mirror != null:
-		_hd_mirror.release()
+	_rig.release_mirror()
 
 
 ## Copia en alta definición de los controles (A209).
 func hd_mirror() -> HdLayer.Mirror:
-	return _hd_mirror
+	return _rig.hd_mirror
 
 
 ## Los rótulos se quedan en la vista del juego y van por encima de la capa.
@@ -202,7 +185,7 @@ func _label_rects() -> Array[Rect2]:
 
 func piece_rect(piece_id: String) -> Rect2i:
 	if piece_id == TouchLayout.STICK_ID:
-		return _stick_rect
+		return _rig.stick_rect
 	if _buttons.has(piece_id):
 		return _buttons[piece_id]["rect"]
 	return Rect2i()
@@ -215,18 +198,18 @@ func active_direction() -> String:
 ## Destino de la perilla (lo que manda la palanca); lo usan las pruebas que ya
 ## existían. La posición dibujada, suavizada, está en stick_knob_drawn_offset().
 func stick_knob_offset() -> Vector2:
-	return _stick_motion.target()
+	return _rig.motion.target()
 
 
 ## Posición dibujada de la perilla, con decimales y suavizada (A194).
 func stick_knob_drawn_offset() -> Vector2:
-	return _stick_motion.drawn()
+	return _rig.motion.drawn()
 
 
 func occupied_rects() -> Array[Rect2]:
 	if not visible or suppressed:
 		return []
-	return compute_occupied_rects(view_size, _settings if _settings != null else UserSettings.active())
+	return compute_occupied_rects(view_size, _rig.current_settings())
 
 
 static func compute_occupied_rects(p_view: Vector2i, p_settings: UserSettings) -> Array[Rect2]:
@@ -263,48 +246,18 @@ static func _placed_rect(
 	return rect
 
 
-func _clear_nodes() -> void:
-	if _hd_mirror != null:
-		_hd_mirror.close()
-		_hd_mirror = null
-	for child in get_children():
-		remove_child(child)
-		child.free()
-	_root = null
-	_stick_node = null
-	_stick_base = null
-	_stick_knob = null
-	_stick_arrows.clear()
-	_buttons.clear()
-
-
 func _build_nodes() -> void:
-	_root = Node2D.new()
-	_root.name = "MenuTouchRoot"
-	add_child(_root)
-
-	_stick_node = Node2D.new()
-	_stick_node.name = "Stick"
-	_root.add_child(_stick_node)
-
-	_stick_base = _make_sprite("Base", _load_texture(TouchLayout.STICK_TEXTURES["base"]), _stick_node)
-	_stick_knob = _make_sprite("Knob", _load_texture(TouchLayout.STICK_TEXTURES["knob"]), _stick_node)
-
-	for dir_name in ["up", "down", "left", "right"]:
-		var arrow := _make_sprite("Arrow_%s" % dir_name, _load_texture(TouchLayout.STICK_TEXTURES[dir_name]), _stick_node)
-		arrow.visible = false
-		_stick_arrows[dir_name] = arrow
-
+	_rig.build(self, "MenuTouchRoot")
 	for def in TouchLayout.MENU_BUTTON_DEFS:
 		var id := str(def["id"])
-		var tex_normal := _load_texture(str(def["texture"]))
-		var tex_pressed := _load_texture(str(def["texture_pressed"]))
-		var sprite := _make_sprite("Button_%s" % id, tex_normal, _root)
+		var tex_normal := _rig.load_texture(str(def["texture"]))
+		var tex_pressed := _rig.load_texture(str(def["texture_pressed"]))
+		var sprite := _rig.make_sprite("Button_%s" % id, tex_normal, _rig.root)
 		var label := UiText.new()
 		label.name = "Label_%s" % id
 		label.text = str(def["label"])
 		label.align = UiText.Align.CENTER
-		_root.add_child(label)
+		_rig.root.add_child(label)
 		_buttons[id] = {
 			"def": def,
 			"sprite": sprite,
@@ -315,42 +268,20 @@ func _build_nodes() -> void:
 			"rect": Rect2i(),
 		}
 
-	_reset_stick_visuals()
-	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, _label_rects)
-
-
-func _make_sprite(node_name: String, tex: Texture2D, parent: Node) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.name = node_name
-	s.centered = false
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s.texture = tex
-	parent.add_child(s)
-	return s
-
-
-func _load_texture(path: String) -> Texture2D:
-	if path == "" or not ResourceLoader.exists(path):
-		missing_assets.append(path)
-		push_error("MenuTouchControls: falta la imagen %s" % path)
-		return null
-	return load(path) as Texture2D
+	_rig.relayout_stick()
+	_update_stick_visuals()
+	_rig.mirror(_label_rects)
 
 
 func _apply_layout() -> void:
-	var s := _settings if _settings != null else UserSettings.active()
+	var s := _rig.current_settings()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
-	var safe := ScreenMode.safe_rect(view_size)
-	var bounds := ScreenMode.controls_rect(view_size)
-	_safe_rect = safe
-	_controls_rect = bounds
+	_rig.read_area(view_size)
+	var safe := _rig.safe_rect
+	var bounds := _rig.controls_rect
 
 	var stick_eff := s.effective_touch_size(aspect, TouchLayout.STICK_ID)
-	var stick_scale := TouchLayout.scale_factor(stick_eff)
-	_stick_rect = _placed_rect(TouchLayout.STICK_ID, stick_eff, safe, bounds, s, aspect)
-	if _stick_node != null:
-		_stick_node.position = Vector2(_stick_rect.position)
-		_stick_node.scale = Vector2(stick_scale, stick_scale)
+	_rig.place_stick(_placed_rect(TouchLayout.STICK_ID, stick_eff, safe, bounds, s, aspect), stick_eff)
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	for id in _buttons.keys():
@@ -372,7 +303,8 @@ func _apply_layout() -> void:
 
 	# Cambió la disposición o el modo: sin animación pendiente (A194, A223).
 	# No se toca la dirección activa: el dedo y las acciones siguen como estaban.
-	_reset_stick_visuals()
+	_rig.relayout_stick()
+	_update_stick_visuals()
 
 
 func _sync_visibility() -> void:
@@ -384,13 +316,11 @@ func _sync_visibility() -> void:
 
 
 func _update_stick(pos: Vector2) -> void:
-	var s := _settings if _settings != null else UserSettings.active()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
-	var scale_f := TouchLayout.scale_factor(s.effective_touch_size(aspect, TouchLayout.STICK_ID))
-	var center := Vector2(_stick_rect.position) + Vector2(_stick_rect.size) * 0.5
-	var local_delta := (pos - center) / maxf(scale_f, 0.01)
+	var size_percent := _rig.current_settings().effective_touch_size(aspect, TouchLayout.STICK_ID)
+	var local_delta := _rig.stick_delta(pos, size_percent)
 	var dist := local_delta.length()
-	var is_directional := s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL
+	var is_directional := _rig.is_directional()
 
 	var next_dir := ""
 	var free_knob := local_delta.limit_length(TouchLayout.STICK_MAX_TRAVEL)
@@ -414,7 +344,7 @@ func _update_stick(pos: Vector2) -> void:
 		_stick_sector = -1
 
 	var snapped_knob := StickMotion.snapped_offset(SECTOR_DIRS.find(next_dir), SECTOR_DIRS.size())
-	_stick_motion.aim(free_knob, snapped_knob, is_directional)
+	_rig.motion.aim(free_knob, snapped_knob, is_directional)
 	if next_dir != _active_dir:
 		_active_dir = next_dir
 		_repeat_ticks = 0
@@ -426,37 +356,20 @@ func _update_stick(pos: Vector2) -> void:
 		_update_stick_visuals()
 
 
-## Suelta la palanca: el destino vuelve al centro y la perilla lo alcanza según
-## el modo (StickMotion). Con snap = true (ocultar, pausar, cambiar de escena)
-## se centra al instante, sin animación pendiente (A194).
+## Suelta la palanca; snap = sin animación (TouchRig.release_stick).
 func _reset_stick(snap := false) -> void:
 	_stick_sector = -1
 	_active_dir = ""
 	_repeat_ticks = 0
 	_repeating = false
-	_stick_motion.release()
-	if snap:
-		_stick_motion.reset()
-	_update_stick_visuals()
-
-
-func _reset_stick_visuals() -> void:
-	var s := _settings if _settings != null else UserSettings.active()
-	_stick_motion.relayout(s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL)
+	_rig.release_stick(snap)
 	_update_stick_visuals()
 
 
 func _update_stick_visuals() -> void:
-	if _stick_knob != null:
-		var rest := Vector2(
-			(TouchLayout.STICK_BASE_SIZE.x - TouchLayout.STICK_KNOB_SIZE.x) * 0.5,
-			(TouchLayout.STICK_BASE_SIZE.y - TouchLayout.STICK_KNOB_SIZE.y) * 0.5
-		)
-		var drawn := _stick_motion.drawn()
-		_stick_knob.position = Vector2(roundi(rest.x + drawn.x), roundi(rest.y + drawn.y))
-		_stick_knob.set_meta(HdLayer.EXACT_POSITION, rest + drawn)
-	for dir_name in _stick_arrows.keys():
-		(_stick_arrows[dir_name] as Sprite2D).visible = (dir_name == _active_dir)
+	_rig.draw_knob()
+	for dir_name in _rig.stick_arrows.keys():
+		(_rig.stick_arrows[dir_name] as Sprite2D).visible = (dir_name == _active_dir)
 
 
 func _sync_button_visual(entry: Dictionary) -> void:

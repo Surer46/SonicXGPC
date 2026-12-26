@@ -1,5 +1,5 @@
 class_name SoundTestTouchView
-extends Node2D
+extends TouchScreenView
 ## Vista táctil de Sound Test (A216): dos pestañas en placas, lista en placas
 ## con arrastre e inercia, barra de posición y panel de reproducción.
 ##
@@ -57,11 +57,6 @@ var show_cursor := false:
 			_refresh_cursor()
 var _focus := Focus.LIST
 var _playing_id := ""
-var _blink := TouchBlink.new()
-
-var _view := Vector2i.ZERO
-var _safe := Rect2i()
-var _header_bottom := 0
 
 var _items: Array[Dictionary] = []
 var _selected := 0
@@ -75,7 +70,6 @@ var _now_time_tot := "0:00"
 var _music_active := false
 var _music_paused := false
 
-var _gesture := TouchGesture.new()
 var _motion := ScrollMotion.new()
 var _configured_count := -1
 var _configured_row_step := 0.0
@@ -122,7 +116,6 @@ var _back: TouchRoundButton = null
 enum PressKind { NONE, BACK, MEDAL, TAB, ROW }
 var _press_kind := PressKind.NONE
 var _press_index := -1
-var _pressed_piece: TouchPiece = null
 var _tap_blocked := false
 var _list_dragging := false
 var _last_revealed := -1
@@ -183,25 +176,9 @@ class IconPiece extends TouchPiece:
 
 
 func _init() -> void:
+	super()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_nodes()
-	_gesture.pressed.connect(_on_pressed)
-	_gesture.tapped.connect(_on_tapped)
-	_gesture.drag_started.connect(_on_drag_started)
-	_gesture.dragged.connect(_on_dragged)
-	_gesture.drag_ended.connect(_on_drag_ended)
-	_gesture.cancelled.connect(_on_cancelled)
-
-
-func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
-	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
-		return
-	cancel_gesture()
-	_view = view_size
-	_safe = safe
-	_header_bottom = header_bottom
-	_apply_layout()
 
 
 func set_tabs(labels: Array[String], selected: int) -> void:
@@ -238,14 +215,9 @@ func set_playback(
 	_refresh_playback()
 
 
-func set_active(value: bool) -> void:
-	if visible == value:
-		return
-	cancel_gesture()
-	visible = value
-	if value:
-		_motion.reveal(_selected)
-		_refresh_all()
+func _on_shown() -> void:
+	_motion.reveal(_selected)
+	_refresh_all()
 
 
 func set_playing(id: String) -> void:
@@ -257,10 +229,6 @@ func set_playing(id: String) -> void:
 
 func focus() -> Focus:
 	return _focus
-
-
-func is_blinking() -> bool:
-	return _blink.is_running()
 
 
 ## Mando (A221): la lista, encima las pestañas y a la derecha el medallón.
@@ -324,14 +292,6 @@ func cancel_gesture() -> void:
 		_list_dragging = false
 
 
-func handle_input(event: InputEvent) -> bool:
-	if not visible:
-		return false
-	if _blink.is_running():
-		return true
-	return _gesture.handle_event(event)
-
-
 func advance(delta: float) -> void:
 	_gesture.advance(delta)
 	_blink.advance(delta)
@@ -343,17 +303,6 @@ func advance(delta: float) -> void:
 		(item["plate"] as TouchPlate).advance(delta)
 	for item in _row_items:
 		(item["plate"] as TouchPlate).advance(delta)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
-		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
-			cancel_gesture()
 
 
 func scroll_position() -> float:
@@ -793,14 +742,6 @@ func _slot_for_index(index: int) -> int:
 	return slot if slot >= 0 and slot < _row_items.size() else -1
 
 
-func _set_pressed_piece(piece: TouchPiece) -> void:
-	if _pressed_piece != null and is_instance_valid(_pressed_piece):
-		_pressed_piece.set_pressed(false)
-	_pressed_piece = piece
-	if _pressed_piece != null:
-		_pressed_piece.set_pressed(true)
-
-
 func _clear_press() -> void:
 	_set_pressed_piece(null)
 	_press_kind = PressKind.NONE
@@ -901,11 +842,3 @@ func _load_texture(path: String) -> Texture2D:
 		push_error("SoundTestTouchView: falta la imagen %s" % path)
 		return null
 	return load(path) as Texture2D
-
-
-static func _placed(piece: TouchPiece) -> Rect2:
-	if piece == null:
-		return Rect2()
-	var rect := piece.logical_rect()
-	rect.position += piece.position
-	return rect

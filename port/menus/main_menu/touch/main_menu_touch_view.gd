@@ -1,5 +1,5 @@
 class_name MainMenuTouchView
-extends Node2D
+extends TouchScreenView
 ## Vista táctil del menú principal (A210): carrusel de medallones.
 ##
 ## Solo dibujo y gestos. Recibe las opciones visibles y la elegida, y avisa con
@@ -64,19 +64,13 @@ var missing_assets: Array[String] = []
 ## el medallón del centro es estado y siempre se ve elegido.
 var show_cursor := false
 
-var _blink := TouchBlink.new()
 var _options: Array[Dictionary] = []
 ## Por opción: {medal, art, figure, locked_text, label}.
 var _items: Array[Dictionary] = []
 var _motion := CarouselMotion.new()
-var _gesture := TouchGesture.new()
-var _view := Vector2i.ZERO
-var _safe := Rect2i()
-var _header_bottom := 0
 var _center := Vector2.ZERO
 var _center_radius := CENTER_RADIUS
 var _spacing := float(MAX_SPACING)
-var _pressed_piece: TouchPiece = null
 
 var _ribbon: TouchRibbon = null
 var _medals_root: Node2D = null
@@ -86,6 +80,7 @@ var _back: TouchRoundButton = null
 
 
 func _init() -> void:
+	super()
 	_ribbon = TouchRibbon.new()
 	_ribbon.name = "Ribbon"
 	add_child(_ribbon)
@@ -105,13 +100,6 @@ func _init() -> void:
 	_back.set_icon("volver")
 	add_child(_back)
 
-	_gesture.pressed.connect(_on_pressed)
-	_gesture.tapped.connect(_on_tapped)
-	_gesture.drag_started.connect(_on_drag_started)
-	_gesture.dragged.connect(_on_dragged)
-	_gesture.drag_ended.connect(_on_drag_ended)
-	_gesture.cancelled.connect(_on_cancelled)
-
 
 ## options: {id, label, locked[, thumbnail]} de las opciones visibles, en orden.
 func set_options(options: Array[Dictionary], selected: int) -> void:
@@ -130,49 +118,19 @@ func set_options(options: Array[Dictionary], selected: int) -> void:
 		_apply_spacing()
 
 
-func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
-	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
-		return
-	cancel_gesture()
-	_view = view_size
-	_safe = safe
-	_header_bottom = header_bottom
-
+func _apply_layout() -> void:
 	@warning_ignore("integer_division")
-	var cx := safe.position.x + safe.size.x / 2
-	_center = Vector2(cx, safe.end.y - CENTER_FROM_BOTTOM)
+	var cx := _safe.position.x + _safe.size.x / 2
+	_center = Vector2(cx, _safe.end.y - CENTER_FROM_BOTTOM)
 	_center_radius = SIDE_RADIUS
 	for radius in TouchAssets.sizes_of("medallon_aro_", "_normal"):
-		if radius <= mini(CENTER_RADIUS, int(_center.y) - header_bottom - HEADER_GAP):
+		if radius <= mini(CENTER_RADIUS, int(_center.y) - _header_bottom - HEADER_GAP):
 			_center_radius = maxi(_center_radius, radius)
 
-	_title.position = Vector2(cx, safe.end.y - TITLE_FROM_BOTTOM)
-	_dots.position = Vector2(cx, safe.end.y - DOTS_FROM_BOTTOM)
-	_back.position = Vector2(safe.end - Vector2i(BACK_FROM_CORNER, BACK_FROM_CORNER))
+	_title.position = Vector2(cx, _safe.end.y - TITLE_FROM_BOTTOM)
+	_dots.position = Vector2(cx, _safe.end.y - DOTS_FROM_BOTTOM)
+	_back.position = Vector2(_safe.end - Vector2i(BACK_FROM_CORNER, BACK_FROM_CORNER))
 	_apply_spacing()
-
-
-## Muestra u oculta la vista; al cambiar, el gesto en curso se cancela.
-func set_active(value: bool) -> void:
-	if visible == value:
-		return
-	cancel_gesture()
-	visible = value
-
-
-## Cancela el gesto y el parpadeo en curso: la acción no ocurre.
-func cancel_gesture() -> void:
-	_gesture.cancel()
-	_blink.cancel()
-
-
-func handle_input(event: InputEvent) -> bool:
-	if not visible:
-		return false
-	if _blink.is_running():
-		return true
-	return _gesture.handle_event(event)
 
 
 ## Mando (A221): izquierda y derecha giran el carrusel; aceptar hace lo mismo que
@@ -217,17 +175,6 @@ func advance(delta: float) -> void:
 	if _motion.advance(delta):
 		_refresh()
 	_blink.advance(delta)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, \
-		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_EXIT_TREE:
-			cancel_gesture()
 
 
 func selected_index() -> int:
@@ -323,7 +270,7 @@ func _build_item(option: Dictionary) -> Dictionary:
 		icon = _load_texture(str(art_def["icon"]))
 	elif art_def.has("piece"):
 		icon = TouchAssets.texture(str(art_def["piece"]))
-	var art := _make_sprite(item_medal, "Art", icon)
+	var art := MenuTextures.make_sprite(item_medal, "Art", icon)
 	var figure: Texture2D = _load_texture(SONIC_PATH) if id == SONIC_OPTION_ID else null
 
 	var locked_text := UiText.new()
@@ -406,12 +353,7 @@ func _piece_at(pos: Vector2) -> TouchPiece:
 	return null
 
 
-func _set_pressed_piece(piece: TouchPiece) -> void:
-	if _pressed_piece != null and is_instance_valid(_pressed_piece):
-		_pressed_piece.set_pressed(false)
-	_pressed_piece = piece
-	if _pressed_piece != null:
-		_pressed_piece.set_pressed(true)
+func _on_pressed_piece_changed() -> void:
 	_refresh()
 
 
@@ -468,22 +410,6 @@ func _load_texture(path: String) -> Texture2D:
 		push_error("MainMenuTouchView: falta la imagen %s" % path)
 		return null
 	return load(path) as Texture2D
-
-
-static func _make_sprite(parent: Node, node_name: String, tex: Texture2D) -> Sprite2D:
-	var sprite := Sprite2D.new()
-	sprite.name = node_name
-	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.texture = tex
-	parent.add_child(sprite)
-	return sprite
-
-
-static func _placed(piece: TouchPiece) -> Rect2:
-	var rect := piece.logical_rect()
-	rect.position += piece.position
-	return rect
 
 
 static func _text_rect(text_node: UiText) -> Rect2:

@@ -811,15 +811,7 @@ func _go_back_to_main_menu() -> void:
 
 
 func _apply_fade_visuals() -> void:
-	if _fade_rect == null:
-		return
-	if phase == Phase.FADE_OUT:
-		var alpha := clampf(float(fade_tick) / float(FADE_OUT_TICKS), 0.0, 1.0)
-		_fade_rect.visible = true
-		_fade_rect.color = Color(1.0, 1.0, 1.0, alpha)
-	else:
-		_fade_rect.visible = false
-		_fade_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	MenuScreenSetup.show_fade(_fade_rect, phase == Phase.FADE_OUT, fade_tick, FADE_OUT_TICKS)
 
 
 func _sync_views() -> void:

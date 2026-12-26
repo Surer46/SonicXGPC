@@ -57,8 +57,8 @@ var _banner_rect: Rect2 = Rect2()
 
 func setup(p_assets) -> void:
 	_assets = p_assets
-	_left_arrow = _make_sprite("NavArrowLeft", _assets.arrow_left)
-	_right_arrow = _make_sprite("NavArrowRight", _assets.arrow_right)
+	_left_arrow = MenuTextures.make_sprite(self, "NavArrowLeft", _assets.arrow_left)
+	_right_arrow = MenuTextures.make_sprite(self, "NavArrowRight", _assets.arrow_right)
 	_banner_text = _make_text("DeleteBannerText", UiText.Align.CENTER, LABEL_DELETE_MODE)
 	_banner_text.selected = false
 	_banner_text.visible = false
@@ -158,16 +158,6 @@ func indicator_bar_rect() -> Rect2:
 
 func confirm_window() -> ClassicConfirm:
 	return _confirm
-
-
-func _make_sprite(node_name: String, tex: Texture2D) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.name = node_name
-	sp.centered = false
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.texture = tex
-	add_child(sp)
-	return sp
 
 
 func _make_text(node_name: String, alignment: UiText.Align, value: String) -> UiText:

@@ -1,25 +1,11 @@
 class_name PauseOptionsClassicView
-extends Node2D
+extends OptionsListView
 ## Vista clásica de OPTIONS dentro de la pausa (A117): lista plana o tabla de
 ## CONTROLS dentro del recuadro de PauseMenu.
 ##
 ## Solo dibujo y lectura de teclado, mando y ratón. Recibe las filas, la
 ## selección y los valores ya calculados y avisa con señales: no cambia valores,
 ## no suena y no decide qué filas salen.
-
-## Cursor: dx y dy valen -1, 0 o 1.
-signal cursor_requested(dx: int, dy: int)
-signal accept_requested
-signal back_requested
-signal row_clicked(row: int)
-signal arrow_clicked(row: int, delta: int)
-## Clic en la tabla de CONTROLS. activated: hay que actuar sobre la fila; si no,
-## empezó una captura.
-signal controls_clicked(activated: bool)
-## Peticiones de la tabla de CONTROLS.
-signal controls_settings_changed
-signal move_hud_requested
-signal controls_back_requested
 
 const WIDTH_GENERAL := 232
 const WIDTH_WIDE := 264
@@ -31,31 +17,8 @@ const BACK_GAP := 4
 const CONTROLS_ACTION_Y := 187
 const CONTROLS_BACK_Y := 203
 
-var _view := UiStyle.MENU_VIEW_WIDE
 var _box := Rect2i()
 var _back_row := false
-var _rows: Array[Dictionary] = []
-var _option_rows: Array[UiOptionRow] = []
-var _controls: OptionsControlsTab = null
-var _list_scroll_active := false
-var _visible_count := 0
-var _retired: Array[Node] = []
-var _hold := UiHoldRepeat.new()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		flush_retired()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_hold.stop()
-
-
-## Libera las filas retiradas (no se hace al retirarlas: pueden estar avisando).
-func flush_retired() -> void:
-	for node in _retired:
-		if is_instance_valid(node):
-			node.free()
-	_retired.clear()
 
 
 func clear_rows() -> void:
@@ -121,10 +84,6 @@ func box_size(controls_page: bool, back_row: bool) -> Vector2i:
 	return Vector2i(WIDTH_GENERAL + (OptionRows.SUB_INDENT if sub else 0), h)
 
 
-func set_layout(view_size: Vector2i, _header_bottom: int = 0) -> void:
-	_view = view_size
-
-
 func set_box(box: Rect2i, back_row: bool) -> void:
 	_box = box
 	_back_row = back_row
@@ -172,14 +131,6 @@ func arrange(selected_row: int, scroll_offset: int) -> int:
 	return 0
 
 
-## La fila elegida ha quedado fuera de la parte desplazada que se ve.
-func needs_scroll_to(selected_row: int, scroll_offset: int) -> bool:
-	if not _list_scroll_active or _option_rows.is_empty():
-		return false
-	var sel := clampi(selected_row, 0, _option_rows.size() - 1)
-	return sel < scroll_offset or sel >= scroll_offset + _visible_count
-
-
 ## values: id -> texto del valor de cada fila de la lista.
 func show_selection(selected_row: int, values: Dictionary) -> void:
 	if _controls != null:
@@ -200,14 +151,6 @@ func set_active(value: bool) -> void:
 		_hold.stop()
 	if _controls != null:
 		_controls.visible = value
-
-
-## Un tick: con una barra elegida, mantener pulsado sigue cambiándola.
-func step() -> void:
-	var delta := _hold.step()
-	if delta != 0 and _option_rows.any(func(r: UiOptionRow) -> bool:
-			return r.visible and r.selected and r.has_bar()):
-		cursor_requested.emit(delta, 0)
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -243,19 +186,6 @@ func band_rect(selected_row: int) -> Rect2:
 			_box.size.x - 12, _text_h() + 2)
 
 
-func controls_tab() -> OptionsControlsTab:
-	return _controls
-
-
-func row_count() -> int:
-	return _controls.row_count() if _controls != null else _rows.size()
-
-
-func option_row(row_id: String) -> UiOptionRow:
-	for i in _option_rows.size():
-		if str(_rows[i]["id"]) == row_id:
-			return _option_rows[i]
-	return null
 
 
 ## Textos de la tabla o de las filas, en coordenadas de vista.
