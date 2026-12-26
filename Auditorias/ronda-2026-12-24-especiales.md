@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 26 · cerradas 26 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 27 · cerradas 27 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 19:59
+- **Actualizado:** 2026-12-25 20:11
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -32,3 +32,4 @@
 | T324 | A331: observaciones de Zuy del 25-dic (resorte, Tails, música, TIME, Fang, fundidos y contacto) | aceptada | Mecánico | 1 | 0 | 3577 files changed, 265938 insertions(+), 9876 deletions(-) | [auditoría](auditoria-2026-12-25-T324.md) |
 | T325 | A332: RESTART bloqueado en las fases especiales y fondo correcto desde la tarjeta | aceptada | Mecánico | 1 | 0 | 3581 files changed, 266108 insertions(+), 9877 deletions(-) | [auditoría](auditoria-2026-12-25-T325.md) |
 | T326 | A333: velocidad constante en las cinemáticas, forma fija por partida, monitores y fondo de la presentación | aceptada | Mecánico | 1 | 0 | 3585 files changed, 266494 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T326.md) |
+| T327 | A336: el botón de volver cierra la pregunta abierta en Data Select táctil | aceptada | Mecánico | 1 | 0 | 3587 files changed, 266650 insertions(+), 9992 deletions(-) | [auditoría](auditoria-2026-12-25-T327.md) |
