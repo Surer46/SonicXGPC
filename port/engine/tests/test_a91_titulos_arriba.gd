@@ -319,6 +319,7 @@ func test_opciones_titulo_arriba_pestanas_back_y_editor() -> Variant:
 							if opt.in_layout_editor():
 								var cancel_r := opt.layout_editor().button_hit_rect("cancel")
 								opt.handle_input(_touch(cancel_r.get_center(), true, 0, 0))
+								(opt.layout_editor().bar() as LayoutEditorTouchBar).advance(1.0)
 						opt.handle_input(_key(KEY_ESCAPE, true))
 
 				if err != "":

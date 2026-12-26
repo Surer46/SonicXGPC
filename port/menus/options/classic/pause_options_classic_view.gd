@@ -94,7 +94,7 @@ func set_rows(rows: Array[Dictionary]) -> void:
 		var row := UiOptionRow.new()
 		row.name = "Row_%s" % str(row_def["id"])
 		row.label = str(row_def["label"])
-		var is_cycle := str(row_def["id"]) != "controls" and str(row_def["id"]) != "back"
+		var is_cycle := not ["controls", "back", OptionRows.ROW_MOVE_FPS].has(str(row_def["id"]))
 		row.has_value = is_cycle
 		row.can_cycle = is_cycle
 		var spec := OptionValues.bar_spec(str(row_def["id"]))

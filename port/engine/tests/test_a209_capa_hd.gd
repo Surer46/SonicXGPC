@@ -288,7 +288,7 @@ func test_rotulos_y_editor_quedan_encima() -> Variant:
 	var ed := LayoutEditor.new()
 	ed.setup(LayoutEditor.Mode.CONTROLS, WIDE, UserSettings.active(), HudLayout.MOBILE, null)
 	var covers := ed.preview_touch().cover_rects
-	var done := ed.button_hit_rect("done").grow(-LayoutEditor.BUTTON_HIT_PAD)
+	var done := ed.bar().occupied_rects()[-1]
 	if err == "" and not covers.has(done):
 		err = "DONE no está entre lo que tapa a los controles: %s" % str(covers)
 	ed.free()

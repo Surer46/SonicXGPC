@@ -282,17 +282,17 @@ func test_editor_arrastre_limites_solape_done_cancel_reset() -> Variant:
 	# RESET vuelve a (0,0) en el editor SIN guardar todavía en settings.
 	var saved_flags: Array[bool] = []
 	ed.closed.connect(func(saved: bool) -> void: saved_flags.append(saved))
-	ed.handle_input(_touch(ed.button_hit_rect("done").get_center(), true, 0))
+	_press_button(ed, "done")
 	var saved_after_done := s.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "stick")
 	ed.free()
 
 	# Reabrir, pulsar RESET y luego CANCEL -> no debe perder lo guardado.
 	var ed2 := LayoutEditor.new()
 	ed2.setup(LayoutEditor.Mode.CONTROLS, WIDE, s, HudLayout.MOBILE, null)
-	ed2.handle_input(_touch(ed2.button_hit_rect("reset").get_center(), true, 0))
+	_press_button(ed2, "reset")
 	var working_after_reset := ed2.working_offset("stick")
 	var settings_before_done := s.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "stick")
-	ed2.handle_input(_touch(ed2.button_hit_rect("cancel").get_center(), true, 0))
+	_press_button(ed2, "cancel")
 	var settings_after_cancel := s.touch_offset(ScreenMode.Aspect.ASPECT_16_9, "stick")
 	ed2.free()
 
@@ -311,6 +311,13 @@ func test_editor_arrastre_limites_solape_done_cancel_reset() -> Variant:
 			str(working_after_reset), str(settings_before_done), str(settings_after_cancel)
 		]
 	return true
+
+
+## Toca un botón y espera a que acabe su parpadeo.
+static func _press_button(ed: LayoutEditor, id: String) -> void:
+	ed.handle_input(_touch(ed.button_hit_rect(id).get_center(), true, 0))
+	if ed.bar() is LayoutEditorTouchBar:
+		(ed.bar() as LayoutEditorTouchBar).advance(1.0)
 
 
 func test_guardar_cargar_por_vista_y_disposicion_y_sanitizar() -> Variant:

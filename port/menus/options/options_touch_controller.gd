@@ -133,6 +133,8 @@ func activate_button(id: String) -> void:
 			_screen._open_editor(LayoutEditor.Mode.CONTROLS)
 		"move_hud":
 			_screen._open_editor(LayoutEditor.Mode.HUD)
+		OptionRows.ROW_MOVE_FPS:
+			_screen._open_editor(LayoutEditor.Mode.FPS)
 		"reset":
 			_screen.settings().reset_touch_and_hud()
 			_screen._on_subpage_settings_changed()

@@ -464,6 +464,8 @@ func test_pestanas_y_pagina_tactil_de_la_pausa() -> Variant:
 		err += "sin editor; "
 	else:
 		_tap(menu, editor.button_hit_rect("done").get_center())
+		if editor.bar() is LayoutEditorTouchBar:
+			(editor.bar() as LayoutEditorTouchBar).advance(1.0)
 		err += _heard("DONE en el editor", ACCEPT)
 	_restore(state, menu)
 	return _result(err)
@@ -515,6 +517,8 @@ func test_editor_desde_options_suena_una_vez() -> Variant:
 	var err := _heard("aceptar pieza", ACCEPT)
 	screen.handle_input(_key(KEY_ENTER))
 	err += _heard("DONE", ACCEPT)
+	if screen.in_layout_editor():
+		(screen.layout_editor().bar() as LayoutEditorTouchBar).advance(1.0)
 	if screen.in_layout_editor():
 		err += "el editor sigue abierto; "
 	_restore(state, screen)

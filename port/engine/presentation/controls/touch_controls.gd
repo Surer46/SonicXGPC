@@ -100,7 +100,6 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 	_build_nodes()
 	_setup_done = true
 	UserSettings.subscribe(self, apply_settings)
-	ScreenOccupancy.register(self)
 	apply_settings()
 
 
@@ -294,18 +293,6 @@ func piece_rect(piece_id: String) -> Rect2i:
 	return Rect2i()
 
 
-## Zonas que tapan la palanca y los botones visibles (ver ScreenOccupancy).
-func screen_occupied_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	if not visible or not _setup_done:
-		return out
-	out.append(Rect2(_stick_rect))
-	for id: String in _buttons:
-		if is_button_visible(id):
-			out.append(Rect2(piece_rect(id)))
-	return out
-
-
 ## Destino de la perilla (lo que manda la palanca); lo usan las pruebas que ya
 ## existían. La posición dibujada, suavizada, está en stick_knob_drawn_offset().
 func stick_knob_offset() -> Vector2:
@@ -393,7 +380,15 @@ func _build_nodes() -> void:
 		_refresh_button(_buttons[id])
 
 	_reset_stick_visuals()
-	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, func() -> Array[Rect2]: return cover_rects)
+	_hd_mirror = HdLayer.Mirror.new(_root, TouchLayout.hd_piece, _covers)
+
+
+## Lo que va por encima de los controles; también el contador de FPS (A343).
+func _covers() -> Array[Rect2]:
+	var out := cover_rects.duplicate()
+	if ScreenOverlay.shown_rect.has_area():
+		out.append(ScreenOverlay.shown_rect)
+	return out
 
 
 func _make_sprite(node_name: String, tex: Texture2D, parent: Node) -> Sprite2D:

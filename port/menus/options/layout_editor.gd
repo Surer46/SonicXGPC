@@ -1,23 +1,24 @@
 class_name LayoutEditor
 extends Node2D
-## Editor único de posiciones para MOVE CONTROLS y MOVE HUD (A78).
+## Editor único de posiciones para MOVE CONTROLS, MOVE HUD (A78) y el contador de
+## FPS (A343).
 ##
 ## Muestra una vista quieta y oscurecida de un nivel entregada por port/menus,
-## «DRAG TO MOVE» y RESET, CANCEL y DONE en el centro de la pantalla. Cada pieza editable
+## «DRAG TO MOVE» y RESET, BACK y DONE (LayoutEditorBar). Cada pieza editable
 ## lleva marco (la elegida en amarillo). Se puede arrastrar con dedo o ratón,
 ## o cambiar de pieza y mover de 1 en 1 px con teclado o mando.
 
 signal closed(saved: bool)
 
-enum Mode { CONTROLS, HUD }
+enum Mode { CONTROLS, HUD, FPS }
 
 const DARKEN_LAYER := 5
 const OVERLAY_LAYER := 30
 const DARKEN_COLOR := Color(0.0, 0.0, 0.0, 0.35)
-const TITLE_TEXT := "DRAG TO MOVE"
-const CENTER_BLOCK_GAP := 8
-const BUTTON_GAP := 24
-const BUTTON_HIT_PAD := 4
+## Única pieza de Mode.FPS.
+const FPS_PIECE_ID := "fps"
+## Cuánto sube la barra de botones desde el medio de la pantalla.
+const BAR_RAISE := 10
 const FRAME_COLOR_NORMAL := Color(0.75, 0.75, 0.80, 0.90)
 const FRAME_COLOR_SELECTED := Color(0.97, 0.72, 0.06, 1.0)
 const HANDLE_BORDER_COLOR := Color(0.08, 0.08, 0.12, 1.0)
@@ -26,8 +27,6 @@ const HANDLE_HIT_SIZE := 20
 const WHEN_AVAILABLE_TEXT := "WHEN AVAILABLE"
 const LABEL_GAP := 2
 const MOUSE_POINTER_ID := -2
-const BUTTON_IDS := ["reset", "cancel", "done"]
-const BUTTON_LABELS := ["RESET", "CANCEL", "DONE"]
 
 var mode: Mode = Mode.CONTROLS
 var view_size: Vector2i = UiStyle.MENU_VIEW_WIDE
@@ -49,10 +48,9 @@ var _darken_layer: CanvasLayer = null
 var _darken_rect: ColorRect = null
 var _ui_layer: CanvasLayer = null
 var _frames_drawer: LayoutEditorFrames = null
-var _title_text: UiText = null
+var _bar: LayoutEditorBar = null
 var _size_label: UiText = null
 var _avail_label: UiText = null
-var _button_nodes: Array[UiText] = []
 
 var _piece_ids: Array[String] = []
 var _base_rects: Dictionary = {}
@@ -159,6 +157,11 @@ func piece_rect(piece_id: String) -> Rect2i:
 	return Rect2i(base.position + working_offset(piece_id), base.size)
 
 
+## El contador es pequeño para un dedo: se agarra desde cualquier punto de su campo.
+func _grab_rect(piece_id: String) -> Rect2:
+	return Rect2(safe_area_rect() if mode == Mode.FPS else piece_rect(piece_id))
+
+
 func resize_handle_rect(piece_id: String) -> Rect2i:
 	if mode != Mode.CONTROLS or piece_id == "":
 		return Rect2i()
@@ -191,8 +194,12 @@ func resize_handle_hit_rect(piece_id: String) -> Rect2:
 	return Rect2(float(hr.position.x) - pad, float(hr.position.y) - pad, float(HANDLE_HIT_SIZE), float(HANDLE_HIT_SIZE))
 
 
+func bar() -> LayoutEditorBar:
+	return _bar
+
+
 func title_node() -> UiText:
-	return _title_text
+	return _bar.title_node()
 
 
 func size_label_node() -> UiText:
@@ -212,13 +219,12 @@ func preview_hud() -> LevelHud:
 
 
 func button_hit_rect(button_id: String) -> Rect2:
-	var idx := BUTTON_IDS.find(button_id)
-	if idx < 0 or idx >= _button_nodes.size():
-		return Rect2()
-	return UiText.hit_rect(_button_nodes[idx], BUTTON_HIT_PAD)
+	return _bar.hit_rect(button_id)
 
 
 func safe_area_rect() -> Rect2i:
+	if mode == Mode.FPS:
+		return ScreenOverlay.field_rect(_settings.fps_position, ScreenMode.safe_rect(view_size))
 	var view_rect := Rect2i(Vector2i.ZERO, view_size)
 	if typeof(safe_area_override) == TYPE_RECT2I:
 		var ov: Rect2i = safe_area_override
@@ -261,6 +267,8 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	if UiInput.is_emulated_mouse(event):
 		return false
+	if _bar.is_busy():
+		return true
 	if event is InputEventScreenTouch or event is InputEventScreenDrag \
 			or event is InputEventMouseButton or event is InputEventMouseMotion:
 		return _handle_pointer_event(event)
@@ -309,15 +317,15 @@ func _handle_pointer_event(event: InputEvent) -> bool:
 	return false
 
 
-## Teclado o mando con el foco en RESET, CANCEL y DONE.
+## Teclado o mando con el foco en RESET, BACK y DONE.
 func _handle_button_bar(event: InputEvent) -> bool:
 	if UiInput.is_left(event):
-		selected_button = posmod(selected_button - 1, BUTTON_IDS.size())
+		selected_button = posmod(selected_button - 1, LayoutEditorBar.IDS.size())
 		MenuAudio.cursor()
 		_refresh_visuals()
 		return true
 	if UiInput.is_right(event):
-		selected_button = posmod(selected_button + 1, BUTTON_IDS.size())
+		selected_button = posmod(selected_button + 1, LayoutEditorBar.IDS.size())
 		MenuAudio.cursor()
 		_refresh_visuals()
 		return true
@@ -329,7 +337,7 @@ func _handle_button_bar(event: InputEvent) -> bool:
 		_refresh_visuals()
 		return true
 	if UiInput.is_accept(event):
-		_execute_button(BUTTON_IDS[selected_button])
+		_bar.choose(LayoutEditorBar.IDS[selected_button])
 		return true
 	return false
 
@@ -394,6 +402,7 @@ func reset_positions() -> void:
 func cancel() -> void:
 	_clear_pointer_state()
 	_release_live_hud()
+	_release_counter()
 	closed.emit(false)
 
 
@@ -405,11 +414,24 @@ func done() -> void:
 		for id in _piece_ids:
 			_settings.set_touch_piece_size(aspect, id, working_piece_size(id))
 			_settings.set_touch_offset(aspect, id, working_offset(id))
+	elif mode == Mode.FPS:
+		_settings.set_fps_offset(_settings.fps_position, working_offset(FPS_PIECE_ID))
 	else:
 		for id in _piece_ids:
 			_settings.set_hud_offset(aspect, hud_layout_name, id, working_offset(id))
 	_release_live_hud()
+	_release_counter()
 	closed.emit(true)
+
+
+func _release_counter() -> void:
+	if mode == Mode.FPS:
+		ScreenOverlay.edit_offset = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_release_counter()
 
 
 func _release_live_hud() -> void:
@@ -457,11 +479,12 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 				_refresh_visuals()
 				return true
 
-	for i in BUTTON_IDS.size():
-		if UiText.hit_rect(_button_nodes[i], BUTTON_HIT_PAD).has_point(pos):
+	for i in LayoutEditorBar.IDS.size():
+		var button_id := LayoutEditorBar.IDS[i]
+		if _bar.hit_rect(button_id).has_point(pos):
 			focus_in_buttons = true
 			selected_button = i
-			_execute_button(BUTTON_IDS[i])
+			_bar.choose(button_id)
 			return true
 
 	if mode == Mode.CONTROLS and not focus_in_buttons:
@@ -488,7 +511,7 @@ func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 
 	for idx in order:
 		var id := _piece_ids[idx]
-		if Rect2(piece_rect(id)).has_point(pos):
+		if _grab_rect(id).has_point(pos):
 			# Suena elegir la pieza, no arrastrarla.
 			if focus_in_buttons or idx != selected_piece_index:
 				MenuAudio.cursor()
@@ -659,6 +682,9 @@ func _overlaps_other(piece_id: String) -> bool:
 	# Las piezas fijas no se editan, pero tampoco se pueden tapar.
 	if mode == Mode.CONTROLS:
 		others.append_array(TouchLayout.FIXED_PIECE_IDS)
+	if mode != Mode.FPS and _bar.blocked_rects().any(
+			func(blocked: Rect2) -> bool: return blocked.intersects(Rect2(r))):
+		return true
 	for other_id: String in others:
 		if other_id == piece_id:
 			continue
@@ -668,16 +694,20 @@ func _overlaps_other(piece_id: String) -> bool:
 	return false
 
 
-func _execute_button(button_id: String) -> void:
+func _on_button_chosen(button_id: String) -> void:
+	if button_id == "cancel":
+		MenuAudio.back()
+	else:
+		MenuAudio.accept()
+
+
+func _on_button_activated(button_id: String) -> void:
 	match button_id:
 		"reset":
-			MenuAudio.accept()
 			reset_positions()
 		"cancel":
-			MenuAudio.back()
 			cancel()
 		"done":
-			MenuAudio.accept()
 			done()
 
 
@@ -698,10 +728,9 @@ func _clear_nodes() -> void:
 	_darken_rect = null
 	_ui_layer = null
 	_frames_drawer = null
-	_title_text = null
+	_bar = null
 	_size_label = null
 	_avail_label = null
-	_button_nodes.clear()
 
 
 func _mount_preview(p_preview_level: Node2D) -> void:
@@ -745,6 +774,8 @@ func _mount_preview(p_preview_level: Node2D) -> void:
 func _prepare_hud() -> void:
 	_preview_hud.suppress_hud_pause = true
 	_preview_hud.set_layout(hud_layout_name)
+	if mode == Mode.FPS:
+		return
 	_preview_hud.set_override_offsets({"stats": Vector2i.ZERO, "lives": Vector2i.ZERO, "effects": Vector2i.ZERO})
 
 
@@ -775,39 +806,23 @@ func _build_ui() -> void:
 	_avail_label.visible = false
 	_ui_layer.add_child(_avail_label)
 
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
-	var block_h := text_h * 2 + CENTER_BLOCK_GAP
-	@warning_ignore("integer_division")
-	var title_y := (view_size.y - block_h) / 2
-	var btn_y := title_y + text_h + CENTER_BLOCK_GAP
+	_bar = LayoutEditorTouchBar.new() if TouchAvailability.use_touch_view() else LayoutEditorBar.new()
+	_ui_layer.add_child(_bar)
+	_bar.layout(_bar_center())
+	_bar.chosen.connect(_on_button_chosen)
+	_bar.activated.connect(_on_button_activated)
 
-	_title_text = UiText.new()
-	_title_text.name = "Title"
-	_title_text.text = TITLE_TEXT
-	_title_text.align = UiText.Align.CENTER
-	@warning_ignore("integer_division")
-	_title_text.position = Vector2(view_size.x / 2, title_y)
-	_ui_layer.add_child(_title_text)
 
-	var widths: Array[int] = []
-	var total_w := 0
-	for lbl in BUTTON_LABELS:
-		var w := UiText.text_width(lbl)
-		widths.append(w)
-		total_w += w
-	total_w += BUTTON_GAP * (BUTTON_LABELS.size() - 1)
-
+## Un poco por encima del medio, libre de los controles de fábrica; con el contador, en la mitad que su campo deja libre.
+func _bar_center() -> Vector2i:
 	@warning_ignore("integer_division")
-	var cursor_x := (view_size.x - total_w) / 2
-	for i in BUTTON_LABELS.size():
-		var t := UiText.new()
-		t.name = "Btn_%s" % BUTTON_IDS[i]
-		t.text = BUTTON_LABELS[i]
-		t.align = UiText.Align.LEFT
-		t.position = Vector2(cursor_x, btn_y)
-		_ui_layer.add_child(t)
-		_button_nodes.append(t)
-		cursor_x += widths[i] + BUTTON_GAP
+	var center := view_size / 2
+	if mode == Mode.FPS:
+		@warning_ignore("integer_division")
+		center.y = view_size.y * (3 if ScreenOverlay.is_top(_settings.fps_position) else 1) / 4
+	else:
+		center.y -= BAR_RAISE
+	return center
 
 
 func _load_working_offsets() -> void:
@@ -826,6 +841,13 @@ func _load_working_offsets() -> void:
 			var base := _base_rect_for_piece(id)
 			_base_rects[id] = base
 			_working_offsets[id] = TouchLayout.clamp_offset(base, _settings.touch_offset(aspect, id), bounds)
+	elif mode == Mode.FPS:
+		_piece_ids.append(FPS_PIECE_ID)
+		var base := ScreenOverlay.corner_rect(_settings.fps_position, ScreenMode.safe_rect(view_size),
+				ScreenOverlay.counter_size(ScreenOverlay.counter_text()))
+		_base_rects[FPS_PIECE_ID] = base
+		_working_offsets[FPS_PIECE_ID] = TouchLayout.clamp_offset(
+				base, _settings.fps_offset(_settings.fps_position), bounds)
 	else:
 		for id in HudLayout.HUD_GROUPS:
 			_piece_ids.append(id)
@@ -846,6 +868,8 @@ func _apply_preview_offsets() -> void:
 	if mode == Mode.CONTROLS:
 		if _preview_touch != null:
 			_preview_touch.set_override_layout(_working_offsets, _working_sizes)
+	elif mode == Mode.FPS:
+		ScreenOverlay.edit_offset = working_offset(FPS_PIECE_ID)
 	else:
 		if _preview_hud != null:
 			_preview_hud.set_override_offsets(_working_offsets)
@@ -857,6 +881,8 @@ func _refresh_visuals() -> void:
 		var rects: Array[Rect2i] = []
 		for id in _piece_ids:
 			rects.append(piece_rect(id))
+		if mode == Mode.FPS:
+			rects.append(safe_area_rect())
 		_frames_drawer.rects = rects
 		_frames_drawer.selected_idx = -1 if focus_in_buttons else selected_piece_index
 		_frames_drawer.handle_rect = resize_handle_rect(sel_id) if (mode == Mode.CONTROLS and sel_id != "") else Rect2i()
@@ -873,8 +899,7 @@ func _refresh_visuals() -> void:
 				aux_texts.append(_avail_label)
 		_frames_drawer.sync_hd(OVERLAY_LAYER * 2, aux_texts, mode == Mode.CONTROLS)
 
-	for i in _button_nodes.size():
-		_button_nodes[i].selected = focus_in_buttons and (i == selected_button)
+	_bar.show_focus(selected_button if focus_in_buttons else -1)
 
 	if _preview_touch != null:
 		_preview_touch.cover_rects = _ui_rects()
@@ -886,9 +911,8 @@ func _ui_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if _frames_drawer != null:
 		out = _frames_drawer.covered_rects()
-	var texts: Array[UiText] = [_title_text, _size_label, _avail_label]
-	texts.append_array(_button_nodes)
-	for t in texts:
+	out.append_array(_bar.occupied_rects())
+	for t: UiText in [_size_label, _avail_label]:
 		var r := UiText.visible_rect(t)
 		if r.has_area():
 			out.append(r)

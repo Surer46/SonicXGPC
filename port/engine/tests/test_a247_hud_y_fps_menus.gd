@@ -1,6 +1,6 @@
 extends RefCounted
 ## A247: el HUD recoloca dígitos y piezas al cambiar de tamaño de vista, y el
-## contador de FPS esquiva los menús y no esquiva el HUD bajo las opciones táctiles.
+## contador de FPS esquiva los menús.
 
 const LEVEL_SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const TITLE_SCENE := preload("res://menus/title/title_screen.tscn")
@@ -252,31 +252,4 @@ static func test_fps_esquiva_todos_los_menus() -> Variant:
 	_restore(st)
 	if not failures.is_empty():
 		return "\n".join(failures)
-	return true
-
-
-static func test_opciones_pausa_tactil_tapa_hud() -> Variant:
-	var st := _isolate()
-	_devices(true, true, false)
-	var view := Vector2i(426, 240)
-	var sc: Node2D = LEVEL_SCENE.instantiate()
-	sc.setup(view, true, ReplayInput.new())
-	var hud: LevelHud = sc.hud
-	var before := hud.screen_occupied_rects()
-	var panel := PauseOptionsPanel.new()
-	panel.live_hud = func() -> LevelHud: return hud
-	panel.open(view, UserSettings.active(), true)
-	var covered := hud.covered_by_menu
-	var during := hud.screen_occupied_rects()
-	panel.free()
-	var restored := hud.covered_by_menu
-	var after := hud.screen_occupied_rects()
-	sc.free()
-	_restore(st)
-	if before.is_empty():
-		return "el HUD no reportó rects antes de abrir opciones"
-	if not covered or not during.is_empty():
-		return "con opciones táctiles abiertas el HUD sigue en ScreenOccupancy: %s" % str(during)
-	if restored or after.is_empty():
-		return "al cerrar opciones táctiles el HUD no volvió a ScreenOccupancy: %s" % str(after)
 	return true

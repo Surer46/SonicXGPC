@@ -36,6 +36,8 @@ const KEY_SCALING := "scaling"
 const KEY_SCANLINES := "scanlines"
 const KEY_FPS_COUNTER := "fps_counter"
 const KEY_FPS_POSITION := "fps_position"
+## Más el nombre de la esquina.
+const KEY_FPS_OFFSET := "fps_offset_"
 const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
@@ -99,6 +101,8 @@ var scaling: ScreenMode.Scaling = ScreenMode.DEFAULT_SCALING
 var scanlines: bool = false
 var fps_counter: bool = false
 var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
+## Cuánto se movió el contador desde cada esquina (A343): FpsPosition -> Vector2i.
+var fps_offsets: Dictionary = {}
 var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
 ## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
@@ -197,6 +201,7 @@ func reset_to_defaults() -> void:
 	scanlines = false
 	fps_counter = false
 	fps_position = FpsPosition.BOTTOM_RIGHT
+	fps_offsets.clear()
 	hud_style = HudStyle.PLUS
 	animation = AnimationStyle.SMOOTH
 	doomsday_form = DoomsdayForm.HYPER
@@ -275,6 +280,14 @@ func set_touch_offset(p_aspect: ScreenMode.Aspect, piece_id: String, offset: Vec
 	# No se recorta al guardar para conservar posiciones en franjas negras si
 	# cambia el tamaño o el escalado; se ajusta al dibujar con controls_rect.
 	(touch_offsets[key] as Dictionary)[piece_id] = offset
+
+
+func fps_offset(corner: FpsPosition) -> Vector2i:
+	return fps_offsets.get(corner, Vector2i.ZERO)
+
+
+func set_fps_offset(corner: FpsPosition, offset: Vector2i) -> void:
+	fps_offsets[corner] = offset
 
 
 func hud_offset(p_aspect: ScreenMode.Aspect, layout_name: String, group_id: String) -> Vector2i:
@@ -389,15 +402,7 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_scanlines) == TYPE_BOOL:
 			scanlines = raw_scanlines
 
-	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_COUNTER):
-		var raw_fps: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_COUNTER)
-		if typeof(raw_fps) == TYPE_BOOL:
-			fps_counter = raw_fps
-
-	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_POSITION):
-		var raw_corner: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_POSITION)
-		if typeof(raw_corner) == TYPE_STRING and FPS_POSITION_NAMES.has(raw_corner):
-			fps_position = FPS_POSITION_NAMES[raw_corner]
+	_load_fps_from(cfg)
 
 	if cfg.has_section_key(SECTION_VIDEO, KEY_HUD_STYLE):
 		var raw_hud_style: Variant = cfg.get_value(SECTION_VIDEO, KEY_HUD_STYLE)
@@ -408,6 +413,23 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
+
+
+func _load_fps_from(cfg: ConfigFile) -> void:
+	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_COUNTER):
+		var raw_fps: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_COUNTER)
+		if typeof(raw_fps) == TYPE_BOOL:
+			fps_counter = raw_fps
+
+	if cfg.has_section_key(SECTION_VIDEO, KEY_FPS_POSITION):
+		var raw_corner: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_POSITION)
+		if typeof(raw_corner) == TYPE_STRING and FPS_POSITION_NAMES.has(raw_corner):
+			fps_position = FPS_POSITION_NAMES[raw_corner]
+
+	for corner: String in FPS_POSITION_NAMES:
+		var raw_offset: Variant = cfg.get_value(SECTION_VIDEO, KEY_FPS_OFFSET + corner, Vector2i.ZERO)
+		if typeof(raw_offset) == TYPE_VECTOR2I:
+			set_fps_offset(FPS_POSITION_NAMES[corner], raw_offset)
 
 
 func _load_game_from(cfg: ConfigFile) -> void:
@@ -582,6 +604,8 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_VIDEO, KEY_SCANLINES, scanlines)
 	cfg.set_value(SECTION_VIDEO, KEY_FPS_COUNTER, fps_counter)
 	cfg.set_value(SECTION_VIDEO, KEY_FPS_POSITION, FPS_POSITION_NAMES.find_key(fps_position))
+	for corner: String in FPS_POSITION_NAMES:
+		cfg.set_value(SECTION_VIDEO, KEY_FPS_OFFSET + corner, fps_offset(FPS_POSITION_NAMES[corner]))
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
