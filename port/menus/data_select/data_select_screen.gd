@@ -267,7 +267,8 @@ func _slot_zone_bounds(data: Dictionary) -> Vector2i:
 	var min_z := clampi(first_idx if first_idx >= 0 else 0, 0, total - 1)
 	var max_z := total - 1
 	if not bool(data.get("game_complete", false)):
-		max_z = clampi(int(data.get("max_zone_index", min_z)), min_z, total - 1)
+		var reached := maxi(int(data.get("max_zone_index", min_z)), SaveStore.zone_opened_by(data))
+		max_z = clampi(reached, min_z, total - 1)
 	return Vector2i(min_z, max_z)
 
 
@@ -475,11 +476,7 @@ func _shown_scene() -> String:
 	var zone := int(_slot_zone_selection.get(selected_column, 0))
 	if zone < 0 or zone >= ActCatalog.ZONES.size():
 		return ""
-	var acts: Array = ActCatalog.ZONES[zone]["actos"]
-	var act := 0
-	if zone == _zone_index_by_id(str(data.get("zone_id", ""))):
-		act = clampi(int(data.get("act_index", 0)), 0, acts.size() - 1)
-	return str(acts[act].get("escena", ""))
+	return str(ActCatalog.ZONES[zone]["actos"][0].get("escena", ""))
 
 
 static func _is_dev_character(ch: Dictionary) -> bool:
@@ -533,14 +530,9 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 	var sel_zone := clampi(int(_slot_zone_selection.get(col, bounds.x)), bounds.x, bounds.y)
 	_slot_zone_selection[col] = sel_zone
 	var zone_dict: Dictionary = ActCatalog.ZONES[sel_zone] if sel_zone < ActCatalog.ZONES.size() else {}
-	var saved_zone_idx := _zone_index_by_id(str(data.get("zone_id", "")))
-	var acts: Array = zone_dict.get("actos", []) if typeof(zone_dict.get("actos", [])) == TYPE_ARRAY else []
-	var act_idx := 0
-	if sel_zone == saved_zone_idx:
-		act_idx = clampi(int(data.get("act_index", 0)), 0, maxi(acts.size() - 1, 0))
-	var act_badge := "ACT 1"
-	if act_idx < acts.size() and typeof(acts[act_idx]) == TYPE_DICTIONARY:
-		act_badge = str((acts[act_idx] as Dictionary).get("nombre", "ACT 1"))
+	# A361: aquí se elige zona, no acto: siempre desde el primero.
+	var acts: Array = zone_dict.get("actos", [])
+	var act_badge := str((acts[0] as Dictionary).get("nombre", "ACT 1")) if not acts.is_empty() else "ACT 1"
 
 	return {
 		"kind": DataSelectColumns.Kind.SLOT_OCCUPIED,
@@ -715,10 +707,9 @@ func _activate_selected(cue := true) -> bool:
 		var bounds := _slot_zone_bounds(slot_data)
 		var sel_zone := clampi(int(_slot_zone_selection.get(slot_num, bounds.x)), bounds.x, bounds.y)
 		if sel_zone >= 0 and sel_zone < ActCatalog.ZONES.size():
-			var chosen_zone_id := str(ActCatalog.ZONES[sel_zone].get("id", ""))
-			var saved_zone_id := str(slot_data.get("zone_id", ""))
-			var chosen_act := int(slot_data.get("act_index", 0)) if chosen_zone_id == saved_zone_id else 0
-			SaveStore.update_progress({"zone_id": chosen_zone_id, "act_index": chosen_act})
+			# A361: la zona se juega desde su primer acto; CONTINUE, en el menú
+			# principal, es quien retoma el acto guardado.
+			SaveStore.update_progress({"zone_id": str(ActCatalog.ZONES[sel_zone].get("id", "")), "act_index": 0})
 		var char_id := str(slot_data.get("character_id", CharacterCatalog.default_character_id(_character_source)))
 		var started := _begin_fade_to_session(slot_num, char_id, false)
 		if started and cue:

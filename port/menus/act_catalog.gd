@@ -356,6 +356,22 @@ static func next_act_scene(
 	return scenes[idx + 1]
 
 
+## Índice de la zona del acto que sigue a current_scene, o -1 si no hay (A361).
+static func zone_index_after(
+	current_scene: String,
+	source_zones: Array = ZONES,
+	check_scene_exists: bool = true
+) -> int:
+	var next := next_act_scene(current_scene, source_zones, check_scene_exists)
+	if next == "":
+		return -1
+	for i in source_zones.size():
+		for act: Dictionary in source_zones[i]["actos"]:
+			if str(act.get("escena", "")) == next:
+				return i
+	return -1
+
+
 ## Devuelve la escena de cinemática declarada tras current_scene, o "".
 static func cutscene_after(current_scene: String, source_zones: Array = ZONES) -> String:
 	if current_scene == "":

@@ -38,15 +38,27 @@ static func _route(character: String, opening_cutscenes: Array[String]) -> Varia
 
 	Demo._expect(errors, "tras Final Fall 1", Demo._finish_act(FF1), FF2)
 	Demo._expect(errors, "abiertos tras Final Fall 1", _playable(character), [FF1])
-	Demo._expect(errors, "continuar en el Acto 2", Demo._start_slot_one(), FF2)
+	# A361: Data Select vuelve a empezar la zona; CONTINUE retoma el Acto 2.
+	Demo._expect(errors, "CONTINUE en el Acto 2", _continue(), FF2)
 	Demo._expect(errors, "tras Final Fall 2", Demo._finish_act(FF2), AngelIslandDestruction.SCENE_PATH)
 	Demo._expect(errors, "tras la cinemática final",
 			Demo._skip_cutscene(AngelIslandDestruction.SCENE_PATH), MenuRoutes.DATA_SELECT_SCENE)
 	Demo._expect(errors, "abiertos al acabar", _playable(character), [FF1, FF2])
+	Demo._expect(errors, "Data Select tras acabar", Demo._start_slot_one(), FF1)
 	Demo._expect(errors, "personaje guardado", SaveStore.get_slot(1)["character_id"], character)
 
 	Demo._end(previous)
 	return Demo._result(errors)
+
+
+## CONTINUE del menú principal; devuelve la escena que pide.
+static func _continue() -> String:
+	var menu := Demo._main_menu()
+	var targets: Array = []
+	menu.scene_requested.connect(func(target: String) -> void: targets.append(target))
+	menu._activate_continue(false)
+	menu.free()
+	return str(targets[0]) if targets.size() == 1 else str(targets)
 
 
 ## Partida nueva en la ranura 1 eligiendo al personaje en Data Select.
