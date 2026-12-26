@@ -10,7 +10,8 @@ uniform float outer_base_hw = 6.5;
 uniform float outer_slope = 2.48;
 uniform float inner_slope = 2.02;
 uniform float road_scroll = 0.0;
-uniform float mode7_line_hw = 49.0;
+uniform float mode7_line_center = 160.5;
+uniform float mode7_line_hw = 48.5;
 uniform float mode7_v_scale = 2200.0;
 uniform float road_alpha = 0.609375;
 uniform float mode7_alpha = 1.0;
@@ -46,8 +47,9 @@ void fragment() {
 			vec4 out_col = vec4(base_col, clamp(road_alpha, 0.0, 1.0));
 
 			float dy_safe = max(dy, 1.0);
-			float u_m7 = 160.0 + (wx - 160.0) * (mode7_line_hw / outer_hw);
-			if (u_m7 >= 0.0 && u_m7 < 320.0 && mode7_alpha > 0.0) {
+			// El último píxel de la pista cae siempre dentro de la línea amarilla.
+			float u_m7 = mode7_line_center + clamp((wx - 160.0) / outer_hw, -1.0, 0.99) * mode7_line_hw;
+			if (mode7_alpha > 0.0) {
 				float v_m7 = mod(road_scroll + (mode7_v_scale / dy_safe), 200.0);
 				vec2 m7_uv = vec2((floor(u_m7) + 0.5) / 320.0, (floor(v_m7) + 0.5) / 200.0);
 				vec4 m7 = texture(mode7_tex, m7_uv);

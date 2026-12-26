@@ -30,6 +30,9 @@ const PALACE_SCENE := "res://levels/hidden_palace/hidden_palace.tscn"
 const STAGE_SCENE := SpecialStageConstants.SCENE_PATH
 const PalaceData := preload("res://levels/hidden_palace/hidden_palace_data.gd")
 
+## Píxeles bajo el anillo en los que se busca suelo al volver.
+const GROUND_SEARCH := 128
+
 static var ticket: Ticket = null
 ## Las pruebas lo apagan y leen requested_scene.
 static var auto_change_scene := true
@@ -124,8 +127,23 @@ static func arrive(act_scene: Node, level: Level, p: Player) -> bool:
 	save.seventh_emerald_return = t.won and save.has_all_emeralds()
 	p.score = t.score
 	p.lives = t.lives
-	level.resume_player(p, t.position, t.act_time, t.checkpoint)
+	level.resume_player(p, _on_ground(level, p, t.position), t.act_time, t.checkpoint)
+	# El anillo usado no se ve detrás de la tarjeta: se quita antes del primer tick.
+	for ring: GiantRing in level.giant_rings:
+		if Vector2i(ring.x, ring.y).distance_to(t.position) < PhysicsConstants.GIANT_RING_ID_RANGE:
+			ring.remove()
 	return true
+
+
+## El anillo flota: el jugador vuelve de pie en el suelo que haya debajo, para no
+## verse en el aire mientras se abre la tarjeta. Sin suelo cerca, en el anillo.
+static func _on_ground(level: Level, p: Player, pos: Vector2i) -> Vector2i:
+	for drop in range(0, GROUND_SEARCH, PhysicsConstants.TILE_SIZE):
+		var dist := TileSensor.object_floor_dist(level.collision_map, p.collision_layer_index,
+				pos.x, pos.y + drop, p.height_radius)
+		if dist < PhysicsConstants.TILE_SIZE:
+			return pos + Vector2i(0, maxi(0, drop + dist))
+	return pos
 
 
 static func _on_stage_chosen(_chosen: int, palace: Node) -> void:

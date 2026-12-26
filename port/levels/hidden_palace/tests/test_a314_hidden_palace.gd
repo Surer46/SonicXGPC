@@ -434,12 +434,13 @@ func _perform_jump(sc: Node2D, inp: _ScriptInput, block: Rect2i, target_x: int) 
 	return sc.room._player_stands_on_block(p, block)
 
 
-func test_teletransportador_sostiene_al_llegar_y_no_estorba_en_el_suelo() -> Variant:
+func test_teletransportador_es_un_bache_del_suelo() -> Variant:
 	var prev_char := MenuRoutes.launched_character_id
 	var err := ""
 	for char_id: String in ["sonic", "tails", "knuckles"]:
-		var sc := _make_scene(1, [], SCREEN_16_9, null, char_id)
-		err = _check_teleporter(sc)
+		var inp := _ScriptInput.new()
+		var sc := _make_scene(1, [], SCREEN_16_9, inp, char_id)
+		err = _check_teleporter(sc, inp)
 		_free_scene(sc)
 		if err != "":
 			err = "%s: %s" % [char_id, err]
@@ -448,23 +449,45 @@ func test_teletransportador_sostiene_al_llegar_y_no_estorba_en_el_suelo() -> Var
 	return true if err == "" else err
 
 
-func _check_teleporter(sc: Node2D) -> String:
+func _check_teleporter(sc: Node2D, inp: _ScriptInput) -> String:
 	var p: Player = sc.player
-	var top := Data.TELEPORTER_POSITION.y - Data.TELEPORTER_HEIGHT
+	var centre := Data.TELEPORTER_POSITION
+	var top := centre.y - Data.TELEPORTER_HEIGHT
 	_tick(sc, 30)
 	if not p.grounded or p.pixel_y() + p.height_radius != top:
 		return "no queda parado encima (pies %d, cara %d)" % [p.pixel_y() + p.height_radius, top]
-	# Al salirse por un lado cae al suelo.
-	p.set_pixel_position(Data.TELEPORTER_POSITION.x + 40, p.pixel_y())
-	_tick(sc, 30)
-	var floor_y := p.pixel_y()
-	if not p.grounded or floor_y + p.height_radius <= top:
-		return "no baja al suelo al salirse"
-	# Por el suelo pasa por delante sin subirse.
-	p.set_pixel_position(Data.TELEPORTER_POSITION.x, floor_y)
-	_tick(sc, 5)
-	if p.pixel_y() != floor_y:
-		return "caminando por el suelo no debe subirse"
+	for side: int in [-1, 1]:
+		p.set_pixel_position(centre.x + side * 60, centre.y - p.height_radius)
+		p.gsp = 0
+		inp.release_all()
+		_tick(sc, 5)
+		inp.right = side < 0
+		inp.left = side > 0
+		var floor_y := p.pixel_y() + p.height_radius
+		var highest := floor_y
+		var last := floor_y
+		for i in 240:
+			_tick(sc, 1)
+			var feet := p.pixel_y() + p.height_radius
+			if not p.grounded:
+				return "se despega del suelo en x=%d" % p.pixel_x()
+			if absi(feet - last) > 4:
+				return "salta de %d a %d en x=%d" % [last, feet, p.pixel_x()]
+			highest = mini(highest, feet)
+			last = feet
+			if (p.pixel_x() - centre.x) * side < -40:
+				break
+		if highest != top or last != floor_y or (p.pixel_x() - centre.x) * side >= -40:
+			return "no lo cruza desde %d: cima %d, pies %d, x %d" % [side, highest, last, p.pixel_x()]
+	# Cayendo encima también sostiene.
+	inp.release_all()
+	p.gsp = 0
+	p.xsp = 0
+	p.set_pixel_position(centre.x, centre.y - 80)
+	p.grounded = false
+	_tick(sc, 60)
+	if not p.grounded or p.pixel_y() + p.height_radius != top:
+		return "no sostiene al caer encima (pies %d)" % (p.pixel_y() + p.height_radius)
 	return ""
 
 

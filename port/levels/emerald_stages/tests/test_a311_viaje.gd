@@ -250,8 +250,11 @@ static func _play_palace_and_stage(errors: Array, win: bool, code: int) -> void:
 static func _check_return(errors: Array, win: bool, left: Dictionary) -> void:
 	var back := _ready_scene(FF1)
 	var p: Player = back.player
-	_expect(errors, "sin tarjeta", back.act_card, null)
-	_expect(errors, "posición", Vector2i(p.pixel_x(), p.pixel_y()), left["pos"])
+	_expect(errors, "tarjeta del acto", back.act_card != null, true)
+	_expect(errors, "anillo quitado al llegar", _ring_active(back.level, left["ring_id"]), false)
+	_expect(errors, "columna del anillo", p.pixel_x(), left["pos"].x)
+	var landed := p.pixel_y()
+	_expect(errors, "bajo el anillo", landed >= left["pos"].y and landed - left["pos"].y < EmeraldTrip.GROUND_SEARCH, true)
 	_expect(errors, "reloj", p.act_time, left["time"])
 	_expect(errors, "puntos", p.score, 1500 if win else 1000)
 	_expect(errors, "vidas", p.lives, 5)
@@ -259,6 +262,8 @@ static func _check_return(errors: Array, win: bool, left: Dictionary) -> void:
 	_expect(errors, "checkpoint", back.level.has_checkpoint(p), true)
 	_expect(errors, "esmeraldas", back.level.save_state.emeralds, 1 if win else 0)
 	back.level.tick()
+	back.level.tick()
+	_expect(errors, "de pie desde el principio", [p.grounded, p.pixel_y()], [true, landed])
 	_expect(errors, "anillo usado", _ring_active(back.level, left["ring_id"]), false)
 	_expect(errors, "billete consumido", EmeraldTrip.ticket, null)
 	back.free()

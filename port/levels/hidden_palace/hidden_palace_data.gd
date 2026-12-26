@@ -11,11 +11,17 @@ const MANIFEST_PATH := ASSETS_DIR + "/images/manifest.json"
 const FRAME := 4
 
 ## Teletransportador del anillo: centro de su base, bajo el altar, sobre el
-## suelo en y=574. La cúpula mide 22 px de ancho y 9 de alto con la base.
+## suelo en y=574. La cúpula mide 9 px de alto con la base. Es un bache del
+## suelo: se sube al caminar por una pendiente de 48 px, el ancho de la base.
 const TELEPORTER_PATH := ASSETS_DIR + "/teletransportador.png"
 const TELEPORTER_POSITION := Vector2i(530, 574)
-const TELEPORTER_HALF_WIDTH := 11
+const TELEPORTER_HALF_WIDTH := 24
 const TELEPORTER_HEIGHT := 9
+## Altura cada 2 px, de izquierda a derecha. Con 1 los pies están a ras del suelo.
+const TELEPORTER_SLOPE := [
+	1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9,
+	9, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1,
+]
 
 ## Punto de inicio del jugador: parado sobre el teletransportador (en el .mfa,
 ## spawn_x=532 en el suelo). Con radio vertical 19, los pies quedan en y=565.

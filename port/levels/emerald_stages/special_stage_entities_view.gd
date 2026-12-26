@@ -225,9 +225,11 @@ func _draw() -> void:
 func _sorted_approaching_objects() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	for r in _run.objects.rings:
-		items.append({"kind": "ring", "depth": float(r["depth"]), "data": r})
+		if float(r["depth"]) >= SpecialStageConstants.OBJ_VISIBLE_DEPTH:
+			items.append({"kind": "ring", "depth": float(r["depth"]), "data": r})
 	for b in _run.objects.bombs:
-		items.append({"kind": "bomb", "depth": float(b["depth"]), "data": b})
+		if float(b["depth"]) >= SpecialStageConstants.OBJ_VISIBLE_DEPTH:
+			items.append({"kind": "bomb", "depth": float(b["depth"]), "data": b})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["depth"]) < float(b["depth"])
 	)

@@ -16,8 +16,6 @@ extends Node2D
 ##
 ## No cambia la física: el dibujo no toca el nivel ni al jugador.
 
-const RETURN_REVEAL_FRAMES := 45
-
 const LEVEL_SCENE := preload("res://engine/simulation/level/level.tscn")
 const DECOR_SCRIPT := preload("res://engine/presentation/level/level_decor.gd")
 const PARALLAX_SCRIPT := preload("res://engine/presentation/level/level_parallax.gd")
@@ -36,8 +34,6 @@ var touch_controls: TouchControls = null
 var player: Player = null
 ## Tarjeta del acto (A70); null si la escena no se juega sola.
 var act_card: ActCard = null
-## Fotogramas que faltan para abrir el telón al volver de una fase especial.
-var _reveal_frame := 0
 var _act_loader: ActLoader = null
 
 var _act_name := ""
@@ -106,9 +102,10 @@ func _ready() -> void:
 	if not _setup_simulation(Vector2i.ZERO, true, null):
 		return
 	LevelSession.attach(self)
-	# A311: de vuelta de una fase especial no hay tarjeta. Va después de la
+	# A311: de vuelta de una fase especial, junto al anillo. Va después de la
 	# sesión, que pone las vidas y puntos de la partida.
-	var returned := EmeraldTrip.arrive(self, level, player)
+	if EmeraldTrip.arrive(self, level, player):
+		_refresh_player_drawing()
 	EmeraldDeparture.attach(self)
 	if level != null and level.camera != null:
 		LevelPause.attach(self)
@@ -116,11 +113,7 @@ func _ready() -> void:
 		_follows_window = true
 		_add_curtain()
 		level.player_respawned.connect(_on_player_respawned)
-		if returned:
-			_reveal_frame = RETURN_REVEAL_FRAMES
-			_set_curtain(1.0)
-		else:
-			present_act()
+		present_act()
 		_act_loader = ActLoader.new()
 		_act_loader.start(self, _act_name, _layout_path)
 		if act_card == null:
@@ -128,7 +121,8 @@ func _ready() -> void:
 			_prepare_cutscene()
 
 
-## Monta la tarjeta del acto, al entrar y en cada reaparición (A271).
+## Monta la tarjeta del acto: al entrar, en cada reaparición (A271) y al volver
+## de una fase especial.
 func present_act() -> void:
 	_set_curtain(0.0)
 	act_card = _start_act_card() if level.zone.has_act_card else null
@@ -159,12 +153,17 @@ func _on_player_respawned(p: Player) -> void:
 	# La música vuelve a empezar con la tarjeta, como al entrar.
 	GameAudio.shared().stop_music()
 	# El dibujo se pone al día ya: el nivel no avanza hasta que la tarjeta acabe.
-	var animator := player.get_node_or_null("Animator") as PlayerAnimator
-	if animator != null:
-		animator.tick()
+	_refresh_player_drawing()
 	if objects_view != null:
 		_after_level_tick()
 	present_act()
+
+
+## Pone al jugador dibujado donde acaba de colocarse, sin avanzar el nivel.
+func _refresh_player_drawing() -> void:
+	var animator := player.get_node_or_null("Animator") as PlayerAnimator
+	if animator != null:
+		animator.tick()
 
 
 func _add_curtain() -> void:
@@ -188,11 +187,6 @@ func _set_curtain(alpha: float) -> void:
 		_curtain.color.a = alpha
 
 
-func _step_reveal() -> void:
-	_reveal_frame -= 1
-	_set_curtain(float(_reveal_frame) / RETURN_REVEAL_FRAMES)
-
-
 func _step_curtain() -> void:
 	if _curtain_frame < LevelGate.CARD_FADE_FRAMES:
 		_curtain_frame += 1
@@ -206,7 +200,7 @@ func _step_curtain() -> void:
 ## A271: oscurece durante la espera tras morir; negro total en el último tick
 ## antes de reaparecer.
 func _darken_death() -> void:
-	if _curtain == null or _after_curtain.is_valid() or _reveal_frame > 0:
+	if _curtain == null or _after_curtain.is_valid():
 		return
 	var alpha := 0.0
 	if player.gone and not player.game_over:
@@ -235,8 +229,6 @@ func _process(_delta: float) -> void:
 			resize_view(view)
 	if _after_curtain.is_valid():
 		_step_curtain()
-	elif _reveal_frame > 0:
-		_step_reveal()
 	if _act_loader == null or _act_loader.is_done():
 		return
 	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
