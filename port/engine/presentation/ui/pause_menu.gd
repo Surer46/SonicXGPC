@@ -57,6 +57,8 @@ var title_texture_path := ""
 var zone_label := ""
 var act_label := ""
 var exit_hint := "LEAVE THE LEVEL"
+## false: RESTART se ve bloqueado (fases especiales).
+var restart_enabled := true
 ## () -> bool: ¿se puede pausar ahora?
 var can_open: Callable = Callable()
 ## () -> Checkpoint.
@@ -415,7 +417,12 @@ func _checkpoint() -> Checkpoint:
 
 
 func _is_enabled(id: String) -> bool:
-	return id != "checkpoint" or _checkpoint() == Checkpoint.READY
+	match id:
+		"restart":
+			return restart_enabled
+		"checkpoint":
+			return _checkpoint() == Checkpoint.READY
+	return true
 
 
 func _move(delta: int) -> void:

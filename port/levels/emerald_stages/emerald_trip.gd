@@ -13,6 +13,8 @@ class Ticket:
 	var act_scene := ""
 	var position := Vector2i.ZERO
 	var act_time := 0
+	## Fondo del acto (interior o exterior) donde estaba el anillo.
+	var background := 0
 	var score := 0
 	var lives := 0
 	var checkpoint: LampPost.Checkpoint = null
@@ -60,6 +62,7 @@ static func depart(act_scene: Node, level: Level, p: Player, in_session: bool) -
 	t.act_scene = act_scene.scene_file_path
 	t.position = Vector2i(save.return_x, save.return_y)
 	t.act_time = save.return_time
+	t.background = level.triggers.background_state
 	t.score = p.score
 	t.lives = p.lives
 	t.checkpoint = level.checkpoints.get(p.get_instance_id())
@@ -96,7 +99,6 @@ static func enter_stage(stage: SpecialStage, view_size: Vector2i, args: PackedSt
 		stage.setup(t.stage, t.character_code, stage.input_source, view_size, 1,
 				t.emeralds, t.score)
 	stage.stage_completed.connect(_on_stage_completed.bind(stage))
-	stage.pause_controller.restart_requested.connect(_on_stage_restart.bind(stage))
 	stage.pause_controller.exit_requested.connect(_on_stage_exit.bind(stage))
 
 
@@ -128,6 +130,7 @@ static func arrive(act_scene: Node, level: Level, p: Player) -> bool:
 	p.score = t.score
 	p.lives = t.lives
 	level.resume_player(p, _on_ground(level, p, t.position), t.act_time, t.checkpoint)
+	level.triggers.resume_background(t.background)
 	# El anillo usado no se ve detrás de la tarjeta: se quita antes del primer tick.
 	for ring: GiantRing in level.giant_rings:
 		if Vector2i(ring.x, ring.y).distance_to(t.position) < PhysicsConstants.GIANT_RING_ID_RANGE:
@@ -161,10 +164,6 @@ static func _on_stage_completed(outcome: String, _earned: int, emeralds: Array,
 	ticket.won = outcome == "win"
 	ticket.returning = true
 	travel(stage, ticket.act_scene)
-
-
-static func _on_stage_restart(stage: SpecialStage) -> void:
-	travel(stage, STAGE_SCENE)
 
 
 static func _on_stage_exit(stage: SpecialStage) -> void:

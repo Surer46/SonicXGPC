@@ -381,6 +381,7 @@ func add_start_player(input_source: InputSource) -> Player:
 	if p != null:
 		var pos := _start_for(p)
 		p.set_pixel_position(pos.x, pos.y)
+		triggers.start_background(p)
 	return p
 
 

@@ -94,6 +94,8 @@ var _initialized := false
 var _bg_timer_ticks := 0
 ## Jugadores con la entrada bloqueada por fall_intro_lock (instance_id -> {player, input}).
 var _locked_inputs := {}
+## Tick del contador que ya queda fuera de cualquier regla de comienzo de acto.
+const PAST_START_TICKS := 1 << 20
 ## Jugadores que ya completaron fall_intro_unlock (instance_id -> true).
 var _fall_intro_done := {}
 
@@ -175,10 +177,23 @@ func on_player_respawn(p: Player) -> void:
 		fall_intro_changed.emit(p, false)
 	_fall_intro_done.erase(pid)
 	_bg_timer_ticks = 0
-	_initialized = false
+	start_background(p)
+
+
+## Fondo con el que empieza o reaparece p. Se decide al colocarlo, antes del
+## primer tick: el acto ya se ve detrás de la tarjeta.
+func start_background(p: Player) -> void:
 	var override := zone.initial_bg_for(p)
 	var initial_bg := override if override >= 0 else C.BG_STATE_DEFAULT
 	_set_background_state(initial_bg)
+
+
+## Vuelta a un acto ya empezado: el fondo que tenía, sin las reglas de los
+## primeros ticks.
+func resume_background(state: int) -> void:
+	_initialized = true
+	_bg_timer_ticks = PAST_START_TICKS
+	_set_background_state(state)
 
 
 ## Limpieza al quitar un jugador en Level.remove_player(p): restaura la fuente
