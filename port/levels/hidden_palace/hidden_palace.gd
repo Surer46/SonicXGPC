@@ -24,6 +24,10 @@ var room_view: View = null
 var camera_target: Node2D = null
 
 
+## true cuando la sala se juega sola: se presenta la llegada con el rayo.
+var plays_arrival := false
+
+
 func _init() -> void:
 	_declare("hidden_palace", Data.FRAME)
 
@@ -31,6 +35,7 @@ func _init() -> void:
 func _ready() -> void:
 	if level == null:
 		EmeraldTrip.enter_palace(self)
+		plays_arrival = true
 	super._ready()
 
 
@@ -77,6 +82,8 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 			room_view.name = "HiddenPalaceView"
 			add_child(room_view)
 			room_view.setup(room, true)
+		if plays_arrival:
+			room.begin_arrival([player])
 	return true
 
 

@@ -10,9 +10,18 @@ const ANIMATIONS_PATH := ASSETS_DIR + "/animations.json"
 const MANIFEST_PATH := ASSETS_DIR + "/images/manifest.json"
 const FRAME := 4
 
-## Punto de inicio del jugador (spawn_x=532, spawn_y=571 en el .mfa; con radio
-## vertical 19 en el port, y=555 deja los pies sobre el suelo en y=574).
-const START_POSITION := Vector2i(532, 555)
+## Teletransportador del anillo: centro de su base, bajo el altar, sobre el
+## suelo en y=574. La cúpula mide 22 px de ancho y 9 de alto con la base.
+const TELEPORTER_PATH := ASSETS_DIR + "/teletransportador.png"
+const TELEPORTER_POSITION := Vector2i(530, 574)
+const TELEPORTER_HALF_WIDTH := 11
+const TELEPORTER_HEIGHT := 9
+
+## Punto de inicio del jugador: parado sobre el teletransportador (en el .mfa,
+## spawn_x=532 en el suelo). Con radio vertical 19, los pies quedan en y=565.
+## 3 px a la izquierda del centro: así el dibujo, con la punta del zapato, se ve
+## centrado en la cúpula.
+const START_POSITION := Vector2i(527, 546)
 ## Punto fijo de la cámara en #1283 (decisión de Zuy: no hay Master Emerald).
 const CAMERA_ANCHOR := Vector2i(521, -61)
 ## Desplazamiento vertical de la cámara en #1283 (-30 px).
@@ -22,8 +31,25 @@ const CAMERA_Y_OFFSET := -30
 const MUSIC_TRACK := "Hidden Palace"
 const MUSIC_VOLUME := 100
 
-## Duración del fundido de entrada desde negro (ticks a 60 Hz).
-const FADE_IN_TICKS := 30
+## Entrada desde el blanco del anillo: se apagan el azul, el verde y el rojo,
+## en ese orden, como en Sonic 3 & Knuckles (ticks a 60 Hz).
+const FADE_IN_TICKS := 15
+
+## Llegada, medida cuadro a cuadro en la referencia de Zuy (Sonic 3 &
+## Knuckles): la sala vacía, el rayo que baja parpadeando, el golpe en el
+## teletransportador, el jugador y el rayo que se recoge.
+const ARRIVAL_BEAM_TICK := 27
+const ARRIVAL_HIT_TICK := 38
+const ARRIVAL_APPEAR_TICK := 70
+const ARRIVAL_END_TICK := 78
+## Píxeles por tick al bajar y al recogerse.
+const BEAM_FALL_STEP := 16
+const BEAM_SHRINK_STEP := 32
+## Alto de sobra para salir por arriba en cualquier pantalla.
+const BEAM_HEIGHT := 640
+## La misma sacudida que Eggman al lanzar los cohetes en Final Fall 2 (#2150).
+const ARRIVAL_SHAKE_TICKS := 20
+const ARRIVAL_SOUND := "Sound_TeleportFire"
 ## Duración del fundido a blanco al entrar a la fase (#1433-#1434: A > 30).
 const EXIT_FADE_TICKS := 31
 
