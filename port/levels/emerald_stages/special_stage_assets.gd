@@ -65,12 +65,6 @@ static func get_hotspot(image_handle: String) -> Vector2:
 	return Vector2(float(hs[0]), float(hs[1]))
 
 
-static func get_image_size(image_handle: String) -> Vector2:
-	ensure_loaded()
-	var info: Dictionary = _images_meta.get(image_handle, {})
-	return Vector2(float(info.get("width", 0)), float(info.get("height", 0)))
-
-
 static func get_animation(obj_name: String, anim_index: int, direction: int = 0) -> Dictionary:
 	ensure_loaded()
 	var anim_map: Dictionary = _anims_by_name.get(obj_name, {})

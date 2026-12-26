@@ -88,14 +88,6 @@ func super_msg_anim_index() -> int:
 	return _char_anim_index(_results.character_id)
 
 
-func counter_texts() -> Dictionary:
-	return {
-		"ring_bonus": _ring_value.text if _ring_value != null else "",
-		"perfect": _perfect_value.text if _perfect_value != null else "",
-		"total": _total_value.text if _total_value != null else "",
-	}
-
-
 func emerald_slot_state(index: int) -> Dictionary:
 	if index < 0 or index >= _emerald_slots.size():
 		return {}

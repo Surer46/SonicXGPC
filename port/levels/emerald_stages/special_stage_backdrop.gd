@@ -39,11 +39,6 @@ func set_view_size(p_view_size: Vector2i) -> void:
 	queue_redraw()
 
 
-func reset_scroll() -> void:
-	_star_offsets = [0.0, 0.0, 0.0]
-	queue_redraw()
-
-
 func step_visual(dt: float) -> void:
 	var speeds := [
 		SpecialStageConstants.STARS_FAR_SPEED,
