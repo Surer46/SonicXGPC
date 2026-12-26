@@ -28,6 +28,8 @@ const HANDLE_ENDING_TORNADO := 1341
 const ENDING_COMPANION_ANIMS := [0, 11, 0]
 ## z de la capa del layout: valor por defecto de _draw_entry.
 const Z_FROM_LAYER := 1 << 30
+## Detrás del decorado de la capa Middle (ZoneRules.behind_scenery).
+const BEHIND_SCENERY_Z := -3
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
 const DIR_LEFT := 16

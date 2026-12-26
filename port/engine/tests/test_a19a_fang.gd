@@ -296,6 +296,8 @@ func test_c_patrulla_con_las_dos_velocidades() -> Variant:
 		var a := _arena(2000, 0, 3000)
 		var lv: Level = a[0]
 		var f: FangBoss = a[2]
+		# Sin límites manda el tiempo del original; con ellos, A344.
+		lv.triggers.clear()
 		var got := []
 		var want := [
 			[80, 0, 2000, false],
@@ -329,6 +331,9 @@ func test_c_limites() -> Variant:
 	var a := _arena(700, 600, 1900)
 	var lv: Level = a[0]
 	var f: FangBoss = a[2]
+	# La vista queda a la derecha del límite: se usa el del acto, sin alejarlo.
+	(a[1] as Player).set_pixel_position(1000, 141)
+	lv.camera.reset_to_target()
 	while f.patrol != 740 and lv.tick_count < 200:
 		lv.tick()
 	var r := [lv.tick_count, f.x, f.facing_left]

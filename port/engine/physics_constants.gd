@@ -397,6 +397,16 @@ const BOSS_ARENA_MAX_VIEW_WIDTH := 427
 ## "subi.w #16"). Es el mismo 16 para el borde y para el ancho de la zona.
 const CAMERA_X_DEADZONE_OFFSET := 16
 const CAMERA_X_DEADZONE_WIDTH := 16
+## Cámara de Sonic CD del original (G189 #1752-#1761): el adelanto crece un 3 %
+## por tick hacia 100 px mientras no pase del tope de su velocidad (1/256 px por
+## tick) y se deshace un 10 % por tick. Van en px.
+const CAMERA_LEAD_GOAL := 100
+const CAMERA_LEAD_GROW_PCT := 3
+const CAMERA_LEAD_DECAY_PCT := 10
+const CAMERA_LEAD_SLOW_SPEED := 0x400
+const CAMERA_LEAD_SLOW_MAX := 30
+const CAMERA_LEAD_FAST_SPEED := 0x680
+const CAMERA_LEAD_FAST_MAX := 70
 ## ScrollHoriz: tope de 16 px por frame (".scrollLeft: cmpi.w #-16" /
 ## ".scrollRight: cmpi.w #16").
 const CAMERA_X_MAX_SPEED := 16
@@ -1027,6 +1037,8 @@ const BOSS_CAM_VIEW_SPEED := 2
 const BOSS_CAM_CAPSULE_STEP := 2
 ## #1959: con B == 100 y la cámara entre los dos disparadores, F = 1.
 const BOSS_CAM_F_START := 1
+## #5: suena una vez al aparecer las plataformas de la arena.
+const BOSS_PLATFORMS_SOUND := "2c"
 
 # Plataformas del jefe (G226).
 ## #2221 / #2222: B baja o sube 0,2 por tick entre 0 y 3 (en quintos, para no acumular error).

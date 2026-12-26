@@ -61,6 +61,10 @@ const C = preload("res://engine/physics_constants.gd")
 const TRIGGER_SECRET_SOUND_FF1 := "54"
 const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
 
+## Trampolín rojo de la copa del árbol, al principio del Acto 1: el original lo
+## pone por delante de las hojas (Zuy, A344).
+const ACT_1_TREE_SPRING := 202
+
 ## Música del acto (docs/eventos/sonido.md, sección 2; F9 #1826, F10 #1740/#1745/#2160).
 const MUSIC_ACT_1 := "Final Fall Act 1"
 const MUSIC_ACT_1_VOLUME := 80
@@ -96,6 +100,7 @@ class _Act1 extends ZoneRules:
 		music_track = MUSIC_ACT_1
 		music_volume = MUSIC_ACT_1_VOLUME
 		trigger_types = FangBoss.TRIGGER_TYPES
+		behind_scenery = [ACT_1_TREE_SPRING]
 
 	## Fang a mitad del acto (solo fang_characters) y Eggman al final. El cuerpo
 	## de Fang y sus plantillas salen de `inert` con cualquier personaje; la

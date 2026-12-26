@@ -271,8 +271,9 @@ func _step_boss_camera(level: Level) -> void:
 	var p: Player = level.players[0] if not level.players.is_empty() else null
 	var center := cam.cam_x + cam.screen_size().x / 2  # Master_Camera A
 	# #1954: cruzó el disparador "lock" y aún no el "min".
-	if not boss_min_active and boss_lock_x >= 0 and center > boss_lock_x:
-		boss_lock_active = true
+	# A344 (Zuy): si retrocede antes de cruzar el "min", se suelta.
+	if not boss_min_active and boss_lock_x >= 0:
+		boss_lock_active = center > boss_lock_x
 	# #1955: cruzó el disparador "min": la X de la cámara se congela (G189 #1768 deja de actuar).
 	if not boss_min_active and center > boss_min_x:
 		boss_min_active = true
@@ -283,6 +284,9 @@ func _step_boss_camera(level: Level) -> void:
 		boss_b -= C.BOSS_CAM_B_DOWN
 	if boss_b < C.BOSS_CAM_B_MAX and capsule_ready == 0 and (boss_lock_active or boss_min_active):
 		boss_b += C.BOSS_CAM_B_UP
+	if boss_b > 0 and capsule_ready == 0 and not boss_lock_active and not boss_min_active:
+		boss_b -= C.BOSS_CAM_B_UP
+		tally_frames = 0
 	# #1959.
 	if boss_b == C.BOSS_CAM_B_MAX and boss_lock_active:
 		tally_frames = C.BOSS_CAM_F_START
@@ -316,6 +320,8 @@ func _step_boss_camera(level: Level) -> void:
 	if not _boss_requested and boss_min_active and boss_is_defeated == 0:
 		_boss_requested = true
 		sound_requested.emit("boss")
+		if not level.boss_platforms.is_empty():
+			sound_requested.emit(C.BOSS_PLATFORMS_SOUND)
 		boss_fight_requested.emit()
 
 

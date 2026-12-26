@@ -466,6 +466,17 @@ func _segment() -> int:
 
 
 func _step_patrol(level: Node) -> void:
+	var left: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_LEFT)
+	var right: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_RIGHT)
+	# A344 (Zuy): en vistas anchas los límites quedan dentro de la pantalla; se
+	# alejan hasta que el cuerpo sale entero.
+	if fight_on:
+		var cam: PixelCamera = level.camera
+		# Lo que mide el cuerpo más lo que se corre al voltearse.
+		var out := C.FANG_BODY_W + C.FANG_BODY_HOT_X_LEFT - C.FANG_BODY_HOT_X_RIGHT
+		var view_right := cam.cam_x + cam.screen_size().x
+		left.position.x = mini(left.position.x, cam.cam_x - out - left.size.x)
+		right.position.x = maxi(right.position.x, view_right + out)
 	# #106 / #107.
 	if fight_on:
 		wait_ticks += 1
@@ -474,6 +485,7 @@ func _step_patrol(level: Node) -> void:
 	# #108.
 	if hits_left > 0 and patrol_on:
 		patrol += 1
+		_hold_until_out(left.has_area(), right.has_area())
 	# #109 - #114.
 	var dir := _segment()
 	if hits_left > 0 and dir != 0 and lead != null:
@@ -482,8 +494,6 @@ func _step_patrol(level: Node) -> void:
 		facing_left = dir < 0
 	# #115 / #116.
 	var body := body_rect()
-	var left: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_LEFT)
-	var right: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_LIMIT_RIGHT)
 	var on_left := left.has_area() and body.intersects(left)
 	var on_right := right.has_area() and body.intersects(right)
 	if on_left and not _on_left_limit:
@@ -497,6 +507,14 @@ func _step_patrol(level: Node) -> void:
 	# #117.
 	if patrol > C.FANG_PATROL_END:
 		patrol = C.FANG_PATROL_RESTART
+
+
+## A344 (Zuy): el original acaba cada tramo por tiempo y Fang se volteaba a media
+## arena. Aquí sigue recto hasta su límite, fuera de la vista.
+func _hold_until_out(has_left: bool, has_right: bool) -> void:
+	for s: Array in C.FANG_PATROL_SEGMENTS:
+		if patrol == int(s[1]) and (has_left if int(s[2]) < 0 else has_right):
+			patrol -= 1
 
 
 ## #121 / #122: animación sin golpe reciente.

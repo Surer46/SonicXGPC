@@ -171,7 +171,7 @@ func test_archivo_danado_y_valores_invalidos_usan_fabrica() -> Variant:
 		return "archivo corrupto no dejó fábrica: aspect=%d fs=%s sc=%d" % [s1.aspect, str(s1.fullscreen), s1.scaling]
 	if s2.aspect != ScreenMode.DEFAULT_ASPECT or s2.fullscreen or s2.scaling != ScreenMode.DEFAULT_SCALING:
 		return "valores inválidos de video no se ignoraron"
-	if s2.scanlines or s2.fps_counter or s2.hud_style != UserSettings.HudStyle.PLUS or s2.animation != UserSettings.AnimationStyle.SMOOTH:
+	if s2.scanlines or s2.fps_counter or s2.hud_style != UserSettings.HudStyle.PLUS or s2.animation != UserSettings.AnimationStyle.CLASSIC:
 		return "valores inválidos de hud/anim/scanlines/fps no se ignoraron"
 	if s2.key_bindings != defaults["keys"] or s2.joy_bindings != defaults["joy"]:
 		return "controles inválidos no conservaron fábrica"
@@ -326,7 +326,7 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 	# A302: en depuración Tails es elegible y suma SWITCH.
 	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "swap", "reset"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)
-	if game_rows != ["super_stars", "tails_flight_cancel", "animation", "music_volume", "sfx_volume"]:
+	if game_rows != ["super_stars", "tails_flight_cancel", "animation", "camera", "music_volume", "sfx_volume"]:
 		return "filas GAME: %s" % str(game_rows)
 	return true
 
@@ -353,7 +353,7 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	# Cambiar ajustes y aplicar.
 	s.hud_style = UserSettings.HudStyle.CLASSIC
-	s.animation = UserSettings.AnimationStyle.CLASSIC
+	s.animation = UserSettings.AnimationStyle.SMOOTH
 	s.scanlines = true
 	s.fps_counter = true
 	s.apply_all(null)
@@ -366,7 +366,7 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	# Volver a valores por defecto.
 	s.hud_style = UserSettings.HudStyle.PLUS
-	s.animation = UserSettings.AnimationStyle.SMOOTH
+	s.animation = UserSettings.AnimationStyle.CLASSIC
 	s.scanlines = false
 	s.fps_counter = false
 	s.apply_all(null)
@@ -380,7 +380,7 @@ func test_hud_animator_y_overlay_reciben_cambios_al_momento() -> Variant:
 
 	if init_hud != LevelHud.Style.PLUS or after_hud != LevelHud.Style.CLASSIC or back_hud != LevelHud.Style.PLUS:
 		return "HUD style no se actualizó al momento: %d -> %d -> %d" % [init_hud, after_hud, back_hud]
-	if init_rot or not after_rot or back_rot:
+	if not init_rot or after_rot or not back_rot:
 		return "PlayerAnimator no recibió CLASSIC/SMOOTH al momento"
 	if init_scan or init_fps or not after_scan or not after_fps:
 		return "ScreenOverlay no recibió scanlines/fps al momento"

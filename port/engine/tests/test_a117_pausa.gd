@@ -323,12 +323,12 @@ func test_options_en_pausa_en_vivo_y_volumen_sin_vuelta() -> Variant:
 	menu.open()
 	_choose(menu, "options")
 	var panel: PauseOptionsPanel = menu.options_panel()
-	var want := ["fullscreen", "scaling", "scanlines", "fps_counter", "animation",
+	var want := ["fullscreen", "scaling", "scanlines", "fps_counter", "animation", "camera",
 			"music_volume", "sfx_volume", "controls"]
 	if panel == null or panel.row_ids() != Array(want, TYPE_STRING, &"", null) or panel.has_tabs():
 		err = "GENERAL sin táctil (sin BACK ni pestañas): %s" % ("null" if panel == null else str(panel.row_ids()))
 	if err == "":
-		for i in 5:
+		for i in 6:
 			menu.handle_input(_key(KEY_DOWN))
 		menu.handle_input(_key(KEY_RIGHT))
 		if s.music_volume != 10:

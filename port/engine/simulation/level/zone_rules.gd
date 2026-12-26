@@ -54,6 +54,8 @@ var intro_transition_volume := 100
 ## Disparadores del layout que solo evalúan los jefes o reglas del acto: el
 ## cargador los guarda además de LevelTriggers.SUPPORTED_TYPES.
 var trigger_types: Array[String] = []
+## Objetos del layout (id) que van detrás del decorado de su capa (A344).
+var behind_scenery: Array[int] = []
 
 
 func layout_path() -> String:

@@ -99,7 +99,7 @@ func test_opciones_clasicas() -> Variant:
 		if s.sfx_volume != 8 or absf(_bus(GameAudio.BUS_EFFECTS) - 0.8) > 0.01:
 			err += "ratón: %d; " % s.sfx_volume
 		# Fuera de las barras no se repite.
-		for _i in 2:
+		for _i in 3:
 			opt.handle_input(_key(KEY_UP))
 			opt.handle_input(_key(KEY_UP, false))
 		var before := s.animation

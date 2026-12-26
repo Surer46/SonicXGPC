@@ -198,6 +198,12 @@ const MODE7_SCROLL_PER_TICK := 3.0
 const MODE7_LINE_CENTER := 160.5
 const MODE7_LINE_HALF_W := 48.5
 const MODE7_V_SCALE := 2200.0
+## Los marcos son barras con altura (Zuy, A344): cuánto suben sobre la pista, en
+## parte de la altura de la cámara, qué parte del ancho deja libre la barra y el
+## tono de su cara interior.
+const RAIL_HEIGHT := 0.12
+const RAIL_INNER_RATIO := 0.79
+const RAIL_SIDE_SHADE := Color(0.62, 0.42, 0.2)
 const MODE7_TEX_WIDTH := 320.0
 const MODE7_TEX_HEIGHT := 200.0
 

@@ -26,7 +26,7 @@ func test_preset_android_prueba_existe() -> Variant:
 		"gradle_build/compress_native_libraries=false",
 		"gradle_build/export_format=0",
 		"version/code=1",
-		"version/name=\"0.1\"",
+		"version/name=\"v0.1-demo\"",
 		"package/unique_name=\"org.sonicxgclassic.prueba\"",
 		"package/name=\"Sonic XG+ Classic\"",
 		"screen/immersive_mode=true",

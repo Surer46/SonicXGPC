@@ -23,6 +23,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -141,6 +143,10 @@ PERSONAJES: dict[str, int] = {
     "knuckles": 5753,
 }
 
+# Columnas vacías a la derecha: los menús centran el retrato por su caja, y las
+# púas de Sonic dejan el cuerpo corrido. La imagen original no se toca.
+PERSONAJES_MARGEN_DERECHO: dict[str, int] = {"sonic": 5}
+
 # Pantalla de Data Select: piezas del frame 3 del .mfa, verificadas contra el
 # original (tamaño y mascara de opacidad). 4012 y 4019 son flechas de 8x5 que
 # apuntan arriba/abajo; 4089 (5x8) apunta a la derecha y 4093 (5x8) a la izquierda.
@@ -193,14 +199,23 @@ def export_group(
     mfa: mfa_reader.MFAReader,
     out_dir: Path,
     pieces: dict[str, int],
+    right_margin: dict[str, int] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Export each piece unchanged as PNG and write imagenes.json in out_dir."""
+    """Export each piece as PNG and write imagenes.json in out_dir.
+
+    right_margin adds empty columns on the right of the named pieces.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     metadata: dict[str, dict[str, Any]] = {}
     for name, handle in pieces.items():
         img = mfa.decode_image(handle).convert("RGBA")
         if img.width == 0 or img.height == 0:
             raise ValueError(f"Empty image for {name} (handle {handle})")
+        margin = (right_margin or {}).get(name, 0)
+        if margin:
+            padded = Image.new("RGBA", (img.width + margin, img.height), (0, 0, 0, 0))
+            padded.paste(img, (0, 0))
+            img = padded
         info = mfa.get_image_info(handle)
         filename = f"{name}.png"
         save_deterministic_png(img, out_dir / filename)
@@ -224,7 +239,9 @@ def export_ui_images(mfa_path: Path, out_dir: Path) -> dict[str, dict[str, dict[
         tarjeta_meta = export_group(mfa, out_dir / "tarjeta", dict(TARJETA))
         titulo_meta = export_group(mfa, out_dir / "titulo", dict(TITULO))
         menu_meta = export_group(mfa, out_dir / "menu", dict(MENU))
-        personajes_meta = export_group(mfa, out_dir / "personajes", dict(PERSONAJES))
+        personajes_meta = export_group(
+            mfa, out_dir / "personajes", dict(PERSONAJES), PERSONAJES_MARGEN_DERECHO
+        )
         data_select_meta = export_group(mfa, out_dir / "data_select", dict(DATA_SELECT))
     return {
         "efectos": efectos_meta,

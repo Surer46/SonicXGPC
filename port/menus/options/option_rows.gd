@@ -97,6 +97,7 @@ static func build_pause_rows(
 	if TouchAvailability.has_interface_option():
 		out.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE})
 	out.append({"id": "animation", "label": "ANIMATION"})
+	out.append({"id": "camera", "label": "CAMERA"})
 	out.append({"id": "music_volume", "label": "MUSIC"})
 	out.append({"id": "sfx_volume", "label": "SFX"})
 	out.append({"id": "controls", "label": "CONTROLS"})
@@ -135,6 +136,7 @@ static func build_tabs(
 				{"id": "tails_flight_cancel", "label": "TAILS FLIGHT CANCEL", "type": "cycle"})
 	game_rows.append_array([
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
+		{"id": "camera", "label": "CAMERA", "type": "cycle"},
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
 		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},
 	])
