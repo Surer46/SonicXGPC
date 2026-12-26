@@ -31,6 +31,8 @@ var metal_x := METAL_START_X
 var metal_y40 := METAL_START_Y * SCALE
 var metal_vy40 := 0
 var metal_emeralds_alive := true
+## false: se lleva solo la Master Emerald (HYPER: las siete son de piedra).
+var carries_emeralds := true
 ## Esmeraldas Active 19: {idx, angle, x, y, front}
 var metal_emeralds: Array[Dictionary] = []
 
@@ -157,7 +159,7 @@ func pieces() -> Array[Dictionary]:
 			"direction": 0,
 			"front": false,
 		})
-	if metal_emeralds_alive:
+	if metal_emeralds_alive and carries_emeralds:
 		for em in metal_emeralds:
 			out.append({
 				"object": "Active 19",

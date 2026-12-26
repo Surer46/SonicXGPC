@@ -157,6 +157,9 @@ const ROTATION_SECTOR_BIAS := 0x10
 const ROTATION_SECTOR_SHIFT := 5
 const ROTATION_SECTOR_STEP := 0x20
 const CLASSIC_ROTATION_MARGIN := 8
+## El margen solo salva baches: tras recorrer esta distancia (subpíxeles) dentro
+## de él, el sprite toma el sector del suelo (A338). Un bache mide un tile.
+const CLASSIC_HOLD_DISTANCE := 24 << C.SUBPIXEL_SHIFT
 const CLASSIC_ROTATING_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
 const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
@@ -225,6 +228,8 @@ var classic_rotation := CLASSIC_ROTATION_DEFAULT
 var rotation_angle := 0
 ## Sector de 45° anterior en modo clásico (A285); -1 si no había pose que gire.
 var _classic_sector := -1
+## Distancia recorrida con un sector que ya no es el del suelo.
+var _classic_held := 0
 ## Píxel donde se dibuja (el centro del target).
 var draw_x := 0
 var draw_y := 0
@@ -781,7 +786,13 @@ func _update_rotation(p: Player, index: int) -> int:
 	if not classic_rotates(p, index):
 		_classic_sector = -1
 		return 0
+	var floor_sector := rotation_sector_from_angle(p.ground_angle)
 	_classic_sector = rotation_sector_step(p.ground_angle, _classic_sector)
+	_classic_held = 0 if _classic_sector == floor_sector else _classic_held + absi(p.gsp)
+	# En el aire no hay baches: manda el ángulo.
+	if not p.grounded or _classic_held >= CLASSIC_HOLD_DISTANCE:
+		_classic_sector = floor_sector
+		_classic_held = 0
 	return _classic_sector << ROTATION_SECTOR_SHIFT
 
 

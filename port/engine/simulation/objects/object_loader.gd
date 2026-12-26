@@ -145,6 +145,7 @@ var _push_limits: Dictionary = {}
 var _ring_markers: Array = []
 var _ring_fixes: Dictionary = {}
 var _monitor_fixes: Dictionary = {}
+var _badnik_drops: Dictionary = {}
 var _character: int = C.CHARACTER_SONIC
 var _trigger_types: Array = []
 ## tipo de objeto -> función que lo crea (ver _create_instance).
@@ -218,6 +219,7 @@ func load(layout_path: String, character: int = C.CHARACTER_SONIC,
 	_scan_ring_markers(entries)
 	_ring_fixes = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
 	_monitor_fixes = C.MONITOR_CONTENT_FIXES.get(int(d.get("frame_index", -1)), {})
+	_badnik_drops = C.HIDDEN_BADNIK_DROPS.get(int(d.get("frame_index", -1)), {})
 
 	for e: Dictionary in entries:
 		_process_entry(e)
@@ -287,6 +289,7 @@ func _process_entry(e: Dictionary) -> void:
 		var fixed: Vector2i = _ring_fixes[ctx["id"]]
 		ctx["x"] = fixed.x
 		ctx["y"] = fixed.y
+	ctx["y"] += int(_badnik_drops.get(ctx["id"], 0))
 	# A129: la barrera de personaje solo existe para Knuckles (ver arriba).
 	if ctx["kind"] == "platform" and str(ctx["params"].get("behavior", "")) == "character_barrier" \
 			and _character != C.CHARACTER_KNUCKLES:

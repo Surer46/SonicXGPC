@@ -158,7 +158,10 @@ func test_fang_en_el_nivel() -> Variant:
 
 
 func test_metal_en_el_nivel() -> Variant:
+	var form := UserSettings.active().doomsday_form
+	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.SUPER
 	var s := _scene()
+	UserSettings.active().doomsday_form = form
 	var p: Player = s.player
 	var view: LevelObjectsView = s.objects_view
 	var sounds := _sounds(s)

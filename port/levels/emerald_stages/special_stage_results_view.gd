@@ -4,6 +4,9 @@ extends CanvasLayer
 ## Lee SpecialStageResults y UserSettings.active().doomsday_form; nunca modifica
 ## la simulación.
 
+const SLIDE := SpecialStageConstants.RESULTS_SLIDE_DISTANCE
+const SUPER_SLIDE := SpecialStageConstants.RESULTS_SUPER_SLIDE_DISTANCE
+
 var view_size: Vector2i = ScreenMode.SIZES[ScreenMode.Aspect.ASPECT_16_9]
 
 var _results: SpecialStageResults = null
@@ -202,7 +205,7 @@ func _sync_titles() -> void:
 	_title_sprite.texture = SpecialStageAssets.get_texture(t_h)
 	var t_hs := SpecialStageAssets.get_hotspot(t_h)
 	_title_sprite.position = _origin + SpecialStageConstants.RESULTS_TITLE_POS - t_hs + Vector2(
-		_results.title_offset - _results.title_exit_shift,
+		_slide(_results.title_offset, SLIDE) - _slide(_results.title_exit_shift, SUPER_SLIDE),
 		0.0
 	)
 
@@ -213,9 +216,16 @@ func _sync_titles() -> void:
 		_super_msg_sprite.texture = SpecialStageAssets.get_texture(s_h)
 		var s_hs := SpecialStageAssets.get_hotspot(s_h)
 		_super_msg_sprite.position = _origin + SpecialStageConstants.RESULTS_TITLE_POS - s_hs + Vector2(
-			_results.super_msg_offset,
+			_slide(_results.super_msg_offset, SUPER_SLIDE),
 			0.0
 		)
+
+
+## El recorrido de la simulación es el de la vista de 320 px; en una más ancha
+## se alarga lo que sobra a cada lado, para que todo espere y salga fuera de la
+## pantalla en los mismos ticks.
+func _slide(offset: float, distance: float) -> float:
+	return roundf(offset * (distance + maxf(_origin.x, 0.0)) / distance)
 
 
 func _sync_emeralds() -> void:
@@ -358,15 +368,15 @@ func _sync_scores() -> void:
 		_total_value.text = str(_results.total_score)
 
 	_ring_value.position = _origin + Vector2(
-		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _results.ring_bonus_offset,
+		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _slide(_results.ring_bonus_offset, SLIDE),
 		SpecialStageConstants.RESULTS_RING_VALUE_Y
 	)
 	_perfect_value.position = _origin + Vector2(
-		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _results.perfect_offset,
+		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _slide(_results.perfect_offset, SLIDE),
 		SpecialStageConstants.RESULTS_PERFECT_VALUE_Y
 	)
 	_total_value.position = _origin + Vector2(
-		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _results.total_offset,
+		SpecialStageConstants.RESULTS_COUNTER_RIGHT_X + _slide(_results.total_offset, SLIDE),
 		SpecialStageConstants.RESULTS_TOTAL_VALUE_Y
 	)
 
@@ -375,7 +385,7 @@ func _place_label(sprite: Sprite2D, obj_name: String, base_y: float, offset_x: f
 	var h := SpecialStageAssets.get_frame_handle(obj_name, 0, 0)
 	sprite.texture = SpecialStageAssets.get_texture(h)
 	var hs := SpecialStageAssets.get_hotspot(h)
-	sprite.position = _origin + Vector2(SpecialStageConstants.RESULTS_LABEL_X + offset_x, base_y) - hs
+	sprite.position = _origin + Vector2(SpecialStageConstants.RESULTS_LABEL_X + _slide(offset_x, SLIDE), base_y) - hs
 
 
 func _sync_exit_fade() -> void:

@@ -180,7 +180,8 @@ class _Act2 extends ZoneRules:
 		return [boss]
 
 	func create_scenes(inert: Array) -> RefCounted:
-		return FinalFallAct2Scenes.create(inert)
+		return FinalFallAct2Scenes.create(inert,
+				UserSettings.active().doomsday_form != UserSettings.DoomsdayForm.HYPER)
 
 	## F10 #2160: la música del Acto 1 dura hasta que termina la escena de Eggman.
 	func is_intro_music_active(level: Node) -> bool:

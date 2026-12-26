@@ -45,6 +45,8 @@ const DURATIONS := {
 
 const MELODY := "sonic_3d_blast"
 const SHOUT := "sega"
+## Cada estrella del emblema, como en la demo de 2007 (escena 1, #8 a #19).
+const STAR := "demo_27"
 ## Sorteos del original: 1 de cada 20 salen los villanos; 1 de cada 16, "SEGA!".
 const VILLAINS_ONE_IN := 20
 const SHOUT_ONE_IN := 16
@@ -135,6 +137,7 @@ func step() -> void:
 		_game_audio().play_effect(melody)
 	elif phase == Phase.AUTHORS and phase_tick == MUSIC_TICK:
 		_start_music()
+	_play_star()
 	_apply_visuals()
 
 
@@ -193,6 +196,7 @@ func _set_view(view: Vector2i) -> void:
 func _skip() -> void:
 	var audio := _game_audio()
 	audio.stop_sample(melody)
+	audio.stop_sample(STAR)
 	_start_music()
 	_enter(Phase.TITLE)
 
@@ -200,9 +204,15 @@ func _skip() -> void:
 func _enter(next: Phase) -> void:
 	phase = next
 	phase_tick = 0
+	_play_star()
 	_apply_visuals()
 	if phase == Phase.TITLE:
 		_title.begin_reveal(REVEAL_TICKS, PROMPT_DELAY_TICKS)
+
+
+func _play_star() -> void:
+	if phase == Phase.EMBLEM and IntroEmblem.star_appears(phase_tick):
+		_game_audio().play_effect(STAR)
 
 
 func _start_music() -> void:
