@@ -196,11 +196,11 @@ class TestTouchArtExport(unittest.TestCase):
     def test_readme_credits(self) -> None:
         text = README_PATH.read_text(encoding="utf-8")
         self.assertIn(
-            "- **Palanca táctil:** *Better Touch Controls*, de MohammedZain (GameBanana).",
+            "- **Referencia de la palanca táctil:** *Better Touch Controls*, de MohammedZain (GameBanana).",
             text,
         )
         self.assertIn(
-            "- **Botones táctiles e iconos de mando:** *Refined MTC*, de MohammedZain (GameBanana).",
+            "- **Botón de pausa e iconos de mando:** *Refined MTC*, de MohammedZain (GameBanana).",
             text,
         )
 

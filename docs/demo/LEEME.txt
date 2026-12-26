@@ -31,8 +31,10 @@ Créditos:
 - Sonic XG Classic: Community's Cut: Darlex.
 - Sonic XG+ Classic (este port): Zuy (HiverGD).
 - Referencias técnicas: la comunidad de Sonic Retro y su Sonic Physics Guide.
-- Palanca táctil: Better Touch Controls, de MohammedZain (GameBanana).
-- Botones táctiles e iconos de mando: Refined MTC, de MohammedZain (GameBanana).
+- Referencia de la palanca táctil: Better Touch Controls, de MohammedZain
+  (GameBanana).
+- Referencia de los botones táctiles: Refined MTC, de MohammedZain (GameBanana).
+- Botón de pausa e iconos de mando: Refined MTC, de MohammedZain (GameBanana).
 
 Aviso legal:
 Sonic the Hedgehog, sus personajes y sus marcas son propiedad de SEGA. Este es
@@ -71,8 +73,9 @@ Credits:
 - Sonic XG Classic: Community's Cut: Darlex.
 - Sonic XG+ Classic (this port): Zuy (HiverGD).
 - Technical references: the Sonic Retro community and its Sonic Physics Guide.
-- Touch joystick: Better Touch Controls, by MohammedZain (GameBanana).
-- Touch buttons and gamepad icons: Refined MTC, by MohammedZain (GameBanana).
+- Touch joystick reference: Better Touch Controls, by MohammedZain (GameBanana).
+- Touch buttons reference: Refined MTC, by MohammedZain (GameBanana).
+- Pause button and gamepad icons: Refined MTC, by MohammedZain (GameBanana).
 
 Legal notice:
 Sonic the Hedgehog, its characters and its trademarks belong to SEGA. This is
