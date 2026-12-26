@@ -371,7 +371,7 @@ const RESULTS_TOTAL_SLIDE_TICK := 90
 const RESULTS_EMERALD_REVEAL_TICK := 100
 const RESULTS_EMERALD_FADE_STEP := 8
 const RESULTS_HYPER_RISE_TICKS := 48
-const RESULTS_HYPER_RISE_HEIGHT := 18.0
+const RESULTS_HYPER_RISE_HEIGHT := 21.0
 const RESULTS_HYPER_SPARKLE_TICKS := 24
 const RESULTS_TALLY_START_TICK := 400
 const RESULTS_TALLY_STEP := 100
@@ -389,6 +389,11 @@ const RESULTS_EXIT_FADE_TICKS := 30.0
 const RESULTS_TITLE_POS := Vector2(161.0, 48.0)
 const RESULTS_EMERALD_XS := [70.0, 100.0, 130.0, 160.0, 190.0, 220.0, 251.0]
 const RESULTS_EMERALD_Y := 94.0
+## HYPER: las Super Emeralds de piedra van al doble de tamaño (36x24) y más
+## separadas, para que se lea que las chicas salen de ellas.
+const RESULTS_HYPER_STONE_PATH := "res://assets/special_stages/super_piedra.png"
+const RESULTS_HYPER_XS := [40.0, 80.0, 120.0, 160.0, 200.0, 240.0, 280.0]
+const RESULTS_HYPER_STONE_Y := 97.0
 const RESULTS_LABEL_X := 142.0
 const RESULTS_RING_LABEL_Y := 122.0
 const RESULTS_PERFECT_LABEL_Y := 121.0
