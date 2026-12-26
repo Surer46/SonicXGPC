@@ -10,7 +10,7 @@ extends RefCounted
 ## proporción de la pantalla o ventana, sin estirar ni recortar.
 ##
 ## El modo se elige, por este orden: argumento "--aspect 16:9|16:10|4:3|auto",
-## archivo de configuración del usuario (config_path, en user://) y, si no hay,
+## archivo de configuración del usuario (config_path, ver UserFiles) y, si no hay,
 ## default_aspect() (auto en móvil, 16:9 o 16:10 en PC). project.godot repite el tamaño de 16:9 como tamaño inicial de la ventana
 ## (test_a24_pantalla comprueba que coinciden).
 ##
@@ -51,7 +51,7 @@ const CONFIG_SECTION := "video"
 const CONFIG_KEY := "aspect"
 
 ## Archivo de configuración del usuario. Las pruebas lo cambian.
-static var config_path := "user://settings.cfg"
+static var config_path := UserFiles.path("settings.cfg")
 ## Tamaño de pantalla para pruebas; Vector2i.ZERO usa DisplayServer (y en headless da 16:9).
 static var screen_size_override := Vector2i.ZERO
 ## Área segura para pruebas, en píxeles de pantalla; vacía usa DisplayServer.

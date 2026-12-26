@@ -20,6 +20,11 @@ Controles (teclado):
 - Peel-out: Flecha arriba + saltar
 - Boost: se activa solo al correr rápido un par de segundos
 
+Partidas y opciones (Windows):
+Extrae el ZIP antes de jugar. Todo se guarda en la carpeta "data", junto al
+juego: para llevarte tu partida, mueve la carpeta completa. Si Windows no deja
+escribir ahí, se guarda en %APPDATA%\Sonic XG+ Classic.
+
 Condiciones:
 Esta demo es gratuita, hecha por fans y no oficial. No tiene relación con
 SEGA ni con el equipo actual de Sonic XG. Se retirará si un autor lo pide.
@@ -61,6 +66,11 @@ Keyboard controls:
 - Spindash: Down arrow + jump
 - Peel-out: Up arrow + jump
 - Boost: activates by itself after running fast for a couple of seconds
+
+Saves and options (Windows):
+Extract the ZIP before playing. Everything is saved in the "data" folder next
+to the game: to take your save with you, move the whole folder. If Windows does
+not allow writing there, it is saved in %APPDATA%\Sonic XG+ Classic.
 
 Conditions:
 This demo is free, fan-made and unofficial. It is not related to SEGA or to
