@@ -57,7 +57,7 @@ const RIBBON_RIGHT_BEND := 0.52
 ## Radio desde el que Sonic se dibuja al doble, y cuánto baja (en radios).
 const SONIC_BIG_RADIUS := 54
 const SONIC_DROP := 0.4
-const SONIC_SHIFT_X := 2
+const SONIC_SHIFT_X := 3.5
 
 var missing_assets: Array[String] = []
 ## Igual que en las demás vistas táctiles (mando). Aquí no hay nada que añadir:
@@ -387,7 +387,7 @@ func _place_art(item: Dictionary, item_medal: TouchMedal, locked: bool) -> void:
 	var figure: Texture2D = item["figure"]
 	if figure != null:
 		var k := 2 if radius >= SONIC_BIG_RADIUS else 1
-		var middle := Vector2(SONIC_SHIFT_X, roundf(radius * SONIC_DROP))
+		var middle := Vector2(roundf(SONIC_SHIFT_X * k), roundf(radius * SONIC_DROP))
 		item_medal.set_figure(
 			figure, middle - (figure.get_size() * k / 2.0).floor(), float(k)
 		)

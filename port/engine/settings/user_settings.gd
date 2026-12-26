@@ -11,6 +11,7 @@ extends RefCounted
 
 enum HudStyle { PLUS, CLASSIC }
 enum AnimationStyle { SMOOTH, CLASSIC }
+enum CameraStyle { SONIC_CD, STATIC }
 enum DoomsdayForm { HYPER, SUPER }
 ## Qué interfaz de menús usar con un mando en el móvil (A221).
 enum InterfaceMode { AUTO, TOUCH, CLASSIC }
@@ -40,6 +41,7 @@ const KEY_FPS_POSITION := "fps_position"
 const KEY_FPS_OFFSET := "fps_offset_"
 const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
+const KEY_CAMERA := "camera"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_SUPER_STARS := "super_stars"
 const KEY_TAILS_FLIGHT_CANCEL := "tails_flight_cancel"
@@ -52,6 +54,11 @@ const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
 const KEY_INTERFACE := "interface"
+
+const CAMERA_NAMES := {
+	"sonic_cd": CameraStyle.SONIC_CD,
+	"static": CameraStyle.STATIC,
+}
 
 const INTERFACE_NAMES := {
 	"auto": InterfaceMode.AUTO,
@@ -104,7 +111,8 @@ var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
 ## Cuánto se movió el contador desde cada esquina (A343): FpsPosition -> Vector2i.
 var fps_offsets: Dictionary = {}
 var hud_style: HudStyle = HudStyle.PLUS
-var animation: AnimationStyle = AnimationStyle.SMOOTH
+var animation: AnimationStyle = AnimationStyle.CLASSIC
+var camera: CameraStyle = CameraStyle.SONIC_CD
 ## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
@@ -147,6 +155,10 @@ static func active() -> UserSettings:
 
 static func is_classic_animation() -> bool:
 	return active().animation == AnimationStyle.CLASSIC
+
+
+static func is_static_camera() -> bool:
+	return active().camera == CameraStyle.STATIC
 
 
 static func is_classic_hud() -> bool:
@@ -203,7 +215,8 @@ func reset_to_defaults() -> void:
 	fps_position = FpsPosition.BOTTOM_RIGHT
 	fps_offsets.clear()
 	hud_style = HudStyle.PLUS
-	animation = AnimationStyle.SMOOTH
+	animation = AnimationStyle.CLASSIC
+	camera = CameraStyle.SONIC_CD
 	doomsday_form = DoomsdayForm.HYPER
 	super_stars = true
 	tails_flight_cancel = true
@@ -433,7 +446,14 @@ func _load_fps_from(cfg: ConfigFile) -> void:
 
 
 func _load_game_from(cfg: ConfigFile) -> void:
-	if cfg.has_section_key(SECTION_GAME, KEY_ANIMATION):
+	var raw_camera: Variant = cfg.get_value(SECTION_GAME, KEY_CAMERA, "")
+	if typeof(raw_camera) == TYPE_STRING and CAMERA_NAMES.has(raw_camera):
+		camera = CAMERA_NAMES[raw_camera]
+
+	# Un archivo sin cámara es anterior a A344: su SMOOTH era el de fábrica, no
+	# una elección, y se queda el nuevo.
+	if cfg.has_section_key(SECTION_GAME, KEY_ANIMATION) \
+			and cfg.has_section_key(SECTION_GAME, KEY_CAMERA):
 		var raw_anim: Variant = cfg.get_value(SECTION_GAME, KEY_ANIMATION)
 		if typeof(raw_anim) == TYPE_STRING and ANIMATION_NAMES.has(raw_anim):
 			animation = ANIMATION_NAMES[raw_anim]
@@ -608,6 +628,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 		cfg.set_value(SECTION_VIDEO, KEY_FPS_OFFSET + corner, fps_offset(FPS_POSITION_NAMES[corner]))
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
+	cfg.set_value(SECTION_GAME, KEY_CAMERA, CAMERA_NAMES.find_key(camera))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
 	cfg.set_value(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL, tails_flight_cancel)

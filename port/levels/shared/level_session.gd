@@ -25,9 +25,14 @@ const GAME_OVER_WAIT_TICKS := 600
 ## Vidas y puntos que RESTART lleva a la escena recargada.
 static var _restart_carry: Dictionary = {}
 
+## Escudo con el que se superó un acto y escena que lo recibe (A344). No se
+## guarda en la partida.
+static var _shield_carry: Dictionary = {}
+
 var auto_change_scene: bool = true
 ## Puntos con los que se entró al acto.
 var _entry_score := 0
+var _entry_shield := 0
 ## true si el nivel se abrió desde una partida o desde NO SAVE.
 var in_session: bool = false
 
@@ -76,6 +81,7 @@ func _bind(scene: Node) -> void:
 	if in_session:
 		_enter_act()
 	_apply_restart()
+	_apply_shield()
 	var act_end := _level.get("act_end") as ActEnd
 	if act_end != null:
 		act_end.act_finished.connect(_on_act_finished)
@@ -114,6 +120,7 @@ func prepare_restart() -> void:
 	var players: Array = _level.get("players")
 	if not players.is_empty():
 		_restart_carry = {"scene": _scene_path, "lives": players[0].lives, "score": _entry_score}
+		_carry_shield(_scene_path, _entry_shield)
 
 
 func _apply_restart() -> void:
@@ -125,6 +132,21 @@ func _apply_restart() -> void:
 		players[0].score = int(carry["score"])
 	if not players.is_empty():
 		_entry_score = players[0].score
+
+
+static func _carry_shield(scene_path: String, shield: int) -> void:
+	_shield_carry = {"scene": scene_path, "shield": shield}
+
+
+func _apply_shield() -> void:
+	var carry := _shield_carry
+	_shield_carry = {}
+	var players: Array = _level.get("players")
+	if players.is_empty() or not players[0] is Player:
+		return
+	if str(carry.get("scene", "")) == _scene_path:
+		players[0].shield = int(carry["shield"])
+	_entry_shield = players[0].shield
 
 
 ## Progreso al superar el acto: el acto siguiente (o este, si es el último),
@@ -156,6 +178,7 @@ func _on_act_finished(_next_frame: int) -> void:
 		target = cutscene
 	_start_fade(target)
 	if next_scene != "":
+		_carry_shield(next_scene, _level.players[0].shield)
 		MenuRoutes.launched_act_scene = next_scene
 
 

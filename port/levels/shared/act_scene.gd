@@ -367,7 +367,15 @@ func _after_level_tick() -> void:
 	if hud != null:
 		hud.tick()
 	_sync_swap_use()
+	_sync_camera_style()
 	_darken_death()
+
+
+## Solo con jugador humano: un replay se grabó con la cámara estática, y la
+## cámara decide qué objetos están activos.
+func _sync_camera_style() -> void:
+	if _human_input != null:
+		level.camera.speed_lead = not UserSettings.is_static_camera()
 
 
 ## A341: con TAILS FLIGHT CANCEL apagado, volando, el botón de cambio no se enseña

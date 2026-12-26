@@ -210,6 +210,9 @@ func test_cada_accion_suena_una_vez() -> Variant:
 
 	_tab(opt, 2)
 	err += _heard("GAME", CURSOR)
+	view.reveal_row("music_volume")
+	for _i in 60:
+		opt.step()
 	var bar := view.bar_rect("music_volume")
 	var y := bar.get_center().y
 	opt.handle_input(_touch(Vector2(bar.end.x - 9, y)))

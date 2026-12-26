@@ -43,6 +43,11 @@ var boss_offset_y := 0
 ## A19a (#1769, "- fangstart B"): píxeles que la vista sube además en la arena de Fang. Va
 ## aparte de boss_offset_y porque ActEnd reescribe aquel en cada tick.
 var arena_offset_y := 0
+## Cámara de Sonic CD (A344): se adelanta al ir rápido, como en el original. La
+## enciende quien monta el acto; apagada (replays y pruebas) es la de Sonic 2.
+var speed_lead := false
+## Adelanto horizontal en 1/256 px.
+var _lead := 0
 ## Límites del mapa (los últimos de set_limits_from_map), para acotar los bloqueos de A14.
 var _map_max_x := 0
 var _map_max_y := 0
@@ -243,6 +248,7 @@ func reset_to_target() -> void:
 	var t := _target_pixel()
 	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x + _inset_x)
 	cam_y = mini(maxi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0), max_y)
+	_lead = 0
 	_hold_view()
 	_apply()
 
@@ -284,7 +290,11 @@ func _scroll_horiz(w: int) -> void:
 	var p := target as Player
 	if p != null and p.horiz_scroll_delay != 0:
 		p.horiz_scroll_delay -= C.CAMERA_DELAY_STEP
-		x = p.recorded_x((p.horiz_scroll_delay >> 8) & 0xFF)
+		# La de Sonic CD no se queda atrás al soltar el spindash.
+		if not speed_lead:
+			x = p.recorded_x((p.horiz_scroll_delay >> 8) & 0xFF)
+	_step_lead(p)
+	x += _lead / C.SUBPIXELS_PER_PIXEL
 	if _inset_x > 0:
 		cam_x = min_x - _inset_x
 		return
@@ -300,6 +310,32 @@ func _scroll_horiz(w: int) -> void:
 	d = mini(d, C.CAMERA_X_MAX_SPEED)
 	var nx2 := cam_x + d
 	cam_x = nx2 if nx2 < max_x else max_x
+
+
+## G189 #1752-#1761. Con la X bloqueada (jefes) o la opción apagada solo se
+## deshace. Cargando el spindash o el Super Peel Out mira hacia delante.
+func _step_lead(p: Player) -> void:
+	var speed := 0
+	var charging := false
+	if p != null and speed_lead and not _locked_x:
+		speed = p.gsp if p.grounded else p.xsp
+		charging = p.spindash or p.character.pose() == CharacterMoves.Pose.PEELOUT_CHARGE
+	if charging:
+		_push_lead(-1 if p.facing_left else 1, C.CAMERA_LEAD_FAST_MAX)
+		return
+	var dir := signi(speed)
+	if absi(speed) >= C.CAMERA_LEAD_SLOW_SPEED:
+		_push_lead(dir, C.CAMERA_LEAD_SLOW_MAX)
+	if absi(speed) >= C.CAMERA_LEAD_FAST_SPEED:
+		_push_lead(dir, C.CAMERA_LEAD_FAST_MAX)
+	if _lead != 0 and (signi(_lead) != dir or absi(speed) < C.CAMERA_LEAD_SLOW_SPEED):
+		_lead -= _lead * C.CAMERA_LEAD_DECAY_PCT / 100
+
+
+func _push_lead(dir: int, limit: int) -> void:
+	if _lead * dir < limit * C.SUBPIXELS_PER_PIXEL:
+		_lead += (dir * C.CAMERA_LEAD_GOAL * C.SUBPIXELS_PER_PIXEL - _lead) \
+				* C.CAMERA_LEAD_GROW_PCT / 100
 
 
 ## ScrollVerti (s2.asm L18189). d = y - camY (rodando, menos lo que baja el

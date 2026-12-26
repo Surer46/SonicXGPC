@@ -261,6 +261,9 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 
 	_tab(menu, panel, 2)
 	err += _heard("GAME", CURSOR)
+	view.reveal_row("music_volume")
+	for _i in 60:
+		menu.step()
 	var bar := view.bar_rect("music_volume")
 	var y := bar.get_center().y
 	menu.handle_input(_touch(Vector2(bar.end.x - 9, y)))

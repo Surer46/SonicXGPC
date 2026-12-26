@@ -486,7 +486,8 @@ func _add_bound_object(o: LevelObject, kind: int, is_static: bool, init_pass: in
 	var handle := _box_handle(o, le as Dictionary)
 	var layer := int(le["layer"])
 	var off := _center_offset(int(le["image"]))
-	var base_z := _z_of(layer, handle, Z_FROM_LAYER)
+	var base_z := _z_of(layer, handle,
+			BEHIND_SCENERY_Z if o.id in _level.zone.behind_scenery else Z_FROM_LAYER)
 	var e := _ensure_entry(key, o.id, handle, base_z, true)
 	var px := o.x - off.x
 	var py := o.y - off.y

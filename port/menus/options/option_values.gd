@@ -39,6 +39,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return _on_off(s.super_stars)
 		"tails_flight_cancel":
 			return _on_off(s.tails_flight_cancel)
+		"camera":
+			return "STATIC" if s.camera == UserSettings.CameraStyle.STATIC else "SONIC CD"
 		"animation":
 			return "CLASSIC" if s.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
 		"music_volume":
@@ -138,6 +140,12 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			s.super_stars = not s.super_stars
 		"tails_flight_cancel":
 			s.tails_flight_cancel = not s.tails_flight_cancel
+		"camera":
+			s.camera = (
+				UserSettings.CameraStyle.STATIC
+				if s.camera == UserSettings.CameraStyle.SONIC_CD
+				else UserSettings.CameraStyle.SONIC_CD
+			)
 		"animation":
 			s.animation = (
 				UserSettings.AnimationStyle.CLASSIC
