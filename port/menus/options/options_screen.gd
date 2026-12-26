@@ -139,6 +139,8 @@ func step() -> void:
 	if _layout_editor != null:
 		return
 	_views.step(self)
+	if not _touch.shown():
+		classic_view().step()
 	if _touch_controls != null:
 		_touch_controls.step()
 	if _capture.capturing:

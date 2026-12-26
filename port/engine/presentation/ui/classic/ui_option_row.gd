@@ -5,6 +5,8 @@ extends Node2D
 
 const ARROW_GAP := 4
 const HIT_PAD_Y := 4
+## Entre la barra y el número.
+const BAR_GAP := 6
 const ARROW_HIT_PAD := 4
 
 var label: String = "":
@@ -17,8 +19,7 @@ var value_text: String = "":
 	set(value):
 		value_text = value
 		if _value_node != null:
-			_value_node.text = value
-			_update_positions()
+			_update_visuals()
 
 var has_value: bool = false:
 	set(value):
@@ -35,6 +36,12 @@ var selected: bool = false:
 		selected = value
 		_update_visuals()
 
+## Solo dibujo (A342): la fila se maneja igual con barra que sin ella.
+var _bar: UiBar = null
+var _bar_low := 0
+var _bar_high := 1
+## Hueco fijo del número, para que la barra no se mueva al cambiar.
+var _bar_value_w := 0
 var _label_node: UiText = null
 var _value_node: UiText = null
 var _left_arrow: UiText = null
@@ -71,6 +78,26 @@ func _init() -> void:
 	_update_visuals()
 
 
+## Añade antes del número una barra que sigue al valor, entre low y high.
+func add_bar(low: int, high: int) -> void:
+	_bar = UiBar.new()
+	_bar.name = "Bar"
+	_bar_low = low
+	_bar_high = high
+	_bar_value_w = UiText.text_width(str(high))
+	add_child(_bar)
+	_update_visuals()
+
+
+func has_bar() -> bool:
+	return _bar != null
+
+
+## Ancho que añade la barra a una fila con ese valor.
+static func bar_extra_width() -> int:
+	return UiStyle.BAR_WIDTH + BAR_GAP
+
+
 func layout(left_x: int, right_x: int, y: int) -> void:
 	_left_x = left_x
 	_right_x = right_x
@@ -90,6 +117,10 @@ func _update_visuals() -> void:
 	_value_node.text = value_text
 	_value_node.visible = has_value and value_text != ""
 	_value_node.selected = selected
+	if _bar != null:
+		_bar.visible = _value_node.visible
+		_bar.selected = selected
+		_bar.value = UiBar.segments_for(int(value_text), _bar_low, _bar_high)
 	var show_arrows := has_value and can_cycle and selected and value_text != ""
 	_left_arrow.visible = show_arrows
 	_left_arrow.selected = selected
@@ -107,6 +138,10 @@ func _update_positions() -> void:
 	_value_node.position = Vector2(val_right, _row_y)
 	_right_arrow.position = Vector2(_right_x, _row_y)
 	var val_w := UiText.text_width(value_text)
+	if _bar != null:
+		val_w = _bar_value_w + bar_extra_width()
+		@warning_ignore("integer_division")
+		_bar.position = Vector2(val_right - val_w, _row_y + (_line_height() - UiStyle.BAR_HEIGHT) / 2)
 	_left_arrow.position = Vector2(val_right - val_w - ARROW_GAP, _row_y)
 
 
@@ -153,4 +188,6 @@ func text_rects() -> Array[Rect2]:
 		var r := _rect_of(t)
 		if r.size != Vector2.ZERO:
 			out.append(r)
+	if _bar != null and _bar.visible:
+		out.append(Rect2(_bar.position, Vector2(UiStyle.BAR_WIDTH, UiStyle.BAR_HEIGHT)))
 	return out

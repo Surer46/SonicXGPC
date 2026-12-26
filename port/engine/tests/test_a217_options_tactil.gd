@@ -214,13 +214,14 @@ func test_cada_accion_suena_una_vez() -> Variant:
 	var y := bar.get_center().y
 	opt.handle_input(_touch(Vector2(bar.end.x - 9, y)))
 	opt.handle_input(_drag(Vector2(bar.get_center().x, y)))
-	err += _heard("arrastrando la barra", "")
-	if s.music_volume != UserSettings.MAX_VOLUME or view.value_node("music_volume").text != "5":
-		err += "la barra aplicó antes de soltar o no se ve: %d %s; " % [
+	# A342: el volumen cambia mientras se arrastra.
+	err += _heard("arrastrando la barra", CURSOR)
+	if s.music_volume != 5 or view.value_node("music_volume").text != "5":
+		err += "la barra no aplicó al arrastrar o no se ve: %d %s; " % [
 			s.music_volume, view.value_node("music_volume").text
 		]
 	opt.handle_input(_touch(Vector2(bar.get_center().x, y), false))
-	err += _heard("soltar la barra", CURSOR)
+	err += _heard("soltar la barra", "")
 	if s.music_volume != 5:
 		err += "volumen %d, se esperaba 5; " % s.music_volume
 	_tap(opt, Vector2(view.bar_rect("music_volume").get_center().x, y))

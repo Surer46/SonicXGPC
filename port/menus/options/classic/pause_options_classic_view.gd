@@ -21,7 +21,7 @@ signal controls_settings_changed
 signal move_hud_requested
 signal controls_back_requested
 
-const WIDTH_GENERAL := 216
+const WIDTH_GENERAL := 232
 const WIDTH_WIDE := 264
 const SIDE_PAD := 12
 const TOP_PAD := 12
@@ -40,11 +40,14 @@ var _controls: OptionsControlsTab = null
 var _list_scroll_active := false
 var _visible_count := 0
 var _retired: Array[Node] = []
+var _hold := UiHoldRepeat.new()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		flush_retired()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_hold.stop()
 
 
 ## Libera las filas retiradas (no se hace al retirarlas: pueden estar avisando).
@@ -94,6 +97,9 @@ func set_rows(rows: Array[Dictionary]) -> void:
 		var is_cycle := str(row_def["id"]) != "controls" and str(row_def["id"]) != "back"
 		row.has_value = is_cycle
 		row.can_cycle = is_cycle
+		var spec := OptionValues.bar_spec(str(row_def["id"]))
+		if spec != Vector3i.ZERO:
+			row.add_bar(spec.x, spec.y)
 		add_child(row)
 		_option_rows.append(row)
 
@@ -190,14 +196,25 @@ func show_selection(selected_row: int, values: Dictionary) -> void:
 ## reaparecen las que quedan fuera de la lista desplazada.
 func set_active(value: bool) -> void:
 	visible = value
+	if not value:
+		_hold.stop()
 	if _controls != null:
 		_controls.visible = value
 
 
+## Un tick: con una barra elegida, mantener pulsado sigue cambiándola.
+func step() -> void:
+	var delta := _hold.step()
+	if delta != 0 and _option_rows.any(func(r: UiOptionRow) -> bool:
+			return r.visible and r.selected and r.has_bar()):
+		cursor_requested.emit(delta, 0)
+
+
 func handle_input(event: InputEvent) -> bool:
+	_hold.observe(event)
 	var at: Variant = UiInput.pointer_press(event)
 	if at != null:
-		return _click(at)
+		return _click(at, event)
 	if UiInput.is_back(event) or UiInput.is_start(event):
 		back_requested.emit()
 	elif UiInput.is_up(event):
@@ -206,8 +223,10 @@ func handle_input(event: InputEvent) -> bool:
 		cursor_requested.emit(0, 1)
 	elif UiInput.is_left(event):
 		cursor_requested.emit(-1, 0)
+		_hold.start(-1, event)
 	elif UiInput.is_right(event):
 		cursor_requested.emit(1, 0)
+		_hold.start(1, event)
 	elif UiInput.is_accept(event):
 		accept_requested.emit()
 	else:
@@ -258,7 +277,7 @@ func occupied_rects() -> Array[Rect2]:
 	return out
 
 
-func _click(pos: Vector2) -> bool:
+func _click(pos: Vector2, event: InputEvent) -> bool:
 	if _controls != null:
 		var res: Dictionary = _controls.handle_pointer(pos - _controls.position)
 		if not bool(res["hit"]):
@@ -272,9 +291,11 @@ func _click(pos: Vector2) -> bool:
 			continue
 		if row.left_arrow_hit_rect().has_point(pos):
 			arrow_clicked.emit(i, -1)
+			_hold.start(-1, event)
 			return true
 		if row.right_arrow_hit_rect().has_point(pos):
 			arrow_clicked.emit(i, 1)
+			_hold.start(1, event)
 			return true
 		if row.row_hit_rect().has_point(pos):
 			row_clicked.emit(i)
