@@ -69,7 +69,7 @@ static func angle_for(p: Player, classic: bool) -> int:
 		var radians := atan2(float(p.ysp), float(p.xsp))
 		a = roundi(radians * PlayerAnimator.ANGLE_FULL / TAU) & PlayerAnimator.ANGLE_MASK
 	if classic:
-		return PlayerAnimator.rotation_sector_from_angle(a) << PlayerAnimator.ROTATION_SECTOR_SHIFT
+		return ClassicTilt.sector_from_angle(a) << ClassicTilt.SECTOR_SHIFT
 	if p.grounded and (a <= PlayerAnimator.FLAT_ANGLE_MAX
 			or a >= PlayerAnimator.ANGLE_FULL - PlayerAnimator.FLAT_ANGLE_MAX):
 		return 0

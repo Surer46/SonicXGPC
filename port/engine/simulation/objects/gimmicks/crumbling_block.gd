@@ -9,6 +9,7 @@ extends LevelObject
 ## - #2154: Flag 1 ON -> AltVal A += 1.
 ## - #2155: AltVal A > 60 -> Flag 0 ON (pierde solidez) y Y += (A - 60) / 4.
 ## - #2156: AltVal A > 60 y Y > borde inferior visible + 150 -> se destruye.
+## - #2157: AltVal A > 60 -> Sample('39lo'), una vez (aquí, una por plataforma).
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -58,6 +59,7 @@ func step(level: Node) -> void:
 			if solid:
 				solid = false
 				_release_all(level)
+				request_sound(level, ObjectSampleNames.CRUMBLING_BLOCK_FALL)
 			y += (timer - C.CRUMBLING_BLOCK_DELAY) / C.CRUMBLING_BLOCK_FALL_DIV
 			# #2156: fuera del borde inferior de cámara + 150 -> se destruye.
 			if level.camera != null:

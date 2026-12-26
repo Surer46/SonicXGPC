@@ -147,21 +147,9 @@ const ANGLE_FULL := 0x100
 const QUADRANT_HALF := 0x20
 const QUADRANT_MASK := 0x3F
 
-## Modo clásico (Sonic 3, loc_126A4): el ángulo del suelo (0..255, MD) se
-## redondea a 8 sectores de 45°:
-## sector = ((ángulo - (1 si 0 < ángulo < $80)) + $10) >> 5 (byte).
-## Solo giran caminar, correr y carrera rápida (también en el aire sin bola);
-## las demás poses van rectas. Con sector anterior se mantiene mientras la
-## diferencia con signo respecto a su centro no pase de $10 + el margen.
-const ROTATION_SECTOR_BIAS := 0x10
-const ROTATION_SECTOR_SHIFT := 5
-const ROTATION_SECTOR_STEP := 0x20
-const CLASSIC_ROTATION_MARGIN := 8
-## El margen solo salva baches: tras recorrer esta distancia (subpíxeles) dentro
-## de él, el sprite toma el sector del suelo (A338). Un bache mide un tile.
-const CLASSIC_HOLD_DISTANCE := 24 << C.SUBPIXEL_SHIFT
+## Modo clásico (ClassicTilt): solo giran caminar, correr y carrera rápida
+## (también en el aire sin bola); las demás poses van rectas.
 const CLASSIC_ROTATING_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
-const ANGLE_HALF := 0x80
 const ANGLE_MASK := 0xFF
 ## Sectores de 45° de media vuelta (planeo).
 const GLIDE_HALF_TURN_SECTORS := 4
@@ -226,10 +214,8 @@ var finished := false
 var classic_rotation := CLASSIC_ROTATION_DEFAULT
 ## Giro que se dibuja, en unidades de ángulo (0..255, horario en pantalla).
 var rotation_angle := 0
-## Sector de 45° anterior en modo clásico (A285); -1 si no había pose que gire.
-var _classic_sector := -1
-## Distancia recorrida con un sector que ya no es el del suelo.
-var _classic_held := 0
+## Postura de 45° del modo clásico, con su margen contra baches.
+var _classic_tilt := ClassicTilt.new()
 ## Píxel donde se dibuja (el centro del target).
 var draw_x := 0
 var draw_y := 0
@@ -591,7 +577,7 @@ static func _anim_for_pose(p: Player) -> int:
 ## Recto en los sectores de 45° de la derecha y la izquierda; entre medias, a
 ## media vuelta (S3K, RawAni_Knuckles_GlideTurn).
 static func _glide_anim(angle: int) -> int:
-	var sector := ((angle + ROTATION_SECTOR_BIAS) & ANGLE_MASK) >> ROTATION_SECTOR_SHIFT
+	var sector := ((angle + ClassicTilt.SECTOR_BIAS) & ANGLE_MASK) >> ClassicTilt.SECTOR_SHIFT
 	return ANIM_GLIDE if sector % GLIDE_HALF_TURN_SECTORS == 0 else ANIM_GLIDE_TURN
 
 
@@ -800,7 +786,7 @@ static func is_behind_corkscrew(p: Player) -> bool:
 ## (Sonic_JumpAngle). Clásico: el sector de 45° de rotation_sector_for.
 static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATION_DEFAULT) -> int:
 	if classic:
-		return rotation_sector_for(p, index) << ROTATION_SECTOR_SHIFT
+		return rotation_sector_for(p, index) << ClassicTilt.SECTOR_SHIFT
 	if not ROTATING_ANIMS.has(index):
 		return 0
 	var a := p.ground_angle & ANGLE_MASK
@@ -809,23 +795,13 @@ static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATIO
 	return a
 
 
-## Giro que se dibuja este tick. En clásico guarda el sector anterior de este
-## animador (A285); SMOOTH no tiene estado.
+## Giro que se dibuja este tick. El clásico recuerda su postura (ClassicTilt);
+## SMOOTH no tiene estado.
 func _update_rotation(p: Player, index: int) -> int:
-	if not classic_rotation:
-		_classic_sector = -1
-		return rotation_angle_for(p, index, false)
-	if not classic_rotates(p, index):
-		_classic_sector = -1
-		return 0
-	var floor_sector := rotation_sector_from_angle(p.ground_angle)
-	_classic_sector = rotation_sector_step(p.ground_angle, _classic_sector)
-	_classic_held = 0 if _classic_sector == floor_sector else _classic_held + absi(p.gsp)
-	# En el aire no hay baches: manda el ángulo.
-	if not p.grounded or _classic_held >= CLASSIC_HOLD_DISTANCE:
-		_classic_sector = floor_sector
-		_classic_held = 0
-	return _classic_sector << ROTATION_SECTOR_SHIFT
+	if classic_rotation and classic_rotates(p, index):
+		return _classic_tilt.update(p) << ClassicTilt.SECTOR_SHIFT
+	_classic_tilt.reset()
+	return 0 if classic_rotation else rotation_angle_for(p, index, false)
 
 
 ## true si la pose gira en modo clásico: caminar, correr y carrera rápida, en
@@ -836,36 +812,11 @@ static func classic_rotates(p: Player, index: int) -> bool:
 	return not p.rolling and index != ANIM_ROLL
 
 
-## Cálculo de hoy sin estado (Sonic_Animate): sector 0..7 de 45° en sentido
-## horario en pantalla, como el ángulo MD.
-static func rotation_sector_from_angle(angle: int) -> int:
-	var a := angle & ANGLE_MASK
-	if a > 0 and a < ANGLE_HALF:
-		a -= 1
-	return ((a + ROTATION_SECTOR_BIAS) & ANGLE_MASK) >> ROTATION_SECTOR_SHIFT
-
-
 ## Sector del modo clásico (0..7). Las poses que no giran van rectas (0).
 static func rotation_sector_for(p: Player, index: int) -> int:
 	if not classic_rotates(p, index):
 		return 0
-	return rotation_sector_from_angle(p.ground_angle)
-
-
-## Regla clásica con margen (A285). Función pura (ángulo, sector anterior) ->
-## sector. previous_sector < 0: sin sector anterior, el cálculo de hoy. Con
-## sector anterior se mantiene mientras la diferencia con signo entre el ángulo
-## y el centro del sector (sector * 45°) no pase de 22,5° + 11,25°; al pasarla
-## pasa al sector del cálculo de hoy (puede saltar más de uno).
-static func rotation_sector_step(angle: int, previous_sector: int) -> int:
-	if previous_sector < 0:
-		return rotation_sector_from_angle(angle)
-	var a := angle & ANGLE_MASK
-	var center := (previous_sector * ROTATION_SECTOR_STEP) & ANGLE_MASK
-	var diff := ((a - center + ANGLE_HALF) & ANGLE_MASK) - ANGLE_HALF
-	if absi(diff) > ROTATION_SECTOR_BIAS + CLASSIC_ROTATION_MARGIN:
-		return rotation_sector_from_angle(angle)
-	return previous_sector
+	return ClassicTilt.sector_from_angle(p.ground_angle)
 
 
 func _place(p: Player, d: PlayerAnimationData.Direction) -> void:

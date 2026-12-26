@@ -63,7 +63,7 @@ func test_muestras_existen_en_el_catalogo() -> Variant:
 		ObjectSampleNames.SHIELD_FLAME, ObjectSampleNames.SHIELD_AQUATIC,
 		ObjectSampleNames.ONE_UP, ObjectSampleNames.SUPER_FORM,
 		ObjectSampleNames.SHOOT, ObjectSampleNames.PLATFORM_FALL,
-		ObjectSampleNames.LAMP_POST]
+		ObjectSampleNames.CRUMBLING_BLOCK_FALL, ObjectSampleNames.LAMP_POST]
 	for v: String in ObjectSampleNames.MONITOR_EFFECTS.values():
 		names.append(v)
 	var missing: Array = []
@@ -153,6 +153,28 @@ func test_plataforma_pide_una_vez_al_activarse() -> Variant:
 	var res: Variant = _expect("plataforma", [pf.triggered, l.asked], [true, [ObjectSampleNames.PLATFORM_FALL]])
 	lv.free()
 	return res
+
+
+## A363: la de piedra y pasto suena una vez, al empezar a caer y no al pisarla.
+func test_plataforma_de_piedra_suena_al_caer() -> Variant:
+	var cb := CrumblingBlock.create(1, "Active 74", 400, 400)
+	var lv := _level(_tall_map())
+	lv.set_objects([], [], [], [], [], [], [], [cb])
+	var l := _watch(lv)
+	var p := lv.add_player(ReplayInput.new(), 400, 340)
+	p.grounded = false
+	p.ysp = 0x100
+	while cb.solid and lv.tick_count < 300:
+		if not l.asked.is_empty():
+			break
+		lv.tick()
+	var at_fall: Variant = _expect("al caer", [cb.triggered, cb.solid, l.asked],
+			[true, false, [ObjectSampleNames.CRUMBLING_BLOCK_FALL]])
+	for i in 20:
+		lv.tick()
+	var res: Variant = _expect("una vez", l.asked, [ObjectSampleNames.CRUMBLING_BLOCK_FALL])
+	lv.free()
+	return at_fall if at_fall is String else res
 
 
 ## El Lamp Post pide 49check una vez al encenderse.
