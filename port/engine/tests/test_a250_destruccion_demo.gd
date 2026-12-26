@@ -113,8 +113,6 @@ func test_orden_del_velo_y_del_tornado() -> Variant:
 		var island := view.actor_sprite(id)
 		if island.z_index <= veil.z_index:
 			err = "el velo tapa la isla %s" % id
-		elif island.z_index >= D.Z_TORNADO or island.z_index >= D.Z_TORNADO_EXPLOSION:
-			err = "la isla %s (z=%d) tapa el Tornado" % [id, island.z_index]
 	sc.free()
 	if err != "":
 		return err
@@ -124,20 +122,54 @@ func test_orden_del_velo_y_del_tornado() -> Variant:
 	return true
 
 
-func test_tornado_dibujado_delante_de_las_islas() -> Variant:
+## Píxeles de la vista (320x240) que pinta un sprite, sin contar la escala.
+static func _pixels(sp: Sprite2D) -> Dictionary:
+	var out := {}
+	if sp == null or not sp.visible or sp.texture == null:
+		return out
+	var image := sp.texture.get_image()
+	var size := Vector2i(Vector2(image.get_size()) * sp.scale)
+	for y in size.y:
+		for x in size.x:
+			var from := Vector2i(Vector2(x, y) / sp.scale)
+			if image.get_pixelv(from).a > 0.0:
+				out[Vector2i(sp.position) + Vector2i(x, y)] = true
+	return out
+
+
+static func _shared(a: Dictionary, b: Dictionary) -> int:
+	return a.keys().filter(func(at: Vector2i) -> bool: return b.has(at)).size()
+
+
+## A340: el Tornado espera oculto tras la isla del centro, sale de detrás de ella
+## y pasa por delante de cualquier otra que toque.
+func test_tornado_sale_de_detras_de_la_isla_central() -> Variant:
 	var sc := _new_scene()
-	while sc.sim().tick_count() < 240:
-		sc.step()
-	var tor := sc.view().actor_sprite("tornado")
-	var boom := sc.view().actor_sprite("tornado_exp")
-	var island := sc.view().actor_sprite("deb2")
+	var view := sc.view()
 	var err := ""
-	if tor == null or boom == null or island == null:
-		err = "faltan el Tornado, su explosión o la isla en t=240"
-	elif tor.z_index <= island.z_index or boom.z_index <= island.z_index:
-		err = "Tornado z=%d explosión z=%d isla z=%d" % [
-			tor.z_index, boom.z_index, island.z_index]
+	var crossed := {}
+	while sc.sim().tornado_state() != AngelIslandDestructionSim.TornadoState.EXITED and err == "":
+		sc.step()
+		var t := sc.sim().tick_count()
+		if t % 10 != 0:
+			continue
+		var tor := view.actor_sprite("tornado")
+		var body := _pixels(tor)
+		if t < D.TORNADO_DEPART_TICK and _shared(body, _pixels(view.actor_sprite("deb5"))) != body.size():
+			err = "t=%d: el Tornado asoma mientras espera" % t
+		for piece: String in ["tornado", "tornado_exp"]:
+			var sp := view.actor_sprite(piece)
+			var pixels := _pixels(sp)
+			for id: String in ["deb1", "deb2", "deb3", "deb4", "deb5"]:
+				var island := view.actor_sprite(id)
+				if pixels.is_empty() or _shared(pixels, _pixels(island)) == 0:
+					continue
+				crossed[id] = true
+				if (island.z_index > sp.z_index) != (id == "deb5"):
+					err = "t=%d: orden de %s y %s" % [t, piece, id]
 	sc.free()
+	if err == "" and not (crossed.has("deb4") and crossed.has("deb5")):
+		err = "islas que toca: %s" % [crossed.keys()]
 	return true if err == "" else err
 
 
