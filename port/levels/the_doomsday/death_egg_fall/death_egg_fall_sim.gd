@@ -30,6 +30,13 @@ func _init() -> void:
 	reset()
 
 
+## Banda lateral de la vista; puede cambiar a mitad de la escena.
+func set_side_band(band: float) -> void:
+	side_band = ceilf(maxf(0.0, band))
+	if _tornado.alt_a <= TORNADO_ADVANCE_START_A:
+		_tornado.pos.x = _tornado_entry_x(_tornado.alt_a)
+
+
 ## Reinicia toda la simulación a su estado inicial determinista (tick 0).
 func reset() -> void:
 	_rng = RandomNumberGenerator.new()
@@ -95,7 +102,7 @@ func _reset_actors() -> void:
 	_active_2 = a2
 
 	var tor := DeathEggActor.Tornado.new()
-	_fill_actor(tor, "tornado", HANDLE_TORNADO, Vector2(-68.0, 193.0), 39, 0, 0)
+	_fill_actor(tor, "tornado", HANDLE_TORNADO, Vector2(_tornado_entry_x(0), 193.0), 39, 0, 0)
 	tor.alt_a = 0
 	tor.alt_b = 0
 	tor.alt_c = 193.0
@@ -218,18 +225,16 @@ func _step_real_timers() -> void:
 				rpos + Vector2(
 					float(_rng.randi_range(-ROCKET_EXPLOSION_SPREAD, ROCKET_EXPLOSION_SPREAD)),
 					float(_rng.randi_range(-ROCKET_EXPLOSION_SPREAD, ROCKET_EXPLOSION_SPREAD))
-				),
-				rpos.x
+				)
 			)
 		var tornado_pos := _tornado.pos
-		if _tornado.flag_4 and tornado_pos.x > OFFSCREEN_LIMIT_LEFT_X and tornado_pos.y < OFFSCREEN_LIMIT_Y:
+		if _tornado.flag_4 and tornado_pos.x > OFFSCREEN_LIMIT_LEFT_X - side_band and tornado_pos.y < OFFSCREEN_LIMIT_Y:
 			_spawn_explosion(
 				HANDLE_EXPLOSION,
 				tornado_pos + TORNADO_EXPLOSION_OFFSET + Vector2(
 					float(_rng.randi_range(-TORNADO_EXPLOSION_SPREAD, TORNADO_EXPLOSION_SPREAD)),
 					float(_rng.randi_range(-TORNADO_EXPLOSION_SPREAD, TORNADO_EXPLOSION_SPREAD))
-				),
-				tornado_pos.x
+				)
 			)
 
 
@@ -388,12 +393,13 @@ func _step_logic() -> void:
 
 ## 1. Nubes con paralaje (#50-#56) y wrap usando dimensiones reales (§6 #52).
 func _step_clouds() -> void:
+	var wrap_margin := maxf(CLOUD_WRAP_MARGIN, side_band)
 	for c: DeathEggActor.Cloud in _clouds:
 		var spd := c.speed
 		c.pos.x -= spd * _cloud_speed
 		c.pos.y -= spd * _cloud_speed_y
-		if c.pos.x - c.hotspot_x + c.width < -cloud_wrap_margin:
-			c.pos.x = FRAME_WIDTH + cloud_wrap_margin + c.hotspot_x
+		if c.pos.x - c.hotspot_x + c.width < -wrap_margin:
+			c.pos.x = FRAME_WIDTH + wrap_margin + c.hotspot_x
 		if c.pos.y < CLOUD_WRAP_Y_MIN:
 			c.pos.y = CLOUD_WRAP_Y_RESET
 
@@ -451,9 +457,17 @@ func _step_flickies(ao9_a: int) -> void:
 			f.pos += f.move_vel
 
 
-## Avance del Tornado entre A 250 y 450, y su parada al final.
+## X del Tornado hasta A 250, a 1 px por tick: con banda lateral arranca antes para
+## llegar al frame en el mismo tick que en 4:3.
+func _tornado_entry_x(ao9_a: int) -> float:
+	return TORNADO_START_X - minf(float(TORNADO_ADVANCE_START_A - ao9_a), side_band)
+
+
+## Avance del Tornado hasta A 450, y su parada al final.
 func _step_tornado_advance(ao9_a: int) -> void:
-	if ao9_a > TORNADO_ADVANCE_START_A and ao9_a < TORNADO_ADVANCE_END_A:
+	if ao9_a <= TORNADO_ADVANCE_START_A:
+		_tornado.pos.x = _tornado_entry_x(ao9_a)
+	elif ao9_a < TORNADO_ADVANCE_END_A:
 		_tornado.pos.x += 1.0
 		for laser: DeathEggActor in [_laser_1, _laser_2]:
 			laser.pos += Vector2.RIGHT
@@ -513,12 +527,17 @@ func _step_me2(ao9_a: int) -> void:
 		_me.flag_5 = true
 
 
-## 7. Disparo del ataque de Metal Sonic (#62-#63).
+## 7. Disparo del ataque de Metal Sonic (#62-#63). La embestida sale antes si hay
+## banda lateral que cruzar; el sonido y los láseres, siempre en el mismo tick.
 func _step_metal_attack() -> void:
-	if _tornado.alt_b >= TORNADO_TRIGGER_B and not _ao7_flag_0:
-		_ao7_flag_0 = true
+	var dive_step := (AO20_END - AO20_START).normalized() * (AO20_FUSION_SPEED / FUSION_SPEED_DIV)
+	var lead := ceili(side_band / dive_step.x)
+	if not _metal_dive.active and _tornado.alt_b >= TORNADO_TRIGGER_B - lead:
+		_metal_dive.pos = AO20_START - dive_step * lead
 		_metal_dive.active = true
 		_metal_dive.visible = true
+	if _tornado.alt_b >= TORNADO_TRIGGER_B and not _ao7_flag_0:
+		_ao7_flag_0 = true
 		sound_requested.emit(SFX_METAL_ENTRY)
 
 
@@ -636,7 +655,7 @@ func _step_rockets() -> void:
 		r.pos.y += float(r.alt_a / ROCKET_Y_DIV)
 		r.pos.x += float(r.alt_b / ROCKET_X_DIV)
 		r.alt_b -= 1
-		if r.pos.y > OFFSCREEN_LIMIT_Y or r.pos.x < ROCKET_OFFSCREEN_LEFT_X:
+		if r.pos.y > OFFSCREEN_LIMIT_Y or r.pos.x < ROCKET_OFFSCREEN_LEFT_X - side_band:
 			_rockets.remove_at(i)
 
 
@@ -650,7 +669,7 @@ func _step_debris() -> void:
 		_spawn_explosion(HANDLE_EXPLOSION_2, Vector2(
 			_fusion_int(d.pos.x) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1),
 			_fusion_int(d.pos.y) + DEBRIS_EXPLOSION_MIN + _rng.randi_range(0, DEBRIS_EXPLOSION_RANDOM - 1)
-		), d.pos.x)
+		))
 		if d.handle == HANDLE_D3:
 			d3_x = d.pos.x
 	if d3_x > DEBRIS_DESTROY_X:
@@ -668,7 +687,7 @@ func _step_death_egg() -> void:
 	_spawn_boss_explosion(Vector2(
 		_fusion_int(egg_pos.x) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD),
 		_fusion_int(egg_pos.y) + _rng.randi_range(-BOSS_EXPLOSION_SPREAD, BOSS_EXPLOSION_SPREAD)
-	), egg_pos.x)
+	))
 
 
 ## 17. Destellos alrededor de la Master Emerald (#90-#91).
@@ -681,7 +700,7 @@ func _step_emerald_sparkles() -> void:
 		float(-SPARKLE_SPREAD_HALF + _rng.randi_range(0, SPARKLE_SPREAD_HALF * 2 - 1)),
 		float(-SPARKLE_SPREAD_HALF + _rng.randi_range(0, SPARKLE_SPREAD_HALF * 2 - 1))
 	)
-	_spawn_emerald_sparkle(sp_pos, anchor.x)
+	_spawn_emerald_sparkle(sp_pos)
 
 
 ## 18. Parte final: Metal Sonic con Master Emerald y Angel Island (#80-#86, #110).

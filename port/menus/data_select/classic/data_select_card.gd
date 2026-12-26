@@ -222,6 +222,8 @@ func configure(state: Dictionary) -> void:
 	modulate = COLOR_SELECTED_MODULATE if is_selected else COLOR_IDLE_MODULATE
 
 	var label_str := str(state.get("column_label", ""))
+	if state.has("form_name"):
+		label_str += " " + str(state["form_name"])
 	_outer_label.text = label_str
 	_outer_label.selected = is_selected and not (is_delete_mode and kind == Kind.SLOT_OCCUPIED)
 	_outer_label.disabled = is_delete_mode and kind != Kind.SLOT_OCCUPIED

@@ -100,6 +100,7 @@ var fps_counter: bool = false
 var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
 var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.SMOOTH
+## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
 var music_volume: int = DEFAULT_VOLUME

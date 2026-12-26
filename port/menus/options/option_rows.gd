@@ -120,7 +120,6 @@ static func build_tabs(
 	var control_rows := build_row_definitions(has_touch, include_back)
 
 	var game_rows: Array[Dictionary] = [
-		{"id": "doomsday_form", "label": "DOOMSDAY FORM", "type": "cycle"},
 		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},

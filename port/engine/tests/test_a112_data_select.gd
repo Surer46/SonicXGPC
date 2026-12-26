@@ -237,6 +237,9 @@ func test_personajes_bloqueados_y_partida_nueva() -> Variant:
 	ds.handle_input(_key(KEY_DOWN, true))
 	var char_wrap := str(ds.selected_character_for_column(1).get("id", ""))
 	ds.handle_input(_key(KEY_ENTER, true))
+	var phase_asking := ds.phase
+	ds.handle_input(_key(KEY_RIGHT, true)) # HYPER -> SUPER
+	ds.handle_input(_key(KEY_ENTER, true))
 	var phase_fading := ds.phase
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds.step()
@@ -252,6 +255,8 @@ func test_personajes_bloqueados_y_partida_nueva() -> Variant:
 		return "personaje bloqueado permitió iniciar partida: ready=%s sl=%s sk=%s phase=%d" % [
 			str(ready_1), str(started_locked), str(started_knux), phase_after_locked
 		]
+	if phase_asking != DataSelectScreen.Phase.FORM_SELECT or slot1.get("form") != "super":
+		return "no preguntó la forma o no la guardó: fase=%d %s" % [phase_asking, str(slot1)]
 	if phase_fading != DataSelectScreen.Phase.FADE_OUT:
 		return "no inició fundido tras elegir Sonic"
 	if not bool(slot1.get("occupied", false)) or str(slot1.get("character_id", "")) != "sonic":
@@ -283,6 +288,7 @@ func test_no_save_no_escribe_en_disco() -> Variant:
 
 	# Iniciar con Sonic en NO SAVE.
 	ds.handle_input(_key(KEY_ENTER, true))
+	ds.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds.step()
 

@@ -368,16 +368,14 @@ func test_screen_size_y_cambios_en_nivel() -> Variant:
 	if player.pixel_x() != px or player.pixel_y() != py:
 		err += "Sonic se movió en pausa; "
 
-	# DOOMSDAY FORM y SUPER STARS se guardan igual que en el menú.
+	# SUPER STARS se guarda igual que en el menú.
 	_tab(menu, panel, 2)
-	var df := s.doomsday_form
 	var ss := s.super_stars
-	_tap(menu, panel, view.arrow_rect("doomsday_form", 1).get_center())
 	_tap(menu, panel, _row(panel, "super_stars"))
 	var saved := UserSettings.new()
 	saved.load_from(CONFIG)
-	if saved.doomsday_form == df or saved.super_stars == ss:
-		err += "DOOMSDAY FORM o SUPER STARS no se guardaron; "
+	if saved.super_stars == ss:
+		err += "SUPER STARS no se guardó; "
 
 	# Al continuar no salta la cámara ni se mueve Sonic.
 	var cam_x := level.camera.cam_x

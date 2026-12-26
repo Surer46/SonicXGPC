@@ -349,7 +349,7 @@ func _step_tornado() -> void:
 		if _tick >= D.TORNADO_DEPART_TICK:
 			_tornado_state = TornadoState.LEG_1
 	elif _tornado_state == TornadoState.LEG_1:
-		var step_x := minf(D.TORNADO_LEG1_SPEED, D.TORNADO_LEG1_DIST - _tornado_leg1_done)
+		var step_x := minf(D.TORNADO_SPEED, D.TORNADO_LEG1_DIST - _tornado_leg1_done)
 		tor.x += step_x
 		_tornado_leg1_done += step_x
 		if _tornado_leg1_done >= D.TORNADO_LEG1_DIST:
@@ -357,8 +357,8 @@ func _step_tornado() -> void:
 			_tornado_state = TornadoState.LEG_2_DAMAGED
 	elif _tornado_state == TornadoState.LEG_2_DAMAGED:
 		var dir := D.TORNADO_LEG2_VEC.normalized()
-		tor.x += dir.x * D.TORNADO_LEG2_SPEED
-		tor.y += dir.y * D.TORNADO_LEG2_SPEED
+		tor.x += dir.x * D.TORNADO_SPEED
+		tor.y += dir.y * D.TORNADO_SPEED
 		var exp := _get_actor(_tornado_exp_id)
 		if exp != null:
 			exp.x = tor.x + D.TORNADO_EXP_OFFSET.x

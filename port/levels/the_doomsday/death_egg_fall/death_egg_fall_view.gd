@@ -19,11 +19,6 @@ const Z_UI := 1300
 
 const INK_OR_SHADER := preload("res://engine/presentation/ink_or.gdshader")
 
-const BAND_LEFT_OUT := -68.0
-const BAND_LEFT_IN := 40.0
-const BAND_RIGHT_IN := 280.0
-const BAND_RIGHT_OUT := 336.0
-
 const CLOUD_HANDLES: Array = [
 	DeathEggFallSim.HANDLE_SMALL_CLOUD,
 	DeathEggFallSim.HANDLE_SMALL_MEDIUM_CLOUD,
@@ -31,13 +26,8 @@ const CLOUD_HANDLES: Array = [
 	DeathEggFallSim.HANDLE_LARGE_CLOUD,
 ]
 
-const UNSHIFTED_HANDLES: Array[int] = [
-	DeathEggFallSim.HANDLE_LASER_1,
-	DeathEggFallSim.HANDLE_LASER_2,
-]
-
-## Se desplazan siempre la banda lateral entera: con la banda suave entraban a
-## tirones. Así esperan fuera de la vista y vuelan a la velocidad de la simulación.
+## Esperan a la derecha del frame: se desplazan siempre la banda lateral entera,
+## fuera de la vista, y vuelan a la velocidad de la simulación.
 const FULL_BAND_HANDLES: Array[int] = [
 	DeathEggFallSim.HANDLE_FLICKY_1,
 	DeathEggFallSim.HANDLE_FLICKY_3,
@@ -190,25 +180,6 @@ static func side_band(view_width: int) -> float:
 	return maxf(0.0, (float(view_width) - DeathEggFallSim.FRAME_WIDTH) * 0.5)
 
 
-## Desplazamiento lateral suave de solo dibujo para ocultar lo que espera fuera
-## en 16:9/16:10 sin cortar objetos con una línea vertical. En 4:3 devuelve 0.
-static func band_shift_x(frame_x: float, view_width: int) -> float:
-	var band := side_band(view_width)
-	if band <= 0.0:
-		return 0.0
-	if frame_x <= BAND_LEFT_OUT:
-		return -band
-	if frame_x < BAND_LEFT_IN:
-		var t := (frame_x - BAND_LEFT_OUT) / (BAND_LEFT_IN - BAND_LEFT_OUT)
-		return -band * (1.0 - smoothstep(0.0, 1.0, t))
-	if frame_x <= BAND_RIGHT_IN:
-		return 0.0
-	if frame_x < BAND_RIGHT_OUT:
-		var t := (frame_x - BAND_RIGHT_IN) / (BAND_RIGHT_OUT - BAND_RIGHT_IN)
-		return band * smoothstep(0.0, 1.0, t)
-	return band
-
-
 ## Desplazamiento entero para centrar horizontalmente el frame de 320x240 sin recorte.
 func frame_offset() -> Vector2:
 	var offset_x := floorf((float(_view_size.x) - DeathEggFallSim.FRAME_WIDTH) * 0.5)
@@ -291,8 +262,6 @@ func _sync_actors() -> void:
 		var shift_x := 0.0
 		if handle in FULL_BAND_HANDLES:
 			shift_x = side_band(_view_size.x)
-		elif not (handle in CLOUD_HANDLES) and not (handle in UNSHIFTED_HANDLES):
-			shift_x = band_shift_x(float(a.get("anchor_x", pos.x)), _view_size.x)
 		var order := int(a["order"])
 		var blend := String(a["blend"])
 		var alpha := clampf(float(a["alpha"]), 0.0, 1.0)

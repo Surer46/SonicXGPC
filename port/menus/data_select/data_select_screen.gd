@@ -15,6 +15,7 @@ enum Phase {
 	DELETE_SELECT,
 	DELETE_CONFIRM,
 	FADE_OUT,
+	FORM_SELECT, # Partida nueva: HYPER o SUPER.
 }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
@@ -29,6 +30,13 @@ const COL_DELETE := DataSelectColumns.COL_DELETE
 const COLUMN_COUNT := DataSelectColumns.COLUMN_COUNT
 
 const FADE_OUT_TICKS := 25
+
+const FORM_TITLE := "CHOOSE YOUR FORM"
+const FORM_HINT := "IT CANNOT BE CHANGED LATER"
+## En el orden de las dos respuestas.
+const FORMS: Array[UserSettings.DoomsdayForm] = [
+	UserSettings.DoomsdayForm.HYPER, UserSettings.DoomsdayForm.SUPER,
+]
 
 
 var view_size: Vector2i = VIEW_WIDE:
@@ -47,7 +55,7 @@ var main_menu_scene_path: String = MenuRoutes.MAIN_MENU_SCENE
 
 var phase: Phase = Phase.BROWSE
 var selected_column: int = 1
-var confirm_choice: int = 0 # 0 = NO, 1 = YES
+var confirm_choice: int = 0 # 0 = NO o HYPER, 1 = YES o SUPER
 var confirm_slot: int = 0
 var fade_tick: int = 0
 var pending_slot: int = SaveStore.NO_SAVE
@@ -161,9 +169,9 @@ func handle_input(event: InputEvent) -> bool:
 		return _views.take_touch(event)
 	if event is InputEventMouse and touch_view().visible:
 		return false
-	# Atrás, y el NO / YES de la confirmación, los resuelve la pantalla.
+	# Atrás, y las dos respuestas de la pregunta, los resuelve la pantalla.
 	if TouchAvailability.is_touch_forced() and not UiInput.is_back(event) \
-			and (phase != Phase.DELETE_CONFIRM or UiInput.is_accept(event)):
+			and (not _is_asking() or UiInput.is_accept(event)):
 		return touch_view().handle_pad(event)
 
 	return _views.classic_input(event)
@@ -299,7 +307,7 @@ func _build_nodes() -> void:
 	classic.accept_requested.connect(_on_classic_accept)
 	classic.back_requested.connect(_go_back_step)
 	classic.answer_toggled.connect(_toggle_answer)
-	classic.answer_clicked.connect(_execute_confirm_choice)
+	classic.answer_clicked.connect(_answer)
 
 	var touch := DataSelectTouchView.new()
 	_views.add_touch(self, touch)
@@ -358,10 +366,10 @@ func _on_touch_play_tapped() -> void:
 	_adopt_touch_selection()
 	_refresh_all()
 	var occupied := bool(SaveStore.get_slot(selected_column).get("occupied", false))
-	if selected_column == COL_NO_SAVE or occupied:
+	if occupied and selected_column != COL_NO_SAVE:
 		MenuAudio.start_game()
 	else:
-		MenuAudio.new_game()
+		MenuAudio.accept()
 
 
 func _on_touch_play() -> void:
@@ -382,27 +390,52 @@ func _on_touch_delete() -> void:
 
 
 func _on_touch_answer_tapped(yes: bool) -> void:
-	if yes:
+	if phase == Phase.FORM_SELECT:
+		_play_new_game_cue()
+	elif yes:
 		MenuAudio.erase_slot()
 	else:
 		MenuAudio.back()
 
 
 func _on_touch_answer(yes: bool) -> void:
-	_execute_confirm_choice(1 if yes else 0, false, Phase.BROWSE)
+	_answer(1 if yes else 0, false, Phase.BROWSE)
 
 
 func _push_touch_state() -> void:
 	var rows: Array[Dictionary] = []
 	for col in range(COL_NO_SAVE, COL_LAST_SLOT + 1):
 		rows.append(_build_card_state(col, false))
-	var confirming := phase == Phase.DELETE_CONFIRM
 	var state := DataSelectTouchView.state_for(rows, _touch_column(), _characters.size() > 1)
-	state["confirm"] = confirming
+	state["confirm"] = _is_asking()
 	state["confirm_yes"] = confirm_choice == 1
-	state["confirm_title"] = "DELETE SLOT %d" % confirm_slot
-	state["confirm_hint"] = _confirm_zone_name() if confirming else ""
+	state.merge(_question())
 	touch_view().show_state(state)
+
+
+func _is_asking() -> bool:
+	return phase == Phase.DELETE_CONFIRM or phase == Phase.FORM_SELECT
+
+
+## Textos de la pregunta abierta, para las dos vistas.
+func _question() -> Dictionary:
+	if phase == Phase.FORM_SELECT:
+		return {
+			"confirm_title": FORM_TITLE,
+			"confirm_hint": FORM_HINT,
+			"confirm_answers": FORMS.map(_form_label),
+			"confirm_danger": false,
+		}
+	return {
+		"confirm_title": "DELETE SLOT %d" % confirm_slot,
+		"confirm_hint": _confirm_zone_name() if phase == Phase.DELETE_CONFIRM else "",
+		"confirm_answers": ["NO", "YES"],
+		"confirm_danger": true,
+	}
+
+
+static func _form_label(form: UserSettings.DoomsdayForm) -> String:
+	return str(UserSettings.DOOMSDAY_FORM_NAMES.find_key(form)).to_upper()
 
 
 ## Nombre de la zona guardada en la ranura que se pregunta borrar.
@@ -427,21 +460,17 @@ func _refresh_all() -> void:
 	for col in COLUMN_COUNT:
 		cards.append(_build_card_state(col, delete_mode))
 
-	var confirm_zone_name := ""
-	if phase == Phase.DELETE_CONFIRM and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
-		confirm_zone_name = _confirm_zone_name()
-
-	classic_view().show_state({
+	var state := {
 		"cards": cards,
 		"selected": selected_column,
 		"min_col": _min_allowed_column(),
 		"max_col": _max_allowed_column(),
 		"delete_mode": delete_mode,
-		"confirm_open": phase == Phase.DELETE_CONFIRM,
+		"confirm_open": _is_asking(),
 		"confirm_choice": confirm_choice,
-		"confirm_slot": confirm_slot,
-		"confirm_zone_name": confirm_zone_name,
-	})
+	}
+	state.merge(_question())
+	classic_view().show_state(state)
 	if touch_view().visible:
 		_push_touch_state()
 	# Lo que el jugador tiene delante se precarga primero (A244).
@@ -531,6 +560,7 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 		"delete_mode": delete_mode,
 		"hide_label": delete_mode and is_sel,
 		"column_label": "SLOT %d" % col,
+		"form_name": _form_label(SaveStore.slot_form(data)),
 		"zone_name": str(zone_dict.get("nombre", "")),
 		"zone_thumb_path": str(zone_dict.get("miniatura", "")),
 		"act_badge": act_badge,
@@ -543,8 +573,8 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 
 
 func _on_classic_accept() -> void:
-	if phase == Phase.DELETE_CONFIRM:
-		_execute_confirm_choice(confirm_choice)
+	if _is_asking():
+		_answer(confirm_choice)
 	elif not _activate_selected():
 		_views.refuse()
 
@@ -552,7 +582,10 @@ func _on_classic_accept() -> void:
 func _toggle_answer() -> void:
 	confirm_choice = 1 - confirm_choice
 	_refresh_all()
-	MenuAudio.delete_move()
+	if phase == Phase.FORM_SELECT:
+		MenuAudio.cursor()
+	else:
+		MenuAudio.delete_move()
 
 
 ## Atrás: cierra la pregunta, sale del modo borrado o vuelve al menú principal.
@@ -564,6 +597,10 @@ func _go_back_step() -> void:
 		confirm_choice = 0
 		confirm_slot = 0
 		_refresh_all()
+	elif phase == Phase.FORM_SELECT:
+		phase = Phase.BROWSE
+		confirm_choice = 0
+		_refresh_all()
 	elif phase == Phase.DELETE_SELECT:
 		phase = Phase.BROWSE
 		selected_column = COL_DELETE
@@ -572,8 +609,16 @@ func _go_back_step() -> void:
 		_go_back_to_main_menu()
 
 
-## cue false: el sonido ya salió al tocar. after: fase en la que se queda.
-func _execute_confirm_choice(choice: int, cue := true, after := Phase.DELETE_SELECT) -> void:
+## Respuesta a la pregunta abierta. cue false: el sonido ya salió al tocar.
+## after: fase en la que se queda tras la de borrar.
+func _answer(choice: int, cue := true, after := Phase.DELETE_SELECT) -> void:
+	if phase == Phase.FORM_SELECT:
+		_start_new_game(FORMS[choice], cue)
+	else:
+		_execute_confirm_choice(choice, cue, after)
+
+
+func _execute_confirm_choice(choice: int, cue: bool, after: Phase) -> void:
 	if choice == 1 and confirm_slot >= 1 and confirm_slot <= SaveStore.SLOT_COUNT:
 		SaveStore.delete(confirm_slot)
 		_slot_zone_selection.erase(confirm_slot)
@@ -670,18 +715,9 @@ func _activate_selected(cue := true) -> bool:
 		MenuAudio.eraser()
 		return true
 
-	if selected_column == COL_NO_SAVE:
-		var ch := selected_character_for_column(COL_NO_SAVE)
-		var char_id := str(ch.get("id", ""))
-		if not CharacterCatalog.is_ready(char_id, _character_source):
-			return false
-		if not SaveStore.new_game(SaveStore.NO_SAVE, char_id, _character_source):
-			return false
-		return _begin_fade_to_session(SaveStore.NO_SAVE, char_id, false, cue, true)
-
 	var slot_num := selected_column
 	var slot_data := SaveStore.get_slot(slot_num)
-	if bool(slot_data.get("occupied", false)):
+	if slot_num != COL_NO_SAVE and bool(slot_data.get("occupied", false)):
 		if not SaveStore.start_session(slot_num):
 			return false
 		var bounds := _slot_zone_bounds(slot_data)
@@ -692,16 +728,41 @@ func _activate_selected(cue := true) -> bool:
 			var chosen_act := int(slot_data.get("act_index", 0)) if chosen_zone_id == saved_zone_id else 0
 			SaveStore.update_progress({"zone_id": chosen_zone_id, "act_index": chosen_act})
 		var char_id := str(slot_data.get("character_id", CharacterCatalog.default_character_id(_character_source)))
-		return _begin_fade_to_session(slot_num, char_id, false, cue, false)
+		var started := _begin_fade_to_session(slot_num, char_id, false)
+		if started and cue:
+			MenuAudio.start_game()
+		return started
 
-	var new_ch := selected_character_for_column(slot_num)
-	var new_char_id := str(new_ch.get("id", ""))
-	if not CharacterCatalog.is_ready(new_char_id, _character_source):
+	if not CharacterCatalog.is_ready(str(selected_character_for_column(slot_num).get("id", "")), _character_source):
 		return false
-	if not SaveStore.new_game(slot_num, new_char_id, _character_source):
-		return false
-	_init_slot_zone(slot_num)
-	return _begin_fade_to_session(slot_num, new_char_id, true, cue, true)
+	confirm_choice = 0
+	phase = Phase.FORM_SELECT
+	_refresh_all()
+	if cue:
+		MenuAudio.accept()
+	return true
+
+
+## Crea la partida (o la sesión NO SAVE) con la forma elegida y la abre.
+func _start_new_game(form: UserSettings.DoomsdayForm, cue: bool) -> void:
+	var slot := SaveStore.NO_SAVE if selected_column == COL_NO_SAVE else selected_column
+	var character := str(selected_character_for_column(selected_column).get("id", ""))
+	phase = Phase.BROWSE
+	confirm_choice = 0
+	if SaveStore.new_game(slot, character, _character_source, form):
+		if slot != SaveStore.NO_SAVE:
+			_init_slot_zone(slot)
+		_begin_fade_to_session(slot, character, true)
+		if cue:
+			_play_new_game_cue()
+	_refresh_all()
+
+
+func _play_new_game_cue() -> void:
+	if selected_column == COL_NO_SAVE:
+		MenuAudio.start_game()
+	else:
+		MenuAudio.new_game()
 
 
 func _first_occupied_column() -> int:
@@ -711,7 +772,7 @@ func _first_occupied_column() -> int:
 	return -1
 
 
-func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: bool, use_intro: bool = false) -> bool:
+func _begin_fade_to_session(slot: int, character_id: String, use_intro: bool) -> bool:
 	var target := SaveStore.start_scene(slot)
 	if use_intro:
 		var intro := CharacterCatalog.start_cutscene(character_id, _character_source)
@@ -728,10 +789,6 @@ func _begin_fade_to_session(slot: int, character_id: String, is_new: bool, cue: 
 	_apply_fade_visuals()
 	if auto_change_scene and is_inside_tree():
 		LevelGate.prepare(target)
-	if cue and is_new:
-		MenuAudio.new_game()
-	elif cue:
-		MenuAudio.start_game()
 	return true
 
 

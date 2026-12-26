@@ -2,12 +2,8 @@ extends RefCounted
 ## Pruebas de A96: The Doomsday, forma Hyper o Super, estelas, shader y opción en GAME.
 
 const DOOMSDAY_SCENE := preload("res://levels/the_doomsday/flight/the_doomsday.tscn")
-const OPTIONS_SCENE := preload("res://menus/options/options_screen.tscn")
 
 const VIEW_16_9 := Vector2i(427, 240)
-const VIEW_16_10 := Vector2i(384, 240)
-const VIEW_4_3 := Vector2i(320, 224)
-const ALL_VIEWS := [VIEW_16_9, VIEW_16_10, VIEW_4_3]
 const TEST_CONFIG := "user://test_a96_settings.cfg"
 
 
@@ -49,39 +45,12 @@ static func _restore(state: Dictionary) -> void:
 	s.apply_all(null)
 
 
-static func _key(keycode: Key, pressed := true) -> InputEventKey:
-	var ev := InputEventKey.new()
-	ev.physical_keycode = keycode
-	ev.pressed = pressed
-	return ev
-
-
-static func _joy(button: JoyButton, pressed := true) -> InputEventJoypadButton:
-	var ev := InputEventJoypadButton.new()
-	ev.button_index = button
-	ev.pressed = pressed
-	return ev
-
-
 static func _is_drawn_behind(back: CanvasItem, front: CanvasItem) -> bool:
 	if back == null or front == null:
 		return false
 	if back.z_index != front.z_index:
 		return back.z_index < front.z_index
 	return back.get_index() < front.get_index()
-
-
-static func _check_rects(rects: Array[Rect2], bounds: Rect2, tag: String) -> String:
-	if rects.is_empty():
-		return "%s: sin rectángulos visibles" % tag
-	for i in rects.size():
-		var r := rects[i]
-		if not bounds.encloses(r):
-			return "%s: rect %d (%s) se sale de %s" % [tag, i, str(r), str(bounds)]
-		for j in range(i + 1, rects.size()):
-			if r.intersects(rects[j]):
-				return "%s: solape entre %s y %s" % [tag, str(r), str(rects[j])]
-	return ""
 
 
 func test_guardar_cargar_y_valor_danado() -> Variant:
@@ -394,82 +363,52 @@ func test_shader_solo_cambia_pelaje_en_imagen_real() -> Variant:
 	return true
 
 
-func test_fila_doomsday_form_en_tres_vistas_y_aplicacion_inmediata() -> Variant:
+## A334: la forma es de la partida, no una opción.
+func test_forma_fija_por_partida() -> Variant:
 	var st := _isolate()
+	var path := SaveStore.save_path
+	SaveStore.save_path = "user://test_a334_saves.json"
+	DirAccess.remove_absolute(SaveStore.save_path)
+	SaveStore.load_saves()
 	var s := UserSettings.active()
-
-	# Montar una vista de vuelo suscrita para comprobar aplicación al momento desde Opciones.
-	var lv := FlightLevel.new()
-	lv.auto_step = false
-	lv.setup(VIEW_16_9, 1)
-	var p := lv.add_player(ScriptedInput.new())
-	var assets := FlightSceneAssets.load_from_json("res://assets/doomsday/escena.json")
-	var pv := FlightPlayerView.new()
-	pv.setup(assets, p, 768, 727)
-
-	var err := ""
-	for view: Vector2i in ALL_VIEWS:
-		var bounds := Rect2(Vector2.ZERO, Vector2(view))
-		for is_mobile in [false, true]:
-			TouchAvailability.force_mobile = is_mobile
-			TouchAvailability.force_touchscreen = is_mobile
-			UiInputHints.reset_runtime_state()
-
-			var opt: OptionsScreen = OPTIONS_SCENE.instantiate()
-			opt.auto_step = false
-			opt.auto_change_scene = false
-			opt.setup(view, is_mobile, s, TEST_CONFIG)
-
-			# Cambiar a pestaña GAME (VIDEO -> CONTROLS -> GAME).
-			opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
-			opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
-
-			var rows := opt.visible_row_ids()
-			if rows.is_empty() or rows[0] != "doomsday_form":
-				err = "DOOMSDAY FORM no es la primera fila de GAME en %s (mobile=%s): %s" % [str(view), str(is_mobile), str(rows)]
-				opt.free()
-				break
-
-			var row := opt.option_row("doomsday_form")
-			if row == null or row.label != "DOOMSDAY FORM" or row.value_text != "HYPER":
-				err = "fila DOOMSDAY FORM inválida en %s: label=%s val=%s" % [
-					str(view), row.label if row != null else "null", row.value_text if row != null else "null"
-				]
-				opt.free()
-				break
-
-			err = _check_rects(opt.all_visible_text_rects(), bounds, "game_hyper/%s/%s" % [str(view), str(is_mobile)])
-			if err != "":
-				opt.free()
-				break
-
-			# Cambiar a SUPER con flecha derecha -> aplica al momento.
-			opt.handle_input(_key(KEY_RIGHT, true))
-			if s.doomsday_form != UserSettings.DoomsdayForm.SUPER or row.value_text != "SUPER" or pv.hyper_enabled:
-				err = "cambio a SUPER no se aplicó al momento en %s" % str(view)
-				opt.free()
-				break
-
-			err = _check_rects(opt.all_visible_text_rects(), bounds, "game_super/%s/%s" % [str(view), str(is_mobile)])
-			if err != "":
-				opt.free()
-				break
-
-			# Volver a HYPER -> aplica al momento.
-			opt.handle_input(_key(KEY_LEFT, true))
-			if s.doomsday_form != UserSettings.DoomsdayForm.HYPER or row.value_text != "HYPER" or not pv.hyper_enabled:
-				err = "vuelta a HYPER no se aplicó al momento en %s" % str(view)
-				opt.free()
-				break
-
-			opt.free()
-		if err != "":
-			break
-
-	pv.free()
-	lv.free()
+	var form := UserSettings.DoomsdayForm
+	var bad: Array[String] = []
+	for tab: Dictionary in OptionRows.build_tabs(false, false):
+		for row: Dictionary in tab["rows"]:
+			if row["id"] == "doomsday_form":
+				bad.append("sigue en Opciones")
+	SaveStore.new_game(1, CharacterCatalog.ID_SONIC, CharacterCatalog.CHARACTERS, form.SUPER)
+	SaveStore.new_game(2, CharacterCatalog.ID_SONIC, CharacterCatalog.CHARACTERS, form.HYPER)
+	SaveStore.load_saves()
+	for case: Array in [[1, form.SUPER], [2, form.HYPER], [1, form.SUPER]]:
+		SaveStore.start_session(case[0])
+		MenuRoutes.register_act_launch("res://x.tscn", CharacterCatalog.ID_SONIC)
+		if s.doomsday_form != case[1]:
+			bad.append("ranura %d abre con forma %d" % [case[0], s.doomsday_form])
+	SaveStore.update_progress({"form": "hyper", "score": 100})
+	if SaveStore.slot_form(SaveStore.get_slot(1)) != form.SUPER:
+		bad.append("la forma cambió a mitad de partida")
+	# Sin partida (Act Select): la de la última ranura.
+	SaveStore.start_session(2)
+	SaveStore.consume_session_start()
+	MenuRoutes.register_act_launch("res://x.tscn", CharacterCatalog.ID_SONIC)
+	if s.doomsday_form != form.HYPER:
+		bad.append("Act Select no usa la última partida")
+	# Una partida anterior se queda con la forma que tenía puesta.
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveStore.save_path))
+	(raw["slots"][0] as Dictionary).erase("form")
+	var f := FileAccess.open(SaveStore.save_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(raw))
+	f.close()
+	s.doomsday_form = form.SUPER
+	SaveStore.load_saves()
+	s.doomsday_form = form.HYPER
+	SaveStore.load_saves()
+	if SaveStore.slot_form(SaveStore.get_slot(1)) != form.SUPER:
+		bad.append("la partida antigua no conservó su forma")
+	DirAccess.remove_absolute(SaveStore.save_path)
+	SaveStore.save_path = path
+	SaveStore.load_saves()
+	MenuRoutes.reset_character_session()
 	_restore(st)
-
-	if err != "":
-		return err
-	return true
+	return true if bad.is_empty() else "; ".join(bad)

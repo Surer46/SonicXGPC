@@ -95,8 +95,9 @@ func test_linea_de_tiempo_y_tornado_sale_antes_del_resplandor() -> Variant:
 		return "Tornado no salió de la vista: state=%d" % prev_state
 	if sim.tornado_explosion_count() != 1:
 		return "Tornado debe explotar exactamente 1 vez, dio %d" % sim.tornado_explosion_count()
-	if exp_tick - depart_tick != 44:
-		return "Tornado tramo 1 debe durar 44 ticks a 1 px/tick: dio %d" % (exp_tick - depart_tick)
+	# A333: 44 px a la misma velocidad que el resto de la salida.
+	if exp_tick - depart_tick != 71:
+		return "Tornado tramo 1 debe durar 71 ticks a 0,625 px/tick: dio %d" % (exp_tick - depart_tick)
 	if exit_tick < 0 or glow_tick < 0 or exit_tick >= glow_tick:
 		return "Tornado debe salir antes del resplandor: exit=%d glow=%d" % [exit_tick, glow_tick]
 	if whiteout_tick <= glow_tick or not sim.is_finished():

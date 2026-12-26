@@ -228,7 +228,6 @@ func test_menu_principal_y_sound_test_no_se_mueven() -> Variant:
 func test_data_select_no_se_mueve() -> Variant:
 	var state := A224._isolate()
 	var err := ""
-	A214._seed()
 	for width in WIDTHS:
 		var size := Vector2i(width, 240)
 		for pad: bool in [false, true]:
@@ -237,6 +236,7 @@ func test_data_select_no_se_mueve() -> Variant:
 			for piece: String in ["play", "medal", "delete", "no", "yes", "back"]:
 				if pad and piece == "back":
 					continue
+				A214._seed() # YES borra la partida.
 				var scr := A214._screen(1, size)
 				var view := scr.touch_view()
 				view.advance(1.0)

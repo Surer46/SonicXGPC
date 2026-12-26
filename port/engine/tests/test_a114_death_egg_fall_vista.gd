@@ -105,30 +105,76 @@ func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 	return true
 
 
-func test_desplazamiento_de_banda() -> Variant:
-	var cases := [
-		{"w": 320, "x": -68.0, "exp": 0.0},
-		{"w": 320, "x": 40.0, "exp": 0.0},
-		{"w": 320, "x": 160.0, "exp": 0.0},
-		{"w": 320, "x": 280.0, "exp": 0.0},
-		{"w": 320, "x": 336.0, "exp": 0.0},
-		{"w": 384, "x": -68.0, "exp": -32.0},
-		{"w": 384, "x": 40.0, "exp": 0.0},
-		{"w": 384, "x": 160.0, "exp": 0.0},
-		{"w": 384, "x": 280.0, "exp": 0.0},
-		{"w": 384, "x": 336.0, "exp": 32.0},
-		{"w": 427, "x": -68.0, "exp": -53.5},
-		{"w": 427, "x": 40.0, "exp": 0.0},
-		{"w": 427, "x": 160.0, "exp": 0.0},
-		{"w": 427, "x": 280.0, "exp": 0.0},
-		{"w": 427, "x": 336.0, "exp": 53.5},
-	]
-	for c in cases:
-		var got := DeathEggFallView.band_shift_x(float(c["x"]), int(c["w"]))
-		if absf(got - float(c["exp"])) > 0.001:
-			return "band_shift_x(%s, %d) = %s (esperado %s)" % [
-				str(c["x"]), int(c["w"]), str(got), str(c["exp"])
-			]
+## A333: nada que cruce la pantalla gana ni pierde velocidad al dejar el cuadro de
+## 4:3, y llega al cuadro en el mismo tick con cualquier ancho.
+func test_misma_velocidad_en_todos_los_anchos() -> Variant:
+	var reference := {}
+	for width: int in [320, 384, 427, 520, 576]:
+		var sim := DeathEggFallSim.new()
+		sim.set_side_band(DeathEggFallView.side_band(width))
+		var view := DeathEggFallView.new()
+		if not view.setup(sim, Vector2i(width, 240)):
+			view.free()
+			return "setup() falló en %d" % width
+		var margin := view.actors_layer().position.x
+		var screen := Rect2(0, 0, width, 240)
+		var seen := {}
+		var err := ""
+		for t in 1700:
+			sim.step()
+			view.sync()
+			for id: String in ["tornado", "metal_sonic_dive"]:
+				var sp := view.actor_sprite(id)
+				if sp == null or not sp.visible:
+					continue
+				var rect := Rect2(sp.position + Vector2(margin, 0), sp.texture.get_size())
+				var on_screen := rect.intersects(screen)
+				if not seen.has(id) and on_screen and rect.end.x > 14.0:
+					err = "%s aparece de golpe en %d px (tick %d)" % [id, width, t]
+				if on_screen:
+					seen[id] = true
+				var pos := Vector2.INF
+				for a: Dictionary in sim.actors():
+					if a["id"] == id:
+						pos = (a["position"] as Vector2).round()
+				# Dentro del cuadro de 4:3, igual que en 4:3.
+				if Rect2(sp.position, sp.texture.get_size()).intersects(Rect2(0, 0, 320, 240)):
+					var key := "%s_%d" % [id, t]
+					if width == 320:
+						reference[key] = pos
+					elif reference.has(key) and reference[key] != pos:
+						err = "%s en %d px, tick %d: %s y no %s" % [id, width, t, pos, reference[key]]
+			if err != "":
+				break
+		view.free()
+		if err != "":
+			return err
+		if seen.size() != 2:
+			return "%d px: solo se vio %s" % [width, seen.keys()]
+	return true
+
+
+func test_tornado_entra_a_velocidad_constante() -> Variant:
+	var sim := DeathEggFallSim.new()
+	sim.set_side_band(128.0)
+	var last := -INF
+	var steps := {}
+	var moved := 0
+	for t in 1100:
+		var before := sim.real_tick()
+		sim.step()
+		var x := 0.0
+		for a: Dictionary in sim.actors():
+			if a["id"] == "tornado":
+				x = (a["position"] as Vector2).x
+		if last > -INF and x != last:
+			steps[x - last] = true
+			moved += 1
+		last = x
+		if before == sim.real_tick():
+			break
+	if steps.keys() != [1.0] or moved < 320:
+		return "pasos del Tornado: %s en %d movimientos" % [steps.keys(), moved]
 	return true
 
 
@@ -136,6 +182,7 @@ func test_nadie_fuera_de_sitio_en_tick_0() -> Variant:
 	var waiting_prefixes := ["tornado", "flicky_", "laser_", "me", "me_2", "sonic_surprised", "active_2", "island"]
 	for sz in [VIEW_16_10, VIEW_16_9]:
 		var sim := DeathEggFallSim.new()
+		sim.set_side_band(DeathEggFallView.side_band(sz.x))
 		var view := DeathEggFallView.new()
 		if not view.setup(sim, sz):
 			view.free()

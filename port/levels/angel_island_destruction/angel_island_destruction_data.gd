@@ -103,9 +103,9 @@ const ALPHA_NORMAL := 1.0
 const TORNADO_START := Vector2(207.0, 148.0)
 const TORNADO_DEPART_TICK := 150
 const TORNADO_LEG1_DIST := 44.0
-const TORNADO_LEG1_SPEED := 1.0
+## La misma en los dos tramos: el original salía a 1.0 y frenaba tras la explosión.
+const TORNADO_SPEED := 0.625
 const TORNADO_LEG2_VEC := Vector2(194.0, 32.0)
-const TORNADO_LEG2_SPEED := 0.625
 const TORNADO_EXP_OFFSET := Vector2(0.0, 4.0)
 const TORNADO_EXP_SCALE := 0.2
 const DEFAULT_EXIT_MARGIN := 20.0

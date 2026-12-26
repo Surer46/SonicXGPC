@@ -213,7 +213,7 @@ static func state_for(rows: Array[Dictionary], column: int, several: bool) -> Di
 
 ## state: {rows: estados de columna (NO SAVE y ranuras), selected, can_play,
 ## can_delete, arrows, can_prev, can_next, confirm, confirm_yes, confirm_title,
-## confirm_hint}. La lista solo se mueve si cambia la elegida.
+## confirm_hint, confirm_answers, confirm_danger}. La lista solo se mueve si cambia la elegida.
 func show_state(state: Dictionary) -> void:
 	var before := selected_column()
 	var was_confirm := bool(_state.get("confirm", false))
@@ -562,7 +562,8 @@ func _apply() -> void:
 		_apply_side(states[chosen])
 	_confirm.visible = bool(_state.get("confirm", false))
 	if _confirm.visible:
-		_confirm.set_texts(str(_state["confirm_title"]), str(_state["confirm_hint"]))
+		_confirm.set_texts(str(_state["confirm_title"]), str(_state["confirm_hint"]),
+				_state["confirm_answers"], bool(_state["confirm_danger"]))
 		_confirm.apply(Vector2(_view), _safe, show_cursor, bool(_state["confirm_yes"]), _blink)
 
 
@@ -607,6 +608,8 @@ func _apply_row(column: int, data: Dictionary) -> void:
 
 	var x := TEXT_X[narrow]
 	name_text.position = Vector2(x, LINE_Y[0])
+	if occupied:
+		name_text.text += PLACE_SPACE + str(data["form_name"])
 	var place: UiText = lines[0]
 	place.position = Vector2(x, LINE_Y[1])
 	place.text = value

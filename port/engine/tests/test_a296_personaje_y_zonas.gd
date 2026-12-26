@@ -294,6 +294,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	var req_s: Array[String] = []
 	ds_s.scene_requested.connect(func(p: String) -> void: req_s.append(p))
 	ds_s.handle_input(_key(KEY_ENTER, true))
+	ds_s.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds_s.step()
 	_check_err(errors, req_s == [DD_SCENE], "sonic partida nueva: %s != [%s]" % [str(req_s), DD_SCENE])
@@ -307,6 +308,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	ds_t.scene_requested.connect(func(p: String) -> void: req_t.append(p))
 	ds_t.handle_input(_key(KEY_DOWN, true)) # Tails
 	ds_t.handle_input(_key(KEY_ENTER, true))
+	ds_t.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds_t.step()
 	var tails_slot := SaveStore.get_slot(2)
@@ -350,6 +352,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	ds_ns.scene_requested.connect(func(p: String) -> void: req_ns.append(p))
 	ds_ns.handle_input(_key(KEY_DOWN, true)) # Tails
 	ds_ns.handle_input(_key(KEY_ENTER, true))
+	ds_ns.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds_ns.step()
 	_check_err(errors, req_ns == [MenuRoutes.FLIGHT_CUTSCENE_SCENE], "tails NO SAVE: %s != [%s]" % [str(req_ns), MenuRoutes.FLIGHT_CUTSCENE_SCENE])
@@ -390,6 +393,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	ds_k.handle_input(_key(KEY_DOWN, true)) # Tails
 	ds_k.handle_input(_key(KEY_DOWN, true)) # Knuckles
 	ds_k.handle_input(_key(KEY_ENTER, true))
+	ds_k.handle_input(_key(KEY_ENTER, true)) # HYPER
 	for _i in DataSelectScreen.FADE_OUT_TICKS:
 		ds_k.step()
 	_check_err(errors, req_k == [FF1_SCENE], "knuckles partida nueva: %s != [%s]" % [str(req_k), FF1_SCENE])

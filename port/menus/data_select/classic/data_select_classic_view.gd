@@ -103,7 +103,8 @@ func build(assets: DataSelectAssets) -> void:
 
 
 ## state: {cards: estados de columna en orden, selected, min_col, max_col,
-## delete_mode, confirm_open, confirm_choice, confirm_slot, confirm_zone_name}.
+## delete_mode, confirm_open, confirm_choice, confirm_title, confirm_hint,
+## confirm_answers, confirm_danger}.
 func show_state(state: Dictionary) -> void:
 	_state = state
 	var delete_mode := bool(state["delete_mode"])
@@ -332,8 +333,10 @@ func _update_chrome() -> void:
 		"delete_mode": _state["delete_mode"],
 		"confirm_open": _state["confirm_open"],
 		"confirm_choice": _state["confirm_choice"],
-		"confirm_slot": _state["confirm_slot"],
-		"confirm_zone_name": _state["confirm_zone_name"],
+		"confirm_title": _state["confirm_title"],
+		"confirm_hint": _state["confirm_hint"],
+		"confirm_answers": _state["confirm_answers"],
+		"confirm_danger": _state["confirm_danger"],
 		"slots": slot_summary,
 	})
 

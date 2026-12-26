@@ -148,7 +148,7 @@ func test_lista_elegida_y_textos() -> Variant:
 		err += "la elegida no es alta y dorada; "
 	if view.row_plate(2).logical_rect().size.y != 31.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
 		err += "las demás no son placas normales; "
-	if view.row_texts(1) != ["SLOT 1", "FINAL FALL  ACT 2"]:
+	if view.row_texts(1) != ["SLOT 1  HYPER", "FINAL FALL  ACT 2"]:
 		err += "textos de la elegida: %s; " % str(view.row_texts(1))
 	if view.row_texts(0) != ["NO SAVE", "FREE PLAY"] or view.row_texts(2) != ["SLOT 2", "FINAL FALL"] \
 			or view.row_texts(3) != ["SLOT 3", "NEW GAME"]:
@@ -226,15 +226,23 @@ func test_play_y_medallon() -> Variant:
 		var launched: Array = []
 		screen.session_launched.connect(func(slot: int, _s: String, _c: String) -> void: launched.append(slot))
 		_press_release(screen, pos)
-		err += _heard("jugar %d" % case[0], case[2])
+		err += _heard("jugar %d" % case[0], case[2] if case[0] == 1 else "ding_fix")
 		if screen.phase != DataSelectScreen.Phase.BROWSE:
 			err += "%d: actúa antes de parpadear; " % case[0]
 		view.advance(0.3)
+		if case[0] != 1:
+			if screen.phase != DataSelectScreen.Phase.FORM_SELECT:
+				err += "%d: no pregunta la forma; " % case[0]
+			_press_release(screen, view.confirm_window().hit_rect(true).get_center())
+			err += _heard("forma %d" % case[0], case[2])
+			view.advance(0.3)
 		err += _heard("tras el parpadeo %d" % case[0], "")
 		if screen.phase != DataSelectScreen.Phase.FADE_OUT:
 			err += "%d: no juega; " % case[0]
 		for _i in DataSelectScreen.FADE_OUT_TICKS:
 			screen.step()
+		if case[0] != 1 and SaveStore.slot_form(SaveStore.get_slot(case[0])) != UserSettings.DoomsdayForm.SUPER:
+			err += "%d: no guardó SUPER; " % case[0]
 		if launched != [case[0]]:
 			err += "%d: lanzó %s; " % [case[0], str(launched)]
 		screen.free()
