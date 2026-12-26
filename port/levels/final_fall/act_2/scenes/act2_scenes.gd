@@ -35,9 +35,9 @@ const OFF_MAP_PARTS := {
 	"Master Emerald": {"handle": 334, "layer": 1},
 	"Active 19": {"handle": 1290, "layer": 1},
 }
-## Puesto de la Master Emerald al dibujar: su id del layout, delante de Metal
-## Sonic ('Active object 8', 351) como en el .mfa.
-const MASTER_EMERALD_RANK := 365
+## Puesto de la Master Emerald al dibujar: justo detrás de Metal Sonic ('Active
+## object 8', 351). En el .mfa (365) lo tapaba; decisión de Zuy (2026-12-25).
+const MASTER_EMERALD_RANK := 350
 ## Disparadores de fondo que #2160 destruye ('outside 2' e 'inside 2').
 const BG_TRIGGERS_REMOVED: Array[String] = ["bg_outside_2", "bg_inside_2"]
 
