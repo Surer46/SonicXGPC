@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 7 · cerradas 7 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 8 · cerradas 8 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 00:03
+- **Actualizado:** 2026-12-26 00:23
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -13,3 +13,4 @@
 | T344 | A354: pegado a una pared Sonic ya no se atora en su curva ni en un escalón escondido | aceptada | Mecánico | 1 | 0 | 3763 files changed, 277466 insertions(+), 10078 deletions(-) | [auditoría](auditoria-2026-12-25-T344.md) |
 | T345 | A355: Fang vencido no reaparece al volver de un anillo gigante que está después de él | aceptada | Mecánico | 1 | 0 | 3774 files changed, 277827 insertions(+), 10441 deletions(-) | [auditoría](auditoria-2026-12-25-T345.md) |
 | T346 | A352: fundido lento a negro entre la caída del Death Egg y la cinemática de Knuckles | aceptada | Neon | 1 | 360 051 | 3783 files changed, 278601 insertions(+), 10441 deletions(-) | [auditoría](auditoria-2026-12-25-T346.md) |
+| T347 | A356: «PORT BY ZUY (HIVERGD)» en la pestaña ENGINE de Options y LEEME de la demo al día | aceptada | Mecánico | 2 | 0 | 3795 files changed, 279448 insertions(+), 10486 deletions(-) | [auditoría](auditoria-2026-12-26-T347.md) |
