@@ -10,6 +10,10 @@ config_version=5
 [application]
 
 config/name="Sonic XG+ Classic"
+; A358: lo que Godot guarda por su cuenta en la versión exportada (caché y
+; registros) va a su propia carpeta; partidas y opciones, en UserFiles.
+config/use_custom_user_dir.template=true
+config/custom_user_dir_name.template="Sonic XG+ Classic"
 config/features=PackedStringArray("4.7")
 config/icon="res://assets/ui/icon/icon.png"
 config/windows_native_icon="res://assets/ui/icon/icon.ico"

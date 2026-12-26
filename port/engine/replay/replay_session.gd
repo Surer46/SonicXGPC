@@ -42,7 +42,7 @@ const ACTS := {
 ## Frame del original de cada acto (cabecera del archivo).
 const ACT_FRAMES := {1: 9, 2: 10}
 const SAVE_EVERY := 600
-const DEFAULT_DIR := "user://replays"
+const DEFAULT_DIR := "replays"
 
 const MODE_PLAY := "jugar"
 const MODE_RECORD := "grabar"
@@ -226,7 +226,7 @@ func _load_replay(wanted_act: int) -> bool:
 
 func _default_path() -> String:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
-	return DEFAULT_DIR.path_join("acto%d-%s.sxr" % [act, stamp])
+	return UserFiles.path(DEFAULT_DIR).path_join("acto%d-%s.sxr" % [act, stamp])
 
 
 ## Tras cada tick del nivel. Solo cuenta los ticks en los que el jugador leyó la

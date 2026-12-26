@@ -17,7 +17,7 @@ const DEFAULT_LAST_SLOT := 1
 const KEY_FORM := "form"
 
 ## Ruta del archivo de partidas. Las pruebas pueden sobrescribirla.
-static var save_path: String = "user://saves.json"
+static var save_path: String = UserFiles.path("saves.json")
 ## Última ranura jugada (1..8), persistida en el archivo.
 static var last_slot: int = DEFAULT_LAST_SLOT
 ## Ranura de la sesión activa: 0 = NO SAVE; 1..8 = ranura persistente.
