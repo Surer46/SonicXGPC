@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 19 · cerradas 19 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 20 · cerradas 20 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 18:17
+- **Actualizado:** 2026-12-25 18:29
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -25,3 +25,4 @@
 | T317 | A323: resultados en HYPER: las Super Emeralds de piedra al doble de tamaño | aceptada | Mecánico | 2 | 0 | 3525 files changed, 263837 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T317.md) |
 | T318 | A324: Hidden Palace en HYPER: la Super Emerald de una fase ganada se ve de piedra | aceptada | Mecánico | 1 | 0 | 3525 files changed, 263825 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T318.md) |
 | T319 | A325: Hidden Palace: teletransportador del anillo y llegada con rayo, temblor y aparición del jugador | aceptada | Mecánico | 1 | 0 | 3538 files changed, 264525 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T319.md) |
+| T320 | A327: Fases especiales: presentación de la demo de 2007 y transiciones más lentas en todo el viaje | aceptada | Mecánico | 1 | 0 | 3560 files changed, 265046 insertions(+), 9825 deletions(-) | [auditoría](auditoria-2026-12-25-T320.md) |
