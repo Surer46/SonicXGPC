@@ -1,8 +1,8 @@
 # Ronda especiales
 
-- **Tareas:** 24 · cerradas 24 · por revisar 0 · en curso o en cola 0
+- **Tareas:** 25 · cerradas 25 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 3 143 801
-- **Actualizado:** 2026-12-25 19:30
+- **Actualizado:** 2026-12-25 19:37
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -30,3 +30,4 @@
 | T322 | A329: Spin Dash con dos teclas de salto y escudo eléctrico con más atracción | aceptada | Mecánico | 1 | 0 | 3566 files changed, 265491 insertions(+), 9826 deletions(-) | [auditoría](auditoria-2026-12-25-T322.md) |
 | T323 | A330: la púa de TIME en la punta del marcador, como en SCORE y RINGS | aceptada | Mecánico | 1 | 0 | 3570 files changed, 265695 insertions(+), 9835 deletions(-) | [auditoría](auditoria-2026-12-25-T323.md) |
 | T324 | A331: observaciones de Zuy del 25-dic (resorte, Tails, música, TIME, Fang, fundidos y contacto) | aceptada | Mecánico | 1 | 0 | 3577 files changed, 265938 insertions(+), 9876 deletions(-) | [auditoría](auditoria-2026-12-25-T324.md) |
+| T325 | A332: RESTART bloqueado en las fases especiales y fondo correcto desde la tarjeta | aceptada | Mecánico | 1 | 0 | 3581 files changed, 266108 insertions(+), 9877 deletions(-) | [auditoría](auditoria-2026-12-25-T325.md) |
