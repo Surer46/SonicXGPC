@@ -133,7 +133,9 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 				_scene.touch_controls.suppressed = true
 			_stage = Stage.EFFECTS
 		Stage.EFFECTS:
-			if _level_audio == null or not is_instance_valid(_level_audio):
+			if not _scene.with_audio:
+				pass
+			elif _level_audio == null or not is_instance_valid(_level_audio):
 				_level_audio = LevelAudio.new()
 				_scene.add_child(_level_audio)
 				_level_audio.attach(_scene.level)
@@ -146,6 +148,9 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 
 
 func _request_audio() -> void:
+	if not _scene.with_audio:
+		_stage = Stage.PARALLAX
+		return
 	# Los efectos se piden ya en hilo: llegan cargados a su etapa.
 	LevelAudio.request_effects(_scene.level.frame_index)
 	# A174: la pista se lee en hilo para que la etapa de música no se pare a

@@ -64,6 +64,12 @@ func ends_act() -> bool:
 	return true
 
 
+## true mientras su pelea tiene la cámara fija: el nivel no deja que los
+## jugadores salgan de la vista (A360).
+func confines_players() -> bool:
+	return false
+
+
 ## true ya derrotado.
 func is_defeated() -> bool:
 	return false

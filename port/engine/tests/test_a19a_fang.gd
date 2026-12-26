@@ -621,8 +621,9 @@ func test_f_derrota_huida_y_camara() -> Variant:
 	_log_audio(f, log)
 	var effects := []
 	f.effect_requested.connect(func(n: String, _pos: Vector2i) -> void: effects.append(n))
-	# La cámara queda lejos del jugador (x = 100) para que haya paneo.
-	lv.camera.lock_x(300)
+	# El jugador (x = 100) queda junto al borde de la vista, sin salirse (A360),
+	# para que haya paneo.
+	lv.camera.lock_x(80)
 	var t0 := lv.tick_count
 	var marks := {}
 	var seen := {}
@@ -661,7 +662,7 @@ func test_f_derrota_huida_y_camara() -> Variant:
 		return "huida: %s" % str(marks.get("escape"))
 	if marks.get("small") != [4, true]:
 		return "restos pequeños: %s" % str(marks.get("small"))
-	if not marks.has("gone") or marks["gone"] != [false, true, false, true, true, 300]:
+	if not marks.has("gone") or marks["gone"] != [false, true, false, true, true, 80]:
 		return "salida: %s" % str(marks.get("gone"))
 	if not locked_during or marks.get("back") != [false, 0, 0, true, 0]:
 		return "vuelta: %s (bloqueado=%s)" % [str(marks.get("back")), locked_during]

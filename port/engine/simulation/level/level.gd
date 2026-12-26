@@ -754,7 +754,7 @@ func _respawn_at(p: Player, pos: Vector2i) -> void:
 	if zone_scenes != null:
 		zone_scenes.call("on_player_respawn", p, self)
 	_apply_all_bounds()
-	_boss_bounds_active = act_end != null and act_end.boss_min_active
+	_boss_bounds_active = _boss_holds_bounds()
 	if camera.target == p:
 		camera.reset_to_target()
 	for pf: LevelObject in platforms:
@@ -923,9 +923,15 @@ var _boss_bounds_active := false
 ## Camera_Max_Y + pantalla. Con el mapa más grande que la pantalla da el
 ## tamaño del mapa. Mientras la cámara de jefe (ActEnd.boss_min_active) está
 ## bloqueada, se recorta el borde derecho para mantener al jugador dentro de la
-## vista (margen simétrico de 16).
+## vista (margen simétrico de 16). Con la cámara fija de otro jefe
+## (BossActor.confines_players), los bordes son los de la vista (A360).
 func _apply_bounds(p: Player) -> void:
 	var s := camera.screen_size()
+	if _boss_confines_players():
+		p.level_left = camera.cam_x
+		p.level_right = camera.cam_x + s.x - C.LEVEL_BOUND_RIGHT_MARGIN - C.BOSS_ARENA_RIGHT_MARGIN
+		p.level_bottom = camera.map_max_y() + s.y
+		return
 	p.level_left = camera.min_x
 	if act_end != null and act_end.boss_min_active:
 		p.level_right = camera.max_x + s.x - C.LEVEL_BOUND_RIGHT_MARGIN - C.BOSS_ARENA_RIGHT_MARGIN
@@ -941,8 +947,16 @@ func _apply_all_bounds() -> void:
 		_apply_bounds(p)
 
 
+func _boss_confines_players() -> bool:
+	return bosses.any(func(boss: BossActor) -> bool: return boss.confines_players())
+
+
+func _boss_holds_bounds() -> bool:
+	return (act_end != null and act_end.boss_min_active) or _boss_confines_players()
+
+
 func _sync_boss_bounds() -> void:
-	var locked := act_end != null and act_end.boss_min_active
+	var locked := _boss_holds_bounds()
 	if locked or _boss_bounds_active:
 		_apply_all_bounds()
 		_boss_bounds_active = locked
