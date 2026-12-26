@@ -22,6 +22,9 @@ extends RefCounted
 ## Diferencias con S2 (anotadas en la entrega A6):
 ## - Aplastado entre objeto y suelo (SolidObject_Squash): KillCharacter desde
 ##   A7 (PlayerHealth.kill).
+## - Hueco más estrecho que el jugador entre el objeto y una pared (A365): quien
+##   cae en él aterriza sobre el objeto. S2 lo empujaría dentro de la pared, de
+##   donde no se puede salir ni saltando.
 ## - Debug_placement_mode no existe.
 ## - Las animaciones del jugador (Walk al dejar de empujar) no existen.
 
@@ -183,7 +186,17 @@ static func _chk_bounds(obj: LevelObject, p: Player, d0: int, d1: int, h: int, d
 		dist_y = -dy
 	if dist_x > dist_y:
 		return _top_bottom(obj, p, d0, dist_y, dy)
+	if dy >= 0 and _falls_in_narrow_gap(p, d0):
+		return _land(obj, p, dy)
 	return _left_right(obj, p, d0, dist_y)
+
+
+## El jugador cae y, al apartarlo d0 px del objeto, quedaría dentro de una pared
+## (A365).
+static func _falls_in_narrow_gap(p: Player, d0: int) -> bool:
+	if p.grounded or p.ysp < 0 or d0 == 0 or p.collision_map == null:
+		return false
+	return PlayerTerrain.wall_room(p, -signi(d0)) < absi(d0)
 
 
 ## SolidObject_LeftRight.
@@ -245,13 +258,17 @@ static func _top_bottom(obj: LevelObject, p: Player, d0: int, dist_y: int, dy: i
 	if dy >= C.SOLID_LAND_LIMIT:
 		return _test_clear_push(obj, p)
 	# SolidObject_Landed.
-	dy -= C.SOLID_Y_MARGIN
 	var rel := obj.width_pixels + p.pixel_x() - obj.x
-	if rel < 0 or rel >= obj.width_pixels * 2:
+	if (rel < 0 or rel >= obj.width_pixels * 2) and not _falls_in_narrow_gap(p, d0):
 		return NONE
 	if p.ysp < 0:
 		return NONE
-	p.y_sub -= (dy + 1) << C.SUBPIXEL_SHIFT
+	return _land(obj, p, dy)
+
+
+## Deja al jugador de pie sobre obj. dy lleva sumado SOLID_Y_MARGIN.
+static func _land(obj: LevelObject, p: Player, dy: int) -> int:
+	p.y_sub -= (dy - C.SOLID_Y_MARGIN + 1) << C.SUBPIXEL_SHIFT
 	ride(obj, p)
 	return TOP
 
