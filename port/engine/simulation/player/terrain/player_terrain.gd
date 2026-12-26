@@ -164,6 +164,32 @@ static func keep_center_out(p: Player, from_x_sub: int, from_y_sub: int) -> bool
 	return false
 
 
+## A354: ¿lo que tocan los pies es solo un escalón de la pared que ya tiene al
+## lado? Entonces lo aparta, como la pared, y sigue cayendo (devuelve true).
+static func push_off_wall_ledge(p: Player) -> bool:
+	if p.collision_map == null:
+		return false
+	var saved: int = p._angle_slots[SLOT_PRIMARY]
+	var foot := p.pixel_y() + p.height_radius
+	var pushed := false
+	for side: int in [1, -1]:
+		var beside := wall_dist(p, side)
+		var ledge := _wall_dist_at(p, side, foot)
+		if beside <= C.WALL_LEDGE_MAX_WIDTH and ledge < 0 and beside - ledge <= C.WALL_LEDGE_MAX_WIDTH:
+			p.x_sub += (side * ledge) << C.SUBPIXEL_SHIFT
+			p.xsp = 0
+			pushed = true
+			break
+	p._angle_slots[SLOT_PRIMARY] = saved
+	return pushed
+
+
+static func _wall_dist_at(p: Player, side: int, y: int) -> int:
+	if side < 0:
+		return p._sensors.check_left_wall_dist(p.collision_map, p.collision_layer_index, p.pixel_x(), y, p._angle_slots)
+	return p._sensors.check_right_wall_dist(p.collision_map, p.collision_layer_index, p.pixel_x(), y, p._angle_slots)
+
+
 ## Distancia del sensor lateral del lado side (-1 izquierda, 1 derecha) a la
 ## pared (0 = último píxel libre; negativa = dentro del sólido). Restaura la
 ## ranura de ángulo primaria: la consulta no debe cambiar la física.

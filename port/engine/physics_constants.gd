@@ -346,6 +346,14 @@ const LANDING_STEEP_YSP_CAP := 4032   # 15.75 px/frame ($FC0)
 ## Sólo aterriza si el sensor está a lo sumo (ysp en px + 8) px dentro del suelo.
 const LANDING_SANITY_MARGIN := 8
 
+## A354 (se aparta de S2): al caer en la curva del pie de una pared apretando
+## hacia ella, los ticks en los que esa dirección no frena la bajada. Sin esto
+## se clava en la curva, se suelta y vuelve a caer desde parado.
+const LANDING_WALL_SLIDE_LOCK := 16
+## A354: lo que sobresale de una pared recta este ancho o menos, en píxeles, es
+## parte de la pared y no un suelo donde posarse.
+const WALL_LEDGE_MAX_WIDTH := 12
+
 ## A257: al aterrizar en ángulo empinado se muestrea la superficie (rayos hacia
 ## el "abajo" del ángulo, separados SURFACE_SAMPLE_STEP px, HALF_SAMPLES a cada
 ## lado) para saber si de verdad se puede correr por ella. En píxeles.

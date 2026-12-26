@@ -61,7 +61,10 @@ static func runnable(p: Player, angle: int) -> bool:
 	var exact := angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK
 	var bulge := C.SURFACE_TUBE_BULGE if exact else C.SURFACE_CONCAVE_BULGE
 	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -bulge:
-		return true
+		# A354: en una pared recta, la curva tiene que estar en el extremo de abajo;
+		# un saliente por encima no hace de ella un suelo.
+		var low := b if sn > 0 else a
+		return not exact or depth[low] < depth[(a + b) >> 1]
 	# Sin curva, un ángulo de pared exacto es pared aunque esté algo inclinada.
 	if exact:
 		return false

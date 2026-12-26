@@ -253,6 +253,8 @@ static func _hit_ceiling_or_floor(p: Player, x0: int) -> void:
 static func land(p: Player, dist: int, angle: int) -> void:
 	# A257: un ángulo empinado solo vale si el terreno es de verdad así ahí.
 	if PlayerSurface.is_steep(angle) and not PlayerSurface.runnable(p, angle):
+		if PlayerTerrain.push_off_wall_ledge(p):
+			return
 		angle = 0
 	p.y_sub += dist << C.SUBPIXEL_SHIFT
 	p.ground_angle = angle
@@ -262,12 +264,23 @@ static func land(p: Player, dist: int, angle: int) -> void:
 		if p.ysp > C.LANDING_STEEP_YSP_CAP:
 			p.ysp = C.LANDING_STEEP_YSP_CAP
 		p.gsp = p.ysp if angle < C.ANGLE_HALF_TURN else -p.ysp
+		_slide_down_wall(p)
 	elif ((angle + C.LANDING_SLOPE_OFFSET) & C.LANDING_SLOPE_MASK) != 0:
 		p.ysp >>= 1
 		p.gsp = p.ysp if angle < C.ANGLE_HALF_TURN else -p.ysp
 	else:
 		p.ysp = 0
 		p.gsp = p.xsp
+
+
+## A354: cayó en la curva de una pared apretando hacia ella: baja resbalando sin
+## que esa dirección lo frene, y mira hacia donde va.
+static func _slide_down_wall(p: Player) -> void:
+	var against := p.last_input.right if p.gsp < 0 else p.last_input.left
+	if p.gsp == 0 or not against:
+		return
+	p.move_lock = maxi(p.move_lock, C.LANDING_WALL_SLIDE_LOCK)
+	p.facing_left = p.gsp < 0
 
 
 ## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
