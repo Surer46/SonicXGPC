@@ -2651,3 +2651,120 @@ const FANG_ARENA_DEBRIS_80_HOT_Y := 7
 const FANG_ARENA_DEBRIS_80_EXPLODE := Vector2i(-1, 2)
 const FANG_ARENA_DEBRIS_80_SPLIT := [[77, -1, 6], [81, 6, 4]]
 
+# --- A396: Fang con vehículo (Peak Panic Acto 2, frame 12) ----------------------
+## Capa del layout de 'Active 21' y sus piezas.
+const PP_FANG2_LAYER := 1
+## #163: golpes.
+const PP_FANG2_HITS := 6
+## #212-#215: invulnerabilidad (P).
+const PP_FANG2_HIT_INVULN := 40
+## Los valores en quintos llevan los pasos de 0,2 de Fusion sin decimales.
+const PP_FANG2_FIFTHS := 5
+## #163 / #177: espera del primer salto y de los siguientes (E).
+const PP_FANG2_FIRST_WAIT := 120
+const PP_FANG2_FIRST_WAIT_RAND := 180
+const PP_FANG2_WAIT := 180
+const PP_FANG2_WAIT_RAND := 240
+## #165: balanceo cos * 10 y sin * 40 de las anclas.
+const PP_FANG2_SWING_X := 10
+const PP_FANG2_SWING_Y := 40
+## #166: + 2 grados (C) y + 0,5 (D, en medios grados) por tick.
+const PP_FANG2_SWING_STEP := 2
+const PP_FANG2_LIFT_STEP_HALF := 1
+## #166: la navecilla flota cos(C) * 2, C + 2.
+const PP_FANG2_PILOT_BOB := 2
+const PP_FANG2_PILOT_STEP := 2
+## #167 / #168: A hasta 3 (en quintos); se borra 100 px sobre la vista.
+const PP_FANG2_PILOT_MAX5 := 15
+const PP_FANG2_PILOT_GONE_ABOVE := 100
+## #169-#172 / #178: a los 60 ticks salta con A = -4 hasta 2; las anclas, 2 A.
+const PP_FANG2_EMERGE_DELAY := 60
+const PP_FANG2_JUMP_SPEED5 := -20
+const PP_FANG2_JUMP_END5 := 10
+const PP_FANG2_CLAW_JUMP_SCALE := 2
+## #174 / #175: con C > 120 vuelve a 1 px por tick.
+const PP_FANG2_SINK_AFTER := 120
+## #181 / #182: apertura E (0..50, de 2 en 2) con la cuenta > 60.
+const PP_FANG2_OPEN_MAX := 50
+const PP_FANG2_OPEN_STEP := 2
+const PP_FANG2_OPEN_AFTER := 60
+## #184-#187: con I > 30 dispara y retrocede G = 2 .. -2 (en quintos).
+const PP_FANG2_CHARGE := 30
+const PP_FANG2_RECOIL5 := 10
+## #185: la bala nace en (0, -28) de la pinza.
+const PP_FANG2_SHOT_DY := -28
+## ESTIMADO: velocidad del movimiento de 'crab bullet' (no está en los eventos).
+const PP_FANG2_SHOT_SPEED := 8
+## #201 / #202: cae 400 px sobre la vista, en x = jefe - 100 + azar(3) * 100.
+const PP_FANG2_SHOT_TURN_ABOVE := 400
+const PP_FANG2_DROP_STEP := 100
+const PP_FANG2_DROP_SLOTS := 3
+## #203 / #204 (Player_Others M = 30) y #171.
+const PP_FANG2_SHAKE_TICKS := 30
+## #2511 / #2513: tres 'Explosion 2', speed 5 + azar(15), A = -(25 + azar(20)),
+## y += A / 4, fuera 15 px bajo la vista.
+const PP_FANG2_WAVE_COUNT := 3
+const PP_FANG2_WAVE_SPEED_BASE := 5
+const PP_FANG2_WAVE_SPEED_RAND := 15
+const PP_FANG2_WAVE_VY_BASE := 25
+const PP_FANG2_WAVE_VY_RAND := 20
+const PP_FANG2_WAVE_VY_DIV := 4
+const PP_FANG2_WAVE_BOTTOM_MARGIN := 15
+## ESTIMADO: speed n de Fusion como n / 8 px/tick (subpíxeles).
+const PP_FANG2_SPEED_UNIT := 0x20
+## #199 / #200: chispa en la bala +- azar(32) - 16.
+const PP_FANG2_SPARK_SPREAD := 32
+## 'Active 73' / '75' / '80', anim 4: 9 cuadros a velocidad 50.
+const PP_FANG2_SPARK_TICKS := 18
+const PP_FANG2_SPARK_ANIM := 4
+## Medio lado del primer cuadro (31 px en 73 / 75; 22 px en 80).
+const PP_FANG2_SPARK_HALF := 15
+const PP_FANG2_WAVE_HALF := 10
+const PP_FANG2_SPARK_HANDLES := {"shot_l": 1274, "shot_r": 1646, "wave": 1655}
+## 'Active 21': imagen 5519 (100 x 87, hotspot 50, 43).
+const PP_FANG2_BODY_W := 100
+const PP_FANG2_BODY_H := 87
+const PP_FANG2_BODY_HOT_X := 50
+const PP_FANG2_BODY_HOT_Y := 43
+## #212-#215: en el suelo vx * -0,9; en el aire vy = min(-vy, -6) y vx = +- 3.
+const PP_FANG2_BOUNCE_GROUND_TENTHS := 9
+const PP_FANG2_BOUNCE_Y := -0x600
+const PP_FANG2_BOUNCE_X := 0x300
+const PP_FANG2_SOUND_HIT := "2c"
+const PP_FANG2_SOUND_IMPACT := "Impact1"
+const PP_FANG2_SOUND_SHOT := "Shoot1"
+const PP_FANG2_SOUND_BOOM := "39lo"
+## #224-#226: música del jefe (canal 20, volumen 95); la del nivel se funde.
+const PP_FANG2_MUSIC := "Fang Boss 2"
+const PP_FANG2_MUSIC_VOLUME := 95
+## #219-#223: 'every' en ms: el primero para 2c y crabexplode; los demás, en el
+## orden de PP_FANG2_BLASTS, para Effects_Explosion01 (#222, #220, #221).
+const PP_FANG2_EVERY_MS := [110, 200, 370, 410]
+const PP_FANG2_BLASTS := [Vector2i(0, 0), Vector2i(1, -24), Vector2i(7, -26)]
+const PP_FANG2_BURST_W := 64
+const PP_FANG2_BURST_H := 48
+## #227 (Q == 80, destello) y #228 (Q == 120, restos).
+const PP_FANG2_DEFEAT_FLASH := 80
+const PP_FANG2_DEFEAT_END := 120
+## #228: [handle, dx, dy] de 'bossmash 6', '7' y '8'.
+const PP_FANG2_CHUNKS := [[1681, 22, -40], [1681, -21, -32], [1685, -17, -39],
+	[1685, 19, -44], [1688, 4, -6], [1688, -8, -7]]
+## #253 / #254: speed 2 + azar(7), B = -(3 + azar(8)), + 0,2 por tick.
+const PP_FANG2_CHUNK_SPEED_BASE := 2
+const PP_FANG2_CHUNK_SPEED_RAND := 7
+const PP_FANG2_CHUNK_VY_BASE := 3
+const PP_FANG2_CHUNK_VY_RAND := 8
+const PP_FANG2_CHUNK_BOTTOM_MARGIN := 500
+## #261: ángulo + 3 por tick.
+const PP_FANG2_CHUNK_SPIN := 3
+## #165 / #166: handles de los brazos y posición respecto a su ancla (ESTIMADO:
+## el volcado no dice el objeto padre de Pos).
+const PP_FANG2_HANDLE_LCLAW_L := 1572
+const PP_FANG2_HANDLE_LCLAW_R := 1619
+const PP_FANG2_HANDLE_RCLAW_L := 1614
+const PP_FANG2_HANDLE_RCLAW_R := 1689
+const PP_FANG2_JAW_OFFSET := Vector2i(-3, -6)
+## #143: 'Active 72' / '81' en (+-9, 39) del vehículo (ESTIMADO: el padre).
+const PP_FANG2_HANDLE_JETS := [1585, 1640]
+const PP_FANG2_JET_OFFSET := Vector2i(9, 39)
+
