@@ -3,14 +3,16 @@ extends ZoneObject
 ## No confundir con los pinchos fijos `Hazard_Spikes_Up 3`.
 ##
 ## Imagen 2923: 32 x 64, hotspot (0, 0). `x`, `y` guardan la esquina superior izquierda.
-## Daño al jugador SIN CONFIRMAR en el volcado (ver DUDA); en #2414/#2416 y #2589/#2592
-## el daño viene de `Active 9`, que se crea al estrellarse contra el terreno.
+## Al chocar con el terreno queda clavado (`stuck`, equivalente a `Active 9`, misma imagen 2923).
+## A1 #2416 / A2 #2592: clavado, hiere con `PlayerHealth.touch_chk_hurt` al jugador en el suelo
+## si toca la parte alta de su caja (`Player_SensorTopBig`).
 
 const OBJECT_NAME := "Spike"
 const TRIGGER_TYPES: Array[String] = []
 const COLLAPSING_BRIDGE := preload("res://levels/peak_panic/common/objects/collapsing_bridge.gd")
 
 var falling := false
+var stuck := false
 var y_sub := 0
 var vy_sub := 0
 
@@ -44,12 +46,16 @@ func reset_spawn() -> void:
 	super.reset_spawn()
 	active = true
 	falling = false
+	stuck = false
 	y_sub = y << C.SUBPIXEL_SHIFT
 	vy_sub = 0
 
 
 func step(level: Node) -> void:
 	if not loaded or not active:
+		return
+	if stuck:
+		_hurt_players_below(level)
 		return
 	if not falling:
 		if _player_below(level):
@@ -66,7 +72,21 @@ func step(level: Node) -> void:
 		return
 	if vy_sub > 0 and _hit_terrain(level):
 		request_sound(level, C.PP_ICICLE_IMPACT_SOUND)
-		active = false
+		falling = false
+		stuck = true
+		vy_sub = 0
+
+
+func _hurt_players_below(level: Node) -> void:
+	var my_rect := rect()
+	var src_x := x + C.PP_ICICLE_HALF_W
+	for p: Player in level.players:
+		if not p.grounded or not PlayerHealth.can_be_hurt(p):
+			continue
+		var box := TouchResponse.player_box(p)
+		var head := Rect2i(box.position.x, box.position.y, box.size.x, box.size.y / 2)
+		if my_rect.intersects(head):
+			PlayerHealth.touch_chk_hurt(p, src_x, level as Level)
 
 
 func _player_below(level: Node) -> bool:

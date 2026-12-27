@@ -9,9 +9,13 @@ extends ZoneObject
 
 const OBJECT_NAME := "collapsebridge"
 const TRIGGER_TYPES: Array[String] = []
+## object_handle de los trozos decorativos `d1` (img 2927) y `d2` (img 2928).
+const DEBRIS_HANDLES := {"d1": 1397, "d2": 1406}
+## Todas las instancias de `collapsebridge` en Acto 1 y Acto 2 están en la capa 1 del layout.
+const DEBRIS_LAYER := 1
 
 var collapsed := false
-## Trozos decorativos (`d1`, `d2`) creados al romperse: [{kind, x, y, y_sub, vy_sub, div}].
+## Trozos decorativos (`d1`, `d2`) creados al romperse: [{idx, kind, x, y, y_sub, vy_sub, div}].
 var debris: Array[Dictionary] = []
 
 
@@ -47,9 +51,24 @@ func rect() -> Rect2i:
 		C.PP_BRIDGE_WIDTH, C.PP_BRIDGE_HEIGHT)
 
 
+func extra_handles() -> Array:
+	return DEBRIS_HANDLES.values()
+
+
 func visible_parts() -> Array:
 	var tl := top_left()
-	return [{"key": get_instance_id(), "id": id, "x": tl.x, "y": tl.y, "shown": active}]
+	var base_key := get_instance_id()
+	var out: Array = [{"key": base_key, "id": id, "x": tl.x, "y": tl.y, "shown": active}]
+	for piece: Dictionary in debris:
+		out.append({
+			"key": "%d_d%d" % [base_key, int(piece["idx"])],
+			"handle": int(DEBRIS_HANDLES[str(piece["kind"])]),
+			"layer": DEBRIS_LAYER,
+			"x": int(piece["x"]),
+			"y": int(piece["y"]),
+			"shown": true,
+		})
+	return out
 
 
 func reset_spawn() -> void:
@@ -81,23 +100,19 @@ func collapse(level: Node) -> void:
 
 ## A2, jefe (#2377-#2378): derrumba los puentes cuya Y superior sea < `max_y`.
 static func collapse_above(level: Node, max_y: int) -> int:
-	var count := 0
-	var script := load("res://levels/peak_panic/common/objects/collapsing_bridge.gd")
-	for o: ZoneObject in level.zone_objects:
-		if o.get_script() == script and o.active and o.top_left().y < max_y:
-			o.collapse(level)
-			count += 1
-	if count > 0 and level is Level:
-		(level as Level).sound_requested.emit(C.PP_BRIDGE_BREAK_SOUND)
-	return count
+	return _collapse_matching(level, true, max_y)
 
 
 ## A2, jefe (#2379): derrumba todos los puentes activos.
 static func collapse_all(level: Node) -> int:
+	return _collapse_matching(level, false)
+
+
+static func _collapse_matching(level: Node, has_max: bool, max_y := 0) -> int:
 	var count := 0
 	var script := load("res://levels/peak_panic/common/objects/collapsing_bridge.gd")
 	for o: ZoneObject in level.zone_objects:
-		if o.get_script() == script and o.active:
+		if o.get_script() == script and o.active and (not has_max or o.top_left().y < max_y):
 			o.collapse(level)
 			count += 1
 	if count > 0 and level is Level:
@@ -118,6 +133,7 @@ func _spawn_debris(level: Node) -> void:
 		var vy_sub := -((vy_base + r_vy) << C.SUBPIXEL_SHIFT)
 		var px := tl.x + C.PP_BRIDGE_DEBRIS_OFFSETS[i]
 		debris.append({
+			"idx": i,
 			"kind": C.PP_BRIDGE_DEBRIS_KINDS[i],
 			"x": px,
 			"y": tl.y,
@@ -132,12 +148,20 @@ func _step_debris(level: Node) -> void:
 		return
 	var is_act2 := (level is Level and (level as Level).zone.act == 2)
 	var grav := C.PP_BRIDGE_DEBRIS_A2_GRAVITY if is_act2 else C.PP_BRIDGE_DEBRIS_A1_GRAVITY
-	for piece: Dictionary in debris:
+	var max_y := top_left().y + C.PP_BRIDGE_DEBRIS_MAX_DROP
+	var i := debris.size() - 1
+	while i >= 0:
+		var piece: Dictionary = debris[i]
 		var vy_sub := int(piece["vy_sub"]) + grav
 		var y_sub := int(piece["y_sub"]) + (vy_sub / int(piece["div"]))
-		piece["vy_sub"] = vy_sub
-		piece["y_sub"] = y_sub
-		piece["y"] = y_sub >> C.SUBPIXEL_SHIFT
+		var py := y_sub >> C.SUBPIXEL_SHIFT
+		if py > max_y:
+			debris.remove_at(i)
+		else:
+			piece["vy_sub"] = vy_sub
+			piece["y_sub"] = y_sub
+			piece["y"] = py
+		i -= 1
 
 
 func _release_all(level: Node) -> void:

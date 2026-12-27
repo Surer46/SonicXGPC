@@ -2379,6 +2379,8 @@ const PP_BRIDGE_DEBRIS_A2_VY_BASE := 2
 const PP_BRIDGE_DEBRIS_A2_VY_RAND := 6
 const PP_BRIDGE_DEBRIS_A2_GRAVITY := 51
 const PP_BRIDGE_DEBRIS_DIV_RAND := 2
+## Distancia máxima de caída de los trozos del puente antes de dejar de simularse y dibujarse.
+const PP_BRIDGE_DEBRIS_MAX_DROP := 512
 ## A2, jefe (#2377-#2379): umbrales Y de derrumbe (flags 21 y 22).
 const PP_BRIDGE_BOSS_FLAG21_Y := 4672
 const PP_BRIDGE_BOSS_FLAG22_Y := 4911
