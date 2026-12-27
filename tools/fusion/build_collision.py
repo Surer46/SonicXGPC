@@ -103,7 +103,8 @@ GENERATOR_ID = "tools/fusion/build_collision.py"
 # Opt-in rules, listed under "rules" in a zone's classification JSON.
 RULE_NOTCH_KEEPS_FACE = "notch_keeps_opposite_face"
 RULE_FILL_POCKETS = "fill_enclosed_pockets"
-VALID_RULES = frozenset({RULE_NOTCH_KEEPS_FACE, RULE_FILL_POCKETS})
+RULE_FILL_UNDER_THIN = "fill_under_thin_floors"
+VALID_RULES = frozenset({RULE_NOTCH_KEEPS_FACE, RULE_FILL_POCKETS, RULE_FILL_UNDER_THIN})
 # A pocket where a standing player fits is a playable place and is never filled.
 POCKET_PLAYER_WIDTH = 20
 POCKET_PLAYER_HEIGHT = 40
@@ -1266,6 +1267,21 @@ def rasterize_frame_collision(
     return a_full, b_full, a_top, b_top, layer_switchers
 
 
+def fill_under_thin_floors(full_grid: list[list[int]]) -> list[list[int]]:
+    """Make each column solid from its topmost pixel down to the bottom of the cell (A430).
+
+    A thin floor that is open below cannot be encoded as a height and its cell
+    would be dropped as air. The walked surface does not move; only the
+    underside gets thicker, by less than a tile.
+    """
+    out = [row[:] for row in full_grid]
+    for r in range(1, TILE_SIZE):
+        for c in range(TILE_SIZE):
+            if out[r - 1][c]:
+                out[r][c] = 1
+    return out
+
+
 def build_collision_from_bitmaps(
     width_px: int,
     height_px: int,
@@ -1323,6 +1339,10 @@ def build_collision_from_bitmaps(
                 has_raw = any(any(row) for row in full_grid) or any(any(row) for row in top_grid)
                 raw_row.append(has_raw)
                 tile, reason = analyze_cell_16x16(full_grid, top_grid)
+                if tile is None and reason is not None and RULE_FILL_UNDER_THIN in rules:
+                    tile, reason = analyze_cell_16x16(
+                        fill_under_thin_floors(full_grid), fill_under_thin_floors(top_grid)
+                    )
                 if tile is None:
                     cell_row.append(None)
                     if reason is not None:

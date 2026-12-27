@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
-  "rules": ["notch_keeps_opposite_face", "fill_enclosed_pockets"],
+  "rules": ["notch_keeps_opposite_face", "fill_enclosed_pockets", "fill_under_thin_floors"],
   "notes": "Clasificación explícita de todos los objetos con qualifiers 14, 15, 17 o 18 en Peak Panic Act 1 (frame 11) y Act 2 (frame 12). El generador falla si encuentra un objeto con estos qualifiers fuera de esta lista. Criterio: interactivos = dynamic; plantillas fuera del recorrido o creadas en juego = ignore; decorado colocado = static_solid, o static_platform si solo tiene el qualifier 15.",
   "frames": {
     "11": {

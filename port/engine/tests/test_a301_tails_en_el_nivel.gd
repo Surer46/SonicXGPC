@@ -103,6 +103,7 @@ func test_colas_danan_a_eggman() -> Variant:
 		boss.x = AT.x + (c[1] as Vector2i).x
 		boss.y = AT.y + (c[1] as Vector2i).y
 		boss.hits_left = 6
+		boss.fight_on = true
 		boss._check_hit(p)
 		got.append([boss.hits_left, p.xsp, p.ysp])
 		p.free()
