@@ -7,12 +7,14 @@ import sys
 import unittest
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FUSION_TOOLS_DIR = REPO_ROOT / "tools" / "fusion"
 if str(FUSION_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(FUSION_TOOLS_DIR))
 
+import build_collision  # noqa: E402
 import export_layout  # noqa: E402
 import mfa_reader  # noqa: E402
 import zones  # noqa: E402
@@ -86,8 +88,54 @@ class TestWoodWorksClassification(unittest.TestCase):
         self.assertEqual(copies, [])
 
 
+class TestParallaxSetupEvents(unittest.TestCase):
+    @staticmethod
+    def _events(*assignments: tuple[int, str, int]) -> SimpleNamespace:
+        """Fake frame events: (event index, piece name, value written to AltVal D)."""
+        def action(name: str, value: int) -> SimpleNamespace:
+            params = [
+                SimpleNamespace(kind="alterable_value", value={"index": 3}),
+                SimpleNamespace(kind="expression", value={"constant_value": value}),
+            ]
+            return SimpleNamespace(object_name=name, code=31, params=params)
+
+        events = [SimpleNamespace(index=i, actions=[action(n, v)]) for i, n, v in assignments]
+        return SimpleNamespace(frame_index=14, events=events)
+
+    def test_constants_are_merged_from_every_listed_event(self) -> None:
+        fe = self._events((402, "a", 1), (403, "b", 2))
+        setup = export_layout.extract_parallax_setup(fe, {"a", "b"}, (402, 403))
+        self.assertEqual(setup, {"a": {"D": 1}, "b": {"D": 2}})
+
+    def test_piece_missing_from_the_listed_events_fails(self) -> None:
+        fe = self._events((402, "a", 1), (403, "b", 2))
+        with self.assertRaisesRegex(ValueError, "'a'"):
+            export_layout.extract_parallax_setup(fe, {"a", "b"}, 403)
+
+
 @unittest.skipUnless(MFA_PATH.exists(), f".mfa not found at {MFA_PATH}")
 class TestWoodWorksAgainstMfa(unittest.TestCase):
+    def test_every_solid_qualifier_object_has_a_collision_class(self) -> None:
+        with mfa_reader.MFAReader(MFA_PATH) as mfa:
+            for fi in zones.WOOD_WORKS.frame_indices:
+                with self.subTest(frame=fi):
+                    classes = build_collision.load_classification(zones.WOOD_WORKS.collision_cls_path, fi)
+                    build_collision.validate_frame_classification(mfa.read_frame(fi), classes)
+
+    def test_every_act2_parallax_piece_but_hp13_gets_constants(self) -> None:
+        act = zones.WOOD_WORKS.act_for_frame(14)
+        with mfa_reader.MFAReader(MFA_PATH) as mfa:
+            frame = mfa.read_frame(14)
+            pieces = {
+                o.name for o in frame.objects.values() if o.extra.get("extension_name") == "KcBoxB"
+            }
+            pieces = {n for n in pieces if n.startswith("Level_Parallax")} - set(act.parallax_unassigned)
+            setup = export_layout.extract_parallax_setup(
+                mfa.read_frame_events(14), pieces, act.parallax_setup_event
+            )
+        self.assertIn("Level_Parallax_Piece 4", setup)
+        self.assertIn("Level_Parallax_Piece 5", setup)
+
     def test_every_object_is_classified(self) -> None:
         kinds = export_layout.load_object_kinds(zones.WOOD_WORKS.kinds_path)
         with mfa_reader.MFAReader(MFA_PATH) as mfa:
