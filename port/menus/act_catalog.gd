@@ -50,9 +50,10 @@ const ZONES: Array[Dictionary] = [
 		"id": "wood_works",
 		"nombre": "WOOD WORKS",
 		"miniatura": "res://assets/ui/zonas/wood_works.png",
+		"en_desarrollo": true,
 		"actos": [
-			{"nombre": "ACT 1", "escena": "res://levels/wood_works/wood_works_1.tscn"},
-			{"nombre": "ACT 2", "escena": "res://levels/wood_works/wood_works_2.tscn"},
+			{"nombre": "ACT 1", "escena": "res://levels/wood_works/act_1/wood_works_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/wood_works/act_2/wood_works_2.tscn"},
 		],
 	},
 	{

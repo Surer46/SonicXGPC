@@ -131,7 +131,17 @@ WOOD_WORKS = Zone(
     export_gui=False,
 )
 
-ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC, WOOD_WORKS)}
+DESERT_DASH = Zone(
+    id="desert_dash",
+    title="Desert Dash",
+    acts=(
+        Act(tag="act1", frame_index=15, parallax_setup_event=436),
+        Act(tag="act2", frame_index=16, parallax_setup_event=259),
+    ),
+    export_gui=False,
+)
+
+ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC, WOOD_WORKS, DESERT_DASH)}
 DEFAULT_ZONE_ID = FINAL_FALL.id
 
 
