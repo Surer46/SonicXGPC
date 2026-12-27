@@ -2341,3 +2341,45 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Peak Panic: carámbano y puente que se cae (A387; docs/eventos/peak-panic-objetos.md) ---
+
+## Carámbano (Spike, imagen 2923: 32 x 64, hotspot (0, 0)). A1 #2411-#2415; A2 #2586-#2591.
+const PP_ICICLE_WIDTH := 32
+const PP_ICICLE_HEIGHT := 64
+const PP_ICICLE_HALF_W := 16
+const PP_ICICLE_HALF_H := 32
+## Activación: jugador debajo hasta 300 px en Y y dentro de ±50 px en X (A1 #2411; A2 #2586).
+const PP_ICICLE_TRIGGER_Y := 300
+const PP_ICICLE_TRIGGER_X := 50
+## Gravedad: 0,15 px/tick² en aire (~38/256) y 0,05 px/tick² bajo el agua (~13/256) (A1 #2412-#2413; A2 #2587-#2588).
+const PP_ICICLE_GRAVITY_AIR := 38
+const PP_ICICLE_GRAVITY_WATER := 13
+## Rebote contra collapsebridge: vy = -4 (-2 bajo el agua en A2) (A1 #2415; A2 #2590-#2591).
+const PP_ICICLE_BOUNCE_AIR_YSP := -0x400
+const PP_ICICLE_BOUNCE_WATER_YSP := -0x200
+const PP_ICICLE_BREAK_SOUND := "39lo"
+const PP_ICICLE_IMPACT_SOUND := "Impact1"
+
+## Puente que se cae (collapsebridge, imagen 2930: 128 x 16, hotspot (0, 0)). A1 #2415, #2417; A2 #2377-#2379, #2590-#2593.
+const PP_BRIDGE_WIDTH := 128
+const PP_BRIDGE_HEIGHT := 16
+const PP_BRIDGE_HALF_W := 64
+const PP_BRIDGE_HALF_H := 8
+const PP_BRIDGE_BREAK_SOUND := "39lo"
+## Trozos de decoración al romperse (A1 #2417; A2 #2593): offsets 0, 16, ..., 112.
+const PP_BRIDGE_DEBRIS_STEP := 16
+const PP_BRIDGE_DEBRIS_OFFSETS: Array[int] = [0, 16, 32, 48, 64, 80, 96, 112]
+const PP_BRIDGE_DEBRIS_KINDS: Array[String] = ["d1", "d2", "d1", "d1", "d2", "d2", "d1", "d2"]
+## A1 #2418-#2419: vy = -(1 + Random(4)), div = Random(2) + 1, vy += 0,15.
+const PP_BRIDGE_DEBRIS_A1_VY_BASE := 1
+const PP_BRIDGE_DEBRIS_A1_VY_RAND := 4
+const PP_BRIDGE_DEBRIS_A1_GRAVITY := 38
+## A2 #2594-#2595: vy = -(2 + Random(6)), div = Random(2) + 1, vy += 0,2.
+const PP_BRIDGE_DEBRIS_A2_VY_BASE := 2
+const PP_BRIDGE_DEBRIS_A2_VY_RAND := 6
+const PP_BRIDGE_DEBRIS_A2_GRAVITY := 51
+const PP_BRIDGE_DEBRIS_DIV_RAND := 2
+## A2, jefe (#2377-#2379): umbrales Y de derrumbe (flags 21 y 22).
+const PP_BRIDGE_BOSS_FLAG21_Y := 4672
+const PP_BRIDGE_BOSS_FLAG22_Y := 4911
+
