@@ -1,50 +1,77 @@
 # Formas Super: dibujo, efectos y sonido
 
-Alcance: Final Fall, Acto 1. `Player_Others AltVal(0:A) == 1` identifica la forma Super (A1 #222, #224). Los números de animación son índices del objeto indicado, no nombres de animación.
+Alcance: Final Fall, Acto 1. `Player_Others AltVal(0:A) == 1` indica Super (A1 #913). Y es `Player_Others AltVal(24:Y)`. Los índices son animaciones del objeto.
 
 ## Animaciones por estado
 
-El estado es `Player_Others AltVal(24:Y)`. Los eventos #859–#915 solo exponen parte del mapeo; «sin evento» significa que no se encontró asignación Super en ese tramo, no que la animación no exista.
+Eventos #859–#915 seleccionan imágenes según estado y condiciones adicionales. “—” significa que ese evento no asigna animación al objeto; no implica que no exista.
 
-| Estado Y | Dibujo normal | Dibujo Super | Personajes |
-|---|---|---|---|
-| 0 | 0 | 0 | Sonic, Knuckles, Tails |
-| 1 | 23 | 23 | Sonic, Knuckles; Tails 26 |
-| 2 | 24 | 24 | Sonic, Knuckles; Tails 27 |
-| 3 | 0 | 0 | Sonic, Knuckles, Tails |
-| 7 | 21 | 21 | Sonic, Knuckles; Tails 28 |
-| 8 | 22 | 22 | Sonic, Knuckles; Tails 29 |
-| 49 | Sonic 28 | Sonic 25 | Sonic |
+| Y | Sonic normal | Super Sonic (`PlayerSkin_Sonic 2`) | Tails normal | Super Tails (`PlayerSkin_SuperTails`) | Colas normales / Super | Knuckles normal | Super Knuckles |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 23/24/0/21/22 | igual | 26/27/0/28/29 | igual | 17 | 23/24/0/21/22 | igual |
+| 1 | 1 | 1 | 1 | 1 | 17 | 1 | 1 |
+| 2 | 2 (si B>7: 29) | 2 | 2 | 2 | 17 | 2 | 2 |
+| 3 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| 4 | 11 | 11 | 11 | 11 | 0 | 11 | 11 |
+| 5 | 10 | 10 | 10 | 10 | 0 | 10 | 10 |
+| 6 | 16 | 16 | 16 | 16 | 16 | 16 | 16 |
+| 7 | 13 | 13 | 13 | 13 | 13 | 13 | 13 |
+| 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| 9 | 8 | 8 | 8 | 8 | 17 | 8 | 8 |
+| 10 | 4 | 4 | 4 | 4 | 17 | 4 | 4 |
+| 20 | 7 | 7 | 19 | 19 | 17 | 7 | 7 |
+| 21 | 7 | 7 | 20 | 20 | 17 | 7 | 7 |
+| 22 | 7 | 7 | 22 | 22 | 17 | 7 | 7 |
+| 23 | 7 | 7 | 23 | 23 | 17 | 7 | 7 |
+| 24–29 | — | — | — | — | — | 25–30 | igual |
+| 39 (G<0) | 14 | 14 | 14 | 14 | 17 | 14 | 14 |
+| 39 (G≥0) | 20 | 20 | 24 | 24 | 17 | 20 | 20 |
+| 40 (G<0) | 14 | 14 | 14 | 14 | 17 | 14 | 14 |
+| 40 (G≥0) | 20 | 20 | 24 | 24 | 17 | 20 | 1 |
+| 41 | 15 | 15 | 15 | 15 | 15 | 15 | 15 |
+| 43 | 19 | 19 | 0 | 0 | 0 | 19 | 19 |
+| 45 | 25 | — | 30 | — | 17 | 31 | — |
+| 49 | 28 | 25 | — | — | — | — | — |
+| 90 | 26 | 30 | 25 | 25 | 17 | 32 | 31 |
 
-Los eventos #859–#915 asignan las animaciones de estado a los objetos normales y Super. En Tails, las colas normales usan `PlayerSkin_Tails'Tails`; en Super, el objeto `PlayerSkin_SuperTails` recibe la animación del cuerpo (#859–#864, #884–#886). Mapeos adicionales por estado: SIN CONFIRMAR.
+Detalles y límites:
+- Y=0 tiene ramas según R/T: #859–#863 asignan Sonic/Knuckles/Super Sonic 23, 24, 0, 21, 22, y Tails/SuperTails 26, 27, 0, 28, 29. Las ramas dependen de R y T; no son una secuencia de Y.
+- Y=3, 4, 5, 6, 7, 8, 9, 10 y 20–23: #886–#897. Y=1/2: #865–#867. Y=24–29: #898–#903.
+- Y=39/40 y dirección vertical G: #905–#909. Y=41: #910; Y=43: #911; Y=45: #912; Y=90: #914; Y=49: #915.
+- Y=45 se usa en transformación: no hay acción de animación Super en #912 para PlayerSkin_Sonic 2, Super Knuckles ni SuperTails. Y=49: tampoco hay fila para Super Sonic salvo la asignación final de #915.
+- Tails utiliza `PlayerSkin_Tails'Tails` para las colas (#859–#915); las acciones Super asignan `PlayerSkin_SuperTails`. En estados donde la acción de colas vale 17, ese es su índice, no una equivalencia inferida.
 
 ## Transformación
 
-Con al menos 50 anillos, Super no activo, personaje permitido y botón `joystick(32)`, #219 y #220 (Sonic/Tails) y #221 (Knuckles) ponen `Player_MovementValues AltVal(12:M)=45`, `Player_Others AltVal(24:Y)=45` y reproducen `its supa time!`. Que 45 sea duración en ticks: SIN CONFIRMAR. La asignación `Player_Others AltVal(0:A)=1` aparece en #222 al cumplirse otra condición; el disparador exacto no está en estos eventos.
+#219–#221 requieren 50 anillos, forma no Super, personaje correspondiente y `joystick(32)`. Sonic/Tails usan #219–#220; Knuckles #221. Ponen `Player_MovementValues M=45`, `Player_Others Y=45` y reproducen `its supa time!`. #913, al terminar la animación 25 de `PlayerSkin_Sonic`, pone A=1, Y=1 y M=0. Por tanto 45 no es duración confirmada; es estado Y de transformación.
 
 ## Mientras está activo
 
-- #222 activa `AltVal(11:L)=1` cuando `AltVal(0:A)==1`; #223, si L supera 60, lo reinicia y resta 1 anillo.
-- #937 aumenta la velocidad de animación (acción de velocidad, código 22) para varios dibujos salvo estados Y 1, 2, 3, 7, 8 y 199. #938–#942 fijan velocidades para estados 1, 2, 3, 8 y 7, respectivamente; expresiones dependen de velocidad/estado del jugador. No asumir una velocidad uniforme.
-- Música `Preview 4` durante Super: SIN CONFIRMAR. El evento #224 reproduce `Preview 4` al agotarse anillos y terminar Super.
-- Estela y chispas durante Super: SIN CONFIRMAR.
-- Cambio de colores durante Super: SIN CONFIRMAR.
-- Visibilidad de dibujos Super: SIN CONFIRMAR; revisar #971–#990 antes de implementar.
+- #222 y #223 llevan contador de tiempo/anillos: L se activa con A=1; cuando L supera 60, se reinicia y resta un anillo.
+- La música que suena durante Super es `Music_SuperSonic` (A1 #1829; cambia el volumen de `Preview 4`, no la reproduce). #224 usa acción de parar `Preview 4` (código 6); no la reproduce.
+- Estela: #60 crea `Super Sonic 2` cuando Super Sonic 2 está en Y=199 y la distancia supera 80; lo alinea con `PlayerSkin_Sonic 2` y suena `dash`. #721 también crea el objeto (evento de duplicado/otra condición; detalle SIN CONFIRMAR). #64–#66 limpian estelas según animación/estado.
+- Polvo de movimiento: #62–#63 crean `Effects_Dust01` durante estado 199, orientado por dirección.
+- #937 aumenta velocidad de animación para dibujos, excluyendo Y 1, 2, 3, 7, 8 y 199. #938–#942 aplican velocidades por separado a Y 1, 2, 3, 8 y 7. No es una velocidad única.
+- Visibilidad: #971–#990 alternan mostrar/ocultar según personaje, modo y A. Para Super Sonic, #974 muestra `PlayerSkin_Sonic 2` si A=1; #972 oculta dibujos normales; #973 muestra Sonic normal cuando A=0. Para Knuckles, #980 muestra `Super Knuckles` si A=1 y #978 muestra Knuckles si A=0. Para Tails, #986 muestra colas y `PlayerSkin_SuperTails` si A=1; #985 muestra cuerpo y colas normales si A=0. Otras ramas ocultan dibujos con estados de daño/acción.
+- Cambio de colores: SIN CONFIRMAR en estos eventos.
 
 ## Vuelta a normal
 
-#224, cuando `AltVal(0:A)==1` y el contador GUI de anillos llega a 0, pone L=0, reproduce `Preview 4` y restablece E, D y A a 0. No se especifica otro sonido de transformación inversa.
+#224, al agotarse anillos con A=1, borra el temporizador/estado y para `Preview 4` mediante acción code=6. Ese evento no reproduce música. Sonido de vuelta: SIN CONFIRMAR.
 
 ## Botón Super y HUD
 
-`joystick(32)` inicia la petición en #219–#221, con requisito de 50 anillos. Dónde se dibuja ese botón: SIN CONFIRMAR. #223 descuenta un anillo cuando el contador de duración supera 60; #224 limpia el estado al llegar a 0. Otros cambios del HUD: SIN CONFIRMAR.
+`joystick(32)` inicia transformación (#219–#221). Ubicación dibujada del botón: SIN CONFIRMAR. Contador de anillos baja uno cada vez que L supera 60 (#223). Cambios del HUD: SIN CONFIRMAR.
 
-## Imágenes
+## Dibujos e imágenes
 
-Dibujos Super identificados: `PlayerSkin_Sonic 2` (Super Sonic), `PlayerSkin_SuperTails` y `PlayerSkin_TailsSuperTails` (colas), `Super Knuckles`; `Super Sonic 2` se crea como efecto/estela. Imágenes requeridas por cada animación y cuáles faltan en `port/assets/final_fall/images/manifest.json`: SIN CONFIRMAR.
+Objetos de dibujo: `PlayerSkin_Sonic 2` (Sonic), `PlayerSkin_SuperTails` y `PlayerSkin_TailsSuperTails` (Tails/colas), `Super Knuckles` (Knuckles); `Super Sonic 2` es estela (A1 #60, #721).
+
+El manifiesto contiene entradas para los objetos citados, pero el cruce íntegro de cada índice de animación con sus imágenes no quedó verificado: imágenes que falten, SIN CONFIRMAR. No asumir que la presencia del nombre del objeto confirma todas sus animaciones.
 
 ## Defectos
 
-- #859–#915 cubren estados concretos, pero el tramo consultado no demuestra un mapeo completo para los tres personajes. No inventar equivalencias.
-- #937 excluye Y=199 y lista excepciones; el motivo y la velocidad resultante de esos casos son SIN CONFIRMAR.
-- El evento #224 usa `Preview 4` al perder Super; confirmar si es intencional o un defecto antes de cambiarlo.
+- #224 detiene `Preview 4` al perder Super, mientras #1829 usa `Preview 4` como música activa y asigna el recurso `Music_SuperSonic`; posible error de audio, no cambiar sin decisión.
+- #912 pone animaciones de transformación a los dibujos normales, pero no asigna las animaciones correspondientes a los dibujos Super.
+- Los eventos #859–#915 contienen estados sin acción para algunos dibujos. No rellenar esas filas por analogía.
+- La inversión de dirección de `Super Knuckles` en Y=40/G≥0 usa animación 1 (#909), mientras Sonic usa 20. Defecto posible; no corregir sin confirmar intención.
