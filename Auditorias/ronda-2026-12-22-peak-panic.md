@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 49 · cerradas 47 · por revisar 0 · en curso o en cola 2
+- **Tareas:** 50 · cerradas 47 · por revisar 0 · en curso o en cola 3
 - **Tokens de la ronda:** 8 627 950
-- **Actualizado:** 2026-12-27 13:34
+- **Actualizado:** 2026-12-27 13:39
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -54,4 +54,5 @@
 | T421 | A432: Peak Panic: velocidades de Fang y restos del jefe que faltan | aceptada | Neon | 1 | 204 259 | 9846 files changed, 615451 insertions(+), 10762 deletions(-) | [auditoría](auditoria-2026-12-27-T421.md) |
 | T422 | A430: los suelos finos abiertos por debajo también son sólidos (Peak Panic y Wood Works) | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T422.md) |
 | T426 | A436: Peak Panic: cuestas, rizos y suelos finos macizos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T426.md) |
-| T427 | A437: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T427.md) |
+| T427 | A437: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | en cola | Claude Code 2 | 1 | 0 | 9876 files changed, 620285 insertions(+), 10768 deletions(-) | [auditoría](auditoria-2026-12-27-T427.md) |
+| T430 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T430.md) |
