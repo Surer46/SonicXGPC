@@ -40,7 +40,7 @@ var pause_ticks := 0
 var bombs: Array = []
 ## Explosiones activas (fangbomb): {x, y, age}.
 var blasts: Array = []
-## Olas activas (leftattack / rightattack): {x, y, dir}.
+## Olas activas (leftattack / rightattack): {x_sub, x, y, dir}.
 var waves: Array = []
 ## Estelas de nieve (snowtrailleft / snowtrailright): {x, y, dir, alpha}.
 var trails: Array = []
@@ -348,8 +348,8 @@ func _detonate_bomb(bx: int, by: int) -> void:
 	for off: Vector2i in C.FANG_ARENA_BOMB_EXPLOSIONS:
 		effect_requested.emit("Effects_Explosion01", Vector2i(bx, by) + off)
 	blasts.append({"x": bx, "y": by + C.FANG_ARENA_BLAST_DY, "age": 0})
-	waves.append({"x": bx, "y": by + C.FANG_ARENA_WAVE_DY, "dir": 1})
-	waves.append({"x": bx, "y": by + C.FANG_ARENA_WAVE_DY, "dir": -1})
+	waves.append({"x_sub": bx << C.SUBPIXEL_SHIFT, "x": bx, "y": by + C.FANG_ARENA_WAVE_DY, "dir": 1})
+	waves.append({"x_sub": bx << C.SUBPIXEL_SHIFT, "x": bx, "y": by + C.FANG_ARENA_WAVE_DY, "dir": -1})
 	shake_ticks = C.FANG_ARENA_BOMB_SHAKE
 	sound_requested.emit(C.FANG_ARENA_SOUND_BOMB)
 
@@ -389,7 +389,9 @@ func _step_waves(level: Level) -> void:
 	var keep: Array = []
 	for w: Dictionary in waves:
 		var dir: int = w["dir"]
-		var wx: int = int(w["x"]) + dir * C.FANG_ARENA_WAVE_SPEED
+		var x_sub: int = int(w.get("x_sub", int(w["x"]) << C.SUBPIXEL_SHIFT)) + dir * C.FANG_ARENA_WAVE_SPEED
+		w["x_sub"] = x_sub
+		var wx: int = x_sub >> C.SUBPIXEL_SHIFT
 		w["x"] = wx
 		# #170 / #171.
 		if (dir < 0 and wx < left_limit) or (dir > 0 and wx > right_limit):
