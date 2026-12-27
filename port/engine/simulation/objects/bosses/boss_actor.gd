@@ -70,6 +70,12 @@ func confines_players() -> bool:
 	return false
 
 
+## true si su arena tiene varios suelos: la vista sigue al jugador en vertical en
+## vez de quedarse en el suelo de la arena.
+func camera_follows_player() -> bool:
+	return false
+
+
 ## true ya derrotado.
 func is_defeated() -> bool:
 	return false

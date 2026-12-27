@@ -298,7 +298,7 @@ func _step_boss_camera(level: Level) -> void:
 		# Acto 2 con la cápsula lista: la vista vuelve a seguir al jugador y baja con B.
 		cam.unlock_y()
 		cam._apply()
-	elif boss_min_active:
+	elif boss_min_active and not _follows_player(level):
 		_step_arena_view(level, view_before)
 	else:
 		cam._apply()
@@ -323,6 +323,10 @@ func _step_boss_camera(level: Level) -> void:
 		if not level.boss_platforms.is_empty():
 			sound_requested.emit(C.BOSS_PLATFORMS_SOUND)
 		boss_fight_requested.emit()
+
+
+func _follows_player(level: Level) -> bool:
+	return level.bosses.any(func(b: BossActor) -> bool: return b.ends_act() and b.camera_follows_player())
 
 
 ## Decisión de Zuy (A270), manda sobre #1963 / #1964: desde el disparador min la vista va a
