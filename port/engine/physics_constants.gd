@@ -3216,3 +3216,58 @@ const LIFT_CHAMBER_HALF_H := 11
 const LIFT_CHAMBER_WATER_Y := 739
 const LIFT_CHAMBER_STOP_X := 10800
 const LIFT_CHAMBER_SPEED := 1
+## Tubos (Q61). A2 #140-#145: nombre -> [imagen de la máscara, esquina de la
+## imagen respecto al hotspot, solo capa A (calificador 17)].
+const CURVED_TUBE_SPECS := {
+	"tubeupleft": [1916, Vector2i(0, 592), false],
+	"tubeupleft 2": [1914, Vector2i(0, 0), false],
+	"tubeupleft 3": [1932, Vector2i(99, 0), true],
+}
+## A2 #143/#144: en llano rueda con vx > 2; si no, lo atraviesa.
+const CURVED_TUBE_ROLL_SPEED := 0x200
+## Plataforma inclinable (82 x 23, hotspot 41,11). A2 #68-#89. Los ángulos van
+## en veinteavos de grado para que -0,05 y -0,1 sean exactos.
+const TILT_HALF_W := 41
+const TILT_HALF_H := 11
+const TILT_UNITS_PER_DEGREE := 20
+## A2 #68-#71: impulso al caer, |B| = 5 desde 15 px del centro y 3 desde 5.
+const TILT_IMPULSE_FAR := 100
+const TILT_IMPULSE_NEAR := 60
+const TILT_IMPULSE_FAR_DX := 15
+const TILT_IMPULSE_NEAR_DX := 5
+## A2 #72-#76: peso fuerte desde 20 px del centro, suave desde 5.
+const TILT_STRONG_DX := 20
+const TILT_SOFT_DX := 5
+## A2 #79-#85: -0,1 / -0,05 grados por tick, con |B| hasta 3; vuelve a 0 a
+## menos de 2 grados.
+const TILT_STRONG_ACCEL := 2
+const TILT_SOFT_ACCEL := 1
+const TILT_RETURN_ACCEL := 2
+const TILT_MAX_SPEED := 60
+const TILT_LEVEL_ANGLE := 40
+## A2 #86, #88, #89: tope de 90 grados y vuelta de 1 grado sin nadie encima.
+const TILT_MAX_ANGLE := 1800
+const TILT_UNLOCK_SPEED := 20
+## Piezas que oscilan. A1 #1607, A2 #1784: un grado por tick; 'Active 14'/'60'
+## recorren 30 px y 'Active 88'-'91' Active88.C = 50 px.
+const BOB_PLATFORM_AMPLITUDE := 30
+const BOB_SAW_AMPLITUDE := 50
+const BOB_PERIOD := 360
+## Nombre -> signo del coseno.
+const BOB_SIGNS := {
+	"Active 14": 1, "Active 60": -1,
+	"Active 88": 1, "Active 89": 1, "Active 90": -1, "Active 91": -1,
+}
+const BOB_PLATFORMS: Array[String] = ["Active 14", "Active 60"]
+## Las que dañan (A1 #1891-#1892): sierra de 64 x 64 centrada en su hotspot.
+## ESTIMADO: círculo en lugar de la máscara.
+const BOB_SAWS: Array[String] = ["Active 88", "Active 90"]
+const BOB_SAW_RADIUS := 32
+## 'Active 14'/'60' (49 x 96, hotspot 0,0).
+const BOB_PLATFORM_HALF_W := 24
+const BOB_PLATFORM_HALF_H := 48
+## 'Active 86' (66 x 237, hotspot -11,-11): muro que aparece con el agua (A1
+## #1602, #1604).
+const BOB_WALL_NAME := "Active 86"
+const BOB_WALL_OFFSET := Vector2i(11, 11)
+const BOB_WALL_SIZE := Vector2i(66, 237)
