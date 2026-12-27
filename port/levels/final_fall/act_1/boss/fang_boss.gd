@@ -253,6 +253,7 @@ func reset_fight(camera: PixelCamera) -> void:
 	patrol = 0
 	hits_left = _initial_hits
 	invuln = 0
+	reject_wait = 0
 	taunted = false
 	shot_done = false
 	anim = C.FANG_ANIM_NORMAL
@@ -303,6 +304,39 @@ func _pick_lead(level: Node) -> void:
 # --- Entrada (G5 #75-#82, #92, #93) -------------------------------------------
 
 func _step_entry(level: Node) -> void:
+	_step_intro(level)
+	# Aquí y no en _step_contacts, que las variantes de Fang sustituyen: así
+	# todas heredan los golpes rechazados (A439).
+	_step_rejections(level)
+
+
+## Golpes durante la presentación (A439), con Fang a la vista.
+func _step_rejections(level: Node) -> void:
+	var fighting := is_vulnerable()
+	_step_reject_wait(fighting)
+	if fighting or not visible:
+		return
+	for p: Player in level.players:
+		if not _takes_strikes(hits_left, invuln, fighting):
+			return
+		if not _alive(p):
+			continue
+		var body := body_rect()
+		var touching := LevelTriggers.character_sensor_box(p).intersects(body)
+		# En el suelo la pelea no tiene rebote (hiere): rodando hacia él, sale
+		# hacia atrás. Cargando el Spin Dash no pasa nada.
+		if p.grounded and not p.invincible and not BossCombat.is_super(p):
+			var side := signi(p.pixel_x() - body.get_center().x)
+			if side == 0:
+				side = -signi(p.gsp)
+			if touching and p.rolling and not p.spindash and p.gsp != 0 and signi(p.gsp) == -side:
+				p.gsp = side * C.FANG_BOUNCE_SIDE_X
+				_take_strike()
+		else:
+			_check_hit(p, body, touching)
+
+
+func _step_intro(level: Node) -> void:
 	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
 	var stop: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_STOP)
 	# #75: bandera 0, Ignore Control, M = 0. Corrección del port: saltar por
@@ -575,8 +609,8 @@ func _view_right(level: Node) -> int:
 
 # --- Golpes (G6 #127-#136) ----------------------------------------------------
 
-## Decisión de Zuy (A270), manda sobre G6: antes de fight_on no se le puede golpear y
-## tocarlo no hace nada.
+## Decisión de Zuy (A439), manda sobre G6: antes de fight_on los golpes rebotan sin
+## quitarle vida y tocarlo sin atacar no hace nada.
 func is_vulnerable() -> bool:
 	return fight_on
 
@@ -633,9 +667,17 @@ func _check_hit(p: Player, body: Rect2i, touching: bool) -> void:
 
 
 func _take_hit(p: Player, bounce: int) -> void:
-	invuln = C.FANG_HIT_INVULN
 	p.ysp = mini(bounce, -p.ysp)
-	hits_left -= 1
+	_take_strike()
+
+
+## El golpe en sí: solo cuenta en la pelea (A439).
+func _take_strike() -> void:
+	if is_vulnerable():
+		invuln = C.FANG_HIT_INVULN
+		hits_left -= 1
+	else:
+		reject_wait = C.FANG_HIT_INVULN
 	sound_requested.emit(C.FANG_SOUND_HIT)
 
 

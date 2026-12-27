@@ -34,6 +34,9 @@ var escape_x := 0
 var escape_y := 0
 var _escape_units := 0
 var _escape_speed := 0
+## A439: ticks que faltan para rechazar otro golpe mientras el jefe se presenta. Va
+## aparte de la invulnerabilidad de cada jefe: la pelea empieza sin ella.
+var reject_wait := 0
 
 
 # --- Interfaz -----------------------------------------------------------------
@@ -157,6 +160,18 @@ static func respawn_starts(p: Player, level: Level, started: bool) -> bool:
 			return false
 	end.reset_boss_camera(level.camera)
 	return true
+
+
+## Decisión de Zuy (A439): en la pelea (fighting) un golpe quita vida y antes de
+## ella solo rebota y suena. true si un jefe con `hits` de vida admite otro ahora,
+## según la espera que toca: `invuln` en la pelea, reject_wait antes.
+func _takes_strikes(hits: int, invuln: int, fighting: bool) -> bool:
+	return hits > 0 and (invuln if fighting else reject_wait) == 0
+
+
+## Avanza la espera del rechazo; al empezar la pelea queda a cero.
+func _step_reject_wait(fighting: bool) -> void:
+	reject_wait = 0 if fighting else maxi(reject_wait - 1, 0)
 
 
 ## #1901 / #1902 / #1968 / #1969: el jefe derrotado huye hacia la derecha.
