@@ -609,7 +609,7 @@ func _anim() -> int:
 
 
 ## Pieza que no está en el layout: la dibuja la vista por handle, en la capa del
-## vehículo. 'angle' (grados de Fusion) queda dado; la vista aún no gira piezas.
+## vehículo. 'angle' va en grados de Fusion.
 func _piece(key: String, handle: int, pos: Vector2i, anim := 0, angle := 0.0) -> Dictionary:
 	return {"key": "pp_fang2_" + key, "handle": handle, "layer": C.PP_FANG2_LAYER,"x": pos.x, "y": pos.y,
 		"anim": anim, "angle": angle}

@@ -76,6 +76,20 @@ static func for_object(handle: int, animations_path := ANIMATIONS_PATH, manifest
 	return data
 
 
+## Datos de un objeto común o, si no está entre los comunes, de la zona cuya
+## carpeta de arte es zone_dir.
+static func for_zone_object(handle: int, zone_dir: String) -> PlayerAnimationData:
+	if zone_dir == SHARED_DIR or _lists_object(handle, ANIMATIONS_PATH):
+		return for_object(handle)
+	return for_object(handle, zone_dir.path_join("animations.json"), ZoneRules.manifest_of(zone_dir))
+
+
+static func _lists_object(handle: int, animations_path: String) -> bool:
+	var json: Variant = _read_json(animations_path)
+	return json != null and json.get("objects", []).any(
+		func(o: Dictionary) -> bool: return int(o.get("object_handle", -1)) == handle)
+
+
 ## Suelta los datos de animación de objetos del nivel, conservando los de los
 ## personajes en uso (PlayerArt), y los JSON que no sean comunes.
 static func clear_level_cache() -> void:

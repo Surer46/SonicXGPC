@@ -846,10 +846,14 @@ func _put_part(part: Dictionary, loaded: bool) -> void:
 			var fe: Entry = _entries.get(key)
 			if fe != null:
 				move_child(fe.sprite, -1)
+	var drawn: Entry = _entries.get(key)
+	if drawn == null:
+		return
 	if part.has("alpha"):
-		var ae: Entry = _entries.get(key)
-		if ae != null:
-			ae.sprite.modulate.a = clampf(float(part.get("alpha", 1.0)), 0.0, 1.0)
+		drawn.sprite.modulate.a = clampf(float(part["alpha"]), 0.0, 1.0)
+	# Fusion gira al revés que Godot.
+	if part.has("angle"):
+		drawn.sprite.rotation = -deg_to_rad(part["angle"])
 
 
 ## Escenas de zona (A160): sus piezas, de atrás hacia delante.
