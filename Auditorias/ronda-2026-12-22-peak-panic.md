@@ -2,7 +2,7 @@
 
 - **Tareas:** 39 · cerradas 33 · por revisar 0 · en curso o en cola 6
 - **Tokens de la ronda:** 6 927 583
-- **Actualizado:** 2026-12-26 23:53
+- **Actualizado:** 2026-12-26 23:56
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -42,6 +42,6 @@
 | T397 | A407: Peak Panic: tabla de nieve (rescate de T384, ya terminada) | aceptada | Mecánico | 1 | 0 | 9731 files changed, 597016 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T397.md) |
 | T398 | A406: los efectos usan el arte de su zona y las piezas de los jefes giran | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T398.md) |
 | T399 | A408: Peak Panic: la franja del fondo de la caverna cuelga del hielo del lago | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T399.md) |
-| T400 | A409: Peak Panic: caverna con el techo anterior y la franja del fondo colgando de él | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T400.md) |
+| T400 | A409: Peak Panic: caverna con el techo anterior y la franja del fondo colgando de él | corriendo | Neon | 1 | 0 | 9750 files changed, 602255 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T400.md) |
 | T401 | A410: Peak Panic: la cámara sigue al jugador con Eggman y Metal Sonic tira de la tabla | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T401.md) |
 | T402 | A411: Peak Panic: música, estela y tabla despedida, y la nieve que cae | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T402.md) |
