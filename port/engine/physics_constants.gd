@@ -3312,3 +3312,58 @@ const BONUS_AREA_WARNING_FADE_STEP := 8           # B1 #283-#290
 const BONUS_SPARKLE_MIN_SPEED := 200              # B1 #64-#66: solo con v > 2
 const BONUS_SPARKLE_PERIOD_MS := 80               # B1 #64-#66
 const BONUS_SPARKLE_FADE := 2                     # hasta BONUS_FADE_END
+
+# --- Puertas verticales (A446; A1 #1602, #1605-#1606; A2 #288, #1779, #1782-#1783) ---
+
+## Imágenes 6532 / 3359 (`door` / `door 2`): 49 x 96, hotspot (24, 0).
+const VERTICAL_DOOR_HALF_W := 24
+const VERTICAL_DOOR_HALF_H := 48
+## #1602 / #1779: `door` sube 100 px al inicio. #1605 / #1782: cierra al pasar x + 50.
+## #1606 / #1783: baja 5 px/tick durante 20 ticks (100 px).
+const VERTICAL_DOOR_OPEN_OFFSET := 100
+const VERTICAL_DOOR_TRIGGER_DX := 50
+const VERTICAL_DOOR_CLOSE_TICKS := 20
+const VERTICAL_DOOR_STEP := 5
+## A2 #288: `door 2` sube 5 px/tick durante 19 ticks (E en 61..79, 95 px).
+const VERTICAL_DOOR_TWO_OPEN_TICKS := 19
+const VERTICAL_DOOR_TWO_OPEN_OFFSET := VERTICAL_DOOR_TWO_OPEN_TICKS * VERTICAL_DOOR_STEP
+
+# --- Emisores de flechas y flechas (A446; A1 #125-#165; A2 #98-#138) ---
+
+## Imágenes 6546 / 6548 (`arrowright` / `arrowleft`): 32 x 6, hotspots (4, 2) y (28, 2).
+const ARROW_WIDTH := 32
+const ARROW_HEIGHT := 6
+const ARROW_HALF_W := 16
+const ARROW_HALF_H := 3
+const ARROW_HOT_RIGHT_X := 4
+const ARROW_HOT_LEFT_X := 28
+const ARROW_HOT_Y := 2
+const ARROW_HANDLE_RIGHT := 1872
+const ARROW_HANDLE_LEFT := 1875
+const ARROW_LAYER := 1
+## Máscaras `arrowrightmask` / `arrowleftmask` (6541 / 6471): 66 x 76, hotspot (0, 0).
+const ARROW_MASK_WIDTH := 66
+const ARROW_MASK_HEIGHT := 76
+const ARROW_MASK_PAIR_RADIUS := 80
+## #125-#129: contador inicial 60, rango +-230 x +-160, dispara cuando A > 160, offset +-10.
+const ARROW_SPAWN_INIT := 60
+const ARROW_SPAWN_PERIOD := 160
+const ARROW_SPAWN_RANGE_X := 230
+const ARROW_SPAWN_RANGE_Y := 160
+const ARROW_SPAWN_OFFSET_X := 10
+## #132-#140 / #149-#157: asoma 11 ticks (A > 10) a 1 px/tick, espera 41 ticks (B > 40),
+## vuela a 4 px/tick en aire y 2 px/tick bajo agua.
+const ARROW_EMERGE_TICKS := 10
+const ARROW_WAIT_TICKS := 40
+const ARROW_SPEED_AIR := 4
+const ARROW_SPEED_WATER := 2
+## #143-#147 / #160-#164: clavada 61 ticks (F > 60), cae con E += 0,2 hasta 6 px/tick
+## (en décimas: +2 hasta 60). Destrucción fuera de vista: top - 50 y bottom + 10.
+const ARROW_STUCK_TICKS := 60
+const ARROW_FALL_ACCEL_TENTHS := 2
+const ARROW_FALL_MAX_TENTHS := 60
+const ARROW_FALL_TENTHS_SCALE := 10
+const ARROW_DESPAWN_TOP_MARGIN := 50
+const ARROW_DESPAWN_BOTTOM_MARGIN := 10
+const ARROW_SOUND_LAUNCH := "Arrow Launch"
+const ARROW_SOUND_LAND := "Arrow Land"
