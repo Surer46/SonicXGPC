@@ -71,7 +71,8 @@ const SCHEMA_VERSION := 1
 const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 ## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
 ## plantilla test_template siguen inertes).
-const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron"]
+const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron",
+	"bouncy_rabbit", "bouncy_rabbit_baby", "bouncy_rabbit_baby_ground"]
 ## A11: params.behavior de las plataformas de la ruta de Sonic portadas.
 const IMPLEMENTED_PLATFORMS := ["falling", "moving_block_1", "moving_block_2", "crumbling_block"]
 ## A14: params.part de los objetos goal que usa ActEnd (el resto, torretas y cañones del jefe,
@@ -142,6 +143,8 @@ var _res: Result = null
 var _empty: Result = null
 var _failed := false
 var _push_limits: Dictionary = {}
+var _rabbit_turn_left: Array[Rect2i] = []
+var _rabbit_turn_right: Array[Rect2i] = []
 var _ring_markers: Array = []
 var _ring_fixes: Dictionary = {}
 var _monitor_fixes: Dictionary = {}
@@ -216,6 +219,8 @@ func load(layout_path: String, character: int = C.CHARACTER_SONIC,
 
 	if _scan_push_limits(entries):
 		return _empty
+	if _scan_rabbit_turns(entries):
+		return _empty
 	_scan_ring_markers(entries)
 	_ring_fixes = C.GIANT_RING_POSITION_FIXES.get(int(d.get("frame_index", -1)), {})
 	_monitor_fixes = C.MONITOR_CONTENT_FIXES.get(int(d.get("frame_index", -1)), {})
@@ -248,6 +253,31 @@ func _scan_push_limits(entries: Array) -> bool:
 		var timg: Dictionary = _images[tkey]
 		_push_limits[tt] = Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
 			int(timg["width"]), int(timg["height"]))
+	return false
+
+
+## A372: rectángulos de los topes rabbitright (rabbit_turn_left) y rabbitleft
+## (rabbit_turn_right). Los triggers siguen en la lista inerte. true si falló.
+func _scan_rabbit_turns(entries: Array) -> bool:
+	_rabbit_turn_left = []
+	_rabbit_turn_right = []
+	for e: Dictionary in entries:
+		if str(e["kind"]) != "trigger" or not e["params"] is Dictionary:
+			continue
+		var beh := str((e["params"] as Dictionary).get("behavior", ""))
+		if beh != "rabbit_turn_left" and beh != "rabbit_turn_right":
+			continue
+		var tkey := str(int(e.get("image", -1)))
+		if not _images.has(tkey):
+			_fail("%s: la imagen %s del objeto %s no está en %s" % [_layout_path, tkey, str(e["id"]), _mpath])
+			return true
+		var timg: Dictionary = _images[tkey]
+		var rect := Rect2i(int(e["x"]) - int(timg["hotspot"][0]), int(e["y"]) - int(timg["hotspot"][1]),
+			int(timg["width"]), int(timg["height"]))
+		if beh == "rabbit_turn_left":
+			_rabbit_turn_left.append(rect)
+		else:
+			_rabbit_turn_right.append(rect)
 	return false
 
 
@@ -452,8 +482,11 @@ func _create_monitor(ctx: Dictionary) -> void:
 
 
 func _create_enemy(ctx: Dictionary) -> void:
-	_res.badniks.append(make_badnik(str(ctx["params"]["enemy_type"]), ctx["id"], ctx["oname"],
-		ctx["cx"], ctx["cy"]))
+	var b := make_badnik(str(ctx["params"]["enemy_type"]), ctx["id"], ctx["oname"],
+		ctx["cx"], ctx["cy"])
+	if b is BouncyRabbitBase:
+		(b as BouncyRabbitBase).set_turn_zones(_rabbit_turn_left, _rabbit_turn_right)
+	_res.badniks.append(b)
 
 
 func _create_checkpoint(ctx: Dictionary) -> void:
@@ -529,6 +562,12 @@ static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> 
 			return Butterfly.create(id, oname, cx, cy)
 		"asteron":
 			return Asteron.create(id, oname, cx, cy)
+		"bouncy_rabbit":
+			return BouncyRabbit.create(id, oname, cx, cy)
+		"bouncy_rabbit_baby":
+			return BouncyRabbitBaby.create(id, oname, cx, cy)
+		"bouncy_rabbit_baby_ground":
+			return BouncyRabbitBaby.create_ground(id, oname, cx, cy)
 	return null
 
 
