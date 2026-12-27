@@ -11,6 +11,17 @@ const SAMPLE_OBJECT := "collapsebridge"
 class Probe:
 	extends ZoneObject
 	var steps := 0
+	## object_handle de una pieza creada en juego; -1 = ninguna.
+	var spawned := -1
+
+	func extra_handles() -> Array:
+		return [spawned] if spawned >= 0 else []
+
+	func visible_parts() -> Array:
+		var out := super.visible_parts()
+		if spawned >= 0:
+			out.append({"key": "spawned", "handle": spawned, "layer": 0, "x": x, "y": y})
+		return out
 
 	func step(_level: Node) -> void:
 		steps += 1
@@ -89,3 +100,23 @@ func test_cada_archivo_de_la_zona_cumple_el_contrato() -> Variant:
 				if not type in rules.trigger_types:
 					return "%s: falta el disparador %s" % [script.resource_path, type]
 	return true
+
+
+func test_dibuja_y_retira_una_pieza_creada_en_juego() -> Variant:
+	var level := _level()
+	var o: Probe = level.zone_objects[0]
+	o.spawned = 1539
+	var view: LevelObjectsView = VIEW.new()
+	view.culling = false
+	view.setup(level)
+	view.tick()
+	var bad: Array = []
+	if not view._entries.has("spawned") or not view._entries["spawned"].sprite.visible:
+		bad.append("no se dibuja")
+	o.spawned = -1
+	view.tick()
+	if view._entries.has("spawned") and view._entries["spawned"].sprite.visible:
+		bad.append("sigue dibujada")
+	view.free()
+	level.free()
+	return true if bad.is_empty() else str(bad)

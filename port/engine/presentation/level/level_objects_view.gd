@@ -268,6 +268,10 @@ func _collect_needed_handles() -> Array[int]:
 	for o: ZoneObject in _level.zone_objects:
 		for id: int in o.layout_ids():
 			add_id.call(id)
+		for h: int in o.extra_handles():
+			if not seen.has(h):
+				seen[h] = true
+				handles.append(h)
 	if _level.zone_scenes != null:
 		for id: int in _level.zone_scenes.call("layout_ids"):
 			add_id.call(id)
@@ -829,6 +833,10 @@ func _put_zone_objects() -> void:
 
 
 func _put_part(part: Dictionary, loaded: bool) -> void:
+	if part.has("handle"):
+		_draw_entry(part["key"], -1, part["handle"], part["layer"], part["x"], part["y"],
+			loaded and part.get("shown", true), part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+		return
 	var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
 	for id: int in ids:
 		_put_at_hotspot(part["key"], id, part["x"], part["y"], loaded and part.get("shown", true),
