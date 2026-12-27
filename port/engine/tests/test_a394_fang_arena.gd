@@ -385,3 +385,11 @@ func test_derrota_huida_y_reinicio_al_reaparecer() -> Variant:
 	if not ("crabexplode1" in effects) or not ("Effects_Explosion01" in effects):
 		return "faltaron explosiones de derrota: %s" % str(effects)
 	return true
+
+
+## A405: la estela pierde opacidad con su alfa (#172).
+func test_la_estela_se_desvanece() -> Variant:
+	var fang := FANG_ARENA.new()
+	fang.trails = [{"x": 0, "y": 0, "dir": 1, "alpha": 0}, {"x": 0, "y": 0, "dir": 1, "alpha": 64}]
+	var alphas: Array = fang.effect_mirrors().map(func(m: Dictionary) -> float: return m["alpha"])
+	return true if alphas == [1.0, 0.5] else str(alphas)
