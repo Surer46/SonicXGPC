@@ -142,10 +142,10 @@ static func _add_counter(group: Node2D, node_name: String, pos: Vector2) -> Spec
 func _layout_rings_counter() -> void:
 	if _rings_group == null:
 		return
-	_rings_group.position = Vector2(
-		float(_safe_rect.position.x),
-		floorf((float(view_size.y) - SpecialStageConstants.BASE_VIEW_HEIGHT) * 0.5)
-	)
+	var top := floorf((float(view_size.y) - SpecialStageConstants.BASE_VIEW_HEIGHT) * 0.5)
+	if TouchAvailability.is_mobile():
+		top -= SpecialStageConstants.HUD_MOBILE_RAISE
+	_rings_group.position = Vector2(float(_safe_rect.position.x), top)
 	_time_group.position = Vector2(
 		float(_safe_rect.end.x) - SpecialStageConstants.BASE_VIEW_WIDTH, _rings_group.position.y)
 

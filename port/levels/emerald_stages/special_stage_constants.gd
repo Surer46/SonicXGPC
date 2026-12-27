@@ -347,6 +347,8 @@ const HUD_RINGS_POS := Vector2(46.0, 126.0)
 const HUD_GOAL_POS := Vector2(83.0, 145.0)
 const HUD_TIME_PANEL := Rect2(233.0, 78.0, 75.0, 82.0)
 const HUD_TIME_POS := Vector2(296.0, 137.0)
+## En móvil los dos discos van más arriba: RINGS tocaba la palanca (Zuy).
+const HUD_MOBILE_RAISE := 20.0
 ## Aparece fundiéndose al irse la tarjeta (eventos 29, 30 y 70 de la demo).
 const HUD_SHOW_TICK := CARD_EXIT_START_TICK
 const HUD_FADE_TICKS := 26
@@ -355,8 +357,8 @@ const HUD_FADE_TICKS := 26
 const TIME_START := [125, 125, 125, 125, 125, 125, 150]
 const HUD_GOAL_WIDE_THRESHOLD := 100
 
-## Botón de pausa táctil (decisión de Zuy, 2026-12-24: arriba centrado en zona segura).
-const TOUCH_PAUSE_ANCHOR := "arriba_centro"
+## Botón de pausa táctil (decisión de Zuy, arriba y en el centro de la pantalla).
+const TOUCH_PAUSE_ANCHOR := TouchLayout.ANCHOR_TOP_CENTER
 const TOUCH_PAUSE_MARGIN := Vector2i(0, 8)
 const TOUCH_HIDDEN_PIECES: Array[String] = ["super", "cambio"]
 const NOTICE_MIN_TOP_GAP := 6.0

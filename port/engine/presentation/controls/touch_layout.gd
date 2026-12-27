@@ -132,6 +132,9 @@ const BUTTON_DEFS := [
 	},
 ]
 
+## Centrada en la pantalla, no en el área segura: la muesca ocupa un solo lado.
+const ANCHOR_TOP_CENTER := "arriba_centro"
+
 const ALL_PIECE_IDS := ["stick", "jump", "super", "cambio", "pause"]
 ## Piezas que no se mueven ni cambian de tamaño en el editor: siempre en su
 ## sitio de fábrica (solo las escala BUTTON SIZE).
@@ -243,7 +246,7 @@ static func _unscaled_rect_for_anchor(base_sz: Vector2i, anchor: String, margin:
 			pos = Vector2i(view.x - margin.x - base_sz.x, view.y - margin.y - base_sz.y)
 		"arriba_derecha":
 			pos = Vector2i(view.x - margin.x - base_sz.x, margin.y)
-		"arriba_centro":
+		ANCHOR_TOP_CENTER:
 			pos = Vector2i(roundi(float(view.x - base_sz.x) * 0.5) + margin.x, margin.y)
 		"abajo_izquierda":
 			pos = Vector2i(margin.x, view.y - margin.y - base_sz.y)
