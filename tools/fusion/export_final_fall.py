@@ -1,5 +1,6 @@
-"""Export layouts, visual previews, and Final Fall assets from an extracted .mfa.
+"""Export layouts, visual previews, and zone image assets from an extracted .mfa.
 
+The zone comes from --zone (tools/fusion/zones.py); the default is Final Fall.
 Reuses tools/fusion/mfa_reader.py without loading all images into memory at once.
 
 Usage:
@@ -27,6 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import mfa_reader  # noqa: E402
+import zones  # noqa: E402
 
 # Color legends (RGB)
 OBSTACLE_COLORS: dict[tuple[str, str | None], tuple[int, int, int]] = {
@@ -44,19 +46,6 @@ ACTIVE_OUTLINE_DEFAULT = (255, 48, 48)     # Red
 ACTIVE_OUTLINE_LAYER_A = (0, 140, 255)     # Blue (Qualifier 17 / Layer 0)
 ACTIVE_OUTLINE_LAYER_B = (255, 0, 255)     # Magenta (Qualifier 18 / Layer 1)
 ACTIVE_OUTLINE_SWITCHER = (255, 255, 0)    # Yellow (LayerChange_*)
-
-
-def _find_final_fall_indices(mfa: mfa_reader.MFAReader) -> dict[str, int]:
-    found: dict[str, int] = {}
-    for summary in mfa.get_frame_summaries():
-        name = summary["name"]
-        if name == "Final Fall Act 1":
-            found["act1"] = summary["index"]
-        elif name == "Final Fall Act 2":
-            found["act2"] = summary["index"]
-    if "act1" not in found or "act2" not in found:
-        raise RuntimeError(f"Could not find both Final Fall acts; found={found}")
-    return found
 
 
 def _paste_clipped(canvas: Image.Image, sprite: Image.Image, x: int, y: int) -> None:
@@ -390,13 +379,13 @@ def render_frame_visual_scaled(
     return canvas
 
 
-def export_final_fall_assets(
+def export_zone_assets(
     mfa: mfa_reader.MFAReader,
     frames: list[mfa_reader.FrameData],
     images_dir: Path,
     assets_out_dir: Path,
 ) -> dict[str, Any]:
-    """Copy PNGs used by Final Fall instances and write manifest.json."""
+    """Copy PNGs used by the zone's instances and write manifest.json."""
     # Imported here because export_layout imports this module.
     import export_layout
 
@@ -468,21 +457,32 @@ def export_final_fall_assets(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Export Final Fall layouts, previews, and assets")
+    parser = argparse.ArgumentParser(description="Export zone layouts, previews, and assets")
     parser.add_argument("--mfa", type=Path, required=True, help="Path to extracted .mfa")
     parser.add_argument("--images", type=Path, required=True, help="Path to DUMP/Images directory")
-    parser.add_argument("--decompiled-out", type=Path, required=True, help="Output directory for layouts and previews")
-    parser.add_argument("--assets-out", type=Path, required=True, help="Output directory for port/assets/final_fall/images")
+    parser.add_argument(
+        "--decompiled-out",
+        type=Path,
+        default=None,
+        help="Optional output directory for layouts and previews (only images are exported without it)",
+    )
+    parser.add_argument("--assets-out", type=Path, default=None, help="Default: port/assets/<zone>/images")
+    zones.add_zone_argument(parser)
     args = parser.parse_args(argv)
+    zone = zones.get_zone(args.zone)
+    assets_out = args.assets_out or zone.assets_dir / "images"
 
     with mfa_reader.MFAReader(args.mfa) as mfa:
-        indices = _find_final_fall_indices(mfa)
-        print(f"Found Final Fall frames: {indices}")
-
         frames_data: list[mfa_reader.FrameData] = []
-        for tag, fi in [("act1", indices["act1"]), ("act2", indices["act2"])]:
+        for act in zone.acts:
+            tag, fi = act.tag, act.frame_index
+            fr = mfa.read_frame(fi)
+            frames_data.append(fr)
+            print(f"{zone.title} {tag}: frame {fi} ({fr.name!r})")
+            if args.decompiled_out is None:
+                continue
             layout = mfa.build_frame_layout(fi)
-            layout_path = args.decompiled_out / f"final_fall_{tag}_layout.json"
+            layout_path = args.decompiled_out / f"{zone.id}_{tag}_layout.json"
             layout_path.parent.mkdir(parents=True, exist_ok=True)
             layout_path.write_text(
                 json.dumps(layout, ensure_ascii=False, indent=2) + "\n",
@@ -494,17 +494,15 @@ def main(argv: list[str] | None = None) -> int:
                 f"instances={len(layout['instances'])}, size={layout_path.stat().st_size:,} B)"
             )
 
-            fr = mfa.read_frame(fi)
-            frames_data.append(fr)
-            vis_path = args.decompiled_out / "previews" / f"final_fall_{tag}.png"
-            obs_path = args.decompiled_out / "previews" / f"final_fall_{tag}_obstaculos.png"
+            vis_path = args.decompiled_out / "previews" / f"{zone.id}_{tag}.png"
+            obs_path = args.decompiled_out / "previews" / f"{zone.id}_{tag}_obstaculos.png"
             stats = render_frame_previews(mfa, fr, args.images, vis_path, obs_path)
             print(
                 f"Rendered {vis_path.name} ({stats['visual_size']}, {vis_path.stat().st_size:,} B) and "
                 f"{obs_path.name} ({stats['obstacles_size']}, {obs_path.stat().st_size:,} B) | {stats['drawn_counts']}"
             )
 
-        asset_stats = export_final_fall_assets(mfa, frames_data, args.images, args.assets_out)
+        asset_stats = export_zone_assets(mfa, frames_data, args.images, assets_out)
         print(
             f"Exported {asset_stats['copied_count']} images "
             f"({asset_stats['total_bytes'] / (1024 * 1024):.2f} MB) + {asset_stats['manifest_path']}"
