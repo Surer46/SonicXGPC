@@ -277,7 +277,8 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 		opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 
 		var rows := opt.visible_row_ids()
-		if rows != ["super_stars", "tails_flight_cancel", "animation", "camera", "music_volume", "sfx_volume"]:
+		if rows != ["super_stars", "tails_flight_cancel", "animation", "camera",
+				"background_style", "music_volume", "sfx_volume"]:
 			err = "filas GAME inesperadas en %s: %s" % [str(view), str(rows)]
 			opt.free()
 			break
@@ -293,11 +294,9 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 			opt.free()
 			break
 
-		# Bajar a MUSIC (fila 4).
-		opt.handle_input(_key_event(KEY_DOWN, true))
-		opt.handle_input(_key_event(KEY_DOWN, true))
-		opt.handle_input(_key_event(KEY_DOWN, true))
-		opt.handle_input(_key_event(KEY_DOWN, true))
+		# Bajar a MUSIC buscando su fila por nombre.
+		for _i in rows.find("music_volume"):
+			opt.handle_input(_key_event(KEY_DOWN, true))
 
 		# Comprobar solapes/cortes con flechas visibles.
 		var rects := opt.all_visible_text_rects()

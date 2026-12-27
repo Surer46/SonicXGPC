@@ -228,7 +228,7 @@ func _on_gamepad_changed() -> void:
 		if _touch_mode or controls_tab().selected_column == BindingCapture.COL_GAMEPAD:
 			_capture.cancel()
 	if _touch_mode:
-		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
+		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings, true)
 		_push_touch()
 	else:
 		# La fila INTERFACE entra o sale: la elegida sigue siendo la misma.
@@ -419,7 +419,7 @@ func _rebuild() -> void:
 ## las filas y la casilla que se asigna.
 func _build_touch() -> void:
 	_ensure_nodes()
-	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
+	_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings, true)
 	selected_tab = clampi(selected_tab, 0, maxi(_tabs.size() - 1, 0))
 	if _current_tab_id() == "controls":
 		var ctrl_rows: Array[Dictionary] = []
@@ -672,7 +672,7 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 ## no cambian.
 func _rebuild_rows() -> void:
 	if _touch_mode:
-		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings)
+		_tabs = OptionRows.build_tabs(_mobile, _has_touch(), false, _settings, true)
 		return
 	_rows = OptionRows.build_pause_rows(_mobile, _back_row, _settings)
 	_classic.set_rows(_rows)
