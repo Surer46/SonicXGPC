@@ -1,6 +1,6 @@
 extends ZoneObject
 ## Emisores de flechas y sus máscaras (`arrow*`).
-## Guía: wood-works-objetos.md §5. Esqueleto: sus entradas quedan inertes.
+## Guía: wood-works-objetos.md §5.
 
 const TRIGGER_TYPES: Array[String] = []
 

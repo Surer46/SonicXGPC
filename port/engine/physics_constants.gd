@@ -1003,6 +1003,14 @@ const LAMP_POST_STAR_RINGS := 25
 const LAMP_POST_STAR_MIN_TICKS := 180
 const LAMP_POST_STAR_RISE := 77
 
+# --- Puertas de Wood Works (A1 #1602/#1605-1606; A2 #1779/#1782-1783) --------
+const WW_DOOR_HALF_W := 25
+const WW_DOOR_HALF_H := 48
+const WW_DOOR_OPEN_OFFSET := 100
+const WW_DOOR_PLAYER_CLEARANCE := 50
+const WW_DOOR_CLOSE_TICKS := 20
+const WW_DOOR_STEP := 5
+
 # --- Reloj del acto y Time Over (A9e, Final Fall 1 #1860-#1864) ---------------
 
 ## Frame 9 #1860-#1864: General Time 2 sube 1 por tick a 60 Hz; en #1861
