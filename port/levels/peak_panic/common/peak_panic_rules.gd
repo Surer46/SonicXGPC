@@ -47,6 +47,7 @@ const ACT_OBJECTS := {
 		preload("res://levels/peak_panic/act_2/objects/swing.gd"),
 		preload("res://levels/peak_panic/act_2/objects/water_currents.gd"),
 		preload("res://levels/peak_panic/act_2/objects/launcher.gd"),
+		preload("res://levels/peak_panic/common/objects/snowfall.gd"),
 	],
 }
 ## Jefes de cada acto, en el orden en que se avanzan y se dibujan.

@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 45 · cerradas 42 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 8 200 141
-- **Actualizado:** 2026-12-27 02:56
+- **Tareas:** 49 · cerradas 47 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 8 627 950
+- **Actualizado:** 2026-12-27 13:34
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -44,10 +44,14 @@
 | T399 | A408: Peak Panic: la franja del fondo de la caverna cuelga del hielo del lago | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T399.md) |
 | T400 | A409: Peak Panic: caverna con el techo anterior y la franja del fondo colgando de él | aceptada | Neon | 1 | 146 554 | 9750 files changed, 602249 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-27-T400.md) |
 | T401 | A410: Peak Panic: la cámara sigue al jugador con Eggman y Metal Sonic tira de la tabla | aceptada | Mecánico | 2 | 0 | 9799 files changed, 610150 insertions(+), 10747 deletions(-) | [auditoría](auditoria-2026-12-27-T401.md) |
-| T402 | A411: Peak Panic: música, estela y tabla despedida, y la nieve que cae | corriendo | Claude Code | 1 | 0 | 9835 files changed, 614173 insertions(+), 10762 deletions(-) | [auditoría](auditoria-2026-12-27-T402.md) |
+| T402 | A411: Peak Panic: música, estela y tabla despedida, y la nieve que cae | aceptada | Claude Code | 1 | 223 550 | 9839 files changed, 614605 insertions(+), 10762 deletions(-) | [auditoría](auditoria-2026-12-27-T402.md) |
 | T403 | A412: Peak Panic: fondo remake del Acto 2, lago arriba y caverna bajo el agua | aceptada | Neon | 1 | 146 214 | 9773 files changed, 607062 insertions(+), 10747 deletions(-) | [auditoría](auditoria-2026-12-27-T403.md) |
 | T404 | A413: Peak Panic: revisión de punta a punta del Acto 1 | aceptada | Claude Code | 2 | 275 655 | 9771 files changed, 606290 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T404.md) |
 | T405 | A414: Peak Panic: revisión de punta a punta del Acto 2 | aceptada | Claude Code 2 | 2 | 185 293 | 9771 files changed, 606297 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T405.md) |
 | T410 | A420: Peak Panic: los rizos se pueden pasar | aceptada | Claude Code, Claude Code 2 | 2 | 255 693 | 9786 files changed, 608731 insertions(+), 10747 deletions(-) | [auditoría](auditoria-2026-12-27-T410.md) |
-| T411 | A421: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T411.md) |
-| T417 | A427: Peak Panic: cuestas y rizos macizos, y el inicio a ras de suelo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T417.md) |
+| T411 | A421: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T411.md) |
+| T417 | A427: Peak Panic: cuestas y rizos macizos, y el inicio a ras de suelo | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T417.md) |
+| T421 | A432: Peak Panic: velocidades de Fang y restos del jefe que faltan | aceptada | Neon | 1 | 204 259 | 9846 files changed, 615451 insertions(+), 10762 deletions(-) | [auditoría](auditoria-2026-12-27-T421.md) |
+| T422 | A430: los suelos finos abiertos por debajo también son sólidos (Peak Panic y Wood Works) | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T422.md) |
+| T426 | A436: Peak Panic: cuestas, rizos y suelos finos macizos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T426.md) |
+| T427 | A437: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T427.md) |

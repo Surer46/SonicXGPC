@@ -53,7 +53,11 @@ var _flight_volume := VOLUME_DEFAULT
 
 ## [señal, callable] de cada conexión hecha para desconectar en detach().
 var _connections: Array = []
-var _wired_bosses: Array = []
+## Jefes y objetos de zona con su music_requested ya enlazado.
+var _wired_sources: Array = []
+## Pista que un objeto de zona pone en lugar de la del nivel ("" = ninguna).
+var _zone_track := ""
+var _zone_volume := 0
 
 var _active_state: int = State.NONE
 var _active_track := ""
@@ -99,7 +103,7 @@ func _init() -> void:
 func attach(level: Level, audio: GameAudio = null) -> void:
 	_begin(level, audio, false)
 	_link(level.sound_requested, _on_sound_requested)
-	_ensure_boss_connections()
+	_ensure_music_connections()
 	var z := level.zone
 	_intro_was_active = z != null and z.intro_music_track != "" and z.is_intro_music_active(level)
 	_intro_phase = IntroPhase.INTRO if _intro_was_active else IntroPhase.MAIN
@@ -126,7 +130,7 @@ func detach() -> void:
 		if is_instance_valid(sig.get_object()) and sig.is_connected(c[1]):
 			sig.disconnect(c[1])
 	_connections.clear()
-	_wired_bosses.clear()
+	_wired_sources.clear()
 	_level = null
 	_is_flight = false
 	_flight_track = ""
@@ -153,7 +157,7 @@ func sync() -> void:
 	if _audio.music_paused():
 		return
 	if not _is_flight:
-		_ensure_boss_connections()
+		_ensure_music_connections()
 		_update_intro_phase()
 
 	var next_state := _desired_state()
@@ -294,6 +298,8 @@ func _reset_state() -> void:
 	_boss_defeated_silence = false
 	_level_fade_volume = -1
 	_level_cap = -1
+	_zone_track = ""
+	_zone_volume = 0
 	_timed_effect_state = State.NONE
 	_timed_effect_times.clear()
 	_super_paused_pos = 0.0
@@ -309,15 +315,34 @@ func _link(sig: Signal, fn: Callable) -> void:
 	_connections.append([sig, fn])
 
 
-func _ensure_boss_connections() -> void:
+func _ensure_music_connections() -> void:
 	var lv := _level as Level
 	if lv == null:
 		return
 	for boss: BossActor in lv.bosses:
-		if _wired_bosses.has(boss):
+		if _wired_sources.has(boss):
 			continue
 		_link(boss.music_requested, _on_boss_music.bind(boss))
-		_wired_bosses.append(boss)
+		_wired_sources.append(boss)
+	for object: ZoneObject in lv.zone_objects:
+		if _wired_sources.has(object):
+			continue
+		_link(object.music_requested, _on_zone_music)
+		_wired_sources.append(object)
+
+
+## La pista de un objeto de zona ocupa el sitio de la del nivel (State.LEVEL):
+## todo lo que manda sobre la del nivel manda también sobre ella.
+func _on_zone_music(action: String, sample_name: String, value: int) -> void:
+	match action:
+		"replace":
+			_zone_track = sample_name
+			_zone_volume = value
+		"channel_volume":
+			_zone_volume = value
+		"restore":
+			_zone_track = ""
+	sync()
 
 
 func _on_sound_requested(sample: String) -> void:
@@ -471,6 +496,8 @@ func _track_spec_for(state: int) -> Dictionary:
 			var z: ZoneRules = lv.zone if lv != null else null
 			if z == null:
 				return {"track": "", "volume": 0, "loop": false}
+			if _zone_track != "":
+				return {"track": _zone_track, "volume": _effective_level_volume(), "loop": true}
 			if _intro_phase == IntroPhase.INTRO and z.intro_music_track != "":
 				return {"track": z.intro_music_track, "volume": z.intro_music_volume, "loop": true}
 			if _intro_phase == IntroPhase.TRANSITION and z.intro_transition_track != "":
@@ -482,6 +509,8 @@ func _track_spec_for(state: int) -> Dictionary:
 func _effective_level_volume() -> int:
 	var lv := _level as Level
 	var base := lv.zone.music_volume if lv != null and lv.zone != null else VOLUME_DEFAULT
+	if _zone_track != "":
+		base = _zone_volume
 	var vol := _level_fade_volume if _level_fade_volume >= 0 else base
 	if _level_cap >= 0:
 		vol = mini(vol, _level_cap)
@@ -670,6 +699,9 @@ static func preload_level_tracks(level: Level) -> void:
 	AudioCatalog.preload_stream_async(SampleNames.GAME_OVER, false)
 	for boss: BossActor in level.bosses:
 		AudioCatalog.preload_stream_async(boss.preload_track(), true)
+	for object: ZoneObject in level.zone_objects:
+		if object.preload_track() != "":
+			AudioCatalog.preload_stream_async(object.preload_track(), true)
 
 
 func _preload_flight_tracks() -> void:
