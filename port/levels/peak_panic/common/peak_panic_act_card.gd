@@ -17,16 +17,6 @@ static func zone_image(act: int) -> String:
 
 ## Monta la tarjeta y pausa el nivel hasta que termina.
 static func start(parent: Node, level: Level, act: int) -> ActCard:
-	if parent == null or level == null:
-		return null
-	var card := ActCard.new()
-	card.name = "ActCard"
-	var screen := level.camera.screen_size() if level.camera != null else Vector2i.ZERO
-	card.setup(TITLE, zone_image(act), screen)
-	var previous_mode := level.process_mode
-	level.process_mode = Node.PROCESS_MODE_DISABLED
-	card.finished.connect(func() -> void:
-		if is_instance_valid(level):
-			level.process_mode = previous_mode)
-	parent.add_child(card)
-	return card
+	var starter: GDScript = load("res://levels/shared/act_card_start.gd")
+	var inst: RefCounted = starter.new()
+	return inst.call("start", parent, level, TITLE, zone_image(act)) as ActCard
