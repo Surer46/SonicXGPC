@@ -224,12 +224,13 @@ def decode_kcboxb(data: bytes) -> dict[str, Any]:
 def extract_parallax_setup(
     fe: mfa_reader.FrameEventsData,
     piece_names: set[str],
-    setup_event: int,
+    setup_event: int | tuple[int, ...],
 ) -> dict[str, dict[str, int | float]]:
     """Read the constants each parallax piece receives in AltVal D, E, F, G at frame setup."""
-    event = next(ev for ev in fe.events if ev.index == setup_event)
+    indices = (setup_event,) if isinstance(setup_event, int) else setup_event
+    events = [next(ev for ev in fe.events if ev.index == index) for index in indices]
     values: dict[str, dict[str, int | float]] = {}
-    for a in event.actions:
+    for a in (action for event in events for action in event.actions):
         if a.object_name not in piece_names or a.code != 31 or len(a.params) < 2:
             continue
         if a.params[0].kind != "alterable_value" or a.params[1].kind != "expression":
@@ -247,9 +248,17 @@ def extract_parallax_setup(
     missing = sorted(piece_names - values.keys())
     if missing:
         raise ValueError(
-            f"Frame {fe.frame_index}: event #{event.index} assigns no value to {', '.join(map(repr, missing))}"
+            f"Frame {fe.frame_index}: {format_event_refs(setup_event)} assigns no value to "
+            f"{', '.join(map(repr, missing))}"
         )
     return values
+
+
+def format_event_refs(setup_event: int | tuple[int, ...]) -> str:
+    """'event #236' or 'events #402, #403'."""
+    if isinstance(setup_event, int):
+        return f"event #{setup_event}"
+    return "events " + ", ".join(f"#{index}" for index in setup_event)
 
 
 def build_parallax_entry(
@@ -790,9 +799,14 @@ def build_act_layout(
     # Compose notes summarizing defects and structural quirks
     comp_count = sum(1 for o in objects_raw if obj_comp_layer_idx is not None and o["layer"] == obj_comp_layer_idx)
     note_parts: list[str] = [act.note] if act.note else []
+    setup_refs = (
+        f"del evento #{act.parallax_setup_event}"
+        if isinstance(act.parallax_setup_event, int)
+        else "de los eventos " + ", ".join(f"#{index}" for index in act.parallax_setup_event)
+    )
     note_parts.append(
-        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento "
-        f"#{act.parallax_setup_event}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
+        f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen "
+        f"{setup_refs}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
         f"y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). "
         f"Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). "
         f"Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual ({comp_count} en objects) para fidelidad con el .mfa."
