@@ -98,8 +98,9 @@ func test_lamp_posts_guardan_y_devuelven_a_suelo() -> Variant:
 	if ids != [148, 286, 377, 516, 518]:
 		errors += "postes %s; " % [ids]
 	for lamp: LampPost in lv.lamp_posts:
-		# El 148 (29134, 3063) no tiene terreno debajo hasta y = 5174: está en la
-		# lista de pendientes de A414 y aquí no se exige.
+		# El 148 (29134, 3063) no tiene terreno debajo hasta y = 5174 y al volver
+		# a él la cámara del jefe deja caer al jugador fuera: está en la lista de
+		# pendientes de A414 y aquí no se exige.
 		if lamp.id == 148:
 			continue
 		p.set_pixel_position(lamp.x, lamp.y)
