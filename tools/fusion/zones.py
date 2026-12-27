@@ -115,7 +115,27 @@ PEAK_PANIC = Zone(
     export_gui=False,
 )
 
-ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC)}
+WOOD_WORKS = Zone(
+    id="wood_works",
+    title="Wood Works",
+    acts=(
+        Act(tag="act1", frame_index=13, parallax_setup_event=228),
+        Act(
+            tag="act2",
+            frame_index=14,
+            parallax_setup_event=403,
+            # 4 and 5 are set by event #402, which the exporter does not read; hp1.3 is never set.
+            parallax_unassigned=("Level_Parallax_Piece 4", "Level_Parallax_Piece 5", "hp1.3"),
+            note=(
+                "Level_Parallax_Piece 4 y 5 reciben sus constantes en el evento #402 (4: D=0.96, E=1, G=-0.2; "
+                "5: D=0.98, E=1, G=-0.1) y aquí quedan en null porque se lee un solo evento."
+            ),
+        ),
+    ),
+    export_gui=False,
+)
+
+ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC, WOOD_WORKS)}
 DEFAULT_ZONE_ID = FINAL_FALL.id
 
 

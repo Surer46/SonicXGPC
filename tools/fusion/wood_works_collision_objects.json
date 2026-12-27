@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "source_mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
+  "rules": ["notch_keeps_opposite_face"],
+  "notes": "PENDIENTE: sin clasificar. Falta listar los objetos con qualifiers 14, 15, 17 o 18 de Wood Works Act 1 (frame 13) y Act 2 (frame 14); los qualifiers no están en los volcados y salen del inventario de export_layout.py (--inventory). Mientras tanto ningún Active decorativo lleva in_collision.",
+  "frames": {
+    "13": {
+      "frame_index": 13,
+      "frame_name": "Wood Works Act 1",
+      "objects": []
+    },
+    "14": {
+      "frame_index": 14,
+      "frame_name": "Wood Works Act 2",
+      "objects": []
+    }
+  }
+}
