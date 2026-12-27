@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 19 · cerradas 19 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 1 106 065
-- **Actualizado:** 2026-12-26 17:43
+- **Tareas:** 22 · cerradas 20 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 1 596 463
+- **Actualizado:** 2026-12-26 19:50
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -25,3 +25,6 @@
 | T356 | A366: el spindash se sigue viendo al caer la plataforma | aceptada | Mecánico | 1 | 0 | 3842 files changed, 281523 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T356.md) |
 | T357 | A367: versión 0.1.1 de la demo | aceptada | Mecánico | 1 | 0 | 3844 files changed, 281641 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T357.md) |
 | T358 | A368: la música se detiene al morir hasta el reinicio | aceptada | Mecánico | 1 | 0 | 3848 files changed, 281882 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T358.md) |
+| T365 | A375: limpieza: el cierre de las cinemáticas sin el respaldo de las pruebas | corriendo | NVIDIA API | 2 | 490 398 | 9580 files changed, 550572 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T365.md) |
+| T374 | A384: Special Stages en móvil: pausa en el centro y marcadores más arriba | aceptada | Mecánico | 1 | 0 | 9567 files changed, 549663 insertions(+), 10652 deletions(-) | [auditoría](auditoria-2026-12-26-T374.md) |
+| T375 | A385: Final Fall: la rueda giratoria ya no aparece de golpe | en cola | Mecánico | 2 | 0 | 9580 files changed, 550578 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T375.md) |
