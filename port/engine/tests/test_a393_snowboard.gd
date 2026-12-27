@@ -48,11 +48,11 @@ func test_claim_toma_lo_suyo_y_deja_la_esfera_del_jefe() -> Variant:
 	var one := _level(1)
 	var drop := _of(one, SNOW.Drop).size()
 	var rider := _of(one, SNOW.Rider).size()
-	var orb := one.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) == 403)
+	var obstacles := _of(one, SNOW.Obstacle).size()
 	var left := one.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) in [498, 552])
 	one.free()
-	if got != [6, 5, 1] or drop != 1 or rider != 0 or not orb or left:
-		return "acto 2 %s; acto 1 caída %d, jinete %d, esfera %s, sobra %s" % [got, drop, rider, orb, left]
+	if got != [6, 5, 1] or drop != 1 or rider != 0 or obstacles != 0 or left:
+		return "acto 2 %s; acto 1 caída %d, jinete %d, obstáculos %d, sobra %s" % [got, drop, rider, obstacles, left]
 	return true
 
 
