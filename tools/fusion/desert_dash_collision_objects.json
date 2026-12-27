@@ -1,0 +1,3653 @@
+{
+  "schema_version": 1,
+  "source_mfa": "SonicXGClassic-compressed 16by9ONLY.mfa",
+  "rules": [
+    "notch_keeps_opposite_face",
+    "fill_enclosed_pockets"
+  ],
+  "notes": "Clasificación explícita de todos los objetos con qualifiers 14, 15, 17 o 18 en Desert Dash Act 1 (frame 15) y Act 2 (frame 16). El generador falla si encuentra un objeto con estos qualifiers fuera de esta lista. Criterio: interactivos = dynamic; plantillas, objetos fuera del mapa o creados en juego = ignore; decorado colocado = static_solid, o static_platform si solo tiene el qualifier 15. Nota: fill_under_thin_floors no está en VALID_RULES de build_collision.py en esta rama.",
+  "frames": {
+    "15": {
+      "frame_index": 15,
+      "frame_name": "Desert Dash Act 1",
+      "objects": [
+        {
+          "handle": 1540,
+          "name": "Active 10",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2250,
+          "name": "Active 11",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Pieza asociada a switch/Active 2; bandera 0 apagada en #319."
+        },
+        {
+          "handle": 2397,
+          "name": "Active 14",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque que explota tras pisarlo (#350-#355)."
+        },
+        {
+          "handle": 1374,
+          "name": "Active 16",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2466,
+          "name": "Active 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1158,
+          "name": "Active 23",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2412,
+          "name": "Active 25",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa A."
+        },
+        {
+          "handle": 1564,
+          "name": "Active 27",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 866,
+          "name": "Active 43",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Base de la cápsula."
+        },
+        {
+          "handle": 1538,
+          "name": "Active 5",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1157,
+          "name": "Active 54",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2399,
+          "name": "Active 55",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa B."
+        },
+        {
+          "handle": 2421,
+          "name": "Active 58",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa B."
+        },
+        {
+          "handle": 2352,
+          "name": "Active 63",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil vertical/aplastador (#1497-#1501)."
+        },
+        {
+          "handle": 2423,
+          "name": "Active 67",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza sin eventos con qualifier 14."
+        },
+        {
+          "handle": 2461,
+          "name": "Active 68",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2416,
+          "name": "Active 69",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2377,
+          "name": "Active 72",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2292,
+          "name": "Active 73",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 1531,
+          "name": "Active 74",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2422,
+          "name": "Active 75",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2286,
+          "name": "Active 76",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2258,
+          "name": "Active 8",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/copia de bola de interruptor sin eventos propios."
+        },
+        {
+          "handle": 2289,
+          "name": "Active 80",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Sub-jefe Rexon."
+        },
+        {
+          "handle": 1563,
+          "name": "Active 9",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla sin uso en A1."
+        },
+        {
+          "handle": 2457,
+          "name": "Active object 18",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Cápsula."
+        },
+        {
+          "handle": 495,
+          "name": "Gimmick_Bridge_Log",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 256,
+          "name": "Gimmick_CollapsingPlatform_Left",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 540,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 296,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 444,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 277,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 521,
+          "name": "Gimmick_CollapsingPlatform_Right",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 537,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 526,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 473,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 249,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 545,
+          "name": "Gimmick_ConveyorBelt_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            47
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 234,
+          "name": "Gimmick_Cork",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 2317,
+          "name": "Gimmick_Flipper_Left",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 2441,
+          "name": "Gimmick_Flipper_Leftb",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 2269,
+          "name": "Gimmick_Flipper_Right",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 239,
+          "name": "Gimmick_PolePod_Case_Outer",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 279,
+          "name": "Gimmick_Screw",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 210,
+          "name": "Gimmick_SkySanTeleport_OrbUp",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 1001,
+          "name": "Gimmick_SwingingPlatform_Platform",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            40,
+            41
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 302,
+          "name": "Gimmick_Teleporter_Orb01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 297,
+          "name": "Gimmick_Teleporter_Orb05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 480,
+          "name": "Hazard_Spikes_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 485,
+          "name": "Hazard_Spikes_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 493,
+          "name": "Hazard_Spikes_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 454,
+          "name": "Hazard_Spikes_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 408,
+          "name": "Hazard_Spikes_Up 3",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos."
+        },
+        {
+          "handle": 221,
+          "name": "Hazard_Spikes_Up 4",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 229,
+          "name": "Hazard_Spikes_Up 5",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 191,
+          "name": "Hazard_Spikes_Up 6",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1093,
+          "name": "Knux Rocks",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Trozos creados en juego."
+        },
+        {
+          "handle": 872,
+          "name": "Knux Rocks 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Trozos creados en juego."
+        },
+        {
+          "handle": 472,
+          "name": "Level_Layer0_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 477,
+          "name": "Level_Layer0_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 538,
+          "name": "Level_Layer0_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 489,
+          "name": "Level_Layer0_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 413,
+          "name": "Level_Layer0_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 503,
+          "name": "Level_Layer0_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 509,
+          "name": "Level_Layer0_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 514,
+          "name": "Level_Layer0_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 520,
+          "name": "Level_Layer0_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 524,
+          "name": "Level_Layer0_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 531,
+          "name": "Level_Layer0_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 534,
+          "name": "Level_Layer0_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 498,
+          "name": "Level_Layer0_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 543,
+          "name": "Level_Layer0_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 276,
+          "name": "Level_Layer0_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 287,
+          "name": "Level_Layer0_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 211,
+          "name": "Level_Layer0_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 218,
+          "name": "Level_Layer0_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 228,
+          "name": "Level_Layer0_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 238,
+          "name": "Level_Layer0_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 196,
+          "name": "Level_Layer1_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 184,
+          "name": "Level_Layer1_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 189,
+          "name": "Level_Layer1_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 195,
+          "name": "Level_Layer1_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 204,
+          "name": "Level_Layer1_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 208,
+          "name": "Level_Layer1_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 214,
+          "name": "Level_Layer1_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 222,
+          "name": "Level_Layer1_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 175,
+          "name": "Level_Layer1_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 451,
+          "name": "Level_Layer1_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 188,
+          "name": "Level_Layer1_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 316,
+          "name": "Level_Layer1_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 202,
+          "name": "Level_Layer1_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 205,
+          "name": "Level_Layer1_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 374,
+          "name": "Level_Layer1_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 468,
+          "name": "Level_Layer1_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 461,
+          "name": "Level_Layer1_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 254,
+          "name": "Level_Layer1_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 209,
+          "name": "Level_Layer1_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 269,
+          "name": "Level_Layer1_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 245,
+          "name": "Level_MovingPlatform01",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 257,
+          "name": "Level_MovingPlatform02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 446,
+          "name": "Level_Platform_01",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 533,
+          "name": "Level_Platform_02",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 539,
+          "name": "Level_Platform_03",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 544,
+          "name": "Level_Platform_04",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 459,
+          "name": "Level_Platform_05",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 465,
+          "name": "Level_Platform_06",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 470,
+          "name": "Level_Platform_07",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 476,
+          "name": "Level_Platform_08",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 481,
+          "name": "Level_Platform_09",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 487,
+          "name": "Level_Platform_10",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 494,
+          "name": "Level_Platform_11",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 457,
+          "name": "Level_Platform_12",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 226,
+          "name": "Level_Platform_13",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 467,
+          "name": "Level_Platform_14",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 307,
+          "name": "Master_Groups_A",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 412,
+          "name": "Monitor_10Rings 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 447,
+          "name": "Monitor_1up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 415,
+          "name": "Monitor_AquaShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 431,
+          "name": "Monitor_Eggman",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 393,
+          "name": "Monitor_FlameShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 430,
+          "name": "Monitor_Invincibility 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 402,
+          "name": "Monitor_LightingShield 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 425,
+          "name": "Monitor_Shield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 436,
+          "name": "Monitor_SpeedSneakers 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 437,
+          "name": "Monitor_SuperForm",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 897,
+          "name": "MovingBlock 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 904,
+          "name": "MovingBlock1",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1551,
+          "name": "PlatformFall",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 366,
+          "name": "Player_ActionValuesA",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 355,
+          "name": "Player_ActionValuesB",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 426,
+          "name": "RedSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 386,
+          "name": "RedSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 230,
+          "name": "RedSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 399,
+          "name": "RedSpring_Up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 414,
+          "name": "YellowSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 420,
+          "name": "YellowSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 429,
+          "name": "YellowSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 391,
+          "name": "YellowSpring_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 267,
+          "name": "YellowSpring_UpLeft 2",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 401,
+          "name": "YellowSpring_UpRight 2",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1369,
+          "name": "collapsebridge",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2447,
+          "name": "loopbr",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Soporte de rizo de capa A."
+        },
+        {
+          "handle": 2454,
+          "name": "loopbr 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Soporte de rizo de capa A."
+        },
+        {
+          "handle": 2368,
+          "name": "switch",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            36
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2000,
+          "name": "switch 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Interruptor de puerta."
+        },
+        {
+          "handle": 2252,
+          "name": "switchdoor 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Puerta del interruptor switch 2."
+        },
+        {
+          "handle": 2445,
+          "name": "switchdoor1",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2431,
+          "name": "tubedownbegin",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Boca de tubería vertical de bajada; qualifier 15."
+        },
+        {
+          "handle": 2462,
+          "name": "tubedownbegin 2",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Salida de tubería vertical de bajada; qualifier 15."
+        },
+        {
+          "handle": 2451,
+          "name": "tubeupbegin",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Boca de tubería vertical de subida; qualifier 15."
+        },
+        {
+          "handle": 2456,
+          "name": "tubeupbegin 2",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Salida de tubería vertical de subida; qualifier 15."
+        }
+      ]
+    },
+    "16": {
+      "frame_index": 16,
+      "frame_name": "Desert Dash Act 2",
+      "objects": [
+        {
+          "handle": 1540,
+          "name": "Active 10",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2250,
+          "name": "Active 11",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2487,
+          "name": "Active 13",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque que cae al pasar el jugador (#143-#146)."
+        },
+        {
+          "handle": 2397,
+          "name": "Active 14",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque que explota tras pisarlo (#350-#355)."
+        },
+        {
+          "handle": 2489,
+          "name": "Active 15",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Tope inferior de Active 13 y Active 17; lleva qualifier 14."
+        },
+        {
+          "handle": 1374,
+          "name": "Active 16",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2522,
+          "name": "Active 17",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque que cae por proximidad o Trigger (#147-#149)."
+        },
+        {
+          "handle": 2466,
+          "name": "Active 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1158,
+          "name": "Active 23",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2412,
+          "name": "Active 25",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa A."
+        },
+        {
+          "handle": 1564,
+          "name": "Active 27",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 866,
+          "name": "Active 43",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Base de la cápsula."
+        },
+        {
+          "handle": 1538,
+          "name": "Active 5",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1157,
+          "name": "Active 54",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2533,
+          "name": "Active 55",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2421,
+          "name": "Active 58",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa B."
+        },
+        {
+          "handle": 2352,
+          "name": "Active 63",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque móvil vertical/aplastador (#1497-#1501)."
+        },
+        {
+          "handle": 2423,
+          "name": "Active 67",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza sin eventos con qualifier 14."
+        },
+        {
+          "handle": 2495,
+          "name": "Active 68",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Bloque que sube cuando player.x > 6872 (#110-#111)."
+        },
+        {
+          "handle": 2377,
+          "name": "Active 72",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2485,
+          "name": "Active 73",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Terreno de capa B."
+        },
+        {
+          "handle": 1531,
+          "name": "Active 74",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2549,
+          "name": "Active 75",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Pieza estática; tubería de aceite toca su bandera 0 por copia de eventos."
+        },
+        {
+          "handle": 2258,
+          "name": "Active 8",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla/copia de bola de interruptor sin eventos propios."
+        },
+        {
+          "handle": 1563,
+          "name": "Active 9",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla sin uso en A1."
+        },
+        {
+          "handle": 1239,
+          "name": "Active object 18",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Cápsula."
+        },
+        {
+          "handle": 495,
+          "name": "Gimmick_Bridge_Log",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 256,
+          "name": "Gimmick_CollapsingPlatform_Left",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 540,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 296,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 444,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 277,
+          "name": "Gimmick_CollapsingPlatform_Left_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 521,
+          "name": "Gimmick_CollapsingPlatform_Right",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 537,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 526,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick03",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 473,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick04",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 249,
+          "name": "Gimmick_CollapsingPlatform_Right_Brick05",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 545,
+          "name": "Gimmick_ConveyorBelt_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            47
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 234,
+          "name": "Gimmick_Cork",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 312,
+          "name": "Gimmick_Flipper_Left",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 497,
+          "name": "Gimmick_Flipper_Leftb",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 212,
+          "name": "Gimmick_Flipper_Right",
+          "type": "Active",
+          "qualifiers": [
+            8,
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 239,
+          "name": "Gimmick_PolePod_Case_Outer",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 279,
+          "name": "Gimmick_Screw",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 210,
+          "name": "Gimmick_SkySanTeleport_OrbUp",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 1001,
+          "name": "Gimmick_SwingingPlatform_Platform",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            40,
+            41
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 302,
+          "name": "Gimmick_Teleporter_Orb01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 297,
+          "name": "Gimmick_Teleporter_Orb05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            43
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 480,
+          "name": "Hazard_Spikes_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 485,
+          "name": "Hazard_Spikes_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 493,
+          "name": "Hazard_Spikes_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 454,
+          "name": "Hazard_Spikes_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 408,
+          "name": "Hazard_Spikes_Up 3",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Pinchos."
+        },
+        {
+          "handle": 221,
+          "name": "Hazard_Spikes_Up 4",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 229,
+          "name": "Hazard_Spikes_Up 5",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 191,
+          "name": "Hazard_Spikes_Up 6",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1093,
+          "name": "Knux Rocks",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Trozos creados en juego."
+        },
+        {
+          "handle": 872,
+          "name": "Knux Rocks 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Trozos creados en juego."
+        },
+        {
+          "handle": 472,
+          "name": "Level_Layer0_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 477,
+          "name": "Level_Layer0_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 538,
+          "name": "Level_Layer0_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 489,
+          "name": "Level_Layer0_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 413,
+          "name": "Level_Layer0_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 503,
+          "name": "Level_Layer0_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 509,
+          "name": "Level_Layer0_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 514,
+          "name": "Level_Layer0_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 520,
+          "name": "Level_Layer0_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 524,
+          "name": "Level_Layer0_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 531,
+          "name": "Level_Layer0_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 534,
+          "name": "Level_Layer0_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 498,
+          "name": "Level_Layer0_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 543,
+          "name": "Level_Layer0_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 276,
+          "name": "Level_Layer0_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 287,
+          "name": "Level_Layer0_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 211,
+          "name": "Level_Layer0_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 218,
+          "name": "Level_Layer0_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 228,
+          "name": "Level_Layer0_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 238,
+          "name": "Level_Layer0_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 196,
+          "name": "Level_Layer1_01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 184,
+          "name": "Level_Layer1_02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 189,
+          "name": "Level_Layer1_03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 195,
+          "name": "Level_Layer1_04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 204,
+          "name": "Level_Layer1_05",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 208,
+          "name": "Level_Layer1_06",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 214,
+          "name": "Level_Layer1_07",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 222,
+          "name": "Level_Layer1_08",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 175,
+          "name": "Level_Layer1_09",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 451,
+          "name": "Level_Layer1_10",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 188,
+          "name": "Level_Layer1_11",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 316,
+          "name": "Level_Layer1_12",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 202,
+          "name": "Level_Layer1_13",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 205,
+          "name": "Level_Layer1_14",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 374,
+          "name": "Level_Layer1_15",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 468,
+          "name": "Level_Layer1_16",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 461,
+          "name": "Level_Layer1_Loop01",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 254,
+          "name": "Level_Layer1_Loop02",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 209,
+          "name": "Level_Layer1_Loop03",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 269,
+          "name": "Level_Layer1_Loop04",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 245,
+          "name": "Level_MovingPlatform01",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 257,
+          "name": "Level_MovingPlatform02",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 446,
+          "name": "Level_Platform_01",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 533,
+          "name": "Level_Platform_02",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 539,
+          "name": "Level_Platform_03",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 544,
+          "name": "Level_Platform_04",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 459,
+          "name": "Level_Platform_05",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 465,
+          "name": "Level_Platform_06",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 470,
+          "name": "Level_Platform_07",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 476,
+          "name": "Level_Platform_08",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 481,
+          "name": "Level_Platform_09",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 487,
+          "name": "Level_Platform_10",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 494,
+          "name": "Level_Platform_11",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 457,
+          "name": "Level_Platform_12",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 226,
+          "name": "Level_Platform_13",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 467,
+          "name": "Level_Platform_14",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Plantilla."
+        },
+        {
+          "handle": 307,
+          "name": "Master_Groups_A",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 412,
+          "name": "Monitor_10Rings 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 447,
+          "name": "Monitor_1up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 415,
+          "name": "Monitor_AquaShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 431,
+          "name": "Monitor_Eggman",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 393,
+          "name": "Monitor_FlameShield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 430,
+          "name": "Monitor_Invincibility 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 402,
+          "name": "Monitor_LightingShield 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 425,
+          "name": "Monitor_Shield",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Monitor."
+        },
+        {
+          "handle": 436,
+          "name": "Monitor_SpeedSneakers 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24,
+            87
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 437,
+          "name": "Monitor_SuperForm",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            24
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 897,
+          "name": "MovingBlock 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 904,
+          "name": "MovingBlock1",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            33
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1551,
+          "name": "PlatformFall",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 366,
+          "name": "Player_ActionValuesA",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 355,
+          "name": "Player_ActionValuesB",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Objeto de sistema."
+        },
+        {
+          "handle": 426,
+          "name": "RedSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 386,
+          "name": "RedSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 230,
+          "name": "RedSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 399,
+          "name": "RedSpring_Up 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 414,
+          "name": "YellowSpring_Down",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 420,
+          "name": "YellowSpring_Left",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 429,
+          "name": "YellowSpring_Right",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 391,
+          "name": "YellowSpring_Up",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Muelle."
+        },
+        {
+          "handle": 267,
+          "name": "YellowSpring_UpLeft 2",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 401,
+          "name": "YellowSpring_UpRight 2",
+          "type": "Active",
+          "qualifiers": [
+            15,
+            16
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 1369,
+          "name": "collapsebridge",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2447,
+          "name": "loopbr",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Soporte de rizo de capa A."
+        },
+        {
+          "handle": 2454,
+          "name": "loopbr 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            17
+          ],
+          "classification": "static_solid",
+          "doubtful": false,
+          "reason": "Soporte de rizo de capa A."
+        },
+        {
+          "handle": 2368,
+          "name": "switch",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16,
+            36
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2000,
+          "name": "switch 2",
+          "type": "Active",
+          "qualifiers": [
+            14,
+            16
+          ],
+          "classification": "dynamic",
+          "doubtful": false,
+          "reason": "Interruptor de puerta."
+        },
+        {
+          "handle": 2252,
+          "name": "switchdoor 2",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2542,
+          "name": "switchdoor 3",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "static_solid",
+          "doubtful": true,
+          "reason": "Dentro del mapa sin eventos en ev16.txt."
+        },
+        {
+          "handle": 2445,
+          "name": "switchdoor1",
+          "type": "Active",
+          "qualifiers": [
+            14
+          ],
+          "classification": "ignore",
+          "doubtful": false,
+          "reason": "Fuera del mapa."
+        },
+        {
+          "handle": 2431,
+          "name": "tubedownbegin",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Boca de tubería vertical de bajada; qualifier 15."
+        },
+        {
+          "handle": 2462,
+          "name": "tubedownbegin 2",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Salida de tubería vertical de bajada; qualifier 15."
+        },
+        {
+          "handle": 2451,
+          "name": "tubeupbegin",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Boca de tubería vertical de subida; qualifier 15."
+        },
+        {
+          "handle": 2456,
+          "name": "tubeupbegin 2",
+          "type": "Active",
+          "qualifiers": [
+            15
+          ],
+          "classification": "dynamic",
+          "doubtful": true,
+          "reason": "Salida de tubería vertical de subida; qualifier 15."
+        }
+      ]
+    }
+  }
+}
