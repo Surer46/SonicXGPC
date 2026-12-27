@@ -52,6 +52,8 @@ const PROJECTILE_HANDLES := {
 	"crabmeat_shot": 352,   # Badnik_Crabmeat_Bullet
 	"buzzbomber_shot": 416, # Badnik_Buzzbomber_Bullet
 	"shooter_bullet": 1142, # Shooterbullet
+	"crabice": 1539,        # crabice (A374)
+	"crabfire": 1562,       # crabfire (A374)
 }
 ## Lengua de la Mantis: frogtongueleft / frogtongueright (#1633 / #1634).
 const HANDLE_TONGUE_LEFT := 989
@@ -113,6 +115,8 @@ static func badnik_anim(b: Badnik, e: LevelSpriteLayer.Entry) -> int:
 		return (b as SpikerA).anim_id
 	if b is SpikerB:
 		return (b as SpikerB).anim_id
+	if b is FireIceCrab:
+		return (b as FireIceCrab).anim_id
 	if b is Asteron:
 		return ANIM_ASTERON_ARMED if (b as Asteron).armed else base
 	if b is Butterfly:
