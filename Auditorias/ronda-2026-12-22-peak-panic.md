@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 15 · cerradas 14 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 3 871 511
-- **Actualizado:** 2026-12-26 21:34
+- **Tareas:** 28 · cerradas 15 · por revisar 0 · en curso o en cola 13
+- **Tokens de la ronda:** 4 034 180
+- **Actualizado:** 2026-12-26 21:41
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -21,3 +21,16 @@
 | T371 | A381: Peak Panic: ajuste en GAME para el fondo remake | en cola | Neon | 1 | 231 112 | 9641 files changed, 588325 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T371.md) |
 | T372 | A382: Peak Panic: fondo nuevo del Acto 2, exterior con lago | aceptada | Neon | 3 | 69 037 | 9589 files changed, 551235 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T372.md) |
 | T373 | A383: Peak Panic: fondo nuevo del Acto 2, caverna bajo el agua | aceptada | Neon | 3 | 304 011 | 9633 files changed, 587715 insertions(+), 10729 deletions(-) | [auditoría](auditoria-2026-12-26-T373.md) |
+| T377 | A386: Peak Panic: un archivo por objeto y por jefe, separados por acto | aceptada | Mecánico | 1 | 0 | 9701 files changed, 591020 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T377.md) |
+| T378 | A387: Peak Panic: carámbano y puente que se cae | bloqueada | Neon | 1 | 58 885 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T378.md) |
+| T379 | A388: Peak Panic: bloque flotante (Acto 1) | corriendo | Neon | 1 | 0 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T379.md) |
+| T380 | A389: Peak Panic: pinchos oscilantes (Acto 1) | corriendo | DeepSeek | 1 | 0 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T380.md) |
+| T381 | A390: Peak Panic: nube esponjosa y bola péndulo (Acto 2) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T381.md) |
+| T382 | A391: Peak Panic: columpio, corrientes con burbujas y lanzadera (Acto 2) | corriendo | Claude Code | 1 | 55 285 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T382.md) |
+| T383 | A392: Peak Panic: Icer con la congelación, y pistón de hielo | bloqueada | Claude Code 2 | 1 | 48 499 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T383.md) |
+| T384 | A393: Peak Panic: tabla de nieve | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T384.md) |
+| T385 | A394: Peak Panic: jefe Fang del Acto 1 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T385.md) |
+| T386 | A395: Peak Panic: jefe Eggman del Acto 1, con el ciclón | corriendo | Claude Code 2 | 1 | 0 | 9663 files changed, 590630 insertions(+), 10740 deletions(-) | [auditoría](auditoria-2026-12-26-T386.md) |
+| T387 | A396: Peak Panic: jefe Fang del Acto 2, con vehículo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T387.md) |
+| T388 | A397: Peak Panic: jefe Metal Sonic del Acto 2 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T388.md) |
+| T389 | A398: Peak Panic: jefe Eggman del Acto 2 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T389.md) |
