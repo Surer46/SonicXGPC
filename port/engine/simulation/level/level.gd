@@ -929,10 +929,11 @@ var _boss_bounds_active := false
 ## tamaño del mapa. Mientras la cámara de jefe (ActEnd.boss_min_active) está
 ## bloqueada, se recorta el borde derecho para mantener al jugador dentro de la
 ## vista (margen simétrico de 16). Con la cámara fija de otro jefe
-## (BossActor.confines_players), los bordes son los de la vista (A360).
+## (BossActor.confines_players) o en una sala cerrada (ZoneRules.confines_players)
+## los bordes son los de la vista (A360, A403).
 func _apply_bounds(p: Player) -> void:
 	var s := camera.screen_size()
-	if _boss_confines_players():
+	if _view_confines_players():
 		p.level_left = camera.cam_x
 		p.level_right = camera.cam_x + s.x - C.LEVEL_BOUND_RIGHT_MARGIN - C.BOSS_ARENA_RIGHT_MARGIN
 		p.level_bottom = camera.map_max_y() + s.y
@@ -952,12 +953,12 @@ func _apply_all_bounds() -> void:
 		_apply_bounds(p)
 
 
-func _boss_confines_players() -> bool:
-	return bosses.any(func(boss: BossActor) -> bool: return boss.confines_players())
+func _view_confines_players() -> bool:
+	return zone.confines_players or bosses.any(func(boss: BossActor) -> bool: return boss.confines_players())
 
 
 func _boss_holds_bounds() -> bool:
-	return (act_end != null and act_end.boss_min_active) or _boss_confines_players()
+	return (act_end != null and act_end.boss_min_active) or _view_confines_players()
 
 
 func _sync_boss_bounds() -> void:

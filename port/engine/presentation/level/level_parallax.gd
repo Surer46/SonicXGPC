@@ -185,7 +185,54 @@ func build(layout_path: String, p_frame_index: int, p_profile: RefCounted = null
 		elif not missing.has(img_id):
 			missing[img_id] = true
 			push_warning("LevelParallax: falta la imagen %d (%s)" % [img_id, path])
+	if profile.has_method("on_build"):
+		profile.on_build(self)
 	return true
+
+
+## Añade una pieza desde una textura propia (p. ej. un fondo alternativo del
+## perfil). Se dibuja delante de las anteriores y se prepara con las demás.
+func add_layer(
+	object: String,
+	texture_path: String,
+	y: int,
+	d: float,
+	e: float,
+	f := 0.0,
+	g := 0.0
+) -> Piece:
+	if texture_path == "" or not ResourceLoader.exists(texture_path):
+		push_warning("LevelParallax: falta la textura %s (%s)" % [object, texture_path])
+		return null
+	var tex := ResourceLoader.load(texture_path) as Texture2D
+	if tex == null:
+		push_warning("LevelParallax: textura inválida %s (%s)" % [object, texture_path])
+		return null
+	var p := Piece.new()
+	p.object = object
+	p.base_texture = tex
+	p.a = tex.get_width()
+	p.b = tex.get_height()
+	p.box_height = p.b
+	p.c = y
+	p.d = d
+	p.e = e
+	p.f = f
+	p.g = g
+	var s := Sprite2D.new()
+	s.name = "Piece%d" % pieces.size()
+	s.centered = false
+	s.texture = tex
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	s.region_enabled = true
+	s.region_rect = Rect2(0, 0, p.a, p.box_height)
+	s.position = Vector2(0, p.c)
+	add_child(s)
+	p.sprite = s
+	pieces.append(p)
+	_by_name[p.object] = p
+	return p
 
 
 func clear() -> void:

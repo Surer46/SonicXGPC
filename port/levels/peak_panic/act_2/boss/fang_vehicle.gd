@@ -1,10 +1,665 @@
 extends BossActor
-## Fang del Acto 2, con vehículo. Sin portar: sus objetos quedan inertes.
+## Fang del Acto 2 de Peak Panic, con vehículo (A396). Eventos #144-#236 y
+## #244-#261 del frame 12; cada método cita los suyos.
+##
+## x / y son el hotspot de 'Active 21'. La entrada, la cámara y la reaparición son
+## las del Fang de Final Fall (#144-#161 repiten sus eventos), así que las lleva
+## un FangBoss interno (`arena`); aquí va solo el vehículo.
 
 ## Disparadores del layout que necesita (ZoneRules.trigger_types).
-const TRIGGER_TYPES: Array[String] = []
+const TRIGGER_TYPES: Array[String] = [C.FANG_TRIGGER_START, C.FANG_TRIGGER_STOP]
+
+## Objetos del layout que toma.
+const BODY := "Active 21"
+const PILOT := "fangvehicle"
+const ANCHORS := ["clawL", "clawR"]
+const ARMS := ["LclawL", "LclawR", "RclawL", "RclawR"]
+const SHOTS := ["crab bullet", "crab bullet 2"]
+
+
+## 'clawL' / 'clawR': ancla invisible de una pinza. side es 1 (izquierda) o -1.
+class Claw:
+	extends RefCounted
+	var side := 1
+	var home := Vector2i.ZERO   # A y F
+	var base5 := 0              # B en quintos
+	var x := 0
+	var y := 0
+	var swing := 0              # C, grados
+	var lift := 0               # D, medios grados
+	var opening := 0            # E
+	var recoil5 := 0            # G en quintos
+	var fired := false          # H
+	var shooting := false       # #185 ya disparó en esta carga
+	var charge := 0             # I
+	var wait := 0               # G / H de 'Active 21'
+
+
+## FangBoss que lleva fangstart / fangboss y la cámara.
+var arena: FangBoss = null
+var claws: Array[Claw] = []
+## 'Active 21' O: golpes que le quedan.
+var hits_left := C.PP_FANG2_HITS
+var invuln := 0              # P
+var defeat_ticks := 0        # Q
+## true desde el primer salto (#169): antes está enterrado bajo el suelo.
+var emerged := false
+## true desde #228: solo quedan los restos.
+var wrecked := false
+var pilot_x := 0
+var pilot_y := 0
+var pilot_gone := false
+var level_volume := 0
+var entry_volume := 0
+var shake_ticks := 0
+var shake := Vector2i.ZERO
+## Balas invisibles: {side, x, y, falling}.
+var shots: Array = []
+## Chispas que dañan: {kind, x, y, age}.
+var sparks: Array = []
+## 'Explosion 2' de las balas, de donde salen las ondas: {x_sub, x, y, vx, a}.
+var waves: Array = []
+## 'bossmash 6/7/8': {handle, x_sub, x, y, y5, vx, vy5, angle, direction}.
+var chunks: Array = []
+
+var _home := Vector2i.ZERO
+var _pilot_home := Vector2i.ZERO
+var _claw_homes: Array[Vector2i] = []
+var _pilot_id := 0
+var _booted := false
+var _speed5 := 0             # A en quintos
+var _cool := 0               # C
+var _rest := 0               # D
+var _period := 0             # E
+var _delay := 0              # F
+var _jump_armed := true
+var _pilot_speed5 := 0
+var _pilot_base5 := 0
+var _pilot_angle := 0
+var _music_started := false
+## Pista del acto, la que se funde.
+var _level_track := ""
+## Acumuladores de los 'every' de la derrota (#219-#223), por periodo en ms.
+var _timers := {}
+## Número de la siguiente chispa o resto (clave de su dibujo).
+var _serial := 0
 
 
 ## Crea el jefe con sus piezas de `inert` y las quita de la lista; [] si no sale.
-static func claim(_inert: Array, _params: Dictionary, _character: int) -> Array:
-	return []
+static func claim(inert: Array, _params: Dictionary, _character: int) -> Array:
+	var found := {}
+	for e: Dictionary in inert:
+		var name := str(e["object"])
+		if name == BODY or name == PILOT or name in ANCHORS or name in ARMS or name in SHOTS:
+			found[name] = e
+	if not found.has(BODY) or not found.has(PILOT) or not found.has_all(ANCHORS):
+		return []
+	var boss: BossActor = load("res://levels/peak_panic/act_2/boss/fang_vehicle.gd").new()
+	boss.call("_setup", found)
+	for e: Dictionary in found.values():
+		inert.erase(e)
+	return [boss]
+
+
+func _setup(found: Dictionary) -> void:
+	var body: Dictionary = found[BODY]
+	id = int(body["id"])
+	object_name = BODY
+	kind = "enemy"
+	spawn_x = int(body["x"])
+	spawn_y = int(body["y"])
+	_home = Vector2i(spawn_x, spawn_y)
+	_pilot_id = int(found[PILOT]["id"])
+	_pilot_home = Vector2i(int(found[PILOT]["x"]), int(found[PILOT]["y"]))
+	for anchor: String in ANCHORS:
+		_claw_homes.append(Vector2i(int(found[anchor]["x"]), int(found[anchor]["y"])))
+	arena = FangBoss.create(-1, "fangstart", 0, 0)
+	_load_state()
+
+
+## #163 / #164: estado recién cargado.
+func _load_state() -> void:
+	x = _home.x
+	y = _home.y
+	claws.clear()
+	for i in _claw_homes.size():
+		var c := Claw.new()
+		c.side = 1 if i == 0 else -1
+		c.home = _claw_homes[i]
+		c.base5 = c.home.y * C.PP_FANG2_FIFTHS
+		c.x = c.home.x
+		c.y = c.home.y
+		claws.append(c)
+	hits_left = C.PP_FANG2_HITS
+	invuln = 0
+	defeat_ticks = 0
+	emerged = false
+	wrecked = false
+	flash_on = false
+	pilot_x = _pilot_home.x
+	pilot_y = _pilot_home.y
+	pilot_gone = false
+	shake_ticks = 0
+	shake = Vector2i.ZERO
+	shots = []
+	sparks = []
+	waves = []
+	chunks = []
+	_booted = false
+	_speed5 = 0
+	_cool = 0
+	_rest = 0
+	_delay = 0
+	_jump_armed = true
+	_pilot_speed5 = 0
+	_pilot_base5 = _pilot_home.y * C.PP_FANG2_FIFTHS
+	_pilot_angle = 0
+	_music_started = false
+	_timers = {}
+
+
+# --- Interfaz de jefe ----------------------------------------------------------
+
+func steps_early() -> bool:
+	return true
+
+
+func ends_act() -> bool:
+	return false
+
+
+func preload_track() -> String:
+	return C.PP_FANG2_MUSIC
+
+
+func shake_offset() -> Vector2i:
+	return shake
+
+
+func confines_players() -> bool:
+	return arena.confines_players()
+
+
+func is_defeated() -> bool:
+	return hits_left <= 0
+
+
+func is_beaten_behind(pos: Vector2i, level: Level) -> bool:
+	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
+	return hits_left <= 0 and start.has_area() and pos.x >= start.position.x
+
+
+func mark_beaten() -> void:
+	arena.consumed = true
+	hits_left = 0
+	defeat_ticks = C.PP_FANG2_DEFEAT_END
+	wrecked = true
+	pilot_gone = true
+
+
+func release(camera: PixelCamera) -> void:
+	arena.release(camera)
+
+
+func on_player_removed(p: Player) -> void:
+	arena.on_player_removed(p)
+
+
+## La arena decide si la pelea se reinicia; si lo hace, aquí también.
+func on_player_respawn(p: Player, level: Level) -> void:
+	var was_started := arena.entry_started
+	arena.on_player_respawn(p, level)
+	if was_started and not arena.entry_started:
+		if _music_started:
+			music_requested.emit("stop", C.PP_FANG2_MUSIC, 0)
+		if level_volume != entry_volume:
+			_set_level_volume(entry_volume)
+		_load_state()
+
+
+func layout_ids() -> Array:
+	return [id, _pilot_id]
+
+
+# --- Tick -----------------------------------------------------------------------
+
+## Un tick, en el orden de los eventos.
+func step(level: Node) -> void:
+	var lv := level as Level
+	_boot(lv)
+	arena._pick_lead(lv)
+	arena._step_entry(lv)
+	arena._step_camera(lv)
+	_step_claw_positions()
+	_step_pilot(lv)
+	_step_slam()
+	_step_sink(lv)
+	_step_claw(lv, claws[0], claws[1])
+	_step_claw(lv, claws[1], claws[0])
+	_step_shots(lv)
+	_step_sparks(lv)
+	_step_contacts(lv)
+	if invuln > 0:  # #216
+		invuln -= 1
+	_step_defeat(lv)
+	_step_music()
+	_step_chunks(lv)
+	_step_shake(lv)
+
+
+## Estado de la pelea, para comparar corridas tick a tick.
+func snapshot() -> Array:
+	return [x, y, hits_left, invuln, defeat_ticks, _speed5, _cool, _rest, _period, _delay,
+		claws.map(func(c: Claw) -> Array: return [c.x, c.y, c.opening, c.charge, c.wait]),
+		shots.map(func(s: Dictionary) -> Array: return [s["x"], s["y"], s["falling"]]),
+		sparks.size(), waves.size(), chunks.size(), level_volume, shake, pilot_y]
+
+
+## #163: valores que dependen del nivel.
+func _boot(level: Level) -> void:
+	if _booted:
+		return
+	_booted = true
+	_period = C.PP_FANG2_FIRST_WAIT + level.next_random(C.PP_FANG2_FIRST_WAIT_RAND)
+	entry_volume = level.zone.music_volume
+	level_volume = entry_volume
+	_level_track = level.zone.music_track
+
+
+# --- Vehículo (#165-#178) -------------------------------------------------------
+
+## #165 / #166: balanceo de las anclas.
+func _step_claw_positions() -> void:
+	for c: Claw in claws:
+		if hits_left > 0:
+			c.x = c.home.x + c.side * int(_cos(c.swing) * C.PP_FANG2_SWING_X)
+			c.y = int(float(c.base5) / C.PP_FANG2_FIFTHS
+				+ c.side * _sin(c.lift / 2.0) * C.PP_FANG2_SWING_Y)
+		c.swing = (c.swing + C.PP_FANG2_SWING_STEP) % 360
+		c.lift = (c.lift + C.PP_FANG2_LIFT_STEP_HALF) % 720
+
+
+## #166-#168: Fang flota en su navecilla y se va hacia arriba al empezar.
+func _step_pilot(level: Level) -> void:
+	if pilot_gone:
+		return
+	_pilot_base5 -= _pilot_speed5
+	pilot_y = int(float(_pilot_base5) / C.PP_FANG2_FIFTHS + _cos(_pilot_angle) * C.PP_FANG2_PILOT_BOB)
+	_pilot_angle = (_pilot_angle + C.PP_FANG2_PILOT_STEP) % 360
+	if not arena.fight_on:
+		return
+	if pilot_y < _view(level).position.y - C.PP_FANG2_PILOT_GONE_ABOVE:
+		pilot_gone = true
+	elif _pilot_speed5 < C.PP_FANG2_PILOT_MAX5:
+		_pilot_speed5 += 1
+
+
+## #169-#173 y #178: el salto del cuerpo y el golpe al tocar fondo.
+func _step_slam() -> void:
+	var alive := hits_left > 0
+	var fighting := arena.fight_on
+	var jump := alive and fighting and _delay >= C.PP_FANG2_EMERGE_DELAY and _cool == 0
+	if jump and _jump_armed:  # #169 (una vez)
+		_speed5 = C.PP_FANG2_JUMP_SPEED5
+		emerged = true
+	_jump_armed = not jump
+	if not fighting or not alive:
+		return
+	var slammed := _cool > 0  # bandera 1
+	if _delay >= C.PP_FANG2_EMERGE_DELAY and not slammed and _speed5 < C.PP_FANG2_JUMP_END5:
+		_speed5 += 1
+	if not slammed and _speed5 >= C.PP_FANG2_JUMP_END5:  # #171
+		_cool = 1
+		_speed5 = 0
+		_impact()
+	elif slammed:  # #173
+		_cool += 1
+	else:  # #172
+		y += floori(float(_speed5) / C.PP_FANG2_FIFTHS)
+		for c: Claw in claws:
+			c.base5 += _speed5 * C.PP_FANG2_CLAW_JUMP_SCALE
+	if _delay < C.PP_FANG2_EMERGE_DELAY:
+		_delay += 1
+
+
+## #171: sonido y sacudida del golpe.
+func _impact() -> void:
+	sound_requested.emit(C.PP_FANG2_SOUND_IMPACT)
+	shake_ticks = C.PP_FANG2_SHAKE_TICKS
+
+
+## #174-#177: vuelta al reposo y espera hasta el siguiente salto.
+func _step_sink(level: Level) -> void:
+	if hits_left <= 0:
+		return
+	if _cool > C.PP_FANG2_SINK_AFTER:
+		if claws[0].y < claws[0].home.y:
+			for c: Claw in claws:
+				c.base5 += C.PP_FANG2_FIFTHS
+		if y < _home.y:
+			y += 1
+	if y >= _home.y:
+		_rest += 1
+	if _rest > _period:
+		_speed5 = 0
+		_rest = 0
+		_cool = 0
+		_period = C.PP_FANG2_WAIT + level.next_random(C.PP_FANG2_WAIT_RAND)
+
+
+# --- Pinzas (#179-#196) ---------------------------------------------------------
+
+## #179-#196: la pinza se abre mientras está arriba y, abierta del todo,
+## dispara y retrocede.
+func _step_claw(level: Level, c: Claw, other: Claw) -> void:
+	var floor_y := c.home.y
+	if hits_left > 0 and arena.fight_on and other.y > floor_y and c.y < floor_y:
+		c.wait += 1
+	if c.y > floor_y:
+		c.wait = 0
+		c.fired = false
+	if c.opening < C.PP_FANG2_OPEN_MAX and c.wait > C.PP_FANG2_OPEN_AFTER:
+		c.opening += C.PP_FANG2_OPEN_STEP
+	if c.opening > 0 and c.wait == 0:
+		c.opening -= C.PP_FANG2_OPEN_STEP
+	if not c.fired and c.opening == C.PP_FANG2_OPEN_MAX:
+		c.charge += 1
+	if c.charge <= C.PP_FANG2_CHARGE:
+		return
+	c.base5 += c.recoil5
+	if hits_left > 0 and not c.shooting:
+		c.shooting = true
+		c.recoil5 = C.PP_FANG2_RECOIL5
+		shots.append({"side": c.side, "x": c.x, "y": c.y + C.PP_FANG2_SHOT_DY, "falling": false})
+		sound_requested.emit(C.PP_FANG2_SOUND_SHOT)
+	if c.recoil5 > -C.PP_FANG2_RECOIL5:
+		c.recoil5 -= 1
+	if c.recoil5 <= -C.PP_FANG2_RECOIL5:
+		c.fired = true
+		c.charge = 0
+		c.recoil5 = 0
+		c.shooting = false
+
+
+# --- Balas, chispas y ondas (#197-#207, #2511-#2517) ----------------------------
+
+## Suben hasta salir por arriba y vuelven a caer cerca del jefe (#201-#204).
+func _step_shots(level: Level) -> void:
+	var view := _view(level)
+	var keep: Array = []
+	for s: Dictionary in shots:
+		s["y"] += C.PP_FANG2_SHOT_SPEED if s["falling"] else -C.PP_FANG2_SHOT_SPEED
+		if not s["falling"] and s["y"] < view.position.y - C.PP_FANG2_SHOT_TURN_ABOVE:
+			s["x"] = x - C.PP_FANG2_DROP_STEP + level.next_random(C.PP_FANG2_DROP_SLOTS) \
+				* C.PP_FANG2_DROP_STEP
+			s["falling"] = true
+		elif s["falling"] and BossCombat.in_floor(level, s["x"], s["y"]):
+			_explode_shot(level, s)
+			continue
+		elif s["y"] > level.collision_map.height_px:
+			continue
+		keep.append(s)
+	shots = keep
+
+
+## #203 / #204 y #2511 / #2513: explosión y sus tres 'Explosion 2'.
+func _explode_shot(level: Level, s: Dictionary) -> void:
+	effect_requested.emit("Effects_Explosion01", Vector2i(s["x"], s["y"]))
+	shake_ticks = C.PP_FANG2_SHAKE_TICKS
+	sound_requested.emit(C.PP_FANG2_SOUND_BOOM)
+	for i in C.PP_FANG2_WAVE_COUNT:
+		var speed: int = C.PP_FANG2_WAVE_SPEED_BASE + level.next_random(C.PP_FANG2_WAVE_SPEED_RAND)
+		var left := level.next_random(2) == 1
+		waves.append({"x_sub": int(s["x"]) << C.SUBPIXEL_SHIFT, "x": s["x"], "y": s["y"],
+			"vx": (-speed if left else speed) * C.PP_FANG2_SPEED_UNIT,
+			"a": -(C.PP_FANG2_WAVE_VY_BASE + level.next_random(C.PP_FANG2_WAVE_VY_RAND))})
+
+
+func _next_serial() -> int:
+	_serial += 1
+	return _serial
+
+
+## #197-#200 y #207: una chispa por bala y por onda cada tick; se acaban con su
+## animación.
+func _step_sparks(level: Level) -> void:
+	var keep: Array = []
+	for s: Dictionary in sparks:
+		s["age"] += 1
+		if s["age"] < C.PP_FANG2_SPARK_TICKS:
+			keep.append(s)
+	sparks = keep
+	for s: Dictionary in shots:
+		var dx: int = level.next_random(C.PP_FANG2_SPARK_SPREAD) - C.PP_FANG2_SPARK_SPREAD / 2
+		var dy: int = level.next_random(C.PP_FANG2_SPARK_SPREAD) - C.PP_FANG2_SPARK_SPREAD / 2
+		sparks.append({"kind": "shot_l" if s["side"] > 0 else "shot_r",
+			"x": int(s["x"]) + dx, "y": int(s["y"]) + dy, "age": 0, "n": _next_serial()})
+	var bottom := _view(level).end.y + C.PP_FANG2_WAVE_BOTTOM_MARGIN
+	var alive: Array = []
+	for w: Dictionary in waves:
+		if arena.fight_on and hits_left > 0:
+			sparks.append({"kind": "wave", "x": w["x"], "y": w["y"], "age": 0, "n": _next_serial()})
+		w["x_sub"] += w["vx"]
+		w["x"] = int(w["x_sub"]) >> C.SUBPIXEL_SHIFT
+		w["a"] += 1
+		w["y"] += int(w["a"]) / C.PP_FANG2_WAVE_VY_DIV
+		if w["y"] <= bottom:
+			alive.append(w)
+	waves = alive
+
+
+# --- Contactos (#208-#215) ------------------------------------------------------
+
+func body_rect() -> Rect2i:
+	return Rect2i(x - C.PP_FANG2_BODY_HOT_X, y - C.PP_FANG2_BODY_HOT_Y,
+		C.PP_FANG2_BODY_W, C.PP_FANG2_BODY_H)
+
+
+func spark_rect(s: Dictionary) -> Rect2i:
+	var half: int = C.PP_FANG2_WAVE_HALF if s["kind"] == "wave" else C.PP_FANG2_SPARK_HALF
+	return Rect2i(int(s["x"]) - half, int(s["y"]) - half, half * 2 + 1, half * 2 + 1)
+
+
+func _step_contacts(level: Level) -> void:
+	if not arena.fight_on or hits_left <= 0:
+		return
+	for p: Player in level.players:
+		if not _alive(p):
+			continue
+		var sensor := LevelTriggers.character_sensor_box(p)
+		for s: Dictionary in sparks:
+			if sensor.intersects(spark_rect(s)):
+				PlayerHealth.touch_chk_hurt(p, int(s["x"]), level)
+				break
+		var body := body_rect()
+		if not emerged or not sensor.intersects(body):
+			continue
+		if not BossCombat.is_attacking(p):  # #211
+			PlayerHealth.touch_chk_hurt(p, body.get_center().x, level)
+		elif invuln == 0 and hits_left > 0:
+			_take_hit(p, body)
+
+
+## #212-#215. En el aire el original solo llega a #213 (#214 / #215 quedan
+## muertos porque #213 ya puso P): aquí el rebote sale además según el lado.
+func _take_hit(p: Player, body: Rect2i) -> void:
+	if p.grounded:
+		BossCombat.set_speed_x(p, -BossCombat.speed_x(p) * C.PP_FANG2_BOUNCE_GROUND_TENTHS / 10)
+	else:
+		var from_left := BossCombat.side_sensor(p, -1).intersects(body)
+		var from_right := BossCombat.side_sensor(p, 1).intersects(body)
+		p.ysp = mini(-p.ysp, C.PP_FANG2_BOUNCE_Y)
+		if from_left:
+			p.xsp = C.PP_FANG2_BOUNCE_X
+		elif from_right:
+			p.xsp = -C.PP_FANG2_BOUNCE_X
+	hits_left -= 1
+	invuln = C.PP_FANG2_HIT_INVULN
+	sound_requested.emit(C.PP_FANG2_SOUND_HIT)
+
+
+# --- Derrota (#218-#234) --------------------------------------------------------
+
+func _step_defeat(level: Level) -> void:
+	var fired := {}
+	for ms: int in C.PP_FANG2_EVERY_MS:
+		var limit := ms * C.FANG_TICKS_PER_SECOND
+		var acc: int = int(_timers.get(ms, 0)) + C.FANG_TIMER_PER_TICK
+		fired[ms] = acc >= limit
+		_timers[ms] = acc - limit if acc >= limit else acc
+	if hits_left > 0:
+		return
+	defeat_ticks += 1
+	if defeat_ticks < C.PP_FANG2_DEFEAT_FLASH:
+		_defeat_explosions(level, fired)
+	elif defeat_ticks == C.PP_FANG2_DEFEAT_FLASH:  # #227
+		sound_requested.emit(C.PP_FANG2_SOUND_BOOM)
+		music_requested.emit("stop", C.PP_FANG2_MUSIC, 0)
+		flash_on = true
+	elif defeat_ticks == C.PP_FANG2_DEFEAT_END:
+		_wreck(level)
+
+
+## #219-#223 y #229-#234.
+func _defeat_explosions(level: Level, fired: Dictionary) -> void:
+	if fired[C.PP_FANG2_EVERY_MS[0]]:
+		sound_requested.emit(C.PP_FANG2_SOUND_HIT)
+		for anchor: Vector2i in [Vector2i(x, y + 3), Vector2i(claws[1].x, claws[1].y - 30),
+				Vector2i(claws[0].x, claws[0].y - 30)]:
+			var dx: int = level.next_random(C.PP_FANG2_BURST_W) - C.PP_FANG2_BURST_W / 2
+			var dy: int = level.next_random(C.PP_FANG2_BURST_H) - C.PP_FANG2_BURST_H / 2
+			effect_requested.emit("crabexplode1", anchor + Vector2i(dx, dy))
+	for i in C.PP_FANG2_BLASTS.size():
+		if fired[C.PP_FANG2_EVERY_MS[i + 1]]:
+			effect_requested.emit("Effects_Explosion01", Vector2i(x, y) + C.PP_FANG2_BLASTS[i])
+
+
+## #228 y #253: el vehículo se rompe y la cámara vuelve.
+func _wreck(level: Level) -> void:
+	flash_on = false
+	wrecked = true
+	for piece: Array in C.PP_FANG2_CHUNKS:
+		var at := Vector2i(x, y) + Vector2i(piece[1], piece[2])
+		var speed: int = C.PP_FANG2_CHUNK_SPEED_BASE + level.next_random(C.PP_FANG2_CHUNK_SPEED_RAND)
+		var left := level.next_random(2) == 1
+		chunks.append({"handle": piece[0], "x_sub": at.x << C.SUBPIXEL_SHIFT, "x": at.x, "y": at.y,
+			"y5": at.y * C.PP_FANG2_FIFTHS,
+			"vx": (-speed if left else speed) * C.PP_FANG2_SPEED_UNIT,
+			"vy5": -(C.PP_FANG2_CHUNK_VY_BASE + level.next_random(C.PP_FANG2_CHUNK_VY_RAND))
+				* C.PP_FANG2_FIFTHS,
+			"angle": level.next_random(360), "n": _next_serial()})
+	if arena.fight_on and not arena.consumed:
+		arena.fight_on = false
+		arena.returning = true
+		arena.consumed = true
+
+
+## #254, #255 y #259-#261.
+func _step_chunks(level: Level) -> void:
+	if chunks.is_empty():
+		return
+	var bottom := _view(level).end.y + C.PP_FANG2_CHUNK_BOTTOM_MARGIN
+	var keep: Array = []
+	for d: Dictionary in chunks:
+		d["x_sub"] += d["vx"]
+		d["x"] = int(d["x_sub"]) >> C.SUBPIXEL_SHIFT
+		d["vy5"] += 1
+		d["y"] = floori(float(d["y5"]) / C.PP_FANG2_FIFTHS)
+		d["y5"] += d["vy5"]
+		d["angle"] = (int(d["angle"]) + C.PP_FANG2_CHUNK_SPIN) % 360
+		if d["y"] <= bottom:
+			keep.append(d)
+	chunks = keep
+
+
+# --- Música y sacudida ----------------------------------------------------------
+
+## #224-#226: funde la música del nivel, pone la del jefe y la devuelve.
+func _step_music() -> void:
+	if not arena.entry_started:
+		return
+	if defeat_ticks < C.PP_FANG2_DEFEAT_END and level_volume > 0:
+		_set_level_volume(level_volume - 1)
+	if level_volume == 0 and not _music_started:
+		_music_started = true
+		music_requested.emit("play", C.PP_FANG2_MUSIC, C.PP_FANG2_MUSIC_VOLUME)
+	if defeat_ticks > C.PP_FANG2_DEFEAT_END and level_volume < entry_volume:
+		_set_level_volume(level_volume + 1)
+
+
+func _set_level_volume(v: int) -> void:
+	level_volume = v
+	music_requested.emit("channel_volume", _level_track, v)
+
+
+func _step_shake(level: Level) -> void:
+	if shake_ticks == 0:
+		shake = Vector2i.ZERO
+		return
+	shake_ticks -= 1
+	shake = Vector2i(level.next_random(C.FANG_SHAKE_RAND) - C.FANG_SHAKE_OFFSET,
+		level.next_random(C.FANG_SHAKE_RAND) - C.FANG_SHAKE_OFFSET)
+
+
+# --- Dibujo ---------------------------------------------------------------------
+
+## #216 / #217.
+func _anim() -> int:
+	return 1 if invuln > 0 else 0
+
+
+## Pieza que no está en el layout: la dibuja la vista por handle, en la capa del
+## vehículo. 'angle' (grados de Fusion) queda dado; la vista aún no gira piezas.
+func _piece(key: String, handle: int, pos: Vector2i, anim := 0, angle := 0.0) -> Dictionary:
+	return {"key": "pp_fang2_" + key, "handle": handle, "layer": C.PP_FANG2_LAYER,"x": pos.x, "y": pos.y,
+		"anim": anim, "angle": angle}
+
+
+## #165 / #166.
+func _arm_parts() -> Array:
+	var left := claws[0]
+	var right := claws[1]
+	var sway_l := _cos(left.swing) * C.PP_FANG2_SWING_X
+	var sway_r := _cos(right.swing) * C.PP_FANG2_SWING_X
+	var at_l := Vector2i(left.x, left.y)
+	var at_r := Vector2i(right.x, right.y)
+	var jaw := C.PP_FANG2_JAW_OFFSET
+	return [
+		_piece("lclaw_r", C.PP_FANG2_HANDLE_LCLAW_R, at_l, _anim(), -left.opening - sway_l),
+		_piece("lclaw_l", C.PP_FANG2_HANDLE_LCLAW_L, at_l + jaw, _anim(), left.opening - sway_l),
+		_piece("rclaw_l", C.PP_FANG2_HANDLE_RCLAW_L, at_r, _anim(), right.opening + sway_r),
+		_piece("rclaw_r", C.PP_FANG2_HANDLE_RCLAW_R, at_r + jaw * Vector2i(-1, 1), _anim(),
+			-right.opening + sway_r),
+	]
+
+
+## De atrás hacia delante: toberas (#143, al fondo), cuerpo, brazos, navecilla,
+## chispas y restos.
+func visible_parts() -> Array:
+	var out: Array = []
+	var whole := not wrecked
+	if whole and emerged:
+		for i in C.PP_FANG2_HANDLE_JETS.size():
+			var dx := C.PP_FANG2_JET_OFFSET.x * (1 if i == 0 else -1)
+			out.append(_piece("jet%d" % i, C.PP_FANG2_HANDLE_JETS[i],
+				Vector2i(x + dx, y + C.PP_FANG2_JET_OFFSET.y)))
+	out.append({"key": "pp_fang2_body", "id": id, "x": x, "y": y, "shown": emerged and whole,
+		"anim": _anim()})
+	if whole:
+		out.append_array(_arm_parts())
+	out.append({"key": "pp_fang2_pilot", "id": _pilot_id, "x": pilot_x, "y": pilot_y,
+		"shown": not pilot_gone, "direction": DIR_LEFT})
+	for s: Dictionary in sparks:
+		out.append(_piece("s%d" % s["n"], C.PP_FANG2_SPARK_HANDLES[s["kind"]],
+			Vector2i(s["x"], s["y"]), C.PP_FANG2_SPARK_ANIM))
+	for d: Dictionary in chunks:
+		out.append(_piece("c%d" % d["n"], d["handle"], Vector2i(d["x"], d["y"]), 0, d["angle"]))
+	return out
+
+
+static func _cos(deg: float) -> float:
+	return cos(deg_to_rad(deg))
+
+
+static func _sin(deg: float) -> float:
+	return sin(deg_to_rad(deg))
