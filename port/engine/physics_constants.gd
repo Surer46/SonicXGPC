@@ -2746,9 +2746,10 @@ const FANG_ARENA_BLAST_W := 76
 const FANG_ARENA_BLAST_H := 71
 const FANG_ARENA_BLAST_HOT_X := 36
 const FANG_ARENA_BLAST_HOT_Y := 34
-## #170 / #171: olas leftattack / rightattack, borradas a 20 px fuera de la vista.
-## ESTIMADO: velocidad del movimiento integrado de Fusion (4 px/tick).
-const FANG_ARENA_WAVE_SPEED := 4
+## #167 / #170 / #171: olas leftattack / rightattack (movimiento Ball #4 del
+## .mfa, velocidad 30 -> 30/8 = 3,75 px/tick = 0x3c0 subpíxeles; borradas a
+## 20 px fuera de la vista).
+const FANG_ARENA_WAVE_SPEED := 0x3c0
 const FANG_ARENA_WAVE_MARGIN := 20
 ## #172-#178: estela snowtrailleft / snowtrailright en (0, 8) de la ola;
 ## alfa +4/tick, daña mientras < 64, se borra con >= 128. Imágenes 5406/5152:
@@ -2836,8 +2837,10 @@ const PP_FANG2_CHARGE := 30
 const PP_FANG2_RECOIL5 := 10
 ## #185: la bala nace en (0, -28) de la pinza.
 const PP_FANG2_SHOT_DY := -28
-## ESTIMADO: velocidad del movimiento de 'crab bullet' (no está en los eventos).
-const PP_FANG2_SHOT_SPEED := 8
+## #185 / #194 / #201 / #202: balas 'crab bullet' y 'crab bullet 2' (movimiento
+## Ball #4 del .mfa, dir 8 arriba y luego 24 abajo, velocidad 60 -> 60/8 =
+## 7,5 px/tick = 0x780 subpíxeles).
+const PP_FANG2_SHOT_SPEED := 0x780
 ## #201 / #202: cae 400 px sobre la vista, en x = jefe - 100 + azar(3) * 100.
 const PP_FANG2_SHOT_TURN_ABOVE := 400
 const PP_FANG2_DROP_STEP := 100
@@ -2892,6 +2895,14 @@ const PP_FANG2_DEFEAT_END := 120
 ## #228: [handle, dx, dy] de 'bossmash 6', '7' y '8'.
 const PP_FANG2_CHUNKS := [[1681, 22, -40], [1681, -21, -32], [1685, -17, -39],
 	[1685, 19, -44], [1688, 4, -6], [1688, -8, -7]]
+## #269: al caer contra terreno con B > 2 (vy5 > 10), 'bossmash 7' (1685,
+## 48x40, hotspot 24,20) se parte en 'bossmash 9' (1612) y 'bossmash 10' (1616)
+## con explosión, sonido '39lo' y sacudida de 15 ticks.
+const PP_FANG2_CHUNK_7_HANDLE := 1685
+const PP_FANG2_CHUNK_7_BOTTOM_DY := 20
+const PP_FANG2_CHUNK_SPLIT_VY5 := 10
+const PP_FANG2_CHUNK_SPLIT_SHAKE := 15
+const PP_FANG2_CHUNK_7_SPLIT := [[1612, -5, 4], [1616, 7, -12]]
 ## #253 / #254: speed 2 + azar(7), B = -(3 + azar(8)), + 0,2 por tick.
 const PP_FANG2_CHUNK_SPEED_BASE := 2
 const PP_FANG2_CHUNK_SPEED_RAND := 7
