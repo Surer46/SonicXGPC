@@ -25,18 +25,15 @@ const INERT_ALLOWED := {
 	"Boss Cannon R": 1,
 	"Gimmick_HangingIdle_Sensor": 18,
 	"ZoneSkipDebug": 1,
-	# Falta: tabla que cae tras el jefe (#35-#38) y 'Active 16' (#1655-#1657).
+	# Falta: tabla que cae tras el jefe (#35-#38).
 	"Create snowboard": 1,
 	"Embedded Snowboard": 1,
-	"Active 16": 4,
 }
 ## Dentro de la arena de Eggman, a la derecha del disparador de su cámara.
 const ARENA := Vector2i(14040, 1340)
 const GIANT_RINGS := {33: Vector2i(1762, 59), 377: Vector2i(11809, 930), 645: Vector2i(2987, 1800)}
+## Sin el 576, que el original pone sobre el vacío (A437).
 const LAMP_IDS: Array[int] = [129, 198, 408, 564, 622]
-## Poste del original sin suelo debajo (14875, 1386), pasada la arena de Eggman,
-## donde la cámara del jefe no deja llegar. Pendiente de moverlo o quitarlo.
-const LAMP_OVER_VOID := 576
 
 
 static func _open(character: String) -> Node2D:
@@ -139,8 +136,7 @@ func test_nada_nuevo_sin_dueno_y_cada_lamp_post_tiene_suelo() -> Variant:
 		var p: Player = level.players[0]
 		var map := Rect2i(0, 0, level.collision_map.width_px, level.collision_map.height_px)
 		errors += _unclaimed(level, character)
-		var lamps: Array = level.lamp_posts.filter(
-				func(l: LampPost) -> bool: return l.id != LAMP_OVER_VOID)
+		var lamps: Array = level.lamp_posts
 		var ids: Array = lamps.map(func(l: LampPost) -> int: return l.id)
 		ids.sort()
 		if ids != LAMP_IDS:
