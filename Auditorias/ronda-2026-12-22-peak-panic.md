@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 15 · cerradas 6 · por revisar 0 · en curso o en cola 9
-- **Tokens de la ronda:** 1 841 590
-- **Actualizado:** 2026-12-26 19:53
+- **Tareas:** 15 · cerradas 7 · por revisar 0 · en curso o en cola 8
+- **Tokens de la ronda:** 1 910 627
+- **Actualizado:** 2026-12-26 20:09
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -19,5 +19,5 @@
 | T369 | A379: Peak Panic: bloque flotante y nube esponjosa | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T369.md) |
 | T370 | A380: Peak Panic: pinchos oscilantes y bola péndulo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T370.md) |
 | T371 | A381: Peak Panic: ajuste en GAME para el fondo remake | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T371.md) |
-| T372 | A382: Peak Panic: fondo nuevo del Acto 2, exterior con lago | corriendo | Neon | 3 | 0 | 9585 files changed, 551075 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T372.md) |
+| T372 | A382: Peak Panic: fondo nuevo del Acto 2, exterior con lago | aceptada | Neon | 3 | 69 037 | 9589 files changed, 551235 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T372.md) |
 | T373 | A383: Peak Panic: fondo nuevo del Acto 2, caverna bajo el agua | en cola | Neon | 1 | 0 | 9580 files changed, 550578 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T373.md) |
