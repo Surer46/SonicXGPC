@@ -47,9 +47,63 @@ class NotchKeepsFaceTest(unittest.TestCase):
         self.assertEqual(_wall_angle(frozenset(), True), 192)
         self.assertEqual(_wall_angle(self.RULES, True), 64)
 
-    def test_only_peak_panic_enables_the_rule(self) -> None:
-        self.assertEqual(build_collision.load_rules(zones.PEAK_PANIC.collision_cls_path), self.RULES)
+    def test_only_peak_panic_enables_the_rules(self) -> None:
+        self.assertEqual(
+            build_collision.load_rules(zones.PEAK_PANIC.collision_cls_path),
+            self.RULES | {build_collision.RULE_FILL_POCKETS},
+        )
         self.assertEqual(build_collision.load_rules(zones.FINAL_FALL.collision_cls_path), frozenset())
+
+
+def _with_hole(hole: tuple[int, int, int, int], top_pixel: bool = False) -> tuple[bytes, bytes]:
+    """A solid 80x80 block inside a 96x96 map, with one hole (x0, y0, x1, y1)."""
+    full = Image.new("L", (96, 96), 0)
+    draw = ImageDraw.Draw(full)
+    draw.rectangle([8, 8, 87, 87], fill=255)
+    draw.rectangle([hole[0], hole[1], hole[2] - 1, hole[3] - 1], fill=0)
+    top = Image.new("L", (96, 96), 0)
+    if top_pixel:
+        top.putpixel((hole[0], hole[1]), 255)
+    return full.tobytes(), top.tobytes()
+
+
+class FillEnclosedPocketsTest(unittest.TestCase):
+    def _filled(self, full: bytes, top: bytes) -> bytes:
+        return build_collision.fill_enclosed_pockets(full, top, 96, 96)
+
+    def test_small_sealed_pocket_becomes_solid(self) -> None:
+        full, top = _with_hole((20, 12, 39, 70))  # one pixel too narrow for the player
+        # Only the air around the block is left.
+        self.assertEqual(self._filled(full, top).count(0), 96 * 96 - 80 * 80)
+
+    def test_pocket_where_the_player_fits_is_kept(self) -> None:
+        full, top = _with_hole((20, 12, 40, 52))  # exactly 20x40
+        self.assertEqual(self._filled(full, top), full)
+
+    def test_open_pocket_is_kept(self) -> None:
+        full, top = _with_hole((20, 0, 30, 30))  # reaches the map border
+        self.assertEqual(self._filled(full, top), full)
+
+    def test_pocket_with_a_platform_is_kept(self) -> None:
+        full, top = _with_hole((20, 12, 30, 30), top_pixel=True)
+        self.assertEqual(self._filled(full, top), full)
+
+    def test_rule_is_off_unless_the_zone_asks_for_it(self) -> None:
+        full = Image.new("1", (SIZE, SIZE), 0)
+        draw = ImageDraw.Draw(full)
+        draw.rectangle([0, 16, SIZE - 1, SIZE - 1], fill=1)
+        draw.rectangle([18, 20, 25, 27], fill=0)  # a hole under the surface
+        empty = Image.new("1", (SIZE, SIZE), 0)
+        cells = []
+        for rules in (frozenset(), frozenset({build_collision.RULE_FILL_POCKETS})):
+            doc, _ = build_collision.build_collision_from_bitmaps(
+                SIZE, SIZE, full, full, empty, empty,
+                {"mfa": "synthetic", "frame_index": 0, "frame_name": "synthetic"},
+                rules=rules,
+            )
+            cells.append(doc["layers"]["A"][1][1])
+        self.assertEqual(cells[0], build_collision.EMPTY_INDEX)
+        self.assertNotEqual(cells[1], build_collision.EMPTY_INDEX)
 
 
 if __name__ == "__main__":
