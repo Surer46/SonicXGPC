@@ -160,7 +160,7 @@ func test_z_se_mantiene_al_salir_y_volver() -> Variant:
 	if _pieces_of(sc, w).is_empty():
 		bad.append("antes de salir no hay piezas de la rueda")
 	_check_pieces(sc, "colgado", bad)
-	# Salir de la vista: el jugador se suelta y se aleja más de WHEEL_RANGE.
+	# Salir de la vista: el jugador se suelta y se aleja.
 	p.release_hang()
 	p.set_pixel_position(anchor.x + 1000, anchor.y)
 	lv.camera.reset_to_target()

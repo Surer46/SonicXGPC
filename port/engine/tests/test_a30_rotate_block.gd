@@ -468,6 +468,7 @@ func test_efectos_sincronizados_con_rueda() -> Variant:
 	view.setup(lv)
 	var w: RotateWheel = lv.wheels[0]
 	_drop_on_bar(p, w.center)
+	lv.camera.reset_to_target()
 	var bad: Array = []
 	for t in 15:
 		lv.tick()
