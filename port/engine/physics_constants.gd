@@ -2623,6 +2623,56 @@ const PP_LAUNCHER_BOOST_DEN := 2
 const PP_LAUNCHER_MAX_UP := -0xF00           # #1035: tope -15
 const PP_LAUNCHER_MAX_DOWN := 0xA00          # #1036: tope 10
 
+## A393: Peak Panic, tabla de nieve (subpíxeles/tick salvo que se diga otra cosa).
+## Empieza solo con Sonic, con x < 14000 y entre 0,5 y 1,5 s de acto (A2 #281;
+## instante exacto SIN CONFIRMAR).
+const PP_SNOW_START_MAX_X := 14000
+const PP_SNOW_START_MIN_TICKS := 30
+const PP_SNOW_START_MAX_TICKS := 90
+## vx < 3: + 0,5 (#283). vx > 12: vuelve a 10 (#284). Cuesta arriba: - 0,09 (#285).
+const PP_SNOW_MIN_SPEED := 768
+const PP_SNOW_PUSH := 128
+const PP_SNOW_MAX_SPEED := 3072
+const PP_SNOW_RESET_SPEED := 2560
+const PP_SNOW_UPHILL_DRAG := 23
+## Grados de Fusion de las poses y del freno cuesta arriba (#285-#289).
+const PP_SNOW_UPHILL_END_DEG := 90
+const PP_SNOW_UP_END_DEG := 45
+const PP_SNOW_STEEP_DOWN_DEG := 270
+const PP_SNOW_GENTLE_DOWN_DEG := 325
+## Poses en el aire: vy < -2 subida; vy >= 1 bajada (#290, #292, #293).
+const PP_SNOW_AIR_UP_YSP := -512
+const PP_SNOW_AIR_DOWN_YSP := 256
+## Truco: vx > 4, vx x 1,2 (#308). Duración de la animación 37 a velocidad 15
+## con sus 13 cuadros (#294, #310; ESTIMADO).
+const PP_SNOW_TRICK_MIN_SPEED := 1024
+const PP_SNOW_TRICK_BOOST_PERCENT := 120
+const PP_SNOW_TRICK_TICKS := 87
+## Caída: vx = -2, vy = -4 (#296, #314).
+const PP_SNOW_FALL_XSP := -512
+const PP_SNOW_FALL_YSP := -1024
+## Active 20 (28 x 462, hotspot 14, 231) y rampa de truco (32 x 32, hotspot 0, 0).
+const PP_SNOW_OBSTACLE_HALF_W := 14
+const PP_SNOW_OBSTACLE_HALF_H := 231
+const PP_SNOW_RAMP_SIZE := 32
+## Tabla despedida (Active 19): vy = -(6 + azar(4)) px, + 0,3 y 8 grados por tick;
+## se borra 30 px bajo la vista (#299-#301).
+const PP_SNOW_THROWN_SPEED_BASE := 6
+const PP_SNOW_THROWN_SPEED_RAND := 4
+const PP_SNOW_THROWN_GRAVITY := 77
+const PP_SNOW_THROWN_SPIN_DEG := 8
+const PP_SNOW_THROWN_MARGIN := 30
+## Estela (snowtrail): suelo llano con vx > 4; + 4 de transparencia por tick y se
+## borra en 128; sale 2 px bajo los pies (#302-#304).
+const PP_SNOW_TRAIL_MIN_SPEED := 1024
+const PP_SNOW_TRAIL_FADE_STEP := 4
+const PP_SNOW_TRAIL_FADE_END := 128
+const PP_SNOW_TRAIL_BELOW_FEET := 2
+## Acto 1: la tabla cae tras el jefe desde Create snowboard (#36, #37). El
+## original usa un movimiento de Fusion sin volcar: caída con la gravedad del
+## aire (ESTIMADO). Se clava a esta altura sobre Embedded Snowboard.
+const PP_SNOW_DROP_GRAVITY := 56
+const PP_SNOW_DROP_LAND_ABOVE := 27
 # --- Peak Panic Acto 1: bloque flotante (A388; eventos A1 #53-#61) ---
 
 ## floatingblock (imagen 3441: 32 x 64, hotspot (16, 16)).
