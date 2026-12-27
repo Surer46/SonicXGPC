@@ -1,4 +1,5 @@
 extends RefCounted
+const ActCardStart := preload("res://levels/shared/act_card_start.gd")
 ## Tarjeta de acto de Peak Panic: sus imágenes y su montaje en la escena.
 ## Los textos «PEAK» y «PANIC» son los objetos "Active 50" y "Active 51" del
 ## original, dos imágenes superpuestas en la misma posición.
@@ -17,6 +18,4 @@ static func zone_image(act: int) -> String:
 
 ## Monta la tarjeta y pausa el nivel hasta que termina.
 static func start(parent: Node, level: Level, act: int) -> ActCard:
-	var starter: GDScript = load("res://levels/shared/act_card_start.gd")
-	var inst: RefCounted = starter.new()
-	return inst.call("start", parent, level, TITLE, zone_image(act)) as ActCard
+	return ActCardStart.start(parent, level, TITLE, zone_image(act)) as ActCard
