@@ -603,10 +603,12 @@ func test_giro_de_rotate_block() -> Variant:
 		bad.append("sin ancla")
 	else:
 		var center := Vector2(int(anchor["x"]), int(anchor["y"]))
-		p.set_pixel_position(int(center.x) + 300, int(center.y))
+		p.set_pixel_position(int(center.x) + 1000, int(center.y))
+		level.camera.reset_to_target()
 		v.tick()
 		var far := v.effects.count()
 		p.set_pixel_position(int(center.x) + 100, int(center.y))
+		level.camera.reset_to_target()
 		level.tick_count = 1
 		v.tick()
 		# [handle, radio, textura].
@@ -626,7 +628,8 @@ func test_giro_de_rotate_block() -> Variant:
 		var turned: Vector2 = v.effects.of_handle(253)[0].sprite.position - center
 		if turned != Vector2(0, 62):
 			bad.append("a los 90 grados: %s" % str(turned))
-		p.set_pixel_position(int(center.x) + 300, int(center.y))
+		p.set_pixel_position(int(center.x) + 1000, int(center.y))
+		level.camera.reset_to_target()
 		v.tick()
 		if far != 0 or v.effects.count() != 0 or v.effects.get_child_count() != 0:
 			bad.append("lejos: %d antes, %d después" % [far, v.effects.count()])
@@ -647,6 +650,7 @@ func test_rotate_block_con_otro_fondo() -> Variant:
 	if _texture(1022, 0) == _texture(1022, 1):
 		bad.append("las animaciones 0 y 1 no se distinguen")
 	p.set_pixel_position(int(center.x) + 100, int(center.y))
+	level.camera.reset_to_target()
 	# [background_state, animación]; vuelve a 0 al final.
 	for c: Array in [[0, 0], [1, 1], [2, 1], [0, 0]]:
 		level.triggers.background_state = c[0]

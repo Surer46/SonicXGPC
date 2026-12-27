@@ -46,6 +46,7 @@ func _check(scene: PackedScene, cases: Array) -> Variant:
 		return "el acto no tiene ruedas"
 	var center: Vector2i = level.wheels[0].center
 	sc.player.set_pixel_position(center.x + 100, center.y)
+	level.camera.reset_to_target()
 	var view := LevelObjectsView.new()
 	view.culling = false
 	view.setup(level)

@@ -170,8 +170,6 @@ const BOSS_FLASH_Z := 50
 # ESTIMADO: el valor de M se toma como duración en ticks, como en los jefes.
 const SHAKE_PX := 3
 # --- Rueda de Rotate Block (G208 #1907-#1910) --------------------------------
-## #1910: solo con |X del ancla - X del jugador| < 240.
-const WHEEL_RANGE := 240
 ## [handle, radio] de Active 7, Active 6 y Active 4 (#1909); #1908 crea 4 de
 ## cada uno (PhysicsC.ROTATE_ARMS); el giro es de RotateWheel.
 const WHEEL_SPOKES := [[273, 32], [264, 48], [253, PhysicsC.ROTATE_HANG_RADIUS]]
@@ -288,7 +286,7 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_mirror_sparkles()
 	_mirror_debris()
 	_mirror_bosses()
-	_mirror_wheels(near_rect, culling)
+	_mirror_wheels(near_rect)
 	_step_boss_flash()
 	_step_shield_flash()
 	_step_shake()
@@ -570,16 +568,17 @@ func _mirror_debris() -> void:
 				rock.sprite.rotation = -deg_to_rad(ch.angle_c)
 
 
-## Bloque y brazos que giran en cada ancla con un jugador cerca. El giro y las
+## Bloque y brazos que giran en cada ancla que ve la cámara. El giro y las
 ## posiciones son los de la rueda física (RotateWheel, A30). En el original hay una sola rueda, que salta de ancla en
 ## ancla; aquí cada ancla tiene la suya (DECISIONES.md, A28). Sin culling de
-## creación habría 13 sprites por cada ancla del mapa.
-func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
+## creación habría 13 sprites por cada ancla del mapa. El original pide además al
+## jugador a menos de 240 px (#1910): en pantallas anchas aparecía ya a la vista.
+func _mirror_wheels(near_rect: Rect2i) -> void:
 	var margin: int = WHEEL_SPOKES[-1][1]
 	var block_anim := _level.wheel_block_anim()
 	for w: RotateWheel in _level.wheels:
 		var center := w.center
-		if not _player_near_x(center.x, WHEEL_RANGE) or (culling and not near_rect.grow(2 * margin).has_point(center)):
+		if not near_rect.grow(2 * margin).has_point(center):
 			continue
 		var id := w.id
 		for spoke: Array in WHEEL_SPOKES:
@@ -591,13 +590,6 @@ func _mirror_wheels(near_rect: Rect2i, culling: bool) -> void:
 		var block := _mirror("block%d_%d" % [id, block_anim], HANDLE_ROTATE_BLOCK, DIR_RIGHT, center.x, center.y, block_anim)
 		if block != null:
 			block.sprite.z_index = WHEEL_Z
-
-
-func _player_near_x(px: int, reach: int) -> bool:
-	for p: Player in _level.players:
-		if absi(px - p.pixel_x()) < reach:
-			return true
-	return false
 
 
 func _player_near_rect(px: int, py: int, rx: int, ry: int) -> bool:
