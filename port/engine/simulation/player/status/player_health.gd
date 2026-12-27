@@ -25,17 +25,17 @@ const SHIELD_LIGHTNING := 3
 const SHIELD_AQUA := 4
 
 
-## Touch_ChkHurt / Touch_ChkHurt2: el golpe no cuenta con invencibilidad,
-## invulnerable_time != 0 o rutina >= 4 (herido, muerto o fuera).
+## Touch_ChkHurt / Touch_ChkHurt2: el golpe no cuenta con invencibilidad, en
+## forma Super, invulnerable_time != 0 o rutina >= 4 (herido, muerto o fuera).
 static func can_be_hurt(p: Player) -> bool:
-	return not (p.hurt or p.dead or p.invincible or p.invulnerable_time != 0)
+	return not (p.hurt or p.dead or p.invincible or p.super_form.active or p.invulnerable_time != 0)
 
 
 ## HurtCharacter. src_x = x del objeto que hace daño (a2). level (puede ser
 ## null en pruebas sin nivel) recibe los anillos perdidos (Obj37). Con escudo
 ## se pierde el escudo y no los anillos; sin anillos ni escudo, KillCharacter.
 static func hurt(p: Player, src_x: int, level: Level) -> void:
-	if p.dead or p.hurt:
+	if p.dead or p.hurt or p.super_form.active:
 		return
 	if p.frozen:
 		PlayerFreeze.knock_back(p)
@@ -98,6 +98,7 @@ static func kill(p: Player) -> void:
 	p.feather = false
 	p.hurt = false
 	p.dead = true
+	p.super_form.revert()
 	_reset_in_air(p)
 	p.ysp = C.DEATH_Y_VEL
 	p.xsp = 0

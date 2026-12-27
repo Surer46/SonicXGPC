@@ -148,6 +148,11 @@ var water_level: WaterLevel = null
 var underwater := false
 ## A393: montado en una tabla (PlayerBoard).
 var board := PlayerBoard.new()
+## A467: forma Super (PlayerSuper). La vista se conecta a sus señales.
+var super_form := PlayerSuper.new()
+## La partida permite transformarse (las siete esmeraldas). Lo pone el Level; un
+## jugador suelto no puede hasta que alguien lo ponga.
+var super_allowed := false
 ## Segundos de aire (air_left). Se repone a AIR_START al entrar, al salir y al
 ## ahogarse (ResumeMusic).
 var air_left := C.AIR_START
@@ -385,11 +390,14 @@ func step() -> void:
 	# Rebote de burbuja sobre un objeto sólido: el aterrizaje fue después del
 	# step() anterior.
 	character.rebound_before_move(self)
+	super_form.try_start(self, input)
+	# Transformándose queda quieto en el aire: ni modos ni gravedad.
+	var transforming := super_form.hold()
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
 	if hang_wheel != null:
 		PlayerHang.hang_step(self, input)
-	elif not drowning:
+	elif not drowning and not transforming:
 		var from_x := x_sub
 		var from_y := y_sub
 		var on_ramp := ramp != null
@@ -412,6 +420,7 @@ func step() -> void:
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
+	super_form.spend(self)
 	PlayerTerrain.layer_switchers(self)
 	PlayerLook.record_pos(self)
 	PlayerWater.water(self)
@@ -433,6 +442,9 @@ func step() -> void:
 ## movimiento del tick.
 func _cancel_lost_states() -> void:
 	character.cancel_lost_states(self)
+	# El ahogo pone dead sin pasar por PlayerHealth.kill.
+	if dead or drowning:
+		super_form.revert()
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if hang_wheel != null and (dead or hurt or drowning or control_locked):
@@ -455,6 +467,7 @@ func reset_abilities() -> void:
 	ramp_pos = 0
 	in_roll_tunnel = false
 	board.reset()
+	super_form.revert()
 	character.reset(self)
 	release_hang()
 	PlayerFreeze.thaw(self)
@@ -486,9 +499,10 @@ func release_hang() -> void:
 	PlayerHang.release_hang(self)
 
 
-## Ver CharacterMoves.is_boosting.
+## true si destruye badniks con solo tocarlos: forma Super o un impulso propio
+## (CharacterMoves.is_boosting).
 func is_boosting() -> bool:
-	return character.is_boosting(self)
+	return super_form.active or character.is_boosting(self)
 
 
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
