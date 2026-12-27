@@ -2668,6 +2668,33 @@ const PP_SNOW_TRAIL_MIN_SPEED := 1024
 const PP_SNOW_TRAIL_FADE_STEP := 4
 const PP_SNOW_TRAIL_FADE_END := 128
 const PP_SNOW_TRAIL_BELOW_FEET := 2
+## Música de la tabla: volumen del canal (#2204); al caer baja 2 por tick y a los
+## 80 ticks vuelve la del nivel (#305, #306).
+const PP_SNOW_MUSIC_VOLUME := 64
+const PP_SNOW_MUSIC_FADE_STEP := 2
+const PP_SNOW_MUSIC_OFF_TICKS := 80
+## Nieve que cae (#363-#370): un copo cada 80 ms (4,8 -> 5 ticks) hasta 40, con
+## el jugador por encima de agua + 120.
+const PP_SNOWFALL_EVERY_TICKS := 5
+const PP_SNOWFALL_MAX := 40
+const PP_SNOWFALL_WATER_MARGIN := 120
+## Nace 10 px sobre la vista, hasta 30 más abajo (#364).
+const PP_SNOWFALL_SPAWN_ABOVE := 10
+const PP_SNOWFALL_SPAWN_SPREAD := 30
+## Fuera de la vista por este margen reaparece por el lado contrario, a este otro
+## del borde (#366-#369).
+const PP_SNOWFALL_OUT_MARGIN := 20
+const PP_SNOWFALL_BACK_MARGIN := 10
+## Caída 2-3 px/tick, vaivén de radio 2-6, giro 3-7 grados y 2 dibujos (#364).
+const PP_SNOWFALL_FALL_BASE := 2
+const PP_SNOWFALL_FALL_RAND := 2
+const PP_SNOWFALL_RADIUS_BASE := 2
+const PP_SNOWFALL_RADIUS_RAND := 5
+const PP_SNOWFALL_TURN_BASE := 3
+const PP_SNOWFALL_TURN_RAND := 5
+const PP_SNOWFALL_ANIMS := 2
+## Semilla del azar propio: es decoración y no gasta el del nivel.
+const PP_SNOWFALL_SEED := 1625
 ## Acto 1: la tabla cae tras el jefe desde Create snowboard (#36, #37). El
 ## original usa un movimiento de Fusion sin volcar: caída con la gravedad del
 ## aire (ESTIMADO). Se clava a esta altura sobre Embedded Snowboard.

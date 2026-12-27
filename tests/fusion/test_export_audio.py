@@ -309,12 +309,12 @@ class TestExportedAudio(unittest.TestCase):
             (AUDIO_DIR / "audio.json").read_text(encoding="utf-8")
         )
 
-    def test_schema_and_117_unique_sorted_entries(self) -> None:
+    def test_schema_and_121_unique_sorted_entries(self) -> None:
         self.assertEqual(self.audio_json["schema_version"], 1)
         entries = self.audio_json["audios"]
-        self.assertEqual(len(entries), 117)
+        self.assertEqual(len(entries), 121)
         ids = [e["id"] for e in entries]
-        self.assertEqual(len(set(ids)), 117)
+        self.assertEqual(len(set(ids)), 121)
         self.assertEqual(ids, sorted(ids))
         names = {e["nombre"] for e in entries}
         self.assertIn("Explosion", names)
@@ -336,6 +336,22 @@ class TestExportedAudio(unittest.TestCase):
                 self.assertTrue(
                     {13, 14} & set(by_name[name]["escenas"]),
                     f"{name} no marca la escena 13 ni la 14: {by_name[name]['escenas']}",
+                )
+
+    def test_desert_dash_sounds_mark_scene_15_or_16(self) -> None:
+        names = {
+            "45",
+            "Desert Dash Act 1",
+            "Desert Dash Act 2",
+            "VS Metal Sonic",
+        }
+        by_name = {e["nombre"]: e for e in self.audio_json["audios"]}
+        self.assertEqual(names, names & set(by_name))
+        for name in sorted(names):
+            with self.subTest(sound=name):
+                self.assertTrue(
+                    {15, 16} & set(by_name[name]["escenas"]),
+                    f"{name} no marca la escena 15 ni la 16: {by_name[name]['escenas']}",
                 )
 
     def test_peak_panic_sounds_mark_scene_11_or_12(self) -> None:
@@ -361,7 +377,7 @@ class TestExportedAudio(unittest.TestCase):
 
     def test_port_only_sounds_mark_every_frame(self) -> None:
         by_name = {e["nombre"]: e for e in self.audio_json["audios"]}
-        frames = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 52]
+        frames = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 52]
         for name in ("Explosion", "S3K_6B"):
             with self.subTest(sound=name):
                 self.assertIn(name, by_name)
