@@ -99,6 +99,9 @@ CURVE_ANGLE_STEP = 32
 FRINGE_MIN_JUMP = 4
 FRINGE_MIN_REVERSALS = 3
 GENERATOR_ID = "tools/fusion/build_collision.py"
+# Opt-in rules, listed under "rules" in a zone's classification JSON.
+RULE_NOTCH_KEEPS_FACE = "notch_keeps_opposite_face"
+VALID_RULES = frozenset({RULE_NOTCH_KEEPS_FACE})
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
 VALID_CLASSIFICATIONS = frozenset({"static_solid", "static_platform", "dynamic", "ignore"})
@@ -652,6 +655,21 @@ def fill_edge_notches(
     return bytes(out), cells
 
 
+def _notch_angle_faces_away(widths: list[int], wall_angle: int) -> bool:
+    """Return True if the cell's own wall face points against the notch angle.
+
+    A420: a thin curved wall can keep a sliver of a notch behind it. The notch
+    fill then sits on the back of the wall, and its angle would replace the angle
+    of the face the player runs on. wall_angle 0x40 expects solid on the left
+    (negative widths) and 0xC0 solid on the right (positive widths).
+    """
+    from_left = any(-TILE_SIZE < w < 0 for w in widths)
+    from_right = any(0 < w < TILE_SIZE for w in widths)
+    if wall_angle == WALL_RIGHT_ANGLE:
+        return from_right and not from_left
+    return from_left and not from_right
+
+
 def _cell_has_pixel(layer_cells: list[list[dict[str, Any] | None]], x: int, y: int) -> bool:
     """Solid pixel as the engine sees it: unrepresentable cells are air."""
     tile = layer_cells[y // TILE_SIZE][x // TILE_SIZE]
@@ -925,6 +943,15 @@ def load_classification(path: Path, frame_index: int) -> dict[int, dict[str, Any
     return by_handle
 
 
+def load_rules(path: Path) -> frozenset[str]:
+    """Load the opt-in generator rules of a zone from its classification JSON."""
+    rules = frozenset(json.loads(path.read_text(encoding="utf-8")).get("rules", []))
+    unknown = rules - VALID_RULES
+    if unknown:
+        raise ValueError(f"Unknown rules {sorted(unknown)} in {path}")
+    return rules
+
+
 def validate_frame_classification(
     frame: mfa_reader.FrameData,
     classification_map: dict[int, dict[str, Any]],
@@ -1164,6 +1191,7 @@ def build_collision_from_bitmaps(
     layer_switchers: list[dict[str, Any]] | None = None,
     act_label: str | None = None,
     rule_log: list[tuple[str, str, int, int]] | None = None,
+    rules: frozenset[str] = frozenset(),
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Slice 1-bit collision bitmaps strip-by-strip into contract collision dict + review entries."""
     width_cells = (width_px + TILE_SIZE - 1) // TILE_SIZE
@@ -1228,7 +1256,11 @@ def build_collision_from_bitmaps(
                         if ctx_angle is not None:
                             tile["angle"] = ctx_angle
                     if (cx, cy) in notch_cells and tile["angle"] != FLAGGED_ANGLE:
-                        tile["angle"] = notch_cells[(cx, cy)]
+                        notch_angle = notch_cells[(cx, cy)]
+                        if RULE_NOTCH_KEEPS_FACE not in rules or not _notch_angle_faces_away(
+                            tile["widths"], notch_angle
+                        ):
+                            tile["angle"] = notch_angle
                     cell_row.append(tile)
                     if reason is not None:
                         review_entries.append(
@@ -1742,6 +1774,7 @@ def build_act_collision(
         layer_switchers=switchers,
         act_label=frame.name,
         rule_log=rule_log,
+        rules=load_rules(classification_path),
     )
     out_json_path.parent.mkdir(parents=True, exist_ok=True)
     out_json_path.write_text(format_collision_json(collision_doc), encoding="utf-8", newline="\n")
