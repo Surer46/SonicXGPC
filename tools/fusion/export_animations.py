@@ -1,7 +1,8 @@
-"""Export Final Fall Act 1 and Act 2 Active object animations to animations.json.
+"""Export the Active object animations of a zone's two acts to animations.json.
 
-Reuses tools/fusion/mfa_reader.py, tools/fusion/export_final_fall.py, and
-tools/fusion/export_layout.py without duplicating MFA binary parsing logic.
+The zone comes from --zone (tools/fusion/zones.py); the default is Final Fall.
+Reuses tools/fusion/mfa_reader.py and tools/fusion/export_layout.py without
+duplicating MFA binary parsing logic.
 
 Usage:
     python -I tools/fusion/export_animations.py "<path-to-mfa>" ^
@@ -28,9 +29,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-import export_final_fall  # noqa: E402
 import export_layout  # noqa: E402
 import mfa_reader  # noqa: E402
+import zones  # noqa: E402
 
 SCHEMA_VERSION = 1
 
@@ -77,6 +78,7 @@ def build_animations_manifest(
     image_manifest_handles: set[int] | None = None,
     image_png_handles: set[int] | None = None,
     extra_notes: list[str] | None = None,
+    zone_id: str = zones.DEFAULT_ZONE_ID,
 ) -> dict[str, Any]:
     """Build deterministic schema_version=1 animations manifest from frame object dicts.
 
@@ -194,13 +196,13 @@ def build_animations_manifest(
 
     if missing_all:
         notes.append(
-            f"Handles de imagen faltantes en port/assets/final_fall/images/ ({len(missing_all)}): "
+            f"Handles de imagen faltantes en port/assets/{zone_id}/images/ ({len(missing_all)}): "
             f"{missing_all} (manifest={sorted(missing_manifest)}, png={sorted(missing_png)})."
         )
     elif image_manifest_handles is not None or image_png_handles is not None:
         notes.append(
             f"Verificación de imágenes: {len(unique_images)}/{len(unique_images)} handles únicos "
-            "existen en port/assets/final_fall/images/ (PNG y manifest.json); 0 faltantes."
+            f"existen en port/assets/{zone_id}/images/ (PNG y manifest.json); 0 faltantes."
         )
 
     if extra_notes:
@@ -226,7 +228,10 @@ def detect_animation_defects(
     frames_data: list[mfa_reader.FrameData],
     frames_events: list[mfa_reader.FrameEventsData],
 ) -> list[str]:
-    """Scan Final Fall frames and events to collect factual Regla 11b defect notes."""
+    """Scan a zone's frames and events to collect factual Regla 11b defect notes.
+
+    The checks that name Final Fall frames (9, 10) only apply to that zone.
+    """
     notes: list[str] = []
     frames_by_idx = {f.index: f for f in frames_data}
     events_by_idx = {fe.frame_index: fe for fe in frames_events}
@@ -601,7 +606,7 @@ def render_review_sheets(
     manifest: dict[str, Any],
     images_dir: Path | None,
     sheets_dir: Path,
-    kinds_path: Path = export_layout.DEFAULT_KINDS_PATH,
+    zone: zones.Zone = zones.FINAL_FALL,
 ) -> list[dict[str, Any]]:
     """Generate the 3 player animation sheets and the basic objects sheet (monitors/ring/springs/spikes)."""
     results: list[dict[str, Any]] = []
@@ -629,7 +634,7 @@ def render_review_sheets(
         results.append(res)
 
     # Sheet 4: rings, monitors, springs, spikes
-    kinds_data = export_layout.load_object_kinds(kinds_path)
+    kinds_data = export_layout.load_object_kinds(zone.kinds_path)
     kinds_objects = kinds_data["objects"]
     kind_buckets: dict[str, list[dict[str, Any]]] = {k: [] for k in BASIC_SHEET_KINDS}
     for entry in manifest["objects"]:
@@ -647,20 +652,21 @@ def render_review_sheets(
         rows=basic_rows,
         images_dir=images_dir,
         out_path=sheets_dir / "objetos_basicos.png",
-        title="Final Fall — anillo, monitores, resortes y pinchos",
+        title=f"{zone.title} — anillo, monitores, resortes y pinchos",
         scale=2,
     )
     results.append(res_basic)
     return results
 
 
-def export_final_fall_animations(
+def export_zone_animations(
     mfa_path: Path,
     out_json: Path,
     images_dir: Path | None = None,
     sheets_dir: Path | None = None,
+    zone: zones.Zone = zones.FINAL_FALL,
 ) -> dict[str, Any]:
-    """Read Final Fall Act 1 and Act 2 from .mfa, write animations.json, and optionally render sheets."""
+    """Read both acts of a zone from .mfa, write animations.json, and optionally render sheets."""
     sha256 = export_layout.compute_sha256(mfa_path)
     manifest_handles: set[int] | None = None
     png_handles: set[int] | None = None
@@ -668,10 +674,8 @@ def export_final_fall_animations(
         manifest_handles, png_handles = _load_image_set(images_dir)
 
     with mfa_reader.MFAReader(mfa_path) as mfa:
-        indices = export_final_fall._find_final_fall_indices(mfa)
-        frame_indices = [indices["act1"], indices["act2"]]
-        frames_data = [mfa.read_frame(fi) for fi in frame_indices]
-        frames_events = [mfa.read_frame_events(fi) for fi in frame_indices]
+        frames_data = [mfa.read_frame(fi) for fi in zone.frame_indices]
+        frames_events = [mfa.read_frame_events(fi) for fi in zone.frame_indices]
 
         defect_notes = detect_animation_defects(frames_data, frames_events)
         manifest = build_animations_manifest(
@@ -680,6 +684,7 @@ def export_final_fall_animations(
             image_manifest_handles=manifest_handles,
             image_png_handles=png_handles,
             extra_notes=defect_notes,
+            zone_id=zone.id,
         )
 
         out_json.parent.mkdir(parents=True, exist_ok=True)
@@ -688,7 +693,7 @@ def export_final_fall_animations(
 
         sheet_results: list[dict[str, Any]] = []
         if sheets_dir is not None:
-            sheet_results = render_review_sheets(mfa, manifest, images_dir, sheets_dir)
+            sheet_results = render_review_sheets(mfa, manifest, images_dir, sheets_dir, zone)
 
     return {
         "out_json": str(out_json),
@@ -700,7 +705,8 @@ def export_final_fall_animations(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Export Final Fall Active animations to JSON")
+    parser = argparse.ArgumentParser(description="Export a zone's Active animations to JSON")
+    zones.add_zone_argument(parser)
     parser.add_argument("mfa", type=Path, help="Path to extracted .mfa")
     parser.add_argument("output", type=Path, help="Output path for animations.json")
     parser.add_argument(
@@ -717,7 +723,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    res = export_final_fall_animations(
+    res = export_zone_animations(
+        zone=zones.get_zone(args.zone),
         mfa_path=args.mfa,
         out_json=args.output,
         images_dir=args.images,

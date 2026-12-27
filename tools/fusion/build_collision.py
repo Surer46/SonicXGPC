@@ -74,6 +74,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import mfa_reader  # noqa: E402
+import zones  # noqa: E402
 
 SCHEMA_VERSION = 1
 TILE_SIZE = 16
@@ -108,8 +109,6 @@ LAYER_SWITCHER_KINDS: dict[str, str] = {
     "LayerChange_Switch": "toggle",
 }
 
-# Loop 1 of Final Fall Act 1 (same crop region verified in B2)
-ACT1_LOOP1_CROP = (3350, 1920, 4150, 2620)
 
 
 def _classify_1d_line(bits: list[int] | tuple[int, ...]) -> tuple[int | None, str | None]:
@@ -1560,6 +1559,7 @@ def render_review_images(
     visual_out_dir: Path,
     act_tag: str,
     loop1_crop: tuple[int, int, int, int] | None = None,
+    zone_id: str = zones.DEFAULT_ZONE_ID,
 ) -> dict[str, Any]:
     """Render per-layer overlay and pixel-difference PNGs (plus optional Loop 1 crops)."""
     visual_out_dir.mkdir(parents=True, exist_ok=True)
@@ -1652,12 +1652,12 @@ def render_review_images(
             if x0 <= x1 and y0 <= y1:
                 draw_ov.rectangle([x0, y0, x1, y1], fill=(255, 0, 200), outline=(255, 255, 255))
 
-        ov_path = visual_out_dir / f"final_fall_{act_tag}_layer{lname}_overlay.png"
+        ov_path = visual_out_dir / f"{zone_id}_{act_tag}_layer{lname}_overlay.png"
         overlay.save(ov_path, format="PNG", optimize=True)
 
         loop_crop_path = None
         if loop1_crop is not None:
-            loop_crop_path = visual_out_dir / f"final_fall_{act_tag}_loop1_layer{lname}.png"
+            loop_crop_path = visual_out_dir / f"{zone_id}_{act_tag}_loop1_layer{lname}.png"
             overlay.crop(loop1_crop).save(loop_crop_path, format="PNG", optimize=True)
 
         # 2) Difference image against original rasterization (reconstructed from heights):
@@ -1697,7 +1697,7 @@ def render_review_images(
             diff_strip = Image.frombytes("RGB", (w_px, sh), bytes(strip_rgb))
             diff_img.paste(diff_strip, (0, y0))
 
-        diff_path = visual_out_dir / f"final_fall_{act_tag}_layer{lname}_diff.png"
+        diff_path = visual_out_dir / f"{zone_id}_{act_tag}_layer{lname}_diff.png"
         diff_img.save(diff_path, format="PNG", optimize=True)
 
         results[lname] = {
@@ -1769,7 +1769,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         print(f"Wrote review markdown: {args.review_md} ({len(reviews)} entries)")
     if args.preview and args.visual_out_dir:
         tag = args.act_tag or f"frame{args.frame_index}"
-        crop = ACT1_LOOP1_CROP if args.loop1_crop else None
+        crop = zones.FINAL_FALL.acts[0].loop_crop if args.loop1_crop else None
         vis_res = render_review_images(
             doc, reviews, bitmaps[0], bitmaps[1], bitmaps[2], bitmaps[3],
             args.preview, args.visual_out_dir, tag, loop1_crop=crop
@@ -1778,20 +1778,18 @@ def _cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_build_final_fall(args: argparse.Namespace) -> int:
-    acts = [
-        ("act1", 9, ACT1_LOOP1_CROP),
-        ("act2", 10, None),
-    ]
+def _cmd_build_zone(args: argparse.Namespace) -> int:
+    zone = zones.get_zone(args.zone)
     all_reviews: list[dict[str, Any]] = []
     summary: dict[str, Any] = {}
 
-    for tag, fi, loop_crop in acts:
-        out_json = args.out_dir / f"{tag}.json"
+    for act in zone.acts:
+        tag, fi, loop_crop = act.tag, act.frame_index, act.loop_crop
+        out_json = (args.out_dir or zone.assets_dir / "collision") / f"{tag}.json"
         doc, reviews, bitmaps = build_act_collision(
             mfa_path=args.mfa,
             frame_index=fi,
-            classification_path=args.classification,
+            classification_path=args.classification or zone.collision_cls_path,
             out_json_path=out_json,
             images_dir=args.images,
         )
@@ -1800,10 +1798,10 @@ def _cmd_build_final_fall(args: argparse.Namespace) -> int:
         st["json_bytes"] = out_json.stat().st_size
 
         if args.previews_dir and args.visual_out_dir:
-            prev_path = args.previews_dir / f"final_fall_{tag}.png"
+            prev_path = args.previews_dir / f"{zone.id}_{tag}.png"
             st["visual_review"] = render_review_images(
                 doc, reviews, bitmaps[0], bitmaps[1], bitmaps[2], bitmaps[3],
-                prev_path, args.visual_out_dir, tag, loop1_crop=loop_crop
+                prev_path, args.visual_out_dir, tag, loop1_crop=loop_crop, zone_id=zone.id
             )
         summary[tag] = st
 
@@ -1833,15 +1831,21 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument("--loop1-crop", action="store_true", help="Also crop Act 1 Loop 1")
     p_build.set_defaults(func=_cmd_build)
 
-    p_ff = sub.add_parser("build-final-fall", help="Build both Final Fall acts, review markdown, and visual PNGs")
+    # "build-final-fall" is the name older documentation uses.
+    p_ff = sub.add_parser(
+        "build-zone",
+        aliases=["build-final-fall"],
+        help="Build both acts of a zone, review markdown, and visual PNGs",
+    )
     p_ff.add_argument("--mfa", type=Path, required=True, help="Path to extracted .mfa")
-    p_ff.add_argument("--classification", type=Path, required=True, help="Object classification JSON")
-    p_ff.add_argument("--out-dir", type=Path, required=True, help="Output directory for act1.json and act2.json")
+    zones.add_zone_argument(p_ff)
+    p_ff.add_argument("--classification", type=Path, default=None, help="Default: <zone>_collision_objects.json")
+    p_ff.add_argument("--out-dir", type=Path, default=None, help="Default: port/assets/<zone>/collision")
     p_ff.add_argument("--images", type=Path, default=None, help="Optional DUMP/Images directory")
     p_ff.add_argument("--review-md", type=Path, default=None, help="Output path for docs/colision_revisar.md")
     p_ff.add_argument("--previews-dir", type=Path, default=None, help="B2 previews directory")
     p_ff.add_argument("--visual-out-dir", type=Path, default=None, help="Output directory for visual review PNGs")
-    p_ff.set_defaults(func=_cmd_build_final_fall)
+    p_ff.set_defaults(func=_cmd_build_zone)
 
     args = parser.parse_args(argv)
     return args.func(args)

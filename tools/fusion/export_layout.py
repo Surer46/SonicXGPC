@@ -1,11 +1,12 @@
-"""Export Final Fall Act 1 and Act 2 layouts (act1.json, act2.json) from an .mfa.
+"""Export the Act 1 and Act 2 layouts (act1.json, act2.json) of a zone from an .mfa.
 
-Reuses tools/fusion/mfa_reader.py, tools/fusion/export_final_fall.py,
-tools/fusion/final_fall_collision_objects.json, and the manual classification
-file tools/fusion/final_fall_object_kinds.json.
+Reuses tools/fusion/mfa_reader.py, tools/fusion/export_final_fall.py and, per zone
+(tools/fusion/zones.py, --zone, default final_fall), the manual classification
+files <zone>_object_kinds.json and <zone>_collision_objects.json.
 
 Usage:
     python -I tools/fusion/export_layout.py "<path-to-mfa>" port/assets/final_fall/layout
+    python -I tools/fusion/export_layout.py "<path-to-mfa>" port/assets/peak_panic/layout --zone peak_panic
     python -I tools/fusion/export_layout.py "<path-to-mfa>" port/assets/final_fall/layout ^
         --visual-dir "C:\\ProyectosNE\\SXGPC\\decompiled\\layout" ^
         --images "C:\\...\\Images"
@@ -30,11 +31,9 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import export_final_fall  # noqa: E402
 import mfa_reader  # noqa: E402
+import zones  # noqa: E402
 
 SCHEMA_VERSION = 1
-
-DEFAULT_KINDS_PATH = SCRIPT_DIR / "final_fall_object_kinds.json"
-DEFAULT_COLLISION_CLS_PATH = SCRIPT_DIR / "final_fall_collision_objects.json"
 
 VALID_KINDS: tuple[str, ...] = (
     "ring",
@@ -60,8 +59,6 @@ NON_EXPORTED_LAYER_NAMES: frozenset[str] = frozenset({"GUI", "Level Card"})
 # Qualifier of the tunnel pieces that force rolling (frame 10, events #2042-#2046).
 ROLL_TUNNEL_QUALIFIER = 80
 
-# Frame index -> event that assigns the per-piece parallax constants.
-PARALLAX_SETUP_EVENT: dict[int, int] = {9: 236, 10: 162}
 # Alterable value index -> key in the exported entry.
 PARALLAX_VALUE_KEYS: dict[int, str] = {3: "D", 4: "E", 5: "F", 6: "G"}
 
@@ -113,7 +110,13 @@ def compute_sha256(path: Path) -> str:
 
 
 def load_object_kinds(path: Path) -> dict[str, Any]:
+    """Load a classification file; "extends" names a sibling file whose entries it overrides."""
     raw = json.loads(path.read_text(encoding="utf-8"))
+    base_name = raw.get("extends")
+    if base_name is not None:
+        base = load_object_kinds(path.parent / base_name)
+        raw["objects"] = {**base["objects"], **raw.get("objects", {})}
+        raw["frame_overrides"] = {**base.get("frame_overrides", {}), **raw.get("frame_overrides", {})}
     if raw.get("schema_version") != 1:
         raise ValueError(f"Unsupported object kinds schema_version in {path}: {raw.get('schema_version')!r}")
     objects = raw.get("objects")
@@ -167,12 +170,12 @@ def resolve_object_classification(
     frame_index: int,
     kinds_doc: dict[str, Any],
 ) -> dict[str, Any]:
-    """Resolve classification strictly from final_fall_object_kinds.json; fail if missing."""
+    """Resolve classification strictly from the zone's object kinds file; fail if missing."""
     objects = kinds_doc["objects"]
     if obj_name not in objects:
         raise ValueError(
             f"Unclassified object name {obj_name!r} in frame {frame_index}: "
-            f"add an explicit entry to final_fall_object_kinds.json"
+            f"add an explicit entry to the zone's object_kinds JSON"
         )
     ov_map = kinds_doc.get("frame_overrides", {}).get(str(frame_index), {})
     if obj_name in ov_map:
@@ -184,7 +187,7 @@ def validate_all_frame_objects_classified(
     frame: mfa_reader.FrameData,
     kinds_doc: dict[str, Any],
 ) -> None:
-    """Ensure every object defined in frame.objects exists in final_fall_object_kinds.json."""
+    """Ensure every object defined in frame.objects exists in the zone's object kinds."""
     objects = kinds_doc["objects"]
     missing = sorted({obj.name for obj in frame.objects.values() if obj.name not in objects})
     if missing:
@@ -221,9 +224,10 @@ def decode_kcboxb(data: bytes) -> dict[str, Any]:
 def extract_parallax_setup(
     fe: mfa_reader.FrameEventsData,
     piece_names: set[str],
+    setup_event: int,
 ) -> dict[str, dict[str, int | float]]:
     """Read the constants each parallax piece receives in AltVal D, E, F, G at frame setup."""
-    event = next(ev for ev in fe.events if ev.index == PARALLAX_SETUP_EVENT[fe.frame_index])
+    event = next(ev for ev in fe.events if ev.index == setup_event)
     values: dict[str, dict[str, int | float]] = {}
     for a in event.actions:
         if a.object_name not in piece_names or a.code != 31 or len(a.params) < 2:
@@ -478,6 +482,7 @@ def _detect_defects(
     decor_list: list[dict[str, Any]],
     objects_list: list[dict[str, Any]],
     obj_comp_layer_idx: int | None,
+    act: zones.Act,
 ) -> list[dict[str, Any]]:
     """Collect original-game defects (rule 11b) for notes and visual markers."""
     defects: list[dict[str, Any]] = []
@@ -560,8 +565,7 @@ def _detect_defects(
                 }
             )
         elif not in_map:
-            # Player_StartingPointSonic at (365, -931) in Act 1 is intentional (sky drop intro)
-            if frame.index == 9 and o["object"] == "Player_StartingPointSonic":
+            if o["object"] in act.intentional_out_of_bounds:
                 continue
             # Object Composition Layer is the Sonic Worlds offscreen palette
             if obj_comp_layer_idx is not None and o["layer"] == obj_comp_layer_idx:
@@ -578,22 +582,23 @@ def _detect_defects(
                 }
             )
 
-    # 3. Cross-layer duplicate of loop half Active 75 in Act 1
-    if frame.index == 9:
-        a75_xy: dict[tuple[int, int], list[int]] = {}
+    # 3. Cross-layer duplicate of a loop half (Final Fall Act 1: Active 75)
+    dup_name = act.cross_layer_duplicate_object
+    if dup_name is not None:
+        dup_xy: dict[tuple[int, int], list[int]] = {}
         for d in decor_list:
-            if d["object"] == "Active 75":
-                a75_xy.setdefault((d["x"], d["y"]), []).append(d["layer"])
-        for (ax, ay), ls in sorted(a75_xy.items()):
+            if d["object"] == dup_name:
+                dup_xy.setdefault((d["x"], d["y"]), []).append(d["layer"])
+        for (ax, ay), ls in sorted(dup_xy.items()):
             if len(ls) > 1:
                 defects.append(
                     {
                         "category": "cross_layer_duplicate",
-                        "object": "Active 75",
+                        "object": dup_name,
                         "x": ax,
                         "y": ay,
                         "layer": ls[-1],
-                        "detail": f"Active 75 repetido en ({ax}, {ay}) en capas {ls}",
+                        "detail": f"{dup_name} repetido en ({ax}, {ay}) en capas {ls}",
                         "proposed_fix": "Mantener una sola instancia visual/colisión del loop en el port.",
                     }
                 )
@@ -612,8 +617,9 @@ def build_act_layout(
     mfa_sha256: str,
     kinds_doc: dict[str, Any],
     static_collision_handles: set[int],
+    act: zones.Act,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Build contract-compliant layout dict and defect list for one Final Fall act."""
+    """Build contract-compliant layout dict and defect list for one act."""
     frame = mfa.read_frame(frame_index)
     fe = mfa.read_frame_events(frame_index)
 
@@ -766,8 +772,9 @@ def build_act_layout(
     skipped_list = [skipped_counts[k] for k in sorted(skipped_counts.keys())]
 
     # Parallax entries keep the frame instance order
-    setup = extract_parallax_setup(fe, {obj.name for obj, _ in parallax_raw})
-    parallax_list = [build_parallax_entry(obj, inst, setup[obj.name]) for obj, inst in parallax_raw]
+    assigned_names = {obj.name for obj, _ in parallax_raw} - set(act.parallax_unassigned)
+    setup = extract_parallax_setup(fe, assigned_names, act.parallax_setup_event)
+    parallax_list = [build_parallax_entry(obj, inst, setup.get(obj.name, {})) for obj, inst in parallax_raw]
 
     # Verify instance conservation invariant
     total_accounted = (
@@ -778,24 +785,14 @@ def build_act_layout(
             f"Frame {frame.index}: instance count mismatch ({total_accounted} != {len(frame.instances)})"
         )
 
-    defects = _detect_defects(frame, decor_raw, objects_raw, obj_comp_layer_idx)
+    defects = _detect_defects(frame, decor_raw, objects_raw, obj_comp_layer_idx, act)
 
     # Compose notes summarizing defects and structural quirks
     comp_count = sum(1 for o in objects_raw if obj_comp_layer_idx is not None and o["layer"] == obj_comp_layer_idx)
-    note_parts: list[str] = []
-    if frame.index == 9:
-        note_parts.append(
-            "Sonic y Tails inician en (381, -915) sobre el borde superior (caída inicial intencional hasta el suelo en y=1984); "
-            "Knuckles inicia en (1451, 3059) mirando a la izquierda por 'Start the level facing left' en (1440, 2997) [E#2329]."
-        )
-    elif frame.index == 10:
-        note_parts.append(
-            "Orden de capas invertido respecto al Acto 1: GUI está en capa 4 (exported=false) y Object Composition Layer en capa 5 (exported=true). "
-            "Los 3 personajes inician mirando a la izquierda por 'Start the level facing left' en (587, 774) [E#2284]."
-        )
+    note_parts: list[str] = [act.note] if act.note else []
     note_parts.append(
         f"Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento "
-        f"#{PARALLAX_SETUP_EVENT[frame.index]}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
+        f"#{act.parallax_setup_event}, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 "
         f"y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). "
         f"Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). "
         f"Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual ({comp_count} en objects) para fidelidad con el .mfa."
@@ -994,6 +991,7 @@ def render_layout_visuals(
     visual_dir: Path,
     images_dir: Path | None = None,
     tag: str = "act1",
+    zone_id: str = zones.DEFAULT_ZONE_ID,
 ) -> list[Path]:
     """Render 1/8 full-act overlay and 1/2 1600x1000 Sonic start crop in visual_dir."""
     visual_dir.mkdir(parents=True, exist_ok=True)
@@ -1039,7 +1037,7 @@ def render_layout_visuals(
             draw_full.text((lx, ly), lbl, fill=(255, 255, 255))
 
     _draw_legend(img_full, kinds_present)
-    full_path = visual_dir / f"final_fall_{tag}_1_8.png"
+    full_path = visual_dir / f"{zone_id}_{tag}_1_8.png"
     img_full.save(full_path, format="PNG", optimize=True)
 
     # 2) 1/2 crop of 1600x1000 world px around Sonic start (800x500 output px)
@@ -1106,7 +1104,7 @@ def render_layout_visuals(
                 draw_crop.text((lx, ly), lbl, fill=(255, 255, 255))
 
     _draw_legend(img_crop, sorted(crop_kinds))
-    crop_path = visual_dir / f"final_fall_{tag}_start_1_2.png"
+    crop_path = visual_dir / f"{zone_id}_{tag}_start_1_2.png"
     img_crop.save(crop_path, format="PNG", optimize=True)
 
     return [full_path, crop_path]
@@ -1177,26 +1175,119 @@ def build_gui_layout(
     }
 
 
-def export_final_fall_layouts(
+def build_object_inventory(mfa: mfa_reader.MFAReader, zone: zones.Zone, kinds_doc: dict[str, Any]) -> dict[str, Any]:
+    """List every object of each act with what is needed to classify it by hand."""
+
+    def image_digest(obj: mfa_reader.ObjectItem) -> str | None:
+        if not obj.images or obj.images[0] not in mfa.images:
+            return None
+        return hashlib.sha1(mfa.decode_image(obj.images[0]).tobytes()).hexdigest()
+
+    # (name, first image) pairs of the base zone: a match means the same thing under the same name.
+    base_looks: set[tuple[str, str | None]] = set()
+    for act in zones.FINAL_FALL.acts:
+        for obj in mfa.read_frame(act.frame_index).objects.values():
+            base_looks.add((obj.name, image_digest(obj)))
+
+    acts: dict[str, Any] = {}
+    for act in zone.acts:
+        frame = mfa.read_frame(act.frame_index)
+        used_by: dict[str, list[int]] = {}
+        for event in mfa.read_frame_events(act.frame_index).events:
+            for name in {clause.object_name for clause in (*event.conditions, *event.actions)}:
+                used_by.setdefault(name, []).append(event.index)
+        by_handle: dict[int, list[mfa_reader.InstanceInfo]] = {}
+        for inst in frame.instances:
+            by_handle.setdefault(inst.handle, []).append(inst)
+        entries: list[dict[str, Any]] = []
+        for handle, obj in sorted(frame.objects.items(), key=lambda kv: (kv[1].name, kv[0])):
+            insts = by_handle.get(handle, [])
+            inside = [i for i in insts if 0 <= i.x < frame.width and 0 <= i.y < frame.height]
+            image = mfa.images.get(obj.images[0]) if obj.images else None
+            known = obj.name in kinds_doc["objects"]
+            entries.append(
+                {
+                    "name": obj.name,
+                    "handle": handle,
+                    "type": obj.type_name,
+                    "classification": resolve_object_classification(obj.name, frame.index, kinds_doc) if known else None,
+                    "qualifiers": list(obj.qualifiers),
+                    "obstacle": obj.obstacle_type,
+                    "size": [image.width, image.height] if image is not None else None,
+                    "instances": len(insts),
+                    "inside": len(inside),
+                    "layers": sorted({i.layer for i in insts}),
+                    "positions": [[i.x, i.y, i.layer, i.flags] for i in (inside or insts)[:4]],
+                    "same_as_base": (obj.name, image_digest(obj)) in base_looks,
+                    "events": used_by.get(obj.name, []),
+                }
+            )
+        acts[act.tag] = {
+            "frame_index": frame.index,
+            "frame_name": frame.name,
+            "layers": [layer.name for layer in frame.layers],
+            "objects": entries,
+        }
+    return acts
+
+
+def format_object_inventory(inventory: dict[str, Any]) -> str:
+    """One compact line per object, so it can be searched by name while classifying."""
+    lines: list[str] = []
+    for tag, act_doc in inventory.items():
+        lines.append(f"# {tag} frame {act_doc['frame_index']} {act_doc['frame_name']} layers={act_doc['layers']}")
+        for e in act_doc["objects"]:
+            cls = e["classification"]
+            known = "?" if cls is None else f"{cls['target']}:{cls.get('kind', cls['reason'][:20])}"
+            size = "x".join(map(str, e["size"])) if e["size"] else "-"
+            lines.append(
+                f"{tag}|{e['name']}|h{e['handle']}|{e['type']}|{known}|q{e['qualifiers']}|{e['obstacle']}|{size}"
+                f"|in{e['inside']}/{e['instances']}|L{e['layers']}|{e['positions'][:1]}"
+                f"|{'same' if e['same_as_base'] else 'DIFF'}|ev{len(e['events'])}:{e['events'][:5]}"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def format_object_events(mfa: mfa_reader.MFAReader, zone: zones.Zone, names: set[str]) -> str:
+    """The events that name any of the given objects, one clause per line."""
+    lines: list[str] = []
+    for act in zone.acts if names else ():
+        for event in mfa.read_frame_events(act.frame_index).events:
+            clauses = [("C", c) for c in event.conditions] + [("A", a) for a in event.actions]
+            if not any(clause.object_name in names for _, clause in clauses):
+                continue
+            body = "; ".join(
+                f"{mark}{'!' if mark == 'C' and clause.other_flags & 0x01 else ''} "
+                f"{clause.object_name}({clause.code}) "
+                f"[{', '.join(mfa_reader._format_event_param(p) for p in clause.params)}]"
+                for mark, clause in clauses
+            )
+            lines.append(f"{act.tag}#{event.index} {body}")
+    return "".join(line + "\n" for line in lines)
+
+
+def export_zone_layouts(
     mfa_path: Path,
     out_dir: Path,
-    kinds_path: Path = DEFAULT_KINDS_PATH,
-    collision_cls_path: Path = DEFAULT_COLLISION_CLS_PATH,
+    zone: zones.Zone = zones.FINAL_FALL,
+    kinds_path: Path | None = None,
+    collision_cls_path: Path | None = None,
     visual_dir: Path | None = None,
     images_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Export act1.json, act2.json, and gui.json to out_dir and optionally render visual review PNGs."""
+    """Export one layout JSON per act (plus gui.json) to out_dir and optionally render visual review PNGs."""
+    kinds_path = kinds_path or zone.kinds_path
+    collision_cls_path = collision_cls_path or zone.collision_cls_path
     kinds_doc = load_object_kinds(kinds_path)
     mfa_sha256 = compute_sha256(mfa_path)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     results: dict[str, Any] = {}
     with mfa_reader.MFAReader(mfa_path) as mfa:
-        indices = export_final_fall._find_final_fall_indices(mfa)
-        for tag in ("act1", "act2"):
-            fi = indices[tag]
+        for act in zone.acts:
+            tag, fi = act.tag, act.frame_index
             static_handles = load_static_collision_handles(collision_cls_path, fi)
-            layout_doc, defects = build_act_layout(mfa, fi, mfa_sha256, kinds_doc, static_handles)
+            layout_doc, defects = build_act_layout(mfa, fi, mfa_sha256, kinds_doc, static_handles, act)
 
             out_path = out_dir / f"{tag}.json"
             payload = json.dumps(layout_doc, ensure_ascii=False, indent=2) + "\n"
@@ -1204,7 +1295,9 @@ def export_final_fall_layouts(
 
             visuals: list[str] = []
             if visual_dir is not None:
-                vpaths = render_layout_visuals(mfa, fi, layout_doc, defects, visual_dir, images_dir, tag=tag)
+                vpaths = render_layout_visuals(
+                    mfa, fi, layout_doc, defects, visual_dir, images_dir, tag=tag, zone_id=zone.id
+                )
                 visuals = [str(p) for p in vpaths]
 
             results[tag] = {
@@ -1219,7 +1312,9 @@ def export_final_fall_layouts(
                 "visuals": visuals,
             }
 
-        gui_doc = build_gui_layout(mfa, [indices["act1"], indices["act2"]], mfa_sha256, kinds_doc)
+        if not zone.export_gui:
+            return results
+        gui_doc = build_gui_layout(mfa, zone.frame_indices, mfa_sha256, kinds_doc)
         gui_path = out_dir / "gui.json"
         gui_payload = json.dumps(gui_doc, ensure_ascii=False, indent=2) + "\n"
         gui_path.write_text(gui_payload, encoding="utf-8", newline="\n")
@@ -1233,21 +1328,25 @@ def export_final_fall_layouts(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Export Final Fall Act 1 and Act 2 layout JSONs from a Fusion .mfa"
+        description="Export Act 1 and Act 2 layout JSONs of a zone from a Fusion .mfa"
     )
     parser.add_argument("mfa", type=Path, help="Path to extracted .mfa")
     parser.add_argument("out_dir", type=Path, help="Output directory for act1.json and act2.json")
+    zones.add_zone_argument(parser)
+    parser.add_argument("--kinds", type=Path, default=None, help="Default: <zone>_object_kinds.json")
     parser.add_argument(
-        "--kinds",
-        type=Path,
-        default=DEFAULT_KINDS_PATH,
-        help="Path to final_fall_object_kinds.json",
+        "--collision-cls", type=Path, default=None, help="Default: <zone>_collision_objects.json"
     )
     parser.add_argument(
-        "--collision-cls",
+        "--inventory",
         type=Path,
-        default=DEFAULT_COLLISION_CLS_PATH,
-        help="Path to final_fall_collision_objects.json",
+        default=None,
+        help="Only write the object inventory used to classify a zone to this text file",
+    )
+    parser.add_argument(
+        "--inventory-events",
+        default="",
+        help="With --inventory: comma-separated object names whose events are appended to the file",
     )
     parser.add_argument(
         "--visual-dir",
@@ -1263,9 +1362,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    res = export_final_fall_layouts(
+    zone = zones.get_zone(args.zone)
+    if args.inventory is not None:
+        kinds_doc = load_object_kinds(args.kinds or zone.kinds_path)
+        with mfa_reader.MFAReader(args.mfa) as mfa:
+            inventory = build_object_inventory(mfa, zone, kinds_doc)
+            names = {n.strip() for n in args.inventory_events.split(",") if n.strip()}
+            text = format_object_inventory(inventory) + format_object_events(mfa, zone, names)
+        args.inventory.parent.mkdir(parents=True, exist_ok=True)
+        args.inventory.write_text(text, encoding="utf-8", newline="\n")
+        print(f"Wrote {args.inventory}")
+        return 0
+
+    res = export_zone_layouts(
         mfa_path=args.mfa,
         out_dir=args.out_dir,
+        zone=zone,
         kinds_path=args.kinds,
         collision_cls_path=args.collision_cls,
         visual_dir=args.visual_dir,

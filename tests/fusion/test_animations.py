@@ -469,8 +469,8 @@ class TestRealFinalFallAnimations(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out1 = Path(td) / "run1.json"
             out2 = Path(td) / "run2.json"
-            export_animations.export_final_fall_animations(MFA_PATH, out1, images_dir=IMAGES_DIR)
-            export_animations.export_final_fall_animations(MFA_PATH, out2, images_dir=IMAGES_DIR)
+            export_animations.export_zone_animations(MFA_PATH, out1, images_dir=IMAGES_DIR)
+            export_animations.export_zone_animations(MFA_PATH, out2, images_dir=IMAGES_DIR)
             b1 = out1.read_bytes()
             b2 = out2.read_bytes()
             self.assertEqual(b1, b2)
