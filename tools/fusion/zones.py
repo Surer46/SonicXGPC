@@ -22,8 +22,8 @@ REPO_ROOT = SCRIPT_DIR.parents[1]
 class Act:
     tag: str
     frame_index: int
-    # Event that assigns the per-piece parallax constants.
-    parallax_setup_event: int
+    # Event (or events) that assign the per-piece parallax constants.
+    parallax_setup_event: int | tuple[int, ...]
     # Parallax pieces the setup event leaves without constants (their D..G stay null).
     parallax_unassigned: tuple[str, ...] = ()
     # Leading sentence of the layout "notes" field.
@@ -115,7 +115,23 @@ PEAK_PANIC = Zone(
     export_gui=False,
 )
 
-ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC)}
+WOOD_WORKS = Zone(
+    id="wood_works",
+    title="Wood Works",
+    acts=(
+        Act(tag="act1", frame_index=13, parallax_setup_event=228),
+        Act(
+            tag="act2",
+            frame_index=14,
+            # #402 sets pieces 4 and 5; #403 sets the rest. hp1.3 is never set.
+            parallax_setup_event=(402, 403),
+            parallax_unassigned=("hp1.3",),
+        ),
+    ),
+    export_gui=False,
+)
+
+ZONES: dict[str, Zone] = {zone.id: zone for zone in (FINAL_FALL, PEAK_PANIC, WOOD_WORKS)}
 DEFAULT_ZONE_ID = FINAL_FALL.id
 
 
