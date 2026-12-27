@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 50 · cerradas 47 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 8 627 950
-- **Actualizado:** 2026-12-27 13:39
+- **Tareas:** 52 · cerradas 51 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 8 874 119
+- **Actualizado:** 2026-12-27 15:24
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -53,6 +53,8 @@
 | T417 | A427: Peak Panic: cuestas y rizos macizos, y el inicio a ras de suelo | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T417.md) |
 | T421 | A432: Peak Panic: velocidades de Fang y restos del jefe que faltan | aceptada | Neon | 1 | 204 259 | 9846 files changed, 615451 insertions(+), 10762 deletions(-) | [auditoría](auditoria-2026-12-27-T421.md) |
 | T422 | A430: los suelos finos abiertos por debajo también son sólidos (Peak Panic y Wood Works) | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T422.md) |
-| T426 | A436: Peak Panic: cuestas, rizos y suelos finos macizos | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T426.md) |
-| T427 | A437: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | en cola | Claude Code 2 | 1 | 0 | 9876 files changed, 620285 insertions(+), 10768 deletions(-) | [auditoría](auditoria-2026-12-27-T427.md) |
-| T430 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T430.md) |
+| T426 | A436: Peak Panic: cuestas, rizos y suelos finos macizos | aceptada | Mecánico | 2 | 0 | 9885 files changed, 621017 insertions(+), 10768 deletions(-) | [auditoría](auditoria-2026-12-27-T426.md) |
+| T427 | A437: Peak Panic: plataformas y paredes que faltan, final con cápsula y objetos mal puestos | aceptada | Claude Code 2 | 1 | 246 169 | 9882 files changed, 620738 insertions(+), 10770 deletions(-) | [auditoría](auditoria-2026-12-27-T427.md) |
+| T430 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T430.md) |
+| T447 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T447.md) |
+| T451 | A458: Peak Panic: la bomba de Fang sin zonas de daño a la vista y Eggman entero en pantalla | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T451.md) |
