@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 42 · cerradas 35 · por revisar 0 · en curso o en cola 7
-- **Tokens de la ronda:** 7 156 362
-- **Actualizado:** 2026-12-27 00:41
+- **Tareas:** 43 · cerradas 37 · por revisar 0 · en curso o en cola 6
+- **Tokens de la ronda:** 7 763 524
+- **Actualizado:** 2026-12-27 01:14
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -39,12 +39,13 @@
 | T393 | A402: Peak Panic: hielo clavado que hace daño, trozos del puente y nube transparente | aceptada | Gemini | 1 | 177 739 | 9717 files changed, 593786 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T393.md) |
 | T395 | A404: Peak Panic: cuatro corrientes que faltan, burbujas y trozos de hielo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T395.md) |
 | T396 | A405: Peak Panic: pinchos oscilantes, destello del jefe y estela que se desvanece | aceptada | Mecánico | 1 | 0 | 9738 files changed, 598881 insertions(+), 10743 deletions(-) | [auditoría](auditoria-2026-12-26-T396.md) |
-| T397 | A407: Peak Panic: tabla de nieve (rescate de T384, ya terminada) | en cola | Mecánico | 1 | 0 | 9731 files changed, 597016 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T397.md) |
+| T397 | A407: Peak Panic: tabla de nieve (rescate de T384, ya terminada) | verificando | Mecánico | 2 | 0 | 9778 files changed, 607864 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-26-T397.md) |
 | T398 | A406: los efectos usan el arte de su zona y las piezas de los jefes giran | aceptada | Mecánico | 1 | 0 | 9771 files changed, 606165 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T398.md) |
 | T399 | A408: Peak Panic: la franja del fondo de la caverna cuelga del hielo del lago | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T399.md) |
 | T400 | A409: Peak Panic: caverna con el techo anterior y la franja del fondo colgando de él | aceptada | Neon | 1 | 146 554 | 9750 files changed, 602249 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-27-T400.md) |
 | T401 | A410: Peak Panic: la cámara sigue al jugador con Eggman y Metal Sonic tira de la tabla | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T401.md) |
 | T402 | A411: Peak Panic: música, estela y tabla despedida, y la nieve que cae | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T402.md) |
-| T403 | A412: Peak Panic: fondo remake del Acto 2, lago arriba y caverna bajo el agua | corriendo | Neon | 1 | 0 | 9771 files changed, 606622 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T403.md) |
-| T404 | A413: Peak Panic: revisión de punta a punta del Acto 1 | corriendo | Claude Code | 2 | 0 | 9769 files changed, 606091 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T404.md) |
-| T405 | A414: Peak Panic: revisión de punta a punta del Acto 2 | corriendo | Claude Code 2 | 1 | 0 | 9763 files changed, 605343 insertions(+), 10743 deletions(-) | [auditoría](auditoria-2026-12-27-T405.md) |
+| T403 | A412: Peak Panic: fondo remake del Acto 2, lago arriba y caverna bajo el agua | aceptada | Neon | 1 | 146 214 | 9773 files changed, 607062 insertions(+), 10747 deletions(-) | [auditoría](auditoria-2026-12-27-T403.md) |
+| T404 | A413: Peak Panic: revisión de punta a punta del Acto 1 | aceptada | Claude Code | 2 | 275 655 | 9771 files changed, 606290 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T404.md) |
+| T405 | A414: Peak Panic: revisión de punta a punta del Acto 2 | verificando | Claude Code 2 | 2 | 185 293 | 9771 files changed, 606296 insertions(+), 10744 deletions(-) | [auditoría](auditoria-2026-12-27-T405.md) |
+| T410 | A420: Peak Panic: los rizos se pueden pasar | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T410.md) |
