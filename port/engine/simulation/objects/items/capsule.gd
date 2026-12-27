@@ -176,7 +176,7 @@ func _active(an: Dictionary) -> bool:
 
 
 func _on_ground(level: Level, an: Dictionary) -> bool:
-	return Signpost.solid_at(level.collision_map, int(an["x"]), int(an["y"]) + C.CAPSULE_ANIMAL_FOOT)
+	return level.collision_map != null and level.collision_map.is_solid_at(int(an["x"]), int(an["y"]) + C.CAPSULE_ANIMAL_FOOT)
 
 
 ## #2062: apaga el flag del botón, abre la cápsula y crea las puertas.
