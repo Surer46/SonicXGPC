@@ -833,18 +833,23 @@ func _put_zone_objects() -> void:
 
 
 func _put_part(part: Dictionary, loaded: bool) -> void:
+	var key: Variant = part["key"]
 	if part.has("handle"):
-		_draw_entry(part["key"], -1, part["handle"], part["layer"], part["x"], part["y"],
+		_draw_entry(key, -1, part["handle"], part["layer"], part["x"], part["y"],
 			loaded and part.get("shown", true), part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
-		return
-	var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
-	for id: int in ids:
-		_put_at_hotspot(part["key"], id, part["x"], part["y"], loaded and part.get("shown", true),
-			part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
-	if part.get("front", false):
-		var e: Entry = _entries.get(part["key"])
-		if e != null:
-			move_child(e.sprite, -1)
+	else:
+		var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
+		for id: int in ids:
+			_put_at_hotspot(key, id, part["x"], part["y"], loaded and part.get("shown", true),
+				part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+		if part.get("front", false):
+			var fe: Entry = _entries.get(key)
+			if fe != null:
+				move_child(fe.sprite, -1)
+	if part.has("alpha"):
+		var ae: Entry = _entries.get(key)
+		if ae != null:
+			ae.sprite.modulate.a = clampf(float(part.get("alpha", 1.0)), 0.0, 1.0)
 
 
 ## Escenas de zona (A160): sus piezas, de atrás hacia delante.
