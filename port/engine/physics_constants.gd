@@ -3007,3 +3007,16 @@ const PP_PEND_DEFEAT_ESCAPE := 120           # #2386: P == 120
 const PP_PEND_EXPLOSION_RAND := Vector2i(64, 48)  # #2394
 const PP_PEND_EXPLOSION_DY := 3
 
+# --- Peak Panic Acto 1: pinchos oscilantes (A389; A1 #53, #61-#64) ---
+
+## Imagen 4238: 60 x 32, hotspot (29, 0); centro = hotspot + (1, 16).
+const OSCILLATING_SPIKES_IMAGE_WIDTH := 60
+const OSCILLATING_SPIKES_IMAGE_HEIGHT := 32
+const OSCILLATING_SPIKES_HOTSPOT_X := 29
+const OSCILLATING_SPIKES_HOTSPOT_Y := 0
+const OSCILLATING_SPIKES_CENTER_OFFSET_X := 1
+## #61: B = (B + paso) mod 360; Y = A +- Cos(B) * 48.
+const OSCILLATING_SPIKES_AMPLITUDE := 48
+const OSCILLATING_SPIKES_ANGLE_MOD := 360
+const OSCILLATING_SPIKES_STEP := 1
+const OSCILLATING_SPIKES_STEP_FAST := 2

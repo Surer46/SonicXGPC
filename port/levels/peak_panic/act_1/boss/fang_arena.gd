@@ -117,7 +117,8 @@ func effect_mirrors() -> Array:
 	for t: Dictionary in trails:
 		var th := HANDLE_TRAIL_LEFT if int(t["dir"]) < 0 else HANDLE_TRAIL_RIGHT
 		out.append({"item": t, "handle": th, "direction": DIR_RIGHT,
-			"x": int(t["x"]), "y": int(t["y"])})
+			"x": int(t["x"]), "y": int(t["y"]),
+			"alpha": 1.0 - float(t["alpha"]) / C.FANG_ARENA_TRAIL_MAX_ALPHA})
 	for d: Dictionary in debris:
 		var handle: int = ARENA_DEBRIS_HANDLES.get(d["object"], -1)
 		if handle < 0:
