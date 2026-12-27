@@ -106,9 +106,22 @@ static func build_pause_rows(
 	return out
 
 
+## ¿Peak Panic (o la zona indicada) se puede jugar en esta versión?
+static func _zone_playable(zone_id: String) -> bool:
+	for zone: Dictionary in ActCatalog.available_zones(
+			ActCatalog.ZONES, true, GameProgress.is_debug_build()):
+		if str(zone["id"]) == zone_id:
+			return true
+	return false
+
+
 ## Pestañas y sus filas en el orden estándar (VIDEO, CONTROLS, GAME, ENGINE).
 static func build_tabs(
-	mobile: bool, has_touch: bool, include_back: bool = true, settings: UserSettings = null
+	mobile: bool,
+	has_touch: bool,
+	include_back: bool = true,
+	settings: UserSettings = null,
+	in_game: bool = false
 ) -> Array[Dictionary]:
 	var video_rows: Array[Dictionary] = [
 		{"id": "screen_size", "label": "SCREEN SIZE", "type": "cycle"},
@@ -137,6 +150,11 @@ static func build_tabs(
 	game_rows.append_array([
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 		{"id": "camera", "label": "CAMERA", "type": "cycle"},
+	])
+	if not in_game and _zone_playable("peak_panic"):
+		game_rows.append(
+				{"id": "background_style", "label": "PEAK PANIC BG", "type": "cycle"})
+	game_rows.append_array([
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
 		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},
 	])
@@ -223,6 +241,8 @@ static func _value_row(settings: UserSettings, id: String, label: String) -> Dic
 		widest = "DIRECTIONAL"
 	elif id == "fps_position":
 		widest = "BOTTOM RIGHT"
+	elif id == "background_style":
+		widest = "ORIGINAL"
 	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}
 
 

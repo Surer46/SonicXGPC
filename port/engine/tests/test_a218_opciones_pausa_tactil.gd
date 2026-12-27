@@ -186,9 +186,13 @@ func test_pestanas_y_filas_identicas_a_options() -> Variant:
 				opt.handle_input(_touch(opt.touch_view().tab_rect(i).get_center()))
 				opt.handle_input(_touch(opt.touch_view().tab_rect(i).get_center(), false))
 				_tab(menu, panel, i)
-				if opt.visible_row_ids() != panel.row_ids():
+				var tab_id: String = opt.visible_tab_ids()[i]
+				var expected_rows := opt.visible_row_ids().duplicate()
+				if tab_id == "game":
+					expected_rows.erase("background_style")
+				if expected_rows != panel.row_ids():
 					err += "filas distintas en %s (pads=%s): %s vs %s; " % [
-						opt.visible_tab_ids()[i], str(pads), str(opt.visible_row_ids()), str(panel.row_ids())
+						tab_id, str(pads), str(expected_rows), str(panel.row_ids())
 					]
 		menu.free()
 		opt.free()
