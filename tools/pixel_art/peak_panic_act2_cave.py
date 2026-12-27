@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera las capas pixel art de la caverna submarina de Peak Panic Acto 2 (A383).
 
-Produce siete capas PNG en pixel art 1:1 sin costura horizontal bajo
+Produce ocho capas PNG en pixel art 1:1 sin costura horizontal bajo
 ``port/assets/peak_panic/parallax/`` y, opcionalmente, una hoja de comparación
 con las capas compuestas a 427x240 y 576x240 (sin escalar).
 
@@ -37,6 +37,7 @@ LAYER_LAYOUT: Tuple[Tuple[str, int, int], ...] = (
     ("act2_cave_far.png", 78, 0),
     ("act2_cave_rocks_far.png", 116, 0),
     ("act2_cave_rocks_mid.png", 150, 56),
+    ("act2_cave_ceiling_far.png", 45, 0),
     ("act2_cave_columns.png", 0, 0),
     ("act2_cave_ceiling.png", 0, 0),
     ("act2_cave_floor.png", 192, 0),
@@ -359,6 +360,128 @@ def build_cave_rocks_mid() -> Image.Image:
     return _build_cave_rock_row(48, rock_palette, rim_palette, mist_palette, mist_start_y=29)
 
 
+def build_cave_ceiling_far() -> Image.Image:
+    """Capa 3c (320x52, y=45): segundo techo de roca morada detrás de las
+    columnas, con borde claro arriba, sombra abajo y estalactitas de roca
+    medianas entre y=45 y y=95."""
+    width, height = 320, 52
+
+    # 8 colores opacos (+ transparente = 9): roca morada con borde claro arriba y sombra abajo.
+    outline_dark: RGBA = (20, 16, 62, 255)
+    rock_shadow: RGBA = (32, 24, 80, 255)
+    rock_deep: RGBA = (46, 34, 98, 255)
+    rock_base: RGBA = (64, 46, 118, 255)
+    rock_mid: RGBA = (86, 62, 140, 255)
+    rock_lit: RGBA = (114, 86, 166, 255)
+    rock_rim: RGBA = (146, 114, 192, 255)
+    rock_rim_hi: RGBA = (174, 144, 214, 255)
+
+    img = Image.new("RGBA", (width, height), TRANSPARENT)
+    px = img.load()
+
+    # Estalactitas de roca medianas asimétricas (no hielo, sin reflejar mitades).
+    # (cx, wl, wr, caida, exp_l, exp_r)
+    stalactites = (
+        (14.0, 8.5, 10.5, 20.0, 1.30, 1.48),
+        (42.0, 10.0, 8.0, 14.0, 1.42, 1.25),
+        (66.0, 11.5, 9.5, 26.0, 1.32, 1.52),
+        (96.0, 8.0, 9.0, 16.0, 1.46, 1.30),
+        (122.0, 10.5, 12.5, 23.0, 1.28, 1.45),
+        (150.0, 9.0, 7.5, 17.0, 1.38, 1.34),
+        (174.0, 12.5, 10.0, 27.0, 1.30, 1.50),
+        (202.0, 8.5, 10.0, 15.0, 1.44, 1.28),
+        (228.0, 11.0, 9.0, 24.0, 1.30, 1.42),
+        (256.0, 8.5, 10.5, 18.0, 1.40, 1.32),
+        (282.0, 12.0, 9.5, 25.0, 1.34, 1.50),
+        (306.0, 8.0, 7.5, 13.0, 1.36, 1.38),
+    )
+
+    for x in range(width):
+        # Borde superior ondulado de roca morada (y pantalla = 46..58).
+        ridge = act1._periodic_sum(
+            x, width, ((2, 4.2, 0.5), (5, 2.3, 2.1), (11, 1.1, 4.4))
+        )
+        crag_top = act1._periodic_sum(x, width, ((19, 0.8, 0.8), (31, 0.5, 2.9)))
+        top_y = max(1, min(14, int(round(6.5 + ridge + crag_top))))
+
+        # Masa de techo + estalactitas de roca medianas colgando hacia y pantalla = 72..95.
+        base_bot = float(top_y) + 13.5 + act1._periodic_sum(
+            x, width, ((3, 3.0, 1.1), (7, 1.7, 3.5))
+        )
+        bot_y_f = base_bot
+        tip_rel = 0.0
+        tip_strength = 0.0
+        for cx, wl, wr, drop, exp_l, exp_r in stalactites:
+            dx = act1._wrap_dist(x, cx, width)
+            span = wl if dx < 0 else wr
+            exp = exp_l if dx < 0 else exp_r
+            dist = abs(dx) / span
+            if dist < 1.0:
+                profile = (1.0 - dist) ** exp
+                # Escalones angulosos de roca en el perfil de la estalactita.
+                step_crag = 0.10 * math.sin(dist * math.pi * 3.5 + cx * 0.2)
+                cand = base_bot + drop * max(0.0, profile + step_crag)
+                if cand > bot_y_f:
+                    bot_y_f = cand
+                    tip_rel = dx / span
+                    tip_strength = profile
+
+        crag_bot = act1._periodic_sum(x, width, ((17, 1.1, 1.4), (29, 0.7, 3.9)))
+        bot_y = max(top_y + 9, min(height - 2, int(round(bot_y_f + crag_bot))))
+
+        for y in range(top_y, bot_y + 1):
+            depth_top = y - top_y
+            dist_bot = bot_y - y
+
+            facet = (
+                act1._periodic_sum(
+                    x + int(y * 0.45), width, ((7, 0.55, 0.6), (17, 0.45, 2.5))
+                )
+                + 0.25 * act1._periodic_sum(x, width, ((11, 1.0, y * 0.34),))
+            )
+
+            # Borde claro arriba (luz superior del agua sobre la roca morada).
+            if depth_top == 0:
+                px[x, y] = rock_rim_hi if (ridge < 1.5 or facet > 0.15) else rock_rim
+                continue
+            if depth_top == 1:
+                px[x, y] = rock_rim if facet > -0.20 else rock_lit
+                continue
+            if depth_top == 2:
+                px[x, y] = rock_lit if facet > -0.10 else rock_mid
+                continue
+
+            # Sombra oscura abajo y en el filo inferior de las estalactitas.
+            if dist_bot == 0:
+                px[x, y] = outline_dark
+                continue
+            if dist_bot == 1:
+                px[x, y] = rock_shadow if (tip_rel < -0.25 and facet > 0.2) else outline_dark
+                continue
+            if dist_bot <= 4:
+                if tip_strength > 0.20 and tip_rel < -0.20 and facet > 0.05:
+                    px[x, y] = rock_deep
+                else:
+                    px[x, y] = rock_shadow
+                continue
+
+            # Cuerpo facetado de roca morada: más claro arriba y a la izquierda, sombra abajo.
+            vertical = depth_top / max(1.0, float(bot_y - top_y))
+            shade = (1.0 - vertical) * 0.72 - tip_rel * 0.32 + 0.30 * facet
+            if shade > 0.74:
+                px[x, y] = rock_lit
+            elif shade > 0.48:
+                px[x, y] = rock_mid
+            elif shade > 0.22:
+                px[x, y] = rock_base
+            elif shade > -0.04:
+                px[x, y] = rock_deep
+            else:
+                px[x, y] = rock_shadow
+
+    return img
+
+
 def _draw_jagged_crack(
     px,
     width: int,
@@ -372,27 +495,32 @@ def _draw_jagged_crack(
     rng: random.Random,
     crack_cols: Tuple[RGBA, RGBA, RGBA],
     outline_col: RGBA,
-    branch_chance: float = 0.06,
+    branch_chance: float = 0.08,
 ) -> None:
-    """Dibuja una grieta rocosa angular y segmentada de 1 px de ancho en turquesa."""
+    """Dibuja una grieta rocosa angular y segmentada de 1 px de ancho en turquesa,
+    acotada estrictamente al rango [y_start, y_end]."""
     crack_dark, crack_mid, crack_bright = crack_cols
-    span0 = max(1.0, float(right_edges[y_start] - left_edges[y_start]))
-    cur_x = centers[y_start] + rel_x_start * (span0 * 0.40)
-    drift = rng.uniform(-0.35, 0.35)
-    seg_left = rng.randint(5, 12)
+    y_min = max(4, y_start)
+    y_max = min(height - 4, y_end)
+    span0 = max(1.0, float(right_edges[y_min] - left_edges[y_min]))
+    cur_x = centers[y_min] + rel_x_start * (span0 * 0.38)
+    drift = rng.uniform(-0.45, 0.45)
+    seg_left = rng.randint(4, 9)
     bright_phase = rng.uniform(0.0, 6.28)
 
     branches: list[Tuple[float, int, int, float]] = []
 
-    for y in range(max(4, y_start), min(height - 4, y_end)):
+    for y in range(y_min, y_max + 1):
         seg_left -= 1
         if seg_left <= 0:
             # Quiebre angular propio de fractura en roca.
             drift = rng.choice((-0.85, -0.55, -0.25, 0.25, 0.55, 0.85))
-            seg_left = rng.randint(4, 11)
-            if rng.random() < branch_chance * 4.5 and y < y_end - 12:
+            seg_left = rng.randint(4, 9)
+            if rng.random() < branch_chance * 4.5 and y < y_max - 8:
                 b_dir = -1.0 if drift > 0 else 1.0
-                branches.append((cur_x, y, min(y_end, y + rng.randint(8, 18)), b_dir * rng.uniform(0.35, 0.75)))
+                branches.append(
+                    (cur_x, y, min(y_max, y + rng.randint(6, 14)), b_dir * rng.uniform(0.35, 0.75))
+                )
 
         prev_ix = int(round(cur_x))
         cur_x += drift
@@ -410,14 +538,18 @@ def _draw_jagged_crack(
             drift = -abs(drift)
 
         ix = int(round(cur_x))
-        xs = [ix] if abs(ix - prev_ix) <= 1 else list(range(prev_ix, ix + (1 if ix > prev_ix else -1), 1 if ix > prev_ix else -1))
+        xs = (
+            [ix]
+            if abs(ix - prev_ix) <= 1
+            else list(range(prev_ix, ix + (1 if ix > prev_ix else -1), 1 if ix > prev_ix else -1))
+        )
 
         for cx_px in xs:
             if cx_px <= left_edges[y] + 2 or cx_px >= right_edges[y] - 2:
                 continue
             x = cx_px % width
-            pulse = math.sin(y * 0.22 + bright_phase)
-            if pulse > 0.30:
+            pulse = math.sin(y * 0.24 + bright_phase)
+            if pulse > 0.25:
                 px[x, y] = crack_bright
             elif pulse > -0.35:
                 px[x, y] = crack_mid
@@ -428,10 +560,10 @@ def _draw_jagged_crack(
             if cx_px + 1 < right_edges[y] - 2 and px[sx, y] not in crack_cols:
                 px[sx, y] = outline_col
 
-    # Ramificaciones cortas (grietas secundarias).
+    # Ramificaciones cortas (grietas secundarias) estrictamente dentro de [y_min, y_max].
     for bx0, by0, by1, bdrift in branches:
         bx = bx0
-        for y in range(by0, min(height - 4, by1)):
+        for y in range(by0, min(y_max, by1) + 1):
             bx += bdrift + rng.uniform(-0.2, 0.2)
             ix = int(round(bx))
             if ix <= left_edges[y] + 3 or ix >= right_edges[y] - 3:
@@ -446,15 +578,23 @@ def _paint_cave_column(
     width: int,
     height: int,
     cx: float,
-    shaft_half_w: float,
-    top_flare: float,
-    bot_flare: float,
+    shaft_half_w_l: float,
+    shaft_half_w_r: float,
+    top_flare_l: float,
+    top_flare_r: float,
+    top_exp_l: float,
+    top_exp_r: float,
+    bot_flare_l: float,
+    bot_flare_r: float,
+    bot_exp_l: float,
+    bot_exp_r: float,
     sway_amp: float,
     seed: int,
     palette: Tuple[RGBA, ...],
     crack_specs: Sequence[Tuple[float, int, int]],
 ) -> None:
-    """Pinta una columna de roca con arco superior, base ancha y grietas turquesa."""
+    """Pinta una columna de roca con arco cóncavo superior asimétrico, base
+    ancha entre y=175..215 y grietas turquesa en el tramo central."""
     (
         col_outline,
         col_deep,
@@ -473,35 +613,55 @@ def _paint_cave_column(
     centers = [0.0] * height
 
     for y in range(height):
-        # Arco superior (y = 0..82): se abre en bóveda amplia hacia el techo.
-        if y < 82:
-            u_top = (82.0 - y) / 82.0
-            arch_extra = top_flare * (u_top ** 2.05)
+        # Arco superior cóncavo: entre y=90 y y=20 ensancha de ~36 px a ~110 px,
+        # y por encima de y=20 se une con el techo formando arcos entre columnas.
+        if y < 90:
+            u_top = (90.0 - y) / 70.0
+            arch_l = top_flare_l * (u_top ** top_exp_l)
+            arch_r = top_flare_r * (u_top ** top_exp_r)
+            if y < 20:
+                u_cap = (20.0 - y) / 20.0
+                arch_l += 18.0 * (u_cap ** 1.15)
+                arch_r += 16.0 * (u_cap ** 1.25)
         else:
-            arch_extra = 0.0
+            arch_l = 0.0
+            arch_r = 0.0
 
-        # Base inferior (y = 160..239): se abre en zapata ancha de roca.
-        if y > 160:
-            u_bot = (y - 160.0) / float(height - 1 - 160)
-            base_extra = bot_flare * (u_bot ** 1.70)
+        # Base inferior cóncava: se abre entre y=175 y y=215 hacia el suelo.
+        if y > 175:
+            u_bot = (y - 175.0) / 40.0
+            if u_bot <= 1.0:
+                base_l = bot_flare_l * (u_bot ** bot_exp_l)
+                base_r = bot_flare_r * (u_bot ** bot_exp_r)
+            else:
+                extra = (y - 215.0) / 24.0
+                base_l = bot_flare_l * (1.0 + 0.34 * extra)
+                base_r = bot_flare_r * (1.0 + 0.30 * extra)
         else:
-            base_extra = 0.0
+            base_l = 0.0
+            base_r = 0.0
 
         sway = (
-            sway_amp * math.sin(y * 0.030 + seed * 1.4)
-            + 1.8 * math.sin(y * 0.078 + seed * 2.9)
+            sway_amp * math.sin(y * 0.028 + seed * 1.4)
+            + 1.6 * math.sin(y * 0.074 + seed * 2.9)
         )
         crag_l = (
-            2.4 * math.sin(y * 0.13 + seed * 0.8)
-            + 1.2 * math.sin(y * 0.29 + seed * 2.1)
+            2.6 * math.sin(y * 0.13 + seed * 0.8)
+            + 1.3 * math.sin(y * 0.29 + seed * 2.1)
         )
         crag_r = (
-            2.2 * math.sin(y * 0.15 + seed * 3.7)
-            + 1.3 * math.sin(y * 0.33 + seed * 1.3)
+            2.4 * math.sin(y * 0.16 + seed * 3.7)
+            + 1.4 * math.sin(y * 0.31 + seed * 1.3)
         )
 
-        hw_l = shaft_half_w * 0.95 + arch_extra * 1.08 + base_extra * 0.96 + crag_l
-        hw_r = shaft_half_w * 1.05 + arch_extra * 0.92 + base_extra * 1.07 + crag_r
+        # Ligera cintura orgánica en el fuste (y=95..170) para acentuar el perfil de tronco.
+        if 90 <= y <= 175:
+            waist = 2.8 * math.sin(((y - 90.0) / 85.0) * math.pi)
+        else:
+            waist = 0.0
+
+        hw_l = shaft_half_w_l - waist * 0.95 + arch_l + base_l + crag_l
+        hw_r = shaft_half_w_r - waist * 1.05 + arch_r + base_r + crag_r
         cy_x = cx + sway
         centers[y] = cy_x
         left_edges[y] = int(round(cy_x - hw_l))
@@ -514,19 +674,22 @@ def _paint_cave_column(
             span = max(1.0, float(right_edges[y] - left_edges[y]))
             u = (raw_x - cy_x) / (span * 0.5)
 
-            # Planos de roca cincelados (aristas diagonales y verticales).
+            # Nervios de roca que acompañan la bifurcación del arco y la base.
+            rib_coord = u * 18.0
             facet = (
-                math.sin((raw_x - cy_x) * 0.28 + y * 0.09 + seed * 1.7)
-                + 0.60 * math.sin((raw_x - cy_x) * 0.52 - y * 0.14 + seed * 0.5)
-                + 0.30 * math.sin(y * 0.21 + seed * 2.3)
+                math.sin(rib_coord * 0.34 + y * 0.085 + seed * 1.7)
+                + 0.58 * math.sin(rib_coord * 0.60 - y * 0.13 + seed * 0.5)
+                + 0.32 * math.sin(y * 0.21 + seed * 2.3)
             )
 
             in_glow = 132 <= y <= 198
             if dist_l == 0 or dist_r == 0:
                 if in_glow and dist_l == 0 and facet > -0.25:
                     px[x, y] = col_rim_pink
-                elif dist_l == 0 and y < 140 and facet > 0.10:
+                elif dist_l == 0 and y < 140 and facet > -0.10:
                     px[x, y] = col_rim
+                elif dist_r == 0 and y < 90 and facet > 0.10:
+                    px[x, y] = col_rim if y < 65 else col_lit
                 else:
                     px[x, y] = col_outline
                 continue
@@ -535,26 +698,39 @@ def _paint_cave_column(
                 if in_glow:
                     px[x, y] = col_rim_pink if dist_l == 1 else col_lit
                 else:
-                    px[x, y] = col_rim if facet > -0.10 else col_lit
+                    px[x, y] = col_rim if (y < 90 or facet > -0.15) else col_lit
                 continue
 
             if dist_r <= 2:
                 if in_glow and dist_r == 1 and facet > 0.05:
                     px[x, y] = col_lit
+                elif y < 88 and dist_r == 1:
+                    px[x, y] = col_lit if facet > 0.0 else col_mid
+                elif y < 88 and dist_r == 2:
+                    px[x, y] = col_mid if facet > -0.15 else col_base
                 else:
                     px[x, y] = col_deep if dist_r == 1 else col_base
                 continue
 
-            shade = -u * 0.54 + 0.34 * facet
+            # En los arcos superiores, las ramas exteriores captan luz y relieve de bóveda.
+            arch_rib = 0.0
+            if y < 88:
+                arch_t = (88.0 - y) / 88.0
+                arch_rib = (
+                    0.32 * math.cos(u * math.pi * 1.8 + seed * 0.4)
+                    + 0.24 * (abs(u) ** 1.4)
+                ) * arch_t
+
+            shade = -u * 0.44 + 0.36 * facet + arch_rib
             if y > 204:
                 shade -= 0.48 * ((y - 204) / 35.0)
-            if shade > 0.54:
+            if shade > 0.50:
                 px[x, y] = col_lit
-            elif shade > 0.18:
+            elif shade > 0.14:
                 px[x, y] = col_mid
             elif shade > -0.22:
                 px[x, y] = col_base
-            elif shade > -0.58:
+            elif shade > -0.56:
                 px[x, y] = col_deep
             else:
                 px[x, y] = col_outline
@@ -579,7 +755,8 @@ def _paint_cave_column(
 
 def build_cave_columns() -> Image.Image:
     """Capa 4 (320x240): dos columnas de roca separadas 160 px (NO idénticas),
-    con arco arriba, base ancha abajo y grietas finas de color turquesa."""
+    con arcos cóncavos asimétricos arriba, base ancha entre y=175..215 y
+    grietas turquesa solo en el tramo central (y=100..160)."""
     width, height = 320, 240
 
     # 10 colores opacos (+ transparente = 11): 7 roca oscura morada + 3 turquesa grietas.
@@ -599,42 +776,54 @@ def build_cave_columns() -> Image.Image:
     img = Image.new("RGBA", (width, height), TRANSPARENT)
     px = img.load()
 
-    # Columna A (centro x = 76): más esbelta, grietas fracturadas en 3 tramos.
+    # Columna A (centro x = 76): arco izquierdo más abierto, derecho más empinado; 3 trazos cortos en y=100..160.
     cracks_a = (
-        (-0.22, 24, 118),
-        (0.24, 88, 186),
-        (-0.08, 154, 228),
+        (-0.24, 102, 138),
+        (0.20, 116, 158),
+        (-0.06, 134, 156),
     )
     _paint_cave_column(
         px,
         width,
         height,
         cx=76.0,
-        shaft_half_w=12.0,
-        top_flare=38.0,
-        bot_flare=34.0,
-        sway_amp=3.4,
+        shaft_half_w_l=16.5,
+        shaft_half_w_r=18.0,
+        top_flare_l=41.0,
+        top_flare_r=34.0,
+        top_exp_l=1.68,
+        top_exp_r=1.92,
+        bot_flare_l=34.0,
+        bot_flare_r=27.0,
+        bot_exp_l=1.52,
+        bot_exp_r=1.72,
+        sway_amp=2.6,
         seed=3831,
         palette=palette,
         crack_specs=cracks_a,
     )
 
-    # Columna B (centro x = 236 = 76 + 160): más maciza, arco más ancho, 4 grietas distintas.
+    # Columna B (centro x = 236 = 76 + 160): arco derecho más amplio, 2 trazos fracturados en y=100..160.
     cracks_b = (
-        (0.20, 18, 104),
-        (-0.30, 62, 152),
-        (0.06, 118, 212),
-        (-0.20, 174, 232),
+        (0.22, 104, 146),
+        (-0.22, 118, 158),
     )
     _paint_cave_column(
         px,
         width,
         height,
         cx=236.0,
-        shaft_half_w=15.5,
-        top_flare=44.0,
-        bot_flare=40.0,
-        sway_amp=-3.0,
+        shaft_half_w_l=18.5,
+        shaft_half_w_r=17.5,
+        top_flare_l=35.0,
+        top_flare_r=42.0,
+        top_exp_l=1.88,
+        top_exp_r=1.64,
+        bot_flare_l=29.0,
+        bot_flare_r=36.0,
+        bot_exp_l=1.68,
+        bot_exp_r=1.48,
+        sway_amp=-2.4,
         seed=3832,
         palette=palette,
         crack_specs=cracks_b,
@@ -893,12 +1082,13 @@ def build_cave_floor() -> Image.Image:
 
 
 def generate_layers(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Image.Image]:
-    """Genera las siete capas de la caverna del Acto 2 y las guarda en ``out_dir``."""
+    """Genera las ocho capas de la caverna del Acto 2 y las guarda en ``out_dir``."""
     layers = {
         "act2_cave_back.png": build_cave_back(),
         "act2_cave_far.png": build_cave_far(),
         "act2_cave_rocks_far.png": build_cave_rocks_far(),
         "act2_cave_rocks_mid.png": build_cave_rocks_mid(),
+        "act2_cave_ceiling_far.png": build_cave_ceiling_far(),
         "act2_cave_columns.png": build_cave_columns(),
         "act2_cave_ceiling.png": build_cave_ceiling(),
         "act2_cave_floor.png": build_cave_floor(),
@@ -912,7 +1102,7 @@ def generate_layers(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Image.Image]:
 def compose_view(
     layers: dict[str, Image.Image], view_w: int, view_h: int = 240
 ) -> Image.Image:
-    """Compone las siete capas 1:1 repitiéndolas en horizontal a ``view_w`` x ``view_h``."""
+    """Compone las ocho capas 1:1 repitiéndolas en horizontal a ``view_w`` x ``view_h``."""
     canvas = Image.new("RGBA", (view_w, view_h), (0, 0, 0, 255))
     for filename, y_pos, x_offset in LAYER_LAYOUT:
         layer = layers[filename]
