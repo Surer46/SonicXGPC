@@ -3108,3 +3108,35 @@ const OSCILLATING_SPIKES_AMPLITUDE := 48
 const OSCILLATING_SPIKES_ANGLE_MOD := 360
 const OSCILLATING_SPIKES_STEP := 1
 const OSCILLATING_SPIKES_STEP_FAST := 2
+
+# --- Toboganes, chorros, agua al tocar y ascensor de agua (A444) ---
+
+## Cajas relativas al hotspot: 'Rushing water' (164 x 92, hotspot 0,0),
+## 'Rushing water 2' (hotspot 163,0) y sus salidas (32 x 32, hotspot 16,16).
+const SLIDE_RIGHT_BOX := Rect2i(0, 0, 164, 92)
+const SLIDE_LEFT_BOX := Rect2i(-163, 0, 164, 92)
+const SLIDE_EXIT_BOX := Rect2i(-16, -16, 32, 32)
+## A1 #1614/#1615, A2 #1791/#1792: vx +- 0,42 mientras no llegue a 4.
+const SLIDE_ACCEL := 108
+const SLIDE_PUSH_SPEED := 0x400
+## A1 #1612/#1613, A2 #1789/#1790: con |vx| >= 6 se recorta a 6.
+const SLIDE_MAX_SPEED := 0x600
+## A1 #1616/#1617, A2 #1793/#1794: salida con vx = +-4 y vy = -4.
+const SLIDE_EXIT_SPEED := 0x400
+const SLIDE_EXIT_YSP := -0x400
+## 'Active 55' (23 x 20, hotspot -4,-6). A1 #87, A2 #92: vy = -5.
+const UPDRAFT_BOX := Rect2i(4, 6, 23, 20)
+const UPDRAFT_YSP := -0x500
+## 'waterrise' (49 x 96, hotspot 24,0). A1 #1604, #5: al tocarla en el Acto 1
+## (frame 13) el agua sube 1 px/tick hasta 1200.
+const TOUCH_WATER_BOX := Rect2i(-24, 0, 49, 96)
+const TOUCH_WATER_FRAME := 13
+const TOUCH_WATER_Y := 1200
+const TOUCH_WATER_SPEED := 1
+## 'liftchamber' (117 x 23, hotspot 0,0). A2 #7: sube 1 px/tick con el agua
+## hasta el nivel 739, mientras el jugador tenga x < 10800.
+const LIFT_CHAMBER_HALF_W := 58
+const LIFT_CHAMBER_HALF_H := 11
+const LIFT_CHAMBER_WATER_Y := 739
+const LIFT_CHAMBER_STOP_X := 10800
+const LIFT_CHAMBER_SPEED := 1
