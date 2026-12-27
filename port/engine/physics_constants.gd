@@ -2341,3 +2341,20 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Peak Panic Acto 1: bloque flotante (A388; eventos A1 #53-#61) ---
+
+## floatingblock (imagen 3441: 32 x 64, hotspot (16, 16)).
+## Centro Y respecto al hotspot: -16 + 32 = +16.
+const FLOATING_BLOCK_OBJECT_NAME := "floatingblock"
+const FLOATING_BLOCK_WIDTH_PIXELS := 16
+const FLOATING_BLOCK_Y_RADIUS := 32
+const FLOATING_BLOCK_HOTSPOT_TO_CENTER_Y := 16
+## Vaivén: y = A + cos(B) * 3, B = (B + C) mod 360, C = 2 sin jugador y 0 con jugador (#53, #57, #58, #61).
+const FLOATING_BLOCK_BOB_AMP := 3
+const FLOATING_BLOCK_PHASE_STEP := 2
+const FLOATING_BLOCK_PHASE_CYCLE := 360
+## Hundimiento y recuperación: 1 px por tick (#59, #60).
+const FLOATING_BLOCK_SINK_STEP := 1
+const FLOATING_BLOCK_RISE_STEP := 1
+
+
