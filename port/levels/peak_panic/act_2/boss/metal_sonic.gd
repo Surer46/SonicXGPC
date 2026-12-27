@@ -376,8 +376,9 @@ func _step_charge(level: Node, view: Rect2i) -> void:
 		if p.xsp > 0 and PlayerHealth.can_be_hurt(p) and not charge["hit"].has(p.get_instance_id()) \
 				and _touches(p, rect):
 			charge["hit"][p.get_instance_id()] = true
-			_throw(p, C.METAL_KNOCK_XSP, C.METAL_KNOCK_YSP)
-			sound_requested.emit(C.METAL_SOUND_HURT)
+			if not p.board.fall(p, C.METAL_SOUND_HURT):
+				_throw(p, C.METAL_KNOCK_XSP, C.METAL_KNOCK_YSP)
+				sound_requested.emit(C.METAL_SOUND_HURT)
 	if charge["y"] < view.position.y - C.METAL_CHARGE_END_MARGIN:
 		charge = {}
 

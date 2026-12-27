@@ -111,6 +111,11 @@ func is_defeated() -> bool:
 	return started and hits_left <= 0
 
 
+## Los puentes se derrumban y la pelea baja tres pisos.
+func camera_follows_player() -> bool:
+	return true
+
+
 func restores_level_music_on_stop() -> bool:
 	return true
 
