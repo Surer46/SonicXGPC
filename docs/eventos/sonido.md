@@ -127,93 +127,127 @@ Los canales `auto` usan `code=0` (o `code=4` en bucle). Cuando no se especifica 
 
 ## 3. Cruce con el port
 
-### Hallazgos globales del catálogo (`port/assets/audio/audio.json`)
+### Arquitectura actual de audio (`port/engine/audio/`, `port/engine/presentation/level/`)
 
-- **Faltan en `port/assets/audio/audio.json`**: **0** muestras de F7, F9 o F10. Las 75 muestras referenciadas por `Sample('...')` existen en `audio.json` por su campo `nombre`.
+- **Catálogo (`port/engine/audio/audio_catalog.gd`)**: lee `res://assets/audio/audio.json`, `res://assets/audio_demo/audio.json` y el `audio.json` de la zona activa mediante `set_zone()`. Ya indexa tanto por `id` (`_by_id`) como por `nombre` de Fusion (`_id_by_name`, `find_id()`, `resolve()`). Las 75 muestras referenciadas por F7, F9 y F10 existen en `audio.json`.
 - **Nombres heredados inexistentes en `audio.json`** (solo aparecen dentro de `Sound.expr_10(...)` en `code=32`): `Music_TestLevel`, `Music_SuperSonic`, `sk_robotnik1`.
-- **Desajuste `nombre` vs `id`**: **53 de las 75** muestras tienen un `id` diferente al nombre del `.mfa` (normalizado a minúsculas y guiones bajos; p. ej. `"Sound_Jump"` → `sound_jump`, `"Final Fall Act 1"` → `final_fall_act_1`, `"A cheap trick"` → `a_cheap_trick`, `"Secret!"` → `secret`).
-- **Problema actual en `AudioCatalog`**: `port/engine/audio/audio_catalog.gd` solo indexa por `id` (`_by_id`), no por `nombre`. Sin embargo, la simulación emite los **nombres del `.mfa`**, así que al conectar `GameAudio` hará falta un mapa o índice por `nombre`.
+- **Desajuste `nombre` vs `id`**: 53 de las 75 muestras tienen un `id` diferente al nombre del `.mfa` (normalizado a minúsculas y guiones bajos); `AudioCatalog.resolve()` lo resuelve de forma transparente.
+- **Efectos (`port/engine/presentation/level/level_audio.gd`)**: conecta `sound_requested` y `sound_stopped` del nivel (y en vuelo: `FlightPlayer`, `FlightHazards` y `FlightBoss`). Ignora las muestras que devuelve `SampleNames.is_music_sample()`. Para `SampleNames.RING` alterna paneo izquierdo/derecho en todos los actos (unifica D3). Las muestras en `SampleNames.LOOPED` (`"Sound_TailsFly"`, `"Sound_TailsFlyTired"`) se reproducen en bucle.
+- **Música y prioridades (`port/engine/presentation/level/level_music.gd`)**: controla la pista activa de mayor a menor prioridad:
+  1. `GAME_OVER` (`SampleNames.GAME_OVER` = `"00game over"`, `VOLUME_GAME_OVER` = `100`, 1 vez)
+  2. `ACT_END` (`SampleNames.ACT_END` = `"zoneend"`, `VOLUME_ACT_END` = `100`, 1 vez)
+  3. `DEAD` (silencio hasta reaparecer cuando todos los jugadores caen)
+  4. `DROWN` (`SampleNames.DROWN` = `"drown"`, `VOLUME_DROWN` = `100`, 1 vez; cuando `p.air_left <= AIR_COUNTDOWN_START`)
+  5. `BOSS_DEFEATED_SILENCE` (silencio tras derrotar al jefe final del acto hasta `zoneend`)
+  6. `BOSS` (pista y volumen pedidos por `BossActor.music_requested`)
+  7. `SUPER` (`SampleNames.SUPER_MUSIC` = `"Preview 4"`, `VOLUME_SUPER` = `100`, bucle; guarda y reanuda posición al pausarla un jefe)
+  8. `SUPER_FORM_JINGLE` (`SampleNames.SUPER_FORM_JINGLE` = `"invincibility"`, `VOLUME_DEFAULT` = `100`, 1 vez)
+  9. `INVINCIBLE` (`SampleNames.INVINCIBLE` = `"DemoInvincibility"`, `VOLUME_INVINCIBLE` = `90`, 1 vez; viene de `port/assets/audio_demo/audio.json`, no de `"Invincible"` del `.mfa`)
+  10. `FEATHER` (`SampleNames.FEATHER` = `"Feather"`, `VOLUME_FEATHER` = `65`, 1 vez)
+  11. `SPEED_SHOES` (`SampleNames.SPEED_SHOES` = `"DemoSpeedShoes"`, `VOLUME_SPEED_SHOES` = `70`, 1 vez; viene de `port/assets/audio_demo/audio.json`, no de `"SpeedShoes"` del `.mfa`)
+  12. `LEVEL` (pista de `ZoneRules`, con fases `INTRO`, `TRANSITION` y `MAIN`; al terminar `INVINCIBLE`, `FEATHER`, `SPEED_SHOES` o `SUPER`, vuelve a `LEVEL`)
+  - Al tomar otro monitor mientras dura `INVINCIBLE` o `FEATHER` (si sube `invincibility_time` o `feather_time`), `LevelMusic` reinicia la pista desde el inicio.
 
-### Tabla de cruce por muestra
+### Tabla de cruce por muestra (F7 / F9 / F10 y motor)
 
-| Muestra (`.mfa`) | `id` en `audio.json` | Quién la pide hoy en `port/engine/simulation/` | Coincide `nombre == id` |
-|---|---|---|---|
-| `Sound_Jump` | `sound_jump` | `player.gd:989` (`sound_requested`, constante `WALLJUMP_LEAP_SOUND`; salto normal: no lo pide nadie) | No |
-| `peelout_charge` | `peelout_charge` | `player.gd:843` (`sound_requested`, `PEELOUT_CHARGE_SOUND`) | Sí |
-| `dash` | `dash` | `player.gd:858,1098` (`sound_requested`, `PEELOUT_DASH_SOUND`) | Sí |
-| `walljump` | `walljump` | `player.gd:931` (`sound_requested`, `WALLJUMP_STICK_SOUND`) | Sí |
-| `25` | `25` | `player.gd:1026` (`sound_requested`, `ROTATE_GRAB_SOUND`) | Sí |
-| `39lo` | `39lo` | `knux_rock.gd:177` (`sound_requested`, `KNUX_ROCK_BREAK_SOUND`); `fang_boss.gd:616,623,699` (`sound_requested`, `FANG_SOUND_BOOM`); `eggman_boss.gd:516` (`sound_requested`, `EGGMAN_SOUND_BOOM`) | Sí |
-| `WarpRing` | `warpring` | `giant_ring.gd:114` (`sound_requested`, `GIANT_RING_SOUND`) | No |
-| `Sound_Destroy` | `sound_destroy` | `monitor.gd:138` (monitor roto); `capsule.gd:158` (`level.act_end.sound_requested`); badniks: ya no (usan `Explosion`, A152) | No |
-| `twinkie star` | `twinkie_star` | `signpost.gd:138,154` (`level.act_end.sound_requested`) | No |
-| `zoneend` | `zoneend` | `act_end.gd:156` (`sound_requested`) | Sí |
-| `Blip` | `blip` | `act_end.gd:188,195` (`sound_requested`) | No |
-| `Jingle` | `jingle` | `act_end.gd:204` (`sound_requested`) | No |
-| `boss` | `boss` | `act_end.gd:298` (`sound_requested`); `eggman_boss.gd:180,183,229,517` (`music_requested`, `EGGMAN_MUSIC_BOSS`) | Sí |
-| `54` | `54` | `level_triggers.gd:279` (`sound_requested`, vía `FinalFallRules.TRIGGER_SECRET_SOUND_FF1`) | Sí |
-| `Secret!` | `secret` | `level_triggers.gd:279` (`sound_requested`, vía `FinalFallRules.TRIGGER_SECRET_SOUND_FF2`) | No |
-| `Fang Boss 1` | `fang_boss_1` | `fang_boss.gd:176,363,620` (`music_requested`, `FANG_MUSIC_BOSS`) | No |
-| `Final Fall Act 1` | `final_fall_act_1` | `fang_boss.gd:374` (`music_requested`, `FANG_MUSIC_LEVEL`); `eggman_boss.gd:210,228` (`music_requested`, `EGGMAN_MUSIC_LEVEL`) | No |
-| `Preview 4` | `preview_4` | `fang_boss.gd:365,373,619` (`music_requested`, `FANG_MUSIC_SUPER`) | No |
-| `A cheap trick` | `a_cheap_trick` | `fang_boss.gd:408` (`sound_requested`, `FANG_SOUND_TAUNT`) | No |
-| `Sound_Release` | `sound_release` | `fang_boss.gd:474` (`sound_requested`, `FANG_SOUND_SHOT`; spindash: no lo pide nadie) | No |
-| `2c` | `2c` | `fang_boss.gd:572,603` (`sound_requested`, `FANG_SOUND_HIT`); `eggman_boss.gd:471,509` (`sound_requested`, `EGGMAN_SOUND_HIT`) | Sí |
-| `Shoot1` | `shoot1` | `eggman_boss.gd:335` (`sound_requested`, `EGGMAN_SOUND_SHOT`; Shooter bot: no lo pide nadie) | No |
-| `00game over` | `00game_over` | no lo pide nadie | No |
-| `15` | `15` | no lo pide nadie | Sí |
-| `18flame` | `18flame` | no lo pide nadie | Sí |
-| `20lightning` | `20lightning` | no lo pide nadie | Sí |
-| `23` | `23` | no lo pide nadie | Sí |
-| `32` | `32` | `player.gd:170` (`sound_requested`, `SampleNames.HURT_UNDERWATER`, al morir bajo el agua) | Sí |
-| `39` | `39` | no lo pide nadie | Sí |
-| `39short` | `39short` | no lo pide nadie | Sí |
-| `49check` | `49check` | no lo pide nadie | Sí |
-| `Bounce` | `bounce` | no lo pide nadie | No |
-| `Breathe` | `breathe` | no lo pide nadie | No |
-| `Bumper` | `bumper` | `motobug.gd:65` (`request_sound`, `ObjectSampleNames.BUMPER`, al rebotar sobre un Motobug parado) | No |
-| `Doomsday (2007)` | `doomsday_2007` | no lo pide nadie | No |
-| `drown` | `drown` | no lo pide nadie | Sí |
-| `EnterSS` | `enterss` | no lo pide nadie | No |
-| `Feather` | `feather` | no lo pide nadie | No |
-| `Final Fall Zone (2007)` | `final_fall_zone_2007` | no lo pide nadie | No |
-| `Flameball shot` | `flameball_shot` | no lo pide nadie | No |
-| `Impact1` | `impact1` | no lo pide nadie | No |
-| `Invincible` | `invincible` | no lo pide nadie | No |
-| `invincibility` | `invincibility` | no lo pide nadie | Sí |
-| `its supa time!` | `its_supa_time` | no lo pide nadie | No |
-| `KC_42` | `kc_42` | no lo pide nadie | No |
-| `Music transition` | `music_transition` | no lo pide nadie | No |
-| `Phut!` | `phut` | no lo pide nadie | No |
-| `son3k_003b` | `son3k_003b` | no lo pide nadie | Sí |
-| `son3k_025b` | `son3k_025b` | no lo pide nadie | Sí |
-| `Sound_AquaticShieldGet` | `sound_aquaticshieldget` | no lo pide nadie | No |
-| `Sound_BlueShieldGet` | `sound_blueshieldget` | no lo pide nadie | No |
-| `Sound_Carni_Thing` | `sound_carni_thing` | no lo pide nadie | No |
-| `Sound_Charging` | `sound_charging` | no lo pide nadie | No |
-| `Sound_CollapsingPlatform` | `sound_collapsingplatform` | no lo pide nadie | No |
-| `Sound_FlameShieldGet` | `sound_flameshieldget` | no lo pide nadie | No |
-| `Sound_Flipper` | `sound_flipper` | no lo pide nadie | No |
-| `Sound_Hurt` | `sound_hurt` | no lo pide nadie | No |
-| `Sound_LoseRings` | `sound_loserings` | no lo pide nadie | No |
-| `Sound_MagneticShieldGet` | `sound_magneticshieldget` | no lo pide nadie | No |
-| `Sound_Ring` | `sound_ring` | no lo pide nadie | No |
-| `Sound_Skidding` | `sound_skidding` | no lo pide nadie | No |
-| `Sound_Spin` | `sound_spin` | no lo pide nadie | No |
-| `Sound_Spindash` | `sound_spindash` | no lo pide nadie | No |
-| `Sound_Spring` | `sound_spring` | no lo pide nadie | No |
-| `Sound_TailsFly` | `sound_tailsfly` | no lo pide nadie | No |
-| `Sound_TailsFlyTired` | `sound_tailsflytired` | no lo pide nadie | No |
-| `Sound_Teleport` | `sound_teleport` | no lo pide nadie | No |
-| `Sound_TeleportFire` | `sound_teleportfire` | no lo pide nadie | No |
-| `Sound_WaterSplash` | `sound_watersplash` | no lo pide nadie | No |
-| `SpeedShoes` | `speedshoes` | no lo pide nadie | No |
-| `Spring Monitor` | `spring_monitor` | no lo pide nadie | No |
-| `Super Cancel` | `super_cancel` | no lo pide nadie | No |
-| `wee boom` | `wee_boom` | no lo pide nadie | No |
-| `Whistle` | `whistle` | no lo pide nadie | No |
+| Muestra (`.mfa`) | `id` en `audio.json` | Quién la pide hoy en `port/engine/` o `port/levels/` |
+|---|---|---|
+| `Sound_Jump` | `sound_jump` | `player_air.gd` (`SampleNames.JUMP`); `player_hang.gd` (`SampleNames.JUMP`); `sonic_wall_jump.gd` (`WALLJUMP_LEAP_SOUND`); `act2_scene_fang.gd` |
+| `Sound_Spin` | `sound_spin` | `player_roll.gd` (`_restart_sound(SampleNames.SPIN)`) |
+| `Sound_Skidding` | `sound_skidding` | `player_ground.gd` (`SampleNames.SKID`) |
+| `Sound_Spindash` | `sound_spindash` | `player_roll.gd` (`SampleNames.SPINDASH`, también `sound_stopped` al soltar) |
+| `Sound_Release` | `sound_release` | `player_roll.gd` (`SampleNames.SPINDASH_RELEASE`); `fang_boss.gd` (`FANG_SOUND_SHOT`) |
+| `peelout_charge` | `peelout_charge` | `sonic_peelout.gd` (`_restart_sound(PEELOUT_CHARGE_SOUND)`) |
+| `dash` | `dash` | `sonic_peelout.gd` / `sonic_chaos_dash.gd` (`PEELOUT_DASH_SOUND`); `player_roll.gd` (`SampleNames.DASH`); `level_audio.gd` (vuelo, `boost_started`); `flight_boss.gd` (`SampleNames.DASH`); `act2_scene_eggman.gd`, `act2_scene_metal.gd`; `metal_sonic.gd` (`METAL_SOUND_ENTRY`) |
+| `walljump` | `walljump` | `sonic_wall_jump.gd` (`WALLJUMP_STICK_SOUND`) |
+| `25` | `25` | `player_hang.gd` (`ROTATE_GRAB_SOUND`) |
+| `Sound_Ring` | `sound_ring` | `ring.gd`, `touch_response.gd`, `flight_hazards.gd` (`SampleNames.RING`); `monitor.gd` (`ObjectSampleNames.RING`, `10rings`); `special_stage_audio.gd` (`SFX_RING`, estéreo L/R) |
+| `Sound_Hurt` | `sound_hurt` | `player.gd` (`SampleNames.HURT`, en `dead` y `hurt`); `metal_sonic.gd` (`METAL_SOUND_HURT`) |
+| `32` | `32` | `player.gd` (`SampleNames.HURT_UNDERWATER`, al morir bajo el agua sin ahogo) |
+| `Sound_LoseRings` | `sound_loserings` | `level.gd` (`SampleNames.LOSE_RINGS`); `level_audio.gd` (vuelo, `rings_lost`); `special_stage_audio.gd` (`SFX_LOSE_RINGS`) |
+| `Sound_BlueShieldGet` | `sound_blueshieldget` | `monitor.gd` (`ObjectSampleNames.SHIELD_BLUE`) |
+| `Sound_MagneticShieldGet` | `sound_magneticshieldget` | `monitor.gd` (`ObjectSampleNames.SHIELD_MAGNETIC`) |
+| `Sound_FlameShieldGet` | `sound_flameshieldget` | `monitor.gd` (`ObjectSampleNames.SHIELD_FLAME`) |
+| `Sound_AquaticShieldGet` | `sound_aquaticshieldget` | `monitor.gd` (`ObjectSampleNames.SHIELD_AQUATIC`) |
+| `18flame` | `18flame` | `player_shield_moves.gd` (`SampleNames.SHIELD_FIRE_DASH`) |
+| `20lightning` | `20lightning` | `player_shield_moves.gd` (`SampleNames.SHIELD_LIGHTNING_JUMP`) |
+| `15` | `15` | `player_water.gd` (`SampleNames.SHIELD_EXTINGUISH`, al apagar escudo de fuego/rayo bajo el agua) |
+| `Bounce` | `bounce` | `player_shield_moves.gd` (`SampleNames.SHIELD_BUBBLE_BOUNCE`); `fluffy_cloud.gd` |
+| `Spring Monitor` | `spring_monitor` | `monitor.gd` (`ObjectSampleNames.SPRING_MONITOR`, `spring_red` y `spring_yellow`) |
+| `KC_42` | `kc_42` | `monitor.gd` (`ObjectSampleNames.ONE_UP`) |
+| `Whistle` | `whistle` | `monitor.gd` (`ObjectSampleNames.SUPER_FORM`) |
+| `its supa time!` | `its_supa_time` | no lo pide nadie |
+| `Super Cancel` | `super_cancel` | no lo pide nadie |
+| `Sound_TailsFly` | `sound_tailsfly` | `tails_flight.gd` (`SOUND_FLY`, en bucle `SampleNames.LOOPED`) |
+| `Sound_TailsFlyTired` | `sound_tailsflytired` | `tails_flight.gd` (`SOUND_TIRED`, en bucle `SampleNames.LOOPED`) |
+| `Phut!` | `phut` | `player_terrain.gd` (`SampleNames.WALL_HIT`); `launcher.gd`; `knuckles_climb.gd` (`CLIMB_GRAB_SOUND = "phut"`, `id` directo en `audio.json`) |
+| `Impact1` | `impact1` | `ice_piston.gd` (`ICE_PISTON_SOUND_LAND`); `icicle.gd` (`PP_ICICLE_IMPACT_SOUND`); `fang_arena.gd` (`FANG_ARENA_SOUND_IMPACT`); `fang_vehicle.gd` (`PP_FANG2_SOUND_IMPACT`) |
+| `Sound_Spring` | `sound_spring` | `spring.gd` (`ObjectSampleNames.SPRING`) |
+| `Sound_Destroy` | `sound_destroy` | `monitor.gd` (`ObjectSampleNames.DESTROY`); `capsule.gd` (`level.act_end.sound_requested`) |
+| `Bumper` | `bumper` | `motobug.gd` (`ObjectSampleNames.BUMPER`) |
+| `Shoot1` | `shoot1` | `shooter_bot.gd`, `spiker_a.gd`, `spiker_b.gd` (`ObjectSampleNames.SHOOT`); `eggman_boss.gd` (`EGGMAN_SOUND_SHOT`); `fang_vehicle.gd` (`PP_FANG2_SOUND_SHOT`) |
+| `Flameball shot` | `flameball_shot` | no lo pide nadie |
+| `wee boom` | `wee_boom` | no lo pide nadie |
+| `Sound_CollapsingPlatform` | `sound_collapsingplatform` | `platform_fall.gd` (`ObjectSampleNames.PLATFORM_FALL`) |
+| `Sound_Flipper` | `sound_flipper` | no lo pide nadie |
+| `Sound_Carni_Thing` | `sound_carni_thing` | no lo pide nadie |
+| `Sound_Charging` | `sound_charging` | no lo pide nadie |
+| `Sound_TeleportFire` | `sound_teleportfire` | `hidden_palace_room.gd` (`Data.ARRIVAL_SOUND`) |
+| `Sound_Teleport` | `sound_teleport` | no lo pide nadie |
+| `Sound_WaterSplash` | `sound_watersplash` | `player_water.gd` (`SampleNames.WATER_SPLASH`) |
+| `Breathe` | `breathe` | no lo pide nadie |
+| `bells` | `bells` | `player_water.gd` (`SampleNames.AIR_BELLS`) |
+| `49check` | `49check` | `lamp_post.gd` (`ObjectSampleNames.LAMP_POST`) |
+| `WarpRing` | `warpring` | `giant_ring.gd` (`GIANT_RING_SOUND`) |
+| `EnterSS` | `enterss` | `emerald_departure.gd`, `hidden_palace_room.gd` (`SampleNames.SPECIAL_STAGE_ENTER`) |
+| `twinkie star` | `twinkie_star` | `signpost.gd` (`level.act_end.sound_requested`) |
+| `Blip` | `blip` | `act_end.gd`; `special_stage_audio.gd` (`SFX_RESULTS_BLIP`) |
+| `Jingle` | `jingle` | `act_end.gd`; `special_stage_audio.gd` (`SFX_RESULTS_JINGLE`) |
+| `54` | `54` | `level_triggers.gd` (`FinalFallRules.TRIGGER_SECRET_SOUND_FF1`); `special_stage_audio.gd` (`SFX_SUPER_UNLOCKED`) |
+| `Secret!` | `secret` | `level_triggers.gd` (`FinalFallRules.TRIGGER_SECRET_SOUND_FF2`) |
+| `A cheap trick` | `a_cheap_trick` | `fang_boss.gd` (`FANG_SOUND_TAUNT`) |
+| `2c` | `2c` | `act_end.gd` (`BOSS_PLATFORMS_SOUND`); `fang_boss.gd` (`FANG_SOUND_HIT`); `eggman_boss.gd` (`EGGMAN_SOUND_HIT`); `act2_boss.gd`; `flight_boss.gd` (`SampleNames.FLIGHT_HIT`); `eggman_cyclone.gd` (`PP_EGG_SOUND_HIT`); `fang_arena.gd`; `eggman_pendulum.gd` (`PP_PEND_SOUND_HIT`); `fang_vehicle.gd` (`PP_FANG2_SOUND_HIT`); `icer.gd` (`ICER_SOUND_BREAK`); `special_stage_audio.gd` (`SFX_BOMB_HIT`) |
+| `39lo` | `39lo` | `knux_rock.gd` (`KNUX_ROCK_BREAK_SOUND`); `crumbling_block.gd` (`ObjectSampleNames.CRUMBLING_BLOCK_FALL`); `fang_boss.gd` (`FANG_SOUND_BOOM`); `eggman_boss.gd` (`EGGMAN_SOUND_BOOM`); `act2_boss.gd` (`FF2_METEOR_SOUND`, `EGGMAN_SOUND_BOOM`); `act2_scene_fang.gd`; `flight_hazards.gd` (`SampleNames.FLIGHT_EXPLOSION`); `eggman_cyclone.gd` (`PP_EGG_SOUND_BOOM`); `fang_arena.gd`; `eggman_pendulum.gd` (`PP_PEND_SOUND_BOOM`); `fang_vehicle.gd` (`PP_FANG2_SOUND_BOOM`); `collapsing_bridge.gd` (`PP_BRIDGE_BREAK_SOUND`); `icicle.gd` (`PP_ICICLE_BREAK_SOUND`) |
+| `39short` | `39short` | `flight_hazards.gd` (`SampleNames.FLIGHT_EXPLOSION_SHORT`); `death_egg_fall_sim.gd` (`SFX_LASER_2`); `fang_arena.gd` (`FANG_ARENA_SOUND_BOMB`) |
+| `son3k_025b` | `son3k_025b` | `flight_boss.gd` (`SampleNames.FLIGHT_LASER_CHARGE`, también `sound_stopped`); `act2_boss.gd` (`FF2_BOSS_SOUND_CHARGE`, también `sound_stopped`) |
+| `son3k_003b` | `son3k_003b` | `flight_boss.gd` (`SampleNames.FLIGHT_LASER_SHOT`); `act2_boss.gd` (`FF2_BOSS_SOUND_SHOT`); `death_egg_fall_sim.gd` (`SFX_LASER_1`) |
+| `39` | `39` | `flight_boss.gd` (`SampleNames.FLIGHT_BOSS_DEFEAT`) |
+| `23` | `23` | `level_audio.gd` (`SampleNames.FLIGHT_DEFEAT`, cuando `FlightPlayer` emite `defeated`) |
+| `Music transition` | `music_transition` | `final_fall_rules.gd` (`MUSIC_ACT_2_TRANSITION`); `act2_scene_eggman.gd` (`EGG_MUSIC_TRANSITION`) |
+| `Doomsday (2007)` | `doomsday_2007` | `the_doomsday.gd` (`MUSIC_TRACK`, vol `64`, vía `LevelAudio.attach_flight`) |
+| `Final Fall Act 1` | `final_fall_act_1` | `final_fall_rules.gd` (`MUSIC_ACT_1`, vol `80`); `fang_boss.gd` (`FANG_MUSIC_LEVEL`); `eggman_boss.gd` (`EGGMAN_MUSIC_LEVEL`) |
+| `Final Fall Zone (2007)` | `final_fall_zone_2007` | `final_fall_rules.gd` (`MUSIC_ACT_2`, vol `64`); `act2_scene_eggman.gd` (`EGG_MUSIC_MAIN`); `act2_boss.gd` (`FF2_BOSS_MUSIC_LEVEL`) |
+| `Fang Boss 1` | `fang_boss_1` | `fang_boss.gd` (`FANG_MUSIC_BOSS`, vol `90`); `fang_arena.gd` (`FANG_ARENA_MUSIC_BOSS_VOLUME` = `64`) |
+| `boss` | `boss` | `act_end.gd`; `eggman_boss.gd` (`EGGMAN_MUSIC_BOSS`, vol `70`); `act2_boss.gd` (`FF2_BOSS_MUSIC`, vol `70`); `eggman_cyclone.gd` (`PP_EGG_MUSIC_BOSS`, vol `70`); `eggman_pendulum.gd` (`PP_PEND_MUSIC_BOSS`, vol `70`) |
+| `Preview 4` | `preview_4` | `level_music.gd` (`SampleNames.SUPER_MUSIC`, vol `100`); `fang_boss.gd` (`FANG_MUSIC_SUPER`, pausa/reanuda); `fang_arena.gd` |
+| `invincibility` | `invincibility` | `level_music.gd` (`SampleNames.SUPER_FORM_JINGLE`, vol `100`, 1 vez) |
+| `Invincible` | `invincible` | Sustituida en el port por `DemoInvincibility` (`SampleNames.INVINCIBLE`, `port/assets/audio_demo/audio.json`) |
+| `SpeedShoes` | `speedshoes` | Sustituida en el port por `DemoSpeedShoes` (`SampleNames.SPEED_SHOES`, `port/assets/audio_demo/audio.json`) |
+| `Feather` | `feather` | `level_music.gd` (`SampleNames.FEATHER`, vol `65`, 1 vez) |
+| `drown` | `drown` | `player_water.gd` (`SampleNames.DROWN`); `level_music.gd` (`State.DROWN`, vol `100`, 1 vez) |
+| `zoneend` | `zoneend` | `act_end.gd`; `level_music.gd` (`SampleNames.ACT_END`, vol `100`, 1 vez); `special_stage_audio.gd` (`SFX_STAGE_CLEAR`) |
+| `00game over` | `00game_over` | `level_music.gd` (`SampleNames.GAME_OVER`, vol `100`, 1 vez) |
 
-> Nota: `effect_requested` en `player.gd`, `fang_boss.gd`, `eggman_boss.gd` y `giant_ring.gd` pide efectos visuales (explosiones, polvo, chispas), no audio. Ya la escuchan `port/engine/presentation/level/level_effects.gd` y `port/engine/presentation/player/player_effects.gd`.
+### Fases especiales (`port/levels/emerald_stages/`)
+
+`SpecialStageRun` (`special_stage_run.gd`) y `SpecialStageResults` (`special_stage_results.gd`) emiten identificadores lógicos por `sound_requested`, que `SpecialStageAudio` (`special_stage_audio.gd`) traduce a constantes de `SpecialStageConstants` (`special_stage_constants.gd`):
+
+- **Música**: `MUSIC_SPECIAL_STAGE` (`"Special Stage"`, vol `75`, bucle), `SFX_STAGE_CLEAR` (`"zoneend"`, 1 vez).
+- **Efectos**: `SFX_RING` (`"Sound_Ring"`, estéreo L/R), `SFX_JUMP` (`"jump"`), `SFX_TRACK_SWITCH` (`"Something is falling"`), `SFX_BOMB_HIT` (`"2c"`), `SFX_LOSE_RINGS` (`"Sound_LoseRings"`), `SFX_RING_CHECK_PASS` (`"49"`), `SFX_RING_CHECK_FAIL` (`"S3K_B2"`), `SFX_ROAD_APPEAR` (`"Island restored!"`), `SFX_ROAD_DISAPPEAR` (`"Road disappeared"`), `SFX_FALL_VOID` (`"You missed the road"`), `SFX_WARP_FADE` (`"S3K_6A"`), `SFX_EMERALD_SPAWN` (`"1d"`), `SFX_RESULTS_BLIP` (`"Blip"`), `SFX_RESULTS_JINGLE` (`"Jingle"`), `SFX_SUPER_UNLOCKED` (`"54"`).
+- **Salida hacia Special Stage**: `emerald_departure.gd` llama directamente a `GameAudio.shared().play_effect(SampleNames.SPECIAL_STAGE_ENTER)` (`"EnterSS"`).
+
+### Otras zonas y escenas en `port/levels/`
+
+- **Hidden Palace (`port/levels/hidden_palace/`)**: música `MUSIC_TRACK` (`"Hidden Palace"`, vol `100`), llegada `ARRIVAL_SOUND` (`"Sound_TeleportFire"`), salida `SampleNames.SPECIAL_STAGE_ENTER` (`"EnterSS"`).
+- **Cinemática de Knuckles (`port/levels/knuckles_cutscene/knuckles_cutscene_sim.gd`)**: música `MUSIC_ID` (`"knuckles_cutscene"`, vol `64`), efecto `SFX_EGGMOBILE` (`"eggmobile"`).
+- **Death Egg Fall (`port/levels/the_doomsday/death_egg_fall/`)**: música `MUSIC_ID` (`"metal_attacks_cutscene_2007"`), efectos `SFX_METAL_ENTRY` (`"son3k_028b"`), `SFX_LASER_1` (`"son3k_003b"`), `SFX_LASER_2` (`"39short"`).
+- **Destrucción de Angel Island (`port/levels/angel_island_destruction/`)**: `SampleNames.AID_GLOW` (`"Demo34"`), `SampleNames.AID_FINAL_FLASH` (`"Demo35"`), `SampleNames.AID_FRAGMENT` (`"Demo39"`), `SampleNames.AID_TORNADO_BOOM` (`"Explosion"`).
+- **Peak Panic (`port/levels/peak_panic/`)**:
+  - Jefe Fang 2 (`fang_vehicle.gd`): música `PP_FANG2_MUSIC` (`"Fang Boss 2"`, vol `95`), efectos `PP_FANG2_SOUND_HIT` (`"2c"`), `PP_FANG2_SOUND_IMPACT` (`"Impact1"`), `PP_FANG2_SOUND_SHOT` (`"Shoot1"`), `PP_FANG2_SOUND_BOOM` (`"39lo"`).
+  - Jefe Metal Sonic (`metal_sonic.gd`): `METAL_SOUND_ENTRY` (`"dash"`), `METAL_SOUND_DROP` (`"Something is falling"`), `METAL_SOUND_IMPACT` (`"S3K_4E"`), `METAL_SOUND_HURT` (`"Sound_Hurt"`).
+  - Objetos: `icer.gd` (`ICER_SOUND_FREEZE` = `"IcerFreeze"`, `ICER_SOUND_BREAK` = `"2c"`), `ice_piston.gd` (`ICE_PISTON_SOUND_LAND` = `"Impact1"`), `icicle.gd` (`PP_ICICLE_IMPACT_SOUND` = `"Impact1"`, `PP_ICICLE_BREAK_SOUND` = `"39lo"`), `collapsing_bridge.gd` (`PP_BRIDGE_BREAK_SOUND` = `"39lo"`), `fluffy_cloud.gd` (`SampleNames.SHIELD_BUBBLE_BOUNCE`), `launcher.gd` (`SampleNames.WALL_HIT`).
+
+> Nota: `effect_requested` en `player.gd`, `fang_boss.gd`, `eggman_boss.gd` y `giant_ring.gd` pide efectos visuales (explosiones, polvo, chispas), no audio. La escuchan `port/engine/presentation/level/level_effects.gd` y `port/engine/presentation/player/player_effects.gd`.
 
 ### Decisión del port: explosión del badnik (A152)
 
