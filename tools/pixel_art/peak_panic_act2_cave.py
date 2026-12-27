@@ -832,152 +832,371 @@ def build_cave_columns() -> Image.Image:
     return img
 
 
-def _paint_crystal_spike(
+def _paint_ice_stalactite(
     px,
     width: int,
     height: int,
+    slab_bot: Sequence[int],
     cx: float,
-    y_start: int,
     length: int,
     half_w: float,
     skew: float,
     seed: int,
     palette: Tuple[RGBA, ...],
+    is_back: bool = False,
 ) -> None:
-    """Pinta una estalactita o prisma de cristal lila facetado colgando hacia abajo."""
+    """Pinta una estalactita de hielo unida a la placa superior con base ancha,
+    lado claro a la izquierda, lado oscuro a la derecha y punta blanca."""
     (
-        c_deep,
-        c_dark,
-        c_mid,
-        c_lit,
-        c_bright,
-        c_peak,
-        c_white,
+        ice_outline,
+        ice_deep,
+        ice_shadow,
+        ice_mid,
+        ice_light,
+        ice_bright,
+        ice_pale,
+        ice_white,
     ) = palette
 
-    y_end = min(height - 1, y_start + length)
-    span_y = max(1, y_end - y_start)
+    base_y = slab_bot[int(round(cx)) % width]
+    root_overlap = 5 if not is_back else 4
+    y_top = max(5, base_y - root_overlap)
+    y_end = min(height - 1, base_y + length)
+    drop_span = max(1, y_end - base_y)
 
-    for y in range(max(0, y_start), y_end + 1):
-        v = (y - y_start) / float(span_y)
-        # Forma prismática: más recta arriba, faceta biselada hacia la punta.
-        if v < 0.45:
-            taper = 1.0 - 0.22 * (v / 0.45)
+    for y in range(y_top, y_end + 1):
+        if y <= base_y:
+            # Raíz integrada dentro de la placa: ensancha hacia arriba sin corte.
+            u_root = (base_y - y) / float(max(1, root_overlap))
+            hw = half_w * (1.0 + 0.58 * (u_root ** 1.35))
+            v = 0.0
         else:
-            taper = 0.78 * ((1.0 - (v - 0.45) / 0.55) ** 0.90)
-        hw = half_w * taper
-        if hw < 0.35 and y < y_end:
-            hw = 0.45
-        tip_x = cx + skew * v * length * 0.18
+            v = (y - base_y) / float(drop_span)
+            # Base ancha que se estrecha con faceta cristalina hacia la punta.
+            flare = 0.28 * ((1.0 - min(1.0, v / 0.24)) ** 1.8)
+            if v < 0.38:
+                taper = 1.0 - 0.24 * (v / 0.38)
+            else:
+                taper = 0.76 * ((1.0 - (v - 0.38) / 0.62) ** 0.92)
+            # Pequeños escalones de hielo en la silueta.
+            step = 0.05 * math.sin(v * math.pi * 4.5 + seed * 1.3)
+            hw = half_w * max(0.0, taper + flare + step)
+            if hw < 0.42 and y < y_end:
+                hw = 0.45
+
+        tip_x = cx + skew * v * length * 0.14
         x0 = int(math.floor(tip_x - hw))
         x1 = int(math.ceil(tip_x + hw))
-        ridge_x = tip_x - hw * 0.16 + 0.6 * math.sin(y * 0.24 + seed)
+        ridge_x = tip_x - hw * 0.18 + 0.55 * math.sin(y * 0.26 + seed)
+        dist_tip = y_end - y
 
         for raw_x in range(x0, x1 + 1):
             x = raw_x % width
             if y == y_end and raw_x != int(round(tip_x)):
                 continue
+
+            # Dentro de la placa, fundir suavemente sin cortar la textura del hielo.
+            if y < slab_bot[x]:
+                if is_back:
+                    continue
+                edge_dist = min(raw_x - x0, x1 - raw_x)
+                if edge_dist <= 0:
+                    continue
+                rel_r = (raw_x - ridge_x) / max(1.0, hw)
+                depth_in = slab_bot[x] - y
+                if depth_in >= 3 and edge_dist < 2:
+                    continue
+                if rel_r < -0.15:
+                    px[x, y] = ice_bright if depth_in <= 2 else ice_light
+                elif rel_r < 0.20:
+                    px[x, y] = ice_light if depth_in <= 1 else ice_mid
+                else:
+                    px[x, y] = ice_mid if depth_in <= 2 else ice_shadow
+                continue
+
+            # En el filo justo donde se une a la placa, enlazar el brillo del borde.
+            if y == slab_bot[x] and not is_back:
+                if raw_x == x0 or raw_x == x0 + 1:
+                    px[x, y] = ice_white
+                    continue
+                if raw_x == x1:
+                    px[x, y] = ice_shadow
+                    continue
+
+            # Punta blanca (últimos 2..3 px).
+            if dist_tip == 0:
+                px[x, y] = ice_white if not is_back else ice_pale
+                continue
+            if dist_tip == 1:
+                px[x, y] = ice_white if raw_x <= int(round(tip_x)) else ice_pale
+                continue
+            if dist_tip == 2 and not is_back and abs(raw_x - tip_x) <= 1.2:
+                px[x, y] = ice_pale if raw_x <= int(round(tip_x)) else ice_bright
+                continue
+
             rel = raw_x - ridge_x
+            if is_back:
+                if raw_x == x0:
+                    px[x, y] = ice_light if v < 0.72 else ice_bright
+                elif raw_x == x1:
+                    px[x, y] = ice_outline if v < 0.78 else ice_deep
+                elif rel <= 0.0:
+                    px[x, y] = ice_mid if v < 0.50 else ice_light
+                else:
+                    px[x, y] = ice_shadow if v < 0.65 else ice_deep
+                continue
+
             if raw_x == x0:
-                px[x, y] = c_bright if v < 0.70 else c_peak
+                px[x, y] = ice_pale if v < 0.65 else ice_white
             elif raw_x == x1:
-                px[x, y] = c_deep if v < 0.75 else c_dark
+                px[x, y] = ice_deep if v < 0.68 else ice_shadow
             elif rel <= 0.0:
-                if abs(rel) <= 1.1 and 0.18 < v < 0.72:
-                    px[x, y] = c_white
-                elif v < 0.30:
-                    px[x, y] = c_lit
-                elif v < 0.72:
-                    px[x, y] = c_bright
-                else:
-                    px[x, y] = c_peak
-            else:
-                if rel <= 1.4 and v < 0.55:
-                    px[x, y] = c_mid
+                if abs(rel) <= 1.05 and 0.10 < v < 0.80:
+                    px[x, y] = ice_white
+                elif v < 0.25:
+                    px[x, y] = ice_light if raw_x > x0 + 2 else ice_bright
                 elif v < 0.68:
-                    px[x, y] = c_dark
+                    px[x, y] = ice_bright
                 else:
-                    px[x, y] = c_mid
+                    px[x, y] = ice_pale
+            else:
+                if rel <= 1.25 and v < 0.60:
+                    px[x, y] = ice_mid
+                elif raw_x == x1 - 1 and v < 0.55:
+                    px[x, y] = ice_shadow
+                elif v < 0.72:
+                    px[x, y] = ice_shadow if rel > hw * 0.45 else ice_mid
+                else:
+                    px[x, y] = ice_light
 
 
 def build_cave_ceiling() -> Image.Image:
-    """Capa 5 (320x56, y=0): techo de cristales y estalactitas lila claro,
-    agrupados en racimos de largos distintos."""
-    width, height = 320, 56
+    """Capa 5 (320x72, y=0): capa continua de hielo del lago congelado vista
+    desde abajo (18..26 px) con brillo arriba, vetas diagonales, filo inferior
+    claro y estalactitas de hielo colgando de base ancha."""
+    width, height = 320, 72
 
-    # 8 colores opacos (+ transparente = 9): tonos lila-lavanda claro integrados al agua.
-    c_outline: RGBA = (36, 38, 96, 255)
-    c_deep: RGBA = (52, 52, 122, 255)
-    c_dark: RGBA = (76, 74, 152, 255)
-    c_mid: RGBA = (104, 98, 178, 255)
-    c_lit: RGBA = (134, 126, 204, 255)
-    c_bright: RGBA = (168, 160, 224, 255)
-    c_peak: RGBA = (198, 192, 240, 255)
-    c_white: RGBA = (220, 214, 248, 255)
+    # 8 colores opacos (+ transparente = 9): hielo azulado, celeste y blanco (sin lila).
+    ice_outline: RGBA = (22, 60, 116, 255)
+    ice_deep: RGBA = (36, 86, 152, 255)
+    ice_shadow: RGBA = (54, 114, 180, 255)
+    ice_mid: RGBA = (78, 146, 210, 255)
+    ice_light: RGBA = (114, 182, 234, 255)
+    ice_bright: RGBA = (156, 214, 248, 255)
+    ice_pale: RGBA = (198, 236, 255, 255)
+    ice_white: RGBA = (236, 250, 255, 255)
 
-    spike_palette = (c_deep, c_dark, c_mid, c_lit, c_bright, c_peak, c_white)
-    back_palette = (c_outline, c_deep, c_dark, c_mid, c_lit, c_bright, c_peak)
+    palette = (
+        ice_outline,
+        ice_deep,
+        ice_shadow,
+        ice_mid,
+        ice_light,
+        ice_bright,
+        ice_pale,
+        ice_white,
+    )
 
     img = Image.new("RGBA", (width, height), TRANSPARENT)
     px = img.load()
 
-    # Base irregular de techo en tono oscuro (sin barra lila recta entre racimos).
+    # 1. Borde inferior irregular de la placa de hielo (18..26 px, continuo y sin reflejar mitades).
+    # Salientes y hendiduras asimétricas de hielo fracturado para evitar una onda regular.
+    bulges = (
+        (24.0, 15.0, 20.0, 3.4),
+        (68.0, 14.0, 18.0, -2.6),
+        (124.0, 22.0, 17.0, 3.8),
+        (174.0, 16.0, 22.0, -2.8),
+        (218.0, 14.0, 24.0, 2.5),
+        (264.0, 18.0, 14.0, -2.4),
+        (300.0, 16.0, 18.0, 3.5),
+    )
+    slab_bot: list[int] = [21] * width
     for x in range(width):
         wave = act1._periodic_sum(
             x,
             width,
-            ((3, 3.8, 0.4), (7, 2.4, 2.2), (13, 1.4, 4.6)),
+            (
+                (1, 1.1, 0.4),
+                (2, 1.5, 2.3),
+                (3, 1.3, 4.7),
+                (5, 1.0, 1.1),
+                (11, 0.8, 3.2),
+            ),
         )
-        base_h = max(0, min(10, int(round(4.5 + wave))))
-        for y in range(base_h):
-            facet = act1._periodic_sum(
-                x + y, width, ((9, 0.6, 0.3), (19, 0.4, 1.7))
+        bump = 0.0
+        for cx, wl, wr, amp in bulges:
+            dx = act1._wrap_dist(x, cx, width)
+            span = wl if dx < 0 else wr
+            dist = abs(dx) / span
+            if dist < 1.0:
+                bump += amp * ((1.0 - dist) ** 1.35)
+        crag = act1._periodic_sum(x, width, ((19, 0.75, 0.9), (31, 0.45, 2.6)))
+        slab_bot[x] = max(18, min(26, int(round(21.2 + wave + bump + crag))))
+
+    # 2. Cuerpo de la placa de hielo: brillo claro arriba, planos translúcidos y filo claro abajo.
+    for x in range(width):
+        bot = slab_bot[x]
+        for y in range(bot + 1):
+            v = y / float(bot)
+            # Facetas cristalinas en diagonal a través del espesor del hielo.
+            diag_a = act1._periodic_sum(
+                x - int(round(y * 1.15)),
+                width,
+                ((4, 0.55, 0.7), (9, 0.35, 2.8), (17, 0.20, 4.9)),
             )
-            if y == base_h - 1:
-                px[x, y] = c_dark if facet > 0.0 else c_deep
-            elif y < 2:
-                px[x, y] = c_outline
-            elif facet > 0.25:
-                px[x, y] = c_dark
+            diag_b = act1._periodic_sum(
+                x + int(round(y * 0.70)),
+                width,
+                ((6, 0.45, 1.9), (13, 0.25, 3.4)),
+            )
+            facet = 0.65 * diag_a + 0.35 * diag_b
+
+            # Filo claro de 1 px en el borde inferior de la placa.
+            if y == bot:
+                px[x, y] = ice_white if (facet > 0.15 or bot >= 23) else ice_pale
+                continue
+
+            # Banda de brillo superior (luz desde la superficie del lago congelado).
+            if y == 0:
+                px[x, y] = ice_white if facet > -0.25 else ice_pale
+                continue
+            if y == 1:
+                px[x, y] = ice_white if facet > 0.20 else ice_pale
+                continue
+            if y <= 4:
+                t_top = (y - 1) / 3.5 + 0.25 * (0.4 - facet)
+                if t_top < act1._bayer_threshold(x, y):
+                    px[x, y] = ice_pale
+                else:
+                    px[x, y] = ice_bright
+                continue
+
+            # Justo encima del filo inferior (2..3 px), sombra azulada para dar grosor al hielo.
+            dist_bot = bot - y
+            if dist_bot == 1:
+                px[x, y] = ice_mid if facet > 0.22 else ice_shadow
+                continue
+            if dist_bot == 2:
+                if facet > 0.35:
+                    px[x, y] = ice_light
+                elif facet > -0.15:
+                    px[x, y] = ice_mid
+                else:
+                    px[x, y] = ice_shadow
+                continue
+
+            # Cuerpo interior con gradiente suave de celeste claro a azul medio.
+            shade = (1.0 - v) * 0.82 + 0.34 * facet
+            bayer = (act1._bayer_threshold(x, y) - 0.5) * 0.14
+            s = shade + bayer
+            if s > 0.78:
+                px[x, y] = ice_pale
+            elif s > 0.56:
+                px[x, y] = ice_bright
+            elif s > 0.34:
+                px[x, y] = ice_light
+            elif s > 0.12:
+                px[x, y] = ice_mid
             else:
-                px[x, y] = c_deep
+                px[x, y] = ice_shadow
 
-    # Cristales traseros formando racimos con huecos naturales entre sí.
-    back_spikes = (
-        (16.0, 1, 28, 7.5, -0.18, 1),
-        (36.0, 2, 18, 5.5, 0.16, 2),
-        (74.0, 1, 36, 8.5, -0.14, 3),
-        (96.0, 2, 22, 6.0, 0.18, 4),
-        (146.0, 1, 30, 8.0, -0.15, 5),
-        (172.0, 3, 16, 5.5, 0.14, 6),
-        (216.0, 1, 38, 9.0, -0.16, 7),
-        (240.0, 2, 24, 6.5, 0.18, 8),
-        (286.0, 1, 30, 7.5, -0.14, 9),
+    # 3. Vetas y grietas finas blancas en diagonal dentro de la placa (sin costura en 320 px).
+    # Espaciado y largo irregulares (cortas, medianas y largas con leve quiebre).
+    # (x0, y0, length_y, slope_dx_per_dy, bend_dx, bright_strength)
+    veins = (
+        (11.0, 2, 15, -1.15, 0.25, 1.0),
+        (29.0, 6, 7, -0.80, -0.15, 0.75),
+        (46.0, 3, 11, 0.90, 0.15, 0.8),
+        (72.0, 2, 13, -1.05, -0.25, 0.95),
+        (88.0, 8, 6, -0.75, 0.10, 0.7),
+        (115.0, 2, 16, -1.20, 0.30, 1.0),
+        (134.0, 5, 9, -0.85, -0.20, 0.85),
+        (162.0, 3, 12, 0.85, -0.15, 0.8),
+        (181.0, 7, 7, -0.95, 0.20, 0.75),
+        (206.0, 2, 15, -1.00, -0.25, 0.95),
+        (225.0, 5, 10, -1.15, 0.20, 0.85),
+        (248.0, 3, 8, 0.95, 0.10, 0.7),
+        (274.0, 2, 16, -1.15, -0.25, 1.0),
+        (296.0, 6, 9, -0.85, 0.15, 0.85),
+        (312.0, 3, 11, -1.05, -0.15, 0.9),
     )
-    for cx, ys, length, hw, skew, seed in back_spikes:
-        _paint_crystal_spike(px, width, height, cx, ys, length, hw, skew, seed, back_palette)
+    for x0, y0, span_y, slope, bend, strength in veins:
+        prev_ix = int(round(x0))
+        half_span = span_y * 0.5
+        for step in range(span_y):
+            y = y0 + step
+            # Quiebre suave a mitad del trazo para aspecto de grieta en hielo.
+            extra_bend = bend * max(0.0, step - half_span)
+            fx = x0 + slope * step + extra_bend
+            ix = int(round(fx))
+            xs = (
+                [ix]
+                if abs(ix - prev_ix) <= 1
+                else list(
+                    range(
+                        prev_ix,
+                        ix + (1 if ix > prev_ix else -1),
+                        1 if ix > prev_ix else -1,
+                    )
+                )
+            )
+            prev_ix = ix
+            frac = step / float(max(1, span_y - 1))
+            is_core = 0.15 <= frac <= 0.82 and strength >= 0.85
+            for cx_px in xs:
+                x = cx_px % width
+                if y <= 1 or y >= slab_bot[x] - 1:
+                    continue
+                px[x, y] = ice_white if is_core else ice_pale
+                # Sombra sutil de 1 px al lado de la grieta para dar profundidad.
+                sx = (cx_px + 1) % width
+                if y < slab_bot[sx] - 1 and px[sx, y] not in (ice_white, ice_pale):
+                    px[sx, y] = ice_mid if px[sx, y] in (ice_bright, ice_light) else ice_shadow
 
-    # Estalactitas y cristales principales en racimos asimétricos (largos 13..52 px).
-    front_spikes = (
-        (10.0, 0, 22, 5.2, -0.12, 11),
-        (26.0, 0, 41, 7.2, 0.10, 12),
-        (39.0, 2, 15, 4.0, 0.22, 13),
-        (64.0, 1, 26, 5.8, -0.14, 14),
-        (84.0, 0, 49, 8.0, 0.08, 15),
-        (99.0, 2, 19, 4.5, 0.18, 16),
-        (132.0, 0, 35, 6.8, -0.10, 17),
-        (148.0, 2, 17, 4.2, 0.15, 18),
-        (166.0, 0, 44, 7.2, -0.08, 19),
-        (182.0, 2, 21, 4.8, 0.16, 20),
-        (208.0, 0, 52, 8.4, -0.09, 22),
-        (225.0, 1, 29, 5.8, 0.14, 23),
-        (246.0, 3, 14, 4.0, -0.12, 24),
-        (272.0, 0, 38, 6.8, 0.10, 25),
-        (288.0, 2, 18, 4.4, -0.15, 26),
-        (306.0, 0, 32, 6.4, 0.09, 27),
+    # 4. Estalactitas traseras en segundo plano (más cortas y sombreadas) dentro de los racimos.
+    # (cx, length_desde_placa, half_w, skew, seed)
+    back_stalactites = (
+        (19.0, 22, 6.2, -0.14, 101),
+        (40.0, 15, 4.8, 0.14, 102),
+        (114.0, 27, 7.0, -0.12, 103),
+        (140.0, 20, 5.6, 0.16, 104),
+        (214.0, 21, 5.8, -0.15, 105),
+        (292.0, 26, 6.8, -0.12, 106),
     )
-    for cx, ys, length, hw, skew, seed in front_spikes:
-        _paint_crystal_spike(px, width, height, cx, ys, length, hw, skew, seed, spike_palette)
+    for cx, length, hw, skew, seed in back_stalactites:
+        _paint_ice_stalactite(
+            px, width, height, slab_bot, cx, length, hw, skew, seed, palette, is_back=True
+        )
+
+    # 5. Estalactitas principales en grupos asimétricos (largos 10..45 px) con tramos despejados.
+    # Tramos sin estalactita grande: ~x 52..100 (sobre arco columna A), ~x 156..202, ~x 238..278.
+    front_stalactites = (
+        # Grupo 1 (mediano-grande)
+        (11.0, 19, 5.2, -0.10, 201),
+        (28.0, 39, 7.4, 0.08, 202),
+        (44.0, 12, 3.8, 0.16, 203),
+        # Corta aislada en tramo despejado
+        (79.0, 10, 3.6, -0.10, 204),
+        # Grupo 2 (el más cargado y largo)
+        (106.0, 16, 4.6, -0.12, 205),
+        (124.0, 45, 8.2, 0.07, 206),
+        (142.0, 28, 6.2, 0.12, 207),
+        (154.0, 13, 3.8, 0.15, 208),
+        # Grupo 3 (más ligero, estalactitas medianas)
+        (206.0, 24, 5.6, -0.11, 209),
+        (222.0, 33, 6.6, 0.09, 210),
+        (235.0, 13, 4.0, 0.14, 211),
+        # Corta aislada en tramo despejado
+        (260.0, 11, 3.6, -0.08, 212),
+        # Grupo 4 (grande hacia el cierre del tile)
+        (284.0, 17, 4.8, -0.10, 213),
+        (300.0, 43, 7.8, 0.08, 214),
+    )
+    for cx, length, hw, skew, seed in front_stalactites:
+        _paint_ice_stalactite(
+            px, width, height, slab_bot, cx, length, hw, skew, seed, palette, is_back=False
+        )
 
     return img
 
