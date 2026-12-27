@@ -784,7 +784,7 @@ static func _steps(d: PlayerAnimationData.Direction, ticks: int) -> int:
 func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.Direction:
 	var key := handle * 1000000 + anim * 1000 + direction
 	if not _cache.has(key):
-		var data := PlayerAnimationData.for_object(handle)
+		var data := PlayerAnimationData.for_zone_object(handle, _level.zone.assets_dir)
 		var d: PlayerAnimationData.Direction = null
 		if data != null and data.has_animation(anim):
 			d = data.get_direction(anim, direction)
