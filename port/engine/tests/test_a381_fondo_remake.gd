@@ -288,18 +288,18 @@ func test_remake_acto_1_capas_visibilidad_y_acto_2_original() -> Variant:
 			err += "interior %s oculta en INSIDE; " % obj
 	_close(sc1)
 
-	# Acto 2: no tiene capas remake, usa el original.
+	# Acto 2: con REMAKE también usa sus capas remake (A412) y oculta el original.
 	var sc2 := _open(ACT_2, WIDE)
 	if sc2 == null:
 		_restore(st)
 		return "no cargó Acto 2"
 	var px2: LevelParallax = sc2.parallax
-	if px2.piece("act1_sky") != null:
-		err += "Acto 2 añadió capas remake; "
+	if px2.piece("act1_sky") == null or px2.piece("act2_cave_back") == null:
+		err += "Acto 2 no añadió capas remake; "
 	sc2.level.triggers.resume_background(BG.OUTSIDE)
 	px2.step(sc2.level)
-	if not px2.piece("Level_Parallax_Piece 1").sprite.visible:
-		err += "Acto 2 ocultó el fondo original; "
+	if px2.piece("Level_Parallax_Piece 1").sprite.visible:
+		err += "Acto 2 dejó visible el fondo original con REMAKE; "
 	_close(sc2)
 
 	_restore(st)
