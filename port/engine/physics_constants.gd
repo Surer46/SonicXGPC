@@ -2295,3 +2295,49 @@ const SPIKER_B_SHOT_HH := 20
 ## Borrado de Spiker B sobre la vista y del proyectil bajo la vista: margen 100 px (A1 #1753-#1754).
 const SPIKER_B_OFFSCREEN_MARGIN := 100
 
+# --- Peak Panic: cangrejo de fuego y hielo (A374; docs/eventos/peak-panic-objetos.md) ---
+
+## Cangrejo (Active object 4, A1 #1878-#1907; A2 #2060-#2089). Imagen 2884: 42 x 31, hotspot (20, 18).
+const FIRE_ICE_CRAB_TOUCH_HW := 21
+const FIRE_ICE_CRAB_TOUCH_HH := 15
+## Patrulla con contador B de 0 a 280: 1..119 +1 px/tick (anim 1), 121..139 quieto (0),
+## 141..259 -1 px/tick (anim 1), 261..279 quieto (0), > 280 vuelve a 0 (A1 #1880-#1885).
+const FIRE_ICE_CRAB_PATROL_SPEED := 0x100
+const FIRE_ICE_CRAB_WALK_RIGHT_END := 120
+const FIRE_ICE_CRAB_IDLE_1_END := 140
+const FIRE_ICE_CRAB_WALK_LEFT_END := 260
+const FIRE_ICE_CRAB_PATROL_CYCLE := 280
+## Detección de ataque: jugador en +-130 x / +-130 y con recarga G == 0 suma E; E > 40 -> D = 1 (A1 #1886-#1887).
+const FIRE_ICE_CRAB_RANGE_X := 130
+const FIRE_ICE_CRAB_RANGE_Y := 130
+const FIRE_ICE_CRAB_DETECT_TICKS := 40
+## Temporizador de ataque D: > 30 anim 6; fotograma 11 de anim 6 (58 ticks a vel 19) -> F = 10;
+## > 120 vuelve a patrullar con recarga G = 80 (A1 #1888-#1891, #1897).
+const FIRE_ICE_CRAB_ANIM_ATTACK_TICKS := 30
+const FIRE_ICE_CRAB_FIRE_DELAY_TICKS := 58
+const FIRE_ICE_CRAB_ATTACK_END_TICKS := 120
+const FIRE_ICE_CRAB_COOLDOWN_TICKS := 80
+const FIRE_ICE_CRAB_BURST_COUNT := 10
+## Creación de proyectiles: crabice (+17, -12) y crabfire (-17, -12) (A1 #1898).
+const FIRE_ICE_CRAB_SHOT_OFFSET_X := 17
+const FIRE_ICE_CRAB_SHOT_OFFSET_Y := -12
+## Proyectiles crabice (1467) y crabfire (1470): 6 x 6, hotspot (3, 3).
+const FIRE_ICE_CRAB_SHOT_HW := 3
+const FIRE_ICE_CRAB_SHOT_HH := 3
+## Rapidez 4 + azar(8) en unidad speed de Fusion (ESTIMADO: 1/8 px/tick = 32/256; A1 #1899-#1900).
+const FIRE_ICE_CRAB_SHOT_SPEED_UNIT := 0x20
+const FIRE_ICE_CRAB_SHOT_SPEED_BASE := 4
+const FIRE_ICE_CRAB_SHOT_SPEED_RAND := 8
+## Velocidad vertical: y += vy / 2, vy inicial = -(2 + azar(4)), vy += 0,25 (A1 #1892, #1899-#1900).
+const FIRE_ICE_CRAB_SHOT_VY_HALF_UNIT := 0x80
+const FIRE_ICE_CRAB_SHOT_VY_BASE := 2
+const FIRE_ICE_CRAB_SHOT_VY_RAND := 4
+const FIRE_ICE_CRAB_SHOT_GRAVITY := 0x20
+## Rebote único contra terreno: vy = -3 -> dy = -1,5 px/tick (A1 #1895-#1896).
+const FIRE_ICE_CRAB_SHOT_BOUNCE_YSP := -0x180
+## Desvío por escudo (fuego -> crabfire, eléctrico -> crabice): vy = -8 -> dy = -4 px/tick,
+## rapidez = Dir + 5 (Dir crabice = 0 -> 5, Dir crabfire = 16 -> 21; A1 #1893-#1894).
+const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
+const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
+const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
+
