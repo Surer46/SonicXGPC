@@ -21,7 +21,15 @@ func layout_ids() -> Array:
 	return [id]
 
 
+## object_handle de las piezas creadas en juego (sin id en el layout), para
+## cargar su dibujo al montar la vista.
+func extra_handles() -> Array:
+	return []
+
+
 ## Lo que se dibuja, de atrás hacia delante, con el mismo formato que
 ## BossActor.visible_parts(). La clave de cada pieza tiene que ser única en el nivel.
+## Una pieza creada en juego lleva handle y layer (índice de capa del layout) en
+## vez de id. Lo que deje de salir en la lista se oculta.
 func visible_parts() -> Array:
 	return [{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": active}]
