@@ -3367,3 +3367,20 @@ const ARROW_DESPAWN_TOP_MARGIN := 50
 const ARROW_DESPAWN_BOTTOM_MARGIN := 10
 const ARROW_SOUND_LAUNCH := "Arrow Launch"
 const ARROW_SOUND_LAND := "Arrow Land"
+
+# --- Sierras y cuchillas oscilantes (A447) ---
+
+## A1 #95-#100; A2 #180-#186. Por nombre: [usa sin (1) o cos (0), signo (+1/-1),
+## paso en °/tick, amplitud en px, suma el ángulo antes de mover (1/0), daña
+## (1/0), ancho, alto, hotspot x, hotspot y].
+const OSCILLATING_BLADE_ANGLE_MOD := 360
+const OSCILLATING_BLADE_SPECS := {
+	"movingup": [0, 1, 1, 32, 0, 0, 11, 73, 0, -12],
+	"movingdown": [0, -1, 1, 32, 0, 0, 11, 73, 0, -12],
+	"movingsawup": [0, 1, 1, 32, 0, 1, 64, 64, 32, 32],
+	"movingsawdown": [0, -1, 1, 32, 0, 1, 64, 64, 32, 32],
+	"razor1": [1, 1, 2, 10, 1, 1, 64, 32, 32, 1],
+	"razor 2": [1, -1, 2, 10, 1, 1, 64, 32, 32, 1],
+	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
+	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
+}
