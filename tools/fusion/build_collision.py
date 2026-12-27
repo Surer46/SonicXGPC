@@ -63,6 +63,7 @@ from collections import deque
 import functools
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -99,6 +100,13 @@ CURVE_ANGLE_STEP = 32
 FRINGE_MIN_JUMP = 4
 FRINGE_MIN_REVERSALS = 3
 GENERATOR_ID = "tools/fusion/build_collision.py"
+# Opt-in rules, listed under "rules" in a zone's classification JSON.
+RULE_NOTCH_KEEPS_FACE = "notch_keeps_opposite_face"
+RULE_FILL_POCKETS = "fill_enclosed_pockets"
+VALID_RULES = frozenset({RULE_NOTCH_KEEPS_FACE, RULE_FILL_POCKETS})
+# A pocket where a standing player fits is a playable place and is never filled.
+POCKET_PLAYER_WIDTH = 20
+POCKET_PLAYER_HEIGHT = 40
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
 VALID_CLASSIFICATIONS = frozenset({"static_solid", "static_platform", "dynamic", "ignore"})
@@ -652,6 +660,102 @@ def fill_edge_notches(
     return bytes(out), cells
 
 
+def _notch_angle_faces_away(widths: list[int], wall_angle: int) -> bool:
+    """Return True if the cell's own wall face points against the notch angle.
+
+    A420: a thin curved wall can keep a sliver of a notch behind it. The notch
+    fill then sits on the back of the wall, and its angle would replace the angle
+    of the face the player runs on. wall_angle 0x40 expects solid on the left
+    (negative widths) and 0xC0 solid on the right (positive widths).
+    """
+    from_left = any(-TILE_SIZE < w < 0 for w in widths)
+    from_right = any(0 < w < TILE_SIZE for w in widths)
+    if wall_angle == WALL_RIGHT_ANGLE:
+        return from_right and not from_left
+    return from_left and not from_right
+
+
+def _air_components(full_bytes: bytes, bw: int, bh: int) -> list[list[tuple[int, int, int]]]:
+    """4-connected components of air, each as row-ordered runs (y, x0, x1)."""
+    air = re.compile(b"\x00+")
+    runs: list[tuple[int, int, int]] = []
+    parent: list[int] = []
+
+    def _root(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    previous: range = range(0)
+    for y in range(bh):
+        first = len(runs)
+        above = previous.start
+        for match in air.finditer(full_bytes[y * bw : (y + 1) * bw]):
+            x0, x1 = match.span()
+            index = len(runs)
+            runs.append((y, x0, x1))
+            parent.append(index)
+            while above < previous.stop and runs[above][2] <= x0:
+                above += 1
+            other = above
+            while other < previous.stop and runs[other][1] < x1:
+                parent[_root(other)] = _root(index)
+                other += 1
+        previous = range(first, len(runs))
+
+    components: dict[int, list[tuple[int, int, int]]] = {}
+    for index, run in enumerate(runs):
+        components.setdefault(_root(index), []).append(run)
+    return list(components.values())
+
+
+def _player_fits(runs: list[tuple[int, int, int]]) -> bool:
+    """Return True if the row-ordered runs contain a box the size of the player."""
+    rows: dict[int, list[tuple[int, int]]] = {}
+    for y, x0, x1 in runs:
+        if x1 - x0 >= POCKET_PLAYER_WIDTH:
+            rows.setdefault(y, []).append((x0, x1))
+    # (x0, x1, height): columns that stayed free over the last `height` rows.
+    open_boxes: list[tuple[int, int, int]] = []
+    last_y = -2
+    for y, spans in rows.items():
+        if y != last_y + 1:
+            open_boxes = []
+        last_y = y
+        grown = {(x0, x1): 1 for x0, x1 in spans}
+        for x0, x1 in spans:
+            for bx0, bx1, height in open_boxes:
+                lo, hi = max(x0, bx0), min(x1, bx1)
+                if hi - lo >= POCKET_PLAYER_WIDTH:
+                    grown[(lo, hi)] = max(grown.get((lo, hi), 0), height + 1)
+        if max(grown.values()) >= POCKET_PLAYER_HEIGHT:
+            return True
+        open_boxes = [(x0, x1, height) for (x0, x1), height in grown.items()]
+    return False
+
+
+def fill_enclosed_pockets(full_bytes: bytes, top_bytes: bytes, bw: int, bh: int) -> bytes:
+    """Make solid the small air pockets sealed inside full-solid terrain (A420).
+
+    Thin rails over posts leave holes under the surface, and a cell with air on
+    both sides of a rail cannot be encoded. Filling sealed air never moves a face
+    the player can reach. Pockets that reach the map border, hold top-only pixels
+    or fit the player are kept.
+    """
+    out = bytearray(full_bytes)
+    for runs in _air_components(full_bytes, bw, bh):
+        if any(y == 0 or y == bh - 1 or x0 == 0 or x1 == bw for y, x0, x1 in runs):
+            continue
+        if any(any(top_bytes[y * bw + x0 : y * bw + x1]) for y, x0, x1 in runs):
+            continue
+        if _player_fits(runs):
+            continue
+        for y, x0, x1 in runs:
+            out[y * bw + x0 : y * bw + x1] = b"\xff" * (x1 - x0)
+    return bytes(out)
+
+
 def _cell_has_pixel(layer_cells: list[list[dict[str, Any] | None]], x: int, y: int) -> bool:
     """Solid pixel as the engine sees it: unrepresentable cells are air."""
     tile = layer_cells[y // TILE_SIZE][x // TILE_SIZE]
@@ -925,6 +1029,15 @@ def load_classification(path: Path, frame_index: int) -> dict[int, dict[str, Any
     return by_handle
 
 
+def load_rules(path: Path) -> frozenset[str]:
+    """Load the opt-in generator rules of a zone from its classification JSON."""
+    rules = frozenset(json.loads(path.read_text(encoding="utf-8")).get("rules", []))
+    unknown = rules - VALID_RULES
+    if unknown:
+        raise ValueError(f"Unknown rules {sorted(unknown)} in {path}")
+    return rules
+
+
 def validate_frame_classification(
     frame: mfa_reader.FrameData,
     classification_map: dict[int, dict[str, Any]],
@@ -1164,6 +1277,7 @@ def build_collision_from_bitmaps(
     layer_switchers: list[dict[str, Any]] | None = None,
     act_label: str | None = None,
     rule_log: list[tuple[str, str, int, int]] | None = None,
+    rules: frozenset[str] = frozenset(),
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Slice 1-bit collision bitmaps strip-by-strip into contract collision dict + review entries."""
     width_cells = (width_px + TILE_SIZE - 1) // TILE_SIZE
@@ -1183,7 +1297,10 @@ def build_collision_from_bitmaps(
     # Process layer A then layer B in row-major order, one 16-px horizontal strip at a time
     for layer_name, full_im, top_im in [("A", a_full, a_top), ("B", b_full, b_top)]:
         full_bytes = full_im.convert("L").tobytes()
-        full_bytes, notch_cells = fill_edge_notches(full_bytes, top_im.convert("L").tobytes(), bw, bh)
+        top_bytes = top_im.convert("L").tobytes()
+        if RULE_FILL_POCKETS in rules:
+            full_bytes = fill_enclosed_pockets(full_bytes, top_bytes, bw, bh)
+        full_bytes, notch_cells = fill_edge_notches(full_bytes, top_bytes, bw, bh)
         layer_cells: list[list[dict[str, Any] | None]] = []
         raw_non_empty: list[list[bool]] = []
         for cy in range(height_cells):
@@ -1228,7 +1345,11 @@ def build_collision_from_bitmaps(
                         if ctx_angle is not None:
                             tile["angle"] = ctx_angle
                     if (cx, cy) in notch_cells and tile["angle"] != FLAGGED_ANGLE:
-                        tile["angle"] = notch_cells[(cx, cy)]
+                        notch_angle = notch_cells[(cx, cy)]
+                        if RULE_NOTCH_KEEPS_FACE not in rules or not _notch_angle_faces_away(
+                            tile["widths"], notch_angle
+                        ):
+                            tile["angle"] = notch_angle
                     cell_row.append(tile)
                     if reason is not None:
                         review_entries.append(
@@ -1742,6 +1863,7 @@ def build_act_collision(
         layer_switchers=switchers,
         act_label=frame.name,
         rule_log=rule_log,
+        rules=load_rules(classification_path),
     )
     out_json_path.parent.mkdir(parents=True, exist_ok=True)
     out_json_path.write_text(format_collision_json(collision_doc), encoding="utf-8", newline="\n")
