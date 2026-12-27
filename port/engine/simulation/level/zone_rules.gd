@@ -101,6 +101,12 @@ func create_bosses(_inert: Array, _params: Dictionary,
 	return []
 
 
+## Objetos propios de la zona (ZoneObject), en el orden en que se avanzan y se
+## dibujan. Como create_bosses(), quita de `inert` las entradas que pasan a mover.
+func create_objects(_inert: Array, _params: Dictionary) -> Array:
+	return []
+
+
 ## Plataforma de la arena del jefe (platform boss_platform del layout) con su
 ## centro, o null si el acto no la implementa.
 func create_arena_platform(_id: int, _object_name: String, _cx: int, _cy: int) -> LevelObject:

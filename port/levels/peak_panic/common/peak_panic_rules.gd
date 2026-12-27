@@ -1,6 +1,7 @@
 extends ZoneRules
 ## Reglas de simulación de Peak Panic (Actos 1 y 2, frames 11 y 12 del .mfa).
-## Objetos propios y jefes aún sin portar: quedan inertes.
+## Cada objeto y jefe propio está en su archivo y toma del layout lo suyo
+## (claim); lo que nadie toma queda inerte.
 ##
 ## El agua sale de water.json (1648 en el Acto 1; 7000 / 5285 según la x en el
 ## Acto 2).
@@ -26,6 +27,40 @@ const SECRET_SOUND_ACT_2 := "You are one dedicated player"
 const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
 const PARALLAX := preload("res://levels/peak_panic/common/peak_panic_parallax.gd")
+## Objetos que salen en los dos actos, en el orden en que se avanzan y se dibujan.
+const COMMON_OBJECTS: Array[Script] = [
+	preload("res://levels/peak_panic/common/objects/icicle.gd"),
+	preload("res://levels/peak_panic/common/objects/collapsing_bridge.gd"),
+	preload("res://levels/peak_panic/common/objects/icer.gd"),
+	preload("res://levels/peak_panic/common/objects/ice_piston.gd"),
+	preload("res://levels/peak_panic/common/objects/snowboard.gd"),
+]
+## Los que solo salen en uno; van después de los comunes.
+const ACT_OBJECTS := {
+	1: [
+		preload("res://levels/peak_panic/act_1/objects/floating_block.gd"),
+		preload("res://levels/peak_panic/act_1/objects/oscillating_spikes.gd"),
+	],
+	2: [
+		preload("res://levels/peak_panic/act_2/objects/fluffy_cloud.gd"),
+		preload("res://levels/peak_panic/act_2/objects/pendulum_ball.gd"),
+		preload("res://levels/peak_panic/act_2/objects/swing.gd"),
+		preload("res://levels/peak_panic/act_2/objects/water_currents.gd"),
+		preload("res://levels/peak_panic/act_2/objects/launcher.gd"),
+	],
+}
+## Jefes de cada acto, en el orden en que se avanzan y se dibujan.
+const BOSSES := {
+	1: [
+		preload("res://levels/peak_panic/act_1/boss/fang_arena.gd"),
+		preload("res://levels/peak_panic/act_1/boss/eggman_cyclone.gd"),
+	],
+	2: [
+		preload("res://levels/peak_panic/act_2/boss/fang_vehicle.gd"),
+		preload("res://levels/peak_panic/act_2/boss/metal_sonic.gd"),
+		preload("res://levels/peak_panic/act_2/boss/eggman_pendulum.gd"),
+	],
+}
 ## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
 static var _parallax_registered := PARALLAX.register()
 
@@ -53,3 +88,19 @@ func _init(p_act: int) -> void:
 		bg_order.append("bg_outside_2")
 	character_starts = {C.CHARACTER_KNUCKLES: {
 		"position": knuckles_start, "facing_left": false}}
+	for script: Script in COMMON_OBJECTS + ACT_OBJECTS[act] + BOSSES[act]:
+		trigger_types.append_array(script.TRIGGER_TYPES)
+
+
+func create_objects(inert: Array, params: Dictionary) -> Array:
+	var out: Array = []
+	for script: Script in COMMON_OBJECTS + ACT_OBJECTS[act]:
+		out.append_array(script.claim(inert, params))
+	return out
+
+
+func create_bosses(inert: Array, params: Dictionary, character := C.CHARACTER_SONIC) -> Array:
+	var out: Array = []
+	for script: Script in BOSSES[act]:
+		out.append_array(script.claim(inert, params, character))
+	return out
