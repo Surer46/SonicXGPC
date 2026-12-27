@@ -72,7 +72,8 @@ const IMPLEMENTED_SPRING_COLORS := ["red", "yellow"]
 ## A9: params.enemy_type de los badniks portados (jefes, Fang, Eggman y la
 ## plantilla test_template siguen inertes).
 const IMPLEMENTED_BADNIKS := ["motobug", "crabmeat", "buzzbomber", "shooter_bot", "frog", "butterfly", "asteron",
-	"bouncy_rabbit", "bouncy_rabbit_baby", "bouncy_rabbit_baby_ground", "spiker_a", "spiker_b"]
+	"bouncy_rabbit", "bouncy_rabbit_baby", "bouncy_rabbit_baby_ground", "spiker_a", "spiker_b",
+	"fire_ice_crab"]
 ## A11: params.behavior de las plataformas de la ruta de Sonic portadas.
 const IMPLEMENTED_PLATFORMS := ["falling", "moving_block_1", "moving_block_2", "crumbling_block"]
 ## A14: params.part de los objetos goal que usa ActEnd (el resto, torretas y cañones del jefe,
@@ -572,6 +573,8 @@ static func make_badnik(t: String, id: int, oname: String, cx: int, cy: int) -> 
 			return SpikerA.create(id, oname, cx, cy)
 		"spiker_b":
 			return SpikerB.create(id, oname, cx, cy)
+		"fire_ice_crab":
+			return FireIceCrab.create(id, oname, cx, cy)
 	return null
 
 
