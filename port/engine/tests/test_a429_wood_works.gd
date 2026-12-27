@@ -153,6 +153,10 @@ func test_la_capsula_termina_cada_acto() -> Variant:
 			if end.finished != 1:
 				errors += "%s: no termina, jugador en (%d, %d); " % [path.get_file(),
 						p.pixel_x(), p.pixel_y()]
+			# El panel dice el número del acto, no el del tipo de fin.
+			var want_anim := 0 if path == ACT_1 else 1
+			if end.act_text_anim != want_anim:
+				errors += "%s: panel Act %d; " % [path.get_file(), end.act_text_anim + 1]
 		_close(scene)
 	return true if errors == "" else errors
 

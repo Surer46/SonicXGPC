@@ -16,13 +16,16 @@ func _start_act_card() -> ActCard:
 	return ACT_CARD.start(self, level, act_number)
 
 
+## Los dos actos acaban en cápsula (Active 44), cada uno con su número.
 ## Sin jefe portado no hay quien libere la cámara de jefe: la arena no la fija y
 ## se llega andando a la cápsula. Con el jefe en BOSSES vuelve sola.
 func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 		character: int) -> bool:
 	if not super._build_level(p_screen, p_decor, p_input, character):
 		return false
-	if level.act_end != null \
-			and not level.bosses.any(func(b: BossActor) -> bool: return b.ends_act()):
+	if level.act_end == null:
+		return true
+	level.act_end.set_ending(PhysicsConstants.ACT_END_KIND_CAPSULE, act_number)
+	if not level.bosses.any(func(b: BossActor) -> bool: return b.ends_act()):
 		level.act_end.set_boss_camera(-1, -1)
 	return true

@@ -1021,9 +1021,8 @@ const TIME_OVER_TICKS := 35940
 const ACT_END_KIND_SIGNPOST := 1
 const ACT_END_KIND_CAPSULE := 2
 ## H inicial por frame: el frame 9 (Final Fall 1) empieza con 1 y el 10 (Final Fall 2) con 2
-## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). Los frames 13 y 14
-## acaban los dos en cápsula. Otro frame: letrero.
-const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2, 13: 2, 14: 2}
+## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). Otro frame: letrero.
+const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2}
 const ACT_END_KIND_DEFAULT := 1
 ## Unidades de velocidad de Fusion -> px por tick (ESTIMADO, 1/8 px por unidad).
 const ACT_END_FUSION_SPEED_DIV := 8.0
