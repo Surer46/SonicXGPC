@@ -164,7 +164,7 @@ static func _move(p: Player, input: InputState) -> void:
 				PlayerLook.lookup(p, input)
 		else:
 			PlayerLook.reset_scr(p)
-	if not input.left and not input.right:
+	if not input.left and not input.right and not p.board.riding:
 		friction(p)
 	traction(p)
 	PlayerTerrain.check_walls_on_ground(p)
