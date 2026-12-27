@@ -79,6 +79,9 @@ const PEELOUT_WALK_SPEED_DIV := 4
 const PEELOUT_WALK_SPEED_BASE := 20
 const PEELOUT_RUN_SPEED := 70
 
+## Truco en tabla: el evento baja la velocidad de la animación 37 (A2 #308).
+const BOARD_TRICK_SPEED := 15
+
 const SONIC_OBJECT_HANDLE := PlayerArt.SONIC_HANDLE
 
 ## Direcciones de Fusion (B7, sección 2): 0 = derecha, 16 = izquierda.
@@ -545,8 +548,14 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 	return ANIM_IDLE
 
 
-## Estado de la habilidad propia en curso (CharacterMoves.pose), o -1.
+## Pose de la tabla (PlayerBoard) o de la habilidad propia en curso
+## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
+## la caída es el estado Y = 9 del original, que dibuja la de daño.
 static func _anim_for_pose(p: Player) -> int:
+	if p.board.pose == PlayerBoard.POSE_FALL:
+		return ANIM_HURT
+	if p.board.pose != PlayerBoard.POSE_NONE:
+		return p.board.pose
 	match p.character.pose():
 		CharacterMoves.Pose.WALL_GRAB:
 			return ANIM_WALL
@@ -758,6 +767,8 @@ static func anim_speed(p: Player, index: int, data_speed: int) -> int:
 		return data_speed
 	var b := speed_px(p)
 	match index:
+		PlayerBoard.POSE_TRICK:
+			return BOARD_TRICK_SPEED
 		ANIM_WALK:
 			return WALK_SPEED_BASE + b * WALK_SPEED_FACTOR
 		ANIM_RUN, ANIM_RUN_FAST:

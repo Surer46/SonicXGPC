@@ -48,7 +48,9 @@ func test_cada_acto_empieza_de_pie_con_los_tres() -> Variant:
 			# Los más bajos que Sonic pisan el mismo suelo.
 			var want: Vector2i = STARTS[path][character] \
 					+ Vector2i(0, C.SONIC_HEIGHT_RADIUS - p.height_radius)
-			for i in 120:
+			# En el Acto 2 Sonic monta la tabla (A393) y arranca solo: se mira antes.
+			var ticks := 30 if path == ACT_2 and character == "sonic" else 120
+			for i in ticks:
 				scene.level.tick()
 			var got := Vector2i(p.pixel_x(), p.pixel_y())
 			if got != want or not p.grounded or p.dead:

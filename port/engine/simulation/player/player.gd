@@ -146,6 +146,8 @@ var camera_top := 0
 var water_level: WaterLevel = null
 ## Bajo el agua (bit 6 de status en S2).
 var underwater := false
+## A393: montado en una tabla (PlayerBoard).
+var board := PlayerBoard.new()
 ## Segundos de aire (air_left). Se repone a AIR_START al entrar, al salir y al
 ## ahogarse (ResumeMusic).
 var air_left := C.AIR_START
@@ -367,6 +369,8 @@ func step() -> void:
 		# A14 (#2088): durante la cuenta de bonos el jugador no recibe entrada.
 		# A191 (#2045): tampoco dentro de un túnel.
 		input = InputState.new()
+	if board.riding:
+		input = board.filter(input)
 	last_input = input
 	_cancel_lost_states()
 	if dead or hurt:
@@ -389,6 +393,8 @@ func step() -> void:
 		var from_x := x_sub
 		var from_y := y_sub
 		var on_ramp := ramp != null
+		if board.riding:
+			board.ride(self)
 		if not grounded:
 			PlayerAir.air_step(self, input)
 		elif ramp != null:
@@ -417,6 +423,7 @@ func step() -> void:
 	if not grounded or rolling or spindash or gsp == 0:
 		skidding = false
 	PlayerTerrain.update_balance(self)
+	board.update_pose(self)
 	_sync_node_position()
 	frame_count += 1
 
@@ -447,6 +454,7 @@ func reset_abilities() -> void:
 	ramp = null
 	ramp_pos = 0
 	in_roll_tunnel = false
+	board.reset()
 	character.reset(self)
 	release_hang()
 	PlayerFreeze.thaw(self)
