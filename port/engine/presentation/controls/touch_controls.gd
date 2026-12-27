@@ -375,21 +375,26 @@ func _apply_layout() -> void:
 	_update_stick_visuals()
 
 
-## Sitio de fábrica de una pieza, anclado a los bordes del área segura.
+## Sitio de fábrica de una pieza, anclado a los bordes del área segura; lo
+## centrado usa el ancho de la vista entera.
 func _anchored_rect(piece_id: String, size_percent: int) -> Rect2i:
 	var rect: Rect2i
+	var area := _rig.safe_rect
 	if not preview_mode and piece_anchor_overrides.has(piece_id):
 		var ov: Dictionary = piece_anchor_overrides[piece_id]
+		if str(ov["anchor"]) == TouchLayout.ANCHOR_TOP_CENTER:
+			area.position.x = 0
+			area.size.x = view_size.x
 		rect = TouchLayout.base_rect_for_anchor(
 			piece_id,
 			str(ov["anchor"]),
 			ov["margin"] as Vector2i,
-			_rig.safe_rect.size,
+			area.size,
 			size_percent
 		)
 	else:
-		rect = TouchLayout.base_rect_for(piece_id, _rig.safe_rect.size, size_percent)
-	rect.position += _rig.safe_rect.position
+		rect = TouchLayout.base_rect_for(piece_id, area.size, size_percent)
+	rect.position += area.position
 	return rect
 
 
