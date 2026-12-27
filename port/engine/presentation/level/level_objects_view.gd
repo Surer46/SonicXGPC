@@ -265,6 +265,9 @@ func _collect_needed_handles() -> Array[int]:
 		for id: int in boss.layout_ids():
 			add_id.call(id)
 		parts.append_array(boss.layout_parts())
+	for o: ZoneObject in _level.zone_objects:
+		for id: int in o.layout_ids():
+			add_id.call(id)
 	if _level.zone_scenes != null:
 		for id: int in _level.zone_scenes.call("layout_ids"):
 			add_id.call(id)
@@ -382,6 +385,7 @@ func tick() -> void:
 	_hide_unseen_static()
 	for it: Item in _dynamic_items:
 		_tick_dynamic_item(it)
+	_put_zone_objects()
 	_put_bosses()
 	_put_zone_scenes()
 	_put_act_end()
@@ -813,14 +817,26 @@ func _is_lit(lp: LampPost) -> bool:
 func _put_bosses() -> void:
 	for boss: BossActor in _level.bosses:
 		for part: Dictionary in boss.visible_parts():
-			var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
-			for id: int in ids:
-				_put_at_hotspot(part["key"], id, part["x"], part["y"], part.get("shown", true),
-					part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
-			if part.get("front", false):
-				var e: Entry = _entries.get(part["key"])
-				if e != null:
-					move_child(e.sprite, -1)
+			_put_part(part, true)
+
+
+## Objetos de la zona: igual que los jefes, pero solo los que están cargados.
+func _put_zone_objects() -> void:
+	for o: ZoneObject in _level.zone_objects:
+		for part: Dictionary in o.visible_parts():
+			if o.loaded or _entries.has(part["key"]):
+				_put_part(part, o.loaded)
+
+
+func _put_part(part: Dictionary, loaded: bool) -> void:
+	var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
+	for id: int in ids:
+		_put_at_hotspot(part["key"], id, part["x"], part["y"], loaded and part.get("shown", true),
+			part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+	if part.get("front", false):
+		var e: Entry = _entries.get(part["key"])
+		if e != null:
+			move_child(e.sprite, -1)
 
 
 ## Escenas de zona (A160): sus piezas, de atrás hacia delante.
