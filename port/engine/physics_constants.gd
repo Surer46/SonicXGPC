@@ -2416,3 +2416,67 @@ const PENDULUM_SWING_DEG := 90.0
 const PENDULUM_BALL_RADIUS := 120
 const PENDULUM_CHAIN_RADII := [25, 45, 67]
 
+# --- Peak Panic: Icer, congelación y pistón de hielo (A392) -------------------
+
+## Reloj común 'freezeblock' C: +1 por tick y vuelve a 0 al pasar de 240 (A1 #2425, #2428).
+const ICER_CLOCK_PERIOD := 241
+## Sopla mientras 20 < C < 100 o 140 < C < 220 (A1 #2426-#2427).
+const ICER_BLOW_WINDOW_1 := Vector2i(20, 100)
+const ICER_BLOW_WINDOW_2 := Vector2i(140, 220)
+## Cada 60 ms (~4 ticks; A1 #2426-#2427).
+const ICER_BLOW_INTERVAL := 4
+## El soplo nace en (0, +5) hacia abajo y (0, -5) hacia arriba (A1 #2426-#2427).
+const ICER_PUFF_OFFSET_Y := 5
+## Rapidez 12 + azar(12) (A1 #2429, #2432). ESTIMADO: unidad speed = 1/8 px/tick = 32/256.
+const ICER_PUFF_SPEED_BASE := 12
+const ICER_PUFF_SPEED_RAND := 12
+const ICER_PUFF_SUB_PER_SPEED := 32
+## Direcciones de Fusion (0..31): 7-9 arriba (#2429) y 23-25 abajo (#2432).
+const ICER_PUFF_DIR_UP := 7
+const ICER_PUFF_DIR_DOWN := 23
+const ICER_PUFF_DIR_COUNT := 3
+const ICER_PUFF_DIRECTIONS := 32
+## Animación a velocidad 12; desde su fotograma 4, A += 8 por tick y se borra con
+## A > 128 (A1 #2430-#2431, #2433-#2434).
+const ICER_PUFF_ANIM_SPEED := 12
+const ICER_PUFF_ANIM_FRAME_STEP := 100
+const ICER_PUFF_AGE_FRAME := 4
+const ICER_PUFF_AGE_STEP := 8
+const ICER_PUFF_AGE_MAX := 128
+## Huecos de soplo por emisor y sentido (viven ~51 ticks, uno cada 4).
+const ICER_PUFF_SLOTS := 16
+## Imagen 3446: 8 x 8, hotspot (4, 4).
+const ICER_PUFF_HALF := 4
+## Solo un soplo con A < 32 congela o levanta el pistón (A1 #2435-#2436, #2443-#2444).
+const ICER_PUFF_FRESH_AGE := 32
+## El hielo se rompe con B > 120 (A1 #2439, #2441).
+const ICE_FREEZE_TICKS := 120
+## Retroceso: vx = -2,2 x lado, vy = -4,2 px/tick (A1 #895; A2 #1060).
+const ICE_KNOCK_X_VEL := 563
+const ICE_KNOCK_Y_VEL := -1075
+## Trozos al romper (A1 #2441).
+const ICE_CHUNK_OFFSETS: Array[Vector2i] = [Vector2i(-11, -4), Vector2i(14, -6),
+	Vector2i(-11, 7), Vector2i(14, 6)]
+const ICER_SOUND_FREEZE := "IcerFreeze"
+const ICER_SOUND_BREAK := "2c"
+
+## Pistón de hielo, 'Wrecking Ball base1/2': imagen 3280, 72 x 36, hotspot (36, 18).
+const ICE_PISTON_HALF_W := 36
+const ICE_PISTON_HALF_H := 18
+## Cada soplo fresco resta 1,5 a C (A1 #2444) y lo frena a speed 1.
+const ICE_PISTON_PUSH := 0x180
+const ICE_PISTON_PUSHED_PUFF_SPEED := 1
+## Solo frena soplos con speed > 2 (A1 #2443-#2444).
+const ICE_PISTON_PUFF_MIN_SPEED := 2
+## C += 0,15 (~38/256) mientras C < 5 (A1 #2445).
+const ICE_PISTON_GRAVITY := 38
+const ICE_PISTON_MAX_FALL := 5 * SUBPIXELS_PER_PIXEL
+## Alto de 'icerup' (imagen 3871, hotspot arriba: 30 x 18).
+const ICE_PISTON_EMITTER_HALF_W := 15
+## Golpe y tapa solo cerca del jugador: +-250 x / +-500 y (A1 #2448-#2449).
+const ICE_PISTON_NEAR_X := 250
+const ICE_PISTON_NEAR_Y := 500
+const ICE_PISTON_SOUND_LAND := "Impact1"
+## Los pies cuentan como sobre la base desde 2 px por encima.
+const ICE_PISTON_FEET_MARGIN := 2
+
