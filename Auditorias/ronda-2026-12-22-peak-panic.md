@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 31 · cerradas 21 · por revisar 0 · en curso o en cola 10
-- **Tokens de la ronda:** 5 125 644
-- **Actualizado:** 2026-12-26 22:38
+- **Tareas:** 32 · cerradas 23 · por revisar 0 · en curso o en cola 9
+- **Tokens de la ronda:** 6 312 986
+- **Actualizado:** 2026-12-26 23:01
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,16 +24,17 @@
 | T377 | A386: Peak Panic: un archivo por objeto y por jefe, separados por acto | aceptada | Mecánico | 1 | 0 | 9701 files changed, 591020 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T377.md) |
 | T378 | A387: Peak Panic: carámbano y puente que se cae | aceptada | Neon, Gemini | 2 | 248 314 | 9705 files changed, 591644 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T378.md) |
 | T379 | A388: Peak Panic: bloque flotante (Acto 1) | aceptada | Neon, Gemini | 2 | 169 808 | 9705 files changed, 591455 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T379.md) |
-| T380 | A389: Peak Panic: pinchos oscilantes (Acto 1) | corriendo | DeepSeek, Gemini | 4 | 117 922 | 9711 files changed, 592247 insertions(+), 10739 deletions(-) | [auditoría](auditoria-2026-12-26-T380.md) |
+| T380 | A389: Peak Panic: pinchos oscilantes (Acto 1) | descartada | DeepSeek, Gemini | 4 | 276 527 | 9713 files changed, 592550 insertions(+), 10739 deletions(-) | [auditoría](auditoria-2026-12-26-T380.md) |
 | T381 | A390: Peak Panic: nube esponjosa y bola péndulo (Acto 2) | aceptada | Neon | 2 | 88 643 | 9705 files changed, 591708 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T381.md) |
 | T382 | A391: Peak Panic: columpio, corrientes con burbujas y lanzadera (Acto 2) | aceptada | Claude Code | 2 | 291 529 | 9705 files changed, 591930 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T382.md) |
 | T383 | A392: Peak Panic: Icer con la congelación, y pistón de hielo | aceptada | Claude Code 2 | 2 | 306 125 | 9707 files changed, 591916 insertions(+), 10743 deletions(-) | [auditoría](auditoria-2026-12-26-T383.md) |
 | T384 | A393: Peak Panic: tabla de nieve | en cola | Claude Code | 1 | 0 | 9707 files changed, 591819 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T384.md) |
-| T385 | A394: Peak Panic: jefe Fang del Acto 1 | corriendo | Neon | 1 | 0 | 9703 files changed, 591150 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T385.md) |
-| T386 | A395: Peak Panic: jefe Eggman del Acto 1, con el ciclón | corriendo | Claude Code 2 | 2 | 31 792 | 9705 files changed, 591317 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T386.md) |
-| T387 | A396: Peak Panic: jefe Fang del Acto 2, con vehículo | corriendo | Claude Code | 1 | 0 | 9705 files changed, 591317 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T387.md) |
+| T385 | A394: Peak Panic: jefe Fang del Acto 1 | aceptada | Neon | 1 | 286 760 | 9705 files changed, 592198 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T385.md) |
+| T386 | A395: Peak Panic: jefe Eggman del Acto 1, con el ciclón | verificando | Claude Code 2 | 2 | 305 950 | 9705 files changed, 591317 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T386.md) |
+| T387 | A396: Peak Panic: jefe Fang del Acto 2, con vehículo | verificando | Claude Code | 1 | 328 875 | 9705 files changed, 591317 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T387.md) |
 | T388 | A397: Peak Panic: jefe Metal Sonic del Acto 2 | en cola | Claude Code 2 | 1 | 0 | 9705 files changed, 591766 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T388.md) |
 | T389 | A398: Peak Panic: jefe Eggman del Acto 2 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T389.md) |
-| T390 | A399: Peak Panic: el techo de la caverna es el hielo del lago congelado | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T390.md) |
+| T390 | A399: Peak Panic: el techo de la caverna es el hielo del lago congelado | verificando | Neon | 1 | 138 944 | 9715 files changed, 593527 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T390.md) |
 | T392 | A401: objetos de zona: dibujar piezas creadas en juego | aceptada | Mecánico | 1 | 0 | 9703 files changed, 591196 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T392.md) |
-| T393 | A402: Peak Panic: hielo clavado que hace daño, trozos del puente y nube transparente | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T393.md) |
+| T393 | A402: Peak Panic: hielo clavado que hace daño, trozos del puente y nube transparente | corriendo | Gemini | 1 | 0 | 9715 files changed, 593527 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T393.md) |
+| T395 | A404: Peak Panic: cuatro corrientes que faltan, burbujas y trozos de hielo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T395.md) |
