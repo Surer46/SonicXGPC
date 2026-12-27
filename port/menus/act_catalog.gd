@@ -40,9 +40,10 @@ const ZONES: Array[Dictionary] = [
 		"id": "peak_panic",
 		"nombre": "PEAK PANIC",
 		"miniatura": "res://assets/ui/zonas/peak_panic.png",
+		"en_desarrollo": true,
 		"actos": [
-			{"nombre": "ACT 1", "escena": "res://levels/peak_panic/peak_panic_1.tscn"},
-			{"nombre": "ACT 2", "escena": "res://levels/peak_panic/peak_panic_2.tscn"},
+			{"nombre": "ACT 1", "escena": "res://levels/peak_panic/act_1/peak_panic_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/peak_panic/act_2/peak_panic_2.tscn"},
 		],
 	},
 	{
@@ -211,7 +212,7 @@ static func act_state(
 static func available_zones(
 	source_zones: Array = ZONES,
 	check_scene_exists: bool = true,
-	include_in_development: bool = true
+	include_in_development: bool = false
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for zone_var in source_zones:
@@ -327,13 +328,15 @@ static func first_act_scene(source_zones: Array = ZONES) -> String:
 	return str((acts[0] as Dictionary)["escena"])
 
 
-## Lista plana de escenas disponibles en orden de juego.
+## Lista plana de escenas en orden de juego: los actos terminados, que son los
+## que encadena la partida. Con check_scene_exists = false, el recorrido previsto
+## entero (también lo que falta por hacer).
 static func all_act_scenes(
 	source_zones: Array = ZONES,
 	check_scene_exists: bool = true
 ) -> Array[String]:
 	var out: Array[String] = []
-	for zone in available_zones(source_zones, check_scene_exists):
+	for zone in available_zones(source_zones, check_scene_exists, not check_scene_exists):
 		var acts: Array = zone["actos"]
 		for act in acts:
 			out.append(str((act as Dictionary)["escena"]))
