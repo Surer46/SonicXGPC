@@ -11,8 +11,8 @@ const ASSETS_DIR := "res://assets/peak_panic"
 ## Inicios: "player_start" de los layouts; la Y es la de reposo en el port sobre
 ## ese suelo, medida con la altura de Sonic. En el Acto 2 el original pone a
 ## Tails en el inicio de Knuckles (#524): en el port empieza donde Sonic.
-const ACT_1_START := Vector2i(410, 818)
-const ACT_1_START_KNUCKLES := Vector2i(778, 290)
+const ACT_1_START := Vector2i(410, 801)
+const ACT_1_START_KNUCKLES := Vector2i(778, 273)
 const ACT_2_START := Vector2i(29, 204)
 const ACT_2_START_KNUCKLES := Vector2i(14894, 5096)
 
@@ -24,6 +24,18 @@ const MUSIC_VOLUME := 70
 const SECRET_SOUND_ACT_1 := "54"
 const SECRET_SOUND_ACT_2 := "You are one dedicated player"
 
+## Objetos mal puestos en el .mfa (ZoneRules.layout_fixes), por acto e id.
+## A1: el poste 576 está sobre el vacío y Secret Sensor 1 fuera del mapa.
+## A2: el poste 148 está sobre el vacío; Secret Sensor 3 y 10 y el anillo
+## gigante 23 están por encima del mapa.
+const LAYOUT_FIXES := {
+	1: {576: null, 1: Vector2i(1762, 30)},
+	2: {148: null, 3: Vector2i(7063, 2720), 10: Vector2i(14204, 5650),
+		23: Vector2i(13346, 5450)},
+}
+## Nombres de los que hay que traer desde fuera del mapa.
+const MOVED_NAMES := {1: ["Secret Sensor"], 2: ["Secret Sensor", "Active 28"]}
+
 const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
 const PARALLAX := preload("res://levels/peak_panic/common/peak_panic_parallax.gd")
@@ -34,6 +46,7 @@ const COMMON_OBJECTS: Array[Script] = [
 	preload("res://levels/peak_panic/common/objects/icer.gd"),
 	preload("res://levels/peak_panic/common/objects/ice_piston.gd"),
 	preload("res://levels/peak_panic/common/objects/snowboard.gd"),
+	preload("res://levels/peak_panic/common/objects/falling_solid.gd"),
 ]
 ## Los que solo salen en uno; van después de los comunes.
 const ACT_OBJECTS := {
@@ -48,6 +61,7 @@ const ACT_OBJECTS := {
 		preload("res://levels/peak_panic/act_2/objects/water_currents.gd"),
 		preload("res://levels/peak_panic/act_2/objects/launcher.gd"),
 		preload("res://levels/peak_panic/common/objects/snowfall.gd"),
+		preload("res://levels/peak_panic/act_2/boss/arena_walls.gd"),
 	],
 }
 ## Jefes de cada acto, en el orden en que se avanzan y se dibujan.
@@ -72,6 +86,8 @@ func _init(p_act: int) -> void:
 	layout_file = "layout/act%d.json" % p_act
 	collision_file = "collision/act%d.json" % p_act
 	music_volume = MUSIC_VOLUME
+	layout_fixes = LAYOUT_FIXES[p_act]
+	keep_outside_map.assign(MOVED_NAMES[p_act])
 	bg_states = {"bg_outside": BG.OUTSIDE, "bg_inside": BG.INSIDE}
 	bg_order.assign(["bg_outside", "bg_inside"])
 	var knuckles_start := ACT_1_START_KNUCKLES
@@ -87,7 +103,7 @@ func _init(p_act: int) -> void:
 		# #2578: "outside 2" pone el fondo de interior.
 		bg_states["bg_outside_2"] = BG.INSIDE
 		bg_order.append("bg_outside_2")
-		keep_outside_map.assign(["Active 55"])
+		keep_outside_map.append("Active 55")
 	character_starts = {C.CHARACTER_KNUCKLES: {
 		"position": knuckles_start, "facing_left": false}}
 	for script: Script in COMMON_OBJECTS + ACT_OBJECTS[act] + BOSSES[act]:
