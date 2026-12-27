@@ -150,6 +150,28 @@ func test_el_perfil_del_acto_1_muestra_cada_fondo() -> Variant:
 	return true if errors == "" else errors
 
 
+## Los tres Backdrops de "Object Composition Layer" del Acto 2 se dibujan en su
+## sitio (esquina = x, y) y por encima de la capa High.
+func test_el_decorado_de_la_capa_de_composicion_se_dibuja() -> Variant:
+	var decor := LevelDecor.new()
+	if not decor.build("res://assets/peak_panic/layout/act2.json"):
+		decor.free()
+		return "no arma el decorado"
+	var got: Array[Vector2] = []
+	var above := false
+	if decor.layer_nodes.has(4):
+		var layer: Node2D = decor.layer_nodes[4]
+		above = layer.z_index > decor.layer_nodes[3].z_index
+		for s: Sprite2D in layer.get_children():
+			got.append(s.position)
+	decor.free()
+	var want: Array[Vector2] = [Vector2(28406, 4757), Vector2(27878, 4442),
+			Vector2(27979, 4757)]
+	if got != want or not above:
+		return "capa de composición: %s encima=%s" % [got, above]
+	return true
+
+
 func test_en_desarrollo_no_encadena_con_final_fall() -> Variant:
 	if not ActCatalog.scene_exists(ACT_1) or not ActCatalog.scene_exists(ACT_2):
 		return "faltan las escenas"

@@ -16,6 +16,7 @@ extends Node2D
 ## Capas del layout dibujadas: 0 Low, 1 Middle, 2 MiddleFront, 3 High. Cada
 ## capa es un nodo hijo con su z_index; el jugador (z 0) queda entre
 ## MiddleFront (-1) y High (+1). Las capas con exported=false no se dibujan.
+## 4 Composition solo lleva decorado (z 2) y su nodo se crea si tiene alguno.
 ## Sin nodos de física. La cámara del nivel ya se mueve en píxeles enteros.
 ## Pendiente: ink effects. El parallax lo dibuja level_parallax.gd.
 
@@ -30,6 +31,12 @@ const LAYER_SPEC := {
 	"Level (Middle) Layer": {"name": "Middle", "z": -2},
 	"Level (MiddleFront) Layer": {"name": "MiddleFront", "z": -1},
 	"Level (High) Layer": {"name": "High", "z": 1},
+}
+## Capas que solo cuentan para el decorado: va encima de High, como en el orden
+## de capas de Fusion. Sus objetos siguen en la z del jugador (no entran en
+## LAYER_SPEC, que también ordena los objetos).
+const DECOR_ONLY_LAYER_SPEC := {
+	"Object Composition Layer": {"name": "Composition", "z": 2},
 }
 
 var layer_nodes := {}
@@ -130,10 +137,14 @@ func begin_build(layout_path: String) -> bool:
 			continue
 		var idx := int(l["index"])
 		var lname := str(l.get("name", ""))
-		if not LAYER_SPEC.has(lname):
+		var spec: Variant = LAYER_SPEC.get(lname)
+		if DECOR_ONLY_LAYER_SPEC.has(lname):
+			if not data["decor"].any(func(e: Dictionary) -> bool: return int(e["layer"]) == idx):
+				continue
+			spec = DECOR_ONLY_LAYER_SPEC[lname]
+		if spec == null:
 			_pending_unknown_layers[idx] = lname
 			continue
-		var spec: Dictionary = LAYER_SPEC[lname]
 		var n := Node2D.new()
 		n.name = spec["name"]
 		n.z_index = int(spec["z"])
