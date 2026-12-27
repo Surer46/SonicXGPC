@@ -12,8 +12,8 @@ const VIEW := Vector2i(427, 240)
 ## Inicios en el port (altura de Sonic): acto -> personaje -> posición. Tails
 ## empieza donde Sonic también en el Acto 2 (defecto #524).
 const STARTS := {
-	ACT_1: {"sonic": Vector2i(410, 818), "tails": Vector2i(410, 818),
-			"knuckles": Vector2i(778, 290)},
+	ACT_1: {"sonic": Vector2i(410, 801), "tails": Vector2i(410, 801),
+			"knuckles": Vector2i(778, 273)},
 	ACT_2: {"sonic": Vector2i(29, 204), "tails": Vector2i(29, 204),
 			"knuckles": Vector2i(14894, 5096)},
 }

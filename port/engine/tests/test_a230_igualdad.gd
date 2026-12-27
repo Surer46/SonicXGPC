@@ -43,7 +43,10 @@ const EXPECTED_ACT2_METAL := "811918891914687b1c077d4d19651eefca8ec72ca324a54a6d
 ## A338 (HIDDEN_BADNIK_DROPS): actualizada porque cuatro ranas bajan unos px; con
 ## HIDDEN_BADNIK_DROPS vacío da la huella anterior
 ## (8f292b2ff20ad4a8e537175ec5d53e3783d1c8931136c91ef4028ceee57c45b5).
-const EXPECTED_LOADER := "104433b681e23493eb39652c8e3af2ac01c3e44061b6dc6c6338b3378ebf1e7e"
+## A439: actualizada porque BossActor tiene un campo nuevo, reject_wait; sin contarlo
+## da la huella anterior
+## (104433b681e23493eb39652c8e3af2ac01c3e44061b6dc6c6338b3378ebf1e7e).
+const EXPECTED_LOADER := "c612d6bd2a16a365cceac8ac3ab90bf5fb9a89673eda3513ec7c0997c8de7efb"
 
 
 # --- Huella ---------------------------------------------------------------

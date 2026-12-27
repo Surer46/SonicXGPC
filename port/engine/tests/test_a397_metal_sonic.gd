@@ -9,6 +9,10 @@ const METAL := preload("res://levels/peak_panic/act_2/boss/metal_sonic.gd")
 const VIEW := Vector2i(427, 240)
 const FAR := Vector2i(100, 9000)
 
+## Celdas del mapa antes de la prueba: _floor() pinta en el mapa en caché, que
+## comparten las demás pruebas del acto, y _close() las devuelve.
+static var _cells: Array[PackedInt32Array] = []
+
 
 static func _open(character: String) -> Node2D:
 	var previous := MenuRoutes.launched_character_id
@@ -17,12 +21,17 @@ static func _open(character: String) -> Node2D:
 	var ok: bool = scene.setup(VIEW, false, InputSource.new())
 	MenuRoutes.launched_character_id = previous
 	if ok:
+		var map: LevelCollisionMap = scene.level.collision_map
+		_cells = [map.cells_a.duplicate(), map.cells_b.duplicate()]
 		return scene
 	scene.free()
 	return null
 
 
 static func _close(scene: Node2D) -> void:
+	var map: LevelCollisionMap = scene.level.collision_map
+	map.cells_a = _cells[0]
+	map.cells_b = _cells[1]
 	scene.free()
 	AudioCatalog.set_zone("")
 

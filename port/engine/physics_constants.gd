@@ -1029,8 +1029,10 @@ const TIME_OVER_TICKS := 35940
 const ACT_END_KIND_SIGNPOST := 1
 const ACT_END_KIND_CAPSULE := 2
 ## H inicial por frame: el frame 9 (Final Fall 1) empieza con 1 y el 10 (Final Fall 2) con 2
-## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). Otro frame: letrero.
-const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2}
+## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). El frame 12 (Peak Panic
+## 2) termina con cápsula por decisión del port: el letrero del original (#2397) no
+## sale nunca. Otro frame: letrero.
+const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2, 12: 2}
 const ACT_END_KIND_DEFAULT := 1
 ## Unidades de velocidad de Fusion -> px por tick (ESTIMADO, 1/8 px por unidad).
 const ACT_END_FUSION_SPEED_DIV := 8.0
@@ -2458,6 +2460,16 @@ const PP_ICICLE_BOUNCE_AIR_YSP := -0x400
 const PP_ICICLE_BOUNCE_WATER_YSP := -0x200
 const PP_ICICLE_BREAK_SOUND := "39lo"
 const PP_ICICLE_IMPACT_SOUND := "Impact1"
+
+## Cajas de los bloques que aguantan al caer, desde su hotspot (imágenes 2854,
+## 2853 y 5538 del manifiesto: 48 x 51).
+const FALLING_SOLID_BOXES := {
+	"Active 16": Rect2i(-48, 0, 48, 51),
+	"Active 70": Rect2i(0, 0, 48, 51),
+	"Active 71": Rect2i(0, 0, 48, 51),
+}
+## Pared de arena 'Active 18' (imagen 2543, hotspot (0, 0)).
+const ARENA_WALL_SIZE := Vector2i(13, 949)
 
 ## Puente que se cae (collapsebridge, imagen 2930: 128 x 16, hotspot (0, 0)). A1 #2415, #2417; A2 #2377-#2379, #2590-#2593.
 const PP_BRIDGE_WIDTH := 128

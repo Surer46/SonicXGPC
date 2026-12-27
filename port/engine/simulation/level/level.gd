@@ -867,6 +867,7 @@ func _load_objects(path: String) -> void:
 	if res.width_px != collision_map.width_px or res.height_px != collision_map.height_px:
 		push_error("Level.load_level: el layout %s mide %dx%d y el mapa %dx%d; el nivel queda sin objetos" % [path, res.width_px, res.height_px, collision_map.width_px, collision_map.height_px])
 		return
+	zone.apply_layout_fixes(res)
 	rings = res.rings
 	switchers = res.switchers
 	springs = res.springs
