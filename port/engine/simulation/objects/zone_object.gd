@@ -14,6 +14,16 @@ const DIR_LEFT := 16
 
 ## Efecto visual de Fusion en (x, y); los nombres son los de LevelEffects.EVENT_EFFECTS.
 signal effect_requested(effect_name: String, pos: Vector2i)
+## Música que pide el objeto, con la forma de BossActor.music_requested:
+## "replace" (pista y volumen en lugar de la del nivel), "channel_volume" (volumen
+## de esa pista) y "restore" (vuelve la del nivel). Jefes, Super, invencibilidad y
+## demás estados siguen mandando sobre ella.
+signal music_requested(action: String, sample_name: String, value: int)
+
+
+## Pista que puede llegar a pedir, para precargarla ("" = ninguna).
+func preload_track() -> String:
+	return ""
 
 
 ## Ids del layout que hay que tener cargados al montar la vista.
