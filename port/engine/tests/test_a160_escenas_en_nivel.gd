@@ -31,7 +31,7 @@ static func _place(s: Node, at: Vector2i) -> void:
 	var p: Player = s.player
 	var y := at.y
 	while at != FANG_AT and y < lv.collision_map.height_px - 1 \
-			and not Signpost.solid_at(lv.collision_map, at.x, y):
+			and not lv.collision_map.is_solid_at(at.x, y):
 		y += 1
 	p.set_pixel_position(at.x, y if at == FANG_AT else y - p.height_radius - 1)
 	p.xsp = 0
