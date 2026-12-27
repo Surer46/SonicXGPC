@@ -3120,3 +3120,99 @@ const OSCILLATING_SPIKES_AMPLITUDE := 48
 const OSCILLATING_SPIKES_ANGLE_MOD := 360
 const OSCILLATING_SPIKES_STEP := 1
 const OSCILLATING_SPIKES_STEP_FAST := 2
+
+# --- A443: cintas, ruedas que lanzan y suelo que se atraviesa por ángulo ------
+
+## Cintas (A1 #1428-#1429; A2 #1603-#1606): [ancho, alto, hotspot x, hotspot y,
+## empuje en px/tick (+ derecha)]. 'ConveyerRight 3' (calificador 15) no empuja.
+const CONVEYOR_SPECS := {
+	"ConveyerRight": [128, 32, 0, 0, 2],
+	"ConveyerLeft": [128, 32, 0, 0, -2],
+	"Conveyerrightsmall": [196, 32, -60, 0, 2],
+	"ConveyerLeft 2": [196, 32, -60, 0, -2],
+	"ConveyerRight 3": [539, 12, 269, 6, 0],
+}
+const CONVEYOR_ONE_WAY_NAME := "ConveyerRight 3"
+
+## Ruedas (116 x 116, hotspot en el centro). ESTIMADO: la máscara es un disco.
+const SPIN_WHEEL_RADIUS := 58
+## Enfriamiento B tras lanzar (A1 #103, #110-#111).
+const SPIN_WHEEL_COOLDOWN_TICKS := 20
+## Lanzamientos en el orden de los eventos: [sensores que tocan, exige vy >= 0,
+## vx, vy] en px/tick. La primera fila que se cumple gana.
+## 'spinwheelleft' (A1 #103-#109; A2 #41-#47).
+const SPIN_WHEEL_LEFT_LAUNCHES := [
+	[["bottom", "right_edge"], true, -7, 5],
+	[["bottom", "left_edge"], true, -5, -8],
+	[["bottom"], true, -8, -2],
+	[["left"], false, -2, -11],
+	[["top", "right"], false, 3, 5],
+	[["top"], false, 7, 0],
+	[["left", "top"], false, 3, -8],
+]
+## 'spinwheelright' (A1 #112-#118; A2 #50-#56).
+const SPIN_WHEEL_RIGHT_LAUNCHES := [
+	[["bottom", "right_edge"], true, 5, -8],
+	[["bottom", "left_edge"], true, 7, 5],
+	[["bottom"], true, 8, -2],
+	[["right"], false, 2, -11],
+	[["top", "right"], false, -3, -8],
+	[["top"], false, -7, 0],
+	[["left", "top"], false, -3, 5],
+]
+const SPIN_WHEEL_SOUND := "Launched"
+## Aceleradores 'spinwheelright 2' / 'spinwheelrleft 2' (A2 #59-#63), px/tick:
+## velocidad mínima, umbral del impulso e impulso (una vez por contacto).
+const SPIN_WHEEL_BOOST_MIN_SPEED := 10
+const SPIN_WHEEL_BOOST_ABOVE := 8
+const SPIN_WHEEL_BOOST_ADD := 4
+## ESTIMADO: sensores del jugador (no están en el layout). BottomBig a los pies,
+## esquinas de los pies, LeftBig / RightBig a (±12, -2) y TopBig 11x11 en (0, -13).
+const SPIN_WHEEL_BOTTOM_HALF := Vector2i(8, 2)
+const SPIN_WHEEL_EDGE_HALF := 1
+const SPIN_WHEEL_SIDE_OFFSET := Vector2i(12, -2)
+const SPIN_WHEEL_SIDE_HALF := Vector2i(2, 8)
+
+## Suelo que se atraviesa: [ancho, alto, hotspot x, hotspot y, Y de la superficie
+## en el borde izquierdo, en el derecho], desde la esquina de la imagen.
+const ANGLE_GROUND_SPECS := {
+	"anglethroughground": [128, 129, 82, 167, 33, 0],
+	"Active 69": [128, 96, 0, 0, 0, 0],
+}
+## 'Active 69' solo tiene eventos en este acto (A1 #91-#92).
+const ANGLE_GROUND_SLOPE_NAME := "Active 69"
+const ANGLE_GROUND_SLOPE_ACT := 1
+## ESTIMADO: grosor del tablón, para solapes y relleno bajo la superficie.
+const ANGLE_GROUND_THICKNESS := 12
+
+# --- Toboganes, chorros, agua al tocar y ascensor de agua (A444) ---
+
+## Cajas relativas al hotspot: 'Rushing water' (164 x 92, hotspot 0,0),
+## 'Rushing water 2' (hotspot 163,0) y sus salidas (32 x 32, hotspot 16,16).
+const SLIDE_RIGHT_BOX := Rect2i(0, 0, 164, 92)
+const SLIDE_LEFT_BOX := Rect2i(-163, 0, 164, 92)
+const SLIDE_EXIT_BOX := Rect2i(-16, -16, 32, 32)
+## A1 #1614/#1615, A2 #1791/#1792: vx +- 0,42 mientras no llegue a 4.
+const SLIDE_ACCEL := 108
+const SLIDE_PUSH_SPEED := 0x400
+## A1 #1612/#1613, A2 #1789/#1790: con |vx| >= 6 se recorta a 6.
+const SLIDE_MAX_SPEED := 0x600
+## A1 #1616/#1617, A2 #1793/#1794: salida con vx = +-4 y vy = -4.
+const SLIDE_EXIT_SPEED := 0x400
+const SLIDE_EXIT_YSP := -0x400
+## 'Active 55' (23 x 20, hotspot -4,-6). A1 #87, A2 #92: vy = -5.
+const UPDRAFT_BOX := Rect2i(4, 6, 23, 20)
+const UPDRAFT_YSP := -0x500
+## 'waterrise' (49 x 96, hotspot 24,0). A1 #1604, #5: al tocarla en el Acto 1
+## (frame 13) el agua sube 1 px/tick hasta 1200.
+const TOUCH_WATER_BOX := Rect2i(-24, 0, 49, 96)
+const TOUCH_WATER_FRAME := 13
+const TOUCH_WATER_Y := 1200
+const TOUCH_WATER_SPEED := 1
+## 'liftchamber' (117 x 23, hotspot 0,0). A2 #7: sube 1 px/tick con el agua
+## hasta el nivel 739, mientras el jugador tenga x < 10800.
+const LIFT_CHAMBER_HALF_W := 58
+const LIFT_CHAMBER_HALF_H := 11
+const LIFT_CHAMBER_WATER_Y := 739
+const LIFT_CHAMBER_STOP_X := 10800
+const LIFT_CHAMBER_SPEED := 1
