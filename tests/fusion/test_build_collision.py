@@ -50,7 +50,7 @@ class NotchKeepsFaceTest(unittest.TestCase):
     def test_only_peak_panic_enables_the_rules(self) -> None:
         self.assertEqual(
             build_collision.load_rules(zones.PEAK_PANIC.collision_cls_path),
-            self.RULES | {build_collision.RULE_FILL_POCKETS},
+            self.RULES | {build_collision.RULE_FILL_POCKETS, build_collision.RULE_FILL_UNDER_THIN},
         )
         self.assertEqual(build_collision.load_rules(zones.FINAL_FALL.collision_cls_path), frozenset())
 
@@ -104,6 +104,24 @@ class FillEnclosedPocketsTest(unittest.TestCase):
             cells.append(doc["layers"]["A"][1][1])
         self.assertEqual(cells[0], build_collision.EMPTY_INDEX)
         self.assertNotEqual(cells[1], build_collision.EMPTY_INDEX)
+
+    def test_thin_floor_open_below_keeps_its_surface(self) -> None:
+        plank = Image.new("1", (SIZE, SIZE), 0)
+        ImageDraw.Draw(plank).rectangle([0, 20, SIZE - 1, 25], fill=1)
+        empty = Image.new("1", (SIZE, SIZE), 0)
+        rule = frozenset({build_collision.RULE_FILL_UNDER_THIN})
+        for full, top in ((plank, empty), (empty, plank)):
+            for rules in (frozenset(), rule):
+                doc, _ = build_collision.build_collision_from_bitmaps(
+                    SIZE, SIZE, full, full, top, top,
+                    {"mfa": "synthetic", "frame_index": 0, "frame_name": "synthetic"},
+                    rules=rules,
+                )
+                cell = doc["layers"]["A"][1][1]
+                if rules:
+                    self.assertEqual(doc["tiles"][cell]["heights"], [12] * 16)
+                else:
+                    self.assertEqual(cell, build_collision.EMPTY_INDEX)
 
 
 if __name__ == "__main__":
