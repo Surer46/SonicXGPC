@@ -74,6 +74,14 @@ const BUCKET_SIZE := 256
 const ANIM_LAMP_LIT := 12
 ## Conejos saltando: A1 #1666-#1669, #1687-#1690; A2 #326-#329.
 const ANIM_RABBIT_JUMP := 1
+## Proyectiles de Spiker A y Spiker B: object_handle del .mfa.
+const SPIKER_PROJECTILE_HANDLES := {
+	"spikeleftfireA": 1503,
+	"spikerightfireA": 1382,
+	"spikerightfireB": 1430,
+	"spikeleftfireB": 1435,
+}
+const HANDLE_SPIKER_B_SHOT_DEFAULT := 1501
 
 ## Objetos que crean los eventos (no están en el layout): object_handle.
 ## Destello del anillo: 'Active 24' (F9 #1058), animación 4.
@@ -385,7 +393,7 @@ func tick() -> void:
 	for r: AttractedRing in _level.attracted_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
 	for p: BadnikProjectile in _level.projectiles:
-		_put_centered(p.get_instance_id(), LevelObjectLooks.projectile_handle(p), p.x, p.y, p.active)
+		_put_centered(p.get_instance_id(), _projectile_handle(p), p.x, p.y, p.active)
 	if not _sparkles.is_empty():
 		_put_sparkles()
 	if not _transient.is_empty():
@@ -723,6 +731,10 @@ func _tick_dynamic_item(it: Item) -> void:
 		anim = LevelObjectLooks.badnik_anim(b, e)
 		if b is BouncyRabbitBase and (b as BouncyRabbitBase).jump_anim:
 			anim = ANIM_RABBIT_JUMP
+		elif b is SpikerA:
+			anim = (b as SpikerA).anim_id
+		elif b is SpikerB:
+			anim = (b as SpikerB).anim_id
 		direction = DIR_LEFT if b.facing_left else DIR_RIGHT
 		var z_ov := LevelObjectLooks.badnik_z(b)
 		if z_ov != Z_FROM_LAYER and it.base_handle != HANDLE_CORKSCREW_FRONT:
@@ -861,5 +873,20 @@ func _put_act_end() -> void:
 		var door: Dictionary = cap.doors[i]
 		for id: int in _ids_by_part.get(door_parts[i], []):
 			_put_at_hotspot("door%d" % i, id, int(door["x"]), int(door["y"]), true)
+
+
+func _projectile_handle(p: BadnikProjectile) -> int:
+	var h := LevelObjectLooks.projectile_handle(p)
+	if h >= 0:
+		return h
+	if p.object_name == "spiker_b_projectile":
+		var ids: Array = _ids_by_part.get("spiker_b_projectile", [])
+		if not ids.is_empty():
+			var le: Variant = _layout.get(int(ids[0]))
+			if le is Dictionary:
+				return int((le as Dictionary)["object_handle"])
+		return HANDLE_SPIKER_B_SHOT_DEFAULT
+	return int(SPIKER_PROJECTILE_HANDLES.get(p.object_name, -1))
+
 
 

@@ -2242,3 +2242,56 @@ const RABBIT_BABY_TOUCH_HW := 7
 const RABBIT_BABY_TOUCH_HH := 11
 const RABBIT_BABY_Y_RADIUS := 11
 
+# --- Peak Panic: Spiker A y Spiker B (A373; docs/eventos/peak-panic-objetos.md) ---
+
+## Spiker A (A1 #1703-#1731; A2 #1841-#1869). Imagen 3358: 65 x 17, hotspot (34, 9).
+const SPIKER_A_TOUCH_HW := 32
+const SPIKER_A_TOUCH_HH := 8
+## Activación y persecución: jugador en +-170 x / +-130 y (A1 #1705).
+const SPIKER_A_RANGE_X := 170
+const SPIKER_A_RANGE_Y := 130
+## Persecución: x +-= 0,4 (~102/256), y +-= 0,6 (~154/256) con banda muerta +-15 en Y (A1 #1707-#1710).
+const SPIKER_A_SPEED_X := 102
+const SPIKER_A_SPEED_Y := 154
+const SPIKER_A_DEADZONE_Y := 15
+## Pinchos laterales antes de disparar (spikeAleft/spikeAright: 14 x 11, hotspot
+## [9, 5] y [4, 5], colocados en +-18 px -> centro a +-21 px; A1 #1711-#1713).
+const SPIKER_A_SIDE_SPIKE_DX := 21
+const SPIKER_A_SIDE_SPIKE_HW := 7
+const SPIKER_A_SIDE_SPIKE_HH := 5
+## Disparo: cuenta C en +-170 x / +-30 y; C > 30 anim 1; C > 50 dispara (A1 #1706, #1718-#1722).
+const SPIKER_A_FIRE_RANGE_Y := 30
+const SPIKER_A_WARN_TICKS := 30
+const SPIKER_A_FIRE_TICKS := 50
+## Desfases de disparo en X: atrás 12 px, delante 9 px (espejados al mirar a la izquierda; A1 #1721-#1722).
+const SPIKER_A_SHOT_BACK_DX := 12
+const SPIKER_A_SHOT_FRONT_DX := 9
+## Pinchos disparados (spike{left,right}fire{A,B}: 22-23 x 17): +-3 px/tick (A1 #1704).
+const SPIKER_A_SHOT_SPEED := 0x300
+const SPIKER_A_SHOT_HW := 11
+const SPIKER_A_SHOT_HH := 8
+## Borrado al salir de la vista por cualquier lado con margen de 40 px (A1 #1723-#1726, defecto 6).
+const SPIKER_A_SHOT_OFFSCREEN_MARGIN := 40
+
+## Spiker B (A1 #1734-#1754; A2 #1872-#1892). Imagen 4549: 18 x 40, hotspot (9, 8).
+const SPIKER_B_TOUCH_HW := 9
+const SPIKER_B_TOUCH_HH := 20
+## Activación: jugador en +-170 x / +-130 y (A1 #1736).
+const SPIKER_B_RANGE_X := 170
+const SPIKER_B_RANGE_Y := 130
+## Vuelo: x -/+ 1 px/tick, y -= 0,25 px/tick (A1 #1739-#1740).
+const SPIKER_B_SPEED_X := 0x100
+const SPIKER_B_SPEED_Y := 0x40
+## Suelta el proyectil: a menos de +-50 px en X empieza C; C > 30 dispara (A1 #1741-#1743).
+const SPIKER_B_DROP_RANGE_X := 50
+const SPIKER_B_DROP_TICKS := 30
+## Desfase vertical del proyectil al soltarlo (A1 #1743: -4; A2 #1881 usa +4).
+const SPIKER_B_SHOT_OFFSET_Y := -4
+## Proyectil (Active 85 / Active 86, imagen 4726: 18 x 40): +3 px/tick (+2 bajo el agua; A1 #1745-#1746).
+const SPIKER_B_SHOT_AIR_YSP := 0x300
+const SPIKER_B_SHOT_WATER_YSP := 0x200
+const SPIKER_B_SHOT_HW := 9
+const SPIKER_B_SHOT_HH := 20
+## Borrado de Spiker B sobre la vista y del proyectil bajo la vista: margen 100 px (A1 #1753-#1754).
+const SPIKER_B_OFFSCREEN_MARGIN := 100
+
