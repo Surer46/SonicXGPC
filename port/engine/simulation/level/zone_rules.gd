@@ -61,6 +61,28 @@ var trigger_types: Array[String] = []
 var keep_outside_map: Array[String] = []
 ## Objetos del layout (id) que van detrás del decorado de su capa (A344).
 var behind_scenery: Array[int] = []
+## Objetos del layout mal puestos en el original: id -> Vector2i con el punto
+## nuevo, o null para quitarlo. Quita postes (checkpoint) y mueve anillos
+## gigantes y disparadores con hotspot (0, 0). Para mover uno que esté fuera del
+## mapa, su nombre va además en keep_outside_map.
+var layout_fixes := {}
+
+
+## Aplica layout_fixes a lo que el cargador acaba de crear.
+func apply_layout_fixes(res: ObjectLoader.Result) -> void:
+	res.lamp_posts = res.lamp_posts.filter(func(lamp: LampPost) -> bool:
+		return not (layout_fixes.has(lamp.id) and layout_fixes[lamp.id] == null))
+	for ring: GiantRing in res.giant_rings:
+		if layout_fixes.has(ring.id):
+			var to: Vector2i = layout_fixes[ring.id]
+			ring.rect.position += to - Vector2i(ring.x, ring.y)
+			ring.x = to.x
+			ring.y = to.y
+			ring.spawn_x = to.x
+			ring.spawn_y = to.y
+	for trigger: LevelTriggers.Trigger in res.triggers:
+		if layout_fixes.has(trigger.id):
+			trigger.rect.position = layout_fixes[trigger.id]
 
 
 func layout_path() -> String:

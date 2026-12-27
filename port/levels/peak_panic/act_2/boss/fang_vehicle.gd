@@ -53,13 +53,13 @@ var level_volume := 0
 var entry_volume := 0
 var shake_ticks := 0
 var shake := Vector2i.ZERO
-## Balas invisibles: {side, x, y, falling}.
+## Balas invisibles: {side, x, y_sub, y, falling}.
 var shots: Array = []
 ## Chispas que dañan: {kind, x, y, age}.
 var sparks: Array = []
 ## 'Explosion 2' de las balas, de donde salen las ondas: {x_sub, x, y, vx, a}.
 var waves: Array = []
-## 'bossmash 6/7/8': {handle, x_sub, x, y, y5, vx, vy5, angle, direction}.
+## 'bossmash 6/7/8/9/10': {handle, x_sub, x, y, y5, vx, vy5, angle, n}.
 var chunks: Array = []
 
 var _home := Vector2i.ZERO
@@ -370,7 +370,8 @@ func _step_claw(level: Level, c: Claw, other: Claw) -> void:
 	if hits_left > 0 and not c.shooting:
 		c.shooting = true
 		c.recoil5 = C.PP_FANG2_RECOIL5
-		shots.append({"side": c.side, "x": c.x, "y": c.y + C.PP_FANG2_SHOT_DY, "falling": false})
+		var sy := c.y + C.PP_FANG2_SHOT_DY
+		shots.append({"side": c.side, "x": c.x, "y_sub": sy << C.SUBPIXEL_SHIFT, "y": sy, "falling": false})
 		sound_requested.emit(C.PP_FANG2_SOUND_SHOT)
 	if c.recoil5 > -C.PP_FANG2_RECOIL5:
 		c.recoil5 -= 1
@@ -388,7 +389,10 @@ func _step_shots(level: Level) -> void:
 	var view := _view(level)
 	var keep: Array = []
 	for s: Dictionary in shots:
-		s["y"] += C.PP_FANG2_SHOT_SPEED if s["falling"] else -C.PP_FANG2_SHOT_SPEED
+		var dy_sub: int = C.PP_FANG2_SHOT_SPEED if s["falling"] else -C.PP_FANG2_SHOT_SPEED
+		var y_sub: int = int(s.get("y_sub", int(s["y"]) << C.SUBPIXEL_SHIFT)) + dy_sub
+		s["y_sub"] = y_sub
+		s["y"] = y_sub >> C.SUBPIXEL_SHIFT
 		if not s["falling"] and s["y"] < view.position.y - C.PP_FANG2_SHOT_TURN_ABOVE:
 			s["x"] = x - C.PP_FANG2_DROP_STEP + level.next_random(C.PP_FANG2_DROP_SLOTS) \
 				* C.PP_FANG2_DROP_STEP
@@ -539,27 +543,31 @@ func _wreck(level: Level) -> void:
 	flash_on = false
 	wrecked = true
 	for piece: Array in C.PP_FANG2_CHUNKS:
-		var at := Vector2i(x, y) + Vector2i(piece[1], piece[2])
-		var speed: int = C.PP_FANG2_CHUNK_SPEED_BASE + level.next_random(C.PP_FANG2_CHUNK_SPEED_RAND)
-		var left := level.next_random(2) == 1
-		chunks.append({"handle": piece[0], "x_sub": at.x << C.SUBPIXEL_SHIFT, "x": at.x, "y": at.y,
-			"y5": at.y * C.PP_FANG2_FIFTHS,
-			"vx": (-speed if left else speed) * C.PP_FANG2_SPEED_UNIT,
-			"vy5": -(C.PP_FANG2_CHUNK_VY_BASE + level.next_random(C.PP_FANG2_CHUNK_VY_RAND))
-				* C.PP_FANG2_FIFTHS,
-			"angle": level.next_random(360), "n": _next_serial()})
+		chunks.append(_make_chunk(level, piece[0], Vector2i(x, y) + Vector2i(piece[1], piece[2])))
 	if arena.fight_on and not arena.consumed:
 		arena.fight_on = false
 		arena.returning = true
 		arena.consumed = true
 
 
-## #254, #255 y #259-#261.
+func _make_chunk(level: Level, handle: int, at: Vector2i) -> Dictionary:
+	var speed: int = C.PP_FANG2_CHUNK_SPEED_BASE + level.next_random(C.PP_FANG2_CHUNK_SPEED_RAND)
+	var left := level.next_random(2) == 1
+	return {"handle": handle, "x_sub": at.x << C.SUBPIXEL_SHIFT, "x": at.x, "y": at.y,
+		"y5": at.y * C.PP_FANG2_FIFTHS,
+		"vx": (-speed if left else speed) * C.PP_FANG2_SPEED_UNIT,
+		"vy5": -(C.PP_FANG2_CHUNK_VY_BASE + level.next_random(C.PP_FANG2_CHUNK_VY_RAND))
+			* C.PP_FANG2_FIFTHS,
+		"angle": level.next_random(360), "n": _next_serial()}
+
+
+## #254, #255, #257-#261 y #269.
 func _step_chunks(level: Level) -> void:
 	if chunks.is_empty():
 		return
 	var bottom := _view(level).end.y + C.PP_FANG2_CHUNK_BOTTOM_MARGIN
 	var keep: Array = []
+	var split: Array = []
 	for d: Dictionary in chunks:
 		d["x_sub"] += d["vx"]
 		d["x"] = int(d["x_sub"]) >> C.SUBPIXEL_SHIFT
@@ -567,9 +575,27 @@ func _step_chunks(level: Level) -> void:
 		d["y"] = floori(float(d["y5"]) / C.PP_FANG2_FIFTHS)
 		d["y5"] += d["vy5"]
 		d["angle"] = (int(d["angle"]) + C.PP_FANG2_CHUNK_SPIN) % 360
-		if d["y"] <= bottom:
-			keep.append(d)
-	chunks = keep
+		if d["y"] > bottom:
+			continue
+		if _try_split_chunk(level, d, split):
+			continue
+		keep.append(d)
+	chunks = keep + split
+
+
+## #269: 'bossmash 7' se parte en 'bossmash 9' y 'bossmash 10' al caer contra terreno.
+func _try_split_chunk(level: Level, d: Dictionary, split: Array) -> bool:
+	if int(d["handle"]) != C.PP_FANG2_CHUNK_7_HANDLE or int(d["vy5"]) <= C.PP_FANG2_CHUNK_SPLIT_VY5:
+		return false
+	if not BossCombat.in_floor(level, int(d["x"]), int(d["y"]) + C.PP_FANG2_CHUNK_7_BOTTOM_DY):
+		return false
+	var at := Vector2i(int(d["x"]), int(d["y"]))
+	effect_requested.emit("Effects_Explosion01", at)
+	shake_ticks = C.PP_FANG2_CHUNK_SPLIT_SHAKE
+	sound_requested.emit(C.PP_FANG2_SOUND_BOOM)
+	for piece: Array in C.PP_FANG2_CHUNK_7_SPLIT:
+		split.append(_make_chunk(level, piece[0], at + Vector2i(piece[1], piece[2])))
+	return true
 
 
 # --- Música y sacudida ----------------------------------------------------------
