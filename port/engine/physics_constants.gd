@@ -2383,3 +2383,36 @@ const PP_BRIDGE_DEBRIS_DIV_RAND := 2
 const PP_BRIDGE_BOSS_FLAG21_Y := 4672
 const PP_BRIDGE_BOSS_FLAG22_Y := 4911
 
+# --- Peak Panic: nube esponjosa y bola péndulo (A390; docs/eventos/peak-panic-objetos.md) ---
+
+## Nube esponjosa (Fluffy cloud, A2 #4, #346-#358). Imagen 2975: 60 x 29, hotspot (30, 14).
+const FLUFFY_CLOUD_TOUCH_HW := 30
+const FLUFFY_CLOUD_TOUCH_HH := 14
+## Rebote del jugador cayendo encima: vy = -6 px/tick (-$600; A2 #347).
+const FLUFFY_CLOUD_BOUNCE_Y := -0x600
+## Hundimiento y retorno en décimas de px/tick (escala 10 para evitar deriva flotante):
+## velocidad inicial +2,0, freno -0,2 hasta -5,0, retorno +0,4 hasta 0 (A2 #347-#349, #357-#358).
+const FLUFFY_CLOUD_VEL_SCALE := 10
+const FLUFFY_CLOUD_SINK_VEL := 20
+const FLUFFY_CLOUD_SINK_DECEL := 2
+const FLUFFY_CLOUD_VEL_MIN := -50
+const FLUFFY_CLOUD_RETURN_ACCEL := 4
+## Desgaste C: +26 por rebote; con C >= 128 pasa 120 ticks desactivada y recupera 1/tick (A2 #4, #347, #351-#356).
+const FLUFFY_CLOUD_WEAR_STEP := 26
+const FLUFFY_CLOUD_WEAR_MAX := 128
+const FLUFFY_CLOUD_DISABLED_TICKS := 120
+const FLUFFY_CLOUD_WEAR_RECOVERY := 1
+## Recolocación vertical: +1 px/tick cuando y < spawn_y (A2 #355).
+const FLUFFY_CLOUD_RECOVER_Y_STEP := 1
+
+## Bola péndulo (Wrecking Ball y Chain Link 1-3, A2 #2093-#2095).
+## Imagen 6959: 71 x 71, hotspot (0, 0) -> centro a (+35, +35), media caja 35.
+const PENDULUM_BALL_HALF_SIZE := 35
+## Ángulo C + 1 por tick (mod 360); theta = cos(C) * 90° (A2 #2094).
+const PENDULUM_ANGLE_STEP := 1
+const PENDULUM_ANGLE_MOD := 360
+const PENDULUM_SWING_DEG := 90.0
+## Radio de la bola (120 px) y de los tres eslabones (25, 45 y 67 px; A2 #2093-#2094).
+const PENDULUM_BALL_RADIUS := 120
+const PENDULUM_CHAIN_RADII := [25, 45, 67]
+
