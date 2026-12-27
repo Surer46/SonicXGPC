@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 35 · cerradas 27 · por revisar 0 · en curso o en cola 8
-- **Tokens de la ronda:** 6 490 725
-- **Actualizado:** 2026-12-26 23:26
+- **Tareas:** 37 · cerradas 29 · por revisar 1 · en curso o en cola 7
+- **Tokens de la ronda:** 6 927 583
+- **Actualizado:** 2026-12-26 23:38
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -32,12 +32,16 @@
 | T385 | A394: Peak Panic: jefe Fang del Acto 1 | aceptada | Neon | 1 | 286 760 | 9705 files changed, 592198 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T385.md) |
 | T386 | A395: Peak Panic: jefe Eggman del Acto 1, con el ciclón | aceptada | Claude Code 2 | 2 | 305 950 | 9707 files changed, 592344 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T386.md) |
 | T387 | A396: Peak Panic: jefe Fang del Acto 2, con vehículo | aceptada | Claude Code | 1 | 328 875 | 9707 files changed, 592344 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T387.md) |
-| T388 | A397: Peak Panic: jefe Metal Sonic del Acto 2 | corriendo | Claude Code 2 | 2 | 0 | 9729 files changed, 596929 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T388.md) |
-| T389 | A398: Peak Panic: jefe Eggman del Acto 2 | corriendo | Claude Code | 1 | 0 | 9727 files changed, 596313 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T389.md) |
+| T388 | A397: Peak Panic: jefe Metal Sonic del Acto 2 | verificando | Claude Code 2 | 2 | 188 246 | 9729 files changed, 596929 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T388.md) |
+| T389 | A398: Peak Panic: jefe Eggman del Acto 2 | verificando | Claude Code | 1 | 248 612 | 9727 files changed, 596313 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T389.md) |
 | T390 | A399: Peak Panic: el techo de la caverna es el hielo del lago congelado | aceptada | Neon | 1 | 138 944 | 9715 files changed, 593746 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T390.md) |
 | T392 | A401: objetos de zona: dibujar piezas creadas en juego | aceptada | Mecánico | 1 | 0 | 9703 files changed, 591196 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T392.md) |
-| T393 | A402: Peak Panic: hielo clavado que hace daño, trozos del puente y nube transparente | verificando | Gemini | 1 | 177 739 | 9715 files changed, 593527 insertions(+), 10741 deletions(-) | [auditoría](auditoria-2026-12-26-T393.md) |
+| T393 | A402: Peak Panic: hielo clavado que hace daño, trozos del puente y nube transparente | aceptada | Gemini | 1 | 177 739 | 9717 files changed, 593786 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T393.md) |
 | T395 | A404: Peak Panic: cuatro corrientes que faltan, burbujas y trozos de hielo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T395.md) |
-| T396 | A405: Peak Panic: pinchos oscilantes, destello del jefe y estela que se desvanece | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T396.md) |
-| T397 | A407: Peak Panic: tabla de nieve (rescate de T384, ya terminada) | verificando | Mecánico | 1 | 0 | 9727 files changed, 596313 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T397.md) |
+| T396 | A405: Peak Panic: pinchos oscilantes, destello del jefe y estela que se desvanece | corriendo | Mecánico | 1 | 0 | 9736 files changed, 598566 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T396.md) |
+| T397 | A407: Peak Panic: tabla de nieve (rescate de T384, ya terminada) | por revisar | Mecánico | 1 | 0 | 9731 files changed, 597016 insertions(+), 10742 deletions(-) | [auditoría](auditoria-2026-12-26-T397.md) |
 | T398 | A406: los efectos usan el arte de su zona y las piezas de los jefes giran | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T398.md) |
+| T399 | A408: Peak Panic: la franja del fondo de la caverna cuelga del hielo del lago | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T399.md) |
+| T400 | A409: Peak Panic: caverna con el techo anterior y la franja del fondo colgando de él | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T400.md) |
+
+Por revisar: T397 (el veredicto va en la auditoría de cada tarea).
