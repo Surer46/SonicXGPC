@@ -42,6 +42,8 @@ const ANIM_CRAB_FIRE := 6
 const ANIM_SHOOTER_FIRE := 6
 ## Asteron: #2191 armado.
 const ANIM_ASTERON_ARMED := 1
+## Conejos saltando: A1 #1666-#1669, #1687-#1690; A2 #326-#329.
+const ANIM_RABBIT_JUMP := 1
 ## Butterfly: #1678 ataque (vertical, aguijón abajo).
 const ANIM_BUTTERFLY_ATTACK := 6
 
@@ -105,6 +107,12 @@ static func badnik_anim(b: Badnik, e: LevelSpriteLayer.Entry) -> int:
 		return ANIM_CRAB_FIRE if (b as Crabmeat).paused() else ANIM_CRAB_WALK
 	if b is ShooterBot:
 		return ANIM_SHOOTER_FIRE if (b as ShooterBot).firing else base
+	if b is BouncyRabbitBase:
+		return ANIM_RABBIT_JUMP if (b as BouncyRabbitBase).jump_anim else base
+	if b is SpikerA:
+		return (b as SpikerA).anim_id
+	if b is SpikerB:
+		return (b as SpikerB).anim_id
 	if b is Asteron:
 		return ANIM_ASTERON_ARMED if (b as Asteron).armed else base
 	if b is Butterfly:
