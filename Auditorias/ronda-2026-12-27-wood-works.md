@@ -2,7 +2,7 @@
 
 - **Tareas:** 21 · cerradas 12 · por revisar 0 · en curso o en cola 9
 - **Tokens de la ronda:** 3 540 065
-- **Actualizado:** 2026-12-27 15:48
+- **Actualizado:** 2026-12-27 16:02
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@
 | T433 | A443: Wood Works: cintas, ruedas y suelo que se atraviesa por ángulo | aceptada | Claude Code 2 | 1 | 300 518 | 15993 files changed, 945056 insertions(+), 10772 deletions(-) | [auditoría](auditoria-2026-12-27-T433.md) |
 | T434 | A444: Wood Works: toboganes, chorros, subidas de agua y ascensor de agua | aceptada | Claude Code | 1 | 224 120 | 15993 files changed, 944889 insertions(+), 10772 deletions(-) | [auditoría](auditoria-2026-12-27-T434.md) |
 | T435 | A445: Wood Works: tubos, plataforma inclinable y piezas que se mecen | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T435.md) |
-| T436 | A446: Wood Works: puertas y flechas | en cola | GPT Luna | 1 | 54 713 | 15991 files changed, 944243 insertions(+), 10772 deletions(-) | [auditoría](auditoria-2026-12-27-T436.md) |
+| T436 | A446: Wood Works: puertas y flechas | en cola | GPT Luna | 1 | 54 713 | 15991 files changed, 944305 insertions(+), 10772 deletions(-) | [auditoría](auditoria-2026-12-27-T436.md) |
 | T437 | A447: Wood Works: sierras y cuchillas | en cola | NVIDIA API | 1 | 680 978 | 15991 files changed, 944243 insertions(+), 10772 deletions(-) | [auditoría](auditoria-2026-12-27-T437.md) |
 | T438 | A448: Wood Works: enemigos sawfly, flybot y worm | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T438.md) |
 | T439 | A449: Wood Works: enemigos mono, pez saltarín y pez nadador | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T439.md) |
