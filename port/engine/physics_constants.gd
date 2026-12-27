@@ -2341,3 +2341,107 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Fang en arena (A394; frame 11, G9-G11 #109-#225) -------------------------
+## #146: volumen del canal 20 (música 'Fang Boss 1') en esta arena.
+const FANG_ARENA_MUSIC_BOSS_VOLUME := 64
+## #149: Active 25 H, golpes iniciales.
+const FANG_ARENA_HITS := 8
+## #150: X = X('fangboss') + cos(A) * 90; C += 2 mod 360; Y = B + sin(C) * 3.
+const FANG_ARENA_ORBIT_RADIUS := 90
+const FANG_ARENA_ORBIT_STEP := 1
+const FANG_ARENA_ANGLE_MOD := 360
+const FANG_ARENA_BOB_STEP := 2
+const FANG_ARENA_BOB_AMP := 3
+## #156 / #157: A > 180 mira a la derecha; 0 < A < 180 mira a la izquierda.
+const FANG_ARENA_HALF_TURN := 180
+## #151: Active 25 D sube hasta 120 al empezar la pelea (bandera 0 en el primer tick).
+const FANG_ARENA_START_LIMIT := 120
+## #149 / #153: F = 160 + Random(120); al soltar bomba G = 40 y bomba en (0, 20).
+const FANG_ARENA_BOMB_BASE := 160
+const FANG_ARENA_BOMB_RAND := 120
+const FANG_ARENA_BOMB_PAUSE := 40
+const FANG_ARENA_BOMB_SPAWN_DY := 20
+## #159-#166 / #179-#183: física de la bomba (Active 26) en décimas de píxel.
+## Gravedad +0.1/tick, ajuste suelo hasta 5 px ('bombground'), mecha 120 ticks,
+## patada rodando (M == 6): umbral 2 px/tick, jugador * -0.8, bomba +-4, freno
+## 0.1/tick, zona muerta (-0.2, 0.2).
+const FANG_ARENA_TENTHS := 10
+const FANG_ARENA_BOMB_GRAVITY_10 := 1
+const FANG_ARENA_BOMB_GROUND_LOOPS := 5
+const FANG_ARENA_BOMB_FUSE := 120
+const FANG_ARENA_BOMB_KICK_MIN_XSP := 0x200
+const FANG_ARENA_BOMB_KICK_REBOUND_NUM := -4
+const FANG_ARENA_BOMB_KICK_REBOUND_DEN := 5
+const FANG_ARENA_BOMB_ROLL_SPEED_10 := 40
+const FANG_ARENA_BOMB_FRICTION_10 := 1
+const FANG_ARENA_BOMB_STOP_10 := 2
+## Imagen 5203 de Active 26: 28x44, hotspot (13, 34). Fondo = y + 10.
+const FANG_ARENA_BOMB_W := 28
+const FANG_ARENA_BOMB_H := 44
+const FANG_ARENA_BOMB_HOT_X := 13
+const FANG_ARENA_BOMB_HOT_Y := 34
+const FANG_ARENA_BOMB_BOTTOM_DY := 10
+## #161 / #167: sonidos de impacto y explosión de la bomba; sacudida M = 25.
+const FANG_ARENA_SOUND_IMPACT := "Impact1"
+const FANG_ARENA_SOUND_BOMB := "39short"
+const FANG_ARENA_BOMB_SHAKE := 25
+## #167: cuatro Effects_Explosion01 relativas a la bomba, fangbomb en (0, -9) y
+## leftattack / rightattack en (0, 7).
+const FANG_ARENA_BOMB_EXPLOSIONS := [Vector2i(-5, -23), Vector2i(-11, -4),
+	Vector2i(9, 0), Vector2i(9, -19)]
+const FANG_ARENA_BLAST_DY := -9
+const FANG_ARENA_WAVE_DY := 7
+## #168: fangbomb (imagen 5385: 76x71, hotspot 36, 34) se destruye con A > 10.
+const FANG_ARENA_BLAST_LIFE := 10
+const FANG_ARENA_BLAST_W := 76
+const FANG_ARENA_BLAST_H := 71
+const FANG_ARENA_BLAST_HOT_X := 36
+const FANG_ARENA_BLAST_HOT_Y := 34
+## #170 / #171: olas leftattack / rightattack, borradas a 20 px fuera de la vista.
+## ESTIMADO: velocidad del movimiento integrado de Fusion (4 px/tick).
+const FANG_ARENA_WAVE_SPEED := 4
+const FANG_ARENA_WAVE_MARGIN := 20
+## #172-#178: estela snowtrailleft / snowtrailright en (0, 8) de la ola;
+## alfa +4/tick, daña mientras < 64, se borra con >= 128. Imágenes 5406/5152:
+## 31x25, hotspot (17, 24).
+const FANG_ARENA_TRAIL_DY := 8
+const FANG_ARENA_TRAIL_ALPHA_STEP := 4
+const FANG_ARENA_TRAIL_HURT_LIMIT := 64
+const FANG_ARENA_TRAIL_MAX_ALPHA := 128
+const FANG_ARENA_TRAIL_W := 31
+const FANG_ARENA_TRAIL_H := 25
+const FANG_ARENA_TRAIL_HOT_X := 17
+const FANG_ARENA_TRAIL_HOT_Y := 24
+## Cuerpo de Active 25 (imágenes 5401 / 5407: 72x86, hotspot (36, 45) derecha y
+## (35, 45) izquierda).
+const FANG_ARENA_BODY_W := 72
+const FANG_ARENA_BODY_H := 86
+const FANG_ARENA_BODY_HOT_X_RIGHT := 36
+const FANG_ARENA_BODY_HOT_X_LEFT := 35
+const FANG_ARENA_BODY_HOT_Y := 45
+## #172 / #184: rightattack 2 en (0, 30) de Active 25 (imagen 5415: 69x32,
+## hotspot 34, 15). Daña al solapar junto con el cuerpo.
+const FANG_ARENA_FLAME_DY := 30
+const FANG_ARENA_FLAME_W := 69
+const FANG_ARENA_FLAME_H := 32
+const FANG_ARENA_FLAME_HOT_X := 34
+const FANG_ARENA_FLAME_HOT_Y := 15
+## #190 / #191: animaciones de Active 25 (0 normal, 1 golpeado durante 40 ticks).
+const FANG_ARENA_ANIM_NORMAL := 0
+const FANG_ARENA_ANIM_HURT := 1
+## #196: crabexplode1 en X + Random(64) - 32, Y + Random(48) - 24.
+const FANG_ARENA_EXPLOSION_RAND_X := 64
+const FANG_ARENA_EXPLOSION_RAND_Y := 48
+## #207 / #224 / #225: restos iniciales y división al chocar con fangboss 2.
+const FANG_ARENA_DEBRIS := [[76, 0, 0], [80, 0, 0]]
+const FANG_ARENA_DEBRIS_76_W := 72
+const FANG_ARENA_DEBRIS_76_H := 22
+const FANG_ARENA_DEBRIS_76_HOT_X := 36
+const FANG_ARENA_DEBRIS_76_HOT_Y := 11
+const FANG_ARENA_DEBRIS_80_W := 64
+const FANG_ARENA_DEBRIS_80_H := 28
+const FANG_ARENA_DEBRIS_80_HOT_X := 31
+const FANG_ARENA_DEBRIS_80_HOT_Y := 7
+const FANG_ARENA_DEBRIS_80_EXPLODE := Vector2i(-1, 2)
+const FANG_ARENA_DEBRIS_80_SPLIT := [[77, -1, 6], [81, 6, 4]]
+
