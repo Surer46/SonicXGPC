@@ -103,19 +103,29 @@ port/
 
 ### Añadir una zona
 
-Las zonas nuevas siguen esta estructura bajo `port/levels/<zona>/` y se enlazan con el motor únicamente mediante una subclase de `ZoneRules`:
+Peak Panic muestra el patrón bajo `port/levels/<zona>/`: `common/` lleva reglas y contenido compartido; `act_1/` y `act_2/` llevan contenido de cada acto, con `objects/` y `boss/` propios. Cada objeto o jefe tiene su archivo. El motor no nombra zonas: recibe reglas y fábricas por `ZoneRules`.
 
 ```
 port/levels/<zona>/
 ├─ common/        reglas (ZoneRules), tarjeta de acto, fondo y paralaje comunes
-├─ act_1/         <zona>_1.gd, <zona>_1.tscn
-│  ├─ boss/       jefes del acto 1 (heredan de BossActor)
-│  └─ scenes/     escenas propias del acto 1 (si tiene)
-├─ act_2/         <zona>_2.gd, <zona>_2.tscn
-│  ├─ boss/
-│  └─ scenes/
-└─ <cinematica>/  cinemática opcional de transición de la zona
+│  └─ objects/    objetos comunes, un archivo por objeto
+├─ act_1/
+│  ├─ <zona>_1.gd / <zona>_1.tscn   escena y datos del acto 1
+│  ├─ objects/    objetos del acto 1, un archivo por objeto
+│  ├─ boss/       jefes del acto 1, un archivo por jefe; heredan de BossActor
+│  ├─ scenes/     escenas propias del acto, si tiene
+│  └─ <cinematica>/ transición opcional de la zona
+└─ act_2/
+   ├─ <zona>_2.gd / <zona>_2.tscn   escena y datos del acto 2
+   ├─ objects/    objetos del acto 2, un archivo por objeto
+   ├─ boss/       jefes del acto 2, un archivo por jefe; heredan de BossActor
+   ├─ scenes/     escenas propias del acto, si tiene
+   └─ <cinematica>/ transición opcional de la zona
 ```
+
+En `peak_panic_rules.gd`, `COMMON_OBJECTS`, `ACT_OBJECTS` y `BOSSES` registran scripts. Cada script declara `TRIGGER_TYPES`; las reglas los reúnen para que el cargador conserve esos disparadores. `create_objects()` y `create_bosses()` llaman `claim(inert, params[, character])`: cada clase reclama del layout sus entradas; lo que ninguna reclama permanece inerte.
+
+Las clases de objeto heredan `ZoneObject`. Redefinen `layout_ids()`, `extra_handles()` y `visible_parts()` para declarar qué cargar y dibujar; el dibujo lee esa interfaz. Los jefes heredan `BossActor`: redefinen `layout_ids()`, `layout_parts()` y `visible_parts()` para dibujo, y emiten `sound_requested` o `sound_stopped` para audio. También pueden redefinir `preload_track()` para precargar su música.
 
 - Archivos de `engine/simulation/player/`. El estado común es de `Player` (`player.gd`); el estado propio de cada personaje vive en su instancia de `CharacterMoves` (`characters/`); los demás módulos son funciones estáticas sobre un `Player`:
   - `player.gd` (`Player`): estado común, señales, posición, límites del nivel, orden del tick (`step()`) y API para objetos.
