@@ -31,8 +31,8 @@ if str(TOOLS_DIR) not in sys.path:
 import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
-FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 52)
-EXPECTED_SOUND_COUNT = 104
+FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 52)
+EXPECTED_SOUND_COUNT = 111
 MUSIC_MIN_MS = 10_000
 
 # Muestras que el port necesita aunque ningún evento de los frames portados
@@ -94,7 +94,7 @@ def collect_sound_uses(mfa: mfa_reader.MFAReader) -> dict[str, list[int]]:
                         name = str(param.value["name"])
                         uses.setdefault(name, set()).add(frame_index)
     for name in PORT_ONLY_SOUNDS:
-        uses.setdefault(name, set(FRAME_INDICES))
+        uses[name] = set(FRAME_INDICES)
     if len(uses) != EXPECTED_SOUND_COUNT:
         raise ValueError(
             f"Expected {EXPECTED_SOUND_COUNT} sound names, found {len(uses)}"

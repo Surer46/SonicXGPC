@@ -11,7 +11,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -24,7 +26,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -37,7 +41,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -62,7 +68,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -87,7 +95,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -102,7 +112,9 @@
         6,
         7,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -115,7 +127,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -141,7 +155,9 @@
       "escenas": [
         7,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -155,7 +171,8 @@
       "escenas": [
         7,
         8,
-        10
+        10,
+        11
       ]
     },
     {
@@ -194,7 +211,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -209,7 +228,8 @@
         1,
         3,
         6,
-        9
+        9,
+        11
       ]
     },
     {
@@ -258,7 +278,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -285,7 +307,9 @@
         2,
         6,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -298,7 +322,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -311,7 +337,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -324,7 +352,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -337,7 +367,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -364,7 +396,9 @@
       "escenas": [
         7,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -414,7 +448,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -439,7 +475,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -460,6 +498,8 @@
         8,
         9,
         10,
+        11,
+        12,
         52
       ]
     },
@@ -472,7 +512,20 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
-        9
+        9,
+        11
+      ]
+    },
+    {
+      "id": "fang_boss_2",
+      "archivo": "musica/fang_boss_2.ogg",
+      "categoria": "musica",
+      "nombre": "Fang Boss 2",
+      "duracion_ms": 95928,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        12
       ]
     },
     {
@@ -484,7 +537,8 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
-        9
+        9,
+        11
       ]
     },
     {
@@ -522,7 +576,22 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "id": "icerfreeze",
+      "archivo": "efectos/icerfreeze.wav",
+      "categoria": "efectos",
+      "nombre": "IcerFreeze",
+      "duracion_ms": 305,
+      "frecuencia": 44100,
+      "canales": 1,
+      "escenas": [
+        11,
+        12
       ]
     },
     {
@@ -535,7 +604,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -548,7 +619,8 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        12
       ]
     },
     {
@@ -561,7 +633,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -586,7 +660,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -600,7 +676,9 @@
       "escenas": [
         6,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -625,7 +703,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -665,6 +745,30 @@
       ]
     },
     {
+      "id": "peak_panic_act_1",
+      "archivo": "musica/peak_panic_act_1.ogg",
+      "categoria": "musica",
+      "nombre": "Peak Panic Act 1",
+      "duracion_ms": 186845,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        11
+      ]
+    },
+    {
+      "id": "peak_panic_act_2",
+      "archivo": "musica/peak_panic_act_2.ogg",
+      "categoria": "musica",
+      "nombre": "Peak Panic Act 2",
+      "duracion_ms": 119892,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        12
+      ]
+    },
+    {
       "id": "peelout_charge",
       "archivo": "efectos/peelout_charge.ogg",
       "categoria": "efectos",
@@ -674,7 +778,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -687,7 +793,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -700,7 +808,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -725,6 +835,18 @@
       "canales": 2,
       "escenas": [
         1
+      ]
+    },
+    {
+      "id": "s3k_4e",
+      "archivo": "efectos/s3k_4e.wav",
+      "categoria": "efectos",
+      "nombre": "S3K_4E",
+      "duracion_ms": 2300,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        12
       ]
     },
     {
@@ -757,6 +879,8 @@
         8,
         9,
         10,
+        11,
+        12,
         52
       ]
     },
@@ -806,7 +930,21 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "id": "snowboard",
+      "archivo": "musica/snowboard.ogg",
+      "categoria": "musica",
+      "nombre": "Snowboard",
+      "duracion_ms": 83728,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        12
       ]
     },
     {
@@ -818,7 +956,9 @@
       "frecuencia": 44100,
       "canales": 2,
       "escenas": [
-        6
+        6,
+        11,
+        12
       ]
     },
     {
@@ -882,7 +1022,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -895,7 +1037,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -908,7 +1052,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -921,7 +1067,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -934,7 +1082,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -947,7 +1097,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -960,7 +1112,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -973,7 +1127,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -986,7 +1142,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -999,7 +1157,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1014,7 +1174,9 @@
         6,
         7,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1027,7 +1189,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1040,7 +1204,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1056,7 +1222,9 @@
         6,
         7,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1069,7 +1237,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1082,7 +1252,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1095,7 +1267,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1108,7 +1282,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1125,7 +1301,9 @@
         7,
         8,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1142,7 +1320,9 @@
         7,
         8,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1155,7 +1335,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1168,7 +1350,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1181,7 +1365,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1206,7 +1392,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1232,7 +1420,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1272,7 +1462,9 @@
       "escenas": [
         1,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1285,7 +1477,9 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1312,7 +1506,9 @@
         2,
         3,
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1325,7 +1521,9 @@
       "canales": 1,
       "escenas": [
         9,
-        10
+        10,
+        11,
+        12
       ]
     },
     {
@@ -1338,7 +1536,20 @@
       "canales": 2,
       "escenas": [
         9,
-        10
+        10,
+        12
+      ]
+    },
+    {
+      "id": "you_are_one_dedicated_player",
+      "archivo": "efectos/you_are_one_dedicated_player.ogg",
+      "categoria": "efectos",
+      "nombre": "You are one dedicated player",
+      "duracion_ms": 6802,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        12
       ]
     },
     {
@@ -1364,7 +1575,9 @@
       "escenas": [
         6,
         9,
-        10
+        10,
+        11,
+        12
       ]
     }
   ]
