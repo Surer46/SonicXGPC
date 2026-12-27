@@ -160,7 +160,9 @@ const CHUNK_BOTTOM_MARGIN := 50
 # --- Efectos que piden los jefes y las escenas -------------------------------
 ## effect_requested: nombre del objeto de Fusion -> [handle, anim].
 const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0],
-	"crabexplode1": [1074, 0]}
+	"crabexplode1": [1074, 0],
+	"freezeblockbreak1": [1513, 0], "freezeblockbreak2": [1455, 0],
+	"freezeblockbreak3": [1484, 0], "freezeblockbreak4": [1522, 0]}
 ## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
 ## vista. Entra y sale desvanecéndose; véase BossFlash.
 const BOSS_FLASH_HANDLES := {9: 900, 10: 1176, 11: 1176, 12: 1574}

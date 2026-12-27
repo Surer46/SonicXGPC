@@ -152,6 +152,7 @@ var _monitor_fixes: Dictionary = {}
 var _badnik_drops: Dictionary = {}
 var _character: int = C.CHARACTER_SONIC
 var _trigger_types: Array = []
+var _keep_outside_map: Array = []
 ## tipo de objeto -> función que lo crea (ver _create_instance).
 var _creators: Dictionary = {}
 
@@ -173,18 +174,20 @@ func _init() -> void:
 
 
 static func load_layout(layout_path: String, character: int = C.CHARACTER_SONIC,
-		trigger_types: Array = []) -> Result:
-	return ObjectLoader.new().load(layout_path, character, trigger_types)
+		trigger_types: Array = [], keep_outside_map: Array = []) -> Result:
+	return ObjectLoader.new().load(layout_path, character, trigger_types, keep_outside_map)
 
 
 ## Carga un layout en esta instancia (ver la documentación de la clase).
 ## trigger_types: disparadores propios del acto que también se guardan.
+## keep_outside_map: nombres de objeto que se conservan aunque su punto quede fuera del mapa.
 func load(layout_path: String, character: int = C.CHARACTER_SONIC,
-		trigger_types: Array = []) -> Result:
+		trigger_types: Array = [], keep_outside_map: Array = []) -> Result:
 	_empty = Result.new()
 	_layout_path = layout_path
 	_character = character
 	_trigger_types = trigger_types
+	_keep_outside_map = keep_outside_map
 	var data: Variant = _read_json(layout_path)
 	if data == null:
 		return _empty
@@ -325,7 +328,7 @@ func _process_entry(e: Dictionary) -> void:
 	if ctx["kind"] == "platform" and str(ctx["params"].get("behavior", "")) == "character_barrier" \
 			and _character != C.CHARACTER_KNUCKLES:
 		return
-	if ctx["kind"] != "start_marker" \
+	if ctx["kind"] != "start_marker" and not (ctx["oname"] in _keep_outside_map) \
 			and (ctx["x"] < 0 or ctx["x"] >= _res.width_px or ctx["y"] < 0 or ctx["y"] >= _res.height_px):
 		_res.discarded_by_kind[ctx["kind"]] = int(_res.discarded_by_kind.get(ctx["kind"], 0)) + 1
 		_res.discarded += 1

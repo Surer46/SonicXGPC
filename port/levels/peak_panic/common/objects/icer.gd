@@ -121,7 +121,8 @@ class Emitter:
 			var puff: Puff = slots[i]
 			out.append({"key": "%s_%d_%d" % [part, get_instance_id(), i], "part": part,
 				"x": x if puff == null else puff.x(), "y": y if puff == null else puff.y(),
-				"shown": puff != null})
+				"shown": puff != null,
+				"alpha": 1.0 if puff == null else 1.0 - float(puff.age) / float(C.ICER_PUFF_AGE_MAX)})
 
 
 class Block:

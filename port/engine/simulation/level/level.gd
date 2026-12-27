@@ -860,7 +860,7 @@ func _clear_objects() -> void:
 
 
 func _load_objects(path: String) -> void:
-	var res := ObjectLoader.load_layout(path, character_id, zone.trigger_types)
+	var res := ObjectLoader.load_layout(path, character_id, zone.trigger_types, zone.keep_outside_map)
 	if not res.ok:
 		push_error("Level.load_level: el layout %s no cargó; el nivel queda sin objetos" % path)
 		return

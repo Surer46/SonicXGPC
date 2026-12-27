@@ -10,8 +10,10 @@ const TRIGGER_TYPES: Array[String] = []
 
 const UPDRAFT := "Active 55"
 const SIDE := "Active 59"
-const BUBBLE_UP := "tubebubble"
-const BUBBLE_SIDE := "tubebubble 2"
+const BUBBLE_UP_HANDLE := 1664
+const BUBBLE_SIDE_HANDLE := 1651
+## Capa de las corrientes Active 55 y Active 59 en el Acto 2.
+const BUBBLE_LAYER := 1
 
 
 ## Una burbuja: `anchor` es el eje del vaivén y `pos` lo que se ve.
@@ -28,7 +30,7 @@ class Bubble:
 ## Reserva de burbujas de un tipo, con huecos fijos para que no cambien de clave.
 class Pool:
 	var sideways := false
-	var model_id := -1
+	var handle := -1
 	var bubbles: Array[Bubble] = []
 
 	func alive_count() -> int:
@@ -56,7 +58,9 @@ class Bubbles:
 	var side := Pool.new()
 
 	func _init() -> void:
+		up.handle = BUBBLE_UP_HANDLE
 		side.sideways = true
+		side.handle = BUBBLE_SIDE_HANDLE
 
 	func reset() -> void:
 		rng.seed = seed_value
@@ -113,11 +117,7 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	var out: Array = []
 	for e: Dictionary in inert.duplicate():
 		var found := str(e["object"])
-		if found == BUBBLE_UP or found == BUBBLE_SIDE:
-			# Burbuja del layout, si la hay: solo presta su dibujo.
-			(shared.up if found == BUBBLE_UP else shared.side).model_id = int(e["id"])
-			inert.erase(e)
-		elif found == UPDRAFT or found == SIDE:
+		if found == UPDRAFT or found == SIDE:
 			var o := new()
 			o.id = int(e["id"])
 			o.object_name = found
@@ -201,12 +201,11 @@ func _normal_state(p: Player) -> void:
 
 
 func layout_ids() -> Array:
-	var out: Array = []
-	if _draws_bubbles:
-		for pool: Pool in [bubbles.up, bubbles.side]:
-			if pool.model_id >= 0:
-				out.append(pool.model_id)
-	return out
+	return []
+
+
+func extra_handles() -> Array:
+	return [BUBBLE_UP_HANDLE, BUBBLE_SIDE_HANDLE] if _draws_bubbles else []
 
 
 func visible_parts() -> Array:
@@ -214,10 +213,8 @@ func visible_parts() -> Array:
 	if not _draws_bubbles:
 		return out
 	for pool: Pool in [bubbles.up, bubbles.side]:
-		if pool.model_id < 0:
-			continue
 		for i in pool.bubbles.size():
 			var b := pool.bubbles[i]
-			out.append({"key": "pp_bubble_%d_%d" % [pool.model_id, i], "id": pool.model_id,
-				"x": b.pos.x, "y": b.pos.y, "shown": b.alive})
+			out.append({"key": "pp_bubble_%d_%d" % [pool.handle, i], "handle": pool.handle,
+				"layer": BUBBLE_LAYER, "x": b.pos.x, "y": b.pos.y, "shown": b.alive})
 	return out
