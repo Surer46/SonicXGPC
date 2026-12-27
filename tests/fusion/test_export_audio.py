@@ -341,6 +341,14 @@ class TestExportedAudio(unittest.TestCase):
                     f"{name} no marca la escena 11 ni la 12: {by_name[name]['escenas']}",
                 )
 
+    def test_port_only_sounds_mark_every_frame(self) -> None:
+        by_name = {e["nombre"]: e for e in self.audio_json["audios"]}
+        frames = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 52]
+        for name in ("Explosion", "S3K_6B"):
+            with self.subTest(sound=name):
+                self.assertIn(name, by_name)
+                self.assertEqual(by_name[name]["escenas"], frames)
+
     def test_files_exist_and_no_extra_audio_files(self) -> None:
         entries = self.audio_json["audios"]
         declared = {e["archivo"] for e in entries}

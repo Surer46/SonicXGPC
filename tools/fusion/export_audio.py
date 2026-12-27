@@ -94,7 +94,7 @@ def collect_sound_uses(mfa: mfa_reader.MFAReader) -> dict[str, list[int]]:
                         name = str(param.value["name"])
                         uses.setdefault(name, set()).add(frame_index)
     for name in PORT_ONLY_SOUNDS:
-        uses.setdefault(name, set(FRAME_INDICES))
+        uses[name] = set(FRAME_INDICES)
     if len(uses) != EXPECTED_SOUND_COUNT:
         raise ValueError(
             f"Expected {EXPECTED_SOUND_COUNT} sound names, found {len(uses)}"
