@@ -25,18 +25,6 @@ static func zona_imagen(act: int) -> String:
 ## Devuelve null si falta la escena o el nivel. Solo lo llama la escena que se
 ## juega sola: los replays y las pruebas usan setup() y no la muestran.
 static func start(parent: Node, level: Level, act: int) -> ActCard:
-	if parent == null or level == null:
-		return null
-	var card := ActCard.new()
-	card.name = "ActCard"
-	var screen := level.camera.screen_size() if level.camera != null else Vector2i.ZERO
-	card.setup(TITULO, zona_imagen(act), screen)
-	# PROCESS_MODE_DISABLED detiene los ticks del nivel, sus jugadores y sus
-	# animadores; la tarjeta es hermana suya y sigue avanzando.
-	var previous_mode := level.process_mode
-	level.process_mode = Node.PROCESS_MODE_DISABLED
-	card.finished.connect(func() -> void:
-		if is_instance_valid(level):
-			level.process_mode = previous_mode)
-	parent.add_child(card)
-	return card
+	var starter: GDScript = load("res://levels/shared/act_card_start.gd")
+	var inst: RefCounted = starter.new()
+	return inst.call("start", parent, level, TITULO, zona_imagen(act)) as ActCard
