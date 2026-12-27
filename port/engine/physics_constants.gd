@@ -3120,3 +3120,98 @@ const OSCILLATING_SPIKES_AMPLITUDE := 48
 const OSCILLATING_SPIKES_ANGLE_MOD := 360
 const OSCILLATING_SPIKES_STEP := 1
 const OSCILLATING_SPIKES_STEP_FAST := 2
+
+# --- Vuelo libre de bonus (A465; guía docs/eventos/bonus-stages.md, §2, §3 y §5) ---
+# Eventos: "B1 #n" = primer frame de bonus (ev44.txt).
+#
+# La velocidad de este vuelo va en CENTÉSIMAS de px/tick, no en subpíxeles: el
+# rozamiento del original (0.05) no es un entero de 1/256 y los umbrales v > 2
+# y v > 4 tienen que caer exactos. La posición sí va en subpíxeles.
+
+# §3, jugador en vuelo.
+const BONUS_FLIGHT_SPEED_UNIT := 100              # unidades de velocidad por px/tick
+const BONUS_FLIGHT_START_SPEED := 300             # B1 #25: 3 px/tick
+const BONUS_FLIGHT_START_ANGLE_DEG := 0           # B1 #8, #9, #24: derecha
+const BONUS_FLIGHT_START_OFFSET_PX := 16          # B1 #458-#460: marcador + (16, 16)
+const BONUS_FLIGHT_INTRO_TICKS := 240             # B1 #279, #280: 4000 ms sin control
+const BONUS_FLIGHT_TURN_BASE_DEG := 2             # B1 #174-#176: 2 + v/3 grados
+const BONUS_FLIGHT_TURN_SPEED_DIVISOR := 3        # B1 #174-#176
+const BONUS_FLIGHT_BRAKE := 5                     # B1 #183: -0.05 con abajo
+const BONUS_FLIGHT_BRAKE_MIN_SPEED := 200         # B1 #183: solo con v > 2
+const BONUS_FLIGHT_FRICTION := 5                  # B1 #184: -0.05
+const BONUS_FLIGHT_FRICTION_MIN_SPEED := 400      # B1 #184: solo con v > 4
+const BONUS_FLIGHT_BOOST_THRESHOLD := 400         # B1 #177-#182: si v >= 4...
+const BONUS_FLIGHT_BOOST_SPEED := 600             # ...v = 6
+const BONUS_FLIGHT_BOOST_ADD := 300               # si no, v += 3
+# §3, rumbo (B1 #41-#48).
+const BONUS_FLIGHT_HEADING_LOW_DEG := 60          # B1 #41-#45: horizontal si a < 60...
+const BONUS_FLIGHT_HEADING_HIGH_DEG := 300        # ...a > 300...
+const BONUS_FLIGHT_HEADING_BACK_MIN_DEG := 120    # ...o 120 < a < 240
+const BONUS_FLIGHT_HEADING_BACK_MAX_DEG := 240
+const BONUS_FLIGHT_SIGN_RIGHT_DEG := 90           # B1 #46-#48: +1 si a < 90 o a > 270
+const BONUS_FLIGHT_SIGN_LEFT_DEG := 270           # B1 #46-#48: -1 si 90 < a < 270
+# §3, cámara propia del vuelo.
+const BONUS_CAMERA_LEAD_MAX_PX := 50              # B1 #56-#61, #1996
+const BONUS_CAMERA_LEAD_STEP_PX := 1              # B1 #56-#61
+const BONUS_CAMERA_LEAD_MIN_SPEED := 300          # B1 #56-#61: solo con v > 3
+const BONUS_CAMERA_VERTICAL_PX := 20              # B1 #1997: sin(a) * 20
+
+# §2.1, recogibles.
+const BONUS_ORB_BLUE_POINTS := 10                 # B1 #79: 10 * (linkchain + 1)
+const BONUS_ORB_GREEN_SECONDS := 5                # B1 #88, #126-#128
+const BONUS_HAZARD_RINGS_LOST := 10               # B1 #69
+const BONUS_HAZARD_SPEED := 200                   # B1 #69: v = 2
+const BONUS_HAZARD_BLINK_TICKS := 50              # B1 #69-#72
+const BONUS_ORB_PARTICLES := 5                    # B1 #31-#33 y equivalentes
+const BONUS_ORB_PARTICLE_SPEED_MIN := 5           # 5 + Random(10), unidades de Fusion
+const BONUS_ORB_PARTICLE_SPEED_RAND := 10
+const BONUS_ORB_PARTICLE_FRAMES := 3
+const BONUS_ORB_PARTICLE_FADE := 4                # transparencia por tick
+const BONUS_FADE_END := 128                       # transparencia total de Fusion
+# §2.3, reloj.
+const BONUS_CLOCK_TICKS_PER_SECOND := 60          # B1 #122, #123
+const BONUS_CLOCK_PADDED_BELOW_S := 10            # B1 #124, #125
+# §2.6, resultados. T = ticks desde la victoria.
+const BONUS_RESULT_ORB_VALUE := 100               # B1 #138
+const BONUS_RESULT_RING_VALUE := 100              # B1 #138
+const BONUS_RESULT_LINK_VALUE := 100              # B1 #138
+const BONUS_RESULT_STOP_T := 40                   # B1 #139: T > 40, v = 0
+const BONUS_RESULT_FANFARE_T := 60                # B1 #162: T > 60
+const BONUS_RESULT_SLIDE_FIRST_T := 80            # B1 #140-#161
+const BONUS_RESULT_SLIDE_LAST_T := 160            # B1 #140-#161
+const BONUS_RESULT_TALLY_T := 400                 # B1 #163: T > 400
+const BONUS_RESULT_TALLY_STEP := 100              # B1 #163-#166: por tick
+const BONUS_RESULT_BLIP_MS := 40                  # B1 #163-#166
+const BONUS_RESULT_FLASH_TICKS := 120             # B1 #167-#170: tras 'Jingle'
+const BONUS_RESULT_EXIT_TICKS := 150              # B1 #170
+
+# §5.3, aros.
+const BONUS_HOOP_POINTS := 100                    # B1 #197...: 100 * (linkchain + 1)
+const BONUS_HOOP_SPEED_ADD := 100                 # B1 #197, #211, #227, #259: v + 1
+const BONUS_HOOP_SPEED_MAX := 600                 # los mismos: min(v + 1, 6)
+const BONUS_HOOP_BEADS := 10                      # B1 #189-#264
+const BONUS_HOOP_RADIUS := 50                     # D
+const BONUS_HOOP_NARROW_DIVISOR := 4              # radio estrecho = D / 4
+const BONUS_HOOP_ANGLE_STEP_DEG := 2              # C += 2
+const BONUS_HOOP_BEAD_PHASE_DEG := 36             # E = 36 * k
+const BONUS_HOOP_SCALE_DIVISOR := 5               # B1 #202...: 1 + sin|cos / 5
+const BONUS_HOOP_SCALE_RANGE_PX := Vector2i(240, 200)  # solo escala cerca del jugador
+const BONUS_HOOP_SHRINK_STEP := 3                 # B1 #198-#201: D -= 3
+const BONUS_HOOP_FADE_RADIUS := -40               # se desvanece con D <= -40
+const BONUS_HOOP_FADE_STEP := 8                   # hasta BONUS_FADE_END
+# §5.4, aro de lanzamiento.
+const BONUS_LAUNCH_SPEED := 900                   # B1 #267, #268: v = 9
+const BONUS_LAUNCH_ANGLE_STEP := 3                # B1 #271: I += 3
+const BONUS_LAUNCH_ANGLE_END := 360               # B1 #272 (120 ticks)
+const BONUS_LAUNCH_LIFT_PX := 2                   # B1 #271: y -= sin(2 * I) * 2
+const BONUS_LAUNCH_LIFT_FREQUENCY := 2            # B1 #271
+const BONUS_LAUNCH_SCALE_DIVISOR := 2             # B1 #273-#276: 1 + sin(I) / 2
+# §5.5, aviso de fuera del área y §1.4, fallo por alejarse.
+const BONUS_AREA_WARNING_TICKS := 270             # B1 #283-#294: 4500 ms
+const BONUS_AREA_FAIL_MARGIN_X_PX := 500          # B1 #291-#294
+const BONUS_AREA_FAIL_MARGIN_Y_PX := 300          # B1 #291-#294
+const BONUS_AREA_WARNING_FADE_STEP := 8           # B1 #283-#290
+# §5.6, chispas.
+const BONUS_SPARKLE_MIN_SPEED := 200              # B1 #64-#66: solo con v > 2
+const BONUS_SPARKLE_PERIOD_MS := 80               # B1 #64-#66
+const BONUS_SPARKLE_FADE := 2                     # hasta BONUS_FADE_END
