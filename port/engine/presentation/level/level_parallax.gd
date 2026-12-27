@@ -136,6 +136,8 @@ class Piece:
 	var top_pad := 0
 	## Periodo del bucle vertical en píxeles (0 = sin bucle que igualar).
 	var loop_period := 0
+	## Y base calculada en el último _move (para desplazamientos en bloque).
+	var _base_y := 0
 
 
 ## Perfil de la zona para este fondo (ver register_profile).
@@ -296,6 +298,14 @@ func add_y(object: String, amount: float) -> void:
 	var p := piece(object)
 	if p != null:
 		p.alt_y += amount
+
+
+## Desplaza en Y una pieza en el tick actual respecto a su Y base (para perfiles
+## que mueven un grupo de capas en bloque sin tocar alt_y).
+func set_layer_y_offset(object: String, offset: int) -> void:
+	var p := piece(object)
+	if p != null:
+		p.sprite.position.y = p._base_y + offset
 
 
 func _add_piece(entry: Dictionary, tex: Texture2D, image_path: String) -> void:
@@ -518,4 +528,5 @@ func _move(p: Piece, left: int, top: int, view_center: int) -> void:
 	if p.h_edge == HEdge.CENTERED:
 		x = view_center - p.center_x
 	var y: float = k + p.alt_y * profile.y_sign()
-	p.sprite.position = Vector2(int(x), int(y))
+	p._base_y = int(y)
+	p.sprite.position = Vector2(int(x), p._base_y)
