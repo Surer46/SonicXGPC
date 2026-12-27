@@ -2415,3 +2415,192 @@ const METAL_CHARGE_HOT := Vector2i(9, 30)
 const METAL_KNOCK_XSP := -0x200
 const METAL_KNOCK_YSP := -0x400
 
+# --- Peak Panic: carámbano y puente que se cae (A387; docs/eventos/peak-panic-objetos.md) ---
+
+## Carámbano (Spike, imagen 2923: 32 x 64, hotspot (0, 0)). A1 #2411-#2415; A2 #2586-#2591.
+const PP_ICICLE_WIDTH := 32
+const PP_ICICLE_HEIGHT := 64
+const PP_ICICLE_HALF_W := 16
+const PP_ICICLE_HALF_H := 32
+## Activación: jugador debajo hasta 300 px en Y y dentro de ±50 px en X (A1 #2411; A2 #2586).
+const PP_ICICLE_TRIGGER_Y := 300
+const PP_ICICLE_TRIGGER_X := 50
+## Gravedad: 0,15 px/tick² en aire (~38/256) y 0,05 px/tick² bajo el agua (~13/256) (A1 #2412-#2413; A2 #2587-#2588).
+const PP_ICICLE_GRAVITY_AIR := 38
+const PP_ICICLE_GRAVITY_WATER := 13
+## Rebote contra collapsebridge: vy = -4 (-2 bajo el agua en A2) (A1 #2415; A2 #2590-#2591).
+const PP_ICICLE_BOUNCE_AIR_YSP := -0x400
+const PP_ICICLE_BOUNCE_WATER_YSP := -0x200
+const PP_ICICLE_BREAK_SOUND := "39lo"
+const PP_ICICLE_IMPACT_SOUND := "Impact1"
+
+## Puente que se cae (collapsebridge, imagen 2930: 128 x 16, hotspot (0, 0)). A1 #2415, #2417; A2 #2377-#2379, #2590-#2593.
+const PP_BRIDGE_WIDTH := 128
+const PP_BRIDGE_HEIGHT := 16
+const PP_BRIDGE_HALF_W := 64
+const PP_BRIDGE_HALF_H := 8
+const PP_BRIDGE_BREAK_SOUND := "39lo"
+## Trozos de decoración al romperse (A1 #2417; A2 #2593): offsets 0, 16, ..., 112.
+const PP_BRIDGE_DEBRIS_STEP := 16
+const PP_BRIDGE_DEBRIS_OFFSETS: Array[int] = [0, 16, 32, 48, 64, 80, 96, 112]
+const PP_BRIDGE_DEBRIS_KINDS: Array[String] = ["d1", "d2", "d1", "d1", "d2", "d2", "d1", "d2"]
+## A1 #2418-#2419: vy = -(1 + Random(4)), div = Random(2) + 1, vy += 0,15.
+const PP_BRIDGE_DEBRIS_A1_VY_BASE := 1
+const PP_BRIDGE_DEBRIS_A1_VY_RAND := 4
+const PP_BRIDGE_DEBRIS_A1_GRAVITY := 38
+## A2 #2594-#2595: vy = -(2 + Random(6)), div = Random(2) + 1, vy += 0,2.
+const PP_BRIDGE_DEBRIS_A2_VY_BASE := 2
+const PP_BRIDGE_DEBRIS_A2_VY_RAND := 6
+const PP_BRIDGE_DEBRIS_A2_GRAVITY := 51
+const PP_BRIDGE_DEBRIS_DIV_RAND := 2
+## A2, jefe (#2377-#2379): umbrales Y de derrumbe (flags 21 y 22).
+const PP_BRIDGE_BOSS_FLAG21_Y := 4672
+const PP_BRIDGE_BOSS_FLAG22_Y := 4911
+
+# --- Peak Panic: nube esponjosa y bola péndulo (A390; docs/eventos/peak-panic-objetos.md) ---
+
+## Nube esponjosa (Fluffy cloud, A2 #4, #346-#358). Imagen 2975: 60 x 29, hotspot (30, 14).
+const FLUFFY_CLOUD_TOUCH_HW := 30
+const FLUFFY_CLOUD_TOUCH_HH := 14
+## Rebote del jugador cayendo encima: vy = -6 px/tick (-$600; A2 #347).
+const FLUFFY_CLOUD_BOUNCE_Y := -0x600
+## Hundimiento y retorno en décimas de px/tick (escala 10 para evitar deriva flotante):
+## velocidad inicial +2,0, freno -0,2 hasta -5,0, retorno +0,4 hasta 0 (A2 #347-#349, #357-#358).
+const FLUFFY_CLOUD_VEL_SCALE := 10
+const FLUFFY_CLOUD_SINK_VEL := 20
+const FLUFFY_CLOUD_SINK_DECEL := 2
+const FLUFFY_CLOUD_VEL_MIN := -50
+const FLUFFY_CLOUD_RETURN_ACCEL := 4
+## Desgaste C: +26 por rebote; con C >= 128 pasa 120 ticks desactivada y recupera 1/tick (A2 #4, #347, #351-#356).
+const FLUFFY_CLOUD_WEAR_STEP := 26
+const FLUFFY_CLOUD_WEAR_MAX := 128
+const FLUFFY_CLOUD_DISABLED_TICKS := 120
+const FLUFFY_CLOUD_WEAR_RECOVERY := 1
+## Recolocación vertical: +1 px/tick cuando y < spawn_y (A2 #355).
+const FLUFFY_CLOUD_RECOVER_Y_STEP := 1
+
+## Bola péndulo (Wrecking Ball y Chain Link 1-3, A2 #2093-#2095).
+## Imagen 6959: 71 x 71, hotspot (0, 0) -> centro a (+35, +35), media caja 35.
+const PENDULUM_BALL_HALF_SIZE := 35
+## Ángulo C + 1 por tick (mod 360); theta = cos(C) * 90° (A2 #2094).
+const PENDULUM_ANGLE_STEP := 1
+const PENDULUM_ANGLE_MOD := 360
+const PENDULUM_SWING_DEG := 90.0
+## Radio de la bola (120 px) y de los tres eslabones (25, 45 y 67 px; A2 #2093-#2094).
+const PENDULUM_BALL_RADIUS := 120
+const PENDULUM_CHAIN_RADII := [25, 45, 67]
+
+# --- Peak Panic: Icer, congelación y pistón de hielo (A392) -------------------
+
+## Reloj común 'freezeblock' C: +1 por tick y vuelve a 0 al pasar de 240 (A1 #2425, #2428).
+const ICER_CLOCK_PERIOD := 241
+## Sopla mientras 20 < C < 100 o 140 < C < 220 (A1 #2426-#2427).
+const ICER_BLOW_WINDOW_1 := Vector2i(20, 100)
+const ICER_BLOW_WINDOW_2 := Vector2i(140, 220)
+## Cada 60 ms (~4 ticks; A1 #2426-#2427).
+const ICER_BLOW_INTERVAL := 4
+## El soplo nace en (0, +5) hacia abajo y (0, -5) hacia arriba (A1 #2426-#2427).
+const ICER_PUFF_OFFSET_Y := 5
+## Rapidez 12 + azar(12) (A1 #2429, #2432). ESTIMADO: unidad speed = 1/8 px/tick = 32/256.
+const ICER_PUFF_SPEED_BASE := 12
+const ICER_PUFF_SPEED_RAND := 12
+const ICER_PUFF_SUB_PER_SPEED := 32
+## Direcciones de Fusion (0..31): 7-9 arriba (#2429) y 23-25 abajo (#2432).
+const ICER_PUFF_DIR_UP := 7
+const ICER_PUFF_DIR_DOWN := 23
+const ICER_PUFF_DIR_COUNT := 3
+const ICER_PUFF_DIRECTIONS := 32
+## Animación a velocidad 12; desde su fotograma 4, A += 8 por tick y se borra con
+## A > 128 (A1 #2430-#2431, #2433-#2434).
+const ICER_PUFF_ANIM_SPEED := 12
+const ICER_PUFF_ANIM_FRAME_STEP := 100
+const ICER_PUFF_AGE_FRAME := 4
+const ICER_PUFF_AGE_STEP := 8
+const ICER_PUFF_AGE_MAX := 128
+## Huecos de soplo por emisor y sentido (viven ~51 ticks, uno cada 4).
+const ICER_PUFF_SLOTS := 16
+## Imagen 3446: 8 x 8, hotspot (4, 4).
+const ICER_PUFF_HALF := 4
+## Solo un soplo con A < 32 congela o levanta el pistón (A1 #2435-#2436, #2443-#2444).
+const ICER_PUFF_FRESH_AGE := 32
+## El hielo se rompe con B > 120 (A1 #2439, #2441).
+const ICE_FREEZE_TICKS := 120
+## Retroceso: vx = -2,2 x lado, vy = -4,2 px/tick (A1 #895; A2 #1060).
+const ICE_KNOCK_X_VEL := 563
+const ICE_KNOCK_Y_VEL := -1075
+## Trozos al romper (A1 #2441).
+const ICE_CHUNK_OFFSETS: Array[Vector2i] = [Vector2i(-11, -4), Vector2i(14, -6),
+	Vector2i(-11, 7), Vector2i(14, 6)]
+const ICER_SOUND_FREEZE := "IcerFreeze"
+const ICER_SOUND_BREAK := "2c"
+
+## Pistón de hielo, 'Wrecking Ball base1/2': imagen 3280, 72 x 36, hotspot (36, 18).
+const ICE_PISTON_HALF_W := 36
+const ICE_PISTON_HALF_H := 18
+## Cada soplo fresco resta 1,5 a C (A1 #2444) y lo frena a speed 1.
+const ICE_PISTON_PUSH := 0x180
+const ICE_PISTON_PUSHED_PUFF_SPEED := 1
+## Solo frena soplos con speed > 2 (A1 #2443-#2444).
+const ICE_PISTON_PUFF_MIN_SPEED := 2
+## C += 0,15 (~38/256) mientras C < 5 (A1 #2445).
+const ICE_PISTON_GRAVITY := 38
+const ICE_PISTON_MAX_FALL := 5 * SUBPIXELS_PER_PIXEL
+## Alto de 'icerup' (imagen 3871, hotspot arriba: 30 x 18).
+const ICE_PISTON_EMITTER_HALF_W := 15
+## Golpe y tapa solo cerca del jugador: +-250 x / +-500 y (A1 #2448-#2449).
+const ICE_PISTON_NEAR_X := 250
+const ICE_PISTON_NEAR_Y := 500
+const ICE_PISTON_SOUND_LAND := "Impact1"
+## Los pies cuentan como sobre la base desde 2 px por encima.
+const ICE_PISTON_FEET_MARGIN := 2
+
+# --- Peak Panic Acto 2: columpio, corrientes, burbujas y lanzadera (A391) ----
+# Columpio (A2 #1820-#1831). Ángulo en centésimas de grado, velocidad angular D
+# en centésimas y altura en centésimas de píxel: enteros exactos.
+const PP_SWING_RADIUS := 124                 # #1820: x = x0 + cos(C) * 124
+const PP_SWING_CHAIN_RADII: Array[int] = [35, 63]  # #1820: Chain Link 4 y 5
+const PP_SWING_CHAIN_RISE := 10              # #1820: cadenas 10 px arriba
+const PP_SWING_UNIT := 100
+const PP_SWING_TURN := 36000                 # #1825: mod 360
+const PP_SWING_START_ANGLE := 18000          # #1821: C = 180
+const PP_SWING_SPEED_START := 50             # #1822: D = 0,5
+const PP_SWING_SPEED_STEP := 2               # #1826: D += 0,02
+const PP_SWING_SPEED_MAX := 300              # #1826: mientras D < 3
+const PP_SWING_DROP_MIN_SPEED := 100         # #1827: con D > 1, Y += D - 1
+const PP_SWING_DROP_TICKS := 320             # #1827 / #1828: E < 320
+const PP_SWING_STOP_ANGLE := 35500           # #1828: C >= 355
+const PP_SWING_HALF_W := 36                  # Wrecking Ball 3: 72 x 36, hotspot
+const PP_SWING_HALF_H := 18                  # en el centro (imagen 3280)
+# Corrientes (A2 #382-#384). Cajas relativas al hotspot (imágenes 2952 y 2963).
+const PP_UPDRAFT_BOX := Rect2i(-44, -594, 89, 595)     # Active 55
+const PP_SIDE_CURRENT_BOX := Rect2i(0, -36, 307, 72)   # Active 59
+const PP_UPDRAFT_ACCEL := 102                # #384: vy -= 0,4
+const PP_UPDRAFT_MAX_YSP := -0x400           # #384: mientras vy > -4
+const PP_SIDE_CURRENT_ACCEL := 51            # #382: vx += 0,2
+const PP_SIDE_CURRENT_MAX_XSP := 0x500       # #382: mientras vx < 5
+# Burbujas (A2 #317, #385-#393). Solo dibujo.
+const PP_BUBBLE_LIMIT := 50                  # #385 / #386: menos de 50 por tipo
+const PP_BUBBLE_CLEAR_TICK := 120            # #317: a los 2000 ms del acto
+const PP_BUBBLE_UP_OFFSET := Vector2i(0, 50)     # #386 (respecto al jugador)
+const PP_BUBBLE_SIDE_OFFSET := Vector2i(-200, 0) # #385
+const PP_BUBBLE_JITTER := 90                 # #387 / #391: Random(90) - 45
+const PP_BUBBLE_PHASE := 360                 # C = Random(360)
+const PP_BUBBLE_RADIUS_BASE := 2             # D = 2 + Random(4)
+const PP_BUBBLE_RADIUS_RAND := 4
+const PP_BUBBLE_TURN_BASE := 1               # E = 1 + Random(4)
+const PP_BUBBLE_TURN_RAND := 4
+const PP_BUBBLE_UP_SPEED_BASE := 2           # #387: F = 2 + Random(5)
+const PP_BUBBLE_UP_SPEED_RAND := 5
+const PP_BUBBLE_SIDE_SPEED_BASE := 4         # #391: F = 4 + Random(6)
+const PP_BUBBLE_SIDE_SPEED_RAND := 6
+const PP_BUBBLE_EDGE := 10                   # #387-#393: margen de vista y agua
+# Lanzadera (A2 #375-#378, #1033-#1037).
+const PP_LAUNCHER_BOX := Rect2i(-63, -6, 126, 14)  # Active 58 (imagen 1760)
+const PP_LAUNCHER_MIN_YSP := 0x200           # #375 / #376: |vy| >= 2
+const PP_LAUNCHER_HOLD_TICKS := 25           # #1035: sale con A > 25
+const PP_LAUNCHER_COOLDOWN_TICKS := 10       # #1035 / #1036: C = 10
+const PP_LAUNCHER_BOOST_NUM := 3             # vy guardada * 1,5
+const PP_LAUNCHER_BOOST_DEN := 2
+const PP_LAUNCHER_MAX_UP := -0xF00           # #1035: tope -15
+const PP_LAUNCHER_MAX_DOWN := 0xA00          # #1036: tope 10
+
