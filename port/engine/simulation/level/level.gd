@@ -114,6 +114,9 @@ var boss_platforms: Array = []
 ## Jefes del acto (BossActor), en orden de tick y de dibujo. Los aportan las
 ## reglas de zona (ZoneRules.create_bosses).
 var bosses: Array = []
+## Objetos propios de la zona (ZoneObject). Los aportan sus reglas
+## (ZoneRules.create_objects).
+var zone_objects: Array = []
 ## A160: escenas que aportan las reglas de zona (ZoneRules.create_scenes; null si no hay).
 var zone_scenes: RefCounted = null
 ## A19b: anillos gigantes del acto (GiantRing).
@@ -456,7 +459,7 @@ func tick() -> void:
 		for m: Monitor in monitors:
 			m.step(self)
 			m.mark_obj_gone(camera.cam_x, view_width)
-		for pf: LevelObject in platforms:
+		for pf: LevelObject in platforms + zone_objects:
 			pf.step(self)
 			pf.mark_obj_gone(camera.cam_x, view_width)
 		players = all_players
@@ -757,7 +760,7 @@ func _respawn_at(p: Player, pos: Vector2i) -> void:
 	_boss_bounds_active = _boss_holds_bounds()
 	if camera.target == p:
 		camera.reset_to_target()
-	for pf: LevelObject in platforms:
+	for pf: LevelObject in platforms + zone_objects:
 		for q in players:
 			if pf.is_standing(q) and q.standing_on == pf:
 				q.on_object = false
@@ -832,6 +835,7 @@ func _clear_objects() -> void:
 		zone_scenes.call("reset")
 		zone_scenes = null
 	platforms = []
+	zone_objects = []
 	release_captured_players()
 	giant_rings = []
 	triggers.clear()
@@ -889,6 +893,7 @@ func _load_objects(path: String) -> void:
 	triggers.setup(res.triggers, zone)
 	inert_objects = res.inert
 	bosses = zone.create_bosses(inert_objects, res.inert_params, character_id)
+	zone_objects = zone.create_objects(inert_objects, res.inert_params)
 	act_end.boss_required = not bosses.is_empty()
 	zone_scenes = zone.create_scenes(inert_objects)
 	if zone_scenes != null:
@@ -924,10 +929,11 @@ var _boss_bounds_active := false
 ## tamaño del mapa. Mientras la cámara de jefe (ActEnd.boss_min_active) está
 ## bloqueada, se recorta el borde derecho para mantener al jugador dentro de la
 ## vista (margen simétrico de 16). Con la cámara fija de otro jefe
-## (BossActor.confines_players), los bordes son los de la vista (A360).
+## (BossActor.confines_players) o en una sala cerrada (ZoneRules.confines_players)
+## los bordes son los de la vista (A360, A403).
 func _apply_bounds(p: Player) -> void:
 	var s := camera.screen_size()
-	if _boss_confines_players():
+	if _view_confines_players():
 		p.level_left = camera.cam_x
 		p.level_right = camera.cam_x + s.x - C.LEVEL_BOUND_RIGHT_MARGIN - C.BOSS_ARENA_RIGHT_MARGIN
 		p.level_bottom = camera.map_max_y() + s.y
@@ -947,12 +953,12 @@ func _apply_all_bounds() -> void:
 		_apply_bounds(p)
 
 
-func _boss_confines_players() -> bool:
-	return bosses.any(func(boss: BossActor) -> bool: return boss.confines_players())
+func _view_confines_players() -> bool:
+	return zone.confines_players or bosses.any(func(boss: BossActor) -> bool: return boss.confines_players())
 
 
 func _boss_holds_bounds() -> bool:
-	return (act_end != null and act_end.boss_min_active) or _boss_confines_players()
+	return (act_end != null and act_end.boss_min_active) or _view_confines_players()
 
 
 func _sync_boss_bounds() -> void:

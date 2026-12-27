@@ -37,6 +37,9 @@ static func can_be_hurt(p: Player) -> bool:
 static func hurt(p: Player, src_x: int, level: Level) -> void:
 	if p.dead or p.hurt:
 		return
+	if p.frozen:
+		PlayerFreeze.knock_back(p)
+		return
 	if p.shield != SHIELD_NONE:
 		p.shield = SHIELD_NONE
 	elif p.rings == 0:
@@ -215,7 +218,9 @@ static func _hurt_step(p: Player) -> void:
 			p.ysp = 0
 			p.gsp = 0
 			p.hurt = false
-			p.invulnerable_time = C.INVULNERABLE_TIME
+			# El retroceso del hielo no da invulnerabilidad al aterrizar.
+			p.invulnerable_time = 0 if p.ice_knocked else C.INVULNERABLE_TIME
+			p.ice_knocked = false
 			p.spindash = false
 	p.level_bound()
 	PlayerLook.record_pos(p)

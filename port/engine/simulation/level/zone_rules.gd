@@ -22,6 +22,8 @@ var has_time := true
 var has_act_card := true
 ## El reloj mata al llegar a su tope.
 var has_time_over := true
+## Sala cerrada, sin salida de acto: nadie pasa de los bordes de la vista.
+var confines_players := false
 ## La zona no trae perfil de fondo propio: sus piezas solo hacen parallax.
 var plain_parallax := false
 ## Número de acto dentro de la zona (p. ej. 1 o 2; parte de la clave de anillos
@@ -98,6 +100,12 @@ func facing_left_for(character: int, fallback: bool) -> bool:
 ## C.CHARACTER_* del nivel (hay jefes que no salen para todos).
 func create_bosses(_inert: Array, _params: Dictionary,
 		_character := PhysicsConstants.CHARACTER_SONIC) -> Array:
+	return []
+
+
+## Objetos propios de la zona (ZoneObject), en el orden en que se avanzan y se
+## dibujan. Como create_bosses(), quita de `inert` las entradas que pasan a mover.
+func create_objects(_inert: Array, _params: Dictionary) -> Array:
 	return []
 
 

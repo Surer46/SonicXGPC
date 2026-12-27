@@ -326,6 +326,9 @@ func _connect_signals() -> void:
 	for boss: BossActor in _level.bosses:
 		if not boss.effect_requested.is_connected(_on_event_effect):
 			boss.effect_requested.connect(_on_event_effect)
+	for o: ZoneObject in _level.zone_objects:
+		if not o.effect_requested.is_connected(_on_event_effect):
+			o.effect_requested.connect(_on_event_effect)
 	var scenes := _level.zone_scenes
 	if scenes != null and not scenes.is_connected("effect_requested", _on_event_effect):
 		scenes.connect("effect_requested", _on_event_effect)

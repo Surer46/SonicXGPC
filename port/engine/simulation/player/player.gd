@@ -166,10 +166,14 @@ var dead := false:
 ## Herido (rutina 4, Obj01_Hurt).
 var hurt := false:
 	set(v):
-		var was_hit := v and not hurt
+		var was_hit := v and not hurt and not ice_knocked
 		hurt = v
 		if was_hit:
 			sound_requested.emit(SampleNames.HURT)
+## Encerrado en hielo (player_freeze.gd).
+var frozen := false
+## En el retroceso del hielo: ni suena a daño ni deja invulnerabilidad.
+var ice_knocked := false
 ## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
 var gone := false
 ## Sin vidas: queda en la rutina 8 sin reaparecer.
@@ -445,6 +449,8 @@ func reset_abilities() -> void:
 	in_roll_tunnel = false
 	character.reset(self)
 	release_hang()
+	PlayerFreeze.thaw(self)
+	ice_knocked = false
 
 
 ## Ver PlayerRoll.enter_roll_tunnel.

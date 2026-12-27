@@ -196,6 +196,14 @@ func test_cada_fase_brilla_y_dispara_al_pisar_en_suelo() -> Variant:
 	return true if err == "" else err
 
 
+## Coloca al jugador de golpe con la cámara ya en su sitio.
+static func _put(sc: Node2D, x: int, y: int) -> void:
+	sc.player.set_pixel_position(x, y)
+	sc.room.sync_camera_target(sc.player)
+	sc.level.camera.reset_to_target()
+	sc.level._apply_all_bounds()
+
+
 func _check_stage_trigger(sc: Node2D, inp: _ScriptInput, stage: int) -> String:
 	var ped: Dictionary = sc.room.pedestal_for(stage)
 	var block: Rect2i = ped["block_rect"]
@@ -214,14 +222,14 @@ func _check_stage_trigger(sc: Node2D, inp: _ScriptInput, stage: int) -> String:
 	if sc.room_view.sparkle_sprites().is_empty():
 		return "fase %d: no nacieron destellos starl 4" % stage
 	# En el aire atravesando el bloque NO debe disparar (exige grounded).
-	sc.player.set_pixel_position(block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius + 1)
+	_put(sc, block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius + 1)
 	sc.player.grounded = false
 	sc.player.ysp = -200
 	_tick(sc, 1)
 	if sc.room.is_exiting() or not chosen.is_empty():
 		return "fase %d: disparó en el aire" % stage
 	# De pie sobre el bloque SÍ dispara.
-	sc.player.set_pixel_position(block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius)
+	_put(sc, block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius)
 	sc.player.grounded = true
 	sc.player.gsp = 512
 	sc.player.xsp = 512
@@ -267,7 +275,7 @@ func _check_wrong_pedestals(sc: Node2D) -> String:
 	sc.stage_chosen.connect(func(st: int) -> void: chosen.append(st))
 	for stage in [1, 2, 3, 5, 6, 7]:
 		var block: Rect2i = sc.room.pedestal_for(stage)["block_rect"]
-		sc.player.set_pixel_position(block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius)
+		_put(sc, block.position.x + block.size.x / 2, block.position.y - sc.player.height_radius)
 		sc.player.grounded = true
 		sc.player.ysp = 0
 		_tick(sc, 10)
@@ -276,7 +284,7 @@ func _check_wrong_pedestals(sc: Node2D) -> String:
 	# Si la fase que toca ya está ganada, tampoco brilla ni dispara.
 	sc.configure(1, [1])
 	var block1: Rect2i = sc.room.pedestal_for(1)["block_rect"]
-	sc.player.set_pixel_position(block1.position.x + block1.size.x / 2, block1.position.y - sc.player.height_radius)
+	_put(sc, block1.position.x + block1.size.x / 2, block1.position.y - sc.player.height_radius)
 	sc.player.grounded = true
 	_tick(sc, 10)
 	if sc.room_view.glow_sprite().visible:
@@ -528,4 +536,45 @@ func _check_arrival(sc: Node2D, inp: InputSource) -> String:
 		return "la llegada no termina"
 	if not sc.player.grounded or sc.player.input_source != inp:
 		return "el jugador no recupera el control de pie"
+	return ""
+
+
+## A403: corriendo y saltando sin parar hacia un lado, el jugador nunca sale de
+## la vista ni cae fuera del mapa.
+class _EdgeInput:
+	extends InputSource
+	var right := false
+	var tick := 0
+
+	func poll() -> InputState:
+		tick += 1
+		var s := InputState.new()
+		s.right = right
+		s.left = not right
+		s.jump_pressed = tick % 40 == 0
+		s.jump_held = tick % 40 < 25
+		return s
+
+
+func test_no_se_sale_del_mapa_por_los_lados() -> Variant:
+	for screen: Vector2i in [SCREEN_4_3, SCREEN_16_9, Vector2i(533, 240)]:
+		for right: bool in [false, true]:
+			var inp := _EdgeInput.new()
+			inp.right = right
+			var sc := _make_scene(1, [], screen, inp)
+			var err := _check_edges(sc, screen.x, right)
+			_free_scene(sc)
+			if err != "":
+				return err
+	return true
+
+
+func _check_edges(sc: Node2D, width: int, right: bool) -> String:
+	var p: Player = sc.player
+	for t in 500:
+		_tick(sc, 1)
+		var at := p.pixel_x() - (sc.level.camera as PixelCamera).cam_x
+		if at < 0 or at > width or p.dead or p.fell_out:
+			return "vista %d, %s: sale en x=%d, y=%d (tick %d)" % [width,
+				"derecha" if right else "izquierda", p.pixel_x(), p.pixel_y(), t]
 	return ""

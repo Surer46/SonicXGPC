@@ -20,6 +20,7 @@ func _init() -> void:
 	has_time = false
 	has_act_card = false
 	has_time_over = false
+	confines_players = true
 	plain_parallax = true
 	start_position = Data.START_POSITION
 	music_track = Data.MUSIC_TRACK
