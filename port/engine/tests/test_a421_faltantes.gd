@@ -223,7 +223,7 @@ static func _secret(level: Level, id: int, at: Vector2i) -> String:
 	level.camera.reset_to_target()
 	level.tick()
 	level.triggers.zone_secret_found.disconnect(record)
-	var alive := not p.dead and not Signpost.solid_at(level.collision_map, p.pixel_x(), p.pixel_y())
+	var alive := not p.dead and not level.collision_map.is_solid_at(p.pixel_x(), p.pixel_y())
 	return "" if found == [id] and alive else "secreto %d en %s: %s vivo=%s; " % [id, at, found, alive]
 
 
