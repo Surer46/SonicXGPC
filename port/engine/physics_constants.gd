@@ -2947,3 +2947,63 @@ const PP_SNOW_ANIMS := 3
 const PP_SNOW_RISE_HALVES := 1  # #2157: 0,5 px/tick
 const PP_SNOW_SHRINK_TENTHS := 6  # #2157: 0,6/tick
 
+# --- Peak Panic Acto 2: Eggman con péndulo (A398; #2343-#2394 y #269-#274) ----
+const PP_PEND_HITS := 8                      # #2344: O = 8
+const PP_PEND_HIT_INVULN := 40               # #2360-#2364: N = 40
+const PP_PEND_PHASE_1_HITS := 6              # #2390: T = 1 con O < 6
+const PP_PEND_PHASE_2_HITS := 3              # #2389: T = 2 con O < 3
+const PP_PEND_MUSIC_BOSS := "boss"           # #2343
+const PP_PEND_MUSIC_BOSS_VOLUME := 70
+const PP_PEND_DESCENT := 180                 # #2355: D < 180
+const PP_PEND_BASE_DY := -20                 # #2356: - cos(K) * 20, K = 0
+const PP_PEND_BOB := 3                       # #2356: sin(C) * 3
+const PP_PEND_BOB_STEP := 2                  # #2357: C += 2
+const PP_PEND_SWAY_TENTHS := 2000            # #2344: S = 200
+const PP_PEND_SWAY_MIN_TENTHS := 1300        # #2391: S > 130
+const PP_PEND_SWAY_SHRINK_TENTHS := 2        # #2391: S -= 0,2
+const PP_PEND_SWAY_HALF_DEGREES := 720       # #2353: I = (I + 0,5) mod 360
+const PP_PEND_PHASE_1_Y := 4650              # #2393
+const PP_PEND_PHASE_2_Y := 4920              # #2392
+const PP_PEND_SWING_DEGREES := 90            # #2347: θ = cos(a) * 90
+const PP_PEND_ROCK_RADIUS := 70            # #2347-#2349
+const PP_PEND_CHAIN_RADII: Array[int] = [18, 32]
+const PP_PEND_PIVOT_DY := 20                 # #2347 / #2348
+const PP_PEND_PIVOT_DY_PHASE_2 := 15         # #2349
+const PP_PEND_ROCK_SIZE := Vector2i(58, 55)  # imagen 3282
+const PP_PEND_ROCK_HOT := Vector2i(29, 27)
+const PP_PEND_BODY_SIZE := Vector2i(60, 98)  # imágenes 7721 / 7735
+const PP_PEND_BODY_HOT_RIGHT := Vector2i(33, 77)
+const PP_PEND_BODY_HOT_LEFT := Vector2i(26, 77)
+const PP_PEND_BOUNCE_HEAD_Y := 0x400         # #2360: vy = 4
+const PP_PEND_BOUNCE_SIDE_X := 0x400         # #2362 / #2363: vx = -4 / 4
+const PP_PEND_BOUNCE_SIDE_Y := -0x200        # #2362 / #2363: vy = -2
+const PP_PEND_BOUNCE_UP_Y := -0x500          # #2361 / #2364: vy = -5
+const PP_PEND_SOUND_HIT := "2c"
+const PP_PEND_SOUND_BOOM := "39lo"
+# Restos (#253-#255, #266, #269-#274). Posición y velocidad en décimas y octavos.
+const PP_PEND_DEBRIS_VY_BASE := 30           # #253: B = -3 - Random(8)
+const PP_PEND_DEBRIS_VY_RAND := 8
+const PP_PEND_DEBRIS_GRAVITY := 2            # #254: B += 0,2
+const PP_PEND_DEBRIS_BREAK_VY := 20          # #270-#274: B > 2
+const PP_PEND_DEBRIS_SPEED_BASE := 2         # #253: velocidad 2 + Random(7)
+const PP_PEND_DEBRIS_SPEED_RAND := 7
+const PP_PEND_DEBRIS_PLATE_SPEED := 1        # #2353: 'bossmash 2' a velocidad 1
+const PP_PEND_DEBRIS_SPEED_DIV := 8          # px por tick = velocidad / 8
+const PP_PEND_DEBRIS_SPIN := 3               # #248-#251, #263-#267: ángulo + 3
+const PP_PEND_DEBRIS_GONE_MARGIN := 500      # #255
+const PP_PEND_DEBRIS_FLAG_Y: Array[int] = [4450, 4769, 5029]  # #270-#272: banderas 21-23
+const PP_PEND_DEBRIS_CORE_OFFSET := Vector2i(1, 14)   # #241: 'bossmash 2'
+const PP_PEND_DEBRIS_HULL_OFFSET := Vector2i(1, 31)   # #241: 'bossmash1'
+const PP_PEND_DEBRIS_HULL_SIZE := Vector2i(54, 43)    # imagen 5324
+const PP_PEND_DEBRIS_HULL_HOT := Vector2i(27, 15)
+const PP_PEND_SHAKE_TICKS := 15              # #270-#274: Player_Others M = 15
+const PP_PEND_SHAKE_RAND := 9                # como la sacudida de Fang (#2322)
+const PP_PEND_SHAKE_OFFSET := 4
+# Derrota (#2380-#2387, #2394). Relojes en ms de Fusion.
+const PP_PEND_TIMER_SHORT_MS := 110          # #2382 / #2384
+const PP_PEND_TIMER_LONG_MS := 200           # #2383
+const PP_PEND_DEFEAT_FLASH := 80             # #2385: P == 80
+const PP_PEND_DEFEAT_ESCAPE := 120           # #2386: P == 120
+const PP_PEND_EXPLOSION_RAND := Vector2i(64, 48)  # #2394
+const PP_PEND_EXPLOSION_DY := 3
+
