@@ -86,6 +86,7 @@ func _init(p_act: int) -> void:
 		# #2578: "outside 2" pone el fondo de interior.
 		bg_states["bg_outside_2"] = BG.INSIDE
 		bg_order.append("bg_outside_2")
+		keep_outside_map.assign(["Active 55"])
 	character_starts = {C.CHARACTER_KNUCKLES: {
 		"position": knuckles_start, "facing_left": false}}
 	for script: Script in COMMON_OBJECTS + ACT_OBJECTS[act] + BOSSES[act]:

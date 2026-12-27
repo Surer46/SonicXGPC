@@ -56,6 +56,9 @@ var intro_transition_volume := 100
 ## Disparadores del layout que solo evalúan los jefes o reglas del acto: el
 ## cargador los guarda además de LevelTriggers.SUPPORTED_TYPES.
 var trigger_types: Array[String] = []
+## Nombres de objeto del layout que se conservan aunque su punto esté fuera del
+## mapa (por ejemplo, si su caja sobresale y entra en él).
+var keep_outside_map: Array[String] = []
 ## Objetos del layout (id) que van detrás del decorado de su capa (A344).
 var behind_scenery: Array[int] = []
 

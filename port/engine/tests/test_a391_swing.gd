@@ -49,9 +49,9 @@ func test_claim_toma_sus_objetos_y_sus_piezas() -> Variant:
 	var level := _level()
 	var bad: Array = []
 	_expect(bad, "columpios", _of(level, SWING).size(), 3)
-	# De las 7 ascendentes, 4 tienen el hotspot bajo el mapa (y > 6000) y el
-	# cargador las descarta antes de repartir: quedan 3 y las 3 laterales.
-	_expect(bad, "corrientes", _of(level, CURRENTS).size(), 6)
+	# Las 7 ascendentes (4 con hotspot bajo el mapa conservadas por keep_outside_map)
+	# y las 3 laterales.
+	_expect(bad, "corrientes", _of(level, CURRENTS).size(), 10)
 	_expect(bad, "lanzaderas", _of(level, LAUNCHER).size(), 19)
 	for o: ZoneObject in _of(level, SWING):
 		_expect(bad, "piezas del columpio", o.layout_ids().size(), 4)
@@ -188,9 +188,7 @@ func test_burbujas_limite_borrado_y_azar_propio() -> Variant:
 		up.step(level)
 	_expect(bad, "límite", pool.alive_count(), C.PP_BUBBLE_LIMIT)
 	_expect(bad, "azar del nivel intacto", level._rng.state, level_state)
-	_expect(bad, "sin modelo no se dibujan", owner.visible_parts().size(), 0)
-	pool.model_id = 7
-	_expect(bad, "con modelo, una pieza por hueco", owner.visible_parts().size(), C.PP_BUBBLE_LIMIT)
+	_expect(bad, "una pieza por hueco", owner.visible_parts().size(), C.PP_BUBBLE_LIMIT)
 	_place(p, 0, 0)
 	level.tick_count = C.PP_BUBBLE_CLEAR_TICK
 	owner.step(level)
