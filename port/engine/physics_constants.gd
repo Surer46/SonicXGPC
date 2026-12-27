@@ -2341,6 +2341,97 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Peak Panic: Metal Sonic del Acto 2 (A397; docs/eventos/peak-panic-objetos.md) ---
+# Eventos #109-#140, #296, #297, #313-#318, #2731, #2734. HIPÓTESIS = dato que ni
+# la guía ni el volcado del Acto 2 dan.
+
+## Cajas de los disparadores (imágenes 6645, 572 y 5398): tamaño y hotspot.
+const METAL_SPAWN_SIZE := Vector2i(55, 461)
+const METAL_SPAWN_HOT := Vector2i(39, 156)
+const METAL_OFF_SIZE := Vector2i(124, 64)
+const METAL_OFF_HOT := Vector2i(62, 32)
+const METAL_CHARGE_TRIGGER_SIZE := Vector2i(28, 462)
+const METAL_CHARGE_TRIGGER_HOT := Vector2i(14, 231)
+## Entrada de 'Active 68' (#110, #125): sale de (izquierda + 185, arriba - 40),
+## x + 2, y + 1 por tick durante 200 ticks.
+const METAL_ENTRY_OFFSET := Vector2i(185, -40)
+const METAL_ENTRY_TICKS := 200
+const METAL_ENTRY_STEP := Vector2i(2, 1)
+const METAL_ENTRY_HANDLE := 1571
+## Metal sale a 50 px del borde derecho (#125), a 40 px del borde superior con un
+## vaivén de 4 px y 3 grados por tick (#115).
+const METAL_BODY_RIGHT_DX := 50
+const METAL_BODY_VIEW_DY := 40
+const METAL_BOB_RADIUS := 4
+const METAL_BOB_SPEED := 3
+## La bomba que lleva: en x a -16 (#125; HIPÓTESIS: respecto a Metal) y a
+## arriba + 30 con el mismo vaivén (#116).
+const METAL_BOMB_HELD_DX := -16
+const METAL_BOMB_HELD_DY := 30
+## Colocación: x - 1 por tick 70 ticks; 40 ticks después suelta la bomba.
+const METAL_PLACE_TICKS := 70
+const METAL_DROP_DELAY_TICKS := 40
+const METAL_PLACE_SPEED := 1
+## Con la bomba ya cayendo espera 30 ticks (#121, #122) y se va: x - 4 por tick y
+## sube 2 por tick hasta 80 px (#123, #124).
+const METAL_TURN_TICKS := 30
+const METAL_LEAVE_SPEED := 4
+const METAL_LEAVE_RISE := 2
+const METAL_LEAVE_TICKS := 40
+const METAL_SOUND_ENTRY := "dash"
+const METAL_SOUND_DROP := "Something is falling"
+const METAL_SOUND_IMPACT := "S3K_4E"
+const METAL_SOUND_HURT := "Sound_Hurt"
+
+## Bomba: vy = -3, +0,2 hasta 10 (en quintos), y += vy / 2 truncado a píxel
+## (vy en quintos / 10), x - 1. Relativa a la vista.
+const METAL_BOMB_VY_START_5 := -15
+const METAL_BOMB_GRAVITY_5 := 1
+const METAL_BOMB_VY_MAX_5 := 50
+const METAL_BOMB_Y_UNIT := 10
+const METAL_BOMB_SPEED_X := 1
+## Giro que acelera 0,2 por tick hasta 8 grados/tick (#127, #128), en quintos.
+const METAL_BOMB_SPIN_ACCEL_5 := 1
+const METAL_BOMB_SPIN_MAX_5 := 40
+const METAL_BOMB_ANGLE_UNIT := 5
+## Del hotspot al borde inferior de la imagen 6469 (28x44, hotspot 14, 30).
+const METAL_BOMB_FOOT := 14
+const METAL_BOMB_HANDLE := 1570
+
+## Sacudida de 150 ticks; amplitud como #2322.
+const METAL_SHAKE_TICKS := 150
+const METAL_SHAKE_RAND := FANG_SHAKE_RAND
+const METAL_SHAKE_OFFSET := FANG_SHAKE_OFFSET
+## Onda 'bombexplode' (imagen 6646): queda hasta que la tocan (#137) o se va el
+## último Metal (#124). HIPÓTESIS: fija en el mundo.
+const METAL_BLAST_SIZE := Vector2i(28, 28)
+const METAL_BLAST_HOT := Vector2i(14, 19)
+const METAL_BLAST_HANDLE := 1729
+## La onda lanza al jugador con vy = -10 px/tick.
+const METAL_BLAST_LAUNCH_YSP := -0xA00
+
+## 5 restos 'bossmash 11'. HIPÓTESIS: velocidades y caída (quintos de px).
+const METAL_DEBRIS_COUNT := 5
+const METAL_DEBRIS_HANDLE := 1734
+const METAL_DEBRIS_VX_RAND := 9
+const METAL_DEBRIS_VY_BASE := 3
+const METAL_DEBRIS_VY_RAND := 5
+const METAL_DEBRIS_FIFTHS := 5
+const METAL_DEBRIS_GRAVITY_5 := 1
+const METAL_DEBRIS_MARGIN := 32
+
+## Embestida (#313-#316): en la x del jugador, desde abajo + 50, sube 8 px/tick y
+## desaparece 100 px por encima de la vista.
+const METAL_CHARGE_SPEED := 8
+const METAL_CHARGE_VIEW_DY := 50
+const METAL_CHARGE_END_MARGIN := 100
+## 'metal attack!' (imagen 6643).
+const METAL_CHARGE_SIZE := Vector2i(29, 66)
+const METAL_CHARGE_HOT := Vector2i(9, 30)
+## Caída de la tabla: vx = -2, vy = -4.
+const METAL_KNOCK_XSP := -0x200
+const METAL_KNOCK_YSP := -0x400
+
 # --- Peak Panic: carámbano y puente que se cae (A387; docs/eventos/peak-panic-objetos.md) ---
 
 ## Carámbano (Spike, imagen 2923: 32 x 64, hotspot (0, 0)). A1 #2411-#2415; A2 #2586-#2591.
@@ -2856,3 +2947,76 @@ const PP_SNOW_ANIMS := 3
 const PP_SNOW_RISE_HALVES := 1  # #2157: 0,5 px/tick
 const PP_SNOW_SHRINK_TENTHS := 6  # #2157: 0,6/tick
 
+# --- Peak Panic Acto 2: Eggman con péndulo (A398; #2343-#2394 y #269-#274) ----
+const PP_PEND_HITS := 8                      # #2344: O = 8
+const PP_PEND_HIT_INVULN := 40               # #2360-#2364: N = 40
+const PP_PEND_PHASE_1_HITS := 6              # #2390: T = 1 con O < 6
+const PP_PEND_PHASE_2_HITS := 3              # #2389: T = 2 con O < 3
+const PP_PEND_MUSIC_BOSS := "boss"           # #2343
+const PP_PEND_MUSIC_BOSS_VOLUME := 70
+const PP_PEND_DESCENT := 180                 # #2355: D < 180
+const PP_PEND_BASE_DY := -20                 # #2356: - cos(K) * 20, K = 0
+const PP_PEND_BOB := 3                       # #2356: sin(C) * 3
+const PP_PEND_BOB_STEP := 2                  # #2357: C += 2
+const PP_PEND_SWAY_TENTHS := 2000            # #2344: S = 200
+const PP_PEND_SWAY_MIN_TENTHS := 1300        # #2391: S > 130
+const PP_PEND_SWAY_SHRINK_TENTHS := 2        # #2391: S -= 0,2
+const PP_PEND_SWAY_HALF_DEGREES := 720       # #2353: I = (I + 0,5) mod 360
+const PP_PEND_PHASE_1_Y := 4650              # #2393
+const PP_PEND_PHASE_2_Y := 4920              # #2392
+const PP_PEND_SWING_DEGREES := 90            # #2347: θ = cos(a) * 90
+const PP_PEND_ROCK_RADIUS := 70            # #2347-#2349
+const PP_PEND_CHAIN_RADII: Array[int] = [18, 32]
+const PP_PEND_PIVOT_DY := 20                 # #2347 / #2348
+const PP_PEND_PIVOT_DY_PHASE_2 := 15         # #2349
+const PP_PEND_ROCK_SIZE := Vector2i(58, 55)  # imagen 3282
+const PP_PEND_ROCK_HOT := Vector2i(29, 27)
+const PP_PEND_BODY_SIZE := Vector2i(60, 98)  # imágenes 7721 / 7735
+const PP_PEND_BODY_HOT_RIGHT := Vector2i(33, 77)
+const PP_PEND_BODY_HOT_LEFT := Vector2i(26, 77)
+const PP_PEND_BOUNCE_HEAD_Y := 0x400         # #2360: vy = 4
+const PP_PEND_BOUNCE_SIDE_X := 0x400         # #2362 / #2363: vx = -4 / 4
+const PP_PEND_BOUNCE_SIDE_Y := -0x200        # #2362 / #2363: vy = -2
+const PP_PEND_BOUNCE_UP_Y := -0x500          # #2361 / #2364: vy = -5
+const PP_PEND_SOUND_HIT := "2c"
+const PP_PEND_SOUND_BOOM := "39lo"
+# Restos (#253-#255, #266, #269-#274). Posición y velocidad en décimas y octavos.
+const PP_PEND_DEBRIS_VY_BASE := 30           # #253: B = -3 - Random(8)
+const PP_PEND_DEBRIS_VY_RAND := 8
+const PP_PEND_DEBRIS_GRAVITY := 2            # #254: B += 0,2
+const PP_PEND_DEBRIS_BREAK_VY := 20          # #270-#274: B > 2
+const PP_PEND_DEBRIS_SPEED_BASE := 2         # #253: velocidad 2 + Random(7)
+const PP_PEND_DEBRIS_SPEED_RAND := 7
+const PP_PEND_DEBRIS_PLATE_SPEED := 1        # #2353: 'bossmash 2' a velocidad 1
+const PP_PEND_DEBRIS_SPEED_DIV := 8          # px por tick = velocidad / 8
+const PP_PEND_DEBRIS_SPIN := 3               # #248-#251, #263-#267: ángulo + 3
+const PP_PEND_DEBRIS_GONE_MARGIN := 500      # #255
+const PP_PEND_DEBRIS_FLAG_Y: Array[int] = [4450, 4769, 5029]  # #270-#272: banderas 21-23
+const PP_PEND_DEBRIS_CORE_OFFSET := Vector2i(1, 14)   # #241: 'bossmash 2'
+const PP_PEND_DEBRIS_HULL_OFFSET := Vector2i(1, 31)   # #241: 'bossmash1'
+const PP_PEND_DEBRIS_HULL_SIZE := Vector2i(54, 43)    # imagen 5324
+const PP_PEND_DEBRIS_HULL_HOT := Vector2i(27, 15)
+const PP_PEND_SHAKE_TICKS := 15              # #270-#274: Player_Others M = 15
+const PP_PEND_SHAKE_RAND := 9                # como la sacudida de Fang (#2322)
+const PP_PEND_SHAKE_OFFSET := 4
+# Derrota (#2380-#2387, #2394). Relojes en ms de Fusion.
+const PP_PEND_TIMER_SHORT_MS := 110          # #2382 / #2384
+const PP_PEND_TIMER_LONG_MS := 200           # #2383
+const PP_PEND_DEFEAT_FLASH := 80             # #2385: P == 80
+const PP_PEND_DEFEAT_ESCAPE := 120           # #2386: P == 120
+const PP_PEND_EXPLOSION_RAND := Vector2i(64, 48)  # #2394
+const PP_PEND_EXPLOSION_DY := 3
+
+# --- Peak Panic Acto 1: pinchos oscilantes (A389; A1 #53, #61-#64) ---
+
+## Imagen 4238: 60 x 32, hotspot (29, 0); centro = hotspot + (1, 16).
+const OSCILLATING_SPIKES_IMAGE_WIDTH := 60
+const OSCILLATING_SPIKES_IMAGE_HEIGHT := 32
+const OSCILLATING_SPIKES_HOTSPOT_X := 29
+const OSCILLATING_SPIKES_HOTSPOT_Y := 0
+const OSCILLATING_SPIKES_CENTER_OFFSET_X := 1
+## #61: B = (B + paso) mod 360; Y = A +- Cos(B) * 48.
+const OSCILLATING_SPIKES_AMPLITUDE := 48
+const OSCILLATING_SPIKES_ANGLE_MOD := 360
+const OSCILLATING_SPIKES_STEP := 1
+const OSCILLATING_SPIKES_STEP_FAST := 2

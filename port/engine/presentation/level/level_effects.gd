@@ -163,7 +163,7 @@ const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645,
 	"crabexplode1": [1074, 0]}
 ## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
 ## vista. Entra y sale desvanecéndose; véase BossFlash.
-const BOSS_FLASH_HANDLES := {9: 900, 10: 1176}
+const BOSS_FLASH_HANDLES := {9: 900, 10: 1176, 11: 1176, 12: 1574}
 ## Capa del destello del jefe y del destello de escudo.
 const BOSS_FLASH_Z := 50
 ## Amplitud en px de la sacudida (AltVal M, #2150-#2158 y #83).
@@ -401,6 +401,8 @@ func _mirror_bosses() -> void:
 				_show_frame(fx, _steps(fx.data, m["age"]))
 			if m.has("z"):
 				fx.sprite.z_index = m["z"]
+			if m.has("alpha"):
+				fx.sprite.modulate.a = m["alpha"]
 			# Fusion gira al revés que Godot.
 			if m.has("angle"):
 				fx.sprite.rotation = -deg_to_rad(m["angle"])
