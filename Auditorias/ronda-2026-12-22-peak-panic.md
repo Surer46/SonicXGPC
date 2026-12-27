@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 15 · cerradas 8 · por revisar 0 · en curso o en cola 7
-- **Tokens de la ronda:** 1 910 627
-- **Actualizado:** 2026-12-26 20:18
+- **Tareas:** 15 · cerradas 9 · por revisar 0 · en curso o en cola 6
+- **Tokens de la ronda:** 3 390 950
+- **Actualizado:** 2026-12-26 21:03
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -12,12 +12,12 @@
 | T361 | A371: Peak Panic: muestra del fondo nuevo del Acto 1, por capas | aceptada | Neon | 1 | 168 991 | 3865 files changed, 283084 insertions(+), 10521 deletions(-) | [auditoría](auditoria-2026-12-26-T361.md) |
 | T362 | A372: Peak Panic: conejos adulto y pequeño | aceptada | Neon | 1 | 247 718 | 9542 files changed, 547527 insertions(+), 10652 deletions(-) | [auditoría](auditoria-2026-12-26-T362.md) |
 | T363 | A373: Peak Panic: Spiker A y Spiker B con sus proyectiles | aceptada | Neon | 1 | 239 459 | 9569 files changed, 550267 insertions(+), 10648 deletions(-) | [auditoría](auditoria-2026-12-26-T363.md) |
-| T364 | A374: Peak Panic: cangrejo con proyectiles de fuego y de hielo | en cola | Neon | 1 | 0 | 9594 files changed, 551808 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T364.md) |
+| T364 | A374: Peak Panic: cangrejo con proyectiles de fuego y de hielo | aceptada | Neon | 2 | 215 762 | 9620 files changed, 586814 insertions(+), 10729 deletions(-) | [auditoría](auditoria-2026-12-26-T364.md) |
 | T366 | A376: Peak Panic: colisión y animaciones de los dos actos | aceptada | Mecánico | 1 | 0 | 9597 files changed, 584521 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T366.md) |
-| T367 | A377: Peak Panic: los dos actos se pueden jugar, con su fondo original | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T367.md) |
+| T367 | A377: Peak Panic: los dos actos se pueden jugar, con su fondo original | en cola | Claude Code | 1 | 371 501 | 9612 files changed, 586039 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T367.md) |
 | T368 | A378: Peak Panic: carámbano y puente que se cae | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T368.md) |
 | T369 | A379: Peak Panic: bloque flotante y nube esponjosa | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T369.md) |
-| T370 | A380: Peak Panic: pinchos oscilantes y bola péndulo | corriendo | DeepSeek | 1 | 0 | 9607 files changed, 553209 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T370.md) |
+| T370 | A380: Peak Panic: pinchos oscilantes y bola péndulo | en cola | DeepSeek | 1 | 724 518 | 9607 files changed, 553209 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T370.md) |
 | T371 | A381: Peak Panic: ajuste en GAME para el fondo remake | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-26-T371.md) |
 | T372 | A382: Peak Panic: fondo nuevo del Acto 2, exterior con lago | aceptada | Neon | 3 | 69 037 | 9589 files changed, 551235 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T372.md) |
-| T373 | A383: Peak Panic: fondo nuevo del Acto 2, caverna bajo el agua | corriendo | Neon | 2 | 0 | 9607 files changed, 553209 insertions(+), 10712 deletions(-) | [auditoría](auditoria-2026-12-26-T373.md) |
+| T373 | A383: Peak Panic: fondo nuevo del Acto 2, caverna bajo el agua | corriendo | Neon | 3 | 168 542 | 9631 files changed, 587482 insertions(+), 10729 deletions(-) | [auditoría](auditoria-2026-12-26-T373.md) |
