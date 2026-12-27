@@ -1,8 +1,8 @@
 # Ronda orden
 
-- **Tareas:** 23 · cerradas 23 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 2 101 805
-- **Actualizado:** 2026-12-26 20:30
+- **Tareas:** 24 · cerradas 24 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 2 233 114
+- **Actualizado:** 2026-12-27 02:26
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -29,3 +29,4 @@
 | T374 | A384: Special Stages en móvil: pausa en el centro y marcadores más arriba | aceptada | Mecánico | 1 | 0 | 9567 files changed, 549663 insertions(+), 10652 deletions(-) | [auditoría](auditoria-2026-12-26-T374.md) |
 | T375 | A385: Final Fall: la rueda giratoria ya no aparece de golpe | descartada | Mecánico | 2 | 0 | 9580 files changed, 550578 insertions(+), 10716 deletions(-) | [auditoría](auditoria-2026-12-26-T375.md) |
 | T376 | A385: Final Fall: la rueda giratoria ya no aparece de golpe | aceptada | Mecánico | 1 | 0 | 9609 files changed, 553267 insertions(+), 10729 deletions(-) | [auditoría](auditoria-2026-12-26-T376.md) |
+| T391 | A400: limpieza: una sola forma de montar la tarjeta de acto | aceptada | NVIDIA API, NVIDIA | 4 | 131 309 | 9776 files changed, 607173 insertions(+), 10759 deletions(-) | [auditoría](auditoria-2026-12-27-T391.md) |
