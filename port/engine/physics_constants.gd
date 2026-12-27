@@ -2480,3 +2480,53 @@ const ICE_PISTON_SOUND_LAND := "Impact1"
 ## Los pies cuentan como sobre la base desde 2 px por encima.
 const ICE_PISTON_FEET_MARGIN := 2
 
+# --- Peak Panic Acto 2: columpio, corrientes, burbujas y lanzadera (A391) ----
+# Columpio (A2 #1820-#1831). Ángulo en centésimas de grado, velocidad angular D
+# en centésimas y altura en centésimas de píxel: enteros exactos.
+const PP_SWING_RADIUS := 124                 # #1820: x = x0 + cos(C) * 124
+const PP_SWING_CHAIN_RADII: Array[int] = [35, 63]  # #1820: Chain Link 4 y 5
+const PP_SWING_CHAIN_RISE := 10              # #1820: cadenas 10 px arriba
+const PP_SWING_UNIT := 100
+const PP_SWING_TURN := 36000                 # #1825: mod 360
+const PP_SWING_START_ANGLE := 18000          # #1821: C = 180
+const PP_SWING_SPEED_START := 50             # #1822: D = 0,5
+const PP_SWING_SPEED_STEP := 2               # #1826: D += 0,02
+const PP_SWING_SPEED_MAX := 300              # #1826: mientras D < 3
+const PP_SWING_DROP_MIN_SPEED := 100         # #1827: con D > 1, Y += D - 1
+const PP_SWING_DROP_TICKS := 320             # #1827 / #1828: E < 320
+const PP_SWING_STOP_ANGLE := 35500           # #1828: C >= 355
+const PP_SWING_HALF_W := 36                  # Wrecking Ball 3: 72 x 36, hotspot
+const PP_SWING_HALF_H := 18                  # en el centro (imagen 3280)
+# Corrientes (A2 #382-#384). Cajas relativas al hotspot (imágenes 2952 y 2963).
+const PP_UPDRAFT_BOX := Rect2i(-44, -594, 89, 595)     # Active 55
+const PP_SIDE_CURRENT_BOX := Rect2i(0, -36, 307, 72)   # Active 59
+const PP_UPDRAFT_ACCEL := 102                # #384: vy -= 0,4
+const PP_UPDRAFT_MAX_YSP := -0x400           # #384: mientras vy > -4
+const PP_SIDE_CURRENT_ACCEL := 51            # #382: vx += 0,2
+const PP_SIDE_CURRENT_MAX_XSP := 0x500       # #382: mientras vx < 5
+# Burbujas (A2 #317, #385-#393). Solo dibujo.
+const PP_BUBBLE_LIMIT := 50                  # #385 / #386: menos de 50 por tipo
+const PP_BUBBLE_CLEAR_TICK := 120            # #317: a los 2000 ms del acto
+const PP_BUBBLE_UP_OFFSET := Vector2i(0, 50)     # #386 (respecto al jugador)
+const PP_BUBBLE_SIDE_OFFSET := Vector2i(-200, 0) # #385
+const PP_BUBBLE_JITTER := 90                 # #387 / #391: Random(90) - 45
+const PP_BUBBLE_PHASE := 360                 # C = Random(360)
+const PP_BUBBLE_RADIUS_BASE := 2             # D = 2 + Random(4)
+const PP_BUBBLE_RADIUS_RAND := 4
+const PP_BUBBLE_TURN_BASE := 1               # E = 1 + Random(4)
+const PP_BUBBLE_TURN_RAND := 4
+const PP_BUBBLE_UP_SPEED_BASE := 2           # #387: F = 2 + Random(5)
+const PP_BUBBLE_UP_SPEED_RAND := 5
+const PP_BUBBLE_SIDE_SPEED_BASE := 4         # #391: F = 4 + Random(6)
+const PP_BUBBLE_SIDE_SPEED_RAND := 6
+const PP_BUBBLE_EDGE := 10                   # #387-#393: margen de vista y agua
+# Lanzadera (A2 #375-#378, #1033-#1037).
+const PP_LAUNCHER_BOX := Rect2i(-63, -6, 126, 14)  # Active 58 (imagen 1760)
+const PP_LAUNCHER_MIN_YSP := 0x200           # #375 / #376: |vy| >= 2
+const PP_LAUNCHER_HOLD_TICKS := 25           # #1035: sale con A > 25
+const PP_LAUNCHER_COOLDOWN_TICKS := 10       # #1035 / #1036: C = 10
+const PP_LAUNCHER_BOOST_NUM := 3             # vy guardada * 1,5
+const PP_LAUNCHER_BOOST_DEN := 2
+const PP_LAUNCHER_MAX_UP := -0xF00           # #1035: tope -15
+const PP_LAUNCHER_MAX_DOWN := 0xA00          # #1036: tope 10
+
