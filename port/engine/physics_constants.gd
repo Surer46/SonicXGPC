@@ -2210,3 +2210,35 @@ const FF2_BOSS_DEFEAT_SIGN := 160
 const FF2_BOSS_TIMER_SOUND_MS := 110
 const FF2_BOSS_TIMER_EXPLOSION_MS := 200
 const FF2_BOSS_ESCAPE_OFFSET := Vector2i(2, -6)
+
+# --- Peak Panic: conejos (A372; docs/eventos/peak-panic-objetos.md) -----------
+
+## Activación en suelo: jugador en +-170 x / +-130 y (A1 #1664, #1685; A2 #324).
+const RABBIT_RANGE_X := 170
+const RABBIT_RANGE_Y := 130
+## Espera en suelo: C > 20 + Random(20) ticks (A1 #1661, #1666-#1669, #1671,
+## #1682, #1687-#1690, #1692).
+const RABBIT_WAIT_BASE := 20
+const RABBIT_WAIT_RANDOM := 20
+## Espera fija de bounceyrabbitbabyggg: C > 30 ticks (A2 #326-#329).
+const RABBIT_GROUND_WAIT := 30
+## Salto: vy = -5 px/tick, vx = +-1 px/tick (A1 #1666-#1669, #1687-#1690).
+const RABBIT_JUMP_YSP := -0x500
+const RABBIT_JUMP_XSP := 0x100
+## Aire: vy += 0,15 px/tick^2 (~38/256) hasta 4 px/tick (A1 #1670, #1691).
+const RABBIT_GRAVITY := 38
+const RABBIT_MAX_FALL_YSP := 0x400
+## Vuelve a animación 0 con vy > 3 px/tick (A1 #1674, #1695).
+const RABBIT_FALL_ANIM_YSP := 0x300
+## Si queda hundido en el terreno, sube 1 px hasta 10 veces (A1 #1672-#1673,
+## #1693-#1694; A2 #332-#333).
+const RABBIT_FLOOR_PUSH_MAX := 10
+## Conejo adulto (imagen 3456: 21 x 31, hotspot 12, 30).
+const RABBIT_TOUCH_HW := 10
+const RABBIT_TOUCH_HH := 15
+const RABBIT_Y_RADIUS := 15
+## Conejo pequeño (imagen 3855: 15 x 23, hotspot 8, 22).
+const RABBIT_BABY_TOUCH_HW := 7
+const RABBIT_BABY_TOUCH_HH := 11
+const RABBIT_BABY_Y_RADIUS := 11
+

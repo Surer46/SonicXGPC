@@ -72,6 +72,8 @@ const BUCKET_SIZE := 256
 
 ## Lamp Post encendido: F9 #1928 / F10 #1843.
 const ANIM_LAMP_LIT := 12
+## Conejos saltando: A1 #1666-#1669, #1687-#1690; A2 #326-#329.
+const ANIM_RABBIT_JUMP := 1
 
 ## Objetos que crean los eventos (no están en el layout): object_handle.
 ## Destello del anillo: 'Active 24' (F9 #1058), animación 4.
@@ -719,6 +721,8 @@ func _tick_dynamic_item(it: Item) -> void:
 	if kind == ItemKind.BADNIK:
 		var b := o as Badnik
 		anim = LevelObjectLooks.badnik_anim(b, e)
+		if b is BouncyRabbitBase and (b as BouncyRabbitBase).jump_anim:
+			anim = ANIM_RABBIT_JUMP
 		direction = DIR_LEFT if b.facing_left else DIR_RIGHT
 		var z_ov := LevelObjectLooks.badnik_z(b)
 		if z_ov != Z_FROM_LAYER and it.base_handle != HANDLE_CORKSCREW_FRONT:
