@@ -698,7 +698,9 @@ static func preload_level_tracks(level: Level) -> void:
 	AudioCatalog.preload_stream_async(SampleNames.ACT_END, false)
 	AudioCatalog.preload_stream_async(SampleNames.GAME_OVER, false)
 	for boss: BossActor in level.bosses:
-		AudioCatalog.preload_stream_async(boss.preload_track(), true)
+		var track := boss.preload_track()
+		if track != "":
+			AudioCatalog.preload_stream_async(track, true)
 	for object: ZoneObject in level.zone_objects:
 		if object.preload_track() != "":
 			AudioCatalog.preload_stream_async(object.preload_track(), true)
