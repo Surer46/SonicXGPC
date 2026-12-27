@@ -181,6 +181,7 @@ func reset_fight() -> void:
 	fired = false
 	shot_wait = 0
 	invuln = 0
+	reject_wait = 0
 	hits_left = C.FF2_BOSS_HITS
 	defeated = false
 	defeat_ticks = 0
@@ -488,18 +489,22 @@ func cannon_rect() -> Rect2i:
 		C.FF2_BOSS_CANNON_SIZE)
 
 
-## Decisión de Zuy (A270), manda sobre G209: hasta que acaba la primera pasada de
-## entrada (armed) no se le puede golpear y tocarlo no hace nada.
+## Decisión de Zuy (A439), manda sobre G209: hasta que acaba la primera pasada de
+## entrada (armed) los golpes rebotan sin quitarle vida y tocarlo sin atacar no hace
+## nada.
 func is_vulnerable() -> bool:
 	return armed
 
 
-## El primer golpe del tick pone N = 40 y los demás ya no cuentan.
+## El primer golpe del tick pone N = 40 (reject_wait antes de armed) y los demás ya
+## no cuentan.
 func _step_hits(level: Level) -> void:
-	if not is_vulnerable():
+	var fighting := is_vulnerable()
+	_step_reject_wait(fighting)
+	if not (fighting or visible):
 		return
 	for p: Player in level.players:
-		if hits_left <= 0 or invuln != 0:
+		if not _takes_strikes(hits_left, invuln, fighting):
 			return
 		if not _alive(p):
 			continue
@@ -516,9 +521,17 @@ func _step_hits(level: Level) -> void:
 			BossCombat.set_speed_x(p,
 				BossCombat.speed_x(p) * C.FF2_BOSS_BOUNCE_X_NUM / C.FF2_BOSS_BOUNCE_X_DEN)
 			p.ysp = -p.ysp
+		_take_hit()
+
+
+## El golpe en sí: solo cuenta en la pelea (A439).
+func _take_hit() -> void:
+	if is_vulnerable():
 		invuln = C.EGGMAN_HIT_INVULN
 		hits_left -= 1
-		sound_requested.emit(C.EGGMAN_SOUND_HIT)
+	else:
+		reject_wait = C.EGGMAN_HIT_INVULN
+	sound_requested.emit(C.EGGMAN_SOUND_HIT)
 
 
 ## #1931-#1933. El escudo de fuego (Player_Others B == 2) protege de las tres.

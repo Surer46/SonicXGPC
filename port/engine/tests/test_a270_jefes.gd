@@ -1,6 +1,7 @@
 extends RefCounted
-## A270 (decisiones de Zuy): cámara de jefe fija en vertical, jefes inmunes mientras se
-## presentan y jefe final que dispara aunque se salte sin parar.
+## A270 (decisiones de Zuy): cámara de jefe fija en vertical, jefes sin daño mientras
+## se presentan (A439: los ataques rebotan sin quitar vida) y jefe final que dispara
+## aunque se salte sin parar.
 
 const C := preload("res://engine/physics_constants.gd")
 const H := preload("res://engine/tests/helpers.gd")
@@ -158,14 +159,13 @@ func test_la_pelea_empieza_en_el_aire() -> Variant:
 	return true if got == [1, true, true] else "petición, Eggman, final: %s" % [got]
 
 
-## Eggman: pisotones, Super y cañones no hacen nada hasta fight_on; después sí.
+## Eggman: pisotones, Super y cañones no quitan vida ni hieren hasta fight_on (A439);
+## después sí.
 func test_eggman_inmune_al_presentarse() -> Variant:
 	var lv := _lab()
 	var p := lv.add_player(ReplayInput.new(), 760, STAND_Y)
 	lv.eggman = EggmanBoss.create(84, "Active 64", 900, 591)
 	var e: EggmanBoss = lv.eggman
-	var sounds: Array = []
-	e.sound_requested.connect(func(n: String) -> void: sounds.append(n))
 	var ticks := 0
 	var presented := 0
 	var error := ""
@@ -184,10 +184,9 @@ func test_eggman_inmune_al_presentarse() -> Variant:
 		lv.tick()
 		ticks += 1
 		# El tick en que empieza la pelea ya cuenta.
-		if not e.fight_on and (e.hits_left != C.EGGMAN_HITS or p.hurt or p.ysp < 0
-				or not sounds.is_empty()):
-			error = "tick %d modo %d: golpes=%d herido=%s ysp=%d sonidos=%s" % [
-				ticks, mode, e.hits_left, p.hurt, p.ysp, sounds]
+		if not e.fight_on and (e.hits_left != C.EGGMAN_HITS or e.invuln != 0 or p.hurt):
+			error = "tick %d modo %d: golpes=%d invuln=%d herido=%s" % [
+				ticks, mode, e.hits_left, e.invuln, p.hurt]
 	p.set_meta("super", false)
 	p.invincible = false
 	e.invuln = 0
@@ -214,7 +213,8 @@ static func _final_boss(lv: Level, cam_y: int) -> FinalFallAct2Boss:
 	return boss
 
 
-## Jefe final: inmune (y sin daño de cañón) hasta que acaba la primera pasada.
+## Jefe final: sin pérdida de vida ni daño de cañón hasta que acaba la primera pasada
+## (A439: los ataques rebotan).
 func test_jefe_final_inmune_al_presentarse() -> Variant:
 	var lv := _lab(10)
 	var p := lv.add_player(ReplayInput.new(), 100, STAND_Y)
@@ -235,8 +235,9 @@ func test_jefe_final_inmune_al_presentarse() -> Variant:
 		boss.step(lv)
 		ticks += 1
 		# El tick que arma al jefe ya cuenta.
-		if not boss.armed and (boss.hits_left != C.FF2_BOSS_HITS or p.hurt or p.ysp < 0):
-			error = "tick %d modo %d: golpes=%d herido=%s" % [ticks, mode, boss.hits_left, p.hurt]
+		if not boss.armed and (boss.hits_left != C.FF2_BOSS_HITS or boss.invuln != 0 or p.hurt):
+			error = "tick %d modo %d: golpes=%d invuln=%d herido=%s" % [
+				ticks, mode, boss.hits_left, boss.invuln, p.hurt]
 	var armed := boss.armed
 	p.set_meta("super", false)
 	p.invincible = false
