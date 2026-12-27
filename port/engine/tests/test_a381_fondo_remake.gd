@@ -200,13 +200,12 @@ func test_fila_en_options_y_ausente_en_pausa() -> Variant:
 		err += "pausa clásica muestra background_style: %s; " % str(panel_c.row_ids())
 	panel_c.free()
 
-	# En versión sin Peak Panic jugable (release con zona en_desarrollo): NO sale.
+	# También sale en la versión publicada: Peak Panic ya está terminada.
 	GameProgress.force_debug_build = false
 	var release_tabs := OptionRows.build_tabs(false, false, true, s, false)
 	var release_game: Array = release_tabs[2]["rows"]
-	for r: Dictionary in release_game:
-		if str(r["id"]) == "background_style":
-			err += "salió en versión sin Peak Panic jugable; "
+	if not release_game.any(func(r: Dictionary) -> bool: return str(r["id"]) == "background_style"):
+		err += "no sale en la versión publicada; "
 
 	_restore(st)
 	return true if err == "" else err

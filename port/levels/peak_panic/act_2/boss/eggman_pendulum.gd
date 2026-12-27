@@ -59,6 +59,8 @@ var rock_shown := false
 var debris: Array[Dictionary] = []
 var shake_ticks := 0
 var shake := Vector2i.ZERO
+## Lo que ha subido la vista para que la nave se vea entera.
+var view_rise := 0
 ## Cuánto ha bajado la música del nivel (#2342: 1 por tick).
 var music_fade := 0
 var rock_id := -1
@@ -159,6 +161,7 @@ func effect_mirrors() -> Array:
 # --- Tick ---------------------------------------------------------------------
 
 func step(level: Node) -> void:
+	_step_view(level)
 	if not started:
 		_step_arrival(level)
 		if not started:
@@ -175,6 +178,17 @@ func step(level: Node) -> void:
 	_step_defeat(level)
 	_step_phase()
 	_step_shake(level)
+
+
+## Con el encuadre de la arena la nave queda cortada por arriba: la vista sube
+## 1 px por tick mientras dura la pelea y baja igual al vencerlo.
+func _step_view(level: Level) -> void:
+	var goal := C.PP_PEND_VIEW_RISE if started and hits_left > 0 else 0
+	if view_rise == goal:
+		return
+	view_rise += signi(goal - view_rise)
+	if level.camera != null:
+		level.camera.arena_offset_y = view_rise
 
 
 func reset_fight() -> void:
