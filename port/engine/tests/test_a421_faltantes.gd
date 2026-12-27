@@ -102,7 +102,7 @@ func test_los_bloques_aguantan_al_caer_y_se_atraviesan_al_subir() -> Variant:
 			var p: Player = level.players[0]
 			_place(p, o.x, o.y - o.half.y - p.height_radius - 4, 0, false)
 			level.camera.reset_to_target()
-			# Pocos ticks: en el 259 algo del nivel arrastra al jugador después.
+			# Pocos ticks: sobre el 259 hay un muelle que lanza al jugador.
 			for i in 6:
 				level.tick()
 			if p.standing_on != o:

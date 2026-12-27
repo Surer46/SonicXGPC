@@ -12,9 +12,6 @@ const LEVEL_MUSIC := "Peak Panic Act 1"
 
 ## object_handle del frame 11 para los elementos que refleja LevelEffects.
 const HANDLE_BOMB := 1346
-const HANDLE_BLAST := 1394
-const HANDLE_WAVE_LEFT := 1407
-const HANDLE_WAVE_RIGHT := 1437
 const HANDLE_TRAIL_LEFT := 1495
 const HANDLE_TRAIL_RIGHT := 1412
 const ARENA_DEBRIS_HANDLES := {
@@ -102,18 +99,13 @@ func visible_parts() -> Array:
 	]
 
 
+## La explosión (`fangbomb`) y las olas (`leftattack` / `rightattack`) no salen: el
+## original las oculta, solo hieren.
 func effect_mirrors() -> Array:
 	var out: Array = []
 	for b: Dictionary in bombs:
 		out.append({"item": b, "handle": HANDLE_BOMB, "direction": DIR_RIGHT,
 			"x": int(b["x"]), "y": int(b["y"]), "age": int(b["age"])})
-	for bl: Dictionary in blasts:
-		out.append({"item": bl, "handle": HANDLE_BLAST, "direction": DIR_RIGHT,
-			"x": int(bl["x"]), "y": int(bl["y"])})
-	for w: Dictionary in waves:
-		var wh := HANDLE_WAVE_LEFT if int(w["dir"]) < 0 else HANDLE_WAVE_RIGHT
-		out.append({"item": w, "handle": wh, "direction": DIR_RIGHT,
-			"x": int(w["x"]), "y": int(w["y"])})
 	for t: Dictionary in trails:
 		var th := HANDLE_TRAIL_LEFT if int(t["dir"]) < 0 else HANDLE_TRAIL_RIGHT
 		out.append({"item": t, "handle": th, "direction": DIR_RIGHT,

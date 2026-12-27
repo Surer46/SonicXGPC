@@ -3064,6 +3064,7 @@ const PP_PEND_SWAY_SHRINK_TENTHS := 2        # #2391: S -= 0,2
 const PP_PEND_SWAY_HALF_DEGREES := 720       # #2353: I = (I + 0,5) mod 360
 const PP_PEND_PHASE_1_Y := 4650              # #2393
 const PP_PEND_PHASE_2_Y := 4920              # #2392
+const PP_PEND_VIEW_RISE := 32                # Port: la nave entera en la vista (A458)
 const PP_PEND_SWING_DEGREES := 90            # #2347: θ = cos(a) * 90
 const PP_PEND_ROCK_RADIUS := 70            # #2347-#2349
 const PP_PEND_CHAIN_RADII: Array[int] = [18, 32]
