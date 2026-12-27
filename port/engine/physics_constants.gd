@@ -2341,3 +2341,89 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Peak Panic: Eggman del Acto 1 y ciclón (A395; A1 #2146-#2227) ------------
+const PP_EGG_HITS := 6  # #2148
+const PP_EGG_LEVEL_MUSIC_VOLUME := 70  # volumen del nivel; se funde (#2146)
+const PP_EGG_MUSIC_FADE_STEP := 1  # #2146
+const PP_EGG_MUSIC_BOSS := "boss"  # #2147
+const PP_EGG_MUSIC_BOSS_VOLUME := 70  # #2147
+const PP_EGG_SOUND_HIT := "2c"  # #2202, #2220
+const PP_EGG_SOUND_BOOM := "39lo"  # #2223
+const PP_EGG_DESCENT := 140  # #2174
+const PP_EGG_FIGHT_DELAY := 60  # #2178
+const PP_EGG_BOB := 3  # #2175
+const PP_EGG_BOB_STEP := 2  # #2176
+const PP_EGG_SWING := 20  # #2175: cos(K) * 20
+## X en veinteavos de píxel: paso de 0,05 y tope de 2 px/tick (#2181, #2182).
+const PP_EGG_X_UNIT := 20
+const PP_EGG_X_ACCEL := 1
+const PP_EGG_X_MAX := 40
+## Esferas (#2150, #2183-#2199). Ángulos y velocidad en décimas de grado.
+const PP_EGG_ANGLE_TENTHS := 10
+const PP_EGG_ORB_RADIUS_Y := 42
+const PP_EGG_ORB_RADIUS_X := 50
+const PP_EGG_ORB_RADIUS_X_MIN := 32  # #2199
+const PP_EGG_ORB_SPEED_START := 20  # #2150, #2186
+const PP_EGG_ORB_SPEED_CRUISE := 60  # #2184
+const PP_EGG_ORB_SPEED_MAX := 100  # #2183
+const PP_EGG_ORB_SIZE := Vector2i(32, 32)  # imagen 2941, también la del ciclón
+const PP_EGG_ORB_HOT := Vector2i(16, 16)
+## Contador del ciclo Q (#2184-#2193).
+const PP_EGG_CYCLE_SHIELD_FROM := 120  # #2184, #2209
+const PP_EGG_CYCLE_DROP_FROM := 200  # #2189, #2190
+const PP_EGG_CYCLE_SWING_FROM := 220  # #2191
+const PP_EGG_CYCLE_OPEN := 500  # #2186, #2192
+const PP_EGG_CYCLE_END := 600  # #2193
+const PP_EGG_DROP := 32  # #2190, #2196
+## Ataque del ciclón, ticks W (#2197-#2201).
+const PP_EGG_SUMMON_DROP := 84  # #2198
+const PP_EGG_SUMMON_CYCLONE := 140  # #2200
+const PP_EGG_SUMMON_END := 180  # #2201
+## Rebotes (#2202-#2211), en subpíxeles/tick.
+const PP_EGG_BOUNCE_X := 0x400
+const PP_EGG_BOUNCE_UP := -0x500
+const PP_EGG_BOUNCE_SIDE_Y := -0x200
+const PP_EGG_BOUNCE_DOWN := 0x400
+const PP_EGG_HIT_INVULN := 40  # #2202
+const PP_EGG_ANIM_NORMAL := 0  # #2217
+const PP_EGG_ANIM_HURT := 1  # #2216
+## Derrota (#2220-#2227).
+const PP_EGG_TIMER_SHORT_MS := 110
+const PP_EGG_TIMER_LONG_MS := 200
+const PP_EGG_TIMER_PER_TICK := 1000
+const PP_EGG_TICKS_PER_SECOND := 60
+const PP_EGG_DEFEAT_FLASH := 80  # #2223
+const PP_EGG_DEFEAT_ESCAPE := 120  # #2224
+const PP_EGG_DEFEAT_SIGN := 160  # #2225
+const PP_EGG_EXPLOSION_AREA := Vector2i(64, 48)  # #2226
+const PP_EGG_EXPLOSION_DY := 15  # #2226
+## Ciclón (#2154-#2167, #2200).
+const PP_CYCLONE_DY := 100  # #2200
+const PP_CYCLONE_GROW_END := 60  # #2154
+const PP_CYCLONE_GROW_STEP := 2  # #2154
+const PP_CYCLONE_LIFE := 160  # #2160
+const PP_CYCLONE_CHASE_FROM := 50  # #2162
+const PP_CYCLONE_SPEED := 1  # #2162
+const PP_CYCLONE_CATCH_FROM := 20  # #2164
+const PP_CYCLONE_LAUNCH := -0x400  # #2164
+const PP_CYCLONE_BREAK_A := 30  # #2165
+const PP_CYCLONE_BREAK_B := 60  # #2165
+const PP_CYCLONE_BREAK_SNOW := 30  # #2165
+const PP_CYCLONE_DUST_FROM := 25  # #2161
+const PP_CYCLONE_DUST_MS := 70  # #2161
+const PP_CYCLONE_DUST_DIR_MIN := 4  # #2161: máscara 8176 = direcciones 4..12
+const PP_CYCLONE_DUST_DIRS := 9
+const PP_CYCLONE_DUST_LIFE := 56  # ESTIMADO: 10 fotogramas a velocidad 18
+## Nieve del ciclón ('Snow 2', #2155-#2159).
+const PP_SNOW_SIZE_RAND := 50
+const PP_SNOW_SIZE_BASE := 5
+const PP_SNOW_REACH_RAND := 10
+const PP_SNOW_REACH_SCALE := 0.8
+const PP_SNOW_TURN_BASE := 4
+const PP_SNOW_TURN_DIV := 3
+const PP_SNOW_LIFE_BASE := 50
+const PP_SNOW_LIFE_RAND := 120
+const PP_SNOW_ANIMS := 3
+const PP_SNOW_RISE_HALVES := 1  # #2157: 0,5 px/tick
+const PP_SNOW_SHRINK_TENTHS := 6  # #2157: 0,6/tick
+
