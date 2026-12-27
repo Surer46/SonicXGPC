@@ -2341,3 +2341,77 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_YSP := -0x400
 const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
+# --- Peak Panic: Metal Sonic del Acto 2 (A397; docs/eventos/peak-panic-objetos.md) ---
+# Eventos #109-#140, #296, #297, #313-#318, #2731, #2734. HIPÓTESIS = dato que la
+# guía no da (no hay volcado ev12 a mano).
+
+## Cajas de los disparadores (imágenes 6645, 572 y 5398): tamaño y hotspot.
+const METAL_SPAWN_SIZE := Vector2i(55, 461)
+const METAL_SPAWN_HOT := Vector2i(39, 156)
+const METAL_OFF_SIZE := Vector2i(124, 64)
+const METAL_OFF_HOT := Vector2i(62, 32)
+const METAL_CHARGE_TRIGGER_SIZE := Vector2i(28, 462)
+const METAL_CHARGE_TRIGGER_HOT := Vector2i(14, 231)
+## HIPÓTESIS: sitio de entrada respecto a la esquina de la vista.
+const METAL_ENTRY_OFFSET := Vector2i(-60, -80)
+## Entrada: x + 2, y + 1 por tick durante 200 ticks.
+const METAL_ENTRY_TICKS := 200
+const METAL_ENTRY_STEP := Vector2i(2, 1)
+## Colocación: x - 1 por tick 70 ticks; 40 ticks después suelta la bomba.
+const METAL_PLACE_TICKS := 70
+const METAL_DROP_DELAY_TICKS := 40
+const METAL_PLACE_SPEED := 1
+## Retirada: x - 4 por tick, fuera a los 80 ticks.
+const METAL_LEAVE_SPEED := 4
+const METAL_LEAVE_TICKS := 80
+const METAL_SOUND_ENTRY := "dash"
+const METAL_SOUND_DROP := "Something is falling"
+const METAL_SOUND_IMPACT := "S3K_4E"
+const METAL_SOUND_HURT := "Sound_Hurt"
+
+## Bomba: vy = -3, +0,2 hasta 10 (en quintos), y += vy / 2 (en décimas), x - 1.
+const METAL_BOMB_VY_START_5 := -15
+const METAL_BOMB_GRAVITY_5 := 1
+const METAL_BOMB_VY_MAX_5 := 50
+const METAL_BOMB_Y_UNIT := 10
+const METAL_BOMB_SPEED_X := 1
+## Giro hasta 8 grados/tick, en quintos. HIPÓTESIS: acelera 0,2 por tick.
+const METAL_BOMB_SPIN_ACCEL_5 := 1
+const METAL_BOMB_SPIN_MAX_5 := 40
+const METAL_BOMB_ANGLE_UNIT := 5
+## Del hotspot al borde inferior de la imagen 6469 (28x44, hotspot 14, 30).
+const METAL_BOMB_FOOT := 14
+const METAL_BOMB_HANDLE := 1570
+
+## Sacudida de 150 ticks; amplitud como #2322.
+const METAL_SHAKE_TICKS := 150
+const METAL_SHAKE_RAND := FANG_SHAKE_RAND
+const METAL_SHAKE_OFFSET := FANG_SHAKE_OFFSET
+## Onda 'bombexplode' (imagen 6646). HIPÓTESIS: dura 30 ticks sin crecer.
+const METAL_BLAST_SIZE := Vector2i(28, 28)
+const METAL_BLAST_HOT := Vector2i(14, 19)
+const METAL_BLAST_TICKS := 30
+const METAL_BLAST_HANDLE := 1729
+## La onda lanza al jugador con vy = -10 px/tick.
+const METAL_BLAST_LAUNCH_YSP := -0xA00
+
+## 5 restos 'bossmash 11'. HIPÓTESIS: velocidades y caída (quintos de px).
+const METAL_DEBRIS_COUNT := 5
+const METAL_DEBRIS_HANDLE := 1734
+const METAL_DEBRIS_VX_RAND := 9
+const METAL_DEBRIS_VY_BASE := 3
+const METAL_DEBRIS_VY_RAND := 5
+const METAL_DEBRIS_FIFTHS := 5
+const METAL_DEBRIS_GRAVITY_5 := 1
+const METAL_DEBRIS_MARGIN := 32
+
+## Embestida: 8 px/tick a la altura de la vista + 50.
+const METAL_CHARGE_SPEED := 8
+const METAL_CHARGE_VIEW_DY := 50
+## 'metal attack!' (imagen 6643).
+const METAL_CHARGE_SIZE := Vector2i(29, 66)
+const METAL_CHARGE_HOT := Vector2i(9, 30)
+## Caída de la tabla: vx = -2, vy = -4.
+const METAL_KNOCK_XSP := -0x200
+const METAL_KNOCK_YSP := -0x400
+
