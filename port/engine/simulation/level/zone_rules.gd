@@ -22,6 +22,8 @@ var has_time := true
 var has_act_card := true
 ## El reloj mata al llegar a su tope.
 var has_time_over := true
+## Sala cerrada, sin salida de acto: nadie pasa de los bordes de la vista.
+var confines_players := false
 ## La zona no trae perfil de fondo propio: sus piezas solo hacen parallax.
 var plain_parallax := false
 ## Número de acto dentro de la zona (p. ej. 1 o 2; parte de la clave de anillos
