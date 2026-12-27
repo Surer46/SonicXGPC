@@ -22911,13 +22911,13 @@
       "id": 404,
       "object": "LayerChange_To 1",
       "object_handle": 1777,
-      "kind": "layer_switcher",
+      "kind": "trigger",
       "image": 5155,
       "x": 10194,
       "y": 865,
       "layer": 1,
       "params": {
-        "mode": "to_1_alt",
+        "behavior": "toggle_pieces_on",
         "width": 16,
         "height": 330
       }
@@ -24384,13 +24384,13 @@
       "id": 519,
       "object": "LayerChange_Switch 2",
       "object_handle": 1759,
-      "kind": "layer_switcher",
+      "kind": "trigger",
       "image": 89,
       "x": 10096,
       "y": 1251,
       "layer": 1,
       "params": {
-        "mode": "switch_2",
+        "behavior": "toggle_pieces_off",
         "width": 16,
         "height": 48
       }
