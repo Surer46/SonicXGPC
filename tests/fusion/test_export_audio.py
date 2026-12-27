@@ -309,16 +309,37 @@ class TestExportedAudio(unittest.TestCase):
             (AUDIO_DIR / "audio.json").read_text(encoding="utf-8")
         )
 
-    def test_schema_and_104_unique_sorted_entries(self) -> None:
+    def test_schema_and_111_unique_sorted_entries(self) -> None:
         self.assertEqual(self.audio_json["schema_version"], 1)
         entries = self.audio_json["audios"]
-        self.assertEqual(len(entries), 104)
+        self.assertEqual(len(entries), 111)
         ids = [e["id"] for e in entries]
-        self.assertEqual(len(set(ids)), 104)
+        self.assertEqual(len(set(ids)), 111)
         self.assertEqual(ids, sorted(ids))
         names = {e["nombre"] for e in entries}
         self.assertIn("Explosion", names)
         self.assertIn("Special Stage", names)
+
+    def test_peak_panic_sounds_mark_scene_11_or_12(self) -> None:
+        entries = self.audio_json["audios"]
+        names = {
+            "Peak Panic Act 1",
+            "Peak Panic Act 2",
+            "Snowboard",
+            "Fang Boss 2",
+            "IcerFreeze",
+            "S3K_4E",
+            "S3K_6B",
+            "Something is falling",
+        }
+        by_name = {e["nombre"]: e for e in entries}
+        for name in sorted(names):
+            with self.subTest(sound=name):
+                self.assertIn(name, by_name)
+                self.assertTrue(
+                    {11, 12} & set(by_name[name]["escenas"]),
+                    f"{name} no marca la escena 11 ni la 12: {by_name[name]['escenas']}",
+                )
 
     def test_files_exist_and_no_extra_audio_files(self) -> None:
         entries = self.audio_json["audios"]

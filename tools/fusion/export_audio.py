@@ -31,8 +31,8 @@ if str(TOOLS_DIR) not in sys.path:
 import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
-FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 52)
-EXPECTED_SOUND_COUNT = 104
+FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 52)
+EXPECTED_SOUND_COUNT = 111
 MUSIC_MIN_MS = 10_000
 
 # Muestras que el port necesita aunque ningún evento de los frames portados
