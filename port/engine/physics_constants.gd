@@ -3108,3 +3108,67 @@ const OSCILLATING_SPIKES_AMPLITUDE := 48
 const OSCILLATING_SPIKES_ANGLE_MOD := 360
 const OSCILLATING_SPIKES_STEP := 1
 const OSCILLATING_SPIKES_STEP_FAST := 2
+
+# --- A443: cintas, ruedas que lanzan y suelo que se atraviesa por ángulo ------
+
+## Cintas (A1 #1428-#1429; A2 #1603-#1606): [ancho, alto, hotspot x, hotspot y,
+## empuje en px/tick (+ derecha)]. 'ConveyerRight 3' (calificador 15) no empuja.
+const CONVEYOR_SPECS := {
+	"ConveyerRight": [128, 32, 0, 0, 2],
+	"ConveyerLeft": [128, 32, 0, 0, -2],
+	"Conveyerrightsmall": [196, 32, -60, 0, 2],
+	"ConveyerLeft 2": [196, 32, -60, 0, -2],
+	"ConveyerRight 3": [539, 12, 269, 6, 0],
+}
+const CONVEYOR_ONE_WAY_NAME := "ConveyerRight 3"
+
+## Ruedas (116 x 116, hotspot en el centro). ESTIMADO: la máscara es un disco.
+const SPIN_WHEEL_RADIUS := 58
+## Enfriamiento B tras lanzar (A1 #103, #110-#111).
+const SPIN_WHEEL_COOLDOWN_TICKS := 20
+## Lanzamientos en el orden de los eventos: [sensores que tocan, exige vy >= 0,
+## vx, vy] en px/tick. La primera fila que se cumple gana.
+## 'spinwheelleft' (A1 #103-#109; A2 #41-#47).
+const SPIN_WHEEL_LEFT_LAUNCHES := [
+	[["bottom", "right_edge"], true, -7, 5],
+	[["bottom", "left_edge"], true, -5, -8],
+	[["bottom"], true, -8, -2],
+	[["left"], false, -2, -11],
+	[["top", "right"], false, 3, 5],
+	[["top"], false, 7, 0],
+	[["left", "top"], false, 3, -8],
+]
+## 'spinwheelright' (A1 #112-#118; A2 #50-#56).
+const SPIN_WHEEL_RIGHT_LAUNCHES := [
+	[["bottom", "right_edge"], true, 5, -8],
+	[["bottom", "left_edge"], true, 7, 5],
+	[["bottom"], true, 8, -2],
+	[["right"], false, 2, -11],
+	[["top", "right"], false, -3, -8],
+	[["top"], false, -7, 0],
+	[["left", "top"], false, -3, 5],
+]
+const SPIN_WHEEL_SOUND := "Launched"
+## Aceleradores 'spinwheelright 2' / 'spinwheelrleft 2' (A2 #59-#63), px/tick:
+## velocidad mínima, umbral del impulso e impulso (una vez por contacto).
+const SPIN_WHEEL_BOOST_MIN_SPEED := 10
+const SPIN_WHEEL_BOOST_ABOVE := 8
+const SPIN_WHEEL_BOOST_ADD := 4
+## ESTIMADO: sensores del jugador (no están en el layout). BottomBig a los pies,
+## esquinas de los pies, LeftBig / RightBig a (±12, -2) y TopBig 11x11 en (0, -13).
+const SPIN_WHEEL_BOTTOM_HALF := Vector2i(8, 2)
+const SPIN_WHEEL_EDGE_HALF := 1
+const SPIN_WHEEL_SIDE_OFFSET := Vector2i(12, -2)
+const SPIN_WHEEL_SIDE_HALF := Vector2i(2, 8)
+
+## Suelo que se atraviesa: [ancho, alto, hotspot x, hotspot y, Y de la superficie
+## en el borde izquierdo, en el derecho], desde la esquina de la imagen.
+const ANGLE_GROUND_SPECS := {
+	"anglethroughground": [128, 129, 82, 167, 33, 0],
+	"Active 69": [128, 96, 0, 0, 0, 0],
+}
+## 'Active 69' solo tiene eventos en este acto (A1 #91-#92).
+const ANGLE_GROUND_SLOPE_NAME := "Active 69"
+const ANGLE_GROUND_SLOPE_ACT := 1
+## ESTIMADO: grosor del tablón, para solapes y relleno bajo la superficie.
+const ANGLE_GROUND_THICKNESS := 12
