@@ -3,8 +3,8 @@ extends BossActor
 ## Sonic (la persecución es sobre la tabla). No tiene golpes ni puntos.
 ## Eventos #109-#140, #296, #297, #313-#318, #2731, #2734.
 ##
-## Metal y la embestida se mueven respecto a la vista (rel_*); la bomba, la onda
-## y los restos, en el mundo. x / y son el hotspot.
+## Metal, la entrada ('Active 68') y la bomba se mueven respecto a la vista
+## (rel); la onda y los restos, en el mundo. x / y son el hotspot.
 
 ## Disparadores del layout que necesita (ZoneRules.trigger_types). Los suyos
 ## traen `behavior` y no `trigger_type`: llegan por la lista inerte.
@@ -17,25 +17,31 @@ const SPAWN_BEHAVIOR := "metal_sonic_spawn"
 const OFF_BEHAVIOR := "metal_sonic_off"
 const CHARGE_BEHAVIOR := "metal_sonic_attack_start"
 
-enum Phase { IDLE, ENTER, PLACE, BOMB, LEAVE }
+## ENTER: 'Active 68' cruza el cielo. PLACE: Metal entra con la bomba. BOMB: la
+## suelta. TURN: se gira. LEAVE: se va.
+enum Phase { IDLE, ENTER, PLACE, BOMB, TURN, LEAVE }
 
 var phase := Phase.IDLE
 ## Ticks dentro de la fase.
 var phase_ticks := 0
 ## Posición de Metal respecto a la esquina de la vista.
 var rel := Vector2i.ZERO
+## Cuánto ha subido al irse.
+var rise := 0
+## Ángulo del vaivén, en grados.
+var bob_angle := 0
 ## Disparadores 'create metal sonic' sin usar.
 var spawn_rects: Array[Rect2i] = []
 var off_rects: Array[Rect2i] = []
 var charge_rects: Array[Rect2i] = []
-## true tras tocar 'Destroy Metal Sonic'.
-var spawns_off := false
-## {x, y, y_10, vy_5, spin_5, angle_5, angle} o vacío.
+## {x, y, age} de 'Active 68' o vacío.
+var entry := {}
+## {dropped, rel_x, rel_y, x, y, vy_5, spin_5, angle_5, angle} o vacío.
 var bomb := {}
-## {x, y, ticks, hit} o vacío.
+## {x, y} o vacío.
 var blast := {}
 var debris: Array[Dictionary] = []
-## {rel_x, x, y, id, hit} o vacío.
+## {p, x, y, rise, hit} o vacío.
 var charge := {}
 var shake_ticks := 0
 var shake := Vector2i.ZERO
@@ -43,6 +49,7 @@ var shake := Vector2i.ZERO
 var _charge_id := -1
 var _all_spawns: Array[Rect2i] = []
 var _all_charges: Array[Rect2i] = []
+var _all_offs: Array[Rect2i] = []
 
 
 ## Crea el jefe con sus piezas de `inert` y las quita de la lista; [] si no sale.
@@ -65,7 +72,7 @@ static func claim(inert: Array, params: Dictionary, character: int) -> Array:
 		elif behavior == SPAWN_BEHAVIOR:
 			boss._all_spawns.append(Rect2i(pos - C.METAL_SPAWN_HOT, C.METAL_SPAWN_SIZE))
 		elif behavior == OFF_BEHAVIOR:
-			boss.off_rects.append(Rect2i(pos - C.METAL_OFF_HOT, C.METAL_OFF_SIZE))
+			boss._all_offs.append(Rect2i(pos - C.METAL_OFF_HOT, C.METAL_OFF_SIZE))
 		elif behavior == CHARGE_BEHAVIOR:
 			boss._all_charges.append(Rect2i(pos - C.METAL_CHARGE_TRIGGER_HOT, C.METAL_CHARGE_TRIGGER_SIZE))
 		elif type != BOMB_TYPE:
@@ -104,8 +111,14 @@ func layout_ids() -> Array:
 
 
 func visible_parts() -> Array:
+	var anim := 0
+	if phase == Phase.TURN:
+		anim = 1
+	elif phase == Phase.LEAVE:
+		anim = 2
 	var out: Array = [{"key": get_instance_id(), "id": id, "x": x, "y": y,
-		"shown": phase != Phase.IDLE, "direction": DIR_RIGHT}]
+		"shown": phase != Phase.IDLE and phase != Phase.ENTER, "anim": anim,
+		"direction": DIR_RIGHT}]
 	if _charge_id >= 0:
 		out.append({"key": "pp_metal_charge", "id": _charge_id, "x": charge.get("x", 0),
 			"y": charge.get("y", 0), "shown": not charge.is_empty(), "direction": DIR_RIGHT,
@@ -115,6 +128,9 @@ func visible_parts() -> Array:
 
 func effect_mirrors() -> Array:
 	var out: Array = []
+	if not entry.is_empty():
+		out.append({"item": entry, "handle": C.METAL_ENTRY_HANDLE, "direction": DIR_RIGHT,
+			"x": entry["x"], "y": entry["y"], "age": entry["age"]})
 	if not bomb.is_empty():
 		out.append({"item": bomb, "handle": C.METAL_BOMB_HANDLE, "direction": DIR_RIGHT,
 			"x": bomb["x"], "y": bomb["y"], "angle": bomb["angle"]})
@@ -140,9 +156,12 @@ func reset_fight() -> void:
 	phase = Phase.IDLE
 	phase_ticks = 0
 	rel = Vector2i.ZERO
+	rise = 0
+	bob_angle = 0
 	spawn_rects = _all_spawns.duplicate()
+	off_rects = _all_offs.duplicate()
 	charge_rects = _all_charges.duplicate()
-	spawns_off = false
+	entry = {}
 	bomb = {}
 	blast = {}
 	debris = []
@@ -157,8 +176,8 @@ func step(level: Node) -> void:
 	var view := Rect2i(Vector2i(level.camera.cam_x, level.camera.view_y()),
 		level.camera.screen_size())
 	_step_triggers(level, view)
-	_step_body(level, view)
-	_step_bomb(level)
+	_step_body(view)
+	_step_bomb(level, view)
 	_step_blast(level)
 	_step_debris(level, view)
 	_step_charge(level, view)
@@ -172,12 +191,24 @@ func _step_triggers(level: Node, view: Rect2i) -> void:
 		var box := LevelTriggers.player_box(p)
 		for r: Rect2i in off_rects:
 			if box.intersects(r):
-				spawns_off = true
-		if not spawns_off and phase == Phase.IDLE and _consume(spawn_rects, box):
-			_enter(view)
-		if charge.is_empty() and _consume(charge_rects, box):
-			charge = {"rel_x": -C.METAL_CHARGE_SIZE.x, "x": view.position.x - C.METAL_CHARGE_SIZE.x,
-				"y": view.position.y + C.METAL_CHARGE_VIEW_DY, "hit": {}}
+				_switch_off()
+				break
+		# #109: el disparador se gasta aunque Metal ya esté en marcha.
+		if _consume(spawn_rects, box) and phase == Phase.IDLE:
+			_enter()
+		if charge.is_empty() and p.xsp > 0 and _consume(charge_rects, box):
+			charge = {"p": p, "x": p.pixel_x(), "y": view.end.y + C.METAL_CHARGE_VIEW_DY,
+				"rise": 0, "hit": {}}
+			sound_requested.emit(C.METAL_SOUND_ENTRY)
+
+
+## #139: no habrá más entradas; la que aún cruza el cielo se cancela.
+func _switch_off() -> void:
+	spawn_rects.clear()
+	off_rects.clear()
+	if phase == Phase.ENTER:
+		entry = {}
+		_set_phase(Phase.IDLE)
 
 
 ## Quita de rects el primero que toca box. Cada disparador sirve una vez.
@@ -194,91 +225,130 @@ func _set_phase(next: Phase) -> void:
 	phase_ticks = 0
 
 
-func _enter(view: Rect2i) -> void:
+func _enter() -> void:
 	_set_phase(Phase.ENTER)
-	rel = C.METAL_ENTRY_OFFSET
-	x = view.position.x + rel.x
-	y = view.position.y + rel.y
+	entry = {"x": 0, "y": 0, "age": 0}
 	sound_requested.emit(C.METAL_SOUND_ENTRY)
 
 
-## Entrada, colocación, espera de la bomba y retirada.
-func _step_body(level: Node, view: Rect2i) -> void:
+func _bob() -> float:
+	return cos(deg_to_rad(bob_angle)) * C.METAL_BOB_RADIUS
+
+
+func _step_body(view: Rect2i) -> void:
+	bob_angle = (bob_angle + C.METAL_BOB_SPEED) % 360
 	if phase == Phase.IDLE:
 		return
 	phase_ticks += 1
-	if phase == Phase.ENTER:
-		rel += C.METAL_ENTRY_STEP
-	elif phase == Phase.PLACE and phase_ticks <= C.METAL_PLACE_TICKS:
-		rel.x -= C.METAL_PLACE_SPEED
-	elif phase == Phase.LEAVE:
-		rel.x -= C.METAL_LEAVE_SPEED
+	match phase:
+		Phase.ENTER:
+			_step_entry(view)
+		Phase.PLACE:
+			if phase_ticks <= C.METAL_PLACE_TICKS:
+				rel.x -= C.METAL_PLACE_SPEED
+				bomb["rel_x"] -= C.METAL_PLACE_SPEED
+			if phase_ticks >= C.METAL_PLACE_TICKS + C.METAL_DROP_DELAY_TICKS:
+				_drop_bomb()
+		Phase.BOMB:
+			# #120: se gira cuando la bomba empieza a caer (o ya no está).
+			if bomb.is_empty() or bomb["vy_5"] > 0:
+				_set_phase(Phase.TURN)
+		Phase.TURN:
+			if phase_ticks >= C.METAL_TURN_TICKS:
+				_set_phase(Phase.LEAVE)
+		Phase.LEAVE:
+			rel.x -= C.METAL_LEAVE_SPEED
+			rise += C.METAL_LEAVE_RISE
+			if phase_ticks >= C.METAL_LEAVE_TICKS:
+				_finish()
+	rel.y = floori(C.METAL_BODY_VIEW_DY + _bob()) - rise
 	x = view.position.x + rel.x
 	y = view.position.y + rel.y
-	if phase == Phase.ENTER and phase_ticks >= C.METAL_ENTRY_TICKS:
-		_set_phase(Phase.PLACE)
-	elif phase == Phase.PLACE and phase_ticks >= C.METAL_PLACE_TICKS + C.METAL_DROP_DELAY_TICKS:
-		_drop_bomb()
-	elif phase == Phase.BOMB and bomb.is_empty():
-		# La bomba cayó fuera del mapa sin tocar terreno.
-		_set_phase(Phase.LEAVE)
-	elif phase == Phase.LEAVE and phase_ticks >= C.METAL_LEAVE_TICKS:
-		_set_phase(Phase.IDLE)
-	elif phase == Phase.BOMB:
-		_check_impact(level)
+
+
+## 'Active 68' cruza el cielo; al acabar salen Metal y la bomba por la derecha.
+func _step_entry(view: Rect2i) -> void:
+	var at := view.position + C.METAL_ENTRY_OFFSET + C.METAL_ENTRY_STEP * phase_ticks
+	entry["x"] = at.x
+	entry["y"] = at.y
+	entry["age"] = phase_ticks
+	if phase_ticks < C.METAL_ENTRY_TICKS:
+		return
+	entry = {}
+	_set_phase(Phase.PLACE)
+	rise = 0
+	rel.x = view.size.x + C.METAL_BODY_RIGHT_DX
+	bomb = {"dropped": false, "rel_x": rel.x + C.METAL_BOMB_HELD_DX, "rel_y": 0, "x": 0, "y": 0,
+		"vy_5": 0, "spin_5": 0, "angle_5": 0, "angle": 0}
+
+
+## #124: tras el último disparador desaparecen también la bomba y la onda.
+func _finish() -> void:
+	_set_phase(Phase.IDLE)
+	if spawn_rects.is_empty():
+		bomb = {}
+		blast = {}
 
 
 func _drop_bomb() -> void:
 	_set_phase(Phase.BOMB)
-	bomb = {"x": x, "y": y, "y_10": y * C.METAL_BOMB_Y_UNIT, "vy_5": C.METAL_BOMB_VY_START_5,
-		"spin_5": 0, "angle_5": 0, "angle": 0}
+	bomb["dropped"] = true
+	bomb["vy_5"] = C.METAL_BOMB_VY_START_5
 	sound_requested.emit(C.METAL_SOUND_DROP)
 
 
-func _step_bomb(level: Node) -> void:
-	# El tick en que se suelta no se mueve.
-	if bomb.is_empty() or (phase == Phase.BOMB and phase_ticks == 0):
+func _step_bomb(level: Node, view: Rect2i) -> void:
+	if bomb.is_empty():
 		return
-	bomb["x"] -= C.METAL_BOMB_SPEED_X
-	bomb["y_10"] += bomb["vy_5"]
-	bomb["y"] = floori(float(bomb["y_10"]) / C.METAL_BOMB_Y_UNIT)
+	if bomb["dropped"]:
+		_fall_bomb()
+	else:
+		bomb["rel_y"] = floori(C.METAL_BOMB_HELD_DY + _bob())
+	bomb["x"] = view.position.x + bomb["rel_x"]
+	bomb["y"] = view.position.y + bomb["rel_y"]
+	if not bomb["dropped"]:
+		return
+	if bomb["y"] > level.collision_map.height_px:
+		bomb = {}
+	elif Signpost.solid_at(level.collision_map, bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
+		_explode(level)
+
+
+## #118/#119/#127/#128. La posición de Fusion es entera: cada tick trunca.
+func _fall_bomb() -> void:
+	bomb["rel_x"] -= C.METAL_BOMB_SPEED_X
+	bomb["rel_y"] += floori(float(bomb["vy_5"]) / C.METAL_BOMB_Y_UNIT)
 	bomb["vy_5"] = mini(bomb["vy_5"] + C.METAL_BOMB_GRAVITY_5, C.METAL_BOMB_VY_MAX_5)
 	bomb["spin_5"] = mini(bomb["spin_5"] + C.METAL_BOMB_SPIN_ACCEL_5, C.METAL_BOMB_SPIN_MAX_5)
 	bomb["angle_5"] = (bomb["angle_5"] + bomb["spin_5"]) % (360 * C.METAL_BOMB_ANGLE_UNIT)
-	bomb["angle"] = bomb["angle_5"] / C.METAL_BOMB_ANGLE_UNIT
-	if bomb["y"] > level.collision_map.height_px:
-		bomb = {}
+	# El original resta el giro (horario).
+	bomb["angle"] = posmod(-(bomb["angle_5"] / C.METAL_BOMB_ANGLE_UNIT), 360)
 
 
-## Bomba cayendo sobre terreno: sacudida, sonido, restos y onda.
-func _check_impact(level: Node) -> void:
-	if bomb.is_empty() or bomb["vy_5"] <= 0 or not Signpost.solid_at(level.collision_map,
-			bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
-		return
+## #126: sacudida, sonido, restos y onda.
+func _explode(level: Node) -> void:
 	var at := Vector2i(bomb["x"], bomb["y"])
 	bomb = {}
 	shake_ticks = C.METAL_SHAKE_TICKS
 	sound_requested.emit(C.METAL_SOUND_IMPACT)
-	blast = {"x": at.x, "y": at.y, "ticks": 0, "hit": {}}
+	blast = {"x": at.x, "y": at.y}
 	for i in C.METAL_DEBRIS_COUNT:
 		var vx: int = level.next_random(C.METAL_DEBRIS_VX_RAND) - C.METAL_DEBRIS_VX_RAND / 2
 		var vy: int = C.METAL_DEBRIS_VY_BASE + level.next_random(C.METAL_DEBRIS_VY_RAND)
 		debris.append({"x": at.x, "y": at.y, "y_5": at.y * C.METAL_DEBRIS_FIFTHS, "vx": vx,
 			"vy_5": -vy * C.METAL_DEBRIS_FIFTHS})
-	_set_phase(Phase.LEAVE)
 
 
-## La onda lanza una vez a cada jugador que la toca.
+## #137: la onda lanza al primero que la toca y desaparece.
 func _step_blast(level: Node) -> void:
 	if blast.is_empty():
 		return
 	var rect := Rect2i(Vector2i(blast["x"], blast["y"]) - C.METAL_BLAST_HOT, C.METAL_BLAST_SIZE)
 	for p: Player in level.players:
-		if _touches(p, rect, blast["hit"]):
+		if _touches(p, rect):
 			_throw(p, p.xsp, C.METAL_BLAST_LAUNCH_YSP)
-	blast["ticks"] += 1
-	if blast["ticks"] >= C.METAL_BLAST_TICKS:
-		blast = {}
+			blast = {}
+			return
 
 
 func _step_debris(level: Node, view: Rect2i) -> void:
@@ -293,29 +363,27 @@ func _step_debris(level: Node, view: Rect2i) -> void:
 	debris = keep
 
 
-## 'metal attack!': cruza la vista y derriba a quien toca.
+## #313-#316: 'metal attack!' sube desde abajo en la x del jugador y lo derriba.
 func _step_charge(level: Node, view: Rect2i) -> void:
 	if charge.is_empty():
 		return
-	charge["rel_x"] += C.METAL_CHARGE_SPEED
-	charge["x"] = view.position.x + charge["rel_x"]
-	charge["y"] = view.position.y + C.METAL_CHARGE_VIEW_DY
+	charge["rise"] += C.METAL_CHARGE_SPEED
+	if is_instance_valid(charge["p"]):
+		charge["x"] = charge["p"].pixel_x()
+	charge["y"] = view.end.y + C.METAL_CHARGE_VIEW_DY - charge["rise"]
 	var rect := Rect2i(Vector2i(charge["x"], charge["y"]) - C.METAL_CHARGE_HOT, C.METAL_CHARGE_SIZE)
 	for p: Player in level.players:
-		if PlayerHealth.can_be_hurt(p) and _touches(p, rect, charge["hit"]):
+		if p.xsp > 0 and PlayerHealth.can_be_hurt(p) and not charge["hit"].has(p.get_instance_id()) \
+				and _touches(p, rect):
+			charge["hit"][p.get_instance_id()] = true
 			_throw(p, C.METAL_KNOCK_XSP, C.METAL_KNOCK_YSP)
 			sound_requested.emit(C.METAL_SOUND_HURT)
-	if charge["rel_x"] > view.size.x + C.METAL_CHARGE_SIZE.x:
+	if charge["y"] < view.position.y - C.METAL_CHARGE_END_MARGIN:
 		charge = {}
 
 
-## true la primera vez que p toca rect; `hit` recuerda a quién ya tocó.
-static func _touches(p: Player, rect: Rect2i, hit: Dictionary) -> bool:
-	if not _alive(p) or hit.has(p.get_instance_id()) \
-			or not LevelTriggers.character_sensor_box(p).intersects(rect):
-		return false
-	hit[p.get_instance_id()] = true
-	return true
+static func _touches(p: Player, rect: Rect2i) -> bool:
+	return _alive(p) and LevelTriggers.character_sensor_box(p).intersects(rect)
 
 
 static func _throw(p: Player, xsp: int, ysp: int) -> void:

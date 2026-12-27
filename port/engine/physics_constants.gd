@@ -2342,8 +2342,8 @@ const FIRE_ICE_CRAB_SHOT_DEFLECT_ICE_SPEED := 5
 const FIRE_ICE_CRAB_SHOT_DEFLECT_FIRE_SPEED := 21
 
 # --- Peak Panic: Metal Sonic del Acto 2 (A397; docs/eventos/peak-panic-objetos.md) ---
-# Eventos #109-#140, #296, #297, #313-#318, #2731, #2734. HIPÓTESIS = dato que la
-# guía no da (no hay volcado ev12 a mano).
+# Eventos #109-#140, #296, #297, #313-#318, #2731, #2734. HIPÓTESIS = dato que ni
+# la guía ni el volcado del Acto 2 dan.
 
 ## Cajas de los disparadores (imágenes 6645, 572 y 5398): tamaño y hotspot.
 const METAL_SPAWN_SIZE := Vector2i(55, 461)
@@ -2352,30 +2352,45 @@ const METAL_OFF_SIZE := Vector2i(124, 64)
 const METAL_OFF_HOT := Vector2i(62, 32)
 const METAL_CHARGE_TRIGGER_SIZE := Vector2i(28, 462)
 const METAL_CHARGE_TRIGGER_HOT := Vector2i(14, 231)
-## HIPÓTESIS: sitio de entrada respecto a la esquina de la vista.
-const METAL_ENTRY_OFFSET := Vector2i(-60, -80)
-## Entrada: x + 2, y + 1 por tick durante 200 ticks.
+## Entrada de 'Active 68' (#110, #125): sale de (izquierda + 185, arriba - 40),
+## x + 2, y + 1 por tick durante 200 ticks.
+const METAL_ENTRY_OFFSET := Vector2i(185, -40)
 const METAL_ENTRY_TICKS := 200
 const METAL_ENTRY_STEP := Vector2i(2, 1)
+const METAL_ENTRY_HANDLE := 1571
+## Metal sale a 50 px del borde derecho (#125), a 40 px del borde superior con un
+## vaivén de 4 px y 3 grados por tick (#115).
+const METAL_BODY_RIGHT_DX := 50
+const METAL_BODY_VIEW_DY := 40
+const METAL_BOB_RADIUS := 4
+const METAL_BOB_SPEED := 3
+## La bomba que lleva: en x a -16 (#125; HIPÓTESIS: respecto a Metal) y a
+## arriba + 30 con el mismo vaivén (#116).
+const METAL_BOMB_HELD_DX := -16
+const METAL_BOMB_HELD_DY := 30
 ## Colocación: x - 1 por tick 70 ticks; 40 ticks después suelta la bomba.
 const METAL_PLACE_TICKS := 70
 const METAL_DROP_DELAY_TICKS := 40
 const METAL_PLACE_SPEED := 1
-## Retirada: x - 4 por tick, fuera a los 80 ticks.
+## Con la bomba ya cayendo espera 30 ticks (#121, #122) y se va: x - 4 por tick y
+## sube 2 por tick hasta 80 px (#123, #124).
+const METAL_TURN_TICKS := 30
 const METAL_LEAVE_SPEED := 4
-const METAL_LEAVE_TICKS := 80
+const METAL_LEAVE_RISE := 2
+const METAL_LEAVE_TICKS := 40
 const METAL_SOUND_ENTRY := "dash"
 const METAL_SOUND_DROP := "Something is falling"
 const METAL_SOUND_IMPACT := "S3K_4E"
 const METAL_SOUND_HURT := "Sound_Hurt"
 
-## Bomba: vy = -3, +0,2 hasta 10 (en quintos), y += vy / 2 (en décimas), x - 1.
+## Bomba: vy = -3, +0,2 hasta 10 (en quintos), y += vy / 2 truncado a píxel
+## (vy en quintos / 10), x - 1. Relativa a la vista.
 const METAL_BOMB_VY_START_5 := -15
 const METAL_BOMB_GRAVITY_5 := 1
 const METAL_BOMB_VY_MAX_5 := 50
 const METAL_BOMB_Y_UNIT := 10
 const METAL_BOMB_SPEED_X := 1
-## Giro hasta 8 grados/tick, en quintos. HIPÓTESIS: acelera 0,2 por tick.
+## Giro que acelera 0,2 por tick hasta 8 grados/tick (#127, #128), en quintos.
 const METAL_BOMB_SPIN_ACCEL_5 := 1
 const METAL_BOMB_SPIN_MAX_5 := 40
 const METAL_BOMB_ANGLE_UNIT := 5
@@ -2387,10 +2402,10 @@ const METAL_BOMB_HANDLE := 1570
 const METAL_SHAKE_TICKS := 150
 const METAL_SHAKE_RAND := FANG_SHAKE_RAND
 const METAL_SHAKE_OFFSET := FANG_SHAKE_OFFSET
-## Onda 'bombexplode' (imagen 6646). HIPÓTESIS: dura 30 ticks sin crecer.
+## Onda 'bombexplode' (imagen 6646): queda hasta que la tocan (#137) o se va el
+## último Metal (#124). HIPÓTESIS: fija en el mundo.
 const METAL_BLAST_SIZE := Vector2i(28, 28)
 const METAL_BLAST_HOT := Vector2i(14, 19)
-const METAL_BLAST_TICKS := 30
 const METAL_BLAST_HANDLE := 1729
 ## La onda lanza al jugador con vy = -10 px/tick.
 const METAL_BLAST_LAUNCH_YSP := -0xA00
@@ -2405,9 +2420,11 @@ const METAL_DEBRIS_FIFTHS := 5
 const METAL_DEBRIS_GRAVITY_5 := 1
 const METAL_DEBRIS_MARGIN := 32
 
-## Embestida: 8 px/tick a la altura de la vista + 50.
+## Embestida (#313-#316): en la x del jugador, desde abajo + 50, sube 8 px/tick y
+## desaparece 100 px por encima de la vista.
 const METAL_CHARGE_SPEED := 8
 const METAL_CHARGE_VIEW_DY := 50
+const METAL_CHARGE_END_MARGIN := 100
 ## 'metal attack!' (imagen 6643).
 const METAL_CHARGE_SIZE := Vector2i(29, 66)
 const METAL_CHARGE_HOT := Vector2i(9, 30)
