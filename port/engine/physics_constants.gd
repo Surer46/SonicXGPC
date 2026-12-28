@@ -3384,3 +3384,107 @@ const OSCILLATING_BLADE_SPECS := {
 	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
 	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
 }
+
+# --- Jefe del taladro y los discos (A450) ---
+
+## A1 #2142: 'Active 64' O. #2174: N = 40 tras cada golpe.
+const DRILL_BOSS_HITS := 6
+const DRILL_BOSS_HIT_INVULN := 40
+## A1 #2140 / #2141 (música) y sonidos de #2170, #2172, #2202 y #2205.
+const DRILL_BOSS_MUSIC := "boss"
+const DRILL_BOSS_MUSIC_VOLUME := 70
+const DRILL_BOSS_SOUND_HIT := "2c"
+const DRILL_BOSS_SOUND_BOOM := "39lo"
+const DRILL_BOSS_SOUND_SHOT := "Shoot1"
+const DRILL_BOSS_SOUND_IMPACT := "Impact1"
+const DRILL_BOSS_SOUND_RUMBLE := "Rumbling"
+## A1 #2147-#2151: baja 120 px, espera H > 60, y = A + sin(C) * 3 - 20,
+## x = B + sin(I) * 30; C += 2 mientras el brazo no está extendido del todo.
+const DRILL_BOSS_DESCENT := 120
+const DRILL_BOSS_FIGHT_DELAY := 60
+const DRILL_BOSS_SWAY := 30
+const DRILL_BOSS_BOB := 3
+const DRILL_BOSS_BOB_STEP := 2
+const DRILL_BOSS_LIFT := 20
+## A1 #2156-#2167: ciclo S. Vaivén y discos (Q > 200) con S < 700, brazo en
+## 760 < S < 960, retracción desde S > 960, disparo en S > 1060, subida en
+## 1160 < S < 1210 y vuelta a empezar en S > 1240.
+const DRILL_BOSS_SWAY_UNTIL := 700
+const DRILL_BOSS_DISK_EVERY := 200
+const DRILL_BOSS_EXTEND_FROM := 760
+const DRILL_BOSS_EXTEND_UNTIL := 960
+const DRILL_BOSS_EXTENSION := 136
+const DRILL_BOSS_EXTEND_STEP := 4
+const DRILL_BOSS_RETRACT_DROP := 3
+const DRILL_BOSS_FIRE_AT := 1060
+const DRILL_BOSS_RISE_FROM := 1160
+const DRILL_BOSS_RISE_UNTIL := 1210
+const DRILL_BOSS_RISE_STEP := 2
+const DRILL_BOSS_CYCLE_END := 1240
+## A1 #2170: Player_Others M = 30. Amplitud ESTIMADA.
+const DRILL_BOSS_SHAKE_TICKS := 30
+const DRILL_BOSS_SHAKE_RAND := 8
+## A1 #2210: taladro en Y + 5 + X; pistón con escala vertical X + 10.
+const DRILL_BOSS_HEAD_DY := 5
+const DRILL_BOSS_PISTON_SCALE_BASE := 10
+## Cajas de 'Active 64' (imágenes 4245 / 4274) y 'Active object 3' (2592 / 5597).
+const DRILL_BOSS_BODY_SIZE := Vector2i(67, 60)
+const DRILL_BOSS_BODY_HOT_RIGHT := Vector2i(36, 26)
+const DRILL_BOSS_BODY_HOT_LEFT := Vector2i(30, 26)
+const DRILL_BOSS_HEAD_SIZE := Vector2i(58, 55)
+const DRILL_BOSS_HEAD_HOT_RIGHT := Vector2i(25, 22)
+const DRILL_BOSS_HEAD_HOT_LEFT := Vector2i(32, 22)
+## A1 #2173-#2177 y #2198 / #2199.
+const DRILL_BOSS_ANIM_NORMAL := 0
+const DRILL_BOSS_ANIM_HURT := 1
+const DRILL_BOSS_HEAD_ANIM_NORMAL := 0
+const DRILL_BOSS_HEAD_ANIM_HURT := 2
+const DRILL_BOSS_HEAD_ANIM_OUT := 1
+const DRILL_BOSS_HEAD_ANIM_OUT_HURT := 5
+## A1 #2157-#2161 y #2145: 'bossdisk' (imagen 6482, igual que las sierras
+## 'Active 88'), R = Random(2) + 1. speed 20 = 2,5 px/tick (ESTIMADO).
+const DRILL_BOSS_DISK_SIDES := 2
+const DRILL_BOSS_DISK_LEFT := Vector2i(14018, 639)
+const DRILL_BOSS_DISK_RIGHT := Vector2i(14459, 639)
+const DRILL_BOSS_DISK_SPEED := 640
+const DRILL_BOSS_DISK_MAX_X := 14600
+const DRILL_BOSS_DISK_MIN_X := 11350
+const DRILL_BOSS_DISK_SIZE := Vector2i(64, 64)
+const DRILL_BOSS_DISK_HOT := Vector2i(32, 32)
+## A1 #2172: 'Active 93', '94', '95', '97' y '96' respecto a 'Active object 3'.
+const DRILL_BOSS_SHARD_OFFSETS: Array[Vector2i] = [Vector2i(1, 16), Vector2i(12, 16),
+	Vector2i(-5, 17), Vector2i(22, 14), Vector2i(-13, 9)]
+## ESTIMADO (movimiento integrado sin confirmar): 3,75 px/tick hacia donde apunta
+## cada imagen; en subpíxeles.
+const DRILL_BOSS_SHARD_SPEEDS: Array[Vector2i] = [Vector2i(0, 960), Vector2i(367, 887),
+	Vector2i(-367, 887), Vector2i(679, 679), Vector2i(-679, 679)]
+const DRILL_BOSS_SHARD_SIZES: Array[Vector2i] = [Vector2i(5, 15), Vector2i(11, 18),
+	Vector2i(11, 18), Vector2i(13, 13), Vector2i(13, 13)]
+const DRILL_BOSS_SHARD_HOTS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(1, 2),
+	Vector2i(9, 1), Vector2i(1, 1), Vector2i(11, 1)]
+## A1 #2178: se borran al bajar de la vista + 50.
+const DRILL_BOSS_DESPAWN_MARGIN := 50
+## A1 #1602 / #1607: y = y0 + cos(B) * 50.
+const DRILL_BOSS_SAW_AMPLITUDE := 50
+## A1 #2188-#2194: rebotes del jugador, en subpíxeles.
+const DRILL_BOSS_BOUNCE_DOWN := 0x400
+const DRILL_BOSS_BOUNCE_X := 0x300
+const DRILL_BOSS_BOUNCE_SIDE_Y := -0x200
+const DRILL_BOSS_BOUNCE_UP := -0x500
+## A1 #2200-#2207: derrota (P).
+const DRILL_BOSS_DEFEAT_FLASH := 80
+const DRILL_BOSS_DEFEAT_ESCAPE := 120
+const DRILL_BOSS_DEFEAT_END := 160
+const DRILL_BOSS_TIMER_SHORT_MS := 110
+const DRILL_BOSS_TIMER_LONG_MS := 200
+const DRILL_BOSS_EXPLOSION_AREA := Vector2i(64, 48)
+const DRILL_BOSS_EXPLOSION_DY := 15
+## A1 #168-#178: 'bossexplod'. Gira 3°/tick; estalla cayendo a más de 2 px/tick.
+const DRILL_BOSS_WRECK_SPIN := 3
+const DRILL_BOSS_WRECK_BURST_VY := 512
+const DRILL_BOSS_BURST_SHAKE_TICKS := 15
+const DRILL_BOSS_WRECK_3_AT := Vector2i(13, 4)
+const DRILL_BOSS_WRECK_1_AT := Vector2i(-5, 5)
+## ESTIMADO: gravedad de los restos y velocidad de los dos que suelta el primero.
+const DRILL_BOSS_WRECK_GRAVITY := 56
+const DRILL_BOSS_WRECK_SPEED := Vector2i(512, -1024)
