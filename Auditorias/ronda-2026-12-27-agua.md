@@ -1,9 +1,12 @@
 # Ronda agua
 
-- **Tareas:** 1 · cerradas 1 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 183 362
-- **Actualizado:** 2026-12-27 21:04
+- **Tareas:** 4 · cerradas 2 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 221 266
+- **Actualizado:** 2026-12-27 21:53
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
 | T472 | A479: el agua se ve: superficie animada y tinte de lo que queda debajo | aceptada | Claude Code 2 | 1 | 183 362 | 22203 files changed, 1303303 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T472.md) |
+| T482 | A490: el escudo de burbuja detiene el conteo de ahogo | aceptada | GPT Luna | 1 | 37 904 | 22262 files changed, 1311293 insertions(+), 10817 deletions(-) | [auditoría](auditoria-2026-12-27-T482.md) |
+| T484 | A491: respiraderos de burbujas para tomar aire, y el número del conteo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T484.md) |
+| T486 | A493: el escudo de fuego se va sin destello al entrar al agua | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T486.md) |
