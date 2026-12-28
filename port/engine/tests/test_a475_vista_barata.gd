@@ -124,23 +124,24 @@ func test_icer_soplo_muerto_se_oculta_una_vez() -> Variant:
 	var bad: Array = []
 	# La primera vez salen todos, ocultos, para fijar su orden; después, ninguno.
 	var first := _puff_parts(e)
-	if first != 2 * PhysicsConstants.ICER_PUFF_SLOTS:
+	if first != PhysicsConstants.ICER_PUFF_SLOTS:
 		bad.append("primera=%d" % first)
 	var idle := _puff_parts(e)
 	if idle != 0:
 		bad.append("inicial=%d" % idle)
+	var part := ICER.PART_UP if e.blows_up else ICER.PART_DOWN
 	var puff := ICER.Puff.new()
 	puff.x_sub = e.x << PhysicsConstants.SUBPIXEL_SHIFT
 	puff.y_sub = e.y << PhysicsConstants.SUBPIXEL_SHIFT
-	e.rising[0] = puff
-	var alive := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == ICER.PART_UP)
+	e.slots[0] = puff
+	var alive := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == part)
 	if alive.size() != 1 or not bool(alive[0]["shown"]):
 		bad.append("vivo=%s" % [alive])
-	e.rising[0] = null
-	var dying := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == ICER.PART_UP)
+	e.slots[0] = null
+	var dying := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == part)
 	if dying.size() != 1 or bool(dying[0]["shown"]):
 		bad.append("al morir=%s" % [dying])
-	var after := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == ICER.PART_UP)
+	var after := e.visible_parts().filter(func(d: Dictionary) -> bool: return d.get("part", "") == part)
 	if not after.is_empty():
 		bad.append("tras morir=%s" % [after])
 	var msg := str(bad)

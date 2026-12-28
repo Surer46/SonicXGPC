@@ -39,12 +39,29 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
+func mark_obj_gone(camera_x: int, view_width := C.OBJ_GONE_BASE_WIDTH) -> void:
+	super.mark_obj_gone(camera_x, view_width)
+	if not loaded:
+		_release_held()
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
-	for entries: Dictionary in [state.held, state.cooldown]:
-		for key: int in entries.keys():
-			if entries[key]["pad"] == id:
-				entries.erase(key)
+	_release_held()
+	for key: int in state.cooldown.keys():
+		if state.cooldown[key]["pad"] == id:
+			state.cooldown.erase(key)
+
+
+func _release_held() -> void:
+	for key: int in state.held.keys():
+		var entry: Dictionary = state.held[key]
+		if entry["pad"] != id:
+			continue
+		var p: Player = (entry["player"] as WeakRef).get_ref() as Player
+		if p != null and is_instance_valid(p):
+			p.bar_spin = false
+		state.held.erase(key)
 
 
 func step(level: Node) -> void:
@@ -67,7 +84,7 @@ func _try_catch(level: Node, p: Player) -> void:
 		return
 	if not _touches(p):
 		return
-	state.held[key] = {"pad": id, "tick": level.tick_count, "ysp": p.ysp}
+	state.held[key] = {"pad": id, "tick": level.tick_count, "ysp": p.ysp, "player": weakref(p)}
 	if p.on_object and p.standing_on != null:
 		(p.standing_on as LevelObject).set_standing(p, false)
 	p.standing_on = null
@@ -76,11 +93,13 @@ func _try_catch(level: Node, p: Player) -> void:
 	p.rolljumping = false
 	p.spindash = false
 	p.spring_launched = false
+	p.bar_spin = true
 
 
 func _hold(level: Node, p: Player) -> void:
 	var key := p.get_instance_id()
 	if p.dead or p.hurt or p.drowning:
+		p.bar_spin = false
 		state.held.erase(key)
 		return
 	p.grounded = false
@@ -95,6 +114,7 @@ func _hold(level: Node, p: Player) -> void:
 
 ## #1035 / #1036 / #1037.
 func _launch(level: Node, p: Player, saved: int) -> void:
+	p.bar_spin = false
 	p.ysp = clampi(saved * C.PP_LAUNCHER_BOOST_NUM / C.PP_LAUNCHER_BOOST_DEN,
 		C.PP_LAUNCHER_MAX_UP, C.PP_LAUNCHER_MAX_DOWN)
 	p.spring_launched = true

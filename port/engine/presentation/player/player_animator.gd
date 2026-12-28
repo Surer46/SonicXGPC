@@ -41,6 +41,7 @@ const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_VICTORY := 26    # fila 26: Y==90 (pose de fin de acto, #572; Player.victory_pose)
 const ANIM_RUN_FAST := 29  # fila 29: N==0 & Int(B)>7 & Y==2
+const ANIM_BAR_SPIN := 30  # fila 30: Y==50 (girando agarrado a la barra; Player.bar_spin)
 const ANIM_SPRING_UP := 14    # fila 14: Y∈{39,40} & G<0 (Player.spring_launched, ysp < 0)
 const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ysp >= 0)
 const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
@@ -504,7 +505,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_DROWN
 	if p.dead:
 		return ANIM_DEATH
-	if p.hurt:
+	if p.hurt or p.frozen:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
@@ -575,6 +576,8 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 ## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
 ## la caída es el estado Y = 9 del original, que dibuja la de daño.
 static func _anim_for_pose(p: Player) -> int:
+	if p.bar_spin:
+		return ANIM_BAR_SPIN
 	if p.super_form.transform_ticks > 0:
 		return ANIM_TRANSFORM
 	if p.board.pose == PlayerBoard.POSE_FALL:

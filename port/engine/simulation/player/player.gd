@@ -181,6 +181,8 @@ var hurt := false:
 var frozen := false
 ## En el retroceso del hielo: ni suena a daño ni deja invulnerabilidad.
 var ice_knocked := false
+## Girando agarrado a una barra que lanza (solo dibujo: la barra lo activa y lo suelta).
+var bar_spin := false
 ## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
 var gone := false
 ## Sin vidas: queda en la rutina 8 sin reaparecer.
@@ -372,9 +374,10 @@ func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	if dead or hurt or drowning:
 		in_roll_tunnel = false
-	if control_locked or in_roll_tunnel:
+	if control_locked or in_roll_tunnel or frozen:
 		# A14 (#2088): durante la cuenta de bonos el jugador no recibe entrada.
 		# A191 (#2045): tampoco dentro de un túnel.
+		# A488 (#48): tampoco mientras está congelado.
 		input = InputState.new()
 	if board.riding:
 		input = board.filter(input)
@@ -451,6 +454,8 @@ func _cancel_lost_states() -> void:
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if is_hanging() and (dead or hurt or drowning or control_locked):
 		release_hang()
+	if bar_spin and (dead or hurt or drowning):
+		bar_spin = false
 	# Daño, un resorte o un objeto sacan de la rampa.
 	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
 		ramp = null
@@ -474,6 +479,7 @@ func reset_abilities() -> void:
 	release_hang()
 	PlayerFreeze.thaw(self)
 	ice_knocked = false
+	bar_spin = false
 
 
 ## Ver PlayerRoll.enter_roll_tunnel.
