@@ -183,6 +183,9 @@ var frozen := false
 var ice_knocked := false
 ## Girando agarrado a una barra que lanza (solo dibujo: la barra lo activa y lo suelta).
 var bar_spin := false
+## Un objeto lo lleva: va quieto de pie y solo puede saltar. El objeto lo pone y
+## lo quita.
+var held_still := false
 ## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
 var gone := false
 ## Sin vidas: queda en la rutina 8 sin reaparecer.
@@ -379,6 +382,8 @@ func step() -> void:
 		# A191 (#2045): tampoco dentro de un túnel.
 		# A488 (#48): tampoco mientras está congelado.
 		input = InputState.new()
+	elif held_still:
+		input = InputState.make(false, false, false, false, input.jump_pressed, input.jump_held)
 	if board.riding:
 		input = board.filter(input)
 	last_input = input
@@ -480,6 +485,7 @@ func reset_abilities() -> void:
 	PlayerFreeze.thaw(self)
 	ice_knocked = false
 	bar_spin = false
+	held_still = false
 
 
 ## Ver PlayerRoll.enter_roll_tunnel.

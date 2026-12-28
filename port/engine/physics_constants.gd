@@ -2586,7 +2586,11 @@ const ICE_PISTON_GRAVITY := 38
 const ICE_PISTON_MAX_FALL := 5 * SUBPIXELS_PER_PIXEL
 ## Alto de 'icerup' (imagen 3871, hotspot arriba: 30 x 18).
 const ICE_PISTON_EMITTER_HALF_W := 15
-## Golpe y tapa solo cerca del jugador: +-250 x / +-500 y (A1 #2448-#2449).
+## Cuenco de la imagen 3280 (pistón y columpio): paredes y distancia del borde
+## al piso.
+const BOWL_WALL := 13
+const BOWL_DEPTH := 21
+## El golpe suena solo cerca del jugador: +-250 x / +-500 y (A1 #2448).
 const ICE_PISTON_NEAR_X := 250
 const ICE_PISTON_NEAR_Y := 500
 const ICE_PISTON_SOUND_LAND := "Impact1"

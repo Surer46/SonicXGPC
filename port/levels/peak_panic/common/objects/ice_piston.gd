@@ -1,8 +1,8 @@
 extends ZoneObject
 ## Pistón de hielo, 'Wrecking Ball base1/2' (A392; A1 #2424-#2425 y #2443-#2458,
 ## A2 #35-#36 y #54-#69). Los soplos hacia arriba lo levantan, cae hasta su
-## 'icerup', aplasta a quien tenga debajo y es sólido. La tapa ('cover') es
-## decoración que se pone encima cuando el jugador está cerca.
+## 'icerup', aplasta a quien tenga debajo y es un cuenco sólido. La tapa
+## ('cover') va siempre encima, por delante de quien está dentro.
 ##
 ## Defectos del original corregidos: cada pistón tiene su tapa (allí había una
 ## sola para todos) y el golpe suena al caer (allí #2447 borraba la marca antes
@@ -20,13 +20,15 @@ const RESTS := {"Wrecking Ball base1": "icerup1", "Wrecking Ball base2": "icerup
 
 class Piston:
 	extends ZoneObject
+	const HOLLOW := preload("res://engine/simulation/objects/hollow_solid.gd")
+
+	var bowl := HOLLOW.new(C.BOWL_WALL, C.BOWL_DEPTH)
 	var cover_id := -1
 	## Alterable A (posición) y C (velocidad), en subpíxeles.
 	var a_sub := 0
 	var c_sub := 0
 	## Bandera 1: levantado por un soplo.
 	var raised := false
-	var covered := false
 	## Y del hotspot de su 'icerup'.
 	var _rest_y := 0
 	var _rest_found := false
@@ -42,11 +44,10 @@ class Piston:
 			c_sub += C.ICE_PISTON_GRAVITY
 		if raised and _touches_rest(lv):
 			_land(lv)
-		covered = _near_any(lv, false)
 		for p: Player in lv.players:
 			if _crushes(p):
 				PlayerHealth.kill(p)
-			SolidObject.solid_always(self, p, C.ICE_PISTON_HALF_W + C.PLATFORM_SOLID_EXTRA_W,
+			bowl.solid(self, p, C.ICE_PISTON_HALF_W + C.PLATFORM_SOLID_EXTRA_W,
 				C.ICE_PISTON_HALF_H, C.ICE_PISTON_HALF_H + C.PLATFORM_SOLID_EXTRA_D3)
 
 	## #2443-#2444: un soplo rápido que lo toca se frena; si es fresco, empuja.
@@ -85,13 +86,13 @@ class Piston:
 		c_sub = 0
 		a_sub = spawn_y << C.SUBPIXEL_SHIFT
 		y = spawn_y
-		if _near_any(level, true):
+		if _near_any(level):
 			request_sound(level, C.ICE_PISTON_SOUND_LAND)
 
-	func _near_any(level: Level, check_y: bool) -> bool:
+	func _near_any(level: Level) -> bool:
 		for p: Player in level.players:
 			if absi(p.pixel_x() - x) < C.ICE_PISTON_NEAR_X \
-					and (not check_y or absi(p.pixel_y() - y) < C.ICE_PISTON_NEAR_Y):
+					and absi(p.pixel_y() - y) < C.ICE_PISTON_NEAR_Y:
 				return true
 		return false
 
@@ -118,7 +119,7 @@ class Piston:
 		a_sub = spawn_y << C.SUBPIXEL_SHIFT
 		c_sub = 0
 		raised = false
-		covered = false
+		bowl.reset()
 
 	func layout_ids() -> Array:
 		return [id, cover_id]
@@ -126,7 +127,7 @@ class Piston:
 	func visible_parts() -> Array:
 		var out: Array = super.visible_parts()
 		out.append({"key": "icecover_%d" % get_instance_id(), "id": cover_id, "x": x, "y": y,
-			"shown": covered})
+			"shown": true})
 		return out
 
 
