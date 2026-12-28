@@ -104,7 +104,11 @@ GENERATOR_ID = "tools/fusion/build_collision.py"
 RULE_NOTCH_KEEPS_FACE = "notch_keeps_opposite_face"
 RULE_FILL_POCKETS = "fill_enclosed_pockets"
 RULE_FILL_UNDER_THIN = "fill_under_thin_floors"
-VALID_RULES = frozenset({RULE_NOTCH_KEEPS_FACE, RULE_FILL_POCKETS, RULE_FILL_UNDER_THIN})
+RULE_EXTEND_NEAR_EDGE = "extend_near_edge"
+VALID_RULES = frozenset(
+    {RULE_NOTCH_KEEPS_FACE, RULE_FILL_POCKETS, RULE_FILL_UNDER_THIN, RULE_EXTEND_NEAR_EDGE}
+)
+NEAR_EDGE_GAP = 2
 # A pocket where a standing player fits is a playable place and is never filled.
 POCKET_PLAYER_WIDTH = 20
 POCKET_PLAYER_HEIGHT = 40
@@ -984,9 +988,45 @@ def _format_failure_reason(h_reasons: set[str], w_reasons: set[str]) -> str:
     return " + ".join(parts)
 
 
+def _extend_near_edge(
+    bits: list[int] | tuple[int, ...],
+    max_gap: int = NEAR_EDGE_GAP,
+) -> list[int]:
+    """Extend a floating solid run to its closer cell edge when within max_gap px.
+
+    Only applies when neither edge (0 nor 15) is already solid, so slopes and
+    floors anchored to an edge are untouched. If both edges are within max_gap,
+    extends to the closer one (tie goes to edge 15, matching _approximate_row_width).
+    """
+    if bits[0] or bits[TILE_SIZE - 1]:
+        return list(bits)
+    first = -1
+    last = -1
+    for i, b in enumerate(bits):
+        if b:
+            if first < 0:
+                first = i
+            last = i
+    if first < 0:
+        return list(bits)
+    gap_lo = first
+    gap_hi = TILE_SIZE - 1 - last
+    if gap_lo > max_gap and gap_hi > max_gap:
+        return list(bits)
+    out = list(bits)
+    if gap_hi <= gap_lo:
+        for i in range(last + 1, TILE_SIZE):
+            out[i] = 1
+    else:
+        for i in range(first):
+            out[i] = 1
+    return out
+
+
 def analyze_cell_16x16(
     full_grid: list[list[int]],
     top_grid: list[list[int]] | None = None,
+    extend_near_edge: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Analyze one 16x16 cell from full and optional top_only binary grids.
 
@@ -1010,7 +1050,10 @@ def analyze_cell_16x16(
     heights: list[int] = []
     h_reasons: set[str] = set()
     for c in range(TILE_SIZE):
-        val, rsn = _classify_1d_line([1 if grid[r][c] else 0 for r in range(TILE_SIZE)])
+        col_bits = [1 if grid[r][c] else 0 for r in range(TILE_SIZE)]
+        if extend_near_edge:
+            col_bits = _extend_near_edge(col_bits)
+        val, rsn = _classify_1d_line(col_bits)
         if rsn is not None:
             h_reasons.add(rsn)
         else:
@@ -1021,6 +1064,8 @@ def analyze_cell_16x16(
     w_reasons: set[str] = set()
     for r in range(TILE_SIZE):
         row_bits = [1 if grid[r][c] else 0 for c in range(TILE_SIZE)]
+        if extend_near_edge:
+            row_bits = _extend_near_edge(row_bits)
         val, rsn = _classify_1d_line(row_bits)
         if rsn is not None:
             w_reasons.add(rsn)
@@ -1374,8 +1419,14 @@ def build_collision_from_bitmaps(
                 raw_row.append(has_raw)
                 tile, reason = analyze_cell_16x16(full_grid, top_grid)
                 if tile is None and reason is not None and RULE_FILL_UNDER_THIN in rules:
+                    full_grid = fill_under_thin_floors(full_grid)
+                    top_grid = fill_under_thin_floors(top_grid)
+                    tile, reason = analyze_cell_16x16(full_grid, top_grid)
+                if RULE_EXTEND_NEAR_EDGE in rules and (
+                    tile is None or not tile["widths_exact"]
+                ):
                     tile, reason = analyze_cell_16x16(
-                        fill_under_thin_floors(full_grid), fill_under_thin_floors(top_grid)
+                        full_grid, top_grid, extend_near_edge=True
                     )
                 if tile is None:
                     cell_row.append(None)

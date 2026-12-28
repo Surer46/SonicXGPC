@@ -645,6 +645,97 @@ def _angle_at(doc: dict, cx: int, cy: int, layer: str = "A") -> int:
     return doc["tiles"][doc["layers"][layer][cy][cx]]["angle"]
 
 
+class TestExtendNearEdge(unittest.TestCase):
+    """A497: opt-in rule extend_near_edge extends floating runs within 2 px of an edge."""
+
+    def test_floating_rows_extend_to_closer_edge(self) -> None:
+        cases = [
+            # (start_col, end_col_excl, expected_width, expected_exact)
+            (2, 15, 14, True),    # gap_lo=2, gap_hi=1 -> extends right (+14)
+            (1, 14, -14, True),   # gap_lo=1, gap_hi=2 -> extends left (-14)
+            (1, 15, 15, True),    # gap_lo=1, gap_hi=1 -> tie goes right (+15)
+            (3, 13, 0, False),    # gap_lo=3, gap_hi=3 -> untouched (0, approx)
+        ]
+        for start, end, expected_w, expected_exact in cases:
+            with self.subTest(start=start, end=end):
+                grid = _empty_grid()
+                for c in range(start, end):
+                    grid[0][c] = 1
+                for r in range(1, 16):
+                    for c in range(16):
+                        grid[r][c] = 1
+
+                tile_off, _ = build_collision.analyze_cell_16x16(grid)
+                self.assertIsNotNone(tile_off)
+                self.assertFalse(tile_off["widths_exact"])
+                self.assertEqual(tile_off["widths"][0], 0)
+
+                tile_on, reason_on = build_collision.analyze_cell_16x16(grid, extend_near_edge=True)
+                self.assertIsNotNone(tile_on)
+                self.assertEqual(tile_on["widths_exact"], expected_exact)
+                self.assertEqual(tile_on["widths"][0], expected_w)
+                if expected_exact:
+                    self.assertIsNone(reason_on)
+                else:
+                    self.assertEqual(reason_on, "fila_flotante")
+
+    def test_floating_column_extends_within_2px_only(self) -> None:
+        # Column 0..15 have a band from row 1 to row 14 (gap_lo=1, gap_hi=1).
+        grid = _empty_grid()
+        for r in range(1, 15):
+            for c in range(16):
+                grid[r][c] = 1
+
+        tile_off, reason_off = build_collision.analyze_cell_16x16(grid)
+        self.assertIsNone(tile_off)
+        self.assertEqual(reason_off, "columna_flotante")
+
+        tile_on, reason_on = build_collision.analyze_cell_16x16(grid, extend_near_edge=True)
+        self.assertIsNotNone(tile_on)
+        self.assertIsNone(reason_on)
+        self.assertTrue(tile_on["widths_exact"])
+        self.assertEqual(tile_on["heights"], [15] * 16)
+
+    def test_edge_anchored_height_is_not_extended(self) -> None:
+        # Floor anchored to bottom edge (h=14, gap_lo=2) must NOT grow to 16.
+        grid = _empty_grid()
+        for r in range(2, 16):
+            for c in range(16):
+                grid[r][c] = 1
+        tile, reason = build_collision.analyze_cell_16x16(grid, extend_near_edge=True)
+        self.assertIsNone(reason)
+        self.assertEqual(tile["heights"], [14] * 16)
+        self.assertEqual(tile["widths"], [0, 0] + [16] * 14)
+
+    def test_rule_enabled_only_in_peak_panic(self) -> None:
+        self.assertIn(
+            build_collision.RULE_EXTEND_NEAR_EDGE,
+            build_collision.load_rules(FUSION_TOOLS_DIR / "peak_panic_collision_objects.json"),
+        )
+        self.assertNotIn(
+            build_collision.RULE_EXTEND_NEAR_EDGE,
+            build_collision.load_rules(CLASSIFICATION_PATH),
+        )
+        self.assertNotIn(
+            build_collision.RULE_EXTEND_NEAR_EDGE,
+            build_collision.load_rules(FUSION_TOOLS_DIR / "wood_works_collision_objects.json"),
+        )
+
+    def test_build_from_bitmaps_keeps_fill_under_thin_before_extend_near_edge(self) -> None:
+        # Thin floor at rows 2..14 (row 15 empty, 1 px gap at bottom) in cols 8..15.
+        a_full, b_full, a_top, b_top = (Image.new("1", (16, 16), 0) for _ in range(4))
+        ImageDraw.Draw(a_full).rectangle((8, 2, 15, 14), fill=1)
+        rules = frozenset({build_collision.RULE_FILL_UNDER_THIN, build_collision.RULE_EXTEND_NEAR_EDGE})
+        doc, _ = build_collision.build_collision_from_bitmaps(
+            16, 16, a_full, b_full, a_top, b_top,
+            {"mfa": "synthetic.mfa", "frame_index": 0, "frame_name": "SynthA497"},
+            rules=rules,
+        )
+        tile = doc["tiles"][doc["layers"]["A"][0][0]]
+        self.assertEqual(tile["widths"][15], 8)
+        self.assertEqual(tile["heights"][8:], [14] * 8)
+
+
 class TestPlatformTipRules(unittest.TestCase):
     """A256: edge notches, wall-angled ledges and ceiling fringes."""
 
