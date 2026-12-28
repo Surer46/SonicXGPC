@@ -396,6 +396,7 @@ func step() -> void:
 		blink_time = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
+		_drop_float_spin()
 		_sync_node_position()
 		frame_count += 1
 		return
