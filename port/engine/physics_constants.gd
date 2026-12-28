@@ -3466,3 +3466,106 @@ const BOB_PLATFORM_HALF_H := 48
 const BOB_WALL_NAME := "Active 86"
 const BOB_WALL_OFFSET := Vector2i(11, 11)
 const BOB_WALL_SIZE := Vector2i(66, 237)
+
+# --- A448: enemigos sawfly, flybot y worm -------------------------------------
+
+## Ajuste bajo el agua en el rebote al matar badniks (A1 #1644-#1645, #1783-#1784):
+## vy = min(-vy, -5) + H * 2 (+2 px/tick = $200 subpíxeles).
+const BADNIK_UW_BOUNCE_ADD := 0x200
+
+## sawfly (33 x 59, hotspot 16, 22) y tinysaw (28 x 28, hotspot 13, 14, h1944).
+## A1 #1628-#1645; A2 #1805-#1822.
+const SAWFLY_BODY_BOX := Rect2i(-16, -22, 33, 59)
+const SAWFLY_TINYSAW_OFFSET_Y := 12
+const SAWFLY_TINYSAW_BOX := Rect2i(-13, -14, 28, 28)
+const SAWFLY_TINYSAW_HANDLE := 1944
+const SAWFLY_LAYER := 1
+## #1630: y = B + cos(E) * 3 + G; E = (E + 3) mod 360.
+const SAWFLY_SWAY_AMP := 3.0
+const SAWFLY_SWAY_STEP := 3
+const SAWFLY_SWAY_MOD := 360
+## #1631: persecución con el jugador en +-230 X, +-130 Y.
+const SAWFLY_RANGE_X := 230
+const SAWFLY_RANGE_Y := 130
+## #1632-#1633: banda muerta +-16 X, acelera +-0,05 hasta +-1,5 px/tick.
+const SAWFLY_DEADZONE_X := 16
+const SAWFLY_ACCEL_X := 0.05
+const SAWFLY_MAX_VEL_X := 1.5
+## #1638-#1639: picado G += 0,5 si y < py - 32 y |x - px| < 48; si el jugador
+## muere y G > 0, G -= 0,5.
+const SAWFLY_DIVE_DY := 32
+const SAWFLY_DIVE_DX := 48
+const SAWFLY_DIVE_STEP := 0.5
+
+## flybot (31 x 22, hotspot 16, 11 derecha / 14, 11 izquierda).
+## A1 #1763-#1784; A2 #1944-#1965.
+const FLYBOT_BOX_RIGHT := Rect2i(-16, -11, 31, 22)
+const FLYBOT_BOX_LEFT := Rect2i(-14, -11, 31, 22)
+const FLYBOT_HANDLE_ACT_1 := 1832
+const FLYBOT_HANDLE_ACT_2 := 2220
+const FLYBOT_FRAME_ACT_1 := 13
+## #1763-#1768: capa 3 de Fusion (índice 2) por defecto; en +-32 X/Y pasa a capa 2 (índice 1).
+const FLYBOT_LAYER_FRONT := 2
+const FLYBOT_LAYER_NEAR := 1
+const FLYBOT_LAYER_RANGE := 32
+## #1769-#1773: duerme fuera de +-180 X / +-150 Y; despierta en +-170 X / +-130 Y.
+const FLYBOT_SLEEP_X := 180
+const FLYBOT_SLEEP_Y := 150
+const FLYBOT_WAKE_X := 170
+const FLYBOT_WAKE_Y := 130
+## #1773-#1775: speed 1 al arrancar, +1 cada 30 ms (~2 ticks) hasta 13; bajo el
+## agua tope 6.
+const FLYBOT_SPEED_START := 1
+const FLYBOT_SPEED_MAX := 13
+const FLYBOT_UW_SPEED_MAX := 6
+const FLYBOT_ACCEL_PERIOD := 2 # ESTIMADO: every 30 ms de Fusion a 60 Hz
+const FLYBOT_SPEED_UNIT := 0x20 # ESTIMADO: speed 1 de Fusion como 1/8 px/tick
+## #1776-#1778: reapunta cuando K > 40 + L con L = Random(30).
+const FLYBOT_RETARGET_BASE := 40
+const FLYBOT_RETARGET_RAND := 30
+## #1779: muerte por hélices de Tails (Y == 20, SensorTopBig) fija vy = 3 px/tick.
+const FLYBOT_PROPELLER_YSP := 0x300
+## ESTIMADO: caja de Player_SensorTopBig (11 x 11 en (0, -13), igual que SPIN_WHEEL).
+const FLYBOT_TOP_SENSOR_BOX := Rect2i(-5, -18, 11, 11)
+
+## worm (87 x 19, hotspot 36, 9 derecha / 50, 9 izquierda), topes wheelbotR 2/3
+## (25 x 25, hotspot 11, 12) y chispas wormglownew (23 x 23, hotspot 11, 11, h1963).
+## A1 #1663-#1692; A2 #1825-#1854.
+const WORM_BOX_RIGHT := Rect2i(-36, -9, 87, 19)
+const WORM_BOX_LEFT := Rect2i(-50, -9, 87, 19)
+const WORM_STOP_BOX := Rect2i(-11, -12, 25, 25)
+const WORM_GLOW_BOX := Rect2i(-11, -11, 23, 23)
+const WORM_GLOW_HANDLE := 1963
+const WORM_GLOW_ANIM := 4
+const WORM_LAYER := 1
+## Animación 0 de worm en animations.json: 18 fotogramas a velocidad 37.
+const WORM_ANIM_CRAWL := 0
+const WORM_ANIM_SPARK := 1
+const WORM_ANIM_SPEED := 37
+const WORM_ANIM_FRAMES := 18
+## #1667-#1668: avanza +-0,75 px/tick cuando el fotograma es > 10.
+const WORM_MOVE_MIN_FRAME := 10
+const WORM_SPEED := 0.75
+## #1669-#1670: carga C += 1 en +-170 X / +-130 Y; con C > 160 y frame >= 16 ataca.
+const WORM_CHARGE_RANGE_X := 170
+const WORM_CHARGE_RANGE_Y := 130
+const WORM_CHARGE_THRESHOLD := 160
+const WORM_SPARK_MIN_FRAME := 16
+## #1671-#1685: D sube hasta 120; cada 40 ms (~2 ticks) crea chispa en 4 tramos
+## de D (10..20, 20..30, 30..40, 40..50) con desplazamientos [27, 10, -10, -28]
+## y ruido Random(8) - 4; en D > 50 (E == 0) reinicia a D = 10, E = 1; acaba en
+## E == 1 y D >= 80.
+const WORM_ATTACK_MAX_D := 120
+const WORM_GLOW_PERIOD := 2 # ESTIMADO: every 40 ms de Fusion a 60 Hz
+const WORM_GLOW_BAND_DX := [27, 10, -10, -28]
+const WORM_GLOW_BAND_START := 10
+const WORM_GLOW_BAND_STEP := 10
+const WORM_GLOW_JITTER_RANGE := 8
+const WORM_GLOW_JITTER_HALF := 4
+const WORM_FIRST_PASS_END := 50
+const WORM_SECOND_PASS_START := 10
+const WORM_SECOND_PASS_END := 80
+## #1682-#1683: wormglownew (anim 4, speed 50) sube 1 px/tick y muere en frame >= 7.
+const WORM_GLOW_RISE_Y := 1
+const WORM_GLOW_ANIM_SPEED := 50
+const WORM_GLOW_DESTROY_FRAME := 7
