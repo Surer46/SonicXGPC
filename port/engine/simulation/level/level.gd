@@ -385,6 +385,7 @@ func add_start_player(input_source: InputSource) -> Player:
 		var pos := _start_for(p)
 		p.set_pixel_position(pos.x, pos.y)
 		triggers.start_background(p)
+		ZoneObject.announce_placed(zone_objects, self, p)
 	return p
 
 
@@ -798,6 +799,7 @@ func _respawn_at(p: Player, pos: Vector2i) -> void:
 			if bp.is_pushing(q):
 				q.pushing = false
 		bp.reset_spawn()
+	ZoneObject.announce_placed(zone_objects, self, p)
 	player_respawned.emit(p)
 
 
