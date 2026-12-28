@@ -321,3 +321,57 @@ func test_rebote_en_puente_suelta_al_jugador() -> Variant:
 		bounced, ic.is_standing(p), p.on_object, p.grounded, ic.vy_sub]
 	level.free()
 	return true if ok else msg
+
+
+func test_impacto_hiere_bajo_la_218_y_respeta_al_de_encima() -> Variant:
+	var errors := ""
+	var level := _load_act(2)
+	_disable_bridges(level)
+	var ic := _icicle_by_id(level, 218)
+	if ic == null or not _drop_until_stuck(level, ic):
+		level.free()
+		return "A2 id 218 no se clavo"
+	var floor_y := ic.y + C.PP_ICICLE_HEIGHT
+	var cx := ic.spawn_x + C.PP_ICICLE_HALF_W
+	var chars := [
+		["sonic", SonicMoves.new()],
+		["tails", TailsMoves.new()],
+		["knux", KnucklesMoves.new()],
+	]
+	for ch in chars:
+		var cname: String = ch[0]
+		var moves: CharacterMoves = ch[1]
+		for dx in [-20, -8, 0, 8, 20]:
+			ic.reset_spawn()
+			ic.loaded = true
+			var victim := _new_player(level, moves, false, cx + dx, floor_y)
+			victim.set_pixel_position(cx + dx, floor_y - victim.height_radius)
+			victim.grounded = true
+			var rider: Player = null
+			for _t in 240:
+				ic.step(level)
+				if ic.falling and rider == null:
+					rider = _new_player(level, SonicMoves.new(), false,
+						ic.x + C.PP_ICICLE_HALF_W, ic.y - 20)
+					rider.set_pixel_position(ic.x + C.PP_ICICLE_HALF_W, ic.y - rider.height_radius)
+					rider.ysp = 0x100
+					rider.grounded = false
+					ic.step(level)
+				if ic.stuck:
+					break
+			if not ic.stuck:
+				errors += "%s dx=%d no se clavo; " % [cname, dx]
+			elif not victim.hurt or victim.rings != 0 or victim.dead:
+				errors += "%s dx=%d: hurt=%s rings=%d dead=%s x=%d; " % [
+					cname, dx, victim.hurt, victim.rings, victim.dead, victim.pixel_x()]
+			elif rider == null or rider.hurt or rider.rings != 5 \
+					or not rider.grounded or rider.standing_on != ic:
+				errors += "%s dx=%d rider: null=%s hurt=%s r=%d gr=%s on=%s; " % [
+					cname, dx, rider == null,
+					rider != null and rider.hurt,
+					-1 if rider == null else rider.rings,
+					rider != null and rider.grounded,
+					rider != null and rider.standing_on == ic]
+			_clear_standing_all(level, ic)
+	level.free()
+	return true if errors == "" else errors

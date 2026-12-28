@@ -102,25 +102,21 @@ func step(level: Node) -> void:
 		falling = false
 		stuck = true
 		vy_sub = 0
-		_solid_step(level, true)
+		_step_stuck(level, true)
 		return
-	_solid_step(level, false)
+	_step_falling(level)
 
 
 ## SolidObject espera (x, y) en el centro de la caja; fuera de esta llamada
 ## icicle conserva la esquina superior izquierda (hotspot 0, 0).
-func _solid_step(level: Node, is_stuck: bool) -> void:
+func _step_falling(level: Node) -> void:
 	var tl_x := x
 	var tl_y := y
 	x = tl_x + C.PP_ICICLE_HALF_W
 	y = tl_y + C.PP_ICICLE_HALF_H
 	for p: Player in level.players:
-		if is_stuck:
-			SolidObject.solid_always(self, p, C.PP_ICICLE_HALF_W + C.PLATFORM_SOLID_EXTRA_W,
-				C.PP_ICICLE_HALF_H, C.PP_ICICLE_HALF_H)
-		else:
-			SolidObject.top_solid(self, p, C.PP_ICICLE_HALF_W,
-				C.PP_ICICLE_HALF_H, C.PP_ICICLE_HALF_H)
+		SolidObject.top_solid(self, p, C.PP_ICICLE_HALF_W,
+			C.PP_ICICLE_HALF_H, C.PP_ICICLE_HALF_H)
 	x = tl_x
 	y = tl_y
 
@@ -133,13 +129,15 @@ func _release_riders(level: Node) -> void:
 
 ## Clavada: es sólida por los lados y por arriba (`solid_always`), pero quien
 ## toca la punta desde abajo en el suelo recibe daño de pincho (#2592) en vez
-## del aplastamiento de `SolidObject_Squash`.
-func _step_stuck(level: Node) -> void:
+## del aplastamiento de `SolidObject_Squash`. En el tick de impacto cualquier
+## jugador en el suelo bajo ella con la cabeza dentro recibe ese daño antes de
+## aplicar la solidez.
+func _step_stuck(level: Node, on_impact := false) -> void:
 	var src_x := x + C.PP_ICICLE_HALF_W
 	var tl_x := x
 	var tl_y := y
 	for p: Player in level.players:
-		if _under_tip(p):
+		if (on_impact and _head_in_rect(p)) or _under_tip(p):
 			if PlayerHealth.can_be_hurt(p):
 				PlayerHealth.touch_chk_hurt(p, src_x, level as Level)
 			continue
@@ -151,12 +149,16 @@ func _step_stuck(level: Node) -> void:
 		y = tl_y
 
 
-func _under_tip(p: Player) -> bool:
+func _head_in_rect(p: Player) -> bool:
 	if not p.grounded or is_standing(p):
 		return false
 	var box := TouchResponse.player_box(p)
 	var head := Rect2i(box.position.x, box.position.y, box.size.x, box.size.y / 2)
-	if not rect().intersects(head):
+	return rect().intersects(head)
+
+
+func _under_tip(p: Player) -> bool:
+	if not _head_in_rect(p):
 		return false
 	var cx := x + C.PP_ICICLE_HALF_W
 	var cy := y + C.PP_ICICLE_HALF_H
