@@ -61,10 +61,12 @@ func test_velocidad_que_suma_y_tope() -> Variant:
 
 
 func test_solo_dentro_de_la_caja() -> Variant:
-	# [desplazamiento del jugador, dentro]
-	for row: Array in [[Vector2i(-8, -40), true], [Vector2i(7, 39), true],
-			[Vector2i(-9, 0), false], [Vector2i(8, 0), false],
-			[Vector2i(0, -41), false], [Vector2i(0, 40), false]]:
+	# Caja del jugador (-14, -14, 28, 28) contra sensor (-8, -40, 16, 80):
+	# [desplazamiento del jugador, toca con al menos 1 px de solape]
+	for row: Array in [[Vector2i(-21, 0), true], [Vector2i(-22, 0), false],
+			[Vector2i(21, 0), true], [Vector2i(22, 0), false],
+			[Vector2i(0, -53), true], [Vector2i(0, -54), false],
+			[Vector2i(0, 53), true], [Vector2i(0, 54), false]]:
 		var hoop := _hoop("CircleGet")
 		hoop.step(_flight(0, 300, AT + row[0]), BonusLaunch.new())
 		if hoop.collected != row[1]:

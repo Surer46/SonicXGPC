@@ -3317,6 +3317,9 @@ const SWIMMING_FISH_HOT_Y := 15
 # y v > 4 tienen que caer exactos. La posición sí va en subpíxeles.
 
 # §3, jugador en vuelo.
+# Objeto invisible Player del .mfa (handle 383, imagen 252): 28x28, hotspot (14, 14).
+# B1 #30, #69, #79 comparan la caja de este objeto contra aros, orbes y peligros.
+const BONUS_PLAYER_BOX := Rect2i(-14, -14, 28, 28)
 const BONUS_FLIGHT_SPEED_UNIT := 100              # unidades de velocidad por px/tick
 const BONUS_FLIGHT_START_SPEED := 300             # B1 #25: 3 px/tick
 const BONUS_FLIGHT_START_ANGLE_DEG := 0           # B1 #8, #9, #24: derecha
