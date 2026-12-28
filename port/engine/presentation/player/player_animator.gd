@@ -66,6 +66,8 @@ const ANIM_LAND := 114
 const ANIM_GET_UP := 115
 const ANIM_CLIMB := 116
 const ANIM_CLIMB_LEDGE := 117
+## Transformación a Super (Y 45, #912): con la ficha normal; al acabar, SuperSkin.
+const ANIM_TRANSFORM := 118
 
 # --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = CharacterMoves.pose_ticks) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
@@ -272,7 +274,8 @@ func tick() -> void:
 	if p == null:
 		return
 	var next := anim_for(p, -1 if _initial_pose else anim)
-	var changed := next != anim or _initial_pose
+	var swapped := _sync_form(p, next)
+	var changed := next != anim or _initial_pose or swapped
 	_initial_pose = false
 	if changed:
 		set_animation(next)
@@ -343,6 +346,26 @@ func wait_tick() -> void:
 		frame %= d.repeat_frame
 	_initial_pose = true
 	_place(target as Player, d)
+
+
+## Cambia entre la ficha normal y la Super según el jugador. true si cambió.
+## Los gráficos Super se cargan en cuanto la partida permite transformarse, para
+## no parar el juego al hacerlo.
+func _sync_form(p: Player, state: int) -> bool:
+	var wanted := PlayerArt.skin_for(_art_character)
+	if p.super_allowed or p.super_form.active:
+		var form := SuperSkin.for_character(_art_character)
+		for handle in form.handles():
+			PlayerArt.keep(handle)
+			PlayerAnimationData.for_object(handle)
+		if SuperSkin.is_drawn(p) and form.covers(state):
+			wanted = form
+	if wanted == skin:
+		return false
+	skin = wanted
+	object_handle = skin.body_handle
+	data = PlayerAnimationData.for_object(object_handle)
+	return true
 
 
 ## Las colas van con el cuerpo ya colocado.
@@ -552,6 +575,8 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 ## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
 ## la caída es el estado Y = 9 del original, que dibuja la de daño.
 static func _anim_for_pose(p: Player) -> int:
+	if p.super_form.transform_ticks > 0:
+		return ANIM_TRANSFORM
 	if p.board.pose == PlayerBoard.POSE_FALL:
 		return ANIM_HURT
 	if p.board.pose != PlayerBoard.POSE_NONE:
@@ -850,7 +875,7 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	sprite.offset = Vector2(-hs.x, -hs.y)
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
-	foot_offset = foot_offset_for(p, anim, d)
+	foot_offset = foot_offset_for(p, anim, d, skin)
 	wall_offset = wall_offset_for(p, anim, d, f if skin.wall_contact_per_frame() else -1)
 	slope_drop = 0.0
 	if not classic_rotation and p.grounded and rotation_angle != 0:
@@ -861,9 +886,11 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
-## que tocar: queda donde lo pone Fusion.
-static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
-	var art := PlayerArt.skin_for(p.character_id)
+## que tocar: queda donde lo pone Fusion. Sin art, la ficha del personaje.
+static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction,
+		art: PlayerSkin = null) -> int:
+	if art == null:
+		art = PlayerArt.skin_for(p.character_id)
 	if not art.aligns_feet(index):
 		return 0
 	var line := art.foot_line_override(index)

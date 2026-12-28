@@ -11,6 +11,7 @@ extends CanvasLayer
 ## Un botón táctil del nivel acaba de pulsarse.
 signal action_pressed(action: StringName)
 
+const C = preload("res://engine/physics_constants.gd")
 const TOUCH_LAYER := 15
 const STICK_ACTIONS := {
 	"up": &"move_up",
@@ -71,6 +72,7 @@ var _stick_sector: int = -1
 var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 var _pressed_actions: Dictionary = {}
 var _swap_use := CharacterMoves.SwapUse.NONE
+var _super_usable := false
 
 
 func _init() -> void:
@@ -141,6 +143,29 @@ func set_swap_use(use: CharacterMoves.SwapUse) -> void:
 			_refresh_button(entry)
 
 
+## El botón Super solo está mientras sirve.
+func set_super_usable(usable: bool) -> void:
+	if usable == _super_usable:
+		return
+	_super_usable = usable
+	for entry: Dictionary in _buttons.values():
+		if (entry["def"] as Dictionary).has("needs_super"):
+			_refresh_button(entry)
+
+
+## Con lo que lleva se puede transformar en el próximo salto. Solo lectura.
+static func can_use_super(p: Player) -> bool:
+	return p != null and p.super_allowed and not p.super_form.active and not p.dead \
+			and p.rings >= C.SUPER_MIN_RINGS
+
+
+## La escena que monta los controles dice quién juega con su propiedad player.
+func _physics_process(_delta: float) -> void:
+	var host := get_parent()
+	if host != null and "player" in host:
+		set_super_usable(can_use_super(host.get("player") as Player))
+
+
 ## Disponibilidad, visibilidad e imágenes de un botón según el modo y el uso.
 func _refresh_button(entry: Dictionary) -> void:
 	var def: Dictionary = entry["def"]
@@ -148,7 +173,9 @@ func _refresh_button(entry: Dictionary) -> void:
 	if not preview_mode and hidden_pieces.has(str(def["id"])):
 		enabled = false
 	var paths := [str(def["texture"]), str(def["texture_pressed"])]
-	if TouchLayout.is_situational(def) and not preview_mode:
+	if def.has("needs_super") and not preview_mode:
+		enabled = enabled and _super_usable
+	if def.has("uses") and not preview_mode:
 		var uses: Dictionary = def["uses"]
 		enabled = enabled and uses.has(_swap_use)
 		# Sin las imágenes del uso (tools/pixel_art las genera) queda el de siempre.
