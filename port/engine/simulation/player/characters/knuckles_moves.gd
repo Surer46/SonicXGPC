@@ -46,7 +46,7 @@ func cancel() -> void:
 func cancel_lost_states(p: Player) -> void:
 	glide.expire_recover(p)
 	if p.dead or p.hurt or p.drowning or p.grounded or p.on_object \
-			or p.ramp != null or p.hang_wheel != null or p.in_roll_tunnel:
+			or p.ramp != null or p.is_hanging() or p.in_roll_tunnel:
 		glide.stop(p)
 		climb.stop(p)
 

@@ -247,6 +247,8 @@ var wall_edge_query := Callable()
 ## mueve RotateWheel; aquí no corre la física de movimiento.
 var hang_wheel: RotateWheel = null
 var hang_arm := -1
+## Colgado de una barra horizontal (A480), o null. Lo mueve HangBar.
+var hang_bar: HangBar = null
 ## En un sacacorchos o rampa (A35): la pieza y la distancia recorrida sobre ella
 ## en subpíxeles. null = no. Mientras, la superficie sale de la rampa y no del
 ## mapa (PlayerRamps.ramp_step).
@@ -395,7 +397,7 @@ func step() -> void:
 	var transforming := super_form.hold()
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
-	if hang_wheel != null:
+	if is_hanging():
 		PlayerHang.hang_step(self, input)
 	elif not drowning and not transforming:
 		var from_x := x_sub
@@ -447,7 +449,7 @@ func _cancel_lost_states() -> void:
 		super_form.revert()
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
-	if hang_wheel != null and (dead or hurt or drowning or control_locked):
+	if is_hanging() and (dead or hurt or drowning or control_locked):
 		release_hang()
 	# Daño, un resorte o un objeto sacan de la rampa.
 	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
@@ -487,6 +489,11 @@ func exit_roll_tunnel() -> void:
 ## Los resortes terminan la habilidad de escudo en curso.
 func cancel_shield_move() -> void:
 	character.cancel()
+
+
+## Colgado de una rueda o de una barra: no corre la física de movimiento.
+func is_hanging() -> bool:
+	return hang_wheel != null or hang_bar != null
 
 
 ## Ver PlayerHang.grab_hang.

@@ -1756,6 +1756,14 @@ const ROTATE_JUMP_XSP := 0x0200
 ## #1398: Sample('25').
 const ROTATE_GRAB_SOUND := "25"
 
+# --- Barra para colgarse (A480) ---------------------------------------------------
+# F11 #1359, #1369, #1430 y G97 #857-#864. Sensor, alto de colgado, velocidades y
+# sonido son los ROTATE_* de arriba.
+## trigger_type del layout que es una barra.
+const HANG_BAR_TRIGGER_TYPE := "hanging_idle"
+## Sensor de la barra, 50x5 con hotspot (0, 0).
+const HANG_BAR_SIZE := Vector2i(50, 5)
+
 # --- Sacacorchos (A35) -------------------------------------------------------------
 # Máscaras sólidas (qualifier 14) que F9 G218 / F10 G214 encienden y apagan.
 # Ver docs/DECISIONES.md, A35.

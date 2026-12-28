@@ -428,6 +428,7 @@ func tick() -> void:
 		_step_player(p)
 		if has_layout:
 			RotateWheel.update_player(p, wheels)
+			HangBar.update_player(p)
 			if roll_tunnel != null:
 				roll_tunnel.update_player(p)
 			Ring.touch_rings(p, rings)
@@ -436,13 +437,12 @@ func tick() -> void:
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		var view_width := camera.screen_size().x
-		# A30b: mientras cuelga de una rueda, sólidos y resortes no lo tratan
-		# como apoyado ni le alteran el estado.
+		# A30b: a quien cuelga, sólidos y resortes no le alteran el estado.
 		var all_players := players
 		var free_players := all_players
 		for p: Player in all_players:
-			if p.hang_wheel != null:
-				free_players = all_players.filter(func(pl: Player) -> bool: return pl.hang_wheel == null)
+			if p.is_hanging():
+				free_players = all_players.filter(func(pl: Player) -> bool: return not pl.is_hanging())
 				break
 		players = free_players
 		for s: Spring in springs:

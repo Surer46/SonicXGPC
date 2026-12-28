@@ -23,7 +23,6 @@ const INERT_ALLOWED := {
 	"Active 81": 1,
 	"Boss Cannon L": 1,
 	"Boss Cannon R": 1,
-	"Gimmick_HangingIdle_Sensor": 18,
 	"ZoneSkipDebug": 1,
 	# Falta: tabla que cae tras el jefe (#35-#38).
 	"Create snowboard": 1,

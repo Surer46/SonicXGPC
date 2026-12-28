@@ -496,9 +496,9 @@ func advance_ticks(next_ticks: int) -> void:
 ## standing: se dibuja apoyado aunque p.grounded sea false (pose inicial).
 static func anim_for(p: Player, previous := -1, standing := false) -> int:
 	var grounded := p.grounded or standing
-	# Colgado de un Rotate Block (A40): la anim 15 de PlayerSkin_Sonic mientras
-	# Player.hang_wheel no sea null, sea cual sea la velocidad.
-	if p.hang_wheel != null:
+	# Colgado de un Rotate Block (A40) o de una barra (A480): la anim 15 de
+	# PlayerSkin_Sonic, sea cual sea la velocidad.
+	if p.is_hanging():
 		return ANIM_HANG
 	if p.drowning:
 		return ANIM_DROWN
