@@ -8,6 +8,8 @@ const WATER := "res://assets/water/water.json"
 const CURRENTS := preload("res://levels/peak_panic/act_2/objects/water_currents.gd")
 const UPDRAFT := preload("res://levels/wood_works/common/objects/updraft.gd")
 const BOSS := preload("res://levels/peak_panic/act_1/boss/eggman_cyclone.gd")
+const WW1 := "res://levels/wood_works/act_1/wood_works_1.tscn"
+const WW2 := "res://levels/wood_works/act_2/wood_works_2.tscn"
 
 
 func _level(act: int) -> Level:
@@ -19,11 +21,29 @@ func _level(act: int) -> Level:
 	return level
 
 
+func _open(path: String) -> Node2D:
+	var scene := (load(path) as PackedScene).instantiate() as Node2D
+	if scene.setup(Vector2i(427, 240), false, InputSource.new()):
+		return scene
+	scene.free()
+	AudioCatalog.set_zone("")
+	return null
+
+
+func _close(scene: Node2D) -> void:
+	scene.free()
+	AudioCatalog.set_zone("")
+
+
 func test_pose_giro_flotando() -> Variant:
 	var level := _level(2)
 	var p := level.add_start_player(ReplayInput.new())
 	var bad: Array = []
-	var wanted := {C.CHARACTER_SONIC: 31, C.CHARACTER_TAILS: 32, C.CHARACTER_KNUCKLES: 35}
+	var wanted := [
+		[C.CHARACTER_SONIC, false, 31], [C.CHARACTER_TAILS, false, 32],
+		[C.CHARACTER_KNUCKLES, false, 35], [C.CHARACTER_SONIC, true, 27],
+		[C.CHARACTER_TAILS, true, 32], [C.CHARACTER_KNUCKLES, true, 34],
+	]
 	var up: ZoneObject = null
 	var side: ZoneObject = null
 	for o: ZoneObject in level.zone_objects:
@@ -38,21 +58,28 @@ func test_pose_giro_flotando() -> Variant:
 	var anim := PlayerAnimator.new()
 	anim.target = p
 	p.add_child(anim)
-	for cid: int in wanted:
+	for row: Array in wanted:
+		var cid: int = row[0]
 		p.character = CharacterFactory.create(cid)
-		p.set_pixel_position(up.x, up.y)
+		p.super_allowed = row[1]
+		p.set_pixel_position(up.x + 20, up.y - 200)
 		p.grounded = false
 		p.height_radius = p.character.height_radius
 		up.step(level)
+		p.float_spin = true
+		anim.tick()
 		anim.tick()
 		if not p.float_spin or anim.anim != PlayerAnimator.ANIM_FLOAT_SPIN \
-				or anim.skin.body_anim(anim.anim) != wanted[cid]:
+				or anim.skin.body_anim(anim.anim) != row[2]:
 			bad.append("cid=%d pose=%s anim=%d skin=%d" % [cid, p.float_spin, anim.anim,
 				anim.skin.body_anim(anim.anim)])
 		if cid == C.CHARACTER_TAILS and anim.tail != null and anim.tail.visible:
 			bad.append("colas visibles durante giro")
-		p.set_pixel_position(up.x, up.y - 1000)
+		p.float_spin = true
+		p.grounded = true
+		p.step()
 		p.grounded = false
+		p.float_spin = true
 		anim.tick()
 		if anim.anim != PlayerAnimator.ANIM_FLOAT_SPIN:
 			bad.append("giro no persiste al salir")
@@ -69,10 +96,9 @@ func test_pose_giro_flotando() -> Variant:
 		p.hurt = false
 	for path: String in ["res://levels/wood_works/act_1/wood_works_1.tscn",
 			"res://levels/wood_works/act_2/wood_works_2.tscn"]:
-		var wood: Node = load(path).instantiate()
-		if not wood._build_level(Vector2i(320, 240), false, ReplayInput.new(), C.CHARACTER_SONIC):
+		var wood := _open(path)
+		if wood == null:
 			bad.append("%s no monta" % path)
-			wood.free()
 			continue
 		var found_updraft := false
 		for o: ZoneObject in wood.level.zone_objects:
@@ -88,7 +114,7 @@ func test_pose_giro_flotando() -> Variant:
 				break
 		if not found_updraft:
 			bad.append("%s no tiene corriente ascendente" % path)
-		wood.free()
+		_close(wood)
 	p.float_spin = false
 	p.grounded = true
 	var boss := BOSS.new()

@@ -515,9 +515,6 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
-	var own_pose := _anim_for_pose(p)
-	if own_pose != -1:
-		return own_pose
 	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
 	# #2120 exige apoyado: si un resorte despega en este tick, manda el resorte).
 	# En las demás rampas manda el estado normal (rodando por #2123).
@@ -586,12 +583,12 @@ static func _anim_for_pose(p: Player) -> int:
 		return ANIM_BAR_SPIN
 	if p.super_form.transform_ticks > 0:
 		return ANIM_TRANSFORM
-	if p.float_spin:
-		return ANIM_FLOAT_SPIN
 	if p.board.pose == PlayerBoard.POSE_FALL:
 		return ANIM_HURT
 	if p.board.pose != PlayerBoard.POSE_NONE:
 		return p.board.pose
+	if p.float_spin:
+		return ANIM_FLOAT_SPIN
 	match p.character.pose():
 		CharacterMoves.Pose.WALL_GRAB:
 			return ANIM_WALL
