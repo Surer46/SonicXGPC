@@ -4,8 +4,7 @@ extends ZoneObject
 ## invisible; su dibujo es parte del decorado. Peak Panic (frame 11):
 ##   #1430       agarre: Player_SensorTopBig toca la barra, cayendo y sin "abajo";
 ##   #1369       colgado, la Y queda 28 px bajo la barra;
-##   G97         #857-#864: avanzar y soltarse (PlayerHang.hang_step).
-## Al salirse por un extremo el jugador se suelta y cae (regla 5 de AGENTS.md).
+##   G97         #857-#864: controles laterales (PlayerHang.hang_step).
 ##
 ## Agarra en su step(), que solo recibe a los jugadores que no cuelgan de nada; el
 ## Level lleva a los colgados con update_player(). Una barra admite a varios: el
@@ -61,24 +60,11 @@ func step(level: Node) -> void:
 			_keep_height(p)
 
 
-## Para el jugador p después de su paso: si cuelga de una barra, avanza su xsp sin
-## meterse en las paredes y lo suelta al salirse.
+## Mantiene al jugador colgado bajo la barra.
 static func update_player(p: Player) -> void:
 	if p.hang_bar == null or p.dead or p.hurt or p.drowning or p.control_locked:
 		return
-	p.hang_bar._carry(p)
-
-
-func _carry(p: Player) -> void:
-	var dir := signi(p.xsp)
-	if dir != 0:
-		var room := maxi(p.wall_room(dir), 0)
-		p.x_sub += dir * mini(absi(p.xsp), room << C.SUBPIXEL_SHIFT)
-	_keep_height(p)
-	# Bajo la barra el sensor ya no la toca en vertical: el extremo se mira en x.
-	var sensor := _sensor(p)
-	if sensor.end.x <= x or sensor.position.x >= x + C.HANG_BAR_SIZE.x:
-		p.release_hang()
+	p.hang_bar._keep_height(p)
 
 
 func _keep_height(p: Player) -> void:

@@ -57,10 +57,8 @@ static func release_hang(p: Player) -> void:
 static func hang_step(p: Player, input: InputState) -> void:
 	p.xsp = 0
 	if input.right:
-		p.xsp = C.ROTATE_JUMP_XSP
 		p.facing_left = false
 	if input.left:
-		p.xsp = -C.ROTATE_JUMP_XSP
 		p.facing_left = true
 	if not input.jump_pressed:
 		return
@@ -69,6 +67,10 @@ static func hang_step(p: Player, input: InputState) -> void:
 	p.on_object = false
 	p.standing_on = null
 	p.spring_launched = false
+	if input.left:
+		p.xsp = -C.ROTATE_JUMP_XSP
+	elif input.right:
+		p.xsp = C.ROTATE_JUMP_XSP
 	p.ysp = C.ROTATE_JUMP_YSP
 	p.sound_requested.emit(SampleNames.JUMP)
 	p.jumping = true
