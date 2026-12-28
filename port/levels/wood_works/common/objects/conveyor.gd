@@ -77,7 +77,13 @@ func _place(from: int, to: int) -> void:
 	y = spawn_y
 
 
+func draw_range_x() -> int:
+	return hotspot.x
+
+
 func visible_parts() -> Array:
+	if not near_view:
+		return []
 	return [{"key": get_instance_id(), "id": id, "x": hotspot.x, "y": hotspot.y,
 		"shown": active}]
 

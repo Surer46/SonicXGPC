@@ -83,9 +83,10 @@ func is_sliding(p: Player) -> bool:
 	return slides.riders.has(p.get_instance_id())
 
 
-## Invisible o no, la corriente se aplica aunque la cámara esté lejos.
-func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	pass
+## Invisible o no, la corriente se aplica aunque la cámara esté lejos; el dibujo
+## solo se actualiza cerca de la vista.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	update_near_view(camera_x, view_width)
 
 
 func reset_spawn() -> void:
@@ -169,4 +170,6 @@ func layout_ids() -> Array:
 
 
 func visible_parts() -> Array:
-	return [] if _is_exit() else super.visible_parts()
+	if _is_exit() or not near_view:
+		return []
+	return super.visible_parts()

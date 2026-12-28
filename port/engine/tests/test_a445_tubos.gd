@@ -65,9 +65,8 @@ func test_cada_acto_toma_sus_objetos() -> Variant:
 			errors += "%s: %s (se espera %s); " % [path.get_file(), got, want[path]]
 		for e: Dictionary in level.inert_objects:
 			var name := str(e["object"])
-			# El `Active 86` de encima del mapa se queda también en la lista.
 			if name == "specialplatform" or name.begins_with("tubeupleft") \
-					or (name == "Active 86" and int(e["y"]) >= 0) or C.BOB_SIGNS.has(name):
+					or name == "Active 86" or C.BOB_SIGNS.has(name):
 				errors += "%s %d sigue inerte; " % [name, int(e["id"])]
 		for tube: ZoneObject in _objects(level, TUBE):
 			if tube.pieces.size() != 5 or not tube.visible_parts().is_empty():

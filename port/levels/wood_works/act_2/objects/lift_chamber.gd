@@ -28,9 +28,13 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
-## Sigue subiendo aunque la cámara esté lejos.
-func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	pass
+## Sigue subiendo aunque la cámara esté lejos; el dibujo solo se actualiza cerca de la vista.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	update_near_view(camera_x, view_width)
+
+
+func draw_range_x() -> int:
+	return x - C.LIFT_CHAMBER_HALF_W
 
 
 func step(level: Node) -> void:

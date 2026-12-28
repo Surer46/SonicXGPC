@@ -836,13 +836,13 @@ func _put_bosses() -> void:
 			_put_part(part, true)
 
 
-## Objetos de la zona: solo se consultan mientras están cargados; al descargarse
-## se ocultan sus piezas y se omiten hasta que vuelvan a cargarse (A475).
+## Objetos de la zona: solo se consultan mientras están cargados y cerca de la
+## vista; al salir se ocultan sus piezas y se omiten hasta volver (A475, A486).
 func _put_zone_objects() -> void:
 	for o: ZoneObject in _level.zone_objects:
 		var oid := o.get_instance_id()
 		var st: ZoneState = _zone_states.get(oid)
-		if not o.loaded:
+		if not o.loaded or not o.near_view:
 			if st != null and not st.sleeping:
 				for k: Variant in st.active:
 					_retire_zone_entry(k, st.active[k])

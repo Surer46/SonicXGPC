@@ -21,6 +21,28 @@ signal effect_requested(effect_name: String, pos: Vector2i)
 signal music_requested(action: String, sample_name: String, value: int)
 
 
+## Si alguna pieza visible está cerca de la cámara. Separado de loaded para que
+## los objetos cuya simulación nunca se descarga no gasten dibujo lejos.
+var near_view := true
+
+
+## Actualiza loaded y near_view con la cámara del nivel.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	super.mark_obj_gone(camera_x, view_width)
+	update_near_view(camera_x, view_width)
+
+
+## Actualiza near_view usando la coordenada X donde se dibuja el objeto.
+func update_near_view(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	near_view = not out_of_range(draw_range_x(), camera_x, view_width)
+
+
+## Coordenada X de referencia para near_view. Las subclases que se dibujan lejos
+## de spawn_x deben sobrescribirla.
+func draw_range_x() -> int:
+	return spawn_x
+
+
 ## Pista que puede llegar a pedir, para precargarla ("" = ninguna).
 func preload_track() -> String:
 	return ""
@@ -42,4 +64,6 @@ func extra_handles() -> Array:
 ## Una pieza creada en juego lleva handle y layer (índice de capa del layout) en
 ## vez de id. Lo que deje de salir en la lista se oculta.
 func visible_parts() -> Array:
+	if not near_view:
+		return []
 	return [{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": active}]
