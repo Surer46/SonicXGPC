@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/zone_badnik.gd"
 ## Badnik `sawfly` con su sierra `tinysaw` propia (A448; A1 #1628-#1645,
 ## A2 #1805-#1822). Guía: docs/eventos/wood-works-jefes.md §1.
 ##
@@ -11,7 +11,6 @@ const TRIGGER_TYPES: Array[String] = []
 const OBJECT_NAME := "sawfly"
 const SAW_NAME := "tinysaw"
 
-var dead := false
 ## AltVal A: posición X acumulada en coma flotante.
 var pos_x := 0.0
 ## AltVal B: Y base de oscilación.
@@ -51,17 +50,8 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
-func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	if dead:
-		loaded = false
-		return
-	super.mark_obj_gone(camera_x, view_width)
-
-
 func reset_spawn() -> void:
 	super.reset_spawn()
-	dead = false
-	active = true
 	pos_x = float(spawn_x)
 	base_y = float(spawn_y)
 	vel_x = 0.0
@@ -102,7 +92,7 @@ func step(level: Node) -> void:
 	if not loaded or dead:
 		return
 	var lv := level as Level
-	var p := _nearest_player(lv)
+	var p := nearest_player(lv)
 	# #1629: con jugador vivo se apaga bandera 0 antes de comprobar rango.
 	if p != null:
 		chasing = false
@@ -150,7 +140,7 @@ func _check_players(lv: Level) -> void:
 		# #1644: invencibilidad (o Super) destruye sawfly al tocar el cuerpo.
 		if p.invincible or BossCombat.is_super(p):
 			if hits_body:
-				_kill_by(p, lv)
+				kill_by(p, lv, standard_bounce_ysp(p), Vector2i(x, y))
 				return
 			continue
 		# #1640: tinysaw daña incluso si el jugador está atacando.
@@ -158,42 +148,8 @@ func _check_players(lv: Level) -> void:
 			PlayerHealth.touch_chk_hurt(p, x, lv)
 			continue
 		# #1645: ataque (sin tocar tinysaw) destruye; sin hélices de Tails.
-		if _attacks_body(p):
-			_kill_by(p, lv)
+		if player_attacks_body(p, Vector2i(x, y)):
+			kill_by(p, lv, standard_bounce_ysp(p), Vector2i(x, y))
 			return
 		# #1641: cuerpo sin ataque daña.
 		PlayerHealth.touch_chk_hurt(p, x, lv)
-
-
-func _attacks_body(p: Player) -> bool:
-	if Badnik.player_attacks(p):
-		return true
-	return p.character_id == C.CHARACTER_KNUCKLES and p.character.hits_from_below(p, Vector2i(x, y))
-
-
-func _kill_by(p: Player, lv: Level) -> void:
-	var bounce := mini(-p.ysp, C.BADNIK_BOUNCE_MIN_Y)
-	if p.underwater:
-		bounce += C.BADNIK_UW_BOUNCE_ADD
-	p.ysp = bounce
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	lv.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
-	dead = true
-	active = false
-	request_sound(lv, ObjectSampleNames.BADNIK_DESTROY)
-	effect_requested.emit("Effects_Explosion01", Vector2i(x, y))
-
-
-func _nearest_player(lv: Level) -> Player:
-	var best: Player = null
-	var best_d := 0
-	for p: Player in lv.players:
-		if p.dead or p.gone:
-			continue
-		var d := absi(p.pixel_x() - x) + absi(p.pixel_y() - y)
-		if best == null or d < best_d:
-			best = p
-			best_d = d
-	return best
