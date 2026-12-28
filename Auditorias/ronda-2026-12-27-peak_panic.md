@@ -1,15 +1,16 @@
 # Ronda peak_panic
 
-- **Tareas:** 7 · cerradas 3 · por revisar 0 · en curso o en cola 4
-- **Tokens de la ronda:** 211 582
-- **Actualizado:** 2026-12-27 21:30
+- **Tareas:** 8 · cerradas 4 · por revisar 0 · en curso o en cola 4
+- **Tokens de la ronda:** 349 590
+- **Actualizado:** 2026-12-27 22:00
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
 | T473 | A480: las barras de hielo para colgarse de Peak Panic | aceptada | Claude Code | 1 | 148 179 | 22234 files changed, 1308019 insertions(+), 10823 deletions(-) | [auditoría](auditoria-2026-12-27-T473.md) |
 | T474 | A481: las estalactitas de Peak Panic cuelgan por detrás de su plataforma | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T474.md) |
 | T475 | A482: Peak Panic: fuera el anillo gigante y los sonidos que sobran en la tabla | aceptada | GPT Luna | 2 | 63 403 | 22199 files changed, 1302983 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T475.md) |
-| T476 | A483: la tabla de nieve se apoya en las cuestas | corriendo | Claude Code | 1 | 0 | 22264 files changed, 1311529 insertions(+), 10823 deletions(-) | [auditoría](auditoria-2026-12-27-T476.md) |
+| T476 | A483: la tabla de nieve se apoya en las cuestas | aceptada | Claude Code | 1 | 138 008 | 22266 files changed, 1311742 insertions(+), 10823 deletions(-) | [auditoría](auditoria-2026-12-27-T476.md) |
 | T477 | A484: el humo detrás del respiradero y el nombre de la app de prueba (mecánico) | aceptada | Mecánico | 2 | 0 | 22210 files changed, 1305490 insertions(+), 10812 deletions(-) | [auditoría](auditoria-2026-12-27-T477.md) |
 | T481 | A488: Peak Panic: respiraderos de una boca, Sonic congelado de verdad y pose de giro en las barras que lanzan | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T481.md) |
 | T483 | A489: Peak Panic: Sonic cae dentro de los cuencos de hielo, y va quieto en el giratorio | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T483.md) |
+| T487 | A494: el fondo remake del Acto 2 de Peak Panic cambia donde cambia el original | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T487.md) |
