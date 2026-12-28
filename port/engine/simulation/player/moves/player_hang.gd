@@ -57,10 +57,8 @@ static func release_hang(p: Player) -> void:
 static func hang_step(p: Player, input: InputState) -> void:
 	p.xsp = 0
 	if input.right:
-		p.xsp = C.ROTATE_JUMP_XSP
 		p.facing_left = false
 	if input.left:
-		p.xsp = -C.ROTATE_JUMP_XSP
 		p.facing_left = true
 	if not input.jump_pressed:
 		return

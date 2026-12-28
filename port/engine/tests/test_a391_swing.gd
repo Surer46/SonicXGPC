@@ -208,6 +208,8 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 	var pad: ZoneObject = _of(level, LAUNCHER)[0]
 	var sounds: Array = []
 	level.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	var sound_ticks: Array[int] = []
+	level.sound_requested.connect(func(_n: String) -> void: sound_ticks.append(level.tick_count))
 	_place(p, pad.x, pad.y, 0, C.PP_LAUNCHER_MIN_YSP - 1)
 	pad.step(level)
 	_expect(bad, "despacio no la coge", pad.state.held.size(), 0)
@@ -215,6 +217,7 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 		level.tick_count += 100
 		_place(p, pad.x, pad.y - 10, 500, c[0])
 		pad.step(level)
+		_expect(bad, "sonido en agarre %d" % c[0], sound_ticks.back(), level.tick_count)
 		_expect(bad, "retenido %d" % c[0], [p.pixel_y(), p.xsp, p.ysp], [pad.y, 0, 0])
 		for k in C.PP_LAUNCHER_HOLD_TICKS - 1:
 			level.tick_count += 1
@@ -223,8 +226,9 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 		level.tick_count += 1
 		pad.step(level)
 		_expect(bad, "sale %d" % c[0], p.ysp, c[1])
-	_expect(bad, "sonidos", sounds, [SampleNames.WALL_HIT, SampleNames.WALL_HIT,
-		SampleNames.WALL_HIT, SampleNames.WALL_HIT])
+	_expect(bad, "sonidos", sounds, [SampleNames.PP_LAUNCHER_GRAB, SampleNames.PP_LAUNCHER_GRAB,
+		SampleNames.PP_LAUNCHER_GRAB, SampleNames.PP_LAUNCHER_GRAB])
+	_expect(bad, "sin sonido al salir", sounds.size(), 4)
 	var released := level.tick_count
 	for t: int in [1, C.PP_LAUNCHER_COOLDOWN_TICKS, C.PP_LAUNCHER_COOLDOWN_TICKS + 1]:
 		level.tick_count = released + t

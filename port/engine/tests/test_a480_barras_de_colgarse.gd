@@ -58,7 +58,7 @@ func test_agarre_solo_cayendo_y_sin_abajo() -> Variant:
 	return true if bad.is_empty() else bad
 
 
-func test_colgado_queda_a_28_y_avanza_2() -> Variant:
+func test_colgado_queda_a_28_y_no_avanza() -> Variant:
 	var lv := _level()
 	var pad := Pad.new()
 	var p := _drop(lv, pad, 420)
@@ -75,8 +75,8 @@ func test_colgado_queda_a_28_y_avanza_2() -> Variant:
 	got.append(_pos(p))
 	var anim := PlayerAnimator.anim_for(p)
 	lv.free()
-	var want: Array = [Vector2i(420, 68), Vector2i(422, 68), Vector2i(424, 68),
-		Vector2i(422, 68), Vector2i(422, 68), Vector2i(422, 68)]
+	var want: Array = [Vector2i(420, 68), Vector2i(420, 68), Vector2i(420, 68),
+		Vector2i(420, 68), Vector2i(420, 68), Vector2i(420, 68)]
 	if got != want or sounds != ["25"] or anim != PlayerAnimator.ANIM_HANG:
 		return "pos %s, sonidos %s, anim %d" % [str(got), str(sounds), anim]
 	return true
@@ -95,9 +95,8 @@ func test_saltar_suelta_en_bola() -> Variant:
 	return true if ok else msg
 
 
-## La barra va de x = 400 a 450 y el sensor mide 11 px: se suelta al dejar de
-## tocarla y cae sin volver a agarrarse.
-func test_se_suelta_en_los_dos_extremos() -> Variant:
+## Izquierda y derecha no desplazan al jugador ni lo sueltan por el extremo.
+func test_no_se_suelta_en_los_extremos() -> Variant:
 	var bad := ""
 	for right: bool in [true, false]:
 		var lv := _level()
@@ -114,8 +113,7 @@ func test_se_suelta_en_los_dos_extremos() -> Variant:
 		var released := p.pixel_x()
 		for i in 10:
 			lv.tick()
-		var edge_ok := (last <= 454 and released >= 455) if right else (last >= 395 and released <= 394)
-		if p.hang_bar != null or not edge_ok or p.pixel_y() <= 68 or p.rolling:
+		if p.hang_bar == null or released != last or p.pixel_y() != 68 or p.rolling:
 			bad += "derecha=%s: %d -> %d, y=%d colgado=%s; " % [right, last, released,
 				p.pixel_y(), p.hang_bar != null]
 		lv.free()
