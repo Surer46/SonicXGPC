@@ -14,13 +14,18 @@ const ACTS := {
 	"wood_works 1": "res://assets/wood_works/collision/act1.json",
 	"wood_works 2": "res://assets/wood_works/collision/act2.json",
 }
-const SPEEDS: Array[int] = [1536, 2048, 2560, 3072]
+## De 1536 a 3328 de 128 en 128: las costuras entre celdas dependen de la fase.
+const SPEED_MIN := 1536
+const SPEED_MAX := 3328
+const SPEED_STEP := 128
 ## Por debajo, soltarse de una pendiente es lo normal (S2, Player_SlopeRepel:
 ## 0x280, más lo que la pendiente puede quitar en un tick rodando).
 const GRIP_SPEED := 0x2D0
 const ANGLE_JUMP := 0x20
 const SETTLE_TICKS := 45
 const RUN_TICKS := 110
+## Desde el suelo hay que llegar al giro antes de recorrerlo.
+const FLOOR_RUN_TICKS := 160
 ## Caja del giro alrededor del cambiador, que está en su cima.
 const REACH_X := 170
 const REACH_UP := 20
@@ -77,10 +82,11 @@ static func _run(level: Level, from: Vector2i, layer: int, dir: int, gsp: int, r
 		p.gsp = gsp * dir
 		p.xsp = gsp * dir
 		p.rolling = rolling
-		for i in RUN_TICKS:
+		for i in (RUN_TICKS if box.has_point(from) else FLOOR_RUN_TICKS):
 			var was_grounded := p.grounded
 			var angle := p.ground_angle
 			var speed := p.gsp
+			var steps := PlayerSubsteps.substep_count(p.xsp, p.ysp)
 			level.tick()
 			if not box.has_point(Vector2i(p.pixel_x(), p.pixel_y())):
 				if box.has_point(from):
@@ -89,11 +95,16 @@ static func _run(level: Level, from: Vector2i, layer: int, dir: int, gsp: int, r
 			if not was_grounded or absi(speed) < GRIP_SPEED:
 				continue
 			var turn := absi((p.ground_angle - angle + 0x80 & 0xFF) - 0x80)
+			# Player_SlopeRepel: despacio en una pared, soltarse es de S2.
+			if not p.grounded and p.gsp == 0 and p.move_lock > 0:
+				break
 			if not p.grounded:
 				out = "se suelta"
 			elif p.gsp == 0:
 				out = "frena en seco"
-			elif turn > ANGLE_JUMP:
+			# A tanta velocidad el motor puede avanzar en subpasos, y cada uno
+			# gira con su propio AnglePos.
+			elif turn > ANGLE_JUMP * mini(steps, 2):
 				out = "ángulo %d a %d" % [angle, p.ground_angle]
 			if out != "":
 				out += " en (%d, %d) gsp %d" % [p.pixel_x(), p.pixel_y(), speed]
@@ -161,7 +172,7 @@ static func sweep(path: String) -> Dictionary:
 		var box := Rect2i(cx - REACH_X, r.position.y - REACH_UP, REACH_X * 2, REACH_UP + REACH_DOWN)
 		for dir: int in [1, -1]:
 			for rolling: bool in [false, true]:
-				for gsp in SPEEDS:
+				for gsp in range(SPEED_MIN, SPEED_MAX + 1, SPEED_STEP):
 					var into := LevelCollisionMap.Layer.A if dir > 0 else LevelCollisionMap.Layer.B
 					var starts := {
 						"cima": [Vector2i(cx, r.position.y - 4), LevelCollisionMap.Layer.A],
@@ -180,31 +191,48 @@ static func sweep(path: String) -> Dictionary:
 	return out
 
 
-## Sueltas que no son de la cara contraria, por acto: "giro|salida|sentido|modo"
-## y velocidades. Todo lo que no esté aquí es un fallo.
+const ALL_SPEEDS: Array[int] = [1536, 1664, 1792, 1920, 2048, 2176, 2304, 2432, 2560,
+		2688, 2816, 2944, 3072, 3200, 3328]
+## Sueltas permitidas, por acto: "giro|salida|sentido|modo" y velocidades. Todo
+## lo que no esté aquí es un fallo.
+##
+## "Cara de fuera": la madera es convexa y los sensores sí la ven, a más
+## distancia que el pegado de Sonic_AnglePos (s2.asm: byte alto de x_vel o
+## y_vel + 4, tope $E; "cmp.b d0,d1 / bgt" deja en el aire). El margen entero
+## hace que dependa de la fase. En (4801, 93x) la pared se acaba.
 const KNOWN := {
-	# Cara de fuera de la madera (convexa): sale despedido como en S2.
+	# Cara de fuera y fin de la pared.
 	"peak_panic 1": {
-		"(4628, 709) cima dir 1 corriendo": [1536, 2048, 2560, 3072],
-		"(4628, 709) cima dir 1 rodando": [1536, 2048, 2560, 3072],
-		"(4628, 709) cima dir -1 corriendo": [1536, 2560],
-		"(4628, 709) cima dir -1 rodando": [1536, 2560],
+		"(4628, 709) cima dir 1 corriendo": ALL_SPEEDS,
+		"(4628, 709) cima dir 1 rodando": ALL_SPEEDS,
+		"(4628, 709) cima dir -1 corriendo": [1792, 1920, 2176, 2560, 2688, 2944],
+		"(4628, 709) cima dir -1 rodando": [1536, 1664, 1792, 1920, 2560, 2688, 2944],
 	},
-	# Coronilla estrecha de la figura en 8, deprisa.
+	# Cara de fuera, a los lados de la coronilla de la figura en 8. Salvo "suelo
+	# dir -1 rodando" a 1536 y 1664, que NO es de S2: en (17634, 4772) la banda
+	# fina tiene filas sin tocar ningún borde de su celda, el generador les pone
+	# ancho 0 y el sensor no las ve. Pide regenerar la colisión.
 	"peak_panic 2": {
-		"(17731, 4404) cima dir 1 corriendo": [3072],
-		"(17731, 4404) cima dir 1 rodando": [3072],
-		"(17731, 4404) cima dir -1 corriendo": [2560],
-		"(17731, 4404) suelo dir -1 corriendo": [3072],
+		"(17731, 4404) cima dir 1 corriendo": [1792, 2176, 2432],
+		"(17731, 4404) cima dir 1 rodando": [2176, 2432, 2688, 3072],
+		"(17731, 4404) cima dir -1 corriendo": [2304, 2560],
+		"(17731, 4404) suelo dir -1 corriendo": [2688, 3072, 3200],
 		"(17731, 4404) cima dir -1 rodando": [2048],
-		"(17731, 4404) suelo dir -1 rodando": [2048, 3072],
+		"(17731, 4404) suelo dir -1 rodando": [1536, 1664, 2304, 2432],
 	},
 	# No es un giro cerrado por ese lado: hay una pared en x 9007.
 	"wood_works 2": {
-		"(8848, 439) suelo dir -1 corriendo": [1536, 2048, 2560, 3072],
-		"(8848, 439) suelo dir -1 rodando": [1536, 2048, 2560, 3072],
+		"(8848, 439) suelo dir -1 corriendo": ALL_SPEEDS,
+		"(8848, 439) suelo dir -1 rodando": ALL_SPEEDS,
 	},
 }
+## Caras de abajo y de lado de la banda fina de Peak Panic 2 (capa, punto del
+## sensor, techo o pared izquierda) con el sólido pegado al punto.
+const THIN_FACES := [
+	[0, Vector2i(17683, 4592), true],
+	[1, Vector2i(17728, 4624), true],
+	[1, Vector2i(17616, 4686), false],
+]
 ## Recorridos de la reproducción: salida, sentido, gsp, rodando, ticks y capa.
 const CASES := [
 	[Vector2i(17738, 4400), 1, 1536, false, 90],
@@ -233,6 +261,23 @@ func test_barrido_de_los_giros() -> Variant:
 		for f: String in res["fails"]:
 			if not _is_known(act, f):
 				bad.append("%s %s" % [act, f])
+	return true if bad.is_empty() else "\n".join(bad)
+
+
+## A487: los sensores que siguen el suelo ven la cara cercana de una banda fina.
+func test_los_sensores_ven_la_banda_fina() -> Variant:
+	var map := LevelCollisionMap.load_json(ACTS["peak_panic 2"])
+	var bad := []
+	for f: Array in THIN_FACES:
+		var at: Vector2i = f[1]
+		var out := [0]
+		var d := 0
+		if f[2]:
+			d = TileSensor.find_floor(map, f[0], true, at.y ^ C.TILE_MASK, at.x, -C.TILE_SIZE, true, true, out)
+		else:
+			d = TileSensor.find_floor(map, f[0], false, at.x ^ C.TILE_MASK, at.y, -C.TILE_SIZE, true, true, out)
+		if d != 0:
+			bad.append("%s: distancia %d" % [at, d])
 	return true if bad.is_empty() else "\n".join(bad)
 
 
