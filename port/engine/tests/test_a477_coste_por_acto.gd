@@ -170,6 +170,13 @@ static func _measure_act(path: String) -> Dictionary:
 	var max_far := 0
 	var max_seen := 0
 
+	# La primera entrega de visible_parts() es única (fija el orden de dibujo
+	# de piezas ocultas) y no representa gasto por tick.
+	for zo: ZoneObject in lv.zone_objects:
+		zo.visible_parts()
+	for b: BossActor in lv.bosses:
+		b.visible_parts()
+
 	for frac: float in FRACTIONS:
 		p.set_pixel_position(int(round(width_px * frac)), start_y)
 		lv.camera.reset_to_target()
