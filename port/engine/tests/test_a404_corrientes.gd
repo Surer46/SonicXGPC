@@ -10,7 +10,7 @@ const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
 const CURRENTS := preload("res://levels/peak_panic/act_2/objects/water_currents.gd")
 const ICER := preload("res://levels/peak_panic/common/objects/icer.gd")
 const WATER := "res://assets/water/water.json"
-const NEW_UPDRAFT_IDS: Array[int] = [793, 795, 796, 797]
+const NEW_UPDRAFT_IDS: Array[int] = [797, 799, 800, 801]
 const ICE_CHUNK_HANDLES: Array[int] = [1513, 1455, 1484, 1522]
 
 
@@ -56,13 +56,13 @@ func test_siete_corrientes_ascendentes_y_empuje_en_una_nueva() -> Variant:
 	for nid: int in NEW_UPDRAFT_IDS:
 		if not by_id.has(nid):
 			bad.append("falta corriente %d" % nid)
-	if by_id.has(793):
-		var c793: ZoneObject = by_id[793]
+	if by_id.has(797):
+		var c797: ZoneObject = by_id[797]
 		var inside_y := level.collision_map.height_px - 200
-		_place(p, c793.x, inside_y)
-		c793.step(level)
+		_place(p, c797.x, inside_y)
+		c797.step(level)
 		if p.ysp != -C.PP_UPDRAFT_ACCEL:
-			bad.append("corriente 793 no empuja dentro del mapa: ysp=%d" % p.ysp)
+			bad.append("corriente 797 no empuja dentro del mapa: ysp=%d" % p.ysp)
 	return _done(level, bad)
 
 

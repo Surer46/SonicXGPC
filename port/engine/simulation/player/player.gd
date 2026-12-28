@@ -159,6 +159,8 @@ var air_left := C.AIR_START
 ## Ahogándose: input y modos bloqueados (obj_control = $81), el jugador cae
 ## sin colisión durante DROWN_FREEZE_FRAMES frames.
 var drowning := false
+## Ticks restantes de la pose de respirar tras tomar una burbuja de aire (A491).
+var breathing_ticks := 0
 ## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
 var dead := false:
 	set(v):
@@ -392,6 +394,7 @@ func step() -> void:
 		balance = 0
 		spring_launched = false
 		blink_time = 0
+		breathing_ticks = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
 		_sync_node_position()

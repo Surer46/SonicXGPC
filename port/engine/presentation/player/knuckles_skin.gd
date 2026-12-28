@@ -34,6 +34,7 @@ const BODY := {
 	PlayerAnimator.ANIM_TRANSFORM: 31,     # #912
 	PlayerAnimator.ANIM_WALL: 28,          # pared: la de trepar
 	PlayerAnimator.ANIM_BAR_SPIN: 34,      # Y==50
+	PlayerAnimator.ANIM_BREATHE: 33,       # #1106
 	# Ni vuela ni nada con imágenes propias: en bola (#894-#897).
 	PlayerAnimator.ANIM_FLY: 7,
 	PlayerAnimator.ANIM_FLY_TIRED: 7,

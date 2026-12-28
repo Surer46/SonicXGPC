@@ -3778,6 +3778,34 @@ const WORM_SPARK_MIN_FRAME := 16
 ## E == 1 y D >= 80.
 const WORM_ATTACK_MAX_D := 120
 const WORM_GLOW_PERIOD := 2 # ESTIMADO: every 40 ms de Fusion a 60 Hz
+
+# --- Respiradero de burbujas y toma de aire (A491; F12 #2176-#2199, #1106) ---
+const AIR_BUBBLER_BEHAVIOR := "air_bubbler"
+const AIR_BUBBLER_RANGE_X := 300
+const AIR_BUBBLER_RANGE_Y := 200
+const AIR_BUBBLER_SMALL_INTERVAL := 60
+const AIR_BUBBLER_LARGE_INTERVAL := 240
+const AIR_BUBBLER_MAX_SMALL := 16
+const AIR_BUBBLER_MAX_LARGE := 8
+const AIR_BUBBLER_HANDLE_SMALL := 1146
+const AIR_BUBBLER_HANDLE_LARGE := 1154
+const AIR_BUBBLER_SPEED_BASE := 4       # 1/8 px/tick
+const AIR_BUBBLER_SPEED_SPREAD := 5     # Random(5) + 4
+const AIR_BUBBLER_SPEED_SUBPX := 32     # (1/8) * 256
+const AIR_BUBBLER_PHASE_STEP_BASE := 1  # grados/tick
+const AIR_BUBBLER_PHASE_STEP_SPREAD := 3
+const AIR_BUBBLER_AMP_BASE := 2         # px
+const AIR_BUBBLER_AMP_SPREAD := 3
+const AIR_BUBBLER_SURFACE_MARGIN := 5   # px bajo la superficie
+const AIR_BUBBLER_MAX_LIFE := 540
+const AIR_BUBBLER_GROW_SPEED := 12      # anim 0 velocidad en animations.json
+const AIR_BUBBLER_GROW_FRAMES := 9      # anim 0 de Bubble Small 2
+const AIR_BUBBLER_FRAME_STEP := 100
+## Toma de aire (#2199, #1106).
+const BREATHE_POSE_TICKS := 25
+const BREATHE_XSP_NUM := 3              # xsp * 0,3
+const BREATHE_XSP_DEN := 10
+const BREATHE_YSP := -512               # -2 px/tick
 const WORM_GLOW_BAND_DX := [27, 10, -10, -28]
 const WORM_GLOW_BAND_START := 10
 const WORM_GLOW_BAND_STEP := 10

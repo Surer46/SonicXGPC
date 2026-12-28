@@ -20,11 +20,16 @@ const SONIC_ANIMS := {
 	PlayerAnimator.ANIM_WALL: 25,
 	PlayerAnimator.ANIM_VICTORY: 30,
 	PlayerAnimator.ANIM_BAR_SPIN: 26,
+	PlayerAnimator.ANIM_BREATHE: 31,
+}
+const TAILS_ANIMS := {
+	PlayerAnimator.ANIM_BREATHE: 35,
 }
 const KNUCKLES_ANIMS := {
 	PlayerAnimator.ANIM_DROWN: 4,
 	PlayerAnimator.ANIM_VICTORY: 31,
 	PlayerAnimator.ANIM_BAR_SPIN: 33,
+	PlayerAnimator.ANIM_BREATHE: 32,
 }
 
 static var _forms := {}
@@ -41,6 +46,7 @@ static func for_character(character_id: int) -> SuperSkin:
 			C.CHARACTER_TAILS:
 				form.body_handle = TAILS_SUPER_HANDLE
 				form.tail_handle = TAILS_SUPER_TAIL_HANDLE
+				form._anims = TAILS_ANIMS
 			C.CHARACTER_KNUCKLES:
 				form.body_handle = KNUCKLES_SUPER_HANDLE
 				form._anims = KNUCKLES_ANIMS

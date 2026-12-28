@@ -106,6 +106,8 @@ var icon: Sprite2D = null
 var pause_button: HudPlate = null
 ## Cartel de fin de acto (A150); debajo de las piezas del HUD.
 var results: ActResultsView = null
+## Contador numérico de ahogo (A491); centrado en X, Y = 84.
+var air_countdown_view: AirCountdownView = null
 ## Un nodo por campo, con un Sprite2D por glifo.
 var score_node: Node2D = null
 var time_node: Node2D = null
@@ -180,6 +182,10 @@ func setup(p_level: Node, p_player: Node) -> bool:
 		if not results.setup():
 			return false
 		_sync_results_digits()
+		air_countdown_view = AirCountdownView.new()
+		add_child(air_countdown_view)
+		if not air_countdown_view.setup():
+			return false
 		# Las placas, primero: quedan debajo del rótulo y de los números.
 		for row: String in ROW_PIECES:
 			plates[row] = _new_plate("Plate_%s" % row, "placa")
@@ -380,6 +386,8 @@ func _refresh() -> void:
 		visible = false
 		return
 	results.update(_level.get("act_end") as ActEnd, view)
+	if air_countdown_view != null:
+		air_countdown_view.update(target, view)
 	var digit := Vector2i(DIGIT_WIDTH, DIGIT_HEIGHT)
 	# A167: las anclas son las del área segura; los desplazamientos del usuario
 	# se buscan con el ancho completo de la vista.

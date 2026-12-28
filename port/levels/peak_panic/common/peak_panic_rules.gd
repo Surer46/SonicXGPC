@@ -45,6 +45,7 @@ const COMMON_OBJECTS: Array[Script] = [
 	preload("res://levels/peak_panic/common/objects/snowboard.gd"),
 	preload("res://levels/peak_panic/common/objects/falling_solid.gd"),
 	preload("res://engine/simulation/objects/gimmicks/hang_bar.gd"),
+	preload("res://engine/simulation/objects/gimmicks/air_bubbler.gd"),
 ]
 ## Los que solo salen en uno; van después de los comunes.
 const ACT_OBJECTS := {
