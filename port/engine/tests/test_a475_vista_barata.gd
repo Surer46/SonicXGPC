@@ -122,8 +122,13 @@ func test_icer_soplo_muerto_se_oculta_una_vez() -> Variant:
 	var level := _level()
 	var e: ICER.Emitter = _emitters(level)[0]
 	var bad: Array = []
-	if _puff_parts(e) != 0:
-		bad.append("inicial=%d" % _puff_parts(e))
+	# La primera vez salen todos, ocultos, para fijar su orden; después, ninguno.
+	var first := _puff_parts(e)
+	if first != 2 * PhysicsConstants.ICER_PUFF_SLOTS:
+		bad.append("primera=%d" % first)
+	var idle := _puff_parts(e)
+	if idle != 0:
+		bad.append("inicial=%d" % idle)
 	var puff := ICER.Puff.new()
 	puff.x_sub = e.x << PhysicsConstants.SUBPIXEL_SHIFT
 	puff.y_sub = e.y << PhysicsConstants.SUBPIXEL_SHIFT

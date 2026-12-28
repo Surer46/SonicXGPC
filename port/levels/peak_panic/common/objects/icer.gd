@@ -65,6 +65,10 @@ class Emitter:
 		falling.resize(C.ICER_PUFF_SLOTS)
 		_up_live.resize(C.ICER_PUFF_SLOTS)
 		_down_live.resize(C.ICER_PUFF_SLOTS)
+		# La primera vez salen todos, ocultos: la vista los ordena al montarse y el
+		# humo queda detrás del respiradero.
+		_up_live.fill(1)
+		_down_live.fill(1)
 		var oid := get_instance_id()
 		_up_keys.resize(C.ICER_PUFF_SLOTS)
 		_down_keys.resize(C.ICER_PUFF_SLOTS)

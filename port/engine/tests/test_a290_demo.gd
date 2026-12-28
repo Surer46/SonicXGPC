@@ -39,7 +39,7 @@ func test_preajustes_de_la_demo() -> Variant:
 			ProjectSettings.get_setting("application/config/name"))
 	_expect(errors, "icono", cfg.get_value(pco, "application/icon", ""),
 			ProjectSettings.get_setting("application/config/windows_native_icon"))
-	# «Demo Android» es «Android prueba» salvo el paquete.
+	# «Demo Android» es «Android prueba» salvo el paquete y el nombre visible.
 	var base := _preset(cfg, "Android prueba") + ".options"
 	var demo := android + ".options"
 	if not cfg.has_section(base) or not cfg.has_section(demo):
@@ -49,6 +49,8 @@ func test_preajustes_de_la_demo() -> Variant:
 		var wanted: Variant = cfg.get_value(base, key)
 		if key == "package/unique_name":
 			wanted = "org.sonicxgclassic.demo"
+		elif key == "package/name":
+			wanted = "Sonic XG+ Classic"
 		if cfg.has_section_key(demo, key):
 			_expect(errors, "Android " + key, cfg.get_value(demo, key), wanted)
 	return _result(errors)
