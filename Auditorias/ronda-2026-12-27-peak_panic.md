@@ -1,8 +1,8 @@
 # Ronda peak_panic
 
-- **Tareas:** 9 · cerradas 6 · por revisar 0 · en curso o en cola 3
+- **Tareas:** 9 · cerradas 6 · por revisar 1 · en curso o en cola 2
 - **Tokens de la ronda:** 924 853
-- **Actualizado:** 2026-12-27 23:14
+- **Actualizado:** 2026-12-27 23:24
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -13,5 +13,7 @@
 | T477 | A484: el humo detrás del respiradero y el nombre de la app de prueba (mecánico) | aceptada | Mecánico | 2 | 0 | 22210 files changed, 1305490 insertions(+), 10812 deletions(-) | [auditoría](auditoria-2026-12-27-T477.md) |
 | T481 | A488: Peak Panic: respiraderos de una boca, Sonic congelado de verdad y pose de giro en las barras que lanzan | aceptada | Gemini, Claude Code | 2 | 341 639 | 22285 files changed, 1314593 insertions(+), 10824 deletions(-) | [auditoría](auditoria-2026-12-27-T481.md) |
 | T483 | A489: Peak Panic: Sonic cae dentro de los cuencos de hielo, y va quieto en el giratorio | corriendo | Claude Code | 1 | 0 | 22290 files changed, 1315323 insertions(+), 10829 deletions(-) | [auditoría](auditoria-2026-12-27-T483.md) |
-| T487 | A494: el fondo remake del Acto 2 de Peak Panic cambia donde cambia el original | verificando | GPT Luna | 2 | 93 999 | 22283 files changed, 1314208 insertions(+), 10823 deletions(-) | [auditoría](auditoria-2026-12-27-T487.md) |
+| T487 | A494: el fondo remake del Acto 2 de Peak Panic cambia donde cambia el original | por revisar | GPT Luna | 2 | 93 999 | 22283 files changed, 1314220 insertions(+), 10823 deletions(-) | [auditoría](auditoria-2026-12-27-T487.md) |
 | T488 | A495: la tabla de nieve se apoya bien donde la cuesta empieza o termina | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T488.md) |
+
+Por revisar: T487 (el veredicto va en la auditoría de cada tarea).
