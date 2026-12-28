@@ -1,8 +1,8 @@
 # Ronda peak_panic
 
-- **Tareas:** 15 · cerradas 11 · por revisar 1 · en curso o en cola 3
-- **Tokens de la ronda:** 1 827 346
-- **Actualizado:** 2026-12-28 00:50
+- **Tareas:** 15 · cerradas 12 · por revisar 0 · en curso o en cola 3
+- **Tokens de la ronda:** 2 194 361
+- **Actualizado:** 2026-12-28 01:10
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -18,8 +18,6 @@
 | T491 | A498: el choque con la pared no suena, las barras de hielo no dejan avanzar y su agarre suena al instante | aceptada | GPT Luna | 2 | 99 859 | 22312 files changed, 1319697 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T491.md) |
 | T492 | A499: las estalactitas de Peak Panic se pisan y ya no vuelven a su sitio | aceptada | Gemini | 2 | 258 584 | 22313 files changed, 1320137 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T492.md) |
 | T493 | A500: la pose de giro horizontal al flotar en corrientes de burbujas | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-28-T493.md) |
-| T494 | A501: el escudo de fuego protege de los respiraderos que congelan | por revisar | GPT Luna | 1 | 51 198 | 22322 files changed, 1320993 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T494.md) |
-| T495 | A502: Peak Panic 2 empieza ya en la tabla, con su música, y la nieve que levanta es semitransparente | corriendo | Claude Code | 1 | 0 | 22322 files changed, 1321180 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T495.md) |
-| T496 | A503: la bomba de Metal Sonic explota de verdad, y la nieve de las bombas de Fang es semitransparente | corriendo | Gemini | 1 | 0 | 22320 files changed, 1320889 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T496.md) |
-
-Por revisar: T494 (el veredicto va en la auditoría de cada tarea).
+| T494 | A501: el escudo de fuego protege de los respiraderos que congelan | aceptada | GPT Luna | 1 | 51 198 | 22322 files changed, 1320993 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T494.md) |
+| T495 | A502: Peak Panic 2 empieza ya en la tabla, con su música, y la nieve que levanta es semitransparente | en cola | Claude Code | 1 | 188 525 | 22324 files changed, 1321361 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T495.md) |
+| T496 | A503: la bomba de Metal Sonic explota de verdad, y la nieve de las bombas de Fang es semitransparente | en cola | Gemini | 2 | 178 490 | 22326 files changed, 1321846 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T496.md) |
