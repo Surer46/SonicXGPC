@@ -252,6 +252,22 @@ func test_estela_dura_32_ticks() -> Variant:
 	return true if bad == "" else bad
 
 
+func test_tabla_no_activa_chaos_dash() -> Variant:
+	var made := _mounted(ReplayInput.new())
+	var level: Level = made[0]
+	var p: Player = made[1]
+	var sounds: Array[String] = []
+	p.sound_requested.connect(func(s: String) -> void: sounds.append(s))
+	p.board.riding = true
+	p.gsp = 6 * 256
+	for i in 200:
+		level.tick()
+	var dash_sounds := sounds.filter(func(s: String) -> bool: return s == C.PEELOUT_DASH_SOUND)
+	var boosting := p.is_boosting()
+	level.free()
+	return true if dash_sounds.is_empty() and not boosting else "dash=%s boosting=%s" % [dash_sounds, boosting]
+
+
 func test_acto_1_la_tabla_cae_tras_el_jefe() -> Variant:
 	var level := _level(1)
 	level.add_start_player(ReplayInput.new())

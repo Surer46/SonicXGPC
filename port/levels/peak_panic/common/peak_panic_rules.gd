@@ -25,16 +25,12 @@ const SECRET_SOUND_ACT_1 := "54"
 const SECRET_SOUND_ACT_2 := "You are one dedicated player"
 
 ## Objetos mal puestos en el .mfa (ZoneRules.layout_fixes), por acto e id.
-## A1: el poste 576 está sobre el vacío y Secret Sensor 1 fuera del mapa.
-## A2: el poste 148 está sobre el vacío; Secret Sensor 3 y 10 y el anillo
-## gigante 23 están por encima del mapa.
+## Los postes 576 (A1) y 148 (A2) están sobre el vacío. Los sensores secretos y
+## el anillo gigante fuera del mapa se conservan fuera: el original no los usa.
 const LAYOUT_FIXES := {
-	1: {576: null, 1: Vector2i(1762, 30)},
-	2: {148: null, 3: Vector2i(7063, 2720), 10: Vector2i(14204, 5650),
-		23: Vector2i(13346, 5450)},
+	1: {576: null},
+	2: {148: null},
 }
-## Nombres de los que hay que traer desde fuera del mapa.
-const MOVED_NAMES := {1: ["Secret Sensor"], 2: ["Secret Sensor", "Active 28"]}
 
 const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
@@ -87,7 +83,6 @@ func _init(p_act: int) -> void:
 	collision_file = "collision/act%d.json" % p_act
 	music_volume = MUSIC_VOLUME
 	layout_fixes = LAYOUT_FIXES[p_act]
-	keep_outside_map.assign(MOVED_NAMES[p_act])
 	bg_states = {"bg_outside": BG.OUTSIDE, "bg_inside": BG.INSIDE}
 	bg_order.assign(["bg_outside", "bg_inside"])
 	var knuckles_start := ACT_1_START_KNUCKLES
