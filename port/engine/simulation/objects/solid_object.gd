@@ -41,9 +41,9 @@ const BOTTOM := -2
 static func solid_always(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) -> int:
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			_release(obj, p)
+			release(obj, p)
 			return NONE
-		_mv_on_ptfm(obj, p, d3)
+		mv_on_ptfm(obj, p, d3)
 		return NONE
 	# SolidObject_cont.
 	var d0 := p.pixel_x() - obj.x + d1
@@ -68,15 +68,15 @@ static func solid_always(obj: LevelObject, p: Player, d1: int, d2: int, d3: int)
 static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) -> int:
 	# Muerto o ahogandose no aterriza (solid_always ya lo trata en _chk_bounds) y,
 	# si muere de pie encima, se suelta.
-	if _is_helpless(p):
+	if is_helpless(p):
 		if obj.is_standing(p):
-			_release(obj, p)
+			release(obj, p)
 		return NONE
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			_release(obj, p)
+			release(obj, p)
 			return NONE
-		_mv_on_ptfm(obj, p, d3)
+		mv_on_ptfm(obj, p, d3)
 		return NONE
 	if p.ysp < 0:
 		return NONE
@@ -97,7 +97,7 @@ static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) ->
 static func sloped_solid(obj: LevelObject, p: Player, d1: int, d2: int, slope: Array, flip: bool) -> int:
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			_release(obj, p)
+			release(obj, p)
 			return NONE
 		_mv_on_slope(obj, p, d1, slope, flip)
 		return NONE
@@ -134,7 +134,7 @@ static func _left_platform(obj: LevelObject, p: Player, d1: int) -> bool:
 
 
 ## loc_197B2: bclr on_object, bset in_air, bclr del bit de standing.
-static func _release(obj: LevelObject, p: Player) -> void:
+static func release(obj: LevelObject, p: Player) -> void:
 	p.on_object = false
 	if p.standing_on == obj:
 		p.standing_on = null
@@ -145,15 +145,15 @@ static func _release(obj: LevelObject, p: Player) -> void:
 ## MvSonicOnPtfm: y = yo - d3 - y_radius. No corre con obj_control < 0
 ## (ahogándose) ni muerto. El ajuste de x (x_pos(a0) - d4) vale 0: los
 ## objetos de A6 no se mueven.
-static func _mv_on_ptfm(obj: LevelObject, p: Player, d3: int) -> void:
-	if _is_helpless(p):
+static func mv_on_ptfm(obj: LevelObject, p: Player, d3: int) -> void:
+	if is_helpless(p):
 		return
 	p.set_pixel_y_keep_sub(obj.y - d3 - p.height_radius)
 
 
 ## Jugador sin control por muerte o ahogo: ni aterriza en plataformas de una
 ## sola cara ni lo arrastra la que tenga debajo.
-static func _is_helpless(p: Player) -> bool:
+static func is_helpless(p: Player) -> bool:
 	return p.drowning or p.dead
 
 

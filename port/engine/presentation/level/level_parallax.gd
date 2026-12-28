@@ -300,14 +300,6 @@ func add_y(object: String, amount: float) -> void:
 		p.alt_y += amount
 
 
-## Desplaza en Y una pieza en el tick actual respecto a su Y base (para perfiles
-## que mueven un grupo de capas en bloque sin tocar alt_y).
-func set_layer_y_offset(object: String, offset: int) -> void:
-	var p := piece(object)
-	if p != null:
-		p.sprite.position.y = p._base_y + offset
-
-
 func _add_piece(entry: Dictionary, tex: Texture2D, image_path: String) -> void:
 	var p := Piece.new()
 	p.object = str(entry["object"])

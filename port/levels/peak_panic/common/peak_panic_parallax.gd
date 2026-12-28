@@ -31,11 +31,6 @@ const OUTSIDE_PIECES_ACT_2: Array[String] = [
 ]
 const INSIDE_PIECES: Array[String] = ["hp1.1", "hp1.2", "hp1.3", "hp1.4"]
 
-## Nivel del agua de la segunda mitad del Acto 2 (water.json: 5285 a partir de
-## x = 14600). Se usa fijo en todo el acto para que la caverna no dé un salto
-## respecto al valor 7000 que el original mantiene antes de x = 14600.
-const ACT_2_WATER_Y := 5285
-
 const REMAKE_DIR := "res://assets/peak_panic/parallax"
 ## Capas de los fondos remake, de atrás a delante:
 ## [nombre, archivo, y_en_240, avance_x, desplazamiento_inicial_x].
@@ -122,10 +117,8 @@ func step(px: LevelParallax, level: Level, background: int, _aspect: ScreenMode.
 		all_orig.append_array(OUTSIDE_PIECES_ACT_2)
 		all_orig.append_array(INSIDE_PIECES)
 		_show(px, all_orig, false)
-		var view_h := level.camera.screen_size().y
-		var cave_offset := clampi(ACT_2_WATER_Y - level.camera.view_y(), 0, view_h)
-		_show_remake(px, ACT_2_LAKE_LAYERS, true)
-		_show_remake(px, ACT_2_CAVE_LAYERS, cave_offset < view_h, cave_offset)
+		_show_remake(px, ACT_2_LAKE_LAYERS, outside)
+		_show_remake(px, ACT_2_CAVE_LAYERS, not outside)
 		return
 	if use_remake:
 		var original_outdoor := OUTSIDE_PIECES.duplicate()
@@ -152,14 +145,12 @@ func _remake_layers() -> Array[Array]:
 	return []
 
 
-func _show_remake(px: LevelParallax, layers: Array[Array], shown: bool,
-		y_offset := 0) -> void:
+func _show_remake(px: LevelParallax, layers: Array[Array], shown: bool) -> void:
 	for layer in layers:
 		var name_id := str(layer[0])
 		var p := px.piece(name_id)
 		if p != null:
 			p.sprite.visible = shown
-			px.set_layer_y_offset(name_id, y_offset)
 
 
 func _show(px: LevelParallax, objects: Array[String], shown: bool) -> void:
