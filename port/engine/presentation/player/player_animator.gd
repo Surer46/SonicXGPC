@@ -897,24 +897,17 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 			+ Vector2(skin.draw_shift(p, anim))
 
 
-## Apoya la recta del borde inferior (PlayerSkin.edge_line) en el suelo (A483).
-## Fluido: gira lo que falta entre la inclinación dibujada y la del suelo.
-## Clásico: no gira, y la recta pasa por el punto de apoyo bajo el centro.
+## Apoya el borde inferior en el terreno (A483 / A495, PlayerSkin.rest_on_ground):
+## el dibujo entero gira y se desplaza como una pieza rígida.
 func _place_on_edge(p: Player, d: PlayerAnimationData.Direction) -> void:
-	var line := PlayerSkin.edge_line(d)
-	var drawn := atan(line.x)
-	var ground := p.ground_angle * TAU / ANGLE_FULL
-	rotation_angle = 0 if classic_rotation \
-			else roundi((ground - drawn) * ANGLE_FULL / TAU) & ANGLE_MASK
+	var rest := PlayerSkin.rest_on_ground(p, d, clampi(frame, 0, d.frame_count() - 1),
+			classic_rotation)
+	rotation_angle = int(rest.x)
 	sprite.rotation = rotation_angle * TAU / ANGLE_FULL
-	var slant := drawn + sprite.rotation  # inclinación con la que queda el borde
-	var floor_distance := p.height_radius + FLOOR_GAP + slope_drop_for(p, p.ground_angle)
-	var below := line.y * cos(drawn)  # del hotspot a la recta, sobre su normal
-	var push := floor_distance * cos(ground - slant) - below
 	wall_offset = 0
-	foot_offset = roundi(p.height_radius + FLOOR_GAP - below)
-	slope_drop = push - (p.height_radius + FLOOR_GAP - below)
-	sprite.position = Vector2(0, push).rotated(slant).round() + Vector2(skin.draw_shift(p, anim))
+	foot_offset = 0
+	slope_drop = 0.0
+	sprite.position = Vector2(rest.y, rest.z).round() + Vector2(skin.draw_shift(p, anim))
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo

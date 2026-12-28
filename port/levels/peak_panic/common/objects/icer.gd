@@ -195,6 +195,9 @@ class Block:
 	func _caught(level: Level, p: Player) -> bool:
 		if p.dead or p.gone or p.drowning or level.is_captured(p):
 			return false
+		# Mejora de Zuy: el escudo de fuego protege del hielo.
+		if p.shield == PlayerHealth.SHIELD_FIRE:
+			return false
 		for o: ZoneObject in level.zone_objects:
 			if o.has_method("carries") and o.call("carries", p):
 				return false
