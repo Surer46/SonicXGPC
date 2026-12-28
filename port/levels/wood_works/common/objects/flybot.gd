@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/zone_badnik.gd"
 ## Badnik `flybot` (A448; A1 #1763-#1784, A2 #1944-#1965).
 ## Guía: docs/eventos/wood-works-jefes.md §2.
 ##
@@ -8,7 +8,6 @@ extends ZoneObject
 const TRIGGER_TYPES: Array[String] = []
 const OBJECT_NAME := "flybot"
 
-var dead := false
 var moving := false
 ## Velocidad de Fusion (0..13; 1 = 1/8 px/tick, ESTIMADO).
 var speed_level := 0
@@ -45,17 +44,8 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
-func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	if dead:
-		loaded = false
-		return
-	super.mark_obj_gone(camera_x, view_width)
-
-
 func reset_spawn() -> void:
 	super.reset_spawn()
-	dead = false
-	active = true
 	moving = false
 	speed_level = 0
 	speed_timer = 0
@@ -89,7 +79,7 @@ func step(level: Node) -> void:
 			else C.FLYBOT_HANDLE_ACT_2
 	if retarget_l < 0:
 		retarget_l = lv.next_random(C.FLYBOT_RETARGET_RAND)
-	var p := _nearest_player(lv)
+	var p := nearest_player(lv)
 	_update_layer(p)
 	_update_motion(lv, p)
 	_check_players(lv)
@@ -154,56 +144,22 @@ func _check_players(lv: Level) -> void:
 		if p.dead or p.gone or p.drowning:
 			continue
 		# #1779: hélices de Tails volando (Y == 20, SensorTopBig) destruyen y ponen vy = 3.
-		if p.character_id == C.CHARACTER_TAILS and p.character.hits_from_below(p, Vector2i(x, y)):
+		if is_tails_propeller_hit(p, Vector2i(x, y)):
 			var top_box := Rect2i(Vector2i(p.pixel_x(), p.pixel_y()) + C.FLYBOT_TOP_SENSOR_BOX.position,
 				C.FLYBOT_TOP_SENSOR_BOX.size)
 			if top_box.intersects(body_box) or LevelTriggers.character_sensor_box(p).intersects(body_box):
-				_kill_by(p, lv, C.FLYBOT_PROPELLER_YSP)
+				kill_by(p, lv, C.FLYBOT_PROPELLER_YSP, Vector2i(x, y))
 				return
 		if not LevelTriggers.character_sensor_box(p).intersects(body_box):
 			continue
 		# #1783-#1784: ataque o invencibilidad (o planeo de Knuckles).
-		if _attacks_body(p):
-			var bounce := mini(-p.ysp, C.BADNIK_BOUNCE_MIN_Y)
-			if p.underwater:
-				bounce += C.BADNIK_UW_BOUNCE_ADD
-			_kill_by(p, lv, bounce)
+		if player_attacks_body(p, Vector2i(x, y)):
+			kill_by(p, lv, standard_bounce_ysp(p), Vector2i(x, y))
 			return
 		# #1780: contacto sin ataque daña.
 		PlayerHealth.touch_chk_hurt(p, x, lv)
 
 
-func _attacks_body(p: Player) -> bool:
-	if Badnik.player_attacks(p) or BossCombat.is_super(p):
-		return true
-	return p.character_id == C.CHARACTER_KNUCKLES and p.character.hits_from_below(p, Vector2i(x, y))
-
-
-func _kill_by(p: Player, lv: Level, new_ysp: int) -> void:
-	p.ysp = new_ysp
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	lv.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
-	dead = true
-	active = false
-	request_sound(lv, ObjectSampleNames.BADNIK_DESTROY)
-	effect_requested.emit("Effects_Explosion01", Vector2i(x, y))
-
-
 func _sync_sub() -> void:
 	x_sub = x << C.SUBPIXEL_SHIFT
 	y_sub = y << C.SUBPIXEL_SHIFT
-
-
-func _nearest_player(lv: Level) -> Player:
-	var best: Player = null
-	var best_d := 0
-	for p: Player in lv.players:
-		if p.dead or p.gone:
-			continue
-		var d := absi(p.pixel_x() - x) + absi(p.pixel_y() - y)
-		if best == null or d < best_d:
-			best = p
-			best_d = d
-	return best

@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/one_way_ground.gd"
 ## Tubos curvos (`tubeupleft`, `tubeupleft 2`/`3`). Guía:
 ## wood-works-objetos.md §11 (A2 #140-#145).
 ##
@@ -11,19 +11,10 @@ extends ZoneObject
 
 const TRIGGER_TYPES: Array[String] = []
 
-## Reutiliza la copia propia del mapa que usa el suelo de ángulo.
-const GROUND := preload("res://levels/wood_works/common/objects/angle_ground.gd")
-
 ## Piezas {id, origin, mask, only_a}; solo las tiene el objeto principal.
 var pieces: Array[Dictionary] = []
 ## Máscaras de todas las piezas, para el sensor de abajo.
 var _sensor := RollTunnel.new()
-## Jugadores para los que es atravesable (bandera 0 on).
-var _through := {}
-var _map: LevelCollisionMap = null
-## [capa, cx, cy, índice de paleta con tubo, índice sin él].
-var _cells: Array = []
-var _solid := false
 
 
 static func claim(inert: Array, _params: Dictionary) -> Array:
@@ -54,22 +45,8 @@ func add_piece(piece_id: int, piece_name: String, hotspot: Vector2i) -> void:
 		"origin": hotspot + (spec[1] as Vector2i), "only_a": bool(spec[2])})
 
 
-func is_through(p: Player) -> bool:
-	return _through.has(p.get_instance_id())
-
-
-## El terreno del tubo está puesto en el mapa.
-func is_solid() -> bool:
-	return _solid
-
-
 func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	pass
-
-
-func reset_spawn() -> void:
-	super.reset_spawn()
-	_through.clear()
 
 
 func layout_ids() -> Array:
@@ -88,36 +65,27 @@ func step(level: Node) -> void:
 	for p: Player in level.players:
 		_update_player(p)
 		solid = solid or not is_through(p)
-	_apply(solid)
+	_apply_cells(solid)
 
 
 ## A2 #140-#144.
 func _update_player(p: Player) -> void:
-	var key := p.get_instance_id()
 	if not p.grounded:
-		_through[key] = true
+		_set_through(p, true)
 		return
-	_through.erase(key)
+	_set_through(p, false)
 	if p.dead or p.hurt or not _sensor.touches(RollTunnel.sensor_rect(p)):
 		return
 	if p.ground_angle == 0 and p.xsp <= C.CURVED_TUBE_ROLL_SPEED:
-		_through[key] = true
+		_set_through(p, true)
 	elif not p.rolling and not p.spindash:
 		PlayerRoll.start_rolling(p)
-
-
-func _apply(solid: bool) -> void:
-	if solid == _solid:
-		return
-	_solid = solid
-	for cell: Array in _cells:
-		_map.set_cell(cell[0], cell[1], cell[2], cell[3] if solid else cell[4])
 
 
 ## Carga las máscaras y calcula las celdas sobre la copia propia del mapa. Donde
 ## ya hay terreno fijo, la celda une los dos.
 func _prepare(level: Level) -> void:
-	_map = GROUND._own_map(level)
+	_map = own_map(level)
 	_solid = false
 	_cells.clear()
 	_sensor = RollTunnel.new()

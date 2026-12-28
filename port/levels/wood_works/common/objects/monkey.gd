@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/zone_badnik.gd"
 ## Badnik `monkeypos` con cuerpo (`monkeytits`) y dos brazos de 3 eslabones.
 ## Guía: wood-works-jefes.md, enemigo 4. A1 #1740-#1760; A2 #1863-#1883.
 ##
@@ -13,10 +13,8 @@ const HANDLE_BODY := 1840
 const ARM_LEFT_HANDLES := [1790, 1992, 1794]
 const ARM_RIGHT_HANDLES := [1866, 1873, 1876]
 const HANDLE_DEBRIS := 1887
-const EXPLOSION_EFFECT := "Effects_Explosion01"
 
 ## Estado del péndulo (A, B, C, bandera 0).
-var dead := false
 var phase_deg := 0
 var stretch := C.MONKEY_STRETCH_MIN
 var near_ticks := 0
@@ -57,9 +55,12 @@ func extra_handles() -> Array:
 		ARM_RIGHT_HANDLES[0], ARM_RIGHT_HANDLES[1], ARM_RIGHT_HANDLES[2], HANDLE_DEBRIS]
 
 
+func _has_active_parts() -> bool:
+	return not _debris.is_empty()
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
-	dead = false
 	phase_deg = 0
 	stretch = C.MONKEY_STRETCH_MIN
 	near_ticks = 0
@@ -105,7 +106,7 @@ func step(level: Node) -> void:
 	phase_deg = (phase_deg + step_deg) % 360
 	if dead:
 		return
-	var target := _nearest_player(level)
+	var target := nearest_player(level)
 	if target == null:
 		in_range = false
 		return
@@ -155,6 +156,7 @@ func _place_parts() -> void:
 
 func _check_players(level: Node) -> void:
 	var box := body_box()
+	var body_pos := Vector2i(body_x, body_y)
 	for p: Player in level.players:
 		if p.dead or p.gone:
 			continue
@@ -162,28 +164,18 @@ func _check_players(level: Node) -> void:
 			continue
 		if not LevelTriggers.character_sensor_box(p).intersects(box):
 			continue
-		if p.character.hits_from_below(p, Vector2i(body_x, body_y)):
-			p.ysp = C.BADNIK_TAILS_BOUNCE_Y
-			_kill(level, p)
+		if is_tails_propeller_hit(p, body_pos):
+			_kill(level, p, C.BADNIK_TAILS_BOUNCE_Y)
 			return
-		if p.invincible or p.is_boosting() or p.spindash or p.rolling:
-			p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
-			if p.underwater:
-				p.ysp += C.BADNIK_WATER_BOUNCE_ADD
-			_kill(level, p)
+		if player_attacks_body(p, body_pos):
+			_kill(level, p, standard_bounce_ysp(p))
 			return
 		PlayerHealth.touch_chk_hurt(p, body_x, level as Level)
 
 
-func _kill(level: Node, p: Player) -> void:
-	dead = true
+func _kill(level: Node, p: Player, new_ysp: int) -> void:
 	in_range = false
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	level.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
-	request_sound(level, ObjectSampleNames.BADNIK_DESTROY)
-	effect_requested.emit(EXPLOSION_EFFECT, Vector2i(body_x, body_y))
+	kill_by(p, level, new_ysp, Vector2i(body_x, body_y), false)
 	_spawn_debris(level)
 
 
@@ -211,16 +203,3 @@ func _step_debris(level: Node) -> void:
 		if float(d["fy"]) <= bottom:
 			alive.append(d)
 	_debris = alive
-
-
-func _nearest_player(level: Node) -> Player:
-	var best: Player = null
-	var best_d := 0
-	for p: Player in level.players:
-		if p.dead or p.gone:
-			continue
-		var d := absi(p.pixel_x() - x) + absi(p.pixel_y() - y)
-		if best == null or d < best_d:
-			best = p
-			best_d = d
-	return best
