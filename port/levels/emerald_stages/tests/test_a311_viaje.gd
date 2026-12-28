@@ -69,12 +69,17 @@ func test_catalogo_publicacion_y_depuracion() -> Variant:
 	GameProgress.force_debug_build = false
 	_expect(errors, "publicación con 0", EmeraldCatalog.next_stage(_flags(0)), 1)
 	_expect(errors, "publicación con 3", EmeraldCatalog.next_stage(_flags(3)), 4)
-	_expect(errors, "publicación con 4", EmeraldCatalog.next_stage(_flags(4)), 0)
-	# Quitar la marca es todo lo que hace falta para la Demo 2.
-	var demo2: Array = EmeraldCatalog.STAGES.duplicate(true)
-	demo2[4] = {}
-	_expect(errors, "Demo 2 con 4", EmeraldCatalog.next_stage(_flags(4), demo2), 5)
+	_expect(errors, "publicación con 4", EmeraldCatalog.next_stage(_flags(4)), 5)
+	_expect(errors, "publicación con 6", EmeraldCatalog.next_stage(_flags(6)), 7)
+	_expect(errors, "publicación con 7", EmeraldCatalog.next_stage(_flags(7)), 0)
+	# Si un catálogo marca una fase «en_desarrollo», publicación la salta y depuración no.
+	var con_marca: Array = EmeraldCatalog.STAGES.duplicate(true)
+	con_marca[4] = {"en_desarrollo": true}
+	con_marca[5] = {"en_desarrollo": true}
+	con_marca[6] = {"en_desarrollo": true}
+	_expect(errors, "en_desarrollo publicación con 4", EmeraldCatalog.next_stage(_flags(4), con_marca), 0)
 	GameProgress.force_debug_build = true
+	_expect(errors, "en_desarrollo depuración con 4", EmeraldCatalog.next_stage(_flags(4), con_marca), 5)
 	_expect(errors, "depuración con 4", EmeraldCatalog.next_stage(_flags(4)), 5)
 	_expect(errors, "depuración con 7", EmeraldCatalog.next_stage(_flags(7)), 0)
 	_expect(errors, "hueco", EmeraldCatalog.next_stage([true, false, true]), 2)
@@ -100,11 +105,11 @@ static func _touch_ring(scene: Node2D) -> GiantRing:
 	return ring
 
 
-func test_publicacion_con_0_y_3_entra_con_4_da_el_premio() -> Variant:
+func test_publicacion_con_0_a_6_entra_con_7_da_el_premio() -> Variant:
 	var previous := _begin()
 	var errors: Array = []
 	GameProgress.force_debug_build = false
-	for won in [0, 3, 4]:
+	for won in [0, 3, 4, 6, 7]:
 		var scene := _open_act()
 		var level: Level = scene.level
 		level.save_state.set_emerald_flags(_flags(won))
@@ -112,11 +117,11 @@ func test_publicacion_con_0_y_3_entra_con_4_da_el_premio() -> Variant:
 		scene.player.shield = PlayerHealth.SHIELD_NORMAL
 		var ring := _touch_ring(scene)
 		_expect(errors, "anillo quitado con %d" % won, ring.active, false)
-		if won == 4:
-			_expect(errors, "sin partida con 4", departure, null)
-			_expect(errors, "captura con 4", level.is_captured(scene.player), false)
-			_expect(errors, "premio con 4", scene.player.rings >= PhysicsConstants.GIANT_RING_BONUS_RINGS, true)
-			_expect(errors, "escudo con 4", scene.player.shield, PlayerHealth.SHIELD_NORMAL)
+		if won == 7:
+			_expect(errors, "departure con 7", departure != null, true)
+			_expect(errors, "captura con 7", level.is_captured(scene.player), false)
+			_expect(errors, "premio con 7", scene.player.rings >= PhysicsConstants.GIANT_RING_BONUS_RINGS, true)
+			_expect(errors, "escudo con 7", scene.player.shield, PlayerHealth.SHIELD_NONE)
 			_expect(errors, "anillo no gastado", level.save_state.used_ring_ids(1), [])
 		else:
 			_expect(errors, "captura con %d" % won, level.is_captured(scene.player), true)
