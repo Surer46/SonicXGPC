@@ -183,7 +183,7 @@ func test_transicion_reales_cambia_fondo_original_y_remake_mismo_tick() -> Varia
 	var cave_back := px.piece("act2_cave_back")
 	var cave_floor := px.piece("act2_cave_floor")
 
-	for target: Array in [[BG.INSIDE, 654], [BG.OUTSIDE, 628]]:
+	for target: Array in [[BG.INSIDE, 655], [BG.OUTSIDE, 628]]:
 		var trigger: LevelTriggers.Trigger = null
 		for candidate: LevelTriggers.Trigger in sc.level.triggers.triggers:
 			if candidate.id == int(target[1]):

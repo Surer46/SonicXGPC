@@ -177,6 +177,15 @@ def resolve_object_classification(
             f"Unclassified object name {obj_name!r} in frame {frame_index}: "
             f"add an explicit entry to the zone's object_kinds JSON"
         )
+    # Peak Panic Act 2 (frame 12): "Active 48" is the underwater air bubbler
+    # (F12 #2176-#2199), not the player_system skip inherited from Final Fall.
+    if obj_name == "Active 48" and frame_index == 12:
+        return {
+            "target": "objects",
+            "kind": "scenery",
+            "params": {"behavior": "air_bubbler"},
+            "reason": "Respiradero de burbujas (F12 #2176-#2199)",
+        }
     ov_map = kinds_doc.get("frame_overrides", {}).get(str(frame_index), {})
     if obj_name in ov_map:
         return ov_map[obj_name]

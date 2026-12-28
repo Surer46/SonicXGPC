@@ -40,6 +40,7 @@ const ANIM_SKID := 16       # fila 16: Y==6
 const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_VICTORY := 26    # fila 26: Y==90 (pose de fin de acto, #572; Player.victory_pose)
+const ANIM_BREATHE := 27    # fila 27: pose de respirar (#1106; Player.breathing_ticks)
 const ANIM_RUN_FAST := 29  # fila 29: N==0 & Int(B)>7 & Y==2
 const ANIM_BAR_SPIN := 30  # fila 30: Y==50 (girando agarrado a la barra; Player.bar_spin)
 const ANIM_FLOAT_SPIN := 31 # Y==112: giro horizontal al flotar; Player.float_spin
@@ -582,6 +583,8 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 ## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
 ## la caída es el estado Y = 9 del original, que dibuja la de daño.
 static func _anim_for_pose(p: Player) -> int:
+	if p.breathing_ticks > 0:
+		return ANIM_BREATHE
 	if p.bar_spin:
 		return ANIM_BAR_SPIN
 	if p.super_form.transform_ticks > 0:

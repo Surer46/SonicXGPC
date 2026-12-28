@@ -24576,6 +24576,19 @@
     },
     {
       "id": 643,
+      "object": "Active 48",
+      "object_handle": 1150,
+      "kind": "scenery",
+      "image": 1832,
+      "x": 20405,
+      "y": 5428,
+      "layer": 1,
+      "params": {
+        "behavior": "air_bubbler"
+      }
+    },
+    {
+      "id": 644,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24586,7 +24599,7 @@
       "params": {}
     },
     {
-      "id": 644,
+      "id": 645,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24597,7 +24610,7 @@
       "params": {}
     },
     {
-      "id": 645,
+      "id": 646,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24608,7 +24621,7 @@
       "params": {}
     },
     {
-      "id": 646,
+      "id": 647,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24619,7 +24632,7 @@
       "params": {}
     },
     {
-      "id": 647,
+      "id": 648,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -24632,7 +24645,7 @@
       }
     },
     {
-      "id": 648,
+      "id": 649,
       "object": "collapsebridge",
       "object_handle": 1641,
       "kind": "platform",
@@ -24645,7 +24658,7 @@
       }
     },
     {
-      "id": 649,
+      "id": 650,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24656,7 +24669,7 @@
       "params": {}
     },
     {
-      "id": 650,
+      "id": 651,
       "object": "spikerB",
       "object_handle": 1530,
       "kind": "enemy",
@@ -24669,7 +24682,7 @@
       }
     },
     {
-      "id": 651,
+      "id": 652,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24680,7 +24693,7 @@
       "params": {}
     },
     {
-      "id": 652,
+      "id": 653,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24691,7 +24704,7 @@
       "params": {}
     },
     {
-      "id": 653,
+      "id": 654,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24702,7 +24715,7 @@
       "params": {}
     },
     {
-      "id": 654,
+      "id": 655,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -24715,7 +24728,7 @@
       }
     },
     {
-      "id": 655,
+      "id": 656,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -24728,7 +24741,7 @@
       }
     },
     {
-      "id": 656,
+      "id": 657,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -24741,7 +24754,7 @@
       }
     },
     {
-      "id": 657,
+      "id": 658,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -24754,7 +24767,7 @@
       }
     },
     {
-      "id": 658,
+      "id": 659,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -24767,7 +24780,7 @@
       }
     },
     {
-      "id": 659,
+      "id": 660,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -24781,7 +24794,7 @@
       }
     },
     {
-      "id": 660,
+      "id": 661,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -24794,7 +24807,7 @@
       }
     },
     {
-      "id": 661,
+      "id": 662,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -24807,7 +24820,7 @@
       }
     },
     {
-      "id": 662,
+      "id": 663,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24818,7 +24831,7 @@
       "params": {}
     },
     {
-      "id": 663,
+      "id": 664,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24829,7 +24842,7 @@
       "params": {}
     },
     {
-      "id": 664,
+      "id": 665,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24840,7 +24853,7 @@
       "params": {}
     },
     {
-      "id": 665,
+      "id": 666,
       "object": "Monitor_AquaShield",
       "object_handle": 415,
       "kind": "monitor",
@@ -24853,7 +24866,7 @@
       }
     },
     {
-      "id": 666,
+      "id": 667,
       "object": "outside",
       "object_handle": 1617,
       "kind": "trigger",
@@ -24866,7 +24879,7 @@
       }
     },
     {
-      "id": 667,
+      "id": 668,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -24879,7 +24892,7 @@
       }
     },
     {
-      "id": 668,
+      "id": 669,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24890,7 +24903,7 @@
       "params": {}
     },
     {
-      "id": 669,
+      "id": 670,
       "object": "Active object 4",
       "object_handle": 1541,
       "kind": "enemy",
@@ -24903,7 +24916,7 @@
       }
     },
     {
-      "id": 670,
+      "id": 671,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24914,7 +24927,7 @@
       "params": {}
     },
     {
-      "id": 671,
+      "id": 672,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24925,7 +24938,7 @@
       "params": {}
     },
     {
-      "id": 672,
+      "id": 673,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24936,7 +24949,7 @@
       "params": {}
     },
     {
-      "id": 673,
+      "id": 674,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24947,7 +24960,7 @@
       "params": {}
     },
     {
-      "id": 674,
+      "id": 675,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -24958,7 +24971,7 @@
       "params": {}
     },
     {
-      "id": 675,
+      "id": 676,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -24971,7 +24984,7 @@
       }
     },
     {
-      "id": 676,
+      "id": 677,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -24984,7 +24997,7 @@
       }
     },
     {
-      "id": 677,
+      "id": 678,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -24997,7 +25010,7 @@
       }
     },
     {
-      "id": 678,
+      "id": 679,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -25010,7 +25023,7 @@
       }
     },
     {
-      "id": 679,
+      "id": 680,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -25023,7 +25036,7 @@
       }
     },
     {
-      "id": 680,
+      "id": 681,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -25036,7 +25049,7 @@
       }
     },
     {
-      "id": 681,
+      "id": 682,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25047,7 +25060,7 @@
       "params": {}
     },
     {
-      "id": 682,
+      "id": 683,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25058,7 +25071,7 @@
       "params": {}
     },
     {
-      "id": 683,
+      "id": 684,
       "object": "Monitor_AquaShield",
       "object_handle": 415,
       "kind": "monitor",
@@ -25071,7 +25084,7 @@
       }
     },
     {
-      "id": 684,
+      "id": 685,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25082,7 +25095,7 @@
       "params": {}
     },
     {
-      "id": 685,
+      "id": 686,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25095,7 +25108,7 @@
       }
     },
     {
-      "id": 686,
+      "id": 687,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25108,7 +25121,7 @@
       }
     },
     {
-      "id": 687,
+      "id": 688,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25121,7 +25134,7 @@
       }
     },
     {
-      "id": 688,
+      "id": 689,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25134,7 +25147,7 @@
       }
     },
     {
-      "id": 689,
+      "id": 690,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25145,7 +25158,7 @@
       "params": {}
     },
     {
-      "id": 690,
+      "id": 691,
       "object": "metalsonicattackbegin",
       "object_handle": 1649,
       "kind": "trigger",
@@ -25158,7 +25171,7 @@
       }
     },
     {
-      "id": 691,
+      "id": 692,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25171,7 +25184,7 @@
       }
     },
     {
-      "id": 692,
+      "id": 693,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25184,7 +25197,7 @@
       }
     },
     {
-      "id": 693,
+      "id": 694,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25197,7 +25210,7 @@
       }
     },
     {
-      "id": 694,
+      "id": 695,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25208,7 +25221,7 @@
       "params": {}
     },
     {
-      "id": 695,
+      "id": 696,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25221,7 +25234,7 @@
       }
     },
     {
-      "id": 696,
+      "id": 697,
       "object": "spikerA",
       "object_handle": 1441,
       "kind": "enemy",
@@ -25234,7 +25247,7 @@
       }
     },
     {
-      "id": 697,
+      "id": 698,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -25247,7 +25260,7 @@
       }
     },
     {
-      "id": 698,
+      "id": 699,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25260,7 +25273,7 @@
       }
     },
     {
-      "id": 699,
+      "id": 700,
       "object": "Spike",
       "object_handle": 1561,
       "kind": "hazard",
@@ -25273,7 +25286,7 @@
       }
     },
     {
-      "id": 700,
+      "id": 701,
       "object": "freezeblock",
       "object_handle": 1482,
       "kind": "hazard",
@@ -25286,7 +25299,7 @@
       }
     },
     {
-      "id": 701,
+      "id": 702,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -25299,7 +25312,7 @@
       }
     },
     {
-      "id": 702,
+      "id": 703,
       "object": "outside 2",
       "object_handle": 1722,
       "kind": "trigger",
@@ -25312,7 +25325,7 @@
       }
     },
     {
-      "id": 703,
+      "id": 704,
       "object": "inside",
       "object_handle": 1615,
       "kind": "trigger",
@@ -25325,7 +25338,7 @@
       }
     },
     {
-      "id": 704,
+      "id": 705,
       "object": "RedSpring_Up 2",
       "object_handle": 399,
       "kind": "spring",
@@ -25339,7 +25352,7 @@
       }
     },
     {
-      "id": 705,
+      "id": 706,
       "object": "Gimmick_HangingIdle_Sensor",
       "object_handle": 1458,
       "kind": "trigger",
@@ -25352,7 +25365,20 @@
       }
     },
     {
-      "id": 706,
+      "id": 707,
+      "object": "Active 48",
+      "object_handle": 1150,
+      "kind": "scenery",
+      "image": 1832,
+      "x": 24195,
+      "y": 5794,
+      "layer": 1,
+      "params": {
+        "behavior": "air_bubbler"
+      }
+    },
+    {
+      "id": 708,
       "object": "spikerB",
       "object_handle": 1530,
       "kind": "enemy",
@@ -25365,7 +25391,7 @@
       }
     },
     {
-      "id": 707,
+      "id": 709,
       "object": "Active 20",
       "object_handle": 1648,
       "kind": "hazard",
@@ -25378,7 +25404,7 @@
       }
     },
     {
-      "id": 708,
+      "id": 710,
       "object": "outside",
       "object_handle": 1617,
       "kind": "trigger",
@@ -25391,7 +25417,7 @@
       }
     },
     {
-      "id": 709,
+      "id": 711,
       "object": "outside",
       "object_handle": 1617,
       "kind": "trigger",
@@ -25404,7 +25430,7 @@
       }
     },
     {
-      "id": 710,
+      "id": 712,
       "object": "Active 59",
       "object_handle": 1599,
       "kind": "trigger",
@@ -25417,7 +25443,7 @@
       }
     },
     {
-      "id": 711,
+      "id": 713,
       "object": "Active 59",
       "object_handle": 1599,
       "kind": "trigger",
@@ -25430,7 +25456,7 @@
       }
     },
     {
-      "id": 712,
+      "id": 714,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25441,7 +25467,7 @@
       "params": {}
     },
     {
-      "id": 713,
+      "id": 715,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25452,7 +25478,7 @@
       "params": {}
     },
     {
-      "id": 714,
+      "id": 716,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25463,7 +25489,7 @@
       "params": {}
     },
     {
-      "id": 715,
+      "id": 717,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -25476,7 +25502,20 @@
       }
     },
     {
-      "id": 716,
+      "id": 718,
+      "object": "Active 48",
+      "object_handle": 1150,
+      "kind": "scenery",
+      "image": 1832,
+      "x": 19160,
+      "y": 5841,
+      "layer": 1,
+      "params": {
+        "behavior": "air_bubbler"
+      }
+    },
+    {
+      "id": 719,
       "object": "Gimmick_HangingIdle_Sensor",
       "object_handle": 1458,
       "kind": "trigger",
@@ -25489,7 +25528,20 @@
       }
     },
     {
-      "id": 717,
+      "id": 720,
+      "object": "Active 48",
+      "object_handle": 1150,
+      "kind": "scenery",
+      "image": 1832,
+      "x": 16075,
+      "y": 5846,
+      "layer": 1,
+      "params": {
+        "behavior": "air_bubbler"
+      }
+    },
+    {
+      "id": 721,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25502,7 +25554,7 @@
       }
     },
     {
-      "id": 718,
+      "id": 722,
       "object": "outside",
       "object_handle": 1617,
       "kind": "trigger",
@@ -25515,7 +25567,7 @@
       }
     },
     {
-      "id": 719,
+      "id": 723,
       "object": "spikerA",
       "object_handle": 1441,
       "kind": "enemy",
@@ -25528,7 +25580,7 @@
       }
     },
     {
-      "id": 720,
+      "id": 724,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -25541,7 +25593,7 @@
       }
     },
     {
-      "id": 721,
+      "id": 725,
       "object": "iceblow2",
       "object_handle": 1489,
       "kind": "hazard",
@@ -25554,7 +25606,7 @@
       }
     },
     {
-      "id": 722,
+      "id": 726,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25567,7 +25619,7 @@
       }
     },
     {
-      "id": 723,
+      "id": 727,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25580,7 +25632,7 @@
       }
     },
     {
-      "id": 724,
+      "id": 728,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25593,7 +25645,7 @@
       }
     },
     {
-      "id": 725,
+      "id": 729,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25606,7 +25658,7 @@
       }
     },
     {
-      "id": 726,
+      "id": 730,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25619,7 +25671,7 @@
       }
     },
     {
-      "id": 727,
+      "id": 731,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25632,7 +25684,7 @@
       }
     },
     {
-      "id": 728,
+      "id": 732,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25645,7 +25697,7 @@
       }
     },
     {
-      "id": 729,
+      "id": 733,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25658,7 +25710,7 @@
       }
     },
     {
-      "id": 730,
+      "id": 734,
       "object": "Active 59",
       "object_handle": 1599,
       "kind": "trigger",
@@ -25671,7 +25723,7 @@
       }
     },
     {
-      "id": 731,
+      "id": 735,
       "object": "icesblow1",
       "object_handle": 1502,
       "kind": "hazard",
@@ -25684,7 +25736,7 @@
       }
     },
     {
-      "id": 732,
+      "id": 736,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25695,7 +25747,7 @@
       "params": {}
     },
     {
-      "id": 733,
+      "id": 737,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25706,7 +25758,7 @@
       "params": {}
     },
     {
-      "id": 734,
+      "id": 738,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25719,7 +25771,7 @@
       }
     },
     {
-      "id": 735,
+      "id": 739,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25732,7 +25784,7 @@
       }
     },
     {
-      "id": 736,
+      "id": 740,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25745,7 +25797,7 @@
       }
     },
     {
-      "id": 737,
+      "id": 741,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25758,7 +25810,7 @@
       }
     },
     {
-      "id": 738,
+      "id": 742,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25771,7 +25823,7 @@
       }
     },
     {
-      "id": 739,
+      "id": 743,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25784,7 +25836,7 @@
       }
     },
     {
-      "id": 740,
+      "id": 744,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25797,7 +25849,7 @@
       }
     },
     {
-      "id": 741,
+      "id": 745,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25810,7 +25862,7 @@
       }
     },
     {
-      "id": 742,
+      "id": 746,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25821,7 +25873,7 @@
       "params": {}
     },
     {
-      "id": 743,
+      "id": 747,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25832,7 +25884,7 @@
       "params": {}
     },
     {
-      "id": 744,
+      "id": 748,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25843,7 +25895,7 @@
       "params": {}
     },
     {
-      "id": 745,
+      "id": 749,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25856,7 +25908,7 @@
       }
     },
     {
-      "id": 746,
+      "id": 750,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25869,7 +25921,7 @@
       }
     },
     {
-      "id": 747,
+      "id": 751,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25882,7 +25934,7 @@
       }
     },
     {
-      "id": 748,
+      "id": 752,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25895,7 +25947,7 @@
       }
     },
     {
-      "id": 749,
+      "id": 753,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25908,7 +25960,7 @@
       }
     },
     {
-      "id": 750,
+      "id": 754,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25921,7 +25973,7 @@
       }
     },
     {
-      "id": 751,
+      "id": 755,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25934,7 +25986,7 @@
       }
     },
     {
-      "id": 752,
+      "id": 756,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25947,7 +25999,7 @@
       }
     },
     {
-      "id": 753,
+      "id": 757,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25960,7 +26012,7 @@
       }
     },
     {
-      "id": 754,
+      "id": 758,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25973,7 +26025,7 @@
       }
     },
     {
-      "id": 755,
+      "id": 759,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25986,7 +26038,7 @@
       }
     },
     {
-      "id": 756,
+      "id": 760,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -25999,7 +26051,7 @@
       }
     },
     {
-      "id": 757,
+      "id": 761,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26012,7 +26064,7 @@
       }
     },
     {
-      "id": 758,
+      "id": 762,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26025,7 +26077,7 @@
       }
     },
     {
-      "id": 759,
+      "id": 763,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26038,7 +26090,7 @@
       }
     },
     {
-      "id": 760,
+      "id": 764,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26051,7 +26103,7 @@
       }
     },
     {
-      "id": 761,
+      "id": 765,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -26064,7 +26116,7 @@
       }
     },
     {
-      "id": 762,
+      "id": 766,
       "object": "icer2",
       "object_handle": 1527,
       "kind": "scenery",
@@ -26077,7 +26129,7 @@
       }
     },
     {
-      "id": 763,
+      "id": 767,
       "object": "icer1",
       "object_handle": 1499,
       "kind": "scenery",
@@ -26090,7 +26142,7 @@
       }
     },
     {
-      "id": 764,
+      "id": 768,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26103,7 +26155,7 @@
       }
     },
     {
-      "id": 765,
+      "id": 769,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26116,7 +26168,7 @@
       }
     },
     {
-      "id": 766,
+      "id": 770,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26129,7 +26181,7 @@
       }
     },
     {
-      "id": 767,
+      "id": 771,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26142,7 +26194,7 @@
       }
     },
     {
-      "id": 768,
+      "id": 772,
       "object": "Wrecking Ball base2",
       "object_handle": 1493,
       "kind": "platform",
@@ -26155,7 +26207,7 @@
       }
     },
     {
-      "id": 769,
+      "id": 773,
       "object": "Wrecking Ball base1",
       "object_handle": 1479,
       "kind": "platform",
@@ -26168,7 +26220,7 @@
       }
     },
     {
-      "id": 770,
+      "id": 774,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26181,7 +26233,7 @@
       }
     },
     {
-      "id": 771,
+      "id": 775,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26194,7 +26246,7 @@
       }
     },
     {
-      "id": 772,
+      "id": 776,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26207,7 +26259,7 @@
       }
     },
     {
-      "id": 773,
+      "id": 777,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26220,7 +26272,7 @@
       }
     },
     {
-      "id": 774,
+      "id": 778,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26233,7 +26285,7 @@
       }
     },
     {
-      "id": 775,
+      "id": 779,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26246,7 +26298,7 @@
       }
     },
     {
-      "id": 776,
+      "id": 780,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26259,7 +26311,7 @@
       }
     },
     {
-      "id": 777,
+      "id": 781,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26272,7 +26324,7 @@
       }
     },
     {
-      "id": 778,
+      "id": 782,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26285,7 +26337,7 @@
       }
     },
     {
-      "id": 779,
+      "id": 783,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26298,7 +26350,7 @@
       }
     },
     {
-      "id": 780,
+      "id": 784,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26311,7 +26363,7 @@
       }
     },
     {
-      "id": 781,
+      "id": 785,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26324,7 +26376,7 @@
       }
     },
     {
-      "id": 782,
+      "id": 786,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26337,7 +26389,7 @@
       }
     },
     {
-      "id": 783,
+      "id": 787,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26350,7 +26402,7 @@
       }
     },
     {
-      "id": 784,
+      "id": 788,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26363,7 +26415,7 @@
       }
     },
     {
-      "id": 785,
+      "id": 789,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26376,7 +26428,7 @@
       }
     },
     {
-      "id": 786,
+      "id": 790,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26389,7 +26441,7 @@
       }
     },
     {
-      "id": 787,
+      "id": 791,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26402,7 +26454,7 @@
       }
     },
     {
-      "id": 788,
+      "id": 792,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26415,7 +26467,7 @@
       }
     },
     {
-      "id": 789,
+      "id": 793,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26428,7 +26480,7 @@
       }
     },
     {
-      "id": 790,
+      "id": 794,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26441,7 +26493,7 @@
       }
     },
     {
-      "id": 791,
+      "id": 795,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26454,7 +26506,7 @@
       }
     },
     {
-      "id": 792,
+      "id": 796,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26467,7 +26519,7 @@
       }
     },
     {
-      "id": 793,
+      "id": 797,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -26480,7 +26532,7 @@
       }
     },
     {
-      "id": 794,
+      "id": 798,
       "object": "Active 86",
       "object_handle": 1691,
       "kind": "hazard",
@@ -26493,7 +26545,7 @@
       }
     },
     {
-      "id": 795,
+      "id": 799,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -26506,7 +26558,7 @@
       }
     },
     {
-      "id": 796,
+      "id": 800,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -26519,7 +26571,7 @@
       }
     },
     {
-      "id": 797,
+      "id": 801,
       "object": "Active 55",
       "object_handle": 1660,
       "kind": "trigger",
@@ -26532,7 +26584,7 @@
       }
     },
     {
-      "id": 798,
+      "id": 802,
       "object": "Active 53",
       "object_handle": 1526,
       "kind": "scenery",
@@ -26543,7 +26595,7 @@
       "params": {}
     },
     {
-      "id": 799,
+      "id": 803,
       "object": "Wrecking Ball 2",
       "object_handle": 1573,
       "kind": "scenery",
@@ -26556,7 +26608,7 @@
       }
     },
     {
-      "id": 800,
+      "id": 804,
       "object": "Wrecking Ball cover2",
       "object_handle": 1483,
       "kind": "scenery",
@@ -26569,7 +26621,7 @@
       }
     },
     {
-      "id": 801,
+      "id": 805,
       "object": "Wrecking Ball cover1",
       "object_handle": 1498,
       "kind": "scenery",
@@ -26582,7 +26634,7 @@
       }
     },
     {
-      "id": 802,
+      "id": 806,
       "object": "Lamp Post",
       "object_handle": 868,
       "kind": "checkpoint",
@@ -26593,7 +26645,7 @@
       "params": {}
     },
     {
-      "id": 803,
+      "id": 807,
       "object": "snowboard trick",
       "object_handle": 1727,
       "kind": "trigger",
@@ -26609,7 +26661,7 @@
       }
     },
     {
-      "id": 804,
+      "id": 808,
       "object": "LayerChange_Switch",
       "object_handle": 398,
       "kind": "layer_switcher",
@@ -26624,7 +26676,7 @@
       }
     },
     {
-      "id": 805,
+      "id": 809,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -26639,7 +26691,7 @@
       }
     },
     {
-      "id": 806,
+      "id": 810,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -26654,7 +26706,7 @@
       }
     },
     {
-      "id": 807,
+      "id": 811,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -26667,7 +26719,7 @@
       }
     },
     {
-      "id": 808,
+      "id": 812,
       "object": "Monitor_Shield",
       "object_handle": 425,
       "kind": "monitor",
@@ -26680,7 +26732,7 @@
       }
     },
     {
-      "id": 809,
+      "id": 813,
       "object": "Monitor_FlameShield",
       "object_handle": 393,
       "kind": "monitor",
@@ -26693,7 +26745,7 @@
       }
     },
     {
-      "id": 810,
+      "id": 814,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26704,7 +26756,7 @@
       "params": {}
     },
     {
-      "id": 811,
+      "id": 815,
       "object": "Monitor_LightingShield 2",
       "object_handle": 402,
       "kind": "monitor",
@@ -26717,7 +26769,7 @@
       }
     },
     {
-      "id": 812,
+      "id": 816,
       "object": "RedSpring_Down",
       "object_handle": 426,
       "kind": "spring",
@@ -26731,7 +26783,7 @@
       }
     },
     {
-      "id": 813,
+      "id": 817,
       "object": "YellowSpring_Down",
       "object_handle": 414,
       "kind": "spring",
@@ -26745,7 +26797,7 @@
       }
     },
     {
-      "id": 814,
+      "id": 818,
       "object": "Monitor_AquaShield",
       "object_handle": 415,
       "kind": "monitor",
@@ -26758,7 +26810,7 @@
       }
     },
     {
-      "id": 815,
+      "id": 819,
       "object": "RedSpring_Left",
       "object_handle": 386,
       "kind": "spring",
@@ -26772,7 +26824,7 @@
       }
     },
     {
-      "id": 816,
+      "id": 820,
       "object": "YellowSpring_Left",
       "object_handle": 420,
       "kind": "spring",
@@ -26786,7 +26838,7 @@
       }
     },
     {
-      "id": 817,
+      "id": 821,
       "object": "YellowSpring_Right",
       "object_handle": 429,
       "kind": "spring",
@@ -26800,7 +26852,7 @@
       }
     },
     {
-      "id": 818,
+      "id": 822,
       "object": "Monitor_Invincibility 2",
       "object_handle": 430,
       "kind": "monitor",
@@ -26813,7 +26865,7 @@
       }
     },
     {
-      "id": 819,
+      "id": 823,
       "object": "RedSpring_Right",
       "object_handle": 230,
       "kind": "spring",
@@ -26827,7 +26879,7 @@
       }
     },
     {
-      "id": 820,
+      "id": 824,
       "object": "Monitor_SpeedSneakers 2",
       "object_handle": 436,
       "kind": "monitor",
@@ -26840,7 +26892,7 @@
       }
     },
     {
-      "id": 821,
+      "id": 825,
       "object": "RedSpring_Up 2",
       "object_handle": 399,
       "kind": "spring",
@@ -26854,7 +26906,7 @@
       }
     },
     {
-      "id": 822,
+      "id": 826,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -26868,7 +26920,7 @@
       }
     },
     {
-      "id": 823,
+      "id": 827,
       "object": "YellowSpring_UpLeft 2",
       "object_handle": 267,
       "kind": "spring",
@@ -26882,7 +26934,7 @@
       }
     },
     {
-      "id": 824,
+      "id": 828,
       "object": "Monitor_1up 2",
       "object_handle": 447,
       "kind": "monitor",
@@ -26895,7 +26947,7 @@
       }
     },
     {
-      "id": 825,
+      "id": 829,
       "object": "RedSpring_UpLeft 2",
       "object_handle": 403,
       "kind": "spring",
@@ -26909,7 +26961,7 @@
       }
     },
     {
-      "id": 826,
+      "id": 830,
       "object": "YellowSpring_UpRight 2",
       "object_handle": 401,
       "kind": "spring",
@@ -26923,7 +26975,7 @@
       }
     },
     {
-      "id": 827,
+      "id": 831,
       "object": "Monitor_Eggman",
       "object_handle": 431,
       "kind": "monitor",
@@ -26936,7 +26988,7 @@
       }
     },
     {
-      "id": 828,
+      "id": 832,
       "object": "RedSpring_UpRight",
       "object_handle": 409,
       "kind": "spring",
@@ -26950,7 +27002,7 @@
       }
     },
     {
-      "id": 829,
+      "id": 833,
       "object": "Monitor_SuperForm",
       "object_handle": 437,
       "kind": "monitor",
@@ -26963,7 +27015,7 @@
       }
     },
     {
-      "id": 830,
+      "id": 834,
       "object": "General_Water_Horizon",
       "object_handle": 1010,
       "kind": "water",
@@ -26976,7 +27028,7 @@
       }
     },
     {
-      "id": 831,
+      "id": 835,
       "object": "General_Water",
       "object_handle": 1591,
       "kind": "water",
@@ -26989,7 +27041,7 @@
       }
     },
     {
-      "id": 832,
+      "id": 836,
       "object": "Hazard_Spikes_Down",
       "object_handle": 480,
       "kind": "spikes",
@@ -27002,7 +27054,7 @@
       }
     },
     {
-      "id": 833,
+      "id": 837,
       "object": "Hazard_Spikes_Left",
       "object_handle": 485,
       "kind": "spikes",
@@ -27015,7 +27067,7 @@
       }
     },
     {
-      "id": 834,
+      "id": 838,
       "object": "Hazard_Spikes_Right",
       "object_handle": 493,
       "kind": "spikes",
@@ -27028,7 +27080,7 @@
       }
     },
     {
-      "id": 835,
+      "id": 839,
       "object": "Hazard_Spikes_Up",
       "object_handle": 454,
       "kind": "spikes",
@@ -27041,7 +27093,20 @@
       }
     },
     {
-      "id": 836,
+      "id": 840,
+      "object": "Active 48",
+      "object_handle": 1150,
+      "kind": "scenery",
+      "image": 1832,
+      "x": -240,
+      "y": 469,
+      "layer": 4,
+      "params": {
+        "behavior": "air_bubbler"
+      }
+    },
+    {
+      "id": 841,
       "object": "HazardEnemy_Test",
       "object_handle": 389,
       "kind": "enemy",
@@ -27174,12 +27239,6 @@
       "type": "Active",
       "count": 1,
       "reason": "event_create_ref"
-    },
-    {
-      "object": "Active 48",
-      "type": "Active",
-      "count": 5,
-      "reason": "player_system"
     },
     {
       "object": "Active 49",
@@ -29366,7 +29425,7 @@
       "reason": "system"
     }
   ],
-  "notes": "Defecto del original: el evento #524 pone a Tails en el marcador de Knuckles (14878, 5094) en vez del de Sonic (13, 201); player_start lo refleja tal cual. Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento #441, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual (35 en objects) para fidelidad con el .mfa. Defectos del original (regla 11b): nombre de prueba residual HazardEnemy_Test 2 (Motobug, 1 inst: (18312,-42)) | debug residual: ZoneSkipDebug@(27511,4421) | objeto muerto fuera del mapa: Boss_MechaSonic@(29384,2960) | objetos en capas de nivel fuera del mapa (73): Active 5@(9369,-775), Active 23@(12298,-533), Butterfly@(10853,-478), Secret Sensor@(7063,-458), Rotate Block@(6177,-443), Active object 4@(10890,-426), Knux Rocks@(14755,-349), Rotate Hang Position@(15140,-310), Object_Ring@(14966,-309), Object_Ring@(14991,-309), Secret Sensor@(14204,-284), knuckles destroy@(14675,-279), Active 74@(14980,-262), RedSpring_Up 2@(14698,-256), PlatformFall@(18302,-228), Active 41@(14916,-211), outside@(15474,-201), MovingBlock1@(17186,-199), MovingBlock 2@(17308,-199), MovingBlock1@(17428,-199), Object_Ring@(17278,-164), Platform End@(18319,-158), inside@(15460,-141), Active 28@(13346,-138), Active 54@(16006,-137), Active 32@(11960,-77), Active 31@(19320,-77), Active 33@(13336,-76), bombexplode@(287,-27), Monitor_SuperForm@(-264,488), Shooter bot@(-317,673), YellowSpring_Up@(-160,706), RedSpring_Up 2@(-204,707), Monitor_Invincibility 2@(-182,727), Badnik_Buzzbomber@(-278,730), crabice@(-184,775), Badnik_Crabmeat@(-278,778), Monitor_1up 2@(-207,789), crabfire@(-176,800), Hazard_Spikes_Up 5@(-315,841), Hazard_Spikes_Up 4@(-290,854), Hazard_Spikes_Up 6@(-186,859), Hazard_Spikes_Up 3@(-238,868), Monitor_SuperForm@(-163,900), Mantis Badnik@(-336,933), Monitor_FlameShield@(-162,950), Asteron 2@(-153,1023), outside@(-300,1167), crabice@(-151,1305), crabfire@(-143,1330), inside@(-173,1410), Active 58@(-247,1737), Hazard_Spikes_Up 3@(16922,6001), Hazard_Spikes_Up 3@(16954,6001), Hazard_Spikes_Up 3@(16986,6001), Hazard_Spikes_Up 3@(17009,6001), Hazard_Spikes_Up 3@(18447,6001), Hazard_Spikes_Up 3@(18479,6001), Hazard_Spikes_Up 3@(18511,6001), Hazard_Spikes_Up 3@(18543,6001), Hazard_Spikes_Up 3@(18575,6001), Hazard_Spikes_Up 3@(18607,6001), Hazard_Spikes_Up 3@(18631,6001), Hazard_Spikes_Up 3@(26615,6001), Hazard_Spikes_Up 3@(26647,6001), Hazard_Spikes_Up 3@(26679,6001), Hazard_Spikes_Up 3@(26711,6001), Active 55@(24618,6081), Active 86@(14871,6154), Active 55@(19911,6165), Active 55@(16969,6418), Active 55@(26664,6452), Active 53@(5811,-333).",
+  "notes": "Defecto del original: el evento #524 pone a Tails en el marcador de Knuckles (14878, 5094) en vez del de Sonic (13, 201); player_start lo refleja tal cual. Parallax de fondo en capa 0 mediante Extension:KcBoxB (en 'parallax': D, E, F, G salen del evento #441, null si no se asignan; hipótesis sin confirmar: expr_111, expr_112 y expr_115 son ancho de imagen, alto de imagen y desplazamiento Y). Referencias de creación por evento (flags&8) en skipped (reason='event_create_ref'). Instancias de plantilla en Object Composition Layer (x<0) exportadas tal cual (36 en objects) para fidelidad con el .mfa. Defectos del original (regla 11b): nombre de prueba residual HazardEnemy_Test 2 (Motobug, 1 inst: (18312,-42)) | debug residual: ZoneSkipDebug@(27511,4421) | objeto muerto fuera del mapa: Boss_MechaSonic@(29384,2960) | objetos en capas de nivel fuera del mapa (73): Active 5@(9369,-775), Active 23@(12298,-533), Butterfly@(10853,-478), Secret Sensor@(7063,-458), Rotate Block@(6177,-443), Active object 4@(10890,-426), Knux Rocks@(14755,-349), Rotate Hang Position@(15140,-310), Object_Ring@(14966,-309), Object_Ring@(14991,-309), Secret Sensor@(14204,-284), knuckles destroy@(14675,-279), Active 74@(14980,-262), RedSpring_Up 2@(14698,-256), PlatformFall@(18302,-228), Active 41@(14916,-211), outside@(15474,-201), MovingBlock1@(17186,-199), MovingBlock 2@(17308,-199), MovingBlock1@(17428,-199), Object_Ring@(17278,-164), Platform End@(18319,-158), inside@(15460,-141), Active 28@(13346,-138), Active 54@(16006,-137), Active 32@(11960,-77), Active 31@(19320,-77), Active 33@(13336,-76), bombexplode@(287,-27), Monitor_SuperForm@(-264,488), Shooter bot@(-317,673), YellowSpring_Up@(-160,706), RedSpring_Up 2@(-204,707), Monitor_Invincibility 2@(-182,727), Badnik_Buzzbomber@(-278,730), crabice@(-184,775), Badnik_Crabmeat@(-278,778), Monitor_1up 2@(-207,789), crabfire@(-176,800), Hazard_Spikes_Up 5@(-315,841), Hazard_Spikes_Up 4@(-290,854), Hazard_Spikes_Up 6@(-186,859), Hazard_Spikes_Up 3@(-238,868), Monitor_SuperForm@(-163,900), Mantis Badnik@(-336,933), Monitor_FlameShield@(-162,950), Asteron 2@(-153,1023), outside@(-300,1167), crabice@(-151,1305), crabfire@(-143,1330), inside@(-173,1410), Active 58@(-247,1737), Hazard_Spikes_Up 3@(16922,6001), Hazard_Spikes_Up 3@(16954,6001), Hazard_Spikes_Up 3@(16986,6001), Hazard_Spikes_Up 3@(17009,6001), Hazard_Spikes_Up 3@(18447,6001), Hazard_Spikes_Up 3@(18479,6001), Hazard_Spikes_Up 3@(18511,6001), Hazard_Spikes_Up 3@(18543,6001), Hazard_Spikes_Up 3@(18575,6001), Hazard_Spikes_Up 3@(18607,6001), Hazard_Spikes_Up 3@(18631,6001), Hazard_Spikes_Up 3@(26615,6001), Hazard_Spikes_Up 3@(26647,6001), Hazard_Spikes_Up 3@(26679,6001), Hazard_Spikes_Up 3@(26711,6001), Active 55@(24618,6081), Active 86@(14871,6154), Active 55@(19911,6165), Active 55@(16969,6418), Active 55@(26664,6452), Active 53@(5811,-333).",
   "parallax": [
     {
       "object": "hp1.4",
