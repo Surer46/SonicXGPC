@@ -3218,6 +3218,88 @@ const LIFT_CHAMBER_WATER_Y := 739
 const LIFT_CHAMBER_STOP_X := 10800
 const LIFT_CHAMBER_SPEED := 1
 
+# --- Badniks: mono, pez saltarín y pez nadador (A449) ---
+
+## Rebote común al destruir estos badniks (A1 #1757-#1759, #2374-#2403):
+## bajo el agua suma H * 2 px/tick; con las hélices de Tails fija vy = 3 px/tick.
+const BADNIK_WATER_BOUNCE_ADD := 0x200
+const BADNIK_TAILS_BOUNCE_Y := 0x300
+
+## 'monkeypos' / 'monkeytits' (A1 #1740-#1760; A2 #1863-#1883).
+const MONKEY_PHASE_STEP_AIR := 2
+const MONKEY_PHASE_STEP_WATER := 1
+const MONKEY_SWING_MAX_DEG := 80.0
+const MONKEY_BODY_RADIUS := 60.0
+const MONKEY_ARM_OFFSET_X := 10.0
+const MONKEY_ARM_RADII := [50.0, 30.0, 15.0]
+const MONKEY_RANGE_X := 230
+const MONKEY_RANGE_Y := 180
+const MONKEY_STRETCH_RANGE_X := 90
+const MONKEY_STRETCH_RANGE_Y := 180
+const MONKEY_STRETCH_DELAY := 80
+const MONKEY_STRETCH_MIN := 1.0
+const MONKEY_STRETCH_MAX := 1.7
+const MONKEY_STRETCH_STEP_AIR := 0.05
+const MONKEY_STRETCH_STEP_WATER := 0.02
+## Caja de choque de 'monkeytits' (25 x 37, hotspot [13, 20] der. / [11, 20] izq.).
+const MONKEY_BODY_W := 25
+const MONKEY_BODY_H := 37
+const MONKEY_BODY_HOT_X_RIGHT := 13
+const MONKEY_BODY_HOT_X_LEFT := 11
+const MONKEY_BODY_HOT_Y := 20
+## 6 restos 'bossexplod 3' (Qualifier:52, A1 #172-#174, A2 #338-#340).
+const MONKEY_DEBRIS_COUNT := 6
+const MONKEY_DEBRIS_VX_MIN := 2.0
+const MONKEY_DEBRIS_VX_RAND := 7
+const MONKEY_DEBRIS_VY_MIN := -3.0
+const MONKEY_DEBRIS_VY_RAND := 8
+const MONKEY_DEBRIS_GRAVITY := 0.2
+const MONKEY_DEBRIS_SPIN_DEG := 3.0 # ESTIMADO: giro común de bossexplod en la guía
+const MONKEY_DEBRIS_DESPAWN_MARGIN := 50
+
+## 'FishSpawn' y pez saltarín 'Active object 28' (A1 #2372-#2388; A2 #2572-#2587).
+const FISH_SPAWN_RANGE_X := 200
+const FISH_SPAWN_RANGE_Y := 200
+const FISH_SPAWN_TICK := 100
+const FISH_SPAWN_PERIOD_END := 200
+const JUMPING_FISH_INIT_VY := -9.0
+const JUMPING_FISH_GRAVITY := 0.2
+const JUMPING_FISH_SPIN_VY := -2.0
+const JUMPING_FISH_SPIN_STEP_DEG := -15.0
+const JUMPING_FISH_SPIN_MIN_DEG := -540.0
+const JUMPING_FISH_DESPAWN_MARGIN := 20
+## Caja de choque de 'Active object 28' (30 x 32, hotspot [16, 16]).
+const JUMPING_FISH_W := 30
+const JUMPING_FISH_H := 32
+const JUMPING_FISH_HOT_X := 16
+const JUMPING_FISH_HOT_Y := 16
+
+## Pez nadador 'Active object 29' (A1 #2373, #2387-#2403; A2 #2573, #2586-#2602).
+const SWIMMING_FISH_AMP_INIT := 60.0
+const SWIMMING_FISH_AMP_MAX := 100.0
+const SWIMMING_FISH_AMP_STEP := 0.2
+const SWIMMING_FISH_SPEED_INIT := 1.0
+const SWIMMING_FISH_SPEED_MAX := 5.0
+const SWIMMING_FISH_SPEED_STEP := 0.2
+const SWIMMING_FISH_BOB_STEP_DEG := 2.0
+const SWIMMING_FISH_BOB_AMP := 3.0
+const SWIMMING_FISH_ALERT_X := 60
+const SWIMMING_FISH_ALERT_Y := 80
+const SWIMMING_FISH_CHASE_Y_STEP := 1.0
+const SWIMMING_FISH_BUBBLE_PERIOD := 4 # ESTIMADO: every 60 ms a 60 Hz
+const SWIMMING_FISH_BUBBLE_RANGE_X := 130
+const SWIMMING_FISH_BUBBLE_RANGE_Y := 120
+const SWIMMING_FISH_BUBBLE_LIMIT := 100
+const SWIMMING_FISH_BUBBLE_LEFT_OFF := Vector2i(14, -1)
+const SWIMMING_FISH_BUBBLE_RIGHT_OFF := Vector2i(-15, 2)
+const SWIMMING_FISH_BUBBLE_RISE := 1 # ESTIMADO: subida de Bubble Small
+## Caja de choque de 'Active object 29' (32 x 30, hotspot [16, 15] der. / [15, 15] izq.).
+const SWIMMING_FISH_W := 32
+const SWIMMING_FISH_H := 30
+const SWIMMING_FISH_HOT_X_RIGHT := 16
+const SWIMMING_FISH_HOT_X_LEFT := 15
+const SWIMMING_FISH_HOT_Y := 15
+
 # --- Vuelo libre de bonus (A465; guía docs/eventos/bonus-stages.md, §2, §3 y §5) ---
 # Eventos: "B1 #n" = primer frame de bonus (ev44.txt).
 #
