@@ -2420,15 +2420,27 @@ const METAL_BLAST_HANDLE := 1729
 ## La onda lanza al jugador con vy = -10 px/tick.
 const METAL_BLAST_LAUNCH_YSP := -0xA00
 
-## 5 restos 'bossmash 11'. HIPÓTESIS: velocidades y caída (quintos de px).
+## 5 restos 'bossmash 11' en (0, 20) de la bomba (#126). Cada uno elige animación
+## Random(3) y gira 3 grados/tick desde un ángulo al azar (#252, #256).
+## HIPÓTESIS: velocidades y caída (quintos de px).
 const METAL_DEBRIS_COUNT := 5
 const METAL_DEBRIS_HANDLE := 1734
+const METAL_DEBRIS_SPAWN_DY := 20
+const METAL_DEBRIS_ANIMS := 3
+const METAL_DEBRIS_SPIN := 3
+const METAL_DEBRIS_ANGLE_MOD := 360
 const METAL_DEBRIS_VX_RAND := 9
 const METAL_DEBRIS_VY_BASE := 3
 const METAL_DEBRIS_VY_RAND := 5
 const METAL_DEBRIS_FIFTHS := 5
 const METAL_DEBRIS_GRAVITY_5 := 1
 const METAL_DEBRIS_MARGIN := 32
+## Explosiones de los restos (#129: cada 150 ms = 9 ticks; #130-#134: cada
+## 70 ms = 4 ticks, 4 'crabexplode 2' repartidas en +-20 px).
+const METAL_DEBRIS_BIG_TICKS := 9
+const METAL_DEBRIS_SMALL_TICKS := 4
+const METAL_DEBRIS_SMALL_COUNT := 4
+const METAL_DEBRIS_SMALL_RAND := 40
 
 ## Embestida (#313-#316): en la x del jugador, desde abajo + 50, sube 8 px/tick y
 ## desaparece 100 px por encima de la vista.
@@ -2803,9 +2815,11 @@ const FANG_ARENA_BLAST_HOT_Y := 34
 const FANG_ARENA_WAVE_SPEED := 0x3c0
 const FANG_ARENA_WAVE_MARGIN := 20
 ## #172-#178: estela snowtrailleft / snowtrailright en (0, 8) de la ola;
-## alfa +4/tick, daña mientras < 64, se borra con >= 128. Imágenes 5406/5152:
+## valor inicial A = 50, alfa +4/tick (empieza visible en 54/128), daña
+## mientras < 64, se borra con >= 128 (19 ticks viva). Imágenes 5406/5152:
 ## 31x25, hotspot (17, 24).
 const FANG_ARENA_TRAIL_DY := 8
+const FANG_ARENA_TRAIL_START := 50
 const FANG_ARENA_TRAIL_ALPHA_STEP := 4
 const FANG_ARENA_TRAIL_HURT_LIMIT := 64
 const FANG_ARENA_TRAIL_MAX_ALPHA := 128
