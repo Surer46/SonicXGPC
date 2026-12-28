@@ -132,8 +132,8 @@ func is_blinking() -> bool:
 	return blink_ticks > 0
 
 
-## Avanza un tick: descuenta parpadeo y combo, y comprueba solo los objetos
-## en la casilla del jugador.
+## Avanza un tick: descuenta parpadeo y combo, y comprueba los objetos en las
+## casillas que pisa la caja del jugador.
 func step(flight: BonusFlight, launch: BonusLaunch = null) -> void:
 	var launching := launch != null and launch.active
 	if blink_ticks > 0:
@@ -141,26 +141,39 @@ func step(flight: BonusFlight, launch: BonusLaunch = null) -> void:
 	combo.step(launching)
 
 	var at := flight.position_px()
-	var cell := Vector2i(at.x >> _CELL_SHIFT, at.y >> _CELL_SHIFT)
+	var player_box := Rect2i(at + _C.BONUS_PLAYER_BOX.position, _C.BONUS_PLAYER_BOX.size)
+	var min_cx := player_box.position.x >> _CELL_SHIFT
+	var max_cx := (player_box.end.x - 1) >> _CELL_SHIFT
+	var min_cy := player_box.position.y >> _CELL_SHIFT
+	var max_cy := (player_box.end.y - 1) >> _CELL_SHIFT
+	var multi := min_cx != max_cx or min_cy != max_cy
+	var seen: Dictionary = {}
 	last_tick_checked = 0
-	if not _cells.has(cell):
-		return
-	var bucket: Array = _cells[cell]
-	for idx_variant in bucket:
-		var idx := int(idx_variant)
-		var item: Dictionary = _items[idx]
-		if item["collected"]:
-			continue
-		last_tick_checked += 1
-		var pos: Vector2i = item["pos"]
-		var box: Rect2i = item["box"]
-		if not Rect2i(pos + box.position, box.size).has_point(at):
-			continue
-		var kind: String = item["kind"]
-		if kind == "hazard" and launching:
-			continue
-		item["collected"] = true
-		_apply_pickup(kind, pos, flight)
+	for cy in range(min_cy, max_cy + 1):
+		for cx in range(min_cx, max_cx + 1):
+			var cell := Vector2i(cx, cy)
+			if not _cells.has(cell):
+				continue
+			var bucket: Array = _cells[cell]
+			for idx_variant in bucket:
+				var idx := int(idx_variant)
+				if multi:
+					if seen.has(idx):
+						continue
+					seen[idx] = true
+				var item: Dictionary = _items[idx]
+				if item["collected"]:
+					continue
+				last_tick_checked += 1
+				var pos: Vector2i = item["pos"]
+				var box: Rect2i = item["box"]
+				if not player_box.intersects(Rect2i(pos + box.position, box.size)):
+					continue
+				var kind: String = item["kind"]
+				if kind == "hazard" and launching:
+					continue
+				item["collected"] = true
+				_apply_pickup(kind, pos, flight)
 
 
 func _apply_pickup(kind: String, pos: Vector2i, flight: BonusFlight) -> void:

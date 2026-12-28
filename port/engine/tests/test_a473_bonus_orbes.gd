@@ -206,6 +206,51 @@ func test_peligro_con_y_sin_escudo_y_parpadeo() -> Variant:
 	return true
 
 
+func test_caja_jugador_solape_y_borde_de_casilla() -> Variant:
+	# Caja del jugador (-14, -14, 28, 28) contra ORB_BOX (-8, -8, 17, 17):
+	# [desplazamiento del jugador, toca con al menos 1 px de solape]
+	for row: Array in [[Vector2i(-21, 0), true], [Vector2i(-22, 0), false],
+			[Vector2i(22, 0), true], [Vector2i(23, 0), false],
+			[Vector2i(0, -21), true], [Vector2i(0, -22), false],
+			[Vector2i(0, 22), true], [Vector2i(0, 23), false]]:
+		var items := BonusItems.new(BonusCombo.new(60))
+		var got := [0]
+		items.blue_orb_collected.connect(func(_pts: int, _p: Vector2i) -> void: got[0] += 1)
+		items.add_item("blue_orb", AT, ORB_BOX)
+		items.step(_flight(AT + row[0]))
+		var expected := 1 if row[1] else 0
+		if got[0] != expected:
+			return "en %s: recogidos=%d esperado=%d" % [row[0], got[0], expected]
+
+	# Orbe en la casilla vecina (x=1280 es borde de casilla de 128 px).
+	var items_border := BonusItems.new(BonusCombo.new(60))
+	var border_got := [0]
+	items_border.blue_orb_collected.connect(func(_pts: int, _p: Vector2i) -> void:
+		border_got[0] += 1)
+	items_border.add_item("blue_orb", Vector2i(1290, 900), Rect2i(-8, -8, 16, 16))
+	# Centro del jugador en casilla 9 (1270), su caja pisa [1256, 1284) en casilla 10.
+	items_border.step(_flight(Vector2i(1270, 900)))
+	if border_got[0] != 1:
+		return "orbe al otro lado del borde de casilla no recogido: %d" % border_got[0]
+
+	# Objeto en dos casillas (x=1280): solo se revisa y recoge una vez.
+	var items_span := BonusItems.new(BonusCombo.new(60))
+	var span_got := [0]
+	items_span.hazard_hit.connect(func(_r: int, _s: bool, _p: Vector2i) -> void:
+		span_got[0] += 1)
+	items_span.add_item("hazard", Vector2i(1280, 900), HAZARD_BOX)
+	var launch := BonusLaunch.new()
+	launch.active = true
+	items_span.step(_flight(Vector2i(1280, 900)), launch)
+	if items_span.last_tick_checked != 1:
+		return "objeto en dos casillas revisado %d veces (esperado 1)" % items_span.last_tick_checked
+	launch.active = false
+	items_span.step(_flight(Vector2i(1280, 900)), launch)
+	if span_got[0] != 1:
+		return "objeto en dos casillas golpeo %d veces (esperado 1)" % span_got[0]
+	return true
+
+
 func test_coste_fase_con_mas_objetos() -> Variant:
 	var stages_text := FileAccess.get_file_as_string("res://assets/bonus_stages/stages.json")
 	var manifest_text := FileAccess.get_file_as_string("res://assets/bonus_stages/images/manifest.json")

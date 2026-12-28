@@ -86,8 +86,10 @@ func bead_offset(index: int) -> Vector2:
 func _touches(flight: BonusFlight) -> bool:
 	if _needs_horizontal and not flight.is_heading_horizontal():
 		return false
+	var at := flight.position_px()
+	var player_box := Rect2i(at + _C.BONUS_PLAYER_BOX.position, _C.BONUS_PLAYER_BOX.size)
 	var box := Rect2i(center + sensor_box.position, sensor_box.size)
-	return box.has_point(flight.position_px())
+	return player_box.intersects(box)
 
 
 func _collect(flight: BonusFlight, launch: BonusLaunch) -> void:
