@@ -14,7 +14,7 @@ const TOGGLE := MenuAudio.SND_TOGGLE
 const STEP := 1.0 / 60.0
 ## Filas de CONTROLS sin mando: solo los ajustes táctiles.
 const DIRECT_ROWS: Array[String] = [
-	"move_controls", "move_hud", "button_size", "opacity", "stick_mode", "reset",
+	"move_controls", "move_hud", "button_size", "opacity", "control_style", "stick_mode", "reset",
 ]
 
 

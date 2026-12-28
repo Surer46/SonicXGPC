@@ -55,6 +55,7 @@ const DEFAULT_VOLUME := 10
 const KEY_TOUCH_BUTTON_SIZE := "button_size"
 const KEY_TOUCH_OPACITY := "opacity"
 const KEY_TOUCH_STICK_MODE := "stick_mode"
+const KEY_TOUCH_STYLE := "style"
 const KEY_INTERFACE := "interface"
 
 const CAMERA_NAMES := {
@@ -138,6 +139,8 @@ var joy_bindings: Dictionary = {}
 var touch_button_size: int = TouchLayout.DEFAULT_BUTTON_SIZE
 var touch_opacity: int = TouchLayout.DEFAULT_OPACITY
 var touch_stick_mode: TouchLayout.StickMode = TouchLayout.DEFAULT_STICK_MODE
+## Id de TouchStyle.STYLES (A506).
+var touch_style: String = TouchStyle.DEFAULT
 ## aspect_key (ScreenMode.NAMES) -> {piece_id -> Vector2i}
 var touch_offsets: Dictionary = {}
 ## aspect_key (ScreenMode.NAMES) -> {piece_id -> int (50..200)}
@@ -240,6 +243,7 @@ func reset_touch_and_hud() -> void:
 	touch_button_size = TouchLayout.DEFAULT_BUTTON_SIZE
 	touch_opacity = TouchLayout.DEFAULT_OPACITY
 	touch_stick_mode = TouchLayout.DEFAULT_STICK_MODE
+	touch_style = TouchStyle.DEFAULT
 	touch_offsets = {}
 	touch_piece_sizes = {}
 	hud_offsets = {}
@@ -518,6 +522,11 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 		if typeof(raw_sm) == TYPE_STRING and TouchLayout.STICK_MODE_NAMES.has(raw_sm):
 			touch_stick_mode = TouchLayout.STICK_MODE_NAMES[raw_sm]
 
+	if cfg.has_section_key(SECTION_TOUCH, KEY_TOUCH_STYLE):
+		var raw_style: Variant = cfg.get_value(SECTION_TOUCH, KEY_TOUCH_STYLE)
+		if typeof(raw_style) == TYPE_STRING:
+			touch_style = TouchStyle.sanitize(raw_style)
+
 	var piece_ids := TouchLayout.editable_piece_ids()
 	var hl := HudLayout.shared_default()
 	for aspect_name in ScreenMode.NAMES.keys():
@@ -657,6 +666,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_BUTTON_SIZE, touch_button_size)
 	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_OPACITY, touch_opacity)
 	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_STICK_MODE, TouchLayout.STICK_MODE_NAMES.find_key(touch_stick_mode))
+	cfg.set_value(SECTION_TOUCH, KEY_TOUCH_STYLE, touch_style)
 	var piece_ids := TouchLayout.editable_piece_ids()
 	for aspect_name in ScreenMode.NAMES.keys():
 		var safe_aspect := str(aspect_name).replace(":", "_")
