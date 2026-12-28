@@ -873,6 +873,10 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	# El sprite gira alrededor de su hotspot, que parte del centro del jugador y
 	# se aparta de él hacia los pies (A23), siempre en píxeles enteros.
 	sprite.offset = Vector2(-hs.x, -hs.y)
+	# La ficha normal del personaje, también en Super.
+	if p.grounded and PlayerArt.skin_for(p.character_id).rests_on_edge(anim):
+		_place_on_edge(p, d)
+		return
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
 	foot_offset = foot_offset_for(p, anim, d, skin)
@@ -883,6 +887,26 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	# El desplazamiento gira con el sprite: sigue la normal del suelo.
 	sprite.position = Vector2(wall_offset, foot_offset + slope_drop).rotated(radians).round() \
 			+ Vector2(skin.draw_shift(p, anim))
+
+
+## Apoya la recta del borde inferior (PlayerSkin.edge_line) en el suelo (A483).
+## Fluido: gira lo que falta entre la inclinación dibujada y la del suelo.
+## Clásico: no gira, y la recta pasa por el punto de apoyo bajo el centro.
+func _place_on_edge(p: Player, d: PlayerAnimationData.Direction) -> void:
+	var line := PlayerSkin.edge_line(d)
+	var drawn := atan(line.x)
+	var ground := p.ground_angle * TAU / ANGLE_FULL
+	rotation_angle = 0 if classic_rotation \
+			else roundi((ground - drawn) * ANGLE_FULL / TAU) & ANGLE_MASK
+	sprite.rotation = rotation_angle * TAU / ANGLE_FULL
+	var slant := drawn + sprite.rotation  # inclinación con la que queda el borde
+	var floor_distance := p.height_radius + FLOOR_GAP + slope_drop_for(p, p.ground_angle)
+	var below := line.y * cos(drawn)  # del hotspot a la recta, sobre su normal
+	var push := floor_distance * cos(ground - slant) - below
+	wall_offset = 0
+	foot_offset = roundi(p.height_radius + FLOOR_GAP - below)
+	slope_drop = push - (p.height_radius + FLOOR_GAP - below)
+	sprite.position = Vector2(0, push).rotated(slant).round() + Vector2(skin.draw_shift(p, anim))
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
