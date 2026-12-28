@@ -1,0 +1,3337 @@
+{
+  "schema_version": 1,
+  "images": {
+    "53": {
+      "path": "port/assets/final_fall/images/53.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        5,
+        4
+      ]
+    },
+    "121": {
+      "path": "port/assets/final_fall/images/121.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ]
+    },
+    "211": {
+      "path": "port/assets/final_fall/images/211.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "229": {
+      "path": "port/assets/final_fall/images/229.png",
+      "reused": true,
+      "width": 9,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "230": {
+      "path": "port/assets/final_fall/images/230.png",
+      "reused": true,
+      "width": 9,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "231": {
+      "path": "port/assets/final_fall/images/231.png",
+      "reused": true,
+      "width": 5,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "247": {
+      "path": "port/assets/bonus_stages/images/247.png",
+      "reused": false,
+      "width": 39,
+      "height": 20,
+      "hotspot": [
+        19,
+        10
+      ],
+      "action_point": [
+        -26,
+        -25
+      ]
+    },
+    "311": {
+      "path": "port/assets/bonus_stages/images/311.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "411": {
+      "path": "port/assets/bonus_stages/images/411.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "444": {
+      "path": "port/assets/bonus_stages/images/444.png",
+      "reused": false,
+      "width": 38,
+      "height": 23,
+      "hotspot": [
+        19,
+        11
+      ],
+      "action_point": [
+        -22,
+        -21
+      ]
+    },
+    "461": {
+      "path": "port/assets/bonus_stages/images/461.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "462": {
+      "path": "port/assets/bonus_stages/images/462.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "463": {
+      "path": "port/assets/bonus_stages/images/463.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "464": {
+      "path": "port/assets/bonus_stages/images/464.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "465": {
+      "path": "port/assets/bonus_stages/images/465.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "466": {
+      "path": "port/assets/bonus_stages/images/466.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "467": {
+      "path": "port/assets/bonus_stages/images/467.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "468": {
+      "path": "port/assets/bonus_stages/images/468.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "469": {
+      "path": "port/assets/bonus_stages/images/469.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "470": {
+      "path": "port/assets/bonus_stages/images/470.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "471": {
+      "path": "port/assets/bonus_stages/images/471.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "605": {
+      "path": "port/assets/bonus_stages/images/605.png",
+      "reused": false,
+      "width": 45,
+      "height": 19,
+      "hotspot": [
+        22,
+        10
+      ],
+      "action_point": [
+        -13,
+        -18
+      ]
+    },
+    "702": {
+      "path": "port/assets/bonus_stages/images/702.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "758": {
+      "path": "port/assets/bonus_stages/images/758.png",
+      "reused": false,
+      "width": 45,
+      "height": 20,
+      "hotspot": [
+        22,
+        10
+      ],
+      "action_point": [
+        -12,
+        -11
+      ]
+    },
+    "821": {
+      "path": "port/assets/bonus_stages/images/821.png",
+      "reused": false,
+      "width": 37,
+      "height": 22,
+      "hotspot": [
+        18,
+        11
+      ],
+      "action_point": [
+        -25,
+        -21
+      ]
+    },
+    "822": {
+      "path": "port/assets/bonus_stages/images/822.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "907": {
+      "path": "port/assets/bonus_stages/images/907.png",
+      "reused": false,
+      "width": 17,
+      "height": 17,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "977": {
+      "path": "port/assets/bonus_stages/images/977.png",
+      "reused": false,
+      "width": 43,
+      "height": 29,
+      "hotspot": [
+        19,
+        15
+      ],
+      "action_point": [
+        49,
+        -15
+      ]
+    },
+    "1040": {
+      "path": "port/assets/bonus_stages/images/1040.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1043": {
+      "path": "port/assets/bonus_stages/images/1043.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "1170": {
+      "path": "port/assets/bonus_stages/images/1170.png",
+      "reused": false,
+      "width": 43,
+      "height": 25,
+      "hotspot": [
+        19,
+        14
+      ],
+      "action_point": [
+        49,
+        -16
+      ]
+    },
+    "1220": {
+      "path": "port/assets/bonus_stages/images/1220.png",
+      "reused": false,
+      "width": 43,
+      "height": 24,
+      "hotspot": [
+        25,
+        15
+      ],
+      "action_point": [
+        -8,
+        -11
+      ]
+    },
+    "1234": {
+      "path": "port/assets/final_fall/images/1234.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1236": {
+      "path": "port/assets/final_fall/images/1236.png",
+      "reused": true,
+      "width": 4,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1237": {
+      "path": "port/assets/final_fall/images/1237.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1238": {
+      "path": "port/assets/final_fall/images/1238.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1240": {
+      "path": "port/assets/final_fall/images/1240.png",
+      "reused": true,
+      "width": 8,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1241": {
+      "path": "port/assets/final_fall/images/1241.png",
+      "reused": true,
+      "width": 10,
+      "height": 14,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1267": {
+      "path": "port/assets/final_fall/images/1267.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1268": {
+      "path": "port/assets/final_fall/images/1268.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1269": {
+      "path": "port/assets/final_fall/images/1269.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1271": {
+      "path": "port/assets/final_fall/images/1271.png",
+      "reused": true,
+      "width": 7,
+      "height": 11,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1284": {
+      "path": "port/assets/bonus_stages/images/1284.png",
+      "reused": false,
+      "width": 43,
+      "height": 20,
+      "hotspot": [
+        19,
+        12
+      ],
+      "action_point": [
+        49,
+        -18
+      ]
+    },
+    "1289": {
+      "path": "port/assets/final_fall/images/1289.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1290": {
+      "path": "port/assets/final_fall/images/1290.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1291": {
+      "path": "port/assets/final_fall/images/1291.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1334": {
+      "path": "port/assets/bonus_stages/images/1334.png",
+      "reused": false,
+      "width": 43,
+      "height": 20,
+      "hotspot": [
+        19,
+        9
+      ],
+      "action_point": [
+        49,
+        -21
+      ]
+    },
+    "1462": {
+      "path": "port/assets/bonus_stages/images/1462.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "1685": {
+      "path": "port/assets/final_fall/images/1685.png",
+      "reused": true,
+      "width": 15,
+      "height": 15,
+      "hotspot": [
+        7,
+        7
+      ],
+      "action_point": [
+        -8,
+        -5
+      ]
+    },
+    "1686": {
+      "path": "port/assets/final_fall/images/1686.png",
+      "reused": true,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -7,
+        -6
+      ]
+    },
+    "1688": {
+      "path": "port/assets/final_fall/images/1688.png",
+      "reused": true,
+      "width": 5,
+      "height": 5,
+      "hotspot": [
+        2,
+        2
+      ],
+      "action_point": [
+        -4,
+        -7
+      ]
+    },
+    "1698": {
+      "path": "port/assets/bonus_stages/images/1698.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "1699": {
+      "path": "port/assets/bonus_stages/images/1699.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "1704": {
+      "path": "port/assets/bonus_stages/images/1704.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "1714": {
+      "path": "port/assets/bonus_stages/images/1714.png",
+      "reused": false,
+      "width": 39,
+      "height": 20,
+      "hotspot": [
+        19,
+        10
+      ],
+      "action_point": [
+        -26,
+        -25
+      ]
+    },
+    "1926": {
+      "path": "port/assets/bonus_stages/images/1926.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1960": {
+      "path": "port/assets/bonus_stages/images/1960.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2012": {
+      "path": "port/assets/bonus_stages/images/2012.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2013": {
+      "path": "port/assets/bonus_stages/images/2013.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2014": {
+      "path": "port/assets/bonus_stages/images/2014.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2015": {
+      "path": "port/assets/bonus_stages/images/2015.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2016": {
+      "path": "port/assets/bonus_stages/images/2016.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2017": {
+      "path": "port/assets/bonus_stages/images/2017.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2153": {
+      "path": "port/assets/bonus_stages/images/2153.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2305": {
+      "path": "port/assets/final_fall/images/2305.png",
+      "reused": true,
+      "width": 16,
+      "height": 16,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        6,
+        11
+      ]
+    },
+    "2306": {
+      "path": "port/assets/final_fall/images/2306.png",
+      "reused": true,
+      "width": 14,
+      "height": 16,
+      "hotspot": [
+        7,
+        8
+      ],
+      "action_point": [
+        7,
+        8
+      ]
+    },
+    "2307": {
+      "path": "port/assets/final_fall/images/2307.png",
+      "reused": true,
+      "width": 12,
+      "height": 16,
+      "hotspot": [
+        6,
+        8
+      ],
+      "action_point": [
+        5,
+        9
+      ]
+    },
+    "2308": {
+      "path": "port/assets/final_fall/images/2308.png",
+      "reused": true,
+      "width": 10,
+      "height": 16,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        4,
+        9
+      ]
+    },
+    "2309": {
+      "path": "port/assets/final_fall/images/2309.png",
+      "reused": true,
+      "width": 8,
+      "height": 16,
+      "hotspot": [
+        4,
+        8
+      ],
+      "action_point": [
+        4,
+        8
+      ]
+    },
+    "2310": {
+      "path": "port/assets/final_fall/images/2310.png",
+      "reused": true,
+      "width": 6,
+      "height": 16,
+      "hotspot": [
+        3,
+        8
+      ],
+      "action_point": [
+        7,
+        9
+      ]
+    },
+    "2311": {
+      "path": "port/assets/final_fall/images/2311.png",
+      "reused": true,
+      "width": 8,
+      "height": 16,
+      "hotspot": [
+        4,
+        8
+      ],
+      "action_point": [
+        4,
+        8
+      ]
+    },
+    "2312": {
+      "path": "port/assets/final_fall/images/2312.png",
+      "reused": true,
+      "width": 10,
+      "height": 16,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        6,
+        9
+      ]
+    },
+    "2313": {
+      "path": "port/assets/final_fall/images/2313.png",
+      "reused": true,
+      "width": 12,
+      "height": 16,
+      "hotspot": [
+        6,
+        8
+      ],
+      "action_point": [
+        7,
+        9
+      ]
+    },
+    "2314": {
+      "path": "port/assets/final_fall/images/2314.png",
+      "reused": true,
+      "width": 14,
+      "height": 16,
+      "hotspot": [
+        7,
+        8
+      ],
+      "action_point": [
+        7,
+        8
+      ]
+    },
+    "2347": {
+      "path": "port/assets/final_fall/images/2347.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ]
+    },
+    "2363": {
+      "path": "port/assets/final_fall/images/2363.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ]
+    },
+    "2364": {
+      "path": "port/assets/final_fall/images/2364.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "2365": {
+      "path": "port/assets/final_fall/images/2365.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -7,
+        -6
+      ]
+    },
+    "2366": {
+      "path": "port/assets/final_fall/images/2366.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -3
+      ]
+    },
+    "2367": {
+      "path": "port/assets/final_fall/images/2367.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -2
+      ]
+    },
+    "2368": {
+      "path": "port/assets/final_fall/images/2368.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ]
+    },
+    "2369": {
+      "path": "port/assets/final_fall/images/2369.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -3
+      ]
+    },
+    "2370": {
+      "path": "port/assets/final_fall/images/2370.png",
+      "reused": true,
+      "width": 12,
+      "height": 4,
+      "hotspot": [
+        0,
+        -5
+      ],
+      "action_point": [
+        0,
+        -7
+      ]
+    },
+    "2580": {
+      "path": "port/assets/bonus_stages/images/2580.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2582": {
+      "path": "port/assets/bonus_stages/images/2582.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2583": {
+      "path": "port/assets/bonus_stages/images/2583.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2603": {
+      "path": "port/assets/bonus_stages/images/2603.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2605": {
+      "path": "port/assets/bonus_stages/images/2605.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2606": {
+      "path": "port/assets/bonus_stages/images/2606.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2643": {
+      "path": "port/assets/bonus_stages/images/2643.png",
+      "reused": false,
+      "width": 41,
+      "height": 23,
+      "hotspot": [
+        21,
+        12
+      ],
+      "action_point": [
+        -22,
+        -16
+      ]
+    },
+    "2645": {
+      "path": "port/assets/bonus_stages/images/2645.png",
+      "reused": false,
+      "width": 43,
+      "height": 24,
+      "hotspot": [
+        22,
+        12
+      ],
+      "action_point": [
+        -15,
+        -14
+      ]
+    },
+    "2687": {
+      "path": "port/assets/bonus_stages/images/2687.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        49
+      ],
+      "action_point": [
+        23,
+        -21
+      ]
+    },
+    "2689": {
+      "path": "port/assets/bonus_stages/images/2689.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        49
+      ],
+      "action_point": [
+        23,
+        -21
+      ]
+    },
+    "2690": {
+      "path": "port/assets/bonus_stages/images/2690.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        49
+      ],
+      "action_point": [
+        23,
+        -21
+      ]
+    },
+    "2691": {
+      "path": "port/assets/bonus_stages/images/2691.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        49
+      ],
+      "action_point": [
+        23,
+        -21
+      ]
+    },
+    "2700": {
+      "path": "port/assets/bonus_stages/images/2700.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2701": {
+      "path": "port/assets/bonus_stages/images/2701.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2702": {
+      "path": "port/assets/bonus_stages/images/2702.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2703": {
+      "path": "port/assets/bonus_stages/images/2703.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2707": {
+      "path": "port/assets/bonus_stages/images/2707.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2708": {
+      "path": "port/assets/bonus_stages/images/2708.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2709": {
+      "path": "port/assets/bonus_stages/images/2709.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2710": {
+      "path": "port/assets/bonus_stages/images/2710.png",
+      "reused": false,
+      "width": 256,
+      "height": 339,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2711": {
+      "path": "port/assets/bonus_stages/images/2711.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2712": {
+      "path": "port/assets/bonus_stages/images/2712.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2713": {
+      "path": "port/assets/bonus_stages/images/2713.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2714": {
+      "path": "port/assets/bonus_stages/images/2714.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2715": {
+      "path": "port/assets/bonus_stages/images/2715.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2716": {
+      "path": "port/assets/bonus_stages/images/2716.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2717": {
+      "path": "port/assets/bonus_stages/images/2717.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2718": {
+      "path": "port/assets/bonus_stages/images/2718.png",
+      "reused": false,
+      "width": 58,
+      "height": 58,
+      "hotspot": [
+        29,
+        29
+      ],
+      "action_point": [
+        13,
+        13
+      ]
+    },
+    "2719": {
+      "path": "port/assets/bonus_stages/images/2719.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2720": {
+      "path": "port/assets/bonus_stages/images/2720.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2721": {
+      "path": "port/assets/bonus_stages/images/2721.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2722": {
+      "path": "port/assets/bonus_stages/images/2722.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2723": {
+      "path": "port/assets/bonus_stages/images/2723.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2724": {
+      "path": "port/assets/bonus_stages/images/2724.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2725": {
+      "path": "port/assets/bonus_stages/images/2725.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        133
+      ],
+      "action_point": [
+        -15,
+        133
+      ]
+    },
+    "2726": {
+      "path": "port/assets/bonus_stages/images/2726.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        133
+      ],
+      "action_point": [
+        -15,
+        133
+      ]
+    },
+    "2727": {
+      "path": "port/assets/bonus_stages/images/2727.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        133
+      ],
+      "action_point": [
+        -15,
+        133
+      ]
+    },
+    "2728": {
+      "path": "port/assets/bonus_stages/images/2728.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2729": {
+      "path": "port/assets/bonus_stages/images/2729.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2730": {
+      "path": "port/assets/bonus_stages/images/2730.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2731": {
+      "path": "port/assets/bonus_stages/images/2731.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2732": {
+      "path": "port/assets/bonus_stages/images/2732.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2733": {
+      "path": "port/assets/bonus_stages/images/2733.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2734": {
+      "path": "port/assets/bonus_stages/images/2734.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2735": {
+      "path": "port/assets/bonus_stages/images/2735.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2736": {
+      "path": "port/assets/bonus_stages/images/2736.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2737": {
+      "path": "port/assets/bonus_stages/images/2737.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2738": {
+      "path": "port/assets/bonus_stages/images/2738.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        47
+      ],
+      "action_point": [
+        71,
+        117
+      ]
+    },
+    "2739": {
+      "path": "port/assets/bonus_stages/images/2739.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2740": {
+      "path": "port/assets/bonus_stages/images/2740.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2741": {
+      "path": "port/assets/bonus_stages/images/2741.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        47
+      ],
+      "action_point": [
+        71,
+        117
+      ]
+    },
+    "2742": {
+      "path": "port/assets/bonus_stages/images/2742.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        47
+      ],
+      "action_point": [
+        71,
+        117
+      ]
+    },
+    "2745": {
+      "path": "port/assets/bonus_stages/images/2745.png",
+      "reused": false,
+      "width": 94,
+      "height": 95,
+      "hotspot": [
+        47,
+        47
+      ],
+      "action_point": [
+        71,
+        117
+      ]
+    },
+    "2746": {
+      "path": "port/assets/bonus_stages/images/2746.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2747": {
+      "path": "port/assets/bonus_stages/images/2747.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2748": {
+      "path": "port/assets/bonus_stages/images/2748.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "2749": {
+      "path": "port/assets/bonus_stages/images/2749.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2750": {
+      "path": "port/assets/bonus_stages/images/2750.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        -16,
+        48
+      ],
+      "action_point": [
+        -16,
+        48
+      ]
+    },
+    "2751": {
+      "path": "port/assets/bonus_stages/images/2751.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "2752": {
+      "path": "port/assets/bonus_stages/images/2752.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "2753": {
+      "path": "port/assets/bonus_stages/images/2753.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        132
+      ],
+      "action_point": [
+        -15,
+        132
+      ]
+    },
+    "2759": {
+      "path": "port/assets/bonus_stages/images/2759.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        133
+      ],
+      "action_point": [
+        -15,
+        133
+      ]
+    },
+    "2764": {
+      "path": "port/assets/bonus_stages/images/2764.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        134
+      ],
+      "action_point": [
+        48,
+        134
+      ]
+    },
+    "2771": {
+      "path": "port/assets/bonus_stages/images/2771.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        134
+      ],
+      "action_point": [
+        48,
+        134
+      ]
+    },
+    "2772": {
+      "path": "port/assets/bonus_stages/images/2772.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        134
+      ],
+      "action_point": [
+        48,
+        134
+      ]
+    },
+    "2773": {
+      "path": "port/assets/bonus_stages/images/2773.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        134
+      ],
+      "action_point": [
+        48,
+        134
+      ]
+    },
+    "2774": {
+      "path": "port/assets/bonus_stages/images/2774.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        -17
+      ],
+      "action_point": [
+        48,
+        -17
+      ]
+    },
+    "2775": {
+      "path": "port/assets/bonus_stages/images/2775.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        -17
+      ],
+      "action_point": [
+        48,
+        -17
+      ]
+    },
+    "2776": {
+      "path": "port/assets/bonus_stages/images/2776.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        -17
+      ],
+      "action_point": [
+        48,
+        -17
+      ]
+    },
+    "2777": {
+      "path": "port/assets/bonus_stages/images/2777.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        48,
+        -17
+      ],
+      "action_point": [
+        48,
+        -17
+      ]
+    },
+    "2778": {
+      "path": "port/assets/bonus_stages/images/2778.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2779": {
+      "path": "port/assets/bonus_stages/images/2779.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2780": {
+      "path": "port/assets/bonus_stages/images/2780.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2782": {
+      "path": "port/assets/bonus_stages/images/2782.png",
+      "reused": false,
+      "width": 32,
+      "height": 118,
+      "hotspot": [
+        -15,
+        -15
+      ],
+      "action_point": [
+        -15,
+        -15
+      ]
+    },
+    "2783": {
+      "path": "port/assets/bonus_stages/images/2783.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2784": {
+      "path": "port/assets/bonus_stages/images/2784.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2785": {
+      "path": "port/assets/bonus_stages/images/2785.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "2786": {
+      "path": "port/assets/bonus_stages/images/2786.png",
+      "reused": false,
+      "width": 118,
+      "height": 32,
+      "hotspot": [
+        133,
+        48
+      ],
+      "action_point": [
+        133,
+        48
+      ]
+    },
+    "3653": {
+      "path": "port/assets/final_fall/images/3653.png",
+      "reused": true,
+      "width": 217,
+      "height": 43,
+      "hotspot": [
+        108,
+        21
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "3671": {
+      "path": "port/assets/bonus_stages/images/3671.png",
+      "reused": false,
+      "width": 537,
+      "height": 267,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4058": {
+      "path": "port/assets/bonus_stages/images/4058.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4059": {
+      "path": "port/assets/bonus_stages/images/4059.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4063": {
+      "path": "port/assets/bonus_stages/images/4063.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4064": {
+      "path": "port/assets/bonus_stages/images/4064.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4065": {
+      "path": "port/assets/bonus_stages/images/4065.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "4066": {
+      "path": "port/assets/bonus_stages/images/4066.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "5189": {
+      "path": "port/assets/final_fall/images/5189.png",
+      "reused": true,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -70,
+        -23
+      ]
+    },
+    "5190": {
+      "path": "port/assets/final_fall/images/5190.png",
+      "reused": true,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -24,
+        -31
+      ]
+    },
+    "5464": {
+      "path": "port/assets/final_fall/images/5464.png",
+      "reused": true,
+      "width": 24,
+      "height": 15,
+      "hotspot": [
+        -11,
+        0
+      ],
+      "action_point": [
+        15,
+        7
+      ]
+    },
+    "5691": {
+      "path": "port/assets/final_fall/images/5691.png",
+      "reused": true,
+      "width": 168,
+      "height": 54,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -29,
+        -37
+      ]
+    },
+    "5697": {
+      "path": "port/assets/bonus_stages/images/5697.png",
+      "reused": false,
+      "width": 95,
+      "height": 16,
+      "hotspot": [
+        47,
+        8
+      ],
+      "action_point": [
+        30,
+        8
+      ]
+    },
+    "5698": {
+      "path": "port/assets/final_fall/images/5698.png",
+      "reused": true,
+      "width": 31,
+      "height": 15,
+      "hotspot": [
+        -11,
+        0
+      ],
+      "action_point": [
+        15,
+        7
+      ]
+    },
+    "5699": {
+      "path": "port/assets/final_fall/images/5699.png",
+      "reused": true,
+      "width": 34,
+      "height": 15,
+      "hotspot": [
+        -11,
+        0
+      ],
+      "action_point": [
+        -119,
+        -22
+      ]
+    },
+    "6764": {
+      "path": "port/assets/bonus_stages/images/6764.png",
+      "reused": false,
+      "width": 17,
+      "height": 17,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "6774": {
+      "path": "port/assets/bonus_stages/images/6774.png",
+      "reused": false,
+      "width": 27,
+      "height": 35,
+      "hotspot": [
+        12,
+        16
+      ],
+      "action_point": [
+        -9,
+        -14
+      ]
+    },
+    "6776": {
+      "path": "port/assets/bonus_stages/images/6776.png",
+      "reused": false,
+      "width": 90,
+      "height": 161,
+      "hotspot": [
+        45,
+        80
+      ],
+      "action_point": [
+        -9,
+        -14
+      ]
+    },
+    "6793": {
+      "path": "port/assets/bonus_stages/images/6793.png",
+      "reused": false,
+      "width": 17,
+      "height": 17,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "6798": {
+      "path": "port/assets/bonus_stages/images/6798.png",
+      "reused": false,
+      "width": 27,
+      "height": 35,
+      "hotspot": [
+        13,
+        20
+      ],
+      "action_point": [
+        33,
+        50
+      ]
+    },
+    "6802": {
+      "path": "port/assets/bonus_stages/images/6802.png",
+      "reused": false,
+      "width": 35,
+      "height": 27,
+      "hotspot": [
+        15,
+        13
+      ],
+      "action_point": [
+        -15,
+        33
+      ]
+    },
+    "6805": {
+      "path": "port/assets/bonus_stages/images/6805.png",
+      "reused": false,
+      "width": 35,
+      "height": 27,
+      "hotspot": [
+        19,
+        13
+      ],
+      "action_point": [
+        49,
+        -7
+      ]
+    },
+    "6810": {
+      "path": "port/assets/bonus_stages/images/6810.png",
+      "reused": false,
+      "width": 17,
+      "height": 17,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "6812": {
+      "path": "port/assets/bonus_stages/images/6812.png",
+      "reused": false,
+      "width": 17,
+      "height": 17,
+      "hotspot": [
+        8,
+        8
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "6816": {
+      "path": "port/assets/bonus_stages/images/6816.png",
+      "reused": false,
+      "width": 27,
+      "height": 35,
+      "hotspot": [
+        12,
+        16
+      ],
+      "action_point": [
+        -9,
+        -14
+      ]
+    },
+    "6985": {
+      "path": "port/assets/bonus_stages/images/6985.png",
+      "reused": false,
+      "width": 26,
+      "height": 26,
+      "hotspot": [
+        13,
+        13
+      ],
+      "action_point": [
+        -15,
+        -22
+      ]
+    },
+    "6990": {
+      "path": "port/assets/bonus_stages/images/6990.png",
+      "reused": false,
+      "width": 26,
+      "height": 26,
+      "hotspot": [
+        13,
+        13
+      ],
+      "action_point": [
+        -20,
+        -24
+      ]
+    },
+    "6991": {
+      "path": "port/assets/bonus_stages/images/6991.png",
+      "reused": false,
+      "width": 26,
+      "height": 26,
+      "hotspot": [
+        13,
+        13
+      ],
+      "action_point": [
+        -19,
+        -23
+      ]
+    },
+    "6992": {
+      "path": "port/assets/bonus_stages/images/6992.png",
+      "reused": false,
+      "width": 26,
+      "height": 26,
+      "hotspot": [
+        13,
+        13
+      ],
+      "action_point": [
+        -22,
+        -26
+      ]
+    },
+    "6997": {
+      "path": "port/assets/bonus_stages/images/6997.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        6,
+        64
+      ],
+      "action_point": [
+        34,
+        12
+      ]
+    },
+    "7000": {
+      "path": "port/assets/bonus_stages/images/7000.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        64,
+        7
+      ],
+      "action_point": [
+        12,
+        -20
+      ]
+    },
+    "7003": {
+      "path": "port/assets/bonus_stages/images/7003.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        7,
+        -49
+      ],
+      "action_point": [
+        -20,
+        2
+      ]
+    },
+    "7004": {
+      "path": "port/assets/bonus_stages/images/7004.png",
+      "reused": false,
+      "width": 14,
+      "height": 12,
+      "hotspot": [
+        -48,
+        16
+      ],
+      "action_point": [
+        7,
+        33
+      ]
+    },
+    "7005": {
+      "path": "port/assets/bonus_stages/images/7005.png",
+      "reused": false,
+      "width": 14,
+      "height": 12,
+      "hotspot": [
+        -44,
+        25
+      ],
+      "action_point": [
+        13,
+        32
+      ]
+    },
+    "7006": {
+      "path": "port/assets/bonus_stages/images/7006.png",
+      "reused": false,
+      "width": 300,
+      "height": 119,
+      "hotspot": [
+        150,
+        59
+      ],
+      "action_point": [
+        240,
+        26
+      ]
+    },
+    "7007": {
+      "path": "port/assets/bonus_stages/images/7007.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        -50,
+        6
+      ],
+      "action_point": [
+        2,
+        34
+      ]
+    },
+    "7008": {
+      "path": "port/assets/bonus_stages/images/7008.png",
+      "reused": false,
+      "width": 15,
+      "height": 12,
+      "hotspot": [
+        -39,
+        35
+      ],
+      "action_point": [
+        19,
+        30
+      ]
+    },
+    "7009": {
+      "path": "port/assets/bonus_stages/images/7009.png",
+      "reused": false,
+      "width": 14,
+      "height": 14,
+      "hotspot": [
+        -31,
+        45
+      ],
+      "action_point": [
+        25,
+        28
+      ]
+    },
+    "7010": {
+      "path": "port/assets/bonus_stages/images/7010.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        -23,
+        52
+      ],
+      "action_point": [
+        28,
+        25
+      ]
+    },
+    "7011": {
+      "path": "port/assets/bonus_stages/images/7011.png",
+      "reused": false,
+      "width": 12,
+      "height": 15,
+      "hotspot": [
+        -14,
+        59
+      ],
+      "action_point": [
+        31,
+        22
+      ]
+    },
+    "7012": {
+      "path": "port/assets/bonus_stages/images/7012.png",
+      "reused": false,
+      "width": 12,
+      "height": 14,
+      "hotspot": [
+        -4,
+        62
+      ],
+      "action_point": [
+        33,
+        17
+      ]
+    },
+    "7013": {
+      "path": "port/assets/bonus_stages/images/7013.png",
+      "reused": false,
+      "width": 12,
+      "height": 14,
+      "hotspot": [
+        16,
+        62
+      ],
+      "action_point": [
+        33,
+        6
+      ]
+    },
+    "7014": {
+      "path": "port/assets/bonus_stages/images/7014.png",
+      "reused": false,
+      "width": 12,
+      "height": 14,
+      "hotspot": [
+        25,
+        58
+      ],
+      "action_point": [
+        32,
+        0
+      ]
+    },
+    "7015": {
+      "path": "port/assets/bonus_stages/images/7015.png",
+      "reused": false,
+      "width": 12,
+      "height": 15,
+      "hotspot": [
+        35,
+        54
+      ],
+      "action_point": [
+        30,
+        -4
+      ]
+    },
+    "7016": {
+      "path": "port/assets/bonus_stages/images/7016.png",
+      "reused": false,
+      "width": 14,
+      "height": 14,
+      "hotspot": [
+        45,
+        45
+      ],
+      "action_point": [
+        28,
+        -11
+      ]
+    },
+    "7017": {
+      "path": "port/assets/bonus_stages/images/7017.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        52,
+        36
+      ],
+      "action_point": [
+        25,
+        -15
+      ]
+    },
+    "7018": {
+      "path": "port/assets/bonus_stages/images/7018.png",
+      "reused": false,
+      "width": 15,
+      "height": 12,
+      "hotspot": [
+        59,
+        26
+      ],
+      "action_point": [
+        22,
+        -19
+      ]
+    },
+    "7019": {
+      "path": "port/assets/bonus_stages/images/7019.png",
+      "reused": false,
+      "width": 14,
+      "height": 12,
+      "hotspot": [
+        62,
+        16
+      ],
+      "action_point": [
+        17,
+        -21
+      ]
+    },
+    "7020": {
+      "path": "port/assets/bonus_stages/images/7020.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        62,
+        -3
+      ],
+      "action_point": [
+        6,
+        -20
+      ]
+    },
+    "7021": {
+      "path": "port/assets/bonus_stages/images/7021.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        58,
+        -12
+      ],
+      "action_point": [
+        0,
+        -19
+      ]
+    },
+    "7022": {
+      "path": "port/assets/bonus_stages/images/7022.png",
+      "reused": false,
+      "width": 15,
+      "height": 12,
+      "hotspot": [
+        54,
+        -23
+      ],
+      "action_point": [
+        -4,
+        -18
+      ]
+    },
+    "7023": {
+      "path": "port/assets/bonus_stages/images/7023.png",
+      "reused": false,
+      "width": 14,
+      "height": 14,
+      "hotspot": [
+        45,
+        -31
+      ],
+      "action_point": [
+        -11,
+        -14
+      ]
+    },
+    "7024": {
+      "path": "port/assets/bonus_stages/images/7024.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        36,
+        -38
+      ],
+      "action_point": [
+        -15,
+        -11
+      ]
+    },
+    "7025": {
+      "path": "port/assets/bonus_stages/images/7025.png",
+      "reused": false,
+      "width": 12,
+      "height": 15,
+      "hotspot": [
+        26,
+        -44
+      ],
+      "action_point": [
+        -19,
+        -7
+      ]
+    },
+    "7026": {
+      "path": "port/assets/bonus_stages/images/7026.png",
+      "reused": false,
+      "width": 12,
+      "height": 14,
+      "hotspot": [
+        16,
+        -48
+      ],
+      "action_point": [
+        -21,
+        -3
+      ]
+    },
+    "7027": {
+      "path": "port/assets/bonus_stages/images/7027.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        -3,
+        -48
+      ],
+      "action_point": [
+        -20,
+        7
+      ]
+    },
+    "7028": {
+      "path": "port/assets/bonus_stages/images/7028.png",
+      "reused": false,
+      "width": 13,
+      "height": 14,
+      "hotspot": [
+        -12,
+        -44
+      ],
+      "action_point": [
+        -19,
+        13
+      ]
+    },
+    "7029": {
+      "path": "port/assets/bonus_stages/images/7029.png",
+      "reused": false,
+      "width": 12,
+      "height": 15,
+      "hotspot": [
+        -23,
+        -39
+      ],
+      "action_point": [
+        -18,
+        19
+      ]
+    },
+    "7030": {
+      "path": "port/assets/bonus_stages/images/7030.png",
+      "reused": false,
+      "width": 14,
+      "height": 14,
+      "hotspot": [
+        -31,
+        -31
+      ],
+      "action_point": [
+        -14,
+        25
+      ]
+    },
+    "7031": {
+      "path": "port/assets/bonus_stages/images/7031.png",
+      "reused": false,
+      "width": 14,
+      "height": 13,
+      "hotspot": [
+        -38,
+        -23
+      ],
+      "action_point": [
+        -11,
+        28
+      ]
+    },
+    "7032": {
+      "path": "port/assets/bonus_stages/images/7032.png",
+      "reused": false,
+      "width": 15,
+      "height": 12,
+      "hotspot": [
+        -44,
+        -14
+      ],
+      "action_point": [
+        -7,
+        31
+      ]
+    },
+    "7033": {
+      "path": "port/assets/bonus_stages/images/7033.png",
+      "reused": false,
+      "width": 14,
+      "height": 12,
+      "hotspot": [
+        -48,
+        -4
+      ],
+      "action_point": [
+        -3,
+        33
+      ]
+    },
+    "7038": {
+      "path": "port/assets/bonus_stages/images/7038.png",
+      "reused": false,
+      "width": 115,
+      "height": 17,
+      "hotspot": [
+        57,
+        8
+      ],
+      "action_point": [
+        -13,
+        -16
+      ]
+    },
+    "7475": {
+      "path": "port/assets/final_fall/images/7475.png",
+      "reused": true,
+      "width": 217,
+      "height": 43,
+      "hotspot": [
+        103,
+        21
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "7478": {
+      "path": "port/assets/final_fall/images/7478.png",
+      "reused": true,
+      "width": 217,
+      "height": 43,
+      "hotspot": [
+        103,
+        21
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "7570": {
+      "path": "port/assets/bonus_stages/images/7570.png",
+      "reused": false,
+      "width": 32,
+      "height": 20,
+      "hotspot": [
+        16,
+        8
+      ],
+      "action_point": [
+        -7,
+        -5
+      ]
+    },
+    "7573": {
+      "path": "port/assets/bonus_stages/images/7573.png",
+      "reused": false,
+      "width": 80,
+      "height": 17,
+      "hotspot": [
+        40,
+        8
+      ],
+      "action_point": [
+        -25,
+        -19
+      ]
+    },
+    "7663": {
+      "path": "port/assets/bonus_stages/images/7663.png",
+      "reused": false,
+      "width": 43,
+      "height": 25,
+      "hotspot": [
+        19,
+        12
+      ],
+      "action_point": [
+        49,
+        -18
+      ]
+    },
+    "7695": {
+      "path": "port/assets/bonus_stages/images/7695.png",
+      "reused": false,
+      "width": 44,
+      "height": 18,
+      "hotspot": [
+        22,
+        9
+      ],
+      "action_point": [
+        -17,
+        -20
+      ]
+    },
+    "7696": {
+      "path": "port/assets/bonus_stages/images/7696.png",
+      "reused": false,
+      "width": 44,
+      "height": 18,
+      "hotspot": [
+        22,
+        9
+      ],
+      "action_point": [
+        -17,
+        -20
+      ]
+    },
+    "7697": {
+      "path": "port/assets/bonus_stages/images/7697.png",
+      "reused": false,
+      "width": 44,
+      "height": 17,
+      "hotspot": [
+        22,
+        8
+      ],
+      "action_point": [
+        -25,
+        -28
+      ]
+    },
+    "8633": {
+      "path": "port/assets/bonus_stages/images/8633.png",
+      "reused": false,
+      "width": 45,
+      "height": 20,
+      "hotspot": [
+        23,
+        10
+      ],
+      "action_point": [
+        -11,
+        -10
+      ]
+    },
+    "8872": {
+      "path": "port/assets/bonus_stages/images/8872.png",
+      "reused": false,
+      "width": 43,
+      "height": 24,
+      "hotspot": [
+        25,
+        15
+      ],
+      "action_point": [
+        -7,
+        -7
+      ]
+    },
+    "8904": {
+      "path": "port/assets/bonus_stages/images/8904.png",
+      "reused": false,
+      "width": 437,
+      "height": 267,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "9677": {
+      "path": "port/assets/bonus_stages/images/9677.png",
+      "reused": false,
+      "width": 44,
+      "height": 21,
+      "hotspot": [
+        22,
+        11
+      ],
+      "action_point": [
+        -20,
+        -18
+      ]
+    },
+    "9679": {
+      "path": "port/assets/bonus_stages/images/9679.png",
+      "reused": false,
+      "width": 44,
+      "height": 21,
+      "hotspot": [
+        22,
+        11
+      ],
+      "action_point": [
+        -20,
+        -18
+      ]
+    },
+    "9680": {
+      "path": "port/assets/bonus_stages/images/9680.png",
+      "reused": false,
+      "width": 45,
+      "height": 20,
+      "hotspot": [
+        23,
+        10
+      ],
+      "action_point": [
+        -11,
+        -10
+      ]
+    }
+  }
+}
