@@ -29,8 +29,10 @@ var anim := ANIM_FLY
 ## Ticks que lleva la animación actual de acelerón.
 var anim_ticks := 0
 var ticks := 0
-## Quita el control fuera de la intro (aro de lanzamiento, victoria).
+## Quita el control fuera de la intro (victoria).
 var controls_locked := false
+## En la vuelta del aro de lanzamiento (BonusLaunch), también sin control.
+var launching := false
 ## Fuera del rectángulo jugable tras el último tick.
 var outside_area := false
 ## Se alejó demasiado: la fase está perdida. No se vuelve a false.
@@ -39,13 +41,12 @@ var too_far := false
 var _boost_anim_length := 0
 
 
-## 'start_marker_px' es el marcador de inicio del personaje, en px.
+## 'start_px' es el inicio del personaje según stages.json, en px.
 ## 'boost_anim_length' son los ticks que dura la animación de acelerón.
-func _init(p_area: Rect2i, start_marker_px: Vector2i, boost_anim_length: int) -> void:
+func _init(p_area: Rect2i, start_px: Vector2i, boost_anim_length: int) -> void:
 	area = p_area
-	var offset := _C.BONUS_FLIGHT_START_OFFSET_PX
-	x_sub = (start_marker_px.x + offset) * _C.SUBPIXELS_PER_PIXEL
-	y_sub = (start_marker_px.y + offset) * _C.SUBPIXELS_PER_PIXEL
+	x_sub = start_px.x * _C.SUBPIXELS_PER_PIXEL
+	y_sub = start_px.y * _C.SUBPIXELS_PER_PIXEL
 	_boost_anim_length = boost_anim_length
 
 
@@ -68,7 +69,12 @@ func step(input: InputState) -> void:
 
 
 func has_control() -> bool:
-	return ticks > _C.BONUS_FLIGHT_INTRO_TICKS and not controls_locked
+	return ticks > _C.BONUS_FLIGHT_INTRO_TICKS and not controls_locked and not launching
+
+
+## Un ángulo en grados en las unidades de 'angle_units'.
+func angle_units_for(degrees: int) -> int:
+	return degrees * _ANGLE_UNITS_PER_DEG
 
 
 func position_px() -> Vector2i:

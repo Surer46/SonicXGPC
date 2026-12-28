@@ -30,6 +30,7 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 			o.y = int(e["y"])
 			o.spawn_x = o.x
 			o.spawn_y = o.y
+			o.width_pixels = C.PP_ICICLE_HALF_W
 			o.y_sub = o.y << C.SUBPIXEL_SHIFT
 			out.append(o)
 		else:
@@ -40,6 +41,31 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 
 func rect() -> Rect2i:
 	return Rect2i(x, y, C.PP_ICICLE_WIDTH, C.PP_ICICLE_HEIGHT)
+
+
+## Su raíz cuelga por detrás de la pieza del decorado que la sostiene: la vista
+## la busca donde nació, también cuando ya cayó.
+func visible_parts() -> Array:
+	var parts := super.visible_parts()
+	for part: Dictionary in parts:
+		part["behind_cover"] = Rect2i(spawn_x, spawn_y, C.PP_ICICLE_WIDTH, 1)
+	return parts
+
+
+## Una vez que empezó a caer o se clavó, descargarse fuera de cámara no la
+## devuelve a su sitio; solo reset_spawn() (al morir y reaparecer) la sube.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	if not falling and not stuck:
+		super.mark_obj_gone(camera_x, view_width)
+		return
+	var out := out_of_range(spawn_x, camera_x, view_width)
+	if loaded and out:
+		loaded = false
+		_standing.clear()
+		_pushing.clear()
+	elif not loaded and not out:
+		loaded = true
+	update_near_view(camera_x, view_width)
 
 
 func reset_spawn() -> void:
@@ -55,7 +81,7 @@ func step(level: Node) -> void:
 	if not loaded or not active:
 		return
 	if stuck:
-		_hurt_players_below(level)
+		_step_stuck(level)
 		return
 	if not falling:
 		if _player_below(level):
@@ -69,24 +95,76 @@ func step(level: Node) -> void:
 	vy_sub += C.PP_ICICLE_GRAVITY_WATER if underwater else C.PP_ICICLE_GRAVITY_AIR
 	y_sub += vy_sub
 	if vy_sub > 0 and _hit_bridges(level, underwater):
+		_release_riders(level)
 		return
 	if vy_sub > 0 and _hit_terrain(level):
 		request_sound(level, C.PP_ICICLE_IMPACT_SOUND)
 		falling = false
 		stuck = true
 		vy_sub = 0
+		_step_stuck(level, true)
+		return
+	_step_falling(level)
 
 
-func _hurt_players_below(level: Node) -> void:
-	var my_rect := rect()
-	var src_x := x + C.PP_ICICLE_HALF_W
+## SolidObject espera (x, y) en el centro de la caja; fuera de esta llamada
+## icicle conserva la esquina superior izquierda (hotspot 0, 0).
+func _step_falling(level: Node) -> void:
+	var tl_x := x
+	var tl_y := y
+	x = tl_x + C.PP_ICICLE_HALF_W
+	y = tl_y + C.PP_ICICLE_HALF_H
 	for p: Player in level.players:
-		if not p.grounded or not PlayerHealth.can_be_hurt(p):
+		SolidObject.top_solid(self, p, C.PP_ICICLE_HALF_W,
+			C.PP_ICICLE_HALF_H, C.PP_ICICLE_HALF_H)
+	x = tl_x
+	y = tl_y
+
+
+func _release_riders(level: Node) -> void:
+	for p: Player in level.players:
+		if is_standing(p):
+			SolidObject.release(self, p)
+
+
+## Clavada: es sólida por los lados y por arriba (`solid_always`), pero quien
+## toca la punta desde abajo en el suelo recibe daño de pincho (#2592) en vez
+## del aplastamiento de `SolidObject_Squash`. En el tick de impacto cualquier
+## jugador en el suelo bajo ella con la cabeza dentro recibe ese daño antes de
+## aplicar la solidez.
+func _step_stuck(level: Node, on_impact := false) -> void:
+	var src_x := x + C.PP_ICICLE_HALF_W
+	var tl_x := x
+	var tl_y := y
+	for p: Player in level.players:
+		if (on_impact and _head_in_rect(p)) or _under_tip(p):
+			if PlayerHealth.can_be_hurt(p):
+				PlayerHealth.touch_chk_hurt(p, src_x, level as Level)
 			continue
-		var box := TouchResponse.player_box(p)
-		var head := Rect2i(box.position.x, box.position.y, box.size.x, box.size.y / 2)
-		if my_rect.intersects(head):
-			PlayerHealth.touch_chk_hurt(p, src_x, level as Level)
+		x = tl_x + C.PP_ICICLE_HALF_W
+		y = tl_y + C.PP_ICICLE_HALF_H
+		SolidObject.solid_always(self, p, C.PP_ICICLE_HALF_W + C.PLATFORM_SOLID_EXTRA_W,
+			C.PP_ICICLE_HALF_H, C.PP_ICICLE_HALF_H)
+		x = tl_x
+		y = tl_y
+
+
+func _head_in_rect(p: Player) -> bool:
+	if not p.grounded or is_standing(p):
+		return false
+	var box := TouchResponse.player_box(p)
+	var head := Rect2i(box.position.x, box.position.y, box.size.x, box.size.y / 2)
+	return rect().intersects(head)
+
+
+func _under_tip(p: Player) -> bool:
+	if not _head_in_rect(p):
+		return false
+	var cx := x + C.PP_ICICLE_HALF_W
+	var cy := y + C.PP_ICICLE_HALF_H
+	var dist_x := C.PP_ICICLE_HALF_W + C.PLATFORM_SOLID_EXTRA_W - absi(p.pixel_x() - cx)
+	var dist_y := (cy + C.PP_ICICLE_HALF_H + p.height_radius) - p.pixel_y()
+	return dist_x > dist_y
 
 
 func _player_below(level: Node) -> bool:

@@ -35,8 +35,9 @@ static func _ticks(level: Level, n: int) -> void:
 		level.tick()
 
 
+## Aparece montado: un tick para asentarse.
 static func _mount(level: Level) -> Player:
-	_ticks(level, C.PP_SNOW_START_MIN_TICKS + 1)
+	_ticks(level, 1)
 	return level.players[0]
 
 
@@ -50,7 +51,7 @@ func test_musica_al_montar_apagado_y_vuelta() -> Variant:
 	var music := LevelMusic.new()
 	music.attach(level, audio)
 	var errors := ""
-	var own: Array = _heard(audio)
+	var own: Array = ["peak_panic_act_2", RULES.MUSIC_VOLUME]
 	var p := _mount(level)
 	if not p.board.riding or _heard(audio) != ["snowboard", 64]:
 		errors += "al montar %s; " % [_heard(audio)]
@@ -76,7 +77,7 @@ func test_musica_al_montar_apagado_y_vuelta() -> Variant:
 	_mount(level)
 	if audio.current_music_id() != "snowboard":
 		errors += "al volver a montar %s; " % [_heard(audio)]
-	level._respawn(p)
+	level.resume_player(p, Vector2i(C.PP_SNOW_START_MAX_X, p.pixel_y()), 0, null)
 	music.sync()
 	if _heard(audio) != own:
 		errors += "al reaparecer %s; " % [_heard(audio)]

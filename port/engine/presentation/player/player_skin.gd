@@ -36,6 +36,12 @@ func foot_line_override(_state: int) -> int:
 	return NO_ANIM
 
 
+## true si en el suelo el dibujo se apoya por la recta de su borde inferior
+## (BoardRest), girado hasta quedar paralelo a la pendiente (A483: la tabla).
+func rests_on_edge(_state: int) -> bool:
+	return false
+
+
 ## Imagen que se dibuja en ese estado en lugar de la del ritmo; NO_ANIM = anima.
 func fixed_frame(_p: Player, _state: int) -> int:
 	return NO_ANIM

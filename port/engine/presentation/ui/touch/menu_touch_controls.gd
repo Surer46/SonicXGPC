@@ -63,6 +63,12 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 func apply_settings() -> void:
 	if not _setup_done:
 		return
+	# Otro estilo: fuera dedos antes de cambiar las imágenes (A506).
+	if _rig.style_changed():
+		release_all()
+		_rig.apply_style()
+		_load_button_textures()
+		_update_stick_visuals()
 	_rig.apply_opacity()
 	_apply_layout()
 	_sync_visibility()
@@ -250,9 +256,7 @@ func _build_nodes() -> void:
 	_rig.build(self, "MenuTouchRoot")
 	for def in TouchLayout.MENU_BUTTON_DEFS:
 		var id := str(def["id"])
-		var tex_normal := _rig.load_texture(str(def["texture"]))
-		var tex_pressed := _rig.load_texture(str(def["texture_pressed"]))
-		var sprite := _rig.make_sprite("Button_%s" % id, tex_normal, _rig.root)
+		var sprite := _rig.make_sprite("Button_%s" % id, null, _rig.root)
 		var label := UiText.new()
 		label.name = "Label_%s" % id
 		label.text = str(def["label"])
@@ -262,15 +266,24 @@ func _build_nodes() -> void:
 			"def": def,
 			"sprite": sprite,
 			"label": label,
-			"tex_normal": tex_normal,
-			"tex_pressed": tex_pressed,
+			"tex_normal": null,
+			"tex_pressed": null,
 			"fingers": [],
 			"rect": Rect2i(),
 		}
 
+	_load_button_textures()
 	_rig.relayout_stick()
 	_update_stick_visuals()
 	_rig.mirror(_label_rects)
+
+
+## Las imágenes de los botones en el estilo actual.
+func _load_button_textures() -> void:
+	for entry: Dictionary in _buttons.values():
+		entry["tex_normal"] = _rig.texture(str(entry["def"]["texture"]))
+		entry["tex_pressed"] = _rig.texture(str(entry["def"]["texture_pressed"]))
+		_sync_button_visual(entry)
 
 
 func _apply_layout() -> void:
@@ -368,8 +381,7 @@ func _reset_stick(snap := false) -> void:
 
 func _update_stick_visuals() -> void:
 	_rig.draw_knob()
-	for dir_name in _rig.stick_arrows.keys():
-		(_rig.stick_arrows[dir_name] as Sprite2D).visible = (dir_name == _active_dir)
+	_rig.light_stick({_active_dir: true})
 
 
 func _sync_button_visual(entry: Dictionary) -> void:

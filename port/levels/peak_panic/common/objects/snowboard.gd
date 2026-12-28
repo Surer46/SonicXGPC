@@ -41,7 +41,6 @@ class Rider:
 	func step(level: Node) -> void:
 		var lv := level as Level
 		for p: Player in lv.players:
-			_try_mount(p)
 			if p.board.dropped:
 				p.board.dropped = false
 				_throw(lv, p)
@@ -50,21 +49,44 @@ class Rider:
 		_step_thrown(lv)
 		_step_music(lv)
 
+	## #281: Sonic aparece ya montado, y con él la música.
+	func on_player_placed(level: Node, placed: Node) -> void:
+		var p := placed as Player
+		if p.character_id == C.CHARACTER_SONIC and p.pixel_x() < C.PP_SNOW_START_MAX_X:
+			p.board.mount(p)
+		var lv := level as Level
+		if _anyone_riding(lv):
+			_start_music(lv)
+		elif _music_on:
+			_stop_music()
+
+	func announce_music() -> void:
+		if _music_on:
+			music_requested.emit("replace", MUSIC, _music_volume())
+
 	## #2204: suena mientras alguien va en la tabla; no empieza con la cámara de
 	## jefe. #305, #306: sin nadie encima se apaga y vuelve la del nivel.
 	func _step_music(lv: Level) -> void:
-		if lv.players.any(func(p: Player) -> bool: return p.board.riding and not p.dead):
-			if (not _music_on or _fade_ticks > 0) and not _boss_camera(lv):
-				_music_on = true
-				_fade_ticks = 0
-				music_requested.emit("replace", MUSIC, C.PP_SNOW_MUSIC_VOLUME)
+		if _anyone_riding(lv):
+			_start_music(lv)
 		elif _music_on:
 			_fade_ticks += 1
 			if _fade_ticks >= C.PP_SNOW_MUSIC_OFF_TICKS:
 				_stop_music()
 			else:
-				music_requested.emit("channel_volume", MUSIC, maxi(0,
-						C.PP_SNOW_MUSIC_VOLUME - C.PP_SNOW_MUSIC_FADE_STEP * _fade_ticks))
+				music_requested.emit("channel_volume", MUSIC, _music_volume())
+
+	func _anyone_riding(lv: Level) -> bool:
+		return lv.players.any(func(p: Player) -> bool: return p.board.riding and not p.dead)
+
+	func _start_music(lv: Level) -> void:
+		if (not _music_on or _fade_ticks > 0) and not _boss_camera(lv):
+			_music_on = true
+			_fade_ticks = 0
+			music_requested.emit("replace", MUSIC, _music_volume())
+
+	func _music_volume() -> int:
+		return maxi(0, C.PP_SNOW_MUSIC_VOLUME - C.PP_SNOW_MUSIC_FADE_STEP * _fade_ticks)
 
 	func _boss_camera(lv: Level) -> bool:
 		return (lv.act_end != null and lv.act_end.boss_min_active) \
@@ -78,19 +100,12 @@ class Rider:
 	func preload_track() -> String:
 		return MUSIC
 
-	func _try_mount(p: Player) -> void:
-		p.board.age += 1
-		if p.board.riding or p.board.fell or p.dead or p.character_id != C.CHARACTER_SONIC:
-			return
-		if p.board.age > C.PP_SNOW_START_MIN_TICKS and p.board.age < C.PP_SNOW_START_MAX_TICKS \
-				and p.pixel_x() < C.PP_SNOW_START_MAX_X:
-			p.board.mount(p)
-
 	func _leave_trail(p: Player) -> void:
 		if p.board.riding and p.grounded and p.ground_angle == 0 \
 				and p.gsp > C.PP_SNOW_TRAIL_MIN_SPEED:
 			trail.append({"key": _next_key(), "x": p.pixel_x(),
-				"y": p.pixel_y() + p.height_radius + C.PP_SNOW_TRAIL_BELOW_FEET, "fade": 0})
+				"y": p.pixel_y() + p.height_radius + C.PP_SNOW_TRAIL_BELOW_FEET,
+				"fade": C.PP_SNOW_TRAIL_FADE_START})
 
 	func _step_trail() -> void:
 		for t: Dictionary in trail:
@@ -121,10 +136,11 @@ class Rider:
 		_made += 1
 		return "board%d_%d" % [get_instance_id(), _made]
 
+	## La música la decide on_player_placed, que viene después: cortarla aquí
+	## dejaría asomar la del acto.
 	func reset_spawn() -> void:
 		trail.clear()
 		thrown.clear()
-		_stop_music()
 
 	func layout_ids() -> Array:
 		return []

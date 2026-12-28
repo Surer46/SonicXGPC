@@ -10,7 +10,6 @@ const C = preload("res://engine/physics_constants.gd")
 ## Encierra a p. Si el golpe cuenta, además lo empuja hacia atrás.
 static func freeze(p: Player) -> void:
 	p.frozen = true
-	p.visible = false
 	if PlayerHealth.can_be_hurt(p):
 		knock_back(p)
 
@@ -34,4 +33,3 @@ static func thaw(p: Player) -> void:
 	if not p.frozen:
 		return
 	p.frozen = false
-	p.visible = true

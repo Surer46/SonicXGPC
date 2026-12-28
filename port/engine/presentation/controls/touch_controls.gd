@@ -11,7 +11,9 @@ extends CanvasLayer
 ## Un botón táctil del nivel acaba de pulsarse.
 signal action_pressed(action: StringName)
 
+const C = preload("res://engine/physics_constants.gd")
 const TOUCH_LAYER := 15
+const PAUSE_ID := "pause"
 const STICK_ACTIONS := {
 	"up": &"move_up",
 	"down": &"move_down",
@@ -71,6 +73,7 @@ var _stick_sector: int = -1
 var _stick_dirs: Dictionary = {"up": false, "down": false, "left": false, "right": false}
 var _pressed_actions: Dictionary = {}
 var _swap_use := CharacterMoves.SwapUse.NONE
+var _super_usable := false
 
 
 func _init() -> void:
@@ -95,6 +98,10 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 func apply_settings() -> void:
 	if not _setup_done:
 		return
+	# Otro estilo: fuera dedos y acciones antes de cambiar las imágenes (A506).
+	if _rig.style_changed():
+		release_all()
+		_rig.apply_style()
 	_rig.apply_opacity()
 	_apply_layout()
 	_sync_visibility()
@@ -141,6 +148,29 @@ func set_swap_use(use: CharacterMoves.SwapUse) -> void:
 			_refresh_button(entry)
 
 
+## El botón Super solo está mientras sirve.
+func set_super_usable(usable: bool) -> void:
+	if usable == _super_usable:
+		return
+	_super_usable = usable
+	for entry: Dictionary in _buttons.values():
+		if (entry["def"] as Dictionary).has("needs_super"):
+			_refresh_button(entry)
+
+
+## Con lo que lleva se puede transformar en el próximo salto. Solo lectura.
+static func can_use_super(p: Player) -> bool:
+	return p != null and p.super_allowed and not p.super_form.active and not p.dead \
+			and p.rings >= C.SUPER_MIN_RINGS
+
+
+## La escena que monta los controles dice quién juega con su propiedad player.
+func _physics_process(_delta: float) -> void:
+	var host := get_parent()
+	if host != null and "player" in host:
+		set_super_usable(can_use_super(host.get("player") as Player))
+
+
 ## Disponibilidad, visibilidad e imágenes de un botón según el modo y el uso.
 func _refresh_button(entry: Dictionary) -> void:
 	var def: Dictionary = entry["def"]
@@ -148,7 +178,9 @@ func _refresh_button(entry: Dictionary) -> void:
 	if not preview_mode and hidden_pieces.has(str(def["id"])):
 		enabled = false
 	var paths := [str(def["texture"]), str(def["texture_pressed"])]
-	if TouchLayout.is_situational(def) and not preview_mode:
+	if def.has("needs_super") and not preview_mode:
+		enabled = enabled and _super_usable
+	if def.has("uses") and not preview_mode:
 		var uses: Dictionary = def["uses"]
 		enabled = enabled and uses.has(_swap_use)
 		# Sin las imágenes del uso (tools/pixel_art las genera) queda el de siempre.
@@ -157,8 +189,8 @@ func _refresh_button(entry: Dictionary) -> void:
 	if not enabled:
 		(entry["fingers"] as Array).clear()
 	entry["enabled"] = enabled
-	entry["tex_normal"] = _rig.load_texture(paths[0])
-	entry["tex_pressed"] = _rig.load_texture(paths[1])
+	entry["tex_normal"] = _rig.texture(paths[0])
+	entry["tex_pressed"] = _rig.texture(paths[1])
 	(entry["sprite"] as Sprite2D).visible = true if preview_mode else enabled
 	_sync_button_state(entry)
 
@@ -314,7 +346,8 @@ func _build_nodes() -> void:
 		var id := str(def["id"])
 		_buttons[id] = {
 			"def": def,
-			"sprite": _rig.make_sprite("Button_%s" % id, null, _rig.root),
+			# La pausa va fuera de la raíz: su opacidad depende del estilo.
+			"sprite": _rig.make_sprite("Button_%s" % id, null, self if id == PAUSE_ID else _rig.root),
 			"tex_normal": null,
 			"tex_pressed": null,
 			"fingers": [],
@@ -368,11 +401,22 @@ func _apply_layout() -> void:
 		entry["rect"] = b_rect
 		sprite.position = Vector2(b_rect.position)
 		sprite.scale = Vector2(b_scale, b_scale)
+		if id == PAUSE_ID:
+			_style_pause(sprite, b_scale, s)
 
 	# Cambió la disposición o el modo: sin animación pendiente (A194, A223).
 	# No se toca la dirección activa: el dedo y las acciones siguen como estaban.
 	_rig.relayout_stick()
 	_update_stick_visuals()
+
+
+## Tamaño de dibujo y opacidad de la pausa, que son datos del estilo (A506).
+func _style_pause(sprite: Sprite2D, piece_scale: float, s: UserSettings) -> void:
+	var style := TouchStyle.data(_rig.style)
+	sprite.scale = Vector2.ONE * piece_scale * float(style["pause_scale"])
+	sprite.offset = style["pause_offset"]
+	sprite.modulate.a = 1.0 if bool(style["opaque_pause"]) \
+			else clampf(float(s.touch_opacity) / 100.0, 0.0, 1.0)
 
 
 ## Sitio de fábrica de una pieza, anclado a los bordes del área segura; lo
@@ -498,8 +542,8 @@ func _apply_stick_dirs(next_dirs: Dictionary) -> void:
 func _update_stick_visuals() -> void:
 	_rig.draw_knob()
 	var preview_directional := preview_mode and _rig.is_directional()
-	for dir_name in _rig.stick_arrows.keys():
-		(_rig.stick_arrows[dir_name] as Sprite2D).visible = preview_directional or bool(_stick_dirs.get(dir_name, false))
+	_rig.light_stick({"up": true, "down": true, "left": true, "right": true} if preview_directional
+			else _stick_dirs)
 
 
 func _sync_button_state(entry: Dictionary) -> void:

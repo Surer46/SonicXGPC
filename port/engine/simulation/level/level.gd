@@ -91,17 +91,17 @@ var monitors: Array = []
 ## Arietes con pinchos (SpikedRam) y Knux Rocks (KnuxRock) del layout (A15).
 var spiked_rams: Array = []
 var knux_rocks: Array = []
-## Anillos perdidos activos (LostRing, A7) y Ring_spill_anim_counter: lo
-## pone en $FF cada derrame y baja 1 por tick tras los objetos; con 0 los
-## anillos perdidos se borran. Uno por nivel, compartido por los jugadores.
-var lost_rings: Array = []
-var lost_ring_timer := 0
-## A171: anillos atraídos por el escudo eléctrico (AttractedRing). Se vacían al
-## reaparecer o al recargar el nivel.
-var attracted_rings: Array = []
-## A171: anillos perdidos que salieron de un anillo atraído, para retirarlos al
-## reaparecer (su anillo del layout vuelve a estar activo).
-var _magnet_lost_rings: Array = []
+## Anillos perdidos y atraídos (LevelRings, que guarda su estado y su paso).
+var loose_rings := LevelRings.new()
+var lost_rings: Array:
+	get: return loose_rings.lost_rings
+	set(value): loose_rings.lost_rings = value
+var lost_ring_timer: int:
+	get: return loose_rings.lost_ring_timer
+	set(value): loose_rings.lost_ring_timer = value
+var attracted_rings: Array:
+	get: return loose_rings.attracted_rings
+	set(value): loose_rings.attracted_rings = value
 ## Badniks (Badnik), sus proyectiles activos (BadnikProjectile) y Lamp Posts
 ## (LampPost) del layout (A9).
 var badniks: Array = []
@@ -311,8 +311,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	_clear_ramps()
 	_wire_sound_sources()
 	projectiles = []
-	attracted_rings = []
-	_magnet_lost_rings = []
+	loose_rings.clear_attracted()
 	checkpoints = {}
 	pending_scores = []
 	if _rng != null:
@@ -385,6 +384,7 @@ func add_start_player(input_source: InputSource) -> Player:
 		var pos := _start_for(p)
 		p.set_pixel_position(pos.x, pos.y)
 		triggers.start_background(p)
+		ZoneObject.announce_placed(zone_objects, self, p)
 	return p
 
 
@@ -428,21 +428,21 @@ func tick() -> void:
 		_step_player(p)
 		if has_layout:
 			RotateWheel.update_player(p, wheels)
+			HangBar.update_player(p)
 			if roll_tunnel != null:
 				roll_tunnel.update_player(p)
 			Ring.touch_rings(p, rings)
-			_attract_rings(p)
+			loose_rings.attract(self, p)
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
 	if has_layout:
 		var view_width := camera.screen_size().x
-		# A30b: mientras cuelga de una rueda, sólidos y resortes no lo tratan
-		# como apoyado ni le alteran el estado.
+		# A30b: a quien cuelga, sólidos y resortes no le alteran el estado.
 		var all_players := players
 		var free_players := all_players
 		for p: Player in all_players:
-			if p.hang_wheel != null:
-				free_players = all_players.filter(func(pl: Player) -> bool: return pl.hang_wheel == null)
+			if p.is_hanging():
+				free_players = all_players.filter(func(pl: Player) -> bool: return not pl.is_hanging())
 				break
 		players = free_players
 		for s: Spring in springs:
@@ -487,8 +487,8 @@ func tick() -> void:
 		if act_end != null:
 			act_end.step(self)
 		_step_pending_scores()
-		_step_attracted_rings()
-		_step_lost_rings()
+		loose_rings.step_attracted(self)
+		loose_rings.step_lost(self)
 		triggers.step(self)
 		for p in players:
 			p.sync_position()
@@ -562,7 +562,17 @@ func _step_player(p: Player) -> void:
 	p.death_view_bottom = camera.view_y() + camera.screen_size().y if camera.target == p else -1
 	# Borde superior de la vista: techo del vuelo (también en arenas con la Y fija).
 	p.camera_top = camera.min_y
+	# A467: con el reloj parado por el fin de acto se vuelve a la normalidad.
+	var act_over := _act_clock_stopped()
+	p.super_allowed = not act_over and save_state.has_all_emeralds()
+	if act_over:
+		p.super_form.revert()
 	p.step()
+
+
+## G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
+func _act_clock_stopped() -> bool:
+	return act_end != null and act_end.finished == 1
 
 
 func _freeze(p: Player) -> void:
@@ -571,77 +581,9 @@ func _freeze(p: Player) -> void:
 	p.gsp = 0
 
 
-## HurtCharacter -> Obj37: count anillos perdidos en (px, py), con las
-## velocidades de SpillRingData. Ring_spill_anim_counter = $FF.
+## Anillos perdidos en (px, py) al recibir daño (LevelRings.spill).
 func spill_rings(px: int, py: int, count: int) -> void:
-	for i in count:
-		lost_rings.append(LostRing.create(px, py, i))
-	lost_ring_timer = C.LOST_RING_LIFE
-	sound_requested.emit(SampleNames.LOSE_RINGS)
-
-
-## Obj37_Main de cada anillo perdido y luego ChangeRingFrame
-## ("subq.b #1,(Ring_spill_anim_counter)").
-func _step_lost_rings() -> void:
-	var bottom := camera.max_y + camera.screen_size().y
-	for r: LostRing in lost_rings:
-		r.step_ring(collision_map, LevelCollisionMap.Layer.A, tick_count, lost_ring_timer, bottom)
-	lost_rings = lost_rings.filter(func(r: LostRing) -> bool: return r.active)
-	if not _magnet_lost_rings.is_empty():
-		_magnet_lost_rings = _magnet_lost_rings.filter(func(r: LostRing) -> bool: return r.active)
-	if lost_ring_timer > 0:
-		lost_ring_timer -= 1
-
-
-## A171: con el escudo eléctrico, los anillos activos a RING_MAGNET_RANGE px o
-## menos del centro del jugador (en X y en Y) pasan a AttractedRing. El Ring
-## se desactiva pero no se mueve: su x, y siguen siendo los del layout.
-func _attract_rings(p: Player) -> void:
-	if p.dead or p.shield != PlayerHealth.SHIELD_LIGHTNING:
-		return
-	var px := p.pixel_x()
-	var py := p.pixel_y()
-	for r: Ring in rings:
-		if not r.active:
-			continue
-		if absi(r.x - px) > C.RING_MAGNET_RANGE or absi(r.y - py) > C.RING_MAGNET_RANGE:
-			continue
-		r.active = false
-		attracted_rings.append(AttractedRing.create(r.x, r.y, p))
-
-
-## A171: avanza los anillos atraídos, los recoge (misma caja y condiciones que
-## Ring.touch_rings) y suelta como LostRing los que ya no tienen imán.
-func _step_attracted_rings() -> void:
-	if attracted_rings.is_empty():
-		return
-	var keep: Array = []
-	for a: AttractedRing in attracted_rings:
-		var p := a.player
-		if not is_instance_valid(p) or not players.has(p) or p.dead \
-				or p.shield != PlayerHealth.SHIELD_LIGHTNING:
-			_drop_attracted_ring(a)
-			continue
-		a.step_ring()
-		keep.append(a)
-	attracted_rings = keep
-	for p in players:
-		Ring.touch_list(p, attracted_rings)
-	attracted_rings = attracted_rings.filter(func(a: AttractedRing) -> bool: return a.active)
-
-
-## A171: suelta un anillo atraído como LostRing, en el mismo sitio y con la
-## misma velocidad. Si no había derrame en curso, arranca su contador de vida.
-func _drop_attracted_ring(a: AttractedRing) -> void:
-	var lr := LostRing.create(a.x, a.y, lost_rings.size() & C.LOST_RING_FLOOR_MASK)
-	lr.x_sub = a.x_sub
-	lr.y_sub = a.y_sub
-	lr.xsp = a.xsp
-	lr.ysp = a.ysp
-	lost_rings.append(lr)
-	_magnet_lost_rings.append(lr)
-	if lost_ring_timer == 0:
-		lost_ring_timer = C.LOST_RING_LIFE
+	loose_rings.spill(self, px, py, count)
 
 
 ## Proyectil nuevo de un badnik (A9): se avanza desde este mismo tick.
@@ -693,8 +635,7 @@ func _step_pending_scores() -> void:
 ## mata al jugador por la vía normal y marca time_over para que _respawn
 ## reinicie su reloj a 0.
 func _step_act_times() -> void:
-	# G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
-	if act_end != null and act_end.finished == 1:
+	if _act_clock_stopped():
 		return
 	if not zone.has_time:
 		return
@@ -789,6 +730,7 @@ func _respawn_at(p: Player, pos: Vector2i) -> void:
 			if bp.is_pushing(q):
 				q.pushing = false
 		bp.reset_spawn()
+	ZoneObject.announce_placed(zone_objects, self, p)
 	player_respawned.emit(p)
 
 
@@ -802,16 +744,12 @@ func active_ring_count() -> int:
 
 
 ## A171: al reaparecer, los anillos del layout vuelven a estar activos en su
-## sitio (nunca se movieron: x, y no cambian) y se vacían los atraídos. Los
-## anillos perdidos que salieron de un anillo atraído se retiran para no
-## duplicarlo.
+## sitio (nunca se movieron: x, y no cambian); los sueltos se limpian en
+## LevelRings.reset_on_respawn().
 func _reset_rings() -> void:
-	attracted_rings = []
 	for r: Ring in rings:
 		r.active = true
-	for lr: LostRing in _magnet_lost_rings:
-		lost_rings.erase(lr)
-	_magnet_lost_rings = []
+	loose_rings.reset_on_respawn()
 
 
 func _clear_objects() -> void:
@@ -851,10 +789,7 @@ func _clear_objects() -> void:
 		p.reset_abilities()
 	if _rng != null:
 		_rng.seed = rng_seed
-	lost_rings = []
-	lost_ring_timer = 0
-	attracted_rings = []
-	_magnet_lost_rings = []
+	loose_rings.clear()
 	inert_objects = []
 	discarded_by_kind = {}
 

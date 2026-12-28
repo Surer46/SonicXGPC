@@ -1,11 +1,14 @@
 extends ZoneObject
-## Toboganes: `Rushing water` (empuja a la derecha), `Rushing water 2` (a la
-## izquierda) y sus salidas, que lanzan al jugador (A1 #1610-#1618; A2
-## #1787-#1795). Guía: wood-works-objetos.md §7.
+## Corrientes de agua: `Rushing water` (a la derecha), `Rushing water 2` (a la
+## izquierda) y sus salidas (A1 #1610-#1618; A2 #1787-#1795).
+##
+## Decisión de Zuy (2026-12-27), que sustituye a wood-works-objetos.md §7: se
+## comportan como el aceite de Oil Ocean (OilSlides de s2.asm) y la arena de
+## Sandopolis (sub_730C de sonic3k.asm). Solo actúan en el suelo, llevan gsp a
+## 8 px/tick, no dejan rodar y no lanzan al acabarse.
 ##
 ## Cada pieza es un objeto, pero las reglas miran todas a la vez: las aplica el
-## primero del grupo, en el orden de los eventos (corrientes, salidas y fin).
-## Defecto corregido: A1 #1617 no exige vy >= 0 en la salida derecha.
+## primero del grupo.
 
 const TRIGGER_TYPES: Array[String] = []
 
@@ -19,11 +22,26 @@ const PIECES := {
 }
 
 
+## Entrada de quien va en la corriente: sin abajo no rueda, no se agacha ni
+## carga el Spin Dash. Envuelve la fuente del jugador solo mientras se desliza.
+class SlideInput:
+	extends InputSource
+	var inner: InputSource
+
+	func _init(p_inner: InputSource) -> void:
+		inner = p_inner
+
+	func poll() -> InputState:
+		var state := inner.poll().duplicate_state()
+		state.down = false
+		return state
+
+
 ## Lo que comparten las piezas de un acto.
 class Slides:
-	## [Piece, Rect2i] de cada pieza.
+	## [Piece, Rect2i] de cada corriente.
 	var zones: Array = []
-	## Flag «en tobogán» (EvenMoreValues! 2.A), por jugador.
+	## Jugadores que se deslizan: id de instancia -> Player.
 	var riders := {}
 
 
@@ -49,12 +67,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 		o.spawn_y = o.y
 		o.piece = PIECES[found]
 		o.slides = shared
-		var box := C.SLIDE_EXIT_BOX
-		if o.piece == Piece.RIGHT:
-			box = C.SLIDE_RIGHT_BOX
-		elif o.piece == Piece.LEFT:
-			box = C.SLIDE_LEFT_BOX
-		shared.zones.append([o.piece, Rect2i(Vector2i(o.x, o.y) + box.position, box.size)])
+		# Las salidas no hacen nada: se reclaman para que no se dibujen.
+		if not o._is_exit():
+			var box := C.SLIDE_RIGHT_BOX if o.piece == Piece.RIGHT else C.SLIDE_LEFT_BOX
+			shared.zones.append([o.piece, Rect2i(Vector2i(o.x, o.y) + box.position, box.size)])
 		inert.erase(e)
 		out.append(o)
 	if not out.is_empty():
@@ -62,26 +78,29 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
-## Suelta al jugador del suelo o del objeto que pisa, para lanzarlo. La usan
-## también los chorros (updraft.gd).
-static func leave_ground(p: Player) -> void:
-	if p.on_object and p.standing_on != null:
-		(p.standing_on as LevelObject).set_standing(p, false)
-	p.standing_on = null
-	p.on_object = false
-	p.grounded = false
-	p.jumping = false
-	p.spring_launched = false
-	p.cancel_shield_move()
+## true mientras la corriente arrastre a ese jugador (para su pose).
+func is_sliding(p: Player) -> bool:
+	return slides.riders.has(p.get_instance_id())
 
 
-## Invisible o no, la corriente se aplica aunque la cámara esté lejos.
-func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	pass
+## Invisible o no, la corriente se aplica aunque la cámara esté lejos; el dibujo
+## solo se actualiza cerca de la vista.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	update_near_view(camera_x, view_width)
+
+
+func draw_range_x() -> Vector2i:
+	if _is_exit():
+		return Vector2i(spawn_x, spawn_x)
+	var box := C.SLIDE_RIGHT_BOX if piece == Piece.RIGHT else C.SLIDE_LEFT_BOX
+	return Vector2i(x + box.position.x, x + box.end.x)
 
 
 func reset_spawn() -> void:
 	super.reset_spawn()
+	for p: Variant in slides.riders.values():
+		if is_instance_valid(p):
+			_release(p)
 	slides.riders.clear()
 
 
@@ -89,63 +108,63 @@ func step(level: Node) -> void:
 	if not _leader:
 		return
 	for p: Player in level.players:
-		if p.dead or p.hurt or p.drowning:
-			slides.riders.erase(p.get_instance_id())
-			continue
 		_step_player(p)
 
 
 func _step_player(p: Player) -> void:
-	var body := LevelTriggers.player_box(p)
-	var touched := {}
-	for zone: Array in slides.zones:
-		if body.intersects(zone[1]):
-			touched[zone[0]] = true
-	var in_water := touched.has(Piece.RIGHT) or touched.has(Piece.LEFT)
-	var key := p.get_instance_id()
-	# En el suelo el original no tiene velocidad vertical: cuenta como vy = 0.
-	var falling := p.grounded or p.ysp >= 0
-	if in_water and falling:
-		slides.riders[key] = true
-		_push(p, touched.has(Piece.RIGHT), touched.has(Piece.LEFT))
-	if falling and slides.riders.has(key):
-		if touched.has(Piece.EXIT_LEFT) and _speed(p) < 0:
-			_launch(p, -1)
-		elif touched.has(Piece.EXIT_RIGHT) and _speed(p) > 0:
-			_launch(p, 1)
-	if p.grounded and not in_water:
-		slides.riders.erase(key)
+	var right := false
+	var left := false
+	if p.grounded and not (p.dead or p.hurt or p.drowning):
+		var body := LevelTriggers.player_box(p)
+		for zone: Array in slides.zones:
+			if body.intersects(zone[1]):
+				right = right or zone[0] == Piece.RIGHT
+				left = left or zone[0] == Piece.LEFT
+	if not (right or left):
+		if is_sliding(p):
+			_release(p)
+			slides.riders.erase(p.get_instance_id())
+		return
+	_capture(p)
+	var side := 1 if right else -1
+	# Donde se cruzan las dos corrientes sigue hacia donde ya iba.
+	if right and left:
+		side = signi(p.gsp) if p.gsp != 0 else (-1 if p.facing_left else 1)
+	_push(p, side)
 
 
-func _push(p: Player, right: bool, left: bool) -> void:
-	var v := _speed(p)
-	if left:
-		v = maxi(v, -C.SLIDE_MAX_SPEED)
-	if right:
-		v = mini(v, C.SLIDE_MAX_SPEED)
-	if left:
-		p.facing_left = true
-		if v > -C.SLIDE_PUSH_SPEED:
-			v -= C.SLIDE_ACCEL
-	if right:
-		p.facing_left = false
-		if v < C.SLIDE_PUSH_SPEED:
-			v += C.SLIDE_ACCEL
-	p.xsp = v
-	if p.grounded:
-		p.gsp = v
+func _capture(p: Player) -> void:
+	slides.riders[p.get_instance_id()] = p
+	if p.input_source != null and not p.input_source is SlideInput:
+		p.input_source = SlideInput.new(p.input_source)
+	if p.rolling:
+		p.stand_up()
+	if p.spindash:
+		p.sound_stopped.emit(SampleNames.SPINDASH)
+	p.spindash = false
+	p.spindash_counter = 0
+	p.ducking = false
+	p.skidding = false
+	p.pushing = false
+	p.character.cancel_charge()
+	p.move_lock = maxi(p.move_lock, C.SLIDE_MOVE_LOCK)
 
 
-## vx del original: en el suelo manda gsp.
-func _speed(p: Player) -> int:
-	return p.gsp if p.grounded else p.xsp
+func _release(p: Player) -> void:
+	if p.input_source is SlideInput:
+		p.input_source = (p.input_source as SlideInput).inner
 
 
-func _launch(p: Player, side: int) -> void:
-	leave_ground(p)
-	p.xsp = side * C.SLIDE_EXIT_SPEED
-	p.gsp = p.xsp
-	p.ysp = C.SLIDE_EXIT_YSP
+## En contra de la corriente se para en seco; a favor y más rápido, no frena.
+func _push(p: Player, side: int) -> void:
+	var v := p.gsp * side
+	if v < 0:
+		v = 0
+	elif v < C.SLIDE_PUSH_SPEED:
+		v = mini(v + C.SLIDE_ACCEL, C.SLIDE_PUSH_SPEED)
+	p.gsp = v * side
+	p.facing_left = side < 0
+	PlayerGround.traction(p)
 
 
 func _is_exit() -> bool:
@@ -158,4 +177,6 @@ func layout_ids() -> Array:
 
 
 func visible_parts() -> Array:
-	return [] if _is_exit() else super.visible_parts()
+	if _is_exit() or not near_view:
+		return []
+	return super.visible_parts()

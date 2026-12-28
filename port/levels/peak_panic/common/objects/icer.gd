@@ -9,7 +9,13 @@ extends ZoneObject
 ## Disparadores del layout que necesita (ZoneRules.trigger_types).
 const TRIGGER_TYPES: Array[String] = []
 
-const EMITTERS: Array[String] = ["icer1", "icer2", "icerup1", "icerup2"]
+## Tipo de emisor -> sentido (up) y ventana del reloj de 241 ticks (F11 #2426-#2427, F12 #37-#38).
+const EMITTER_SPECS := {
+	"icer1": {"up": false, "window": C.ICER_BLOW_WINDOW_2},
+	"icerup1": {"up": true, "window": C.ICER_BLOW_WINDOW_2},
+	"icerup2": {"up": true, "window": C.ICER_BLOW_WINDOW_1},
+	"icer2": {"up": false, "window": C.ICER_BLOW_WINDOW_1},
+}
 ## Plantillas del .mfa que los eventos copian. En el Acto 1 están fuera del
 ## mapa (el nivel no las entrega), así que se dibujan por su hazard_type.
 const TEMPLATES: Array[String] = ["iceblow2", "icesblow1", "freezeblock"]
@@ -52,32 +58,47 @@ class Puff:
 class Emitter:
 	extends ZoneObject
 	## Huecos fijos (null = libre): la vista necesita claves que se repitan.
-	var rising: Array = []
-	var falling: Array = []
+	var slots: Array = []
+	var blows_up := false
+	var blow_window := C.ICER_BLOW_WINDOW_1
 	var _serial := 0
+	var _part := PART_DOWN
+	var _puff_keys: Array[String] = []
+	var _puff_live: PackedByteArray = PackedByteArray()
 
 	func _init() -> void:
-		rising.resize(C.ICER_PUFF_SLOTS)
-		falling.resize(C.ICER_PUFF_SLOTS)
+		slots.resize(C.ICER_PUFF_SLOTS)
+		_puff_live.resize(C.ICER_PUFF_SLOTS)
+		# La primera vez salen todos, ocultos: la vista los ordena al montarse y el
+		# humo queda detrás del respiradero.
+		_puff_live.fill(1)
+		_rebuild_keys()
+
+	func configure(is_up: bool, window: Vector2i) -> void:
+		blows_up = is_up
+		blow_window = window
+		_part = PART_UP if blows_up else PART_DOWN
+		_rebuild_keys()
+
+	func _rebuild_keys() -> void:
+		var oid := get_instance_id()
+		_puff_keys.resize(C.ICER_PUFF_SLOTS)
+		for i in C.ICER_PUFF_SLOTS:
+			_puff_keys[i] = "%s_%d_%d" % [_part, oid, i]
 
 	func step(level: Node) -> void:
 		var lv := level as Level
-		_step_puffs(rising)
-		_step_puffs(falling)
-		if loaded and _blowing(lv.tick_count):
+		_step_puffs(slots)
+		if loaded and _blowing(lv.tick_count, blow_window):
 			var slot := _serial % C.ICER_PUFF_SLOTS
-			falling[slot] = _puff(lv, C.ICER_PUFF_DIR_DOWN, C.ICER_PUFF_OFFSET_Y)
-			rising[slot] = _puff(lv, C.ICER_PUFF_DIR_UP, -C.ICER_PUFF_OFFSET_Y)
+			var first_dir := C.ICER_PUFF_DIR_UP if blows_up else C.ICER_PUFF_DIR_DOWN
+			var dy := -C.ICER_PUFF_OFFSET_Y if blows_up else C.ICER_PUFF_OFFSET_Y
+			slots[slot] = _puff(lv, first_dir, dy)
 			_serial += 1
 
-	static func _blowing(tick: int) -> bool:
+	static func _blowing(tick: int, window: Vector2i) -> bool:
 		var clock := tick % C.ICER_CLOCK_PERIOD
-		if tick % C.ICER_BLOW_INTERVAL != 0:
-			return false
-		for w: Vector2i in [C.ICER_BLOW_WINDOW_1, C.ICER_BLOW_WINDOW_2]:
-			if clock > w.x and clock < w.y:
-				return true
-		return false
+		return tick % C.ICER_BLOW_INTERVAL == 0 and clock > window.x and clock < window.y
 
 	func _puff(level: Level, first_dir: int, dy: int) -> Puff:
 		var puff := Puff.new()
@@ -87,42 +108,47 @@ class Emitter:
 		puff.speed = C.ICER_PUFF_SPEED_BASE + level.next_random(C.ICER_PUFF_SPEED_RAND)
 		return puff
 
-	static func _step_puffs(slots: Array) -> void:
-		for i in slots.size():
-			var puff: Puff = slots[i]
+	static func _step_puffs(puff_slots: Array) -> void:
+		for i in puff_slots.size():
+			var puff: Puff = puff_slots[i]
 			if puff == null:
 				continue
 			puff.step()
 			if puff.dead():
-				slots[i] = null
+				puff_slots[i] = null
 
-	## Soplos vivos en los dos sentidos.
+	## Soplos vivos.
 	func puffs() -> Array:
-		return (rising + falling).filter(func(pf: Variant) -> bool: return pf != null)
+		return slots.filter(func(pf: Variant) -> bool: return pf != null)
 
 	## Soplos hacia arriba: los que levantan el pistón.
 	func rising_puffs() -> Array:
-		return rising.filter(func(pf: Variant) -> bool: return pf != null)
+		return puffs() if blows_up else []
 
 	func reset_spawn() -> void:
 		super.reset_spawn()
-		rising.fill(null)
-		falling.fill(null)
+		slots.fill(null)
+		_puff_live.fill(0)
 		_serial = 0
 
 	func visible_parts() -> Array:
 		var out: Array = super.visible_parts()
-		_add_parts(out, rising, PART_UP)
-		_add_parts(out, falling, PART_DOWN)
+		_add_parts(out, slots, _part, _puff_keys, _puff_live)
 		return out
 
-	func _add_parts(out: Array, slots: Array, part: String) -> void:
-		for i in slots.size():
-			var puff: Puff = slots[i]
-			out.append({"key": "%s_%d_%d" % [part, get_instance_id(), i], "part": part,
-				"x": x if puff == null else puff.x(), "y": y if puff == null else puff.y(),
-				"shown": puff != null,
-				"alpha": 1.0 if puff == null else 1.0 - float(puff.age) / float(C.ICER_PUFF_AGE_MAX)})
+	func _add_parts(out: Array, puff_slots: Array, part: String, keys: Array[String],
+			live: PackedByteArray) -> void:
+		for i in puff_slots.size():
+			var puff: Puff = puff_slots[i]
+			if puff != null:
+				live[i] = 1
+				out.append({"key": keys[i], "part": part,
+					"x": puff.x(), "y": puff.y(), "shown": true,
+					"alpha": 1.0 - float(puff.age) / float(C.ICER_PUFF_AGE_MAX)})
+			elif live[i] != 0:
+				live[i] = 0
+				out.append({"key": keys[i], "part": part,
+					"x": x, "y": y, "shown": false, "alpha": 1.0})
 
 
 class Block:
@@ -169,6 +195,9 @@ class Block:
 	func _caught(level: Level, p: Player) -> bool:
 		if p.dead or p.gone or p.drowning or level.is_captured(p):
 			return false
+		# Mejora de Zuy: el escudo de fuego protege del hielo.
+		if p.shield == PlayerHealth.SHIELD_FIRE:
+			return false
 		for o: ZoneObject in level.zone_objects:
 			if o.has_method("carries") and o.call("carries", p):
 				return false
@@ -199,9 +228,11 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	var out: Array = []
 	for e: Dictionary in inert.duplicate():
 		var object := str(e["object"])
-		if object in EMITTERS:
+		if EMITTER_SPECS.has(object):
 			var emitter := Emitter.new()
 			_fill(emitter, e)
+			var spec: Dictionary = EMITTER_SPECS[object]
+			emitter.configure(spec["up"], spec["window"])
 			out.append(emitter)
 		elif not object in TEMPLATES:
 			continue

@@ -17,6 +17,8 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## Aviso a la presentación (Player.effect_requested): el agua apagó el escudo.
 const EXTINGUISH_EFFECT := "shield_extinguished"
+## Muestra de audio al tomar una burbuja de aire (F12 #2199).
+const BREATHE_SOUND := "Breathe"
 
 
 ## Sonic_Water (al final de Obj01_Control, después del modo):
@@ -50,10 +52,13 @@ static func water(p: Player) -> void:
 	p.underwater = true
 	# Zuy: el fuego y el eléctrico se apagan al entrar al agua; el normal y el de burbuja se conservan.
 	if p.shield == PlayerHealth.SHIELD_FIRE or p.shield == PlayerHealth.SHIELD_LIGHTNING:
+		var extinguished_shield := p.shield
 		p.shield = PlayerHealth.SHIELD_NONE
 		# F10 #937 y #944.
 		p.sound_requested.emit(SampleNames.SHIELD_EXTINGUISH)
-		p.effect_requested.emit(EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
+		# A diferencia del original, solo el escudo eléctrico destella al apagarse bajo el agua (decisión de Zuy).
+		if extinguished_shield == PlayerHealth.SHIELD_LIGHTNING:
+			p.effect_requested.emit(EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
 	p.air_left = C.AIR_START
 	p.xsp >>= C.UW_ENTRY_XSP_SHIFT
 	p.ysp >>= C.UW_ENTRY_YSP_SHIFT
@@ -75,10 +80,20 @@ static func water(p: Player) -> void:
 ## - ReduceAir: "subq.b #1,air_left / bcc": con préstamo (0 -> $FF) se ahoga.
 ##   El número es air_left >> 1, ya descontado, si air_left < 12.
 static func air_countdown(p: Player) -> void:
+	if p.breathing_ticks > 0:
+		if p.dead or p.hurt or p.drowning or p.frozen or not p.underwater:
+			p.breathing_ticks = 0
+		else:
+			p.breathing_ticks -= 1
 	if p._drown_timer != 0:
 		_drowned_motion(p)
 		return
 	if p.dead or not p.underwater:
+		return
+	if p.shield == PlayerHealth.SHIELD_AQUA:
+		p.air_left = C.AIR_START
+		p._air_timer = C.AIR_SECOND_RELOAD
+		p._air_number_timer = 0
 		return
 	p._air_timer -= 1
 	if p._air_timer >= 0:
@@ -134,3 +149,30 @@ static func _drowned_motion(p: Player) -> void:
 	p.x_sub += p.xsp
 	p.y_sub += p.ysp
 	p.ysp += C.DROWN_GRAVITY
+
+
+## Si el jugador puede tomar aire de una burbuja grande (F12 #2199).
+static func can_breathe(p: Player) -> bool:
+	return not p.dead and not p.drowning and not p.hurt and not p.frozen \
+			and p.shield != PlayerHealth.SHIELD_AQUA
+
+
+## Toma aire de una burbuja grande (F12 #2199, #1106).
+static func breathe(p: Player) -> void:
+	p.air_left = C.AIR_START
+	p._air_timer = C.AIR_SECOND_RELOAD
+	p._air_number_timer = 0
+	p.breathing_ticks = C.BREATHE_POSE_TICKS
+	p.character.cancel()
+	p.cancel_shield_move()
+	p.rolling = false
+	p.jumping = false
+	p.rolljumping = false
+	p.spindash = false
+	p.grounded = false
+	p.on_object = false
+	p.standing_on = null
+	p.set_stand_radii()
+	p.xsp = (p.xsp * C.BREATHE_XSP_NUM) / C.BREATHE_XSP_DEN
+	p.ysp = C.BREATHE_YSP
+	p.sound_requested.emit(BREATHE_SOUND)

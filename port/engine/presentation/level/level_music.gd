@@ -23,6 +23,10 @@ const VOLUME_ACT_END := 100
 const VOLUME_GAME_OVER := 100
 const VOLUME_BOSS_DEFAULT := 70
 
+## Efectos de la forma Super (nombres de audio.json).
+const SOUND_SUPER_TRANSFORM := "its supa time!"
+const SOUND_SUPER_CANCEL := "Super Cancel"
+
 enum State {
 	NONE,
 	LEVEL,
@@ -319,6 +323,12 @@ func _ensure_music_connections() -> void:
 	var lv := _level as Level
 	if lv == null:
 		return
+	for p: Player in lv.players:
+		if _wired_sources.has(p):
+			continue
+		_link(p.super_form.transform_started, _play_super_sound.bind(SOUND_SUPER_TRANSFORM))
+		_link(p.super_form.reverted, _play_super_sound.bind(SOUND_SUPER_CANCEL))
+		_wired_sources.append(p)
 	for boss: BossActor in lv.bosses:
 		if _wired_sources.has(boss):
 			continue
@@ -329,6 +339,13 @@ func _ensure_music_connections() -> void:
 			continue
 		_link(object.music_requested, _on_zone_music)
 		_wired_sources.append(object)
+		# Ya apuntado: la petición llama a sync(), que vuelve a pasar por aquí.
+		object.announce_music()
+
+
+func _play_super_sound(sample: String) -> void:
+	if is_instance_valid(_audio) and not _presentation:
+		_audio.play_effect(sample, GameAudio.SIDE_CENTER_CHANNEL, false)
 
 
 ## La pista de un objeto de zona ocupa el sitio de la del nivel (State.LEVEL):
@@ -675,7 +692,7 @@ func _has_speed_shoes_player() -> bool:
 static func _is_super_or_hyper(p: Player) -> bool:
 	if p == null or not is_instance_valid(p) or p.dead or p.gone:
 		return false
-	return bool(p.get_meta("super", false)) or bool(p.get_meta("hyper", false))
+	return p.super_form.active or bool(p.get_meta("super", false)) or bool(p.get_meta("hyper", false))
 
 
 ## Precarga en hilo las pistas que puede usar el nivel al entrar (sin tirones).

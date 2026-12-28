@@ -221,6 +221,27 @@ static func sprite_rect(s: Sprite2D) -> Rect2:
 	return Rect2(s.position, size)
 
 
+## Nodo hueco de la capa, colocado justo antes (detrás en pantalla) de la primera
+## pieza maciza que toca root: lo que se cuelgue de él queda delante del decorado
+## anterior y detrás de esa pieza. null si ninguna la toca. Con el decorado a
+## medio montar solo mira las piezas ya creadas. Varios objetos de una misma
+## pieza comparten hueco.
+func slot_before_cover(layer: int, root: Rect2i) -> Node2D:
+	var node: Node2D = layer_nodes.get(layer)
+	if node == null:
+		return null
+	for piece: Node in node.get_children():
+		if not (piece is Sprite2D and piece.has_meta("solid") and sprite_rect(piece).intersects(Rect2(root))):
+			continue
+		if not piece.has_meta("slot"):
+			var slot := Node2D.new()
+			node.add_child(slot)
+			node.move_child(slot, piece.get_index())
+			piece.set_meta("slot", slot)
+		return piece.get_meta("slot")
+	return null
+
+
 func clear() -> void:
 	for c in get_children():
 		remove_child(c)
@@ -259,6 +280,8 @@ func _make_sprite(e: Dictionary) -> Sprite2D:
 	s.texture = tex
 	s.set_meta("image", id)
 	s.set_meta("draw_order", int(e.get("draw_order", -1)))
+	if bool(e.get("in_collision", false)):
+		s.set_meta("solid", true)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var pos := Vector2i(int(e["x"]), int(e["y"]))
 	if e["type"] == "Active":

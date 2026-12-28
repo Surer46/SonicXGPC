@@ -33,11 +33,11 @@ static func _ticks(level: Level, n: int) -> void:
 		level.tick()
 
 
-## Acto 2 con un jugador ya montado y en el suelo.
-static func _mounted(input: ReplayInput) -> Array:
+## Acto 2 con un jugador montado (aparece así) y `settle` ticks ya pasados.
+static func _mounted(input: ReplayInput, settle := 1) -> Array:
 	var level := _level(2)
 	var p := level.add_start_player(input)
-	_ticks(level, C.PP_SNOW_START_MIN_TICKS + 1)
+	_ticks(level, settle)
 	return [level, p]
 
 
@@ -56,35 +56,10 @@ func test_claim_toma_lo_suyo_y_deja_la_esfera_del_jefe() -> Variant:
 	return true
 
 
-func test_monta_solo_sonic_en_su_ventana() -> Variant:
-	var level := _level(2)
-	var p := level.add_start_player(ReplayInput.new())
-	_ticks(level, C.PP_SNOW_START_MIN_TICKS)
-	var early := p.board.riding
-	_ticks(level, 1)
-	var on_time := p.board.riding
-	p.board.reset()
-	p.character = TailsMoves.new()
-	_ticks(level, C.PP_SNOW_START_MAX_TICKS)
-	var tails := p.board.riding
-	p.character = SonicMoves.new()
-	_ticks(level, 1)
-	var late := p.board.riding
-	p.board.reset()
-	p.set_pixel_position(C.PP_SNOW_START_MAX_X, p.pixel_y())
-	_ticks(level, C.PP_SNOW_START_MIN_TICKS + 1)
-	var far := p.board.riding
-	level.free()
-	if early or not on_time or tails or late or far:
-		return "antes %s, a tiempo %s, Tails %s, tarde %s, lejos %s" % [early, on_time, tails, late, far]
-	return true
-
-
 func test_avanza_solo_sin_mando_ni_friccion() -> Variant:
 	var input := ReplayInput.new()
-	input.add(InputState.new(), C.PP_SNOW_START_MIN_TICKS + 1)
 	input.add(InputState.make(true), 12)
-	var made := _mounted(input)
+	var made := _mounted(input, 0)
 	var level: Level = made[0]
 	var p: Player = made[1]
 	var got: Array[int] = []
@@ -155,7 +130,7 @@ func test_el_animador_dibuja_cada_pose() -> Variant:
 
 func test_agachado_y_salto_salta_sin_spindash() -> Variant:
 	var input := ReplayInput.new()
-	input.add(InputState.new(), C.PP_SNOW_START_MIN_TICKS + 8)
+	input.add(InputState.new(), 8)
 	input.add(InputState.make(false, false, false, true), 2)
 	input.add(InputState.make(false, false, false, true, true, true), 1)
 	var made := _mounted(input)
@@ -170,7 +145,7 @@ func test_agachado_y_salto_salta_sin_spindash() -> Variant:
 
 func test_truco_en_la_rampa() -> Variant:
 	var input := ReplayInput.new()
-	input.add(InputState.new(), C.PP_SNOW_START_MIN_TICKS + 1)
+	input.add(InputState.new(), 1)
 	input.add(InputState.make(false, false, false, false, true, true), 1)
 	input.add(InputState.make(false, false, false, false, false, true), 100)
 	var made := _mounted(input)
@@ -222,16 +197,15 @@ func test_chocar_de_frente_tira_la_tabla_y_reaparecer_la_devuelve() -> Variant:
 	if p.board.riding:
 		bad.append("vuelve a montar")
 	level._respawn(p)
-	if p.board.riding or p.board.fell or not rider.thrown.is_empty():
+	if p.board.fell or not rider.thrown.is_empty():
 		bad.append("no se reinicia")
-	_ticks(level, C.PP_SNOW_START_MIN_TICKS + 1)
 	if not p.board.riding:
 		bad.append("no monta al reaparecer")
 	level.free()
 	return true if bad.is_empty() else str(bad)
 
 
-func test_estela_dura_32_ticks() -> Variant:
+func test_estela_dura_19_ticks() -> Variant:
 	var made := _mounted(ReplayInput.new())
 	var level: Level = made[0]
 	var p: Player = made[1]
@@ -240,16 +214,32 @@ func test_estela_dura_32_ticks() -> Variant:
 	level.tick()
 	var first: Dictionary = rider.trail[0] if rider.trail.size() == 1 else {}
 	var bad := ""
-	if first.get("fade") != 4 or first.get("y") != p.pixel_y() + p.height_radius + 2:
+	if first.get("fade") != 54 or first.get("y") != p.pixel_y() + p.height_radius + 2:
 		bad = "estela %s" % str(rider.trail)
 	p.gsp = 800
-	_ticks(level, 30)
+	_ticks(level, 18)
 	var alive: int = rider.trail.size()
 	_ticks(level, 1)
 	if alive != 1 or not rider.trail.is_empty():
 		bad += " vida %d/%d" % [alive, rider.trail.size()]
 	level.free()
 	return true if bad == "" else bad
+
+
+func test_tabla_no_activa_chaos_dash() -> Variant:
+	var made := _mounted(ReplayInput.new())
+	var level: Level = made[0]
+	var p: Player = made[1]
+	var sounds: Array[String] = []
+	p.sound_requested.connect(func(s: String) -> void: sounds.append(s))
+	p.board.riding = true
+	p.gsp = 6 * 256
+	for i in 200:
+		level.tick()
+	var dash_sounds := sounds.filter(func(s: String) -> bool: return s == C.PEELOUT_DASH_SOUND)
+	var boosting := p.is_boosting()
+	level.free()
+	return true if dash_sounds.is_empty() and not boosting else "dash=%s boosting=%s" % [dash_sounds, boosting]
 
 
 func test_acto_1_la_tabla_cae_tras_el_jefe() -> Variant:

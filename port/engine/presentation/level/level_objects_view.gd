@@ -141,6 +141,15 @@ class Item:
 	var in_visible_list := false
 
 
+## Estado de dibujo por ZoneObject (A475): evita pedir visible_parts() mientras
+## está descargado y conserva sus sprites con orden de layout sin borrarlos.
+class ZoneState:
+	extends RefCounted
+	var active := {}
+	var scratch := {}
+	var sleeping := false
+
+
 ## false = sin efectos (A28). Se lee en setup().
 var effects_enabled := true
 ## Nodo de los efectos (null si no hay).
@@ -167,6 +176,8 @@ var _bucket_min := 0
 var _bucket_max := -1
 ## Tamaños de las listas de _level al enlazar (para detectar altas en pruebas).
 var _bound_counts: PackedInt32Array = PackedInt32Array()
+## instance_id de ZoneObject -> ZoneState (A475).
+var _zone_states := {}
 ## Montaje repartido (A137): tras JSON y animaciones vienen el enlace y el
 ## primer tick, cada uno en su paso.
 enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK }
@@ -344,6 +355,10 @@ func clear() -> void:
 	if _level != null and is_instance_valid(_level) \
 			and _level.lost_ring_collected.is_connected(_on_lost_ring_collected):
 		_level.lost_ring_collected.disconnect(_on_lost_ring_collected)
+	# Los sprites metidos en el decorado no son hijos de la vista.
+	for e: Entry in _entries.values():
+		if is_instance_valid(e.sprite) and e.sprite.get_parent() != self:
+			e.sprite.free()
 	for c in get_children():
 		remove_child(c)
 		c.free()
@@ -363,6 +378,7 @@ func clear() -> void:
 	_bucket_min = 0
 	_bucket_max = -1
 	_transient.clear()
+	_zone_states.clear()
 	_bound_counts = PackedInt32Array()
 	_pending_handles.clear()
 	_pending_handle_index = 0
@@ -824,36 +840,71 @@ func _put_bosses() -> void:
 			_put_part(part, true)
 
 
-## Objetos de la zona: igual que los jefes, pero solo los que están cargados.
+## Objetos de la zona: solo se consultan mientras están cargados y cerca de la
+## vista; al salir se ocultan sus piezas y se omiten hasta volver (A475, A486).
 func _put_zone_objects() -> void:
 	for o: ZoneObject in _level.zone_objects:
+		var oid := o.get_instance_id()
+		var st: ZoneState = _zone_states.get(oid)
+		if not o.loaded or not o.near_view:
+			if st != null and not st.sleeping:
+				for k: Variant in st.active:
+					_retire_zone_entry(k, st.active[k])
+				st.active.clear()
+				st.scratch.clear()
+				st.sleeping = true
+			continue
+		if st == null:
+			st = ZoneState.new()
+			_zone_states[oid] = st
+		st.sleeping = false
+		var prev := st.active
+		var curr := st.scratch
+		curr.clear()
+		st.active = curr
+		st.scratch = prev
 		for part: Dictionary in o.visible_parts():
-			if o.loaded or _entries.has(part["key"]):
-				_put_part(part, o.loaded)
+			var drawn := _put_part(part, true, true)
+			if drawn != null:
+				curr[part["key"]] = drawn
+		for k: Variant in prev:
+			if not curr.has(k):
+				_retire_zone_entry(k, prev[k])
 
 
-func _put_part(part: Dictionary, loaded: bool) -> void:
+func _retire_zone_entry(key: Variant, e: Entry) -> void:
+	if e.order < 0:
+		_free_entry(key, e)
+	else:
+		_hide_entry(e)
+
+
+func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 	var key: Variant = part["key"]
 	if part.has("handle"):
 		_draw_entry(key, -1, part["handle"], part["layer"], part["x"], part["y"],
-			loaded and part.get("shown", true), part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+			loaded and part.get("shown", true), part.get("anim", ANIM_BASE),
+			part.get("direction", DIR_RIGHT), Z_FROM_LAYER, persistent)
 	else:
 		var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
 		for id: int in ids:
 			_put_at_hotspot(key, id, part["x"], part["y"], loaded and part.get("shown", true),
-				part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT))
+				part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT), persistent)
 		if part.get("front", false):
 			var fe: Entry = _entries.get(key)
 			if fe != null:
 				move_child(fe.sprite, -1)
 	var drawn: Entry = _entries.get(key)
 	if drawn == null:
-		return
+		return null
+	if part.has("behind_cover"):
+		_tuck_behind_cover(drawn, int(_layout[part["id"]]["layer"]), part["behind_cover"])
 	if part.has("alpha"):
 		drawn.sprite.modulate.a = clampf(float(part["alpha"]), 0.0, 1.0)
 	# Fusion gira al revés que Godot.
 	if part.has("angle"):
 		drawn.sprite.rotation = -deg_to_rad(part["angle"])
+	return drawn
 
 
 ## Escenas de zona (A160): sus piezas, de atrás hacia delante.

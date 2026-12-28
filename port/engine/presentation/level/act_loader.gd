@@ -11,7 +11,7 @@ extends RefCounted
 ## efectos al final, donde antes se montaba todo el audio.
 ##
 ## La escena aporta decor, level, player, act_card y _after_level_tick(); aquí
-## se le crean objects_view, hud y touch_controls.
+## se le crean objects_view, water_view, hud y touch_controls.
 
 const OBJECTS_SCRIPT := preload("res://engine/presentation/level/level_objects_view.gd")
 const PLAIN_PARALLAX := preload("res://engine/presentation/level/plain_parallax.gd")
@@ -105,6 +105,7 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 		Stage.OBJECTS_BEGIN:
 			_scene.objects_view = OBJECTS_SCRIPT.new()
 			_scene.objects_view.name = "Objects"
+			_scene.objects_view.decor = _scene.decor
 			_scene.add_child(_scene.objects_view)
 			if not _scene.objects_view.begin_setup(_scene.level):
 				push_warning("%s: no se pudo construir la vista de objetos" % _act_name)
@@ -115,6 +116,7 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 			if _scene.objects_view.step_setup(budget_usec):
 				_stage = Stage.HUD
 		Stage.HUD:
+			_build_water()
 			if _scene.level.zone.has_hud:
 				_scene.hud = LevelHud.new()
 				_scene.hud.name = "Hud"
@@ -180,6 +182,20 @@ func _build_parallax() -> void:
 		push_warning("%s: no se pudo construir el parallax (%s)" % [_act_name, _layout_path])
 	_scene.parallax.step(_scene.level)
 	_stage = Stage.DECOR_BEGIN
+
+
+## A479: tras el decorado y los objetos, que el tinte cubre. Un acto sin agua se
+## queda sin vista.
+func _build_water() -> void:
+	if _scene.level.water_level == null:
+		return
+	var view := LevelWaterView.new()
+	view.name = "Water"
+	if not view.setup(_scene.level):
+		view.free()
+		return
+	_scene.water_view = view
+	_scene.add_child(view)
 
 
 ## A174: la escena avisa que la presentación terminó (o sigue); el audio deja

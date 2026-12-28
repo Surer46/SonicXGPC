@@ -63,10 +63,15 @@ func test_claim_toma_sus_objetos_y_sus_piezas() -> Variant:
 	return _done(level, bad)
 
 
+## Centro del jugador de pie en el piso del cuenco.
+func _floor_y(o: ZoneObject, p: Player) -> int:
+	return o.y - C.PP_SWING_HALF_H + C.BOWL_DEPTH - p.height_radius
+
+
 ## Sube al jugador a la primera bola y da el tick que la pone en marcha.
 func _board(level: Level, p: Player) -> ZoneObject:
 	var o: ZoneObject = _of(level, SWING)[0]
-	_place(p, o.x + 10, o.y - C.PP_SWING_HALF_H - p.height_radius, 300, 100)
+	_place(p, o.x + 10, _floor_y(o, p), 300, 100)
 	o.step(level)
 	return o
 
@@ -82,7 +87,7 @@ func test_columpio_gira_baja_y_para() -> Variant:
 	var stop := 0
 	for k in range(2, 600):
 		o.step(level)
-		if o.is_held(p) and (p.pixel_x() != o.x or p.pixel_y() != o.y - 18 - p.height_radius):
+		if o.is_held(p) and (p.pixel_x() != o.x or p.pixel_y() != _floor_y(o, p)):
 			bad.append("tick %d: jugador en %d,%d y bola en %d,%d" % [k, p.pixel_x(), p.pixel_y(), o.x, o.y])
 			break
 		if k == 10:
@@ -99,9 +104,10 @@ func test_columpio_gira_baja_y_para() -> Variant:
 	_expect(bad, "reposo", [o.angle, o.x, o.y], [0, o.spawn_x + 248, o.spawn_y + 541])
 	_expect(bad, "sigue sujeto hasta saltar", o.is_held(p), true)
 	p.grounded = false
+	p.ysp = -0x680
 	o.step(level)
 	_expect(bad, "salta", [o.is_held(p), o.is_standing(p)], [false, false])
-	_place(p, o.x, o.y - C.PP_SWING_HALF_H - p.height_radius, 0, 100)
+	_place(p, o.x, _floor_y(o, p), 0, 100)
 	o.step(level)
 	_expect(bad, "parada no sujeta", [o.is_held(p), o.is_standing(p), o.moving], [false, true, false])
 	return _done(level, bad)
@@ -114,11 +120,10 @@ func test_columpio_vuelve_al_reaparecer() -> Variant:
 	var o := _board(level, p)
 	for k in 60:
 		o.step(level)
-	_expect(bad, "bola de reposo oculta", o.visible_parts()[0]["shown"], false)
 	level._respawn(p)
+	_expect(bad, "suelta al reiniciar", p.held_still, false)
 	_expect(bad, "reinicio", [o.x, o.y, o.angle, o.speed, o.moving, o.is_held(p)],
 		[o.spawn_x, o.spawn_y, C.PP_SWING_START_ANGLE, C.PP_SWING_SPEED_START, false, false])
-	_expect(bad, "bola de reposo visible", o.visible_parts()[0]["shown"], true)
 	return _done(level, bad)
 
 
@@ -208,6 +213,8 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 	var pad: ZoneObject = _of(level, LAUNCHER)[0]
 	var sounds: Array = []
 	level.sound_requested.connect(func(n: String) -> void: sounds.append(n))
+	var sound_ticks: Array[int] = []
+	level.sound_requested.connect(func(_n: String) -> void: sound_ticks.append(level.tick_count))
 	_place(p, pad.x, pad.y, 0, C.PP_LAUNCHER_MIN_YSP - 1)
 	pad.step(level)
 	_expect(bad, "despacio no la coge", pad.state.held.size(), 0)
@@ -215,6 +222,7 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 		level.tick_count += 100
 		_place(p, pad.x, pad.y - 10, 500, c[0])
 		pad.step(level)
+		_expect(bad, "sonido en agarre %d" % c[0], sound_ticks.back(), level.tick_count)
 		_expect(bad, "retenido %d" % c[0], [p.pixel_y(), p.xsp, p.ysp], [pad.y, 0, 0])
 		for k in C.PP_LAUNCHER_HOLD_TICKS - 1:
 			level.tick_count += 1
@@ -223,8 +231,9 @@ func test_lanzadera_retiene_y_dispara() -> Variant:
 		level.tick_count += 1
 		pad.step(level)
 		_expect(bad, "sale %d" % c[0], p.ysp, c[1])
-	_expect(bad, "sonidos", sounds, [SampleNames.WALL_HIT, SampleNames.WALL_HIT,
-		SampleNames.WALL_HIT, SampleNames.WALL_HIT])
+	_expect(bad, "sonidos", sounds, [SampleNames.PP_LAUNCHER_GRAB, SampleNames.PP_LAUNCHER_GRAB,
+		SampleNames.PP_LAUNCHER_GRAB, SampleNames.PP_LAUNCHER_GRAB])
+	_expect(bad, "sin sonido al salir", sounds.size(), 4)
 	var released := level.tick_count
 	for t: int in [1, C.PP_LAUNCHER_COOLDOWN_TICKS, C.PP_LAUNCHER_COOLDOWN_TICKS + 1]:
 		level.tick_count = released + t

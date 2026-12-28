@@ -164,7 +164,7 @@ func test_perder_escudo_lo_convierte_en_lost_ring() -> Variant:
 	var a: AttractedRing = lv.attracted_rings[0]
 	var before := [a.x_sub, a.y_sub, a.xsp, a.ysp, a.x, a.y]
 	p.shield = PlayerHealth.SHIELD_NONE
-	lv._step_attracted_rings()
+	lv.loose_rings.step_attracted(lv)
 	var lr: LostRing = lv.lost_rings[0]
 	var r := [lv.attracted_rings.size(), lv.lost_rings.size(), lr.x_sub, lr.y_sub,
 		lr.xsp, lr.ysp, lr.x, lr.y, lv.lost_ring_timer]
@@ -183,13 +183,13 @@ func test_muerte_y_salida_lo_convierten() -> Variant:
 	p.shield = PlayerHealth.SHIELD_LIGHTNING
 	lv.attracted_rings.append(AttractedRing.create(110, 140, p))
 	p.dead = true
-	lv._step_attracted_rings()
+	lv.loose_rings.step_attracted(lv)
 	var by_death := [lv.attracted_rings.size(), lv.lost_rings.size()]
 	p.dead = false
 	p.shield = PlayerHealth.SHIELD_LIGHTNING
 	lv.attracted_rings.append(AttractedRing.create(110, 140, p))
 	lv.remove_player(p)
-	lv._step_attracted_rings()
+	lv.loose_rings.step_attracted(lv)
 	var by_removal := [lv.attracted_rings.size(), lv.lost_rings.size()]
 	lv.free()
 	if by_death != [0, 1]:
@@ -211,7 +211,7 @@ func test_reaparecer_lo_restaura() -> Variant:
 	lv.tick()
 	var attracted := [ring.active, lv.attracted_rings.size(), ring.x, ring.y]
 	p.shield = PlayerHealth.SHIELD_NONE
-	lv._step_attracted_rings()
+	lv.loose_rings.step_attracted(lv)
 	var dropped := [ring.active, lv.attracted_rings.size(), lv.lost_rings.size()]
 	lv._respawn(p)
 	var restored := [ring.active, lv.attracted_rings.size(), lv.lost_rings.size(),

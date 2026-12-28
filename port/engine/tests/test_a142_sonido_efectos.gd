@@ -41,7 +41,7 @@ func test_todas_las_muestras_existen_por_nombre() -> Variant:
 	var names: Array = [SampleNames.JUMP, SampleNames.SPIN, SampleNames.SKID, SampleNames.SPINDASH,
 		SampleNames.SPINDASH_RELEASE, SampleNames.HURT, SampleNames.HURT_UNDERWATER, SampleNames.LOSE_RINGS,
 		ObjectSampleNames.BUMPER,
-		SampleNames.WATER_SPLASH, SampleNames.AIR_BELLS, SampleNames.DROWN, SampleNames.WALL_HIT,
+		SampleNames.WATER_SPLASH, SampleNames.AIR_BELLS, SampleNames.DROWN, SampleNames.PP_LAUNCHER_GRAB,
 		SampleNames.RING, SampleNames.DASH, SampleNames.FLIGHT_HIT, SampleNames.FLIGHT_EXPLOSION,
 		SampleNames.FLIGHT_BOSS_DEFEAT, SampleNames.FLIGHT_DEFEAT, SampleNames.FLIGHT_LASER_CHARGE,
 		SampleNames.FLIGHT_LASER_SHOT, C.PEELOUT_CHARGE_SOUND, C.PEELOUT_DASH_SOUND,
@@ -102,7 +102,7 @@ func test_rodar_frenar_y_chocar_una_vez() -> Variant:
 	p.gsp = 0x600
 	l = _watch(p)
 	_run(p, 60)
-	res = _expect("choque", [l.asked, p.pushing], [[SampleNames.WALL_HIT], true])
+	res = _expect("choque", [l.asked, p.pushing], [[], true])
 	p.free()
 	return res
 

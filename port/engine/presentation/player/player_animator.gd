@@ -40,7 +40,10 @@ const ANIM_SKID := 16       # fila 16: Y==6
 const ANIM_PUSH_RIGHT := 23 # fila 23: Y==0 & R==1 & T==0
 const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_VICTORY := 26    # fila 26: Y==90 (pose de fin de acto, #572; Player.victory_pose)
+const ANIM_BREATHE := 27    # fila 27: pose de respirar (#1106; Player.breathing_ticks)
 const ANIM_RUN_FAST := 29  # fila 29: N==0 & Int(B)>7 & Y==2
+const ANIM_BAR_SPIN := 30  # fila 30: Y==50 (girando agarrado a la barra; Player.bar_spin)
+const ANIM_FLOAT_SPIN := 31 # Y==112: giro horizontal al flotar; Player.float_spin
 const ANIM_SPRING_UP := 14    # fila 14: Y∈{39,40} & G<0 (Player.spring_launched, ysp < 0)
 const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ysp >= 0)
 const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
@@ -66,21 +69,16 @@ const ANIM_LAND := 114
 const ANIM_GET_UP := 115
 const ANIM_CLIMB := 116
 const ANIM_CLIMB_LEDGE := 117
+## Transformación a Super (Y 45, #912): con la ficha normal; al acabar, SuperSkin.
+const ANIM_TRANSFORM := 118
 
 # --- Peel-out (A17; F9 G3 #42-#44, F10 G2 #44-#46: CS.G = CharacterMoves.pose_ticks) ---
 ## CS.G 1..40: anim 1 (caminar) con velocidad CS.G / 4 + 20; 41..80: anim 2
 ## (correr) con velocidad 70; > 80: anim 29. El original deja huecos en G == 40
 ## y G == 80 (no cambia de animación): ahí se queda la anterior.
-## Las velocidades PEELOUT_*_SPEED* son la referencia del original; las
-## piernas van al ritmo de anim_ticks (A31 / A31b). La secuencia no cambia.
+## Las velocidades de esta carga están en AnimationSpeed.
 const PEELOUT_ANIM_WALK_MAX := 40
 const PEELOUT_ANIM_RUN_MAX := 80
-const PEELOUT_WALK_SPEED_DIV := 4
-const PEELOUT_WALK_SPEED_BASE := 20
-const PEELOUT_RUN_SPEED := 70
-
-## Truco en tabla: el evento baja la velocidad de la animación 37 (A2 #308).
-const BOARD_TRICK_SPEED := 15
 
 const SONIC_OBJECT_HANDLE := PlayerArt.SONIC_HANDLE
 
@@ -97,20 +95,6 @@ const RUN_MIN_PX := 6
 ## >7 carrera rápida; INVENTARIO filas 2 y 29).
 const RUN_MAX_PX := 7
 
-# --- Velocidad dinámica del original (acción a=19, F9 E#938..E#942) --------
-## Velocidad = base + Int(B) * factor, con B = |gsp| en px/tick.
-const WALK_SPEED_BASE := 7      # Y==1 (y Y==8): 7 + Int(B)*5
-const WALK_SPEED_FACTOR := 5
-const RUN_SPEED_BASE := 17      # Y==2: 17 + Int(B)*2 (también la anim 29)
-const RUN_SPEED_FACTOR := 2
-const ROLL_SPEED_BASE := 20     # Y==3: 20 + Int(B)*3
-const ROLL_SPEED_FACTOR := 3
-const SPINDASH_SPEED_FACTOR := 4  # Y==7: Int(J)*4
-## J = byte alto de spindash_counter (0..8: cada salto suma $200, tope $800).
-## ESTIMADO: la escala de J en Sonic Worlds no está documentada; con J = 0 la
-## fórmula da velocidad 0 (spindash congelado), y entonces se usa la
-## velocidad del JSON (anim 13: 20). Ver la entrega A10.
-
 # --- Acumulador de imágenes (estilo Fusion) ---------------------------------
 ## ESTIMADO: fórmula del runtime de Fusion 2.5 no confirmada (B7, sección 2:
 ## «Fórmula exacta del runtime ... SIN CONFIRMAR»). Se usa: acum += velocidad
@@ -118,23 +102,6 @@ const SPINDASH_SPEED_FACTOR := 4  # Y==7: Int(J)*4
 const FRAME_STEP := 100
 ## Velocidad máxima de una animación de Fusion (rango observado 0..100).
 const SPEED_MAX := 100
-
-# --- Ritmo de las animaciones (A31 / A31b / A285 / A286, docs/DECISIONES.md) --
-## Mínimo entre el ritmo del original y Sonic_Animate de Sonic 3.
-## Caminar, correr, carrera rápida y peel-out: (max(0, $800 - |gsp|) >> 8) + 1,
-## con |gsp| entero en subpíxeles; el peel-out usa la velocidad de sus piernas
-## pasada a subpíxeles. Bola: (max(0, $400 - |gsp|) >> 8) + 1.
-## Spindash: 1 tick por imagen siempre.
-## Cuando el original (anim_speed) es más rápido, anim_ticks devuelve 0 y se usa
-## el acumulador de Fusion. Es el mismo ritmo en ANIMATION = SMOOTH y CLASSIC.
-const PACE_BASE_TICKS := 8
-const PACE_ROLL_BASE_TICKS := 4
-const PACE_MIN_TICKS := 1
-const PACED_ANIMS: Array[int] = [ANIM_WALK, ANIM_RUN, ANIM_RUN_FAST]
-## Sonic 3 (AniSonic01) gasta 4 imágenes por ciclo de carrera; la nuestra
-## (animación 2) tiene las que traiga el JSON. El ciclo completo dura lo mismo:
-## 4 imágenes de Sonic 3 por la espera de sonic3_ticks.
-const PACE_RUN_CYCLE_IMAGES := 4
 
 # --- Rotación en pendientes (A27 / A285, docs/DECISIONES.md) ----------------
 ## Por defecto, fluida: el sprite toma el ángulo exacto del suelo (256 unidades
@@ -272,7 +239,8 @@ func tick() -> void:
 	if p == null:
 		return
 	var next := anim_for(p, -1 if _initial_pose else anim)
-	var changed := next != anim or _initial_pose
+	var swapped := _sync_form(p, next)
+	var changed := next != anim or _initial_pose or swapped
 	_initial_pose = false
 	if changed:
 		set_animation(next)
@@ -283,24 +251,29 @@ func tick() -> void:
 	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
 	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
 	# un tick aunque la velocidad sea 100.
-	var ticks := anim_ticks(p, anim, d.speed)
+	var ticks := AnimationSpeed.anim_ticks(p, anim, d.speed)
 	if changed:
 		frame_hold = 0 if anim == ANIM_RUN else ticks
 	elif anim == ANIM_RUN:
 		if frame_hold > 0:
 			frame_hold = 0
 			accumulator = 0
-		advance(run_speed(p, d.speed, d.frame_count()))
+		advance(AnimationSpeed.run_speed(p, d.speed, d.frame_count()))
 	elif ticks > 0:
 		advance_ticks(ticks)
 	else:
 		if frame_hold > 0:
 			frame_hold = 0
 			accumulator = 0
-		advance(anim_speed(p, anim, d.speed))
+		advance(AnimationSpeed.anim_speed(p, anim, d.speed))
 	var held := skin.fixed_frame(p, anim)
 	if held != PlayerSkin.NO_ANIM:
 		frame = held
+	# Quien va sujeto no espera ni se impacienta: la primera imagen, fija.
+	if p.held_still and anim == ANIM_IDLE:
+		frame = 0
+		accumulator = 0
+		frame_hold = 0
 	rotation_angle = _update_rotation(p, anim)
 	_place(p, current_direction())
 	_draw_tail(p, true)
@@ -343,6 +316,26 @@ func wait_tick() -> void:
 		frame %= d.repeat_frame
 	_initial_pose = true
 	_place(target as Player, d)
+
+
+## Cambia entre la ficha normal y la Super según el jugador. true si cambió.
+## Los gráficos Super se cargan en cuanto la partida permite transformarse, para
+## no parar el juego al hacerlo.
+func _sync_form(p: Player, state: int) -> bool:
+	var wanted := PlayerArt.skin_for(_art_character)
+	if p.super_allowed or p.super_form.active:
+		var form := SuperSkin.for_character(_art_character)
+		for handle in form.handles():
+			PlayerArt.keep(handle)
+			PlayerAnimationData.for_object(handle)
+		if SuperSkin.is_drawn(p) and form.covers(state):
+			wanted = form
+	if wanted == skin:
+		return false
+	skin = wanted
+	object_handle = skin.body_handle
+	data = PlayerAnimationData.for_object(object_handle)
+	return true
 
 
 ## Las colas van con el cuerpo ya colocado.
@@ -473,15 +466,15 @@ func advance_ticks(next_ticks: int) -> void:
 ## standing: se dibuja apoyado aunque p.grounded sea false (pose inicial).
 static func anim_for(p: Player, previous := -1, standing := false) -> int:
 	var grounded := p.grounded or standing
-	# Colgado de un Rotate Block (A40): la anim 15 de PlayerSkin_Sonic mientras
-	# Player.hang_wheel no sea null, sea cual sea la velocidad.
-	if p.hang_wheel != null:
+	# Colgado de un Rotate Block (A40) o de una barra (A480): la anim 15 de
+	# PlayerSkin_Sonic, sea cual sea la velocidad.
+	if p.is_hanging():
 		return ANIM_HANG
 	if p.drowning:
 		return ANIM_DROWN
 	if p.dead:
 		return ANIM_DEATH
-	if p.hurt:
+	if p.hurt or p.frozen:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
@@ -552,10 +545,18 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 ## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
 ## la caída es el estado Y = 9 del original, que dibuja la de daño.
 static func _anim_for_pose(p: Player) -> int:
+	if p.breathing_ticks > 0:
+		return ANIM_BREATHE
+	if p.bar_spin:
+		return ANIM_BAR_SPIN
+	if p.super_form.transform_ticks > 0:
+		return ANIM_TRANSFORM
 	if p.board.pose == PlayerBoard.POSE_FALL:
 		return ANIM_HURT
 	if p.board.pose != PlayerBoard.POSE_NONE:
 		return p.board.pose
+	if p.float_spin:
+		return ANIM_FLOAT_SPIN
 	match p.character.pose():
 		CharacterMoves.Pose.WALL_GRAB:
 			return ANIM_WALL
@@ -675,13 +676,8 @@ static func _is_fall_intro(p: Player) -> bool:
 	return triggers != null and triggers.is_player_intro_locked(p)
 
 
-## Int(B) del original: |gsp| en píxeles por tick (entero).
-static func speed_px(p: Player) -> int:
-	return absi(p.gsp) >> C.SUBPIXEL_SHIFT
-
-
 static func _anim_by_speed(p: Player) -> int:
-	var b := speed_px(p)
+	var b := AnimationSpeed.speed_px(p)
 	if b < RUN_MIN_PX:
 		return ANIM_WALK
 	if b <= RUN_MAX_PX:
@@ -689,97 +685,14 @@ static func _anim_by_speed(p: Player) -> int:
 	return ANIM_RUN_FAST
 
 
-## Espera de Sonic 3 (Animate_Sonic, loc_1275A y loc_12A5E) con la velocidad
-## entera en subpíxeles: (max(0, base - |velocidad|) >> 8) + 1 ticks.
-static func sonic3_ticks(base_px: int, speed_subpx: int) -> int:
-	var base_subpx := base_px << C.SUBPIXEL_SHIFT
-	return (maxi(0, base_subpx - absi(speed_subpx)) >> C.SUBPIXEL_SHIFT) + PACE_MIN_TICKS
-
-
-## Ticks por imagen en el ritmo de Sonic 3 (A31 / A31b / A285 / A286); 0 si la
-## animación va con la velocidad de anim_speed (una animación sin ese ritmo, o
-## cuando el ritmo del original es más rápido que la fórmula). En ANIM_RUN es
-## la espera de Sonic 3 (4 imágenes por ciclo): run_speed la reparte entre las
-## imágenes reales de la animación.
+## Paso a AnimationSpeed.anim_ticks para quien lo pide al animador.
 static func anim_ticks(p: Player, index: int, data_speed := 0) -> int:
-	if index == ANIM_SPINDASH:
-		return PACE_MIN_TICKS
-	if index == ANIM_ROLL:
-		var roll_formula := sonic3_ticks(PACE_ROLL_BASE_TICKS, p.gsp)
-		return _min_with_classic(roll_formula, p, index, data_speed)
-	if not PACED_ANIMS.has(index):
-		return 0
-	var speed_subpx := p.gsp
-	if _is_charging_peelout(p):
-		speed_subpx = peelout_leg_speed_px(p.character.pose_ticks()) << C.SUBPIXEL_SHIFT
-	var formula := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
-	return _min_with_classic(formula, p, index, data_speed)
+	return AnimationSpeed.anim_ticks(p, index, data_speed)
 
 
-## Velocidad del acumulador para ANIM_RUN (A286): el ciclo completo de
-## frame_count() imágenes nuestras dura lo mismo que el de Sonic 3, 4 imágenes
-## de la espera de sonic3_ticks. Redondeada al entero más cercano y con tope
-## SPEED_MAX; si queda por debajo del original de Fusion, manda el original.
-static func run_speed(p: Player, data_speed: int, frame_count: int) -> int:
-	var speed_subpx := p.gsp
-	if _is_charging_peelout(p):
-		speed_subpx = peelout_leg_speed_px(p.character.pose_ticks()) << C.SUBPIXEL_SHIFT
-	var wait := sonic3_ticks(PACE_BASE_TICKS, speed_subpx)
-	var speed := 0
-	if wait > 0 and frame_count > 0:
-		speed = roundi(float(FRAME_STEP) * float(frame_count) / float(PACE_RUN_CYCLE_IMAGES * wait))
-	speed = clampi(speed, 0, SPEED_MAX)
-	var classic_speed := clampi(anim_speed(p, ANIM_RUN, data_speed), 0, SPEED_MAX)
-	return maxi(speed, classic_speed)
-
-
-## Regla de Zuy (A31b): nunca más lento que el original. Devuelve formula si
-## formula <= FRAME_STEP / velocidad_clásica, o 0 para usar el acumulador clásico.
-static func _min_with_classic(formula: int, p: Player, index: int, data_speed: int) -> int:
-	var classic_speed := clampi(anim_speed(p, index, data_speed), 0, SPEED_MAX)
-	if classic_speed > 0 and formula * classic_speed > FRAME_STEP:
-		return 0
-	return formula
-
-
-static func _is_charging_peelout(p: Player) -> bool:
-	return p.character.pose() == CharacterMoves.Pose.PEELOUT_CHARGE
-
-
-## Peel-out como Sonic CD (ESTIMADO): gsp es 0 durante la carga; las piernas
-## siguen una velocidad que sube hasta la de salida con la carga llena. Int(px).
-static func peelout_leg_speed_px(counter: int) -> int:
-	var charge := mini(counter, C.PEELOUT_CHARGE_TICKS)
-	return charge * (C.PEELOUT_SPEED >> C.SUBPIXEL_SHIFT) / C.PEELOUT_CHARGE_TICKS
-
-
-## Velocidad de la animación este tick: la dinámica del original (a=19) en
-## caminar, correr, rodar y spindash; la del JSON en las demás. En caminar y
-## correr es la referencia con la que _min_with_classic decide si manda el
-## acumulador de Fusion (ver anim_ticks).
+## Paso a AnimationSpeed.anim_speed para quien lo pide al animador.
 static func anim_speed(p: Player, index: int, data_speed: int) -> int:
-	if _is_charging_peelout(p):
-		# Carga (gsp = 0): velocidad por CS.G (#42/#43); la anim 29 no la cambia.
-		if index == ANIM_WALK:
-			return p.character.pose_ticks() / PEELOUT_WALK_SPEED_DIV + PEELOUT_WALK_SPEED_BASE
-		if index == ANIM_RUN:
-			return PEELOUT_RUN_SPEED
-		return data_speed
-	var b := speed_px(p)
-	match index:
-		PlayerBoard.POSE_TRICK:
-			return BOARD_TRICK_SPEED
-		ANIM_WALK:
-			return WALK_SPEED_BASE + b * WALK_SPEED_FACTOR
-		ANIM_RUN, ANIM_RUN_FAST:
-			return RUN_SPEED_BASE + b * RUN_SPEED_FACTOR
-		ANIM_ROLL:
-			return ROLL_SPEED_BASE + b * ROLL_SPEED_FACTOR
-		ANIM_SPINDASH:
-			var j := p.spindash_counter >> C.SPINDASH_CHARGE_INDEX_SHIFT
-			var s := j * SPINDASH_SPEED_FACTOR
-			return s if s > 0 else data_speed
-	return data_speed
+	return AnimationSpeed.anim_speed(p, index, data_speed)
 
 
 ## true si el jugador recorre el tramo del sacacorchos que queda detrás de
@@ -812,6 +725,9 @@ static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATIO
 ## Giro que se dibuja este tick. El clásico recuerda su postura (ClassicTilt);
 ## SMOOTH no tiene estado.
 func _update_rotation(p: Player, index: int) -> int:
+	if index == ANIM_FLOAT_SPIN:
+		_classic_tilt.reset()
+		return 0
 	if classic_rotation and classic_rotates(p, index):
 		return _classic_tilt.update(p) << ClassicTilt.SECTOR_SHIFT
 	_classic_tilt.reset()
@@ -848,9 +764,13 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	# El sprite gira alrededor de su hotspot, que parte del centro del jugador y
 	# se aparta de él hacia los pies (A23), siempre en píxeles enteros.
 	sprite.offset = Vector2(-hs.x, -hs.y)
+	# La ficha normal del personaje, también en Super.
+	if p.grounded and PlayerArt.skin_for(p.character_id).rests_on_edge(anim):
+		_place_on_edge(p, d)
+		return
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
-	foot_offset = foot_offset_for(p, anim, d)
+	foot_offset = foot_offset_for(p, anim, d, skin)
 	wall_offset = wall_offset_for(p, anim, d, f if skin.wall_contact_per_frame() else -1)
 	slope_drop = 0.0
 	if not classic_rotation and p.grounded and rotation_angle != 0:
@@ -860,10 +780,25 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 			+ Vector2(skin.draw_shift(p, anim))
 
 
+## Apoya el borde inferior en el terreno (A483 / A495, BoardRest.rest_on_ground):
+## el dibujo entero gira y se desplaza como una pieza rígida.
+func _place_on_edge(p: Player, d: PlayerAnimationData.Direction) -> void:
+	var rest := BoardRest.rest_on_ground(p, d, clampi(frame, 0, d.frame_count() - 1),
+			classic_rotation)
+	rotation_angle = int(rest.x)
+	sprite.rotation = rotation_angle * TAU / ANGLE_FULL
+	wall_offset = 0
+	foot_offset = 0
+	slope_drop = 0.0
+	sprite.position = Vector2(rest.y, rest.z).round() + Vector2(skin.draw_shift(p, anim))
+
+
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
-## que tocar: queda donde lo pone Fusion.
-static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction) -> int:
-	var art := PlayerArt.skin_for(p.character_id)
+## que tocar: queda donde lo pone Fusion. Sin art, la ficha del personaje.
+static func foot_offset_for(p: Player, index: int, d: PlayerAnimationData.Direction,
+		art: PlayerSkin = null) -> int:
+	if art == null:
+		art = PlayerArt.skin_for(p.character_id)
 	if not art.aligns_feet(index):
 		return 0
 	var line := art.foot_line_override(index)

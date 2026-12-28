@@ -7,22 +7,46 @@ extends RefCounted
 ## Obj01_InWater y Obj01_OutWater reescriben; aquí son por jugador.
 ## Con zapatillas (A7, speed_shoes) fuera del agua: los valores de Obj2E
 ## (ver SHOES_* en physics_constants.gd). Bajo el agua mandan los del agua.
+## En forma Super (A467) mandan los de la ficha del personaje, también sobre las
+## zapatillas; de su aceleración salen la fricción, la del aire y la de rodar.
 
 const C = preload("res://engine/physics_constants.gd")
 
 
 static func top_speed(p: Player) -> int:
+	if p.super_form.active:
+		return p.character.super_uw_top_speed if p.underwater else p.character.super_top_speed
 	return C.UW_TOP_SPEED if p.underwater else (C.SHOES_TOP_SPEED if p.speed_shoes else C.TOP_SPEED)
 
 
 static func accel(p: Player) -> int:
+	if p.super_form.active:
+		return p.character.super_uw_accel if p.underwater else p.character.super_accel
 	return C.UW_ACCEL if p.underwater else (C.SHOES_ACCEL if p.speed_shoes else C.ACCEL)
 
 
 static func decel(p: Player) -> int:
+	if p.super_form.active:
+		return p.character.super_uw_decel if p.underwater else p.character.super_decel
 	return C.UW_DECEL if p.underwater else (C.SHOES_DECEL if p.speed_shoes else C.DECEL)
 
 
 ## Sonic_Move frena con d5 (= aceleración) cuando no se pulsa izquierda/derecha.
 static func friction_value(p: Player) -> int:
+	if p.super_form.active:
+		return accel(p)
 	return C.UW_FRICTION if p.underwater else (C.SHOES_FRICTION if p.speed_shoes else C.FRICTION)
+
+
+## Sonic_ChgJumpDir: la aceleración asl 1.
+static func air_accel(p: Player) -> int:
+	if p.super_form.active:
+		return accel(p) * 2
+	return C.UW_AIR_ACCEL if p.underwater else (C.SHOES_AIR_ACCEL if p.speed_shoes else C.AIR_ACCEL)
+
+
+## Sonic_RollSpeed: la aceleración asr 1.
+static func roll_friction(p: Player) -> int:
+	if p.super_form.active:
+		return accel(p) >> 1
+	return C.UW_ROLL_FRICTION if p.underwater else (C.SHOES_ROLL_FRICTION if p.speed_shoes else C.ROLL_FRICTION)

@@ -35,6 +35,10 @@ const BODY := {
 	PlayerAnimator.ANIM_BALANCE_RIGHT: 28, # #862
 	PlayerAnimator.ANIM_BALANCE_LEFT: 29,  # #863
 	PlayerAnimator.ANIM_WALL: 15,          # no se agarra a paredes: colgado
+	PlayerAnimator.ANIM_TRANSFORM: 30,     # #912
+	PlayerAnimator.ANIM_BAR_SPIN: 31,      # Y==50
+	PlayerAnimator.ANIM_BREATHE: 36,       # #1106 (cola oculta)
+	PlayerAnimator.ANIM_FLOAT_SPIN: 32,    # Y==112
 }
 
 ## Estado -> índice de PlayerSkin_Tails'Tails.

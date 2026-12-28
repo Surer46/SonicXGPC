@@ -390,7 +390,8 @@ func _step_waves(level: Level) -> void:
 			continue
 		keep.append(w)
 		# #175 / #176.
-		trails.append({"x": wx, "y": int(w["y"]) + C.FANG_ARENA_TRAIL_DY, "dir": dir, "alpha": 0})
+		trails.append({"x": wx, "y": int(w["y"]) + C.FANG_ARENA_TRAIL_DY, "dir": dir,
+			"alpha": C.FANG_ARENA_TRAIL_START})
 	waves = keep
 
 

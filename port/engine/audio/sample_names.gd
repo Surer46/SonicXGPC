@@ -16,8 +16,8 @@ const LOSE_RINGS := "Sound_LoseRings"
 const WATER_SPLASH := "Sound_WaterSplash"
 const AIR_BELLS := "bells"
 const DROWN := "drown"
-## Choque contra una pared.
-const WALL_HIT := "Phut!"
+## Agarre de la lanzadera de Peak Panic Acto 2.
+const PP_LAUNCHER_GRAB := "Phut!"
 const RING := "Sound_Ring"
 const DASH := "dash"
 ## Habilidades de escudo (A170) y apagado del escudo en el agua.

@@ -185,6 +185,16 @@ class TestSyntheticLayoutValidation(unittest.TestCase):
         self.assertTrue(export_layout.is_visible_at_start(visible))
         self.assertFalse(export_layout.is_visible_at_start(invisible))
 
+    def test_active_48_is_air_bubbler_only_in_peak_panic_2(self) -> None:
+        kinds_doc = export_layout.load_object_kinds(KINDS_PATH)
+        pp2 = export_layout.resolve_object_classification("Active 48", 12, kinds_doc)
+        self.assertEqual(pp2["target"], "objects")
+        self.assertEqual(pp2["kind"], "scenery")
+        self.assertEqual(pp2["params"], {"behavior": "air_bubbler"})
+        for fi in (9, 10, 11):
+            other = export_layout.resolve_object_classification("Active 48", fi, kinds_doc)
+            self.assertEqual(other["target"], "skipped")
+
 
 class TestRealFinalFallLayout(unittest.TestCase):
     """Integration tests on committed act1.json / act2.json and the real .mfa."""

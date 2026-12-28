@@ -148,12 +148,19 @@ var water_level: WaterLevel = null
 var underwater := false
 ## A393: montado en una tabla (PlayerBoard).
 var board := PlayerBoard.new()
+## A467: forma Super (PlayerSuper). La vista se conecta a sus señales.
+var super_form := PlayerSuper.new()
+## La partida permite transformarse (las siete esmeraldas). Lo pone el Level; un
+## jugador suelto no puede hasta que alguien lo ponga.
+var super_allowed := false
 ## Segundos de aire (air_left). Se repone a AIR_START al entrar, al salir y al
 ## ahogarse (ResumeMusic).
 var air_left := C.AIR_START
 ## Ahogándose: input y modos bloqueados (obj_control = $81), el jugador cae
 ## sin colisión durante DROWN_FREEZE_FRAMES frames.
 var drowning := false
+## Ticks restantes de la pose de respirar tras tomar una burbuja de aire (A491).
+var breathing_ticks := 0
 ## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
 var dead := false:
 	set(v):
@@ -176,6 +183,13 @@ var hurt := false:
 var frozen := false
 ## En el retroceso del hielo: ni suena a daño ni deja invulnerabilidad.
 var ice_knocked := false
+## Girando agarrado a una barra que lanza (solo dibujo: la barra lo activa y lo suelta).
+var bar_spin := false
+## Girando horizontal en una corriente de aire (solo dibujo).
+var float_spin := false
+## Un objeto lo lleva: va quieto de pie y solo puede saltar. El objeto lo pone y
+## lo quita.
+var held_still := false
 ## Fuera de pantalla tras morir (rutina 8, Obj01_Gone).
 var gone := false
 ## Sin vidas: queda en la rutina 8 sin reaparecer.
@@ -242,6 +256,8 @@ var wall_edge_query := Callable()
 ## mueve RotateWheel; aquí no corre la física de movimiento.
 var hang_wheel: RotateWheel = null
 var hang_arm := -1
+## Colgado de una barra horizontal (A480), o null. Lo mueve HangBar.
+var hang_bar: HangBar = null
 ## En un sacacorchos o rampa (A35): la pieza y la distancia recorrida sobre ella
 ## en subpíxeles. null = no. Mientras, la superficie sale de la rampa y no del
 ## mapa (PlayerRamps.ramp_step).
@@ -365,10 +381,13 @@ func step() -> void:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	if dead or hurt or drowning:
 		in_roll_tunnel = false
-	if control_locked or in_roll_tunnel:
+	if control_locked or in_roll_tunnel or frozen:
 		# A14 (#2088): durante la cuenta de bonos el jugador no recibe entrada.
 		# A191 (#2045): tampoco dentro de un túnel.
+		# A488 (#48): tampoco mientras está congelado.
 		input = InputState.new()
+	elif held_still:
+		input = InputState.make(false, false, false, false, input.jump_pressed, input.jump_held)
 	if board.riding:
 		input = board.filter(input)
 	last_input = input
@@ -377,19 +396,24 @@ func step() -> void:
 		balance = 0
 		spring_launched = false
 		blink_time = 0
+		breathing_ticks = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
+		_drop_float_spin()
 		_sync_node_position()
 		frame_count += 1
 		return
 	# Rebote de burbuja sobre un objeto sólido: el aterrizaje fue después del
 	# step() anterior.
 	character.rebound_before_move(self)
+	super_form.try_start(self, input)
+	# Transformándose queda quieto en el aire: ni modos ni gravedad.
+	var transforming := super_form.hold()
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero
 	# Sonic_Water sigue corriendo.
-	if hang_wheel != null:
+	if is_hanging():
 		PlayerHang.hang_step(self, input)
-	elif not drowning:
+	elif not drowning and not transforming:
 		var from_x := x_sub
 		var from_y := y_sub
 		var on_ramp := ramp != null
@@ -412,6 +436,7 @@ func step() -> void:
 	# Obj01_Display solo corre vivo y sin daño (dead puede activarse en el tick).
 	blink_time = 0 if (dead or hurt) else invulnerable_time
 	PlayerHealth.display_timers(self)
+	super_form.spend(self)
 	PlayerTerrain.layer_switchers(self)
 	PlayerLook.record_pos(self)
 	PlayerWater.water(self)
@@ -424,6 +449,7 @@ func step() -> void:
 		skidding = false
 	PlayerTerrain.update_balance(self)
 	board.update_pose(self)
+	_drop_float_spin()
 	_sync_node_position()
 	frame_count += 1
 
@@ -433,13 +459,27 @@ func step() -> void:
 ## movimiento del tick.
 func _cancel_lost_states() -> void:
 	character.cancel_lost_states(self)
+	# El ahogo pone dead sin pasar por PlayerHealth.kill.
+	if dead or drowning:
+		super_form.revert()
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
-	if hang_wheel != null and (dead or hurt or drowning or control_locked):
+	if is_hanging() and (dead or hurt or drowning or control_locked):
 		release_hang()
+	if bar_spin and (dead or hurt or drowning):
+		bar_spin = false
 	# Daño, un resorte o un objeto sacan de la rampa.
 	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
 		ramp = null
+
+
+func _drop_float_spin() -> void:
+	if not float_spin:
+		return
+	if grounded or on_object or dead or hurt or drowning or frozen or is_hanging() \
+			or spring_launched or bar_spin or character.pose() != CharacterMoves.Pose.NONE \
+			or shield_move != PlayerShieldMoves.Move.NONE:
+		float_spin = false
 
 
 ## Muestras que el original corta y relanza: no se apilan copias.
@@ -455,10 +495,14 @@ func reset_abilities() -> void:
 	ramp_pos = 0
 	in_roll_tunnel = false
 	board.reset()
+	super_form.revert()
 	character.reset(self)
 	release_hang()
 	PlayerFreeze.thaw(self)
 	ice_knocked = false
+	bar_spin = false
+	float_spin = false
+	held_still = false
 
 
 ## Ver PlayerRoll.enter_roll_tunnel.
@@ -476,6 +520,11 @@ func cancel_shield_move() -> void:
 	character.cancel()
 
 
+## Colgado de una rueda o de una barra: no corre la física de movimiento.
+func is_hanging() -> bool:
+	return hang_wheel != null or hang_bar != null
+
+
 ## Ver PlayerHang.grab_hang.
 func grab_hang(wheel: RotateWheel, arm: int) -> void:
 	PlayerHang.grab_hang(self, wheel, arm)
@@ -486,9 +535,10 @@ func release_hang() -> void:
 	PlayerHang.release_hang(self)
 
 
-## Ver CharacterMoves.is_boosting.
+## true si destruye badniks con solo tocarlos: forma Super o un impulso propio
+## (CharacterMoves.is_boosting).
 func is_boosting() -> bool:
-	return character.is_boosting(self)
+	return super_form.active or character.is_boosting(self)
 
 
 ## Sonic_LevelBound: con la x del frame siguiente ((x + xsp) >> 8) fuera de
