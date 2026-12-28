@@ -3651,3 +3651,62 @@ const WORM_SECOND_PASS_END := 80
 const WORM_GLOW_RISE_Y := 1
 const WORM_GLOW_ANIM_SPEED := 50
 const WORM_GLOW_DESTROY_FRAME := 7
+
+# --- A452: Fang del Acto 2, torreta eléctrica (solo Knuckles; A2 #197-#264) ----
+# Lo que coincide con FangBoss (cámara, golpes, rebotes, relojes) usa FANG_*.
+
+const FANG_TURRET_HITS := 8                     # #219: Active 98.H
+## #203: caminata de entrada, 0,08 px/tick.
+const FANG_TURRET_WALK_ACCEL := 20
+const FANG_TURRET_MUSIC_VOLUME := 64            # #263
+const FANG_TURRET_DRAW_MARGIN := 400            # sin piezas con la arena más lejos
+const FANG_TURRET_LAYER := 1
+## Cajas respecto al hotspot: 'Active 98' (60 x 91) y 'Active 61' (23 x 72).
+const FANG_TURRET_BODY_BOX := Rect2i(-27, -73, 60, 91)
+const FANG_TURRET_SPIKE_BOX := Rect2i(-11, 0, 23, 72)
+## #220: ángulo E y velocidad D de 'Active 99', en medios grados (4 a 15 °/tick).
+const FANG_TURRET_TURN_2 := 720
+const FANG_TURRET_SPIN_MIN_2 := 8
+const FANG_TURRET_SPIN_MAX_2 := 30
+const FANG_TURRET_SPIN_STEP_2 := 1              # #224 / #225: 0,5 °/tick
+## #221-#226: C = Random(60); umbrales de B (todos + C).
+const FANG_TURRET_PHASE_RAND := 60
+const FANG_TURRET_FOLLOW_END := 120             # #222 / #223
+const FANG_TURRET_FOLLOW_DEAD := 16
+const FANG_TURRET_FOLLOW_SPEED := 1
+const FANG_TURRET_SPIN_UP_START := 180          # #224
+const FANG_TURRET_SPIN_DOWN_START := 250        # #224 / #225
+const FANG_TURRET_CYCLE_END := 370              # #226
+const FANG_TURRET_SOUND_RAY := "20lightning"    # #228
+## Rayos respecto a 'Active 99' (#220): `Active object 32`, `33` y `34`.
+const FANG_TURRET_RAY_MID := Vector2i(1, 19)
+const FANG_TURRET_RAY_LEFT := Vector2i(-25, 3)
+const FANG_TURRET_RAY_RIGHT := Vector2i(28, 3)
+## Cajas de `Active object 30, 32, 33, 34, 35` respecto a su hotspot.
+const FANG_TURRET_RAY_BOXES := [Rect2i(-27, -32, 54, 65), Rect2i(-12, 0, 25, 160),
+	Rect2i(-12, 0, 25, 173), Rect2i(-12, 0, 25, 173), Rect2i(-253, -12, 507, 25)]
+## #220, #230-#231, #246-#251: satélites 'Active 100/101/103'. Fase, centro y
+## tramo de E (grados) en que cada uno va detrás (si x > y, cruza el 0).
+const FANG_TURRET_ORBIT_PHASES: Array[int] = [0, 120, 240]
+const FANG_TURRET_ORBIT_RADIUS := 26
+const FANG_TURRET_ORBIT_DX := 2
+const FANG_TURRET_ORBIT_DY := 14
+const FANG_TURRET_ORBIT_BEHIND: Array[Vector2i] = [
+	Vector2i(0, 180), Vector2i(120, 300), Vector2i(240, 60)]
+const FANG_TURRET_ANIM_HURT := 1                # #245
+## #253-#258: explosiones en (0, -25) +- Random(64) - 32; huida desde (0, -30).
+const FANG_TURRET_EXPLOSION_DY := -25
+const FANG_TURRET_EXPLOSION_RAND := 64
+const FANG_TURRET_ESCAPE_DY := -30
+## #258: restos 'bossmash N' [N, dx, dy].
+const FANG_TURRET_DEBRIS := [[9, 24, 10], [9, 1, 11], [9, -18, 8], [9, 27, 9], [9, -24, 6],
+	[6, 1, -11], [10, -1, 10], [13, 0, 31], [13, 0, 57]]
+## #355: 'bossmash 10' no sube a más de 2 px/tick (en quintos).
+const FANG_TURRET_HEAVY_DEBRIS := 10
+const FANG_TURRET_HEAVY_MIN_VY_5 := -10
+## #352 / #353: N -> [caja respecto al hotspot, restos en que se parte].
+## ESTIMADO: los dos trozos nacen en el hotspot del que se parte.
+const FANG_TURRET_SPLITS := {
+	10: [Rect2i(-27, -10, 54, 31), [11, 12]],
+	6: [Rect2i(-27, -15, 54, 43), [7, 8]],
+}
