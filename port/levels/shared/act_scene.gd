@@ -27,6 +27,8 @@ var decor: Node2D = null
 var parallax: Node2D = null
 ## Sprites de los objetos (A21); solo con decorado.
 var objects_view: LevelObjectsView = null
+## Tinte y superficie del agua (A479); null en un acto sin agua.
+var water_view: LevelWaterView = null
 ## HUD (A26); solo con decorado.
 var hud: LevelHud = null
 ## Controles táctiles (A78); solo con decorado.
@@ -221,6 +223,8 @@ func resize_view(view: Vector2i) -> void:
 	level._apply_all_bounds()
 	if parallax != null:
 		parallax.step(level)
+	if water_view != null:
+		water_view.refresh()
 	if is_instance_valid(touch_controls):
 		touch_controls.view_size = view
 	if is_instance_valid(hud):
@@ -367,6 +371,9 @@ func _build_level(p_screen: Vector2i, p_decor: bool, p_input: InputSource,
 func _after_level_tick() -> void:
 	parallax.step(level)
 	objects_view.tick()
+	# Después de los objetos: sus efectos mueven la sacudida de la cámara.
+	if water_view != null:
+		water_view.tick()
 	if hud != null:
 		hud.tick()
 	_sync_swap_use()

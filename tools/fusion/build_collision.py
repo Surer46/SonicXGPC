@@ -856,6 +856,40 @@ def _is_ceiling_fringe(
     return any(jagged) or abs(tile["angle"] - CEILING_ANGLE) > FLAT_FLOOR_ANGLE_TOLERANCE
 
 
+def _ramp_tip_angle(
+    layer_cells: list[list[dict[str, Any] | None]], cx: int, cy: int
+) -> int | None:
+    """Angle of the climb for the tip cell of a ramp that ends in the air (A485).
+
+    The tip holds the end of the climb and the back cut of the drawing, so its
+    own angle averages both and comes out flat, which stops the launch. A tip is
+    a floor cell that rises from the slope cell behind it (same height at the
+    shared edge), peaks, falls to empty columns, and has no cell ahead or above.
+    Returns None if the cell is not a ramp tip.
+    """
+    tile = layer_cells[cy][cx]
+    if tile is None or tile["solidity"] != "full" or tile["angle"] != 0:
+        return None
+    if cy == 0 or layer_cells[cy - 1][cx] is not None or min(tile["heights"]) < 0:
+        return None
+    for ahead in (1, -1):
+        if not (0 <= cx + ahead < len(layer_cells[cy]) and 0 <= cx - ahead < len(layer_cells[cy])):
+            continue
+        behind = layer_cells[cy][cx - ahead]
+        if behind is None or layer_cells[cy][cx + ahead] is not None:
+            continue
+        heights = tile["heights"][::ahead]
+        # Climbing to the right uses angles below 0x100; to the left, above 0.
+        climb = (256 - behind["angle"]) % 256 if ahead == 1 else behind["angle"]
+        if not FLAT_FLOOR_ANGLE_TOLERANCE < climb < WALL_RIGHT_ANGLE:
+            continue
+        if behind["heights"][::ahead][-1] != heights[0]:
+            continue
+        if heights[-1] == 0 and max(heights) > heights[0] and max(heights) > [h for h in heights if h][-1]:
+            return behind["angle"]
+    return None
+
+
 def apply_flat_floor_wall_base_to_doc(collision_doc: dict[str, Any]) -> list[dict[str, Any]]:
     """Apply _is_flat_floor_wall_base to an existing collision.json dict in-place.
 
@@ -1410,6 +1444,10 @@ def build_collision_from_bitmaps(
         fringes = [c for c in all_cells if _is_ceiling_fringe(layer_cells, *c)]
         for cx, cy in fringes:
             layer_cells[cy][cx]["angle"] = CEILING_ANGLE
+        tips = [(c, _ramp_tip_angle(layer_cells, *c)) for c in all_cells]
+        for (cx, cy), angle in tips:
+            if angle is not None:
+                layer_cells[cy][cx]["angle"] = angle
         if rule_log is not None:
             for rule, coords in (("notch", sorted(notch_cells)), ("ledge", ledges), ("fringe", fringes)):
                 rule_log.extend((rule, layer_name, cx, cy) for cx, cy in coords)
