@@ -55,10 +55,22 @@ class Emitter:
 	var rising: Array = []
 	var falling: Array = []
 	var _serial := 0
+	var _up_keys: Array[String] = []
+	var _down_keys: Array[String] = []
+	var _up_live: PackedByteArray = PackedByteArray()
+	var _down_live: PackedByteArray = PackedByteArray()
 
 	func _init() -> void:
 		rising.resize(C.ICER_PUFF_SLOTS)
 		falling.resize(C.ICER_PUFF_SLOTS)
+		_up_live.resize(C.ICER_PUFF_SLOTS)
+		_down_live.resize(C.ICER_PUFF_SLOTS)
+		var oid := get_instance_id()
+		_up_keys.resize(C.ICER_PUFF_SLOTS)
+		_down_keys.resize(C.ICER_PUFF_SLOTS)
+		for i in C.ICER_PUFF_SLOTS:
+			_up_keys[i] = "%s_%d_%d" % [PART_UP, oid, i]
+			_down_keys[i] = "%s_%d_%d" % [PART_DOWN, oid, i]
 
 	func step(level: Node) -> void:
 		var lv := level as Level
@@ -108,21 +120,29 @@ class Emitter:
 		super.reset_spawn()
 		rising.fill(null)
 		falling.fill(null)
+		_up_live.fill(0)
+		_down_live.fill(0)
 		_serial = 0
 
 	func visible_parts() -> Array:
 		var out: Array = super.visible_parts()
-		_add_parts(out, rising, PART_UP)
-		_add_parts(out, falling, PART_DOWN)
+		_add_parts(out, rising, PART_UP, _up_keys, _up_live)
+		_add_parts(out, falling, PART_DOWN, _down_keys, _down_live)
 		return out
 
-	func _add_parts(out: Array, slots: Array, part: String) -> void:
+	func _add_parts(out: Array, slots: Array, part: String, keys: Array[String],
+			live: PackedByteArray) -> void:
 		for i in slots.size():
 			var puff: Puff = slots[i]
-			out.append({"key": "%s_%d_%d" % [part, get_instance_id(), i], "part": part,
-				"x": x if puff == null else puff.x(), "y": y if puff == null else puff.y(),
-				"shown": puff != null,
-				"alpha": 1.0 if puff == null else 1.0 - float(puff.age) / float(C.ICER_PUFF_AGE_MAX)})
+			if puff != null:
+				live[i] = 1
+				out.append({"key": keys[i], "part": part,
+					"x": puff.x(), "y": puff.y(), "shown": true,
+					"alpha": 1.0 - float(puff.age) / float(C.ICER_PUFF_AGE_MAX)})
+			elif live[i] != 0:
+				live[i] = 0
+				out.append({"key": keys[i], "part": part,
+					"x": x, "y": y, "shown": false, "alpha": 1.0})
 
 
 class Block:
