@@ -122,7 +122,7 @@ func test_explosiones_de_restos_cadencia_y_margen() -> Variant:
 	for t in range(1, 19):
 		log.clear()
 		metal._step_debris(lv, view)
-		var bigs := log.filter(func(e: Array) -> bool: return e[0] == "Effects_Explosion01")
+		var bigs := log.filter(func(e: Array) -> bool: return e[0] == "Effects_Explosion01_no_debris")
 		var smalls := log.filter(func(e: Array) -> bool: return e[0] == "crabexplode 2")
 		var exp_big := 2 if t % C.METAL_DEBRIS_BIG_TICKS == 0 else 0
 		var exp_small := C.METAL_DEBRIS_SMALL_COUNT if t % C.METAL_DEBRIS_SMALL_TICKS == 0 else 0
@@ -263,3 +263,48 @@ func test_ola_fang_transparencia_vida_y_dano() -> Variant:
 		return "estela: first_alpha=%d (esp 54) alive=%d (esp 19) hurt_ticks=%s (esp [1, 2, 3])" % [
 			first_alpha, alive_ticks, str(hurt_ticks)]
 	return true
+
+
+## Durante toda la bomba con LevelEffects conectado: un solo grupo de
+## 3 Explosion 2 (922) + 3 starl 3 (1047), solo del impacto (#126), y muy por
+## debajo de los 411 anteriores (con los 5 restos visibles el pico es 65:
+## 25x424 + 28x1643 + 3x922 + 3x1047 + 1x1729 + 5x1734).
+func test_bomba_metal_tope_efectos_y_un_solo_grupo_de_pedazos() -> Variant:
+	var lv := _level_act2(42)
+	var metal := _find_metal(lv)
+	if metal == null:
+		lv.free()
+		return "no sale Metal Sonic"
+	var fx_node := preload("res://engine/presentation/level/level_effects.gd").new()
+	fx_node.setup(lv, func(_o: Object) -> Vector2i: return Vector2i.ZERO, func(_i: int) -> int: return -1)
+	var view := Rect2i(Vector2i(lv.camera.cam_x, lv.camera.view_y()), lv.camera.screen_size())
+	_detonate_at(lv, metal, Vector2i(view.position.x + 200, view.position.y + 120))
+	var max_alive := 0
+	var max_debris := 0
+	var max_emitters := 0
+	for _t in 180:
+		metal._step_debris(lv, view)
+		fx_node.tick(view, true)
+		var alive: Array = fx_node.get_alive()
+		max_alive = maxi(max_alive, alive.size())
+		var n_debris := 0
+		var n_emitters := 0
+		for fx: Variant in alive:
+			if fx.handle == fx_node.HANDLE_DEBRIS:
+				n_debris += 1
+			elif fx.handle == fx_node.HANDLE_DEBRIS_EMITTER:
+				n_emitters += 1
+		max_debris = maxi(max_debris, n_debris)
+		max_emitters = maxi(max_emitters, n_emitters)
+		if metal.debris.is_empty() and fx_node.count() == 0:
+			break
+	fx_node.free()
+	lv.free()
+	var bad: Array[String] = []
+	if max_alive > 70:
+		bad.append("max_alive=%d (> 70)" % max_alive)
+	if max_debris != 3:
+		bad.append("max_debris=%d (esp 3)" % max_debris)
+	if max_emitters != 3:
+		bad.append("max_emitters=%d (esp 3)" % max_emitters)
+	return true if bad.is_empty() else "; ".join(bad)

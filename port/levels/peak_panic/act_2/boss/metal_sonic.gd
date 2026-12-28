@@ -17,6 +17,7 @@ const SPAWN_BEHAVIOR := "metal_sonic_spawn"
 const OFF_BEHAVIOR := "metal_sonic_off"
 const CHARGE_BEHAVIOR := "metal_sonic_attack_start"
 const EXPLOSION_BIG := "Effects_Explosion01"
+const EXPLOSION_DEBRIS := "Effects_Explosion01_no_debris"
 const EXPLOSION_SMALL := "crabexplode 2"
 
 ## ENTER: 'Active 68' cruza el cielo. PLACE: Metal entra con la bomba. BOMB: la
@@ -384,7 +385,7 @@ func _step_debris(level: Node, view: Rect2i) -> void:
 	if debris_big_ticks >= C.METAL_DEBRIS_BIG_TICKS:
 		debris_big_ticks = 0
 		for d: Dictionary in visible:
-			effect_requested.emit(EXPLOSION_BIG, Vector2i(d["x"], d["y"]))
+			effect_requested.emit(EXPLOSION_DEBRIS, Vector2i(d["x"], d["y"]))
 	debris_small_ticks += 1
 	if debris_small_ticks >= C.METAL_DEBRIS_SMALL_TICKS:
 		debris_small_ticks = 0

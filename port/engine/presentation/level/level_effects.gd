@@ -159,7 +159,8 @@ const CHUNK_BOTTOM_MARGIN := 50
 
 # --- Efectos que piden los jefes y las escenas -------------------------------
 ## effect_requested: nombre del objeto de Fusion -> [handle, anim].
-const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4], "Boss Explosion": [645, 0],
+const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4],
+	"Effects_Explosion01_no_debris": [424, 4, false], "Boss Explosion": [645, 0],
 	"crabexplode1": [1074, 0], "crabexplode 2": [1643, 0],
 	"freezeblockbreak1": [1513, 0], "freezeblockbreak2": [1455, 0],
 	"freezeblockbreak3": [1484, 0], "freezeblockbreak4": [1522, 0]}
@@ -388,7 +389,9 @@ func _step_shake() -> void:
 ## escenas de zona.
 func _on_event_effect(effect_name: String, pos: Vector2i) -> void:
 	if EVENT_EFFECTS.has(effect_name):
-		_spawn(KIND_ONCE, EVENT_EFFECTS[effect_name][0], EVENT_EFFECTS[effect_name][1], pos)
+		var entry: Array = EVENT_EFFECTS[effect_name]
+		var with_debris: bool = entry[2] if entry.size() > 2 else true
+		_spawn(KIND_ONCE, entry[0], entry[1], pos, 0, with_debris)
 
 
 ## Elementos propios de los jefes (BossActor.effect_mirrors); el motor lleva su
@@ -653,7 +656,7 @@ func _drop_mirrors() -> void:
 
 # --- Efectos con edad propia -------------------------------------------------
 
-func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i, life := 0) -> void:
+func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i, life := 0, with_debris := true) -> void:
 	var fx := _new_fx(handle, anim, 0)
 	if fx == null:
 		return
@@ -666,7 +669,7 @@ func _spawn(kind: StringName, handle: int, anim: int, at: Vector2i, life := 0) -
 	# Hasta su primer tick() no se ve.
 	fx.sprite.visible = false
 	_timed.append(fx)
-	if handle == HANDLE_EXPLOSION:
+	if with_debris and handle == HANDLE_EXPLOSION:
 		_spawn_explosion_debris(at)
 
 
