@@ -16,6 +16,8 @@ const CHARGE_TYPE := "metal_sonic_charge"
 const SPAWN_BEHAVIOR := "metal_sonic_spawn"
 const OFF_BEHAVIOR := "metal_sonic_off"
 const CHARGE_BEHAVIOR := "metal_sonic_attack_start"
+const EXPLOSION_BIG := "Effects_Explosion01"
+const EXPLOSION_SMALL := "crabexplode 2"
 
 ## ENTER: 'Active 68' cruza el cielo. PLACE: Metal entra con la bomba. BOMB: la
 ## suelta. TURN: se gira. LEAVE: se va.
@@ -41,6 +43,8 @@ var bomb := {}
 ## {x, y} o vacío.
 var blast := {}
 var debris: Array[Dictionary] = []
+var debris_big_ticks := 0
+var debris_small_ticks := 0
 ## {p, x, y, rise, hit} o vacío.
 var charge := {}
 var shake_ticks := 0
@@ -139,7 +143,7 @@ func effect_mirrors() -> Array:
 			"x": blast["x"], "y": blast["y"]})
 	for d: Dictionary in debris:
 		out.append({"item": d, "handle": C.METAL_DEBRIS_HANDLE, "direction": DIR_RIGHT,
-			"x": d["x"], "y": d["y"]})
+			"x": d["x"], "y": d["y"], "anim": d["anim"], "angle": d["angle"]})
 	return out
 
 
@@ -165,6 +169,8 @@ func reset_fight() -> void:
 	bomb = {}
 	blast = {}
 	debris = []
+	debris_big_ticks = 0
+	debris_small_ticks = 0
 	charge = {}
 	shake_ticks = 0
 	shake = Vector2i.ZERO
@@ -311,7 +317,7 @@ func _step_bomb(level: Node, view: Rect2i) -> void:
 	if bomb["y"] > level.collision_map.height_px:
 		bomb = {}
 	elif level.collision_map != null and level.collision_map.is_solid_at(bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
-		_explode(level)
+		_explode(level, view)
 
 
 ## #118/#119/#127/#128. La posición de Fusion es entera: cada tick trunca.
@@ -325,18 +331,23 @@ func _fall_bomb() -> void:
 	bomb["angle"] = posmod(-(bomb["angle_5"] / C.METAL_BOMB_ANGLE_UNIT), 360)
 
 
-## #126: sacudida, sonido, restos y onda.
-func _explode(level: Node) -> void:
+## #126: sacudida, sonido, explosión en la bomba, 5 restos en (0, 20) y onda.
+func _explode(level: Node, view: Rect2i) -> void:
 	var at := Vector2i(bomb["x"], bomb["y"])
 	bomb = {}
 	shake_ticks = C.METAL_SHAKE_TICKS
 	sound_requested.emit(C.METAL_SOUND_IMPACT)
+	if view.has_point(at):
+		effect_requested.emit(EXPLOSION_BIG, at)
 	blast = {"x": at.x, "y": at.y}
+	var sy: int = at.y + C.METAL_DEBRIS_SPAWN_DY
 	for i in C.METAL_DEBRIS_COUNT:
 		var vx: int = level.next_random(C.METAL_DEBRIS_VX_RAND) - C.METAL_DEBRIS_VX_RAND / 2
 		var vy: int = C.METAL_DEBRIS_VY_BASE + level.next_random(C.METAL_DEBRIS_VY_RAND)
-		debris.append({"x": at.x, "y": at.y, "y_5": at.y * C.METAL_DEBRIS_FIFTHS, "vx": vx,
-			"vy_5": -vy * C.METAL_DEBRIS_FIFTHS})
+		var anim: int = level.next_random(C.METAL_DEBRIS_ANIMS)
+		var angle: int = level.next_random(C.METAL_DEBRIS_ANGLE_MOD)
+		debris.append({"x": at.x, "y": sy, "y_5": sy * C.METAL_DEBRIS_FIFTHS, "vx": vx,
+			"vy_5": -vy * C.METAL_DEBRIS_FIFTHS, "anim": anim, "angle": angle})
 
 
 ## #137: la onda lanza al primero que la toca y desaparece.
@@ -353,14 +364,36 @@ func _step_blast(level: Node) -> void:
 
 func _step_debris(level: Node, view: Rect2i) -> void:
 	var keep: Array[Dictionary] = []
+	var visible: Array[Dictionary] = []
 	for d: Dictionary in debris:
 		d["x"] += d["vx"]
 		d["y_5"] += d["vy_5"]
 		d["vy_5"] += C.METAL_DEBRIS_GRAVITY_5
 		d["y"] = floori(float(d["y_5"]) / C.METAL_DEBRIS_FIFTHS)
+		d["angle"] = (int(d["angle"]) + C.METAL_DEBRIS_SPIN) % C.METAL_DEBRIS_ANGLE_MOD
 		if d["y"] <= view.end.y + C.METAL_DEBRIS_MARGIN and d["y"] < level.collision_map.height_px:
 			keep.append(d)
+			if view.has_point(Vector2i(d["x"], d["y"])):
+				visible.append(d)
 	debris = keep
+	if debris.is_empty():
+		debris_big_ticks = 0
+		debris_small_ticks = 0
+		return
+	debris_big_ticks += 1
+	if debris_big_ticks >= C.METAL_DEBRIS_BIG_TICKS:
+		debris_big_ticks = 0
+		for d: Dictionary in visible:
+			effect_requested.emit(EXPLOSION_BIG, Vector2i(d["x"], d["y"]))
+	debris_small_ticks += 1
+	if debris_small_ticks >= C.METAL_DEBRIS_SMALL_TICKS:
+		debris_small_ticks = 0
+		if not visible.is_empty():
+			for i in C.METAL_DEBRIS_SMALL_COUNT:
+				var d: Dictionary = visible[i % visible.size()]
+				var dx: int = level.next_random(C.METAL_DEBRIS_SMALL_RAND) - C.METAL_DEBRIS_SMALL_RAND / 2
+				var dy: int = level.next_random(C.METAL_DEBRIS_SMALL_RAND) - C.METAL_DEBRIS_SMALL_RAND / 2
+				effect_requested.emit(EXPLOSION_SMALL, Vector2i(d["x"] + dx, d["y"] + dy))
 
 
 ## #313-#316: 'metal attack!' sube desde abajo en la x del jugador y lo derriba.
