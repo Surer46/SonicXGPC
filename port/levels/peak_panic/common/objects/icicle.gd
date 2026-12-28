@@ -42,6 +42,15 @@ func rect() -> Rect2i:
 	return Rect2i(x, y, C.PP_ICICLE_WIDTH, C.PP_ICICLE_HEIGHT)
 
 
+## Su raíz cuelga por detrás de la pieza del decorado que la sostiene: la vista
+## la busca donde nació, también cuando ya cayó.
+func visible_parts() -> Array:
+	var parts := super.visible_parts()
+	for part: Dictionary in parts:
+		part["behind_cover"] = Rect2i(spawn_x, spawn_y, C.PP_ICICLE_WIDTH, 1)
+	return parts
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
 	active = true
