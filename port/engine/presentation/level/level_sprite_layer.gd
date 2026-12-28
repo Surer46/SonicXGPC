@@ -191,11 +191,13 @@ func _center(e: Entry) -> void:
 
 
 ## Objeto del layout id con su hotspot en (px, py).
-func _put_at_hotspot(key: Variant, id: int, px: int, py: int, show: bool, anim := 0, direction := 0) -> void:
+func _put_at_hotspot(key: Variant, id: int, px: int, py: int, show: bool,
+		anim := 0, direction := 0, persistent := false) -> void:
 	var le: Variant = _layout.get(id)
 	if le == null:
 		return
-	_draw_entry(key, id, int(le["object_handle"]), int(le["layer"]), px, py, show, anim, direction)
+	_draw_entry(key, id, int(le["object_handle"]), int(le["layer"]), px, py, show, anim, direction,
+		Z_FROM_LAYER, persistent)
 
 
 ## Hotspot de un objeto del motor (que guarda el centro de su imagen del layout).
@@ -233,9 +235,9 @@ func _z_of(layer: int, handle: int, z_override: int) -> int:
 
 ## Crea o actualiza el sprite de key y avanza su animación.
 func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py: int, show: bool,
-		anim: int, direction: int, z_override := Z_FROM_LAYER) -> Entry:
+		anim: int, direction: int, z_override := Z_FROM_LAYER, persistent := false) -> Entry:
 	var z := _z_of(layer, handle, z_override)
-	var e := _ensure_entry(key, order, handle, z, false)
+	var e := _ensure_entry(key, order, handle, z, persistent)
 	e.seen = _pass
 	e.shown = show and e.data != null
 	if not e.shown:
@@ -366,6 +368,23 @@ func _near(px: int, py: int, reach: int) -> bool:
 		and py >= _near_rect.position.y - reach and py < _near_rect.end.y + reach
 
 
+## Oculta una entrada sin destruir su sprite ni alterar el orden del árbol.
+func _hide_entry(e: Entry) -> void:
+	e.shown = false
+	e.anim = -1
+	if e.vis:
+		e.sprite.visible = false
+		e.vis = false
+
+
+## Libera una entrada y su Sprite2D.
+func _free_entry(key: Variant, e: Entry) -> void:
+	remove_child(e.sprite)
+	e.sprite.free()
+	_entries.erase(key)
+	sprite_count -= 1
+
+
 ## Borra los sprites transitorios de lo que ya no está en el nivel.
 func _drop_unseen() -> void:
 	var i := _transient.size() - 1
@@ -375,10 +394,7 @@ func _drop_unseen() -> void:
 		if e == null:
 			_transient.remove_at(i)
 		elif e.seen != _pass:
-			remove_child(e.sprite)
-			e.sprite.free()
-			_entries.erase(key)
-			sprite_count -= 1
+			_free_entry(key, e)
 			_transient.remove_at(i)
 		i -= 1
 
