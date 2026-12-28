@@ -117,9 +117,13 @@ func test_conserva_lo_de_fuera_del_mapa_que_cuenta() -> Variant:
 			continue
 		var act := 1 if path == ACT_1 else 2
 		var outside: Array = []
+		var height_px: int = scene.level.collision_map.height_px
 		for e: Dictionary in scene.level.inert_objects:
-			if e["x"] < 0 or e["y"] < 0 or e["y"] >= scene.level.collision_map.height_px:
+			if e["x"] < 0 or e["y"] < 0 or e["y"] >= height_px:
 				outside.append(e["object"])
+		for o: ZoneObject in scene.level.zone_objects:
+			if o.spawn_x < 0 or o.spawn_y < 0 or o.spawn_y >= height_px:
+				outside.append(o.object_name)
 		for object: String in RULES.KEEP_OUTSIDE_MAP[act]:
 			if not object in outside:
 				errors += "acto %d sin %s; " % [act, object]

@@ -224,6 +224,7 @@ func test_golpes_rebotes_y_derrota() -> Variant:
 			[Vector2i(0, -43), 0, -0x500], [Vector2i(0, 39), 0, 0x400],
 			# Defecto #2202 corregido: izquierda y abajo, sale despedido hacia fuera.
 			[Vector2i(32, -28), 0x400, -0x500]]:
+		boss.fight_on = true  # en la presentación no cuentan (A459)
 		boss.invuln = 0
 		boss.cycle = 121
 		boss.facing_left = false
@@ -291,6 +292,10 @@ func test_las_esferas_danan_y_reaparecer_reinicia() -> Variant:
 		p.hurt = false
 		var orb: Dictionary = boss.orbs[0]
 		_place(p, Vector2i(orb["x"], orb["y"]))
+		boss._step_orb_damage(level)
+		if p.hurt:
+			errors += "la esfera daña en la presentación; "
+		boss.fight_on = true
 		boss._step_orb_damage(level)
 		if not p.hurt or p.rings != 0:
 			errors += "la esfera no daña; "

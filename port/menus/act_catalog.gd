@@ -40,7 +40,6 @@ const ZONES: Array[Dictionary] = [
 		"id": "peak_panic",
 		"nombre": "PEAK PANIC",
 		"miniatura": "res://assets/ui/zonas/peak_panic.png",
-		"en_desarrollo": true,
 		"actos": [
 			{"nombre": "ACT 1", "escena": "res://levels/peak_panic/act_1/peak_panic_1.tscn"},
 			{"nombre": "ACT 2", "escena": "res://levels/peak_panic/act_2/peak_panic_2.tscn"},

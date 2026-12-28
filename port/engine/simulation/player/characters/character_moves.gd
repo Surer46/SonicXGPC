@@ -18,6 +18,15 @@ var roll_height_radius := C.SONIC_ROLL_HEIGHT_RADIUS
 ## Fuerza de salto fuera y dentro del agua.
 var jump_force := C.JUMP_FORCE
 var uw_jump_force := C.UW_JUMP_FORCE
+## Forma Super (A467): velocidades y espera al transformarse. Aquí las de Tails y
+## Knuckles; Sonic pone las suyas.
+var super_top_speed := C.SUPER_TOP_SPEED
+var super_accel := C.SUPER_ACCEL
+var super_decel := C.SUPER_DECEL
+var super_uw_top_speed := C.SUPER_UW_TOP_SPEED
+var super_uw_accel := C.SUPER_UW_ACCEL
+var super_uw_decel := C.SUPER_UW_DECEL
+var super_transform_ticks := C.SUPER_TRANSFORM_TICKS
 
 ## Resultado de air_begin(): TAKEN se queda con el tick; LEAPT sigue con el aire
 ## normal, pero sin acción del personaje en este tick. POWERED: el personaje ya
@@ -34,6 +43,11 @@ enum AirStep { CONTINUE, TAKEN, LEAPT, POWERED }
 enum Pose { NONE, WALL_GRAB, PEELOUT_CHARGE, FLY, FLY_TIRED, SWIM, SWIM_TIRED,
 		GLIDE, GLIDE_FALL, SLIDE, LAND, GET_UP,
 		CLIMB_HOLD, CLIMB_UP, CLIMB_DOWN, CLIMB_LEDGE }
+
+
+## Fuerza de salto en forma Super fuera del agua: la normal.
+func super_jump_force() -> int:
+	return jump_force
 
 
 ## Al empezar el paso en el suelo. true si el personaje se queda con el tick.

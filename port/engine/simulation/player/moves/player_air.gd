@@ -14,7 +14,9 @@ static func jump(p: Player) -> bool:
 	var a := (p.ground_angle - C.ANGLE_RIGHT_ANGLE) & 0xFF
 	# Se SUMA a la velocidad que ya tenía (add.w d1,x_vel / add.w d0,y_vel).
 	# Sonic_Jump: d2 = $680; bajo el agua $380 ("btst #6,status / move.w #$380,d2").
-	var force := p.character.uw_jump_force if p.underwater else p.character.jump_force
+	var force := p.character.super_jump_force() if p.super_form.active else p.character.jump_force
+	if p.underwater:
+		force = p.character.uw_jump_force
 	p.xsp += (MdTrig.cos_md(a) * force) >> C.SUBPIXEL_SHIFT
 	p.ysp += (MdTrig.sin_md(a) * force) >> C.SUBPIXEL_SHIFT
 	p.grounded = false
@@ -132,7 +134,7 @@ static func _jump_height(p: Player, input: InputState) -> void:
 static func chg_jump_dir(p: Player, input: InputState) -> void:
 	if p.rolljumping:
 		return
-	var acc := C.UW_AIR_ACCEL if p.underwater else (C.SHOES_AIR_ACCEL if p.speed_shoes else C.AIR_ACCEL)
+	var acc := PlayerSpeeds.air_accel(p)
 	var top := PlayerSpeeds.top_speed(p)
 	if input.left:
 		p.facing_left = true
