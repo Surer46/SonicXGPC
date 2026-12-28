@@ -10,6 +10,10 @@ var root: Node2D = null
 var stick_node: Node2D = null
 var stick_knob: Sprite2D = null
 var stick_arrows: Dictionary = {}
+## "up_left"… -> Sprite2D; solo en los estilos con diagonal propia.
+var stick_diagonals: Dictionary = {}
+## Estilo cuyas imágenes están puestas (TouchStyle).
+var style := TouchStyle.DEFAULT
 var stick_rect := Rect2i()
 ## Área segura para las posiciones de fábrica (A167).
 var safe_rect := Rect2i()
@@ -46,14 +50,62 @@ func build(host: Node, root_name: String) -> void:
 	stick_node.name = "Stick"
 	root.add_child(stick_node)
 
-	make_sprite("Base", load_texture(TouchLayout.STICK_TEXTURES["base"]), stick_node)
-	stick_knob = make_sprite("Knob", load_texture(TouchLayout.STICK_TEXTURES["knob"]), stick_node)
+	make_sprite("Base", null, stick_node)
+	stick_knob = make_sprite("Knob", null, stick_node)
 
 	# Flechas añadidas después de la perilla para quedar encima de todo.
 	for dir_name in ["up", "down", "left", "right"]:
-		var arrow := make_sprite("Arrow_%s" % dir_name, load_texture(TouchLayout.STICK_TEXTURES[dir_name]), stick_node)
+		var arrow := make_sprite("Arrow_%s" % dir_name, null, stick_node)
 		arrow.visible = false
 		stick_arrows[dir_name] = arrow
+	apply_style()
+
+
+func style_changed() -> bool:
+	return TouchStyle.sanitize(current_settings().touch_style) != style
+
+
+## Pone en la palanca las imágenes del estilo elegido.
+func apply_style() -> void:
+	style = TouchStyle.sanitize(current_settings().touch_style)
+	if stick_node == null:
+		return
+	(stick_node.get_node("Base") as Sprite2D).texture = texture(TouchLayout.STICK_TEXTURES["base"])
+	stick_knob.texture = texture(TouchLayout.STICK_TEXTURES["knob"])
+	for dir_name: String in stick_arrows:
+		(stick_arrows[dir_name] as Sprite2D).texture = texture(TouchLayout.STICK_TEXTURES[dir_name])
+	for sprite: Sprite2D in stick_diagonals.values():
+		sprite.visible = false
+	if not bool(TouchStyle.data(style)["diagonals"]):
+		return
+	for vertical: String in ["up", "down"]:
+		for horizontal: String in ["left", "right"]:
+			var key := "%s_%s" % [vertical, horizontal]
+			if not stick_diagonals.has(key):
+				stick_diagonals[key] = make_sprite("Diagonal_" + key, null, stick_node)
+				(stick_diagonals[key] as Sprite2D).visible = false
+			(stick_diagonals[key] as Sprite2D).texture = load_texture(
+					TouchStyle.diagonal_path(style, vertical, horizontal))
+
+
+## Imagen del estilo actual para la de fábrica base_path.
+func texture(base_path: String) -> Texture2D:
+	return load_texture(TouchStyle.path(style, base_path))
+
+
+## Enciende la palanca según las direcciones activas: en diagonal, la pieza
+## propia del estilo si la tiene, y si no sus dos flechas.
+func light_stick(active: Dictionary) -> void:
+	var up := bool(active.get("up", false))
+	var left := bool(active.get("left", false))
+	var diagonal := ""
+	if bool(TouchStyle.data(style)["diagonals"]) \
+			and up != bool(active.get("down", false)) and left != bool(active.get("right", false)):
+		diagonal = "%s_%s" % ["up" if up else "down", "left" if left else "right"]
+	for dir_name: String in stick_arrows:
+		(stick_arrows[dir_name] as Sprite2D).visible = diagonal == "" and bool(active.get(dir_name, false))
+	for key: String in stick_diagonals:
+		(stick_diagonals[key] as Sprite2D).visible = key == diagonal
 
 
 ## Deshace build() y la copia en alta definición.
@@ -68,11 +120,16 @@ func clear(host: Node) -> void:
 	stick_node = null
 	stick_knob = null
 	stick_arrows.clear()
+	stick_diagonals.clear()
 
 
 ## covers: lo que se dibuja por encima de los controles.
 func mirror(covers: Callable) -> void:
-	hd_mirror = HdLayer.Mirror.new(root, TouchLayout.hd_piece, covers)
+	hd_mirror = HdLayer.Mirror.new(root, _hd_piece, covers)
+
+
+func _hd_piece(sprite: Sprite2D) -> Dictionary:
+	return TouchStyle.hd_piece(style, sprite)
 
 
 func release_mirror() -> void:

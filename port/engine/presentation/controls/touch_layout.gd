@@ -150,6 +150,8 @@ const HD_PIECES_PATHS: Array[String] = [HD_DIR + "piezas.json", HD_DIR + "piezas
 
 static var _hd_pieces: Dictionary = {}
 static var _hd_loaded := false
+## Carpetas de estilo ya leídas: solo se cargan las que se usan (A506).
+static var _hd_dirs: Array[String] = []
 
 
 ## {texture, rect} en alta definición de lo que muestra sprite, con rect en sus
@@ -169,13 +171,20 @@ static func _load_hd_pieces() -> void:
 			_load_hd_list(path)
 
 
-static func _load_hd_list(path: String) -> void:
+## Añade las piezas de una carpeta de estilo (relativa a HD_DIR y TEXTURE_DIR).
+static func load_hd_dir(subdir: String) -> void:
+	if not _hd_dirs.has(subdir):
+		_hd_dirs.append(subdir)
+		_load_hd_list(HD_DIR + subdir + "piezas.json", subdir)
+
+
+static func _load_hd_list(path: String, subdir := "") -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(data) != TYPE_DICTIONARY:
 		push_error("TouchLayout: no se pudo leer %s" % path)
 		return
 	for piece: Dictionary in (data["piezas"] as Dictionary).values():
-		var file := str(piece["archivo"])
+		var file := subdir + str(piece["archivo"])
 		if not ResourceLoader.exists(HD_DIR + file):
 			push_error("TouchLayout: falta la imagen %s" % (HD_DIR + file))
 			continue

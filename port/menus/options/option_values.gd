@@ -51,6 +51,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return str(UserSettings.sanitize_volume(s.sfx_volume))
 		"stick_mode":
 			return "DIRECTIONAL" if s.touch_stick_mode == TouchLayout.StickMode.DIRECTIONAL else "FREE"
+		"control_style":
+			return str(TouchStyle.data(s.touch_style)["label"])
 		"button_size", "opacity":
 			return str(number(s, row_id))
 		"interface":
@@ -170,6 +172,10 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 				if s.touch_stick_mode == TouchLayout.StickMode.FREE
 				else TouchLayout.StickMode.FREE
 			)
+		"control_style":
+			var styles := TouchStyle.STYLES.keys()
+			var index := styles.find(TouchStyle.sanitize(s.touch_style)) + (-1 if delta < 0 else 1)
+			s.touch_style = str(styles[posmod(index, styles.size())])
 		"interface":
 			var count := UserSettings.InterfaceMode.size()
 			s.interface_mode = posmod(

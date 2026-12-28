@@ -209,6 +209,7 @@ static func _touch_control_rows(
 		_button_row("move_hud", LABEL_MOVE_HUD),
 		_bar_row(settings, "button_size", "BUTTON SIZE"),
 		_bar_row(settings, "opacity", "OPACITY"),
+		_value_row(settings, "control_style", "CONTROLS STYLE"),
 		_value_row(settings, "stick_mode", "STICK"),
 		_button_row("reset", "RESET TOUCH" if has_table else "RESET"),
 	]
@@ -241,6 +242,10 @@ static func _value_row(settings: UserSettings, id: String, label: String) -> Dic
 		widest = "DIRECTIONAL"
 	elif id == "fps_position":
 		widest = "BOTTOM RIGHT"
+	elif id == "control_style":
+		for style: Dictionary in TouchStyle.STYLES.values():
+			if str(style["label"]).length() > widest.length():
+				widest = str(style["label"])
 	elif id == "background_style":
 		widest = "ORIGINAL"
 	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}

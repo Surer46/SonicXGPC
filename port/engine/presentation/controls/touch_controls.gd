@@ -13,6 +13,7 @@ signal action_pressed(action: StringName)
 
 const C = preload("res://engine/physics_constants.gd")
 const TOUCH_LAYER := 15
+const PAUSE_ID := "pause"
 const STICK_ACTIONS := {
 	"up": &"move_up",
 	"down": &"move_down",
@@ -97,6 +98,10 @@ func setup(p_view_size: Vector2i = UiStyle.MENU_VIEW_WIDE, p_settings: UserSetti
 func apply_settings() -> void:
 	if not _setup_done:
 		return
+	# Otro estilo: fuera dedos y acciones antes de cambiar las imágenes (A506).
+	if _rig.style_changed():
+		release_all()
+		_rig.apply_style()
 	_rig.apply_opacity()
 	_apply_layout()
 	_sync_visibility()
@@ -184,8 +189,8 @@ func _refresh_button(entry: Dictionary) -> void:
 	if not enabled:
 		(entry["fingers"] as Array).clear()
 	entry["enabled"] = enabled
-	entry["tex_normal"] = _rig.load_texture(paths[0])
-	entry["tex_pressed"] = _rig.load_texture(paths[1])
+	entry["tex_normal"] = _rig.texture(paths[0])
+	entry["tex_pressed"] = _rig.texture(paths[1])
 	(entry["sprite"] as Sprite2D).visible = true if preview_mode else enabled
 	_sync_button_state(entry)
 
@@ -341,7 +346,8 @@ func _build_nodes() -> void:
 		var id := str(def["id"])
 		_buttons[id] = {
 			"def": def,
-			"sprite": _rig.make_sprite("Button_%s" % id, null, _rig.root),
+			# La pausa va fuera de la raíz: su opacidad depende del estilo.
+			"sprite": _rig.make_sprite("Button_%s" % id, null, self if id == PAUSE_ID else _rig.root),
 			"tex_normal": null,
 			"tex_pressed": null,
 			"fingers": [],
@@ -395,11 +401,22 @@ func _apply_layout() -> void:
 		entry["rect"] = b_rect
 		sprite.position = Vector2(b_rect.position)
 		sprite.scale = Vector2(b_scale, b_scale)
+		if id == PAUSE_ID:
+			_style_pause(sprite, b_scale, s)
 
 	# Cambió la disposición o el modo: sin animación pendiente (A194, A223).
 	# No se toca la dirección activa: el dedo y las acciones siguen como estaban.
 	_rig.relayout_stick()
 	_update_stick_visuals()
+
+
+## Tamaño de dibujo y opacidad de la pausa, que son datos del estilo (A506).
+func _style_pause(sprite: Sprite2D, piece_scale: float, s: UserSettings) -> void:
+	var style := TouchStyle.data(_rig.style)
+	sprite.scale = Vector2.ONE * piece_scale * float(style["pause_scale"])
+	sprite.offset = style["pause_offset"]
+	sprite.modulate.a = 1.0 if bool(style["opaque_pause"]) \
+			else clampf(float(s.touch_opacity) / 100.0, 0.0, 1.0)
 
 
 ## Sitio de fábrica de una pieza, anclado a los bordes del área segura; lo
@@ -525,8 +542,8 @@ func _apply_stick_dirs(next_dirs: Dictionary) -> void:
 func _update_stick_visuals() -> void:
 	_rig.draw_knob()
 	var preview_directional := preview_mode and _rig.is_directional()
-	for dir_name in _rig.stick_arrows.keys():
-		(_rig.stick_arrows[dir_name] as Sprite2D).visible = preview_directional or bool(_stick_dirs.get(dir_name, false))
+	_rig.light_stick({"up": true, "down": true, "left": true, "right": true} if preview_directional
+			else _stick_dirs)
 
 
 func _sync_button_state(entry: Dictionary) -> void:
