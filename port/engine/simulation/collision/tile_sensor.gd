@@ -24,25 +24,32 @@ static func find_floor(map: LevelCollisionMap, layer: int, vertical: bool, along
 	var h := tile_h(map, layer, vertical, along, across, flip, top, angle_out)
 	var c := along & C.TILE_MASK
 	if h == 0:
-		return find_floor2(map, layer, vertical, along + dir, across, flip, top, angle_out) + C.TILE_SIZE
+		return find_floor2(map, layer, vertical, along + dir, across, flip, top, angle_out, true) + C.TILE_SIZE
 	if h == C.TILE_SIZE:
 		return find_floor2(map, layer, vertical, along - dir, across, flip, top, angle_out) - C.TILE_SIZE
 	if h > 0:
 		return C.TILE_MASK - (h + c)
 	if c + h >= 0:
-		return find_floor2(map, layer, vertical, along + dir, across, flip, top, angle_out) + C.TILE_SIZE
+		return find_floor2(map, layer, vertical, along + dir, across, flip, top, angle_out, true) + C.TILE_SIZE
 	return find_floor2(map, layer, vertical, along - dir, across, flip, top, angle_out) - C.TILE_SIZE
 
 
-## FindFloor2 / FindWall2: la celda vecina, sin seguir buscando.
-static func find_floor2(map: LevelCollisionMap, layer: int, vertical: bool, along: int, across: int, flip: bool, top: bool, angle_out: Array) -> int:
+## FindFloor2 / FindWall2: la celda vecina, sin seguir buscando. ahead: la celda
+## que está delante del sensor.
+##
+## A487 (se aparta de S2): si el sólido de la celda de delante empieza en su
+## borde cercano (h < 0), su cara se ve siempre. S2 solo la ve si el sólido
+## llega a la posición del sensor dentro de la celda (c + h < 0), y así pierde
+## la cara de abajo de una banda fina (en S2 esa celda iría volteada). Los
+## sensores de empuje y de pared en el aire (anchos sin top) siguen como en S2.
+static func find_floor2(map: LevelCollisionMap, layer: int, vertical: bool, along: int, across: int, flip: bool, top: bool, angle_out: Array, ahead := false) -> int:
 	var h := tile_h(map, layer, vertical, along, across, flip, top, angle_out)
 	var c := along & C.TILE_MASK
 	if h == 0:
 		return C.TILE_MASK - c
 	if h > 0:
 		return C.TILE_MASK - (h + c)
-	if c + h >= 0:
+	if c + h >= 0 and not (ahead and (vertical or top)):
 		return C.TILE_MASK - c
 	return -c - 1
 
