@@ -42,13 +42,13 @@ func _emitter(level: Level, object_name: String) -> ICER.Emitter:
 	return null
 
 
-## Soplo quieto puesto a mano en el primer hueco de subida de e.
+## Soplo quieto puesto a mano en el primer hueco de e.
 func _place_puff(e: ICER.Emitter, px: int, py: int, age := 0) -> ICER.Puff:
 	var puff := ICER.Puff.new()
 	puff.x_sub = px << C.SUBPIXEL_SHIFT
 	puff.y_sub = py << C.SUBPIXEL_SHIFT
 	puff.age = age
-	e.rising[0] = puff
+	e.slots[0] = puff
 	return puff
 
 
@@ -72,6 +72,7 @@ func test_claim_toma_los_objetos_de_cada_acto() -> Variant:
 func test_soplo_reloj_velocidad_y_edad() -> Variant:
 	var level := _level(1)
 	var e := _emitter(level, "icer1")
+	var eu := _emitter(level, "icerup2")
 	var born: Array = []
 	for t in 260:
 		var before := e._serial
@@ -83,21 +84,24 @@ func test_soplo_reloj_velocidad_y_edad() -> Variant:
 	var want: Array = []
 	for t in 260:
 		var c := t % 241
-		if t % 4 == 0 and ((c > 20 and c < 100) or (c > 140 and c < 220)):
+		if t % 4 == 0 and c > 140 and c < 220:
 			want.append(t)
 	e.reset_spawn()
+	eu.reset_spawn()
 	level._tick_count = 24
+	eu.step(level)
+	level._tick_count = 144
 	e.step(level)
-	var up: ICER.Puff = e.rising[0]
-	var down: ICER.Puff = e.falling[0]
+	var up: ICER.Puff = eu.slots[0]
+	var down: ICER.Puff = e.slots[0]
 	var bad: Array = []
 	if born != want:
 		bad.append("soplos en %s" % [born.slice(0, 6)])
 	if up == null or down == null:
 		level.free()
 		return "no sopla"
-	if up.y() != e.y - 5 or down.y() != e.y + 5 or up.x() != e.x:
-		bad.append("nace en %d / %d" % [up.y() - e.y, down.y() - e.y])
+	if up.y() != eu.y - 5 or down.y() != e.y + 5 or up.x() != eu.x:
+		bad.append("nace en %d / %d" % [up.y() - eu.y, down.y() - e.y])
 	if not up.direction in [7, 8, 9] or not down.direction in [23, 24, 25] or up.speed < 12 or up.speed > 23:
 		bad.append("dirección %d/%d speed %d" % [up.direction, down.direction, up.speed])
 	up.direction = 8
@@ -105,18 +109,18 @@ func test_soplo_reloj_velocidad_y_edad() -> Variant:
 	var y0 := up.y_sub
 	level._tick_count = 0
 	for t in 33:
-		e.step(level)
+		eu.step(level)
 	if y0 - up.y_sub != 33 * 16 * 32 or up.age != 0:
 		bad.append("33 ticks: %d sub, A %d" % [y0 - up.y_sub, up.age])
-	e.step(level)
+	eu.step(level)
 	if up.age != 8:
 		bad.append("fotograma 4: A %d" % up.age)
 	for t in 15:
-		e.step(level)
-	if up.age != 128 or e.rising[0] == null:
+		eu.step(level)
+	if up.age != 128 or eu.slots[0] == null:
 		bad.append("A %d antes de borrarse" % up.age)
-	e.step(level)
-	if e.rising[0] != null:
+	eu.step(level)
+	if eu.slots[0] != null:
 		bad.append("no se borra con A > 128")
 	level.free()
 	return true if bad.is_empty() else str(bad)
@@ -131,7 +135,7 @@ func test_soplos_y_bloque_se_dibujan() -> Variant:
 		view.culling = false
 		view.setup(level)
 		var p := level.add_start_player(ReplayInput.new())
-		var e := _emitter(level, "icer1")
+		var e := _emitter(level, "icerup1")
 		_place_puff(e, p.pixel_x(), p.pixel_y())
 		var block := _block(level)
 		block.step(level)
@@ -167,13 +171,13 @@ func test_congela_retrocede_y_suelta() -> Variant:
 		bad.append("congela un soplo con A 32")
 	_place_puff(e, p.pixel_x(), p.pixel_y(), 31)
 	block.step(level)
-	if not p.frozen or p.visible or not p.hurt:
+	if not p.frozen or not p.visible or not p.hurt:
 		bad.append("congelado %s visible %s herido %s" % [p.frozen, p.visible, p.hurt])
 	if p.xsp != -563 or p.ysp != -1075 or p.rings != 7:
 		bad.append("retroceso %d %d anillos %d" % [p.xsp, p.ysp, p.rings])
 	if log != ["IcerFreeze"]:
 		bad.append("sonidos %s" % [log])
-	e.rising[0] = null
+	e.slots[0] = null
 	# Otro golpe congelado tampoco quita anillos.
 	p.hurt = false
 	p.ice_knocked = false
@@ -246,7 +250,7 @@ func test_piston_sube_cae_y_golpea() -> Variant:
 	piston.step(level)
 	if piston.c_sub != -384 + 2 * 38:
 		bad.append("un soplo frenado empuja otra vez: C %d" % piston.c_sub)
-	e.rising[0] = null
+	e.slots[0] = null
 	var top := piston.y
 	for i in 100:
 		piston.step(level)
