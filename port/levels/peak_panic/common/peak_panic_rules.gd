@@ -35,6 +35,7 @@ const LAYOUT_FIXES := {
 const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
 const PARALLAX := preload("res://levels/peak_panic/common/peak_panic_parallax.gd")
+const SWING := preload("res://levels/peak_panic/act_2/objects/swing.gd")
 ## Objetos que salen en los dos actos, en el orden en que se avanzan y se dibujan.
 const COMMON_OBJECTS: Array[Script] = [
 	preload("res://levels/peak_panic/common/objects/icicle.gd"),
@@ -54,7 +55,7 @@ const ACT_OBJECTS := {
 	2: [
 		preload("res://levels/peak_panic/act_2/objects/fluffy_cloud.gd"),
 		preload("res://levels/peak_panic/act_2/objects/pendulum_ball.gd"),
-		preload("res://levels/peak_panic/act_2/objects/swing.gd"),
+		SWING,
 		preload("res://levels/peak_panic/act_2/objects/water_currents.gd"),
 		preload("res://levels/peak_panic/act_2/objects/launcher.gd"),
 		preload("res://levels/peak_panic/common/objects/snowfall.gd"),
@@ -110,6 +111,8 @@ func create_objects(inert: Array, params: Dictionary) -> Array:
 	var out: Array = []
 	for script: Script in COMMON_OBJECTS + ACT_OBJECTS[act]:
 		out.append_array(script.claim(inert, params))
+	if act == 2:
+		SWING.attach_layout(out, JSON.parse_string(FileAccess.get_file_as_string(layout_path())))
 	return out
 
 

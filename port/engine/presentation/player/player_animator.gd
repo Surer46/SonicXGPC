@@ -305,6 +305,11 @@ func tick() -> void:
 	var held := skin.fixed_frame(p, anim)
 	if held != PlayerSkin.NO_ANIM:
 		frame = held
+	# Quien va sujeto no espera ni se impacienta: la primera imagen, fija.
+	if p.held_still and anim == ANIM_IDLE:
+		frame = 0
+		accumulator = 0
+		frame_hold = 0
 	rotation_angle = _update_rotation(p, anim)
 	_place(p, current_direction())
 	_draw_tail(p, true)
