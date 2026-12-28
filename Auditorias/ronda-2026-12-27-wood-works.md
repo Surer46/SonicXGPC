@@ -1,8 +1,8 @@
 # Ronda wood-works
 
-- **Tareas:** 23 · cerradas 18 · por revisar 0 · en curso o en cola 5
-- **Tokens de la ronda:** 5 366 393
-- **Actualizado:** 2026-12-27 18:53
+- **Tareas:** 24 · cerradas 21 · por revisar 0 · en curso o en cola 3
+- **Tokens de la ronda:** 5 985 687
+- **Actualizado:** 2026-12-27 20:12
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -26,6 +26,7 @@
 | T442 | A452: Wood Works: Fang del Acto 2 (solo Knuckles) | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T442.md) |
 | T448 | A450: Wood Works: jefe Eggman del Acto 1 | en cola | Claude Code | 1 | 256 402 | 21783 files changed, 1236612 insertions(+), 10803 deletions(-) | [auditoría](auditoria-2026-12-27-T448.md) |
 | T449 | A451: Wood Works: jefe Eggman del Acto 2 | en cola | Claude Code 2 | 1 | 267 192 | 21762 files changed, 1233255 insertions(+), 10799 deletions(-) | [auditoría](auditoria-2026-12-27-T449.md) |
-| T450 | A452: Wood Works: Fang del Acto 2 (solo Knuckles) | corriendo | Claude Code | 1 | 0 | 21799 files changed, 1239877 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T450.md) |
-| T463 | A470: Wood Works: corrientes de agua como las de aceite de Oil Ocean | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T463.md) |
-| T467 | A474: limpieza: lo repetido entre los enemigos de Wood Works, a un solo sitio | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T467.md) |
+| T450 | A452: Wood Works: Fang del Acto 2 (solo Knuckles) | aceptada | Claude Code | 1 | 268 486 | 21801 files changed, 1240684 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T450.md) |
+| T463 | A470: Wood Works: corrientes de agua como las de aceite de Oil Ocean | aceptada | Claude Code 2 | 1 | 170 980 | 22190 files changed, 1300489 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T463.md) |
+| T467 | A474: limpieza: lo repetido entre los enemigos de Wood Works, a un solo sitio | aceptada | Neon | 1 | 179 828 | 22199 files changed, 1301852 insertions(+), 10811 deletions(-) | [auditoría](auditoria-2026-12-27-T467.md) |
+| T471 | A478: el pistón y el destello del Eggman de Wood Works 1 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T471.md) |
