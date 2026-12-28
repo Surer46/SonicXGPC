@@ -8,6 +8,9 @@ extends RefCounted
 ## El objeto no dibuja nada en ese estado.
 const NO_ANIM := -1
 
+## PlayerAnimationData.Direction -> edge_line().
+static var _edge_lines := {}
+
 ## Objeto Active del cuerpo.
 var body_handle := PlayerArt.SONIC_HANDLE
 ## Objeto Active de las colas; 0 = no tiene.
@@ -34,6 +37,54 @@ func aligns_feet(state: int) -> bool:
 ## de la imagen (PlayerAnimator.foot_line).
 func foot_line_override(_state: int) -> int:
 	return NO_ANIM
+
+
+## true si en el suelo el dibujo se apoya por la recta de su borde inferior
+## (edge_line), girado hasta quedar paralelo a la pendiente (A483: la tabla).
+func rests_on_edge(_state: int) -> bool:
+	return false
+
+
+## Recta del borde inferior opaco, en px desde el hotspot: x = pendiente
+## (positiva si baja hacia la derecha), y = altura bajo el hotspot (primera fila
+## libre, como foot_line). Ajuste por medianas: no lo mueven las puntas.
+static func edge_line(d: PlayerAnimationData.Direction) -> Vector2:
+	if _edge_lines.has(d):
+		return _edge_lines[d]
+	var points: Array[Vector2] = []
+	var slopes: Array[float] = []
+	for i in d.frame_count():
+		var bottom := _bottom_points(d, i)
+		var half := bottom.size() / 2
+		for k in bottom.size() - half:
+			var step := bottom[k + half] - bottom[k]
+			slopes.append(step.y / step.x)
+		points.append_array(bottom)
+	slopes.sort()
+	var slope := slopes[slopes.size() / 2]
+	var heights: Array[float] = []
+	for point in points:
+		heights.append(point.y - slope * point.x)
+	heights.sort()
+	var line := Vector2(slope, heights[heights.size() / 2])
+	_edge_lines[d] = line
+	return line
+
+
+## Borde inferior de la imagen, un punto por columna opaca, desde el hotspot.
+static func _bottom_points(d: PlayerAnimationData.Direction, index: int) -> Array[Vector2]:
+	var image := d.textures[index].get_image()
+	if image.is_compressed():
+		image.decompress()
+	var used := image.get_used_rect()
+	var origin := Vector2(d.hotspots[index])
+	var points: Array[Vector2] = []
+	for x in range(used.position.x, used.end.x):
+		for y in range(used.end.y - 1, used.position.y - 1, -1):
+			if image.get_pixel(x, y).a > 0.0:
+				points.append(Vector2(x + 0.5, y + 1) - origin)
+				break
+	return points
 
 
 ## Imagen que se dibuja en ese estado en lugar de la del ritmo; NO_ANIM = anima.
