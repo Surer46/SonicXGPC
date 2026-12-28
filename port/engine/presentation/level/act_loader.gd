@@ -105,6 +105,7 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 		Stage.OBJECTS_BEGIN:
 			_scene.objects_view = OBJECTS_SCRIPT.new()
 			_scene.objects_view.name = "Objects"
+			_scene.objects_view.decor = _scene.decor
 			_scene.add_child(_scene.objects_view)
 			if not _scene.objects_view.begin_setup(_scene.level):
 				push_warning("%s: no se pudo construir la vista de objetos" % _act_name)

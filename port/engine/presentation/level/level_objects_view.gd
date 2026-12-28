@@ -355,6 +355,10 @@ func clear() -> void:
 	if _level != null and is_instance_valid(_level) \
 			and _level.lost_ring_collected.is_connected(_on_lost_ring_collected):
 		_level.lost_ring_collected.disconnect(_on_lost_ring_collected)
+	# Los sprites metidos en el decorado no son hijos de la vista.
+	for e: Entry in _entries.values():
+		if is_instance_valid(e.sprite) and e.sprite.get_parent() != self:
+			e.sprite.free()
 	for c in get_children():
 		remove_child(c)
 		c.free()
@@ -893,6 +897,8 @@ func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 	var drawn: Entry = _entries.get(key)
 	if drawn == null:
 		return null
+	if part.has("behind_cover"):
+		_tuck_behind_cover(drawn, int(_layout[part["id"]]["layer"]), part["behind_cover"])
 	if part.has("alpha"):
 		drawn.sprite.modulate.a = clampf(float(part["alpha"]), 0.0, 1.0)
 	# Fusion gira al revés que Godot.
