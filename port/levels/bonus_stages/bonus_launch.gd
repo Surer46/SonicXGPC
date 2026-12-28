@@ -17,15 +17,15 @@ var turn_deg := 0
 ## Escala del personaje y del escudo; mayor que 1 pasa delante de todo.
 var scale := 1.0
 
-var _heading_units := 0
-
-
+## Rumbo y velocidad se ponen una sola vez (B1 #267, #268); luego el rozamiento
+## del vuelo gasta la velocidad durante la vuelta.
 func start(flight: BonusFlight) -> void:
 	if active:
 		return
 	active = true
 	turn_deg = 0
-	_heading_units = flight.angle_units_for(180 if flight.horizontal_sign() < 0 else 0)
+	flight.angle_units = flight.angle_units_for(180 if flight.horizontal_sign() < 0 else 0)
+	flight.speed = _C.BONUS_LAUNCH_SPEED
 	flight.launching = true
 	flight.start_boost_animation()
 	started.emit()
@@ -34,9 +34,6 @@ func start(flight: BonusFlight) -> void:
 func step(flight: BonusFlight) -> void:
 	if not active:
 		return
-	# Rumbo y velocidad se sostienen: el rozamiento del vuelo no los gasta.
-	flight.angle_units = _heading_units
-	flight.speed = _C.BONUS_LAUNCH_SPEED
 	turn_deg += _C.BONUS_LAUNCH_ANGLE_STEP
 	var lift := sin(deg_to_rad(_C.BONUS_LAUNCH_LIFT_FREQUENCY * turn_deg))
 	flight.y_sub -= roundi(lift * _C.BONUS_LAUNCH_LIFT_PX * _C.SUBPIXELS_PER_PIXEL)

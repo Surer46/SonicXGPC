@@ -42,7 +42,7 @@ func test_cada_tipo_en_los_dos_sentidos() -> Variant:
 			if seen != ([type] if good else []) or hoop.collected != good:
 				return "%s a %d: señales %s" % [type, degrees, seen]
 			var launches := good and type == "CircleGetE"
-			var speed := 400 if good and not launches else 300
+			var speed := 900 if launches else (400 if good else 300)
 			var anim := BonusFlight.ANIM_BOOST if good else BonusFlight.ANIM_FLY
 			if launch.active != launches or f.speed != speed or f.anim != anim:
 				return "%s a %d: lanza=%s v=%d anim=%d" % [type, degrees, launch.active,
@@ -130,14 +130,20 @@ func test_lanzamiento_tick_a_tick() -> Variant:
 		var x := f.x_sub
 		var y := f.y_sub
 		var input := InputState.make(true, false, false, true, true, true)
+		# v = 9 solo al empezar; después la gasta el rozamiento (0,05, hasta 4).
+		var speed := 900
 		for n in range(1, 121):
 			if n > 1:
 				f.step(input)
-				x += side * 9 * 256
+				x += side * roundi(speed * 256 / 100.0)
+				if speed > 400:
+					speed -= 5
 			launch.step(f)
+			if n == 101 and f.speed != 400:
+				return "tras 100 ticks de vuelo v=%d" % f.speed
 			y -= roundi(sin(deg_to_rad(6.0 * n)) * 512.0)
 			var scale := 1.0 if n == 120 else 1.0 + sin(deg_to_rad(3.0 * n)) / 2.0
-			if (f.x_sub != x or f.y_sub != y or f.speed != 900 or f.angle_degrees() != heading
+			if (f.x_sub != x or f.y_sub != y or f.speed != speed or f.angle_degrees() != heading
 					or absf(launch.scale - scale) > 0.0001 or launch.active != (n < 120)
 					or f.has_control() != (n == 120)):
 				return "desde %d, tick %d: (%d, %d)/(%d, %d) v=%d a=%f s=%f" % [start_deg, n,
@@ -146,7 +152,7 @@ func test_lanzamiento_tick_a_tick() -> Variant:
 			return "señales %s, y=%d" % [log_, y]
 		launch.step(f)
 		f.step(InputState.make(false, true, false, false))
-		if f.speed != 895 or f.angle_degrees() == heading:
+		if f.speed != 400 or f.angle_degrees() == heading:
 			return "no vuelve el control: v=%d a=%f" % [f.speed, f.angle_degrees()]
 	return true
 
