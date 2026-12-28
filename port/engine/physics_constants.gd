@@ -3188,19 +3188,16 @@ const ANGLE_GROUND_THICKNESS := 12
 
 # --- Toboganes, chorros, agua al tocar y ascensor de agua (A444) ---
 
-## Cajas relativas al hotspot: 'Rushing water' (164 x 92, hotspot 0,0),
-## 'Rushing water 2' (hotspot 163,0) y sus salidas (32 x 32, hotspot 16,16).
+## Cajas relativas al hotspot: 'Rushing water' (164 x 92, hotspot 0,0) y
+## 'Rushing water 2' (hotspot 163,0).
 const SLIDE_RIGHT_BOX := Rect2i(0, 0, 164, 92)
 const SLIDE_LEFT_BOX := Rect2i(-163, 0, 164, 92)
-const SLIDE_EXIT_BOX := Rect2i(-16, -16, 32, 32)
-## A1 #1614/#1615, A2 #1791/#1792: vx +- 0,42 mientras no llegue a 4.
+## A470: como OilSlides de Sonic 2 y la arena de Sandopolis, gsp va hacia 8
+## px/tick y izquierda/derecha no responden 5 ticks al salir. La aceleración es
+## la del original (A1 #1614/#1615, A2 #1791/#1792: 0,42).
 const SLIDE_ACCEL := 108
-const SLIDE_PUSH_SPEED := 0x400
-## A1 #1612/#1613, A2 #1789/#1790: con |vx| >= 6 se recorta a 6.
-const SLIDE_MAX_SPEED := 0x600
-## A1 #1616/#1617, A2 #1793/#1794: salida con vx = +-4 y vy = -4.
-const SLIDE_EXIT_SPEED := 0x400
-const SLIDE_EXIT_YSP := -0x400
+const SLIDE_PUSH_SPEED := 0x800
+const SLIDE_MOVE_LOCK := 5
 ## 'Active 55' (23 x 20, hotspot -4,-6). A1 #87, A2 #92: vy = -5.
 const UPDRAFT_BOX := Rect2i(4, 6, 23, 20)
 const UPDRAFT_YSP := -0x500
