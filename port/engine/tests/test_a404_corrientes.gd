@@ -122,9 +122,9 @@ func test_hielo_roto_dibuja_cuatro_trozos() -> Variant:
 	var puff := ICER.Puff.new()
 	puff.x_sub = p.pixel_x() << C.SUBPIXEL_SHIFT
 	puff.y_sub = p.pixel_y() << C.SUBPIXEL_SHIFT
-	emitter.rising[0] = puff
+	emitter.slots[0] = puff
 	block.step(level)
-	emitter.rising[0] = null
+	emitter.slots[0] = null
 	for i in C.ICE_FREEZE_TICKS:
 		block.step(level)
 	view.tick()
@@ -148,7 +148,7 @@ func test_soplo_viejo_mas_transparente_que_el_nuevo() -> Variant:
 	var bad: Array = []
 	var emitter: ICER.Emitter = null
 	for o: ZoneObject in level.zone_objects:
-		if o is ICER.Emitter:
+		if o is ICER.Emitter and (o as ICER.Emitter).blows_up:
 			emitter = o
 			break
 	var fresh := ICER.Puff.new()
@@ -159,8 +159,8 @@ func test_soplo_viejo_mas_transparente_que_el_nuevo() -> Variant:
 	old.x_sub = emitter.x << C.SUBPIXEL_SHIFT
 	old.y_sub = (emitter.y - 16) << C.SUBPIXEL_SHIFT
 	old.age = 96
-	emitter.rising[0] = fresh
-	emitter.rising[1] = old
+	emitter.slots[0] = fresh
+	emitter.slots[1] = old
 	view.tick()
 	var sp_fresh := view.sprite_of("ice_blast_up_%d_0" % emitter.get_instance_id())
 	var sp_old := view.sprite_of("ice_blast_up_%d_1" % emitter.get_instance_id())

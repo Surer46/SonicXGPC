@@ -217,16 +217,27 @@ func test_lanzadera_bar_spin_y_suelta() -> Variant:
 		anim.tick()
 		if p.bar_spin or not p.spring_launched:
 			bad.append("cid=%d tras lanzar bar_spin=%s spring=%s" % [cid, p.bar_spin, p.spring_launched])
-	# Super Tails también usa 31.
-	p.character = CharacterFactory.create(C.CHARACTER_TAILS)
-	p.reset_abilities()
-	p.super_allowed = true
-	p.super_form.active = true
-	p.super_form.transform_ticks = 0
-	p.bar_spin = true
-	anim.tick()
-	if anim.skin.body_anim(anim.anim) != 31:
-		bad.append("super tails body_anim=%d != 31" % anim.skin.body_anim(anim.anim))
+	# Las tres pieles Super.
+	var want_super := {
+		C.CHARACTER_SONIC: 26,
+		C.CHARACTER_TAILS: 31,
+		C.CHARACTER_KNUCKLES: 33,
+	}
+	for cid: int in want_super:
+		p.character = CharacterFactory.create(cid)
+		p.reset_abilities()
+		p.super_allowed = true
+		p.super_form.active = true
+		p.super_form.transform_ticks = 0
+		p.bar_spin = true
+		anim.tick()
+		if anim.skin != SuperSkin.for_character(cid) or anim.skin.body_anim(anim.anim) != want_super[cid]:
+			bad.append("super cid=%d body_anim=%d != %d" % [cid, anim.skin.body_anim(anim.anim), want_super[cid]])
+		p.bar_spin = false
+		anim.tick()
+		if anim.anim == PlayerAnimator.ANIM_BAR_SPIN:
+			bad.append("super cid=%d sigue girando sin barra" % cid)
+	p.super_form.active = false
 	# Se quita al descargarse la lanzadera y al reiniciar.
 	pad.reset_spawn()
 	p.set_pixel_position(pad.x, pad.y)

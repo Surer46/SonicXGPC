@@ -9,7 +9,6 @@ extends ZoneObject
 ## Disparadores del layout que necesita (ZoneRules.trigger_types).
 const TRIGGER_TYPES: Array[String] = []
 
-const EMITTERS: Array[String] = ["icer1", "icer2", "icerup1", "icerup2"]
 ## Tipo de emisor -> sentido (up) y ventana del reloj de 241 ticks (F11 #2426-#2427, F12 #37-#38).
 const EMITTER_SPECS := {
 	"icer1": {"up": false, "window": C.ICER_BLOW_WINDOW_2},
