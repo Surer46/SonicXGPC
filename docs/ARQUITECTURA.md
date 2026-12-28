@@ -113,14 +113,13 @@ port/levels/<zona>/
 │  ├─ <zona>_1.gd / <zona>_1.tscn   escena y datos del acto 1
 │  ├─ objects/    objetos del acto 1, un archivo por objeto
 │  ├─ boss/       jefes del acto 1, un archivo por jefe; heredan de BossActor
-│  ├─ scenes/     escenas propias del acto, si tiene
-│  └─ <cinematica>/ transición opcional de la zona
-└─ act_2/
-   ├─ <zona>_2.gd / <zona>_2.tscn   escena y datos del acto 2
-   ├─ objects/    objetos del acto 2, un archivo por objeto
-   ├─ boss/       jefes del acto 2, un archivo por jefe; heredan de BossActor
-   ├─ scenes/     escenas propias del acto, si tiene
-   └─ <cinematica>/ transición opcional de la zona
+│  └─ scenes/     escenas propias del acto, si tiene
+├─ act_2/
+│  ├─ <zona>_2.gd / <zona>_2.tscn   escena y datos del acto 2
+│  ├─ objects/    objetos del acto 2, un archivo por objeto
+│  ├─ boss/       jefes del acto 2, un archivo por jefe; heredan de BossActor
+│  └─ scenes/     escenas propias del acto, si tiene
+└─ <cinematica>/  transición opcional de la zona
 ```
 
 En `peak_panic_rules.gd`, `COMMON_OBJECTS`, `ACT_OBJECTS` y `BOSSES` registran scripts. Cada script declara `TRIGGER_TYPES`; las reglas los reúnen para que el cargador conserve esos disparadores. `create_objects()` y `create_bosses()` llaman `claim(inert, params[, character])`: cada clase reclama del layout sus entradas; lo que ninguna reclama permanece inerte.

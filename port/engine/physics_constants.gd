@@ -1021,8 +1021,10 @@ const TIME_OVER_TICKS := 35940
 const ACT_END_KIND_SIGNPOST := 1
 const ACT_END_KIND_CAPSULE := 2
 ## H inicial por frame: el frame 9 (Final Fall 1) empieza con 1 y el 10 (Final Fall 2) con 2
-## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). Otro frame: letrero.
-const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2}
+## (#2113 / #2114 eligen la animación "Act 1" / "Act 2" por H). El frame 12 (Peak Panic
+## 2) termina con cápsula por decisión del port: el letrero del original (#2397) no
+## sale nunca. Otro frame: letrero.
+const ACT_END_KIND_BY_FRAME := {9: 1, 10: 2, 12: 2}
 const ACT_END_KIND_DEFAULT := 1
 ## Unidades de velocidad de Fusion -> px por tick (ESTIMADO, 1/8 px por unidad).
 const ACT_END_FUSION_SPEED_DIV := 8.0
@@ -2451,6 +2453,16 @@ const PP_ICICLE_BOUNCE_WATER_YSP := -0x200
 const PP_ICICLE_BREAK_SOUND := "39lo"
 const PP_ICICLE_IMPACT_SOUND := "Impact1"
 
+## Cajas de los bloques que aguantan al caer, desde su hotspot (imágenes 2854,
+## 2853 y 5538 del manifiesto: 48 x 51).
+const FALLING_SOLID_BOXES := {
+	"Active 16": Rect2i(-48, 0, 48, 51),
+	"Active 70": Rect2i(0, 0, 48, 51),
+	"Active 71": Rect2i(0, 0, 48, 51),
+}
+## Pared de arena 'Active 18' (imagen 2543, hotspot (0, 0)).
+const ARENA_WALL_SIZE := Vector2i(13, 949)
+
 ## Puente que se cae (collapsebridge, imagen 2930: 128 x 16, hotspot (0, 0)). A1 #2415, #2417; A2 #2377-#2379, #2590-#2593.
 const PP_BRIDGE_WIDTH := 128
 const PP_BRIDGE_HEIGHT := 16
@@ -3052,6 +3064,7 @@ const PP_PEND_SWAY_SHRINK_TENTHS := 2        # #2391: S -= 0,2
 const PP_PEND_SWAY_HALF_DEGREES := 720       # #2353: I = (I + 0,5) mod 360
 const PP_PEND_PHASE_1_Y := 4650              # #2393
 const PP_PEND_PHASE_2_Y := 4920              # #2392
+const PP_PEND_VIEW_RISE := 32                # Port: la nave entera en la vista (A458)
 const PP_PEND_SWING_DEGREES := 90            # #2347: θ = cos(a) * 90
 const PP_PEND_ROCK_RADIUS := 70            # #2347-#2349
 const PP_PEND_CHAIN_RADII: Array[int] = [18, 32]
@@ -3108,3 +3121,266 @@ const OSCILLATING_SPIKES_AMPLITUDE := 48
 const OSCILLATING_SPIKES_ANGLE_MOD := 360
 const OSCILLATING_SPIKES_STEP := 1
 const OSCILLATING_SPIKES_STEP_FAST := 2
+
+# --- A443: cintas, ruedas que lanzan y suelo que se atraviesa por ángulo ------
+
+## Cintas (A1 #1428-#1429; A2 #1603-#1606): [ancho, alto, hotspot x, hotspot y,
+## empuje en px/tick (+ derecha)]. 'ConveyerRight 3' (calificador 15) no empuja.
+const CONVEYOR_SPECS := {
+	"ConveyerRight": [128, 32, 0, 0, 2],
+	"ConveyerLeft": [128, 32, 0, 0, -2],
+	"Conveyerrightsmall": [196, 32, -60, 0, 2],
+	"ConveyerLeft 2": [196, 32, -60, 0, -2],
+	"ConveyerRight 3": [539, 12, 269, 6, 0],
+}
+const CONVEYOR_ONE_WAY_NAME := "ConveyerRight 3"
+
+## Ruedas (116 x 116, hotspot en el centro). ESTIMADO: la máscara es un disco.
+const SPIN_WHEEL_RADIUS := 58
+## Enfriamiento B tras lanzar (A1 #103, #110-#111).
+const SPIN_WHEEL_COOLDOWN_TICKS := 20
+## Lanzamientos en el orden de los eventos: [sensores que tocan, exige vy >= 0,
+## vx, vy] en px/tick. La primera fila que se cumple gana.
+## 'spinwheelleft' (A1 #103-#109; A2 #41-#47).
+const SPIN_WHEEL_LEFT_LAUNCHES := [
+	[["bottom", "right_edge"], true, -7, 5],
+	[["bottom", "left_edge"], true, -5, -8],
+	[["bottom"], true, -8, -2],
+	[["left"], false, -2, -11],
+	[["top", "right"], false, 3, 5],
+	[["top"], false, 7, 0],
+	[["left", "top"], false, 3, -8],
+]
+## 'spinwheelright' (A1 #112-#118; A2 #50-#56).
+const SPIN_WHEEL_RIGHT_LAUNCHES := [
+	[["bottom", "right_edge"], true, 5, -8],
+	[["bottom", "left_edge"], true, 7, 5],
+	[["bottom"], true, 8, -2],
+	[["right"], false, 2, -11],
+	[["top", "right"], false, -3, -8],
+	[["top"], false, -7, 0],
+	[["left", "top"], false, -3, 5],
+]
+const SPIN_WHEEL_SOUND := "Launched"
+## Aceleradores 'spinwheelright 2' / 'spinwheelrleft 2' (A2 #59-#63), px/tick:
+## velocidad mínima, umbral del impulso e impulso (una vez por contacto).
+const SPIN_WHEEL_BOOST_MIN_SPEED := 10
+const SPIN_WHEEL_BOOST_ABOVE := 8
+const SPIN_WHEEL_BOOST_ADD := 4
+## ESTIMADO: sensores del jugador (no están en el layout). BottomBig a los pies,
+## esquinas de los pies, LeftBig / RightBig a (±12, -2) y TopBig 11x11 en (0, -13).
+const SPIN_WHEEL_BOTTOM_HALF := Vector2i(8, 2)
+const SPIN_WHEEL_EDGE_HALF := 1
+const SPIN_WHEEL_SIDE_OFFSET := Vector2i(12, -2)
+const SPIN_WHEEL_SIDE_HALF := Vector2i(2, 8)
+
+## Suelo que se atraviesa: [ancho, alto, hotspot x, hotspot y, Y de la superficie
+## en el borde izquierdo, en el derecho], desde la esquina de la imagen.
+const ANGLE_GROUND_SPECS := {
+	"anglethroughground": [128, 129, 82, 167, 33, 0],
+	"Active 69": [128, 96, 0, 0, 0, 0],
+}
+## 'Active 69' solo tiene eventos en este acto (A1 #91-#92).
+const ANGLE_GROUND_SLOPE_NAME := "Active 69"
+const ANGLE_GROUND_SLOPE_ACT := 1
+## ESTIMADO: grosor del tablón, para solapes y relleno bajo la superficie.
+const ANGLE_GROUND_THICKNESS := 12
+
+# --- Toboganes, chorros, agua al tocar y ascensor de agua (A444) ---
+
+## Cajas relativas al hotspot: 'Rushing water' (164 x 92, hotspot 0,0),
+## 'Rushing water 2' (hotspot 163,0) y sus salidas (32 x 32, hotspot 16,16).
+const SLIDE_RIGHT_BOX := Rect2i(0, 0, 164, 92)
+const SLIDE_LEFT_BOX := Rect2i(-163, 0, 164, 92)
+const SLIDE_EXIT_BOX := Rect2i(-16, -16, 32, 32)
+## A1 #1614/#1615, A2 #1791/#1792: vx +- 0,42 mientras no llegue a 4.
+const SLIDE_ACCEL := 108
+const SLIDE_PUSH_SPEED := 0x400
+## A1 #1612/#1613, A2 #1789/#1790: con |vx| >= 6 se recorta a 6.
+const SLIDE_MAX_SPEED := 0x600
+## A1 #1616/#1617, A2 #1793/#1794: salida con vx = +-4 y vy = -4.
+const SLIDE_EXIT_SPEED := 0x400
+const SLIDE_EXIT_YSP := -0x400
+## 'Active 55' (23 x 20, hotspot -4,-6). A1 #87, A2 #92: vy = -5.
+const UPDRAFT_BOX := Rect2i(4, 6, 23, 20)
+const UPDRAFT_YSP := -0x500
+## 'waterrise' (49 x 96, hotspot 24,0). A1 #1604, #5: al tocarla en el Acto 1
+## (frame 13) el agua sube 1 px/tick hasta 1200.
+const TOUCH_WATER_BOX := Rect2i(-24, 0, 49, 96)
+const TOUCH_WATER_FRAME := 13
+const TOUCH_WATER_Y := 1200
+const TOUCH_WATER_SPEED := 1
+## 'liftchamber' (117 x 23, hotspot 0,0). A2 #7: sube 1 px/tick con el agua
+## hasta el nivel 739, mientras el jugador tenga x < 10800.
+const LIFT_CHAMBER_HALF_W := 58
+const LIFT_CHAMBER_HALF_H := 11
+const LIFT_CHAMBER_WATER_Y := 739
+const LIFT_CHAMBER_STOP_X := 10800
+const LIFT_CHAMBER_SPEED := 1
+
+# --- Vuelo libre de bonus (A465; guía docs/eventos/bonus-stages.md, §2, §3 y §5) ---
+# Eventos: "B1 #n" = primer frame de bonus (ev44.txt).
+#
+# La velocidad de este vuelo va en CENTÉSIMAS de px/tick, no en subpíxeles: el
+# rozamiento del original (0.05) no es un entero de 1/256 y los umbrales v > 2
+# y v > 4 tienen que caer exactos. La posición sí va en subpíxeles.
+
+# §3, jugador en vuelo.
+const BONUS_FLIGHT_SPEED_UNIT := 100              # unidades de velocidad por px/tick
+const BONUS_FLIGHT_START_SPEED := 300             # B1 #25: 3 px/tick
+const BONUS_FLIGHT_START_ANGLE_DEG := 0           # B1 #8, #9, #24: derecha
+const BONUS_FLIGHT_START_OFFSET_PX := 16          # B1 #458-#460: marcador + (16, 16)
+const BONUS_FLIGHT_INTRO_TICKS := 240             # B1 #279, #280: 4000 ms sin control
+const BONUS_FLIGHT_TURN_BASE_DEG := 2             # B1 #174-#176: 2 + v/3 grados
+const BONUS_FLIGHT_TURN_SPEED_DIVISOR := 3        # B1 #174-#176
+const BONUS_FLIGHT_BRAKE := 5                     # B1 #183: -0.05 con abajo
+const BONUS_FLIGHT_BRAKE_MIN_SPEED := 200         # B1 #183: solo con v > 2
+const BONUS_FLIGHT_FRICTION := 5                  # B1 #184: -0.05
+const BONUS_FLIGHT_FRICTION_MIN_SPEED := 400      # B1 #184: solo con v > 4
+const BONUS_FLIGHT_BOOST_THRESHOLD := 400         # B1 #177-#182: si v >= 4...
+const BONUS_FLIGHT_BOOST_SPEED := 600             # ...v = 6
+const BONUS_FLIGHT_BOOST_ADD := 300               # si no, v += 3
+# §3, rumbo (B1 #41-#48).
+const BONUS_FLIGHT_HEADING_LOW_DEG := 60          # B1 #41-#45: horizontal si a < 60...
+const BONUS_FLIGHT_HEADING_HIGH_DEG := 300        # ...a > 300...
+const BONUS_FLIGHT_HEADING_BACK_MIN_DEG := 120    # ...o 120 < a < 240
+const BONUS_FLIGHT_HEADING_BACK_MAX_DEG := 240
+const BONUS_FLIGHT_SIGN_RIGHT_DEG := 90           # B1 #46-#48: +1 si a < 90 o a > 270
+const BONUS_FLIGHT_SIGN_LEFT_DEG := 270           # B1 #46-#48: -1 si 90 < a < 270
+# §3, cámara propia del vuelo.
+const BONUS_CAMERA_LEAD_MAX_PX := 50              # B1 #56-#61, #1996
+const BONUS_CAMERA_LEAD_STEP_PX := 1              # B1 #56-#61
+const BONUS_CAMERA_LEAD_MIN_SPEED := 300          # B1 #56-#61: solo con v > 3
+const BONUS_CAMERA_VERTICAL_PX := 20              # B1 #1997: sin(a) * 20
+
+# §2.1, recogibles.
+const BONUS_ORB_BLUE_POINTS := 10                 # B1 #79: 10 * (linkchain + 1)
+const BONUS_ORB_GREEN_SECONDS := 5                # B1 #88, #126-#128
+const BONUS_HAZARD_RINGS_LOST := 10               # B1 #69
+const BONUS_HAZARD_SPEED := 200                   # B1 #69: v = 2
+const BONUS_HAZARD_BLINK_TICKS := 50              # B1 #69-#72
+const BONUS_ORB_PARTICLES := 5                    # B1 #31-#33 y equivalentes
+const BONUS_ORB_PARTICLE_SPEED_MIN := 5           # 5 + Random(10), unidades de Fusion
+const BONUS_ORB_PARTICLE_SPEED_RAND := 10
+const BONUS_ORB_PARTICLE_FRAMES := 3
+const BONUS_ORB_PARTICLE_FADE := 4                # transparencia por tick
+const BONUS_FADE_END := 128                       # transparencia total de Fusion
+# §2.3, reloj.
+const BONUS_CLOCK_TICKS_PER_SECOND := 60          # B1 #122, #123
+const BONUS_CLOCK_PADDED_BELOW_S := 10            # B1 #124, #125
+# §2.6, resultados. T = ticks desde la victoria.
+const BONUS_RESULT_ORB_VALUE := 100               # B1 #138
+const BONUS_RESULT_RING_VALUE := 100              # B1 #138
+const BONUS_RESULT_LINK_VALUE := 100              # B1 #138
+const BONUS_RESULT_STOP_T := 40                   # B1 #139: T > 40, v = 0
+const BONUS_RESULT_FANFARE_T := 60                # B1 #162: T > 60
+const BONUS_RESULT_SLIDE_FIRST_T := 80            # B1 #140-#161
+const BONUS_RESULT_SLIDE_LAST_T := 160            # B1 #140-#161
+const BONUS_RESULT_TALLY_T := 400                 # B1 #163: T > 400
+const BONUS_RESULT_TALLY_STEP := 100              # B1 #163-#166: por tick
+const BONUS_RESULT_BLIP_MS := 40                  # B1 #163-#166
+const BONUS_RESULT_FLASH_TICKS := 120             # B1 #167-#170: tras 'Jingle'
+const BONUS_RESULT_EXIT_TICKS := 150              # B1 #170
+
+# §5.3, aros.
+const BONUS_HOOP_POINTS := 100                    # B1 #197...: 100 * (linkchain + 1)
+const BONUS_HOOP_SPEED_ADD := 100                 # B1 #197, #211, #227, #259: v + 1
+const BONUS_HOOP_SPEED_MAX := 600                 # los mismos: min(v + 1, 6)
+const BONUS_HOOP_BEADS := 10                      # B1 #189-#264
+const BONUS_HOOP_RADIUS := 50                     # D
+const BONUS_HOOP_NARROW_DIVISOR := 4              # radio estrecho = D / 4
+const BONUS_HOOP_ANGLE_STEP_DEG := 2              # C += 2
+const BONUS_HOOP_BEAD_PHASE_DEG := 36             # E = 36 * k
+const BONUS_HOOP_SCALE_DIVISOR := 5               # B1 #202...: 1 + sin|cos / 5
+const BONUS_HOOP_SCALE_RANGE_PX := Vector2i(240, 200)  # solo escala cerca del jugador
+const BONUS_HOOP_SHRINK_STEP := 3                 # B1 #198-#201: D -= 3
+const BONUS_HOOP_FADE_RADIUS := -40               # se desvanece con D <= -40
+const BONUS_HOOP_FADE_STEP := 8                   # hasta BONUS_FADE_END
+# §5.4, aro de lanzamiento.
+const BONUS_LAUNCH_SPEED := 900                   # B1 #267, #268: v = 9
+const BONUS_LAUNCH_ANGLE_STEP := 3                # B1 #271: I += 3
+const BONUS_LAUNCH_ANGLE_END := 360               # B1 #272 (120 ticks)
+const BONUS_LAUNCH_LIFT_PX := 2                   # B1 #271: y -= sin(2 * I) * 2
+const BONUS_LAUNCH_LIFT_FREQUENCY := 2            # B1 #271
+const BONUS_LAUNCH_SCALE_DIVISOR := 2             # B1 #273-#276: 1 + sin(I) / 2
+# §5.5, aviso de fuera del área y §1.4, fallo por alejarse.
+const BONUS_AREA_WARNING_TICKS := 270             # B1 #283-#294: 4500 ms
+const BONUS_AREA_FAIL_MARGIN_X_PX := 500          # B1 #291-#294
+const BONUS_AREA_FAIL_MARGIN_Y_PX := 300          # B1 #291-#294
+const BONUS_AREA_WARNING_FADE_STEP := 8           # B1 #283-#290
+# §5.6, chispas.
+const BONUS_SPARKLE_MIN_SPEED := 200              # B1 #64-#66: solo con v > 2
+const BONUS_SPARKLE_PERIOD_MS := 80               # B1 #64-#66
+const BONUS_SPARKLE_FADE := 2                     # hasta BONUS_FADE_END
+
+# --- Puertas verticales (A446; A1 #1602, #1605-#1606; A2 #288, #1779, #1782-#1783) ---
+
+## Imágenes 6532 / 3359 (`door` / `door 2`): 49 x 96, hotspot (24, 0).
+const VERTICAL_DOOR_HALF_W := 24
+const VERTICAL_DOOR_HALF_H := 48
+## #1602 / #1779: `door` sube 100 px al inicio. #1605 / #1782: cierra al pasar x + 50.
+## #1606 / #1783: baja 5 px/tick durante 20 ticks (100 px).
+const VERTICAL_DOOR_OPEN_OFFSET := 100
+const VERTICAL_DOOR_TRIGGER_DX := 50
+const VERTICAL_DOOR_CLOSE_TICKS := 20
+const VERTICAL_DOOR_STEP := 5
+## A2 #288: `door 2` sube 5 px/tick durante 19 ticks (E en 61..79, 95 px).
+const VERTICAL_DOOR_TWO_OPEN_TICKS := 19
+const VERTICAL_DOOR_TWO_OPEN_OFFSET := VERTICAL_DOOR_TWO_OPEN_TICKS * VERTICAL_DOOR_STEP
+
+# --- Emisores de flechas y flechas (A446; A1 #125-#165; A2 #98-#138) ---
+
+## Imágenes 6546 / 6548 (`arrowright` / `arrowleft`): 32 x 6, hotspots (4, 2) y (28, 2).
+const ARROW_WIDTH := 32
+const ARROW_HEIGHT := 6
+const ARROW_HALF_W := 16
+const ARROW_HALF_H := 3
+const ARROW_HOT_RIGHT_X := 4
+const ARROW_HOT_LEFT_X := 28
+const ARROW_HOT_Y := 2
+const ARROW_HANDLE_RIGHT := 1872
+const ARROW_HANDLE_LEFT := 1875
+const ARROW_LAYER := 1
+## Máscaras `arrowrightmask` / `arrowleftmask` (6541 / 6471): 66 x 76, hotspot (0, 0).
+const ARROW_MASK_WIDTH := 66
+const ARROW_MASK_HEIGHT := 76
+const ARROW_MASK_PAIR_RADIUS := 80
+## #125-#129: contador inicial 60, rango +-230 x +-160, dispara cuando A > 160, offset +-10.
+const ARROW_SPAWN_INIT := 60
+const ARROW_SPAWN_PERIOD := 160
+const ARROW_SPAWN_RANGE_X := 230
+const ARROW_SPAWN_RANGE_Y := 160
+const ARROW_SPAWN_OFFSET_X := 10
+## #132-#140 / #149-#157: asoma 11 ticks (A > 10) a 1 px/tick, espera 41 ticks (B > 40),
+## vuela a 4 px/tick en aire y 2 px/tick bajo agua.
+const ARROW_EMERGE_TICKS := 10
+const ARROW_WAIT_TICKS := 40
+const ARROW_SPEED_AIR := 4
+const ARROW_SPEED_WATER := 2
+## #143-#147 / #160-#164: clavada 61 ticks (F > 60), cae con E += 0,2 hasta 6 px/tick
+## (en décimas: +2 hasta 60). Destrucción fuera de vista: top - 50 y bottom + 10.
+const ARROW_STUCK_TICKS := 60
+const ARROW_FALL_ACCEL_TENTHS := 2
+const ARROW_FALL_MAX_TENTHS := 60
+const ARROW_FALL_TENTHS_SCALE := 10
+const ARROW_DESPAWN_TOP_MARGIN := 50
+const ARROW_DESPAWN_BOTTOM_MARGIN := 10
+const ARROW_SOUND_LAUNCH := "Arrow Launch"
+const ARROW_SOUND_LAND := "Arrow Land"
+
+# --- Sierras y cuchillas oscilantes (A447) ---
+
+## A1 #95-#100; A2 #180-#186. Por nombre: [usa sin (1) o cos (0), signo (+1/-1),
+## paso en °/tick, amplitud en px, suma el ángulo antes de mover (1/0), daña
+## (1/0), ancho, alto, hotspot x, hotspot y].
+const OSCILLATING_BLADE_ANGLE_MOD := 360
+const OSCILLATING_BLADE_SPECS := {
+	"movingup": [0, 1, 1, 32, 0, 0, 11, 73, 0, -12],
+	"movingdown": [0, -1, 1, 32, 0, 0, 11, 73, 0, -12],
+	"movingsawup": [0, 1, 1, 32, 0, 1, 64, 64, 32, 32],
+	"movingsawdown": [0, -1, 1, 32, 0, 1, 64, 64, 32, 32],
+	"razor1": [1, 1, 2, 10, 1, 1, 64, 32, 32, 1],
+	"razor 2": [1, -1, 2, 10, 1, 1, 64, 32, 32, 1],
+	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
+	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
+}

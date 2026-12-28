@@ -89,6 +89,20 @@ func get_cell_at(layer: int, px: int, py: int) -> TileCollision:
 	return get_cell(layer, px >> PhysicsConstants.TILE_SHIFT, py >> PhysicsConstants.TILE_SHIFT)
 
 
+## true si el píxel (px, py) está dentro de una celda sólida de la capa A.
+func is_solid_at(px: int, py: int) -> bool:
+	var t := get_cell_at(Layer.A, px, py)
+	if t == null:
+		return false
+	var h := t.height_at(px & PhysicsConstants.TILE_MASK)
+	var r := py & PhysicsConstants.TILE_MASK
+	if h > 0:
+		return r >= PhysicsConstants.TILE_SIZE - h
+	if h < 0:
+		return r < -h
+	return false
+
+
 ## Agrega un cambiador de capa (rectángulo en píxeles) y devuelve su índice.
 func add_switcher(kind: SwitcherKind, rect: Rect2i) -> int:
 	switcher_rects.append(rect)

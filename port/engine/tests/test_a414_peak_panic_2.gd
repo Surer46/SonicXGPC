@@ -22,7 +22,7 @@ const INERT_DEAD := {
 }
 ## Falta portarlos (A414: ver la entrega).
 const INERT_MISSING := {
-	"Active 16": 1, "Active 18": 2, "Active 20": 5, "Active 70": 1, "Active 71": 1,
+	"Active 20": 5,
 	"snowboard trick": 6,
 }
 ## Metal Sonic solo persigue a Sonic: con los demás sus piezas no se reclaman.
@@ -95,14 +95,10 @@ func test_lamp_posts_guardan_y_devuelven_a_suelo() -> Variant:
 	var errors := ""
 	var ids: Array = lv.lamp_posts.map(func(l: LampPost) -> int: return l.id)
 	ids.sort()
-	if ids != [148, 286, 377, 516, 518]:
+	# Sin el 148, que el original pone sobre el vacío (A437).
+	if ids != [286, 377, 516, 518]:
 		errors += "postes %s; " % [ids]
 	for lamp: LampPost in lv.lamp_posts:
-		# El 148 (29134, 3063) no tiene terreno debajo hasta y = 5174 y al volver
-		# a él la cámara del jefe deja caer al jugador fuera: está en la lista de
-		# pendientes de A414 y aquí no se exige.
-		if lamp.id == 148:
-			continue
 		p.set_pixel_position(lamp.x, lamp.y)
 		_ticks(lv, p, 1)
 		var saved: LampPost.Checkpoint = lv.checkpoints.get(p.get_instance_id())
@@ -131,7 +127,8 @@ func test_anillos_gigantes_de_dentro_funcionan() -> Variant:
 	var rings: Array = lv.giant_rings.map(func(r: GiantRing) -> Array:
 		return [r.id, r.x, r.y, r.ring_id])
 	rings.sort()
-	if rings != [[228, 23600, 3969, 1], [415, 16206, 4535, 0]]:
+	# El 23 viene de fuera del mapa (A437).
+	if rings != [[23, 13346, 5450, 2], [228, 23600, 3969, 1], [415, 16206, 4535, 0]]:
 		errors += "anillos %s; " % [rings]
 	for i in C.GIANT_RING_TOUCH_AFTER_TICKS + 1:
 		_ticks(lv, p, 1)
@@ -187,13 +184,29 @@ func test_vencer_a_eggman_termina_el_acto() -> Variant:
 		errors += "el jefe no llega; "
 	boss.hits_left = 0
 	for i in 1500:
+		if lv.act_end.boss_is_defeated == 1:
+			break
+		_ticks(lv, p, 1)
+	# Cae sobre el botón de la cápsula (test_a421 llega andando); la cámara, que
+	# va detrás del jugador, se pone ya en ella para que no lo frene su borde.
+	lv.act_end.camera_m = lv.act_end.capsule.x
+	_ticks(lv, p, 2)
+	p.set_pixel_position(lv.act_end.capsule.x, lv.act_end.capsule.button_y - p.height_radius - 8)
+	p.xsp = 0
+	p.ysp = 0x100
+	p.gsp = 0
+	p.grounded = false
+	p.on_object = false
+	p.standing_on = null
+	lv.camera.reset_to_target()
+	for i in 1500:
 		if not next_frames.is_empty():
 			break
 		_ticks(lv, p, 1)
 	if not boss.is_defeated() or lv.act_end.boss_is_defeated != 1:
 		errors += "el jefe no queda vencido; "
-	if lv.act_end.signpost == null:
-		errors += "sin letrero; "
+	if lv.act_end.signpost != null:
+		errors += "sale el letrero; "
 	if lv.act_end.finished != 1 or next_frames.size() != 1:
 		errors += "fin %d, peticiones %d; " % [lv.act_end.finished, next_frames.size()]
 	if lv.act_end.time_bonus != 0 or lv.act_end.ring_bonus != 0 or lv.act_end.total_bonus <= 0:

@@ -78,8 +78,13 @@ var panel_offsets := [-C.BONUS_PANEL_SLIDE, C.BONUS_PANEL_SLIDE, C.BONUS_PANEL_S
 var time_bonus_shown := false
 var ring_bonus_shown := false
 var total_bonus_shown := false
-## Animación de "Act N" (Active 37 y Act): H - 1 (#2113 / #2114).
+## Animación de "Act N" (Active 37 y Act): H - 1 (#2113 / #2114), o
+## act_number - 1 si la zona pone el número.
 var act_text_anim := 0
+## Número de acto del panel cuando no coincide con H (0 = el de H).
+var act_number := 0
+## Piezas de fin de acto del layout, por si la zona cambia el tipo de fin.
+var _goal_parts: Array = []
 ## GlobalVal I = 1 al terminar (#2112): vuelta de la etapa especial; borra el checkpoint.
 var global_i := 0
 var _tally_started := false
@@ -139,6 +144,7 @@ static func _solid(map: LevelCollisionMap, x: int, y: int) -> bool:
 ## carga: en el acto 1 es contenido muerto (en el original el botón no depende de J ni de H, pero el
 ## acto termina por el letrero; ver DECISIONES.md).
 func set_goal_parts(parts: Array) -> void:
+	_goal_parts = parts
 	capsule = null
 	unused_capsule_parts = 0
 	var caps: Array = []
@@ -153,6 +159,14 @@ func set_goal_parts(parts: Array) -> void:
 		capsule_x = capsule.x
 
 
+## Para las zonas cuyo tipo de fin o número de acto no salen del frame: se
+## llama después de cargar el nivel.
+func set_ending(kind: int, number: int) -> void:
+	end_kind = kind
+	act_number = number
+	set_goal_parts(_goal_parts)
+
+
 func step(level: Level) -> void:
 	_step_boss_camera(level)
 	_step_signpost(level)
@@ -164,7 +178,7 @@ func step(level: Level) -> void:
 ## uno solo); GUI_Rings = 0 al final se aplica a todos. La velocidad de los paneles depende del
 ## modo de pantalla (Ini 'stats','aspect'): G217 en 4:3 y G258 en 16:9, con las mismas ventanas.
 func _step_bonus_tally(level: Level) -> void:
-	act_text_anim = end_kind - 1
+	act_text_anim = (act_number if act_number > 0 else end_kind) - 1
 	_step_victory_pose(level)
 	if finished != 1:
 		return

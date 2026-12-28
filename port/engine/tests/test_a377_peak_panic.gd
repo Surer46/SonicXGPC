@@ -12,8 +12,8 @@ const VIEW := Vector2i(427, 240)
 ## Inicios en el port (altura de Sonic): acto -> personaje -> posición. Tails
 ## empieza donde Sonic también en el Acto 2 (defecto #524).
 const STARTS := {
-	ACT_1: {"sonic": Vector2i(410, 818), "tails": Vector2i(410, 818),
-			"knuckles": Vector2i(778, 290)},
+	ACT_1: {"sonic": Vector2i(410, 801), "tails": Vector2i(410, 801),
+			"knuckles": Vector2i(778, 273)},
 	ACT_2: {"sonic": Vector2i(29, 204), "tails": Vector2i(29, 204),
 			"knuckles": Vector2i(14894, 5096)},
 }
@@ -174,15 +174,17 @@ func test_el_decorado_de_la_capa_de_composicion_se_dibuja() -> Variant:
 	return true
 
 
-func test_en_desarrollo_no_encadena_con_final_fall() -> Variant:
+func test_sigue_a_final_fall_y_encadena_sus_actos() -> Variant:
 	if not ActCatalog.scene_exists(ACT_1) or not ActCatalog.scene_exists(ACT_2):
 		return "faltan las escenas"
 	var next := ActCatalog.next_act_scene(FF2)
-	if next != "":
+	if next != ACT_1:
 		return "tras Final Fall 2 sigue %s" % next
+	if ActCatalog.next_act_scene(ACT_1) != ACT_2:
+		return "tras el Acto 1 sigue %s" % ActCatalog.next_act_scene(ACT_1)
 	for zone in ActCatalog.ZONES:
 		if zone["id"] == "peak_panic":
 			var scenes: Array = zone["actos"].map(func(a: Dictionary) -> String: return a["escena"])
-			if not bool(zone.get("en_desarrollo", false)) or scenes != [ACT_1, ACT_2]:
+			if bool(zone.get("en_desarrollo", false)) or scenes != [ACT_1, ACT_2]:
 				return "catálogo de Peak Panic: %s" % str(zone)
 	return true

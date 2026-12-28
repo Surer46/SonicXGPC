@@ -7,6 +7,8 @@ const Demo := preload("res://engine/tests/test_a290_demo.gd")
 const DOOMSDAY := Demo.DOOMSDAY
 const FF1 := Demo.FF1
 const FF2 := Demo.FF2
+const PP1 := Demo.PP1
+const PP2 := Demo.PP2
 
 
 func test_tails_recorre_la_demo() -> Variant:
@@ -41,10 +43,12 @@ static func _route(character: String, opening_cutscenes: Array[String]) -> Varia
 	# A361: Data Select vuelve a empezar la zona; CONTINUE retoma el Acto 2.
 	Demo._expect(errors, "CONTINUE en el Acto 2", _continue(), FF2)
 	Demo._expect(errors, "tras Final Fall 2", Demo._finish_act(FF2), AngelIslandDestruction.SCENE_PATH)
-	Demo._expect(errors, "tras la cinemática final",
-			Demo._skip_cutscene(AngelIslandDestruction.SCENE_PATH), MenuRoutes.DATA_SELECT_SCENE)
-	Demo._expect(errors, "abiertos al acabar", _playable(character), [FF1, FF2])
-	Demo._expect(errors, "Data Select tras acabar", Demo._start_slot_one(), FF1)
+	Demo._expect(errors, "tras la cinemática de Angel Island",
+			Demo._skip_cutscene(AngelIslandDestruction.SCENE_PATH), PP1)
+	Demo._expect(errors, "tras Peak Panic 1", Demo._finish_act(PP1), PP2)
+	Demo._expect(errors, "tras Peak Panic 2", Demo._finish_act(PP2), MenuRoutes.DATA_SELECT_SCENE)
+	Demo._expect(errors, "abiertos al acabar", _playable(character), [FF1, FF2, PP1, PP2])
+	Demo._expect(errors, "Data Select tras acabar", Demo._start_slot_one(), PP1)
 	Demo._expect(errors, "personaje guardado", SaveStore.get_slot(1)["character_id"], character)
 
 	Demo._end(previous)

@@ -40,7 +40,6 @@ const ZONES: Array[Dictionary] = [
 		"id": "peak_panic",
 		"nombre": "PEAK PANIC",
 		"miniatura": "res://assets/ui/zonas/peak_panic.png",
-		"en_desarrollo": true,
 		"actos": [
 			{"nombre": "ACT 1", "escena": "res://levels/peak_panic/act_1/peak_panic_1.tscn"},
 			{"nombre": "ACT 2", "escena": "res://levels/peak_panic/act_2/peak_panic_2.tscn"},
@@ -50,9 +49,10 @@ const ZONES: Array[Dictionary] = [
 		"id": "wood_works",
 		"nombre": "WOOD WORKS",
 		"miniatura": "res://assets/ui/zonas/wood_works.png",
+		"en_desarrollo": true,
 		"actos": [
-			{"nombre": "ACT 1", "escena": "res://levels/wood_works/wood_works_1.tscn"},
-			{"nombre": "ACT 2", "escena": "res://levels/wood_works/wood_works_2.tscn"},
+			{"nombre": "ACT 1", "escena": "res://levels/wood_works/act_1/wood_works_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/wood_works/act_2/wood_works_2.tscn"},
 		],
 	},
 	{
