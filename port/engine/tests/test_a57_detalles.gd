@@ -137,7 +137,7 @@ func test_anillo_caducado_no_crea_destello() -> Variant:
 	r.ysp = 0
 	level.lost_rings.append(r)
 	level.lost_ring_timer = 0
-	level._step_lost_rings()
+	level.loose_rings.step_lost(level)
 	v.tick()
 	var sparkles := v._sparkles.size()
 	var left := level.lost_rings.size()
