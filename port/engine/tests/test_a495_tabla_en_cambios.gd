@@ -48,7 +48,7 @@ static func _surface(p: Player, x: float, y: float) -> float:
 static func _edge(p: Player, a: PlayerAnimator) -> Array[Vector2]:
 	var d := a.current_direction()
 	var out: Array[Vector2] = []
-	for point in PlayerSkin._bottom_points(d, a.frame):
+	for point in BoardRest._bottom_points(d, a.frame):
 		out.append(Vector2(p.pixel_x(), p.pixel_y()) + a.sprite.position
 				+ point.rotated(a.sprite.rotation))
 	return out
@@ -57,8 +57,8 @@ static func _edge(p: Player, a: PlayerAnimator) -> Array[Vector2]:
 ## Extremos del tramo que apoya.
 static func _ends(p: Player, a: PlayerAnimator) -> Array[Vector2]:
 	var d := a.current_direction()
-	var line := PlayerSkin.edge_line(d)
-	var span := PlayerSkin.edge_span(d)
+	var line := BoardRest.edge_line(d)
+	var span := BoardRest.edge_span(d)
 	var out: Array[Vector2] = []
 	for x: float in [span.x, span.y]:
 		out.append(Vector2(p.pixel_x(), p.pixel_y()) + a.sprite.position
@@ -141,7 +141,7 @@ static func _ride(classic: bool) -> Variant:
 			if not p.grounded or not p.board.riding or not SonicSkin.BOARD_GROUND_POSES.has(a.anim):
 				before = NAN
 				continue
-			var slant := rad_to_deg(atan(PlayerSkin.edge_line(a.current_direction()).x)
+			var slant := rad_to_deg(atan(BoardRest.edge_line(a.current_direction()).x)
 					+ a.sprite.rotation)
 			if p.pixel_x() >= change[0] - MARGIN:
 				seen.append(p.pixel_x())
