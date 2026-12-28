@@ -183,6 +183,8 @@ var frozen := false
 var ice_knocked := false
 ## Girando agarrado a una barra que lanza (solo dibujo: la barra lo activa y lo suelta).
 var bar_spin := false
+## Girando horizontal en una corriente de aire (solo dibujo).
+var float_spin := false
 ## Un objeto lo lleva: va quieto de pie y solo puede saltar. El objeto lo pone y
 ## lo quita.
 var held_still := false
@@ -439,6 +441,9 @@ func step() -> void:
 	# deja de dibujarse. Solo dibujo.
 	if grounded:
 		spring_launched = false
+		float_spin = false
+	if character.pose() != CharacterMoves.Pose.NONE or shield_move != PlayerShieldMoves.Move.NONE:
+		float_spin = false
 	if not grounded or rolling or spindash or gsp == 0:
 		skidding = false
 	PlayerTerrain.update_balance(self)
@@ -455,6 +460,10 @@ func _cancel_lost_states() -> void:
 	# El ahogo pone dead sin pasar por PlayerHealth.kill.
 	if dead or drowning:
 		super_form.revert()
+	if float_spin and (dead or hurt or drowning or frozen or grounded or on_object
+			or is_hanging() or spring_launched or character.pose() != CharacterMoves.Pose.NONE
+			or shield_move != PlayerShieldMoves.Move.NONE):
+		float_spin = false
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if is_hanging() and (dead or hurt or drowning or control_locked):
@@ -485,6 +494,7 @@ func reset_abilities() -> void:
 	PlayerFreeze.thaw(self)
 	ice_knocked = false
 	bar_spin = false
+	float_spin = false
 	held_still = false
 
 
