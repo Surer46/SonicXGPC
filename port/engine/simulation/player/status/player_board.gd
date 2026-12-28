@@ -17,8 +17,6 @@ const POSE_UP := 36
 const POSE_TRICK := 37
 
 var riding := false
-## Ticks desde que el jugador apareció (carga del nivel o reaparición).
-var age := 0
 ## Ya se cayó en esta vida: no vuelve a montar.
 var fell := false
 ## Acaba de caerse y la tabla aún no ha salido despedida: lo consume su dueño.
@@ -31,16 +29,17 @@ var pose := POSE_NONE
 
 func reset() -> void:
 	riding = false
-	age = 0
 	fell = false
 	dropped = false
 	trick_ticks = 0
 	pose = POSE_NONE
 
 
-## Monta: corta las cargas en curso y se pone de pie mirando a la derecha.
+## Monta: corta las cargas en curso y se pone de pie mirando a la derecha, en la
+## pose de llano (el nivel puede estar aún parado tras la tarjeta).
 func mount(p: Player) -> void:
 	riding = true
+	pose = POSE_FLAT
 	p.character.cancel_charge()
 	p.spindash = false
 	p.spindash_counter = 0

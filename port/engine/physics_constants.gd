@@ -2660,11 +2660,9 @@ const PP_LAUNCHER_MAX_UP := -0xF00           # #1035: tope -15
 const PP_LAUNCHER_MAX_DOWN := 0xA00          # #1036: tope 10
 
 ## A393: Peak Panic, tabla de nieve (subpíxeles/tick salvo que se diga otra cosa).
-## Empieza solo con Sonic, con x < 14000 y entre 0,5 y 1,5 s de acto (A2 #281;
-## instante exacto SIN CONFIRMAR).
+## Solo Sonic, colocado con x < 14000. #281 lo monta a los 50 ms de acto (los
+## tiempos de Fusion son milisegundos): en el port aparece ya montado.
 const PP_SNOW_START_MAX_X := 14000
-const PP_SNOW_START_MIN_TICKS := 30
-const PP_SNOW_START_MAX_TICKS := 90
 ## vx < 3: + 0,5 (#283). vx > 12: vuelve a 10 (#284). Cuesta arriba: - 0,09 (#285).
 const PP_SNOW_MIN_SPEED := 768
 const PP_SNOW_PUSH := 128
@@ -2698,9 +2696,11 @@ const PP_SNOW_THROWN_SPEED_RAND := 4
 const PP_SNOW_THROWN_GRAVITY := 77
 const PP_SNOW_THROWN_SPIN_DEG := 8
 const PP_SNOW_THROWN_MARGIN := 30
-## Estela (snowtrail): suelo llano con vx > 4; + 4 de transparencia por tick y se
-## borra en 128; sale 2 px bajo los pies (#302-#304).
+## Estela (snowtrail): suelo llano con vx > 4; transparencia desde 50 (valor
+## inicial de su alterable A), + 4 por tick y se borra en 128; sale 2 px bajo los
+## pies (#302-#304).
 const PP_SNOW_TRAIL_MIN_SPEED := 1024
+const PP_SNOW_TRAIL_FADE_START := 50
 const PP_SNOW_TRAIL_FADE_STEP := 4
 const PP_SNOW_TRAIL_FADE_END := 128
 const PP_SNOW_TRAIL_BELOW_FEET := 2

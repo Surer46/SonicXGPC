@@ -54,9 +54,25 @@ func draw_range_x() -> Vector2i:
 	return Vector2i(spawn_x, spawn_x)
 
 
+## Avisa a cada objeto de que el nivel acaba de colocar a player.
+static func announce_placed(objects: Array, level: Node, player: Node) -> void:
+	for o: ZoneObject in objects:
+		o.on_player_placed(level, player)
+
+
+## El nivel acaba de colocar a player (carga o reaparición), antes de avanzar.
+func on_player_placed(_level: Node, _player: Node) -> void:
+	pass
+
+
 ## Pista que puede llegar a pedir, para precargarla ("" = ninguna).
 func preload_track() -> String:
 	return ""
+
+
+## Vuelve a emitir la música que tiene pedida: quien escucha se conectó después.
+func announce_music() -> void:
+	pass
 
 
 ## Ids del layout que hay que tener cargados al montar la vista.
