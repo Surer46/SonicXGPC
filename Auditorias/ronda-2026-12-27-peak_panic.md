@@ -1,8 +1,8 @@
 # Ronda peak_panic
 
-- **Tareas:** 17 · cerradas 15 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 2 895 587
-- **Actualizado:** 2026-12-28 03:14
+- **Tareas:** 17 · cerradas 16 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 3 029 160
+- **Actualizado:** 2026-12-28 03:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -21,5 +21,5 @@
 | T494 | A501: el escudo de fuego protege de los respiraderos que congelan | aceptada | GPT Luna | 1 | 51 198 | 22322 files changed, 1320993 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T494.md) |
 | T495 | A502: Peak Panic 2 empieza ya en la tabla, con su música, y la nieve que levanta es semitransparente | aceptada | Claude Code | 2 | 233 444 | 22340 files changed, 1323894 insertions(+), 10840 deletions(-) | [auditoría](auditoria-2026-12-28-T495.md) |
 | T496 | A503: la bomba de Metal Sonic explota de verdad, y la nieve de las bombas de Fang es semitransparente | aceptada | Gemini | 2 | 335 176 | 22327 files changed, 1321898 insertions(+), 10842 deletions(-) | [auditoría](auditoria-2026-12-28-T496.md) |
-| T497 | A504: ordenar level.gd: los anillos sueltos y atraídos, a su archivo | corriendo | Claude Code | 2 | 109 172 | 22360 files changed, 1327290 insertions(+), 10867 deletions(-) | [auditoría](auditoria-2026-12-28-T497.md) |
-| T498 | A505: ordenar player_animator.gd y el apoyo de la tabla | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-28-T498.md) |
+| T497 | A504: ordenar level.gd: los anillos sueltos y atraídos, a su archivo | aceptada | Claude Code | 4 | 242 745 | 22367 files changed, 1329097 insertions(+), 10867 deletions(-) | [auditoría](auditoria-2026-12-28-T497.md) |
+| T498 | A505: ordenar player_animator.gd y el apoyo de la tabla | en cola | — | 0 | 0 | 22362 files changed, 1327802 insertions(+), 10843 deletions(-) | [auditoría](auditoria-2026-12-28-T498.md) |
