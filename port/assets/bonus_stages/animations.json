@@ -1,0 +1,3816 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "source_frames": [
+    {
+      "index": 44,
+      "name": "Bonus Stage 1 Green"
+    },
+    {
+      "index": 45,
+      "name": "Bonus Stage 2 Light Blue"
+    },
+    {
+      "index": 46,
+      "name": "Bonus Stage 3 Purple"
+    },
+    {
+      "index": 47,
+      "name": "Bonus Stage 4 Orange"
+    },
+    {
+      "index": 48,
+      "name": "Bonus Stage 5 Blue"
+    },
+    {
+      "index": 49,
+      "name": "Bonus Stage 6 Grey"
+    },
+    {
+      "index": 50,
+      "name": "Bonus Stage 7 Red"
+    }
+  ],
+  "summary": {
+    "object_count": 107,
+    "animation_count": 121,
+    "direction_count": 152,
+    "unique_image_handles": 183,
+    "missing_image_handles": []
+  },
+  "objects": [
+    {
+      "object_handle": 411,
+      "object_name": "Object_Ring",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2305,
+                2306,
+                2307,
+                2308,
+                2309,
+                2310,
+                2311,
+                2312,
+                2313,
+                2314
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 974,
+      "object_name": "Active 40",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5691
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5691
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 1102,
+      "object_name": "Active 36",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                3653
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7475
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7478
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 1107,
+      "object_name": "Active 37",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5698
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                5699
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                5464
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 1115,
+      "object_name": "Active 38",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5189
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 1130,
+      "object_name": "Active 39",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5190
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5190
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5239,
+      "object_name": "Doop 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5243,
+      "object_name": "Goop 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5248,
+      "object_name": "lifebubble",
+      "frames": [
+        44,
+        45,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6992
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5250,
+      "object_name": "WaterShieldBubble",
+      "frames": [
+        45,
+        47,
+        48,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6991
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5251,
+      "object_name": "BlueOrb 4",
+      "frames": [
+        44,
+        45,
+        48,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6990
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5255,
+      "object_name": "endingfade",
+      "frames": [
+        44
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                3671
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5257,
+      "object_name": "Hoop 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5259,
+      "object_name": "Hoop 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5261,
+      "object_name": "1up Orb",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6992
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5264,
+      "object_name": "Soup 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5267,
+      "object_name": "Active 81",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                5697
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5273,
+      "object_name": "knucklesspecialflying",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                758,
+                605
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 2,
+              "repeat_frame": 0,
+              "frames": [
+                9677,
+                2645,
+                9679,
+                9680,
+                2643,
+                8633
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5274,
+      "object_name": "Lightning Shield Orb ",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6990
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5275,
+      "object_name": "tailsspecialflying",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                7696,
+                7697
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 2,
+              "repeat_frame": 0,
+              "frames": [
+                247,
+                444,
+                1714,
+                7695,
+                821,
+                7696
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5279,
+      "object_name": "Hoop 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5282,
+      "object_name": "CircleGet",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6774
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6776
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5283,
+      "object_name": "Doop 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5284,
+      "object_name": "Active 78",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7573
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5285,
+      "object_name": "Hoop 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5286,
+      "object_name": "Active 77",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7006
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5289,
+      "object_name": "Hoop 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5293,
+      "object_name": "Hoop 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5295,
+      "object_name": "Hoop 1",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5300,
+      "object_name": "Boop 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5307,
+      "object_name": "Hoop 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5308,
+      "object_name": "Active 25",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7038
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5310,
+      "object_name": "secretsparkle 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                1685,
+                1686,
+                1688
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5311,
+      "object_name": "Soup 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5312,
+      "object_name": "Doop 1",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5313,
+      "object_name": "BlueOrb",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                907
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5314,
+      "object_name": "Active 15",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                2718
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5315,
+      "object_name": "Doop 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5318,
+      "object_name": "CircleGetA",
+      "frames": [
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6805
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6776
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5319,
+      "object_name": "Goop 9",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5320,
+      "object_name": "Soup 1",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5321,
+      "object_name": "Boop 1",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5322,
+      "object_name": "CircleGetE",
+      "frames": [
+        44,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6816
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6776
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5323,
+      "object_name": "Doop 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5324,
+      "object_name": "Boop 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5325,
+      "object_name": "Boop 8",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5326,
+      "object_name": "Doop 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5327,
+      "object_name": "sonicflyingspecial",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 15,
+              "max_speed": 15,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                8872,
+                1220
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 3,
+              "repeat_frame": 0,
+              "frames": [
+                1284,
+                977,
+                1334,
+                1170,
+                7663
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5328,
+      "object_name": "GreenOrb",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6793
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5329,
+      "object_name": "Boop 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5330,
+      "object_name": "Doop 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5332,
+      "object_name": "Fire Shield Orb",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6985
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5333,
+      "object_name": "Soup 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5334,
+      "object_name": "Doop 8",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5336,
+      "object_name": "Boop 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5337,
+      "object_name": "Active 13",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7570
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5338,
+      "object_name": "Doop 9",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5339,
+      "object_name": "Boop 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5342,
+      "object_name": "Goop 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5343,
+      "object_name": "Soup 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5344,
+      "object_name": "Boop 9",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5345,
+      "object_name": "RedOrb",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6812
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5346,
+      "object_name": "Boop 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5348,
+      "object_name": "Soup 8",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5349,
+      "object_name": "Doop 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5350,
+      "object_name": "CircleGetB",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6798
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6776
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5351,
+      "object_name": "fireshieldbubble",
+      "frames": [
+        44,
+        45,
+        47,
+        48,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6985
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5355,
+      "object_name": "Goop 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5357,
+      "object_name": "Boop 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5358,
+      "object_name": "Hoop 8",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5359,
+      "object_name": "Soup 9",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5361,
+      "object_name": "Goop 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5362,
+      "object_name": "Soup 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5364,
+      "object_name": "CircleGetC",
+      "frames": [
+        45,
+        47,
+        48,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6802
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6776
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5365,
+      "object_name": "Goop 8",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5366,
+      "object_name": "Active 71",
+      "frames": [
+        44
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2014,
+                2015,
+                2016,
+                2017
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5367,
+      "object_name": "Hoop 9",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5368,
+      "object_name": "Soup 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5369,
+      "object_name": "Soup 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5370,
+      "object_name": "Goop 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5371,
+      "object_name": "Goop 1",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5373,
+      "object_name": "Returntolevel",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7007
+              ]
+            },
+            {
+              "direction": 1,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7004
+              ]
+            },
+            {
+              "direction": 2,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7005
+              ]
+            },
+            {
+              "direction": 3,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7008
+              ]
+            },
+            {
+              "direction": 4,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7009
+              ]
+            },
+            {
+              "direction": 5,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7010
+              ]
+            },
+            {
+              "direction": 6,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7011
+              ]
+            },
+            {
+              "direction": 7,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7012
+              ]
+            },
+            {
+              "direction": 8,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6997
+              ]
+            },
+            {
+              "direction": 9,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7013
+              ]
+            },
+            {
+              "direction": 10,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7014
+              ]
+            },
+            {
+              "direction": 11,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7015
+              ]
+            },
+            {
+              "direction": 12,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7016
+              ]
+            },
+            {
+              "direction": 13,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7017
+              ]
+            },
+            {
+              "direction": 14,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7018
+              ]
+            },
+            {
+              "direction": 15,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7019
+              ]
+            },
+            {
+              "direction": 16,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7000
+              ]
+            },
+            {
+              "direction": 17,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7020
+              ]
+            },
+            {
+              "direction": 18,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7021
+              ]
+            },
+            {
+              "direction": 19,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7022
+              ]
+            },
+            {
+              "direction": 20,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7023
+              ]
+            },
+            {
+              "direction": 21,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7024
+              ]
+            },
+            {
+              "direction": 22,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7025
+              ]
+            },
+            {
+              "direction": 23,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7026
+              ]
+            },
+            {
+              "direction": 24,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7003
+              ]
+            },
+            {
+              "direction": 25,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7027
+              ]
+            },
+            {
+              "direction": 26,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7028
+              ]
+            },
+            {
+              "direction": 27,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7029
+              ]
+            },
+            {
+              "direction": 28,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7030
+              ]
+            },
+            {
+              "direction": 29,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7031
+              ]
+            },
+            {
+              "direction": 30,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7032
+              ]
+            },
+            {
+              "direction": 31,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7033
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5375,
+      "object_name": "Goop 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5376,
+      "object_name": "Goop 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5380,
+      "object_name": "endingfade",
+      "frames": [
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8904
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5381,
+      "object_name": "Active 72",
+      "frames": [
+        45,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                463,
+                467,
+                468,
+                469
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5384,
+      "object_name": "Active 75",
+      "frames": [
+        45
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2725,
+                2726,
+                2727,
+                2759
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5387,
+      "object_name": "Active 71",
+      "frames": [
+        45
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2719,
+                2722,
+                2723,
+                2724
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5394,
+      "object_name": "Active 14",
+      "frames": [
+        46,
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                1043,
+                1462,
+                1698,
+                1699
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5395,
+      "object_name": "Active 71",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2711,
+                2712,
+                2714,
+                2715
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5398,
+      "object_name": "Active 83",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2687,
+                2689,
+                2690,
+                2691
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5400,
+      "object_name": "Active 71",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2728,
+                2730,
+                2731,
+                2732
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5401,
+      "object_name": "Active 72",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2716,
+                2717,
+                2720,
+                2721
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5408,
+      "object_name": "Active 75",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2764,
+                2771,
+                2772,
+                2773
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5409,
+      "object_name": "Active 84",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2774,
+                2775,
+                2776,
+                2777
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5410,
+      "object_name": "Active 14",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2774,
+                2775,
+                2776,
+                2777
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5412,
+      "object_name": "RedOrb",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6812
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5413,
+      "object_name": "Active 14",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2729,
+                2733,
+                2734,
+                2735
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5414,
+      "object_name": "Active 71",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2736,
+                2737,
+                2739,
+                2740
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5415,
+      "object_name": "Active 72",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2603,
+                2701,
+                2707,
+                2713
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5418,
+      "object_name": "Active 83",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2738,
+                2741,
+                2742,
+                2745
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5423,
+      "object_name": "Active 71",
+      "frames": [
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                462,
+                464,
+                465,
+                466
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5428,
+      "object_name": "Active 75",
+      "frames": [
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                470,
+                471,
+                702,
+                1704
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5429,
+      "object_name": "Active 71",
+      "frames": [
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2746,
+                2747,
+                2749,
+                2750
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5432,
+      "object_name": "Active 75",
+      "frames": [
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2748,
+                2751,
+                2752,
+                2753
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5436,
+      "object_name": "Active 14",
+      "frames": [
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 24,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2778,
+                2779,
+                2780,
+                2782
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5437,
+      "object_name": "Active 72",
+      "frames": [
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 8,
+              "min_speed": 10,
+              "max_speed": 10,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                2783,
+                2784,
+                2785,
+                2786
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Todos los nombres de animación están vacíos (\"\") en el .mfa reconstruido desde el .exe por NebulaFD (Clickteam Fusion descarta los nombres de animación del editor al compilar).",
+    "Objetos con mismo nombre y animaciones distintas entre actos (6, separados por object_handle): Active 14 [h=5394(F46,49), h=5410(F47), h=5413(F48), h=5436(F50)]; Active 71 [h=5366(F44), h=5387(F45), h=5395(F46), h=5400(F47), h=5414(F48), h=5423(F49), h=5429(F50)]; Active 72 [h=5381(F45,49), h=5401(F47), h=5415(F48), h=5437(F50)]; Active 75 [h=5384(F45), h=5408(F47), h=5428(F49), h=5432(F50)]; Active 83 [h=5398(F46), h=5418(F48)]; endingfade [h=5255(F44), h=5380(F45,46,47,48,49,50)].",
+    "Objetos con mismo nombre y distinto object_handle pero animaciones idénticas entre actos (1, separados por object_handle): RedOrb [h=5345(F44,45,46,47,49,50), h=5412(F48)].",
+    "Verificación de imágenes: 183/183 handles únicos existen en port/assets/bonus_stages/images/ (PNG y manifest.json); 0 faltantes."
+  ]
+}

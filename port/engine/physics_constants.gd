@@ -3218,32 +3218,87 @@ const LIFT_CHAMBER_WATER_Y := 739
 const LIFT_CHAMBER_STOP_X := 10800
 const LIFT_CHAMBER_SPEED := 1
 
-# --- Forma Super (A467; Sonic 3 & Knuckles, sonic3k.asm) ------------------------
-# Velocidades en subpíxeles por tick. La fricción es la aceleración, la del aire
-# el doble y la de rodar la mitad, como en Sonic_Move.
+# --- Badniks: mono, pez saltarín y pez nadador (A449) ---
 
-const SUPER_SONIC_TOP_SPEED := 0xA00
-const SUPER_SONIC_ACCEL := 0x30
-const SUPER_SONIC_DECEL := 0x100
-const SUPER_SONIC_UW_TOP_SPEED := 0x500
-const SUPER_SONIC_UW_ACCEL := 0x18
-const SUPER_SONIC_UW_DECEL := 0x80
-const SUPER_SONIC_JUMP_FORCE := 0x800
-## Super Tails y Super Knuckles. Saltan como en su forma normal.
-const SUPER_TOP_SPEED := 0x800
-const SUPER_ACCEL := 0x18
-const SUPER_DECEL := 0xC0
-const SUPER_UW_TOP_SPEED := 0x400
-const SUPER_UW_ACCEL := 0x0C
-const SUPER_UW_DECEL := 0x60
-## Condiciones: anillos y velocidad de subida máxima (3 px/tick).
-const SUPER_MIN_RINGS := 50
-const SUPER_MAX_RISE_SPEED := 0x300
-## Ticks quieto en el aire: Sonic, 16 de transformación y 12 de fundido.
-const SUPER_SONIC_TRANSFORM_TICKS := 16 + 12
-const SUPER_TRANSFORM_TICKS := 16
-## Un anillo por segundo (S3K usa 61 por error).
-const SUPER_RING_TICKS := 60
+## Rebote común al destruir estos badniks (A1 #1757-#1759, #2374-#2403):
+## bajo el agua suma H * 2 px/tick; con las hélices de Tails fija vy = 3 px/tick.
+const BADNIK_WATER_BOUNCE_ADD := 0x200
+const BADNIK_TAILS_BOUNCE_Y := 0x300
+
+## 'monkeypos' / 'monkeytits' (A1 #1740-#1760; A2 #1863-#1883).
+const MONKEY_PHASE_STEP_AIR := 2
+const MONKEY_PHASE_STEP_WATER := 1
+const MONKEY_SWING_MAX_DEG := 80.0
+const MONKEY_BODY_RADIUS := 60.0
+const MONKEY_ARM_OFFSET_X := 10.0
+const MONKEY_ARM_RADII := [50.0, 30.0, 15.0]
+const MONKEY_RANGE_X := 230
+const MONKEY_RANGE_Y := 180
+const MONKEY_STRETCH_RANGE_X := 90
+const MONKEY_STRETCH_RANGE_Y := 180
+const MONKEY_STRETCH_DELAY := 80
+const MONKEY_STRETCH_MIN := 1.0
+const MONKEY_STRETCH_MAX := 1.7
+const MONKEY_STRETCH_STEP_AIR := 0.05
+const MONKEY_STRETCH_STEP_WATER := 0.02
+## Caja de choque de 'monkeytits' (25 x 37, hotspot [13, 20] der. / [11, 20] izq.).
+const MONKEY_BODY_W := 25
+const MONKEY_BODY_H := 37
+const MONKEY_BODY_HOT_X_RIGHT := 13
+const MONKEY_BODY_HOT_X_LEFT := 11
+const MONKEY_BODY_HOT_Y := 20
+## 6 restos 'bossexplod 3' (Qualifier:52, A1 #172-#174, A2 #338-#340).
+const MONKEY_DEBRIS_COUNT := 6
+const MONKEY_DEBRIS_VX_MIN := 2.0
+const MONKEY_DEBRIS_VX_RAND := 7
+const MONKEY_DEBRIS_VY_MIN := -3.0
+const MONKEY_DEBRIS_VY_RAND := 8
+const MONKEY_DEBRIS_GRAVITY := 0.2
+const MONKEY_DEBRIS_SPIN_DEG := 3.0 # ESTIMADO: giro común de bossexplod en la guía
+const MONKEY_DEBRIS_DESPAWN_MARGIN := 50
+
+## 'FishSpawn' y pez saltarín 'Active object 28' (A1 #2372-#2388; A2 #2572-#2587).
+const FISH_SPAWN_RANGE_X := 200
+const FISH_SPAWN_RANGE_Y := 200
+const FISH_SPAWN_TICK := 100
+const FISH_SPAWN_PERIOD_END := 200
+const JUMPING_FISH_INIT_VY := -9.0
+const JUMPING_FISH_GRAVITY := 0.2
+const JUMPING_FISH_SPIN_VY := -2.0
+const JUMPING_FISH_SPIN_STEP_DEG := -15.0
+const JUMPING_FISH_SPIN_MIN_DEG := -540.0
+const JUMPING_FISH_DESPAWN_MARGIN := 20
+## Caja de choque de 'Active object 28' (30 x 32, hotspot [16, 16]).
+const JUMPING_FISH_W := 30
+const JUMPING_FISH_H := 32
+const JUMPING_FISH_HOT_X := 16
+const JUMPING_FISH_HOT_Y := 16
+
+## Pez nadador 'Active object 29' (A1 #2373, #2387-#2403; A2 #2573, #2586-#2602).
+const SWIMMING_FISH_AMP_INIT := 60.0
+const SWIMMING_FISH_AMP_MAX := 100.0
+const SWIMMING_FISH_AMP_STEP := 0.2
+const SWIMMING_FISH_SPEED_INIT := 1.0
+const SWIMMING_FISH_SPEED_MAX := 5.0
+const SWIMMING_FISH_SPEED_STEP := 0.2
+const SWIMMING_FISH_BOB_STEP_DEG := 2.0
+const SWIMMING_FISH_BOB_AMP := 3.0
+const SWIMMING_FISH_ALERT_X := 60
+const SWIMMING_FISH_ALERT_Y := 80
+const SWIMMING_FISH_CHASE_Y_STEP := 1.0
+const SWIMMING_FISH_BUBBLE_PERIOD := 4 # ESTIMADO: every 60 ms a 60 Hz
+const SWIMMING_FISH_BUBBLE_RANGE_X := 130
+const SWIMMING_FISH_BUBBLE_RANGE_Y := 120
+const SWIMMING_FISH_BUBBLE_LIMIT := 100
+const SWIMMING_FISH_BUBBLE_LEFT_OFF := Vector2i(14, -1)
+const SWIMMING_FISH_BUBBLE_RIGHT_OFF := Vector2i(-15, 2)
+const SWIMMING_FISH_BUBBLE_RISE := 1 # ESTIMADO: subida de Bubble Small
+## Caja de choque de 'Active object 29' (32 x 30, hotspot [16, 15] der. / [15, 15] izq.).
+const SWIMMING_FISH_W := 32
+const SWIMMING_FISH_H := 30
+const SWIMMING_FISH_HOT_X_RIGHT := 16
+const SWIMMING_FISH_HOT_X_LEFT := 15
+const SWIMMING_FISH_HOT_Y := 15
 
 # --- Vuelo libre de bonus (A465; guía docs/eventos/bonus-stages.md, §2, §3 y §5) ---
 # Eventos: "B1 #n" = primer frame de bonus (ev44.txt).
@@ -3411,3 +3466,188 @@ const OSCILLATING_BLADE_SPECS := {
 	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
 	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
 }
+
+# --- Forma Super (A467; Sonic 3 & Knuckles, sonic3k.asm) ------------------------
+# Velocidades en subpíxeles por tick. La fricción es la aceleración, la del aire
+# el doble y la de rodar la mitad, como en Sonic_Move.
+
+const SUPER_SONIC_TOP_SPEED := 0xA00
+const SUPER_SONIC_ACCEL := 0x30
+const SUPER_SONIC_DECEL := 0x100
+const SUPER_SONIC_UW_TOP_SPEED := 0x500
+const SUPER_SONIC_UW_ACCEL := 0x18
+const SUPER_SONIC_UW_DECEL := 0x80
+const SUPER_SONIC_JUMP_FORCE := 0x800
+## Super Tails y Super Knuckles. Saltan como en su forma normal.
+const SUPER_TOP_SPEED := 0x800
+const SUPER_ACCEL := 0x18
+const SUPER_DECEL := 0xC0
+const SUPER_UW_TOP_SPEED := 0x400
+const SUPER_UW_ACCEL := 0x0C
+const SUPER_UW_DECEL := 0x60
+## Condiciones: anillos y velocidad de subida máxima (3 px/tick).
+const SUPER_MIN_RINGS := 50
+const SUPER_MAX_RISE_SPEED := 0x300
+## Ticks quieto en el aire: Sonic, 16 de transformación y 12 de fundido.
+const SUPER_SONIC_TRANSFORM_TICKS := 16 + 12
+const SUPER_TRANSFORM_TICKS := 16
+## Un anillo por segundo (S3K usa 61 por error).
+const SUPER_RING_TICKS := 60
+## Tubos (Q61). A2 #140-#145: nombre -> [imagen de la máscara, esquina de la
+## imagen respecto al hotspot, solo capa A (calificador 17)].
+const CURVED_TUBE_SPECS := {
+	"tubeupleft": [1916, Vector2i(0, 592), false],
+	"tubeupleft 2": [1914, Vector2i(0, 0), false],
+	"tubeupleft 3": [1932, Vector2i(99, 0), true],
+}
+## A2 #143/#144: en llano rueda con vx > 2; si no, lo atraviesa.
+const CURVED_TUBE_ROLL_SPEED := 0x200
+## Plataforma inclinable (82 x 23, hotspot 41,11). A2 #68-#89. Los ángulos van
+## en veinteavos de grado para que -0,05 y -0,1 sean exactos.
+const TILT_HALF_W := 41
+const TILT_HALF_H := 11
+const TILT_UNITS_PER_DEGREE := 20
+## A2 #68-#71: impulso al caer, |B| = 5 desde 15 px del centro y 3 desde 5.
+const TILT_IMPULSE_FAR := 100
+const TILT_IMPULSE_NEAR := 60
+const TILT_IMPULSE_FAR_DX := 15
+const TILT_IMPULSE_NEAR_DX := 5
+## A2 #72-#76: peso fuerte desde 20 px del centro, suave desde 5.
+const TILT_STRONG_DX := 20
+const TILT_SOFT_DX := 5
+## A2 #79-#85: -0,1 / -0,05 grados por tick, con |B| hasta 3; vuelve a 0 a
+## menos de 2 grados.
+const TILT_STRONG_ACCEL := 2
+const TILT_SOFT_ACCEL := 1
+const TILT_RETURN_ACCEL := 2
+const TILT_MAX_SPEED := 60
+const TILT_LEVEL_ANGLE := 40
+## A2 #86, #88, #89: tope de 90 grados y vuelta de 1 grado sin nadie encima.
+const TILT_MAX_ANGLE := 1800
+const TILT_UNLOCK_SPEED := 20
+## Piezas que oscilan. A1 #1607, A2 #1784: un grado por tick; 'Active 14'/'60'
+## recorren 30 px y 'Active 88'-'91' Active88.C = 50 px.
+const BOB_PLATFORM_AMPLITUDE := 30
+const BOB_SAW_AMPLITUDE := 50
+const BOB_PERIOD := 360
+## Nombre -> signo del coseno.
+const BOB_SIGNS := {
+	"Active 14": 1, "Active 60": -1,
+	"Active 88": 1, "Active 89": 1, "Active 90": -1, "Active 91": -1,
+}
+const BOB_PLATFORMS: Array[String] = ["Active 14", "Active 60"]
+## Las que dañan (A1 #1891-#1892): sierra de 64 x 64 centrada en su hotspot.
+## ESTIMADO: círculo en lugar de la máscara.
+const BOB_SAWS: Array[String] = ["Active 88", "Active 90"]
+const BOB_SAW_RADIUS := 32
+## 'Active 14'/'60' (49 x 96, hotspot 0,0).
+const BOB_PLATFORM_HALF_W := 24
+const BOB_PLATFORM_HALF_H := 48
+## 'Active 86' (66 x 237, hotspot -11,-11): muro que aparece con el agua (A1
+## #1602, #1604).
+const BOB_WALL_NAME := "Active 86"
+const BOB_WALL_OFFSET := Vector2i(11, 11)
+const BOB_WALL_SIZE := Vector2i(66, 237)
+
+# --- A448: enemigos sawfly, flybot y worm -------------------------------------
+
+## Ajuste bajo el agua en el rebote al matar badniks (A1 #1644-#1645, #1783-#1784):
+## vy = min(-vy, -5) + H * 2 (+2 px/tick = $200 subpíxeles).
+const BADNIK_UW_BOUNCE_ADD := 0x200
+
+## sawfly (33 x 59, hotspot 16, 22) y tinysaw (28 x 28, hotspot 13, 14, h1944).
+## A1 #1628-#1645; A2 #1805-#1822.
+const SAWFLY_BODY_BOX := Rect2i(-16, -22, 33, 59)
+const SAWFLY_TINYSAW_OFFSET_Y := 12
+const SAWFLY_TINYSAW_BOX := Rect2i(-13, -14, 28, 28)
+const SAWFLY_TINYSAW_HANDLE := 1944
+const SAWFLY_LAYER := 1
+## #1630: y = B + cos(E) * 3 + G; E = (E + 3) mod 360.
+const SAWFLY_SWAY_AMP := 3.0
+const SAWFLY_SWAY_STEP := 3
+const SAWFLY_SWAY_MOD := 360
+## #1631: persecución con el jugador en +-230 X, +-130 Y.
+const SAWFLY_RANGE_X := 230
+const SAWFLY_RANGE_Y := 130
+## #1632-#1633: banda muerta +-16 X, acelera +-0,05 hasta +-1,5 px/tick.
+const SAWFLY_DEADZONE_X := 16
+const SAWFLY_ACCEL_X := 0.05
+const SAWFLY_MAX_VEL_X := 1.5
+## #1638-#1639: picado G += 0,5 si y < py - 32 y |x - px| < 48; si el jugador
+## muere y G > 0, G -= 0,5.
+const SAWFLY_DIVE_DY := 32
+const SAWFLY_DIVE_DX := 48
+const SAWFLY_DIVE_STEP := 0.5
+
+## flybot (31 x 22, hotspot 16, 11 derecha / 14, 11 izquierda).
+## A1 #1763-#1784; A2 #1944-#1965.
+const FLYBOT_BOX_RIGHT := Rect2i(-16, -11, 31, 22)
+const FLYBOT_BOX_LEFT := Rect2i(-14, -11, 31, 22)
+const FLYBOT_HANDLE_ACT_1 := 1832
+const FLYBOT_HANDLE_ACT_2 := 2220
+const FLYBOT_FRAME_ACT_1 := 13
+## #1763-#1768: capa 3 de Fusion (índice 2) por defecto; en +-32 X/Y pasa a capa 2 (índice 1).
+const FLYBOT_LAYER_FRONT := 2
+const FLYBOT_LAYER_NEAR := 1
+const FLYBOT_LAYER_RANGE := 32
+## #1769-#1773: duerme fuera de +-180 X / +-150 Y; despierta en +-170 X / +-130 Y.
+const FLYBOT_SLEEP_X := 180
+const FLYBOT_SLEEP_Y := 150
+const FLYBOT_WAKE_X := 170
+const FLYBOT_WAKE_Y := 130
+## #1773-#1775: speed 1 al arrancar, +1 cada 30 ms (~2 ticks) hasta 13; bajo el
+## agua tope 6.
+const FLYBOT_SPEED_START := 1
+const FLYBOT_SPEED_MAX := 13
+const FLYBOT_UW_SPEED_MAX := 6
+const FLYBOT_ACCEL_PERIOD := 2 # ESTIMADO: every 30 ms de Fusion a 60 Hz
+const FLYBOT_SPEED_UNIT := 0x20 # ESTIMADO: speed 1 de Fusion como 1/8 px/tick
+## #1776-#1778: reapunta cuando K > 40 + L con L = Random(30).
+const FLYBOT_RETARGET_BASE := 40
+const FLYBOT_RETARGET_RAND := 30
+## #1779: muerte por hélices de Tails (Y == 20, SensorTopBig) fija vy = 3 px/tick.
+const FLYBOT_PROPELLER_YSP := 0x300
+## ESTIMADO: caja de Player_SensorTopBig (11 x 11 en (0, -13), igual que SPIN_WHEEL).
+const FLYBOT_TOP_SENSOR_BOX := Rect2i(-5, -18, 11, 11)
+
+## worm (87 x 19, hotspot 36, 9 derecha / 50, 9 izquierda), topes wheelbotR 2/3
+## (25 x 25, hotspot 11, 12) y chispas wormglownew (23 x 23, hotspot 11, 11, h1963).
+## A1 #1663-#1692; A2 #1825-#1854.
+const WORM_BOX_RIGHT := Rect2i(-36, -9, 87, 19)
+const WORM_BOX_LEFT := Rect2i(-50, -9, 87, 19)
+const WORM_STOP_BOX := Rect2i(-11, -12, 25, 25)
+const WORM_GLOW_BOX := Rect2i(-11, -11, 23, 23)
+const WORM_GLOW_HANDLE := 1963
+const WORM_GLOW_ANIM := 4
+const WORM_LAYER := 1
+## Animación 0 de worm en animations.json: 18 fotogramas a velocidad 37.
+const WORM_ANIM_CRAWL := 0
+const WORM_ANIM_SPARK := 1
+const WORM_ANIM_SPEED := 37
+const WORM_ANIM_FRAMES := 18
+## #1667-#1668: avanza +-0,75 px/tick cuando el fotograma es > 10.
+const WORM_MOVE_MIN_FRAME := 10
+const WORM_SPEED := 0.75
+## #1669-#1670: carga C += 1 en +-170 X / +-130 Y; con C > 160 y frame >= 16 ataca.
+const WORM_CHARGE_RANGE_X := 170
+const WORM_CHARGE_RANGE_Y := 130
+const WORM_CHARGE_THRESHOLD := 160
+const WORM_SPARK_MIN_FRAME := 16
+## #1671-#1685: D sube hasta 120; cada 40 ms (~2 ticks) crea chispa en 4 tramos
+## de D (10..20, 20..30, 30..40, 40..50) con desplazamientos [27, 10, -10, -28]
+## y ruido Random(8) - 4; en D > 50 (E == 0) reinicia a D = 10, E = 1; acaba en
+## E == 1 y D >= 80.
+const WORM_ATTACK_MAX_D := 120
+const WORM_GLOW_PERIOD := 2 # ESTIMADO: every 40 ms de Fusion a 60 Hz
+const WORM_GLOW_BAND_DX := [27, 10, -10, -28]
+const WORM_GLOW_BAND_START := 10
+const WORM_GLOW_BAND_STEP := 10
+const WORM_GLOW_JITTER_RANGE := 8
+const WORM_GLOW_JITTER_HALF := 4
+const WORM_FIRST_PASS_END := 50
+const WORM_SECOND_PASS_START := 10
+const WORM_SECOND_PASS_END := 80
+## #1682-#1683: wormglownew (anim 4, speed 50) sube 1 px/tick y muere en frame >= 7.
+const WORM_GLOW_RISE_Y := 1
+const WORM_GLOW_ANIM_SPEED := 50
+const WORM_GLOW_DESTROY_FRAME := 7
