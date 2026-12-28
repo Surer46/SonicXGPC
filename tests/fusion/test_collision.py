@@ -686,6 +686,29 @@ class TestPlatformTipRules(unittest.TestCase):
         self.assertNotEqual(_angle_at(doc, 0, 1), 128)
 
 
+class TestRampTip(unittest.TestCase):
+    """A485: the tip of a ramp that ends in the air keeps the angle of the climb."""
+
+    @staticmethod
+    def _cell(heights: list[int], angle: int) -> dict:
+        return {"heights": heights, "angle": angle, "solidity": "full"}
+
+    def test_tip_takes_the_angle_of_the_climb_both_ways(self) -> None:
+        slope = [0] * 7 + list(range(1, 10))
+        tip = [9, 11, 12, 13, 14, 14, 13, 12, 11, 11, 10, 9, 0, 0, 0, 0]
+        cells = [[None, None, None], [self._cell(slope, 224), self._cell(tip, 0), None]]
+        self.assertEqual(build_collision._ramp_tip_angle(cells, 1, 1), 224)
+        cells = [[None, None, None], [None, self._cell(tip[::-1], 0), self._cell(slope[::-1], 32)]]
+        self.assertEqual(build_collision._ramp_tip_angle(cells, 1, 1), 32)
+
+    def test_floor_that_goes_on_is_not_a_tip(self) -> None:
+        slope = [0] * 7 + list(range(1, 10))
+        tip = [9, 11, 12, 13, 14, 14, 13, 12, 11, 11, 10, 9, 0, 0, 0, 0]
+        ahead = self._cell([8] * 16, 0)
+        cells = [[None, None, None], [self._cell(slope, 224), self._cell(tip, 0), ahead]]
+        self.assertIsNone(build_collision._ramp_tip_angle(cells, 1, 1))
+
+
 class TestRealFinalFallCollision(unittest.TestCase):
     """Integration tests on real Final Fall Act 1 & Act 2 from the extracted .mfa."""
 
