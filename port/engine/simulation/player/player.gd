@@ -396,6 +396,7 @@ func step() -> void:
 		blink_time = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
+		_drop_float_spin()
 		_sync_node_position()
 		frame_count += 1
 		return
@@ -441,13 +442,11 @@ func step() -> void:
 	# deja de dibujarse. Solo dibujo.
 	if grounded:
 		spring_launched = false
-		float_spin = false
-	if character.pose() != CharacterMoves.Pose.NONE or shield_move != PlayerShieldMoves.Move.NONE:
-		float_spin = false
 	if not grounded or rolling or spindash or gsp == 0:
 		skidding = false
 	PlayerTerrain.update_balance(self)
 	board.update_pose(self)
+	_drop_float_spin()
 	_sync_node_position()
 	frame_count += 1
 
@@ -460,10 +459,6 @@ func _cancel_lost_states() -> void:
 	# El ahogo pone dead sin pasar por PlayerHealth.kill.
 	if dead or drowning:
 		super_form.revert()
-	if float_spin and (dead or hurt or drowning or frozen or grounded or on_object
-			or is_hanging() or spring_launched or character.pose() != CharacterMoves.Pose.NONE
-			or shield_move != PlayerShieldMoves.Move.NONE):
-		float_spin = false
 	# #806: el daño suelta de la barra sin cambiar la velocidad; control_locked
 	# (fin de acto, jefe) también suelta para no quedar atrapado.
 	if is_hanging() and (dead or hurt or drowning or control_locked):
@@ -473,6 +468,15 @@ func _cancel_lost_states() -> void:
 	# Daño, un resorte o un objeto sacan de la rampa.
 	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
 		ramp = null
+
+
+func _drop_float_spin() -> void:
+	if not float_spin:
+		return
+	if grounded or on_object or dead or hurt or drowning or frozen or is_hanging() \
+			or spring_launched or bar_spin or character.pose() != CharacterMoves.Pose.NONE \
+			or shield_move != PlayerShieldMoves.Move.NONE:
+		float_spin = false
 
 
 ## Muestras que el original corta y relanza: no se apilan copias.

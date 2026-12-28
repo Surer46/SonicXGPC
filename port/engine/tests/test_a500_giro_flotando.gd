@@ -4,7 +4,7 @@ extends RefCounted
 const C := preload("res://engine/physics_constants.gd")
 const PEAK := preload("res://levels/peak_panic/common/peak_panic_rules.gd")
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
-const WATER := preload("res://assets/water/water.json")
+const WATER := "res://assets/water/water.json"
 const CURRENTS := preload("res://levels/peak_panic/act_2/objects/water_currents.gd")
 const UPDRAFT := preload("res://levels/wood_works/common/objects/updraft.gd")
 const BOSS := preload("res://levels/peak_panic/act_1/boss/eggman_cyclone.gd")
@@ -57,24 +57,38 @@ func test_pose_giro_flotando() -> Variant:
 		if anim.anim != PlayerAnimator.ANIM_FLOAT_SPIN:
 			bad.append("giro no persiste al salir")
 		p.grounded = true
-		p._cancel_lost_states()
+		p.step()
 		if p.float_spin:
 			bad.append("giro persiste al aterrizar")
 		p.grounded = false
 		p.float_spin = true
 		p.hurt = true
-		p._cancel_lost_states()
+		p.step()
 		if p.float_spin:
 			bad.append("giro persiste al dañar")
 		p.hurt = false
-	for o: ZoneObject in level.zone_objects:
-		if o is UPDRAFT:
-			p.float_spin = false
-			p.set_pixel_position(o.x, o.y)
-			o.step(level)
-			if not p.float_spin:
-				bad.append("Wood Works no activa giro")
-			break
+	for path: String in ["res://levels/wood_works/act_1/wood_works_1.tscn",
+			"res://levels/wood_works/act_2/wood_works_2.tscn"]:
+		var wood: Node = load(path).instantiate()
+		if not wood._build_level(Vector2i(320, 240), false, ReplayInput.new(), C.CHARACTER_SONIC):
+			bad.append("%s no monta" % path)
+			wood.free()
+			continue
+		var found_updraft := false
+		for o: ZoneObject in wood.level.zone_objects:
+			if o is UPDRAFT:
+				found_updraft = true
+				var wp := wood.level.players[0] as Player
+				wp.float_spin = false
+				wp.grounded = false
+				wp.set_pixel_position(o.x, o.y)
+				o.step(wood.level)
+				if not wp.float_spin:
+					bad.append("%s no activa giro" % path)
+				break
+		if not found_updraft:
+			bad.append("%s no tiene corriente ascendente" % path)
+		wood.free()
 	p.float_spin = false
 	p.grounded = true
 	var boss := BOSS.new()

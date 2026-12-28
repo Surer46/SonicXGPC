@@ -19,6 +19,4 @@ func rests_on_edge(state: int) -> bool:
 
 
 func body_anim(state: int) -> int:
-	if state == PlayerAnimator.ANIM_FLOAT_SPIN:
-		return 31
 	return TRANSFORM_ANIM if state == PlayerAnimator.ANIM_TRANSFORM else state

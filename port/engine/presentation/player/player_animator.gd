@@ -513,8 +513,6 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_DEATH
 	if p.hurt or p.frozen:
 		return ANIM_HURT
-	if p.float_spin:
-		return ANIM_FLOAT_SPIN
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
 	var own_pose := _anim_for_pose(p)
@@ -586,10 +584,10 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 static func _anim_for_pose(p: Player) -> int:
 	if p.bar_spin:
 		return ANIM_BAR_SPIN
-	if p.float_spin:
-		return ANIM_FLOAT_SPIN
 	if p.super_form.transform_ticks > 0:
 		return ANIM_TRANSFORM
+	if p.float_spin:
+		return ANIM_FLOAT_SPIN
 	if p.board.pose == PlayerBoard.POSE_FALL:
 		return ANIM_HURT
 	if p.board.pose != PlayerBoard.POSE_NONE:
