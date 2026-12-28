@@ -131,7 +131,7 @@ func test_conserva_lo_de_fuera_del_mapa_que_cuenta() -> Variant:
 	return true if errors == "" else errors
 
 
-## Sin jefe todavía, el botón de la cápsula termina el acto.
+## Con el jefe vencido, el botón de la cápsula termina el acto.
 func test_la_capsula_termina_cada_acto() -> Variant:
 	var errors := ""
 	for path: String in [ACT_1, ACT_2]:
@@ -140,11 +140,11 @@ func test_la_capsula_termina_cada_acto() -> Variant:
 			errors += "%s no carga; " % path.get_file()
 			continue
 		var end: ActEnd = scene.level.act_end
-		if end.capsule == null or end.boss_min_x >= 0:
-			errors += "%s: cápsula=%s cámara de jefe en %d; " % [path.get_file(),
-					end.capsule != null, end.boss_min_x]
+		if end.capsule == null:
+			errors += "%s: sin cápsula; " % path.get_file()
 		else:
 			var p: Player = scene.player
+			end.boss_is_defeated = 1
 			p.set_pixel_position(end.capsule.knob.x,
 					end.capsule.knob.y - PhysicsConstants.CAPSULE_KNOB_HALF_HEIGHT
 					- p.height_radius - 8)
