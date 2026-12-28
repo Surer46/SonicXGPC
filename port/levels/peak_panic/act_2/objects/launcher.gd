@@ -94,6 +94,7 @@ func _try_catch(level: Node, p: Player) -> void:
 	p.spindash = false
 	p.spring_launched = false
 	p.bar_spin = true
+	request_sound(level, SampleNames.PP_LAUNCHER_GRAB)
 
 
 func _hold(level: Node, p: Player) -> void:
@@ -121,7 +122,6 @@ func _launch(level: Node, p: Player, saved: int) -> void:
 	p.cancel_shield_move()
 	state.cooldown[p.get_instance_id()] = {"pad": id,
 		"tick": level.tick_count + C.PP_LAUNCHER_COOLDOWN_TICKS + 1}
-	request_sound(level, SampleNames.WALL_HIT)
 
 
 func _touches(p: Player) -> bool:

@@ -278,11 +278,8 @@ static func _floor_reaches_push_sensor(p: Player, sensor: Vector2i) -> bool:
 	return continuous and foot < sensor.y
 
 
-## La pared corta la carrera. Suena solo al chocar rápido, no al seguir
-## empujando.
+## La pared corta la carrera sin sonido, por decisión de Zuy (Sonic 2/3).
 static func _hit_wall(p: Player) -> void:
-	if not p.pushing and absi(p.gsp) >= C.SKID_MIN_SPEED:
-		p.sound_requested.emit(SampleNames.WALL_HIT)
 	p.gsp = 0
 	p.pushing = true
 
