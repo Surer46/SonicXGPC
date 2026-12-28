@@ -36,6 +36,7 @@ func _current(level: Level, object_name: String) -> ZoneObject:
 
 ## Deja al jugador en el aire en `at`, quieto y sin la pose.
 func _place(p: Player, at: Vector2i) -> void:
+	p.board.reset()
 	p.set_pixel_position(at.x, at.y)
 	p.grounded = false
 	p.on_object = false
