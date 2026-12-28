@@ -89,6 +89,13 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	update_near_view(camera_x, view_width)
 
 
+func draw_range_x() -> Vector2i:
+	if _is_exit():
+		return Vector2i(spawn_x, spawn_x)
+	var box := C.SLIDE_RIGHT_BOX if piece == Piece.RIGHT else C.SLIDE_LEFT_BOX
+	return Vector2i(x + box.position.x, x + box.end.x)
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
 	for p: Variant in slides.riders.values():

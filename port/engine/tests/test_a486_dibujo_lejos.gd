@@ -195,7 +195,8 @@ func test_al_volver_mismo_sitio_y_fase() -> Variant:
 			if o.id == picked.id:
 				away_o = o
 				break
-		var tx: int = picked.draw_range_x()
+		var span: Vector2i = picked.draw_range_x()
+		var tx: int = (span.x + span.y) / 2
 		var ty: int = picked.y
 		stay.player.invincible = true
 		away.player.invincible = true
@@ -277,11 +278,71 @@ func test_no_se_enciende_dentro_de_vista_533() -> Variant:
 					continue
 				if o.near_view:
 					was_far[oid] = false
-					var px := o.draw_range_x()
-					if px >= screen_left and px < screen_right:
-						errors.append("%s %s (id %d) se encendió dentro de vista [%d,%d) en x=%d" % [
-							path.get_file(), o.object_name, o.id, screen_left, screen_right, px
+					var span := o.draw_range_x()
+					if span.y > screen_left and span.x < screen_right:
+						errors.append("%s %s (id %d) se encendió dentro de vista [%d,%d) con tramo [%d,%d]" % [
+							path.get_file(), o.object_name, o.id, screen_left, screen_right, span.x, span.y
 						])
 			cam_x += 32
 		_close(scene)
+	return true if errors.is_empty() else "; ".join(errors)
+
+
+func test_piezas_anchas_no_desaparecen_en_pantalla() -> Variant:
+	var errors: Array[String] = []
+	for path: String in [ACT_1, ACT_2]:
+		for view_size: Vector2i in [VIEW_NARROW, Vector2i(854, 240)]:
+			var scene := _open(path, view_size)
+			if scene == null:
+				errors.append("no carga %s (%d)" % [path.get_file(), view_size.x])
+				continue
+			var lv: Level = scene.level
+			var view: LevelObjectsView = scene.objects_view
+			var checked := 0
+			for o: ZoneObject in lv.zone_objects:
+				var prev_near := o.near_view
+				var prev_loaded := o.loaded
+				o.near_view = true
+				o.loaded = true
+				var parts: Array = o.visible_parts()
+				o.near_view = prev_near
+				o.loaded = prev_loaded
+				var wide_left := 1 << 30
+				var wide_right := -(1 << 30)
+				var max_w := 0
+				for part: Dictionary in parts:
+					var le: Variant = view._layout.get(int(part.get("id", -1)))
+					if le == null:
+						continue
+					var img_info: Variant = view._images.get(str(int((le as Dictionary).get("image", -1))))
+					if typeof(img_info) != TYPE_DICTIONARY:
+						continue
+					var d: Dictionary = img_info
+					var w := int(d.get("width", 0))
+					var hx := int((d.get("hotspot", [0, 0]) as Array)[0])
+					if w > max_w:
+						max_w = w
+					var left := int(part["x"]) - hx
+					wide_left = mini(wide_left, left)
+					wide_right = maxi(wide_right, left + w)
+				if max_w <= 128:
+					continue
+				checked += 1
+				var start_cam := maxi(0, wide_left - view_size.x - 160)
+				var end_cam := wide_right + 160
+				var cam_x := start_cam
+				while cam_x <= end_cam:
+					o.mark_obj_gone(cam_x, view_size.x)
+					var touches := wide_right > cam_x and wide_left < cam_x + view_size.x
+					if touches:
+						if not o.loaded or not o.near_view or o.visible_parts().is_empty():
+							errors.append("%s vista %d: %s id=%d [%d,%d] cam=%d loaded=%s near=%s" % [
+								path.get_file(), view_size.x, o.object_name, o.id,
+								wide_left, wide_right, cam_x, o.loaded, o.near_view
+							])
+							break
+					cam_x += 32
+			if checked == 0:
+				errors.append("%s vista %d: sin piezas >128 px" % [path.get_file(), view_size.x])
+			_close(scene)
 	return true if errors.is_empty() else "; ".join(errors)

@@ -32,15 +32,26 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	update_near_view(camera_x, view_width)
 
 
-## Actualiza near_view usando la coordenada X donde se dibuja el objeto.
+## Actualiza near_view usando el tramo horizontal [left_x, right_x] donde se
+## dibuja el objeto.
 func update_near_view(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	near_view = not out_of_range(draw_range_x(), camera_x, view_width)
+	var span := draw_range_x()
+	near_view = not span_out_of_range(span.x, span.y, camera_x, view_width)
 
 
-## Coordenada X de referencia para near_view. Las subclases que se dibujan lejos
-## de spawn_x deben sobrescribirla.
-func draw_range_x() -> int:
-	return spawn_x
+## true si el tramo horizontal [left_x, right_x] queda entero fuera del rango
+## de out_of_range para camera_x y view_width.
+static func span_out_of_range(left_x: int, right_x: int, camera_x: int,
+		view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> bool:
+	var coarse := (camera_x - C_OBJ.OBJ_GONE_CAMERA_OFFSET) & ~(C_OBJ.OBJ_GONE_STEP - 1)
+	var range_end := coarse + gone_range(view_width) + C_OBJ.OBJ_GONE_STEP - 1
+	return right_x < coarse or left_x > range_end
+
+
+## Tramo horizontal [izquierda, derecha] de referencia para near_view. Las
+## subclases anchas o dibujadas lejos de spawn_x deben sobrescribirlo.
+func draw_range_x() -> Vector2i:
+	return Vector2i(spawn_x, spawn_x)
 
 
 ## Pista que puede llegar a pedir, para precargarla ("" = ninguna).

@@ -80,8 +80,12 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	update_near_view(camera_x, view_width)
 
 
-func draw_range_x() -> int:
-	return _wall_hotspot.x if is_wall() else spawn_x
+func draw_range_x() -> Vector2i:
+	if is_wall():
+		var left := _wall_hotspot.x + C.BOB_WALL_OFFSET.x
+		return Vector2i(left, left + C.BOB_WALL_SIZE.x)
+	var half := C.BOB_PLATFORM_HALF_W if object_name in C.BOB_PLATFORMS else C.BOB_SAW_RADIUS
+	return Vector2i(spawn_x - half, spawn_x + half)
 
 
 func reset_spawn() -> void:

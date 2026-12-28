@@ -33,8 +33,8 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	update_near_view(camera_x, view_width)
 
 
-func draw_range_x() -> int:
-	return x - C.LIFT_CHAMBER_HALF_W
+func draw_range_x() -> Vector2i:
+	return Vector2i(x - C.LIFT_CHAMBER_HALF_W, x + C.LIFT_CHAMBER_HALF_W)
 
 
 func step(level: Node) -> void:
