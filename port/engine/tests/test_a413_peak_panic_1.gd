@@ -134,6 +134,9 @@ func test_nada_nuevo_sin_dueno_y_cada_lamp_post_tiene_suelo() -> Variant:
 			return "no carga con %s" % character
 		var level: Level = scene.level
 		var p: Player = level.players[0]
+		if level.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) == 1) \
+				or level.triggers.triggers.any(func(t: LevelTriggers.Trigger) -> bool: return t.trigger_type == "zone_secret"):
+			errors += "%s: sensor 1 sigue en nivel; " % character
 		var map := Rect2i(0, 0, level.collision_map.width_px, level.collision_map.height_px)
 		errors += _unclaimed(level, character)
 		var lamps: Array = level.lamp_posts
