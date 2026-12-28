@@ -11,23 +11,21 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## #1398: queda colgado del brazo arm de wheel.
 static func grab_hang(p: Player, wheel: RotateWheel, arm: int) -> void:
-	p.reset_abilities()
 	p.hang_wheel = wheel
 	p.hang_arm = arm
 	_hang(p)
 
 
-## #1430: queda colgado de bar. No pasa por reset_abilities(): agarrarse no quita
-## la forma Super.
+## #1430: queda colgado de bar. Agarrarse no quita la forma Super.
 static func grab_bar(p: Player, bar: HangBar) -> void:
-	p.board.reset()
-	p.character.reset(p)
 	p.hang_bar = bar
 	_hang(p)
 
 
 ## Estado común al agarrarse: en el aire, quieto y de pie.
 static func _hang(p: Player) -> void:
+	p.board.reset()
+	p.character.reset(p)
 	p.grounded = false
 	p.on_object = false
 	p.standing_on = null
