@@ -18,6 +18,8 @@ const ACTS := {
 const SPEED_MIN := 1536
 const SPEED_MAX := 3328
 const SPEED_STEP := 128
+## A496: velocidades a las que se frenaba en seco en la pared de un giro.
+const EXTRA_SPEEDS := {"wood_works 1": [2500, 2600]}
 ## Por debajo, soltarse de una pendiente es lo normal (S2, Player_SlopeRepel:
 ## 0x280, más lo que la pendiente puede quitar en un tick rodando).
 const GRIP_SPEED := 0x2D0
@@ -153,7 +155,8 @@ static func _solid(map: LevelCollisionMap, x: int, y: int) -> bool:
 
 
 ## Fallos de todos los giros de un acto: {"loops": [Vector2i], "runs": n, "fails": [texto]}.
-static func sweep(path: String) -> Dictionary:
+static func sweep(path: String, extra_speeds: Array = []) -> Dictionary:
+	var speeds := range(SPEED_MIN, SPEED_MAX + 1, SPEED_STEP) + extra_speeds
 	var out := {"loops": [], "runs": 0, "fails": []}
 	var level := _make_level(path)
 	if level == null:
@@ -172,7 +175,7 @@ static func sweep(path: String) -> Dictionary:
 		var box := Rect2i(cx - REACH_X, r.position.y - REACH_UP, REACH_X * 2, REACH_UP + REACH_DOWN)
 		for dir: int in [1, -1]:
 			for rolling: bool in [false, true]:
-				for gsp in range(SPEED_MIN, SPEED_MAX + 1, SPEED_STEP):
+				for gsp: int in speeds:
 					var into := LevelCollisionMap.Layer.A if dir > 0 else LevelCollisionMap.Layer.B
 					var starts := {
 						"cima": [Vector2i(cx, r.position.y - 4), LevelCollisionMap.Layer.A],
@@ -254,7 +257,7 @@ static func _is_known(act: String, fail: String) -> bool:
 func test_barrido_de_los_giros() -> Variant:
 	var bad := []
 	for act: String in ACTS:
-		var res := sweep(ACTS[act])
+		var res := sweep(ACTS[act], EXTRA_SPEEDS.get(act, []))
 		print("A485 %s: %d recorridos, %d fallos conocidos o nuevos" % [act, res["runs"], res["fails"].size()])
 		if res["runs"] == 0:
 			bad.append(act + ": no recorre nada")
