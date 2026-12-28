@@ -1,7 +1,9 @@
 extends RefCounted
 ## A483: en el suelo, el borde inferior de la tabla dibujada queda apoyado en la
 ## pendiente. Se miden los píxeles dibujados contra la recta del suelo; la
-## posición del jugador sale de sus sensores, no del animador.
+## posición del jugador sale de sus sensores, no del animador. Aquí el jugador
+## queda fuera del mapa: se mide el apoyo por el ángulo del centro, sin suelo bajo
+## los extremos; el apoyo sobre el terreno está en test_a495.
 
 const H := preload("res://engine/tests/helpers.gd")
 
