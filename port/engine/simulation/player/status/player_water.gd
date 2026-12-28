@@ -80,6 +80,11 @@ static func air_countdown(p: Player) -> void:
 		return
 	if p.dead or not p.underwater:
 		return
+	if p.shield == PlayerHealth.SHIELD_AQUA:
+		p.air_left = C.AIR_START
+		p._air_timer = C.AIR_SECOND_RELOAD
+		p._air_number_timer = 0
+		return
 	p._air_timer -= 1
 	if p._air_timer >= 0:
 		return
