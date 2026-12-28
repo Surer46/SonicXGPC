@@ -419,6 +419,10 @@ static func angle_pos(p: Player) -> bool:
 ## está marcado (255) o difiere 0x20 o más del actual, el ángulo actual se
 ## redondea al cuadrante. Devuelve la distancia elegida.
 ##
+## A485 (se aparta de S2): cada celda guarda un solo ángulo y, en los cruces de
+## los giros, un sensor que entra en la pista lee el de la cara contraria. Si
+## difiere más de 0x40 del actual, el ángulo no cambia.
+##
 ## A130 (se aparta de S2): si el 255 viene de un bloque lleno alcanzado tras
 ## cruzar una celda sin superficie en esa línea, y el ángulo de esa celda queda
 ## más cerca del actual que el cuadrante, vale el de la celda (con la misma
@@ -436,10 +440,14 @@ static func _sonic_angle(p: Player, d_primary: int, d_secondary: int) -> int:
 		var crossed: int = p._sensors.crossed_angles[slot]
 		if _angle_gap(p, crossed) < _angle_gap(p, cardinal):
 			chosen = crossed
-	if chosen == C.FLAGGED_ANGLE or _angle_gap(p, chosen) >= C.ANGLE_SNAP_THRESHOLD:
+	if chosen == C.FLAGGED_ANGLE:
 		p.ground_angle = cardinal
-	else:
-		p.ground_angle = chosen
+		return dist
+	var gap := _angle_gap(p, chosen)
+	# A485: más de 90 grados es la otra cara de una pista fina, no la que pisa.
+	if gap > C.ANGLE_RIGHT_ANGLE:
+		return dist
+	p.ground_angle = cardinal if gap >= C.ANGLE_SNAP_THRESHOLD else chosen
 	return dist
 
 
