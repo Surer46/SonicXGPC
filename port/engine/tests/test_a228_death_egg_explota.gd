@@ -261,7 +261,7 @@ func test_flujo_final_fall_2_y_fuera_de_act_select() -> Variant:
 	dummy_level.free()
 	if target != AngelIslandDestruction.SCENE_PATH or req != [AngelIslandDestruction.SCENE_PATH]:
 		return "Final Fall 2 no fue a la cinemática: target=%s req=%s" % [target, str(req)]
-	if ret != MenuRoutes.ACT_SELECT_SCENE:
+	if ret != "res://levels/peak_panic/act_1/peak_panic_1.tscn":
 		return "destino guardado para la cinemática inválido: %s" % ret
 	if not is_white:
 		return "transición desde Final Fall 2 no es fundido a blanco"

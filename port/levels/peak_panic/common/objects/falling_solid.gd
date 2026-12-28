@@ -1,6 +1,6 @@
 extends ZoneObject
 ## Bloques que solo aguantan al caer: `Active 16` (A1 #1655-#1657; A2
-## #235-#236) y `Active 70` / `Active 71` (A2 #1835-#1837). Sólidos con el
+## #1835-#1837) y `Active 70` / `Active 71` (A2 #235-#236). Sólidos con el
 ## jugador en el suelo o bajando; subiendo en el aire se atraviesan.
 ##
 ## En LevelObject `x`, `y` guardan el centro de la caja; `visible_parts()`
