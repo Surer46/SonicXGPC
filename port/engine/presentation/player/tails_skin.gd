@@ -38,6 +38,7 @@ const BODY := {
 	PlayerAnimator.ANIM_TRANSFORM: 30,     # #912
 	PlayerAnimator.ANIM_BAR_SPIN: 31,      # Y==50
 	PlayerAnimator.ANIM_BREATHE: 36,       # #1106 (cola oculta)
+	PlayerAnimator.ANIM_FLOAT_SPIN: 32,    # Y==112
 }
 
 ## Estado -> índice de PlayerSkin_Tails'Tails.

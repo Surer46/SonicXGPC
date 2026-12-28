@@ -40,6 +40,7 @@ func _lift(p: Player) -> void:
 		p.stand_up()
 	_leave_ground(p)
 	p.ysp = C.UPDRAFT_YSP
+	p.float_spin = true
 
 
 ## Suelta al jugador del suelo o del objeto que pisa, para lanzarlo.

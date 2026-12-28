@@ -174,6 +174,7 @@ func _touches(p: Player) -> bool:
 ## #383 / #384: estado normal y empuje hacia arriba, despegando del suelo.
 func _lift(p: Player) -> void:
 	_normal_state(p)
+	p.float_spin = true
 	if p.grounded:
 		if p.on_object and p.standing_on != null:
 			(p.standing_on as LevelObject).set_standing(p, false)

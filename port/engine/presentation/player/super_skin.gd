@@ -20,6 +20,7 @@ const SONIC_ANIMS := {
 	PlayerAnimator.ANIM_WALL: 25,
 	PlayerAnimator.ANIM_VICTORY: 30,
 	PlayerAnimator.ANIM_BAR_SPIN: 26,
+	PlayerAnimator.ANIM_FLOAT_SPIN: 27,
 	PlayerAnimator.ANIM_BREATHE: 31,
 }
 const TAILS_ANIMS := {
@@ -30,6 +31,7 @@ const KNUCKLES_ANIMS := {
 	PlayerAnimator.ANIM_VICTORY: 31,
 	PlayerAnimator.ANIM_BAR_SPIN: 33,
 	PlayerAnimator.ANIM_BREATHE: 32,
+	PlayerAnimator.ANIM_FLOAT_SPIN: 34,
 }
 
 static var _forms := {}

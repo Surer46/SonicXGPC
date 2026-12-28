@@ -406,9 +406,8 @@ func _step_contact(level: Level) -> void:
 			p.grounded = false
 			p.on_object = false
 			p.jumping = false
-			# ESTIMADO: el original pone su animación 112; la de resorte es la
-			# de lanzado que tiene el jugador (solo dibujo).
-			p.spring_launched = true
+			p.spring_launched = false
+			p.float_spin = true
 
 
 # --- Vuelo (#2174-#2182) ------------------------------------------------------
