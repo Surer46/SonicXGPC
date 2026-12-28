@@ -258,21 +258,25 @@ static func check_walls_on_ground(p: Player) -> void:
 ## A198 (se aparta de S2): el sensor de empuje de la posición predicha también
 ## se hunde en la curva por la que Sonic va a subir (rápido y, sobre todo, con
 ## el radio de rodar), y eso no es una pared. Recorre el suelo columna a columna
-## desde los pies hasta la del sensor: true si sube sin escalones de más de
-## MAX_CLIMB_PER_COLUMN píxeles y llega por encima del sensor, o sea, si lo que
-## el sensor toca es ese mismo suelo. Un muro o un escalón cortan el recorrido,
-## y un saliente queda con el suelo por debajo del sensor. No toca las ranuras
-## de ángulo.
+## desde los pies hasta la del sensor: true si sube sin escalones y llega por
+## encima del sensor, o sea, si lo que el sensor toca es ese mismo suelo. Un muro
+## o un escalón cortan el recorrido, y un saliente queda con el suelo por debajo
+## del sensor. No toca las ranuras de ángulo.
+## A496: escalón es subir MAX_CLIMB_PER_COLUMN píxeles más que en la columna
+## anterior. Una curva se empina poco a poco y cerca de la vertical sube más de
+## eso por columna; un muro en llano salta de golpe.
 static func _floor_reaches_push_sensor(p: Player, sensor: Vector2i) -> bool:
 	var x := p.pixel_x()
 	var foot := p.pixel_y() + p.height_radius
 	var step := signi(sensor.x - x)
 	var saved := p._angle_slots.duplicate()
 	var continuous := true
+	var last_rise := 0
 	while continuous and x != sensor.x:
 		x += step
 		var rise := -p._sensors.sense_floor(p.collision_map, p.collision_layer_index, x, foot, SLOT_PRIMARY, true, p._angle_slots)
-		continuous = rise <= C.MAX_CLIMB_PER_COLUMN
+		continuous = rise <= last_rise + C.MAX_CLIMB_PER_COLUMN
+		last_rise = maxi(rise, 0)
 		foot -= rise
 	p._angle_slots = saved
 	return continuous and foot < sensor.y
