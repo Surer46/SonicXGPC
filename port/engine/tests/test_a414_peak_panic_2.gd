@@ -17,7 +17,7 @@ const INERT_DECOR := {
 ## Sin eventos que los usen en el original, o de depuración.
 const INERT_DEAD := {
 	"Active 65": 1, "Boss Cannon L": 1, "Boss Cannon R": 1, "Boss_MechaSonic": 1,
-	"Gimmick_HangingIdle_Sensor": 6, "ZoneSkipDebug": 1,
+	"ZoneSkipDebug": 1,
 }
 ## Falta portarlos (A414: ver la entrega).
 const INERT_MISSING := {
