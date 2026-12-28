@@ -1,6 +1,7 @@
 extends RefCounted
-## A444: toboganes, chorros, subida de agua y ascensor de agua de Wood Works
+## A444: corrientes, chorros, subida de agua y ascensor de agua de Wood Works
 ## (docs/eventos/wood-works-objetos.md §7, §8, §10 y §12), con los actos reales.
+## Las corrientes siguen la decisión A470, que sustituye a §7.
 
 const ACT_1 := "res://levels/wood_works/act_1/wood_works_1.tscn"
 const ACT_2 := "res://levels/wood_works/act_2/wood_works_2.tscn"
@@ -77,7 +78,14 @@ func test_cada_archivo_toma_sus_objetos() -> Variant:
 	return true if errors == "" else errors
 
 
-func test_la_corriente_acelera_y_recorta() -> Variant:
+## De pie en `at`, sobre suelo plano.
+static func _ground(p: Player, at: Vector2i, gsp: int) -> void:
+	_place(p, at, gsp)
+	p.grounded = true
+	p.ground_angle = 0
+
+
+func test_la_corriente_lleva_a_8_px_solo_en_el_suelo() -> Variant:
 	var scene := _open(ACT_1)
 	var level: Level = scene.level
 	var p: Player = scene.player
@@ -85,87 +93,68 @@ func test_la_corriente_acelera_y_recorta() -> Variant:
 	for side: int in [1, -1]:
 		var at := RIGHT_WATER if side > 0 else LEFT_WATER
 		var speeds: Array = []
-		_place(p, at, 0)
+		_ground(p, at, 0)
 		for i in 3:
 			_step(level, SLIDE)
-			speeds.append(p.xsp * side)
-		if speeds != [108, 216, 324] or p.facing_left != (side < 0):
+			speeds.append(p.gsp * side)
+		if speeds != [108, 216, 324] or p.facing_left != (side < 0) or p.xsp != p.gsp:
 			errors += "lado %d: %s; " % [side, speeds]
-		for case: Array in [[1000, 1108], [1024, 1024], [1300, 1300], [1700, 1536]]:
-			_place(p, at, case[0] * side)
+		# [antes, después]: en contra se para; a favor y más rápido no frena.
+		for case: Array in [[2000, 2048], [2048, 2048], [3000, 3000], [-1000, 0]]:
+			_ground(p, at, case[0] * side)
 			_step(level, SLIDE)
-			if p.xsp * side != case[1]:
-				errors += "lado %d desde %d: %d; " % [side, case[0], p.xsp * side]
-		_place(p, at, 0)
-		p.grounded = true
-		p.ysp = -200
+			if p.gsp * side != case[1]:
+				errors += "lado %d desde %d: %d; " % [side, case[0], p.gsp * side]
 		_step(level, SLIDE)
-		if p.gsp * side != 108:
-			errors += "lado %d en el suelo: gsp %d; " % [side, p.gsp]
-		_place(p, at, 0, -1)
-		_step(level, SLIDE)
-		if p.xsp != 0:
-			errors += "lado %d subiendo: empuja; " % side
+		if p.gsp * side != 108 or p.move_lock != 5:
+			errors += "lado %d tras pararse: %d, lock %d; " % [side, p.gsp, p.move_lock]
+		# Desde el aire no empuja, ni subiendo ni cayendo.
+		for ysp: int in [-300, 300]:
+			_place(p, at, 100, ysp)
+			_step(level, SLIDE)
+			if p.xsp != 100 or p.ysp != ysp or _of(level, SLIDE)[0].is_sliding(p):
+				errors += "lado %d en el aire (%d): %d; " % [side, ysp, p.xsp]
 	_close(scene)
 	return true if errors == "" else errors
 
 
-func test_las_salidas_lanzan_con_los_tres() -> Variant:
+func test_las_salidas_no_lanzan() -> Variant:
 	var errors := ""
 	for character: String in CHARACTERS:
 		var scene := _open(ACT_1, character)
 		var level: Level = scene.level
 		var p: Player = scene.player
 		for side: int in [1, -1]:
-			var water := RIGHT_WATER if side > 0 else LEFT_WATER
-			var exit := RIGHT_EXIT if side > 0 else LEFT_EXIT
-			# Sin haber pasado por el agua y en seco no hay salida.
-			_place(p, DRY, 0)
-			p.grounded = true
+			_ground(p, RIGHT_WATER if side > 0 else LEFT_WATER, 2048 * side)
 			_step(level, SLIDE)
-			_place(p, water, 512 * side)
+			_ground(p, RIGHT_EXIT if side > 0 else LEFT_EXIT, 2048 * side)
 			_step(level, SLIDE)
-			# Subiendo no lanza (defecto de A1 #1617 corregido).
-			_place(p, exit, 512 * side, -1)
-			_step(level, SLIDE)
-			if p.ysp != -1:
-				errors += "%s lado %d: lanza subiendo; " % [character, side]
-			_place(p, exit, 512 * side)
-			p.grounded = true
-			p.jumping = true
-			_step(level, SLIDE)
-			if [p.xsp, p.ysp, p.grounded, p.jumping] != [1024 * side, -1024, false, false]:
-				errors += "%s lado %d: %s; " % [character, side,
-						[p.xsp, p.ysp, p.grounded, p.jumping]]
+			if [p.gsp, p.ysp, p.grounded] != [2048 * side, 0, true]:
+				errors += "%s lado %d: %s; " % [character, side, [p.gsp, p.ysp, p.grounded]]
 		_close(scene)
 	return true if errors == "" else errors
 
 
-func test_el_flag_se_apaga_en_seco_y_al_reaparecer() -> Variant:
-	var scene := _open(ACT_1)
-	var level: Level = scene.level
-	var p: Player = scene.player
+func test_entrar_rodando_pone_de_pie_sin_mover_los_pies() -> Variant:
 	var errors := ""
-	var slides: RefCounted = _of(level, SLIDE)[0].slides
-	for reset: bool in [false, true]:
-		_place(p, RIGHT_WATER, 512)
+	for character: String in CHARACTERS:
+		var scene := _open(ACT_1, character)
+		var level: Level = scene.level
+		var p: Player = scene.player
+		var slide: LevelObject = _of(level, SLIDE)[0]
+		_ground(p, RIGHT_WATER, 1000)
+		p.rolling = true
+		p.set_roll_radii()
+		var feet := p.pixel_y() + p.height_radius
 		_step(level, SLIDE)
-		if slides.riders.is_empty():
-			errors += "no marca el tobogán; "
-		if reset:
-			for o: LevelObject in _of(level, SLIDE):
-				o.reset_spawn()
-		else:
-			# En el aire fuera del agua se conserva.
-			_place(p, DRY, 512)
-			_step(level, SLIDE)
-			if slides.riders.is_empty():
-				errors += "el flag no dura en el aire; "
-			p.grounded = true
-			_step(level, SLIDE)
-		if not slides.riders.is_empty():
-			errors += "el flag sigue (reaparecer=%s); " % reset
-	_close(scene)
+		if p.rolling or p.height_radius != p.character.height_radius \
+				or p.pixel_y() + p.height_radius != feet or not slide.is_sliding(p):
+			errors += "%s: %s; " % [character, [p.rolling, p.pixel_y() + p.height_radius, feet]]
+		_ground(p, DRY, 1000)
+		_step(level, SLIDE)
+		if slide.is_sliding(p) or p.rolling or p.input_source is SLIDE.SlideInput:
+			errors += "%s: no sale de pie; " % character
+		_close(scene)
 	return true if errors == "" else errors
 
 
