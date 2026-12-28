@@ -102,7 +102,7 @@ func test_los_bloques_aguantan_al_caer_y_se_atraviesan_al_subir() -> Variant:
 			var p: Player = level.players[0]
 			_place(p, o.x, o.y - o.half.y - p.height_radius - 4, 0, false)
 			level.camera.reset_to_target()
-			# Pocos ticks: en el 259 algo del nivel arrastra al jugador después.
+			# Pocos ticks: sobre el 259 hay un muelle que lanza al jugador.
 			for i in 6:
 				level.tick()
 			if p.standing_on != o:
@@ -223,7 +223,7 @@ static func _secret(level: Level, id: int, at: Vector2i) -> String:
 	level.camera.reset_to_target()
 	level.tick()
 	level.triggers.zone_secret_found.disconnect(record)
-	var alive := not p.dead and not Signpost.solid_at(level.collision_map, p.pixel_x(), p.pixel_y())
+	var alive := not p.dead and not level.collision_map.is_solid_at(p.pixel_x(), p.pixel_y())
 	return "" if found == [id] and alive else "secreto %d en %s: %s vivo=%s; " % [id, at, found, alive]
 
 

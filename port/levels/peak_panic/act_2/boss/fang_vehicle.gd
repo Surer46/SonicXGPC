@@ -228,7 +228,9 @@ func step(level: Node) -> void:
 	var lv := level as Level
 	_boot(lv)
 	arena._pick_lead(lv)
-	arena._step_entry(lv)
+	# Solo la entrada: los golpes rechazados de Fang (A439) irían contra el FangBoss
+	# interno, que no se ve; el vehículo no asoma hasta que empieza la pelea.
+	arena._step_intro(lv)
 	arena._step_camera(lv)
 	_step_claw_positions()
 	_step_pilot(lv)

@@ -200,6 +200,7 @@ func reset_fight() -> void:
 	attack_ticks = 0
 	shots = 0
 	invuln = 0
+	reject_wait = 0
 	balls = []
 	sparks = []
 	flames = []
@@ -447,8 +448,9 @@ static func top_sensor(p: Player) -> Rect2i:
 		C.ROTATE_SENSOR_SIZE)
 
 
-## Decisión de Zuy (A270), manda sobre G214: mientras baja y se presenta (hasta
-## fight_on) no se le puede golpear y tocarlo, cañones incluidos, no hace nada.
+## Decisión de Zuy (A439), manda sobre G214: mientras baja y se presenta (hasta
+## fight_on) los golpes rebotan sin quitarle vida, y tocarlo sin atacar, cañones
+## incluidos, no hace nada.
 func is_vulnerable() -> bool:
 	return fight_on
 
@@ -457,10 +459,12 @@ func is_vulnerable() -> bool:
 ## tick pone N = 40 y los demás ya no cuentan. #2001 (vuelo de Tails) va como en
 ## Sonic 3: BossCombat.strike_from_below (A301).
 func _step_hits(level: Level) -> void:
-	if not is_vulnerable():
+	var fighting := is_vulnerable()
+	_step_reject_wait(fighting)
+	if not (fighting or visible):
 		return
 	for p: Player in level.players:
-		if hits_left <= 0 or invuln != 0:
+		if not _takes_strikes(hits_left, invuln, fighting):
 			return
 		if not _alive(p):
 			continue
@@ -512,9 +516,13 @@ func _check_hit(p: Player) -> void:
 	_take_hit()
 
 
+## El golpe en sí: solo cuenta en la pelea (A439).
 func _take_hit() -> void:
-	invuln = C.EGGMAN_HIT_INVULN
-	hits_left -= 1
+	if is_vulnerable():
+		invuln = C.EGGMAN_HIT_INVULN
+		hits_left -= 1
+	else:
+		reject_wait = C.EGGMAN_HIT_INVULN
 	sound_requested.emit(C.EGGMAN_SOUND_HIT)
 
 

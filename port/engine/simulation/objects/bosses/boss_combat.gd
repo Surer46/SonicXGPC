@@ -7,9 +7,10 @@ extends RefCounted
 const C = preload("res://engine/physics_constants.gd")
 
 
-## Super (Player_Others A == 1, #913). El port aún no tiene la forma.
+## Super (Player_Others A == 1, #913). El meta "super" lo usan todavía las
+## pruebas de jefes anteriores a la forma.
 static func is_super(p: Player) -> bool:
-	return p != null and bool(p.get_meta("super", false))
+	return p != null and (p.super_form.active or bool(p.get_meta("super", false)))
 
 
 ## Player_MovementValues Z == 1: el jugador ataca.

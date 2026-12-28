@@ -17,6 +17,17 @@ func _init() -> void:
 	roll_height_radius = C.SONIC_ROLL_HEIGHT_RADIUS
 	jump_force = C.JUMP_FORCE
 	uw_jump_force = C.UW_JUMP_FORCE
+	super_top_speed = C.SUPER_SONIC_TOP_SPEED
+	super_accel = C.SUPER_SONIC_ACCEL
+	super_decel = C.SUPER_SONIC_DECEL
+	super_uw_top_speed = C.SUPER_SONIC_UW_TOP_SPEED
+	super_uw_accel = C.SUPER_SONIC_UW_ACCEL
+	super_uw_decel = C.SUPER_SONIC_UW_DECEL
+	super_transform_ticks = C.SUPER_SONIC_TRANSFORM_TICKS
+
+
+func super_jump_force() -> int:
+	return C.SUPER_SONIC_JUMP_FORCE
 
 
 func ground_action(p: Player, input: InputState) -> bool:

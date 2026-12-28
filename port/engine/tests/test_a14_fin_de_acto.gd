@@ -610,7 +610,7 @@ func test_capsula_del_acto_2_en_el_mapa_real() -> Variant:
 	var in_terrain := 0
 	for an: Dictionary in cap.animals:
 		for dy: int in [0, C.CAPSULE_ANIMAL_FOOT]:
-			if Signpost.solid_at(lv.collision_map, int(an["x"]), int(an["y"]) + dy):
+			if lv.collision_map.is_solid_at(int(an["x"]), int(an["y"]) + dy):
 				in_terrain += 1
 				break
 	lv.tick()

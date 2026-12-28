@@ -562,7 +562,17 @@ func _step_player(p: Player) -> void:
 	p.death_view_bottom = camera.view_y() + camera.screen_size().y if camera.target == p else -1
 	# Borde superior de la vista: techo del vuelo (también en arenas con la Y fija).
 	p.camera_top = camera.min_y
+	# A467: con el reloj parado por el fin de acto se vuelve a la normalidad.
+	var act_over := _act_clock_stopped()
+	p.super_allowed = not act_over and save_state.has_all_emeralds()
+	if act_over:
+		p.super_form.revert()
 	p.step()
+
+
+## G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
+func _act_clock_stopped() -> bool:
+	return act_end != null and act_end.finished == 1
 
 
 func _freeze(p: Player) -> void:
@@ -597,7 +607,7 @@ func _step_lost_rings() -> void:
 ## menos del centro del jugador (en X y en Y) pasan a AttractedRing. El Ring
 ## se desactiva pero no se mueve: su x, y siguen siendo los del layout.
 func _attract_rings(p: Player) -> void:
-	if p.dead or p.shield != PlayerHealth.SHIELD_LIGHTNING:
+	if p.dead or p.super_form.active or p.shield != PlayerHealth.SHIELD_LIGHTNING:
 		return
 	var px := p.pixel_x()
 	var py := p.pixel_y()
@@ -618,7 +628,7 @@ func _step_attracted_rings() -> void:
 	var keep: Array = []
 	for a: AttractedRing in attracted_rings:
 		var p := a.player
-		if not is_instance_valid(p) or not players.has(p) or p.dead \
+		if not is_instance_valid(p) or not players.has(p) or p.dead or p.super_form.active \
 				or p.shield != PlayerHealth.SHIELD_LIGHTNING:
 			_drop_attracted_ring(a)
 			continue
@@ -693,8 +703,7 @@ func _step_pending_scores() -> void:
 ## mata al jugador por la vía normal y marca time_over para que _respawn
 ## reinicie su reloj a 0.
 func _step_act_times() -> void:
-	# G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
-	if act_end != null and act_end.finished == 1:
+	if _act_clock_stopped():
 		return
 	if not zone.has_time:
 		return

@@ -29,7 +29,7 @@ static func _scene(width: int, arrival: Array) -> Node:
 	var lv: Level = s.level
 	var p: Player = s.player
 	var y := START.y
-	while y < lv.collision_map.height_px - 1 and not Signpost.solid_at(lv.collision_map, START.x, y):
+	while y < lv.collision_map.height_px - 1 and not lv.collision_map.is_solid_at(START.x, y):
 		y += 1
 	p.set_pixel_position(START.x, y - p.height_radius - 1)
 	p.xsp = arrival[0]

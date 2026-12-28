@@ -10,6 +10,8 @@ var action_up := &"move_up"
 var action_down := &"move_down"
 var action_jump := &"jump"
 var action_swap := &"character_swap"
+## Solo se lee si el proyecto define la acción.
+var action_super := &"super_transform"
 ## false: el botón de cambio no llega al jugador (lo decide quien lo asigna).
 var swap_enabled := true
 
@@ -17,6 +19,7 @@ var _jump_was_held := false
 ## Teclas y botones de salto apretados en el tick anterior, un bit por cada uno.
 var _jump_sources := 0
 var _swap_was_held := false
+var _super_was_held := false
 
 
 func poll() -> InputState:
@@ -33,6 +36,9 @@ func poll() -> InputState:
 	var swap_held := Input.is_action_pressed(action_swap)
 	s.swap_pressed = swap_enabled and swap_held and not _swap_was_held
 	_swap_was_held = swap_held
+	var super_held := InputMap.has_action(action_super) and Input.is_action_pressed(action_super)
+	s.super_pressed = super_held and not _super_was_held
+	_super_was_held = super_held
 	return s
 
 

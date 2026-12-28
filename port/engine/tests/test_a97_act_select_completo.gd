@@ -175,7 +175,7 @@ func test_catalogo_completo_14_zonas_orden_rutas_y_miniaturas() -> Variant:
 				"res://levels/the_doomsday/flight/the_doomsday.tscn"
 				if zid == "the_doomsday"
 				else "res://levels/%s/act_%d/%s_%d.tscn" % [zid, ai + 1, zid, ai + 1]
-				if zid in ["final_fall", "peak_panic"]
+				if zid in ["final_fall", "peak_panic", "wood_works"]
 				else "res://levels/%s/%s_%d.tscn" % [zid, zid, ai + 1]
 			)
 			if escena != expected_scene:
@@ -287,11 +287,12 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 	GameProgress.force_debug_build = true
 	var scr := _make_act_select(VIEW_16_9, false)
 
-	# Avanzar hasta Wood Works (índice 3, PENDIENTE).
+	# Avanzar hasta Desert Dash (índice 4, PENDIENTE).
 	scr.handle_input(_key(KEY_ENTER, true)) # Sonic: al paso acto
 	scr.handle_input(_key(KEY_DOWN, true)) # Final Fall
 	scr.handle_input(_key(KEY_DOWN, true)) # Peak Panic
 	scr.handle_input(_key(KEY_DOWN, true)) # Wood Works
+	scr.handle_input(_key(KEY_DOWN, true)) # Desert Dash
 	var zone_name := scr.selected_zone_name()
 	var act_state := scr.selected_act_state()
 	var playable := scr.is_selected_act_playable()
@@ -309,9 +310,10 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 	var phase_after := scr.phase
 
 	# Se puede seguir recorriendo actos y zonas bloqueadas hasta Furious Finale (3 actos).
-	scr.handle_input(_key(KEY_RIGHT, true)) # Wood Works Act 2
+	scr.handle_input(_key(KEY_RIGHT, true)) # Desert Dash Act 2
 	var act2_name := scr.selected_act_name()
 	var opened_act2 := scr.handle_input(_key(KEY_ENTER, true))
+	scr.handle_input(_key(KEY_UP, true)) # Wood Works
 	scr.handle_input(_key(KEY_UP, true)) # Peak Panic
 	scr.handle_input(_key(KEY_UP, true)) # Final Fall
 	scr.handle_input(_key(KEY_UP, true)) # The Doomsday
@@ -326,8 +328,8 @@ func test_navegar_zonas_bloqueadas_visual_y_no_abrir_pendiente() -> Variant:
 
 	if not missing.is_empty():
 		return "faltan assets al recorrer zonas: %s" % str(missing)
-	if zone_name != "WOOD WORKS" or act_state != ActCatalog.ActState.PENDIENTE or playable or zone_playable:
-		return "Wood Works debería ser PENDIENTE y no jugable:name=%s st=%d p=%s zp=%s" % [zone_name, act_state, str(playable), str(zone_playable)]
+	if zone_name != "DESERT DASH" or act_state != ActCatalog.ActState.PENDIENTE or playable or zone_playable:
+		return "Desert Dash debería ser PENDIENTE y no jugable:name=%s st=%d p=%s zp=%s" % [zone_name, act_state, str(playable), str(zone_playable)]
 	if not thumb_mod.is_equal_approx(Color(0.4, 0.4, 0.4, 1.0)) or not locked_vis or locked_txt != "LOCKED":
 		return "miniatura bloqueada inválida: mod=%s vis=%s txt='%s'" % [str(thumb_mod), str(locked_vis), locked_txt]
 	if not act0_disabled or not has_locked_gray:

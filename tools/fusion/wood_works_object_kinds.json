@@ -144,8 +144,8 @@
     "Level_Parallax_Piece 6": {"target": "skipped", "reason": "parallax"},
 
     "EvenMoreValues! 2": {"target": "skipped", "reason": "system"},
-    "LayerChange_Switch 2": {"target": "objects", "kind": "layer_switcher", "params": {"mode": "switch_2"}, "reason": "Variante propia (A1 #44); sin confirmar la capa que pone"},
-    "LayerChange_To 1": {"target": "objects", "kind": "layer_switcher", "params": {"mode": "to_1_alt"}, "reason": "Variante propia (A1 #43); sin confirmar la capa que pone"},
+    "LayerChange_Switch 2": {"target": "objects", "kind": "trigger", "params": {"behavior": "toggle_pieces_off"}, "reason": "No cambia de capa: apaga la bandera de Active 111 y Active 114 (A1 #44)"},
+    "LayerChange_To 1": {"target": "objects", "kind": "trigger", "params": {"behavior": "toggle_pieces_on"}, "reason": "No cambia de capa: enciende la bandera de Active 111 y Active 114 (A1 #43)"},
 
     "ConveyerRight": {"target": "objects", "kind": "platform", "params": {"behavior": "conveyor_right"}, "reason": "Cinta +2 px/tick (A1 #1428, A2 #1603)"},
     "ConveyerLeft": {"target": "objects", "kind": "platform", "params": {"behavior": "conveyor_left"}, "reason": "Cinta -2 px/tick (A1 #1429, A2 #1604)"},

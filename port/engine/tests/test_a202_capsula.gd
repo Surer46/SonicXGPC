@@ -27,7 +27,7 @@ static func _scene() -> Node:
 
 static func _floor_y(lv: Level, x: int) -> int:
 	for y in range(1450, lv.collision_map.height_px):
-		if Signpost.solid_at(lv.collision_map, x, y):
+		if lv.collision_map.is_solid_at(x, y):
 			return y
 	return -1
 

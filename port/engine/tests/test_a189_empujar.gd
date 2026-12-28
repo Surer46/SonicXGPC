@@ -208,7 +208,7 @@ func test_final_fall_2_muro_1750_884() -> Variant:
 	var p: Player = sc.player
 	var a: PlayerAnimator = p.get_node("Animator")
 	var floor_y := 884
-	while Signpost.solid_at(lv.collision_map, 1750, floor_y):
+	while lv.collision_map.is_solid_at(1750, floor_y):
 		floor_y -= 1
 	T_ARENA._stand(p, 1750, floor_y + 1)
 	lv.camera.reset_to_target()
@@ -238,9 +238,9 @@ func test_final_fall_2_muro_10979_1577() -> Variant:
 	var p: Player = sc.player
 	var a: PlayerAnimator = p.get_node("Animator")
 	var floor_y := 1577
-	while not Signpost.solid_at(lv.collision_map, 10979, floor_y) and floor_y < 1700:
+	while not lv.collision_map.is_solid_at(10979, floor_y) and floor_y < 1700:
 		floor_y += 1
-	while Signpost.solid_at(lv.collision_map, 10979, floor_y - 1):
+	while lv.collision_map.is_solid_at(10979, floor_y - 1):
 		floor_y -= 1
 	T_ARENA._stand(p, 10979, floor_y)
 	p.gsp = 0
