@@ -52,22 +52,6 @@ static func anim_for(character: int, in_motion: bool) -> int:
 	return int(row[0 if in_motion else 1])
 
 
-## true si el píxel (px, py) está dentro de una celda sólida de la capa A.
-static func solid_at(map: LevelCollisionMap, px: int, py: int) -> bool:
-	if map == null:
-		return false
-	var t := map.get_cell_at(LevelCollisionMap.Layer.A, px, py)
-	if t == null:
-		return false
-	var h := t.height_at(px & C.TILE_MASK)
-	var r := py & C.TILE_MASK
-	if h > 0:
-		return r >= C.TILE_SIZE - h
-	if h < 0:
-		return r < -h
-	return false
-
-
 ## Caja del letrero (pie en y) contra el cuerpo del jugador.
 func overlaps(p: Player) -> bool:
 	var dx := absi(p.pixel_x() - x)
@@ -89,14 +73,14 @@ func step(p_level: Node) -> void:
 	# #2033.
 	y = int(y + a / C.SIGNPOST_FALL_DIVISOR)
 	# #2034.
-	if solid_at(level.collision_map, x, y):
+	if level.collision_map != null and level.collision_map.is_solid_at(x, y):
 		airborne = false
 		moving = false
 		speed = 0
 	# #2036 - #2041.
 	if not airborne:
 		for i in C.SIGNPOST_EMBED_PUSH_MAX:
-			if solid_at(level.collision_map, x, y):
+			if level.collision_map != null and level.collision_map.is_solid_at(x, y):
 				y -= 1
 	# #2042 / #2043.
 	if a > 0.0 and airborne:

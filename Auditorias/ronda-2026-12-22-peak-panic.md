@@ -1,8 +1,8 @@
 # Ronda peak-panic
 
-- **Tareas:** 53 · cerradas 52 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 53 · cerradas 53 · por revisar 0 · en curso o en cola 0
 - **Tokens de la ronda:** 8 874 119
-- **Actualizado:** 2026-12-27 15:48
+- **Actualizado:** 2026-12-27 17:26
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -58,4 +58,4 @@
 | T430 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T430.md) |
 | T447 | A440: Peak Panic: los jefes rechazan los golpes durante su presentación | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T447.md) |
 | T451 | A458: Peak Panic: la bomba de Fang sin zonas de daño a la vista y Eggman entero en pantalla | descartada | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T451.md) |
-| T452 | A459: Peak Panic terminada: golpes en la presentación, jefes bien a la vista y encadenada con Final Fall | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-27-T452.md) |
+| T452 | A459: Peak Panic terminada: golpes en la presentación, jefes bien a la vista y encadenada con Final Fall | aceptada | Mecánico | 2 | 0 | 21750 files changed, 1230152 insertions(+), 10783 deletions(-) | [auditoría](auditoria-2026-12-27-T452.md) |

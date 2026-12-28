@@ -310,7 +310,7 @@ func _step_bomb(level: Node, view: Rect2i) -> void:
 		return
 	if bomb["y"] > level.collision_map.height_px:
 		bomb = {}
-	elif Signpost.solid_at(level.collision_map, bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
+	elif level.collision_map != null and level.collision_map.is_solid_at(bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
 		_explode(level)
 
 
