@@ -98,6 +98,8 @@ const BUTTON_DEFS := [
 	{
 		"id": "super",
 		"action": &"super_transform",
+		# En el nivel solo sale cuando el jugador puede transformarse.
+		"needs_super": true,
 		"texture": TEXTURE_DIR + "super.png",
 		"texture_pressed": TEXTURE_DIR + "super_pulsado.png",
 		"size": Vector2i(32, 32),
@@ -205,7 +207,7 @@ static func is_button_enabled(def: Dictionary) -> bool:
 
 ## Botón que en el nivel depende del estado del jugador.
 static func is_situational(def: Dictionary) -> bool:
-	return def.has("uses")
+	return def.has("uses") or def.has("needs_super")
 
 
 static func editable_piece_ids() -> Array[String]:

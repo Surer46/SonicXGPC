@@ -9,9 +9,9 @@ const STAGES: Array[Dictionary] = [
 	{},
 	{},
 	{},
-	{"en_desarrollo": true},
-	{"en_desarrollo": true},
-	{"en_desarrollo": true},
+	{},
+	{},
+	{},
 ]
 
 

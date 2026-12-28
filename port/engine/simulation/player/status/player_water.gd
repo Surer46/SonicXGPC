@@ -50,10 +50,13 @@ static func water(p: Player) -> void:
 	p.underwater = true
 	# Zuy: el fuego y el eléctrico se apagan al entrar al agua; el normal y el de burbuja se conservan.
 	if p.shield == PlayerHealth.SHIELD_FIRE or p.shield == PlayerHealth.SHIELD_LIGHTNING:
+		var extinguished_shield := p.shield
 		p.shield = PlayerHealth.SHIELD_NONE
 		# F10 #937 y #944.
 		p.sound_requested.emit(SampleNames.SHIELD_EXTINGUISH)
-		p.effect_requested.emit(EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
+		# A diferencia del original, solo el escudo eléctrico destella al apagarse bajo el agua (decisión de Zuy).
+		if extinguished_shield == PlayerHealth.SHIELD_LIGHTNING:
+			p.effect_requested.emit(EXTINGUISH_EFFECT, Vector2i.ZERO, p.facing_left)
 	p.air_left = C.AIR_START
 	p.xsp >>= C.UW_ENTRY_XSP_SHIFT
 	p.ysp >>= C.UW_ENTRY_YSP_SHIFT
@@ -79,6 +82,11 @@ static func air_countdown(p: Player) -> void:
 		_drowned_motion(p)
 		return
 	if p.dead or not p.underwater:
+		return
+	if p.shield == PlayerHealth.SHIELD_AQUA:
+		p.air_left = C.AIR_START
+		p._air_timer = C.AIR_SECOND_RELOAD
+		p._air_number_timer = 0
 		return
 	p._air_timer -= 1
 	if p._air_timer >= 0:

@@ -5,6 +5,7 @@ const TEST_SAVE := "user://test_a149_saves.json"
 const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const FF1 := "res://levels/final_fall/act_1/final_fall_1.tscn"
 const FF2 := "res://levels/final_fall/act_2/final_fall_2.tscn"
+const PP1 := "res://levels/peak_panic/act_1/peak_panic_1.tscn"
 const VIEW := Vector2i(427, 240)
 const MAX_TALLY_TICKS := 3000
 
@@ -128,9 +129,9 @@ func test_partida_nueva_hasta_el_ultimo_acto() -> Variant:
 	player.score = score + 100
 	_finish_act(opened)
 	_expect(errors, "salida del último acto", opened["requests"], [AngelIslandDestruction.SCENE_PATH])
-	_expect(errors, "destino tras cinemática", MenuRoutes.consume_cutscene_return(), MenuRoutes.DATA_SELECT_SCENE)
-	_expect(errors, "zona final", _stored(2).get("zone_id"), "final_fall")
-	_expect(errors, "acto final", int(_stored(2).get("act_index", -1)), 1)
+	_expect(errors, "destino tras cinemática", MenuRoutes.consume_cutscene_return(), PP1)
+	_expect(errors, "zona final", _stored(2).get("zone_id"), "peak_panic")
+	_expect(errors, "acto final", int(_stored(2).get("act_index", -1)), 0)
 	_expect(errors, "vidas finales", int(_stored(2).get("lives", -1)), 4)
 	_expect(errors, "puntos finales", int(_stored(2).get("score", -1)), score + 100)
 	_expect(errors, "game_complete", _stored(2).get("game_complete"), false)
@@ -175,7 +176,7 @@ func test_no_save_no_escribe_y_encadena() -> Variant:
 	_expect(errors, "puntos en el Acto 2", opened["scene"].player.score, 900)
 	_finish_act(opened)
 	_expect(errors, "salida del último acto", opened["requests"], [AngelIslandDestruction.SCENE_PATH])
-	_expect(errors, "destino tras cinemática (no save)", MenuRoutes.consume_cutscene_return(), MenuRoutes.DATA_SELECT_SCENE)
+	_expect(errors, "destino tras cinemática (no save)", MenuRoutes.consume_cutscene_return(), PP1)
 	_expect(errors, "archivo creado", FileAccess.file_exists(TEST_SAVE), false)
 	_close(opened)
 	_end(previous)
@@ -197,7 +198,7 @@ func test_act_select_no_toca_las_partidas() -> Variant:
 	opened = _open(FF2)
 	_finish_act(opened)
 	_expect(errors, "salida del último acto", opened["requests"], [AngelIslandDestruction.SCENE_PATH])
-	_expect(errors, "destino tras cinemática (act select)", MenuRoutes.consume_cutscene_return(), MenuRoutes.ACT_SELECT_SCENE)
+	_expect(errors, "destino tras cinemática (act select)", MenuRoutes.consume_cutscene_return(), PP1)
 	_expect(errors, "archivo", _file_text(), before)
 	_close(opened)
 	_end(previous)

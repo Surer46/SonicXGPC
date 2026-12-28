@@ -155,14 +155,16 @@ func test_catalogo_escenas_existen_sin_repetidos_y_filtro() -> Variant:
 	var filtered := ActCatalog.available_zones(mixed, true)
 	_restore(st)
 
-	if zones.size() != 2:
-		return "esperaba 2 zonas en catálogo real, hay %d" % zones.size()
+	if zones.size() != 3:
+		return "esperaba 3 zonas en catálogo real, hay %d" % zones.size()
 	if str(zones[0]["nombre"]) != "THE DOOMSDAY" or bool(zones[0].get("en_desarrollo", false)):
 		return "primera zona inesperada: %s" % str(zones[0])
 	if str(zones[1]["nombre"]) != "FINAL FALL" or bool(zones[1].get("en_desarrollo", false)):
 		return "segunda zona inesperada: %s" % str(zones[1])
-	if scenes.size() != 3:
-		return "esperaba 3 actos en catálogo real (1 Doomsday + 2 Final Fall), hay %d" % scenes.size()
+	if str(zones[2]["nombre"]) != "PEAK PANIC" or bool(zones[2].get("en_desarrollo", false)):
+		return "tercera zona inesperada: %s" % str(zones[2])
+	if scenes.size() != 5:
+		return "esperaba 5 actos en catálogo real (1 Doomsday + 2 Final Fall + 2 Peak Panic), hay %d" % scenes.size()
 	var seen := {}
 	for sc in scenes:
 		if not ActCatalog.scene_exists(sc):

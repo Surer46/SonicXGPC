@@ -36,7 +36,7 @@ func reset() -> void:
 ## En el aire y en salto, con una pulsación nueva. Quien llama ya descartó el
 ## salto de pared y el agarre.
 func try_start(p: Player, input: InputState) -> void:
-	if used or not p.jumping or not input.jump_pressed or p.invincible or KnuxRock.is_knuckles(p):
+	if used or not p.jumping or not input.jump_pressed or p.invincible or p.super_form.active or KnuxRock.is_knuckles(p):
 		return
 	match p.shield:
 		PlayerHealth.SHIELD_FIRE:

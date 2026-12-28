@@ -52,7 +52,7 @@ func cancel() -> void:
 ## Daño, muerte, ahogo, suelo, objeto, rampa, barra o túnel.
 func cancel_lost_states(p: Player) -> void:
 	if p.dead or p.hurt or p.drowning or p.grounded or p.on_object \
-			or p.ramp != null or p.hang_wheel != null or p.in_roll_tunnel:
+			or p.ramp != null or p.is_hanging() or p.in_roll_tunnel:
 		flight.stop()
 
 

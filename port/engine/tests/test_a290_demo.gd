@@ -12,6 +12,8 @@ const TEST_SAVE := "user://test_a290_saves.json"
 const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const FF1 := "res://levels/final_fall/act_1/final_fall_1.tscn"
 const FF2 := "res://levels/final_fall/act_2/final_fall_2.tscn"
+const PP1 := "res://levels/peak_panic/act_1/peak_panic_1.tscn"
+const PP2 := "res://levels/peak_panic/act_2/peak_panic_2.tscn"
 const VIEW := Vector2i(427, 240)
 
 
@@ -37,7 +39,7 @@ func test_preajustes_de_la_demo() -> Variant:
 			ProjectSettings.get_setting("application/config/name"))
 	_expect(errors, "icono", cfg.get_value(pco, "application/icon", ""),
 			ProjectSettings.get_setting("application/config/windows_native_icon"))
-	# «Demo Android» es «Android prueba» salvo el paquete.
+	# «Demo Android» es «Android prueba» salvo el paquete y el nombre visible.
 	var base := _preset(cfg, "Android prueba") + ".options"
 	var demo := android + ".options"
 	if not cfg.has_section(base) or not cfg.has_section(demo):
@@ -47,6 +49,8 @@ func test_preajustes_de_la_demo() -> Variant:
 		var wanted: Variant = cfg.get_value(base, key)
 		if key == "package/unique_name":
 			wanted = "org.sonicxgclassic.demo"
+		elif key == "package/name":
+			wanted = "Sonic XG+ Classic"
 		if cfg.has_section_key(demo, key):
 			_expect(errors, "Android " + key, cfg.get_value(demo, key), wanted)
 	return _result(errors)
@@ -94,18 +98,22 @@ func test_recorrido_de_la_demo_como_en_publicacion() -> Variant:
 	_expect(errors, "actos abiertos tras Final Fall 1", _playable_acts(errors), [DOOMSDAY, FF1])
 	_expect(errors, "tras Final Fall 2", _finish_act(FF2), AngelIslandDestruction.SCENE_PATH)
 	var last := _skip_cutscene(AngelIslandDestruction.SCENE_PATH)
-	_expect(errors, "tras la cinemática final", last, MenuRoutes.DATA_SELECT_SCENE)
+	_expect(errors, "tras la cinemática de Angel Island", last, PP1)
+	_expect(errors, "actos abiertos tras Final Fall 2", _playable_acts(errors), [DOOMSDAY, FF1, FF2])
+	_expect(errors, "tras Peak Panic 1", _finish_act(PP1), PP2)
+	last = _finish_act(PP2)
+	_expect(errors, "tras Peak Panic 2", last, MenuRoutes.DATA_SELECT_SCENE)
 	_expect(errors, "el menú final existe", ResourceLoader.exists(last), true)
-	_expect(errors, "no hay acto tras Final Fall 2", ActCatalog.next_act_scene(FF2), "")
+	_expect(errors, "no hay acto tras Peak Panic 2", ActCatalog.next_act_scene(PP2), "")
 
-	# Final Fall 2 terminado se abre en Act Select gracias a last_finished (A291).
-	_expect(errors, "actos abiertos al acabar", _playable_acts(errors), [DOOMSDAY, FF1, FF2])
+	# El último acto terminado se abre en Act Select gracias a last_finished (A291).
+	_expect(errors, "actos abiertos al acabar", _playable_acts(errors), [DOOMSDAY, FF1, FF2, PP1, PP2])
 	menu = _main_menu()
 	_expect(errors, "Act Select abierto al acabar", menu.is_row_locked(MainMenuScreen.ROW_ID_ACT_SELECT), false)
 	_expect(errors, "Sound Test sigue oculto", menu.visible_row_ids().has(MainMenuScreen.ROW_ID_SOUND_TEST), false)
 	menu.free()
 	# La partida terminada vuelve a abrir una escena que existe.
-	_expect(errors, "partida terminada", _start_slot_one(), FF1)
+	_expect(errors, "partida terminada", _start_slot_one(), PP1)
 
 	_end(previous)
 	return _result(errors)
@@ -126,7 +134,8 @@ func test_zonas_sin_portar_no_se_abren() -> Variant:
 	screen.free()
 	# Act Select las enseña bloqueadas (_playable_acts también intenta abrirlas).
 	SaveStore.update_progress({"game_complete": true})
-	_expect(errors, "actos abiertos con la partida completa", _playable_acts(errors), [DOOMSDAY, FF1, FF2])
+	_expect(errors, "actos abiertos con la partida completa", _playable_acts(errors),
+		[DOOMSDAY, FF1, FF2, PP1, PP2])
 	_end(previous)
 	return _result(errors)
 

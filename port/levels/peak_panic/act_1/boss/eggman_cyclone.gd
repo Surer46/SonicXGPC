@@ -202,6 +202,7 @@ func reset_fight() -> void:
 	descent = 0
 	wait_ticks = 0
 	fight_on = false
+	reject_wait = 0
 	bob = 0
 	swing = 0
 	cycle = 0
@@ -514,9 +515,11 @@ func body_rect() -> Rect2i:
 	return Rect2i(Vector2i(x, y) - hot, C.EGGMAN_BODY_SIZE)
 
 
+## Hasta fight_on los golpes rebotan sin quitarle vida y las esferas no hieren (A439).
 func _step_hits(level: Level) -> void:
+	_step_reject_wait(fight_on)
 	for p: Player in level.players:
-		if hits_left <= 0 or invuln != 0:
+		if not _takes_strikes(hits_left, invuln, fight_on):
 			return
 		if _alive(p):
 			_check_hit(p)
@@ -574,14 +577,17 @@ func _super_hit(p: Player, left: bool, right: bool, bottom: bool, top: bool) -> 
 
 
 func _take_hit() -> void:
-	invuln = C.PP_EGG_HIT_INVULN
-	hits_left -= 1
+	if fight_on:
+		invuln = C.PP_EGG_HIT_INVULN
+		hits_left -= 1
+	else:
+		reject_wait = C.PP_EGG_HIT_INVULN
 	sound_requested.emit(C.PP_EGG_SOUND_HIT)
 
 
 ## #2212: las esferas dañan.
 func _step_orb_damage(level: Level) -> void:
-	if hits_left <= 0:
+	if hits_left <= 0 or not fight_on:
 		return
 	for p: Player in level.players:
 		if not _alive(p):

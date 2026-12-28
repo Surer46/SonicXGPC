@@ -2,16 +2,16 @@ extends RefCounted
 ## A465: vuelo libre de bonus, tick a tick contra la guía
 ## (docs/eventos/bonus-stages.md, §1.3, §1.4 y §3). Velocidad en centésimas.
 
-## Fase 1: bordes 896..7211 x 482..1372, marcador de inicio (168, 894).
+## Fase 1: bordes 896..7211 x 482..1372; inicio de stages.json (184, 910).
 const AREA := Rect2i(896, 482, 6315, 890)
-const MARKER := Vector2i(168, 894)
+const START := Vector2i(184, 910)
 const ANIM_TICKS := 6
 const START_X := 184 * 256
 const START_Y := 910 * 256
 
 
 static func _new_flight() -> BonusFlight:
-	return BonusFlight.new(AREA, MARKER, ANIM_TICKS)
+	return BonusFlight.new(AREA, START, ANIM_TICKS)
 
 
 static func _past_intro() -> BonusFlight:

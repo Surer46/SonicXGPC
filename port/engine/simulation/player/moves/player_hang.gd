@@ -1,6 +1,7 @@
 class_name PlayerHang
 extends RefCounted
-## Colgado de un Rotate Block (A30; G96 #801-#808). Común a todos los personajes.
+## Colgado de un Rotate Block (A30; G96 #801-#808) o de una barra (A480; G97
+## #857-#864, HangBar). Común a todos los personajes.
 ##
 ## Funciones estáticas sobre un Player: el estado permanece en el jugador
 ## (regla 6c).
@@ -10,9 +11,21 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## #1398: queda colgado del brazo arm de wheel.
 static func grab_hang(p: Player, wheel: RotateWheel, arm: int) -> void:
-	p.reset_abilities()
 	p.hang_wheel = wheel
 	p.hang_arm = arm
+	_hang(p)
+
+
+## #1430: queda colgado de bar. Agarrarse no quita la forma Super.
+static func grab_bar(p: Player, bar: HangBar) -> void:
+	p.hang_bar = bar
+	_hang(p)
+
+
+## Estado común al agarrarse: en el aire, quieto y de pie.
+static func _hang(p: Player) -> void:
+	p.board.reset()
+	p.character.reset(p)
 	p.grounded = false
 	p.on_object = false
 	p.standing_on = null
@@ -35,6 +48,7 @@ static func grab_hang(p: Player, wheel: RotateWheel, arm: int) -> void:
 static func release_hang(p: Player) -> void:
 	p.hang_wheel = null
 	p.hang_arm = -1
+	p.hang_bar = null
 
 
 ## #804, #807, #808: xsp sigue a la dirección pulsada (izquierda gana). #805:

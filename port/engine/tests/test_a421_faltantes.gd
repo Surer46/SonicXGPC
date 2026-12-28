@@ -102,7 +102,7 @@ func test_los_bloques_aguantan_al_caer_y_se_atraviesan_al_subir() -> Variant:
 			var p: Player = level.players[0]
 			_place(p, o.x, o.y - o.half.y - p.height_radius - 4, 0, false)
 			level.camera.reset_to_target()
-			# Pocos ticks: en el 259 algo del nivel arrastra al jugador después.
+			# Pocos ticks: sobre el 259 hay un muelle que lanza al jugador.
 			for i in 6:
 				level.tick()
 			if p.standing_on != o:
@@ -211,23 +211,7 @@ func test_el_acto_2_termina_por_la_capsula_con_los_tres() -> Variant:
 	return true if errors == "" else errors
 
 
-## El secreto `id` se descubre con el jugador de pie o volando en `at`.
-static func _secret(level: Level, id: int, at: Vector2i) -> String:
-	var found: Array = []
-	var record := func(_p: Player, trigger_id: int) -> void: found.append(trigger_id)
-	level.triggers.zone_secret_found.connect(record)
-	level.triggers.secret_discovered = false
-	var p: Player = level.players[0]
-	p.invincible = true
-	_place(p, at.x, at.y, 0, false)
-	level.camera.reset_to_target()
-	level.tick()
-	level.triggers.zone_secret_found.disconnect(record)
-	var alive := not p.dead and not level.collision_map.is_solid_at(p.pixel_x(), p.pixel_y())
-	return "" if found == [id] and alive else "secreto %d en %s: %s vivo=%s; " % [id, at, found, alive]
-
-
-func test_los_mal_puestos_se_quitan_o_se_tocan_en_su_sitio() -> Variant:
+func test_los_mal_puestos_no_estan_en_el_nivel() -> Variant:
 	var errors := ""
 	var scene := _open(ACT_1)
 	if scene == null:
@@ -235,7 +219,9 @@ func test_los_mal_puestos_se_quitan_o_se_tocan_en_su_sitio() -> Variant:
 	var level: Level = scene.level
 	if level.lamp_posts.any(func(l: LampPost) -> bool: return l.id == 576):
 		errors += "sigue el poste 576; "
-	errors += _secret(level, 1, Vector2i(1778, 59))
+	if level.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) == 1) \
+			or level.triggers.triggers.any(func(t: LevelTriggers.Trigger) -> bool: return t.trigger_type == "zone_secret"):
+		errors += "sensor 1 sigue en acto 1; "
 	_close(scene)
 	scene = _open(ACT_2)
 	if scene == null:
@@ -243,23 +229,9 @@ func test_los_mal_puestos_se_quitan_o_se_tocan_en_su_sitio() -> Variant:
 	level = scene.level
 	if level.lamp_posts.any(func(l: LampPost) -> bool: return l.id == 148):
 		errors += "sigue el poste 148; "
-	# De pie sobre el suelo de cada uno.
-	errors += _secret(level, 3, Vector2i(7079, 2764))
-	errors += _secret(level, 10, Vector2i(14220, 5662 - C.SONIC_HEIGHT_RADIUS - 1))
-	var rings: Array = level.giant_rings.filter(func(r: GiantRing) -> bool: return r.id == 23)
-	if rings.size() != 1 or Vector2i(rings[0].x, rings[0].y) != Vector2i(13346, 5450):
-		errors += "anillo 23 mal puesto; "
-	else:
-		var p: Player = level.players[0]
-		level.tick_count = C.GIANT_RING_TOUCH_AFTER_TICKS + 1
-		_place(p, 13346, 5507 - p.height_radius - 1, 0, true)
-		level.camera.reset_to_target()
-		var before := p.rings
-		level.tick()
-		if rings[0].active or p.rings < before + C.GIANT_RING_BONUS_RINGS or p.dead:
-			# Sin fase libre el anillo da anillos; con ella, captura al jugador.
-			if not level.has_captured_players():
-				errors += "anillo 23 no se coge; "
-		level.release_captured_players()
+	if level.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) in [3, 10, 23]) \
+			or level.giant_rings.any(func(r: GiantRing) -> bool: return r.id == 23) \
+			or level.triggers.triggers.any(func(t: LevelTriggers.Trigger) -> bool: return t.trigger_type == "zone_secret"):
+		errors += "sensor/anillo fuera sigue en acto 2; "
 	_close(scene)
 	return true if errors == "" else errors

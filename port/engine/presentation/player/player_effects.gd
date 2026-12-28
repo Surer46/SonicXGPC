@@ -72,6 +72,14 @@ const BOOST_TRAIL_CLONES: Array[Dictionary] = [
 # ESTIMADO: tinte cian de la estela (docs/DECISIONES.md, A44).
 const BOOST_TRAIL_COLOR := Color(0.2, 0.95, 1.0)
 
+## Estrellas de Super Sonic (A468): las de The Doomsday (SuperStars), que aquí
+## se quedan donde nacen en el nivel. La escena de la que salen sus imágenes la
+## dice el proyecto: el motor no nombra zonas.
+const SUPER_STARS_SCENE_SETTING := "sonicxg/super_stars/scene"
+## Nacen solo corriendo a esta velocidad o más (subpx/tick; Sonic 2, Obj7E).
+const SUPER_STARS_MIN_SPEED := 0x800
+const SUPER_STARS_OFFSET := Vector2i(0, -6)
+
 ## Semilla propia para el reparto visual (#723, #1202) sin tocar level.next_random().
 # ESTIMADO: semilla fija determinista solo para el dibujo.
 const VISUAL_RNG_SEED := 0x584736
@@ -280,6 +288,9 @@ var _fire_dash_ticks := {}
 var _fire_dash_dir := {}
 ## Historial reciente de pose/posición por jugador para la estela cian del boost (A44).
 var _boost_history := {}
+## SuperStars de cada Super Sonic y ticks que lleva su estrella.
+var _super_stars := {}
+var _super_star_ticks := {}
 ## Clave de _direction() -> Direction (o null).
 var _cache := {}
 ## Generador propio para desplazamientos visuales aleatorios (nunca toca Level).
@@ -383,6 +394,15 @@ func _prune_players() -> void:
 		_fire_dash_ticks.erase(pid)
 		_fire_dash_dir.erase(pid)
 		_boost_history.erase(pid)
+		_super_star_ticks.erase(pid)
+		if _super_stars.has(pid):
+			(_super_stars[pid] as SuperStars).free()
+			_super_stars.erase(pid)
+
+
+## Estrella de Super Sonic del jugador, o null si nunca la necesitó.
+func super_stars_of(p: Player) -> SuperStars:
+	return _super_stars.get(p.get_instance_id())
 
 
 ## Reparto aleatorio de #723 y #1202: Random(SPREAD) + OFFSET en cada eje.
@@ -482,18 +502,51 @@ func _watch_players() -> void:
 			_invincible_ticks[pid] = 0
 			_underwater_ticks[pid] = 0
 			_boost_history.erase(pid)
+			_watch_super_stars(p, pid, false)
 			continue
 		var prev_a: int = _prev_anim.get(pid, -1)
 		var cur_a := PlayerAnimator.anim_for(p, prev_a)
 		_prev_anim[pid] = cur_a
 		var z_off := _player_z_offset(p)
-		_record_boost_snapshot(p, pid, cur_a)
-		_watch_boost_trail(p, pid, z_off)
+		# En Super is_boosting() es true, pero no lleva la estela cian: lleva
+		# sus estrellas.
+		if p.super_form.active:
+			_boost_history.erase(pid)
+		else:
+			_record_boost_snapshot(p, pid, cur_a)
+			_watch_boost_trail(p, pid, z_off)
+		_watch_super_stars(p, pid, true, z_off)
 		_watch_skid(p, pid, cur_a, z_off)
 		_watch_spindash(p, z_off)
 		_watch_shield(p, cur_a, z_off)
 		_watch_invincibility(p, pid, z_off)
 		_watch_underwater_bubbles(p, pid, z_off)
+
+
+## Estrella de Super Sonic (opción SUPER STARS): un ciclo empezado corriendo
+## termina aunque frene.
+func _watch_super_stars(p: Player, pid: int, shown: bool, z_off := 0) -> void:
+	var on := shown and p.character_id == PhysicsC.CHARACTER_SONIC and not p.dead \
+			and SuperSkin.is_drawn(p) and UserSettings.is_super_stars_enabled()
+	var ticks: int = _super_star_ticks.get(pid, 0)
+	var age := ticks % SuperStars.CYCLE_TICKS
+	var speed := absi(p.gsp) if p.grounded else absi(p.xsp)
+	on = on and (age != 0 or speed >= SUPER_STARS_MIN_SPEED)
+	var stars: SuperStars = _super_stars.get(pid)
+	if stars == null:
+		if not on:
+			return
+		stars = SuperStars.new()
+		add_child(stars)
+		if not stars.setup(str(ProjectSettings.get_setting(SUPER_STARS_SCENE_SETTING, ""))):
+			push_error("PlayerEffects: sin imágenes para las estrellas de Super")
+		_super_stars[pid] = stars
+	_super_star_ticks[pid] = ticks + 1 if on else 0
+	stars.z_index = z_off
+	# SuperStars la aleja hacia la izquierda (The Doomsday avanza así); en un
+	# nivel se deshace para que quede donde nació, corra hacia donde corra.
+	stars.position = Vector2(SuperStars.DRIFT_PX_PER_TICK * age, 0.0)
+	stars.tick(Vector2(Vector2i(p.pixel_x(), p.pixel_y()) + SUPER_STARS_OFFSET), on)
 
 
 ## Polvo de frenado (F9 G191 #1776-#1777).
