@@ -50,7 +50,12 @@ class NotchKeepsFaceTest(unittest.TestCase):
     def test_only_peak_panic_enables_the_rules(self) -> None:
         self.assertEqual(
             build_collision.load_rules(zones.PEAK_PANIC.collision_cls_path),
-            self.RULES | {build_collision.RULE_FILL_POCKETS, build_collision.RULE_FILL_UNDER_THIN},
+            self.RULES
+            | {
+                build_collision.RULE_FILL_POCKETS,
+                build_collision.RULE_FILL_UNDER_THIN,
+                build_collision.RULE_EXTEND_NEAR_EDGE,
+            },
         )
         self.assertEqual(build_collision.load_rules(zones.FINAL_FALL.collision_cls_path), frozenset())
 

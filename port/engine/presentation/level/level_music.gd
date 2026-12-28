@@ -339,6 +339,8 @@ func _ensure_music_connections() -> void:
 			continue
 		_link(object.music_requested, _on_zone_music)
 		_wired_sources.append(object)
+		# Ya apuntado: la petición llama a sync(), que vuelve a pasar por aquí.
+		object.announce_music()
 
 
 func _play_super_sound(sample: String) -> void:

@@ -211,17 +211,14 @@ const KNOWN := {
 		"(4628, 709) cima dir -1 corriendo": [1792, 1920, 2176, 2560, 2688, 2944],
 		"(4628, 709) cima dir -1 rodando": [1536, 1664, 1792, 1920, 2560, 2688, 2944],
 	},
-	# Cara de fuera, a los lados de la coronilla de la figura en 8. Salvo "suelo
-	# dir -1 rodando" a 1536 y 1664, que NO es de S2: en (17634, 4772) la banda
-	# fina tiene filas sin tocar ningún borde de su celda, el generador les pone
-	# ancho 0 y el sensor no las ve. Pide regenerar la colisión.
+	# Cara de fuera, a los lados de la coronilla de la figura en 8.
 	"peak_panic 2": {
 		"(17731, 4404) cima dir 1 corriendo": [1792, 2176, 2432],
 		"(17731, 4404) cima dir 1 rodando": [2176, 2432, 2688, 3072],
 		"(17731, 4404) cima dir -1 corriendo": [2304, 2560],
 		"(17731, 4404) suelo dir -1 corriendo": [2688, 3072, 3200],
 		"(17731, 4404) cima dir -1 rodando": [2048],
-		"(17731, 4404) suelo dir -1 rodando": [1536, 1664, 2304, 2432],
+		"(17731, 4404) suelo dir -1 rodando": [2304, 2432],
 	},
 	# No es un giro cerrado por ese lado: hay una pared en x 9007.
 	"wood_works 2": {
