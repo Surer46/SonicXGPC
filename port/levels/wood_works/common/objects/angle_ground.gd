@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/one_way_ground.gd"
 ## Suelo que se atraviesa según el ángulo (`anglethroughground`, `Active 69`).
 ## Guía: wood-works-objetos.md §3.
 ##
@@ -10,18 +10,8 @@ extends ZoneObject
 
 const TRIGGER_TYPES: Array[String] = []
 
-## Marca de la copia propia del mapa.
-const OWN_MAP := "angle_ground_own_map"
-
 ## false = copia superpuesta en otra capa: solo se dibuja.
 var owns_terrain := true
-## Jugadores para los que es atravesable (bandera 0 on).
-var _through := {}
-## Mapa en el que están calculadas las celdas, y celdas vacías que ocupa:
-## [capa, cx, cy, índice de paleta].
-var _map: LevelCollisionMap = null
-var _cells: Array = []
-var _solid := false
 
 
 static func claim(inert: Array, _params: Dictionary) -> Array:
@@ -47,15 +37,6 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 		out.append(o)
 	inert.assign(keep)
 	return out
-
-
-func reset_spawn() -> void:
-	super.reset_spawn()
-	_through.clear()
-
-
-func is_through(p: Player) -> bool:
-	return _through.has(p.get_instance_id())
 
 
 ## Rectángulo de la imagen en el mundo.
@@ -89,17 +70,16 @@ func _has_events(level: Node) -> bool:
 
 ## A1 #88-#92; A2 #93-#95.
 func _update_flag(p: Player) -> void:
-	var key := p.get_instance_id()
 	if p.grounded:
 		if object_name == C.ANGLE_GROUND_SLOPE_NAME:
 			if p.ground_angle != 0:
-				_through[key] = true
+				_set_through(p, true)
 		elif _runs_up_wall(p):
-			_through[key] = true
+			_set_through(p, true)
 		else:
-			_through.erase(key)
+			_set_through(p, false)
 	elif p.ysp >= 0 and not LevelTriggers.character_sensor_box(p).intersects(_board_rect()):
-		_through.erase(key)
+		_set_through(p, false)
 
 
 ## N == 90. ESTIMADO: todo el cuadrante de la pared que se sube.
@@ -118,35 +98,10 @@ func _board_rect() -> Rect2i:
 
 func _apply(level: Node, solid: bool) -> void:
 	if _map != level.collision_map:
-		_map = _own_map(level)
+		_map = own_map(level)
 		_build_cells()
 		_solid = false
-	if solid == _solid:
-		return
-	_solid = solid
-	for cell: Array in _cells:
-		_map.set_cell(cell[0], cell[1], cell[2], cell[3] if solid else LevelCollisionMap.EMPTY)
-
-
-static func _own_map(level: Node) -> LevelCollisionMap:
-	var shared: LevelCollisionMap = level.collision_map
-	if shared.has_meta(OWN_MAP):
-		return shared
-	var m := LevelCollisionMap.new()
-	m.width_cells = shared.width_cells
-	m.height_cells = shared.height_cells
-	m.width_px = shared.width_px
-	m.height_px = shared.height_px
-	m.tiles.assign(shared.tiles)
-	m.cells_a = shared.cells_a.duplicate()
-	m.cells_b = shared.cells_b.duplicate()
-	m.switcher_rects.assign(shared.switcher_rects)
-	m.switcher_kinds = shared.switcher_kinds.duplicate()
-	m.set_meta(OWN_MAP, true)
-	level.collision_map = m
-	for p: Player in level.players:
-		p.collision_map = m
-	return m
+	_apply_cells(solid)
 
 
 ## Rasteriza la superficie en celdas; el terreno fijo del acto no se pisa.
@@ -168,7 +123,7 @@ func _build_cells() -> void:
 					continue
 				if index < 0:
 					index = _map.add_tile(tile)
-				_cells.append([layer, cx, cy, index])
+				_cells.append([layer, cx, cy, index, LevelCollisionMap.EMPTY])
 
 
 ## Celda con esquina (left, top), o null si el tablón no la toca. Bajo una

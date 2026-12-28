@@ -29,6 +29,10 @@ func is_boosting(p: Player) -> bool:
 ## CHAOS_DASH_SPEED (PROVISIONAL, adaptación de Zuy). Cada
 ## CHAOS_DASH_STAR_INTERVAL_TICKS ticks con el contador > 100 pide "starl 4".
 func step(p: Player) -> void:
+	# Peak Panic 2, evento #928: SnowValues A == 0 mientras va en la tabla.
+	if p.board.riding:
+		reset()
+		return
 	var b := _chaos_speed(p)
 	if absi(b) >= C.CHAOS_DASH_MIN_SPEED:
 		counter += 1

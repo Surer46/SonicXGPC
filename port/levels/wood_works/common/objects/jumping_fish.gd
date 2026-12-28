@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/zone_badnik.gd"
 ## Generador `FishSpawn` y pez saltarín `Active object 28`.
 ## Guía: wood-works-jefes.md, enemigo 5A. A1 #2372-#2388; A2 #2572-#2587.
 ##
@@ -12,7 +12,6 @@ const OBJECT_NAME := "FishSpawn"
 const LAYER := 1
 
 const HANDLE_FISH := 1766
-const EXPLOSION_EFFECT := "Effects_Explosion01"
 
 ## Estado del generador (bandera 0 invertida: true = sigue generando).
 var spawner_alive := true
@@ -123,6 +122,7 @@ func _step_fishes(level: Node) -> void:
 func _check_fish(level: Node, f: Dictionary) -> bool:
 	var fx := int(f["x"])
 	var fy := int(f["y"])
+	var pos := Vector2i(fx, fy)
 	var box := Rect2i(fx - C.JUMPING_FISH_HOT_X, fy - C.JUMPING_FISH_HOT_Y,
 		C.JUMPING_FISH_W, C.JUMPING_FISH_H)
 	for p: Player in level.players:
@@ -130,25 +130,13 @@ func _check_fish(level: Node, f: Dictionary) -> bool:
 			continue
 		if not LevelTriggers.character_sensor_box(p).intersects(box):
 			continue
-		if p.character.hits_from_below(p, Vector2i(fx, fy)):
-			p.ysp = C.BADNIK_TAILS_BOUNCE_Y
-			_kill_fish(level, p, fx, fy)
+		if is_tails_propeller_hit(p, pos):
+			spawner_alive = false
+			award_kill(p, level, C.BADNIK_TAILS_BOUNCE_Y, pos)
 			return true
-		if p.invincible or p.is_boosting() or p.spindash or p.rolling:
-			p.ysp = mini(C.BADNIK_BOUNCE_MIN_Y, -p.ysp)
-			if p.underwater:
-				p.ysp += C.BADNIK_WATER_BOUNCE_ADD
-			_kill_fish(level, p, fx, fy)
+		if player_attacks_body(p, pos):
+			spawner_alive = false
+			award_kill(p, level, standard_bounce_ysp(p), pos)
 			return true
 		PlayerHealth.touch_chk_hurt(p, fx, level as Level)
 	return false
-
-
-func _kill_fish(level: Node, p: Player, fx: int, fy: int) -> void:
-	spawner_alive = false
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	level.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
-	request_sound(level, ObjectSampleNames.BADNIK_DESTROY)
-	effect_requested.emit(EXPLOSION_EFFECT, Vector2i(fx, fy))

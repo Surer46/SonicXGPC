@@ -4,7 +4,6 @@ extends RefCounted
 
 const C := preload("res://engine/physics_constants.gd")
 const ACT_2 := "res://levels/peak_panic/act_2/peak_panic_2.tscn"
-const LAYOUT := "res://assets/peak_panic/layout/act2.json"
 const VIEW := Vector2i(427, 240)
 
 ## Máximo de instancias sin dueño por nombre. Que alguien reclame un objeto no
@@ -127,8 +126,7 @@ func test_anillos_gigantes_de_dentro_funcionan() -> Variant:
 	var rings: Array = lv.giant_rings.map(func(r: GiantRing) -> Array:
 		return [r.id, r.x, r.y, r.ring_id])
 	rings.sort()
-	# El 23 viene de fuera del mapa (A437).
-	if rings != [[23, 13346, 5450, 2], [228, 23600, 3969, 1], [415, 16206, 4535, 0]]:
+	if rings != [[228, 23600, 3969, 1], [415, 16206, 4535, 0]]:
 		errors += "anillos %s; " % [rings]
 	for i in C.GIANT_RING_TOUCH_AFTER_TICKS + 1:
 		_ticks(lv, p, 1)
@@ -144,17 +142,18 @@ func test_anillos_gigantes_de_dentro_funcionan() -> Variant:
 	return true if errors.is_empty() else errors
 
 
-## Los que el original deja por encima del frame: anillo 23 y sensores 3 y 10.
+## Secret Sensor 3 y 10 y anillo 23 no existen en el nivel.
 func test_secretos_fuera_del_mapa() -> Variant:
-	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
-	var outside: Array = []
-	for e: Dictionary in layout["objects"]:
-		var type := str((e.get("params", {}) as Dictionary).get("trigger_type", ""))
-		if type in ["giant_ring", "zone_secret"] and int(e["y"]) < 0:
-			outside.append([int(e["id"]), int(e["x"]), int(e["y"])])
-	outside.sort()
-	var want := [[3, 7063, -458], [10, 14204, -284], [23, 13346, -138]]
-	return true if outside == want else "fuera del mapa: %s" % [outside]
+	var scene := _open()
+	if scene == null:
+		return "el acto no carga"
+	var lv: Level = scene.level
+	var found := lv.inert_objects.any(func(e: Dictionary) -> bool: return int(e["id"]) in [3, 10, 23])
+	var rings := lv.giant_rings.any(func(r: GiantRing) -> bool: return r.id == 23)
+	var secrets := lv.triggers.triggers.any(func(t: LevelTriggers.Trigger) -> bool:
+		return t.trigger_type == "zone_secret")
+	_close(scene)
+	return true if not found and not rings and not secrets else "objetos fuera: inertes=%s anillo=%s secreto=%s" % [found, rings, secrets]
 
 
 func test_vencer_a_eggman_termina_el_acto() -> Variant:

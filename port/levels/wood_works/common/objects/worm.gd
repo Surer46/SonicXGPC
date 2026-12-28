@@ -1,4 +1,4 @@
-extends ZoneObject
+extends "res://levels/wood_works/common/objects/zone_badnik.gd"
 ## Badnik `worm` con sus topes invisibles (`wheelbotR 2`/`3`) y chispas
 ## `wormglownew` (A448; A1 #1663-#1692, A2 #1825-#1854).
 ## Guía: docs/eventos/wood-works-jefes.md §3.
@@ -11,7 +11,6 @@ const STOP_RIGHT_NAME := "wheelbotR 2"
 const STOP_LEFT_NAME := "wheelbotR 3"
 const GLOW_NAME := "wormglownew"
 
-var dead := false
 ## AltVal A: posición X en coma flotante.
 var pos_x := 0.0
 ## AltVal B: 0 = derecha, 1 = izquierda.
@@ -101,18 +100,12 @@ static func _nearest_stop(wx: int, wy: int, stops: Array, side: int) -> Variant:
 	return best
 
 
-func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	if dead:
-		if glows.is_empty():
-			loaded = false
-		return
-	super.mark_obj_gone(camera_x, view_width)
+func _has_active_parts() -> bool:
+	return not glows.is_empty()
 
 
 func reset_spawn() -> void:
 	super.reset_spawn()
-	dead = false
-	active = true
 	pos_x = float(spawn_x)
 	dir_b = 0
 	charge_c = 0
@@ -188,7 +181,7 @@ func _advance_crawl_anim() -> void:
 
 
 func _step_spark_attack(lv: Level) -> void:
-	var p := _nearest_player(lv)
+	var p := nearest_player(lv)
 	if p != null and absi(x - p.pixel_x()) < C.WORM_CHARGE_RANGE_X \
 			and absi(y - p.pixel_y()) < C.WORM_CHARGE_RANGE_Y:
 		charge_c += 1
@@ -262,8 +255,8 @@ func _check_players(lv: Level) -> void:
 		if p.hurt or p.dead or not pbox.intersects(wbox):
 			continue
 		# #1690-#1691: ataque o invencibilidad (sin ajuste bajo el agua ni hélices de Tails).
-		if _attacks_body(p):
-			_kill_by(p, lv)
+		if player_attacks_body(p, Vector2i(x, y)):
+			kill_by(p, lv, standard_bounce_ysp(p, false), Vector2i(x, y))
 			return
 		# #1687: cuerpo sin ataque daña.
 		PlayerHealth.touch_chk_hurt(p, x, lv)
@@ -286,37 +279,6 @@ func _check_glow_hit_for(p: Player, pbox: Rect2i, lv: Level) -> void:
 			return
 
 
-func _attacks_body(p: Player) -> bool:
-	if Badnik.player_attacks(p) or BossCombat.is_super(p):
-		return true
-	return p.character_id == C.CHARACTER_KNUCKLES and p.character.hits_from_below(p, Vector2i(x, y))
-
-
-func _kill_by(p: Player, lv: Level) -> void:
-	p.ysp = mini(-p.ysp, C.BADNIK_BOUNCE_MIN_Y)
-	p.chain_bonus += 1
-	var table: Array = C.BADNIK_CHAIN_POINTS
-	var points: int = table[mini(p.chain_bonus - 1, table.size() - 1)]
-	lv.add_pending_score(p, points, C.BADNIK_SCORE_DELAY)
-	dead = true
-	active = false
-	request_sound(lv, ObjectSampleNames.BADNIK_DESTROY)
-	effect_requested.emit("Effects_Explosion01", Vector2i(x, y))
-
-
 func _worm_box() -> Rect2i:
 	var rel: Rect2i = C.WORM_BOX_LEFT if dir_b == 1 else C.WORM_BOX_RIGHT
 	return Rect2i(Vector2i(x, y) + rel.position, rel.size)
-
-
-func _nearest_player(lv: Level) -> Player:
-	var best: Player = null
-	var best_d := 0
-	for p: Player in lv.players:
-		if p.dead or p.gone:
-			continue
-		var d := absi(p.pixel_x() - x) + absi(p.pixel_y() - y)
-		if best == null or d < best_d:
-			best = p
-			best_d = d
-	return best
