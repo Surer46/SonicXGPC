@@ -94,7 +94,7 @@ static func roll_input_friction(p: Player, input: InputState) -> void:
 		if input.right:
 			_roll_right(p)
 	# Fricción de rodar ($6 = aceleración / 2; bajo el agua 3) hacia 0, siempre.
-	var rf := C.UW_ROLL_FRICTION if p.underwater else (C.SHOES_ROLL_FRICTION if p.speed_shoes else C.ROLL_FRICTION)
+	var rf := PlayerSpeeds.roll_friction(p)
 	if p.gsp > 0:
 		p.gsp = maxi(p.gsp - rf, 0)
 	elif p.gsp < 0:

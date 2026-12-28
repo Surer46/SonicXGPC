@@ -3384,3 +3384,30 @@ const OSCILLATING_BLADE_SPECS := {
 	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
 	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
 }
+
+# --- Forma Super (A467; Sonic 3 & Knuckles, sonic3k.asm) ------------------------
+# Velocidades en subpíxeles por tick. La fricción es la aceleración, la del aire
+# el doble y la de rodar la mitad, como en Sonic_Move.
+
+const SUPER_SONIC_TOP_SPEED := 0xA00
+const SUPER_SONIC_ACCEL := 0x30
+const SUPER_SONIC_DECEL := 0x100
+const SUPER_SONIC_UW_TOP_SPEED := 0x500
+const SUPER_SONIC_UW_ACCEL := 0x18
+const SUPER_SONIC_UW_DECEL := 0x80
+const SUPER_SONIC_JUMP_FORCE := 0x800
+## Super Tails y Super Knuckles. Saltan como en su forma normal.
+const SUPER_TOP_SPEED := 0x800
+const SUPER_ACCEL := 0x18
+const SUPER_DECEL := 0xC0
+const SUPER_UW_TOP_SPEED := 0x400
+const SUPER_UW_ACCEL := 0x0C
+const SUPER_UW_DECEL := 0x60
+## Condiciones: anillos y velocidad de subida máxima (3 px/tick).
+const SUPER_MIN_RINGS := 50
+const SUPER_MAX_RISE_SPEED := 0x300
+## Ticks quieto en el aire: Sonic, 16 de transformación y 12 de fundido.
+const SUPER_SONIC_TRANSFORM_TICKS := 16 + 12
+const SUPER_TRANSFORM_TICKS := 16
+## Un anillo por segundo (S3K usa 61 por error).
+const SUPER_RING_TICKS := 60
