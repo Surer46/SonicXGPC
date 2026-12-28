@@ -42,6 +42,7 @@ const ANIM_PUSH_LEFT := 24  # fila 24: Y==0 & R==-1 & T==0 (dibujada en dir 0)
 const ANIM_VICTORY := 26    # fila 26: Y==90 (pose de fin de acto, #572; Player.victory_pose)
 const ANIM_RUN_FAST := 29  # fila 29: N==0 & Int(B)>7 & Y==2
 const ANIM_BAR_SPIN := 30  # fila 30: Y==50 (girando agarrado a la barra; Player.bar_spin)
+const ANIM_FLOAT_SPIN := 31 # Y==112: giro horizontal al flotar; Player.float_spin
 const ANIM_SPRING_UP := 14    # fila 14: Y∈{39,40} & G<0 (Player.spring_launched, ysp < 0)
 const ANIM_SPRING_FALL := 20  # fila 20: Y∈{39,40} & G>=0 (spring_launched, ysp >= 0)
 const ANIM_BALANCE_RIGHT := 21  # fila 21: Y==0 & T==1 (Player.balance 1; solo dir 0)
@@ -589,6 +590,8 @@ static func _anim_for_pose(p: Player) -> int:
 		return ANIM_HURT
 	if p.board.pose != PlayerBoard.POSE_NONE:
 		return p.board.pose
+	if p.float_spin:
+		return ANIM_FLOAT_SPIN
 	match p.character.pose():
 		CharacterMoves.Pose.WALL_GRAB:
 			return ANIM_WALL
@@ -845,6 +848,9 @@ static func rotation_angle_for(p: Player, index: int, classic := CLASSIC_ROTATIO
 ## Giro que se dibuja este tick. El clásico recuerda su postura (ClassicTilt);
 ## SMOOTH no tiene estado.
 func _update_rotation(p: Player, index: int) -> int:
+	if index == ANIM_FLOAT_SPIN:
+		_classic_tilt.reset()
+		return 0
 	if classic_rotation and classic_rotates(p, index):
 		return _classic_tilt.update(p) << ClassicTilt.SECTOR_SHIFT
 	_classic_tilt.reset()

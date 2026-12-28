@@ -183,6 +183,8 @@ var frozen := false
 var ice_knocked := false
 ## Girando agarrado a una barra que lanza (solo dibujo: la barra lo activa y lo suelta).
 var bar_spin := false
+## Girando horizontal en una corriente de aire (solo dibujo).
+var float_spin := false
 ## Un objeto lo lleva: va quieto de pie y solo puede saltar. El objeto lo pone y
 ## lo quita.
 var held_still := false
@@ -394,6 +396,7 @@ func step() -> void:
 		blink_time = 0
 		# Rutinas 4, 6 y 8 (Obj01_Hurt / _Dead / _Gone): player_health.gd.
 		PlayerHealth.step_routine(self)
+		_drop_float_spin()
 		_sync_node_position()
 		frame_count += 1
 		return
@@ -443,6 +446,7 @@ func step() -> void:
 		skidding = false
 	PlayerTerrain.update_balance(self)
 	board.update_pose(self)
+	_drop_float_spin()
 	_sync_node_position()
 	frame_count += 1
 
@@ -466,6 +470,15 @@ func _cancel_lost_states() -> void:
 		ramp = null
 
 
+func _drop_float_spin() -> void:
+	if not float_spin:
+		return
+	if grounded or on_object or dead or hurt or drowning or frozen or is_hanging() \
+			or spring_launched or bar_spin or character.pose() != CharacterMoves.Pose.NONE \
+			or shield_move != PlayerShieldMoves.Move.NONE:
+		float_spin = false
+
+
 ## Muestras que el original corta y relanza: no se apilan copias.
 func _restart_sound(sample: String) -> void:
 	sound_stopped.emit(sample)
@@ -485,6 +498,7 @@ func reset_abilities() -> void:
 	PlayerFreeze.thaw(self)
 	ice_knocked = false
 	bar_spin = false
+	float_spin = false
 	held_still = false
 
 
