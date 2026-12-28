@@ -183,13 +183,24 @@ func test_transicion_reales_cambia_fondo_original_y_remake_mismo_tick() -> Varia
 	var cave_back := px.piece("act2_cave_back")
 	var cave_floor := px.piece("act2_cave_floor")
 
-	for target: Array in [[BG.INSIDE, 16000], [BG.OUTSIDE, 15600]]:
-		sc.player.set_pixel_position(int(target[1]), 5500)
+	for target: Array in [[BG.INSIDE, 654], [BG.OUTSIDE, 628]]:
+		var trigger: LevelTriggers.Trigger = null
+		for candidate: LevelTriggers.Trigger in sc.level.triggers.triggers:
+			if candidate.id == int(target[1]):
+				trigger = candidate
+				break
+		if trigger == null:
+			err += "falta trigger id=%d; " % int(target[1])
+			continue
+		var center := trigger.rect.get_center()
+		sc.player.set_pixel_position(center.x, center.y)
 		sc.level.tick()
 		px.step(sc.level)
 		var want_cave := int(target[0]) != BG.OUTSIDE
-		if cave_back.sprite.visible != want_cave or cave_floor.sprite.visible != want_cave:
-			err += "transición bg=%d no cambió en tick; " % int(target[0])
+		if sc.level.triggers.background_state != int(target[0]) \
+				or cave_back.sprite.visible != want_cave or cave_floor.sprite.visible != want_cave:
+			err += "transición trigger=%d bg=%d no cambió en tick; " % [
+				int(target[1]), int(target[0])]
 
 	_close(sc)
 	_restore(st)
@@ -333,7 +344,8 @@ func test_original_y_bloqueo_en_caliente() -> Variant:
 	s.background_style = UserSettings.BackgroundStyle.ORIGINAL
 	px_r.step(sc_r.level)
 	if not px_r.piece("act1_sky").sprite.visible \
-			or not px_r.piece("act2_cave_back").sprite.visible \
+			or px_r.piece("act2_cave_back").sprite.visible \
+			or not px_r.piece("act2_lake_shore").sprite.visible \
 			or px_r.piece("Level_Parallax_Piece 1").sprite.visible:
 		err += "cambiar REMAKE->ORIGINAL alteró Acto 2 montado; "
 	_close(sc_r)
