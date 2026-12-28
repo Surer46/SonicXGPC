@@ -77,7 +77,26 @@ func _place(from: int, to: int) -> void:
 	y = spawn_y
 
 
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	var out := span_out_of_range(spawn_x - width_pixels, spawn_x + width_pixels,
+			camera_x, view_width)
+	if loaded and out:
+		loaded = false
+		reset_spawn()
+	elif not loaded and not out:
+		loaded = true
+	update_near_view(camera_x, view_width)
+
+
+func draw_range_x() -> Vector2i:
+	var spec: Array = C.CONVEYOR_SPECS[object_name]
+	var left: int = hotspot.x - int(spec[2])
+	return Vector2i(left, left + int(spec[0]))
+
+
 func visible_parts() -> Array:
+	if not near_view:
+		return []
 	return [{"key": get_instance_id(), "id": id, "x": hotspot.x, "y": hotspot.y,
 		"shown": active}]
 

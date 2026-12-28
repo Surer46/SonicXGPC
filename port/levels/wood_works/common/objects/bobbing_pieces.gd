@@ -47,10 +47,7 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 		o.y = at.y
 		o.spawn_x = o.x
 		o.spawn_y = o.y
-		# El tramo del muro que está sobre el mapa sigue además en la lista: es de
-		# los que las reglas conservan (KEEP_OUTSIDE_MAP) y test_a429 lo busca ahí.
-		if int(e["y"]) >= 0:
-			inert.erase(e)
+		inert.erase(e)
 		out.append(o)
 	if wall_owner != null:
 		wall_owner.place_wall()
@@ -78,9 +75,17 @@ func is_wall() -> bool:
 	return object_name == C.BOB_WALL_NAME
 
 
-## La fase corre siempre, cargada o no.
-func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
-	pass
+## La fase corre siempre, cargada o no; el dibujo solo se actualiza cerca de la vista.
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	update_near_view(camera_x, view_width)
+
+
+func draw_range_x() -> Vector2i:
+	if is_wall():
+		var left := _wall_hotspot.x + C.BOB_WALL_OFFSET.x
+		return Vector2i(left, left + C.BOB_WALL_SIZE.x)
+	var half := C.BOB_PLATFORM_HALF_W if object_name in C.BOB_PLATFORMS else C.BOB_SAW_RADIUS
+	return Vector2i(spawn_x - half, spawn_x + half)
 
 
 func reset_spawn() -> void:
@@ -135,6 +140,8 @@ func _hurt(level: Level) -> void:
 
 
 func visible_parts() -> Array:
+	if not near_view:
+		return []
 	var at := Vector2i(x, y)
 	if is_wall():
 		at = _wall_hotspot

@@ -34,13 +34,8 @@ const MAX_FAR_PARTS := 20
 ## cubre variaciones de cámara y nuevos actos sin ocultar regresiones.
 const MAX_VIEW_SEEN := 160
 
-## Excepciones conocidas que hoy ya superan MAX_FAR_PARTS (anotadas como
-## RENDIMIENTO en PENDIENTE). No se sube el tope global para no ocultar
-## regresiones en otros actos.
-const FAR_PARTS_EXCEPTIONS := {
-	"wood_works_1.tscn": 36,
-	"wood_works_2.tscn": 49,
-}
+## Excepciones conocidas que hoy ya superan MAX_FAR_PARTS (ninguna desde A486).
+const FAR_PARTS_EXCEPTIONS := {}
 
 
 static func _discover_acts() -> Array[String]:
