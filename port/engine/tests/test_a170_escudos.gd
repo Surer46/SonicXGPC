@@ -382,8 +382,8 @@ func test_estado_se_limpia() -> Variant:
 
 
 func test_agua_apaga_y_avisa_una_vez() -> Variant:
-	for c: Array in [[PlayerHealth.SHIELD_FIRE, 1], [PlayerHealth.SHIELD_LIGHTNING, 1],
-			[PlayerHealth.SHIELD_NORMAL, 0], [PlayerHealth.SHIELD_AQUA, 0]]:
+	for c: Array in [[PlayerHealth.SHIELD_FIRE, 1, 0], [PlayerHealth.SHIELD_LIGHTNING, 1, 1],
+			[PlayerHealth.SHIELD_NORMAL, 0, 0], [PlayerHealth.SHIELD_AQUA, 0, 0]]:
 		var sounds: Array = []
 		var effects: Array = []
 		var p := _air(c[0], ReplayInput.new(), sounds, effects, LevelCollisionMap.create(64, 64), 100)
@@ -392,7 +392,7 @@ func test_agua_apaga_y_avisa_una_vez() -> Variant:
 		H.step_level(p.water_level, [p], 20)
 		var got := [p.underwater, sounds.count("15"), effects.count("shield_extinguished")]
 		p.free()
-		if got != [true, c[1], c[1]]:
+		if got != [true, c[1], c[2]]:
 			return "agua, escudo %d: %s" % [c[0], str(got)]
 	return true
 

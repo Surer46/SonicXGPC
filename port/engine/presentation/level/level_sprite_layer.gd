@@ -72,6 +72,8 @@ class Entry:
 	var drawn_dir: PlayerAnimationData.Direction = null
 	var centered_tex: Texture2D = null
 	var persistent := false
+	## true = ya se buscó su hueco en el decorado (_tuck_behind_cover).
+	var cover_checked := false
 
 
 ## Número de imagen -> textura sustituta ya cargada (caché compartida).
@@ -97,6 +99,9 @@ static func texture_for_image(image_id: int, fallback: Texture2D) -> Texture2D:
 var culling := true
 ## Cuántos sprites hay creados (visibles o no), sin contar los efectos.
 var sprite_count := 0
+## Decorado ya montado en cuyas capas se meten las piezas con "behind_cover"
+## (null = se dibujan como las demás).
+var decor: LevelDecor = null
 
 ## id del layout -> entrada de "objects".
 var _layout := {}
@@ -377,9 +382,24 @@ func _hide_entry(e: Entry) -> void:
 		e.vis = false
 
 
+## Mete el sprite en la capa del decorado, detrás de la pieza maciza que tapa
+## root. Se busca una sola vez por entrada. El z pasa a ser absoluto: es el de la
+## capa, y dentro de él manda el orden del árbol.
+func _tuck_behind_cover(e: Entry, layer: int, root: Rect2i) -> void:
+	if e.cover_checked or decor == null:
+		return
+	e.cover_checked = true
+	var slot := decor.slot_before_cover(layer, root)
+	if slot == null:
+		return
+	remove_child(e.sprite)
+	e.sprite.z_as_relative = false
+	slot.add_child(e.sprite)
+
+
 ## Libera una entrada y su Sprite2D.
 func _free_entry(key: Variant, e: Entry) -> void:
-	remove_child(e.sprite)
+	e.sprite.get_parent().remove_child(e.sprite)
 	e.sprite.free()
 	_entries.erase(key)
 	sprite_count -= 1
@@ -401,7 +421,8 @@ func _drop_unseen() -> void:
 
 ## Dentro de una capa, Fusion dibuja en orden de instancia (id del layout).
 func _sort_children() -> void:
-	var list := _entries.values()
+	# Las metidas en el decorado ya tienen su sitio.
+	var list := _entries.values().filter(func(e: Entry) -> bool: return e.sprite.get_parent() == self)
 	list.sort_custom(func(a: Entry, b: Entry) -> bool: return a.order < b.order)
 	for i in list.size():
 		move_child((list[i] as Entry).sprite, i)
