@@ -3403,6 +3403,120 @@ const BONUS_SPARKLE_MIN_SPEED := 200              # B1 #64-#66: solo con v > 2
 const BONUS_SPARKLE_PERIOD_MS := 80               # B1 #64-#66
 const BONUS_SPARKLE_FADE := 2                     # hasta BONUS_FADE_END
 
+# --- A451: Eggman de la cinta y el flotador (guía wood-works-jefes.md §9) ------
+# Alturas y X del mapa en px; eventos del frame 14 (A2).
+
+const BELT_EGG_HITS := 8                              # #2323: O = 8
+const BELT_EGG_HIT_INVULN := 40                       # #2391-#2396: N = 40
+const BELT_EGG_SOUND_HIT := "2c"
+const BELT_EGG_SOUND_BOOM := "39lo"
+const BELT_EGG_SOUND_LAND := "Impact1"                # #2340
+const BELT_EGG_MUSIC_BOSS := "boss"                   # #2322
+const BELT_EGG_MUSIC_BOSS_VOLUME := 70
+# Entrada, posición y vista.
+const BELT_EGG_DESCENT := 190                         # #2330 / #2331: D < 190
+const BELT_EGG_SWAY := 30                             # #2332: x = B + cos(0) * 30
+const BELT_EGG_LIFT := 20                             # #2332: y = A - cos(0) * 20
+const BELT_EGG_VIEW_HALF_W := 160                     # vista del original, 320 px
+# Cuerpo (imágenes 4245 / 4274, 67 x 60).
+const BELT_EGG_BODY_SIZE := Vector2i(67, 60)
+const BELT_EGG_HOT_RIGHT := Vector2i(36, 26)
+const BELT_EGG_HOT_LEFT := Vector2i(30, 26)
+# Ciclo: valores de S (#2335-#2374).
+const BELT_EGG_FALL_AT := 120                         # #2338 / #2339
+const BELT_EGG_FALL_ACCEL := 3                        # décimas: T += 0.3
+const BELT_EGG_FALL_MAX := 30                         # décimas: T <= 3
+const BELT_EGG_PUSH_RIGHT_END := 900                  # #2342: S < 900
+const BELT_EGG_PUSH_LEFT_AT := 1000                   # #2341: S > 1000
+const BELT_EGG_RISE_AT := 600                         # #2366
+const BELT_EGG_RISE_END := 900
+const BELT_EGG_RISE_Y := 1680
+const BELT_EGG_LEFT_AT := 800                         # #2370
+const BELT_EGG_LEFT_END := 1600
+const BELT_EGG_LEFT_STOP := 150                       # vista_izq + 150
+const BELT_EGG_SLIDE := 2                             # px/tick de B
+const BELT_EGG_DRAIN_AT := 1400                       # #2337 / #2369
+const BELT_EGG_EDGE_STOP := 15                        # #2369 / #2371: vista_izq + 15
+const BELT_EGG_DROP_AT := 1800                        # #2371
+const BELT_EGG_CLIMB_AT := 2200                       # #2372
+const BELT_EGG_CLIMB_Y := 1756
+const BELT_EGG_RETURN_AT := 2300                      # #2373
+const BELT_EGG_RIGHT_STOP := 70                       # vista_der - 70
+const BELT_EGG_RESET_AT := 2430                       # #2374
+# Agua (#2325, #2335-#2338).
+const BELT_EGG_WATER_START := 1920
+const BELT_EGG_WATER_LOW := 1876
+const BELT_EGG_WATER_HIGH := 1700
+const BELT_EGG_FLOOD_X := 155                         # #2335: B < vista_izq + 155
+# Cinta 'ConveyerRight 2' (384 x 32, hotspot 0,0); C en centésimas de px/tick.
+const BELT_EGG_BELT_SIZE := Vector2i(384, 32)
+const BELT_EGG_BELT_ACCEL := 20                       # #2341 / #2342: 0.2
+const BELT_EGG_BELT_MAX := 200
+const BELT_EGG_BELT_BRAKE := 5                        # #2344 / #2345: 0.05
+const BELT_EGG_BELT_STOP := 50                        # #2343: |C| < 0.5
+# Polvo de la cinta (#2378 / #2379); velocidad en octavos de px/tick.
+const BELT_EGG_DUST_OFFSET := Vector2i(-2, 42)
+const BELT_EGG_DUST_SPEED := 3
+const BELT_EGG_DUST_SPEED_RAND := 10
+const BELT_EGG_DUST_TICKS := 55                       # ESTIMADO: una vuelta de la animación
+# Flotador 'Active object 6' (58 x 32, hotspot 29,22).
+const BELT_EGG_FLOAT_SIZE := Vector2i(58, 32)
+const BELT_EGG_FLOAT_HOT := Vector2i(29, 22)
+const BELT_EGG_FLOAT_BACK := 280                      # #2323: A = x0 - 280
+const BELT_EGG_FLOAT_WRAP := 80                       # #2376 / #2377
+const BELT_EGG_FLOAT_BOB := 15                        # #2333: y = G - sin(I) * 15
+const BELT_EGG_FLOAT_RADIUS_MIN := 400                # décimas: E = 40
+const BELT_EGG_FLOAT_RADIUS_MAX := 800
+const BELT_EGG_RADIUS_STEP := 2                       # #2361 / #2362: 0.2
+const BELT_EGG_SPIN_ACCEL := 5                        # #2354: F += 0.05 (centésimas)
+const BELT_EGG_SPIN_MAX := 800
+const BELT_EGG_SPIN_BRAKE := 10                       # #2355: F -= 0.1
+const BELT_EGG_LIFT_TICKS := 60                       # #2358: H de 0 a 60
+const BELT_EGG_TILT_STEP := 4                         # #2360: I += 4
+const BELT_EGG_PULL := 256                            # #2363 / #2364: 1 px/tick
+# Burbujas 'bossbubble' (#2349-#2353); velocidad en octavos de px/tick.
+const BELT_EGG_BUBBLE_SPREAD := 60
+const BELT_EGG_BUBBLE_DY := 10
+const BELT_EGG_BUBBLE_DY_RAND := 40
+const BELT_EGG_BUBBLE_SPEED := 15                     # ESTIMADO: speed n = n / 8
+const BELT_EGG_BUBBLE_SPEED_RAND := 30
+const BELT_EGG_BUBBLE_AMP := 5
+const BELT_EGG_BUBBLE_AMP_RAND := 15
+const BELT_EGG_BUBBLE_TURN := 1
+const BELT_EGG_BUBBLE_TURN_RAND := 5
+const BELT_EGG_BUBBLES_TO_WHIRL := 10                 # #2353: más de 10
+# Daño: 'Activate boss camera min 2' (imagen 3744, 85 x 15, hotspot 42,-5).
+const BELT_EGG_UNDER_SIZE := Vector2i(85, 15)
+const BELT_EGG_UNDER_HOT := Vector2i(42, -5)
+const BELT_EGG_UNDER_OFFSET := Vector2i(-7, 38)       # #2327 / #2328
+# Rebotes (#2391-#2396).
+const BELT_EGG_BOUNCE_UP_Y := -0x500                  # vy = -5 como mucho
+const BELT_EGG_BOUNCE_LOW_X := 0x300                  # #2392 / #2393: vx = 3 / -3
+const BELT_EGG_BOUNCE_SIDE_X := 0x400                 # #2394 / #2395: vx = 4 / -4
+const BELT_EGG_BOUNCE_SIDE_Y := -0x300                # #2394 / #2395: vy = -3
+# Derrota (#2402-#2411); 110 y 200 ms en ticks (ESTIMADO).
+const BELT_EGG_TIMER_SHORT := 7
+const BELT_EGG_TIMER_LONG := 12
+const BELT_EGG_DEFEAT_FLASH := 80
+const BELT_EGG_DEFEAT_ESCAPE := 120
+const BELT_EGG_EXPLOSION_RAND := Vector2i(64, 48)
+const BELT_EGG_EXPLOSION_DY := 15
+# Restos (#326, #338-#340, #354). ESTIMADO: velocidades y gravedad del movimiento
+# de 'Qualifier:52', en décimas de px/tick.
+const BELT_EGG_PLATE_OFFSET := Vector2i(-2, -21)      # #326: 'bossmash2'
+const BELT_EGG_HULL_OFFSETS: Array[Vector2i] = [Vector2i(14, 14), Vector2i(-27, 17)]
+const BELT_EGG_DEBRIS_VY := 30
+const BELT_EGG_DEBRIS_VY_RAND := 20
+const BELT_EGG_DEBRIS_VX := 10
+const BELT_EGG_DEBRIS_VX_RAND := 20
+const BELT_EGG_DEBRIS_GRAVITY := 2
+const BELT_EGG_DEBRIS_SPIN := 3                       # +3 grados por tick
+const BELT_EGG_DEBRIS_BREAK_VY := 20                  # #354: vy > 2
+const BELT_EGG_DEBRIS_GONE := 64
+const BELT_EGG_FLOOR := Rect2i(13097, 1851, 440, 24)  # 'Active 102' (13511, 1866)
+const BELT_EGG_SHAKE_TICKS := 15
+const BELT_EGG_SHAKE_RAND := 8                        # ESTIMADO
+
 # --- Puertas verticales (A446; A1 #1602, #1605-#1606; A2 #288, #1779, #1782-#1783) ---
 
 ## Imágenes 6532 / 3359 (`door` / `door 2`): 49 x 96, hotspot (24, 0).
