@@ -3316,7 +3316,6 @@ const SWIMMING_FISH_HOT_Y := 15
 const BONUS_FLIGHT_SPEED_UNIT := 100              # unidades de velocidad por px/tick
 const BONUS_FLIGHT_START_SPEED := 300             # B1 #25: 3 px/tick
 const BONUS_FLIGHT_START_ANGLE_DEG := 0           # B1 #8, #9, #24: derecha
-const BONUS_FLIGHT_START_OFFSET_PX := 16          # B1 #458-#460: marcador + (16, 16)
 const BONUS_FLIGHT_INTRO_TICKS := 240             # B1 #279, #280: 4000 ms sin control
 const BONUS_FLIGHT_TURN_BASE_DEG := 2             # B1 #174-#176: 2 + v/3 grados
 const BONUS_FLIGHT_TURN_SPEED_DIVISOR := 3        # B1 #174-#176
