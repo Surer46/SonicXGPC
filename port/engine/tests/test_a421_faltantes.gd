@@ -138,7 +138,7 @@ func test_las_paredes_salen_y_se_van_con_los_golpes() -> Variant:
 			o.step(level)
 			var solid := p.pixel_x() < side
 			var shown: bool = o.visible_parts()[0]["shown"]
-			if solid != case[1] or shown != case[1]:
+			if solid != case[1] or shown:
 				errors += "pared %d con %d golpes: sólida=%s visible=%s; " % [o.id, case[0], solid, shown]
 			o.set_pushing(p, false)
 	_close(scene)

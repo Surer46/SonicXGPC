@@ -152,6 +152,15 @@ const FLOOR_GAP := 1
 ## dar por apoyado al jugador que aún no ha simulado ningún tick.
 const INITIAL_FLOOR_TOLERANCE := 1
 
+# --- Apoyo estable de la tabla en cuestas rectas (A510) ---------------------
+## Diferencia máxima en px y en unidades de ángulo (0..255) para
+## conservar el apoyo anterior de la tabla y evitar el temblor de la máscara.
+const EDGE_REST_POS_TOLERANCE := 1.0
+const EDGE_REST_TURN_TOLERANCE := 2
+## Desplazamiento del jugador en un tick por encima del cual se considera
+## recolocado (teletransporte) y se descarta el apoyo anterior.
+const EDGE_REST_RELOCATE_PX := 32
+
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
 
@@ -200,6 +209,15 @@ var sprite: Sprite2D
 
 ## Lo dibujado es la pose inicial: el primer tick elige la animación de cero.
 var _initial_pose := false
+## Apoyo anterior de la tabla (A510), uno por animador.
+var _has_edge_rest := false
+var _edge_rest_turn := 0
+var _edge_rest_pos := Vector2.ZERO
+var _edge_rest_classic := false
+var _edge_rest_x := 0
+var _edge_rest_y := 0
+var _edge_rest_frame := -1
+var _edge_rest_target: Player = null
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
@@ -286,6 +304,7 @@ func tick() -> void:
 func show_initial_pose() -> void:
 	if anim != -1 and not _initial_pose:
 		return
+	_reset_edge_rest()
 	var p := _prepare_draw()
 	if p == null or p.frame_count != 0 or not _stands_on_floor(p):
 		return
@@ -401,6 +420,12 @@ func set_animation(index: int) -> void:
 	frame_hold = 0
 	loops = 0
 	finished = false
+	_reset_edge_rest()
+
+
+func _reset_edge_rest() -> void:
+	_has_edge_rest = false
+	_edge_rest_target = null
 
 
 ## Datos de la dirección que se dibuja: la de facing; si la animación no la
@@ -478,7 +503,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 		return ANIM_HURT
 	if p.victory_pose and grounded:
 		return ANIM_VICTORY
-	var own_pose := _anim_for_pose(p)
+	var own_pose := _anim_for_pose(p, grounded)
 	if own_pose != -1:
 		return own_pose
 	# Sacacorchos (A35; F9 #2124 pone N = 1 y #864 la anim 7, aunque no ruede;
@@ -544,7 +569,7 @@ static func anim_for(p: Player, previous := -1, standing := false) -> int:
 ## Pose de la tabla (PlayerBoard) o de la habilidad propia en curso
 ## (CharacterMoves.pose), o -1. Las poses 33..37 son el índice de su animación;
 ## la caída es el estado Y = 9 del original, que dibuja la de daño.
-static func _anim_for_pose(p: Player) -> int:
+static func _anim_for_pose(p: Player, grounded := false) -> int:
 	if p.breathing_ticks > 0:
 		return ANIM_BREATHE
 	if p.bar_spin:
@@ -557,6 +582,8 @@ static func _anim_for_pose(p: Player) -> int:
 		return p.board.pose
 	if p.float_spin:
 		return ANIM_FLOAT_SPIN
+	if p.sliding and grounded:
+		return ANIM_HURT
 	match p.character.pose():
 		CharacterMoves.Pose.WALL_GRAB:
 			return ANIM_WALL
@@ -768,6 +795,7 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 	if p.grounded and PlayerArt.skin_for(p.character_id).rests_on_edge(anim):
 		_place_on_edge(p, d)
 		return
+	_reset_edge_rest()
 	var radians := rotation_angle * TAU / ANGLE_FULL
 	sprite.rotation = radians
 	foot_offset = foot_offset_for(p, anim, d, skin)
@@ -781,16 +809,41 @@ func _place(p: Player, d: PlayerAnimationData.Direction) -> void:
 
 
 ## Apoya el borde inferior en el terreno (A483 / A495, BoardRest.rest_on_ground):
-## el dibujo entero gira y se desplaza como una pieza rígida.
+## el dibujo entero gira y se desplaza como una pieza rígida. Conserva el apoyo
+## anterior mientras el nuevo no difiera más de EDGE_REST_POS_TOLERANCE px ni de
+## EDGE_REST_TURN_TOLERANCE unidades de giro (A510).
 func _place_on_edge(p: Player, d: PlayerAnimationData.Direction) -> void:
 	var rest := BoardRest.rest_on_ground(p, d, clampi(frame, 0, d.frame_count() - 1),
 			classic_rotation)
-	rotation_angle = int(rest.x)
+	var new_turn := int(rest.x)
+	var new_pos := Vector2(rest.y, rest.z).round()
+	var relocated := _edge_rest_target != p or _edge_rest_classic != classic_rotation \
+			or p.frame_count < _edge_rest_frame \
+			or absi(draw_x - _edge_rest_x) > EDGE_REST_RELOCATE_PX \
+			or absi(draw_y - _edge_rest_y) > EDGE_REST_RELOCATE_PX
+	var keep := _has_edge_rest and not relocated \
+			and _angle_diff_units(new_turn, _edge_rest_turn) <= EDGE_REST_TURN_TOLERANCE \
+			and new_pos.distance_to(_edge_rest_pos) <= EDGE_REST_POS_TOLERANCE
+	if not keep:
+		_edge_rest_turn = new_turn
+		_edge_rest_pos = new_pos
+		_has_edge_rest = true
+	_edge_rest_classic = classic_rotation
+	_edge_rest_x = draw_x
+	_edge_rest_y = draw_y
+	_edge_rest_frame = p.frame_count
+	_edge_rest_target = p
+	rotation_angle = _edge_rest_turn
 	sprite.rotation = rotation_angle * TAU / ANGLE_FULL
 	wall_offset = 0
 	foot_offset = 0
 	slope_drop = 0.0
-	sprite.position = Vector2(rest.y, rest.z).round() + Vector2(skin.draw_shift(p, anim))
+	sprite.position = _edge_rest_pos + Vector2(skin.draw_shift(p, anim))
+
+
+static func _angle_diff_units(a: int, b: int) -> int:
+	var diff := absi((a - b) & ANGLE_MASK)
+	return mini(diff, ANGLE_FULL - diff)
 
 
 ## Desplazamiento del dibujo para la pose actual. Pegado a la pared no hay suelo
