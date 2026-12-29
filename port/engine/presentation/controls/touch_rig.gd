@@ -12,6 +12,8 @@ var stick_knob: Sprite2D = null
 var stick_arrows: Dictionary = {}
 ## "up_left"… -> Sprite2D; solo en los estilos con diagonal propia.
 var stick_diagonals: Dictionary = {}
+## "" / "up" / "up_left"… -> Texture2D; solo en estilos con compose_stick.
+var _stick_composed: Dictionary = {}
 ## Estilo cuyas imágenes están puestas (TouchStyle).
 var style := TouchStyle.DEFAULT
 var stick_rect := Rect2i()
@@ -68,14 +70,19 @@ func style_changed() -> bool:
 ## Pone en la palanca las imágenes del estilo elegido.
 func apply_style() -> void:
 	style = TouchStyle.sanitize(current_settings().touch_style)
+	_stick_composed.clear()
 	if stick_node == null:
 		return
-	(stick_node.get_node("Base") as Sprite2D).texture = texture(TouchLayout.STICK_TEXTURES["base"])
+	var base_tex := texture(TouchLayout.STICK_TEXTURES["base"])
+	(stick_node.get_node("Base") as Sprite2D).texture = base_tex
 	stick_knob.texture = texture(TouchLayout.STICK_TEXTURES["knob"])
 	for dir_name: String in stick_arrows:
 		(stick_arrows[dir_name] as Sprite2D).texture = texture(TouchLayout.STICK_TEXTURES[dir_name])
+		(stick_arrows[dir_name] as Sprite2D).visible = false
 	for sprite: Sprite2D in stick_diagonals.values():
 		sprite.visible = false
+	if bool(TouchStyle.data(style)["compose_stick"]):
+		_compose_stick_textures(base_tex)
 	if not bool(TouchStyle.data(style)["diagonals"]):
 		return
 	for vertical: String in ["up", "down"]:
@@ -88,24 +95,88 @@ func apply_style() -> void:
 					TouchStyle.diagonal_path(style, vertical, horizontal))
 
 
+## Compone base + flechas en memoria una sola vez al aplicar el estilo (A511).
+func _compose_stick_textures(base_tex: Texture2D) -> void:
+	if base_tex == null:
+		return
+	_stick_composed[""] = base_tex
+	var base_img := base_tex.get_image()
+	if base_img == null:
+		return
+	base_img = base_img.duplicate()
+	base_img.convert(Image.FORMAT_RGBA8)
+	var arrow_imgs: Dictionary = {}
+	for dir_name: String in ["up", "down", "left", "right"]:
+		var arrow_tex := (stick_arrows[dir_name] as Sprite2D).texture
+		if arrow_tex == null:
+			continue
+		var a_img := arrow_tex.get_image()
+		if a_img == null:
+			continue
+		a_img = a_img.duplicate()
+		a_img.convert(Image.FORMAT_RGBA8)
+		arrow_imgs[dir_name] = a_img
+		_stick_composed[dir_name] = _blend_on_base(base_img, [a_img])
+	for vertical: String in ["up", "down"]:
+		for horizontal: String in ["left", "right"]:
+			if arrow_imgs.has(vertical) and arrow_imgs.has(horizontal):
+				var key := "%s_%s" % [vertical, horizontal]
+				_stick_composed[key] = _blend_on_base(
+					base_img, [arrow_imgs[vertical], arrow_imgs[horizontal]]
+				)
+	if arrow_imgs.size() == 4:
+		_stick_composed["all"] = _blend_on_base(
+			base_img, [arrow_imgs["up"], arrow_imgs["down"], arrow_imgs["left"], arrow_imgs["right"]]
+		)
+
+
+static func _blend_on_base(base_img: Image, overlays: Array) -> ImageTexture:
+	var out := base_img.duplicate()
+	for overlay: Image in overlays:
+		out.blend_rect(overlay, Rect2i(Vector2i.ZERO, overlay.get_size()), Vector2i.ZERO)
+	return ImageTexture.create_from_image(out)
+
+
 ## Imagen del estilo actual para la de fábrica base_path.
 func texture(base_path: String) -> Texture2D:
 	return load_texture(TouchStyle.path(style, base_path))
 
 
-## Enciende la palanca según las direcciones activas: en diagonal, la pieza
-## propia del estilo si la tiene, y si no sus dos flechas.
+## Enciende la palanca según las direcciones activas: en estilos con compose_stick
+## cambia la textura de la base sin superponer piezas; si tiene diagonal propia,
+## muestra esa pieza, y si no sus dos flechas.
 func light_stick(active: Dictionary) -> void:
 	var up := bool(active.get("up", false))
+	var down := bool(active.get("down", false))
 	var left := bool(active.get("left", false))
+	var right := bool(active.get("right", false))
+	if bool(TouchStyle.data(style)["compose_stick"]) and not _stick_composed.is_empty():
+		for dir_name: String in stick_arrows:
+			(stick_arrows[dir_name] as Sprite2D).visible = false
+		for key: String in stick_diagonals:
+			(stick_diagonals[key] as Sprite2D).visible = false
+		var key := _composed_key(up, down, left, right)
+		(stick_node.get_node("Base") as Sprite2D).texture = _stick_composed.get(key, _stick_composed[""])
+		return
 	var diagonal := ""
-	if bool(TouchStyle.data(style)["diagonals"]) \
-			and up != bool(active.get("down", false)) and left != bool(active.get("right", false)):
+	if bool(TouchStyle.data(style)["diagonals"]) and up != down and left != right:
 		diagonal = "%s_%s" % ["up" if up else "down", "left" if left else "right"]
 	for dir_name: String in stick_arrows:
 		(stick_arrows[dir_name] as Sprite2D).visible = diagonal == "" and bool(active.get(dir_name, false))
 	for key: String in stick_diagonals:
 		(stick_diagonals[key] as Sprite2D).visible = key == diagonal
+
+
+static func _composed_key(up: bool, down: bool, left: bool, right: bool) -> String:
+	if up and down and left and right:
+		return "all"
+	var vertical := "up" if up and not down else ("down" if down and not up else "")
+	var horizontal := "left" if left and not right else ("right" if right and not left else "")
+	if vertical != "" and horizontal != "":
+		return "%s_%s" % [vertical, horizontal]
+	if vertical != "":
+		return vertical
+	return horizontal
 
 
 ## Deshace build() y la copia en alta definición.
@@ -121,6 +192,7 @@ func clear(host: Node) -> void:
 	stick_knob = null
 	stick_arrows.clear()
 	stick_diagonals.clear()
+	_stick_composed.clear()
 
 
 ## covers: lo que se dibuja por encima de los controles.

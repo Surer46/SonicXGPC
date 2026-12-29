@@ -443,6 +443,8 @@ func _anchored_rect(piece_id: String, size_percent: int) -> Rect2i:
 
 
 func _effective_size_for(aspect: ScreenMode.Aspect, piece_id: String, s: UserSettings) -> int:
+	if piece_id == PAUSE_ID and bool(TouchStyle.data(_rig.style)["fixed_pause"]):
+		return TouchLayout.DEFAULT_BUTTON_SIZE
 	if TouchLayout.FIXED_PIECE_IDS.has(piece_id):
 		return TouchLayout.effective_size_percent(s.touch_button_size, TouchLayout.DEFAULT_PIECE_SIZE)
 	var piece_pct := s.touch_piece_size(aspect, piece_id)
