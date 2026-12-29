@@ -1,0 +1,35 @@
+extends RefCounted
+## A478: escala vertical de piezas y destello de Wood Works Acto 1.
+
+const VIEW := Vector2i(427, 240)
+const WW1 := "res://levels/wood_works/act_1/wood_works_1.tscn"
+
+
+func test_scale_y_y_handle_del_destello() -> Variant:
+	var scene: Node2D = (load(WW1) as PackedScene).instantiate()
+	scene.setup(VIEW, true, InputSource.new())
+	var view: LevelObjectsView = scene.objects_view
+	if view == null:
+		scene.free()
+		return "Wood Works Acto 1 sin objects_view"
+	var errors := ""
+	var part := {"key": "a478_scale", "handle": 2024, "layer": 0, "x": 0, "y": 0,
+			"scale_y": 3.0}
+	var drawn: LevelObjectsView.Entry = view._put_part(part, true)
+	if drawn == null or not is_equal_approx(drawn.sprite.scale.y, 3.0):
+		errors += "scale_y 3 no aplicado; "
+	part.erase("scale_y")
+	drawn = view._put_part(part, true)
+	if drawn == null or not is_equal_approx(drawn.sprite.scale.y, 1.0):
+		errors += "pieza sin scale_y no conserva escala 1; "
+	if scene.level.eggman == null:
+		errors += "jefe ausente; "
+	else:
+		scene.level.eggman.flash_on = true
+		view.tick()
+		var flash: ColorRect = view.effects.boss_flash_rect()
+		if flash == null:
+			errors += "destello del jefe no creado; "
+	scene.free()
+	AudioCatalog.set_zone("")
+	return true if errors == "" else errors
