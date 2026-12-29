@@ -187,6 +187,8 @@ var ice_knocked := false
 var bar_spin := false
 ## Girando horizontal en una corriente de aire (solo dibujo).
 var float_spin := false
+## Arrastrado por una corriente de agua (solo dibujo: la corriente lo activa y lo suelta).
+var sliding := false
 ## Un objeto lo lleva: va quieto de pie y solo puede saltar. El objeto lo pone y
 ## lo quita.
 var held_still := false
@@ -468,6 +470,8 @@ func _cancel_lost_states() -> void:
 		release_hang()
 	if bar_spin and (dead or hurt or drowning):
 		bar_spin = false
+	if sliding and (dead or drowning):
+		sliding = false
 	# Daño, un resorte o un objeto sacan de la rampa.
 	if ramp != null and (dead or hurt or drowning or not grounded or on_object):
 		ramp = null
@@ -502,6 +506,7 @@ func reset_abilities() -> void:
 	ice_knocked = false
 	bar_spin = false
 	float_spin = false
+	sliding = false
 	held_still = false
 
 
