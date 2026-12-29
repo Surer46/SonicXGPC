@@ -139,6 +139,9 @@ var _recolored := {}
 var _blink_ticks := -1
 var _icon_override_dir: PlayerAnimationData.Direction = null
 var _icon_override_material: Material = null
+## Montaje repartido del HUD (A514).
+enum SetupPhase { IDLE, INIT, RESULTS, AIR, CHROME, LAYOUT, FAILED }
+var _setup_phase: int = SetupPhase.IDLE
 
 
 ## "M'SS\"CC" para ticks de 60 Hz.
@@ -156,61 +159,103 @@ static func format_time(ticks: int) -> String:
 ## vista vía hud_view_size() o camera.screen_size(); score, act_time, rings,
 ## y lives).
 func setup(p_level: Node, p_player: Node) -> bool:
+	if not begin_setup(p_level, p_player):
+		return false
+	return finish_setup()
+
+
+## Prepara el montaje repartido del HUD en fotogramas (A514).
+func begin_setup(p_level: Node, p_player: Node) -> bool:
 	if _level_view_size(p_level) == Vector2i.ZERO:
+		_setup_phase = SetupPhase.FAILED
 		return false
 	_level = p_level
 	target = p_player
 	if "character_id" in p_player:
 		character = p_player.character_id
 	layer = HUD_LAYER
-	_panel_data = PlayerAnimationData.for_object(PANEL_OBJECT)
-	_icon_data = PlayerAnimationData.for_object(ICON_OBJECT)
-	layouts = HudLayout.load_default()
-	if _panel_data == null or _icon_data == null or layouts == null:
-		return false
-	_quote = _load_image(DIVIDER_IMAGE)
-	if _quote == null:
-		return false
-	_apostrophe = _load_texture(str(layouts.data["glifos"]["apostrofo"]))
-	if _apostrophe == null:
-		return false
-	if panel == null:
-		# El primer hijo: el HUD queda por encima.
-		results = ActResultsView.new()
-		results.name = "ActResults"
-		add_child(results)
-		if not results.setup():
-			return false
-		_sync_results_digits()
-		air_countdown_view = AirCountdownView.new()
-		add_child(air_countdown_view)
-		if not air_countdown_view.setup():
-			return false
-		# Las placas, primero: quedan debajo del rótulo y de los números.
-		for row: String in ROW_PIECES:
-			plates[row] = _new_plate("Plate_%s" % row, "placa")
-		panel = _new_sprite(self, "Panel")
-		icon = _new_sprite(self, "Icon")
-		score_node = _new_field("Score")
-		time_node = _new_field("Time")
-		rings_node = _new_field("Rings")
-		lives_node = _new_field("Lives")
-		pause_button = _new_plate("Pause", "pausa")
-		effect_bar = _new_plate("EffectBar", "barra")
-		for effect: Dictionary in layouts.data["efectos"]["iconos"]:
-			var id := str(effect["id"])
-			var sprite := _new_sprite(self, "Effect_%s" % id)
-			var tex := _load_texture(str(effect["textura"]))
-			if tex == null:
-				return false
-			sprite.texture = tex
-			sprite.modulate = Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
-			effect_icons[id] = sprite
-	_blink_ticks = -1
-	style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
-	UserSettings.subscribe(self, _apply_settings_from_user)
-	return set_layout(HudLayout.choose(
-			_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls()))
+	_setup_phase = SetupPhase.INIT
+	return true
+
+
+## Avanza una etapa del montaje del HUD. Devuelve true cuando terminó (bien o
+## con error); comprobar setup_ok() para saber si tuvo éxito.
+func step_setup() -> bool:
+	match _setup_phase:
+		SetupPhase.INIT:
+			_panel_data = PlayerAnimationData.for_object(PANEL_OBJECT)
+			_icon_data = PlayerAnimationData.for_object(ICON_OBJECT)
+			layouts = HudLayout.load_default()
+			if _panel_data == null or _icon_data == null or layouts == null:
+				_setup_phase = SetupPhase.FAILED
+				return true
+			_quote = _load_image(DIVIDER_IMAGE)
+			if _quote == null:
+				_setup_phase = SetupPhase.FAILED
+				return true
+			_apostrophe = _load_texture(str(layouts.data["glifos"]["apostrofo"]))
+			if _apostrophe == null:
+				_setup_phase = SetupPhase.FAILED
+				return true
+			_setup_phase = SetupPhase.RESULTS if panel == null else SetupPhase.LAYOUT
+		SetupPhase.RESULTS:
+			# El primer hijo: el HUD queda por encima.
+			results = ActResultsView.new()
+			results.name = "ActResults"
+			add_child(results)
+			if not results.setup():
+				_setup_phase = SetupPhase.FAILED
+				return true
+			_sync_results_digits()
+			_setup_phase = SetupPhase.AIR
+		SetupPhase.AIR:
+			air_countdown_view = AirCountdownView.new()
+			add_child(air_countdown_view)
+			if not air_countdown_view.setup():
+				_setup_phase = SetupPhase.FAILED
+				return true
+			_setup_phase = SetupPhase.CHROME
+		SetupPhase.CHROME:
+			# Las placas, primero: quedan debajo del rótulo y de los números.
+			for row: String in ROW_PIECES:
+				plates[row] = _new_plate("Plate_%s" % row, "placa")
+			panel = _new_sprite(self, "Panel")
+			icon = _new_sprite(self, "Icon")
+			score_node = _new_field("Score")
+			time_node = _new_field("Time")
+			rings_node = _new_field("Rings")
+			lives_node = _new_field("Lives")
+			pause_button = _new_plate("Pause", "pausa")
+			effect_bar = _new_plate("EffectBar", "barra")
+			for effect: Dictionary in layouts.data["efectos"]["iconos"]:
+				var id := str(effect["id"])
+				var sprite := _new_sprite(self, "Effect_%s" % id)
+				var tex := _load_texture(str(effect["textura"]))
+				if tex == null:
+					_setup_phase = SetupPhase.FAILED
+					return true
+				sprite.texture = tex
+				sprite.modulate = Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
+				effect_icons[id] = sprite
+			_setup_phase = SetupPhase.LAYOUT
+		SetupPhase.LAYOUT:
+			_blink_ticks = -1
+			style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
+			UserSettings.subscribe(self, _apply_settings_from_user)
+			var ok := set_layout(HudLayout.choose(
+					_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls()))
+			_setup_phase = SetupPhase.IDLE if ok else SetupPhase.FAILED
+	return _setup_phase == SetupPhase.IDLE or _setup_phase == SetupPhase.FAILED
+
+
+func setup_ok() -> bool:
+	return _setup_phase == SetupPhase.IDLE
+
+
+func finish_setup() -> bool:
+	while not step_setup():
+		pass
+	return setup_ok()
 
 
 static func _cmdline_args() -> PackedStringArray:
