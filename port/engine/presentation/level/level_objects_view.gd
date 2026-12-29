@@ -178,9 +178,9 @@ var _bucket_max := -1
 var _bound_counts: PackedInt32Array = PackedInt32Array()
 ## instance_id de ZoneObject -> ZoneState (A475).
 var _zone_states := {}
-## Montaje repartido (A137): tras JSON y animaciones vienen el enlace y el
-## primer tick, cada uno en su paso.
-enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK }
+## Montaje repartido (A137/A514): JSON, datos de animación, enlace, primer
+## tick y ordenamiento de hijos.
+enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK, SORT_CHILDREN }
 
 ## Piezas que solo dibuja el fin de acto, por su params.part.
 ## 'capsule_base' y 'capsule_button' no están: son máscaras de colisión (A202).
@@ -299,7 +299,7 @@ func _collect_needed_handles() -> Array[int]:
 
 
 ## Avanza el montaje: un paso por JSON de animaciones, datos de animación hasta
-## agotar budget_usec, enlace de objetos y primer tick().
+## agotar budget_usec, enlace de objetos, primer tick() y ordenamiento.
 ## Devuelve true cuando el montaje quedó completo.
 func step_setup(budget_usec: int = 4000) -> bool:
 	match _setup_phase:
@@ -325,6 +325,8 @@ func step_setup(budget_usec: int = 4000) -> bool:
 			_setup_phase = SetupPhase.FIRST_TICK
 		SetupPhase.FIRST_TICK:
 			tick()
+			_setup_phase = SetupPhase.SORT_CHILDREN
+		SetupPhase.SORT_CHILDREN:
 			_sort_children()
 			_setup_phase = SetupPhase.IDLE
 	return _setup_phase == SetupPhase.IDLE
@@ -357,12 +359,18 @@ func _bind_setup() -> void:
 		effects = EFFECTS.new()
 		effects.name = "Effects"
 		add_child(effects)
-		effects.setup(_level, _hotspot_of, _handle_of, texture_for_image)
+		effects.setup(_level, _hotspot_of, _handle_of, texture_for_image, _loaded_data_of)
 		player_effects = PLAYER_EFFECTS.new()
 		player_effects.name = "PlayerEffects"
 		add_child(player_effects)
 		player_effects.setup(_level)
 	_bind_level_objects()
+
+
+## Devuelve datos de animación ya cargados por esta vista (para compartir caché
+## con LevelEffects sin recargar ni confundir handles con la carpeta común).
+func _loaded_data_of(handle: int) -> PlayerAnimationData:
+	return _data.get(handle)
 
 
 func clear() -> void:

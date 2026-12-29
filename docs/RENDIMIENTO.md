@@ -62,3 +62,23 @@ Solo lo que exista en el arte común (`PlayerAnimationData.ANIMATIONS_PATH`) o e
 - `extra_handles()` declarados por jefes (si el método existe), objetos de zona (`ZoneObject`) y escenas de zona (`zone_scenes`).
 
 La carga se reparte en dos fases: primero las texturas PNG individuales por cuadro y después `PlayerAnimationData.for_zone_object()`, sin nombrar ninguna zona en el motor.
+
+## A514: Tirones cortos bajo la tarjeta y al tocar el anillo gigante
+
+Fecha: 2026-12-28. Entorno: PC (Windows, Godot 4.7.2 headless, `--script`, Peak Panic Acto 1).
+
+### Antes y después (`medir_a514.gd`, 3 corridas)
+
+| Corrida | Estado | Máx. fotograma bajo tarjeta (ms) | Etapa del pico | Recorrido > 8 ms | Mediana / p99 recorrido (ms) |
+| --- | --- | ---: | --- | ---: | --- |
+| 1 | Antes | 35.999 | `OBJECTS_STEP` (`MANIFEST`) | 1 (9.4 ms en `(11820,911)`) | 0.83 / 1.10 |
+| 1 | Después | 20.381 | tick 125 (`DONE`, montaje < 17.5 ms) | 0 | 0.82 / 1.10 |
+| 2 | Después | 19.620 | tick 125 (`DONE`, montaje < 17.5 ms) | 0 | 0.84 / 1.34 |
+| 3 | Después | 19.370 | tick 125 (`DONE`, montaje < 17.5 ms) | 0 | 0.85 / 1.50 |
+
+### Causas y cambios
+
+- **Anillo gigante (`handle=1251` en Peak Panic 1 y 2):** el handle `1251` está tanto en `final_fall/animations.json` (común) como en `peak_panic/animations.json`. `LevelObjectsView` lo cargaba de la zona, pero `LevelEffects._direction()` llamaba a `PlayerAnimationData.for_zone_object()`, que miraba antes la carpeta común y cargaba el objeto equivocado de `final_fall` al tocar el anillo (9.4 ms en PC, hasta 213 ms en frío). Ahora `LevelEffects` recibe `_loaded_data_of` de `LevelObjectsView` y comparte la misma instancia; además `preload_handles_for()` añade los handles de anillos gigantes, `SPARKLEGOLD_HANDLES`, `HANDLE_SIGN_SPARKLE`, `HANDLE_ROCK_CHUNK`, `CHUNK_HANDLES` y `WHEEL_SPOKES`/`HANDLE_ROTATE_BLOCK` cuando el acto los tiene.
+- **`OBJECTS_STEP` (`MANIFEST`, ~35 ms en PP1/WW1):** `manifest.json` y `animations.json` se leían y parseaban en el hilo principal. Ahora `LevelObjectsView` los lee en un solo `Thread` (tope `JSON_WAIT_STEPS = 6` para pruebas síncronas), y carga los PNG cuadro a cuadro en `SetupPhase.FRAMES` antes de armar `PlayerAnimationData` en `HANDLES`. `FIRST_TICK` se parte de `SORT_CHILDREN`.
+- **`HUD` (~27 ms en PP1/FF1/WW1):** `ActLoader` separa `WATER`, `HUD_BEGIN` y `HUD_STEP`, y `LevelHud` reparte `setup()` en fases (`INIT`, `RESULTS`, `AIR`, `CHROME`, `LAYOUT`). `flush()` sigue completando todo de una vez.
+- **`MUSIC` (~17-28 ms en la primera pista de la sesión):** con la pista ya en caché (`cached=true`), el tiempo lo consume `GameAudio._music_player.play()` al inicializar el primer decodificador OggVorbis (`game_audio.gd` fuera del alcance de esta tarea).
