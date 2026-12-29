@@ -406,6 +406,7 @@ func _step_contact(level: Level) -> void:
 			p.grounded = false
 			p.on_object = false
 			p.jumping = false
+			p.rolljumping = false
 			p.spring_launched = false
 			p.float_spin = true
 

@@ -51,6 +51,7 @@ func _leave_ground(p: Player) -> void:
 	p.on_object = false
 	p.grounded = false
 	p.jumping = false
+	p.rolljumping = false
 	p.spring_launched = false
 	p.cancel_shield_move()
 

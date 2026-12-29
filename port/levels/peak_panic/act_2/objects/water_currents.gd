@@ -198,6 +198,7 @@ func _push(p: Player) -> void:
 ## "Estado 0" del original: se olvida el salto y el resorte.
 func _normal_state(p: Player) -> void:
 	p.jumping = false
+	p.rolljumping = false
 	p.spring_launched = false
 
 

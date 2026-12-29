@@ -86,6 +86,7 @@ func _launch(level: Node, p: Player, vx: int, vy: int) -> void:
 	p.standing_on = null
 	p.grounded = false
 	p.jumping = false
+	p.rolljumping = false
 	p.spindash = false
 	p.spring_launched = false
 	p.rolling = true
