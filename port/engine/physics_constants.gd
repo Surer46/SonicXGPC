@@ -3685,8 +3685,6 @@ const DRILL_BOSS_SHARD_HOTS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(1, 2),
 	Vector2i(9, 1), Vector2i(1, 1), Vector2i(11, 1)]
 ## A1 #2178: se borran al bajar de la vista + 50.
 const DRILL_BOSS_DESPAWN_MARGIN := 50
-## A1 #1602 / #1607: y = y0 + cos(B) * 50.
-const DRILL_BOSS_SAW_AMPLITUDE := 50
 ## A1 #2188-#2194: rebotes del jugador, en subpíxeles.
 const DRILL_BOSS_BOUNCE_DOWN := 0x400
 const DRILL_BOSS_BOUNCE_X := 0x300

@@ -77,13 +77,9 @@ func test_toma_sus_piezas_y_fija_la_camara() -> Variant:
 	if boss == null:
 		errors = "sin jefe"
 	else:
-		var saws: Array = boss.get("saws")
-		var chains: Array = boss.get("chains")
 		var shard_ids: Array = boss.get("shard_ids")
 		if [boss.x, boss.y, boss.get("hits_left")] != [14227, 398, 6]:
 			errors += "cuerpo %s; " % [[boss.x, boss.y, boss.get("hits_left")]]
-		if saws.size() != 2 or chains.size() != 2:
-			errors += "sierras %d guías %d; " % [saws.size(), chains.size()]
 		if shard_ids.has(-1) or [boss.get("drill_id"), boss.get("piston_id")].has(-1):
 			errors += "faltan piezas; "
 		for e: Dictionary in level.inert_objects:
@@ -218,16 +214,6 @@ func test_lo_que_hiere() -> Variant:
 	var p: Player = level.players[0]
 	var errors := ""
 	_place(p, AWAY)
-	boss.step(level)
-	var saw: Dictionary = (boss.get("saws") as Array)[0]
-	if saw["y"] != floori(saw["y0"] + cos(deg_to_rad(1)) * 50):
-		errors += "sierra en %d; " % saw["y"]
-	_place(p, Vector2i(saw["x"], saw["y"]))
-	p.rolling = true
-	boss.step(level)
-	if not p.hurt:
-		errors += "la sierra no hiere; "
-	_place(p, AWAY)
 	_start(level, boss)
 	_place(p, Vector2i(boss.x, boss.y))
 	boss.step(level)
@@ -255,6 +241,17 @@ func test_lo_que_hiere() -> Variant:
 	boss.step(level)
 	if not p.hurt:
 		errors += "la esquirla no hiere; "
+	# La sierra de la arena (id 233, bobbing_pieces) solo hiere con el jefe vivo.
+	var saw: ZoneObject = level.zone_objects.filter(func(o: ZoneObject) -> bool:
+		return o.id == 233)[0]
+	for alive: bool in [true, false]:
+		boss.set("hits_left", 6 if alive else 0)
+		saw.step(level)
+		_place(p, Vector2i(saw.x, saw.y))
+		p.rolling = true
+		saw.step(level)
+		if p.hurt != alive:
+			errors += "sierra con jefe vivo %s: herido %s; " % [alive, p.hurt]
 	_close(scene)
 	return true if errors == "" else errors
 

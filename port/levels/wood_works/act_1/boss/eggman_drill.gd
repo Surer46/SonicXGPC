@@ -59,11 +59,6 @@ var disks: Array = []
 var shards: Array = []
 ## 'bossexplod': {handle, x_sub, y_sub, vx, vy, angle}.
 var wrecks: Array = []
-## Sierras y guías laterales: {id, x, y0, y}.
-var saws: Array = []
-var chains: Array = []
-## Active 88 / 89 B: fase común, en grados.
-var saw_phase := 0
 var drill_id := -1
 var piston_id := -1
 var shard_ids: Array[int] = [-1, -1, -1, -1, -1]
@@ -96,16 +91,9 @@ static func claim(inert: Array, params: Dictionary, _character: int) -> Array:
 func _take_piece(e: Dictionary, p: Dictionary) -> bool:
 	var piece := int(e["id"])
 	var object := str(e["object"])
-	var hazard := str(p.get("hazard_type", ""))
-	var behavior := str(p.get("behavior", ""))
-	var at := {"id": piece, "x": int(e["x"]), "y0": int(e["y"]), "y": int(e["y"])}
-	if hazard == "bobbing_saw":
-		saws.append(at)
-	elif behavior == "saw_chain":
-		chains.append(at)
-	elif hazard == "eggman_vehicle_flame":
+	if str(p.get("hazard_type", "")) == "eggman_vehicle_flame":
 		drill_id = piece
-	elif behavior == "eggman_vehicle_part":
+	elif str(p.get("behavior", "")) == "eggman_vehicle_part":
 		piston_id = piece
 	elif object in SHARD_NAMES:
 		shard_ids[SHARD_NAMES.find(object)] = piece
@@ -133,19 +121,13 @@ func shake_offset() -> Vector2i:
 
 
 func layout_ids() -> Array:
-	var out: Array = [id, drill_id, piston_id] + shard_ids
-	for piece: Dictionary in saws + chains:
-		out.append(piece["id"])
-	return out
+	return [id, drill_id, piston_id] + shard_ids
 
 
-## De atrás hacia delante. Las sierras y sus guías se ven desde la carga; el
-## pistón lleva "scale_y" (#2210: escala vertical X + 10).
+## De atrás hacia delante. El pistón lleva "scale_y" (#2210: escala vertical
+## X + 10). Las sierras de la arena son de bobbing_pieces.gd.
 func visible_parts() -> Array:
 	var out: Array = []
-	for piece: Dictionary in chains + saws:
-		out.append({"key": "drill_side%d" % piece["id"], "id": piece["id"], "x": piece["x"],
-			"y": piece["y"]})
 	if not started:
 		return out
 	var direction := DIR_LEFT if facing_left else DIR_RIGHT
@@ -216,12 +198,10 @@ static func shard_rect(s: Dictionary) -> Rect2i:
 # --- Tick ----------------------------------------------------------------------
 
 func step(level: Node) -> void:
-	_step_saws()
 	_step_shake(level)
 	if not started:
 		_step_arrival(level)
 		if not started:
-			_step_saw_damage(level)
 			return
 	_step_escape(level)
 	_step_wrecks(level)
@@ -233,7 +213,6 @@ func step(level: Node) -> void:
 	_step_shards(level)
 	_step_hits(level)
 	_step_damage(level)
-	_step_saw_damage(level)
 	if invuln > 0:
 		invuln -= 1
 	_step_defeat(level)
@@ -265,9 +244,6 @@ func reset_fight() -> void:
 	disks.clear()
 	shards.clear()
 	wrecks.clear()
-	saw_phase = 0
-	for piece: Dictionary in saws + chains:
-		piece["y"] = piece["y0"]
 	flash_on = false
 	escape_active = false
 	escape_x = 0
@@ -412,28 +388,6 @@ func _step_shards(level: Level) -> void:
 		if (s["y_sub"] >> C.SUBPIXEL_SHIFT) <= limit:
 			keep.append(s)
 	shards = keep
-
-
-# --- Sierras laterales (#1602, #1607, #1891) -----------------------------------
-
-func _step_saws() -> void:
-	saw_phase = (saw_phase + 1) % 360
-	var offset := cos(deg_to_rad(saw_phase)) * C.DRILL_BOSS_SAW_AMPLITUDE
-	for piece: Dictionary in saws + chains:
-		piece["y"] = floori(piece["y0"] + offset)
-
-
-## Dañan mientras el jefe tenga vida, aunque el jugador ataque.
-func _step_saw_damage(level: Level) -> void:
-	if hits_left <= 0:
-		return
-	for p: Player in level.players:
-		if not _alive(p) or BossCombat.is_super(p):
-			continue
-		var sensor := LevelTriggers.character_sensor_box(p)
-		for piece: Dictionary in saws:
-			if sensor.intersects(disk_rect(piece["x"], piece["y"])):
-				PlayerHealth.touch_chk_hurt(p, piece["x"], level)
 
 
 # --- Golpes y daño (#2179-#2194) -----------------------------------------------
