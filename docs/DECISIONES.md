@@ -1557,4 +1557,6 @@ A522 (2026-12-29), PP2 (17787, 4543). Causa: el sensor de empuje veía la curva 
 Quedan dos cosas, sin cambiar:
 
 - Tres sueltas (gsp de salida 2332, 2396 y 2428, corriendo): el paso normal ya deja a Sonic hundido en la pared desde (17787, 4558) y sigue en el suelo, así que `TrackFollow` no actúa. Propuesta: en `PlayerGround.follow_ground`, llamar a `keep_on_track` cuando la repetición en subpasos termina hundida. Toca el paso normal.
-- Más arriba en el mismo giro, en (17773, 4489), el sensor de delante toca el interior escalonado de la curva como techo y anula la subida: Sonic queda clavado en la pared hasta que gsp baja de 640 y cae. Es la colisión del acto. Propuesta: alisar ese interior.
+- Más arriba en el mismo giro, en (17773, 4489): arreglado en A524.
+
+A524 (2026-12-29), PP2 (17773, 4489). Causa: la colisión del acto era ahí una escalera de bloques con ángulo de pared (192), aunque el dibujo es un arco. Sonic no giraba, subía en vertical y el sensor de delante tocaba el techo de verdad. No es del sensor: sin esa consulta, se mete en el techo. `levels/peak_panic/act_2/loop_interior.gd` sustituye al cargar el acto la esquina por un arco (centro (17737,5, 4533,5), radio 66, el del dibujo), solo en la capa B; los assets y el motor no cambian. En 656 recorridos (los de A522) los clavados bajan de 273 a 0 y las sueltas de la subida de 3 a 2. En sentido contrario (624 salidas), llegan abajo 338 en vez de 0 y caen en lo alto 168 en vez de 495.
