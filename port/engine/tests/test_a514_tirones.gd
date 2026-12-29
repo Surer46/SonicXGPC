@@ -41,9 +41,8 @@ func _expected_handles(lv: Level, ov: LevelObjectsView) -> Array[int]:
 			seen[h] = true
 			out.append(h)
 	var zone_dir := lv.zone.assets_dir
-	var shared_idx := EFFECTS._index_json_objects(PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
-	var zone_idx := {} if zone_dir == PlayerAnimationData.SHARED_DIR \
-		else EFFECTS._index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+	var shared_idx := EffectsPreload.shared_objects()
+	var zone_idx := EffectsPreload.zone_objects(zone_dir)
 	var exists := func(h: int) -> bool:
 		return shared_idx.has(h) or zone_idx.has(h)
 	if not lv.giant_rings.is_empty():
@@ -88,7 +87,7 @@ func test_precarga_y_cache_por_acto() -> Variant:
 				missing.append(h)
 		var foreign: Array[int] = []
 		if path.contains("final_fall"):
-			var pre := EFFECTS.preload_handles_for(lv, ov._handle_of)
+			var pre := EffectsPreload.handles_for(lv, ov._handle_of)
 			for h: int in PEAK_ONLY_HANDLES:
 				if h in pre:
 					foreign.append(h)
