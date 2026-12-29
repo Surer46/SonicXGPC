@@ -3,9 +3,10 @@ extends RefCounted
 ## Precarga repartida de los efectos de un acto (A508) detrás de la tarjeta.
 ##
 ## SOLO DIBUJO: mira qué objetos tiene el nivel para saber qué efectos de
-## LevelEffects puede pedir y deja sus animaciones en la caché de
-## PlayerAnimationData. No conoce el nodo de efectos ni la vista: recibe de
-## ella cómo saber el handle de un id y qué datos ya tiene cargados.
+## LevelEffects puede pedir, pide sus imágenes en hilo con TexturePreload (A516)
+## y deja sus animaciones en la caché de PlayerAnimationData. No conoce el nodo
+## de efectos ni la vista: recibe de ella cómo saber el handle de un id y qué
+## datos ya tiene cargados.
 
 const PhysicsC = preload("res://engine/physics_constants.gd")
 const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
@@ -16,9 +17,9 @@ const STEP_BUDGET_USEC := 4000
 var _level: Level = null
 var _handles: Array[int] = []
 var _frame_paths: Array[String] = []
-var _frame_index := 0
 var _handle_index := 0
-var _textures: Array[Texture2D] = []
+var _queue: TexturePreload = null
+var _owns_queue := false
 
 
 ## Handles de efectos que el acto puede pedir (comunes o de su zona).
@@ -51,12 +52,15 @@ static func zone_objects(zone_dir: String) -> Dictionary:
 
 ## Prepara la lista de texturas y handles a precargar. data_of:
 ## Callable(int handle) -> PlayerAnimationData ya cargado, o null.
+## Si se pasa preload_queue, las rutas se encolan de inmediato en esa cola.
 ## Devuelve false si no hay nada que precargar.
-func begin(level: Level, handle_of := Callable(), data_of := Callable()) -> bool:
+func begin(level: Level, handle_of := Callable(), data_of := Callable(), preload_queue: TexturePreload = null) -> bool:
 	_clear()
 	if level == null or not is_instance_valid(level) or level.zone == null:
 		return false
 	_level = level
+	_queue = preload_queue
+	_owns_queue = false
 	var handles := handles_for(level, handle_of)
 	if handles.is_empty():
 		return false
@@ -70,25 +74,40 @@ func begin(level: Level, handle_of := Callable(), data_of := Callable()) -> bool
 			continue
 		_handles.append(h)
 		if shared_index.has(h):
-			_add_frame_paths(shared_index[h], PlayerAnimationData.IMAGES_DIR, seen_paths)
+			TexturePreload.add_object_frame_paths(shared_index[h], PlayerAnimationData.IMAGES_DIR, _frame_paths, seen_paths)
 		else:
-			_add_frame_paths(zone_index.get(h, {}), zone_dir.path_join("images"), seen_paths)
+			TexturePreload.add_object_frame_paths(zone_index.get(h, {}), zone_dir.path_join("images"), _frame_paths, seen_paths)
+	if _queue != null and not _frame_paths.is_empty():
+		_queue.enqueue(_frame_paths)
 	return not _handles.is_empty()
 
 
-## Avanza la precarga hasta agotar budget_usec (0 = sin tope). Primero carga
-## cada textura por separado (para que ningún paso cargue una animación entera
-## de golpe) y después arma los PlayerAnimationData y los deja en caché.
-## Devuelve true al terminar.
+## Conecta una cola compartida de precarga y encola de inmediato las rutas
+## pendientes de este acto.
+func attach_queue(preload_queue: TexturePreload) -> void:
+	if preload_queue == null:
+		return
+	if _owns_queue and _queue != null:
+		_queue.release()
+	_queue = preload_queue
+	_owns_queue = false
+	if not _frame_paths.is_empty():
+		_queue.enqueue(_frame_paths)
+
+
+## Avanza la precarga hasta agotar budget_usec (0 = sin tope). Primero recoge
+## las texturas pedidas en hilo y después arma los PlayerAnimationData y los
+## deja en caché. Devuelve true al terminar.
 func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 	var t0 := Time.get_ticks_usec()
-	while _frame_index < _frame_paths.size():
-		var tex: Texture2D = load(_frame_paths[_frame_index])
-		_frame_index += 1
-		if tex != null:
-			_textures.append(tex)
-		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
-			return false
+	if not _frame_paths.is_empty():
+		_ensure_queue()
+		if budget_usec <= 0:
+			_queue.finish_paths(_frame_paths)
+		else:
+			_queue.poll()
+			if not _queue.all_done(_frame_paths):
+				return false
 	while _handle_index < _handles.size():
 		var h := _handles[_handle_index]
 		_handle_index += 1
@@ -106,23 +125,22 @@ func finish() -> void:
 		pass
 
 
+func _ensure_queue() -> void:
+	if _queue == null:
+		_queue = TexturePreload.new()
+		_owns_queue = true
+		_queue.enqueue(_frame_paths)
+
+
 func _clear() -> void:
 	_level = null
 	_handles.clear()
 	_frame_paths.clear()
-	_textures.clear()
-	_frame_index = 0
 	_handle_index = 0
-
-
-func _add_frame_paths(object: Dictionary, images_dir: String, seen: Dictionary) -> void:
-	for a: Dictionary in object.get("animations", []):
-		for d: Dictionary in a.get("directions", []):
-			for f in d.get("frames", []):
-				var path := images_dir.path_join("%d.png" % int(f))
-				if not seen.has(path):
-					seen[path] = true
-					_frame_paths.append(path)
+	if _owns_queue and _queue != null:
+		_queue.release()
+	_queue = null
+	_owns_queue = false
 
 
 ## Todo lo que el acto puede pedir, exista o no en su carpeta.

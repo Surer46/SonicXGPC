@@ -58,6 +58,8 @@ var _hotspots: Variant = null
 var _pending_decor: Array = []
 var _pending_index := 0
 var _pending_unknown_layers := {}
+var _preload: TexturePreload = null
+var _waiting_texture := false
 
 ## Caché compartida entre reinicios y cambios de acto (A137).
 static var _shared_textures: Dictionary = {}
@@ -101,6 +103,49 @@ static func load_shared_texture(id: int, assets_dir: String) -> Texture2D:
 
 static func image_path(id: int, assets_dir: String) -> String:
 	return ZoneRules.images_dir_of(assets_dir).path_join("%d.png" % id)
+
+
+## Rutas de las texturas visibles que usará el decorado de un layout y aún no
+## están en la caché compartida.
+static func texture_paths_for(layout_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var data: Variant = LevelDataCache.get_json(layout_path)
+	if typeof(data) != TYPE_DICTIONARY or not data.has("decor"):
+		return out
+	var dir := images_source_of(layout_path)
+	var exported_layers := {}
+	for l in data.get("layers", []):
+		if not bool(l.get("exported", false)):
+			continue
+		var lname := str(l.get("name", ""))
+		if LAYER_SPEC.has(lname) or DECOR_ONLY_LAYER_SPEC.has(lname):
+			exported_layers[int(l["index"])] = true
+	var seen := {}
+	for e: Dictionary in data["decor"]:
+		if not bool(e.get("visible_at_start", true)):
+			continue
+		if not exported_layers.has(int(e["layer"])):
+			continue
+		var path := image_path(int(e["image"]), dir)
+		if seen.has(path) or _shared_textures.has(path) or _shared_missing.has(path):
+			continue
+		seen[path] = true
+		out.append(path)
+	return out
+
+
+## Conecta la cola de precarga en hilo para step_build() / finish_build().
+func set_texture_preload(queue: TexturePreload) -> void:
+	_preload = queue
+
+
+## Encola en queue las imágenes del decorado que falten por cargar.
+func enqueue_textures(layout_path: String, queue: TexturePreload) -> void:
+	if queue == null:
+		return
+	var paths := texture_paths_for(layout_path)
+	if not paths.is_empty():
+		queue.enqueue(paths)
 
 
 ## Arma el decorado desde el layout de una vez. Devuelve false (con push_error)
@@ -158,6 +203,8 @@ func begin_build(layout_path: String) -> bool:
 		if LevelDataCache.is_cacheable(layout_path):
 			_shared_sorted_decor[layout_path] = _pending_decor
 	_pending_index = 0
+	if _preload != null:
+		enqueue_textures(layout_path, _preload)
 	return true
 
 
@@ -169,9 +216,12 @@ func step_build(budget_usec: int = 4000, max_items: int = 128) -> bool:
 		_pending_decor = []
 		_pending_unknown_layers = {}
 		return true
+	if _preload != null:
+		_preload.poll()
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	while _pending_index < total:
+		var prev_index := _pending_index
 		var e: Dictionary = _pending_decor[_pending_index]
 		_pending_index += 1
 		var idx := int(e["layer"])
@@ -180,7 +230,11 @@ func step_build(budget_usec: int = 4000, max_items: int = 128) -> bool:
 				_warned_layers[idx] = true
 				push_warning("LevelDecor: capa desconocida '%s' (índice %d); no se dibuja" % [_pending_unknown_layers[idx], idx])
 		else:
-			var s := _make_sprite(e)
+			var s := _make_sprite(e, budget_usec > 0)
+			if _waiting_texture:
+				_waiting_texture = false
+				_pending_index = prev_index
+				return false
 			if s != null:
 				layer_nodes[idx].add_child(s)
 				sprites_by_layer[idx] += 1
@@ -252,6 +306,7 @@ func clear() -> void:
 	_pending_decor = []
 	_pending_index = 0
 	_pending_unknown_layers = {}
+	_waiting_texture = false
 	sprite_count = 0
 	background = null
 
@@ -268,11 +323,11 @@ func _make_background() -> void:
 	add_child(cl)
 
 
-func _make_sprite(e: Dictionary) -> Sprite2D:
+func _make_sprite(e: Dictionary, non_blocking: bool = false) -> Sprite2D:
 	if not bool(e.get("visible_at_start", true)):
 		return null
 	var id := int(e["image"])
-	var tex := _texture(id)
+	var tex := _texture(id, non_blocking)
 	if tex == null:
 		return null
 	var s := Sprite2D.new()
@@ -295,16 +350,41 @@ func _make_sprite(e: Dictionary) -> Sprite2D:
 	return s
 
 
-func _texture(id: int) -> Texture2D:
+func _texture(id: int, non_blocking: bool = false) -> Texture2D:
 	if _textures.has(id):
 		return _textures[id]
 	if _missing.has(id):
 		return null
-	var tex := load_shared_texture(id, _assets_dir)
+	var path := image_path(id, _assets_dir)
+	var tex: Texture2D = null
+	if _shared_textures.has(path):
+		tex = _shared_textures[path]
+	elif _shared_missing.has(path):
+		_missing[id] = true
+		missing_warnings += 1
+		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, path])
+		return null
+	elif _preload != null:
+		if _preload.is_loaded(path):
+			tex = _preload.get_texture(path)
+			_shared_textures[path] = tex
+		elif _preload.is_failed(path):
+			_shared_missing[path] = true
+		elif non_blocking:
+			_waiting_texture = true
+			return null
+		else:
+			tex = _preload.wait_for(path)
+			if tex != null:
+				_shared_textures[path] = tex
+			else:
+				_shared_missing[path] = true
+	else:
+		tex = load_shared_texture(id, _assets_dir)
 	if tex == null:
 		_missing[id] = true
 		missing_warnings += 1
-		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, image_path(id, _assets_dir)])
+		push_warning("LevelDecor: falta la imagen %d (%s)" % [id, path])
 		return null
 	texture_loads += 1
 	_textures[id] = tex
