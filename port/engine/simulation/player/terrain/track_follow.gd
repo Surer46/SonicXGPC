@@ -1,0 +1,97 @@
+class_name TrackFollow
+extends RefCounted
+## A507 (se aparta de S2): a mucha velocidad, una curva cerrada no cabe en un
+## solo paso. AnglePos deja en el aire un paso largo (queda más lejos que su
+## tope de pegado) y el sensor de empuje, que mira el tick entero por delante,
+## toma el final vertical de la curva por un muro. Cuando el paso normal ya ha
+## fallado, se recorre el tick en pasos cortos para saber si la pista sigue.
+## Con el paso normal bueno no se llama: la física de S2 no cambia.
+##
+## Funciones estáticas sobre un Player; el estado es suyo (regla 6c).
+
+const C = preload("res://engine/physics_constants.gd")
+
+
+## El paso que salió de (x0, y0, angle0) con la velocidad gsp0 ha fallado: se ha
+## soltado o se va a parar hundido. Si en pasos cortos la pista sigue, lo deja al
+## final de ese recorrido y devuelve true: en las curvas hacia dentro y en las de
+## fuera que acaban empinadas (más de 45° y no menos que al empezar). Si no, no
+## toca nada: en cimas de lomas y puntas de rampa sale volando, como en Sonic 2.
+static func keep_on_track(p: Player, x0: int, y0: int, angle0: int, gsp0: int) -> bool:
+	var lost := _save(p)
+	p.x_sub = x0
+	p.y_sub = y0
+	p.ground_angle = angle0
+	p.gsp = gsp0
+	p.grounded = true
+	var steps := _step_count(p)
+	if steps > 1 and _walk(p, steps, steps) and (_is_inward(p, angle0) or _ends_steep(angle0, p.ground_angle)):
+		_set_speed(p)
+		return true
+	_restore(p, lost)
+	return false
+
+
+## True si lo que hay delante es una curva hacia dentro de la pista y no un
+## muro. Mira un paso corto más que el tick y no mueve al jugador.
+static func curves_ahead(p: Player) -> bool:
+	var steps := _step_count(p)
+	if steps < 2 or p.on_object:
+		return false
+	var angle0 := p.ground_angle
+	var saved := _save(p)
+	var inward := _walk(p, steps, steps + 1) and _is_inward(p, angle0)
+	_restore(p, saved)
+	return inward
+
+
+## Pasos cortos en que se reparte el tick.
+static func _step_count(p: Player) -> int:
+	return (absi(p.gsp) + C.TRACK_STEP_SUB - 1) / C.TRACK_STEP_SUB
+
+
+## Avanza count pasos de 1/steps de tick, con AnglePos en cada uno. False en
+## cuanto se hunde, se suelta o un paso gira demasiado.
+static func _walk(p: Player, steps: int, count: int) -> bool:
+	for i in count:
+		_set_speed(p)
+		p.x_sub += p.xsp / steps
+		p.y_sub += p.ysp / steps
+		var before := p.ground_angle
+		if PlayerTerrain.angle_pos(p) or not p.grounded or PlayerTerrain._angle_gap(p, before) > C.TRACK_MAX_TURN:
+			return false
+	return true
+
+
+static func _set_speed(p: Player) -> void:
+	PlayerGround.traction(p)
+	if p.rolling:
+		p.xsp = clampi(p.xsp, -C.ROLL_X_SPEED_CAP, C.ROLL_X_SPEED_CAP)
+
+
+## True si de angle0 al ángulo actual la pista se ha curvado hacia el lado del
+## que pisa.
+static func _is_inward(p: Player, angle0: int) -> bool:
+	var turn := PlayerTerrain.sbyte(p.ground_angle - angle0)
+	return turn * signi(p.gsp) < 0
+
+
+static func _ends_steep(angle0: int, angle1: int) -> bool:
+	var slope := absi(PlayerTerrain.sbyte(angle1))
+	return slope > C.TRACK_STEEP_SLOPE and slope >= absi(PlayerTerrain.sbyte(angle0))
+
+
+static func _save(p: Player) -> Array:
+	return [p.x_sub, p.y_sub, p.ground_angle, p.xsp, p.ysp, p.grounded, p.pushing, p._angle_slots.duplicate(), p.gsp]
+
+
+static func _restore(p: Player, s: Array) -> void:
+	p.x_sub = s[0]
+	p.y_sub = s[1]
+	p.ground_angle = s[2]
+	p.xsp = s[3]
+	p.ysp = s[4]
+	p.grounded = s[5]
+	p.pushing = s[6]
+	p._angle_slots = s[7]
+	p.gsp = s[8]

@@ -135,6 +135,7 @@ func _step_player(p: Player) -> void:
 
 func _capture(p: Player) -> void:
 	slides.riders[p.get_instance_id()] = p
+	p.sliding = true
 	if p.input_source != null and not p.input_source is SlideInput:
 		p.input_source = SlideInput.new(p.input_source)
 	if p.rolling:
@@ -151,6 +152,7 @@ func _capture(p: Player) -> void:
 
 
 func _release(p: Player) -> void:
+	p.sliding = false
 	if p.input_source is SlideInput:
 		p.input_source = (p.input_source as SlideInput).inner
 

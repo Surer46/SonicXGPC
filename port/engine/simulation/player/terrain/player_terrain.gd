@@ -235,6 +235,9 @@ static func check_walls_on_ground(p: Player) -> void:
 			d = p._sensors.sense_right_wall(p.collision_map, p.collision_layer_index, sensor.x, sensor.y, SLOT_PRIMARY, false, p._angle_slots)
 		if d >= 0 or _floor_reaches_push_sensor(p, sensor):
 			return
+	# A507: el final vertical de una curva cerrada no es un muro.
+	if side_sensor and TrackFollow.curves_ahead(p):
+		return
 	d <<= C.SUBPIXEL_SHIFT
 	var max_push := C.WALL_PUSH_OUT_MAX_PX << C.SUBPIXEL_SHIFT
 	if q == 0:

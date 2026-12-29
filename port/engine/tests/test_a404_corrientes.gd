@@ -9,6 +9,7 @@ const FINAL_FALL := preload("res://levels/final_fall/common/final_fall_rules.gd"
 const BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
 const CURRENTS := preload("res://levels/peak_panic/act_2/objects/water_currents.gd")
 const ICER := preload("res://levels/peak_panic/common/objects/icer.gd")
+const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 const WATER := "res://assets/water/water.json"
 const NEW_UPDRAFT_IDS: Array[int] = [797, 799, 800, 801]
 const ICE_CHUNK_HANDLES: Array[int] = [1513, 1455, 1484, 1522]
@@ -134,6 +135,19 @@ func test_hielo_roto_dibuja_cuatro_trozos() -> Variant:
 			bad.append("trozo %d no se dibuja (%d)" % [h, list.size()])
 	for i in 4:
 		view.tick()
+	for h: int in ICE_CHUNK_HANDLES:
+		var list: Array = view.effects.of_handle(h)
+		if list.size() != 1 or not list[0].sprite.visible:
+			bad.append("trozo %d no sigue vivo tras 4 ticks (%d)" % [h, list.size()])
+	for i in EFFECTS.DEBRIS_MAX_LIFE + 2:
+		view.tick()
+		var all_gone := true
+		for h: int in ICE_CHUNK_HANDLES:
+			if not view.effects.of_handle(h).is_empty():
+				all_gone = false
+				break
+		if all_gone:
+			break
 	for h: int in ICE_CHUNK_HANDLES:
 		if not view.effects.of_handle(h).is_empty():
 			bad.append("trozo %d no se libera" % h)

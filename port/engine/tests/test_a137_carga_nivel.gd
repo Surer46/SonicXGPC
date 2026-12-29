@@ -132,10 +132,10 @@ func test_repartido_igual_que_de_una_vez_actos_1_y_2() -> Variant:
 		var started_staged: bool = not sc.is_staged_setup_complete()
 		var steps := 0
 		var exposed := ""
-		while not sc.is_staged_setup_complete() and steps < ActCard.DRIFT_END:
+		while not sc.is_staged_setup_complete() and steps < ActCard.LEVEL_START_TICK:
 			if sc.level.process_mode != Node.PROCESS_MODE_DISABLED or sc.level.tick_count != 0 \
 					or sc.act_card == null or not sc.act_card.visible \
-					or sc.act_card.tick >= ActCard.DRIFT_END:
+					or sc.act_card.tick >= ActCard.LEVEL_START_TICK:
 				exposed = "paso %d (%s)" % [steps, sc.staged_stage_name()]
 			sc.step_staged_setup()
 			steps += 1
@@ -152,7 +152,7 @@ func test_repartido_igual_que_de_una_vez_actos_1_y_2() -> Variant:
 		if exposed != "":
 			return "acto %d: nivel a medio montar visible o avanzando en el %s" % [act, exposed]
 		if not completed:
-			return "acto %d: el montaje repartido no terminó antes de DRIFT_END (%d pasos)" % [act, steps]
+			return "acto %d: el montaje repartido no terminó antes de LEVEL_START_TICK (%d pasos)" % [act, steps]
 		if not touch_suppressed:
 			return "acto %d: controles táctiles no quedaron ocultos mientras dura ActCard" % act
 		var err := _diff_snapshots(got, want, "acto %d repartido" % act)

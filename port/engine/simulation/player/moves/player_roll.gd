@@ -28,8 +28,7 @@ static func roll_step(p: Player, input: InputState) -> void:
 	p.y_sub += dy
 	if PlayerRamps.try_ramp(p):
 		return
-	if PlayerTerrain.angle_pos(p):
-		PlayerGround.ground_substep_retry(p, x0, y0, angle0, dx, dy, true)
+	PlayerGround.follow_ground(p, x0, y0, angle0, dx, dy, true)
 	PlayerGround.floor_under_wall(p)
 	PlayerGround.body_clip_guard(p, x0, y0, angle0, sink0)
 	PlayerGround.slope_repel(p)

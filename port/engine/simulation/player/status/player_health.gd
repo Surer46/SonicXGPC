@@ -27,15 +27,22 @@ const SHIELD_AQUA := 4
 
 ## Touch_ChkHurt / Touch_ChkHurt2: el golpe no cuenta con invencibilidad, en
 ## forma Super, invulnerable_time != 0 o rutina >= 4 (herido, muerto o fuera).
+## Tampoco con el nivel en presentación (A513).
 static func can_be_hurt(p: Player) -> bool:
-	return not (p.hurt or p.dead or p.invincible or p.super_form.active or p.invulnerable_time != 0)
+	return not (p.hurt or p.dead or p.invincible or p.super_form.active \
+			or p.invulnerable_time != 0 or _presenting(p))
+
+
+static func _presenting(p: Player) -> bool:
+	var level := p.get_parent() as Level
+	return level != null and level.presenting
 
 
 ## HurtCharacter. src_x = x del objeto que hace daño (a2). level (puede ser
 ## null en pruebas sin nivel) recibe los anillos perdidos (Obj37). Con escudo
 ## se pierde el escudo y no los anillos; sin anillos ni escudo, KillCharacter.
 static func hurt(p: Player, src_x: int, level: Level) -> void:
-	if p.dead or p.hurt or p.super_form.active:
+	if p.dead or p.hurt or p.super_form.active or _presenting(p):
 		return
 	if p.frozen:
 		PlayerFreeze.knock_back(p)
@@ -90,7 +97,7 @@ static func touch_chk_hurt(p: Player, src_x: int, level: Level) -> bool:
 ## rutina 6, Sonic_ResetOnFloor_Part2, en el aire, y_vel = -$700, x_vel = 0,
 ## inertia = 0. El resto del modo del jugador sigue corriendo ese frame.
 static func kill(p: Player) -> void:
-	if p.dead:
+	if p.dead or _presenting(p):
 		return
 	p.shield = SHIELD_NONE
 	p.invincible = false

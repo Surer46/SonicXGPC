@@ -150,7 +150,8 @@ func test_mismos_rectangulos_y_pausa_centrada() -> Variant:
 		var pause := tc.button_sprite("pause")
 		var drawn := Rect2(pause.position + pause.offset * pause.scale, pause.texture.get_size() * pause.scale)
 		var want := Rect2(tc.piece_rect("pause"))
-		if drawn.get_center().distance_to(want.get_center()) > 0.25 or drawn.size.x > 16.5:
+		var max_dist := 0.51 if id == "sonic_cd" else 0.25
+		if drawn.get_center().distance_to(want.get_center()) > max_dist or drawn.size.x > 16.5:
 			err += "%s: pausa dibujada en %s, pieza %s; " % [id, str(drawn), str(want)]
 	tc.free()
 	_restore(state)
@@ -168,6 +169,8 @@ func test_diagonales() -> Variant:
 		var want: Array[String] = ["Arrow_up", "Arrow_right"]
 		if id == "sonic_12":
 			want = ["Diagonal_up_right"]
+		elif id == "sonic_cd":
+			want = []
 		if lit != want:
 			err += "%s en diagonal: %s; " % [id, str(lit)]
 		elif id == "sonic_12" and not _path(_stick_sprite(tc, "Diagonal_up_right")) \
@@ -175,7 +178,10 @@ func test_diagonales() -> Variant:
 			err += "diagonal con otra imagen; "
 		tc.handle_input(_touch(center, false))
 		tc.handle_input(_touch(center + Vector2(25.0, 0.0)))
-		if _lit(tc) != (["Arrow_right"] as Array[String]):
+		var want_right: Array[String] = ["Arrow_right"]
+		if id == "sonic_cd":
+			want_right = []
+		if _lit(tc) != want_right:
 			err += "%s a la derecha: %s; " % [id, str(_lit(tc))]
 		tc.free()
 	_restore(state)

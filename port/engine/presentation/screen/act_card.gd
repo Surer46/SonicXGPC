@@ -5,8 +5,9 @@ extends CanvasLayer
 ## SOLO DIBUJO: la zona le entrega los textos de su título (cada uno con su
 ## imagen y la posición de la esquina superior izquierda) y la imagen
 ## «ZONE n». El motor no nombra zonas. Avanza un tick por step(), sin Tween,
-## para que sea determinista y probable; a los 195 ticks emite finished una vez
-## y se libera.
+## para que sea determinista y probable; en LEVEL_START_TICK emite level_started,
+## en DRIFT_END emite exit_started y a los 195 ticks emite finished una vez y se
+## libera.
 ##
 ## Medidas del video original en una vista de 320 x 240. Lo que no cubre el
 ## ancho completo se desplaza (ancho - 320) / 2 en x y (alto - 240) / 2 en y;
@@ -19,9 +20,11 @@ extends CanvasLayer
 ## opaco detrás del arte durante toda la aparición y se quita en el tick 30,
 ## cuando el fondo ya tapa la vista); antes del 5 las piezas están fuera, del 5
 ## al 15 entran volando, del 15 al 155 derivan y desde el 155 salen con el
-## telón. El nivel no avanza mientras la tarjeta está: lo pausa quien la monta
-## (las escenas de la zona).
+## telón. Quien la monta pausa el nivel hasta level_started: desde ahí corre por
+## debajo (A513), antes de que el telón lo destape.
 
+signal level_started
+signal exit_started
 signal finished
 
 const DIR := "res://assets/ui/tarjeta/"
@@ -39,6 +42,8 @@ const ENTRANCE_START := 5
 const ENTRANCE_END := 15
 ## Fin de la deriva y comienzo de la salida.
 const DRIFT_END := 155
+## El nivel echa a andar aquí, 30 ticks antes de que se vea nada (A513).
+const LEVEL_START_TICK := DRIFT_END - 30
 ## Fin de la tarjeta: emite finished y se libera.
 const END_TICK := 195
 ## Fin de la aparición desde negro: en este tick el arte llega a alfa 1 y se
@@ -153,6 +158,10 @@ func step() -> void:
 		return
 	tick += 1
 	_apply(tick)
+	if tick == LEVEL_START_TICK:
+		level_started.emit()
+	elif tick == DRIFT_END:
+		exit_started.emit()
 	if tick >= END_TICK:
 		_done = true
 		finished.emit()

@@ -13,6 +13,8 @@ Qué incluye:
 - The Doomsday, con Sonic
 - Special Stages 1 a 4
 
+En Android, usa la version normal; la de 32 bits es solo para telefonos antiguos donde la normal no se instala.
+
 Controles (teclado):
 - Moverse: Flecha izquierda / Flecha derecha
 - Saltar: Z o Espacio
@@ -59,6 +61,8 @@ What it includes:
 - Final Fall, Acts 1 and 2, as Sonic, Tails or Knuckles
 - The Doomsday, as Sonic
 - Special Stages 1 to 4
+
+On Android, use the normal version; the 32-bit version is only for older phones where the normal one does not install.
 
 Keyboard controls:
 - Move: Left arrow / Right arrow

@@ -14,9 +14,9 @@ const ACTS := {
 	"wood_works 1": "res://assets/wood_works/collision/act1.json",
 	"wood_works 2": "res://assets/wood_works/collision/act2.json",
 }
-## De 1536 a 3328 de 128 en 128: las costuras entre celdas dependen de la fase.
+## De 1536 a 4096 de 128 en 128: las costuras entre celdas dependen de la fase.
 const SPEED_MIN := 1536
-const SPEED_MAX := 3328
+const SPEED_MAX := 4096
 const SPEED_STEP := 128
 ## A496: velocidades a las que se frenaba en seco en la pared de un giro.
 const EXTRA_SPEEDS := {"wood_works 1": [2500, 2600]}
@@ -195,7 +195,7 @@ static func sweep(path: String, extra_speeds: Array = []) -> Dictionary:
 
 
 const ALL_SPEEDS: Array[int] = [1536, 1664, 1792, 1920, 2048, 2176, 2304, 2432, 2560,
-		2688, 2816, 2944, 3072, 3200, 3328]
+		2688, 2816, 2944, 3072, 3200, 3328, 3456, 3584, 3712, 3840, 3968, 4096]
 ## Sueltas permitidas, por acto: "giro|salida|sentido|modo" y velocidades. Todo
 ## lo que no esté aquí es un fallo.
 ##
@@ -208,17 +208,7 @@ const KNOWN := {
 	"peak_panic 1": {
 		"(4628, 709) cima dir 1 corriendo": ALL_SPEEDS,
 		"(4628, 709) cima dir 1 rodando": ALL_SPEEDS,
-		"(4628, 709) cima dir -1 corriendo": [1792, 1920, 2176, 2560, 2688, 2944],
-		"(4628, 709) cima dir -1 rodando": [1536, 1664, 1792, 1920, 2560, 2688, 2944],
-	},
-	# Cara de fuera, a los lados de la coronilla de la figura en 8.
-	"peak_panic 2": {
-		"(17731, 4404) cima dir 1 corriendo": [1792, 2176, 2432],
-		"(17731, 4404) cima dir 1 rodando": [2176, 2432, 2688, 3072],
-		"(17731, 4404) cima dir -1 corriendo": [2304, 2560],
-		"(17731, 4404) suelo dir -1 corriendo": [2688, 3072, 3200],
-		"(17731, 4404) cima dir -1 rodando": [2048],
-		"(17731, 4404) suelo dir -1 rodando": [2304, 2432],
+		"(4628, 709) cima dir -1 rodando": [1536, 1664, 3968],
 	},
 	# No es un giro cerrado por ese lado: hay una pared en x 9007.
 	"wood_works 2": {
