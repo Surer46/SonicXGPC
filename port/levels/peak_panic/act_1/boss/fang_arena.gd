@@ -86,8 +86,19 @@ func is_defeated() -> bool:
 	return hits_left <= 0
 
 
+func layout_ids() -> Array:
+	return [id]
+
+
 func layout_parts() -> Array:
 	return [ESCAPE_TYPE]
+
+
+func extra_handles() -> Array[int]:
+	var handles: Array[int] = [HANDLE_BOMB, HANDLE_TRAIL_LEFT, HANDLE_TRAIL_RIGHT]
+	for h: int in ARENA_DEBRIS_HANDLES.values():
+		handles.append(h)
+	return handles
 
 
 func visible_parts() -> Array:

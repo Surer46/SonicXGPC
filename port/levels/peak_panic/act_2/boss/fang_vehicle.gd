@@ -221,6 +221,24 @@ func layout_ids() -> Array:
 	return [id, _pilot_id]
 
 
+func extra_handles() -> Array[int]:
+	var handles: Array[int] = [
+		C.PP_FANG2_HANDLE_LCLAW_L,
+		C.PP_FANG2_HANDLE_LCLAW_R,
+		C.PP_FANG2_HANDLE_RCLAW_L,
+		C.PP_FANG2_HANDLE_RCLAW_R,
+	]
+	for h: int in C.PP_FANG2_HANDLE_JETS:
+		handles.append(h)
+	for h: int in C.PP_FANG2_SPARK_HANDLES.values():
+		handles.append(h)
+	for piece: Array in C.PP_FANG2_CHUNKS:
+		handles.append(int(piece[0]))
+	for piece: Array in C.PP_FANG2_CHUNK_7_SPLIT:
+		handles.append(int(piece[0]))
+	return handles
+
+
 # --- Tick -----------------------------------------------------------------------
 
 ## Un tick, en el orden de los eventos.

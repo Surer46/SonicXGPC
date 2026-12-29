@@ -115,6 +115,15 @@ func layout_ids() -> Array:
 	return [id] if _charge_id < 0 else [id, _charge_id]
 
 
+func extra_handles() -> Array[int]:
+	return [
+		C.METAL_ENTRY_HANDLE,
+		C.METAL_BOMB_HANDLE,
+		C.METAL_BLAST_HANDLE,
+		C.METAL_DEBRIS_HANDLE,
+	]
+
+
 func visible_parts() -> Array:
 	var anim := 0
 	if phase == Phase.TURN:

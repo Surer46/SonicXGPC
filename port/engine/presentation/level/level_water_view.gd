@@ -61,7 +61,7 @@ func setup(level: Level) -> bool:
 	tint.name = "Tint"
 	# El original es un rectángulo liso: basta un píxel de su imagen.
 	tint.color = body_tex.get_image().get_pixel(0, 0)
-	tint.material = _blend(CanvasItemMaterial.BLEND_MODE_SUB)
+	tint.material = BlendTable.shared_sub_material()
 	tint.z_index = _layer_z(data, int(body_entry["layer"]))
 	add_child(tint)
 
@@ -73,7 +73,7 @@ func setup(level: Level) -> bool:
 	surface.region_enabled = true
 	surface.texture = _anim.textures[0]
 	surface.offset = Vector2(-_anim.hotspots[0])
-	surface.material = _blend(CanvasItemMaterial.BLEND_MODE_ADD)
+	surface.material = BlendTable.shared_add_material()
 	surface.z_index = _layer_z(data, int(surface_entry["layer"]))
 	add_child(surface)
 
@@ -120,12 +120,6 @@ func refresh() -> void:
 	surface.visible = level_y + surface.offset.y < bottom
 	if surface.visible:
 		surface.position = Vector2(left - posmod(left, SURFACE_SNAP), level_y)
-
-
-static func _blend(mode: CanvasItemMaterial.BlendMode) -> CanvasItemMaterial:
-	var material := CanvasItemMaterial.new()
-	material.blend_mode = mode
-	return material
 
 
 ## z_index de la capa index del layout, como la ordena LevelDecor.

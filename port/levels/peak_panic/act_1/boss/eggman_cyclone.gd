@@ -132,13 +132,15 @@ func preload_track() -> String:
 
 
 func layout_ids() -> Array:
-	if not started:
-		return []
 	return [id, escape_id] + orbs.map(func(o: Dictionary) -> int: return o["id"])
 
 
 func layout_parts() -> Array:
-	return [ENEMY_TYPE, ESCAPE_TYPE, ORB_TYPE] if started else []
+	return [ENEMY_TYPE, ESCAPE_TYPE, ORB_TYPE]
+
+
+func extra_handles() -> Array[int]:
+	return [HANDLE_SNOW, HANDLE_DUST]
 
 
 ## Esferas de detrás, nave, esferas de delante (#2152 / #2153) y nave que huye.

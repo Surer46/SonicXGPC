@@ -35,8 +35,10 @@ const HANDLE_BLENDS := {
 	242: 75,          # Shield_Normal: BLEND 48 inicial, #2302 (F10 #2239) pasa a 75
 }
 
-## Material aditivo único compartido entre PlayerEffects, LevelEffects y LevelObjectsView.
+## Material aditivo único compartido entre PlayerEffects, LevelEffects, LevelObjectsView y LevelWaterView.
 static var _shared_add_mat: CanvasItemMaterial = null
+## Material sustractivo único compartido (LevelWaterView y calentamiento tras la tarjeta).
+static var _shared_sub_mat: CanvasItemMaterial = null
 
 
 ## Devuelve el CanvasItemMaterial aditivo compartido (se crea una sola vez).
@@ -45,6 +47,14 @@ static func shared_add_material() -> CanvasItemMaterial:
 		_shared_add_mat = CanvasItemMaterial.new()
 		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	return _shared_add_mat
+
+
+## Devuelve el CanvasItemMaterial sustractivo compartido (se crea una sola vez).
+static func shared_sub_material() -> CanvasItemMaterial:
+	if _shared_sub_mat == null:
+		_shared_sub_mat = CanvasItemMaterial.new()
+		_shared_sub_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
+	return _shared_sub_mat
 
 
 ## Devuelve el alfa que aplica BlendTable al objeto handle (1.0 si es ADD o normal).

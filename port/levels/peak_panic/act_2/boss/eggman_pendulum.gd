@@ -131,7 +131,11 @@ func shake_offset() -> Vector2i:
 
 
 func layout_ids() -> Array:
-	return [id, rock_id, escape_id] + chain_ids if started else []
+	return [id, rock_id, escape_id] + chain_ids
+
+
+func extra_handles() -> Array[int]:
+	return [PLATE, HULL, PLATE_PART_A, PLATE_PART_B, HULL_PART_A, HULL_PART_B]
 
 
 func visible_parts() -> Array:

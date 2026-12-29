@@ -60,6 +60,8 @@ var _texture_preload := TexturePreload.new()
 var _objects_preload := ObjectsPreload.new()
 ## Precarga de efectos en curso (A508).
 var _effects_preload: EffectsPreload = null
+## Calentamiento de materiales compartidos detrás de la tarjeta (A523).
+var _warmup: MaterialWarmup = null
 
 
 func start(scene: Node2D, act_name: String, layout_path: String) -> void:
@@ -186,6 +188,9 @@ func _finish_effects() -> void:
 
 
 func _request_audio() -> void:
+	if _warmup == null or not is_instance_valid(_warmup):
+		_warmup = MaterialWarmup.new()
+		_scene.add_child(_warmup)
 	# A516: empieza a pedir las texturas del decorado en hilo desde el primer
 	# fotograma, sin esperar a que terminen música y parallax.
 	if _scene.decor != null:
