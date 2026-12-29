@@ -21,7 +21,8 @@ const RUN_UP := 90
 const DROP := 40
 const SPEED := 0x300
 const MAX_TICKS := 300
-const TOLERANCE := 2.0
+## 2 px base de A495 más hasta 1 px del apoyo estable en cuestas rectas (A510).
+const TOLERANCE := 3.0
 const MAX_TURN_DEG := 12.0
 
 
