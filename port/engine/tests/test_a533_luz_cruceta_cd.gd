@@ -5,10 +5,9 @@ const CD_DIR := "res://assets/ui/tactil/estilos/sonic_cd/"
 
 
 static func _rgba(path: String) -> Image:
-	var texture := load(path) as Texture2D
-	if texture == null:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if image == null or image.is_empty():
 		return null
-	var image := texture.get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	return image
 
