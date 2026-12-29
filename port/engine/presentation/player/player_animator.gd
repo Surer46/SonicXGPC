@@ -160,6 +160,8 @@ const EDGE_REST_TURN_TOLERANCE := 2
 ## Desplazamiento del jugador en un tick por encima del cual se considera
 ## recolocado (teletransporte) y se descarta el apoyo anterior.
 const EDGE_REST_RELOCATE_PX := 32
+## Margen en grados a favor de la pose anterior de la tabla en el suelo (A521).
+const BOARD_POSE_HYSTERESIS_DEG := 4.0
 
 ## Por encima de todos los nodos de prioridad 0 (Level, Player, cámara).
 const PROCESS_PRIORITY := 100
@@ -218,6 +220,12 @@ var _edge_rest_x := 0
 var _edge_rest_y := 0
 var _edge_rest_frame := -1
 var _edge_rest_target: Player = null
+## Pose anterior de la tabla en el suelo (A521), una por animador.
+var _board_pose_last := -1
+var _board_pose_target: Player = null
+var _board_pose_frame := -1
+var _board_pose_x := 0
+var _board_pose_y := 0
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
@@ -256,7 +264,7 @@ func tick() -> void:
 	var p := _prepare_draw()
 	if p == null:
 		return
-	var next := anim_for(p, -1 if _initial_pose else anim)
+	var next := _board_pose_for(p, anim_for(p, -1 if _initial_pose else anim))
 	var swapped := _sync_form(p, next)
 	var changed := next != anim or _initial_pose or swapped
 	_initial_pose = false
@@ -305,6 +313,7 @@ func show_initial_pose() -> void:
 	if anim != -1 and not _initial_pose:
 		return
 	_reset_edge_rest()
+	_reset_board_pose()
 	var p := _prepare_draw()
 	if p == null or p.frame_count != 0 or not _stands_on_floor(p):
 		return
@@ -426,6 +435,61 @@ func set_animation(index: int) -> void:
 func _reset_edge_rest() -> void:
 	_has_edge_rest = false
 	_edge_rest_target = null
+
+
+func _reset_board_pose() -> void:
+	_board_pose_last = -1
+	_board_pose_target = null
+	_board_pose_frame = -1
+
+
+## En el suelo sobre la tabla, elige la pose cuya inclinación (edge_line) se
+## acerca más al terreno entre ±16 px (BoardRest.ground_slope), con margen a
+## favor de la anterior (A521). Solo dibujo: la simulación y los replays no
+## cambian. El estado es por animador (puede haber varios jugadores).
+func _board_pose_for(p: Player, state: int) -> int:
+	var base_skin := PlayerArt.skin_for(p.character_id)
+	var poses := base_skin.edge_poses()
+	if poses.is_empty() or not p.grounded or not p.board.riding or not poses.has(state):
+		_reset_board_pose()
+		return state
+	var px := p.pixel_x()
+	var py := p.pixel_y()
+	if _board_pose_target != p or p.frame_count < _board_pose_frame \
+			or absi(px - _board_pose_x) > EDGE_REST_RELOCATE_PX \
+			or absi(py - _board_pose_y) > EDGE_REST_RELOCATE_PX:
+		_reset_board_pose()
+	var slope := BoardRest.ground_slope(p)
+	if is_nan(slope):
+		_board_pose_target = p
+		_board_pose_frame = p.frame_count
+		_board_pose_x = px
+		_board_pose_y = py
+		return state
+	var pose_data := PlayerAnimationData.for_object(base_skin.body_handle)
+	if pose_data == null:
+		return state
+	var dir_idx := direction_for(p, state)
+	var best := state
+	var best_gap := INF
+	for pose: int in poses:
+		var d := pose_data.get_direction(base_skin.body_anim(pose), dir_idx)
+		if d == null:
+			d = pose_data.get_direction(base_skin.body_anim(pose), DIR_RIGHT)
+		if d == null:
+			continue
+		var pose_deg := rad_to_deg(atan(BoardRest.edge_line(d).x))
+		var gap := absf(slope - pose_deg) \
+				- (BOARD_POSE_HYSTERESIS_DEG if pose == _board_pose_last else 0.0)
+		if gap < best_gap:
+			best_gap = gap
+			best = pose
+	_board_pose_last = best
+	_board_pose_target = p
+	_board_pose_frame = p.frame_count
+	_board_pose_x = px
+	_board_pose_y = py
+	return best
 
 
 ## Datos de la dirección que se dibuja: la de facing; si la animación no la

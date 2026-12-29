@@ -15,6 +15,8 @@ const REST_REACH := 32.0
 const REST_SAMPLE_STEP := 2
 ## Celdas probadas al buscar el suelo de una columna.
 const REST_TRIES := 2
+## Mitad del tramo horizontal, en px, usado para medir la cuesta del terreno (A521).
+const SLOPE_HALF_SPAN := 16.0
 
 ## PlayerAnimationData.Direction -> edge_line().
 static var _edge_lines := {}
@@ -184,3 +186,23 @@ static func _frame_points(d: PlayerAnimationData.Direction, index: int) -> Packe
 			frames.append(PackedVector2Array(_bottom_points(d, i)))
 		_edge_points[d] = frames
 	return _edge_points[d][index]
+
+
+## Inclinación del terreno en grados entre el suelo a SLOPE_HALF_SPAN px a cada
+## lado del jugador (positiva si baja hacia la derecha); NAN si no hay mapa o
+## falta suelo en alguno de los dos lados.
+static func ground_slope(p: Player) -> float:
+	if p.collision_map == null:
+		return NAN
+	var ground := p.ground_angle * TAU / PlayerAnimator.ANGLE_FULL
+	if absf(cos(ground)) < 0.01:
+		return NAN
+	var feet := p.height_radius + PlayerAnimator.FLOOR_GAP
+	var cx := float(p.pixel_x())
+	var cy := float(p.pixel_y() + feet)
+	var dy := tan(ground) * SLOPE_HALF_SPAN
+	var left := _ground_at(p, cx - SLOPE_HALF_SPAN, cy - dy)
+	var right := _ground_at(p, cx + SLOPE_HALF_SPAN, cy + dy)
+	if is_nan(left) or is_nan(right):
+		return NAN
+	return rad_to_deg(atan2(right - left, SLOPE_HALF_SPAN * 2.0))

@@ -258,6 +258,8 @@ var _shield_rect: ColorRect = null
 var _connected_players := {}
 ## Ticks que le quedan a la sacudida de las escenas de zona (solo dibujo).
 var _shake_ticks := 0
+## Último desplazamiento aplicado por _step_shake (para volver a cero sin buscar cada tick).
+var _last_shake_offset := Vector2.ZERO
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable,
@@ -278,8 +280,10 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable,
 	_free_flash_rect(_shield_rect)
 	_shield_rect = null
 	_shake_ticks = 0
+	_last_shake_offset = Vector2.ZERO
 	if level.camera != null:
 		level.camera.offset = Vector2.ZERO
+		_sync_parallax_shake()
 	# Lo que ya estaba roto o quitado al montar la vista no tiene efecto.
 	for m: Monitor in level.monitors:
 		_broken[m.get_instance_id()] = m.broken
@@ -394,6 +398,25 @@ func _step_shake() -> void:
 		offset += Vector2(boss.shake_offset())
 	if _level.camera != null:
 		_level.camera.offset = offset
+		if offset != Vector2.ZERO or _last_shake_offset != Vector2.ZERO:
+			_sync_parallax_shake()
+		_last_shake_offset = offset
+
+
+## Sincroniza el parallax hermano en el mismo tick (LevelParallax se mueve antes
+## que LevelObjectsView en ActScene), sin usar _process ni acoplarse a la escena.
+func _sync_parallax_shake() -> void:
+	if _level == null or _level.camera == null:
+		return
+	var host := get_parent()
+	if host == null:
+		return
+	var scene := host.get_parent()
+	if scene == null:
+		return
+	for child in scene.get_children():
+		if child is LevelParallax:
+			(child as LevelParallax).sync_shake(_level.camera)
 
 
 ## pos es la posición de Fusion (hotspot) del Create. Sirve a los jefes y a las
