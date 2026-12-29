@@ -264,6 +264,7 @@ func step(level: Level) -> void:
 	var view_size := level.camera.screen_size()
 	if _prepared_view != view_size:
 		_prepare(view_size.x, view_size.y)
+	sync_shake(level.camera)
 	var left := original_left(level.camera.cam_x, view_size.x)
 	var top := level.camera.view_y()
 	for p in pieces:
@@ -522,3 +523,9 @@ func _move(p: Piece, left: int, top: int, view_center: int) -> void:
 	var y: float = k + p.alt_y * profile.y_sign()
 	p._base_y = int(y)
 	p.sprite.position = Vector2(int(x), p._base_y)
+
+
+## Coloca el nodo en el desplazamiento de sacudida de la cámara para que el
+## fondo quede quieto respecto a la pantalla y no asome el borde.
+func sync_shake(camera: Camera2D) -> void:
+	position = camera.offset if camera != null else Vector2.ZERO

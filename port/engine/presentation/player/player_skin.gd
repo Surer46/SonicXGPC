@@ -42,6 +42,12 @@ func rests_on_edge(_state: int) -> bool:
 	return false
 
 
+## Poses que se apoyan por su borde inferior en el suelo (para elegir la más
+## cercana a la cuesta medida por BoardRest.ground_slope, A521).
+func edge_poses() -> Array[int]:
+	return []
+
+
 ## Imagen que se dibuja en ese estado en lugar de la del ritmo; NO_ANIM = anima.
 func fixed_frame(_p: Player, _state: int) -> int:
 	return NO_ANIM

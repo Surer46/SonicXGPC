@@ -18,5 +18,9 @@ func rests_on_edge(state: int) -> bool:
 	return BOARD_GROUND_POSES.has(state)
 
 
+func edge_poses() -> Array[int]:
+	return BOARD_GROUND_POSES
+
+
 func body_anim(state: int) -> int:
 	return TRANSFORM_ANIM if state == PlayerAnimator.ANIM_TRANSFORM else state
