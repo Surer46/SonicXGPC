@@ -2,7 +2,8 @@ class_name ObjectsPreload
 extends RefCounted
 ## Precarga de la vista de objetos detrás de la tarjeta de acto (A514): los
 ## JSON de animaciones y manifiesto se leen en un hilo y las imágenes de los
-## objetos se cargan repartidas, antes de que la vista arme sus datos.
+## objetos se piden en hilo mediante TexturePreload (A516), antes de que la
+## vista arme sus datos.
 ##
 ## Uso: begin(); poll_json() mientras is_reading_json(); step_frames() hasta que
 ## devuelva true; release() cuando la vista ya tenga sus texturas.
@@ -15,14 +16,17 @@ var _sources := {}
 var _thread: Thread = null
 var _wait := 0
 var _paths: Array[String] = []
-var _index := 0
-var _textures: Array[Texture2D] = []
+var _queue: TexturePreload = null
+var _owns_queue := false
 
 
 ## budget_usec 0 = sin hilo: todo se lee aquí mismo.
-func begin(sources: Dictionary, budget_usec: int) -> void:
+## Si se pasa preload_queue, las texturas se encolan en esa cola compartida.
+func begin(sources: Dictionary, budget_usec: int, preload_queue: TexturePreload = null) -> void:
 	release()
 	_sources = sources
+	_queue = preload_queue
+	_owns_queue = _queue == null
 	var missing: Array[String] = []
 	for path: String in [sources["animations"], sources["manifest"]]:
 		if not PlayerAnimationData._json_cache.has(path):
@@ -59,28 +63,37 @@ func poll_json(budget_usec: int) -> bool:
 	return true
 
 
-## Carga imágenes hasta agotar budget_usec (0 = sin tope). true al terminar.
+## Recoge las imágenes cargadas en hilo; si budget_usec <= 0 espera a que
+## terminen todas las de este bloque. Devuelve true al terminar.
 func step_frames(budget_usec: int) -> bool:
-	var t0 := Time.get_ticks_usec()
-	while _index < _paths.size():
-		var tex: Texture2D = load(_paths[_index])
-		_index += 1
-		if tex != null:
-			_textures.append(tex)
-		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
-			return false
-	return true
+	if _paths.is_empty():
+		return true
+	_ensure_queue()
+	if budget_usec <= 0:
+		_queue.finish_paths(_paths)
+		return true
+	_queue.poll()
+	return _queue.all_done(_paths)
 
 
-## Suelta las rutas pendientes y las texturas retenidas.
+## Suelta las rutas pendientes. Solo libera la cola si la creó esta instancia.
 func release() -> void:
 	_paths.clear()
-	_textures.clear()
-	_index = 0
+	if _owns_queue and _queue != null:
+		_queue.release()
+		_queue = null
+		_owns_queue = false
+
+
+func _ensure_queue() -> void:
+	if _queue == null:
+		_queue = TexturePreload.new()
+		_owns_queue = true
+		_queue.enqueue(_paths)
 
 
 func _collect_frame_paths() -> void:
-	release()
+	_paths.clear()
 	var json: Variant = PlayerAnimationData._read_json(_sources["animations"])
 	if typeof(json) != TYPE_DICTIONARY:
 		return
@@ -92,13 +105,9 @@ func _collect_frame_paths() -> void:
 	for o: Dictionary in (json as Dictionary).get("objects", []):
 		if not wanted.has(int(o.get("object_handle", -1))):
 			continue
-		for a: Dictionary in o.get("animations", []):
-			for d: Dictionary in a.get("directions", []):
-				for f in d.get("frames", []):
-					var path := images_dir.path_join("%d.png" % int(f))
-					if not seen.has(path):
-						seen[path] = true
-						_paths.append(path)
+		TexturePreload.add_object_frame_paths(o, images_dir, _paths, seen)
+	if not _paths.is_empty() and _queue != null:
+		_queue.enqueue(_paths)
 
 
 static func _read_jsons_worker(paths: Array[String]) -> Dictionary:
@@ -113,7 +122,13 @@ static func _read_jsons_worker(paths: Array[String]) -> Dictionary:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _thread != null:
-		if _thread.is_started():
-			_thread.wait_to_finish()
-		_thread = null
+	if what == NOTIFICATION_PREDELETE:
+		if _thread != null:
+			if _thread.is_started():
+				_thread.wait_to_finish()
+			_thread = null
+		_paths.clear()
+		if _owns_queue and _queue != null:
+			_queue.release()
+			_queue = null
+			_owns_queue = false

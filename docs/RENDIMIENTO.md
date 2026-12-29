@@ -98,3 +98,22 @@ Coste medido por pista en `poll_preloads()` (antes del reparto): `load_threaded_
 **No reproducido:** los 60-95 ms del encargo no salen en headless (sin ventana y con audio ficticio), ni antes del cambio. Queda por confirmar con ventana.
 
 Cambio: la espera repartida recoge una pista por fotograma, la del nivel primero (`flush()` todas). `duplicate()` se mantiene en todas: las dos variantes de bucle de una pista comparten el recurso importado y, sin copia, ajustar una cambiaría la otra; repartido, su coste es menor de 1 ms por fotograma.
+
+## A516: precarga de imágenes en hilo bajo la tarjeta
+
+Fecha: 2026-12-28. Entorno: PC (Windows, Godot 4.7.2 `--headless`, guion `port/.scratch/medir_a516.gd`).
+
+### Antes y después en los seis actos (cachés `LevelDecor` y `PlayerAnimationData` vacías)
+
+| Acto | DONE antes (tick) | Máx. antes (ms, etapa) | DONE después (tick) | Máx. después (ms, etapa) |
+| --- | ---: | ---: | ---: | ---: |
+| `final_fall_1.tscn` | 131 | 4155.08 (`tick=123`, `DECOR_STEP`) | 87 | 17.81 (`tick=37`, `OBJECTS_FRAMES`) |
+| `final_fall_2.tscn` | 131 | 2464.12 (`tick=123`, `OBJECTS_FRAMES`) | 107 | 30.79 (`tick=31`, `OBJECTS_BEGIN`) |
+| `peak_panic_1.tscn` | 131 | 2585.19 (`tick=123`, `DECOR_STEP`) | 85 | 17.11 (`tick=88`, `DONE`) |
+| `peak_panic_2.tscn` | 131 | 558.49 (`tick=123`, `OBJECTS_FRAMES`) | 91 | 22.31 (`tick=72`, `OBJECTS_STEP`) |
+| `wood_works_1.tscn` | 131 | 4559.31 (`tick=123`, `DECOR_STEP`) | 96 | 19.97 (`tick=44`, `OBJECTS_FRAMES`) |
+| `wood_works_2.tscn` | 131 | 5413.03 (`tick=123`, `OBJECTS_FRAMES`) | 95 | 19.72 (`tick=40`, `OBJECTS_JSON`) |
+
+Nota: el pico de `17.11 ms` en `peak_panic_1.tscn` corresponde al paso normal tras llegar a `DONE`; en los otros cinco actos el pico ya no ocurre al llegar a `tick=123` ni bloquea esperando `load()`.
+
+Cambio: `TexturePreload` (`port/engine/presentation/level/texture_preload.gd`) gestiona una cola acotada (`MAX_IN_FLIGHT = 8`) con `ResourceLoader.load_threaded_request`/`load_threaded_get`. `ActLoader` la comparte con `LevelDecor`, `ObjectsPreload` y `EffectsPreload`, empieza a encolar el decorado en `AUDIO_REQUEST` y recoge las peticiones en curso en `flush()` y al liberarse.

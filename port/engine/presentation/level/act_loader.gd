@@ -54,6 +54,8 @@ var _stage: int = Stage.DONE
 var _music_wait := 0
 ## Nodo de audio: la música se monta en la primera etapa y los efectos al final.
 var _level_audio: LevelAudio = null
+## Cola compartida de texturas en hilo para decorado, objetos y efectos (A516).
+var _texture_preload := TexturePreload.new()
 ## JSON e imágenes de objetos detrás de la tarjeta (A514).
 var _objects_preload := ObjectsPreload.new()
 ## Precarga de efectos en curso (A508).
@@ -61,6 +63,7 @@ var _effects_preload: EffectsPreload = null
 
 
 func start(scene: Node2D, act_name: String, layout_path: String) -> void:
+	_texture_preload.release()
 	_scene = scene
 	_act_name = act_name
 	_layout_path = layout_path
@@ -97,8 +100,11 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 	if _stage == Stage.DONE:
 		return true
 	if _scene == null or not is_instance_valid(_scene) or _scene.level == null:
+		_texture_preload.release()
 		_stage = Stage.DONE
 		return true
+	if budget_usec > 0:
+		_texture_preload.poll()
 	match _stage:
 		Stage.AUDIO_REQUEST:
 			_request_audio()
@@ -137,6 +143,8 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 		Stage.EFFECTS_PRELOAD_BEGIN:
 			if _scene.objects_view != null:
 				_effects_preload = _scene.objects_view.effects_preload()
+			if _effects_preload != null:
+				_effects_preload.attach_queue(_texture_preload)
 			_stage = Stage.WATER if _effects_preload == null else Stage.EFFECTS_PRELOAD_STEP
 		Stage.EFFECTS_PRELOAD_STEP:
 			if _effects_preload.step(budget_usec):
@@ -173,10 +181,16 @@ func _finish_effects() -> void:
 		_level_audio.attach_effects(_scene.level)
 	if not _scene.level.ticked.is_connected(_scene._after_level_tick):
 		_scene.level.ticked.connect(_scene._after_level_tick)
+	_texture_preload.release()
 	_stage = Stage.DONE
 
 
 func _request_audio() -> void:
+	# A516: empieza a pedir las texturas del decorado en hilo desde el primer
+	# fotograma, sin esperar a que terminen música y parallax.
+	if _scene.decor != null:
+		_scene.decor.set_texture_preload(_texture_preload)
+		_scene.decor.enqueue_textures(_layout_path, _texture_preload)
 	if not _scene.with_audio:
 		_stage = Stage.PARALLAX
 		return
@@ -271,7 +285,7 @@ func flush() -> void:
 		elif _stage == Stage.OBJECTS_JSON:
 			_poll_objects_json(0)
 		elif _stage == Stage.OBJECTS_FRAMES:
-			# La vista carga ella misma lo que falte.
+			_objects_preload.step_frames(0)
 			_objects_preload.release()
 			_stage = Stage.OBJECTS_STEP
 		elif _stage == Stage.OBJECTS_STEP:
@@ -294,7 +308,7 @@ func _begin_objects_preload(budget_usec: int) -> void:
 	if (sources["handles"] as Array).is_empty():
 		_stage = Stage.OBJECTS_STEP
 		return
-	_objects_preload.begin(sources, budget_usec)
+	_objects_preload.begin(sources, budget_usec, _texture_preload)
 	_stage = Stage.OBJECTS_JSON if _objects_preload.is_reading_json() else Stage.OBJECTS_FRAMES
 
 
@@ -309,3 +323,8 @@ func _start_track() -> String:
 	if zone.intro_music_track != "" and zone.is_intro_music_active(_scene.level):
 		return zone.intro_music_track
 	return zone.music_track
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_texture_preload.release()
