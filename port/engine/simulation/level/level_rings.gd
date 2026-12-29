@@ -67,7 +67,7 @@ func step_lost(level: Level) -> void:
 ## menos del centro del jugador (en X y en Y) pasan a AttractedRing. El Ring
 ## se desactiva pero no se mueve: su x, y siguen siendo los del layout.
 func attract(level: Level, p: Player) -> void:
-	if p.dead or p.super_form.active or p.shield != PlayerHealth.SHIELD_LIGHTNING:
+	if p.dead or p.shield != PlayerHealth.SHIELD_LIGHTNING:
 		return
 	var px := p.pixel_x()
 	var py := p.pixel_y()
@@ -88,7 +88,7 @@ func step_attracted(level: Level) -> void:
 	var keep: Array = []
 	for a: AttractedRing in attracted_rings:
 		var p := a.player
-		if not is_instance_valid(p) or not level.players.has(p) or p.dead or p.super_form.active \
+		if not is_instance_valid(p) or not level.players.has(p) or p.dead \
 				or p.shield != PlayerHealth.SHIELD_LIGHTNING:
 			_drop_attracted(a)
 			continue
