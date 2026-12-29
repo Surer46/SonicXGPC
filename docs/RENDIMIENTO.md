@@ -82,3 +82,19 @@ Fecha: 2026-12-28. Entorno: PC (Windows, Godot 4.7.2 headless, `--script`, Peak 
 - **`OBJECTS_STEP` (`MANIFEST`, ~35 ms en PP1/WW1):** `manifest.json` y `animations.json` se leían y parseaban en el hilo principal. Ahora `LevelObjectsView` los lee en un solo `Thread` (tope `JSON_WAIT_STEPS = 6` para pruebas síncronas), y carga los PNG cuadro a cuadro en `SetupPhase.FRAMES` antes de armar `PlayerAnimationData` en `HANDLES`. `FIRST_TICK` se parte de `SORT_CHILDREN`.
 - **`HUD` (~27 ms en PP1/FF1/WW1):** `ActLoader` separa `WATER`, `HUD_BEGIN` y `HUD_STEP`, y `LevelHud` reparte `setup()` en fases (`INIT`, `RESULTS`, `AIR`, `CHROME`, `LAYOUT`). `flush()` sigue completando todo de una vez.
 - **`MUSIC` (~17-28 ms en la primera pista de la sesión):** con la pista ya en caché (`cached=true`), el tiempo lo consume `GameAudio._music_player.play()` al inicializar el primer decodificador OggVorbis (`game_audio.gd` fuera del alcance de esta tarea).
+
+## A515: pistas recogidas de golpe al empezar la tarjeta
+
+Fecha: 2026-12-28. Entorno: PC, Godot 4.7.2 `--headless`, Peak Panic Acto 1. Guion: `port/.scratch/medir_a515.gd`.
+
+| Corrida | Antes: máx. bajo tarjeta (ms) | Después (ms) | Música (tick) antes / después |
+| --- | ---: | ---: | --- |
+| 1 | 21.5 | 20.9 | 12 / 12 |
+| 2 | 29.8 (tick 123, `HUD_STEP`) | 21.0 | 12 / 12 |
+| 3 | 30.0 (tick 123, `HUD_STEP`) | 19.6 | 12 / 12 |
+
+Coste medido por pista en `poll_preloads()` (antes del reparto): `load_threaded_get` 2-12 µs, `apply_loop` 1-12 µs, `duplicate()` 8-151 µs en WAV y OGG sanos, 688-920 µs en los tres OGG con comentario sin `=` (`boss`, `demo_invincibility`, `demo_speedshoes`: repiten el aviso al duplicarse). Una llamada llegaba a recoger 48 pistas (1,4 ms) y el total de las 67 rondaba 6 ms.
+
+**No reproducido:** los 60-95 ms del encargo no salen en headless (sin ventana y con audio ficticio), ni antes del cambio. Queda por confirmar con ventana.
+
+Cambio: la espera repartida recoge una pista por fotograma, la del nivel primero (`flush()` todas). `duplicate()` se mantiene en todas: las dos variantes de bucle de una pista comparten el recurso importado y, sin copia, ajustar una cambiaría la otra; repartido, su coste es menor de 1 ms por fotograma.

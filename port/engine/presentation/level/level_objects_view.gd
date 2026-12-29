@@ -338,18 +338,18 @@ func finish_setup() -> void:
 		pass
 
 
-## Precarga repartida de los efectos del acto (A508).
-func begin_effects_preload() -> bool:
-	return effects != null and effects.begin_preload()
+## Precarga de los efectos del acto ya preparada (A508); null si no hay nada.
+func effects_preload() -> EffectsPreload:
+	var preload_job := EffectsPreload.new()
+	if effects != null and preload_job.begin(_level, _handle_of, _loaded_data_of):
+		return preload_job
+	return null
 
 
-func step_effects_preload(budget_usec: int = 4000) -> bool:
-	return effects == null or effects.step_preload(budget_usec)
-
-
-func finish_effects_preload() -> void:
-	if effects != null:
-		effects.finish_preload()
+## Lo que leerá el montaje entre begin_setup() y el enlace (A514).
+func preload_sources() -> Dictionary:
+	return {"handles": _pending_handles.duplicate(), "animations": _animations_path(),
+		"manifest": ZoneRules.manifest_of(_assets_dir), "images": _assets_dir.path_join("images")}
 
 
 func _bind_setup() -> void:

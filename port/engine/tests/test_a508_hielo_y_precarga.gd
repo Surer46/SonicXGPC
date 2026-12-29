@@ -165,7 +165,7 @@ func test_precarga_de_efectos_y_sin_otras_zonas() -> Variant:
 		AudioCatalog.set_zone("")
 		return "no cargó Final Fall 1"
 	ff_scene.flush_staged_setup()
-	var ff_handles := EFFECTS.preload_handles_for(ff_scene.level)
+	var ff_handles := EffectsPreload.handles_for(ff_scene.level)
 	ff_scene.free()
 	AudioCatalog.set_zone("")
 	for h: int in PEAK_ONLY_HANDLES:

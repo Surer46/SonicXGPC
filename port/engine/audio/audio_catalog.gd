@@ -213,12 +213,22 @@ static func preload_stream_async(key: String, loop: bool = false) -> bool:
 	return true
 
 
-## Recoge las cargas en hilo ya terminadas y las deja en la caché con su bucle.
-static func poll_preloads() -> int:
+## Recoge cargas en hilo ya terminadas y las deja en la caché con su bucle: como
+## mucho limit por llamada (A515: repartidas entre fotogramas), o todas con 0.
+## La pista first (id o nombre) se recoge antes que las demás.
+static func poll_preloads(limit := 1, first := "") -> int:
 	if _pending_loads.is_empty():
 		return 0
+	var keys := _pending_loads.keys()
+	if first != "":
+		var prefix := find_id(first) + "|"
+		var others := keys.filter(func(k: String) -> bool: return not k.begins_with(prefix))
+		keys = keys.filter(func(k: String) -> bool: return k.begins_with(prefix))
+		keys.append_array(others)
 	var completed := 0
-	for cache_key: String in _pending_loads.keys():
+	for cache_key: String in keys:
+		if limit > 0 and completed >= limit:
+			break
 		var info: Dictionary = _pending_loads[cache_key]
 		var path := str(info["path"])
 		var status := ResourceLoader.load_threaded_get_status(path)
@@ -238,6 +248,12 @@ static func poll_preloads() -> int:
 
 static func pending_preload_count() -> int:
 	return _pending_loads.size()
+
+
+## Si la pista (id o nombre) todavía espera a que la recojan.
+static func is_preload_pending(key: String) -> bool:
+	var id := find_id(key)
+	return _pending_loads.has(_cache_key(id, false)) or _pending_loads.has(_cache_key(id, true))
 
 
 static func _cache_key(id: String, loop: bool) -> String:
