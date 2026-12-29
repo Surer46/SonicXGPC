@@ -1,12 +1,12 @@
 # A290: genera los archivos de la demo (PC y/o Android). No publica nada.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/exportar_demo.ps1 [-Plataforma PC|Android|Todo] [-Godot ruta] [-Salida carpeta]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/exportar_demo.ps1 [-Plataforma PC|Android|Android32|Todo] [-Godot ruta] [-Salida carpeta]
 #
 # Firma de Android: Godot la lee de GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER y
 # _PASSWORD. Las pone quien exporta; aqui no se guardan ni se imprimen.
 # Texto en ASCII: PowerShell 5.1 lee mal los .ps1 UTF-8 sin BOM.
 param(
-    [ValidateSet("PC", "Android", "Todo")]
+    [ValidateSet("PC", "Android", "Android32", "Todo")]
     [string]$Plataforma = "Todo",
     [string]$Godot = "C:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe",
     [string]$Salida = ""
@@ -27,7 +27,8 @@ $VariablesFirma = @(
 
 $Destinos = @{
     "PC"      = @{ Preset = "Demo PC"; Archivo = "pc\SonicXGPlusClassic-demo.exe"; Plantilla = "windows_release_x86_64.exe" }
-    "Android" = @{ Preset = "Demo Android"; Archivo = "android\SonicXGPlusClassic-demo.apk"; Plantilla = "android_release.apk" }
+    "Android"   = @{ Preset = "Demo Android"; Archivo = "android\SonicXGPlusClassic-demo.apk"; Plantilla = "android_release.apk" }
+    "Android32" = @{ Preset = "Demo Android 32"; Archivo = "android32\SonicXGPlusClassic-demo-32bits.apk"; Plantilla = "android_release.apk" }
 }
 
 function Stop-Exportacion([string]$Mensaje) {
@@ -47,7 +48,7 @@ function Hide-Secretos([string]$Texto) {
 if (-not (Test-Path -LiteralPath $Godot -PathType Leaf)) {
     Stop-Exportacion "no existe Godot en '$Godot' (usa -Godot)."
 }
-if ($Plataforma -eq "Todo") { $Elegidas = @("PC", "Android") } else { $Elegidas = @($Plataforma) }
+if ($Plataforma -eq "Todo") { $Elegidas = @("PC", "Android", "Android32") } else { $Elegidas = @($Plataforma) }
 
 # Plantillas y firma se comprueban antes de exportar nada.
 $version = (& $Godot --version | Select-Object -Last 1)
@@ -61,7 +62,7 @@ foreach ($p in $Elegidas) {
         Stop-Exportacion "falta la plantilla de exportacion de ${p}: $plantilla (Godot > Editor > Manage Export Templates)."
     }
 }
-if ($Elegidas -contains "Android") {
+if (($Elegidas -contains "Android") -or ($Elegidas -contains "Android32")) {
     $faltan = @($VariablesFirma | Where-Object { -not [Environment]::GetEnvironmentVariable($_) })
     if ($faltan.Count -gt 0) {
         Stop-Exportacion "faltan variables de firma de Android: $($faltan -join ', ')."
