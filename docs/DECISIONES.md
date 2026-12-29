@@ -1548,6 +1548,13 @@ Sitios del barrido donde Sonic aún se suelta con la pista girando hacia dentro.
 | Pared recta al pie de una cuesta de 45°, yendo a la izquierda (esquina) | WW1 (7336, 1424), (7463, 718); WW2 (3514, 1482), (5675, 2065); PP2 (24953, 5791). Ángulo 16–19 a 45 o 64. |
 | La misma esquina en espejo, yendo a la derecha | WW1 (8021, 1054); WW2 (6423, 1585), (10008, 1407); PP2 (15588, 5577). Ángulo 236–240 a 192. |
 | Punta | WW1 (8757, 1003), ángulo 237 a 0; FF1 (9061, 618), ángulo 240 a 0. |
-| Curva, caso aislado (una velocidad) | PP2 (17787, 4543), banda fina, ángulo 227 a 192. Pendiente si se ve al jugar. |
+| Curva (arreglada en A522) | PP2 (17787, 4543), banda fina, ángulo 227 a 192. |
 
 Las demás sueltas con giro del barrido son hacia fuera (puntas, lomas y bordes).
+
+A522 (2026-12-29), PP2 (17787, 4543). Causa: el sensor de empuje veía la curva como muro y `TrackFollow` no la reconocía, porque su paso de 4 px quedaba hundido; ponía gsp a 0 y soltaba a Sonic. Ahora, si el paso de 4 px falla, repite con 2 px y solo lo acepta si la curva es hacia dentro y acaba empinada. En 656 recorridos (4 salidas, gsp 1500 a 4096 de 32 en 32, corriendo y rodando) las sueltas bajan de 65 a 3. El barrido corte a corte de Peak Panic, Wood Works y Final Fall solo cambia en ese corte.
+
+Quedan dos cosas, sin cambiar:
+
+- Tres sueltas (gsp de salida 2332, 2396 y 2428, corriendo): el paso normal ya deja a Sonic hundido en la pared desde (17787, 4558) y sigue en el suelo, así que `TrackFollow` no actúa. Propuesta: en `PlayerGround.follow_ground`, llamar a `keep_on_track` cuando la repetición en subpasos termina hundida. Toca el paso normal.
+- Más arriba en el mismo giro, en (17773, 4489), el sensor de delante toca el interior escalonado de la curva como techo y anula la subida: Sonic queda clavado en la pared hasta que gsp baja de 640 y cae. Es la colisión del acto. Propuesta: alisar ese interior.
