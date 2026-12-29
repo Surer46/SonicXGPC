@@ -14,6 +14,8 @@ var action_swap := &"character_swap"
 var action_super := &"super_transform"
 ## false: el botón de cambio no llega al jugador (lo decide quien lo asigna).
 var swap_enabled := true
+## false: el botón Super no llega al jugador (A520, igual que el de cambio).
+var super_enabled := true
 ## false: no llega nada al jugador (A513). Las teclas se siguen leyendo, así que
 ## al volver una dirección mantenida cuenta y un salto mantenido no dispara.
 var control_enabled := true
@@ -40,7 +42,7 @@ func poll() -> InputState:
 	s.swap_pressed = swap_enabled and swap_held and not _swap_was_held
 	_swap_was_held = swap_held
 	var super_held := InputMap.has_action(action_super) and Input.is_action_pressed(action_super)
-	s.super_pressed = super_held and not _super_was_held
+	s.super_pressed = super_enabled and super_held and not _super_was_held
 	_super_was_held = super_held
 	return s if control_enabled else InputState.new()
 

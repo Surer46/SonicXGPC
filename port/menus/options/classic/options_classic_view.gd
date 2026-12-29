@@ -322,8 +322,9 @@ func _list_step() -> int:
 ## Franja horizontal libre de controles táctiles a la altura de una fila.
 func _band(y: int, touch_rects: Array[Rect2]) -> Vector2i:
 	var margin := _margin_x()
+	# La barra de volumen es más alta que el texto: la franja la incluye.
 	return Vector2i(MenuTouchFit.touch_safe_x_for_band(
-		float(y), float(y + _text_h()), margin, _view.x - margin, touch_rects, _view.x, TOUCH_MARGIN_PAD
+		float(y), float(y + maxi(_text_h(), UiStyle.BAR_HEIGHT)), margin, _view.x - margin, touch_rects, _view.x, TOUCH_MARGIN_PAD
 	))
 
 

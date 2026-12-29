@@ -20,6 +20,21 @@ var transform_ticks := 0
 var ring_ticks := 0
 
 
+## Lo que hace el botón Super en este tick: transformar o dejar la forma. En este
+## orden, así una pulsación no hace las dos cosas.
+func use_button(p: Player, input: InputState) -> void:
+	try_start(p, input)
+	try_cancel(p, input)
+
+
+## A520: salir a voluntad con una pulsación nueva del botón Super, en un salto y ya
+## transformado. La opción SUPER CANCEL no se conoce aquí: apagada, la escena no
+## deja llegar la pulsación.
+func try_cancel(p: Player, input: InputState) -> void:
+	if input.super_pressed and transform_ticks == 0 and p.jumping and not p.grounded:
+		revert()
+
+
 ## Con una pulsación nueva del botón Super, en un salto. p.super_allowed lo pone
 ## quien sabe de la partida (el Level).
 func try_start(p: Player, input: InputState) -> void:

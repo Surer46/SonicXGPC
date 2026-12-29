@@ -158,10 +158,14 @@ func set_super_usable(usable: bool) -> void:
 			_refresh_button(entry)
 
 
-## Con lo que lleva se puede transformar en el próximo salto. Solo lectura.
+## Con lo que lleva, el botón sirve en el próximo salto: para transformarse o, con
+## SUPER CANCEL, para dejar la forma Super. Solo lectura.
 static func can_use_super(p: Player) -> bool:
-	return p != null and p.super_allowed and not p.super_form.active and not p.dead \
-			and p.rings >= C.SUPER_MIN_RINGS
+	if p == null or p.dead:
+		return false
+	if p.super_form.active:
+		return UserSettings.active().super_cancel and p.super_form.transform_ticks == 0
+	return p.super_allowed and p.rings >= C.SUPER_MIN_RINGS
 
 
 ## La escena que monta los controles dice quién juega con su propiedad player.

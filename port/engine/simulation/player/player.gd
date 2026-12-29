@@ -408,7 +408,7 @@ func step() -> void:
 	# Rebote de burbuja sobre un objeto sólido: el aterrizaje fue después del
 	# step() anterior.
 	character.rebound_before_move(self)
-	super_form.try_start(self, input)
+	super_form.use_button(self, input)
 	# Transformándose queda quieto en el aire: ni modos ni gravedad.
 	var transforming := super_form.hold()
 	# obj_control $81 (ahogándose): Obj01_Control salta los modos pero

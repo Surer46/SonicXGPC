@@ -277,7 +277,7 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 		opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 
 		var rows := opt.visible_row_ids()
-		if rows != ["super_stars", "tails_flight_cancel", "animation", "camera",
+		if rows != ["super_stars", "super_cancel", "tails_flight_cancel", "animation", "camera",
 				"background_style", "music_volume", "sfx_volume"]:
 			err = "filas GAME inesperadas en %s: %s" % [str(view), str(rows)]
 			opt.free()

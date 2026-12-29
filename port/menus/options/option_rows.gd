@@ -143,6 +143,7 @@ static func build_tabs(
 
 	var game_rows: Array[Dictionary] = [
 		{"id": "super_stars", "label": "SUPER STARS", "type": "cycle"},
+		{"id": "super_cancel", "label": "SUPER CANCEL", "type": "cycle"},
 	]
 	if _swap_used(CharacterCatalog.CHARACTERS):
 		game_rows.append(
