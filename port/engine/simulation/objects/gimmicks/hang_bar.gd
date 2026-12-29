@@ -36,7 +36,8 @@ static func claim(inert: Array, params: Dictionary) -> Array:
 
 ## (x, y) es la esquina superior izquierda (hotspot 0, 0).
 func rect() -> Rect2i:
-	return Rect2i(Vector2i(x, y), C.HANG_BAR_SIZE)
+	return Rect2i(Vector2i(x - C.HANG_BAR_REACH, y),
+		Vector2i(C.HANG_BAR_SIZE.x + C.HANG_BAR_REACH * 2, C.HANG_BAR_SIZE.y))
 
 
 func layout_ids() -> Array:

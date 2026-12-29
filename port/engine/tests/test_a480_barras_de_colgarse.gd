@@ -58,6 +58,19 @@ func test_agarre_solo_cayendo_y_sin_abajo() -> Variant:
 	return true if bad.is_empty() else bad
 
 
+func test_alcance_de_puntas() -> Variant:
+	var bad := ""
+	for c: Array in [[-6, true], [56, true], [-20, false], [70, false]]:
+		var lv := _level()
+		var pad := Pad.new()
+		var p := _drop(lv, pad, BAR.x + c[0])
+		lv.tick()
+		if (p.hang_bar != null) != c[1]:
+			bad += "x=%d agarrado=%s; " % [c[0], p.hang_bar != null]
+		lv.free()
+	return true if bad.is_empty() else bad
+
+
 func test_colgado_queda_a_28_y_no_avanza() -> Variant:
 	var lv := _level()
 	var pad := Pad.new()
