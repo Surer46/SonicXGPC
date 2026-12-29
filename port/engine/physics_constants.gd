@@ -1763,6 +1763,8 @@ const ROTATE_GRAB_SOUND := "25"
 const HANG_BAR_TRIGGER_TYPE := "hanging_idle"
 ## Sensor de la barra, 50x5 con hotspot (0, 0).
 const HANG_BAR_SIZE := Vector2i(50, 5)
+## El dibujo sobresale de la zona del original por los dos lados.
+const HANG_BAR_REACH := 8
 
 # --- Sacacorchos (A35) -------------------------------------------------------------
 # Máscaras sólidas (qualifier 14) que F9 G218 / F10 G214 encienden y apagan.
