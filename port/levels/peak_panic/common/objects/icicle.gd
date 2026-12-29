@@ -58,14 +58,7 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	if not falling and not stuck:
 		super.mark_obj_gone(camera_x, view_width)
 		return
-	var out := out_of_range(spawn_x, camera_x, view_width)
-	if loaded and out:
-		loaded = false
-		_standing.clear()
-		_pushing.clear()
-	elif not loaded and not out:
-		loaded = true
-	update_near_view(camera_x, view_width)
+	mark_gone_keeping_state(camera_x, view_width)
 
 
 func reset_spawn() -> void:
