@@ -167,6 +167,10 @@ func set_ending(kind: int, number: int) -> void:
 	set_goal_parts(_goal_parts)
 
 
+func signpost_landed() -> bool:
+	return signpost != null and not signpost.airborne
+
+
 func step(level: Level) -> void:
 	_step_boss_camera(level)
 	_step_signpost(level)
