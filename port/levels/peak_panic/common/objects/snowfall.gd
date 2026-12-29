@@ -10,7 +10,7 @@ const HANDLE_SNOW := 1625
 ## Índice de capa del layout: "Level (High) Layer".
 const LAYER_FRONT := 3
 
-## {key, x, y, base_x, next_y, radius, angle, turn, fall, anim}.
+## {key, handle, layer, x, y, base_x, next_y, radius, sway, turn, fall, anim}.
 var flakes: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _age := 0
@@ -41,7 +41,11 @@ func step(level: Node) -> void:
 		_recycle(f, view)
 	if lv.water_level != null:
 		var water := lv.water_level.level_y
-		flakes = flakes.filter(func(f: Dictionary) -> bool: return f["y"] <= water)
+		var i := flakes.size() - 1
+		while i >= 0:
+			if int(flakes[i]["y"]) > water:
+				flakes.remove_at(i)
+			i -= 1
 
 
 func _player_above_water(lv: Level) -> bool:
@@ -52,7 +56,11 @@ func _player_above_water(lv: Level) -> bool:
 
 func _add(view: Rect2i) -> void:
 	_made += 1
-	var f := {"key": "snow%d_%d" % [get_instance_id(), _made]}
+	var f := {
+		"key": "snow%d_%d" % [get_instance_id(), _made],
+		"handle": HANDLE_SNOW,
+		"layer": LAYER_FRONT,
+	}
 	f["base_x"] = view.position.x + _random(view.size.x)
 	f["next_y"] = view.position.y - C.PP_SNOWFALL_SPAWN_ABOVE \
 			+ _random(C.PP_SNOWFALL_SPAWN_SPREAD)
@@ -64,15 +72,15 @@ func _add(view: Rect2i) -> void:
 
 func _shuffle(f: Dictionary) -> void:
 	f["radius"] = C.PP_SNOWFALL_RADIUS_BASE + _random(C.PP_SNOWFALL_RADIUS_RAND)
-	f["angle"] = _random(360)
+	f["sway"] = _random(360)
 	f["turn"] = C.PP_SNOWFALL_TURN_BASE + _random(C.PP_SNOWFALL_TURN_RAND)
 	f["anim"] = _random(C.PP_SNOWFALL_ANIMS)
 	f["fall"] = C.PP_SNOWFALL_FALL_BASE + _random(C.PP_SNOWFALL_FALL_RAND)
 
 
 func _move(f: Dictionary) -> void:
-	f["angle"] = (f["angle"] + f["turn"]) % 360
-	f["x"] = floori(f["base_x"] + cos(deg_to_rad(f["angle"])) * f["radius"])
+	f["sway"] = (f["sway"] + f["turn"]) % 360
+	f["x"] = floori(f["base_x"] + cos(deg_to_rad(f["sway"])) * f["radius"])
 	f["y"] = f["next_y"]
 	f["next_y"] += f["fall"]
 
@@ -122,6 +130,4 @@ func extra_handles() -> Array:
 
 
 func visible_parts() -> Array:
-	return flakes.map(func(f: Dictionary) -> Dictionary:
-		return {"key": f["key"], "handle": HANDLE_SNOW, "layer": LAYER_FRONT,
-			"x": f["x"], "y": f["y"], "anim": f["anim"]})
+	return flakes
