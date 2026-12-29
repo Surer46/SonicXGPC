@@ -336,6 +336,20 @@ func finish_setup() -> void:
 		pass
 
 
+## Precarga repartida de los efectos del acto (A508).
+func begin_effects_preload() -> bool:
+	return effects != null and effects.begin_preload()
+
+
+func step_effects_preload(budget_usec: int = 4000) -> bool:
+	return effects == null or effects.step_preload(budget_usec)
+
+
+func finish_effects_preload() -> void:
+	if effects != null:
+		effects.finish_preload()
+
+
 func _bind_setup() -> void:
 	_pending_handles.clear()
 	_pending_handle_index = 0

@@ -29,6 +29,8 @@ enum Stage {
 	DECOR_STEP,
 	OBJECTS_BEGIN,
 	OBJECTS_STEP,
+	EFFECTS_PRELOAD_BEGIN,
+	EFFECTS_PRELOAD_STEP,
 	HUD,
 	TOUCH,
 	EFFECTS,
@@ -114,25 +116,20 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 				_stage = Stage.OBJECTS_STEP
 		Stage.OBJECTS_STEP:
 			if _scene.objects_view.step_setup(budget_usec):
+				_stage = Stage.EFFECTS_PRELOAD_BEGIN
+		Stage.EFFECTS_PRELOAD_BEGIN:
+			if _scene.objects_view != null and _scene.objects_view.begin_effects_preload():
+				_stage = Stage.EFFECTS_PRELOAD_STEP
+			else:
+				_stage = Stage.HUD
+		Stage.EFFECTS_PRELOAD_STEP:
+			if _scene.objects_view == null or _scene.objects_view.step_effects_preload(budget_usec):
 				_stage = Stage.HUD
 		Stage.HUD:
-			_build_water()
-			if _scene.level.zone.has_hud:
-				_scene.hud = LevelHud.new()
-				_scene.hud.name = "Hud"
-				_scene.add_child(_scene.hud)
-				if not _scene.hud.setup(_scene.level, _scene.player):
-					push_warning("%s: no se pudo construir el HUD" % _act_name)
+			_build_hud()
 			_stage = Stage.TOUCH
 		Stage.TOUCH:
-			_scene.touch_controls = TouchControls.new()
-			_scene.touch_controls.name = "TouchControls"
-			_scene.add_child(_scene.touch_controls)
-			_scene.touch_controls.setup(_scene.level.camera.screen_size())
-			if _scene.hud != null:
-				_scene.touch_controls.visibility_changed.connect(_scene.hud.sync_touch_layout)
-			if _scene.act_card != null and is_instance_valid(_scene.act_card):
-				_scene.touch_controls.suppressed = true
+			_build_touch()
 			_stage = Stage.EFFECTS
 		Stage.EFFECTS:
 			if not _scene.with_audio:
@@ -184,6 +181,27 @@ func _build_parallax() -> void:
 	_stage = Stage.DECOR_BEGIN
 
 
+func _build_hud() -> void:
+	_build_water()
+	if _scene.level.zone.has_hud:
+		_scene.hud = LevelHud.new()
+		_scene.hud.name = "Hud"
+		_scene.add_child(_scene.hud)
+		if not _scene.hud.setup(_scene.level, _scene.player):
+			push_warning("%s: no se pudo construir el HUD" % _act_name)
+
+
+func _build_touch() -> void:
+	_scene.touch_controls = TouchControls.new()
+	_scene.touch_controls.name = "TouchControls"
+	_scene.add_child(_scene.touch_controls)
+	_scene.touch_controls.setup(_scene.level.camera.screen_size())
+	if _scene.hud != null:
+		_scene.touch_controls.visibility_changed.connect(_scene.hud.sync_touch_layout)
+	if _scene.act_card != null and is_instance_valid(_scene.act_card):
+		_scene.touch_controls.suppressed = true
+
+
 ## A479: tras el decorado y los objetos, que el tinte cubre. Un acto sin agua se
 ## queda sin vista.
 func _build_water() -> void:
@@ -215,6 +233,9 @@ func flush() -> void:
 			_stage = Stage.OBJECTS_BEGIN
 		elif _stage == Stage.OBJECTS_STEP:
 			_scene.objects_view.finish_setup()
+			_stage = Stage.EFFECTS_PRELOAD_BEGIN
+		elif _stage == Stage.EFFECTS_PRELOAD_STEP:
+			_scene.objects_view.finish_effects_preload()
 			_stage = Stage.HUD
 		else:
 			step(0)
