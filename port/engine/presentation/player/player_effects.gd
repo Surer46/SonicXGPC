@@ -1,24 +1,10 @@
 class_name PlayerEffects
 extends Node2D
-## Efectos visuales del jugador (A36): lo que los eventos del original crean o
-## muestran alrededor de Sonic con sus sprites originales.
-##
-## SOLO DIBUJO: lee el estado y las señales de cada Player del nivel y nunca
-## escribe en ellos ni en el generador aleatorio del nivel. Con o sin vista, la
-## física, el orden de los ticks y los replays son idénticos.
-##
-## La crea LevelObjectsView como hija suya (junto a LevelEffects) y la avanza
-## desde su tick(), una vez por tick del nivel. Soporta varios jugadores: cada
-## Player en level.players tiene sus propios efectos.
-##
-## Cada efecto temporal lleva su propia edad en ticks (1 en el primer tick en
-## que se ve), así que termina aunque esté fuera de la vista. El culling solo
-## decide si se muestra. Un efecto terminado se libera en el acto: no quedan
-## nodos huérfanos.
-##
-## Los valores de dibujo están aquí (no son física: no van en
-## physics_constants.gd). Citas del frame 9; las equivalentes del 10, en
-## docs/DECISIONES.md (A36).
+## Efectos visuales del jugador (A36): sprites originales alrededor de Sonic.
+## SOLO DIBUJO: lee el estado y las señales de cada Player sin escribir en ellos
+## ni en el azar del nivel. La crea LevelObjectsView y la avanza desde su tick().
+## Cada efecto temporal lleva su edad en ticks y se libera al terminar; el culling
+## solo decide si se ve. Citas del frame 9; las del 10, en docs/DECISIONES.md.
 
 const PhysicsC = preload("res://engine/physics_constants.gd")
 
@@ -41,14 +27,15 @@ const Z_FRONT := 0
 const Z_BACK := -1
 
 # --- 1. Boost (chaos dash) y Peel-out boom -----------------------------------
-## 'Peel Out Boom' (F9 G86 #720, G3 #45; F10 G83 #646, G2 #47): frame -> handle.
-## F9: handle 546 (anim 0, 6 imágenes, vel 50, repeat 1, dir 0/16).
-## F10: handle 1336 (anim 0, 9 imágenes, vel 30, repeat 1, dir 0/16).
-## Mezcla aditiva (el original ilumina sobre Sonic; el final casi negro se
-## desvanece). #50 (F10 #52): se destruye al salir del peel-out y de las
-## animaciones 2 y 29. #51 (F10 #53): copia el ángulo de dibujo de Sonic.
+## 'Peel Out Boom' (F9 #720/#45: 546, anim 0, 6 imág. vel 50; F10 #646/#47: 1336,
+## anim 0, 9 imág. vel 30; dir 0/16, repeat 1). 'Super Sonic 2' (PP1 G5 #90: 1060,
+## anim 4, 7 imág. vel 50, repeat 1, dir 0/16). Mezcla aditiva; #50/#51 (PP1 #96)
+## destruyen al salir y copian el ángulo. PP1 #95 no niega la condición (defecto):
+## se usa _boom_stays para ambos.
 const BOOM_HANDLES := {9: 546, 10: 1336}
 const ANIM_BOOM := 0
+const HANDLE_SUPER_BOOM := 1060
+const ANIM_SUPER_BOOM := 4
 
 ## 'starl 4' (F9 G86 #722-#724; F10 G83 #648-#650): estela de destellos del
 ## chaos dash. Handle 903 en ambos actos (anim 0, 6 imágenes, vel 49, repeat 2).
@@ -450,8 +437,8 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 	var dir := DIR_LEFT if facing_left else DIR_RIGHT
 	var z := Z_FRONT + _player_z_offset(p)
 	if effect_name == PhysicsC.PEELOUT_BOOM_EFFECT:
-		var handle: int = BOOM_HANDLES.get(_level.frame_index, BOOM_HANDLES[9])
-		_spawn(KIND_ONCE, handle, ANIM_BOOM, dir, base, Vector2.ZERO, z, p)
+		var spec := boom_spec_for(p, _level.frame_index)
+		_spawn(KIND_ONCE, int(spec["handle"]), int(spec["anim"]), dir, base, Vector2.ZERO, z, p)
 	elif effect_name == PhysicsC.CHAOS_DASH_STAR_EFFECT:
 		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
 			Vector2.ZERO, z, p)
@@ -892,9 +879,16 @@ func _update(fx: Fx) -> bool:
 	return true
 
 
-## true si el handle es 'Peel Out Boom' (F9 546, F10 1336).
+## Handle y animación de la silueta del Peel Out / boost según jugador y acto.
+static func boom_spec_for(p: Player, frame_index: int) -> Dictionary:
+	if p != null and p.character_id == PhysicsC.CHARACTER_SONIC and SuperSkin.is_drawn(p):
+		return {"handle": HANDLE_SUPER_BOOM, "anim": ANIM_SUPER_BOOM}
+	return {"handle": int(BOOM_HANDLES.get(frame_index, BOOM_HANDLES[9])), "anim": ANIM_BOOM}
+
+
+## true si el handle es 'Peel Out Boom' (546, 1336) o 'Super Sonic 2' (1060).
 static func _is_boom(fx: Fx) -> bool:
-	return BOOM_HANDLES.values().has(fx.handle)
+	return fx.handle == HANDLE_SUPER_BOOM or BOOM_HANDLES.values().has(fx.handle)
 
 
 ## #50: con M == 199 (carga de peel-out) o animación 2/29 el boom sigue vivo.

@@ -22,6 +22,7 @@ const HANDLE_BLENDS := {
 	1274: BLEND_ADD,  # Active 73 (fuego de la estela de meteoritos del jefe 2)
 	# OR (0x5 -> ADD en Godot):
 	546: BLEND_ADD,   # Peel Out Boom (Acto 1)
+	1060: BLEND_ADD,  # Super Sonic 2 (silueta de Peel Out / boost de Super Sonic)
 	1336: BLEND_ADD,  # Peel Out Boom (Acto 2)
 	1084: BLEND_ADD,  # sparklegold (Acto 1)
 	1332: BLEND_ADD,  # sparklegold (Acto 2)
