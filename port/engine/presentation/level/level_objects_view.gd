@@ -926,6 +926,8 @@ func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 	# Fusion gira al revés que Godot.
 	if part.has("angle"):
 		drawn.sprite.rotation = -deg_to_rad(part["angle"])
+	if part.has("scale_y"):
+		drawn.sprite.scale.y = float(part["scale_y"])
 	return drawn
 
 
