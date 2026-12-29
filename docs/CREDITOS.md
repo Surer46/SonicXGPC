@@ -12,6 +12,7 @@
 
 Los dos mods son de MohammedZain (GameBanana).
 
-- **Better Touch Controls:** la palanca del estilo XG+ y el botón de pausa de los estilos Sonic CD y Sonic 1 y 2.
-- **Refined MTC:** los botones y la pausa del estilo XG+; la cruceta del estilo Sonic CD, que usa además los mismos botones.
+- **Better Touch Controls:** la palanca del estilo XG+ y el botón de pausa cuadrado del estilo Sonic 1 y 2.
+- **Refined MTC:** los botones y la pausa del estilo XG+.
+- **Sonic CD:** la cruceta y los botones parten de Refined MTC y están redibujados para el proyecto con el Sonic CD oficial de referencia; el botón de pausa redondo es dibujo propio.
 - **Sonic 1 y 2:** la cruceta y los botones son dibujo propio a partir de los ports móviles oficiales.

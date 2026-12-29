@@ -26,21 +26,26 @@ const BTC_PAUSE_OFFSET := Vector2(-4.0, -3.5)
 ## label: texto de la opción. dir: carpeta bajo TEXTURE_DIR y HD_DIR; files: las
 ## piezas que toma de ella (las demás son las de fábrica). hd: se dibuja en alta
 ## definición. diagonals: la diagonal de la palanca es una pieza propia.
+## compose_stick: la luz se compone sobre la base en memoria sin superponer piezas.
 ## opaque_pause: la pausa no sigue OPACITY.
+## fixed_pause: la pausa mantiene siempre el tamaño de BUTTON SIZE 100.
 const STYLES := {
 	"xg": {
 		"label": "XG PLUS", "dir": "", "files": [], "hd": true, "diagonals": false,
-		"opaque_pause": false, "pause_scale": 1.0, "pause_offset": Vector2.ZERO,
+		"compose_stick": false, "opaque_pause": false, "fixed_pause": false,
+		"pause_scale": 1.0, "pause_offset": Vector2.ZERO,
 	},
 	"sonic_cd": {
 		"label": "SONIC CD", "dir": "estilos/sonic_cd/",
-		"files": [STICK_FILES, [PAUSE_FILE]], "hd": false, "diagonals": false,
-		"opaque_pause": true, "pause_scale": BTC_PAUSE_SCALE, "pause_offset": BTC_PAUSE_OFFSET,
+		"files": [STICK_FILES, BUTTON_FILES, [PAUSE_FILE]], "hd": false, "diagonals": false,
+		"compose_stick": true, "opaque_pause": true, "fixed_pause": true,
+		"pause_scale": 1.0, "pause_offset": Vector2(-1.0, 0.0),
 	},
 	"sonic_12": {
 		"label": "SONIC 1 AND 2", "dir": "estilos/sonic_12/",
 		"files": [STICK_FILES, BUTTON_FILES, [PAUSE_FILE]], "hd": true, "diagonals": true,
-		"opaque_pause": true, "pause_scale": BTC_PAUSE_SCALE, "pause_offset": BTC_PAUSE_OFFSET,
+		"compose_stick": false, "opaque_pause": true, "fixed_pause": true,
+		"pause_scale": BTC_PAUSE_SCALE, "pause_offset": BTC_PAUSE_OFFSET,
 	},
 }
 
