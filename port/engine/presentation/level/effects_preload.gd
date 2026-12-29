@@ -10,6 +10,7 @@ extends RefCounted
 
 const PhysicsC = preload("res://engine/physics_constants.gd")
 const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
+const PLAYER_EFFECTS := preload("res://engine/presentation/player/player_effects.gd")
 
 ## Presupuesto por paso en microsegundos.
 const STEP_BUDGET_USEC := 4000
@@ -153,7 +154,9 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 		add.call(int(entry[0]))
 	for h: int in [EFFECTS.HANDLE_EXPLOSION, EFFECTS.HANDLE_DEBRIS, EFFECTS.HANDLE_DEBRIS_EMITTER,
 			EFFECTS.HANDLE_TRAIL_EXPLOSION, EFFECTS.HANDLE_MONITOR_EXPLOSION, EFFECTS.HANDLE_POINTS,
-			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE]:
+			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE,
+			int(PLAYER_EFFECTS.BOOM_HANDLES.get(level.frame_index, PLAYER_EFFECTS.BOOM_HANDLES[9])),
+			PLAYER_EFFECTS.HANDLE_SUPER_BOOM]:
 		add.call(h)
 	if not level.giant_rings.is_empty():
 		add.call(int(EFFECTS.SPARKLEGOLD_HANDLES.get(level.frame_index, -1)))
