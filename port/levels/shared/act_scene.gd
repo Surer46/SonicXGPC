@@ -6,8 +6,8 @@ extends Node2D
 ## layout y un LevelParallax con su fondo. El orden de dibujo lo dan los
 ## z_index (ver level_decor.gd y level_parallax.gd). La cámara es la del nivel:
 ## sigue al primer jugador. Si la escena se juega sola (el caso "first" de
-## _ready) monta antes la tarjeta del acto (A70); mientras está, el nivel no
-## avanza. A271: esa escena vuelve a presentarse cuando su jugador reaparece:
+## _ready) monta antes la tarjeta del acto (A70); el nivel echa a andar por
+## debajo de ella (A513) y el jugador toma el control cuando termina. A271: esa escena vuelve a presentarse cuando su jugador reaparece:
 ## al morir la oscurece un telón propio que llega a negro cuando acaba la espera.
 ##
 ## Cada acto solo declara sus datos: extiende este guion, llama a _declare() en
@@ -91,7 +91,7 @@ func _create_zone() -> ZoneRules:
 	return null
 
 
-## Monta la tarjeta del acto y pausa el nivel; null si el acto no tiene.
+## Monta la tarjeta del acto (ver act_card_start.gd); null si el acto no tiene.
 func _start_act_card() -> ActCard:
 	return null
 
@@ -136,7 +136,11 @@ func present_act() -> void:
 	_presentation = act_card != null
 	if act_card == null:
 		return
+	# Ningún tick del nivel con el dibujo a medias, aunque _process vaya tarde.
+	act_card.level_started.connect(flush_staged_setup)
+	act_card.exit_started.connect(_on_act_card_exit_started)
 	act_card.finished.connect(_on_act_card_finished)
+	_set_control(false)
 	if _act_loader != null:
 		_act_loader.set_presentation(true)
 	if is_instance_valid(touch_controls):
@@ -159,7 +163,7 @@ func _on_player_respawned(p: Player) -> void:
 	flush_staged_setup()
 	# La música vuelve a empezar con la tarjeta, como al entrar.
 	GameAudio.shared().stop_music()
-	# El dibujo se pone al día ya: el nivel no avanza hasta que la tarjeta acabe.
+	# El dibujo se pone al día ya: el nivel espera a level_started.
 	_refresh_player_drawing()
 	if objects_view != null:
 		_after_level_tick()
@@ -238,7 +242,7 @@ func _process(_delta: float) -> void:
 			resize_view(view)
 	if _act_loader == null or _act_loader.is_done():
 		return
-	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
+	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.LEVEL_START_TICK - 2:
 		_act_loader.flush()
 		return
 	_act_loader.step()
@@ -248,9 +252,9 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _after_curtain.is_valid():
 		_step_curtain()
-	# El nivel espera a la tarjeta, pero detrás ya se mueven el fondo (A335) y el
-	# jugador (A339).
-	if _presentation:
+	# Con el nivel aún parado ya se mueven el fondo (A335) y el jugador (A339);
+	# desde LEVEL_START_TICK los mueve el nivel.
+	if _presentation and act_card.tick < ActCard.LEVEL_START_TICK:
 		if parallax != null:
 			parallax.step(level)
 		var animator := player.get_node_or_null("Animator") as PlayerAnimator
@@ -258,8 +262,20 @@ func _physics_process(_delta: float) -> void:
 			animator.wait_tick()
 
 
+func _on_act_card_exit_started() -> void:
+	var audio := get_node_or_null("LevelAudio") as LevelAudio
+	if audio != null:
+		audio.open_effects()
+
+
+func _set_control(enabled: bool) -> void:
+	if _human_input != null:
+		_human_input.control_enabled = enabled
+
+
 func _on_act_card_finished() -> void:
 	_presentation = false
+	_set_control(true)
 	if _act_loader != null:
 		_act_loader.set_presentation(false)
 	flush_staged_setup()

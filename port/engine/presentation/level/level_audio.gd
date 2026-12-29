@@ -15,9 +15,13 @@ var _audio: GameAudio = null
 var _level: Node = null
 var music: LevelMusic = null
 ## A174: la escena avisó que está en la presentación (tarjeta del acto). La
-## música sigue y los efectos quedan callados. Estado explícito, no se deduce
-## de si hay una tarjeta en el árbol.
+## música sigue aunque el nivel esté parado. Estado explícito, no se deduce de
+## si hay una tarjeta en el árbol.
 var _presentation := false
+## Efectos callados: desde que empieza la presentación hasta open_effects().
+var _effects_muted := false
+## Bucles pedidos en silencio y no parados: suenan al abrir (A513).
+var _held_loops: Dictionary = {}
 ## [señal, función] de cada conexión hecha.
 var _connections: Array = []
 var _ring_side := GameAudio.SIDE_LEFT_CHANNEL
@@ -81,6 +85,8 @@ func attach_flight(level: FlightLevel, audio: GameAudio = null,
 ## Desconecta todo y no deja ningún efecto ni música sonando.
 func detach() -> void:
 	_presentation = false
+	_effects_muted = false
+	_held_loops.clear()
 	if is_instance_valid(music):
 		music.set_presentation(false)
 		music.detach()
@@ -97,17 +103,39 @@ func detach() -> void:
 
 
 ## A174: la escena dice si está en la presentación (tarjeta del acto). Mientras
-## dura, la música suena y los efectos no.
+## dura, la música suena; los efectos callan hasta open_effects().
 func set_presentation(active: bool) -> void:
 	_presentation = active
+	_effects_muted = active
 	if is_instance_valid(music):
 		music.set_presentation(active)
 	sync_pause()
+	if not active:
+		_play_held_loops()
+
+
+## A513: los efectos vuelven antes de que acabe la presentación.
+func open_effects() -> void:
+	_effects_muted = false
+	sync_pause()
+	_play_held_loops()
+
+
+func _play_held_loops() -> void:
+	var held := _held_loops.keys()
+	_held_loops.clear()
+	for sample: String in held:
+		play(sample)
 
 
 ## Reproduce la muestra pedida por la simulación (nombre de Fusion).
 func play(sample: String) -> void:
 	if not is_instance_valid(_audio) or SampleNames.is_music_sample(sample):
+		return
+	if _effects_muted:
+		# No se encolan: saldrían de golpe al abrir.
+		if SampleNames.LOOPED.has(sample):
+			_held_loops[sample] = true
 		return
 	var side := GameAudio.SIDE_CENTER_CHANNEL
 	if sample == SampleNames.RING:
@@ -118,19 +146,20 @@ func play(sample: String) -> void:
 
 
 func stop(sample: String) -> void:
+	_held_loops.erase(sample)
 	if is_instance_valid(_audio):
 		_audio.stop_sample(sample)
 
 
 ## Pausa o reanuda los efectos y la música según si el nivel avanza. En la
-## presentación (A174) el nivel está parado pero la música sigue: solo se
-## callan los efectos.
+## presentación (A174) la música sigue y los efectos quedan callados hasta
+## open_effects().
 func sync_pause() -> void:
 	if not is_instance_valid(_level) or not is_instance_valid(_audio):
 		return
 	var level_paused := _level.process_mode == Node.PROCESS_MODE_DISABLED \
 			or (_level.is_inside_tree() and not _level.can_process())
-	var effects_paused := level_paused or _presentation
+	var effects_paused := level_paused or _effects_muted
 	if effects_paused != _audio.effects_paused():
 		_audio.set_effects_paused(effects_paused)
 	if is_instance_valid(music):

@@ -181,6 +181,9 @@ var tick_count: int:
 		_tick_count = v
 		for w: RotateWheel in wheels:
 			w.step(maxi(v - 1, 0))
+## Tarjeta de acto encima (A513): el nivel corre, pero nada hiere al jugador,
+## no pierde aire y su reloj no avanza.
+var presenting := false
 ## Semilla del generador pseudoaleatorio del nivel (determinista para replays).
 var rng_seed := C.LEVEL_DEFAULT_RNG_SEED:
 	set(v):
@@ -568,6 +571,8 @@ func _step_player(p: Player) -> void:
 	if act_over:
 		p.super_form.revert()
 	p.step()
+	if presenting:
+		p.air_left = C.AIR_START
 
 
 ## G202 #1860: el reloj del acto se detiene con D == 1 (fin de acto).
@@ -635,7 +640,7 @@ func _step_pending_scores() -> void:
 ## mata al jugador por la vía normal y marca time_over para que _respawn
 ## reinicie su reloj a 0.
 func _step_act_times() -> void:
-	if _act_clock_stopped():
+	if _act_clock_stopped() or presenting:
 		return
 	if not zone.has_time:
 		return

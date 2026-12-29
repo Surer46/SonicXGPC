@@ -19,6 +19,9 @@ var view_size: Vector2i = DEFAULT_VIEW_SIZE
 var tick_count: int = 0
 var rng_seed: int = 1
 var auto_step: bool = true
+## Tarjeta de acto encima (A513): el nivel corre, pero peligros y jefe no
+## cuentan ticks, así atacan y dejan entrar al jugador cuando acaba.
+var presenting: bool = false
 var players: Array[FlightPlayer] = []
 var hazards: FlightModule = null
 var boss: FlightModule = null
@@ -178,7 +181,7 @@ func tick() -> void:
 				should_restart = true
 	if should_restart:
 		restart_level()
-	else:
+	elif not presenting:
 		if hazards != null:
 			hazards.tick(self, view_size, players)
 		if boss != null:
