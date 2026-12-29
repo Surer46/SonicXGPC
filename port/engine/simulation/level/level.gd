@@ -565,10 +565,11 @@ func _step_player(p: Player) -> void:
 	p.death_view_bottom = camera.view_y() + camera.screen_size().y if camera.target == p else -1
 	# Borde superior de la vista: techo del vuelo (también en arenas con la Y fija).
 	p.camera_top = camera.min_y
-	# A467: con el reloj parado por el fin de acto se vuelve a la normalidad.
+	# A526: al parar el reloj o aterrizar el letrero se vuelve a la normalidad.
 	var act_over := _act_clock_stopped()
-	p.super_allowed = not act_over and save_state.has_all_emeralds()
-	if act_over:
+	var super_ended := act_over or (act_end != null and act_end.signpost_landed())
+	p.super_allowed = not super_ended and save_state.has_all_emeralds()
+	if super_ended:
 		p.super_form.revert()
 	p.step()
 	if presenting:
