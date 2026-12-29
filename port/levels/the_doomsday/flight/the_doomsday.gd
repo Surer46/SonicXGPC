@@ -69,6 +69,8 @@ var with_audio := true
 var _level_audio: LevelAudio = null
 ## A167: solo la escena que se juega sola sigue a la ventana.
 var _follows_window := false
+## Entrada de quien juega; null si setup() trae la suya.
+var _human_input: HumanInput = null
 ## A244: dibujo y audio pendientes de montar detrás de la tarjeta.
 var _act_loader: ActLoader = null
 
@@ -101,15 +103,16 @@ func _process(_delta: float) -> void:
 			resize_view(view)
 	if is_staged_setup_complete():
 		return
-	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.DRIFT_END - 2:
+	if act_card != null and is_instance_valid(act_card) and act_card.tick >= ActCard.LEVEL_START_TICK - 2:
 		flush_staged_setup()
 		return
 	step_staged_setup()
 
 
-## El nivel espera a la tarjeta, pero el fondo ya se ve moverse detrás (A335).
+## Con el nivel aún parado el fondo ya se ve moverse detrás (A335); desde
+## LEVEL_START_TICK lo mueven los ticks del nivel.
 func _physics_process(_delta: float) -> void:
-	if backdrop != null and is_instance_valid(act_card) and act_card.tick < ActCard.END_TICK:
+	if backdrop != null and is_instance_valid(act_card) and act_card.tick < ActCard.LEVEL_START_TICK:
 		backdrop.tick()
 
 
@@ -227,7 +230,10 @@ func present_act() -> void:
 	act_card = TheDoomsdayActCard.start(self, level)
 	if act_card == null:
 		return
+	act_card.level_started.connect(flush_staged_setup)
+	act_card.exit_started.connect(_on_act_card_exit_started)
 	act_card.finished.connect(_on_act_card_finished)
+	_set_control(false)
 	if is_instance_valid(_level_audio):
 		_level_audio.set_presentation(true)
 	if is_instance_valid(touch_controls):
@@ -241,7 +247,18 @@ func _on_level_restarted() -> void:
 	present_act()
 
 
+func _on_act_card_exit_started() -> void:
+	if is_instance_valid(_level_audio):
+		_level_audio.open_effects()
+
+
+func _set_control(enabled: bool) -> void:
+	if _human_input != null:
+		_human_input.control_enabled = enabled
+
+
 func _on_act_card_finished() -> void:
+	_set_control(true)
 	flush_staged_setup()
 	# A245: la cinemática que sigue se carga mientras se juega.
 	LevelGate.prepare_ahead(DEATH_EGG_FALL_SCENE)
@@ -283,7 +300,9 @@ func _setup_simulation(p_screen: Vector2i, p_input: InputSource) -> bool:
 	add_child(level)
 	if not level.setup(view):
 		return false
-	player = level.add_player(p_input if p_input != null else HumanInput.new())
+	if p_input == null:
+		_human_input = HumanInput.new()
+	player = level.add_player(p_input if p_input != null else _human_input)
 	level.victory_finished.connect(_on_victory_finished)
 	return player != null
 

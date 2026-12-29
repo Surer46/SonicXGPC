@@ -14,6 +14,9 @@ var action_swap := &"character_swap"
 var action_super := &"super_transform"
 ## false: el botón de cambio no llega al jugador (lo decide quien lo asigna).
 var swap_enabled := true
+## false: no llega nada al jugador (A513). Las teclas se siguen leyendo, así que
+## al volver una dirección mantenida cuenta y un salto mantenido no dispara.
+var control_enabled := true
 
 var _jump_was_held := false
 ## Teclas y botones de salto apretados en el tick anterior, un bit por cada uno.
@@ -39,7 +42,7 @@ func poll() -> InputState:
 	var super_held := InputMap.has_action(action_super) and Input.is_action_pressed(action_super)
 	s.super_pressed = super_held and not _super_was_held
 	_super_was_held = super_held
-	return s
+	return s if control_enabled else InputState.new()
 
 
 ## Cada tecla o botón de la acción cuenta por separado, como A, B y C en Mega
