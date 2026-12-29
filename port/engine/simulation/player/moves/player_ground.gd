@@ -31,11 +31,21 @@ static func ground_step(p: Player, input: InputState) -> void:
 	p.y_sub += dy
 	if PlayerRamps.try_ramp(p):
 		return
-	if PlayerTerrain.angle_pos(p):
-		ground_substep_retry(p, x0, y0, angle0, dx, dy, false)
+	follow_ground(p, x0, y0, angle0, dx, dy, false)
 	floor_under_wall(p)
 	body_clip_guard(p, x0, y0, angle0, sink0)
 	slope_repel(p)
+
+
+## AnglePos tras moverse desde (x0, y0, angle0), con sus dos repeticiones en
+## pasos cortos: si queda hundido (A51) y si aun así se suelta o se para en una
+## curva (A507).
+static func follow_ground(p: Player, x0: int, y0: int, angle0: int, dx: int, dy: int, cap_roll_xsp: bool) -> void:
+	var gsp0 := p.gsp
+	if PlayerTerrain.angle_pos(p):
+		ground_substep_retry(p, x0, y0, angle0, dx, dy, cap_roll_xsp)
+	if not p.grounded or (p.gsp == 0 and gsp0 != 0):
+		TrackFollow.keep_on_track(p, x0, y0, angle0, gsp0)
 
 
 ## A51: si angle_pos descartó el ajuste por dist < GROUND_SNAP_MIN_DISTANCE
@@ -105,12 +115,12 @@ static func floor_under_wall(p: Player) -> void:
 ## centro del cuerpo dentro del sólido, se deshace el avance de este tick y se
 ## detiene como contra una pared. Una cabeza que apenas roza un techo bajo (menos
 ## de height_radius - BODY_CLIP_MARGIN px) sigue permitida, como en S2.
+## A507: si el paso largo se ha metido en una curva cerrada y en pasos cortos la
+## pista sigue, no se detiene.
 static func body_clip_guard(p: Player, x0: int, y0: int, angle0: int, sink0: int) -> void:
-	if not p.grounded or p.on_object or PlayerTerrain.round_quadrant(p.ground_angle) != 0:
+	if not _clips_body(p, sink0):
 		return
-	var sink := head_sink(p)
-	# Solo si se hunde más que antes de moverse: así, ya dentro, puede salir.
-	if sink < p.height_radius - C.BODY_CLIP_MARGIN or sink <= sink0:
+	if TrackFollow.keep_on_track(p, x0, y0, angle0, p.gsp) and not _clips_body(p, sink0):
 		return
 	p.x_sub = x0
 	p.y_sub = y0
@@ -120,6 +130,14 @@ static func body_clip_guard(p: Player, x0: int, y0: int, angle0: int, sink0: int
 	p.ysp = 0
 	p.gsp = 0
 	p.pushing = true
+
+
+static func _clips_body(p: Player, sink0: int) -> bool:
+	if not p.grounded or p.on_object or PlayerTerrain.round_quadrant(p.ground_angle) != 0:
+		return false
+	var sink := head_sink(p)
+	# Solo si se hunde más que antes de moverse: así, ya dentro, puede salir.
+	return sink >= p.height_radius - C.BODY_CLIP_MARGIN and sink > sink0
 
 
 ## Píxeles que la cabeza está hundida en el sólido (<= 0 si no). No toca _angle_slots.
