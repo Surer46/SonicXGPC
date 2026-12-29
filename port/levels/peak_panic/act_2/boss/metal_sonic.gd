@@ -318,7 +318,7 @@ func _step_bomb(level: Node, view: Rect2i) -> void:
 	if bomb["y"] > level.collision_map.height_px:
 		bomb = {}
 	elif level.collision_map != null and level.collision_map.is_solid_at(bomb["x"], bomb["y"] + C.METAL_BOMB_FOOT):
-		_explode(level, view)
+		_explode(level)
 
 
 ## #118/#119/#127/#128. La posición de Fusion es entera: cada tick trunca.
@@ -333,13 +333,13 @@ func _fall_bomb() -> void:
 
 
 ## #126: sacudida, sonido, explosión en la bomba, 5 restos en (0, 20) y onda.
-func _explode(level: Node, view: Rect2i) -> void:
+func _explode(level: Node) -> void:
 	var at := Vector2i(bomb["x"], bomb["y"])
 	bomb = {}
 	shake_ticks = C.METAL_SHAKE_TICKS
 	sound_requested.emit(C.METAL_SOUND_IMPACT)
-	if view.has_point(at):
-		effect_requested.emit(EXPLOSION_BIG, at)
+	# También si el suelo queda algo por debajo de la vista: cuesta abajo, la cámara llega a la explosión un momento después.
+	effect_requested.emit(EXPLOSION_BIG, at)
 	blast = {"x": at.x, "y": at.y}
 	var sy: int = at.y + C.METAL_DEBRIS_SPAWN_DY
 	for i in C.METAL_DEBRIS_COUNT:
@@ -372,7 +372,9 @@ func _step_debris(level: Node, view: Rect2i) -> void:
 		d["vy_5"] += C.METAL_DEBRIS_GRAVITY_5
 		d["y"] = floori(float(d["y_5"]) / C.METAL_DEBRIS_FIFTHS)
 		d["angle"] = (int(d["angle"]) + C.METAL_DEBRIS_SPIN) % C.METAL_DEBRIS_ANGLE_MOD
-		if d["y"] <= view.end.y + C.METAL_DEBRIS_MARGIN and d["y"] < level.collision_map.height_px:
+		# Por debajo de la vista solo se borra el que ya cae: el que sube puede entrar.
+		var below: bool = d["y"] > view.end.y + C.METAL_DEBRIS_MARGIN and d["vy_5"] > 0
+		if not below and d["y"] < level.collision_map.height_px:
 			keep.append(d)
 			if view.has_point(Vector2i(d["x"], d["y"])):
 				visible.append(d)
