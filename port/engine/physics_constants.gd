@@ -331,7 +331,8 @@ const MAX_CLIMB_PER_COLUMN := 4
 const TRACK_STEP_SUB := 4 * SUBPIXELS_PER_PIXEL
 ## A517: paso cuando el tick salió del techo (2 px): con 4 px el primer paso ya
 ## no pisa la parte convexa de la esquina del techo a la pared.
-const TRACK_CEILING_STEP_SUB := 2 * SUBPIXELS_PER_PIXEL
+## A522: también es el segundo intento de una curva hacia dentro que con 4 px falla.
+const TRACK_FINE_STEP_SUB := 2* SUBPIXELS_PER_PIXEL
 ## A507: giro máximo de la pista en un paso corto (unos 34°).
 const TRACK_MAX_TURN := 0x18
 ## A507: una curva hacia fuera solo se sigue si acaba más empinada que esto (45°).

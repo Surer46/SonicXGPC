@@ -25,9 +25,15 @@ static func keep_on_track(p: Player, x0: int, y0: int, angle0: int, gsp0: int) -
 	p.gsp = gsp0
 	p.grounded = true
 	var steps := _step_count(p)
-	if steps > 1 and _walk(p, steps, steps) and (_is_inward(p, angle0) or _ends_steep(angle0, p.ground_angle)):
-		_set_speed(p)
-		return true
+	if steps > 1:
+		var start := _save(p)
+		var on_track := _walk(p, steps, steps) and (_is_inward(p, angle0) or _ends_steep(angle0, p.ground_angle))
+		if not on_track:
+			_restore(p, start)
+			on_track = _walk_fine_inward(p, angle0, 0)
+		if on_track:
+			_set_speed(p)
+			return true
 	_restore(p, lost)
 	return false
 
@@ -42,14 +48,30 @@ static func curves_ahead(p: Player) -> bool:
 	var saved := _save(p)
 	var inward := _walk(p, steps, steps + 1) and _is_inward(p, angle0)
 	_restore(p, saved)
+	if not inward:
+		saved = _save(p)
+		inward = _walk_fine_inward(p, angle0, 1)
+		_restore(p, saved)
 	return inward
 
 
 ## Pasos cortos en que se reparte el tick: más cortos si se sale del techo.
 static func _step_count(p: Player) -> int:
 	var ceiling := absi(PlayerTerrain.sbyte(p.ground_angle)) > C.TRACK_WALL_SLOPE
-	var step := C.TRACK_CEILING_STEP_SUB if ceiling else C.TRACK_STEP_SUB
+	return _count_steps(p, C.TRACK_FINE_STEP_SUB if ceiling else C.TRACK_STEP_SUB)
+
+
+static func _count_steps(p: Player, step: int) -> int:
 	return (absi(p.gsp) + step - 1) / step
+
+
+## A522: en una curva de banda fina un paso de 4 px puede quedar hundido donde
+## uno de 2 px pasa. Segundo intento, solo para curvas hacia dentro que acaban
+## empinadas: sin eso cambian lomas de Final Fall 2 y muros en llano de Final
+## Fall 1. extra mira pasos de más.
+static func _walk_fine_inward(p: Player, angle0: int, extra: int) -> bool:
+	var steps := _count_steps(p, C.TRACK_FINE_STEP_SUB)
+	return _walk(p, steps, steps + extra) and _is_inward(p, angle0) and _ends_steep(angle0, p.ground_angle)
 
 
 ## Avanza count pasos de 1/steps de tick, con AnglePos en cada uno. False en
