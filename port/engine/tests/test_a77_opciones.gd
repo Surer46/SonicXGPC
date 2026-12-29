@@ -326,7 +326,7 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 	# A302: en depuración Tails es elegible y suma SWITCH.
 	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "swap", "reset"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)
-	if game_rows != ["super_stars", "tails_flight_cancel", "animation", "camera",
+	if game_rows != ["super_stars", "super_cancel", "tails_flight_cancel", "animation", "camera",
 			"background_style", "music_volume", "sfx_volume"]:
 		return "filas GAME: %s" % str(game_rows)
 	return true

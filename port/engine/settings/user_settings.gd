@@ -46,6 +46,7 @@ const KEY_CAMERA := "camera"
 const KEY_BACKGROUND_STYLE := "background_style"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_SUPER_STARS := "super_stars"
+const KEY_SUPER_CANCEL := "super_cancel"
 const KEY_TAILS_FLIGHT_CANCEL := "tails_flight_cancel"
 const KEY_MUSIC_VOLUME := "music_volume"
 const KEY_SFX_VOLUME := "sfx_volume"
@@ -124,6 +125,8 @@ var background_style: BackgroundStyle = BackgroundStyle.ORIGINAL
 ## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
+## El botón Super deja la forma Super en un salto (A520).
+var super_cancel: bool = false
 ## El botón de cambio corta el vuelo de Tails (A341).
 var tails_flight_cancel: bool = true
 var music_volume: int = DEFAULT_VOLUME
@@ -230,6 +233,7 @@ func reset_to_defaults() -> void:
 	background_style = BackgroundStyle.ORIGINAL
 	doomsday_form = DoomsdayForm.HYPER
 	super_stars = true
+	super_cancel = false
 	tails_flight_cancel = true
 	music_volume = DEFAULT_VOLUME
 	sfx_volume = DEFAULT_VOLUME
@@ -485,6 +489,11 @@ func _load_game_from(cfg: ConfigFile) -> void:
 		if typeof(raw_super_stars) == TYPE_BOOL:
 			super_stars = raw_super_stars
 
+	if cfg.has_section_key(SECTION_GAME, KEY_SUPER_CANCEL):
+		var raw_super_cancel: Variant = cfg.get_value(SECTION_GAME, KEY_SUPER_CANCEL)
+		if typeof(raw_super_cancel) == TYPE_BOOL:
+			super_cancel = raw_super_cancel
+
 	if cfg.has_section_key(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL):
 		var raw_flight_cancel: Variant = cfg.get_value(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL)
 		if typeof(raw_flight_cancel) == TYPE_BOOL:
@@ -655,6 +664,7 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 			BACKGROUND_STYLE_NAMES.find_key(background_style))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
+	cfg.set_value(SECTION_GAME, KEY_SUPER_CANCEL, super_cancel)
 	cfg.set_value(SECTION_GAME, KEY_TAILS_FLIGHT_CANCEL, tails_flight_cancel)
 	cfg.set_value(SECTION_GAME, KEY_MUSIC_VOLUME, sanitize_volume(music_volume))
 	cfg.set_value(SECTION_GAME, KEY_SFX_VOLUME, sanitize_volume(sfx_volume))

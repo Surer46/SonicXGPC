@@ -393,6 +393,7 @@ func _after_level_tick() -> void:
 	if hud != null:
 		hud.tick()
 	_sync_swap_use()
+	_sync_super_use()
 	_sync_camera_style()
 	_darken_death()
 
@@ -414,3 +415,11 @@ func _sync_swap_use() -> void:
 	touch_controls.set_swap_use(CharacterMoves.SwapUse.NONE if blocked else use)
 	if _human_input != null:
 		_human_input.swap_enabled = not blocked
+
+
+## A520: con SUPER CANCEL apagado, en forma Super el botón Super no llega al
+## jugador. El táctil lo esconde TouchControls.
+func _sync_super_use() -> void:
+	if _human_input != null:
+		_human_input.super_enabled = (not player.super_form.active
+				or UserSettings.active().super_cancel)

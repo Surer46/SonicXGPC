@@ -37,6 +37,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return "CLASSIC" if s.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
 		"super_stars":
 			return _on_off(s.super_stars)
+		"super_cancel":
+			return _on_off(s.super_cancel)
 		"tails_flight_cancel":
 			return _on_off(s.tails_flight_cancel)
 		"camera":
@@ -142,6 +144,8 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			)
 		"super_stars":
 			s.super_stars = not s.super_stars
+		"super_cancel":
+			s.super_cancel = not s.super_cancel
 		"tails_flight_cancel":
 			s.tails_flight_cancel = not s.tails_flight_cancel
 		"camera":
