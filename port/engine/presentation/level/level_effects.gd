@@ -156,14 +156,20 @@ const CHUNK_GRAVITY := 0.2
 const CHUNK_SPIN_DEG := 3
 ## #178: se destruye al pasar el fondo de la vista + 50.
 const CHUNK_BOTTOM_MARGIN := 50
+## Acto 1 #214-#217, Acto 2 #253-#255 (cualificador 52): trozos de hielo.
+## B = -3 - Random(8) px por tick, B += 0,2 cada tick, velocidad 2 + Random(7),
+## sin giro; se destruye al pasar el fondo de la vista + 50.
+const ICE_CHUNK_RISE_BASE := 3
+const ICE_CHUNK_RISE_SPREAD := 8
 
 # --- Efectos que piden los jefes y las escenas -------------------------------
-## effect_requested: nombre del objeto de Fusion -> [handle, anim].
+## effect_requested: nombre del objeto de Fusion -> [handle, anim] o
+## [handle, anim, with_debris] o [handle, anim, with_debris, KIND_CHUNK].
 const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4],
 	"Effects_Explosion01_no_debris": [424, 4, false], "Boss Explosion": [645, 0],
 	"crabexplode1": [1074, 0], "crabexplode 2": [1643, 0],
-	"freezeblockbreak1": [1513, 0], "freezeblockbreak2": [1455, 0],
-	"freezeblockbreak3": [1484, 0], "freezeblockbreak4": [1522, 0]}
+	"freezeblockbreak1": [1513, 0, false, KIND_CHUNK], "freezeblockbreak2": [1455, 0, false, KIND_CHUNK],
+	"freezeblockbreak3": [1484, 0, false, KIND_CHUNK], "freezeblockbreak4": [1522, 0, false, KIND_CHUNK]}
 ## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
 ## vista. Entra y sale desvanecéndose; véase BossFlash.
 const BOSS_FLASH_HANDLES := {9: 900, 10: 1176, 11: 1176, 12: 1574}
@@ -205,9 +211,10 @@ class Fx:
 	var yf := 0.0
 	var vx := 0.0
 	var vy_a := 0
-	## Velocidad vertical (px por tick) y ángulo (grados) de los trozos.
+	## Velocidad vertical (px por tick), ángulo (grados) y si gira el trozo.
 	var vy := 0.0
 	var angle := 0
+	var spin := true
 	## Ticks vividos (1 en el primero).
 	var age := 0
 	## Edad a la que se destruye (iconos).
@@ -249,6 +256,12 @@ var _shield_rect: ColorRect = null
 var _connected_players := {}
 ## Ticks que le quedan a la sacudida de las escenas de zona (solo dibujo).
 var _shake_ticks := 0
+## Precarga repartida de efectos (A508) detrás de la tarjeta de acto.
+var _preload_handles: Array[int] = []
+var _preload_frame_paths: Array[String] = []
+var _preload_frame_index := 0
+var _preload_handle_index := 0
+var _preload_textures: Array[Texture2D] = []
 
 
 func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of := Callable()) -> void:
@@ -390,6 +403,9 @@ func _step_shake() -> void:
 func _on_event_effect(effect_name: String, pos: Vector2i) -> void:
 	if EVENT_EFFECTS.has(effect_name):
 		var entry: Array = EVENT_EFFECTS[effect_name]
+		if entry.size() > 3 and entry[3] == KIND_CHUNK:
+			_spawn_chunk(entry[0], pos, ICE_CHUNK_RISE_BASE, ICE_CHUNK_RISE_SPREAD, false)
+			return
 		var with_debris: bool = entry[2] if entry.size() > 2 else true
 		_spawn(KIND_ONCE, entry[0], entry[1], pos, 0, with_debris)
 
@@ -520,18 +536,25 @@ func _on_block_shattered(block: CrumblingBlock) -> void:
 	var at: Vector2i = _hotspot_of.call(block)
 	var handles: Array = CHUNK_HANDLES.get(_level.frame_index, CHUNK_HANDLES[9])
 	for chunk: Array in CHUNKS:
-		var fx := _new_fx(handles[chunk[0]], 0, DIR_RIGHT)
-		if fx == null:
-			continue
-		var side := -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
-		fx.kind = KIND_CHUNK
-		fx.xf = float(at.x + chunk[1].x)
-		fx.yf = float(at.y + chunk[1].y)
-		fx.vx = side * float(CHUNK_SPEED_BASE + _rng.randi_range(0, CHUNK_SPEED_SPREAD - 1)) * FUSION_SPEED_TO_PX
-		fx.vy = -float(CHUNK_RISE_BASE + _rng.randi_range(0, CHUNK_RISE_SPREAD - 1))
-		fx.angle = _rng.randi_range(0, 359)
-		fx.sprite.visible = false
-		_timed.append(fx)
+		_spawn_chunk(handles[chunk[0]], at + chunk[1])
+
+
+## Trozo que salta y cae con gravedad CHUNK_GRAVITY hasta salir por abajo + 50.
+func _spawn_chunk(handle: int, at: Vector2i, rise_base := CHUNK_RISE_BASE,
+		rise_spread := CHUNK_RISE_SPREAD, spin := true) -> void:
+	var fx := _new_fx(handle, 0, DIR_RIGHT)
+	if fx == null:
+		return
+	var side := -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
+	fx.kind = KIND_CHUNK
+	fx.xf = float(at.x)
+	fx.yf = float(at.y)
+	fx.vx = side * float(CHUNK_SPEED_BASE + _rng.randi_range(0, CHUNK_SPEED_SPREAD - 1)) * FUSION_SPEED_TO_PX
+	fx.vy = -float(rise_base + _rng.randi_range(0, rise_spread - 1))
+	fx.spin = spin
+	fx.angle = _rng.randi_range(0, 359) if spin else 0
+	fx.sprite.visible = false
+	_timed.append(fx)
 
 
 ## Personaje de p (su ficha). Sin jugador, Sonic.
@@ -753,12 +776,13 @@ func _update(fx: Fx, spawned_trails: Array[Vector2i]) -> bool:
 				fx.xf += fx.vx
 				fx.yf += fx.vy
 				fx.vy += CHUNK_GRAVITY
-				fx.angle += CHUNK_SPIN_DEG
+				if fx.spin:
+					fx.angle += CHUNK_SPIN_DEG
 			if fx.yf > float(_view_bottom() + CHUNK_BOTTOM_MARGIN) or fx.age > DEBRIS_MAX_LIFE:
 				return false
 			pos = Vector2i(roundi(fx.xf), roundi(fx.yf))
 			# Fusion gira al revés que Godot.
-			fx.sprite.rotation = -deg_to_rad(fx.angle)
+			fx.sprite.rotation = -deg_to_rad(fx.angle) if fx.spin else 0.0
 		KIND_DEBRIS_EMITTER:
 			if fx.age > 1:
 				fx.xf += fx.vx
@@ -846,3 +870,120 @@ func _cull(fx: Fx, near_rect: Rect2i, culling: bool) -> void:
 func _release(fx: Fx) -> void:
 	remove_child(fx.sprite)
 	fx.sprite.free()
+
+
+# --- Precarga de efectos (A508) ----------------------------------------------
+
+## Handles de efectos que el acto puede pedir, filtrados a lo que exista en los
+## datos comunes o en la carpeta de arte de la zona del nivel.
+static func preload_handles_for(level: Level) -> Array[int]:
+	var result: Array[int] = []
+	if level == null or level.zone == null:
+		return result
+	var zone_dir: String = level.zone.assets_dir
+	var candidates: Array[int] = []
+	var seen := {}
+	var add := func(h: int) -> void:
+		if h >= 0 and not seen.has(h):
+			seen[h] = true
+			candidates.append(h)
+	for entry: Array in EVENT_EFFECTS.values():
+		add.call(int(entry[0]))
+	for h: int in [HANDLE_EXPLOSION, HANDLE_DEBRIS, HANDLE_DEBRIS_EMITTER,
+			HANDLE_TRAIL_EXPLOSION, HANDLE_MONITOR_EXPLOSION, HANDLE_POINTS,
+			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE]:
+		add.call(h)
+	for boss: BossActor in level.bosses:
+		if boss.has_method("extra_handles"):
+			for h: int in boss.call("extra_handles"):
+				add.call(h)
+	for o: ZoneObject in level.zone_objects:
+		for h: int in o.extra_handles():
+			add.call(h)
+	if level.zone_scenes != null:
+		for h: int in level.zone_scenes.call("extra_handles"):
+			add.call(h)
+	var shared_index := _index_json_objects(
+		PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
+	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR \
+		else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+	for h: int in candidates:
+		if shared_index.has(h) or zone_index.has(h):
+			result.append(h)
+	return result
+
+
+static func _index_json_objects(json: Variant) -> Dictionary:
+	var index := {}
+	if typeof(json) != TYPE_DICTIONARY:
+		return index
+	for o: Dictionary in (json as Dictionary).get("objects", []):
+		index[int(o.get("object_handle", -1))] = o
+	return index
+
+
+## Prepara la lista de texturas y handles de efectos a precargar para el acto.
+## Devuelve false si no hay nada que precargar.
+func begin_preload() -> bool:
+	_preload_handles.clear()
+	_preload_frame_paths.clear()
+	_preload_textures.clear()
+	_preload_frame_index = 0
+	_preload_handle_index = 0
+	if _level == null or not is_instance_valid(_level) or _level.zone == null:
+		return false
+	var zone_dir: String = _level.zone.assets_dir
+	_preload_handles = preload_handles_for(_level)
+	if _preload_handles.is_empty():
+		return false
+	var shared_index := _index_json_objects(
+		PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
+	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR \
+		else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+	var seen_paths := {}
+	for h: int in _preload_handles:
+		var obj: Dictionary = shared_index.get(h, {})
+		var img_dir := PlayerAnimationData.IMAGES_DIR
+		if obj.is_empty():
+			obj = zone_index.get(h, {})
+			img_dir = zone_dir.path_join("images")
+		for a: Dictionary in obj.get("animations", []):
+			for d: Dictionary in a.get("directions", []):
+				for f in d.get("frames", []):
+					var path := img_dir.path_join("%d.png" % int(f))
+					if not seen_paths.has(path):
+						seen_paths[path] = true
+						_preload_frame_paths.append(path)
+	return true
+
+
+## Avanza la precarga hasta agotar budget_usec. Primero carga cada textura
+## individualmente (para que ningún paso cargue una animación entera de golpe)
+## y después arma los PlayerAnimationData y los deja en caché.
+func step_preload(budget_usec: int = 4000) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while _preload_frame_index < _preload_frame_paths.size():
+		var path := _preload_frame_paths[_preload_frame_index]
+		_preload_frame_index += 1
+		var tex: Texture2D = load(path)
+		if tex != null:
+			_preload_textures.append(tex)
+		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+			return false
+	while _preload_handle_index < _preload_handles.size():
+		var h := _preload_handles[_preload_handle_index]
+		_preload_handle_index += 1
+		if _level != null and _level.zone != null:
+			PlayerAnimationData.for_zone_object(h, _level.zone.assets_dir)
+		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+			return false
+	_preload_textures.clear()
+	_preload_frame_paths.clear()
+	_preload_handles.clear()
+	return true
+
+
+## Termina la precarga pendiente de una vez.
+func finish_preload() -> void:
+	while not step_preload(0):
+		pass

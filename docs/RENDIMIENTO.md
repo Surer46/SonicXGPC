@@ -1,0 +1,64 @@
+# Rendimiento
+
+Registro de los problemas de rendimiento (Zuy, 2026-12-27). Un solo problema de estos vuelve injugable un acto y tapa los demás errores, así que se anota en cuanto se ve y se corrige antes que el contenido nuevo.
+
+**Meta:** 60 fps. Un paso del juego tiene 16,7 ms en total. En la PC de Zuy cada acto debe quedar por debajo de 4 ms por paso: en el Poco F7 con la versión debug cuesta cerca del doble.
+
+**Por qué cae tanto en el teléfono:** si un paso tarda más de 16,7 ms, el motor corre hasta 8 pasos por imagen para ponerse al día y no lo consigue. Con 20 ms por paso el resultado son 5 a 12 fps constantes, no tirones.
+
+**Cada entrada lleva:** dónde se ve, medida antes, causa, tarea y medida después (en la PC y en el teléfono).
+
+## Abiertos
+
+- [ ] **R1. Peak Panic, Actos 1 y 2: la vista repasa el humo de todos los respiraderos** (2026-12-27; T468)
+  - Antes, en la PC: 10 a 12 ms por paso en el Acto 1 y 6 a 8 en el Acto 2 (Final Fall 2: 2 a 3).
+  - Antes, en el Poco F7 (debug), Acto 1 y quieto al inicio: 4 a 12 fps.
+  - Causa: `LevelObjectsView._put_zone_objects` pide sus piezas a todos los objetos de zona, aunque estén lejos o descargados; los 17 `icer` entregan 32 huecos de humo cada uno, 544 por paso.
+  - Después, en la PC (18:53, los tres actos seguidos en la misma medida): 3,0 ms el Acto 1, 4,3 el Acto 2 y 2,4 Final Fall 2. El dibujo es idéntico: 1890 pasos comparados. En el Poco F7 (debug, 19:03 a 19:06, Acto 1 jugando): 60 fps en 87 de 90 muestras. Falta el Acto 2 en el teléfono.
+- [ ] **R2. Ninguna prueba avisa de un acto demasiado caro** (2026-12-27; A477)
+  - R1 pasó las 2014 pruebas y llegó al teléfono: solo comprobaban que el juego hace lo correcto, no cuánto cuesta.
+
+## Cerrados
+
+(ninguno)
+- **Por medir:** `FangBoss._step_rejections` (Final Fall 1, heredado por los demás Fang) arma dos cajas por jugador y tick aunque la arena esté lejos. Coste pequeño; aún sin medir (aviso de T450).
+- **R2 (abierto, 2026-12-27):** en Wood Works, objetos que nunca se descargan entregan piezas lejos de la cámara: 36 por tick en el Acto 1 y 49 en el Acto 2 (`water_slide`, `bobbing_pieces`, `conveyor`, `lift_chamber`, `blades`). Medido por `test_a477`. Encargado en A486. Falta medir los dos actos en el teléfono.
+- **Por medir (A479):** el tinte del agua (`level_water_view.gd`) mezcla toda la pantalla cuando el jugador está sumergido. Medir los fps en el Poco bajo el agua de Peak Panic.
+
+- [ ] **Explosiones con pedazos repetidos (2026-12-28, visto en T496):** cada `Effects_Explosion01` del port crea 3 `Explosion 2` y 3 `starl 3`; en el original (F9 #2143, F10 #2070, F12 #2511) la condición lleva «una sola vez» y, si las explosiones se encadenan, los pedazos salen solo con la primera. En la bomba de Metal Sonic se corrige en T496 (411 efectos vivos, 5,7 ms de media por tick en PC contra 2,9). Falta medir y decidir en los finales de jefe, donde también se encadenan: quitarlos cambia cómo se ven, y eso lo decide Zuy.
+
+## A508: Precarga de efectos detrás de la tarjeta de acto
+
+Fecha: 2026-12-28. Entorno: PC (Windows, Godot 4.7.2 headless, resolución lógica 428x240, `--script`).
+
+### Antes y después en Peak Panic
+
+| Acto | Métrica | Antes | Después |
+| --- | --- | ---: | ---: |
+| Peak Panic Acto 1 | Tick más largo (primeros 300 ticks / 5 s) | 4.81 ms (tick 0) | 8.02 ms (tick 227) |
+| Peak Panic Acto 1 | Primera explosión (`Effects_Explosion01`) | 157.72 ms | 1.78 ms |
+| Peak Panic Acto 1 | Segunda explosión (`Effects_Explosion01`) | 1.27 ms | 1.11 ms |
+| Peak Panic Acto 2 | Tick más largo (primeros 300 ticks / 5 s) | 35.05 ms (tick 245) | 13.96 ms (tick 245) |
+| Peak Panic Acto 2 | Primera bomba de Metal Sonic (`_explode`) | 86.79 ms | 5.10 ms |
+| Peak Panic Acto 2 | Segunda bomba de Metal Sonic (`_explode`) | 2.49 ms | 3.57 ms |
+
+### Coste de la etapa de precarga (`EFFECTS_PRELOAD_BEGIN` / `EFFECTS_PRELOAD_STEP`)
+
+Presupuesto: `ActLoader.STEP_BUDGET_USEC = 5000` (5 ms). Medición en frío (antes de que ningún efecto se haya disparado):
+
+| Acto | `begin_preload()` | Pasos | Total | Paso más largo |
+| --- | ---: | ---: | ---: | ---: |
+| Peak Panic Acto 1 | 2.47 ms | 12 | 69.99 ms | 6.37 ms (paso 5) |
+| Peak Panic Acto 2 | 2.63 ms | 20 | 112.10 ms | 6.96 ms (paso 8) |
+
+Todos los pasos nuevos quedan por debajo del tope de 8 ms en PC.
+
+### Qué se precarga
+
+Solo lo que exista en el arte común (`PlayerAnimationData.ANIMATIONS_PATH`) o en la carpeta de arte de la zona del nivel:
+- `LevelEffects.EVENT_EFFECTS` (explosiones, restos de cangrejo y trozos de hielo).
+- Explosiones y sus restos (`424`, `922`, `1047`, `913`, `456`, `1069`).
+- `PhysicsC.METAL_BLAST_HANDLE` (`1729`) y `PhysicsC.METAL_DEBRIS_HANDLE` (`1734`).
+- `extra_handles()` declarados por jefes (si el método existe), objetos de zona (`ZoneObject`) y escenas de zona (`zone_scenes`).
+
+La carga se reparte en dos fases: primero las texturas PNG individuales por cuadro y después `PlayerAnimationData.for_zone_object()`, sin nombrar ninguna zona en el motor.
