@@ -42,8 +42,7 @@ static func _detonate_at(lv: Level, metal: BossActor, at: Vector2i) -> void:
 	metal.bomb = {"dropped": true, "rel_x": at.x - lv.camera.cam_x,
 		"rel_y": at.y - lv.camera.view_y(), "x": at.x, "y": at.y,
 		"vy_5": 0, "spin_5": 0, "angle_5": 0, "angle": 0}
-	var view := Rect2i(Vector2i(lv.camera.cam_x, lv.camera.view_y()), lv.camera.screen_size())
-	metal._explode(lv, view)
+	metal._explode(lv)
 
 
 ## #126: 1 Effects_Explosion01 en el centro de la bomba y 5 bossmash 11 en (0, 20),
