@@ -326,6 +326,13 @@ const WALL_PUSH_OUT_MAX_PX := 14
 ## siga siendo una superficie por la que se sube (unos 76°) y no una pared.
 ## Menos que la altura del sensor de empuje sobre los pies (6 px rodando).
 const MAX_CLIMB_PER_COLUMN := 4
+## A507: paso corto con el que se repite un tick que se suelta o choca en una
+## curva cerrada (4 px).
+const TRACK_STEP_SUB := 4 * SUBPIXELS_PER_PIXEL
+## A507: giro máximo de la pista en un paso corto (unos 34°).
+const TRACK_MAX_TURN := 0x18
+## A507: una curva hacia fuera solo se sigue si acaba más empinada que esto (45°).
+const TRACK_STEEP_SLOPE := 0x20
 ## Salto: dirección = ángulo - 0x40 (perpendicular al suelo). Techo = ángulo + 0x80.
 
 # --- Aterrizaje (SPG: Air State, "Reacquisition of the ground"; Sonic 2) -------
