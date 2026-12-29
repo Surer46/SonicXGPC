@@ -461,10 +461,14 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 		_spawn(KIND_ONCE, HANDLE_DUST, ANIM_DUST, _dust_sprite_dir(motion["dir"]),
 			_foot_relative_pos(p, offset), motion["vel"], z, p)
 	elif effect_name == PlayerShieldMoves.FIRE_EFFECT:
+		if _powerups_hidden(p):
+			return
 		var pid := p.get_instance_id()
 		_fire_dash_ticks[pid] = 0
 		_fire_dash_dir[pid] = dir
 	elif effect_name == PlayerShieldMoves.LIGHTNING_EFFECT:
+		if _powerups_hidden(p):
+			return
 		_spawn_lightning_stars(p, z)
 
 
@@ -579,10 +583,14 @@ func _watch_spindash(p: Player, z_off := 0) -> void:
 		Vector2i(p.pixel_x() + offset_x, y), Z_FRONT + z_off)
 
 
+## Escudos/habilidades ocultos en Super (A525) o con invencibilidad (#2299).
+static func _powerups_hidden(p: Player) -> bool:
+	return p.super_form.active or p.invincible
+
 ## Escudos alrededor de Sonic (F9 G116-G119 #991-#1034; habilidades F10 #931-#963).
 func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 	var pid := p.get_instance_id()
-	if p.dead or p.shield != PlayerHealth.SHIELD_FIRE or p.grounded:
+	if p.dead or p.shield != PlayerHealth.SHIELD_FIRE or p.grounded or _powerups_hidden(p):
 		_fire_dash_ticks.erase(pid)
 		_fire_dash_dir.erase(pid)
 	elif _fire_dash_ticks.has(pid):
@@ -591,10 +599,7 @@ func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 		if t > FIRE_DASH_MIN_TICKS and p.ysp <= 0:
 			_fire_dash_ticks.erase(pid)
 			_fire_dash_dir.erase(pid)
-	if p.dead or p.shield == PlayerHealth.SHIELD_NONE:
-		return
-	# #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
-	if p.invincible:
+	if p.dead or p.shield == PlayerHealth.SHIELD_NONE or _powerups_hidden(p):
 		return
 	var base := Vector2i(p.pixel_x(), p.pixel_y())
 	var rolling_anim := cur_anim == PlayerAnimator.ANIM_ROLL
@@ -625,9 +630,10 @@ func _watch_shield(p: Player, cur_anim: int, z_off := 0) -> void:
 				base + off, Z_FRONT + z_off)
 
 
-## Estrellas de invencibilidad (F9 G149 #1201-#1203).
+## Estrellas de invencibilidad (F9 G149 #1201-#1203) y brillo de la forma
+## Super (evento #2324, A525). Una sola cadencia si coinciden ambas.
 func _watch_invincibility(p: Player, pid: int, z_off := 0) -> void:
-	if not p.invincible or p.dead:
+	if not (p.invincible or SuperSkin.is_drawn(p)) or p.dead:
 		_invincible_ticks[pid] = 0
 		return
 	var t: int = _invincible_ticks.get(pid, 0) + 1
