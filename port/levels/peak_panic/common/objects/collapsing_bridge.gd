@@ -19,6 +19,13 @@ var collapsed := false
 var debris: Array[Dictionary] = []
 
 
+func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	if collapsed:
+		mark_gone_keeping_state(camera_x, view_width)
+	else:
+		super.mark_obj_gone(camera_x, view_width)
+
+
 static func claim(inert: Array, _params: Dictionary) -> Array:
 	var out: Array = []
 	var keep: Array = []

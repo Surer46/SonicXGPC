@@ -32,6 +32,18 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	update_near_view(camera_x, view_width)
 
 
+## Descarga y recarga sin restablecer el estado propio del objeto.
+func mark_gone_keeping_state(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
+	var out := out_of_range(spawn_x, camera_x, view_width)
+	if loaded and out:
+		loaded = false
+		_standing.clear()
+		_pushing.clear()
+	elif not loaded and not out:
+		loaded = true
+	update_near_view(camera_x, view_width)
+
+
 ## Actualiza near_view usando el tramo horizontal [left_x, right_x] donde se
 ## dibuja el objeto.
 func update_near_view(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
