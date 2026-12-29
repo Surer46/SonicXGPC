@@ -24,7 +24,8 @@ func test_preajustes_de_la_demo() -> Variant:
 	var errors: Array = []
 	var pc := _preset(cfg, "Demo PC")
 	var android := _preset(cfg, "Demo Android")
-	if pc == "" or android == "":
+	var android32 := _preset(cfg, "Demo Android 32")
+	if pc == "" or android == "" or android32 == "":
 		return "faltan los preajustes «Demo PC» o «Demo Android»"
 	for section: String in [pc, android]:
 		_expect(errors, section + " include", cfg.get_value(section, "include_filter", ""), "*.json, *.sxr")
@@ -53,6 +54,16 @@ func test_preajustes_de_la_demo() -> Variant:
 			wanted = "Sonic XG+ Classic"
 		if cfg.has_section_key(demo, key):
 			_expect(errors, "Android " + key, cfg.get_value(demo, key), wanted)
+	var android_options := android + ".options"
+	var android32_options := android32 + ".options"
+	_expect(errors, "claves Android 32", cfg.get_section_keys(android32_options), cfg.get_section_keys(android_options))
+	for key in cfg.get_section_keys(android_options):
+		var wanted32: Variant = cfg.get_value(android_options, key)
+		if key == "architectures/armeabi-v7a":
+			wanted32 = true
+		elif key == "architectures/arm64-v8a":
+			wanted32 = false
+		_expect(errors, "Android 32 " + key, cfg.get_value(android32_options, key), wanted32)
 	return _result(errors)
 
 
