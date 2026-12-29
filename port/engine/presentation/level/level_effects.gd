@@ -231,6 +231,8 @@ var _hotspot_of := Callable()
 var _handle_of := Callable()
 ## Callable(int image_id, Texture2D fallback) -> Texture2D: textura final.
 var _texture_of := Callable()
+## Callable(int handle) -> PlayerAnimationData: caché compartida con LevelObjectsView.
+var _data_of := Callable()
 ## Sprites que copian un elemento vivo del motor (destellos y restos).
 var _mirrors: Array = []
 var _pass := 0
@@ -264,11 +266,13 @@ var _preload_handle_index := 0
 var _preload_textures: Array[Texture2D] = []
 
 
-func setup(level: Level, hotspot_of: Callable, handle_of: Callable, texture_of := Callable()) -> void:
+func setup(level: Level, hotspot_of: Callable, handle_of: Callable,
+		texture_of := Callable(), data_of := Callable()) -> void:
 	_level = level
 	_hotspot_of = hotspot_of
 	_handle_of = handle_of
 	_texture_of = texture_of
+	_data_of = data_of
 	_rng.seed = VISUAL_RNG_SEED
 	_connected_players.clear()
 	_connect_signals()
@@ -813,7 +817,9 @@ static func _steps(d: PlayerAnimationData.Direction, ticks: int) -> int:
 func _direction(handle: int, anim: int, direction: int) -> PlayerAnimationData.Direction:
 	var key := handle * 1000000 + anim * 1000 + direction
 	if not _cache.has(key):
-		var data := PlayerAnimationData.for_zone_object(handle, _level.zone.assets_dir)
+		var data: PlayerAnimationData = _data_of.call(handle) if _data_of.is_valid() else null
+		if data == null:
+			data = PlayerAnimationData.for_zone_object(handle, _level.zone.assets_dir)
 		var d: PlayerAnimationData.Direction = null
 		if data != null and data.has_animation(anim):
 			d = data.get_direction(anim, direction)
@@ -874,9 +880,8 @@ func _release(fx: Fx) -> void:
 
 # --- Precarga de efectos (A508) ----------------------------------------------
 
-## Handles de efectos que el acto puede pedir, filtrados a lo que exista en los
-## datos comunes o en la carpeta de arte de la zona del nivel.
-static func preload_handles_for(level: Level) -> Array[int]:
+## Handles de efectos que el acto puede pedir (comunes o de su zona).
+static func preload_handles_for(level: Level, handle_of := Callable()) -> Array[int]:
 	var result: Array[int] = []
 	if level == null or level.zone == null:
 		return result
@@ -885,31 +890,38 @@ static func preload_handles_for(level: Level) -> Array[int]:
 	var seen := {}
 	var add := func(h: int) -> void:
 		if h >= 0 and not seen.has(h):
-			seen[h] = true
-			candidates.append(h)
-	for entry: Array in EVENT_EFFECTS.values():
-		add.call(int(entry[0]))
+			seen[h] = true; candidates.append(h)
+	for entry: Array in EVENT_EFFECTS.values(): add.call(int(entry[0]))
 	for h: int in [HANDLE_EXPLOSION, HANDLE_DEBRIS, HANDLE_DEBRIS_EMITTER,
 			HANDLE_TRAIL_EXPLOSION, HANDLE_MONITOR_EXPLOSION, HANDLE_POINTS,
-			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE]:
-		add.call(h)
+			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE]: add.call(h)
+	if not level.giant_rings.is_empty():
+		add.call(int(SPARKLEGOLD_HANDLES.get(level.frame_index, -1)))
+		var by_id := {}
+		if not handle_of.is_valid() and level.has_layout:
+			var ld: Variant = LevelDataCache.get_json(level.layout_path)
+			if typeof(ld) == TYPE_DICTIONARY:
+				for e: Dictionary in (ld as Dictionary).get("objects", []): by_id[int(e["id"])] = int(e["object_handle"])
+		for r: GiantRing in level.giant_rings:
+			add.call(int(handle_of.call(r.id)) if handle_of.is_valid() else int(by_id.get(r.id, -1)))
+	if level.act_end != null: add.call(HANDLE_SIGN_SPARKLE)
+	if not level.knux_rocks.is_empty(): add.call(HANDLE_ROCK_CHUNK)
+	if level.platforms.any(func(o: LevelObject) -> bool: return o is CrumblingBlock):
+		for ch_h: Variant in CHUNK_HANDLES.get(level.frame_index, []): add.call(int(ch_h))
+	if not level.wheels.is_empty():
+		for spoke: Array in WHEEL_SPOKES: add.call(int(spoke[0]))
+		add.call(HANDLE_ROTATE_BLOCK)
 	for boss: BossActor in level.bosses:
 		if boss.has_method("extra_handles"):
-			for h: int in boss.call("extra_handles"):
-				add.call(h)
+			for h: int in boss.call("extra_handles"): add.call(h)
 	for o: ZoneObject in level.zone_objects:
-		for h: int in o.extra_handles():
-			add.call(h)
+		for h: int in o.extra_handles(): add.call(h)
 	if level.zone_scenes != null:
-		for h: int in level.zone_scenes.call("extra_handles"):
-			add.call(h)
-	var shared_index := _index_json_objects(
-		PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
-	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR \
-		else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+		for h: int in level.zone_scenes.call("extra_handles"): add.call(h)
+	var shared_index := _index_json_objects(PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
+	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
 	for h: int in candidates:
-		if shared_index.has(h) or zone_index.has(h):
-			result.append(h)
+		if shared_index.has(h) or zone_index.has(h): result.append(h)
 	return result
 
 
@@ -925,36 +937,30 @@ static func _index_json_objects(json: Variant) -> Dictionary:
 ## Prepara la lista de texturas y handles de efectos a precargar para el acto.
 ## Devuelve false si no hay nada que precargar.
 func begin_preload() -> bool:
-	_preload_handles.clear()
-	_preload_frame_paths.clear()
-	_preload_textures.clear()
-	_preload_frame_index = 0
-	_preload_handle_index = 0
-	if _level == null or not is_instance_valid(_level) or _level.zone == null:
-		return false
+	_preload_handles.clear(); _preload_frame_paths.clear(); _preload_textures.clear()
+	_preload_frame_index = 0; _preload_handle_index = 0
+	if _level == null or not is_instance_valid(_level) or _level.zone == null: return false
 	var zone_dir: String = _level.zone.assets_dir
-	_preload_handles = preload_handles_for(_level)
-	if _preload_handles.is_empty():
-		return false
-	var shared_index := _index_json_objects(
-		PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
-	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR \
-		else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+	_preload_handles = preload_handles_for(_level, _handle_of)
+	if _preload_handles.is_empty(): return false
+	var shared_index := _index_json_objects(PlayerAnimationData._read_json(PlayerAnimationData.ANIMATIONS_PATH))
+	var zone_index := {} if zone_dir == PlayerAnimationData.SHARED_DIR else _index_json_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
+	var pending: Array[int] = []
 	var seen_paths := {}
 	for h: int in _preload_handles:
+		# Si LevelObjectsView ya cargó el objeto, reutiliza su caché sin duplicarlo.
+		if _data_of.is_valid() and _data_of.call(h) != null: continue
+		pending.append(h)
 		var obj: Dictionary = shared_index.get(h, {})
 		var img_dir := PlayerAnimationData.IMAGES_DIR
-		if obj.is_empty():
-			obj = zone_index.get(h, {})
-			img_dir = zone_dir.path_join("images")
+		if obj.is_empty(): obj = zone_index.get(h, {}); img_dir = zone_dir.path_join("images")
 		for a: Dictionary in obj.get("animations", []):
 			for d: Dictionary in a.get("directions", []):
 				for f in d.get("frames", []):
 					var path := img_dir.path_join("%d.png" % int(f))
-					if not seen_paths.has(path):
-						seen_paths[path] = true
-						_preload_frame_paths.append(path)
-	return true
+					if not seen_paths.has(path): seen_paths[path] = true; _preload_frame_paths.append(path)
+	_preload_handles = pending
+	return not _preload_handles.is_empty()
 
 
 ## Avanza la precarga hasta agotar budget_usec. Primero carga cada textura
