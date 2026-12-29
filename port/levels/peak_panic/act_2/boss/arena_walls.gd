@@ -1,7 +1,6 @@
 extends ZoneObject
-## Paredes `Active 18` de la arena de Eggman en el Acto 2: ocultas y apagadas al
-## empezar (#2344) y encendidas con menos de 3 golpes restantes (#2388), hasta
-## vencerlo.
+## Paredes invisibles `Active 18` de la arena de Eggman en el Acto 2: apagadas al
+## empezar (#2344) y sólidas con menos de 3 golpes restantes (#2388), hasta vencerlo.
 ##
 ## En LevelObject `x`, `y` guardan el centro de la caja; `visible_parts()`
 ## devuelve el hotspot, que es su esquina superior izquierda.
@@ -50,7 +49,7 @@ func step(level: Node) -> void:
 
 func visible_parts() -> Array:
 	return [{"key": get_instance_id(), "id": id, "x": x - C.ARENA_WALL_SIZE.x / 2,
-		"y": y - C.ARENA_WALL_SIZE.y / 2, "shown": enabled}]
+		"y": y - C.ARENA_WALL_SIZE.y / 2, "shown": false}]
 
 
 func reset_spawn() -> void:
