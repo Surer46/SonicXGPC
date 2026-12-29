@@ -15,8 +15,8 @@ const C = preload("res://engine/physics_constants.gd")
 ## El paso que salió de (x0, y0, angle0) con la velocidad gsp0 ha fallado: se ha
 ## soltado o se va a parar hundido. Si en pasos cortos la pista sigue, lo deja al
 ## final de ese recorrido y devuelve true: en las curvas hacia dentro y en las de
-## fuera que acaban empinadas (más de 45° y no menos que al empezar). Si no, no
-## toca nada: en cimas de lomas y puntas de rampa sale volando, como en Sonic 2.
+## fuera que acaban empinadas (_ends_steep). Si no, no toca nada: en cimas de
+## lomas y puntas de rampa sale volando, como en Sonic 2.
 static func keep_on_track(p: Player, x0: int, y0: int, angle0: int, gsp0: int) -> bool:
 	var lost := _save(p)
 	p.x_sub = x0
@@ -45,9 +45,11 @@ static func curves_ahead(p: Player) -> bool:
 	return inward
 
 
-## Pasos cortos en que se reparte el tick.
+## Pasos cortos en que se reparte el tick: más cortos si se sale del techo.
 static func _step_count(p: Player) -> int:
-	return (absi(p.gsp) + C.TRACK_STEP_SUB - 1) / C.TRACK_STEP_SUB
+	var ceiling := absi(PlayerTerrain.sbyte(p.ground_angle)) > C.TRACK_WALL_SLOPE
+	var step := C.TRACK_CEILING_STEP_SUB if ceiling else C.TRACK_STEP_SUB
+	return (absi(p.gsp) + step - 1) / step
 
 
 ## Avanza count pasos de 1/steps de tick, con AnglePos en cada uno. False en
@@ -76,9 +78,13 @@ static func _is_inward(p: Player, angle0: int) -> bool:
 	return turn * signi(p.gsp) < 0
 
 
+## True si la pista acaba empinada: más de 45° y no menos que al empezar. Desde
+## el techo la inclinación baja al llegar a la pared, así que allí basta con que
+## no baje de la vertical.
 static func _ends_steep(angle0: int, angle1: int) -> bool:
 	var slope := absi(PlayerTerrain.sbyte(angle1))
-	return slope > C.TRACK_STEEP_SLOPE and slope >= absi(PlayerTerrain.sbyte(angle0))
+	var start := mini(absi(PlayerTerrain.sbyte(angle0)), C.TRACK_WALL_SLOPE)
+	return slope > C.TRACK_STEEP_SLOPE and slope >= start
 
 
 static func _save(p: Player) -> Array:

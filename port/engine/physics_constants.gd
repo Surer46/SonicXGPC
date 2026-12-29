@@ -329,10 +329,16 @@ const MAX_CLIMB_PER_COLUMN := 4
 ## A507: paso corto con el que se repite un tick que se suelta o choca en una
 ## curva cerrada (4 px).
 const TRACK_STEP_SUB := 4 * SUBPIXELS_PER_PIXEL
+## A517: paso cuando el tick salió del techo (2 px): con 4 px el primer paso ya
+## no pisa la parte convexa de la esquina del techo a la pared.
+const TRACK_CEILING_STEP_SUB := 2 * SUBPIXELS_PER_PIXEL
 ## A507: giro máximo de la pista en un paso corto (unos 34°).
 const TRACK_MAX_TURN := 0x18
 ## A507: una curva hacia fuera solo se sigue si acaba más empinada que esto (45°).
 const TRACK_STEEP_SLOPE := 0x20
+## A517: inclinación de la vertical (90°). A una curva hacia fuera que venía del
+## techo le basta con acabar así, aunque sea menos empinada que al empezar.
+const TRACK_WALL_SLOPE := 0x40
 ## Salto: dirección = ángulo - 0x40 (perpendicular al suelo). Techo = ángulo + 0x80.
 
 # --- Aterrizaje (SPG: Air State, "Reacquisition of the ground"; Sonic 2) -------

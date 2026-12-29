@@ -1536,3 +1536,18 @@ Guion completo en `docs/eventos/death-egg-fall.md` (A100). Defectos y decisiones
 | `#95`–`#101` (`D1`–`D6`) | Los 6 trozos se mueven desde el tick 0, mientras Super Sonic aún baja. | Como en el original (es lo que se ve). | - [x] Orquestador |
 | `#113` (tecla P) | Con Knuckles salta a Final Fall 1 y se salta su cinemática (frame 47). | Pendiente hasta portar a Knuckles: saltar debe llevar al mismo destino que el final normal. | - [ ] Orquestador (al portar Knuckles) |
 | `#52` (nubes) | El ancho de la nube sale de `XLeft − ActionY`. | Recolocación horizontal con el ancho real del sprite. | - [x] Orquestador |
+
+## A517: esquina del techo a la pared y sueltas que quedan (2026-12-28)
+
+Arreglado en `TrackFollow` (Wood Works 1, curvas de (4608, 622) y (6782, 1054)). El paso de 2 px solo se usa cuando el tick sale del techo (inclinación de más de 90°): con 2 px en todas partes dejaban de lanzar lomas de Final Fall 2.
+
+Sitios del barrido donde Sonic aún se suelta con la pista girando hacia dentro. No se cambian:
+
+| Clase | Sitios (acto: punto, ángulo) |
+|---|---|
+| Pared recta al pie de una cuesta de 45°, yendo a la izquierda (esquina) | WW1 (7336, 1424), (7463, 718); WW2 (3514, 1482), (5675, 2065); PP2 (24953, 5791). Ángulo 16–19 a 45 o 64. |
+| La misma esquina en espejo, yendo a la derecha | WW1 (8021, 1054); WW2 (6423, 1585), (10008, 1407); PP2 (15588, 5577). Ángulo 236–240 a 192. |
+| Punta | WW1 (8757, 1003), ángulo 237 a 0; FF1 (9061, 618), ángulo 240 a 0. |
+| Curva, caso aislado (una velocidad) | PP2 (17787, 4543), banda fina, ángulo 227 a 192. Pendiente si se ve al jugar. |
+
+Las demás sueltas con giro del barrido son hacia fuera (puntas, lomas y bordes).
