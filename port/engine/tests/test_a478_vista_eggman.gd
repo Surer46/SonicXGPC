@@ -13,7 +13,7 @@ func test_scale_y_y_handle_del_destello() -> Variant:
 		scene.free()
 		return "Wood Works Acto 1 sin objects_view"
 	var errors := ""
-	var part := {"key": "a478_scale", "handle": 2024, "layer": 0, "x": 0, "y": 0,
+	var part := {"key": "a478_scale", "handle": 1176, "layer": 0, "x": 0, "y": 0,
 			"scale_y": 3.0}
 	var drawn: LevelObjectsView.Entry = view._put_part(part, true)
 	if drawn == null or not is_equal_approx(drawn.sprite.scale.y, 3.0):
@@ -22,14 +22,28 @@ func test_scale_y_y_handle_del_destello() -> Variant:
 	drawn = view._put_part(part, true)
 	if drawn == null or not is_equal_approx(drawn.sprite.scale.y, 1.0):
 		errors += "pieza sin scale_y no conserva escala 1; "
-	if scene.level.eggman == null:
+	var eggman: BossActor = null
+	for boss: BossActor in scene.level.bosses:
+		if boss.get_script().resource_path == "res://levels/wood_works/act_1/boss/eggman_drill.gd":
+			eggman = boss
+			break
+	if eggman == null:
 		errors += "jefe ausente; "
 	else:
-		scene.level.eggman.flash_on = true
+		eggman.flash_on = true
 		view.tick()
 		var flash: ColorRect = view.effects.boss_flash_rect()
 		if flash == null:
 			errors += "destello del jefe no creado; "
+	var animations := JSON.parse_string(FileAccess.get_file_as_string("res://assets/wood_works/animations.json"))
+	for frame: int in [13, 14]:
+		var found := false
+		for obj: Dictionary in animations["objects"]:
+			if int(obj.get("object_handle", -1)) == LevelEffects.BOSS_FLASH_HANDLES[frame]:
+				found = obj.get("object_name", "") == "Boss Destroy" and frame in obj.get("frames", [])
+				break
+		if not found:
+			errors += "handle %d no es Boss Destroy en frame %d; " % [LevelEffects.BOSS_FLASH_HANDLES[frame], frame]
 	scene.free()
 	AudioCatalog.set_zone("")
 	return true if errors == "" else errors

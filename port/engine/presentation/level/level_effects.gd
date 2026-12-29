@@ -166,7 +166,7 @@ const EVENT_EFFECTS := {"Effects_Explosion01": [424, 4],
 	"freezeblockbreak3": [1484, 0], "freezeblockbreak4": [1522, 0]}
 ## 'Boss Destroy' (#2024 / #141): actos que tienen el destello blanco sobre la
 ## vista. Entra y sale desvanecéndose; véase BossFlash.
-const BOSS_FLASH_HANDLES := {9: 900, 10: 1176, 11: 1176, 12: 1574, 13: 2024}
+const BOSS_FLASH_HANDLES := {9: 900, 10: 1176, 11: 1176, 12: 1574, 13: 1176, 14: 1176}
 ## Capa del destello del jefe y del destello de escudo.
 const BOSS_FLASH_Z := 50
 ## Amplitud en px de la sacudida (AltVal M, #2150-#2158 y #83).
