@@ -1,4 +1,31 @@
-# Rendimiento — Medidas
+# Rendimiento
+
+Registro de los problemas de rendimiento (Zuy, 2026-12-27). Un solo problema de estos vuelve injugable un acto y tapa los demás errores, así que se anota en cuanto se ve y se corrige antes que el contenido nuevo.
+
+**Meta:** 60 fps. Un paso del juego tiene 16,7 ms en total. En la PC de Zuy cada acto debe quedar por debajo de 4 ms por paso: en el Poco F7 con la versión debug cuesta cerca del doble.
+
+**Por qué cae tanto en el teléfono:** si un paso tarda más de 16,7 ms, el motor corre hasta 8 pasos por imagen para ponerse al día y no lo consigue. Con 20 ms por paso el resultado son 5 a 12 fps constantes, no tirones.
+
+**Cada entrada lleva:** dónde se ve, medida antes, causa, tarea y medida después (en la PC y en el teléfono).
+
+## Abiertos
+
+- [ ] **R1. Peak Panic, Actos 1 y 2: la vista repasa el humo de todos los respiraderos** (2026-12-27; T468)
+  - Antes, en la PC: 10 a 12 ms por paso en el Acto 1 y 6 a 8 en el Acto 2 (Final Fall 2: 2 a 3).
+  - Antes, en el Poco F7 (debug), Acto 1 y quieto al inicio: 4 a 12 fps.
+  - Causa: `LevelObjectsView._put_zone_objects` pide sus piezas a todos los objetos de zona, aunque estén lejos o descargados; los 17 `icer` entregan 32 huecos de humo cada uno, 544 por paso.
+  - Después, en la PC (18:53, los tres actos seguidos en la misma medida): 3,0 ms el Acto 1, 4,3 el Acto 2 y 2,4 Final Fall 2. El dibujo es idéntico: 1890 pasos comparados. En el Poco F7 (debug, 19:03 a 19:06, Acto 1 jugando): 60 fps en 87 de 90 muestras. Falta el Acto 2 en el teléfono.
+- [ ] **R2. Ninguna prueba avisa de un acto demasiado caro** (2026-12-27; A477)
+  - R1 pasó las 2014 pruebas y llegó al teléfono: solo comprobaban que el juego hace lo correcto, no cuánto cuesta.
+
+## Cerrados
+
+(ninguno)
+- **Por medir:** `FangBoss._step_rejections` (Final Fall 1, heredado por los demás Fang) arma dos cajas por jugador y tick aunque la arena esté lejos. Coste pequeño; aún sin medir (aviso de T450).
+- **R2 (abierto, 2026-12-27):** en Wood Works, objetos que nunca se descargan entregan piezas lejos de la cámara: 36 por tick en el Acto 1 y 49 en el Acto 2 (`water_slide`, `bobbing_pieces`, `conveyor`, `lift_chamber`, `blades`). Medido por `test_a477`. Encargado en A486. Falta medir los dos actos en el teléfono.
+- **Por medir (A479):** el tinte del agua (`level_water_view.gd`) mezcla toda la pantalla cuando el jugador está sumergido. Medir los fps en el Poco bajo el agua de Peak Panic.
+
+- [ ] **Explosiones con pedazos repetidos (2026-12-28, visto en T496):** cada `Effects_Explosion01` del port crea 3 `Explosion 2` y 3 `starl 3`; en el original (F9 #2143, F10 #2070, F12 #2511) la condición lleva «una sola vez» y, si las explosiones se encadenan, los pedazos salen solo con la primera. En la bomba de Metal Sonic se corrige en T496 (411 efectos vivos, 5,7 ms de media por tick en PC contra 2,9). Falta medir y decidir en los finales de jefe, donde también se encadenan: quitarlos cambia cómo se ven, y eso lo decide Zuy.
 
 ## A508: Precarga de efectos detrás de la tarjeta de acto
 
