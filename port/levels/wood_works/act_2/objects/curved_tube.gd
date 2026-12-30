@@ -106,7 +106,7 @@ static func _lip_of(mask: Image) -> Rect2i:
 	var crest := used.end.x - 1
 	while crest > used.position.x and mask.get_pixel(crest, used.position.y).a == 0.0:
 		crest -= 1
-	return Rect2i(crest + 1, used.position.y, used.end.x - crest - 1, 2 * C.TILE_SIZE)
+	return Rect2i(crest + 1, used.position.y, used.end.x - crest - 1, 0)
 
 
 ## La tapa de la boca no es superficie: con ella los sensores doblan el borde y
