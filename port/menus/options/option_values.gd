@@ -45,6 +45,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return "STATIC" if s.camera == UserSettings.CameraStyle.STATIC else "SONIC CD"
 		"background_style":
 			return "REMAKE" if s.background_style == UserSettings.BackgroundStyle.REMAKE else "ORIGINAL"
+		"sprite_style":
+			return "REMAKE" if s.sprite_style == UserSettings.SpriteStyle.REMAKE else "CLASSIC"
 		"animation":
 			return "CLASSIC" if s.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
 		"music_volume":
@@ -160,6 +162,12 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 				if s.background_style == UserSettings.BackgroundStyle.ORIGINAL
 				else UserSettings.BackgroundStyle.ORIGINAL
 			)
+		"sprite_style":
+			s.sprite_style = (
+				UserSettings.SpriteStyle.REMAKE
+				if s.sprite_style == UserSettings.SpriteStyle.CLASSIC
+				else UserSettings.SpriteStyle.CLASSIC
+			)
 		"animation":
 			s.animation = (
 				UserSettings.AnimationStyle.CLASSIC
@@ -170,6 +178,13 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			s.music_volume = _volume(s.music_volume, delta, confirm)
 		"sfx_volume":
 			s.sfx_volume = _volume(s.sfx_volume, delta, confirm)
+		_:
+			return _change_input(s, row_id, delta)
+	return true
+
+
+static func _change_input(s: UserSettings, row_id: String, delta: int) -> bool:
+	match row_id:
 		"stick_mode":
 			s.touch_stick_mode = (
 				TouchLayout.StickMode.DIRECTIONAL

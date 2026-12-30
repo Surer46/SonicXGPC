@@ -9,6 +9,8 @@ const Grid = preload("res://engine/physics_constants.gd")
 
 ## Separación de la recta, en px, hasta la que una columna cuenta como apoyo.
 const EDGE_CONTACT := 2.0
+## Salto vertical máximo, en px, entre columnas seguidas del mismo tramo del borde.
+const EDGE_BREAK_PX := 4.0
 ## Desnivel máximo, en px, entre el suelo esperado y el hallado bajo la tabla.
 const REST_REACH := 32.0
 ## Una de cada tantas columnas del borde se compara con el suelo.
@@ -28,19 +30,20 @@ static var _edge_points := {}
 
 ## Recta del borde inferior opaco, en px desde el hotspot: x = pendiente
 ## (positiva si baja hacia la derecha), y = altura bajo el hotspot (primera fila
-## libre, como foot_line). Ajuste por medianas: no lo mueven las puntas.
+## libre, como foot_line). Ajuste por medianas sobre el tramo continuo más largo
+## para que las puntas o partes colgantes sobre una tabla empinada no la muevan.
 static func edge_line(d: PlayerAnimationData.Direction) -> Vector2:
 	if _edge_lines.has(d):
 		return _edge_lines[d]
 	var points: Array[Vector2] = []
 	var slopes: Array[float] = []
 	for i in d.frame_count():
-		var bottom := _bottom_points(d, i)
-		var half := bottom.size() / 2
-		for k in bottom.size() - half:
-			var step := bottom[k + half] - bottom[k]
+		var seg := _longest_segment(_bottom_points(d, i))
+		var half := seg.size() / 2
+		for k in seg.size() - half:
+			var step := seg[k + half] - seg[k]
 			slopes.append(step.y / step.x)
-		points.append_array(bottom)
+		points.append_array(seg)
 	slopes.sort()
 	var slope := slopes[slopes.size() / 2]
 	var heights: Array[float] = []
@@ -50,6 +53,25 @@ static func edge_line(d: PlayerAnimationData.Direction) -> Vector2:
 	var line := Vector2(slope, heights[heights.size() / 2])
 	_edge_lines[d] = line
 	return line
+
+
+## Tramo continuo más largo del borde inferior (salto vertical <= EDGE_BREAK_PX).
+static func _longest_segment(points: Array[Vector2]) -> Array[Vector2]:
+	if points.is_empty():
+		return points
+	var best: Array[Vector2] = []
+	var cur: Array[Vector2] = [points[0]]
+	for i in range(1, points.size()):
+		if absf(points[i].y - points[i - 1].y) > EDGE_BREAK_PX \
+				or points[i].x - points[i - 1].x > 1.5:
+			if cur.size() > best.size():
+				best = cur
+			cur = [points[i]]
+		else:
+			cur.append(points[i])
+	if cur.size() > best.size():
+		best = cur
+	return best
 
 
 ## Borde inferior de la imagen, un punto por columna opaca, desde el hotspot.
