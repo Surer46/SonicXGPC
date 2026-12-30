@@ -223,6 +223,13 @@ const BUBBLE_SURFACE_MARGIN := 5
 const BUBBLE_MAX_LIFE := 540
 
 
+## Handles que PlayerEffects puede dibujar en un acto, para EffectsPreload (A558).
+static func preload_handles(frame_index: int) -> Array[int]:
+	var handles: Array[int] = [int(BOOM_HANDLES.get(frame_index, BOOM_HANDLES[9])), HANDLE_SUPER_BOOM, HANDLE_BOOST_STAR, HANDLE_DUST, HANDLE_SPINDASH_DUST, HANDLE_SHIELD_NORMAL, HANDLE_SHIELD_FLAME_BACK, HANDLE_SHIELD_FLAME_FRONT, HANDLE_SHIELD_MAGNETIC, HANDLE_SHIELD_AQUATIC, HANDLE_INVINCIBLE_STAR, HANDLE_WATER_SPLASH, HANDLE_BUBBLE_SMALL, HANDLE_BUBBLE_LARGE]
+	for spec: Array in LIGHTNING_STARS: handles.append(int(spec[0]))
+	return handles
+
+
 ## Un efecto temporal con su sprite.
 class Fx:
 	extends RefCounted

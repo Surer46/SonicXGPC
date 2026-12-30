@@ -17,6 +17,7 @@ const STEP_BUDGET_USEC := 4000
 
 var _level: Level = null
 var _handles: Array[int] = []
+var _player_handles := {}
 var _frame_paths: Array[String] = []
 var _handle_index := 0
 var _queue: TexturePreload = null
@@ -33,8 +34,13 @@ static func handles_for(level: Level, handle_of := Callable()) -> Array[int]:
 	var zone_dir: String = level.zone.assets_dir
 	var shared_index := shared_objects()
 	var zone_index := zone_objects(zone_dir)
+	var player_handles := _player_handle_set(level.frame_index)
 	for h: int in candidates:
-		if shared_index.has(h) or zone_index.has(h):
+		# PlayerEffects siempre pide los suyos con for_object() (arte común).
+		if player_handles.has(h):
+			if shared_index.has(h):
+				result.append(h)
+		elif shared_index.has(h) or zone_index.has(h):
 			result.append(h)
 	return result
 
@@ -68,10 +74,13 @@ func begin(level: Level, handle_of := Callable(), data_of := Callable(), preload
 	var zone_dir: String = level.zone.assets_dir
 	var shared_index := shared_objects()
 	var zone_index := zone_objects(zone_dir)
+	_player_handles = _player_handle_set(level.frame_index)
 	var seen_paths := {}
 	for h: int in handles:
 		# Si la vista ya cargó el objeto, se reutiliza su caché sin duplicarlo.
-		if data_of.is_valid() and data_of.call(h) != null:
+		# Los del jugador se cargan siempre con for_object() (arte común), aunque
+		# la vista tenga otra entrada de zona para el mismo handle.
+		if not _player_handles.has(h) and data_of.is_valid() and data_of.call(h) != null:
 			continue
 		_handles.append(h)
 		if shared_index.has(h):
@@ -112,7 +121,9 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 	while _handle_index < _handles.size():
 		var h := _handles[_handle_index]
 		_handle_index += 1
-		if is_instance_valid(_level) and _level.zone != null:
+		if _player_handles.has(h):
+			PlayerAnimationData.for_object(h)
+		elif is_instance_valid(_level) and _level.zone != null:
 			PlayerAnimationData.for_zone_object(h, _level.zone.assets_dir)
 		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
 			return false
@@ -136,6 +147,7 @@ func _ensure_queue() -> void:
 func _clear() -> void:
 	_level = null
 	_handles.clear()
+	_player_handles.clear()
 	_frame_paths.clear()
 	_handle_index = 0
 	if _owns_queue and _queue != null:
@@ -154,9 +166,9 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 		add.call(int(entry[0]))
 	for h: int in [EFFECTS.HANDLE_EXPLOSION, EFFECTS.HANDLE_DEBRIS, EFFECTS.HANDLE_DEBRIS_EMITTER,
 			EFFECTS.HANDLE_TRAIL_EXPLOSION, EFFECTS.HANDLE_MONITOR_EXPLOSION, EFFECTS.HANDLE_POINTS,
-			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE,
-			int(PLAYER_EFFECTS.BOOM_HANDLES.get(level.frame_index, PLAYER_EFFECTS.BOOM_HANDLES[9])),
-			PLAYER_EFFECTS.HANDLE_SUPER_BOOM]:
+			PhysicsC.METAL_BLAST_HANDLE, PhysicsC.METAL_DEBRIS_HANDLE]:
+		add.call(h)
+	for h: int in PLAYER_EFFECTS.preload_handles(level.frame_index):
 		add.call(h)
 	if not level.giant_rings.is_empty():
 		add.call(int(EFFECTS.SPARKLEGOLD_HANDLES.get(level.frame_index, -1)))
@@ -187,6 +199,13 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 	var result: Array[int] = []
 	result.assign(seen.keys())
 	return result
+
+
+static func _player_handle_set(frame_index: int) -> Dictionary:
+	var set := {}
+	for h: int in PLAYER_EFFECTS.preload_handles(frame_index):
+		set[h] = true
+	return set
 
 
 ## id del layout -> object_handle.
