@@ -143,6 +143,23 @@ func covered_rects() -> Array[Rect2]:
 	return out
 
 
+## Zona de toque de `side` px del tirador: crece alejándose de la pieza. En un
+## borde se corre hacia dentro de bounds solo si así no pisa la pieza.
+static func handle_hit_area(handle: Rect2i, piece: Rect2i, bounds: Rect2i, side: int) -> Rect2:
+	var handle_f := Rect2(handle)
+	var piece_f := Rect2(piece)
+	var area := Rect2(handle_f.position, Vector2(side, side))
+	for axis in 2:
+		if handle_f.get_center()[axis] < piece_f.get_center()[axis]:
+			area.position[axis] = handle_f.end[axis] - side
+	for axis in 2:
+		var moved := area
+		moved.position[axis] = clampf(area.position[axis], bounds.position[axis], bounds.end[axis] - side)
+		if not moved.intersects(piece_f):
+			area = moved
+	return area
+
+
 ## Tirador de `side` px junto a la primera esquina de la pieza que cabe en
 ## bounds (abajo a la derecha primero); si no cabe en ninguna, arrimado dentro.
 static func handle_beside(r: Rect2i, bounds: Rect2i, side: int) -> Rect2i:

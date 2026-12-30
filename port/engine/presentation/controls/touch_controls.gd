@@ -223,22 +223,19 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if _stick_finger == -1 and _stick_hit_test(touch.position):
+			var hit := _piece_at(touch.position)
+			if hit == "":
+				return false
+			if hit == TouchLayout.STICK_ID:
 				_stick_finger = touch.index
 				_update_stick(touch.position)
 				return true
-			for id in _buttons.keys():
-				var entry: Dictionary = _buttons[id]
-				if not bool(entry["enabled"]):
-					continue
-				var rect: Rect2i = entry["rect"]
-				if Rect2(rect).has_point(touch.position):
-					var fingers: Array = entry["fingers"]
-					if not fingers.has(touch.index):
-						fingers.append(touch.index)
-					_sync_button_state(entry)
-					return true
-			return false
+			var entry: Dictionary = _buttons[hit]
+			var fingers: Array = entry["fingers"]
+			if not fingers.has(touch.index):
+				fingers.append(touch.index)
+			_sync_button_state(entry)
+			return true
 		else:
 			if touch.index == _stick_finger:
 				_stick_finger = -1
@@ -473,8 +470,29 @@ func _sync_visibility() -> void:
 			release_all()
 
 
-func _stick_hit_test(pos: Vector2) -> bool:
-	return Rect2(_rig.stick_rect).has_point(pos)
+## Pieza que recibe un dedo nuevo, o "". Las piezas pueden estar encimadas
+## (A559): en la zona común manda la pausa y, si no, el centro más cercano.
+func _piece_at(pos: Vector2) -> String:
+	var hits := {}
+	if _stick_finger == -1 and Rect2(_rig.stick_rect).has_point(pos):
+		hits[TouchLayout.STICK_ID] = _rig.stick_rect
+	for id: String in _buttons:
+		var entry: Dictionary = _buttons[id]
+		if bool(entry["enabled"]) and Rect2(entry["rect"] as Rect2i).has_point(pos):
+			hits[id] = entry["rect"]
+	return PAUSE_ID if hits.has(PAUSE_ID) else nearest_center(hits, pos)
+
+
+## Clave del rectángulo (id -> Rect2/Rect2i) de centro más cercano, o "".
+static func nearest_center(rects: Dictionary, pos: Vector2) -> String:
+	var best := ""
+	var best_distance := INF
+	for id: String in rects:
+		var distance := pos.distance_squared_to(Rect2(rects[id]).get_center())
+		if distance < best_distance:
+			best = id
+			best_distance = distance
+	return best
 
 
 func _update_stick(pos: Vector2) -> void:

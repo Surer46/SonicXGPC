@@ -178,7 +178,7 @@ static func _move_error(opt: OptionsScreen, view: Vector2i, corner: int) -> Stri
 	return err
 
 
-## Botones grandes en la táctil, y nada se suelta debajo de ellos.
+## Botones grandes en la táctil; lo que se suelta donde estaban se queda (A559).
 func test_botones_tactiles() -> Variant:
 	var err := ""
 	for width in WIDTHS:
@@ -204,8 +204,8 @@ func test_botones_tactiles() -> Variant:
 			ed.handle_input(_touch(from))
 			ed.handle_input(_drag(rects[1].get_center()))
 			ed.handle_input(_touch(rects[1].get_center(), false))
-			if ed.working_offset(piece) != Vector2i.ZERO:
-				err += "%d modo %d: la pieza se queda bajo los botones; " % [width, mode]
+			if ed.working_offset(piece) == Vector2i.ZERO:
+				err += "%d modo %d: la pieza volvió al soltarla sobre los botones; " % [width, mode]
 			ed.free()
 	_restore()
 	return true if err == "" else err
