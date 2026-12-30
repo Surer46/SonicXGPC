@@ -1,7 +1,7 @@
 extends RefCounted
 ## A540: la tabla de nieve se acopla al piso en CLASSIC y en suave con el mismo
-## criterio (maximizar el tramo a <= 2 px del suelo sin hundir puntos, con
-## preferencia por el ángulo anterior y paso máximo de 12° por tick).
+## criterio (minimizar hueco máximo + hueco medio sin hundir puntos, con
+## preferencia por el ángulo anterior y paso máximo de 12° por tick; A557).
 
 const PP_RULES := preload("res://levels/peak_panic/common/peak_panic_rules.gd")
 const PP_BG := preload("res://levels/peak_panic/common/peak_panic_background.gd")
@@ -10,7 +10,10 @@ const H := preload("res://engine/tests/helpers.gd")
 
 const RIDE_TICKS := 2600
 const MIN_GE80_TICKS := 1250
-const MAX_LT40_TICKS := 90
+## A557 reparte el hueco entre las dos puntas en los cambios de pendiente, así
+## que más ticks quedan con menos de 40 % del tramo a <= 2 px (pero el hueco
+## máximo baja de 16,38 px a 7,73 px).
+const MAX_LT40_TICKS := 130
 const MAX_SINK_PX := 1.0
 const MAX_TURN_DEG := 12.0
 

@@ -145,3 +145,17 @@ Nota: la meta de la PC en el derrumbe (`zona < 450 µs` media, `< 700 µs` máxi
 - `port/levels/peak_panic/common/objects/collapsing_bridge.gd`: reutiliza `_base_part` y `_parts_cache` y guarda `key`/`handle`/`layer`/`shown` en cada trozo al crearlo (sin `"%d_d%d"` ni búsqueda en `DEBRIS_HANDLES` por tick).
 - `port/levels/peak_panic/common/objects/snowfall.gd`: guarda `handle` y `layer` en cada copo, renombra el campo de vaivén `angle` a `sway` (para que la vista no rote los copos), filtra agua sin closure y devuelve `flakes` directamente desde `visible_parts()`.
 - `port/engine/presentation/level/level_effects.gd`: separa `_timed` y `_mirrors` al hacer `_cull` (evita concatenar el array por tick) y cachea `drawn_frame` y `vis` en `Fx`.
+
+## A557: apoyo de la tabla de nieve en cuestas suaves
+
+Fecha: 2026-12-30. Entorno: PC (Windows, Godot 4.7.2 headless, Peak Panic Acto 2, 1659 llamadas en el suelo sobre 2600 ticks, guion `port/.scratch/medir_a557.gd`).
+
+| Métrica | Antes | Después |
+| --- | ---: | ---: |
+| `BoardRest.rest_on_ground()` total (1659 llamadas) | 602.28 ms | 401.84 ms |
+| Media por llamada | 363.0 µs | 242.2 µs |
+| Hueco máximo (21 muestras) | 16.38 px | 7.73 px |
+| Ticks con hueco >= 6 px | 124 | 57 |
+| Vaivenes (cambios de sentido seguidos) | 24 | 7 |
+
+Cambio: `BoardRest` puntúa cada inclinación por `hueco máximo + hueco medio` (más penalización si hunde más de `1 px` y preferencia por `prev_slant`), reutiliza `prev_slant` sin buscar candidatas cuando su coste es `<= 2.5`, solo refina (`[-2, -1, 1, 2]`) si el mejor coste supera `3.0`, y exige una mejora mínima de `0.5` para dejar `prev_slant`. Baja el coste en un 33% respecto al código anterior.
