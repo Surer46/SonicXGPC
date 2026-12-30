@@ -19,6 +19,19 @@ enum DoomsdayForm { HYPER, SUPER }
 enum InterfaceMode { AUTO, TOUCH, CLASSIC }
 ## Esquina del contador de FPS (A243).
 enum FpsPosition { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+## Cómo se ven los efectos del HUD y en qué lado va la fila compacta (A566).
+enum EffectHudStyle { CLASSIC, COMPACT, NO_HUD }
+enum EffectHudSide { TOP_LEFT, TOP_RIGHT }
+
+const EFFECT_HUD_STYLE_NAMES := {
+	"classic": EffectHudStyle.CLASSIC,
+	"compact": EffectHudStyle.COMPACT,
+	"no_hud": EffectHudStyle.NO_HUD,
+}
+const EFFECT_HUD_SIDE_NAMES := {
+	"top_left": EffectHudSide.TOP_LEFT,
+	"top_right": EffectHudSide.TOP_RIGHT,
+}
 
 const FPS_POSITION_NAMES := {
 	"top_left": FpsPosition.TOP_LEFT,
@@ -42,6 +55,8 @@ const KEY_FPS_POSITION := "fps_position"
 ## Más el nombre de la esquina.
 const KEY_FPS_OFFSET := "fps_offset_"
 const KEY_HUD_STYLE := "hud_style"
+const KEY_EFFECT_HUD_STYLE := "effect_hud_style"
+const KEY_EFFECT_HUD_SIDE := "effect_hud_side"
 const KEY_ANIMATION := "animation"
 const KEY_CAMERA := "camera"
 const KEY_BACKGROUND_STYLE := "background_style"
@@ -125,6 +140,8 @@ var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
 ## Cuánto se movió el contador desde cada esquina (A343): FpsPosition -> Vector2i.
 var fps_offsets: Dictionary = {}
 var hud_style: HudStyle = HudStyle.PLUS
+var effect_hud_style: EffectHudStyle = EffectHudStyle.CLASSIC
+var effect_hud_side: EffectHudSide = EffectHudSide.TOP_RIGHT
 var animation: AnimationStyle = AnimationStyle.CLASSIC
 var camera: CameraStyle = CameraStyle.SONIC_CD
 var background_style: BackgroundStyle = BackgroundStyle.ORIGINAL
@@ -239,6 +256,8 @@ func reset_to_defaults() -> void:
 	fps_position = FpsPosition.BOTTOM_RIGHT
 	fps_offsets.clear()
 	hud_style = HudStyle.PLUS
+	effect_hud_style = EffectHudStyle.CLASSIC
+	effect_hud_side = EffectHudSide.TOP_RIGHT
 	animation = AnimationStyle.CLASSIC
 	camera = CameraStyle.SONIC_CD
 	background_style = BackgroundStyle.ORIGINAL
@@ -352,7 +371,8 @@ func set_hud_offset(p_aspect: ScreenMode.Aspect, layout_name: String, group_id: 
 		by_aspect[layout_name] = {}
 	var view := ScreenMode.storage_size(p_aspect)
 	var hl := HudLayout.shared_default()
-	var base := hl.group_base_rect(layout_name, group_id, view) if hl != null else Rect2i()
+	var base := hl.group_base_rect(layout_name, group_id, view, effect_hud_style, effect_hud_side) \
+			if hl != null else Rect2i()
 	var clamped := TouchLayout.clamp_offset(base, offset, Rect2i(Vector2i.ZERO, view)) if base.size != Vector2i.ZERO else Vector2i.ZERO
 	(by_aspect[layout_name] as Dictionary)[group_id] = clamped
 
@@ -450,10 +470,21 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		if typeof(raw_hud_style) == TYPE_STRING and HUD_STYLE_NAMES.has(raw_hud_style):
 			hud_style = HUD_STYLE_NAMES[raw_hud_style]
 
+	_load_effect_hud_from(cfg)
 	_load_game_from(cfg)
 	_load_controls_from(cfg)
 	_load_touch_and_hud_from(cfg)
 	return true
+
+
+func _load_effect_hud_from(cfg: ConfigFile) -> void:
+	var raw_style: Variant = cfg.get_value(SECTION_VIDEO, KEY_EFFECT_HUD_STYLE, "")
+	if typeof(raw_style) == TYPE_STRING and EFFECT_HUD_STYLE_NAMES.has(raw_style):
+		effect_hud_style = EFFECT_HUD_STYLE_NAMES[raw_style]
+
+	var raw_side: Variant = cfg.get_value(SECTION_VIDEO, KEY_EFFECT_HUD_SIDE, "")
+	if typeof(raw_side) == TYPE_STRING and EFFECT_HUD_SIDE_NAMES.has(raw_side):
+		effect_hud_side = EFFECT_HUD_SIDE_NAMES[raw_side]
 
 
 func _load_fps_from(cfg: ConfigFile) -> void:
@@ -581,7 +612,8 @@ func _load_touch_and_hud_from(cfg: ConfigFile) -> void:
 				if cfg.has_section_key(SECTION_HUD_OFFSETS, h_key):
 					var raw_hoff: Variant = cfg.get_value(SECTION_HUD_OFFSETS, h_key)
 					if typeof(raw_hoff) == TYPE_VECTOR2I:
-						var base := hl.group_base_rect(layout_name, group_id, view) if hl != null else Rect2i()
+						var base := hl.group_base_rect(layout_name, group_id, view,
+								effect_hud_style, effect_hud_side) if hl != null else Rect2i()
 						((hud_offsets[aspect_name] as Dictionary)[layout_name] as Dictionary)[group_id] = (
 							TouchLayout.clamp_offset(base, raw_hoff as Vector2i, bounds)
 							if base.size != Vector2i.ZERO
@@ -675,6 +707,10 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	for corner: String in FPS_POSITION_NAMES:
 		cfg.set_value(SECTION_VIDEO, KEY_FPS_OFFSET + corner, fps_offset(FPS_POSITION_NAMES[corner]))
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
+	cfg.set_value(SECTION_VIDEO, KEY_EFFECT_HUD_STYLE,
+			EFFECT_HUD_STYLE_NAMES.find_key(effect_hud_style))
+	cfg.set_value(SECTION_VIDEO, KEY_EFFECT_HUD_SIDE,
+			EFFECT_HUD_SIDE_NAMES.find_key(effect_hud_side))
 	cfg.set_value(SECTION_GAME, KEY_ANIMATION, ANIMATION_NAMES.find_key(animation))
 	cfg.set_value(SECTION_GAME, KEY_CAMERA, CAMERA_NAMES.find_key(camera))
 	cfg.set_value(SECTION_GAME, KEY_BACKGROUND_STYLE,

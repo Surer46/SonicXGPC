@@ -16,6 +16,7 @@
     "apostrofo": "res://assets/ui/hud/glyph_apostrophe.png"
   },
   "efectos": {
+    "compacta": {"ancho": 86, "alto": 14, "huecos": [7, 25, 43], "pua": [60, -4], "pua_region": [79, 32, 19, 17]},
     "iconos": [
       {"id": "escudo", "imagen": 5721, "textura": "res://assets/ui/efectos/escudo.png"},
       {"id": "escudo_fuego", "imagen": 7804, "textura": "res://assets/ui/efectos/escudo_fuego.png"},

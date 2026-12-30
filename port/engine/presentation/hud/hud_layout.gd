@@ -149,7 +149,10 @@ static func shared_default() -> HudLayout:
 
 
 ## Rectángulo base de un grupo editable del HUD (sin desplazamiento del usuario).
-func group_base_rect(layout: String, group_id: String, view: Vector2i) -> Rect2i:
+## Los efectos dependen de su estilo y su lado (-1: los de los ajustes activos).
+## Con NO HUD devuelve el de la barra, que solo sirve para acotar lo guardado.
+func group_base_rect(layout: String, group_id: String, view: Vector2i,
+		effect_style := -1, effect_side := -1) -> Rect2i:
 	if not NAMES.has(layout):
 		return Rect2i()
 	match group_id:
@@ -169,6 +172,10 @@ func group_base_rect(layout: String, group_id: String, view: Vector2i) -> Rect2i
 			rect = rect.merge(lives_rect)
 			return rect
 		"effects":
+			var style_id := effect_style if effect_style >= 0 \
+					else int(UserSettings.active().effect_hud_style)
+			if style_id == UserSettings.EffectHudStyle.COMPACT:
+				return _compact_base_rect(layout, view, effect_side)
 			var spec := piece(layout, "barra")
 			var at := position_of(layout, "barra", view)
 			var count := (data.get("efectos", {}).get("iconos", []) as Array).size()
@@ -178,3 +185,19 @@ func group_base_rect(layout: String, group_id: String, view: Vector2i) -> Rect2i
 			return Rect2i(at, Vector2i(width, 2 * margin + count * step))
 		_:
 			return Rect2i()
+
+
+## Fila compacta en su sitio de fábrica, con la pausa que dibuje la disposición.
+func _compact_base_rect(layout: String, view: Vector2i, effect_side: int) -> Rect2i:
+	var side := (effect_side if effect_side >= 0 else int(UserSettings.active().effect_hud_side)) \
+			as UserSettings.EffectHudSide
+	var pause := Rect2i()
+	var spec := piece(layout, "pausa")
+	if bool(spec.get("visible", true)):
+		pause = Rect2i(position_of(layout, "pausa", view),
+				Vector2i(int(spec["ancho"]), int(spec["alto"])))
+	var home := EffectHud.compact_home(self, side, Rect2i(Vector2i.ZERO, view),
+			position_of(layout, "placa_anillos", view), position_of(layout, "placa_score", view).y,
+			pause)
+	var bounds := EffectHud.compact_bounds(self)
+	return Rect2i(home + bounds.position, bounds.size)
