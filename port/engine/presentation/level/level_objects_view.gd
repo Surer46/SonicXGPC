@@ -863,15 +863,17 @@ func _put_zone_objects() -> void:
 
 func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 	var key: Variant = part["key"]
+	var speed_override: int = int(part.get("speed", -1))
 	if part.has("handle"):
 		_draw_entry(key, -1, part["handle"], part["layer"], part["x"], part["y"],
 			loaded and part.get("shown", true), part.get("anim", ANIM_BASE),
-			part.get("direction", DIR_RIGHT), Z_FROM_LAYER, persistent)
+			part.get("direction", DIR_RIGHT), Z_FROM_LAYER, persistent, speed_override)
 	else:
 		var ids: Array = [part["id"]] if part.has("id") else _ids_by_part.get(part["part"], [])
 		for id: int in ids:
 			_put_at_hotspot(key, id, part["x"], part["y"], loaded and part.get("shown", true),
-				part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT), persistent)
+				part.get("anim", ANIM_BASE), part.get("direction", DIR_RIGHT), persistent,
+				speed_override)
 		if part.get("front", false):
 			var fe: Entry = _entries.get(key)
 			if fe != null:

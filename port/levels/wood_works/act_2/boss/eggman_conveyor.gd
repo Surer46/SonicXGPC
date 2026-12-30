@@ -176,10 +176,12 @@ func layout_ids() -> Array:
 
 func visible_parts() -> Array:
 	var shown := started and defeat_ticks < C.BELT_EGG_DEFEAT_ESCAPE
+	var belt_anim_speed := absi(belt_speed) / 10
 	return [
 		{"key": "belt_egg_belt", "id": belt_id, "x": belt.x - C.BELT_EGG_BELT_SIZE.x / 2,
 			"y": belt.y - C.BELT_EGG_BELT_SIZE.y / 2,
-			"direction": DIR_LEFT if belt_speed < 0 else DIR_RIGHT},
+			"direction": DIR_LEFT if belt_speed < 0 else DIR_RIGHT,
+			"speed": belt_anim_speed},
 		{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": visible, "anim": anim,
 			"direction": DIR_LEFT if facing_left else DIR_RIGHT, "front": visible},
 		{"key": "belt_egg_float", "id": float_id, "x": float_x, "y": float_y, "shown": shown,
@@ -199,7 +201,7 @@ func effect_mirrors() -> Array:
 			"y": d["y"], "angle": d["angle"]})
 	if escape_active:
 		out.append({"item": _escape_item, "handle": ESCAPE_POD, "direction": DIR_RIGHT,
-			"x": escape_x, "y": escape_y})
+			"x": escape_x, "y": escape_y, "anim": 1})
 	return out
 
 

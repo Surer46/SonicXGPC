@@ -166,14 +166,15 @@ func _set_entry_handle(e: Entry, handle: int, z: int) -> void:
 	e.centered_tex = null
 
 
-func _show_entry(e: Entry, px: int, py: int, anim: int, direction: int, z: int) -> void:
+func _show_entry(e: Entry, px: int, py: int, anim: int, direction: int, z: int,
+		speed_override := -1) -> void:
 	if z != e.z:
 		e.z = z
 		e.sprite.z_index = z
 	if not e.vis:
 		e.vis = true
 		e.sprite.visible = true
-	_animate(e, anim, direction)
+	_animate(e, anim, direction, speed_override)
 	if not e.pos_set or px != e.pos_x or py != e.pos_y:
 		e.pos_x = px
 		e.pos_y = py
@@ -197,12 +198,12 @@ func _center(e: Entry) -> void:
 
 ## Objeto del layout id con su hotspot en (px, py).
 func _put_at_hotspot(key: Variant, id: int, px: int, py: int, show: bool,
-		anim := 0, direction := 0, persistent := false) -> void:
+		anim := 0, direction := 0, persistent := false, speed_override := -1) -> void:
 	var le: Variant = _layout.get(id)
 	if le == null:
 		return
 	_draw_entry(key, id, int(le["object_handle"]), int(le["layer"]), px, py, show, anim, direction,
-		Z_FROM_LAYER, persistent)
+		Z_FROM_LAYER, persistent, speed_override)
 
 
 ## Hotspot de un objeto del motor (que guarda el centro de su imagen del layout).
@@ -240,7 +241,8 @@ func _z_of(layer: int, handle: int, z_override: int) -> int:
 
 ## Crea o actualiza el sprite de key y avanza su animación.
 func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py: int, show: bool,
-		anim: int, direction: int, z_override := Z_FROM_LAYER, persistent := false) -> Entry:
+		anim: int, direction: int, z_override := Z_FROM_LAYER, persistent := false,
+		speed_override := -1) -> Entry:
 	var z := _z_of(layer, handle, z_override)
 	var e := _ensure_entry(key, order, handle, z, persistent)
 	e.seen = _pass
@@ -267,7 +269,7 @@ func _draw_entry(key: Variant, order: int, handle: int, layer: int, px: int, py:
 		if anim != e.anim:
 			_start(e, anim)
 		return e
-	_show_entry(e, px, py, anim, direction, z)
+	_show_entry(e, px, py, anim, direction, z, speed_override)
 	return e
 
 
@@ -282,7 +284,7 @@ func _start(e: Entry, anim: int) -> void:
 
 
 ## Elige animación y dirección, avanza la imagen y pone textura y hotspot.
-func _animate(e: Entry, anim: int, direction: int) -> void:
+func _animate(e: Entry, anim: int, direction: int, speed_override := -1) -> void:
 	var d := e.dir_data
 	if d == null or anim != e.req_anim or direction != e.req_dir:
 		var index := anim if e.data.has_animation(anim) else int(e.data.animation_indices()[0])
@@ -300,7 +302,7 @@ func _animate(e: Entry, anim: int, direction: int) -> void:
 		# que, por ejemplo, los anillos sigan en fase entre sí.
 		var dt := _pass - e.advanced_at
 		if dt > 0:
-			_advance(e, d, dt)
+			_advance(e, d, dt, speed_override)
 	e.advanced_at = _pass
 	e.direction = d.direction
 	var f := mini(e.frame, d.frame_count() - 1)
@@ -313,12 +315,14 @@ func _animate(e: Entry, anim: int, direction: int) -> void:
 
 
 ## Acumulador de imágenes de PlayerAnimator (ESTIMADO allí: B7, sección 2),
-## para ticks ticks de una vez.
-func _advance(e: Entry, d: PlayerAnimationData.Direction, ticks: int) -> void:
+## para ticks ticks de una vez. speed_override >= 0 sustituye d.speed (0 pausa).
+func _advance(e: Entry, d: PlayerAnimationData.Direction, ticks: int,
+		speed_override := -1) -> void:
 	var count := d.frame_count()
-	if count <= 1 or d.speed <= 0:
+	var spd := d.speed if speed_override < 0 else speed_override
+	if count <= 1 or spd <= 0:
 		return
-	e.accumulator += clampi(d.speed, 0, PlayerAnimator.SPEED_MAX) * ticks
+	e.accumulator += clampi(spd, 0, PlayerAnimator.SPEED_MAX) * ticks
 	var steps := e.accumulator / PlayerAnimator.FRAME_STEP
 	e.accumulator %= PlayerAnimator.FRAME_STEP
 	if steps == 0:
