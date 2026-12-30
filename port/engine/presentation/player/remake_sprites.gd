@@ -11,6 +11,10 @@ const ASSETS_DIR := "res://assets/sprites_remake"
 const BOARD_STEEP_UP_DEG := 36.0
 ## Margen de histéresis en grados para evitar parpadeo en el límite.
 const BOARD_STEEP_HYSTERESIS_DEG := 3.0
+## Velocidad vertical en el aire (subpíxeles/tick, negativa = subir) que activa la pose empinada.
+const BOARD_STEEP_AIR_YSP_ON := -0x400
+## Velocidad vertical en el aire por encima de la cual se suelta la pose empinada.
+const BOARD_STEEP_AIR_YSP_OFF := -0x300
 
 ## Tabla de sustituciones:
 ## - handle: object_handle del personaje (ficha normal; no Super).
@@ -21,6 +25,8 @@ const BOARD_STEEP_HYSTERESIS_DEG := 3.0
 ## - hotspot: Vector2i del hotspot de cada cuadro.
 ## - min_uphill_deg: (opcional) subida mínima en grados para elegir la variante.
 ## - hysteresis_deg: (opcional) margen en grados para mantenerla activa.
+## - air_ysp_on: (opcional) ysp máxima (negativa = subir) en el aire para activar la variante.
+## - air_ysp_off: (opcional) ysp máxima en el aire para mantenerla activa (se suelta si ysp > valor).
 const ENTRIES: Array[Dictionary] = [
 	{
 		"handle": PlayerArt.SONIC_HANDLE,
@@ -39,6 +45,8 @@ const ENTRIES: Array[Dictionary] = [
 		"hotspot": Vector2i(30, 30),
 		"min_uphill_deg": BOARD_STEEP_UP_DEG,
 		"hysteresis_deg": BOARD_STEEP_HYSTERESIS_DEG,
+		"air_ysp_on": BOARD_STEEP_AIR_YSP_ON,
+		"air_ysp_off": BOARD_STEEP_AIR_YSP_OFF,
 	},
 ]
 
@@ -112,16 +120,25 @@ func select_direction(
 	var chosen_threshold := -INF
 	for item: Dictionary in variants:
 		var entry: Dictionary = item["entry"]
-		if not entry.has("min_uphill_deg"):
-			continue
-		if is_nan(uphill):
-			continue
-		var min_deg := float(entry["min_uphill_deg"])
-		var hyst := float(entry.get("hysteresis_deg", 0.0))
-		var threshold := min_deg - hyst if str(entry["variant"]) == prev_variant else min_deg
-		if uphill >= threshold and min_deg >= chosen_threshold:
-			chosen = item
-			chosen_threshold = min_deg
+		var is_prev := str(entry["variant"]) == prev_variant
+		if p.grounded:
+			if not entry.has("min_uphill_deg") or is_nan(uphill):
+				continue
+			var min_deg := float(entry["min_uphill_deg"])
+			var hyst := float(entry.get("hysteresis_deg", 0.0))
+			var threshold := min_deg - hyst if is_prev else min_deg
+			if uphill >= threshold and min_deg >= chosen_threshold:
+				chosen = item
+				chosen_threshold = min_deg
+		else:
+			if not entry.has("air_ysp_on"):
+				continue
+			var ysp_on := int(entry["air_ysp_on"])
+			var ysp_off := int(entry.get("air_ysp_off", ysp_on))
+			var limit := ysp_off if is_prev else ysp_on
+			if p.ysp <= limit and -float(ysp_on) >= chosen_threshold:
+				chosen = item
+				chosen_threshold = -float(ysp_on)
 	_active_variants[key] = str(chosen["entry"]["variant"])
 	return chosen["dir"] as PlayerAnimationData.Direction
 
