@@ -440,6 +440,8 @@ func tick() -> void:
 		effects.tick(_near_rect, culling)
 	if player_effects != null:
 		player_effects.tick(_near_rect, culling)
+	if decor != null:
+		decor.tick(_near_rect, culling)
 
 
 ## Sprite de la clave (para pruebas): instance_id del objeto, "inertN", ...
