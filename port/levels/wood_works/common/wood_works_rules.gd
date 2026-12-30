@@ -65,6 +65,7 @@ const ACT_OBJECTS := {
 		preload("res://levels/wood_works/act_2/objects/tilting_platform.gd"),
 		preload("res://levels/wood_works/act_2/objects/lift_chamber.gd"),
 		preload("res://levels/wood_works/act_2/objects/curved_tube.gd"),
+		preload("res://levels/wood_works/act_2/objects/eggman_bridge_scene.gd"),
 	],
 }
 ## Jefes de cada acto, en el orden en que se avanzan y se dibujan.

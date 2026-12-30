@@ -506,6 +506,28 @@ El grupo A1 `#2372–#2404` / A2 `#2572–#2603` contiene **dos enemigos acuáti
 
 ---
 
+## Escena del puente roto (Acto 2, grupo 16, `#304–#321`)
+
+Objetos: `cutscebe` `(9631, 354)` (caja 32×450), `eggman chase big` `(9753, 732)`, `Active 8` `(9767, 732)` y seis `Active 18` de 57×23 en `y = 781`, `x = 9507–9792`. Implementada en `levels/wood_works/act_2/objects/eggman_bridge_scene.gd` (A562).
+
+`A` es el contador de la escena: vale `1` en el tick en que se toca `cutscebe` (`#304`, `#307`). La bandera que la mueve se apaga con `A > 240` (`#314`).
+
+| `A` | Qué pasa |
+|---|---|
+| 1 | Sin control (`#307`); la nave se pone en `x` del jugador `+ 120` una sola vez (`#308`) y sustituye a `Active 8`. |
+| 1–240 | Freno: `0,5` px/tick si la velocidad pasa de `5`, `1` px/tick si no (`#305`, `#306`). |
+| 61–105 | La nave sube a `-4` px/tick (`#309`); gravedad `+0,2` mientras la velocidad sea negativa (`#310`). |
+| 131 | La nave pasa al frente (`#312`). |
+| 171–179 | Velocidad `1`, que se conserva (`#311`). |
+| 201 | Los `Active 18` saltan: `vy = -(Random(6) + 2)`, gravedad `0,3`, sonido `39lo` (`#318`, `#320`, `#321`). |
+| 206 | La nave se para (`#313`); sonido `Something is falling` (`#316`). |
+| 206–239 | Velocidad del jugador `4` y estado de caída `Y = 9` (`#315`, `#319`). |
+| 241 | Vuelve el control y acaba la escena (`#314`, `#317`). |
+
+La velocidad `-4` que `#314` da a la nave no llega a aplicarse: la bandera que la mueve se apaga en el mismo evento.
+
+---
+
 ## Resumen de elementos SIN CONFIRMAR
 
 - Fotogramas, duración y velocidad interna de las animaciones de todos los badniks y jefes (en especial los umbrales `> 10` y `>= 16` de `worm`, y `>= 7` de `wormglownew`).
