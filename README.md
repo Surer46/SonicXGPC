@@ -163,8 +163,12 @@ Zuy dirige el proyecto, decide el diseño y prueba el juego. El código lo escri
 | **Community's Cut** | Darlex |
 | **Este port** | Zuy (HiverGD) |
 | **Referencia técnica** | La comunidad de Sonic Retro y su *Sonic Physics Guide* |
-| **Controles táctiles** | *Better Touch Controls* y *Refined MTC*, de MohammedZain (GameBanana) |
 | **Logo de Godot** | Andrea Calabró, CC BY 4.0 |
+
+Controles táctiles:
+
+- **Referencia de la palanca táctil:** *Better Touch Controls*, de MohammedZain (GameBanana).
+- **Botón de pausa e iconos de mando:** *Refined MTC*, de MohammedZain (GameBanana).
 
 El detalle está en [`docs/CREDITOS.md`](docs/CREDITOS.md).
 
