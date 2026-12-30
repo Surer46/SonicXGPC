@@ -15,8 +15,7 @@ const TRIGGER_TYPES: Array[String] = []
 var pieces: Array[Dictionary] = []
 ## Máscaras de todas las piezas, para el sensor de abajo.
 var _sensor := RollTunnel.new()
-## Jugadores que entraron al tubo por el suelo; siguen viendo el tubo sólido
-## si se sueltan en el aire sin saltar (A564).
+## Último ángulo y gsp de quien va dentro (A564).
 var _inside := {}
 
 
@@ -83,36 +82,32 @@ func step(level: Node) -> void:
 	_apply_cells(solid)
 
 
-## A2 #140-#144 y A564 (quien pierde velocidad dentro sigue viendo el tubo
-## sólido en el aire para rodar de vuelta).
+## A2 #140-#144 y A564 (quien pierde velocidad dentro sigue pegado y rueda
+## de vuelta en dirección contraria en vez de atravesar el tubo).
 func _update_player(p: Player) -> void:
 	var key := p.get_instance_id()
 	if not p.grounded:
-		if p.jumping or p.dead or p.hurt or not _in_pieces(p):
+		if _inside.has(key) and p.move_lock > 0 and not (p.jumping or p.hurt or p.dead):
+			var last: Vector2i = _inside[key]
+			p.grounded = true
+			p.ground_angle = last.x
+			p.gsp = -signi(last.y) * C.SLOPE_REPEL_MIN_SPEED
+			p.move_lock = 0
 			_inside.erase(key)
-			_set_through(p, true)
-		else:
-			_set_through(p, not _inside.has(key))
-		return
-	_set_through(p, false)
-	if p.dead or p.hurt or not _sensor.touches(RollTunnel.sensor_rect(p)):
-		_inside.erase(key)
-		return
-	if p.ground_angle == 0 and p.xsp <= C.CURVED_TUBE_ROLL_SPEED:
+			return
 		_inside.erase(key)
 		_set_through(p, true)
 		return
-	_inside[key] = true
+	_set_through(p, false)
+	_inside.erase(key)
+	if p.dead or p.hurt or not _sensor.touches(RollTunnel.sensor_rect(p)):
+		return
+	if p.ground_angle == 0 and p.xsp <= C.CURVED_TUBE_ROLL_SPEED:
+		_set_through(p, true)
+		return
+	_inside[key] = Vector2i(p.ground_angle, p.gsp)
 	if not p.rolling and not p.spindash:
 		PlayerRoll.start_rolling_on_surface(p)
-
-
-func _in_pieces(p: Player) -> bool:
-	var at := Vector2i(p.pixel_x(), p.pixel_y())
-	for piece: Dictionary in pieces:
-		if (piece["rect"] as Rect2i).has_point(at):
-			return true
-	return false
 
 
 ## Carga las máscaras y calcula las celdas sobre la copia propia del mapa. Donde
@@ -126,7 +121,6 @@ func _prepare(level: Level) -> void:
 		var path := "%s/images/%d.png" % [level.zone.assets_dir, piece["image"]]
 		var drawn := LevelDataCache.get_mask_image(path)
 		_sensor.add_piece(piece["origin"], drawn)
-		piece["rect"] = Rect2i(piece["origin"], drawn.get_size())
 		# El doble (solo capa A) ya suelta al jugador con su máscara entera.
 		piece["lip"] = Rect2i() if piece["only_a"] else _lip_of(drawn)
 		piece["mask"] = _without_cap(drawn, piece["lip"])

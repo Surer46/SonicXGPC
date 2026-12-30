@@ -477,8 +477,8 @@ Todas en `L1`.
 
 ### Caída con poca velocidad (A564)
 - **Decisión (Zuy, 2026-12-30):** cambio intencional respecto al original. Quien pierde velocidad subiendo dentro del tubo y se despega sin saltar rueda de vuelta por la madera en vez de atravesarla.
-- `curved_tube.gd` guarda por jugador la marca «va dentro» mientras está en el suelo sobre una pieza; en el aire sin saltar, sin daño ni muerte y dentro del rectángulo de las piezas, el tubo sigue sólido para ese jugador.
-- La marca se apaga al saltar, herirse, morir, pisar suelo ajeno al tubo, salir de las piezas, entrar en la rama lenta en llano o retirarse del nivel.
+- `curved_tube.gd` guarda por jugador el último ángulo y `gsp` mientras está en el suelo sobre una pieza. Si en el tick siguiente `SlopeRepel` lo suelta (`!grounded` con `move_lock > 0`, sin saltar, herirse ni morir), lo devuelve a `grounded` con ese ángulo, `gsp = -signi(last_gsp) * SLOPE_REPEL_MIN_SPEED` y `move_lock = 0`, manteniendo el tubo sólido.
+- El registro se borra al aplicar la vuelta, saltar, herirse, morir, salir del suelo sobre el tubo, entrar en la rama lenta en llano o retirarse del nivel.
 
 ---
 
