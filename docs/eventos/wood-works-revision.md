@@ -81,3 +81,68 @@ Barrido de todas las imágenes de objetos `Active` visibles en Acto 1 (162 únic
 | A2 | `Active 20` (h2116) | 2535 | Caja roja con contorno marrón (fuera del mapa en x=2538, y=-49; marcada `eggman_vehicle_part`) | Ninguno | Dudoso / solo anotado (fuera del mapa) |
 | A1, A2 | `Active 55` (h1817) | 9815 | Caja plana de corriente de aire ascendente | Ninguno en `ev13`/`ev14` | Ya oculto por `updraft.gd` |
 | A1, A2 | `Active 43` (h866), `Active 44` (h978) | 1812, 1817 | Rectángulos planos de un solo color (cápsula / disparador de fin de acto) | Gestionados por `act_end` | Ya ocultos/reclamados |
+
+## 4. Los 27 giros que fallan en el medidor, con un jugador (A545)
+
+**Ninguno es un fallo de la física: 25 sitios son (a) y 2 son (b). No hay ningún (c)** y no se cambió el motor.
+
+- **(a):** ninguna llegada falla en el giro.
+- **(b):** se llega y la pista acaba ahí de verdad.
+- **(c):** se llega y Sonic se suelta o se frena en una curva que sigue.
+- **Llegadas:** nivel completo con sus objetos, jugador invencible, salida desde el suelo a 300, 450, 700 y 1000 px de la caja del giro, en los dos sentidos, capas A y B, a 6, 8, 10, 12, 14 y 16 px por tick, corriendo y rodando.
+- **Columnas:** «entran» son las llegadas que pisan la parte empinada del giro.
+- **Límite:** con «entran 0», (a) solo dice que desde el suelo no se llega. No se probaron muelles de más lejos, saltos ni caídas.
+
+| Acto | Giro | Punto del medidor | Clase | Llegadas | Entran | Fallan |
+|---|---|---|---|---|---|---|
+| 1 | 8 | (3248,1748) | a | 192 | 34 | 0 |
+| 1 | 10 | (3568,538) | a | 96 | 0 | 0 |
+| 1 | 11 | (3576,898) | a | 132 | 42 | 0 |
+| 1 | 12 | (3856,858) | a | 132 | 57 | 0 |
+| 1 | 13 | (4040,832) | a | 144 | 41 | 0 |
+| 1 | 22 | (5026,878), falla en (5227,783) | a | 144 | 16 | 0 |
+| 1 | 23 | (5152,1716) | a | 166 | 6 | 0 |
+| 1 | 25 | (6432,475) | a | 240 | 68 | 0 |
+| 1 | 29 | (6784,1385) | a | 72 | 0 | 0 |
+| 1 | 39 | (9760,1896) | a | 132 | 13 | 0 |
+| 1 | 45 | (10016,1025) | a | 24 | 0 | 0 |
+| 1 | 46 | (10080,1552) | a | 192 | 64 | 0 |
+| 1 | 54 | (11048,1826) | a | 156 | 28 | 0 |
+| 1 | 58 | (12320,434) | a | 144 | 48 | 0 |
+| 1 | 65 | (13152,261), falla en (13289,376) | **b** | 228 | 33 | 6 |
+| 1 | 70 | (13536,1671) | a | 84 | 0 | 0 |
+| 2 | 2 | (1296,1625) | a | 216 | 60 | 0 |
+| 2 | 3 | (1312,1312) | a | 190 | 50 | 0 |
+| 2 | 4 | (1504,1309) | a | 166 | 0 | 0 |
+| 2 | 5 | (2392,1772) | a | 72 | 72 | 0 |
+| 2 | 10 | (4176,1858) | a | 144 | 80 | 0 |
+| 2 | 17 | (5344,2161) | a | 156 | 43 | 0 |
+| 2 | 23 | (6984,1255), falla en (6942,1204) y (6942,1740) | a | 264 | 116 | 0 |
+| 2 | 29 | (8592,345), falla en (8792,371) | a | 192 | 0 | 0 |
+| 2 | 32 | (8960,1663), falla en (9098,1775) | **b** | 132 | 74 | 74 |
+| 2 | 45 | (11920,627) | a | 120 | 24 | 0 |
+| 2 | 49 | (12192,1203) | a | 132 | 36 | 0 |
+
+### Los dos (b)
+
+- **Acto 1, giro 65.** Desde la plataforma de la derecha (y 391), Sonic corre o cae hacia la izquierda contra la cara derecha del tambor (x 13280) y para en (13289,371): es una pared (4 llegadas). En las otras 2 baja pegado al tambor y al tocar el suelo sale hacia la derecha sin perder velocidad; el medidor cuenta como «clava» el tick de la esquina. Imagen: `mapa ww1:13152,261,65 13120 200 340 240 <png>`.
+- **Acto 2, giro 32.** Sonic sube la cúpula, baja por su cara derecha y la deja en y 1779, donde acaba la curva (ángulo 64, cayendo). Debajo queda un poste recto de 12 px de ancho y unos 42 de alto (x 9075 a 9087) y después aire. **El poste tiene alturas pero anchos 0** (no toca los bordes de su celda), así que los sensores de pared no lo ven. Con anchos, Sonic lo seguiría 42 px más antes de caer. Es un límite de la tabla de colisión, no de la física. Imagen: `mapa ww2:8960,1663,32 8980 1660 260 180 <png>`.
+
+### El giro 29 del Acto 2
+
+No entra ninguna llegada desde 300 px. Desde las salidas del propio medidor, en el nivel completo:
+
+- **(8592,345) hacia la derecha, rodando a 14 px por tick:** recorre el giro entero.
+- **(9104,441) hacia la izquierda:** para en x 9027 contra la pared de x 9015.
+- **(8848,371) hacia la izquierda:** deja la pista en x 8792, un escalón de 16 px.
+
+### Repetir
+
+```
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- real ww1:5026,878,22 ww2:8960,1663,32
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- mapa ww2:8960,1663,32 8980 1660 260 180 <png>
+```
+
+El sitio es `acto:x,y,giro`; sin el índice se toma el giro más cercano al punto. `real` prueba ahora los dos sentidos también en los seis sitios con nombre, así que sus totales salen más altos que los de A539.
+
+La prueba `test_a545_giros_wood_works.gd` recorre los giros 22 y 65 del Acto 1 y 23, 29 y 32 del Acto 2.

@@ -3739,8 +3739,9 @@ const DRILL_BOSS_WRECK_GRAVITY := 56
 const DRILL_BOSS_WRECK_SPEED := Vector2i(512, -1024)
 
 # --- Forma Super (A467; Sonic 3 & Knuckles, sonic3k.asm) ------------------------
-# Velocidades en subpíxeles por tick. La fricción es la aceleración, la del aire
-# el doble y la de rodar la mitad, como en Sonic_Move.
+# Velocidades en subpíxeles por tick. La fricción es la aceleración y la del aire
+# el doble; la de rodar es ROLL_FRICTION (6), como en la forma normal (Sonic 3 &
+# Knuckles), nunca la mitad de la aceleración.
 
 const SUPER_SONIC_TOP_SPEED := 0xA00
 const SUPER_SONIC_ACCEL := 0x30

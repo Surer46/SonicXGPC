@@ -1,15 +1,17 @@
 extends "comparar_giros.gd"
-## A539 (estudio): de los recorridos que fallan en seis curvas cuya colisión
-## coincide con el dibujo, cuáles le pasan a un jugador en el nivel completo.
+## A539/A545 (estudio): de los recorridos que fallan en un giro sin objetos, cuáles
+## le pasan a un jugador en el nivel completo.
 ## Uso (godot --headless --path port --script <este archivo> -- ...):
-##   medidos <sitio>               recorridos con fallo del método actual (sin objetos)
-##   real <sitio>                  llegadas desde 300 px o más en el nivel completo
+##   medidos <sitio>...            recorridos con fallo del método actual (sin objetos)
+##   real <sitio>...               llegadas desde 300 px o más en el nivel completo,
+##                                 en los dos sentidos
 ##   traza <sitio> <x> <y> <capa> <dir> <v> <rodando> [desde] [hasta]
 ##                                 tick a tick en el nivel completo
 ##   mapa <sitio> <x> <y> <ancho> <alto> <png>
 ##                                 dibujo con la colisión encima (A roja, B azul)
 ## "traza" admite un último número: ese tick se reparte en pasos de tantos px.
-## Sitios: ff2a ff2b pp1 pp2 ww1 ww2.
+## Sitio: un nombre (ff2a ff2b pp1 pp2 ww1 ww2) o "acto:x,y[,giro]". Sin índice
+## de giro se toma el giro más cercano al punto.
 
 const SITES := {
 	"ff2a": ["ff2", 7536, 336],
@@ -35,32 +37,56 @@ var _scene: Node2D = null
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
-	_t0 = Time.get_ticks_msec()
-	var site: Array = SITES[a[1]]
-	_load(site[0])
-	var box := _box_of(site[1], site[2])
-	print("SITIO ", a[1], " caja ", box)
-	match a[0]:
-		"medidos":
-			_print_switchers(box)
-			_measured(box)
-		"real":
-			_real(site[0], box, _measured(box, false))
-		"traza":
-			_open_scene(site[0])
-			_print_trace(box, a)
-		"mapa":
-			_save_map(site[0], Rect2i(int(a[2]), int(a[3]), int(a[4]), int(a[5])), a[6])
+	var tokens := a.slice(1) if a[0] in ["medidos", "real"] else a.slice(1, 2)
+	for token: String in tokens:
+		_t0 = Time.get_ticks_msec()
+		var site := _site(token)
+		_close_scene()
+		_load(site[0])
+		var box := _box_of(site)
+		print("SITIO ", token, " caja ", box)
+		match a[0]:
+			"medidos":
+				_print_switchers(box)
+				_measured(box)
+			"real":
+				_real(site[0], box, _measured(box, false))
+			"traza":
+				_open_scene(site[0])
+				_print_trace(box, a)
+			"mapa":
+				_save_map(site[0], Rect2i(int(a[2]), int(a[3]), int(a[4]), int(a[5])), a[6])
 	_close_scene()
 	quit()
 
 
-func _box_of(x: int, y: int) -> Rect2i:
-	for box in _loops():
-		if box.grow(MARGIN).has_point(Vector2i(x, y)):
-			return box
-	push_error("sin giro en %d,%d" % [x, y])
-	return Rect2i(x - 96, y - 96, 192, 192)
+## [acto, x, y] o [acto, x, y, giro].
+func _site(token: String) -> Array:
+	if SITES.has(token):
+		return SITES[token]
+	var parts := token.split(":")
+	var site: Array = [parts[0]]
+	for n: String in parts[1].split(","):
+		site.append(int(n))
+	return site
+
+
+## La caja del giro pedido por índice; sin índice, la más cercana al punto.
+func _box_of(site: Array) -> Rect2i:
+	var boxes := _loops()
+	if site.size() > 3:
+		return boxes[site[3]]
+	var at := Vector2i(site[1], site[2])
+	var best := boxes[0]
+	for box in boxes:
+		if _distance(box, at) < _distance(best, at):
+			best = box
+	return best
+
+
+static func _distance(box: Rect2i, at: Vector2i) -> int:
+	return maxi(maxi(box.position.x - at.x, at.x - box.end.x), 0) \
+			+ maxi(maxi(box.position.y - at.y, at.y - box.end.y), 0)
 
 
 func _print_switchers(box: Rect2i) -> void:
@@ -212,13 +238,10 @@ func _approach(x: int, y: int, layer: int, dir: int, gsp: int, rolling: bool, bo
 
 
 func _real(act: String, box: Rect2i, measured: Array) -> void:
-	var dirs := {}
-	for f: Dictionary in measured:
-		dirs[f.dir] = true
 	_open_scene(act)
 	var starts := []
 	var seen := {}
-	for dir: int in dirs:
+	for dir: int in [1, -1]:
 		for d: int in RUN_UPS:
 			var x := box.position.x - d if dir > 0 else box.end.x + d
 			for y in _surfaces(x, box.position.y - 200, box.end.y + 300):
