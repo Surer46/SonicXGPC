@@ -1605,6 +1605,16 @@ Defecto del port: el editor devolvía la pieza al inicio del gesto si al soltarl
 | Del port | Cada tipo conserva su fase de creación (ticks 60, 66, 72 y 78), repartidos en ese orden a 50 Cos, 50 Sin, 100 Cos y 100 Sin. La posición sale del reloj del nivel. | - [ ] Orquestador |
 | Del original (#805) | Bajo el agua, saltar desde un agarre, una barra o una rueda da −3,6 px/tick. El port daba siempre −6. | - [x] Corregido en A555 |
 | ESTIMADO | Solape por rectángulo de 30×9 (Fusion usa máscaras). | - [ ] Orquestador |
+## A562: escena de Eggman que rompe el puente (Wood Works 2, A2 #304–#321)
+
+| Corrección o estimación | Detalle | Decide |
+|---|---|---|
+| Los eventos contradicen el resumen | La nave sube de 732 a unos 510 (A 62–124), baja 1 px/tick hasta unos 545 (A 172–206) y ahí se queda: #314 apaga la bandera que la mueve. No llega a tocar el puente y queda fuera de la vista; el puente se rompe solo (A 201). Se porta como los eventos. | - [ ] Zuy |
+| HIPÓTESIS | La nave (`eggman chase big`) empieza oculta y `Active 8` es su doble quieto visible: ocupan el mismo rectángulo y #307 oculta uno y muestra el otro. No se pudo leer el `.mfa`. | - [ ] Orquestador |
+| HIPÓTESIS | La acción 88 de #320 (`Random(10) - 5, 0`) es el ángulo de dibujo de cada trozo. | - [ ] Orquestador |
+| Del port | Los trozos son sólidos de una sola cara (celdas del mapa de colisión), no por los cuatro lados. El puente roto antes de reaparecer no se dibuja. | - [ ] Orquestador |
+| Del original | Quien llega con mucha velocidad (Boost a 16 px/tick) puede frenar ya pasado el puente y no caer. Se deja así. | - [ ] Zuy |
+
 ## A552: Peak Panic 2: rueda de madera de x 21080 sin mitad izquierda sólida en capa B (2026-12-30)
 
 **Defecto del original** (frame 12, `Peak Panic Act 2`): la rueda de madera de x 21080 a 21240, y 3909 a 4162 usa `Active 87` (handle 1698, imagen 7463, `(21080, 3757)`) como sólido de capa A, pero en la mitad izquierda con el riel de salida (`(21080, 4003)`, imagen 2926) pusieron `Active 67` (handle 1661, sin calificadores) tanto en la capa 1 como en la capa 3, en lugar de `Active 12` (sólido de capa B como en la rueda de `(21812, 4405)`) o `Active 17` (como en la rueda de `(26298, 4443)`). Al cruzar `LayerChange_Switch (21097, 4113)` Sonic pasaba a capa B y caía en vacío hacia la izquierda.

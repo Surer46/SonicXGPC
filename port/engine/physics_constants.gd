@@ -4028,3 +4028,44 @@ const FANG_TURRET_SPLITS := {
 	10: [Rect2i(-27, -10, 54, 31), [11, 12]],
 	6: [Rect2i(-27, -15, 54, 43), [7, 8]],
 }
+
+# --- Escena del puente roto (A562; A2 #304-#321) -----------------------------
+## Contador A de la escena, en ticks: A vale 1 en el tick en que se toca.
+## #305-#307 frenan y mueven mientras la bandera siga encendida; #314 la apaga.
+const EGG_BRIDGE_BRAKE_END := 300               # #305-#306: A < 300
+const EGG_BRIDGE_END := 240                     # #314, #317: termina con A > 240
+## #305-#306: freno por tick en subpíxeles según la velocidad del jugador.
+const EGG_BRIDGE_BRAKE_THRESHOLD := 5 * 256
+const EGG_BRIDGE_BRAKE_FAST := 128
+const EGG_BRIDGE_BRAKE_SLOW := 256
+## #308: la nave se pone una vez en x del jugador + 120.
+const EGG_BRIDGE_SHIP_DX := 120
+## Velocidad vertical de la nave en décimas de px/tick (#309-#314).
+const EGG_BRIDGE_LIFT_AFTER := 60               # #309: 60 < A <= 105
+const EGG_BRIDGE_LIFT_END := 105
+const EGG_BRIDGE_LIFT_VY := -40
+const EGG_BRIDGE_GRAVITY := 2                   # #310: solo si sube y A < 360
+const EGG_BRIDGE_GRAVITY_END := 360
+const EGG_BRIDGE_DROP_AFTER := 170              # #311: 170 < A < 180
+const EGG_BRIDGE_DROP_END := 180
+const EGG_BRIDGE_DROP_VY := 10
+const EGG_BRIDGE_HALT := 206                    # #313
+const EGG_BRIDGE_FRONT_AFTER := 130             # #312
+## #318-#321: el puente se rompe con A > 200; trozos en décimas.
+const EGG_BRIDGE_BREAK_AFTER := 200
+const EGG_BRIDGE_DEBRIS_VY_MIN := 2
+const EGG_BRIDGE_DEBRIS_VY_RAND := 6
+const EGG_BRIDGE_DEBRIS_GRAVITY := 3
+const EGG_BRIDGE_DEBRIS_ANGLE_RAND := 10
+const EGG_BRIDGE_DEBRIS_ANGLE_HALF := 5
+const EGG_BRIDGE_BREAK_SOUND := "39lo"
+## #315-#316, #319: caída del jugador con 205 < A < 240.
+const EGG_BRIDGE_FALL_AFTER := 205
+const EGG_BRIDGE_FALL_END := 240
+const EGG_BRIDGE_FALL_SPEED := 4 * 256
+const EGG_BRIDGE_FALL_SOUND := "Something is falling"
+## Caja de 'cutscebe' desde su punto y tamaño de cada trozo de puente.
+const EGG_BRIDGE_TRIGGER_SIZE := Vector2i(32, 450)
+const EGG_BRIDGE_PIECE_SIZE := Vector2i(57, 23)
+## Invulnerabilidad que se repone cada tick: nada hiere durante la escena.
+const EGG_BRIDGE_SHIELD_TICKS := 5
