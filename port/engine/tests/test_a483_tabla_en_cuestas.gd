@@ -93,22 +93,29 @@ func test_la_tabla_queda_paralela_en_cada_cuesta() -> Variant:
 	return true if bad.is_empty() else str(bad)
 
 
-## Sin giro libre, la tabla toca el suelo aunque no quede paralela.
+## En clásico la tabla también gira para acoplarse a la pendiente (A540).
 func test_en_clasico_apoya_sin_girar() -> Variant:
 	var bad: Array = []
 	for degrees in DEGREES:
 		for signed: int in [degrees, -degrees]:
 			for pose in POSES:
-				var nearest := _measure(signed, pose, true).y
-				if nearest > TOLERANCE:
-					bad.append("%d grados pose %d: a %.1f px" % [signed, pose, nearest])
-	var p := _rider(32, PlayerBoard.POSE_FLAT)
-	var a := p.get_node("Animator") as PlayerAnimator
-	a.classic_rotation = true
-	a.tick()
-	if a.sprite.rotation != 0.0:
-		bad.append("gira %f" % a.sprite.rotation)
-	p.free()
+				var worst := _measure(signed, pose, true).x
+				if worst > TOLERANCE:
+					bad.append("%d grados pose %d: %.1f px" % [signed, pose, worst])
+	var pc := _rider(32, PlayerBoard.POSE_FLAT)
+	var ac := pc.get_node("Animator") as PlayerAnimator
+	ac.classic_rotation = true
+	ac.tick()
+	var ps := _rider(32, PlayerBoard.POSE_FLAT)
+	var as_ := ps.get_node("Animator") as PlayerAnimator
+	as_.classic_rotation = false
+	as_.tick()
+	if ac.sprite.rotation != as_.sprite.rotation or ac.sprite.position != as_.sprite.position:
+		bad.append("clásico (%f, %s) != suave (%f, %s)" % [
+			ac.sprite.rotation, ac.sprite.position, as_.sprite.rotation, as_.sprite.position
+		])
+	pc.free()
+	ps.free()
 	return true if bad.is_empty() else str(bad)
 
 
