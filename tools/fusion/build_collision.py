@@ -1023,6 +1023,41 @@ def _extend_near_edge(
     return out
 
 
+MIXED_MAX_HEIGHT_STEP = 2
+
+
+def _mixed_continuous_floor_heights(
+    full_grid: list[list[int]],
+    top_grid: list[list[int]],
+    extend_near_edge: bool = False,
+) -> list[int] | None:
+    """Return positive floor heights for a mixed (full + top_only) cell if its union forms a continuous floor.
+
+    Every column must be occupied by a single contiguous run either touching the
+    bottom edge or floating as a horizontal strip, never ceiling-only, and adjacent
+    columns may differ in top height by at most MIXED_MAX_HEIGHT_STEP pixels.
+    """
+    heights: list[int] = []
+    for c in range(TILE_SIZE):
+        col_bits = [
+            1 if (full_grid[r][c] or top_grid[r][c]) else 0
+            for r in range(TILE_SIZE)
+        ]
+        if extend_near_edge:
+            col_bits = _extend_near_edge(col_bits)
+        val, rsn = _classify_1d_line(col_bits)
+        if rsn == "floating":
+            val = TILE_SIZE - col_bits.index(1)
+        elif rsn is not None or val is None or val <= 0:
+            return None
+        heights.append(val)
+
+    for c in range(TILE_SIZE - 1):
+        if abs(heights[c + 1] - heights[c]) > MIXED_MAX_HEIGHT_STEP:
+            return None
+    return heights
+
+
 def analyze_cell_16x16(
     full_grid: list[list[int]],
     top_grid: list[list[int]] | None = None,
@@ -1032,7 +1067,7 @@ def analyze_cell_16x16(
 
     Returns:
         (None, None) if cell is completely empty.
-        (None, reason_str) if cell has any columna_* failure or mixed solidity (stays empty).
+        (None, reason_str) if cell has any columna_* failure or non-continuous mixed solidity (stays empty).
         (tile_dict, None) if cell is exactly representable by both heights and widths (widths_exact=True).
         (tile_dict, reason_str) if heights are exact but widths fail (widths_exact=False, approximated widths).
     """
@@ -1041,11 +1076,18 @@ def analyze_cell_16x16(
     if not has_full and not has_top:
         return None, None
     if has_full and has_top:
-        return None, "solidez_mixta_full_y_top_only"
-
-    grid = full_grid if has_full else top_grid
-    assert grid is not None
-    solidity = "full" if has_full else "top_only"
+        assert top_grid is not None
+        merged_heights = _mixed_continuous_floor_heights(
+            full_grid, top_grid, extend_near_edge=extend_near_edge
+        )
+        if merged_heights is None:
+            return None, "solidez_mixta_full_y_top_only"
+        grid = reconstruct_from_heights(merged_heights)
+        solidity = "top_only"
+    else:
+        grid = full_grid if has_full else top_grid
+        assert grid is not None
+        solidity = "full" if has_full else "top_only"
 
     heights: list[int] = []
     h_reasons: set[str] = set()

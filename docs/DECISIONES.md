@@ -1567,4 +1567,21 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 
 | Regla del port (A549) | Dónde | Decide |
 |---|---|---|
-| `roll_friction` de la forma Super es `ROLL_FRICTION` (6) y `UW_ROLL_FRICTION` (3) bajo el agua, igual que la forma normal; con zapatillas y sin Super sigue `SHOES_ROLL_FRICTION` (12). | `port/engine/simulation/player/moves/player_speeds.gd` | - [ ] Zuy |
+| `roll_friction` es `ROLL_FRICTION` (6) fuera del agua y `UW_ROLL_FRICTION` (3) bajo ella, igual en forma normal, Super y con zapatillas (Sonic 3 & Knuckles). | `port/engine/simulation/player/moves/player_speeds.gd` | - [x] Zuy |
+## A551: celdas de colisión con solidez mixta que forman un piso seguido (2026-12-30)
+
+**Defecto del generador** (`tools/fusion/build_collision.py`): cuando una plataforma (`top_only`) y un sólido (`full`) coinciden en la misma celda de 16×16, `analyze_cell_16x16` la descartaba entera con motivo `solidez_mixta_full_y_top_only`. En Wood Works 1 `(13408, 1762)` (plataforma `Active 79` + `Backdrop 74`) eso abría un hueco de 16 px; Sonic en bola caía 3 ticks al aire y se ponía de pie al aterrizar. La regla de aterrizar no se cambia.
+
+**Regla añadida** (`_mixed_continuous_floor_heights`, `MIXED_MAX_HEIGHT_STEP = 2`): si la unión de `full` y `top_only` ocupa las 16 columnas con un solo tramo por columna (desde abajo o desde una franja horizontal, nunca techo) y la diferencia entre columnas vecinas es de 2 px o menos, la celda se guarda con las alturas de la unión y `solidity: "top_only"` (para no crear paredes ni techos invisibles donde solo hay plataforma). En caso contrario sigue vacía y se informa con `solidez_mixta_full_y_top_only`.
+
+**Celdas que cambian** (antes vacías, ahora `top_only`):
+- **Wood Works 1** (54 celdas, 27 por capa A/B): `(4320,672)`, `(4448,672)`, `(4320,688)`, `(4448,688)`, `(6720,800)`, `(6720,816)`, `(6976,816)`, `(13488,1216)`, `(13488,1232)`, `(13600,1232)`, `(13488,1248)`, `(13600,1248)`, `(4144,1600)`, `(4144,1616)`, `(4272,1616)`, `(13408,1760)`, `(13296..13408,1776)`, `(13024,1840)`, `(13024,1856)`, `(13024,1872)`. Además, 12 celdas de pared debajo (6 por capa A/B: `(4320,704)`, `(6720,832)`, `(6976,832)`, `(4144,1632)`, `(4272,1632)`, `(13024,1888)`) dejan de recibir el ángulo `0` falso de `_is_exposed_wall_ledge` y conservan su ángulo de pared (`64` o `192`).
+- **Wood Works 2** (16 celdas, 8 por capa A/B): `(9232,1648)`, `(9232,1664)`, `(12608,1840)`, `(12624,1840)`, `(12608,1856)`, `(12624,1856)`, `(12608,1872)`, `(12624,1872)`. Además, 4 celdas de pared debajo (2 por capa A/B: `(9232,1680)`, `(12608,1888)`) pasan de ángulo `0` falso a `192`.
+- **Peak Panic 1** (30 celdas: 14 en A, 16 en B): en A y B `(10720,192)`, `(10864..10912,192)`, `(10720,208)`, `(10864..10912,208)`, `(10720,368)`, `(2656,416)`, `(10720,704)`, `(4224,832)`; solo en B `(4416,816)` y `(4416,832)`. Sin celdas previas modificadas.
+- **Peak Panic 2**: 0 celdas mixtas (sin cambios).
+
+**Celdas que siguen vacías** (`solidez_mixta_full_y_top_only`):
+- **Wood Works 1** (6 celdas, 3 por capa A/B): `(6976,800)` (escalón de 8 px), `(13600,1216)` (escalón de 14 px), `(4272,1600)` (escalón de 3 px).
+- **Wood Works 2**: 0.
+- **Peak Panic 1** (8 celdas, 4 por capa A/B): `(4224,816)` (escalón de 8 px), `(10720,384)`, `(2656,432)` y `(10720,720)` (columnas vacías entre sólido y plataforma; el piso está en la fila superior, ya cerrada).
+
