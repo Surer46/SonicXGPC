@@ -25,6 +25,12 @@ var _pool: Array[LevelSpriteLayer.Entry] = []
 var _dirty_visual := {}
 ## Direction -> true si no avanza de cuadro (1 cuadro o velocidad 0).
 var _static_dirs := {}
+## Piezas del objeto actual en orden de dibujo (reutilizado sin reservas).
+var _order_buf: Array[LevelSpriteLayer.Entry] = []
+## Piezas dinámicas recién creadas o sacadas del pool en el objeto actual.
+var _fresh_entries := {}
+## Último Sprite2D de referencia por z_index al reordenar hacia atrás.
+var _anchor_by_z := {}
 
 
 func clear() -> void:
@@ -32,6 +38,9 @@ func clear() -> void:
 	_pool.clear()
 	_dirty_visual.clear()
 	_static_dirs.clear()
+	_order_buf.clear()
+	_fresh_entries.clear()
+	_anchor_by_z.clear()
 
 
 func put_all(host: LevelObjectsView, zone_objects: Array) -> void:
@@ -66,12 +75,26 @@ func put_all(host: LevelObjectsView, zone_objects: Array) -> void:
 		curr.clear()
 		st.active = curr
 		st.scratch = prev
+		_order_buf.clear()
+		if not _fresh_entries.is_empty():
+			_fresh_entries.clear()
+		var has_dyn := false
+		var has_id := false
 		for part: Dictionary in o.visible_parts():
 			var key: Variant = part["key"]
 			var drawn := _put_one(host, part, key, n_x0, n_x1, n_y0, n_y1,
 				do_cull, cur_pass, entries, layout, layer_z, reach_map)
 			if drawn != null:
 				curr[key] = drawn
+				if drawn.order < 0:
+					if not part.get("front", false):
+						has_dyn = true
+						_order_buf.append(drawn)
+				else:
+					has_id = true
+					_order_buf.append(drawn)
+		if has_dyn and has_id:
+			_order_dynamic_before_anchor(host)
 		if not prev.is_empty():
 			for k: Variant in prev:
 				if not curr.has(k):
@@ -112,6 +135,8 @@ func _put_one(host: LevelObjectsView, part: Dictionary, key: Variant,
 		else (layer_z[layer] if layer_z.has(layer) else LevelSpriteLayer.DEFAULT_Z)
 	if e == null:
 		e = _create_or_reuse(host, key, order, handle, z, entries)
+		if order < 0:
+			_fresh_entries[e] = true
 	elif handle != e.handle:
 		host._set_entry_handle(e, handle, z)
 	return _draw_visible(host, part, e, px, py, z, layer, cur_pass)
@@ -207,6 +232,29 @@ func _apply_extras(host: LevelObjectsView, part: Dictionary, e: LevelSpriteLayer
 		if sp.scale.y != sy:
 			sp.scale.y = sy
 			_dirty_visual[sp.get_instance_id()] = true
+
+
+func _order_dynamic_before_anchor(host: LevelObjectsView) -> void:
+	_anchor_by_z.clear()
+	var i := _order_buf.size() - 1
+	while i >= 0:
+		var e := _order_buf[i]
+		i -= 1
+		var z := e.z
+		if e.order >= 0:
+			_anchor_by_z[z] = e.sprite
+			continue
+		if not _anchor_by_z.has(z):
+			continue
+		var ref_sp: Sprite2D = _anchor_by_z[z]
+		var ref_idx := ref_sp.get_index()
+		var dyn_sp := e.sprite
+		var dyn_idx := dyn_sp.get_index()
+		if dyn_idx > ref_idx:
+			host.move_child(dyn_sp, ref_idx)
+		elif _fresh_entries.has(e) and dyn_idx != ref_idx - 1:
+			host.move_child(dyn_sp, ref_idx - 1)
+		_anchor_by_z[z] = dyn_sp
 
 
 func _ensure_reach(host: LevelObjectsView, handle: int, reach_map: Dictionary) -> int:
