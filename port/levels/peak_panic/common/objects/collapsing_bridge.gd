@@ -15,8 +15,10 @@ const DEBRIS_HANDLES := {"d1": 1397, "d2": 1406}
 const DEBRIS_LAYER := 1
 
 var collapsed := false
-## Trozos decorativos (`d1`, `d2`) creados al romperse: [{idx, kind, x, y, y_sub, vy_sub, div}].
+## Trozos decorativos (`d1`, `d2`) creados al romperse: [{idx, kind, key, handle, layer, x, y, y_sub, vy_sub, div, shown}].
 var debris: Array[Dictionary] = []
+var _base_part := {}
+var _parts_cache: Array = []
 
 
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
@@ -63,19 +65,27 @@ func extra_handles() -> Array:
 
 
 func visible_parts() -> Array:
-	var tl := top_left()
-	var base_key := get_instance_id()
-	var out: Array = [{"key": base_key, "id": id, "x": tl.x, "y": tl.y, "shown": active}]
-	for piece: Dictionary in debris:
-		out.append({
-			"key": "%d_d%d" % [base_key, int(piece["idx"])],
-			"handle": int(DEBRIS_HANDLES[str(piece["kind"])]),
-			"layer": DEBRIS_LAYER,
-			"x": int(piece["x"]),
-			"y": int(piece["y"]),
-			"shown": true,
-		})
-	return out
+	var tl_x := x - C.PP_BRIDGE_HALF_W
+	var tl_y := y - C.PP_BRIDGE_HALF_H
+	if _base_part.is_empty():
+		_base_part = {"key": get_instance_id(), "id": id, "x": tl_x, "y": tl_y, "shown": active}
+	else:
+		_base_part["x"] = tl_x
+		_base_part["y"] = tl_y
+		_base_part["shown"] = active
+	_parts_cache.clear()
+	_parts_cache.append(_base_part)
+	if not debris.is_empty():
+		var base_key := get_instance_id()
+		for piece: Dictionary in debris:
+			if not piece.has("handle"):
+				var kind := str(piece["kind"])
+				piece["key"] = "%d_d%d" % [base_key, int(piece["idx"])]
+				piece["handle"] = int(DEBRIS_HANDLES[kind])
+				piece["layer"] = DEBRIS_LAYER
+				piece["shown"] = true
+			_parts_cache.append(piece)
+	return _parts_cache
 
 
 func reset_spawn() -> void:
@@ -134,19 +144,25 @@ func _spawn_debris(level: Node) -> void:
 	var vy_base := C.PP_BRIDGE_DEBRIS_A2_VY_BASE if is_act2 else C.PP_BRIDGE_DEBRIS_A1_VY_BASE
 	var vy_rand := C.PP_BRIDGE_DEBRIS_A2_VY_RAND if is_act2 else C.PP_BRIDGE_DEBRIS_A1_VY_RAND
 	var lvl := level as Level
+	var base_key := get_instance_id()
 	for i in C.PP_BRIDGE_DEBRIS_OFFSETS.size():
 		var r_vy := lvl.next_random(vy_rand) if lvl != null else 0
 		var r_div := lvl.next_random(C.PP_BRIDGE_DEBRIS_DIV_RAND) if lvl != null else 0
 		var vy_sub := -((vy_base + r_vy) << C.SUBPIXEL_SHIFT)
 		var px := tl.x + C.PP_BRIDGE_DEBRIS_OFFSETS[i]
+		var kind: String = C.PP_BRIDGE_DEBRIS_KINDS[i]
 		debris.append({
 			"idx": i,
-			"kind": C.PP_BRIDGE_DEBRIS_KINDS[i],
+			"kind": kind,
+			"key": "%d_d%d" % [base_key, i],
+			"handle": int(DEBRIS_HANDLES[kind]),
+			"layer": DEBRIS_LAYER,
 			"x": px,
 			"y": tl.y,
 			"y_sub": tl.y << C.SUBPIXEL_SHIFT,
 			"vy_sub": vy_sub,
 			"div": r_div + 1,
+			"shown": true,
 		})
 
 

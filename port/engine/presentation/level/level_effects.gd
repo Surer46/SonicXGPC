@@ -222,6 +222,8 @@ class Fx:
 	## Reflejados: elemento del motor al que siguen y última pasada que lo vio.
 	var item: Variant = null
 	var seen := 0
+	var drawn_frame := -1
+	var vis := false
 
 
 var _level: Level = null
@@ -309,7 +311,9 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_step_shield_flash()
 	_step_shake()
 	_drop_mirrors()
-	for fx: Fx in _timed + _mirrors:
+	for fx: Fx in _timed:
+		_cull(fx, near_rect, culling)
+	for fx: Fx in _mirrors:
 		_cull(fx, near_rect, culling)
 
 
@@ -857,6 +861,7 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	fx.handle = handle
 	fx.data = d
 	fx.sprite = Sprite2D.new()
+	fx.sprite.visible = false
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	BlendTable.apply_blend(fx.sprite, handle)
@@ -870,6 +875,9 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 func _show_frame(fx: Fx, steps: int) -> void:
 	var n := fx.data.frame_count()
 	var f := steps % n if fx.data.repeat == 0 else mini(steps, n - 1)
+	if f == fx.drawn_frame:
+		return
+	fx.drawn_frame = f
 	var fallback: Texture2D = fx.data.textures[f]
 	fx.sprite.texture = _texture_of.call(fx.data.images[f], fallback) if _texture_of.is_valid() else fallback
 	fx.sprite.offset = Vector2(-fx.data.hotspots[f])
@@ -878,16 +886,22 @@ func _show_frame(fx: Fx, steps: int) -> void:
 ## Visible solo si su imagen (con margen para el giro) toca la vista ampliada.
 func _cull(fx: Fx, near_rect: Rect2i, culling: bool) -> void:
 	if fx.kind == KIND_DEBRIS_EMITTER:
-		fx.sprite.visible = false
+		if fx.vis:
+			fx.vis = false
+			fx.sprite.visible = false
 		return
-	if not culling:
-		fx.sprite.visible = true
-		return
-	var size := fx.sprite.texture.get_size()
-	var reach := int(maxf(size.x, size.y))
-	if fx.sprite.rotation != 0.0:
-		reach *= 2
-	fx.sprite.visible = near_rect.grow(reach).has_point(Vector2i(fx.sprite.position))
+	var show := true
+	if culling:
+		var size := fx.sprite.texture.get_size()
+		var reach := int(maxf(size.x, size.y))
+		if fx.sprite.rotation != 0.0:
+			reach *= 2
+		var p := Vector2i(fx.sprite.position)
+		show = p.x >= near_rect.position.x - reach and p.x < near_rect.end.x + reach \
+			and p.y >= near_rect.position.y - reach and p.y < near_rect.end.y + reach
+	if show != fx.vis:
+		fx.vis = show
+		fx.sprite.visible = show
 
 
 func _release(fx: Fx) -> void:

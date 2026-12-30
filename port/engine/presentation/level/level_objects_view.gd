@@ -47,6 +47,8 @@ extends LevelSpriteLayer
 const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 ## Efectos del jugador: boost, polvo, escudos, invencibilidad (A36).
 const PLAYER_EFFECTS := preload("res://engine/presentation/player/player_effects.gd")
+## Dibujo, culling y reutilización de sprites de ZoneObject (A475, A486, A530).
+const ZONE_PIECES := preload("res://engine/presentation/level/zone_pieces_view.gd")
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]
@@ -141,15 +143,6 @@ class Item:
 	var in_visible_list := false
 
 
-## Estado de dibujo por ZoneObject (A475): evita pedir visible_parts() mientras
-## está descargado y conserva sus sprites con orden de layout sin borrarlos.
-class ZoneState:
-	extends RefCounted
-	var active := {}
-	var scratch := {}
-	var sleeping := false
-
-
 ## false = sin efectos (A28). Se lee en setup().
 var effects_enabled := true
 ## Nodo de los efectos (null si no hay).
@@ -176,8 +169,9 @@ var _bucket_min := 0
 var _bucket_max := -1
 ## Tamaños de las listas de _level al enlazar (para detectar altas en pruebas).
 var _bound_counts: PackedInt32Array = PackedInt32Array()
-## instance_id de ZoneObject -> ZoneState (A475).
-var _zone_states := {}
+## Vista de piezas de zona y mapa instance_id -> ZoneState (conserva _zone_states para pruebas).
+var _zone_pieces := ZONE_PIECES.new()
+var _zone_states: Dictionary = _zone_pieces.states
 ## Montaje repartido (A137/A514): JSON, datos de animación, enlace, primer
 ## tick y ordenamiento de hijos.
 enum SetupPhase { IDLE, ANIMATIONS, MANIFEST, HANDLES, BIND, FIRST_TICK, SORT_CHILDREN }
@@ -400,7 +394,7 @@ func clear() -> void:
 	_bucket_min = 0
 	_bucket_max = -1
 	_transient.clear()
-	_zone_states.clear()
+	_zone_pieces.clear()
 	_bound_counts = PackedInt32Array()
 	_pending_handles.clear()
 	_pending_handle_index = 0
@@ -862,43 +856,9 @@ func _put_bosses() -> void:
 			_put_part(part, true)
 
 
-## Objetos de la zona: solo se consultan mientras están cargados y cerca de la
-## vista; al salir se ocultan sus piezas y se omiten hasta volver (A475, A486).
+## Objetos de la zona: delega en ZonePiecesView (A475, A486, A530).
 func _put_zone_objects() -> void:
-	for o: ZoneObject in _level.zone_objects:
-		var oid := o.get_instance_id()
-		var st: ZoneState = _zone_states.get(oid)
-		if not o.loaded or not o.near_view:
-			if st != null and not st.sleeping:
-				for k: Variant in st.active:
-					_retire_zone_entry(k, st.active[k])
-				st.active.clear()
-				st.scratch.clear()
-				st.sleeping = true
-			continue
-		if st == null:
-			st = ZoneState.new()
-			_zone_states[oid] = st
-		st.sleeping = false
-		var prev := st.active
-		var curr := st.scratch
-		curr.clear()
-		st.active = curr
-		st.scratch = prev
-		for part: Dictionary in o.visible_parts():
-			var drawn := _put_part(part, true, true)
-			if drawn != null:
-				curr[part["key"]] = drawn
-		for k: Variant in prev:
-			if not curr.has(k):
-				_retire_zone_entry(k, prev[k])
-
-
-func _retire_zone_entry(key: Variant, e: Entry) -> void:
-	if e.order < 0:
-		_free_entry(key, e)
-	else:
-		_hide_entry(e)
+	_zone_pieces.put_all(self, _level.zone_objects)
 
 
 func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:

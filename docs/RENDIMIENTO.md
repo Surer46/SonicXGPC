@@ -117,3 +117,31 @@ Fecha: 2026-12-28. Entorno: PC (Windows, Godot 4.7.2 `--headless`, guion `port/.
 Nota: el pico de `17.11 ms` en `peak_panic_1.tscn` corresponde al paso normal tras llegar a `DONE`; en los otros cinco actos el pico ya no ocurre al llegar a `tick=123` ni bloquea esperando `load()`.
 
 Cambio: `TexturePreload` (`port/engine/presentation/level/texture_preload.gd`) gestiona una cola acotada (`MAX_IN_FLIGHT = 8`) con `ResourceLoader.load_threaded_request`/`load_threaded_get`. `ActLoader` la comparte con `LevelDecor`, `ObjectsPreload` y `EffectsPreload`, empieza a encolar el decorado en `AUDIO_REQUEST` y recoge las peticiones en curso en `flush()` y al liberarse.
+
+## A530: piezas de zona durante el derrumbe en el jefe de Peak Panic 2
+
+Fecha: 2026-12-29. Entorno: PC (Windows, Godot 4.7.2 con ventana, `--audio-driver Dummy --resolution 640x288`, guion `.scratch/puente/medir.gd`).
+
+### Antes y después (`medir.gd`, µs por tick, media / máximo)
+
+| Fase / métrica | Antes | Después |
+| --- | ---: | ---: |
+| `calma zona` (240 ticks) | 488.5 / 698 | 374.3 / 520 |
+| `tiembla/baja zona` (64 ticks) | 827.1 / 1818 | 556.5 / 982 |
+| `calma efectos` | 195.2 / 243 | 187.9 / 269 |
+| `tiembla/baja efectos` | 371.0 / 1519 | 332.3 / 709 |
+| `collapsing_bridge.visible_parts()` (`tiembla/baja`) | 111 | 34 |
+| `snowfall.visible_parts()` (`calma` / `tiembla/baja`) | 48 / 72 | 1 / 1 |
+| Peor fotograma `pelea` / `tiembla` / `baja` (ms) | 8.8 / 7.2 / 6.8 | 4.0 / 4.7 / 3.9 |
+
+Nota: la meta de la PC en el derrumbe (`zona < 450 µs` media, `< 700 µs` máximo) no se alcanzó en la corrida con ventana `640x288` (`556.5 / 982 µs`), pero sí bajó un 33% la media y un 46% el máximo; la corrida headless de `prof_zona.gd` dio `392.3 µs` de media. Falta volver a medir en el Poco F7.
+
+### Cambios
+
+- Extraído el dibujo de objetos de zona a `port/engine/presentation/level/zone_pieces_view.gd` (`level_objects_view.gd` baja de 992 a 855 líneas):
+  - Culling con `CULL_MARGIN` y `reach` antes de crear el `Sprite2D` o actualizar propiedades.
+  - Pool de reutilización para sprites dinámicos retirados (`order < 0`).
+  - Vía rápida para animaciones estáticas (1 cuadro o velocidad 0) y escritura solo cuando cambian posición, alfa, rotación o escala.
+- `port/levels/peak_panic/common/objects/collapsing_bridge.gd`: reutiliza `_base_part` y `_parts_cache` y guarda `key`/`handle`/`layer`/`shown` en cada trozo al crearlo (sin `"%d_d%d"` ni búsqueda en `DEBRIS_HANDLES` por tick).
+- `port/levels/peak_panic/common/objects/snowfall.gd`: guarda `handle` y `layer` en cada copo, renombra el campo de vaivén `angle` a `sway` (para que la vista no rote los copos), filtra agua sin closure y devuelve `flakes` directamente desde `visible_parts()`.
+- `port/engine/presentation/level/level_effects.gd`: separa `_timed` y `_mirrors` al hacer `_cull` (evita concatenar el array por tick) y cachea `drawn_frame` y `vis` en `Fx`.
