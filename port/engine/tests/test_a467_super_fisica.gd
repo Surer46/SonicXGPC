@@ -191,7 +191,8 @@ func test_c_topes_en_tierra_aire_y_agua() -> Variant:
 			p.gsp = 0x300
 			pad.state = InputState.make()
 			p.step()
-			if p.gsp != 0x300 - (acc >> 1):
+			var rf := C.ROLL_FRICTION if water == 0 else C.UW_ROLL_FRICTION
+			if p.gsp != 0x300 - rf:
 				return _done(p, "%s: fricción rodando %d" % [tag, 0x300 - p.gsp])
 			_on_floor(p)
 			p.set_pixel_position(200, 200)
