@@ -297,6 +297,53 @@ Solo actúa con `vy ≥ 0` (excepto el defecto de A1 #1617):
 - En A1, `Rushing water` y `Rushing water 2` están en `Q87`: se ocultan fuera de `±300 px` del jugador (A1 #2505–#2506); en A2 no tienen `Q87`.
 - **Nótese el par superpuesto en A2:** `420:(5164,1321)` (`Rushing water`) y `421:(5164,1322)` (`Rushing water 2`) están en el mismo punto (bifurcación/cruce).
 
+### Salidas a 8 px/tick (T539 / A546)
+
+Comprobación en los niveles completos (`wood_works_1.tscn` y `wood_works_2.tscn`) con las reglas vigentes (`water_slide.gd`, 8 px/tick solo en el suelo, sin lanzamiento al final). Criterios de **PROBLEMA**: daño en menos de 30 ticks desde soltarse, quedar atrapado sin salida, o ir y volver sin fin entre dos corrientes.
+
+| Salida | Personaje | Entrada | Dónde aterriza | Daño | Reentradas | Resultado |
+|---|---|---|---|---|---|---|
+| S1 A1 `(11133,1191)` | Sonic | nada | `(11391,1739)` (+59 ticks, sobre `Hazard_Spikes_Up 6(11388,1775)`) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Sonic | favor | `(11159,1015)` (+27 ticks, vía muelle rojo `11136,1281`) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Sonic | contra | `(10771,944)` (+107 ticks, vía muelle rojo) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Sonic | salto | `(11391,1739)` (+88 ticks) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Tails | nada | muelle rojo `11136,1281` (+7 ticks, sube a `y=905`) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Tails | favor | `(11158,1010)` (+28 ticks, vía muelle rojo) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Tails | contra | `(10767,948)` (+107 ticks, vía muelle rojo) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Tails | salto | `(11391,1743)` (+88 ticks) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Knuckles | nada | `(11391,1739)` (+59 ticks, sobre `Hazard_Spikes_Up 6`) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Knuckles | favor | `(11159,1015)` (+27 ticks, vía muelle rojo) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Knuckles | contra | `(10771,944)` (+107 ticks, vía muelle rojo) | no | 0 | OK |
+| S1 A1 `(11133,1191)` | Knuckles | salto | `(11391,1739)` (+85 ticks) | no | 0 | OK |
+| S2 A1 `(8601,872)` | Sonic | nada | `(8513,1288)` (+67 ticks, tras `Rushing water 2` una vez) | golpe +83 / muerte +253 | 1 | OK |
+| S2 A1 `(8601,872)` | Sonic | favor | `(8635,1301)` (+37 ticks) | golpe +82 | 0 | OK |
+| S2 A1 `(8601,872)` | Sonic | contra | `(8498,1284)` (+65 ticks, tras `Rushing water 2` una vez) | golpe +77 / muerte +479 | 1 | OK |
+| S2 A1 `(8601,872)` | Sonic | salto | `(8472,1277)` (+104 ticks, tras `Rushing water 2` una vez) | golpe +117 / muerte +470 | 1 | OK |
+| S2 A1 `(8601,872)` | Tails | nada | `(8602,1305)` (+40 ticks) | golpe +247 | 0 | OK |
+| S2 A1 `(8601,872)` | Tails | favor | `(8631,1305)` (+38 ticks) | golpe +85 | 0 | OK |
+| S2 A1 `(8601,872)` | Tails | contra | `(8537,1298)` (+53 ticks) | golpe +81 | 0 | OK |
+| S2 A1 `(8601,872)` | Tails | salto | `(8472,1281)` (+104 ticks, tras `Rushing water 2` una vez) | golpe +182 / muerte +348 | 1 | OK |
+| S2 A1 `(8601,872)` | Knuckles | nada | `(8513,1288)` (+67 ticks, tras `Rushing water 2` una vez) | golpe +83 / muerte +253 | 1 | OK |
+| S2 A1 `(8601,872)` | Knuckles | favor | `(8635,1301)` (+37 ticks) | golpe +82 | 0 | OK |
+| S2 A1 `(8601,872)` | Knuckles | contra | `(8498,1284)` (+65 ticks, tras `Rushing water 2` una vez) | golpe +77 / muerte +479 | 1 | OK |
+| S2 A1 `(8601,872)` | Knuckles | salto | `(8474,1278)` (+101 ticks, tras `Rushing water 2` una vez) | golpe +114 / muerte +464 | 1 | OK |
+| S3 A2 `(9704,1838)` | Sonic | nada | `(10015,2387)` (+56 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Sonic | favor | `(10016,2387)` (+54 ticks) | muerte +202 `(10377,2373)` | 0 | OK |
+| S3 A2 `(9704,1838)` | Sonic | contra | `(10008,2387)` (+66 ticks) | golpe +126 `(9942,2387)` | 0 | OK |
+| S3 A2 `(9704,1838)` | Sonic | salto | `(10015,2387)` (+137 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Tails | nada | `(9705,2379)` (+46 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Tails | favor | `(9744,2351)` (+39 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Tails | contra | `(9692,2100)` (+29 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Tails | salto | `(10015,2391)` (+82 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Knuckles | nada | `(10015,2387)` (+56 ticks) | no | 0 | OK |
+| S3 A2 `(9704,1838)` | Knuckles | favor | `(10016,2387)` (+54 ticks) | muerte +202 `(10377,2373)` | 0 | OK |
+| S3 A2 `(9704,1838)` | Knuckles | contra | `(10008,2387)` (+66 ticks) | golpe +126 `(9942,2387)` | 0 | OK |
+| S3 A2 `(9704,1838)` | Knuckles | salto | `(10015,2387)` (+135 ticks) | no | 0 | OK |
+
+- Ninguna de las tres salidas cumple los criterios de **PROBLEMA**: en S2 la corriente contraria `Rushing water 2` solo se entra una vez (`re=1`) y deja caer al piso inferior sin ir y volver; todos los golpes ocurren a partir de `+77` ticks tras soltarse.
+- En S1 (`nada`/`salto`), Sonic y Knuckles se detienen sobre `Hazard_Spikes_Up 6(11388,1775)` sin daño inmediato y pueden salir a la izquierda hacia `(11257,2078)`.
+- En S3, Sonic y Knuckles salen a la derecha hacia `liftchamber(10213,2457)` sin daño.
+
 ### Sonido y dibujo
 - Sonido: ninguno.
 - Los marcadores `WaterSlideRightEnd` y `WaterslideLeftEnd` se ocultan siempre (A1 #2083; A2 #2264). Capa `L1`.
@@ -322,7 +369,7 @@ Mientras `Player_CharacterSensor` solapa `Active 55`:
 - No cambia `vx` ni `L` directamente; no daña.
 
 ### Sonido, dibujo y base reutilizable
-- Sonido: ninguno. Dibujo: **SIN CONFIRMAR** si es visible o sprite guía en el `.mfa` (no hay evento que lo oculte).
+- Sonido: ninguno. Dibujo: ningún evento lo oculta ni lo muestra (búsqueda completa en `ev13.txt`: solo `A1 #87`; en `ev14.txt`: solo `A2 #92`).
 - Base reutilizable: `port/engine/simulation/objects/gimmicks/spring.gd` o `port/levels/peak_panic/act_2/objects/water_currents.gd` (al ser solapamiento continuo sin rebote ni sonido).
 
 ---
