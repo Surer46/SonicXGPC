@@ -1634,3 +1634,13 @@ Vídeo de Zuy (APK de `f7391856`): tras un Spin Dash hacia la izquierda desde x 
 
 **A561 (implementación, 2026-12-31)**: `port/engine/debug/play_recorder.gd` (`class_name PlayRecorder`, `Node`). En cada `Level.tick` guarda, por jugador, una fila en un anillo de 600 ticks (`PackedInt64Array`; nada de diccionarios ni textos por tick). Solo lee la simulación, nunca la cambia. Campos por fila: `tick, x_sub, y_sub, gsp, xsp, ysp, ground_angle, collision_layer_index, grounded, rolling, jumping, hurt, move_lock` y la entrada del tick (`izquierda, derecha, arriba, abajo, salto`) empaquetada en bits (`1 izquierda, 2 derecha, 4 arriba, 8 abajo, 16 salto`). Guarda cuando un jugador pasa de `rolling = true` a `rolling = false` con `abs(gsp) > 256`, sin salto, sin daño, sin muerte y en el suelo; escribe el anillo 60 ticks después del suceso, como mucho uno cada 600 ticks. Archivo: `user://registro/<escena>_<número>.csv`, con cabecera `escena,personaje,tamaño_de_vista,versión` (fila de nombres y fila de valores) y hasta 600 filas de datos; se conservan los 10 últimos. Lo monta `DebugLevelReturn` (`port/menus/debug_level_return.gd`) al cambiar a la escena del nivel, solo si `GameProgress.is_debug_build()` y la escena tiene un `Level` normal; en una versión publicada no existe.
 
+
+## A556: bajar por una pared que acaba en piso plano frena a Sonic (2026-12-30)
+
+**Causa:** en `PlayerGround.floor_under_wall` (A257), al bajar por una pared y detectar piso plano delante, se ponía `ground_angle = 0` y se llamaba a `traction(p)` conservando intacta `gsp`, convirtiendo toda la velocidad de bajada en carrera horizontal (242 sitios en Wood Works Acto 1 y 263 en Acto 2 en el sondeo `.scratch/zuy_pared/tambor.gd`).
+
+**Regla (decisión de Zuy):** en una esquina de pared a piso plano, Sonic se detiene (`gsp = 0`, `xsp = 0`, `ysp = 0`) y queda de pie en el piso. Si iba rodando, se detiene y se desenrolla con `PlayerRoll.roll_stop_if_still(p)` igual que siempre que `gsp` llega a 0.
+
+**Distinción curva vs. esquina:** `TrackFollow.curves_to_floor` recorre desde `(x0, y0, angle0)` en pasos cortos (`TRACK_FINE_STEP_SUB`) hasta llegar a la altura del suelo delante. Si la pista curva suavemente hacia dentro hasta el cuadrante de suelo (`turn < 0` y `round_quadrant == 0`), conserva la velocidad como antes (cuartos de tubo y bajadas de giros de 360, también a 16 px/tick); si no (esquina real), frena.
+
+**Pruebas afectadas:** `test_a257_puntas.gd` (`[1, 1, 9199, 641, 7976871]`, esquina 44 -> 0 en Final Fall 1 capa B: pasa de `[2432647, 148245]` a `[2337204, 135143]`).

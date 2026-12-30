@@ -32,7 +32,7 @@ static func ground_step(p: Player, input: InputState) -> void:
 	if PlayerRamps.try_ramp(p):
 		return
 	follow_ground(p, x0, y0, angle0, dx, dy, false)
-	floor_under_wall(p)
+	floor_under_wall(p, x0, y0, angle0)
 	body_clip_guard(p, x0, y0, angle0, sink0)
 	slope_repel(p)
 
@@ -88,7 +88,10 @@ static func ground_substep_retry(p: Player, x0: int, y0: int, angle0: int, dx: i
 
 ## A257: bajando por una pared, sus sensores miran de lado y no ven el suelo que
 ## hay delante. Si queda más cerca del centro que de pie, pasa a modo suelo.
-static func floor_under_wall(p: Player) -> void:
+## A556: en una esquina de pared a piso plano, Sonic se detiene (y se desenrolla
+## si iba rodando). En una curva continua (cuarto de tubo, giro) conserva la
+## velocidad.
+static func floor_under_wall(p: Player, x0: int = 0, y0: int = 0, angle0: int = -1) -> void:
 	if not p.grounded or p.collision_map == null:
 		return
 	var mode := PlayerTerrain.round_quadrant(p.ground_angle)
@@ -104,10 +107,22 @@ static func floor_under_wall(p: Player) -> void:
 	# de height_radius; más cerca, es un suelo atravesado en el camino.
 	if d >= p.height_radius - p.width_radius:
 		return
+	var start_x := x0 if angle0 >= 0 else p.x_sub
+	var start_y := y0 if angle0 >= 0 else p.y_sub
+	var start_angle := angle0 if angle0 >= 0 else p.ground_angle
+	var floor_y := p.pixel_y() + p.width_radius + d
+	var curved := TrackFollow.curves_to_floor(p, start_x, start_y, start_angle, p.gsp, floor_y)
 	# De pie el centro queda a height_radius del suelo.
 	p.y_sub += (d + p.width_radius - p.height_radius) << C.SUBPIXEL_SHIFT
 	p.ground_angle = 0
-	traction(p)
+	if curved:
+		traction(p)
+		return
+	p.gsp = 0
+	p.xsp = 0
+	p.ysp = 0
+	if p.rolling:
+		PlayerRoll.roll_stop_if_still(p)
 
 
 ## A50: defecto del original que no se migra (S2 no mira el techo en el suelo).
