@@ -65,7 +65,13 @@ func step(level: Node) -> void:
 static func update_player(p: Player) -> void:
 	if p.hang_bar == null or p.dead or p.hurt or p.drowning or p.control_locked:
 		return
-	p.hang_bar._keep_height(p)
+	p.hang_bar._carry(p)
+
+
+## Lleva al colgado en cada tick, antes de que avance la barra. Una barra que se
+## mueve adelanta aquí su posición.
+func _carry(p: Player) -> void:
+	_keep_height(p)
 
 
 func _keep_height(p: Player) -> void:

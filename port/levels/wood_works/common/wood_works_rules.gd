@@ -45,6 +45,7 @@ const COMMON_OBJECTS: Array[Script] = [
 	preload("res://levels/wood_works/common/objects/updraft.gd"),
 	preload("res://levels/wood_works/common/objects/conveyor.gd"),
 	preload("res://levels/wood_works/common/objects/spin_wheel.gd"),
+	preload("res://levels/wood_works/common/objects/moving_hang_grip.gd"),
 	preload("res://levels/wood_works/common/objects/angle_ground.gd"),
 	preload("res://levels/wood_works/common/objects/door.gd"),
 	preload("res://levels/wood_works/common/objects/bobbing_pieces.gd"),

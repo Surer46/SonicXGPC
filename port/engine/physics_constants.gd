@@ -1766,6 +1766,8 @@ const ROTATE_SENSOR_OFFSET_Y := -13
 const ROTATE_HANG_OFFSET_Y := 28
 ## #805: al saltar, G = -6 px/tick.
 const ROTATE_JUMP_YSP := -0x0600
+## #805 (Player_Others H = 1, bajo el agua): -3,6 px/tick.
+const ROTATE_JUMP_YSP_UNDERWATER := -922
 ## #807 / #808: B = ±2 px/tick según la dirección pulsada (#804: sin ella, 0).
 const ROTATE_JUMP_XSP := 0x0200
 ## #1398: Sample('25').
@@ -1780,6 +1782,22 @@ const HANG_BAR_TRIGGER_TYPE := "hanging_idle"
 const HANG_BAR_SIZE := Vector2i(50, 5)
 ## El dibujo sobresale de la zona del original por los dos lados.
 const HANG_BAR_REACH := 8
+
+# --- Agarre que sube y baja (A555) -------------------------------------------------
+# F13 #2074-#2087; se cuelga como en una barra (#1376, #1315, #810).
+## params.behavior del marcador -> (amplitud con signo en px, tick de arranque).
+## Y = marcador + amplitud * cos(B); B sube 1 grado por tick desde que se crea
+## (al segundo 1,0 / 1,1 / 1,2 / 1,3).
+const MOVING_GRIPS := {
+	"hang_down_start_50_cos": Vector2i(55, 60),
+	"hang_down_start_50_sin": Vector2i(-55, 66),
+	"hang_down_start_100_cos": Vector2i(110, 72),
+	"hang_down_start_100_sin": Vector2i(-110, 78),
+}
+const MOVING_GRIP_PERIOD := 360
+## Imagen del agarre y su hotspot.
+const MOVING_GRIP_SIZE := Vector2i(30, 9)
+const MOVING_GRIP_HOT := Vector2i(15, 4)
 
 # --- Sacacorchos (A35) -------------------------------------------------------------
 # Máscaras sólidas (qualifier 14) que F9 G218 / F10 G214 encienden y apagan.

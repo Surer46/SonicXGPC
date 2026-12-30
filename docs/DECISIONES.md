@@ -1585,3 +1585,12 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 - **Wood Works 2**: 0.
 - **Peak Panic 1** (8 celdas, 4 por capa A/B): `(4224,816)` (escalón de 8 px), `(10720,384)`, `(2656,432)` y `(10720,720)` (columnas vacías entre sólido y plataforma; el piso está en la fila superior, ya cerrada).
 
+## A555: agarres que suben y bajan (Wood Works, `Active 4`)
+
+| Corrección o estimación | Detalle | Decide |
+|---|---|---|
+| Defecto del original, SIN VERIFICAR (A1 #2074–#2077; A2 tiene el mismo grupo) | Crea un solo `Active 4` por tipo (4) para 14 y 7 marcadores. Los volcados no dicen respecto a qué objeto se crea y no se pudo leer el `.mfa`. El port pone un agarre por cada marcador dentro del mapa. | - [x] Corregido en A555 |
+| Del port | Cada tipo conserva su fase de creación (ticks 60, 66, 72 y 78), repartidos en ese orden a 50 Cos, 50 Sin, 100 Cos y 100 Sin. La posición sale del reloj del nivel. | - [ ] Orquestador |
+| Del original (#805) | Bajo el agua, saltar desde un agarre, una barra o una rueda da −3,6 px/tick. El port daba siempre −6. | - [x] Corregido en A555 |
+| ESTIMADO | Solape por rectángulo de 30×9 (Fusion usa máscaras). | - [ ] Orquestador |
+

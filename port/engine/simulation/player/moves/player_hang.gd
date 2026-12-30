@@ -52,8 +52,8 @@ static func release_hang(p: Player) -> void:
 
 
 ## #804, #807, #808: xsp sigue a la dirección pulsada (izquierda gana). #805:
-## saltar suelta en bola con ysp = -6 px/tick; el movimiento empieza en el tick
-## siguiente.
+## saltar suelta en bola con ysp = -6 px/tick (-3,6 bajo el agua); el movimiento
+## empieza en el tick siguiente.
 static func hang_step(p: Player, input: InputState) -> void:
 	p.xsp = 0
 	if input.right:
@@ -71,7 +71,7 @@ static func hang_step(p: Player, input: InputState) -> void:
 		p.xsp = -C.ROTATE_JUMP_XSP
 	elif input.right:
 		p.xsp = C.ROTATE_JUMP_XSP
-	p.ysp = C.ROTATE_JUMP_YSP
+	p.ysp = C.ROTATE_JUMP_YSP_UNDERWATER if p.underwater else C.ROTATE_JUMP_YSP
 	p.sound_requested.emit(SampleNames.JUMP)
 	p.jumping = true
 	p.rolling = true

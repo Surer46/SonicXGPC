@@ -98,6 +98,7 @@ Conteos = total (dentro del frame). La columna «Similar ya portado» indica el 
 |---|---|---|---|---|---|
 | Cintas transportadoras | `ConveyerRight`, `ConveyerLeft`, `ConveyerRight 2` (jefe A2) | 18 (17) / 7 (7) / 0 | 12 (11) / 10 (10) / 1 (1) | A1 #1428–#1429; A2 #1603–#1604, #2341–#2342 (±2 px/tick) | nuevo (sin cinta en `gimmicks/`) |
 | Ruedas giratorias | `spinwheelright`, `spinwheelleft`, `spinwheelright 2`, `spinwheelrleft 2` | 11 (11) / 1 (1) / 0 / 0 | 4 (4) / 1 (0) / 4 (4) / 1 (0) | A1 #102–#123; A2 #40–#66 | `gimmicks/rotate_wheel.gd` |
+| Agarres que suben y bajan | `Active 4` (imagen 146) sobre `Start Hang Down 50 Cos/Sin`, `100 Cos/Sin`; barras `Backdrop 71`/`73` | 14 marcadores | 7 marcadores | A1 #2074–#2087 (crear y mover), #1376, #1315, #810 (colgarse) | `gimmicks/hang_bar.gd`; `wood_works/common/objects/moving_hang_grip.gd` |
 | Suelo atravesable por ángulo | `anglethroughground`, `Active 69` | 5 (5) / 1 (1) | 4 (4) / 2 (2) | A1 #88–#92; A2 #93–#95 | nuevo |
 | Puertas verticales | `door`, `door 2` (jefe A2) | 10 (10) / 0 | 7 (3) / 1 (0) | A1 #1602, #1605–#1606; A2 #288 | `gimmicks/moving_block.gd` (parcial) |
 | Disparadores de flechas | `arrowleft`, `arrowright`, `arrowleftmask`, `arrowrightmask`, `arrowrightspawn`, `arrowrightspawn 2` | 2 (1)/2 (1)/3 (2)/3 (3)/3 (3)/3 (2) | 2 (1)/2 (1)/2 (2)/2 (2)/2 (2)/2 (2) | A1 #124–#165; A2 #97–#138 | nuevo (flechas y spawners) |
@@ -118,6 +119,13 @@ Conteos = total (dentro del frame). La columna «Similar ya portado» indica el 
 
 - Las piezas `Active 86`, `Active 88`–`91`, `Active 93`–`94`, `Active 96`–`97`, `Active 100`–`132` no se identifican solo por nombre; en A1 #1602, #1607 `Active 14/60/88–91` oscilan con `Cos(B)` verticalmente y `Active 86` se oculta al inicio y aparece al tocar `waterrise` (A1 #1604). En A2 #298–#301 `Active 93`/`94` oscilan ±32 px y dañan al jugador.
 
+### Agarres de las barras verticales (A555)
+
+- `Active 4` (30×9, `Qualifier:46`) se crea al segundo 1,0 / 1,1 / 1,2 / 1,3 (A1 #2074–#2077). Al tocar un marcador `Start Hang Down *` toma su tipo `C` (#2084–#2087) y guarda su Y en `A` (#2078).
+- `B` sube 1 grado por tick. `Y = A + cos(B)·55` (50 Cos), `A − cos(B)·55` (50 Sin), `A + cos(B)·110` (100 Cos), `A − cos(B)·110` (100 Sin).
+- Se cuelga como en cualquier `Qualifier:46`: sensor superior, cayendo y sin «abajo» (#1376); `Y = agarre + 28` (#1315), `X = agarre` (#810); suena `25`. Se suelta saltando (−6 px/tick; −3,6 bajo el agua, #805/#806) o al recibir daño (#807).
+- El marcador es el centro del recorrido y cae en el centro de su barra.
+
 ## 5. Defectos del original (regla 11b)
 
 | # | Acto | Dónde | Defecto | Corrección propuesta |
@@ -132,6 +140,7 @@ Conteos = total (dentro del frame). La columna «Similar ya portado» indica el 
 | 8 | 1, 2 | `Boss_MechaSonic` y restos de FF/PP | `Boss_MechaSonic` en (15220, 1279), `spikebot`, `Wheelbot`, `Fly bot`, `Mantis Badnik`, `EnemyHang`, `Shooter bot`, `Asteron 3`, `collapsebridge`, `MovingBlock1`/`2`, `PoleUpLarge`, `Wrecking Ball` y `Active object 19` están fuera del frame o solo como plantilla `(0,0)`. | No portar en esta zona. |
 | 9 | 1, 2 | `Lamp Post` | A1 tiene 2 instancias fuera del frame (15021, −27 y plantilla −139, −71); A2 tiene 1 plantilla (−139, −71). | Ignorar las fuera del frame. |
 | 10 | 1, 2 | `Active 41` (letrero) | Existe en plantilla/fuera del frame (4228, −12) y tiene eventos (A1 #2224–#2225; A2 #2425–#2426), pero ambos actos tienen cápsula `Active 44`. | Usar solo la cápsula `Active 44`. |
+| 11 | 1, 2 | `Active 4` (A1 #2074–#2077) | Se crea un agarre por tipo (4 en total) para 14 y 7 marcadores: la mayoría de las barras quedaría sin agarre. SIN VERIFICAR: los volcados no dicen respecto a qué objeto se crea. | Un agarre por cada marcador dentro del mapa. Hecho en A555. |
 | 11 | 2 | `hp1.3` | Instanciado fuera del frame (3, −497) y no se inicializa ni muestra en A2 #403, #2626–#2628 (en A1 sí, #228, #2428–#2430). | No usar `hp1.3` en A2. |
 | 12 | 1 | `Boss Cannon L`/`R`, `bossdisk` | En A1 están fuera del frame (`y = -176/-177/-80`); en A2 sí están dentro (`y = 251/252/348`). | Confirmar en la guía de jefes si A1 los usa o son restos de A2. |
 | 13 | 1 | `ConveyerRight` / `ConveyerLeft` | A1 #1428–#1429 comprueban los dos sensores laterales (`LeftBig == 0` y `RightBig == 0`); A2 #1603–#1604 comprueban solo el sensor del lado hacia el que empujan. | Usar la comprobación del lado de avance (A2) para no atascarse contra muros. Obvia. |
