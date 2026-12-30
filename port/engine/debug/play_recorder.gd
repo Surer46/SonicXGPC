@@ -6,20 +6,20 @@ class_name PlayRecorder
 ## En cada tick del nivel guarda una fila por jugador en un anillo de 600 ticks
 ## (PackedInt64Array; nada de diccionarios ni textos por tick). Solo lee la
 ## simulación, nunca la modifica. Solo se monta en compilaciones de depuración
-## (LevelSession.attach); en una versión publicada no existe.
+## (DebugLevelReturn); en una versión publicada no existe.
 ##
 ## Cuando un jugador deja de rodar en el suelo con |gsp| > 256, sin salto, sin
 ## daño y sin morir, se arma una escritura del anillo 60 ticks después del
 ## suceso, como mucho una cada 600 ticks. El archivo queda en
 ## user://registro/<escena>_<número>.csv y se conservan los 10 últimos.
 
+const NODE_NAME := "PlayRecorder"
 const TICK_CAPACITY := 600
 const FIELDS_PER_PLAYER := 14
 const WRITE_DELAY_TICKS := 60
 const COOLDOWN_TICKS := 600
 const MAX_FILES := 10
 const REGISTRO_VERSION := "1"
-
 const REGISTRO_DIR := "user://registro"
 
 const F_TICK := 0
@@ -43,6 +43,7 @@ const IN_UP := 4
 const IN_DOWN := 8
 const IN_JUMP := 16
 
+var registro_dir: String = REGISTRO_DIR
 var ring: PackedInt64Array = PackedInt64Array()
 var player_count: int = 0
 var scene_name: String = ""
@@ -54,6 +55,8 @@ var pending_write_tick: int = -1
 var prev_rolling: Array[bool] = []
 var file_counter: int = 0
 var recorded_character: int = -1
+
+var _level_ref: WeakRef = null
 
 ## Reserva el anillo y prepara el nombre de archivo. Se llama al montar.
 func begin(scene_name: String, view_size: Vector2i, player_count: int) -> void:
@@ -72,6 +75,21 @@ func begin(scene_name: String, view_size: Vector2i, player_count: int) -> void:
 	for i in player_count:
 		prev_rolling[i] = false
 	file_counter = _next_file_counter()
+
+## Se engancha al final de cada tick del nivel y empieza a grabar.
+func attach_level(level: Level, p_scene_name: String, p_view_size: Vector2i) -> void:
+	_level_ref = weakref(level)
+	begin(p_scene_name, p_view_size, level.players.size())
+	if not level.ticked.is_connected(_on_level_ticked):
+		level.ticked.connect(_on_level_ticked)
+
+func _on_level_ticked() -> void:
+	if _level_ref == null:
+		return
+	var level := _level_ref.get_ref() as Level
+	if level == null:
+		return
+	tick(level.players, level.tick_count)
 
 ## Guarda una fila por jugador y detecta el flanco de parada de rodadura.
 ## Debe llamarse una vez por tick del nivel (tras aplicar ese tick).
@@ -96,17 +114,18 @@ func tick(players: Array[Player], tick: int) -> void:
 
 func _write_row(offset: int, p: Player, tick: int) -> void:
 	var input_bits := 0
-	var input: InputState = p.input
-	if input.left:
-		input_bits |= IN_LEFT
-	if input.right:
-		input_bits |= IN_RIGHT
-	if input.up:
-		input_bits |= IN_UP
-	if input.down:
-		input_bits |= IN_DOWN
-	if input.jump_held:
-		input_bits |= IN_JUMP
+	var input: InputState = p.last_input
+	if input != null:
+		if input.left:
+			input_bits |= IN_LEFT
+		if input.right:
+			input_bits |= IN_RIGHT
+		if input.up:
+			input_bits |= IN_UP
+		if input.down:
+			input_bits |= IN_DOWN
+		if input.jump_held:
+			input_bits |= IN_JUMP
 	ring[offset + F_TICK] = tick
 	ring[offset + F_X_SUB] = p.x_sub
 	ring[offset + F_Y_SUB] = p.y_sub
@@ -135,7 +154,7 @@ func _detect(index: int, p: Player, tick: int) -> void:
 	if p.jumping or p.hurt or p.dead or not p.grounded:
 		prev_rolling[index] = false
 		return
-	if tick - last_save_tick < COOLDOWN_TICKS:
+	if pending_write_tick >= 0 or tick - last_save_tick < COOLDOWN_TICKS:
 		prev_rolling[index] = false
 		return
 	pending_write_tick = tick + WRITE_DELAY_TICKS
@@ -148,9 +167,9 @@ func _flush() -> void:
 	var valid_ticks: int = min(recorded_ticks, TICK_CAPACITY)
 	if valid_ticks == 0:
 		return
-	if not DirAccess.dir_exists_absolute(REGISTRO_DIR):
-		DirAccess.make_dir_recursive_absolute(REGISTRO_DIR)
-	var path := REGISTRO_DIR.path_join(scene_name + "_" + str(file_counter) + ".csv")
+	if not DirAccess.dir_exists_absolute(registro_dir):
+		DirAccess.make_dir_recursive_absolute(registro_dir)
+	var path := registro_dir.path_join(scene_name + "_" + str(file_counter) + ".csv")
 	file_counter += 1
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -174,7 +193,7 @@ func _flush() -> void:
 	_rotate_files()
 
 func _rotate_files() -> void:
-	var dir := DirAccess.open(REGISTRO_DIR)
+	var dir := DirAccess.open(registro_dir)
 	if dir == null:
 		return
 	var prefix := scene_name + "_"
@@ -186,10 +205,10 @@ func _rotate_files() -> void:
 	nums.sort()
 	while nums.size() > MAX_FILES:
 		var old: int = nums.pop_front()
-		DirAccess.remove_absolute(REGISTRO_DIR.path_join(prefix + str(old) + ".csv"))
+		DirAccess.remove_absolute(registro_dir.path_join(prefix + str(old) + ".csv"))
 
 func _next_file_counter() -> int:
-	var dir := DirAccess.open(REGISTRO_DIR)
+	var dir := DirAccess.open(registro_dir)
 	if dir == null:
 		return 0
 	var prefix := scene_name + "_"

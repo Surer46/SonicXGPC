@@ -30,8 +30,6 @@ static var _restart_carry: Dictionary = {}
 static var _shield_carry: Dictionary = {}
 
 var auto_change_scene: bool = true
-## Grabador de los últimos segundos de juego (solo compilaciones de depuración).
-var _recorder: PlayRecorder = null
 ## Puntos con los que se entró al acto.
 var _entry_score := 0
 var _entry_shield := 0
@@ -80,15 +78,6 @@ func _bind(scene: Node) -> void:
 	in_session = MenuRoutes.launched_from_save and MenuRoutes.launched_act_scene == _scene_path
 	if _level == null:
 		return
-	if GameProgress.is_debug_build() and _level is Level:
-		print("DEBUG_A561: montando PlayRecorder; debug=", GameProgress.is_debug_build(), "level=", _level.get_class(), "players=", (_level as Level).players.size())
-		var lv := _level as Level
-		_recorder = PlayRecorder.new()
-		var vs := Vector2i(427, 240)
-		if lv.camera != null:
-			vs = lv.camera.screen_size()
-		_recorder.begin(_scene_path, vs, lv.players.size())
-		_scene.add_child(_recorder)
 	if in_session:
 		_enter_act()
 	_apply_restart()
@@ -214,9 +203,6 @@ func _physics_process(_delta: float) -> void:
 func step() -> void:
 	if _level == null:
 		return
-	if _recorder != null:
-		var lv := _level as Level
-		_recorder.tick(lv.players, lv.tick_count)
 	if not _leaving:
 		if _all_game_over():
 			_game_over_tick += 1
