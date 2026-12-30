@@ -9,9 +9,12 @@ class_name PlayRecorder
 ## (DebugLevelReturn); en una versión publicada no existe.
 ##
 ## Cuando un jugador deja de rodar en el suelo con |gsp| > 256, sin salto, sin
-## daño y sin morir, se arma una escritura del anillo 60 ticks después del
-## suceso, como mucho una cada 600 ticks. El archivo queda en
-## user://registro/<escena>_<número>.csv y se conservan los 10 últimos.
+## daño y sin morir, o cuando el vector (xsp, ysp) cambia más de IMPULSO_UMBRAL
+## sin salto, daño, muerte, resorte, colgado ni aterrizaje, se arma una
+## escritura del anillo 60 ticks después del suceso, como mucho una cada 600
+## ticks. El archivo queda en user://registro/<escena>_<número>.csv y se
+## conservan los 10 últimos. El motivo se anota en la cabecera: "rodar" o
+## "impulso".
 
 const NODE_NAME := "PlayRecorder"
 const TICK_CAPACITY := 600
@@ -21,6 +24,21 @@ const COOLDOWN_TICKS := 600
 const MAX_FILES := 10
 const REGISTRO_VERSION := "1"
 const REGISTRO_DIR := "user://registro"
+## Subpíxeles por tick que debe cambiar (xsp, ysp) para considerarlo impulso
+## sin motivo (4 px por tick). Es de depuración, no de física.
+const IMPULSO_UMBRAL := 0x400
+
+const MOTIVO_RODAR := "rodar"
+const MOTIVO_IMPULSO := "impulso"
+
+## Bits de prev_estado[index].
+const EST_JUMPING := 1
+const EST_HURT := 2
+const EST_DEAD := 4
+const EST_SPRING := 8
+const EST_HANGING := 16
+const EST_GROUNDED := 32
+const EST_VALID := 64
 
 const F_TICK := 0
 const F_X_SUB := 1
@@ -53,6 +71,10 @@ var recorded_ticks: int = 0
 var last_save_tick: int = -COOLDOWN_TICKS
 var pending_write_tick: int = -1
 var prev_rolling: Array[bool] = []
+var prev_xsp: PackedInt64Array = PackedInt64Array()
+var prev_ysp: PackedInt64Array = PackedInt64Array()
+var prev_estado: PackedByteArray = PackedByteArray()
+var pending_reason: String = ""
 var file_counter: int = 0
 var recorded_character: int = -1
 
@@ -71,9 +93,18 @@ func begin(scene_name: String, view_size: Vector2i, player_count: int) -> void:
 	recorded_ticks = 0
 	last_save_tick = -COOLDOWN_TICKS
 	pending_write_tick = -1
+	pending_reason = ""
 	prev_rolling.resize(player_count)
 	for i in player_count:
 		prev_rolling[i] = false
+	prev_xsp = PackedInt64Array()
+	prev_ysp = PackedInt64Array()
+	prev_estado = PackedByteArray()
+	if player_count > 0:
+		prev_xsp.resize(player_count)
+		prev_ysp.resize(player_count)
+		prev_estado.resize(player_count)
+		prev_estado.fill(0)
 	file_counter = _next_file_counter()
 
 ## Se engancha al final de cada tick del nivel y empieza a grabar.
@@ -105,11 +136,16 @@ func tick(players: Array[Player], tick: int) -> void:
 		if p != null:
 			_write_row(base + i * FIELDS_PER_PLAYER, p, tick)
 			_detect(i, p, tick)
+		else:
+			prev_rolling[i] = false
+			if i < prev_estado.size():
+				prev_estado[i] = 0
 	write_pos = (write_pos + stride) % ring.size()
 	recorded_ticks += 1
 	if pending_write_tick >= 0 and tick >= pending_write_tick:
 		_flush()
 		pending_write_tick = -1
+		pending_reason = ""
 		last_save_tick = tick
 
 func _write_row(offset: int, p: Player, tick: int) -> void:
@@ -141,24 +177,52 @@ func _write_row(offset: int, p: Player, tick: int) -> void:
 	ring[offset + F_MOVE_LOCK] = int(p.move_lock)
 	ring[offset + F_INPUT] = input_bits
 
-## Detecta que un jugador pasó de rodar a no rodar en este tick y, si se
-## cumplen las condiciones, arma la escritura 60 ticks después.
+## Detecta que un jugador pasó de rodar a no rodar en este tick o que su
+## vector (xsp, ysp) cambió más de IMPULSO_UMBRAL sin motivo; si se cumplen
+## las condiciones, arma la escritura 60 ticks después.
 func _detect(index: int, p: Player, tick: int) -> void:
 	var was_rolling := prev_rolling[index]
-	if not (was_rolling and not p.rolling):
-		prev_rolling[index] = p.rolling
-		return
-	if abs(p.gsp) <= 256:
-		prev_rolling[index] = false
-		return
-	if p.jumping or p.hurt or p.dead or not p.grounded:
-		prev_rolling[index] = false
-		return
-	if pending_write_tick >= 0 or tick - last_save_tick < COOLDOWN_TICKS:
-		prev_rolling[index] = false
-		return
-	pending_write_tick = tick + WRITE_DELAY_TICKS
-	prev_rolling[index] = false
+	var prev := prev_estado[index] if index < prev_estado.size() else 0
+	var prev_valid := (prev & EST_VALID) != 0
+	var prev_grounded := (prev & EST_GROUNDED) != 0
+	var prev_excluido := (prev & (EST_JUMPING | EST_HURT | EST_DEAD | EST_SPRING | EST_HANGING)) != 0
+	var was_hanging := p.is_hanging()
+
+	if was_rolling and not p.rolling and abs(p.gsp) > 256 \
+			and not p.jumping and not p.hurt and not p.dead and p.grounded \
+			and not was_hanging and not prev_excluido:
+		if pending_write_tick < 0 and tick - last_save_tick >= COOLDOWN_TICKS:
+			pending_write_tick = tick + WRITE_DELAY_TICKS
+			pending_reason = MOTIVO_RODAR
+	prev_rolling[index] = p.rolling
+
+	var excluido := p.jumping or p.hurt or p.dead or p.spring_launched or was_hanging
+	var aterrizando := prev_valid and not prev_grounded and p.grounded
+	if prev_valid and not excluido and not prev_excluido and not aterrizando \
+			and pending_write_tick < 0 and tick - last_save_tick >= COOLDOWN_TICKS:
+		var dx: int = p.xsp - prev_xsp[index]
+		var dy: int = p.ysp - prev_ysp[index]
+		if dx * dx + dy * dy > IMPULSO_UMBRAL * IMPULSO_UMBRAL:
+			pending_write_tick = tick + WRITE_DELAY_TICKS
+			pending_reason = MOTIVO_IMPULSO
+
+	if index < prev_xsp.size():
+		prev_xsp[index] = p.xsp
+		prev_ysp[index] = p.ysp
+		var flags := EST_VALID | EST_GROUNDED
+		if p.jumping:
+			flags |= EST_JUMPING
+		if p.hurt:
+			flags |= EST_HURT
+		if p.dead:
+			flags |= EST_DEAD
+		if p.spring_launched:
+			flags |= EST_SPRING
+		if was_hanging:
+			flags |= EST_HANGING
+		if not p.grounded:
+			flags &= ~EST_GROUNDED
+		prev_estado[index] = flags
 
 func _flush() -> void:
 	if player_count == 0 or ring.size() == 0:
@@ -176,8 +240,8 @@ func _flush() -> void:
 		push_error("PlayRecorder: no se pudo crear %s" % path)
 		return
 	var view_text := "%dx%d" % [view_size.x, view_size.y]
-	file.store_line("escena,personaje,tamaño_de_vista,versión")
-	file.store_line("%s,%d,%s,%s" % [scene_name, recorded_character, view_text, REGISTRO_VERSION])
+	file.store_line("escena,personaje,tamaño_de_vista,versión,motivo")
+	file.store_line("%s,%d,%s,%s,%s" % [scene_name, recorded_character, view_text, REGISTRO_VERSION, pending_reason])
 	var start := 0 if recorded_ticks <= TICK_CAPACITY else write_pos
 	for t in range(valid_ticks):
 		var tick_base := (start + t * stride) % ring.size()
