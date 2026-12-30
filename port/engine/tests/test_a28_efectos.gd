@@ -855,3 +855,60 @@ func test_monitor_ya_roto() -> Variant:
 	v.free()
 	sc.free()
 	return true if n == 0 else "efectos %d" % n
+
+
+## Cuenta cuántas conexiones de sig apuntan a target.
+func _connections_to(sig: Signal, target: Object) -> int:
+	var n := 0
+	for c: Dictionary in sig.get_connections():
+		if (c["callable"] as Callable).get_object() == target:
+			n += 1
+	return n
+
+
+# A542: al añadir un badnik o sustituir uno sin cambiar el tamaño de la lista,
+# LevelEffects conecta sus señales en el tick siguiente; dos ticks seguidos sin
+# cambios no duplican conexiones.
+func test_senales_de_badniks_con_lista_cambiada() -> Variant:
+	var sc := _scene()
+	var level: Level = sc.level
+	var p: Player = sc.player
+	var v := _view(level)
+	var bad: Array = []
+	v.tick()
+	# 1. Badnik añadido a mitad de partida.
+	var added := Asteron.create(9001, "Asteron 2", p.pixel_x() + 40, p.pixel_y())
+	added.loaded = true
+	level.badniks.append(added)
+	v.tick()
+	if _connections_to(added.destroyed, v.effects) != 1 or _connections_to(added.exploded, v.effects) != 1:
+		bad.append("añadido: destroyed %d, exploded %d" % [
+			_connections_to(added.destroyed, v.effects), _connections_to(added.exploded, v.effects)])
+	added.kill_by(p, level)
+	v.tick()
+	if v.effects.of_handle(EXPLOSION).size() != 1:
+		bad.append("añadido: explosiones %d" % v.effects.of_handle(EXPLOSION).size())
+	# 2. Sustituir un badnik sin cambiar el tamaño de la lista.
+	var size_before := level.badniks.size()
+	var replaced := Asteron.create(9002, "Asteron 2", p.pixel_x() + 60, p.pixel_y())
+	replaced.loaded = true
+	level.badniks[0] = replaced
+	v.tick()
+	if level.badniks.size() != size_before:
+		bad.append("tamaño cambió: %d -> %d" % [size_before, level.badniks.size()])
+	if _connections_to(replaced.destroyed, v.effects) != 1 or _connections_to(replaced.exploded, v.effects) != 1:
+		bad.append("sustituido: destroyed %d, exploded %d" % [
+			_connections_to(replaced.destroyed, v.effects), _connections_to(replaced.exploded, v.effects)])
+	# 3. Dos ticks seguidos sin cambios no duplican conexiones.
+	v.tick()
+	v.tick()
+	if _connections_to(added.destroyed, v.effects) != 1 or _connections_to(replaced.destroyed, v.effects) != 1 \
+			or _connections_to(replaced.exploded, v.effects) != 1:
+		bad.append("duplicadas tras ticks sin cambios")
+	replaced.kill_by(p, level)
+	v.tick()
+	if v.effects.of_handle(EXPLOSION).size() != 2:
+		bad.append("sustituido: explosiones %d (esperadas 2)" % v.effects.of_handle(EXPLOSION).size())
+	v.free()
+	sc.free()
+	return true if bad.is_empty() else str(bad)
