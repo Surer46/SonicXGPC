@@ -1596,6 +1596,14 @@ Defecto del port: el editor devolvía la pieza al inicio del gesto si al soltarl
 - **Wood Works 2**: 0.
 - **Peak Panic 1** (8 celdas, 4 por capa A/B): `(4224,816)` (escalón de 8 px), `(10720,384)`, `(2656,432)` y `(10720,720)` (columnas vacías entre sólido y plataforma; el piso está en la fila superior, ya cerrada).
 
+## A555: agarres que suben y bajan (Wood Works, `Active 4`)
+
+| Corrección o estimación | Detalle | Decide |
+|---|---|---|
+| Defecto del original, SIN VERIFICAR (A1 #2074–#2077; A2 tiene el mismo grupo) | Crea un solo `Active 4` por tipo (4) para 14 y 7 marcadores. Los volcados no dicen respecto a qué objeto se crea y no se pudo leer el `.mfa`. El port pone un agarre por cada marcador dentro del mapa. | - [x] Corregido en A555 |
+| Del port | Cada tipo conserva su fase de creación (ticks 60, 66, 72 y 78), repartidos en ese orden a 50 Cos, 50 Sin, 100 Cos y 100 Sin. La posición sale del reloj del nivel. | - [ ] Orquestador |
+| Del original (#805) | Bajo el agua, saltar desde un agarre, una barra o una rueda da −3,6 px/tick. El port daba siempre −6. | - [x] Corregido en A555 |
+| ESTIMADO | Solape por rectángulo de 30×9 (Fusion usa máscaras). | - [ ] Orquestador |
 ## A552: Peak Panic 2: rueda de madera de x 21080 sin mitad izquierda sólida en capa B (2026-12-30)
 
 **Defecto del original** (frame 12, `Peak Panic Act 2`): la rueda de madera de x 21080 a 21240, y 3909 a 4162 usa `Active 87` (handle 1698, imagen 7463, `(21080, 3757)`) como sólido de capa A, pero en la mitad izquierda con el riel de salida (`(21080, 4003)`, imagen 2926) pusieron `Active 67` (handle 1661, sin calificadores) tanto en la capa 1 como en la capa 3, en lugar de `Active 12` (sólido de capa B como en la rueda de `(21812, 4405)`) o `Active 17` (como en la rueda de `(26298, 4443)`). Al cruzar `LayerChange_Switch (21097, 4113)` Sonic pasaba a capa B y caía en vacío hacia la izquierda.
