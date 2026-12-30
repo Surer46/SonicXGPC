@@ -148,6 +148,10 @@ func _base_rect_for_piece(piece_id: String) -> Rect2i:
 
 
 func piece_rect(piece_id: String) -> Rect2i:
+	# Los efectos se apartan de lo ocupado y, en compacto, siguen a las placas:
+	# el marco va donde el HUD los dibuja.
+	if mode == Mode.HUD and piece_id == "effects" and _preview_hud != null:
+		return _preview_hud.group_rect(piece_id)
 	var base := _base_rect_for_piece(piece_id)
 	if base.size == Vector2i.ZERO:
 		return Rect2i()
@@ -803,7 +807,10 @@ func _load_working_offsets() -> void:
 		_working_offsets[FPS_PIECE_ID] = TouchLayout.clamp_offset(
 				base, _settings.fps_offset(_settings.fps_position), bounds)
 	else:
-		for id in HudLayout.HUD_GROUPS:
+		for id: String in HudLayout.HUD_GROUPS:
+			# Con NO HUD no hay efectos que mover (ni marco vacío).
+			if id == "effects" and _settings.effect_hud_style == UserSettings.EffectHudStyle.NO_HUD:
+				continue
 			_piece_ids.append(id)
 			var base := Rect2i()
 			if _preview_hud != null:

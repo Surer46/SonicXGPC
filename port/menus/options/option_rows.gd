@@ -11,6 +11,7 @@ const LABEL_MOVE_HUD := "MOVE HUD"
 ## Texto de la celda del mando mientras espera un botón.
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
 const ROW_FPS_COUNTER := "fps_counter"
+const ROW_EFFECT_HUD := "effect_hud_style"
 ## Abre el editor con el contador (A343).
 const ROW_MOVE_FPS := "move_fps"
 ## Sangría de una subopción ("sub": true) en todas las vistas.
@@ -28,6 +29,17 @@ static func _append_fps_rows(rows: Array[Dictionary], settings: UserSettings) ->
 	if current.fps_counter:
 		rows.append({"id": "fps_position", "label": "POSITION", "type": "cycle", "sub": true})
 		rows.append({"id": ROW_MOVE_FPS, "label": "MOVE", "type": "move_fps", "sub": true})
+
+
+## HUD STYLE, solo con varios personajes jugables, y EFFECT HUD STYLE (A567),
+## siempre. POSITION solo existe con la fila compacta.
+static func _append_hud_rows(rows: Array[Dictionary], settings: UserSettings) -> void:
+	if UserSettings.has_multiple_playable_characters():
+		rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
+	rows.append({"id": ROW_EFFECT_HUD, "label": "EFFECT HUD STYLE", "type": "cycle"})
+	var current := settings if settings != null else UserSettings.active()
+	if current.effect_hud_style == UserSettings.EffectHudStyle.COMPACT:
+		rows.append({"id": "effect_hud_side", "label": "POSITION", "type": "cycle", "sub": true})
 
 
 ## En móvil el teclado no se configura.
@@ -92,8 +104,7 @@ static func build_pause_rows(
 	out.append({"id": "scaling", "label": "SCALING"})
 	out.append({"id": "scanlines", "label": "SCANLINES"})
 	_append_fps_rows(out, settings)
-	if UserSettings.has_multiple_playable_characters():
-		out.append({"id": "hud_style", "label": "HUD STYLE"})
+	_append_hud_rows(out, settings)
 	if TouchAvailability.has_interface_option():
 		out.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE})
 	out.append({"id": "animation", "label": "ANIMATION"})
@@ -131,8 +142,7 @@ static func build_tabs(
 	video_rows.append({"id": "scaling", "label": "SCALING", "type": "cycle"})
 	video_rows.append({"id": "scanlines", "label": "SCANLINES", "type": "cycle"})
 	_append_fps_rows(video_rows, settings)
-	if UserSettings.has_multiple_playable_characters():
-		video_rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
+	_append_hud_rows(video_rows, settings)
 	if TouchAvailability.has_interface_option():
 		video_rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "cycle"})
 	if include_back:
@@ -252,6 +262,10 @@ static func _value_row(settings: UserSettings, id: String, label: String) -> Dic
 				widest = str(style["label"])
 	elif id == "background_style":
 		widest = "ORIGINAL"
+	elif id == ROW_EFFECT_HUD:
+		widest = "COMPACT"
+	elif id == "effect_hud_side":
+		widest = "TOP RIGHT"
 	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}
 
 

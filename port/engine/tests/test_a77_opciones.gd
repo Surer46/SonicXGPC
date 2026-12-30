@@ -317,7 +317,9 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 
 	if tabs != ["video", "controls", "game", "engine"]:
 		return "pestañas inesperadas: %s" % str(tabs)
-	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter"]:
+	# A567: EFFECT HUD STYLE sale también con un solo personaje.
+	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter",
+			"effect_hud_style"]:
 		return "filas VIDEO PC (1 personaje): %s" % str(video_pc)
 	if video_mob.has("fullscreen"):
 		return "FULLSCREEN salió en móvil: %s" % str(video_mob)

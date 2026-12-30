@@ -651,7 +651,7 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 	if id == OptionRows.ROW_INTERFACE:
 		# La fila está en VIDEO: ahí se queda la vista táctil.
 		selected_tab = 0
-	elif id == OptionRows.ROW_FPS_COUNTER:
+	elif id in [OptionRows.ROW_FPS_COUNTER, OptionRows.ROW_EFFECT_HUD]:
 		_rebuild_rows()
 	_on_settings_changed()
 	if id == "screen_size":
