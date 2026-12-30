@@ -117,6 +117,10 @@ def load_object_kinds(path: Path) -> dict[str, Any]:
         base = load_object_kinds(path.parent / base_name)
         raw["objects"] = {**base["objects"], **raw.get("objects", {})}
         raw["frame_overrides"] = {**base.get("frame_overrides", {}), **raw.get("frame_overrides", {})}
+        raw["hidden_decor_handles"] = {
+            **base.get("hidden_decor_handles", {}),
+            **raw.get("hidden_decor_handles", {}),
+        }
     if raw.get("schema_version") != 1:
         raise ValueError(f"Unsupported object kinds schema_version in {path}: {raw.get('schema_version')!r}")
     objects = raw.get("objects")
@@ -132,6 +136,17 @@ def load_object_kinds(path: Path) -> dict[str, Any]:
             raise ValueError(f"Invalid frame_overrides[{fi_s!r}] in {path}")
         for name, entry in ov_map.items():
             _validate_kind_entry(f"{fi_s}:{name}", entry, path)
+    hidden_decor = raw.get("hidden_decor_handles", {})
+    if not isinstance(hidden_decor, dict):
+        raise ValueError(f"Invalid 'hidden_decor_handles' in {path}")
+    for fi_s, h_map in hidden_decor.items():
+        if not isinstance(h_map, dict):
+            raise ValueError(f"Invalid hidden_decor_handles[{fi_s!r}] in {path}")
+        for handle_s, reason in h_map.items():
+            if not isinstance(handle_s, str) or not handle_s.isdigit():
+                raise ValueError(f"Invalid handle {handle_s!r} in hidden_decor_handles[{fi_s!r}] in {path}")
+            if not isinstance(reason, str) or not reason.strip():
+                raise ValueError(f"hidden_decor_handles[{fi_s!r}][{handle_s!r}] in {path} must have a non-empty reason")
     return raw
 
 
@@ -665,6 +680,9 @@ def build_act_layout(
         )
 
     player_start = extract_player_starts(mfa, frame, fe)
+    hidden_decor_handles = {
+        int(h) for h in kinds_doc.get("hidden_decor_handles", {}).get(str(frame.index), {})
+    }
 
     decor_raw: list[dict[str, Any]] = []
     objects_raw: list[dict[str, Any]] = []
@@ -741,7 +759,7 @@ def build_act_layout(
                 "in_collision": in_col,
                 "quick": quick_info,
             }
-            if obj.type_id == 2 and not is_visible_at_start(obj):
+            if obj.type_id == 2 and (not is_visible_at_start(obj) or obj.handle in hidden_decor_handles):
                 decor_entry["visible_at_start"] = False
             if ROLL_TUNNEL_QUALIFIER in obj.qualifiers:
                 decor_entry["roll_tunnel"] = True
