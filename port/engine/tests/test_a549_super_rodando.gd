@@ -68,15 +68,15 @@ func test_a_roll_friction_igual_normal_y_super() -> Variant:
 	return true
 
 
-## Con zapatillas y sin Super sigue siendo SHOES_ROLL_FRICTION.
+## Con zapatillas y sin Super es ROLL_FRICTION, igual que sin zapatillas.
 func test_b_zapatillas_sin_super() -> Variant:
 	for who: int in WHO:
 		var p := _player(who, false)
 		p.speed_shoes = true
 		p.speedshoes_time = 1000
 		var real := PlayerSpeeds.roll_friction(p)
-		if real != C.SHOES_ROLL_FRICTION:
-			return _done(p, "%s: zapatillas %d, esperado %d" % [who, real, C.SHOES_ROLL_FRICTION])
+		if real != C.ROLL_FRICTION:
+			return _done(p, "%s: zapatillas %d, esperado %d" % [who, real, C.ROLL_FRICTION])
 		p.free()
 	return true
 
@@ -97,6 +97,27 @@ func test_c_rodando_60_ticks_mismo_gsp() -> Variant:
 		return _done(pn, "Super %d != normal %d tras 60 ticks rodando" % [ps.gsp, pn.gsp])
 	pn.free()
 	ps.free()
+	return true
+
+
+## Rodando 60 ticks en llano desde 0xC00 sin pulsar nada, con zapatillas y sin
+## ellas acaba con la misma gsp (la fricción de rodar ya no depende de ellas).
+func test_e_rodando_60_ticks_zapatillas_mismo_gsp() -> Variant:
+	var psin := _player(C.CHARACTER_SONIC, false)
+	var pcon := _player(C.CHARACTER_SONIC, false)
+	PlayerRoll.start_rolling(psin)
+	PlayerRoll.start_rolling(pcon)
+	pcon.speed_shoes = true
+	pcon.speedshoes_time = 1000
+	psin.gsp = 0xC00
+	pcon.gsp = 0xC00
+	for i in 60:
+		psin.step()
+		pcon.step()
+	if psin.gsp != pcon.gsp:
+		return _done(psin, "sin zapatillas %d != con zapatillas %d tras 60 ticks rodando" % [psin.gsp, pcon.gsp])
+	psin.free()
+	pcon.free()
 	return true
 
 

@@ -47,8 +47,6 @@ static func air_accel(p: Player) -> int:
 
 
 ## Sonic 3 & Knuckles: la fricción de rodar es ROLL_FRICTION (6) tanto en forma
-## normal como en Super; bajo el agua es UW_ROLL_FRICTION (3).
+## normal como en Super, con o sin zapatillas; bajo el agua es UW_ROLL_FRICTION (3).
 static func roll_friction(p: Player) -> int:
-	if p.super_form.active:
-		return C.UW_ROLL_FRICTION if p.underwater else C.ROLL_FRICTION
-	return C.UW_ROLL_FRICTION if p.underwater else (C.SHOES_ROLL_FRICTION if p.speed_shoes else C.ROLL_FRICTION)
+	return C.UW_ROLL_FRICTION if p.underwater else C.ROLL_FRICTION
