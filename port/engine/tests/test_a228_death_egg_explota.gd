@@ -242,7 +242,7 @@ func test_flujo_final_fall_2_y_fuera_de_act_select() -> Variant:
 		return "ActCatalog no declara la cinemática tras Final Fall 2"
 	MenuRoutes.reset_character_session()
 	var session := LevelSession.new()
-	var dummy_level := Node.new()
+	var dummy_level := _DummyLevel.new()
 	session.auto_change_scene = false
 	session.in_session = false
 	session._level = dummy_level
@@ -301,3 +301,13 @@ func test_curva_perspectiva_nubes() -> Variant:
 	if src_top < 0.0 or src_bot > 1.0:
 		return "la curva genera huecos en los bordes: src_top=%.3f src_bot=%.3f" % [src_top, src_bot]
 	return true
+
+
+
+## Nivel ficticio para _on_act_finished: expone players[0].shield sin montar
+## una escena de nivel de verdad (un Node vacío lanza SCRIPT ERROR ahí).
+class _DummyPlayer:
+	var shield: int = 0
+
+class _DummyLevel extends Node:
+	var players: Array = [_DummyPlayer.new()]
