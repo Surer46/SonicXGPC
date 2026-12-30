@@ -1580,6 +1580,20 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 - **Peak Panic 1** (30 celdas: 14 en A, 16 en B): en A y B `(10720,192)`, `(10864..10912,192)`, `(10720,208)`, `(10864..10912,208)`, `(10720,368)`, `(2656,416)`, `(10720,704)`, `(4224,832)`; solo en B `(4416,816)` y `(4416,832)`. Sin celdas previas modificadas.
 - **Peak Panic 2**: 0 celdas mixtas (sin cambios).
 
+
+## A561: registro de los últimos segundos de juego para cazar fallos que no se repiten (2026-12-31)
+
+**Motivo**: en Peak Panic 2 el Spin Dash se deshizo en un giro y no se pudo repetir (A553). El APK de prueba debe guardar solo lo que pasó justo antes.
+
+**Qué guarda**: `port/engine/debug/play_recorder.gd` (`class_name PlayRecorder`, `Node`). En cada `Level.tick` guarda, por jugador, una fila en un anillo de 600 ticks (`PackedInt64Array`; nada de diccionarios ni textos por tick). Solo lee la simulación, nunca la cambia. Campos por fila: `tick, x_sub, y_sub, gsp, xsp, ysp, ground_angle, collision_layer_index, grounded, rolling, jumping, hurt, move_lock` y la entrada del tick (`izquierda, derecha, arriba, abajo, salto`) empaquetada en bits (`1 izquierda, 2 derecha, 4 arriba, 8 abajo, 16 salto`).
+
+**Cuándo escribe**: cuando un jugador pasa de `rolling = true` a `rolling = false` con `abs(gsp) > 256`, sin salto, sin daño, sin muerte y en el suelo. Escribe el anillo 60 ticks después del suceso, como mucho uno cada 600 ticks.
+
+**Dónde**: `user://registro/<escena>_<número>.csv`, con cabecera `escena,personaje,tamaño_de_vista,versión`. Se conservan los 10 últimos.
+
+**Montaje**: `LevelSession.attach()` lo monta solo si `GameProgress.is_debug_build()` y la escena tiene un `Level` normal (`port/levels/shared/level_session.gd`). En una versión publicada no existe.
+
+
 **Celdas que siguen vacías** (`solidez_mixta_full_y_top_only`):
 - **Wood Works 1** (6 celdas, 3 por capa A/B): `(6976,800)` (escalón de 8 px), `(13600,1216)` (escalón de 14 px), `(4272,1600)` (escalón de 3 px).
 - **Wood Works 2**: 0.
