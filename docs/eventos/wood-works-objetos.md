@@ -468,6 +468,13 @@ Todas en `L1`.
 - Sonido: ninguno. Sin daño.
 - Base reutilizable: `port/engine/simulation/objects/gimmicks/roll_tunnel.gd` (revisar compatibilidad con `N != 0` y flag 0 dinámico).
 
+### La boca del primer tobogán (A548)
+- **Síntoma:** al salir por arriba, ya entre las hojas (cresta en x 2746, y ~420), el jugador chocaba como con una pared.
+- **Causa:** a la derecha de la cresta, la máscara de `tubeupleft 2` (imagen 1914) tiene una tapa de 28 px con corte recto. Al convertirla en celdas era suelo, así que los sensores doblaban el borde y bajaban por el corte.
+- **Original:** ningún evento del tubo (A2 #140–#145, #2735–#2736) sostiene ni lanza al jugador arriba; solo cambian la solidez y lo hacen rodar. Deducimos que sale al aire al acabarse la cara.
+- **Port:** `curved_tube.gd` quita de las celdas la boca: desde la cresta hacia la derecha, dos tiles de alto. Tampoco cuenta como arista para el ángulo. El sensor de rodar sigue usando la máscara dibujada.
+- El tobogán doble (`tubeupleft 3`, solo capa A) no se recorta: ya soltaba bien y sus recorridos quedan idénticos.
+
 ---
 
 ## 12. `waterrise` y `waterlower`
