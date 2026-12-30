@@ -50,6 +50,23 @@ var texture_loads := 0
 var missing_warnings := 0
 
 ## Carpeta de datos del layout armado.
+## Estado de un sprite Active animado del decorado (A554).
+class AnimItem:
+	extends RefCounted
+	var sprite: Sprite2D = null
+	var dir: PlayerAnimationData.Direction = null
+	var px := 0
+	var py := 0
+	var reach := 0
+	var frame := 0
+	var drawn_frame := 0
+	var accumulator := 0
+	var loops := 0
+	var finished := false
+	var advanced_at := 0
+	var vis := true
+
+
 var _assets_dir := ""
 var _textures := {}
 var _missing := {}
@@ -60,6 +77,11 @@ var _pending_index := 0
 var _pending_unknown_layers := {}
 var _preload: TexturePreload = null
 var _waiting_texture := false
+var _has_animations := false
+var _anim_data := {}
+var _anim_reach := {}
+var _anim_items: Array[AnimItem] = []
+var _anim_pass := 0
 
 ## Caché compartida entre reinicios y cambios de acto (A137).
 static var _shared_textures: Dictionary = {}
@@ -168,6 +190,7 @@ func begin_build(layout_path: String) -> bool:
 		_textures.clear()
 		_missing.clear()
 		_hotspots = null
+	_has_animations = FileAccess.file_exists(_animations_path())
 	var data: Variant = LevelDataCache.get_json(layout_path)
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("schema_version", 0)) != SUPPORTED_SCHEMA \
 			or not data.has("decor"):
@@ -272,7 +295,7 @@ static func _in_draw_order(decor: Array) -> Array:
 ## Rectángulo de mundo que cubre un sprite del decorado.
 static func sprite_rect(s: Sprite2D) -> Rect2:
 	var size := s.region_rect.size if s.region_enabled else s.texture.get_size()
-	return Rect2(s.position, size)
+	return Rect2(s.position + s.offset, size)
 
 
 ## Nodo hueco de la capa, colocado justo antes (detrás en pantalla) de la primera
@@ -307,8 +330,109 @@ func clear() -> void:
 	_pending_index = 0
 	_pending_unknown_layers = {}
 	_waiting_texture = false
+	_anim_data.clear()
+	_anim_reach.clear()
+	_anim_items.clear()
+	_anim_pass = 0
 	sprite_count = 0
 	background = null
+
+
+## Cantidad de sprites Active del decorado con animación (>1 cuadro y velocidad >0).
+func animated_count() -> int:
+	return _anim_items.size()
+
+
+## Avanza los sprites animados del decorado dentro de near_rect (A554).
+## Fuera de la vista no se avanza ni se cambia textura; al volver recupera fase.
+func tick(near_rect: Rect2i, do_culling: bool = true) -> void:
+	if _anim_items.is_empty():
+		return
+	_anim_pass += 1
+	var nx0 := near_rect.position.x
+	var nx1 := near_rect.end.x
+	var ny0 := near_rect.position.y
+	var ny1 := near_rect.end.y
+	for a: AnimItem in _anim_items:
+		if do_culling and (a.px < nx0 - a.reach or a.px >= nx1 + a.reach \
+				or a.py < ny0 - a.reach or a.py >= ny1 + a.reach):
+			if a.vis:
+				a.vis = false
+				a.sprite.visible = false
+			continue
+		if not a.vis:
+			a.vis = true
+			a.sprite.visible = true
+		if not a.finished:
+			var dt := _anim_pass - a.advanced_at
+			if dt > 0:
+				_advance_anim(a, dt)
+		a.advanced_at = _anim_pass
+		if a.frame != a.drawn_frame:
+			a.drawn_frame = a.frame
+			a.sprite.texture = a.dir.textures[a.frame]
+			a.sprite.offset = Vector2(-a.dir.hotspots[a.frame])
+
+
+func _advance_anim(a: AnimItem, ticks: int) -> void:
+	var d := a.dir
+	var count := d.frame_count()
+	if count <= 1 or d.speed <= 0:
+		return
+	a.accumulator += clampi(d.speed, 0, PlayerAnimator.SPEED_MAX) * ticks
+	var steps := a.accumulator / PlayerAnimator.FRAME_STEP
+	a.accumulator %= PlayerAnimator.FRAME_STEP
+	if steps == 0:
+		return
+	var back := clampi(d.repeat_frame, 0, count - 1)
+	var target := a.frame + steps
+	if target < count:
+		a.frame = target
+		return
+	var over := target - count
+	var cycle := count - back
+	if d.repeat > 0:
+		a.loops += 1 + over / cycle
+		if a.loops >= d.repeat:
+			a.finished = true
+			a.accumulator = 0
+			a.frame = count - 1
+			return
+	a.frame = back + over % cycle
+
+
+func _animations_path() -> String:
+	return _assets_dir.path_join("animations.json")
+
+
+func _anim_for_handle(handle: int) -> PlayerAnimationData.Direction:
+	if handle < 0 or not _has_animations:
+		return null
+	if _anim_data.has(handle):
+		return _anim_data[handle]
+	var data := PlayerAnimationData.for_object(handle, _animations_path(),
+			ZoneRules.manifest_of(_assets_dir))
+	var chosen: PlayerAnimationData.Direction = null
+	var reach := 0
+	if data != null:
+		var indices := data.animation_indices()
+		if not indices.is_empty():
+			var anim_idx := 0 if data.has_animation(0) else int(indices[0])
+			var d := data.get_direction(anim_idx, 0)
+			if d == null:
+				var dirs := data.directions(anim_idx)
+				if not dirs.is_empty():
+					d = data.get_direction(anim_idx, int(dirs[0]))
+			if d != null and d.frame_count() > 1 and d.speed > 0:
+				chosen = d
+				for i in d.frame_count():
+					var h := d.hotspots[i]
+					var sz := Vector2i(d.textures[i].get_size())
+					reach = maxi(reach, maxi(maxi(absi(h.x), absi(sz.x - h.x)),
+							maxi(absi(h.y), absi(sz.y - h.y))))
+	_anim_data[handle] = chosen
+	_anim_reach[handle] = reach
+	return chosen
 
 
 func _make_background() -> void:
@@ -340,8 +464,23 @@ func _make_sprite(e: Dictionary, non_blocking: bool = false) -> Sprite2D:
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var pos := Vector2i(int(e["x"]), int(e["y"]))
 	if e["type"] == "Active":
-		pos -= _hotspot(id)
-	s.position = Vector2(pos)
+		var d := _anim_for_handle(int(e.get("object_handle", -1)))
+		if d != null:
+			s.texture = d.textures[0]
+			s.offset = Vector2(-d.hotspots[0])
+			s.position = Vector2(pos)
+			var item := AnimItem.new()
+			item.sprite = s
+			item.dir = d
+			item.px = pos.x
+			item.py = pos.y
+			item.reach = int(_anim_reach.get(int(e.get("object_handle", -1)), 0))
+			_anim_items.append(item)
+		else:
+			pos -= _hotspot(id)
+			s.position = Vector2(pos)
+	else:
+		s.position = Vector2(pos)
 	var q: Variant = e.get("quick")
 	if typeof(q) == TYPE_DICTIONARY:
 		s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
