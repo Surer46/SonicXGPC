@@ -1567,4 +1567,4 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 
 | Regla del port (A549) | Dónde | Decide |
 |---|---|---|
-| `roll_friction` de la forma Super es `ROLL_FRICTION` (6) y `UW_ROLL_FRICTION` (3) bajo el agua, igual que la forma normal; con zapatillas y sin Super sigue `SHOES_ROLL_FRICTION` (12). | `port/engine/simulation/player/moves/player_speeds.gd` | - [ ] Zuy |
+| `roll_friction` es `ROLL_FRICTION` (6) fuera del agua y `UW_ROLL_FRICTION` (3) bajo ella, igual en forma normal, Super y con zapatillas (Sonic 3 & Knuckles). | `port/engine/simulation/player/moves/player_speeds.gd` | - [x] Zuy |
