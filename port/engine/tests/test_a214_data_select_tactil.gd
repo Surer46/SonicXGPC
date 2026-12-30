@@ -145,9 +145,9 @@ func test_lista_elegida_y_textos() -> Variant:
 	if screen.get_node_or_null("MenuTouchControls") != null:
 		err += "sigue la palanca con OK y BACK; "
 	var chosen := view.row_plate(1)
-	if chosen.logical_rect().size.y != 32.0 or chosen.state() != TouchPlate.State.SELECTED:
-		err += "la elegida no es dorada de 32 px; "
-	if view.row_plate(2).logical_rect().size.y != 32.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
+	if chosen.logical_rect().size.y != 31.0 or chosen.state() != TouchPlate.State.SELECTED:
+		err += "la elegida no es dorada de 31 px; "
+	if view.row_plate(2).logical_rect().size.y != 31.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
 		err += "las demás no son placas normales; "
 	if view.row_texts(1) != ["1  FINAL FALL", "ACT 2", "HYPER"]:
 		err += "textos de la elegida: %s; " % str(view.row_texts(1))
@@ -199,7 +199,7 @@ func test_arrastre_inercia_y_elegida_entera() -> Variant:
 	if screen.selected_column != 1:
 		err += "arrastrar cambió la elegida; "
 	var rect := view.row_hit_rect(1)
-	if rect.size.y != 32.0 or not list.encloses(rect):
+	if rect.size.y != 31.0 or not list.encloses(rect):
 		err += "la elegida no se ve entera: %s en %s; " % [str(rect), str(list)]
 	err += _heard("desplazar", "")
 	view.advance(2.0)
@@ -326,7 +326,7 @@ func test_borrar_no_yes_y_volver() -> Variant:
 		err += "sin ventana con foco en NO; "
 	if window.plate(false).state() != TouchPlate.State.NORMAL:
 		err += "NO se ve elegido sin mando; "
-	_tap(screen, view.row_hit_rect(3).get_center())
+	_tap(screen, view.row_hit_rect(0).get_center())
 	err += _heard("tocar detrás de la ventana", "")
 	_press_release(screen, window.hit_rect(false).get_center())
 	err += _heard("NO", ACCEPT)

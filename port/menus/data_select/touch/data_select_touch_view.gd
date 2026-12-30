@@ -27,7 +27,7 @@ enum Focus { LIST, MEDAL, PLAY, DELETE }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
 
-const ROW_HEIGHT := 32
+const ROW_HEIGHT := 31
 const ROW_GAP := 6
 const ROW_PITCH := ROW_HEIGHT + ROW_GAP
 
@@ -56,9 +56,10 @@ const BACK_RADIUS := 19
 const BACK_FROM_CORNER := 27
 
 ## Dentro de una placa: lista ancha / estrecha.
-const PLATE_WIDE_FROM := 240
+const PLATE_WIDE_FROM := 244
 const NAME_X := Vector2i(22, 12)
 const VALUE_RIGHT := Vector2i(16, 10)
+const TEXT_GAP := 4
 const PORTRAIT_X := Vector2i(26, 8)
 const PORTRAIT_SLOT_W := 30
 const PORTRAIT_BOTTOM_PAD := 2
@@ -559,36 +560,54 @@ func _apply_row(column: int, data: Dictionary) -> void:
 		var py := rect.size.y - mini_tex.get_height() - PORTRAIT_BOTTOM_PAD
 		portrait.position = Vector2(px, py)
 	var complete := occupied and bool(data["game_complete"])
-	if occupied:
-		name_text.text = number + NUMBER_SPACE + (LABEL_COMPLETE if complete else str(data["zone_name"]))
-	else:
-		name_text.text = number + NUMBER_SPACE + LABEL_NEW
+	var raw_label := number + NUMBER_SPACE + (LABEL_COMPLETE if complete else str(data["zone_name"])) if occupied else number + NUMBER_SPACE + LABEL_NEW
 	var tint := Color.WHITE if occupied or chosen else EMPTY_ROW_TINT
 	piece.modulate = tint
 	name_text.modulate = tint
 	if not occupied:
+		name_text.text = raw_label
 		value_text.visible = chosen
 		name_text.position = Vector2(x, middle)
 		value_text.text = str(data.get("character_name", ""))
 		value_text.position = Vector2(right, middle)
 		return
+	var act_label := str(data["act_badge"])
+	var max_name_w := int(right) - x
+	if not complete:
+		max_name_w -= UiText.text_width(act_label) + TEXT_GAP
+	name_text.text = _fit_text(raw_label, max_name_w)
 	name_text.position = Vector2(x, ROW_TOP_Y)
 	value_text.visible = not complete
-	value_text.text = str(data["act_badge"])
+	value_text.text = act_label
 	value_text.position = Vector2(right, ROW_TOP_Y)
 	var form: UiText = lines[0]
 	form.visible = true
 	form.text = str(data["form_name"])
 	form.align = UiText.Align.RIGHT
 	form.position = Vector2(right, FORM_Y)
+	_apply_row_emeralds(row, data, x, int(right))
+
+
+func _apply_row_emeralds(row: Dictionary, data: Dictionary, x: int, right: int) -> void:
 	var held: Array = data.get("emeralds", [])
 	@warning_ignore("integer_division")
-	var step := mini(EMERALD_STEP_MAX, (int(right) - EMERALD_FORM_RESERVE - x) / EMERALD_COUNT)
+	var step := mini(EMERALD_STEP_MAX, (right - EMERALD_FORM_RESERVE - x) / EMERALD_COUNT)
 	for i in EMERALD_COUNT:
 		var sprite: Sprite2D = row["emeralds"][i]
 		sprite.texture = _assets.emerald_texture(i, i < held.size() and bool(held[i]))
 		sprite.position = Vector2(x + i * step, EMERALD_Y)
 		sprite.visible = sprite.texture != null
+
+
+static func _fit_text(text: String, max_w: int) -> String:
+	if max_w <= 0:
+		return ""
+	if UiText.text_width(text) <= max_w:
+		return text
+	var trimmed := text
+	while trimmed.length() > 1 and UiText.text_width(trimmed) > max_w:
+		trimmed = trimmed.substr(0, trimmed.length() - 1)
+	return trimmed.strip_edges(false, true)
 
 
 ## Medallón, flechas, PLAY y DELETE de la partida elegida.

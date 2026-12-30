@@ -193,7 +193,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		return "el marco propio de la ranura cambió al seleccionarla: sel=%s idle=%s" % [str(slot2_sig_sel), str(slot2_sig_idle)]
 	if not sel_border_col.r > 0.9 or not sel_border_col.g > 0.7 or sel_border_col.b > 0.1:
 		return "el rectángulo de selección debe ser dorado: %s" % str(sel_border_col)
-	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "COMPLETE":
+	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
 		return "etiquetas inesperadas: s1_badge='%s' s1_lives='%s' s2_badge='%s'" % [slot1_badge, slot1_lives, slot2_badge]
 	if min_col != 0 or max_col != 9:
 		return "límites de columnas inválidos: min=%d max=%d" % [min_col, max_col]
@@ -631,7 +631,7 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	if arrow_up_s1.size != Vector2.ZERO:
 		return "ranura incompleta no debe mostrar flecha arriba: %s" % str(arrow_up_s1)
 	if arrow_up_s2.size == Vector2.ZERO or badge_s2.intersects(arrow_up_s2):
-		return "insignia COMPLETE %s se cruza con flecha arriba %s" % [str(badge_s2), str(arrow_up_s2)]
+		return "insignia CLEAR %s se cruza con flecha arriba %s" % [str(badge_s2), str(arrow_up_s2)]
 	# Esmeraldas (12x8) dentro del hueco de marco_ranura (x: 17..95, y: 86..163).
 	var hole: Rect2 = DataSelectClassicView.DataSelectCard.LOWER_HOLE_RECT
 	for pos: Vector2 in DataSelectClassicView.DataSelectCard.EMERALD_RING_POS:

@@ -502,6 +502,7 @@ func test_escena_invalida_cae_a_la_primera_jugable() -> Variant:
 				"character_id": CharacterCatalog.ID_SONIC,
 				"zone_id": "final_fall",
 				"act_index": 1,
+				"max_zone_index": 1,
 			},
 		],
 	}

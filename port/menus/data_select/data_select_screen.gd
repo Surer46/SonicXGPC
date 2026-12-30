@@ -542,6 +542,10 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 			"char_dev": _is_dev_character(ch),
 		}
 
+	return _build_occupied_card_state(col, data, is_sel, delete_mode)
+
+
+func _build_occupied_card_state(col: int, data: Dictionary, is_sel: bool, delete_mode: bool) -> Dictionary:
 	var char_id := str(data.get("character_id", CharacterCatalog.ID_SONIC))
 	var ch_data := CharacterCatalog.find_character(char_id, _character_source)
 	var complete := SaveStore.is_complete(data)

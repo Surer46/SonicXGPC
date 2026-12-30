@@ -80,7 +80,7 @@ const EMERALD_RING_POS: Array[Vector2] = [
 ]
 
 const LABEL_EMPTY := "EMPTY"
-const LABEL_CLEAR := "COMPLETE"
+const LABEL_CLEAR := "CLEAR"
 const LABEL_LOCKED := "LOCKED"
 const LABEL_DEV := "DEV"
 
