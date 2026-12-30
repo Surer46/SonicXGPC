@@ -141,10 +141,10 @@ func test_zonas_sin_portar_no_se_abren() -> Variant:
 	for i in ActCatalog.ZONES.size():
 		screen._change_vertical(1)
 	screen._activate_selected(false)
-	_expect(errors, "zona más alta que ofrece Data Select", screen.pending_scene_path, FF1)
+	_expect(errors, "acto pendiente en Data Select", screen.pending_scene_path, FF2)
 	screen.free()
 	# Act Select las enseña bloqueadas (_playable_acts también intenta abrirlas).
-	SaveStore.update_progress({"game_complete": true})
+	SaveStore.update_progress({"last_finished": {"zone_id": "peak_panic", "act_index": 1}})
 	_expect(errors, "actos abiertos con la partida completa", _playable_acts(errors),
 		[DOOMSDAY, FF1, FF2, PP1, PP2])
 	_end(previous)

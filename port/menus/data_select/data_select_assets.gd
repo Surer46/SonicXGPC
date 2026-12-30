@@ -7,6 +7,7 @@ extends RefCounted
 
 const BASE_DIR := "res://assets/ui/data_select/"
 const EMERALDS_DIR := BASE_DIR + "esmeraldas/"
+const MINI_PORTRAITS_DIR := BASE_DIR + "retratos/"
 
 const HEADER_PATH := BASE_DIR + "encabezado.png"
 const MARCO_RANURA_PATH := BASE_DIR + "marco_ranura.png"
@@ -124,6 +125,12 @@ func load_portrait(path: String) -> Texture2D:
 	var tex := _load_tex(path)
 	_portrait_cache[path] = tex
 	return tex
+
+
+func load_mini_portrait(character_id: String) -> Texture2D:
+	if character_id == "":
+		return null
+	return load_portrait(MINI_PORTRAITS_DIR + character_id + ".png")
 
 
 func _load_tex(path: String) -> Texture2D:

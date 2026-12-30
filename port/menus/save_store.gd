@@ -187,8 +187,8 @@ static func slot_form(slot: Dictionary) -> UserSettings.DoomsdayForm:
 	return UserSettings.DOOMSDAY_FORM_NAMES.get(slot.get(KEY_FORM), UserSettings.DoomsdayForm.HYPER)
 
 
-## Limpia la ranura entera (incluidos game_complete y special_rings_used) en
-## una sola operación y la guarda en disco.
+## Limpia la ranura entera (incluido special_rings_used) en una sola operación
+## y la guarda en disco.
 static func delete(slot: int) -> bool:
 	_ensure_loaded()
 	if slot < 1 or slot > SLOT_COUNT:
@@ -203,9 +203,9 @@ static func delete(slot: int) -> bool:
 
 
 ## Registra el progreso de la sesión activa. Las claves admitidas en progress
-## son zone_id, act_index, last_finished, lives, score, emeralds,
-## special_rings_used y game_complete. max_zone_index y last_finished solo
-## avanzan. Con NO SAVE no escribe en disco.
+## son zone_id, act_index, last_finished, lives, score, emeralds y
+## special_rings_used. max_zone_index y last_finished solo avanzan. Con NO SAVE
+## no escribe en disco.
 static func update_progress(progress: Dictionary) -> bool:
 	_ensure_loaded()
 	var target: Dictionary
@@ -243,8 +243,6 @@ static func update_progress(progress: Dictionary) -> bool:
 		target["emeralds"] = _sanitize_emeralds(progress["emeralds"])
 	if progress.has("special_rings_used") and typeof(progress["special_rings_used"]) == TYPE_DICTIONARY:
 		target["special_rings_used"] = _sanitize_special_rings(progress["special_rings_used"])
-	if progress.has("game_complete") and typeof(progress["game_complete"]) == TYPE_BOOL:
-		target["game_complete"] = bool(progress["game_complete"])
 	if progress.has("last_finished"):
 		var candidate := _sanitize_last_finished(progress["last_finished"])
 		if not candidate.is_empty() and _act_position(candidate) > _act_position(target.get("last_finished", {})):
@@ -269,10 +267,14 @@ static func start_scene(slot: int) -> String:
 		return ActCatalog.first_act_scene()
 	if not _as_bool(data.get("occupied", false), false):
 		return ActCatalog.first_act_scene()
-	var zone_index := _zone_index(str(data.get("zone_id", "")))
+	var ref := pending_act(data) if not is_complete(data) else {
+		"zone_id": str(data.get("zone_id", "")),
+		"act_index": _as_int(data.get("act_index", 0), 0),
+	}
+	var zone_index := _zone_index(str(ref.get("zone_id", "")))
 	if zone_index >= 0:
 		var acts := _zone_acts(zone_index)
-		var act_index := clampi(_as_int(data.get("act_index", 0), 0), 0, maxi(acts.size() - 1, 0))
+		var act_index := clampi(_as_int(ref.get("act_index", 0), 0), 0, maxi(acts.size() - 1, 0))
 		if act_index < acts.size() and typeof(acts[act_index]) == TYPE_DICTIONARY:
 			var act: Dictionary = acts[act_index]
 			var scene_path := str(act.get("escena", ""))
@@ -281,15 +283,42 @@ static func start_scene(slot: int) -> String:
 	return ActCatalog.first_act_scene()
 
 
-## Zona que abre lo ya terminado en la partida, aunque al terminarlo aún no
-## existiera el acto siguiente (A361); -1 si ninguna.
-static func zone_opened_by(data: Dictionary) -> int:
+## True si last_finished está en el último acto de ActCatalog.all_act_scenes()
+## o después, según _act_position. Se calcula siempre; nunca se guarda.
+static func is_complete(data: Dictionary) -> bool:
+	var finished_pos := _act_position(data.get("last_finished", {}))
+	if finished_pos < 0:
+		return false
+	var last_pos := _last_available_position()
+	return last_pos >= 0 and finished_pos >= last_pos
+
+
+## Acto donde sigue una partida incompleta ({"zone_id", "act_index"}).
+## Es el siguiente a last_finished; sin last_finished, el guardado si su zona
+## coincide con max_zone_index, y si no, el primero de max_zone_index.
+static func pending_act(data: Dictionary) -> Dictionary:
 	var finished := _sanitize_last_finished(data.get("last_finished", {}))
-	if finished.is_empty():
-		return -1
-	var acts := _zone_acts(_zone_index(str(finished["zone_id"])))
-	var scene := str((acts[int(finished["act_index"])] as Dictionary).get("escena", ""))
-	return ActCatalog.zone_index_after(scene)
+	if not finished.is_empty():
+		var acts := _zone_acts(_zone_index(str(finished["zone_id"])))
+		var scene := str((acts[int(finished["act_index"])] as Dictionary).get("escena", ""))
+		var next_scene := ActCatalog.next_act_scene(scene)
+		if next_scene != "":
+			var ref := _scene_ref(next_scene)
+			if not ref.is_empty():
+				return ref
+		return finished
+	var total_zones := ActCatalog.ZONES.size()
+	if total_zones <= 0:
+		return {}
+	var first_zone := clampi(ActCatalog.first_zone_index(str(data.get("character_id", ""))), 0, total_zones - 1)
+	var max_zone := clampi(maxi(_as_int(data.get("max_zone_index", first_zone), first_zone), first_zone), 0, total_zones - 1)
+	var saved_zone := _zone_index(str(data.get("zone_id", "")))
+	if saved_zone == max_zone:
+		var saved_acts := _zone_acts(saved_zone)
+		var act_index := clampi(_as_int(data.get("act_index", 0), 0), 0, maxi(saved_acts.size() - 1, 0))
+		return {"zone_id": str(data["zone_id"]), "act_index": act_index}
+	var zone_id := str(ActCatalog.ZONES[max_zone].get("id", ""))
+	return {"zone_id": zone_id, "act_index": 0}
 
 
 ## True si al menos una ranura persistente está ocupada.
@@ -346,7 +375,6 @@ static func _make_empty_slot() -> Dictionary:
 		"score": 0,
 		"emeralds": _empty_emeralds(),
 		"special_rings_used": {},
-		"game_complete": false,
 		"last_finished": {},
 	}
 
@@ -406,7 +434,6 @@ static func _sanitize_slot(raw: Variant) -> Dictionary:
 	slot["score"] = maxi(_as_int(data.get("score", 0), 0), 0)
 	slot["emeralds"] = _sanitize_emeralds(data.get("emeralds", []))
 	slot["special_rings_used"] = _sanitize_special_rings(data.get("special_rings_used", {}))
-	slot["game_complete"] = _as_bool(data.get("game_complete", false), false)
 	slot["last_finished"] = _sanitize_last_finished(data.get("last_finished", {}))
 	return slot
 
@@ -441,6 +468,25 @@ static func _act_position(ref: Variant) -> int:
 	for i in zone_index:
 		pos += _zone_acts(i).size()
 	return pos + int(clean["act_index"])
+
+
+static func _scene_ref(scene_path: String) -> Dictionary:
+	if scene_path == "":
+		return {}
+	for i in ActCatalog.ZONES.size():
+		var acts := _zone_acts(i)
+		for a in acts.size():
+			if typeof(acts[a]) == TYPE_DICTIONARY and str((acts[a] as Dictionary).get("escena", "")) == scene_path:
+				return {"zone_id": str(ActCatalog.ZONES[i].get("id", "")), "act_index": a}
+	return {}
+
+
+static func _last_available_position() -> int:
+	var scenes := ActCatalog.all_act_scenes()
+	if scenes.is_empty():
+		return -1
+	var ref := _scene_ref(scenes[scenes.size() - 1])
+	return _act_position(ref)
 
 
 static func _sanitize_emeralds(raw: Variant) -> Array:
@@ -510,18 +556,9 @@ static func _zone_acts(zone_index: int) -> Array:
 	return raw as Array
 
 
-static func _total_catalog_acts() -> int:
-	var total := 0
-	for i in ActCatalog.ZONES.size():
-		total += _zone_acts(i).size()
-	return total
-
-
 static func _slot_completed_acts(data: Dictionary) -> int:
 	if not _as_bool(data.get("occupied", false), false):
 		return 0
-	if _as_bool(data.get("game_complete", false), false):
-		return _total_catalog_acts()
 	var zone_index := _zone_index(str(data.get("zone_id", "")))
 	var last_zone_index := maxi(ActCatalog.ZONES.size() - 1, 0)
 	var max_zone_index := clampi(_as_int(data.get("max_zone_index", 0), 0), 0, last_zone_index)

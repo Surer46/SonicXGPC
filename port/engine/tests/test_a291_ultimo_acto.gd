@@ -40,7 +40,8 @@ func test_ultimo_acto_abre_los_tres_y_no_retrocede() -> Variant:
 	DemoHelper._finish_act(FF2)
 	_expect(errors, "last_finished tras Final Fall 2",
 			SaveStore.get_slot(1).get("last_finished", {}), {"zone_id": "final_fall", "act_index": 1})
-	_expect(errors, "game_complete sigue en false", SaveStore.get_slot(1).get("game_complete", true), false)
+	_expect(errors, "game_complete no se guarda", SaveStore.get_slot(1).has("game_complete"), false)
+	_expect(errors, "partida incompleta tras Final Fall 2", SaveStore.is_complete(SaveStore.get_slot(1)), false)
 	_expect(errors, "actos tras Final Fall 2", _playable_acts(errors), [DOOMSDAY, FF1, FF2])
 
 	# Rejugar The Doomsday no baja last_finished ni cierra Final Fall 2.

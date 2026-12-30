@@ -428,7 +428,6 @@ func test_partida_guardada_tails_nunca_ofrece_the_doomsday() -> Variant:
 				"zone_id": "the_doomsday",
 				"act_index": 0,
 				"max_zone_index": 0,
-				"game_complete": false,
 			},
 			{
 				"occupied": true,
@@ -436,7 +435,7 @@ func test_partida_guardada_tails_nunca_ofrece_the_doomsday() -> Variant:
 				"zone_id": "final_fall",
 				"act_index": 0,
 				"max_zone_index": 2,
-				"game_complete": true,
+				"last_finished": {"zone_id": "peak_panic", "act_index": 1},
 			},
 		],
 	}

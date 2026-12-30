@@ -74,8 +74,9 @@ func test_ida_y_vuelta_de_las_8_ranuras() -> Variant:
 			"score": slot * 1000,
 			"emeralds": emeralds,
 			"special_rings_used": rings,
-			"game_complete": slot == SaveStore.SLOT_COUNT,
 		}
+		if slot == SaveStore.SLOT_COUNT:
+			info["last_finished"] = {"zone_id": "peak_panic", "act_index": 1}
 		if not SaveStore.update_progress(info):
 			errors.append("update_progress(%d) devolvio false" % slot)
 		var expected_max := maxi(0, zone_index)
@@ -110,8 +111,8 @@ func test_ida_y_vuelta_de_las_8_ranuras() -> Variant:
 			errors.append("ranura %d esmeraldas %s != %s" % [slot, str(got.get("emeralds")), str(info["emeralds"])])
 		if got.get("special_rings_used") != info["special_rings_used"]:
 			errors.append("ranura %d anillos %s != %s" % [slot, str(got.get("special_rings_used")), str(info["special_rings_used"])])
-		if bool(got.get("game_complete", false)) != bool(info["game_complete"]):
-			errors.append("ranura %d game_complete incorrecto" % slot)
+		if SaveStore.is_complete(got) != (slot == SaveStore.SLOT_COUNT):
+			errors.append("ranura %d is_complete incorrecto" % slot)
 
 	var copy := SaveStore.get_slot(1)
 	var original := SaveStore.get_slot(1)
@@ -147,8 +148,8 @@ func test_archivo_ausente_corrupto_o_incompleto() -> Variant:
 			errors.append("ranura %d emeralds sin tamano 7" % slot)
 		if not (got.get("special_rings_used", {}) as Dictionary).is_empty():
 			errors.append("ranura %d special_rings_used no vacio" % slot)
-		if bool(got.get("game_complete", true)):
-			errors.append("ranura %d game_complete por defecto" % slot)
+		if SaveStore.is_complete(got):
+			errors.append("ranura %d is_complete por defecto" % slot)
 
 	# Archivo corrupto: valores por defecto y sin fallar.
 	_write_text("{esto no es json")
@@ -188,8 +189,8 @@ func test_archivo_ausente_corrupto_o_incompleto() -> Variant:
 		errors.append("ranura 1 parcial emeralds %s" % str(s1.get("emeralds")))
 	if not (s1.get("special_rings_used", {}) as Dictionary).is_empty():
 		errors.append("ranura 1 parcial special_rings_used no vacio")
-	if bool(s1.get("game_complete", true)):
-		errors.append("ranura 1 parcial game_complete true")
+	if SaveStore.is_complete(s1):
+		errors.append("ranura 1 parcial is_complete true")
 	for slot in range(2, SaveStore.SLOT_COUNT + 1):
 		if bool(SaveStore.get_slot(slot).get("occupied", false)):
 			errors.append("ranura %d inexistente quedo ocupada" % slot)
@@ -237,8 +238,8 @@ func test_new_game_rechaza_personajes_no_listos() -> Variant:
 		errors.append("vidas nueva partida %d" % int(slot.get("lives", -1)))
 	if int(slot.get("score", -1)) != 0:
 		errors.append("score nueva partida %d" % int(slot.get("score", -1)))
-	if bool(slot.get("game_complete", true)):
-		errors.append("game_complete nueva partida true")
+	if SaveStore.is_complete(slot):
+		errors.append("is_complete nueva partida true")
 	var doomsday_scene := str(((ActCatalog.ZONES[0] as Dictionary)["actos"] as Array)[0]["escena"])
 	if SaveStore.start_scene(1) != doomsday_scene:
 		errors.append("escena de inicio %s != %s" % [SaveStore.start_scene(1), doomsday_scene])
@@ -262,7 +263,7 @@ func test_delete_limpia_todo() -> Variant:
 		"score": 5555,
 		"emeralds": [true, true, true, true, true, true, true],
 		"special_rings_used": {"final_fall_1": [0, 2], "peak_panic_2": [1]},
-		"game_complete": true,
+		"last_finished": {"zone_id": "peak_panic", "act_index": 1},
 	})
 	SaveStore.start_session(2)
 	if not SaveStore.delete(2):
@@ -284,8 +285,8 @@ func test_delete_limpia_todo() -> Variant:
 		errors.append("delete dejo esmeraldas %s" % str(slot.get("emeralds")))
 	if not (slot.get("special_rings_used", {}) as Dictionary).is_empty():
 		errors.append("delete dejo special_rings_used %s" % str(slot.get("special_rings_used")))
-	if bool(slot.get("game_complete", true)):
-		errors.append("delete dejo game_complete true")
+	if SaveStore.is_complete(slot):
+		errors.append("delete dejo is_complete true")
 	if SaveStore.active_slot != SaveStore.NO_SAVE:
 		errors.append("delete no paso sesion activa a NO SAVE")
 	if not bool(SaveStore.get_slot(1).get("occupied", false)):
@@ -295,7 +296,7 @@ func test_delete_limpia_todo() -> Variant:
 	# Persistido en disco.
 	SaveStore.load_saves()
 	var reloaded := SaveStore.get_slot(2)
-	if bool(reloaded.get("occupied", true)) or bool(reloaded.get("game_complete", true)):
+	if bool(reloaded.get("occupied", true)) or SaveStore.is_complete(reloaded):
 		errors.append("la ranura borrada resucito tras recargar")
 	if not (reloaded.get("special_rings_used", {}) as Dictionary).is_empty():
 		errors.append("special_rings_used resucito tras recargar")
@@ -326,7 +327,7 @@ func test_no_save_no_escribe_en_disco() -> Variant:
 		"score": 4321,
 		"emeralds": [true, false, true, false, true, false, true],
 		"special_rings_used": {"peak_panic_1": [0]},
-		"game_complete": true,
+		"last_finished": {"zone_id": "peak_panic", "act_index": 1},
 	}
 	if not SaveStore.update_progress(info):
 		errors.append("update_progress NO SAVE devolvio false")
@@ -344,7 +345,7 @@ func test_no_save_no_escribe_en_disco() -> Variant:
 	var before := _read_text()
 	if not SaveStore.new_game(0, CharacterCatalog.ID_SONIC):
 		errors.append("new_game NO SAVE con archivo devolvio false")
-	SaveStore.update_progress({"zone_id": "golden_gate", "act_index": 1, "lives": 1, "game_complete": true})
+	SaveStore.update_progress({"zone_id": "golden_gate", "act_index": 1, "lives": 1, "last_finished": {"zone_id": "peak_panic", "act_index": 1}})
 	var after := _read_text()
 	if after != before:
 		errors.append("NO SAVE modifico el archivo existente")

@@ -151,7 +151,7 @@ func _apply_shield() -> void:
 
 ## Progreso al superar el acto: el acto siguiente (o este, si es el último),
 ## el acto que se acaba de terminar en last_finished, y las vidas y los puntos
-## del primer jugador. game_complete no se toca.
+## del primer jugador.
 func _finished_progress(next_scene: String) -> Dictionary:
 	var progress := progress_for_scene(next_scene if next_scene != "" else _scene_path)
 	var finished := progress_for_scene(_scene_path)

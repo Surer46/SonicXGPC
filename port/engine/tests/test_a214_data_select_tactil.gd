@@ -54,13 +54,14 @@ static func _reset_runtime() -> void:
 	UserSettings.active().apply_all(null)
 
 
-## Ranura 1: Sonic en FINAL FALL, guardado en el Acto 2 (se ofrece el 1, A361). Ranura 2: completada.
+## Ranura 1: Sonic en FINAL FALL, guardado en el Acto 2 (sigue ahí). Ranura 2: completada.
 static func _seed() -> void:
 	SaveStore.new_game(1, CharacterCatalog.ID_SONIC)
 	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 1,
 			"emeralds": [true, true, false, false, false, false, false]})
 	SaveStore.new_game(2, CharacterCatalog.ID_SONIC)
-	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 0, "game_complete": true})
+	SaveStore.update_progress({"zone_id": "final_fall", "act_index": 0,
+			"last_finished": {"zone_id": "peak_panic", "act_index": 1}})
 
 
 ## Catálogo con Tails y Knuckles sin listo, para probar el bloqueo (en el real
@@ -144,14 +145,14 @@ func test_lista_elegida_y_textos() -> Variant:
 	if screen.get_node_or_null("MenuTouchControls") != null:
 		err += "sigue la palanca con OK y BACK; "
 	var chosen := view.row_plate(1)
-	if chosen.logical_rect().size.y != 46.0 or chosen.state() != TouchPlate.State.SELECTED:
-		err += "la elegida no es alta y dorada; "
-	if view.row_plate(2).logical_rect().size.y != 31.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
+	if chosen.logical_rect().size.y != 32.0 or chosen.state() != TouchPlate.State.SELECTED:
+		err += "la elegida no es dorada de 32 px; "
+	if view.row_plate(2).logical_rect().size.y != 32.0 or view.row_plate(2).state() != TouchPlate.State.NORMAL:
 		err += "las demás no son placas normales; "
-	if view.row_texts(1) != ["SLOT 1  HYPER", "FINAL FALL  ACT 1"]:
+	if view.row_texts(1) != ["1  FINAL FALL", "ACT 2", "HYPER"]:
 		err += "textos de la elegida: %s; " % str(view.row_texts(1))
-	if view.row_texts(0) != ["NO SAVE", "FREE PLAY"] or view.row_texts(2) != ["SLOT 2", "FINAL FALL"] \
-			or view.row_texts(3) != ["SLOT 3", "NEW GAME"]:
+	if view.row_texts(0) != ["NO SAVE", "FREE PLAY"] or view.row_texts(2) != ["2  COMPLETE", "HYPER"] \
+			or view.row_texts(3) != ["3  NEW GAME"]:
 		err += "textos: %s %s %s; " % [str(view.row_texts(0)), str(view.row_texts(2)), str(view.row_texts(3))]
 	var emeralds := view.row_emeralds(1)
 	if emeralds.size() != 7 or emeralds[0] == emeralds[2] or emeralds[2] != emeralds[6]:
@@ -198,7 +199,7 @@ func test_arrastre_inercia_y_elegida_entera() -> Variant:
 	if screen.selected_column != 1:
 		err += "arrastrar cambió la elegida; "
 	var rect := view.row_hit_rect(1)
-	if rect.size.y != 46.0 or not list.encloses(rect):
+	if rect.size.y != 32.0 or not list.encloses(rect):
 		err += "la elegida no se ve entera: %s en %s; " % [str(rect), str(list)]
 	err += _heard("desplazar", "")
 	view.advance(2.0)
@@ -266,7 +267,7 @@ func test_flechas_personaje_bloqueado_y_zona() -> Variant:
 		err += "la flecha no cambia el personaje; "
 	if not view.medal_locked().visible or view.play_plate().state() != TouchPlate.State.LOCKED:
 		err += "personaje no listo sin apagar; "
-	if view.row_texts(3) != ["SLOT 3", "NEW GAME", "TAILS"]:
+	if view.row_texts(3) != ["3  NEW GAME", "TAILS"]:
 		err += "placa: %s; " % str(view.row_texts(3))
 	_tap(screen, _center(view.play_plate()))
 	_tap(screen, _medal_pos(screen))
@@ -275,7 +276,7 @@ func test_flechas_personaje_bloqueado_y_zona() -> Variant:
 		err += "PLAY bloqueado jugó; "
 	_tap(screen, Vector2(VIEW.x - 2, 2))
 	err += _heard("toque fuera", "")
-	# Partida completada: las flechas cambian la zona.
+	# Partida completada: las flechas cambian la zona y su nombre sale en el medallón.
 	_press_release(screen, view.row_hit_rect(2).get_center())
 	view.advance(1.0)
 	GameAudio.shared().stop_effects(true)
@@ -284,15 +285,15 @@ func test_flechas_personaje_bloqueado_y_zona() -> Variant:
 	err += _heard("cambiar zona", PICK)
 	if screen.selected_zone_index_for_slot(2) != zone + 1:
 		err += "la flecha no cambia la zona; "
-	# Una sola zona elegible: sin flechas.
+	if not view.medal_locked().visible or view.medal_locked().text != str(ActCatalog.ZONES[zone + 1]["nombre"]):
+		err += "sin nombre de zona en medallón: %s; " % view.medal_locked().text
+	# Partida incompleta: sin flechas.
 	screen.free()
 	SaveStore.new_game(4, CharacterCatalog.ID_SONIC)
 	SaveStore.update_progress({"zone_id": "the_doomsday", "max_zone_index": 0})
-	var data := SaveStore.get_slot(4)
 	screen = _screen(4)
-	var bounds := screen._slot_zone_bounds(data)
-	if screen.touch_view().arrow(1).visible != (bounds.x < bounds.y):
-		err += "flechas con zonas %s; " % str(bounds)
+	if screen.touch_view().arrow(1).visible:
+		err += "flechas en partida incompleta; "
 	screen.free()
 	# Un solo personaje: sin flechas en ranura vacía.
 	screen = DATA_SELECT.instantiate()
@@ -341,7 +342,7 @@ func test_borrar_no_yes_y_volver() -> Variant:
 	view.advance(0.3)
 	err += _heard("tras YES", "")
 	if bool(SaveStore.get_slot(1).get("occupied", true)) or screen.selected_column != 1 \
-			or screen.phase != DataSelectScreen.Phase.BROWSE or view.row_texts(1)[1] != "NEW GAME":
+			or screen.phase != DataSelectScreen.Phase.BROWSE or view.row_texts(1)[0] != "1  NEW GAME":
 		err += "YES no borró; "
 	var requested: Array[String] = []
 	screen.scene_requested.connect(func(p: String) -> void: requested.append(p))

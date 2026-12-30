@@ -27,11 +27,9 @@ enum Focus { LIST, MEDAL, PLAY, DELETE }
 
 const DataSelectAssets := preload("res://menus/data_select/data_select_assets.gd")
 
-const ROW_HEIGHT := 31
-const CHOSEN_HEIGHT := 46
+const ROW_HEIGHT := 32
 const ROW_GAP := 6
 const ROW_PITCH := ROW_HEIGHT + ROW_GAP
-const CHOSEN_EXTRA := CHOSEN_HEIGHT - ROW_HEIGHT
 
 const LIST_TOP := 32
 const LIST_BOTTOM_GAP := 4
@@ -62,25 +60,29 @@ const PLATE_WIDE_FROM := 240
 const NAME_X := Vector2i(22, 12)
 const VALUE_RIGHT := Vector2i(16, 10)
 const PORTRAIT_X := Vector2i(26, 8)
+const PORTRAIT_SLOT_W := 30
+const PORTRAIT_BOTTOM_PAD := 2
 const TEXT_X := Vector2i(64, 44)
-const LINE_Y: Array[int] = [6, 17]
-const BOTTOM_LINE_Y := 29
-const EMERALD_STEP_MAX := 21
-const EMERALD_RIGHT := 16
+const ROW_TOP_Y := 4
+const FORM_Y := 17
+const EMERALD_Y := 19
+const EMERALD_STEP_MAX := 18
+const EMERALD_FORM_RESERVE := 42
 const EMERALD_COUNT := 7
 const PORTRAIT_BIG_RADIUS := 54
 const LOCKED_TINT := Color(0.3, 0.3, 0.35)
+const EMPTY_ROW_TINT := Color(0.55, 0.55, 0.62)
 const DIM_ARROW := Color(0.5, 0.5, 0.5)
 
 const LABEL_FREE := "FREE PLAY"
 const LABEL_NEW := "NEW GAME"
-const LABEL_CLEAR := "CLEAR"
+const LABEL_COMPLETE := "COMPLETE"
 const LABEL_LOCKED := "LOCKED"
 const LABEL_DEV := "DEV"
 const LABEL_PLAY := "PLAY"
 const LABEL_DELETE := "DELETE"
-## Separación entre zona y acto en la placa elegida.
-const PLACE_SPACE := "  "
+## Separación entre número de ranura y texto.
+const NUMBER_SPACE := "  "
 
 ## Igual que en las demás vistas táctiles (mando).
 var show_cursor := false:
@@ -168,7 +170,7 @@ func setup(assets: DataSelectAssets) -> void:
 
 func _apply_layout() -> void:
 	_measure()
-	_motion.configure(_rows.size(), ROW_PITCH, _list.size.y - CHOSEN_EXTRA)
+	_motion.configure(_rows.size(), ROW_PITCH, _list.size.y)
 	_apply()
 	snap_to_selection()
 
@@ -206,7 +208,7 @@ func show_state(state: Dictionary) -> void:
 	var count: int = (state["rows"] as Array).size()
 	if _rows.size() != count:
 		_build_rows(count)
-		_motion.configure(count, ROW_PITCH, _list.size.y - CHOSEN_EXTRA)
+		_motion.configure(count, ROW_PITCH, _list.size.y)
 		before = -1
 	if before < 0:
 		snap_to_selection()
@@ -486,13 +488,9 @@ func _build_rows(count: int) -> void:
 func _row_rect(column: int) -> Rect2:
 	var chosen := selected_column()
 	var y := column * ROW_PITCH - roundf(_motion.position())
-	if chosen >= 0 and column > chosen:
-		y += CHOSEN_EXTRA
-	var height := ROW_HEIGHT
 	if column == chosen:
-		height = CHOSEN_HEIGHT
-		y = clampf(y, 0.0, maxf(0.0, _list.size.y - height))
-	return Rect2(_list.position.x, _list.position.y + y, _list.size.x, height)
+		y = clampf(y, 0.0, maxf(0.0, _list.size.y - ROW_HEIGHT))
+	return Rect2(_list.position.x, _list.position.y + y, _list.size.x, ROW_HEIGHT)
 
 
 func _apply() -> void:
@@ -532,58 +530,64 @@ func _apply_row(column: int, data: Dictionary) -> void:
 	var portrait: Sprite2D = row["portrait"]
 	var text_height := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 
-	name_text.text = str(data["column_label"])
-	name_text.selected = chosen
-	var value := LABEL_FREE if no_save else LABEL_NEW
-	if occupied:
-		value = str(data["zone_name"])
-	name_text.visible = true
-	value_text.visible = not chosen
-	value_text.text = value
-	for line: UiText in lines:
-		line.visible = chosen
-	portrait.visible = false
 	for sprite: Sprite2D in row["emeralds"]:
 		sprite.visible = false
-
-	if not chosen:
-		var y := floorf((rect.size.y - text_height) / 2.0)
-		name_text.position = Vector2(NAME_X[narrow], y)
-		value_text.position = Vector2(rect.size.x - VALUE_RIGHT[narrow], y)
+	for line: UiText in lines:
+		line.visible = false
+	portrait.visible = false
+	name_text.visible = true
+	name_text.selected = chosen
+	var x: int = TEXT_X[narrow]
+	var right := rect.size.x - VALUE_RIGHT[narrow]
+	var middle := floorf((rect.size.y - text_height) / 2.0)
+	var number := str(column)
+	if no_save:
+		name_text.text = str(data["column_label"])
+		name_text.position = Vector2(NAME_X[narrow], middle)
+		value_text.visible = true
+		value_text.text = LABEL_FREE
+		value_text.position = Vector2(right, middle)
+		piece.modulate = Color.WHITE
 		return
-
-	var x := TEXT_X[narrow]
-	name_text.position = Vector2(x, LINE_Y[0])
-	if occupied:
-		name_text.text += PLACE_SPACE + str(data["form_name"])
-	var place: UiText = lines[0]
-	place.position = Vector2(x, LINE_Y[1])
-	place.text = value
-	if occupied:
-		var act := LABEL_CLEAR if bool(data["game_complete"]) else str(data["act_badge"])
-		place.text = value + PLACE_SPACE + act
-	var character: UiText = lines[1]
-	character.visible = not occupied
-	character.position = Vector2(x, BOTTOM_LINE_Y)
-
-	var tex := _assets.load_portrait(str(data.get("portrait_path", "")))
+	var mini_tex := _assets.load_mini_portrait(str(data.get("character_id", "")))
 	var ready := occupied or bool(data.get("char_ready", true))
-	if tex != null:
+	if mini_tex != null and (occupied or chosen):
 		portrait.visible = true
-		portrait.texture = tex
+		portrait.texture = mini_tex
 		portrait.modulate = Color.WHITE if ready else LOCKED_TINT
-		portrait.position = Vector2(PORTRAIT_X[narrow], floorf((rect.size.y - tex.get_height()) / 2.0))
+		var px := PORTRAIT_X[narrow] + floorf((PORTRAIT_SLOT_W - mini_tex.get_width()) / 2.0)
+		var py := rect.size.y - mini_tex.get_height() - PORTRAIT_BOTTOM_PAD
+		portrait.position = Vector2(px, py)
+	var complete := occupied and bool(data["game_complete"])
+	if occupied:
+		name_text.text = number + NUMBER_SPACE + (LABEL_COMPLETE if complete else str(data["zone_name"]))
+	else:
+		name_text.text = number + NUMBER_SPACE + LABEL_NEW
+	var tint := Color.WHITE if occupied or chosen else EMPTY_ROW_TINT
+	piece.modulate = tint
+	name_text.modulate = tint
 	if not occupied:
-		character.text = str(data.get("character_name", ""))
-		character.disabled = not ready
+		value_text.visible = chosen
+		name_text.position = Vector2(x, middle)
+		value_text.text = str(data.get("character_name", ""))
+		value_text.position = Vector2(right, middle)
 		return
+	name_text.position = Vector2(x, ROW_TOP_Y)
+	value_text.visible = not complete
+	value_text.text = str(data["act_badge"])
+	value_text.position = Vector2(right, ROW_TOP_Y)
+	var form: UiText = lines[0]
+	form.visible = true
+	form.text = str(data["form_name"])
+	form.align = UiText.Align.RIGHT
+	form.position = Vector2(right, FORM_Y)
 	var held: Array = data.get("emeralds", [])
 	@warning_ignore("integer_division")
-	var step := mini(EMERALD_STEP_MAX, (int(rect.size.x) - x - EMERALD_RIGHT) / EMERALD_COUNT)
+	var step := mini(EMERALD_STEP_MAX, (int(right) - EMERALD_FORM_RESERVE - x) / EMERALD_COUNT)
 	for i in EMERALD_COUNT:
 		var sprite: Sprite2D = row["emeralds"][i]
 		sprite.texture = _assets.emerald_texture(i, i < held.size() and bool(held[i]))
-		sprite.position = Vector2(x + i * step, BOTTOM_LINE_Y + 2)
+		sprite.position = Vector2(x + i * step, EMERALD_Y)
 		sprite.visible = sprite.texture != null
 
 
@@ -595,10 +599,17 @@ func _apply_side(data: Dictionary) -> void:
 			_assets.load_thumbnail(str(data.get("zone_thumb_path", ""))) if occupied else null)
 	_medal.set_locked(locked)
 	var dev := not occupied and bool(data.get("char_dev", false))
-	_medal_locked.visible = locked or dev
-	_medal_locked.text = LABEL_DEV if dev else LABEL_LOCKED
-	_medal_locked.position = Vector2(0, _medal.radius() - UiStyle.glyph_height() if dev
-			else -UiStyle.glyph_height())
+	var show_zone := occupied and bool(data.get("game_complete", false))
+	_medal_locked.visible = locked or dev or show_zone
+	if locked:
+		_medal_locked.text = LABEL_LOCKED
+		_medal_locked.position = Vector2(0, -UiStyle.glyph_height())
+	elif dev:
+		_medal_locked.text = LABEL_DEV
+		_medal_locked.position = Vector2(0, _medal.radius() - UiStyle.glyph_height())
+	elif show_zone:
+		_medal_locked.text = str(data.get("zone_name", ""))
+		_medal_locked.position = Vector2(0, _medal.radius() - UiStyle.glyph_height())
 	var tex: Texture2D = null
 	if not occupied:
 		tex = _assets.load_portrait(str(data.get("portrait_path", "")))
