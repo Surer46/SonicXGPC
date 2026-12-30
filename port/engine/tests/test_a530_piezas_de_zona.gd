@@ -4,6 +4,7 @@ extends RefCounted
 
 const VIEW_SIZE := Vector2i(428, 240)
 const BRIDGE := preload("res://levels/peak_panic/common/objects/collapsing_bridge.gd")
+const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 const ACTS := [
 	"res://levels/peak_panic/act_1/peak_panic_1.tscn",
 	"res://levels/peak_panic/act_2/peak_panic_2.tscn",
@@ -235,4 +236,57 @@ func test_vista_completa_igual_en_peak_panic_y_wood_works() -> Variant:
 		if checked == 0:
 			errors.append("%s sin piezas comprobadas" % path.get_file())
 		_close(scene)
+	return true if errors.is_empty() else "; ".join(errors)
+
+
+func test_efecto_fuera_de_vista_no_queda_visible() -> Variant:
+	var scene := _open(ACTS[1])
+	if scene == null:
+		return "no carga %s" % ACTS[1]
+	var lv: Level = scene.level
+	var view: LevelObjectsView = scene.objects_view
+	var effects: EFFECTS = view.effects
+	var errors: Array[String] = []
+
+	var cam := lv.camera
+	var near_rect := Rect2i(
+		Vector2i(cam.cam_x, cam.view_y()),
+		cam.screen_size()
+	).grow(LevelObjectsView.CULL_MARGIN)
+
+	# 1. Un efecto reflejado que nace fuera de la vista debe quedar invisible tras _cull.
+	var far_x := near_rect.end.x + 28000
+	var far_y := near_rect.end.y + 28000
+	var far_fx: Variant = effects._mirror("a530_far", EFFECTS.HANDLE_EXPLOSION, 0, far_x, far_y, EFFECTS.ANIM_EXPLOSION)
+	if far_fx == null:
+		_close(scene)
+		return "no pudo crear efecto reflejado de prueba"
+	if far_fx.sprite.visible:
+		errors.append("efecto reflejado nació con sprite.visible=true")
+	effects._cull(far_fx, near_rect, true)
+	if far_fx.sprite.visible:
+		errors.append("efecto reflejado fuera de vista quedó visible tras _cull")
+	effects._drop_mirrors()
+
+	# 2. En la escena real tras avanzar ticks, ningún efecto fuera de near_rect queda visible.
+	lv.tick()
+	view.tick()
+	near_rect = Rect2i(
+		Vector2i(cam.cam_x, cam.view_y()),
+		cam.screen_size()
+	).grow(LevelObjectsView.CULL_MARGIN)
+	for fx in effects.get_alive():
+		if not fx.sprite.visible:
+			continue
+		var size: Vector2 = fx.sprite.texture.get_size() if fx.sprite.texture != null else Vector2.ZERO
+		var reach := int(maxf(size.x, size.y))
+		if fx.sprite.rotation != 0.0:
+			reach *= 2
+		var pos := Vector2i(fx.sprite.position)
+		var inside := pos.x >= near_rect.position.x - reach and pos.x < near_rect.end.x + reach \
+			and pos.y >= near_rect.position.y - reach and pos.y < near_rect.end.y + reach
+		if not inside:
+			errors.append("efecto handle=%d visible fuera de vista en %s" % [fx.handle, pos])
+
+	_close(scene)
 	return true if errors.is_empty() else "; ".join(errors)

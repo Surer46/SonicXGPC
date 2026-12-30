@@ -861,6 +861,7 @@ func _new_fx(handle: int, anim: int, direction: int) -> Fx:
 	fx.handle = handle
 	fx.data = d
 	fx.sprite = Sprite2D.new()
+	fx.sprite.visible = false
 	fx.sprite.centered = false
 	fx.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	BlendTable.apply_blend(fx.sprite, handle)
