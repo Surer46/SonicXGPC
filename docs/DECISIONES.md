@@ -1560,3 +1560,11 @@ Quedan dos cosas, sin cambiar:
 - Más arriba en el mismo giro, en (17773, 4489): arreglado en A524.
 
 A524 (2026-12-29), PP2 (17773, 4489). Causa: la colisión del acto era ahí una escalera de bloques con ángulo de pared (192), aunque el dibujo es un arco. Sonic no giraba, subía en vertical y el sensor de delante tocaba el techo de verdad. No es del sensor: sin esa consulta, se mete en el techo. `levels/peak_panic/act_2/loop_interior.gd` sustituye al cargar el acto la esquina por un arco (centro (17737,5, 4533,5), radio 66, el del dibujo), solo en la capa B; los assets y el motor no cambian. En 656 recorridos (los de A522) los clavados bajan de 273 a 0 y las sueltas de la subida de 3 a 2. En sentido contrario (624 salidas), llegan abajo 338 en vez de 0 y caen en lo alto 168 en vez de 495.
+
+## A549
+
+Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` (6) fuera del agua y `UW_ROLL_FRICTION` (3) bajo ella, nunca la mitad de la aceleración (Sonic 3 & Knuckles). Causa: la regla de Sonic 2 (aceleración asr 1) hacía que Super subiera menos en las cintas a cuadros de Final Fall 2.
+
+| Regla del port (A549) | Dónde | Decide |
+|---|---|---|
+| `roll_friction` de la forma Super es `ROLL_FRICTION` (6) y `UW_ROLL_FRICTION` (3) bajo el agua, igual que la forma normal; con zapatillas y sin Super sigue `SHOES_ROLL_FRICTION` (12). | `port/engine/simulation/player/moves/player_speeds.gd` | - [ ] Zuy |
