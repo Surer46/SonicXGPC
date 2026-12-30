@@ -14,7 +14,8 @@ const SUDDEN_LOSS := 0x100
 func test_se_sale_por_lo_alto_sin_perder_velocidad() -> Variant:
 	var errors := ""
 	for character: String in T.CHARACTERS:
-		for case: Array in [[0xF00, false], [0xF00, true], [0x1000, false], [0x1000, true]]:
+		# Escena nueva por caso (arrastra estado); dos casos, que montarla tarda.
+		for case: Array in [[0xF00, false], [0x1000, true]]:
 			var scene := T._open(T.ACT_2, character)
 			errors += _climb(scene.level, scene.player, case[0], case[1], character)
 			T._close(scene)

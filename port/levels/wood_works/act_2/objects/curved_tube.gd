@@ -93,7 +93,8 @@ func _prepare(level: Level) -> void:
 		var path := "%s/images/%d.png" % [level.zone.assets_dir, piece["image"]]
 		var drawn := LevelDataCache.get_mask_image(path)
 		_sensor.add_piece(piece["origin"], drawn)
-		piece["lip"] = _lip_of(drawn)
+		# El doble (solo capa A) ya suelta al jugador con su máscara entera.
+		piece["lip"] = Rect2i() if piece["only_a"] else _lip_of(drawn)
 		piece["mask"] = _without_cap(drawn, piece["lip"])
 	_add_cells(false, [LevelCollisionMap.Layer.A, LevelCollisionMap.Layer.B])
 	_add_cells(true, [LevelCollisionMap.Layer.A])
