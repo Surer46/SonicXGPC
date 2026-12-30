@@ -115,6 +115,7 @@ POCKET_PLAYER_HEIGHT = 40
 
 COLLISION_QUALIFIERS = frozenset({14, 15, 17, 18})
 VALID_CLASSIFICATIONS = frozenset({"static_solid", "static_platform", "dynamic", "ignore"})
+VALID_OVERRIDE_LAYERS = frozenset({"A", "B", "AB"})
 
 LAYER_SWITCHER_KINDS: dict[str, str] = {
     "LayerChange_To0": "to_a",
@@ -1151,6 +1152,29 @@ def load_classification(path: Path, frame_index: int) -> dict[int, dict[str, Any
     return by_handle
 
 
+def load_instance_overrides(
+    path: Path, frame_index: int
+) -> dict[tuple[int, int, int, int], dict[str, Any]]:
+    """Load optional per-instance collision overrides keyed by (handle, x, y, frame_layer)."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    frame_entry = raw.get("frames", {}).get(str(frame_index))
+    if frame_entry is None:
+        return {}
+    overrides: dict[tuple[int, int, int, int], dict[str, Any]] = {}
+    for entry in frame_entry.get("instance_overrides", []):
+        cls = entry["classification"]
+        if cls not in VALID_CLASSIFICATIONS:
+            raise ValueError(f"Invalid override classification {cls!r} in {path}")
+        col_layer = entry.get("collision_layer")
+        if col_layer is not None and col_layer not in VALID_OVERRIDE_LAYERS:
+            raise ValueError(f"Invalid override collision_layer {col_layer!r} in {path}")
+        key = (int(entry["handle"]), int(entry["x"]), int(entry["y"]), int(entry["frame_layer"]))
+        if key in overrides:
+            raise ValueError(f"Duplicate instance override {key} for frame {frame_index} in {path}")
+        overrides[key] = entry
+    return overrides
+
+
 def load_rules(path: Path) -> frozenset[str]:
     """Load the opt-in generator rules of a zone from its classification JSON."""
     rules = frozenset(json.loads(path.read_text(encoding="utf-8")).get("rules", []))
@@ -1270,9 +1294,19 @@ def rasterize_frame_collision(
     frame: mfa_reader.FrameData,
     classification_map: dict[int, dict[str, Any]],
     images_dir: Path | None = None,
+    instance_overrides: dict[tuple[int, int, int, int], dict[str, Any]] | None = None,
 ) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image, list[dict[str, Any]]]:
     """Rasterize full-act 1-bit masks (a_full, b_full, a_top, b_top) and extract layer switchers."""
     validate_frame_classification(frame, classification_map)
+    if instance_overrides:
+        for (oh, _ox, _oy, _ol), ov in instance_overrides.items():
+            ov_obj = frame.objects.get(oh)
+            if ov_obj is None:
+                raise ValueError(f"Frame {frame.index}: override handle {oh} not found")
+            if "name" in ov and ov["name"] != ov_obj.name:
+                raise ValueError(
+                    f"Frame {frame.index}: override handle {oh} expected name={ov['name']!r}, found {ov_obj.name!r}"
+                )
 
     w_px, h_px = frame.width, frame.height
     w_cells = (w_px + TILE_SIZE - 1) // TILE_SIZE
@@ -1353,7 +1387,12 @@ def rasterize_frame_collision(
                     _paste_alpha_1bit(tgt, sprite, inst.x, inst.y, w_px, h_px)
 
         elif obj.type_id == 2:  # Active (inst.x, inst.y is hotspot)
-            entry = classification_map.get(obj.handle)
+            override = (
+                instance_overrides.get((obj.handle, inst.x, inst.y, inst.layer))
+                if instance_overrides
+                else None
+            )
+            entry = override if override is not None else classification_map.get(obj.handle)
             if entry is None:
                 continue
             cls = entry["classification"]
@@ -1371,13 +1410,21 @@ def rasterize_frame_collision(
             if cls == "static_platform":
                 targets = [a_top, b_top]
             else:
-                qset = set(obj.qualifiers)
-                if 17 in qset and 18 not in qset:
+                col_layer = entry.get("collision_layer")
+                if col_layer == "A":
                     targets = [a_full]
-                elif 18 in qset and 17 not in qset:
+                elif col_layer == "B":
                     targets = [b_full]
-                else:
+                elif col_layer == "AB":
                     targets = [a_full, b_full]
+                else:
+                    qset = set(obj.qualifiers)
+                    if 17 in qset and 18 not in qset:
+                        targets = [a_full]
+                    elif 18 in qset and 17 not in qset:
+                        targets = [b_full]
+                    else:
+                        targets = [a_full, b_full]
             for tgt in targets:
                 _paste_alpha_1bit(tgt, sprite, dx, dy, w_px, h_px)
 
@@ -1993,10 +2040,11 @@ def build_act_collision(
 ) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[Image.Image, Image.Image, Image.Image, Image.Image]]:
     """Build and write collision.json for one frame index from an .mfa."""
     cls_map = load_classification(classification_path, frame_index)
+    instance_overrides = load_instance_overrides(classification_path, frame_index)
     with mfa_reader.MFAReader(mfa_path) as mfa:
         frame = mfa.read_frame(frame_index)
         a_full, b_full, a_top, b_top, switchers = rasterize_frame_collision(
-            mfa, frame, cls_map, images_dir=images_dir
+            mfa, frame, cls_map, images_dir=images_dir, instance_overrides=instance_overrides
         )
         source_info = {
             "mfa": mfa.path.name,
