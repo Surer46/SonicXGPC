@@ -10,11 +10,12 @@ class_name PlayRecorder
 ##
 ## Cuando un jugador deja de rodar en el suelo con |gsp| > 256, sin salto, sin
 ## daño y sin morir, o cuando el vector (xsp, ysp) cambia más de IMPULSO_UMBRAL
-## sin salto, daño, muerte, resorte, colgado ni aterrizaje, se arma una
-## escritura del anillo 60 ticks después del suceso, como mucho una cada 600
-## ticks. El archivo queda en user://registro/<escena>_<número>.csv y se
-## conservan los 10 últimos. El motivo se anota en la cabecera: "rodar" o
-## "impulso".
+## sin salto, daño, muerte, resorte, colgado ni aterrizaje, ni carga (o venía de
+## cargar) Spin Dash o Peel Out, ni recibe move_lock con velocidad horizontal,
+## ni queda quieto en el suelo, se arma una escritura del anillo 60 ticks
+## después del suceso, como mucho una cada 600 ticks. El archivo queda en
+## user://registro/<escena>_<número>.csv y se conservan los 10 últimos. El
+## motivo se anota en la cabecera: "rodar" o "impulso".
 
 const NODE_NAME := "PlayRecorder"
 const TICK_CAPACITY := 600
@@ -39,6 +40,8 @@ const EST_SPRING := 8
 const EST_HANGING := 16
 const EST_GROUNDED := 32
 const EST_VALID := 64
+const EST_CHARGING := 128
+const EST_MOVE_LOCK := 256
 
 const F_TICK := 0
 const F_X_SUB := 1
@@ -180,13 +183,21 @@ func _write_row(offset: int, p: Player, tick: int) -> void:
 ## Detecta que un jugador pasó de rodar a no rodar en este tick o que su
 ## vector (xsp, ysp) cambió más de IMPULSO_UMBRAL sin motivo; si se cumplen
 ## las condiciones, arma la escritura 60 ticks después.
+func _is_charging(p: Player) -> bool:
+	if p.spindash:
+		return true
+	var moves := p.character as SonicMoves
+	return moves != null and moves.peelout.active
+
 func _detect(index: int, p: Player, tick: int) -> void:
 	var was_rolling := prev_rolling[index]
 	var prev := prev_estado[index] if index < prev_estado.size() else 0
 	var prev_valid := (prev & EST_VALID) != 0
 	var prev_grounded := (prev & EST_GROUNDED) != 0
-	var prev_excluido := (prev & (EST_JUMPING | EST_HURT | EST_DEAD | EST_SPRING | EST_HANGING)) != 0
+	var prev_excluido := (prev & (EST_JUMPING | EST_HURT | EST_DEAD | EST_SPRING | EST_HANGING | EST_CHARGING)) != 0
+	var prev_move_lock := (prev & EST_MOVE_LOCK) != 0
 	var was_hanging := p.is_hanging()
+	var charging := _is_charging(p)
 
 	if was_rolling and not p.rolling and abs(p.gsp) > 256 \
 			and not p.jumping and not p.hurt and not p.dead and p.grounded \
@@ -196,9 +207,13 @@ func _detect(index: int, p: Player, tick: int) -> void:
 			pending_reason = MOTIVO_RODAR
 	prev_rolling[index] = p.rolling
 
-	var excluido := p.jumping or p.hurt or p.dead or p.spring_launched or was_hanging
+	var excluido := p.jumping or p.hurt or p.dead or p.spring_launched or was_hanging \
+			or charging or (prev & EST_CHARGING) != 0
 	var aterrizando := prev_valid and not prev_grounded and p.grounded
+	var recibio_move_lock := not prev_move_lock and p.move_lock > 0 and p.ysp == 0
+	var quedo_quieto := p.grounded and p.xsp == 0 and p.ysp == 0
 	if prev_valid and not excluido and not prev_excluido and not aterrizando \
+			and not recibio_move_lock and not quedo_quieto \
 			and pending_write_tick < 0 and tick - last_save_tick >= COOLDOWN_TICKS:
 		var dx: int = p.xsp - prev_xsp[index]
 		var dy: int = p.ysp - prev_ysp[index]
@@ -220,6 +235,10 @@ func _detect(index: int, p: Player, tick: int) -> void:
 			flags |= EST_SPRING
 		if was_hanging:
 			flags |= EST_HANGING
+		if charging:
+			flags |= EST_CHARGING
+		if p.move_lock > 0:
+			flags |= EST_MOVE_LOCK
 		if not p.grounded:
 			flags &= ~EST_GROUNDED
 		prev_estado[index] = flags
