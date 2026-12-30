@@ -62,3 +62,22 @@ Objetos que quedan en `inert_objects` tras `create_objects()` y `create_bosses()
 - **Corregido:** 4 (`jumping_fish.gd` en A538; `blades.gd`, `lift_chamber.gd` y `eggman_conveyor.gd` en A541).
 - **Dudoso / sin confirmar:** 3 (`angle_ground.gd`, `water_slide.gd`, `updraft.gd` SIN CONFIRMAR).
 - **No modificados:** `water_slide.gd`, física del jugador y motor.
+
+## 4. Máscaras y marcas del editor revisadas (A547 / T540)
+
+Barrido de todas las imágenes de objetos `Active` visibles en Acto 1 (162 únicas) y Acto 2 (191 únicas), buscando rellenos planos, contornos rojos y letras `SP`/notas.
+
+| Acto | Objeto | Imagen | Qué se ve | Evento que lo oculta | Estado en el port |
+|---|---|---|---|---|---|
+| A2 | `Active 63` (h2166) | 1979 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 17]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 gestionan bandera 0 y capa | **oculto en A547** (`wood_works_2.gd`) |
+| A2 | `Active 71` (h2056) | 1980 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 18, 61]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`wood_works_2.gd`) |
+| A2 | `Active 72` (h2109) | 1981 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 18]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`wood_works_2.gd`) |
+| A2 | `Active 59` (h2215) | 1913 | Rampa de troncos real (q[14, 17], sin q61) | Ninguno | Visible (correcto) |
+| A2 | `Active 70` (h2058) | 1963 | Rampa de troncos real (q[14, 18], sin q61) | Ninguno | Visible (correcto) |
+| A1, A2 | `monkeypos` (h1845) | 6563 | Media cabeza azul/amarilla con letras rojas «SP» (punto de anclaje) | Ninguno (plantilla) | **oculto en A547** (`monkey.gd`) |
+| A1, A2 | `arrowrightspawn` (h1884) | 6547 | Cola de flecha con letras rojas «SP» (emisor) | Ninguno (plantilla) | **oculto en A547** (`arrow_launcher.gd`) |
+| A1, A2 | `arrowrightspawn 2` (h1895) | 6542 | Cola de flecha con letras rojas «SP» (emisor izquierdo) | Ninguno (plantilla) | **oculto en A547** (`arrow_launcher.gd`) |
+| A1, A2 | `Active 22` (h870) | 2942 | Caja verde con texto blanco escrito a mano «100 rings + 1 life» (fuera del mapa en x=-36, y=1250) | Ninguno (ayuda/contador fuera de mapa) | Solo anotado (fuera del mapa) |
+| A2 | `Active 20` (h2116) | 2535 | Caja roja con contorno marrón (fuera del mapa en x=2538, y=-49; marcada `eggman_vehicle_part`) | Ninguno | Dudoso / solo anotado (fuera del mapa) |
+| A1, A2 | `Active 55` (h1817) | 9815 | Caja plana de corriente de aire ascendente | Ninguno en `ev13`/`ev14` | Ya oculto por `updraft.gd` |
+| A1, A2 | `Active 43` (h866), `Active 44` (h978) | 1812, 1817 | Rectángulos planos de un solo color (cápsula / disparador de fin de acto) | Gestionados por `act_end` | Ya ocultos/reclamados |
