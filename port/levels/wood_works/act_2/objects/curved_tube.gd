@@ -91,10 +91,37 @@ func _prepare(level: Level) -> void:
 	_sensor = RollTunnel.new()
 	for piece: Dictionary in pieces:
 		var path := "%s/images/%d.png" % [level.zone.assets_dir, piece["image"]]
-		piece["mask"] = LevelDataCache.get_mask_image(path)
-		_sensor.add_piece(piece["origin"], piece["mask"])
+		var drawn := LevelDataCache.get_mask_image(path)
+		_sensor.add_piece(piece["origin"], drawn)
+		piece["lip"] = _lip_of(drawn)
+		piece["mask"] = _without_cap(drawn, piece["lip"])
 	_add_cells(false, [LevelCollisionMap.Layer.A, LevelCollisionMap.Layer.B])
 	_add_cells(true, [LevelCollisionMap.Layer.A])
+
+
+## Boca del tubo: lo que queda a la derecha del punto más alto de la cara, desde
+## él y hasta dos tiles más abajo (más que el alcance del agarre al suelo).
+static func _lip_of(mask: Image) -> Rect2i:
+	var used := mask.get_used_rect()
+	var crest := used.end.x - 1
+	while crest > used.position.x and mask.get_pixel(crest, used.position.y).a == 0.0:
+		crest -= 1
+	return Rect2i(crest + 1, used.position.y, used.end.x - crest - 1, 0)
+
+
+## La tapa de la boca no es superficie: con ella los sensores doblan el borde y
+## bajan por el corte recto. Sin ella el jugador sale al aire como en el original.
+static func _without_cap(mask: Image, lip: Rect2i) -> Image:
+	var trimmed := mask.duplicate() as Image
+	if lip.has_area():
+		trimmed.fill_rect(lip, Color(0, 0, 0, 0))
+	return trimmed
+
+
+## El recorte de la boca tampoco es una arista.
+static func _in_lips(group: Array, at: Vector2i) -> bool:
+	return group.any(func(piece: Dictionary) -> bool:
+		return (piece["lip"] as Rect2i).has_point(at - (piece["origin"] as Vector2i)))
 
 
 ## Las piezas que se solapan forman una sola silueta.
@@ -201,7 +228,8 @@ func _edge_tangent(group: Array, layer: int, at: Vector2i) -> Vector2i:
 	var sum := Vector2i.ZERO
 	for normal: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 		var next := at + normal
-		if not _solid_at(group, layer, next.x, next.y) and not _outside_images(group, next.x, next.y):
+		if not _solid_at(group, layer, next.x, next.y) and not _outside_images(group, next.x, next.y) \
+				and not _in_lips(group, next):
 			sum += Vector2i(-normal.y, normal.x)
 	return sum
 
