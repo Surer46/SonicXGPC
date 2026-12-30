@@ -475,6 +475,11 @@ Todas en `L1`.
 - **Port:** `curved_tube.gd` quita de las celdas la boca: desde la cresta hacia la derecha, dos tiles de alto. Tampoco cuenta como arista para el ángulo. El sensor de rodar sigue usando la máscara dibujada.
 - El tobogán doble (`tubeupleft 3`, solo capa A) no se recorta: ya soltaba bien y sus recorridos quedan idénticos.
 
+### Caída con poca velocidad (A564)
+- **Decisión (Zuy, 2026-12-30):** cambio intencional respecto al original. Quien pierde velocidad subiendo dentro del tubo y se despega sin saltar rueda de vuelta por la madera en vez de atravesarla.
+- `curved_tube.gd` guarda por jugador la marca «va dentro» mientras está en el suelo sobre una pieza; en el aire sin saltar, sin daño ni muerte y dentro del rectángulo de las piezas, el tubo sigue sólido para ese jugador.
+- La marca se apaga al saltar, herirse, morir, pisar suelo ajeno al tubo, salir de las piezas, entrar en la rama lenta en llano o retirarse del nivel.
+
 ---
 
 ## 12. `waterrise` y `waterlower`
