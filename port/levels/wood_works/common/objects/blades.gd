@@ -15,14 +15,6 @@ extends ZoneObject
 ##   frente a code=57). El ángulo avanza aunque la cámara esté lejos.
 
 const TRIGGER_TYPES: Array[String] = []
-## Sierras horizontales del Acto 2 (A2 #180-#181, #187-#188; Q94/Q95).
-## Formato idéntico a C.OSCILLATING_BLADE_SPECS:
-## [usa sin (1/0), signo (+1/-1), paso °/tick, amplitud, ángulo antes (1/0),
-##  daña (1/0), ancho, alto, hotspot x, hotspot y].
-const HORIZONTAL_BLADE_SPECS := {
-	"Active 106": [0, 1, 1, 64, 1, 1, 64, 64, 32, 32],
-	"Active 108": [0, -1, 1, 64, 1, 1, 64, 64, 32, 32],
-}
 
 var use_sin := false
 var horizontal := false
@@ -42,10 +34,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	var saws: Array = []
 	for e: Dictionary in inert.duplicate():
 		var name := str(e["object"])
-		var is_horiz := HORIZONTAL_BLADE_SPECS.has(name)
+		var is_horiz := C.HORIZONTAL_BLADE_SPECS.has(name)
 		if not is_horiz and not C.OSCILLATING_BLADE_SPECS.has(name):
 			continue
-		var spec: Array = HORIZONTAL_BLADE_SPECS[name] if is_horiz else C.OSCILLATING_BLADE_SPECS[name]
+		var spec: Array = C.HORIZONTAL_BLADE_SPECS[name] if is_horiz else C.OSCILLATING_BLADE_SPECS[name]
 		var o := new()
 		o.id = int(e["id"])
 		o.object_name = name

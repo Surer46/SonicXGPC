@@ -12,12 +12,6 @@ const OBJECT_NAME := "liftchamber"
 const DUST_HANDLE := 462
 const DUST_ANIM := 4
 const DUST_LAYER := 1
-const DUST_SPEED := 15
-const DUST_DIR_MIN := 5
-const DUST_DIR_COUNT := 7
-const DUST_DIR_STEP_DEG := 11.25
-const DUST_MAX_AGE := 55
-const DUST_FALLBACK_HALF := 32
 const DUST_SOURCES: Array[String] = [
 	"Active 106", "Active 108", "razorleft", "razorright", "Active 90",
 ]
@@ -93,7 +87,7 @@ func _step_dust(level: Level) -> void:
 		d["y8"] = int(d["y8"]) + int(d["vy8"])
 		d["x"] = floori(float(d["x8"]) / 8.0)
 		d["y"] = floori(float(d["y8"]) / 8.0)
-		if int(d["y"]) > water.level_y or int(d["age"]) >= DUST_MAX_AGE:
+		if int(d["y"]) > water.level_y or int(d["age"]) >= C.LIFT_DUST_MAX_AGE:
 			dust.remove_at(i)
 		i -= 1
 	if not near_view:
@@ -104,11 +98,11 @@ func _step_dust(level: Level) -> void:
 		if not o.active or o.object_name not in DUST_SOURCES or o.y >= water.level_y:
 			continue
 		var other: Rect2i = o.call("blade_box") if o.has_method("blade_box") \
-			else Rect2i(o.x - DUST_FALLBACK_HALF, o.y - DUST_FALLBACK_HALF,
-				DUST_FALLBACK_HALF * 2, DUST_FALLBACK_HALF * 2)
+			else Rect2i(o.x - C.LIFT_DUST_FALLBACK_HALF, o.y - C.LIFT_DUST_FALLBACK_HALF,
+				C.LIFT_DUST_FALLBACK_HALF * 2, C.LIFT_DUST_FALLBACK_HALF * 2)
 		if not box.intersects(other):
 			continue
-		var angle := deg_to_rad(float(DUST_DIR_MIN + level.next_random(DUST_DIR_COUNT)) * DUST_DIR_STEP_DEG)
+		var angle := deg_to_rad(float(C.LIFT_DUST_DIR_MIN + level.next_random(C.LIFT_DUST_DIR_COUNT)) * C.LIFT_DUST_DIR_STEP_DEG)
 		_dust_seq += 1
 		dust.append({
 			"id": _dust_seq,
@@ -116,8 +110,8 @@ func _step_dust(level: Level) -> void:
 			"y": o.y,
 			"x8": o.x * 8,
 			"y8": o.y * 8,
-			"vx8": roundi(cos(angle) * DUST_SPEED),
-			"vy8": roundi(sin(angle) * DUST_SPEED),
+			"vx8": roundi(cos(angle) * C.LIFT_DUST_SPEED),
+			"vy8": roundi(sin(angle) * C.LIFT_DUST_SPEED),
 			"age": 0,
 		})
 

@@ -209,3 +209,60 @@ func test_level_sprite_layer_speed_override() -> Variant:
 		errors.append("speed -1 x4 ticks: frame=%d (esperado 2)" % e.frame)
 	layer.free()
 	return true if errors.is_empty() else "; ".join(errors)
+
+
+func test_level_objects_view_put_part_speed() -> Variant:
+	var scene := _open_act2()
+	if scene == null:
+		return "no carga %s" % ACT_2
+	var level: Level = scene.level
+	var view := LevelObjectsView.new()
+	view.effects_enabled = false
+	view.culling = false
+	if not view.setup(level):
+		view.free()
+		_close(scene)
+		return "no monta LevelObjectsView"
+	var belt_id := -1
+	var belt_x := 0
+	var belt_y := 0
+	for p: Dictionary in _boss(level).visible_parts():
+		if str(p.get("key", "")) == "belt_egg_belt":
+			belt_id = int(p["id"])
+			belt_x = int(p["x"])
+			belt_y = int(p["y"])
+			break
+	if belt_id < 0:
+		view.free()
+		_close(scene)
+		return "falta id de belt_egg_belt"
+	var errors: Array[String] = []
+	var parts := [
+		{"key": "a541_spd_0", "id": belt_id, "x": belt_x, "y": belt_y, "speed": 0},
+		{"key": "a541_spd_20", "id": belt_id, "x": belt_x, "y": belt_y, "speed": 20},
+		{"key": "a541_spd_def", "id": belt_id, "x": belt_x, "y": belt_y},
+		{"key": "a541_hspd_0", "handle": 2083, "layer": 1, "x": belt_x, "y": belt_y, "speed": 0},
+		{"key": "a541_hspd_20", "handle": 2083, "layer": 1, "x": belt_x, "y": belt_y, "speed": 20},
+	]
+	for t: int in 7:
+		view._pass += 1
+		for pt: Dictionary in parts:
+			view._put_part(pt, true)
+	var e0: LevelSpriteLayer.Entry = view._entries.get("a541_spd_0")
+	var e20: LevelSpriteLayer.Entry = view._entries.get("a541_spd_20")
+	var edef: LevelSpriteLayer.Entry = view._entries.get("a541_spd_def")
+	var eh0: LevelSpriteLayer.Entry = view._entries.get("a541_hspd_0")
+	var eh20: LevelSpriteLayer.Entry = view._entries.get("a541_hspd_20")
+	if e0 == null or e0.frame != 0:
+		errors.append("id speed 0 avanzó: frame=%s" % str(e0.frame if e0 != null else -1))
+	if e20 == null or e20.frame != 1:
+		errors.append("id speed 20: frame=%s (esperado 1)" % str(e20.frame if e20 != null else -1))
+	if edef == null or edef.frame != 2:
+		errors.append("id sin speed: frame=%s (esperado 2)" % str(edef.frame if edef != null else -1))
+	if eh0 == null or eh0.frame != 0:
+		errors.append("handle speed 0 avanzó: frame=%s" % str(eh0.frame if eh0 != null else -1))
+	if eh20 == null or eh20.frame != 1:
+		errors.append("handle speed 20: frame=%s (esperado 1)" % str(eh20.frame if eh20 != null else -1))
+	view.free()
+	_close(scene)
+	return true if errors.is_empty() else "; ".join(errors)

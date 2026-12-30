@@ -3256,6 +3256,13 @@ const LIFT_CHAMBER_HALF_H := 11
 const LIFT_CHAMBER_WATER_Y := 739
 const LIFT_CHAMBER_STOP_X := 10800
 const LIFT_CHAMBER_SPEED := 1
+## Polvo Effects_Dust01 al solapar el ascensor con una barra sobre el agua (A2 #190-#191).
+const LIFT_DUST_SPEED := 15
+const LIFT_DUST_DIR_MIN := 5
+const LIFT_DUST_DIR_COUNT := 7
+const LIFT_DUST_DIR_STEP_DEG := 11.25
+const LIFT_DUST_MAX_AGE := 55
+const LIFT_DUST_FALLBACK_HALF := 32
 
 # --- Badniks: mono, pez saltarín y pez nadador (A449) ---
 
@@ -3620,6 +3627,12 @@ const OSCILLATING_BLADE_SPECS := {
 	"razor 2": [1, -1, 2, 10, 1, 1, 64, 32, 32, 1],
 	"razorright": [0, 1, 1, 64, 1, 1, 32, 64, 31, 32],
 	"razorleft": [0, -1, 1, 64, 1, 1, 32, 64, 0, 32],
+}
+## Sierras horizontales del Acto 2 (A2 #180-#181, #187-#188; Q94/Q95).
+## Formato idéntico a OSCILLATING_BLADE_SPECS.
+const HORIZONTAL_BLADE_SPECS := {
+	"Active 106": [0, 1, 1, 64, 1, 1, 64, 64, 32, 32],
+	"Active 108": [0, -1, 1, 64, 1, 1, 64, 64, 32, 32],
 }
 
 # --- Jefe del taladro y los discos (A450) ---
