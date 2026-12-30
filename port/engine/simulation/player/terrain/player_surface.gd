@@ -20,6 +20,11 @@ static func is_steep(angle: int) -> bool:
 ## la que se puede correr: cóncava (loops, cuartos de tubo) o una cuesta recta
 ## que no sea vertical. Una pared vertical recta, un bulto convexo pequeño o un
 ## borde suelto son pared o techo normales.
+##
+## A544: el bulto se decide con la media de cada muestra y sus vecinas, porque el
+## redondeo a píxeles lleva una sola hasta el tope en una cuesta lisa; con el
+## ángulo a 0 el sensor de empuje la tomaba por un muro. En un ángulo exacto de
+## pared vale la muestra sola: ahí el saliente es real.
 static func runnable(p: Player, angle: int) -> bool:
 	if p.collision_map == null:
 		return true
@@ -49,16 +54,17 @@ static func runnable(p: Player, angle: int) -> bool:
 		b += 1
 	if b - a < C.SURFACE_MIN_SAMPLES:
 		return false
+	var exact := angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK
 	var k := C.SURFACE_CONVEX_SPAN
 	for i in range(a + k, b - k + 1):
-		var bend := depth[i - k] + depth[i + k] - 2 * depth[i]
+		var bend := _bend(depth, i)
+		var bump := bend >= C.SURFACE_CONVEX_BULGE if exact else _is_bump(depth, i, a + k, b - k)
 		# Bulto convexo pequeño, o rincón (suelo contra pared) que no es curva.
-		if bend >= C.SURFACE_CONVEX_BULGE or bend <= -C.SURFACE_CORNER_BEND:
+		if bump or bend <= -C.SURFACE_CORNER_BEND:
 			return false
 	b -= (b - a) & 1
 	# El costado de un tubo trae el ángulo de pared exacto y curva poco; en otro
 	# ángulo, una curva tan suave puede ser un diente o un matojo de una pared.
-	var exact := angle == C.ANGLE_RIGHT_ANGLE or angle == C.ANGLE_QUADRANT_MASK
 	var bulge := C.SURFACE_TUBE_BULGE if exact else C.SURFACE_CONCAVE_BULGE
 	if depth[a] + depth[b] - 2 * depth[(a + b) >> 1] <= -bulge:
 		# A354: en una pared recta, la curva tiene que estar en el extremo de abajo;
@@ -82,6 +88,22 @@ static func runnable(p: Player, angle: int) -> bool:
 	var ya := (sn * (a - half) * C.SURFACE_SAMPLE_STEP + cs * depth[a]) >> C.SUBPIXEL_SHIFT
 	var yb := (sn * (b - half) * C.SURFACE_SAMPLE_STEP + cs * depth[b]) >> C.SUBPIXEL_SHIFT
 	return spread * C.SURFACE_WALL_RATIO > absi(yb - ya)
+
+
+## Segunda diferencia de la profundidad: positiva en un bulto, negativa en un hueco.
+static func _bend(depth: PackedInt32Array, i: int) -> int:
+	return depth[i - C.SURFACE_CONVEX_SPAN] + depth[i + C.SURFACE_CONVEX_SPAN] - 2 * depth[i]
+
+
+## Media de la muestra i y sus vecinas dentro de [first, last] (2 o 3; en los
+## extremos no se cuentan ceros: eso daba por lisa una esquina redondeada).
+static func _is_bump(depth: PackedInt32Array, i: int, first: int, last: int) -> bool:
+	var sum := 0
+	var count := 0
+	for j in range(maxi(i - 1, first), mini(i + 1, last) + 1):
+		sum += _bend(depth, j)
+		count += 1
+	return sum >= C.SURFACE_CONVEX_BULGE * count
 
 
 static func _continuous(depth: PackedInt32Array, next: int, from: int) -> bool:

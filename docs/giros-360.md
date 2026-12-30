@@ -207,19 +207,24 @@ Todos fallan con el método actual. «C» es corriendo y «R» rodando.
 | **2. Diagonal exacta (ángulo 160) en un lomo** | PP1, 6: salidas (7380,1378) con C 8 y (7230,1378) con C 8 y 10, capas A y B | Tick 67: en modo pared derecha, sensores a −2 y 16, ángulo 160 en (7677,1257). Tick 68 (87 u 85 desde la otra salida): `round_quadrant(160)` cambia a modo techo, los sensores en (7683,1232) y (7665,1232) dan 16, más que el tope 8: se suelta. A 12 px por tick la misma curva se recorre entera. |
 | **3. Aterrizaje a 14 o 16 px por tick sobre el exterior del giro** | PP2, 2: salida (17134,4420), +1, A con R 16 y B con C 14 | Aterrizan con ángulo 0. **B:** tick 37, desde (17652,4484), el sensor de empuje toma la cuesta por un muro y `curves_ahead` no la reconoce porque el ángulo sigue en 0. **A:** tick 34, el paso de 16 px cruza la banda fina (sensor delantero a distancia 28, trasero a 0 con ángulo 216); tick 35, el delantero queda a −16 y se detiene. |
 
-### Correcciones propuestas (no aplicadas)
+La tabla de arriba es la de A539, antes de corregir. Su explicación de la causa 3 (el paso entero cruza una banda fina) estaba incompleta.
 
-`alcanzables.gd ... probar` las imita desde fuera del motor, así que las cifras son una estimación de lo que haría la implementación.
+### Correcciones aplicadas (A544)
 
-| Causa | Corrección general | Recorridos que cambian en estas 6 curvas |
-|---|---|---|
-| 1 | Cuando un **objeto** fuerza el rodar (tubo curvo, túnel), mover el centro hacia el suelo según el modo, no en y. El rodar normal no cambia. | Nivel real: WW2 2 → 0. Sin otros cambios. |
-| 2 | Si el tick deja en el aire justo en una diagonal exacta, repetirlo con el modo del tick anterior. | Nivel real: PP1 6 → 0. Medidos: PP1 14 → 8, WW2 16 → 14. |
-| 3 | En el primer tick en suelo tras aterrizar, y al pararse en seco, recorrer el tick en pasos de 2 px y aceptarlo si no se hunde, no se suelta y no sube más de 5 px de golpe. | Nivel real: PP2 2 → 0 (las paradas del muelle pasan de 6 a 2 porque cambian las trayectorias). Medidos: PP2 13 → 11, pero **aparecen 3 fallos nuevos**, todos en salidas no alcanzables. |
+| Causa | Corrección en el motor |
+|---|---|
+| 1 | Cuando un **objeto** hace rodar (tubo curvo, túnel), `start_rolling_on_surface` lleva el centro hacia la superficie según el modo. El rodar normal y el Spin Dash siguen como en Sonic 2. |
+| 2 | Si `angle_pos` suelta a Sonic con el ángulo en una diagonal exacta de 45°, prueba el otro cuadrante contiguo. Donde el paso normal no suelta, nada cambia. |
+| 3 | **Causa real:** al aterrizar, `PlayerSurface.runnable` rechazaba la cuesta (206/216) porque una sola muestra llegaba al tope de bulto por el redondeo a píxeles. El ángulo quedaba en 0 y el sensor de empuje tomaba la cuesta por un muro. Ahora el bulto es la media de la muestra y sus vecinas; en ángulo exacto de pared sigue la muestra sola. No hicieron falta pasos de 2 px. |
 
-- La corrección 1 es la más segura. La 2 cambia una regla de Sonic 2: aplicarla solo cuando el paso normal ya ha fallado.
-- La 3 no está lista: hay que medirla en los 253 giros antes de decidir.
-- Ninguna se midió fuera de estas 6 curvas.
+| Medida (todo el motor) | Recorridos | Fallos antes → después | Arreglados | Nuevos | Cambian |
+|---|---|---|---|---|---|
+| Giros | 14 064 | 976 → 934 | 43 | 0 | 315 |
+| Suelo | 23 544 | 1580 → 1578 | 2 | 0 | 8 |
+| Caídas | 22 185 | 430 → 383 | 51 | 4 | 590 |
+
+- **Llegadas reales:** PP1 6 → 0, WW2 2 → 0, PP2 8 → 6 (las 6 son el muelle rojo), FF2 y WW1 0 → 0.
+- **4 caídas nuevas, revisadas:** PP1 (3770,723) sale despedido en una cresta a 13 px por tick. WW2 (9109,1710), (9106,1682) y (8703,353) resbalan por una pared inclinada donde antes se quedaban clavados con ángulo 0.
 
 ## Repetir la medida
 
@@ -229,9 +234,15 @@ godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- su
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- resumen <carpeta>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- ver <acto> <x> <y> <capa>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- dibujo
-godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- medidos <sitio> [probar]
-godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- real <sitio> [probar]
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- medidos <sitio>
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- real <sitio>
 godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- traza <sitio> <x> <y> <capa> <dir> <v> <rodando> [desde] [hasta] [px]
+godot --headless --path port --script <ruta>/tools/giros/huellas.gd -- giros <acto> <parte> <partes> <carpeta>/giros_<nombre>.jsonl
+godot --headless --path port --script <ruta>/tools/giros/huellas.gd -- suelo <acto> <parte> <partes> <carpeta>/suelo_<nombre>.jsonl
+godot --headless --path port --script <ruta>/tools/giros/caidas.gd -- caidas <acto> <parte> <partes> <carpeta>/caidas_<nombre>.jsonl
+python -I tools/giros/comparar_huellas.py <carpeta_antes> <carpeta_despues>
 ```
+
+Para medir antes y después de tocar el suelo: `huellas.gd`, `caidas.gd` y `comparar_huellas.py`. Las cifras de A544 usan 2 partes en Final Fall y 3 en los demás.
 
 Sitios de `alcanzables.gd`: `ff2a ff2b pp1 pp2 ww1 ww2`. Actos: `ff1 ff2 pp1 pp2 ww1 ww2`. Los giros se reparten en 2 partes (Final Fall) o 3 (los demás); cada una tarda de 15 a 95 segundos.

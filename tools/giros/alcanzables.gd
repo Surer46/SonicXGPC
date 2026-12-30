@@ -9,7 +9,6 @@ extends "comparar_giros.gd"
 ##   mapa <sitio> <x> <y> <ancho> <alto> <png>
 ##                                 dibujo con la colisión encima (A roja, B azul)
 ## "traza" admite un último número: ese tick se reparte en pasos de tantos px.
-## "medidos" y "real" admiten "probar" al final (correcciones propuestas).
 ## Sitios: ff2a ff2b pp1 pp2 ww1 ww2.
 
 const SITES := {
@@ -32,89 +31,11 @@ const RUN_UPS := [300, 450, 700, 1000]
 const REAL_TICKS := 500
 
 var _scene: Node2D = null
-## Con "probar" al final, imita desde fuera del motor las tres correcciones
-## propuestas en docs/giros-360.md, para ver qué recorridos cambian.
-var _try := false
-var _last_mode := 0
-var _was_air := false
-
-
-func _before(p: Player) -> Dictionary:
-	var b := {"x": p.x_sub, "y": p.y_sub, "a": p.ground_angle, "g": p.gsp,
-			"grounded": p.grounded, "rolling": p.rolling, "landed": p.grounded and _was_air}
-	_was_air = not p.grounded
-	if not _try or not p.grounded:
-		return b
-	# Diagonal exacta: se queda en el modo del tick anterior.
-	if p.ground_angle & 0x3F == 0x20 and PlayerTerrain.round_quadrant(p.ground_angle) != _last_mode:
-		for d: int in [1, -1]:
-			if PlayerTerrain.round_quadrant((p.ground_angle + d) & 0xFF) == _last_mode:
-				p.ground_angle = (p.ground_angle + d) & 0xFF
-				break
-	_last_mode = PlayerTerrain.round_quadrant(p.ground_angle)
-	return b
-
-
-func _after(p: Player, b: Dictionary) -> void:
-	if not _try or not b.grounded:
-		return
-	# Un objeto lo hace bola en una pared (el piloto nunca pulsa abajo): el
-	# centro va hacia el suelo, no hacia abajo.
-	if p.rolling and not b.rolling:
-		var mode := PlayerTerrain.round_quadrant(p.ground_angle)
-		var shift := p.roll_y_shift() << C.SUBPIXEL_SHIFT
-		if mode == C.ANGLE_RIGHT_ANGLE:
-			p.x_sub -= shift
-			p.y_sub -= shift
-		elif mode == C.ANGLE_QUADRANT_MASK:
-			p.x_sub += shift
-			p.y_sub -= shift
-	# Parada en seco (el sensor de empuje toma la cuesta por un muro), o primer
-	# tick tras aterrizar (el paso entero cruza una banda fina por debajo): el
-	# mismo tick en pasos de 2 px, si sube sin hundirse ni saltar más de 5 px de
-	# golpe.
-	var stopped_dead: bool = p.gsp == 0
-	if p.grounded and absi(b.g) >= GRIP and (stopped_dead or b.landed):
-		var engine := [p.x_sub, p.y_sub, p.ground_angle, p.gsp, p.xsp, p.ysp, p.pushing]
-		p.x_sub = b.x
-		p.y_sub = b.y
-		p.ground_angle = b.a
-		p.gsp = b.g
-		var steps := ceili(float(absi(b.g)) / C.TRACK_FINE_STEP_SUB)
-		for i in steps:
-			PlayerGround.traction(p)
-			p.x_sub += p.xsp / steps
-			p.y_sub += p.ysp / steps
-			var y0 := p.pixel_y()
-			if PlayerTerrain.angle_pos(p) or not p.grounded or absi(p.pixel_y() - y0) > 5:
-				p.x_sub = engine[0]
-				p.y_sub = engine[1]
-				p.ground_angle = engine[2]
-				p.gsp = engine[3]
-				p.xsp = engine[4]
-				p.ysp = engine[5]
-				p.pushing = engine[6]
-				p.grounded = true
-				return
-		p.pushing = false
-
-
-func _restore(s: Dictionary, dir: int, gsp: int, rolling: bool) -> Player:
-	_was_air = false
-	_last_mode = PlayerTerrain.round_quadrant(s.a)
-	return super(s, dir, gsp, rolling)
-
-
-func _advance(p: Player, method: String) -> void:
-	var b := _before(p)
-	super(p, method)
-	_after(p, b)
 
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	_t0 = Time.get_ticks_msec()
-	_try = a[a.size() - 1] == "probar"
 	var site: Array = SITES[a[1]]
 	_load(site[0])
 	var box := _box_of(site[1], site[2])
@@ -257,9 +178,7 @@ func _approach(x: int, y: int, layer: int, dir: int, gsp: int, rolling: bool, bo
 		var angle0 := p.ground_angle
 		var layer0 := p.collision_layer_index
 		var was_grounded := p.grounded
-		var b := _before(p)
 		_level.tick()
-		_after(p, b)
 		var at := Vector2i(from.x >> 8, from.y >> 8)
 		var inside := zone.has_point(at)
 		if inside:
