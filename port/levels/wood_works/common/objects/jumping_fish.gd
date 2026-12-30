@@ -28,6 +28,8 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 		if str(e["object"]) != OBJECT_NAME:
 			keep.append(e)
 			continue
+		if int(e["y"]) < 0:
+			continue
 		var o: ZoneObject = new()
 		o.id = int(e["id"])
 		o.object_name = OBJECT_NAME
