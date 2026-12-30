@@ -119,11 +119,47 @@ Los «se clava» de esta tabla incluyen obstáculos reales y sirven solo para co
 
 ## Siguiente paso propuesto
 
-1. Comparar con el dibujo los 16 sitios ★ y separar muros reales de curvas mal hechas.
-2. Corregir las curvas mal hechas con una sola regla en la generación de la colisión, no giro por giro.
-3. Repetir esta comparación: los fallos deben bajar sin que aparezcan otros nuevos.
+1. Comparar con el dibujo los 16 sitios ★: hecho en A534 (sección «Los 16 sitios ★ contra el dibujo»).
+2. Lo que queda es la celda vacía de FF2 (4080,1392): revisar en el importador las celdas `columna_*`.
+3. Repetir esta comparación tras cambiarlo: los fallos deben bajar sin que aparezcan otros nuevos.
 
 No se midió usar el mejorado solo como respaldo en el tick en que falla el nuestro.
+
+## Los 16 sitios ★ contra el dibujo (A534)
+
+**Solo 1 de los 16 es una curva mal hecha.** Los otros 15 coinciden con lo dibujado o salen de un objeto de colisión curvo sin escalones. Por eso **no se hizo la regla de sustitución por el contorno** y `loop_interior.gd` se conserva.
+
+Medida (`comparar_giros.gd -- dibujo`), en una ventana de 128 px centrada en cada sitio:
+
+- **falta:** píxeles de piezas con colisión que no son sólidos en ninguna capa. Es la señal clara.
+- **suelto:** píxeles de la superficie de colisión sin un borde del dibujo a 2 px o menos.
+- **ángulo:** celdas cuyo ángulo se aparta más de 34° del contorno de su propia colisión.
+
+«Suelto» y «ángulo» valen capa A / capa B. Son señales **débiles**: los huecos de las texturas y las esquinas las suben en sitios sanos. La clase de cada sitio sale de mirar además la forma de la colisión sobre el dibujo.
+
+| Sitio | falta | suelto | ángulo | Clase | Qué hay |
+|---|---|---|---|---|---|
+| FF1 (9136,624) | 0 | 26/153 · 0/159 | 2/11 · 3/11 | lomo real | Bulto dibujado sobre el suelo |
+| FF1 (9296,656) | 0 | 0/159 · 0/159 | 1/10 · 1/10 | muro | Bloques en escalón, tal como se ven |
+| **FF2 (4080,1392)** | **222** | 52/277 · 42/280 | 2/16 · 2/17 | **curva mal hecha** | La celda (255,87) está vacía en A y B |
+| FF2 (4336,1392) | 0 | 1/154 · 1/154 | 1/12 · 1/12 | lomo real | Bultos dibujados |
+| FF2 (7536,336) | 0 | 304/342 · 304/342 | 2/27 · 2/27 | curva bien hecha | Tubo: colisión de un objeto oculto, lisa |
+| FF2 (8880,1008) | 0 | 373/377 · 373/377 | 1/27 · 1/27 | curva bien hecha | El mismo tubo |
+| PP1 (4464,1520) | 0 | 40/317 · 40/317 | 8/21 · 8/21 | muro | Valle entre dos pilares de caras verticales |
+| PP1 (4432,1040) | 0 | 4/172 · 40/229 | 1/12 · 1/15 | muro | Bloque |
+| PP1 (7664,1264) | 0 | 0/132 · 0/132 | 1/10 · 1/10 | curva bien hecha | Igual al dibujo |
+| PP1 (12016,720) | 0 | 11/249 · 12/208 | 0/16 · 2/11 | muro | Poste sobre el suelo |
+| PP2 (16272,5904) | 0 | 15/187 · 15/187 | 2/9 · 2/9 | muro | Pilar |
+| PP2 (17712,4560) | 0 | 10/280 · 16/218 | 2/19 · 0/14 | curva bien hecha | Giro igual al dibujo |
+| PP2 (17776,5200) | 0 | 63/437 · 63/437 | 8/29 · 8/29 | muro | Pilares |
+| WW1 (5232,784) | 0 | 17/158 · 28/122 | 0/12 · 0/8 | curva bien hecha | Igual al dibujo |
+| WW2 (6960,1744) | 0 | 0/0 · 0/122 | 0/0 · 0/10 | curva bien hecha | Igual al dibujo (solo capa B) |
+| WW2 (9040,432) | 0 | 0/178 · 39/125 | 1/11 · 0/9 | muro | Bloque con hueco |
+
+- **Tubo de FF2:** el dibujo visible es más ancho que el hueco y monta unos píxeles sobre la colisión. Por eso casi todo sale «suelto».
+- **FF2 (4080,1392):** la pieza dibuja una curva, pero el importador vació la celda por no poder representarla (`columna_arriba_y_abajo` en `docs/colision_revisar.md`). Queda una muesca donde va la curva. **Sin medir:** cuántos de sus 15 recorridos con fallo arregla rellenarla.
+- **Control:** en el defecto ya conocido de A524 (no está entre los 16), al aplicar la corrección «suelto» baja de 30/323 a 16/302 y «ángulo» de 1/22 a 0/22; son cambios pequeños.
+- **Límite:** solo se miraron los 16 sitios ★. Las curvas de 16 a 64 px de la lista no se compararon.
 
 ## Repetir la medida
 
@@ -132,6 +168,7 @@ godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- gi
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- suelo <acto> <parte> <partes> <salida.jsonl>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- resumen <carpeta>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- ver <acto> <x> <y> <capa>
+godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- dibujo
 ```
 
 Actos: `ff1 ff2 pp1 pp2 ww1 ww2`. Los giros se reparten en 2 partes (Final Fall) o 3 (los demás); cada una tarda de 15 a 95 segundos.
