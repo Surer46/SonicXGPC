@@ -258,6 +258,8 @@ var _shield_flash := BossFlash.new()
 var _shield_rect: ColorRect = null
 ## Jugadores conectados a effect_requested: instance_id -> Player.
 var _connected_players := {}
+## Último hash() visto de cada lista de objetos repasada en _connect_signals().
+var _signal_hashes := {}
 ## Ticks que le quedan a la sacudida de las escenas de zona (solo dibujo).
 var _shake_ticks := 0
 ## Último desplazamiento aplicado por _step_shake (para volver a cero sin buscar cada tick).
@@ -273,6 +275,7 @@ func setup(level: Level, hotspot_of: Callable, handle_of: Callable,
 	_data_of = data_of
 	_rng.seed = VISUAL_RNG_SEED
 	_connected_players.clear()
+	_signal_hashes.clear()
 	_connect_signals()
 	# Un destello del jefe o de escudo del nivel anterior no sobrevive al reinicio.
 	_flash.reset()
@@ -334,23 +337,36 @@ func of_handle(handle: int) -> Array:
 
 # --- Origen de los efectos ---------------------------------------------------
 
-## Señales ya existentes de los objetos. Se repasa cada tick por si el nivel
-## cambia de objetos.
+func _list_changed(key: StringName, list: Array) -> bool:
+	var h := list.hash()
+	if _signal_hashes.has(key) and _signal_hashes[key] == h:
+		return false
+	_signal_hashes[key] = h
+	return true
+
+
+## Señales ya existentes de los objetos. Solo repasa una lista si su hash()
+## cambió desde el último repaso (añadir, quitar o sustituir un objeto);
+## zone_scenes y los jugadores siguen comprobándose en cada tick.
 func _connect_signals() -> void:
-	for b: Badnik in _level.badniks:
-		if not b.destroyed.is_connected(_on_badnik_destroyed):
-			b.destroyed.connect(_on_badnik_destroyed)
-		if b is Asteron and not (b as Asteron).exploded.is_connected(_on_asteron_exploded):
-			(b as Asteron).exploded.connect(_on_asteron_exploded)
-	for o: LevelObject in _level.platforms:
-		if o is CrumblingBlock and not (o as CrumblingBlock).shattered.is_connected(_on_block_shattered):
-			(o as CrumblingBlock).shattered.connect(_on_block_shattered)
-	for boss: BossActor in _level.bosses:
-		if not boss.effect_requested.is_connected(_on_event_effect):
-			boss.effect_requested.connect(_on_event_effect)
-	for o: ZoneObject in _level.zone_objects:
-		if not o.effect_requested.is_connected(_on_event_effect):
-			o.effect_requested.connect(_on_event_effect)
+	if _list_changed(&"badniks", _level.badniks):
+		for b: Badnik in _level.badniks:
+			if not b.destroyed.is_connected(_on_badnik_destroyed):
+				b.destroyed.connect(_on_badnik_destroyed)
+			if b is Asteron and not (b as Asteron).exploded.is_connected(_on_asteron_exploded):
+				(b as Asteron).exploded.connect(_on_asteron_exploded)
+	if _list_changed(&"platforms", _level.platforms):
+		for o: LevelObject in _level.platforms:
+			if o is CrumblingBlock and not (o as CrumblingBlock).shattered.is_connected(_on_block_shattered):
+				(o as CrumblingBlock).shattered.connect(_on_block_shattered)
+	if _list_changed(&"bosses", _level.bosses):
+		for boss: BossActor in _level.bosses:
+			if not boss.effect_requested.is_connected(_on_event_effect):
+				boss.effect_requested.connect(_on_event_effect)
+	if _list_changed(&"zone_objects", _level.zone_objects):
+		for o: ZoneObject in _level.zone_objects:
+			if not o.effect_requested.is_connected(_on_event_effect):
+				o.effect_requested.connect(_on_event_effect)
 	var scenes := _level.zone_scenes
 	if scenes != null and not scenes.is_connected("effect_requested", _on_event_effect):
 		scenes.connect("effect_requested", _on_event_effect)
