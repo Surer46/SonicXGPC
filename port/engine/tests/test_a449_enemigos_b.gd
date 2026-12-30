@@ -67,8 +67,8 @@ static func test_reclamo_actos_reales() -> Variant:
 	var jf2 := _of(lv2, JFISH).size()
 	var sf2 := _of(lv2, SFISH).size()
 	_close(s2)
-	if mk2 != 6 or jf2 != 3 or sf2 != 0:
-		return "Acto 2 conteo inesperado: monkey=%d jfish=%d sfish=%d (esperado 6/3/0)" % [mk2, jf2, sf2]
+	if mk2 != 6 or jf2 != 2 or sf2 != 0:
+		return "Acto 2 conteo inesperado: monkey=%d jfish=%d sfish=%d (esperado 6/2/0)" % [mk2, jf2, sf2]
 	return true
 
 
@@ -255,7 +255,15 @@ static func test_pez_saltarin_tails_detiene_generador_a2() -> Variant:
 		return "no abrió Acto 2 con Tails"
 	var lv: Level = s.level
 	var p: Player = lv.players[0]
-	var jf: ZoneObject = _of(lv, JFISH)[1]
+	var spawners := _of(lv, JFISH)
+	if spawners.size() != 2:
+		_close(s)
+		return "A2 FishSpawn=%d esperado=2 (sin plantilla y < 0)" % spawners.size()
+	for sp: ZoneObject in spawners:
+		if sp.spawn_y < 0:
+			_close(s)
+			return "A2 FishSpawn incluyó plantilla fuera del mapa en y=%d" % sp.spawn_y
+	var jf: ZoneObject = spawners[1]
 	jf.loaded = true
 	jf.reset_spawn()
 	_place_and_focus(lv, p, Vector2i(jf.x, jf.y))
