@@ -37,11 +37,15 @@ func _init() -> void:
 
 ## Coloca el bloque centrado en ese punto de la vista.
 func layout(center: Vector2i) -> void:
-	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	@warning_ignore("integer_division")
-	var top := center.y - (text_h + TITLE_GAP + _buttons_height()) / 2
+	var top := center.y - height() / 2
 	_title.position = Vector2(center.x, top)
-	_layout_buttons(center.x, top + text_h + TITLE_GAP)
+	_layout_buttons(center.x, top + _title_height() + TITLE_GAP)
+
+
+## Alto del bloque de título y botones.
+func height() -> int:
+	return _title_height() + TITLE_GAP + _buttons_height()
 
 
 func title_node() -> UiText:
@@ -69,12 +73,10 @@ func is_busy() -> bool:
 	return false
 
 
-## Zonas donde no se puede soltar una pieza porque quedaría escondida.
-func blocked_rects() -> Array[Rect2]:
-	return []
-
-
+## Lo que tapa ahora mismo; nada mientras está escondida.
 func occupied_rects() -> Array[Rect2]:
+	if not visible:
+		return []
 	var out: Array[Rect2] = [UiText.visible_rect(_title)]
 	for text in _texts:
 		out.append(UiText.visible_rect(text))
@@ -85,8 +87,12 @@ func _build_buttons() -> void:
 	pass
 
 
-func _buttons_height() -> int:
+func _title_height() -> int:
 	return UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
+
+
+func _buttons_height() -> int:
+	return _title_height()
 
 
 func _layout_buttons(center_x: int, top: int) -> void:

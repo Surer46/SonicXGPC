@@ -249,7 +249,7 @@ func test_tamano_por_control_gestos_limites_solape_y_multiplicador() -> Variant:
 	ed.handle_input(_mouse_btn(Vector2(85, 110), MOUSE_BUTTON_WHEEL_DOWN, true))
 	var after_wheel_down := ed.working_piece_size("stick")
 
-	# Tirador 10x10 (zona de toque 20x20): arrastrar con ratón para agrandar.
+	# Tirador 10x10 (zona de toque 32x32): arrastrar con ratón para agrandar.
 	var h_rect := ed.resize_handle_rect("stick")
 	var h_hit := ed.resize_handle_hit_rect("stick")
 	var h_start := h_hit.get_center()
@@ -287,17 +287,17 @@ func test_tamano_por_control_gestos_limites_solape_y_multiplicador() -> Variant:
 	var size_max_clamped := ed.working_piece_size("stick")
 	var safe_encloses := Rect2i(10, 10, 407, 220).encloses(ed.piece_rect("stick"))
 
-	# Solape al agrandar con tirador: seleccionar jump y agrandar hasta pisar super -> vuelve al tamaño previo.
+	# Agrandar jump con el tirador hasta pisar super: se queda con ese tamaño (A559).
 	ed.reset_positions()
 	ed.handle_input(_key(KEY_TAB, true)) # jump
 	var jump_before := ed.working_piece_size("jump")
-	var jump_rect_before := ed.piece_rect("jump")
 	var jh := ed.resize_handle_hit_rect("jump").get_center()
+	var j_out := jh + (jh - Vector2(ed.piece_rect("jump").get_center())).normalized() * 40.0
 	ed.handle_input(_touch(jh, true, 20))
-	ed.handle_input(_drag(jh + Vector2(40, 40), 20))
-	ed.handle_input(_touch(jh + Vector2(40, 40), false, 20))
+	ed.handle_input(_drag(j_out, 20))
+	ed.handle_input(_touch(j_out, false, 20))
 	var jump_after_overlap := ed.working_piece_size("jump")
-	var jump_rect_after_overlap := ed.piece_rect("jump")
+	var jump_on_super := ed.piece_rect("jump").intersects(ed.piece_rect("super"))
 	ed.free()
 
 	# BUTTON SIZE multiplica al de cada pieza y se limita entre 50 y 200 %.
@@ -313,15 +313,15 @@ func test_tamano_por_control_gestos_limites_solape_y_multiplicador() -> Variant:
 		return "rueda falló: up=%d lbl=%s down=%d" % [after_wheel_up, lbl_120, after_wheel_down]
 	if not center_kept or not aspect_kept:
 		return "crecimiento no centró o deformó: c0=%s c1=%s rect=%s" % [str(centered_c), str(grown_c), str(grown_rect)]
-	if h_rect.size != Vector2i(10, 10) or h_hit.size != Vector2(20, 20) or size_after_handle <= size_before_handle:
+	if h_rect.size != Vector2i(10, 10) or h_hit.size != Vector2(32, 32) or size_after_handle <= size_before_handle:
 		return "tirador falló: rect=%s hit=%s %d -> %d" % [str(h_rect), str(h_hit), size_before_handle, size_after_handle]
 	if size_after_pinch_out <= size_pre_pinch or size_min_clamped != 50 or size_max_clamped != 200 or not safe_encloses:
 		return "pellizco/límites fallaron: pre=%d out=%d min=%d max=%d safe=%s" % [
 			size_pre_pinch, size_after_pinch_out, size_min_clamped, size_max_clamped, str(safe_encloses)
 		]
-	if jump_after_overlap != jump_before or jump_rect_after_overlap != jump_rect_before:
-		return "solape al soltar no revirtió: %d/%s != %d/%s" % [
-			jump_after_overlap, str(jump_rect_after_overlap), jump_before, str(jump_rect_before)
+	if jump_after_overlap <= jump_before or not jump_on_super:
+		return "agrandar sobre otra pieza volvió atrás: %d -> %d pisa=%s" % [
+			jump_before, jump_after_overlap, str(jump_on_super)
 		]
 	if eff_cap_hi != 200 or eff_cap_lo != 50 or eff_mid != 150:
 		return "multiplicador BUTTON SIZE falló: hi=%d lo=%d mid=%d" % [eff_cap_hi, eff_cap_lo, eff_mid]

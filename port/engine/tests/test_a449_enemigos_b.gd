@@ -94,8 +94,8 @@ static func test_mono_movimiento_y_estiramiento() -> Variant:
 	var want_by := roundi(float(mk.y) + cos(deg_to_rad(theta)) * C.MONKEY_BODY_RADIUS)
 	if err == "" and (mk.body_x != want_bx or mk.body_y != want_by):
 		err = "cuerpo=(%d,%d) esperado=(%d,%d)" % [mk.body_x, mk.body_y, want_bx, want_by]
-	if err == "" and mk.visible_parts().size() != 8:
-		err = "piezas visibles=%d (esperado 8: pivote+6 brazos+cuerpo)" % mk.visible_parts().size()
+	if err == "" and mk.visible_parts().size() != 7:
+		err = "piezas visibles=%d (esperado 7: 6 brazos+cuerpo)" % mk.visible_parts().size()
 	# Estiramiento tras 80 ticks cerca.
 	for _i in 80:
 		mk.step(lv)

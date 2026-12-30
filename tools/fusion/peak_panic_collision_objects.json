@@ -168,6 +168,18 @@
     "12": {
       "frame_index": 12,
       "frame_name": "Peak Panic Act 2",
+      "instance_overrides": [
+        {
+          "handle": 1661,
+          "name": "Active 67",
+          "x": 21080,
+          "y": 4003,
+          "frame_layer": 1,
+          "classification": "static_solid",
+          "collision_layer": "B",
+          "reason": "Defecto del original: en la rueda de madera de x 21080 falta la pieza sólida de capa B (Active 12 en las otras ruedas); esta instancia de Active 67 en capa 1 lleva la misma imagen 2926. Las copias de capa 3 siguen sin colisión."
+        }
+      ],
       "objects": [
         {"handle": 1540, "name": "Active 10", "type": "Active", "qualifiers": [14], "classification": "static_solid", "doubtful": true, "reason": "Bloque grande sin eventos; comprobar si es pared o solo marca."},
         {"handle": 1637, "name": "Active 11", "type": "Active", "qualifiers": [14, 17], "classification": "static_solid", "doubtful": false, "reason": "Terreno de capa A."},

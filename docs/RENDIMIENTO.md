@@ -20,7 +20,7 @@ Registro de los problemas de rendimiento (Zuy, 2026-12-27). Un solo problema de 
 
 ## Cerrados
 
-(ninguno)
+- **Corregido (A558, 2026-12-30):** tirón único en Final Fall 2 al salir por primera vez el polvo, el polvo del Spin Dash, la estrella del boost, los escudos, la estrella de invencibilidad, la salpicadura del agua o las burbujas. Causa: `EffectsPreload` solo precargaba `BOOM_HANDLES` y `HANDLE_SUPER_BOOM`; ahora precarga `PlayerEffects.preload_handles()` completo con la misma entrada de caché que pide `PlayerEffects`. Falta medir el tirón después en la PC y en el teléfono.
 - **Por medir:** `FangBoss._step_rejections` (Final Fall 1, heredado por los demás Fang) arma dos cajas por jugador y tick aunque la arena esté lejos. Coste pequeño; aún sin medir (aviso de T450).
 - **R2 (abierto, 2026-12-27):** en Wood Works, objetos que nunca se descargan entregan piezas lejos de la cámara: 36 por tick en el Acto 1 y 49 en el Acto 2 (`water_slide`, `bobbing_pieces`, `conveyor`, `lift_chamber`, `blades`). Medido por `test_a477`. Encargado en A486. Falta medir los dos actos en el teléfono.
 - **Por medir (A479):** el tinte del agua (`level_water_view.gd`) mezcla toda la pantalla cuando el jugador está sumergido. Medir los fps en el Poco bajo el agua de Peak Panic.
