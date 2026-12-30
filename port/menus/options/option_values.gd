@@ -16,6 +16,16 @@ const FPS_POSITIONS := {
 	UserSettings.FpsPosition.BOTTOM_LEFT: "BOTTOM LEFT",
 	UserSettings.FpsPosition.BOTTOM_RIGHT: "BOTTOM RIGHT",
 }
+## Estilos y lados de la barra de efectos, en el orden en que se recorren.
+const EFFECT_HUD_STYLES := {
+	UserSettings.EffectHudStyle.CLASSIC: "CLASSIC",
+	UserSettings.EffectHudStyle.COMPACT: "COMPACT",
+	UserSettings.EffectHudStyle.NO_HUD: "NO HUD",
+}
+const EFFECT_HUD_SIDES := {
+	UserSettings.EffectHudSide.TOP_LEFT: "TOP LEFT",
+	UserSettings.EffectHudSide.TOP_RIGHT: "TOP RIGHT",
+}
 
 
 static func label(s: UserSettings, row_id: String) -> String:
@@ -35,6 +45,10 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return FPS_POSITIONS[s.fps_position]
 		"hud_style":
 			return "CLASSIC" if s.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
+		"effect_hud_style":
+			return EFFECT_HUD_STYLES[s.effect_hud_style]
+		"effect_hud_side":
+			return EFFECT_HUD_SIDES[s.effect_hud_side]
 		"super_stars":
 			return _on_off(s.super_stars)
 		"super_cancel":
@@ -135,9 +149,13 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 		"fps_counter":
 			s.fps_counter = not s.fps_counter
 		"fps_position":
-			var corners := FPS_POSITIONS.keys()
-			var next := corners.find(s.fps_position) + (-1 if delta < 0 else 1)
-			s.fps_position = corners[posmod(next, corners.size())] as UserSettings.FpsPosition
+			s.fps_position = _next(FPS_POSITIONS, s.fps_position, delta) as UserSettings.FpsPosition
+		"effect_hud_style":
+			s.effect_hud_style = _next(
+					EFFECT_HUD_STYLES, s.effect_hud_style, delta) as UserSettings.EffectHudStyle
+		"effect_hud_side":
+			s.effect_hud_side = _next(
+					EFFECT_HUD_SIDES, s.effect_hud_side, delta) as UserSettings.EffectHudSide
 		"hud_style":
 			s.hud_style = (
 				UserSettings.HudStyle.CLASSIC
@@ -203,6 +221,13 @@ static func _change_input(s: UserSettings, row_id: String, delta: int) -> bool:
 		_:
 			return false
 	return true
+
+
+## La clave de al lado de `current` en `options`, dando la vuelta.
+static func _next(options: Dictionary, current: int, delta: int) -> int:
+	var keys := options.keys()
+	var index := keys.find(current) + (-1 if delta < 0 else 1)
+	return keys[posmod(index, keys.size())]
 
 
 static func _volume(current: int, delta: int, confirm: bool) -> int:
