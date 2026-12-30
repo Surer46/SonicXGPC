@@ -267,16 +267,16 @@ func test_editor_arrastre_limites_solape_done_cancel_reset() -> Variant:
 	var stick_clamped := ed.piece_rect("stick")
 	var clamped_ok := Rect2i(10, 10, 407, 220).encloses(stick_clamped)
 
-	# Solape: arrastrar palanca encima de salto -> al soltar vuelve a stick_clamped.
+	# Arrastrar la palanca encima de salto: se queda donde se soltó (A559).
 	ed.handle_input(_touch(Vector2(stick_clamped.get_center()), true, 0))
 	ed.handle_input(_drag(Vector2(jump0.get_center()), 0))
 	ed.handle_input(_touch(Vector2(jump0.get_center()), false, 0))
 	var stick_after_overlap := ed.piece_rect("stick")
 
-	# Teclado: mover 1 px a la derecha y 1 px abajo.
+	# Teclado: mover 1 px a la izquierda y 1 px arriba.
 	var before_kb := ed.working_offset("stick")
-	ed.handle_input(_key(KEY_RIGHT, true))
-	ed.handle_input(_key(KEY_DOWN, true))
+	ed.handle_input(_key(KEY_LEFT, true))
+	ed.handle_input(_key(KEY_UP, true))
 	var after_kb := ed.working_offset("stick")
 
 	# RESET vuelve a (0,0) en el editor SIN guardar todavía en settings.
@@ -300,9 +300,9 @@ func test_editor_arrastre_limites_solape_done_cancel_reset() -> Variant:
 
 	if not clamped_ok:
 		return "arrastre se salió del área segura: %s" % str(stick_clamped)
-	if stick_after_overlap != stick_clamped:
-		return "solape no devolvió la pieza: %s != %s" % [str(stick_after_overlap), str(stick_clamped)]
-	if after_kb != before_kb + Vector2i(1, 1):
+	if not stick_after_overlap.intersects(jump0):
+		return "soltar sobre salto devolvió la pieza: %s" % str(stick_after_overlap)
+	if after_kb != before_kb - Vector2i(1, 1):
 		return "movimiento 1 px teclado falló: %s -> %s" % [str(before_kb), str(after_kb)]
 	if saved_flags != [true] or saved_after_done != after_kb:
 		return "DONE no guardó el desplazamiento: saved=%s off=%s" % [str(saved_flags), str(saved_after_done)]

@@ -36,15 +36,12 @@ func is_busy() -> bool:
 	return _blink.is_running()
 
 
-func blocked_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	for id in IDS:
-		out.append(hit_rect(id))
-	return out
-
-
 func occupied_rects() -> Array[Rect2]:
-	return super() + blocked_rects()
+	var out := super()
+	if visible:
+		for id in IDS:
+			out.append(hit_rect(id))
+	return out
 
 
 func advance(delta: float) -> void:
@@ -84,5 +81,5 @@ func _layout_buttons(center_x: int, top: int) -> void:
 		var text_x := TouchPlate.label_center_x(width, UiText.text_width(LABELS[i]))
 		_texts[i].align = UiText.Align.CENTER
 		@warning_ignore("integer_division")
-		_texts[i].position = Vector2(x + text_x, top + (PLATE_HEIGHT - super._buttons_height()) / 2)
+		_texts[i].position = Vector2(x + text_x, top + (PLATE_HEIGHT - _title_height()) / 2)
 		x += width + PLATE_GAP

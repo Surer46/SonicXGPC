@@ -1568,6 +1568,17 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 | Regla del port (A549) | Dónde | Decide |
 |---|---|---|
 | `roll_friction` es `ROLL_FRICTION` (6) fuera del agua y `UW_ROLL_FRICTION` (3) bajo ella, igual en forma normal, Super y con zapatillas (Sonic 3 & Knuckles). | `port/engine/simulation/player/moves/player_speeds.gd` | - [x] Zuy |
+## A559: MOVE CONTROLS deja poner y agrandar los controles con libertad (2026-12-30)
+
+Defecto del port: el editor devolvía la pieza al inicio del gesto si al soltarla tocaba otra pieza, la pausa o la barra. Sustituye la regla de A78 y A87 (nada se solapa).
+
+| Regla del port (A559) | Dónde | Decide |
+|---|---|---|
+| Lo que se suelta se queda, con su tamaño. El único límite es la zona de controles; junto a un borde la pieza crece hacia dentro. Vale para MOVE CONTROLS, MOVE HUD y el contador. | `port/menus/options/layout_editor.gd` | - [x] Zuy |
+| La barra se esconde mientras se arrastra o se cambia el tamaño y vuelve al medio, arriba o abajo, donde menos tape las piezas. Sus botones ganan a las piezas. | `port/menus/options/layout_editor.gd` | - [x] Zuy |
+| Piezas encimadas: en el editor gana la elegida y, si no, la de centro más cercano; en el nivel, la pausa y, si no, la de centro más cercano. | `layout_editor.gd`, `touch_controls.gd` | - [x] Zuy |
+| El tirador se toca en 32 px hacia fuera de la pieza. El cuadro dibujado siempre cambia el tamaño; el resto de la zona cede ante otra pieza cuyo centro quede más cerca. | `layout_editor.gd`, `layout_editor_frames.gd` | - [ ] Orquestador |
+
 ## A551: celdas de colisión con solidez mixta que forman un piso seguido (2026-12-30)
 
 **Defecto del generador** (`tools/fusion/build_collision.py`): cuando una plataforma (`top_only`) y un sólido (`full`) coinciden en la misma celda de 16×16, `analyze_cell_16x16` la descartaba entera con motivo `solidez_mixta_full_y_top_only`. En Wood Works 1 `(13408, 1762)` (plataforma `Active 79` + `Backdrop 74`) eso abría un hueco de 16 px; Sonic en bola caía 3 ticks al aire y se ponía de pie al aterrizar. La regla de aterrizar no se cambia.
