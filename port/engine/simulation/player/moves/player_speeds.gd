@@ -8,7 +8,8 @@ extends RefCounted
 ## Con zapatillas (A7, speed_shoes) fuera del agua: los valores de Obj2E
 ## (ver SHOES_* en physics_constants.gd). Bajo el agua mandan los del agua.
 ## En forma Super (A467) mandan los de la ficha del personaje, también sobre las
-## zapatillas; de su aceleración salen la fricción, la del aire y la de rodar.
+## zapatillas: fricción y freno del aire siguen su aceleración (Sonic 3 & Knuckles),
+## pero la de rodar es ROLL_FRICTION (6), nunca la mitad de la aceleración.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -45,8 +46,9 @@ static func air_accel(p: Player) -> int:
 	return C.UW_AIR_ACCEL if p.underwater else (C.SHOES_AIR_ACCEL if p.speed_shoes else C.AIR_ACCEL)
 
 
-## Sonic_RollSpeed: la aceleración asr 1.
+## Sonic 3 & Knuckles: la fricción de rodar es ROLL_FRICTION (6) tanto en forma
+## normal como en Super; bajo el agua es UW_ROLL_FRICTION (3).
 static func roll_friction(p: Player) -> int:
 	if p.super_form.active:
-		return accel(p) >> 1
+		return C.UW_ROLL_FRICTION if p.underwater else C.ROLL_FRICTION
 	return C.UW_ROLL_FRICTION if p.underwater else (C.SHOES_ROLL_FRICTION if p.speed_shoes else C.ROLL_FRICTION)
