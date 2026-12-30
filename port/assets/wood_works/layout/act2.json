@@ -4167,7 +4167,8 @@
       "layer": 1,
       "draw_order": 1770,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Quick Backdrop 35",
@@ -7081,7 +7082,8 @@
       "layer": 1,
       "draw_order": 1756,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Active 63",
@@ -7093,7 +7095,8 @@
       "layer": 1,
       "draw_order": 1755,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Backdrop 85",
@@ -7129,7 +7132,8 @@
       "layer": 1,
       "draw_order": 1771,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Level_Backdrop_03",
@@ -10617,7 +10621,8 @@
       "layer": 1,
       "draw_order": 1769,
       "in_collision": true,
-      "quick": null
+      "quick": null,
+      "visible_at_start": false
     },
     {
       "object": "Bridge support 4",

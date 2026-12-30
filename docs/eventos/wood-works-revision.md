@@ -69,9 +69,9 @@ Barrido de todas las imágenes de objetos `Active` visibles en Acto 1 (162 únic
 
 | Acto | Objeto | Imagen | Qué se ve | Evento que lo oculta | Estado en el port |
 |---|---|---|---|---|---|
-| A2 | `Active 63` (h2166) | 1979 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 17]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 gestionan bandera 0 y capa | **oculto en A547** (`wood_works_2.gd`) |
-| A2 | `Active 71` (h2056) | 1980 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 18, 61]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`wood_works_2.gd`) |
-| A2 | `Active 72` (h2109) | 1981 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 18]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`wood_works_2.gd`) |
+| A2 | `Active 63` (h2166) | 1979 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 17]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 gestionan bandera 0 y capa | **oculto en A547** (`visible_at_start: false` en `layout/act2.json` y `hidden_decor_handles` en `wood_works_object_kinds.json`) |
+| A2 | `Active 71` (h2056) | 1980 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 18, 61]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`visible_at_start: false` en `layout/act2.json` y `hidden_decor_handles` en `wood_works_object_kinds.json`) |
+| A2 | `Active 72` (h2109) | 1981 | Relleno plano salmón con contorno rojo (máscara del tobogán doble, q[14, 61, 18]) | A2 #145 (`Qualifier:61` `code=26`); #140/#141 y #2735/#2736 | **oculto en A547** (`visible_at_start: false` en `layout/act2.json` y `hidden_decor_handles` en `wood_works_object_kinds.json`) |
 | A2 | `Active 59` (h2215) | 1913 | Rampa de troncos real (q[14, 17], sin q61) | Ninguno | Visible (correcto) |
 | A2 | `Active 70` (h2058) | 1963 | Rampa de troncos real (q[14, 18], sin q61) | Ninguno | Visible (correcto) |
 | A1, A2 | `monkeypos` (h1845) | 6563 | Media cabeza azul/amarilla con letras rojas «SP» (punto de anclaje) | Ninguno (plantilla) | **oculto en A547** (`monkey.gd`) |

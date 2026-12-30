@@ -9,6 +9,7 @@ const ARROW := preload("res://levels/wood_works/common/objects/arrow_launcher.gd
 const C = preload("res://engine/physics_constants.gd")
 
 const HIDDEN_TUBE_IMAGES: Array[int] = [1979, 1980, 1981]
+const HIDDEN_TUBE_EXPECTED_COUNT := 5
 const KEPT_RAMP_IMAGES: Array[int] = [1913, 1963]
 const HIDDEN_MARKER_IMAGES: Array[int] = [6563, 6547, 6542]
 
@@ -45,16 +46,35 @@ static func _layout_image_by_id(level: Level) -> Dictionary:
 	return out
 
 
-## F1: Active 63 (1979), Active 71 (1980) y Active 72 (1981) no se ven en Acto 2;
-## las rampas Active 59 (1913) y Active 70 (1963) siguen visibles.
+## F1: Active 63 (1979), Active 71 (1980) y Active 72 (1981) no crean sprite
+## en Acto 2 (visible_at_start=false en layout/act2.json), conservan su
+## colisión (in_collision=true), y las rampas Active 59 (1913) y Active 70 (1963)
+## siguen visibles.
 static func test_f1_mascaras_tobogan_ocultas() -> Variant:
 	var s2 := _open(ACT_2, Vector2i(427, 240), true)
 	if s2 == null:
 		return "no abrió Acto 2"
+	var lv: Level = s2.level
 	var decor: LevelDecor = s2.decor as LevelDecor
 	var bad: Array[String] = []
 	var seen_kept := {}
-	var seen_hidden := {}
+	var data: Variant = LevelDataCache.get_json(lv.zone.layout_path())
+	var mask_entries := 0
+	if typeof(data) == TYPE_DICTIONARY:
+		for e: Dictionary in data.get("decor", []):
+			if e.get("image") == null:
+				continue
+			var img := int(e["image"])
+			if img in HIDDEN_TUBE_IMAGES:
+				mask_entries += 1
+				if bool(e.get("visible_at_start", true)):
+					bad.append("layout img=%d h=%d sin visible_at_start=false" % [img, int(e["object_handle"])])
+				if not bool(e.get("in_collision", false)):
+					bad.append("layout img=%d h=%d perdió in_collision=true" % [img, int(e["object_handle"])])
+	else:
+		bad.append("no se pudo leer layout de Acto 2")
+	if mask_entries != HIDDEN_TUBE_EXPECTED_COUNT:
+		bad.append("entradas de máscara en Acto 2=%d (esperado %d)" % [mask_entries, HIDDEN_TUBE_EXPECTED_COUNT])
 	for layer_node: Node in decor.layer_nodes.values():
 		for child: Node in layer_node.get_children():
 			if not (child is Sprite2D and child.has_meta("image")):
@@ -62,15 +82,10 @@ static func test_f1_mascaras_tobogan_ocultas() -> Variant:
 			var img := int(child.get_meta("image"))
 			var vis := (child as Sprite2D).visible
 			if img in HIDDEN_TUBE_IMAGES:
-				seen_hidden[img] = true
-				if vis:
-					bad.append("imagen %d sigue visible en Acto 2" % img)
+				bad.append("imagen %d creó sprite en decorado de Acto 2" % img)
 			elif img in KEPT_RAMP_IMAGES:
 				seen_kept[img] = seen_kept.get(img, false) or vis
 	_close(s2)
-	for img: int in HIDDEN_TUBE_IMAGES:
-		if not seen_hidden.has(img):
-			bad.append("no se encontró sprite %d en decorado de Acto 2" % img)
 	for img: int in KEPT_RAMP_IMAGES:
 		if not bool(seen_kept.get(img, false)):
 			bad.append("rampa %d dejó de verse en Acto 2" % img)
