@@ -1607,3 +1607,19 @@ Defecto del port: el editor devolvía la pieza al inicio del gesto si al soltarl
 **Revisión de otros `LayerChange_Switch` en Peak Panic 1/2 y Wood Works 1/2:**
 - Copia sin calificadores en capa de colisión con la misma imagen que un sólido de capa A/B: único otro caso `Active 60` (`handle=1417`, img 2931) en Peak Panic 2 `(17585, 4454)` capa 2, pero ahí sí existe el sólido `Active 14` (`handle=1432`, `[14, 18]`) en capa 1 en la misma coordenada.
 - En Wood Works 1 hay tres cambiadores con cobertura asimétrica en `r=160` que no se modifican: `(9842, 1288)` (`Aonly=85, Bonly=2`), `(10248, 1396)` (`Aonly=18, Bonly=0`, aunque `both=231` y tiene `Active 110` `[14, 18]` en `(10277, 1253)` solapado con capa A) y `(9599, 1830)` (`Aonly=0, Bonly=17`). En Peak Panic 1 y Wood Works 2 todos los `LayerChange_Switch` tienen pista en ambas capas en `r=160`.
+## A553: Peak Panic 2, el Spin Dash se deshace en el giro (2026-12-30, sin reproducir)
+
+Vídeo de Zuy (APK de `f7391856`): tras un Spin Dash hacia la izquierda desde x 20858, Sonic baja la pared derecha del giro y en la curva de abajo, hacia `(20916, 4185)`, corre sin haber recibido golpe. **No se ha repetido y el motor no se cambia.**
+
+**Probado sin fallos:**
+- Spin Dash desde el suelo con x 20846..20900 y 1 a 4 cargas (216 casos, nivel completo); velocidades de 8 a 12 px/tick (232); 2048 bajadas de la pared derecha en la capa A.
+- En bola a 2048, 2560 y 3072 desde `(20858, 4203)` en las capas A y B.
+- Llegada como Zuy (nivel completo, escudo de fuego): caída en x 21000..21160, y 3990..4100, capa A o B; acercamiento andando; 1 a 8 cargas (también a tope y con cargas a medio decaer); izquierda 5 a 40 ticks después de pasar lo alto. 121 Spin Dash; en las dos últimas tandas, que lo cuentan, 78 de 79 pasan por lo alto. Ninguno pierde la bola.
+- No hay objetos sólidos dentro del giro ni junto a la curva (solo anillos, el cambiador de capa de arriba, un monitor a la izquierda y un cangrejo encima).
+- `Peak Panic 2` no tenía celdas mixtas (A551), y su colisión no cambia entre `f7391856` y este cambio.
+- El cambiador de `(20845, 3939)` pasa a la capa A en lo alto, así que la bajada usa la capa con curva aunque se llegue en la capa B.
+
+**Sin probar:** giros previos en la misma partida, el estado que deja la tabla de nieve y el tamaño de vista del teléfono distinto de 533×240.
+
+**Qué grabar en el teléfono para cazarlo:** un registro circular de los últimos 300 ticks, por jugador, que se guarde cuando `rolling` pase a `false` con `|gsp| > 256`: tick, `x_sub`, `y_sub`, `gsp`, `xsp`, `ysp`, `ground_angle`, `collision_layer_index`, `grounded`, `rolling`, `jumping`, `move_lock`, los dos `_angle_slots` y la entrada. Con eso se ve si hubo despegue (`player_terrain.gd`, `_angle_pos_in` o `_try_other_quadrant`) y se repite desde el mismo subpíxel.
+
