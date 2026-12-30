@@ -251,25 +251,39 @@ func _init_slot_zone(slot: int) -> void:
 	if not bool(data.get("occupied", false)):
 		_slot_zone_selection.erase(slot)
 		return
+	var zones := _playable_zones_for(data)
+	if zones.is_empty():
+		_slot_zone_selection[slot] = 0
+		return
 	var saved_zone_idx := _zone_index_by_id(str(data.get("zone_id", "")))
-	var bounds := _slot_zone_bounds(data)
-	if saved_zone_idx < 0:
-		saved_zone_idx = bounds.x
-	_slot_zone_selection[slot] = clampi(saved_zone_idx, bounds.x, bounds.y)
+	if SaveStore.is_complete(data) and zones.has(saved_zone_idx):
+		_slot_zone_selection[slot] = saved_zone_idx
+	else:
+		_slot_zone_selection[slot] = zones[0]
 
 
-func _slot_zone_bounds(data: Dictionary) -> Vector2i:
-	var total := ActCatalog.ZONES.size()
-	if total <= 0:
-		return Vector2i(0, 0)
+func _playable_zones_for(data: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	if not SaveStore.is_complete(data):
+		var pending := SaveStore.pending_act(data)
+		var pending_zone := _zone_index_by_id(str(pending.get("zone_id", "")))
+		if pending_zone >= 0:
+			out.append(pending_zone)
+		return out
 	var char_id := str(data.get("character_id", CharacterCatalog.ID_SONIC))
-	var first_idx := ActCatalog.first_zone_index(char_id)
-	var min_z := clampi(first_idx if first_idx >= 0 else 0, 0, total - 1)
-	var max_z := total - 1
-	if not bool(data.get("game_complete", false)):
-		var reached := maxi(int(data.get("max_zone_index", min_z)), SaveStore.zone_opened_by(data))
-		max_z = clampi(reached, min_z, total - 1)
-	return Vector2i(min_z, max_z)
+	for i in ActCatalog.ZONES.size():
+		var zone: Dictionary = ActCatalog.ZONES[i]
+		if not ActCatalog.zone_allows_character(zone, char_id):
+			continue
+		var zone_in_dev := bool(zone.get("en_desarrollo", false))
+		var has_ready := false
+		for act_var in zone.get("actos", []):
+			if typeof(act_var) == TYPE_DICTIONARY and ActCatalog.act_state(act_var as Dictionary, zone_in_dev, true) == ActCatalog.ActState.LISTO:
+				has_ready = true
+				break
+		if has_ready:
+			out.append(i)
+	return out
 
 
 func _zone_index_by_id(zone_id: String) -> int:
@@ -473,6 +487,8 @@ func _shown_scene() -> String:
 	var data := SaveStore.get_slot(selected_column) if selected_column <= COL_LAST_SLOT else {}
 	if selected_column == COL_NO_SAVE or not bool(data.get("occupied", false)):
 		return MenuRoutes.first_level_scene()
+	if not SaveStore.is_complete(data):
+		return SaveStore.start_scene(selected_column)
 	var zone := int(_slot_zone_selection.get(selected_column, 0))
 	if zone < 0 or zone >= ActCatalog.ZONES.size():
 		return ""
@@ -493,6 +509,7 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 			"delete_mode": delete_mode,
 			"hide_label": delete_mode and is_sel,
 			"column_label": DataSelectColumns.LABEL_NO_SAVE,
+			"character_id": str(ch.get("id", "")),
 			"portrait_path": str(ch.get("retrato", "")),
 			"character_name": str(ch.get("nombre", "")),
 			"char_ready": bool(ch.get("jugable", false)),
@@ -518,36 +535,50 @@ func _build_card_state(col: int, delete_mode: bool) -> Dictionary:
 			"delete_mode": delete_mode,
 			"hide_label": delete_mode and is_sel,
 			"column_label": "SLOT %d" % col,
+			"character_id": str(ch.get("id", "")),
 			"portrait_path": str(ch.get("retrato", "")),
 			"character_name": str(ch.get("nombre", "")),
 			"char_ready": bool(ch.get("jugable", false)),
 			"char_dev": _is_dev_character(ch),
 		}
 
+	return _build_occupied_card_state(col, data, is_sel, delete_mode)
+
+
+func _build_occupied_card_state(col: int, data: Dictionary, is_sel: bool, delete_mode: bool) -> Dictionary:
 	var char_id := str(data.get("character_id", CharacterCatalog.ID_SONIC))
 	var ch_data := CharacterCatalog.find_character(char_id, _character_source)
-	var bounds := _slot_zone_bounds(data)
-	var sel_zone := clampi(int(_slot_zone_selection.get(col, bounds.x)), bounds.x, bounds.y)
+	var complete := SaveStore.is_complete(data)
+	var zones := _playable_zones_for(data)
+	var sel_zone := int(_slot_zone_selection.get(col, zones[0] if not zones.is_empty() else 0))
+	var zone_pos := zones.find(sel_zone)
+	if zone_pos < 0 and not zones.is_empty():
+		zone_pos = 0
+		sel_zone = zones[0]
 	_slot_zone_selection[col] = sel_zone
-	var zone_dict: Dictionary = ActCatalog.ZONES[sel_zone] if sel_zone < ActCatalog.ZONES.size() else {}
-	# A361: aquí se elige zona, no acto: siempre desde el primero.
+	var zone_dict: Dictionary = ActCatalog.ZONES[sel_zone] if sel_zone >= 0 and sel_zone < ActCatalog.ZONES.size() else {}
 	var acts: Array = zone_dict.get("actos", [])
-	var act_badge := str((acts[0] as Dictionary).get("nombre", "ACT 1")) if not acts.is_empty() else "ACT 1"
+	var act_index := 0
+	if not complete:
+		var pending := SaveStore.pending_act(data)
+		act_index = clampi(int(pending.get("act_index", 0)), 0, maxi(acts.size() - 1, 0))
+	var act_badge := str((acts[act_index] as Dictionary).get("nombre", "ACT 1")) if not acts.is_empty() else "ACT 1"
 
 	return {
 		"kind": DataSelectColumns.Kind.SLOT_OCCUPIED,
 		"occupied": true,
-		"game_complete": bool(data.get("game_complete", false)),
+		"game_complete": complete,
 		"selected": is_sel,
 		"delete_mode": delete_mode,
 		"hide_label": delete_mode and is_sel,
 		"column_label": "SLOT %d" % col,
+		"character_id": char_id,
 		"form_name": FormQuestion.label(SaveStore.slot_form(data)),
 		"zone_name": str(zone_dict.get("nombre", "")),
 		"zone_thumb_path": str(zone_dict.get("miniatura", "")),
 		"act_badge": act_badge,
-		"can_zone_up": sel_zone > bounds.x,
-		"can_zone_down": sel_zone < bounds.y,
+		"can_zone_up": complete and zone_pos > 0,
+		"can_zone_down": complete and zone_pos >= 0 and zone_pos < zones.size() - 1,
 		"portrait_path": str(ch_data.get("retrato", "")),
 		"emeralds": data.get("emeralds", []),
 		"lives": int(data.get("lives", SaveStore.DEFAULT_LIVES)),
@@ -649,11 +680,18 @@ func _change_vertical(delta: int) -> void:
 	if not bool(data.get("occupied", false)):
 		_cycle_character(delta)
 		return
-	var bounds := _slot_zone_bounds(data)
-	var cur := clampi(int(_slot_zone_selection.get(selected_column, bounds.x)), bounds.x, bounds.y)
-	var nxt := clampi(cur + delta, bounds.x, bounds.y)
-	if nxt != cur:
-		_slot_zone_selection[selected_column] = nxt
+	if not SaveStore.is_complete(data):
+		return
+	var zones := _playable_zones_for(data)
+	if zones.size() <= 1:
+		return
+	var cur_zone := int(_slot_zone_selection.get(selected_column, zones[0]))
+	var pos := zones.find(cur_zone)
+	if pos < 0:
+		pos = 0
+	var nxt := clampi(pos + delta, 0, zones.size() - 1)
+	if nxt != pos:
+		_slot_zone_selection[selected_column] = zones[nxt]
 		_refresh_all()
 		MenuAudio.pick()
 
@@ -704,12 +742,12 @@ func _activate_selected(cue := true) -> bool:
 	if slot_num != COL_NO_SAVE and bool(slot_data.get("occupied", false)):
 		if not SaveStore.start_session(slot_num):
 			return false
-		var bounds := _slot_zone_bounds(slot_data)
-		var sel_zone := clampi(int(_slot_zone_selection.get(slot_num, bounds.x)), bounds.x, bounds.y)
-		if sel_zone >= 0 and sel_zone < ActCatalog.ZONES.size():
-			# A361: la zona se juega desde su primer acto; CONTINUE, en el menú
-			# principal, es quien retoma el acto guardado.
-			SaveStore.update_progress({"zone_id": str(ActCatalog.ZONES[sel_zone].get("id", "")), "act_index": 0})
+		if SaveStore.is_complete(slot_data):
+			var zones := _playable_zones_for(slot_data)
+			var sel_zone := int(_slot_zone_selection.get(slot_num, zones[0] if not zones.is_empty() else -1))
+			if zones.has(sel_zone) and sel_zone >= 0 and sel_zone < ActCatalog.ZONES.size():
+				# Completada: la zona elegida se juega desde su primer acto sin perder COMPLETE.
+				SaveStore.update_progress({"zone_id": str(ActCatalog.ZONES[sel_zone].get("id", "")), "act_index": 0})
 		var char_id := str(slot_data.get("character_id", CharacterCatalog.default_character_id(_character_source)))
 		var started := _begin_fade_to_session(slot_num, char_id, false)
 		if started and cue:

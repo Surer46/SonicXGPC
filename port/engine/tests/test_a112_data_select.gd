@@ -104,7 +104,6 @@ static func _seed_slots() -> void:
 		"score": 12000,
 		"emeralds": [true, true, false, true, true, false, false],
 		"special_rings_used": {"final_fall_1": [0]},
-		"game_complete": false,
 	})
 	SaveStore.new_game(2, CharacterCatalog.ID_SONIC)
 	SaveStore.update_progress({
@@ -114,7 +113,7 @@ static func _seed_slots() -> void:
 		"score": 95000,
 		"emeralds": [true, true, true, true, true, true, true],
 		"special_rings_used": {"final_fall_1": [1, 2]},
-		"game_complete": true,
+		"last_finished": {"zone_id": "peak_panic", "act_index": 1},
 	})
 	# Dejar last_slot en 2.
 	SaveStore.start_session(2)
@@ -194,7 +193,7 @@ func test_navegacion_10_columnas_scroll_y_contorno_unico() -> Variant:
 		return "el marco propio de la ranura cambió al seleccionarla: sel=%s idle=%s" % [str(slot2_sig_sel), str(slot2_sig_idle)]
 	if not sel_border_col.r > 0.9 or not sel_border_col.g > 0.7 or sel_border_col.b > 0.1:
 		return "el rectángulo de selección debe ser dorado: %s" % str(sel_border_col)
-	if slot1_badge != "ACT 1" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
+	if slot1_badge != "ACT 2" or slot1_lives != "1UP 05" or slot2_badge != "CLEAR":
 		return "etiquetas inesperadas: s1_badge='%s' s1_lives='%s' s2_badge='%s'" % [slot1_badge, slot1_lives, slot2_badge]
 	if min_col != 0 or max_col != 9:
 		return "límites de columnas inválidos: min=%d max=%d" % [min_col, max_col]
@@ -314,25 +313,24 @@ func test_selector_zona_recordado_y_clear_todas_las_zonas() -> Variant:
 	_seed_slots()
 
 	var ds := _make_screen(VIEW_16_10, false)
-	# Ranura 2 tiene game_complete=true -> permite bajar por todas las zonas.
+	# Ranura 2 tiene last_finished en el último acto -> permite recorrer todas las zonas jugables.
 	var start_z2 := ds.selected_zone_index_for_slot(2)
-	ds.handle_input(_key(KEY_DOWN, true))
 	ds.handle_input(_key(KEY_DOWN, true))
 	var after_down_z2 := ds.selected_zone_index_for_slot(2)
 	var z2_card_name: String = ds.classic_view().card_node(2).zone_name_text()
 
-	# Navegar a ranura 1 y volver a ranura 2: debe recordar la zona seleccionada (corrige #131-#133).
+	# Navegar a ranura 1 (incompleta) y volver a ranura 2: debe recordar la zona seleccionada.
 	ds.handle_input(_key(KEY_LEFT, true))
-	var max_z1 := ds.selected_zone_index_for_slot(1)
-	ds.handle_input(_key(KEY_DOWN, true)) # ranura 1 no debe superar max_zone_index=1 (final_fall)
-	var clamped_z1 := ds.selected_zone_index_for_slot(1)
+	var z1_init := ds.selected_zone_index_for_slot(1)
+	ds.handle_input(_key(KEY_DOWN, true)) # ranura 1 incompleta: no cambia de zona
+	var z1_down := ds.selected_zone_index_for_slot(1)
+	ds.handle_input(_key(KEY_UP, true)) # ranura 1 incompleta: tampoco sube
+	var z1_up := ds.selected_zone_index_for_slot(1)
 	ds.handle_input(_key(KEY_RIGHT, true))
 	var remembered_z2 := ds.selected_zone_index_for_slot(2)
 
-	# Elegir zona en ranura 1 (The Doomsday = 0) y lanzar.
+	# Lanzar ranura 1 incompleta: entra en el acto pendiente (Final Fall Act 2).
 	ds.handle_input(_key(KEY_LEFT, true))
-	ds.handle_input(_key(KEY_UP, true)) # final_fall -> the_doomsday
-	var chosen_z1 := ds.selected_zone_index_for_slot(1)
 	var requested: Array[String] = []
 	ds.scene_requested.connect(func(p: String) -> void: requested.append(p))
 	ds.handle_input(_key(KEY_ENTER, true))
@@ -342,18 +340,18 @@ func test_selector_zona_recordado_y_clear_todas_las_zonas() -> Variant:
 	ds.free()
 	_restore(st)
 
-	if start_z2 != 1 or after_down_z2 != 3:
-		return "CLEAR no permitió recorrer todas las zonas: start=%d after=%d" % [start_z2, after_down_z2]
-	if z2_card_name != str(ActCatalog.ZONES[3]["nombre"]):
-		return "nombre de zona CLEAR inesperado: %s" % z2_card_name
-	if max_z1 != 1 or clamped_z1 != 1:
-		return "ranura normal superó max_zone_index: %d -> %d" % [max_z1, clamped_z1]
-	if remembered_z2 != 3:
+	if start_z2 != 1 or after_down_z2 != 2:
+		return "COMPLETE no permitió recorrer todas las zonas jugables: start=%d after=%d" % [start_z2, after_down_z2]
+	if z2_card_name != str(ActCatalog.ZONES[2]["nombre"]):
+		return "nombre de zona COMPLETE inesperado: %s" % z2_card_name
+	if z1_init != 1 or z1_down != 1 or z1_up != 1:
+		return "ranura incompleta cambió de zona: init=%d down=%d up=%d" % [z1_init, z1_down, z1_up]
+	if remembered_z2 != 2:
 		return "no recordó la zona elegida en ranura 2: %d" % remembered_z2
-	if chosen_z1 != 0 or requested != ["res://levels/the_doomsday/flight/the_doomsday.tscn"]:
-		return "lanzar zona elegida falló: z=%d req=%s" % [chosen_z1, str(requested)]
+	if requested != ["res://levels/final_fall/act_2/final_fall_2.tscn"]:
+		return "lanzar ranura incompleta no abrió FF2: req=%s" % str(requested)
 	if int(s1_after.get("max_zone_index", 0)) != 1:
-		return "rejugar zona anterior no debe bajar max_zone_index: %s" % str(s1_after)
+		return "no debe bajar max_zone_index: %s" % str(s1_after)
 	return true
 
 
@@ -418,8 +416,8 @@ func test_borrado_bloquea_no_save_y_vacias_no_y_yes() -> Variant:
 		return "elegir NO borró la ranura"
 	if yes_choice != 1 or bool(s2_after_yes.get("occupied", true)):
 		return "elegir YES no borró la ranura: choice=%d slot=%s" % [yes_choice, str(s2_after_yes)]
-	if bool(s2_after_yes.get("game_complete", true)) or not (s2_after_yes.get("special_rings_used", {}) as Dictionary).is_empty():
-		return "borrado dejó game_complete o special_rings_used: %s" % str(s2_after_yes)
+	if SaveStore.is_complete(s2_after_yes) or not (s2_after_yes.get("special_rings_used", {}) as Dictionary).is_empty():
+		return "borrado dejó last_finished o special_rings_used: %s" % str(s2_after_yes)
 	if phase_after_esc != DataSelectScreen.Phase.BROWSE or col_after_esc != DataSelectScreen.COL_DELETE:
 		return "ESC no salió limpiamente de DELETE MODE: phase=%d col=%d" % [phase_after_esc, col_after_esc]
 	return true
@@ -600,7 +598,7 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 	# Ranura 2 (CLEAR) arranca seleccionada con can_zone_up=true.
 	var badge_s2: Rect2 = ds.classic_view().card_node(2).badge_rect()
 	var arrow_up_s2: Rect2 = ds.classic_view().card_node(2).zone_arrow_up_visual_rect()
-	# Seleccionar ranura 1 (ACT 1) con can_zone_up=true.
+	# Seleccionar ranura 1 (ACT 2, incompleta): sin flechas de zona.
 	ds.handle_input(_key(KEY_LEFT, true))
 	var badge_s1: Rect2 = ds.classic_view().card_node(1).badge_rect()
 	var arrow_up_s1: Rect2 = ds.classic_view().card_node(1).zone_arrow_up_visual_rect()
@@ -629,9 +627,9 @@ func test_a126_marco_en_t_no_save_delete_y_contenido_seguro() -> Variant:
 		return "insignia ACT fuera de x=8..102: %s" % str(badge_s1)
 	if not is_equal_approx(badge_s2.position.x, 8.0) or badge_s2.end.x > 102.0:
 		return "insignia CLEAR fuera de x=8..102: %s" % str(badge_s2)
-	# La flecha de zona hacia arriba no debe cruzarse con CLEAR ni con ACT N.
-	if arrow_up_s1.size == Vector2.ZERO or badge_s1.intersects(arrow_up_s1):
-		return "insignia ACT %s se cruza con flecha arriba %s" % [str(badge_s1), str(arrow_up_s1)]
+	# La ranura incompleta no tiene flecha de zona; la COMPLETE no se cruza con la insignia.
+	if arrow_up_s1.size != Vector2.ZERO:
+		return "ranura incompleta no debe mostrar flecha arriba: %s" % str(arrow_up_s1)
 	if arrow_up_s2.size == Vector2.ZERO or badge_s2.intersects(arrow_up_s2):
 		return "insignia CLEAR %s se cruza con flecha arriba %s" % [str(badge_s2), str(arrow_up_s2)]
 	# Esmeraldas (12x8) dentro del hueco de marco_ranura (x: 17..95, y: 86..163).

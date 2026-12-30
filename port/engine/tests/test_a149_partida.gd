@@ -134,7 +134,7 @@ func test_partida_nueva_hasta_el_ultimo_acto() -> Variant:
 	_expect(errors, "acto final", int(_stored(2).get("act_index", -1)), 0)
 	_expect(errors, "vidas finales", int(_stored(2).get("lives", -1)), 4)
 	_expect(errors, "puntos finales", int(_stored(2).get("score", -1)), score + 100)
-	_expect(errors, "game_complete", _stored(2).get("game_complete"), false)
+	_expect(errors, "game_complete no se guarda", _stored(2).has("game_complete"), false)
 	_close(opened)
 	_end(previous)
 	return _result(errors)

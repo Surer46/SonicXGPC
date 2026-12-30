@@ -1,6 +1,6 @@
 extends RefCounted
-## A361: Data Select elige zona y siempre la empieza en su primer acto; CONTINUE
-## es quien retoma el acto guardado.
+## A361 / A560: una partida incompleta retoma siempre su acto pendiente (sin
+## flechas de zona); una completada elige zona y la empieza en su primer acto.
 
 const SCREEN := preload("res://menus/data_select/data_select_screen.tscn")
 const TEST_SAVE := "user://test_a361_saves.json"
@@ -37,15 +37,15 @@ func test_cada_zona_empieza_en_su_primer_acto() -> Variant:
 	SaveStore.load_saves()
 	var err := ""
 	for character in [CharacterCatalog.ID_SONIC, CharacterCatalog.ID_TAILS, CharacterCatalog.ID_KNUCKLES]:
-		# Antes de entrar en Data Select, CONTINUE retoma el Acto 2.
+		# Incompleta en Final Fall Act 2: muestra ACT 2 y PLAY entra al Acto 2 sin flechas.
 		var got := _launch(character, 0)
-		if got != [FF2, "ACT 1", FF1, FF1, FF1]:
+		if got != [FF2, "ACT 2", FF2, FF2, FF2]:
 			err += "%s en su zona: %s; " % [character, got]
 		got = _launch(character, 9)
-		if got != [FF2, "ACT 1", FF1, FF1, FF1]:
+		if got != [FF2, "ACT 2", FF2, FF2, FF2]:
 			err += "%s bajando: %s; " % [character, got]
 	var first := _launch(CharacterCatalog.ID_SONIC, -9)
-	if first != [FF2, "START", DOOMSDAY, DOOMSDAY, DOOMSDAY]:
+	if first != [FF2, "ACT 2", FF2, FF2, FF2]:
 		err += "Sonic subiendo: %s; " % str(first)
 	DirAccess.remove_absolute(TEST_SAVE)
 	SaveStore.save_path = previous
@@ -55,9 +55,9 @@ func test_cada_zona_empieza_en_su_primer_acto() -> Variant:
 
 func test_terminar_una_zona_abre_la_siguiente_cuando_exista() -> Variant:
 	var finished := {"last_finished": {"zone_id": "final_fall", "act_index": 1}}
-	var expected := ActCatalog.zone_index_after(FF2)
-	if SaveStore.zone_opened_by(finished) != expected or SaveStore.zone_opened_by({}) != -1:
-		return "zona abierta por la partida: %d" % SaveStore.zone_opened_by(finished)
+	var pending := SaveStore.pending_act(finished)
+	if pending != {"zone_id": "peak_panic", "act_index": 0}:
+		return "acto pendiente tras Final Fall 2: %s" % str(pending)
 	# Con todas las escenas previstas ya hechas, sigue la zona de después.
 	if ActCatalog.zone_index_after(FF2, ActCatalog.ZONES, false) != 2:
 		return "tras Final Fall 2: %d" % ActCatalog.zone_index_after(FF2, ActCatalog.ZONES, false)
