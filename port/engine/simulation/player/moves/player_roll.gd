@@ -53,11 +53,36 @@ static func roll(p: Player, input: InputState) -> void:
 	p._restart_sound(SampleNames.SPIN)
 
 
+## Como en S2 (Sonic_Roll, Spin Dash): el centro baja en y, con cualquier ángulo.
 static func start_rolling(p: Player) -> void:
+	p.y_sub += _curl(p)
+
+
+## Cuando es un objeto el que hace rodar (tubo curvo, túnel), el centro va hacia
+## la superficie según el modo del suelo (se aparta de S2). Bajarlo en y en una
+## pared lo separa de ella y las sondas lo sueltan en el tick siguiente. En el
+## aire, como start_rolling.
+static func start_rolling_on_surface(p: Player) -> void:
+	var mode := PlayerTerrain.round_quadrant(p.ground_angle) if p.grounded else 0
+	var shift := _curl(p)
+	match mode:
+		C.ANGLE_RIGHT_ANGLE:
+			p.x_sub -= shift
+		C.ANGLE_QUADRANT_MASK:
+			p.x_sub += shift
+		C.ANGLE_HALF_TURN:
+			p.y_sub -= shift
+		_:
+			p.y_sub += shift
+
+
+## Pasa a rodar sin mover el centro; devuelve lo que hay que moverlo (subpíxeles)
+## para que los pies sigan en su sitio.
+static func _curl(p: Player) -> int:
 	p.rolling = true
 	p.ducking = false
 	p.set_roll_radii()
-	p.y_sub += p.roll_y_shift() << C.SUBPIXEL_SHIFT
+	return p.roll_y_shift() << C.SUBPIXEL_SHIFT
 
 
 ## Sonic_RollRepel: d0 = (sin * $50) >> 8; si va contra el movimiento
@@ -188,7 +213,7 @@ static func enter_roll_tunnel(p: Player) -> void:
 	p.ducking = false
 	p.skidding = false
 	if not p.rolling:
-		start_rolling(p)
+		start_rolling_on_surface(p)
 	p.sound_requested.emit(SampleNames.SPINDASH)
 
 

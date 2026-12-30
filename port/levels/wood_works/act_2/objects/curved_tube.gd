@@ -79,7 +79,7 @@ func _update_player(p: Player) -> void:
 	if p.ground_angle == 0 and p.xsp <= C.CURVED_TUBE_ROLL_SPEED:
 		_set_through(p, true)
 	elif not p.rolling and not p.spindash:
-		PlayerRoll.start_rolling(p)
+		PlayerRoll.start_rolling_on_surface(p)
 
 
 ## Carga las máscaras y calcula las celdas sobre la copia propia del mapa. Donde

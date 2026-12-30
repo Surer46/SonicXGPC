@@ -627,9 +627,9 @@ func _step_pending_scores() -> void:
 	for entry: Dictionary in pending_scores:
 		entry["ticks"] -= 1
 		if entry["ticks"] <= 0:
-			var p: Player = entry["player"]
-			if is_instance_valid(p):
-				p.score += int(entry["points"])
+			# Sin variable tipada: asignarle un jugador ya liberado da error.
+			if is_instance_valid(entry["player"]):
+				(entry["player"] as Player).score += int(entry["points"])
 		else:
 			keep.append(entry)
 	pending_scores = keep

@@ -363,6 +363,11 @@ static func round_quadrant(a: int) -> int:
 ##   hacia la izquierda (eori #$F, volteo); x -= d. Velocidad: |ysp|.
 ## Primary es el sensor de +radio_x en suelo/techo y el de -radio_x (arriba)
 ## en las paredes, como en el original.
+##
+## A544 (se aparta de S2): con el ángulo en una diagonal exacta de 45° los dos
+## cuadrantes contiguos valen lo mismo y round_quadrant elige uno. Si ese modo
+## suelta a Sonic, se prueba el otro; si tampoco hay suelo, queda el resultado
+## del primero.
 static func angle_pos(p: Player) -> bool:
 	# "btst #3,status(a0) / beq.s +": de pie sobre un objeto, ángulos a 0 y
 	# sin sensores de suelo (s2.asm, Sonic_AnglePos).
@@ -370,11 +375,40 @@ static func angle_pos(p: Player) -> bool:
 		p._angle_slots[SLOT_PRIMARY] = 0
 		p._angle_slots[SLOT_SECONDARY] = 0
 		return false
+	var angle := p.ground_angle
+	var mode := round_quadrant(angle)
+	var sunk := _angle_pos_in(p, mode)
+	if not p.grounded and angle & C.ANGLE_DIAGONAL_MASK == C.ANGLE_QUADRANT_ROUND:
+		_try_other_quadrant(p, angle, mode)
+	return sunk
+
+
+## Repite AnglePos en el otro cuadrante contiguo a la diagonal. Solo se queda el
+## resultado si ahí hay suelo sin estar hundido.
+static func _try_other_quadrant(p: Player, angle: int, mode: int) -> void:
+	var lost_angle := p.ground_angle
+	var lost_slots := p._angle_slots.duplicate()
+	var lost_pushing := p.pushing
+	var other := (angle + C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
+	if other == mode:
+		other = (angle - C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
+	p.ground_angle = angle
+	p.grounded = true
+	if not _angle_pos_in(p, other) and p.grounded:
+		return
+	p.ground_angle = lost_angle
+	p._angle_slots = lost_slots
+	p.pushing = lost_pushing
+	p.grounded = false
+
+
+## Los dos sensores y el ajuste de AnglePos en el modo dado. True si Sonic está
+## demasiado hundido para ajustarlo.
+static func _angle_pos_in(p: Player, mode: int) -> bool:
 	p._angle_slots[SLOT_PRIMARY] = C.SENSOR_ANGLE_INIT
 	p._angle_slots[SLOT_SECONDARY] = C.SENSOR_ANGLE_INIT
 	var px := p.pixel_x()
 	var py := p.pixel_y()
-	var mode := round_quadrant(p.ground_angle)
 	var d_p: int
 	var d_s: int
 	var speed: int
