@@ -11,7 +11,8 @@ class_name PlayRecorder
 ## Cuando un jugador deja de rodar en el suelo con |gsp| > 256, sin salto, sin
 ## daño y sin morir, o cuando el vector (xsp, ysp) cambia más de IMPULSO_UMBRAL
 ## sin salto, daño, muerte, resorte, colgado ni aterrizaje, ni carga (o venía de
-## cargar) Spin Dash o Peel Out, ni recibe move_lock con velocidad horizontal,
+## cargar en el suelo) Spin Dash o Peel Out, ni recibe move_lock con velocidad
+## horizontal,
 ## ni queda quieto en el suelo, se arma una escritura del anillo 60 ticks
 ## después del suceso, como mucho una cada 600 ticks. El archivo queda en
 ## user://registro/<escena>_<número>.csv y se conservan los 10 últimos. El
@@ -180,21 +181,23 @@ func _write_row(offset: int, p: Player, tick: int) -> void:
 	ring[offset + F_MOVE_LOCK] = int(p.move_lock)
 	ring[offset + F_INPUT] = input_bits
 
-## Detecta que un jugador pasó de rodar a no rodar en este tick o que su
-## vector (xsp, ysp) cambió más de IMPULSO_UMBRAL sin motivo; si se cumplen
-## las condiciones, arma la escritura 60 ticks después.
+## Indica si el jugador está cargando Spin Dash o Peel Out en este tick.
 func _is_charging(p: Player) -> bool:
 	if p.spindash:
 		return true
 	var moves := p.character as SonicMoves
 	return moves != null and moves.peelout.active
 
+## Detecta que un jugador pasó de rodar a no rodar en este tick o que su
+## vector (xsp, ysp) cambió más de IMPULSO_UMBRAL sin motivo; si se cumplen
+## las condiciones, arma la escritura 60 ticks después.
 func _detect(index: int, p: Player, tick: int) -> void:
 	var was_rolling := prev_rolling[index]
 	var prev := prev_estado[index] if index < prev_estado.size() else 0
 	var prev_valid := (prev & EST_VALID) != 0
 	var prev_grounded := (prev & EST_GROUNDED) != 0
-	var prev_excluido := (prev & (EST_JUMPING | EST_HURT | EST_DEAD | EST_SPRING | EST_HANGING | EST_CHARGING)) != 0
+	var prev_excluido := (prev & (EST_JUMPING | EST_HURT | EST_DEAD | EST_SPRING | EST_HANGING)) != 0
+	var prev_charging := (prev & EST_CHARGING) != 0
 	var prev_move_lock := (prev & EST_MOVE_LOCK) != 0
 	var was_hanging := p.is_hanging()
 	var charging := _is_charging(p)
@@ -208,7 +211,7 @@ func _detect(index: int, p: Player, tick: int) -> void:
 	prev_rolling[index] = p.rolling
 
 	var excluido := p.jumping or p.hurt or p.dead or p.spring_launched or was_hanging \
-			or charging or (prev & EST_CHARGING) != 0
+			or charging or (prev_charging and p.grounded)
 	var aterrizando := prev_valid and not prev_grounded and p.grounded
 	var recibio_move_lock := not prev_move_lock and p.move_lock > 0 and p.ysp == 0
 	var quedo_quieto := p.grounded and p.xsp == 0 and p.ysp == 0

@@ -185,6 +185,23 @@ func test_impulso_en_aire_crea_registro() -> bool:
 		lv.tick())
 
 
+func test_soltar_carga_en_aire_crea_registro() -> bool:
+	return _si_escribe(func(p: Player, lv: Level) -> void:
+		p.spindash = true
+		lv.tick()
+		p.spindash = false
+		var moves := p.character as SonicMoves
+		if moves != null:
+			moves.peelout.active = true
+		lv.tick()
+		if moves != null:
+			moves.peelout.cancel()
+		p.grounded = false
+		p.xsp = 0
+		p.ysp = 4096
+		lv.tick())
+
+
 func test_impulso_rodando_en_suelo_crea_registro() -> bool:
 	return _si_escribe(func(p: Player, lv: Level) -> void:
 		p.grounded = true
