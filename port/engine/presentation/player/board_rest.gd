@@ -19,14 +19,26 @@ const REST_SAMPLE_STEP := 2
 const REST_TRIES := 2
 ## Mitad del tramo horizontal, en px, usado para medir la cuesta del terreno (A521).
 const SLOPE_HALF_SPAN := 16.0
-## Puntos sobre el tramo que apoya para medir la fracción de contacto (A540).
-const CONTACT_SAMPLES := 21
+## Puntos sobre el tramo que apoya para medir el hueco con el suelo (A557).
+const GAP_SAMPLES := 21
 ## Columnas del suelo bajo la tabla usadas para sacar pendientes candidatas (A540).
 const FLOOR_CANDIDATE_COUNT := 9
-## Penalización por radián de diferencia respecto al ángulo del tick anterior (A540).
-const PREV_ANGLE_PENALTY := 0.3
+## Hundimiento tolerado, en px, antes de penalizar la inclinación (A557).
+const SINK_FREE_PX := 1.0
+## Penalización por px hundido por encima de SINK_FREE_PX (A557).
+const SINK_PENALTY := 3.0
+## Penalización por unidad de ángulo respecto al tick anterior (A557).
+const PREV_ANGLE_PENALTY := 0.15
 ## Paso máximo de giro del borde en unidades de ángulo (8 ≈ 11,25° <= 12°) (A540).
 const MAX_TURN_STEP_UNITS := 8
+## Coste bajo el que se mantiene prev_slant sin buscar más candidatas (A557).
+const EARLY_KEEP_SCORE := 2.5
+## Coste por encima del cual se refina alrededor de la mejor candidata (A557).
+const REFINE_SCORE := 3.0
+## Mejora mínima sobre prev_slant para cambiar de ángulo (evita vaivén, A557).
+const MIN_IMPROVE_SCORE := 0.5
+## Desplazamientos probados al refinar alrededor de la mejor candidata (A557).
+const REFINE_DELTAS: Array[int] = [-2, -1, 1, 2]
 ## Margen horizontal de la caché de suelo por llamada, en px desde el centro.
 const FLOOR_CACHE_HALF := 48
 ## Centinela de caché sin consultar (NAN se usa para «sin suelo»).
@@ -118,13 +130,14 @@ static func edge_span(d: PlayerAnimationData.Direction) -> Vector2:
 	return span
 
 
-## Cómo descansa el borde de la imagen sobre el terreno (A495 / A540), como una
-## pieza rígida: x = giro del dibujo en unidades de ángulo (0..255), (y, z) =
-## posición del dibujo desde el centro del jugador. Elige entre pocas
+## Cómo descansa el borde de la imagen sobre el terreno (A495 / A540 / A557),
+## como una pieza rígida: x = giro del dibujo en unidades de ángulo (0..255),
+## (y, z) = posición del dibujo desde el centro del jugador. Elige entre pocas
 ## inclinaciones candidatas (la anterior, la del centro y las cuestas del piso
-## bajo la tabla) la que deja más tramo del borde a EDGE_CONTACT px o menos del
-## suelo sin hundir ningún punto, con preferencia por prev_slant. El paso entre
-## caras se limita a MAX_TURN_STEP_UNITS por tick. Solo lee el jugador y el mapa.
+## bajo la tabla) la que minimiza (hueco máximo + hueco medio) sin hundir más
+## de SINK_FREE_PX, repartiendo el hueco entre las puntas en los cambios de
+## pendiente, con una preferencia pequeña por prev_slant. El paso entre caras
+## se limita a MAX_TURN_STEP_UNITS por tick. Solo lee el jugador y el mapa.
 static func rest_on_ground(p: Player, d: PlayerAnimationData.Direction, image_index: int,
 		prev_slant := NAN) -> Vector3:
 	var line := edge_line(d)
@@ -134,26 +147,49 @@ static func rest_on_ground(p: Player, d: PlayerAnimationData.Direction, image_in
 	var points := _frame_points(d, image_index)
 	var cache := _new_floor_cache(p, ground)
 	var best_units := _angle_to_units(ground - drawn)
-	var best_score := -INF
-	var best_frac := 0.0
+	var best_score := INF
+	var best_pos := Vector2.ZERO
+	var prev_units := -1
+	var prev_raw_score := INF
+	var prev_pos := Vector2.ZERO
+	var tested := {}
+	if not is_nan(prev_slant):
+		prev_units = _angle_to_units(prev_slant - drawn)
+		tested[prev_units] = true
+		var prev_res := _evaluate_units(p, line, span, drawn, points, prev_units, prev_slant, cache)
+		prev_raw_score = prev_res.z
+		prev_pos = Vector2(prev_res.x, prev_res.y)
+		best_units = prev_units
+		best_score = prev_raw_score
+		best_pos = prev_pos
+		if prev_raw_score <= EARLY_KEEP_SCORE:
+			return Vector3(best_units, best_pos.x, best_pos.y)
 	var candidates := _candidate_units(p, line, span, drawn, ground, prev_slant, cache)
 	for units: int in candidates:
+		if tested.has(units):
+			continue
+		tested[units] = true
 		var res := _evaluate_units(p, line, span, drawn, points, units, prev_slant, cache)
-		if res.x > best_score:
-			best_score = res.x
-			best_frac = res.y
+		if res.z < best_score:
+			best_score = res.z
 			best_units = units
-	# Refino fino alrededor del mejor candidato si no cubre casi todo.
-	if best_frac < 0.9:
-		var deltas: Array[int] = [-1, 1]
-		if best_frac < 0.5:
-			deltas.assign([-8, -6, -4, -2, -1, 1, 2, 4, 6, 8])
-		for delta: int in deltas:
+			best_pos = Vector2(res.x, res.y)
+	# Refino local alrededor de la mejor candidata solo si el ajuste aún tiene hueco.
+	if best_score > REFINE_SCORE:
+		for delta: int in REFINE_DELTAS:
 			var units := (best_units + delta) & PlayerAnimator.ANGLE_MASK
+			if tested.has(units):
+				continue
+			tested[units] = true
 			var res := _evaluate_units(p, line, span, drawn, points, units, prev_slant, cache)
-			if res.x > best_score:
-				best_score = res.x
+			if res.z < best_score:
+				best_score = res.z
 				best_units = units
+				best_pos = Vector2(res.x, res.y)
+	if prev_units >= 0 and best_units != prev_units \
+			and prev_raw_score - best_score < MIN_IMPROVE_SCORE:
+		best_units = prev_units
+		best_pos = prev_pos
 	# Limita el giro del borde en el mundo entre ticks seguidos y recalcula
 	# el apoyo para no hundir ningún punto durante el paso entre caras.
 	if not is_nan(prev_slant):
@@ -164,27 +200,26 @@ static func rest_on_ground(p: Player, d: PlayerAnimationData.Direction, image_in
 			var step := signf(delta_units) * MAX_TURN_STEP_UNITS
 			var clamped_slant := prev_slant + step * TAU / PlayerAnimator.ANGLE_FULL
 			best_units = _angle_to_units(clamped_slant - drawn)
-	var turn := best_units * TAU / PlayerAnimator.ANGLE_FULL
-	var slant := drawn + turn
-	var offset := _nominal_offset(p, line, slant)
-	offset.y += _drop_cached(p, points, offset, turn, cache)
-	var final_pos := _place_and_contact(p, line, span, offset, turn, cache)
-	return Vector3(best_units, final_pos.x, final_pos.y)
+			var clamped := _evaluate_units(p, line, span, drawn, points, best_units, prev_slant, cache)
+			best_pos = Vector2(clamped.x, clamped.y)
+	return Vector3(best_units, best_pos.x, best_pos.y)
 
 
-## Evalúa una inclinación candidata: x = puntuación con preferencia por
-## prev_slant, y = fracción de contacto (0..1).
+## Evalúa una inclinación candidata: (pos.x, pos.y, coste), donde menor es
+## mejor (hueco máximo + hueco medio + penalización de hundimiento y preferencia
+## por prev_slant).
 static func _evaluate_units(p: Player, line: Vector2, span: Vector2, drawn: float,
 		points: PackedVector2Array, units: int, prev_slant: float,
-		cache: Dictionary) -> Vector2:
+		cache: Dictionary) -> Vector3:
 	var turn := units * TAU / PlayerAnimator.ANGLE_FULL
 	var slant := drawn + turn
 	var offset := _nominal_offset(p, line, slant)
 	offset.y += _drop_cached(p, points, offset, turn, cache)
-	var placed := _place_and_contact(p, line, span, offset, turn, cache)
+	var placed := _place_and_gap(p, line, span, offset, turn, cache)
 	var penalty := 0.0 if is_nan(prev_slant) \
-			else PREV_ANGLE_PENALTY * absf(angle_difference(slant, prev_slant))
-	return Vector2(placed.z - penalty, placed.z)
+			else PREV_ANGLE_PENALTY * absf(angle_difference(slant, prev_slant)) \
+			* PlayerAnimator.ANGLE_FULL / TAU
+	return Vector3(placed.x, placed.y, placed.z + penalty)
 
 
 static func _angle_to_units(radians: float) -> int:
@@ -276,45 +311,44 @@ static func _candidate_units(p: Player, line: Vector2, span: Vector2, drawn: flo
 
 
 ## Redondea la posición final, sube lo mínimo en píxeles enteros si el redondeo
-## hundió algún punto muestreado bajo el suelo, y devuelve (pos.x, pos.y, frac).
-static func _place_and_contact(p: Player, line: Vector2, span: Vector2, offset: Vector2,
+## hundió algún punto muestreado bajo el suelo, y devuelve (pos.x, pos.y, coste),
+## donde coste = hueco máximo + hueco medio + penalización por hundir > SINK_FREE_PX.
+static func _place_and_gap(p: Player, line: Vector2, span: Vector2, offset: Vector2,
 		turn: float, cache: Dictionary) -> Vector3:
 	var pos := offset.round()
 	var cx := float(p.pixel_x())
 	var cy := float(p.pixel_y())
 	var ct := cos(turn)
 	var st := sin(turn)
-	var min_clearance := INF
-	var clearances := PackedFloat32Array()
-	clearances.resize(CONTACT_SAMPLES)
+	var raw_max := -INF
+	var raw_min := INF
+	var sum_diff := 0.0
 	var valid_count := 0
-	var ok := 0
-	for k in CONTACT_SAMPLES:
-		var x := lerpf(span.x + 1.0, span.y - 1.0, float(k) / float(CONTACT_SAMPLES - 1))
+	for k in GAP_SAMPLES:
+		var x := lerpf(span.x + 1.0, span.y - 1.0, float(k) / float(GAP_SAMPLES - 1))
 		var y := line.x * x + line.y
 		var wx := cx + pos.x + x * ct - y * st
 		var wy := cy + pos.y + x * st + y * ct
 		var surface := _cached_ground(p, cache, wx)
 		if is_nan(surface):
-			clearances[k] = NAN
 			continue
 		var diff := surface - wy
-		clearances[k] = diff
 		valid_count += 1
-		if diff < min_clearance:
-			min_clearance = diff
-		if absf(diff) <= EDGE_CONTACT:
-			ok += 1
-	if min_clearance != INF and min_clearance < -0.5:
-		var lift := floorf(min_clearance)
+		raw_max = maxf(raw_max, diff)
+		raw_min = minf(raw_min, diff)
+		sum_diff += diff
+	if valid_count == 0:
+		return Vector3(pos.x, pos.y, 0.0)
+	if raw_min < -0.5:
+		var lift := floorf(raw_min)
 		pos.y += lift
-		ok = 0
-		for k in CONTACT_SAMPLES:
-			var diff := clearances[k]
-			if not is_nan(diff) and absf(diff - lift) <= EDGE_CONTACT:
-				ok += 1
-	var frac := 0.0 if valid_count == 0 else float(ok) / float(CONTACT_SAMPLES)
-	return Vector3(pos.x, pos.y, frac)
+		raw_min -= lift
+		raw_max -= lift
+		sum_diff -= lift * float(valid_count)
+	var max_gap := maxf(0.0, raw_max)
+	var mean_gap := sum_diff / float(valid_count)
+	var sink_pen := maxf(0.0, -raw_min - SINK_FREE_PX) * SINK_PENALTY
+	return Vector3(pos.x, pos.y, max_gap + mean_gap + sink_pen)
 
 
 ## Cuánto bajar (negativo: subir) en vertical para que ningún punto quede bajo el

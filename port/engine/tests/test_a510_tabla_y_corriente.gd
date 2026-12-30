@@ -43,6 +43,7 @@ static func _check_board(classic: bool) -> Variant:
 	var segments: Array = []
 	var current: Array = []
 	var seg_angle := -1
+	var seg_slope := NAN
 	var max_pos_diff := 0.0
 	var max_turn_diff := 0
 	var prev_slant := NAN
@@ -58,6 +59,7 @@ static func _check_board(classic: bool) -> Variant:
 				segments.append(current)
 				current = []
 				seg_angle = -1
+				seg_slope = NAN
 			continue
 		var d := a.current_direction()
 		var raw := BoardRest.rest_on_ground(p, d, clampi(a.frame, 0, d.frame_count() - 1),
@@ -69,11 +71,18 @@ static func _check_board(classic: bool) -> Variant:
 		var turn_diff := _angle_diff(a.rotation_angle, int(raw.x))
 		max_pos_diff = maxf(max_pos_diff, pos_diff)
 		max_turn_diff = maxi(max_turn_diff, turn_diff)
-		if seg_angle == -1 or _angle_diff(p.ground_angle, seg_angle) > 1:
+		# A557: la tabla empieza a girar cuando su punta pisa la cuesta, antes de
+		# que cambie p.ground_angle bajo el centro, así que también se corta el
+		# tramo recto si cambia la pendiente real del terreno bajo la tabla.
+		var slope := BoardRest.ground_slope(p)
+		var slope_changed := is_nan(slope) != is_nan(seg_slope) \
+				or (not is_nan(slope) and absf(slope - seg_slope) > 1.0)
+		if seg_angle == -1 or _angle_diff(p.ground_angle, seg_angle) > 1 or slope_changed:
 			if not current.is_empty():
 				segments.append(current)
 				current = []
 			seg_angle = p.ground_angle
+			seg_slope = slope
 		current.append({"t": t, "pos": a.sprite.position, "turn": a.rotation_angle,
 				"ga": p.ground_angle, "x": p.pixel_x()})
 	if not current.is_empty():
