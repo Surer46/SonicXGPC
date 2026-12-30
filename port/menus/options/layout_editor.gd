@@ -6,7 +6,9 @@ extends Node2D
 ## Muestra una vista quieta y oscurecida de un nivel entregada por port/menus,
 ## «DRAG TO MOVE» y RESET, BACK y DONE (LayoutEditorBar). Cada pieza editable
 ## lleva marco (la elegida en amarillo). Se puede arrastrar con dedo o ratón,
-## o cambiar de pieza y mover de 1 en 1 px con teclado o mando.
+## o cambiar de pieza y mover de 1 en 1 px con teclado o mando. Lo que se suelta
+## se queda ahí, aunque pise otra pieza: el único límite es safe_area_rect()
+## (A559). La barra se esconde durante el gesto y vuelve donde menos tape.
 
 signal closed(saved: bool)
 
@@ -19,11 +21,13 @@ const DARKEN_COLOR := Color(0.0, 0.0, 0.0, 0.35)
 const FPS_PIECE_ID := "fps"
 ## Cuánto sube la barra de botones desde el medio de la pantalla.
 const BAR_RAISE := 10
+## Margen de la barra cuando se aparta arriba o abajo.
+const BAR_EDGE_MARGIN := 4
 const FRAME_COLOR_NORMAL := Color(0.75, 0.75, 0.80, 0.90)
 const FRAME_COLOR_SELECTED := Color(0.97, 0.72, 0.06, 1.0)
 const HANDLE_BORDER_COLOR := Color(0.08, 0.08, 0.12, 1.0)
 const HANDLE_SIZE := 10
-const HANDLE_HIT_SIZE := 20
+const HANDLE_HIT_SIZE := 32
 const MOUSE_POINTER_ID := -2
 
 var mode: Mode = Mode.CONTROLS
@@ -53,8 +57,6 @@ var _piece_ids: Array[String] = []
 var _base_rects: Dictionary = {}
 var _working_offsets: Dictionary = {}
 var _working_sizes: Dictionary = {}
-var _kb_start_offset: Vector2i = Vector2i.ZERO
-var _kb_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
 
 var _active_touches: Dictionary = {}
 var _dragging: bool = false
@@ -75,8 +77,6 @@ var _pinch_finger_b: int = -1
 var _pinch_start_dist: float = 1.0
 var _pinch_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
 var _pinch_start_offset: Vector2i = Vector2i.ZERO
-var _pinch_gesture_start_size: int = TouchLayout.DEFAULT_PIECE_SIZE
-var _pinch_gesture_start_offset: Vector2i = Vector2i.ZERO
 
 
 func setup(
@@ -172,8 +172,7 @@ func resize_handle_hit_rect(piece_id: String) -> Rect2:
 	var hr := resize_handle_rect(piece_id)
 	if hr.size == Vector2i.ZERO:
 		return Rect2()
-	var pad := float(HANDLE_HIT_SIZE - HANDLE_SIZE) * 0.5
-	return Rect2(float(hr.position.x) - pad, float(hr.position.y) - pad, float(HANDLE_HIT_SIZE), float(HANDLE_HIT_SIZE))
+	return LayoutEditorFrames.handle_hit_area(hr, piece_rect(piece_id), safe_area_rect(), HANDLE_HIT_SIZE)
 
 
 func bar() -> LayoutEditorBar:
@@ -313,8 +312,6 @@ func _handle_button_bar(event: InputEvent) -> bool:
 		return true
 	if UiInput.is_up(event):
 		focus_in_buttons = false
-		_kb_start_offset = working_offset(selected_piece_id())
-		_kb_start_size = working_piece_size(selected_piece_id())
 		MenuAudio.cursor()
 		_refresh_visuals()
 		return true
@@ -360,7 +357,6 @@ func _handle_pieces(event: InputEvent) -> bool:
 		_nudge_selected(Vector2i(0, 1))
 		return true
 	if UiInput.is_accept(event):
-		_commit_kb_or_revert()
 		focus_in_buttons = true
 		selected_button = 2
 		MenuAudio.accept()
@@ -375,8 +371,6 @@ func reset_positions() -> void:
 		_working_offsets[id] = Vector2i.ZERO
 		if mode == Mode.CONTROLS:
 			_working_sizes[id] = TouchLayout.DEFAULT_PIECE_SIZE
-	_kb_start_offset = Vector2i.ZERO
-	_kb_start_size = TouchLayout.DEFAULT_PIECE_SIZE
 	_apply_preview_offsets()
 	_refresh_visuals()
 
@@ -390,7 +384,6 @@ func cancel() -> void:
 
 func done() -> void:
 	_clear_pointer_state()
-	_commit_kb_or_revert()
 	var aspect := ScreenMode.aspect_for_width(view_size.x)
 	if mode == Mode.CONTROLS:
 		for id in _piece_ids:
@@ -440,75 +433,98 @@ func _clear_pointer_state() -> void:
 func _on_pointer_down(pos: Vector2, pointer_id: int) -> bool:
 	if pointer_id != MOUSE_POINTER_ID:
 		_active_touches[pointer_id] = pos
-		if mode == Mode.CONTROLS and _active_touches.size() == 2 and not focus_in_buttons:
-			var sel_id := selected_piece_id()
-			if sel_id != "" and (_dragging or Rect2(piece_rect(sel_id)).has_point(pos)):
-				var keys := _active_touches.keys()
-				_pinch_finger_a = int(keys[0])
-				_pinch_finger_b = int(keys[1])
-				var pa: Vector2 = _active_touches[_pinch_finger_a]
-				var pb: Vector2 = _active_touches[_pinch_finger_b]
-				_pinch_start_dist = maxf(pa.distance_to(pb), 1.0)
-				_pinch_start_size = working_piece_size(sel_id)
-				_pinch_start_offset = working_offset(sel_id)
-				_pinch_gesture_start_size = _pinch_start_size
-				_pinch_gesture_start_offset = _drag_start_offset if _dragging else _pinch_start_offset
-				_pinching = true
-				_dragging = false
-				_drag_pointer_id = -1
-				_resizing = false
-				_resize_pointer_id = -1
-				_refresh_visuals()
+
+	# Los botones de la barra, si se ve, ganan a las piezas.
+	if _bar.visible:
+		for i in LayoutEditorBar.IDS.size():
+			var button_id := LayoutEditorBar.IDS[i]
+			if _bar.hit_rect(button_id).has_point(pos):
+				focus_in_buttons = true
+				selected_button = i
+				_bar.choose(button_id)
 				return true
 
-	for i in LayoutEditorBar.IDS.size():
-		var button_id := LayoutEditorBar.IDS[i]
-		if _bar.hit_rect(button_id).has_point(pos):
-			focus_in_buttons = true
-			selected_button = i
-			_bar.choose(button_id)
-			return true
+	if pointer_id != MOUSE_POINTER_ID and _start_pinch():
+		return true
 
-	if mode == Mode.CONTROLS and not focus_in_buttons:
+	var id := _piece_at(pos)
+	if _on_resize_handle(pos, id):
 		var sel_id := selected_piece_id()
-		if sel_id != "" and resize_handle_hit_rect(sel_id).has_point(pos):
-			_resizing = true
-			_resize_pointer_id = pointer_id
-			_resize_start_pos = pos
-			_resize_center = Vector2(piece_rect(sel_id).get_center())
-			_resize_start_size = working_piece_size(sel_id)
-			_resize_start_offset = working_offset(sel_id)
-			_kb_start_offset = _resize_start_offset
-			_kb_start_size = _resize_start_size
-			_refresh_visuals()
-			return true
+		_resizing = true
+		_resize_pointer_id = pointer_id
+		_resize_start_pos = pos
+		_resize_center = Vector2(piece_rect(sel_id).get_center())
+		_resize_start_size = working_piece_size(sel_id)
+		_resize_start_offset = working_offset(sel_id)
+		_refresh_visuals()
+		return true
 
-	# Probar primero la pieza ya seleccionada y luego el resto.
-	var order: Array[int] = []
-	if selected_piece_index >= 0 and selected_piece_index < _piece_ids.size():
-		order.append(selected_piece_index)
-	for i in _piece_ids.size():
-		if not order.has(i):
-			order.append(i)
+	if id == "":
+		return false
+	var idx := _piece_ids.find(id)
+	# Suena elegir la pieza, no arrastrarla.
+	if focus_in_buttons or idx != selected_piece_index:
+		MenuAudio.cursor()
+	focus_in_buttons = false
+	selected_piece_index = idx
+	_dragging = true
+	_drag_pointer_id = pointer_id
+	_drag_start_pos = pos
+	_drag_start_offset = working_offset(id)
+	_refresh_visuals()
+	return true
 
-	for idx in order:
-		var id := _piece_ids[idx]
+
+## Dos dedos cambian el tamaño de la pieza elegida, caigan donde caigan salvo
+## sobre la barra.
+func _start_pinch() -> bool:
+	var id := selected_piece_id()
+	if mode != Mode.CONTROLS or focus_in_buttons or id == "" or _active_touches.size() != 2:
+		return false
+	for touch_pos: Vector2 in _active_touches.values():
+		if _bar.occupied_rects().any(func(r: Rect2) -> bool: return r.has_point(touch_pos)):
+			return false
+	var keys := _active_touches.keys()
+	_pinch_finger_a = int(keys[0])
+	_pinch_finger_b = int(keys[1])
+	var pa: Vector2 = _active_touches[_pinch_finger_a]
+	var pb: Vector2 = _active_touches[_pinch_finger_b]
+	_pinch_start_dist = maxf(pa.distance_to(pb), 1.0)
+	_pinch_start_size = working_piece_size(id)
+	_pinch_start_offset = working_offset(id)
+	_pinching = true
+	_dragging = false
+	_drag_pointer_id = -1
+	_resizing = false
+	_resize_pointer_id = -1
+	_refresh_visuals()
+	return true
+
+
+## Pieza bajo el dedo: la elegida si cae en ella y, si no, la de centro más cercano.
+func _piece_at(pos: Vector2) -> String:
+	var hits := {}
+	for id in _piece_ids:
 		if _grab_rect(id).has_point(pos):
-			# Suena elegir la pieza, no arrastrarla.
-			if focus_in_buttons or idx != selected_piece_index:
-				MenuAudio.cursor()
-			focus_in_buttons = false
-			selected_piece_index = idx
-			_dragging = true
-			_drag_pointer_id = pointer_id
-			_drag_start_pos = pos
-			_drag_start_offset = working_offset(id)
-			_kb_start_offset = _drag_start_offset
-			_kb_start_size = working_piece_size(id)
-			_refresh_visuals()
-			return true
+			hits[id] = _grab_rect(id)
+	return selected_piece_id() if hits.has(selected_piece_id()) else TouchControls.nearest_center(hits, pos)
 
-	return false
+
+## El tirador dibujado siempre cambia el tamaño. El resto de su zona de toque
+## cede ante otra pieza cuyo centro quede más cerca.
+func _on_resize_handle(pos: Vector2, piece_under: String) -> bool:
+	var sel_id := selected_piece_id()
+	if mode != Mode.CONTROLS or focus_in_buttons or sel_id == "":
+		return false
+	var handle := Rect2(resize_handle_rect(sel_id))
+	if handle.has_point(pos):
+		return true
+	if not resize_handle_hit_rect(sel_id).has_point(pos):
+		return false
+	if piece_under == "":
+		return true
+	return piece_under != sel_id \
+			and pos.distance_squared_to(handle.get_center()) < pos.distance_squared_to(_grab_rect(piece_under).get_center())
 
 
 func _on_pointer_move(pos: Vector2, pointer_id: int) -> bool:
@@ -559,26 +575,12 @@ func _on_pointer_up(pointer_id: int) -> bool:
 		_pinching = false
 		_pinch_finger_a = -1
 		_pinch_finger_b = -1
-		var id := selected_piece_id()
-		if id != "" and _overlaps_other(id):
-			_working_sizes[id] = _pinch_gesture_start_size
-			_working_offsets[id] = _pinch_gesture_start_offset
-			_apply_preview_offsets()
-		_kb_start_offset = working_offset(id)
-		_kb_start_size = working_piece_size(id)
 		_refresh_visuals()
 		return true
 
 	if _resizing and pointer_id == _resize_pointer_id:
 		_resizing = false
 		_resize_pointer_id = -1
-		var id := selected_piece_id()
-		if id != "" and _overlaps_other(id):
-			_working_sizes[id] = _resize_start_size
-			_working_offsets[id] = _resize_start_offset
-			_apply_preview_offsets()
-		_kb_start_offset = working_offset(id)
-		_kb_start_size = working_piece_size(id)
 		_refresh_visuals()
 		return true
 
@@ -586,12 +588,6 @@ func _on_pointer_up(pointer_id: int) -> bool:
 		return false
 	_dragging = false
 	_drag_pointer_id = -1
-	var id := selected_piece_id()
-	if id != "" and _overlaps_other(id):
-		_working_offsets[id] = _drag_start_offset
-		_apply_preview_offsets()
-	_kb_start_offset = working_offset(id)
-	_kb_start_size = working_piece_size(id)
 	_refresh_visuals()
 	return true
 
@@ -616,23 +612,12 @@ func _step_selected_size(delta_pct: int) -> void:
 	if next_size == prev_size:
 		return
 	_apply_working_size(id, next_size, prev_off)
-	if _overlaps_other(id):
-		_working_sizes[id] = prev_size
-		_working_offsets[id] = prev_off
-		_apply_preview_offsets()
-		_refresh_visuals()
-		return
-	_kb_start_size = next_size
-	_kb_start_offset = working_offset(id)
 	MenuAudio.cursor()
 
 
 func _cycle_piece(step: int) -> void:
-	_commit_kb_or_revert()
 	if not _piece_ids.is_empty():
 		selected_piece_index = posmod(selected_piece_index + step, _piece_ids.size())
-		_kb_start_offset = working_offset(selected_piece_id())
-		_kb_start_size = working_piece_size(selected_piece_id())
 		MenuAudio.cursor()
 	_refresh_visuals()
 
@@ -645,35 +630,6 @@ func _nudge_selected(delta: Vector2i) -> void:
 	_working_offsets[id] = TouchLayout.clamp_offset(base, working_offset(id) + delta, safe_area_rect())
 	_apply_preview_offsets()
 	_refresh_visuals()
-
-
-func _commit_kb_or_revert() -> void:
-	var id := selected_piece_id()
-	if id != "" and _overlaps_other(id):
-		_working_offsets[id] = _kb_start_offset
-		if mode == Mode.CONTROLS:
-			_working_sizes[id] = _kb_start_size
-		_apply_preview_offsets()
-
-
-func _overlaps_other(piece_id: String) -> bool:
-	var r := piece_rect(piece_id)
-	if r.size == Vector2i.ZERO:
-		return false
-	var others := _piece_ids.duplicate()
-	# Las piezas fijas no se editan, pero tampoco se pueden tapar.
-	if mode == Mode.CONTROLS:
-		others.append_array(TouchLayout.FIXED_PIECE_IDS)
-	if mode != Mode.FPS and _bar.blocked_rects().any(
-			func(blocked: Rect2) -> bool: return blocked.intersects(Rect2(r))):
-		return true
-	for other_id: String in others:
-		if other_id == piece_id:
-			continue
-		var other_r := piece_rect(other_id)
-		if other_r.size != Vector2i.ZERO and r.intersects(other_r):
-			return true
-	return false
 
 
 func _on_button_chosen(button_id: String) -> void:
@@ -796,6 +752,33 @@ func _bar_center() -> Vector2i:
 	return center
 
 
+## Medio, arriba o abajo: donde la barra tape menos las piezas (A559). A
+## igualdad, en ese orden.
+func _place_bar() -> void:
+	var safe := ScreenMode.safe_rect(view_size)
+	var pieces: Array[Rect2] = []
+	for id in _piece_ids:
+		pieces.append(Rect2(piece_rect(id)))
+	if mode == Mode.CONTROLS:
+		for id: String in TouchLayout.FIXED_PIECE_IDS:
+			pieces.append(Rect2(_preview_touch.piece_rect(id)))
+	var middle := _bar_center()
+	@warning_ignore("integer_division")
+	var half := (_bar.height() + 1) / 2
+	var best := middle
+	var best_area := INF
+	for y: int in [middle.y, safe.position.y + BAR_EDGE_MARGIN + half, safe.end.y - BAR_EDGE_MARGIN - half]:
+		_bar.layout(Vector2i(middle.x, y))
+		var area := 0.0
+		for covered in _bar.occupied_rects():
+			for piece in pieces:
+				area += covered.intersection(piece).get_area()
+		if area < best_area:
+			best = Vector2i(middle.x, y)
+			best_area = area
+	_bar.layout(best)
+
+
 func _load_working_offsets() -> void:
 	_piece_ids.clear()
 	_base_rects.clear()
@@ -830,9 +813,6 @@ func _load_working_offsets() -> void:
 				base = hl.group_base_rect(hud_layout_name, id, view_size) if hl != null else Rect2i()
 			_base_rects[id] = base
 			_working_offsets[id] = TouchLayout.clamp_offset(base, _settings.hud_offset(aspect, hud_layout_name, id), bounds)
-
-	_kb_start_offset = working_offset(selected_piece_id())
-	_kb_start_size = working_piece_size(selected_piece_id())
 
 
 func _apply_preview_offsets() -> void:
@@ -870,6 +850,11 @@ func _refresh_visuals() -> void:
 		_frames_drawer.sync_hd(OVERLAY_LAYER * 2, aux_texts, mode == Mode.CONTROLS)
 
 	_bar.show_focus(selected_button if focus_in_buttons else -1)
+	# La barra no estorba mientras se mueve o se cambia el tamaño. Con el
+	# contador se queda en la mitad que su campo deja libre.
+	_bar.visible = not (_dragging or _resizing or _pinching)
+	if _bar.visible and mode != Mode.FPS:
+		_place_bar()
 
 	if _preview_touch != null:
 		_preview_touch.cover_rects = _ui_rects()

@@ -248,7 +248,6 @@ func visible_parts() -> Array:
 			"y": arrow.hotspot_y(),
 			"shown": active,
 		})
-	out.append({"key": base, "id": id, "x": x, "y": y, "shown": active})
 	if mask_id >= 0:
 		out.append({
 			"key": "arrowmask_%d" % base,

@@ -1568,6 +1568,17 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 | Regla del port (A549) | Dónde | Decide |
 |---|---|---|
 | `roll_friction` es `ROLL_FRICTION` (6) fuera del agua y `UW_ROLL_FRICTION` (3) bajo ella, igual en forma normal, Super y con zapatillas (Sonic 3 & Knuckles). | `port/engine/simulation/player/moves/player_speeds.gd` | - [x] Zuy |
+## A559: MOVE CONTROLS deja poner y agrandar los controles con libertad (2026-12-30)
+
+Defecto del port: el editor devolvía la pieza al inicio del gesto si al soltarla tocaba otra pieza, la pausa o la barra. Sustituye la regla de A78 y A87 (nada se solapa).
+
+| Regla del port (A559) | Dónde | Decide |
+|---|---|---|
+| Lo que se suelta se queda, con su tamaño. El único límite es la zona de controles; junto a un borde la pieza crece hacia dentro. Vale para MOVE CONTROLS, MOVE HUD y el contador. | `port/menus/options/layout_editor.gd` | - [x] Zuy |
+| La barra se esconde mientras se arrastra o se cambia el tamaño y vuelve al medio, arriba o abajo, donde menos tape las piezas. Sus botones ganan a las piezas. | `port/menus/options/layout_editor.gd` | - [x] Zuy |
+| Piezas encimadas: en el editor gana la elegida y, si no, la de centro más cercano; en el nivel, la pausa y, si no, la de centro más cercano. | `layout_editor.gd`, `touch_controls.gd` | - [x] Zuy |
+| El tirador se toca en 32 px hacia fuera de la pieza. El cuadro dibujado siempre cambia el tamaño; el resto de la zona cede ante otra pieza cuyo centro quede más cerca. | `layout_editor.gd`, `layout_editor_frames.gd` | - [ ] Orquestador |
+
 ## A551: celdas de colisión con solidez mixta que forman un piso seguido (2026-12-30)
 
 **Defecto del generador** (`tools/fusion/build_collision.py`): cuando una plataforma (`top_only`) y un sólido (`full`) coinciden en la misma celda de 16×16, `analyze_cell_16x16` la descartaba entera con motivo `solidez_mixta_full_y_top_only`. En Wood Works 1 `(13408, 1762)` (plataforma `Active 79` + `Backdrop 74`) eso abría un hueco de 16 px; Sonic en bola caía 3 ticks al aire y se ponía de pie al aterrizar. La regla de aterrizar no se cambia.
@@ -1593,4 +1604,30 @@ Las Super Formas ruedan con el mismo freno que la forma normal: `ROLL_FRICTION` 
 | Del port | Cada tipo conserva su fase de creación (ticks 60, 66, 72 y 78), repartidos en ese orden a 50 Cos, 50 Sin, 100 Cos y 100 Sin. La posición sale del reloj del nivel. | - [ ] Orquestador |
 | Del original (#805) | Bajo el agua, saltar desde un agarre, una barra o una rueda da −3,6 px/tick. El port daba siempre −6. | - [x] Corregido en A555 |
 | ESTIMADO | Solape por rectángulo de 30×9 (Fusion usa máscaras). | - [ ] Orquestador |
+## A552: Peak Panic 2: rueda de madera de x 21080 sin mitad izquierda sólida en capa B (2026-12-30)
+
+**Defecto del original** (frame 12, `Peak Panic Act 2`): la rueda de madera de x 21080 a 21240, y 3909 a 4162 usa `Active 87` (handle 1698, imagen 7463, `(21080, 3757)`) como sólido de capa A, pero en la mitad izquierda con el riel de salida (`(21080, 4003)`, imagen 2926) pusieron `Active 67` (handle 1661, sin calificadores) tanto en la capa 1 como en la capa 3, en lugar de `Active 12` (sólido de capa B como en la rueda de `(21812, 4405)`) o `Active 17` (como en la rueda de `(26298, 4443)`). Al cruzar `LayerChange_Switch (21097, 4113)` Sonic pasaba a capa B y caía en vacío hacia la izquierda.
+
+**Corrección en el port** (reglas 5 y 11b): `tools/fusion/build_collision.py` admite `instance_overrides` por `(handle, x, y, frame_layer)` sin nombrar la zona ni el objeto. En `tools/fusion/peak_panic_collision_objects.json` (frame 12) solo la instancia de `Active 67` en `(21080, 4003)` capa 1 se trata como `static_solid` de capa `B`; las copias de capa 3 siguen sin colisión. El dibujo no cambia.
+
+**Diff en `port/assets/peak_panic/collision/act2.json`:** 0 celdas en capa A; 122 celdas en capa B dentro de x `[21072, 21344]`, y `[4000, 4160]`. Las otras ruedas (`(21812, 4405)` y `(26298, 4443)`) quedan intactas.
+
+**Revisión de otros `LayerChange_Switch` en Peak Panic 1/2 y Wood Works 1/2:**
+- Copia sin calificadores en capa de colisión con la misma imagen que un sólido de capa A/B: único otro caso `Active 60` (`handle=1417`, img 2931) en Peak Panic 2 `(17585, 4454)` capa 2, pero ahí sí existe el sólido `Active 14` (`handle=1432`, `[14, 18]`) en capa 1 en la misma coordenada.
+- En Wood Works 1 hay tres cambiadores con cobertura asimétrica en `r=160` que no se modifican: `(9842, 1288)` (`Aonly=85, Bonly=2`), `(10248, 1396)` (`Aonly=18, Bonly=0`, aunque `both=231` y tiene `Active 110` `[14, 18]` en `(10277, 1253)` solapado con capa A) y `(9599, 1830)` (`Aonly=0, Bonly=17`). En Peak Panic 1 y Wood Works 2 todos los `LayerChange_Switch` tienen pista en ambas capas en `r=160`.
+## A553: Peak Panic 2, el Spin Dash se deshace en el giro (2026-12-30, sin reproducir)
+
+Vídeo de Zuy (APK de `f7391856`): tras un Spin Dash hacia la izquierda desde x 20858, Sonic baja la pared derecha del giro y en la curva de abajo, hacia `(20916, 4185)`, corre sin haber recibido golpe. **No se ha repetido y el motor no se cambia.**
+
+**Probado sin fallos:**
+- Spin Dash desde el suelo con x 20846..20900 y 1 a 4 cargas (216 casos, nivel completo); velocidades de 8 a 12 px/tick (232); 2048 bajadas de la pared derecha en la capa A.
+- En bola a 2048, 2560 y 3072 desde `(20858, 4203)` en las capas A y B.
+- Llegada como Zuy (nivel completo, escudo de fuego): caída en x 21000..21160, y 3990..4100, capa A o B; acercamiento andando; 1 a 8 cargas (también a tope y con cargas a medio decaer); izquierda 5 a 40 ticks después de pasar lo alto. 121 Spin Dash; en las dos últimas tandas, que lo cuentan, 78 de 79 pasan por lo alto. Ninguno pierde la bola.
+- No hay objetos sólidos dentro del giro ni junto a la curva (solo anillos, el cambiador de capa de arriba, un monitor a la izquierda y un cangrejo encima).
+- `Peak Panic 2` no tenía celdas mixtas (A551), y su colisión no cambia entre `f7391856` y este cambio.
+- El cambiador de `(20845, 3939)` pasa a la capa A en lo alto, así que la bajada usa la capa con curva aunque se llegue en la capa B.
+
+**Sin probar:** giros previos en la misma partida, el estado que deja la tabla de nieve y el tamaño de vista del teléfono distinto de 533×240.
+
+**Qué grabar en el teléfono para cazarlo:** un registro circular de los últimos 300 ticks, por jugador, que se guarde cuando `rolling` pase a `false` con `|gsp| > 256`: tick, `x_sub`, `y_sub`, `gsp`, `xsp`, `ysp`, `ground_angle`, `collision_layer_index`, `grounded`, `rolling`, `jumping`, `move_lock`, los dos `_angle_slots` y la entrada. Con eso se ve si hubo despegue (`player_terrain.gd`, `_angle_pos_in` o `_try_other_quadrant`) y se repite desde el mismo subpíxel.
 

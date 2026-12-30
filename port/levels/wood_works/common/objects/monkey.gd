@@ -77,10 +77,15 @@ func body_box() -> Rect2i:
 	return Rect2i(body_x - hx, body_y - C.MONKEY_BODY_HOT_Y, C.MONKEY_BODY_W, C.MONKEY_BODY_H)
 
 
+func draw_range_x() -> Vector2i:
+	var reach := int(C.MONKEY_BODY_RADIUS) + C.MONKEY_BODY_W
+	return Vector2i(spawn_x - reach, spawn_x + reach)
+
+
 func visible_parts() -> Array:
 	var base := get_instance_id()
-	var parts: Array = [{"key": base, "id": id, "x": x, "y": y, "shown": active}]
-	var show_monkey := active and not dead and in_range
+	var parts: Array = []
+	var show_monkey := active and not dead and near_view
 	for i in _arms.size():
 		var a: Array = _arms[i]
 		parts.append({"key": "mk_arm_%d_%d" % [base, i], "handle": int(a[0]),
@@ -107,14 +112,12 @@ func step(level: Node) -> void:
 	if dead:
 		return
 	var target := nearest_player(level)
-	if target == null:
-		in_range = false
-		return
-	var dx := absi(x - target.pixel_x())
-	var dy := absi(y - target.pixel_y())
-	in_range = dx < C.MONKEY_RANGE_X and dy < C.MONKEY_RANGE_Y
-	_update_stretch(dx, dy, underwater)
-	if in_range:
+	in_range = near_view
+	if target != null:
+		var dx := absi(x - target.pixel_x())
+		var dy := absi(y - target.pixel_y())
+		_update_stretch(dx, dy, underwater)
+	if near_view:
 		_place_parts()
 		_check_players(level)
 
@@ -159,8 +162,6 @@ func _check_players(level: Node) -> void:
 	var body_pos := Vector2i(body_x, body_y)
 	for p: Player in level.players:
 		if p.dead or p.gone:
-			continue
-		if absi(x - p.pixel_x()) >= C.MONKEY_RANGE_X or absi(y - p.pixel_y()) >= C.MONKEY_RANGE_Y:
 			continue
 		if not LevelTriggers.character_sensor_box(p).intersects(box):
 			continue

@@ -270,5 +270,12 @@
       "Active object 6": {"target": "objects", "kind": "scenery", "params": {"behavior": "eggman_vehicle_part"}, "reason": "Orbita durante el jefe (A2 #2323-#2337); sin confirmar"},
       "Active object 13": {"target": "objects", "kind": "scenery", "params": {"behavior": "rotor_hub"}, "reason": "Eje del rotor que cae al agotarse (A2 #268-#285)"}
     }
+  },
+  "hidden_decor_handles": {
+    "14": {
+      "2056": "Active 71: máscara del tobogán de madera doble (calificador 61), oculta por evento A2 #145",
+      "2109": "Active 72: máscara del tobogán de madera doble (calificador 61), oculta por evento A2 #145",
+      "2166": "Active 63: máscara del tobogán de madera doble (calificador 61), oculta por evento A2 #145"
+    }
   }
 }
