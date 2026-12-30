@@ -2,6 +2,7 @@ extends RefCounted
 ## A567: EFFECT HUD STYLE en Options, en la pausa y en MOVE HUD.
 
 const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
+const PAUSE_HELPERS := preload("res://engine/tests/test_a218_opciones_pausa_tactil.gd")
 const TEST_CONFIG := "user://test_a567_settings.cfg"
 const VIEW := Vector2i(427, 240)
 const STYLE := UserSettings.EffectHudStyle
@@ -174,6 +175,144 @@ func test_move_hud_con_los_tres_estilos() -> Variant:
 			editor.free()
 		_restore(state)
 	return true if error == "" else error
+
+
+func test_con_un_personaje_sale_sin_hud_style() -> Variant:
+	var error := ""
+	for mobile: bool in [false, true]:
+		var state := _isolate(mobile)
+		UserSettings.playable_character_count = 1
+		for style: int in [STYLE.CLASSIC, STYLE.COMPACT]:
+			UserSettings.active().effect_hud_style = style as UserSettings.EffectHudStyle
+			var lists := _video_lists(mobile)
+			for menu: String in lists:
+				var ids: Array[String] = lists[menu]
+				if ids.has("hud_style") or not ids.has(ROW) or ids.has(SUB) != (style == STYLE.COMPACT):
+					error = "%s, estilo %d: %s" % [menu, style, ids]
+		_restore(state)
+	return true if error == "" else error
+
+
+## Cambios que recorren los tres estilos en los dos sentidos.
+const STEPS: Array = [
+	[1, STYLE.COMPACT], [1, STYLE.NO_HUD], [1, STYLE.CLASSIC],
+	[-1, STYLE.NO_HUD], [-1, STYLE.COMPACT], [-1, STYLE.CLASSIC],
+]
+
+
+static func test_options_reconstruye_la_lista() -> Variant:
+	var error := ""
+	for mobile: bool in [false, true]:
+		var state := _isolate(mobile)
+		var s := UserSettings.active()
+		var opt: OptionsScreen = load("res://menus/options/options_screen.tscn").instantiate()
+		opt.auto_step = false
+		opt.auto_change_scene = false
+		opt.setup(Vector2i(320, 240), mobile, s, TEST_CONFIG)
+		var view := opt.touch_view()
+		var row := -1
+		var scrolled := 0.0
+		if mobile:
+			view.set_cursor(ROW)
+			scrolled = view.scroll_position()
+			if scrolled <= 0.0:
+				error = "táctil sin desplazamiento que conservar"
+		else:
+			var rows := _video_lists(false)["options"] as Array[String]
+			row = rows.find(ROW)
+			opt.selected_row = row
+			opt.focus_in_tabs = false
+		var scroll := opt.scroll_offset
+		for step: Array in STEPS:
+			if mobile:
+				view.row_stepped.emit(ROW, step[0])
+			else:
+				opt.classic_view().cursor_requested.emit(step[0], 0)
+			var compact: bool = step[1] == STYLE.COMPACT
+			var tag := "%s estilo %d" % ["táctil" if mobile else "clásica", step[1]]
+			if s.effect_hud_style != step[1]:
+				error = "%s: quedó %d" % [tag, s.effect_hud_style]
+			elif mobile:
+				var want := minf(scrolled, view.max_scroll())
+				if view.row_ids().has(SUB) != compact or view.cursor_id() != ROW \
+						or not is_equal_approx(view.scroll_position(), want):
+					error = "%s: filas %s, cursor %s, desplazamiento %s (%s)" % [
+							tag, view.row_ids(), view.cursor_id(), view.scroll_position(), want]
+			elif (opt.classic_view().find_child("Row_" + SUB, true, false) != null) != compact \
+					or opt.selected_row != row or opt.scroll_offset != scroll:
+				error = "%s: fila %d (%d), desplazamiento %d (%d)" % [
+						tag, opt.selected_row, row, opt.scroll_offset, scroll]
+		opt.free()
+		_restore(state)
+	return true if error == "" else error
+
+
+static func test_pausa_reconstruye_la_lista() -> Variant:
+	var error := ""
+	for mobile: bool in [false, true]:
+		var state := _isolate(mobile)
+		var s := UserSettings.active()
+		var menu: PauseMenu = PAUSE_HELPERS._pause_menu(VIEW, mobile)
+		var panel: PauseOptionsPanel = null
+		var view: OptionsTouchView = null
+		var row := -1
+		var scrolled := 0.0
+		if mobile:
+			panel = PAUSE_HELPERS._open_touch_options(menu)
+			view = panel.touch_view()
+			view.set_cursor(ROW)
+			scrolled = view.scroll_position()
+		else:
+			menu.open()
+			menu.handle_input(PAUSE_HELPERS._key(KEY_DOWN))
+			menu.handle_input(PAUSE_HELPERS._key(KEY_ENTER))
+			panel = menu.options_panel() as PauseOptionsPanel
+			row = panel.row_ids().find(ROW)
+			for _i in row:
+				menu.handle_input(PAUSE_HELPERS._key(KEY_DOWN))
+		var scroll := panel.scroll_offset
+		for step: Array in STEPS:
+			if mobile:
+				view.row_stepped.emit(ROW, step[0])
+			else:
+				menu.handle_input(PAUSE_HELPERS._key(KEY_RIGHT if step[0] > 0 else KEY_LEFT))
+			var compact: bool = step[1] == STYLE.COMPACT
+			var tag := "pausa %s estilo %d" % ["táctil" if mobile else "clásica", step[1]]
+			if s.effect_hud_style != step[1]:
+				error = "%s: quedó %d" % [tag, s.effect_hud_style]
+			elif panel.row_ids().has(SUB) != compact:
+				error = "%s: filas %s" % [tag, panel.row_ids()]
+			elif mobile:
+				var want := minf(scrolled, view.max_scroll())
+				if view.cursor_id() != ROW or not is_equal_approx(view.scroll_position(), want):
+					error = "%s: cursor %s, desplazamiento %s (%s)" % [
+							tag, view.cursor_id(), view.scroll_position(), want]
+			elif panel.selected_row != row or panel.scroll_offset != scroll \
+					or not panel.option_row(ROW).visible:
+				error = "%s: fila %d (%d), desplazamiento %d (%d)" % [
+						tag, panel.selected_row, row, panel.scroll_offset, scroll]
+		menu.free()
+		GameAudio.shared().stop_all()
+		_restore(state)
+	return true if error == "" else error
+
+
+static func test_done_con_no_hud_guarda_el_sitio_de_los_efectos() -> Variant:
+	var state := _isolate()
+	var s := UserSettings.active()
+	var aspect := ScreenMode.aspect_for_width(VIEW.x)
+	s.set_hud_offset(aspect, HudLayout.PC, "effects", Vector2i(-7, 5))
+	s.effect_hud_style = STYLE.NO_HUD
+	var editor := _editor(HudLayout.PC)
+	editor.reset_positions()
+	editor.done()
+	editor.free()
+	s.save_to(TEST_CONFIG)
+	var loaded := UserSettings.new()
+	loaded.load_from(TEST_CONFIG)
+	var saved := loaded.hud_offset(aspect, HudLayout.PC, "effects")
+	_restore(state)
+	return true if saved == Vector2i(-7, 5) else "quedó %s" % saved
 
 
 func test_cabe_en_las_dos_vistas() -> Variant:

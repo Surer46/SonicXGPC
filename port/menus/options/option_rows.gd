@@ -31,12 +31,11 @@ static func _append_fps_rows(rows: Array[Dictionary], settings: UserSettings) ->
 		rows.append({"id": ROW_MOVE_FPS, "label": "MOVE", "type": "move_fps", "sub": true})
 
 
-## HUD STYLE y EFFECT HUD STYLE (A567), solo con varios personajes jugables.
-## POSITION solo existe con la fila compacta.
+## HUD STYLE, solo con varios personajes jugables, y EFFECT HUD STYLE (A567),
+## siempre. POSITION solo existe con la fila compacta.
 static func _append_hud_rows(rows: Array[Dictionary], settings: UserSettings) -> void:
-	if not UserSettings.has_multiple_playable_characters():
-		return
-	rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
+	if UserSettings.has_multiple_playable_characters():
+		rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
 	rows.append({"id": ROW_EFFECT_HUD, "label": "EFFECT HUD STYLE", "type": "cycle"})
 	var current := settings if settings != null else UserSettings.active()
 	if current.effect_hud_style == UserSettings.EffectHudStyle.COMPACT:

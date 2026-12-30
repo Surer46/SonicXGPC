@@ -498,11 +498,10 @@ func _refresh() -> void:
 		pause_button.rect = Rect2i(safe.position + layouts.position_of(layout_name, "pausa", view), pause_size)
 
 	# Al final: la fila compacta se aparta de todo lo anterior.
-	_refresh_effects(safe, off_stats, off_effects, panel.texture)
+	_refresh_effects(safe, off_stats, off_effects)
 
 
-func _refresh_effects(safe: Rect2i, off_stats: Vector2i, off_effects: Vector2i,
-		panel_texture: Texture2D) -> void:
+func _refresh_effects(safe: Rect2i, off_stats: Vector2i, off_effects: Vector2i) -> void:
 	var view := safe.size
 	match EffectHud.style():
 		UserSettings.EffectHudStyle.NO_HUD:

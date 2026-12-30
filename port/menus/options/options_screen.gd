@@ -835,7 +835,7 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	if row_id == OptionRows.ROW_INTERFACE:
 		rebuild_tabs()
 		_select_interface_row()
-	elif row_id == OptionRows.ROW_FPS_COUNTER:
+	elif row_id in [OptionRows.ROW_FPS_COUNTER, OptionRows.ROW_EFFECT_HUD]:
 		# POSITION entra o sale; la fila elegida, encima de ella, no se mueve.
 		rebuild_tabs()
 	else:
