@@ -161,6 +161,66 @@ Medida (`comparar_giros.gd -- dibujo`), en una ventana de 128 px centrada en cad
 - **Control:** en el defecto ya conocido de A524 (no está entre los 16), al aplicar la corrección «suelto» baja de 30/323 a 16/302 y «ángulo» de 1/22 a 0/22; son cambios pequeños.
 - **Límite:** solo se miraron los 16 sitios ★. Las curvas de 16 a 64 px de la lista no se compararon.
 
+## Las 6 curvas bien hechas, con un jugador (A539)
+
+**En el nivel real fallan 10 de las 355 llegadas que entran en estas curvas**, en PP1, PP2 y WW2. FF2 y WW1 no fallan. Son tres causas distintas y ninguna es de la colisión dibujada. No se cambió el motor ni los assets.
+
+| Sitio | Recorridos con fallo medidos | Se pasa por el punto | Alcanzables | Llegadas que entran | Fallan en el nivel real |
+|---|---|---|---|---|---|
+| FF2 (7536,336) | 14 | 12 | 0 | 24 | 0 |
+| FF2 (8880,1008) | 8 | 8 | 0 | 72 | 0 |
+| PP1 (7664,1264) | 14 | 14 | 6 | 48 | **6** |
+| PP2 (17712,4560) | 13 | 1 | 1 | 91 | **2** |
+| WW1 (5232,784) | 1 | 1 | 0 | 4 | 0 |
+| WW2 (6960,1744) | 16 | 15 | 2 | 116 | **2** |
+| **Total** | **66** | **51** | **9** | **355** | **10** |
+
+- **Llegadas:** nivel completo con sus objetos, jugador invencible, salida desde el suelo a 300, 450, 700 y 1000 px de la caja del giro, capas A y B (luego mandan los cambiadores), a 6, 8, 10, 12, 14 y 16 px por tick, corriendo y rodando. La velocidad es la de la salida, no la de entrada al giro. Escena nueva por punto de salida.
+- **Alcanzable:** una llegada pasa a 16×8 px del punto, en la misma capa y sentido y con el ángulo del fallo (±22°).
+- **Límite:** «no alcanzado» quiere decir que no lo alcanzó ninguna de estas llegadas. No se probaron caídas desde otras alturas ni recorridos con saltos o frenadas.
+- PP2 tiene además 6 llegadas que pierden velocidad de golpe en (17577,4752): es el muelle rojo `RedSpring_Right` (17533,4754), no un fallo.
+
+### Recorridos medidos (sin objetos)
+
+Todos fallan con el método actual. «C» es corriendo y «R» rodando.
+
+| Sitio | Salida y capa | Sentido | Velocidades | Fallo y punto | ¿Se llega jugando? |
+|---|---|---|---|---|---|
+| FF2a | (7528,321) A y B | +1 | R 6 a 16 | se clava (7528,326), tick 0 | No: ahí el jugador sube con ángulo de pared (192), no 0 |
+| FF2a | (7528,321) A y B | −1 | C 14 | se clava (7528,321), tick 0 | No: el túnel solo va a la derecha |
+| FF2b | (8888,1017) A y B | +1 | R 10 a 16 | se suelta (8888,1022), tick 0 | No: mismo caso, ángulo 0 dentro del tubo |
+| PP1 | (7584,1423) A y B | +1 | C 6 y 10, R 8 | se suelta (7677,1257) y (7682,1255) | **Sí** |
+| PP1 | (7744,1397) A y B | +1 | R 6, 10, 12, 14 | se clava (7757 a 7767, 1370 a 1395), ticks 1 a 4 | No: arranca dentro del cuenco con ángulo 0 |
+| PP2 | (17709,4435) A | −1 | R 16 | se clava (17711,4742) | **Sí**, pero en el nivel pasa |
+| PP2 | (17709,4565) A | −1 | C 10 y 16, R 6 a 16 | se clava (17693 a 17709, 4558 a 4565), ticks 0 a 2 | No: apoyo plano en el cruce del 8 |
+| PP2 | (17709,4592) B | +1 | C 6 y 16, R 6 y 16 | se clava (17678,4516) y (17777 a 17781, 4559 a 4564) | No en las llegadas probadas |
+| WW1 | (5026,878) A | +1 | C 16 | se clava (5227,783) | No: se pasa por el punto con otro ángulo |
+| WW2 | (6784,1053) A y B | +1 | C 6 | se suelta (6931,1099) | **Sí** (capa B), pero en el nivel pasa |
+| WW2 | (6984,1255) B | −1 | C 10 y 14, R 8 a 16 | se clava (6942 a 6964, 1204 a 1255), ticks 2 a 4 | No: arranca con ángulo 0 dentro de la curva |
+| WW2 | (6984,1789) B | −1 | C 8 a 16, R 8 a 16 | se clava (6942 a 6964, 1737 a 1789), ticks 2 a 5 | Solo (6952,1746), y en el nivel pasa |
+
+### Causas en el nivel real
+
+| Causa | Llegadas que fallan | Tick exacto |
+|---|---|---|
+| **1. Hacerse bola a la fuerza en una pared** | WW2, 2: salida (7388,2257), −1, C 8, capas A y B | Tick 95, ángulo 83 (pared izquierda), capa B, en (7023,2059): `curved_tube.gd:82` llama a `start_rolling`, que baja el centro 5 px en **y** como en Sonic 2. En una pared eso separa al jugador del suelo. Tick 96: sensores en (7013,2050) y (7013,2064) con distancia 9 y 18, más que el tope 7: se suelta. Las llegadas que entran ya rodando pasan. |
+| **2. Diagonal exacta (ángulo 160) en un lomo** | PP1, 6: salidas (7380,1378) con C 8 y (7230,1378) con C 8 y 10, capas A y B | Tick 67: en modo pared derecha, sensores a −2 y 16, ángulo 160 en (7677,1257). Tick 68 (87 u 85 desde la otra salida): `round_quadrant(160)` cambia a modo techo, los sensores en (7683,1232) y (7665,1232) dan 16, más que el tope 8: se suelta. A 12 px por tick la misma curva se recorre entera. |
+| **3. Aterrizaje a 14 o 16 px por tick sobre el exterior del giro** | PP2, 2: salida (17134,4420), +1, A con R 16 y B con C 14 | Aterrizan con ángulo 0. **B:** tick 37, desde (17652,4484), el sensor de empuje toma la cuesta por un muro y `curves_ahead` no la reconoce porque el ángulo sigue en 0. **A:** tick 34, el paso de 16 px cruza la banda fina (sensor delantero a distancia 28, trasero a 0 con ángulo 216); tick 35, el delantero queda a −16 y se detiene. |
+
+### Correcciones propuestas (no aplicadas)
+
+`alcanzables.gd ... probar` las imita desde fuera del motor, así que las cifras son una estimación de lo que haría la implementación.
+
+| Causa | Corrección general | Recorridos que cambian en estas 6 curvas |
+|---|---|---|
+| 1 | Cuando un **objeto** fuerza el rodar (tubo curvo, túnel), mover el centro hacia el suelo según el modo, no en y. El rodar normal no cambia. | Nivel real: WW2 2 → 0. Sin otros cambios. |
+| 2 | Si el tick deja en el aire justo en una diagonal exacta, repetirlo con el modo del tick anterior. | Nivel real: PP1 6 → 0. Medidos: PP1 14 → 8, WW2 16 → 14. |
+| 3 | En el primer tick en suelo tras aterrizar, y al pararse en seco, recorrer el tick en pasos de 2 px y aceptarlo si no se hunde, no se suelta y no sube más de 5 px de golpe. | Nivel real: PP2 2 → 0 (las paradas del muelle pasan de 6 a 2 porque cambian las trayectorias). Medidos: PP2 13 → 11, pero **aparecen 3 fallos nuevos**, todos en salidas no alcanzables. |
+
+- La corrección 1 es la más segura. La 2 cambia una regla de Sonic 2: aplicarla solo cuando el paso normal ya ha fallado.
+- La 3 no está lista: hay que medirla en los 253 giros antes de decidir.
+- Ninguna se midió fuera de estas 6 curvas.
+
 ## Repetir la medida
 
 ```
@@ -169,6 +229,9 @@ godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- su
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- resumen <carpeta>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- ver <acto> <x> <y> <capa>
 godot --headless --path port --script <ruta>/tools/giros/comparar_giros.gd -- dibujo
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- medidos <sitio> [probar]
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- real <sitio> [probar]
+godot --headless --path port --script <ruta>/tools/giros/alcanzables.gd -- traza <sitio> <x> <y> <capa> <dir> <v> <rodando> [desde] [hasta] [px]
 ```
 
-Actos: `ff1 ff2 pp1 pp2 ww1 ww2`. Los giros se reparten en 2 partes (Final Fall) o 3 (los demás); cada una tarda de 15 a 95 segundos.
+Sitios de `alcanzables.gd`: `ff2a ff2b pp1 pp2 ww1 ww2`. Actos: `ff1 ff2 pp1 pp2 ww1 ww2`. Los giros se reparten en 2 partes (Final Fall) o 3 (los demás); cada una tarda de 15 a 95 segundos.
