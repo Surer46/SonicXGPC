@@ -13,6 +13,7 @@ enum HudStyle { PLUS, CLASSIC }
 enum AnimationStyle { SMOOTH, CLASSIC }
 enum CameraStyle { SONIC_CD, STATIC }
 enum BackgroundStyle { ORIGINAL, REMAKE }
+enum SpriteStyle { CLASSIC, REMAKE }
 enum DoomsdayForm { HYPER, SUPER }
 ## Qué interfaz de menús usar con un mando en el móvil (A221).
 enum InterfaceMode { AUTO, TOUCH, CLASSIC }
@@ -44,6 +45,7 @@ const KEY_HUD_STYLE := "hud_style"
 const KEY_ANIMATION := "animation"
 const KEY_CAMERA := "camera"
 const KEY_BACKGROUND_STYLE := "background_style"
+const KEY_SPRITE_STYLE := "sprite_style"
 const KEY_DOOMSDAY_FORM := "doomsday_form"
 const KEY_SUPER_STARS := "super_stars"
 const KEY_SUPER_CANCEL := "super_cancel"
@@ -85,6 +87,10 @@ const BACKGROUND_STYLE_NAMES := {
 	"original": BackgroundStyle.ORIGINAL,
 	"remake": BackgroundStyle.REMAKE,
 }
+const SPRITE_STYLE_NAMES := {
+	"classic": SpriteStyle.CLASSIC,
+	"remake": SpriteStyle.REMAKE,
+}
 
 ## Definición ordenada de las acciones reasignables (CONTROLS).
 const CONTROL_SLOTS := [
@@ -122,6 +128,7 @@ var hud_style: HudStyle = HudStyle.PLUS
 var animation: AnimationStyle = AnimationStyle.CLASSIC
 var camera: CameraStyle = CameraStyle.SONIC_CD
 var background_style: BackgroundStyle = BackgroundStyle.ORIGINAL
+var sprite_style: SpriteStyle = SpriteStyle.CLASSIC
 ## Forma en juego. No es una opción: la fija la partida al abrir un nivel (A334).
 var doomsday_form: DoomsdayForm = DoomsdayForm.HYPER
 var super_stars: bool = true
@@ -182,6 +189,10 @@ static func is_super_stars_enabled() -> bool:
 	return active().super_stars
 
 
+static func is_remake_sprites() -> bool:
+	return active().sprite_style == SpriteStyle.REMAKE
+
+
 static func sanitize_volume(value: int) -> int:
 	return clampi(value, MIN_VOLUME, MAX_VOLUME)
 
@@ -231,6 +242,7 @@ func reset_to_defaults() -> void:
 	animation = AnimationStyle.CLASSIC
 	camera = CameraStyle.SONIC_CD
 	background_style = BackgroundStyle.ORIGINAL
+	sprite_style = SpriteStyle.CLASSIC
 	doomsday_form = DoomsdayForm.HYPER
 	super_stars = true
 	super_cancel = false
@@ -484,6 +496,11 @@ func _load_game_from(cfg: ConfigFile) -> void:
 		if typeof(raw_bg) == TYPE_STRING and BACKGROUND_STYLE_NAMES.has(raw_bg):
 			background_style = BACKGROUND_STYLE_NAMES[raw_bg]
 
+	if cfg.has_section_key(SECTION_GAME, KEY_SPRITE_STYLE):
+		var raw_sprites: Variant = cfg.get_value(SECTION_GAME, KEY_SPRITE_STYLE)
+		if typeof(raw_sprites) == TYPE_STRING and SPRITE_STYLE_NAMES.has(raw_sprites):
+			sprite_style = SPRITE_STYLE_NAMES[raw_sprites]
+
 	if cfg.has_section_key(SECTION_GAME, KEY_SUPER_STARS):
 		var raw_super_stars: Variant = cfg.get_value(SECTION_GAME, KEY_SUPER_STARS)
 		if typeof(raw_super_stars) == TYPE_BOOL:
@@ -662,6 +679,8 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	cfg.set_value(SECTION_GAME, KEY_CAMERA, CAMERA_NAMES.find_key(camera))
 	cfg.set_value(SECTION_GAME, KEY_BACKGROUND_STYLE,
 			BACKGROUND_STYLE_NAMES.find_key(background_style))
+	cfg.set_value(SECTION_GAME, KEY_SPRITE_STYLE,
+			SPRITE_STYLE_NAMES.find_key(sprite_style))
 	cfg.set_value(SECTION_GAME, KEY_DOOMSDAY_FORM, DOOMSDAY_FORM_NAMES.find_key(doomsday_form))
 	cfg.set_value(SECTION_GAME, KEY_SUPER_STARS, super_stars)
 	cfg.set_value(SECTION_GAME, KEY_SUPER_CANCEL, super_cancel)

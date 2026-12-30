@@ -226,6 +226,7 @@ var _board_pose_target: Player = null
 var _board_pose_frame := -1
 var _board_pose_x := 0
 var _board_pose_y := 0
+var _remake_sprites := RemakeSprites.new()
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
@@ -245,6 +246,7 @@ func _init() -> void:
 func _ready() -> void:
 	_apply_animation_from_settings()
 	UserSettings.subscribe(self, _apply_animation_from_settings)
+	_remake_sprites.load_from_settings(skin.body_handle)
 	show_initial_pose()
 	# La escena aún puede orientar al jugador después de añadirlo al nivel
 	# (add_player y luego facing_left): se repite al acabar el montaje.
@@ -271,6 +273,8 @@ func tick() -> void:
 	if changed:
 		set_animation(next)
 	direction = direction_for(p, anim)
+	if _remake_sprites.refresh(p, data, object_handle, skin.body_anim(anim), direction):
+		_reset_edge_rest()
 	var d := current_direction()
 	if d == null:
 		return
@@ -321,6 +325,8 @@ func show_initial_pose() -> void:
 	set_animation(anim_for(p, -1, true))
 	_initial_pose = true
 	direction = direction_for(p, anim)
+	if _remake_sprites.refresh(p, data, object_handle, skin.body_anim(anim), direction):
+		_reset_edge_rest()
 	var d := current_direction()
 	if d == null:
 		return
@@ -395,6 +401,8 @@ func _prepare_draw() -> Player:
 			PlayerArt.keep(handle)
 		PlayerArt.keep(object_handle)
 		data = PlayerAnimationData.for_object(object_handle)
+		if _remake_sprites.enabled:
+			_remake_sprites.load_for(object_handle, data)
 	if p == null or data == null:
 		visible = false
 		z_index = 0
@@ -429,6 +437,7 @@ func set_animation(index: int) -> void:
 	frame_hold = 0
 	loops = 0
 	finished = false
+	_remake_sprites.reset_state()
 	_reset_edge_rest()
 
 
@@ -496,6 +505,8 @@ func _board_pose_for(p: Player, state: int) -> int:
 ## tiene, la 0 tal cual (anim 24: ya dibuja hacia la izquierda), sin voltear.
 ## null si la animación no existe en el objeto.
 func current_direction() -> PlayerAnimationData.Direction:
+	if _remake_sprites.active_dir != null:
+		return _remake_sprites.active_dir
 	if data == null:
 		return null
 	var index := skin.body_anim(anim)

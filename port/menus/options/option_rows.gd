@@ -152,9 +152,12 @@ static func build_tabs(
 		{"id": "animation", "label": "ANIMATION", "type": "cycle"},
 		{"id": "camera", "label": "CAMERA", "type": "cycle"},
 	])
-	if not in_game and _zone_playable("peak_panic"):
+	if not in_game:
+		if _zone_playable("peak_panic"):
+			game_rows.append(
+					{"id": "background_style", "label": "PEAK PANIC BG", "type": "cycle"})
 		game_rows.append(
-				{"id": "background_style", "label": "PEAK PANIC BG", "type": "cycle"})
+				{"id": "sprite_style", "label": "SPRITES", "type": "cycle"})
 	game_rows.append_array([
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
 		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},

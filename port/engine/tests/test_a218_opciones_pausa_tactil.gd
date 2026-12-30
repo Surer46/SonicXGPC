@@ -190,6 +190,7 @@ func test_pestanas_y_filas_identicas_a_options() -> Variant:
 				var expected_rows := opt.visible_row_ids().duplicate()
 				if tab_id == "game":
 					expected_rows.erase("background_style")
+					expected_rows.erase("sprite_style")
 				if expected_rows != panel.row_ids():
 					err += "filas distintas en %s (pads=%s): %s vs %s; " % [
 						tab_id, str(pads), str(expected_rows), str(panel.row_ids())
