@@ -322,9 +322,9 @@ const BODY_CLIP_MARGIN := 2
 ## A51: en _check_walls_on_ground, si la corrección de pared invierte xsp con
 ## más de esto en píxeles, Sonic está enterrado y no tocando una pared: xsp = 0.
 const WALL_PUSH_OUT_MAX_PX := 14
-## A198: subida máxima del suelo entre dos columnas de píxeles vecinas para que
-## siga siendo una superficie por la que se sube (unos 76°) y no una pared.
-## Menos que la altura del sensor de empuje sobre los pies (6 px rodando).
+## A496: cuánto puede subir una columna más que la anterior antes de contar como
+## escalón y no suelo por el que se sube: cerca de la vertical la curva supera
+## esto por columna, y un muro en llano salta de golpe.
 const MAX_CLIMB_PER_COLUMN := 4
 ## A507: paso corto con el que se repite un tick que se suelta o choca en una
 ## curva cerrada (4 px).
@@ -332,7 +332,7 @@ const TRACK_STEP_SUB := 4 * SUBPIXELS_PER_PIXEL
 ## A517: paso cuando el tick salió del techo (2 px): con 4 px el primer paso ya
 ## no pisa la parte convexa de la esquina del techo a la pared.
 ## A522: también es el segundo intento de una curva hacia dentro que con 4 px falla.
-const TRACK_FINE_STEP_SUB := 2* SUBPIXELS_PER_PIXEL
+const TRACK_FINE_STEP_SUB := 2 * SUBPIXELS_PER_PIXEL
 ## A507: giro máximo de la pista en un paso corto (unos 34°).
 const TRACK_MAX_TURN := 0x18
 ## A507: una curva hacia fuera solo se sigue si acaba más empinada que esto (45°).
