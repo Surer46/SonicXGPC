@@ -63,9 +63,8 @@ const TICKS_PER_SECOND := 60
 const TICKS_PER_MINUTE := 3600
 ## Por encima del decorado y los objetos.
 const HUD_LAYER := 10
-## Opacidad de los iconos de efecto apagados. La demo original usa 28/128, pero
-## sobre fondos claros se perdían entre la malla; 56/128 (44 %) lo eligió Zuy (A74).
-const EFFECT_OFF_ALPHA := 56.0 / 128.0
+## Opacidad de los iconos de efecto apagados (A74).
+const EFFECT_OFF_ALPHA := EffectHud.EFFECT_OFF_ALPHA
 
 ## Sobrescritura opcional de argumentos de línea de órdenes para pruebas
 ## (PackedStringArray o null para usar OS.get_cmdline_user_args()).
@@ -114,9 +113,14 @@ var time_node: Node2D = null
 var rings_node: Node2D = null
 var lives_node: Node2D = null
 
-## Barra de efectos: su fondo (marcador) y un Sprite2D por efecto, por "id".
-var effect_bar: HudPlate = null
-var effect_icons := {}
+## Grupo de efectos (A566) y, de su barra CLASSIC, el fondo y los iconos por "id".
+var effects: EffectHud = null
+var effect_bar: HudPlate:
+	get:
+		return effects.bar if effects != null else null
+var effect_icons: Dictionary:
+	get:
+		return effects.icons if effects != null else {}
 ## Desplazamientos temporales por grupo ("stats", "lives", "effects") para el
 ## editor de HUD (A78). Si está vacío se leen de UserSettings.active().
 var override_offsets: Dictionary = {}
@@ -125,6 +129,8 @@ var override_offsets: Dictionary = {}
 var suppress_hud_pause := false
 
 var _level: Node = null
+## Controles táctiles de la misma escena: su pausa es la que manda en móvil.
+var _touch: TouchControls = null
 var _panel_data: PlayerAnimationData = null
 var _icon_data: PlayerAnimationData = null
 ## Pieza -> Array[Texture2D] con sus dígitos 0..9.
@@ -226,17 +232,12 @@ func step_setup() -> bool:
 			rings_node = _new_field("Rings")
 			lives_node = _new_field("Lives")
 			pause_button = _new_plate("Pause", "pausa")
-			effect_bar = _new_plate("EffectBar", "barra")
-			for effect: Dictionary in layouts.data["efectos"]["iconos"]:
-				var id := str(effect["id"])
-				var sprite := _new_sprite(self, "Effect_%s" % id)
-				var tex := _load_texture(str(effect["textura"]))
-				if tex == null:
-					_setup_phase = SetupPhase.FAILED
-					return true
-				sprite.texture = tex
-				sprite.modulate = Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
-				effect_icons[id] = sprite
+			effects = EffectHud.new()
+			effects.name = "Effects"
+			add_child(effects)
+			if not effects.setup(layouts):
+				_setup_phase = SetupPhase.FAILED
+				return true
 			_setup_phase = SetupPhase.LAYOUT
 		SetupPhase.LAYOUT:
 			_blink_ticks = -1
@@ -342,7 +343,7 @@ func group_rect(group_id: String) -> Rect2i:
 						rect = gr if rect.size == Vector2i.ZERO else rect.merge(gr)
 			return rect
 		"effects":
-			return effect_bar.rect if effect_bar != null else Rect2i()
+			return effects.rect if effects != null else Rect2i()
 		_:
 			return Rect2i()
 
@@ -486,8 +487,6 @@ func _refresh() -> void:
 		_place_plate(plates[row], row, fields[row], view, off_stats)
 	_hide_time_without_clock()
 
-	_refresh_effects(view, off_effects)
-
 	var pause := layouts.piece(layout_name, "pausa")
 	var touch_owns_pause := suppress_hud_pause or TouchAvailability.should_show_controls()
 	pause_button.visible = bool(pause.get("visible", true)) and not touch_owns_pause
@@ -497,6 +496,81 @@ func _refresh() -> void:
 			pause_size = Vector2i(pause_button.texture.get_size())
 		# Fijo: no sigue al grupo de vidas en MOVE HUD.
 		pause_button.rect = Rect2i(safe.position + layouts.position_of(layout_name, "pausa", view), pause_size)
+
+	# Al final: la fila compacta se aparta de todo lo anterior.
+	_refresh_effects(safe, off_stats, off_effects, panel.texture)
+
+
+func _refresh_effects(safe: Rect2i, off_stats: Vector2i, off_effects: Vector2i,
+		panel_texture: Texture2D) -> void:
+	var view := safe.size
+	match EffectHud.style():
+		UserSettings.EffectHudStyle.NO_HUD:
+			effects.show_nothing()
+		UserSettings.EffectHudStyle.CLASSIC:
+			effects.show_bar(target, layouts.piece(layout_name, "barra"),
+					layouts.position_of(layout_name, "barra", view) + off_effects)
+		UserSettings.EffectHudStyle.COMPACT:
+			var side := UserSettings.active().effect_hud_side
+			var pause := _pause_rect()
+			var home := EffectHud.compact_home(layouts, side, safe,
+					layouts.position_of(layout_name, "placa_anillos", view) + off_stats,
+					(plates["score"] as HudPlate).rect.position.y, pause)
+			# off_effects ya trae el origen del área segura, que home no necesita.
+			effects.show_compact(target, safe, home + off_effects - safe.position,
+					_occupied_rects(pause), side == UserSettings.EffectHudSide.TOP_RIGHT,
+					_recolored_spike_panel())
+
+
+## Imagen del rótulo con anillos: de ella sale la púa de la fila compacta.
+func _recolored_spike_panel() -> Texture2D:
+	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
+	return _recolored_texture(_panel_data.get_direction(PANEL_ANIM_NORMAL, 0).textures[0],
+			str(CHARACTER_NAMES[who]))
+
+
+## Botón de pausa a la vista: el del HUD o el táctil, donde se dibuje de verdad.
+func _pause_rect() -> Rect2i:
+	if pause_button.visible:
+		return pause_button.rect
+	var touch := _touch_controls()
+	if touch == null:
+		return Rect2i()
+	# Oculto por la tarjeta de acto sigue contando: la fila no salta al acabar.
+	var hidden := not touch.visible \
+			and not (touch.suppressed and TouchAvailability.should_show_controls())
+	if hidden or not touch.is_button_visible(TouchControls.PAUSE_ID):
+		return Rect2i()
+	var sprite := touch.button_sprite(TouchControls.PAUSE_ID)
+	return _enclosing(sprite.get_transform() * sprite.get_rect())
+
+
+func _touch_controls() -> TouchControls:
+	if not is_instance_valid(_touch) and get_parent() != null:
+		for node: Node in get_parent().get_children():
+			if node is TouchControls:
+				_touch = node as TouchControls
+	return _touch if is_instance_valid(_touch) else null
+
+
+## Lo que la fila compacta no puede tapar.
+func _occupied_rects(pause: Rect2i) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	for row: String in ROW_PIECES:
+		var plate: HudPlate = plates[row]
+		if plate.visible:
+			# Las púas montan sobre la fila de encima, como en el rótulo.
+			var overlap := -EffectHud.compact_bounds(layouts).position.y
+			out.append(plate.rect.grow_individual(0, 0, 0, -overlap))
+	for area: Rect2i in [pause, group_rect("lives"), _enclosing(ScreenOverlay.shown_rect)]:
+		if area.has_area():
+			out.append(area)
+	return out
+
+
+static func _enclosing(area: Rect2) -> Rect2i:
+	var from := Vector2i(area.position.floor())
+	return Rect2i(from, Vector2i(area.end.ceil()) - from)
 
 
 ## Tamaño de vista del nivel para el HUD: hud_view_size() si existe, o
@@ -525,46 +599,7 @@ static func _target_int(p_target: Object, prop: String) -> int:
 
 ## Ids de los efectos que el jugador tiene activos. Solo lee su estado.
 static func active_effects(p: Object) -> Array[String]:
-	var out: Array[String] = []
-	if p == null:
-		return out
-	if not (p is Player):
-		return out
-	var pl := p as Player
-	match pl.shield:
-		PlayerHealth.SHIELD_NORMAL:
-			out.append("escudo")
-		PlayerHealth.SHIELD_FIRE:
-			out.append("escudo_fuego")
-		PlayerHealth.SHIELD_AQUA:
-			out.append("escudo_agua")
-		PlayerHealth.SHIELD_LIGHTNING:
-			out.append("escudo_rayo")
-	if pl.invincible:
-		out.append("invencible")
-	if pl.speed_shoes:
-		out.append("zapatillas")
-	if pl.feather:
-		out.append("pluma")
-	return out
-
-
-## Columna de iconos: los de los efectos activos encendidos, el resto apagados.
-func _refresh_effects(view: Vector2i, offset := Vector2i.ZERO) -> void:
-	var spec := layouts.piece(layout_name, "barra")
-	var at := layouts.position_of(layout_name, "barra", view) + offset
-	var width := int(spec["ancho"])
-	var step := int(spec["paso"])
-	var margin := int(spec["margen"])
-	var active := active_effects(target)
-	var slot := 0
-	for id: String in effect_icons:
-		var sprite: Sprite2D = effect_icons[id]
-		sprite.modulate = Color.WHITE if active.has(id) else Color(1.0, 1.0, 1.0, EFFECT_OFF_ALPHA)
-		var size := Vector2i(sprite.texture.get_size())
-		sprite.position = Vector2(at + Vector2i((width - size.x) / 2, margin + slot * step + (step - size.y) / 2))
-		slot += 1
-	effect_bar.rect = Rect2i(at, Vector2i(width, 2 * margin + slot * step))
+	return EffectHud.active_effects(p)
 
 
 ## La placa mide lo que dice la disposición y crece (a un lado o al otro) lo que
