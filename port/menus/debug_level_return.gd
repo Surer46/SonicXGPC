@@ -9,6 +9,10 @@ extends Node
 signal return_requested(scene_path: String)
 
 const NODE_NAME := "DebugLevelReturn"
+## El registro vive en engine/debug, que las demos no exportan: se carga por ruta
+## y nunca por su nombre de clase, o los menús no cargarían donde falta.
+const RECORDER_SCRIPT := "res://engine/debug/play_recorder.gd"
+const RECORDER_NODE_NAME := "PlayRecorder"
 
 static var _instance: DebugLevelReturn = null
 
@@ -42,8 +46,8 @@ static func arm_for_level(tree: SceneTree) -> DebugLevelReturn:
 
 
 ## Monta PlayRecorder sobre la escena del nivel si es una compilación de
-## depuración y la escena tiene un Level normal (A561).
-static func mount_recorder_for_scene(scene: Node) -> PlayRecorder:
+## depuración que lo incluye y la escena tiene un Level normal (A561).
+static func mount_recorder_for_scene(scene: Node) -> Node:
 	if not GameProgress.is_debug_build():
 		return null
 	if scene == null:
@@ -51,11 +55,13 @@ static func mount_recorder_for_scene(scene: Node) -> PlayRecorder:
 	var lv := scene.get("level") as Level
 	if lv == null:
 		return null
-	var existing := scene.get_node_or_null(PlayRecorder.NODE_NAME)
-	if existing is PlayRecorder:
-		return existing as PlayRecorder
-	var recorder := PlayRecorder.new()
-	recorder.name = PlayRecorder.NODE_NAME
+	var existing := scene.get_node_or_null(RECORDER_NODE_NAME)
+	if existing != null:
+		return existing
+	if not ResourceLoader.exists(RECORDER_SCRIPT):
+		return null
+	var recorder: Node = (load(RECORDER_SCRIPT) as GDScript).new()
+	recorder.name = RECORDER_NODE_NAME
 	var path := scene.scene_file_path
 	var scene_name := path.get_file().get_basename() if path != "" else str(scene.name)
 	if scene_name == "":
@@ -64,7 +70,7 @@ static func mount_recorder_for_scene(scene: Node) -> PlayRecorder:
 	if lv.camera != null:
 		view_size = lv.camera.screen_size()
 	scene.add_child(recorder)
-	recorder.attach_level(lv, scene_name, view_size)
+	recorder.call("attach_level", lv, scene_name, view_size)
 	return recorder
 
 
