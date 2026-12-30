@@ -15,6 +15,8 @@ const TRIGGER_TYPES: Array[String] = []
 var pieces: Array[Dictionary] = []
 ## Máscaras de todas las piezas, para el sensor de abajo.
 var _sensor := RollTunnel.new()
+## Último ángulo y gsp de quien va dentro (A564).
+var _inside := {}
 
 
 static func claim(inert: Array, _params: Dictionary) -> Array:
@@ -58,6 +60,11 @@ func visible_parts() -> Array:
 	return []
 
 
+func reset_spawn() -> void:
+	super.reset_spawn()
+	_inside.clear()
+
+
 func step(level: Node) -> void:
 	if _map != level.collision_map:
 		_prepare(level as Level)
@@ -65,20 +72,41 @@ func step(level: Node) -> void:
 	for p: Player in level.players:
 		_update_player(p)
 		solid = solid or not is_through(p)
+	if not _inside.is_empty():
+		var active := {}
+		for p: Player in level.players:
+			active[p.get_instance_id()] = true
+		for key: int in _inside.keys():
+			if not active.has(key):
+				_inside.erase(key)
 	_apply_cells(solid)
 
 
-## A2 #140-#144.
+## A2 #140-#144 y A564 (quien pierde velocidad dentro sigue pegado y rueda
+## de vuelta en dirección contraria en vez de atravesar el tubo).
 func _update_player(p: Player) -> void:
+	var key := p.get_instance_id()
 	if not p.grounded:
+		if _inside.has(key) and p.move_lock > 0 and not (p.jumping or p.hurt or p.dead):
+			var last: Vector2i = _inside[key]
+			p.grounded = true
+			p.ground_angle = last.x
+			p.gsp = -signi(last.y) * C.SLOPE_REPEL_MIN_SPEED
+			p.move_lock = 0
+			_inside.erase(key)
+			return
+		_inside.erase(key)
 		_set_through(p, true)
 		return
 	_set_through(p, false)
+	_inside.erase(key)
 	if p.dead or p.hurt or not _sensor.touches(RollTunnel.sensor_rect(p)):
 		return
 	if p.ground_angle == 0 and p.xsp <= C.CURVED_TUBE_ROLL_SPEED:
 		_set_through(p, true)
-	elif not p.rolling and not p.spindash:
+		return
+	_inside[key] = Vector2i(p.ground_angle, p.gsp)
+	if not p.rolling and not p.spindash:
 		PlayerRoll.start_rolling_on_surface(p)
 
 
