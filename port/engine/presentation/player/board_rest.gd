@@ -19,6 +19,18 @@ const REST_SAMPLE_STEP := 2
 const REST_TRIES := 2
 ## Mitad del tramo horizontal, en px, usado para medir la cuesta del terreno (A521).
 const SLOPE_HALF_SPAN := 16.0
+## Puntos sobre el tramo que apoya para medir la fracción de contacto (A540).
+const CONTACT_SAMPLES := 21
+## Columnas del suelo bajo la tabla usadas para sacar pendientes candidatas (A540).
+const FLOOR_CANDIDATE_COUNT := 9
+## Penalización por radián de diferencia respecto al ángulo del tick anterior (A540).
+const PREV_ANGLE_PENALTY := 0.3
+## Paso máximo de giro del borde en unidades de ángulo (8 ≈ 11,25° <= 12°) (A540).
+const MAX_TURN_STEP_UNITS := 8
+## Margen horizontal de la caché de suelo por llamada, en px desde el centro.
+const FLOOR_CACHE_HALF := 48
+## Centinela de caché sin consultar (NAN se usa para «sin suelo»).
+const FLOOR_CACHE_UNSET := -INF
 
 ## PlayerAnimationData.Direction -> edge_line().
 static var _edge_lines := {}
@@ -106,35 +118,77 @@ static func edge_span(d: PlayerAnimationData.Direction) -> Vector2:
 	return span
 
 
-## Cómo descansa el borde de la imagen sobre el terreno (A495), como una pieza
-## rígida: x = giro del dibujo en unidades de ángulo (0..255), (y, z) = posición
-## del dibujo desde el centro del jugador. La inclinación es la recta entre el
-## suelo de los dos extremos (en un hueco apoya en ambos) y la altura, la más
-## baja que no hunde ningún punto (en una cima, toca el más alto). Si un extremo
-## no tiene suelo cerca, manda el ángulo del centro. Con classic no gira: solo
-## cambia la altura. Solo lee el jugador y el mapa.
+## Cómo descansa el borde de la imagen sobre el terreno (A495 / A540), como una
+## pieza rígida: x = giro del dibujo en unidades de ángulo (0..255), (y, z) =
+## posición del dibujo desde el centro del jugador. Elige entre pocas
+## inclinaciones candidatas (la anterior, la del centro y las cuestas del piso
+## bajo la tabla) la que deja más tramo del borde a EDGE_CONTACT px o menos del
+## suelo sin hundir ningún punto, con preferencia por prev_slant. El paso entre
+## caras se limita a MAX_TURN_STEP_UNITS por tick. Solo lee el jugador y el mapa.
 static func rest_on_ground(p: Player, d: PlayerAnimationData.Direction, image_index: int,
-		classic: bool) -> Vector3:
+		prev_slant := NAN) -> Vector3:
 	var line := edge_line(d)
+	var span := edge_span(d)
 	var drawn := atan(line.x)
 	var ground := p.ground_angle * TAU / PlayerAnimator.ANGLE_FULL
-	var slant := drawn if classic else ground
-	var ends := _end_grounds(p, d, slant - drawn, _nominal_offset(p, line, slant))
-	var supported := ends.size() == 2
-	if supported and not classic:
-		# Segunda pasada: la x de los extremos depende del giro.
-		slant = (ends[1] - ends[0]).angle()
-		var again := _end_grounds(p, d, slant - drawn, _nominal_offset(p, line, slant))
-		if again.size() == 2:
-			slant = (again[1] - again[0]).angle()
-	var units := 0 if classic \
-			else roundi((slant - drawn) * PlayerAnimator.ANGLE_FULL / TAU) & PlayerAnimator.ANGLE_MASK
-	var turn := units * TAU / PlayerAnimator.ANGLE_FULL
-	slant = drawn + turn
+	var points := _frame_points(d, image_index)
+	var cache := _new_floor_cache(p, ground)
+	var best_units := _angle_to_units(ground - drawn)
+	var best_score := -INF
+	var best_frac := 0.0
+	var candidates := _candidate_units(p, line, span, drawn, ground, prev_slant, cache)
+	for units: int in candidates:
+		var res := _evaluate_units(p, line, span, drawn, points, units, prev_slant, cache)
+		if res.x > best_score:
+			best_score = res.x
+			best_frac = res.y
+			best_units = units
+	# Refino fino alrededor del mejor candidato si no cubre casi todo.
+	if best_frac < 0.9:
+		var deltas: Array[int] = [-1, 1]
+		if best_frac < 0.5:
+			deltas.assign([-8, -6, -4, -2, -1, 1, 2, 4, 6, 8])
+		for delta: int in deltas:
+			var units := (best_units + delta) & PlayerAnimator.ANGLE_MASK
+			var res := _evaluate_units(p, line, span, drawn, points, units, prev_slant, cache)
+			if res.x > best_score:
+				best_score = res.x
+				best_units = units
+	# Limita el giro del borde en el mundo entre ticks seguidos y recalcula
+	# el apoyo para no hundir ningún punto durante el paso entre caras.
+	if not is_nan(prev_slant):
+		var target_slant := drawn + best_units * TAU / PlayerAnimator.ANGLE_FULL
+		var delta_units := angle_difference(prev_slant, target_slant) \
+				* PlayerAnimator.ANGLE_FULL / TAU
+		if absf(delta_units) > MAX_TURN_STEP_UNITS:
+			var step := signf(delta_units) * MAX_TURN_STEP_UNITS
+			var clamped_slant := prev_slant + step * TAU / PlayerAnimator.ANGLE_FULL
+			best_units = _angle_to_units(clamped_slant - drawn)
+	var turn := best_units * TAU / PlayerAnimator.ANGLE_FULL
+	var slant := drawn + turn
 	var offset := _nominal_offset(p, line, slant)
-	if supported:
-		offset.y += _drop(p, _frame_points(d, image_index), offset, turn, slant)
-	return Vector3(units, offset.x, offset.y)
+	offset.y += _drop_cached(p, points, offset, turn, cache)
+	var final_pos := _place_and_contact(p, line, span, offset, turn, cache)
+	return Vector3(best_units, final_pos.x, final_pos.y)
+
+
+## Evalúa una inclinación candidata: x = puntuación con preferencia por
+## prev_slant, y = fracción de contacto (0..1).
+static func _evaluate_units(p: Player, line: Vector2, span: Vector2, drawn: float,
+		points: PackedVector2Array, units: int, prev_slant: float,
+		cache: Dictionary) -> Vector2:
+	var turn := units * TAU / PlayerAnimator.ANGLE_FULL
+	var slant := drawn + turn
+	var offset := _nominal_offset(p, line, slant)
+	offset.y += _drop_cached(p, points, offset, turn, cache)
+	var placed := _place_and_contact(p, line, span, offset, turn, cache)
+	var penalty := 0.0 if is_nan(prev_slant) \
+			else PREV_ANGLE_PENALTY * absf(angle_difference(slant, prev_slant))
+	return Vector2(placed.z - penalty, placed.z)
+
+
+static func _angle_to_units(radians: float) -> int:
+	return roundi(radians * PlayerAnimator.ANGLE_FULL / TAU) & PlayerAnimator.ANGLE_MASK
 
 
 ## Posición que apoya la recta del borde con solo el ángulo del centro (A483).
@@ -146,36 +200,134 @@ static func _nominal_offset(p: Player, line: Vector2, slant: float) -> Vector2:
 	return Vector2(0, floor_distance * cos(ground - slant) - below).rotated(slant)
 
 
-## Suelo bajo los dos extremos del tramo que apoya, en el mundo; menos de dos
-## si alguno no tiene suelo cerca.
-static func _end_grounds(p: Player, d: PlayerAnimationData.Direction, turn: float,
-		offset: Vector2) -> Array[Vector2]:
-	var line := edge_line(d)
-	var span := edge_span(d)
-	var center := Vector2(p.pixel_x(), p.pixel_y())
-	var ground := p.ground_angle * TAU / PlayerAnimator.ANGLE_FULL
-	var feet := p.height_radius + PlayerAnimator.FLOOR_GAP
-	var out: Array[Vector2] = []
-	for x: float in [span.x, span.y]:
-		var end := Vector2(x, line.x * x + line.y).rotated(turn) + offset
-		var surface := _ground_at(p, center.x + end.x, center.y + feet + tan(ground) * end.x)
-		if not is_nan(surface):
-			out.append(Vector2(center.x + end.x, surface))
+## Caché de suelo por columna entera alrededor del jugador para evaluar todas
+## las inclinaciones candidatas sin repetir búsquedas en el mapa.
+static func _new_floor_cache(p: Player, ground: float) -> Dictionary:
+	var heights := PackedFloat32Array()
+	heights.resize(FLOOR_CACHE_HALF * 2 + 1)
+	heights.fill(FLOOR_CACHE_UNSET)
+	return {
+		"cx": floori(p.pixel_x()),
+		"cy": float(p.pixel_y() + p.height_radius + PlayerAnimator.FLOOR_GAP),
+		"tan_g": tan(ground) if absf(cos(ground)) >= 0.01 else 0.0,
+		"heights": heights,
+	}
+
+
+static func _cached_ground(p: Player, cache: Dictionary, x: float) -> float:
+	var col := floori(x)
+	var cx: int = cache["cx"]
+	var idx := col - cx + FLOOR_CACHE_HALF
+	var heights: PackedFloat32Array = cache["heights"]
+	if idx >= 0 and idx < heights.size():
+		var cached := heights[idx]
+		if cached != FLOOR_CACHE_UNSET:
+			return cached
+		var near: float = float(cache["cy"]) + float(cache["tan_g"]) * (x - float(cx))
+		var value := _ground_at(p, x, near)
+		heights[idx] = value
+		return value
+	var near_out: float = float(cache["cy"]) + float(cache["tan_g"]) * (x - float(cx))
+	return _ground_at(p, x, near_out)
+
+
+## Pocas inclinaciones candidatas (sin repetir el mismo ángulo entero):
+## el ángulo del centro, el anterior y las cuestas del piso bajo la tabla.
+static func _candidate_units(p: Player, line: Vector2, span: Vector2, drawn: float,
+		ground: float, prev_slant: float, cache: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	var seen := {}
+	if not is_nan(prev_slant):
+		var up := _angle_to_units(prev_slant - drawn)
+		seen[up] = true
+		out.append(up)
+	var ug := _angle_to_units(ground - drawn)
+	if not seen.has(ug):
+		seen[ug] = true
+		out.append(ug)
+	# Muestras de suelo sobre la proyección horizontal nominal de la tabla.
+	var offset := _nominal_offset(p, line, ground)
+	var turn := ground - drawn
+	var cx := float(p.pixel_x())
+	var samples: Array[Vector2] = []
+	for i in FLOOR_CANDIDATE_COUNT:
+		var x := lerpf(span.x + 1.0, span.y - 1.0, float(i) / float(FLOOR_CANDIDATE_COUNT - 1))
+		var wx := cx + Vector2(x, line.x * x + line.y).rotated(turn).x + offset.x
+		var sy := _cached_ground(p, cache, wx)
+		if not is_nan(sy):
+			samples.append(Vector2(wx, sy))
+	if samples.size() >= 2:
+		var last := samples.size() - 1
+		var mid := last / 2
+		var pairs: Array[Vector2i] = [Vector2i(0, last)]
+		if mid > 0:
+			pairs.append(Vector2i(0, mid))
+		if mid < last:
+			pairs.append(Vector2i(mid, last))
+		var step := maxi(1, last / 4)
+		for i in range(last - step + 1):
+			pairs.append(Vector2i(i, i + step))
+		for pair: Vector2i in pairs:
+			var u := _angle_to_units((samples[pair.y] - samples[pair.x]).angle() - drawn)
+			if not seen.has(u):
+				seen[u] = true
+				out.append(u)
 	return out
+
+
+## Redondea la posición final, sube lo mínimo en píxeles enteros si el redondeo
+## hundió algún punto muestreado bajo el suelo, y devuelve (pos.x, pos.y, frac).
+static func _place_and_contact(p: Player, line: Vector2, span: Vector2, offset: Vector2,
+		turn: float, cache: Dictionary) -> Vector3:
+	var pos := offset.round()
+	var cx := float(p.pixel_x())
+	var cy := float(p.pixel_y())
+	var ct := cos(turn)
+	var st := sin(turn)
+	var min_clearance := INF
+	var clearances := PackedFloat32Array()
+	clearances.resize(CONTACT_SAMPLES)
+	var valid_count := 0
+	var ok := 0
+	for k in CONTACT_SAMPLES:
+		var x := lerpf(span.x + 1.0, span.y - 1.0, float(k) / float(CONTACT_SAMPLES - 1))
+		var y := line.x * x + line.y
+		var wx := cx + pos.x + x * ct - y * st
+		var wy := cy + pos.y + x * st + y * ct
+		var surface := _cached_ground(p, cache, wx)
+		if is_nan(surface):
+			clearances[k] = NAN
+			continue
+		var diff := surface - wy
+		clearances[k] = diff
+		valid_count += 1
+		if diff < min_clearance:
+			min_clearance = diff
+		if absf(diff) <= EDGE_CONTACT:
+			ok += 1
+	if min_clearance != INF and min_clearance < -0.5:
+		var lift := floorf(min_clearance)
+		pos.y += lift
+		ok = 0
+		for k in CONTACT_SAMPLES:
+			var diff := clearances[k]
+			if not is_nan(diff) and absf(diff - lift) <= EDGE_CONTACT:
+				ok += 1
+	var frac := 0.0 if valid_count == 0 else float(ok) / float(CONTACT_SAMPLES)
+	return Vector3(pos.x, pos.y, frac)
 
 
 ## Cuánto bajar (negativo: subir) en vertical para que ningún punto quede bajo el
 ## suelo y el más cercano lo toque; 0 si no hay suelo bajo ninguno.
-static func _drop(p: Player, points: PackedVector2Array, offset: Vector2, turn: float,
-		slant: float) -> float:
+static func _drop_cached(p: Player, points: PackedVector2Array, offset: Vector2, turn: float,
+		cache: Dictionary) -> float:
 	var center := Vector2(p.pixel_x(), p.pixel_y())
-	var feet := p.height_radius + PlayerAnimator.FLOOR_GAP
 	var best := INF
 	for i in points.size():
 		if i % REST_SAMPLE_STEP != 0 and i != points.size() - 1:
 			continue
 		var at := center + points[i].rotated(turn) + offset
-		var surface := _ground_at(p, at.x, center.y + feet + tan(slant) * (at.x - center.x))
+		var surface := _cached_ground(p, cache, at.x)
 		if not is_nan(surface):
 			best = minf(best, surface - at.y)
 	return 0.0 if best == INF else best

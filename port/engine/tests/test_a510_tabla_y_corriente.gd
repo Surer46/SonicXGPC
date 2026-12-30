@@ -45,6 +45,7 @@ static func _check_board(classic: bool) -> Variant:
 	var seg_angle := -1
 	var max_pos_diff := 0.0
 	var max_turn_diff := 0
+	var prev_slant := NAN
 
 	for t in RIDE_TICKS:
 		level.tick()
@@ -52,13 +53,16 @@ static func _check_board(classic: bool) -> Variant:
 		var on_board := p.grounded and p.board.riding \
 				and SonicSkin.BOARD_GROUND_POSES.has(a.anim)
 		if not on_board:
+			prev_slant = NAN
 			if not current.is_empty():
 				segments.append(current)
 				current = []
 				seg_angle = -1
 			continue
 		var d := a.current_direction()
-		var raw := BoardRest.rest_on_ground(p, d, clampi(a.frame, 0, d.frame_count() - 1), classic)
+		var raw := BoardRest.rest_on_ground(p, d, clampi(a.frame, 0, d.frame_count() - 1),
+				prev_slant)
+		prev_slant = atan(BoardRest.edge_line(d).x) + a.sprite.rotation
 		var raw_pos := Vector2(raw.y, raw.z).round()
 		var drawn_pos := a.sprite.position - Vector2(a.skin.draw_shift(p, a.anim))
 		var pos_diff := maxf(absf(drawn_pos.x - raw_pos.x), absf(drawn_pos.y - raw_pos.y))

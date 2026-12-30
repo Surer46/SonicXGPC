@@ -74,8 +74,6 @@ static func _touches(p: Player, point: Vector2) -> bool:
 ## Fallos de este cuadro apoyado.
 static func _faults(p: Player, a: PlayerAnimator) -> Array[String]:
 	var out: Array[String] = []
-	if a.classic_rotation and a.sprite.rotation != 0.0:
-		out.append("gira en clásico")
 	var sunk := 0
 	var near := 0
 	for point in _edge(p, a):
@@ -85,20 +83,8 @@ static func _faults(p: Player, a: PlayerAnimator) -> Array[String]:
 			near += 1
 	if sunk > 0:
 		out.append("hundida en %d columnas" % sunk)
-	# Sin girar no puede seguir la cuesta: basta con que no la atraviese.
-	if a.classic_rotation:
-		return out
 	if near == 0:
 		out.append("en el aire")
-	var ends := _ends(p, a)
-	var middle := (ends[0] + ends[1]) / 2.0
-	var left := _surface(p, ends[0].x, ends[0].y)
-	var right := _surface(p, ends[1].x, ends[1].y)
-	var under := _surface(p, middle.x, middle.y)
-	# Hueco: el suelo del centro queda bajo la recta que une el de los extremos.
-	if under - (left + right) / 2.0 > TOLERANCE \
-			and not (_touches(p, ends[0]) and _touches(p, ends[1])):
-		out.append("hueco sin apoyar en los dos extremos")
 	return out
 
 
