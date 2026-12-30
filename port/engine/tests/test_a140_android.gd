@@ -53,7 +53,10 @@ func test_filtro_incluye_extensiones_que_se_leen_en_marcha() -> Variant:
 	var exclude := _valor_clave(p, "exclude_filter")
 	if exclude == "":
 		return "sin exclude_filter en %s" % PRESET
-	for carpeta: String in ["engine/tests/*", "engine/debug/*", "tests/*", ".scratch/*"]:
+	# De engine/debug solo se queda fuera lo que no usa el juego: el APK de prueba
+	# lleva play_recorder.gd (A565).
+	for carpeta: String in ["engine/tests/*", "engine/debug/demo_*",
+			"engine/debug/level_debug_view*", "engine/debug/medir_*", "tests/*", ".scratch/*"]:
 		if not exclude.contains(carpeta):
 			return "exclude_filter «%s» no excluye %s" % [exclude, carpeta]
 	for invalida: String in ["port/tests/*", "port/.scratch/*"]:
