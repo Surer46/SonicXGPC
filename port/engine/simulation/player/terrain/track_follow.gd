@@ -55,6 +55,42 @@ static func curves_ahead(p: Player) -> bool:
 	return inward
 
 
+## True si desde (x0, y0, angle0) bajando hacia floor_y la pista sigue en
+## curva hacia dentro hasta el suelo (cuarto de tubo, bajada de giro de 360) y
+## no acaba en esquina de pared a piso plano. No mueve al jugador.
+static func curves_to_floor(p: Player, x0: int, y0: int, angle0: int, gsp0: int, floor_y: int) -> bool:
+	if p.on_object:
+		return false
+	var saved := _save(p)
+	p.x_sub = x0
+	p.y_sub = y0
+	p.ground_angle = angle0
+	p.gsp = gsp0
+	p.grounded = true
+	var steps := maxi(_count_steps(p, C.TRACK_FINE_STEP_SUB), 1)
+	var max_steps := steps + maxi(floor_y - (y0 >> C.SUBPIXEL_SHIFT), 0) + 1
+	var curved := _walk_to_floor_curve(p, steps, max_steps, angle0, floor_y)
+	_restore(p, saved)
+	return curved
+
+
+static func _walk_to_floor_curve(p: Player, steps: int, max_steps: int, angle0: int, floor_y: int) -> bool:
+	var sign_g := signi(p.gsp)
+	for i in max_steps:
+		_set_speed(p)
+		p.x_sub += p.xsp / steps
+		p.y_sub += p.ysp / steps
+		var before := p.ground_angle
+		if PlayerTerrain.angle_pos(p) or not p.grounded or PlayerTerrain._angle_gap(p, before) > C.TRACK_MAX_TURN:
+			return false
+		var turn := PlayerTerrain.sbyte(p.ground_angle - angle0) * sign_g
+		if turn < 0 and PlayerTerrain.round_quadrant(p.ground_angle) == 0:
+			return true
+		if p.pixel_y() >= floor_y:
+			return false
+	return false
+
+
 ## Pasos cortos en que se reparte el tick: más cortos si se sale del techo.
 static func _step_count(p: Player) -> int:
 	var ceiling := absi(PlayerTerrain.sbyte(p.ground_angle)) > C.TRACK_WALL_SLOPE

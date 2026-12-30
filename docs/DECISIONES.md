@@ -1623,3 +1623,13 @@ Vídeo de Zuy (APK de `f7391856`): tras un Spin Dash hacia la izquierda desde x 
 
 **Qué grabar en el teléfono para cazarlo:** un registro circular de los últimos 300 ticks, por jugador, que se guarde cuando `rolling` pase a `false` con `|gsp| > 256`: tick, `x_sub`, `y_sub`, `gsp`, `xsp`, `ysp`, `ground_angle`, `collision_layer_index`, `grounded`, `rolling`, `jumping`, `move_lock`, los dos `_angle_slots` y la entrada. Con eso se ve si hubo despegue (`player_terrain.gd`, `_angle_pos_in` o `_try_other_quadrant`) y se repite desde el mismo subpíxel.
 
+
+## A556: bajar por una pared que acaba en piso plano frena a Sonic (2026-12-30)
+
+**Causa:** en `PlayerGround.floor_under_wall` (A257), al bajar por una pared y detectar piso plano delante, se ponía `ground_angle = 0` y se llamaba a `traction(p)` conservando intacta `gsp`, convirtiendo toda la velocidad de bajada en carrera horizontal (242 sitios en Wood Works Acto 1 y 263 en Acto 2 en el sondeo `.scratch/zuy_pared/tambor.gd`).
+
+**Regla (decisión de Zuy):** en una esquina de pared a piso plano, Sonic se detiene (`gsp = 0`, `xsp = 0`, `ysp = 0`) y queda de pie en el piso. Si iba rodando, se detiene y se desenrolla con `PlayerRoll.roll_stop_if_still(p)` igual que siempre que `gsp` llega a 0.
+
+**Distinción curva vs. esquina:** `TrackFollow.curves_to_floor` recorre desde `(x0, y0, angle0)` en pasos cortos (`TRACK_FINE_STEP_SUB`) hasta llegar a la altura del suelo delante. Si la pista curva suavemente hacia dentro hasta el cuadrante de suelo (`turn < 0` y `round_quadrant == 0`), conserva la velocidad como antes (cuartos de tubo y bajadas de giros de 360, también a 16 px/tick); si no (esquina real), frena.
+
+**Pruebas afectadas:** `test_a257_puntas.gd` (`[1, 1, 9199, 641, 7976871]`, esquina 44 -> 0 en Final Fall 1 capa B: pasa de `[2432647, 148245]` a `[2337204, 135143]`).
