@@ -35,7 +35,37 @@ static func arm_for_level(tree: SceneTree) -> DebugLevelReturn:
 		_instance = inst
 	inst.armed = true
 	inst.target_scene_path = MenuRoutes.ACT_SELECT_SCENE
+	if not tree.scene_changed.is_connected(inst._on_scene_changed):
+		tree.scene_changed.connect(inst._on_scene_changed)
+	inst._on_scene_changed()
 	return inst
+
+
+## Monta PlayRecorder sobre la escena del nivel si es una compilación de
+## depuración y la escena tiene un Level normal (A561).
+static func mount_recorder_for_scene(scene: Node) -> PlayRecorder:
+	if not GameProgress.is_debug_build():
+		return null
+	if scene == null:
+		return null
+	var lv := scene.get("level") as Level
+	if lv == null:
+		return null
+	var existing := scene.get_node_or_null(PlayRecorder.NODE_NAME)
+	if existing is PlayRecorder:
+		return existing as PlayRecorder
+	var recorder := PlayRecorder.new()
+	recorder.name = PlayRecorder.NODE_NAME
+	var path := scene.scene_file_path
+	var scene_name := path.get_file().get_basename() if path != "" else str(scene.name)
+	if scene_name == "":
+		scene_name = "escena"
+	var view_size := Vector2i(427, 240)
+	if lv.camera != null:
+		view_size = lv.camera.screen_size()
+	scene.add_child(recorder)
+	recorder.attach_level(lv, scene_name, view_size)
+	return recorder
 
 
 static func disarm() -> void:
@@ -65,6 +95,15 @@ static func cleanup_for_tests() -> void:
 func _exit_tree() -> void:
 	if _instance == self:
 		_instance = null
+
+
+func _on_scene_changed() -> void:
+	if not armed or not GameProgress.is_debug_build():
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.current_scene == null:
+		return
+	mount_recorder_for_scene(tree.current_scene)
 
 
 func _input(event: InputEvent) -> void:
