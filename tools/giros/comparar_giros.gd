@@ -10,6 +10,7 @@ extends SceneTree
 ##   suelo <acto> <parte> <partes> <salida>   cuestas y bordes fuera de los giros
 ##   resumen <carpeta>                        tablas de las salidas *.jsonl
 ##   ver <acto> <x> <y> <capa>                colisión alrededor de un punto
+##   dibujo                                    colisión contra dibujo (A534)
 ## Actos: ff1 ff2 pp1 pp2 ww1 ww2. Al final: "sinparche" quita la corrección de
 ## A524 en pp2; "borde=N" cambia el medio alto de los sensores de suelo del
 ## original (HIPÓTESIS; por defecto 2, 0 = puntos).
@@ -69,6 +70,8 @@ func _initialize() -> void:
 		if arg.begins_with("borde="):
 			O.edge_half = int(arg.trim_prefix("borde="))
 	match a[0]:
+		"dibujo":
+			load(get_script().resource_path.get_base_dir().path_join("medir_dibujo.gd")).run()
 		"resumen":
 			_summary(a[1])
 		"ver":
