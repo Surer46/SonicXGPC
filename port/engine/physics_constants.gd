@@ -761,14 +761,14 @@ const INVINCIBILITY_TIME := 1314
 const SPEEDSHOES_TIME := 20 * 60
 ## Obj2E (zapatillas): "move.w #$C00,(Sonic_top_speed) / #$18,(Sonic_acceleration)
 ## / #$80,(Sonic_deceleration)". Como en Sonic_Move y Sonic_ChgJumpDir, la
-## fricción es la aceleración, la aceleración en el aire es el doble y la
-## fricción de rodar la mitad (ver FRICTION, AIR_ACCEL y ROLL_FRICTION).
+## fricción es la aceleración y la del aire es el doble; la de rodar es
+## ROLL_FRICTION siempre (Sonic 3 & Knuckles), no la mitad de la aceleración
+## (ver FRICTION, AIR_ACCEL y ROLL_FRICTION).
 const SHOES_TOP_SPEED := 0xC00
 const SHOES_ACCEL := 0x18
 const SHOES_DECEL := 0x80
 const SHOES_FRICTION := 0x18
 const SHOES_AIR_ACCEL := 0x30
-const SHOES_ROLL_FRICTION := 0x0C
 ## Monitor Feather (frame 9, G233 #2280-#2284): baja la gravedad 0.07 px/tick2
 ## (de 0.21875 a 0.14875; 0.14875 * 256 ≈ 38). En agua aplica la misma
 ## proporción sobre UW_GRAVITY (16 * 38 / 56 ≈ 11). Dura lo que suena su música
