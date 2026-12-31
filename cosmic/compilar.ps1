@@ -77,7 +77,7 @@ if (-not (Test-Path $header) -or (Get-FileHash $new).Hash -ne (Get-FileHash $hea
 }
 
 $pc = @("-DCMAKE_CXX_COMPILER=$(Convert-Slashes $clang)")
-Build-Variant 'pc' 'template_debug' 'libcosmic_engine.dll' 'libcosmic_engine.debug.dll' $pc @('cosmic_engine', 'prueba_md_trig', 'prueba_terreno', 'prueba_jugador_terreno')
+Build-Variant 'pc' 'template_debug' 'libcosmic_engine.dll' 'libcosmic_engine.debug.dll' $pc @('cosmic_engine', 'prueba_md_trig', 'prueba_terreno', 'prueba_jugador_terreno', 'prueba_movimiento')
 
 if ($Exportar) {
     Build-Variant 'pc-final' 'template_release' 'libcosmic_engine.dll' 'libcosmic_engine.dll' $pc @('cosmic_engine')
@@ -91,7 +91,7 @@ if ($Exportar) {
 if ($Pruebas) {
     $data = Join-Path $generated 'datos'
     Get-ChildItem -LiteralPath $data -File | Remove-Item -Force
-    foreach ($dump in @('vuelca_md_trig', 'vuelca_terreno', 'vuelca_jugador_terreno')) {
+    foreach ($dump in @('vuelca_md_trig', 'vuelca_terreno', 'vuelca_jugador_terreno', 'vuelca_movimiento')) {
         Invoke-Step $dump $godot @('--headless', '--path', $port, '--script', (Join-Path $cosmic "herramientas\$dump.gd"), '--', $data)
     }
     Push-Location (Join-Path $build 'pc')
