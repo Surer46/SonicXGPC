@@ -1,0 +1,11 @@
+[configuration]
+entry_symbol = "cosmic_engine_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+windows.debug.x86_64 = "res://cosmic/bin/libcosmic_engine.debug.dll"
+windows.release.x86_64 = "res://cosmic/bin/libcosmic_engine.dll"
+android.debug.arm64 = "res://cosmic/bin/libcosmic_engine.debug.arm64.so"
+android.release.arm64 = "res://cosmic/bin/libcosmic_engine.arm64.so"
+android.debug.arm32 = "res://cosmic/bin/libcosmic_engine.debug.arm32.so"
+android.release.arm32 = "res://cosmic/bin/libcosmic_engine.arm32.so"

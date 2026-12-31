@@ -35,3 +35,9 @@ desktop.ini
 
 # Temporales de Python
 __pycache__/
+
+# Cosmic Engine: lo que genera cosmic/compilar.ps1
+/cosmic/construido/
+/cosmic/herramientas/.godot/
+/cosmic/herramientas/*.uid
+/port/cosmic/bin/
