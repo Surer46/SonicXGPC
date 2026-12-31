@@ -15,6 +15,9 @@ const START := Vector2i(1150, 850)
 ## Cajas de píxeles opacos de la nave, indexadas por ruta de PNG. Cada PNG se
 ## lee una sola vez.
 static var _ship_box_cache: Dictionary = {}
+## Errores al leer la caja (ruta vacía o PNG ilegible); el test los añade a su
+## lista para fallar con la ruta en el mensaje.
+static var _ship_box_errors: Array[String] = []
 
 
 ## Arriba sostenido, como un jugador que quiere mirar.
@@ -59,14 +62,20 @@ static func _ship_box(s: Node) -> Rect2:
 		return Rect2()
 	var ruta: String = sprite.texture.resource_path
 	if ruta == "":
-		push_error("test_a188: _ship_box: textura de %s sin ruta de recurso" % [SHIP_KEY])
+		var msg := "test_a188: _ship_box: textura de %s sin ruta de recurso" % [SHIP_KEY]
+		push_error(msg)
+		if not _ship_box_errors.has(msg):
+			_ship_box_errors.append(msg)
 		return Rect2()
-	var cached := _ship_box_cache.get(ruta, null)
+	var cached: Variant = _ship_box_cache.get(ruta, null)
 	var used: Rect2
 	if cached == null:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(ruta))
 		if img == null:
-			push_error("test_a188: _ship_box: no se pudo cargar el PNG %s" % [ruta])
+			var msg := "test_a188: _ship_box: no se pudo cargar el PNG %s" % [ruta]
+			push_error(msg)
+			if not _ship_box_errors.has(msg):
+				_ship_box_errors.append(msg)
 			return Rect2()
 		used = img.get_used_rect()
 		_ship_box_cache[ruta] = used
@@ -122,6 +131,9 @@ func test_la_nave_entra_desde_fuera() -> Variant:
 			if not entered:
 				errors.append("%s: la nave no llega a entrar" % where)
 			s.free()
+	if not _ship_box_errors.is_empty():
+		errors.append_array(_ship_box_errors)
+		_ship_box_errors.clear()
 	return true if errors.is_empty() else "; ".join(errors)
 
 
