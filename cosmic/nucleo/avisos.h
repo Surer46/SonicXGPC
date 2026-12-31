@@ -24,15 +24,40 @@ enum class Aviso : int32_t {
 	MIRADA_RESET, // PlayerLook.reset_scr(p)
 	MIRADA_VUELVE, // PlayerLook.reset_scr_part2(p)
 	MIRADA_MIRA, // PlayerLook.lookup(p, input)
+	// De aquí en adelante, los de las habilidades (personajes/): solo salen del
+	// tick completo y de los ganchos, no de los cortes que usa el juego.
+	SUENA_PEELOUT, // sound_requested(PEELOUT_CHARGE_SOUND)
+	PARA_PEELOUT, // sound_stopped(PEELOUT_CHARGE_SOUND)
+	SUENA_PARED, // WALLJUMP_STICK_SOUND
+	SUENA_VUELO, // TailsFlight.SOUND_FLY
+	PARA_VUELO,
+	SUENA_CANSADO, // TailsFlight.SOUND_TIRED
+	PARA_CANSADO,
+	SUENA_ESCUDO_FUEGO, // SampleNames.SHIELD_FIRE_DASH
+	SUENA_ESCUDO_RAYO,
+	SUENA_ESCUDO_BURBUJA,
+	// Efectos (effect_requested): miran hacia Avisos::izquierda.
+	EFECTO_ESTALLIDO, // PEELOUT_BOOM_EFFECT, sin desfase
+	EFECTO_POLVO, // PEELOUT_DUST_EFFECT, desfase (0, PEELOUT_DUST_OFFSET_Y)
+	EFECTO_ESTRELLA, // CHAOS_DASH_STAR_EFFECT
+	EFECTO_FUEGO, // PlayerShieldMoves.FIRE_EFFECT
+	EFECTO_RAYO,
+	EFECTO_BURBUJA,
+	// Cosas del jugador que el núcleo no tiene.
+	REINICIA_RASTRO, // pos_record lleno con EstadoEscudo::rastro_*, índice 0.
+			// NO toca horiz_scroll_delay: el núcleo ya lo dejó como queda.
+	SUELTA_OBJETO, // standing_on = null
 };
 
 struct Avisos {
 	std::array<Aviso, 16> lista{};
+	std::array<bool, 16> izquierda{}; // hacia dónde mira cada efecto
 	std::size_t cuantos = 0;
 
 	// Los de una llamada caben de sobra; lo que no quepa se pierde y CTest falla.
-	void anota(Aviso a) {
+	void anota(Aviso a, bool mira_izquierda = false) {
 		if (cuantos < lista.size()) {
+			izquierda[cuantos] = mira_izquierda;
 			lista[cuantos++] = a;
 		}
 	}
