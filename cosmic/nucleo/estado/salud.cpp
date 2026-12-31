@@ -123,7 +123,7 @@ void salud_mata(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalud &s, E
 }
 
 void salud_paso_rutina(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalud &s, EstadoSuper &sp,
-		EstadoHielo &h, Mirada &m, const DatosSalud &d, AvisosEstado &v) {
+		EstadoHielo &h, Mirada &m, const DatosSalud &d, AvisosEstado &v, const Entrada &e) {
 	if (s.gone) {
 		salud_paso_fuera(s);
 		return;
@@ -146,7 +146,7 @@ void salud_paso_rutina(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalu
 		salud_mata(mapa, c, a, s, sp, d, v);
 	} else {
 		Avisos av;
-		choca_en_aire(mapa, c, Entrada{}, a, c.x_sub, av);
+		choca_en_aire(mapa, c, e, a, c.x_sub, av);
 		traduce_avisos(av, v, &m);
 		if (c.grounded) {
 			c.xsp = 0;

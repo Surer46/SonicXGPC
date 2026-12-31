@@ -7,7 +7,10 @@ Núcleo en C++ del motor de Sonic XG+ Classic. Godot 4.7.2 lo carga como GDExten
 | Carpeta | Qué hay |
 |---|---|
 | `nucleo/` | Cálculo en C++. No incluye nada de Godot. |
-| `godot/` | Capa delgada que ofrece el núcleo a GDScript (`CosmicTrig`, `CosmicTerrain`). Sin cálculo. |
+| `nucleo/personajes/` | Habilidades de Sonic y Tails, el tick de cada modo (`tick.h`) y el tick entero del jugador (`paso.h`). |
+| `nucleo/knuckles/` | Habilidades de Knuckles. |
+| `nucleo/estado/` | Salud, Super, agua, hielo, patineta, rampas, barras y cámara del jugador. |
+| `godot/` | Capa delgada que ofrece el núcleo a GDScript. Sin cálculo. `registro.cpp` registra la trigonometría y el terreno (`CosmicTrig`, `CosmicTerrain`); `registro_jugador.h`, el jugador (`CosmicPlayer`). |
 | `pruebas/` | Programas de CTest: comparan el núcleo con lo que responde el juego. |
 | `herramientas/` | Generan las constantes y las tablas, y vuelcan los datos del juego. |
 | `construido/` | Lo que genera la compilación. Fuera de git. |
@@ -26,6 +29,8 @@ Herramientas, fuera de git (`COSMIC_TERCEROS` cambia la carpeta de las dos prime
 
 - llvm-mingw 20261215 (Clang 23.1.8) y godot-cpp `7d69bf214ce5f4bd2a75ce9047f606bdd536e679` (API 4.7), en `C:\ProyectosNE\CosmicEngine\terceros`.
 - CMake, Ninja y CTest 3.22.1, y el NDK 28.2.13676358, del SDK de Android.
+
+No hay lista de archivos que mantener (`CMakeLists.txt`): entra solo todo `.cpp` de `nucleo/` y sus subcarpetas, y cada `pruebas/prueba_<nombre>.cpp` es un programa con sus pruebas de CTest. Por defecto lee `<nombre>_<acto>.bin`, una prueba por acto. Una línea `// ctest-datos: <archivo>` en el `.cpp` cambia el nombre; sin `{acto}` es una sola prueba.
 
 ## Reglas
 
@@ -51,6 +56,23 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 | Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
 | Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | Sí (las 8 operaciones enteras: `angle_pos`, `check_walls_on_ground`, `can_stand`, `keep_center_out`, `runnable`, `curves_ahead`, `curves_to_floor`, `keep_on_track`) |
 | Suelo, rodar, salto y aire (`player_ground.gd`, `player_roll.gd`, `player_air.gd`) | Sí | Sí: `ground_step`, `roll_step`, `air_step` y `do_level_collision` (`player/moves/cosmic_moves.gd`). Siguen en GDScript las habilidades de cada personaje y, sueltas, `jump`, `check_spindash` y `reset_on_floor`: cruzar cuesta más de lo que ahorran |
+| Tick entero del jugador (`personajes/paso.h`) | Sí | Solo Sonic: un cruce por tick (`player/moves/cosmic_sonic.gd`) |
+| Habilidades de Sonic y escudos | Sí | Sí, dentro del tick de Sonic |
+| Habilidades de Tails y Knuckles | Sí | No |
+| Estado del jugador (`nucleo/estado/`) | Sí | Salud, Super, agua, hielo, cámara y patineta, dentro del tick de Sonic. Rampas y barras, no |
+
+En el tick de Sonic quedan en GDScript: leer y filtrar la entrada, las señales, los objetos del nivel, `try_ramp` (el corte `RAMPA`) y la pose de la patineta (`PlayerBoard.update_pose`, solo dibujo). Los ticks colgado o en una rampa, y los mapas con cambiadores de capa propios, siguen enteros por el GDScript. El estado vive en `Player` y en `SonicMoves`: va y vuelve en cada tick, y `CosmicPlayer` no guarda nada.
+
+`player.step()` en la PC, depuración, 2026-12-31, Final Fall 1, 4 000 ticks por caso, media / p99 en µs. «Sin» es sin librería. Tails y Knuckles solo usan las piezas nativas sueltas:
+
+| Personaje | | Suelo | Rodar | Aire | Habilidad | Pared |
+|---|---|---|---|---|---|---|
+| Sonic | Sin | 55 / 71 | 61 / 94 | 52 / 165 | 39 / 59 | 35 / 51 |
+| | Con | 35 / 42 | 34 / 37 | 29 / 37 | 24 / 39 | 23 / 28 |
+| Tails | Sin | 52 / 68 | 53 / 64 | 49 / 159 | 38 / 64 | 33 / 43 |
+| | Con | 27 / 34 | 28 / 42 | 25 / 30 | 23 / 33 | 21 / 26 |
+| Knuckles | Sin | 52 / 60 | 60 / 93 | 50 / 161 | 39 / 60 (planeo) | 53 / 230 (trepar) |
+| | Con | 28 / 31 | 27 / 32 | 26 / 32 | 25 / 38 | 25 / 49 |
 
 Los volcados apagan la librería (`CosmicLink.enabled = false`) y fallan si sigue encendida: si no, CTest compararía el C++ consigo mismo. `vuelca_jugador_terreno.gd` imprime cuántos casos toman cada resultado (se ve al correrlo suelto) y falla si una función tiene uno solo.
 

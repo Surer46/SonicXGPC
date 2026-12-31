@@ -47,20 +47,31 @@ enum class Aviso : int32_t {
 	REINICIA_RASTRO, // pos_record lleno con EstadoEscudo::rastro_*, índice 0.
 			// NO toca horiz_scroll_delay: el núcleo ya lo dejó como queda.
 	SUELTA_OBJETO, // standing_on = null
+	SUENA_AGARRE, // sonido del agarre a la pared (CLIMB_GRAB_SOUND)
 };
 
 struct Avisos {
 	std::array<Aviso, 16> lista{};
 	std::array<bool, 16> izquierda{}; // hacia dónde mira cada efecto
+	// Posición (subpíxeles) al anotar cada aviso, si hay origen.
+	std::array<int64_t, 16> x{};
+	std::array<int64_t, 16> y{};
+	const int64_t *origen_x = nullptr;
+	const int64_t *origen_y = nullptr;
 	std::size_t cuantos = 0;
+	bool desbordado = false; // algo no cupo: CTest lo prohíbe
 
-	// Los de una llamada caben de sobra; lo que no quepa se pierde y CTest falla.
 	void anota(Aviso a, bool mira_izquierda = false) {
 		if (cuantos < lista.size()) {
 			izquierda[cuantos] = mira_izquierda;
+			x[cuantos] = origen_x != nullptr ? *origen_x : 0;
+			y[cuantos] = origen_y != nullptr ? *origen_y : 0;
 			lista[cuantos++] = a;
+		} else {
+			desbordado = true;
 		}
 	}
+	void limpia() { cuantos = 0; }
 	// Player._restart_sound.
 	void reinicia(Aviso para, Aviso suena) {
 		anota(para);

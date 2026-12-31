@@ -97,7 +97,7 @@ bool Escalada::intenta_agarrar(Turno &t, int64_t lado_pedido) {
 	c.pushing = false;
 	c.ground_angle = 0;
 	detiene(c);
-	t.v.anota(SUENA_AGARRE);
+	t.v.anota(Aviso::SUENA_AGARRE);
 	return true;
 }
 
