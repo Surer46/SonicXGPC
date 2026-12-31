@@ -346,8 +346,8 @@ static func _push_sensor_point(test: int, at_x_sub: int, at_y_sub: int) -> Vecto
 ## negativo = ya dentro de la pared. La usa SpikedRam para no arrastrar al
 ## jugador dentro del muro (A181); no toca las ranuras de ángulo.
 static func wall_room(p: Player, dir: int) -> int:
-	var crossed := CosmicOrders.run(p, CosmicOrders.Kind.SITIO_PARED, dir)
-	if crossed != CosmicOrders.NONE:
+	var crossed := CosmicQuick.wall_room(p, dir)
+	if crossed != CosmicQuick.NONE:
 		return crossed
 	var offset := (C.ANGLE_FULL_TURN - C.ANGLE_RIGHT_ANGLE) if dir > 0 else C.ANGLE_RIGHT_ANGLE
 	var saved := p._angle_slots.duplicate()
