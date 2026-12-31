@@ -76,11 +76,11 @@ var _metal := FinalFallAct2SceneMetal.new()
 
 func _init() -> void:
 	for scene: FinalFallAct2SceneCommon in [_eggman, _fang, _metal]:
-		scene.sound_requested.connect(func(n: String) -> void: sound_requested.emit(n))
-		scene.music_requested.connect(func(a: String, n: String, v: int) -> void: music_requested.emit(a, n, v))
-		scene.effect_requested.connect(func(n: String, pos: Vector2i) -> void: effect_requested.emit(n, pos))
-		scene.shake_requested.connect(func(amt: int) -> void: shake_requested.emit(amt))
-		scene.background_requested.connect(func(st: int) -> void: background_requested.emit(st))
+		scene.sound_requested.connect(sound_requested.emit)
+		scene.music_requested.connect(music_requested.emit)
+		scene.effect_requested.connect(effect_requested.emit)
+		scene.shake_requested.connect(shake_requested.emit)
+		scene.background_requested.connect(background_requested.emit)
 	reset()
 
 
