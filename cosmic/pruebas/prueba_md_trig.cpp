@@ -1,4 +1,5 @@
 // Compara el núcleo con los resultados que volcó Godot. Sin tolerancia.
+// ctest-datos: md_trig.txt
 #include "md_trig.h"
 #include <cstdio>
 #include <fstream>
