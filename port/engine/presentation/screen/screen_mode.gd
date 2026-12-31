@@ -242,6 +242,14 @@ static func side_inset(view: Vector2i) -> int:
 	return maxi(safe.position.x, view.x - safe.end.x)
 
 
+## Área segura con el mismo margen horizontal a los dos lados (el mayor de los
+## dos), para que las vistas táctiles queden centradas con el título.
+static func centered_safe_rect(view: Vector2i) -> Rect2i:
+	var safe := safe_rect(view)
+	var inset := side_inset(view)
+	return Rect2i(inset, safe.position.y, maxi(0, view.x - inset * 2), safe.size.y)
+
+
 ## Parte de la vista (en sus píxeles) libre de cámara y esquinas redondeadas,
 ## donde van HUD y controles. Solo el adaptativo la recorta.
 static func safe_rect(view: Vector2i) -> Rect2i:

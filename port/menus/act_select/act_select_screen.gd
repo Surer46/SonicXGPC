@@ -563,7 +563,8 @@ func _apply_layout() -> void:
 		return
 
 	_views.layout(view_size)
-	_question.set_layout(view_size, _views.safe, touch_view().visible, touch_view().show_cursor,
+	var q_safe := ScreenMode.centered_safe_rect(view_size) if touch_view().visible else _views.safe
+	_question.set_layout(view_size, q_safe, touch_view().visible, touch_view().show_cursor,
 			touch_view().back_button())
 	_debug_label.position = Vector2(_views.safe.position + DEBUG_POS)
 	_fade_rect.size = Vector2(view_size)
