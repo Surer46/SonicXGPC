@@ -1,6 +1,6 @@
 # Revisión del tramo final de Wood Works Acto 2 (`x >= 9000`)
 
-Informe de comparación entre el original (`.scratch/ww/ev14.txt`, frame 14 del `.mfa`), el layout (`port/assets/wood_works/layout/act2.json`) y el port (`port/levels/wood_works/`). No se ha modificado código.
+Informe de comparación entre el original (`.scratch/ww/ev14.txt`, frame 14 del `.mfa`), el layout (`port/assets/wood_works/layout/act2.json`) y el port (`port/levels/wood_works/`). La comparación es la de T565; los puntos marcados **CORREGIDO (A573)** se arreglaron después (`test_a573_ww2_final.gd`). Las citas `archivo:línea` y las tablas describen el código anterior a esas correcciones.
 
 Las guías de referencia son `docs/eventos/wood-works-objetos.md` y `docs/eventos/wood-works-jefes.md`. Las diferencias marcadas aquí como **DISTINTO** corresponden a comportamientos observables que difieren del original sin estar ya documentados como decisión de Zuy ni como corrección de un bug o contenido muerto en las guías.
 
@@ -8,31 +8,32 @@ Las guías de referencia son `docs/eventos/wood-works-objetos.md` y `docs/evento
 
 ## Resumen de `DISTINTO` (ordenados por cuánto los notaría quien juega)
 
-1. **`liftchamber` — Polvo `Effects_Dust01` dirigido hacia abajo en vez de hacia arriba**
+1. **CORREGIDO (A573). `liftchamber` — Polvo `Effects_Dust01` dirigido hacia abajo en vez de hacia arriba**
    - Original: `A2 #190` (`direction(4064)` = abanico 5..11 en rueda de 32 direcciones de Fusion, hacia arriba).
    - Port: `port/levels/wood_works/act_2/objects/lift_chamber.gd:111` usa `sin(angle) * C.LIFT_DUST_SPEED` con ángulos `56,25°..123,75°` en coordenadas de pantalla (`+Y` hacia abajo), por lo que el polvo sale hacia abajo hacia el agua y en `lift_chamber.gd:86` (`d["y"] > water.level_y`) se destruye en pocos ticks en lugar de subir.
-2. **`liftchamber` / `waterrise` — Falta el desplazamiento vertical de cámara durante el ascenso**
+2. **CORREGIDO (A573). `liftchamber` / `waterrise` — Falta el desplazamiento vertical de cámara durante el ascenso**
    - Original: `A2 #6`, `A2 #8`, `A2 #291` y `A2 #2119` (`waterrise.A` sube de `0` a `60` de `2` en `2` mientras `liftchamber.y > 780`, baja a `0` al llegar y desplaza la cámara `-waterrise.A` px).
    - Port: `port/levels/wood_works/act_2/objects/lift_chamber.gd:122-128` solo mueve `liftchamber.y`; no hay desplazamiento vertical de cámara ligado al ascensor.
-3. **`Active 64` (Eggman A2) — Se puede golpear a Eggman subiendo por debajo**
+3. **`Active 64` (Eggman A2) — Golpe desde abajo con Tails y Knuckles**
    - Original: `A2 #2392-#2396` exigen `vy > 0` (`AltVal(6:G) > 0`) para todos los golpes salvo Super (`#2391`).
-   - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:500` llama a `BossCombat.strike_from_below(p, body)`, que permite dañar al jefe al subir por debajo.
-4. **`Active 64` (Eggman A2) — `Active object 6` visible durante la entrada antes de empezar el combate**
+   - Port: `eggman_conveyor.gd` llama a `BossCombat.strike_from_below(p, body)`, que solo vale para Tails volando y Knuckles planeando (regla de Sonic 3). Sonic no golpea desde abajo.
+4. **CORREGIDO (A573). `Active 64` (Eggman A2) — `Active object 6` visible durante la entrada antes de empezar el combate**
    - Original: `A2 #2323` lo oculta y solo `A2 #2333` (con bandera `0` activa, `D >= 190`) lo muestra (`code=27`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:171` calcula `shown := started and defeat_ticks < C.BELT_EGG_DEFEAT_ESCAPE`, por lo que aparece también durante los 190 ticks de descenso inicial (`descent < 190`).
-5. **`Active 64` (Eggman A2) — Rebote de envoltura (`wrap`) de `Active object 6` en `±80` en vez de `±120` y sin filtrar por signo de cinta**
+5. **CORREGIDO (A573). `Active 64` (Eggman A2) — Rebote de envoltura (`wrap`) de `Active object 6` en `±80` en vez de `±120` y sin filtrar por signo de cinta**
    - Original: `A2 #2376-#2377` solo envuelven cuando `C > 0` (si `x > right + 80`, salta a `left - 120`) o `C < 0` (si `x < left - 80`, salta a `right + 120`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:400-405` envuelve a `left - 80` / `right + 80` sin comprobar el signo de `belt_speed`.
-6. **`Active 64` (Eggman A2) — Frenado de `ConveyerRight 2` sin Eggman encima**
+6. **CORREGIDO (A573). `Active 64` (Eggman A2) — Frenado de `ConveyerRight 2` sin Eggman encima**
    - Original: `A2 #2344-#2345` solo frenan `C` de `0,05` en `0,05` cuando `S > 1000 && float.A < right - 180` (`C < 0`) o `S < 900 && float.A > left + 120` (`C > 0`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:360-361` frena `belt_speed` siempre que Eggman no toque la cinta.
-7. **`Active 64` (Eggman A2) — Polvo de la cinta omitido en `900 <= S <= 1000` y dirección estrictamente horizontal**
+7. **CORREGIDO (A573). `Active 64` (Eggman A2) — Polvo de la cinta omitido en `900 <= S <= 1000` y dirección estrictamente horizontal**
    - Original: `A2 #2378-#2379` generan `Effects_Dust01` en `S < 1000` (dirección `31`) y `S > 1000` (dirección `126976`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:353-358` solo genera polvo en `cycle < 900` y `cycle > 1000`, y con movimiento horizontal puro (`step = dir * speed`).
-8. **`Active 64` (Eggman A2) — Caja de daño inferior `Activate boss camera min 2` no exige tocar también `Active 64`**
+8. **CORREGIDO (A573). `Active 64` (Eggman A2) — Caja de daño inferior `Activate boss camera min 2` no exige tocar también `Active 64`**
    - Original: `A2 #2388` exige que `Player_SensorTopBig` solape **ambos** (`Active 64` y `Activate boss camera min 2`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:546` comprueba solo `underside_rect(p)`.
-9. **`Active 64` (Eggman A2) — `bossbubble` nace siempre con ángulo inicial `0` en vez de `Random(360)`**
+   - Corrección aplicada: exigir las dos cajas en un mismo tick deja una franja de 1 px que un salto puede saltarse (defecto del original que no se copia). El port cuenta el recorrido del sensor respecto a la nave desde el tick anterior: subir en bola contra la panza hiere a cualquier velocidad; pasar por debajo sin tocar la nave, no.
+9. **CORREGIDO (A573). `Active 64` (Eggman A2) — `bossbubble` nace siempre con ángulo inicial `0` en vez de `Random(360)`**
    - Original: `A2 #2350` asigna `AltVal(1:B) = Random(360)`.
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:460` fija `"angle": 0`.
 10. **`Active 64` (Eggman A2) — Arrastre de `ConveyerRight 2` solo comprueba el sensor del lado de empuje**
@@ -79,9 +80,9 @@ Archivo: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd` y `port/engine/p
 
 | Aspecto | Original (`ev14.txt`) | Port (archivo:línea) | Resultado |
 |---|---|---|---|
-| 1. Posición y tamaño | `Active 64` 67×60; `ConveyerRight 2` 384×32; `Active object 6` 58×32; `min 2` 85×15 en `(±7, 38)` (`#2327-#2328`); daño superior exige `Active 64` + `min 2` (`#2388`) | `eggman_conveyor.gd:483-490`, `:540-547`; `physics_constants.gd:3480-3482`, `:3512`, `:3522`, `:3547-3549`. No exige `Active 64` en daño superior | **DISTINTO** (`#2388` vs `:546`) |
-| 2. Movimiento | Entrada `D < 190` (`+1 px/tick`); ciclo `S`: caída `T += 0.3` hasta `3`, agua `1920→1876→1700→1876`, cinta `±0.2` hasta `±2`, freno sin contacto solo con `S` y `float.A` en rango (`#2344-#2345`), wrap `±80 → ∓120` (`#2376-#2377`), burbujas `>10` activan succión `±1 px/tick` (`#2353-#2364`), retorno `S > 2430` | `eggman_conveyor.gd:287-463`. Difiere en wrap (`±80`, sin signo de cinta), freno incondicional sin contacto, arrastre limitado por `wall_room`, golpe subiendo (`strike_from_below`) y `bossbubble` con ángulo inicial `0` | **DISTINTO** (`#2344-#2345`, `#2350`, `#2363-#2364`, `#2376-#2377`, `#2392-#2396`) |
-| 3. Animación | `Active 64` anim `1` si `N > 0`, `0` si `N == 0` (`#2400-#2401`); cinta velocidad `int(C * 10)` y parada al morir (`#2346-#2347`, `#2403`); polvo `Effects_Dust01` en `S < 1000` / `S > 1000` (`#2378-#2379`) | `eggman_conveyor.gd:165-170`, `:353-358`, `:560-564`. Polvo omite `900..1000` y va solo en horizontal; `Active object 6` visible antes de `descent >= 190` | **DISTINTO** (`#2333`, `#2378-#2379` vs `:171`, `:353-358`) |
+| 1. Posición y tamaño | `Active 64` 67×60; `ConveyerRight 2` 384×32; `Active object 6` 58×32; `min 2` 85×15 en `(±7, 38)` (`#2327-#2328`); daño superior exige `Active 64` + `min 2` (`#2388`) | `eggman_conveyor.gd:483-490`, `:540-547`; `physics_constants.gd:3480-3482`, `:3512`, `:3522`, `:3547-3549`. No exige `Active 64` en daño superior (**CORREGIDO (A573)**) | **CORREGIDO (A573)** |
+| 2. Movimiento | Entrada `D < 190` (`+1 px/tick`); ciclo `S`: caída `T += 0.3` hasta `3`, agua `1920→1876→1700→1876`, cinta `±0.2` hasta `±2`, freno sin contacto solo con `S` y `float.A` en rango (`#2344-#2345`), wrap `±80 → ∓120` (`#2376-#2377`), burbujas `>10` activan succión `±1 px/tick` (`#2353-#2364`), retorno `S > 2430` | `eggman_conveyor.gd:287-463`. Wrap, freno sin contacto y ángulo de `bossbubble` **CORREGIDOS (A573)**. Sigue difiriendo en el arrastre limitado por `wall_room` y en el golpe desde abajo de Tails volando y Knuckles planeando (`strike_from_below`; Sonic no) | **DISTINTO** (`#2363-#2364`, `#2392-#2396`) |
+| 3. Animación | `Active 64` anim `1` si `N > 0`, `0` si `N == 0` (`#2400-#2401`); cinta velocidad `int(C * 10)` y parada al morir (`#2346-#2347`, `#2403`); polvo `Effects_Dust01` en `S < 1000` / `S > 1000` (`#2378-#2379`) | `eggman_conveyor.gd:165-170`, `:353-358`, `:560-564`. Polvo omite `900..1000` y va solo en horizontal; `Active object 6` visible antes de `descent >= 190` | **CORREGIDO (A573)** |
 | 4. Sonido | `boss` vol `70` sin exigir `L == 1` (`#2322`), `Impact1` (`#2340`), `2c` (`#2391-#2396`, `#2404`), `39lo` (`#2407`, `#354`) | `eggman_conveyor.gd:257-260`, `:317`, `:480`, `:575`, `:587`, `:636` | **IGUAL** |
 | 5. Orden de dibujo | `Active 64` y `Active object 6` delante; cinta detrás; `bossbubble`, `dust`, `debris` y `escape` vía espejos | `eggman_conveyor.gd:165-190` (`front: visible` / `shown`) | **IGUAL** |
 | 6. Reaparición / descarga | Reinicia acto al morir | `eggman_conveyor.gd:214-243` (`reset_fight`, `on_player_respawn`, `_release_water`) | **IGUAL** (adaptado al sistema de checkpoint del port) |
@@ -119,8 +120,8 @@ Archivo: `port/levels/wood_works/act_2/objects/lift_chamber.gd`, `port/levels/wo
 | Aspecto | Original (`ev14.txt`) | Port (archivo:línea) | Resultado |
 |---|---|---|---|
 | 1. Posición y tamaño | `liftchamber` 117×23 sólida (`q[14]`); aplastamiento si `BottomBig` toca `liftchamber` y `TopBig` toca terreno (`#189`) | `lift_chamber.gd:34-38`, `:64-73`, `:132-138` (`ESTIMADO`: 3 puntos arriba en vez de `TopBig`) | **IGUAL** |
-| 2. Movimiento | Sube `1 px/tick` con el agua hasta `739` si `x < 10800` (`#7`); `waterrise.A` desplaza cámara hasta `-60 px` (`#6`, `#8`, `#291`, `#2119`) | `lift_chamber.gd:122-128`; **no aplica desplazamiento de cámara** | **DISTINTO** (`#6`, `#8`, `#2119` ausentes) |
-| 3. Animación / partículas | Polvo `Effects_Dust01` en `Q98` sobre el agua con `direction(4064)` (`#190`) | `lift_chamber.gd:86`, `:103-114` usa `+sin(angle)` (`+Y` abajo en Godot) hacia el agua y se borra al pasar `water.level_y` | **DISTINTO** (`#190` vs `:86`, `:111`) |
+| 2. Movimiento | Sube `1 px/tick` con el agua hasta `739` si `x < 10800` (`#7`); `waterrise.A` desplaza cámara hasta `-60 px` (`#6`, `#8`, `#291`, `#2119`) | `lift_chamber.gd:122-128`; **no aplica desplazamiento de cámara** | **CORREGIDO (A573)** |
+| 3. Animación / partículas | Polvo `Effects_Dust01` en `Q98` sobre el agua con `direction(4064)` (`#190`) | `lift_chamber.gd:86`, `:103-114` usa `+sin(angle)` (`+Y` abajo en Godot) hacia el agua y se borra al pasar `water.level_y` | **CORREGIDO (A573)** |
 | 4. Sonido | Ninguno | Ninguno | **IGUAL** |
 | 5. Orden de dibujo | Capa 1 | `DUST_LAYER := 1` (`:16`) | **IGUAL** |
 | 6. Reaparición / descarga | Reinicia acto y agua | `lift_chamber.gd:55-58` y `water_triggers.gd:36-47` restauran agua inicial | **IGUAL** |
