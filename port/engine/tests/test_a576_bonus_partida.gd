@@ -128,7 +128,10 @@ func test_final_orbe_rojo() -> Variant:
 	# Referencia débil: la lambda no debe retener a la partida que la conecta.
 	var weak: WeakRef = weakref(run)
 	run.fail_flashed.connect(func() -> void: flashes.append(weak.get_ref().ending_ticks))
+	run.flight.speed = 300
 	run.step()
+	if not run.flight.controls_locked:
+		return "el orbe rojo no quita el control"
 	if run.ending != BonusRun.END_RED_ORB or run.rings != 8 \
 			or run.items.shield != BonusItems.SHIELD_FIRE:
 		return "al tocarlo: %s anillos=%d escudo=%d" % [run.ending, run.rings, run.items.shield]
@@ -141,6 +144,8 @@ func test_final_orbe_rojo() -> Variant:
 		return "no restaura en 38"
 	var end := _finish(run)
 	var result: Dictionary = end[0]
+	if run.flight.speed != 300:
+		return "al fallar no se para: v=%d" % run.flight.speed
 	if flashes != [10] or run.ending_ticks != 120:
 		return "esperas: destello %s, salida %d" % [flashes, run.ending_ticks]
 	if result["won"] or result["exit_rings"] != 7 or result["entry_rings"] != 7 \
@@ -159,7 +164,7 @@ func test_final_fuera_del_area() -> Variant:
 	if run.ending != BonusRun.END_NONE:
 		return "falla antes de 4500 ms"
 	run.step()
-	if run.ending != BonusRun.END_OUT_OF_AREA:
+	if run.ending != BonusRun.END_OUT_OF_AREA or not run.flight.controls_locked:
 		return "no falla fuera: %s" % run.ending
 	var end := _finish(run)
 	if end[0].get("reason") != BonusRun.END_OUT_OF_AREA or run.ending_ticks != 120:
@@ -168,33 +173,74 @@ func test_final_fuera_del_area() -> Variant:
 
 
 func test_final_tiempo_sin_cuota() -> Variant:
-	var run := _run(_phase([_item("blue_orb")], 2, 2))
-	for i in 119:
+	var run := _run(_phase([_item("blue_orb"), _item("ring")], 2, 2), 7)
+	var flashes: Array = []
+	var weak: WeakRef = weakref(run)
+	run.fail_flashed.connect(func() -> void: flashes.append(weak.get_ref().ending_ticks))
+	# El reloj llega a 0 en el tick 120 y se decide 59 ticks después.
+	for i in 178:
 		run.step()
-	if run.ending != BonusRun.END_NONE:
-		return "acaba antes de tiempo"
+	if run.time_left != 0 or run.ending != BonusRun.END_NONE:
+		return "acaba antes de tiempo: t=%d %s" % [run.time_left, run.ending]
+	run.flight.speed = 300
 	run.step()
 	if run.ending != BonusRun.END_TIME or run.results != null:
 		return "final: %s" % run.ending
+	if run.flight.controls_locked:
+		return "el fallo por tiempo no quita el control"
+	for i in 87:
+		run.step()
+	if run.rings != 8:
+		return "restaura antes de 88"
+	run.step()
+	if run.rings != 7:
+		return "no restaura en 88"
 	var end := _finish(run)
-	if end[0].get("won") != false or run.ending_ticks != 170:
-		return "salida %d %s" % [run.ending_ticks, end[0]]
+	if end[0].get("won") != false or flashes != [60] or run.ending_ticks != 170 \
+			or run.flight.speed != 300:
+		return "destello %s salida %d v=%d %s" % [flashes, run.ending_ticks,
+				run.flight.speed, end[0]]
 	return true
 
 
 func test_tiempo_espera_al_combo() -> Variant:
-	# El orbe se recoge con el reloj a punto de acabar: el combo dura 60 ticks.
+	# Orbe recogido en el tick 100, ya con el reloj a 0: cuenta, y su combo
+	# (hasta el 160) aplaza la decisión del tick 119 al 179.
 	var run := _run(_phase([_item("blue_orb", START + Vector2i(500, 0))], 1, 1))
-	for i in 49:
+	for i in 99:
 		run.step()
 	run.flight.x_sub += 500 * PhysicsConstants.SUBPIXELS_PER_PIXEL
-	for i in 60:
+	for i in 79:
 		run.step()
-	if run.time_left != 0 or run.ending != BonusRun.END_NONE:
-		return "no espera al combo: t=%d %s" % [run.time_left, run.ending]
+	if run.blue_orbs != 1 or run.time_left != 0 or run.ending != BonusRun.END_NONE:
+		return "no espera: orbes=%d t=%d %s" % [run.blue_orbs, run.time_left, run.ending]
 	run.step()
 	if run.ending != BonusRun.END_WON:
-		return "al acabar el combo: %s" % run.ending
+		return "en el tick 179: %s" % run.ending
+	return true
+
+
+func test_orbe_verde_tras_el_reloj_a_cero() -> Variant:
+	var run := _run(_phase([_item("green_orb", START + Vector2i(500, 0))], 1, 1))
+	for i in 99:
+		run.step()
+	run.flight.x_sub += 500 * PhysicsConstants.SUBPIXELS_PER_PIXEL
+	for i in 100:
+		run.step()
+	if run.ending != BonusRun.END_NONE or run.time_left <= 0:
+		return "el reloj no sigue: t=%d %s" % [run.time_left, run.ending]
+	return true
+
+
+func test_cajas_de_todos_los_objetos() -> Variant:
+	var phase: Dictionary = JSON.parse_string(
+			'{"object_types": {"a": {"images": [1]}, "b": {"images": [2]}}}')
+	var manifest: Dictionary = JSON.parse_string('{"images": {' \
+			+ '"1": {"width": 16, "height": 80, "hotspot": [8, 40]},' \
+			+ '"2": {"width": 10, "height": 12, "hotspot": [1, 2]}}}')
+	var boxes := BonusItems.boxes_from_manifest(phase, manifest)
+	if boxes != {"a": Rect2i(-8, -40, 16, 80), "b": Rect2i(-1, -2, 10, 12)}:
+		return "cajas: %s" % boxes
 	return true
 
 
@@ -202,7 +248,7 @@ func test_victoria_premios_y_records() -> Variant:
 	var objects := [_item("blue_orb"), _item("blue_orb"), _item("blue_orb"), _item("ring")]
 	var run := _run(_phase(objects, 3, 2), 1, BonusItems.SHIELD_FIRE)
 	var marks: Array = []
-	for i in 120:
+	for i in 179:
 		run.step()
 	var res := run.results
 	if res == null:

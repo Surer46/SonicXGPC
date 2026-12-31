@@ -84,7 +84,7 @@ func _init(phase: Dictionary, hoop_types: Dictionary, manifest: Dictionary,
 					int(area["bottom"]) - int(area["top"])),
 			Vector2i(int(start["x"]), int(start["y"])), boost_anim_length)
 	combo = BonusCombo.new(int(phase["combo_ticks"]))
-	var boxes := _object_boxes(phase, manifest)
+	var boxes := BonusItems.boxes_from_manifest(phase, manifest)
 	items = BonusItems.from_phase(phase, boxes, combo, p_entry_shield)
 	hoops = BonusHoop.from_phase(phase, hoop_types, boxes)
 	flight.boosted.connect(combo.on_boost)
@@ -130,21 +130,6 @@ func step() -> void:
 		_step_failure()
 
 
-## Las cajas de todos los objetos, de su primera imagen. Se piden de una en una
-## y con el identificador entero porque BonusItems.boxes_from_manifest()
-## devuelve tras el primer objeto y no casa los números que lee JSON.
-static func _object_boxes(phase: Dictionary, manifest: Dictionary) -> Dictionary:
-	var boxes := {}
-	var types: Dictionary = phase["object_types"]
-	for object_name: String in types:
-		var images: Array = types[object_name].get("images", [])
-		if images.is_empty() or not manifest["images"].has(str(int(images[0]))):
-			continue
-		var one := {object_name: {"images": [int(images[0])]}}
-		boxes.merge(BonusItems.boxes_from_manifest({"object_types": one}, manifest))
-	return boxes
-
-
 ## Solo los aros cercanos, con el criterio de los niveles y la vista centrada
 ## en el jugador. Uno ya recogido sigue hasta desvanecerse.
 func _step_hoops() -> void:
@@ -171,17 +156,18 @@ func _check_end() -> void:
 		_end(END_RED_ORB)
 	elif flight.too_far:
 		_end(END_OUT_OF_AREA)
-	elif time_left == 0 and combo.timer == 0:
+	# B1 #129, #130: solo se mira un tick de cada segundo, el último.
+	elif (time_left == 0 and combo.timer == 0
+			and _second_ticks == _C.BONUS_CLOCK_END_TICK):
 		_end(END_WON if blue_orbs >= quota else END_TIME)
 
 
 func _end(reason: StringName) -> void:
 	ending = reason
-	flight.controls_locked = true
+	# El fallo por tiempo (B1 #129) no quita el control; los demás sí.
+	flight.controls_locked = reason != END_TIME
 	if reason == END_WON:
 		results = BonusResults.new(blue_orbs, rings, combo.max_link_chain, score)
-	else:
-		flight.speed = 0
 	ending_started.emit(reason)
 
 
@@ -196,17 +182,16 @@ func _step_victory() -> void:
 
 func _step_failure() -> void:
 	ending_ticks += 1
-	flight.speed = 0
-	if ending_ticks == _C.BONUS_FAIL_FLASH_TICKS:
+	# Por tiempo, todo el fallo empieza más tarde (B1 #103).
+	var delay := _C.BONUS_FAIL_TIME_EXTRA_TICKS if ending == END_TIME else 0
+	var flash_at := _C.BONUS_FAIL_FLASH_TICKS + delay
+	if ending_ticks == flash_at:
 		fail_flashed.emit()
-	if ending_ticks == _C.BONUS_FAIL_RESTORE_TICKS:
+	if ending_ticks == _C.BONUS_FAIL_RESTORE_TICKS + delay:
 		rings = entry_rings
 		items.shield = entry_shield
-	var exit_at := maxi(_C.BONUS_FAIL_EXIT_TICKS,
-			_C.BONUS_FAIL_FLASH_TICKS + _C.BONUS_FAIL_SOUND_TICKS)
-	if ending == END_TIME:
-		exit_at += _C.BONUS_FAIL_TIME_EXTRA_TICKS
-	if ending_ticks >= exit_at:
+	if ending_ticks >= maxi(_C.BONUS_FAIL_EXIT_TICKS + delay,
+			flash_at + _C.BONUS_FAIL_SOUND_TICKS):
 		_finish()
 
 

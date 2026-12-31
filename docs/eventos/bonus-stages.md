@@ -77,11 +77,17 @@ No hay meta.
 | Tiempo, sin cuota | Tiempo a 0, combo terminado y `blueorbs < finalmaskbonustime 2` | Fallo, con `S3K_B2` y rótulo `Active 81` | B1 #129, #103, #104 |
 | Tiempo, con cuota | Igual, con `blueorbs >= finalmaskbonustime 2` | Victoria, con `S3K_6A` | B1 #130 |
 
-**Fallo** (B1 #99–#104): a los 10 ticks, destello blanco y `S3K_6A`; después de 38 se restauran escudo y anillos de entrada; después de 40, y cuando termina el sonido, salta a `GlobalVal(25:Z)`. Si fue por tiempo, hay 50 ticks más de espera. No se guardan récords.
+**Fallo** (B1 #99–#104): a los 10 ticks, destello blanco y `S3K_6A`; después de 38 se restauran escudo y anillos de entrada; después de 40, y cuando termina el sonido, salta a `GlobalVal(25:Z)`. No se guardan récords.
+
+Por tiempo, B1 #103 pone el contador del fallo (`exitvalues.B`) en −50 y toca `S3K_B2`: todo lo anterior ocurre 50 ticks más tarde (destello a los 60, restauración a los 88).
+
+**Momento de la decisión por tiempo** (B1 #122, #123, #129, #130): además de reloj a 0 y combo a 0, se exige `SpecialValues.A == 59`. El reloj llega a 0 cuando `A` vuelve a 0, así que se decide 59 ticks después; hasta entonces se sigue jugando y los orbes cuentan. Si el combo no ha terminado, se vuelve a mirar en el siguiente `A == 59`. Si un orbe verde da tiempo antes, el reloj sigue.
+
+**Movimiento al fallar:** ningún evento que lea `exitvalues.A` o `B` cambia la velocidad (`sonicflyingspecial.B`): el personaje sigue volando. El orbe rojo (B1 #83, #84) y salirse del área (B1 #291–#294) quitan el control; el fallo por tiempo (B1 #129) no.
 
 **Victoria** (B1 #133–#170): ver sección 2.6. También vuelve a `GlobalVal(25:Z)`.
 
-En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fallo sale a los 120 (170 por tiempo: los 50 ticks se suman a la salida). «Combo terminado» se toma como temporizador `D` a 0. Al fallar, el jugador se para.
+En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fallo sale a los 120 (170 por tiempo). «Combo terminado» es `SpecialValues.D == 0` (B1 #129).
 
 ### 1.5 A dónde se vuelve y qué se conserva
 
