@@ -8,6 +8,13 @@ const MAPAS := {"ff1": "final_fall/collision/act1", "ff2": "final_fall/collision
 	"pp1": "peak_panic/collision/act1", "pp2": "peak_panic/collision/act2",
 	"ww1": "wood_works/collision/act1", "ww2": "wood_works/collision/act2"}
 func _initialize() -> void:
+	# Lo que se vuelca es el GDScript: con la librería puesta se compararía el
+	# C++ consigo mismo.
+	CosmicLink.enabled = false
+	if LevelCollisionMap.create(1, 1).native_terrain() != null:
+		push_error("la librería sigue encendida")
+		quit(1)
+		return
 	for nombre: String in MAPAS:
 		var m := LevelCollisionMap.load_json("res://assets/%s.json" % MAPAS[nombre])
 		var d := PackedInt32Array([m.width_cells, m.height_cells, m.tiles.size(), CONSULTAS])
