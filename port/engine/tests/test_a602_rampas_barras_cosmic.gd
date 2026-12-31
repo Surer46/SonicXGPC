@@ -8,6 +8,8 @@ const A593 := preload("res://engine/tests/test_a593_movimiento_cosmic.gd")
 const A600 := preload("res://engine/tests/test_a600_jugador_cosmic_completo.gd")
 const A601 := preload("res://engine/tests/test_a601_tails_knuckles_cosmic.gd")
 const C = preload("res://engine/physics_constants.gd")
+## Los casos de mapa inventado se comparan además con las trazas guardadas.
+const Reference := preload("res://engine/tests/referencia_cosmic.gd")
 
 const FAST := 0x900
 const ENTRY_SPEED := 0x600
@@ -55,6 +57,7 @@ func test_a_rampas() -> Variant:
 func test_a_cadena_en_los_dos_sentidos() -> Variant:
 	if not _loaded():
 		return "CosmicPlayer no está cargado"
+	var reference := Reference.new("a602_cadena")
 	for cid: int in A589.CHARACTERS:
 		for forward: bool in [true, false]:
 			var chained := {}
@@ -65,11 +68,14 @@ func test_a_cadena_en_los_dos_sentidos() -> Variant:
 			var script_trace := _run_chain(cid, forward, false, {})
 			CosmicLink.enabled = true
 			var err: String = A600.new()._first_difference(native_trace, script_trace)
+			if err == "":
+				err = reference.check("%d %s" % [cid, str(forward)], native_trace, script_trace)
 			if err != "":
 				return "personaje=%d delante=%s %s" % [cid, str(forward), err]
 			if not chained.has("paso"):
 				return "nunca ocurrió: cadena delante=%s personaje=%d" % [str(forward), cid]
-	return true
+	var rest := reference.finish()
+	return true if rest == "" else rest
 
 
 func _run_chain(cid: int, forward: bool, use_cosmic: bool, chained: Dictionary) -> Array:
@@ -142,7 +148,12 @@ func test_c_cambiadores_del_mapa() -> Variant:
 		return "ticks por el GDScript: %d" % (CosmicTick.script_ticks - before)
 	var script_trace := _run_switchers(false, {})
 	CosmicLink.enabled = true
+	var reference := Reference.new("a602_cambiadores")
 	var err: String = A600.new()._first_difference(native_trace, script_trace)
+	if err == "":
+		err = reference.check("cambiadores", native_trace, script_trace)
+	if err == "":
+		err = reference.finish()
 	if err != "":
 		return err
 	if layers.size() != 2:
@@ -158,6 +169,7 @@ func test_d_funciones_sueltas() -> Variant:
 		abilities.append([name, C.CHARACTER_SONIC])
 	for name: String in A601.ABILITIES:
 		abilities.append([name, A601.ABILITIES[name][0]])
+	var reference := Reference.new("a602_funciones")
 	for ability: Array in abilities:
 		for function: String in FUNCTIONS:
 			var seen := {}
@@ -168,11 +180,14 @@ func test_d_funciones_sueltas() -> Variant:
 			var script_trace := _run_function(ability[0], ability[1], function, false, {})
 			CosmicLink.enabled = true
 			var err: String = A600.new()._first_difference(native_trace, script_trace)
+			if err == "":
+				err = reference.check("%s/%s" % [ability[0], function], native_trace, script_trace)
 			if err != "":
 				return "%s/%s %s" % [ability[0], function, err]
 			if not seen.has("llamada"):
 				return "nunca ocurrió: %s durante %s" % [function, ability[0]]
-	return true
+	var rest := reference.finish()
+	return true if rest == "" else rest
 
 
 func test_e_seis_actos_sin_gdscript() -> Variant:
