@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 19 · cerradas 16 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 4 886 035
-- **Actualizado:** 2026-12-31 02:54
+- **Tareas:** 20 · cerradas 18 · por revisar 0 · en curso o en cola 2
+- **Tokens de la ronda:** 5 827 423
+- **Actualizado:** 2026-12-31 03:51
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | T580 | A587: Cosmic Engine: el jugador sobre el terreno, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 273 871 | 23103 files changed, 1418804 insertions(+), 11327 deletions(-) | [auditoría](auditoria-2026-12-30-T580.md) |
 | T581 | A588: Leer más rápido el mapa de colisión | aceptada | Gemini | 1 | 126 053 | 23106 files changed, 1419372 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T581.md) |
 | T582 | A589: Cosmic Engine: conectar el jugador sobre el terreno | aceptada | Gemini | 1 | 216 995 | 23130 files changed, 1423707 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T582.md) |
-| T583 | A590: Aligerar las pruebas más lentas sin quitar comprobaciones | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T583.md) |
+| T583 | A590: Aligerar las pruebas más lentas sin quitar comprobaciones | aceptada | Gemini | 2 | 341 009 | 23234 files changed, 1442553 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T583.md) |
 | T584 | A591: Cosmic Engine: suelo, rodar y aire del jugador, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 415 368 | 23139 files changed, 1425494 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T584.md) |
 | T585 | A592: Medir en qué se va el tiempo de cada tick | aceptada | DeepSeek | 1 | 288 565 | 23128 files changed, 1423730 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T585.md) |
 | T586 | A593: Cosmic Engine: conectar suelo, rodar y aire del jugador | aceptada | Claude Code | 3 | 476 281 | 23155 files changed, 1429237 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T586.md) |
@@ -23,5 +23,6 @@
 | T591 | A598: Cosmic Engine: estado, agua, patineta, rampas y barras del jugador, en C++ (núcleo y CTest) | aceptada | Gemini | 1 | 477 752 | 23199 files changed, 1435608 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T591.md) |
 | T592 | A599: Menús táctiles: contenido centrado con el título | aceptada | Gemini | 1 | 188 047 | 23170 files changed, 1431997 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T592.md) |
 | T593 | A600: Cosmic Engine: conectar el jugador completo | aceptada | Claude Code | 3 | 627 948 | 23236 files changed, 1442630 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T593.md) |
-| T594 | A601: Cosmic Engine: conectar a Tails y Knuckles en el tick completo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T594.md) |
-| T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T595.md) |
+| T594 | A601: Cosmic Engine: conectar a Tails y Knuckles en el tick completo | aceptada | Claude Code | 3 | 600 379 | 23256 files changed, 1445626 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T594.md) |
+| T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | corriendo | Claude Code | 1 | 0 | 23256 files changed, 1445626 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T595.md) |
+| T596 | A603: Las escenas de Final Fall 2 se quedan en memoria al salir del acto | corriendo | DeepSeek | 1 | 0 | 23246 files changed, 1445054 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T596.md) |
