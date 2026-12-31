@@ -9,13 +9,14 @@ set(COSMIC_GENERADO "" CACHE PATH "Carpeta con constantes.h")
 
 # Núcleo: sin Godot.
 add_library(cosmic_nucleo STATIC nucleo/md_trig.cpp nucleo/terreno.cpp nucleo/sensores.cpp
-	nucleo/superficie.cpp nucleo/jugador_terreno.cpp nucleo/pista.cpp)
+	nucleo/superficie.cpp nucleo/jugador_terreno.cpp nucleo/pista.cpp nucleo/velocidades.cpp
+	nucleo/movimiento_suelo.cpp nucleo/movimiento_rodar.cpp nucleo/movimiento_aire.cpp)
 target_include_directories(cosmic_nucleo PUBLIC nucleo ${COSMIC_GENERADO})
 target_compile_options(cosmic_nucleo PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
 
 if(NOT ANDROID)
 	enable_testing()
-	foreach(prueba md_trig terreno jugador_terreno)
+	foreach(prueba md_trig terreno jugador_terreno movimiento)
 		add_executable(prueba_${prueba} pruebas/prueba_${prueba}.cpp)
 		target_link_libraries(prueba_${prueba} PRIVATE cosmic_nucleo)
 		target_link_options(prueba_${prueba} PRIVATE -static)
@@ -25,6 +26,7 @@ if(NOT ANDROID)
 	foreach(acto ff1 ff2 pp1 pp2 ww1 ww2)
 		add_test(NAME terreno_${acto} COMMAND prueba_terreno ${COSMIC_GENERADO}/datos/terreno_${acto}.bin)
 		add_test(NAME jugador_terreno_${acto} COMMAND prueba_jugador_terreno ${COSMIC_GENERADO}/datos/jugador_${acto}.bin)
+		add_test(NAME movimiento_${acto} COMMAND prueba_movimiento ${COSMIC_GENERADO}/datos/movimiento_${acto}.bin)
 	endforeach()
 endif()
 
