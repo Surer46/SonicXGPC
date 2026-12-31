@@ -32,7 +32,7 @@ import mfa_reader  # noqa: E402
 
 SCHEMA_VERSION = 1
 FRAME_INDICES: tuple[int, ...] = (0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 52)
-EXPECTED_SOUND_COUNT = 121
+EXPECTED_SOUND_COUNT = 124
 MUSIC_MIN_MS = 10_000
 
 # Muestras que el port necesita aunque ningún evento de los frames portados
@@ -41,6 +41,14 @@ MUSIC_MIN_MS = 10_000
 # destruido suena con la "Explosion" de la demo original; "boom" es el mismo
 # archivo y no se exporta. "S3K_6B" es el sonido de reanudar la partida (Zuy).
 PORT_ONLY_SOUNDS: tuple[str, ...] = ("Explosion", "S3K_6B")
+
+# Muestras de Bonus Stages (frames 5 y 44..50) que el port necesita sin
+# importar las plantillas de acto ni los sonidos sin uso de esos frames.
+EXTRA_SOUNDS: dict[str, tuple[int, ...]] = {
+    "0A Bonus Stage": (44, 45, 46, 47, 48, 49, 50),
+    "Bonus Stage Select": (5,),
+    "S3K_A0": (44, 45, 46, 47, 48, 49, 50),
+}
 
 # Zumbidos cortos que la escena original repite: vueltas enteras y milisegundos
 # de más en los que se apagan, para que no se corten de golpe (Zuy).
@@ -95,6 +103,8 @@ def collect_sound_uses(mfa: mfa_reader.MFAReader) -> dict[str, list[int]]:
                         uses.setdefault(name, set()).add(frame_index)
     for name in PORT_ONLY_SOUNDS:
         uses[name] = set(FRAME_INDICES)
+    for name, frames in EXTRA_SOUNDS.items():
+        uses.setdefault(name, set()).update(frames)
     if len(uses) != EXPECTED_SOUND_COUNT:
         raise ValueError(
             f"Expected {EXPECTED_SOUND_COUNT} sound names, found {len(uses)}"

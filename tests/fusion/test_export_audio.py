@@ -312,9 +312,9 @@ class TestExportedAudio(unittest.TestCase):
     def test_schema_and_121_unique_sorted_entries(self) -> None:
         self.assertEqual(self.audio_json["schema_version"], 1)
         entries = self.audio_json["audios"]
-        self.assertEqual(len(entries), 121)
+        self.assertEqual(len(entries), 124)
         ids = [e["id"] for e in entries]
-        self.assertEqual(len(set(ids)), 121)
+        self.assertEqual(len(set(ids)), 124)
         self.assertEqual(ids, sorted(ids))
         names = {e["nombre"] for e in entries}
         self.assertIn("Explosion", names)
@@ -413,7 +413,7 @@ class TestExportedAudio(unittest.TestCase):
         self.assertIn('importer="wav"', ding_import.read_text(encoding="utf-8"))
 
     def test_positive_duration_and_coherent_category(self) -> None:
-        valid_scenes = set(export_audio.FRAME_INDICES)
+        base_scenes = set(export_audio.FRAME_INDICES)
         for entry in self.audio_json["audios"]:
             with self.subTest(audio=entry["id"]):
                 self.assertGreater(entry["duracion_ms"], 0)
@@ -426,6 +426,11 @@ class TestExportedAudio(unittest.TestCase):
                     self.assertEqual(entry["categoria"], "efectos")
                 self.assertTrue(entry["escenas"])
                 self.assertEqual(entry["escenas"], sorted(set(entry["escenas"])))
+                valid_scenes = (
+                    set(export_audio.EXTRA_SOUNDS[entry["nombre"]])
+                    if entry["nombre"] in export_audio.EXTRA_SOUNDS
+                    else base_scenes
+                )
                 self.assertLessEqual(set(entry["escenas"]), valid_scenes)
 
 
