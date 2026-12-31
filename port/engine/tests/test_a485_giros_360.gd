@@ -47,9 +47,18 @@ class Pilot extends InputSource:
 		return InputState.make(dir < 0, dir > 0)
 
 
+static var _maps: Dictionary = {}
+
+
+static func _get_map(path: String) -> LevelCollisionMap:
+	if not _maps.has(path):
+		_maps[path] = LevelCollisionMap.load_json(path)
+	return _maps[path]
+
+
 static func _make_level(path: String) -> Level:
 	var level := Level.new()
-	var map := LevelCollisionMap.load_json(path)
+	var map := _get_map(path)
 	if map == null or not level.load_map(map):
 		level.free()
 		return null
@@ -256,7 +265,7 @@ func test_barrido_de_los_giros() -> Variant:
 
 ## A487: los sensores que siguen el suelo ven la cara cercana de una banda fina.
 func test_los_sensores_ven_la_banda_fina() -> Variant:
-	var map := LevelCollisionMap.load_json(ACTS["peak_panic 2"])
+	var map := _get_map(ACTS["peak_panic 2"])
 	var bad := []
 	for f: Array in THIN_FACES:
 		var at: Vector2i = f[1]
@@ -293,8 +302,8 @@ static func _launch(level: Level, from: Vector2i, dir: int, gsp: int, rolling: b
 
 func test_los_tres_casos_completan_el_giro() -> Variant:
 	var bad := []
+	var level := _make_level(ACTS["peak_panic 2"])
 	for c: Array in CASES:
-		var level := _make_level(ACTS["peak_panic 2"])
 		var p := _launch(level, c[0], c[1], c[2], c[3])
 		for i: int in c[4]:
 			level.tick()
@@ -304,15 +313,17 @@ func test_los_tres_casos_completan_el_giro() -> Variant:
 		# Los tres acaban abajo, habiendo pasado el cruce.
 		if p != null and p.grounded and p.pixel_y() < 4700:
 			bad.append("%s: acaba en (%d, %d)" % [c, p.pixel_x(), p.pixel_y()])
-		level.free()
+		if p != null:
+			level.remove_player(p)
+	level.free()
 	return true if bad.is_empty() else "\n".join(bad)
 
 
 func test_la_punta_de_la_rampa_lanza() -> Variant:
 	var bad := []
+	var level := _make_level(ACTS["wood_works 1"])
 	for rolling: bool in [false, true]:
 		for gsp: int in [1536, 2048, 2560]:
-			var level := _make_level(ACTS["wood_works 1"])
 			var p := _launch(level, RAMP_START, 1, gsp, rolling)
 			for i in RUN_TICKS:
 				level.tick()
@@ -322,5 +333,7 @@ func test_la_punta_de_la_rampa_lanza() -> Variant:
 			if p.grounded or p.pixel_x() < RAMP_X or p.ysp > -gsp / 2 or absi(p.xsp + p.ysp) > 8:
 				bad.append("gsp %d %s: (%d, %d) v %d, %d" % [gsp, "rodando" if rolling else "corriendo",
 						p.pixel_x(), p.pixel_y(), p.xsp, p.ysp])
-			level.free()
+			if p != null:
+				level.remove_player(p)
+	level.free()
 	return true if bad.is_empty() else "\n".join(bad)

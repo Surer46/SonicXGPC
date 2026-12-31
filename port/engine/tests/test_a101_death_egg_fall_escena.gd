@@ -230,18 +230,20 @@ func test_saltar_con_confirmar_y_otros_controles_termina_antes() -> Variant:
 
 func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 	UiInputHints.observe_input(_key_event(KEY_ENTER, true))
+	var audio := GameAudio.new()
+	var sc := DEATH_EGG_FALL_SCENE.instantiate()
+	sc.auto_change_scene = false
+	sc.auto_step = false
+	sc.setup(ALL_VIEWS[0], false, audio)
+	var hints: UiInputHints = sc.input_hints()
+	for _i in 700:
+		if hints != null and hints.visible:
+			break
+		sc.step()
+		if sc.is_finished():
+			break
 	for view in ALL_VIEWS:
-		var audio := GameAudio.new()
-		var sc := DEATH_EGG_FALL_SCENE.instantiate()
-		sc.auto_change_scene = false
-		sc.setup(view, false, audio)
-		var hints: UiInputHints = sc.input_hints()
-		for _i in 700:
-			if hints != null and hints.visible:
-				break
-			sc.step()
-			if sc.is_finished():
-				break
+		sc.resize_view(view)
 		var bg: ColorRect = sc.background_rect()
 		var bg_color: Color = bg.color if bg != null else Color.TRANSPARENT
 		var bg_rect: Rect2 = Rect2(bg.position, bg.size) if bg != null else Rect2()
@@ -252,16 +254,20 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		var label_text: String = select_label.text if select_label != null else ""
 		var back_hidden: bool = back_label != null and not back_label.visible and back_key != null and not back_key.visible
 		var rects: Array[Rect2] = hints.visible_rects() if hints != null else []
-		sc.free()
-		audio.free()
 
 		if not bg_color.is_equal_approx(EXPECTED_BG):
+			sc.free()
+			audio.free()
 			UiInputHints.reset_runtime_state()
 			return "color de fondo inválido en %s: %s" % [str(view), str(bg_color)]
 		if bg_rect != Rect2(Vector2.ZERO, Vector2(view)):
+			sc.free()
+			audio.free()
 			UiInputHints.reset_runtime_state()
 			return "fondo no cubre la vista %s: %s" % [str(view), str(bg_rect)]
 		if not hints_visible or label_text != "SKIP" or not back_hidden or rects.is_empty():
+			sc.free()
+			audio.free()
 			UiInputHints.reset_runtime_state()
 			return "ayuda SKIP inválida en %s: vis=%s txt=%s back_hidden=%s rects=%d" % [
 				str(view), str(hints_visible), label_text, str(back_hidden), rects.size()
@@ -272,10 +278,14 @@ func test_fondo_y_ayuda_skip_en_todos_los_aspectos() -> Variant:
 		var expected_right: float = float(view.x - UiInputHints.RIGHT_MARGIN)
 		var expected_bottom: float = float(view.y - UiInputHints.BOTTOM_MARGIN)
 		if not is_equal_approx(union_r.end.x, expected_right) or not is_equal_approx(union_r.end.y, expected_bottom):
+			sc.free()
+			audio.free()
 			UiInputHints.reset_runtime_state()
 			return "ayuda SKIP no está abajo a la derecha en %s: rect=%s exp_r=%s exp_b=%s" % [
 				str(view), str(union_r), str(expected_right), str(expected_bottom)
 			]
+	sc.free()
+	audio.free()
 
 	# Verificar que una instancia normal de UiInputHints conserva SELECT y BACK.
 	var menu_hints := UiInputHints.new()
