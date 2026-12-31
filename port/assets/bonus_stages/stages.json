@@ -3855,11 +3855,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -3936,6 +3993,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5366,
           "object_type": "Active",
@@ -3946,6 +4012,15 @@
             2017
           ],
           "ink_effect": 5,
+          "ink_effect_param": 0
+        },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
           "ink_effect_param": 0
         },
         "Active 77": {
@@ -3963,6 +4038,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5341,
+          "object_type": "Active",
+          "images": [
+            908,
+            7631,
+            9332
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -3990,6 +4076,17 @@
           "object_type": "Active",
           "images": [
             6990
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -4328,6 +4425,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -4472,6 +4635,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -4535,6 +4707,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -4748,6 +4929,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "fireshieldbubble": {
           "object_handle": 5351,
           "object_type": "Active",
@@ -4833,6 +5036,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -4976,7 +5201,9 @@
         "fireshieldbubble": 1,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -8244,11 +8471,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -8325,6 +8609,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5387,
           "object_type": "Active",
@@ -8361,6 +8654,15 @@
           "ink_effect": 5,
           "ink_effect_param": 0
         },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 77": {
           "object_handle": 5286,
           "object_type": "Active",
@@ -8376,6 +8678,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5390,
+          "object_type": "Active",
+          "images": [
+            7883,
+            7884,
+            9334
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -8403,6 +8716,17 @@
           "object_type": "Active",
           "images": [
             6990
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -8752,6 +9076,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -8896,6 +9286,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -8959,6 +9358,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -9181,6 +9589,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "fireshieldbubble": {
           "object_handle": 5351,
           "object_type": "Active",
@@ -9266,6 +9696,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -9413,7 +9865,9 @@
         "fireshieldbubble": 1,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -14188,11 +14642,68 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -14281,6 +14792,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5395,
           "object_type": "Active",
@@ -14291,6 +14811,15 @@
             2715
           ],
           "ink_effect": 5,
+          "ink_effect_param": 0
+        },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
           "ink_effect_param": 0
         },
         "Active 77": {
@@ -14308,6 +14837,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5396,
+          "object_type": "Active",
+          "images": [
+            7845,
+            8163,
+            9369
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -14338,6 +14878,17 @@
           "object_type": "Active",
           "images": [
             907
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -14685,6 +15236,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -14838,6 +15455,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -14901,6 +15527,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -15114,6 +15749,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "hp1. 3": {
           "object_handle": 5399,
           "object_type": "Extension:KcBoxB",
@@ -15181,6 +15838,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -15326,7 +16005,9 @@
         "Object_Ring": 144,
         "RedOrb": 284
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -22139,11 +22820,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -22232,6 +22970,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5400,
           "object_type": "Active",
@@ -22268,6 +23015,15 @@
           "ink_effect": 5,
           "ink_effect_param": 0
         },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 77": {
           "object_handle": 5286,
           "object_type": "Active",
@@ -22283,6 +23039,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5402,
+          "object_type": "Active",
+          "images": [
+            8164,
+            8169,
+            9370
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -22313,6 +23080,17 @@
           "object_type": "Active",
           "images": [
             907
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -22662,6 +23440,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -22806,6 +23650,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -22869,6 +23722,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -23091,6 +23953,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "fireshieldbubble": {
           "object_handle": 5351,
           "object_type": "Active",
@@ -23176,6 +24060,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -23324,7 +24230,9 @@
         "fireshieldbubble": 1,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -27499,11 +28407,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -27592,6 +28557,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5414,
           "object_type": "Active",
@@ -27616,6 +28590,15 @@
           "ink_effect": 5,
           "ink_effect_param": 0
         },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 77": {
           "object_handle": 5286,
           "object_type": "Active",
@@ -27631,6 +28614,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5417,
+          "object_type": "Active",
+          "images": [
+            8171,
+            8177,
+            9376
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -27670,6 +28664,17 @@
           "object_type": "Active",
           "images": [
             6990
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -28030,6 +29035,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -28174,6 +29245,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -28237,6 +29317,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -28459,6 +29548,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "fireshieldbubble": {
           "object_handle": 5351,
           "object_type": "Active",
@@ -28544,6 +29655,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -28693,7 +29826,9 @@
         "fireshieldbubble": 1,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -35468,11 +36603,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -35561,6 +36753,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5423,
           "object_type": "Active",
@@ -35597,6 +36798,15 @@
           "ink_effect": 5,
           "ink_effect_param": 0
         },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 77": {
           "object_handle": 5286,
           "object_type": "Active",
@@ -35612,6 +36822,17 @@
           "object_type": "Active",
           "images": [
             7573
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 80": {
+          "object_handle": 5424,
+          "object_type": "Active",
+          "images": [
+            709,
+            856,
+            9379
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -35639,6 +36860,17 @@
           "object_type": "Active",
           "images": [
             6990
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -35999,6 +37231,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -36143,6 +37441,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -36206,6 +37513,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -36428,6 +37744,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "fireshieldbubble": {
           "object_handle": 5351,
           "object_type": "Active",
@@ -36513,6 +37851,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -36662,7 +38022,9 @@
         "fireshieldbubble": 1,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     },
     {
@@ -42202,11 +43564,68 @@
         }
       ],
       "object_types": {
+        "Active 10": {
+          "object_handle": 5253,
+          "object_type": "Active",
+          "images": [
+            7525
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 13": {
           "object_handle": 5337,
           "object_type": "Active",
           "images": [
             7570
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 133": {
+          "object_handle": 5294,
+          "object_type": "Active",
+          "images": [
+            5189,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 134": {
+          "object_handle": 5356,
+          "object_type": "Active",
+          "images": [
+            696,
+            6773
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 135": {
+          "object_handle": 5240,
+          "object_type": "Active",
+          "images": [
+            708
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137": {
+          "object_handle": 5247,
+          "object_type": "Active",
+          "images": [
+            659,
+            6772
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Active 137#5335": {
+          "object_handle": 5335,
+          "object_type": "Active",
+          "images": [
+            726
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -42295,6 +43714,15 @@
           "ink_effect_param": 0,
           "hidden": true
         },
+        "Active 68": {
+          "object_handle": 663,
+          "object_type": "Active",
+          "images": [
+            1833
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 71": {
           "object_handle": 5429,
           "object_type": "Active",
@@ -42331,6 +43759,15 @@
           "ink_effect": 5,
           "ink_effect_param": 0
         },
+        "Active 76": {
+          "object_handle": 5354,
+          "object_type": "Active",
+          "images": [
+            5692
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 77": {
           "object_handle": 5286,
           "object_type": "Active",
@@ -42350,6 +43787,17 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "Active 80": {
+          "object_handle": 5430,
+          "object_type": "Active",
+          "images": [
+            8179,
+            8183,
+            9380
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Active 81": {
           "object_handle": 5267,
           "object_type": "Active",
@@ -42364,6 +43812,17 @@
           "object_type": "Active",
           "images": [
             907
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "BlueOrbDestroy": {
+          "object_handle": 5316,
+          "object_type": "Active",
+          "images": [
+            6792,
+            6795,
+            6796
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -42713,6 +44172,72 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "GreenOrb 2": {
+          "object_handle": 5331,
+          "object_type": "Active",
+          "images": [
+            6791,
+            6794,
+            6797
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 3": {
+          "object_handle": 5353,
+          "object_type": "Active",
+          "images": [
+            6806,
+            6808,
+            6811
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 4": {
+          "object_handle": 5296,
+          "object_type": "Active",
+          "images": [
+            6813,
+            6814,
+            6815
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 5": {
+          "object_handle": 5252,
+          "object_type": "Active",
+          "images": [
+            6983,
+            6984,
+            6986
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 6": {
+          "object_handle": 5278,
+          "object_type": "Active",
+          "images": [
+            6988,
+            6987,
+            6989
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "GreenOrb 7": {
+          "object_handle": 5249,
+          "object_type": "Active",
+          "images": [
+            6994,
+            6995,
+            6996
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Hoop 1": {
           "object_handle": 5295,
           "object_type": "Active",
@@ -42857,6 +44382,15 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "LinkBonusCalculate": {
+          "object_handle": 5301,
+          "object_type": "Active",
+          "images": [
+            1
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "Object_Ring": {
           "object_handle": 411,
           "object_type": "Active",
@@ -42920,6 +44454,15 @@
             7031,
             7032,
             7033
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "Ring Flash 2": {
+          "object_handle": 1094,
+          "object_type": "Active",
+          "images": [
+            8706
           ],
           "ink_effect": 0,
           "ink_effect_param": 0
@@ -43133,6 +44676,28 @@
           "ink_effect": 0,
           "ink_effect_param": 0
         },
+        "finalmaskseconds 2": {
+          "object_handle": 657,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
         "hp1. 3": {
           "object_handle": 5431,
           "object_type": "Extension:KcBoxB",
@@ -43209,6 +44774,28 @@
         },
         "linkchain": {
           "object_handle": 5297,
+          "object_type": "Counter",
+          "images": [
+            53,
+            121,
+            2347,
+            2363,
+            2364,
+            2365,
+            2366,
+            2367,
+            2368,
+            2369,
+            2370,
+            1289,
+            1290,
+            1291
+          ],
+          "ink_effect": 0,
+          "ink_effect_param": 0
+        },
+        "scorebonusending": {
+          "object_handle": 5254,
           "object_type": "Counter",
           "images": [
             53,
@@ -43354,7 +44941,9 @@
         "RedOrb": 308,
         "lifebubble": 1
       },
-      "missing_objects": [],
+      "missing_objects": [
+        "GreenOrb 8"
+      ],
       "unlisted": {}
     }
   ],
@@ -43443,6 +45032,662 @@
       "shape": "vertical",
       "needs_horizontal": true,
       "effect": "launch"
+    }
+  },
+  "hud": {
+    "Active 10": {
+      "object": "Active 10",
+      "object_handle": 5253,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 158,
+        "y": 170
+      },
+      "images": [
+        7525
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 218,
+        "y": 170
+      }
+    },
+    "Active 133": {
+      "object": "Active 133",
+      "object_handle": 5294,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 168,
+        "y": 161
+      },
+      "images": [
+        5189,
+        6772
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 134": {
+      "object": "Active 134",
+      "object_handle": 5356,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 168,
+        "y": 161
+      },
+      "images": [
+        696,
+        6773
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 135": {
+      "object": "Active 135",
+      "object_handle": 5240,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 168,
+        "y": 162
+      },
+      "images": [
+        708
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 137": {
+      "object": "Active 137",
+      "object_handle": 5247,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 168,
+        "y": 142
+      },
+      "images": [
+        659,
+        6772
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 137#5335": {
+      "object": "Active 137",
+      "object_handle": 5335,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 168,
+        "y": 101
+      },
+      "images": [
+        726
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 25": {
+      "object": "Active 25",
+      "object_handle": 5308,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 160,
+        "y": 157
+      },
+      "images": [
+        7038
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 217,
+        "y": 157
+      }
+    },
+    "Active 68": {
+      "object": "Active 68",
+      "object_handle": 663,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 176,
+        "y": 18
+      },
+      "images": [
+        1833
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 231,
+        "y": 18
+      }
+    },
+    "Active 76": {
+      "object": "Active 76",
+      "object_handle": 5354,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 286,
+        "y": 23
+      },
+      "images": [
+        5692
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 396,
+        "y": 23
+      }
+    },
+    "Active 78": {
+      "object": "Active 78",
+      "object_handle": 5284,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 160,
+        "y": 198
+      },
+      "images": [
+        7573
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    "Active 80": {
+      "object": "Active 80",
+      "object_handle": 5341,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 160,
+        "y": 33
+      },
+      "images": [
+        908,
+        7631,
+        9332
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Active 81": {
+      "object": "Active 81",
+      "object_handle": 5267,
+      "object_type": "Active",
+      "layer": 5,
+      "position": {
+        "x": 160,
+        "y": 67
+      },
+      "images": [
+        5697
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 217,
+        "y": 67
+      }
+    },
+    "GUI_Rings": {
+      "object": "GUI_Rings",
+      "object_handle": 42,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 49,
+        "y": -7
+      },
+      "images": [
+        1234,
+        1236,
+        1238,
+        1237,
+        1240,
+        1241,
+        1268,
+        1269,
+        1267,
+        1271,
+        229,
+        230,
+        231,
+        211
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "LinkBonusCalculate": {
+      "object": "LinkBonusCalculate",
+      "object_handle": 5301,
+      "object_type": "Active",
+      "layer": 1,
+      "position": {
+        "x": -141,
+        "y": -231
+      },
+      "images": [
+        1
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "Ring Flash 2": {
+      "object": "Ring Flash 2",
+      "object_handle": 1094,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": 557,
+        "y": -325
+      },
+      "images": [
+        8706
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "blueorbs": {
+      "object": "blueorbs",
+      "object_handle": 5271,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 54,
+        "y": 51
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "bonusscore": {
+      "object": "bonusscore",
+      "object_handle": 5292,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 307,
+        "y": 46
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 416,
+        "y": 46
+      }
+    },
+    "endingfade": {
+      "object": "endingfade",
+      "object_handle": 5255,
+      "object_type": "Active",
+      "layer": 6,
+      "position": {
+        "x": -12,
+        "y": -10
+      },
+      "images": [
+        3671
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "finalmaskbonustime 2": {
+      "object": "finalmaskbonustime 2",
+      "object_handle": 694,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 81,
+        "y": 62
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "finalmaskmilli 2": {
+      "object": "finalmaskmilli 2",
+      "object_handle": 5288,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 168,
+        "y": 24
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 223,
+        "y": 24
+      }
+    },
+    "finalmaskrings": {
+      "object": "finalmaskrings",
+      "object_handle": 606,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 84,
+        "y": 29
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0
+    },
+    "finalmaskseconds 2": {
+      "object": "finalmaskseconds 2",
+      "object_handle": 657,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 159,
+        "y": 24
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 214,
+        "y": 24
+      }
+    },
+    "linkbonus2": {
+      "object": "linkbonus2",
+      "object_handle": 5374,
+      "object_type": "Counter",
+      "layer": 6,
+      "position": {
+        "x": 235,
+        "y": 130
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 275,
+        "y": 130
+      }
+    },
+    "linkchain": {
+      "object": "linkchain",
+      "object_handle": 5297,
+      "object_type": "Counter",
+      "layer": 5,
+      "position": {
+        "x": 145,
+        "y": 190
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 205,
+        "y": 190
+      }
+    },
+    "scorebonusending": {
+      "object": "scorebonusending",
+      "object_handle": 5254,
+      "object_type": "Counter",
+      "layer": 6,
+      "position": {
+        "x": 235,
+        "y": 89
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 275,
+        "y": 89
+      }
+    },
+    "specialorbbonus": {
+      "object": "specialorbbonus",
+      "object_handle": 5241,
+      "object_type": "Counter",
+      "layer": 6,
+      "position": {
+        "x": 235,
+        "y": 168
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 275,
+        "y": 168
+      }
+    },
+    "specialringbonus": {
+      "object": "specialringbonus",
+      "object_handle": 5304,
+      "object_type": "Counter",
+      "layer": 6,
+      "position": {
+        "x": 235,
+        "y": 149
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 275,
+        "y": 149
+      }
+    },
+    "specialtotal": {
+      "object": "specialtotal",
+      "object_handle": 5244,
+      "object_type": "Counter",
+      "layer": 6,
+      "position": {
+        "x": 235,
+        "y": 188
+      },
+      "images": [
+        53,
+        121,
+        2347,
+        2363,
+        2364,
+        2365,
+        2366,
+        2367,
+        2368,
+        2369,
+        2370,
+        1289,
+        1290,
+        1291
+      ],
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "wide_position": {
+        "x": 275,
+        "y": 188
+      }
     }
   },
   "notes": []

@@ -1,6 +1,20 @@
 {
   "schema_version": 1,
   "images": {
+    "1": {
+      "path": "port/assets/final_fall/images/1.png",
+      "reused": true,
+      "width": 32,
+      "height": 32,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
     "53": {
       "path": "port/assets/final_fall/images/53.png",
       "reused": true,
@@ -309,6 +323,34 @@
         -18
       ]
     },
+    "659": {
+      "path": "port/assets/bonus_stages/images/659.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -70,
+        -23
+      ]
+    },
+    "696": {
+      "path": "port/assets/bonus_stages/images/696.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -24,
+        -31
+      ]
+    },
     "702": {
       "path": "port/assets/bonus_stages/images/702.png",
       "reused": false,
@@ -321,6 +363,48 @@
       "action_point": [
         -15,
         132
+      ]
+    },
+    "708": {
+      "path": "port/assets/bonus_stages/images/708.png",
+      "reused": false,
+      "width": 168,
+      "height": 54,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -29,
+        -37
+      ]
+    },
+    "709": {
+      "path": "port/assets/bonus_stages/images/709.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "726": {
+      "path": "port/assets/bonus_stages/images/726.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        96,
+        26
+      ],
+      "action_point": [
+        -105,
+        -45
       ]
     },
     "758": {
@@ -365,6 +449,20 @@
         0
       ]
     },
+    "856": {
+      "path": "port/assets/bonus_stages/images/856.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
     "907": {
       "path": "port/assets/bonus_stages/images/907.png",
       "reused": false,
@@ -377,6 +475,20 @@
       "action_point": [
         -6,
         -7
+      ]
+    },
+    "908": {
+      "path": "port/assets/bonus_stages/images/908.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
       ]
     },
     "977": {
@@ -769,6 +881,20 @@
       "action_point": [
         -26,
         -25
+      ]
+    },
+    "1833": {
+      "path": "port/assets/special_stages/images/1833.png",
+      "reused": true,
+      "width": 10,
+      "height": 17,
+      "hotspot": [
+        5,
+        8
+      ],
+      "action_point": [
+        -8,
+        -7
       ]
     },
     "1926": {
@@ -2423,6 +2549,20 @@
         -37
       ]
     },
+    "5692": {
+      "path": "port/assets/bonus_stages/images/5692.png",
+      "reused": false,
+      "width": 41,
+      "height": 16,
+      "hotspot": [
+        20,
+        8
+      ],
+      "action_point": [
+        -7,
+        -2
+      ]
+    },
     "5697": {
       "path": "port/assets/bonus_stages/images/5697.png",
       "reused": false,
@@ -2479,6 +2619,34 @@
         -7
       ]
     },
+    "6772": {
+      "path": "port/assets/bonus_stages/images/6772.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -70,
+        -23
+      ]
+    },
+    "6773": {
+      "path": "port/assets/bonus_stages/images/6773.png",
+      "reused": false,
+      "width": 168,
+      "height": 53,
+      "hotspot": [
+        84,
+        26
+      ],
+      "action_point": [
+        -24,
+        -31
+      ]
+    },
     "6774": {
       "path": "port/assets/bonus_stages/images/6774.png",
       "reused": false,
@@ -2507,6 +2675,34 @@
         -14
       ]
     },
+    "6791": {
+      "path": "port/assets/bonus_stages/images/6791.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6792": {
+      "path": "port/assets/bonus_stages/images/6792.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
     "6793": {
       "path": "port/assets/bonus_stages/images/6793.png",
       "reused": false,
@@ -2519,6 +2715,62 @@
       "action_point": [
         -6,
         -7
+      ]
+    },
+    "6794": {
+      "path": "port/assets/bonus_stages/images/6794.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6795": {
+      "path": "port/assets/bonus_stages/images/6795.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        5,
+        5
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6796": {
+      "path": "port/assets/bonus_stages/images/6796.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6797": {
+      "path": "port/assets/bonus_stages/images/6797.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
       ]
     },
     "6798": {
@@ -2563,6 +2815,34 @@
         -7
       ]
     },
+    "6806": {
+      "path": "port/assets/bonus_stages/images/6806.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6808": {
+      "path": "port/assets/bonus_stages/images/6808.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
     "6810": {
       "path": "port/assets/bonus_stages/images/6810.png",
       "reused": false,
@@ -2575,6 +2855,20 @@
       "action_point": [
         -6,
         -7
+      ]
+    },
+    "6811": {
+      "path": "port/assets/bonus_stages/images/6811.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
       ]
     },
     "6812": {
@@ -2591,6 +2885,48 @@
         -7
       ]
     },
+    "6813": {
+      "path": "port/assets/bonus_stages/images/6813.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6814": {
+      "path": "port/assets/bonus_stages/images/6814.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6815": {
+      "path": "port/assets/bonus_stages/images/6815.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
     "6816": {
       "path": "port/assets/bonus_stages/images/6816.png",
       "reused": false,
@@ -2605,6 +2941,34 @@
         -14
       ]
     },
+    "6983": {
+      "path": "port/assets/bonus_stages/images/6983.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6984": {
+      "path": "port/assets/bonus_stages/images/6984.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
     "6985": {
       "path": "port/assets/bonus_stages/images/6985.png",
       "reused": false,
@@ -2617,6 +2981,62 @@
       "action_point": [
         -15,
         -22
+      ]
+    },
+    "6986": {
+      "path": "port/assets/bonus_stages/images/6986.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6987": {
+      "path": "port/assets/bonus_stages/images/6987.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6988": {
+      "path": "port/assets/bonus_stages/images/6988.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6989": {
+      "path": "port/assets/bonus_stages/images/6989.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
       ]
     },
     "6990": {
@@ -2659,6 +3079,48 @@
       "action_point": [
         -22,
         -26
+      ]
+    },
+    "6994": {
+      "path": "port/assets/bonus_stages/images/6994.png",
+      "reused": false,
+      "width": 7,
+      "height": 7,
+      "hotspot": [
+        3,
+        3
+      ],
+      "action_point": [
+        -2,
+        -2
+      ]
+    },
+    "6995": {
+      "path": "port/assets/bonus_stages/images/6995.png",
+      "reused": false,
+      "width": 12,
+      "height": 12,
+      "hotspot": [
+        6,
+        6
+      ],
+      "action_point": [
+        -4,
+        -4
+      ]
+    },
+    "6996": {
+      "path": "port/assets/bonus_stages/images/6996.png",
+      "reused": false,
+      "width": 3,
+      "height": 3,
+      "hotspot": [
+        1,
+        1
+      ],
+      "action_point": [
+        -4,
+        -4
       ]
     },
     "6997": {
@@ -3165,6 +3627,20 @@
         0
       ]
     },
+    "7525": {
+      "path": "port/assets/bonus_stages/images/7525.png",
+      "reused": false,
+      "width": 31,
+      "height": 16,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -10,
+        -11
+      ]
+    },
     "7570": {
       "path": "port/assets/bonus_stages/images/7570.png",
       "reused": false,
@@ -3191,6 +3667,20 @@
       "action_point": [
         -25,
         -19
+      ]
+    },
+    "7631": {
+      "path": "port/assets/bonus_stages/images/7631.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
       ]
     },
     "7663": {
@@ -3249,6 +3739,146 @@
         -28
       ]
     },
+    "7845": {
+      "path": "port/assets/bonus_stages/images/7845.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "7883": {
+      "path": "port/assets/bonus_stages/images/7883.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "7884": {
+      "path": "port/assets/bonus_stages/images/7884.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
+    "8163": {
+      "path": "port/assets/bonus_stages/images/8163.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
+    "8164": {
+      "path": "port/assets/bonus_stages/images/8164.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "8169": {
+      "path": "port/assets/bonus_stages/images/8169.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
+    "8171": {
+      "path": "port/assets/bonus_stages/images/8171.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "8177": {
+      "path": "port/assets/bonus_stages/images/8177.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
+    "8179": {
+      "path": "port/assets/bonus_stages/images/8179.png",
+      "reused": false,
+      "width": 258,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        11,
+        -2
+      ]
+    },
+    "8183": {
+      "path": "port/assets/bonus_stages/images/8183.png",
+      "reused": false,
+      "width": 259,
+      "height": 16,
+      "hotspot": [
+        129,
+        8
+      ],
+      "action_point": [
+        1,
+        -3
+      ]
+    },
     "8633": {
       "path": "port/assets/bonus_stages/images/8633.png",
       "reused": false,
@@ -3261,6 +3891,20 @@
       "action_point": [
         -11,
         -10
+      ]
+    },
+    "8706": {
+      "path": "port/assets/final_fall/images/8706.png",
+      "reused": true,
+      "width": 427,
+      "height": 263,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
       ]
     },
     "8872": {
@@ -3289,6 +3933,104 @@
       "action_point": [
         0,
         0
+      ]
+    },
+    "9332": {
+      "path": "port/assets/bonus_stages/images/9332.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9334": {
+      "path": "port/assets/bonus_stages/images/9334.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9369": {
+      "path": "port/assets/bonus_stages/images/9369.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9370": {
+      "path": "port/assets/bonus_stages/images/9370.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9376": {
+      "path": "port/assets/bonus_stages/images/9376.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9379": {
+      "path": "port/assets/bonus_stages/images/9379.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
+      ]
+    },
+    "9380": {
+      "path": "port/assets/bonus_stages/images/9380.png",
+      "reused": false,
+      "width": 281,
+      "height": 16,
+      "hotspot": [
+        130,
+        8
+      ],
+      "action_point": [
+        3,
+        -3
       ]
     },
     "9677": {
