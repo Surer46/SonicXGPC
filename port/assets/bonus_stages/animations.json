@@ -32,10 +32,10 @@
     }
   ],
   "summary": {
-    "object_count": 107,
-    "animation_count": 121,
-    "direction_count": 152,
-    "unique_image_handles": 183,
+    "object_count": 131,
+    "animation_count": 177,
+    "direction_count": 208,
+    "unique_image_handles": 236,
     "missing_image_handles": []
   },
   "objects": [
@@ -73,6 +73,37 @@
                 2312,
                 2313,
                 2314
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 663,
+      "object_name": "Active 68",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                1833
               ]
             }
           ]
@@ -120,6 +151,37 @@
               "repeat_frame": 0,
               "frames": [
                 5691
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 1094,
+      "object_name": "Ring Flash 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8706
               ]
             }
           ]
@@ -362,6 +424,53 @@
       ]
     },
     {
+      "object_handle": 5240,
+      "object_name": "Active 135",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                708
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                708
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5243,
       "object_name": "Goop 6",
       "frames": [
@@ -393,6 +502,53 @@
       ]
     },
     {
+      "object_handle": 5247,
+      "object_name": "Active 137",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                659
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6772
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5248,
       "object_name": "lifebubble",
       "frames": [
@@ -416,6 +572,69 @@
               "repeat_frame": 0,
               "frames": [
                 6992
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5249,
+      "object_name": "GreenOrb 7",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6994
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6995
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6996
               ]
             }
           ]
@@ -472,6 +691,100 @@
               "repeat_frame": 0,
               "frames": [
                 6990
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5252,
+      "object_name": "GreenOrb 5",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6983
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6984
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6986
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5253,
+      "object_name": "Active 10",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7525
               ]
             }
           ]
@@ -784,6 +1097,69 @@
       ]
     },
     {
+      "object_handle": 5278,
+      "object_name": "GreenOrb 6",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6988
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6987
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6989
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5279,
       "object_name": "Hoop 2",
       "frames": [
@@ -1048,6 +1424,53 @@
       ]
     },
     {
+      "object_handle": 5294,
+      "object_name": "Active 133",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                5189
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6772
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5295,
       "object_name": "Hoop 1",
       "frames": [
@@ -1079,6 +1502,69 @@
       ]
     },
     {
+      "object_handle": 5296,
+      "object_name": "GreenOrb 4",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6813
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6814
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6815
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5300,
       "object_name": "Boop 4",
       "frames": [
@@ -1103,6 +1589,37 @@
               "repeat_frame": 0,
               "frames": [
                 6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5301,
+      "object_name": "LinkBonusCalculate",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                1
               ]
             }
           ]
@@ -1353,6 +1870,69 @@
               "repeat_frame": 0,
               "frames": [
                 6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5316,
+      "object_name": "BlueOrbDestroy",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6792
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6795
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6796
               ]
             }
           ]
@@ -1812,6 +2392,69 @@
       ]
     },
     {
+      "object_handle": 5331,
+      "object_name": "GreenOrb 2",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6791
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6794
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6797
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5332,
       "object_name": "Fire Shield Orb",
       "frames": [
@@ -1892,6 +2535,37 @@
               "repeat_frame": 0,
               "frames": [
                 6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5335,
+      "object_name": "Active 137",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                726
               ]
             }
           ]
@@ -2016,6 +2690,63 @@
               "repeat_frame": 0,
               "frames": [
                 6764
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5341,
+      "object_name": "Active 80",
+      "frames": [
+        44
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                908
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7631
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9332
               ]
             }
           ]
@@ -2315,6 +3046,100 @@
       ]
     },
     {
+      "object_handle": 5353,
+      "object_name": "GreenOrb 3",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6806
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6808
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                6811
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5354,
+      "object_name": "Active 76",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                5692
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5355,
       "object_name": "Goop 5",
       "frames": [
@@ -2339,6 +3164,53 @@
               "repeat_frame": 0,
               "frames": [
                 6810
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5356,
+      "object_name": "Active 134",
+      "frames": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                696
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 0,
+              "repeat_frame": 0,
+              "frames": [
+                6773
               ]
             }
           ]
@@ -3277,6 +4149,63 @@
       ]
     },
     {
+      "object_handle": 5390,
+      "object_name": "Active 80",
+      "frames": [
+        45
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7883
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7884
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9334
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5394,
       "object_name": "Active 14",
       "frames": [
@@ -3327,6 +4256,63 @@
                 2712,
                 2714,
                 2715
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5396,
+      "object_name": "Active 80",
+      "frames": [
+        46
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                7845
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8163
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9369
               ]
             }
           ]
@@ -3411,6 +4397,63 @@
                 2717,
                 2720,
                 2721
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5402,
+      "object_name": "Active 80",
+      "frames": [
+        47
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8164
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8169
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9370
               ]
             }
           ]
@@ -3611,6 +4654,63 @@
       ]
     },
     {
+      "object_handle": 5417,
+      "object_name": "Active 80",
+      "frames": [
+        48
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8171
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8177
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9376
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5418,
       "object_name": "Active 83",
       "frames": [
@@ -3667,6 +4767,63 @@
       ]
     },
     {
+      "object_handle": 5424,
+      "object_name": "Active 80",
+      "frames": [
+        49
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                709
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                856
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9379
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "object_handle": 5428,
       "object_name": "Active 75",
       "frames": [
@@ -3716,6 +4873,63 @@
                 2747,
                 2749,
                 2750
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "object_handle": 5430,
+      "object_name": "Active 80",
+      "frames": [
+        50
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8179
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                8183
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "",
+          "directions": [
+            {
+              "direction": 0,
+              "min_speed": 50,
+              "max_speed": 50,
+              "repeat": 1,
+              "repeat_frame": 0,
+              "frames": [
+                9380
               ]
             }
           ]
@@ -3809,8 +5023,8 @@
   ],
   "notes": [
     "Todos los nombres de animación están vacíos (\"\") en el .mfa reconstruido desde el .exe por NebulaFD (Clickteam Fusion descarta los nombres de animación del editor al compilar).",
-    "Objetos con mismo nombre y animaciones distintas entre actos (6, separados por object_handle): Active 14 [h=5394(F46,49), h=5410(F47), h=5413(F48), h=5436(F50)]; Active 71 [h=5366(F44), h=5387(F45), h=5395(F46), h=5400(F47), h=5414(F48), h=5423(F49), h=5429(F50)]; Active 72 [h=5381(F45,49), h=5401(F47), h=5415(F48), h=5437(F50)]; Active 75 [h=5384(F45), h=5408(F47), h=5428(F49), h=5432(F50)]; Active 83 [h=5398(F46), h=5418(F48)]; endingfade [h=5255(F44), h=5380(F45,46,47,48,49,50)].",
+    "Objetos con mismo nombre y animaciones distintas entre actos (8, separados por object_handle): Active 137 [h=5247(F44,45,46,47,48,49,50), h=5335(F44,45,46,47,48,49,50)]; Active 14 [h=5394(F46,49), h=5410(F47), h=5413(F48), h=5436(F50)]; Active 71 [h=5366(F44), h=5387(F45), h=5395(F46), h=5400(F47), h=5414(F48), h=5423(F49), h=5429(F50)]; Active 72 [h=5381(F45,49), h=5401(F47), h=5415(F48), h=5437(F50)]; Active 75 [h=5384(F45), h=5408(F47), h=5428(F49), h=5432(F50)]; Active 80 [h=5341(F44), h=5390(F45), h=5396(F46), h=5402(F47), h=5417(F48), h=5424(F49), h=5430(F50)]; Active 83 [h=5398(F46), h=5418(F48)]; endingfade [h=5255(F44), h=5380(F45,46,47,48,49,50)].",
     "Objetos con mismo nombre y distinto object_handle pero animaciones idénticas entre actos (1, separados por object_handle): RedOrb [h=5345(F44,45,46,47,49,50), h=5412(F48)].",
-    "Verificación de imágenes: 183/183 handles únicos existen en port/assets/bonus_stages/images/ (PNG y manifest.json); 0 faltantes."
+    "Verificación de imágenes: 236/236 handles únicos existen en port/assets/bonus_stages/images/ (PNG y manifest.json); 0 faltantes."
   ]
 }
