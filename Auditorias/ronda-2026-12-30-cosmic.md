@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 15 · cerradas 9 · por revisar 1 · en curso o en cola 5
-- **Tokens de la ronda:** 2 566 217
-- **Actualizado:** 2026-12-31 00:33
+- **Tareas:** 15 · cerradas 10 · por revisar 1 · en curso o en cola 4
+- **Tokens de la ronda:** 2 970 655
+- **Actualizado:** 2026-12-31 00:49
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -16,10 +16,10 @@
 | T584 | A591: Cosmic Engine: suelo, rodar y aire del jugador, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 415 368 | 23139 files changed, 1425494 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T584.md) |
 | T585 | A592: Medir en qué se va el tiempo de cada tick | aceptada | DeepSeek | 1 | 288 565 | 23128 files changed, 1423730 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T585.md) |
 | T586 | A593: Cosmic Engine: conectar suelo, rodar y aire del jugador | aceptada | Claude Code | 3 | 476 281 | 23155 files changed, 1429237 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T586.md) |
-| T587 | A594: No revisar en cada tick los anillos y objetos lejanos | por revisar | Gemini | 2 | 468 187 | 23157 files changed, 1428989 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-30-T587.md) |
+| T587 | A594: No revisar en cada tick los anillos y objetos lejanos | aceptada | Gemini | 2 | 468 187 | 23157 files changed, 1428989 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-30-T587.md) |
 | T588 | A595: bobbing_pieces.gd gasta un tercio del tick en Wood Works 1 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T588.md) |
-| T589 | A596: Cosmic Engine: habilidades de Sonic, Tails y escudos, en C++ (núcleo y CTest) | corriendo | Claude Code | 1 | 0 | 23155 files changed, 1429237 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T589.md) |
-| T590 | A597: Cosmic Engine: habilidades de Knuckles, en C++ (núcleo y CTest) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T590.md) |
-| T591 | A598: Cosmic Engine: estado, agua, patineta, rampas y barras del jugador, en C++ (núcleo y CTest) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T591.md) |
+| T589 | A596: Cosmic Engine: habilidades de Sonic, Tails y escudos, en C++ (núcleo y CTest) | por revisar | Claude Code | 1 | 404 438 | 23176 files changed, 1431271 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T589.md) |
+| T590 | A597: Cosmic Engine: habilidades de Knuckles, en C++ (núcleo y CTest) | corriendo | Claude Code | 1 | 0 | 23180 files changed, 1432332 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T590.md) |
+| T591 | A598: Cosmic Engine: estado, agua, patineta, rampas y barras del jugador, en C++ (núcleo y CTest) | corriendo | Gemini | 1 | 0 | 23180 files changed, 1432332 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T591.md) |
 
-Por revisar: T587 (el veredicto va en la auditoría de cada tarea).
+Por revisar: T589 (el veredicto va en la auditoría de cada tarea).
