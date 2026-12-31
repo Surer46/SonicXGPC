@@ -4,6 +4,12 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\correr_pruebas.ps1
 #
 # Con -SoloCosmic termina tras el paso 3.
+# Con -Completa no se salta ninguna prueba de Python aunque su huella no haya
+# cambiado (y sella las que pasen). Sin -Completa, antes de encolar cada prueba
+# listada en tests\huellas.json se consulta su huella con tests\huellas.py: si
+# hay sello con la misma huella no se corre y se imprime
+# "SALTADA <prueba>: nada suyo cambió desde que pasó". Al terminar, cada prueba
+# que pasó se sella con la huella que tenía antes de correr.
 #
 # 1. Busca Godot_v4.7.2-stable_win64_console.exe en el PATH o en C:\Godot\4.7.2.
 # 2. Compila Cosmic Engine (cosmic/compilar.ps1) e importa el proyecto en headless (.godot/ no está en git).
@@ -20,7 +26,7 @@
 # Corre todos los trabajos siempre y sale con 0 solo si todos pasan (1 si alguno
 # falla).
 
-param([switch]$SoloCosmic)
+param([switch]$SoloCosmic, [switch]$Completa)
 
 $ErrorActionPreference = 'Stop'
 $exeName = 'Godot_v4.7.2-stable_win64_console.exe'
@@ -133,6 +139,8 @@ function New-Job2([string]$name, [string]$group, [string]$exe, [string]$argument
         Failure = $null
         Started = 0.0
         Seconds = $null
+        Huella = $null
+        Skipped = $false
     }
 }
 
@@ -238,12 +246,40 @@ if ($python) {
         }
     }
 }
+# Huellas de las pruebas lentas de Python: se consultan antes de encolar y se
+# sellan al terminar si pasaron. Ante cualquier duda (codigo distinto de 0 o 3)
+# la prueba corre como siempre.
+$huellaPy = Join-Path $repoRoot 'tests\huellas.py'
+# Sin literal con tilde: PowerShell 5.1 lee el .ps1 sin BOM como ANSI.
+$msjSalto = "nada suyo cambi$([char]0xF3) desde que pas$([char]0xF3)"
+$huellaTests = @()
+if ($python -and (Test-Path -LiteralPath $huellaPy)) {
+    try {
+        $huellaCfg = Get-Content -LiteralPath (Join-Path $repoRoot 'tests\huellas.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $huellaTests = @($huellaCfg.PSObject.Properties.Name)
+    } catch {
+        $huellaTests = @()
+    }
+}
+foreach ($job in $pyJobs) {
+    if (-not $python -or $huellaTests -notcontains $job.File) { continue }
+    $out = & $python.Source -I -B $huellaPy consulta $job.File 2>$null
+    $code = $LASTEXITCODE
+    if ($code -eq 0 -or $code -eq 3) {
+        $job.Huella = ([string](@($out) | Select-Object -Last 1)).Trim()
+    }
+    if (-not $Completa -and $code -eq 0) {
+        $job.Skipped = $true
+        Write-Host "SALTADA $($job.File): $msjSalto"
+    }
+}
+$activePyJobs = @($pyJobs | Where-Object { -not $_.Skipped })
 $queue = @()
-foreach ($name in $pySlowFirst) { $queue += @($pyJobs | Where-Object { $_.File -eq $name }) }
+foreach ($name in $pySlowFirst) { $queue += @($activePyJobs | Where-Object { $_.File -eq $name }) }
 # Los lentos de Python y las partes de Godot arrancan juntos.
 $head = @($queue | Select-Object -First ($maxJobs - $godotPartCount))
 $queue = $head + $godotJobs + @($queue | Where-Object { $head -notcontains $_ }) +
-    @($pyJobs | Where-Object { $pySlowFirst -notcontains $_.File })
+    @($activePyJobs | Where-Object { $pySlowFirst -notcontains $_.File })
 
 $peakMB = 0
 try {
@@ -337,10 +373,15 @@ try {
     foreach ($dir in $pyDirs) {
         if (-not $python) { break }
         $ran = 0
+        $skippedInDir = 0
         $seconds = 0.0
         $counts = [ordered]@{}
         $ok = $true
         foreach ($part in @($pyJobs | Where-Object { $_.Group -eq $dir })) {
+            if ($part.Skipped) {
+                $skippedInDir++
+                continue
+            }
             $partRan = 0
             $inDurations = $false
             foreach ($file in @($part.OutFile, $part.ErrFile)) {
@@ -375,9 +416,14 @@ try {
                 $ok = $false
                 $pyErrors += $problem
                 [Console]::Out.WriteLine("ERROR: $problem")
+            } elseif ($part.Huella) {
+                & $python.Source -I -B $huellaPy sella $part.File $part.Huella
+                if ($LASTEXITCODE -ne 0) {
+                    [Console]::Out.WriteLine("AVISO: no se pudo sellar la huella de $($part.File)")
+                }
             }
         }
-        if ($ran -eq 0) { $pyErrors += "${dir}: 0 pruebas" }
+        if ($ran -eq 0 -and $skippedInDir -eq 0) { $pyErrors += "${dir}: 0 pruebas" }
         $detail = @($counts.Keys | ForEach-Object { "$_=$($counts[$_])" }) -join ', '
         $verdict = if ($ok) { 'OK' } else { 'FAILED' }
         if ($detail) { $verdict += " ($detail)" }
@@ -401,6 +447,9 @@ try {
 }
 
 Write-Host "== Resumen =="
+foreach ($part in @($pyJobs | Where-Object { $_.Skipped })) {
+    Write-Host "SALTADA $($part.File): $msjSalto"
+}
 if ($cosmicOk) { Write-Host "Cosmic: OK" } else { Write-Host "Cosmic: FALLA (CTest)" }
 if ($godotErrors.Count -eq 0) { Write-Host "Godot:  OK" } else { Write-Host "Godot:  FALLA ($($godotErrors -join '; '))" }
 if ($pyErrors.Count -eq 0) { Write-Host "Python: OK" } else { Write-Host "Python: FALLA ($($pyErrors -join '; '))" }

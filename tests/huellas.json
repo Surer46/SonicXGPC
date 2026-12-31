@@ -1,0 +1,26 @@
+{
+  "test_collision.py": {
+    "rutas": [
+      "tools/fusion/",
+      "tests/fusion/test_collision.py",
+      "tests/procesos.py",
+      "docs/colision_revisar.md",
+      "port/assets/final_fall/collision/",
+      "port/assets/final_fall/layout/",
+      "C:/ProyectosNE/SXGPC/decompiled/_nebula/Dumps/Sonic XG Classic Community's Cut/Images/"
+    ],
+    "mfa": "C:/ProyectosNE/SXGPC/decompiled/_nebula/Dumps/Sonic XG Classic Community's Cut/SonicXGClassic-compressed 16by9ONLY.mfa"
+  },
+  "test_zone_thumbnails.py": {
+    "rutas": [
+      "tools/fusion/",
+      "tools/pixel_art/",
+      "tests/hud_art/test_zone_thumbnails.py",
+      "tests/fusion/test_mfa_reader.py",
+      "tests/procesos.py",
+      "port/assets/ui/zonas/",
+      "port/menus/act_catalog.gd"
+    ],
+    "mfa": "C:/ProyectosNE/SXGPC/decompiled/_nebula/Dumps/Sonic XG Classic Community's Cut/SonicXGClassic-compressed 16by9ONLY.mfa"
+  }
+}
