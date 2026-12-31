@@ -1,0 +1,3409 @@
+{
+  "schema_version": 1,
+  "source_mfa_sha256": "2e10d2734a307a23cd886255f975af43e08f791ba6004cd74f7e8a23da66269c",
+  "frame": {
+    "index": 5,
+    "name": "Bonus Stage Controller",
+    "width": 427,
+    "height": 224,
+    "background_color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "layers": [
+    {
+      "index": 0,
+      "name": "Layer 1",
+      "flags": 1,
+      "scroll_x": 1.0,
+      "scroll_y": 1.0
+    },
+    {
+      "index": 1,
+      "name": "Layer 2",
+      "flags": 1,
+      "scroll_x": 1.0,
+      "scroll_y": 1.0
+    },
+    {
+      "index": 2,
+      "name": "Layer 3",
+      "flags": 1,
+      "scroll_x": 1.0,
+      "scroll_y": 1.0
+    }
+  ],
+  "objects": [
+    {
+      "object": "Parallaxer",
+      "kind": "background",
+      "handle": 557,
+      "x": 384,
+      "y": 0,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2139,
+            "path": "port/assets/bonus_stages/select/images/2139.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2140,
+            "path": "port/assets/bonus_stages/select/images/2140.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2141,
+            "path": "port/assets/bonus_stages/select/images/2141.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2142,
+            "path": "port/assets/bonus_stages/select/images/2142.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2143,
+            "path": "port/assets/bonus_stages/select/images/2143.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2146,
+            "path": "port/assets/bonus_stages/select/images/2146.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1403,
+            "path": "port/assets/bonus_stages/select/images/1403.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 1.0,
+      "size": [
+        512,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer",
+      "kind": "background",
+      "handle": 557,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2139,
+            "path": "port/assets/bonus_stages/select/images/2139.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2140,
+            "path": "port/assets/bonus_stages/select/images/2140.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2141,
+            "path": "port/assets/bonus_stages/select/images/2141.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2142,
+            "path": "port/assets/bonus_stages/select/images/2142.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2143,
+            "path": "port/assets/bonus_stages/select/images/2143.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2146,
+            "path": "port/assets/bonus_stages/select/images/2146.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1403,
+            "path": "port/assets/bonus_stages/select/images/1403.png",
+            "reused": false,
+            "width": 512,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 1.0,
+      "size": [
+        512,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 3",
+      "kind": "background",
+      "handle": 558,
+      "x": 0,
+      "y": -16,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2110,
+            "path": "port/assets/bonus_stages/select/images/2110.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": -1.0,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 2",
+      "kind": "background",
+      "handle": 553,
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2109,
+            "path": "port/assets/bonus_stages/select/images/2109.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 1.0,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 4",
+      "kind": "background",
+      "handle": 550,
+      "x": 0,
+      "y": 32,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2108,
+            "path": "port/assets/bonus_stages/select/images/2108.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 0.5,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 5",
+      "kind": "background",
+      "handle": 571,
+      "x": 0,
+      "y": -20,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2107,
+            "path": "port/assets/bonus_stages/select/images/2107.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": -0.5,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Active 6",
+      "kind": "background",
+      "handle": 566,
+      "x": 275,
+      "y": 112,
+      "layer": 0,
+      "ink_effect": 1,
+      "ink_effect_param": 92,
+      "animations": {
+        "0": [
+          {
+            "handle": 8686,
+            "path": "port/assets/bonus_stages/select/images/8686.png",
+            "reused": false,
+            "width": 588,
+            "height": 240,
+            "hotspot": [
+              275,
+              112
+            ],
+            "action_point": [
+              275,
+              112
+            ],
+            "speed": 50
+          }
+        ]
+      }
+    },
+    {
+      "object": "Parallaxer 2",
+      "kind": "background",
+      "handle": 553,
+      "x": 320,
+      "y": 0,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2109,
+            "path": "port/assets/bonus_stages/select/images/2109.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 1.0,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 3",
+      "kind": "background",
+      "handle": 558,
+      "x": 320,
+      "y": -16,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2110,
+            "path": "port/assets/bonus_stages/select/images/2110.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": -1.0,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 4",
+      "kind": "background",
+      "handle": 550,
+      "x": 320,
+      "y": 32,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2108,
+            "path": "port/assets/bonus_stages/select/images/2108.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": 0.5,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Parallaxer 5",
+      "kind": "background",
+      "handle": 571,
+      "x": 320,
+      "y": -19,
+      "layer": 0,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2107,
+            "path": "port/assets/bonus_stages/select/images/2107.png",
+            "reused": false,
+            "width": 320,
+            "height": 240,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      },
+      "speed_x": -0.5,
+      "size": [
+        320,
+        240
+      ]
+    },
+    {
+      "object": "Active 136",
+      "kind": "label",
+      "handle": 563,
+      "x": 165,
+      "y": 33,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2111,
+            "path": "port/assets/bonus_stages/select/images/2111.png",
+            "reused": false,
+            "width": 157,
+            "height": 16,
+            "hotspot": [
+              78,
+              8
+            ],
+            "action_point": [
+              -48,
+              -48
+            ],
+            "speed": 50
+          }
+        ]
+      }
+    },
+    {
+      "object": "1green",
+      "kind": "emerald_slot",
+      "handle": 570,
+      "x": 72,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9219,
+            "path": "port/assets/special_stages/images/9219.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 0,
+      "phase": 1,
+      "id": "green"
+    },
+    {
+      "object": "2lightblue",
+      "kind": "emerald_slot",
+      "handle": 551,
+      "x": 102,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9220,
+            "path": "port/assets/special_stages/images/9220.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 1,
+      "phase": 2,
+      "id": "light_blue"
+    },
+    {
+      "object": "3pink",
+      "kind": "emerald_slot",
+      "handle": 556,
+      "x": 132,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9221,
+            "path": "port/assets/special_stages/images/9221.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 2,
+      "phase": 3,
+      "id": "purple"
+    },
+    {
+      "object": "4orange",
+      "kind": "emerald_slot",
+      "handle": 564,
+      "x": 162,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 967,
+            "path": "port/assets/special_stages/images/967.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 3,
+      "phase": 4,
+      "id": "orange"
+    },
+    {
+      "object": "5blue",
+      "kind": "emerald_slot",
+      "handle": 569,
+      "x": 192,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9223,
+            "path": "port/assets/special_stages/images/9223.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 4,
+      "phase": 5,
+      "id": "blue"
+    },
+    {
+      "object": "6silver",
+      "kind": "emerald_slot",
+      "handle": 549,
+      "x": 222,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9224,
+            "path": "port/assets/special_stages/images/9224.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 5,
+      "phase": 6,
+      "id": "grey"
+    },
+    {
+      "object": "7red",
+      "kind": "emerald_slot",
+      "handle": 554,
+      "x": 253,
+      "y": 74,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9225,
+            "path": "port/assets/special_stages/images/9225.png",
+            "reused": true,
+            "width": 18,
+            "height": 12,
+            "hotspot": [
+              9,
+              6
+            ],
+            "action_point": [
+              0,
+              -3
+            ],
+            "speed": 50
+          }
+        ]
+      },
+      "slot": 6,
+      "phase": 7,
+      "id": "red"
+    },
+    {
+      "object": "bestscore",
+      "kind": "counter",
+      "handle": 567,
+      "x": 303,
+      "y": 174,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 53,
+            "path": "port/assets/final_fall/images/53.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              5,
+              4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 121,
+            "path": "port/assets/final_fall/images/121.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2347,
+            "path": "port/assets/final_fall/images/2347.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2363,
+            "path": "port/assets/final_fall/images/2363.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2364,
+            "path": "port/assets/final_fall/images/2364.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2365,
+            "path": "port/assets/final_fall/images/2365.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -7,
+              -6
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2366,
+            "path": "port/assets/final_fall/images/2366.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2367,
+            "path": "port/assets/final_fall/images/2367.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -2
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2368,
+            "path": "port/assets/final_fall/images/2368.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2369,
+            "path": "port/assets/final_fall/images/2369.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2370,
+            "path": "port/assets/final_fall/images/2370.png",
+            "reused": true,
+            "width": 12,
+            "height": 4,
+            "hotspot": [
+              0,
+              -5
+            ],
+            "action_point": [
+              0,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1289,
+            "path": "port/assets/final_fall/images/1289.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1290,
+            "path": "port/assets/final_fall/images/1290.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1291,
+            "path": "port/assets/final_fall/images/1291.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      }
+    },
+    {
+      "object": "bestorbs",
+      "kind": "counter",
+      "handle": 547,
+      "x": 303,
+      "y": 196,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 53,
+            "path": "port/assets/final_fall/images/53.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              5,
+              4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 121,
+            "path": "port/assets/final_fall/images/121.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2347,
+            "path": "port/assets/final_fall/images/2347.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2363,
+            "path": "port/assets/final_fall/images/2363.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2364,
+            "path": "port/assets/final_fall/images/2364.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2365,
+            "path": "port/assets/final_fall/images/2365.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -7,
+              -6
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2366,
+            "path": "port/assets/final_fall/images/2366.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2367,
+            "path": "port/assets/final_fall/images/2367.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -2
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2368,
+            "path": "port/assets/final_fall/images/2368.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2369,
+            "path": "port/assets/final_fall/images/2369.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2370,
+            "path": "port/assets/final_fall/images/2370.png",
+            "reused": true,
+            "width": 12,
+            "height": 4,
+            "hotspot": [
+              0,
+              -5
+            ],
+            "action_point": [
+              0,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1289,
+            "path": "port/assets/final_fall/images/1289.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1290,
+            "path": "port/assets/final_fall/images/1290.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1291,
+            "path": "port/assets/final_fall/images/1291.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      }
+    },
+    {
+      "object": "Active",
+      "kind": "cursor",
+      "handle": 552,
+      "x": 71,
+      "y": 95,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 9817,
+            "path": "port/assets/bonus_stages/select/images/9817.png",
+            "reused": false,
+            "width": 22,
+            "height": 13,
+            "hotspot": [
+              11,
+              4
+            ],
+            "action_point": [
+              -4,
+              -5
+            ],
+            "speed": 50
+          }
+        ]
+      }
+    },
+    {
+      "object": "Active 2",
+      "kind": "label",
+      "handle": 562,
+      "x": 257,
+      "y": 118,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 2112,
+            "path": "port/assets/bonus_stages/select/images/2112.png",
+            "reused": false,
+            "width": 87,
+            "height": 16,
+            "hotspot": [
+              43,
+              8
+            ],
+            "action_point": [
+              -57,
+              -56
+            ],
+            "speed": 50
+          }
+        ]
+      }
+    },
+    {
+      "object": "Active 3",
+      "kind": "label",
+      "handle": 568,
+      "x": 188,
+      "y": 172,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 8896,
+            "path": "port/assets/bonus_stages/select/images/8896.png",
+            "reused": false,
+            "width": 41,
+            "height": 57,
+            "hotspot": [
+              20,
+              32
+            ],
+            "action_point": [
+              -78,
+              -61
+            ],
+            "speed": 50
+          }
+        ]
+      }
+    },
+    {
+      "object": "bestlink",
+      "kind": "counter",
+      "handle": 560,
+      "x": 303,
+      "y": 154,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 53,
+            "path": "port/assets/final_fall/images/53.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              5,
+              4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 121,
+            "path": "port/assets/final_fall/images/121.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2347,
+            "path": "port/assets/final_fall/images/2347.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -4
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2363,
+            "path": "port/assets/final_fall/images/2363.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2364,
+            "path": "port/assets/final_fall/images/2364.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -6,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2365,
+            "path": "port/assets/final_fall/images/2365.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -7,
+              -6
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2366,
+            "path": "port/assets/final_fall/images/2366.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2367,
+            "path": "port/assets/final_fall/images/2367.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -2
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2368,
+            "path": "port/assets/final_fall/images/2368.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -5,
+              -5
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2369,
+            "path": "port/assets/final_fall/images/2369.png",
+            "reused": true,
+            "width": 9,
+            "height": 13,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              -4,
+              -3
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 2370,
+            "path": "port/assets/final_fall/images/2370.png",
+            "reused": true,
+            "width": 12,
+            "height": 4,
+            "hotspot": [
+              0,
+              -5
+            ],
+            "action_point": [
+              0,
+              -7
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1289,
+            "path": "port/assets/final_fall/images/1289.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1290,
+            "path": "port/assets/final_fall/images/1290.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          },
+          {
+            "handle": 1291,
+            "path": "port/assets/final_fall/images/1291.png",
+            "reused": true,
+            "width": 12,
+            "height": 18,
+            "hotspot": [
+              0,
+              0
+            ],
+            "action_point": [
+              0,
+              0
+            ],
+            "speed": 0
+          }
+        ]
+      }
+    },
+    {
+      "object": "Emerald",
+      "kind": "emerald_preview",
+      "handle": 548,
+      "x": 87,
+      "y": 154,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 6934,
+            "path": "port/assets/special_stages/images/6934.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6935,
+            "path": "port/assets/special_stages/images/6935.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6936,
+            "path": "port/assets/special_stages/images/6936.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6935,
+            "path": "port/assets/special_stages/images/6935.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "1": [
+          {
+            "handle": 6831,
+            "path": "port/assets/special_stages/images/6831.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6942,
+            "path": "port/assets/special_stages/images/6942.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6952,
+            "path": "port/assets/special_stages/images/6952.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6942,
+            "path": "port/assets/special_stages/images/6942.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "2": [
+          {
+            "handle": 6953,
+            "path": "port/assets/special_stages/images/6953.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6954,
+            "path": "port/assets/special_stages/images/6954.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6955,
+            "path": "port/assets/special_stages/images/6955.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6954,
+            "path": "port/assets/special_stages/images/6954.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "3": [
+          {
+            "handle": 794,
+            "path": "port/assets/special_stages/images/794.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 969,
+            "path": "port/assets/special_stages/images/969.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 970,
+            "path": "port/assets/special_stages/images/970.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 969,
+            "path": "port/assets/special_stages/images/969.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "4": [
+          {
+            "handle": 6963,
+            "path": "port/assets/special_stages/images/6963.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6964,
+            "path": "port/assets/special_stages/images/6964.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6965,
+            "path": "port/assets/special_stages/images/6965.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6964,
+            "path": "port/assets/special_stages/images/6964.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "5": [
+          {
+            "handle": 6966,
+            "path": "port/assets/special_stages/images/6966.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6967,
+            "path": "port/assets/special_stages/images/6967.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6968,
+            "path": "port/assets/special_stages/images/6968.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6967,
+            "path": "port/assets/special_stages/images/6967.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ],
+        "6": [
+          {
+            "handle": 6969,
+            "path": "port/assets/special_stages/images/6969.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6970,
+            "path": "port/assets/special_stages/images/6970.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6971,
+            "path": "port/assets/special_stages/images/6971.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          },
+          {
+            "handle": 6970,
+            "path": "port/assets/special_stages/images/6970.png",
+            "reused": true,
+            "width": 96,
+            "height": 156,
+            "hotspot": [
+              48,
+              32
+            ],
+            "action_point": [
+              48,
+              32
+            ],
+            "speed": 22
+          }
+        ]
+      }
+    },
+    {
+      "object": "Active 9",
+      "kind": "portrait",
+      "handle": 555,
+      "x": 48,
+      "y": 37,
+      "layer": 1,
+      "ink_effect": 0,
+      "ink_effect_param": 0,
+      "animations": {
+        "0": [
+          {
+            "handle": 8872,
+            "path": "port/assets/bonus_stages/images/8872.png",
+            "reused": true,
+            "width": 43,
+            "height": 24,
+            "hotspot": [
+              25,
+              15
+            ],
+            "action_point": [
+              -7,
+              -7
+            ],
+            "speed": 16
+          },
+          {
+            "handle": 1220,
+            "path": "port/assets/bonus_stages/images/1220.png",
+            "reused": true,
+            "width": 43,
+            "height": 24,
+            "hotspot": [
+              25,
+              15
+            ],
+            "action_point": [
+              -8,
+              -11
+            ],
+            "speed": 16
+          }
+        ],
+        "1": [
+          {
+            "handle": 758,
+            "path": "port/assets/bonus_stages/images/758.png",
+            "reused": true,
+            "width": 45,
+            "height": 20,
+            "hotspot": [
+              22,
+              10
+            ],
+            "action_point": [
+              -12,
+              -11
+            ],
+            "speed": 15
+          },
+          {
+            "handle": 605,
+            "path": "port/assets/bonus_stages/images/605.png",
+            "reused": true,
+            "width": 45,
+            "height": 19,
+            "hotspot": [
+              22,
+              10
+            ],
+            "action_point": [
+              -13,
+              -18
+            ],
+            "speed": 15
+          }
+        ],
+        "2": [
+          {
+            "handle": 7696,
+            "path": "port/assets/bonus_stages/images/7696.png",
+            "reused": true,
+            "width": 44,
+            "height": 18,
+            "hotspot": [
+              22,
+              9
+            ],
+            "action_point": [
+              -17,
+              -20
+            ],
+            "speed": 15
+          },
+          {
+            "handle": 7697,
+            "path": "port/assets/bonus_stages/images/7697.png",
+            "reused": true,
+            "width": 44,
+            "height": 17,
+            "hotspot": [
+              22,
+              8
+            ],
+            "action_point": [
+              -25,
+              -28
+            ],
+            "speed": 15
+          }
+        ]
+      },
+      "character_animations": {
+        "sonic": 0,
+        "tails": 2,
+        "knuckles": 1
+      }
+    }
+  ],
+  "backgrounds": [
+    {
+      "object": "Parallaxer",
+      "x": 384,
+      "y": 0,
+      "layer": 0,
+      "speed_x": 1.0,
+      "size": [
+        512,
+        240
+      ],
+      "images": [
+        2139,
+        2140,
+        2141,
+        2142,
+        2143,
+        2146,
+        1403
+      ]
+    },
+    {
+      "object": "Parallaxer",
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "speed_x": 1.0,
+      "size": [
+        512,
+        240
+      ],
+      "images": [
+        2139,
+        2140,
+        2141,
+        2142,
+        2143,
+        2146,
+        1403
+      ]
+    },
+    {
+      "object": "Parallaxer 3",
+      "x": 0,
+      "y": -16,
+      "layer": 0,
+      "speed_x": -1.0,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2110
+      ]
+    },
+    {
+      "object": "Parallaxer 2",
+      "x": 0,
+      "y": 0,
+      "layer": 0,
+      "speed_x": 1.0,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2109
+      ]
+    },
+    {
+      "object": "Parallaxer 4",
+      "x": 0,
+      "y": 32,
+      "layer": 0,
+      "speed_x": 0.5,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2108
+      ]
+    },
+    {
+      "object": "Parallaxer 5",
+      "x": 0,
+      "y": -20,
+      "layer": 0,
+      "speed_x": -0.5,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2107
+      ]
+    },
+    {
+      "object": "Parallaxer 2",
+      "x": 320,
+      "y": 0,
+      "layer": 0,
+      "speed_x": 1.0,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2109
+      ]
+    },
+    {
+      "object": "Parallaxer 3",
+      "x": 320,
+      "y": -16,
+      "layer": 0,
+      "speed_x": -1.0,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2110
+      ]
+    },
+    {
+      "object": "Parallaxer 4",
+      "x": 320,
+      "y": 32,
+      "layer": 0,
+      "speed_x": 0.5,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2108
+      ]
+    },
+    {
+      "object": "Parallaxer 5",
+      "x": 320,
+      "y": -19,
+      "layer": 0,
+      "speed_x": -0.5,
+      "size": [
+        320,
+        240
+      ],
+      "images": [
+        2107
+      ]
+    }
+  ],
+  "cursor_slots": [
+    {
+      "slot": 0,
+      "phase": 1,
+      "id": "green",
+      "object": "1green",
+      "parent_x": 72,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 72,
+      "y": 94
+    },
+    {
+      "slot": 1,
+      "phase": 2,
+      "id": "light_blue",
+      "object": "2lightblue",
+      "parent_x": 102,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 102,
+      "y": 94
+    },
+    {
+      "slot": 2,
+      "phase": 3,
+      "id": "purple",
+      "object": "3pink",
+      "parent_x": 132,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 132,
+      "y": 94
+    },
+    {
+      "slot": 3,
+      "phase": 4,
+      "id": "orange",
+      "object": "4orange",
+      "parent_x": 162,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 162,
+      "y": 94
+    },
+    {
+      "slot": 4,
+      "phase": 5,
+      "id": "blue",
+      "object": "5blue",
+      "parent_x": 192,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 192,
+      "y": 94
+    },
+    {
+      "slot": 5,
+      "phase": 6,
+      "id": "grey",
+      "object": "6silver",
+      "parent_x": 222,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 222,
+      "y": 94
+    },
+    {
+      "slot": 6,
+      "phase": 7,
+      "id": "red",
+      "object": "7red",
+      "parent_x": 253,
+      "parent_y": 74,
+      "offset_x": 0,
+      "offset_y": 20,
+      "x": 253,
+      "y": 94
+    }
+  ],
+  "images": {
+    "53": {
+      "path": "port/assets/final_fall/images/53.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        5,
+        4
+      ]
+    },
+    "121": {
+      "path": "port/assets/final_fall/images/121.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ]
+    },
+    "605": {
+      "path": "port/assets/bonus_stages/images/605.png",
+      "reused": true,
+      "width": 45,
+      "height": 19,
+      "hotspot": [
+        22,
+        10
+      ],
+      "action_point": [
+        -13,
+        -18
+      ]
+    },
+    "758": {
+      "path": "port/assets/bonus_stages/images/758.png",
+      "reused": true,
+      "width": 45,
+      "height": 20,
+      "hotspot": [
+        22,
+        10
+      ],
+      "action_point": [
+        -12,
+        -11
+      ]
+    },
+    "794": {
+      "path": "port/assets/special_stages/images/794.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "967": {
+      "path": "port/assets/special_stages/images/967.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "969": {
+      "path": "port/assets/special_stages/images/969.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "970": {
+      "path": "port/assets/special_stages/images/970.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "1220": {
+      "path": "port/assets/bonus_stages/images/1220.png",
+      "reused": true,
+      "width": 43,
+      "height": 24,
+      "hotspot": [
+        25,
+        15
+      ],
+      "action_point": [
+        -8,
+        -11
+      ]
+    },
+    "1289": {
+      "path": "port/assets/final_fall/images/1289.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1290": {
+      "path": "port/assets/final_fall/images/1290.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1291": {
+      "path": "port/assets/final_fall/images/1291.png",
+      "reused": true,
+      "width": 12,
+      "height": 18,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "1403": {
+      "path": "port/assets/bonus_stages/select/images/1403.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2107": {
+      "path": "port/assets/bonus_stages/select/images/2107.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2108": {
+      "path": "port/assets/bonus_stages/select/images/2108.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2109": {
+      "path": "port/assets/bonus_stages/select/images/2109.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2110": {
+      "path": "port/assets/bonus_stages/select/images/2110.png",
+      "reused": false,
+      "width": 320,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2111": {
+      "path": "port/assets/bonus_stages/select/images/2111.png",
+      "reused": false,
+      "width": 157,
+      "height": 16,
+      "hotspot": [
+        78,
+        8
+      ],
+      "action_point": [
+        -48,
+        -48
+      ]
+    },
+    "2112": {
+      "path": "port/assets/bonus_stages/select/images/2112.png",
+      "reused": false,
+      "width": 87,
+      "height": 16,
+      "hotspot": [
+        43,
+        8
+      ],
+      "action_point": [
+        -57,
+        -56
+      ]
+    },
+    "2139": {
+      "path": "port/assets/bonus_stages/select/images/2139.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2140": {
+      "path": "port/assets/bonus_stages/select/images/2140.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2141": {
+      "path": "port/assets/bonus_stages/select/images/2141.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2142": {
+      "path": "port/assets/bonus_stages/select/images/2142.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2143": {
+      "path": "port/assets/bonus_stages/select/images/2143.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2146": {
+      "path": "port/assets/bonus_stages/select/images/2146.png",
+      "reused": false,
+      "width": 512,
+      "height": 240,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        0,
+        0
+      ]
+    },
+    "2347": {
+      "path": "port/assets/final_fall/images/2347.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -4
+      ]
+    },
+    "2363": {
+      "path": "port/assets/final_fall/images/2363.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ]
+    },
+    "2364": {
+      "path": "port/assets/final_fall/images/2364.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -6,
+        -7
+      ]
+    },
+    "2365": {
+      "path": "port/assets/final_fall/images/2365.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -7,
+        -6
+      ]
+    },
+    "2366": {
+      "path": "port/assets/final_fall/images/2366.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -3
+      ]
+    },
+    "2367": {
+      "path": "port/assets/final_fall/images/2367.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -2
+      ]
+    },
+    "2368": {
+      "path": "port/assets/final_fall/images/2368.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -5,
+        -5
+      ]
+    },
+    "2369": {
+      "path": "port/assets/final_fall/images/2369.png",
+      "reused": true,
+      "width": 9,
+      "height": 13,
+      "hotspot": [
+        0,
+        0
+      ],
+      "action_point": [
+        -4,
+        -3
+      ]
+    },
+    "2370": {
+      "path": "port/assets/final_fall/images/2370.png",
+      "reused": true,
+      "width": 12,
+      "height": 4,
+      "hotspot": [
+        0,
+        -5
+      ],
+      "action_point": [
+        0,
+        -7
+      ]
+    },
+    "6831": {
+      "path": "port/assets/special_stages/images/6831.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6934": {
+      "path": "port/assets/special_stages/images/6934.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6935": {
+      "path": "port/assets/special_stages/images/6935.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6936": {
+      "path": "port/assets/special_stages/images/6936.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6942": {
+      "path": "port/assets/special_stages/images/6942.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6952": {
+      "path": "port/assets/special_stages/images/6952.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6953": {
+      "path": "port/assets/special_stages/images/6953.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6954": {
+      "path": "port/assets/special_stages/images/6954.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6955": {
+      "path": "port/assets/special_stages/images/6955.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6963": {
+      "path": "port/assets/special_stages/images/6963.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6964": {
+      "path": "port/assets/special_stages/images/6964.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6965": {
+      "path": "port/assets/special_stages/images/6965.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6966": {
+      "path": "port/assets/special_stages/images/6966.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6967": {
+      "path": "port/assets/special_stages/images/6967.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6968": {
+      "path": "port/assets/special_stages/images/6968.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6969": {
+      "path": "port/assets/special_stages/images/6969.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6970": {
+      "path": "port/assets/special_stages/images/6970.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "6971": {
+      "path": "port/assets/special_stages/images/6971.png",
+      "reused": true,
+      "width": 96,
+      "height": 156,
+      "hotspot": [
+        48,
+        32
+      ],
+      "action_point": [
+        48,
+        32
+      ]
+    },
+    "7696": {
+      "path": "port/assets/bonus_stages/images/7696.png",
+      "reused": true,
+      "width": 44,
+      "height": 18,
+      "hotspot": [
+        22,
+        9
+      ],
+      "action_point": [
+        -17,
+        -20
+      ]
+    },
+    "7697": {
+      "path": "port/assets/bonus_stages/images/7697.png",
+      "reused": true,
+      "width": 44,
+      "height": 17,
+      "hotspot": [
+        22,
+        8
+      ],
+      "action_point": [
+        -25,
+        -28
+      ]
+    },
+    "8686": {
+      "path": "port/assets/bonus_stages/select/images/8686.png",
+      "reused": false,
+      "width": 588,
+      "height": 240,
+      "hotspot": [
+        275,
+        112
+      ],
+      "action_point": [
+        275,
+        112
+      ]
+    },
+    "8872": {
+      "path": "port/assets/bonus_stages/images/8872.png",
+      "reused": true,
+      "width": 43,
+      "height": 24,
+      "hotspot": [
+        25,
+        15
+      ],
+      "action_point": [
+        -7,
+        -7
+      ]
+    },
+    "8896": {
+      "path": "port/assets/bonus_stages/select/images/8896.png",
+      "reused": false,
+      "width": 41,
+      "height": 57,
+      "hotspot": [
+        20,
+        32
+      ],
+      "action_point": [
+        -78,
+        -61
+      ]
+    },
+    "9219": {
+      "path": "port/assets/special_stages/images/9219.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9220": {
+      "path": "port/assets/special_stages/images/9220.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9221": {
+      "path": "port/assets/special_stages/images/9221.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9223": {
+      "path": "port/assets/special_stages/images/9223.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9224": {
+      "path": "port/assets/special_stages/images/9224.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9225": {
+      "path": "port/assets/special_stages/images/9225.png",
+      "reused": true,
+      "width": 18,
+      "height": 12,
+      "hotspot": [
+        9,
+        6
+      ],
+      "action_point": [
+        0,
+        -3
+      ]
+    },
+    "9817": {
+      "path": "port/assets/bonus_stages/select/images/9817.png",
+      "reused": false,
+      "width": 22,
+      "height": 13,
+      "hotspot": [
+        11,
+        4
+      ],
+      "action_point": [
+        -4,
+        -5
+      ]
+    }
+  },
+  "notes": []
+}
