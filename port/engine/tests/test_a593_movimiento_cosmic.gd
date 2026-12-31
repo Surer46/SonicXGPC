@@ -258,8 +258,9 @@ func _start_segment(lv: Level, p: Player, input: ScriptInput, segment: String, s
 			var bottom := p.level_bottom if p.level_bottom >= 0 else lv.collision_map.height_px
 			p.set_pixel_position(at.x, bottom + 100)
 			p.grounded = segment == "caida" and at.x % 2 == 0
+	# Level.super_allowed sale de las esmeraldas en cada tick.
+	lv.save_state.emeralds = PhysicsConstants.EMERALD_COUNT if segment == "super" else 0
 	if segment == "super":
-		p.super_allowed = true
 		p.rings = 200
 	if lv.camera != null:
 		lv.camera.reset_to_target()

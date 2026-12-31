@@ -50,7 +50,19 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 | Trigonometría (`md_trig.gd`) | Sí | No |
 | Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
 | Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | Sí (las 8 operaciones enteras: `angle_pos`, `check_walls_on_ground`, `can_stand`, `keep_center_out`, `runnable`, `curves_ahead`, `curves_to_floor`, `keep_on_track`) |
+| Suelo, rodar, salto y aire (`player_ground.gd`, `player_roll.gd`, `player_air.gd`) | Sí | Sí: `ground_step`, `roll_step`, `air_step` y `do_level_collision` (`player/moves/cosmic_moves.gd`). Siguen en GDScript las habilidades de cada personaje y, sueltas, `jump`, `check_spindash` y `reset_on_floor`: cruzar cuesta más de lo que ahorran |
 
 Los volcados apagan la librería (`CosmicLink.enabled = false`) y fallan si sigue encendida: si no, CTest compararía el C++ consigo mismo. `vuelca_jugador_terreno.gd` imprime cuántos casos toman cada resultado (se ve al correrlo suelto) y falla si una función tiene uno solo.
 
 Medido el 2026-12-30 en depuración, llamando desde GDScript: `calc_angle` baja unas 8 veces en la PC y en el Poco F7; `find_floor`, 23 veces en la PC.
+
+Medido el 2026-12-31 en la PC, depuración, 20 000 llamadas sobre 500 estados de Final Fall 1, en µs por llamada. «Antes» es el terreno nativo con el movimiento en GDScript:
+
+| Llamada | Sin librería | Antes | Ahora |
+|---|---|---|---|
+| `ground_step` | 41,1 | 20,2 | 8,8 |
+| `roll_step` | 38,7 | 18,5 | 8,3 |
+| `air_step` | 22,6 | 13,5 | 8,8 |
+| `do_level_collision` | 18,6 | 9,9 | 7,1 |
+
+El cruce solo (empaquetar, ajustes y copiar la vuelta) cuesta 4,7 µs. Sin conectar, con el terreno nativo: `jump` 5,4, `check_spindash` 3,9, `reset_on_floor` 0,8.
