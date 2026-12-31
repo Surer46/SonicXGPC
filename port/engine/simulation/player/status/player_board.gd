@@ -38,8 +38,10 @@ func reset() -> void:
 ## Monta: corta las cargas en curso y se pone de pie mirando a la derecha, en la
 ## pose de llano (el nivel puede estar aún parado tras la tarjeta).
 func mount(p: Player) -> void:
-	riding = true
 	pose = POSE_FLAT
+	if CosmicOrders.run(p, CosmicOrders.Kind.MONTA) != CosmicOrders.NONE:
+		return
+	riding = true
 	p.character.cancel_charge()
 	p.spindash = false
 	p.spindash_counter = 0
@@ -90,6 +92,11 @@ static func slope_degrees(p: Player) -> int:
 
 ## Truco sobre una rampa: un solo impulso por truco.
 func start_trick(p: Player) -> void:
+	var before := trick_ticks
+	if CosmicOrders.run(p, CosmicOrders.Kind.TRUCO) != CosmicOrders.NONE:
+		if trick_ticks != before:
+			pose = POSE_TRICK
+		return
 	if not riding or trick_ticks > 0 or speed_of(p) <= C.PP_SNOW_TRICK_MIN_SPEED:
 		return
 	trick_ticks = C.PP_SNOW_TRICK_TICKS
@@ -99,6 +106,12 @@ func start_trick(p: Player) -> void:
 
 ## Choque o ataque: sale despedido y pierde la tabla. No quita anillos.
 func fall(p: Player, sample: String) -> bool:
+	var crossed := CosmicOrders.run(p, CosmicOrders.Kind.CAE_TABLA)
+	if crossed != CosmicOrders.NONE:
+		if crossed != 0:
+			pose = POSE_FALL
+			p.sound_requested.emit(sample)
+		return crossed != 0
 	if not riding or p.dead or speed_of(p) <= 0:
 		return false
 	riding = false
@@ -117,14 +130,19 @@ func fall(p: Player, sample: String) -> bool:
 
 ## Al final del tick: avanza el truco y elige la pose.
 func update_pose(p: Player) -> void:
+	if riding and trick_ticks > 0:
+		trick_ticks -= 1
+		if p.grounded and p.ysp >= 0:
+			trick_ticks = 0
+	choose_pose(p)
+
+
+## La pose de este tick, con el truco ya avanzado (en Cosmic Engine, por el tick).
+func choose_pose(p: Player) -> void:
 	if not riding:
 		if pose == POSE_FALL and p.grounded:
 			pose = POSE_NONE
 		return
-	if trick_ticks > 0:
-		trick_ticks -= 1
-		if p.grounded and p.ysp >= 0:
-			trick_ticks = 0
 	if trick_ticks > 0:
 		pose = POSE_TRICK
 	elif p.grounded:

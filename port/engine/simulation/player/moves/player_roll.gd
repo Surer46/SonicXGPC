@@ -57,6 +57,8 @@ static func roll(p: Player, input: InputState) -> void:
 
 ## Como en S2 (Sonic_Roll, Spin Dash): el centro baja en y, con cualquier ángulo.
 static func start_rolling(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.RUEDA) != CosmicOrders.NONE:
+		return
 	p.y_sub += _curl(p)
 
 
@@ -65,6 +67,8 @@ static func start_rolling(p: Player) -> void:
 ## pared lo separa de ella y las sondas lo sueltan en el tick siguiente. En el
 ## aire, como start_rolling.
 static func start_rolling_on_surface(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.RUEDA_EN_SUPERFICIE) != CosmicOrders.NONE:
+		return
 	var mode := PlayerTerrain.round_quadrant(p.ground_angle) if p.grounded else 0
 	var shift := _curl(p)
 	match mode:
@@ -208,6 +212,8 @@ static func check_spindash(p: Player, input: InputState) -> bool:
 ## A191 (#2043/#2045/#2046): entra en un túnel. Se cancela la carga en curso y
 ## queda rodando.
 static func enter_roll_tunnel(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.ENTRA_TUNEL) != CosmicOrders.NONE:
+		return
 	p.in_roll_tunnel = true
 	p.character.cancel_charge()
 	p.spindash = false
@@ -221,5 +227,7 @@ static func enter_roll_tunnel(p: Player) -> void:
 
 ## A191 (#2042): sale del túnel y recupera el control; sigue rodando.
 static func exit_roll_tunnel(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.SALE_TUNEL) != CosmicOrders.NONE:
+		return
 	p.in_roll_tunnel = false
 	p.sound_requested.emit(SampleNames.DASH)

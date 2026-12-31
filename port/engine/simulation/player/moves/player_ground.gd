@@ -292,5 +292,7 @@ static func friction(p: Player) -> void:
 
 ## Obj01_Traction: xsp = (gsp * cos) >> 8, ysp = (gsp * sin) >> 8 (asr.l #8).
 static func traction(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.TRACCION) != CosmicOrders.NONE:
+		return
 	p.xsp = (p.gsp * MdTrig.cos_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT
 	p.ysp = (p.gsp * MdTrig.sin_md(p.ground_angle)) >> C.SUBPIXEL_SHIFT

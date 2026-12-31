@@ -5,6 +5,7 @@
 #include "personajes/elenco.h"
 #include "personajes/paso.h"
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 
 namespace {
 
@@ -48,6 +49,13 @@ enum CampoJugador : int64_t {
 	PARPADEO,
 	DESDE_X,
 	DESDE_Y,
+	RAMPA, // índice en las piezas del nivel; -1 ninguna, -2 una que no está
+	RAMPA_POS,
+	COLGADO,
+	TABLA_MONTADA,
+	TABLA_CAIDO,
+	TABLA_SOLTADA,
+	TABLA_TRUCO,
 	TOTAL_ESTADO,
 	QUIEN = TOTAL_ESTADO, // cosmic::Quien
 	PRESENTANDO,
@@ -63,6 +71,7 @@ enum CampoJugador : int64_t {
 	OBJETO_ANCHO,
 	CAMARA_ARRIBA,
 	TICK,
+	RAMPAS_PROPIAS, // la consulta de entrada es la de las piezas del terreno
 	TOTAL_JUGADOR
 };
 
@@ -153,6 +162,13 @@ void lee_comun(const int64_t *p, cosmic::Estado &s, cosmic::Mundo &w, cosmic::Da
 	s.blink_time = p[PARPADEO];
 	s.desde_x = p[DESDE_X];
 	s.desde_y = p[DESDE_Y];
+	s.rampa.indice = static_cast<int32_t>(p[RAMPA]);
+	s.rampa.pos = p[RAMPA_POS];
+	s.barra.bar_id = p[COLGADO] != 0 ? 0 : -1;
+	s.tabla.riding = p[TABLA_MONTADA] != 0;
+	s.tabla.fell = p[TABLA_CAIDO] != 0;
+	s.tabla.dropped = p[TABLA_SOLTADA] != 0;
+	s.tabla.trick_ticks = p[TABLA_TRUCO];
 	w.presentando = p[PRESENTANDO] != 0;
 	w.death_view_bottom = p[BORDE_VISTA];
 	w.super_allowed = p[SUPER_PERMITIDO] != 0;
@@ -204,6 +220,13 @@ void escribe_comun(const cosmic::Estado &s, int64_t *p) {
 	p[PARPADEO] = s.blink_time;
 	p[DESDE_X] = s.desde_x;
 	p[DESDE_Y] = s.desde_y;
+	p[RAMPA] = s.rampa.indice;
+	p[RAMPA_POS] = s.rampa.pos;
+	p[COLGADO] = s.barra.colgado() ? 1 : 0;
+	p[TABLA_MONTADA] = s.tabla.riding ? 1 : 0;
+	p[TABLA_CAIDO] = s.tabla.fell ? 1 : 0;
+	p[TABLA_SOLTADA] = s.tabla.dropped ? 1 : 0;
+	p[TABLA_TRUCO] = s.tabla.trick_ticks;
 }
 
 void lee_propio(const int64_t *p, cosmic::Sonic &q, cosmic::Datos &d) {
@@ -287,6 +310,17 @@ void escribe_propio(const cosmic::Knuckles &q, int64_t *p) {
 	p[TREPA_ARREGLO_BORDE] = q.pared.arreglo_borde;
 }
 
+// Lo que se le pide al jugador: el tick (entrar, tramo, dentro) o una Orden.
+struct Peticion {
+	bool es_orden = false;
+	cosmic::Orden orden = cosmic::Orden::HIERE;
+	int64_t p = 0;
+	int64_t q = 0;
+	int64_t entrar = 0;
+	PackedInt64Array tramo;
+	PackedByteArray dentro; // vacío: no usa los cambiadores del mapa
+};
+
 } // namespace
 
 class CosmicPlayer : public RefCounted {
@@ -299,8 +333,10 @@ protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("pon_pasos_borde", "pares"), &CosmicPlayer::pon_pasos_borde);
 		ClassDB::bind_method(D_METHOD("da_pasos_borde"), &CosmicPlayer::da_pasos_borde);
-		ClassDB::bind_method(D_METHOD("paso", "terreno", "cuerpo", "jugador", "entrada", "ajustes", "entrar", "tramo"),
+		ClassDB::bind_method(D_METHOD("paso", "terreno", "cuerpo", "jugador", "entrada", "ajustes", "entrar", "tramo", "dentro"),
 				&CosmicPlayer::paso);
+		ClassDB::bind_method(D_METHOD("orden", "terreno", "cuerpo", "jugador", "entrada", "ajustes", "cual", "p", "q"),
+				&CosmicPlayer::orden);
 	}
 
 public:
@@ -323,36 +359,58 @@ public:
 
 	// jugador: el bloque común (TOTAL_JUGADOR) y detrás el del personaje de
 	// jugador[QUIEN]. tramo: vacío al empezar el tick; tras el corte RAMPA, la
-	// vuelta anterior. Devuelve la vuelta de un movimiento y detrás: el bloque
-	// del jugador entero, registra, x, y, cuántos sucesos y los sucesos. Vacío si
-	// las medidas no cuadran.
+	// vuelta anterior. dentro: el estado de los cambiadores del mapa, vacío si no
+	// los usa. Devuelve la vuelta de un movimiento y detrás: el bloque del jugador
+	// entero, registra, x, y, cuántos sucesos, los sucesos y lo que queda de
+	// dentro. Vacío si las medidas no cuadran.
 	PackedInt64Array paso(const Ref<CosmicTerrain> &terreno, const PackedInt64Array &cuerpo, const PackedInt64Array &jugador,
-			int64_t entrada, const PackedInt64Array &ajustes, int64_t entrar, const PackedInt64Array &tramo) {
+			int64_t entrada, const PackedInt64Array &ajustes, int64_t entrar, const PackedInt64Array &tramo,
+			const PackedByteArray &dentro) {
+		Peticion pide;
+		pide.entrar = entrar;
+		pide.tramo = tramo;
+		pide.dentro = dentro;
+		return con_personaje(terreno, cuerpo, jugador, entrada, ajustes, pide);
+	}
+
+	// Como paso, con una función suelta (cosmic::Orden). En la vuelta, donde el
+	// tick deja el corte va el resultado.
+	PackedInt64Array orden(const Ref<CosmicTerrain> &terreno, const PackedInt64Array &cuerpo, const PackedInt64Array &jugador,
+			int64_t entrada, const PackedInt64Array &ajustes, int64_t cual, int64_t p, int64_t q) {
+		Peticion pide;
+		pide.es_orden = true;
+		pide.orden = static_cast<cosmic::Orden>(cual);
+		pide.p = p;
+		pide.q = q;
+		return con_personaje(terreno, cuerpo, jugador, entrada, ajustes, pide);
+	}
+
+private:
+	PackedInt64Array con_personaje(const Ref<CosmicTerrain> &terreno, const PackedInt64Array &cuerpo,
+			const PackedInt64Array &jugador, int64_t entrada, const PackedInt64Array &ajustes, const Peticion &pide) {
 		if (terreno.is_null() || mal_medidas(cuerpo, ajustes) || jugador.size() < TOTAL_JUGADOR) {
 			return PackedInt64Array();
 		}
 		const cosmic::Quien cual = static_cast<cosmic::Quien>(jugador[QUIEN]);
 		if (cual == cosmic::Quien::TAILS) {
 			cosmic::Tails tails;
-			return corre(tails, TOTAL_TAILS, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, entrar, tramo);
+			return corre(tails, TOTAL_TAILS, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, pide);
 		}
 		if (cual == cosmic::Quien::KNUCKLES) {
 			cosmic::Knuckles knuckles;
 			// Prestados: sin copiar la lista en cada tick.
 			knuckles.pared.pasos_borde.swap(pasos_borde);
-			PackedInt64Array salida = corre(knuckles, TOTAL_KNUCKLES, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, entrar, tramo);
+			PackedInt64Array salida = corre(knuckles, TOTAL_KNUCKLES, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, pide);
 			knuckles.pared.pasos_borde.swap(pasos_borde);
 			return salida;
 		}
 		cosmic::Sonic sonic;
-		return corre(sonic, TOTAL_SONIC, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, entrar, tramo);
+		return corre(sonic, TOTAL_SONIC, *terreno.ptr(), cuerpo, jugador, entrada, ajustes, pide);
 	}
 
-private:
 	template <class Q>
 	static PackedInt64Array corre(Q &quien, int64_t propios, const CosmicTerrain &terreno, const PackedInt64Array &cuerpo,
-			const PackedInt64Array &jugador, int64_t entrada, const PackedInt64Array &ajustes, int64_t entrar,
-			const PackedInt64Array &tramo) {
+			const PackedInt64Array &jugador, int64_t entrada, const PackedInt64Array &ajustes, const Peticion &pide) {
 		const int64_t bloque = TOTAL_JUGADOR + propios;
 		if (jugador.size() != bloque) {
 			return PackedInt64Array();
@@ -363,12 +421,26 @@ private:
 		cosmic::Datos d;
 		lee_comun(jugador.ptr(), s, w, d);
 		lee_propio(jugador.ptr() + TOTAL_JUGADOR, quien, d);
-		cosmic::Tramo t = tramo.size() >= TOTAL_VUELTA ? lee_tramo(tramo) : cosmic::Tramo();
-		const cosmic::Vuelta r = cosmic::paso_jugador(quien, terreno.datos(), c, lee_entrada(entrada), lee_ajustes(ajustes), d, s, w, t,
-				static_cast<cosmic::Entrar>(entrar));
-		PackedInt64Array salida = vuelta(c, static_cast<int64_t>(r.corte), cosmic::Avisos(), t);
+		if (jugador[RAMPAS_PROPIAS] != 0) {
+			w.rampas = &terreno.rampas();
+		}
+		std::vector<uint8_t> dentro(pide.dentro.ptr(), pide.dentro.ptr() + pide.dentro.size());
+		if (!dentro.empty()) {
+			w.cambiadores = &terreno.cambiadores();
+			w.dentro = &dentro;
+		}
+		cosmic::Tramo t = pide.tramo.size() >= TOTAL_VUELTA ? lee_tramo(pide.tramo) : cosmic::Tramo();
+		cosmic::Vuelta r;
+		if (pide.es_orden) {
+			r = cosmic::orden_jugador(quien, terreno.datos(), c, lee_entrada(entrada), lee_ajustes(ajustes), d, s, w,
+					pide.orden, pide.p, pide.q);
+		} else {
+			r = cosmic::paso_jugador(quien, terreno.datos(), c, lee_entrada(entrada), lee_ajustes(ajustes), d, s, w, t,
+					static_cast<cosmic::Entrar>(pide.entrar));
+		}
+		PackedInt64Array salida = vuelta(c, pide.es_orden ? r.resultado : static_cast<int64_t>(r.corte), cosmic::Avisos(), t);
 		const int64_t sucesos = static_cast<int64_t>(r.sucesos.size());
-		salida.resize(TOTAL_VUELTA + bloque + 4 + sucesos * CAMPOS_SUCESO);
+		salida.resize(TOTAL_VUELTA + bloque + 4 + sucesos * CAMPOS_SUCESO + static_cast<int64_t>(dentro.size()));
 		int64_t *p = salida.ptrw() + TOTAL_VUELTA;
 		escribe_comun(s, p);
 		escribe_propio(quien, p + TOTAL_JUGADOR);
@@ -383,6 +455,9 @@ private:
 			*p++ = x.x_sub;
 			*p++ = x.y_sub;
 			*p++ = x.izquierda ? 1 : 0;
+		}
+		for (const uint8_t esta : dentro) {
+			*p++ = esta;
 		}
 		return salida;
 	}

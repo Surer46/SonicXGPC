@@ -52,8 +52,9 @@ const MOVE_EVENT := 100
 const SIZE := 5
 
 
-## Atiende el suceso que empieza en out[at].
-static func dispatch(p: Player, input: InputState, out: PackedInt64Array, at: int) -> void:
+## Atiende el suceso que empieza en out[at]. spill: el nivel que recibe los
+## anillos perdidos.
+static func dispatch(p: Player, input: InputState, out: PackedInt64Array, at: int, spill: Level = null) -> void:
 	var code := out[at]
 	var left := out[at + 4] != 0
 	# Quien oye un efecto o una salpicadura lee la posición: la de ese momento.
@@ -63,6 +64,9 @@ static func dispatch(p: Player, input: InputState, out: PackedInt64Array, at: in
 	p.y_sub = out[at + 3]
 	if code >= MOVE_EVENT:
 		_move_event(p, input, code - MOVE_EVENT, left, out)
+	elif code == Status.PIERDE_ANILLOS:
+		if spill != null:
+			spill.spill_rings(p.pixel_x(), p.pixel_y(), out[at + 1])
 	else:
 		_status_event(p, code, out[at + 1], left)
 	p.x_sub = x
@@ -144,6 +148,10 @@ static func _status_event(p: Player, code: int, value: int, left: bool) -> void:
 			p.sound_requested.emit(SampleNames.AIR_BELLS)
 		Status.SUENA_AHOGO:
 			p.sound_requested.emit(SampleNames.DROWN)
+		Status.SUENA_RESPIRAR:
+			p.sound_requested.emit(PlayerWater.BREATHE_SOUND)
+		Status.SUENA_BARRA_AGARRE:
+			p.sound_requested.emit(C.ROTATE_GRAB_SOUND)
 		Status.EFECTO_ESCUDO_APAGADO:
 			p.effect_requested.emit(PlayerWater.EXTINGUISH_EFFECT, Vector2i.ZERO, left)
 		Status.SALPICADURA_ENTRA:

@@ -9,6 +9,8 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## Encierra a p. Si el golpe cuenta, además lo empuja hacia atrás.
 static func freeze(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.CONGELA) != CosmicOrders.NONE:
+		return
 	p.frozen = true
 	if PlayerHealth.can_be_hurt(p):
 		knock_back(p)

@@ -50,6 +50,8 @@ struct EstadoRampa {
 	int64_t pos = 0; // ramp_pos
 };
 
+// CorkscrewRamp.find_entry: la primera pieza en la que entra, con la distancia.
+bool rampa_busca(const Cuerpo &c, const std::vector<RampaDatos> &rampas, int32_t &indice, int64_t &pos);
 bool rampa_intenta(Cuerpo &c, const Ajustes &a, EstadoRampa &er, const std::vector<RampaDatos> &rampas,
 		int32_t entrada_indice, int64_t entrada_pos, AvisosEstado &v); // try_ramp
 void rampa_paso(const Mapa &mapa, Cuerpo &c, const Entrada &e, const Ajustes &a, EstadoRampa &er,

@@ -8,6 +8,9 @@ const C = preload("res://engine/physics_constants.gd")
 
 ## Sonic_Jump. Devuelve false si no salta (techo a menos de 6 px).
 static func jump(p: Player) -> bool:
+	var crossed := CosmicOrders.run(p, CosmicOrders.Kind.SALTA)
+	if crossed != CosmicOrders.NONE:
+		return crossed != 0
 	var room := PlayerTerrain.calc_room_over_head(p, (p.ground_angle + C.ANGLE_HALF_TURN) & 0xFF)
 	if room < C.JUMP_MIN_CEILING_ROOM:
 		return false
@@ -258,6 +261,8 @@ static func _hit_ceiling_or_floor(p: Player, x0: int) -> void:
 
 ## Aterrizaje (rama de caída de DoLevelCollision): gsp según el rango del ángulo.
 static func land(p: Player, dist: int, angle: int) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.ATERRIZA, dist, angle) != CosmicOrders.NONE:
+		return
 	# A257: un ángulo empinado solo vale si el terreno es de verdad así ahí.
 	if PlayerSurface.is_steep(angle) and not PlayerSurface.runnable(p, angle):
 		if PlayerTerrain.push_off_wall_ledge(p):
@@ -292,6 +297,8 @@ static func _slide_down_wall(p: Player) -> void:
 
 ## Sonic_ResetOnFloor: vuelve a los radios de pie y limpia el estado de salto.
 static func reset_on_floor(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.POSA) != CosmicOrders.NONE:
+		return
 	# A257: si no cabe de pie, sigue rodando.
 	if p.rolling and not p.in_roll_tunnel and PlayerTerrain.can_stand(p):
 		p.stand_up()
