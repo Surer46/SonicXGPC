@@ -14,6 +14,12 @@ const TRIGGER_TYPES: Array[String] = []
 
 const WATER := preload("res://levels/wood_works/common/objects/water_triggers.gd")
 
+## Caché compartida de los disparadores de agua del nivel (ver `_water_list`).
+static var _water_level: WeakRef = null
+static var _water_source: Array = []
+static var _water_source_size := -1
+static var _water_objects: Array = []
+
 ## Fase B en grados.
 var phase := 0
 ## `Active 86` ya visible y sólido.
@@ -109,13 +115,31 @@ func step(level: Node) -> void:
 
 
 func _step_wall(level: Node) -> void:
-	shown = level.zone_objects.any(func(o: ZoneObject) -> bool:
-		return o.get_script() == WATER and o.touched)
+	shown = false
+	for o: ZoneObject in _water_list(level):
+		if o.touched:
+			shown = true
+			break
 	if not shown or wall.is_empty():
 		return
 	var half := (wall[1] - wall[0]) / 2
 	y = wall[0] + half
 	_collide(level, half)
+
+
+## Lista de objetos con guion WATER del nivel, buscada una vez y reutilizada
+## mientras el nivel y su `zone_objects` sigan siendo los mismos.
+static func _water_list(level: Node) -> Array:
+	var zone: Array = level.zone_objects
+	if _water_level != null and _water_level.get_ref() == level \
+			and is_same(_water_source, zone) and _water_source_size == zone.size():
+		return _water_objects
+	_water_level = weakref(level)
+	_water_source = zone
+	_water_source_size = zone.size()
+	_water_objects = zone.filter(func(o: ZoneObject) -> bool:
+		return o.get_script() == WATER)
+	return _water_objects
 
 
 func _collide(level: Node, half_h: int) -> void:
