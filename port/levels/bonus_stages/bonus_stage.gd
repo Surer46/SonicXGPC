@@ -1,0 +1,135 @@
+class_name BonusStage
+extends Node2D
+## Escena instanciable de una fase de bonus (bonus_stage.tscn): une la partida
+## (BonusRun) con la cámara, el fondo, la vista y el sonido. No cambia de escena:
+## avisa con 'finished'. Guía: docs/eventos/bonus-stages.md.
+
+## El mismo 'result' de BonusRun.finished.
+signal finished(result: Dictionary)
+
+## Imágenes que la fase toma de Final Fall (la explosión del peligro).
+const _SHARED_IMAGE_PATH := "res://assets/final_fall/images/%d.png"
+const _SHARED_MANIFEST_PATH := "res://assets/final_fall/images/manifest.json"
+
+@export var auto_step := true
+
+var run: BonusRun
+var camera: BonusCamera
+var background: BonusBackground
+var view: BonusView
+var audio: BonusAudio
+var view_size := Vector2i.ZERO
+## Imágenes pedidas al disco; no debe crecer después de setup().
+var images_loaded := 0
+
+var _images: Dictionary = {}
+var _manifest: Dictionary = {}
+var _shared_manifest: Dictionary = {}
+var _follows_window := false
+
+
+## Antes de entrar al árbol. 'phase_number' va de 1 a 7.
+func setup(phase_number: int, character: int, p_view_size: Vector2i,
+		input_source: InputSource, entry_rings := 0,
+		entry_shield := BonusItems.SHIELD_NONE, p_audio: GameAudio = null) -> void:
+	view_size = p_view_size
+	run = BonusRun.create(phase_number, character, input_source, entry_rings, entry_shield)
+	run.view_width = view_size.x
+	run.finished.connect(_on_finished)
+	var stages := _read_json(BonusRun.STAGES_PATH)
+	var phase: Dictionary
+	for entry: Dictionary in stages["phases"]:
+		if int(entry["phase"]) == phase_number:
+			phase = entry
+	_manifest = _read_json(BonusRun.MANIFEST_PATH)["images"]
+	_shared_manifest = _read_json(_SHARED_MANIFEST_PATH)["images"]
+	camera = BonusCamera.new(run.flight, view_size,
+			Vector2i(int(phase["width"]), int(phase["height"])))
+	background = BonusBackground.new()
+	add_child(background)
+	background.setup(phase["background"], image, view_size)
+	view = BonusView.new()
+	add_child(view)
+	view.setup(run, camera, phase, stages["hoop_types"],
+			_read_json(BonusRun.ANIMATIONS_PATH)["objects"], character, image)
+	audio = BonusAudio.new()
+	audio.setup(run, p_audio)
+	sync()
+
+
+func _ready() -> void:
+	if run != null:
+		return
+	# Abierta sola (sin quien la prepare): fase 1 con el jugador humano.
+	var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
+	setup(1, PhysicsConstants.CHARACTER_SONIC, size, HumanInput.new())
+	ScreenMode.apply(get_window(), view_size)
+	_follows_window = true
+
+
+## Un tick fijo.
+func step() -> void:
+	if run == null or run.done:
+		return
+	run.step()
+	camera.step()
+	view.step()
+	sync()
+
+
+## Coloca el dibujo según la simulación.
+func sync() -> void:
+	background.sync(camera.top_left())
+	view.sync()
+
+
+func resize_view(p_size: Vector2i) -> void:
+	view_size = p_size
+	run.view_width = p_size.x
+	camera.view_size = p_size
+	background.resize(p_size)
+	sync()
+
+
+## {texture, hotspot} de una imagen; cada una se carga una sola vez.
+func image(id: int) -> Dictionary:
+	if _images.has(id):
+		return _images[id]
+	var key := str(id)
+	var info: Dictionary
+	var path: String
+	if _manifest.has(key):
+		info = _manifest[key]
+		path = "res://" + str(info["path"]).trim_prefix("port/")
+	else:
+		info = _shared_manifest[key]
+		path = _SHARED_IMAGE_PATH % id
+	var hotspot: Array = info["hotspot"]
+	_images[id] = {
+		"texture": load(path),
+		"hotspot": Vector2(hotspot[0], hotspot[1]),
+	}
+	images_loaded += 1
+	return _images[id]
+
+
+func _physics_process(_delta: float) -> void:
+	if auto_step:
+		step()
+
+
+func _process(_delta: float) -> void:
+	if not _follows_window:
+		return
+	var next_view := ScreenMode.follow_window(get_window(), view_size)
+	if next_view != Vector2i.ZERO:
+		resize_view(next_view)
+
+
+func _on_finished(result: Dictionary) -> void:
+	audio.stop()
+	finished.emit(result)
+
+
+static func _read_json(path: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))

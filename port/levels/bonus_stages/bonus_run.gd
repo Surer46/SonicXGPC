@@ -11,7 +11,8 @@ signal fail_flashed
 ## Momento de salir de la fase. Claves de 'result': phase, won, reason,
 ## blue_orbs, max_link_chain, score (puntos de orbes y aros), prize (premios de
 ## §2.6), lives, entry_rings, entry_shield, exit_rings, exit_shield y records
-## ({orbs, link, score}; vacío si se falló).
+## ({orbs, link, score}; vacío si se falló). El récord 'score' es el total con
+## los premios (results.total; B1 #137 guarda specialtotal).
 signal finished(result: Dictionary)
 
 const END_NONE := &""
@@ -200,7 +201,7 @@ func _finish() -> void:
 	var won := ending == END_WON
 	var records := {}
 	if won:
-		records = {"orbs": blue_orbs, "link": combo.max_link_chain, "score": score}
+		records = {"orbs": blue_orbs, "link": combo.max_link_chain, "score": results.total}
 	finished.emit({
 		"phase": phase_number,
 		"won": won,
