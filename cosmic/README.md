@@ -56,23 +56,28 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 | Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
 | Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | Sí (las 8 operaciones enteras: `angle_pos`, `check_walls_on_ground`, `can_stand`, `keep_center_out`, `runnable`, `curves_ahead`, `curves_to_floor`, `keep_on_track`) |
 | Suelo, rodar, salto y aire (`player_ground.gd`, `player_roll.gd`, `player_air.gd`) | Sí | Sí: `ground_step`, `roll_step`, `air_step` y `do_level_collision` (`player/moves/cosmic_moves.gd`). Siguen en GDScript las habilidades de cada personaje y, sueltas, `jump`, `check_spindash` y `reset_on_floor`: cruzar cuesta más de lo que ahorran |
-| Tick entero del jugador (`personajes/paso.h`) | Sí | Solo Sonic: un cruce por tick (`player/moves/cosmic_sonic.gd`) |
-| Habilidades de Sonic y escudos | Sí | Sí, dentro del tick de Sonic |
-| Habilidades de Tails y Knuckles | Sí | No |
-| Estado del jugador (`nucleo/estado/`) | Sí | Salud, Super, agua, hielo, cámara y patineta, dentro del tick de Sonic. Rampas y barras, no |
+| Tick entero del jugador (`personajes/paso.h`) | Sí | Sí, los tres personajes: un cruce por tick (`player/moves/cosmic_tick.gd`) |
+| Habilidades de Sonic y escudos | Sí | Sí, dentro del tick |
+| Habilidades de Tails y Knuckles | Sí | Sí, dentro del tick |
+| Estado del jugador (`nucleo/estado/`) | Sí | Salud, Super, agua, hielo, cámara y patineta, dentro del tick. Rampas y barras, no |
 
-En el tick de Sonic quedan en GDScript: leer y filtrar la entrada, las señales, los objetos del nivel, `try_ramp` (el corte `RAMPA`) y la pose de la patineta (`PlayerBoard.update_pose`, solo dibujo). Los ticks colgado o en una rampa, y los mapas con cambiadores de capa propios, siguen enteros por el GDScript. El estado vive en `Player` y en `SonicMoves`: va y vuelve en cada tick, y `CosmicPlayer` no guarda nada.
+En el tick quedan en GDScript: leer y filtrar la entrada, las señales, los objetos del nivel, `try_ramp` (el corte `RAMPA`) y la pose de la patineta (`PlayerBoard.update_pose`, solo dibujo). Los ticks colgado o en una rampa, y los mapas con cambiadores de capa propios, siguen enteros por el GDScript.
 
-`player.step()` en la PC, depuración, 2026-12-31, Final Fall 1, 4 000 ticks por caso, media / p99 en µs. «Sin» es sin librería. Tails y Knuckles solo usan las piezas nativas sueltas:
+El cruce se reparte en `player/moves/`: `cosmic_tick.gd` (lo común), `cosmic_sonic.gd`, `cosmic_tails.gd` y `cosmic_knuckles.gd` (el estado propio de cada uno) y `cosmic_events.gd` (sonidos, efectos y señales). El estado vive en `Player` y en la ficha del personaje: va y vuelve en cada tick. `CosmicPlayer` solo guarda los pasos de la subida al borde (`CLIMB_LEDGE_STEPS`), que recibe una vez.
 
-| Personaje | | Suelo | Rodar | Aire | Habilidad | Pared |
-|---|---|---|---|---|---|---|
-| Sonic | Sin | 55 / 71 | 61 / 94 | 52 / 165 | 39 / 59 | 35 / 51 |
-| | Con | 35 / 42 | 34 / 37 | 29 / 37 | 24 / 39 | 23 / 28 |
-| Tails | Sin | 52 / 68 | 53 / 64 | 49 / 159 | 38 / 64 | 33 / 43 |
-| | Con | 27 / 34 | 28 / 42 | 25 / 30 | 23 / 33 | 21 / 26 |
-| Knuckles | Sin | 52 / 60 | 60 / 93 | 50 / 161 | 39 / 60 (planeo) | 53 / 230 (trepar) |
-| | Con | 28 / 31 | 27 / 32 | 26 / 32 | 25 / 38 | 25 / 49 |
+`player.step()` en la PC, depuración, 2026-12-31, mapa de prueba (suelo y pared), media en µs, solo los ticks en que ocurre lo que se mide:
+
+| Caso | Sin librería | Con |
+|---|---|---|
+| Suelo, Sonic | 62,6 | 33,0 |
+| Suelo, Tails | 61,5 | 30,5 |
+| Suelo, Knuckles | 61,5 | 32,3 |
+| Vuelo | 34,5 | 19,6 |
+| Planeo | 43,3 | 17,1 |
+| Trepar | 24,1 | 16,9 |
+| Subir al borde | 14,0 | 17,5 |
+
+El cruce tiene un coste fijo (empaquetar, ajustes y copiar la vuelta; el C++ son 1,1 µs), así que la subida al borde, que casi no calcula nada, sale 3,5 µs más cara. Sonic paga unos 2,5 µs más que Tails en el suelo por su estado propio, que es mayor.
 
 Los volcados apagan la librería (`CosmicLink.enabled = false`) y fallan si sigue encendida: si no, CTest compararía el C++ consigo mismo. `vuelca_jugador_terreno.gd` imprime cuántos casos toman cada resultado (se ve al correrlo suelto) y falla si una función tiene uno solo.
 

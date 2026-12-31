@@ -41,7 +41,7 @@ void salud_pon_muerto(EstadoSalud &s, const Ajustes &a, bool drowning, bool valo
 
 void salud_pon_escudo(EstadoSalud &s, int64_t valor, AvisosEstado &v) {
 	if (valor != s.shield) {
-		v.anota(AvisoEstado::CANCELA_PERSONAJE);
+		v.anota(AvisoEstado::CAMBIA_ESCUDO);
 	}
 	s.shield = valor;
 }

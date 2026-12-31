@@ -1,8 +1,8 @@
 extends RefCounted
-## A600: Cosmic Engine — el tick entero de Sonic en un solo cruce. Los seis actos
-## con los tres personajes, con la librería y sin ella: estado físico, habilidades,
-## pose, cámara, anillos, vidas, señales en su orden y objeto que se pisa, todo
-## igual tick por tick. Tails y Knuckles siguen por el GDScript del jugador.
+## A600 y A601: Cosmic Engine — el tick entero del jugador en un solo cruce. Los
+## seis actos con los tres personajes, con la librería y sin ella: estado físico,
+## habilidades, pose, cámara, anillos, vidas, señales en su orden y objeto que se
+## pisa, todo igual tick por tick.
 
 const A589 := preload("res://engine/tests/test_a589_jugador_cosmic.gd")
 const A593 := preload("res://engine/tests/test_a593_movimiento_cosmic.gd")
@@ -30,7 +30,7 @@ const EXPECTED := [
 	"agua", "zapatillas", "pluma", "super", "super_fin", "spindash", "rampa", "herido",
 	"hielo", "muerte", "reaparicion", "ahogo", "respira", "tabla", "tabla_caida", "barra",
 	"resorte", "boost", "cambio", "peelout", "salto_de_pared", "escudo_fuego", "escudo_rayo",
-	"escudo_burbuja", "vuelo", "planeo", "trepa", "nativo",
+	"escudo_burbuja", "vuelo", "planeo", "trepa", "nativo_0", "nativo_1", "nativo_2",
 ]
 
 
@@ -48,7 +48,7 @@ class CutInput extends A593.ScriptInput:
 
 func test_a_recorridos_iguales() -> Variant:
 	CosmicLink.enabled = true
-	if not CosmicLink.is_available() or not ClassDB.class_exists(CosmicSonic.PLAYER_CLASS):
+	if not CosmicLink.is_available() or not ClassDB.class_exists(CosmicTick.PLAYER_CLASS):
 		return "CosmicPlayer no está cargado"
 	var helper := A593.new()
 	var acts := A589.new()
@@ -80,19 +80,24 @@ func test_b_dos_jugadores() -> Variant:
 	var acts := A589.new()
 	var scene_path: String = acts.ACT_SCENES["pp1"]
 	var spots: Array[Vector2i] = acts._find_ground_spots(scene_path, 2)
-	for other: int in acts.CHARACTERS:
-		var native_trace := _run_pair(scene_path, other, spots[0], true)
-		var script_trace := _run_pair(scene_path, other, spots[0], false)
-		CosmicLink.enabled = true
-		var err: String = _first_difference(native_trace, script_trace)
-		if err != "":
-			return "Sonic con personaje %d: %s" % [other, err]
-	return true
+	var pairs := 0
+	for first: int in acts.CHARACTERS:
+		for other: int in acts.CHARACTERS:
+			if other < first:
+				continue
+			pairs += 1
+			var native_trace := _run_pair(scene_path, first, other, spots[0], true)
+			var script_trace := _run_pair(scene_path, first, other, spots[0], false)
+			CosmicLink.enabled = true
+			var err: String = _first_difference(native_trace, script_trace)
+			if err != "":
+				return "personaje %d con %d: %s" % [first, other, err]
+	return true if pairs == 6 else "parejas: %d" % pairs
 
 
 ## Cada corte (golpe, muerte, hielo, tabla, barra, burbuja, agua, caída del
 ## nivel) en mitad de cada habilidad de Sonic: los ganchos del personaje corren
-## en el mismo punto que en GDScript. Tails y Knuckles no cruzan todavía.
+## en el mismo punto que en GDScript. Los de Tails y Knuckles, en test_a601.
 func test_c_cortes_en_habilidades() -> Variant:
 	CosmicLink.enabled = true
 	if not CosmicLink.is_available():
@@ -228,7 +233,7 @@ func _first_difference(a: Array, b: Array) -> String:
 	return ""
 
 
-func _run_pair(scene_path: String, other: int, spot: Vector2i, use_cosmic: bool) -> Array:
+func _run_pair(scene_path: String, first_id: int, other: int, spot: Vector2i, use_cosmic: bool) -> Array:
 	CosmicLink.enabled = use_cosmic
 	var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
 	var first := A593.ScriptInput.new(SEED + 90)
@@ -240,7 +245,7 @@ func _run_pair(scene_path: String, other: int, spot: Vector2i, use_cosmic: bool)
 	lv.rng_seed = SEED
 	var second := A593.ScriptInput.new(SEED + 91)
 	var a: Player = scene.player
-	a.character = CharacterFactory.create(PhysicsConstants.CHARACTER_SONIC)
+	a.character = CharacterFactory.create(first_id)
 	a.set_pixel_position(spot.x, spot.y)
 	var b: Player = lv.add_player(second, spot.x + 24, spot.y, other)
 	var log_a := _listen(a)
@@ -415,10 +420,23 @@ func _snapshot(lv: Level, p: Player, events: Array) -> Array:
 	return out
 
 
+## Todo el estado propio de la ficha, también el privado. _player solo importa
+## con la habilidad en curso.
 func _ability_state(who: CharacterMoves) -> Array:
+	var tails := who as TailsMoves
+	if tails != null:
+		var flight := tails.flight
+		return [flight.active, flight.ticks_left, flight.flap_ticks, flight.launched, flight._sound,
+				flight.active and flight._player == null]
+	var knuckles := who as KnucklesMoves
+	if knuckles != null:
+		var glide := knuckles.glide
+		var climb := knuckles.climb
+		return [glide.state, glide.turn, glide.recover, climb.state, climb.side, climb.frame,
+				climb.moving, climb.ledge_step, climb._latch_x, climb._anim_timer, climb._ledge_ticks,
+				climb._ledge_fix, glide.state != KnucklesGlide.State.NONE and glide._player == null,
+				climb.state != KnucklesClimb.State.NONE and climb._player == null]
 	var sonic := who as SonicMoves
-	if sonic == null:
-		return []
 	return [sonic.peelout.active, sonic.peelout.counter, sonic.chaos_dash.counter,
 			sonic.chaos_dash.fired, sonic.wall_jump.stuck, sonic.wall_jump.counter,
 			sonic.wall_jump.side, sonic.wall_jump.gap, sonic.shield_moves.move,
@@ -426,7 +444,6 @@ func _ability_state(who: CharacterMoves) -> Array:
 
 
 func _note(p: Player, was_dead: bool, seen: Dictionary) -> void:
-	var sonic := p.character as SonicMoves
 	var pose := p.character.pose()
 	var move := p.character.shield_move()
 	var checks := {
@@ -457,7 +474,7 @@ func _note(p: Player, was_dead: bool, seen: Dictionary) -> void:
 		"vuelo": pose == CharacterMoves.Pose.FLY,
 		"planeo": pose == CharacterMoves.Pose.GLIDE,
 		"trepa": pose == CharacterMoves.Pose.CLIMB_HOLD or pose == CharacterMoves.Pose.CLIMB_UP,
-		"nativo": sonic != null and sonic.native_tick != null,
+		"nativo_%d" % p.character.id: p.character.native_tick != null,
 	}
 	for what: String in checks:
 		if checks[what]:

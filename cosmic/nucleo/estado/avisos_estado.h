@@ -48,6 +48,7 @@ enum class AvisoEstado : int32_t {
 	SUELTA_OBJETO, // standing_on = null
 	ATERRIZA, // character.land(p)
 	REINICIA_TABLA, // board.reset()
+	CAMBIA_ESCUDO, // character.shield_changed()
 };
 
 struct RegistroAviso {

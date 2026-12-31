@@ -114,6 +114,7 @@ enum Av {
 	SUELTA_OBJETO,
 	ATERRIZA,
 	REINICIA_TABLA,
+	CAMBIA_ESCUDO,
 }
 
 # Niveles/objetos falsos para capturar acciones externas sin modificar port/.
@@ -129,6 +130,8 @@ class PersonajeFalso extends SonicMoves:
 		registro.append([Av.CANCELA_CARGA, 0, 0, 0, 0])
 	func cancel() -> void:
 		registro.append([Av.CANCELA_PERSONAJE, 0, 0, 0, 0])
+	func shield_changed() -> void:
+		registro.append([Av.CAMBIA_ESCUDO, 0, 0, 0, 0])
 	func reset(_p: Player) -> void:
 		registro.append([Av.REINICIA_PERSONAJE, 0, 0, 0, 0])
 	func land(_p: Player) -> void:

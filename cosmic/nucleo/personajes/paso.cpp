@@ -32,17 +32,29 @@ struct Paso final : estado::Oyente {
 
 	// Los ganchos que en GDScript corren a mitad de la función que avisa.
 	// Ven los ajustes de ese momento: kill() ya revirtió Super al aterrizar.
+	// Lo anterior al gancho se recoge antes: lo que él haga suena detrás.
 	void aviso(AvisoEstado tipo) override {
+		switch (tipo) {
+			case AvisoEstado::ATERRIZA:
+			case AvisoEstado::CANCELA_CARGA:
+			case AvisoEstado::CAMBIA_ESCUDO:
+			case AvisoEstado::CANCELA_PERSONAJE:
+			case AvisoEstado::CANCELA_HABILIDAD_ESCUDO:
+			case AvisoEstado::REINICIA_PERSONAJE:
+			case AvisoEstado::REINICIA_HABILIDADES: break;
+			default: return;
+		}
+		recoge();
 		refresca();
 		switch (tipo) {
 			case AvisoEstado::ATERRIZA: quien.al_aterrizar(t); break;
 			case AvisoEstado::CANCELA_CARGA: quien.corta_carga(); break;
-			case AvisoEstado::CANCELA_PERSONAJE: quien.cambia_escudo(t); break;
+			case AvisoEstado::CAMBIA_ESCUDO: quien.cambia_escudo(t); break;
+			case AvisoEstado::CANCELA_PERSONAJE:
 			case AvisoEstado::CANCELA_HABILIDAD_ESCUDO: quien.cancela(t); break;
-			case AvisoEstado::REINICIA_PERSONAJE:
-			case AvisoEstado::REINICIA_HABILIDADES: quien.reinicia(t); break;
-			default: break;
+			default: quien.reinicia(t); break;
 		}
+		recoge();
 	}
 
 	// Lo que Datos y Ajustes toman del estado, que cambia a mitad del tick.
@@ -56,6 +68,8 @@ struct Paso final : estado::Oyente {
 		a.zapatillas = s.salud.speed_shoes;
 		a.super_activo = s.super.active;
 		a.pluma = s.salud.feather;
+		// La caja la restaura al_aterrizar, que aquí sí corre (personaje.h).
+		a.caja_al_aterrizar = false;
 	}
 
 	// Pasa a la lista única lo anotado desde la vez anterior. Cada paso anota en

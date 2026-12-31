@@ -49,8 +49,7 @@ enum Notice {
 	MIRADA_RESET,
 	MIRADA_VUELVE,
 	MIRADA_MIRA,
-	## De aquí en adelante, las habilidades (CosmicSonic). SUENA_VUELO a
-	## PARA_CANSADO son de Tails, sin conectar.
+	## De aquí en adelante, las habilidades (CosmicEvents).
 	SUENA_PEELOUT,
 	PARA_PEELOUT,
 	SUENA_PARED,
@@ -74,7 +73,7 @@ enum Notice {
 ## cosmic::Corte.
 enum Cut { SIGUE, FIN, MATAR, RAMPA, ACCION }
 ## cosmic::Entrada, un bit por botón (enum BitEntrada en registro.cpp).
-enum Pad { LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, JUMP_PRESSED = 16, JUMP_HELD = 32 }
+enum Pad { LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, JUMP_PRESSED = 16, JUMP_HELD = 32, SWAP_PRESSED = 64 }
 
 static var _settings_buf: PackedInt64Array = _make_settings()
 
@@ -148,7 +147,8 @@ static func bits(input: InputState) -> int:
 	return (Pad.LEFT if input.left else 0) | (Pad.RIGHT if input.right else 0) \
 			| (Pad.UP if input.up else 0) | (Pad.DOWN if input.down else 0) \
 			| (Pad.JUMP_PRESSED if input.jump_pressed else 0) \
-			| (Pad.JUMP_HELD if input.jump_held else 0)
+			| (Pad.JUMP_HELD if input.jump_held else 0) \
+			| (Pad.SWAP_PRESSED if input.swap_pressed else 0)
 
 
 static func _make_settings() -> PackedInt64Array:
