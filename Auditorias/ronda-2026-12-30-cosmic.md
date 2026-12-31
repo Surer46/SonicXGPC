@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 17 · cerradas 15 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 4 435 406
-- **Actualizado:** 2026-12-31 02:01
+- **Tareas:** 19 · cerradas 16 · por revisar 0 · en curso o en cola 3
+- **Tokens de la ronda:** 4 886 035
+- **Actualizado:** 2026-12-31 02:54
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -22,4 +22,6 @@
 | T590 | A597: Cosmic Engine: habilidades de Knuckles, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 365 297 | 23190 files changed, 1434397 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T590.md) |
 | T591 | A598: Cosmic Engine: estado, agua, patineta, rampas y barras del jugador, en C++ (núcleo y CTest) | aceptada | Gemini | 1 | 477 752 | 23199 files changed, 1435608 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-31-T591.md) |
 | T592 | A599: Menús táctiles: contenido centrado con el título | aceptada | Gemini | 1 | 188 047 | 23170 files changed, 1431997 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T592.md) |
-| T593 | A600: Cosmic Engine: conectar el jugador completo | corriendo | Claude Code | 2 | 177 319 | 23228 files changed, 1440680 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T593.md) |
+| T593 | A600: Cosmic Engine: conectar el jugador completo | aceptada | Claude Code | 3 | 627 948 | 23236 files changed, 1442630 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T593.md) |
+| T594 | A601: Cosmic Engine: conectar a Tails y Knuckles en el tick completo | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T594.md) |
+| T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T595.md) |
