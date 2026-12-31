@@ -17,6 +17,55 @@ const REQUIRED_ACTOR_KEYS := [
 ]
 const SMOKE_HANDLE := 824
 
+var _cached_trace: Dictionary = {}
+
+
+func _trace() -> Dictionary:
+	if not _cached_trace.is_empty():
+		return _cached_trace
+	var sim := SimScript.new()
+	var sounds: Array[String] = []
+	var music_stops: Array[int] = []
+	var finishes: Array[String] = []
+	sim.sound_requested.connect(func(id: String) -> void:
+		sounds.append(id)
+	)
+	sim.music_stopped.connect(func() -> void:
+		music_stops.append(sim.real_tick())
+	)
+	sim.finished.connect(func(dest: String) -> void:
+		finishes.append(dest)
+	)
+	var init_fade := sim.fade_alpha()
+	var init_vol := sim.music_volume()
+	var init_actors := sim.actors()
+	var frames: Array[Dictionary] = []
+	for _i in MAX_TICKS:
+		sim.step()
+		frames.append({
+			"rt": sim.real_tick(),
+			"lt": sim.logic_tick(),
+			"vol": sim.music_volume(),
+			"fa": sim.fade_alpha(),
+			"acts": sim.actors(),
+			"finished": sim.is_finished(),
+		})
+		if sim.is_finished():
+			break
+	_cached_trace = {
+		"init_fade": init_fade,
+		"init_vol": init_vol,
+		"init_actors": init_actors,
+		"frames": frames,
+		"finished": sim.is_finished(),
+		"final_lt": sim.logic_tick(),
+		"final_vol": sim.music_volume(),
+		"sounds": sounds,
+		"music_stops": music_stops,
+		"finishes": finishes,
+	}
+	return _cached_trace
+
 
 func _logic_to_real_round(t47: int) -> int:
 	return roundi(float(t47) * 60.0 / 47.0)
@@ -44,40 +93,25 @@ func _first_by_handle(list: Array[Dictionary], handle: int) -> Dictionary:
 
 
 func test_reloj_47_en_60_exacto() -> Variant:
-	var sim := SimScript.new()
-	for _i in 60:
-		sim.step()
-	if sim.logic_tick() != 47:
-		return "tras 60 ticks reales logic_tick=%d (esperado 47)" % sim.logic_tick()
-	for _i in 60:
-		sim.step()
-	if sim.logic_tick() != 94:
-		return "tras 120 ticks reales logic_tick=%d (esperado 94)" % sim.logic_tick()
-	for _i in 60:
-		sim.step()
-	if sim.logic_tick() != 141:
-		return "tras 180 ticks reales logic_tick=%d (esperado 141)" % sim.logic_tick()
+	var frames: Array[Dictionary] = _trace()["frames"]
+	if int(frames[59]["lt"]) != 47:
+		return "tras 60 ticks reales logic_tick=%d (esperado 47)" % int(frames[59]["lt"])
+	if int(frames[119]["lt"]) != 94:
+		return "tras 120 ticks reales logic_tick=%d (esperado 94)" % int(frames[119]["lt"])
+	if int(frames[179]["lt"]) != 141:
+		return "tras 180 ticks reales logic_tick=%d (esperado 141)" % int(frames[179]["lt"])
 	return true
 
 
 func test_hitos_linea_de_tiempo_y_audio() -> Variant:
-	var sim := SimScript.new()
-	var sounds: Array[String] = []
-	var music_stops: Array[int] = []
-	var finishes: Array[String] = []
+	var tr := _trace()
+	var frames: Array[Dictionary] = tr["frames"]
+	var sounds: Array[String] = tr["sounds"]
+	var music_stops: Array[int] = tr["music_stops"]
+	var finishes: Array[String] = tr["finishes"]
 
-	sim.sound_requested.connect(func(id: String) -> void:
-		sounds.append(id)
-	)
-	sim.music_stopped.connect(func() -> void:
-		music_stops.append(sim.real_tick())
-	)
-	sim.finished.connect(func(dest: String) -> void:
-		finishes.append(dest)
-	)
-
-	if not is_equal_approx(sim.fade_alpha(), 1.0):
-		return "fade_alpha inicial debe ser 1.0, dio %s" % str(sim.fade_alpha())
+	if not is_equal_approx(float(tr["init_fade"]), 1.0):
+		return "fade_alpha inicial debe ser 1.0, dio %s" % str(tr["init_fade"])
 
 	var t_ss_arrive := -1
 	var l_ss_arrive := -1
@@ -125,29 +159,28 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 	var island_min_y := 289.0
 	var prev_tornado_x := -68.0
 	var prev_logic_tick := 0
-	var prev_music_vol := sim.music_volume()
+	var prev_music_vol := int(tr["init_vol"])
 	var saw_vol_increase := false
 	var saw_me_offset_error := ""
 
-	for _step_i in MAX_TICKS:
-		sim.step()
-		var rt := sim.real_tick()
-		var lt := sim.logic_tick()
+	for fr: Dictionary in frames:
+		var rt := int(fr["rt"])
+		var lt := int(fr["lt"])
 		var logic_delta := lt - prev_logic_tick
 		prev_logic_tick = lt
 
-		var vol := sim.music_volume()
+		var vol := int(fr["vol"])
 		if vol > prev_music_vol:
 			saw_vol_increase = true
 		prev_music_vol = vol
 
-		var fa := sim.fade_alpha()
+		var fa := float(fr["fa"])
 		if is_nan(fa) or is_inf(fa) or fa < 0.0 or fa > 1.0:
 			return "fade_alpha inválido en tick %d: %s" % [rt, str(fa)]
 		if rt == SimScript.FADE_IN_TICKS and is_zero_approx(fa):
 			saw_fade_in_done = true
 
-		var acts := sim.actors()
+		var acts: Array[Dictionary] = fr["acts"]
 		if not _find_actor(acts, "laser_1").is_empty():
 			if t_laser1_start < 0:
 				t_laser1_start = rt
@@ -279,19 +312,16 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 		if t_fade_out_start >= 0 and t_fade_out_full < 0 and is_equal_approx(fa, 1.0):
 			t_fade_out_full = rt
 
-		if sim.is_finished():
-			break
-
-	if not sim.is_finished():
-		return "la cinemática no terminó dentro de %d ticks (lt=%d)" % [MAX_TICKS, sim.logic_tick()]
+	if not bool(tr["finished"]):
+		return "la cinemática no terminó dentro de %d ticks (lt=%d)" % [MAX_TICKS, int(tr["final_lt"])]
 	if finishes != [EXPECTED_DEST]:
 		return "finished inválido: %s (esperado [%s])" % [str(finishes), EXPECTED_DEST]
 	if music_stops.size() != 1:
 		return "music_stopped debe emitirse exactamente 1 vez, dio %d" % music_stops.size()
 	if saw_vol_increase:
 		return "el volumen de la música subió (no debe volver a 100)"
-	if sim.music_volume() != 0:
-		return "el volumen final de música debe ser 0, dio %d" % sim.music_volume()
+	if int(tr["final_vol"]) != 0:
+		return "el volumen final de música debe ser 0, dio %d" % int(tr["final_vol"])
 	if sounds != EXPECTED_SOUNDS:
 		return "sonidos en orden inválido: %s (esperado %s)" % [str(sounds), str(EXPECTED_SOUNDS)]
 	if not saw_fade_in_done:
@@ -353,12 +383,15 @@ func test_hitos_linea_de_tiempo_y_audio() -> Variant:
 
 
 func test_explosiones_de_trozos_dispersas() -> Variant:
-	var sim := SimScript.new()
-	while sim.logic_tick() < 1:
-		sim.step()
+	var frames: Array[Dictionary] = _trace()["frames"]
+	var acts: Array[Dictionary] = []
+	for fr: Dictionary in frames:
+		if int(fr["lt"]) >= 1:
+			acts = fr["acts"]
+			break
 	var debris: Array[Vector2] = []
 	var explosions: Array[Vector2] = []
-	for a in sim.actors():
+	for a in acts:
 		var h := int(a["handle"])
 		if SimScript.DEBRIS_SPECS.has(h):
 			debris.append(a["position"])
@@ -386,7 +419,7 @@ func test_explosiones_de_trozos_dispersas() -> Variant:
 
 
 func test_death_egg_se_mueve_y_explota_desde_el_inicio() -> Variant:
-	var sim := SimScript.new()
+	var frames: Array[Dictionary] = _trace()["frames"]
 	# Segundo del vídeo -> posición medida.
 	var expected := {
 		4: Vector2(273, 51),
@@ -397,12 +430,12 @@ func test_death_egg_se_mueve_y_explota_desde_el_inicio() -> Variant:
 		30: Vector2(240, 45),
 	}
 	for tick in range(1, 30 * 60 + 1):
-		sim.step()
-		if sim.logic_tick() == 1 and not _has_handle(sim.actors(), SimScript.HANDLE_BOSS_EXPLOSION):
+		var fr: Dictionary = frames[tick - 1]
+		var acts: Array[Dictionary] = fr["acts"]
+		if int(fr["lt"]) == 1 and not _has_handle(acts, SimScript.HANDLE_BOSS_EXPLOSION):
 			return "el Death Egg no explota desde el primer tick"
 		if tick % 60 != 0 or not expected.has(tick / 60):
 			continue
-		var acts := sim.actors()
 		var egg := _find_actor(acts, "death_egg")
 		var want: Vector2 = expected[tick / 60]
 		if egg.is_empty() or (egg["position"] as Vector2).distance_to(want) > 3.0:
@@ -413,13 +446,12 @@ func test_death_egg_se_mueve_y_explota_desde_el_inicio() -> Variant:
 
 
 func test_sonic_sale_despedido_hacia_la_izquierda() -> Variant:
-	var sim := SimScript.new()
+	var frames: Array[Dictionary] = _trace()["frames"]
 	var start := Vector2.INF
 	var start_logic := 0
 	var min_y := INF
-	for _i in MAX_TICKS:
-		sim.step()
-		var acts := sim.actors()
+	for fr: Dictionary in frames:
+		var acts: Array[Dictionary] = fr["acts"]
 		var a3 := _find_actor(acts, "sonic_surprised")
 		if a3.is_empty():
 			continue
@@ -428,9 +460,9 @@ func test_sonic_sale_despedido_hacia_la_izquierda() -> Variant:
 			if _find_actor(acts, "laser_2").is_empty():
 				return "Active 3 salió antes del segundo láser"
 			start = p
-			start_logic = sim.logic_tick()
+			start_logic = int(fr["lt"])
 		min_y = minf(min_y, p.y)
-		if sim.logic_tick() >= start_logic + 30:
+		if int(fr["lt"]) >= start_logic + 30:
 			if p.x > start.x - 50.0:
 				return "Active 3 no vuela a la izquierda: %s -> %s" % [str(start), str(p)]
 			if min_y > start.y - 20.0:
@@ -440,19 +472,21 @@ func test_sonic_sale_despedido_hacia_la_izquierda() -> Variant:
 
 
 func test_determinismo_dos_ejecuciones() -> Variant:
-	var a := SimScript.new()
+	var frames: Array[Dictionary] = _trace()["frames"]
 	var b := SimScript.new()
 	for tick in MAX_TICKS:
-		a.step()
 		b.step()
-		if a.is_finished() != b.is_finished():
+		if tick >= frames.size():
 			return "is_finished difiere en tick %d" % tick
-		if a.music_volume() != b.music_volume():
+		var fr: Dictionary = frames[tick]
+		if bool(fr["finished"]) != b.is_finished():
+			return "is_finished difiere en tick %d" % tick
+		if int(fr["vol"]) != b.music_volume():
 			return "music_volume difiere en tick %d" % tick
-		if not is_equal_approx(a.fade_alpha(), b.fade_alpha()):
+		if not is_equal_approx(float(fr["fa"]), b.fade_alpha()):
 			return "fade_alpha difiere en tick %d" % tick
-		if tick % 30 == 0 or a.is_finished():
-			var acts_a := a.actors()
+		if tick % 30 == 0 or b.is_finished():
+			var acts_a: Array[Dictionary] = fr["acts"]
 			var acts_b := b.actors()
 			if acts_a.size() != acts_b.size():
 				return "cantidad de actores difiere en tick %d: %d vs %d" % [tick, acts_a.size(), acts_b.size()]
@@ -461,9 +495,9 @@ func test_determinismo_dos_ejecuciones() -> Variant:
 				var db := acts_b[i]
 				if da["id"] != db["id"] or da["image"] != db["image"] or da["position"] != db["position"] or da["order"] != db["order"]:
 					return "actor %d difiere en tick %d: %s vs %s" % [i, tick, str(da), str(db)]
-		if a.is_finished():
+		if b.is_finished():
 			break
-	if not a.is_finished():
+	if not b.is_finished():
 		return "simulación no terminó en prueba de determinismo"
 	return true
 
@@ -496,13 +530,12 @@ func test_skip_termina_en_el_acto() -> Variant:
 
 
 func test_boss_explosions_suben() -> Variant:
-	var sim := SimScript.new()
+	var frames: Array[Dictionary] = _trace()["frames"]
 	var initial_y := {}
 	var initial_dir := {}
 	var moved_up := 0
-	for _i in 120:
-		sim.step()
-		for a in sim.actors():
+	for i in 120:
+		for a: Dictionary in frames[i]["acts"]:
 			if int(a["handle"]) != SimScript.HANDLE_BOSS_EXPLOSION:
 				continue
 			var id := String(a["id"])
@@ -521,15 +554,14 @@ func test_boss_explosions_suben() -> Variant:
 
 
 func test_isla_oculta_hasta_ascenso() -> Variant:
-	var sim := SimScript.new()
-	for a in sim.actors():
+	var tr := _trace()
+	for a: Dictionary in tr["init_actors"]:
 		if int(a["handle"]) == SimScript.HANDLE_ISLAND:
 			return "Angel Island no debe aparecer en tick 0"
 	var first_island_y := INF
 	var prev_island_y := INF
-	for _i in MAX_TICKS:
-		sim.step()
-		var isl := _find_actor(sim.actors(), "island")
+	for fr: Dictionary in tr["frames"]:
+		var isl := _find_actor(fr["acts"], "island")
 		if isl.is_empty():
 			continue
 		var iy := (isl["position"] as Vector2).y
@@ -540,20 +572,17 @@ func test_isla_oculta_hasta_ascenso() -> Variant:
 		elif iy > prev_island_y:
 			return "Angel Island bajó tras aparecer: %s -> %s" % [str(prev_island_y), str(iy)]
 		prev_island_y = iy
-		if sim.is_finished():
-			break
 	if first_island_y == INF:
 		return "Angel Island nunca apareció durante la cinemática"
 	return true
 
 
 func test_tinta_de_efectos() -> Variant:
-	var sim := SimScript.new()
+	var frames: Array[Dictionary] = _trace()["frames"]
 	var found_or := {}
 	var found_normal := {}
-	for _i in MAX_TICKS:
-		sim.step()
-		for a in sim.actors():
+	for fr: Dictionary in frames:
+		for a: Dictionary in fr["acts"]:
 			var h := int(a["handle"])
 			var bl := String(a["blend"])
 			if h in [
@@ -571,8 +600,6 @@ func test_tinta_de_efectos() -> Variant:
 				SimScript.HANDLE_ISLAND,
 			]:
 				found_normal[h] = bl
-		if sim.is_finished():
-			break
 	for h in [
 		SimScript.HANDLE_SUPER_SONIC_2,
 		SimScript.HANDLE_EXPLOSION,

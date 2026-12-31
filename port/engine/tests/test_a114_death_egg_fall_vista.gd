@@ -12,11 +12,19 @@ const ALL_VIEWS := [
 const MAX_TICKS := 3000
 const MAX_BOUNDED_SPRITES := 320
 
+var _assets: FlightSceneAssets = null
+
+
+func _get_assets() -> FlightSceneAssets:
+	if _assets == null:
+		_assets = FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
+	return _assets
+
 
 func test_crea_reutiliza_y_oculta_sprites_y_no_muta_simulacion() -> Variant:
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
-	var ok := view.setup(sim, VIEW_16_10)
+	var ok := view.setup(sim, VIEW_16_10, _get_assets())
 	if not ok:
 		view.free()
 		return "DeathEggFallView.setup() devolvió false"
@@ -113,7 +121,7 @@ func test_misma_velocidad_en_todos_los_anchos() -> Variant:
 		var sim := DeathEggFallSim.new()
 		sim.set_side_band(DeathEggFallView.side_band(width))
 		var view := DeathEggFallView.new()
-		if not view.setup(sim, Vector2i(width, 240)):
+		if not view.setup(sim, Vector2i(width, 240), _get_assets()):
 			view.free()
 			return "setup() falló en %d" % width
 		var margin := view.actors_layer().position.x
@@ -123,6 +131,8 @@ func test_misma_velocidad_en_todos_los_anchos() -> Variant:
 		for t in 1700:
 			sim.step()
 			view.sync()
+			var actors_cache: Array[Dictionary] = []
+			var actors_loaded := false
 			for id: String in ["tornado", "metal_sonic_dive"]:
 				var sp := view.actor_sprite(id)
 				if sp == null or not sp.visible:
@@ -133,12 +143,16 @@ func test_misma_velocidad_en_todos_los_anchos() -> Variant:
 					err = "%s aparece de golpe en %d px (tick %d)" % [id, width, t]
 				if on_screen:
 					seen[id] = true
-				var pos := Vector2.INF
-				for a: Dictionary in sim.actors():
-					if a["id"] == id:
-						pos = (a["position"] as Vector2).round()
 				# Dentro del cuadro de 4:3, igual que en 4:3.
 				if Rect2(sp.position, sp.texture.get_size()).intersects(Rect2(0, 0, 320, 240)):
+					if not actors_loaded:
+						actors_cache = sim.actors()
+						actors_loaded = true
+					var pos := Vector2.INF
+					for a: Dictionary in actors_cache:
+						if a["id"] == id:
+							pos = (a["position"] as Vector2).round()
+							break
 					var key := "%s_%d" % [id, t]
 					if width == 320:
 						reference[key] = pos
@@ -184,7 +198,7 @@ func test_nadie_fuera_de_sitio_en_tick_0() -> Variant:
 		var sim := DeathEggFallSim.new()
 		sim.set_side_band(DeathEggFallView.side_band(sz.x))
 		var view := DeathEggFallView.new()
-		if not view.setup(sim, sz):
+		if not view.setup(sim, sz, _get_assets()):
 			view.free()
 			return "setup() falló en %s" % str(sz)
 		var layer_off := view.actors_layer().position
@@ -215,7 +229,7 @@ func test_super_sin_nada_de_hyper() -> Variant:
 	var st := _use_form(UserSettings.DoomsdayForm.SUPER)
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
-	var err := "" if view.setup(sim, VIEW_16_9) else "setup() falló"
+	var err := "" if view.setup(sim, VIEW_16_9, _get_assets()) else "setup() falló"
 	var ticks := 0
 	while err == "" and ticks < MAX_TICKS:
 		var sonic := view.actor_sprite("super_sonic")
@@ -237,11 +251,11 @@ func test_hyper_paleta_estrellas_y_estela_hasta_perder_la_forma() -> Variant:
 	var st := _use_form(UserSettings.DoomsdayForm.HYPER)
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
-	var err := "" if view.setup(sim, VIEW_16_9) else "setup() falló"
+	var assets := _get_assets()
+	var err := "" if view.setup(sim, VIEW_16_9, assets) else "setup() falló"
 	# Referencia sin reinicios: las estrellas de la vista deben ir a su par.
 	var ref_stars := HyperStars.new()
 	ref_stars.setup(DeathEggFallSim.ESCENA_JSON_PATH)
-	var assets := FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
 	var positions: Array[Vector2] = []
 	var tints: Dictionary = {}
 	var t := 0
@@ -300,11 +314,12 @@ func test_hyper_no_cambia_la_simulacion() -> Variant:
 	var st := _use_form(UserSettings.DoomsdayForm.SUPER)
 	var sim_super := DeathEggFallSim.new()
 	var view_super := DeathEggFallView.new()
-	var ok := view_super.setup(sim_super, VIEW_16_9)
+	var assets := _get_assets()
+	var ok := view_super.setup(sim_super, VIEW_16_9, assets)
 	UserSettings.active().doomsday_form = UserSettings.DoomsdayForm.HYPER
 	var sim_hyper := DeathEggFallSim.new()
 	var view_hyper := DeathEggFallView.new()
-	ok = view_hyper.setup(sim_hyper, VIEW_16_9) and ok
+	ok = view_hyper.setup(sim_hyper, VIEW_16_9, assets) and ok
 	var err := "" if ok else "setup() falló"
 	var t := 0
 	while err == "" and t < MAX_TICKS and not sim_super.is_finished():
@@ -323,29 +338,44 @@ func test_hyper_no_cambia_la_simulacion() -> Variant:
 
 func test_flickies_entran_a_velocidad_constante() -> Variant:
 	var err := ""
-	var assets := FlightSceneAssets.load_from_json(DeathEggFallSim.ESCENA_JSON_PATH)
+	var assets := _get_assets()
+	var sim := DeathEggFallSim.new()
+	var views: Array[DeathEggFallView] = []
 	for entry in ALL_VIEWS:
 		var sz: Vector2i = entry["size"]
-		var sim := DeathEggFallSim.new()
 		var view := DeathEggFallView.new()
-		if not view.setup(sim, sz):
-			err = "setup() falló en %s" % str(sz)
-		var start: Dictionary = {} # id -> posición de salida en la simulación
-		var previous: Dictionary = {} # id -> [posición simulada, posición dibujada]
-		var moved: Dictionary = {}
-		var t := 0
-		while err == "" and t < MAX_TICKS and not sim.is_finished():
-			for a in sim.actors():
+		if not view.setup(sim, sz, assets):
+			for v: DeathEggFallView in views:
+				v.free()
+			view.free()
+			return "setup() falló en %s" % str(sz)
+		views.append(view)
+	var starts: Array[Dictionary] = [{}, {}, {}] # view_idx -> id -> posición de salida
+	var previous_list: Array[Dictionary] = [{}, {}, {}] # view_idx -> id -> [pos sim, pos dibujada]
+	var moved_list: Array[Dictionary] = [{}, {}, {}]
+	var t := 0
+	while err == "" and t < MAX_TICKS and not sim.is_finished():
+		var flickies: Array[Dictionary] = []
+		for a in sim.actors():
+			if String(a["id"]).begins_with("flicky_"):
+				flickies.append(a)
+		for vi in ALL_VIEWS.size():
+			var sz: Vector2i = ALL_VIEWS[vi]["size"]
+			var view: DeathEggFallView = views[vi]
+			var layer_pos := view.actors_layer().position
+			var view_rect := Rect2(Vector2.ZERO, Vector2(sz))
+			var start: Dictionary = starts[vi]
+			var previous: Dictionary = previous_list[vi]
+			var moved: Dictionary = moved_list[vi]
+			for a in flickies:
 				var id := String(a["id"])
-				if not id.begins_with("flicky_"):
-					continue
 				var sim_pos: Vector2 = a["position"]
 				var sp := view.actor_sprite(id)
 				if not start.has(id):
 					start[id] = sim_pos
 				if sim_pos == start[id]:
-					var rect := Rect2(view.actors_layer().position + sp.position, sp.texture.get_size())
-					if Rect2(Vector2.ZERO, Vector2(sz)).intersects(rect):
+					var rect := Rect2(layer_pos + sp.position, sp.texture.get_size())
+					if view_rect.intersects(rect):
 						err = "%s se ve antes de arrancar en %s: %s" % [id, str(sz), str(rect)]
 				elif previous.has(id):
 					moved[id] = true
@@ -356,15 +386,20 @@ func test_flickies_entran_a_velocidad_constante() -> Variant:
 					if absf(drawn_step - sim_step) > 1.0:
 						err = "%s avanza %s dibujado y %s simulado en %s" % [id, str(drawn_step), str(sim_step), str(sz)]
 				previous[id] = [sim_pos, sp.position.x + float(assets.image_hotspot(int(a["image"])).x)]
-			sim.step()
+			if err != "":
+				break
+		sim.step()
+		for view: DeathEggFallView in views:
 			view.sync()
-			t += 1
-		if err == "" and moved.is_empty():
-			err = "ningún Flicky arrancó en %s" % str(sz)
+		t += 1
+	if err == "":
+		for vi in ALL_VIEWS.size():
+			if moved_list[vi].is_empty():
+				err = "ningún Flicky arrancó en %s" % str(ALL_VIEWS[vi]["size"])
+				break
+	for view: DeathEggFallView in views:
 		view.free()
-		if err != "":
-			return err
-	return true
+	return true if err == "" else err
 
 
 static func _actor_image(sim: DeathEggFallSim, id: String) -> int:
@@ -395,7 +430,7 @@ static func _restore_form(form: UserSettings.DoomsdayForm) -> void:
 func test_fundido_cubre_vista_sin_frame_clip_y_sprites_acotados() -> Variant:
 	var sim := DeathEggFallSim.new()
 	var view := DeathEggFallView.new()
-	if not view.setup(sim, VIEW_16_10):
+	if not view.setup(sim, VIEW_16_10, _get_assets()):
 		view.free()
 		return "DeathEggFallView.setup() devolvió false"
 

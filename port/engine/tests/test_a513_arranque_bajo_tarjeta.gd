@@ -17,6 +17,8 @@ const PP2 :="res://levels/peak_panic/act_2/peak_panic_2.tscn"
 const DOOMSDAY := "res://levels/the_doomsday/flight/the_doomsday.tscn"
 const CHARACTERS := ["sonic", "tails", "knuckles"]
 
+var _default_reports: Dictionary = {}
+
 
 static func _open(path: String) -> Node2D:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -58,47 +60,103 @@ static func _tick(sc: Node) -> void:
 		animator.tick()
 
 
-static func _ticks_at_marks(path: String) -> String:
+func _default_report(path: String) -> Dictionary:
+	if _default_reports.has(path):
+		return _default_reports[path]
+	var saved := MenuRoutes.launched_character_id
+	var is_act := path != DOOMSDAY
+	if is_act:
+		MenuRoutes.launched_character_id = "sonic"
 	var sc := _open(path)
-	var got: Array = []
-	for mark: int in [ActCard.LEVEL_START_TICK - 1, ActCard.DRIFT_END, ActCard.END_TICK]:
-		_run_card(sc, mark)
-		got.append(sc.get("level").tick_count)
+	var pending: bool = not sc.is_staged_setup_complete()
+	var p: Node = sc.get("player")
+	var start := Vector2i.ZERO
+	var lives := 0
+	var dd_start: Array = []
+	if is_act:
+		start = Vector2i(p.pixel_x(), p.pixel_y())
+		lives = p.lives
+	else:
+		var fl: FlightLevel = sc.level
+		var fp: FlightPlayer = sc.player
+		dd_start = [fl.hazards.small_timer, fl.boss.entry_ticks, fp.rings, fp.act_time]
+	var ticks: Array = []
+	_run_card(sc, ActCard.LEVEL_START_TICK - 1)
+	ticks.append(sc.get("level").tick_count)
+	_run_card(sc, ActCard.LEVEL_START_TICK)
+	var staged_at_start: bool = sc.is_staged_setup_complete()
+	var tick_at_start: int = sc.level.tick_count
+	var stood := false
+	if is_act:
+		_run_card(sc, ActCard.LEVEL_START_TICK + 2)
+		stood = p.grounded or p.board.riding
+	_run_card(sc, ActCard.DRIFT_END)
+	ticks.append(sc.get("level").tick_count)
+	var drift_x := 0
+	var drift_frame := 0
+	if path == PP2:
+		drift_x = p.pixel_x()
+		drift_frame = (p.get_node("Animator") as PlayerAnimator).frame
+	_run_card(sc, ActCard.END_TICK)
+	ticks.append(sc.get("level").tick_count)
+	var rep := {
+		"pending": pending,
+		"staged_at_start": staged_at_start,
+		"tick_at_start": tick_at_start,
+		"ticks": ticks,
+		"start": start,
+		"drift_x": drift_x,
+		"drift_frame": drift_frame,
+	}
+	if is_act:
+		rep["end_pos"] = Vector2i(p.pixel_x(), p.pixel_y())
+		rep["lives"] = lives
+		rep["end_lives"] = p.lives
+		rep["dead"] = p.dead
+		rep["hurt"] = p.hurt
+		rep["gone"] = p.gone
+		rep["act_time"] = p.act_time
+		rep["stood"] = stood
+		rep["end_stood"] = p.grounded or p.board.riding
+	else:
+		var fl: FlightLevel = sc.level
+		var fp: FlightPlayer = sc.player
+		rep["dd_start"] = dd_start
+		rep["dd_end"] = [fl.hazards.small_timer, fl.boss.entry_ticks, fp.rings, fp.act_time]
+		fl.tick()
+		rep["dd_after"] = fl.boss.entry_ticks
 	_close(sc)
-	return "" if got == [0, 30, 70] else "%s: ticks %s" % [path.get_file(), str(got)]
+	MenuRoutes.launched_character_id = saved
+	_default_reports[path] = rep
+	return rep
 
 
 func test_a513_ticks_del_nivel_en_cada_marca() -> Variant:
 	if ActCard.LEVEL_START_TICK != 125:
 		return "LEVEL_START_TICK = %d" % ActCard.LEVEL_START_TICK
 	for path: String in ACTS + [DOOMSDAY]:
-		var msg := _ticks_at_marks(path)
-		if msg != "":
-			return msg
+		var got: Array = _default_report(path)["ticks"]
+		if got != [0, 30, 70]:
+			return "%s: ticks %s" % [path.get_file(), str(got)]
 	return true
 
 
 func test_a513_el_montaje_termina_antes_de_arrancar() -> Variant:
 	for path: String in ACTS + [DOOMSDAY]:
-		var sc := _open(path)
-		var pending: bool = not sc.is_staged_setup_complete()
-		_run_card(sc, ActCard.LEVEL_START_TICK)
-		var got := [pending, sc.is_staged_setup_complete(), sc.level.tick_count]
-		_close(sc)
+		var rep := _default_report(path)
+		var got := [rep["pending"], rep["staged_at_start"], rep["tick_at_start"]]
 		if got != [true, true, 0]:
 			return "%s: %s" % [path.get_file(), str(got)]
 	return true
 
 
 func test_a513_peak_panic_2_ya_va_en_la_tabla() -> Variant:
-	var sc := _open(PP2)
-	var player: Player = sc.player
-	var x := player.pixel_x()
-	_run_card(sc, ActCard.DRIFT_END)
-	var animator := player.get_node("Animator") as PlayerAnimator
-	var got := [player.pixel_x() > x, animator.frame != 0]
-	var detail := "x %d -> %d, cuadro %d" % [x, player.pixel_x(), animator.frame]
-	_close(sc)
+	var rep := _default_report(PP2)
+	var x := int((rep["start"] as Vector2i).x)
+	var drift_x := int(rep["drift_x"])
+	var drift_frame := int(rep["drift_frame"])
+	var got := [drift_x > x, drift_frame != 0]
+	var detail := "x %d -> %d, cuadro %d" % [x, drift_x, drift_frame]
 	return true if got == [true, true] else detail
 
 
@@ -108,6 +166,17 @@ func test_a513_sin_tocar_nada_nadie_sufre_dano() -> Variant:
 	var errors: Array[String] = []
 	for path: String in ACTS:
 		for id: String in CHARACTERS:
+			if id == "sonic":
+				var rep := _default_report(path)
+				var moved := (rep["end_pos"] as Vector2i) - (rep["start"] as Vector2i)
+				print("A513 %s %s: (%d, %d) px" % [path.get_file(), id, moved.x, moved.y])
+				if bool(rep["dead"]) or bool(rep["hurt"]) or bool(rep["gone"]) \
+						or int(rep["end_lives"]) != int(rep["lives"]) or int(rep["act_time"]) != 0:
+					errors.append("%s %s: dead=%s hurt=%s t=%d" % [path.get_file(), id,
+							rep["dead"], rep["hurt"], int(rep["act_time"])])
+				if bool(rep["stood"]) and not bool(rep["end_stood"]):
+					errors.append("%s %s: se quedó en el aire" % [path.get_file(), id])
+				continue
 			MenuRoutes.launched_character_id = id
 			var sc := _open(path)
 			var p: Player = sc.player
@@ -228,15 +297,10 @@ func test_a513_efectos_callados_hasta_que_sale_el_telon() -> Variant:
 
 ## Peligros y jefe no cuentan ticks bajo la tarjeta: atacan cuando antes.
 func test_a513_doomsday_peligros_y_jefe_esperan() -> Variant:
-	var sc := _open(DOOMSDAY)
-	var level: FlightLevel = sc.level
-	var p: FlightPlayer = sc.player
-	var start := [level.hazards.small_timer, level.boss.entry_ticks, p.rings, p.act_time]
-	_run_card(sc, ActCard.END_TICK)
-	var end := [level.hazards.small_timer, level.boss.entry_ticks, p.rings, p.act_time]
-	level.tick()
-	var after: int = level.boss.entry_ticks
-	_close(sc)
+	var rep := _default_report(DOOMSDAY)
+	var start: Array = rep["dd_start"]
+	var end: Array = rep["dd_end"]
+	var after: int = rep["dd_after"]
 	if start != end or after != 1:
 		return "antes %s, al acabar %s, entry_ticks %d" % [str(start), str(end), after]
 	return true

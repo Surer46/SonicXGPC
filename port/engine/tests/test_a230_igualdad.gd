@@ -51,6 +51,9 @@ const EXPECTED_LOADER := "c612d6bd2a16a365cceac8ac3ab90bf5fb9a89673eda3513ec7c09
 
 # --- Huella ---------------------------------------------------------------
 
+static var _fbuf := PackedByteArray()
+
+
 ## Valor exacto y estable: los floats van en hexadecimal de sus 64 bits.
 static func _fmt(v: Variant) -> String:
 	match typeof(v):
@@ -61,10 +64,10 @@ static func _fmt(v: Variant) -> String:
 		TYPE_INT:
 			return "i%d" % int(v)
 		TYPE_FLOAT:
-			var bytes := PackedByteArray()
-			bytes.resize(8)
-			bytes.encode_double(0, float(v))
-			return "f" + bytes.hex_encode()
+			if _fbuf.size() != 8:
+				_fbuf.resize(8)
+			_fbuf.encode_double(0, float(v))
+			return "f" + _fbuf.hex_encode()
 		TYPE_STRING, TYPE_STRING_NAME:
 			return "s" + str(v)
 		TYPE_VECTOR2:
@@ -77,16 +80,42 @@ static func _fmt(v: Variant) -> String:
 			var r: Rect2i = v
 			return "r2i(%d,%d,%d,%d)" % [r.position.x, r.position.y, r.size.x, r.size.y]
 		TYPE_ARRAY:
-			var parts: PackedStringArray = []
-			for e: Variant in (v as Array):
-				parts.append(_fmt(e))
+			var arr := v as Array
+			var n := arr.size()
+			var parts := PackedStringArray()
+			parts.resize(n)
+			for i in n:
+				parts[i] = _fmt(arr[i])
 			return "[" + ",".join(parts) + "]"
 		TYPE_DICTIONARY:
-			var keys: Array = (v as Dictionary).keys()
-			keys.sort_custom(func(a: Variant, b: Variant) -> bool: return _fmt(a) < _fmt(b))
-			var pairs: PackedStringArray = []
+			var d := v as Dictionary
+			var keys: Array = d.keys()
+			var n := keys.size()
+			if n == 0:
+				return "{}"
+			var all_str := true
 			for k: Variant in keys:
-				pairs.append(_fmt(k) + "=" + _fmt((v as Dictionary)[k]))
+				var kt := typeof(k)
+				if kt != TYPE_STRING and kt != TYPE_STRING_NAME:
+					all_str = false
+					break
+			var pairs := PackedStringArray()
+			pairs.resize(n)
+			if all_str:
+				keys.sort()
+				for i in n:
+					var k: Variant = keys[i]
+					pairs[i] = "s" + str(k) + "=" + _fmt(d[k])
+			else:
+				var items: Array = []
+				items.resize(n)
+				for i in n:
+					var k: Variant = keys[i]
+					items[i] = [_fmt(k), d[k]]
+				items.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]) < String(b[0]))
+				for i in n:
+					var item: Array = items[i]
+					pairs[i] = String(item[0]) + "=" + _fmt(item[1])
 			return "{" + ",".join(pairs) + "}"
 		TYPE_OBJECT:
 			var o: Object = v
