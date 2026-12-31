@@ -84,7 +84,7 @@ static func boxes_from_manifest(phase: Dictionary, manifest: Dictionary) -> Dict
 		var imgs: Array = type_data.get("images", [])
 		if imgs.is_empty():
 			continue
-		var key := str(imgs[0])
+		var key := str(int(imgs[0])) # JSON lee 12 como 12.0
 		if not images.has(key):
 			continue
 		var info: Dictionary = images[key]

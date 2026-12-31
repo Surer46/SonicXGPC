@@ -3422,6 +3422,7 @@ const BONUS_ORB_PARTICLE_FADE := 4                # transparencia por tick
 const BONUS_FADE_END := 128                       # transparencia total de Fusion
 # §2.3, reloj.
 const BONUS_CLOCK_TICKS_PER_SECOND := 60          # B1 #122, #123
+const BONUS_CLOCK_END_TICK := 59                  # B1 #129, #130: tick del segundo que decide
 const BONUS_CLOCK_PADDED_BELOW_S := 10            # B1 #124, #125
 # §2.6, resultados. T = ticks desde la victoria.
 const BONUS_RESULT_ORB_VALUE := 100               # B1 #138
@@ -3436,6 +3437,15 @@ const BONUS_RESULT_TALLY_STEP := 100              # B1 #163-#166: por tick
 const BONUS_RESULT_BLIP_MS := 40                  # B1 #163-#166
 const BONUS_RESULT_FLASH_TICKS := 120             # B1 #167-#170: tras 'Jingle'
 const BONUS_RESULT_EXIT_TICKS := 150              # B1 #170
+
+## Fallo (B1 #99-#104), en ticks desde que se pierde la fase.
+const BONUS_FAIL_FLASH_TICKS := 10                # destello y 'S3K_6A'
+const BONUS_FAIL_RESTORE_TICKS := 38              # vuelven escudo y anillos de entrada
+const BONUS_FAIL_EXIT_TICKS := 40                 # salida, si el sonido ya acabó
+const BONUS_FAIL_SOUND_TICKS := 110               # 'S3K_6A': 1819 ms (audio.json)
+const BONUS_FAIL_TIME_EXTRA_TICKS := 50           # B1 #103: retraso de todo el fallo por tiempo
+## Velocidad de animación de Fusion que avanza un cuadro por tick.
+const BONUS_ANIM_SPEED_FULL := 100
 
 # §5.3, aros.
 const BONUS_HOOP_POINTS := 100                    # B1 #197...: 100 * (linkchain + 1)
