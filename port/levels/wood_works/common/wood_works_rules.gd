@@ -60,7 +60,9 @@ const COMMON_OBJECTS: Array[Script] = [
 ]
 ## Los que solo salen en uno; van después de los comunes.
 const ACT_OBJECTS := {
-	1: [],
+	1: [
+		preload("res://levels/wood_works/act_1/objects/water_trail.gd"),
+	],
 	2: [
 		preload("res://levels/wood_works/act_2/objects/tilting_platform.gd"),
 		preload("res://levels/wood_works/act_2/objects/lift_chamber.gd"),

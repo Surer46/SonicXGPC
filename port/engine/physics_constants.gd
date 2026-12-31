@@ -4081,3 +4081,15 @@ const EGG_BRIDGE_TRIGGER_SIZE := Vector2i(32, 450)
 const EGG_BRIDGE_PIECE_SIZE := Vector2i(57, 23)
 ## Invulnerabilidad que se repone cada tick: nada hiere durante la escena.
 const EGG_BRIDGE_SHIELD_TICKS := 5
+
+# --- Estela al correr sobre el agua (A574; A1 #45-#48) -----------------------
+## 'Active 118' (316 x 22, hotspot 158,11). Tramo disparador invisible.
+const WATER_TRAIL_ZONE_BOX := Rect2i(-158, -11, 316, 22)
+## #48: Int(vx) >= 8 px/tick (solo hacia la derecha).
+const WATER_TRAIL_MIN_VX := 8 * 256
+## #48: creación de 'snowtrailright 2' en el jugador + (0, 16); #45 luego fija
+## su Y a la del agua (Master_Level.B).
+const WATER_TRAIL_SPAWN_DY := 16
+## #46-#47: AltVal A sube 4 por tick y con A >= 128 se destruye (32 ticks).
+const WATER_TRAIL_FADE_STEP := 4
+const WATER_TRAIL_FADE_END := 128
