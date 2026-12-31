@@ -12,6 +12,13 @@ const ARRIVALS := [
 ]
 const START := Vector2i(1150, 850)
 
+## Cajas de píxeles opacos de la nave, indexadas por ruta de PNG. Cada PNG se
+## lee una sola vez.
+static var _ship_box_cache: Dictionary = {}
+## Errores al leer la caja (ruta vacía o PNG ilegible); el test los añade a su
+## lista para fallar con la ruta en el mensaje.
+static var _ship_box_errors: Array[String] = []
+
 
 ## Arriba sostenido, como un jugador que quiere mirar.
 class _Up:
@@ -47,13 +54,36 @@ static func _tick(s: Node) -> void:
 
 
 ## Caja en el mundo de los píxeles opacos de la nave dibujada (vacía si no se ve).
+## La caja se lee del archivo PNG, no de la textura: en modo --headless el
+## dibujante falso de Godot a veces no crea la textura y la imagen sale vacía.
 static func _ship_box(s: Node) -> Rect2:
 	var sprite: Sprite2D = s.objects_view.sprite_of(SHIP_KEY)
 	if sprite == null or not sprite.visible or sprite.texture == null:
 		return Rect2()
-	var used := Rect2(sprite.texture.get_image().get_used_rect())
-	used.position += sprite.get_rect().position
-	return sprite.transform * used
+	var ruta: String = sprite.texture.resource_path
+	if ruta == "":
+		var msg := "test_a188: _ship_box: textura de %s sin ruta de recurso" % [SHIP_KEY]
+		push_error(msg)
+		if not _ship_box_errors.has(msg):
+			_ship_box_errors.append(msg)
+		return Rect2()
+	var cached: Variant = _ship_box_cache.get(ruta, null)
+	var used: Rect2
+	if cached == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(ruta))
+		if img == null:
+			var msg := "test_a188: _ship_box: no se pudo cargar el PNG %s" % [ruta]
+			push_error(msg)
+			if not _ship_box_errors.has(msg):
+				_ship_box_errors.append(msg)
+			return Rect2()
+		used = img.get_used_rect()
+		_ship_box_cache[ruta] = used
+	else:
+		used = cached
+	var box := Rect2(used)
+	box.position += sprite.get_rect().position
+	return sprite.transform * box
 
 
 static func _view(s: Node) -> Rect2:
@@ -101,6 +131,9 @@ func test_la_nave_entra_desde_fuera() -> Variant:
 			if not entered:
 				errors.append("%s: la nave no llega a entrar" % where)
 			s.free()
+	if not _ship_box_errors.is_empty():
+		errors.append_array(_ship_box_errors)
+		_ship_box_errors.clear()
 	return true if errors.is_empty() else "; ".join(errors)
 
 
