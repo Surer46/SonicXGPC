@@ -3,9 +3,12 @@
 # Uso, desde la raíz del repo:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\correr_pruebas.ps1
 #
+# Con -SoloCosmic termina tras el paso 3.
+#
 # 1. Busca Godot_v4.7.2-stable_win64_console.exe en el PATH o en C:\Godot\4.7.2.
-# 2. Importa el proyecto en headless (.godot/ no está en git).
-# 3. Reparte la suite en trabajos, con un tope de trabajos a la vez:
+# 2. Compila Cosmic Engine (cosmic/compilar.ps1) e importa el proyecto en headless (.godot/ no está en git).
+# 3. Vuelca los datos del juego y pasa CTest (nucleo en C++ contra GDScript).
+# 4. Reparte la suite en trabajos, con un tope de trabajos a la vez:
 #      - port/tests/runner.gd (pruebas del motor en Godot), dividido en partes
 #        (ver port/tests/reparto.gd), cada una con su propio user://.
 #      - un proceso por cada tests/fusion/test_*.py y tests/hud_art/test_*.py:
@@ -16,6 +19,8 @@
 #    "Ran N tests in" por carpeta de Python, seguidos de los tiempos.
 # Corre todos los trabajos siempre y sale con 0 solo si todos pasan (1 si alguno
 # falla).
+
+param([switch]$SoloCosmic)
 
 $ErrorActionPreference = 'Stop'
 $exeName = 'Godot_v4.7.2-stable_win64_console.exe'
@@ -69,6 +74,16 @@ $appData = Join-Path $repoRoot '.scratch\appdata'
 $env:APPDATA = $appData
 New-Item -ItemType Directory -Force $appData | Out-Null
 
+# La libreria tiene que estar antes de que Godot abra el proyecto.
+$cosmicScript = Join-Path $repoRoot 'cosmic\compilar.ps1'
+Write-Host "== Cosmic Engine: compilacion =="
+& powershell -NoProfile -ExecutionPolicy Bypass -File $cosmicScript
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Cosmic Engine no compila (codigo $LASTEXITCODE)"
+    Write-Host "RESULTADO: FALLA"
+    exit 4
+}
+
 Write-Host "== Importacion headless =="
 $clock = [Diagnostics.Stopwatch]::StartNew()
 & $godot --headless --path $portDir --import
@@ -78,6 +93,15 @@ if ($importCode -ne 0) {
     exit 3
 }
 $importSeconds = $clock.Elapsed.TotalSeconds
+
+Write-Host "== Cosmic Engine: CTest =="
+& powershell -NoProfile -ExecutionPolicy Bypass -File $cosmicScript -Pruebas
+$cosmicOk = $LASTEXITCODE -eq 0
+if ($SoloCosmic) {
+    if ($cosmicOk) { Write-Host "RESULTADO: OK (solo Cosmic Engine)"; exit 0 }
+    Write-Host "RESULTADO: FALLA"
+    exit 1
+}
 
 # Dentro del worktree, nunca en %TEMP%: otra suite puede estar corriendo.
 $outDir = Join-Path $repoRoot '.scratch\suite_partes'
@@ -377,9 +401,10 @@ try {
 }
 
 Write-Host "== Resumen =="
+if ($cosmicOk) { Write-Host "Cosmic: OK" } else { Write-Host "Cosmic: FALLA (CTest)" }
 if ($godotErrors.Count -eq 0) { Write-Host "Godot:  OK" } else { Write-Host "Godot:  FALLA ($($godotErrors -join '; '))" }
 if ($pyErrors.Count -eq 0) { Write-Host "Python: OK" } else { Write-Host "Python: FALLA ($($pyErrors -join '; '))" }
-if ($godotErrors.Count -ne 0 -or $pyErrors.Count -ne 0) {
+if (-not $cosmicOk -or $godotErrors.Count -ne 0 -or $pyErrors.Count -ne 0) {
     Write-Host "RESULTADO: FALLA"
     exit 1
 }

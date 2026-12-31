@@ -1,0 +1,1 @@
+{ "enabled_classes": ["Node2D", "Resource", "RefCounted", "OS", "Engine"] }

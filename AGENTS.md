@@ -56,6 +56,10 @@ Referencia de calidad: Sonic Triple Trouble 16-Bit (PC) y los ports móviles ofi
 
 14. **Arquitectura limpia en el motor** (`port/engine/`). Cada archivo tiene una sola responsabilidad. Las dependencias van en un solo sentido: el dibujo (`render/`) lee la simulación y nunca la modifica; la simulación no conoce el dibujo, se comunica con señales. Lo que comparten varios módulos vive en su propio archivo, no dentro de uno de ellos. Los defectos se arreglan en su causa, no con parches por coordenada. Código muerto o duplicado se quita en el mismo cambio. Las mejoras de estructura van en tareas aparte, sin cambiar el comportamiento (mismos replays). La interfaz se divide en `classic/` (teclado y mando), `touch/` (móvil) y común; una vista nunca depende de la otra, y los controles táctiles de juego van aparte de los menús.
 
+15. **Rendimiento** (Zuy, 2026-12-27). Todo problema de rendimiento se anota en `docs/RENDIMIENTO.md` con su medida y se corrige antes que el contenido nuevo: uno solo puede volver injugable un acto. Un objeto lejano o descargado no gasta dibujo ni cálculo. Antes de dar por terminada una zona se mide cada acto en la PC y en el teléfono.
+
+16. **Cosmic Engine** (Zuy, 2026-12-30). Los cálculos de físicas pasan a C++ en `cosmic/`, sin cambiar ningún resultado. Reglas, herramientas y estado: `cosmic/README.md`, que se lee antes de tocar físicas. Si una tarea cambia un cálculo que ya está en C++, cambia los dos lados. El juego tiene que funcionar igual sin la librería.
+
 ## Cómo medir avance
 
 Por **pruebas pasando**, no por número de commits. Cada fase en `docs/PLAN.md` tiene criterios de aceptación; una fase no se cierra hasta cumplirlos todos.
