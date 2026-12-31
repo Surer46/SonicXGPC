@@ -81,6 +81,8 @@ No hay meta.
 
 **Victoria** (B1 #133–#170): ver sección 2.6. También vuelve a `GlobalVal(25:Z)`.
 
+En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fallo sale a los 120 (170 por tiempo: los 50 ticks se suman a la salida). «Combo terminado» se toma como temporizador `D` a 0. Al fallar, el jugador se para.
+
 ### 1.5 A dónde se vuelve y qué se conserva
 
 - Se vuelve al frame del acto, que arranca de nuevo; el jugador reaparece en el Lamp Post guardado.
@@ -114,7 +116,7 @@ Sin ninguna instancia en el área de las siete fases, así que su código está 
 
 ### 2.2 Combo («link»)
 
-- Contador `SpecialValues.C`. Cada recogida lo sube en 1 y recarga el temporizador `D` con `E`. El valor de `E` es un valor inicial del objeto: SIN CONFIRMAR.
+- Contador `SpecialValues.C`. Cada recogida lo sube en 1 y recarga el temporizador `D` con `E`. `E` es un valor inicial del objeto: 60 ticks (`combo_ticks` en `stages.json`).
 - `D` baja 1 por tick, salvo durante el aro de lanzamiento (B1 #108). Al llegar a 0, el combo vuelve a 0 (B1 #109).
 - Con `C > 1` se muestra `linkchain = C − 1` (B1 #110). Es el multiplicador de los puntos.
 - `linkbonus2` guarda el `linkchain` máximo (B1 #112).
@@ -122,13 +124,13 @@ Sin ninguna instancia en el área de las siete fases, así que su código está 
 
 ### 2.3 Tiempo
 
-- `finalmaskmilli 2` es el reloj en segundos, descendente. Su valor inicial sale de `SpecialValues.B` (B1 #25): SIN CONFIRMAR.
+- `finalmaskmilli 2` es el reloj en segundos, descendente. Su valor inicial sale de `SpecialValues.B` (B1 #25): 25 s en las fases 1 a 3 y 20 s en la 4 y la 5; las siete están en `time_seconds` de `stages.json`.
 - `SpecialValues.A` cuenta ticks de 0 a 59; al llegar a 60 resta 1 s (B1 #122, #123).
 - Con menos de 10 s se muestran los dígitos con cero delante (B1 #124, #125).
 
 ### 2.4 Cuota
 
-La cuota es el valor inicial del contador `finalmaskbonustime 2` (B1 #129, #130). No está en los JSON ni en los volcados: SIN CONFIRMAR. `tools/fusion/mfa_reader.py` ya lee el valor inicial de los contadores y los valores alterables, así que el exportador puede sacar cuota, tiempo y `E` por fase.
+La cuota es el valor inicial del contador `finalmaskbonustime 2` (B1 #129, #130). El exportador la saca del `.mfa` junto con el tiempo y `E`: `quota`, `time_seconds` y `combo_ticks` de cada fase en `stages.json` (cuota 60 y `E` = 60 ticks).
 
 ### 2.5 Marcador, música y sonidos
 

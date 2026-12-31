@@ -3431,6 +3431,15 @@ const BONUS_RESULT_BLIP_MS := 40                  # B1 #163-#166
 const BONUS_RESULT_FLASH_TICKS := 120             # B1 #167-#170: tras 'Jingle'
 const BONUS_RESULT_EXIT_TICKS := 150              # B1 #170
 
+## Fallo (B1 #99-#104), en ticks desde que se pierde la fase.
+const BONUS_FAIL_FLASH_TICKS := 10                # destello y 'S3K_6A'
+const BONUS_FAIL_RESTORE_TICKS := 38              # vuelven escudo y anillos de entrada
+const BONUS_FAIL_EXIT_TICKS := 40                 # salida, si el sonido ya acabó
+const BONUS_FAIL_SOUND_TICKS := 110               # 'S3K_6A': 1819 ms (audio.json)
+const BONUS_FAIL_TIME_EXTRA_TICKS := 50           # espera añadida al fallo por tiempo
+## Velocidad de animación de Fusion que avanza un cuadro por tick.
+const BONUS_ANIM_SPEED_FULL := 100
+
 # §5.3, aros.
 const BONUS_HOOP_POINTS := 100                    # B1 #197...: 100 * (linkchain + 1)
 const BONUS_HOOP_SPEED_ADD := 100                 # B1 #197, #211, #227, #259: v + 1
