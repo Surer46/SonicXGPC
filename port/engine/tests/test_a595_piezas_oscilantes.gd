@@ -4,7 +4,7 @@ extends RefCounted
 ## pieza Active 86), antes y después de tocar el agua y tras reaparecer.
 ##
 ## Además, la lista de disparadores de agua se rebusca si cambia `zone_objects`
-## o si es otro nivel.
+## o si es otro nivel, y al liberar el nivel no queda ningún objeto vivo.
 
 const C := preload("res://engine/physics_constants.gd")
 const ACT_1 := "res://levels/wood_works/act_1/wood_works_1.tscn"
@@ -250,3 +250,25 @@ func test_a595_lista_de_agua_se_rebusca_si_cambia_zone_objects() -> Variant:
 	_close(scene2)
 	_close(scene)
 	return true if errors == "" else errors
+
+
+static func _open_and_free_water() -> WeakRef:
+	var scene := _open()
+	if scene == null:
+		return null
+	var level: Level = scene.level
+	var water: ZoneObject = _of(level, WATER)[0]
+	water.touched = true
+	level.tick()
+	var ref: WeakRef = weakref(water)
+	_close(scene)
+	return ref
+
+
+func test_a595_no_queda_objeto_agua_vivo_al_liberar_el_nivel() -> Variant:
+	var ref: WeakRef = _open_and_free_water()
+	if ref == null:
+		return "no carga %s" % ACT_1
+	if ref.get_ref() != null:
+		return "el objeto de agua sigue vivo tras liberar el nivel"
+	return true
