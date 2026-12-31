@@ -49,7 +49,7 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 |---|---|---|
 | Trigonometría (`md_trig.gd`) | Sí | No |
 | Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
-| Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | No |
+| Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | Sí (las 8 operaciones enteras: `angle_pos`, `check_walls_on_ground`, `can_stand`, `keep_center_out`, `runnable`, `curves_ahead`, `curves_to_floor`, `keep_on_track`) |
 
 Los volcados apagan la librería (`CosmicLink.enabled = false`) y fallan si sigue encendida: si no, CTest compararía el C++ consigo mismo. `vuelca_jugador_terreno.gd` imprime cuántos casos toman cada resultado (se ve al correrlo suelto) y falla si una función tiene uno solo.
 
