@@ -19,6 +19,8 @@ const DUST_SOURCES: Array[String] = [
 ## Polvo activo de A2 #190: {id, x, y, x8, y8, vx8, vy8, age}.
 var dust: Array[Dictionary] = []
 var _dust_seq := 0
+## `waterrise.A`: píxeles que la vista sube mientras el ascensor va de camino.
+var view_rise := 0
 
 
 static func claim(inert: Array, _params: Dictionary) -> Array:
@@ -57,10 +59,12 @@ func reset_spawn() -> void:
 	super.reset_spawn()
 	dust.clear()
 	_dust_seq = 0
+	view_rise = 0
 
 
 func step(level: Node) -> void:
 	_rise(level)
+	_step_view(level as Level)
 	_step_dust(level as Level)
 	var d1 := width_pixels + C.PLATFORM_SOLID_EXTRA_W
 	var d2 := C.LIFT_CHAMBER_HALF_H
@@ -102,7 +106,7 @@ func _step_dust(level: Level) -> void:
 				C.LIFT_DUST_FALLBACK_HALF * 2, C.LIFT_DUST_FALLBACK_HALF * 2)
 		if not box.intersects(other):
 			continue
-		var angle := deg_to_rad(float(C.LIFT_DUST_DIR_MIN + level.next_random(C.LIFT_DUST_DIR_COUNT)) * C.LIFT_DUST_DIR_STEP_DEG)
+		var angle := deg_to_rad(float(C.LIFT_DUST_DIR_MIN + level.next_random(C.LIFT_DUST_DIR_COUNT)) * C.FUSION_DIR_STEP_DEG)
 		_dust_seq += 1
 		dust.append({
 			"id": _dust_seq,
@@ -111,7 +115,7 @@ func _step_dust(level: Level) -> void:
 			"x8": o.x * 8,
 			"y8": o.y * 8,
 			"vx8": roundi(cos(angle) * C.LIFT_DUST_SPEED),
-			"vy8": roundi(sin(angle) * C.LIFT_DUST_SPEED),
+			"vy8": -roundi(sin(angle) * C.LIFT_DUST_SPEED),
 			"age": 0,
 		})
 
@@ -126,6 +130,22 @@ func _rise(level: Node) -> void:
 			if y > spawn_y - (water.initial_level_y - water.level_y):
 				y -= C.LIFT_CHAMBER_SPEED
 			return
+
+
+## A2 #6, #8, #291, #2119.
+func _step_view(level: Level) -> void:
+	var water: WaterLevel = level.water_level
+	if water == null:
+		return
+	var target_x := level.camera.target_pixel().x
+	if target_x > C.LIFT_CHAMBER_STOP_X:
+		view_rise = 0
+	elif target_x < C.LIFT_CHAMBER_STOP_X:
+		if y - C.LIFT_CHAMBER_HALF_H <= C.LIFT_VIEW_TOP_Y:
+			view_rise = maxi(view_rise - C.LIFT_VIEW_STEP, 0)
+		elif water.target_y == C.LIFT_CHAMBER_WATER_Y:
+			view_rise = mini(view_rise + C.LIFT_VIEW_STEP, C.LIFT_VIEW_MAX)
+	level.camera.object_offset_y = view_rise
 
 
 ## La cabeza del jugador entra en terreno sólido.

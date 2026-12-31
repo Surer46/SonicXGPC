@@ -76,7 +76,7 @@ var _float_home := Vector2i.ZERO
 var water_y := 0
 ## Burbujas: {x, y, x0, y8, speed, angle, step, amp}.
 var bubbles: Array[Dictionary] = []
-## Polvo de la cinta: {x, y, x8, step, age}.
+## Polvo de la cinta: {x, y, x8, y8, vx8, vy8, age}.
 var dust: Array[Dictionary] = []
 ## Restos: {handle, x, y, x10, y10, vx10, vy10, angle}.
 var debris: Array[Dictionary] = []
@@ -175,7 +175,9 @@ func layout_ids() -> Array:
 
 
 func visible_parts() -> Array:
-	var shown := started and defeat_ticks < C.BELT_EGG_DEFEAT_ESCAPE
+	# #2323 lo oculta y solo #2333, ya abajo, lo muestra.
+	var shown := started and descent >= C.BELT_EGG_DESCENT \
+		and defeat_ticks < C.BELT_EGG_DEFEAT_ESCAPE
 	var belt_anim_speed := absi(belt_speed) / 10
 	return [
 		{"key": "belt_egg_belt", "id": belt_id, "x": belt.x - C.BELT_EGG_BELT_SIZE.x / 2,
@@ -447,29 +449,48 @@ func _step_belt_speed(level: Level) -> void:
 		belt_speed = 0
 		return
 	if started and descent >= C.BELT_EGG_DESCENT and touches_belt():
+		# #2341 / #2342.
 		if cycle < C.BELT_EGG_PUSH_RIGHT_END:
 			belt_speed = mini(belt_speed + C.BELT_EGG_BELT_ACCEL, C.BELT_EGG_BELT_MAX)
-			_add_dust(level, 1)
 		elif cycle > C.BELT_EGG_PUSH_LEFT_AT:
 			belt_speed = maxi(belt_speed - C.BELT_EGG_BELT_ACCEL, -C.BELT_EGG_BELT_MAX)
-			_add_dust(level, -1)
-	elif absi(belt_speed) < C.BELT_EGG_BELT_STOP:
-		belt_speed = 0
+		# #2378 / #2379: en abanico hacia el lado del empuje.
+		if cycle < C.BELT_EGG_PUSH_LEFT_AT:
+			_add_dust(level, 0)
+		elif cycle > C.BELT_EGG_PUSH_LEFT_AT:
+			_add_dust(level, C.BELT_EGG_DUST_DIR_LEFT)
 	else:
-		belt_speed -= signi(belt_speed) * C.BELT_EGG_BELT_BRAKE
+		_brake_belt(level)
 
 
-func _add_dust(level: Level, dir: int) -> void:
+## #2343-#2345: sin la nave encima solo frena según S y dónde esté el flotador.
+func _brake_belt(level: Level) -> void:
+	if absi(belt_speed) < C.BELT_EGG_BELT_STOP:
+		belt_speed = 0
+	elif cycle > C.BELT_EGG_PUSH_LEFT_AT and belt_speed < 0 \
+			and float_a100 < (_right(level) - C.BELT_EGG_BRAKE_LEFTWARD_X) * 100:
+		belt_speed += C.BELT_EGG_BELT_BRAKE
+	elif cycle < C.BELT_EGG_PUSH_RIGHT_END and belt_speed > 0 \
+			and float_a100 > (_left(level) + C.BELT_EGG_BRAKE_RIGHTWARD_X) * 100:
+		belt_speed -= C.BELT_EGG_BELT_BRAKE
+
+
+func _add_dust(level: Level, first_dir: int) -> void:
+	var dir := first_dir + level.next_random(C.BELT_EGG_DUST_DIR_COUNT)
+	var angle := deg_to_rad(dir * C.FUSION_DIR_STEP_DEG)
 	var speed := C.BELT_EGG_DUST_SPEED + level.next_random(C.BELT_EGG_DUST_SPEED_RAND)
 	var at := Vector2i(x, y) + C.BELT_EGG_DUST_OFFSET
-	dust.append({"x": at.x, "y": at.y, "x8": at.x * 8, "step": dir * speed, "age": 0})
+	dust.append({"x": at.x, "y": at.y, "x8": at.x * 8, "y8": at.y * 8,
+		"vx8": roundi(cos(angle) * speed), "vy8": -roundi(sin(angle) * speed), "age": 0})
 
 
 func _step_dust() -> void:
 	for d: Dictionary in dust:
 		d["age"] += 1
-		d["x8"] += d["step"]
+		d["x8"] += d["vx8"]
+		d["y8"] += d["vy8"]
 		d["x"] = floori(d["x8"] / 8.0)
+		d["y"] = floori(d["y8"] / 8.0)
 	dust.assign(dust.filter(func(d: Dictionary) -> bool: return d["age"] < C.BELT_EGG_DUST_TICKS))
 
 
@@ -485,15 +506,18 @@ func _step_float(level: Level) -> void:
 		_step_whirl_down()
 	float_angle100 = (float_angle100 + float_spin100) % 36000
 	float_a100 += belt_speed
-	var low := (_left(level) - C.BELT_EGG_FLOAT_WRAP) * 100
-	var high := (_right(level) + C.BELT_EGG_FLOAT_WRAP) * 100
-	if float_a100 > high:
-		float_a100 = low
-	elif float_a100 < low:
-		float_a100 = high
 	var radius := float_radius10 / 10.0
 	float_x = floori(float_a100 / 100.0 + cos(deg_to_rad(float_angle100 / 100.0)) * radius)
 	float_y = floori(float_g2 / 2.0 - sin(deg_to_rad(float_tilt)) * C.BELT_EGG_FLOAT_BOB)
+	_wrap_float(level)
+
+
+## #2376 / #2377: según el sentido de la cinta y la x dibujada.
+func _wrap_float(level: Level) -> void:
+	if belt_speed > 0 and float_x > _right(level) + C.BELT_EGG_FLOAT_WRAP:
+		float_a100 = (_left(level) - C.BELT_EGG_FLOAT_REENTRY) * 100
+	elif belt_speed < 0 and float_x < _left(level) - C.BELT_EGG_FLOAT_WRAP:
+		float_a100 = (_right(level) + C.BELT_EGG_FLOAT_REENTRY) * 100
 
 
 func _step_whirl_up() -> void:
@@ -568,8 +592,9 @@ func _add_bubble(level: Level) -> void:
 	var speed := C.BELT_EGG_BUBBLE_SPEED + level.next_random(C.BELT_EGG_BUBBLE_SPEED_RAND)
 	var amp := C.BELT_EGG_BUBBLE_AMP + level.next_random(C.BELT_EGG_BUBBLE_AMP_RAND)
 	var turn := C.BELT_EGG_BUBBLE_TURN + level.next_random(C.BELT_EGG_BUBBLE_TURN_RAND)
-	bubbles.append({"x": bx + amp, "y": by, "x0": bx, "y8": by * 8, "speed": speed, "angle": 0,
-		"step": turn, "amp": amp})
+	var angle: int = level.next_random(C.BELT_EGG_BUBBLE_ANGLE_RAND)
+	bubbles.append({"x": floori(bx + cos(deg_to_rad(angle)) * amp), "y": by, "x0": bx,
+		"y8": by * 8, "speed": speed, "angle": angle, "step": turn, "amp": amp})
 
 
 # --- Golpes y daño (#2388-#2396) ----------------------------------------------
@@ -636,7 +661,9 @@ func _step_damage(level: Level) -> void:
 		if not _alive(p):
 			continue
 		var sensor := LevelTriggers.character_sensor_box(p)
-		if EggmanBoss.top_sensor(p).intersects(underside_rect(p)):
+		# #2388: el sensor de arriba toca a la vez la nave y la caja de abajo.
+		var top := EggmanBoss.top_sensor(p)
+		if top.intersects(body_rect()) and top.intersects(underside_rect(p)):
 			PlayerHealth.touch_chk_hurt(p, x, level)
 		elif float_armed and sensor.intersects(float_rect()):
 			PlayerHealth.touch_chk_hurt(p, float_x, level)

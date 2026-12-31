@@ -3279,7 +3279,13 @@ const LIFT_CHAMBER_SPEED := 1
 const LIFT_DUST_SPEED := 15
 const LIFT_DUST_DIR_MIN := 5
 const LIFT_DUST_DIR_COUNT := 7
-const LIFT_DUST_DIR_STEP_DEG := 11.25
+## Fusion divide el círculo en 32 direcciones (0 = derecha, antihorario).
+const FUSION_DIR_STEP_DEG := 11.25
+## A2 #6, #8, #291, #2119: la vista sube con el ascensor, de 2 en 2 px hasta 60,
+## mientras la esquina superior de este siga por debajo de y = 780.
+const LIFT_VIEW_STEP := 2
+const LIFT_VIEW_MAX := 60
+const LIFT_VIEW_TOP_Y := 780
 const LIFT_DUST_MAX_AGE := 55
 const LIFT_DUST_FALLBACK_HALF := 32
 
@@ -3518,11 +3524,16 @@ const BELT_EGG_DUST_OFFSET := Vector2i(-2, 42)
 const BELT_EGG_DUST_SPEED := 3
 const BELT_EGG_DUST_SPEED_RAND := 10
 const BELT_EGG_DUST_TICKS := 55                       # ESTIMADO: una vuelta de la animación
+const BELT_EGG_DUST_DIR_COUNT := 5                    # #2378: direcciones 0 a 4
+const BELT_EGG_DUST_DIR_LEFT := 12                    # #2379: direcciones 12 a 16
+const BELT_EGG_BRAKE_LEFTWARD_X := 180                # #2344: flotador < vista_der - 180
+const BELT_EGG_BRAKE_RIGHTWARD_X := 120               # #2345: flotador > vista_izq + 120
 # Flotador 'Active object 6' (58 x 32, hotspot 29,22).
 const BELT_EGG_FLOAT_SIZE := Vector2i(58, 32)
 const BELT_EGG_FLOAT_HOT := Vector2i(29, 22)
 const BELT_EGG_FLOAT_BACK := 280                      # #2323: A = x0 - 280
-const BELT_EGG_FLOAT_WRAP := 80                       # #2376 / #2377
+const BELT_EGG_FLOAT_WRAP := 80                       # #2376 / #2377: sale a 80 px
+const BELT_EGG_FLOAT_REENTRY := 120                   # y vuelve a 120 px del otro borde
 const BELT_EGG_FLOAT_BOB := 15                        # #2333: y = G - sin(I) * 15
 const BELT_EGG_FLOAT_RADIUS_MIN := 400                # décimas: E = 40
 const BELT_EGG_FLOAT_RADIUS_MAX := 800
@@ -3543,6 +3554,7 @@ const BELT_EGG_BUBBLE_AMP := 5
 const BELT_EGG_BUBBLE_AMP_RAND := 15
 const BELT_EGG_BUBBLE_TURN := 1
 const BELT_EGG_BUBBLE_TURN_RAND := 5
+const BELT_EGG_BUBBLE_ANGLE_RAND := 360               # #2350
 const BELT_EGG_BUBBLES_TO_WHIRL := 10                 # #2353: más de 10
 # Daño: 'Activate boss camera min 2' (imagen 3744, 85 x 15, hotspot 42,-5).
 const BELT_EGG_UNDER_SIZE := Vector2i(85, 15)
