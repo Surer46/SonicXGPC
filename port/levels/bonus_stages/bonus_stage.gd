@@ -1,11 +1,20 @@
 class_name BonusStage
 extends Node2D
 ## Escena instanciable de una fase de bonus (bonus_stage.tscn): une la partida
-## (BonusRun) con la cámara, el fondo, la vista y el sonido. No cambia de escena:
-## avisa con 'finished'. Guía: docs/eventos/bonus-stages.md.
+## (BonusRun) con la cámara, el fondo, la vista, el marcador, los resultados, los
+## controles táctiles y el sonido. No cambia de escena: avisa con 'finished'.
+## Guía: docs/eventos/bonus-stages.md.
 
 ## El mismo 'result' de BonusRun.finished.
 signal finished(result: Dictionary)
+## Se tocó el botón de pausa; la fase todavía no tiene menú propio.
+signal pause_requested
+
+## Piezas táctiles que aquí no sirven: se gira y frena con la palanca y se
+## acelera con el salto.
+const TOUCH_HIDDEN_PIECES: Array[String] = ["super", "cambio"]
+## La pausa va arriba al centro, bajo el reloj: a la derecha está la puntuación.
+const TOUCH_PAUSE_MARGIN := Vector2i(0, 30)
 
 ## Imágenes que la fase toma de Final Fall (la explosión del peligro).
 const _SHARED_IMAGE_PATH := "res://assets/final_fall/images/%d.png"
@@ -18,6 +27,9 @@ var camera: BonusCamera
 var background: BonusBackground
 var view: BonusView
 var audio: BonusAudio
+var hud: BonusHud
+var results_view: BonusResultsView
+var touch_controls: TouchControls
 var view_size := Vector2i.ZERO
 ## Imágenes pedidas al disco; no debe crecer después de setup().
 var images_loaded := 0
@@ -52,6 +64,13 @@ func setup(phase_number: int, character: int, p_view_size: Vector2i,
 	add_child(view)
 	view.setup(run, camera, phase, stages["hoop_types"],
 			_read_json(BonusRun.ANIMATIONS_PATH)["objects"], character, image)
+	hud = BonusHud.new()
+	add_child(hud)
+	hud.setup(run, stages["hud"], image, view_size)
+	results_view = BonusResultsView.new()
+	add_child(results_view)
+	results_view.setup(run, stages["hud"], character, image, view_size)
+	_add_touch_controls()
 	audio = BonusAudio.new()
 	audio.setup(run, p_audio)
 	sync()
@@ -74,6 +93,7 @@ func step() -> void:
 	run.step()
 	camera.step()
 	view.step()
+	hud.step()
 	sync()
 
 
@@ -81,6 +101,11 @@ func step() -> void:
 func sync() -> void:
 	background.sync(camera.top_left())
 	view.sync()
+	hud.sync()
+	results_view.sync()
+	# Sin control (entrada y final) los botones no están.
+	touch_controls.suppressed = (run.done or run.flight.controls_locked
+			or run.flight.ticks <= PhysicsConstants.BONUS_FLIGHT_INTRO_TICKS)
 
 
 func resize_view(p_size: Vector2i) -> void:
@@ -88,6 +113,9 @@ func resize_view(p_size: Vector2i) -> void:
 	run.view_width = p_size.x
 	camera.view_size = p_size
 	background.resize(p_size)
+	hud.resize(p_size)
+	results_view.resize(p_size)
+	touch_controls.view_size = p_size
 	sync()
 
 
@@ -129,6 +157,21 @@ func _process(_delta: float) -> void:
 func _on_finished(result: Dictionary) -> void:
 	audio.stop()
 	finished.emit(result)
+
+
+func _add_touch_controls() -> void:
+	touch_controls = TouchControls.new()
+	touch_controls.name = "TouchControls"
+	add_child(touch_controls)
+	touch_controls.setup(view_size, UserSettings.active(), false)
+	touch_controls.set_piece_anchor("pause", TouchLayout.ANCHOR_TOP_CENTER, TOUCH_PAUSE_MARGIN)
+	touch_controls.set_hidden_pieces(TOUCH_HIDDEN_PIECES)
+	touch_controls.action_pressed.connect(_on_touch_action)
+
+
+func _on_touch_action(action: StringName) -> void:
+	if action == &"pause":
+		pause_requested.emit()
 
 
 static func _read_json(path: String) -> Dictionary:

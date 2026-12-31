@@ -155,6 +155,8 @@ La cuota es el valor inicial del contador `finalmaskbonustime 2` (B1 #129, #130)
 
 - Marcador propio: `blueorbs`, `bonusscore` (`SpecialValues.F`, B1 #111), `linkchain`, reloj y anillos. Disposición ancha en B1 #2620.
 - El rótulo `Active 25` aparece y se funde al inicio (B1 #115–#119).
+- Port: `bonus_hud.gd` (marcador) y `bonus_results_view.gd` (resultados). El contador de anillos está oculto en el original (B1 #298); el port lo muestra sobre los orbes.
+- Pausa en el port: pendiente. `SpecialStagePause` solo admite `SpecialStage`, así que no se reutiliza tal cual. El botón táctil emite `BonusStage.pause_requested`, sin menú que lo escuche; falta un control de pausa propio de la fase (o generalizar el de las Special Stages) que abra `PauseMenu`, congele la partida y su audio, y atienda EXIT y el cambio de tamaño de vista.
 - Música: `0A Bonus Stage` en bucle (B1 #2054, #2055). En el Controller, `Bonus Stage Select` (C #4).
 - Ya están en `port/assets/audio/audio.json`: `0A Bonus Stage`, `Bonus Stage Select`, `S3K_A0` (acelerón), `S3K_6A`, `S3K_6B`, `S3K_B2`, `WarpRing`, `EnterSS`, `Blip`, `Jingle`, `zoneend`, `2c`, `KC_42`, `Sound_Ring` y los de escudo.
 
