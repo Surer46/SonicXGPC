@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 7 · cerradas 5 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 700 821
-- **Actualizado:** 2026-12-30 22:38
+- **Tareas:** 9 · cerradas 8 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 1 621 749
+- **Actualizado:** 2026-12-30 23:24
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -11,5 +11,7 @@
 | T579 | A586: Suite: no repetir dos pruebas de Python cuando nada suyo cambió | aceptada | DeepSeek | 1 | 117 230 | 23067 files changed, 1413975 insertions(+), 11313 deletions(-) | [auditoría](auditoria-2026-12-30-T579.md) |
 | T580 | A587: Cosmic Engine: el jugador sobre el terreno, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 273 871 | 23103 files changed, 1418804 insertions(+), 11327 deletions(-) | [auditoría](auditoria-2026-12-30-T580.md) |
 | T581 | A588: Leer más rápido el mapa de colisión | aceptada | Gemini | 1 | 126 053 | 23106 files changed, 1419372 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T581.md) |
-| T582 | A589: Cosmic Engine: conectar el jugador sobre el terreno | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-30-T582.md) |
+| T582 | A589: Cosmic Engine: conectar el jugador sobre el terreno | aceptada | Gemini | 1 | 216 995 | 23130 files changed, 1423707 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T582.md) |
 | T583 | A590: Aligerar las pruebas más lentas sin quitar comprobaciones | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-30-T583.md) |
+| T584 | A591: Cosmic Engine: suelo, rodar y aire del jugador, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 415 368 | 23139 files changed, 1425494 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T584.md) |
+| T585 | A592: Medir en qué se va el tiempo de cada tick | aceptada | DeepSeek | 1 | 288 565 | 23128 files changed, 1423730 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T585.md) |
