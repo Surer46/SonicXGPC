@@ -58,13 +58,27 @@ struct RegistroAviso {
 	bool izquierda = false;
 };
 
+// Quien lleva el personaje dentro oye cada aviso en el momento de anotarse, para
+// llamar a sus ganchos en el mismo punto que player.gd.
+struct Oyente {
+	virtual void aviso(AvisoEstado a) = 0;
+};
+
 struct AvisosEstado {
 	std::array<RegistroAviso, 24> lista{};
 	std::size_t cuantos = 0;
+	Oyente *oyente = nullptr;
+	bool desbordado = false; // algo no cupo: CTest lo prohíbe
+	bool desconocido = false; // traduce_avisos recibió un aviso que no sabe pasar
 
 	void anota(AvisoEstado a, int64_t valor = 0, int64_t x = 0, int64_t y = 0, bool izquierda = false) {
 		if (cuantos < lista.size()) {
 			lista[cuantos++] = RegistroAviso{ a, valor, x, y, izquierda };
+		} else {
+			desbordado = true;
+		}
+		if (oyente != nullptr) {
+			oyente->aviso(a);
 		}
 	}
 
@@ -101,7 +115,8 @@ inline void traduce_avisos(const Avisos &de, AvisosEstado &a, Mirada *m = nullpt
 				}
 				break;
 			case Aviso::SUELTA_OBJETO: a.anota(AvisoEstado::SUELTA_OBJETO); break;
-			default: break;
+			case Aviso::MIRADA_MIRA: break; // necesita la entrada: no sale de estos caminos
+			default: a.desconocido = true; break;
 		}
 	}
 }

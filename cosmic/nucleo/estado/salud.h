@@ -58,7 +58,7 @@ bool salud_toca_hiere(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalud
 void salud_mata(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalud &s, EstadoSuper &sp,
 		const DatosSalud &d, AvisosEstado &v); // kill
 void salud_paso_rutina(const Mapa &mapa, Cuerpo &c, const Ajustes &a, EstadoSalud &s, EstadoSuper &sp,
-		EstadoHielo &h, Mirada &m, const DatosSalud &d, AvisosEstado &v); // step_routine
+		EstadoHielo &h, Mirada &m, const DatosSalud &d, AvisosEstado &v, const Entrada &e = Entrada{}); // step_routine
 void salud_temporizadores(EstadoSalud &s); // display_timers
 void salud_da_invencibilidad(EstadoSalud &s); // give_invincibility
 void salud_da_zapatillas(EstadoSalud &s); // give_speed_shoes

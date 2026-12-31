@@ -1,6 +1,6 @@
-// Registro del jugador: el tick de movimiento de Sonic, con sus habilidades, en
-// un solo cruce (CosmicPlayer). Sin cálculo. Lo incluye registro.cpp después de
-// CosmicTerrain y del empaquetado del cuerpo, que también usa.
+// Registro del jugador: el tick entero de Sonic (personajes/paso.h) en un solo
+// cruce (CosmicPlayer). Sin cálculo. Lo incluye registro.cpp después de
+// registro_terreno.h, del que usa el empaquetado.
 #pragma once
 #include "personajes/paso.h"
 #include "personajes/sonic.h"
@@ -8,10 +8,10 @@
 
 namespace {
 
-// Estado de las habilidades de Sonic y datos del tick que no están en el cuerpo
-// ni en los ajustes. El mismo orden que Field en
-// port/engine/simulation/player/moves/cosmic_sonic.gd.
-enum CampoSonic : int64_t {
+// Lo que no está en el cuerpo ni en los ajustes. El mismo orden que Field en
+// port/engine/simulation/player/moves/cosmic_sonic.gd. Hasta TOTAL_ESTADO va y
+// vuelve; el resto solo se lee.
+enum CampoJugador : int64_t {
 	PEEL_ACTIVO = 0,
 	PEEL_CONTADOR,
 	CHAOS_CONTADOR,
@@ -25,59 +25,179 @@ enum CampoSonic : int64_t {
 	ESCUDO_REBOTE,
 	RASTRO_X,
 	RASTRO_Y,
-	DATO_MUERTO,
-	DATO_HERIDO,
-	DATO_INVENCIBLE,
-	DATO_BORDE_IZQUIERDO,
-	DATO_BORDE_DERECHO,
-	DATO_ESCUDO,
-	DATO_CAMARA_ARRIBA,
-	DATO_TICK,
-	TOTAL_SONIC
+	HERIDO,
+	MUERTO,
+	FUERA,
+	SIN_VIDAS,
+	VIDAS,
+	CUENTA_REINICIO,
+	ANILLOS,
+	ESCUDO,
+	INVULNERABLE,
+	INVENCIBLE,
+	TIEMPO_INVENCIBLE,
+	ZAPATILLAS_PUESTAS,
+	TIEMPO_ZAPATILLAS,
+	PLUMA_PUESTA,
+	TIEMPO_PLUMA,
+	SUPER,
+	SUPER_TRANSFORMA,
+	SUPER_ANILLO,
+	BAJO_EL_AGUA,
+	AHOGANDOSE,
+	AIRE,
+	RELOJ_AIRE,
+	RELOJ_NUMERO,
+	RELOJ_AHOGO,
+	CONGELADO,
+	HIELO_RETROCEDE,
+	SESGO_CAMARA,
+	RETRASO_MIRAR,
+	MIRAR_MUEVE,
+	GIRA_BARRA,
+	ARRASTRADO,
+	RESPIRANDO,
+	PARPADEO,
+	DESDE_X,
+	DESDE_Y,
+	TOTAL_ESTADO,
+	PRESENTANDO = TOTAL_ESTADO,
+	BORDE_VISTA,
+	SUPER_PERMITIDO,
+	CONTROL_QUITADO,
+	TICKS_TRANSFORMA,
+	BOTON_SUPER,
+	HAY_AGUA,
+	NIVEL_AGUA,
+	HAY_OBJETO,
+	OBJETO_X,
+	OBJETO_ANCHO,
+	BORDE_IZQUIERDO_CAMARA,
+	BORDE_DERECHO_CAMARA,
+	CAMARA_ARRIBA,
+	TICK,
+	TOTAL_JUGADOR
 };
 
-// Se suma al número de un aviso cuyo efecto mira a la izquierda.
-constexpr int64_t AVISO_IZQUIERDA = 256;
+// Cada suceso: código, valor, x_sub, y_sub, izquierda.
+constexpr int64_t CAMPOS_SUCESO = 5;
 
-void lee_sonic(const PackedInt64Array &e, cosmic::Sonic &s, cosmic::Datos &d) {
+void lee_jugador(const PackedInt64Array &e, cosmic::Sonic &q, cosmic::Estado &s, cosmic::Mundo &w, cosmic::Datos &d) {
 	const int64_t *p = e.ptr();
-	s.peelout.activo = p[PEEL_ACTIVO] != 0;
-	s.peelout.contador = p[PEEL_CONTADOR];
-	s.chaos.contador = p[CHAOS_CONTADOR];
-	s.chaos.disparado = p[CHAOS_DISPARADO] != 0;
-	s.pared.pegado = p[PARED_PEGADO] != 0;
-	s.pared.contador = p[PARED_CONTADOR];
-	s.pared.lado = p[PARED_LADO];
-	s.pared.hueco = p[PARED_HUECO];
-	s.escudos.movimiento = static_cast<cosmic::Escudos::Movimiento>(p[ESCUDO_MOVIMIENTO]);
-	s.escudos.usado = p[ESCUDO_USADO] != 0;
-	s.escudos.rebote_pendiente = p[ESCUDO_REBOTE] != 0;
-	s.escudos.rastro_x = p[RASTRO_X];
-	s.escudos.rastro_y = p[RASTRO_Y];
-	d.muerto = p[DATO_MUERTO] != 0;
-	d.herido = p[DATO_HERIDO] != 0;
-	d.invencible = p[DATO_INVENCIBLE] != 0;
-	d.borde_izquierdo = p[DATO_BORDE_IZQUIERDO] != 0;
-	d.borde_derecho = p[DATO_BORDE_DERECHO] != 0;
-	d.escudo = static_cast<cosmic::Escudo>(p[DATO_ESCUDO]);
-	d.camara_arriba = p[DATO_CAMARA_ARRIBA];
-	d.tick = p[DATO_TICK];
+	q.peelout.activo = p[PEEL_ACTIVO] != 0;
+	q.peelout.contador = p[PEEL_CONTADOR];
+	q.chaos.contador = p[CHAOS_CONTADOR];
+	q.chaos.disparado = p[CHAOS_DISPARADO] != 0;
+	q.pared.pegado = p[PARED_PEGADO] != 0;
+	q.pared.contador = p[PARED_CONTADOR];
+	q.pared.lado = p[PARED_LADO];
+	q.pared.hueco = p[PARED_HUECO];
+	q.escudos.movimiento = static_cast<cosmic::Escudos::Movimiento>(p[ESCUDO_MOVIMIENTO]);
+	q.escudos.usado = p[ESCUDO_USADO] != 0;
+	q.escudos.rebote_pendiente = p[ESCUDO_REBOTE] != 0;
+	q.escudos.rastro_x = p[RASTRO_X];
+	q.escudos.rastro_y = p[RASTRO_Y];
+	s.salud.hurt = p[HERIDO] != 0;
+	s.salud.dead = p[MUERTO] != 0;
+	s.salud.gone = p[FUERA] != 0;
+	s.salud.game_over = p[SIN_VIDAS] != 0;
+	s.salud.lives = p[VIDAS];
+	s.salud.restart_countdown = p[CUENTA_REINICIO];
+	s.salud.rings = p[ANILLOS];
+	s.salud.shield = p[ESCUDO];
+	s.salud.invulnerable_time = p[INVULNERABLE];
+	s.salud.invincible = p[INVENCIBLE] != 0;
+	s.salud.invincibility_time = p[TIEMPO_INVENCIBLE];
+	s.salud.speed_shoes = p[ZAPATILLAS_PUESTAS] != 0;
+	s.salud.speedshoes_time = p[TIEMPO_ZAPATILLAS];
+	s.salud.feather = p[PLUMA_PUESTA] != 0;
+	s.salud.feather_time = p[TIEMPO_PLUMA];
+	s.super.active = p[SUPER] != 0;
+	s.super.transform_ticks = p[SUPER_TRANSFORMA];
+	s.super.ring_ticks = p[SUPER_ANILLO];
+	s.agua.underwater = p[BAJO_EL_AGUA] != 0;
+	s.agua.drowning = p[AHOGANDOSE] != 0;
+	s.agua.air_left = p[AIRE];
+	s.agua.air_timer = p[RELOJ_AIRE];
+	s.agua.air_number_timer = p[RELOJ_NUMERO];
+	s.agua.drown_timer = p[RELOJ_AHOGO];
+	s.hielo.frozen = p[CONGELADO] != 0;
+	s.hielo.ice_knocked = p[HIELO_RETROCEDE] != 0;
+	s.mirada.camera_bias_offset = p[SESGO_CAMARA];
+	s.mirada.look_delay_counter = p[RETRASO_MIRAR];
+	s.mirada.look_moves_camera = p[MIRAR_MUEVE] != 0;
+	s.bar_spin = p[GIRA_BARRA] != 0;
+	s.sliding = p[ARRASTRADO] != 0;
+	s.breathing_ticks = p[RESPIRANDO];
+	s.blink_time = p[PARPADEO];
+	s.desde_x = p[DESDE_X];
+	s.desde_y = p[DESDE_Y];
+	w.presentando = p[PRESENTANDO] != 0;
+	w.death_view_bottom = p[BORDE_VISTA];
+	w.super_allowed = p[SUPER_PERMITIDO] != 0;
+	w.control_locked = p[CONTROL_QUITADO] != 0;
+	w.transform_ticks = p[TICKS_TRANSFORMA];
+	w.super_pressed = p[BOTON_SUPER] != 0;
+	w.hay_agua = p[HAY_AGUA] != 0;
+	w.nivel_agua = p[NIVEL_AGUA];
+	w.hay_objeto = p[HAY_OBJETO] != 0;
+	w.objeto_x = p[OBJETO_X];
+	w.objeto_ancho = p[OBJETO_ANCHO];
+	d.borde_izquierdo = p[BORDE_IZQUIERDO_CAMARA] != 0;
+	d.borde_derecho = p[BORDE_DERECHO_CAMARA] != 0;
+	d.camara_arriba = p[CAMARA_ARRIBA];
+	d.tick = p[TICK];
 }
 
-void escribe_sonic(const cosmic::Sonic &s, int64_t *p) {
-	p[PEEL_ACTIVO] = s.peelout.activo ? 1 : 0;
-	p[PEEL_CONTADOR] = s.peelout.contador;
-	p[CHAOS_CONTADOR] = s.chaos.contador;
-	p[CHAOS_DISPARADO] = s.chaos.disparado ? 1 : 0;
-	p[PARED_PEGADO] = s.pared.pegado ? 1 : 0;
-	p[PARED_CONTADOR] = s.pared.contador;
-	p[PARED_LADO] = s.pared.lado;
-	p[PARED_HUECO] = s.pared.hueco;
-	p[ESCUDO_MOVIMIENTO] = static_cast<int64_t>(s.escudos.movimiento);
-	p[ESCUDO_USADO] = s.escudos.usado ? 1 : 0;
-	p[ESCUDO_REBOTE] = s.escudos.rebote_pendiente ? 1 : 0;
-	p[RASTRO_X] = s.escudos.rastro_x;
-	p[RASTRO_Y] = s.escudos.rastro_y;
+void escribe_jugador(const cosmic::Sonic &q, const cosmic::Estado &s, int64_t *p) {
+	p[PEEL_ACTIVO] = q.peelout.activo ? 1 : 0;
+	p[PEEL_CONTADOR] = q.peelout.contador;
+	p[CHAOS_CONTADOR] = q.chaos.contador;
+	p[CHAOS_DISPARADO] = q.chaos.disparado ? 1 : 0;
+	p[PARED_PEGADO] = q.pared.pegado ? 1 : 0;
+	p[PARED_CONTADOR] = q.pared.contador;
+	p[PARED_LADO] = q.pared.lado;
+	p[PARED_HUECO] = q.pared.hueco;
+	p[ESCUDO_MOVIMIENTO] = static_cast<int64_t>(q.escudos.movimiento);
+	p[ESCUDO_USADO] = q.escudos.usado ? 1 : 0;
+	p[ESCUDO_REBOTE] = q.escudos.rebote_pendiente ? 1 : 0;
+	p[RASTRO_X] = q.escudos.rastro_x;
+	p[RASTRO_Y] = q.escudos.rastro_y;
+	p[HERIDO] = s.salud.hurt ? 1 : 0;
+	p[MUERTO] = s.salud.dead ? 1 : 0;
+	p[FUERA] = s.salud.gone ? 1 : 0;
+	p[SIN_VIDAS] = s.salud.game_over ? 1 : 0;
+	p[VIDAS] = s.salud.lives;
+	p[CUENTA_REINICIO] = s.salud.restart_countdown;
+	p[ANILLOS] = s.salud.rings;
+	p[ESCUDO] = s.salud.shield;
+	p[INVULNERABLE] = s.salud.invulnerable_time;
+	p[INVENCIBLE] = s.salud.invincible ? 1 : 0;
+	p[TIEMPO_INVENCIBLE] = s.salud.invincibility_time;
+	p[ZAPATILLAS_PUESTAS] = s.salud.speed_shoes ? 1 : 0;
+	p[TIEMPO_ZAPATILLAS] = s.salud.speedshoes_time;
+	p[PLUMA_PUESTA] = s.salud.feather ? 1 : 0;
+	p[TIEMPO_PLUMA] = s.salud.feather_time;
+	p[SUPER] = s.super.active ? 1 : 0;
+	p[SUPER_TRANSFORMA] = s.super.transform_ticks;
+	p[SUPER_ANILLO] = s.super.ring_ticks;
+	p[BAJO_EL_AGUA] = s.agua.underwater ? 1 : 0;
+	p[AHOGANDOSE] = s.agua.drowning ? 1 : 0;
+	p[AIRE] = s.agua.air_left;
+	p[RELOJ_AIRE] = s.agua.air_timer;
+	p[RELOJ_NUMERO] = s.agua.air_number_timer;
+	p[RELOJ_AHOGO] = s.agua.drown_timer;
+	p[CONGELADO] = s.hielo.frozen ? 1 : 0;
+	p[HIELO_RETROCEDE] = s.hielo.ice_knocked ? 1 : 0;
+	p[SESGO_CAMARA] = s.mirada.camera_bias_offset;
+	p[RETRASO_MIRAR] = s.mirada.look_delay_counter;
+	p[MIRAR_MUEVE] = s.mirada.look_moves_camera ? 1 : 0;
+	p[GIRA_BARRA] = s.bar_spin ? 1 : 0;
+	p[ARRASTRADO] = s.sliding ? 1 : 0;
+	p[RESPIRANDO] = s.breathing_ticks;
+	p[PARPADEO] = s.blink_time;
+	p[DESDE_X] = s.desde_x;
+	p[DESDE_Y] = s.desde_y;
 }
 
 } // namespace
@@ -87,37 +207,45 @@ class CosmicPlayer : public RefCounted {
 
 protected:
 	static void _bind_methods() {
-		ClassDB::bind_method(D_METHOD("paso_sonic", "terreno", "estado", "sonic", "entrada", "ajustes", "modo", "desde_x", "desde_y", "tramo"),
+		ClassDB::bind_method(D_METHOD("paso_sonic", "terreno", "cuerpo", "jugador", "entrada", "ajustes", "entrar", "tramo"),
 				&CosmicPlayer::paso_sonic);
 	}
 
 public:
-	// tramo: vacío al empezar el tick; tras un corte, la vuelta anterior.
-	// Devuelve la vuelta de un movimiento y detrás el bloque de Sonic.
-	PackedInt64Array paso_sonic(const Ref<CosmicTerrain> &terreno, const PackedInt64Array &estado, const PackedInt64Array &sonic,
-			int64_t entrada, const PackedInt64Array &ajustes, int64_t modo, int64_t desde_x, int64_t desde_y,
-			const PackedInt64Array &tramo) const {
-		if (terreno.is_null() || mal_medidas(estado, ajustes) || sonic.size() < TOTAL_SONIC) {
+	// tramo: vacío al empezar el tick; tras el corte RAMPA, la vuelta anterior.
+	// Devuelve la vuelta de un movimiento y detrás: el bloque del jugador
+	// (TOTAL_JUGADOR), registra, x, y, cuántos sucesos y los sucesos.
+	PackedInt64Array paso_sonic(const Ref<CosmicTerrain> &terreno, const PackedInt64Array &cuerpo, const PackedInt64Array &jugador,
+			int64_t entrada, const PackedInt64Array &ajustes, int64_t entrar, const PackedInt64Array &tramo) const {
+		if (terreno.is_null() || mal_medidas(cuerpo, ajustes) || jugador.size() < TOTAL_JUGADOR) {
 			return PackedInt64Array();
 		}
-		cosmic::Cuerpo c = lee_movimiento(estado);
-		const cosmic::Entrada e = lee_entrada(entrada);
-		const cosmic::Ajustes a = lee_ajustes(ajustes);
+		cosmic::Cuerpo c = lee_movimiento(cuerpo);
 		cosmic::Sonic quien;
+		cosmic::Estado s;
+		cosmic::Mundo w;
 		cosmic::Datos d;
-		lee_sonic(sonic, quien, d);
-		const bool sigue = tramo.size() >= TOTAL_VUELTA;
-		cosmic::Tramo t = sigue ? lee_tramo(tramo) : cosmic::Tramo();
-		cosmic::Avisos v;
-		cosmic::Turno turno{ terreno->datos(), c, e, a, d, v };
-		const cosmic::Corte r = cosmic::paso_jugador(quien, turno, t, static_cast<cosmic::Modo>(modo), sigue, desde_x, desde_y);
-		PackedInt64Array salida = vuelta(c, static_cast<int64_t>(r), v, t);
-		salida.resize(TOTAL_VUELTA + TOTAL_SONIC);
-		int64_t *p = salida.ptrw();
-		for (std::size_t i = 0; i < v.cuantos; i++) {
-			p[AVISOS + i] += v.izquierda[i] ? AVISO_IZQUIERDA : 0;
+		lee_jugador(jugador, quien, s, w, d);
+		cosmic::Tramo t = tramo.size() >= TOTAL_VUELTA ? lee_tramo(tramo) : cosmic::Tramo();
+		const cosmic::Vuelta r = cosmic::paso_jugador(quien, terreno->datos(), c, lee_entrada(entrada), lee_ajustes(ajustes), d, s, w, t,
+				static_cast<cosmic::Entrar>(entrar));
+		PackedInt64Array salida = vuelta(c, static_cast<int64_t>(r.corte), cosmic::Avisos(), t);
+		const int64_t sucesos = static_cast<int64_t>(r.sucesos.size());
+		salida.resize(TOTAL_VUELTA + TOTAL_JUGADOR + 4 + sucesos * CAMPOS_SUCESO);
+		int64_t *p = salida.ptrw() + TOTAL_VUELTA;
+		escribe_jugador(quien, s, p);
+		p += TOTAL_JUGADOR;
+		*p++ = r.registra ? 1 : 0;
+		*p++ = r.registro_x;
+		*p++ = r.registro_y;
+		*p++ = sucesos;
+		for (const cosmic::Suceso &x : r.sucesos) {
+			*p++ = x.codigo;
+			*p++ = x.valor;
+			*p++ = x.x_sub;
+			*p++ = x.y_sub;
+			*p++ = x.izquierda ? 1 : 0;
 		}
-		escribe_sonic(quien, p + TOTAL_VUELTA);
 		return salida;
 	}
 };

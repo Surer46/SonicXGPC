@@ -161,10 +161,13 @@ var air_left := C.AIR_START
 var drowning := false
 ## Ticks restantes de la pose de respirar tras tomar una burbuja de aire (A491).
 var breathing_ticks := 0
+## Mientras se copia el estado que calculó Cosmic Engine (CosmicSonic), dead, hurt
+## y shield no repiten sonidos ni ganchos: el núcleo ya los avisó.
+var mirroring_state := false
 ## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
 var dead := false:
 	set(v):
-		var died := v and not dead
+		var died := v and not dead and not mirroring_state
 		dead = v
 		# El ahogo tiene su propio sonido.
 		if died and not drowning:
@@ -175,7 +178,7 @@ var dead := false:
 ## Herido (rutina 4, Obj01_Hurt).
 var hurt := false:
 	set(v):
-		var was_hit := v and not hurt and not ice_knocked
+		var was_hit := v and not hurt and not ice_knocked and not mirroring_state
 		hurt = v
 		if was_hit:
 			sound_requested.emit(SampleNames.HURT)
@@ -209,7 +212,7 @@ var feather_time := 0
 ## cambiarlo termina su habilidad.
 var shield := 0:
 	set(v):
-		if v != shield:
+		if v != shield and not mirroring_state:
 			character.shield_changed()
 		shield = v
 ## Movimientos propios y ficha del personaje (A282, A283). Una instancia por jugador.
@@ -393,6 +396,9 @@ func step() -> void:
 	if board.riding:
 		input = board.filter(input)
 	last_input = input
+	# Cosmic Engine: el resto del tick en un solo cruce, si puede.
+	if CosmicSonic.step(self, input):
+		return
 	_cancel_lost_states()
 	if dead or hurt:
 		balance = 0

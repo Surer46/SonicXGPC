@@ -39,10 +39,6 @@ struct Datos {
 	int64_t tick = 0; // frame_count
 };
 
-// Sonido del agarre a la pared (CLIMB_GRAB_SOUND): el siguiente al último de
-// Aviso.
-inline constexpr Aviso SUENA_AGARRE = static_cast<Aviso>(static_cast<int32_t>(Aviso::SUELTA_OBJETO) + 1);
-
 // Los ajustes del camino completo: la caja de una habilidad la restaura su
 // al_aterrizar, no el atajo del núcleo que usan los cortes.
 inline Ajustes sin_atajo(const Ajustes &a) {

@@ -41,10 +41,16 @@ static func recorded_x(p: Player, n: int) -> int:
 ## Sonic_RecordPos (s2.asm L36409): Obj01_Control la llama después del modo y
 ## antes de Sonic_Water, también ahogándose (obj_control solo salta el modo).
 static func record_pos(p: Player) -> void:
+	record_at(p, p.pixel_x(), p.pixel_y())
+
+
+## record_pos con la posición que tenía en ese punto del tick.
+static func record_at(p: Player, x: int, y: int) -> void:
 	if p.pos_record.size() != C.POS_RECORD_ENTRIES * 2:
-		reset_pos_record(p)
-	p.pos_record[p.pos_record_index * 2] = p.pixel_x()
-	p.pos_record[p.pos_record_index * 2 + 1] = p.pixel_y()
+		fill_pos_record(p, x, y)
+		p.horiz_scroll_delay = 0
+	p.pos_record[p.pos_record_index * 2] = x
+	p.pos_record[p.pos_record_index * 2 + 1] = y
 	p.pos_record_index = (p.pos_record_index + 1) & (C.POS_RECORD_ENTRIES - 1)
 
 

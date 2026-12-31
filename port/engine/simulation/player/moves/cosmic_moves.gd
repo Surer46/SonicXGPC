@@ -69,6 +69,7 @@ enum Notice {
 	EFECTO_BURBUJA,
 	REINICIA_RASTRO,
 	SUELTA_OBJETO,
+	SUENA_AGARRE,
 }
 ## cosmic::Corte.
 enum Cut { SIGUE, FIN, MATAR, RAMPA, ACCION }
@@ -82,7 +83,7 @@ static func ground_step(p: Player, input: InputState) -> bool:
 	var native := _native(p)
 	if native == null:
 		return false
-	_finish_ground(native, p, input, native.suelo_paso(CosmicBody.pack_moves(p), _bits(input), _settings(p)))
+	_finish_ground(native, p, input, native.suelo_paso(CosmicBody.pack_moves(p), bits(input), settings(p)))
 	return true
 
 
@@ -90,7 +91,7 @@ static func roll_step(p: Player, input: InputState) -> bool:
 	var native := _native(p)
 	if native == null:
 		return false
-	_finish_ground(native, p, input, native.rodar_paso(CosmicBody.pack_moves(p), _bits(input), _settings(p)))
+	_finish_ground(native, p, input, native.rodar_paso(CosmicBody.pack_moves(p), bits(input), settings(p)))
 	return true
 
 
@@ -101,7 +102,7 @@ static func air_step(p: Player, input: InputState, start: CharacterMoves.AirStep
 	var native := _native(p)
 	if native == null or input != p.last_input:
 		return false
-	var out: PackedInt64Array = native.aire_paso(CosmicBody.pack_moves(p), _bits(input), _settings(p), start)
+	var out: PackedInt64Array = native.aire_paso(CosmicBody.pack_moves(p), bits(input), settings(p), start)
 	while true:
 		_apply(p, input, out)
 		match out[CosmicBody.Field.CORTE]:
@@ -111,7 +112,7 @@ static func air_step(p: Player, input: InputState, start: CharacterMoves.AirStep
 				PlayerHealth.kill(p)
 			_:
 				break
-		out = native.aire_sigue(CosmicBody.pack_moves(p), _bits(input), _settings(p), out)
+		out = native.aire_sigue(CosmicBody.pack_moves(p), bits(input), settings(p), out)
 	return true
 
 
@@ -120,7 +121,7 @@ static func level_collision(p: Player, x0: int) -> bool:
 	var native := _native(p)
 	if native == null:
 		return false
-	_apply(p, p.last_input, native.choca_en_aire(CosmicBody.pack_moves(p), _bits(p.last_input), _settings(p), x0))
+	_apply(p, p.last_input, native.choca_en_aire(CosmicBody.pack_moves(p), bits(p.last_input), settings(p), x0))
 	return true
 
 
@@ -135,14 +136,15 @@ static func _finish_ground(native: RefCounted, p: Player, input: InputState, out
 					return
 			_:
 				return
-		out = native.suelo_sigue(CosmicBody.pack_moves(p), _settings(p), out)
+		out = native.suelo_sigue(CosmicBody.pack_moves(p), settings(p), out)
 
 
 static func _native(p: Player) -> RefCounted:
 	return p.collision_map.native_terrain() if p.collision_map != null else null
 
 
-static func _bits(input: InputState) -> int:
+## La entrada en un entero, como la lee el núcleo.
+static func bits(input: InputState) -> int:
 	return (Pad.LEFT if input.left else 0) | (Pad.RIGHT if input.right else 0) \
 			| (Pad.UP if input.up else 0) | (Pad.DOWN if input.down else 0) \
 			| (Pad.JUMP_PRESSED if input.jump_pressed else 0) \
@@ -155,7 +157,8 @@ static func _make_settings() -> PackedInt64Array:
 	return b
 
 
-static func _settings(p: Player) -> PackedInt64Array:
+## cosmic::Ajustes con lo que hay ahora en el jugador.
+static func settings(p: Player) -> PackedInt64Array:
 	var b := _settings_buf
 	var who := p.character
 	b[Setting.BAJO_AGUA] = 1 if p.underwater else 0
@@ -207,30 +210,35 @@ static func _shrunk_until_landing(who: CharacterMoves) -> bool:
 static func _apply(p: Player, input: InputState, out: PackedInt64Array) -> void:
 	CosmicBody.write_moves(p, out)
 	for i in out[CosmicBody.Field.CUANTOS_AVISOS]:
-		match out[CosmicBody.Field.AVISOS + i]:
-			Notice.SUENA_SKID:
-				p.sound_requested.emit(SampleNames.SKID)
-			Notice.SUENA_JUMP:
-				p.sound_requested.emit(SampleNames.JUMP)
-			Notice.SUENA_SPIN:
-				p.sound_requested.emit(SampleNames.SPIN)
-			Notice.PARA_SPIN:
-				p.sound_stopped.emit(SampleNames.SPIN)
-			Notice.SUENA_SPINDASH:
-				p.sound_requested.emit(SampleNames.SPINDASH)
-			Notice.PARA_SPINDASH:
-				p.sound_stopped.emit(SampleNames.SPINDASH)
-			Notice.SUENA_SPINDASH_RELEASE:
-				p.sound_requested.emit(SampleNames.SPINDASH_RELEASE)
-			Notice.SUENA_DASH:
-				p.sound_requested.emit(SampleNames.DASH)
-			Notice.CANCELA_CARGA:
-				p.character.cancel_charge()
-			Notice.ATERRIZA:
-				p.character.land(p)
-			Notice.MIRADA_RESET:
-				PlayerLook.reset_scr(p)
-			Notice.MIRADA_VUELVE:
-				PlayerLook.reset_scr_part2(p)
-			Notice.MIRADA_MIRA:
-				PlayerLook.lookup(p, input)
+		notice(p, input, out[CosmicBody.Field.AVISOS + i])
+
+
+## Un aviso de movimiento (de SUENA_SKID a MIRADA_MIRA).
+static func notice(p: Player, input: InputState, code: int) -> void:
+	match code:
+		Notice.SUENA_SKID:
+			p.sound_requested.emit(SampleNames.SKID)
+		Notice.SUENA_JUMP:
+			p.sound_requested.emit(SampleNames.JUMP)
+		Notice.SUENA_SPIN:
+			p.sound_requested.emit(SampleNames.SPIN)
+		Notice.PARA_SPIN:
+			p.sound_stopped.emit(SampleNames.SPIN)
+		Notice.SUENA_SPINDASH:
+			p.sound_requested.emit(SampleNames.SPINDASH)
+		Notice.PARA_SPINDASH:
+			p.sound_stopped.emit(SampleNames.SPINDASH)
+		Notice.SUENA_SPINDASH_RELEASE:
+			p.sound_requested.emit(SampleNames.SPINDASH_RELEASE)
+		Notice.SUENA_DASH:
+			p.sound_requested.emit(SampleNames.DASH)
+		Notice.CANCELA_CARGA:
+			p.character.cancel_charge()
+		Notice.ATERRIZA:
+			p.character.land(p)
+		Notice.MIRADA_RESET:
+			PlayerLook.reset_scr(p)
+		Notice.MIRADA_VUELVE:
+			PlayerLook.reset_scr_part2(p)
+		Notice.MIRADA_MIRA:
+			PlayerLook.lookup(p, input)
