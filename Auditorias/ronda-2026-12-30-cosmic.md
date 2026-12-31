@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 20 · cerradas 18 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 5 827 423
-- **Actualizado:** 2026-12-31 03:52
+- **Tareas:** 20 · cerradas 20 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 6 408 559
+- **Actualizado:** 2026-12-31 04:22
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -24,5 +24,5 @@
 | T592 | A599: Menús táctiles: contenido centrado con el título | aceptada | Gemini | 1 | 188 047 | 23170 files changed, 1431997 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T592.md) |
 | T593 | A600: Cosmic Engine: conectar el jugador completo | aceptada | Claude Code | 3 | 627 948 | 23236 files changed, 1442630 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T593.md) |
 | T594 | A601: Cosmic Engine: conectar a Tails y Knuckles en el tick completo | aceptada | Claude Code | 3 | 600 379 | 23256 files changed, 1445626 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T594.md) |
-| T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | corriendo | Claude Code | 1 | 0 | 23256 files changed, 1445626 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T595.md) |
-| T596 | A603: Las escenas de Final Fall 2 se quedan en memoria al salir del acto | corriendo | DeepSeek | 1 | 0 | 23246 files changed, 1445054 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T596.md) |
+| T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | aceptada | Claude Code | 1 | 459 454 | 23266 files changed, 1446902 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T595.md) |
+| T596 | A603: Las escenas de Final Fall 2 se quedan en memoria al salir del acto | aceptada | DeepSeek | 1 | 121 682 | 23248 files changed, 1445171 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T596.md) |
