@@ -13,6 +13,8 @@ const C = preload("res://engine/physics_constants.gd")
 ## (frenado, fricción, desenrollar, SetRollSpeeds, CheckWallsOnGround) ->
 ## Sonic_LevelBound -> ObjectMove -> AnglePos -> SlopeRepel.
 static func roll_step(p: Player, input: InputState) -> void:
+	if CosmicMoves.roll_step(p, input):
+		return
 	if input.jump_pressed and PlayerAir.jump(p):
 		return
 	roll_repel(p)
