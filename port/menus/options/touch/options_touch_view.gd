@@ -488,6 +488,13 @@ func _apply_layout() -> void:
 	_back.position = Vector2(_safe.end - Vector2i(BACK_FROM_CORNER, BACK_FROM_CORNER))
 
 	_tab_w = TAB_W_WIDE if _safe.size.x >= WIDE_FROM else TAB_W_NARROW
+	var base_left := _safe.position.x + MARGIN
+	var row_offset := _tab_w + TAB_SHIFT + COLUMN_GAP
+	@warning_ignore("integer_division")
+	var width := ((_safe.end.x - MARGIN - (base_left + row_offset)) / 4) * 4
+	var slack := (_safe.end.x - MARGIN) - (base_left + row_offset + width)
+	@warning_ignore("integer_division")
+	var pad := base_left + slack / 2
 	@warning_ignore("integer_division")
 	var step := mini(TAB_STEP, (bottom - top) / TAB_COUNT_MAX)
 	_tab_h = TouchAssets.nearest(
@@ -497,16 +504,14 @@ func _apply_layout() -> void:
 		var plate: TouchPlate = _tab_items[i]["plate"]
 		plate.set_size(_tab_w, _tab_h)
 		var chosen := i == _tab
-		plate.position = Vector2(_safe.position.x + MARGIN + (TAB_SHIFT if chosen else 0), top + i * step)
+		plate.position = Vector2(pad + (TAB_SHIFT if chosen else 0), top + i * step)
 		plate.set_state(TouchPlate.State.SELECTED if chosen else TouchPlate.State.NORMAL)
 		var label: UiText = _tab_items[i]["label"]
 		label.selected = chosen
 		@warning_ignore("integer_division")
 		label.position = Vector2(_tab_w / 2, (_tab_h - text_h) / 2)
 
-	var left := _safe.position.x + MARGIN + _tab_w + TAB_SHIFT + COLUMN_GAP
-	@warning_ignore("integer_division")
-	var width := ((_safe.end.x - COLUMN_GAP - left) / 4) * 4
+	var left := pad + row_offset
 	var list_bottom := int(_back.position.y) - BACK_RADIUS - BACK_GAP
 	_list = Rect2i(left, top, width, list_bottom - top)
 	_clip.position = Vector2(_list.position)
