@@ -12,6 +12,10 @@ const ARRIVALS := [
 ]
 const START := Vector2i(1150, 850)
 
+## Cajas de píxeles opacos de la nave, indexadas por ruta de PNG. Cada PNG se
+## lee una sola vez.
+static var _ship_box_cache: Dictionary = {}
+
 
 ## Arriba sostenido, como un jugador que quiere mirar.
 class _Up:
@@ -47,13 +51,30 @@ static func _tick(s: Node) -> void:
 
 
 ## Caja en el mundo de los píxeles opacos de la nave dibujada (vacía si no se ve).
+## La caja se lee del archivo PNG, no de la textura: en modo --headless el
+## dibujante falso de Godot a veces no crea la textura y la imagen sale vacía.
 static func _ship_box(s: Node) -> Rect2:
 	var sprite: Sprite2D = s.objects_view.sprite_of(SHIP_KEY)
 	if sprite == null or not sprite.visible or sprite.texture == null:
 		return Rect2()
-	var used := Rect2(sprite.texture.get_image().get_used_rect())
-	used.position += sprite.get_rect().position
-	return sprite.transform * used
+	var ruta: String = sprite.texture.resource_path
+	if ruta == "":
+		push_error("test_a188: _ship_box: textura de %s sin ruta de recurso" % [SHIP_KEY])
+		return Rect2()
+	var cached := _ship_box_cache.get(ruta, null)
+	var used: Rect2
+	if cached == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(ruta))
+		if img == null:
+			push_error("test_a188: _ship_box: no se pudo cargar el PNG %s" % [ruta])
+			return Rect2()
+		used = img.get_used_rect()
+		_ship_box_cache[ruta] = used
+	else:
+		used = cached
+	var box := Rect2(used)
+	box.position += sprite.get_rect().position
+	return sprite.transform * box
 
 
 static func _view(s: Node) -> Rect2:
