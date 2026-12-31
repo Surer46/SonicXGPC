@@ -28,6 +28,10 @@ static func is_steep(angle: int) -> bool:
 static func runnable(p: Player, angle: int) -> bool:
 	if p.collision_map == null:
 		return true
+	var native := p.collision_map.native_terrain()
+	if native != null:
+		var out: PackedInt64Array = native.runnable(CosmicBody.pack(p), angle)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	var cs := MdTrig.cos_md(angle)
 	var sn := MdTrig.sin_md(angle)
 	var cx := p.pixel_x()

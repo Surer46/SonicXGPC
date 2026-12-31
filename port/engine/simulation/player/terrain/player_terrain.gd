@@ -101,6 +101,11 @@ static func solid_at(p: Player, px: int, py: int) -> bool:
 static func can_stand(p: Player) -> bool:
 	if p.collision_map == null:
 		return true
+	var native := p.collision_map.native_terrain()
+	if native != null:
+		var out: PackedInt64Array = native.can_stand(CosmicBody.pack(p))
+		CosmicBody.write_crossed(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	var px := p.pixel_x()
 	var py := p.pixel_y()
 	var top := py - p.stand_rise()
@@ -134,6 +139,11 @@ static func push_down(p: Player, pixels: int) -> bool:
 static func keep_center_out(p: Player, from_x_sub: int, from_y_sub: int) -> bool:
 	if p.collision_map == null:
 		return false
+	var native := p.collision_map.native_terrain()
+	if native != null:
+		var out: PackedInt64Array = native.keep_center_out(CosmicBody.pack(p), from_x_sub, from_y_sub)
+		CosmicBody.write_keep_center_out(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	var x0 := from_x_sub >> C.SUBPIXEL_SHIFT
 	var y0 := from_y_sub >> C.SUBPIXEL_SHIFT
 	var dx := p.pixel_x() - x0
@@ -212,6 +222,10 @@ static func wall_sensor_rect(p: Player, side: int) -> Rect2i:
 ## Obj01_CheckWallsOnGround: sensor de empuje en la posición del frame
 ## siguiente; si hay pared, recorta la velocidad para quedar justo al borde.
 static func check_walls_on_ground(p: Player) -> void:
+	var native := p.collision_map.native_terrain() if p.collision_map != null else null
+	if native != null:
+		CosmicBody.write_check_walls(p, native.check_walls_on_ground(CosmicBody.pack(p)))
+		return
 	if ((p.ground_angle + C.GROUND_WALL_CHECK_OFFSET) & C.ANGLE_HALF_TURN) != 0:
 		return
 	if p.gsp == 0:
@@ -369,6 +383,11 @@ static func round_quadrant(a: int) -> int:
 ## suelta a Sonic, se prueba el otro; si tampoco hay suelo, queda el resultado
 ## del primero.
 static func angle_pos(p: Player) -> bool:
+	var native := p.collision_map.native_terrain() if p.collision_map != null else null
+	if native != null:
+		var out: PackedInt64Array = native.angle_pos(CosmicBody.pack(p))
+		CosmicBody.write_angle_pos(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	# "btst #3,status(a0) / beq.s +": de pie sobre un objeto, ángulos a 0 y
 	# sin sensores de suelo (s2.asm, Sonic_AnglePos).
 	if p.on_object:

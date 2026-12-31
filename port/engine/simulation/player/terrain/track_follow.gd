@@ -18,6 +18,11 @@ const C = preload("res://engine/physics_constants.gd")
 ## fuera que acaban empinadas (_ends_steep). Si no, no toca nada: en cimas de
 ## lomas y puntas de rampa sale volando, como en Sonic 2.
 static func keep_on_track(p: Player, x0: int, y0: int, angle0: int, gsp0: int) -> bool:
+	var native := p.collision_map.native_terrain() if p.collision_map != null else null
+	if native != null:
+		var out: PackedInt64Array = native.keep_on_track(CosmicBody.pack(p), x0, y0, angle0, gsp0)
+		CosmicBody.write_track(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	var lost := _save(p)
 	p.x_sub = x0
 	p.y_sub = y0
@@ -41,6 +46,11 @@ static func keep_on_track(p: Player, x0: int, y0: int, angle0: int, gsp0: int) -
 ## True si lo que hay delante es una curva hacia dentro de la pista y no un
 ## muro. Mira un paso corto más que el tick y no mueve al jugador.
 static func curves_ahead(p: Player) -> bool:
+	var native := p.collision_map.native_terrain() if p.collision_map != null else null
+	if native != null:
+		var out: PackedInt64Array = native.curves_ahead(CosmicBody.pack(p))
+		CosmicBody.write_crossed(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	var steps := _step_count(p)
 	if steps < 2 or p.on_object:
 		return false
@@ -59,6 +69,11 @@ static func curves_ahead(p: Player) -> bool:
 ## curva hacia dentro hasta el suelo (cuarto de tubo, bajada de giro de 360) y
 ## no acaba en esquina de pared a piso plano. No mueve al jugador.
 static func curves_to_floor(p: Player, x0: int, y0: int, angle0: int, gsp0: int, floor_y: int) -> bool:
+	var native := p.collision_map.native_terrain() if p.collision_map != null else null
+	if native != null:
+		var out: PackedInt64Array = native.curves_to_floor(CosmicBody.pack(p), x0, y0, angle0, gsp0, floor_y)
+		CosmicBody.write_crossed(p, out)
+		return out[CosmicBody.Field.RESULTADO] != 0
 	if p.on_object:
 		return false
 	var saved := _save(p)
