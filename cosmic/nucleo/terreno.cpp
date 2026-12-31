@@ -4,6 +4,22 @@
 namespace cosmic {
 using namespace constantes;
 
+static bool valida_celda(const int32_t *v, Celda &out) {
+	for (std::size_t k = 0; k < 16; k++) {
+		if (v[k] < -TILE_SIZE || v[k] > TILE_SIZE || v[16 + k] < -TILE_SIZE || v[16 + k] > TILE_SIZE) {
+			return false;
+		}
+		out.alturas[k] = static_cast<int8_t>(v[k]);
+		out.anchos[k] = static_cast<int8_t>(v[16 + k]);
+	}
+	if (v[32] < 0 || v[32] > 255 || v[33] < 0 || v[33] > 1) {
+		return false;
+	}
+	out.angulo = static_cast<uint8_t>(v[32]);
+	out.solo_arriba = v[33] == 1;
+	return true;
+}
+
 bool Mapa::cargar(int64_t ancho, int64_t alto, const std::vector<int32_t> &paleta,
 		const std::vector<int32_t> &capa_a, const std::vector<int32_t> &capa_b) {
 	if (ancho <= 0 || alto <= 0 || paleta.size() % VALORES_POR_CELDA != 0) {
@@ -15,19 +31,9 @@ bool Mapa::cargar(int64_t ancho, int64_t alto, const std::vector<int32_t> &palet
 	}
 	std::vector<Celda> nueva(paleta.size() / VALORES_POR_CELDA);
 	for (std::size_t i = 0; i < nueva.size(); i++) {
-		const int32_t *v = &paleta[i * VALORES_POR_CELDA];
-		for (std::size_t k = 0; k < 16; k++) {
-			if (v[k] < -TILE_SIZE || v[k] > TILE_SIZE || v[16 + k] < -TILE_SIZE || v[16 + k] > TILE_SIZE) {
-				return false;
-			}
-			nueva[i].alturas[k] = static_cast<int8_t>(v[k]);
-			nueva[i].anchos[k] = static_cast<int8_t>(v[16 + k]);
-		}
-		if (v[32] < 0 || v[32] > 255 || v[33] < 0 || v[33] > 1) {
+		if (!valida_celda(&paleta[i * VALORES_POR_CELDA], nueva[i])) {
 			return false;
 		}
-		nueva[i].angulo = static_cast<uint8_t>(v[32]);
-		nueva[i].solo_arriba = v[33] == 1;
 	}
 	const int64_t n = static_cast<int64_t>(nueva.size());
 	for (const auto *capa : { &capa_a, &capa_b }) {
@@ -52,6 +58,15 @@ bool Mapa::pon_celda(int64_t capa, int64_t cx, int64_t cy, int64_t indice) {
 	}
 	(capa == 0 ? capa_a_ : capa_b_)[static_cast<std::size_t>(cy * ancho_ + cx)] = static_cast<int32_t>(indice);
 	return true;
+}
+
+int64_t Mapa::agrega_celda(const std::array<int32_t, VALORES_POR_CELDA> &datos) {
+	Celda c;
+	if (!valida_celda(datos.data(), c)) {
+		return -1;
+	}
+	paleta_.push_back(c);
+	return static_cast<int64_t>(paleta_.size() - 1);
 }
 
 const Celda *Mapa::celda(int64_t capa, int64_t cx, int64_t cy) const {

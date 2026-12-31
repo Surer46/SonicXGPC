@@ -21,6 +21,10 @@ const C = preload("res://engine/physics_constants.gd")
 ## píxeles (0 = en el último píxel libre; negativa = dentro del sólido).
 ## top: true = bit top_solid (ve FULL y TOP_ONLY); false = lrb_solid (solo FULL).
 static func find_floor(map: LevelCollisionMap, layer: int, vertical: bool, along: int, across: int, dir: int, flip: bool, top: bool, angle_out: Array) -> int:
+	if map != null:
+		var native := map.native_terrain()
+		if native != null:
+			return native.find_floor(layer, vertical, along, across, dir, flip, top, angle_out)
 	var h := tile_h(map, layer, vertical, along, across, flip, top, angle_out)
 	var c := along & C.TILE_MASK
 	if h == 0:
@@ -60,6 +64,9 @@ static func find_floor2(map: LevelCollisionMap, layer: int, vertical: bool, alon
 static func tile_h(map: LevelCollisionMap, layer: int, vertical: bool, along: int, across: int, flip: bool, top: bool, angle_out: Array) -> int:
 	if map == null:
 		return 0
+	var native := map.native_terrain()
+	if native != null:
+		return native.tile_h(layer, vertical, along, across, flip, top, angle_out)
 	var cell := map.get_cell_at(layer, across, along) if vertical else map.get_cell_at(layer, along, across)
 	if cell == null:
 		return 0
@@ -78,5 +85,9 @@ static func tile_h(map: LevelCollisionMap, layer: int, vertical: bool, along: in
 ## sin mirar la de abajo; como FindFloor en ese caso tampoco da negativo
 ## (FindFloor2 + 16 >= 0), el signo (lo único que usa Obj37_Main) es el mismo.
 static func object_floor_dist(map: LevelCollisionMap, layer: int, x: int, y: int, y_radius: int) -> int:
+	if map != null:
+		var native := map.native_terrain()
+		if native != null:
+			return native.object_floor_dist(layer, x, y, y_radius)
 	var ang := [0]
 	return find_floor(map, layer, true, y + y_radius, x, C.TILE_SIZE, false, true, ang)
