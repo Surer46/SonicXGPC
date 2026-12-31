@@ -31,7 +31,9 @@ struct Paso final : estado::Oyente {
 	}
 
 	// Los ganchos que en GDScript corren a mitad de la función que avisa.
+	// Ven los ajustes de ese momento: kill() ya revirtió Super al aterrizar.
 	void aviso(AvisoEstado tipo) override {
+		refresca();
 		switch (tipo) {
 			case AvisoEstado::ATERRIZA: quien.al_aterrizar(t); break;
 			case AvisoEstado::CANCELA_CARGA: quien.corta_carga(); break;

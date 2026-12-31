@@ -9,6 +9,18 @@ const A593 := preload("res://engine/tests/test_a593_movimiento_cosmic.gd")
 const SEGMENT_TICKS := 300
 const SPOTS := 6
 const SEED := 600000
+const CUT_LIMIT := 400
+const CUT_TAIL := 60
+## Habilidad: [tramo de A593 que la provoca, escudo].
+const ABILITIES := {
+	"peelout": ["peelout", PlayerHealth.SHIELD_NONE],
+	"spindash": ["spindash", PlayerHealth.SHIELD_NONE],
+	"pared": ["pared", PlayerHealth.SHIELD_NONE],
+	"fuego": ["escudo", PlayerHealth.SHIELD_FIRE],
+	"rayo": ["escudo", PlayerHealth.SHIELD_LIGHTNING],
+	"burbuja_rebote": ["escudo", PlayerHealth.SHIELD_AQUA],
+}
+const CUTS := ["golpe", "muerte", "hielo", "tabla", "barra", "burbuja", "agua", "fuera"]
 const SEGMENTS := [
 	"azar", "spindash", "rodar", "agua", "zapatillas", "pluma", "super", "escudo", "peelout",
 	"pared", "rampa", "caida", "dano", "dano_habilidad", "dano_pared", "muerte", "ahogo", "tabla",
@@ -20,6 +32,18 @@ const EXPECTED := [
 	"resorte", "boost", "cambio", "peelout", "salto_de_pared", "escudo_fuego", "escudo_rayo",
 	"escudo_burbuja", "vuelo", "planeo", "trepa", "nativo",
 ]
+
+
+## Como la de A593, con un modo más: empuja hacia la pared y pulsa salto cada 4
+## ticks hasta pegarse.
+class CutInput extends A593.ScriptInput:
+	func poll() -> InputState:
+		if mode == "correr":
+			return InputState.make(false, true)
+		if mode != "agarre":
+			return super.poll()
+		t += 1
+		return InputState.make(side < 0, side > 0, false, false, t % 4 == 0, t % 4 < 2)
 
 
 func test_a_recorridos_iguales() -> Variant:
@@ -64,6 +88,130 @@ func test_b_dos_jugadores() -> Variant:
 		if err != "":
 			return "Sonic con personaje %d: %s" % [other, err]
 	return true
+
+
+## Cada corte (golpe, muerte, hielo, tabla, barra, burbuja, agua, caída del
+## nivel) en mitad de cada habilidad de Sonic: los ganchos del personaje corren
+## en el mismo punto que en GDScript. Tails y Knuckles no cruzan todavía.
+func test_c_cortes_en_habilidades() -> Variant:
+	CosmicLink.enabled = true
+	if not CosmicLink.is_available():
+		return "CosmicTerrain no está cargado"
+	var native_seen := {}
+	var native_trace := _run_cuts(true, native_seen)
+	var script_trace := _run_cuts(false, {})
+	CosmicLink.enabled = true
+	var err: String = _first_difference(native_trace, script_trace)
+	if err != "":
+		return err
+	for ability: String in ABILITIES:
+		for cut: String in CUTS:
+			if not native_seen.has(ability + "/" + cut):
+				return "nunca ocurrió: %s durante %s" % [cut, ability]
+	return true
+
+
+func _run_cuts(use_cosmic: bool, seen: Dictionary) -> Array:
+	CosmicLink.enabled = use_cosmic
+	var helper := A593.new()
+	var acts := A589.new()
+	var scene_path: String = acts.ACT_SCENES["ff1"]
+	var spot: Vector2i = acts._find_ground_spots(scene_path, 1)[0]
+	var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
+	var input := CutInput.new(SEED + 200)
+	if not scene.setup(Vector2i(384, 240), false, input):
+		scene.free()
+		AudioCatalog.set_zone("")
+		return ["setup falló"]
+	var lv: Level = scene.level
+	var p: Player = scene.player
+	lv.rng_seed = SEED
+	var events := _listen(p)
+	var bar := HangBar.new()
+	var trace: Array = []
+	for ability: String in ABILITIES:
+		for cut: String in CUTS:
+			var bottom := p.level_bottom
+			p.lives = 9
+			p.game_over = false
+			PlayerHealth.respawn(p, spot.x, spot.y)
+			p.invulnerable_time = 0
+			p.breathing_ticks = 0
+			p.underwater = false
+			p.water_level = null
+			lv.water_level = null
+			input.side = 1
+			helper._start_segment(lv, p, input, ABILITIES[ability][0], spot)
+			p.shield = ABILITIES[ability][1]
+			if ability == "spindash":
+				input.t = 10   # agacharse antes de la primera pulsación
+			elif ability == "pared":
+				input.mode = "agarre"
+			events.clear()
+			var active_ticks := 0
+			var after := 0
+			for i in CUT_LIMIT:
+				if active_ticks == 2 and after == 0:
+					bar.x = p.pixel_x()
+					bar.y = p.pixel_y() - 8
+					_cut(lv, p, bar, cut)
+					seen[ability + "/" + cut] = true
+					after = 1
+				lv.tick()
+				trace.append(["%s %s %d" % [ability, cut, i]] + _snapshot(lv, p, events))
+				if after > 0:
+					after += 1
+					if after > CUT_TAIL:
+						break
+				elif _doing(p, ability):
+					active_ticks += 1
+			p.level_bottom = bottom
+			p.super_form.revert()
+	scene.free()
+	AudioCatalog.set_zone("")
+	return trace
+
+
+func _doing(p: Player, ability: String) -> bool:
+	match ability:
+		"peelout":
+			return p.character.pose() == CharacterMoves.Pose.PEELOUT_CHARGE
+		"pared":
+			return p.character.pose() == CharacterMoves.Pose.WALL_GRAB
+		"spindash":
+			return p.spindash
+		"fuego":
+			return p.shield_move == PlayerShieldMoves.Move.FIRE
+		"rayo":
+			return p.shield_move == PlayerShieldMoves.Move.LIGHTNING
+		_:
+			return p.shield_move == PlayerShieldMoves.Move.BUBBLE
+
+
+func _cut(lv: Level, p: Player, bar: HangBar, cut: String) -> void:
+	match cut:
+		"golpe":
+			p.rings = 5
+			PlayerHealth.hurt(p, p.pixel_x() + 8, lv)
+		"muerte":
+			PlayerHealth.kill(p)
+		"hielo":
+			PlayerFreeze.freeze(p)
+		"tabla":
+			p.board.mount(p)
+			p.board.fall(p, SampleNames.HURT)
+		"barra":
+			PlayerHang.grab_bar(p, bar)
+		"burbuja":
+			p.underwater = true
+			PlayerWater.breathe(p)
+		"agua":
+			# Entra al agua dentro del tick.
+			p.water_level = WaterLevel.create(p.pixel_y() - 64)
+			lv.water_level = p.water_level
+		"fuera":
+			# Cae del nivel dentro del tick.
+			p.level_bottom = p.pixel_y() - 400
 
 
 ## La primera diferencia, campo a campo.

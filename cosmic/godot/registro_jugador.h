@@ -1,6 +1,6 @@
 // Registro del jugador: el tick entero de Sonic (personajes/paso.h) en un solo
-// cruce (CosmicPlayer). Sin cálculo. Lo incluye registro.cpp después de
-// registro_terreno.h, del que usa el empaquetado.
+// cruce (CosmicPlayer). Sin cálculo. Lo incluye registro.cpp después del
+// registro del terreno, del que usa el empaquetado.
 #pragma once
 #include "personajes/paso.h"
 #include "personajes/sonic.h"

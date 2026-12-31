@@ -381,8 +381,8 @@ func pixel_y() -> int:
 	return y_sub >> C.SUBPIXEL_SHIFT
 
 
-## Avanza un tick de física.
-func step() -> void:
+## La entrada del tick, ya filtrada por lo que anula o cambia cada estado.
+func _read_input() -> InputState:
 	var input: InputState = input_source.poll() if input_source != null else InputState.new()
 	if dead or hurt or drowning:
 		in_roll_tunnel = false
@@ -395,6 +395,12 @@ func step() -> void:
 		input = InputState.make(false, false, false, false, input.jump_pressed, input.jump_held)
 	if board.riding:
 		input = board.filter(input)
+	return input
+
+
+## Avanza un tick de física.
+func step() -> void:
+	var input := _read_input()
 	last_input = input
 	# Cosmic Engine: el resto del tick en un solo cruce, si puede.
 	if CosmicSonic.step(self, input):
