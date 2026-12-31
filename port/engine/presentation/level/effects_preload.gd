@@ -18,6 +18,10 @@ const STEP_BUDGET_USEC := 4000
 var _level: Level = null
 var _handles: Array[int] = []
 var _player_handles := {}
+## Los que dibuja LevelObjectsView: los pide con las rutas de su zona.
+var _view_handles: Array[int] = []
+var _view_dir := ""
+var _view_index := 0
 var _frame_paths: Array[String] = []
 var _handle_index := 0
 var _queue: TexturePreload = null
@@ -57,6 +61,27 @@ static func zone_objects(zone_dir: String) -> Dictionary:
 	return _index_objects(PlayerAnimationData._read_json(zone_dir.path_join("animations.json")))
 
 
+## Handles de lo que LevelObjectsView crea en juego (destello del anillo,
+## anillos sueltos y disparos) y que no está en el layout.
+static func view_handles_for(level: Level) -> Array[int]:
+	var result: Array[int] = []
+	if level == null or level.zone == null:
+		return result
+	var candidates: Array[int] = []
+	if not level.rings.is_empty() or not level.monitors.is_empty():
+		candidates.append(LevelObjectsView.HANDLE_RING_SPARKLE)
+		candidates.append(LevelObjectsView.HANDLE_LOST_RING)
+	if not level.badniks.is_empty() or not level.bosses.is_empty():
+		candidates.append_array(_projectile_handles(level))
+	var index := zone_objects(_view_dir_of(level))
+	if _view_dir_of(level) == PlayerAnimationData.SHARED_DIR:
+		index = shared_objects()
+	for h: int in candidates:
+		if index.has(h) and not h in result:
+			result.append(h)
+	return result
+
+
 ## Prepara la lista de texturas y handles a precargar. data_of:
 ## Callable(int handle) -> PlayerAnimationData ya cargado, o null.
 ## Si se pasa preload_queue, las rutas se encolan de inmediato en esa cola.
@@ -69,7 +94,8 @@ func begin(level: Level, handle_of := Callable(), data_of := Callable(), preload
 	_queue = preload_queue
 	_owns_queue = false
 	var handles := handles_for(level, handle_of)
-	if handles.is_empty():
+	var view_handles := view_handles_for(level)
+	if handles.is_empty() and view_handles.is_empty():
 		return false
 	var zone_dir: String = level.zone.assets_dir
 	var shared_index := shared_objects()
@@ -87,9 +113,19 @@ func begin(level: Level, handle_of := Callable(), data_of := Callable(), preload
 			TexturePreload.add_object_frame_paths(shared_index[h], PlayerAnimationData.IMAGES_DIR, _frame_paths, seen_paths)
 		else:
 			TexturePreload.add_object_frame_paths(zone_index.get(h, {}), zone_dir.path_join("images"), _frame_paths, seen_paths)
+	_view_dir = _view_dir_of(level)
+	var view_index := zone_objects(_view_dir)
+	if _view_dir == PlayerAnimationData.SHARED_DIR:
+		view_index = shared_index
+	var view_images := ZoneRules.manifest_of(_view_dir).get_base_dir()
+	for h: int in view_handles:
+		if data_of.is_valid() and data_of.call(h) != null:
+			continue
+		_view_handles.append(h)
+		TexturePreload.add_object_frame_paths(view_index[h], view_images, _frame_paths, seen_paths)
 	if _queue != null and not _frame_paths.is_empty():
 		_queue.enqueue(_frame_paths)
-	return not _handles.is_empty()
+	return not _handles.is_empty() or not _view_handles.is_empty()
 
 
 ## Conecta una cola compartida de precarga y encola de inmediato las rutas
@@ -127,6 +163,12 @@ func step(budget_usec: int = STEP_BUDGET_USEC) -> bool:
 			PlayerAnimationData.for_zone_object(h, _level.zone.assets_dir)
 		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
 			return false
+	while _view_index < _view_handles.size():
+		PlayerAnimationData.for_object(_view_handles[_view_index],
+				_view_dir.path_join("animations.json"), ZoneRules.manifest_of(_view_dir))
+		_view_index += 1
+		if budget_usec > 0 and (Time.get_ticks_usec() - t0) >= budget_usec:
+			return false
 	_clear()
 	return true
 
@@ -148,6 +190,8 @@ func _clear() -> void:
 	_level = null
 	_handles.clear()
 	_player_handles.clear()
+	_view_handles.clear()
+	_view_index = 0
 	_frame_paths.clear()
 	_handle_index = 0
 	if _owns_queue and _queue != null:
@@ -170,8 +214,12 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 		add.call(h)
 	for h: int in PLAYER_EFFECTS.preload_handles(level.frame_index):
 		add.call(h)
+	if not level.rings.is_empty() or not level.giant_rings.is_empty():
+		# Los actos sin handle propio usan el del primero, como LevelEffects.
+		add.call(int(EFFECTS.SPARKLEGOLD_HANDLES.get(level.frame_index, EFFECTS.SPARKLEGOLD_HANDLES[9])))
+	for m: Monitor in level.monitors:
+		add.call(int(EFFECTS.ICON_HANDLES.get(m.content, -1)))
 	if not level.giant_rings.is_empty():
-		add.call(int(EFFECTS.SPARKLEGOLD_HANDLES.get(level.frame_index, -1)))
 		var by_id := {} if handle_of.is_valid() else _layout_handles(level)
 		for r: GiantRing in level.giant_rings:
 			add.call(int(handle_of.call(r.id)) if handle_of.is_valid() else int(by_id.get(r.id, -1)))
@@ -180,7 +228,7 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 	if not level.knux_rocks.is_empty():
 		add.call(EFFECTS.HANDLE_ROCK_CHUNK)
 	if level.platforms.any(func(o: LevelObject) -> bool: return o is CrumblingBlock):
-		for h: Variant in EFFECTS.CHUNK_HANDLES.get(level.frame_index, []):
+		for h: Variant in EFFECTS.CHUNK_HANDLES.get(level.frame_index, EFFECTS.CHUNK_HANDLES[9]):
 			add.call(int(h))
 	if not level.wheels.is_empty():
 		for spoke: Array in EFFECTS.WHEEL_SPOKES:
@@ -198,6 +246,27 @@ static func _candidates(level: Level, handle_of: Callable) -> Array[int]:
 			add.call(h)
 	var result: Array[int] = []
 	result.assign(seen.keys())
+	return result
+
+
+## Carpeta de arte con la que LevelObjectsView carga sus animaciones.
+static func _view_dir_of(level: Level) -> String:
+	return LevelDecor.images_source_of(level.layout_path) if level.has_layout else level.zone.assets_dir
+
+
+## Disparos de badniks y jefes; los que la zona no trae se descartan después.
+static func _projectile_handles(level: Level) -> Array[int]:
+	var result: Array[int] = [LevelObjectLooks.HANDLE_TONGUE_LEFT, LevelObjectLooks.HANDLE_TONGUE_RIGHT,
+			LevelObjectLooks.HANDLE_ARROW_UP, LevelObjectLooks.HANDLE_ARROW_LEFT,
+			LevelObjectLooks.HANDLE_ARROW_RIGHT, LevelObjectLooks.HANDLE_ARROW_DOWN_LEFT,
+			LevelObjectLooks.HANDLE_ARROW_DOWN_RIGHT, LevelObjectsView.HANDLE_SPIKER_B_SHOT_DEFAULT]
+	result.append_array(LevelObjectLooks.PROJECTILE_HANDLES.values())
+	result.append_array(LevelObjectsView.SPIKER_PROJECTILE_HANDLES.values())
+	var layout: Variant = LevelDataCache.get_json(level.layout_path) if level.has_layout else null
+	if typeof(layout) == TYPE_DICTIONARY:
+		for e: Dictionary in (layout as Dictionary).get("objects", []):
+			if str((e.get("params", {}) as Dictionary).get("part", "")) == "spiker_b_projectile":
+				result.append(int(e["object_handle"]))
 	return result
 
 
