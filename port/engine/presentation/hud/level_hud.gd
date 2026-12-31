@@ -243,6 +243,7 @@ func step_setup() -> bool:
 			_blink_ticks = -1
 			style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
 			UserSettings.subscribe(self, _apply_settings_from_user)
+			_prepare_recolors()
 			var ok := set_layout(HudLayout.choose(
 					_cmdline_args(), TouchAvailability.is_mobile(), TouchAvailability.should_show_controls()))
 			_setup_phase = SetupPhase.IDLE if ok else SetupPhase.FAILED
@@ -302,6 +303,9 @@ func set_icon_override(texture: Texture2D, hotspot := Vector2i.ZERO, p_material:
 		dir.hotspots.append(hotspot)
 		_icon_override_dir = dir
 		_icon_override_material = p_material
+		if layouts != null:
+			# También en CLASSIC, como lo de la carga (_prepare_recolors).
+			_swapped_texture(texture, _character_name())
 	else:
 		_icon_override_dir = null
 		_icon_override_material = null
@@ -444,7 +448,7 @@ func _refresh() -> void:
 	view = safe.size
 
 	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
-	var character_name: String = str(CHARACTER_NAMES[who])
+	var character_name := _character_name()
 	var icon_direction := _icon_override_dir if _icon_override_dir != null \
 			else _icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0)
 	_show_frame(icon, icon_direction, 0, layouts.position_of(layout_name, "icono", view) + off_lives,
@@ -523,9 +527,8 @@ func _refresh_effects(safe: Rect2i, off_stats: Vector2i, off_effects: Vector2i) 
 
 ## Imagen del rótulo con anillos: de ella sale la púa de la fila compacta.
 func _recolored_spike_panel() -> Texture2D:
-	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
 	return _recolored_texture(_panel_data.get_direction(PANEL_ANIM_NORMAL, 0).textures[0],
-			str(CHARACTER_NAMES[who]))
+			_character_name())
 
 
 ## Botón de pausa a la vista: el del HUD o el táctil, donde se dibuje de verdad.
@@ -652,13 +655,34 @@ func _write(field: Node2D, piece: String, text: String, x: int, rewrite := true)
 			cursor += DIGIT_WIDTH
 
 
+## Recolorea en la carga (A583) todo lo que el marcador puede mostrar del
+## personaje: el icono y los cuadros del rótulo, con y sin anillos. Va también
+## en CLASSIC, porque el estilo puede pasar a PLUS en plena partida.
+func _prepare_recolors() -> void:
+	var who := clampi(character, 0, CHARACTER_NAMES.size() - 1)
+	_swapped_texture(_icon_data.get_direction(CHARACTER_ICON_ANIMS[who], 0).textures[0],
+			_character_name())
+	for anim: int in [PANEL_ANIM_NORMAL, PANEL_ANIM_NO_RINGS]:
+		for texture: Texture2D in _panel_data.get_direction(anim, 0).textures:
+			_swapped_texture(texture, _character_name())
+
+
+func _character_name() -> String:
+	return str(CHARACTER_NAMES[clampi(character, 0, CHARACTER_NAMES.size() - 1)])
+
+
 ## Devuelve `texture` con las púas recoloreadas al personaje según
 ## `layouts.emblem_swap` (PLUS), o la misma textura intacta (CLASSIC, o un
-## personaje sin swap, p. ej. Sonic). Cada textura se calcula una sola vez por
-## (personaje, imagen base) y nunca se recalcula por tick.
+## personaje sin swap, p. ej. Sonic).
 func _recolored_texture(texture: Texture2D, character_name: String) -> Texture2D:
 	if style == Style.CLASSIC:
 		return texture
+	return _swapped_texture(texture, character_name)
+
+
+## La versión recoloreada, sea cual sea el estilo. Cada textura se calcula una
+## sola vez por (personaje, imagen base) y nunca se recalcula por tick.
+func _swapped_texture(texture: Texture2D, character_name: String) -> Texture2D:
 	var swap := layouts.emblem_swap(character_name)
 	if swap.is_empty():
 		return texture

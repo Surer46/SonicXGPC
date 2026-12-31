@@ -12,6 +12,8 @@ const ACTS := [
 ]
 ## Ticks tras coger el anillo: su destello entero.
 const RING_TICKS := 40
+## Ticks sin anillos: varias vueltas del parpadeo del rótulo.
+const BLINK_TICKS := 120
 
 
 ## Todas las direcciones de los tres personajes (normal, Super y REMAKE) y del
@@ -149,6 +151,55 @@ func test_el_primer_anillo_no_carga_imagenes() -> Variant:
 		if err != "":
 			return "%s: %s" % [act[0], err]
 	return true
+
+
+## Las púas del rótulo y del icono se recolorean en la carga, incluso con el HUD
+## en CLASSIC: pasar a PLUS y quedarse sin anillos no crea ninguna textura.
+func test_el_rotulo_sin_anillos_no_recolorea_en_juego() -> Variant:
+	for character: String in ["tails", "knuckles"]:
+		var previous := MenuRoutes.launched_character_id
+		MenuRoutes.launched_character_id = character
+		var scene: Node2D = (load(ACTS[0][1]) as PackedScene).instantiate()
+		var ok: bool = scene.setup(VIEW, true, InputSource.new())
+		MenuRoutes.launched_character_id = previous
+		var err := "no cargó"
+		if ok:
+			scene.flush_staged_setup()
+			err = _blink_without_new_textures(scene.hud, scene.player)
+		scene.free()
+		AudioCatalog.set_zone("")
+		if err != "":
+			return "%s: %s" % [character, err]
+	return true
+
+
+func _blink_without_new_textures(hud: LevelHud, player: Player) -> String:
+	var loaded := hud._recolored.duplicate()
+	if loaded.is_empty():
+		return "la carga no recoloreó nada"
+	# Otra carga, con el estilo en CLASSIC.
+	hud.style = LevelHud.Style.CLASSIC
+	hud._recolored.clear()
+	hud._prepare_recolors()
+	var prepared := hud._recolored.duplicate()
+	if prepared.size() != loaded.size():
+		return "en CLASSIC se prepararon %d texturas, en la carga %d" % [prepared.size(), loaded.size()]
+	hud.style = LevelHud.Style.PLUS
+	var frames := {}
+	for rings: int in [1, 0]:
+		player.rings = rings
+		for i in BLINK_TICKS:
+			hud.tick()
+			frames[hud.panel.texture] = true
+			if not hud.panel.texture in prepared.values():
+				return "rótulo sin recolorear en la carga (anillos %d, tick %d)" % [rings, i]
+			if not hud.icon.texture in prepared.values():
+				return "icono sin recolorear en la carga"
+	if frames.size() < 2:
+		return "el rótulo sin anillos no llegó a verse"
+	if hud._recolored != prepared:
+		return "se crearon texturas en juego"
+	return ""
 
 
 func _collect_first_ring(scene: Node2D) -> String:
