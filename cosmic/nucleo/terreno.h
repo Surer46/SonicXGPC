@@ -26,6 +26,9 @@ public:
 	bool cargar(int64_t ancho, int64_t alto, const std::vector<int32_t> &paleta,
 			const std::vector<int32_t> &capa_a, const std::vector<int32_t> &capa_b);
 	bool pon_celda(int64_t capa, int64_t cx, int64_t cy, int64_t indice);
+	// Agrega una celda (34 enteros: 16 alturas, 16 anchos, ángulo, solidez) a la
+	// paleta. Devuelve su índice, o -1 si algún dato no es válido.
+	int64_t agrega_celda(const std::array<int32_t, VALORES_POR_CELDA> &datos);
 	// nullptr: vacía o fuera del mapa.
 	const Celda *celda(int64_t capa, int64_t cx, int64_t cy) const;
 	const Celda *celda_en(int64_t capa, int64_t px, int64_t py) const;

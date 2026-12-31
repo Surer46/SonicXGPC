@@ -18,7 +18,22 @@ static bool rechaza_datos_malos() {
 		bien = bien && !m.cargar(1, 1, mala, una, una);
 	}
 	bien = bien && m.celda(0, 0, 0) != nullptr && m.pon_celda(0, 0, 0, CELDA_VACIA) && m.celda(0, 0, 0) == nullptr;
-	return bien && m.celda(1, 0, 0) != nullptr && !m.pon_celda(0, 1, 0, 0) && !m.pon_celda(0, 0, 0, 1);
+	bien = bien && m.celda(1, 0, 0) != nullptr && !m.pon_celda(0, 1, 0, 0) && !m.pon_celda(0, 0, 0, 1);
+	std::array<int32_t, VALORES_POR_CELDA> nueva{};
+	nueva[0] = 7;
+	nueva[16] = -5;
+	nueva[32] = 42;
+	nueva[33] = 1;
+	const int64_t idx = m.agrega_celda(nueva);
+	bien = bien && idx == 1 && m.pon_celda(0, 0, 0, idx);
+	const Celda *c = m.celda(0, 0, 0);
+	bien = bien && c != nullptr && c->alturas[0] == 7 && c->anchos[0] == -5 && c->angulo == 42 && c->solo_arriba;
+	for (const auto &[i, v] : { std::pair<std::size_t, int32_t>{ 0, 17 }, { 31, -17 }, { 32, 256 }, { 33, 2 } }) {
+		auto mala = nueva;
+		mala[i] = v;
+		bien = bien && m.agrega_celda(mala) == -1;
+	}
+	return bien && !m.pon_celda(0, 0, 0, 2);
 }
 
 int main(int argc, char **argv) {

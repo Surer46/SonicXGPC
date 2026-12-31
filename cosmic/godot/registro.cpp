@@ -33,7 +33,9 @@ protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("load_cells", "width", "height", "palette", "cells_a", "cells_b"), &CosmicTerrain::load_cells);
 		ClassDB::bind_method(D_METHOD("set_cell", "layer", "cx", "cy", "tile_index"), &CosmicTerrain::set_cell);
+		ClassDB::bind_method(D_METHOD("add_tile", "heights", "widths", "angle", "solidity"), &CosmicTerrain::add_tile);
 		ClassDB::bind_method(D_METHOD("find_floor", "layer", "vertical", "along", "across", "dir", "flip", "top", "angle_out"), &CosmicTerrain::find_floor);
+		ClassDB::bind_method(D_METHOD("tile_h", "layer", "vertical", "along", "across", "flip", "top", "angle_out"), &CosmicTerrain::tile_h);
 		ClassDB::bind_method(D_METHOD("object_floor_dist", "layer", "x", "y", "y_radius"), &CosmicTerrain::object_floor_dist);
 		ClassDB::bind_method(D_METHOD("height_at", "layer", "px", "py"), &CosmicTerrain::height_at);
 		ClassDB::bind_method(D_METHOD("is_solid_at", "px", "py"), &CosmicTerrain::is_solid_at);
@@ -44,10 +46,33 @@ public:
 		return mapa.cargar(w, h, copia(p), copia(a), copia(b));
 	}
 	bool set_cell(int64_t layer, int64_t cx, int64_t cy, int64_t i) { return mapa.pon_celda(layer, cx, cy, i); }
+	int64_t add_tile(const PackedInt32Array &heights, const PackedInt32Array &widths, int64_t angle, int64_t solidity) {
+		if (heights.size() != 16 || widths.size() != 16) {
+			return -1;
+		}
+		std::array<int32_t, cosmic::VALORES_POR_CELDA> datos{};
+		for (int i = 0; i < 16; i++) {
+			datos[i] = heights[i];
+			datos[16 + i] = widths[i];
+		}
+		datos[32] = static_cast<int32_t>(angle);
+		datos[33] = static_cast<int32_t>(solidity);
+		return mapa.agrega_celda(datos);
+	}
 	int64_t find_floor(int64_t layer, bool vertical, int64_t along, int64_t across, int64_t dir, bool flip, bool top, Array angle_out) const {
-		int64_t angulo = angle_out[0];
+		int64_t angulo = -1;
 		const int64_t r = cosmic::busca_suelo(mapa, { layer, vertical, flip, top }, along, across, dir, angulo);
-		angle_out[0] = angulo;
+		if (angulo != -1) {
+			angle_out[0] = angulo;
+		}
+		return r;
+	}
+	int64_t tile_h(int64_t layer, bool vertical, int64_t along, int64_t across, bool flip, bool top, Array angle_out) const {
+		int64_t angulo = -1;
+		const int64_t r = cosmic::altura_vista(mapa, { layer, vertical, flip, top }, along, across, angulo);
+		if (angulo != -1) {
+			angle_out[0] = angulo;
+		}
 		return r;
 	}
 	int64_t object_floor_dist(int64_t layer, int64_t x, int64_t y, int64_t r) const { return cosmic::distancia_objeto(mapa, layer, x, y, r); }

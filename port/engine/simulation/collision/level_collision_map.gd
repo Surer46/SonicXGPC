@@ -27,11 +27,28 @@ const SWITCHER_KIND_NAMES := {"to_a": SwitcherKind.TO_A, "to_b": SwitcherKind.TO
 ## mide 15000 px de ancho, 937.5 celdas).
 @export var width_px: int = 0
 @export var height_px: int = 0
-@export var tiles: Array[TileCollision] = []
-@export var cells_a: PackedInt32Array = PackedInt32Array()
-@export var cells_b: PackedInt32Array = PackedInt32Array()
+@export var tiles: Array[TileCollision] = []:
+	set(value):
+		tiles = value
+		_invalidate_native()
+@export var cells_a: PackedInt32Array = PackedInt32Array():
+	set(value):
+		cells_a = value
+		if not _updating_cell:
+			_invalidate_native()
+@export var cells_b: PackedInt32Array = PackedInt32Array():
+	set(value):
+		cells_b = value
+		if not _updating_cell:
+			_invalidate_native()
 @export var switcher_rects: Array[Rect2i] = []
 @export var switcher_kinds: PackedInt32Array = PackedInt32Array()
+
+## Terreno nativo de Cosmic Engine. No es @export: no se guarda con el recurso.
+var _native: RefCounted = null
+var _native_tile_count: int = 0
+var _native_failed: bool = false
+var _updating_cell: bool = false
 
 
 ## Crea un mapa vacío de w x h celdas.
@@ -51,6 +68,13 @@ static func create(w: int, h: int) -> LevelCollisionMap:
 ## Agrega una celda a la paleta y devuelve su índice.
 func add_tile(tile: TileCollision) -> int:
 	tiles.append(tile)
+	_native_failed = false
+	if _native != null:
+		var idx: int = _native.add_tile(tile.heights, tile.widths, tile.angle, tile.solidity)
+		if idx == tiles.size() - 1:
+			_native_tile_count = tiles.size()
+		else:
+			_invalidate_native()
 	return tiles.size() - 1
 
 
@@ -59,10 +83,68 @@ func set_cell(layer: int, cx: int, cy: int, tile_index: int) -> void:
 	if cx < 0 or cy < 0 or cx >= width_cells or cy >= height_cells:
 		push_error("LevelCollisionMap.set_cell fuera de límites: (%d, %d)" % [cx, cy])
 		return
+	_updating_cell = true
 	if layer == Layer.A:
 		cells_a[cy * width_cells + cx] = tile_index
 	else:
 		cells_b[cy * width_cells + cx] = tile_index
+	_updating_cell = false
+	_native_failed = false
+	if _native != null:
+		if not _native.set_cell(layer, cx, cy, tile_index):
+			_invalidate_native()
+
+
+## Devuelve el terreno nativo de Cosmic Engine si está disponible (creándolo la
+## primera vez en mapas hechos a mano o tras invalidarse), o null.
+func native_terrain() -> RefCounted:
+	if not CosmicLink.enabled:
+		return null
+	if _native != null and _native_tile_count == tiles.size():
+		return _native
+	if _native_failed:
+		return null
+	if not build_native():
+		_native_failed = true
+		return null
+	return _native
+
+
+## Construye (o reconstruye) el terreno nativo desde tiles, cells_a y cells_b.
+func build_native() -> bool:
+	_invalidate_native()
+	if width_cells <= 0 or height_cells <= 0:
+		return false
+	var total := width_cells * height_cells
+	if cells_a.size() != total or cells_b.size() != total:
+		return false
+	var t := CosmicLink.create_terrain()
+	if t == null:
+		return false
+	var n := tiles.size()
+	var palette := PackedInt32Array()
+	palette.resize(n * 34)
+	for i in n:
+		var tile := tiles[i]
+		if tile == null or tile.heights.size() != TileCollision.SIZE or tile.widths.size() != TileCollision.SIZE:
+			return false
+		var base := i * 34
+		for k in TileCollision.SIZE:
+			palette[base + k] = tile.heights[k]
+			palette[base + 16 + k] = tile.widths[k]
+		palette[base + 32] = tile.angle
+		palette[base + 33] = tile.solidity
+	if not t.load_cells(width_cells, height_cells, palette, cells_a, cells_b):
+		return false
+	_native = t
+	_native_tile_count = n
+	return true
+
+
+func _invalidate_native() -> void:
+	_native = null
+	_native_tile_count = 0
+	_native_failed = false
 
 
 ## Llena un rectángulo de celdas (en ambas capas si both_layers).
@@ -149,6 +231,7 @@ static func load_json(path: String) -> LevelCollisionMap:
 	if err != "":
 		push_error("LevelCollisionMap.load_json(%s): %s" % [path, err])
 		return null
+	m.build_native()
 	return m
 
 

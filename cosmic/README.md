@@ -48,6 +48,6 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 | Pieza | C++ | Conectada al juego |
 |---|---|---|
 | Trigonometría (`md_trig.gd`) | Sí | No |
-| Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | No |
+| Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
 
 Medido el 2026-12-30 en depuración, llamando desde GDScript: `calc_angle` baja unas 8 veces en la PC y en el Poco F7; `find_floor`, 23 veces en la PC.
