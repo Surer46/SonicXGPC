@@ -35,6 +35,10 @@ static func claim(inert: Array, params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func step(level: Node) -> void:
 	var lv := level as Level
 	enabled = _wanted(lv)

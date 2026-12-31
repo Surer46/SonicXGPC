@@ -47,6 +47,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func visible_parts() -> Array:
 	return [{
 		"key": get_instance_id(),

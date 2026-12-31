@@ -39,6 +39,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Rectángulo de la imagen en el mundo.
 func image_rect() -> Rect2i:
 	var spec: Array = C.ANGLE_GROUND_SPECS[object_name]

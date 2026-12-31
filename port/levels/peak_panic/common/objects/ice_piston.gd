@@ -33,6 +33,9 @@ class Piston:
 	var _rest_y := 0
 	var _rest_found := false
 
+	func gone_is_static() -> bool:
+		return true
+
 	func step(level: Node) -> void:
 		if not loaded:
 			return

@@ -71,6 +71,10 @@ func _keep_height(p: Player) -> void:
 	super._keep_height(p)
 
 
+func gone_is_static() -> bool:
+	return false
+
+
 func draw_range_x() -> Vector2i:
 	return Vector2i(x - C.MOVING_GRIP_HOT.x, x - C.MOVING_GRIP_HOT.x + C.MOVING_GRIP_SIZE.x)
 

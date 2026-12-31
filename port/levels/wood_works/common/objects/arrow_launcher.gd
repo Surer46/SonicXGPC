@@ -221,6 +221,10 @@ func _pair_mask(masks: Array[Dictionary], used: Dictionary) -> void:
 		mask_y = int(masks[best_idx]["y"])
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func mask_rect() -> Rect2i:
 	if mask_id < 0:
 		return Rect2i()

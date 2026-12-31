@@ -110,6 +110,10 @@ func _random(limit: int) -> int:
 	return 0 if limit <= 0 else int(_rng.randi() % limit)
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Sigue a la vista: la cámara no la descarga.
 func mark_obj_gone(_camera_x: int, _view_width := 0) -> void:
 	loaded = true

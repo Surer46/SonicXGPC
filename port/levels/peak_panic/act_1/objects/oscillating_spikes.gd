@@ -71,6 +71,10 @@ func reset_spawn() -> void:
 	active = true
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## El ciclo de ángulo corre siempre (como #61 en Fusion) para no perder la fase
 ## cuando el objeto sale y vuelve a entrar en cámara.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:

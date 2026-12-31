@@ -83,6 +83,12 @@ var start_position := Vector2i.ZERO
 var character_id := C.CHARACTER_SONIC
 ## Objetos del layout (A6). Vacíos si no hay layout o si no cargó.
 var rings: Array = []
+var _ring_index := NearIndex.new()
+var _gone_coarse := 0
+var _gone_view_width := -1
+var _gone_dirty := true
+enum { GONE_SPIKES, GONE_SPIKED_RAMS, GONE_KNUX_ROCKS, GONE_MONITORS, GONE_PLATFORMS, GONE_ZONE, GONE_BADNIKS, GONE_LIST_COUNT }
+var _gone_dyn: Array[PackedByteArray] = []
 var switchers: Array = []
 var springs: Array = []
 ## Pinchos (Spikes) y monitores (Monitor) del layout (A7).
@@ -298,6 +304,9 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 		p_badniks: Array = [], p_lamp_posts: Array = [], p_platforms: Array = [],
 		p_spiked_rams: Array = [], p_knux_rocks: Array = [], p_triggers: Array = [], p_giant_rings: Array = []) -> void:
 	rings = p_rings
+	_ring_index.build(rings)
+	_gone_dirty = true
+	_gone_dyn.clear()
 	switchers = p_switchers
 	springs = p_springs
 	spikes = p_spikes
@@ -353,6 +362,7 @@ func add_player(input_source: InputSource, x: int, y: int, who := -1) -> Player:
 	if camera.target == null or not is_instance_valid(camera.target):
 		camera.set_target(p)
 		camera.reset_to_target()
+	_gone_dirty = true
 	return p
 
 
@@ -434,7 +444,9 @@ func tick() -> void:
 			HangBar.update_player(p)
 			if roll_tunnel != null:
 				roll_tunnel.update_player(p)
-			Ring.touch_rings(p, rings)
+			if _ring_index.size() != rings.size():
+				_ring_index.build(rings)
+			Ring.touch_rings_indexed(p, _ring_index)
 			loose_rings.attract(self, p)
 			TouchResponse.run(p, monitors, lost_rings, badniks, projectiles, self)
 			LayerSwitcher.apply_all(p, switchers)
@@ -448,27 +460,17 @@ func tick() -> void:
 				free_players = all_players.filter(func(pl: Player) -> bool: return not pl.is_hanging())
 				break
 		players = free_players
+		var run_static := _compute_gone_needed(view_width)
 		for s: Spring in springs:
 			s.step(self)
-		for o: Spikes in spikes:
-			o.step(self)
-			o.mark_obj_gone(camera.cam_x, view_width)
-		for sr: SpikedRam in spiked_rams:
-			sr.step(self)
-			sr.mark_obj_gone(camera.cam_x, view_width)
-		for kr: KnuxRock in knux_rocks:
-			kr.step(self)
-			kr.mark_obj_gone(camera.cam_x, view_width)
-		for m: Monitor in monitors:
-			m.step(self)
-			m.mark_obj_gone(camera.cam_x, view_width)
-		for pf: LevelObject in platforms + zone_objects:
-			pf.step(self)
-			pf.mark_obj_gone(camera.cam_x, view_width)
+		_step_gone_list(GONE_SPIKES, spikes, view_width, run_static)
+		_step_gone_list(GONE_SPIKED_RAMS, spiked_rams, view_width, run_static)
+		_step_gone_list(GONE_KNUX_ROCKS, knux_rocks, view_width, run_static)
+		_step_gone_list(GONE_MONITORS, monitors, view_width, run_static)
+		_step_gone_list(GONE_PLATFORMS, platforms, view_width, run_static)
+		_step_gone_list(GONE_ZONE, zone_objects, view_width, run_static)
 		players = all_players
-		for b: Badnik in badniks:
-			b.step(self)
-			b.mark_obj_gone(camera.cam_x, view_width)
+		_step_gone_list(GONE_BADNIKS, badniks, view_width, run_static)
 		_step_projectiles()
 		players = free_players
 		for bp: LevelObject in boss_platforms:
@@ -737,7 +739,41 @@ func _respawn_at(p: Player, pos: Vector2i) -> void:
 				q.pushing = false
 		bp.reset_spawn()
 	ZoneObject.announce_placed(zone_objects, self, p)
+	_gone_dirty = true
 	player_respawned.emit(p)
+
+
+func _compute_gone_needed(view_width: int) -> bool:
+	var coarse := (camera.cam_x - C.OBJ_GONE_CAMERA_OFFSET) & C.OBJ_GONE_MASK
+	if _gone_dirty or coarse != _gone_coarse or view_width != _gone_view_width:
+		_gone_coarse = coarse
+		_gone_view_width = view_width
+		_gone_dirty = false
+		return true
+	return false
+
+
+func _step_gone_list(slot: int, list: Array, view_width: int, run_static: bool) -> void:
+	var n := list.size()
+	if _gone_dyn.size() != GONE_LIST_COUNT:
+		_gone_dyn.resize(GONE_LIST_COUNT)
+	var flags := _gone_dyn[slot]
+	if flags.size() != n:
+		flags.resize(n)
+		for i in n:
+			flags[i] = 0 if (list[i] as LevelObject).gone_is_static() else 1
+		_gone_dyn[slot] = flags
+	var cam_x := camera.cam_x
+	if run_static:
+		for o: LevelObject in list:
+			o.step(self)
+			o.mark_obj_gone(cam_x, view_width)
+	else:
+		for i in n:
+			var o: LevelObject = list[i]
+			o.step(self)
+			if flags[i] != 0:
+				o.mark_obj_gone(cam_x, view_width)
 
 
 ## Anillos activos (no recogidos).
@@ -760,6 +796,8 @@ func _reset_rings() -> void:
 
 func _clear_objects() -> void:
 	rings = []
+	_ring_index.clear()
+	_gone_dirty = true
 	switchers = []
 	springs = []
 	spikes = []
@@ -780,6 +818,7 @@ func _clear_objects() -> void:
 		zone_scenes = null
 	platforms = []
 	zone_objects = []
+	_gone_dyn.clear()
 	release_captured_players()
 	giant_rings = []
 	triggers.clear()
@@ -810,6 +849,8 @@ func _load_objects(path: String) -> void:
 		return
 	zone.apply_layout_fixes(res)
 	rings = res.rings
+	_ring_index.build(rings)
+	_gone_dirty = true
 	switchers = res.switchers
 	springs = res.springs
 	spikes = res.spikes
@@ -836,6 +877,8 @@ func _load_objects(path: String) -> void:
 	inert_objects = res.inert
 	bosses = zone.create_bosses(inert_objects, res.inert_params, character_id)
 	zone_objects = zone.create_objects(inert_objects, res.inert_params)
+	_gone_dyn.clear()
+	_gone_dirty = true
 	act_end.boss_required = not bosses.is_empty()
 	zone_scenes = zone.create_scenes(inert_objects)
 	if zone_scenes != null:

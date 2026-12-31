@@ -99,6 +99,10 @@ func reset_spawn() -> void:
 	chunks.clear()
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Una roca rota no reaparece al volver a entrar en cámara; solo en reset_spawn.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	var out := out_of_range(spawn_x, camera_x, view_width)

@@ -35,6 +35,29 @@ static func touch_rings(p: Player, rings: Array) -> int:
 	return touch_list(p, rings)
 
 
+## Touch_Rings usando un NearIndex ordenado por x (sin recorrer anillos lejanos).
+## Mantiene el mismo orden de recogida que touch_list sobre la lista original.
+static func touch_rings_indexed(p: Player, index: NearIndex) -> int:
+	if not can_collect(p) or index == null or index.size() == 0:
+		return 0
+	var box := TouchResponse.player_box(p)
+	var min_x := box.position.x - C.RING_TOUCH_OFFSET
+	var max_x := box.end.x + C.RING_TOUCH_OFFSET
+	var near := index.query(min_x, max_x)
+	if near.is_empty():
+		return 0
+	var got := 0
+	for o: LevelObject in near:
+		if not o.active:
+			continue
+		if not touches(box, o.x, o.y):
+			continue
+		o.active = false
+		collect(p)
+		got += 1
+	return got
+
+
 ## ¿Puede p recoger anillos? Touch_Rings se salta muerto, herido (Obj01_Hurt
 ## no llama a TouchResponse) o ahogándose (obj_control < 0: Obj01_Control no
 ## llega a la colisión), y con invulnerable_time >= $5A ("cmpi.b

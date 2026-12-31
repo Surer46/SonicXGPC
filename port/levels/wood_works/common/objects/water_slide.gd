@@ -83,6 +83,11 @@ func is_sliding(p: Player) -> bool:
 	return slides.riders.has(p.get_instance_id())
 
 
+## x nunca cambia tras claim().
+func gone_is_static() -> bool:
+	return true
+
+
 ## Invisible o no, la corriente se aplica aunque la cámara esté lejos; el dibujo
 ## solo se actualiza cerca de la vista.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
