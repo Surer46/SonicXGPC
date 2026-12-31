@@ -1,5 +1,6 @@
 // Compara el jugador sobre el terreno con lo que volcó Godot en un acto: estado
 // completo de salida y valor devuelto de cada caso. Sin tolerancia.
+// ctest-datos: jugador_{acto}.bin
 #include "jugador_terreno.h"
 #include "md_trig.h"
 #include "pista.h"

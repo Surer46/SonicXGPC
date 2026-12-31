@@ -10,6 +10,7 @@ struct Entrada {
 	bool down = false;
 	bool jump_pressed = false;
 	bool jump_held = false;
+	bool swap_pressed = false;
 };
 
 } // namespace cosmic

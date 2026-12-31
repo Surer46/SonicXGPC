@@ -7,26 +7,43 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(COSMIC_TERCEROS "" CACHE PATH "Carpeta con godot-cpp")
 set(COSMIC_GENERADO "" CACHE PATH "Carpeta con constantes.h")
 
-# Núcleo: sin Godot.
-add_library(cosmic_nucleo STATIC nucleo/md_trig.cpp nucleo/terreno.cpp nucleo/sensores.cpp
-	nucleo/superficie.cpp nucleo/jugador_terreno.cpp nucleo/pista.cpp nucleo/velocidades.cpp
-	nucleo/movimiento_suelo.cpp nucleo/movimiento_rodar.cpp nucleo/movimiento_aire.cpp)
+# Núcleo: sin Godot. Todo .cpp de nucleo/ y sus subcarpetas entra solo.
+file(GLOB_RECURSE fuentes_nucleo CONFIGURE_DEPENDS nucleo/*.cpp)
+add_library(cosmic_nucleo STATIC ${fuentes_nucleo})
 target_include_directories(cosmic_nucleo PUBLIC nucleo ${COSMIC_GENERADO})
 target_compile_options(cosmic_nucleo PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
 
 if(NOT ANDROID)
 	enable_testing()
-	foreach(prueba md_trig terreno jugador_terreno movimiento)
-		add_executable(prueba_${prueba} pruebas/prueba_${prueba}.cpp)
-		target_link_libraries(prueba_${prueba} PRIVATE cosmic_nucleo)
-		target_link_options(prueba_${prueba} PRIVATE -static)
-	endforeach()
-	# Los datos los vuelca el juego en cada corrida (herramientas/vuelca_*.gd).
-	add_test(NAME md_trig COMMAND prueba_md_trig ${COSMIC_GENERADO}/datos/md_trig.txt)
-	foreach(acto ff1 ff2 pp1 pp2 ww1 ww2)
-		add_test(NAME terreno_${acto} COMMAND prueba_terreno ${COSMIC_GENERADO}/datos/terreno_${acto}.bin)
-		add_test(NAME jugador_terreno_${acto} COMMAND prueba_jugador_terreno ${COSMIC_GENERADO}/datos/jugador_${acto}.bin)
-		add_test(NAME movimiento_${acto} COMMAND prueba_movimiento ${COSMIC_GENERADO}/datos/movimiento_${acto}.bin)
+	# Cada pruebas/prueba_<nombre>.cpp es un programa y sus pruebas de CTest. Los
+	# datos los vuelca el juego en cada corrida (herramientas/vuelca_*.gd). Por
+	# defecto lee <nombre>_<acto>.bin, una prueba por acto; una línea
+	# "// ctest-datos: <archivo>" en el .cpp cambia el nombre, y sin {acto} es una
+	# sola prueba.
+	set(actos ff1 ff2 pp1 pp2 ww1 ww2)
+	add_custom_target(pruebas)
+	file(GLOB fuentes_prueba CONFIGURE_DEPENDS pruebas/prueba_*.cpp)
+	foreach(fuente ${fuentes_prueba})
+		get_filename_component(programa ${fuente} NAME_WE)
+		string(REGEX REPLACE "^prueba_" "" nombre ${programa})
+		add_executable(${programa} ${fuente})
+		target_link_libraries(${programa} PRIVATE cosmic_nucleo)
+		target_link_options(${programa} PRIVATE -static)
+		add_dependencies(pruebas ${programa})
+		set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${fuente})
+		set(datos "${nombre}_{acto}.bin")
+		file(STRINGS ${fuente} marca REGEX "^// ctest-datos: ")
+		if(marca)
+			string(REGEX REPLACE "^// ctest-datos: +" "" datos "${marca}")
+		endif()
+		if(datos MATCHES "{acto}")
+			foreach(acto ${actos})
+				string(REPLACE "{acto}" ${acto} archivo "${datos}")
+				add_test(NAME ${nombre}_${acto} COMMAND ${programa} ${COSMIC_GENERADO}/datos/${archivo})
+			endforeach()
+		else()
+			add_test(NAME ${nombre} COMMAND ${programa} ${COSMIC_GENERADO}/datos/${datos})
+		endif()
 	endforeach()
 endif()
 
