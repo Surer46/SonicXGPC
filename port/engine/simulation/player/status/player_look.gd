@@ -18,12 +18,17 @@ const C = preload("res://engine/physics_constants.gd")
 ## Obj01_Init (s2.asm: "move.w #0,(Sonic_Pos_Record_Index)" y 64 llamadas a
 ## Sonic_RecordPos). Se llama al colocar al jugador (aparecer o teletransporte).
 static func reset_pos_record(p: Player) -> void:
+	fill_pos_record(p, p.pixel_x(), p.pixel_y())
+	p.horiz_scroll_delay = 0
+
+
+## Todo el registro en (x, y), sin tocar el retraso de la cámara.
+static func fill_pos_record(p: Player, x: int, y: int) -> void:
 	p.pos_record.resize(C.POS_RECORD_ENTRIES * 2)
 	for i in C.POS_RECORD_ENTRIES:
-		p.pos_record[i * 2] = p.pixel_x()
-		p.pos_record[i * 2 + 1] = p.pixel_y()
+		p.pos_record[i * 2] = x
+		p.pos_record[i * 2 + 1] = y
 	p.pos_record_index = 0
-	p.horiz_scroll_delay = 0
 
 
 ## x del registro de hace n frames (0 = la de este frame). Solo válida

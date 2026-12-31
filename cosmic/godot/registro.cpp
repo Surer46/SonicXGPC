@@ -344,6 +344,7 @@ protected:
 	}
 
 public:
+	const cosmic::Mapa &datos() const { return mapa; }
 	bool load_cells(int64_t w, int64_t h, const PackedInt32Array &p, const PackedInt32Array &a, const PackedInt32Array &b) {
 		return mapa.cargar(w, h, copia(p), copia(a), copia(b));
 	}
@@ -508,10 +509,13 @@ public:
 	}
 };
 
+#include "registro_jugador.h"
+
 static void iniciar(ModuleInitializationLevel nivel) {
 	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) {
 		GDREGISTER_CLASS(CosmicTrig);
 		GDREGISTER_CLASS(CosmicTerrain);
+		GDREGISTER_CLASS(CosmicPlayer);
 	}
 }
 static void terminar(ModuleInitializationLevel) {}
