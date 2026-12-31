@@ -159,6 +159,8 @@ static func can_breathe(p: Player) -> bool:
 
 ## Toma aire de una burbuja grande (F12 #2199, #1106).
 static func breathe(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.RESPIRA) != CosmicOrders.NONE:
+		return
 	p.air_left = C.AIR_START
 	p._air_timer = C.AIR_SECOND_RELOAD
 	p._air_number_timer = 0

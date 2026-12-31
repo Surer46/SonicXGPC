@@ -1,6 +1,6 @@
 // Relación del jugador con el suelo, las paredes y el techo (player_terrain.gd).
-// Fuera quedan wall_sensor_rect, layer_switchers y el equilibrio sobre un
-// objeto, que dependen de objetos y siguen solo en GDScript.
+// Fuera quedan wall_sensor_rect (GDScript), y los cambiadores del mapa
+// (estado/cambiadores.h) y el equilibrio sobre un objeto (personajes/paso.cpp).
 #pragma once
 #include <cstdint>
 #include "cuerpo.h"

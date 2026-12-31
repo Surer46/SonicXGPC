@@ -7,9 +7,9 @@ Núcleo en C++ del motor de Sonic XG+ Classic. Godot 4.7.2 lo carga como GDExten
 | Carpeta | Qué hay |
 |---|---|
 | `nucleo/` | Cálculo en C++. No incluye nada de Godot. |
-| `nucleo/personajes/` | Habilidades de Sonic y Tails, el tick de cada modo (`tick.h`) y el tick entero del jugador (`paso.h`). |
+| `nucleo/personajes/` | Habilidades de Sonic y Tails, el tick de cada modo (`tick.h`), el tick entero del jugador (`paso.h`, `paso.cpp`) y sus funciones sueltas (`orden.cpp`). |
 | `nucleo/knuckles/` | Habilidades de Knuckles. |
-| `nucleo/estado/` | Salud, Super, agua, hielo, patineta, rampas, barras y cámara del jugador. |
+| `nucleo/estado/` | Salud, Super, agua, hielo, patineta, rampas, barras, cambiadores de capa y cámara del jugador. |
 | `godot/` | Capa delgada que ofrece el núcleo a GDScript. Sin cálculo. `registro.cpp` registra la trigonometría y el terreno (`CosmicTrig`, `CosmicTerrain`); `registro_jugador.h`, el jugador (`CosmicPlayer`). |
 | `pruebas/` | Programas de CTest: comparan el núcleo con lo que responde el juego. |
 | `herramientas/` | Generan las constantes y las tablas, y vuelcan los datos del juego. |
@@ -55,15 +55,18 @@ Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual c
 | Trigonometría (`md_trig.gd`) | Sí | No |
 | Terreno (`TileCollision`, `LevelCollisionMap`, `TileSensor`) | Sí | Sí |
 | Jugador sobre el terreno (`player/terrain/`, `PlayerGround.traction`) | Sí, menos `wall_sensor_rect`, `layer_switchers` y el equilibrio sobre un objeto | Sí (las 8 operaciones enteras: `angle_pos`, `check_walls_on_ground`, `can_stand`, `keep_center_out`, `runnable`, `curves_ahead`, `curves_to_floor`, `keep_on_track`) |
-| Suelo, rodar, salto y aire (`player_ground.gd`, `player_roll.gd`, `player_air.gd`) | Sí | Sí: `ground_step`, `roll_step`, `air_step` y `do_level_collision` (`player/moves/cosmic_moves.gd`). Siguen en GDScript las habilidades de cada personaje y, sueltas, `jump`, `check_spindash` y `reset_on_floor`: cruzar cuesta más de lo que ahorran |
+| Suelo, rodar, salto y aire (`player_ground.gd`, `player_roll.gd`, `player_air.gd`) | Sí | Sí: `ground_step`, `roll_step`, `air_step` y `do_level_collision` (`player/moves/cosmic_moves.gd`); `jump` y `reset_on_floor` sueltas, como órdenes |
 | Tick entero del jugador (`personajes/paso.h`) | Sí | Sí, los tres personajes: un cruce por tick (`player/moves/cosmic_tick.gd`) |
 | Habilidades de Sonic y escudos | Sí | Sí, dentro del tick |
 | Habilidades de Tails y Knuckles | Sí | Sí, dentro del tick |
-| Estado del jugador (`nucleo/estado/`) | Sí | Salud, Super, agua, hielo, cámara y patineta, dentro del tick. Rampas y barras, no |
+| Estado del jugador (`nucleo/estado/`) | Sí | Sí: salud, Super, agua, hielo, cámara, patineta, rampas, barras y cambiadores del mapa, dentro del tick |
+| Funciones sueltas que llaman los objetos | Sí | Sí: un cruce por llamada (`player/moves/cosmic_orders.gd`) |
 
-En el tick quedan en GDScript: leer y filtrar la entrada, las señales, los objetos del nivel, `try_ramp` (el corte `RAMPA`) y la pose de la patineta (`PlayerBoard.update_pose`, solo dibujo). Los ticks colgado o en una rampa, y los mapas con cambiadores de capa propios, siguen enteros por el GDScript.
+En el tick quedan en GDScript: leer y filtrar la entrada, las señales, los objetos del nivel y lo que es dibujo (la pose de la patineta, `PlayerBoard.choose_pose`). En los seis actos ningún tick sigue por el GDScript (`CosmicTick.script_ticks`, `test_a602`). Siguen por él las fichas que no son las tres, los jugadores sin mapa y una consulta de rampa que no sea `Level.find_ramp_entry` (con ella, el corte `RAMPA` sigue valiendo).
 
-El cruce se reparte en `player/moves/`: `cosmic_tick.gd` (lo común), `cosmic_sonic.gd`, `cosmic_tails.gd` y `cosmic_knuckles.gd` (el estado propio de cada uno) y `cosmic_events.gd` (sonidos, efectos y señales). El estado vive en `Player` y en la ficha del personaje: va y vuelve en cada tick. `CosmicPlayer` solo guarda los pasos de la subida al borde (`CLIMB_LEDGE_STEPS`), que recibe una vez.
+Las órdenes: `hurt`, `touch_chk_hurt`, `touch_chk_hurt2`, `kill`, `respawn`, `reset_abilities`, `freeze`, `breathe`, `grab_hang`, `grab_bar`, `board.mount`, `board.fall`, `board.start_trick`, `reset_on_floor`, `jump`, `land`, `start_rolling`, `start_rolling_on_surface`, `enter_roll_tunnel`, `exit_roll_tunnel`, `traction`, `wall_room` y `cancel_shield_move`. No cruzan las consultas (`can_be_hurt`, `can_breathe`, `hits_from_below`, `is_boosting`, `pose`, `solid_at`) ni las que solo asignan (`give_*`, `thaw`, `release_hang`, `stand_up`, los radios).
+
+El cruce se reparte en `player/moves/`: `cosmic_tick.gd` (lo común), `cosmic_orders.gd`, `cosmic_sonic.gd`, `cosmic_tails.gd` y `cosmic_knuckles.gd` (el estado propio de cada uno), `cosmic_level_data.gd` (rampas y cambiadores, que el terreno recibe una vez) y `cosmic_events.gd` (sonidos, efectos y señales). El estado vive en `Player` y en la ficha del personaje: va y vuelve en cada cruce. `CosmicPlayer` solo guarda los pasos de la subida al borde (`CLIMB_LEDGE_STEPS`), que recibe una vez.
 
 `player.step()` en la PC, depuración, 2026-12-31, mapa de prueba (suelo y pared), media en µs, solo los ticks en que ocurre lo que se mide:
 

@@ -507,6 +507,11 @@ func _restart_sound(sample: String) -> void:
 ## Estado de las habilidades como en un jugador recién creado (recarga del nivel
 ## y reaparición). No toca wall_edge_query: es el enlace con el Level.
 func reset_abilities() -> void:
+	if CosmicOrders.run(self, CosmicOrders.Kind.REINICIA) != CosmicOrders.NONE:
+		float_spin = false
+		held_still = false
+		board.pose = PlayerBoard.POSE_NONE
+		return
 	ramp = null
 	ramp_pos = 0
 	in_roll_tunnel = false
@@ -534,7 +539,8 @@ func exit_roll_tunnel() -> void:
 
 ## Los resortes terminan la habilidad de escudo en curso.
 func cancel_shield_move() -> void:
-	character.cancel()
+	if CosmicOrders.run(self, CosmicOrders.Kind.CANCELA) == CosmicOrders.NONE:
+		character.cancel()
 
 
 ## Colgado de una rueda o de una barra: no corre la física de movimiento.

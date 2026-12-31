@@ -24,6 +24,9 @@ static func grab_bar(p: Player, bar: HangBar) -> void:
 
 ## Estado común al agarrarse: en el aire, quieto y de pie.
 static func _hang(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.AGARRA) != CosmicOrders.NONE:
+		p.board.pose = PlayerBoard.POSE_NONE
+		return
 	p.board.reset()
 	p.character.reset(p)
 	p.grounded = false

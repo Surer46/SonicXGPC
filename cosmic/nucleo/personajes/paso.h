@@ -1,14 +1,18 @@
 // El tick entero de Player.step con el personaje dentro, para cruzar una sola
-// vez. Quien llama ya leyó y filtró la entrada. Quedan fuera los ticks colgado o
-// en una rampa, los cambiadores de capa del mapa y lo que solo es dibujo.
+// vez, y las funciones sueltas que llaman los objetos (Orden). Quien llama ya
+// leyó y filtró la entrada. Queda fuera lo que solo es dibujo.
 #pragma once
 #include <cstdint>
 #include <vector>
 #include "estado/agua.h"
+#include "estado/barra.h"
+#include "estado/cambiadores.h"
 #include "estado/hielo.h"
 #include "estado/mirada.h"
+#include "estado/rampas.h"
 #include "estado/salud.h"
 #include "estado/super.h"
+#include "estado/tabla.h"
 #include "personajes/tick.h"
 
 namespace cosmic {
@@ -21,6 +25,9 @@ struct Estado {
 	estado::EstadoAgua agua;
 	estado::EstadoHielo hielo;
 	estado::Mirada mirada; // solo sesgo, retraso y look_moves_camera
+	estado::EstadoRampa rampa; // indice -2: en una pieza que el núcleo no tiene
+	estado::EstadoBarra barra; // bar_id 0: colgado; quién lo sujeta es de quien llama
+	estado::EstadoTabla tabla;
 	bool bar_spin = false;
 	bool sliding = false;
 	int64_t breathing_ticks = 0; // lo descuenta este tick
@@ -44,6 +51,13 @@ struct Mundo {
 	bool hay_objeto = false;
 	int64_t objeto_x = 0;
 	int64_t objeto_ancho = 0;
+	// Las piezas del nivel. nullptr: la consulta de entrada es de quien llama
+	// (corte RAMPA).
+	const std::vector<estado::RampaDatos> *rampas = nullptr;
+	// Cambiadores del mapa y si el jugador estaba dentro de cada uno. nullptr: no
+	// los usa.
+	const std::vector<estado::Cambiador> *cambiadores = nullptr;
+	std::vector<uint8_t> *dentro = nullptr;
 };
 
 // Los avisos de movimiento (Aviso) van con este número sumado; los de estado
@@ -67,6 +81,7 @@ struct Vuelta {
 	bool registra = false; // Sonic_RecordPos con (registro_x, registro_y)
 	int64_t registro_x = 0;
 	int64_t registro_y = 0;
+	int64_t resultado = 0; // de una Orden
 };
 
 // d y a llegan con lo de fuera; el tick los pone al día según cambia el estado.
@@ -74,5 +89,36 @@ struct Vuelta {
 // SIN_RAMPA o EN_RAMPA y el mismo Tramo.
 Vuelta paso_jugador(Personaje &quien, const Mapa &mapa, Cuerpo &c, const Entrada &e, Ajustes a, Datos d,
 		Estado &s, const Mundo &w, Tramo &tr, Entrar entrar);
+
+// Las funciones sueltas del jugador. El mismo orden que Kind en
+// port/engine/simulation/player/moves/cosmic_orders.gd. Entre paréntesis, los
+// argumentos p y q.
+enum class Orden : int64_t {
+	HIERE, // PlayerHealth.hurt (x de quien daña)
+	TOCA_HIERE, // touch_chk_hurt (x); resultado: hubo golpe
+	TOCA_HIERE2, // touch_chk_hurt2 (x); resultado: hubo golpe
+	MATA, // kill
+	REAPARECE, // respawn (x, y)
+	REINICIA, // Player.reset_abilities
+	CONGELA, // PlayerFreeze.freeze
+	RESPIRA, // PlayerWater.breathe
+	AGARRA, // grab_hang y grab_bar: quien llama ya apuntó de qué cuelga
+	MONTA, // board.mount
+	CAE_TABLA, // board.fall; resultado: cayó
+	TRUCO, // board.start_trick
+	POSA, // reset_on_floor
+	SALTA, // PlayerAir.jump; resultado: saltó
+	ATERRIZA, // PlayerAir.land (distancia, ángulo)
+	RUEDA, // start_rolling
+	RUEDA_EN_SUPERFICIE, // start_rolling_on_surface
+	ENTRA_TUNEL, // enter_roll_tunnel
+	SALE_TUNEL, // exit_roll_tunnel
+	TRACCION, // PlayerGround.traction
+	SITIO_PARED, // PlayerTerrain.wall_room (dirección); resultado: la distancia
+	CANCELA, // character.cancel
+};
+
+Vuelta orden_jugador(Personaje &quien, const Mapa &mapa, Cuerpo &c, const Entrada &e, Ajustes a, Datos d,
+		Estado &s, const Mundo &w, Orden cual, int64_t p, int64_t q);
 
 } // namespace cosmic

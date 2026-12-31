@@ -42,6 +42,8 @@ static func _presenting(p: Player) -> bool:
 ## null en pruebas sin nivel) recibe los anillos perdidos (Obj37). Con escudo
 ## se pierde el escudo y no los anillos; sin anillos ni escudo, KillCharacter.
 static func hurt(p: Player, src_x: int, level: Level) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.HIERE, src_x, 0, level) != CosmicOrders.NONE:
+		return
 	if p.dead or p.hurt or p.super_form.active or _presenting(p):
 		return
 	if p.frozen:
@@ -77,6 +79,9 @@ static func hurt(p: Player, src_x: int, level: Level) -> void:
 ## paso vertical ("y_pos -= y_vel << 8") y llama a HurtCharacter. Devuelve
 ## true si hubo golpe.
 static func touch_chk_hurt2(p: Player, src_x: int, level: Level) -> bool:
+	var crossed := CosmicOrders.run(p, CosmicOrders.Kind.TOCA_HIERE2, src_x, 0, level)
+	if crossed != CosmicOrders.NONE:
+		return crossed != 0
 	if not can_be_hurt(p):
 		return false
 	p.y_sub -= p.ysp
@@ -87,8 +92,12 @@ static func touch_chk_hurt2(p: Player, src_x: int, level: Level) -> bool:
 ## Touch_ChkHurt (monitor de Eggman): como touch_chk_hurt2 sin deshacer el
 ## paso vertical. Sin verificar contra s2.asm (ver entrega A7).
 static func touch_chk_hurt(p: Player, src_x: int, level: Level) -> bool:
+	# Los objetos preguntan en cada contacto: sin golpe posible, no se cruza.
 	if not can_be_hurt(p):
 		return false
+	var crossed := CosmicOrders.run(p, CosmicOrders.Kind.TOCA_HIERE, src_x, 0, level)
+	if crossed != CosmicOrders.NONE:
+		return crossed != 0
 	hurt(p, src_x, level)
 	return true
 
@@ -97,6 +106,8 @@ static func touch_chk_hurt(p: Player, src_x: int, level: Level) -> bool:
 ## rutina 6, Sonic_ResetOnFloor_Part2, en el aire, y_vel = -$700, x_vel = 0,
 ## inertia = 0. El resto del modo del jugador sigue corriendo ese frame.
 static func kill(p: Player) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.MATA) != CosmicOrders.NONE:
+		return
 	if p.dead or _presenting(p):
 		return
 	p.shield = SHIELD_NONE
@@ -164,6 +175,15 @@ static func give_feather(p: Player) -> void:
 ## Reaparece en (x, y) tras Obj01_Gone, como un jugador recién creado: sin
 ## anillos, escudo, timers ni velocidad. Conserva las vidas.
 static func respawn(p: Player, x: int, y: int) -> void:
+	if CosmicOrders.run(p, CosmicOrders.Kind.REAPARECE, x, y) != CosmicOrders.NONE:
+		# Lo que no es cálculo: la marca de Time Over, el dibujo y la cámara.
+		p.time_over = false
+		p.float_spin = false
+		p.held_still = false
+		p.board.pose = PlayerBoard.POSE_NONE
+		p.reset_pos_record()
+		p.sync_position()
+		return
 	p.dead = false
 	p.gone = false
 	p.hurt = false

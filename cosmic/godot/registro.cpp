@@ -3,6 +3,8 @@
 #include "md_trig.h"
 #include "movimiento_aire.h"
 #include "movimiento_rodar.h"
+#include "estado/cambiadores.h"
+#include "estado/rampas.h"
 #include "movimiento_suelo.h"
 #include "pista.h"
 #include "superficie.h"
@@ -307,6 +309,12 @@ class CosmicTerrain : public RefCounted {
 	GDCLASS(CosmicTerrain, RefCounted)
 
 	cosmic::Mapa mapa;
+	// Las piezas del nivel y los cambiadores del mapa, que llegan una vez. La
+	// clave dice a quien llama si ya están.
+	std::vector<cosmic::estado::RampaDatos> piezas;
+	std::vector<cosmic::estado::Cambiador> lista_cambiadores;
+	int64_t clave_piezas = -1;
+	int64_t clave_cambiadores = -1;
 
 	static std::vector<int32_t> copia(const PackedInt32Array &a) {
 		return std::vector<int32_t>(a.ptr(), a.ptr() + a.size());
@@ -321,6 +329,10 @@ class CosmicTerrain : public RefCounted {
 
 protected:
 	static void _bind_methods() {
+		ClassDB::bind_method(D_METHOD("pon_rampas", "clave", "datos"), &CosmicTerrain::pon_rampas);
+		ClassDB::bind_method(D_METHOD("rampas_clave"), &CosmicTerrain::rampas_clave);
+		ClassDB::bind_method(D_METHOD("pon_cambiadores", "clave", "datos"), &CosmicTerrain::pon_cambiadores);
+		ClassDB::bind_method(D_METHOD("cambiadores_clave"), &CosmicTerrain::cambiadores_clave);
 		ClassDB::bind_method(D_METHOD("load_cells", "width", "height", "palette", "cells_a", "cells_b"), &CosmicTerrain::load_cells);
 		ClassDB::bind_method(D_METHOD("set_cell", "layer", "cx", "cy", "tile_index"), &CosmicTerrain::set_cell);
 		ClassDB::bind_method(D_METHOD("add_tile", "heights", "widths", "angle", "solidity"), &CosmicTerrain::add_tile);
@@ -347,6 +359,40 @@ protected:
 
 public:
 	const cosmic::Mapa &datos() const { return mapa; }
+	const std::vector<cosmic::estado::RampaDatos> &rampas() const { return piezas; }
+	const std::vector<cosmic::estado::Cambiador> &cambiadores() const { return lista_cambiadores; }
+	int64_t rampas_clave() const { return clave_piezas; }
+	int64_t cambiadores_clave() const { return clave_cambiadores; }
+	// Por pieza: tipo, anterior, siguiente, n y n valores de x, y, arco y ángulo.
+	void pon_rampas(int64_t clave, const PackedInt32Array &datos_piezas) {
+		piezas.clear();
+		clave_piezas = clave;
+		const int32_t *p = datos_piezas.ptr();
+		int64_t i = 0;
+		while (i + 4 <= datos_piezas.size() && i + 4 + 4 * int64_t{ p[i + 3] } <= datos_piezas.size()) {
+			cosmic::estado::RampaDatos r;
+			r.tipo = static_cast<cosmic::estado::TipoRampa>(p[i]);
+			r.indice_prev = p[i + 1];
+			r.indice_next = p[i + 2];
+			const int64_t n = p[i + 3];
+			i += 4;
+			r.xs.assign(p + i, p + i + n);
+			r.ys.assign(p + i + n, p + i + 2 * n);
+			r.cum.assign(p + i + 2 * n, p + i + 3 * n);
+			r.angles.assign(p + i + 3 * n, p + i + 4 * n);
+			i += 4 * n;
+			piezas.push_back(std::move(r));
+		}
+	}
+	// Por cambiador: x, y, ancho, alto y tipo.
+	void pon_cambiadores(int64_t clave, const PackedInt32Array &datos_cambiadores) {
+		lista_cambiadores.clear();
+		clave_cambiadores = clave;
+		for (int64_t i = 0; i + 4 < datos_cambiadores.size(); i += 5) {
+			lista_cambiadores.push_back({ datos_cambiadores[i], datos_cambiadores[i + 1], datos_cambiadores[i + 2],
+					datos_cambiadores[i + 3], static_cast<cosmic::estado::TipoCambiador>(datos_cambiadores[i + 4]) });
+		}
+	}
 	bool load_cells(int64_t w, int64_t h, const PackedInt32Array &p, const PackedInt32Array &a, const PackedInt32Array &b) {
 		return mapa.cargar(w, h, copia(p), copia(a), copia(b));
 	}

@@ -2,13 +2,14 @@ class_name CosmicTick
 extends RefCounted
 ## El tick del jugador en Cosmic Engine: todo lo que hace Player.step() después
 ## de leer la entrada, en un solo cruce (cosmic/nucleo/personajes/paso.h). El
-## estado sigue en Player y en la ficha del personaje: va y vuelve en cada tick.
-## Aquí va lo común a los tres; lo propio de cada uno, en CosmicSonic,
-## CosmicTails y CosmicKnuckles, y lo que suena o se señala, en CosmicEvents.
-## Quedan aquí los objetos, las rampas y lo que solo es dibujo.
+## estado sigue en Player y en la ficha del personaje: va y vuelve en cada cruce
+## (también en las funciones sueltas, CosmicOrders). Aquí va lo común a los tres;
+## lo propio de cada uno, en CosmicSonic, CosmicTails y CosmicKnuckles, lo que
+## llega una vez, en CosmicLevelData, y lo que suena o se señala, en
+## CosmicEvents. Quedan aquí los objetos y lo que solo es dibujo.
 ##
-## Siguen por el GDScript los ticks colgado o en una rampa, los mapas con
-## cambiadores de capa propios y las fichas que no son las tres.
+## Siguen por el GDScript las fichas que no son las tres, los jugadores sin mapa
+## y los que van en una pieza que su nivel no tiene (consultas de rampa propias).
 
 const C = preload("res://engine/physics_constants.gd")
 const PLAYER_CLASS := &"CosmicPlayer"
@@ -51,6 +52,13 @@ enum Field {
 	PARPADEO,
 	DESDE_X,
 	DESDE_Y,
+	RAMPA,
+	RAMPA_POS,
+	COLGADO,
+	TABLA_MONTADA,
+	TABLA_CAIDO,
+	TABLA_SOLTADA,
+	TABLA_TRUCO,
 	QUIEN,
 	PRESENTANDO,
 	BORDE_VISTA,
@@ -65,6 +73,7 @@ enum Field {
 	OBJETO_ANCHO,
 	CAMARA_ARRIBA,
 	TICK,
+	RAMPAS_PROPIAS,
 	TOTAL,
 }
 ## cosmic::Entrar.
@@ -78,50 +87,64 @@ const BLOCK: int = CosmicBody.Field.AVISOS + 16 + 9
 const RECORD_SIZE := 4
 
 static var _available := ClassDB.class_exists(PLAYER_CLASS)
+## Ticks que han seguido por el GDScript (las pruebas exigen cero en los actos).
+static var script_ticks := 0
 
 
 ## Avanza el tick desde que Player.step() ya tiene la entrada. false, sin tocar
 ## nada: sigue el GDScript.
 static func step(p: Player, input: InputState) -> bool:
-	if p.ramp != null or p.is_hanging() or p.collision_map == null or not _available:
-		return false
-	var who := p.character
-	var own := _own(who)
-	if own == null:
-		return false
-	if p.use_map_switchers and p.collision_map.switcher_count() > 0:
+	var own := prepare(p)
+	var level := CosmicLevelData.ramp_level(p)
+	# Con una consulta de rampa propia, la pieza solo la conoce el GDScript.
+	if own == null or (p.ramp != null and CosmicLevelData.ramp_index(p, level) < 0):
+		script_ticks += 1
 		return false
 	var terrain := p.collision_map.native_terrain()
-	if terrain == null:
-		return false
-	if who.native_tick == null:
-		who.native_tick = ClassDB.instantiate(PLAYER_CLASS)
-		who.native_state.resize(Field.TOTAL + own.SIZE)
-		own.prepare(who.native_tick)
+	if level != null:
+		CosmicLevelData.load_ramps(terrain, level)
+	var inside := CosmicLevelData.switchers(p, terrain)
+	var who := p.character
 	var state := who.native_state
-	_pack(p, who, input, state)
-	own.pack(p, who, input, state, Field.TOTAL)
+	pack(p, who, own, input, state, level)
 	var bits := CosmicMoves.bits(input)
 	var out := PackedInt64Array()
 	var enter := Enter.INICIO
 	while true:
 		out = who.native_tick.paso(terrain, CosmicBody.pack_moves(p), state, bits,
-				CosmicMoves.settings(p), enter, out)
-		_apply(p, who, own, input, out)
+				CosmicMoves.settings(p), enter, out, inside)
+		var end := apply(p, who, own, input, out, level)
+		for i in inside.size():
+			p._switcher_inside[i] = out[end + i]
 		if out[CosmicBody.Field.CORTE] != Leave.RAMPA:
 			break
+		# Consulta de rampa propia: la atiende el GDScript.
 		enter = Enter.EN_RAMPA if PlayerRamps.try_ramp(p) else Enter.SIN_RAMPA
-		_pack(p, who, input, state)
-		own.pack(p, who, input, state, Field.TOTAL)
+		pack(p, who, own, input, state, level)
 		state[Field.DESDE_X] = out[BLOCK + Field.DESDE_X]
 		state[Field.DESDE_Y] = out[BLOCK + Field.DESDE_Y]
 	# Solo dibujo.
 	if out[CosmicBody.Field.CORTE] != Leave.RUTINA:
-		p.board.update_pose(p)
+		p.board.choose_pose(p)
 	p._drop_float_spin()
 	p.sync_position()
 	p.frame_count += 1
 	return true
+
+
+## El guion del estado propio de p, con su CosmicPlayer listo. null: no cruza.
+static func prepare(p: Player) -> GDScript:
+	if p.collision_map == null or not _available:
+		return null
+	var who := p.character
+	var own := _own(who)
+	if own == null or p.collision_map.native_terrain() == null:
+		return null
+	if who.native_tick == null:
+		who.native_tick = ClassDB.instantiate(PLAYER_CLASS)
+		who.native_state.resize(Field.TOTAL + own.SIZE)
+		own.prepare(who.native_tick)
+	return own
 
 
 ## El guion del estado propio de who; null: su ficha no cruza. Las subclases de
@@ -137,7 +160,9 @@ static func _own(who: CharacterMoves) -> GDScript:
 	return null
 
 
-static func _pack(p: Player, who: CharacterMoves, input: InputState, b: PackedInt64Array) -> void:
+## El bloque común y el del personaje en b. level: el de ramp_level().
+static func pack(p: Player, who: CharacterMoves, own: GDScript, input: InputState, b: PackedInt64Array,
+		level: Level) -> void:
 	b[Field.HERIDO] = int(p.hurt)
 	b[Field.MUERTO] = int(p.dead)
 	b[Field.FUERA] = int(p.gone)
@@ -173,9 +198,17 @@ static func _pack(p: Player, who: CharacterMoves, input: InputState, b: PackedIn
 	b[Field.RESPIRANDO] = p.breathing_ticks
 	b[Field.PARPADEO] = p.blink_time
 	# DESDE_X y DESDE_Y los pone el núcleo al empezar el tick.
+	b[Field.RAMPA] = CosmicLevelData.ramp_index(p, level)
+	b[Field.RAMPA_POS] = p.ramp_pos
+	b[Field.COLGADO] = int(p.is_hanging())
+	var board := p.board
+	b[Field.TABLA_MONTADA] = int(board.riding)
+	b[Field.TABLA_CAIDO] = int(board.fell)
+	b[Field.TABLA_SOLTADA] = int(board.dropped)
+	b[Field.TABLA_TRUCO] = board.trick_ticks
 	b[Field.QUIEN] = who.id
-	var level := p.get_parent() as Level
-	b[Field.PRESENTANDO] = int(level != null and level.presenting)
+	var parent := p.get_parent() as Level
+	b[Field.PRESENTANDO] = int(parent != null and parent.presenting)
 	b[Field.BORDE_VISTA] = p.death_view_bottom
 	b[Field.SUPER_PERMITIDO] = int(p.super_allowed)
 	b[Field.CONTROL_QUITADO] = int(p.control_locked)
@@ -190,25 +223,32 @@ static func _pack(p: Player, who: CharacterMoves, input: InputState, b: PackedIn
 	b[Field.OBJETO_ANCHO] = obj.width_pixels if obj != null else 0
 	b[Field.CAMARA_ARRIBA] = p.camera_top
 	b[Field.TICK] = p.frame_count
+	b[Field.RAMPAS_PROPIAS] = int(level != null)
+	own.pack(p, who, input, b, Field.TOTAL)
 
 
 ## Copia la vuelta, luego emite los sucesos en orden y apunta el registro.
-static func _apply(p: Player, who: CharacterMoves, own: GDScript, input: InputState, out: PackedInt64Array) -> void:
+## level: el de ramp_level(); spill: el que recibe los anillos perdidos. Devuelve
+## dónde acaban los sucesos.
+static func apply(p: Player, who: CharacterMoves, own: GDScript, input: InputState, out: PackedInt64Array,
+		level: Level, spill: Level = null) -> int:
 	CosmicBody.write_moves(p, out)
 	p.on_object = out[CosmicBody.Field.ON_OBJECT] != 0
-	_write(p, out)
+	p.collision_layer_index = out[CosmicBody.Field.CAPA]
+	_write(p, out, level)
 	own.write(p, who, out, BLOCK + Field.TOTAL)
 	var record: int = BLOCK + who.native_state.size()
 	var count := out[record + 3]
 	var at := record + RECORD_SIZE
 	for i in count:
-		CosmicEvents.dispatch(p, input, out, at)
+		CosmicEvents.dispatch(p, input, out, at, spill)
 		at += CosmicEvents.SIZE
 	if out[record] != 0:
 		PlayerLook.record_at(p, out[record + 1], out[record + 2])
+	return at
 
 
-static func _write(p: Player, out: PackedInt64Array) -> void:
+static func _write(p: Player, out: PackedInt64Array, level: Level) -> void:
 	p.mirroring_state = true
 	p.drowning = out[BLOCK + Field.AHOGANDOSE] != 0
 	p.hurt = out[BLOCK + Field.HERIDO] != 0
@@ -244,3 +284,16 @@ static func _write(p: Player, out: PackedInt64Array) -> void:
 	p.sliding = out[BLOCK + Field.ARRASTRADO] != 0
 	p.breathing_ticks = out[BLOCK + Field.RESPIRANDO]
 	p.blink_time = out[BLOCK + Field.PARPADEO]
+	var ramp := out[BLOCK + Field.RAMPA]
+	p.ramp_pos = out[BLOCK + Field.RAMPA_POS]
+	if ramp == -1:
+		p.ramp = null
+	elif ramp >= 0:
+		p.ramp = level.ramps[ramp]
+	if out[BLOCK + Field.COLGADO] == 0 and p.is_hanging():
+		PlayerHang.release_hang(p)
+	var board := p.board
+	board.riding = out[BLOCK + Field.TABLA_MONTADA] != 0
+	board.fell = out[BLOCK + Field.TABLA_CAIDO] != 0
+	board.dropped = out[BLOCK + Field.TABLA_SOLTADA] != 0
+	board.trick_ticks = out[BLOCK + Field.TABLA_TRUCO]

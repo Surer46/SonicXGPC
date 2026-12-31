@@ -96,7 +96,75 @@ void paso_sacacorchos(const Mapa &mapa, Cuerpo &c, const Entrada &e, const Ajust
 	}
 }
 
+// CorkscrewRamp.entry_for: la distancia sobre la trayectoria, o -1.
+int64_t rampa_entrada(const Cuerpo &c, const RampaDatos &r) {
+	const int64_t puntos = static_cast<int64_t>(r.xs.size());
+	const int64_t radius = c.height_radius + 1;
+	int64_t along = -1;
+	if (r.tipo == TipoRampa::CORKSCREW_COLLISION) {
+		if (!r.acepta(c.gsp)) {
+			return -1;
+		}
+		if (((c.ground_angle + constantes::ANGLE_QUADRANT_ROUND) & constantes::ANGLE_QUADRANT_MASK) != 0) {
+			return -1;
+		}
+		along = c.pixel_x() - r.xs.front();
+		if (c.gsp >= 0) {
+			if (along < 0 || along >= puntos - 1) {
+				return -1;
+			}
+		} else if (along <= 0 || along > puntos - 1) {
+			return -1;
+		}
+		if (std::llabs(c.pixel_y() - (r.ys[static_cast<std::size_t>(along)] - radius)) > constantes::RAMP_ENTRY_TOLERANCE) {
+			return -1;
+		}
+		return std::clamp(c.x_sub - (r.xs.front() << constantes::SUBPIXEL_SHIFT), int64_t{ 0 }, r.longitud_horizontal());
+	}
+	int64_t wall = 0;
+	int64_t side = 0;
+	if (r.tipo == TipoRampa::SPEED_RAMP && c.gsp > 0) {
+		wall = constantes::RAMP_RIGHT_WALL_ANGLE;
+		side = -1;
+		along = r.ys.front() - c.pixel_y();
+	} else if (r.tipo == TipoRampa::SPEED_RAMP_MIRROR && c.gsp < 0) {
+		wall = constantes::RAMP_LEFT_WALL_ANGLE;
+		side = 1;
+		along = c.pixel_y() - r.ys.front();
+	} else {
+		return -1;
+	}
+	if (std::llabs(((c.ground_angle - wall + constantes::ANGLE_HALF_TURN) & 0xFF) - constantes::ANGLE_HALF_TURN)
+			> constantes::RAMP_WALL_ANGLE_SPREAD) {
+		return -1;
+	}
+	if (along < 0 || along >= puntos - 1) {
+		return -1;
+	}
+	// Solo por el extremo que toca el terreno.
+	const int64_t from_ground = r.tipo == TipoRampa::SPEED_RAMP ? along : puntos - 1 - along;
+	if (from_ground > puntos / constantes::RAMP_SIDE_ENTRY_DIVISOR || from_ground == 0) {
+		return -1;
+	}
+	if (std::llabs(c.pixel_x() - (r.xs[static_cast<std::size_t>(along)] + side * radius)) > constantes::RAMP_ENTRY_TOLERANCE) {
+		return -1;
+	}
+	return r.cum[static_cast<std::size_t>(along)];
+}
+
 } // namespace
+
+bool rampa_busca(const Cuerpo &c, const std::vector<RampaDatos> &rampas, int32_t &indice, int64_t &pos) {
+	for (std::size_t i = 0; i < rampas.size(); i++) {
+		const int64_t s = rampa_entrada(c, rampas[i]);
+		if (s >= 0) {
+			indice = static_cast<int32_t>(i);
+			pos = s;
+			return true;
+		}
+	}
+	return false;
+}
 
 bool RampaDatos::es_sacacorchos_horizontal() const {
 	return tipo == TipoRampa::CORKSCREW_COLLISION;
