@@ -43,6 +43,9 @@ var boss_offset_y := 0
 ## A19a (#1769, "- fangstart B"): píxeles que la vista sube además en la arena de Fang. Va
 ## aparte de boss_offset_y porque ActEnd reescribe aquel en cada tick.
 var arena_offset_y := 0
+## A573: píxeles que un objeto del nivel (un ascensor) sube además la vista. Su dueño lo
+## escribe en cada tick; recolocar la cámara lo pone a 0.
+var object_offset_y := 0
 ## Cámara de Sonic CD (A344): se adelanta al ir rápido, como en el original. La
 ## enciende quien monta el acto; apagada (replays y pruebas) es la de Sonic 2.
 var speed_lead := false
@@ -110,6 +113,7 @@ func set_limits_from_map(map_w: int, map_h: int) -> void:
 	_inset_x = 0
 	boss_offset_y = 0
 	arena_offset_y = 0
+	object_offset_y = 0
 
 
 ## A275 (Scroll_lock de S3, loc_123AA): con el target muerto la vista se queda quieta:
@@ -223,16 +227,20 @@ func unlock_y() -> void:
 	max_y = _map_max_y
 
 
-## Y que se dibuja: cam_y menos los desplazamientos de las cámaras de jefe.
+## Y que se dibuja: cam_y menos los desplazamientos (jefes y objetos).
 ## A275: con el target muerto, la que había.
 func view_y() -> int:
 	if is_target_down():
 		return _held_view_y
-	return cam_y - boss_offset_y - arena_offset_y
+	return _offset_view_y()
+
+
+func _offset_view_y() -> int:
+	return cam_y - boss_offset_y - arena_offset_y - object_offset_y
 
 
 func _hold_view() -> void:
-	_held_view_y = cam_y - boss_offset_y - arena_offset_y
+	_held_view_y = _offset_view_y()
 
 
 ## Coloca la cámara sobre el target como LevelSizeLoad (s2.asm L14837):
@@ -249,6 +257,7 @@ func reset_to_target() -> void:
 	cam_x = mini(maxi(t.x - s.x / 2, 0), max_x + _inset_x)
 	cam_y = mini(maxi(t.y - (s.y / 2 - C.CAMERA_Y_BIAS_OFFSET), 0), max_y)
 	_lead = 0
+	object_offset_y = 0
 	_hold_view()
 	_apply()
 
