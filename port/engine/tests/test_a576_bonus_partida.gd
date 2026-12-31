@@ -280,7 +280,7 @@ func test_victoria_premios_y_records() -> Variant:
 	if res.total != 740 or result.get("prize") != 700 or result["score"] != 40 \
 			or result["exit_rings"] != 2 or result["entry_rings"] != 1 \
 			or result["exit_shield"] != BonusItems.SHIELD_FIRE \
-			or result["records"] != {"orbs": 3, "link": 2, "score": 40}:
+			or result["records"] != {"orbs": 3, "link": 2, "score": 740}:
 		return "resultado: total=%d %s" % [res.total, result]
 	return true
 

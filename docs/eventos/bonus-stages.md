@@ -186,6 +186,8 @@ y += sin(a) * v      (y crece hacia abajo: a = 0 derecha, 90 abajo)
 - El sprite se rota `−a` (B1 #23).
 - Sin daño de jefe, ahogo ni muerte normal: el único castigo es el de la tabla 2.1.
 - Cámara: sigue al jugador con límites (objeto `Master_Camera`, común a los actos). Propio de la fase: adelanto horizontal de ±50 px, que crece 1 por tick con rumbo horizontal y `v > 3` y vuelve a 0 (B1 #56–#61, #1996), y un desplazamiento vertical `sin(a) * 20` (B1 #1997).
+  - Dentro del área, `Master_Camera` sigue la posición del jugador (`Player_MovementValues` X/Y, que B1 #23 avanza cada tick; #1990) y el frame se centra en ella más el adelanto (`SpecialValues` M, #1996) y el seno (#1997). El adelanto genérico de `Master_Camera` (±100, #1980–#1989) no actúa: #23 deja a 0 la velocidad que lo dispara, así que vuelve a 0.
+  - Port (`bonus_camera.gd`): centro en el `target` más adelanto y seno, recortado al frame.
 
 **Rumbo** (usado por los aros): «horizontal» si `a < 60`, `a > 300` o `120 < a < 240`; «vertical» en `60..120` y `240..300` (B1 #41–#45). El signo horizontal es +1 si `a < 90` o `a > 270` y −1 si `90 < a < 270` (B1 #46–#48).
 
@@ -239,7 +241,11 @@ Además cada fase tiene un `Active 77`. A los `Active 14/71/72/75/77/83/84` no s
 | `hp1.2` | 0.8 | 0.8 | |
 | `hp1. 3` | 0.7 | 0.7 | |
 
-B2–B7 tienen instancias `Level_Parallax_Piece` dentro del frame y B1 no. El contador `background` (1 en cada tick, B1 #23) oculta un juego de capas y muestra el otro (B1 #2413, #2414); cuál se ve queda SIN CONFIRMAR, lo mismo que las imágenes de cada capa. Hay que comprobarlo con el juego original.
+B2–B7 tienen instancias `Level_Parallax_Piece` dentro del frame y B1 no. **Se ven las capas `hp`.** El contador `background` vale 1 en cada tick (B1 #23) y con 1 se muestran las `hp1.*` y se ocultan las `Level_Parallax_Piece` (B1 #2414; con 0, al revés, #2413; la misma regla que en `wood-works.md` y `peak-panic.md`). Solo `outside` lo pondría a 0 (B1 #2416) y todas sus instancias, como las de `inside`, caen fuera del frame.
+
+Port (`bonus_background.gd`): las capas `hp` de `stages.json` se repiten hasta cubrir la vista (también 20:9), sin reflejar ni estirar.
+
+**Port, vista (`bonus_view.gd`):** las partículas de los orbes (`GreenOrb` 2–8) no están exportadas; se usa la imagen del objeto recogido al 35 %.
 
 **Propio de una sola fase:** B3 usa otros nombres para escudos y vida; B6 restaura la puntuación al fallar; B4 es más alta y empieza más abajo.
 
