@@ -77,9 +77,17 @@ No hay meta.
 | Tiempo, sin cuota | Tiempo a 0, combo terminado y `blueorbs < finalmaskbonustime 2` | Fallo, con `S3K_B2` y rótulo `Active 81` | B1 #129, #103, #104 |
 | Tiempo, con cuota | Igual, con `blueorbs >= finalmaskbonustime 2` | Victoria, con `S3K_6A` | B1 #130 |
 
-**Fallo** (B1 #99–#104): a los 10 ticks, destello blanco y `S3K_6A`; después de 38 se restauran escudo y anillos de entrada; después de 40, y cuando termina el sonido, salta a `GlobalVal(25:Z)`. Si fue por tiempo, hay 50 ticks más de espera. No se guardan récords.
+**Fallo** (B1 #99–#104): a los 10 ticks, destello blanco y `S3K_6A`; después de 38 se restauran escudo y anillos de entrada; después de 40, y cuando termina el sonido, salta a `GlobalVal(25:Z)`. No se guardan récords.
+
+Por tiempo, B1 #103 pone el contador del fallo (`exitvalues.B`) en −50 y toca `S3K_B2`: todo lo anterior ocurre 50 ticks más tarde (destello a los 60, restauración a los 88).
+
+**Momento de la decisión por tiempo** (B1 #122, #123, #129, #130): además de reloj a 0 y combo a 0, se exige `SpecialValues.A == 59`. El reloj llega a 0 cuando `A` vuelve a 0, así que se decide 59 ticks después; hasta entonces se sigue jugando y los orbes cuentan. Si el combo no ha terminado, se vuelve a mirar en el siguiente `A == 59`. Si un orbe verde da tiempo antes, el reloj sigue.
+
+**Movimiento al fallar:** ningún evento que lea `exitvalues.A` o `B` cambia la velocidad (`sonicflyingspecial.B`): el personaje sigue volando. El orbe rojo (B1 #83, #84) y salirse del área (B1 #291–#294) quitan el control; el fallo por tiempo (B1 #129) no.
 
 **Victoria** (B1 #133–#170): ver sección 2.6. También vuelve a `GlobalVal(25:Z)`.
+
+En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fallo sale a los 120 (170 por tiempo). «Combo terminado» es `SpecialValues.D == 0` (B1 #129).
 
 ### 1.5 A dónde se vuelve y qué se conserva
 
@@ -114,7 +122,7 @@ Sin ninguna instancia en el área de las siete fases, así que su código está 
 
 ### 2.2 Combo («link»)
 
-- Contador `SpecialValues.C`. Cada recogida lo sube en 1 y recarga el temporizador `D` con `E`. El valor de `E` es un valor inicial del objeto: SIN CONFIRMAR.
+- Contador `SpecialValues.C`. Cada recogida lo sube en 1 y recarga el temporizador `D` con `E`. `E` es un valor inicial del objeto: 60 ticks (`combo_ticks` en `stages.json`).
 - `D` baja 1 por tick, salvo durante el aro de lanzamiento (B1 #108). Al llegar a 0, el combo vuelve a 0 (B1 #109).
 - Con `C > 1` se muestra `linkchain = C − 1` (B1 #110). Es el multiplicador de los puntos.
 - `linkbonus2` guarda el `linkchain` máximo (B1 #112).
@@ -122,13 +130,13 @@ Sin ninguna instancia en el área de las siete fases, así que su código está 
 
 ### 2.3 Tiempo
 
-- `finalmaskmilli 2` es el reloj en segundos, descendente. Su valor inicial sale de `SpecialValues.B` (B1 #25): SIN CONFIRMAR.
+- `finalmaskmilli 2` es el reloj en segundos, descendente. Su valor inicial sale de `SpecialValues.B` (B1 #25): 25 s en las fases 1 a 3 y 20 s en la 4 y la 5; las siete están en `time_seconds` de `stages.json`.
 - `SpecialValues.A` cuenta ticks de 0 a 59; al llegar a 60 resta 1 s (B1 #122, #123).
 - Con menos de 10 s se muestran los dígitos con cero delante (B1 #124, #125).
 
 ### 2.4 Cuota
 
-La cuota es el valor inicial del contador `finalmaskbonustime 2` (B1 #129, #130). No está en los JSON ni en los volcados: SIN CONFIRMAR. `tools/fusion/mfa_reader.py` ya lee el valor inicial de los contadores y los valores alterables, así que el exportador puede sacar cuota, tiempo y `E` por fase.
+La cuota es el valor inicial del contador `finalmaskbonustime 2` (B1 #129, #130). El exportador la saca del `.mfa` junto con el tiempo y `E`: `quota`, `time_seconds` y `combo_ticks` de cada fase en `stages.json` (cuota 60 y `E` = 60 ticks).
 
 ### 2.5 Marcador, música y sonidos
 
@@ -178,6 +186,8 @@ y += sin(a) * v      (y crece hacia abajo: a = 0 derecha, 90 abajo)
 - El sprite se rota `−a` (B1 #23).
 - Sin daño de jefe, ahogo ni muerte normal: el único castigo es el de la tabla 2.1.
 - Cámara: sigue al jugador con límites (objeto `Master_Camera`, común a los actos). Propio de la fase: adelanto horizontal de ±50 px, que crece 1 por tick con rumbo horizontal y `v > 3` y vuelve a 0 (B1 #56–#61, #1996), y un desplazamiento vertical `sin(a) * 20` (B1 #1997).
+  - Dentro del área, `Master_Camera` sigue la posición del jugador (`Player_MovementValues` X/Y, que B1 #23 avanza cada tick; #1990) y el frame se centra en ella más el adelanto (`SpecialValues` M, #1996) y el seno (#1997). El adelanto genérico de `Master_Camera` (±100, #1980–#1989) no actúa: #23 deja a 0 la velocidad que lo dispara, así que vuelve a 0.
+  - Port (`bonus_camera.gd`): centro en el `target` más adelanto y seno, recortado al frame.
 
 **Rumbo** (usado por los aros): «horizontal» si `a < 60`, `a > 300` o `120 < a < 240`; «vertical» en `60..120` y `240..300` (B1 #41–#45). El signo horizontal es +1 si `a < 90` o `a > 270` y −1 si `90 < a < 270` (B1 #46–#48).
 
@@ -231,7 +241,11 @@ Además cada fase tiene un `Active 77`. A los `Active 14/71/72/75/77/83/84` no s
 | `hp1.2` | 0.8 | 0.8 | |
 | `hp1. 3` | 0.7 | 0.7 | |
 
-B2–B7 tienen instancias `Level_Parallax_Piece` dentro del frame y B1 no. El contador `background` (1 en cada tick, B1 #23) oculta un juego de capas y muestra el otro (B1 #2413, #2414); cuál se ve queda SIN CONFIRMAR, lo mismo que las imágenes de cada capa. Hay que comprobarlo con el juego original.
+B2–B7 tienen instancias `Level_Parallax_Piece` dentro del frame y B1 no. **Se ven las capas `hp`.** El contador `background` vale 1 en cada tick (B1 #23) y con 1 se muestran las `hp1.*` y se ocultan las `Level_Parallax_Piece` (B1 #2414; con 0, al revés, #2413; la misma regla que en `wood-works.md` y `peak-panic.md`). Solo `outside` lo pondría a 0 (B1 #2416) y todas sus instancias, como las de `inside`, caen fuera del frame.
+
+Port (`bonus_background.gd`): las capas `hp` de `stages.json` se repiten hasta cubrir la vista (también 20:9), sin reflejar ni estirar.
+
+**Port, vista (`bonus_view.gd`):** las partículas de los orbes (`GreenOrb` 2–8) no están exportadas; se usa la imagen del objeto recogido al 35 %.
 
 **Propio de una sola fase:** B3 usa otros nombres para escudos y vida; B6 restaura la puntuación al fallar; B4 es más alta y empieza más abajo.
 
