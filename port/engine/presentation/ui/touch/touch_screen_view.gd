@@ -24,7 +24,7 @@ func _init() -> void:
 
 
 func set_layout(view_size: Vector2i, header_bottom: int) -> void:
-	var safe := ScreenMode.safe_rect(view_size)
+	var safe := ScreenMode.centered_safe_rect(view_size)
 	if view_size == _view and safe == _safe and header_bottom == _header_bottom:
 		return
 	cancel_gesture()
