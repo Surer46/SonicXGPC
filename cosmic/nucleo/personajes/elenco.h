@@ -2,6 +2,7 @@
 // Elenco por jugador.
 #pragma once
 #include <cstdint>
+#include "knuckles/knuckles.h"
 #include "personajes/sonic.h"
 #include "personajes/tails.h"
 
@@ -12,9 +13,7 @@ enum class Quien : int32_t { SONIC, TAILS, KNUCKLES };
 struct Elenco {
 	Sonic sonic;
 	Tails tails;
-	// Sitio de Knuckles: hasta que exista su subclase de Personaje
-	// (nucleo/knuckles/), la base, sin habilidades.
-	Personaje knuckles;
+	Knuckles knuckles;
 
 	Personaje &de(Quien quien) {
 		if (quien == Quien::TAILS) {

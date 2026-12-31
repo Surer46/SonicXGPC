@@ -39,6 +39,18 @@ struct Datos {
 	int64_t tick = 0; // frame_count
 };
 
+// Sonido del agarre a la pared (CLIMB_GRAB_SOUND): el siguiente al último de
+// Aviso.
+inline constexpr Aviso SUENA_AGARRE = static_cast<Aviso>(static_cast<int32_t>(Aviso::SUELTA_OBJETO) + 1);
+
+// Los ajustes del camino completo: la caja de una habilidad la restaura su
+// al_aterrizar, no el atajo del núcleo que usan los cortes.
+inline Ajustes sin_atajo(const Ajustes &a) {
+	Ajustes r = a;
+	r.caja_al_aterrizar = false;
+	return r;
+}
+
 struct Turno {
 	const Mapa &mapa;
 	Cuerpo &c;
@@ -56,6 +68,9 @@ public:
 	// tick_sigue).
 	virtual Corte accion_suelo(Turno &, Tramo &) { return Corte::SIGUE; }
 	virtual InicioAire empieza_aire(Turno &) { return InicioAire::SIGUE; } // air_begin
+	// air_begin parado en un MATAR: tras matar, sigue_inicio lo termina.
+	virtual bool inicio_cortado() const { return false; }
+	virtual void sigue_inicio(Turno &) {}
 	virtual void accion_aire(Turno &) {} // air_action
 	virtual void cambio_aire(Turno &) {} // swap_action
 	virtual void al_aterrizar(Turno &) {} // land
@@ -85,8 +100,6 @@ public:
 	virtual int64_t hueco_pared() const { return 0; } // wall_gap
 	virtual bool usa_cambio() const { return false; } // has_swap_use
 	virtual UsoCambio uso_cambio() const { return UsoCambio::NINGUNO; } // swap_use
-	// Habilidad con la caja encogida que la restaura al aterrizar.
-	virtual bool caja_al_aterrizar() const { return false; }
 };
 
 // Pasa al turno los avisos de una función del núcleo, atendiendo en su sitio los
