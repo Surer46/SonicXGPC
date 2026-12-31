@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 9 · cerradas 8 · por revisar 0 · en curso o en cola 1
+- **Tareas:** 12 · cerradas 8 · por revisar 0 · en curso o en cola 4
 - **Tokens de la ronda:** 1 621 749
-- **Actualizado:** 2026-12-30 23:24
+- **Actualizado:** 2026-12-30 23:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -15,3 +15,6 @@
 | T583 | A590: Aligerar las pruebas más lentas sin quitar comprobaciones | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-30-T583.md) |
 | T584 | A591: Cosmic Engine: suelo, rodar y aire del jugador, en C++ (núcleo y CTest) | aceptada | Claude Code | 1 | 415 368 | 23139 files changed, 1425494 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T584.md) |
 | T585 | A592: Medir en qué se va el tiempo de cada tick | aceptada | DeepSeek | 1 | 288 565 | 23128 files changed, 1423730 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T585.md) |
+| T586 | A593: Cosmic Engine: conectar suelo, rodar y aire del jugador | en cola | Claude Code | 1 | 0 | 23147 files changed, 1427113 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T586.md) |
+| T587 | A594: No revisar en cada tick los anillos y objetos lejanos | corriendo | Gemini | 1 | 0 | 23130 files changed, 1423707 insertions(+), 11342 deletions(-) | [auditoría](auditoria-2026-12-30-T587.md) |
+| T588 | A595: bobbing_pieces.gd gasta un tercio del tick en Wood Works 1 | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-30-T588.md) |
