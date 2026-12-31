@@ -41,6 +41,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
 	vel_tenths = 0

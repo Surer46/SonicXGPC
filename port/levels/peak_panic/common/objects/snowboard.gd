@@ -128,6 +128,9 @@ class Rider:
 		thrown = thrown.filter(func(t: Dictionary) -> bool:
 			return t["ysp"] < 0 or (t["y_sub"] >> C.SUBPIXEL_SHIFT) <= bottom)
 
+	func gone_is_static() -> bool:
+		return true
+
 	## Sigue al jugador: la cámara no lo descarga.
 	func mark_obj_gone(_camera_x: int, _view_width := 0) -> void:
 		loaded = true
@@ -163,6 +166,9 @@ class Rider:
 ## Objeto invisible: solo se toca.
 class Marker:
 	extends ZoneObject
+
+	func gone_is_static() -> bool:
+		return true
 
 	func layout_ids() -> Array:
 		return []
@@ -227,6 +233,9 @@ class Drop:
 
 	func _boss_beaten(lv: Level) -> bool:
 		return lv.bosses.any(func(b: BossActor) -> bool: return b.ends_act() and b.is_defeated())
+
+	func gone_is_static() -> bool:
+		return true
 
 	func mark_obj_gone(_camera_x: int, _view_width := 0) -> void:
 		loaded = true

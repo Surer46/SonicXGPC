@@ -52,6 +52,10 @@ func visible_parts() -> Array:
 	return parts
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Una vez que empezó a caer o se clavó, descargarse fuera de cámara no la
 ## devuelve a su sitio; solo reset_spawn() (al morir y reaparecer) la sube.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:

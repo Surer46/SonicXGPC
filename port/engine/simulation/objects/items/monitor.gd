@@ -78,6 +78,10 @@ static func create(p_id: int, p_name: String, px: int, py: int, p_content: Strin
 	return m
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Se puede tocar (collision_flags != 0).
 func touchable() -> bool:
 	return loaded and not broken and not break_pending

@@ -38,6 +38,10 @@ static func claim(inert: Array, _params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func angle_degrees() -> float:
 	return float(tilt) / C.TILT_UNITS_PER_DEGREE
 

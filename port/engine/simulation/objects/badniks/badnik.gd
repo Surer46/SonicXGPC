@@ -58,6 +58,10 @@ func setup(p_id: int, p_name: String, px: int, py: int, hw: int, hh: int) -> voi
 	_sync_sub()
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## Se puede tocar (collision_flags != 0).
 func touchable() -> bool:
 	return loaded and not dead

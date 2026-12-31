@@ -56,6 +56,14 @@ static func gone_range(view_width: int) -> int:
 	return C_OBJ.OBJ_GONE_RANGE + (extra + C_OBJ.OBJ_GONE_STEP - 1) / C_OBJ.OBJ_GONE_STEP * C_OBJ.OBJ_GONE_STEP
 
 
+## true si mark_obj_gone() solo depende de la ventana de cámara (escalón de
+## OBJ_GONE_STEP y view_width) y del spawn_x fijo. Por defecto false: los
+## objetos cuyo resultado depende de posición o estado propio se revisan en
+## cada tick.
+func gone_is_static() -> bool:
+	return false
+
+
 ## MarkObjGone con la cámara del nivel (camera_x = Camera_X_pos). Al salir de
 ## rango el objeto se descarga (reset_spawn + loaded = false); al volver a
 ## entrar se recarga. S2 recarga desde ObjectsManager con otra ventana (un

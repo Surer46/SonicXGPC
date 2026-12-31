@@ -89,6 +89,10 @@ static func claim(inert: Array, params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func extra_handles() -> Array:
 	return [C.AIR_BUBBLER_HANDLE_SMALL, C.AIR_BUBBLER_HANDLE_LARGE]
 

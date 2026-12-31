@@ -87,6 +87,10 @@ func reset_spawn() -> void:
 	active = true
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## El ciclo de ángulo corre siempre (como #70 en Fusion) para que pares de
 ## arietes separados >128 px mantengan la sincronización al entrar en cámara.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:

@@ -77,6 +77,10 @@ func _claim_links(inert: Array) -> void:
 			inert.remove_at(best_i)
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
 	angle = 0
