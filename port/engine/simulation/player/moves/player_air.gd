@@ -46,6 +46,9 @@ static func air_step(p: Player, input: InputState) -> void:
 	var start := p.character.air_begin(p, input)
 	if start == CharacterMoves.AirStep.TAKEN:
 		return
+	# Cosmic Engine hace el resto del tick (movimiento_aire.h).
+	if CosmicMoves.air_step(p, input, start):
+		return
 	# POWERED (vuelo): la velocidad vertical ya está puesta.
 	var powered := start == CharacterMoves.AirStep.POWERED
 	if not powered:
@@ -165,6 +168,8 @@ static func jump_peak_decelerate(p: Player) -> void:
 ## movimiento ((CalcAngle(xsp, ysp) - 0x20) & 0xC0).
 ## x0 es la x antes de este paso: a ella vuelve si un saliente no le deja sitio.
 static func do_level_collision(p: Player, x0 := p.x_sub) -> void:
+	if CosmicMoves.level_collision(p, x0):
+		return
 	var q := (MdTrig.calc_angle(p.xsp, p.ysp) - C.ANGLE_QUADRANT_ROUND) & C.ANGLE_QUADRANT_MASK
 	if q == C.ANGLE_RIGHT_ANGLE:
 		var dl := p._sensors.check_left_wall_dist(p.collision_map, p.collision_layer_index, p.pixel_x(), p.pixel_y(), p._angle_slots)

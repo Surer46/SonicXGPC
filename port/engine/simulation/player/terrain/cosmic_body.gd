@@ -29,16 +29,42 @@ enum Field {
 	CRUZADO_0,
 	CRUZADO_1,
 	TOTAL_ENTRADA,
+	## Las operaciones del terreno cruzan hasta aquí y devuelven además:
 	RESULTADO = TOTAL_ENTRADA,
 	TOTAL_SALIDA,
+	## Los movimientos siguen con lo que solo ellos leen o escriben.
+	MOVE_LOCK = TOTAL_ENTRADA,
+	SPINDASH,
+	DROWNING,
+	BALANCE,
+	ANCHO_RODANDO,
+	ALTO_RODANDO,
+	JUMPING,
+	ROLLJUMPING,
+	FACING_LEFT,
+	SKIDDING,
+	DUCKING,
+	SPINDASH_COUNTER,
+	HORIZ_SCROLL_DELAY,
+	IN_ROLL_TUNNEL,
+	CHAIN_BONUS,
+	SPRING_LAUNCHED,
+	FELL_OUT,
+	TOTAL_MOVIMIENTO,
+	## Vuelta de un movimiento: estado, corte, avisos y tramo (el tramo solo lo
+	## lee el núcleo).
+	CORTE = TOTAL_MOVIMIENTO,
+	CUANTOS_AVISOS,
+	AVISOS,
 }
 
-static var _buf: PackedInt64Array = _make_buf()
+static var _buf: PackedInt64Array = _make_buf(Field.TOTAL_ENTRADA)
+static var _moves_buf: PackedInt64Array = _make_buf(Field.TOTAL_MOVIMIENTO)
 
 
-static func _make_buf() -> PackedInt64Array:
+static func _make_buf(size: int) -> PackedInt64Array:
 	var b := PackedInt64Array()
-	b.resize(Field.TOTAL_ENTRADA)
+	b.resize(size)
 	return b
 
 
@@ -74,6 +100,52 @@ static func _fill(p: Player, b: PackedInt64Array) -> void:
 	b[Field.RANURA_1] = p._angle_slots[1]
 	b[Field.CRUZADO_0] = p._sensors.crossed_angles[0]
 	b[Field.CRUZADO_1] = p._sensors.crossed_angles[1]
+
+
+## El estado completo para un movimiento. p.character nunca es null aquí.
+static func pack_moves(p: Player) -> PackedInt64Array:
+	var b := _moves_buf
+	_fill(p, b)
+	b[Field.MOVE_LOCK] = p.move_lock
+	b[Field.SPINDASH] = 1 if p.spindash else 0
+	b[Field.DROWNING] = 1 if p.drowning else 0
+	b[Field.BALANCE] = p.balance
+	b[Field.ANCHO_RODANDO] = p.character.roll_width_radius
+	b[Field.ALTO_RODANDO] = p.character.roll_height_radius
+	b[Field.JUMPING] = 1 if p.jumping else 0
+	b[Field.ROLLJUMPING] = 1 if p.rolljumping else 0
+	b[Field.FACING_LEFT] = 1 if p.facing_left else 0
+	b[Field.SKIDDING] = 1 if p.skidding else 0
+	b[Field.DUCKING] = 1 if p.ducking else 0
+	b[Field.SPINDASH_COUNTER] = p.spindash_counter
+	b[Field.HORIZ_SCROLL_DELAY] = p.horiz_scroll_delay
+	b[Field.IN_ROLL_TUNNEL] = 1 if p.in_roll_tunnel else 0
+	b[Field.CHAIN_BONUS] = p.chain_bonus
+	b[Field.SPRING_LAUNCHED] = 1 if p.spring_launched else 0
+	b[Field.FELL_OUT] = 1 if p.fell_out else 0
+	return b
+
+
+## Lo que un movimiento puede cambiar (on_object, la capa y drowning, no).
+static func write_moves(p: Player, out: PackedInt64Array) -> void:
+	write_track(p, out)
+	p.rolling = out[Field.ROLLING] != 0
+	p.width_radius = out[Field.WIDTH_RADIUS]
+	p.height_radius = out[Field.HEIGHT_RADIUS]
+	p.move_lock = out[Field.MOVE_LOCK]
+	p.spindash = out[Field.SPINDASH] != 0
+	p.balance = out[Field.BALANCE]
+	p.jumping = out[Field.JUMPING] != 0
+	p.rolljumping = out[Field.ROLLJUMPING] != 0
+	p.facing_left = out[Field.FACING_LEFT] != 0
+	p.skidding = out[Field.SKIDDING] != 0
+	p.ducking = out[Field.DUCKING] != 0
+	p.spindash_counter = out[Field.SPINDASH_COUNTER]
+	p.horiz_scroll_delay = out[Field.HORIZ_SCROLL_DELAY]
+	p.in_roll_tunnel = out[Field.IN_ROLL_TUNNEL] != 0
+	p.chain_bonus = out[Field.CHAIN_BONUS]
+	p.spring_launched = out[Field.SPRING_LAUNCHED] != 0
+	p.fell_out = out[Field.FELL_OUT] != 0
 
 
 static func write_crossed(p: Player, out: PackedInt64Array) -> void:

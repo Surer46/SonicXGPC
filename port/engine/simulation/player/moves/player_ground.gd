@@ -13,6 +13,9 @@ const C = preload("res://engine/physics_constants.gd")
 static func ground_step(p: Player, input: InputState) -> void:
 	if p.character.ground_action(p, input):
 		return
+	# Cosmic Engine hace el resto del tick (movimiento_suelo.h).
+	if CosmicMoves.ground_step(p, input):
+		return
 	if PlayerRoll.check_spindash(p, input):
 		return
 	if input.jump_pressed and PlayerAir.jump(p):

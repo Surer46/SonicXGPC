@@ -1,6 +1,9 @@
 // Capa delgada entre Godot y el núcleo. Aquí no hay cálculo.
 #include "jugador_terreno.h"
 #include "md_trig.h"
+#include "movimiento_aire.h"
+#include "movimiento_rodar.h"
+#include "movimiento_suelo.h"
 #include "pista.h"
 #include "superficie.h"
 #include "terreno.h"
@@ -39,8 +42,80 @@ enum Campo : int64_t {
 	CRUZADO_0,
 	CRUZADO_1,
 	TOTAL_ENTRADA,
+	// Las operaciones del terreno cruzan hasta aquí y devuelven además:
 	RESULTADO = TOTAL_ENTRADA,
-	TOTAL_SALIDA
+	TOTAL_SALIDA,
+	// Los movimientos siguen con lo que solo ellos leen o escriben.
+	MOVE_LOCK = TOTAL_ENTRADA,
+	SPINDASH,
+	DROWNING,
+	BALANCE,
+	ANCHO_RODANDO,
+	ALTO_RODANDO,
+	JUMPING,
+	ROLLJUMPING,
+	FACING_LEFT,
+	SKIDDING,
+	DUCKING,
+	SPINDASH_COUNTER,
+	HORIZ_SCROLL_DELAY,
+	IN_ROLL_TUNNEL,
+	CHAIN_BONUS,
+	SPRING_LAUNCHED,
+	FELL_OUT,
+	TOTAL_MOVIMIENTO,
+	// Vuelta de un movimiento: estado, corte, avisos y tramo.
+	CORTE = TOTAL_MOVIMIENTO,
+	CUANTOS_AVISOS,
+	AVISOS,
+	TRAMO = AVISOS + 16,
+	TRAMO_FASE = TRAMO,
+	TRAMO_X0,
+	TRAMO_Y0,
+	TRAMO_ANGULO0,
+	TRAMO_HUNDIDO0,
+	TRAMO_DX,
+	TRAMO_DY,
+	TRAMO_TOPE_RODAR,
+	TRAMO_IMPULSADO,
+	TOTAL_VUELTA
+};
+
+// Orden único de cosmic::Ajustes. Debe coincidir con Setting en
+// port/engine/simulation/player/moves/cosmic_moves.gd.
+enum Ajuste : int64_t {
+	BAJO_AGUA = 0,
+	ZAPATILLAS,
+	SUPER_ACTIVO,
+	SUPER_TOPE,
+	SUPER_ACEL,
+	SUPER_FRENO,
+	SUPER_TOPE_AGUA,
+	SUPER_ACEL_AGUA,
+	SUPER_FRENO_AGUA,
+	FUERZA_SALTO,
+	FUERZA_SALTO_AGUA,
+	FUERZA_SALTO_SUPER,
+	PLUMA,
+	TABLA,
+	BALANCE_OBJETO,
+	LIMITE_IZQUIERDO,
+	BORDE_DERECHO,
+	BORDE_INFERIOR,
+	MATA_AL_CAER,
+	MIRA_RAMPAS,
+	CAJA_AL_ATERRIZAR,
+	TOTAL_AJUSTES
+};
+
+// Bits de la entrada (cosmic::Entrada), como en cosmic_moves.gd.
+enum BitEntrada : int64_t {
+	BIT_LEFT = 1,
+	BIT_RIGHT = 2,
+	BIT_UP = 4,
+	BIT_DOWN = 8,
+	BIT_JUMP_PRESSED = 16,
+	BIT_JUMP_HELD = 32
 };
 
 cosmic::Cuerpo lee_cuerpo(const PackedInt64Array &e) {
@@ -94,6 +169,125 @@ void escribe_cuerpo(const cosmic::Cuerpo &c, int64_t resultado, PackedInt64Array
 	p[RESULTADO] = resultado;
 }
 
+cosmic::Cuerpo lee_movimiento(const PackedInt64Array &e) {
+	cosmic::Cuerpo c = lee_cuerpo(e);
+	const int64_t *p = e.ptr();
+	c.move_lock = p[MOVE_LOCK];
+	c.spindash = p[SPINDASH] != 0;
+	c.drowning = p[DROWNING] != 0;
+	c.balance = p[BALANCE];
+	c.ancho_rodando = p[ANCHO_RODANDO];
+	c.alto_rodando = p[ALTO_RODANDO];
+	c.jumping = p[JUMPING] != 0;
+	c.rolljumping = p[ROLLJUMPING] != 0;
+	c.facing_left = p[FACING_LEFT] != 0;
+	c.skidding = p[SKIDDING] != 0;
+	c.ducking = p[DUCKING] != 0;
+	c.spindash_counter = p[SPINDASH_COUNTER];
+	c.horiz_scroll_delay = p[HORIZ_SCROLL_DELAY];
+	c.in_roll_tunnel = p[IN_ROLL_TUNNEL] != 0;
+	c.chain_bonus = p[CHAIN_BONUS];
+	c.spring_launched = p[SPRING_LAUNCHED] != 0;
+	c.fell_out = p[FELL_OUT] != 0;
+	return c;
+}
+
+cosmic::Entrada lee_entrada(int64_t bits) {
+	cosmic::Entrada e;
+	e.left = (bits & BIT_LEFT) != 0;
+	e.right = (bits & BIT_RIGHT) != 0;
+	e.up = (bits & BIT_UP) != 0;
+	e.down = (bits & BIT_DOWN) != 0;
+	e.jump_pressed = (bits & BIT_JUMP_PRESSED) != 0;
+	e.jump_held = (bits & BIT_JUMP_HELD) != 0;
+	return e;
+}
+
+cosmic::Ajustes lee_ajustes(const PackedInt64Array &e) {
+	const int64_t *p = e.ptr();
+	cosmic::Ajustes a;
+	a.bajo_agua = p[BAJO_AGUA] != 0;
+	a.zapatillas = p[ZAPATILLAS] != 0;
+	a.super_activo = p[SUPER_ACTIVO] != 0;
+	a.super_tope = p[SUPER_TOPE];
+	a.super_acel = p[SUPER_ACEL];
+	a.super_freno = p[SUPER_FRENO];
+	a.super_tope_agua = p[SUPER_TOPE_AGUA];
+	a.super_acel_agua = p[SUPER_ACEL_AGUA];
+	a.super_freno_agua = p[SUPER_FRENO_AGUA];
+	a.fuerza_salto = p[FUERZA_SALTO];
+	a.fuerza_salto_agua = p[FUERZA_SALTO_AGUA];
+	a.fuerza_salto_super = p[FUERZA_SALTO_SUPER];
+	a.pluma = p[PLUMA] != 0;
+	a.tabla = p[TABLA] != 0;
+	a.balance_objeto = p[BALANCE_OBJETO];
+	a.limite_izquierdo = p[LIMITE_IZQUIERDO];
+	a.borde_derecho = p[BORDE_DERECHO];
+	a.borde_inferior = p[BORDE_INFERIOR];
+	a.mata_al_caer = p[MATA_AL_CAER] != 0;
+	a.mira_rampas = p[MIRA_RAMPAS] != 0;
+	a.caja_al_aterrizar = p[CAJA_AL_ATERRIZAR] != 0;
+	return a;
+}
+
+cosmic::Tramo lee_tramo(const PackedInt64Array &e) {
+	const int64_t *p = e.ptr();
+	cosmic::Tramo t;
+	t.fase = static_cast<cosmic::Tramo::Fase>(p[TRAMO_FASE]);
+	t.x0 = p[TRAMO_X0];
+	t.y0 = p[TRAMO_Y0];
+	t.angulo0 = p[TRAMO_ANGULO0];
+	t.hundido0 = p[TRAMO_HUNDIDO0];
+	t.dx = p[TRAMO_DX];
+	t.dy = p[TRAMO_DY];
+	t.tope_rodar = p[TRAMO_TOPE_RODAR] != 0;
+	t.impulsado = p[TRAMO_IMPULSADO] != 0;
+	return t;
+}
+
+PackedInt64Array vuelta(const cosmic::Cuerpo &c, int64_t corte, const cosmic::Avisos &v, const cosmic::Tramo &t) {
+	PackedInt64Array salida;
+	salida.resize(TOTAL_VUELTA);
+	escribe_cuerpo(c, 0, salida); // RESULTADO cae en MOVE_LOCK: se escribe después.
+	int64_t *p = salida.ptrw();
+	p[MOVE_LOCK] = c.move_lock;
+	p[SPINDASH] = c.spindash ? 1 : 0;
+	p[DROWNING] = c.drowning ? 1 : 0;
+	p[BALANCE] = c.balance;
+	p[ANCHO_RODANDO] = c.ancho_rodando;
+	p[ALTO_RODANDO] = c.alto_rodando;
+	p[JUMPING] = c.jumping ? 1 : 0;
+	p[ROLLJUMPING] = c.rolljumping ? 1 : 0;
+	p[FACING_LEFT] = c.facing_left ? 1 : 0;
+	p[SKIDDING] = c.skidding ? 1 : 0;
+	p[DUCKING] = c.ducking ? 1 : 0;
+	p[SPINDASH_COUNTER] = c.spindash_counter;
+	p[HORIZ_SCROLL_DELAY] = c.horiz_scroll_delay;
+	p[IN_ROLL_TUNNEL] = c.in_roll_tunnel ? 1 : 0;
+	p[CHAIN_BONUS] = c.chain_bonus;
+	p[SPRING_LAUNCHED] = c.spring_launched ? 1 : 0;
+	p[FELL_OUT] = c.fell_out ? 1 : 0;
+	p[CORTE] = corte;
+	p[CUANTOS_AVISOS] = static_cast<int64_t>(v.cuantos);
+	for (std::size_t i = 0; i < v.cuantos; i++) {
+		p[AVISOS + i] = static_cast<int64_t>(v.lista[i]);
+	}
+	p[TRAMO_FASE] = static_cast<int64_t>(t.fase);
+	p[TRAMO_X0] = t.x0;
+	p[TRAMO_Y0] = t.y0;
+	p[TRAMO_ANGULO0] = t.angulo0;
+	p[TRAMO_HUNDIDO0] = t.hundido0;
+	p[TRAMO_DX] = t.dx;
+	p[TRAMO_DY] = t.dy;
+	p[TRAMO_TOPE_RODAR] = t.tope_rodar ? 1 : 0;
+	p[TRAMO_IMPULSADO] = t.impulsado ? 1 : 0;
+	return salida;
+}
+
+bool mal_medidas(const PackedInt64Array &estado, const PackedInt64Array &ajustes) {
+	return estado.size() < TOTAL_MOVIMIENTO || ajustes.size() < TOTAL_AJUSTES;
+}
+
 } // namespace
 
 class CosmicTrig : public RefCounted {
@@ -141,6 +335,12 @@ protected:
 		ClassDB::bind_method(D_METHOD("can_stand", "estado"), &CosmicTerrain::can_stand);
 		ClassDB::bind_method(D_METHOD("check_walls_on_ground", "estado"), &CosmicTerrain::check_walls_on_ground);
 		ClassDB::bind_method(D_METHOD("angle_pos", "estado"), &CosmicTerrain::angle_pos);
+		ClassDB::bind_method(D_METHOD("suelo_paso", "estado", "entrada", "ajustes"), &CosmicTerrain::suelo_paso);
+		ClassDB::bind_method(D_METHOD("suelo_sigue", "estado", "ajustes", "tramo"), &CosmicTerrain::suelo_sigue);
+		ClassDB::bind_method(D_METHOD("rodar_paso", "estado", "entrada", "ajustes"), &CosmicTerrain::rodar_paso);
+		ClassDB::bind_method(D_METHOD("aire_paso", "estado", "entrada", "ajustes", "inicio"), &CosmicTerrain::aire_paso);
+		ClassDB::bind_method(D_METHOD("aire_sigue", "estado", "entrada", "ajustes", "tramo"), &CosmicTerrain::aire_sigue);
+		ClassDB::bind_method(D_METHOD("choca_en_aire", "estado", "entrada", "ajustes", "x0"), &CosmicTerrain::choca_en_aire);
 	}
 
 public:
@@ -244,6 +444,67 @@ public:
 		cosmic::Cuerpo c = lee_cuerpo(estado);
 		const bool r = cosmic::pos_angulo(mapa, c);
 		return empaqueta(c, r ? 1 : 0);
+	}
+
+	PackedInt64Array suelo_paso(const PackedInt64Array &estado, int64_t entrada, const PackedInt64Array &ajustes) const {
+		if (mal_medidas(estado, ajustes)) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Tramo t;
+		cosmic::Avisos v;
+		const cosmic::Corte r = cosmic::suelo_paso(mapa, c, lee_entrada(entrada), lee_ajustes(ajustes), t, v);
+		return vuelta(c, static_cast<int64_t>(r), v, t);
+	}
+	PackedInt64Array suelo_sigue(const PackedInt64Array &estado, const PackedInt64Array &ajustes, const PackedInt64Array &tramo) const {
+		if (mal_medidas(estado, ajustes) || tramo.size() < TOTAL_VUELTA) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Tramo t = lee_tramo(tramo);
+		const cosmic::Corte r = cosmic::suelo_sigue(mapa, c, lee_ajustes(ajustes), t);
+		return vuelta(c, static_cast<int64_t>(r), cosmic::Avisos(), t);
+	}
+	PackedInt64Array rodar_paso(const PackedInt64Array &estado, int64_t entrada, const PackedInt64Array &ajustes) const {
+		if (mal_medidas(estado, ajustes)) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Tramo t;
+		cosmic::Avisos v;
+		const cosmic::Corte r = cosmic::rodar_paso(mapa, c, lee_entrada(entrada), lee_ajustes(ajustes), t, v);
+		return vuelta(c, static_cast<int64_t>(r), v, t);
+	}
+	PackedInt64Array aire_paso(const PackedInt64Array &estado, int64_t entrada, const PackedInt64Array &ajustes, int64_t inicio) const {
+		if (mal_medidas(estado, ajustes)) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Tramo t;
+		cosmic::Avisos v;
+		const cosmic::Corte r = cosmic::aire_paso(mapa, c, lee_entrada(entrada), lee_ajustes(ajustes),
+				static_cast<cosmic::InicioAire>(inicio), t, v);
+		return vuelta(c, static_cast<int64_t>(r), v, t);
+	}
+	PackedInt64Array aire_sigue(const PackedInt64Array &estado, int64_t entrada, const PackedInt64Array &ajustes,
+			const PackedInt64Array &tramo) const {
+		if (mal_medidas(estado, ajustes) || tramo.size() < TOTAL_VUELTA) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Tramo t = lee_tramo(tramo);
+		cosmic::Avisos v;
+		const cosmic::Corte r = cosmic::aire_sigue(mapa, c, lee_entrada(entrada), lee_ajustes(ajustes), t, v);
+		return vuelta(c, static_cast<int64_t>(r), v, t);
+	}
+	PackedInt64Array choca_en_aire(const PackedInt64Array &estado, int64_t entrada, const PackedInt64Array &ajustes, int64_t x0) const {
+		if (mal_medidas(estado, ajustes)) {
+			return PackedInt64Array();
+		}
+		cosmic::Cuerpo c = lee_movimiento(estado);
+		cosmic::Avisos v;
+		cosmic::choca_en_aire(mapa, c, lee_entrada(entrada), lee_ajustes(ajustes), x0, v);
+		return vuelta(c, 0, v, cosmic::Tramo());
 	}
 };
 
