@@ -72,6 +72,11 @@ def _frame(index: int) -> mfa_reader.FrameData:
         (_object(11, "Hoop 1", flags=0), []),
         (_object(12, "Level_Parallax_Piece0"), [(0, 0)]),
         (_object(13, "Lamp Post"), [(1700, 900)]),
+        (_object(14, "finalmaskmilli 2", type_id=7, value=0), [(168, 24)]),
+        (_object(15, "finalmaskseconds 2", type_id=7, value=0), [(159, 24)]),
+        (_object(16, "Active 76"), [(286, 23)]),
+        (_object(17, "Active 137"), [(168, 142)]),
+        (_object(18, "Active 137"), [(168, 101)]),
     ]
     objects = {obj.handle: obj for obj, _ in specs}
     instances = [
@@ -162,6 +167,21 @@ class TestBonusStagesExporter(unittest.TestCase):
         animations = json.loads((self.out_dir / "animations.json").read_text(encoding="utf-8"))
         names = {o["object_name"] for o in animations["objects"]}
         self.assertTrue({"BlueOrb", "Hoop 1", "Level_Parallax_Piece0"} <= names)
+
+    def test_hud_section_and_duplicate_names(self) -> None:
+        hud = self.doc["hud"]
+        self.assertEqual(hud["finalmaskmilli 2"]["position"], {"x": 168, "y": 24})
+        self.assertEqual(hud["finalmaskmilli 2"]["wide_position"], {"x": 223, "y": 24})
+        self.assertEqual(hud["finalmaskseconds 2"]["position"], {"x": 159, "y": 24})
+        self.assertEqual(hud["finalmaskseconds 2"]["wide_position"], {"x": 214, "y": 24})
+        self.assertEqual(hud["Active 76"]["position"], {"x": 286, "y": 23})
+        self.assertEqual(hud["Active 76"]["wide_position"], {"x": 396, "y": 23})
+        self.assertEqual(hud["Active 137"]["object_handle"], 17)
+        self.assertEqual(hud["Active 137#18"]["object_handle"], 18)
+        self.assertEqual(hud["Active 137#18"]["position"], {"x": 168, "y": 101})
+        first = self.doc["phases"][0]
+        self.assertIn("Active 137", first["object_types"])
+        self.assertIn("Active 137#18", first["object_types"])
 
 
 if __name__ == "__main__":

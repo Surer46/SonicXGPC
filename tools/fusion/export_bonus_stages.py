@@ -36,6 +36,9 @@ Outputs under port/assets/bonus_stages/:
       missing_objects [names the frame does not define]
       unlisted {name: count}   objects inside the area that were not exported
     hoop_types {sensor: {beads [10 names], shape, needs_horizontal, effect}}
+    hud {key: {object, object_handle, object_type, layer, position {x, y},
+               wide_position? {x, y}, images, ink_effect, ink_effect_param,
+               hidden?}}
     notes [str]
 
 "hidden": true means the object lacks the 'visible at start' flag
@@ -113,7 +116,11 @@ VISUAL_NAMES: tuple[str, ...] = (
     "secretsparkle 2",
     "Returntolevel",
     "endingfade",
-    *(f"Active {n}" for n in (13, 25, 36, 37, 38, 39, 40, 78, 81)),
+    "Ring Flash 2",
+    "LinkBonusCalculate",
+    *(f"GreenOrb {n}" for n in range(2, 9)),
+    "BlueOrbDestroy",
+    *(f"Active {n}" for n in (10, 13, 25, 36, 37, 38, 39, 40, 68, 76, 78, 80, 81, 133, 134, 135, 137)),
     "blueorbs",
     "bonusscore",
     "linkchain",
@@ -121,11 +128,63 @@ VISUAL_NAMES: tuple[str, ...] = (
     "specialorbbonus",
     "specialringbonus",
     "specialtotal",
+    "scorebonusending",
     "finalmaskmilli 2",
+    "finalmaskseconds 2",
     "finalmaskbonustime 2",
     "finalmaskrings",
     "GUI_Rings",
 )
+
+# HUD and results objects exported into the common 'hud' section of stages.json.
+HUD_OBJECTS: tuple[str, ...] = (
+    "Active 10",
+    "Active 25",
+    "Active 68",
+    "Active 76",
+    "Active 78",
+    "Active 80",
+    "Active 81",
+    "Active 133",
+    "Active 134",
+    "Active 135",
+    "Active 137",
+    "blueorbs",
+    "bonusscore",
+    "linkchain",
+    "linkbonus2",
+    "specialorbbonus",
+    "specialringbonus",
+    "specialtotal",
+    "scorebonusending",
+    "finalmaskmilli 2",
+    "finalmaskseconds 2",
+    "finalmaskbonustime 2",
+    "finalmaskrings",
+    "GUI_Rings",
+    "endingfade",
+    "Ring Flash 2",
+    "LinkBonusCalculate",
+)
+
+# Wide-aspect positions from B1 #2620 and #2623 (absolute {x, y} or relative {dx, dy}).
+HUD_WIDE_POSITIONS: dict[str, dict[str, int]] = {
+    "Active 76": {"x": 396, "y": 23},
+    "bonusscore": {"x": 416, "y": 46},
+    "Active 68": {"x": 231, "y": 18},
+    "finalmaskmilli 2": {"dx": 55, "dy": 0},
+    "Active 81": {"x": 217, "y": 67},
+    "Active 25": {"x": 217, "y": 157},
+    "Active 10": {"x": 218, "y": 170},
+    "linkchain": {"x": 205, "y": 190},
+    "Active 78": {"x": 220, "y": 198},
+    "finalmaskseconds 2": {"dx": 55, "dy": 0},
+    "specialringbonus": {"x": 275, "y": 149},
+    "linkbonus2": {"x": 275, "y": 130},
+    "scorebonusending": {"x": 275, "y": 89},
+    "specialtotal": {"x": 275, "y": 188},
+    "specialorbbonus": {"x": 275, "y": 168},
+}
 
 # Scroll factors and own movement per background layer (event B1 #376).
 BACKGROUND_LAYERS: dict[str, tuple[float, float, float]] = {
@@ -196,12 +255,58 @@ def _find_marker(frame: mfa_reader.FrameData, names: tuple[str, ...]) -> mfa_rea
     raise ValueError(f"Frame {frame.index} ({frame.name}): no instance of {' / '.join(names)}")
 
 
-def _find_object(frame: mfa_reader.FrameData, name: str) -> mfa_reader.ObjectItem:
+def _find_objects(frame: mfa_reader.FrameData, name: str) -> list[mfa_reader.ObjectItem]:
     matches = [frame.objects[h] for h in sorted(frame.objects) if frame.objects[h].name == name]
     if not matches:
-        raise ValueError(f"Frame {frame.index} ({frame.name}): object {name!r} not found")
+        return []
     placed = {inst.handle for _, inst in _placed(frame)}
-    return next((o for o in matches if o.handle in placed), matches[0])
+    placed_matches = [o for o in matches if o.handle in placed]
+    return placed_matches if placed_matches else [matches[0]]
+
+
+def _find_object(frame: mfa_reader.FrameData, name: str) -> mfa_reader.ObjectItem:
+    matches = _find_objects(frame, name)
+    if not matches:
+        raise ValueError(f"Frame {frame.index} ({frame.name}): object {name!r} not found")
+    return matches[0]
+
+
+def _visual_key(name: str, obj: mfa_reader.ObjectItem, index: int) -> str:
+    return name if index == 0 else f"{name}#{obj.handle}"
+
+
+def build_hud(frame: mfa_reader.FrameData) -> dict[str, Any]:
+    """Common HUD and results object entries with normal and wide positions."""
+    hud: dict[str, Any] = {}
+    placed = _placed(frame)
+    for name in HUD_OBJECTS:
+        matches = _find_objects(frame, name)
+        for index, obj in enumerate(matches):
+            key = _visual_key(name, obj, index)
+            inst = next((i for o, i in placed if o.handle == obj.handle), None)
+            pos = {"x": inst.x, "y": inst.y} if inst is not None else {"x": 0, "y": 0}
+            layer = inst.layer if inst is not None else 0
+            entry: dict[str, Any] = {
+                "object": name,
+                "object_handle": obj.handle,
+                "object_type": obj.type_name,
+                "layer": layer,
+                "position": pos,
+                "images": _object_images(obj),
+                "ink_effect": obj.ink_effect,
+                "ink_effect_param": obj.ink_effect_param,
+            }
+            wide = HUD_WIDE_POSITIONS.get(key)
+            if wide is not None:
+                if "dx" in wide or "dy" in wide:
+                    entry["wide_position"] = {
+                        "x": pos["x"] + wide.get("dx", 0),
+                        "y": pos["y"] + wide.get("dy", 0),
+                    }
+                else:
+                    entry["wide_position"] = {"x": wide["x"], "y": wide["y"]}
+            hud[key] = _with_hidden(entry, obj)
+    return dict(sorted(hud.items()))
 
 
 def _image_handle(obj: mfa_reader.ObjectItem) -> int | None:
@@ -281,8 +386,8 @@ def build_phase(frame: mfa_reader.FrameData, phase: int, phase_id: str) -> tuple
 
     defined = {obj.name for obj in frame.objects.values()}
     for name in VISUAL_NAMES:
-        if name in defined:
-            used[name] = _find_object(frame, name)
+        for index, obj in enumerate(_find_objects(frame, name)):
+            used[_visual_key(name, obj, index)] = obj
 
     object_types = {
         name: _with_hidden(
@@ -370,8 +475,11 @@ def export_from_reader(mfa: mfa_reader.MFAReader, mfa_sha256: str, out_dir: Path
     notes: list[str] = []
     frames_objects: list[tuple[int, str, dict[int, mfa_reader.ObjectItem]]] = []
     handles: set[int] = set()
+    hud: dict[str, Any] = {}
     for phase, (frame_index, phase_id) in enumerate(PHASES, 1):
         frame = mfa.read_frame(frame_index)
+        if phase == 1:
+            hud = build_hud(frame)
         data, phase_notes = build_phase(frame, phase, phase_id)
         phases.append(data)
         notes.extend(phase_notes)
@@ -404,6 +512,7 @@ def export_from_reader(mfa: mfa_reader.MFAReader, mfa_sha256: str, out_dir: Path
             }
             for sensor, (prefix, shape, needs_horizontal, effect) in HOOPS.items()
         },
+        "hud": hud,
         "notes": notes,
     }
     _write_json(out_dir / "stages.json", stages_doc)

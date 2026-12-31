@@ -147,13 +147,14 @@ func test_un_orbe_recogido_deja_de_verse_y_suelta_particulas() -> Variant:
 	var after := _drawn(stage.view.item_nodes(), BLUE_ORB_IMAGE, at)
 	var particles := 0
 	for sprite in stage.view.effect_nodes():
-		if sprite.visible and sprite.scale == Vector2.ONE * BonusView.PARTICLE_SCALE:
+		if sprite.visible and sprite.scale == Vector2.ONE \
+				and _file(sprite) in ["6792.png", "6795.png", "6796.png"]:
 			particles += 1
 	for i in 40:
 		stage.step()
 	var left := 0
 	for sprite in stage.view.effect_nodes():
-		if sprite.visible and _file(sprite) == BLUE_ORB_IMAGE:
+		if sprite.visible and _file(sprite) in ["6792.png", "6795.png", "6796.png"]:
 			left += 1
 	var sounds := stage.audio.played.duplicate()
 	_close(stage)

@@ -116,7 +116,20 @@ En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fall
 
 `BlueOrb 4` es el escudo magnético, no un orbe azul.
 
-Cada orbe recogido suelta 5 partículas: dirección al azar, velocidad `5 + Random(10)` (unidades de movimiento de Fusion), fotograma al azar entre 3, transparencia +4 por tick hasta 128 (B1 #31–#33, #35–#37, #76–#78, #80–#82, #85–#87, #89–#91, #93–#95).
+Cada orbe recogido suelta 5 partículas: dirección al azar (`0..31`), velocidad `5 + Random(10)` (unidades de movimiento de Fusion, `8 = 1 px/tick`), animación al azar entre 3 (`0..2`, 1 fotograma cada una), transparencia `+4` por tick y se destruye al llegar a `>= 128` (32 ticks).
+
+| Objeto recogido | Partícula | Creación | Movimiento | Desaparición |
+|---|---|---|---|---|
+| `fireshieldbubble` | `GreenOrb 6` | B1 #30, #31 | B1 #32 | B1 #33 |
+| `WaterShieldBubble` | `GreenOrb 5` | B1 #34, #35 | B1 #36 | B1 #37 |
+| `BlueOrb 4` (magnético) | `GreenOrb 3` | B1 #38, #93 | B1 #94 | B1 #95 |
+| `lifebubble` | `GreenOrb 7` | B1 #75, #76 | B1 #77 | B1 #78 |
+| `BlueOrb` | `BlueOrbDestroy` | B1 #79, #80 | B1 #81 | B1 #82 |
+| `RedOrb` | `GreenOrb 4` | B1 #83 (#84 repetido), #85 | B1 #86 | B1 #87 |
+| `GreenOrb` | `GreenOrb 2` | B1 #88, #89 | B1 #90 | B1 #91 |
+| `YellowOrb` (muerto) | `GreenOrb 3` | B1 #92, #93 | B1 #94 | B1 #95 |
+
+`GreenOrb 8` no existe en ninguno de los siete frames (44–50); el exportador lo deja en `missing_objects`.
 
 Sin ninguna instancia en el área de las siete fases, así que su código está muerto: `YellowOrb` (B1 #92), `Ring Orb` (B1 #2490), `Robotnik Orb` (B1 #2493) y `Blue Shield Orb A` y `B` (B1 #2496, #2497).
 
@@ -245,7 +258,7 @@ B2–B7 tienen instancias `Level_Parallax_Piece` dentro del frame y B1 no. **Se 
 
 Port (`bonus_background.gd`): las capas `hp` de `stages.json` se repiten hasta cubrir la vista (también 20:9), sin reflejar ni estirar.
 
-**Port, vista (`bonus_view.gd`):** las partículas de los orbes (`GreenOrb` 2–8) no están exportadas; se usa la imagen del objeto recogido al 35 %.
+**Port, vista (`bonus_view.gd`):** usa las partículas originales exportadas (`BlueOrbDestroy` y `GreenOrb 2`–`7`) a escala 1, con la reserva de nodos fija creada en `setup()` (cinco partículas también con el orbe rojo, defecto 6 de §7).
 
 **Propio de una sola fase:** B3 usa otros nombres para escudos y vida; B6 restaura la puntuación al fallar; B4 es más alta y empieza más abajo.
 

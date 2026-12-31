@@ -41,9 +41,16 @@ const NOTICE_Y := 198
 ## Effects_Explosion01: sus imágenes son las de Final Fall.
 const _EXPLOSION_IMAGES := [78, 187, 312, 193, 260]
 const _EXPLOSION_SPEED := 12
-## Las partículas de los orbes (GreenOrb 2-8) no están exportadas: se usa la
-## imagen del objeto recogido, reducida.
-const PARTICLE_SCALE := 0.35
+## Partículas originales al recoger cada objeto (B1 #30-#38, #75-#95).
+const PARTICLE_OBJECTS := {
+	"blue_orb": "BlueOrbDestroy",
+	"red_orb": "GreenOrb 4",
+	"green_orb": "GreenOrb 2",
+	"shield_magnetic": "GreenOrb 3",
+	"shield_water": "GreenOrb 5",
+	"shield_fire": "GreenOrb 6",
+	"life": "GreenOrb 7",
+}
 const _PARTICLE_DIRECTIONS := 32
 ## Velocidad de movimiento de Fusion: 8 unidades son 1 px por tick.
 const _FUSION_SPEED_UNITS := 8.0
@@ -92,6 +99,7 @@ class Effect:
 	var move_ticks := 0
 	var fade_start := 0
 	var fade_step := 0
+	var fade_inclusive := false
 	var life := 0
 
 
@@ -125,6 +133,7 @@ var _sparkle_anim: Anim
 var _label_anim: Anim
 var _explosion_anim: Anim
 var _arrow_anims: Array[Anim] = []
+var _particle_anims: Dictionary = {}
 var _ticks := 0
 var _sparkle_units := 0
 ## Transparencia del aviso, en unidades de Fusion (BONUS_FADE_END = invisible).
@@ -213,6 +222,14 @@ func _load_anims(hoop_types: Dictionary, character: int) -> void:
 	_explosion_anim = _make_anim(_EXPLOSION_IMAGES, _EXPLOSION_SPEED, true)
 	for direction in _ARROW_DIRECTIONS:
 		_arrow_anims.append(_anim(_ARROW_OBJECT, 0, direction))
+	for kind: String in PARTICLE_OBJECTS:
+		var particle_name: String = PARTICLE_OBJECTS[kind]
+		if not _types.has(particle_name):
+			continue
+		var variants: Array[Anim] = []
+		for frame_index in _C.BONUS_ORB_PARTICLE_FRAMES:
+			variants.append(_anim(particle_name, frame_index))
+		_particle_anims[kind] = variants
 
 
 ## La animación 'index' de un objeto de la fase; sin ficha, su primera imagen.
@@ -405,10 +422,13 @@ func _take(kind: String, at: Vector2i) -> Anim:
 
 
 func _take_with_particles(kind: String, at: Vector2i) -> void:
-	var anim := _take(kind, at)
-	if anim == null:
+	if _take(kind, at) == null:
+		return
+	var variants: Array = _particle_anims.get(kind, [])
+	if variants.is_empty():
 		return
 	for i in _C.BONUS_ORB_PARTICLES:
+		var anim: Anim = variants[_rng.randi_range(0, variants.size() - 1)]
 		var effect := _spawn(anim, Vector2(at), Z_EFFECTS)
 		if effect == null:
 			return
@@ -418,7 +438,7 @@ func _take_with_particles(kind: String, at: Vector2i) -> void:
 		effect.velocity = Vector2(cos(angle), -sin(angle)) * speed / _FUSION_SPEED_UNITS
 		effect.move_ticks = _C.BONUS_FADE_END
 		effect.fade_step = _C.BONUS_ORB_PARTICLE_FADE
-		effect.sprite.scale = Vector2.ONE * PARTICLE_SCALE
+		effect.fade_inclusive = true
 
 
 func _on_blue_orb(_points: int, at: Vector2i) -> void:
@@ -471,6 +491,7 @@ func _spawn(anim: Anim, at: Vector2, z: int) -> Effect:
 		effect.move_ticks = 0
 		effect.fade_start = 0
 		effect.fade_step = 0
+		effect.fade_inclusive = false
 		effect.life = 0
 		effect.sprite.scale = Vector2.ONE
 		effect.sprite.z_index = z
@@ -485,7 +506,9 @@ func _step_effects() -> void:
 		if effect.age < effect.move_ticks:
 			effect.pos += effect.velocity
 		effect.age += 1
-		var faded := (effect.age - effect.fade_start) * effect.fade_step > _C.BONUS_FADE_END
+		var opacity := (effect.age - effect.fade_start) * effect.fade_step
+		var faded := (opacity >= _C.BONUS_FADE_END if effect.fade_inclusive
+				else opacity > _C.BONUS_FADE_END)
 		if faded or (effect.life > 0 and effect.age >= effect.life):
 			effect.active = false
 			effect.sprite.visible = false
