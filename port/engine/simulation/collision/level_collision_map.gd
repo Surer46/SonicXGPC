@@ -262,18 +262,19 @@ static func _validate_header(data: Variant) -> String:
 
 
 func _load_tiles(list: Array) -> String:
+	var loaded: Array[TileCollision] = []
+	loaded.resize(list.size())
 	for i in list.size():
 		var e: Variant = list[i]
 		if typeof(e) != TYPE_DICTIONARY or not e.has("heights") or not e.has("widths") or not e.has("angle"):
 			return "tile %d incompleto" % i
-		var t := TileCollision.new()
 		var hs: Array = e["heights"]
 		var ws: Array = e["widths"]
 		if hs.size() != TileCollision.SIZE or ws.size() != TileCollision.SIZE:
 			return "tile %d: heights/widths no tienen 16 valores" % i
-		for k in TileCollision.SIZE:
-			t.heights[k] = int(hs[k])
-			t.widths[k] = int(ws[k])
+		var t := TileCollision.new()
+		t.heights = PackedInt32Array(hs)
+		t.widths = PackedInt32Array(ws)
 		t.angle = int(e["angle"])
 		var sol: String = e.get("solidity", "full")
 		if sol == "full":
@@ -285,32 +286,33 @@ func _load_tiles(list: Array) -> String:
 		t.widths_exact = bool(e.get("widths_exact", true))
 		if not t.is_valid():
 			return "tile %d fuera de rango" % i
-		tiles.append(t)
+		loaded[i] = t
+	tiles = loaded
 	return ""
 
 
 func _load_layers(layers: Dictionary) -> String:
 	if not layers.has("A") or not layers.has("B"):
 		return "faltan las capas A y B"
-	cells_a.resize(width_cells * height_cells)
-	cells_b.resize(width_cells * height_cells)
 	var n := tiles.size()
 	for name in ["A", "B"]:
 		var rows: Variant = layers[name]
 		if typeof(rows) != TYPE_ARRAY or rows.size() != height_cells:
 			return "capa %s: se esperan %d filas" % [name, height_cells]
-		var dst := cells_a if name == "A" else cells_b
+		var dst := PackedInt32Array()
 		for cy in height_cells:
 			var row: Variant = rows[cy]
 			if typeof(row) != TYPE_ARRAY or row.size() != width_cells:
 				return "capa %s, fila %d: se esperan %d columnas" % [name, cy, width_cells]
-			var base := cy * width_cells
-			for cx in width_cells:
-				var idx := int(row[cx])
-				if idx < EMPTY or idx >= n:
-					return "capa %s, celda (%d, %d): índice %d fuera de la paleta (%d)" % [name, cx, cy, idx, n]
-				dst[base + cx] = idx
-		# PackedInt32Array se copia por valor: hay que reasignarlo.
+			var packed := PackedInt32Array(row)
+			var sorted := packed.duplicate()
+			sorted.sort()
+			if sorted.size() > 0 and (sorted[0] < EMPTY or sorted[sorted.size() - 1] >= n):
+				for cx in width_cells:
+					var idx := int(row[cx])
+					if idx < EMPTY or idx >= n:
+						return "capa %s, celda (%d, %d): índice %d fuera de la paleta (%d)" % [name, cx, cy, idx, n]
+			dst.append_array(packed)
 		if name == "A":
 			cells_a = dst
 		else:
