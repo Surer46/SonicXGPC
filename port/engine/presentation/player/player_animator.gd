@@ -396,6 +396,7 @@ func _prepare_draw() -> Player:
 		if tail != null:
 			tail.visible = false
 	if p != null and data == null:
+		OpaqueBounds.load_table()
 		for handle in skin.handles():
 			PlayerArt.keep(handle)
 		PlayerArt.keep(object_handle)
@@ -953,10 +954,7 @@ static func foot_line(d: PlayerAnimationData.Direction) -> int:
 		return _foot_lines[d]
 	var lines: Array[int] = []
 	for i in d.frame_count():
-		var image := d.textures[i].get_image()
-		if image.is_compressed():
-			image.decompress()
-		lines.append(image.get_used_rect().end.y - d.hotspots[i].y)
+		lines.append(OpaqueBounds.used_rect(d.textures[i]).end.y - d.hotspots[i].y)
 	lines.sort()
 	var line := lines[lines.size() / 2]
 	_foot_lines[d] = line
@@ -982,10 +980,7 @@ static func wall_reach(d: PlayerAnimationData.Direction, side: int, image_index 
 		var reaches: Array[Vector2i] = []
 		var most := Vector2i.ZERO
 		for i in d.frame_count():
-			var image := d.textures[i].get_image()
-			if image.is_compressed():
-				image.decompress()
-			var used := image.get_used_rect()
+			var used := OpaqueBounds.used_rect(d.textures[i])
 			var hs := d.hotspots[i]
 			var reach := Vector2i.ZERO
 			if used.size != Vector2i.ZERO:

@@ -100,17 +100,13 @@ static func _longest_segment(points: Array[Vector2]) -> Array[Vector2]:
 
 ## Borde inferior de la imagen, un punto por columna opaca, desde el hotspot.
 static func _bottom_points(d: PlayerAnimationData.Direction, index: int) -> Array[Vector2]:
-	var image := d.textures[index].get_image()
-	if image.is_compressed():
-		image.decompress()
-	var used := image.get_used_rect()
+	var left := OpaqueBounds.used_rect(d.textures[index]).position.x
+	var rows := OpaqueBounds.bottom_rows(d.textures[index])
 	var origin := Vector2(d.hotspots[index])
 	var points: Array[Vector2] = []
-	for x in range(used.position.x, used.end.x):
-		for y in range(used.end.y - 1, used.position.y - 1, -1):
-			if image.get_pixel(x, y).a > 0.0:
-				points.append(Vector2(x + 0.5, y + 1) - origin)
-				break
+	for column in rows.size():
+		if rows[column] >= 0:
+			points.append(Vector2(left + column + 0.5, rows[column] + 1) - origin)
 	return points
 
 
