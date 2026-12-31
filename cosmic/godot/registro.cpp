@@ -115,7 +115,8 @@ enum BitEntrada : int64_t {
 	BIT_UP = 4,
 	BIT_DOWN = 8,
 	BIT_JUMP_PRESSED = 16,
-	BIT_JUMP_HELD = 32
+	BIT_JUMP_HELD = 32,
+	BIT_SWAP_PRESSED = 64
 };
 
 cosmic::Cuerpo lee_cuerpo(const PackedInt64Array &e) {
@@ -200,6 +201,7 @@ cosmic::Entrada lee_entrada(int64_t bits) {
 	e.down = (bits & BIT_DOWN) != 0;
 	e.jump_pressed = (bits & BIT_JUMP_PRESSED) != 0;
 	e.jump_held = (bits & BIT_JUMP_HELD) != 0;
+	e.swap_pressed = (bits & BIT_SWAP_PRESSED) != 0;
 	return e;
 }
 

@@ -161,7 +161,7 @@ var air_left := C.AIR_START
 var drowning := false
 ## Ticks restantes de la pose de respirar tras tomar una burbuja de aire (A491).
 var breathing_ticks := 0
-## Mientras se copia el estado que calculó Cosmic Engine (CosmicSonic), dead, hurt
+## Mientras se copia el estado que calculó Cosmic Engine (CosmicTick), dead, hurt
 ## y shield no repiten sonidos ni ganchos: el núcleo ya los avisó.
 var mirroring_state := false
 ## Muerto (rutinas 6 y 8). Lo ponen el ahogo y PlayerHealth.kill (A7).
@@ -403,7 +403,7 @@ func step() -> void:
 	var input := _read_input()
 	last_input = input
 	# Cosmic Engine: el resto del tick en un solo cruce, si puede.
-	if CosmicSonic.step(self, input):
+	if CosmicTick.step(self, input):
 		return
 	_cancel_lost_states()
 	if dead or hurt:

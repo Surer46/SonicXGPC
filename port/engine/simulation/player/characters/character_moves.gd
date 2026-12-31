@@ -7,6 +7,11 @@ extends RefCounted
 
 const C = preload("res://engine/physics_constants.gd")
 
+## El CosmicPlayer con el que este jugador cruza (CosmicTick) y lo que le manda,
+## que se reutiliza; null sin librería o hasta el primer tick.
+var native_tick: RefCounted = null
+var native_state := PackedInt64Array()
+
 ## Identificador del personaje (C.CHARACTER_*).
 var id := C.CHARACTER_SONIC
 ## Radios de colisión de pie.

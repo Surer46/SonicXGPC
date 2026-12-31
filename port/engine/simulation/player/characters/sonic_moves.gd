@@ -7,9 +7,6 @@ var shield_moves := PlayerShieldMoves.new()
 var peelout := SonicPeelout.new()
 var chaos_dash := SonicChaosDash.new()
 var wall_jump := SonicWallJump.new()
-## El objeto CosmicPlayer con el que este jugador cruza (CosmicSonic); null sin
-## librería. No guarda estado.
-var native_tick: RefCounted = null
 
 
 func _init() -> void:
