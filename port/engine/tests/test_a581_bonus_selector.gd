@@ -227,6 +227,30 @@ func test_en_pantalla_ancha_cubre_y_queda_centrada() -> Variant:
 	return true
 
 
+## Bajo el frame (224) no queda fondo oscuro: franja lisa a todo el ancho,
+## encima de los fondos y debajo del velo (imagen 8686) y lo demás.
+func test_franja_inferior_bajo_el_frame() -> Variant:
+	for view: Vector2i in [VIEW, WIDE]:
+		var screen := _screen([0, 3], PhysicsConstants.CHARACTER_SONIC, view)
+		var blits := screen.view.blits()
+		_close(screen)
+		var images := blits.map(func(blit: Dictionary) -> int: return blit["image"])
+		var strip := images.find(-1)
+		if strip < 0 or images.count(-1) != 1:
+			return "%s: %d franjas" % [view, images.count(-1)]
+		if blits[strip]["rect"] != Rect2(0, 224, view.x, 16) \
+				or not blits[strip]["mod"].is_equal_approx(Color8(248, 252, 248)):
+			return "%s: franja %s %s" % [view, blits[strip]["rect"], blits[strip]["mod"]]
+		var last_background := -1
+		for i in images.size():
+			if images[i] in BACKGROUNDS or images[i] in [2107, 2108, 2109, 2110]:
+				last_background = i
+		if strip < last_background or strip > images.find(8686):
+			return "%s: franja en la posición %d (fondos hasta %d, velo %d)" % [
+					view, strip, last_background, images.find(8686)]
+	return true
+
+
 func test_el_fondo_sigue_al_cursor() -> Variant:
 	var screen := _screen([0, 3])
 	var before := _drawn(screen, BACKGROUNDS[0]).size()

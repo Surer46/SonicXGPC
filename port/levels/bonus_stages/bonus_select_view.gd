@@ -13,6 +13,9 @@ const WIDE_SHIFT := 50
 const LOCKED_MODULATE := Color(0.25, 0.25, 0.25)
 ## Aspecto encendido del parpadeo al tocar.
 const LIT_MODULATE := Color(2.2, 2.2, 2.2)
+## El frame mide menos de alto que la vista: la franja de debajo sigue con el
+## blanco del borde inferior de Parallaxer 3.
+const BOTTOM_STRIP_COLOR := Color(248 / 255.0, 252 / 255.0, 248 / 255.0)
 ## Objeto cuyo cuadro lo elige el cursor (C #5, acción 87).
 const CURSOR_BACKGROUND := "Parallaxer"
 ## Récord que enseña cada contador (C #6).
@@ -48,6 +51,8 @@ var cursor_visible := true:
 var _select: BonusSelect
 var _data: Dictionary
 var _images: Dictionary = {}
+## Un píxel blanco para pintar rectángulos lisos como un blit más.
+var _pixel: ImageTexture
 var _slots: Array[EmeraldSlot] = []
 var _character := ""
 var _blink := TouchBlink.new()
@@ -59,6 +64,9 @@ func setup(select: BonusSelect, data: Dictionary, character: int, p_view_size: V
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_select = select
 	_data = data
+	var pixel := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	pixel.fill(Color.WHITE)
+	_pixel = ImageTexture.create_from_image(pixel)
 	_character = {
 		PhysicsConstants.CHARACTER_SONIC: "sonic",
 		PhysicsConstants.CHARACTER_TAILS: "tails",
@@ -138,6 +146,7 @@ func blits() -> Array[Dictionary]:
 			elif not drawn_backgrounds.has(object_name):
 				drawn_backgrounds.append(object_name)
 				_add_background(out, object)
+	_add_bottom_strip(out)
 	for object in overlays:
 		var alpha := (128.0 - float(object["ink_effect_param"])) / 128.0
 		_add_image(out, int(object["animations"]["0"][0]["handle"]),
@@ -173,6 +182,17 @@ func _add_background(out: Array[Dictionary], object: Dictionary) -> void:
 	while x < view_size.x:
 		_add_image(out, image, Vector2(x, origin.y))
 		x += period
+
+
+func _add_bottom_strip(out: Array[Dictionary]) -> void:
+	var top := int(_data["frame"]["height"])
+	if view_size.y > top:
+		out.append({
+			"tex": _pixel,
+			"rect": Rect2(0, top, view_size.x, view_size.y - top),
+			"mod": BOTTOM_STRIP_COLOR,
+			"image": -1,
+		})
 
 
 ## La copia de la izquierda.
