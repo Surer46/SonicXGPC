@@ -132,7 +132,8 @@ func _rise(level: Node) -> void:
 			return
 
 
-## A2 #6, #8, #291, #2119.
+## A2 #6, #8, #291, #2119. Si el agua deja de subir antes de llegar arriba, la
+## vista también vuelve: no puede quedarse subida.
 func _step_view(level: Level) -> void:
 	var water: WaterLevel = level.water_level
 	if water == null:
@@ -141,10 +142,11 @@ func _step_view(level: Level) -> void:
 	if target_x > C.LIFT_CHAMBER_STOP_X:
 		view_rise = 0
 	elif target_x < C.LIFT_CHAMBER_STOP_X:
-		if y - C.LIFT_CHAMBER_HALF_H <= C.LIFT_VIEW_TOP_Y:
-			view_rise = maxi(view_rise - C.LIFT_VIEW_STEP, 0)
-		elif water.target_y == C.LIFT_CHAMBER_WATER_Y:
+		if y - C.LIFT_CHAMBER_HALF_H > C.LIFT_VIEW_TOP_Y \
+				and water.target_y == C.LIFT_CHAMBER_WATER_Y:
 			view_rise = mini(view_rise + C.LIFT_VIEW_STEP, C.LIFT_VIEW_MAX)
+		else:
+			view_rise = maxi(view_rise - C.LIFT_VIEW_STEP, 0)
 	level.camera.object_offset_y = view_rise
 
 

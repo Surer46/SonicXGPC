@@ -135,6 +135,32 @@ func test_la_vista_sube_con_el_ascensor_y_vuelve() -> Variant:
 	_place(level.players[0], Vector2i(10200, 2000))
 	for i in 10:
 		lift.step(level)
+	# Alejarse a la izquierda: no se descarga, sigue subiendo y la vista vuelve.
+	_place(level.players[0], Vector2i(200, 2000))
+	lift.mark_obj_gone(0)
+	_expect(errors, "lejos, sigue cargado", [lift.loaded, camera.object_offset_y], [true, 20])
+	level.water_level.level_y = C.LIFT_CHAMBER_WATER_Y
+	var ticks := 0
+	while lift.y - C.LIFT_CHAMBER_HALF_H > C.LIFT_VIEW_TOP_Y and ticks < 4000:
+		lift.step(level)
+		lift.mark_obj_gone(0)
+		ticks += 1
+	for i in 30:
+		lift.step(level)
+	_expect(errors, "lejos, arriba", camera.object_offset_y, 0)
+	# El agua deja de subir a medio camino: la vista vuelve de 2 en 2.
+	lift.y = lift.spawn_y
+	for i in 10:
+		lift.step(level)
+	level.water_level.target_y = level.water_level.initial_level_y
+	lift.step(level)
+	_expect(errors, "agua parada", camera.object_offset_y, 18)
+	for i in 10:
+		lift.step(level)
+	_expect(errors, "agua parada, del todo", camera.object_offset_y, 0)
+	level.water_level.target_y = C.LIFT_CHAMBER_WATER_Y
+	for i in 10:
+		lift.step(level)
 	camera.reset_to_target()
 	lift.reset_spawn()
 	_expect(errors, "al reaparecer", [camera.object_offset_y, lift.get("view_rise")], [0, 0])
@@ -261,15 +287,35 @@ func test_el_golpe_por_debajo_exige_las_dos_cajas() -> Variant:
 	var boss := _start(level)
 	var p: Player = level.players[0]
 	var errors: Array[String] = []
-	# dy 51: toca nave y caja; dy 53: solo la caja de abajo.
+	boss._moved_y = 0
+	# Quieto: dy 51 toca nave y caja; dy 53 solo la caja de abajo.
 	for c: Array in [[53, false], [51, true]]:
-		p.invincible = false
-		p.invulnerable_time = 0
-		p.hurt = false
-		p.rolling = true
-		p.rings = 5
+		_ready_to_hurt(p)
 		_place(p, Vector2i(boss.x, boss.y + int(c[0])))
 		boss._step_damage(level)
 		_expect(errors, "dy %d" % c[0], p.hurt, c[1])
+	# Saltos desde debajo: hieren todos. 8 alturas de medio píxel desde dy 52.
+	var speeds: Array = range(-400, -1665, -64)
+	speeds.append(-1664)
+	for speed: int in speeds:
+		for k in 8:
+			_ready_to_hurt(p)
+			_place(p, Vector2i(boss.x, boss.y + 52))
+			p.y_sub += k << (C.SUBPIXEL_SHIFT - 1)
+			p.ysp = speed
+			while p.ysp < 0 and not p.hurt:
+				p.y_sub += p.ysp
+				p.ysp += C.GRAVITY
+				boss._step_damage(level)
+			if not p.hurt:
+				errors.append("salto %d desde %d no hiere" % [speed, k])
 	_close(scene)
 	return _result(errors)
+
+
+static func _ready_to_hurt(p: Player) -> void:
+	p.invincible = false
+	p.invulnerable_time = 0
+	p.hurt = false
+	p.rolling = true
+	p.rings = 5

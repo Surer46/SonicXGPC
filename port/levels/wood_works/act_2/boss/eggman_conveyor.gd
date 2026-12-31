@@ -41,6 +41,8 @@ var float_id := -1
 var started := false
 var visible := false
 ## Active 64 A (en décimas), B, D y T (décimas de px por tick).
+## _moved_y: px que la nave bajó en este tick.
+var _moved_y := 0
 var base_y10 := 0
 var base_x := 0
 var descent := 0
@@ -241,6 +243,7 @@ func reset_fight() -> void:
 	_home_float(_float_home)
 	started = false
 	visible = false
+	_moved_y = 0
 	base_y10 = 0
 	base_x = 0
 	descent = 0
@@ -401,7 +404,9 @@ func _step_position(level: Level) -> void:
 	if hits_left <= 0:
 		return
 	x = base_x + C.BELT_EGG_SWAY
+	var old_y := y
 	y = floori(base_y10 / 10.0) - C.BELT_EGG_LIFT
+	_moved_y = y - old_y
 	var middle := _left(level) + C.BELT_EGG_VIEW_HALF_W
 	if base_x > middle:
 		facing_left = true
@@ -654,6 +659,17 @@ func float_rect() -> Rect2i:
 	return Rect2i(Vector2i(float_x, float_y) - C.BELT_EGG_FLOAT_HOT, C.BELT_EGG_FLOAT_SIZE)
 
 
+## #2388: el sensor de arriba toca la nave y la caja de abajo. Corregido
+## respecto al original, donde exigirlo en un solo tick deja una franja de 1 px
+## que un salto se salta: cuenta todo el recorrido del sensor respecto a la nave
+## desde el tick anterior, así subir contra la panza hiere a cualquier velocidad.
+func _hits_belly(p: Player) -> bool:
+	var top := EggmanBoss.top_sensor(p)
+	var back := Vector2i(0, _moved_y - (p.ysp >> C.SUBPIXEL_SHIFT))
+	var swept := top.merge(Rect2i(top.position + back, top.size))
+	return swept.intersects(body_rect()) and swept.intersects(underside_rect(p))
+
+
 func _step_damage(level: Level) -> void:
 	if hits_left <= 0 or invuln != 0:
 		return
@@ -661,9 +677,7 @@ func _step_damage(level: Level) -> void:
 		if not _alive(p):
 			continue
 		var sensor := LevelTriggers.character_sensor_box(p)
-		# #2388: el sensor de arriba toca a la vez la nave y la caja de abajo.
-		var top := EggmanBoss.top_sensor(p)
-		if top.intersects(body_rect()) and top.intersects(underside_rect(p)):
+		if _hits_belly(p):
 			PlayerHealth.touch_chk_hurt(p, x, level)
 		elif float_armed and sensor.intersects(float_rect()):
 			PlayerHealth.touch_chk_hurt(p, float_x, level)

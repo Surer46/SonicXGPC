@@ -32,6 +32,7 @@ Las guías de referencia son `docs/eventos/wood-works-objetos.md` y `docs/evento
 8. **CORREGIDO (A573). `Active 64` (Eggman A2) — Caja de daño inferior `Activate boss camera min 2` no exige tocar también `Active 64`**
    - Original: `A2 #2388` exige que `Player_SensorTopBig` solape **ambos** (`Active 64` y `Activate boss camera min 2`).
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:546` comprueba solo `underside_rect(p)`.
+   - Corrección aplicada: exigir las dos cajas en un mismo tick deja una franja de 1 px que un salto puede saltarse (defecto del original que no se copia). El port cuenta el recorrido del sensor respecto a la nave desde el tick anterior: subir en bola contra la panza hiere a cualquier velocidad; pasar por debajo sin tocar la nave, no.
 9. **CORREGIDO (A573). `Active 64` (Eggman A2) — `bossbubble` nace siempre con ángulo inicial `0` en vez de `Random(360)`**
    - Original: `A2 #2350` asigna `AltVal(1:B) = Random(360)`.
    - Port: `port/levels/wood_works/act_2/boss/eggman_conveyor.gd:460` fija `"angle": 0`.
