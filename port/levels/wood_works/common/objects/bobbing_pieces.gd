@@ -21,6 +21,13 @@ var shown := false
 ## Alturas [arriba, abajo] del muro; vacío en las piezas que no lo llevan.
 var wall := PackedInt32Array()
 var _wall_hotspot := Vector2i.ZERO
+## Disparadores de agua del nivel, buscados en el primer tick (ver `_water_list`).
+## Se guarda el nivel en débil y una firma barata de su `zone_objects` para no
+## retener el arreglo entero (formaría un ciclo con las piezas).
+var _water_level: WeakRef = null
+var _water_size := -1
+var _water_first_id := 0
+var _water_objects: Array = []
 
 
 static func claim(inert: Array, _params: Dictionary) -> Array:
@@ -109,13 +116,32 @@ func step(level: Node) -> void:
 
 
 func _step_wall(level: Node) -> void:
-	shown = level.zone_objects.any(func(o: ZoneObject) -> bool:
-		return o.get_script() == WATER and o.touched)
+	shown = false
+	for o: ZoneObject in _water_list(level):
+		if o.touched:
+			shown = true
+			break
 	if not shown or wall.is_empty():
 		return
 	var half := (wall[1] - wall[0]) / 2
 	y = wall[0] + half
 	_collide(level, half)
+
+
+## Lista de objetos con guion WATER del nivel, buscada una vez por pieza y
+## rebuscada si cambia el `zone_objects` del nivel.
+func _water_list(level: Node) -> Array:
+	var zone: Array = level.zone_objects
+	var first_id: int = (zone[0] as ZoneObject).get_instance_id() if not zone.is_empty() else 0
+	if _water_level != null and _water_level.get_ref() == level \
+			and _water_size == zone.size() and _water_first_id == first_id:
+		return _water_objects
+	_water_level = weakref(level)
+	_water_size = zone.size()
+	_water_first_id = first_id
+	_water_objects = zone.filter(func(o: ZoneObject) -> bool:
+		return o.get_script() == WATER)
+	return _water_objects
 
 
 func _collide(level: Node, half_h: int) -> void:
