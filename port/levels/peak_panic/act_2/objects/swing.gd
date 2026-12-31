@@ -97,6 +97,10 @@ static func _take_nearest(entries: Array, piece: String, ball: LevelObject) -> D
 	return best
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func reset_spawn() -> void:
 	super.reset_spawn()
 	angle = C.PP_SWING_START_ANGLE

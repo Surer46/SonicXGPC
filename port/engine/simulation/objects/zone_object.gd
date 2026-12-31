@@ -26,12 +26,6 @@ signal music_requested(action: String, sample_name: String, value: int)
 var near_view := true
 
 
-## La mayoría de ZoneObject solo dependen de spawn_x y la ventana de cámara;
-## las subclases con mark_obj_gone o draw_range_x dinámicos devuelven false.
-func gone_is_static() -> bool:
-	return true
-
-
 ## Actualiza loaded y near_view con la cámara del nivel.
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	super.mark_obj_gone(camera_x, view_width)

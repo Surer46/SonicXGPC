@@ -34,6 +34,10 @@ static func claim(inert: Array, params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 ## (x, y) es la esquina superior izquierda (hotspot 0, 0).
 func rect() -> Rect2i:
 	return Rect2i(Vector2i(x - C.HANG_BAR_REACH, y),

@@ -47,6 +47,10 @@ static func claim(inert: Array, params: Dictionary) -> Array:
 	return out
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func draw_range_x() -> Vector2i:
 	return Vector2i(
 		spawn_x + C.WATER_TRAIL_ZONE_BOX.position.x,

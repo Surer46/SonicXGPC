@@ -87,7 +87,8 @@ var _ring_index := NearIndex.new()
 var _gone_coarse := 0
 var _gone_view_width := -1
 var _gone_dirty := true
-var _zone_gone_dyn := PackedByteArray()
+enum { GONE_SPIKES, GONE_SPIKED_RAMS, GONE_KNUX_ROCKS, GONE_MONITORS, GONE_PLATFORMS, GONE_ZONE, GONE_BADNIKS, GONE_LIST_COUNT }
+var _gone_dyn: Array[PackedByteArray] = []
 var switchers: Array = []
 var springs: Array = []
 ## Pinchos (Spikes) y monitores (Monitor) del layout (A7).
@@ -305,6 +306,7 @@ func set_objects(p_rings: Array, p_switchers: Array, p_springs: Array, p_spikes:
 	rings = p_rings
 	_ring_index.build(rings)
 	_gone_dirty = true
+	_gone_dyn.clear()
 	switchers = p_switchers
 	springs = p_springs
 	spikes = p_spikes
@@ -461,14 +463,14 @@ func tick() -> void:
 		var run_static := _compute_gone_needed(view_width)
 		for s: Spring in springs:
 			s.step(self)
-		_step_gone_list(spikes, view_width, run_static)
-		_step_gone_list(spiked_rams, view_width, run_static)
-		_step_gone_list(knux_rocks, view_width, run_static)
-		_step_gone_list(monitors, view_width, run_static)
-		_step_gone_list(platforms, view_width, run_static)
-		_step_zone_gone(view_width, run_static)
+		_step_gone_list(GONE_SPIKES, spikes, view_width, run_static)
+		_step_gone_list(GONE_SPIKED_RAMS, spiked_rams, view_width, run_static)
+		_step_gone_list(GONE_KNUX_ROCKS, knux_rocks, view_width, run_static)
+		_step_gone_list(GONE_MONITORS, monitors, view_width, run_static)
+		_step_gone_list(GONE_PLATFORMS, platforms, view_width, run_static)
+		_step_gone_list(GONE_ZONE, zone_objects, view_width, run_static)
 		players = all_players
-		_step_gone_list(badniks, view_width, run_static)
+		_step_gone_list(GONE_BADNIKS, badniks, view_width, run_static)
 		_step_projectiles()
 		players = free_players
 		for bp: LevelObject in boss_platforms:
@@ -751,40 +753,26 @@ func _compute_gone_needed(view_width: int) -> bool:
 	return false
 
 
-func _step_gone_list(list: Array, view_width: int, run_static: bool) -> void:
+func _step_gone_list(slot: int, list: Array, view_width: int, run_static: bool) -> void:
+	var n := list.size()
+	if _gone_dyn.size() != GONE_LIST_COUNT:
+		_gone_dyn.resize(GONE_LIST_COUNT)
+	var flags := _gone_dyn[slot]
+	if flags.size() != n:
+		flags.resize(n)
+		for i in n:
+			flags[i] = 0 if (list[i] as LevelObject).gone_is_static() else 1
+		_gone_dyn[slot] = flags
 	var cam_x := camera.cam_x
 	if run_static:
 		for o: LevelObject in list:
-			o.step(self)
-			o.mark_obj_gone(cam_x, view_width)
-	else:
-		for o: LevelObject in list:
-			o.step(self)
-			if not o.gone_is_static():
-				o.mark_obj_gone(cam_x, view_width)
-
-
-func _rebuild_zone_gone_flags() -> void:
-	var n := zone_objects.size()
-	_zone_gone_dyn.resize(n)
-	for i in n:
-		_zone_gone_dyn[i] = 0 if (zone_objects[i] as LevelObject).gone_is_static() else 1
-
-
-func _step_zone_gone(view_width: int, run_static: bool) -> void:
-	var n := zone_objects.size()
-	if _zone_gone_dyn.size() != n:
-		_rebuild_zone_gone_flags()
-	var cam_x := camera.cam_x
-	if run_static:
-		for o: LevelObject in zone_objects:
 			o.step(self)
 			o.mark_obj_gone(cam_x, view_width)
 	else:
 		for i in n:
-			var o: LevelObject = zone_objects[i]
+			var o: LevelObject = list[i]
 			o.step(self)
-			if _zone_gone_dyn[i] != 0:
+			if flags[i] != 0:
 				o.mark_obj_gone(cam_x, view_width)
 
 
@@ -830,7 +818,7 @@ func _clear_objects() -> void:
 		zone_scenes = null
 	platforms = []
 	zone_objects = []
-	_zone_gone_dyn.clear()
+	_gone_dyn.clear()
 	release_captured_players()
 	giant_rings = []
 	triggers.clear()
@@ -889,7 +877,8 @@ func _load_objects(path: String) -> void:
 	inert_objects = res.inert
 	bosses = zone.create_bosses(inert_objects, res.inert_params, character_id)
 	zone_objects = zone.create_objects(inert_objects, res.inert_params)
-	_rebuild_zone_gone_flags()
+	_gone_dyn.clear()
+	_gone_dirty = true
 	act_end.boss_required = not bosses.is_empty()
 	zone_scenes = zone.create_scenes(inert_objects)
 	if zone_scenes != null:

@@ -77,6 +77,10 @@ func _place(from: int, to: int) -> void:
 	y = spawn_y
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	var out := span_out_of_range(spawn_x - width_pixels, spawn_x + width_pixels,
 			camera_x, view_width)

@@ -146,6 +146,21 @@ func test_near_index_orden_y_bordes() -> Variant:
 	return true
 
 
+class StaticDummy extends ZoneObject:
+	func gone_is_static() -> bool:
+		return true
+
+
+class MovingRangeDummy extends ZoneObject:
+	var step_dx := 0
+
+	func step(_level: Node) -> void:
+		x += step_dx
+
+	func draw_range_x() -> Vector2i:
+		return Vector2i(x, x)
+
+
 ## Cambia view_width sin cambiar el escalón de cámara (cam_x fijo): los objetos
 ## estáticos de ZoneObject tienen que refrescar loaded y near_view.
 func test_view_width_refresh() -> Variant:
@@ -165,7 +180,7 @@ func test_view_width_refresh() -> Variant:
 	lv.players = [p]
 	lv.camera.set_target(p)
 	lv.camera.cam_x = 0
-	var z := ZoneObject.new()
+	var z := StaticDummy.new()
 	z.id = 1
 	z.object_name = "test_static"
 	z.spawn_x = 0x300
@@ -173,7 +188,6 @@ func test_view_width_refresh() -> Variant:
 	z.x = z.spawn_x
 	z.y = z.spawn_y
 	lv.zone_objects = [z]
-	lv._rebuild_zone_gone_flags()
 	lv._gone_dirty = true
 	lv.tick()
 	var loaded_narrow := z.loaded
@@ -190,6 +204,68 @@ func test_view_width_refresh() -> Variant:
 		return "esperado fuera de rango con 320px: loaded=%s near=%s" % [str(loaded_narrow), str(near_narrow)]
 	if not loaded_wide or not near_wide:
 		return "no refrescó al cambiar view_width a 640px: loaded=%s near=%s" % [str(loaded_wide), str(near_wide)]
+	return true
+
+
+## Un ZoneObject cuyo draw_range_x() se mueve y que NO declara gone_is_static()
+## se revisa en cada tick por defecto: near_view sigue a la referencia con la
+## cámara quieta.
+func test_dynamic_draw_range_default() -> Variant:
+	var lv := Level.new()
+	lv.loaded = true
+	lv.has_layout = true
+	lv.collision_map = LevelCollisionMap.new()
+	lv.collision_map.width_px = 4096
+	lv.collision_map.height_px = 512
+	lv.camera = PixelCamera.new()
+	lv.camera.screen_size_override = Vector2i(320, 240)
+	var p := Player.new()
+	p.character = CharacterFactory.create(C.CHARACTER_SONIC)
+	p.driven_by_level = true
+	p.collision_map = lv.collision_map
+	p.input_source = InputSource.new()
+	lv.players = [p]
+	lv.camera.set_target(p)
+	lv.camera.cam_x = 0
+	var z := MovingRangeDummy.new()
+	z.id = 1
+	z.object_name = "test_moving"
+	z.spawn_x = 0x100
+	z.spawn_y = 100
+	z.x = 0x100
+	z.y = 100
+	z.step_dx = 32
+	var ref := MovingRangeDummy.new()
+	ref.id = 1
+	ref.object_name = "test_moving_ref"
+	ref.spawn_x = 0x100
+	ref.spawn_y = 100
+	ref.x = 0x100
+	ref.y = 100
+	ref.step_dx = 32
+	lv.zone_objects = [z]
+	lv._gone_dirty = true
+	var err := ""
+	var saw_true := false
+	var saw_false := false
+	for t in 30:
+		lv.tick()
+		ref.step(lv)
+		ref.mark_obj_gone(lv.camera.cam_x, lv.camera.screen_size().x)
+		if z.near_view:
+			saw_true = true
+		else:
+			saw_false = true
+		if z.near_view != ref.near_view:
+			err = "t=%d x=%d: near_view=%s ref=%s" % [t, z.x, str(z.near_view), str(ref.near_view)]
+			break
+	lv.camera.free()
+	lv.free()
+	p.free()
+	if err != "":
+		return err
+	if not saw_true or not saw_false:
+		return "la prueba no cruzó el borde: saw_true=%s saw_false=%s" % [str(saw_true), str(saw_false)]
 	return true
 
 

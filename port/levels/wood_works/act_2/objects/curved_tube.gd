@@ -52,6 +52,10 @@ func add_piece(piece_id: int, piece_name: String, hotspot: Vector2i) -> void:
 		"origin": hotspot + (spec[1] as Vector2i), "only_a": bool(spec[2])})
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func mark_obj_gone(_camera_x: int, _view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	pass
 

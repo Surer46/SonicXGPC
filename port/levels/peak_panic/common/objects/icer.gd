@@ -86,6 +86,9 @@ class Emitter:
 		for i in C.ICER_PUFF_SLOTS:
 			_puff_keys[i] = "%s_%d_%d" % [_part, oid, i]
 
+	func gone_is_static() -> bool:
+		return true
+
 	func step(level: Node) -> void:
 		var lv := level as Level
 		_step_puffs(slots)
@@ -155,6 +158,9 @@ class Block:
 	extends ZoneObject
 	## instance_id del jugador -> {"ticks", "x", "y"}; ticks 0 = ya suelto.
 	var held := {}
+
+	func gone_is_static() -> bool:
+		return true
 
 	## Controla a todos los jugadores: nunca se descarga.
 	func mark_obj_gone(_camera_x: int, _view_width := C.OBJ_GONE_BASE_WIDTH) -> void:

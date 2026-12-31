@@ -21,6 +21,10 @@ var _base_part := {}
 var _parts_cache: Array = []
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	if collapsed:
 		mark_gone_keeping_state(camera_x, view_width)

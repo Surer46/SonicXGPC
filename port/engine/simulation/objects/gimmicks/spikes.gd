@@ -46,6 +46,10 @@ static func create(p_id: int, p_name: String, px: int, py: int, dir: String) -> 
 	return s
 
 
+func gone_is_static() -> bool:
+	return true
+
+
 func step(level: Node) -> void:
 	if not loaded:
 		return

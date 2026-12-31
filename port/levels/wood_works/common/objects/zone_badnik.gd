@@ -10,10 +10,6 @@ const EXPLOSION_EFFECT := "Effects_Explosion01"
 var dead := false
 
 
-func gone_is_static() -> bool:
-	return false
-
-
 func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> void:
 	if dead:
 		if not _has_active_parts():
