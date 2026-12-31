@@ -21,6 +21,24 @@
       ]
     },
     {
+      "id": "0a_bonus_stage",
+      "archivo": "musica/0a_bonus_stage.ogg",
+      "categoria": "musica",
+      "nombre": "0A Bonus Stage",
+      "duracion_ms": 330096,
+      "frecuencia": 48000,
+      "canales": 2,
+      "escenas": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ]
+    },
+    {
       "id": "15",
       "archivo": "efectos/15.wav",
       "categoria": "efectos",
@@ -397,6 +415,18 @@
         14,
         15,
         16
+      ]
+    },
+    {
+      "id": "bonus_stage_select",
+      "archivo": "musica/bonus_stage_select.ogg",
+      "categoria": "musica",
+      "nombre": "Bonus Stage Select",
+      "duracion_ms": 83106,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        5
       ]
     },
     {
@@ -1095,6 +1125,24 @@
         15,
         16,
         52
+      ]
+    },
+    {
+      "id": "s3k_a0",
+      "archivo": "efectos/s3k_a0.wav",
+      "categoria": "efectos",
+      "nombre": "S3K_A0",
+      "duracion_ms": 833,
+      "frecuencia": 44100,
+      "canales": 2,
+      "escenas": [
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
       ]
     },
     {
