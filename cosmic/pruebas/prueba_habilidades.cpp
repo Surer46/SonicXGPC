@@ -279,5 +279,5 @@ int main(int argc, char **argv) {
 		}
 	}
 	std::printf("%d casos, %d diferencias\n", casos, fallos);
-	return casos == d[3] && casos >= 15000 && todo && fallos == 0 ? 0 : 1;
+	return casos == d[3] && casos >= 6000 && todo && fallos == 0 ? 0 : 1;
 }

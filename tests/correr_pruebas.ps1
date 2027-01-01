@@ -13,7 +13,7 @@
 #
 # 1. Busca Godot_v4.7.2-stable_win64_console.exe en el PATH o en C:\Godot\4.7.2.
 # 2. Compila Cosmic Engine (cosmic/compilar.ps1) e importa el proyecto en headless (.godot/ no está en git).
-# 3. Vuelca los datos del juego y pasa CTest (nucleo en C++ contra GDScript).
+# 3. Pasa CTest: nucleo en C++ contra las referencias guardadas en cosmic/referencias/.
 # 4. Reparte la suite en trabajos, con un tope de trabajos a la vez:
 #      - port/tests/runner.gd (pruebas del motor en Godot), dividido en partes
 #        (ver port/tests/reparto.gd), cada una con su propio user://.
@@ -101,8 +101,10 @@ if ($importCode -ne 0) {
 $importSeconds = $clock.Elapsed.TotalSeconds
 
 Write-Host "== Cosmic Engine: CTest =="
+$cosmicClock = [Diagnostics.Stopwatch]::StartNew()
 & powershell -NoProfile -ExecutionPolicy Bypass -File $cosmicScript -Pruebas
 $cosmicOk = $LASTEXITCODE -eq 0
+Write-Host "CTest: $([int]$cosmicClock.Elapsed.TotalSeconds) s"
 if ($SoloCosmic) {
     if ($cosmicOk) { Write-Host "RESULTADO: OK (solo Cosmic Engine)"; exit 0 }
     Write-Host "RESULTADO: FALLA"

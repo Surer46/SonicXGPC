@@ -1,7 +1,7 @@
 // Compara mapa y sensores con lo que volcó Godot en un acto. Sin tolerancia.
+#include "referencia.h"
 #include "terreno.h"
 #include <cstdio>
-#include <fstream>
 #include <vector>
 
 using namespace cosmic;
@@ -41,13 +41,10 @@ int main(int argc, char **argv) {
 		std::printf("faltan datos o el mapa acepta datos no válidos\n");
 		return 2;
 	}
-	std::ifstream f(argv[1], std::ios::binary | std::ios::ate);
-	if (!f) {
+	std::vector<int32_t> d;
+	if (!lee_referencia(argv[1], d) || d.size() < 4) {
 		return 2;
 	}
-	std::vector<int32_t> d(static_cast<std::size_t>(f.tellg()) / 4);
-	f.seekg(0);
-	f.read(reinterpret_cast<char *>(d.data()), static_cast<std::streamsize>(d.size() * 4));
 	auto p = d.begin() + 4;
 	const auto toma = [&p](int64_t n) { auto i = p; p += n; return std::vector<int32_t>(i, p); };
 	const auto paleta = toma(int64_t{ d[2] } * static_cast<int64_t>(VALORES_POR_CELDA));
@@ -82,5 +79,5 @@ int main(int argc, char **argv) {
 		}
 	}
 	std::printf("%d casos (%d ven terreno), %d diferencias\n", casos, con_angulo, fallos);
-	return casos == d[3] && casos >= 40000 && con_angulo > casos / 2 && fallos == 0 ? 0 : 1;
+	return casos == d[3] && casos >= 20000 &&con_angulo > casos / 2 && fallos == 0 ? 0 : 1;
 }

@@ -4,7 +4,6 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <string>
 #include <vector>
 #include "constantes.h"
@@ -19,6 +18,7 @@
 #include "estado/salud.h"
 #include "estado/super.h"
 #include "estado/tabla.h"
+#include "referencia.h"
 #include "terreno.h"
 
 using namespace cosmic;
@@ -367,18 +367,13 @@ static Ajustes arma_ajustes(const Foto &f) {
 
 int main(int argc, char **argv) {
 	if (argc < 2) {
-		std::fprintf(stderr, "uso: prueba_estado <estado_acto.bin>\n");
+		std::fprintf(stderr, "uso: prueba_estado <estado_acto.ref>\n");
 		return 2;
 	}
-	std::ifstream f(argv[1], std::ios::binary | std::ios::ate);
-	if (!f) {
-		std::fprintf(stderr, "no se puede abrir %s\n", argv[1]);
+	std::vector<int32_t> buf;
+	if (!lee_referencia(argv[1], buf)) {
 		return 2;
 	}
-	const std::size_t bytes = static_cast<std::size_t>(f.tellg());
-	std::vector<int32_t> buf(bytes / 4);
-	f.seekg(0);
-	f.read(reinterpret_cast<char *>(buf.data()), static_cast<std::streamsize>(buf.size() * 4));
 	LectorBin l{ buf };
 
 	const int64_t w = l.uno();

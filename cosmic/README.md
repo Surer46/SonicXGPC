@@ -11,8 +11,9 @@ Núcleo en C++ del motor de Sonic XG+ Classic. Godot 4.7.2 lo carga como GDExten
 | `nucleo/knuckles/` | Habilidades de Knuckles. |
 | `nucleo/estado/` | Salud, Super, agua, hielo, patineta, rampas, barras, cambiadores de capa y cámara del jugador. |
 | `godot/` | Capa delgada que ofrece el núcleo a GDScript. Sin cálculo. `registro.cpp` registra la trigonometría y el terreno (`CosmicTrig`, `CosmicTerrain`); `registro_jugador.h`, el jugador (`CosmicPlayer`). |
-| `pruebas/` | Programas de CTest: comparan el núcleo con lo que responde el juego. |
-| `herramientas/` | Generan las constantes y las tablas, y vuelcan los datos del juego. |
+| `pruebas/` | Programas de CTest: comparan el núcleo con las referencias guardadas. |
+| `referencias/` | Lo que respondió el GDScript, para CTest (Git LFS). |
+| `herramientas/` | Generan las constantes y las tablas, vuelcan los datos del juego y graban las referencias. |
 | `construido/` | Lo que genera la compilación. Fuera de git. |
 
 ## Compilar y probar
@@ -30,13 +31,39 @@ Herramientas, fuera de git (`COSMIC_TERCEROS` cambia la carpeta de las dos prime
 - llvm-mingw 20261215 (Clang 23.1.8) y godot-cpp `7d69bf214ce5f4bd2a75ce9047f606bdd536e679` (API 4.7), en `C:\ProyectosNE\CosmicEngine\terceros`.
 - CMake, Ninja y CTest 3.22.1, y el NDK 28.2.13676358, del SDK de Android.
 
-No hay lista de archivos que mantener (`CMakeLists.txt`): entra solo todo `.cpp` de `nucleo/` y sus subcarpetas, y cada `pruebas/prueba_<nombre>.cpp` es un programa con sus pruebas de CTest. Por defecto lee `<nombre>_<acto>.bin`, una prueba por acto. Una línea `// ctest-datos: <archivo>` en el `.cpp` cambia el nombre; sin `{acto}` es una sola prueba.
+No hay lista de archivos que mantener (`CMakeLists.txt`): entra solo todo `.cpp` de `nucleo/` y sus subcarpetas, y cada `pruebas/prueba_<nombre>.cpp` es un programa con sus pruebas de CTest. Por defecto lee `<nombre>_<acto>.ref`, una prueba por acto. Una línea `// ctest-datos: <archivo>` en el `.cpp` cambia el nombre; sin `{acto}` es una sola prueba. Un módulo nuevo se añade además a `CUOTAS` (`graba_referencias.gd`) y a la lista de `.zip` de `compilar.ps1`.
+
+## Referencias
+
+Son lo que respondió el GDScript, congelado. La suite compara contra ellas sin volver a volcar, y corregir un nivel no las rompe porque llevan su propio mapa. Un clon nuevo necesita Git LFS (`git lfs pull`).
+
+| Dónde | Qué guarda |
+|---|---|
+| `referencias/<módulo>.zip` | Los casos de CTest, un `.ref` por acto (enteros en zigzag y varint). `md_trig.zip` va en texto, entero. |
+| `referencias/mapas.zip` | El mapa de cada acto con el que se grabaron, una sola vez para todos los módulos. `pruebas/referencia.h` rehace el volcado juntando los dos. |
+| `referencias/casos.md` | Casos y resultados distintos de cada función, volcados y guardados. |
+| `port/engine/tests/referencias/*.txt` | Trazas de las pruebas de Godot sobre mapas inventados: una línea por caso, una huella por tick. La prueba dice en qué caso y tick difiere. |
+
+Para caber en 12 MB no se guardan todos los casos volcados: se quitan los repetidos y, de cada función, se guarda al menos uno de cada resultado distinguible y se reparte el resto de una cuota (`CUOTAS`). No se quitan funciones, ramas ni personajes.
+
+Las pruebas de Godot que recorren actos reales (`test_a585` a `test_a602`) no guardan traza: un acto cambia al corregirlo y la traza fallaría sin que la física haya cambiado. Repetirlas sobre un mapa congelado no basta, porque también dependen de los objetos y la escena del acto. Siguen comparando con y sin librería mientras exista el GDScript. Al retirarlo se quedan como comprobación de que nada cae al GDScript y de que cada caso ocurre; los números los vigilan las referencias y los recorridos, los replays.
+
+### Comprobar y grabar
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File cosmic/compilar.ps1 -Comprobar
+powershell -NoProfile -ExecutionPolicy Bypass -File cosmic/compilar.ps1 -Regrabar
+```
+
+`-Comprobar` vuelca el GDScript de nuevo y exige que salga exactamente lo guardado, sin escribir nada. No corre en la suite: solo los volcados tardan cerca de 90 s.
+
+`-Regrabar` reescribe las referencias e imprime qué función cambió y cuántos casos. **Solo se permite si la tarea cambia la física a propósito** (o añade casos), y la entrega lista los casos que cambiaron. Nunca se graba para poner en verde una prueba que falla. La suite no graba nunca, y falla si falta una referencia.
 
 ## Reglas
 
 1. **El GDScript del juego es la referencia.** Se traduce, no se mejora. Un defecto se corrige primero en GDScript, con su prueba, y luego aquí.
 2. **Sin tolerancia:** mismo resultado en enteros y en decimales.
-3. **Los datos de prueba los vuelca el juego** en cada corrida; no se escriben a mano ni se guardan en git.
+3. **Los datos de prueba los vuelca el juego**; no se escriben a mano. Se guardan congelados ([Referencias](#referencias)).
 4. **Dos comprobaciones:** CTest para cada pieza y los replays del juego con la librería puesta. CTest en verde no basta.
 5. **Constantes en un solo sitio:** `constantes.h` se genera al compilar desde `physics_constants.gd`.
 6. **Dependencias en un sentido:** el terreno no conoce al jugador, y el jugador no conoce zonas ni objetos concretos.
@@ -44,7 +71,7 @@ No hay lista de archivos que mantener (`CMakeLists.txt`): entra solo todo `.cpp`
 
 ## Al cambiar algo que ya está en C++
 
-Se cambian los dos lados en la misma tarea: el GDScript, el C++ y su volcado si hay casos nuevos. Si solo se cambia uno, CTest falla.
+Se cambian los dos lados en la misma tarea: el GDScript, el C++ y su volcado si hay casos nuevos; después se regraba. Si solo se cambia el C++, CTest falla. Si solo se cambia el GDScript, fallan las pruebas de Godot que comparan con y sin librería, y `-Comprobar`.
 
 Se revisa a mano: división y resto de negativos (C++ y GDScript truncan igual con enteros, `posmod` no), desplazamientos con signo, ancho de los enteros y redondeo.
 
