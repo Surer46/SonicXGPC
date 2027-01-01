@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 22 · cerradas 21 · por revisar 0 · en curso o en cola 1
-- **Tokens de la ronda:** 7 163 938
-- **Actualizado:** 2026-12-31 18:31
+- **Tareas:** 27 · cerradas 22 · por revisar 1 · en curso o en cola 4
+- **Tokens de la ronda:** 7 314 525
+- **Actualizado:** 2026-12-31 18:57
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -27,4 +27,11 @@
 | T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | aceptada | Claude Code | 1 | 459 454 | 23266 files changed, 1446902 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T595.md) |
 | T596 | A603: Las escenas de Final Fall 2 se quedan en memoria al salir del acto | aceptada | DeepSeek | 1 | 121 682 | 23248 files changed, 1445171 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T596.md) |
 | T597 | A604: Cosmic Engine: cruce ligero para la tracción, el sitio de pared y las reglas de contacto | aceptada | Gemini | 2 | 151 569 | 23283 files changed, 1450197 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T597.md) |
-| T598 | A605: Cosmic Engine: referencias congeladas de las físicas | verificando | Claude Code | 2 | 603 810 | 23298 files changed, 1451405 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T598.md) |
+| T598 | A605: Cosmic Engine: referencias congeladas de las físicas | por revisar | Claude Code | 2 | 603 810 | 23299 files changed, 1451494 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T598.md) |
+| T599 | A606: Peak Panic 2: el bloque de hielo debe tapar a Sonic congelado, como en el Acto 1 | aceptada | Gemini | 1 | 150 587 | 23288 files changed, 1451068 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T599.md) |
+| T600 | A607: rodando, Sonic no se pone de pie al pasar de un puente a otro ni al entrar o salir de él | corriendo | Claude Code | 1 | 0 | 23306 files changed, 1452609 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T600.md) |
+| T601 | A608: puntas planas de plataforma con una inclinación falsa (nieve de Peak Panic y las demás zonas) | corriendo | Gemini | 1 | 0 | 23288 files changed, 1451068 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T601.md) |
+| T602 | A609: las partículas que brillan en el original también brillan en el port (cangrejos de hielo y fuego, jefe cangrejo y las demás) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T602.md) |
+| T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T603.md) |
+
+Por revisar: T598 (el veredicto va en la auditoría de cada tarea).
