@@ -21,7 +21,9 @@ const EMITTER_SPECS := {
 const TEMPLATES: Array[String] = ["iceblow2", "icesblow1", "freezeblock"]
 const PART_UP := "ice_blast_up"
 const PART_DOWN := "ice_blast_down"
-const PART_BLOCK := "freeze_block"
+## Handle del bloque de hielo (`freezeblock`) y capa sobre el jugador (delante).
+const BLOCK_HANDLE := 1482
+const BLOCK_LAYER := 3
 const CHUNK_EFFECT := "freezeblockbreak%d"
 
 
@@ -220,12 +222,15 @@ class Block:
 	func layout_ids() -> Array:
 		return []
 
+	func extra_handles() -> Array:
+		return [BLOCK_HANDLE]
+
 	func visible_parts() -> Array:
 		var out: Array = []
 		for pid: int in held:
 			var state: Dictionary = held[pid]
-			out.append({"key": "iceblock_%d" % pid, "part": PART_BLOCK, "x": state["x"], "y": state["y"],
-				"shown": state["ticks"] > 0})
+			out.append({"key": "iceblock_%d" % pid, "handle": BLOCK_HANDLE, "layer": BLOCK_LAYER,
+				"x": state["x"], "y": state["y"], "shown": state["ticks"] > 0})
 		return out
 
 
