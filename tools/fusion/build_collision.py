@@ -816,6 +816,80 @@ def _is_exposed_wall_ledge(
     return False
 
 
+def _is_flat_platform_tip(
+    layer_cells: list[list[dict[str, Any] | None]],
+    raw_non_empty: list[list[bool]],
+    cx: int,
+    cy: int,
+) -> bool:
+    """Return True if cell (cx, cy) is the outer tip of a flat platform (A608).
+
+    A rounded tip can cause compute_neighborhood_angle to assign a steep angle
+    even though the cell's own top surface is completely flat. A tip qualifies
+    when:
+    1. Full-solid cell with a non-flat, non-full angle (not 0 or 255) and
+       floor-like heights (no negative/ceiling columns).
+    2. Open air above (not top map border, cell above empty in output and raw
+       bitmap).
+    3. Solid columns form one contiguous block touching one side (left or right),
+       all at the exact same height h, and the other side ends in empty columns.
+    4. The interior neighbor is flat floor (angle 0 or 255) at the exact same
+       height on the shared column.
+    5. When h == 16, excludes buried walls and curved/overhang walls below
+       (same guards as _is_flat_platform_edge).
+    """
+    tile = layer_cells[cy][cx]
+    if tile is None or tile["solidity"] != "full":
+        return False
+    if tile["angle"] in (0, FLAGGED_ANGLE):
+        return False
+    heights = tile["heights"]
+    if any(h < 0 for h in heights):
+        return False
+    if cy == 0 or layer_cells[cy - 1][cx] is not None or raw_non_empty[cy - 1][cx]:
+        return False
+    for inner_dx in (-1, 1):
+        if inner_dx == -1:
+            h = heights[0]
+            if h <= 0:
+                continue
+            k = 0
+            while k < TILE_SIZE and heights[k] == h:
+                k += 1
+            if k == TILE_SIZE or any(heights[c] != 0 for c in range(k, TILE_SIZE)):
+                continue
+        else:
+            h = heights[TILE_SIZE - 1]
+            if h <= 0:
+                continue
+            k = TILE_SIZE - 1
+            while k >= 0 and heights[k] == h:
+                k -= 1
+            if k < 0 or any(heights[c] != 0 for c in range(k + 1)):
+                continue
+        nx = cx + inner_dx
+        if nx < 0 or nx >= len(layer_cells[cy]):
+            continue
+        nb = layer_cells[cy][nx]
+        if nb is None or nb["angle"] not in (0, FLAGGED_ANGLE):
+            continue
+        nb_col = TILE_SIZE - 1 if inner_dx == -1 else 0
+        if nb["heights"][nb_col] != h:
+            continue
+        if h == TILE_SIZE:
+            up_nb = layer_cells[cy - 1][nx]
+            if up_nb is not None and up_nb["angle"] == FLAGGED_ANGLE:
+                continue
+            if cy + 1 < len(layer_cells):
+                dn = layer_cells[cy + 1][cx]
+                if dn is not None:
+                    wall_ang = WALL_RIGHT_ANGLE if inner_dx == -1 else WALL_LEFT_ANGLE
+                    if dn["angle"] != wall_ang and not _is_floor_angle(dn["angle"]):
+                        continue
+        return True
+    return False
+
+
 def _is_ceiling_cell(tile: dict[str, Any] | None) -> bool:
     """Full-solidity cell whose surface is only a ceiling (hanging or full columns)."""
     if tile is None or tile["solidity"] != "full":
@@ -1580,6 +1654,10 @@ def build_collision_from_bitmaps(
         all_cells = [(cx, cy) for cy in range(height_cells) for cx in range(width_cells)]
         ledges = [c for c in all_cells if _is_exposed_wall_ledge(layer_cells, *c)]
         for cx, cy in ledges:
+            layer_cells[cy][cx]["angle"] = 0
+        # A608: flat platform tips whose neighborhood gave a false slope angle.
+        flat_tips = [c for c in all_cells if _is_flat_platform_tip(layer_cells, raw_non_empty, *c)]
+        for cx, cy in flat_tips:
             layer_cells[cy][cx]["angle"] = 0
         fringes = [c for c in all_cells if _is_ceiling_fringe(layer_cells, *c)]
         for cx, cy in fringes:
