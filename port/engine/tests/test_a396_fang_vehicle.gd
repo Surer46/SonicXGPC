@@ -214,8 +214,8 @@ func test_dibuja_brazos_por_handle() -> Variant:
 			handles.append(part["handle"])
 	var mirrors: Array = boss.effect_mirrors()
 	_close(scene)
-	return true if handles == [1619, 1572, 1614, 1689] and mirrors.is_empty() \
-			else "brazos %s, espejos %d" % [handles, mirrors.size()]
+	return true if handles == [1585, 1640, 1572, 1689, 1614, 1619] and mirrors.is_empty() \
+			else "bolas y brazos %s, espejos %d" % [handles, mirrors.size()]
 
 
 func test_derrota_restos_y_reaparicion() -> Variant:

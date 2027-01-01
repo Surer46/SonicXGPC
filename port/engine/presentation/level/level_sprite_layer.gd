@@ -396,6 +396,43 @@ func _tuck_behind_cover(e: Entry, layer: int, root: Rect2i) -> void:
 	var slot := decor.slot_before_cover(layer, root)
 	if slot == null:
 		return
+	_move_to_slot(e, slot)
+
+
+## Mete el sprite en la capa del decorado en el sitio que le da su orden de
+## instancia del .mfa (el "draw_order" del decorado): delante de las piezas
+## anteriores y detrás de las posteriores. Se busca una sola vez por entrada. Si
+## ninguna pieza es posterior, se queda en la vista, que ya va delante.
+func _tuck_at_order(e: Entry, layer: int, order: int) -> void:
+	if e.cover_checked or decor == null:
+		return
+	e.cover_checked = true
+	var node: Node2D = decor.layer_nodes.get(layer)
+	if node == null:
+		return
+	for piece: Node in node.get_children():
+		if not (piece is Sprite2D and int(piece.get_meta("draw_order", -1)) > order):
+			continue
+		# El mismo hueco que usa LevelDecor.slot_before_cover.
+		if not piece.has_meta("slot"):
+			var gap := Node2D.new()
+			node.add_child(gap)
+			node.move_child(gap, piece.get_index())
+			piece.set_meta("slot", gap)
+		var slot: Node2D = piece.get_meta("slot")
+		# Dentro del hueco también manda el orden de instancia.
+		var at := 0
+		for other: Node in slot.get_children():
+			if int(other.get_meta("draw_order", -1)) > order:
+				break
+			at += 1
+		e.sprite.set_meta("draw_order", order)
+		_move_to_slot(e, slot)
+		slot.move_child(e.sprite, at)
+		return
+
+
+func _move_to_slot(e: Entry, slot: Node2D) -> void:
 	remove_child(e.sprite)
 	e.sprite.z_as_relative = false
 	slot.add_child(e.sprite)

@@ -255,7 +255,7 @@ func extra_handles() -> Array[int]:
 		C.PP_FANG2_HANDLE_RCLAW_L,
 		C.PP_FANG2_HANDLE_RCLAW_R,
 	]
-	for h: int in C.PP_FANG2_HANDLE_JETS:
+	for h: int in C.PP_FANG2_HANDLE_BALLS:
 		handles.append(h)
 	for h: int in C.PP_FANG2_SPARK_HANDLES.values():
 		handles.append(h)
@@ -692,8 +692,9 @@ func _defeat_explosions(level: Level, fired: Dictionary) -> void:
 func _wreck(level: Level) -> void:
 	flash_on = false
 	wrecked = true
+	var parents := _claw_spots(Vector2i.ZERO)
 	for piece: Array in C.PP_FANG2_CHUNKS:
-		chunks.append(_make_chunk(level, piece[0], Vector2i(x, y) + Vector2i(piece[1], piece[2])))
+		chunks.append(_make_chunk(level, piece[0], parents[piece[1]] + Vector2i(piece[2], piece[3])))
 	if arena.fight_on and not arena.consumed:
 		arena.fight_on = false
 		arena.returning = true
@@ -785,47 +786,74 @@ func _anim() -> int:
 
 
 ## Pieza que no está en el layout: la dibuja la vista por handle, en la capa del
-## vehículo. 'angle' va en grados de Fusion.
-func _piece(key: String, handle: int, pos: Vector2i, anim := 0, angle := 0.0) -> Dictionary:
-	return {"key": "pp_fang2_" + key, "handle": handle, "layer": C.PP_FANG2_LAYER,"x": pos.x, "y": pos.y,
-		"anim": anim, "angle": angle}
+## vehículo. 'angle' va en grados de Fusion; 'order', si se da, es su número de
+## instancia del .mfa y la coloca entre el decorado de la capa.
+func _piece(key: String, handle: int, pos: Vector2i, anim := 0, angle := 0.0,
+		order := -1) -> Dictionary:
+	var part := {"key": "pp_fang2_" + key, "handle": handle, "layer": C.PP_FANG2_LAYER,
+		"x": pos.x, "y": pos.y, "anim": anim, "angle": angle}
+	if order >= 0:
+		part["draw_order"] = order
+	return part
 
 
-## #165 / #166.
-func _arm_parts() -> Array:
+## Hotspot de cada pieza de tenaza, por handle; `rise` las baja solo en el dibujo.
+func _claw_spots(rise: Vector2i) -> Dictionary:
+	var at_l := Vector2i(claws[0].x, claws[0].y) + rise
+	var at_r := Vector2i(claws[1].x, claws[1].y) + rise
+	var jaw := C.PP_FANG2_JAW_OFFSET
+	return {
+		C.PP_FANG2_HANDLE_LCLAW_L: at_l + jaw,
+		C.PP_FANG2_HANDLE_LCLAW_R: at_l,
+		C.PP_FANG2_HANDLE_RCLAW_L: at_r,
+		C.PP_FANG2_HANDLE_RCLAW_R: at_r + jaw * Vector2i(-1, 1),
+	}
+
+
+## #165 / #166: LclawL y RclawR detrás, RclawL y LclawR (las de la bisagra)
+## delante.
+func _arm_parts(spots: Dictionary) -> Array:
 	var left := claws[0]
 	var right := claws[1]
 	var sway_l := _cos(left.swing) * C.PP_FANG2_SWING_X
 	var sway_r := _cos(right.swing) * C.PP_FANG2_SWING_X
-	var rise := Vector2i(0, _entry_left(_claw_rise) + _rise_left())
-	var at_l := Vector2i(left.x, left.y) + rise
-	var at_r := Vector2i(right.x, right.y) + rise
-	var jaw := C.PP_FANG2_JAW_OFFSET
 	return [
-		_piece("lclaw_r", C.PP_FANG2_HANDLE_LCLAW_R, at_l, _anim(), -left.opening - sway_l),
-		_piece("lclaw_l", C.PP_FANG2_HANDLE_LCLAW_L, at_l + jaw, _anim(), left.opening - sway_l),
-		_piece("rclaw_l", C.PP_FANG2_HANDLE_RCLAW_L, at_r, _anim(), right.opening + sway_r),
-		_piece("rclaw_r", C.PP_FANG2_HANDLE_RCLAW_R, at_r + jaw * Vector2i(-1, 1), _anim(),
-			-right.opening + sway_r),
+		_piece("lclaw_l", C.PP_FANG2_HANDLE_LCLAW_L, spots[C.PP_FANG2_HANDLE_LCLAW_L], _anim(),
+			left.opening - sway_l, C.PP_FANG2_DRAW_LCLAW_L),
+		_piece("rclaw_r", C.PP_FANG2_HANDLE_RCLAW_R, spots[C.PP_FANG2_HANDLE_RCLAW_R], _anim(),
+			-right.opening + sway_r, C.PP_FANG2_DRAW_RCLAW_R),
+		_piece("rclaw_l", C.PP_FANG2_HANDLE_RCLAW_L, spots[C.PP_FANG2_HANDLE_RCLAW_L], _anim(),
+			right.opening + sway_r, C.PP_FANG2_DRAW_RCLAW_L),
+		_piece("lclaw_r", C.PP_FANG2_HANDLE_LCLAW_R, spots[C.PP_FANG2_HANDLE_LCLAW_R], _anim(),
+			-left.opening - sway_l, C.PP_FANG2_DRAW_LCLAW_R),
 	]
 
 
-## De atrás hacia delante: toberas (#143, al fondo), cuerpo, brazos, navecilla,
-## chispas y restos.
+## #143: las bolas de metal que cuelgan de las tenazas.
+func _ball_parts(spots: Dictionary) -> Array:
+	var at := C.PP_FANG2_BALL_OFFSET
+	return [
+		_piece("ball_l", C.PP_FANG2_HANDLE_BALLS[0], spots[C.PP_FANG2_HANDLE_LCLAW_R] + at,
+			0, 0.0, C.PP_FANG2_DRAW_BALL),
+		_piece("ball_r", C.PP_FANG2_HANDLE_BALLS[1],
+			spots[C.PP_FANG2_HANDLE_RCLAW_L] + at * Vector2i(-1, 1), 0, 0.0, C.PP_FANG2_DRAW_BALL),
+	]
+
+
+## De atrás hacia delante: bolas, cuerpo, tenazas, navecilla, chispas y restos.
+## Las tres primeras van además detrás del puente (A612).
 func visible_parts() -> Array:
 	var out: Array = []
 	# A610: antes de la entrada no se ve nada.
 	var out_yet := arena.entry_started or arena.consumed
 	var whole := out_yet and not wrecked
-	if whole and emerged:
-		for i in C.PP_FANG2_HANDLE_JETS.size():
-			var dx := C.PP_FANG2_JET_OFFSET.x * (1 if i == 0 else -1)
-			out.append(_piece("jet%d" % i, C.PP_FANG2_HANDLE_JETS[i],
-				Vector2i(x + dx, y + C.PP_FANG2_JET_OFFSET.y)))
-	out.append({"key": "pp_fang2_body", "id": id, "x": x, "y": y, "shown": emerged and whole,
-		"anim": _anim()})
+	var spots := _claw_spots(Vector2i(0, _entry_left(_claw_rise) + _rise_left())) if whole else {}
 	if whole:
-		out.append_array(_arm_parts())
+		out.append_array(_ball_parts(spots))
+	out.append({"key": "pp_fang2_body", "id": id, "x": x, "y": y, "shown": emerged and whole,
+		"anim": _anim(), "draw_order": C.PP_FANG2_DRAW_BODY})
+	if whole:
+		out.append_array(_arm_parts(spots))
 	# A611: lo que la vista sube de más sobre la de Final Fall se le resta a la
 	# navecilla, que así se va por arriba como antes.
 	var extra_rise := maxi(0, arena.camera_rise - C.FANG_CAMERA_RISE_MAX)

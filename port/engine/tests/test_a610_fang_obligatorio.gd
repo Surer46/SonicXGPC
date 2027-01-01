@@ -153,8 +153,9 @@ func test_la_entrada_sale_de_fuera_de_la_vista() -> Variant:
 					got += "%d px: pinza asoma en y=%d (vista hasta %d); " % [width, d["y"], view_end]
 			elif d["key"] == "pp_fang2_pilot" and int(d["y"]) + 40 > view_top:
 				got += "%d px: Fang asoma en y=%d (vista desde %d); " % [width, d["y"], view_top]
-		if claws != 4:
-			got += "%d px: %d pinzas al empezar; " % [width, claws]
+		# Las cuatro piezas de tenaza y sus dos bolas.
+		if claws != 6:
+			got += "%d px: %d piezas de tenaza al empezar; " % [width, claws]
 		for i in 400:
 			_run(level, 1)
 			if boss.arena.fight_on:

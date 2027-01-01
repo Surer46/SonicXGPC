@@ -2993,8 +2993,9 @@ const PP_FANG2_BURST_H := 48
 const PP_FANG2_DEFEAT_FLASH := 80
 const PP_FANG2_DEFEAT_END := 120
 ## #228: [handle, dx, dy] de 'bossmash 6', '7' y '8'.
-const PP_FANG2_CHUNKS := [[1681, 22, -40], [1681, -21, -32], [1685, -17, -39],
-	[1685, 19, -44], [1688, 4, -6], [1688, -8, -7]]
+## [handle, pieza padre (PP_FANG2_HANDLE_*), dx, dy] desde el hotspot del padre.
+const PP_FANG2_CHUNKS := [[1681, 1619, 22, -40], [1681, 1614, -21, -32], [1685, 1572, -17, -39],
+	[1685, 1689, 19, -44], [1688, 1619, 4, -6], [1688, 1614, -8, -7]]
 ## #269: al caer contra terreno con B > 2 (vy5 > 10), 'bossmash 7' (1685,
 ## 48x40, hotspot 24,20) se parte en 'bossmash 9' (1612) y 'bossmash 10' (1616)
 ## con explosión, sonido '39lo' y sacudida de 15 ticks.
@@ -3018,9 +3019,18 @@ const PP_FANG2_HANDLE_LCLAW_R := 1619
 const PP_FANG2_HANDLE_RCLAW_L := 1614
 const PP_FANG2_HANDLE_RCLAW_R := 1689
 const PP_FANG2_JAW_OFFSET := Vector2i(-3, -6)
-## #143: 'Active 72' / '81' en (+-9, 39) del vehículo (ESTIMADO: el padre).
-const PP_FANG2_HANDLE_JETS := [1585, 1640]
-const PP_FANG2_JET_OFFSET := Vector2i(9, 39)
+## #143: las bolas de metal 'Active 72' / '81' cuelgan de LclawR en (9, 39) y de
+## RclawL en (-9, 39), sin girar con la pieza.
+const PP_FANG2_HANDLE_BALLS := [1585, 1640]
+const PP_FANG2_BALL_OFFSET := Vector2i(9, 39)
+## A612 (solo dibujo): número de instancia del .mfa de cada pieza, que la pone
+## entre el decorado de su capa. #143 manda las bolas al fondo (código 58).
+const PP_FANG2_DRAW_BALL := 0
+const PP_FANG2_DRAW_BODY := 1391
+const PP_FANG2_DRAW_LCLAW_L := 1392
+const PP_FANG2_DRAW_RCLAW_R := 1393
+const PP_FANG2_DRAW_RCLAW_L := 1394
+const PP_FANG2_DRAW_LCLAW_R := 1395
 ## A610: la entrada a la vista. Las pinzas suben desde debajo de la vista y la
 ## navecilla baja desde encima, a ENTRY_SPEED px por tick y con ENTRY_MARGIN de
 ## sobra para el alto de su imagen.
