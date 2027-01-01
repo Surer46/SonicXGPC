@@ -1,0 +1,1828 @@
+{
+  "objects": [
+    {
+      "handle": 0,
+      "nombre": "Sega",
+      "tinta": 1,
+      "parametro": 0
+    },
+    {
+      "handle": 242,
+      "nombre": "Shield_Normal",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 310,
+      "nombre": "starl 4",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 314,
+      "nombre": "Active object 5",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 315,
+      "nombre": "Green Emerald 2",
+      "tinta": 1,
+      "parametro": 64
+    },
+    {
+      "handle": 321,
+      "nombre": "Active object 6",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 424,
+      "nombre": "Effects_Explosion01",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 462,
+      "nombre": "Effects_Dust01",
+      "tinta": 1,
+      "parametro": 100
+    },
+    {
+      "handle": 546,
+      "nombre": "Peel Out Boom",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 566,
+      "nombre": "Active 6",
+      "tinta": 1,
+      "parametro": 92
+    },
+    {
+      "handle": 588,
+      "nombre": "LoseFade",
+      "tinta": 1,
+      "parametro": 0
+    },
+    {
+      "handle": 589,
+      "nombre": "Road (2007)",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 600,
+      "nombre": "RoadTop",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 609,
+      "nombre": "WARNING!",
+      "tinta": 1,
+      "parametro": 0
+    },
+    {
+      "handle": 623,
+      "nombre": "SonicShadowTop",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 630,
+      "nombre": "SonicShadowBottom",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 636,
+      "nombre": "BombShadow",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 638,
+      "nombre": "BombShadowLeft 5",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 649,
+      "nombre": "BombShadowLeft",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 650,
+      "nombre": "WinFade",
+      "tinta": 1,
+      "parametro": 0
+    },
+    {
+      "handle": 653,
+      "nombre": "RoadBottom",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 669,
+      "nombre": "BombShadowLeft 2",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 672,
+      "nombre": "RingShadow",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 680,
+      "nombre": "BombShadowLeft 3",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 683,
+      "nombre": "BombShadow 3",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 691,
+      "nombre": "BombShadowLeft 4",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 702,
+      "nombre": "BombShadow 2",
+      "tinta": 1,
+      "parametro": 90
+    },
+    {
+      "handle": 741,
+      "nombre": "Explosion 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 743,
+      "nombre": "Smoke",
+      "tinta": 1,
+      "parametro": 100
+    },
+    {
+      "handle": 756,
+      "nombre": "score",
+      "tinta": 1,
+      "parametro": 0
+    },
+    {
+      "handle": 759,
+      "nombre": "Sonic 2 Boss Explosion",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 762,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 765,
+      "nombre": "Explosion",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 776,
+      "nombre": "titlecardtop",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 797,
+      "nombre": "titlecardleft",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 811,
+      "nombre": "Active object 32",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 822,
+      "nombre": "Super Sonic 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 824,
+      "nombre": "Smoke",
+      "tinta": 1,
+      "parametro": 100
+    },
+    {
+      "handle": 913,
+      "nombre": "Explosion",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 999,
+      "nombre": "Active 83",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1010,
+      "nombre": "General_Water_Horizon",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1040,
+      "nombre": "Active 81",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1048,
+      "nombre": "Active 82",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1056,
+      "nombre": "LampPostStar",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1060,
+      "nombre": "Super Sonic 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1068,
+      "nombre": "Active 30",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1084,
+      "nombre": "sparklegold",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1116,
+      "nombre": "Active 42",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1134,
+      "nombre": "secretsparkle",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1146,
+      "nombre": "Bubble Small",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1149,
+      "nombre": "Shooterbullet 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1154,
+      "nombre": "Bubble Small 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1159,
+      "nombre": "FlagAllowXto1",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 1160,
+      "nombre": "Active 5",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 1172,
+      "nombre": "Active object 11",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1274,
+      "nombre": "Active 73",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1290,
+      "nombre": "Active 19",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1310,
+      "nombre": "Active object 10",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1332,
+      "nombre": "sparklegold",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1336,
+      "nombre": "Peel Out Boom",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1412,
+      "nombre": "snowtrailright",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 1433,
+      "nombre": "Snow 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1495,
+      "nombre": "snowtrailleft",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 1539,
+      "nombre": "crabice",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1562,
+      "nombre": "crabfire",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1625,
+      "nombre": "Snow",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1646,
+      "nombre": "Active 75",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1651,
+      "nombre": "tubebubble 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1655,
+      "nombre": "Active 80",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1664,
+      "nombre": "tubebubble",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 1697,
+      "nombre": "snowtrail",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 1763,
+      "nombre": "Active object 5",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 1921,
+      "nombre": "snowtrailright 2",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 1963,
+      "nombre": "wormglownew",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2013,
+      "nombre": "Active object 33",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2015,
+      "nombre": "Active object 5",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2022,
+      "nombre": "Active object 32",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2023,
+      "nombre": "Active object 34",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2029,
+      "nombre": "Active object 35",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2030,
+      "nombre": "Active object 30",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2048,
+      "nombre": "bossbubble",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2056,
+      "nombre": "Active 71",
+      "tinta": 1,
+      "parametro": 72
+    },
+    {
+      "handle": 2082,
+      "nombre": "tubeupleft 3",
+      "tinta": 1,
+      "parametro": 72
+    },
+    {
+      "handle": 2158,
+      "nombre": "Quick Backdrop 40",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 2181,
+      "nombre": "Active object 26",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2243,
+      "nombre": "Active object 31",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2251,
+      "nombre": "throw1",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2266,
+      "nombre": "laser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2304,
+      "nombre": "Active 79",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2345,
+      "nombre": "BombTrailNew 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2349,
+      "nombre": "BombTrailNew",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2369,
+      "nombre": "throw 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2378,
+      "nombre": "General_Water_Horizon",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2411,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2475,
+      "nombre": "snowtrailleft",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 2483,
+      "nombre": "laser 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2493,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2512,
+      "nombre": "laserl",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2514,
+      "nombre": "laserR",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2519,
+      "nombre": "Active 77",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2532,
+      "nombre": "snowtrailright",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 2535,
+      "nombre": "Active 81",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2543,
+      "nombre": "laser 4",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 2652,
+      "nombre": "Active 99",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2759,
+      "nombre": "Active 86",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2763,
+      "nombre": "Active 90",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2771,
+      "nombre": "Active 91",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2777,
+      "nombre": "Active 92",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2783,
+      "nombre": "Active 93",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2790,
+      "nombre": "Active 94",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2794,
+      "nombre": "Active 95",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2798,
+      "nombre": "Active 96",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2807,
+      "nombre": "Active 97",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2808,
+      "nombre": "Backdrop object 55",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 2828,
+      "nombre": "balloon poof",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 2834,
+      "nombre": "Active 100",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2869,
+      "nombre": "Active 101",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2888,
+      "nombre": "Active 102",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2941,
+      "nombre": "Active 104",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2943,
+      "nombre": "Active 105",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2945,
+      "nombre": "Active 106",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2957,
+      "nombre": "Active 107",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2959,
+      "nombre": "Active 108",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2962,
+      "nombre": "Active 110",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 2982,
+      "nombre": "Active 91",
+      "tinta": 1,
+      "parametro": 86
+    },
+    {
+      "handle": 2986,
+      "nombre": "Active 103",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 3029,
+      "nombre": "SKTT",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3030,
+      "nombre": "switchAlaser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3034,
+      "nombre": "Monitor_Spring [Red]",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3035,
+      "nombre": "RedSpring_Up 3",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3042,
+      "nombre": "Monitor_Broken 2",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3045,
+      "nombre": "laser 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3049,
+      "nombre": "YellowSpring_Up 2",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3050,
+      "nombre": "switchBlaser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3055,
+      "nombre": "trex laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3062,
+      "nombre": "RedSpring_Up 2",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3078,
+      "nombre": "floatlaserV",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3088,
+      "nombre": "SSTT",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3092,
+      "nombre": "Active 64",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3104,
+      "nombre": "switchBlaser 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3105,
+      "nombre": "fly laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3108,
+      "nombre": "Monitor_1up 2",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3110,
+      "nombre": "ssclonetails",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3112,
+      "nombre": "ssclonet",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3121,
+      "nombre": "switchBlaser bossr",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3123,
+      "nombre": "switchAlaser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3125,
+      "nombre": "clonet",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3127,
+      "nombre": "switchBlaser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3129,
+      "nombre": "Mirage Beryl",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3131,
+      "nombre": "Active 63",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3134,
+      "nombre": "clonetails",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3135,
+      "nombre": "PlayerSkin_SonicTT",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3142,
+      "nombre": "Active 12",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3143,
+      "nombre": "floatlaserH",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3150,
+      "nombre": "Active 25",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3154,
+      "nombre": "KnucklesTT",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3166,
+      "nombre": "Super Character",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 3177,
+      "nombre": "switchBlaser 5",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3179,
+      "nombre": "laser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3224,
+      "nombre": "laserright",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3230,
+      "nombre": "Valtron Flash",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3236,
+      "nombre": "laserleft",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3237,
+      "nombre": "Active 119",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3247,
+      "nombre": "Mirage Beryl 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3258,
+      "nombre": "Active 125",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3282,
+      "nombre": "Active 116",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3286,
+      "nombre": "Active 126",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3312,
+      "nombre": "Active 113",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3314,
+      "nombre": "Active 110",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3315,
+      "nombre": "Mirage Beryl",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3319,
+      "nombre": "glowthing",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3320,
+      "nombre": "Active 115",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3328,
+      "nombre": "Active 122",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3329,
+      "nombre": "switchBlaser 4",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3333,
+      "nombre": "Active 117",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 3354,
+      "nombre": "Effects_WaterSplash",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 3383,
+      "nombre": "facebubbleleft",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3418,
+      "nombre": "tunnelbubbleright",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3656,
+      "nombre": "Bat Lazer",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3728,
+      "nombre": "snowtrailright 2",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 3731,
+      "nombre": "snowtrailleft 2",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 3789,
+      "nombre": "sparklegold",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 3995,
+      "nombre": "shooterstormtop",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4020,
+      "nombre": "laserchasedown 4",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4024,
+      "nombre": "enemybeamL",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4029,
+      "nombre": "Active 75",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4033,
+      "nombre": "Active object 33",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4039,
+      "nombre": "laserchasedown 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4040,
+      "nombre": "transformbeam",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4043,
+      "nombre": "glowthing 3",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4053,
+      "nombre": "snowtrailleft 2",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 4055,
+      "nombre": "snowtrailleft 3",
+      "tinta": 1,
+      "parametro": 70
+    },
+    {
+      "handle": 4056,
+      "nombre": "Active 116",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4058,
+      "nombre": "shooterstormtop 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4062,
+      "nombre": "shooterstormtop 3",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4067,
+      "nombre": "Active object 37",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4070,
+      "nombre": "Active object 38",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4072,
+      "nombre": "shooterbulletnew",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4077,
+      "nombre": "Active object 39",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4084,
+      "nombre": "Active object 41",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4085,
+      "nombre": "Falling Orb",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4088,
+      "nombre": "Shield_Normal",
+      "tinta": 1,
+      "parametro": 48
+    },
+    {
+      "handle": 4089,
+      "nombre": "directionalorb",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4094,
+      "nombre": "Active object 34",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4099,
+      "nombre": "Active object 36",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4142,
+      "nombre": "Active object 40",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4157,
+      "nombre": "flashstart",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4169,
+      "nombre": "tubesparkle",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4174,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4196,
+      "nombre": "flashend",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4246,
+      "nombre": "glowthing 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4253,
+      "nombre": "enemybeamR",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4301,
+      "nombre": "Active object 32",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4303,
+      "nombre": "Backdrop 30",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 4532,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4615,
+      "nombre": "Active 30",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4647,
+      "nombre": "Active 42",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4648,
+      "nombre": "secretsparkle",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4659,
+      "nombre": "Shooterbullet 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4663,
+      "nombre": "Bubble Small 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4733,
+      "nombre": "LampPostStar",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 4751,
+      "nombre": "backgroundbubble left",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4754,
+      "nombre": "Snow 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4832,
+      "nombre": "Effects_Dust01",
+      "tinta": 1,
+      "parametro": 100
+    },
+    {
+      "handle": 4857,
+      "nombre": "laser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4858,
+      "nombre": "laser 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4859,
+      "nombre": "laser 4",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4860,
+      "nombre": "laser 5",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4861,
+      "nombre": "laser 6",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4901,
+      "nombre": "laser 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4914,
+      "nombre": "laser 2",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4959,
+      "nombre": "Bubble Small 3",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4978,
+      "nombre": "laser 1st",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4979,
+      "nombre": "laser 3rd",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4980,
+      "nombre": "laser 2nd",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4990,
+      "nombre": "laser 4th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4991,
+      "nombre": "laser 5th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 4996,
+      "nombre": "laser 6th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5007,
+      "nombre": "laser 7th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5008,
+      "nombre": "laser 8th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5009,
+      "nombre": "laser 9th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5015,
+      "nombre": "laser 10th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5016,
+      "nombre": "laser 11th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5020,
+      "nombre": "laser 12th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5021,
+      "nombre": "laser 13th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5022,
+      "nombre": "laser 14th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5023,
+      "nombre": "laser 15th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5024,
+      "nombre": "laser 16th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5025,
+      "nombre": "laser 17th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5026,
+      "nombre": "laser 18th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5027,
+      "nombre": "laser 19th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5028,
+      "nombre": "laser 20th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5029,
+      "nombre": "laser 21st",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5030,
+      "nombre": "laser 22nd",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5031,
+      "nombre": "laser 23rd",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5060,
+      "nombre": "laser 24th",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5080,
+      "nombre": "lasermiddle",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5081,
+      "nombre": "laserbottom",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5082,
+      "nombre": "lasertop",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5098,
+      "nombre": "Super Sonic Clone",
+      "tinta": 1,
+      "parametro": 32
+    },
+    {
+      "handle": 5107,
+      "nombre": "Active object 12",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5116,
+      "nombre": "Active object 13",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5121,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5124,
+      "nombre": "Active object 14",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5130,
+      "nombre": "titlecardtop",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 5131,
+      "nombre": "Active 116",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5134,
+      "nombre": "Active object 11",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5136,
+      "nombre": "Active object 16",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5138,
+      "nombre": "titlecardleft",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 5160,
+      "nombre": "Fade In 2",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5164,
+      "nombre": "Active object 15",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5167,
+      "nombre": "laser",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5168,
+      "nombre": "titlecardtop",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 5169,
+      "nombre": "titlecardleft",
+      "tinta": 1,
+      "parametro": 50
+    },
+    {
+      "handle": 5170,
+      "nombre": "Active object 8",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5177,
+      "nombre": "Active object 7",
+      "tinta": 1,
+      "parametro": 128
+    },
+    {
+      "handle": 5191,
+      "nombre": "Mirage Sonic / Knuckles",
+      "tinta": 1,
+      "parametro": 40
+    },
+    {
+      "handle": 5200,
+      "nombre": "Mirage Beryl",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5310,
+      "nombre": "secretsparkle 2",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 5366,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5381,
+      "nombre": "Active 72",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5384,
+      "nombre": "Active 75",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5387,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5394,
+      "nombre": "Active 14",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5395,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5398,
+      "nombre": "Active 83",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5400,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5401,
+      "nombre": "Active 72",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5408,
+      "nombre": "Active 75",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5409,
+      "nombre": "Active 84",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5410,
+      "nombre": "Active 14",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5413,
+      "nombre": "Active 14",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5414,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5415,
+      "nombre": "Active 72",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5418,
+      "nombre": "Active 83",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5423,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5428,
+      "nombre": "Active 75",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5429,
+      "nombre": "Active 71",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5432,
+      "nombre": "Active 75",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5436,
+      "nombre": "Active 14",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5437,
+      "nombre": "Active 72",
+      "tinta": 5,
+      "parametro": 0
+    },
+    {
+      "handle": 5471,
+      "nombre": "Active 3",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 5476,
+      "nombre": "Active 9",
+      "tinta": 9,
+      "parametro": 0
+    },
+    {
+      "handle": 5501,
+      "nombre": "Active 11",
+      "tinta": 9,
+      "parametro": 0
+    }
+  ]
+}

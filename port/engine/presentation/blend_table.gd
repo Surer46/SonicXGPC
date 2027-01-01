@@ -1,7 +1,13 @@
 class_name BlendTable
 extends RefCounted
-## Tabla única de mezclas y transparencias del .mfa (A49), compartida por
+## Tabla única de mezclas y transparencias del .mfa (A49, A609), compartida por
 ## PlayerEffects, LevelEffects y LevelObjectsView.
+##
+## Lee los datos exportados desde el .mfa en port/assets/common/blends.json una
+## sola vez (ink 5 OR / ink 9 ADD -> BLEND_ADD; ink 1 BLEND n -> alfa
+## (128 - n) / 128). El agua (tinta 11) no entra en esta tabla.
+
+const BLENDS_PATH := "res://assets/common/blends.json"
 
 ## Valor en HANDLE_BLENDS para mezcla aditiva (ADD 0x9 u OR 0x5 en el .mfa).
 ## Un entero positivo n representa BLEND n: alfa = (128 - n) / 128.
@@ -9,37 +15,53 @@ extends RefCounted
 const BLEND_ADD := -1
 const BLEND_ALPHA_MAX := 128.0
 
-## Tabla única handle -> mezcla compartida por PlayerEffects, LevelEffects y
-## LevelObjectsView.
-const HANDLE_BLENDS := {
-	# ADD (0x9):
-	424: BLEND_ADD,   # Effects_Explosion01
-	913: BLEND_ADD,   # Explosion (estela de pedazos de explosión)
-	1040: BLEND_ADD,  # Active 81 (bola de fuego de Eggman)
-	1048: BLEND_ADD,  # Active 82 (llamas de Eggman)
-	1068: BLEND_ADD,  # Active 30 (estrellas de invencibilidad)
-	1116: BLEND_ADD,  # Active 42 (destello del letrero)
-	1274: BLEND_ADD,  # Active 73 (fuego de la estela de meteoritos del jefe 2)
-	# OR (0x5 -> ADD en Godot):
-	546: BLEND_ADD,   # Peel Out Boom (Acto 1)
-	1060: BLEND_ADD,  # Super Sonic 2 (silueta de Peel Out / boost de Super Sonic)
-	1336: BLEND_ADD,  # Peel Out Boom (Acto 2)
-	1084: BLEND_ADD,  # sparklegold (Acto 1)
-	1332: BLEND_ADD,  # sparklegold (Acto 2)
-	1146: BLEND_ADD,  # Bubble Small
-	1154: BLEND_ADD,  # Bubble Small 2
-	1172: BLEND_ADD,  # Active object 11 (láser izquierdo del jefe 2)
-	1290: BLEND_ADD,  # Active 19 (esmeraldas de Metal Sonic)
-	1310: BLEND_ADD,  # Active object 10 (láser derecho del jefe 2)
-	# BLEND n (alfa = (128 - n) / 128):
-	462: 100,         # Effects_Dust01: BLEND 100 (polvo del peel-out y frenado)
-	242: 75,          # Shield_Normal: BLEND 48 inicial, #2302 (F10 #2239) pasa a 75
+## Códigos de tinta de Clickteam Fusion 2.5 presentes en blends.json.
+const INK_BLEND := 1
+const INK_OR := 5
+const INK_ADD := 9
+
+## Excepciones intencionales sobre el valor inicial del .mfa.
+const OVERRIDES := {
+	242: 75,  # Shield_Normal: BLEND 48 inicial, #2302 (F10 #2239) pasa a 75
 }
+
+## Tabla única handle -> mezcla cargada desde blends.json más OVERRIDES.
+static var HANDLE_BLENDS: Dictionary = _load_blends()
 
 ## Material aditivo único compartido entre PlayerEffects, LevelEffects, LevelObjectsView y LevelWaterView.
 static var _shared_add_mat: CanvasItemMaterial = null
 ## Material sustractivo único compartido (LevelWaterView y calentamiento tras la tarjeta).
 static var _shared_sub_mat: CanvasItemMaterial = null
+
+
+static func _load_blends() -> Dictionary:
+	var table := {}
+	if FileAccess.file_exists(BLENDS_PATH):
+		var text := FileAccess.get_file_as_string(BLENDS_PATH)
+		var parsed: Variant = JSON.parse_string(text)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			var items: Variant = (parsed as Dictionary).get("objects", [])
+			if typeof(items) == TYPE_ARRAY:
+				for raw: Variant in items:
+					if typeof(raw) != TYPE_DICTIONARY:
+						continue
+					var entry: Dictionary = raw
+					var handle := int(entry.get("handle", -1))
+					var ink := int(entry.get("tinta", 0))
+					var param := int(entry.get("parametro", 0))
+					if handle < 0:
+						continue
+					if ink == INK_ADD or ink == INK_OR:
+						table[handle] = BLEND_ADD
+					elif ink == INK_BLEND and param > 0:
+						table[handle] = param
+		else:
+			push_error("BlendTable: JSON inválido en %s" % BLENDS_PATH)
+	else:
+		push_error("BlendTable: falta %s" % BLENDS_PATH)
+	for handle: int in OVERRIDES:
+		table[handle] = int(OVERRIDES[handle])
+	return table
 
 
 ## Devuelve el CanvasItemMaterial aditivo compartido (se crea una sola vez).
