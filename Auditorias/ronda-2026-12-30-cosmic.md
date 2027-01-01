@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 28 · cerradas 26 · por revisar 0 · en curso o en cola 2
-- **Tokens de la ronda:** 8 662 863
-- **Actualizado:** 2026-12-31 20:04
+- **Tareas:** 28 · cerradas 28 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 8 936 510
+- **Actualizado:** 2026-12-31 20:54
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -32,5 +32,5 @@
 | T600 | A607: rodando, Sonic no se pone de pie al pasar de un puente a otro ni al entrar o salir de él | aceptada | Claude Code | 1 | 226 665 | 23308 files changed, 1452845 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T600.md) |
 | T601 | A608: puntas planas de plataforma con una inclinación falsa (nieve de Peak Panic y las demás zonas) | aceptada | Gemini | 2 | 310 087 | 23320 files changed, 1454846 insertions(+), 11363 deletions(-) | [auditoría](auditoria-2026-12-31-T601.md) |
 | T602 | A609: las partículas que brillan en el original también brillan en el port (cangrejos de hielo y fuego, jefe cangrejo y las demás) | aceptada | Gemini | 1 | 255 413 | 23318 files changed, 1456160 insertions(+), 11382 deletions(-) | [auditoría](auditoria-2026-12-31-T602.md) |
-| T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | verificando | Claude Code | 3 | 556 173 | 23319 files changed, 1455150 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
-| T604 | A611: Peak Panic 2: el cangrejo de Fang siempre cortado por el borde de abajo de la pantalla | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T604.md) |
+| T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | aceptada | Claude Code | 5 | 615 925 | 23334 files changed, 1458984 insertions(+), 11384 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
+| T604 | A611: Peak Panic 2: el cangrejo de Fang siempre cortado por el borde de abajo de la pantalla | aceptada | Claude Code | 1 | 213 895 | 23336 files changed, 1459258 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2026-12-31-T604.md) |
