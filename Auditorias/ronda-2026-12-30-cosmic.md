@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 20 · cerradas 20 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 6 408 559
-- **Actualizado:** 2026-12-31 04:22
+- **Tareas:** 22 · cerradas 21 · por revisar 0 · en curso o en cola 1
+- **Tokens de la ronda:** 7 163 938
+- **Actualizado:** 2026-12-31 18:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -26,3 +26,5 @@
 | T594 | A601: Cosmic Engine: conectar a Tails y Knuckles en el tick completo | aceptada | Claude Code | 3 | 600 379 | 23256 files changed, 1445626 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T594.md) |
 | T595 | A602: Cosmic Engine: rampas, barras y funciones sueltas del jugador | aceptada | Claude Code | 1 | 459 454 | 23266 files changed, 1446902 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T595.md) |
 | T596 | A603: Las escenas de Final Fall 2 se quedan en memoria al salir del acto | aceptada | DeepSeek | 1 | 121 682 | 23248 files changed, 1445171 insertions(+), 11362 deletions(-) | [auditoría](auditoria-2026-12-31-T596.md) |
+| T597 | A604: Cosmic Engine: cruce ligero para la tracción, el sitio de pared y las reglas de contacto | aceptada | Gemini | 2 | 151 569 | 23283 files changed, 1450197 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T597.md) |
+| T598 | A605: Cosmic Engine: referencias congeladas de las físicas | verificando | Claude Code | 2 | 603 810 | 23298 files changed, 1451405 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T598.md) |
