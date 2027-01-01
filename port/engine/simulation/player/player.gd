@@ -126,6 +126,9 @@ var time_over := false
 var on_object := false
 ## Objeto sobre el que está de pie (interact(a0) de S2). null = ninguno.
 var standing_on: Object = null
+## Ver step_off_side: frame_count y fila de los pies de la última salida.
+var _step_off_frame := -1
+var _step_off_feet := 0
 ## true = usa los cambiadores de capa del mapa de colisión (PlayerTerrain.layer_switchers,
 ## A3). Un Level con layout lo pone en false: entonces los cambiadores son
 ## objetos del layout (LayerSwitcher) y no se aplican dos veces.
@@ -402,6 +405,15 @@ func _read_input() -> InputState:
 func step() -> void:
 	var input := _read_input()
 	last_input = input
+	var was_grounded := grounded
+	_move_tick(input)
+	# A607: el terreno se acabó andando; un sólido a la altura de los pies puede
+	# seguir (continues_step).
+	if was_grounded and not grounded and not jumping and ysp >= 0:
+		_mark_step_off()
+
+
+func _move_tick(input: InputState) -> void:
 	# Cosmic Engine: el resto del tick en un solo cruce, si puede.
 	if CosmicTick.step(self, input):
 		return
@@ -616,6 +628,30 @@ func set_pixel_x_keep_sub(px: int) -> void:
 ## Igual que set_pixel_x_keep_sub, para y.
 func set_pixel_y_keep_sub(py: int) -> void:
 	y_sub = (py << C.SUBPIXEL_SHIFT) | (y_sub & C.SUBPIXEL_MASK)
+
+
+## A607: acaba de salir andando por el lado de un sólido. Con terreno a la
+## altura de los pies sigue en el suelo; si no, queda anotado para que otro
+## sólido a esa altura lo recoja en este mismo tick (continues_step).
+func step_off_side() -> void:
+	_mark_step_off()
+	if collision_map == null:
+		return
+	for sx: int in [pixel_x() - width_radius, pixel_x() + width_radius]:
+		var probe := PlayerTerrain._probe_floor(self, _step_off_feet, sx)
+		if probe[1] and absi(probe[0]) <= C.SOLID_Y_MARGIN:
+			grounded = true
+
+
+func _mark_step_off() -> void:
+	_step_off_frame = frame_count
+	_step_off_feet = pixel_y() + height_radius
+
+
+## true si los pies siguen a la altura a la que salió de un sólido en este tick.
+func continues_step() -> bool:
+	return _step_off_frame == frame_count \
+			and absi(pixel_y() + height_radius - _step_off_feet) <= C.SOLID_Y_MARGIN
 
 
 ## Sonic_ResetOnFloor para objetos (RideObject_SetRide al aterrizar).
