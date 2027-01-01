@@ -100,7 +100,7 @@ func test_ola_fang_acto1_avanza_segun_constante() -> Variant:
 func test_bala_fang_acto2_sube_y_baja_segun_constante() -> Variant:
 	if C.PP_FANG2_SHOT_SPEED != 0x780:
 		return "PP_FANG2_SHOT_SPEED=%d (esp 1920 = 60/8 px/tick)" % C.PP_FANG2_SHOT_SPEED
-	var scene := _open(ACT_2, "sonic")
+	var scene := _open(ACT_2, "knuckles")
 	if scene == null:
 		return "no cargó peak_panic_2.tscn"
 	var lv: Level = scene.level
@@ -139,7 +139,7 @@ func test_bala_fang_acto2_sube_y_baja_segun_constante() -> Variant:
 
 ## A2 #228 y #269: 6 restos iniciales y los 2 'bossmash 7' se parten en 'bossmash 9' y '10'.
 func test_restos_bossmash_9_y_10_al_vencer_a_fang_acto2() -> Variant:
-	var scene := _open(ACT_2, "sonic")
+	var scene := _open(ACT_2, "knuckles")
 	if scene == null:
 		return "no cargó peak_panic_2.tscn"
 	var lv: Level = scene.level

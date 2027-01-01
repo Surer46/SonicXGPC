@@ -75,6 +75,10 @@ const BOSSES := {
 		preload("res://levels/peak_panic/act_2/boss/eggman_pendulum.gd"),
 	],
 }
+const FANG_2 := preload("res://levels/peak_panic/act_2/boss/fang_vehicle.gd")
+const FANG_ROUTE := preload("res://levels/peak_panic/act_2/boss/fang_route.gd")
+## Fang del Acto 2 si este nivel lo tiene (A610): su ruta se crea con él.
+var _fang: BossActor = null
 ## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
 static var _parallax_registered := PARALLAX.register()
 
@@ -114,11 +118,17 @@ func create_objects(inert: Array, params: Dictionary) -> Array:
 		out.append_array(script.claim(inert, params))
 	if act == 2:
 		SWING.attach_layout(out, JSON.parse_string(FileAccess.get_file_as_string(layout_path())))
+	if _fang != null:
+		out.append(FANG_ROUTE.create(out, _fang))
 	return out
 
 
 func create_bosses(inert: Array, params: Dictionary, character := C.CHARACTER_SONIC) -> Array:
 	var out: Array = []
+	_fang = null
 	for script: Script in BOSSES[act]:
-		out.append_array(script.claim(inert, params, character))
+		var made: Array = script.claim(inert, params, character)
+		if script == FANG_2 and not made.is_empty():
+			_fang = made[0]
+		out.append_array(made)
 	return out
