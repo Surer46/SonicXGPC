@@ -14,9 +14,9 @@ const FANG_VEHICLE_HANDLES: Array[int] = [
 const EGGMAN_CYCLONE_HANDLES: Array[int] = [1433, 462]
 
 
-static func _open(path: String) -> Node2D:
+static func _open(path: String, character := "sonic") -> Node2D:
 	var prev := MenuRoutes.launched_character_id
-	MenuRoutes.launched_character_id = "sonic"
+	MenuRoutes.launched_character_id = character
 	var scene: Node2D = (load(path) as PackedScene).instantiate()
 	scene.setup(VIEW, true, InputSource.new())
 	MenuRoutes.launched_character_id = prev
@@ -99,7 +99,8 @@ func test_handles_jefes_peak_panic_precargados() -> Variant:
 		var path: String = spec[0]
 		var required: Array = spec[1]
 		var act := path.get_file().get_basename()
-		var scene := _open(path)
+		# Fang solo sale con Knuckles: Peak Panic 2 se abre con él.
+		var scene := _open(path, "knuckles" if path == PP2 else "sonic")
 		var lv: Level = scene.level
 		var cached := _cached_handles()
 		var by_id := _layout_handles(lv.layout_path)
