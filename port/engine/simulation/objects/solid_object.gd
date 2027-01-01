@@ -41,7 +41,7 @@ const BOTTOM := -2
 static func solid_always(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) -> int:
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			release(obj, p)
+			_leave(obj, p)
 			return NONE
 		mv_on_ptfm(obj, p, d3)
 		return NONE
@@ -74,7 +74,7 @@ static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) ->
 		return NONE
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			release(obj, p)
+			_leave(obj, p)
 			return NONE
 		mv_on_ptfm(obj, p, d3)
 		return NONE
@@ -85,7 +85,10 @@ static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) ->
 		return NONE
 	var top := obj.y - d2
 	var dy := p.pixel_y() + p.height_radius - top
-	if dy < 0 or dy > C.TOP_SOLID_TOLERANCE:
+	# A607: quien viene andando del terreno pasa aunque los pies queden un poco
+	# por encima.
+	var reach := -C.SOLID_Y_MARGIN if p.continues_step() else 0
+	if dy < reach or dy > C.TOP_SOLID_TOLERANCE:
 		return NONE
 	p.set_pixel_y_keep_sub(top - p.height_radius)
 	ride(obj, p)
@@ -97,7 +100,7 @@ static func top_solid(obj: LevelObject, p: Player, d1: int, d2: int, d3: int) ->
 static func sloped_solid(obj: LevelObject, p: Player, d1: int, d2: int, slope: Array, flip: bool) -> int:
 	if obj.is_standing(p):
 		if _left_platform(obj, p, d1):
-			release(obj, p)
+			_leave(obj, p)
 			return NONE
 		_mv_on_slope(obj, p, d1, slope, flip)
 		return NONE
@@ -131,6 +134,16 @@ static func _left_platform(obj: LevelObject, p: Player, d1: int) -> bool:
 		return true
 	var d0 := p.pixel_x() - obj.x + d1
 	return d0 < 0 or d0 >= d1 * 2
+
+
+## Salida de quien estaba de pie (_left_platform). A607 (se aparta de S2): si
+## salió andando por un lado, Player.step_off_side decide si sigue en el suelo.
+static func _leave(obj: LevelObject, p: Player) -> void:
+	# El bit de standing puede quedar puesto sin que esté encima (teletransporte).
+	var walked := p.grounded and p.standing_on == obj
+	release(obj, p)
+	if walked:
+		p.step_off_side()
 
 
 ## loc_197B2: bclr on_object, bset in_air, bclr del bit de standing.
@@ -281,7 +294,8 @@ static func ride(obj: LevelObject, p: Player) -> void:
 	p.ground_angle = 0
 	p.ysp = 0
 	p.gsp = p.xsp
-	if not p.grounded:
+	# A607: de un sólido a otro a la misma altura no ha caído.
+	if not p.grounded and not p.continues_step():
 		p.reset_on_floor()
 	p.on_object = true
 	p.grounded = true
