@@ -153,6 +153,9 @@ static func _drowned_motion(p: Player) -> void:
 
 ## Si el jugador puede tomar aire de una burbuja grande (F12 #2199).
 static func can_breathe(p: Player) -> bool:
+	var crossed := CosmicQuick.can_breathe(p)
+	if crossed != CosmicQuick.NONE:
+		return crossed != 0
 	return not p.dead and not p.drowning and not p.hurt and not p.frozen \
 			and p.shield != PlayerHealth.SHIELD_AQUA
 
