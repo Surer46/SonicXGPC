@@ -14,7 +14,7 @@ const CLAW_R := Vector2i(21211, 4800)
 
 static func _open() -> Node2D:
 	var previous := MenuRoutes.launched_character_id
-	MenuRoutes.launched_character_id = "sonic"
+	MenuRoutes.launched_character_id = "knuckles"
 	var scene: Node2D = (load(ACT_2) as PackedScene).instantiate()
 	var ok: bool = scene.setup(VIEW, false, InputSource.new())
 	MenuRoutes.launched_character_id = previous
@@ -52,7 +52,7 @@ func test_claim_toma_sus_diez_objetos() -> Variant:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var inert: Array = (data["objects"] as Array).duplicate()
 	var before := inert.size()
-	var made: Array = FANG.claim(inert, {}, C.CHARACTER_SONIC)
+	var made: Array = FANG.claim(inert, {}, C.CHARACTER_KNUCKLES)
 	if made.size() != 1 or before - inert.size() != 10:
 		return "jefes=%d tomados=%d" % [made.size(), before - inert.size()]
 	var scene := _open()
@@ -207,6 +207,7 @@ func test_dibuja_brazos_por_handle() -> Variant:
 		return "no carga"
 	var level: Level = scene.level
 	var boss := _boss(level)
+	boss.arena.entry_started = true
 	var handles: Array = []
 	for part: Dictionary in boss.visible_parts():
 		if part.has("handle"):

@@ -3021,6 +3021,33 @@ const PP_FANG2_JAW_OFFSET := Vector2i(-3, -6)
 ## #143: 'Active 72' / '81' en (+-9, 39) del vehículo (ESTIMADO: el padre).
 const PP_FANG2_HANDLE_JETS := [1585, 1640]
 const PP_FANG2_JET_OFFSET := Vector2i(9, 39)
+## A610: la entrada a la vista. Las pinzas suben desde debajo de la vista y la
+## navecilla baja desde encima, a ENTRY_SPEED px por tick y con ENTRY_MARGIN de
+## sobra para el alto de su imagen.
+const PP_FANG2_ENTRY_SPEED := 4
+const PP_FANG2_ENTRY_MARGIN := 64
+## Interior de la arena: quien entra por la derecha de 'fangstart' también pelea.
+const PP_FANG2_ARENA := Rect2i(20924, 4397, 420, 390)
+## Pared de hielo de la ruta obligatoria (a celdas enteras): camino de arriba y
+## principal, y túnel de abajo.
+const PP_FANG2_WALLS := [Rect2i(21344, 0, 48, 4288), Rect2i(21344, 5056, 48, 224)]
+## Por encima de esta Y no se pasa la pared (trepando se saldría del mapa).
+const PP_FANG2_WALL_TOP_GUARD := 96
+## El hueco del camino principal, con su puentecito.
+const PP_FANG2_BRIDGE_AREA := Rect2i(21246, 4200, 98, 200)
+## Resorte rojo de vuelta, sobre la cuesta del pozo izquierdo (suelo en y 5444) y
+## justo a la izquierda del borde de la arena (x 20758).
+const PP_FANG2_RETURN_SPRING := Vector2i(20742, 5436)
+## Su fuerza: sube hasta pasar el suelo de la arena (y 4780), 665 px más arriba.
+const PP_FANG2_RETURN_FORCE := -0x1200
+## X fuera del mapa donde se aparta un resorte apagado.
+const PP_FANG2_GONE_X := -4096
+## 'freezeblock' (imagen 3452: 48 x 32, hotspot 24, 15).
+const PP_FANG2_BLOCK_SIZE := Vector2i(48, 32)
+const PP_FANG2_BLOCK_HOT := Vector2i(24, 15)
+## Estallidos al romperse la pared: camino principal y túnel.
+const PP_FANG2_WALL_BLASTS := [Vector2i(21368, 4120), Vector2i(21368, 4184),
+	Vector2i(21368, 4248), Vector2i(21368, 5100), Vector2i(21368, 5180), Vector2i(21368, 5250)]
 
 # --- Peak Panic: Eggman del Acto 1 y ciclón (A395; A1 #2146-#2227) ------------
 const PP_EGG_HITS := 6  # #2148

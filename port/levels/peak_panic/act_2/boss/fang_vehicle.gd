@@ -81,23 +81,31 @@ var _music_started := false
 var _level_track := ""
 ## Acumuladores de los 'every' de la derrota (#219-#223), por periodo en ms.
 var _timers := {}
+## A610, solo dibujo: ticks de la entrada y cuánto faltaban las pinzas por subir
+## y la navecilla por bajar al empezar.
+var _entry_ticks := 0
+var _claw_rise := 0
+var _pilot_drop := 0
+## true mientras quien entró por la derecha camina hasta 'fangboss'.
+var _walking_back := false
 ## Número de la siguiente chispa o resto (clave de su dibujo).
 var _serial := 0
 
 
-## Crea el jefe con sus piezas de `inert` y las quita de la lista; [] si no sale.
-static func claim(inert: Array, _params: Dictionary, _character: int) -> Array:
+## Quita siempre sus piezas de `inert` y crea el jefe solo con Knuckles (A610).
+static func claim(inert: Array, _params: Dictionary, character: int) -> Array:
 	var found := {}
 	for e: Dictionary in inert:
 		var name := str(e["object"])
 		if name == BODY or name == PILOT or name in ANCHORS or name in ARMS or name in SHOTS:
 			found[name] = e
-	if not found.has(BODY) or not found.has(PILOT) or not found.has_all(ANCHORS):
+	for e: Dictionary in found.values():
+		inert.erase(e)
+	if character != C.CHARACTER_KNUCKLES or not found.has(BODY) or not found.has(PILOT) \
+			or not found.has_all(ANCHORS):
 		return []
 	var boss: BossActor = load("res://levels/peak_panic/act_2/boss/fang_vehicle.gd").new()
 	boss.call("_setup", found)
-	for e: Dictionary in found.values():
-		inert.erase(e)
 	return [boss]
 
 
@@ -156,6 +164,10 @@ func _load_state() -> void:
 	_pilot_angle = 0
 	_music_started = false
 	_timers = {}
+	_entry_ticks = 0
+	_claw_rise = 0
+	_pilot_drop = 0
+	_walking_back = false
 
 
 # --- Interfaz de jefe ----------------------------------------------------------
@@ -248,9 +260,12 @@ func step(level: Node) -> void:
 	arena._pick_lead(lv)
 	# Solo la entrada: los golpes rechazados de Fang (A439) irían contra el FangBoss
 	# interno, que no se ve; el vehículo no asoma hasta que empieza la pelea.
-	arena._step_intro(lv)
+	_step_side_entry(lv)
+	if not _walking_back:
+		arena._step_intro(lv)
 	arena._step_camera(lv)
 	_step_claw_positions()
+	_step_entry_view(lv)
 	_step_pilot(lv)
 	_step_slam()
 	_step_sink(lv)
@@ -284,6 +299,57 @@ func _boot(level: Level) -> void:
 	entry_volume = level.zone.music_volume
 	level_volume = entry_volume
 	_level_track = level.zone.music_track
+
+
+# --- Entrada (A610) --------------------------------------------------------------
+
+## A610: desde el pozo se cae a la arena por la derecha de 'fangstart', que así no
+## se cruza. Al pisar allí empieza la misma entrada; quien queda pasado 'fangboss'
+## camina hacia la izquierda hasta él.
+func _step_side_entry(level: Level) -> void:
+	var stop: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_STOP)
+	if _walking_back:
+		var lead := arena.lead
+		if lead.pixel_x() > stop.end.x:
+			lead.facing_left = true
+			BossCombat.set_speed_x(lead, -C.FANG_WALK_MIN_SPEED)
+		else:
+			_walking_back = false
+			arena.stop_reached = true
+			BossCombat.set_speed_x(lead, 0)
+		return
+	if arena.entry_started or arena.consumed:
+		return
+	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
+	for p: Player in level.players:
+		var box := LevelTriggers.player_box(p)
+		if not _alive(p) or not KnuxRock.is_knuckles(p) or not p.grounded \
+				or box.position.x < start.end.x \
+				or not C.PP_FANG2_ARENA.has_point(Vector2i(p.pixel_x(), p.pixel_y())):
+			continue
+		arena.entry_started = true
+		arena.lead = p
+		arena.entry_volume = arena.level_volume
+		arena._lock(p)
+		arena._stand(p)
+		_walking_back = p.pixel_x() > stop.end.x
+		return
+
+
+## Solo dibujo: mide una vez cuánto hay que apartar las piezas para que salgan de
+## fuera de la vista.
+func _step_entry_view(level: Level) -> void:
+	if not arena.entry_started:
+		return
+	if _entry_ticks == 0:
+		var view := _view(level)
+		_claw_rise = maxi(0, view.end.y - mini(claws[0].y, claws[1].y) + C.PP_FANG2_ENTRY_MARGIN)
+		_pilot_drop = maxi(0, pilot_y - view.position.y + C.PP_FANG2_ENTRY_MARGIN)
+	_entry_ticks += 1
+
+
+func _entry_left(distance: int) -> int:
+	return maxi(0, distance - _entry_ticks * C.PP_FANG2_ENTRY_SPEED)
 
 
 # --- Vehículo (#165-#178) -------------------------------------------------------
@@ -667,8 +733,9 @@ func _arm_parts() -> Array:
 	var right := claws[1]
 	var sway_l := _cos(left.swing) * C.PP_FANG2_SWING_X
 	var sway_r := _cos(right.swing) * C.PP_FANG2_SWING_X
-	var at_l := Vector2i(left.x, left.y)
-	var at_r := Vector2i(right.x, right.y)
+	var rise := Vector2i(0, _entry_left(_claw_rise))
+	var at_l := Vector2i(left.x, left.y) + rise
+	var at_r := Vector2i(right.x, right.y) + rise
 	var jaw := C.PP_FANG2_JAW_OFFSET
 	return [
 		_piece("lclaw_r", C.PP_FANG2_HANDLE_LCLAW_R, at_l, _anim(), -left.opening - sway_l),
@@ -683,7 +750,9 @@ func _arm_parts() -> Array:
 ## chispas y restos.
 func visible_parts() -> Array:
 	var out: Array = []
-	var whole := not wrecked
+	# A610: antes de la entrada no se ve nada.
+	var out_yet := arena.entry_started or arena.consumed
+	var whole := out_yet and not wrecked
 	if whole and emerged:
 		for i in C.PP_FANG2_HANDLE_JETS.size():
 			var dx := C.PP_FANG2_JET_OFFSET.x * (1 if i == 0 else -1)
@@ -693,8 +762,9 @@ func visible_parts() -> Array:
 		"anim": _anim()})
 	if whole:
 		out.append_array(_arm_parts())
-	out.append({"key": "pp_fang2_pilot", "id": _pilot_id, "x": pilot_x, "y": pilot_y,
-		"shown": not pilot_gone, "direction": DIR_LEFT})
+	out.append({"key": "pp_fang2_pilot", "id": _pilot_id, "x": pilot_x,
+		"y": pilot_y - _entry_left(_pilot_drop),
+		"shown": out_yet and not pilot_gone, "direction": DIR_LEFT})
 	for s: Dictionary in sparks:
 		out.append(_piece("s%d" % s["n"], C.PP_FANG2_SPARK_HANDLES[s["kind"]],
 			Vector2i(s["x"], s["y"]), C.PP_FANG2_SPARK_ANIM))
