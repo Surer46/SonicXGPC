@@ -15,13 +15,23 @@ const BRIDGES: Array[String] = ["Active 70", "Active 71"]
 const BLOCK_HANDLE := 1482
 const LAYERS := [LevelCollisionMap.Layer.A, LevelCollisionMap.Layer.B]
 
+
+## Resorte que, apagado, no choca (y su vista no lo dibuja). No se puede apartar:
+## la vista fija la posición de un resorte al enlazarlo.
+class GatedSpring:
+	extends Spring
+
+	func step(level: Node) -> void:
+		if active:
+			super.step(level)
+
+
 var closed := false
 var return_spring: Spring = null
 
 var _boss: BossActor = null
 var _bridges: Array = []
 var _arena_spring: Spring = null
-var _arena_spring_x := 0
 var _map: LevelCollisionMap = null
 ## Celdas de la pared: [capa, cx, cy, índice original].
 var _cells: Array = []
@@ -81,12 +91,9 @@ func step(level: Node) -> void:
 		_apply_wall()
 		if not closed and _boss.defeat_ticks == C.PP_FANG2_DEFEAT_END:
 			_break_wall(lv)
-	# Apartado y apagado: ni choca ni se dibuja.
 	if _arena_spring != null:
 		_arena_spring.active = not closed
-		_arena_spring.x = C.PP_FANG2_GONE_X if closed else _arena_spring_x
 	return_spring.active = closed
-	return_spring.x = C.PP_FANG2_RETURN_SPRING.x if closed else C.PP_FANG2_GONE_X
 	if closed:
 		_hold_top(lv)
 		_aim_return(lv)
@@ -98,14 +105,15 @@ func step(level: Node) -> void:
 func _boot(level: Level) -> void:
 	if return_spring != null:
 		return
-	for s: Spring in level.springs:
+	for i in level.springs.size():
+		var s: Spring = level.springs[i]
 		if C.PP_FANG2_BRIDGE_AREA.position.x <= s.x and s.x < C.PP_FANG2_WALLS[0].position.x \
 				and C.PP_FANG2_ARENA.has_point(Vector2i(s.x, s.y)):
-			_arena_spring = s
-			_arena_spring_x = s.x
-	return_spring = Spring.create(-1, "fang_return_spring", C.PP_FANG2_RETURN_SPRING.x,
-		C.PP_FANG2_RETURN_SPRING.y, "red", "up")
-	return_spring.force = C.PP_FANG2_RETURN_FORCE
+			_arena_spring = _gated(s.id, s.object_name, Vector2i(s.x, s.y), s.force)
+			level.springs[i] = _arena_spring
+	# Con el id del resorte de la arena, la vista lo dibuja con su mismo arte.
+	return_spring = _gated(_arena_spring.id, "fang_return_spring",
+		C.PP_FANG2_RETURN_SPRING, C.PP_FANG2_RETURN_FORCE)
 	level.springs.append(return_spring)
 	_map = OWN_GROUND.own_map(level)
 	var tile := TileCollision.new()
@@ -121,6 +129,21 @@ func _boot(level: Level) -> void:
 				for layer: int in LAYERS:
 					var cells := _map.cells_a if layer == LevelCollisionMap.Layer.A else _map.cells_b
 					_cells.append([layer, cx, cy, cells[cy * _map.width_cells + cx]])
+
+
+## Resorte rojo hacia arriba que la ruta puede apagar.
+static func _gated(p_id: int, p_name: String, at: Vector2i, p_force: int) -> Spring:
+	var s := GatedSpring.new()
+	s.id = p_id
+	s.object_name = p_name
+	s.kind = "spring"
+	s.x = at.x
+	s.y = at.y
+	s.color = "red"
+	s.dir = Spring.Dir.UP
+	s.width_pixels = C.SPRING_V_WIDTH_PIXELS
+	s.force = p_force
+	return s
 
 
 func _apply_wall() -> void:

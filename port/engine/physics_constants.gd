@@ -3040,8 +3040,6 @@ const PP_FANG2_BRIDGE_AREA := Rect2i(21246, 4200, 98, 200)
 const PP_FANG2_RETURN_SPRING := Vector2i(20742, 5436)
 ## Su fuerza: sube hasta pasar el suelo de la arena (y 4780), 665 px más arriba.
 const PP_FANG2_RETURN_FORCE := -0x1200
-## X fuera del mapa donde se aparta un resorte apagado.
-const PP_FANG2_GONE_X := -4096
 ## 'freezeblock' (imagen 3452: 48 x 32, hotspot 24, 15).
 const PP_FANG2_BLOCK_SIZE := Vector2i(48, 32)
 const PP_FANG2_BLOCK_HOT := Vector2i(24, 15)

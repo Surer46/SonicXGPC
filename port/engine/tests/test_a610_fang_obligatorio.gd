@@ -9,6 +9,8 @@ const ACT_2 := "res://levels/peak_panic/act_2/peak_panic_2.tscn"
 const VIEW := Vector2i(427, 240)
 const WIDTHS: Array[int] = [320, 427, 533, 570]
 const WALL_X := 21344
+## Centro del resorte rojo de la arena (en el layout, su hotspot está en y 4690).
+const ARENA_SPRING := Vector2i(21323, 4684)
 
 
 class Pad:
@@ -198,8 +200,8 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	var level: Level = scene.level
 	var boss := _boss(level)
 	var got := ""
-	var spring: Spring = level.springs.filter(
-		func(s: Spring) -> bool: return s.x == 21323)[0]
+	_run(level, 1)
+	var spring := _arena_spring(level)
 	var heights: Array[int] = [40, 1000, 3900, 4150, 4255, 5120, 5230]
 	for y: int in heights:
 		var far := _reach(level, y)
@@ -220,7 +222,7 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	pad.state = InputState.new()
 	if best >= WALL_X or best < 21300:
 		got += "planeando llega a %d; " % best
-	if spring.active or spring.x == 21323:
+	if spring.active:
 		got += "el resorte de la arena sigue; "
 	var blasts: Array = []
 	_route(level).effect_requested.connect(
@@ -228,10 +230,10 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	_fight_from_right(level)
 	boss.hits_left = 0
 	_run(level, C.PP_FANG2_DEFEAT_END + 2)
-	if not boss.wrecked or _route(level).closed or not spring.active or spring.x != 21323 \
+	if not boss.wrecked or _route(level).closed or not spring.active \
 			or blasts.is_empty() or _route(level).return_spring.active:
-		got += "vencido: restos=%s cerrado=%s resorte=%d estallidos=%d; " % [boss.wrecked,
-			_route(level).closed, spring.x, blasts.size()]
+		got += "vencido: restos=%s cerrado=%s resorte=%s estallidos=%d; " % [boss.wrecked,
+			_route(level).closed, spring.active, blasts.size()]
 	# Suelta la cámara de la pelea antes de medir.
 	boss.release(level.camera)
 	boss.arena.returning = false
@@ -245,6 +247,59 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	_run(level, 30)
 	if not on_bridge.grounded or on_bridge.pixel_y() > 4287:
 		got += "sin puentecito: y=%d; " % on_bridge.pixel_y()
+	_close(scene)
+	return true if got == "" else got
+
+
+static func _arena_spring(level: Level) -> Spring:
+	return level.springs.filter(
+		func(s: Spring) -> bool: return s.x == ARENA_SPRING.x and s.y == ARENA_SPRING.y)[0]
+
+
+static func _drawn_at(scene: Node2D, spring: Spring) -> bool:
+	var sprite: Sprite2D = scene.objects_view.sprite_of(spring.get_instance_id())
+	return sprite != null and sprite.visible \
+		and sprite.position.distance_to(Vector2(spring.x, spring.y)) < 24.0
+
+
+## Con la vista montada: el resorte de vuelta se ve mientras está cerrado, y el de
+## la arena vuelve a verse en su sitio al vencer y sube a Knuckles al camino.
+func test_los_resortes_se_dibujan_y_el_de_la_arena_sube() -> Variant:
+	var previous := MenuRoutes.launched_character_id
+	MenuRoutes.launched_character_id = "knuckles"
+	var scene: Node2D = (load(ACT_2) as PackedScene).instantiate()
+	scene.setup(VIEW, true, Pad.new())
+	MenuRoutes.launched_character_id = previous
+	scene.flush_staged_setup()
+	var level: Level = scene.level
+	var boss := _boss(level)
+	var got := ""
+	_place(level, Vector2i(20800, 5360))
+	_run(level, 3)
+	scene.objects_view.tick()
+	var back: Spring = _route(level).return_spring
+	if not _drawn_at(scene, back):
+		got += "no se ve el resorte de vuelta; "
+	# Desde arriba: la vista está sobre el resorte de la arena con Fang vencido.
+	boss.mark_beaten()
+	var p := _place(level, Vector2i(ARENA_SPRING.x, ARENA_SPRING.y - 60))
+	_run(level, 1)
+	scene.objects_view.tick()
+	var spring := _arena_spring(level)
+	if not _drawn_at(scene, spring):
+		got += "no se ve el resorte de la arena; "
+	if _drawn_at(scene, back):
+		got += "el de vuelta sigue a la vista; "
+	var top := p.pixel_y()
+	var pad := p.input_source as Pad
+	for i in 200:
+		_run(level, 1)
+		top = mini(top, p.pixel_y())
+		pad.state.right = p.pixel_y() < 4270
+		if p.grounded and p.pixel_y() <= 4287:
+			break
+	if not p.grounded or p.pixel_y() > 4287:
+		got += "no sube al camino: %d,%d (máximo %d); " % [p.pixel_x(), p.pixel_y(), top]
 	_close(scene)
 	return true if got == "" else got
 
