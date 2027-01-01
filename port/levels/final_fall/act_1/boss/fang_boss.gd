@@ -358,7 +358,7 @@ func _step_intro(level: Node) -> void:
 		stop_reached = true
 		_stand(lead)
 	# #77.
-	if entry_started and not returning and not consumed and camera_rise < C.FANG_CAMERA_RISE_MAX:
+	if entry_started and not returning and not consumed and camera_rise < camera_rise_cap():
 		camera_rise += 1
 	# #78 - #80: caminata hacia la derecha.
 	if entry_started and not stop_reached and not consumed:
@@ -381,6 +381,11 @@ func _step_intro(level: Node) -> void:
 		fight_on = true
 		BossCombat.set_speed_x(lead, 0)
 		_unlock(lead)
+
+
+## Tope de camera_rise (A611: quien reutiliza esta cámara puede dar el suyo).
+func camera_rise_cap() -> int:
+	return C.FANG_CAMERA_RISE_MAX
 
 
 ## true si la caja del jugador cruza la franja horizontal de fangstart / fangboss
