@@ -3,7 +3,9 @@ extends RefCounted
 ## A600 en mitad de cada habilidad suya, con la librería y sin ella, iguales tick
 ## por tick, y los pasos de la subida al borde que recibe el núcleo.
 ## El mapa es inventado: un suelo y una pared que acaba en un borde.
+## Las trazas también se comparan con las guardadas (referencia_cosmic.gd).
 
+const Reference := preload("res://engine/tests/referencia_cosmic.gd")
 const A600 := preload("res://engine/tests/test_a600_jugador_cosmic_completo.gd")
 const C = preload("res://engine/physics_constants.gd")
 const FLOOR_Y := 1600
@@ -50,6 +52,7 @@ func test_a_cortes_iguales() -> Variant:
 	if not CosmicLink.is_available() or not ClassDB.class_exists(CosmicTick.PLAYER_CLASS):
 		return "CosmicPlayer no está cargado"
 	var helper := A600.new()
+	var reference := Reference.new("a601_cortes")
 	var seen := {}
 	for ability: String in ABILITIES:
 		for cut: String in helper.CUTS:
@@ -57,11 +60,14 @@ func test_a_cortes_iguales() -> Variant:
 			var script_trace := _run(helper, ability, cut, false, {})
 			CosmicLink.enabled = true
 			var err: String = helper._first_difference(native_trace, script_trace)
+			if err == "":
+				err = reference.check(ability + "/" + cut, native_trace, script_trace)
 			if err != "":
 				return "%s/%s %s" % [ability, cut, err]
 			if not seen.has(ability + "/" + cut):
 				return "nunca ocurrió: %s durante %s con el núcleo" % [cut, ability]
-	return true
+	var rest := reference.finish()
+	return true if rest == "" else rest
 
 
 func test_b_pasos_del_borde() -> Variant:

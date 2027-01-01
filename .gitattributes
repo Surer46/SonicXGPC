@@ -15,3 +15,5 @@ port/assets/**/*.ogg  filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.mp3  filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.ttf  filter=lfs diff=lfs merge=lfs -text
 port/assets/**/*.otf  filter=lfs diff=lfs merge=lfs -text
+# Referencias de CTest de Cosmic Engine (cosmic/README.md).
+cosmic/referencias/*.zip filter=lfs diff=lfs merge=lfs -text

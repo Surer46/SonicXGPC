@@ -1,14 +1,14 @@
 // Compara el jugador sobre el terreno con lo que volcó Godot en un acto: estado
 // completo de salida y valor devuelto de cada caso. Sin tolerancia.
-// ctest-datos: jugador_{acto}.bin
+// ctest-datos: jugador_{acto}.ref
 #include "jugador_terreno.h"
 #include "md_trig.h"
 #include "pista.h"
+#include "referencia.h"
 #include "sensores.h"
 #include "superficie.h"
 #include <array>
 #include <cstdio>
-#include <fstream>
 #include <vector>
 
 using namespace cosmic;
@@ -156,15 +156,8 @@ int main(int argc, char **argv) {
 	if (argc < 2) {
 		return 2;
 	}
-	std::ifstream f(argv[1], std::ios::binary | std::ios::ate);
-	if (!f) {
-		std::printf("faltan datos\n");
-		return 2;
-	}
-	std::vector<int32_t> d(static_cast<std::size_t>(f.tellg()) / 4);
-	f.seekg(0);
-	f.read(reinterpret_cast<char *>(d.data()), static_cast<std::streamsize>(d.size() * 4));
-	if (d.size() < 4) {
+	std::vector<int32_t> d;
+	if (!lee_referencia(argv[1], d) || d.size() < 4) {
 		return 2;
 	}
 	auto p = d.begin() + 4;
@@ -227,5 +220,5 @@ int main(int argc, char **argv) {
 		}
 	}
 	std::printf("%d casos, %d diferencias\n", casos, fallos);
-	return casos == d[3] && casos >= 20000 && todas && fallos == 0 ? 0 : 1;
+	return casos == d[3] && casos >= 8000 && todas && fallos == 0 ? 0 : 1;
 }

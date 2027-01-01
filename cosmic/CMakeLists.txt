@@ -16,10 +16,10 @@ target_compile_options(cosmic_nucleo PRIVATE -Wall -Wextra -Wpedantic -Wconversi
 if(NOT ANDROID)
 	enable_testing()
 	# Cada pruebas/prueba_<nombre>.cpp es un programa y sus pruebas de CTest. Los
-	# datos los vuelca el juego en cada corrida (herramientas/vuelca_*.gd). Por
-	# defecto lee <nombre>_<acto>.bin, una prueba por acto; una línea
-	# "// ctest-datos: <archivo>" en el .cpp cambia el nombre, y sin {acto} es una
-	# sola prueba.
+	# datos son las referencias guardadas (referencias/*.zip), que compilar.ps1
+	# descomprime antes de CTest. Por defecto lee <nombre>_<acto>.ref, una prueba
+	# por acto; una línea "// ctest-datos: <archivo>" en el .cpp cambia el nombre,
+	# y sin {acto} es una sola prueba.
 	set(actos ff1 ff2 pp1 pp2 ww1 ww2)
 	add_custom_target(pruebas)
 	file(GLOB fuentes_prueba CONFIGURE_DEPENDS pruebas/prueba_*.cpp)
@@ -31,7 +31,7 @@ if(NOT ANDROID)
 		target_link_options(${programa} PRIVATE -static)
 		add_dependencies(pruebas ${programa})
 		set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${fuente})
-		set(datos "${nombre}_{acto}.bin")
+		set(datos "${nombre}_{acto}.ref")
 		file(STRINGS ${fuente} marca REGEX "^// ctest-datos: ")
 		if(marca)
 			string(REGEX REPLACE "^// ctest-datos: +" "" datos "${marca}")
@@ -39,10 +39,10 @@ if(NOT ANDROID)
 		if(datos MATCHES "{acto}")
 			foreach(acto ${actos})
 				string(REPLACE "{acto}" ${acto} archivo "${datos}")
-				add_test(NAME ${nombre}_${acto} COMMAND ${programa} ${COSMIC_GENERADO}/datos/${archivo})
+				add_test(NAME ${nombre}_${acto} COMMAND ${programa} ${COSMIC_GENERADO}/referencias/${archivo})
 			endforeach()
 		else()
-			add_test(NAME ${nombre} COMMAND ${programa} ${COSMIC_GENERADO}/datos/${datos})
+			add_test(NAME ${nombre} COMMAND ${programa} ${COSMIC_GENERADO}/referencias/${datos})
 		endif()
 	endforeach()
 endif()

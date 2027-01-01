@@ -6,9 +6,9 @@
 #include "entrada.h"
 #include "terreno.h"
 #include "avisos.h"
+#include "referencia.h"
 #include <array>
 #include <cstdio>
-#include <fstream>
 #include <vector>
 
 using namespace cosmic;
@@ -182,18 +182,10 @@ inline Entrada entrada_de(int64_t bits) {
 		(bits & 32) != 0, (bits & 64) != 0 };
 }
 
-// Lee el volcado y su mapa (ancho, alto, celdas de paleta, casos; paleta y
+// Lee la referencia y su mapa (ancho, alto, celdas de paleta, casos; paleta y
 // capas). Deja inicio en el primer caso. false: faltan datos.
 inline bool lee_volcado(const char *ruta, std::vector<int32_t> &d, Mapa &mapa, std::size_t &inicio) {
-	std::ifstream f(ruta, std::ios::binary | std::ios::ate);
-	if (!f) {
-		std::printf("faltan datos\n");
-		return false;
-	}
-	d.resize(static_cast<std::size_t>(f.tellg()) / 4);
-	f.seekg(0);
-	f.read(reinterpret_cast<char *>(d.data()), static_cast<std::streamsize>(d.size() * 4));
-	if (d.size() < 4) {
+	if (!lee_referencia(ruta, d) || d.size() < 4) {
 		return false;
 	}
 	auto p = d.begin() + 4;

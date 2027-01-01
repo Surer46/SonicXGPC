@@ -11,6 +11,7 @@ extends RefCounted
 ## d) Falla si la librería no está cargada.
 
 const SESSION := preload("res://engine/replay/replay_session.tscn")
+const Reference := preload("res://engine/tests/referencia_cosmic.gd")
 const ACTS := [
 	"res://assets/final_fall/collision/act1.json",
 	"res://assets/final_fall/collision/act2.json",
@@ -102,11 +103,12 @@ func test_b_mutaciones_y_copia_propia() -> Variant:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 58502
-	var err := _compare_queries(orig, rng, 200, "orig tras copia")
+	var reference := Reference.new("a585_mutaciones")
+	var err := _compare_queries(orig, rng, 200, "orig tras copia", reference)
 	if err != "":
 		CosmicLink.enabled = true
 		return err
-	err = _compare_queries(copy, rng, 200, "copy tras mutaciones")
+	err = _compare_queries(copy, rng, 200, "copy tras mutaciones", reference)
 	if err != "":
 		CosmicLink.enabled = true
 		return err
@@ -116,12 +118,14 @@ func test_b_mutaciones_y_copia_propia() -> Variant:
 	var cleared_a := copy.cells_a.duplicate()
 	cleared_a.fill(LevelCollisionMap.EMPTY)
 	copy.cells_a = cleared_a
-	err = _compare_queries(copy, rng, 150, "copy tras cells_a vacío")
+	err = _compare_queries(copy, rng, 150, "copy tras cells_a vacío", reference)
 	if err != "":
 		CosmicLink.enabled = true
 		return err
 	copy.cells_a = saved_a
-	err = _compare_queries(copy, rng, 150, "copy tras restaurar cells_a")
+	err = _compare_queries(copy, rng, 150, "copy tras restaurar cells_a", reference)
+	if err == "":
+		err = reference.finish()
 	CosmicLink.enabled = true
 	return err if err != "" else true
 
@@ -161,9 +165,14 @@ func _run_replay_segment(use_cosmic: bool, ticks: int) -> Array:
 	return out
 
 
-func _compare_queries(map: LevelCollisionMap, rng: RandomNumberGenerator, count: int, label: String) -> String:
+## Con reference, las consultas también se comparan con las guardadas, como caso
+## label.
+func _compare_queries(map: LevelCollisionMap, rng: RandomNumberGenerator, count: int, label: String,
+		reference: Reference = null) -> String:
 	var w := map.width_px
 	var h := map.height_px
+	var native_rows: Array = []
+	var script_rows: Array = []
 	for i in count:
 		var layer := rng.randi_range(0, 1)
 		var vertical := rng.randi_range(0, 1) == 0
@@ -202,4 +211,6 @@ func _compare_queries(map: LevelCollisionMap, rng: RandomNumberGenerator, count:
 			return "%s object_floor_dist #%d (%d,%d,%d): cosmic=%d gd=%d" % [
 				label, i, layer, ox, oy, od_c, od_g
 			]
-	return ""
+		native_rows.append([ff_c, ang_c[0], th_c, th_ang_c[0], od_c])
+		script_rows.append([ff_g, ang_g[0], th_g, th_ang_g[0], od_g])
+	return "" if reference == null else reference.check(label, native_rows, script_rows)

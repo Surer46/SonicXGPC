@@ -6,6 +6,9 @@ extends RefCounted
 
 const A589 := preload("res://engine/tests/test_a589_jugador_cosmic.gd")
 const A593 := preload("res://engine/tests/test_a593_movimiento_cosmic.gd")
+const Reference := preload("res://engine/tests/referencia_cosmic.gd")
+## Se carga al usarlo: A601 ya precarga este archivo.
+const INVENTED_MAP := "res://engine/tests/test_a601_tails_knuckles_cosmic.gd"
 const SEGMENT_TICKS := 300
 const SPOTS := 6
 const SEED := 600000
@@ -116,20 +119,56 @@ func test_c_cortes_en_habilidades() -> Variant:
 	return true
 
 
-func _run_cuts(use_cosmic: bool, seen: Dictionary) -> Array:
+## Los mismos cortes sobre el mapa inventado de A601, que no cambia al corregir
+## un acto: además de con y sin librería, contra las trazas guardadas.
+func test_d_cortes_en_mapa_inventado() -> Variant:
+	CosmicLink.enabled = true
+	if not CosmicLink.is_available():
+		return "CosmicTerrain no está cargado"
+	var native_seen := {}
+	var native_trace := _run_cuts(true, native_seen, true)
+	var script_trace := _run_cuts(false, {}, true)
+	CosmicLink.enabled = true
+	var reference := Reference.new("a600_cortes")
+	var err: String = _first_difference(native_trace, script_trace)
+	if err == "":
+		err = reference.check("cortes", native_trace, script_trace)
+	if err == "":
+		err = reference.finish()
+	if err != "":
+		return err
+	for ability: String in ABILITIES:
+		for cut: String in CUTS:
+			if not native_seen.has(ability + "/" + cut):
+				return "nunca ocurrió: %s durante %s" % [cut, ability]
+	return true
+
+
+## En Final Fall 1, o con invented en el mapa de A601.
+func _run_cuts(use_cosmic: bool, seen: Dictionary, invented := false) -> Array:
 	CosmicLink.enabled = use_cosmic
 	var helper := A593.new()
-	var acts := A589.new()
-	var scene_path: String = acts.ACT_SCENES["ff1"]
-	var spot: Vector2i = acts._find_ground_spots(scene_path, 1)[0]
-	var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
 	var input := CutInput.new(SEED + 200)
-	if not scene.setup(Vector2i(384, 240), false, input):
-		scene.free()
-		AudioCatalog.set_zone("")
-		return ["setup falló"]
-	var lv: Level = scene.level
-	var p: Player = scene.player
+	var scene: Node2D = null
+	var lv: Level
+	var p: Player
+	var spot: Vector2i
+	if invented:
+		var a601: GDScript = load(INVENTED_MAP)
+		lv = a601.new()._level()
+		spot = Vector2i(400, a601.FLOOR_Y - 20)
+		p = lv.add_player(input, spot.x, spot.y)
+	else:
+		var acts := A589.new()
+		var scene_path: String = acts.ACT_SCENES["ff1"]
+		spot = acts._find_ground_spots(scene_path, 1)[0]
+		scene = (load(scene_path) as PackedScene).instantiate()
+		if not scene.setup(Vector2i(384, 240), false, input):
+			scene.free()
+			AudioCatalog.set_zone("")
+			return ["setup falló"]
+		lv = scene.level
+		p = scene.player
 	lv.rng_seed = SEED
 	var events := _listen(p)
 	var bar := HangBar.new()
@@ -172,8 +211,11 @@ func _run_cuts(use_cosmic: bool, seen: Dictionary) -> Array:
 					active_ticks += 1
 			p.level_bottom = bottom
 			p.super_form.revert()
-	scene.free()
-	AudioCatalog.set_zone("")
+	if scene != null:
+		scene.free()
+		AudioCatalog.set_zone("")
+	else:
+		lv.free()
 	return trace
 
 

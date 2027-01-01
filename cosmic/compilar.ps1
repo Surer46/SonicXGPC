@@ -1,12 +1,16 @@
 # Compila Cosmic Engine (cosmic/README.md) y copia la libreria a port/cosmic/bin.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File cosmic\compilar.ps1 [-Pruebas] [-Exportar]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File cosmic\compilar.ps1 [-Pruebas] [-Exportar] [-Comprobar] [-Regrabar]
 #
 # Sin opciones: solo la libreria de PC de depuracion, la que usan las pruebas.
-# -Pruebas:  ademas vuelca los datos del juego y pasa CTest (necesita port/.godot).
-# -Exportar: ademas la de PC final y las de Android de 64 y 32 bits.
+# -Pruebas:   ademas pasa CTest contra las referencias guardadas en referencias/.
+# -Exportar:  ademas la de PC final y las de Android de 64 y 32 bits.
+# -Comprobar: vuelca el GDScript de nuevo y comprueba que da lo guardado, sin
+#             tocar nada (necesita port/.godot).
+# -Regrabar:  vuelca el GDScript y reescribe las referencias. Solo si la tarea
+#             cambia la fisica a proposito (cosmic/README.md). La suite no la usa.
 # Salida: 0 bien, 1 fallo, 2 falta una herramienta.
-param([switch]$Pruebas, [switch]$Exportar)
+param([switch]$Pruebas, [switch]$Exportar, [switch]$Comprobar, [switch]$Regrabar)
 
 $ErrorActionPreference = 'Stop'
 $cosmic = $PSScriptRoot
@@ -88,12 +92,47 @@ if ($Exportar) {
     }
 }
 
-if ($Pruebas) {
+$stored = Join-Path $cosmic 'referencias'
+
+# Vuelca el GDScript y lo graba (o compara) con las referencias, las de CTest y
+# las trazas de las pruebas de Godot.
+if ($Comprobar -or $Regrabar) {
+    $mode = if ($Regrabar) { 'grabar' } else { 'comprobar' }
     $data = Join-Path $generated 'datos'
     Get-ChildItem -LiteralPath $data -File | Remove-Item -Force
     foreach ($dump in Get-ChildItem -Path (Join-Path $cosmic 'herramientas\vuelca_*.gd') | Sort-Object Name) {
         Invoke-Step $dump.BaseName $godot @('--headless', '--path', $port, '--script', $dump.FullName, '--', $data)
     }
+    New-Item -ItemType Directory -Force $stored | Out-Null
+    foreach ($tool in @(@('graba_referencias.gd', @($mode, $data, $stored)), @('graba_trazas.gd', @($mode)))) {
+        $script = Join-Path $cosmic "herramientas\$($tool[0])"
+        $arguments = @('--headless', '--path', $port, '--script', $script, '--') + $tool[1]
+        & $godot @arguments | ForEach-Object { Write-Host $_ }
+        if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($tool[0]) (codigo $LASTEXITCODE)"; exit 1 }
+    }
+}
+
+if ($Pruebas) {
+    # Se descomprimen de cero: una referencia que falte no puede quedar de antes.
+    $unpacked = Join-Path $generated 'referencias'
+    if (Test-Path -LiteralPath $unpacked) { Remove-Item -LiteralPath $unpacked -Recurse -Force }
+    New-Item -ItemType Directory -Force $unpacked | Out-Null
+    Push-Location $unpacked
+    foreach ($name in @('estado', 'habilidades', 'jugador', 'knuckles', 'mapas', 'md_trig', 'movimiento', 'terreno')) {
+        $zip = Join-Path $stored "$name.zip"
+        if (-not (Test-Path -LiteralPath $zip)) {
+            Pop-Location
+            Write-Host "ERROR: falta la referencia $zip"
+            exit 1
+        }
+        & $cmake -E tar xf $zip
+        if ($LASTEXITCODE -ne 0) {
+            Pop-Location
+            Write-Host "ERROR: no se puede descomprimir $zip (falta 'git lfs pull'?)"
+            exit 1
+        }
+    }
+    Pop-Location
     Push-Location (Join-Path $build 'pc')
     & $ctest '--output-on-failure' '-j' '4'
     $code = $LASTEXITCODE

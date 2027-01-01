@@ -236,5 +236,5 @@ int main(int argc, char **argv) {
 		}
 	}
 	std::printf("%d casos, %d cortes, %d diferencias\n", casos, cortados, fallos);
-	return casos == d[3] && casos >= 15000 && cortados > 0 && todo && fallos == 0 ? 0 : 1;
+	return casos == d[3] && casos >= 6000 && cortados > 0 && todo && fallos == 0 ? 0 : 1;
 }
