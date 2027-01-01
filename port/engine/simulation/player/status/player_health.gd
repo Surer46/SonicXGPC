@@ -29,6 +29,9 @@ const SHIELD_AQUA := 4
 ## forma Super, invulnerable_time != 0 o rutina >= 4 (herido, muerto o fuera).
 ## Tampoco con el nivel en presentación (A513).
 static func can_be_hurt(p: Player) -> bool:
+	var crossed := CosmicQuick.can_be_hurt(p)
+	if crossed != CosmicQuick.NONE:
+		return crossed != 0
 	return not (p.hurt or p.dead or p.invincible or p.super_form.active \
 			or p.invulnerable_time != 0 or _presenting(p))
 

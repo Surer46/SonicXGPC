@@ -337,9 +337,64 @@ protected:
 				&CosmicPlayer::paso);
 		ClassDB::bind_method(D_METHOD("orden", "terreno", "cuerpo", "jugador", "entrada", "ajustes", "cual", "p", "q"),
 				&CosmicPlayer::orden);
+		ClassDB::bind_static_method("CosmicPlayer", D_METHOD("traccion", "gsp", "angulo"),
+				&CosmicPlayer::traccion);
+		ClassDB::bind_static_method("CosmicPlayer", D_METHOD("sitio_pared", "terreno", "x_sub", "y_sub", "capa", "angulo", "dir"),
+				&CosmicPlayer::sitio_pared);
+		ClassDB::bind_static_method("CosmicPlayer", D_METHOD("puede_herir", "banderas", "tiempo_invulnerable"),
+				&CosmicPlayer::puede_herir);
+		ClassDB::bind_static_method("CosmicPlayer", D_METHOD("puede_respirar", "banderas", "escudo"),
+				&CosmicPlayer::puede_respirar);
 	}
 
 public:
+	// Cruces ligeros: solo los enteros que lee cada función existente del núcleo.
+	static Vector2i traccion(int64_t gsp, int64_t angulo) {
+		cosmic::Cuerpo c;
+		c.gsp = gsp;
+		c.ground_angle = angulo;
+		cosmic::traccion(c);
+		return Vector2i(static_cast<int32_t>(c.xsp), static_cast<int32_t>(c.ysp));
+	}
+
+	static int64_t sitio_pared(const Ref<CosmicTerrain> &terreno, int64_t x_sub, int64_t y_sub,
+			int64_t capa, int64_t angulo, int64_t dir) {
+		if (terreno.is_null()) {
+			return 0;
+		}
+		cosmic::Cuerpo c;
+		c.x_sub = x_sub;
+		c.y_sub = y_sub;
+		c.capa = capa;
+		c.ground_angle = angulo;
+		return cosmic::sitio_pared(terreno->datos(), c, dir);
+	}
+
+	// banderas: bit 0 hurt, 1 dead, 2 invincible, 3 super_active, 4 presentando.
+	static bool puede_herir(int64_t banderas, int64_t tiempo_invulnerable) {
+		cosmic::estado::EstadoSalud s;
+		cosmic::estado::EstadoSuper sp;
+		s.hurt = (banderas & 1) != 0;
+		s.dead = (banderas & 2) != 0;
+		s.invincible = (banderas & 4) != 0;
+		sp.active = (banderas & 8) != 0;
+		s.invulnerable_time = tiempo_invulnerable;
+		const bool presentando = (banderas & 16) != 0;
+		return cosmic::estado::salud_puede_herir(s, sp, presentando);
+	}
+
+	// banderas: bit 0 dead, 1 drowning, 2 hurt, 3 frozen.
+	static bool puede_respirar(int64_t banderas, int64_t escudo) {
+		cosmic::estado::EstadoSalud s;
+		cosmic::estado::EstadoAgua ag;
+		cosmic::estado::EstadoHielo h;
+		s.dead = (banderas & 1) != 0;
+		ag.drowning = (banderas & 2) != 0;
+		s.hurt = (banderas & 4) != 0;
+		h.frozen = (banderas & 8) != 0;
+		s.shield = escudo;
+		return cosmic::estado::agua_puede_respirar(ag, s, h);
+	}
 	// pares: x, y de cada paso de la subida al borde.
 	void pon_pasos_borde(const PackedInt64Array &pares) {
 		pasos_borde.clear();

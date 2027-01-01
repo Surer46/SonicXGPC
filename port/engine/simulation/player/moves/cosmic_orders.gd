@@ -50,9 +50,5 @@ static func run(p: Player, kind: Kind, a := 0, b := 0, spill: Level = null) -> i
 	var out: PackedInt64Array = who.native_tick.orden(p.collision_map.native_terrain(),
 			CosmicBody.pack_moves(p), who.native_state, CosmicMoves.bits(input), CosmicMoves.settings(p),
 			kind, a, b)
-	# Una consulta: no mueve nada.
-	if kind == Kind.SITIO_PARED:
-		CosmicBody.write_crossed(p, out)
-	else:
-		CosmicTick.apply(p, who, own, input, out, level, spill)
+	CosmicTick.apply(p, who, own, input, out, level, spill)
 	return out[CosmicBody.Field.CORTE]
