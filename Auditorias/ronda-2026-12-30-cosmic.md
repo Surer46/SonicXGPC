@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 28 · cerradas 28 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 8 936 510
-- **Actualizado:** 2026-12-31 20:54
+- **Tareas:** 29 · cerradas 29 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 9 145 958
+- **Actualizado:** 2026-12-31 21:17
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -34,3 +34,4 @@
 | T602 | A609: las partículas que brillan en el original también brillan en el port (cangrejos de hielo y fuego, jefe cangrejo y las demás) | aceptada | Gemini | 1 | 255 413 | 23318 files changed, 1456160 insertions(+), 11382 deletions(-) | [auditoría](auditoria-2026-12-31-T602.md) |
 | T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | aceptada | Claude Code | 5 | 615 925 | 23334 files changed, 1458984 insertions(+), 11384 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
 | T604 | A611: Peak Panic 2: el cangrejo de Fang siempre cortado por el borde de abajo de la pantalla | aceptada | Claude Code | 1 | 213 895 | 23336 files changed, 1459258 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2026-12-31-T604.md) |
+| T605 | A612: Peak Panic 2: el cangrejo de Fang, detrás del puente y con las piezas que le faltan en las tenazas | aceptada | Claude Code | 1 | 209 448 | 23345 files changed, 1461397 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2026-12-31-T605.md) |
