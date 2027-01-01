@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 27 · cerradas 24 · por revisar 0 · en curso o en cola 3
-- **Tokens de la ronda:** 7 794 094
-- **Actualizado:** 2026-12-31 19:22
+- **Tareas:** 28 · cerradas 25 · por revisar 1 · en curso o en cola 2
+- **Tokens de la ronda:** 8 662 863
+- **Actualizado:** 2026-12-31 20:00
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -30,6 +30,9 @@
 | T598 | A605: Cosmic Engine: referencias congeladas de las físicas | aceptada | Claude Code | 2 | 603 810 | 23299 files changed, 1451494 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T598.md) |
 | T599 | A606: Peak Panic 2: el bloque de hielo debe tapar a Sonic congelado, como en el Acto 1 | aceptada | Gemini | 1 | 150 587 | 23288 files changed, 1451068 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T599.md) |
 | T600 | A607: rodando, Sonic no se pone de pie al pasar de un puente a otro ni al entrar o salir de él | aceptada | Claude Code | 1 | 226 665 | 23308 files changed, 1452845 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T600.md) |
-| T601 | A608: puntas planas de plataforma con una inclinación falsa (nieve de Peak Panic y las demás zonas) | en cola | Gemini | 1 | 252 904 | 23291 files changed, 1451365 insertions(+), 11364 deletions(-) | [auditoría](auditoria-2026-12-31-T601.md) |
-| T602 | A609: las partículas que brillan en el original también brillan en el port (cangrejos de hielo y fuego, jefe cangrejo y las demás) | corriendo | Gemini | 1 | 0 | 23313 files changed, 1453894 insertions(+), 11361 deletions(-) | [auditoría](auditoria-2026-12-31-T602.md) |
-| T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | corriendo | Claude Code | 1 | 0 | 23315 files changed, 1454130 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
+| T601 | A608: puntas planas de plataforma con una inclinación falsa (nieve de Peak Panic y las demás zonas) | aceptada | Gemini | 2 | 310 087 | 23320 files changed, 1454846 insertions(+), 11363 deletions(-) | [auditoría](auditoria-2026-12-31-T601.md) |
+| T602 | A609: las partículas que brillan en el original también brillan en el port (cangrejos de hielo y fuego, jefe cangrejo y las demás) | por revisar | Gemini | 1 | 255 413 | 23318 files changed, 1456160 insertions(+), 11382 deletions(-) | [auditoría](auditoria-2026-12-31-T602.md) |
+| T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | verificando | Claude Code | 3 | 556 173 | 23319 files changed, 1455150 insertions(+), 11360 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
+| T604 | A611: Peak Panic 2: el cangrejo de Fang siempre cortado por el borde de abajo de la pantalla | en cola | — | 0 | 0 | — | [auditoría](auditoria-2026-12-31-T604.md) |
+
+Por revisar: T602 (el veredicto va en la auditoría de cada tarea).
