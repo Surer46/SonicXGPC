@@ -885,6 +885,9 @@ func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 		return null
 	if part.has("behind_cover"):
 		_tuck_behind_cover(drawn, int(_layout[part["id"]]["layer"]), part["behind_cover"])
+	if part.has("draw_order"):
+		var layer: int = part["layer"] if part.has("layer") else int(_layout[part["id"]]["layer"])
+		_tuck_at_order(drawn, layer, part["draw_order"])
 	if part.has("alpha"):
 		drawn.sprite.modulate.a = clampf(float(part["alpha"]), 0.0, 1.0)
 	# Fusion gira al revés que Godot.

@@ -9,11 +9,11 @@ const LAYOUT := "res://assets/peak_panic/layout/act2.json"
 const VIEWS: Array[Vector2i] = [Vector2i(320, 224), Vector2i(427, 240), Vector2i(533, 240),
 	Vector2i(570, 240)]
 const START := Vector2i(20915, 4761)
-## px de cada imagen por debajo de su ancla (manifest.json: 5520, 5522, 5521, 5517
-## y 5553 de las toberas).
+## px de cada imagen por debajo de su ancla (manifest.json: 5520, 5522, 5521, 5517).
 const CLAW_BOTTOMS := {"pp_fang2_lclaw_r": 14, "pp_fang2_lclaw_l": 17,
 	"pp_fang2_rclaw_l": 14, "pp_fang2_rclaw_r": 17}
-const JET_BOTTOM := 8
+## px de las bolas (imagen 5553) por encima de su hotspot.
+const BALL_TOP := 8
 const CLAW_TOPS := {"pp_fang2_lclaw_r": 65, "pp_fang2_lclaw_l": 66,
 	"pp_fang2_rclaw_l": 65, "pp_fang2_rclaw_r": 66}
 
@@ -48,8 +48,6 @@ static func _check(level: Level, boss: BossActor) -> String:
 		var key := str(d["key"])
 		if not d.get("shown", true):
 			continue
-		if key.begins_with("pp_fang2_jet") and int(d["y"]) + JET_BOTTOM <= end:
-			return "chorro entero: %d, vista %d" % [int(d["y"]) + JET_BOTTOM, end]
 		if key == "pp_fang2_body" and boss.body_rect().end.y <= end:
 			return "casco flotando: %d, vista %d (boss.y %d)" % [boss.body_rect().end.y, end, boss.y]
 		if CLAW_BOTTOMS.has(key):
@@ -61,6 +59,8 @@ static func _check(level: Level, boss: BossActor) -> String:
 		var screen: int = claw_ends[i] - (cam.view_y() + cam.screen_size().y)
 		if claw_ends[i] > -100000 and screen < c.y + 14 - final_end:
 			return "pinza %d alta: %d < %d" % [i, screen, c.y + 14 - final_end]
+		if c.home.y + C.PP_FANG2_BALL_OFFSET.y - BALL_TOP < final_end:
+			return "bola %d en reposo se ve (vista %d)" % [i, final_end]
 		if c.home.y + 14 <= final_end:
 			return "pinza %d en reposo se ve entera (%d, vista %d)" % [i, c.home.y + 14, final_end]
 	var p: Player = level.players[0]
