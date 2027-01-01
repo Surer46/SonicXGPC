@@ -336,8 +336,9 @@ func _vuelca_acto(nombre: String, out_dir: String) -> void:
 	_volcar_mirada()
 	_volcar_rampas()
 	_volcar_barra()
+	_volcar_rampas_bordes()
 
-	var d := PackedInt32Array([_mapa.width_cells, _mapa.height_cells, _mapa.tiles.size(), _rampas.size(), _casos])
+	var d :=PackedInt32Array([_mapa.width_cells, _mapa.height_cells, _mapa.tiles.size(), _rampas.size(), _casos])
 	for t in _mapa.tiles:
 		d.append_array(t.heights)
 		d.append_array(t.widths)
@@ -1174,6 +1175,37 @@ func _volcar_rampas() -> void:
 			_marca("ramp_step:" + str(_p.ramp != null))
 			return 0
 		)
+
+
+## ramp_step que acaba justo antes, en y justo después de cada extremo de la
+## rampa. Devuelve el azar a como estaba: no cambia los casos de los demás.
+func _volcar_rampas_bordes() -> void:
+	var azar := _rng.state
+	var quieto := InputState.new()
+	for r: CorkscrewRamp in _rampas:
+		var max_len := r.horizontal_length() if r.is_horizontal_corkscrew() else r.length()
+		for sentido: int in [1, -1]:
+			# Cuánto avanza de verdad en un tick, ya con pendiente y fricción.
+			var medio := max_len / 2
+			_pon_en_rampa(r, medio, sentido * 0xA00)
+			PlayerRamps.ramp_step(_p, quieto)
+			var avance := _p.ramp_pos - medio
+			var extremo := max_len if sentido > 0 else 0
+			for margen: int in [-1, 0, 1]:
+				_pon_en_rampa(r, extremo + margen - avance, sentido * 0xA00)
+				_captura_avisos(Fn.RAMPA_PASO, [], quieto, func() -> int:
+					PlayerRamps.ramp_step(_p, quieto)
+					_marca("ramp_step:" + str(_p.ramp != null))
+					return 0
+				)
+	_rng.state = azar
+
+
+func _pon_en_rampa(r: CorkscrewRamp, pos: int, gsp: int) -> void:
+	_reset_jugador()
+	_p.ramp = r
+	_p.ramp_pos = pos
+	_p.gsp = gsp
 
 
 func _volcar_barra() -> void:

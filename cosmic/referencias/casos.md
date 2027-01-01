@@ -219,7 +219,7 @@ Lo escribe `compilar.ps1 -Regrabar`. «Volcados» y «guardados» son casos, sum
 | estado mirada_reset | 231 | 204 | 38 | 38 |
 | estado rampa_coloca | 960 | 959 | 958 | 958 |
 | estado rampa_intenta | 600 | 400 | 245 | 245 |
-| estado rampa_paso | 720 | 720 | 675 | 675 |
+| estado rampa_paso | 864 | 864 | 771 | 771 |
 | estado barra_agarra_rueda | 240 | 12 | 8 | 8 |
 | estado barra_agarra | 240 | 6 | 4 | 4 |
 | estado barra_suelta | 180 | 6 | 4 | 4 |

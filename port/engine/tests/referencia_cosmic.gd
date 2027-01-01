@@ -30,7 +30,10 @@ func _init(p_name: String) -> void:
 
 ## "" si el caso coincide; si no, en qué caso y tick difiere.
 func check(key: String, native_trace: Array, script_trace: Array) -> String:
-	_seen[key] = _hashes(script_trace if mode != "" else native_trace)
+	# Dos casos con la misma clave se pisarían al grabar.
+	if _seen.has(key):
+		return "%s: el caso %s está repetido" % [_name, key]
+	_seen[key] =_hashes(script_trace if mode != "" else native_trace)
 	if mode != "":
 		return ""
 	if _stored.is_empty():

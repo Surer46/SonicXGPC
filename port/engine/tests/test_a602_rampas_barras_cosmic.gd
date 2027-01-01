@@ -181,7 +181,8 @@ func test_d_funciones_sueltas() -> Variant:
 			CosmicLink.enabled = true
 			var err: String = A600.new()._first_difference(native_trace, script_trace)
 			if err == "":
-				err = reference.check("%s/%s" % [ability[0], function], native_trace, script_trace)
+				# El personaje va en la clave: Sonic y Knuckles repiten nombres de habilidad.
+				err = reference.check("%d %s/%s" % [ability[1], ability[0], function], native_trace, script_trace)
 			if err != "":
 				return "%s/%s %s" % [ability[0], function, err]
 			if not seen.has("llamada"):
