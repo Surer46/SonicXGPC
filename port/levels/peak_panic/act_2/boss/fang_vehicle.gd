@@ -35,8 +35,17 @@ class Claw:
 	var wait := 0               # G / H de 'Active 21'
 
 
+## La cámara de Final Fall con el tope de subida que pide esta pantalla (A611).
+class ViewArena:
+	extends FangBoss
+	var rise_cap := C.FANG_CAMERA_RISE_MAX
+
+	func camera_rise_cap() -> int:
+		return rise_cap
+
+
 ## FangBoss que lleva fangstart / fangboss y la cámara.
-var arena: FangBoss = null
+var arena: ViewArena = null
 var claws: Array[Claw] = []
 ## 'Active 21' O: golpes que le quedan.
 var hits_left := C.PP_FANG2_HITS
@@ -88,6 +97,8 @@ var _claw_rise := 0
 var _pilot_drop := 0
 ## true mientras quien entró por la derecha camina hasta 'fangboss'.
 var _walking_back := false
+## A611, solo cámara: alto de la vista en el tick anterior.
+var _view_height := 0
 ## Número de la siguiente chispa o resto (clave de su dibujo).
 var _serial := 0
 
@@ -121,7 +132,10 @@ func _setup(found: Dictionary) -> void:
 	_pilot_home = Vector2i(int(found[PILOT]["x"]), int(found[PILOT]["y"]))
 	for anchor: String in ANCHORS:
 		_claw_homes.append(Vector2i(int(found[anchor]["x"]), int(found[anchor]["y"])))
-	arena = FangBoss.create(-1, "fangstart", 0, 0)
+	arena = ViewArena.new()
+	arena.id = -1
+	arena.object_name = "fangstart"
+	arena.kind = "enemy"
 	_load_state()
 
 
@@ -168,6 +182,7 @@ func _load_state() -> void:
 	_claw_rise = 0
 	_pilot_drop = 0
 	_walking_back = false
+	_view_height = 0
 
 
 # --- Interfaz de jefe ----------------------------------------------------------
@@ -261,6 +276,7 @@ func step(level: Node) -> void:
 	# Solo la entrada: los golpes rechazados de Fang (A439) irían contra el FangBoss
 	# interno, que no se ve; el vehículo no asoma hasta que empieza la pelea.
 	_step_side_entry(lv)
+	_step_view_rise(lv)
 	if not _walking_back:
 		arena._step_intro(lv)
 	arena._step_camera(lv)
@@ -336,6 +352,51 @@ func _step_side_entry(level: Level) -> void:
 		return
 
 
+## A611: cuánto sube la vista en esta pantalla para que su borde de abajo corte el
+## casco y las pinzas en reposo. Solo cámara.
+func _step_view_rise(level: Level) -> void:
+	var height := level.camera.screen_size().y
+	var rise := maxi(0, _unrisen_view_end(level.camera) - _cut_y())
+	var held := arena.entry_started and not arena.returning and not arena.consumed
+	if held:
+		# Si la vista cambia de tamaño, la subida ya hecha se corrige de golpe.
+		if _view_height > 0 and height != _view_height:
+			arena.camera_rise += rise - arena.rise_cap
+		arena.camera_rise = clampi(arena.camera_rise, 0, rise)
+	_view_height = height
+	arena.rise_cap = rise
+
+
+## Borde de abajo de la vista sin la subida de la pelea.
+static func _unrisen_view_end(cam: PixelCamera) -> int:
+	return cam.cam_y - cam.boss_offset_y - cam.object_offset_y + cam.screen_size().y
+
+
+## y de mundo del borde de abajo de la vista en la pelea.
+func _cut_y() -> int:
+	var hull := _home.y - _jump_height() + C.PP_FANG2_BODY_H - C.PP_FANG2_BODY_HOT_Y
+	var claw := mini(_claw_homes[0].y, _claw_homes[1].y) + C.PP_FANG2_CLAW_BOTTOM
+	return mini(hull, claw) - C.PP_FANG2_CUT_MARGIN
+
+
+## Píxeles que sube el cuerpo en lo más alto de un salto (#169-#172).
+static func _jump_height() -> int:
+	var at := 0
+	var top := 0
+	for speed5: int in range(C.PP_FANG2_JUMP_SPEED5 + 1, C.PP_FANG2_JUMP_END5):
+		at += floori(float(speed5) / C.PP_FANG2_FIFTHS)
+		top = mini(top, at)
+	return -top
+
+
+## Lo que a la vista le falta por subir: las pinzas se dibujan esos px más abajo,
+## donde quedarán en pantalla.
+func _rise_left() -> int:
+	if arena.returning or arena.consumed:
+		return 0
+	return maxi(0, arena.rise_cap - arena.camera_rise)
+
+
 ## Solo dibujo: mide una vez cuánto hay que apartar las piezas para que salgan de
 ## fuera de la vista.
 func _step_entry_view(level: Level) -> void:
@@ -343,7 +404,10 @@ func _step_entry_view(level: Level) -> void:
 		return
 	if _entry_ticks == 0:
 		var view := _view(level)
-		_claw_rise = maxi(0, view.end.y - mini(claws[0].y, claws[1].y) + C.PP_FANG2_ENTRY_MARGIN)
+		var end := _unrisen_view_end(level.camera) - arena.rise_cap
+		# El primer dibujo ya ha subido un paso.
+		_claw_rise = maxi(0, end - mini(claws[0].y, claws[1].y) + C.PP_FANG2_CLAW_TOP
+			+ C.PP_FANG2_ENTRY_SPEED)
 		_pilot_drop = maxi(0, pilot_y - view.position.y + C.PP_FANG2_ENTRY_MARGIN)
 	_entry_ticks += 1
 
@@ -733,7 +797,7 @@ func _arm_parts() -> Array:
 	var right := claws[1]
 	var sway_l := _cos(left.swing) * C.PP_FANG2_SWING_X
 	var sway_r := _cos(right.swing) * C.PP_FANG2_SWING_X
-	var rise := Vector2i(0, _entry_left(_claw_rise))
+	var rise := Vector2i(0, _entry_left(_claw_rise) + _rise_left())
 	var at_l := Vector2i(left.x, left.y) + rise
 	var at_r := Vector2i(right.x, right.y) + rise
 	var jaw := C.PP_FANG2_JAW_OFFSET
@@ -762,8 +826,11 @@ func visible_parts() -> Array:
 		"anim": _anim()})
 	if whole:
 		out.append_array(_arm_parts())
+	# A611: lo que la vista sube de más sobre la de Final Fall se le resta a la
+	# navecilla, que así se va por arriba como antes.
+	var extra_rise := maxi(0, arena.camera_rise - C.FANG_CAMERA_RISE_MAX)
 	out.append({"key": "pp_fang2_pilot", "id": _pilot_id, "x": pilot_x,
-		"y": pilot_y - _entry_left(_pilot_drop),
+		"y": pilot_y - _entry_left(_pilot_drop) - extra_rise,
 		"shown": out_yet and not pilot_gone, "direction": DIR_LEFT})
 	for s: Dictionary in sparks:
 		out.append(_piece("s%d" % s["n"], C.PP_FANG2_SPARK_HANDLES[s["kind"]],

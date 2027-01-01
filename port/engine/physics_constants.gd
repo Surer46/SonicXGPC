@@ -3026,6 +3026,14 @@ const PP_FANG2_JET_OFFSET := Vector2i(9, 39)
 ## sobra para el alto de su imagen.
 const PP_FANG2_ENTRY_SPEED := 4
 const PP_FANG2_ENTRY_MARGIN := 64
+## A611 (solo cámara y dibujo): en la pelea la vista sube hasta que su borde de
+## abajo queda CUT_MARGIN px por encima de lo más alto a lo que llega el borde del
+## casco y del borde de las pinzas en reposo, así ninguno se ve flotando (cubre la
+## sacudida). CLAW_TOP / CLAW_BOTTOM: px de la imagen de una pinza por encima y por
+## debajo de su ancla.
+const PP_FANG2_CUT_MARGIN := 4
+const PP_FANG2_CLAW_TOP := 72
+const PP_FANG2_CLAW_BOTTOM := 14
 ## Interior de la arena: quien entra por la derecha de 'fangstart' también pelea.
 const PP_FANG2_ARENA := Rect2i(20924, 4397, 420, 390)
 ## Pared de hielo de la ruta obligatoria (a celdas enteras): camino de arriba y
