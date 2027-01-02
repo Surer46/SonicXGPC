@@ -6,7 +6,7 @@ Convenciones de este documento:
 - `A1 #n` = evento `#n` de `C:/ProyectosNE/SXGPC/.scratch/dd/ev15.txt` (frame 15, Acto 1).
 - `A2 #n` = evento `#n` de `C:/ProyectosNE/SXGPC/.scratch/dd/ev16.txt` (frame 16, Acto 2).
 - Posiciones, capas e identificadores de imagen (`images[...]`) salen de `C:/ProyectosNE/SXGPC/.scratch/dd/frame15.json` y `frame16.json`. «Dentro» = `0 ≤ x ≤ 15000` y `0 ≤ y ≤ 4000`.
-- Dimensiones y hotspots de imagen salen de `port/assets/desert_dash/images/manifest.json`. No existe todavía `port/assets/desert_dash/animations.json`, por lo que la secuencia exacta de fotogramas y velocidad de cada índice de animación se marca **SIN CONFIRMAR**.
+- Dimensiones, hotspots y action points de imagen salen de `port/assets/desert_dash/images/manifest.json`; secuencias de fotogramas, velocidades (`min_speed == max_speed`, acumulador Fusion `+speed`/tick con paso `100`) y bucles (`repeat`, `repeat_frame`) salen de `port/assets/desert_dash/animations.json`.
 - Variables del jugador: `px`/`py` = `Player_MovementValues` X (23) e Y (24); `vy` = G (6); `R` (17) = daño (`0` sin daño, `1` golpe); `Z` (25) = atacando (`0` no, `1` sí). En `Player_Others`: `A` (0) = Super; `M` (12) = onda expansiva de golpe Super/temblor (`> 0` limpia badniks en pantalla, p. ej. A1 #960–#961); `Y` (24) = estado visual (`20` = vuelo de Tails). En `EvenMoreValues!`: `C` (2) = invencibilidad (`> 0`). `GlobalVal(1:B)` = personaje (`1` = Tails).
 - Banderas en objetos: `code=-25` (encendida), `code=-24` (apagada), `code=35` (encender), `code=36` (apagar). Dirección de Fusion (`code=23`): máscara de 32 direcciones (`1` = dir 0 derecha, `65536` = dir 16 izquierda, `1048576` = dir 20 abajo-izquierda 225°, `268435456` = dir 28 abajo-derecha 315°).
 - Acciones comunes de destrucción: `code=24` = destruir; `Create('Effects_Explosion01' at 0,0)` = explosión (tinta ADD); `Create('badnikkillpoints' at 0,0)` + `NewVolumeController B += 1` = cadena de puntos `100 → 200 → 500 → 1000 → 10000` (A1 #2577–#2584). Ninguno de los tres enemigos crea un objeto animal independiente en sus eventos.
@@ -53,7 +53,7 @@ No usa variables alterables; todo el estado va en 4 banderas:
    - No gira ni se detiene si no cruza sobre el jugador.
 3. **Giro para picado (bandera 1 `on`, bandera 4 `off`):**
    - Al entrar en `px - 20 < x < px + 20`: enciende bandera 4 (detiene el avance en X), reproduce `Something is falling` y cambia a `animation(1)` (A1 #1851; A2 #1675).
-   - Cuando termina `animation(1)` (`code=-2`): cambia a `animation(2)` (A1 #1852; A2 #1676). Duración exacta de `animation(1)` en ticks: **SIN CONFIRMAR**.
+   - Cuando termina `animation(1)` (`code=-2`): cambia a `animation(2)` (A1 #1852; A2 #1676). Con 9 cuadros, `speed=80` y `repeat=1` (`port/assets/desert_dash/animations.json`), `animation(1)` dura `11,25 ticks` teóricos (**12 ticks** con acumulador Fusion `+80/tick`, paso `100`).
 4. **Caída en picado (bandera 4 `on`, `animation(2)` reproduciéndose `code=-3`):**
    - Avanza `y += 5 px/tick` constantes, sin gravedad (A1 #1853; A2 #1677).
    - Al tocar terreno sólido (`code=-23`, solapamiento con backdrop): crea `Effects_Explosion01` en `(0, 0)`, reproduce `Sound_Destroy` y se destruye (`code=24`), sin dar puntos ni sumar a la cadena (A1 #1854; A2 #1678).
@@ -70,7 +70,11 @@ No dispara proyectiles. Su único ataque es el picado vertical al quedar dentro 
 - **Autodestrucción contra el suelo:** explosión y `Sound_Destroy`, sin puntos (A1 #1854; A2 #1678).
 
 ### Animaciones y sonidos
-- **Animaciones:** `animation(0)` reposo/vuelo horizontal (por defecto), `animation(1)` giro hacia abajo antes de caer (A1 #1851–#1852; A2 #1675–#1676), `animation(2)` picado vertical (A1 #1852–#1853; A2 #1676–#1677). Fotogramas exactos y velocidad de cada una: **SIN CONFIRMAR** (30 imágenes en `manifest.json`, vuelo base `39×22` con hotspot `[19, 11]` / `[20, 11]`, picado `18×32` con hotspot `[9, 16]`).
+- **Animaciones (`port/assets/desert_dash/animations.json`, `handle=2301`, `frames=[15, 16]`):**
+  - `animation(0)` (reposo/vuelo horizontal): dir 0 `[3545, 3546, 3547, 3546, 3548, 3546]`, dir 16 `[3549, 3550, 3551, 3550, 3552, 3550]`; 6 cuadros, `speed=100` (`1 tick/cuadro`, ciclo de **6 ticks**), `repeat=0`, `repeat_frame=0` (bucle infinito). Action point (`manifest.json`, no usado en eventos): dir 0 `dx=-29..-35, dy=-21..-24`; dir 16 `dx=+29..+35, dy=-21..-24`.
+  - `animation(1)` (giro hacia abajo, A1 #1851–#1852; A2 #1675–#1676): dir 0 `[3546, 3557, 3558, 3559, 3560, 3561, 3562, 3563, 3564]`, dir 16 `[3573, 3574, 3565, 3566, 3567, 3568, 3569, 3570, 3571]`; 9 cuadros, `speed=80` (`1,25 ticks/cuadro`, **12 ticks** totales hasta terminar), `repeat=1`, `repeat_frame=8`. Action point (no usado): de `(-35, -24)` a `(+24, -34)` en dir 0 y de `(+35, -24)` a `(-24, -34)` en dir 16.
+  - `animation(2)` (picado vertical, A1 #1852–#1853; A2 #1676–#1677): dir 0 `[3572]`, dir 16 `[3571]`; 1 cuadro (`12×39`, `hs=[0, 20]`, `ap=[-24, -14]`, `dx=-24, dy=-34`), `speed=50` (`2 ticks/cuadro`), `repeat=0`, `repeat_frame=0` (bucle infinito).
+  - `animation(12)` (sin uso en eventos): dir 0 `[3553, 3554]`, dir 16 `[3555, 3556]` (`32×27` `hs=[16, 13]` `ap=[16, 13]`, `18×32` `hs=[9, 16]` `ap=[-9, -17]`/`[27, -17]`); 2 cuadros, `speed=36` (~2,78 ticks/cuadro, ciclo ~5,56 ticks), `repeat=0`, `repeat_frame=1`.
 - **Sonidos:** `Something is falling` al iniciar el picado (A1 #1851; A2 #1675); `Sound_Destroy` al morir o estrellarse contra el suelo (A1 #1854–#1856, #1858–#1860; A2 #1678–#1680, #1682–#1684).
 
 ### Diferencias y defectos entre actos
@@ -123,7 +127,7 @@ Se parece a `port/engine/simulation/objects/badniks/buzzbomber.gd` (ambos hereda
 
 ### Cuándo ataca y qué dispara
 - **Disparo (A1 #1885–#1886; A2 #1709–#1710):** una sola vez mientras dure la condición (`code=-7`), cuando `A >= 30`:
-  - Crea `Waspbullet` en `(0, 0)` respecto al punto de acción de `Robo-wasp` (en `manifest.json`, las imágenes de disparo `1865`/`1867` tienen `hs=[14,13]`/`[22,13]` y `ap=[20,35]`/`[16,35]`, es decir `dx ≈ ±6`, `dy ≈ +22`, aunque qué imagen exacta corresponde a cada fotograma de `animation(6)` queda **SIN CONFIRMAR**).
+  - Crea `Waspbullet` en `(0, 0)` respecto al punto de acción de `Robo-wasp` (`port/assets/desert_dash/animations.json` + `manifest.json`). En `animation(6)` (`speed=80`, `repeat=0`, `repeat_frame=0`), dir 0 alterna `1865` (`hs=[14, 13]`, `ap=[20, 35]` → `dx=+6, dy=+22`) y `1863` (`hs=[17, 8]`, `ap=[22, 30]` → `dx=+5, dy=+22`); dir 16 alterna `1867` (`hs=[22, 13]`, `ap=[16, 35]` → `dx=-6, dy=+22`) y `1884` (`hs=[22, 8]`, `ap=[17, 30]` → `dx=-5, dy=+22`). Al entrar en `animation(6)` en `A == 1` y disparar en `A == 30`: tras 29 avances (`29×80=2320` → cuadro 1) sale en `(±5, +22)`; tras 30 avances (`30×80=2400` → cuadro 0) sale en `(±6, +22)`.
   - Reproduce `Shoot1`, arranca el movimiento (`code=5`) y fija velocidad `20` (`code=6 [20]`). En movimiento Ball de Fusion (`velocidad / 8`), equivale a `2,5 px/tick` en diagonal a 45° hacia abajo (`vx ≈ ±1,768 px/tick`, `vy ≈ +1,768 px/tick`, sin gravedad):
     - Bandera 3 (derecha): `direction(268435456)` = dir 28 = 315° (abajo-derecha; A1 #1885; A2 #1709).
     - Bandera 2 (izquierda): `direction(1048576)` = dir 20 = 225° (abajo-izquierda; A1 #1886; A2 #1710).
@@ -139,8 +143,10 @@ Se parece a `port/engine/simulation/objects/badniks/buzzbomber.gd` (ambos hereda
 - **Muere por onda expansiva (`Player_Others M > 0`):** dentro de `±170 × ±130`: explosión, `Sound_Destroy`, `code=24`, `badnikkillpoints`, `NewVolumeController B += 1` (A1 #1879; A2 #1703).
 
 ### Animaciones y sonidos
-- **Animaciones de `Robo-wasp`:** `animation(0)` vuelo (`A == 0` o `A > 60`, A1 #1883–#1884; A2 #1707–#1708; sprites base `52×30` / `50×32` / `50×33` en `manifest.json`); `animation(6)` postura de disparo (`0 < A < 60`, A1 #1882; A2 #1706; sprites `37×37` / `40×32`). Secuencia y velocidad de fotogramas: **SIN CONFIRMAR**.
-- **Animaciones de `Waspbullet`:** 3 imágenes `[1835, 1860, 1861]` (`7×7`, `hs=[3,3]`). Velocidad: **SIN CONFIRMAR**. Estela `Shooterbullet 2` (8 imágenes, tinta ADD).
+- **Animaciones de `Robo-wasp` (`port/assets/desert_dash/animations.json`, `handle=2376`, `frames=[15, 16]`):**
+  - `animation(0)` (vuelo, `A == 0` o `A > 60`, A1 #1883–#1884; A2 #1707–#1708): dir 0 `[1836, 1837, 1838, 1837]`, dir 16 `[1880, 1881, 1882, 1881]`; 4 cuadros (`52×30`, `50×32`, `50×33`), `speed=80` (`1,25 ticks/cuadro`, ciclo de **5 ticks**), `repeat=0`, `repeat_frame=0` (bucle infinito). Action point (`manifest.json`, no usado en vuelo): `(0, 0)`, `(∓24, -12)`, `(∓1, -2)` en dir 0/16.
+  - `animation(6)` (postura de disparo, `0 < A < 60`, A1 #1882; A2 #1706): dir 0 `[1865, 1863]`, dir 16 `[1867, 1884]`; 2 cuadros (`37×37` y `40×32`), `speed=80` (`1,25 ticks/cuadro`, ciclo de **2,5 ticks**; 5 ticks cada 2 ciclos), `repeat=0`, `repeat_frame=0` (bucle infinito). Action point (`manifest.json`): cuadro 0 `(±6, +22)`, cuadro 1 `(±5, +22)` (signo `+` en dir 0, `-` en dir 16).
+- **Animaciones de `Waspbullet` (`port/assets/desert_dash/animations.json`, `handle=2465`, `frames=[15, 16]`):** `animation(0)`, dir 0 `[1835, 1860, 1861]` (`7×7`, `hs=[3, 3]`, `ap=[-5, -7]` → `dx=-8, dy=-10`); 3 cuadros, `speed=25` (`4 ticks/cuadro`, ciclo de **12 ticks**), `repeat=0`, `repeat_frame=0` (bucle infinito). Estela `Shooterbullet 2` (`handle=1149`): `animation(0)`, dir 0, 11 cuadros `[5581, 5581, 5581, 5583, 5583, 5584, 5585, 5586, 5587, 5588, 4651]` (8 imágenes únicas, tinta ADD), `speed=100` (`1 tick/cuadro`, **11 ticks** totales), `repeat=1`, `repeat_frame=0`.
 - **Sonidos:** `Shoot1` al disparar (A1 #1885–#1886; A2 #1709–#1710); `Sound_Destroy` al morir (A1 #1876–#1877, #1879–#1881; A2 #1701–#1705).
 
 ### Diferencias y defectos entre actos
@@ -208,7 +214,7 @@ No dispara proyectiles. Su ataque es la aceleración de patrulla (`±1 px/tick`)
 - **Sin evento de Tails volando desde abajo:** a diferencia de `moskito` y `Robo-wasp`, no tiene evento para `Player_Others Y == 20` con `Player_SensorTopBig` (enemigo de suelo).
 
 ### Animaciones y sonidos
-- **Animaciones:** solo usa su animación por defecto (`animation(0)` en dos direcciones, 2 fotogramas por sentido: `[3575, 3579]` y `[3580, 3581]`, `56×23`/`56×22`). Velocidad de fotogramas: **SIN CONFIRMAR**.
+- **Animaciones (`port/assets/desert_dash/animations.json`, `crocodile` `handle=2468` en frame 15 y `Active 12` `handle=2476` en frame 16, idénticas):** `animation(0)`, dir 0 `[3575, 3579]`, dir 16 `[3580, 3581]` (`56×23`/`56×22`); 2 cuadros, `speed=8` (`12,5 ticks/cuadro`, ciclo de **25 ticks**: 13 ticks cuadro 0 y 12 cuadro 1), `repeat=0`, `repeat_frame=0` (bucle infinito). Action point (`manifest.json`, no usado en eventos): dir 0 `(-51, -43)` / `(-56, -50)`; dir 16 `(+51, -43)` / `(+56, -50)`.
 - **Sonidos:** `Sound_Destroy` al morir (A1 #1841–#1844; A2 #1664, #1666–#1668). Sin sonido de embestida.
 
 ### Diferencias y defectos entre actos
@@ -230,6 +236,10 @@ Se parece a `port/engine/simulation/objects/badniks/motobug.gd` solo en ser un b
 | `moskito` | Velocidad de vuelo horizontal | `2 px/tick` | A1 #1849–#1850; A2 #1673–#1674 |
 | `moskito` | Ventana X de inicio de picado | `±20 px` (estricto) | A1 #1851; A2 #1675 |
 | `moskito` | Velocidad de caída en picado | `5 px/tick` (sin gravedad) | A1 #1853; A2 #1677 |
+| `moskito` | Animación `animation(0)` (vuelo) | 6 cuadros, `speed=100`, `repeat=0`, `repeat_frame=0` → **6 ticks/ciclo** (`1 tick/cuadro`) | `animations.json` (`handle=2301`) |
+| `moskito` | Animación `animation(1)` (giro a picado) | 9 cuadros, `speed=80`, `repeat=1`, `repeat_frame=8` → **12 ticks** totales (`11,25` teóricos) | `animations.json` (`handle=2301`) |
+| `moskito` | Animación `animation(2)` (picado) | 1 cuadro (`3572`/`3571`), `speed=50`, `repeat=0`, `repeat_frame=0` → **2 ticks/ciclo** (bucle) | `animations.json` (`handle=2301`) |
+| `moskito` | Animación `animation(12)` (sin uso) | 2 cuadros, `speed=36`, `repeat=0`, `repeat_frame=1` → **~5,56 ticks** (fija en cuadro 1) | `animations.json` (`handle=2301`) |
 | `moskito` | Rebote del jugador al matarlo | `vy = min(-vy, -5)` (`+3` si Tails `Y == 20`) | A1 #1855, #1859–#1860; A2 #1679, #1683–#1684 |
 | `Robo-wasp` | Rango de activación X / Y | `±170 px` / `±130 px` | A1 #1863; A2 #1687 |
 | `Robo-wasp` | Velocidad de acercamiento | `2 px/tick` | A1 #1866, #1870; A2 #1690, #1694 |
@@ -238,13 +248,18 @@ Se parece a `port/engine/simulation/objects/badniks/motobug.gd` solo en ser un b
 | `Robo-wasp` | Tick de disparo dentro de la pausa | `30 ticks` (0,5 s) | A1 #1885–#1886; A2 #1709–#1710 |
 | `Robo-wasp` | Velocidad de retirada tras disparar | `3 px/tick` | A1 #1868, #1873; A2 #1692, #1697 |
 | `Robo-wasp` | Distancia X de reinicio a reposo | `200 px` pasado `px` | A1 #1869, #1874; A2 #1693, #1698 |
+| `Robo-wasp` | Animación `animation(0)` (vuelo) | 4 cuadros, `speed=80`, `repeat=0`, `repeat_frame=0` → **5 ticks/ciclo** (`1,25 ticks/cuadro`) | `animations.json` (`handle=2376`) |
+| `Robo-wasp` | Animación `animation(6)` (disparo) | 2 cuadros (`1865`/`1863` dir 0; `1867`/`1884` dir 16), `speed=80`, `repeat=0`, `repeat_frame=0` → **2,5 ticks/ciclo** | `animations.json` (`handle=2376`) |
 | `Robo-wasp` | Rebote del jugador al matarlo | `vy = min(-vy, -5)` (`+3` si Tails `Y == 20`) | A1 #1876, #1880–#1881; A2 #1701, #1704–#1705 |
 | `Waspbullet` | Velocidad y dirección | `20` Fusion = `2,5 px/tick` a 45° abajo (`dir 28`/`20`, `vx ≈ ±1,768`, `vy ≈ +1,768`, gravedad `0`) | A1 #1885–#1886; A2 #1709–#1710 |
-| `Waspbullet` | Desfase de salida (action point) | `dx ≈ ±6 px`, `dy ≈ +22 px` (`SIN CONFIRMAR` por fotograma) | A1 #1885–#1886; `manifest.json` |
+| `Waspbullet` | Punto de salida exacto (action point `Robo-wasp` `animation(6)`) | Cuadro 0 (`1865`/`1867`): `dx = ±6 px, dy = +22 px`; cuadro 1 (`1863`/`1884`): `dx = ±5 px, dy = +22 px` (`+` dir 0, `-` dir 16; en `A == 30`, 29 avances desde `A == 1` → cuadro 1) | A1 #1885–#1886; `animations.json`; `manifest.json` |
+| `Waspbullet` | Animación `animation(0)` | 3 cuadros (`1835`, `1860`, `1861`), `speed=25`, `repeat=0`, `repeat_frame=0` → **12 ticks/ciclo** (`4 ticks/cuadro`) | `animations.json` (`handle=2465`) |
+| `Shooterbullet 2` | Animación `animation(0)` (estela de `Waspbullet`) | 11 cuadros, `speed=100`, `repeat=1`, `repeat_frame=0` → **11 ticks** totales (`1 tick/cuadro`) | A1 #1891, #1970; `animations.json` (`handle=1149`) |
 | `Waspbullet` | Márgenes de destrucción fuera de vista | `±50 px` en X, `±20 px` en Y | A1 #1887–#1890; A2 #1711–#1714 |
 | `crocodile` / `Active 12` | Velocidad inicial y de patrulla | `1 px/tick` (sentido inicial derecha) | A1 #1827, #1831–#1832, #1834–#1835; A2 #1651, #1655–#1656, #1658–#1659 |
 | `crocodile` / `Active 12` | Velocidad de embestida | `3 px/tick` | A1 #1830, #1833; A2 #1654, #1657 |
 | `crocodile` / `Active 12` | Aceleración horizontal | `0,1 px/tick²` | A1 #1827, #1830–#1835; A2 #1651, #1654–#1659 |
 | `crocodile` / `Active 12` | Rango de embestida X / Y | `±80 px` / `±130 px` | A1 #1829; A2 #1653 |
+| `crocodile` / `Active 12` | Animación `animation(0)` | 2 cuadros (`3575`/`3579` dir 0; `3580`/`3581` dir 16), `speed=8`, `repeat=0`, `repeat_frame=0` → **25 ticks/ciclo** (`12,5 ticks/cuadro`) | `animations.json` (`handle=2468`/`2476`) |
 | `crocodile` / `Active 12` | Rebote del jugador al matarlo | `vy = min(-vy, -5)` | A1 #1841–#1842; A2 #1666–#1667 |
 | Todos | Rango de limpieza por onda (`Player_Others M > 0`) | `±170 px` X / `±130 px` Y | A1 #1844, #1858, #1879; A2 #1668, #1682, #1703 |
