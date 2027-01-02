@@ -12,7 +12,7 @@ const C := preload("res://engine/physics_constants.gd")
 const VIEW := preload("res://engine/presentation/level/level_objects_view.gd")
 const SCENE := preload("res://levels/final_fall/act_1/final_fall_1.tscn")
 const SCREEN := Vector2i(400, 240)
-const SOUND_PATH := "res://assets/audio/efectos/demo_boost.wav"
+const SOUND_PATH := "res://assets/audio_demo/efectos/demo_boost.wav"
 const EXPECTED_GRAYS: Array[int] = [255, 188, 123, 58, 0]
 
 
