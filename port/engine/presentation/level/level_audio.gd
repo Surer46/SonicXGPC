@@ -10,6 +10,8 @@ extends Node
 
 ## Frame de Fusion de The Doomsday, para precargar sus muestras.
 const FLIGHT_SCENE := 7
+## Ruta del sonido del Boost de la demo de 2007 (fallback si no figura en audio.json).
+const DEMO_BOOST_PATH := "res://assets/audio/efectos/demo_boost.wav"
 
 var _audio: GameAudio = null
 var _level: Node = null
@@ -42,6 +44,10 @@ static func request_effects(frame: int) -> void:
 			var looped := SampleNames.LOOPED.has(str(entry.get("nombre", "")))
 			AudioCatalog.preload_stream_async(str(entry["id"]), looped)
 			break
+	if AudioCatalog.find_id(SampleNames.DEMO_BOOST) != "":
+		AudioCatalog.preload_stream_async(SampleNames.DEMO_BOOST, false)
+	elif ResourceLoader.exists(DEMO_BOOST_PATH):
+		ResourceLoader.load_threaded_request(DEMO_BOOST_PATH, "AudioStream")
 
 
 func attach(level: Level, audio: GameAudio = null) -> void:

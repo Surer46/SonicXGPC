@@ -128,24 +128,34 @@ func test_boost_destello_y_estela() -> Variant:
 		if b.sprite.position != Vector2(after_px, after_py) and b.sprite.position != Vector2(px, py):
 			bad.append("boom en %s, jugador en (%d,%d)->(%d,%d)" % [str(b.sprite.position), px, py, after_px, after_py])
 
-	# Avanzamos 6 ticks manteniendo el boost para generar varias 'starl 4'.
+	# Avanzamos 6 ticks manteniendo el boost para generar varias estrellas grandes.
 	var stars_seen := 0
 	var star_offsets_ok := true
 	var seen_ids := {}
+	var star_tex0 := BoostBurst.star_textures()[0]
+	for st: PlayerEffects.Fx in pe.boost_stars_of(p):
+		seen_ids[st] = true
+		stars_seen += 1
+		var dx := int(st.sprite.position.x) - after_px
+		var dy := int(st.sprite.position.y) - after_py
+		if dx < -20 or dx > 19 or dy < -20 or dy > 19:
+			star_offsets_ok = false
+		if st.sprite.texture != star_tex0:
+			bad.append("estrella grande no empezó en imagen 0")
 	for _i in 6:
 		p.gsp = C.CHAOS_DASH_SPEED
 		level.tick()
 		v.tick()
-		for st: PlayerEffects.Fx in pe.of_handle(STAR_BOOST):
+		for st: PlayerEffects.Fx in pe.boost_stars_of(p):
 			if not seen_ids.has(st):
 				seen_ids[st] = true
 				stars_seen += 1
 				var dx := int(st.sprite.position.x) - p.pixel_x()
 				var dy := int(st.sprite.position.y) - p.pixel_y()
-				if dx < -16 or dx > 15 or dy < -16 or dy > 15:
+				if dx < -20 or dx > 19 or dy < -20 or dy > 19:
 					star_offsets_ok = false
-				if st.sprite.texture != _texture(STAR_BOOST, 0, 0, 0):
-					bad.append("starl 4 no empezó en imagen 0")
+				if st.sprite.texture != star_tex0:
+					bad.append("estrella grande no empezó en imagen 0")
 
 	if stars_seen < 3 or not star_offsets_ok:
 		bad.append("estrellas vistas %d, offsets_ok=%s" % [stars_seen, str(star_offsets_ok)])
@@ -184,7 +194,8 @@ func test_boost_duracion_exacta() -> Variant:
 
 	var boom_last := 0
 	var star_last := 0
-	var star_second_pass := false
+	var star_texs := BoostBurst.star_textures()
+	var star_saw_last := false
 	for age in range(1, 40):
 		v.tick()
 		var booms := pe.of_handle(BOOM_ACT1)
@@ -194,20 +205,20 @@ func test_boost_duracion_exacta() -> Variant:
 				v.free()
 				sc.free()
 				return "boom mirando izq no usó dir 16"
-		var stars := pe.of_handle(STAR_BOOST)
+		var stars := pe.boost_stars_of(p)
 		if not stars.is_empty():
 			star_last = age
-			# En el tick 14 (steps = 49*13/100 = 6) vuelve a imagen 0 (segunda pasada).
-			if age == 14 and stars[0].sprite.texture == _texture(STAR_BOOST, 0, 0, 0):
-				star_second_pass = true
+			# En el tick 8 (steps = 43*7/100 = 3) muestra la última imagen (star_3).
+			if age == 8 and stars[0].sprite.texture == star_texs[3]:
+				star_saw_last = true
 
 	var left := pe.count()
 	var nodes := pe.get_child_count()
 	v.free()
 	sc.free()
-	if boom_last != 12 or star_last != 25 or not star_second_pass or left != 0 or nodes != 0:
-		return "boom_last=%d (12), star_last=%d (25), 2a_pasada=%s, left=%d, nodes=%d" % [
-			boom_last, star_last, str(star_second_pass), left, nodes]
+	if boom_last != 12 or star_last != 10 or not star_saw_last or left != 0 or nodes != 0:
+		return "boom_last=%d (12), star_last=%d (10), ultima=%s, left=%d, nodes=%d" % [
+			boom_last, star_last, str(star_saw_last), left, nodes]
 	return true
 
 
@@ -1020,7 +1031,7 @@ func test_fases_handles_y_sin_fugas_600_ticks() -> Variant:
 	var r := _run_phases(true, 600)
 	var want := {
 		"escudo": [471, 1003],
-		"boost": [546, 903],
+		"boost": [546],
 		"frenado": [462],
 		"spindash": [344],
 		"peelout": [546, 462],
@@ -1036,7 +1047,7 @@ func test_fases_handles_y_sin_fugas_600_ticks() -> Variant:
 	for name: String in r.seen_by_phase:
 		for handle: int in r.seen_by_phase[name]:
 			all[handle] = true
-	for handle: int in [546, 903, 462, 344, 471, 1003, 1068]:
+	for handle: int in [546, 462, 344, 471, 1003, 1068]:
 		if not all.has(handle):
 			bad.append("no apareció el handle %d en ninguna fase" % handle)
 	var left := r.fx.count()
