@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 41 · cerradas 36 · por revisar 0 · en curso o en cola 5
-- **Tokens de la ronda:** 11 179 641
-- **Actualizado:** 2027-01-01 21:48
+- **Tareas:** 45 · cerradas 37 · por revisar 0 · en curso o en cola 8
+- **Tokens de la ronda:** 11 733 142
+- **Actualizado:** 2027-01-01 23:08
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -37,13 +37,17 @@
 | T605 | A612: Peak Panic 2: el cangrejo de Fang, detrás del puente y con las piezas que le faltan en las tenazas | aceptada | Claude Code | 1 | 209 448 | 9 files changed, 304 insertions(+), 40 deletions(-) | [auditoría](auditoria-2026-12-31-T605.md) |
 | T606 | A613: Peak Panic 2: Knuckles llega a Fang por la izquierda, sin retroceder, y la ruta se cierra con una pared de hielo del nivel | aceptada | Claude Code | 5 | 698 904 | 7 files changed, 513 insertions(+), 124 deletions(-) | [auditoría](auditoria-2027-01-01-T606.md) |
 | T607 | A614: Peak Panic 1: las bombas de Fang salen por detrás de él | aceptada | Gemini | 1 | 239 679 | 5 files changed, 199 insertions(+), 10 deletions(-) | [auditoría](auditoria-2027-01-01-T607.md) |
-| T608 | A615: Pinchos detrás del suelo y arietes de Final Fall 2 pegados a la pared | en cola | Gemini | 1 | 0 | — | [auditoría](auditoria-2027-01-01-T608.md) |
+| T608 | A615: Pinchos detrás del suelo y arietes de Final Fall 2 pegados a la pared | corriendo | Gemini | 3 | 335 271 | 6 files changed, 307 insertions(+), 16 deletions(-) | [auditoría](auditoria-2027-01-01-T608.md) |
 | T609 | A616: La pausa de las fases especiales sirve también para los Bonus Stages | aceptada | Gemini Neon, DeepSeek | 2 | 218 157 | 10 files changed, 657 insertions(+), 133 deletions(-) | [auditoría](auditoria-2027-01-01-T609.md) |
 | T610 | A617: Entrada a los Bonus Stages: estrella del Lamp Post, selector, fase y vuelta al acto | aceptada | Claude Code | 2 | 359 392 | 25 files changed, 970 insertions(+), 80 deletions(-) | [auditoría](auditoria-2027-01-01-T610.md) |
 | T611 | A618: Act Select en DEBUG: elegir entre Zonas Normales, Zonas Especiales y Zonas Bonus | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T611.md) |
 | T612 | A619: Cosmic Chasm: clasificación de los objetos propios de la zona | aceptada | DeepSeek | 1 | 197 805 | 2 files changed, 363 insertions(+) | [auditoría](auditoria-2027-01-01-T612.md) |
 | T613 | A620: Borrador automático de la clasificación de colisión de una zona nueva | aceptada | NVIDIA API | 1 | 209 288 | 2 files changed, 403 insertions(+) | [auditoría](auditoria-2027-01-01-T613.md) |
 | T614 | A621: Guía de Cosmic Chasm: el suelo que se arma solo | aceptada | Gemini Helium | 1 | 110 458 | 1 file changed, 69 insertions(+) | [auditoría](auditoria-2027-01-01-T614.md) |
-| T623 | A630: HUD de los Bonus Stages al estilo de la demo (discos) | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T623.md) |
+| T623 | A630: HUD de los Bonus Stages al estilo de la demo (discos) | aceptada | Gemini | 1 | 218 230 | 15 files changed, 764 insertions(+), 34 deletions(-) | [auditoría](auditoria-2027-01-01-T623.md) |
 | T624 | A631: HUD original del juego en niveles, fases especiales y Bonus Stages | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T624.md) |
 | T625 | A632: Options: pestaña HUD con GLOBAL HUD STYLE | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T625.md) |
+| T626 | A633: HUD 2021 en niveles, fases especiales y Bonus Stages | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T626.md) |
+| T627 | A634: Boost de Sonic como en la demo de 2007: estallido, destello, estrellas grandes y su sonido | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T627.md) |
+| T628 | A635: reglas del Boost de la demo de 2007: acelera poco a poco y se recupera | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T628.md) |
+| T629 | A636: la letra del 2021 en resultados, Bonus Stages, fases especiales y cuenta de aire | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T629.md) |
