@@ -1,18 +1,19 @@
 extends ZoneObject
-## A610: la ruta obligatoria hasta el Fang del Acto 2 de Peak Panic. Solo existe con
-## el jefe (Knuckles). Hasta vencerlo:
-## - una pared de bloques de hielo cierra los tres pasos a la derecha del jefe;
-## - el puentecito del hueco no está, así que el camino principal cae a la arena;
+## A610 / A613: la ruta obligatoria hasta el Fang del Acto 2 de Peak Panic. Solo
+## existe con el jefe (Knuckles). Hasta vencerlo:
+## - una pared de hielo cierra el paso antes del jefe, y junto a ella falta un
+##   trozo de suelo: se baja a la arena y se entra por la izquierda;
+## - dos tablones ayudan a bajar (se quedan al vencer);
+## - el hueco de la derecha de la arena no deja salir por abajo;
 ## - el resorte rojo de la arena no está;
-## - un resorte rojo bajo el pozo izquierdo devuelve desde el túnel de abajo.
-## Al vencerlo, la pared se rompe y vuelven el puentecito y el resorte de la arena.
+## - el túnel de abajo también está cerrado, y un resorte rojo bajo el pozo
+##   izquierdo devuelve desde él.
+## Al vencerlo, la pared se rompe y vuelven el suelo y el resorte de la arena.
 
 ## Copia propia del mapa de colisión, compartida con el terreno dinámico.
 const OWN_GROUND := preload("res://levels/wood_works/common/objects/one_way_ground.gd")
 ## Puentecito: 'Active 70' / 'Active 71'.
 const BRIDGES: Array[String] = ["Active 70", "Active 71"]
-## 'freezeblock', el bloque de hielo del Icer.
-const BLOCK_HANDLE := 1482
 const LAYERS := [LevelCollisionMap.Layer.A, LevelCollisionMap.Layer.B]
 
 
@@ -28,15 +29,18 @@ class GatedSpring:
 
 var closed := false
 var return_spring: Spring = null
+## Sube cada vez que cambia el decorado que pide la ruta (lo lee LevelDecor).
+var decor_version := 0
 
 var _boss: BossActor = null
 var _bridges: Array = []
 var _arena_spring: Spring = null
 var _map: LevelCollisionMap = null
-## Celdas de la pared: [capa, cx, cy, índice original].
+## Celdas que cambian al cerrar: [capa, cx, cy, índice abierto, índice cerrado].
 var _cells: Array = []
-var _solid_tile := 0
-var _view := Rect2i()
+## Celdas de los tablones: [capa, cx, cy, índice]; se ponen una vez y se quedan.
+var _step_cells: Array = []
+var _steps_placed := false
 
 
 ## Crea la ruta de `boss` y se queda con el puentecito, que sale de `objects`.
@@ -69,26 +73,22 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 
 
 func draw_range_x() -> Vector2i:
-	return Vector2i(C.PP_FANG2_RETURN_SPRING.x, C.PP_FANG2_WALLS[0].end.x)
+	return Vector2i(C.PP_FANG2_RETURN_SPRING.x, C.PP_FANG2_WALLS[1].end.x)
 
 
 func layout_ids() -> Array:
 	return _bridges.map(func(o: ZoneObject) -> int: return o.id)
 
 
-func extra_handles() -> Array:
-	return [BLOCK_HANDLE]
-
-
 func step(level: Node) -> void:
 	var lv := level as Level
 	_boot(lv)
-	_view = Rect2i(Vector2i(lv.camera.cam_x, lv.camera.view_y()), lv.camera.screen_size())
 	var want: bool = not _boss.wrecked and lv.players.any(
 		func(p: Player) -> bool: return KnuxRock.is_knuckles(p))
 	if want != closed:
 		closed = want
-		_apply_wall()
+		decor_version += 1
+		_apply_cells()
 		if not closed and _boss.defeat_ticks == C.PP_FANG2_DEFEAT_END:
 			_break_wall(lv)
 	if _arena_spring != null:
@@ -97,9 +97,32 @@ func step(level: Node) -> void:
 	if closed:
 		_hold_top(lv)
 		_aim_return(lv)
-		return
 	for bridge: ZoneObject in _bridges:
 		bridge.step(level)
+
+
+## Decorado que no se ve ahora, por su 'draw_order'.
+func hidden_decor() -> Array:
+	return C.PP_FANG2_HIDDEN_DECOR if closed else []
+
+
+## Decorado propio de la ruta, como entradas "decor" del layout.
+func added_decor() -> Array:
+	var out: Array = []
+	if closed:
+		for column: Array in C.PP_FANG2_ICE_COLUMNS:
+			var at_y: int = column[1]
+			while at_y >= column[2]:
+				out.append(_decor_entry(C.PP_FANG2_ICE_IMAGE, column[0], at_y, column[3]))
+				at_y -= C.PP_FANG2_ICE_STEP
+	if _steps_placed:
+		for piece: Array in C.PP_FANG2_STEP_DECOR:
+			out.append(_decor_entry(piece[0], piece[1], piece[2], piece[3]))
+	return out
+
+
+static func _decor_entry(image: int, at_x: int, at_y: int, layer: int) -> Dictionary:
+	return {"type": "Backdrop", "image": image, "x": at_x, "y": at_y, "layer": layer}
 
 
 func _boot(level: Level) -> void:
@@ -107,8 +130,7 @@ func _boot(level: Level) -> void:
 		return
 	for i in level.springs.size():
 		var s: Spring = level.springs[i]
-		if C.PP_FANG2_BRIDGE_AREA.position.x <= s.x and s.x < C.PP_FANG2_WALLS[0].position.x \
-				and C.PP_FANG2_ARENA.has_point(Vector2i(s.x, s.y)):
+		if C.PP_FANG2_ARENA_SPRING_AREA.has_point(Vector2i(s.x, s.y)):
 			_arena_spring = _gated(s.id, s.object_name, Vector2i(s.x, s.y), s.force)
 			level.springs[i] = _arena_spring
 	# Con el id del resorte de la arena, la vista lo dibuja con su mismo arte.
@@ -122,13 +144,38 @@ func _boot(level: Level) -> void:
 	tile.widths.resize(C.TILE_SIZE)
 	tile.widths.fill(C.TILE_SIZE)
 	tile.angle = TileCollision.FLAGGED_ANGLE
-	_solid_tile = _map.add_tile(tile)
+	var solid := _map.add_tile(tile)
 	for wall: Rect2i in C.PP_FANG2_WALLS:
-		for cy in range(wall.position.y >> C.TILE_SHIFT, wall.end.y >> C.TILE_SHIFT):
-			for cx in range(wall.position.x >> C.TILE_SHIFT, wall.end.x >> C.TILE_SHIFT):
+		_record(wall, solid)
+	_record(C.PP_FANG2_BRIDGE_SEAL, solid)
+	_record(C.PP_FANG2_HOLE, LevelCollisionMap.EMPTY)
+	_record(C.PP_FANG2_UPPER_HOLE, LevelCollisionMap.EMPTY)
+	_record_steps()
+
+
+## Apunta las celdas de `area` que al cerrar pasan a `tile`.
+func _record(area: Rect2i, tile: int) -> void:
+	for cy in range(area.position.y >> C.TILE_SHIFT, area.end.y >> C.TILE_SHIFT):
+		for cx in range(area.position.x >> C.TILE_SHIFT, area.end.x >> C.TILE_SHIFT):
+			for layer: int in LAYERS:
+				_cells.append([layer, cx, cy, _cell(layer, cx, cy), tile])
+
+
+func _record_steps() -> void:
+	var area := C.PP_FANG2_STEP_TEMPLATE
+	for offset: Vector2i in C.PP_FANG2_STEP_OFFSETS:
+		var shift := Vector2i(offset.x >> C.TILE_SHIFT, offset.y >> C.TILE_SHIFT)
+		for cy in range(area.position.y >> C.TILE_SHIFT, area.end.y >> C.TILE_SHIFT):
+			for cx in range(area.position.x >> C.TILE_SHIFT, area.end.x >> C.TILE_SHIFT):
 				for layer: int in LAYERS:
-					var cells := _map.cells_a if layer == LevelCollisionMap.Layer.A else _map.cells_b
-					_cells.append([layer, cx, cy, cells[cy * _map.width_cells + cx]])
+					var tile := _cell(layer, cx, cy)
+					if tile != LevelCollisionMap.EMPTY:
+						_step_cells.append([layer, cx + shift.x, cy + shift.y, tile])
+
+
+func _cell(layer: int, cx: int, cy: int) -> int:
+	var cells := _map.cells_a if layer == LevelCollisionMap.Layer.A else _map.cells_b
+	return cells[cy * _map.width_cells + cx]
 
 
 ## Resorte rojo hacia arriba que la ruta puede apagar.
@@ -146,9 +193,13 @@ static func _gated(p_id: int, p_name: String, at: Vector2i, p_force: int) -> Spr
 	return s
 
 
-func _apply_wall() -> void:
+func _apply_cells() -> void:
 	for cell: Array in _cells:
-		_map.set_cell(cell[0], cell[1], cell[2], _solid_tile if closed else cell[3])
+		_map.set_cell(cell[0], cell[1], cell[2], cell[4] if closed else cell[3])
+	if closed and not _steps_placed:
+		_steps_placed = true
+		for cell: Array in _step_cells:
+			_map.set_cell(cell[0], cell[1], cell[2], cell[3])
 
 
 ## El resorte de vuelta lanza recto: con la carrera que traía, quien lo pisa
@@ -184,18 +235,5 @@ func visible_parts() -> Array:
 		return []
 	var out: Array = []
 	for bridge: ZoneObject in _bridges:
-		for part: Dictionary in bridge.visible_parts():
-			part["shown"] = part["shown"] and not closed
-			out.append(part)
-	if not closed:
-		return out
-	var size := C.PP_FANG2_BLOCK_SIZE
-	for wall: Rect2i in C.PP_FANG2_WALLS:
-		var first := maxi(0, (_view.position.y - wall.position.y) / size.y - 1)
-		var last := mini(wall.size.y / size.y, (_view.end.y - wall.position.y) / size.y + 2)
-		for i in range(first, last):
-			var at := wall.position + Vector2i(0, i * size.y)
-			out.append({"key": "pp_route_%d" % at.y, "handle": BLOCK_HANDLE,
-				"layer": C.PP_FANG2_LAYER, "x": at.x + C.PP_FANG2_BLOCK_HOT.x,
-				"y": at.y + C.PP_FANG2_BLOCK_HOT.y})
+		out.append_array(bridge.visible_parts())
 	return out

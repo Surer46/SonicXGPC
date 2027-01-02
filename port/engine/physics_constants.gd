@@ -3044,26 +3044,47 @@ const PP_FANG2_ENTRY_MARGIN := 64
 const PP_FANG2_CUT_MARGIN := 4
 const PP_FANG2_CLAW_TOP := 72
 const PP_FANG2_CLAW_BOTTOM := 14
-## Interior de la arena: quien entra por la derecha de 'fangstart' también pelea.
-const PP_FANG2_ARENA := Rect2i(20924, 4397, 420, 390)
 ## Pared de hielo de la ruta obligatoria (a celdas enteras): camino de arriba y
-## principal, y túnel de abajo.
-const PP_FANG2_WALLS := [Rect2i(21344, 0, 48, 4288), Rect2i(21344, 5056, 48, 224)]
+## principal, antes del jefe (A613), y túnel de abajo.
+const PP_FANG2_WALLS := [Rect2i(20704, 0, 256, 4224), Rect2i(21344, 5056, 48, 224)]
 ## Por encima de esta Y no se pasa la pared (trepando se saldría del mapa).
 const PP_FANG2_WALL_TOP_GUARD := 96
-## El hueco del camino principal, con su puentecito.
+## A613: el suelo que falta junto a la pared, por donde se baja a la arena.
+const PP_FANG2_HOLE := Rect2i(20576, 4208, 128, 192)
+## El segundo tablón de arriba (20597,4005) tampoco está: quien llega por ahí
+## cae al mismo hueco.
+const PP_FANG2_UPPER_HOLE := Rect2i(20608, 4000, 96, 32)
+## El hueco con puentecito a la derecha de la arena, y las celdas que impiden
+## salir por él desde abajo antes de vencer.
 const PP_FANG2_BRIDGE_AREA := Rect2i(21246, 4200, 98, 200)
+const PP_FANG2_BRIDGE_SEAL := Rect2i(21232, 4288, 112, 16)
+## Dónde está el resorte rojo de la arena.
+const PP_FANG2_ARENA_SPRING_AREA := Rect2i(21246, 4600, 98, 190)
+## A613: tablones de bajada. Sus celdas se copian de las del tablón de los anillos
+## ('Backdrop 3' en 20578,4726); cada desplazamiento es múltiplo de TILE_SIZE.
+const PP_FANG2_STEP_TEMPLATE := Rect2i(20576, 4720, 144, 32)
+const PP_FANG2_STEP_OFFSETS := [Vector2i(-96, -192), Vector2i(64, -96)]
+## A613, solo dibujo. 'draw_order' del decorado que se quita mientras la ruta
+## está cerrada: la pieza de suelo del hueco y su árbol, el tablón de arriba y
+## sus cristales, y el bucle que la pared taparía a medias.
+const PP_FANG2_HIDDEN_DECOR := [638, 503, 1351, 1352, 1340, 1341, 1342, 2238, 2239, 2406]
+## Columnas de hielo ('Backdrop object 1', 128 x 174), solapadas como en el nivel:
+## [x, y de la más baja, y de la más alta, capa del layout].
+const PP_FANG2_ICE_IMAGE := 2857
+const PP_FANG2_ICE_STEP := 117
+const PP_FANG2_ICE_COLUMNS := [[20703, 4223, -200, 1], [20831, 4223, -200, 1],
+	[20751, 4106, -200, 3], [20879, 4106, -200, 3], [21344, 5117, 5000, 1]]
+## Tablones y sus cristales: [imagen, x, y, capa], esquina superior izquierda.
+const PP_FANG2_STEP_DECOR := [[2855, 20482, 4534, 1], [2875, 20494, 4495, 1],
+	[2855, 20642, 4630, 1], [2875, 20692, 4594, 1]]
 ## Resorte rojo de vuelta, sobre la cuesta del pozo izquierdo (suelo en y 5444) y
 ## justo a la izquierda del borde de la arena (x 20758).
 const PP_FANG2_RETURN_SPRING := Vector2i(20742, 5436)
 ## Su fuerza: sube hasta pasar el suelo de la arena (y 4780), 665 px más arriba.
 const PP_FANG2_RETURN_FORCE := -0x1200
-## 'freezeblock' (imagen 3452: 48 x 32, hotspot 24, 15).
-const PP_FANG2_BLOCK_SIZE := Vector2i(48, 32)
-const PP_FANG2_BLOCK_HOT := Vector2i(24, 15)
 ## Estallidos al romperse la pared: camino principal y túnel.
-const PP_FANG2_WALL_BLASTS := [Vector2i(21368, 4120), Vector2i(21368, 4184),
-	Vector2i(21368, 4248), Vector2i(21368, 5100), Vector2i(21368, 5180), Vector2i(21368, 5250)]
+const PP_FANG2_WALL_BLASTS := [Vector2i(20730, 4040), Vector2i(20730, 4110),
+	Vector2i(20730, 4180), Vector2i(21368, 5100), Vector2i(21368, 5180), Vector2i(21368, 5250)]
 
 # --- Peak Panic: Eggman del Acto 1 y ciclón (A395; A1 #2146-#2227) ------------
 const PP_EGG_HITS := 6  # #2148

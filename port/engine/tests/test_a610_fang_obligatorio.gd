@@ -8,7 +8,9 @@ const ROUTE := preload("res://levels/peak_panic/act_2/boss/fang_route.gd")
 const ACT_2 := "res://levels/peak_panic/act_2/peak_panic_2.tscn"
 const VIEW := Vector2i(427, 240)
 const WIDTHS: Array[int] = [320, 427, 533, 570]
-const WALL_X := 21344
+## Cara de la pared de arriba y principal (A613), y la del túnel.
+const WALL_X := 20704
+const TUNNEL_X := 21344
 ## Centro del resorte rojo de la arena (en el layout, su hotspot está en y 4690).
 const ARENA_SPRING := Vector2i(21323, 4684)
 
@@ -76,9 +78,11 @@ static func _shown(boss: BossActor) -> Array:
 		func(d: Dictionary) -> bool: return d.get("shown", true))
 
 
-static func _fight_from_right(level: Level) -> BossActor:
+static func _fight(level: Level) -> BossActor:
 	var boss := _boss(level)
-	_place(level, Vector2i(21310, 4650))
+	var p := _place(level, Vector2i(20915, 4761))
+	p.grounded = true
+	p.gsp = 0x300
 	for i in 600:
 		_run(level, 1)
 		if boss.arena.fight_on:
@@ -167,10 +171,10 @@ func test_la_entrada_sale_de_fuera_de_la_vista() -> Variant:
 	return true if got == "" else got
 
 
-func test_entrar_por_la_derecha_y_reaparecer() -> Variant:
+func test_entrar_en_la_arena_y_reaparecer() -> Variant:
 	var scene := _open("knuckles")
 	var level: Level = scene.level
-	var boss := _fight_from_right(level)
+	var boss := _fight(level)
 	var p: Player = level.players[0]
 	var got := ""
 	if not boss.arena.fight_on or not boss.confines_players() or p.control_locked \
@@ -185,7 +189,7 @@ func test_entrar_por_la_derecha_y_reaparecer() -> Variant:
 
 ## Hasta dónde llega a la derecha quien va hacia la pared por la altura y.
 static func _reach(level: Level, y: int, speed := 0x1000) -> int:
-	var p := _place(level, Vector2i(21300, y))
+	var p := _place(level, Vector2i(20660 if y < 5000 else 21300, y))
 	p.xsp = speed
 	(p.input_source as Pad).state.right = true
 	var best := p.pixel_x()
@@ -203,13 +207,13 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	var got := ""
 	_run(level, 1)
 	var spring := _arena_spring(level)
-	var heights: Array[int] = [40, 1000, 3900, 4150, 4255, 5120, 5230]
+	var heights: Array[int] = [40, 1000, 3900, 4150, 5120, 5230]
 	for y: int in heights:
 		var far := _reach(level, y)
-		if far >= WALL_X:
+		if far >= (WALL_X if y < 5000 else TUNNEL_X):
 			got += "cerrado: en y=%d llega a %d; " % [y, far]
 	# Planeando (segundo salto en el aire).
-	var p := _place(level, Vector2i(21250, 4120))
+	var p := _place(level, Vector2i(20600, 4120))
 	p.jumping = true
 	p.rolling = true
 	var pad := p.input_source as Pad
@@ -221,14 +225,14 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 		_run(level, 1)
 		best = maxi(best, p.pixel_x())
 	pad.state = InputState.new()
-	if best >= WALL_X or best < 21300:
+	if best >= WALL_X or best < WALL_X - 40:
 		got += "planeando llega a %d; " % best
 	if spring.active:
 		got += "el resorte de la arena sigue; "
 	var blasts: Array = []
 	_route(level).effect_requested.connect(
 		func(n: String, _at: Vector2i) -> void: blasts.append(n))
-	_fight_from_right(level)
+	_fight(level)
 	boss.hits_left = 0
 	_run(level, C.PP_FANG2_DEFEAT_END + 2)
 	if not boss.wrecked or _route(level).closed or not spring.active \
@@ -242,7 +246,7 @@ func test_los_tres_pasos_cerrados_y_luego_abiertos() -> Variant:
 	heights.erase(5230)
 	for y: int in heights:
 		var far := _reach(level, y)
-		if far <= WALL_X + 48:
+		if far <= (WALL_X + 48 if y < 5000 else TUNNEL_X + 48):
 			got += "abierto: en y=%d solo %d; " % [y, far]
 	var on_bridge := _place(level, Vector2i(21290, 4250))
 	_run(level, 30)
@@ -303,27 +307,6 @@ func test_los_resortes_se_dibujan_y_el_de_la_arena_sube() -> Variant:
 		got += "no sube al camino: %d,%d (máximo %d); " % [p.pixel_x(), p.pixel_y(), top]
 	_close(scene)
 	return true if got == "" else got
-
-
-## El camino principal, sin puentecito, cae a la arena y empieza la pelea.
-func test_el_camino_principal_lleva_a_la_arena() -> Variant:
-	var scene := _open("knuckles")
-	var level: Level = scene.level
-	var boss := _boss(level)
-	var p := _place(level, Vector2i(21200, 4240))
-	_run(level, 20)
-	var pad := p.input_source as Pad
-	pad.state.right = true
-	for i in 600:
-		_run(level, 1)
-		if p.pixel_y() > 4400:
-			pad.state.right = false
-		if boss.arena.fight_on:
-			break
-	var ok: bool = boss.arena.fight_on
-	var at := Vector2i(p.pixel_x(), p.pixel_y())
-	_close(scene)
-	return true if ok else "no llega a la pelea: %s" % at
 
 
 ## Desde el túnel cerrado se vuelve: a la izquierda, el resorte sube a la arena.
