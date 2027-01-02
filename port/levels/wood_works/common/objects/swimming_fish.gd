@@ -1,4 +1,4 @@
-extends "res://levels/wood_works/common/objects/zone_badnik.gd"
+extends "res://levels/common/zone_badnik.gd"
 ## Pez nadador perseguidor (`Active object 29`).
 ## Guía: wood-works-jefes.md, enemigo 5B. A1 #2373, #2387-#2403; A2 #2573, #2586-#2602.
 ##

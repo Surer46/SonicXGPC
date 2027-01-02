@@ -1,4 +1,4 @@
-extends "res://levels/wood_works/common/objects/zone_badnik.gd"
+extends "res://levels/common/zone_badnik.gd"
 ## Badnik `monkeypos` con cuerpo (`monkeytits`) y dos brazos de 3 eslabones.
 ## Guía: wood-works-jefes.md, enemigo 4. A1 #1740-#1760; A2 #1863-#1883.
 ##
