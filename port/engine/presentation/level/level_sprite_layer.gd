@@ -72,6 +72,8 @@ class Entry:
 	var drawn_dir: PlayerAnimationData.Direction = null
 	var centered_tex: Texture2D = null
 	var persistent := false
+	## true = va al final de la vista (front: true), conservado tras _sort_children().
+	var front := false
 	## true = ya se buscó su hueco en el decorado (_tuck_behind_cover).
 	var cover_checked := false
 
@@ -475,6 +477,10 @@ func _sort_children() -> void:
 			if tornado.handle == HANDLE_ENDING_TORNADO \
 					and tails.sprite.get_index() < tornado.sprite.get_index():
 				move_child(tails.sprite, tornado.sprite.get_index())
+	# Las piezas marcadas con front: true van delante de su capa incluso tras ordenar.
+	for e: Entry in list:
+		if e.front:
+			move_child(e.sprite, -1)
 	# Active 53 va tras PlayerEffects para tapar escudos cuando el jugador está detrás.
 	for e: Entry in list:
 		if e.handle == HANDLE_CORKSCREW_FRONT:

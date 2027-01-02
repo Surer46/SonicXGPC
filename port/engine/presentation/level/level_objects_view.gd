@@ -879,6 +879,7 @@ func _put_part(part: Dictionary, loaded: bool, persistent := false) -> Entry:
 		if part.get("front", false):
 			var fe: Entry = _entries.get(key)
 			if fe != null:
+				fe.front = true
 				move_child(fe.sprite, -1)
 	var drawn: Entry = _entries.get(key)
 	if drawn == null:
