@@ -65,6 +65,15 @@ const TRIGGER_SECRET_SOUND_FF2 := "Secret!"
 ## pone por delante de las hojas (Zuy, A344).
 const ACT_1_TREE_SPRING := 202
 
+## Arietes con pinchos de Final Fall 2 alejados de su pared en el .mfa (A615):
+## id -> desplazamiento en X hacia la pared sin cambiar recorrido ni tiempos.
+## id 9 (Active 67): pared a 15 px (lo normal es 2..9) -> 7 px a la izquierda.
+## ids 17, 231 y 331 (Active 69) tienen 11 px pero ya quedan 5 px dentro de la
+## pared sólida al salir del todo; se conservan en su sitio.
+const ACT_2_SPIKED_RAM_OFFSETS := {
+	9: -7,
+}
+
 ## Música del acto (docs/eventos/sonido.md, sección 2; F9 #1826, F10 #1740/#1745/#2160).
 const MUSIC_ACT_1 := "Final Fall Act 1"
 const MUSIC_ACT_1_VOLUME := 80
@@ -164,6 +173,13 @@ class _Act2 extends ZoneRules:
 		intro_music_volume = MUSIC_ACT_1_VOLUME
 		intro_transition_track = MUSIC_ACT_2_TRANSITION
 		intro_transition_volume = MUSIC_ACT_2_TRANSITION_VOLUME
+
+	func apply_layout_fixes(res: ObjectLoader.Result) -> void:
+		super.apply_layout_fixes(res)
+		for ram: SpikedRam in res.spiked_rams:
+			if ACT_2_SPIKED_RAM_OFFSETS.has(ram.id):
+				ram.spawn_x += int(ACT_2_SPIKED_RAM_OFFSETS[ram.id])
+				ram.x = ram.spawn_x + SpikedRam.cos_offset(ram.angle_tenths, ram.phase_sign)
 
 	func create_bosses(inert: Array, _params: Dictionary,
 			_character := C.CHARACTER_SONIC) -> Array:
