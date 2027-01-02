@@ -89,7 +89,10 @@ func test_deteccion_tactil_pc_y_movil_y_opcion_oculta() -> Variant:
 	var avail_pc_no := TouchAvailability.is_available()
 	var show_pc_no := TouchAvailability.should_show_controls()
 	var opt_no := _make_options(WIDE, false, s)
-	opt_no.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
+	for _t in opt_no.visible_tab_ids().size():
+		if opt_no.visible_tab_ids()[opt_no.selected_tab] == "controls":
+			break
+		opt_no.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var rows_no := opt_no.visible_row_ids()
 	opt_no.free()
 
@@ -111,13 +114,16 @@ func test_deteccion_tactil_pc_y_movil_y_opcion_oculta() -> Variant:
 
 	# Con táctil disponible, la clásica de CONTROLS ofrece MOVE HUD.
 	var opt_yes := _make_options(WIDE, false, s)
-	opt_yes.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
+	for _t in opt_yes.visible_tab_ids().size():
+		if opt_yes.visible_tab_ids()[opt_yes.selected_tab] == "controls":
+			break
+		opt_yes.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var rows_yes := opt_yes.visible_row_ids()
 	opt_yes.free()
 	# Los demás ajustes táctiles solo están en la vista táctil (A217).
 	TouchAvailability.observe_input(_touch(Vector2(20, 20), true, 0, 0))
 	var opt_touch := _make_options(WIDE, false, s)
-	opt_touch._on_touch_tab(1)
+	opt_touch._on_touch_tab(opt_touch.visible_tab_ids().find("controls"))
 	var rows_touch := opt_touch.visible_row_ids()
 	opt_touch.free()
 
@@ -399,7 +405,10 @@ func test_iconos_mando_por_marca_y_cancelar_captura_tocando_fuera() -> Variant:
 	s.rebind_joy("jump_2", JOY_BUTTON_START)
 	TouchAvailability.force_touchscreen = true
 	var opt := _make_options(WIDE, false, s)
-	opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
+	for _t in opt.visible_tab_ids().size():
+		if opt.visible_tab_ids()[opt.selected_tab] == "controls":
+			break
+		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var ctab := opt.controls_tab()
 	var jump_sp := ctab.gamepad_icon_sprite("jump")
 	var jump2_sp := ctab.gamepad_icon_sprite("jump_2")
@@ -493,7 +502,7 @@ func test_paginas_controls_y_touch_sin_solapes_en_ambas_vistas() -> Variant:
 		var bounds := Rect2(Vector2.ZERO, Vector2(view))
 		TouchAvailability.observe_input(_touch(Vector2(20, 20), true, 0, 0))
 		var opt := _make_options(view, false, s)
-		opt._on_touch_tab(1) # CONTROLS
+		opt._on_touch_tab(opt.visible_tab_ids().find("controls")) # CONTROLS
 		var err_ctrl := _check_rects(opt, bounds, "%s/controls_touch" % str(view))
 		opt.free()
 		if err_ctrl != "":

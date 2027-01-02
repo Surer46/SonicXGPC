@@ -284,7 +284,7 @@ func test_options_y_volumen() -> Variant:
 	err += _press(screen, KEY_RIGHT, "valor de lado", "blip")
 	err += _press(screen, KEY_ENTER, "aceptar valor", "ding_fix")
 	err += _press(screen, KEY_PAGEDOWN, "pestaña sin atajo", "")
-	screen._switch_tab(2)
+	screen._switch_tab(screen.visible_tab_ids().find("game"))
 	err += _heard("cambiar de pestaña", "blip")
 	var music_row := screen.visible_row_ids().find("music_volume")
 	screen.selected_row = music_row

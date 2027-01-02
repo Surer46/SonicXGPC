@@ -150,8 +150,10 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 		opt.auto_step = false
 		opt.auto_change_scene = false
 		opt.setup(view, false, s, TEST_CONFIG)
-		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
-		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+		for _t in opt.visible_tab_ids().size():
+			if opt.visible_tab_ids()[opt.selected_tab] == "game":
+				break
+			opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 		var rows := opt.visible_row_ids()
 		var sp_idx := rows.find("sprite_style")
 		var js_idx := rows.find("jump_style")
@@ -182,7 +184,7 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 	opt_t.auto_step = false
 	opt_t.auto_change_scene = false
 	opt_t.setup(WIDE, true, s, TEST_CONFIG)
-	opt_t._on_touch_tab(2)
+	opt_t._on_touch_tab(opt_t.visible_tab_ids().find("game"))
 	var t_rows := opt_t.visible_row_ids()
 	if t_rows.find("jump_style") != t_rows.find("sprite_style") + 1:
 		err += "táctil GAME sin jump_style tras sprite_style: %s; " % str(t_rows)
@@ -192,7 +194,7 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 	var panel_t := PauseOptionsPanel.new()
 	panel_t.config_path = TEST_CONFIG
 	panel_t.open(WIDE, s, true)
-	panel_t._on_touch_tab(2)
+	panel_t._on_touch_tab(panel_t.visible_tab_ids().find("game"))
 	if panel_t.row_ids().has("jump_style"):
 		err += "pausa táctil muestra jump_style; "
 	panel_t.free()

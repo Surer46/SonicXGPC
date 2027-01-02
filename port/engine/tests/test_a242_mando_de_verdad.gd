@@ -118,8 +118,9 @@ func test_controls_en_options_y_pausa() -> Variant:
 	var menu := _pause()
 	var panel := menu.options_panel() as PauseOptionsPanel
 	var err := ""
-	opt._on_touch_tab(1)
-	panel.touch_view().tab_selected.emit(1)
+	var controls_idx := opt.visible_tab_ids().find("controls")
+	opt._on_touch_tab(controls_idx)
+	panel.touch_view().tab_selected.emit(panel.visible_tab_ids().find("controls"))
 	for rows: Array in [opt.touch_view().row_ids(), panel.row_ids()]:
 		if rows != A217.DIRECT_ROWS:
 			err += "joypad mudo: %s; " % str(rows)
@@ -160,12 +161,12 @@ func test_con_el_mando_su_tabla_primero_y_el_toque_no_activa() -> Variant:
 		if in_pause:
 			menu = _pause()
 			var panel := menu.options_panel() as PauseOptionsPanel
-			panel.touch_view().tab_selected.emit(1)
+			panel.touch_view().tab_selected.emit(panel.visible_tab_ids().find("controls"))
 			view = panel.touch_view()
 			send = menu.handle_input
 		else:
 			opt = _options()
-			opt._on_touch_tab(1)
+			opt._on_touch_tab(opt.visible_tab_ids().find("controls"))
 			view = opt.touch_view()
 			send = opt.handle_input
 		send.call(_pad())
@@ -212,7 +213,7 @@ func test_interface_en_la_lista_de_la_pausa_clasica() -> Variant:
 		if panel.row_ids()[panel.selected_row] != "interface":
 			menu.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
 	menu.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
-	if not panel.is_touch_view() or panel.selected_tab != 0 \
+	if not panel.is_touch_view() or panel.selected_tab != panel.visible_tab_ids().find("video") \
 			or panel.touch_view().cursor_id() != "interface":
 		err += "a TOUCH: tab=%d cursor=%s; " % [panel.selected_tab, panel.touch_view().cursor_id()]
 	menu.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
@@ -234,8 +235,8 @@ func test_caben_a_320_426_y_520() -> Variant:
 				else ScreenMode.aspect_for_width(size.x)
 		TouchAvailability.forget_buttons()
 		var opt := _options(size)
-		for tab in 2:
-			opt._on_touch_tab(tab)
+		for tab_id: String in ["video", "hud", "controls"]:
+			opt._on_touch_tab(opt.visible_tab_ids().find(tab_id))
 			var view := opt.touch_view()
 			for id: String in view.row_ids():
 				view.reveal_row(id)
@@ -250,7 +251,7 @@ func test_caben_a_320_426_y_520() -> Variant:
 						+ UiText.text_width(label.text) > view.arrow_rect(id, -1).position.x \
 						and absf(value.position.y - label.position.y) < UiStyle.glyph_height():
 					err += "%s táctil: %s encimada; " % [str(size), id]
-		opt._on_touch_tab(0)
+		opt._on_touch_tab(opt.visible_tab_ids().find("video"))
 		opt.handle_input(_pad())
 		var rects := opt.all_visible_text_rects()
 		var bounds := Rect2(Vector2.ZERO, Vector2(size))

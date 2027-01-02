@@ -11,7 +11,14 @@ const LABEL_MOVE_HUD := "MOVE HUD"
 ## Texto de la celda del mando mientras espera un botón.
 const TEXT_PRESS_BUTTON := "PRESS BUTTON"
 const ROW_FPS_COUNTER := "fps_counter"
+const ROW_GLOBAL_HUD := "global_hud_style"
+const ROW_HUD_LEVELS := "hud_levels"
+const ROW_HUD_SPECIAL := "hud_special"
+const ROW_HUD_BONUS := "hud_bonus"
+const ROW_HUD_STYLE := "hud_style"
 const ROW_EFFECT_HUD := "effect_hud_style"
+const ROW_EFFECT_HUD_SIDE := "effect_hud_side"
+const ROW_MOVE_HUD := "move_hud"
 ## Abre el editor con el contador (A343).
 const ROW_MOVE_FPS := "move_fps"
 ## Sangría de una subopción ("sub": true) en todas las vistas.
@@ -31,15 +38,34 @@ static func _append_fps_rows(rows: Array[Dictionary], settings: UserSettings) ->
 		rows.append({"id": ROW_MOVE_FPS, "label": "MOVE", "type": "move_fps", "sub": true})
 
 
-## HUD STYLE, solo con varios personajes jugables, y EFFECT HUD STYLE (A567),
-## siempre. POSITION solo existe con la fila compacta.
+## HUD STYLE (varios personajes y LEVELS distinto de CLASSIC) y EFFECT HUD
+## STYLE (A567) con su POSITION si está en modo compacto.
 static func _append_hud_rows(rows: Array[Dictionary], settings: UserSettings) -> void:
-	if UserSettings.has_multiple_playable_characters():
-		rows.append({"id": "hud_style", "label": "HUD STYLE", "type": "cycle"})
-	rows.append({"id": ROW_EFFECT_HUD, "label": "EFFECT HUD STYLE", "type": "cycle"})
 	var current := settings if settings != null else UserSettings.active()
+	if UserSettings.has_multiple_playable_characters() \
+			and current.hud_levels != UserSettings.HudTheme.CLASSIC:
+		rows.append({"id": ROW_HUD_STYLE, "label": "HUD STYLE", "type": "cycle"})
+	rows.append({"id": ROW_EFFECT_HUD, "label": "EFFECT HUD STYLE", "type": "cycle"})
 	if current.effect_hud_style == UserSettings.EffectHudStyle.COMPACT:
-		rows.append({"id": "effect_hud_side", "label": "POSITION", "type": "cycle", "sub": true})
+		rows.append({"id": ROW_EFFECT_HUD_SIDE, "label": "POSITION", "type": "cycle", "sub": true})
+
+
+## Filas de la pestaña HUD en el orden estándar.
+static func _build_hud_tab_rows(
+	has_touch: bool, include_back: bool, settings: UserSettings
+) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = [
+		{"id": ROW_GLOBAL_HUD, "label": "GLOBAL HUD STYLE", "type": "cycle"},
+		{"id": ROW_HUD_LEVELS, "label": "LEVELS", "type": "cycle", "sub": true},
+		{"id": ROW_HUD_SPECIAL, "label": "SPECIAL STAGES", "type": "cycle", "sub": true},
+		{"id": ROW_HUD_BONUS, "label": "BONUS STAGES", "type": "cycle", "sub": true},
+	]
+	_append_hud_rows(rows, settings)
+	if has_touch:
+		rows.append({"id": ROW_MOVE_HUD, "label": LABEL_MOVE_HUD, "type": "move_hud"})
+	if include_back:
+		rows.append({"id": "back", "label": "BACK", "type": "back"})
+	return rows
 
 
 ## En móvil el teclado no se configura.
@@ -86,7 +112,7 @@ static func build_row_definitions(
 				"type": "bind",
 			})
 	if include_move_hud:
-		rows.append({"id": "move_hud", "label": LABEL_MOVE_HUD, "type": "move_hud"})
+		rows.append({"id": ROW_MOVE_HUD, "label": LABEL_MOVE_HUD, "type": "move_hud"})
 	if include_table:
 		rows.append({"id": "reset", "label": "RESET", "type": "reset"})
 	if include_back:
@@ -104,7 +130,11 @@ static func build_pause_rows(
 	out.append({"id": "scaling", "label": "SCALING"})
 	out.append({"id": "scanlines", "label": "SCANLINES"})
 	_append_fps_rows(out, settings)
-	_append_hud_rows(out, settings)
+	out.append({"id": ROW_GLOBAL_HUD, "label": "GLOBAL HUD STYLE"})
+	out.append({"id": ROW_EFFECT_HUD, "label": "EFFECT HUD STYLE"})
+	var current := settings if settings != null else UserSettings.active()
+	if current.effect_hud_style == UserSettings.EffectHudStyle.COMPACT:
+		out.append({"id": ROW_EFFECT_HUD_SIDE, "label": "POSITION", "sub": true})
 	if TouchAvailability.has_interface_option():
 		out.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE})
 	out.append({"id": "animation", "label": "ANIMATION"})
@@ -126,7 +156,7 @@ static func _zone_playable(zone_id: String) -> bool:
 	return false
 
 
-## Pestañas y sus filas en el orden estándar (VIDEO, CONTROLS, GAME, ENGINE).
+## Pestañas y sus filas en el orden estándar (VIDEO, HUD, CONTROLS, GAME, ENGINE).
 static func build_tabs(
 	mobile: bool,
 	has_touch: bool,
@@ -142,11 +172,12 @@ static func build_tabs(
 	video_rows.append({"id": "scaling", "label": "SCALING", "type": "cycle"})
 	video_rows.append({"id": "scanlines", "label": "SCANLINES", "type": "cycle"})
 	_append_fps_rows(video_rows, settings)
-	_append_hud_rows(video_rows, settings)
 	if TouchAvailability.has_interface_option():
 		video_rows.append({"id": ROW_INTERFACE, "label": LABEL_INTERFACE, "type": "cycle"})
 	if include_back:
 		video_rows.append({"id": "back", "label": "BACK", "type": "back"})
+
+	var hud_rows := _build_hud_tab_rows(has_touch, include_back, settings)
 
 	# MOVE HUD: el único ajuste de la subpágina táctil que también está aquí.
 	var control_rows := build_row_definitions(has_touch, include_back)
@@ -183,6 +214,7 @@ static func build_tabs(
 
 	return [
 		{"id": "video", "label": "VIDEO", "rows": video_rows},
+		{"id": "hud", "label": "HUD", "rows": hud_rows},
 		{"id": "controls", "label": "CONTROLS", "rows": control_rows},
 		{"id": "game", "label": "GAME", "rows": game_rows},
 		{"id": "engine", "label": "ENGINE", "rows": engine_rows},
@@ -201,7 +233,7 @@ static func build_touch_rows(
 	var rows: Array[Dictionary] = []
 	for row_def in tab_rows:
 		var id := str(row_def["id"])
-		if id == ROW_MOVE_FPS:
+		if id == ROW_MOVE_FPS or id == ROW_MOVE_HUD:
 			rows.append(_button_row(id, str(row_def["label"])))
 		elif str(row_def["type"]) != "cycle":
 			continue
@@ -264,9 +296,15 @@ static func _value_row(settings: UserSettings, id: String, label: String) -> Dic
 				widest = str(style["label"])
 	elif id == "background_style":
 		widest = "ORIGINAL"
+	elif id == ROW_GLOBAL_HUD or id in UserSettings.HUD_MODE_PROPERTIES:
+		widest = "CUSTOM" if id == ROW_GLOBAL_HUD else "CLASSIC"
+		for theme_name: String in UserSettings.HUD_THEME_NAMES.keys():
+			var upper := theme_name.to_upper()
+			if upper.length() > widest.length():
+				widest = upper
 	elif id == ROW_EFFECT_HUD:
 		widest = "COMPACT"
-	elif id == "effect_hud_side":
+	elif id == ROW_EFFECT_HUD_SIDE:
 		widest = "TOP RIGHT"
 	return {"id": id, "label": label, "type": "arrows", "value": value, "widest": widest}
 

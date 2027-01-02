@@ -5,7 +5,7 @@ extends RefCounted
 
 const CONFIG := "user://test_a239_settings.cfg"
 const VIEWS: Array[Vector2i] = [Vector2i(320, 240), Vector2i(426, 240), Vector2i(520, 240)]
-const TAB_COUNT := 4
+const TAB_COUNT := 5
 
 
 static func _isolate(mobile: bool) -> Dictionary:
@@ -119,7 +119,7 @@ static func _touch_list(touch: OptionsTouchView, view: Vector2i, tab: int) -> St
 	if not HdLayer.is_shown(touch):
 		return "vista táctil sin ver"
 	if touch.row_ids().is_empty():
-		return "" if tab == 3 else "vista táctil sin filas"
+		return "" if tab == 4 else "vista táctil sin filas"
 	for id in touch.row_ids():
 		touch.reveal_row(id)
 		var rect := touch.row_rect(id)
@@ -153,9 +153,9 @@ static func _options_case(screen: OptionsScreen, view: Vector2i, tab: int, mobil
 		return "no pasa a la clásica en la misma pestaña"
 	var err := ""
 	match tab:
-		1:
+		2:
 			err = _controls_table(screen, screen.controls_tab(), view, not mobile)
-		3:
+		4:
 			var engine := screen.engine_tab()
 			if engine == null or not HdLayer.is_shown(engine) or not engine.visible_rects().all(
 				func(r: Rect2) -> bool: return _screen_rect(view).encloses(r)
@@ -202,7 +202,7 @@ static func _pause_case(menu: PauseMenu, view: Vector2i, tab: int) -> String:
 	if panel.is_touch_view():
 		return "no pasa a la clásica"
 	var err := ""
-	if tab == 1:
+	if tab == 2:
 		err = _controls_table(menu, panel.controls_tab(), view, true)
 	else:
 		err = _classic_list(menu, panel.option_row, panel.row_ids(), view, true)
@@ -256,7 +256,7 @@ func test_controls_alineadas_o_esquivando() -> Variant:
 
 static func _controls_case(screen: OptionsScreen, view: Vector2i, mobile: bool) -> String:
 	_touch(screen, view)
-	screen.touch_view().tab_selected.emit(1)
+	screen.touch_view().tab_selected.emit(2)
 	screen.handle_input(_key(KEY_F13))
 	var table := screen.controls_tab()
 	var labels: Array[UiText] = []

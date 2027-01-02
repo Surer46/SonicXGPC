@@ -446,7 +446,7 @@ func test_pestanas_y_pagina_tactil_de_la_pausa() -> Variant:
 		return "no abrió OPTIONS táctil"
 	var tv := panel.touch_view()
 	GameAudio.shared().stop_effects(true)
-	_tap(menu, tv.tab_rect(1).get_center())
+	_tap(menu, tv.tab_rect(panel.visible_tab_ids().find("controls")).get_center())
 	var err := _heard("pestaña CONTROLS", CURSOR)
 	tv.reveal_row("stick_mode")
 	tv.advance(1.0)

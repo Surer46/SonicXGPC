@@ -151,6 +151,7 @@ func test_fila_en_options_y_ausente_en_pausa() -> Variant:
 	opt.setup(WIDE, false, s, TEST_CONFIG)
 	opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 	opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+	opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 	var rows := opt.visible_row_ids()
 	var cam_idx := rows.find("camera")
 	var bg_idx := rows.find("background_style")
@@ -175,7 +176,7 @@ func test_fila_en_options_y_ausente_en_pausa() -> Variant:
 	opt_t.auto_step = false
 	opt_t.auto_change_scene = false
 	opt_t.setup(WIDE, true, s, TEST_CONFIG)
-	opt_t._on_touch_tab(2)
+	opt_t._on_touch_tab(3)
 	var t_rows := opt_t.visible_row_ids()
 	if t_rows.find("background_style") != t_rows.find("camera") + 1:
 		err += "táctil GAME sin background_style tras camera: %s; " % str(t_rows)
@@ -185,7 +186,7 @@ func test_fila_en_options_y_ausente_en_pausa() -> Variant:
 	var panel_t := PauseOptionsPanel.new()
 	panel_t.config_path = TEST_CONFIG
 	panel_t.open(WIDE, s, true)
-	panel_t._on_touch_tab(2)
+	panel_t._on_touch_tab(3)
 	if panel_t.row_ids().has("background_style"):
 		err += "pausa táctil muestra background_style: %s; " % str(panel_t.row_ids())
 	panel_t.free()
@@ -203,7 +204,7 @@ func test_fila_en_options_y_ausente_en_pausa() -> Variant:
 	# También sale en la versión publicada: Peak Panic ya está terminada.
 	GameProgress.force_debug_build = false
 	var release_tabs := OptionRows.build_tabs(false, false, true, s, false)
-	var release_game: Array = release_tabs[2]["rows"]
+	var release_game: Array = release_tabs[3]["rows"]
 	if not release_game.any(func(r: Dictionary) -> bool: return str(r["id"]) == "background_style"):
 		err += "no sale en la versión publicada; "
 

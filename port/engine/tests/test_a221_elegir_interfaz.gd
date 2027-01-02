@@ -180,7 +180,7 @@ func test_fila_solo_en_movil_con_mando() -> Variant:
 			ids = opts.touch_view().row_ids()
 			if ids.has("interface") != want or (want and ids[-1] != "interface"):
 				err += "táctil mando=%s: %s. " % [str(case[1]), str(ids)]
-			opts._on_touch_tab(1)
+			opts._on_touch_tab(2)
 			if opts.touch_view().row_ids().has("interface"):
 				err += "INTERFACE sigue en CONTROLS. "
 		if not case[0] and (TouchAvailability.is_touch_forced() or TouchAvailability.has_interface_option()):
@@ -323,7 +323,8 @@ func test_recorrido_con_mando_en_touch() -> Variant:
 	var options_view := opts.touch_view()
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_UP))
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
-	if opts.selected_tab != 1:
+	opts.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
+	if opts.selected_tab != 2:
 		err += "opciones: abajo en pestañas no cambió: %d. " % opts.selected_tab
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_RIGHT))
 	opts.handle_input(_pad(JOY_BUTTON_DPAD_DOWN))
@@ -344,10 +345,10 @@ func test_controles_sin_boton_intermedio() -> Variant:
 	var view := opts.touch_view()
 	var menu := _pause()
 	var err := ""
-	opts._on_touch_tab(1)
+	opts._on_touch_tab(2)
 	menu._activate("options")
 	var panel := menu.options_panel() as PauseOptionsPanel
-	panel.touch_view().tab_selected.emit(1)
+	panel.touch_view().tab_selected.emit(2)
 	for rows: Array in [view.row_ids(), panel.row_ids()]:
 		if rows.has("touch_controls") or not rows.has("move_controls") or not rows.has("opacity"):
 			err += "sin mando: %s. " % str(rows)
@@ -374,9 +375,9 @@ func test_pestanas_estrechas_libran_los_cuadros() -> Variant:
 	ScreenMode.select(ScreenMode.Aspect.ASPECT_4_3)
 	var view := OptionsTouchView.new()
 	view.set_layout(Vector2i(320, 240), 40)
-	view.set_tabs(["VIDEO", "CONTROLS", "GAME", "ENGINE"], 1)
+	view.set_tabs(["VIDEO", "HUD", "CONTROLS", "GAME", "ENGINE"], 2)
 	var err := ""
-	for i in 4:
+	for i in 5:
 		var label := view.tab_plate(i).get_node("Label") as UiText
 		var left := label.position.x - UiText.text_width(label.text) / 2.0
 		if left < OptionsTouchView.ROW_TEXT_X:

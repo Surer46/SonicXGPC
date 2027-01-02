@@ -321,8 +321,10 @@ func test_super_stars_opcion_en_vivo_persistencia_y_opciones() -> Variant:
 				opt.auto_step = false
 				opt.auto_change_scene = false
 				opt.setup(view, false, s, TEST_CONFIG)
-				opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
-				opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
+				for _t in opt.visible_tab_ids().size():
+					if opt.visible_tab_ids()[opt.selected_tab] == "game":
+						break
+					opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER, true))
 				var rows := opt.visible_row_ids()
 				if rows.is_empty() or rows[0] != "super_stars":
 					err = "SUPER STARS no es la primera fila de GAME en %s: %s" % [str(view), str(rows)]

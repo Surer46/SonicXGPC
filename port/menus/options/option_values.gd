@@ -45,6 +45,11 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return FPS_POSITIONS[s.fps_position]
 		"hud_style":
 			return "CLASSIC" if s.hud_style == UserSettings.HudStyle.CLASSIC else "PLUS"
+		"global_hud_style":
+			var g := s.global_hud_style()
+			return "CUSTOM" if g == UserSettings.HudTheme.CUSTOM else str(UserSettings.hud_theme_name(g)).to_upper()
+		"hud_levels", "hud_special", "hud_bonus":
+			return str(UserSettings.hud_theme_name(s.get(row_id) as UserSettings.HudTheme)).to_upper()
 		"effect_hud_style":
 			return EFFECT_HUD_STYLES[s.effect_hud_style]
 		"effect_hud_side":
@@ -152,18 +157,6 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 			s.fps_counter = not s.fps_counter
 		"fps_position":
 			s.fps_position = _next(FPS_POSITIONS, s.fps_position, delta) as UserSettings.FpsPosition
-		"effect_hud_style":
-			s.effect_hud_style = _next(
-					EFFECT_HUD_STYLES, s.effect_hud_style, delta) as UserSettings.EffectHudStyle
-		"effect_hud_side":
-			s.effect_hud_side = _next(
-					EFFECT_HUD_SIDES, s.effect_hud_side, delta) as UserSettings.EffectHudSide
-		"hud_style":
-			s.hud_style = (
-				UserSettings.HudStyle.CLASSIC
-				if s.hud_style == UserSettings.HudStyle.PLUS
-				else UserSettings.HudStyle.PLUS
-			)
 		"super_stars":
 			s.super_stars = not s.super_stars
 		"super_cancel":
@@ -205,6 +198,29 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 		"sfx_volume":
 			s.sfx_volume = _volume(s.sfx_volume, delta, confirm)
 		_:
+			return _change_hud(s, row_id, delta)
+	return true
+
+
+static func _change_hud(s: UserSettings, row_id: String, delta: int) -> bool:
+	match row_id:
+		"effect_hud_style":
+			s.effect_hud_style = _next(
+					EFFECT_HUD_STYLES, s.effect_hud_style, delta) as UserSettings.EffectHudStyle
+		"effect_hud_side":
+			s.effect_hud_side = _next(
+					EFFECT_HUD_SIDES, s.effect_hud_side, delta) as UserSettings.EffectHudSide
+		"hud_style":
+			s.hud_style = (
+				UserSettings.HudStyle.CLASSIC
+				if s.hud_style == UserSettings.HudStyle.PLUS
+				else UserSettings.HudStyle.PLUS
+			)
+		"global_hud_style":
+			s.set_global_hud_style(_cycle_hud_theme(s.global_hud_style(), delta))
+		"hud_levels", "hud_special", "hud_bonus":
+			s.set(row_id, _cycle_hud_theme(s.get(row_id) as UserSettings.HudTheme, delta))
+		_:
 			return _change_input(s, row_id, delta)
 	return true
 
@@ -236,6 +252,16 @@ static func _next(options: Dictionary, current: int, delta: int) -> int:
 	var keys := options.keys()
 	var index := keys.find(current) + (-1 if delta < 0 else 1)
 	return keys[posmod(index, keys.size())]
+
+
+## Siguiente estilo de HUD disponible en UserSettings. Desde CUSTOM (o valor
+## desconocido), avanzar va al primero (DEMO); retroceder, al último.
+static func _cycle_hud_theme(current: UserSettings.HudTheme, delta: int) -> UserSettings.HudTheme:
+	var themes: Array = UserSettings.HUD_THEME_NAMES.values()
+	var index := themes.find(current)
+	if index < 0:
+		return (themes[0] if delta >= 0 else themes[-1]) as UserSettings.HudTheme
+	return themes[posmod(index + (-1 if delta < 0 else 1), themes.size())] as UserSettings.HudTheme
 
 
 static func _volume(current: int, delta: int, confirm: bool) -> int:

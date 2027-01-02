@@ -273,8 +273,10 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 		s.apply_all(null)
 		var bounds := Rect2(Vector2.ZERO, Vector2(view))
 		var opt := _make_options(view, s)
-		opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
-		opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
+		for _t in opt.visible_tab_ids().size():
+			if opt.visible_tab_ids()[opt.selected_tab] == "game":
+				break
+			opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 
 		var rows := opt.visible_row_ids()
 		if rows != ["super_stars", "super_cancel", "tails_flight_cancel", "animation", "camera",

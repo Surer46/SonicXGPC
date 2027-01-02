@@ -183,7 +183,8 @@ func test_intercambio_cancelar_timeout_y_reset() -> Variant:
 	var s := UserSettings.active()
 	var opt := _make_options(WIDE, false, s)
 
-	# Ir a pestaña CONTROLS (tab 1).
+	# Ir a pestaña CONTROLS (tab 2).
+	opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 	opt.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var tab_id := opt.visible_tab_ids()[opt.selected_tab]
 
@@ -297,6 +298,8 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 	var tabs := opt_pc.visible_tab_ids()
 	var video_pc := opt_pc.visible_row_ids()
 	opt_pc.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
+	var hud_pc := opt_pc.visible_row_ids()
+	opt_pc.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var ctrl_rows := opt_pc.visible_row_ids()
 	opt_pc.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 	var game_rows := opt_pc.visible_row_ids()
@@ -307,24 +310,28 @@ func test_solo_se_dibuja_lo_que_funciona_y_hud_style_condicional() -> Variant:
 	var video_mob := opt_mob.visible_row_ids()
 	opt_mob.free()
 
-	# Con 2 personajes jugables, HUD STYLE sí aparece en VIDEO.
+	# Con 2 personajes jugables, HUD STYLE sí aparece en HUD.
 	UserSettings.playable_character_count = 2
 	var opt_two := _make_options(WIDE, false, s)
 	var video_two := opt_two.visible_row_ids()
+	opt_two.handle_input(_joy_event(JOY_BUTTON_RIGHT_SHOULDER, true))
+	var hud_two := opt_two.visible_row_ids()
 	opt_two.free()
 
 	_restore(st)
 
-	if tabs != ["video", "controls", "game", "engine"]:
+	if tabs != ["video", "hud", "controls", "game", "engine"]:
 		return "pestañas inesperadas: %s" % str(tabs)
-	# A567: EFFECT HUD STYLE sale también con un solo personaje.
-	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter",
-			"effect_hud_style"]:
-		return "filas VIDEO PC (1 personaje): %s" % str(video_pc)
+	if video_pc != ["screen_size", "fullscreen", "scaling", "scanlines", "fps_counter"]:
+		return "filas VIDEO PC: %s" % str(video_pc)
+	if hud_pc != ["global_hud_style", "hud_levels", "hud_special", "hud_bonus", "effect_hud_style"]:
+		return "filas HUD PC (1 personaje): %s" % str(hud_pc)
 	if video_mob.has("fullscreen"):
 		return "FULLSCREEN salió en móvil: %s" % str(video_mob)
-	if not video_two.has("hud_style"):
-		return "HUD STYLE no salió con 2 personajes: %s" % str(video_two)
+	if video_two.has("hud_style"):
+		return "HUD STYLE sigue en VIDEO: %s" % str(video_two)
+	if not hud_two.has("hud_style"):
+		return "HUD STYLE no salió en HUD con 2 personajes: %s" % str(hud_two)
 	# A302: en depuración Tails es elegible y suma SWITCH.
 	if ctrl_rows != ["up", "down", "left", "right", "jump", "jump_2", "swap", "reset"]:
 		return "filas CONTROLS: %s" % str(ctrl_rows)

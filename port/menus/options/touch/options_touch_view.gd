@@ -31,7 +31,7 @@ signal capture_dismissed
 signal cursor_moved
 
 const MARGIN := 4
-const TAB_COUNT_MAX := 4
+const TAB_COUNT_MAX := 5
 const TAB_W_WIDE := 124
 ## Con 88, CONTROLS centrado pisaba los cuadros del borde izquierdo de la placa.
 const TAB_W_NARROW := 100
