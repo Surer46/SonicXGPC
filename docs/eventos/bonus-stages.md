@@ -34,7 +34,7 @@ Vale para los tres personajes: estos eventos no miran `GlobalVal(1:B)`.
 
 El salto a `frame(32)` es esta entrada, no la pausa: `peak-panic.md` y `desert-dash.md` lo describen como «pausa/salir» y están equivocados.
 
-En el port ya existe la señal `LampPost.bonus_star` (`port/engine/simulation/objects/items/lamp_post.gd`), con las condiciones de anillos y tiempo. Le falta la condición de esmeraldas (**Zuy**: mantenerla o no). La estrella no se dibuja ni se puede tocar.
+En el port (A617): las reglas están en `BonusStar`, que lleva su `LampPost`; el dibujo en `bonus_star_view.gd`. Zuy mantiene la condición de esmeraldas. La salida usa los tiempos del anillo gigante (destello a los 30 ticks, cambio a los 110) y en forma Super la estrella no capta. La fase de cada partícula toma `AnimNum` = 8 (HIPÓTESIS).
 
 ### 1.2 El Controller
 
@@ -95,7 +95,7 @@ En el port (`bonus_run.gd`): el sonido `S3K_6A` dura 110 ticks, así que el fall
 - Puntos y vidas ganados se conservan. En el fallo, solo B6 devuelve la puntuación a la de entrada (B6 #27, #103).
 - Fallo: anillos y escudo vuelven a los de entrada (B1 #101).
 - Victoria: el original no restaura nada, así que viajarían los anillos y el escudo de la fase. Que el acto los conserve al recargar: SIN CONFIRMAR (depende de una propiedad de los objetos que el volcado no muestra).
-- Qué hace el port al volver (hoy el poste repone 0 anillos): **Zuy**. `EmeraldTrip.Ticket` (`port/levels/emerald_stages/emerald_trip.gd`) sirve de modelo para el viaje.
+- En el port (decidido por Zuy, A617): vuelven los anillos y el escudo con los que se sale de la fase, se gane o se pierda (en el fallo son los de entrada). Puntos (con premios) y vidas, los ganados en la fase, también en la 6. El viaje es `BonusTrip` (`port/levels/bonus_stages/bonus_trip.gd`); lo común con el anillo, `StageTicket`.
 
 ## 2. Reglas del juego
 

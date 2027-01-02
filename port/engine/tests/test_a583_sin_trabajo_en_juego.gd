@@ -41,7 +41,21 @@ func _directions() -> Array:
 const PlayerEffectsScript := preload("res://engine/presentation/player/player_effects.gd")
 
 
+var _images := {}
+
+
 func _image(texture: Texture2D) -> Image:
+	var path := texture.resource_path
+	if path != "" and path.ends_with(".png"):
+		if not _images.has(path):
+			var loaded := Image.load_from_file(ProjectSettings.globalize_path(path))
+			if loaded == null:
+				push_error("test_a583: no se pudo leer el PNG %s" % path)
+				return Image.new()
+			if loaded.is_compressed():
+				loaded.decompress()
+			_images[path] = loaded
+		return _images[path]
 	var image := texture.get_image()
 	if image.is_compressed():
 		image.decompress()

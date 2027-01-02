@@ -83,6 +83,7 @@ func test_lamp_post_estrella_bonus() -> Variant:
 	var early_stars := []
 	lp_early.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: early_stars.append(pos))
 	var lv_early := _lv([lp_early])
+	lv_early.save_state.emeralds = 1
 	lv_early.tick_count = 180
 	var p_early := _standing(lv_early, 400)
 	p_early.rings = 25
@@ -93,6 +94,7 @@ func test_lamp_post_estrella_bonus() -> Variant:
 	var low_stars := []
 	lp_low.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: low_stars.append(pos))
 	var lv_low := _lv([lp_low])
+	lv_low.save_state.emeralds = 1
 	lv_low.tick_count = 181
 	var p_low := _standing(lv_low, 400)
 	p_low.rings = 24
@@ -103,6 +105,7 @@ func test_lamp_post_estrella_bonus() -> Variant:
 	var stars := []
 	lp.bonus_star.connect(func(_l: LampPost, _q: Player, pos: Vector2i) -> void: stars.append(pos))
 	var lv := _lv([lp])
+	lv.save_state.emeralds = 1
 	lv.tick_count = 181
 	var p := _standing(lv, 400)
 	p.rings = 25

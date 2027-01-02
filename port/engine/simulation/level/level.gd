@@ -113,6 +113,8 @@ var attracted_rings: Array:
 var badniks: Array = []
 var projectiles: Array = []
 var lamp_posts: Array = []
+## A617: la estrella del bonus activa (solo una); null si no hay.
+var bonus_star: BonusStar = null
 ## A14: fin de acto (cámara de jefe, letrero, cápsula, cuenta de bonos). null sin layout.
 var act_end: ActEnd = null
 ## A14: plataformas de la arena del jefe (G226).
@@ -518,6 +520,12 @@ func _step_bosses(early: bool) -> void:
 ## y su reloj de acto no corre. Se deshace con release_captured_player(s),
 ## remove_player() o al cargar otro nivel.
 func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
+	capture_player(p)
+	special_stage_requested.emit(act, ring_id)
+
+
+## La captura sin pedir Special Stage: la usa también la estrella del bonus.
+func capture_player(p: Player) -> void:
 	if not is_captured(p):
 		_captured[p.get_instance_id()] = {"player": p, "control_locked": p.control_locked,
 			"visible": p.visible, "invulnerable_time": p.invulnerable_time}
@@ -527,7 +535,6 @@ func capture_for_special_stage(p: Player, act: int, ring_id: int) -> void:
 		p.release_hang()
 		p.ramp = null
 		_freeze(p)
-	special_stage_requested.emit(act, ring_id)
 
 
 func is_captured(p: Player) -> bool:
@@ -807,6 +814,7 @@ func _clear_objects() -> void:
 	badniks = []
 	projectiles = []
 	lamp_posts = []
+	bonus_star = null
 	act_end = null
 	_boss_bounds_active = false
 	boss_platforms = []

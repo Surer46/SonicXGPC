@@ -109,11 +109,12 @@ func _ready() -> void:
 	if not _setup_simulation(Vector2i.ZERO, true, null):
 		return
 	LevelSession.attach(self)
-	# A311: de vuelta de una fase especial, junto al anillo. Va después de la
-	# sesión, que pone las vidas y puntos de la partida.
-	if EmeraldTrip.arrive(self, level, player):
+	# A311, A617: de vuelta de una fase, junto al anillo o al Lamp Post. Va
+	# después de la sesión, que pone las vidas y puntos de la partida.
+	if EmeraldTrip.arrive(self, level, player) or BonusTrip.arrive(self, level, player):
 		_refresh_player_drawing()
 	EmeraldDeparture.attach(self)
+	BonusDeparture.watch(self)
 	if level != null and level.camera != null:
 		LevelPause.attach(self)
 		ScreenMode.apply(get_window(), level.camera.screen_size())

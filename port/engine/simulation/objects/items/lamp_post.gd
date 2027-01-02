@@ -20,7 +20,8 @@ extends LevelObject
 ##     usa la posición y el tiempo guardados (o 0 tras Time Over).
 ##   - Cada jugador lo enciende una vez; tocar otro poste guarda ese (como el
 ##     original, sin el orden de postes de S2).
-##   - La estrella del bonus es solo la señal bonus_star: el bonus no se porta.
+##   - La estrella del bonus (A617, BonusStar) la lleva su poste: se crea al
+##     encenderlo y quien atiende bonus_entered hace el viaje.
 
 const C = preload("res://engine/physics_constants.gd")
 
@@ -36,8 +37,10 @@ class Checkpoint:
 
 ## Encendido por el jugador p.
 signal activated(lamp: LampPost, p: Player)
-## #13: estrella del bonus en star_pos (no se porta el bonus).
+## #13: ha salido la estrella del bonus en star_pos.
 signal bonus_star(lamp: LampPost, p: Player, star_pos: Vector2i)
+## #26: p ha tocado la estrella y queda captado.
+signal bonus_entered(lamp: LampPost, p: Player)
 
 var _lit := {}
 
@@ -72,7 +75,15 @@ func touches(p: Player) -> bool:
 		and dy >= -C.LAMP_POST_TOUCH_TOP and dy < C.LAMP_POST_TOUCH_BOTTOM
 
 
+## Enciende el poste para p sin tocar el checkpoint (vuelta de un viaje).
+func mark_lit(p: Player) -> void:
+	_lit[p.get_instance_id()] = true
+
+
 func step(level: Node) -> void:
+	var star: BonusStar = (level as Level).bonus_star
+	if star != null and star.lamp_id == id:
+		_step_star(level as Level, star)
 	for p: Player in level.players:
 		if p.dead or p.gone or is_lit(p) or not touches(p):
 			continue
@@ -91,8 +102,26 @@ func activate(p: Player, level: Node) -> void:
 	cp.rings = p.rings
 	level.checkpoints[p.get_instance_id()] = cp
 	activated.emit(self, p)
-	# #13: GUI_Rings >= 25 y Timer > 3000 ms (180 ticks a 60 Hz). Faltan
-	# condiciones aún no existentes en el motor: GlobalVal(7:H) > 0 (esmeraldas),
-	# NewVolumeController.W == 0 (sin estrella activa) y frame 13 de anim12.
-	if p.rings >= C.LAMP_POST_STAR_RINGS and level.tick_count > C.LAMP_POST_STAR_MIN_TICKS:
-		bonus_star.emit(self, p, Vector2i(x, foot_y() - C.LAMP_POST_STAR_RISE))
+	# #13: alguna esmeralda, GUI_Rings >= 25, Timer > 3000 ms (180 ticks a
+	# 60 Hz) y ninguna otra estrella activa.
+	if (level as Level).save_state.emeralds > 0 and p.rings >= C.LAMP_POST_STAR_RINGS \
+			and level.tick_count > C.LAMP_POST_STAR_MIN_TICKS \
+			and (level as Level).bonus_star == null:
+		var star := BonusStar.new(Vector2i(x, foot_y() - C.LAMP_POST_STAR_RISE), id)
+		(level as Level).bonus_star = star
+		bonus_star.emit(self, p, star.center)
+
+
+## Sin nadie que atienda el viaje, la estrella no capta (como el anillo, A274).
+func _step_star(level: Level, star: BonusStar) -> void:
+	if not star.advance():
+		level.bonus_star = null
+		return
+	if not bonus_entered.has_connections():
+		return
+	for p: Player in level.players:
+		if not level.is_captured(p) and star.catches(p):
+			level.bonus_star = null
+			level.capture_player(p)
+			bonus_entered.emit(self, p)
+			return

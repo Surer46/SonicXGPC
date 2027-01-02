@@ -49,6 +49,8 @@ const EFFECTS := preload("res://engine/presentation/level/level_effects.gd")
 const PLAYER_EFFECTS := preload("res://engine/presentation/player/player_effects.gd")
 ## Dibujo, culling y reutilización de sprites de ZoneObject (A475, A486, A530).
 const ZONE_PIECES := preload("res://engine/presentation/level/zone_pieces_view.gd")
+## Estrella del bonus sobre un Lamp Post (A617).
+const BONUS_STAR := preload("res://engine/presentation/level/bonus_star_view.gd")
 
 ## kind del layout que nunca se dibuja.
 const HIDDEN_KINDS := ["trigger", "layer_switcher", "start_marker", "water"]
@@ -239,6 +241,10 @@ func _collect_needed_handles() -> Array[int]:
 	if not _level.monitors.is_empty():
 		handles.append(HANDLE_MONITOR_BROKEN)
 		seen[HANDLE_MONITOR_BROKEN] = true
+	# La estrella se carga con el acto, para que al salir no haya tirón.
+	if not _level.lamp_posts.is_empty():
+		handles.append(BONUS_STAR.HANDLE)
+		seen[BONUS_STAR.HANDLE] = true
 	var add_id := func(id: int) -> void:
 		var le: Variant = _layout.get(id)
 		if le == null:
@@ -425,6 +431,7 @@ func tick() -> void:
 	_put_bosses()
 	_put_zone_scenes()
 	_put_act_end()
+	BONUS_STAR.put_all(self, _level)
 	for r: LostRing in _level.lost_rings:
 		_put_centered(r.get_instance_id(), HANDLE_LOST_RING, r.x, r.y, r.active)
 	# A171: anillo atraído por el escudo eléctrico, mismo dibujo que el perdido.
