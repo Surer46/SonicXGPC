@@ -1,4 +1,4 @@
-extends "res://levels/wood_works/common/objects/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `worm` con sus topes invisibles (`wheelbotR 2`/`3`) y chispas
 ## `wormglownew` (A448; A1 #1663-#1692, A2 #1825-#1854).
 ## Guía: docs/eventos/wood-works-jefes.md §3.

@@ -1,4 +1,4 @@
-extends "res://levels/wood_works/common/objects/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `flybot` (A448; A1 #1763-#1784, A2 #1944-#1965).
 ## Guía: docs/eventos/wood-works-jefes.md §2.
 ##
