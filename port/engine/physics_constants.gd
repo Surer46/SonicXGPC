@@ -1018,6 +1018,33 @@ const LAMP_POST_STAR_RINGS := 25
 const LAMP_POST_STAR_MIN_TICKS := 180
 const LAMP_POST_STAR_RISE := 77
 
+# --- Estrella de los Bonus Stages (A617; docs/eventos/bonus-stages.md, §1.1) ---
+# Ángulo, giro y radio van en veinteavos (de grado o de píxel): los pasos del
+# original (0.05, 0.2, 0.25) quedan enteros.
+const BONUS_STAR_PARTICLES := 8
+const BONUS_STAR_UNIT := 20
+## #15: (360 / AnimNum - 1) * índice grados. HIPÓTESIS: AnimNum = 8.
+const BONUS_STAR_PHASE_DEGREES := 360 / BONUS_STAR_PARTICLES - 1
+## #14, #20, #22: giro por tick, de 3° a 8° a pasos de 0.05°.
+const BONUS_STAR_SPIN_MIN := 60
+const BONUS_STAR_SPIN_MAX := 160
+const BONUS_STAR_SPIN_STEP := 1
+## #18, #19: radio, crece 0.25 px hasta 35 px y mengua 0.2 px.
+const BONUS_STAR_RADIUS_MAX := 700
+const BONUS_STAR_RADIUS_GROW := 5
+const BONUS_STAR_RADIUS_SHRINK := 4
+## El radio vertical de la elipse es el horizontal entre esto (#17).
+const BONUS_STAR_FLATTEN := 5
+## S < 240 crece y acelera; S > 300 mengua y frena.
+const BONUS_STAR_GROW_UNTIL := 240
+const BONUS_STAR_SHRINK_AFTER := 300
+## #26: 100 < S < 350, |x - cx| < 20 y cy - 5 <= y <= cy + 10, cayendo.
+const BONUS_STAR_CATCH_AFTER := 100
+const BONUS_STAR_CATCH_BEFORE := 350
+const BONUS_STAR_CATCH_HALF_WIDTH := 20
+const BONUS_STAR_CATCH_ABOVE := 5
+const BONUS_STAR_CATCH_BELOW := 10
+
 # --- Reloj del acto y Time Over (A9e, Final Fall 1 #1860-#1864) ---------------
 
 ## Frame 9 #1860-#1864: General Time 2 sube 1 por tick a 60 Hz; en #1861

@@ -261,7 +261,7 @@ static func _check_return(errors: Array, win: bool, left: Dictionary) -> void:
 	_expect(errors, "columna del anillo", p.pixel_x(), left["pos"].x)
 	var landed := p.pixel_y()
 	_expect(errors, "fondo con la tarjeta", back.level.triggers.background_state, left["background"])
-	_expect(errors, "bajo el anillo", landed >= left["pos"].y and landed - left["pos"].y < EmeraldTrip.GROUND_SEARCH, true)
+	_expect(errors, "bajo el anillo", landed >= left["pos"].y and landed - left["pos"].y < StageTicket.GROUND_SEARCH, true)
 	_expect(errors, "reloj", p.act_time, left["time"])
 	_expect(errors, "puntos", p.score, 1500 if win else 1000)
 	_expect(errors, "vidas", p.lives, 5)
