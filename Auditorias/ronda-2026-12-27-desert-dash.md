@@ -1,8 +1,8 @@
 # Ronda desert-dash
 
-- **Tareas:** 14 · cerradas 14 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 3 789 004
-- **Actualizado:** 2027-01-02 01:57
+- **Tareas:** 15 · cerradas 15 · por revisar 0 · en curso o en cola 0
+- **Tokens de la ronda:** 4 136 200
+- **Actualizado:** 2027-01-02 02:30
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -20,3 +20,4 @@
 | T621 | A628: test_a583 deja de fallar al azar sin ventana | aceptada | DeepSeek | 1 | 37 285 | 1 file changed, 14 insertions(+) | [auditoría](auditoria-2027-01-01-T621.md) |
 | T622 | A629: Las pruebas sin ventana cargan las texturas sin hilos | aceptada | Gemini Neon | 1 | 144 437 | 3 files changed, 167 insertions(+), 22 deletions(-) | [auditoría](auditoria-2027-01-01-T622.md) |
 | T630 | A637: Desert Dash: los tres enemigos (mosquito, avispa y cocodrilo) | aceptada | Gemini Neon | 2 | 421 501 | 21 files changed, 2179 insertions(+), 1057 deletions(-) | [auditoría](auditoria-2027-01-02-T630.md) |
+| T633 | A640: Desert Dash: interruptor con puerta, bloques que caen o explotan y pilar | aceptada | Gemini Neon | 1 | 347 196 | 12 files changed, 1175 insertions(+) | [auditoría](auditoria-2027-01-02-T633.md) |
