@@ -7,8 +7,8 @@ extends Node2D
 
 ## El mismo 'result' de BonusRun.finished.
 signal finished(result: Dictionary)
-## Se tocó el botón de pausa; la fase todavía no tiene menú propio.
-signal pause_requested
+## Se eligió EXIT en el menú de pausa; la fase no cambia de escena por su cuenta.
+signal exit_requested
 
 ## Piezas táctiles que aquí no sirven: se gira y frena con la palanca y se
 ## acelera con el salto.
@@ -30,6 +30,7 @@ var audio: BonusAudio
 var hud: BonusHud
 var results_view: BonusResultsView
 var touch_controls: TouchControls
+var pause_controller: StagePause
 var view_size := Vector2i.ZERO
 ## Imágenes pedidas al disco; no debe crecer después de setup().
 var images_loaded := 0
@@ -73,6 +74,19 @@ func setup(phase_number: int, character: int, p_view_size: Vector2i,
 	_add_touch_controls()
 	audio = BonusAudio.new()
 	audio.setup(run, p_audio)
+	pause_controller = StagePause.new()
+	pause_controller.name = "StagePause"
+	add_child(pause_controller)
+	pause_controller.setup(view_size, {
+		"zone_label": "BONUS STAGE",
+		"act_label": "STAGE %d" % run.phase_number,
+		"can_open": _can_open_pause,
+		"touch_controls": touch_controls,
+		"set_audio_paused": audio.set_paused,
+		"stop_audio": audio.stop_all,
+		"resize_view": resize_view,
+	})
+	pause_controller.exit_requested.connect(_on_pause_exit)
 	sync()
 
 
@@ -90,6 +104,8 @@ func _ready() -> void:
 func step() -> void:
 	if run == null or run.done:
 		return
+	if pause_controller != null and pause_controller.is_paused:
+		return
 	run.step()
 	camera.step()
 	view.step()
@@ -103,8 +119,9 @@ func sync() -> void:
 	view.sync()
 	hud.sync()
 	results_view.sync()
-	# Sin control (entrada y final) los botones no están.
-	touch_controls.suppressed = (run.done or run.flight.controls_locked
+	# Sin control (entrada y final) o en pausa los botones no están.
+	touch_controls.suppressed = ((pause_controller != null and pause_controller.is_paused)
+			or run.done or run.flight.controls_locked
 			or run.flight.ticks <= PhysicsConstants.BONUS_FLIGHT_INTRO_TICKS)
 
 
@@ -116,6 +133,8 @@ func resize_view(p_size: Vector2i) -> void:
 	hud.resize(p_size)
 	results_view.resize(p_size)
 	touch_controls.view_size = p_size
+	if pause_controller != null:
+		pause_controller.set_view_size(p_size)
 	sync()
 
 
@@ -166,12 +185,20 @@ func _add_touch_controls() -> void:
 	touch_controls.setup(view_size, UserSettings.active(), false)
 	touch_controls.set_piece_anchor("pause", TouchLayout.ANCHOR_TOP_CENTER, TOUCH_PAUSE_MARGIN)
 	touch_controls.set_hidden_pieces(TOUCH_HIDDEN_PIECES)
-	touch_controls.action_pressed.connect(_on_touch_action)
 
 
-func _on_touch_action(action: StringName) -> void:
-	if action == &"pause":
-		pause_requested.emit()
+func _can_open_pause() -> bool:
+	if run == null or run.done:
+		return false
+	if run.flight.ticks <= PhysicsConstants.BONUS_FLIGHT_INTRO_TICKS:
+		return false
+	if run.ending != BonusRun.END_NONE or run.results != null:
+		return false
+	return true
+
+
+func _on_pause_exit() -> void:
+	exit_requested.emit()
 
 
 static func _read_json(path: String) -> Dictionary:
