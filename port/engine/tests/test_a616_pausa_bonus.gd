@@ -133,6 +133,19 @@ static func _particles_snapshot(stage: BonusStage) -> Array:
 	return out
 
 
+static func _spawn_test_particle(stage: BonusStage, at: Vector2) -> void:
+	var variants: Array = stage.view._particle_anims.get("blue_orb", [])
+	if variants.is_empty():
+		return
+	var effect: BonusView.Effect = stage.view._spawn(variants[0], at, BonusView.Z_EFFECTS)
+	if effect == null:
+		return
+	effect.velocity = Vector2(1, -1)
+	effect.move_ticks = PhysicsConstants.BONUS_FADE_END
+	effect.fade_step = PhysicsConstants.BONUS_ORB_PARTICLE_FADE
+	effect.fade_inclusive = true
+
+
 func test_abrir_cerrar_rotulos_entradas_y_estilos() -> Variant:
 	var saved := _save_state()
 	var audio := GameAudio.new()
@@ -172,16 +185,21 @@ func test_abrir_cerrar_rotulos_entradas_y_estilos() -> Variant:
 
 	# 3. Botón táctil y los tres modos de interfaz / estilos táctiles.
 	if err == "":
+		TouchAvailability.reset_runtime_state()
 		TouchAvailability.force_mobile = true
 		TouchAvailability.force_touchscreen = true
 		for style_id: String in TouchStyle.STYLES.keys():
 			UserSettings.active().touch_style = style_id
-			stage.touch_controls.apply_style()
+			stage.touch_controls.apply_settings()
+			TouchAvailability.forget_buttons()
 			var rect := stage.touch_controls.piece_rect("pause")
 			_touch(stage.touch_controls, Vector2(rect.get_center()), true)
 			_touch(stage.touch_controls, Vector2(rect.get_center()), false)
 			if not pause.is_paused or not menu.is_open():
 				err = "botón táctil no abrió pausa con estilo %s" % style_id
+				break
+			if not menu.touch_view().is_active():
+				err = "botón táctil no abrió la vista táctil con estilo %s" % style_id
 				break
 			if not stage.touch_controls.suppressed:
 				err = "controles táctiles siguen activos en pausa (%s)" % style_id
@@ -194,16 +212,24 @@ func test_abrir_cerrar_rotulos_entradas_y_estilos() -> Variant:
 				break
 
 	if err == "":
+		TouchAvailability.force_mobile = true
+		TouchAvailability.force_touchscreen = true
+		TouchAvailability.force_gamepad = true
 		for mode: UserSettings.InterfaceMode in [
 			UserSettings.InterfaceMode.AUTO,
 			UserSettings.InterfaceMode.TOUCH,
 			UserSettings.InterfaceMode.CLASSIC,
 		]:
 			UserSettings.active().interface_mode = mode
+			TouchAvailability.forget_buttons()
 			if not menu.open():
 				err = "no abrió pausa en InterfaceMode %d" % mode
 				break
 			var want_touch := TouchAvailability.use_touch_view()
+			var expect_touch := mode != UserSettings.InterfaceMode.CLASSIC
+			if want_touch != expect_touch:
+				err = "InterfaceMode %d no decide la vista esperada" % mode
+				break
 			if want_touch and not menu.touch_view().is_active():
 				err = "vista táctil inactiva en InterfaceMode %d" % mode
 				break
@@ -314,9 +340,11 @@ func test_congelado_exacto_tick_a_tick_y_particulas() -> Variant:
 	_steps(stage_b, pre_ticks)
 
 	# Provocar partículas visibles en ambas fases justo antes de pausar B.
-	var p_pos := stage_b.run.flight.position_px()
-	stage_a.view._spawn_particles("blue_orb", p_pos)
-	stage_b.view._spawn_particles("blue_orb", p_pos)
+	var p_pos := Vector2(stage_b.run.flight.position_px())
+	_spawn_test_particle(stage_a, p_pos)
+	_spawn_test_particle(stage_b, p_pos)
+	stage_a.step()
+	stage_b.step()
 
 	var err := ""
 	var before_sim := _sim_snapshot(stage_b)

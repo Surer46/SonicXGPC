@@ -101,6 +101,18 @@ func setup(
 	)
 	touch_controls.set_hidden_pieces(SpecialStageConstants.TOUCH_HIDDEN_PIECES)
 
+	_setup_pause()
+
+	if audio_controller == null:
+		audio_controller = SpecialStageAudio.new()
+	audio_controller.setup(run, results, p_audio, true)
+
+	_sync_touch()
+	_sync_top_clearance()
+	_setup_done = true
+
+
+func _setup_pause() -> void:
 	if pause_controller == null:
 		pause_controller = StagePause.new()
 		pause_controller.name = "StagePause"
@@ -115,14 +127,6 @@ func setup(
 		"stop_audio": _stop_stage_audio,
 		"resize_view": resize_view,
 	})
-
-	if audio_controller == null:
-		audio_controller = SpecialStageAudio.new()
-	audio_controller.setup(run, results, p_audio, true)
-
-	_sync_touch()
-	_sync_top_clearance()
-	_setup_done = true
 
 
 func resize_view(p_size: Vector2i) -> void:
