@@ -4347,3 +4347,52 @@ const CROCODILE_CHARGE_Y := 130
 const CROCODILE_BOX_RIGHT := Rect2i(-25, -12, 56, 23)
 const CROCODILE_BOX_LEFT := Rect2i(-30, -12, 56, 23)
 const CROCODILE_STOP_BOX := Rect2i(1, -12, 30, 23)
+
+# --- A640: interruptor con puerta, bloques que caen o explotan y pilar --------
+
+## Interruptor con puerta vertical ('switch 2' + 'switchdoor 2'; A1 #325-#340).
+## switch 2: 32x16, hotspot (16, 15). switchdoor 2: 35x128, hotspot (0, 0).
+const SWITCH_DOOR_HALF_W := 17
+const SWITCH_DOOR_HALF_H := 64
+const SWITCH_DOOR_SW_HALF_W := 16
+const SWITCH_DOOR_SW_HALF_H := 8
+const SWITCH_DOOR_SW_CENTER_DY := -7
+const SWITCH_DOOR_STEP := 2
+const SWITCH_DOOR_OPEN_TICKS := 60
+const SWITCH_DOOR_PRESS_BOX := Rect2i(-16, -15, 32, 16)
+const SWITCH_DOOR_FEET_MARGIN := 2
+const SWITCH_DOOR_SOUND := "Blip"
+
+## Bloques que caen ('Active 13' y 'Active 17'; A2 #136-#139, #143-#149).
+## Bloque: 128x76, hotspot (0, 0). Tope ('Active 15'): 128x16, hotspot (0, 2).
+## Disparador ('Trigger'): 128x14, hotspot (0, 0).
+const FALLING_BLOCK_HALF_W := 64
+const FALLING_BLOCK_HALF_H := 38
+const FALLING_BLOCK_STEP := 1
+const FALLING_BLOCK_ALT_TRIGGER_DX := 15
+const FALLING_BLOCK_STOP_BOX := Rect2i(0, -2, 128, 16)
+const FALLING_BLOCK_TRIGGER_BOX := Rect2i(0, 0, 128, 14)
+
+## Bloque explosivo ('Active 14' y onda 'Active 60'; A1 #348-#356, A2 #153-#161).
+## Bloque: 45x48, hotspot (22, 24). Onda: 52x56, hotspot (25, 28).
+const EXPLODING_BLOCK_HALF_W := 22
+const EXPLODING_BLOCK_HALF_H := 24
+const EXPLODING_BLOCK_FUSE_TICKS := 60
+const EXPLODING_BLOCK_BLAST_BOX := Rect2i(-25, -28, 52, 56)
+const EXPLODING_BLOCK_EFFECT := "Effects_Explosion01"
+const EXPLODING_BLOCK_SOUND := "Explosion"
+
+## Pilar aplastante ('Active 63'; A1 #312-#313, #1497-#1503; A2 #114-#115, #1321-#1327).
+## Imagen 3591: 77x146, hotspot (-6, -10) -> centro en (+44, +83) del hotspot.
+const CRUSHING_PILLAR_HALF_W := 38
+const CRUSHING_PILLAR_HALF_H := 73
+const CRUSHING_PILLAR_HOTSPOT_OFFSET := Vector2i(44, 83)
+const CRUSHING_PILLAR_RISE_END := 121
+const CRUSHING_PILLAR_FALL_START := 180
+const CRUSHING_PILLAR_FALL_END := 196
+const CRUSHING_PILLAR_CYCLE_END := 250
+const CRUSHING_PILLAR_RISE_SUB := 128       # 0,5 px/tick
+const CRUSHING_PILLAR_FALL_SUB := 1024      # 4 px/tick
+const CRUSHING_PILLAR_SLAM_TICK := 195
+const CRUSHING_PILLAR_SOUND_RANGE := 250
+const CRUSHING_PILLAR_SOUND := "45"
