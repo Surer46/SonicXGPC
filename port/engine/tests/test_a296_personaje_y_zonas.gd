@@ -232,6 +232,7 @@ func test_act_select_clasico_y_tactil_recalcula_al_cambiar_personaje() -> Varian
 	_check_err(errors, scr.is_current_zone_playable(), "clásico sonic: the_doomsday jugable")
 
 	# Cambiar a Tails: The Doomsday sigue a la vista, pero LOCKED.
+	scr.handle_input(_key(KEY_ENTER, true)) # ZONAS NORMALES
 	scr.handle_input(_key(KEY_DOWN, true))
 	_check_err(errors, scr.selected_character_id() == CharacterCatalog.ID_TAILS, "debió elegir Tails")
 	_check_err(errors, scr.selected_zone_name() == "THE DOOMSDAY", "la zona bloqueada debe quedarse a la vista")
@@ -381,6 +382,7 @@ func test_partida_nueva_tres_personajes_y_cinematica_tails() -> Variant:
 	var scr_as := _make_act_select(VIEW_WIDE, false, chars)
 	var req_as: Array[String] = []
 	scr_as.scene_requested.connect(func(p: String) -> void: req_as.append(p))
+	scr_as.handle_input(_key(KEY_ENTER, true)) # ZONAS NORMALES
 	scr_as.handle_input(_key(KEY_DOWN, true)) # Tails
 	_check_err(errors, scr_as.selected_character_id() == CharacterCatalog.ID_TAILS, "Act Select: debió elegir Tails")
 	scr_as.handle_input(_key(KEY_ENTER, true)) # paso ACTO
